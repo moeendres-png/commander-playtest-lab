@@ -10,10 +10,13 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import math
 import sqlite3
 from collections.abc import Iterable, Iterator, Mapping, Sequence
+from decimal import Decimal, InvalidOperation
 from functools import partial
 from pathlib import Path
+from uuid import UUID
 
 from openpyxl import load_workbook
 
@@ -1703,18 +1706,81 @@ def _int_or_none(value: object) -> int | None:
     if value is None or value == "":
         return None
     try:
-        return int(float(str(value)))
-    except (ValueError, TypeError):
+        # Atlas counts must fit SQLite integers; malformed fractions are not zero.
+        number = Decimal(str(value))
+        if number.is_finite() and 0 <= number < 2**63 and number == number.to_integral_value():
+            return int(number)
+    except InvalidOperation:
         return None
+    return None
 
 
 def _float_or_none(value: object) -> float | None:
     if value is None or value == "":
         return None
     try:
-        return float(str(value))
+        number = float(str(value))
+        return number if math.isfinite(number) else None
     except (ValueError, TypeError):
         return None
+
+
+def _atlas_identity(
+    db: sqlite3.Connection, row: Mapping[str, object], name: str
+) -> tuple[str, str | None] | None:
+    """Resolve one snapshot record without allowing a name to override an ID."""
+    keys = ("oracle_id", "dataset_identifier", "card_id")
+    if any(row.get(k) is not None and not isinstance(row[k], str) for k in keys):
+        return None
+    explicit = {_text(row.get(k)) for k in ("oracle_id", "dataset_identifier")} - {None}
+    local_id = _text(row.get("card_id"))
+    # The unowned catalog key encodes its Oracle ID even before materialization.
+    catalog_key = bool(local_id and local_id.startswith("scryfall:"))
+    if local_id and catalog_key:
+        explicit.add(local_id.removeprefix("scryfall:"))
+    linked = db.execute("SELECT oracle_id FROM card WHERE card_id = ?", (local_id,)).fetchone()
+    if local_id and linked is None and local_id in explicit:
+        try:
+            catalog_key = str(UUID(local_id)) == local_id
+        except ValueError:
+            return None
+    # A standalone atlas may arrive before the collection. Only an opaque
+    # project key is optional then; never relink it by name in a populated store.
+    if (
+        local_id
+        and linked is None
+        and not catalog_key
+        and (
+            not explicit
+            or not local_id.startswith("card:project:")
+            or db.execute(
+                "SELECT 1 FROM card UNION ALL SELECT 1 FROM scryfall_card LIMIT 1"
+            ).fetchone()
+        )
+    ):
+        return None
+    if linked is not None:
+        if not linked[0]:
+            return None
+        explicit.add(linked[0])
+    named = {
+        r[0]
+        for r in db.execute(
+            "SELECT oracle_id FROM card WHERE oracle_name = ? "
+            "UNION SELECT oracle_id FROM scryfall_card WHERE name = ? OR front_name = ?",
+            (name, name, name),
+        )
+    }
+    candidates = explicit or named
+    if len(candidates) != 1:
+        return None
+    oracle_id = next(iter(candidates))
+    if not oracle_id or (named and oracle_id not in named):
+        return None
+    if linked is not None:
+        return oracle_id, local_id
+    matches = db.execute("SELECT card_id FROM card WHERE oracle_id = ?", (oracle_id,)).fetchall()
+    return oracle_id, matches[0][0] if len(matches) == 1 else None
 
 
 def import_playgroup_atlas(
@@ -1800,29 +1866,10 @@ def import_playgroup_atlas(
     with db:
         for row in records:
             card_name = _text(row.get("card_name") or row.get("name")) or ""
-            oracle_id = _text(row.get("oracle_id"))
-            if not oracle_id and card_name:
-                found = db.execute(
-                    "SELECT oracle_id FROM card WHERE oracle_name = ? "
-                    "UNION SELECT oracle_id FROM scryfall_card WHERE name = ?",
-                    (card_name, card_name),
-                ).fetchone()
-                if found:
-                    oracle_id = str(found[0])
-
-            if not oracle_id:
-                # If still no oracle_id, skip or cannot identify
+            identity = _atlas_identity(db, row, card_name)
+            if identity is None:
                 continue
-
-            raw_card_id = _text(row.get("card_id"))
-            card_id: str | None = None
-            if (
-                raw_card_id
-                and db.execute("SELECT 1 FROM card WHERE card_id = ?", (raw_card_id,)).fetchone()
-            ):
-                card_id = raw_card_id
-            if not card_id:
-                card_id = store.card_id_by_oracle_or_name(oracle_id, card_name)
+            oracle_id, card_id = identity
             slug = _text(row.get("slug")) or to_playgroup_slug(card_name)
             format_mode = _text(row.get("format_mode")) or "multiplayer"
 
@@ -1877,7 +1924,7 @@ def import_playgroup_atlas(
                     ?, ?, ?, ?
                 )
                 ON CONFLICT(oracle_id, format_mode) DO UPDATE SET
-                    card_id = COALESCE(excluded.card_id, playgroup_card_atlas.card_id),
+                    card_id = excluded.card_id,
                     card_name = excluded.card_name,
                     slug = excluded.slug,
                     card_type = excluded.card_type,
@@ -1991,6 +2038,11 @@ def import_playgroup_atlas(
             records_imported += 1
 
             # Top commanders
+            # Children belong to this snapshot only, even when the new field is absent.
+            db.execute(
+                "DELETE FROM playgroup_top_commander WHERE oracle_id = ? AND format_mode = ?",
+                (oracle_id, format_mode),
+            )
             top_commanders = row.get("top_commanders")
             if isinstance(top_commanders, str) and top_commanders.startswith("["):
                 try:
@@ -1998,17 +2050,21 @@ def import_playgroup_atlas(
                 except Exception:
                     top_commanders = []
             if isinstance(top_commanders, list | tuple):
-                db.execute(
-                    "DELETE FROM playgroup_top_commander WHERE oracle_id = ? AND format_mode = ?",
-                    (oracle_id, format_mode),
-                )
                 for tc in top_commanders:
                     if isinstance(tc, dict):
-                        tc_rank = _int_or_none(tc.get("rank")) or 1
+                        tc_rank = _int_or_none(tc.get("rank"))
                         tc_name = _text(tc.get("commander_name")) or ""
                         tc_slug = _text(tc.get("commander_slug")) or to_playgroup_slug(tc_name)
                         tc_color = _text(tc.get("color_identity")) or ""
-                        tc_count = _int_or_none(tc.get("decks_count")) or 0
+                        tc_count = _int_or_none(tc.get("decks_count"))
+                        if (
+                            not tc_name
+                            or tc_rank is None
+                            or tc_rank < 1
+                            or tc_count is None
+                            or tc_count < 0
+                        ):
+                            continue
                         db.execute(
                             """
                             INSERT INTO playgroup_top_commander (
@@ -2030,6 +2086,11 @@ def import_playgroup_atlas(
                         top_commanders_imported += 1
 
             # Final zones
+            # Children belong to this snapshot only, even when the new field is absent.
+            db.execute(
+                "DELETE FROM playgroup_final_zone WHERE oracle_id = ? AND format_mode = ?",
+                (oracle_id, format_mode),
+            )
             final_zones = row.get("final_zones")
             if isinstance(final_zones, str) and final_zones.startswith("["):
                 try:
@@ -2037,16 +2098,12 @@ def import_playgroup_atlas(
                 except Exception:
                     final_zones = []
             if isinstance(final_zones, list | tuple):
-                db.execute(
-                    "DELETE FROM playgroup_final_zone WHERE oracle_id = ? AND format_mode = ?",
-                    (oracle_id, format_mode),
-                )
                 for fz in final_zones:
                     if isinstance(fz, dict):
                         fz_name = _text(fz.get("zone_name")) or ""
-                        fz_pct = _float_or_none(fz.get("pct")) or 0.0
+                        fz_pct = _float_or_none(fz.get("pct"))
                         fz_inst = _int_or_none(fz.get("instances_n"))
-                        if fz_name:
+                        if fz_name and fz_pct is not None and 0 <= fz_pct <= 100:
                             db.execute(
                                 """
                                 INSERT INTO playgroup_final_zone (

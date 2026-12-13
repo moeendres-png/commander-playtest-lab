@@ -690,3 +690,262 @@ def test_unknown_type_is_neither_land_nor_nonland(tmp_path: Path) -> None:
     assert mana["curve"]["unknown_type"] == mana["unknown_type"]
     assert sum(mana["curve"]["known"].values()) + mana["curve"]["unknown"] < 62
     assert all(cell["p_at_least"] is None for cell in mana["land_drops"])
+
+
+def _mana_fixture_slots() -> list[dict[str, object]]:
+    return [
+        {
+            "card_id": "forest",
+            "zone": "main",
+            "quantity": 6,
+            "resolved": True,
+            "type_line": "Basic Land — Forest",
+            "is_basic_land": True,
+            "produced_mana": "G",
+            "oracle_text": "{T}: Add {G}.",
+        },
+        {
+            "card_id": "island",
+            "zone": "main",
+            "quantity": 2,
+            "resolved": True,
+            "type_line": "Basic Land — Island",
+            "is_basic_land": True,
+            "produced_mana": "U",
+            "oracle_text": "{T}: Add {U}.",
+        },
+        {
+            "card_id": "fixture",
+            "zone": "main",
+            "quantity": 10,
+            "resolved": True,
+            "type_line": "Creature — Human",
+            "mana_cost": "{1}{G}",
+            "mana_value": 2,
+        },
+        {
+            "card_id": "cmd",
+            "zone": "commander",
+            "quantity": 1,
+            "resolved": True,
+            "type_line": "Legendary Creature — Human Druid",
+            "mana_cost": "{2}{G}{W}{U}",
+            "color_identity": "GWU",
+        },
+    ]
+
+
+def _first_mana_requirement(mana: dict[str, object]) -> dict[str, object]:
+    first = next(row for row in mana["colour_requirements"] if row["requirement"] == "G")
+    return first["turns"][0]
+
+
+@pytest.mark.parametrize(
+    ("oracle_text", "produced"),
+    [
+        (None, None),
+        (
+            "{T}, Sacrifice this land: Search your library for a basic land card, "
+            "put it onto the battlefield tapped, then shuffle.",
+            "",
+        ),
+    ],
+)
+def test_mana_sources_are_unknown_when_a_land_is_unknown_or_search_only(
+    oracle_text: str | None, produced: str | None
+) -> None:
+    base = _mana_fixture_slots()
+    known, _known_numbers = diag._mana(base, True, "known")
+    land = {
+        "card_id": "new-land",
+        "zone": "main",
+        "quantity": 1,
+        "resolved": True,
+        "type_line": "Land",
+        "produced_mana": produced,
+        "oracle_text": oracle_text,
+    }
+    mana, numbers = diag._mana([*base, land], True, "variable")
+    assert known["lands"] == 8
+    assert _first_mana_requirement(known)["sources"] == {"G": 6}
+    assert _first_mana_requirement(known)["p_on_curve"] > 0
+    assert mana["lands"] == 9
+    assert mana["total_pips"] == 10
+    assert mana["land_drops"][0]["p_at_least"] > 0
+    assert _first_mana_requirement(mana)["sources"] == {"G": None}
+    assert _first_mana_requirement(mana)["p_on_curve"] is None
+    assert all(
+        number["wert"] is None
+        for number in numbers
+        if str(number["id"]).startswith("chulane_colours_")
+    )
+
+
+def test_known_no_cost_and_unknown_cost_do_not_share_zero() -> None:
+    base = _mana_fixture_slots()
+    known_zero = [
+        slot | {"mana_cost": ""} if slot["card_id"] == "fixture" else slot for slot in base
+    ]
+    missing = [
+        slot | {"mana_cost": None} if slot["card_id"] == "fixture" else slot for slot in base
+    ]
+    observed, _ = diag._mana(known_zero, True, "zero")
+    unknown, _ = diag._mana(missing, True, "unknown")
+    assert observed["total_pips"] == 0
+    assert unknown["total_pips"] is None
+    assert unknown["lands"] == 8
+    assert _first_mana_requirement(unknown)["sources"] == {"G": 6}
+    assert unknown["commander_pips"] == {"G": 1, "W": 1, "U": 1}
+
+
+def test_compare_identity_binds_facts_and_roles_and_reports_unknown_deltas() -> None:
+    slots = _mana_fixture_slots()
+    base = {
+        "deck_hash": "same",
+        "fact_fingerprint": "facts-a",
+        "roles_fingerprint": "roles-a",
+        "coverage": {"complete": True},
+        "slots": slots,
+    }
+    assert diag.compare(base, base) == {"slot_deltas": [], "manabase_delta": {}, "identical": True}
+    for key in ("fact_fingerprint", "roles_fingerprint"):
+        changed = diag.compare(base, {**base, key: "different"})
+        assert changed["identical"] is False
+        assert changed["slot_deltas"] == []
+        assert changed["manabase_delta"]["lands"] == 0
+        assert changed["manabase_delta"]["land_sources"] == {"G": 0, "W": 0, "U": 0}
+    missing_type = [
+        slot | {"type_line": None} if slot["card_id"] == "fixture" else slot for slot in slots
+    ]
+    missing = diag.compare(base, {**base, "fact_fingerprint": "facts-b", "slots": missing_type})
+    assert missing["manabase_delta"]["lands"] is None
+    assert missing["manabase_delta"]["land_sources"] == {"G": None, "W": None, "U": None}
+    assert missing["manabase_delta"]["reason"] == "unknown_type"
+    incomplete = {**base, "coverage": {"complete": False}}
+    unavailable = diag.compare(incomplete, incomplete)
+    assert unavailable["identical"] is False
+    assert unavailable["manabase_delta"]["total_pips"] is None
+    assert unavailable["manabase_delta"]["reason"] == "coverage_incomplete"
+
+
+def test_route_keeps_exact_revision_scope_with_unknown_mana_and_strict_compare(
+    tmp_path: Path,
+) -> None:
+    from fastapi.testclient import TestClient
+
+    from commander_lab.studio.web import create_app
+
+    folder = _make_store(tmp_path)
+    db = sqlite3.connect(folder / "studio.sqlite3")
+    db.execute("UPDATE card SET mana_cost = NULL WHERE card_id = 'filler'")
+    db.execute("UPDATE scryfall_card SET mana_cost = NULL WHERE oracle_id = 'oracle-filler'")
+    db.commit()
+    db.close()
+    client = TestClient(create_app(folder))
+    headers = {"x-studio": "1", "host": "127.0.0.1"}
+    scope = {"kind": "revision", "deck_id": "deck1", "branch": "main", "revision_id": "rev1"}
+    response = client.post(
+        "/api/chulane-diagnostics", json={**scope, "compare": scope}, headers=headers
+    )
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["scope"]["revision_id"] == payload["compare"]["scope"]["revision_id"] == "rev1"
+    assert payload["mana"]["lands"] == 38
+    assert payload["mana"]["total_pips"] is None
+    assert payload["compare"]["identical"] is True
+    invalid = client.post(
+        "/api/chulane-diagnostics",
+        json={**scope, "compare": {**scope, "surprise": True}},
+        headers=headers,
+    )
+    assert invalid.status_code == 422
+
+
+def test_nullable_oracle_is_unknown_not_a_proven_colourless_land() -> None:
+    base = [slot for slot in _mana_fixture_slots() if slot["card_id"] not in {"forest", "island"}]
+    land = {
+        "card_id": "uncoloured",
+        "zone": "main",
+        "quantity": 8,
+        "resolved": True,
+        "type_line": "Land",
+        "produced_mana": "C",
+        "oracle_text": None,
+    }
+    known_colourless = land | {"oracle_text": "{T}: Add {C}."}
+    known_blank = land | {"oracle_text": "", "produced_mana": ""}
+    direct_basic = land | {
+        "type_line": "Basic Land — Forest",
+        "is_basic_land": True,
+        "produced_mana": "G",
+    }
+
+    assert castability.classify_land(land)["class"] == castability.LAND_UNKNOWN
+    for known in (known_colourless, known_blank):
+        assert castability.classify_land(known)["class"] == castability.LAND_NO_COLOUR
+        mana, _numbers = diag._mana([*base, known], True, "known")
+        assert _first_mana_requirement(mana)["sources"] == {"G": 0}
+        assert _first_mana_requirement(mana)["p_on_curve"] == 0.0
+    direct, _numbers = diag._mana([*base, direct_basic], True, "basic")
+    assert _first_mana_requirement(direct)["sources"] == {"G": 8}
+    assert _first_mana_requirement(direct)["p_on_curve"] > 0
+
+    unknown, numbers = diag._mana([*base, land], True, "unknown")
+    assert unknown["lands"] == 8
+    assert unknown["land_drops"][0]["p_at_least"] > 0
+    assert _first_mana_requirement(unknown)["sources"] == {"G": None}
+    assert _first_mana_requirement(unknown)["p_on_curve"] is None
+    assert all(
+        number["wert"] is None
+        for number in numbers
+        if str(number["id"]).startswith("chulane_colours_")
+    )
+
+
+def test_route_compare_distinguishes_null_text_from_counted_colourless(tmp_path: Path) -> None:
+    from fastapi.testclient import TestClient
+
+    from commander_lab.studio.web import create_app
+
+    folder = _make_store(tmp_path)
+    db = sqlite3.connect(folder / "studio.sqlite3")
+    db.execute(
+        "UPDATE card SET type_line = 'Land', oracle_text = NULL, is_basic_land = 0 "
+        "WHERE card_id = 'forest'"
+    )
+    db.execute(
+        "UPDATE scryfall_card SET type_line = 'Land', oracle_text = '{T}: Add {C}.', "
+        "produced_mana = 'C' WHERE oracle_id = 'oracle-forest'"
+    )
+    stored = db.execute("SELECT cards FROM deck_draft WHERE deck_id = 'deck1'").fetchone()
+    cards = json.loads(stored[0])
+    for card in cards:
+        if card["card_id"] == "forest":
+            card["quantity"] -= 1
+    db.execute("UPDATE deck_draft SET cards = ? WHERE deck_id = 'deck1'", (json.dumps(cards),))
+    db.commit()
+
+    client = TestClient(create_app(folder))
+    headers = {"x-studio": "1", "host": "127.0.0.1"}
+    scope = {"kind": "revision", "deck_id": "deck1", "branch": "main", "revision_id": "rev1"}
+    draft = {**scope, "kind": "draft", "draft_stamp": "stamp-1"}
+    query = {**scope, "compare": draft}
+    response = client.post("/api/chulane-diagnostics", json=query, headers=headers)
+    assert response.status_code == 200, response.text
+    known = response.json()
+    assert _first_mana_requirement(known["mana"])["sources"] == {"G": 0}
+    assert known["compare"]["scope"]["draft_stamp"] == "stamp-1"
+    assert known["compare"]["manabase_delta"]["lands"] == -1
+    assert known["compare"]["manabase_delta"]["land_sources"] == {"G": 0, "W": 0, "U": 0}
+
+    db.execute("UPDATE scryfall_card SET oracle_text = NULL WHERE oracle_id = 'oracle-forest'")
+    db.commit()
+    db.close()
+    response = client.post("/api/chulane-diagnostics", json=query, headers=headers)
+    assert response.status_code == 200, response.text
+    unknown = response.json()
+    assert unknown["scope"]["revision_id"] == "rev1"
+    assert _first_mana_requirement(unknown["mana"])["sources"] == {"G": None}
+    assert unknown["compare"]["manabase_delta"]["lands"] == -1
+    assert unknown["compare"]["manabase_delta"]["land_sources"] == {"G": None, "W": None, "U": None}
+    assert unknown["compare"]["manabase_delta"]["reason"] == "colour_unknown_or_search"

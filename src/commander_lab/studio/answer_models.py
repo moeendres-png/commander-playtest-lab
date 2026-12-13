@@ -55,6 +55,9 @@ class EdhrecEntry(_Shape):
 
 
 class PlaygroupEntry(_Shape):
+    attribution: str
+    source_id: str
+    retrieved_at_utc: str | None
     live_inclusion_pct: float | None
     median_cast_turn: float | None
     winrate_when_cast_pct: float | None

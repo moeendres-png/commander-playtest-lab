@@ -22,7 +22,16 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from . import number_contract
-from .builder import ALL_DECKS, SMALL_DENOMINATOR, bound_to, pool_cards, unknown_opponents_caveat
+from .builder import (
+    ALL_DECKS,
+    OBSERVATION_CARD,
+    OBSERVATION_SOURCE,
+    PLAYGROUP_MULTIPLAYER,
+    SMALL_DENOMINATOR,
+    bound_to,
+    pool_cards,
+    unknown_opponents_caveat,
+)
 from .sources import calculate_card_coverage_record, load_spellbook_combo_cards
 from .store import StudioStore
 
@@ -158,20 +167,31 @@ def _observations(
             "WHERE cb.kind = 'observation_cohort' AND cb.key = o.cohort)",
             [],
         )
+    seen: set[tuple[object, ...]] = set()
     for row in db.execute(
-        "SELECT o.card_id, o.card_name, o.cohort, o.metric, o.value, o.numerator, "
-        f"o.denominator, o.data_class, o.url, o.snapshot FROM observation o WHERE 1{bound} "
+        f"SELECT {OBSERVATION_CARD} AS card_id, o.oracle_id, o.card_name, o.cohort, o.metric, o.value, "
+        "o.numerator, o.denominator, o.data_class, o.url, o.snapshot, o.source_id, "
+        f"o.bracket_reported, o.role, o.condition {OBSERVATION_SOURCE}{bound} "
         "ORDER BY o.cohort, o.metric, o.denominator DESC",
         bound_args,
     ):
-        card_id = row["card_id"] or name_to_id.get(str(row["card_name"]))
-        if card_id is None:
+        card_id = row["card_id"]
+        if card_id is None and row["oracle_id"] is None:
+            card_id = name_to_id.get(str(row["card_name"]))
+        # The first three fields are alternate keys, not independent evidence.
+        key = (card_id, *row[3:])
+        if card_id is None or key in seen:
             continue
+        seen.add(key)
         denominator = row["denominator"]
         snapshot = row["snapshot"] or None
         rows.setdefault(str(card_id), []).append(
             {
                 "cohort": row["cohort"],
+                "source_id": row["source_id"],
+                "bracket_reported": row["bracket_reported"],
+                "role": row["role"],
+                "condition": row["condition"],
                 "metric": row["metric"],
                 "value": row["value"],
                 "numerator": row["numerator"],
@@ -658,7 +678,7 @@ def pool_evidence(
         combo_cards |= load_spellbook_combo_cards(_COMBOS_PATH, commander=name.split(",")[0])
     atlas_collected = (
         db.execute(
-            "SELECT 1 FROM playgroup_card_atlas WHERE fetch_status = 'OK' LIMIT 1"
+            "SELECT 1" + PLAYGROUP_MULTIPLAYER + " AND a.fetch_status = 'OK' LIMIT 1"
         ).fetchone()
         is not None
     )

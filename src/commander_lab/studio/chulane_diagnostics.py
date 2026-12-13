@@ -857,6 +857,51 @@ def _exact(
     )
 
 
+@dataclass(frozen=True, slots=True)
+class _ManaKnowledge:
+    """Availability of independent whole-list mana facts (not card strength)."""
+
+    lands: bool
+    colours: bool
+    pips: bool
+    blocker: str | None
+
+
+def _mana_knowledge(
+    resolved: Sequence[Mapping[str, object]],
+    complete: bool,
+    profile: Mapping[str, object],
+) -> _ManaKnowledge:
+    unknown_type = any(
+        slot["zone"] == "main" and not str(slot.get("type_line") or "").strip() for slot in resolved
+    )
+    # Land advisor counts known direct sources and selected unknown/search reasons.
+    # An unclassified land (including NULL Oracle text) breaks complete knowledge.
+    unknown_colour = bool(profile["modal_land_backs"]) or any(
+        castability.classify_land(_row_dict(slot))["class"]
+        in (castability.LAND_UNKNOWN, castability.LAND_SEARCH)
+        for slot in resolved
+        if slot["zone"] == "main" and "Land" in str(slot.get("type_line") or "").split(" // ", 1)[0]
+    )
+    unknown_cost = any(
+        slot["zone"] == "main"
+        and "Land" not in str(slot.get("type_line") or "").split(" // ", 1)[0]
+        and not isinstance(slot.get("mana_cost"), str)
+        for slot in resolved
+    )
+    lands = complete and not unknown_type
+    blocker = None
+    if not complete:
+        blocker = "coverage_incomplete"
+    elif unknown_type:
+        blocker = "unknown_type"
+    elif unknown_colour:
+        blocker = "colour_unknown_or_search"
+    elif unknown_cost:
+        blocker = "cost_unknown"
+    return _ManaKnowledge(lands, lands and not unknown_colour, lands and not unknown_cost, blocker)
+
+
 def _mana(
     resolved: Sequence[Mapping[str, object]], complete: bool, deck_digest: str
 ) -> tuple[dict[str, object], list[dict[str, object]]]:
@@ -871,7 +916,8 @@ def _mana(
         for slot in resolved
         if slot["zone"] == "main" and not str(slot.get("type_line") or "").strip()
     )
-    exact_known = complete and unknown_type == 0
+    knowledge = _mana_knowledge(resolved, complete, profile)
+    exact_known = knowledge.lands
     numbers: list[dict[str, object]] = []
     note = (
         []
@@ -903,7 +949,7 @@ def _mana(
     for label, need in _REQUIREMENTS:
         cells: list[dict[str, object]] = []
         for turn in range(1, 6):
-            if exact_known:
+            if knowledge.colours:
                 result = castability.colour_probability(
                     basis.land_groups, basis.nonland, need, turn
                 )
@@ -931,7 +977,17 @@ def _mana(
                 total=None,
                 bezug="Ziehungen mit mindestens Zug-vielen Ländern (7 + Zug Karten)",
                 quelle="castability.colour_probability, exact hypergeometry, lands only",
-                hinweise=[*note, f"deck_hash {deck_digest}"],
+                hinweise=[
+                    *note,
+                    *(
+                        [
+                            "Colour sources unknown, search-dependent, or modal; this is not a measured zero."
+                        ]
+                        if exact_known and not knowledge.colours
+                        else []
+                    ),
+                    f"deck_hash {deck_digest}",
+                ],
             )
         requirements.append({"requirement": label, "need": need, "turns": cells})
     curve_known: dict[str, int] = {str(bucket): 0 for bucket in range(8)}
@@ -956,9 +1012,17 @@ def _mana(
             "lands": profile["lands"],
             "nonland": profile["nonland"],
             "library": library,
-            "total_pips": profile["total_pips"],
-            "colours": profile["colours"],
-            "commander_pips": profile["commander_pips"],
+            "total_pips": profile["total_pips"] if knowledge.pips else None,
+            "colours": profile["colours"] if knowledge.colours and knowledge.pips else None,
+            "commander_pips": (
+                profile["commander_pips"]
+                if all(
+                    isinstance(slot.get("mana_cost"), str)
+                    for slot in resolved
+                    if slot["zone"] == "commander"
+                )
+                else None
+            ),
         }
         if exact_known
         else {
@@ -1237,27 +1301,39 @@ def diagnose(
     return payload
 
 
-def _manabase(snapshot: Mapping[str, object]) -> dict[str, object] | None:
+def _manabase(
+    snapshot: Mapping[str, object],
+) -> tuple[dict[str, int | None], dict[str, dict[str, int | None]], str | None]:
     coverage = snapshot["coverage"]
-    if not isinstance(coverage, Mapping) or coverage.get("complete") is not True:
-        return None
     slots = [slot for slot in _sequence(snapshot["slots"]) if isinstance(slot, Mapping)]
-    rows = [_row_dict(slot) for slot in slots if slot.get("resolved")]
-    profile = land_advisor.deck_profile(rows)
+    resolved = [slot for slot in slots if slot.get("resolved")]
+    profile = land_advisor.deck_profile([_row_dict(slot) for slot in resolved])
+    knowledge = _mana_knowledge(
+        resolved, isinstance(coverage, Mapping) and coverage.get("complete") is True, profile
+    )
     colours = {
         str(entry["colour"]): entry
         for entry in _sequence(profile["colours"])
         if isinstance(entry, Mapping)
     }
-    return {
-        "lands": profile["lands"],
-        "nonland": profile["nonland"],
-        "total_pips": profile["total_pips"],
-        "land_sources": {
-            colour: colours.get(colour, {}).get("land_sources", 0) for colour in "GWU"
-        },
-        "pips": {colour: colours.get(colour, {}).get("pips", 0) for colour in "GWU"},
+    flat = {
+        "lands": int(str(profile["lands"])) if knowledge.lands else None,
+        "nonland": int(str(profile["nonland"])) if knowledge.lands else None,
+        "total_pips": int(str(profile["total_pips"])) if knowledge.pips else None,
     }
+    by_colour = {
+        "land_sources": {
+            colour: int(str(colours.get(colour, {}).get("land_sources", 0)))
+            if knowledge.colours
+            else None
+            for colour in "GWU"
+        },
+        "pips": {
+            colour: int(str(colours.get(colour, {}).get("pips", 0))) if knowledge.pips else None
+            for colour in "GWU"
+        },
+    }
+    return flat, by_colour, knowledge.blocker
 
 
 def compare(
@@ -1266,9 +1342,17 @@ def compare(
     """Slot deltas and manabase delta of two snapshots (B relative to A).
 
     A delta is only stated when both sides are known; otherwise it is null
-    with a reason. Identical lists compare empty.
+    with a reason. Identical, fully resolved list and fact snapshots compare empty.
     """
-    if snapshot_a["deck_hash"] == snapshot_b["deck_hash"]:
+    matching_fingerprints = all(
+        snapshot_a.get(key) and snapshot_a.get(key) == snapshot_b.get(key)
+        for key in ("deck_hash", "fact_fingerprint", "roles_fingerprint")
+    )
+    complete = all(
+        _mapping(snapshot.get("coverage")).get("complete") is True
+        for snapshot in (snapshot_a, snapshot_b)
+    )
+    if matching_fingerprints and complete:
         return {"slot_deltas": [], "manabase_delta": {}, "identical": True}
 
     def by_slot(snapshot: Mapping[str, object]) -> dict[tuple[str, str], Mapping[str, object]]:
@@ -1296,26 +1380,19 @@ def compare(
                 "delta": qty_b - qty_a,
             }
         )
-    base_a, base_b = _manabase(snapshot_a), _manabase(snapshot_b)
-    if base_a is None or base_b is None:
-        manabase_delta: dict[str, object] = {
-            "lands": None,
-            "nonland": None,
-            "total_pips": None,
-            "land_sources": {colour: None for colour in "GWU"},
-            "pips": {colour: None for colour in "GWU"},
-            "reason": "coverage_incomplete",
+    base_a, colours_a, reason_a = _manabase(snapshot_a)
+    base_b, colours_b, reason_b = _manabase(snapshot_b)
+
+    def difference(a: int | None, b: int | None) -> int | None:
+        return None if a is None or b is None else b - a
+
+    manabase_delta: dict[str, object] = {
+        field: difference(base_a[field], base_b[field]) for field in base_a
+    }
+    for field in ("land_sources", "pips"):
+        manabase_delta[field] = {
+            colour: difference(colours_a[field][colour], colours_b[field][colour])
+            for colour in "GWU"
         }
-    else:
-        manabase_delta = {
-            field: int(str(base_b[field])) - int(str(base_a[field]))
-            for field in ("lands", "nonland", "total_pips")
-        }
-        for field in ("land_sources", "pips"):
-            manabase_delta[field] = {
-                colour: int(str(base_b[field][colour]))  # type: ignore[index]
-                - int(str(base_a[field][colour]))  # type: ignore[index]
-                for colour in "GWU"
-            }
-        manabase_delta["reason"] = None
+    manabase_delta["reason"] = reason_a or reason_b
     return {"slot_deltas": deltas, "manabase_delta": manabase_delta, "identical": False}
