@@ -984,7 +984,8 @@ function session(options = {}) {
   const useCards = cards => {deckCards = cards;};
   const api = async (path, method, data) => {
     if (path === '/api/tam/zukauf-richtwerte') return new Promise(resolve => reads.push({resolve, ids: data.card_ids}));
-    if (path === '/api/check') return {issues: []};
+    if (path === '/api/check') return {issues: [], roles: {}, shape: {lands: 0, creatures: 0,
+      types: {}, pips: {}, mana_sources: {}, curve: Object.fromEntries([...Array(8).keys()].map(i=>[i,0]))}};
     if (path.endsWith('/branches/main/draft') && method === 'PUT') {
       if (options.write === 'conflict') throw Object.assign(new Error('conflict'), {status: 409});
       draft = {updated_at: 'own-stamp', base_revision_id: data.base_revision_id, cards: data.cards};
