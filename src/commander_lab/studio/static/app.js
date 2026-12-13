@@ -761,6 +761,22 @@ function syncDraft(forcePut = false) {
   return syncQueue;
 }
 async function syncDraftNow(forcePut = false) {
+  return validateDraftSnapshot(forcePut, false);
+}
+function retryDataCheck() {
+  // Serialize with autosave but do not perform or acknowledge a write. If the
+  // editor changed while the retry was waiting, its own check takes precedence.
+  const {deckId, branch, baseRevision, changeSeq, includeUnowned} = state;
+  const epoch = loadSeq;
+  const run = () => {
+    if (branchLoading || epoch !== loadSeq || deckId !== state.deckId || branch !== state.branch ||
+        baseRevision !== state.baseRevision || changeSeq !== state.changeSeq || includeUnowned !== state.includeUnowned) return;
+    return validateDraftSnapshot(false, true);
+  };
+  syncQueue = syncQueue.then(run, run);
+  return syncQueue;
+}
+async function validateDraftSnapshot(forcePut, checkOnly) {
   const seq = state.changeSeq; // the list as of this change is what this call saves
   const { deckId, branch, baseRevision, draftUpdatedAt } = state;
   const epoch = loadSeq;
@@ -774,10 +790,11 @@ async function syncDraftNow(forcePut = false) {
     const pending = state.needsDraftPut && state.dirty;
     // never while a load runs: the list may be replaced (#1727); never while a revision
     // save is in the air, except the save's own flush before it names the stamp (#2312)
-    const shouldPut = pending && branchLoading === 0 && (forcePut || !committing);
+    const shouldPut = !checkOnly && pending && branchLoading === 0 && (forcePut || !committing);
     // Validation is not a storage receipt. Observe both failures, but advance
     // CAS immediately after a valid PUT even when the check is slow or fails.
-    const check = api("/api/check", "POST", { cards, owned_only: !state.includeUnowned })
+    const includeUnowned = state.includeUnowned;
+    const check = api("/api/check", "POST", { cards, owned_only: !includeUnowned })
       .then(result => ({result}), error => ({error}));
     const putRes = shouldPut
         ? await api(`/api/decks/${encodeURIComponent(state.deckId)}/branches/${encodeURIComponent(state.branch)}/draft`, "PUT", {
@@ -807,17 +824,24 @@ async function syncDraftNow(forcePut = false) {
       }
       state.draftConflict = false;
     }
-    if (!pending || putRes) state.savedSeq = Math.max(state.savedSeq, seq); // only a save that reached the server counts
+    if (!checkOnly && (!pending || putRes)) state.savedSeq = Math.max(state.savedSeq, seq); // only a save that reached the server counts
     // The old PUT still supplies the stamp for a newer local edit, not its checks.
     if (state.changeSeq !== seq) return;
     if (putRes) renderSaveState();
     const {result, error} = await check;
     if (epoch !== loadSeq || deckId !== state.deckId || branch !== state.branch ||
         baseRevision !== state.baseRevision || (putRes?.updated_at ?? draftUpdatedAt) !== state.draftUpdatedAt ||
-        state.changeSeq !== seq) return;
-    if (!Array.isArray(result?.issues)) {
+        state.changeSeq !== seq || includeUnowned !== state.includeUnowned) return;
+    const count = n => Number.isSafeInteger(n) && n >= 0;
+    const counts = data => data && typeof data === "object" && !Array.isArray(data) && Object.values(data).every(count);
+    const shape = result?.shape;
+    if (!Array.isArray(result?.issues) || !result.issues.every(i => i && typeof i.code === "string"
+        && typeof i.message === "string" && typeof i.severity === "string")
+        || !count(shape?.lands) || !count(shape?.creatures)
+        || ![result.roles, shape.types, shape.pips, shape.mana_sources, shape.curve].every(counts)
+        || ![0, 1, 2, 3, 4, 5, 6, 7].every(k => count(shape.curve[k]))) {
       const unavailable = buildCopy("Data check unavailable. Check this list again.", "Datenprüfung nicht verfügbar. Liste erneut prüfen.");
-      state.issues = [{code: buildCopy("Data check", "Datenprüfung"), severity: "warning", message: unavailable}];
+      state.issues = [{code: buildCopy("Data check", "Datenprüfung"), checkUnavailable: true, severity: "warning", message: unavailable}];
       state.shape = null; state.deckRoles = {}; state.combos = null;
       renderSaveState(); renderHeader(); renderDeck();
       fail(error || new Error(unavailable));
@@ -967,7 +991,7 @@ function renderHeaderContent() {
   const errors = state.issues.filter((issue) => issue.severity === "error").length;
   const warnings = state.issues.length - errors;
   const pill = $("check-pill");
-  pill.textContent = errors ? `${errors}${buildCopy(" errors", " Fehler")}` : warnings ? `${warnings}${buildCopy(" notices", " Hinweise")}` : buildCopy("No issues found in the data check", "Keine Auffälligkeiten in der Datenprüfung");
+  pill.textContent = state.issues.some(issue => issue.checkUnavailable) ? buildCopy("Data check unavailable", "Datenprüfung nicht verfügbar") : errors ? `${errors}${buildCopy(" errors", " Fehler")}` : warnings ? `${warnings}${buildCopy(" notices", " Hinweise")}` : buildCopy("No issues found in the data check", "Keine Auffälligkeiten in der Datenprüfung");
   pill.className = "pill " + (errors ? "bad" : warnings ? "warn" : "good");
   $("save").disabled = !state.dirty;
   renderPlayButton();
@@ -1395,7 +1419,7 @@ function renderDeckStatusBox(body) {
       h("b", {}, buildCopy("Deck status (observation, not an overall rating)", "Deck-Zustand (Beobachtung, keine Gesamtnote)")),
       h("button", { type: "button", class: "small", onclick: () => { state.tab = "state"; renderDeck(); } }, buildCopy("Deck status on one page →", "Zustand auf 1 Seite →"))),
     h("div", { class: "table-wrap" }, h("table", {}, h("tbody", {},
-      h("tr", {}, h("td", {}, buildCopy("Cards and lands", "Karten & Länder")), h("td", {}, `${StudioUI.num(deckTotal(), 0)}${buildCopy(" / 100 cards · ", " / 100 Karten · ")}${StudioUI.num(shape ? shape.lands : 0, 0)}${buildCopy(" lands (", " Länder (")}${landMed})`)),
+      h("tr", {}, h("td", {}, buildCopy("Cards and lands", "Karten & Länder")), h("td", {}, `${StudioUI.num(deckTotal(), 0)}${buildCopy(" / 100 cards · ", " / 100 Karten · ")}${Number.isSafeInteger(shape?.lands) && shape.lands >= 0 ? StudioUI.num(shape.lands, 0) : buildCopy("unknown", "unbekannt")}${buildCopy(" lands (", " Länder (")}${landMed})`)),
       h("tr", {}, h("td", {}, buildCopy("Role coverage", "Rollen-Abdeckung")), h("td", {}, `${StudioUI.num(ownWithRole, 0)}${buildCopy(" of ", " von ")}${StudioUI.num(ownNonlandTotal, 0)}${buildCopy(" nonland cards with a role (", " Nicht-Land-Karten mit Rolle (")}${roleMed})`)),
       h("tr", {}, h("td", {}, buildCopy("Similarity to source decks", "Ähnlichkeit zu Quelldecks")), h("td", {}, simSummary)),
       h("tr", {}, h("td", {}, buildCopy("Combos (Spellbook)", "Kombos (Spellbook)")), h("td", {}, comboSummary)))))));
@@ -1536,6 +1560,11 @@ function renderNumbers(body) {
   renderDeckStatusBox(body);
   body.append(deckFilterControl());
   const shape = state.shape;
+  if (!shape && state.issues.some(issue => issue.checkUnavailable)) {
+    body.append(h("p", {role: "status"}, buildCopy("Deck metrics unavailable. Retry the data check.", "Deck-Kennzahlen nicht verfügbar. Datenprüfung wiederholen.")),
+      h("button", {type: "button", onclick: retryDataCheck}, buildCopy("Retry check", "Erneut prüfen")));
+    return;
+  }
   if (!shape) {
     body.append(StudioUI.createBusyView({
       title: buildCopy("Calculating deck metrics …", "Deck-Kennzahlen werden berechnet …"),
