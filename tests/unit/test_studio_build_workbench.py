@@ -222,3 +222,22 @@ def test_workbench_text_is_never_set_as_html() -> None:
     bench = (STATIC / "workbench.js").read_text(encoding="utf-8")
     assert "innerHTML" not in bench and "insertAdjacentHTML" not in bench
     assert "localStorage" not in bench  # remembered view settings go through StudioUI only
+
+
+def test_live_build_navigation_has_one_route_per_view_and_no_synthetic_actions() -> None:
+    result = _node_json(
+        """
+const W = require('./workbench.js');
+const views = Object.entries(W.TAB_INFO).map(([key,[icon,hint]]) => ({key,label:key,hint}));
+const keys = (rows,query) => W.routeGroups(rows,query).flatMap(([,items])=>items.map(v=>v.key));
+console.log(JSON.stringify([
+  keys(views,"").sort(),Object.keys(W.TAB_INFO).sort(),keys(views,"LANDS numbers"),
+  keys(views.filter(v=>v.key!=="sim"),"simulation"),keys([],""),keys(views,"not a real command"),
+]));
+"""
+    )
+    assert isinstance(result, list)
+    actual, expected, searched, missing, empty, unmatched = result
+    assert actual == expected
+    assert searched == ["numbers"]
+    assert missing == empty == unmatched == []
