@@ -893,6 +893,7 @@ def discover_research_files(research_dir: Path) -> tuple[Path | None, list[Path]
     cond_path = research_dir / "conditional_fetch_mdfc_lands.json"
     if cond_path.is_file():
         batch_paths.append(cond_path)
+    batch_paths.extend(sorted(research_dir.glob("conditional_*batch_*.json")))
     return pilot, batch_paths
 
 
