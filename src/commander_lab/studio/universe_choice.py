@@ -135,7 +135,7 @@ def counted_universes(store: StudioStore, commander: str) -> list[CountedUnivers
         if len(parts) != 3 or len(choices) != 1 or key in invalid:
             continue
         source, bracket = parts[1], parts[2]
-        total, title = choices[0]
+        ((total, title),) = choices
         snapshot = title.rpartition("#")[2]
         found.append(
             {
