@@ -1,0 +1,37 @@
+# Offline viewer for provisional card judgments
+
+Open `index.html` directly in a modern browser with `file://`. Select the exact `tam.jsonl` or
+`chulane.jsonl` snapshot file from the dated research folder. The viewer checks the full-file
+SHA-256 against the two fixed digests from that snapshot before parsing any rows. Editing,
+re-serializing or partially copying a file causes rejection.
+
+This is a local reading aid for the fixed, provisional research projection. It displays each row's
+fields as supplied, with filters for search, role and review label and a 50-row page. It does not
+compute or combine judgments, normalize values, create rankings, or infer missing rows. H is a
+working judgment on hold for production; the B3 reference scenario uses six players. It is not a
+Commander deck preset, a live legality check, a recommendation, or a calibrated tier list.
+
+No source data is included here. The selected file is read in the browser's memory only. There are
+no network requests, browser storage, images, imports, or third-party resources. Replacing the file,
+closing the view, or leaving the page clears the displayed records and invalidates pending reads.
+The restrictive Content Security Policy is in `index.html`.
+
+## Integrity allowlist
+
+These are the manifest digests for the two JSONL files:
+
+* `tam.jsonl`: `a5611908070423a4857f4b8415ed786aec1d2655f812e590844809dd69a3cdaa`
+* `chulane.jsonl`: `2ea7a8edd3cfe9e35be82cb2b5c99653ac2613844f9bbf606df663e6b989910f`
+
+The viewer does not verify counts or reproduce the broader manifest audit. Read the source folder's
+README for scope, methodology, caveats, and lineage.
+
+## Tests
+
+Run the viewer's offline contract tests with `node --test tests/js/curated_view.test.mjs`.
+
+For the 2026-12-13 rc2 projection, extract the two JSONL files from
+`data/research/tam-chulane-judgments-20261213/research-judgments.zip` (Refs #2373).
+If direct file viewing is unavailable, run `python -m http.server 8760 --bind 127.0.0.1`
+inside this viewer directory and open http://127.0.0.1:8760/ locally.
+Keep the JSONL files outside the served directory.
