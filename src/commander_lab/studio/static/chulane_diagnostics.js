@@ -13,6 +13,21 @@ const StudioChulaneDiagnostics = (() => {
       .every((key) => (a[key] ?? null) === (b[key] ?? null));
   }
 
+  function renderUnavailable(section, h, german) {
+    const copy = (en, de) => (german ? de : en);
+    section.replaceChildren(
+      h("h3", {}, copy("Chulane diagnostics (exact list)", "Chulane-Diagnostik (exakte Liste)")),
+      h("p", { class: "bad" }, copy(
+        "Diagnostics unavailable: the full working list does not match a confirmed saved state. "
+        + "No figures are shown.",
+        "Diagnostik nicht verfügbar: Die vollständige Arbeitsliste stimmt mit keinem bestätigten "
+        + "Speicherstand überein. Es werden keine Zahlen gezeigt.")));
+  }
+  function invalidate(section, { h, german }) {
+    ++epoch;
+    renderUnavailable(section, h, german);
+  }
+
   function mount(container, deps) {
     const { h, api, scope, german, isCurrent } = deps;
     const copy = (en, de) => (german ? de : en);
@@ -21,8 +36,13 @@ const StudioChulaneDiagnostics = (() => {
     const pct = (entry) => (entry === null || entry === undefined
       ? unknown : `${typeof StudioUI !== "undefined" ? StudioUI.num(100 * entry, 1) : 100 * entry} %`);
     const requested = scope();
-    if (!requested) return;
     const myEpoch = ++epoch;
+    if (!requested) {
+      const section = h("section", { class: "section", id: "chulane-diagnostics" });
+      renderUnavailable(section, h, german);
+      container.append(section);
+      return;
+    }
     const section = h("section", { class: "section", id: "chulane-diagnostics" },
       h("h3", {}, copy("Chulane diagnostics (exact list)", "Chulane-Diagnostik (exakte Liste)")),
       h("p", { class: "muted" }, copy("Loading diagnostics …", "Diagnostik wird geladen …")));
@@ -121,5 +141,5 @@ const StudioChulaneDiagnostics = (() => {
     }
   }
 
-  return { mount, sameScope };
+  return { mount, sameScope, invalidate };
 })();
