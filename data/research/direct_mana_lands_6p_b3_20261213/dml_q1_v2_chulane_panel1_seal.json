@@ -1,0 +1,29 @@
+{
+  "schema_version": "dml-q1-v2.1-panel-seal-1.0.0",
+  "panel_id": "dml-q1-v2-chulane-panel-1",
+  "sealed_date": "2026-12-13",
+  "tracking_issue": "#2108",
+  "status": "SEALED_PRE_UNSEALING",
+  "deck": "CHULANE",
+  "protocol_sha256": "0c13a027f7a56acc85f219fbb27f08de2c1dd9b4af29109f16ca0c72d05d7c0e",
+  "freeze_commit_sha": "bd62705a5fa05062adb5c6ab670f8a87e0cfb2cb",
+  "counts": {
+    "cases": 12,
+    "raters": 2
+  },
+  "sealed_raters": {
+    "rater_a": {
+      "status": "SEALED_COMPLETE",
+      "count": 12,
+      "stage1_h_sha256": "d69ddb9848a9065ae1c92c409e2da87bf3955b6b50366e9648088ac463dc6d51",
+      "stage2_full_sha256": "b5c38b8ba265cb036575c17bd0da1b038a25d10490c18c4127d326b7b4da766d"
+    },
+    "rater_b": {
+      "status": "SEALED_COMPLETE",
+      "count": 12,
+      "stage1_h_sha256": "fb00f37690d5dca7c5172db5444ab75cbbe2afb13aceb0b50c0f10542bd4783d",
+      "stage2_full_sha256": "bcff3375cb86d2f1adaf2aaa0c9fba62af39a42d894e5fb632268baf0e1b8fc8"
+    }
+  },
+  "note": "Committed prior to unsealing either rater output. Contains status, counts, and SHA-256 receipts only; zero individual H scores."
+}
