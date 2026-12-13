@@ -497,6 +497,31 @@ def _edhrec_entry(widest: sqlite3.Row | None, signal: object) -> dict[str, objec
     return None
 
 
+# Shared across the builder, evidence and coverage. Name-only rows require
+# just one identity across full names and front faces. An unlinked local card
+# is a separate possibility, not permission to pick a different Oracle ID.
+OBSERVATION_CARD = "COALESCE(o.card_id, mapped.card_id)"
+OBSERVATION_SOURCE = """
+    FROM observation o LEFT JOIN card linked ON linked.card_id = o.card_id
+    LEFT JOIN (
+        SELECT oracle_id, MIN(card_id) AS card_id FROM card
+        WHERE TRIM(oracle_id) != '' GROUP BY oracle_id HAVING COUNT(*) = 1
+    ) mapped ON mapped.oracle_id = o.oracle_id AND o.card_id IS NULL
+    WHERE (o.oracle_id IS NULL OR TRIM(o.oracle_id) != '')
+      AND (o.card_id IS NULL OR (linked.card_id IS NOT NULL
+           AND (o.oracle_id IS NULL OR o.oracle_id = linked.oracle_id)))
+      AND (o.card_id IS NOT NULL OR o.oracle_id IS NOT NULL OR
+           (SELECT COUNT(*) FROM (
+               SELECT c.oracle_id, CASE WHEN NULLIF(TRIM(c.oracle_id), '') IS NULL
+                                        THEN c.card_id END
+               FROM card c WHERE c.oracle_name = o.card_name
+               UNION
+               SELECT s.oracle_id, NULL FROM scryfall_card s
+               WHERE s.name = o.card_name OR s.front_name = o.card_name
+           )) = 1)
+"""
+
+
 def widest_edhrec_rows(
     db: sqlite3.Connection, commander_names: Sequence[str]
 ) -> dict[str, sqlite3.Row]:
@@ -506,8 +531,8 @@ def widest_edhrec_rows(
     found: dict[str, sqlite3.Row] = {}
     cohort_bound, cohort_args = bound_to("observation_cohort", "o.cohort", commander_names)
     for row in db.execute(
-        "SELECT o.card_id, o.cohort, o.value, o.numerator, o.denominator FROM observation o "
-        f"WHERE o.metric = 'inclusion_pct' AND o.card_id IS NOT NULL{cohort_bound} "
+        f"SELECT {OBSERVATION_CARD} AS card_id, o.cohort, o.value, o.numerator, o.denominator "
+        f"{OBSERVATION_SOURCE} AND o.metric = 'inclusion_pct' AND {OBSERVATION_CARD} IS NOT NULL{cohort_bound} "
         "ORDER BY o.denominator DESC",
         cohort_args,
     ):
@@ -523,20 +548,26 @@ def role_names(db: sqlite3.Connection) -> dict[str, list[str]]:
     return roles
 
 
+# The atlas is keyed by (Oracle ID, mode), not by the optional local card ID.
+# Do not expose a crossed legacy link through either ID, even in an unowned lookup.
+PLAYGROUP_MULTIPLAYER = (
+    " FROM playgroup_card_atlas a WHERE a.format_mode = 'multiplayer' "
+    "AND TRIM(a.oracle_id) != '' AND (a.card_id IS NULL OR EXISTS ("
+    "SELECT 1 FROM card c WHERE c.card_id = a.card_id AND c.oracle_id = a.oracle_id))"
+)
+
+
 def playgroup_rows(db: sqlite3.Connection) -> dict[str, sqlite3.Row]:
-    """The Playgroup card atlas rows (multiplayer) under both the card id and the oracle id."""
-    found: dict[str, sqlite3.Row] = {}
-    for row in db.execute(
-        "SELECT oracle_id, card_id, live_inclusion_pct, median_cast_turn, "
-        "winrate_when_cast_pct, observed_winrate_gap_pp, ci_95_lower_pp, ci_95_upper_pp, "
-        "conservative_ranking_indicator, fetch_status, times_brought, winrate_when_cast_n, "
-        "insufficient_sample FROM playgroup_card_atlas WHERE format_mode = 'multiplayer'"
-    ):
-        if row["card_id"]:
-            found.setdefault(str(row["card_id"]), row)
-        if row["oracle_id"]:
-            found.setdefault(str(row["oracle_id"]), row)
-    return found
+    """Validated multiplayer rows, indexed in the Oracle namespace only."""
+    return {
+        str(row["oracle_id"]): row
+        for row in db.execute(
+            "SELECT oracle_id, live_inclusion_pct, median_cast_turn, "
+            "winrate_when_cast_pct, observed_winrate_gap_pp, ci_95_lower_pp, ci_95_upper_pp, "
+            "conservative_ranking_indicator, fetch_status, times_brought, winrate_when_cast_n, "
+            "insufficient_sample, source_id, retrieved_at_utc" + PLAYGROUP_MULTIPLAYER
+        )
+    }
 
 
 def playgroup_entry(pg: sqlite3.Row | None) -> dict[str, object] | None:
@@ -544,6 +575,9 @@ def playgroup_entry(pg: sqlite3.Row | None) -> dict[str, object] | None:
     if pg is None:
         return None
     return {
+        "attribution": "Playgroup.gg (CC BY 4.0)",
+        "source_id": pg["source_id"],
+        "retrieved_at_utc": pg["retrieved_at_utc"],
         "live_inclusion_pct": pg["live_inclusion_pct"],
         "median_cast_turn": pg["median_cast_turn"],
         "winrate_when_cast_pct": pg["winrate_when_cast_pct"],
@@ -787,13 +821,18 @@ def _unowned_pool_cards(
         for raw_name, decks in corpus_deck_sets(store, commander_names).items():
             sets_cf.setdefault(raw_name.casefold(), set()).update(decks)
     edhrec_by_name: dict[str, sqlite3.Row] = {}
+    edhrec_by_oracle: dict[str, sqlite3.Row] = {}
     cohort_bound, cohort_args = bound_to("observation_cohort", "o.cohort", commander_names)
     for obs in db.execute(
-        "SELECT o.card_name, o.cohort, o.value, o.numerator, o.denominator FROM observation o "
-        f"WHERE o.metric = 'inclusion_pct'{cohort_bound} ORDER BY o.denominator DESC",
+        "SELECT o.card_id, o.card_name, COALESCE(o.oracle_id, linked.oracle_id) AS bound_oracle, "
+        "o.cohort, o.value, o.numerator, o.denominator "
+        f"{OBSERVATION_SOURCE} AND o.metric = 'inclusion_pct'{cohort_bound} ORDER BY o.denominator DESC",
         cohort_args,
     ):
-        edhrec_by_name.setdefault(str(obs["card_name"]).casefold(), obs)
+        if obs["bound_oracle"]:
+            edhrec_by_oracle.setdefault(obs["bound_oracle"], obs)
+        elif obs["card_id"] is None:
+            edhrec_by_name.setdefault(obs["card_name"], obs)
     signals_by_name = _signals_by_name(db, commander_names)
     saved_ids = _saved_deck_card_ids(db, commander_ids)
     card_labels_map = _card_labels(store)
@@ -842,7 +881,19 @@ def _unowned_pool_cards(
             if matched_corpus
             else None
         )
-        widest = _first_found(edhrec_by_name, name_cf, front_cf)
+        widest = max(
+            (
+                item
+                for item in (
+                    edhrec_by_oracle.get(oracle_id),
+                    edhrec_by_name.get(name),
+                    edhrec_by_name.get(front_name),
+                )
+                if item is not None
+            ),
+            key=lambda item: -1 if item["denominator"] is None else item["denominator"],
+            default=None,
+        )
         card_signals = _first_found(signals_by_name, name_cf, front_cf) or {}
         inclusion = card_signals.get("inclusion")
         selected_by: list[str] = []
@@ -1027,9 +1078,7 @@ def pool_cards(
             continue
         card_id = str(row["card_id"])
         widest = edhrec.get(card_id)
-        pg = playgroup.get(card_id) or (
-            playgroup.get(str(row["oracle_id"])) if row["oracle_id"] else None
-        )
+        pg = playgroup.get(row["oracle_id"])
         p_front, p_back = printing_images.get(card_id, (None, None))
         image_url_front = p_front if p_front is not None else valid_image_url(row["image_front"])
         image_url_back = (
@@ -1813,14 +1862,20 @@ def card_detail(
     if row is None:
         raise KeyError(card_id)
     cohort_bound, cohort_args = bound_to("observation_cohort", "o.cohort", commander_names)
+    # A name may stand in for *absent* identifiers, never override one. DISTINCT
+    # includes provenance and context: repeated rows are not independent views.
     observations = [
         dict(item)
         for item in db.execute(
-            "SELECT o.cohort, o.metric, o.value, o.numerator, o.denominator, o.data_class, "
-            "o.url, o.snapshot FROM observation o "
-            f"WHERE (o.card_id = ? OR o.card_name = ?){cohort_bound} "
-            "ORDER BY o.metric, o.denominator DESC",
-            (card_id, row["oracle_name"], *cohort_args),
+            "SELECT DISTINCT o.cohort, o.metric, o.value, o.numerator, o.denominator, "
+            "o.data_class, o.url, o.snapshot, o.source_id, o.bracket_reported, o.role, o.condition "
+            f"{OBSERVATION_SOURCE} AND (o.card_id = ? "
+            "OR (o.card_id IS NULL AND o.oracle_id = ?) "
+            "OR (o.card_id IS NULL AND o.oracle_id IS NULL AND (o.card_name = ? "
+            "OR EXISTS (SELECT 1 FROM scryfall_card s WHERE s.oracle_id = ? AND "
+            "(s.name = o.card_name OR s.front_name = o.card_name))))) "
+            f"{cohort_bound} ORDER BY o.metric, o.denominator DESC, o.source_id, o.snapshot",
+            (card_id, row["oracle_id"], row["oracle_name"], row["oracle_id"], *cohort_args),
         )
     ]
     used_in = [
@@ -1832,10 +1887,8 @@ def card_detail(
         )
     ]
     pg_row = db.execute(
-        "SELECT * FROM playgroup_card_atlas "
-        "WHERE (card_id = ? OR (oracle_id IS NOT NULL AND oracle_id = ?)) "
-        "AND format_mode = 'multiplayer'",
-        (card_id, row["oracle_id"]),
+        "SELECT a.*" + PLAYGROUP_MULTIPLAYER + " AND a.oracle_id = ?",
+        (row["oracle_id"],),
     ).fetchone()
     playgroup_detail: dict[str, object] | None = None
     if pg_row is not None:
