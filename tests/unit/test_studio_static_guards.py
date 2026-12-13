@@ -1905,9 +1905,20 @@ const extra = new Map(Object.entries({
   k13: { produced_mana: 'C' },
   k14: {},
 }));
+const invalid = ["u0", " ", "Name\\n2 Other", "scryfall:x", "CARD:other", "card:project:0002",
+  "c0de4555-55d2-48bd-ae6b-7901fd9db245"];
+const mixed = W.summarizeDeckOwnership([...deck, ...invalid.map((_,i)=>({card_id:"u"+i,quantity:1,name:"Guess"}))],
+  new Map([...pool, ...invalid.map((name,i)=>["u"+i,{owned:0,name,oracle_name:i===4?" Circle of Protection: Red ":null}])]));
+const unresolved = [null, {}, {owned:false}, {owned:-1}, {owned:null}, {owned:1,in_collection:false}];
+const partial = W.summarizeDeckOwnership([...deck, ...unresolved.map((_,i)=>({card_id:"u"+i,quantity:1}))],
+  new Map([...pool, ...unresolved.map((value,i)=>["u"+i,value])]));
 const summary = W.summarizeDeckOwnership(deck, pool);
 const text = W.formatWishlistText(summary.missingCards);
 console.log(JSON.stringify({
+  mixed: [mixed.total, mixed.unknown, mixed.missing, mixed.unnamed,
+    mixed.missingCards.map(item => item.name), W.formatWishlistText([{name:"key",card_id:"key",missing:1}])],
+  partial: [partial.total, partial.unknown, partial.missing, unresolved.some(W.isUnowned),
+    W.formatWishlistText(partial.missingCards) === text],
   total: summary.total,
   owned: summary.owned,
   missing: summary.missing,
@@ -1931,6 +1942,15 @@ console.log(JSON.stringify({
 """
     result = _node_json(script)
     assert result == {
+        "mixed": [
+            14,
+            0,
+            11,
+            6,
+            ["Circle of Protection: Red", "Flux Channeler", "Forest", "Teferi, Hero of Dominaria"],
+            "",
+        ],
+        "partial": [13, 6, 4, False, True],
         "total": 7,
         "owned": 3,
         "missing": 4,
