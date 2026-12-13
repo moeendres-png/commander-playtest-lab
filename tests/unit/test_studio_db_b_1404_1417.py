@@ -1049,7 +1049,7 @@ def test_studio_static_csp_and_db_b_ui_markers() -> None:
     assert "decks.html?commander=" in app_js
     assert "combos-template-slots" in app_js
     assert "Fulfillment unknown" in app_js
-    assert "role_ranks" in tier_js
+    assert "role_ranks" not in tier_js and "cardRoles(card)" in tier_js
 
 
 def test_cooccurrence_commander_level_work_is_remembered_and_equals_uncached(

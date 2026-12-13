@@ -22,7 +22,7 @@
     <label data-de-prefix="Variante ">Variant <select id="branch-select"></select></label>
   </span>
   <label data-de-prefix="Universum ">Universe <select id="universe-select" title="Deck universe for the counted inclusion rate" data-de-title="Deck-Universum für die gezählte Verbreitung"></select></label>
-  <span id="tier-pill" class="pill warn" title="A tier based on game results needs a model trained on outcome data. No such model exists yet. Usage is counted n/N per source, descriptive only, not card strength." data-de-title="Ein Ergebnis-Tier aus Partien braucht ein Modell mit Ergebnisdaten. Ein solches Modell gibt es noch nicht. Nutzung ist gezähltes n/N je Quelle, nur deskriptiv, keine Kartenstärke." data-de-text="Nutzung: gezählt n/N, keine Stärke · Ergebnis aus Partien: Unbewertet">Usage: counted n/N, not strength · Game outcomes: not rated</span>
+  <span id="tier-pill" class="pill warn" title="A rating based on game results needs a model trained on outcome data. No such model exists yet. Usage is counted n/N per source, descriptive only, not card strength." data-de-title="Eine Bewertung aus Partien braucht ein Modell mit Ergebnisdaten. Ein solches Modell gibt es noch nicht. Nutzung ist gezähltes n/N je Quelle, nur deskriptiv, keine Kartenstärke." data-de-text="Nutzung: gezählt n/N, keine Stärke · Ergebnis aus Partien: Unbewertet">Usage: counted n/N, not strength · Game outcomes: not rated</span>
 </header>
 <details id="method-panel" class="method">
   <summary id="method-summary"><b id="core-line" data-de-text="Nutzung = gezählte Verbreitung, keine Spielstärke.">Usage is counted inclusion, not gameplay strength.</b> <span class="method-open" data-de-text="Methodik und Datenlage">Method and data coverage</span> <span id="method-hint" class="muted"></span></summary>
@@ -34,11 +34,11 @@
     <div id="role-audit-panel"></div>
   </div>
 </details>
-<div id="tier-bar" role="group" aria-label="Filter by tier" data-de-aria-label="Nach Stufe filtern"></div>
+<div id="tier-bar" hidden></div>
 <div id="filters">
   <input id="q" aria-label="Search cards" type="search" placeholder="Search names and types" autocomplete="off" data-de-aria-label="Karten suchen" data-de-placeholder="Suche in Name und Typ">
   <select id="type-filter" aria-label="Card type" data-de-aria-label="Kartentyp"></select>
-  <select id="land-filter" aria-label="Lands and spells" title="Lands and spells are ranked separately in the Strength Index when “Rank lands separately from spells” is enabled." data-de-title="Länder und Zauber werden im Stärke-Index getrennt gerankt (Einstellung „Länder getrennt von Zaubern ranken“)" data-de-aria-label="Länder und Zauber">
+  <select id="land-filter" aria-label="Lands and spells" title="Filter by lands or spells." data-de-title="Nach Ländern oder Zaubern filtern." data-de-aria-label="Länder und Zauber">
     <option value="" data-de-text="Länder und Zauber">Lands and spells</option>
     <option value="spells" data-de-text="nur Zauber">Spells only</option>
     <option value="lands" data-de-text="nur Länder">Lands only</option>
@@ -51,14 +51,9 @@
     <option value="filter" data-de-text="Verbreitung: Filterkarten">Inclusion: filter cards</option>
   </select>
   <span id="col-controls" class="col-controls"></span>
-  <span id="ranking-toggle" class="quick-toggle" role="group" aria-label="Table ranking" data-de-aria-label="Ranking der Tabelle">
-    <span class="toggle-label" data-de-text="Rangfolge:">Ranking:</span>
+  <span id="ranking-toggle" class="quick-toggle" role="group" aria-label="Table view" data-de-aria-label="Ansicht der Tabelle">
+    <span class="toggle-label" data-de-text="Ansicht:">View:</span>
     <button id="rk-usage" type="button" class="chip on" data-ranking="usage" aria-pressed="true" disabled title="Usage: counted n/N per source, descriptive only" data-de-title="Nutzung: gezähltes n/N je Quelle, nur deskriptiv" data-de-text="Nutzung">Usage</button>
-  </span>
-  <span id="rank-group-toggle" class="quick-toggle" role="group" aria-label="Strength Index comparison group" data-de-aria-label="Vergleichsgruppe für den Stärke-Index">
-    <span class="toggle-label" data-de-text="Vergleich:">Compare:</span>
-    <button id="rg-pool" type="button" class="chip" data-rank-group="pool" title="The tier and index apply to the commander’s entire legal card pool." data-de-title="Stufe und Index gelten im gesamten legalen Pool des Commanders" data-de-text="Gesamtpool">Entire pool</button>
-    <button id="rg-function" type="button" class="chip" data-rank-group="function" title="Also show each card’s rank among cards with the same role: rank k of n. The tier still applies to the entire pool." data-de-title="Zusätzlich den Rang innerhalb der gleichen Funktion (Rolle) zeigen: Rang k von n. Die Stufe bleibt die Stufe im Gesamtpool." data-de-text="Gleiche Funktion">Same role</button>
   </span>
   <label data-de-suffix=" nur freie"><input id="f-free" type="checkbox" checked> Available only</label>
   <label data-de-suffix=" Favoriten"><input id="f-fav" type="checkbox"> Favorites</label>
