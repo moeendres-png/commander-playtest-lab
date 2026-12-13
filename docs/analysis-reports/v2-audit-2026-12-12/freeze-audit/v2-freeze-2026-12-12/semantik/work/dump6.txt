@@ -1,0 +1,92 @@
+tam | Fortified Village | H=55
+ O:As this land enters, you may reveal a Forest or Plains card from your hand. If you don't, this land enters tapped.
+{T}: Add {G} or {W}.
+ T:GW-Land ungetappt bei Reveal von Forest oder Plains. | Dual | Reveal-Bedingung | WUBRG-Fixing | solides Land | Reveal für ungetappt
+
+tam | Foreboding Ruins | H=65
+ O:As this land enters, you may reveal a Swamp or Mountain card from your hand. If you don't, this land enters tapped.
+{T}: Add {B} or {R}.
+ T:Meist ungetapptes B/R-Dual, wenn Swamp oder Mountain gezeigt werden kann. Ohne Reveal getappt. | B/R Dual | Reveal nötig | neutral | meist untapped | Reveal für untapped
+
+tam | Necroblossom Snarl | H=65
+ O:As this land enters, you may reveal a Swamp or Forest card from your hand. If you don't, this land enters tapped.
+{T}: Add {B} or {G}.
+ T:Meist ungetapptes B/G-Dual mit Reveal. Ohne Swamp oder Forest getappt. | B/G Dual | Reveal nötig | neutral | meist untapped | Reveal für untapped
+
+tam | Choked Estuary | H=65
+ O:As this land enters, you may reveal an Island or Swamp card from your hand. If you don't, this land enters tapped.
+{T}: Add {U} or {B}.
+ T:Meist ungetapptes U/B-Dual mit Reveal. Ohne Island oder Swamp getappt. | U/B Dual | Reveal nötig | neutral | meist untapped | Reveal für untapped
+
+tam | Port Town | H=55
+ O:As this land enters, you may reveal a Plains or Island card from your hand. If you don't, this land enters tapped.
+{T}: Add {W} or {U}.
+ T:WU-Dual, ungetappt nur mit Plains oder Island auf der Hand. Bedingtes Fixing. | Dual W/U | Reveal-Bedingung | 5c-Fixing | Handkarte nötig | Ungetappt nur mit Reveal.
+
+tam | Theorist's Sanctum | H=45
+ O:({T}: Add {U}.)
+As this land enters, you may behold a Jace. If you don't, this land enters tapped. (To behold a Jace, choose a Jace you control or reveal a Jace card from your hand.)
+{2}{U}, {T}: Empower Jace 2.
+ T:Insel, meist getappt, mit teurer Jace-Ermächtigung. | Insel plus Fähigkeit | oft tapped, Aktivierung teuer | Jace-Typ/Loyalität | ohne Jace schwach | Untapped nur mit Jace
+
+tam | Murmuring Bosk | H=60
+ O:({T}: Add {G}.)
+As this land enters, you may reveal a Treefolk card from your hand. If you don't, this land enters tapped.
+{T}: Add {W} or {B}. This land deals 1 damage to you.
+ T:Forest mit zwei Zusatzfarben gegen Leben, meist getappt. | drei Farben, Forest-Typ | meist tapped, Pain | neutral | gutes Fixing | Untapped nur mit Treefolk
+
+tam | Furycalm Snarl | H=55
+ O:As this land enters, you may reveal a Mountain or Plains card from your hand. If you don't, this land enters tapped.
+{T}: Add {R} or {W}.
+ T:Zweifarbenland, mit passender Handkarte untapped. | zwei Farben | Reveal-Bedingung | neutral | solides Dual | Untapped mit Reveal
+
+tam | Game Trail | H=55
+ O:As this land enters, you may reveal a Mountain or Forest card from your hand. If you don't, this land enters tapped.
+{T}: Add {R} or {G}.
+ T:RG-Dual, mit passender Handkarte untapped. | zwei Farben | Reveal-Bedingung | neutral | solides Dual | Untapped mit Reveal
+
+tam | Vineglimmer Snarl | H=55
+ O:As this land enters, you may reveal a Forest or Island card from your hand. If you don't, this land enters tapped.
+{T}: Add {G} or {U}.
+ T:GU-Dual mit Reveal-Bedingung für ungetappt. | GU-Dual | bedingt getappt | neutral | normales Dual | Forest/Island zeigen für ungetappt
+
+tam | Frostboil Snarl | H=70
+ O:As this land enters, you may reveal an Island or Mountain card from your hand. If you don't, this land enters tapped.
+{T}: Add {U} or {R}.
+ T:Dual, das mit Island/Mountain auf der Hand ungetappt kommt. | Dual | Kosten/Tempo 70 | Fixing | Boden ohne Tam 70 | Land/Fixing wie zitiert
+
+tam | Shineshadow Snarl | H=70
+ O:As this land enters, you may reveal a Plains or Swamp card from your hand. If you don't, this land enters tapped.
+{T}: Add {W} or {B}.
+ T:Weiß-Schwarz-Dual, ungetappt mit Ebene/Sumpf auf der Hand zum Vorzeigen. Sonst getappt. | zwei Farben | Vorzeig-Bedingung | generisch | meist ungetappt | Ebene/Sumpf vorzeigen für ungetappt
+
+chulane | Fortified Village | H=65
+ O:As this land enters, you may reveal a Forest or Plains card from your hand. If you don't, this land enters tapped.
+{T}: Add {G} or {W}.
+ T:Grün-Weiß-Land, mit Reveal von Wald oder Ebene ungetappt. | stark | fair | neutral | solide | Grün oder Weiß
+
+chulane | Flood Plain | H=50
+ O:This land enters tapped.
+{T}, Sacrifice this land: Search your library for a Plains or Island card, put it onto the battlefield, then shuffle.
+ T:Getapptes Fetchland für Plains/Island ungetappt. Fixing ohne Grün und mit Tempoverlust, gegenüber Basics nur Auswahl. | Fetch-Fixing | Kommt getappt | Kein Plan-Hebel | Kein Grünzugang | Sucht Plains oder Island
+
+chulane | Grasslands | H=65
+ O:This land enters tapped.
+{T}, Sacrifice this land: Search your library for a Forest or Plains card, put it onto the battlefield, then shuffle.
+ T:Getapptes Fetchland für Forest/Plains, gesuchtes Land kommt ungetappt. Landfall zweimal. | Fetchland | getappt | 2× Landfall | gutes Land | Opfer des Lands
+
+chulane | Vineglimmer Snarl | H=65
+ O:As this land enters, you may reveal a Forest or Island card from your hand. If you don't, this land enters tapped.
+{T}: Add {G} or {U}.
+ T:G/U-Dual, ungetappt wenn Wald oder Insel auf Hand gezeigt wird. | Zwei Farben, oft ungetappt. | Bedingung meist erfüllbar. | Grün/Blau passt zu Chulane. | Verlässliches Fixing. | Erzeugt Grün oder Blau.
+
+chulane | Cave of the Frost Dragon | H=55
+ O:If you control two or more other lands, this land enters tapped.
+{T}: Add {W}.
+{4}{W}: This land becomes a 3/4 white Dragon creature with flying until end of turn. It's still a land.
+ T:Weiß-Land, früh ungetappt, später für fünf Mana 3/4-Flug-Drache. Nur eine Farbe, Manland-Option. | Weiß plus Manland-Option. | Früh ungetappt, Animation fünf. | Generisches Land. | Manaquelle bleibt. | Spät getappt.
+
+chulane | Meandering River | H=55
+ O:This land enters tapped.
+{T}: Add {W} or {U}.
+ T:Getapptes W/U-Dual ohne Grün. Solides Fixing, schwächer als ungetappte oder grüne Länder. | Zwei Farben aus einem Slot. | Kommt getappt. | Generisches Fixing. | Als Land fast immer nutzbar. | Land kommt getappt. | Erzeugt Weiß oder Blau.

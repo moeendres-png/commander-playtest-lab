@@ -28,13 +28,23 @@ Die Einzelansicht löst keinen Download aus und speichert nichts. Treffer- und M
 bleiben ohne Preise, Summen oder Preissortierung. Die Preise haben keinen Einfluss auf Deck,
 Markierungen oder Bewertung.
 
-## Was das Studio zeigt (Vorrang von oben nach unten)
+Bei einer eigenen Karte mit belegtem Sammlungswert bleibt der Betrag zunächst verborgen.
+„Schon vorhanden · Sammlungswert anzeigen“ klappt ihn auf. Er ist kein Zukaufpreis.
+
+**Alternative für dieselbe Aufgabe prüfen** vergleicht auf Wunsch Nature’s Lore mit Three
+Visits oder Evolving Wilds mit Terramorphic Expanse, jeweils in beiden Richtungen. Eine
+vorhandene Alternative wird als solche angezeigt. Für einen Preisvergleich müssen beide
+Nicht-Foil-Schätzungen aus demselben Scryfall-Stand stammen. Der Vergleich nennt daher
+beide Beträge separat. Ein anderer Cardmarket-Trend oben ist **nicht** der Vergleichswert.
+Die Karte im Deck wird nicht automatisch getauscht.
+
+## Was die Zukauf-Liste zeigt (Vorrang von oben nach unten)
 
 | Anzeige | Quelle | Was sie misst |
 | --- | --- | --- |
 | „Cardmarket DE/EX/EN+DE: 12,50 € (eingetragen am 22.11.2026)“ | von dir auf Cardmarket abgelesen und eingetragen | genau das, was du mit deinen Filtern gesehen hast; älter als 14 Tage: „veraltet“, zählt nicht |
 | „Cardmarket ab 0,45 € (Trend 0,94 €) · ohne Filter Land/Sprache/Zustand · Stand …“ | Cardmarket-Preisführer (offizieller Download) | niedrigstes Angebot („low“, Foil oder Nicht-Foil) und Trend über alle spielbaren Drucke, **ohne** Filter Land, Sprache und Zustand; Druck und Finish des niedrigsten Werts stehen dabei; älter als 14 Tage: „veraltet“, zählt nicht |
-| „Näherung aus Scryfall (…), Stand …“ | Scryfall-Bulk-Datei | Cardmarket-Trend (Foil oder Nicht-Foil); nur wenn der Preisführer die Karte nicht hat oder veraltet ist |
+| „Näherung aus Scryfall (…), Stand …“ | Scryfall-Bulk-Datei | EUR-Schätzung (Foil oder Nicht-Foil), kein direkter Cardmarket-Preisführerwert; nur wenn der Preisführer die Karte nicht hat oder veraltet ist |
 
 Summe, Sortierung und Budgetfilter der Zukauf-Liste nehmen je Karte den obersten vorhandenen Wert;
 die Zeile über der Tabelle sagt, wie viele Karten welchen Wert nutzen („n von N Karten mit
@@ -98,4 +108,4 @@ der Preisführer nicht kennt. Das Ergebnis bitte in #1637 kommentieren.
   Sperre) liegt beim Owner.
 - Kein Browser-Skript, kein Lesen von Cardmarket-Seiten, keine Umgehung von Bot-Schutz.
 - Preise fließen nie in Wertung, Tierliste, Ranking, Vorschläge, Kürzen/Tauschen, Evidenz oder
-  Simulation. Chulane bekommt nie einen Preis.
+  Simulation. Diese TAM-Zukauf-Liste gilt nicht für Chulane.

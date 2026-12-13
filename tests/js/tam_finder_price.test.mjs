@@ -13,7 +13,7 @@ assert.ok(begin >= 0 && end > begin);
 const ID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const validCard = card => typeof card?.oracle_id === "string" && ID.test(card.oracle_id) && typeof card.name === "string";
 const {quote, alternative} = vm.runInNewContext(shortlist.slice(begin, end) +
-  "\n({quote: selectedGuide, alternative: selectedBudget})", {validCard});
+  "\n({quote: selectedGuide, alternative: selectedBudget})", {validCard, ID});
 const h = (tag, attrs, text) => ({tag, attrs, text: text.replace(/\s+/g, " ")});
 const date = "2026-12-10";
 const trend = {
@@ -37,7 +37,9 @@ test("Scryfall EUR estimate is distinct and foil fallback is labelled only when 
   assert.match(en(estimate).text, /Scryfall price estimate · 4\.25 EUR · As of 2026-12-10/);
   assert.match(de(estimate).text, /Scryfall-Richtpreis \(Näherung\) · 4,25 EUR · Stand 2026-12-10/);
   assert.equal(en(estimate).attrs["data-tam-finder-price"], "scryfall_finder_estimate");
-  assert.doesNotMatch(en(estimate).text, /Cardmarket|foil/);
+  assert.doesNotMatch(en(estimate).text, /Cardmarket|Foil \(/);
+  assert.match(en(estimate).text, / · Nonfoil$/);
+  assert.match(de(estimate).text, / · Nicht-Foil$/);
   assert.match(en({...estimate, finish: "foil_fallback"}).text, /Foil \(no nonfoil estimate\)/);
   assert.match(de({...estimate, finish: "foil_fallback"}).text, /Foil \(kein Nicht-Foil-Richtwert\)/);
 });
@@ -67,8 +69,9 @@ const enBudget = row => alternative(h, english => english, reference, {oracle_id
 const deBudget = row => alternative(h, (_english, german) => german, reference, {oracle_id:reference, alternative:row});
 
 test("same job estimate compares dated nonfoil values without claiming a seller quote", () => {
-  assert.match(enBudget(option).text, /Lower-price alternative: Terramorphic Expanse · 1\.25 EUR vs\. 4\.25 EUR · Scryfall price estimates · As of 2026-12-10/);
-  assert.match(deBudget(option).text, /Günstigere Alternative: Terramorphic Expanse · 1,25 EUR statt 4,25 EUR · Scryfall-Richtpreise \(Näherung\) · Stand 2026-12-10/);
+  assert.match(enBudget(option).text, /Scryfall estimates · Nonfoil · As of 2026-12-10 · Selected card: 4\.25 EUR · Terramorphic Expanse: 1\.25 EUR/);
+  assert.match(deBudget(option).text, /Scryfall-Schätzwerte · Nicht-Foil · Stand 2026-12-10 · Gewählte Karte: 4,25 EUR · Terramorphic Expanse: 1,25 EUR/);
+  assert.doesNotMatch(deBudget(option).text, /günstiger|statt|Cardmarket/i);
   assert.equal(enBudget(option).attrs["data-tam-budget-result"], "cheaper");
 });
 
@@ -100,4 +103,17 @@ test("exact guide trend shows its finish and verified printing", () => {
   assert.match(en(exact).text, /8/);
   assert.match(de(exact).text, /foil/i);
   assert.match(de(exact).text, /502/);
+});
+
+test("an exact trend or collection basis needs coherent first-party printing proof", () => {
+  const printing = {product_id:502, scryfall_id:peer, set_code:"xyz", collector_number:"8"};
+  for (const payload of [
+    {...trend, finish:"foil", printing:{...printing, scryfall_id:"wrong"}},
+    {...trend, finish:"foil", printing:{...printing, set_code:"  "}},
+    {...trend, finish:"foil", printing:{...printing, collector_number:" "}},
+    {...trend, collection_basis:"exact"},
+    {...estimate, collection_basis:"approximate"},
+    {...estimate, printing},
+  ]) assert.equal(en(payload).attrs["data-tam-finder-price"], "unknown");
+  assert.match(en({...trend, finish:"foil", printing, collection_basis:"exact"}).text, /Owned printing/);
 });

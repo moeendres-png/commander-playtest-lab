@@ -1,0 +1,112 @@
+{
+  "schema": "V2_FREEZE_DECISIONS_LANE_C",
+  "status": "NOT_DRAWN",
+  "sessions_total": 57,
+  "sessions": {
+    "preflight": 24,
+    "pilot": 33,
+    "pilot_tam": 15,
+    "pilot_chulane": 18
+  },
+  "staffing": {
+    "A": "Anthropic/Claude",
+    "B": "OpenAI/ChatGPT",
+    "C": "Google/Gemini",
+    "per_family": 19
+  },
+  "decisions": [
+    {
+      "nr": 1,
+      "title": "Wellen-Exposition",
+      "status": "CLOSED_OWNER_PENDING",
+      "decision": "pilot-frisch + rater-blind zu Wellenwerten; wave_exposed-Flag + Quote",
+      "draw_blocker": "owner_pilot_fresh_acceptance"
+    },
+    {
+      "nr": 2,
+      "title": "Rollen-Enum",
+      "status": "CLOSED",
+      "decision": "land/fixing kanonisch; land_fixing abgelehnt",
+      "draw_blocker": null
+    },
+    {
+      "nr": 3,
+      "title": "HOLD-Enum",
+      "status": "CLOSED",
+      "decision": "HOLD_RULES/HOLD_FACTS kanonisch; HOLD_INPUT abgelehnt",
+      "draw_blocker": null
+    },
+    {
+      "nr": 4,
+      "title": "Claim-Schema",
+      "status": "CLOSED",
+      "decision": "Technik-Form + Own-Card-Bindung + Pflicht-Erwartungswerte",
+      "draw_blocker": null
+    },
+    {
+      "nr": 5,
+      "title": "Paketarten/context_id/Holistic",
+      "status": "CLOSED",
+      "decision": "pilot/retest/pairs/mechanics/edges; G_hol extern strikt; context_id im Envelope; holistic nur Diagnostik",
+      "draw_blocker": null
+    },
+    {
+      "nr": 6,
+      "title": "Draft-Status/Regelfakten",
+      "status": "CLOSED",
+      "decision": "Freeze per Hash; fehlende Fakten = HOLD_RULES-Pfad, nichts erfunden",
+      "draw_blocker": null
+    },
+    {
+      "nr": 7,
+      "title": "Pipeline",
+      "status": "CLOSED",
+      "decision": "V2-Toolchain + Wrapper; synthetisch getestet, Tech-Suite 51/51",
+      "draw_blocker": null
+    },
+    {
+      "nr": 8,
+      "title": "Tasks autorieren+attestieren",
+      "status": "CLOSED_INPUT_PENDING",
+      "decision": "Design maschinell erzwungen; synthetisch/Platzhalter = Stopp",
+      "draw_blocker": "tasks_attested"
+    },
+    {
+      "nr": 9,
+      "title": "Anker-Kriterien",
+      "status": "CLOSED",
+      "decision": "Mechanismus-Kriterien + Log-Format ohne Score; Auswahl Stage 2",
+      "draw_blocker": "anchor_criteria_hashed"
+    },
+    {
+      "nr": 10,
+      "title": "Pool-Recount+Registry",
+      "status": "CLOSED_INPUT_PENDING",
+      "decision": "Recount-Code + Mindestpool 15/Schicht; Ausgang TAM 1649/Chulane 6329",
+      "draw_blocker": "registry_recount_hashed"
+    },
+    {
+      "nr": 11,
+      "title": "Isolation/Adjudikation",
+      "status": "CLOSED",
+      "decision": "Attestierte Isolation als Grenze; Adjudikation familiengetrennt besetzt",
+      "draw_blocker": null
+    },
+    {
+      "nr": 12,
+      "title": "Klassifikations-Kappe",
+      "status": "CLOSED_OWNER_PENDING",
+      "decision": "G1 erfuellbar (3 Familien), G12 NOT_ESTABLISHED, kein Full Release",
+      "draw_blocker": "owner_pilot_fresh_acceptance"
+    }
+  ],
+  "draw_blockers_open": [
+    "owner_pilot_fresh_acceptance",
+    "tasks_attested",
+    "registry_recount_hashed",
+    "anchor_criteria_hashed",
+    "external_audit_phase_a_pass",
+    "freeze_manifest_sha_recorded_externally"
+  ],
+  "classification_cap": "PILOT_RELIABILITY_DIAGNOSTIC_PILOT_FRESH_WAVE_EXPOSED_NO_FULL_RELEASE_G12_NOT_ESTABLISHED"
+}

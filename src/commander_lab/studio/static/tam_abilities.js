@@ -1167,6 +1167,45 @@ const StudioTamAbilities = (() => {
     return h("div", {}, toggle, body);
   }
 
+  // The local reader owns canonical admission. This is only a consistency check
+  // on its response, not an independent authorization of another source.
+  function referenceOverlap(answer) {
+    const day = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+      Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
+    if (typeof answer.current_complete !== "boolean" || !Array.isArray(answer.rows) ||
+        !day(answer.catalog_date) || !day(answer.captured_on) ||
+        ![null, 1, 2, 3, 4, 5].includes(answer.source_reported_bracket) ||
+        answer.source_url !== "https://proxyscriptorium.com/blogs/deck-guides/how-to-play-tam-the-possibility-in-commander" ||
+        typeof answer.canonical_sha256 !== "string" || !/^[a-f0-9]{64}$/.test(answer.canonical_sha256)) return null;
+    const ids = new Set();
+    let commander = null, total = 0, shared = 0, known = 0;
+    const main = [];
+    for (const row of answer.rows) {
+      const current = row?.current_quantity;
+      if (typeof row?.name !== "string" || !row.name.trim() ||
+          typeof row.oracle_id !== "string" || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(row.oracle_id) ||
+          ids.has(row.oracle_id) || !Number.isSafeInteger(row.quantity) || row.quantity < 1 ||
+          !(current === null && !answer.current_complete || Number.isSafeInteger(current) && current >= 0)) return null;
+      ids.add(row.oracle_id);
+      if (row.zone === "commander") {
+        if (commander || row.quantity !== 1 || current !== 1 || row.name !== TAM ||
+            row.oracle_id !== "c92c7744-0c92-4a36-9ada-4ffca812009e") return null;
+        commander = row;
+      } else if (row.zone === "main") {
+        total += row.quantity;
+        if (current !== null) {
+          known += current;
+          shared += Math.min(row.quantity, current);
+        }
+        main.push(row);
+      } else return null;
+    }
+    if (!commander || total !== 99 || (answer.current_complete && known > 99)) return null;
+    // The complete current main has 99 resolved copies, including those not
+    // named in this response. Do not fetch or expose those other identities.
+    return {shared, main};
+  }
+
   function referenceExplorer({h, api, scope}) {
     const status = h("p", {role: "status", "aria-live": "polite"});
     const body = h("div", {});
@@ -1182,6 +1221,7 @@ const StudioTamAbilities = (() => {
       "Die attestierte Referenz ist für diesen Katalog oder Listenstand nicht verfügbar.");
     details.addEventListener("toggle", async () => {
       if (!details.open) { clear(); return; }
+      clear();
       const before = scope();
       if (!before) { status.textContent = unavailable(); return; }
       const ticket = {...before};
@@ -1190,25 +1230,38 @@ const StudioTamAbilities = (() => {
       try {
         const answer = await api("/api/tam/reference?" + new URLSearchParams(fields.map(key => [key, ticket[key]])));
         if (!current(ticket)) return;
-        if (!matches(ticket, answer.scope) || !Array.isArray(answer.rows)) {
-          status.textContent = unavailable(); return;
-        }
-        const bracket = answer.source_reported_bracket == null ? "" : " · " + copy(
+        const overlap = matches(ticket, answer.scope) && referenceOverlap(answer);
+        if (!overlap) { status.textContent = unavailable(); return; }
+        const {shared, main} = overlap;
+        const complete = answer.current_complete;
+        const bracket = answer.source_reported_bracket == null ? copy("Bracket unknown", "Bracket unbekannt") : copy(
           `Source-reported Bracket ${answer.source_reported_bracket}`, `Bracket ${answer.source_reported_bracket} laut Quelle`);
         status.textContent = copy(`Catalog ${answer.catalog_date} · Captured ${answer.captured_on}`,
-          `Katalog ${answer.catalog_date} · Erfasst ${answer.captured_on}`) + bracket;
-        body.replaceChildren(...[h("p", {}, h("a", {href: answer.source_url, target: "_blank", rel: "noopener noreferrer"},
-          "Proxy Scriptorium")),
-          answer.current_complete ? null : h("p", {class: "note"}, copy(
-            "The current list is incomplete. Cards not yet identified in it show as unknown.",
-            "Die aktuelle Liste ist unvollständig. Noch nicht identifizierte Karten stehen auf unbekannt.")),
+          `Katalog ${answer.catalog_date} · Erfasst ${answer.captured_on}`) + " · " + bracket;
+        const summary = complete ? copy(
+          `Shared: ${shared}/99 · Current only: ${99 - shared} · Reference only: ${99 - shared}`,
+          `Gemeinsam: ${shared}/99 · Nur aktuell: ${99 - shared} · Nur in der Referenz: ${99 - shared}`)
+          : copy(`At least ${shared}/99 shared. The current list is incomplete. Only known copies are counted.`,
+            `Mindestens ${shared}/99 gemeinsam. Die aktuelle Liste ist unvollständig. Nur bekannte Kopien zählen.`);
+        const count = n => complete ? String(n) : n ? "≥" + n : copy("Unknown", "Unbekannt");
+        const delta = n => n > 0 ? "+" + n : n < 0 ? "−" + (-n) : "0";
+        body.replaceChildren(
+          h("p", {}, h("a", {href: answer.source_url, target: "_blank", rel: "noopener noreferrer"},
+            "Proxy Scriptorium"), " · ", copy("No measurement for 6–8 players", "Keine Messung für 6–8 Spieler")),
+          h("p", {class: "note"}, copy("Canonical list", "Kanonische Liste"), " · ",
+            h("code", {title: answer.canonical_sha256}, answer.canonical_sha256.slice(0, 12))),
+          h("p", {}, "Commander: " + TAM + " · 1/1"),
+          h("p", {}, summary),
           h("div", {class: "table-wrap"}, h("table", {},
+            h("caption", {}, copy("Reference cards · main deck copies", "Referenzkarten · Kopien im Hauptdeck")),
             h("thead", {}, h("tr", {}, h("th", {scope: "col"}, copy("Card", "Karte")),
-              h("th", {scope: "col"}, copy("Reference copies", "Kopien in der Referenz")),
-              h("th", {scope: "col"}, copy("Current list", "Aktuelle Liste")))),
-            h("tbody", {}, ...answer.rows.map(row => h("tr", {"data-oracle-id": row.oracle_id},
+              h("th", {scope: "col"}, copy("Reference", "Referenz")),
+              h("th", {scope: "col"}, copy("Current", "Aktuell")),
+              ...(complete ? [h("th", {scope: "col"}, copy("Current − reference", "Aktuell − Referenz"))] : []))),
+            h("tbody", {}, ...main.map(row => h("tr", {"data-oracle-id": row.oracle_id},
               h("th", {scope: "row"}, row.name), h("td", {}, String(row.quantity)),
-              h("td", {}, row.current_quantity === null ? copy("Unknown", "Unbekannt") : String(row.current_quantity)))))))].filter(Boolean));
+              h("td", {}, count(row.current_quantity)),
+              ...(complete ? [h("td", {}, delta(row.current_quantity - row.quantity))] : [])))))));
       } catch {
         if (current(ticket)) status.textContent = unavailable();
       }
@@ -1297,7 +1350,7 @@ const StudioTamAbilities = (() => {
       authority: () => finderLive() && canOpen(),
     }) : null;
     const ratingImport = discovery && typeof StudioRatingImport !== "undefined" ?
-      StudioRatingImport.mount({h, copy}) : null;
+      StudioRatingImport.mount({h, copy, live: () => finderLive() && activeView === "rating-import"}) : null;
     const abilities = h("section", {},
       h("p", {class: "note"}, copy(
         "From the local Scryfall Oracle catalog, not a complete list or a playability check. Search uses the recorded Oracle text.",
@@ -1504,5 +1557,5 @@ const StudioTamAbilities = (() => {
     selectView(initialView, true);
   }
 
-  return {eligible, control, closed, recheckScope};
+  return {eligible, control, closed, recheckScope, referenceExplorer};
 })();

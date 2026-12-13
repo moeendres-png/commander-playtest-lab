@@ -785,9 +785,6 @@ def _compare_decks(args: argparse.Namespace) -> int:
 
     from commander_lab.bridge_qualification import bridge_qualification
     from commander_lab.engine.rules.project import load_rules_deck_snapshot
-    from commander_lab.qualification.current_boundary.bridge_launcher import (
-        canonical_xmage_engine_pin,
-    )
 
     from . import paired_comparison, series_reservation
     from .games import games_folder
@@ -798,7 +795,7 @@ def _compare_decks(args: argparse.Namespace) -> int:
         snapshot_deck_hash,
         snapshot_revision_id,
     )
-    from .simulations import BatchIdsExhausted
+    from .simulations import BatchIdsExhausted, canonical_xmage_engine_pin
     from .store import studio_data_dir
 
     series_id = ""

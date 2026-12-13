@@ -27,7 +27,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Final
 
-from . import deck_series, series_record
+from . import deck_series, paired_comparison, series_record
 from .store import StudioStore
 
 SCHEMA_EXPORT: Final = "studio-simulate-export-1"
@@ -351,8 +351,15 @@ def _controls(
                 "detail": f"Prüfung: {table_check}",
             }
         )
-    acceptance = entry.get("identity_acceptance")
-    if isinstance(acceptance, dict) and acceptance.get("status") == "VERIFIED":
+    acceptance = paired_comparison.read_result_identity_acceptance(
+        entry,
+        counts_as_result=(
+            entry.get("counts_as_result") is True
+            and entry.get("legacy_identity") is False
+            and entry.get("plan_units_match_result") is True
+        ),
+    )
+    if acceptance.get("status") == "VERIFIED":
         controls.append(
             {
                 "key": "identity_acceptance",
@@ -361,7 +368,7 @@ def _controls(
                 "detail": f"VERIFIED, {acceptance.get('games_checked')} Partien geprüft",
             }
         )
-    elif isinstance(acceptance, dict) and acceptance.get("status") == "MISMATCH":
+    elif acceptance.get("status") == "MISMATCH":
         controls.append(
             {
                 "key": "identity_acceptance",
@@ -378,7 +385,8 @@ def _controls(
                 "status": "UNKNOWN",
                 "detail": (
                     "UNKNOWN/legacy: keine qualifizierte Exact-Revision-Acceptance "
-                    f"(fehlend: {acceptance.get('missing') if isinstance(acceptance, dict) else 'unbekannt'})"
+                    f"(fehlend: {acceptance.get('missing')}; "
+                    f"abgelehnt: {acceptance.get('result_blockers') or '-'})"
                 ),
             }
         )

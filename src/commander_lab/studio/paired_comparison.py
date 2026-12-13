@@ -26,7 +26,7 @@ from __future__ import annotations
 import copy
 import threading
 from collections import Counter
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, NotRequired, TypedDict
@@ -328,7 +328,8 @@ def identity_evidence(
     table must be exactly the planned one: ``expected_opponent_ids`` is
     required, the seat rows must be seats ``0..n-1`` exactly once each
     (a duplicate seat row never verifies), and the opponents in seat
-    order must be the planned rotation.
+    order must be the planned rotation. A matching game is still diagnostic
+    on its own: only the pair-level summary can grant acceptance.
     """
     missing: list[str] = []
     mismatched: list[str] = []
@@ -447,7 +448,7 @@ def identity_evidence(
     status = "MISMATCH" if mismatched else ("UNKNOWN" if missing else "VERIFIED")
     return {
         "status": status,
-        "eligible_for_qualified_acceptance": status == "VERIFIED",
+        "eligible_for_qualified_acceptance": False,
         "missing": missing,
         "mismatched": mismatched,
     }
@@ -458,13 +459,13 @@ def summarize_identity_evidence(
     *,
     legacy: bool = False,
     legacy_reason: str | None = None,
+    pairs_accepted: int | None = None,
+    result_blockers: Iterable[str] = (),
 ) -> dict[str, object]:
-    """Aggregate per-game identity evidence into one acceptance verdict.
+    """Accept only a complete set of credited pairs with verified identities.
 
-    ``VERIFIED`` requires at least one checked game and no missing or
-    mismatched identity in any of them; anything else is ``UNKNOWN`` or
-    ``MISMATCH`` and ineligible. Legacy results are labelled legacy and
-    never retroactively qualified.
+    Keep per-game evidence, even for attempts rejected by the result validator,
+    without treating that identity evidence as qualified acceptance.
     """
 
     def _names(key: str) -> list[str]:
@@ -477,13 +478,16 @@ def summarize_identity_evidence(
 
     missing = _names("missing")
     mismatched = _names("mismatched")
+    blockers = sorted(set(result_blockers))
+    if pairs_accepted is None or pairs_accepted < 1 or len(evidences) != 2 * pairs_accepted:
+        missing = sorted({*missing, "accepted_pairs"})
     if legacy:
         status = "UNKNOWN"
         if "legacy_identity" not in missing:
             missing = sorted([*missing, "legacy_identity"])
     elif mismatched:
         status = "MISMATCH"
-    elif missing or not evidences:
+    elif missing or blockers:
         status = "UNKNOWN"
         if not evidences and "completed_games" not in missing:
             missing = sorted([*missing, "completed_games"])
@@ -495,9 +499,253 @@ def summarize_identity_evidence(
         "legacy": legacy,
         "legacy_reason": legacy_reason,
         "games_checked": len(evidences),
+        "pairs_accepted": pairs_accepted,
+        "result_blockers": blockers,
         "missing": missing,
         "mismatched": mismatched,
     }
+
+
+def read_result_identity_acceptance(
+    result: Mapping[str, object] | None, *, counts_as_result: bool = True
+) -> dict[str, object]:
+    """Project stored evidence without treating an old identity-only flag as a receipt."""
+    record = result or {}
+    stored = record.get("identity_acceptance")
+    if not isinstance(stored, Mapping):
+        return summarize_identity_evidence(
+            [], legacy=True, legacy_reason="stored series without identity acceptance"
+        )
+
+    display = dict(stored)
+    status = stored.get("status")
+    if status != "VERIFIED":
+        display["status"] = "MISMATCH" if status == "MISMATCH" else "UNKNOWN"
+        display["eligible_for_qualified_acceptance"] = False
+        return display
+
+    accepted = stored.get("pairs_accepted")
+    completed = record.get("pairs_completed")
+    censored = record.get("pairs_censored")
+    checked = stored.get("games_checked")
+    if (
+        counts_as_result
+        and stored.get("legacy") is False
+        and stored.get("eligible_for_qualified_acceptance") is True
+        and type(accepted) is int
+        and accepted > 0
+        and type(completed) is int
+        and completed == accepted
+        and type(censored) is int
+        and censored == 0
+        and type(checked) is int
+        and checked == 2 * accepted
+        and stored.get("result_blockers") == []
+        and stored.get("missing") == []
+        and stored.get("mismatched") == []
+    ):
+        return display
+
+    display = _downgrade_result_identity(display, "result_acceptance")
+    if "pairs_accepted" not in stored or "result_blockers" not in stored:
+        display.update(legacy=True, legacy_reason="stored identity without accepted-pair receipt")
+    return display
+
+
+def _downgrade_result_identity(evidence: Mapping[str, object], *reasons: str) -> dict[str, object]:
+    missing = evidence.get("missing")
+    fields = (
+        {item for item in missing if isinstance(item, str)} if isinstance(missing, list) else set()
+    )
+    return {
+        **evidence,
+        "status": "MISMATCH" if evidence.get("status") == "MISMATCH" else "UNKNOWN",
+        "eligible_for_qualified_acceptance": False,
+        "missing": sorted({*fields, *reasons}),
+    }
+
+
+def stored_series_plan_units(raw: Mapping[str, object]) -> list[list[int]]:
+    """Rebuild the plan from its source fields, without coercing types."""
+    plan = raw.get("seed_plan")
+    if not isinstance(plan, Mapping):
+        return []
+    first = plan.get("first_seed")
+    count = plan.get("seeds_planned")
+    budget = raw.get("budget_pairs")
+    seats = raw.get("tested_seats")
+    if (
+        type(first) is not int
+        or type(count) is not int
+        or count < 1
+        or type(budget) is not int
+        or not 1 <= budget <= MAX_BUDGET_PAIRS
+        or not isinstance(seats, list)
+        or not 1 <= len(seats) <= 8
+        or any(type(seat) is not int or not 0 <= seat < 8 for seat in seats)
+    ):
+        return []
+    if "last_seed" in plan and (
+        type(plan["last_seed"]) is not int or plan["last_seed"] != first + count - 1
+    ):
+        return []
+    # The canonical builder only consumes the first budget units. Limit
+    # expansion even for a malformed stored seed count.
+    try:
+        return [
+            [seed, seat]
+            for seed, seat in ordered_plan_units(
+                range(first, first + min(count, budget)), seats, budget
+            )
+        ]
+    except ValueError:
+        return []
+
+
+def _same_ordered_units(value: object, expected: list[list[int]]) -> bool:
+    return (
+        isinstance(value, list)
+        and all(
+            isinstance(unit, list) and len(unit) == 2 and all(type(part) is int for part in unit)
+            for unit in value
+        )
+        and value == expected
+    )
+
+
+def _receipt_pairs_match(pairs: object, expected: list[list[int]], opponent_ids: list[str]) -> bool:
+    if not isinstance(pairs, list) or len(pairs) != len(expected):
+        return False
+    game_ids: set[str] = set()
+    for pair, (seed, seat) in zip(pairs, expected, strict=True):
+        if not isinstance(pair, Mapping):
+            return False
+        if (
+            type(pair.get("seed")) is not int
+            or pair["seed"] != seed
+            or type(pair.get("seat")) is not int
+            or pair["seat"] != seat
+            or seat >= len(opponent_ids) + 1
+            or pair.get("opponents") != expected_opponents(opponent_ids, seat)
+        ):
+            return False
+        for key in ("base_game_id", "variant_game_id"):
+            game_id = pair.get(key)
+            if (
+                not isinstance(game_id, str)
+                or not game_id.strip()
+                or game_id == "UNKNOWN"
+                or game_id in game_ids
+            ):
+                return False
+            game_ids.add(game_id)
+        base = pair.get("base_credit")
+        variant = pair.get("variant_credit")
+        delta = pair.get("difference")
+        if (
+            not isinstance(base, (int, float))
+            or isinstance(base, bool)
+            or not 0.0 <= base <= 1.0
+            or not isinstance(variant, (int, float))
+            or isinstance(variant, bool)
+            or not 0.0 <= variant <= 1.0
+            or not isinstance(delta, (int, float))
+            or isinstance(delta, bool)
+            or not -1.0 <= delta <= 1.0
+            or abs(delta - (variant - base)) > 1e-9
+        ):
+            return False
+    return True
+
+
+def read_stored_series_identity_acceptance(
+    raw: Mapping[str, object], *, counts_as_result: bool
+) -> dict[str, object]:
+    """Fail closed on inconsistent stored pair, count, plan or terminal evidence."""
+    stored_result = raw.get("result")
+    result = stored_result if isinstance(stored_result, Mapping) else {}
+    receipt = read_result_identity_acceptance(
+        result, counts_as_result=counts_as_result and raw.get("status") == "completed"
+    )
+    plan = raw.get("identity_plan")
+    if not isinstance(plan, Mapping) or plan.get("legacy") is not False:
+        return {
+            **_downgrade_result_identity(receipt, "legacy_identity"),
+            "legacy": True,
+            "legacy_reason": "stored series without a nonlegacy identity plan",
+        }
+    if receipt.get("eligible_for_qualified_acceptance") is not True:
+        return receipt
+    units = stored_series_plan_units(raw)
+    accepted = result.get("pairs_completed")
+    if type(accepted) is not int or accepted < 1:
+        return _downgrade_result_identity(receipt, "result_acceptance")
+    problems: list[str] = []
+    if (
+        not units
+        or not _same_ordered_units(plan.get("plan_units"), units)
+        or not _same_ordered_units(result.get("plan_units"), units)
+        or ("plan_units" in raw and not _same_ordered_units(raw["plan_units"], units))
+    ):
+        problems.append("plan_units")
+    opponents = raw.get("opponent_deck_ids")
+    if (
+        accepted > len(units)
+        or not isinstance(opponents, list)
+        or not opponents
+        or any(not isinstance(opp, str) or not opp.strip() or opp == "UNKNOWN" for opp in opponents)
+        or not _receipt_pairs_match(result.get("pairs"), units[:accepted], opponents)
+    ):
+        problems.append("accepted_pair_rows")
+    for binding, recorded in (
+        ("expected_engine_commit", "engine_commits"),
+        ("expected_bridge_jar_sha256", "bridge_jar_sha256s"),
+        ("expected_bridge_qualification_state", "bridge_qualification_states"),
+        ("expected_pilot", "pilots"),
+        ("expected_decision_policy", "decision_policies"),
+    ):
+        value = plan.get(binding)
+        if (
+            not isinstance(value, str)
+            or not value.strip()
+            or value == "UNKNOWN"
+            or result.get(recorded) != [value]
+        ):
+            problems.append(recorded)
+    if any(
+        type(result.get(key)) is not int or result[key] != expected
+        for key, expected in (
+            ("pairs_played", accepted),
+            ("games_failed_base", 0),
+            ("games_failed_variant", 0),
+            ("unpaired_base", 0),
+            ("unpaired_variant", 0),
+        )
+    ) or (
+        "pairs_attempted" in raw
+        and (type(raw["pairs_attempted"]) is not int or raw["pairs_attempted"] != accepted)
+    ):
+        problems.append("attempt_counts")
+    if result.get("failure_classes") != {"base": {}, "variant": {}}:
+        problems.append("failure_classes")
+    answer = result.get("answer")
+    stop_reason = result.get("stop_reason")
+    status = result.get("status")
+    decided = (
+        status == "DECIDED"
+        and answer in ("ABOVE", "NOT_ABOVE")
+        and stop_reason == f"DECIDED_{answer}"
+    )
+    exhausted = (
+        status == "NOT_DECIDED"
+        and answer is None
+        and stop_reason == "BUDGET_EXHAUSTED"
+        and accepted == len(units)
+    )
+    partial = result.get("partial")
+    if not (decided or exhausted) or (partial is not None and partial is not False):
+        problems.append("terminal_result")
+    return _downgrade_result_identity(receipt, *problems) if problems else receipt
 
 
 def _credit_at(game: GameExposure, seat: int, deck_id: str) -> float | None:
@@ -668,10 +916,9 @@ def validate_played_game(
         row_credit = row.get("win_credit")
         if not isinstance(row_credit, (int, float)) or isinstance(row_credit, bool):
             return None, "CreditMismatch"
-        row_credit = float(row_credit)
         if not 0.0 <= row_credit <= 1.0:
             return None, "CreditMismatch"
-        credits[row_seat] = row_credit
+        credits[row_seat] = float(row_credit)
     winners = exposure.get("winner_seats")
     if winners is not None:
         if (
@@ -1486,6 +1733,7 @@ def run_comparison_series(
     attempted_seeds: list[int] = []
     seen_game_ids: set[str] = set()
     evidences: list[dict[str, object]] = []
+    result_blockers: set[str] = set()
     for index, (seed, seat) in enumerate(units):
         attempted_seeds.append(seed)
         played: dict[str, PlayedGame] = {}
@@ -1551,10 +1799,12 @@ def run_comparison_series(
                     misseated += 1
                 failed[arm] += 1
                 failure_classes[arm][problem] += 1
+                result_blockers.add(problem)
             credits[arm] = credit
         if credits["base"] is not None and credits["variant"] is not None:
             pair_problem = _pair_identity_problem(played["base"], played["variant"], seat)
             if pair_problem is not None:
+                result_blockers.add(pair_problem)
                 for arm in ARMS:
                     failed[arm] += 1
                     failure_classes[arm][pair_problem] += 1
@@ -1566,6 +1816,7 @@ def run_comparison_series(
             variant_exposure = played["variant"]["exposure"]
             if base_exposure is None or variant_exposure is None:
                 censored += 1  # unreachable: both credits came from these exposures
+                result_blockers.add("MissingCounterpart")
             else:
                 pairs.append(
                     {
@@ -1610,6 +1861,8 @@ def run_comparison_series(
                 evidences,
                 legacy=identity_legacy,
                 legacy_reason="resumed legacy series" if identity_legacy else None,
+                pairs_accepted=len(pairs),
+                result_blockers=result_blockers,
             )
             if on_look is not None:
                 _notify_look(
@@ -1692,13 +1945,16 @@ def run_comparison_series(
         evidences,
         legacy=identity_legacy,
         legacy_reason="resumed legacy series" if identity_legacy else None,
+        pairs_accepted=len(pairs),
+        result_blockers=result_blockers,
     )
     if result["identity_acceptance"]["status"] != "VERIFIED":
         result["warnings"].append(
             "identity acceptance "
             f"{result['identity_acceptance']['status']} "
             f"(missing: {', '.join(result['identity_acceptance']['missing']) or '-'}; "  # type: ignore[arg-type]
-            f"mismatched: {', '.join(result['identity_acceptance']['mismatched']) or '-'}): "  # type: ignore[arg-type]
+            f"mismatched: {', '.join(result['identity_acceptance']['mismatched']) or '-'}; "  # type: ignore[arg-type]
+            f"rejected: {', '.join(sorted(result_blockers)) or '-'}): "
             "not eligible for qualified exact-revision acceptance"
         )
     result["execution"] = {

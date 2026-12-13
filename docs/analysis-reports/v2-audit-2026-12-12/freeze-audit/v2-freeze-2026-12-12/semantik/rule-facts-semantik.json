@@ -1,0 +1,124 @@
+{
+ "facts": [
+  {
+   "fact_id": "RF-EMPOWER-JACE",
+   "mechanic": "empower_jace",
+   "statement_de": "Empower Jace N: Falls du kein Jace-Planeswalker-Token kontrollierst, erzeuge zuerst ein blaues Jace-Planeswalker-Token mit 0 Loyalty und den Fähigkeiten [-1]: Surveil 1 und [-3]: Draw a card. Lege dann N Loyalty-Counter auf ein Jace-Planeswalker-Token, das du kontrollierst. Nicht-Token-Jace-Planeswalker erhalten keine Counter; bei vorhandenem Token wird kein neues Token erzeugt und keine Wahl zum Neuerzeugen angeboten. Ein anders erzeugtes Token, das Kopie eines Jace-Planeswalkers ist, zählt als Jace-Planeswalker-Token. Scheitert der Spruch/die Fähigkeit an illegalen Zielen, wird nicht empowered.",
+   "evaluative_content": false,
+   "sources": [
+    {
+     "authority": "Wizards of the Coast",
+     "title": "Reality Fracture Release Notes",
+     "locator": "New Mechanic: Empower Jace",
+     "url": "https://magic.wizards.com/en/news/feature/reality-fracture-release-notes",
+     "accessed": "2026-12-12"
+    }
+   ]
+  },
+  {
+   "fact_id": "RF-AIRBEND",
+   "mechanic": "airbend",
+   "statement_de": "Airbend ist eine Keyword-Aktion: Exiliere das angegebene Permanent oder den Spruch. Solange die Karte exiliert bleibt, darf ihr Besitzer sie für {2} statt ihrer Manakosten wirken; das Timing ändert sich nicht (Kreatur ohne Flash normalerweise nur in eigener Main Phase). Token hören nach Verlassen des Battlefields auf zu existieren und können so nicht zurückkehren. Ein airbendetes Land kann nicht gewirkt werden (Erlaubnis ist Wirken, nicht Land spielen). Zielrestriktionen stehen auf der jeweiligen Karte (z.B. nur eigene Nonland-Permanents).",
+   "evaluative_content": false,
+   "sources": [
+    {
+     "authority": "Wizards of the Coast",
+     "title": "Magic: The Gathering | Avatar: The Last Airbender Mechanics",
+     "locator": "Airbending",
+     "url": "https://magic.wizards.com/en/news/feature/avatar-the-last-airbender-mechanics",
+     "accessed": "2026-12-12"
+    }
+   ]
+  },
+  {
+   "fact_id": "RF-EARTHBEND",
+   "mechanic": "earthbend",
+   "statement_de": "Earthbend N: Wähle ein Land, das du kontrollierst, als Ziel. Bei Auflösung wird es eine 0/0-Kreatur mit Haste, die weiterhin ein Land ist; lege dann N +1/+1-Counter darauf. Erneutes Earthbend addiert Counter. Stirbt das earthbendete Land oder wird es exiliert, kehrt es getappt als Nichtkreatur-Land ohne Counter unter Kontrolle seines Controllers zurück (verzögerter Trigger); es kann erneut earthbendet werden.",
+   "evaluative_content": false,
+   "sources": [
+    {
+     "authority": "Wizards of the Coast",
+     "title": "Magic: The Gathering | Avatar: The Last Airbender Mechanics",
+     "locator": "Earthbending",
+     "url": "https://magic.wizards.com/en/news/feature/avatar-the-last-airbender-mechanics",
+     "accessed": "2026-12-12"
+    }
+   ]
+  },
+  {
+   "fact_id": "RF-ENTRY-SEARCH-FETCH",
+   "mechanic": "entry_conditions",
+   "statement_de": "Such-/Fetch-Effekte, die ein Land ohne 'tapped' aufs Battlefield legen, schreiben selbst keinen getappten Eintritt vor; Eintritts-Ersatzeffekte des gefundenen Lands bleiben maßgeblich (z.B. Shockland: 2 Leben zahlen oder getappt; Surveil-/Triom-Dual: getappt; Reveal-/Behold-Länder: Bedingung). 'Ungetappt' ist daher nur bei Basic-Zielen (kein eigener Eintrittseffekt) oder mit erfüllter Bedingung unconditional richtig. Schreibt der Effekt 'tapped' vor, kann eine Zahlung des Ziels (z.B. Shock-2-Leben) das nicht aufheben. Das Legen ist kein Landdrop; Landfall triggert.",
+   "evaluative_content": false,
+   "sources": [
+    {
+     "authority": "Wizards of the Coast, Comprehensive Rules",
+     "title": "Comprehensive Rules, Replacement Effects / As-enters",
+     "locator": "CR 614.1c, 614.12 (As-this-enters-Ersatzeffekte gelten unabhängig vom Weg aufs Battlefield)",
+     "url": null,
+     "accessed": "2026-12-12"
+    }
+   ]
+  },
+  {
+   "fact_id": "RF-ADDITIONAL-COST-TOTAL",
+   "mechanic": "additional_costs",
+   "statement_de": "Zusatzkosten (additional cost, Kicker/Spree/Gift-Modi, Prepare-Kopiekosten, Aktivierungskosten) sind Teil der Gesamtkostenbilanz: Pflicht-Zusatzkosten müssen zum Wirken gezahlt werden (ohne zahlbares Opfer/Abwurf ist der Spruch nicht wirkbar), optionale Modi nur bei Wahl. Eine Kostenangabe, die nur die gedruckten Manakosten nennt und Pflicht-Zusatzkosten auslässt, ist materiell unvollständig; implizite Nennung ohne Betrag ist eine kleinere Auslassung.",
+   "evaluative_content": false,
+   "sources": [
+    {
+     "authority": "Wizards of the Coast, Comprehensive Rules",
+     "title": "Comprehensive Rules, Costs",
+     "locator": "CR 601.2f-601.2h (Gesamtkosten inkl. Zusatzkosten)",
+     "url": null,
+     "accessed": "2026-12-12"
+    }
+   ]
+  },
+  {
+   "fact_id": "RF-COPY-SCOPE",
+   "mechanic": "copy",
+   "statement_de": "Kopie-Aussagen müssen Zielbereich (eigen/beliebig, Kreatur/Permanent/Spruch/Fähigkeit), Ausnahmen (legendär, Typ-/Fähigkeitszusätze), Dauer und Kosten der Kopie (Prepare-Kopie zu gedruckten Kosten, Squad je Kopie) erhalten. Token-Kopien sind keine Casts und lösen keine Cast-Trigger aus; ETB-Trigger der Kopie lösen aus, wenn die Kopie als Permanent eintritt. Landseite einer MDFC ist Alternative zur Kreaturenseite, nicht Zusatz.",
+   "evaluative_content": false,
+   "sources": [
+    {
+     "authority": "Wizards of the Coast, Comprehensive Rules",
+     "title": "Comprehensive Rules, Copying Objects",
+     "locator": "CR 707 (Kopien, Ausnahmen, Token-Kopien)",
+     "url": null,
+     "accessed": "2026-12-12"
+    }
+   ]
+  },
+  {
+   "fact_id": "RF-PROTECTION-SCOPE",
+   "mechanic": "protection",
+   "statement_de": "Schutz-Aussagen müssen Bereich (Kreaturen/Permanents/Spieler, eigen/alle), Art (Hexproof nur gegen gegnerisches Zielen, Indestructible nur gegen Zerstörung/Schaden, Protection farb-/quellengebunden, Phase-out temporär) und Dauer erhalten. 'Schützt vor Removal/Wipes' ohne Einschränkung ist überbreit (Exil, -X/-X, Opfer, Bounce bleiben). Symmetrische Effekte (alle Kreaturen) sind nicht Team-Schutz.",
+   "evaluative_content": false,
+   "sources": [
+    {
+     "authority": "Wizards of the Coast, Comprehensive Rules",
+     "title": "Comprehensive Rules, Keyword Abilities",
+     "locator": "CR 702.11 Hexproof, 702.12 Indestructible, 702.16 Protection",
+     "url": null,
+     "accessed": "2026-12-12"
+    }
+   ]
+  },
+  {
+   "fact_id": "RF-MANA-PLUS-ONE-VS-DOUBLE",
+   "mechanic": "mana",
+   "statement_de": "'Add one mana of any type that permanent/land produced' und 'add an additional {G}' sind +1 Mana, keine Verdopplung. Verdopplung liegt nur bei 'twice as much'/'double the amount' vor. +1 ist nur bei Quelle mit genau 1 Mana äquivalent; bei Mehr-Mana-Quellen (Sol Ring, Mehr-Mana-Länder) ist 'Verdopplung' falsch (Sol Ring mit Kinnan: 3 statt 4).",
+   "evaluative_content": false,
+   "sources": [
+    {
+     "authority": "Wizards of the Coast",
+     "title": "Kartenwortlaut im Compact-Paket (Kinnan, Bonder Prodigy u.a.)",
+     "locator": "Oracle-Text der geprüften Zeilen",
+     "url": null,
+     "accessed": "2026-12-12"
+    }
+   ]
+  }
+ ]
+}

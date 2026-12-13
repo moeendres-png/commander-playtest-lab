@@ -1636,6 +1636,9 @@ class PairedSeriesJob:
         partial: dict[str, object] = dict(look)
         partial["partial"] = True
         partial["partial_reason"] = "cancelled"
+        partial["identity_acceptance"] = paired_comparison.read_result_identity_acceptance(
+            partial, counts_as_result=False
+        )
         partial["pairs_budget"] = self.budget_pairs
         partial["observed_at"] = now_utc()
         return partial
@@ -1695,6 +1698,7 @@ class PairedSeriesJob:
         censored = 0
         seen_game_ids: set[str] = set()
         evidences: list[dict[str, object]] = []
+        result_blockers: set[str] = set()
         provenance_seen: dict[str, str] = {}
         for seed, seat in plan_units:
             plays = {arm: self._live_games.get((arm, seed, seat)) for arm in ("base", "variant")}
@@ -1797,9 +1801,13 @@ class PairedSeriesJob:
                     }
                 )
             else:
-                is_censored = bool(errors["base"] or errors["variant"])
+                rejected = {reason for reason in errors.values() if reason is not None}
+                is_censored = bool(rejected)
                 if is_censored:
                     censored += 1
+                    result_blockers.update(rejected)
+                if base_play is None or variant_play is None:
+                    result_blockers.add("MissingCounterpart")
                 rows.append(
                     {
                         "seed": seed,
@@ -1846,7 +1854,10 @@ class PairedSeriesJob:
                     "tied_pairs": tied,
                     "plan_units": [[seed, seat] for seed, seat in plan_units],
                     "identity_acceptance": paired_comparison.summarize_identity_evidence(
-                        evidences, legacy=bool(self.identity_plan.get("legacy"))
+                        evidences,
+                        legacy=bool(self.identity_plan.get("legacy")),
+                        pairs_accepted=n_pairs,
+                        result_blockers=result_blockers,
                     ),
                 }
             else:
@@ -1866,13 +1877,27 @@ class PairedSeriesJob:
                     "tied_pairs": 0,
                     "plan_units": [[seed, seat] for seed, seat in plan_units],
                     "identity_acceptance": paired_comparison.summarize_identity_evidence(
-                        evidences, legacy=bool(self.identity_plan.get("legacy"))
+                        evidences,
+                        legacy=bool(self.identity_plan.get("legacy")),
+                        pairs_accepted=n_pairs,
+                        result_blockers=result_blockers,
                     ),
                 }
+        if interim is not None and self.status in ("pending", "cancelled", "interrupted"):
+            interim["identity_acceptance"] = paired_comparison.read_result_identity_acceptance(
+                interim, counts_as_result=False
+            )
         return interim, rows
 
     def to_dict(self, *, live: bool = True) -> dict[str, object]:
+        return self._serialize_payload(live=live)
+
+    def _serialize_payload(
+        self, *, live: bool, persisted_status: str | None = None
+    ) -> dict[str, object]:
+        """Build the final disk snapshot without publishing status before the write."""
         with self._lock:
+            status = self.status if persisted_status is None else persisted_status
             res = self.result
             bridge_shas = (
                 list(res.get("bridge_jar_sha256s", []))
@@ -1911,7 +1936,7 @@ class PairedSeriesJob:
             payload: dict[str, object] = {
                 "schema": SCHEMA_PAIRED_JOB,
                 "series_id": self.series_id,
-                "status": self.status,
+                "status": status,
                 "base_ref": self.base_ref,
                 "variant_ref": self.variant_ref,
                 "base_deck_id": self.base_deck.deck_id,
@@ -1922,13 +1947,6 @@ class PairedSeriesJob:
                 "budget_pairs": self.budget_pairs,
                 "plan_units": [[seed, seat] for seed, seat in self.plan_units],
                 "identity_plan": self.identity_plan,
-                "identity_acceptance": (
-                    res.get("identity_acceptance")
-                    if isinstance(res, dict) and isinstance(res.get("identity_acceptance"), dict)
-                    else paired_comparison.summarize_identity_evidence(
-                        [], legacy=bool(self.identity_plan.get("legacy"))
-                    )
-                ),
                 "look_every_pairs": self.look_every_pairs,
                 "tested_seats": list(self.tested_seats),
                 "threshold_pp": self.threshold_pp,
@@ -1964,6 +1982,18 @@ class PairedSeriesJob:
                 "table_hash": self.table_hash,
                 "result": res,
             }
+            acceptance = (
+                paired_comparison.read_stored_series_identity_acceptance(
+                    payload, counts_as_result=status == "completed"
+                )
+                if res is not None
+                else paired_comparison.summarize_identity_evidence(
+                    [], legacy=bool(self.identity_plan.get("legacy"))
+                )
+            )
+            payload["identity_acceptance"] = acceptance
+            if res is not None:
+                payload["result"] = {**res, "identity_acceptance": acceptance}
             if live:
                 interim_comparison, seed_pairs = self._build_live_paired_views()
                 payload["summary_partial"] = (
@@ -1971,6 +2001,8 @@ class PairedSeriesJob:
                     and res is None
                 )
                 payload["interim_comparison"] = interim_comparison
+                if interim_comparison is not None:
+                    payload["identity_acceptance"] = interim_comparison["identity_acceptance"]
                 payload["seed_pairs"] = seed_pairs
                 payload["interim"] = self.interim if res is None else None
                 payload["result_partial"] = self.result_partial if res is None else None
@@ -2112,8 +2144,7 @@ class PairedSeriesJob:
                             if final_partial is not None:
                                 self.result_partial = final_partial
                             self.ended_at = final_ended_at or now_utc()
-                        payload = self.to_dict(live=False)
-                        payload["status"] = final_status
+                        payload = self._serialize_payload(live=False, persisted_status=final_status)
                         try:
                             _write_json_atomic(self.series_file(), payload)
                         finally:
@@ -2643,55 +2674,16 @@ class PairedSeriesManager:
         # Legacy separation (#2226 S3): a stored result without identity
         # acceptance stays readable, labelled UNKNOWN/legacy, and is never
         # retroactively qualified.
-        _seed_plan = out.get("seed_plan")
-        _tested = out.get("tested_seats")
-        _budget = out.get("budget_pairs")
-        _plan_units: list[list[int]] = []
-        if (
-            isinstance(_seed_plan, dict)
-            and type(_seed_plan.get("first_seed")) is int
-            and type(_seed_plan.get("seeds_planned")) is int
-            and isinstance(_tested, list)
-            and all(type(seat) is int for seat in _tested)
-            and type(_budget) is int
-        ):
-            try:
-                _plan_units = [
-                    [seed, seat]
-                    for seed, seat in ordered_plan_units(
-                        [
-                            int(_seed_plan["first_seed"]) + i
-                            for i in range(int(_seed_plan["seeds_planned"]))
-                        ],
-                        [int(seat) for seat in _tested],
-                        int(_budget),
-                    )
-                ]
-            except ValueError:
-                _plan_units = []
-        out["plan_units"] = _plan_units
-        _stored_plan = out.get("identity_plan")
-        out["legacy_identity"] = not isinstance(_stored_plan, dict) or bool(
-            _stored_plan.get("legacy")
+        acceptance = paired_comparison.read_stored_series_identity_acceptance(
+            out, counts_as_result=out.get("status") == "completed"
         )
+        out["legacy_identity"] = acceptance.get("legacy") is True
+        out["plan_units"] = paired_comparison.stored_series_plan_units(out)
         res = out.get("result")
-        res_dict = res if isinstance(res, dict) else None
-        if res_dict is not None and not isinstance(res_dict.get("identity_acceptance"), dict):
-            res_dict = {
-                **res_dict,
-                "identity_acceptance": paired_comparison.summarize_identity_evidence(
-                    [], legacy=True, legacy_reason="stored result without identity acceptance"
-                ),
-            }
+        res_dict = {**res, "identity_acceptance": acceptance} if isinstance(res, dict) else None
+        if res_dict is not None:
             out["result"] = res_dict
-        if not isinstance(out.get("identity_acceptance"), dict):
-            out["identity_acceptance"] = (
-                res_dict.get("identity_acceptance")
-                if res_dict is not None
-                else paired_comparison.summarize_identity_evidence(
-                    [], legacy=bool(out["legacy_identity"])
-                )
-            )
+        out["identity_acceptance"] = acceptance
         raw_vb = (
             res_dict.get("validity_block")
             if res_dict is not None and isinstance(res_dict.get("validity_block"), dict)

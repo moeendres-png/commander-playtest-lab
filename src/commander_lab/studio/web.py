@@ -96,10 +96,12 @@ from .decks import (
     MAX_PRIMER_CHARS,
     UNCHECKED,
     RevisionCard,
+    StaleDraft,
     StaleParent,
     baseline_decks_for_commander,
     color_set,
     create_revision,
+    create_revision_with_draft,
     export_deck_dossier,
     export_text,
     format_primer_comments,
@@ -151,8 +153,8 @@ _LOCAL_PRICE_CLIENTS = frozenset({"127.0.0.1", "::1"})
 _SLUG = re.compile(r"[^a-z0-9]+")
 STORE_BUSY_MESSAGE = "Speicher belegt, bitte erneut versuchen."
 DRAFT_KEPT_MESSAGE = (
-    "Stand gespeichert; der Entwurf konnte nicht verworfen werden. "
-    "Verwirf ihn bitte von Hand oder lade neu."
+    "Stand gespeichert; ein neuerer oder nicht beobachteter Entwurf wurde behalten "
+    "und nicht verworfen. Lade den aktuellen Stand, um ihn zu sehen."
 )
 
 
@@ -373,6 +375,10 @@ class RevisionBody(BaseModel):
     # #1727: the head of ``branch`` the client last saw; ``null`` = the client creates a new
     # branch. Left out (old clients), the branch moves unchecked.
     expected_parent: str | None = Field(default=None, min_length=1, max_length=200)
+    # #2312: the stamp of the draft on ``branch`` the client last saw; ``null`` = the client
+    # held no draft. Left out (old clients), no draft is deleted and a kept draft is
+    # reported. A new variant sends no stamp for the target branch.
+    expected_draft_updated_at: str | None = Field(default=None, min_length=1, max_length=200)
 
 
 class DeckBody(BaseModel):
@@ -2705,7 +2711,9 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
             if deck is None:
                 raise HTTPException(404, "unknown deck")
             with cache.write(store, _with_catalog(_DECKS, [card.card_id for card in body.cards])):
-                revision_id = create_revision(
+                # head check, draft-stamp check and draft deletion share the save's write
+                # transaction (#2312): no draft is dropped after the commit any more
+                revision_id, draft_status = create_revision_with_draft(
                     store,
                     deck_id=deck_id,
                     name=str(deck["name"]),
@@ -2718,22 +2726,30 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
                         if "expected_parent" in body.model_fields_set
                         else UNCHECKED
                     ),
+                    expected_draft_updated_at=(
+                        body.expected_draft_updated_at
+                        if "expected_draft_updated_at" in body.model_fields_set
+                        else UNCHECKED
+                    ),
                 )
-                draft_dropped = True
-                try:
-                    builder.drop_draft(store, deck_id, body.branch, keep_based_on=revision_id)
-                except sqlite3.Error:
-                    # the revision is committed already: report it, never a 500 (#1727)
-                    draft_dropped = False
-            answer: dict[str, object] = {"revision_id": revision_id}
-            if not draft_dropped:
+            answer: dict[str, object] = {
+                "revision_id": revision_id,
+                "draft_status": draft_status,
+            }
+            if draft_status == "preserved":
                 answer["draft_dropped"] = False
                 answer["hinweis"] = DRAFT_KEPT_MESSAGE
             if "expected_parent" not in body.model_fields_set:
                 # old client: saved unchecked as before; the answer says so (#1727)
                 answer["expected_parent_missing"] = True
+            if "expected_draft_updated_at" not in body.model_fields_set and not (
+                "expected_parent" in body.model_fields_set and body.expected_parent is None
+            ):
+                # old client: no draft was deleted for it; the answer says so (#2312). A new
+                # variant (explicit ``expected_parent: null``) names no target-branch draft.
+                answer["expected_draft_updated_at_missing"] = True
             return answer
-        except StaleParent as error:
+        except (StaleParent, StaleDraft) as error:
             raise HTTPException(409, str(error)) from error
         except sqlite3.OperationalError as error:
             if _store_busy(error):

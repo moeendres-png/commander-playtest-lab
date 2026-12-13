@@ -663,6 +663,7 @@ function entries() {
   return cards;
 }
 let saveTimer = 0;
+let committing = false; // a revision save is in the air (commitRevision, #2312)
 function renderSaveState() {
   recheckTamAbilityScope();
   const box = $("save-state");
@@ -685,9 +686,9 @@ function renderSaveState() {
     if (state.savedSeq !== state.changeSeq) {
       items.push(" ", h("span", { class: "muted" }, buildCopy("You can’t switch decks or variants until you load the latest revision.", "Jeder Deck- und Variantenwechsel bleibt bis „Aktuellen Stand laden“ gesperrt.")));
     }
-    if (state.baseStale) {
-      items.push(" ", h("button", { type: "button", class: "small", onclick: () => openNewBranchModal() }, buildCopy("Save as new variant", "Als neue Variante speichern")));
-    }
+    // the list in the editor is this tab's work: rescuing it as a new variant stays
+    // offered for every draft conflict, not only a stale base (#2312)
+    items.push(" ", h("button", { type: "button", class: "small", onclick: () => openNewBranchModal() }, buildCopy("Save as new variant", "Als neue Variante speichern")));
     items.push(
       " ",
       h("button", { type: "button", class: "small", onclick: () => {
@@ -716,21 +717,27 @@ function renderSaveState() {
 }
 function changed() {
   state.dirty = true; state.needsDraftPut = true; state.changeSeq += 1; renderAll();
-  clearTimeout(saveTimer); saveTimer = setTimeout(syncDraft, 500);
+  clearTimeout(saveTimer);
+  // while a revision save is in the air no draft PUT may advance the stamp the save names
+  // (#2312); the save re-syncs the dirty list on the new base when it lands
+  if (!committing) saveTimer = setTimeout(syncDraft, 500);
 }
 // One save after the other: two saves in the air could reach the server in the wrong order
 // and leave the older list stored.
 let syncQueue = Promise.resolve();
-function syncDraft() {
-  syncQueue = syncQueue.then(syncDraftNow, syncDraftNow); // a failed save never blocks the next one
+function syncDraft(forcePut = false) {
+  const run = () => syncDraftNow(forcePut);
+  syncQueue = syncQueue.then(run, run); // a failed save never blocks the next one
   return syncQueue;
 }
-async function syncDraftNow() {
+async function syncDraftNow(forcePut = false) {
   const seq = state.changeSeq; // the list as of this change is what this call saves
   try {
     const cards = entries();
     const pending = state.needsDraftPut && state.dirty;
-    const shouldPut = pending && branchLoading === 0; // never while a load runs: the list may be replaced (#1727)
+    // never while a load runs: the list may be replaced (#1727); never while a revision
+    // save is in the air, except the save's own flush before it names the stamp (#2312)
+    const shouldPut = pending && branchLoading === 0 && (forcePut || !committing);
     const [result, putRes] = await Promise.all([
       api("/api/check", "POST", { cards, owned_only: !state.includeUnowned }),
       shouldPut
@@ -1716,7 +1723,7 @@ function renderCombos(body) {
 // Display-only translations of the BUILD API's legacy copy. Keep the structured
 // statuses, diagnostics, deck names, card names, and stored user text unchanged.
 const BUILD_SERVER_COPY = {
-  "Stand gespeichert; der Entwurf konnte nicht verworfen werden. Verwirf ihn bitte von Hand oder lade neu.": "Revision saved, but the draft could not be discarded. Discard it manually or reload.",
+  "Stand gespeichert; ein neuerer oder nicht beobachteter Entwurf wurde behalten und nicht verworfen. Lade den aktuellen Stand, um ihn zu sehen.": "Revision saved; a newer or unobserved draft was kept, not discarded. Load the latest revision to see it.",
   "Die Engine würde dieses Deck nicht annehmen": "The engine would not accept this deck",
   "nicht geprüft: Voraussetzung nicht erfüllt": "Not checked: prerequisite not met",
   "nicht geprüft: Deck-Aufbau nicht prüfbar": "Not checked: deck construction could not be checked",
@@ -1862,16 +1869,23 @@ function renderCheck(body) {
   }
   body.append(h("p", { class: "note" }, buildCopy("This check uses stored card data: 100 cards, commander, color identity, singleton rule, legality, ownership, and available copies. Only the rules engine’s check is authoritative for play.", "Diese Prüfung liest gespeicherte Kartendaten: 100 Karten, Commander, Farbidentität, Einzelkarten-Regel, Legalität, Besitz und freie Kopien. Verbindlich für das Spiel ist erst die Prüfung durch die Regel-Engine.")));
   renderEngineCheck(body);
-  const currentCards = [...state.commanderIds.map((id) => state.byId.get(id)), ...deckCards()].filter(Boolean);
-  const notReady = currentCards.filter((card) => card.sim_status && card.sim_status !== "OK");
+  // deckCards() intentionally omits unresolved IDs for card displays,
+  // but readiness must account for every distinct ID in the draft.
+  const currentCards = [...new Set([...state.commanderIds, ...state.list.keys()])].map((id) =>
+    state.byId.get(id) || { name: buildCopy("Unresolved card", "Nicht zugeordnete Karte") });
+  // Unknown/missing status is not simulator-ready: only an explicit OK
+  // counts, unknown is never silently ready (and never zero).
+  const notReady = currentCards.filter((card) => card.sim_status !== "OK");
   body.append(h("h3", {}, buildCopy("Simulation readiness", "Simulator-Bereitschaft")));
-  if (!notReady.length) {
+  if (currentCards.length && !notReady.length) {
     body.append(h("p", {}, `${buildCopy("All ", "Alle ")}${StudioUI.num(currentCards.length, 0)}${buildCopy(" unique cards in the current deck have XMage card facts and pilot knowledge (OK).", " eindeutigen Karten im aktuellen Deck haben XMage-Card-Facts und Pilot-Wissen (OK).")}`));
+  } else if (!currentCards.length) {
+    body.append(h("p", {}, buildCopy("No cards in the current deck yet: simulation readiness is unknown.", "Noch keine Karten im aktuellen Deck: Simulator-Bereitschaft unbekannt.")));
   } else {
     body.append(h("p", {}, `${StudioUI.num(notReady.length, 0)}${buildCopy(" cards in the current deck are not fully covered by the simulator prefilter:", " Karte(n) im aktuellen Deck sind im Simulator-Vorfilter noch nicht vollständig hinterlegt:")}`),
       h("div", {}, notReady.map((card) => h("div", { class: "issue warning" },
-        h("b", { title: card.sim_status }, StudioUI.simStatusLabel(card.sim_status)),
-        h("div", {}, `${card.name}: ${StudioUI.simStatusLabel(card.sim_status)}.`)))));
+        h("b", { title: card.sim_status || "UNKNOWN" }, StudioUI.simStatusLabel(card.sim_status || "UNKNOWN")),
+        h("div", {}, `${card.name}: ${StudioUI.simStatusLabel(card.sim_status || "UNKNOWN")}.`)))));
   }
 }
 function span(entry) { return entry ? `${StudioUI.numFlex(entry.median)} (${StudioUI.numFlex(entry.p25)}${buildCopy(" to ", " bis ")}${StudioUI.numFlex(entry.p75)})` : buildCopy("unknown", "unbekannt"); }
@@ -3990,24 +4004,36 @@ async function loadCardTrend() {
   })();
   return state.cardTrendReq;
 }
+function poolReadiness(info, extra, includeUnowned) {
+  function valid(row) {
+    return row?.available === true && Number.isSafeInteger(row.total) && row.total >= 0
+      && Number.isSafeInteger(row.ready) && row.ready >= 0 && row.ready <= row.total;
+  }
+  // An empty collection proves nothing. An optional, readable empty
+  // extension adds no cards, but a requested extension may not be omitted.
+  if (!valid(info) || info.total === 0) return "unknown";
+  if ((extra != null || includeUnowned) && !valid(extra)) return "unknown";
+  return info.ready === info.total && (!extra || extra.ready === extra.total) ? "ready" : "partial";
+}
 function renderSimReadiness() {
-  const info = state.simReadiness, box = $("f-sim"), text = $("f-sim-text");
-  if (!info || !box) return;
-  if (!info.available) {
-    box.disabled = true; box.checked = false;
-    text.textContent = buildCopy("Simulation-ready (unavailable)", "Simulator-bereit (nicht verfügbar)");
-    $("f-sim-label").title = buildCopy("The simulator’s card data (xmage_card_facts.json, pilot_card_knowledge.json) cannot be read here, so readiness is unknown.", "Die Kartendaten des Simulators (xmage_card_facts.json, pilot_card_knowledge.json) sind hier nicht lesbar, deshalb gibt es keine Bereitschaft.");
+  const info = state.simReadiness, extra = state.simReadinessUnowned;
+  const box = $("f-sim"), text = $("f-sim-text"), label = $("f-sim-label");
+  if (!box || !text || !label) return;
+  const verdict = poolReadiness(info, extra, state.includeUnowned);
+  box.disabled = verdict === "unknown";
+  if (box.disabled) {
+    box.checked = false;
+    text.textContent = buildCopy("Simulation-ready (unknown)", "Simulator-bereit (unbekannt)");
+    label.title = buildCopy("Pool data is missing, empty or incomplete: simulation readiness is unknown.", "Pool-Daten fehlen, sind leer oder unvollständig: Simulator-Bereitschaft unbekannt.");
     return;
   }
   // Collection and Zukauf cards are counted separately (never one mixed figure, #1648).
-  const extra = state.simReadinessUnowned;
   text.textContent = extra
     ? `${buildCopy("Simulation-ready (collection ", "Simulator-bereit (Sammlung ")}${StudioUI.num(info.ready, 0)}${buildCopy(" of ", " von ")}${StudioUI.num(info.total, 0)}${buildCopy(" · outside collection ", " · außerhalb ")}${StudioUI.num(extra.ready, 0)}${buildCopy(" of ", " von ")}${StudioUI.num(extra.total, 0)})`
     : `${buildCopy("Simulation-ready (", "Simulator-bereit (")}${StudioUI.num(info.ready, 0)}${buildCopy(" of ", " von ")}${StudioUI.num(info.total, 0)})`;
-  const missing = info.total - info.ready + (extra ? extra.total - extra.ready : 0);
-  $("f-sim-label").title = !missing
+  label.title = verdict === "ready"
     ? buildCopy("All cards in the pool are simulation-ready. This filter changes nothing.", "Alle Karten des Pools sind für den Simulator bereit: der Filter ändert nichts.")
-    : `${StudioUI.num(missing, 0)}${buildCopy(" cards do not have complete simulator card data (status from deck_readiness).", " Karten haben keine vollständigen Simulator-Kartendaten (Status laut deck_readiness).")}`;
+    : buildCopy("Some cards do not have complete simulator card data (status from deck_readiness).", "Einige Karten haben keine vollständigen Simulator-Kartendaten (Status laut deck_readiness).");
 }
 function formatUnownedSelection(sel) {
   if (!sel || typeof sel !== "object") return "";
@@ -4058,11 +4084,6 @@ function renderUnownedSelection() {
   info.hidden = !text;
 }
 // Every card of the pool, collection and Zukauf cards, is ready for the simulator.
-function simAllReady() {
-  const info = state.simReadiness, extra = state.simReadinessUnowned;
-  return Boolean(info && info.available && info.ready === info.total && (!extra || extra.ready === extra.total));
-}
-
 // ---------- pool loading (with the chosen universe profile) ----------
 function renderUniverseInfo() {
   const box = $("universe-info");
@@ -4591,33 +4612,61 @@ async function currentBranchRevision(branch, deckId = state.deckId) {
 }
 const STALE_DRAFT_TEXT = buildCopy("Draft is out of date: its underlying revision changed. Nothing was saved. Save a new variant to keep your work, or reload to discard it.", "Entwurf ist veraltet: der Stand darunter wurde inzwischen geändert. Nichts gespeichert. „Neue Variante“ behält die Arbeit; Neu laden verwirft sie.");
 const cardsKey = (cards) => JSON.stringify(cards.map((card) => [card.card_id, card.zone, card.quantity]).sort());
-let committing = false;
+const DRAFT_CHANGED_TEXT = buildCopy("The draft changed in another tab. Nothing was saved. Save a new variant to keep your work, or load the latest revision to take over the stored draft.", "Der Entwurf wurde in einem anderen Tab geändert. Nichts gespeichert. „Neue Variante“ behält die Arbeit; „Aktuellen Stand laden“ übernimmt den gespeicherten Entwurf.");
 // While a save is in the air the deck and variant selectors stay locked, so the editor keeps
 // showing the list that is being saved.
 function setSwitchLocked(locked) {
   for (const id of ["deck-select", "branch-select"]) { const box = $(id); if (box) box.disabled = locked; }
 }
 // #1727: every save names the head it expects (`expected_parent`): the base of this draft for
-// the own variant, null for a new variant (with the base as `parent_revision_id`). A 409 from
-// the server means the variant moved: nothing is retried, the draft is named stale, and the
-// work can still be saved as a new variant. The target branch is read fresh from the server,
-// never from `state.decks`. The deck and variant of the click are kept: when another one is
-// open once an answer arrives, that editor state is left as it is and only the list refreshes.
+// the own variant, null for a new variant (with the base as `parent_revision_id`). #2312: a
+// same-variant save also names the exact draft stamp this tab observed
+// (`expected_draft_updated_at`, explicit null when it held no draft), so a newer draft from
+// another tab is never deleted by this save; the server refuses with 409 and writes nothing,
+// or preserves and reports the draft on an idempotent retry. A new variant names no stamp
+// for the target branch and drops the old draft only conditionally (#1739). A 409 from the
+// server means the variant or its draft moved: nothing is retried, and the work can still be
+// saved as a new variant. The target branch is read fresh from the server, never from
+// `state.decks`. The deck and variant of the click are kept: when another one is open once
+// an answer arrives, that editor state is left as it is and only the list refreshes.
 async function commitRevision(branch = state.branch, note = "") {
   if (committing) { toast(buildCopy("A save is already in progress. Please wait.", "Speichern läuft schon, bitte warten.")); return; } // one POST per click series
   if (loadRefused("saved")) return;
   committing = true;
   setSwitchLocked(true);
-  const seq = state.changeSeq;
+  let seq = state.changeSeq;
   const deckId = state.deckId;
   const fromBranch = state.branch;
   const base = state.baseRevision;
-  const fromDraftUpdatedAt = state.draftUpdatedAt;
+  let fromDraftUpdatedAt = state.draftUpdatedAt;
   const isNew = branch !== fromBranch;
-  const cards = entries(); // the list of the click, before the first await
+  let cards = entries(); // the list of the click, before the first await
   const stillHere = () => state.deckId === deckId && state.branch === fromBranch;
   const left = async (text) => { await loadDecks(); toast(`${text}${buildCopy(" The view stays on the variant you selected in the meantime.", " Die Ansicht bleibt bei der inzwischen gewählten Variante.")}`); };
   try {
+    // settle this tab's own draft autosave first, so the stamp named below is the stored
+    // one and not an older stamp this tab itself already advanced (#2312). Edits made
+    // while flushing are taken into the save; edits after it stay dirty on the new base.
+    clearTimeout(saveTimer);
+    for (let flushes = 0; ; flushes += 1) {
+      let queued;
+      do { queued = syncQueue; await queued; } while (queued !== syncQueue);
+      if (!stillHere()) break;
+      if (state.needsDraftPut && state.dirty) await syncDraft(true);
+      if (!stillHere()) break;
+      if (state.changeSeq === seq || flushes >= 20) {
+        // after 20 flushes the latest list is saved as the revision and any edit beyond
+        // it stays dirty; the named stamp is still the stored draft's
+        seq = state.changeSeq; cards = entries(); fromDraftUpdatedAt = state.draftUpdatedAt;
+        break;
+      }
+      seq = state.changeSeq; cards = entries(); clearTimeout(saveTimer);
+    }
+    if (!isNew && stillHere() && state.draftConflict) {
+      renderSaveState();
+      toast(DRAFT_CHANGED_TEXT);
+      return;
+    }
     const current = await currentBranchRevision(branch, deckId);
     let result = null;
     let already = false;
@@ -4642,11 +4691,21 @@ async function commitRevision(branch = state.branch, note = "") {
       try {
         result = await api(`/api/decks/${encodeURIComponent(deckId)}/revisions`, "POST", {
           cards, branch, note, parent_revision_id: base, expected_parent: isNew ? null : base,
+          expected_draft_updated_at: isNew ? undefined : (fromDraftUpdatedAt || null),
         });
       } catch (error) {
         if (error && error.status === 409) {
           if (isNew) { toast(StudioUI.englishError(error)); return; }
           if (!stillHere()) { await left(`Variant “${fromBranch}” changed. Nothing was saved.`); return; }
+          // the head still is the base: the draft changed under this tab (#2312), which is
+          // a draft conflict, not a stale base; both keep the editor list rescuable
+          const headNow = await currentBranchRevision(branch, deckId).catch(() => undefined);
+          if (headNow === base) {
+            state.draftConflict = true;
+            renderSaveState();
+            toast(DRAFT_CHANGED_TEXT);
+            return;
+          }
           state.baseStale = true;
           renderSaveState();
           toast(STALE_DRAFT_TEXT);
@@ -4658,6 +4717,12 @@ async function commitRevision(branch = state.branch, note = "") {
     const hints = [];
     let keepConflict = false;
     if (result.hinweis) hints.push(buildServerText(result.hinweis));
+    if (result.draft_status === "preserved") {
+      // a newer or unobserved draft was kept (#2312): never claim it was dropped, and do
+      // not delete it in the same-content cleanup below
+      keepConflict = true;
+      if (!result.hinweis) hints.push(`A newer draft in “${branch}” was kept.`);
+    }
     if (isNew) {
       // the work moved to the new variant; drop the old draft only if this tab held one (#1739)
       if (fromDraftUpdatedAt) {
@@ -4671,14 +4736,18 @@ async function commitRevision(branch = state.branch, note = "") {
           }
         }
       }
-    } else if (already || result.revision_id === base) {
+    } else if ((already || result.revision_id === base) && result.draft_status !== "preserved") {
       // the same content as the head: the server keeps a draft on that head (#1733), and after
-      // a lost answer a draft of this list may still name the old base; this tab's draft is
-      // that content, so it goes, otherwise it would block "Ja, übernehmen" or read as stale
+      // a lost answer a draft of this list may still name the old base; this tab's own draft
+      // (exact stamp, #2312) is that content, so it goes, otherwise it would block
+      // "Ja, übernehmen" or read as stale. A draft with another stamp is newer work and stays.
       try {
         const found = await api(`/api/decks/${encodeURIComponent(deckId)}/branches/${encodeURIComponent(branch)}/draft`);
-        if (found.draft && found.draft.base_revision_id === base && cardsKey(found.draft.cards) === cardsKey(cards)) {
+        if (found.draft && found.draft.updated_at === fromDraftUpdatedAt && found.draft.base_revision_id === base && cardsKey(found.draft.cards) === cardsKey(cards)) {
           await api(draftDeleteUrl(deckId, branch, found.draft.updated_at), "DELETE");
+        } else if (found.draft && found.draft.updated_at !== fromDraftUpdatedAt) {
+          keepConflict = true;
+          hints.push("The draft was edited in another tab and kept.");
         }
       } catch (error) {
         if (error && error.status === 409) {
@@ -5062,8 +5131,9 @@ function setupControls() {
     state.view = "table"; drawViews(); renderPool();
   } }), " " + label)));
   $("f-sim").addEventListener("change", () => {
-    const info = state.simReadiness;
-    if ($("f-sim").checked && simAllReady()) toast(`${buildCopy("All ", "Alle ")}${StudioUI.num(info.total + (state.simReadinessUnowned ? state.simReadinessUnowned.total : 0), 0)}${buildCopy(" pool cards are simulation-ready. This filter changes nothing.", " Karten des Pools sind für den Simulator bereit: der Filter ändert nichts.")}`);
+    if ($("f-sim").checked && poolReadiness(state.simReadiness, state.simReadinessUnowned, state.includeUnowned) === "ready") {
+      toast($("f-sim-label").title);
+    }
   });
   $("play-state").addEventListener("click", () => {
     if (state.dirty || !state.baseRevision) { toast(buildCopy("The draft is not yet a saved revision. Choose “Save revision” first. Games always use the saved revision.", "Der Entwurf ist noch nicht als Stand gespeichert. Speichere ihn zuerst mit „Als Stand speichern“; gespielt wird immer der gespeicherte Stand.")); return; }

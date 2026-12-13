@@ -44,7 +44,6 @@ from .paired_series import (
     SCHEMA_PAIRED_JOB,
     PairedSeriesManager,
     observed_table_sizes,
-    ordered_plan_units,
     paired_series_manager,
     validate_series_id,
 )
@@ -284,29 +283,10 @@ def _entry(
     # Budget-bound plan units and identity acceptance (#2226): derived with
     # the one builder; a stored result without acceptance is legacy UNKNOWN,
     # never retroactively qualified.
-    plan_units: list[list[int]] = []
-    first_seed = _as_int(seed_plan.get("first_seed"))
-    seeds_planned = _as_int(seed_plan.get("seeds_planned"))
-    budget = _as_int(raw.get("budget_pairs"))
-    planned_seats = _int_list(raw.get("tested_seats"))
-    if first_seed is not None and seeds_planned and budget and planned_seats:
-        try:
-            plan_units = [
-                [seed, seat]
-                for seed, seat in ordered_plan_units(
-                    [first_seed + i for i in range(seeds_planned)], planned_seats, budget
-                )
-            ]
-        except ValueError:
-            plan_units = []
+    plan_units = paired_comparison.stored_series_plan_units(raw)
     stored_units = res.get("plan_units") if isinstance(res.get("plan_units"), list) else None
-    stored_acceptance = res.get("identity_acceptance")
-    identity_acceptance: dict[str, object] = (
-        stored_acceptance
-        if isinstance(stored_acceptance, dict)
-        else paired_comparison.summarize_identity_evidence(
-            [], legacy=True, legacy_reason="stored series without identity acceptance"
-        )
+    identity_acceptance = paired_comparison.read_stored_series_identity_acceptance(
+        raw, counts_as_result=counts
     )
     return {
         "series_id": str(raw["series_id"]),

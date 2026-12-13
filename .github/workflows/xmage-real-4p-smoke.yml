@@ -192,3 +192,4 @@ jobs:
           name: xmage-real-4p-smoke-${{ github.sha }}
           path: artifacts/xmage-full-game/REAL_4P_TECHNICAL_SMOKE.json
           if-no-files-found: error
+          retention-days: 14
