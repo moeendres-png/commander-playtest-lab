@@ -13,8 +13,14 @@ const StudioCommander = (() => {
   const copy = (en, de) => typeof StudioUI !== "undefined" && (StudioUI.workspacePageEnglish?.() ?? StudioUI.workspaceEnglish?.()) ? en : de;
 
   function choose(name) {
-    try { localStorage.setItem(KEY, name); } catch (error) { /* view setting only */ }
     const select = typeof document !== "undefined" ? document.getElementById("commander-select") : null;
+    // BUILD can veto a change before it touches the remembered choice or busy UI.
+    if (typeof window !== "undefined" && window.dispatchEvent &&
+        !window.dispatchEvent(new Event("studio-before-commander-switch", {cancelable: true}))) {
+      if (select) select.value = current;
+      return;
+    }
+    try { localStorage.setItem(KEY, name); } catch (error) { /* view setting only */ }
     if (select && typeof StudioUI !== "undefined" && StudioUI.setControlsBusy) {
       StudioUI.setControlsBusy([select], true);
     }
