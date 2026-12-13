@@ -2709,8 +2709,10 @@ const api = async (path, method, body) => {
   if (path.startsWith("/api/revisions/")) { const rid = decodeURIComponent(path.split("/").pop()); if (revHold[rid]) await revHold[rid]; if (revFail === rid) throw httpError(503, "Speicher belegt, bitte erneut versuchen."); if (getHold) await getHold; return { revision_id: rid, cards: revCards[rid] || [], issues: [], shape: null }; }
   const m = path.match(/branches\/([^/]+)\/draft(?:\?expected_updated_at=([^&]+))?$/);
   if (path === "/api/check") {
+    if (checkFail === 200) return {issues: [], shape: {}, roles: {}};
     if (checkFail) throw httpError(checkFail, "check unavailable");
-    return { issues: [], shape: null, roles: {}, combos: null };
+    return {issues: [], roles: {}, combos: null, shape: {lands: 0, creatures: 0, types: {}, pips: {},
+      mana_sources: {}, curve: Object.fromEntries([...Array(8).keys()].map(i=>[i,0]))}};
   }
   if (m && method === "PUT") { if (putFail === 503) throw httpError(503, "Speicher belegt, bitte erneut versuchen."); if (putFail) throw httpError(409, "Entwurf in anderem Tab geändert"); draftPuts.push([decodeURIComponent(m[1]), body.base_revision_id]); return { saved: true, updated_at: body.expected_updated_at === "t2" ? "t3" : "t2" }; }
   if (m && method === "DELETE") { deletes.push(decodeURIComponent(m[1])); deleteExpected.push(m[2] ? decodeURIComponent(m[2]) : null); order.push("delete"); deleteDecks.push(decodeURIComponent(path.split("/")[3])); if (deleteConflict) throw httpError(409, "Der Entwurf wurde in einem anderen Tab geändert und wird nicht verworfen."); if (deleteFails) throw httpError(500, "Platte voll"); await new Promise((r) => setTimeout(r, 5)); return {}; }
@@ -3306,7 +3308,7 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
       state.draftUpdatedAt, state.dirty, state.needsDraftPut, state.savedSeq]);
   }
   badReceipt = undefined; out.validationFailures = [];
-  for (const status of [503,409]) {
+  for (const status of [503,409,200]) {
     resetAll(); set({deckId:"d", branch:"main", baseRevision:"deck@v", dirty:true, needsDraftPut:true,
       changeSeq:2, savedSeq:1, draftUpdatedAt:"t1"});
     checkFail = status;
@@ -3314,7 +3316,17 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
     out.validationFailures.push([state.draftUpdatedAt,state.savedSeq,state.needsDraftPut,state.draftConflict,
       state.issues.length,state.shape,state.issues[0]?.severity]);
   }
-  checkFail = false;
+  checkFail = false; draftPuts = [];
+  resetAll(); set({deckId:"d", branch:"main", baseRevision:"deck@v", dirty:true, needsDraftPut:true,
+    changeSeq:2, savedSeq:1, draftUpdatedAt:"t1"});
+  state.shape = null;
+  await retryDataCheck();
+  out.checkOnly = [state.shape?.lands,draftPuts.length,state.dirty,state.needsDraftPut,state.savedSeq,state.draftUpdatedAt];
+  state.shape = null;
+  const staleRetry = retryDataCheck();
+  state.changeSeq++;
+  await staleRetry;
+  out.staleCheck = [state.shape,draftPuts.length,state.savedSeq,state.draftUpdatedAt];
   resetAll(); set({deckId:"d", branch:"main", baseRevision:"deck@v", dirty:true, needsDraftPut:true,
     changeSeq:2, savedSeq:1, draftUpdatedAt:"t1"});
   server.rescue = "d@0000000000000001"; revCards[server.rescue] = entries();
@@ -3330,9 +3342,11 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
 def test_saving_sends_expected_parent_and_never_overwrites_a_moved_branch() -> None:
     r = _node_json(_APP_JS)
     assert isinstance(r, dict)
+    assert r["checkOnly"] == [0, 0, True, True, 1, "t1"]
+    assert r["staleCheck"] == [None, 0, 1, "t1"]
     assert r["movedRescue"] == [0, 1, 0, "main", True, True]
     assert r["invalidReceipts"] == [[1, 1, 0, "main", "deck@v", "t1", True, True, 1]] * 11
-    assert r["validationFailures"] == [["t2", 2, False, False, 1, None, "warning"]] * 2
+    assert r["validationFailures"] == [["t2", 2, False, False, 1, None, "warning"]] * 3
     # own variant names the observed draft stamp t0 (#2312); a new variant names none
     # (undefined here, dropped by JSON.stringify in the real api call)
     assert r["own"] == [[["main", "deck@v", "deck@v", "t0"]], False]
