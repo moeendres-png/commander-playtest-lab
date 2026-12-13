@@ -689,7 +689,7 @@ def _receipt_bindings_match(
             or not deck.strip()
             or deck == "UNKNOWN"
             or snapshot.get(key) != deck
-            or raw.get(key, deck) != deck
+            or raw.get(key) != deck
         ):
             return False
     for key, keys in (
@@ -708,6 +708,15 @@ def _receipt_bindings_match(
             or snapshot.get(key) != values
         ):
             return False
+
+    revisions = plan["expected_revision_ids"]
+    opponent_revisions = plan["expected_opponent_revision_ids"]
+    if not isinstance(revisions, Mapping) or not isinstance(opponent_revisions, Mapping):
+        return False
+    if any(raw.get(f"{arm}_ref") != revisions[arm] for arm in ARMS):
+        return False
+    if raw.get("opponent_ids") != [opponent_revisions[deck_id] for deck_id in opponents]:
+        return False
 
     pairs = result.get("pairs")
     if not isinstance(pairs, list) or snapshot.get("pairs") != pairs:
@@ -754,7 +763,19 @@ def _receipt_bindings_match(
             )
             if pair.get(f"{arm}_game_id") != expected:
                 return False
-    return snapshot.get("reused") == used
+    if len(used) != len(sources) or snapshot.get("reused") != used:
+        return False
+    # A verified result has no censored pairs. Early stops and rotations
+    # describe only the accepted prefix, not every planned seed and seat.
+    for field, column in (("seeds", "seed"), ("seeds_completed", "seed"), ("tested_seats", "seat")):
+        recorded = result.get(field)
+        if (
+            not isinstance(recorded, list)
+            or any(type(value) is not int for value in recorded)
+            or recorded != sorted({pair[column] for pair in pairs})
+        ):
+            return False
+    return True
 
 
 def read_stored_series_identity_acceptance(

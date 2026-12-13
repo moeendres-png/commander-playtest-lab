@@ -1140,7 +1140,10 @@ def _qualification_job(tmp_path: Path) -> paired_series.PairedSeriesJob:
     job = _job(tmp_path)
     job.series_id = "paired-x"
     job._real_engine_path = True  # enable the same bindings; no launch in this test
-    job._expected_revision_ids = {"base": f"{BASE}@1", "variant": f"{VARIANT}@1"}
+    job.base_ref = f"{BASE}@1"
+    job.variant_ref = f"{VARIANT}@1"
+    job.opponent_ids = [f"{deck}@1" for deck in OPPONENTS]
+    job._expected_revision_ids = {"base": job.base_ref, "variant": job.variant_ref}
     job._expected_deck_hashes = {"base": "a" * 64, "variant": "b" * 64}
     job._expected_opponent_revision_ids = {OPP1: f"{OPP1}@1", OPP2: f"{OPP2}@1"}
     job._expected_opponent_deck_hashes = {OPP1: "c" * 64, OPP2: "d" * 64}
@@ -1193,8 +1196,11 @@ def test_s4_only_complete_valid_pairs_can_support_acceptance(tmp_path: Path, fau
     assert final["pairs_completed"] == (1 if fault else 2)
     saved = {
         "series_id": job.series_id,
-        "base_ref": BASE,
-        "variant_ref": VARIANT,
+        "base_ref": job.base_ref,
+        "variant_ref": job.variant_ref,
+        "opponent_ids": job.opponent_ids,
+        "base_deck_id": BASE,
+        "variant_deck_id": VARIANT,
         "budget_pairs": 2,
         "tested_seats": [0],
         "status": "completed",
@@ -1329,6 +1335,31 @@ def test_s4_conflicting_receipt_and_cancelled_look_are_not_accepted(tmp_path: Pa
         ("series", "plan_units", [[2, 0], [1, 0]], "plan_units"),
         ("series", "pairs_attempted", 3, "attempt_counts"),
         ("series", "series_id", "wrong", "receipt_bindings"),
+        ("result", "seeds", [999], "receipt_bindings"),
+        ("result", "seeds_completed", [999], "receipt_bindings"),
+        ("result", "tested_seats", [False], "receipt_bindings"),
+        ("result", "tested_seats", [999], "receipt_bindings"),
+        ("series", "base_ref", f"{BASE}@10", "receipt_bindings"),
+        ("series", "opponent_ids", ["wrong@1", "foreign@2"], "receipt_bindings"),
+        ("series", "opponent_ids", None, "receipt_bindings"),
+        (
+            "result",
+            "baseline_reuse",
+            {
+                "enabled": True,
+                "reused_count": 1,
+                "reused_games": [
+                    {
+                        "seed": 3333,
+                        "seat": 0,
+                        "source_game_id": "g",
+                        "source_series_id": "s",
+                        "game_key": "k",
+                    }
+                ],
+            },
+            "receipt_bindings",
+        ),
         ("series", "variant_deck_id", "wrong", "receipt_bindings"),
         ("result", "base_deck_id", "deck/WRONG", "receipt_bindings"),
         ("row", "variant_game_id", "unrelated", "receipt_bindings"),
@@ -1361,8 +1392,11 @@ def test_s4_stored_result_contradictions_block_every_surface(
     )
     saved = {
         "series_id": job.series_id,
-        "base_ref": BASE,
-        "variant_ref": VARIANT,
+        "base_ref": job.base_ref,
+        "variant_ref": job.variant_ref,
+        "opponent_ids": job.opponent_ids,
+        "base_deck_id": BASE,
+        "variant_deck_id": VARIANT,
         "budget_pairs": 2,
         "tested_seats": [0],
         "status": "completed",
