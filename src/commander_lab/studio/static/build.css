@@ -1079,3 +1079,58 @@ body.build-studio .tam-shortlist-slot button[data-action="tam-draft"] {
   body.build-studio .tam-finder-shell .tam-finder-head { flex-wrap: wrap; }
   body.build-studio .tam-result-head { flex-wrap: wrap; }
 }
+
+/* Reserve the top row for badges above mana symbols on text-only card faces.
+   Real art is unchanged. The full rules text remains in the card dialog. */
+body.build-studio #pool-body .tile .fallback {
+  padding-top: calc(var(--sp-6) + var(--sp-1));
+}
+
+body.build-studio .stack-actions button.small {
+  min-height: 24px;
+}
+
+/* Short split-screen laptops: keep the deck editable above the fold without
+   dropping the chart, identity, health details or the commander's thumbnail. */
+@media (min-width: 1050px) and (max-height: 900px) {
+  body.build-studio.wb-mode-build #deck-hud,
+  body.build-studio.wb-mode-build .hud-meta {
+    gap: var(--sp-1);
+  }
+
+  body.build-studio.wb-mode-build #deck-hud .hud-banner {
+    height: var(--sp-7);
+  }
+
+  body.build-studio.wb-mode-build .hud-banner-scrim {
+    background: color-mix(in srgb, var(--ink-void) 78%, transparent);
+  }
+
+  body.build-studio.wb-mode-build .hud-banner-meta {
+    inset-block: 0;
+    justify-content: center;
+  }
+
+  body.build-studio.wb-mode-build .hud-bars {
+    height: 30px;
+  }
+
+  body.build-studio.wb-mode-build #deck-body > .commander {
+    align-items: center;
+    margin-bottom: var(--sp-1);
+    padding-block: var(--sp-1);
+  }
+
+  body.build-studio.wb-mode-build #deck-body > .commander img {
+    width: 56px;
+  }
+
+  body.build-studio.wb-mode-build #deck-body > .commander > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-0) var(--sp-2);
+    align-items: center;
+    overflow-wrap: anywhere;
+  }
+}
+

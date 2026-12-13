@@ -1,0 +1,95 @@
+{
+  "bracket": "B3",
+  "decks": {
+    "chulane": {
+      "commander_oracle_id": "ebf7ce9b-9e5e-4557-9e28-76556997f0ee",
+      "faces": 5841,
+      "judgments_sha256": "15dcc228cd0b01723f2e8251393540beff563c62f47cf95a264bbaa681ce7ddb",
+      "land_lane": 425,
+      "oracle_ids_sha256": "90dfce11a00c9b5f064a850b6722ceeb2f70c0f2478b46cdbc8dfc500e5a2920",
+      "review_counts": {
+        "reviewed": 442,
+        "single": 5218
+      },
+      "rows": 5660,
+      "seat_check_counts": {
+        "ETB_THRESHOLD_CONTROL": 1,
+        "V2": 8,
+        "V3": 4,
+        "V4": 5,
+        "V4ext": 8,
+        "V4ext_filtered_false_link": 3,
+        "no_trigger_found": 3419,
+        "screen_context": 1731,
+        "screen_direct": 481
+      }
+    },
+    "tam": {
+      "commander_oracle_id": "c92c7744-0c92-4a36-9ada-4ffca812009e",
+      "faces": 1703,
+      "judgments_sha256": "69fdf3b39326a11931ad4f0a35fce57f9d9ca240cca71868961eb571b5840a6f",
+      "land_lane": 401,
+      "oracle_ids_sha256": "40f0b9460f4aed079450e01461eb6a4fb78b76dad2347087a5e6d965c07695de",
+      "review_counts": {
+        "reviewed": 577,
+        "single": 1072
+      },
+      "rows": 1649,
+      "seat_check_counts": {
+        "ETB_THRESHOLD_CONTROL": 10,
+        "V2": 8,
+        "V3": 4,
+        "V4": 5,
+        "no_trigger_found": 917,
+        "screen_context": 509,
+        "screen_direct": 196
+      }
+    }
+  },
+  "distinct_oracle_ids": 6687,
+  "files": {
+    "README.md": {
+      "bytes": 9054,
+      "sha256": "e76bfcfb67278866e9937d26cec27c95c747d1bef8f46760056ccc4e811d066d"
+    },
+    "chulane-2026-12-08.txt": {
+      "bytes": 1516,
+      "sha256": "0efa73c50392c4bbce3ce857c45aee301513f787973d2ab63b7d6602e3ff6197"
+    },
+    "chulane.jsonl": {
+      "bytes": 2582281,
+      "sha256": "2ea7a8edd3cfe9e35be82cb2b5c99653ac2613844f9bbf606df663e6b989910f"
+    },
+    "seats-v2.md": {
+      "bytes": 7328,
+      "sha256": "96524005d6300d2145ef61ec3e19e19994155c6923e2ef728dbd114efa673811"
+    },
+    "seats-v3.md": {
+      "bytes": 6306,
+      "sha256": "ae5c3783a826a0712db74459e5ef43194f729ac2337b2bde54f76e19df941755"
+    },
+    "seats-v4.md": {
+      "bytes": 5383,
+      "sha256": "89982967f83c00bb137ee40578df6fb68c601ed2d15c35740a2d8aee96412483"
+    },
+    "tam.jsonl": {
+      "bytes": 645943,
+      "sha256": "a5611908070423a4857f4b8415ed786aec1d2655f812e590844809dd69a3cdaa"
+    }
+  },
+  "oracle_archive_utc": "2026-12-11T22:01:00Z",
+  "player_count": 6,
+  "seats_companion": {
+    "V2": 16,
+    "V3": 8,
+    "V4": 10,
+    "V4ext": 8
+  },
+  "status": "provisional_research_only",
+  "strategy": {
+    "chulane": "ramp_landfall_finite_value",
+    "tam": "planeswalkers"
+  },
+  "total_rows": 7309,
+  "version": "research-h-2026-12-13-v1-rc2"
+}

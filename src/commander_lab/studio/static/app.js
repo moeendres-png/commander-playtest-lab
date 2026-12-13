@@ -3130,6 +3130,8 @@ function renderDeck() {
   const body = $("deck-body");
   if (state.tab === "sim") body.setAttribute("lang", "de");
   else body.removeAttribute("lang");
+  const restoreStack = state.tab === "list" && typeof StudioDeckHud !== "undefined"
+    ? StudioDeckHud.captureStackFocus?.(body, state) : null;
   body.replaceChildren();
   const planPkgDeps = (tabKey) => ({
     h, api, entries, fail, roleName, openCard, add, remove, cohortName,
@@ -3157,6 +3159,7 @@ function renderDeck() {
     cut: renderCut,
     sim: renderSimulations,
   })[state.tab](body);
+  restoreStack?.();
 }
 function renderTokens(body) {
   const tok = state.renderToken;

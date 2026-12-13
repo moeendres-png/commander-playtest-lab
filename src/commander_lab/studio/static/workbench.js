@@ -271,6 +271,135 @@ const StudioWorkbench = (() => {
           deps.h("span", { class: "wb-tab-label" }, label),
           deps.h("span", { class: "wb-tab-desc" }, info[1])));
     }
+    syncNavigator(container);
+  }
+
+  // One route per existing BUILD view. Names and handlers still come from the
+  // live deck tabs, so the navigator cannot bypass a save or start a simulation.
+  const journeys = [
+    [workbenchGerman ? "Deck entwerfen" : "Shape the deck", ["list", "plan", "packages", "cut"]],
+    [workbenchGerman ? "Prüfen" : "Check the list", ["state", "numbers", "check", "facts"]],
+    [workbenchGerman ? "Vergleichen" : "Compare evidence", ["evidence", "compare", "similar", "diff"]],
+    [workbenchGerman ? "Vorbereiten" : "Prepare to play", ["modules", "primer", "tokens", "sim"]],
+  ];
+
+  function routeGroups(views, query) {
+    const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    return journeys.map(([name, keys]) => [name, keys.map(key => views.find(v => v.key === key))
+      .filter(v => v && words.every(word => [name, v.label, v.hint].join(" ").toLowerCase().includes(word)))])
+      .filter(([, rows]) => rows.length);
+  }
+
+  function goToView(key) {
+    if (key === "pool") {
+      focusPoolSearch();
+      byId("q")?.scrollIntoView({block: "center"});
+      return;
+    }
+    const target = [...document.querySelectorAll("#deck-tabs button[data-tab]")].find(b => b.dataset.tab === key);
+    if (!target || target.disabled) return;
+    if (mode === "collect") setMode("build", {quiet: true});
+    if (deps.currentTab() !== key) target.click();
+    const body = byId("deck-body");
+    body.tabIndex = -1;
+    body.scrollTop = 0;
+    body.focus({preventScroll: true});
+    if (window.matchMedia("(max-width: 900px)").matches) {
+      body.scrollIntoView({block: "start"});
+    } else if (key === "list") {
+      // Keep the first stack reachable in short laptop panes. Only move the
+      // deck scroller on an explicit route, never during autosave or repaint.
+      const first = body.querySelector(".stack-card");
+      if (first) body.scrollTop = Math.max(0, first.getBoundingClientRect().top + 64 - body.getBoundingClientRect().bottom);
+    }
+  }
+
+  function showTools() {
+    const h = deps.h;
+    const views = [...document.querySelectorAll("#deck-tabs button[data-tab]")].map(b => ({
+      key: b.dataset.tab, label: b.querySelector(".wb-tab-label")?.textContent || b.textContent,
+      hint: TAB_INFO[b.dataset.tab]?.[1] || "", disabled: b.disabled,
+    }));
+    const heading = workbenchGerman ? "Deckwerkzeuge" : "Deck tools";
+    const results = h("div", {class: "wb-tool-grid"});
+    const count = h("span", {role: "status", class: "muted"});
+    const query = h("input", {type: "search", placeholder: workbenchGerman ? "Ansichten durchsuchen" : "Find a view or task",
+      "aria-label": workbenchGerman ? "Ansichten durchsuchen" : "Find a view or task"});
+    const dialog = h("dialog", {id: "wb-tools-dialog", "aria-labelledby": "wb-tools-title"},
+      h("div", {class: "wb-tools-heading"},
+        h("h2", {id: "wb-tools-title"}, heading), count,
+        h("button", {type: "button", onclick: () => dialog.close()}, workbenchGerman ? "Schließen" : "Close")),
+      query, results);
+    const show = () => {
+      const groups = routeGroups(views, query.value);
+      const n = groups.reduce((sum, [, rows]) => sum + rows.length, 0);
+      count.textContent = workbenchGerman ? n + " Ansichten" : n + " views";
+      results.replaceChildren(...groups.map(([name, rows]) =>
+        h("section", {}, h("h3", {}, name), ...rows.map(v =>
+          h("button", {type: "button", disabled: v.disabled, dataset: {view: v.key},
+            "aria-current": v.key === deps.currentTab() ? "page" : null,
+            onclick: () => { dialog.close(); goToView(v.key); }},
+          h("span", {class: "wb-tool-icon", "aria-hidden": "true"}, TAB_INFO[v.key][0]),
+          h("span", {}, h("strong", {}, v.label), h("small", {}, v.hint)))))));
+      if (!n) results.append(h("p", {}, workbenchGerman ? "Keine Treffer. Suche ändern." : "No match. Try another task."));
+      results.scrollTop = 0;
+    };
+    query.addEventListener("input", show);
+    query.addEventListener("keydown", event => {
+      if (event.key !== "Enter" || event.isComposing) return;
+      const matches = results.querySelectorAll("button:not(:disabled)");
+      if (matches.length === 1) matches[0].click();
+      else if (matches.length) matches[0].focus();
+    });
+    dialog.addEventListener("keydown", event => event.stopPropagation());
+    // A native dialog makes the page inert, not its global keyboard listeners.
+    dialog.addEventListener("keydown", event => {
+      event.stopPropagation();
+      if (event.key === "Escape" && !event.isComposing) {
+        event.preventDefault();
+        dialog.close();
+      } else if ((event.ctrlKey || event.metaKey) && ["s", "k"].includes(event.key.toLowerCase())) event.preventDefault();
+    });
+    dialog.addEventListener("close", () => dialog.remove(), {once: true});
+    document.body.append(dialog);
+    show();
+    dialog.showModal();
+    query.focus();
+  }
+
+  function syncNavigator(container) {
+    if (!deps || !byId("top") || typeof HTMLDialogElement === "undefined" ||
+        typeof HTMLDialogElement.prototype.showModal !== "function") return;
+    const keys = new Set(journeys.flatMap(([, views]) => views));
+    const nativeTabs = [...container.querySelectorAll("button[data-tab]")];
+    if (!nativeTabs.length || nativeTabs.some(b => !keys.has(b.dataset.tab) || !TAB_INFO[b.dataset.tab])) {
+      byId("wb-route")?.remove();
+      document.body.classList.remove("wb-has-route");
+      return;
+    }
+    const h = deps.h;
+    let route = byId("wb-route");
+    if (!route) {
+      const link = (key, en, de) => h("button", {type: "button", dataset: {view: key},
+        onclick: () => goToView(key)}, workbenchGerman ? de : en);
+      route = h("nav", {id: "wb-route", "aria-label": workbenchGerman ? "Deck-Navigation" : "Deck navigation"},
+        link("pool", "Cards", "Karten"), link("list", "Deck", "Deck"), link("plan", "Plan", "Plan"),
+        link("numbers", "Metrics", "Zahlen"), link("check", "Check", "Prüfen"), link("sim", "Simulate", "Simulation"),
+        h("span", {id: "wb-current", role: "status"}),
+        h("button", {type: "button", id: "wb-tools-open", "aria-haspopup": "dialog", onclick: showTools},
+          h("span", {"aria-hidden": "true"}, "▦ "), workbenchGerman ? "Werkzeuge" : "All tools"));
+      byId("top").after(route);
+      document.body.classList.add("wb-has-route");
+    }
+    const active = deps.currentTab();
+    for (const button of route.querySelectorAll("button[data-view]")) {
+      if (button.dataset.view === active) button.setAttribute("aria-current", "page");
+      else button.removeAttribute("aria-current");
+    }
+    const label = container.querySelector("button.on .wb-tab-label")?.textContent;
+    const status = byId("wb-current");
+    const text = label ? label + " · " + (TAB_INFO[active]?.[1] || "") : "";
+    if (text !== status.textContent) status.textContent = text;
   }
 
   function tabActions() {
@@ -320,6 +449,9 @@ const StudioWorkbench = (() => {
   function focusPoolSearch() {
     if (mode === "analyze") setMode("build", { quiet: true });
     const q = byId("q");
+    if (q?.offsetParent === null && byId("filter-toggle")?.getAttribute("aria-expanded") === "false") {
+      byId("filter-toggle").click();
+    }
     if (q) { q.focus(); q.select(); }
   }
 
@@ -366,13 +498,17 @@ const StudioWorkbench = (() => {
     const idx = Math.max(0, buttons.findIndex((b) => b.dataset.tab === deps.currentTab()));
     const next = buttons[(idx + direction + buttons.length) % buttons.length];
     if (mode === "collect") setMode("build", { quiet: true });
+    if (byId("wb-route") && byId("deck-tabs").offsetParent === null) {
+      goToView(next.dataset.tab);
+      return;
+    }
     deps.setTab(next.dataset.tab);
     const again = document.querySelector(`#deck-tabs button[data-tab="${next.dataset.tab}"]`);
     if (again) again.focus();
   }
 
   function onKey(event) {
-    if (event.defaultPrevented) return;
+    if (event.defaultPrevented || byId("wb-tools-dialog")?.open) return;
     const typing = isTyping(document.activeElement);
     const modalOpen = byId("modal") && !byId("modal").hidden;
     // The shortcut sheet is modal: Escape closes only it, every other shortcut waits.
@@ -436,7 +572,7 @@ const StudioWorkbench = (() => {
 
   return {
     MODES, MODE_NAMES, TAB_INFO, IDENTITY_HEX,
-    normalizeMode, identityLetters, identityHex, identityGradient, identityLabel, clampDeckWidth, rankActions,
+    routeGroups, normalizeMode, identityLetters, identityHex, identityGradient, identityLabel, clampDeckWidth, rankActions,
     setup, setMode, getMode, applyIdentity, decorateTabs, actions, openHelp, closeHelp,
   };
 })();

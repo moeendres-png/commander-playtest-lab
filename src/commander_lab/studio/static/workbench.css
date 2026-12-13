@@ -1489,3 +1489,187 @@ body.build-studio.wb-has-identity .hud-banner {
     transition: none;
   }
 }
+
+/* BUILD route bar: keep the complete native controls as the no-dialog fallback. */
+body.build-studio #wb-route {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: var(--sp-1);
+  padding: var(--sp-1) var(--sp-3);
+  background: var(--panel);
+  border-block: 1px solid var(--line);
+}
+
+body.build-studio #wb-route button {
+  min-height: 36px;
+  padding-inline: var(--sp-3);
+  background: transparent;
+  border-color: transparent;
+  font-weight: 600;
+}
+
+body.build-studio #wb-route button:hover,
+body.build-studio #wb-route button[aria-current] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+body.build-studio #wb-route #wb-tools-open {
+  margin-left: auto;
+  color: var(--accent-fg);
+  background: var(--accent);
+}
+
+body.build-studio #wb-current {
+  margin-inline: var(--sp-3);
+  color: var(--muted);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+body.build-studio.wb-has-route.wb-mode-build #deck-tabs {
+  display: none;
+}
+
+body.build-studio #wb-tools-dialog {
+  box-sizing: border-box;
+  width: min(1120px, 96vw);
+  max-width: 96vw;
+  max-height: 92vh;
+  max-height: 92dvh;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-2);
+  box-shadow: var(--shadow-3);
+  padding: var(--sp-4);
+}
+
+body.build-studio #wb-tools-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+body.build-studio #wb-tools-dialog::backdrop {
+  background: var(--scrim);
+}
+
+body.build-studio #wb-tools-dialog .wb-tools-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+body.build-studio #wb-tools-dialog .wb-tools-heading button {
+  margin-left: auto;
+  min-height: 40px;
+}
+
+body.build-studio #wb-tools-dialog h2 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+body.build-studio #wb-tools-dialog input {
+  flex: none;
+  width: 100%;
+  min-height: 44px;
+  font-size: 1rem;
+}
+
+body.build-studio #wb-tools-dialog .wb-tool-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-3);
+  padding: var(--sp-1);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+body.build-studio #wb-tools-dialog h3 {
+  font-size: var(--fs-base);
+  margin: 0 0 var(--sp-2);
+  border-top: 2px solid var(--line-strong);
+  padding: var(--sp-2) 0;
+}
+
+body.build-studio #wb-tools-dialog .wb-tool-grid button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  margin-bottom: var(--sp-2);
+  width: 100%;
+  min-height: 94px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  background: var(--panel2);
+}
+
+body.build-studio #wb-tools-dialog .wb-tool-grid button[aria-current],
+body.build-studio #wb-tools-dialog .wb-tool-grid button:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+body.build-studio #wb-tools-dialog .wb-tool-grid small {
+  display: block;
+  margin-top: var(--sp-1);
+  font-size: var(--fs-m);
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+body.build-studio #wb-tools-dialog .wb-tool-icon {
+  font-size: 1rem;
+  color: var(--text);
+}
+
+@media (max-width: 900px) {
+  body.build-studio.wb-has-route #deck-tabs,
+  body.build-studio #wb-route button[data-view="numbers"],
+  body.build-studio #wb-route button[data-view="sim"],
+  body.build-studio #wb-current {
+    display: none;
+  }
+  body.build-studio.wb-has-route {
+    overflow-x: clip;
+  }
+  body.build-studio #wb-route {
+    position: sticky;
+    top: 0;
+    z-index: 12;
+    padding-inline: var(--sp-2);
+  }
+  body.build-studio #wb-route button {
+    flex: 1;
+    min-height: 44px;
+    padding-inline: var(--sp-1);
+  }
+  body.build-studio #wb-route #wb-tools-open {
+    flex: none;
+  }
+  body.build-studio #deck-body {
+    scroll-margin-top: 62px;
+  }
+  body.build-studio #wb-tools-dialog .wb-tool-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  body.build-studio #wb-route button[data-view="plan"] {
+    display: none;
+  }
+  body.build-studio #wb-tools-dialog .wb-tool-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body.build-studio #wb-tools-dialog .wb-tool-grid button {
+    min-height: 64px;
+  }
+}
