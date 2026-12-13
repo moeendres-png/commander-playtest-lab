@@ -205,7 +205,7 @@ const sortValue = (card, key) => {
   if (key === "edhrec_rank") return card.edhrec_rank === null || card.edhrec_rank === undefined ? null : card.edhrec_rank;
   if (key === "playgroup") return card.playgroup && card.playgroup.live_inclusion_pct !== null ? card.playgroup.live_inclusion_pct : null;
   if (key === "synergy") return card.signals && card.signals.synergy ? card.signals.synergy.value : null;
-  if (key === "strength") { const item = state.strength && state.strength.map.get(card.card_id); return item && item.tier !== "U" && item.tier !== "N" ? item.index : null; }
+  if (key === "strength") return usageIndex(state.strength && state.strength.map.get(card.card_id));
   if (key === "trend") return cardTrendSortValue(state.cardTrend, card.card_id);
   const value = card[key];
   return value === undefined ? null : value;
@@ -378,22 +378,30 @@ function tile(card) {
 const COLUMNS = [
   ["img", buildCopy("Image", "Bild"), null], ["name", buildCopy("Card", "Karte"), "name"], ["mana_cost", buildCopy("Cost", "Kosten"), "mana_value"], ["mana_value", buildCopy("Mana value", "Manawert"), "mana_value"],
   ["type_line", buildCopy("Type", "Typ"), "type_line"], ["text", "Text", null], ["pt", buildCopy("P/T", "S/W"), null], ["available", buildCopy("Available", "frei"), "available"], ["owned", buildCopy("Owned", "Besitz"), "owned"],
-  ["reserved", buildCopy("Reserved", "reserviert"), "reserved"], ["freq", buildCopy("Source decks", "Quelldecks"), "freq"], ["trend", buildCopy("Trend (recent vs. older)", "Trend (jung vs. alt)"), "trend"], ["edhrec", "EDHREC", "edhrec"], ["edhrec_rank", buildCopy("EDHREC rank", "EDHREC-Rang"), "edhrec_rank"], ["synergy", buildCopy("Synergy", "Synergie"), "synergy"], ["strength", buildCopy("Strength index", "Stärke-Index"), "strength"],
+  ["reserved", buildCopy("Reserved", "reserviert"), "reserved"], ["freq", buildCopy("Source decks", "Quelldecks"), "freq"], ["trend", buildCopy("Trend (recent vs. older)", "Trend (jung vs. alt)"), "trend"], ["edhrec", "EDHREC", "edhrec"], ["edhrec_rank", buildCopy("EDHREC rank", "EDHREC-Rang"), "edhrec_rank"], ["synergy", buildCopy("Synergy", "Synergie"), "synergy"], ["strength", buildCopy("Usage index", "Nutzungsindex"), "strength"],
   ["playgroup", "Playgroup", "playgroup"],
   ["roles", buildCopy("Roles", "Rollen"), null], ["labels", buildCopy("Archetype labels", "Archetyp-Marken"), null], ["produced_mana", buildCopy("Produces mana", "erzeugt Mana"), null], ["sim_status", "Simulator", "sim_status"], ["note", buildCopy("Note", "Notiz"), null],
 ];
-// The current tier of a card as a small mark (tiles, deck list, card window). Shown only
-// while "Stufe zeigen" is on and the index is loaded; U and N are named, never hidden as a low tier.
-const TIER_WORDS = { U: buildCopy("Insufficient data for a tier", "zu wenig Daten für eine Stufe"), N: buildCopy("Not rated (commander or basic land)", "nicht bewertet (Commander oder Standardland)") };
+// Keep the legacy request, column and preference keys. This summary describes
+// usage, never the independent card judgement. No grade or tier colour.
+function usageIndex(item) {
+  return item && ["S", "A", "B", "C", "D"].includes(item.tier)
+    && Number.isFinite(item.index) && item.index >= 0 && item.index <= 100 ? item.index : null;
+}
+function usageLabel(item) {
+  if (item && item.tier === "N") return buildCopy("Not indexed", "Nicht im Index");
+  if (item && item.tier === "U") return buildCopy("Insufficient data", "Zu wenig Daten");
+  const index = usageIndex(item);
+  return index === null ? buildCopy("unknown", "unbekannt") : buildNum(index, 1);
+}
 function tierMark(card, extra = "") {
   if (!state.showTier || !state.strength) return null;
   const item = state.strength.map.get(card.card_id);
   if (!item) return null;
-  const known = !TIER_WORDS[item.tier];
-  return h("span", { class: `tier-mark t-${item.tier}${extra}`, title: known ? `${buildCopy("Tier ", "Stufe ")}${item.tier}${buildCopy(", strength index ", ", Stärke-Index ")}${StudioUI.num(item.index, 1)}${buildCopy(" (estimate from usage data, not a win rate)", " (Schätzung aus Nutzungsdaten, keine Siegrate)")}` : TIER_WORDS[item.tier] }, known ? item.tier : "–");
-}
-function tierBadge(tier, text) {
-  return h("span", { class: `tier-badge t-${tier}`, title: `${buildCopy("Tier ", "Stufe ")}${tier}${buildCopy(": estimate from usage data", ": Schätzung aus Nutzungsdaten")}` }, h("span", { class: "letter" }, tier), text);
+  const label = usageLabel(item);
+  const title = buildCopy("Usage index (not a card rating): ", "Nutzungsindex (kein Kartenurteil): ") + label;
+  return h("span", { class: "usage-mark" + extra, title, "aria-label": title },
+    buildCopy("Usage ", "Nutzung ") + (usageIndex(item) === null ? "–" : label));
 }
 function cell(card, key) {
   if (key === "img") return h("td", {}, card.has_image ? image(card, "thumb") : null);
@@ -422,11 +430,9 @@ function cell(card, key) {
     return h("td", { class: "num" + (v === null ? " muted" : ""), title: buildCopy("This commander’s EDHREC synergy (stored signal)", "EDHREC-Synergie dieses Commanders (gespeichertes Signal)") }, v === null ? buildCopy("unknown", "unbekannt") : `${v > 0 ? "+" : ""}${StudioUI.num(100 * v, 0)} %`);
   }
   if (key === "strength") {
-    if (!state.strength) return h("td", { class: "num muted", title: buildCopy("Sort by “Strength index” or load it with the button below the pool", "Wähle die Sortierung „Stärke-Index“ oder lade ihn mit dem Knopf unter dem Pool") }, "–");
+    if (!state.strength) return h("td", { class: "num muted", title: buildCopy("Sort by usage index to load it", "Zum Laden nach Nutzungsindex sortieren") }, "–");
     const item = state.strength.map.get(card.card_id);
-    if (!item || item.tier === "N") return h("td", { class: "num muted" }, buildCopy("Not rated", "nicht bewertet"));
-    if (item.tier === "U") return h("td", { class: "num muted" }, buildCopy("Insufficient data", "zu wenig Daten"));
-    return h("td", { class: "num", title: buildCopy("Estimate from usage data, not a win rate", "Schätzung aus Nutzungsdaten, keine Siegrate") }, tierBadge(item.tier, StudioUI.num(item.index, 1)));
+    return h("td", { class: usageIndex(item) === null ? "num muted" : "num", title: buildCopy("Usage data, not a card rating", "Nutzungsdaten, kein Kartenurteil") }, usageLabel(item));
   }
   if (key === "playgroup") {
     if (!card.playgroup) return h("td", { class: "num muted" }, buildCopy("unknown", "unbekannt"));
@@ -3378,7 +3384,7 @@ function renderPrimer(body) {
     } }, buildCopy("Save primer", "Primer speichern"));
     wrap.replaceChildren(
       h("h3", {}, buildCopy("Deck primer (game plan and notes)", "Deck-Primer (Spielplan und Notizen)")),
-      h("p", { class: "muted" }, buildCopy("The primer belongs to the deck and is shared by all revisions and variants. It does not affect the Tier list or strength index. You can include it at the top of an export as a // comment block.", "Der Primer gehört zum Deck und gilt für alle Stände und Varianten. Er beeinflusst weder die Tierliste noch den Stärke-Index. Beim Export kannst du ihn als //-Kommentar voranstellen.")),
+      h("p", { class: "muted" }, buildCopy("The primer belongs to the deck and is shared by all revisions and variants. It does not affect the Tier list or usage index. You can include it at the top of an export as a // comment block.", "Der Primer gehört zum Deck und gilt für alle Stände und Varianten. Er beeinflusst weder die Tierliste noch den Nutzungsindex. Beim Export kannst du ihn als //-Kommentar voranstellen.")),
       area,
       h("div", { class: "actions" }, saveBtn, metaSpan),
       h("h4", {}, buildCopy("Preview (Markdown)", "Vorschau (Markdown)")),
@@ -4123,7 +4129,7 @@ function _strengthStatusText(c) {
   if (c.status === "PRESENT") return buildCopy("available", "vorhanden");
   if (c.status === "ZERO_COUNT") return buildCopy("counted 0 of N (ZERO_COUNT)", "gezählt 0 von N (ZERO_COUNT)");
   if (c.status === "NOT_COLLECTED") return buildCopy("not collected", "nicht erhoben");
-  if (c.status === "NOT_RANKED") return buildCopy("Not rated", "nicht bewertet");
+  if (c.status === "NOT_RANKED") return buildCopy("Not indexed", "Nicht im Index");
   if (c.status === "FILTER_CARD") return buildCopy("Filter card", "Filterkarte");
   if (c.status === "NO_VALUE") return c.reason ? `${buildCopy("no value (", "kein Wert (")}${c.reason})` : buildCopy("no value", "kein Wert");
   return c.status || buildCopy("unknown", "unbekannt");
@@ -4179,21 +4185,20 @@ async function showStrengthBreakdown(into, card) {
     return;
   }
   const nodes = [h("h3", {}, buildCopy("Usage index (v3 · not a card rating)", "Nutzungsindex (v3 · kein Kartenurteil)"))];
-  const idxText = st.index !== null && st.index !== undefined ? buildNum(st.index, 1) : buildCopy("unknown", "unbekannt");
+  const idxText = usageLabel(st);
   const covText = st.coverage !== null && st.coverage !== undefined ? `${buildNum(100 * st.coverage, 0)} %` : "–";
   const confText = st.confidence !== null && st.confidence !== undefined ? `${st.confidence_level || ""} (${buildNum(st.confidence, 2)})` : "–";
   nodes.push(h("p", {},
-    `${buildCopy("Tier ", "Stufe ")}${st.tier} · Index ${idxText}${buildCopy(" · Coverage ", " · Datenlage ")}${covText}${buildCopy(" · Confidence ", " · Konfidenz ")}${confText}`,
-    st.borderline ? h("span", { class: "pill warn ml-1" }, `${buildCopy("borderline (", "grenzwertig (")}${buildNum(st.cut_distance, 1)}${buildCopy(" points from ", " Pkt zu ")}${buildNumFlex(st.borderline_cut, 1)})`) : null));
+    `Index: ${idxText}${buildCopy(" · Coverage ", " · Datenlage ")}${covText}${buildCopy(" · Confidence ", " · Konfidenz ")}${confText}`));
   const rankEntries = st.role_ranks ? Object.entries(st.role_ranks) : [];
   if (rankEntries.length) {
-    nodes.push(h("p", {}, buildCopy("Rank within role: ", "Rang in der Funktion: "),
+    nodes.push(h("p", {}, buildCopy("Usage rank within role: ", "Nutzungsrang in der Funktion: "),
       ...rankEntries.map(([r, info]) => h("span", { class: "chip chip-static mr-1" }, `${roleName(r)}: #${buildNum(info.rank, 0)}/${buildNum(info.total, 0)}`))));
   }
   const comps = st.components || [];
   if (comps.length) {
     nodes.push(h("div", { class: "table-wrap" }, h("table", {},
-      h("thead", {}, h("tr", {}, h("th", {}, "Signal"), h("th", { class: "num" }, buildCopy("Numerator / denominator", "Zähler/Nenner")), h("th", { class: "num" }, buildCopy("Raw value", "Rohwert")), h("th", { class: "num" }, buildCopy("Score 0–100", "Wertung 0–100")), h("th", { class: "num" }, buildCopy("Weight (effective)", "Gewicht (wirksam)")), h("th", {}, "Status"))),
+      h("thead", {}, h("tr", {}, h("th", {}, "Signal"), h("th", { class: "num" }, buildCopy("Numerator / denominator", "Zähler/Nenner")), h("th", { class: "num" }, buildCopy("Raw value", "Rohwert")), h("th", { class: "num" }, buildCopy("Scaled signal (0–100)", "Skaliertes Signal (0–100)")), h("th", { class: "num" }, buildCopy("Weight (effective)", "Gewicht (wirksam)")), h("th", {}, "Status"))),
       h("tbody", {}, comps.map((c) => {
         const countStr = c.denominator ? (c.numerator === null || c.numerator === undefined ? `n = ${buildNum(c.denominator, 0)}` : `${buildNum(c.numerator, 0)}/${buildNum(c.denominator, 0)}`) : "–";
         const rawStr = c.value === null || c.value === undefined ? buildCopy("unknown", "unbekannt") : buildNumSig(c.value, 4);
@@ -4211,7 +4216,7 @@ async function showStrengthBreakdown(into, card) {
   into.replaceChildren(...nodes);
 }
 
-// ---------- Stärke-Index for the sort (the tier page's function, never a copy of its scoring) ----------
+// ---------- Nutzungsindex for the sort (the tier page's function, never a copy of its scoring) ----------
 function strengthBasePayload() {
   let settings = null;
   try { settings = JSON.parse(StudioUI.recall("studio.strength.settings", "null")); } catch (error) { settings = null; }
@@ -4237,7 +4242,7 @@ async function loadStrength() {
         result = await api("/api/strength", "POST", { ...activePayload, detail: "summary" });
       } // remembered settings may be outdated
       state.strength = { result, payload: activePayload, map: new Map(result.cards.map((item) => [item.card_id, item])) };
-      if (state.sortKey === "strength") toast("Strength index loaded (usage-based estimate, configured in the Tier list).");
+      if (state.sortKey === "strength") toast(buildCopy("Usage index loaded (not a card rating).", "Nutzungsindex geladen (kein Kartenurteil)."));
       renderPool(); if (state.deckId) renderDeck();
       return state.strength;
     } catch (error) { fail(error); return null; }
@@ -5306,7 +5311,7 @@ function setupControls() {
   $("cohort").disabled = Boolean(state.universe) || Boolean(state.gcBand) || (Boolean(state.countedUniverse) && !(state.cohorts.all || 0));
   renderBracketBar();
   renderGcBandBar();
-  const sorts = [["freq:-1", buildCopy("Usage in source decks", "Häufigkeit in Quelldecks")], ["name:1", "Name"], ["mana_value:1", buildCopy("Mana value", "Manawert")], ["edhrec:-1", buildCopy("EDHREC inclusion", "EDHREC-Anteil")], ["synergy:-1", buildCopy("Synergy", "Synergie")], ["strength:-1", buildCopy("Strength index", "Stärke-Index")], ["edhrec_rank:1", buildCopy("EDHREC rank", "EDHREC-Rang")], ["available:-1", buildCopy("Available copies", "freie Kopien")]];
+  const sorts = [["freq:-1", buildCopy("Usage in source decks", "Häufigkeit in Quelldecks")], ["name:1", "Name"], ["mana_value:1", buildCopy("Mana value", "Manawert")], ["edhrec:-1", buildCopy("EDHREC inclusion", "EDHREC-Anteil")], ["synergy:-1", buildCopy("Synergy", "Synergie")], ["strength:-1", buildCopy("Usage index", "Nutzungsindex")], ["edhrec_rank:1", buildCopy("EDHREC rank", "EDHREC-Rang")], ["available:-1", buildCopy("Available copies", "freie Kopien")]];
   $("sort").replaceChildren(...sorts.map(([value, label]) => h("option", { value }, label)), h("option", { value: "" }, buildCopy("Column header", "Spaltenkopf")));
   const savedSort = StudioUI.recall("studio.builder.sort", "");
   if (savedSort && sorts.some((item) => item[0] === savedSort)) { const [key, dir] = savedSort.split(":"); state.sortKey = key; state.sortDir = Number(dir); $("sort").value = savedSort; if (key === "strength") loadStrength(); }
@@ -5320,7 +5325,7 @@ function setupControls() {
   if (typeof StudioSearch !== "undefined" && StudioSearch.attachSyntaxHelper && $("q")) {
     StudioSearch.attachSyntaxHelper($("q"), () => { state.shown = 120; renderPool(); });
   }
-  // "Stufe zeigen": the current tier on every card (view setting, on unless switched off).
+  // Usage index on each card (view setting, on unless switched off).
   state.showTier = StudioUI.recall("studio.builder.show-tier", "1") !== "0";
   $("f-tier").checked = state.showTier;
   if (state.showTier) loadStrength();
