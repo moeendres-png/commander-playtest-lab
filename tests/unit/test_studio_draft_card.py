@@ -156,7 +156,7 @@ def test_a_deck_change_never_touches_marks_or_the_rating(studio: StudioStore) ->
     assert [tuple(row) for row in before] == [tuple(row) for row in after]
 
 
-def test_the_tier_page_offers_favourite_and_deck_and_the_builder_shows_the_tier() -> None:
+def test_the_tier_page_offers_favourite_and_deck_and_the_builder_shows_the_usage_index() -> None:
     tier = (STATIC / "tierliste.js").read_text(encoding="utf-8")
     assert '"Favorite / Deck"' in tier
     assert "/draft/card`" in tier
@@ -164,7 +164,7 @@ def test_the_tier_page_offers_favourite_and_deck_and_the_builder_shows_the_tier(
     assert 'id="deck-select"' in (STATIC / "tierliste.html").read_text(encoding="utf-8")
     page = (STATIC / "index.html").read_text(encoding="utf-8")
     app = (STATIC / "app.js").read_text(encoding="utf-8")
-    assert 'id="f-tier"' in page and "Show tier" in page
+    assert 'id="f-tier"' in page and "Show usage index" in page
     assert "studio.builder.show-tier" in app and "function tierMark" in app
     # a background builder tab adopts the stored draft only when all its own changes are saved
     assert "state.savedSeq !== seq" in app and "state.changeSeq !== seq" in app
