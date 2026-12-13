@@ -565,8 +565,20 @@ def counted_observations(
     result: dict[str, Observation] = {}
     for card_id in display:
         item = observed.get(card_id)
-        if item is not None and item.numerator is not None:
-            result[card_id] = Observation(item.value, item.numerator, item.denominator)
+        if item is not None:
+            # A matching row with no usable count is not an absent row. Do not
+            # turn incomplete stored data into an observed zero for this card.
+            n = item.numerator
+            if (
+                type(n) is int
+                and 0 <= n <= total
+                and item.denominator == total
+                and isinstance(item.value, (int, float))
+                and 0 <= item.value <= 1
+                and (n != 0 or item.value == 0)
+                and math.isclose(item.value, n / total, abs_tol=1e-8, rel_tol=0.0)
+            ):
+                result[card_id] = item
         elif card_id not in unsure and not card_id.startswith("scryfall:"):
             result[card_id] = Observation(0.0, 0, total)
     return result
