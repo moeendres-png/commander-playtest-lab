@@ -257,9 +257,9 @@ def test_all_seven_surfaces_wire_create_busy_view() -> None:
         "commander.js": ("setControlsBusy", "data-main"),
         "partie.js": ("syncEngineStartBusy", "XMage engine starting", "pass-continue"),
         "tierliste.js": (
-            "Calculating the tier list",
-            "Recalculating the Strength Index",
-            "loadSavedProfile",
+            "Loading the card pool",
+            "Loading counted usage",
+            "Counting usage and matching decklists",
         ),
         "daten.js": (
             "Refreshing data health",
