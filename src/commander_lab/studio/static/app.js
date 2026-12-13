@@ -665,6 +665,13 @@ function entries() {
 let saveTimer = 0;
 let committing = false; // a revision save is in the air (commitRevision, #2312)
 function renderSaveState() {
+  // Register only while this tab has unacknowledged edits, not for a saved draft
+  // awaiting a revision. The browser owns the warning text and may suppress it.
+  if (typeof window !== "undefined") {
+    const listen = state.needsDraftPut ? "addEventListener" : "removeEventListener";
+    window[listen]("beforeunload", warnUnsavedDraft);
+    window[listen]("studio-before-commander-switch", confirmCommanderSwitch);
+  }
   recheckTamAbilityScope();
   if (typeof StudioChulaneDiagnostics !== "undefined") clearInexactChulaneDiagnostics();
   const box = $("save-state");
@@ -721,6 +728,21 @@ function renderSaveState() {
     return;
   }
   box.textContent = state.dirty ? buildCopy("Draft saved, not yet saved as a revision", "Entwurf gesichert, noch nicht als Stand gespeichert") : buildCopy("saved", "gespeichert");
+}
+function confirmCommanderSwitch(event) {
+  if (!state.needsDraftPut) return;
+  if (!window.confirm(buildCopy("The latest edit has not been saved. Switch commanders anyway and risk losing it?",
+    "Die letzte Änderung ist nicht gesichert. Commander trotzdem wechseln und den Verlust riskieren?"))) {
+    event.preventDefault();
+    return;
+  }
+  // The switch was explicitly confirmed. Do not ask again at beforeunload.
+  window.removeEventListener("beforeunload", warnUnsavedDraft);
+}
+function warnUnsavedDraft(event) {
+  if (!state.needsDraftPut) return;
+  event.preventDefault();
+  event.returnValue = true;
 }
 function changed() {
   state.dirty = true; state.needsDraftPut = true; state.changeSeq += 1;
