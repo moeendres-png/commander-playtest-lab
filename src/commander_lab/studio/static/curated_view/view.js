@@ -36,12 +36,19 @@ function parseRows(text, deck) {
   });
 }
 
+function reviewLabel(row) {
+  return row.status === 'HOLD' ? 'HOLD' : row.review === 'reviewed' ? 'Gegengeprüft' : 'Einzelurteil';
+}
+
 function filterRows(rows, { query = '', role = 'all', review = 'all' } = {}) {
   const q = String(query).trim().toLocaleLowerCase();
   return rows.filter((row) => {
     if (role !== 'all' && row.role !== role) return false;
     if (review === 'hold' ? row.status !== 'HOLD' : review !== 'all' && row.review !== review) return false;
-    return !q || Object.values(row).some((value) => String(value ?? '').toLocaleLowerCase().includes(q));
+    // An exact displayed label must not match unrelated prose such as “with offensive”.
+    if (q === 'h offen') return row.h_working == null;
+    return !q || reviewLabel(row).toLocaleLowerCase().includes(q) ||
+      Object.values(row).some((value) => String(value ?? '').toLocaleLowerCase().includes(q));
   });
 }
 
@@ -122,6 +129,7 @@ if (typeof document !== 'undefined') {
   const roleFilter = document.getElementById('role');
   const reviewFilter = document.getElementById('review');
   const pageStatus = document.getElementById('page-status');
+  const resetFilters = document.getElementById('reset-filters');
   const compare = document.getElementById('compare');
   const count = document.getElementById('count');
   const selected = new Set();
@@ -139,6 +147,7 @@ if (typeof document !== 'undefined') {
     records.replaceChildren();
     viewer.hidden = true;
     pageStatus.textContent = '';
+    resetFilters.hidden = true;
     roleFilter.replaceChildren(new Option('Alle Rollen', 'all'));
     search.value = '';
     reviewFilter.value = 'all';
@@ -157,7 +166,7 @@ if (typeof document !== 'undefined') {
     const title = document.createElement('h3');
     title.textContent = row.name;
     const context = document.createElement('p');
-    const status = row.status === 'HOLD' ? 'HOLD' : row.review === 'reviewed' ? 'Gegengeprüft' : 'Einzelurteil';
+    const status = reviewLabel(row);
     context.textContent = [row.h_working == null ? 'H offen' : 'H ' + row.h_working,
       status, row.status ? 'Partial V2' : 'RC2', row.role].join(' · ');
     const reason = document.createElement('p');
@@ -218,7 +227,10 @@ if (typeof document !== 'undefined') {
     for (const row of slice) fragment.append(record(row, false));
     records.replaceChildren(fragment);
     updateComparison();
-    pageStatus.textContent = `${filtered.length} passende Einzeldatensätze · Seite ${page + 1} von ${pages}`;
+    resetFilters.hidden = filtered.length !== 0;
+    pageStatus.textContent = filtered.length === 0
+      ? '0 Treffer mit diesen Filtern in dieser Datei. Das ist keine Aussage über Spielhäufigkeit oder Stärke.'
+      : `${filtered.length} passende Einzeldatensätze · Seite ${page + 1} von ${pages}`;
     for (const id of ['previous', 'previous-bottom']) document.getElementById(id).disabled = page <= 0;
     for (const id of ['next', 'next-bottom']) document.getElementById(id).disabled = page >= pages - 1;
   }
@@ -249,6 +261,14 @@ if (typeof document !== 'undefined') {
   search.addEventListener('input', () => { page = 0; render(); });
   roleFilter.addEventListener('change', () => { page = 0; render(); });
   reviewFilter.addEventListener('change', () => { page = 0; render(); });
+  resetFilters.addEventListener('click', () => {
+    search.value = '';
+    roleFilter.value = 'all';
+    reviewFilter.value = 'all';
+    page = 0;
+    render();
+    search.focus();
+  });
   function changePage(delta) {
     page += delta;
     render();
