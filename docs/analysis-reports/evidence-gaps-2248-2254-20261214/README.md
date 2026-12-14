@@ -25,6 +25,32 @@ as admitted evidence.
 - B3/B4/B5 and EDHREC/Archidekt/Playgroup/guides/tournaments stay separate.
   Cross-source duplicates are marked, never added.
 
+## Register scope and status taxonomy
+
+Deck-lead rows cover B4/B5 only. B3 is represented by cohort and
+card-evidence summaries, not by individual deck rows; in particular the
+104 Chulane B3 HOLD leads are counted above but not listed as deck rows.
+Status describes the evidence state, never admission by itself; admission
+is only `threshold_qualified=true` after every gate passes.
+
+- `recorded`: a source fact was captured; it is not admitted evidence
+  unless `threshold_qualified=true`.
+- `unknown`: a source exists, but bracket, plan, identity, or duplicate
+  classification is unresolved.
+- `source_missing`: no usable source capture exists for the slice.
+- `not_loaded`: an aggregate denominator is known, but card-level rows are
+  not loaded or not admitted for the decktype slice.
+- `not_displayed`: the public API/UI exposes no such card slice.
+- `sample_too_small`: the denominator, or the independently attested
+  subset, is below `N >= 20`.
+- `mixed_plan`, `excluded`, `theory_list`, `duplicate`: lead-level
+  classifications; duplicates are marked and never added.
+- `measured_zero`: only a real denominator with `n=0`; none was found.
+
+`source_rows_recorded` counts rows present in a source snapshot. It is not
+observed inclusion coverage and must not be read against
+`candidate_oracle_ids` as a coverage rate.
+
 ## Counts by source and bracket
 
 ### Tam, the Possibility — planeswalker Superfriends
@@ -32,7 +58,7 @@ as admitted evidence.
 | Source | B3 | B4 | B5 | Reading |
 |---|---:|---:|---:|---|
 | Archidekt composition | 61 | 23 | 3 | B4 primary-plan prose only 2/21 claimed; B5 thin |
-| Archidekt explicit plan subset | unknown | 2 | 0 attested | `28468515`, `27266873`; not a cohort |
+| Archidekt explicit plan subset | unknown | 2 | none attested in reviewed lists | `28468515`, `27266873`; not a cohort; not a measured usage zero |
 | EDHREC aggregate | 769 | 209 | 10 | category-capped, decktype-unfiltered |
 | Playgroup card slice | not displayed | not displayed | not displayed | no public card endpoint/filter |
 | Tournament context | — | — | 6 entries / 4 pilots | 5 Superfriends-led entries, 3 independent pilots, 1 mixed |
@@ -51,14 +77,19 @@ references, not cohort members. No measured zero was found.
 | EDHREC aggregate | 763 | 697 | 232 | category-capped, decktype-unfiltered, combo included |
 | Playgroup card slice | not displayed | not displayed | not displayed | no public card endpoint/filter |
 | Tournament context | — | — | 83 entries / 81 tournaments | repeat pilots and primary-loop separation unresolved |
-| Other discovery | — | DeckCheck AI leads; EDHTuner aggregate 6 | EDHTuner aggregate 2 | no author plan/ID dedupe |
-| HOLD ledger leads | 104 rows | 50 rows | 3 rows | not admitted; see register deck rows |
+| Other discovery | — | DeckCheck AI leads; EDHTuner aggregate 6 | EDHTuner aggregate 2 | 10-deck aggregate, bracket for remaining 2 not captured; no author plan/ID dedupe |
+| HOLD ledger leads | 104 rows | 50 rows | 3 rows | not admitted; register deck rows cover B4/B5 only |
 
-The HOLD ledger has 245 rows and 122 rows marked confirmed, but seven
-confirmed rows contradict themselves on the same numeric field and none of
-the 106 Archidekt rows binds the full source/Oracle/plan evidence required
-for admission. Eleven content-hash groups occur in both Chulane Archidekt
-and the EDHREC corpus; the register marks the EDHREC copy as duplicate.
+Scope of the HOLD counts: the whole ledger has 245 rows, 122 marked
+confirmed, and seven confirmed rows contradict themselves on the same
+numeric field. The Chulane subset is 157 leads (104 B3, 50 B4, 3 B5), of
+which 39 are marked confirmed, six confirmed Chulane rows are
+self-contradictory, and 100 are Archidekt rows. The figure 106 is confirmed
+Archidekt rows across both commanders, not Chulane alone. None of these
+rows binds the full source/Oracle/plan evidence required for admission.
+Eleven Chulane content-hash groups occur in both Archidekt and the EDHREC
+corpus; six are B3 and therefore outside this register's B4/B5 deck-row
+scope, and the five B4/B5 EDHREC copies are marked `duplicate` here.
 An incidental combo does not exclude a Chulane list. A forced infinite-loop
 primary plan is outside this cohort. Mechanical feature counts alone do not
 prove that primary plan.

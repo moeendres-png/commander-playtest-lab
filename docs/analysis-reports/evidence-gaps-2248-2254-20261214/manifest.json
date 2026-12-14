@@ -12,29 +12,29 @@
   "files": [
     {
       "path": "docs/analysis-reports/evidence-gaps-2248-2254-20261214/README.md",
-      "sha256": "c9ddb2faa7310c5c7b79c78b03141d224be6eee9aaf63dc10bdb5d5b96d1ca65",
-      "bytes": 5604,
+      "sha256": "53de0e3cb79a31ced0dd5aade771f081c33218e4b4c9626f13729708cd23af76",
+      "bytes": 7391,
       "local_file": false,
       "role": "package_file"
     },
     {
       "path": "docs/analysis-reports/evidence-gaps-2248-2254-20261214/register.jsonl",
-      "sha256": "63def634fbcadb2faaeb997b295f4faca51a6130ac74271c1bf2cb72f7c9ad7d",
-      "bytes": 92376,
+      "sha256": "26749317a3ab9eec1d3487837b1b7e1c14919f4abe423270fec5f9f1c5f8e889",
+      "bytes": 102289,
       "local_file": false,
       "role": "package_file"
     },
     {
       "path": "scripts/analysis/validate_evidence_gaps_2248_2254.py",
-      "sha256": "e594cb7d9375dcecd002833f74efed3eef30ace5cc99685815ec9dd41fad882c",
-      "bytes": 7741,
+      "sha256": "93576d03f9c650a10616ee2344bbe69702a1b9f866074c681aed5b310253df68",
+      "bytes": 15305,
       "local_file": false,
       "role": "package_file"
     },
     {
       "path": "tests/unit/test_validate_evidence_gaps_2248_2254.py",
-      "sha256": "7edddfd9d9ac4561e867a179bb5bdbfd2c2853d4131e77771203d84f0e2c157e",
-      "bytes": 1585,
+      "sha256": "0f976f05f14df0fea6c7a88d5c20cf765efda7b8746c055508b6b9ed67e5e8d0",
+      "bytes": 5951,
       "local_file": false,
       "role": "package_file"
     }
@@ -119,6 +119,55 @@
     {
       "id": "cardmarket_price_guide_announcement",
       "url": "https://news.cardmarket.com/en/Magic/were-making-the-price-guide-and-product-catalogue-available-for-download",
+      "retrieved_on": "2026-12-14",
+      "sha256": null,
+      "content_hash_status": "not_captured_no_raw_copy"
+    },
+    {
+      "id": "deckcheck_chulane_yzg9ngd",
+      "url": "https://deckcheck.co/app/decklist/YZG9NgD-8lhH",
+      "retrieved_on": "2026-12-14",
+      "sha256": null,
+      "content_hash_status": "not_captured_no_raw_copy"
+    },
+    {
+      "id": "deckcheck_chulane_d6em5jv",
+      "url": "https://deckcheck.co/app/decklist/d6Em5Jv_zLEa",
+      "retrieved_on": "2026-12-14",
+      "sha256": null,
+      "content_hash_status": "not_captured_no_raw_copy"
+    },
+    {
+      "id": "edhtuner_chulane",
+      "url": "https://edhtuner.com/commander/chulane-teller-of-tales",
+      "retrieved_on": "2026-12-14",
+      "sha256": null,
+      "content_hash_status": "not_captured_no_raw_copy"
+    },
+    {
+      "id": "chulane_tournament_index",
+      "url": "https://stats.cedh.events/commanders/Chulane%2C%20Teller%20of%20Tales",
+      "retrieved_on": "2026-12-14",
+      "sha256": null,
+      "content_hash_status": "not_captured_no_raw_copy"
+    },
+    {
+      "id": "foiltilt_tam_b4_guide",
+      "url": "https://decks.foiltilt.com/treaty-violation/decklist/?bracket=4",
+      "retrieved_on": "2026-12-14",
+      "sha256": null,
+      "content_hash_status": "not_captured_no_raw_copy"
+    },
+    {
+      "id": "nerdleagues_tam_b4_guide",
+      "url": "https://www.nerdleagues.com/blog/tam-the-possibility-edh-deck-guide",
+      "retrieved_on": "2026-12-14",
+      "sha256": null,
+      "content_hash_status": "not_captured_no_raw_copy"
+    },
+    {
+      "id": "draftsim_tam_b3_guide",
+      "url": "https://draftsim.com/tam-the-possibility-edh-deck/",
       "retrieved_on": "2026-12-14",
       "sha256": null,
       "content_hash_status": "not_captured_no_raw_copy"
