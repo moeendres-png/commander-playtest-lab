@@ -67,6 +67,31 @@ const StudioChulaneDiagnostics = (() => {
       return h("details", {}, h("summary", {}, title), ...children);
     }
 
+    function manualRamp(data) {
+      const title = copy("Compare land-search creatures", "Landsuchende Kreaturen vergleichen");
+      if (!data?.sources?.length || !data.options?.length) {
+        return details(title, h("p", {}, copy(
+          "No verified pair for this list and collection. Coverage is partial.",
+          "Kein belegtes Paar für diese Liste und Sammlung. Abdeckung unvollständig.")));
+      }
+      function picker(id, cards) {
+        const description = h("p", { role: "status" });
+        const select = h("select", { id, onchange: () => {
+          const card = cards.find((item) => item.card_id === select.value);
+          description.textContent = !card ? "" : `${card.name} · ${value(card.mana_cost)} · `
+            + copy("available (minimum): ", "verfügbar (mindestens): ")
+            + value(card.available_lower_bound) + " · " + card.oracle_text;
+        } }, h("option", { value: "" }, copy("Choose a creature …", "Kreatur wählen …")),
+        cards.map((card) => h("option", { value: card.card_id }, card.name)));
+        return h("div", {}, h("label", {}, id === "ramp-open" ? copy("In the list", "In der Liste")
+          : copy("Available collection", "Verfügbare Sammlung"), select), description);
+      }
+      return details(title, h("p", { class: "muted" }, copy(
+        "Same function: search for lands and put them onto the battlefield. Check activation costs, timing and conditions. Limited to verified single-face creatures in this snapshot. No deck changes.",
+        "Gleiche Funktion: Länder suchen und ins Spiel bringen. Aktivierungskosten, Zeitpunkt und Bedingungen beachten. Nur bestätigte einseitige Kreaturen dieses Stands. Keine Deckänderung.")),
+        picker("ramp-open", data.sources), picker("ramp-available", data.options));
+    }
+
     function render(root, payload) {
       const coverage = payload.coverage || {};
       const mana = payload.mana || {};
@@ -139,6 +164,7 @@ const StudioChulaneDiagnostics = (() => {
           ...requirements,
           h("p", { class: "muted" }, `${copy("Commander tax", "Commander-Steuer")}: ${tax}`),
           h("p", { class: "muted" }, german ? mana.method_de : mana.method_en)),
+        manualRamp(payload.ramp_options),
         details(copy("Engine dependencies", "Engine-Abhängigkeiten"), ...engineRows),
         details(copy("Protection (effect × object × timing)",
           "Schutz (Effekt × Objekt × Timing)"), ...protectionRows),

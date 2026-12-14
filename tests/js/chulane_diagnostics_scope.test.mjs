@@ -566,3 +566,39 @@ test("exact-list colour coverage explains unknowns without suppressing measured 
     assert.match(await render(mana), german ? /T1 unbekannt · T2 0 %/ : /T1 unknown · T2 0 %/);
   }
 });
+
+test("manual ramp comparison uses the confirmed response only, with no subsequent requests", async () => {
+  for (const german of [false, true]) {
+    const ui = new Function(diagnostic + "\nreturn StudioChulaneDiagnostics;")();
+    const nodes = [];
+    function h(tag, props, ...children) {
+      const node = { tag, ...props, children: children.flat(), replaceChildren(...items) {
+        this.children = items.flat();
+      }, append(item) { this.children.push(item); } };
+      nodes.push(node);
+      return node;
+    }
+    const scope = { kind: "draft", deck_id: "one", branch: "main", draft_stamp: "now" };
+    const source = { name: "One", card_id: "one", oracle_text: "Printed text", available_lower_bound: 1 };
+    const requests = [];
+    const api = async (...args) => {
+      requests.push(args);
+      return { scope, ramp_options: { sources: [source], options: [{ ...source, name: "Two", card_id: "two" }] } };
+    };
+    const root = h("div", {});
+    ui.mount(root, { h, german, api, isCurrent: () => true, scope: () => scope });
+    await new Promise(resolve => setImmediate(resolve));
+    const select = nodes.find(n => n.id === "ramp-available");
+    const result = nodes.find(n => n.children.includes(select) && n.tag === "label");
+    const status = nodes.find(n => n.children.includes(result)).children[1];
+    select.value = "two";
+    select.onchange();
+    assert.match(status.textContent, /Two.*Printed text/);
+    select.value = "";
+    select.onchange();
+    assert.equal(status.textContent, "");
+    assert.deepEqual(requests, [["/api/chulane-diagnostics", "POST", scope]]);
+    ui.invalidate(root.children[0], { h, german });
+    assert.equal(root.children[0].children.length, 2);
+  }
+});
