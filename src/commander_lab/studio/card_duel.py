@@ -42,14 +42,30 @@ def card_duel(
     if not commander_names:
         raise ValueError("commander is required")
     db = store.connection
+    requested = {*deck_card_ids, card_a, card_b}
     facts = {
         str(row["card_id"]): row
         for row in db.execute(
             "SELECT card_id, oracle_name, oracle_id, mana_value, type_line, mana_cost "
-            f"FROM card_fact WHERE card_id IN ({','.join('?' * len({*deck_card_ids, card_a, card_b}))})",
-            [*{*deck_card_ids, card_a, card_b}],
+            f"FROM card_fact WHERE card_id IN ({','.join('?' * len(requested))})",
+            tuple(requested),
         )
     }
+    # Purchase-pool keys exist before adding to a draft materializes them.
+    # Read the same catalog without writing inventory, including context cards
+    # so the fit denominator does not depend on which cards were saved before.
+    prefix = "scryfall:"
+    public = {key.removeprefix(prefix) for key in requested if key.startswith(prefix)}
+    if public:
+        for key in requested & facts.keys():
+            if key.startswith(prefix) and key.removeprefix(prefix) != facts[key]["oracle_id"]:
+                raise KeyError(key)
+        for row in db.execute(
+            "SELECT oracle_id, name AS oracle_name, mana_value, type_line, mana_cost "
+            f"FROM scryfall_card WHERE oracle_id IN ({','.join('?' * len(public))})",
+            tuple(public),
+        ):
+            facts.setdefault(prefix + str(row["oracle_id"]), row)
     for card_id in (card_a, card_b):
         if card_id not in facts:
             raise KeyError(card_id)
@@ -85,17 +101,20 @@ def card_duel(
     baseline = average_share(members)
     roles: dict[str, list[str]] = {}
     for row in db.execute(
-        "SELECT c.card_id, r.role FROM card_fact c JOIN card_role r USING (oracle_id) "
-        "WHERE c.card_id IN (?, ?) ORDER BY r.role",
-        (card_a, card_b),
+        "SELECT oracle_id, role FROM card_role WHERE oracle_id IN (?, ?) ORDER BY role",
+        (facts[card_a]["oracle_id"], facts[card_b]["oracle_id"]),
     ):
-        roles.setdefault(str(row["card_id"]), []).append(str(row["role"]))
+        roles.setdefault(str(row["oracle_id"]), []).append(str(row["role"]))
+
+    def roles_for(card_id: str) -> list[str]:
+        oracle = facts[card_id]["oracle_id"]
+        return roles.get(str(oracle), []) if oracle else []
 
     def side(card_id: str) -> dict[str, object]:
         name = canonical(card_id)
         playing = members.intersection(postings.get(name, ()))
         # A card absent from the index is named by no source deck of the commander: unknown.
-        known = name in postings
+        known = of > 0 and name in postings
         decks_count = len(playing) if known else None
         return {
             "card_id": card_id,
@@ -103,7 +122,7 @@ def card_duel(
             "mana_cost": facts[card_id]["mana_cost"],
             "mana_value": facts[card_id]["mana_value"],
             "group": builder.main_type(facts[card_id]["type_line"]),
-            "roles": roles.get(card_id, []),
+            "roles": roles_for(card_id),
             "in_deck": card_id in set(deck_card_ids),
             "decks": decks_count,
             "of": of,
@@ -122,7 +141,7 @@ def card_duel(
         "baseline": baseline,
         "a": a_side,
         "b": b_side,
-        "shared_roles": sorted(set(roles.get(card_a, [])) & set(roles.get(card_b, []))),
+        "shared_roles": sorted(set(roles_for(card_a)) & set(roles_for(card_b))),
         "meaning": (
             "Beobachtet, nicht „besser“: Passung = durchschnittlicher Anteil deiner übrigen "
             "Karten (ohne die beiden, Commander und Standardländer) in den Quelldecks, die die "

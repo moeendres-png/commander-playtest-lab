@@ -903,6 +903,7 @@ _TAM_WEB_PARTS = (
     ("class TamCardmarketEntryBody(BaseModel):", "\nclass "),
     ('    @app.post("/api/tam/zukauf-richtwerte")', "\n    @app."),
     ('    @app.post("/api/tam/cardmarket-eintrag")', "\n    @app."),
+    ('    @app.post("/api/chulane/zukauf-richtwerte")', "\n    @app."),
 )
 
 

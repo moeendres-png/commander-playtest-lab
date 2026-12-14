@@ -947,3 +947,84 @@ test("Deck prüfen blocks hidden options and face loads, then restores all four 
   await t.open();
   assert.deepEqual(t.calls,[...expected,"GET /api/tam/shortlist"]);
 });
+
+test("mana scenario accepts more than two explicit cards while keeping four comparison slots and bounded search", () => {
+  const t = manaTable();
+  const uid = n => `00000000-0000-0000-0000-${String(n).padStart(12, "0")}`;
+  const removePin = index => t.all(n => n.tag === "button" && n.children.includes("Remove"))[index].props.onclick();
+  const colors = ["W", "U", "B", "R", "G"];
+  // Add 5 distinct single-color sources + 1 planeswalker (6 scenario cards total), cycling through the 4 comparison slots.
+  for (let i = 0; i < 5; i++) {
+    const n = i + 1;
+    t.add(fixture(n, {oracle_id: uid(n), name: `Source ${n}`,
+      decision: {mana_modes: [{kind: "free", colors: [colors[i]], amount: 1}]}}));
+    const buttons = t.all(el => el.tag === "button" && el.children.includes("Use in mana scenario"));
+    buttons[buttons.length - 1].props.onclick();
+    if (i >= 3) removePin(0); // Free a comparison slot without touching the scenario.
+  }
+  t.add(fixture(6, {oracle_id: uid(6), name: "Walker 6",
+    type_line: "Legendary Planeswalker — Test", mana_cost: "{1}{G}"}));
+  const walkerBtns = t.all(el => el.tag === "button" && el.children.includes("Use in mana scenario"));
+  walkerBtns[walkerBtns.length - 1].props.onclick();
+
+  assert.match(t.body(), /Decision table · 4\/4/);
+  assert.match(t.body(), /Scenario cards \(6\/32\)/);
+  t.change("Tam", "on_board");
+  t.change("Goal", "activation");
+  t.pending();
+  t.confirm();
+  assert.match(t.body(), /Payable under these assumptions/);
+  for (let i = 1; i <= 5; i++) assert.match(t.body(), new RegExp(`Source ${i} ${colors[i - 1]} →`));
+
+  // Walker + activation needs 1 extra G (since Tam discounts {1} generic to 0, leaving {G} + WUBRG).
+  t.change("Goal", "walker_and_activation");
+  t.change("Planeswalker", uid(6));
+  t.pending();
+  t.confirm();
+  assert.match(t.body(), /Not payable under these assumptions/);
+  t.change("Assumed Forest", "1");
+  t.pending();
+  t.confirm();
+  assert.match(t.body(), /Payable under these assumptions/);
+
+  // close() clears both scenario state and scenarioList DOM buttons.
+  t.ui.close();
+  assert.match(t.body(), /Scenario cards \(0\/32\)/);
+  assert.doesNotMatch(t.body(), /Remove from scenario:/);
+});
+
+test("mana scenario enforces MAX_RESOURCES (32) cap and bounded solver search_limit with assumed basics", () => {
+  const t = manaTable();
+  const uid = n => `00000000-0000-0000-0000-${String(n).padStart(12, "0")}`;
+  const removePin = index => t.all(n => n.tag === "button" && n.children.includes("Remove"))[index].props.onclick();
+  for (let n = 1; n <= 32; n++) {
+    t.add(fixture(n, {oracle_id: uid(n), name: `Card ${n}`,
+      decision: {mana_modes: [{kind: "free", colors: ["G"], amount: 1}]}}));
+    const buttons = t.all(el => el.tag === "button" && el.children.includes("Use in mana scenario"));
+    buttons[buttons.length - 1].props.onclick();
+    removePin(0);
+  }
+  assert.match(t.body(), /Scenario cards \(32\/32\)/);
+
+  // 33rd distinct card is rejected cleanly with the limit message.
+  t.add(fixture(33, {oracle_id: uid(33), name: "Card 33",
+    decision: {mana_modes: [{kind: "free", colors: ["U"], amount: 1}]}}));
+  const buttons33 = t.all(el => el.tag === "button" && el.children.includes("Use in mana scenario"));
+  buttons33[buttons33.length - 1].props.onclick();
+  assert.match(t.body(), /Maximum 32 scenario cards selected/);
+  assert.match(t.body(), /Scenario cards \(32\/32\)/);
+
+  // 32 scenario cards + 1 assumed basic = 33 active sources > MAX_RESOURCES => search_limit (unknown, never payable).
+  t.change("Assumed Island", "1");
+  t.confirm();
+  assert.match(t.body(), /Unknown – search limit reached/);
+  assert.doesNotMatch(t.body(), /Payable under/);
+
+  // Removing one scenario card brings count to 31/32 and allows adding Card 33.
+  t.remove(1);
+  assert.match(t.body(), /Scenario cards \(31\/32\)/);
+  const buttons33Again = t.all(el => el.tag === "button" && el.children.includes("Use in mana scenario"));
+  buttons33Again[buttons33Again.length - 1].props.onclick();
+  assert.match(t.body(), /Scenario cards \(32\/32\)/);
+  assert.match(t.body(), /Remove from scenario: Card 33/);
+});

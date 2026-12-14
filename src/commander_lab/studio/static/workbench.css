@@ -949,6 +949,18 @@ body.build-studio .fs-body {
   min-width: 0;
 }
 
+body.build-studio #filters .fs-body label:has(> input[type="checkbox"]) {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+body.build-studio #filters .fs-body label > input[type="checkbox"] {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
 body.build-studio .fs-body .chips {
   flex: none;
   min-height: 0;

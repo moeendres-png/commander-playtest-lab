@@ -2048,7 +2048,7 @@ const missing = [
   { card_id: 'z', name: 'Aaa Unknown', missing: 1 },
 ];
 const answer = { kind: 'Richtwert', source: 'Scryfall prices.eur (lokale Bulk-Datei)', notice: 'kein Angebot.', rule: 'r',
-  snapshot: { bulk_date: '2026-11-20', date_basis: 'Dateiname', imported_at: 't', file_sha256: 'x' },
+  snapshot: { bulk_date: '2026-11-20', date_basis: 'Dateiname', imported_at: 't', file_sha256: 'x', stale: false },
   cards: [
     { card_id: 'a', status: 'value', eur_cents: 123456 },
     { card_id: 'b', status: 'value', eur_cents: 250 },
@@ -2675,7 +2675,7 @@ const api = async (path, method, body) => {
     if (onAfterPrecheck) { const hook = onAfterPrecheck; onAfterPrecheck = null; hook(); }
     return answer;
   }
-  if (path.startsWith("/api/revisions/")) { const rid = decodeURIComponent(path.split("/").pop()); if (revHold[rid]) await revHold[rid]; if (revFail === rid) throw httpError(503, "Speicher belegt, bitte erneut versuchen."); if (getHold) await getHold; return { revision_id: rid, cards: revCards[rid] || [], issues: [], shape: null }; }
+  if (path.startsWith("/api/revisions/")) { const rid = decodeURIComponent(path.split("/").pop()); if (revHold[rid]) await revHold[rid]; if (revFail === rid) throw httpError(503, "Speicher belegt, bitte erneut versuchen."); if (getHold) await getHold; return { revision_id: rid, cards: revCards[rid] || [{ card_id: "cmd1", zone: "commander", quantity: 1 }], issues: [], shape: null }; }
   const m = path.match(/branches\/([^/]+)\/draft(?:\?expected_updated_at=([^&]+))?$/);
   if (path === "/api/check") {
     if (checkFail === 200) return {issues: [], shape: {}, roles: {}};
@@ -2729,7 +2729,7 @@ const ensureUnownedLoadedFor = async (cards) => { ensureCalls.push(cards.map((c)
 const syncDraft = async () => { syncs += 1; if (syncDraftImpl) return syncDraftImpl(); };
 // #2312: commitRevision settles the draft autosave queue before naming the stamp
 let syncQueue = Promise.resolve(); let saveTimer = 0; let committing = false;
-const state = { deckId: "d", branch: "main", baseRevision: "deck@v", baseStale: false, draftConflict: false, draftUpdatedAt: "t0", changeSeq: 1, savedSeq: 0, dirty: true, commanderIds: ["cmd1"],
+const state = { deckId: "d", branch: "main", baseRevision: "deck@v", baseStale: false, draftConflict: false, draftUpdatedAt: "t0", changeSeq: 1, savedSeq: 0, dirty: true, commanderIds: ["cmd1"], byId: new Map([["C1", {}]]),
   decks: [{ deck_id: "d", branches: [{ branch: "main", revision_id: "deck@v" }] }] };
 const set = (o) => Object.assign(state, { baseStale: false, draftConflict: false, draftUpdatedAt: "t0", savedSeq: state.changeSeq, ...o });
 eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `branch` now").replace("async function loadBranch(", "async function realLoadBranch(") + "\n" + cut("async function syncDraftNow(forcePut = false)", "// Another page"));
@@ -2925,7 +2925,7 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
   out.loadRecovered = [state.branch, posts.map((p) => [p.branch, p.expected_parent])];
   // test -> main -> c quickly; main's late answer is dropped, the editor shows c
   resetAll(); set({ branch: "test", baseRevision: "deck@t" }); server.test = "deck@t"; server.c = "deck@c"; usedCards = []; ensureCalls = [];
-  state.decks = [{ deck_id: "d", branches: branches3 }]; revCards["deck@c"] = [{ card_id: "C1", zone: "main", quantity: 1 }];
+  state.decks = [{ deck_id: "d", branches: branches3 }]; revCards["deck@c"] = [{ card_id: "cmd1", zone: "commander", quantity: 1 }, { card_id: "C1", zone: "main", quantity: 1 }];
   let releaseMain; revHold["deck@v"] = new Promise((r) => { releaseMain = r; });
   $("branch-select").value = "main"; const toMain = onBranchSelect();
   $("branch-select").value = "c"; const toC = onBranchSelect();
@@ -3410,7 +3410,7 @@ def test_saving_sends_expected_parent_and_never_overwrites_a_moved_branch() -> N
     assert "Retry loading" in r["loadFailBox"]
     assert r["loadRecovered"] == ["main", [["main", "deck@v"]]]
     # main's late answer is never applied and loads nothing (no pool load for a dropped answer)
-    assert r["lateAnswer"] == ["c", "deck@c", ["C1"], 1, 1]
+    assert r["lateAnswer"] == ["c", "deck@c", ["cmd1", "C1"], 1, 1]
     assert r["latePool"] == ["c", "deck@c", 1]
     assert r["lateFail"] == ["c", ["c"], False, []]  # a dropped load's failure is not shown
     assert r["editAfterFail"][:3] == ["test", [["test", "deck@t"]], True]
@@ -4316,8 +4316,8 @@ def test_paired_interim_names_the_look_the_level_and_never_a_decision() -> None:
         "Look-Niveau 99,99 % (\u03b1 = 0,0001 für diesen Look)",
         "Paare: 20/40 ausgewertet · zensiert: 2 von 22 gespielten Paaren "
         "(ein zensiertes Paar zählt nie als Niederlage).",
-        "Vorzeichentest: B besser in 7, A besser in 2, gleich in 11 Paaren; "
-        "diskordante Paare 9/20; exaktes p = 0,179688.",
+        "Paar-Vorzeichentest (nur beschreibend): B besser in 7, A besser in 2, gleich in 11 Paaren; "
+        "diskordante Paare 9/20; p = 0,179688.",
         "Dieser Look entscheidet nicht; die Serie läuft bis zum nächsten Look oder zum Budget.",
     ]
     # the mock num() has an ASCII minus; the real StudioUI.num prints the typographic one
@@ -4334,11 +4334,11 @@ def test_paired_interim_unknown_figures_stay_text_never_zero_or_a_fake_interval(
         "Zwischenstand (Look unbekannt, kein Entscheid)",
         "Teilergebnis: unbekannt von unbekannt Paaren, ungeplanter Stopp: nur beschreibend",
         "Delta (B \u2212 A): unbekannt (noch kein Paar abgeschlossen).",
-        "Delta (B \u2212 A): +100,0 pp · kein Look-Intervall (zu wenige Seeds oder keine Streuung "
-        "zwischen den Seeds: dann entscheidet bei Look-Niveau 100 % (\u03b1 = weniger als 0,000001 "
-        "für diesen Look) nur der Vorzeichentest über die Seeds)",
-        "Vorzeichentest: B besser in unbekannt, A besser in unbekannt, gleich in unbekannt "
-        "Paaren; diskordante Paare unbekannt/unbekannt; exaktes p = unbekannt.",
+        "Delta (B \u2212 A): +100,0 pp · kein Look-Intervall · Entscheidungsverfahren unbekannt "
+        "· Look-Niveau 100 % (\u03b1 = weniger als 0,000001 "
+        "für diesen Look)",
+        "Paar-Vorzeichentest (nur beschreibend): B besser in unbekannt, A besser in unbekannt, gleich in unbekannt "
+        "Paaren; diskordante Paare unbekannt/unbekannt; p = unbekannt.",
         "Look-Niveau unbekannt (\u03b1 = unbekannt für diesen Look)",
         "Ob dieser Look die Stoppregel erfüllt: unbekannt.",
     ]
@@ -4365,6 +4365,7 @@ def test_paired_chance_line_by_kind_and_outcome() -> None:
         "pairs_completed": 40,
         "decision_alpha": 0.049,
         "decision_level_pct": 95.1,
+        "decision_ci_pp": [-1, 1],
         "question": {"threshold_pp": 0},
     }
     cases = {
@@ -4461,6 +4462,7 @@ def test_paired_monitor_shows_interim_partial_and_unknown_partial() -> None:
             "pairs_censored": 0,
             "decision_alpha": 0.049,
             "decision_level_pct": 95.1,
+            "decision_ci_pp": [-1, 1],
             "question": {"threshold_pp": 0},
             "pairs": pairs,
         },
@@ -4470,6 +4472,7 @@ def test_paired_monitor_shows_interim_partial_and_unknown_partial() -> None:
     assert "Zwischenstand (Look" not in finished and "paired-look-interim" not in finished
     assert "Echt vs. Zufall: nicht unterscheidbar von Zufall bei dieser Stichprobe" in finished
     assert isinstance(out, list)
+    assert "5 / 8 Paare versucht" in out[0]
     assert "Zwischenstand (Look 2 von 4, kein Entscheid)" in out[0]
     assert "Look-Niveau 99,99 %" in out[0] and "Echt vs. Zufall: offen" in out[0]
     assert "Teilergebnis" not in out[0]
@@ -5022,3 +5025,33 @@ def test_batch_pod_labels_and_saved_runs_heading_are_table_size_neutral() -> Non
         "Eldrazi",
     ):
         assert old_name not in pod_block
+
+
+def test_zero_spread_seed_test_not_a_decision_interval_or_pair_p(tmp_path: Path) -> None:
+    result = _real_series_result(tmp_path, 0.0, _sweep_for_threshold)
+    line, badge, _ = _real_chance_and_badge(result)
+    assert "Look-Intervall" not in line + badge
+    assert "Seed-Vorzeichentest" in line and "40/40" in line
+    assert "p < 0,000001" in line
+    legacy = {key: value for key, value in result.items() if key != "seed_sign_test"}
+    old_line, old_badge, _ = _real_chance_and_badge(legacy)
+    assert "unbekannt" in old_line and "Look-Intervall" not in old_line + old_badge
+    censored = {**result, "status": "NOT_DECIDED", "answer": None, "stop_reason": "CENSORING_LIMIT"}
+    line, badge, verdict = _real_chance_and_badge(censored)
+    assert "Zensierung" in line and "Zensierung" in badge and "Zensierung" in verdict
+    assert "Budget erschöpft" not in badge + verdict
+
+
+def test_progress_curve_does_not_infer_winner_from_raw_difference_or_stop_from_count() -> None:
+    out = _paired_js("""
+      [progressStateLabel({status: "NOT_DECIDED", stop_reason: "ASYMMETRIC_CENSORING"}),
+       progressStateLabel({status: "DECIDED", answer: "NOT_ABOVE", question: {threshold_pp: 20}, difference_pp: 10}),
+       progressStateLabel({status: "NOT_DECIDED"})]
+    """)
+    assert isinstance(out, list)
+    assert out[0] == "NOT_DECIDED (Zensierung)"
+    assert "mit nein beantwortet" in out[1] and "B besser" not in out[1]
+    assert out[2] == "NOT_DECIDED"
+    assert _paired_js("pairedChanceLine({status:'NOT_DECIDED',decision_ci_pp:[-1,1]},'final')") == (
+        "Echt vs. Zufall: nicht entschieden; Stoppgrund unbekannt."
+    )

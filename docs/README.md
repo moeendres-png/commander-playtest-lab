@@ -21,7 +21,7 @@ and bridge are fit for this; it is never edited.
 | `PROJECT_MISSION.md` | Governing mission and gates |
 | `STUDIO_CHARTA_V2.md` | Studio charter v2 (the Owner accepted only its §5, Q1 to Q11); required reading with the decision register |
 | `STUDIO_AGENT_ONBOARDING.md` | Entry page for another agent: reading order, surface map, shared files, checks, traps, handover |
-| `OWNER_DECISIONS_STUDIO_20261118.md`, `OWNER_DECISIONS_STUDIO_20261112.md`, `OWNER_DECISION_STUDIO_BUILD_PLAY_SIMULATE_20261110.md`, `OWNER_DECISION_SIX_PLAYER_MAX_20261108.md` | Owner decisions for the Studio; `OWNER_DECISIONS_STUDIO_20261118.md` with its older part `OWNER_DECISIONS_STUDIO_20261112.md` is the decision register (required reading), its section 6 holds the rules carried over from the archived scope, plan and roadmap (maximum 6 players, default 4, two to four active; simulation never a tier-list weight, evidence with maturity R0–R3, E15 Q1) |
+| `OWNER_DECISIONS_STUDIO_20261118.md`, `OWNER_DECISIONS_STUDIO_20261112.md`, `OWNER_DECISION_STUDIO_BUILD_PLAY_SIMULATE_20261110.md`, `OWNER_DECISION_SIX_PLAYER_MAX_20261108.md` | Owner decisions for the Studio; `OWNER_DECISIONS_STUDIO_20261118.md` with its older part `OWNER_DECISIONS_STUDIO_20261112.md` is the decision register (required reading), its section 6 holds the rules carried over from the archived scope, plan and roadmap (PLAY 2–6 seats subject to E16, SIMULATE 2–8 seats under E18, default 4, measurements remain pre-qualification, simulation never a tier-list weight, evidence with maturity R0–R3, E15 Q1) |
 | `OWNER_DECK_FOCUS_CURRENT.md` | Owner-deck work focus: Chulane only |
 | `STUDIO_TARGET_SCOPE.md` | Target scope merged with PR #1510; superseded by the scope (now archived) and the decision register |
 | `STUDIO_DECKBUILDER.md`, `STUDIO_GAME_VIEWER.md`, `DECKBUILDER_DATA_1205.md`, `DECKBUILDER_TIERLIST_DESIGN.md` | Deck builder, spectator page, data and tier-list design |
@@ -29,6 +29,8 @@ and bridge are fit for this; it is never edited.
 | `STUDIO_START_EINFACH.md` | One-click start for the Owner (`Studio starten.cmd`): the eight steps and what each red or yellow line means |
 | `STUDIO_TAM_PREISE.md` | Owner guide to the TAM purchase prices (#1637): entered Cardmarket prices, the Cardmarket price guide download, the Scryfall approximation, spot check |
 | `STUDIO_STATE_EXPORT_FORMAT.md` | Export format `studio-user-state-1` of the Studio user state: backup, migration path, round-trip check (#1668) |
+| [Handover register 2026-12-14](analysis-reports/handover-register-20261214.md) | Dated inventory of canonical inputs in this repository vs. deliberately local/private material, with hashes and gates (Refs #1656, #2108) |
+| [TAM/Chulane research judgments 2026-12-13](analysis-reports/tam-chulane-judgments-2026-12-13.md) | Canonical provisional judgments ZIP, manifest, counts; no live tier list (Refs #2108) |
 | [Studio comparison regression evidence](analysis-reports/studio_large_table_compare_2149_20261209.md) | Dated large-table comparison audit and handoff (Refs #2149) |
 | [PLAY controls at medium widths](analysis-reports/studio_play_mid_width_2157_20261209.md) | Synthetic five- and six-seat viewport measurements (Refs #2157) |
 | [PLAY recorded damage evidence](analysis-reports/studio_recorded_damage_2167_20261209.md) | Archived damage-tape coverage and postgame projection (Refs #2167) |

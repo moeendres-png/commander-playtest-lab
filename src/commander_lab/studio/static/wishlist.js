@@ -282,6 +282,9 @@ const StudioWishlist = (() => {
     const guideLoaded = Boolean(answer && answer.guide_snapshot);
     // a price guide older than 14 days is shown, marked, and never used for sum/sort/filter
     const guideStale = guideLoaded && answer.guide_snapshot.stale !== false;
+    const snapLoaded = Boolean(answer && answer.snapshot);
+    // a Scryfall snapshot older than 14 days (or without explicit stale === false) is never counted
+    const snapStale = !snapLoaded || answer.snapshot.stale !== false;
     return (missingCards || []).map((card) => {
       const item = byId.get(card.card_id);
       // a card the server did not answer (not in the stored deck list) is "absent", not unknown
@@ -292,6 +295,7 @@ const StudioWishlist = (() => {
         missing: Math.max(0, Number(card.missing || 0)),
         status,
         approx: status === "value" ? { cents: item.eur_cents, finish: item.finish || "", printing: item.printing || "" } : null,
+        approxStale: snapStale,
         guide: null,
         guideStale,
         entered: null,
@@ -319,7 +323,7 @@ const StudioWishlist = (() => {
       else if (row.guide?.trendWinner && !guideStale) { row.cents = row.guide.trend; row.basis = "preisfuehrer-trend"; }
       else if (row.guide && !guideStale && row.guide.low !== null) { row.cents = row.guide.low; row.basis = "preisfuehrer"; }
       else if (row.guide && !guideStale) { row.cents = row.guide.trend; row.basis = "preisfuehrer-trend"; }
-      else if (row.approx) { row.cents = row.approx.cents; row.basis = "naeherung"; }
+      else if (row.approx && !snapStale) { row.cents = row.approx.cents; row.basis = "naeherung"; }
       return row;
     });
   }
@@ -440,10 +444,13 @@ const StudioWishlist = (() => {
       ));
     }
     const snap = answer && answer.snapshot;
+    const snapStaleText = snap && snap.stale !== false
+      ? copy(" – stale (older than 14 days), not counted", " – veraltet (älter als 14 Tage), zählt nicht")
+      : "";
     lines.push(snap
       ? copy(
-          `Scryfall estimate (Cardmarket price guide, no Germany or Excellent filter), dated ${snap.bulk_date} (${sourceCopy(snap.date_basis)}), imported ${snap.imported_at}. ${sourceCopy(answer.notice)} Rule: ${sourceCopy(answer.rule)}.`,
-          `Näherung aus Scryfall (Cardmarket-Preisführer, kein Filter Deutschland/Excellent), Stand ${snap.bulk_date} (${snap.date_basis}), importiert ${snap.imported_at}. ${answer.notice} Regel: ${answer.rule}.`
+          `Scryfall estimate (Cardmarket price guide, no Germany or Excellent filter), dated ${snap.bulk_date} (${sourceCopy(snap.date_basis)}), imported ${snap.imported_at}${snapStaleText}. ${sourceCopy(answer.notice)} Rule: ${sourceCopy(answer.rule)}.`,
+          `Näherung aus Scryfall (Cardmarket-Preisführer, kein Filter Deutschland/Excellent), Stand ${snap.bulk_date} (${snap.date_basis}), importiert ${snap.imported_at}${snapStaleText}. ${answer.notice} Regel: ${answer.rule}.`
         )
       : copy(
           "No Scryfall snapshot imported, so no estimate is available. In a terminal, run: python -m commander_lab.studio import-tam-prices <Scryfall bulk file>.",
@@ -501,7 +508,8 @@ const StudioWishlist = (() => {
     if (row.stale) more.push(enteredText(row.stale, true));
     if (row.guide && row.guideStale) more.push(staleText(guideText(row.guide, answer)));
     else if (row.guide && row.basis === "eingetragen") more.push(guideText(row.guide, answer));
-    if (row.approx && row.basis !== "naeherung") more.push(approxText(row.approx, answer));
+    if (row.approx && row.approxStale) more.push(staleText(approxText(row.approx, answer)));
+    else if (row.approx && row.basis !== "naeherung") more.push(approxText(row.approx, answer));
     return { main, more };
   }
 
@@ -735,6 +743,163 @@ const StudioWishlist = (() => {
         h("label", {}, copy("Maximum budget per card (€) ", "Budget je Karte (€, Höchstwert) "), budgetInput)),
       budgetStatus, saveStatus, errorSummary, results);
   }
+
+  const CHULANE_COMMANDER = "Chulane, Teller of Tales";
+  const CHULANE_CREATURE_CAP_CENTS = 500;
+  const CHULANE_OTHER_CAP_CENTS = 200;
+
+  function chulaneBudgetAllowed(commander, includeUnowned) {
+    return commander === CHULANE_COMMANDER && includeUnowned === true;
+  }
+
+  function chulaneBudgetCapCents(typeLine) {
+    const front = String(typeLine || "").split("//", 1)[0].trim();
+    if (!front) return null;
+    return /\bcreature\b/i.test(front) ? CHULANE_CREATURE_CAP_CENTS : CHULANE_OTHER_CAP_CENTS;
+  }
+
+  function chulanePurchaseRows(missingCards, answer) {
+    const base = tamPurchaseRows(missingCards, answer);
+    const snapStale = answer?.snapshot?.stale !== false;
+    const byId = new Map((answer?.cards || []).map((item) => [item.card_id, item]));
+    return base.map((row) => {
+      const item = byId.get(row.card_id);
+      const typeLine = String(item?.type_line || "").trim();
+      const serverCap = validCents(item?.budget_cap_cents);
+      const capCents = serverCap !== null ? serverCap : chulaneBudgetCapCents(typeLine);
+      let cents = row.cents;
+      let basis = row.basis;
+      let staleApprox = false;
+      if (basis === "naeherung" && snapStale) {
+        cents = null;
+        basis = null;
+        staleApprox = true;
+      }
+      const withinBudget = row.status === "owned" || row.status === "absent"
+        ? null
+        : (cents !== null && capCents !== null ? cents <= capCents : null);
+      return { ...row, typeLine, capCents, cents, basis, staleApprox, withinBudget };
+    });
+  }
+
+  function filterChulaneBudget(rows, active) {
+    if (active === false) {
+      return { rows: [...(rows || [])], hiddenOver: 0, hiddenUnknown: 0, hiddenOwned: 0, hiddenAbsent: 0, active: false };
+    }
+    let hiddenOver = 0;
+    let hiddenUnknown = 0;
+    let hiddenOwned = 0;
+    let hiddenAbsent = 0;
+    const kept = [];
+    for (const row of rows || []) {
+      if (row.status === "owned") hiddenOwned += 1;
+      else if (row.status === "absent") hiddenAbsent += 1;
+      else if (row.cents === null || row.capCents === null) hiddenUnknown += 1;
+      else if (row.cents > row.capCents) hiddenOver += 1;
+      else kept.push(row);
+    }
+    return { rows: kept, hiddenOver, hiddenUnknown, hiddenOwned, hiddenAbsent, active: true };
+  }
+
+  function chulanePurchaseView(h, answer, missingCards, viewState) {
+    const state = viewState || { sort: "price-asc", capOnly: true };
+    if (state.capOnly === undefined) state.capOnly = true;
+    if (!state.sort) state.sort = "price-asc";
+    const rows = chulanePurchaseRows(missingCards, answer);
+    const snap = answer?.snapshot;
+    const guideSnap = answer?.guide_snapshot;
+    const snapStale = Boolean(snap) && snap.stale !== false;
+    const guideStale = Boolean(guideSnap) && guideSnap.stale !== false;
+    const results = h("div", { id: "chulane-zukauf-results" });
+    const statusLine = h("div", { class: "note", id: "chulane-zukauf-status" });
+    const sourceText = [
+      copy("Chulane purchase budget: creatures <= 5.00 €, all other types <= 2.00 €. Owned cards are usable regardless of price. Unknown or stale (> 14 days) prices are never free.",
+        "Chulane-Zukauf-Budget: Kreaturen max. 5,00 €, alles andere max. 2,00 €. Besitzkarten sind unabhängig vom Preis nutzbar. Unbekannte oder veraltete (> 14 Tage) Preise gelten nie als kostenlos."),
+      guideSnap
+        ? copy(`Cardmarket price guide: ${guideSnap.guide_date}${guideStale ? " (stale, > 14 days — not counted)" : ""}.`,
+          `Cardmarket-Preisführer: ${deDate(guideSnap.guide_date)}${guideStale ? " (veraltet, > 14 Tage — nicht gezählt)" : ""}.`)
+        : copy("Cardmarket price guide: none imported.", "Cardmarket-Preisführer: keiner importiert."),
+      snap
+        ? copy(`Scryfall snapshot: ${snap.bulk_date}${snapStale ? " (stale, > 14 days — not counted)" : ""}.`,
+          `Scryfall-Abzug: ${deDate(snap.bulk_date)}${snapStale ? " (veraltet, > 14 Tage — nicht gezählt)" : ""}.`)
+        : copy("Scryfall snapshot: none imported.", "Scryfall-Abzug: keiner importiert."),
+    ].join(" ");
+    const capText = (row) => (row.capCents === null ? copy("unknown", UNKNOWN) : formatEur(row.capCents));
+    const valueText = (row) => {
+      if (row.status === "owned") return copy("owned (no price)", "im Besitz (kein Preis)");
+      if (row.status === "absent") return copy("not in saved deck", "nicht im gespeicherten Deck");
+      if (row.cents === null) {
+        return row.staleApprox || (Boolean(row.guide) && guideStale)
+          ? copy("unknown (stale)", "unbekannt (veraltet)")
+          : copy("unknown", UNKNOWN);
+      }
+      const base = formatEur(row.cents);
+      const print = row.basis === "naeherung"
+        ? row.approx
+        : (row.basis === "preisfuehrer-trend" && row.guide?.trendWinner ? row.guide.trendWinner : row.guide);
+      const printingText = typeof print?.printing === "string"
+        ? print.printing
+        : (print?.printing && typeof print.printing === "object"
+          ? [String(print.printing.set_code || "").toUpperCase(), String(print.printing.collector_number || "")].filter(Boolean).join(" ")
+          : "");
+      const details = [print?.finish, printingText].filter(Boolean).join(" · ");
+      return details ? `${base} (${details})` : base;
+    };
+    const draw = () => {
+      const filtered = filterChulaneBudget(rows, state.capOnly);
+      const shown = sortTamRows(filtered.rows, state.sort);
+      const summary = summarizeTamRows(shown);
+      const parts = [tamSumText(summary)];
+      if (filtered.active) {
+        parts.push(copy(
+          `Budget cap active: ${shown.length} shown, ${filtered.hiddenOver} over cap, ${filtered.hiddenUnknown} unknown/stale hidden`,
+          `Budgetgrenze aktiv: ${shown.length} gezeigt, ${filtered.hiddenOver} über Limit, ${filtered.hiddenUnknown} unbekannt/veraltet ausgeblendet`,
+        ));
+      }
+      statusLine.textContent = parts.join(" · ");
+      results.replaceChildren(
+        shown.length
+          ? h("div", { class: "table-wrap" },
+            h("table", { class: "tbl" },
+              h("thead", {}, h("tr", {},
+                h("th", {}, copy("Card", "Karte")),
+                h("th", {}, copy("Type", "Typ")),
+                h("th", {}, copy("Cap", "Limit")),
+                h("th", {}, copy("Guide value (printing / finish)", "Richtwert (Druck / Finish)")),
+                h("th", {}, copy("Qty", "Anz.")))),
+              h("tbody", {}, ...shown.map((row) => h("tr", { "data-card-id": row.card_id },
+                h("td", {}, row.name),
+                h("td", {}, row.typeLine || copy("unknown", UNKNOWN)),
+                h("td", {}, capText(row)),
+                h("td", {}, valueText(row)),
+                h("td", {}, String(row.missing)))))))
+          : h("p", { class: "note" }, copy("No cards match the active Chulane budget filter.", "Keine Karten passen zum aktiven Chulane-Budgetfilter.")),
+      );
+    };
+    const capCheck = h("input", {
+      type: "checkbox",
+      id: "chulane-zukauf-cap",
+      checked: state.capOnly,
+      onchange: (event) => { state.capOnly = Boolean(event.target.checked); draw(); },
+    });
+    const sortSelect = h("select", {
+      id: "chulane-zukauf-sort",
+      "aria-label": copy("Sort Chulane purchase list", "Sortierung der Chulane-Zukauf-Liste"),
+      onchange: (event) => { state.sort = event.target.value; draw(); },
+    },
+    h("option", { value: "price-asc", selected: state.sort === "price-asc" }, copy("Price: low to high", "Preis aufsteigend")),
+    h("option", { value: "price-desc", selected: state.sort === "price-desc" }, copy("Price: high to low", "Preis absteigend")),
+    h("option", { value: "name", selected: state.sort === "name" }, "Name"));
+    draw();
+    return h("div", { id: "chulane-zukauf" },
+      h("h2", {}, copy(`Chulane purchase budget (${rows.length} card ${rows.length === 1 ? "row" : "rows"})`, `Chulane-Zukauf-Budget (${rows.length} ${rows.length === 1 ? "Karte" : "Karten"})`)),
+      h("p", { class: "note" }, sourceText),
+      h("div", { class: "actions" },
+        h("label", {}, capCheck, " ", copy("Only within cap (Creatures <= 5 €, other <= 2 €)", "Nur im Limit (Kreaturen max. 5 €, sonst max. 2 €)")),
+        h("label", {}, copy("Sort by ", "Sortierung "), sortSelect)),
+      statusLine,
+      results);
+  }
   // TAM-RICHTWERT-END
 
   return {
@@ -743,6 +908,11 @@ const StudioWishlist = (() => {
     formatWishlistText,
     matchesSuperfriendsFilter,
     tamPricesAllowed,
+    chulaneBudgetAllowed,
+    chulaneBudgetCapCents,
+    chulanePurchaseRows,
+    filterChulaneBudget,
+    chulanePurchaseView,
     formatEur,
     parseBudget,
     tamPurchaseRows,
