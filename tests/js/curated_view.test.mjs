@@ -94,3 +94,18 @@ test('BUILD, Tam Finder and Tier List link to the same isolated viewer without s
   const href = (await readFile(offline, 'utf8')).match(/href="([^"]+)"/)[1];
   assert.equal(new URL(href, offline).href, new URL('curated_view/index.html', local).href);
 });
+
+test('page changes orient readers at the updated result count, even at either boundary', () => {
+  for (const delta of [1, -1]) {
+    const events = [];
+    const indicator = {
+      focus() {
+        assert.equal(this.tabIndex, -1);
+        events.push('focus: ' + this.textContent);
+      },
+      scrollIntoView(options) { events.push(options.block); },
+    };
+    core.turnPage(delta, step => { indicator.textContent = 'page ' + (2 + step); }, indicator);
+    assert.deepEqual(events, ['focus: page ' + (2 + delta), 'start']);
+  }
+});

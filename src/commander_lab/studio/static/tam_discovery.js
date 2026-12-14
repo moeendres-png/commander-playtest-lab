@@ -243,6 +243,14 @@ const StudioTamDiscovery = (() => {
     const clear = h("button", {type: "button", class: "small", hidden: true,
       onclick: () => { facet.value = "all"; phrase.value = ""; owned.checked = false; apply(); phrase.focus(); }},
       copy("Clear filters", "Filter zurücksetzen"));
+    const broaden = h("button", {type: "button", class: "small", hidden: true,
+      onclick: () => {
+        if (!shownScope || !sameScope(shownScope) || !live()) { recheck(); return; }
+        group.value = "catalog";
+        owned.checked = false;
+        apply();
+        phrase.focus();
+      }}, copy("Search all card names, including unowned", "Alle Kartennamen durchsuchen, auch ohne Besitz"));
     const walkerCatalog = h("p", {id: "tam-walker-catalog-note", class: "muted"}, copy(
       "Local Commander-legal catalog, including cards without guide evidence. This shortcut clears the search but keeps your ownership filter.",
       "Lokaler Commander-legaler Katalog. Karten ohne Guide sind dabei. Diese Auswahl leert die Suche, der Besitzfilter bleibt unverändert."));
@@ -287,7 +295,7 @@ const StudioTamDiscovery = (() => {
           h("div", {class: "tam-results-toolbar"},
             h("h3", {}, copy("Cards", "Karten")),
             h("div", {class: "tam-pager", role: "group", "aria-label": copy("Result pages", "Ergebnisseiten")}, prev, next)),
-          status, orderNote, evidenceNote, fitShortlist, resultsPane, clear),
+          status, orderNote, evidenceNote, fitShortlist, resultsPane, broaden, clear),
         inspector),
       h("div", {class: "tam-picker-footer"}, tips, h("p", {class: "muted"}, copy(
         "Opponent wording is not measured 6–8-player performance.",
@@ -329,7 +337,7 @@ const StudioTamDiscovery = (() => {
       if (!shownScope || sameScope(shownScope)) return;
       const focused = document.activeElement;
       const refocus = live() && (selected.contains(focused) || results.contains(focused) ||
-        fitShortlist.contains(focused) || focused === prev || focused === next);
+        fitShortlist.contains(focused) || focused === broaden || focused === prev || focused === next);
       shownScope = null;
       ++serial;
       ++selection;
@@ -338,7 +346,7 @@ const StudioTamDiscovery = (() => {
       emptySelection();
       retireFitShortlist();
       results.replaceChildren();
-      clear.hidden = orderNote.hidden = evidenceNote.hidden = true;
+      broaden.hidden = clear.hidden = orderNote.hidden = evidenceNote.hidden = true;
       // Retire stale action anchors before the shortlist restores focus.
       selectionChanged();
       status.textContent = copy("The variant changed. Reopen the card picker.",
@@ -472,13 +480,13 @@ const StudioTamDiscovery = (() => {
       ++selection;
       shownScope = before;
       nextOffset = null;
-      if (document.activeElement === prev || document.activeElement === next) phrase.focus();
+      if ([prev, next, broaden].includes(document.activeElement)) phrase.focus();
       prev.disabled = next.disabled = true;
       emptySelection();
       retireFitShortlist();
       results.replaceChildren();
       resultsPane.scrollTop = 0;
-      clear.hidden = orderNote.hidden = evidenceNote.hidden = true;
+      broaden.hidden = clear.hidden = orderNote.hidden = evidenceNote.hidden = true;
       selectionChanged();
       if (!before || !live()) {
         status.textContent = unavailable();
@@ -526,7 +534,11 @@ const StudioTamDiscovery = (() => {
               item.evidence ? h("p", {class: "tam-result-meta muted"}, evidenceText(item.evidence)) : "");
           }));
         } else {
-          status.textContent = copy("No matches in the checked catalog.", "Keine Treffer im geprüften Katalog.");
+          const filtered = requested.group !== "catalog" || requested.owned;
+          status.textContent = filtered
+            ? copy("No matches with the current filters.", "Keine Treffer mit den aktuellen Filtern.")
+            : copy("No matches in the checked portion of the imported catalog.", "Keine Treffer im geprüften Teil des importierten Katalogs.");
+          broaden.hidden = !filtered;
           clear.hidden = facet.value === "all" && !phrase.value.trim() && !owned.checked;
         }
         if (answer.limited) status.textContent += " " + copy("Coverage is limited.", "Die Abdeckung ist begrenzt.");
