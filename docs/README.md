@@ -29,6 +29,8 @@ and bridge are fit for this; it is never edited.
 | `STUDIO_START_EINFACH.md` | One-click start for the Owner (`Studio starten.cmd`): the eight steps and what each red or yellow line means |
 | `STUDIO_TAM_PREISE.md` | Owner guide to the TAM purchase prices (#1637): entered Cardmarket prices, the Cardmarket price guide download, the Scryfall approximation, spot check |
 | `STUDIO_STATE_EXPORT_FORMAT.md` | Export format `studio-user-state-1` of the Studio user state: backup, migration path, round-trip check (#1668) |
+| [Handover register 2026-12-14](analysis-reports/handover-register-20261214.md) | Dated inventory of canonical inputs in this repository vs. deliberately local/private material, with hashes and gates (Refs #1656, #2108) |
+| [TAM/Chulane research judgments 2026-12-13](analysis-reports/tam-chulane-judgments-2026-12-13.md) | Canonical provisional judgments ZIP, manifest, counts; no live tier list (Refs #2108) |
 | [Studio comparison regression evidence](analysis-reports/studio_large_table_compare_2149_20261209.md) | Dated large-table comparison audit and handoff (Refs #2149) |
 | [PLAY controls at medium widths](analysis-reports/studio_play_mid_width_2157_20261209.md) | Synthetic five- and six-seat viewport measurements (Refs #2157) |
 | [PLAY recorded damage evidence](analysis-reports/studio_recorded_damage_2167_20261209.md) | Archived damage-tape coverage and postgame projection (Refs #2167) |

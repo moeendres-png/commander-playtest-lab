@@ -612,3 +612,75 @@ def test_the_route_limits_the_list_and_lets_internal_errors_through(
     response = client.post("/api/deck-evidence", json={"cards": cards})
     assert response.status_code == 500
     assert "secret" not in response.text
+
+
+def test_catalog_only_duel_both_directions_counts_rest_without_materializing(
+    tmp_path: Path,
+) -> None:
+    from tests.unit.test_studio_builder import _insert_scryfall
+
+    store, ids, commander = _store(tmp_path)
+    db = store.connection
+    for slug in ("first", "other", "unseen"):
+        _insert_scryfall(store, oracle_id=slug, name=slug.title(), colors="G", type_line="Creature")
+    db.execute(
+        "INSERT INTO card_role SELECT 'first', 'ramp', source_id FROM scryfall_card WHERE oracle_id='first'"
+    )
+    for slug in ("first", "other"):
+        db.execute(
+            "INSERT INTO corpus_deck_card VALUES ('d1', ?, ?, 1, 'main', 'exact')",
+            (slug.title(), slug),
+        )
+    db.commit()
+    store.close()
+    with TestClient(create_app(tmp_path / "studio"), headers={"X-Studio": "1"}) as client:
+        for reverse in (False, True):
+            left, right = ("scryfall:first", ids["Swarm Rat"])
+            if reverse:
+                left, right = right, left
+            body = {
+                "commander": commander,
+                "deck_card_ids": [CMD, "scryfall:other"],
+                "card_a": left,
+                "card_b": right,
+            }
+            response = client.post("/api/card-duel", json=body)
+            assert response.status_code == 200, response.text
+            result = response.json()
+            found = result["b" if reverse else "a"]
+            assert found["name"] == "First" and found["roles"] == ["ramp"]
+            assert (found["decks"], found["fit"], result["other_cards"]) == (1, 1, 1)
+            assert found["in_deck"] is False
+        pair = {**body, "card_a": "scryfall:first", "card_b": "scryfall:unseen"}
+        unknown = client.post("/api/card-duel", json=pair).json()["b"]
+        assert unknown["decks"] is None and unknown["fit"] is None
+        empty = client.post("/api/card-duel", json={**pair, "cohort": "absent"}).json()["a"]
+        assert empty["of"] == 0 and empty["decks"] is None and empty["fit_decks"] is None
+        missing = client.post("/api/card-duel", json={**pair, "card_a": "scryfall:missing"})
+        assert missing.status_code == 404
+    check = StudioStore.open(tmp_path / "studio")
+    try:
+        assert not check.connection.execute(
+            "SELECT 1 FROM card WHERE card_id IN ('scryfall:first','scryfall:other','scryfall:unseen')"
+        ).fetchall()
+    finally:
+        check.close()
+
+
+def test_duel_rejects_crossed_catalog_key(tmp_path: Path) -> None:
+    store, ids, commander = _store(tmp_path)
+    try:
+        store.connection.execute(
+            "INSERT INTO card(card_id, oracle_id, oracle_name, color_identity, source_id) "
+            "SELECT 'scryfall:oracle-swarm-rat', 'different', 'Wrong row', 'W', source_id FROM card LIMIT 1"
+        )
+        with pytest.raises(KeyError):
+            card_duel.card_duel(
+                store,
+                [commander],
+                deck_card_ids=[CMD],
+                card_a="scryfall:oracle-swarm-rat",
+                card_b=ids["Filler 01"],
+            )
+    finally:
+        store.close()
