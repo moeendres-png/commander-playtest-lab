@@ -949,3 +949,154 @@ def test_route_compare_distinguishes_null_text_from_counted_colourless(tmp_path:
     assert unknown["compare"]["manabase_delta"]["lands"] == -1
     assert unknown["compare"]["manabase_delta"]["land_sources"] == {"G": None, "W": None, "U": None}
     assert unknown["compare"]["manabase_delta"]["reason"] == "colour_unknown_or_search"
+
+
+@pytest.mark.parametrize(
+    ("text", "repeatable", "capped", "etb"),
+    [
+        (
+            "Whenever one or more other creatures you control with power 2 or less enter, "
+            "draw a card. This ability triggers only once each turn.",
+            False,
+            True,
+            True,
+        ),
+        (
+            "At the beginning of your draw step, you may draw two additional cards.",
+            True,
+            False,
+            False,
+        ),
+        (
+            "Landfall — Whenever a land you control enters, you gain 1 life and draw a card.",
+            True,
+            False,
+            False,
+        ),
+        (
+            "Whenever an opponent searches their library, you gain 1 life and draw a card.",
+            True,
+            False,
+            False,
+        ),
+        (
+            "Whenever another creature with power 2 or less enters under your control, you gain 1 life and draw a card.",
+            True,
+            False,
+            True,
+        ),
+        (
+            "Whenever a creature enters, draw a card. If this is the first time each turn this ability has resolved, gain 1 life.",
+            True,
+            False,
+            True,
+        ),
+        ("{T}: Draw a card. Activate only once each turn.", False, True, False),
+        (
+            "{T}: Draw a card. Activate only as a sorcery and only once each turn.",
+            False,
+            True,
+            False,
+        ),
+        (
+            "Whenever you attack, draw a card. You can draw this way only once each turn.",
+            False,
+            True,
+            False,
+        ),
+        (
+            'Whenever a creature enters, draw a card. It gains "Whenever you attack, gain 1 life. This ability triggers only once each turn."',
+            True,
+            False,
+            True,
+        ),
+        (
+            "{3}, {T}, Pay life equal to the number of colors in your commander's color identity: Draw a card.",
+            True,
+            False,
+            False,
+        ),
+        (
+            "{T}: Put a burden counter on The One Ring, then draw a card for each burden counter on The One Ring.",
+            True,
+            False,
+            False,
+        ),
+        (
+            "{3}, {T}, Pay life equal to the number of cards in your hand, Sacrifice this artifact: Draw a card.",
+            False,
+            False,
+            False,
+        ),
+        ("Draw two cards.", False, False, False),
+        ("When this creature enters, draw a card.", False, False, False),
+        ("{T}, Sacrifice this artifact: Draw a card.", False, False, False),
+        ("Whenever you draw a card, gain 1 life.", False, False, False),
+        ("Whenever a creature enters, target opponent may draw a card.", False, False, False),
+        ("Whenever you gain life, opponents draw a card.", False, False, False),
+        ("Whenever an opponent casts a spell, you may draw a card.", True, False, False),
+        ("Whenever you cast a creature spell, draw a card.", True, False, False),
+        ("{2}, {T}: Draw a card.", True, False, False),
+        ("At the beginning of your upkeep, draw a card.", True, False, False),
+        (
+            "Whenever another creature enters, you may pay {1}. If you do, draw a card.",
+            True,
+            False,
+            True,
+        ),
+        (
+            "Whenever a creature enters, draw a card. This ability triggers only once each turn.",
+            False,
+            True,
+            True,
+        ),
+        (
+            "Whenever a creature enters, gain 1 life. This ability triggers only once each turn.",
+            False,
+            False,
+            False,
+        ),
+        (
+            "Whenever a creature enters, draw a card.\nWhenever you attack, gain 1 life. This ability triggers only once each turn.",
+            True,
+            False,
+            True,
+        ),
+        (
+            "Whenever you attack for the first time each turn, draw a card.\n{T}: Draw a card.",
+            True,
+            True,
+            False,
+        ),
+        (
+            "Whenever you attack for the first time each turn, draw a card. Then draw a card.",
+            False,
+            True,
+            False,
+        ),
+    ],
+)
+def test_draw_mechanisms_bind_effect_and_cap_to_same_ability(
+    tmp_path: Path, text: str, repeatable: bool, capped: bool, etb: bool
+) -> None:
+    folder = _make_store(tmp_path)
+    with sqlite3.connect(folder / "studio.sqlite3") as db:
+        db.execute(
+            "UPDATE scryfall_card SET oracle_text = ? WHERE oracle_id = 'oracle-etb'", (text,)
+        )
+    payload = diag.diagnose(folder, _revision())
+    rows = {row["id"]: row for row in payload["engine"]}
+    for key, expected in (
+        ("draw_repeatable", repeatable),
+        ("draw_once_per_turn", capped),
+        ("creature_etb_draw", etb),
+    ):
+        row = rows[key]
+        assert any(card["card_id"] == "etb" for card in row["cards"]) is expected
+        assert row["positive_copies"] == len(row["cards"])
+    recovery = next(item for item in payload["recovery"] if item["scenario"] == "hand_disruption")
+    assert {item["id"]: item["positive_copies"] for item in recovery["mechanisms"]} == {
+        "draw_repeatable": int(repeatable),
+        "draw_once_per_turn": 1 + int(capped),
+        "creature_etb_draw": int(etb),
+    }
