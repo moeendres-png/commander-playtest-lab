@@ -55,6 +55,8 @@ function missionPairedDelta(job) {
       intervalPp: Array.isArray(look.decision_ci_pp) ? look.decision_ci_pp : null,
       levelPct: missionKnown(look.decision_level_pct) ? Number(look.decision_level_pct) : null,
       pairsCompleted: missionKnown(look.pairs_completed) ? Number(look.pairs_completed) : null,
+      pairsAttempted: missionKnown(look.pairs_attempted) ? Number(look.pairs_attempted) : null,
+      pairsCensored: missionKnown(look.pairs_censored) ? Number(look.pairs_censored) : null,
       pairsPlanned: missionKnown(look.pairs_budget) ? Number(look.pairs_budget) : null,
     };
   }
@@ -108,7 +110,7 @@ function missionPairedCardModel(job) {
         : null,
     progressDone: attempted,
     progressPlanned: budget,
-    progressUnit: "pairs",
+    progressUnit: "pairs attempted",
     progressPct:
       attempted !== null && budget ? Math.min(100, Math.round((100 * attempted) / budget)) : null,
     delta: missionPairedDelta(job),
@@ -298,6 +300,8 @@ function missionRecentPairedModel(job) {
     differencePp,
     differenceCi95Pp,
     answer,
+    noDecision: mode === "decide" && res?.status === "NOT_DECIDED",
+    censoringStop: res?.stop_reason === "CENSORING_LIMIT" || res?.stop_reason === "ASYMMETRIC_CENSORING",
     methodUnknown: mode !== "decide" && mode !== "estimate" && mode !== "explore",
     isPartial,
     coveredBySealedEpoch: covered,
@@ -354,8 +358,10 @@ function missionDeltaText(model) {
   if (!d) return "Interim difference: unknown (no interim published yet).";
   const iv = missionPpInterval(d.intervalPp);
   if (d.kind === "look") {
+    const count = n => Number.isSafeInteger(n) && n >= 0 ? StudioUI.num(n, 0) : "unknown";
+    const counts = `Last look: ${count(d.pairsCompleted)}/${count(d.pairsAttempted)} pairs evaluated · ${count(d.pairsCensored)} censored.`;
     const level = d.levelPct !== null ? ` at the ${StudioUI.num(d.levelPct, 1)} % look level` : "";
-    return `Interim difference (B − A): ${missionPp(d.differencePp)}${iv ? ` · decision interval${level} ${iv}` : ""} — preliminary, no decision.`;
+    return `Interim difference (B − A): ${missionPp(d.differencePp)}${iv ? ` · decision interval${level} ${iv}` : ""} — preliminary, no decision. ${counts}`;
   }
   return `Interim difference (B − A): ${missionPp(d.differencePp)}${iv ? ` · 95 % CI ${iv}` : ""} — descriptive only, no decision.`;
 }
@@ -383,6 +389,9 @@ function missionRecentStatusBadge(status) {
 }
 function missionRecentSummaryText(model) {
   if (model.kind === "paired") {
+    if (model.censoringStop) {
+      return `No decision: censoring blocked the result. Difference (B − A): ${missionPp(model.differencePp)} (descriptive only).`;
+    }
     if (model.differencePp === null) return "Difference (B − A): unknown (no paired result published).";
     const iv = missionPpInterval(model.differenceCi95Pp);
     if (model.isPartial) {
@@ -390,7 +399,7 @@ function missionRecentSummaryText(model) {
     }
     const verdict = model.methodUnknown
       ? " — method unknown, descriptive only"
-      : model.answer ? ` · verdict: ${model.answer}` : "";
+      : model.noDecision ? " — no decision" : model.answer ? ` · verdict: ${model.answer}` : "";
     return `Difference (B − A): ${missionPp(model.differencePp)}${iv ? ` · 95 % CI ${iv}` : ""}${verdict}.`;
   }
   if (model.winRatePercent === null) {
@@ -460,6 +469,9 @@ function missionSeedLine(h, model) {
   return h("p", { class: "mission-seed" }, "First planned seed: ",
     h("code", {}, Number.isSafeInteger(model.firstSeed) ? String(model.firstSeed) : "unknown"));
 }
+// The same job can appear across polls, filter changes and remounts. Only
+// a rejected POST or an explicit terminal record releases its lock.
+const missionStops = new Map();
 function missionCardNode(h, model, deps, refresh) {
   const title = model.kind === "paired" ? missionPairedTitle(model) : missionBatchTitle(model);
   const kids = [
@@ -498,21 +510,56 @@ function missionCardNode(h, model, deps, refresh) {
   // covers both states, the batch monitor likewise).
   const canStop = model.id && (model.status === "running" || model.status === "pending");
   if (canStop) {
-    const stop = h("button", { type: "button", class: "danger" }, "Stop series");
+    const key = model.kind + ":" + model.id;
+    const state = missionStops.get(key);
+    // Keep the action focusable while locked. Guard both keyboard and pointer activation.
+    const stop = h("button", {type:"button", class:"danger", "data-stop-key":key,
+      "aria-disabled": String(Boolean(state))}, state?.label || "Stop series");
+    // A remount replaces the notification target, not the in-flight request.
+    // A filter can hide a button without detaching the desk tracking its status.
+    const generation = missionGeneration;
+    const current = () => generation === missionGeneration && stop.isConnected !== false;
+    const tracking = () => generation === missionGeneration &&
+      deps.desk?.stopKey === key && deps.desk.status?.isConnected === true;
+    const update = (message) => {
+      if (deps.desk?.status) {
+        deps.desk.stopKey = key;
+        deps.desk.status.replaceChildren(title + " · " + model.id + ": " + message);
+      }
+      deps.desk?.redraw?.();
+    };
+    const settle = async (accepted, error) => {
+      if (!current() && !tracking()) return;
+      if (!accepted) {
+        update("Stop request failed. Try again.");
+        if (deps.fail) deps.fail(error);
+        return;
+      }
+      const message = "Stop requested — the series ends at its next safe point.";
+      update(message);
+      if (deps.toast) deps.toast(message);
+      await refresh();
+    };
+    if (state?.settle) state.settle = settle;
     stop.onclick = async () => {
-      stop.disabled = true;
+      if (!current() || state || missionStops.has(key)) return;
+      const request = {label:"Requesting stop…", settle};
+      missionStops.set(key, request);
+      update(request.label);
       try {
         const path =
           model.kind === "paired"
             ? `/api/simulations/paired/${encodeURIComponent(model.id)}/cancel`
             : `/api/simulations/batch/${encodeURIComponent(model.id)}/cancel`;
         await deps.api(path, "POST", {});
-        if (deps.toast) deps.toast("Stop requested — the series ends at its next safe point.");
-        await refresh();
       } catch (err) {
-        if (deps.fail) deps.fail(err);
-        stop.disabled = false;
+        if (missionStops.get(key) !== request) return;
+        missionStops.delete(key);
+        return request.settle(false, err);
       }
+      if (missionStops.get(key) !== request) return;
+      missionStops.set(key, {label:"Stop requested"});
+      return request.settle(true);
     };
     kids.push(h("p", {}, stop));
   }
@@ -523,7 +570,7 @@ async function missionControlPoll(slot, deps) {
   let pairedList = null;
   let batchList = null;
   // A stale request or a filter change must not replace a newer snapshot.
-  const ticket = {};
+  const ticket = {generation: missionGeneration};
   missionReads.set(slot, ticket);
   const read = async (path) => {
     try {
@@ -534,7 +581,18 @@ async function missionControlPoll(slot, deps) {
   [pairedList, batchList] = await Promise.all([
     read("/api/simulations/paired"), read("/api/simulations/batches"),
   ]);
-  if (slot.isConnected === false || missionReads.get(slot) !== ticket) return;
+  if (slot.isConnected === false || missionReads.get(slot) !== ticket ||
+      ticket.generation !== missionGeneration) return;
+  const retire = (job, key) => {
+    if (!missionIsFinished(job)) return;
+    missionStops.delete(key);
+    if (deps.desk?.stopKey === key) {
+      deps.desk.stopKey = null;
+      deps.desk.status.replaceChildren(key + " · " + job.status);
+    }
+  };
+  for (const job of pairedList || []) retire(job, "paired:" + job?.series_id);
+  for (const job of batchList || []) retire(job, "batch:" + job?.batch_id);
   const draw = () => missionDrawSnapshot(slot, deps, pairedList, batchList);
   if (deps.desk) deps.desk.redraw = draw;
   draw();
@@ -545,6 +603,10 @@ function missionDrawSnapshot(slot, deps, pairedList, batchList) {
   const filter = deps.desk?.filter || "all";
   const {active: cards, recent, activeTotal, recentTotal, recentMatches} = missionStudyView(pairedList, batchList, filter);
   const partial = pairedList === null || batchList === null;
+  if (deps.desk?.availability && deps.desk.partial !== partial) {
+    deps.desk.partial = partial;
+    deps.desk.availability.replaceChildren(partial ? "Feed incomplete. Missing runs are unknown." : "");
+  }
   const kids = [
     h(
       "div",
@@ -594,7 +656,14 @@ function missionDrawSnapshot(slot, deps, pairedList, batchList) {
       ),
     );
   }
+  const focused = slot.ownerDocument?.activeElement;
+  const key = focused && slot.contains(focused) && focused.dataset?.stopKey;
   slot.replaceChildren(h("section", { class: "sim-box mission-control" }, ...kids));
+  if (key) {
+    const next = Array.from(slot.querySelectorAll("button[data-stop-key]"))
+      .find(button => button.dataset.stopKey === key);
+    (next || deps.desk?.lens)?.focus({preventScroll:true});
+  }
 }
 function renderMissionControl(slot, deps) {
   if (!slot) return;
@@ -608,6 +677,9 @@ function renderMissionControl(slot, deps) {
     ...[["all","All recorded tables"], ["large","Large tables · 7–8 seats"],
       ...Array.from({length: 7}, (_, i) => [String(i+2), `${i+2} seats`]), ["unknown","Table size unknown"]]
       .map(([value,label]) => h("option", {value}, label)));
+  desk.lens = lens;
+  desk.availability = h("div", {role:"status", "aria-atomic":"true"});
+  desk.status = h("div", {role:"status", "aria-atomic":"true"});
   const jump = (id, tag, title, detail) => h("a", {class:"study-path", href:"#"+id},
     h("span", {class:"study-path-tag"}, tag), h("strong", {}, title), h("span", {}, detail));
   slot.replaceChildren(h("section", {class: "study-header", lang:"en", "aria-labelledby":"study-title"},
@@ -617,7 +689,7 @@ function renderMissionControl(slot, deps) {
     h("nav", {class:"study-paths", "aria-label":"Study shortcuts"},
       jump("paired-table-size-select", "01 / COMPARE", "Two deck revisions", "Plan a matched A/B series at one table."),
       jump("batch-table-size-select", "02 / SAMPLE", "One deck revision", "Plan a batch against a chosen pod."),
-      jump("card-outcomes-slot", "03 / INSPECT", "Card outcomes", "Inspect recorded observations for the active deck."))), feed);
+      jump("card-outcomes-slot", "03 / INSPECT", "Card outcomes", "Inspect recorded observations for the active deck."))), desk.status, desk.availability, feed);
   deps = {...deps, desk};
   const generation = ++missionGeneration;
   if (missionTimer !== null) {
@@ -625,9 +697,9 @@ function renderMissionControl(slot, deps) {
     missionTimer = null;
   }
   const tick = async () => {
-    if (generation !== missionGeneration || slot.isConnected === false) return;
+    if (generation !== missionGeneration || feed.isConnected === false || slot.isConnected === false) return;
     await missionControlPoll(feed, deps);
-    if (generation !== missionGeneration || slot.isConnected === false) return;
+    if (generation !== missionGeneration || feed.isConnected === false || slot.isConnected === false) return;
     missionTimer = setTimeout(tick, MISSION_POLL_MS);
   };
   tick();

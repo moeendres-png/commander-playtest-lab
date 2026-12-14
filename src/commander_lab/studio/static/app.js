@@ -205,12 +205,12 @@ const sortValue = (card, key) => {
   if (key === "edhrec_rank") return card.edhrec_rank === null || card.edhrec_rank === undefined ? null : card.edhrec_rank;
   if (key === "playgroup") return card.playgroup && card.playgroup.live_inclusion_pct !== null ? card.playgroup.live_inclusion_pct : null;
   if (key === "synergy") return card.signals && card.signals.synergy ? card.signals.synergy.value : null;
-  if (key === "strength") { const item = state.strength && state.strength.map.get(card.card_id); return item && item.tier !== "U" && item.tier !== "N" ? item.index : null; }
+  if (key === "strength") return usageIndex(state.strength && state.strength.map.get(card.card_id));
   if (key === "trend") return cardTrendSortValue(state.cardTrend, card.card_id);
   const value = card[key];
   return value === undefined ? null : value;
 };
-function filtered() {
+function filtered({ includeUnavailable = false } = {}) {
   const query = $("q").value.trim();
   const parsed = StudioSearch.parseQuery(query);
   state.searchErrors = parsed.errors || [];
@@ -224,7 +224,7 @@ function filtered() {
   const simReady = $("f-sim") && $("f-sim").checked;
   const rows = state.pool.filter((card) => {
     if (state.commanderIds.includes(card.card_id)) return false;
-    if (free && card.available < 1) return false;
+    if (free && !includeUnavailable && card.available < 1) return false;
     if (notIn && qty(card.card_id)) return false;
     if (fav && !card.favorite) return false;
     if (!showExcluded && card.excluded) return false;
@@ -318,17 +318,26 @@ function unownedReasonsText(card) {
   if (!card || !Array.isArray(card.selected_by) || !card.selected_by.length) return "";
   return card.selected_by.map((key) => UNOWNED_REASON_LABELS[key] || key).join(", ");
 }
+// Catalog rows have synthetic zero counts so the pool can plan purchases.
+// They do not establish that the user owns zero copies.
+function missingInventoryNote(card) {
+  return card.in_collection === false
+    ? buildCopy("No matching collection entry. Ownership unknown.", "Kein passender Sammlungseintrag. Besitz unbekannt.")
+    : "";
+}
+function collectionNote(card) {
+  return missingInventoryNote(card) || buildCopy(`Collection: ${buildNum(card.owned, 0)} owned, ${buildNum(card.available, 0)} available`, `Sammlung: ${buildNum(card.owned, 0)} im Besitz, ${buildNum(card.available, 0)} frei`) + (card.reserved ? buildCopy(`, ${buildNum(card.reserved, 0)} reserved`, `, ${buildNum(card.reserved, 0)} reserviert`) : "");
+}
 function wishlistBadge(card) {
   if (typeof StudioWishlist === "undefined" || !StudioWishlist.isUnowned(card)) return null;
   const reasons = unownedReasonsText(card);
-  return h(
-    "span",
-    {
-      class: "pill warn",
-      title: reasons ? `${buildCopy("Purchase selection: ", "Zukauf-Auswahl: ")}${reasons}` : buildCopy("Not owned (purchase candidate)", "Nicht im Besitz (Zukauf-Kandidat)"),
-    },
-    reasons ? `${buildCopy("Purchase candidate (0 owned) · ", "Zukauf (0 im Besitz) · ")}${reasons}` : buildCopy("Purchase candidate (0 owned)", "Zukauf (0 im Besitz)")
-  );
+  const missing = missingInventoryNote(card);
+  const label = missing
+    ? buildCopy("Purchase candidate · ownership unknown", "Zukauf · Besitz unbekannt")
+    : buildCopy("Purchase candidate (0 owned)", "Zukauf (0 im Besitz)");
+  const title = missing || buildCopy("Not owned (purchase candidate)", "Nicht im Besitz (Zukauf-Kandidat)");
+  return h("span", { class: "pill warn", title: reasons ? `${title} · ${reasons}` : title },
+    reasons ? `${label} · ${reasons}` : label);
 }
 function hudDeps() {
   return { h, state, qty, deckCards, deckTotal, maxCopies, add, remove, openCard, cardImageUrl, mana, hoverPreview, GROUPS, GROUP_NAMES, toast };
@@ -378,24 +387,35 @@ function tile(card) {
 const COLUMNS = [
   ["img", buildCopy("Image", "Bild"), null], ["name", buildCopy("Card", "Karte"), "name"], ["mana_cost", buildCopy("Cost", "Kosten"), "mana_value"], ["mana_value", buildCopy("Mana value", "Manawert"), "mana_value"],
   ["type_line", buildCopy("Type", "Typ"), "type_line"], ["text", "Text", null], ["pt", buildCopy("P/T", "S/W"), null], ["available", buildCopy("Available", "frei"), "available"], ["owned", buildCopy("Owned", "Besitz"), "owned"],
-  ["reserved", buildCopy("Reserved", "reserviert"), "reserved"], ["freq", buildCopy("Source decks", "Quelldecks"), "freq"], ["trend", buildCopy("Trend (recent vs. older)", "Trend (jung vs. alt)"), "trend"], ["edhrec", "EDHREC", "edhrec"], ["edhrec_rank", buildCopy("EDHREC rank", "EDHREC-Rang"), "edhrec_rank"], ["synergy", buildCopy("Synergy", "Synergie"), "synergy"], ["strength", buildCopy("Strength index", "Stärke-Index"), "strength"],
+  ["reserved", buildCopy("Reserved", "reserviert"), "reserved"], ["freq", buildCopy("Source decks", "Quelldecks"), "freq"], ["trend", buildCopy("Trend (recent vs. older)", "Trend (jung vs. alt)"), "trend"], ["edhrec", "EDHREC", "edhrec"], ["edhrec_rank", buildCopy("EDHREC rank", "EDHREC-Rang"), "edhrec_rank"], ["synergy", buildCopy("Synergy", "Synergie"), "synergy"], ["strength", buildCopy("Usage index", "Nutzungsindex"), "strength"],
   ["playgroup", "Playgroup", "playgroup"],
   ["roles", buildCopy("Roles", "Rollen"), null], ["labels", buildCopy("Archetype labels", "Archetyp-Marken"), null], ["produced_mana", buildCopy("Produces mana", "erzeugt Mana"), null], ["sim_status", "Simulator", "sim_status"], ["note", buildCopy("Note", "Notiz"), null],
 ];
-// The current tier of a card as a small mark (tiles, deck list, card window). Shown only
-// while "Stufe zeigen" is on and the index is loaded; U and N are named, never hidden as a low tier.
-const TIER_WORDS = { U: buildCopy("Insufficient data for a tier", "zu wenig Daten für eine Stufe"), N: buildCopy("Not rated (commander or basic land)", "nicht bewertet (Commander oder Standardland)") };
+// Keep the legacy request, column and preference keys. This summary describes
+// usage, never the independent card judgement. No grade or tier colour.
+function usageIndex(item) {
+  return item && ["S", "A", "B", "C", "D"].includes(item.tier)
+    && Number.isFinite(item.index) && item.index >= 0 && item.index <= 100 ? item.index : null;
+}
+function usageLabel(item) {
+  if (item && item.tier === "N") return buildCopy("Not indexed", "Nicht im Index");
+  if (item && item.tier === "U") return buildCopy("Insufficient data", "Zu wenig Daten");
+  const index = usageIndex(item);
+  return index === null ? buildCopy("unknown", "unbekannt") : buildNum(index, 1);
+}
 function tierMark(card, extra = "") {
   if (!state.showTier || !state.strength) return null;
   const item = state.strength.map.get(card.card_id);
   if (!item) return null;
-  const known = !TIER_WORDS[item.tier];
-  return h("span", { class: `tier-mark t-${item.tier}${extra}`, title: known ? `${buildCopy("Tier ", "Stufe ")}${item.tier}${buildCopy(", strength index ", ", Stärke-Index ")}${StudioUI.num(item.index, 1)}${buildCopy(" (estimate from usage data, not a win rate)", " (Schätzung aus Nutzungsdaten, keine Siegrate)")}` : TIER_WORDS[item.tier] }, known ? item.tier : "–");
-}
-function tierBadge(tier, text) {
-  return h("span", { class: `tier-badge t-${tier}`, title: `${buildCopy("Tier ", "Stufe ")}${tier}${buildCopy(": estimate from usage data", ": Schätzung aus Nutzungsdaten")}` }, h("span", { class: "letter" }, tier), text);
+  const label = usageLabel(item);
+  const title = buildCopy("Usage index (not a card rating): ", "Nutzungsindex (kein Kartenurteil): ") + label;
+  return h("span", { class: "usage-mark" + extra, title, "aria-label": title },
+    buildCopy("Usage ", "Nutzung ") + (usageIndex(item) === null ? "–" : label));
 }
 function cell(card, key) {
+  if (card.in_collection === false && ["owned", "available", "reserved"].includes(key)) {
+    return h("td", { class: "num muted", title: missingInventoryNote(card) }, buildCopy("unknown", "unbekannt"));
+  }
   if (key === "img") return h("td", {}, card.has_image ? image(card, "thumb") : null);
   if (key === "name") {
     const badge = wishlistBadge(card);
@@ -422,11 +442,9 @@ function cell(card, key) {
     return h("td", { class: "num" + (v === null ? " muted" : ""), title: buildCopy("This commander’s EDHREC synergy (stored signal)", "EDHREC-Synergie dieses Commanders (gespeichertes Signal)") }, v === null ? buildCopy("unknown", "unbekannt") : `${v > 0 ? "+" : ""}${StudioUI.num(100 * v, 0)} %`);
   }
   if (key === "strength") {
-    if (!state.strength) return h("td", { class: "num muted", title: buildCopy("Sort by “Strength index” or load it with the button below the pool", "Wähle die Sortierung „Stärke-Index“ oder lade ihn mit dem Knopf unter dem Pool") }, "–");
+    if (!state.strength) return h("td", { class: "num muted", title: buildCopy("Sort by usage index to load it", "Zum Laden nach Nutzungsindex sortieren") }, "–");
     const item = state.strength.map.get(card.card_id);
-    if (!item || item.tier === "N") return h("td", { class: "num muted" }, buildCopy("Not rated", "nicht bewertet"));
-    if (item.tier === "U") return h("td", { class: "num muted" }, buildCopy("Insufficient data", "zu wenig Daten"));
-    return h("td", { class: "num", title: buildCopy("Estimate from usage data, not a win rate", "Schätzung aus Nutzungsdaten, keine Siegrate") }, tierBadge(item.tier, StudioUI.num(item.index, 1)));
+    return h("td", { class: usageIndex(item) === null ? "num muted" : "num", title: buildCopy("Usage data, not a card rating", "Nutzungsdaten, kein Kartenurteil") }, usageLabel(item));
   }
   if (key === "playgroup") {
     if (!card.playgroup) return h("td", { class: "num muted" }, buildCopy("unknown", "unbekannt"));
@@ -601,6 +619,14 @@ function setupDeckbauChrome() {
   if ($("filters-reset")) $("filters-reset").addEventListener("click", () => { if (filterHooks.reset) filterHooks.reset(); });
   if (typeof StudioDeckbauUx !== "undefined") StudioDeckbauUx.rememberSections(document.querySelectorAll("#filters details.fs-section"), StudioUI);
 }
+// Hydration may need the purchase pool for existing draft rows. That does not
+// authorize relaxing the user's availability filter, even for an exact match.
+function hiddenPurchaseMatch() {
+  const query = $("q").value.trim();
+  if (!query || !state.includeUnowned || !$("f-unowned")?.checked || !$("f-free").checked) return false;
+  return filtered({ includeUnavailable: true }).some((card) =>
+    StudioWishlist.isUnowned(card) && StudioSearch.baseRank(card, query) === 0);
+}
 function renderPool() {
   if (typeof StudioUI.withWorkspacePresentation === "function") return StudioUI.withWorkspacePresentation(renderPoolContent);
   return renderPoolContent();
@@ -619,7 +645,18 @@ function renderPoolContent() {
     return;
   }
   if (!rows.length) {
-    body.append(h("div", { class: "empty" }, h("b", {}, "No cards match these filters."), "Relax a filter or clear the search."));
+    if (hiddenPurchaseMatch()) {
+      body.append(h("div", { class: "empty" },
+        h("p", { role: "status" }, buildCopy("This purchase candidate is hidden by “Available copies only”.", "Der Filter „nur freie“ blendet diesen Zukauf aus.")),
+        h("button", { id: "show-purchase-match", type: "button", class: "chip", onclick: (event) => {
+          if (!body.contains(event.currentTarget) || !hiddenPurchaseMatch()) return;
+          $("f-free").checked = false;
+          $("f-free").dispatchEvent(new Event("input"));
+          $("q").focus();
+        } }, buildCopy("Include purchases and reserved copies", "Zukäufe und belegte Karten einblenden"))));
+    } else {
+      body.append(h("div", { class: "empty" }, h("b", {}, "No cards match these filters."), "Relax a filter or clear the search."));
+    }
     return;
   }
   const part = rows.slice(0, state.shown);
@@ -665,6 +702,13 @@ function entries() {
 let saveTimer = 0;
 let committing = false; // a revision save is in the air (commitRevision, #2312)
 function renderSaveState() {
+  // Register only while this tab has unacknowledged edits, not for a saved draft
+  // awaiting a revision. The browser owns the warning text and may suppress it.
+  if (typeof window !== "undefined") {
+    const listen = state.needsDraftPut ? "addEventListener" : "removeEventListener";
+    window[listen]("beforeunload", warnUnsavedDraft);
+    window[listen]("studio-before-commander-switch", confirmCommanderSwitch);
+  }
   recheckTamAbilityScope();
   if (typeof StudioChulaneDiagnostics !== "undefined") clearInexactChulaneDiagnostics();
   const box = $("save-state");
@@ -673,8 +717,8 @@ function renderSaveState() {
   // the editor still shows the previous variant, so its notices are hidden
   if (loadFailed) {
     box.replaceChildren(
-      h("span", { class: "pill bad" }, buildCopy("Load failed; nothing was saved. Save revision and Discard draft are locked until a variant loads. Changes are still saved as a draft for the open variant", "Laden fehlgeschlagen: nichts gespeichert. Gesperrt sind „Als Stand speichern“ und „Entwurf verwerfen“, bis eine Variante geladen ist; Änderungen werden weiter als Entwurf der offenen Variante gesichert")),
-      " ",
+      h("span", { class: "pill bad" }, buildCopy("Load failed; nothing was saved by this load. Save revision and Discard draft are locked until a variant loads.", "Laden fehlgeschlagen: Durch diesen Ladevorgang wurde nichts gespeichert. „Als Stand speichern“ und „Entwurf verwerfen“ sind bis zum erfolgreichen Laden gesperrt.")),
+      state.needsDraftPut ? buildCopy(" Draft not saved yet. ", " Entwurf noch nicht gesichert. ") : " ",
       h("button", { type: "button", class: "small", onclick: () => retryLoad().catch((error) => fail(error)) }, buildCopy("Retry loading", "Erneut laden")),
     );
     return;
@@ -714,10 +758,39 @@ function renderSaveState() {
     );
     return;
   }
+  // Dirty also means "saved as draft but not as revision". Only an
+  // acknowledged PUT of this exact edit clears needsDraftPut.
+  if (state.needsDraftPut) {
+    box.textContent = buildCopy("Draft not saved yet", "Entwurf noch nicht gesichert");
+    return;
+  }
   box.textContent = state.dirty ? buildCopy("Draft saved, not yet saved as a revision", "Entwurf gesichert, noch nicht als Stand gespeichert") : buildCopy("saved", "gespeichert");
 }
+function confirmCommanderSwitch(event) {
+  if (!state.needsDraftPut) return;
+  if (!window.confirm(buildCopy("The latest edit has not been saved. Switch commanders anyway and risk losing it?",
+    "Die letzte Änderung ist nicht gesichert. Commander trotzdem wechseln und den Verlust riskieren?"))) {
+    event.preventDefault();
+    return;
+  }
+  // The switch was explicitly confirmed. Do not ask again at beforeunload.
+  window.removeEventListener("beforeunload", warnUnsavedDraft);
+}
+function warnUnsavedDraft(event) {
+  if (!state.needsDraftPut) return;
+  event.preventDefault();
+  event.returnValue = true;
+}
 function changed() {
-  state.dirty = true; state.needsDraftPut = true; state.changeSeq += 1; renderAll();
+  // A refused first load has no editable base. Filter changes can still
+  // redraw the pool; do not turn an isolated click into a replacement draft.
+  if (!state.baseRevision) {
+    state.list.clear();
+    toast(buildCopy("Load a variant before editing.", "Lade zuerst eine Variante, bevor du Karten bearbeitest."));
+    return;
+  }
+  state.dirty = true; state.needsDraftPut = true; state.changeSeq += 1;
+  renderSaveState(); renderAll();
   clearTimeout(saveTimer);
   // while a revision save is in the air no draft PUT may advance the stamp the save names
   // (#2312); the save re-syncs the dirty list on the new base when it lands
@@ -732,7 +805,28 @@ function syncDraft(forcePut = false) {
   return syncQueue;
 }
 async function syncDraftNow(forcePut = false) {
+  return validateDraftSnapshot(forcePut, false);
+}
+function retryDataCheck() {
+  // Serialize with autosave but do not perform or acknowledge a write. If the
+  // editor changed while the retry was waiting, its own check takes precedence.
+  const {deckId, branch, baseRevision, changeSeq, includeUnowned} = state;
+  const epoch = loadSeq;
+  const run = () => {
+    if (branchLoading || epoch !== loadSeq || deckId !== state.deckId || branch !== state.branch ||
+        baseRevision !== state.baseRevision || changeSeq !== state.changeSeq || includeUnowned !== state.includeUnowned) return;
+    return validateDraftSnapshot(false, true);
+  };
+  syncQueue = syncQueue.then(run, run);
+  return syncQueue;
+}
+async function validateDraftSnapshot(forcePut, checkOnly) {
   const seq = state.changeSeq; // the list as of this change is what this call saves
+  const { deckId, branch, baseRevision, draftUpdatedAt } = state;
+  const epoch = loadSeq;
+  const current = () => epoch === loadSeq && deckId === state.deckId
+    && branch === state.branch && baseRevision === state.baseRevision
+    && draftUpdatedAt === state.draftUpdatedAt;
   const diagnosticsRoute = typeof StudioChulaneDiagnostics !== "undefined"
     ? chulaneDiagnosticsRoute() : null;
   try {
@@ -740,21 +834,32 @@ async function syncDraftNow(forcePut = false) {
     const pending = state.needsDraftPut && state.dirty;
     // never while a load runs: the list may be replaced (#1727); never while a revision
     // save is in the air, except the save's own flush before it names the stamp (#2312)
-    const shouldPut = pending && branchLoading === 0 && (forcePut || !committing);
-    const [result, putRes] = await Promise.all([
-      api("/api/check", "POST", { cards, owned_only: !state.includeUnowned }),
-      shouldPut
-        ? api(`/api/decks/${encodeURIComponent(state.deckId)}/branches/${encodeURIComponent(state.branch)}/draft`, "PUT", {
+    const shouldPut = Boolean(baseRevision) && !checkOnly && pending && branchLoading === 0 && (forcePut || !committing);
+    // Validation is not a storage receipt. Observe both failures, but advance
+    // CAS immediately after a valid PUT even when the check is slow or fails.
+    const includeUnowned = state.includeUnowned;
+    const check = api("/api/check", "POST", { cards, owned_only: !includeUnowned })
+      .then(result => ({result}), error => ({error}));
+    const putRes = shouldPut
+        ? await api(`/api/decks/${encodeURIComponent(state.deckId)}/branches/${encodeURIComponent(state.branch)}/draft`, "PUT", {
             cards,
             base_revision_id: state.baseRevision,
             expected_updated_at: state.draftUpdatedAt || null,
             expected_base_revision_id: state.baseRevision,
             check_conflict: true,
           })
-        : null,
-    ]);
+        : null;
+    if (!current()) return;
+    // A successful HTTP status alone does not acknowledge the submitted list.
+    // Keep the previous CAS stamp and unsent edit on a malformed/stale receipt.
+    if (shouldPut && (putRes?.saved !== true || typeof putRes.updated_at !== "string"
+        || !putRes.updated_at.trim() || putRes.updated_at.trim() !== putRes.updated_at
+        || putRes.updated_at === draftUpdatedAt)) {
+      throw new Error(buildCopy("Draft save not confirmed. Keep this tab open.",
+        "Entwurfsspeicherung nicht bestätigt. Diesen Tab offen lassen."));
+    }
     if (putRes) {
-      state.draftUpdatedAt = putRes.updated_at || "";
+      state.draftUpdatedAt = putRes.updated_at;
       if (state.changeSeq === seq) {
         state.needsDraftPut = false;
         if (diagnosticsRoute !== null && diagnosticsRoute === chulaneDiagnosticsRoute()) {
@@ -763,11 +868,34 @@ async function syncDraftNow(forcePut = false) {
       }
       state.draftConflict = false;
     }
-    if (!pending || putRes) state.savedSeq = Math.max(state.savedSeq, seq); // only a save that reached the server counts
+    if (!checkOnly && (!pending || putRes)) state.savedSeq = Math.max(state.savedSeq, seq); // only a save that reached the server counts
+    // The old PUT still supplies the stamp for a newer local edit, not its checks.
+    if (state.changeSeq !== seq) return;
+    if (putRes) renderSaveState();
+    const {result, error} = await check;
+    if (epoch !== loadSeq || deckId !== state.deckId || branch !== state.branch ||
+        baseRevision !== state.baseRevision || (putRes?.updated_at ?? draftUpdatedAt) !== state.draftUpdatedAt ||
+        state.changeSeq !== seq || includeUnowned !== state.includeUnowned) return;
+    const count = n => Number.isSafeInteger(n) && n >= 0;
+    const counts = data => data && typeof data === "object" && !Array.isArray(data) && Object.values(data).every(count);
+    const shape = result?.shape;
+    if (!Array.isArray(result?.issues) || !result.issues.every(i => i && typeof i.code === "string"
+        && typeof i.message === "string" && typeof i.severity === "string")
+        || !count(shape?.lands) || !count(shape?.creatures)
+        || ![result.roles, shape.types, shape.pips, shape.mana_sources, shape.curve].every(counts)
+        || ![0, 1, 2, 3, 4, 5, 6, 7].every(k => count(shape.curve[k]))) {
+      const unavailable = buildCopy("Data check unavailable. Check this list again.", "Datenprüfung nicht verfügbar. Liste erneut prüfen.");
+      state.issues = [{code: buildCopy("Data check", "Datenprüfung"), checkUnavailable: true, severity: "warning", message: unavailable}];
+      state.shape = null; state.deckRoles = {}; state.combos = null;
+      renderSaveState(); renderHeader(); renderDeck();
+      fail(error || new Error(unavailable));
+      return;
+    }
     state.issues = result.issues; state.shape = result.shape; state.deckRoles = result.roles || {}; state.combos = result.combos || null;
     renderSaveState();
     renderHeader(); renderDeck();
   } catch (error) {
+    if (!current()) return;
     if (error && error.status === 409) {
       state.draftConflict = true;
       renderSaveState();
@@ -787,6 +915,7 @@ async function adoptForeignDraft() {
   const token = loadSeq;
   if (committing || document.hidden || !state.deckId || state.savedSeq !== seq) return;
   const readSeq = state.foreignDraftReadSeq = (state.foreignDraftReadSeq ?? 0) + 1;
+  const read = state.foreignDraftPending = { epoch: token, readSeq };
   const current = () => !committing && token === loadSeq && state.changeSeq === seq
     && state.foreignDraftReadSeq === readSeq
     && state.deckId === deckId && state.branch === branch && state.baseRevision === baseRevision;
@@ -889,6 +1018,9 @@ async function adoptForeignDraft() {
     await syncDraft();
     if (current()) toast(buildCopy("The deck changed on another page (for example, in the Tier list). The list here is up to date.", "Das Deck wurde auf einer anderen Seite geändert (zum Beispiel in der Tierliste). Die Liste hier ist jetzt aktuell."));
   } catch (error) { /* the next look at the tab tries again */ }
+  finally {
+    if (state.foreignDraftPending === read) state.foreignDraftPending = null;
+  }
 }
 document.addEventListener("visibilitychange", adoptForeignDraft);
 window.addEventListener("focus", adoptForeignDraft);
@@ -903,7 +1035,7 @@ function renderHeaderContent() {
   const errors = state.issues.filter((issue) => issue.severity === "error").length;
   const warnings = state.issues.length - errors;
   const pill = $("check-pill");
-  pill.textContent = errors ? `${errors}${buildCopy(" errors", " Fehler")}` : warnings ? `${warnings}${buildCopy(" notices", " Hinweise")}` : buildCopy("No issues found in the data check", "Keine Auffälligkeiten in der Datenprüfung");
+  pill.textContent = state.issues.some(issue => issue.checkUnavailable) ? buildCopy("Data check unavailable", "Datenprüfung nicht verfügbar") : errors ? `${errors}${buildCopy(" errors", " Fehler")}` : warnings ? `${warnings}${buildCopy(" notices", " Hinweise")}` : buildCopy("No issues found in the data check", "Keine Auffälligkeiten in der Datenprüfung");
   pill.className = "pill " + (errors ? "bad" : warnings ? "warn" : "good");
   $("save").disabled = !state.dirty;
   renderPlayButton();
@@ -944,14 +1076,14 @@ function deckCards() {
   return [...state.list.keys()].map((id) => state.byId.get(id)).filter(Boolean);
 }
 function copyWishlist(ownership) {
-  if (typeof StudioWishlist === "undefined" || !ownership || !ownership.missing) return;
+  if (typeof StudioWishlist === "undefined" || !ownership || !ownership.missingCards.length) return;
   const text = StudioWishlist.formatWishlistText(ownership.missingCards);
   if (!text) return;
   const openFallbackModal = () => {
     const box = $("modal-box"); box.className = "plain";
     const area = h("textarea", { rows: 12, readonly: true, "aria-label": buildCopy("Purchase list", "Zukauf-Liste") }, text);
     box.replaceChildren(
-      h("h2", {}, `${buildCopy("Purchase list (", "Zukauf-Liste (")}${StudioUI.num(ownership.missing, 0)}${buildCopy(" missing cards)", " fehlende Karten)")}`),
+      h("h2", {}, `${buildCopy("Purchase list (", "Zukauf-Liste (")}${StudioUI.num(ownership.missing - ownership.unnamed, 0)}${buildCopy(" missing cards)", " fehlende Karten)")}`),
       h("p", { class: "note" }, buildCopy("Card list only (missing cards from this deck).", "Reine Kartenliste (nur fehlende Karten aus diesem Deck).")),
       area,
       h("div", { class: "actions" }, h("button", { type: "button", onclick: closeModal }, buildCopy("Close", "Schließen")))
@@ -961,7 +1093,7 @@ function copyWishlist(ownership) {
   };
   if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
     navigator.clipboard.writeText(text).then(
-      () => toast(`${buildCopy("Purchase list (", "Zukauf-Liste (")}${StudioUI.num(ownership.missing, 0)}${buildCopy(" cards) copied.", " Karten) kopiert.")}`),
+      () => toast(`${buildCopy("Purchase list (", "Zukauf-Liste (")}${StudioUI.num(ownership.missing - ownership.unnamed, 0)}${buildCopy(" cards) copied.", " Karten) kopiert.")}`),
       openFallbackModal
     );
   } else {
@@ -1028,6 +1160,43 @@ async function openTamPurchase() {
   box.className = "plain";
   box.replaceChildren(
     StudioWishlist.tamPurchaseView(h, answer, ownership.missingCards, view),
+    h("div", { class: "actions" }, h("button", { type: "button", onclick: closeModal }, buildCopy("Close", "Schließen")))
+  );
+  $("modal").hidden = false;
+}
+async function openChulaneBudgetZukauf() {
+  if (typeof StudioWishlist === "undefined" || !StudioWishlist.chulaneBudgetAllowed(COMMANDER, state.includeUnowned)) return;
+  const { deckId, branch, baseRevision, changeSeq, tab } = state;
+  if (!deckId || branchLoading) return;
+  const requestLoad = loadSeq;
+  const ownership = StudioWishlist.summarizeDeckOwnership(entries(), state.byId);
+  if (!ownership.missingCards.length) return;
+  let draftStamp = state.draftUpdatedAt;
+  const intent = (state.chulaneBudgetIntent || 0) + 1;
+  state.chulaneBudgetIntent = intent;
+  const box = $("modal-box");
+  const previous = box.firstElementChild;
+  const stillOpen = () => state.chulaneBudgetIntent === intent && loadSeq === requestLoad && !branchLoading
+    && state.includeUnowned && state.deckId === deckId && state.branch === branch
+    && state.baseRevision === baseRevision && state.changeSeq === changeSeq
+    && state.tab === tab && box.firstElementChild === previous;
+  const draftReady = () => !state.needsDraftPut && !state.draftConflict;
+  const stillCurrent = () => stillOpen() && draftReady() && state.draftUpdatedAt === draftStamp;
+  const cardIds = ownership.missingCards.map((card) => card.card_id);
+  let answer;
+  try {
+    if (state.dirty && state.needsDraftPut) {
+      await syncDraft();
+      if (!stillOpen() || !draftReady()) return;
+      draftStamp = state.draftUpdatedAt;
+    }
+    if (!stillCurrent()) return;
+    answer = await api("/api/chulane/zukauf-richtwerte", "POST", { deck_id: deckId, branch, commander: COMMANDER, card_ids: cardIds });
+  } catch (error) { if (stillCurrent()) fail(error); return; }
+  if (!stillCurrent()) return;
+  box.className = "plain";
+  box.replaceChildren(
+    StudioWishlist.chulanePurchaseView(h, answer, ownership.missingCards, { capOnly: true }),
     h("div", { class: "actions" }, h("button", { type: "button", onclick: closeModal }, buildCopy("Close", "Schließen")))
   );
   $("modal").hidden = false;
@@ -1114,12 +1283,21 @@ function renderList(body) {
   }
   if (typeof StudioWishlist !== "undefined") {
     const ownership = StudioWishlist.summarizeDeckOwnership(entries(), state.byId);
-    if (ownership.missing > 0) {
+    if (ownership.missing > 0 || ownership.unknown > 0) {
       body.append(h("div", { class: "actions", id: "wishlist-summary" },
-        h("span", { class: "pill warn", title: buildCopy("Copies in this deck list, including the commander (a Commander deck has 100): owned according to the collection (lower bound), purchase = missing copies", "Kopien dieser Deckliste samt Commander (ein Commander-Deck hat 100): im Besitz laut Sammlung (Untergrenze), Zukauf = fehlende Kopien") }, `${buildCopy("Owned: ", "Im Besitz: ")}${StudioUI.num(ownership.owned, 0)}${buildCopy("/100 · To purchase: ", "/100 · Zukauf: ")}${StudioUI.num(ownership.missing, 0)}/100`),
-        h("button", { type: "button", class: "small", id: "copy-wishlist", onclick: () => copyWishlist(ownership) }, buildCopy("Copy purchase list", "Zukauf-Liste kopieren")),
-        StudioWishlist.tamPricesAllowed(COMMANDER, state.includeUnowned)
+        h("span", { class: "pill warn", title: buildCopy("Copies in this deck list, including the commander (a Commander deck has 100): owned according to the collection (lower bound), purchase = missing copies", "Kopien dieser Deckliste samt Commander (ein Commander-Deck hat 100): im Besitz laut Sammlung (Untergrenze), Zukauf = fehlende Kopien") }, (ownership.unknown ? buildCopy("Confirmed · ", "Bestätigt · ") : "") + `${buildCopy("Owned: ", "Im Besitz: ")}${StudioUI.num(ownership.owned, 0)}${buildCopy("/100 · To purchase: ", "/100 · Zukauf: ")}${StudioUI.num(ownership.missing, 0)}/100`),
+        ownership.unknown ? h("span", { class: "note" },
+          buildCopy("Ownership unknown: ", "Besitz unbekannt: ") + StudioUI.num(ownership.unknown, 0)
+          + buildCopy(" (excluded from purchase list).", " (nicht auf der Zukauf-Liste).")) : null,
+        ownership.unnamed ? h("span", { class: "note" },
+          buildCopy("Missing copies without a verified name: ", "Fehlende Kopien ohne bestätigten Namen: ") + StudioUI.num(ownership.unnamed, 0)
+          + buildCopy(" (excluded from purchase list).", " (nicht auf der Zukauf-Liste).")) : null,
+        ownership.missingCards.length ? h("button", { type: "button", class: "small", id: "copy-wishlist", onclick: () => copyWishlist(ownership) }, buildCopy("Copy purchase list", "Zukauf-Liste kopieren")) : null,
+        ownership.missingCards.length && StudioWishlist.tamPricesAllowed(COMMANDER, state.includeUnowned)
           ? h("button", { type: "button", class: "small", id: "tam-zukauf-open", onclick: openTamPurchase }, buildCopy("Purchase list with guide values (TAM)", "Zukauf-Liste mit Richtwerten (TAM)"))
+          : null,
+        ownership.missingCards.length && StudioWishlist.chulaneBudgetAllowed(COMMANDER, state.includeUnowned)
+          ? h("button", { type: "button", class: "small", id: "chulane-zukauf-open", onclick: openChulaneBudgetZukauf }, buildCopy("Purchase budget (Chulane)", "Zukauf-Budget (Chulane)"))
           : null));
     }
   }
@@ -1265,11 +1443,11 @@ function layerCommand(key) {
   const layer = state.layers && state.layers.layers.find((item) => item.key === key);
   return layer ? layer.command : null;
 }
-// Without source decks there is no frequency, so no list may look like a ranking.
+// No ranking for the current selection; card-level observations are independent.
 function emptyDecks(what) {
   const command = layerCommand("decklists");
-  return h("div", { class: "empty", id: "no-decks" }, h("b", {}, `${what}${buildCopy(": no source decks available", ": keine Quelldecks vorhanden")}`),
-    `${buildCopy("No source decks are saved for ", "Für ")}${StudioCommander.shortName(COMMANDER)}${buildCopy(". Without deck lists there are no usage counts, and sorting names would not be a ranking.", " sind keine Quelldecks gespeichert. Ohne sie gibt es keine Häufigkeit, und eine Liste nach Namen wäre kein Ranking. Es fehlen die Decklisten.")}`,
+  return h("div", { class: "empty", id: "no-decks" }, h("b", {}, `${what}${buildCopy(": no comparison available", ": kein Vergleich möglich")}`),
+    `${StudioCommander.shortName(COMMANDER)}: ${buildCopy("No deck lists to count for this selection. This does not mean a card is never played. Check “Usage by source” in the card details for separate observations, if available.", "Für diese Auswahl sind keine Decklisten auswertbar. Das heißt nicht, dass eine Karte nie gespielt wird. Einzelne Belege findest du, falls vorhanden, im Kartendetail unter „Nutzung nach Quelle“.")}`,
     command ? h("div", {}, h("code", { class: "cmd" }, command)) : null);
 }
 function sourceDecks() {
@@ -1325,7 +1503,7 @@ function renderDeckStatusBox(body) {
       h("b", {}, buildCopy("Deck status (observation, not an overall rating)", "Deck-Zustand (Beobachtung, keine Gesamtnote)")),
       h("button", { type: "button", class: "small", onclick: () => { state.tab = "state"; renderDeck(); } }, buildCopy("Deck status on one page →", "Zustand auf 1 Seite →"))),
     h("div", { class: "table-wrap" }, h("table", {}, h("tbody", {},
-      h("tr", {}, h("td", {}, buildCopy("Cards and lands", "Karten & Länder")), h("td", {}, `${StudioUI.num(deckTotal(), 0)}${buildCopy(" / 100 cards · ", " / 100 Karten · ")}${StudioUI.num(shape ? shape.lands : 0, 0)}${buildCopy(" lands (", " Länder (")}${landMed})`)),
+      h("tr", {}, h("td", {}, buildCopy("Cards and lands", "Karten & Länder")), h("td", {}, `${StudioUI.num(deckTotal(), 0)}${buildCopy(" / 100 cards · ", " / 100 Karten · ")}${Number.isSafeInteger(shape?.lands) && shape.lands >= 0 ? StudioUI.num(shape.lands, 0) : buildCopy("unknown", "unbekannt")}${buildCopy(" lands (", " Länder (")}${landMed})`)),
       h("tr", {}, h("td", {}, buildCopy("Role coverage", "Rollen-Abdeckung")), h("td", {}, `${StudioUI.num(ownWithRole, 0)}${buildCopy(" of ", " von ")}${StudioUI.num(ownNonlandTotal, 0)}${buildCopy(" nonland cards with a role (", " Nicht-Land-Karten mit Rolle (")}${roleMed})`)),
       h("tr", {}, h("td", {}, buildCopy("Similarity to source decks", "Ähnlichkeit zu Quelldecks")), h("td", {}, simSummary)),
       h("tr", {}, h("td", {}, buildCopy("Combos (Spellbook)", "Kombos (Spellbook)")), h("td", {}, comboSummary)))))));
@@ -1466,6 +1644,11 @@ function renderNumbers(body) {
   renderDeckStatusBox(body);
   body.append(deckFilterControl());
   const shape = state.shape;
+  if (!shape && state.issues.some(issue => issue.checkUnavailable)) {
+    body.append(h("p", {role: "status"}, buildCopy("Deck metrics unavailable. Retry the data check.", "Deck-Kennzahlen nicht verfügbar. Datenprüfung wiederholen.")),
+      h("button", {type: "button", onclick: retryDataCheck}, buildCopy("Retry check", "Erneut prüfen")));
+    return;
+  }
   if (!shape) {
     body.append(StudioUI.createBusyView({
       title: buildCopy("Calculating deck metrics …", "Deck-Kennzahlen werden berechnet …"),
@@ -2546,6 +2729,33 @@ async function refreshCardOutcomes() {
   }
 }
 
+// Advisory only: this checks the shared XMage command, not the deck or a real run.
+// Keep it outside the polled batch slot so monitoring never triggers extra checks.
+function renderBatchEngineHint(body) {
+  const status = h("span", { role: "status" });
+  let latest = 0;
+  async function check() {
+    if (!status.isConnected || state.tab !== "sim") return;
+    const token = ++latest;
+    status.textContent = "XMage wird geprüft …";
+    let ready;
+    try {
+      ready = (await api("/api/table"))?.engine?.ready;
+    } catch {
+      // A failed read is not proof of a missing engine.
+    }
+    if (!status.isConnected || state.tab !== "sim" || token !== latest) return;
+    status.textContent = ready === false
+      ? "XMage fehlt oder ist nicht eingerichtet: kein Serienstart möglich. Lokale Engine-Einrichtung prüfen."
+      : ready === true
+        ? "XMage-Konfiguration erkannt. Laufzeit nicht geprüft."
+        : "XMage-Status unbekannt. Beim Start prüft der Server die Engine.";
+  }
+  body.append(h("div", { id: "batch-engine-hint", class: "actions" }, status,
+    h("button", { type: "button", onclick: check }, "XMage erneut prüfen")));
+  check();
+}
+
 function renderSimulations(body) {
   body.append(h("div", { class: "actions" }, h("a", { class: "nav", href: "partie.html" }, "Partien-Ansicht & Neue Einzelpartie →")));
 
@@ -2567,6 +2777,7 @@ function renderSimulations(body) {
     renderCardOutcomes(outcomesSlot, cardOutcomesDeps());
   }
 
+  renderBatchEngineHint(body);
   const batchSlot = h("div", { id: "batch-simulations-slot" });
   body.append(batchSlot);
   renderBatchSimulations(batchSlot);
@@ -3025,6 +3236,8 @@ function renderDeck() {
   const body = $("deck-body");
   if (state.tab === "sim") body.setAttribute("lang", "de");
   else body.removeAttribute("lang");
+  const restoreStack = state.tab === "list" && typeof StudioDeckHud !== "undefined"
+    ? StudioDeckHud.captureStackFocus?.(body, state) : null;
   body.replaceChildren();
   const planPkgDeps = (tabKey) => ({
     h, api, entries, fail, roleName, openCard, add, remove, cohortName,
@@ -3052,6 +3265,7 @@ function renderDeck() {
     cut: renderCut,
     sim: renderSimulations,
   })[state.tab](body);
+  restoreStack?.();
 }
 function renderTokens(body) {
   const tok = state.renderToken;
@@ -3276,7 +3490,7 @@ function renderPrimer(body) {
     } }, buildCopy("Save primer", "Primer speichern"));
     wrap.replaceChildren(
       h("h3", {}, buildCopy("Deck primer (game plan and notes)", "Deck-Primer (Spielplan und Notizen)")),
-      h("p", { class: "muted" }, buildCopy("The primer belongs to the deck and is shared by all revisions and variants. It does not affect the Tier list or strength index. You can include it at the top of an export as a // comment block.", "Der Primer gehört zum Deck und gilt für alle Stände und Varianten. Er beeinflusst weder die Tierliste noch den Stärke-Index. Beim Export kannst du ihn als //-Kommentar voranstellen.")),
+      h("p", { class: "muted" }, buildCopy("The primer belongs to the deck and is shared by all revisions and variants. It does not affect the Tier list or usage index. You can include it at the top of an export as a // comment block.", "Der Primer gehört zum Deck und gilt für alle Stände und Varianten. Er beeinflusst weder die Tierliste noch den Nutzungsindex. Beim Export kannst du ihn als //-Kommentar voranstellen.")),
       area,
       h("div", { class: "actions" }, saveBtn, metaSpan),
       h("h4", {}, buildCopy("Preview (Markdown)", "Vorschau (Markdown)")),
@@ -3699,18 +3913,10 @@ async function renderSwapBox(into, card, initialMode = null) {
         into.replaceChildren(h("h3", {}, "Swap helper (same role)"), modeSwitch, ...[headerNote, orderNote].filter(Boolean), h("p", { class: "muted" }, "No eligible cards with the same role found."));
         return;
       }
-      const shown = res.candidates.slice(0, 10);
-      const tbl = h("div", { class: "table-wrap" }, h("table", {},
-        h("thead", {}, h("tr", {},
-          h("th", {}, mode === "replace" ? "Replacement candidate (available in pool)" : "Candidate in the deck (to cut)"),
-          h("th", {}, `Shared roles (k of ${fmtInt(res.target_role_count || (res.roles || []).length)})`),
-          ...(compare.length ? compare.map((g) => h("th", { class: "num" }, `Decks ${g.key} n/N (N=${g.decks ? fmtInt(g.decks) : "unknown"})`)) : []),
-          ...(!compare.length || showOwnGroup ? [h("th", { class: "num" }, `Decks ${cohortName(res.source_label)} n/N`)] : []),
-          h("th", { class: "num" }, `Share (${cohortName(res.source_label)})`),
-          h("th", { class: "num" }, `Lift (${cohortName(res.source_label)}, n ≥ ${fmtInt(res.lift_min_n)})`),
-          h("th", {}, "Simulation (simulated, evidence maturity)"),
-          h("th", {}, ""))),
-        h("tbody", {}, shown.map((cand) => {
+      const pageSize = 10;
+      const rows = h("tbody", {});
+      const showPage = (offset) => {
+        rows.replaceChildren(...res.candidates.slice(offset, offset + pageSize).map((cand) => {
           const other = state.byId.get(cand.card_id);
           const freqText = cand.decks_known && cand.decks !== null && cand.of ? `${fmtInt(cand.decks)}/${fmtInt(cand.of)}` : "unknown";
           const pctText = cand.decks_known && cand.share !== null ? `${fmtDe(100 * cand.share, 1)} %` : "unknown";
@@ -3746,8 +3952,31 @@ async function renderSwapBox(into, card, initialMode = null) {
                 ? h("div", { class: "note note-compact" }, buildServerText(cand.lift_unknown_reason)) : null),
             h("td", {}, deckSeriesCardEvidence(buildSeriesH)),
             h("td", {}, actionBtn));
-        }))));
-      into.replaceChildren(h("h3", {}, "Swap helper (same role)"), modeSwitch, ...[headerNote, orderNote, tbl].filter(Boolean));
+        }));
+      };
+      showPage(0);
+      const pages = res.candidates.length > pageSize ? h("select", {
+        "aria-label": buildCopy("Candidates by position", "Kandidaten nach Position"),
+        onchange: (event) => showPage(Number(event.target.value)),
+      }, Array.from({ length: Math.ceil(res.candidates.length / pageSize) }, (_, index) => {
+        const first = index * pageSize;
+        const last = Math.min(first + pageSize, res.candidates.length);
+        return h("option", { value: String(first) }, buildCopy(
+          `Candidates ${first + 1}–${last} of ${res.candidates.length}`,
+          `Kandidaten ${first + 1}–${last} von ${res.candidates.length}`));
+      })) : null;
+      const tbl = h("div", { class: "table-wrap" }, h("table", {},
+        h("thead", {}, h("tr", {},
+          h("th", {}, mode === "replace" ? "Replacement candidate (available in pool)" : "Candidate in the deck (to cut)"),
+          h("th", {}, `Shared roles (k of ${fmtInt(res.target_role_count || (res.roles || []).length)})`),
+          ...(compare.length ? compare.map((g) => h("th", { class: "num" }, `Decks ${g.key} n/N (N=${g.decks ? fmtInt(g.decks) : "unknown"})`)) : []),
+          ...(!compare.length || showOwnGroup ? [h("th", { class: "num" }, `Decks ${cohortName(res.source_label)} n/N`)] : []),
+          h("th", { class: "num" }, `Share (${cohortName(res.source_label)})`),
+          h("th", { class: "num" }, `Lift (${cohortName(res.source_label)}, n ≥ ${fmtInt(res.lift_min_n)})`),
+          h("th", {}, "Simulation (simulated, evidence maturity)"),
+          h("th", {}, ""))),
+        rows));
+      into.replaceChildren(h("h3", {}, "Swap helper (same role)"), modeSwitch, ...[headerNote, orderNote, pages, tbl].filter(Boolean));
     } catch (error) {
       into.replaceChildren(h("h3", {}, "Swap helper (same role)"), h("p", { class: "muted" }, "Could not read swap candidates: " + StudioUI.englishError(error)));
     }
@@ -3850,7 +4079,7 @@ async function openCard(card) {
     h("h2", {}, card.name, " ", tierMark(card)), h("div", {}, mana(card.mana_cost), " ", h("span", { class: "muted" }, card.type_line), card.power !== null ? ` · ${card.power}/${card.toughness}` : ""),
     h("p", { class: "pre-line" }, card.text),
     card.roles.length ? h("p", {}, card.roles.map((role) => h("span", { class: "chip chip-static mr-1" }, roleName(role)))) : null,
-    h("p", { class: "note" }, buildCopy(`Collection: ${buildNum(card.owned, 0)} owned, ${buildNum(card.available, 0)} available`, `Sammlung: ${buildNum(card.owned, 0)} im Besitz, ${buildNum(card.available, 0)} frei`) + (card.reserved ? buildCopy(`, ${buildNum(card.reserved, 0)} reserved`, `, ${buildNum(card.reserved, 0)} reserviert`) : "") + `${buildCopy(" · Card data: ", " · Kartendaten: ")}${card.fact_source === "scryfall" ? "Scryfall" : buildCopy("your spreadsheet", "deine Tabelle")}` + (card.edhrec_rank ? `${buildCopy(" · EDHREC rank ", " · EDHREC-Rang ")}${buildNum(card.edhrec_rank, 0)}` : "") + (card.game_changer ? " · Game Changer" : "") + ` · Simulator: ${buildSimStatus(card.sim_status)}`),
+    h("p", { class: "note" }, collectionNote(card) + `${buildCopy(" · Card data: ", " · Kartendaten: ")}${card.fact_source === "scryfall" ? "Scryfall" : buildCopy("your spreadsheet", "deine Tabelle")}` + (card.edhrec_rank ? `${buildCopy(" · EDHREC rank ", " · EDHREC-Rang ")}${buildNum(card.edhrec_rank, 0)}` : "") + (card.game_changer ? " · Game Changer" : "") + ` · Simulator: ${buildSimStatus(card.sim_status)}`),
     unownedReasonsText(card) ? h("p", { class: "note" }, buildCopy("Purchase selection: ", "Zukauf-Auswahl: "), card.selected_by.map((key) => h("span", { class: "chip chip-static mr-1" }, UNOWNED_REASON_LABELS[key] || key))) : null,
     allocationDetail(h, card),
     h("div", { class: "actions" },
@@ -4021,7 +4250,7 @@ function _strengthStatusText(c) {
   if (c.status === "PRESENT") return buildCopy("available", "vorhanden");
   if (c.status === "ZERO_COUNT") return buildCopy("counted 0 of N (ZERO_COUNT)", "gezählt 0 von N (ZERO_COUNT)");
   if (c.status === "NOT_COLLECTED") return buildCopy("not collected", "nicht erhoben");
-  if (c.status === "NOT_RANKED") return buildCopy("Not rated", "nicht bewertet");
+  if (c.status === "NOT_RANKED") return buildCopy("Not indexed", "Nicht im Index");
   if (c.status === "FILTER_CARD") return buildCopy("Filter card", "Filterkarte");
   if (c.status === "NO_VALUE") return c.reason ? `${buildCopy("no value (", "kein Wert (")}${c.reason})` : buildCopy("no value", "kein Wert");
   return c.status || buildCopy("unknown", "unbekannt");
@@ -4077,21 +4306,20 @@ async function showStrengthBreakdown(into, card) {
     return;
   }
   const nodes = [h("h3", {}, buildCopy("Usage index (v3 · not a card rating)", "Nutzungsindex (v3 · kein Kartenurteil)"))];
-  const idxText = st.index !== null && st.index !== undefined ? buildNum(st.index, 1) : buildCopy("unknown", "unbekannt");
+  const idxText = usageLabel(st);
   const covText = st.coverage !== null && st.coverage !== undefined ? `${buildNum(100 * st.coverage, 0)} %` : "–";
   const confText = st.confidence !== null && st.confidence !== undefined ? `${st.confidence_level || ""} (${buildNum(st.confidence, 2)})` : "–";
   nodes.push(h("p", {},
-    `${buildCopy("Tier ", "Stufe ")}${st.tier} · Index ${idxText}${buildCopy(" · Coverage ", " · Datenlage ")}${covText}${buildCopy(" · Confidence ", " · Konfidenz ")}${confText}`,
-    st.borderline ? h("span", { class: "pill warn ml-1" }, `${buildCopy("borderline (", "grenzwertig (")}${buildNum(st.cut_distance, 1)}${buildCopy(" points from ", " Pkt zu ")}${buildNumFlex(st.borderline_cut, 1)})`) : null));
+    `Index: ${idxText}${buildCopy(" · Coverage ", " · Datenlage ")}${covText}${buildCopy(" · Confidence ", " · Konfidenz ")}${confText}`));
   const rankEntries = st.role_ranks ? Object.entries(st.role_ranks) : [];
   if (rankEntries.length) {
-    nodes.push(h("p", {}, buildCopy("Rank within role: ", "Rang in der Funktion: "),
+    nodes.push(h("p", {}, buildCopy("Usage rank within role: ", "Nutzungsrang in der Funktion: "),
       ...rankEntries.map(([r, info]) => h("span", { class: "chip chip-static mr-1" }, `${roleName(r)}: #${buildNum(info.rank, 0)}/${buildNum(info.total, 0)}`))));
   }
   const comps = st.components || [];
   if (comps.length) {
     nodes.push(h("div", { class: "table-wrap" }, h("table", {},
-      h("thead", {}, h("tr", {}, h("th", {}, "Signal"), h("th", { class: "num" }, buildCopy("Numerator / denominator", "Zähler/Nenner")), h("th", { class: "num" }, buildCopy("Raw value", "Rohwert")), h("th", { class: "num" }, buildCopy("Score 0–100", "Wertung 0–100")), h("th", { class: "num" }, buildCopy("Weight (effective)", "Gewicht (wirksam)")), h("th", {}, "Status"))),
+      h("thead", {}, h("tr", {}, h("th", {}, "Signal"), h("th", { class: "num" }, buildCopy("Numerator / denominator", "Zähler/Nenner")), h("th", { class: "num" }, buildCopy("Raw value", "Rohwert")), h("th", { class: "num" }, buildCopy("Scaled signal (0–100)", "Skaliertes Signal (0–100)")), h("th", { class: "num" }, buildCopy("Weight (effective)", "Gewicht (wirksam)")), h("th", {}, "Status"))),
       h("tbody", {}, comps.map((c) => {
         const countStr = c.denominator ? (c.numerator === null || c.numerator === undefined ? `n = ${buildNum(c.denominator, 0)}` : `${buildNum(c.numerator, 0)}/${buildNum(c.denominator, 0)}`) : "–";
         const rawStr = c.value === null || c.value === undefined ? buildCopy("unknown", "unbekannt") : buildNumSig(c.value, 4);
@@ -4109,7 +4337,7 @@ async function showStrengthBreakdown(into, card) {
   into.replaceChildren(...nodes);
 }
 
-// ---------- Stärke-Index for the sort (the tier page's function, never a copy of its scoring) ----------
+// ---------- Nutzungsindex for the sort (the tier page's function, never a copy of its scoring) ----------
 function strengthBasePayload() {
   let settings = null;
   try { settings = JSON.parse(StudioUI.recall("studio.strength.settings", "null")); } catch (error) { settings = null; }
@@ -4135,7 +4363,7 @@ async function loadStrength() {
         result = await api("/api/strength", "POST", { ...activePayload, detail: "summary" });
       } // remembered settings may be outdated
       state.strength = { result, payload: activePayload, map: new Map(result.cards.map((item) => [item.card_id, item])) };
-      if (state.sortKey === "strength") toast("Strength index loaded (usage-based estimate, configured in the Tier list).");
+      if (state.sortKey === "strength") toast(buildCopy("Usage index loaded (not a card rating).", "Nutzungsindex geladen (kein Kartenurteil)."));
       renderPool(); if (state.deckId) renderDeck();
       return state.strength;
     } catch (error) { fail(error); return null; }
@@ -4387,6 +4615,7 @@ function openInputModal({ title, description, placeholder, initialValue = "", mu
   ));
   $("modal").hidden = false;
   input.focus();
+  return { input, statusBox };
 }
 function editDeckLabels() {
   const deck = state.decks.find((item) => item.deck_id === state.deckId);
@@ -4437,31 +4666,79 @@ function importIssueReason(reason) {
 }
 
 function openImportDecklistModal() {
-  openInputModal({
+  let generation = 0;
+  const { input, statusBox: preview } = openInputModal({
     title: "Paste deck list",
     description: "Paste a text or CSV deck list (plain text, Arena, MTGO, Moxfield, Archidekt, Deckstats, or CSV). First we check it against your collection and color identity. Your draft is replaced only after you confirm.",
     placeholder: "1 Sol Ring\n1x Eternal Witness (2X2) 145\n...",
     multiline: true,
     submitText: "Check list",
     onSubmit: async (text, statusBox) => {
-      if (!(text || "").trim()) { toast("Paste a deck list."); return; }
-      const parsed = await api("/api/decklist-parse", "POST", { commander: COMMANDER, text });
-      const cards = (parsed.in_collection || []).map((row) => ({ card_id: row.card_id, quantity: row.quantity, zone: "main" }));
+      const request = ++generation;
+      statusBox.replaceChildren();
+      if (!text.trim()) { toast("Paste a deck list."); return; }
+      const { deckId, branch, baseRevision, changeSeq, draftUpdatedAt, foreignDraftReadSeq } = state;
+      const epoch = loadSeq;
+      const current = () => input.isConnected && !$("modal").hidden && request === generation && input.value === text;
+      const draftReady = () => deckId && deckId === state.deckId && branch === state.branch
+        && epoch === loadSeq && changeSeq === state.changeSeq && baseRevision === state.baseRevision
+        && draftUpdatedAt === state.draftUpdatedAt && !state.needsDraftPut && !state.draftConflict
+        && !state.baseStale && !loadFailed && !branchLoading && !committing && !discardingStaleDraft
+        && state.tamDraftApply?.load !== epoch && state.foreignDraftPending?.epoch !== epoch
+        && foreignDraftReadSeq === state.foreignDraftReadSeq;
+      const recheck = () => statusBox.replaceChildren(h("p", { role: "alert" },
+        "Draft changed or not ready. Check the list again once your draft is saved."));
+      if (!draftReady()) return recheck();
+      const parsed = await api("/api/decklist-parse", "POST", { commander: COMMANDER, text })
+        .catch(error => { if (current()) throw error; });
+      if (!current()) return;
+      if (!draftReady()) return recheck();
+      const rows = parsed?.in_collection;
+      const count = parsed?.summary?.in_collection_cards;
+      // useCards replaces the main deck and drops out-of-pool IDs. Never apply a partial or empty receipt.
+      const matchesPool = () => Array.isArray(rows) && rows.every(row =>
+        typeof row?.card_id === "string" && row.card_id.trim() && !state.commanderIds.includes(row.card_id)
+        && typeof row.name === "string" && row.name && state.byId.get(row.card_id)?.name === row.name
+        && Number.isSafeInteger(row.quantity) && row.quantity > 0)
+        && new Set(rows.map(row => row.card_id)).size === rows.length
+        && Number.isSafeInteger(count) && count === rows.reduce((sum, row) => sum + row.quantity, 0);
+      if (!matchesPool()) {
+        statusBox.replaceChildren(h("p", { role: "alert" }, "List does not match the card pool. Draft unchanged."));
+        return;
+      }
+      // Inventory reports a lower bound, not an exact ownership count.
+      const copyWarnings = [];
+      for (const {name, quantity, available} of rows) {
+        const requested = `${name}: ${StudioUI.num(quantity, 0)} requested`;
+        if (!Number.isSafeInteger(available) || available < 0) {
+          copyWarnings.push(`${requested}; available copies unknown.`);
+        } else if (available < quantity) {
+          copyWarnings.push(`${requested}; ${StudioUI.num(available, 0)} confirmed available, ${StudioUI.num(quantity - available, 0)} unconfirmed.`);
+        }
+      }
       const missing = parsed.not_in_collection || [];
       const illegal = parsed.outside_color_identity || [];
       const badLines = parsed.unrecognized_lines || [];
       const unclear = parsed.ambiguous || [];
       const noGerman = parsed.german_names_available === false;
       const applyImport = () => {
-        useCards(cards);
+        if (!current()) return;
+        if (!draftReady() || !matchesPool() || !count) return recheck();
+        ++generation;
+        useCards(rows.map(({ card_id, quantity }) => ({ card_id, quantity, zone: "main" })));
         changed();
         closeModal();
-        toast(`${StudioUI.num(parsed.summary.in_collection_cards, 0)} cards added to the draft.`);
+        toast(`Draft replaced with ${StudioUI.num(count, 0)} matched cards. Commander retained.`);
       };
       statusBox.replaceChildren(...kids(
-        h("p", {}, h("b", {}, `Detected format: ${parsed.detected_format || "plain"}`), ` · ${StudioUI.num(parsed.summary.in_collection_cards, 0)} cards found in your collection`),
+        h("p", {}, h("b", {}, `Detected format: ${parsed.detected_format || "plain"}`), ` · ${StudioUI.num(count, 0)} requested copies matched by name`),
+        copyWarnings.length ? h("div", {role: "status"},
+          h("h3", {}, "Check availability. Requested quantities will be kept."),
+          h("ul", {}, copyWarnings.map(message => h("li", {}, message)))) : null,
+        count ? h("p", { class: "note" }, "Only matched cards replace your current list. Your commander stays. Unmatched entries are skipped.") : null,
         h("div", { class: "actions" },
-          h("button", { type: "button", class: "primary", onclick: applyImport }, `Add to draft (${StudioUI.num(parsed.summary.in_collection_cards, 0)} cards)`),
+          count ? h("button", { type: "button", class: "primary", onclick: applyImport },
+            `Replace draft with ${StudioUI.num(count, 0)} requested copies`) : h("span", {}, "No matches. Draft unchanged."),
           h("button", { type: "button", onclick: closeModal }, "Discard")),
         illegal.length ? h("div", {},
           h("h3", {}, `Outside color identity or not legal (${StudioUI.num(illegal.length, 0)})`),
@@ -4479,6 +4756,7 @@ function openImportDecklistModal() {
       ));
     },
   });
+  input.addEventListener("input", () => { ++generation; preview.replaceChildren(); });
 }
 // The universe source and bracket the tier list remembers: the builder asks for the same counted universe.
 function strengthQuery() {
@@ -4733,25 +5011,11 @@ async function loadBranchNow(token, deckId, branchName, seqAtStart) {
     && cards.some((card) => card?.zone === "main" && !state.byId.has(card.card_id));
   // An explicit retry also loads the purchase pool if an earlier load failed
   // after setting the toggle. That flag describes the selection, not the result.
-  if (draft.draft && state.includeUnowned && missingMain()) await loadPool();
+  if (state.includeUnowned && missingMain()) await loadPool();
   else await ensureUnownedLoadedFor(cards);
   if (token !== loadSeq) return false;
   if (state.changeSeq !== seqAtStart) return false; // edited while loading: those edits are kept
-  if (draft.draft) {
-    const commanderRows = (rows) => (Array.isArray(rows) ? rows : []).filter((card) => card?.zone === "commander");
-    const valid = Array.isArray(cards) && cards.every((card) => card
-      && typeof card.card_id === "string" && card.card_id.length > 0
-      && (card.zone === "main" || card.zone === "commander")
-      && Number.isSafeInteger(card.quantity) && card.quantity > 0)
-      && new Set(cards.map((card) => JSON.stringify([card.zone, card.card_id]))).size === cards.length;
-    const editorCommanders = state.commanderIds.map((card_id) => ({ card_id, zone: "commander", quantity: 1 }));
-    if (!valid || missingMain()
-        || cardsKey(commanderRows(cards)) !== cardsKey(commanderRows(revision.cards))
-        || cardsKey(commanderRows(cards)) !== cardsKey(editorCommanders)) {
-      const detail = buildCopy("The saved draft cannot be loaded without losing cards. Nothing changed in the editor or in the saved draft.", "Der gespeicherte Entwurf lässt sich nicht ohne Kartenverlust laden. Im Editor und im gespeicherten Entwurf wurde nichts geändert.");
-      throw Object.assign(new Error(detail), { detail });
-    }
-  }
+  requireEditableList(cards, revision.cards, Boolean(draft.draft));
   // one step: deck, variant, base and list of the new variant together
   if (state.deckId !== deckId) state.pairedPreset = null;
   state.deckId = deckId;
@@ -4788,6 +5052,25 @@ async function loadBranchNow(token, deckId, branchName, seqAtStart) {
   renderSaveState();
   renderAll();
   return true;
+}
+function requireEditableList(cards, baseCards, isDraft) {
+  // Saved revisions and drafts must both round-trip through entries(). A
+  // catalog alias is not permission to change the stored local card key.
+  const commanderRows = (rows) => (Array.isArray(rows) ? rows : []).filter((card) => card?.zone === "commander");
+  const valid = Array.isArray(cards) && cards.every((card) => card
+    && typeof card.card_id === "string" && card.card_id.length > 0
+    && (card.zone === "main" || card.zone === "commander")
+    && Number.isSafeInteger(card.quantity) && card.quantity > 0)
+    && new Set(cards.map((card) => JSON.stringify([card.zone, card.card_id]))).size === cards.length;
+  const editorCommanders = state.commanderIds.map((card_id) => ({ card_id, zone: "commander", quantity: 1 }));
+  if (!valid || !editorCommanders.length || cards.some(card => card.zone === "main" && !state.byId.has(card.card_id))
+      || cardsKey(commanderRows(cards)) !== cardsKey(commanderRows(baseCards))
+      || cardsKey(commanderRows(cards)) !== cardsKey(editorCommanders)) {
+    const detail = isDraft
+      ? buildCopy("The saved draft cannot be loaded without losing cards. Nothing changed in the editor or in the saved draft.", "Der gespeicherte Entwurf lässt sich nicht ohne Kartenverlust laden. Im Editor und im gespeicherten Entwurf wurde nichts geändert.")
+      : buildCopy("This revision cannot load without losing cards or changing the commander. Check the card pool and commander, then retry or select another variant. The revision was not changed.", "Dieser Stand lässt sich nicht ohne Kartenverlust oder Commander-Wechsel laden. Prüfe Kartenpool und Commander und lade erneut oder wähle eine andere Variante. Der Stand blieb unverändert.");
+    throw Object.assign(new Error(detail), { detail, unsafeList: true });
+  }
 }
 // The saved state of `branch` now, from the server; null when the branch does not exist yet.
 async function currentBranchRevision(branch, deckId = state.deckId) {
@@ -4860,7 +5143,7 @@ async function commitRevision(branch = state.branch, note = "") {
       // the branch holds another state than expected: if it holds exactly this list, an earlier
       // save went through; that is reported as saved, not as stale or as a taken name
       const head = await api(`/api/revisions/${encodeURIComponent(current)}`);
-      if (cardsKey(head.cards || []) === cardsKey(cards)) {
+      if (head?.revision_id === current && Array.isArray(head.cards) && cardsKey(head.cards) === cardsKey(cards)) {
         result = { revision_id: current }; already = true;
       } else if (isNew) {
         toast(`Variant “${branch}” already exists. Nothing was saved; choose another name.`);
@@ -4899,6 +5182,27 @@ async function commitRevision(branch = state.branch, note = "") {
         }
         throw error;
       }
+    }
+    // A malformed success body must never clear the draft or delete its source.
+    // Already-saved recovery above has independently compared the current head.
+    const id = result?.revision_id;
+    const validId = typeof id === "string" && id.trim() && id.trim() === id
+      && (id === base || (id.startsWith(deckId + "@") && /^[0-9a-f]{16}$/.test(id.slice(deckId.length + 1))));
+    if (!already && (!validId || !["none", "dropped", "preserved"].includes(result.draft_status)
+        || result.expected_parent_missing || result.expected_draft_updated_at_missing
+        || (result.draft_status === "preserved" && result.draft_dropped !== false))) {
+      throw new Error(buildCopy("Revision save not confirmed. Keep this tab open and retry.",
+        "Stand nicht bestätigt. Diesen Tab offen lassen und erneut versuchen."));
+    }
+    // A valid but replayed response may refer to another list or variant.
+    // Confirm both the immutable revision content and the current branch before
+    // discarding the only recoverable source draft or announcing success.
+    const confirmed = already ? null : await api(`/api/revisions/${encodeURIComponent(id)}`);
+    const exactRows = already || (confirmed?.revision_id === id && Array.isArray(confirmed.cards)
+      && cardsKey(confirmed.cards) === cardsKey(cards));
+    if (!exactRows || await currentBranchRevision(branch, deckId) !== id) {
+      throw new Error(buildCopy("Revision save not confirmed. Keep this tab open and retry.",
+        "Stand nicht bestätigt. Diesen Tab offen lassen und erneut versuchen."));
     }
     const hints = [];
     let keepConflict = false;
@@ -4989,7 +5293,35 @@ function openNewBranchModal() {
   });
 }
 async function showHistory() {
-  const rows = await api(`/api/decks/${encodeURIComponent(state.deckId)}/history`);
+  const { deckId, branch, baseRevision, changeSeq, draftUpdatedAt } = state;
+  const epoch = loadSeq;
+  const stillCurrent = () => epoch === loadSeq && deckId === state.deckId && branch === state.branch
+    && baseRevision && baseRevision === state.baseRevision && changeSeq === state.changeSeq
+    && draftUpdatedAt === state.draftUpdatedAt && !loadFailed && !branchLoading && !committing;
+  const rows = await api(`/api/decks/${encodeURIComponent(deckId)}/history`);
+  if (epoch !== loadSeq || deckId !== state.deckId || branch !== state.branch) return;
+  const openRevision = async (row, button) => {
+    const allowed = () => stillCurrent() && button.isConnected && !$("modal").hidden;
+    const stale = () => toast(buildCopy("The editor changed. Reopen history to load a revision.", "Der Editor hat sich geändert. Öffne den Verlauf erneut, um einen Stand zu laden."));
+    if (!allowed()) return stale();
+    try {
+      const revision = await api(`/api/revisions/${encodeURIComponent(row.revision_id)}`);
+      if (!allowed()) return stale();
+      if (revision.revision_id !== row.revision_id) return stale();
+      const missing = Array.isArray(revision.cards) && revision.cards.some(card => card?.zone === "main" && !state.byId.has(card.card_id));
+      if (state.includeUnowned && missing) await loadPool();
+      else await ensureUnownedLoadedFor(revision.cards);
+      if (!allowed()) return stale();
+      requireEditableList(revision.cards, revision.cards, false);
+      bindTamAbilityDeck(revision.cards);
+      useCards(revision.cards);
+      closeModal();
+      changed();
+      toast(buildCopy("Earlier revision loaded. Save it to make it the current revision.", "Alter Stand geladen. Er wird erst mit Speichern zum aktuellen Stand."));
+    } catch (error) {
+      if (allowed()) fail(error);
+    }
+  };
   const mainRow = rows.find((item) => item.branch === "main");
   const historyBaseRev = (mainRow && mainRow.revision_id) || state.baseRevision;
   const box = $("modal-box"); box.className = "plain"; box.replaceChildren(h("h2", {}, buildCopy("History", "Verlauf")),
@@ -5000,7 +5332,7 @@ async function showHistory() {
         h("td", { class: "num" }, StudioUI.num(row.cards, 0)),
         h("td", {}, row.note),
         h("td", {}, h("div", { class: "actions" },
-          h("button", { type: "button", class: "small", onclick: async () => { const revision = await api(`/api/revisions/${encodeURIComponent(row.revision_id)}`); await ensureUnownedLoadedFor(revision.cards); bindTamAbilityDeck(revision.cards); useCards(revision.cards); closeModal(); changed(); toast(buildCopy("Earlier revision loaded. Save it to make it the current revision.", "Alter Stand geladen. Er wird erst mit Speichern zum aktuellen Stand.")); } }, buildCopy("Load", "Laden")),
+          h("button", { type: "button", class: "small", onclick: event => openRevision(row, event.currentTarget) }, buildCopy("Load", "Laden")),
           h("button", { type: "button", class: "small", onclick: () => { state.diffBaseRev = row.revision_id; state.tab = "diff"; closeModal(); renderDeck(); } }, buildCopy("Compare", "Vergleichen")),
           h("button", {
             type: "button",
@@ -5133,7 +5465,7 @@ function setupControls() {
   $("cohort").disabled = Boolean(state.universe) || Boolean(state.gcBand) || (Boolean(state.countedUniverse) && !(state.cohorts.all || 0));
   renderBracketBar();
   renderGcBandBar();
-  const sorts = [["freq:-1", buildCopy("Usage in source decks", "Häufigkeit in Quelldecks")], ["name:1", "Name"], ["mana_value:1", buildCopy("Mana value", "Manawert")], ["edhrec:-1", buildCopy("EDHREC inclusion", "EDHREC-Anteil")], ["synergy:-1", buildCopy("Synergy", "Synergie")], ["strength:-1", buildCopy("Strength index", "Stärke-Index")], ["edhrec_rank:1", buildCopy("EDHREC rank", "EDHREC-Rang")], ["available:-1", buildCopy("Available copies", "freie Kopien")]];
+  const sorts = [["freq:-1", buildCopy("Usage in source decks", "Häufigkeit in Quelldecks")], ["name:1", "Name"], ["mana_value:1", buildCopy("Mana value", "Manawert")], ["edhrec:-1", buildCopy("EDHREC inclusion", "EDHREC-Anteil")], ["synergy:-1", buildCopy("Synergy", "Synergie")], ["strength:-1", buildCopy("Usage index", "Nutzungsindex")], ["edhrec_rank:1", buildCopy("EDHREC rank", "EDHREC-Rang")], ["available:-1", buildCopy("Available copies", "freie Kopien")]];
   $("sort").replaceChildren(...sorts.map(([value, label]) => h("option", { value }, label)), h("option", { value: "" }, buildCopy("Column header", "Spaltenkopf")));
   const savedSort = StudioUI.recall("studio.builder.sort", "");
   if (savedSort && sorts.some((item) => item[0] === savedSort)) { const [key, dir] = savedSort.split(":"); state.sortKey = key; state.sortDir = Number(dir); $("sort").value = savedSort; if (key === "strength") loadStrength(); }
@@ -5147,7 +5479,7 @@ function setupControls() {
   if (typeof StudioSearch !== "undefined" && StudioSearch.attachSyntaxHelper && $("q")) {
     StudioSearch.attachSyntaxHelper($("q"), () => { state.shown = 120; renderPool(); });
   }
-  // "Stufe zeigen": the current tier on every card (view setting, on unless switched off).
+  // Usage index on each card (view setting, on unless switched off).
   state.showTier = StudioUI.recall("studio.builder.show-tier", "1") !== "0";
   $("f-tier").checked = state.showTier;
   if (state.showTier) loadStrength();
@@ -5422,9 +5754,13 @@ async function start() {
       }
     } catch (error) { /* private mode: no session storage */ }
   } catch (error) {
+    if (error?.unsafeList && !state.baseRevision) {
+      $("counter").textContent = "— / 100";
+      $("check-pill").textContent = buildCopy("Not checked", "Nicht geprüft");
+    }
     $("pool-body").replaceChildren(
       h("p", {}, buildCopy("Studio could not load the data: ", "Studio konnte die Daten nicht laden: ") + buildError(error)),
-      h("p", { class: "muted" }, buildCopy(
+      error?.unsafeList ? "" : h("p", { class: "muted" }, buildCopy(
         `Selected commander: ${COMMANDER}. The commander must be in your collection. If not, choose another commander above. Have you imported your collection and card data?`,
         `Ausgewählter Commander: ${COMMANDER}. Der Commander muss in deiner Sammlung sein. Wähle andernfalls oben einen anderen Commander. Hast du deine Sammlung und die Kartendaten importiert?`
       ))

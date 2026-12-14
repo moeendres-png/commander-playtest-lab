@@ -1328,7 +1328,9 @@ def test_a_series_resumed_in_the_middle_of_a_window_asks_the_pool_for_the_missin
 ) -> None:
     pool = _FakePool(_ScriptedPlayer(tmp_path / "p", _variant_sweeps))
     done = {
-        (arm, seed, 0): {"exposure": None, "failure_class": None}
+        # A recorded failure stays censored and is never replayed (#2226);
+        # an unfinished record (failure_class None) would replay instead.
+        (arm, seed, 0): {"exposure": None, "failure_class": "EngineError"}
         for seed in (1, 2)
         for arm in ("base", "variant")
     }
@@ -2676,3 +2678,39 @@ def test_paired_js_renders_measured_spread_band_as_fourth_line() -> None:
     )
     assert len(out["one"]) == 4 and "unbekannt (nur ein Seed)" in out["one"][3]
     assert len(out["legacy"]) == 3
+
+
+@pytest.mark.parametrize(
+    ("seeds", "seats", "seed_p", "pair_p", "status"),
+    [
+        (5, 3, 0.0625, 0.000061, "NOT_DECIDED"),
+        (8, 2, 0.0078125, 0.000031, "DECIDED"),
+    ],
+)
+def test_seed_sign_evidence_survives_look_and_result(
+    tmp_path: Path, seeds: int, seats: int, seed_p: float, pair_p: float, status: str
+) -> None:
+    from commander_lab.studio.paired_series import look_interim_view
+
+    views = []
+    result = run_comparison_series(
+        base_deck_id=BASE,
+        variant_deck_id=VARIANT,
+        seeds=list(range(1, seeds + 1)),
+        tested_seats=list(range(seats)),
+        budget_pairs=seeds * seats,
+        look_every_pairs=seeds,
+        play=_ScriptedPlayer(tmp_path, _variant_sweeps),
+        on_look=lambda snap: views.append(
+            look_interim_view(snap, budget_pairs=seeds * seats, observed_at="test")
+        ),
+    )
+    assert result["status"] == status
+    for report in (result, views[-1]):
+        assert report["decision_ci_pp"] is None
+        assert report["sign_test_p_value"] == pair_p
+        assert report["seed_sign_test"] == {
+            "discordant": seeds,
+            "completed": seeds,
+            "p_value": seed_p,
+        }

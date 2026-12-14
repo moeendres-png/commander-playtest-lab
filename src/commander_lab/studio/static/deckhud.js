@@ -627,6 +627,12 @@ const StudioDeckHud = (() => {
     host.replaceChildren(...kidsList([banner, topRow, metaRow, renderHealth(deps)]));
   }
 
+  function cancelRepeatedEnter(event) {
+    if (event.key !== "Enter" || !event.repeat) return false;
+    event.preventDefault();
+    return true;
+  }
+
   function makeStackCard(card, deps) {
     const { h, qty, maxCopies, add, remove, openCard, cardImageUrl, mana, hoverPreview } = deps;
     const count = qty(card.card_id);
@@ -656,6 +662,7 @@ const StudioDeckHud = (() => {
       h("button", {
         type: "button",
         class: "small",
+        dataset: { copyAction: "add" },
         title: (deckhudGerman ? "Kopie hinzufügen" : "Add copy"),
         "aria-label": (deckhudGerman ? `${card.name} hinzufügen` : `Add ${card.name}`),
         disabled: count >= maxCopies(card),
@@ -667,6 +674,7 @@ const StudioDeckHud = (() => {
       h("button", {
         type: "button",
         class: "small",
+        dataset: { copyAction: "remove" },
         title: (deckhudGerman ? "Kopie entfernen" : "Remove copy"),
         "aria-label": (deckhudGerman ? `${card.name} entfernen` : `Remove ${card.name}`),
         disabled: count <= 0,
@@ -687,6 +695,10 @@ const StudioDeckHud = (() => {
         "aria-label": `${card.name} (${formatNum(count, 0)}×)`,
         onclick: () => openCard(card),
         onkeydown: (e) => {
+          // A held Enter must not activate a different target after the redraw.
+          if (cancelRepeatedEnter(e)) return;
+          // Keep the native Enter / Space click on the nested copy buttons.
+          if (e.target !== e.currentTarget) return;
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
             openCard(card);
@@ -709,6 +721,42 @@ const StudioDeckHud = (() => {
     );
     hoverPreview(el, card);
     return el;
+  }
+
+  function stackScope(state) {
+    return JSON.stringify([state?.deckId, state?.branch, state?.baseRevision]);
+  }
+
+  // Local edits and the later check response both replace the stack DOM.
+  // Restore keyboard focus synchronously, never after the user has moved on.
+  function captureStackFocus(body, state) {
+    const active = body.querySelector(".stack-card:focus-visible, .stack-actions button:focus-visible");
+    const row = active?.closest(".stack-card");
+    const board = row?.closest(".stack-board");
+    if (!board || board.dataset.scope !== stackScope(state)) return null;
+    const id = row.dataset.cardId;
+    const action = active.dataset.copyAction;
+    const index = Array.from(board.querySelectorAll(".stack-card")).indexOf(row);
+    return () => {
+      if (document.activeElement !== document.body || board.dataset.scope !== stackScope(state)) return;
+      const next = body.querySelector(".stack-board");
+      if (!next) {
+        const toggle = body.querySelector('#list-view-toggle button[aria-pressed="true"]');
+        if (toggle) {
+          toggle.addEventListener("keydown", cancelRepeatedEnter);
+          toggle.focus();
+        }
+        return;
+      }
+      if (board.dataset.mode !== next.dataset.mode || board.dataset.scope !== next.dataset.scope) return;
+      const rows = Array.from(next.querySelectorAll(".stack-card"));
+      const same = rows.find(item => item.dataset.cardId === id);
+      // A disappearing row must not arm a destructive action on another card.
+      const target = same || rows[Math.min(index, rows.length - 1)];
+      if (!target) return;
+      const enabled = same && action ? Array.from(same.querySelectorAll(".stack-actions button:enabled")) : [];
+      (enabled.find(button => button.dataset.copyAction === action) || enabled[0] || target).focus();
+    };
   }
 
   function renderStacks(body, deps, mode) {
@@ -759,7 +807,7 @@ const StudioDeckHud = (() => {
 
     const board = h(
       "div",
-      { class: "stack-board", dataset: { mode } },
+      { class: "stack-board", dataset: { mode, scope: stackScope(deps.state) } },
       columns.map((col) => {
         const colCount = col.items.reduce((sum, c) => sum + qty(c.card_id), 0);
         return h(
@@ -1126,7 +1174,7 @@ const StudioDeckHud = (() => {
     actionProvider = typeof fn === "function" ? fn : null;
   }
 
-  return { MIME, summarize, healthSummary, healthBands, healthRoleRows, healthComboFacts, renderHealth, rankMatches, render, renderStacks, setup, setDraggingSource, setActionProvider, open: openPalette, close: closePalette };
+  return { MIME, summarize, healthSummary, healthBands, healthRoleRows, healthComboFacts, renderHealth, rankMatches, render, renderStacks, captureStackFocus, setup, setDraggingSource, setActionProvider, open: openPalette, close: closePalette };
 })();
 
 if (typeof module !== "undefined") module.exports = StudioDeckHud;

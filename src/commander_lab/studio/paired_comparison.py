@@ -26,7 +26,7 @@ from __future__ import annotations
 import copy
 import threading
 from collections import Counter
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, NotRequired, TypedDict
@@ -108,6 +108,14 @@ class Question(TypedDict):
     method: str
 
 
+class SeedSignTest(TypedDict):
+    """Discordant / completed seed clusters, not the descriptive pair sign test."""
+
+    discordant: int
+    completed: int
+    p_value: float
+
+
 class PairedComparison(TypedDict):
     schema: str
     data_class: str
@@ -143,6 +151,7 @@ class PairedComparison(TypedDict):
     discordant_share: float | None
     discordant_share_if_independent: float | None
     sign_test_p_value: float | None
+    seed_sign_test: NotRequired[SeedSignTest | None]
     seeds: list[int]
     seeds_completed: list[int]
     pods: list[PodPairs]
@@ -160,7 +169,18 @@ class PairedComparison(TypedDict):
     execution: dict[str, object]
     validity_block: dict[str, object]
     consistency_table: dict[str, object]
+    identity_bindings: NotRequired[dict[str, object]]
     baseline_reuse: NotRequired[dict[str, object] | None]
+    #: The exact budget-bound ordered plan units ``[[seed, seat], ...]`` (#2226);
+    #: empty only for the plan-less legacy logs comparison.
+    plan_units: NotRequired[list[list[int]]]
+    #: Qualified identity acceptance (#2226 S3): VERIFIED only when every
+    #: required expected identity was bound and matched; absent evidence is
+    #: UNKNOWN and never eligible, legacy results stay legacy.
+    identity_acceptance: NotRequired[dict[str, object]]
+    #: Where ``engine_pin`` came from: recorded, or the current canonical pin
+    #: shown while no engine commit was recorded (never masked as recorded).
+    engine_pin_source: NotRequired[str]
     warnings: list[str]
     pairs: list[PairRecord]
 
@@ -233,6 +253,632 @@ def _pp(value: float) -> float:
     return round(value * 100.0, 3)
 
 
+def ordered_plan_units(
+    seeds: Sequence[int], tested_seats: Sequence[int], budget_pairs: int
+) -> list[tuple[int, int]]:
+    """The one budget-bound ordered plan of a paired series (#2226 S1).
+
+    Units run seed by seed, seat by seat, cut exactly at ``budget_pairs``:
+    eight seats, nine seeds and a budget of 65 plan 65 units, never the full
+    72 seed/seat combinations. Progress, append, preload, live, final,
+    export and resume all derive their unit set from this builder, so an
+    extra progress key outside the budget is rejected everywhere instead of
+    being silently relabelled or truncated. A budget above the planned
+    combinations, duplicate seeds/seats or non-integer values fail closed.
+    """
+    if type(budget_pairs) is not int or budget_pairs < 1:
+        raise ValueError("budget_pairs muss mindestens 1 sein")
+    seed_list = list(seeds)
+    seat_list = list(tested_seats)
+    if not seed_list or not seat_list:
+        raise ValueError("seeds and tested_seats must not be empty")
+    if any(type(seed) is not int for seed in seed_list) or len(set(seed_list)) != len(seed_list):
+        raise ValueError("seeds must be unique integers (a repeated seed would double-count)")
+    if any(type(seat) is not int or seat < 0 for seat in seat_list) or len(set(seat_list)) != len(
+        seat_list
+    ):
+        raise ValueError(f"tested_seats must be unique seats of the table (got {seat_list})")
+    units = [(seed, seat) for seed in seed_list for seat in seat_list]
+    if budget_pairs > len(units):
+        raise ValueError(
+            f"budget of {budget_pairs} pairs exceeds the {len(units)} planned units "
+            "(seeds x tested seats); plan more seeds"
+        )
+    return units[:budget_pairs]
+
+
+def _identity_field(
+    missing: list[str],
+    mismatched: list[str],
+    field: str,
+    expected: str | None,
+    recorded: object,
+) -> None:
+    if not expected or expected == "UNKNOWN":
+        missing.append(f"expected_{field}")
+    elif not isinstance(recorded, str) or not recorded or recorded == "UNKNOWN":
+        missing.append(field)
+    elif recorded != expected:
+        mismatched.append(field)
+
+
+def identity_evidence(
+    played: Mapping[str, object],
+    *,
+    seat: int,
+    expected_deck_id: str | None = None,
+    expected_seed: int | None = None,
+    expected_revision_id: str | None = None,
+    expected_deck_hash: str | None = None,
+    expected_opponent_ids: Sequence[str] | None = None,
+    expected_opponent_revision_ids: Mapping[str, str | None] | None = None,
+    expected_opponent_deck_hashes: Mapping[str, str | None] | None = None,
+    expected_engine_commit: str | None = None,
+    expected_bridge_jar_sha256: str | None = None,
+    expected_bridge_qualification_state: str | None = None,
+    expected_pilot: str | None = None,
+    expected_decision_policy: str | None = None,
+    expected_game_id: str | None = None,
+    expected_game_key: str | None = None,
+) -> dict[str, object]:
+    """Qualified identity evidence of one played game (#2226 S3).
+
+    Credit validation (``validate_played_game``) stays the exploratory
+    ``SIMULATED_RESULT`` gate: a recorded identity that disagrees censors,
+    a field a legacy path never recorded does not invent one. This is the
+    stricter acceptance view on top: every required identity (tested and
+    opponent revision/hash, engine, bridge, pilot, policy, game id) must
+    be bound in the plan *and* recorded *and* equal, otherwise the game is
+    ``UNKNOWN`` (absent evidence) or ``MISMATCH`` and never eligible for
+    exact-revision acceptance. A failure-only game has no identity
+    evidence at all. A reused baseline game is identified by its game key
+    and source game id instead of the planned game id; the key must be the
+    plan-bound ``expected_game_key`` -- a self-consistent reuse record
+    without that binding is ``UNKNOWN``, never ``VERIFIED``. The recorded
+    table must be exactly the planned one: ``expected_opponent_ids`` is
+    required, the seat rows must be seats ``0..n-1`` exactly once each
+    (a duplicate seat row never verifies), and the opponents in seat
+    order must be the planned rotation. A matching game is still diagnostic
+    on its own: only the pair-level summary can grant acceptance.
+    """
+    missing: list[str] = []
+    mismatched: list[str] = []
+    exposure = played.get("exposure")
+    if not isinstance(exposure, Mapping):
+        return {
+            "status": "UNKNOWN",
+            "eligible_for_qualified_acceptance": False,
+            "missing": ["exposure"],
+            "mismatched": [],
+        }
+    rows = exposure.get("seats")
+    by_seat: dict[int, Mapping[str, object]] = {}
+    if not isinstance(rows, list) or not rows:
+        mismatched.append("seat_rows")
+    else:
+        for row in rows:
+            if (
+                not isinstance(row, Mapping)
+                or type(row.get("seat")) is not int
+                or not isinstance(row.get("deck_id"), str)
+                or int(row["seat"]) in by_seat
+            ):
+                mismatched.append("seat_rows")
+                continue
+            by_seat[int(row["seat"])] = row
+    if expected_opponent_ids is None:
+        missing.append("expected_opponent_ids")
+    else:
+        planned_opponents = expected_opponents(expected_opponent_ids, seat)
+        recorded_opponents = [str(by_seat[s]["deck_id"]) for s in sorted(by_seat) if s != seat]
+        if sorted(by_seat) != list(range(len(planned_opponents) + 1)):
+            mismatched.append("seat_rows")
+        elif recorded_opponents != planned_opponents:
+            mismatched.append("opponent_ids")
+        for field, expected_map in (
+            ("opponent_revision_ids", expected_opponent_revision_ids),
+            ("opponent_deck_hashes", expected_opponent_deck_hashes),
+        ):
+            if expected_map is not None and set(expected_map) - set(expected_opponent_ids):
+                mismatched.append(field)
+    tested = by_seat.get(seat, {})
+    _identity_field(missing, mismatched, "deck_id", expected_deck_id, tested.get("deck_id"))
+    if type(expected_seed) is not int:
+        missing.append("expected_seed")
+    elif type(exposure.get("seed")) is not int:
+        missing.append("seed")
+    elif exposure.get("seed") != expected_seed:
+        mismatched.append("seed")
+    _identity_field(
+        missing, mismatched, "revision_id", expected_revision_id, tested.get("revision_id")
+    )
+    _identity_field(missing, mismatched, "deck_hash", expected_deck_hash, tested.get("deck_hash"))
+    opponents = [row for s, row in sorted(by_seat.items()) if s != seat]
+    for field, expected_map, row_field in (
+        ("opponent_revision_id", expected_opponent_revision_ids, "revision_id"),
+        ("opponent_deck_hash", expected_opponent_deck_hashes, "deck_hash"),
+    ):
+        if expected_map is None:
+            missing.append(f"expected_{field}s")
+            continue
+        for row in opponents:
+            deck_id = row.get("deck_id")
+            expected = expected_map.get(deck_id) if isinstance(deck_id, str) else None
+            _identity_field(missing, mismatched, field, expected, row.get(row_field))
+    _identity_field(
+        missing, mismatched, "engine_commit", expected_engine_commit, exposure.get("engine_commit")
+    )
+    _identity_field(
+        missing,
+        mismatched,
+        "bridge_jar_sha256",
+        expected_bridge_jar_sha256,
+        exposure.get("bridge_jar_sha256"),
+    )
+    _identity_field(
+        missing,
+        mismatched,
+        "bridge_qualification_state",
+        expected_bridge_qualification_state,
+        exposure.get("bridge_qualification_state"),
+    )
+    pilot = pilot_identity(exposure)  # type: ignore[arg-type]
+    _identity_field(missing, mismatched, "pilot", expected_pilot, pilot)
+    _identity_field(
+        missing,
+        mismatched,
+        "decision_policy",
+        expected_decision_policy,
+        exposure.get("decision_policy"),
+    )
+    if played.get("source") == "reused":
+        _identity_field(missing, mismatched, "game_key", expected_game_key, played.get("game_key"))
+        # Both game ids must be recorded: a bound game key does not replace
+        # them, and absent ids never agree by both being None.
+        reused_from = played.get("reused_from_game_id")
+        recorded_game_id = exposure.get("game_id")
+        for field, value in (
+            ("reused_from_game_id", reused_from),
+            ("game_id", recorded_game_id),
+        ):
+            if not isinstance(value, str) or not value or value == "UNKNOWN":
+                missing.append(field)
+        if (
+            isinstance(reused_from, str)
+            and reused_from
+            and isinstance(recorded_game_id, str)
+            and recorded_game_id
+            and reused_from != recorded_game_id
+        ):
+            mismatched.append("game_id")
+    else:
+        _identity_field(missing, mismatched, "game_id", expected_game_id, exposure.get("game_id"))
+    missing = sorted(set(missing))
+    mismatched = sorted(set(mismatched))
+    status = "MISMATCH" if mismatched else ("UNKNOWN" if missing else "VERIFIED")
+    return {
+        "status": status,
+        "eligible_for_qualified_acceptance": False,
+        "missing": missing,
+        "mismatched": mismatched,
+    }
+
+
+def summarize_identity_evidence(
+    evidences: Sequence[Mapping[str, object]],
+    *,
+    legacy: bool = False,
+    legacy_reason: str | None = None,
+    pairs_accepted: int | None = None,
+    result_blockers: Iterable[str] = (),
+) -> dict[str, object]:
+    """Accept only a complete set of credited pairs with verified identities.
+
+    Keep per-game evidence, even for attempts rejected by the result validator,
+    without treating that identity evidence as qualified acceptance.
+    """
+
+    def _names(key: str) -> list[str]:
+        names: set[str] = set()
+        for evidence in evidences:
+            value = evidence.get(key)
+            if isinstance(value, (list, tuple)):
+                names.update(str(item) for item in value)
+        return sorted(names)
+
+    missing = _names("missing")
+    mismatched = _names("mismatched")
+    blockers = sorted(set(result_blockers))
+    if pairs_accepted is None or pairs_accepted < 1 or len(evidences) != 2 * pairs_accepted:
+        missing = sorted({*missing, "accepted_pairs"})
+    if legacy:
+        status = "UNKNOWN"
+        if "legacy_identity" not in missing:
+            missing = sorted([*missing, "legacy_identity"])
+    elif mismatched:
+        status = "MISMATCH"
+    elif missing or blockers:
+        status = "UNKNOWN"
+        if not evidences and "completed_games" not in missing:
+            missing = sorted([*missing, "completed_games"])
+    else:
+        status = "VERIFIED"
+    return {
+        "status": status,
+        "eligible_for_qualified_acceptance": status == "VERIFIED" and not legacy,
+        "legacy": legacy,
+        "legacy_reason": legacy_reason,
+        "games_checked": len(evidences),
+        "pairs_accepted": pairs_accepted,
+        "result_blockers": blockers,
+        "missing": missing,
+        "mismatched": mismatched,
+    }
+
+
+def read_result_identity_acceptance(
+    result: Mapping[str, object] | None, *, counts_as_result: bool = True
+) -> dict[str, object]:
+    """Project stored evidence without treating an old identity-only flag as a receipt."""
+    record = result or {}
+    stored = record.get("identity_acceptance")
+    if not isinstance(stored, Mapping):
+        return summarize_identity_evidence(
+            [], legacy=True, legacy_reason="stored series without identity acceptance"
+        )
+
+    display = dict(stored)
+    status = stored.get("status")
+    if status != "VERIFIED":
+        display["status"] = "MISMATCH" if status == "MISMATCH" else "UNKNOWN"
+        display["eligible_for_qualified_acceptance"] = False
+        return display
+
+    accepted = stored.get("pairs_accepted")
+    completed = record.get("pairs_completed")
+    censored = record.get("pairs_censored")
+    checked = stored.get("games_checked")
+    if (
+        counts_as_result
+        and stored.get("legacy") is False
+        and stored.get("eligible_for_qualified_acceptance") is True
+        and type(accepted) is int
+        and accepted > 0
+        and type(completed) is int
+        and completed == accepted
+        and type(censored) is int
+        and censored == 0
+        and type(checked) is int
+        and checked == 2 * accepted
+        and stored.get("result_blockers") == []
+        and stored.get("missing") == []
+        and stored.get("mismatched") == []
+    ):
+        return display
+
+    display = _downgrade_result_identity(display, "result_acceptance")
+    if "pairs_accepted" not in stored or "result_blockers" not in stored:
+        display.update(legacy=True, legacy_reason="stored identity without accepted-pair receipt")
+    return display
+
+
+def _downgrade_result_identity(evidence: Mapping[str, object], *reasons: str) -> dict[str, object]:
+    missing = evidence.get("missing")
+    fields = (
+        {item for item in missing if isinstance(item, str)} if isinstance(missing, list) else set()
+    )
+    return {
+        **evidence,
+        "status": "MISMATCH" if evidence.get("status") == "MISMATCH" else "UNKNOWN",
+        "eligible_for_qualified_acceptance": False,
+        "missing": sorted({*fields, *reasons}),
+    }
+
+
+def stored_series_plan_units(raw: Mapping[str, object]) -> list[list[int]]:
+    """Rebuild the plan from its source fields, without coercing types."""
+    plan = raw.get("seed_plan")
+    if not isinstance(plan, Mapping):
+        return []
+    first = plan.get("first_seed")
+    count = plan.get("seeds_planned")
+    budget = raw.get("budget_pairs")
+    seats = raw.get("tested_seats")
+    if (
+        type(first) is not int
+        or type(count) is not int
+        or count < 1
+        or type(budget) is not int
+        or not 1 <= budget <= MAX_BUDGET_PAIRS
+        or not isinstance(seats, list)
+        or not 1 <= len(seats) <= 8
+        or any(type(seat) is not int or not 0 <= seat < 8 for seat in seats)
+    ):
+        return []
+    if "last_seed" in plan and (
+        type(plan["last_seed"]) is not int or plan["last_seed"] != first + count - 1
+    ):
+        return []
+    # The canonical builder only consumes the first budget units. Limit
+    # expansion even for a malformed stored seed count.
+    try:
+        return [
+            [seed, seat]
+            for seed, seat in ordered_plan_units(
+                range(first, first + min(count, budget)), seats, budget
+            )
+        ]
+    except ValueError:
+        return []
+
+
+def _same_ordered_units(value: object, expected: list[list[int]]) -> bool:
+    return (
+        isinstance(value, list)
+        and all(
+            isinstance(unit, list) and len(unit) == 2 and all(type(part) is int for part in unit)
+            for unit in value
+        )
+        and value == expected
+    )
+
+
+def _receipt_pairs_match(pairs: object, expected: list[list[int]], opponent_ids: list[str]) -> bool:
+    if not isinstance(pairs, list) or len(pairs) != len(expected):
+        return False
+    game_ids: set[str] = set()
+    for pair, (seed, seat) in zip(pairs, expected, strict=True):
+        if not isinstance(pair, Mapping):
+            return False
+        if (
+            type(pair.get("seed")) is not int
+            or pair["seed"] != seed
+            or type(pair.get("seat")) is not int
+            or pair["seat"] != seat
+            or seat >= len(opponent_ids) + 1
+            or pair.get("opponents") != expected_opponents(opponent_ids, seat)
+        ):
+            return False
+        for key in ("base_game_id", "variant_game_id"):
+            game_id = pair.get(key)
+            if (
+                not isinstance(game_id, str)
+                or not game_id.strip()
+                or game_id == "UNKNOWN"
+                or game_id in game_ids
+            ):
+                return False
+            game_ids.add(game_id)
+        base = pair.get("base_credit")
+        variant = pair.get("variant_credit")
+        delta = pair.get("difference")
+        if (
+            not isinstance(base, (int, float))
+            or isinstance(base, bool)
+            or not 0.0 <= base <= 1.0
+            or not isinstance(variant, (int, float))
+            or isinstance(variant, bool)
+            or not 0.0 <= variant <= 1.0
+            or not isinstance(delta, (int, float))
+            or isinstance(delta, bool)
+            or not -1.0 <= delta <= 1.0
+            or abs(delta - (variant - base)) > 1e-9
+        ):
+            return False
+    return True
+
+
+def _receipt_bindings_match(
+    raw: Mapping[str, object], plan: Mapping[str, object], result: Mapping[str, object]
+) -> bool:
+    """Compare persisted inputs with the independently captured run inputs.
+
+    This detects inconsistent records, not coordinated forgery of the store.
+    """
+    snapshot = result.get("identity_bindings")
+    opponents = raw.get("opponent_deck_ids")
+    series = raw.get("series_id")
+    if (
+        not isinstance(snapshot, Mapping)
+        or snapshot.get("schema") != "paired-bindings-v1"
+        or not isinstance(series, str)
+        or not series.strip()
+        or series == "UNKNOWN"
+        or snapshot.get("series_id") != series
+        or not isinstance(opponents, list)
+        or not all(isinstance(item, str) for item in opponents)
+        or snapshot.get("opponent_deck_ids") != opponents
+    ):
+        return False
+    for arm in ARMS:
+        key = f"{arm}_deck_id"
+        deck = result.get(key)
+        if (
+            not isinstance(deck, str)
+            or not deck.strip()
+            or deck == "UNKNOWN"
+            or snapshot.get(key) != deck
+            or raw.get(key) != deck
+        ):
+            return False
+    for key, keys in (
+        ("expected_revision_ids", set(ARMS)),
+        ("expected_deck_hashes", set(ARMS)),
+        ("expected_opponent_revision_ids", set(opponents)),
+        ("expected_opponent_deck_hashes", set(opponents)),
+    ):
+        values = plan.get(key)
+        if (
+            not isinstance(values, Mapping)
+            or set(values) != keys
+            or any(
+                not isinstance(v, str) or not v.strip() or v == "UNKNOWN" for v in values.values()
+            )
+            or snapshot.get(key) != values
+        ):
+            return False
+
+    revisions = plan["expected_revision_ids"]
+    opponent_revisions = plan["expected_opponent_revision_ids"]
+    if not isinstance(revisions, Mapping) or not isinstance(opponent_revisions, Mapping):
+        return False
+    if any(raw.get(f"{arm}_ref") != revisions[arm] for arm in ARMS):
+        return False
+    if raw.get("opponent_ids") != [opponent_revisions[deck_id] for deck_id in opponents]:
+        return False
+
+    pairs = result.get("pairs")
+    if not isinstance(pairs, list) or snapshot.get("pairs") != pairs:
+        return False
+    summary = result.get("baseline_reuse")
+    if summary is not None and not isinstance(summary, Mapping):
+        return False
+    rows = summary.get("reused_games") if isinstance(summary, Mapping) else []
+    if not isinstance(rows, list) or (
+        summary is not None
+        and (
+            summary.get("enabled") is not True
+            or type(summary.get("reused_count")) is not int
+            or summary.get("reused_count") != len(rows)
+        )
+    ):
+        return False
+    sources: dict[tuple[int, int], dict[str, object]] = {}
+    for row in rows:
+        if not isinstance(row, Mapping):
+            return False
+        seed, seat = row.get("seed"), row.get("seat")
+        if type(seed) is not int or type(seat) is not int or (seed, seat) in sources:
+            return False
+        origin = {k: row.get(k) for k in ("source_game_id", "source_series_id", "game_key")}
+        if any(not isinstance(v, str) or not v.strip() or v == "UNKNOWN" for v in origin.values()):
+            return False
+        sources[seed, seat] = origin
+    used = []
+    for pair in pairs:
+        if not isinstance(pair, Mapping):
+            return False
+        seed, seat = pair.get("seed"), pair.get("seat")
+        if type(seed) is not int or type(seat) is not int:
+            return False
+        reused_origin = sources.get((seed, seat))
+        if reused_origin:
+            used.append({"seed": seed, "seat": seat, **reused_origin})
+        for arm in ARMS:
+            expected = (
+                reused_origin["source_game_id"]
+                if arm == "base" and reused_origin
+                else f"{series}-{arm}-s{seed}-t{seat}"
+            )
+            if pair.get(f"{arm}_game_id") != expected:
+                return False
+    if len(used) != len(sources) or snapshot.get("reused") != used:
+        return False
+    # A verified result has no censored pairs. Early stops and rotations
+    # describe only the accepted prefix, not every planned seed and seat.
+    for field, column in (("seeds", "seed"), ("seeds_completed", "seed"), ("tested_seats", "seat")):
+        recorded = result.get(field)
+        if (
+            not isinstance(recorded, list)
+            or any(type(value) is not int for value in recorded)
+            or recorded != sorted({pair[column] for pair in pairs})
+        ):
+            return False
+    return True
+
+
+def read_stored_series_identity_acceptance(
+    raw: Mapping[str, object], *, counts_as_result: bool
+) -> dict[str, object]:
+    """Fail closed on inconsistent stored pair, count, plan or terminal evidence."""
+    stored_result = raw.get("result")
+    result = stored_result if isinstance(stored_result, Mapping) else {}
+    receipt = read_result_identity_acceptance(
+        result, counts_as_result=counts_as_result and raw.get("status") == "completed"
+    )
+    plan = raw.get("identity_plan")
+    if not isinstance(plan, Mapping) or plan.get("legacy") is not False:
+        return {
+            **_downgrade_result_identity(receipt, "legacy_identity"),
+            "legacy": True,
+            "legacy_reason": "stored series without a nonlegacy identity plan",
+        }
+    if receipt.get("eligible_for_qualified_acceptance") is not True:
+        return receipt
+    units = stored_series_plan_units(raw)
+    accepted = result.get("pairs_completed")
+    if type(accepted) is not int or accepted < 1:
+        return _downgrade_result_identity(receipt, "result_acceptance")
+    problems: list[str] = []
+    if (
+        not units
+        or not _same_ordered_units(plan.get("plan_units"), units)
+        or not _same_ordered_units(result.get("plan_units"), units)
+        or ("plan_units" in raw and not _same_ordered_units(raw["plan_units"], units))
+    ):
+        problems.append("plan_units")
+    if not _receipt_bindings_match(raw, plan, result):
+        problems.append("receipt_bindings")
+    opponents = raw.get("opponent_deck_ids")
+    if (
+        accepted > len(units)
+        or not isinstance(opponents, list)
+        or not opponents
+        or any(not isinstance(opp, str) or not opp.strip() or opp == "UNKNOWN" for opp in opponents)
+        or not _receipt_pairs_match(result.get("pairs"), units[:accepted], opponents)
+    ):
+        problems.append("accepted_pair_rows")
+    for binding, recorded in (
+        ("expected_engine_commit", "engine_commits"),
+        ("expected_bridge_jar_sha256", "bridge_jar_sha256s"),
+        ("expected_bridge_qualification_state", "bridge_qualification_states"),
+        ("expected_pilot", "pilots"),
+        ("expected_decision_policy", "decision_policies"),
+    ):
+        value = plan.get(binding)
+        if (
+            not isinstance(value, str)
+            or not value.strip()
+            or value == "UNKNOWN"
+            or result.get(recorded) != [value]
+        ):
+            problems.append(recorded)
+    if any(
+        type(result.get(key)) is not int or result[key] != expected
+        for key, expected in (
+            ("pairs_played", accepted),
+            ("games_failed_base", 0),
+            ("games_failed_variant", 0),
+            ("unpaired_base", 0),
+            ("unpaired_variant", 0),
+        )
+    ) or (
+        "pairs_attempted" in raw
+        and (type(raw["pairs_attempted"]) is not int or raw["pairs_attempted"] != accepted)
+    ):
+        problems.append("attempt_counts")
+    if result.get("failure_classes") != {"base": {}, "variant": {}}:
+        problems.append("failure_classes")
+    answer = result.get("answer")
+    stop_reason = result.get("stop_reason")
+    status = result.get("status")
+    decided = (
+        status == "DECIDED"
+        and answer in ("ABOVE", "NOT_ABOVE")
+        and stop_reason == f"DECIDED_{answer}"
+    )
+    exhausted = (
+        status == "NOT_DECIDED"
+        and answer is None
+        and stop_reason == "BUDGET_EXHAUSTED"
+        and accepted == len(units)
+    )
+    partial = result.get("partial")
+    if not (decided or exhausted) or (partial is not None and partial is not False):
+        problems.append("terminal_result")
+    return _downgrade_result_identity(receipt, *problems) if problems else receipt
+
+
 def _credit_at(game: GameExposure, seat: int, deck_id: str) -> float | None:
     """The win credit of ``deck_id`` seated at ``seat`` in this game, or None."""
     for row in game["seats"]:
@@ -257,6 +903,15 @@ def validate_played_game(
     opponent_ids: Sequence[str] | None = None,
     expected_revision_id: str | None = None,
     expected_deck_hash: str | None = None,
+    expected_opponent_revision_ids: Mapping[str, str | None] | None = None,
+    expected_opponent_deck_hashes: Mapping[str, str | None] | None = None,
+    expected_engine_commit: str | None = None,
+    expected_bridge_jar_sha256: str | None = None,
+    expected_bridge_qualification_state: str | None = None,
+    expected_pilot: str | None = None,
+    expected_decision_policy: str | None = None,
+    expected_game_id: str | None = None,
+    expected_game_key: str | None = None,
 ) -> tuple[float | None, str | None]:
     """Plan-bound identity check of one played game before any credit (#2226).
 
@@ -283,7 +938,11 @@ def validate_played_game(
     pattern (all zero, or ``k`` seats at ``1/k`` and the rest zero). A
     recorded revision/deck hash that disagrees with the expected one censors;
     a field a path genuinely does not record is not invented (missing
-    revision/hash is not checked).
+    revision/hash is not checked for credit; ``identity_evidence`` reports
+    it UNKNOWN for qualified acceptance). The same expected-vs-recorded
+    rule covers opponent revision/hash, engine commit, bridge jar and
+    qualification state, pilot, decision policy and the planned game id
+    when the caller binds them (#2226 S3).
     """
     exposure = played.get("exposure")
     failure = played.get("failure_class")
@@ -326,15 +985,71 @@ def validate_played_game(
     deck_hash = tested.get("deck_hash")
     if expected_deck_hash and deck_hash is not None and deck_hash != expected_deck_hash:
         return None, "DeckHashMismatch"
+    # Opponent deck states (#2226 S3 G1): the seat rows record revision/hash
+    # for every seat, so a same-deck_id opponent at another state censors
+    # exactly like a wrong tested deck. Missing recorded values stay the
+    # legacy exploratory path; identity_evidence marks them UNKNOWN.
+    for row_seat, row in by_seat.items():
+        if row_seat == seat:
+            continue
+        opp_id = str(row["deck_id"])
+        opp_revision = row.get("revision_id")
+        expected_opp_revision = (expected_opponent_revision_ids or {}).get(opp_id)
+        if (
+            expected_opp_revision
+            and opp_revision is not None
+            and opp_revision != expected_opp_revision
+        ):
+            return None, "OpponentRevisionMismatch"
+        opp_hash = row.get("deck_hash")
+        expected_opp_hash = (expected_opponent_deck_hashes or {}).get(opp_id)
+        if expected_opp_hash and opp_hash is not None and opp_hash != expected_opp_hash:
+            return None, "OpponentDeckHashMismatch"
+    # Provenance expected-vs-recorded (#2226 S3 G2): a uniformly wrong
+    # engine/bridge/pilot/policy is a mismatch, not invisible variety.
+    provenance_checks: tuple[tuple[str | None, object, str], ...] = (
+        (expected_engine_commit, exposure.get("engine_commit"), "EngineCommitMismatch"),
+        (expected_bridge_jar_sha256, exposure.get("bridge_jar_sha256"), "BridgeJarMismatch"),
+        (
+            expected_bridge_qualification_state,
+            exposure.get("bridge_qualification_state"),
+            "BridgeQualificationMismatch",
+        ),
+        (expected_pilot, pilot_identity(exposure), "PilotMismatch"),  # type: ignore[arg-type]
+        (expected_decision_policy, exposure.get("decision_policy"), "DecisionPolicyMismatch"),
+    )
+    for expected_value, recorded, problem in provenance_checks:
+        if (
+            expected_value
+            and expected_value != "UNKNOWN"
+            and recorded is not None
+            and recorded != expected_value
+        ):
+            return None, problem
+    if (
+        expected_game_key
+        and played.get("source") == "reused"
+        and played.get("game_key") != expected_game_key
+    ):
+        return None, "GameKeyMismatch"
+    if expected_game_id and game_id != expected_game_id:
+        # A reused baseline game keeps its source id, bound by game key.
+        reused_ok = (
+            played.get("source") == "reused"
+            and bool(played.get("game_key"))
+            and (not expected_game_key or played.get("game_key") == expected_game_key)
+            and played.get("reused_from_game_id") == game_id
+        )
+        if not reused_ok:
+            return None, "GameIdMismatch"
     credits: dict[int, float] = {}
     for row_seat, row in by_seat.items():
         row_credit = row.get("win_credit")
         if not isinstance(row_credit, (int, float)) or isinstance(row_credit, bool):
             return None, "CreditMismatch"
-        row_credit = float(row_credit)
         if not 0.0 <= row_credit <= 1.0:
             return None, "CreditMismatch"
-        credits[row_seat] = row_credit
+        credits[row_seat] = float(row_credit)
     winners = exposure.get("winner_seats")
     if winners is not None:
         if (
@@ -438,6 +1153,22 @@ def pair_exposures(
     """
     base_index, base_seedless, base_conflicted = _arm_index(exposures, base_deck_id)
     variant_index, variant_seedless, variant_conflicted = _arm_index(exposures, variant_deck_id)
+    # One game id in both arms is one game, never a pair (#2226 S3): both
+    # recordings are conflicted and unpaired, never credited twice.
+    base_ids = {gid for games in base_index.values() for gid, _ in games}
+    variant_ids = {gid for games in variant_index.values() for gid, _ in games}
+    shared_ids = base_ids & variant_ids
+    if shared_ids:
+        for index, counter in ((base_index, "base"), (variant_index, "variant")):
+            removed = 0
+            for key, games in list(index.items()):
+                kept = [(gid, credit) for gid, credit in games if gid not in shared_ids]
+                removed += len(games) - len(kept)
+                index[key] = kept
+            if counter == "base":
+                base_conflicted += removed
+            else:
+                variant_conflicted += removed
     pairs: list[PairRecord] = []
     unpaired_base, unpaired_variant = base_conflicted, variant_conflicted
     for key in sorted(set(base_index) | set(variant_index)):
@@ -531,13 +1262,20 @@ def _check_provenance(
             if not allow_mixed:
                 raise ValueError(f"mixed {label} in one comparison: {', '.join(values)}")
             warnings.append(f"mixed {label} pooled: {', '.join(values)}")
-    provenance["bridge_qualification_state"] = sorted(
+    qual_values = sorted(
         {
             str(v)
             for game in exposures
             if isinstance((v := game.get("bridge_qualification_state")), str) and v
         }
     )
+    provenance["bridge_qualification_state"] = qual_values
+    if len(qual_values) > 1:
+        if not allow_mixed:
+            raise ValueError(
+                f"mixed bridge qualification states in one comparison: {', '.join(qual_values)}"
+            )
+        warnings.append(f"mixed bridge qualification states pooled: {', '.join(qual_values)}")
     return provenance, warnings
 
 
@@ -804,11 +1542,16 @@ def _summarize(
     pods_labels = [
         ", ".join(pod) for pod, _ in sorted(pods.items(), key=lambda kv: (-kv[1], kv[0])) if pod
     ]
-    engine_ver = (
-        ", ".join(provenance["engine_commit"])
-        if provenance["engine_commit"]
-        else canonical_xmage_engine_pin()
-    )
+    # No recorded engine commit is unknown, never the current pin in
+    # disguise (#2226 S3 G7); engine_pin_source names the difference.
+    engine_ver = ", ".join(provenance["engine_commit"]) if provenance["engine_commit"] else None
+    canonical_pin = canonical_xmage_engine_pin()
+    if provenance["engine_commit"] == [canonical_pin]:
+        engine_pin_source = "recorded"
+    elif provenance["engine_commit"]:
+        engine_pin_source = "recorded_differs_from_canonical"
+    else:
+        engine_pin_source = "canonical_current_unrecorded"
     omissions: Mapping[str, object] | None = None
     if audit_data_folder is not None and pair_games:
         from .pilot_audit import aggregate_series_omissions
@@ -882,6 +1625,16 @@ def _summarize(
             else round(base_rate * (1 - variant_rate) + variant_rate * (1 - base_rate), 6)
         ),
         "sign_test_p_value": None if sign_p is None else round(sign_p, 6),
+        # Forward the exact statistic already used above. Never infer it from rounded pair p.
+        "seed_sign_test": (
+            {
+                "discordant": seeds_variant + seeds_base,
+                "completed": len(seed_nets),
+                "p_value": seed_sign_p,
+            }
+            if se == 0.0 and seed_sign_p is not None
+            else None
+        ),
         "seeds": [],
         "seeds_completed": seeds_completed,
         "pods": [
@@ -895,7 +1648,12 @@ def _summarize(
         "covered_by_sealed_epoch": covered_by_sealed_epoch,
         "pilots": provenance["pilot"],
         "decision_policies": provenance["decision_policy"],
-        "engine_pin": canonical_xmage_engine_pin(),
+        "engine_pin": canonical_pin,
+        "engine_pin_source": engine_pin_source,
+        "plan_units": [],
+        "identity_acceptance": summarize_identity_evidence(
+            [], legacy=True, legacy_reason="no plan-bound identity check in this summary"
+        ),
         "looks_planned": 1,
         "looks_used": 1,
         "pairs_played": n,
@@ -1010,6 +1768,15 @@ def compare_logs(
     elif result["status"] == "NOT_DECIDED":
         result["stop_reason"] = "SINGLE_LOOK"
     result["execution"] = {"mode": "logs", "executor": "studio-paired-comparison-1"}
+    # Legacy logs have no plan to bind identity against: readable and
+    # exploratory, never qualified exact-revision acceptance (#2226 S3).
+    result["plan_units"] = []
+    result["identity_acceptance"] = summarize_identity_evidence(
+        [], legacy=True, legacy_reason="logs comparison without a paired plan"
+    )
+    result["warnings"].append(
+        "identity acceptance UNKNOWN (legacy logs comparison, no plan-bound identity)"
+    )
     return result
 
 
@@ -1032,6 +1799,16 @@ def run_comparison_series(
     opponent_ids: Sequence[str] | None = None,
     expected_revision_ids: Mapping[str, str | None] | None = None,
     expected_deck_hashes: Mapping[str, str | None] | None = None,
+    expected_opponent_revision_ids: Mapping[str, str | None] | None = None,
+    expected_opponent_deck_hashes: Mapping[str, str | None] | None = None,
+    expected_engine_commit: str | None = None,
+    expected_bridge_jar_sha256: str | None = None,
+    expected_bridge_qualification_state: str | None = None,
+    expected_pilot: str | None = None,
+    expected_decision_policy: str | None = None,
+    series_id: str | None = None,
+    identity_legacy: bool = False,
+    expected_game_keys: Callable[[str, int, int], str | None] | None = None,
 ) -> PairedComparison:
     """Play a paired series that stops by itself once the question is answered.
 
@@ -1081,13 +1858,7 @@ def run_comparison_series(
             "tested_seats must be unique seats of the table "
             f"(got {list(tested_seats)}, table size {table_size})"
         )
-    units = [(seed, seat) for seed in seeds for seat in tested_seats]
-    if budget_pairs > len(units):
-        raise ValueError(
-            f"budget of {budget_pairs} pairs exceeds the {len(units)} planned units "
-            "(seeds x tested seats); plan more seeds"
-        )
-    units = units[:budget_pairs]
+    units = ordered_plan_units(seeds, tested_seats, budget_pairs)
     look_counts = sequential_look_seed_counts(budget_pairs, look_every_pairs)
     alphas = sequential_look_alphas(significance_level, look_counts)
 
@@ -1102,6 +1873,9 @@ def run_comparison_series(
     attempted = 0
     attempted_seeds: list[int] = []
     seen_game_ids: set[str] = set()
+    evidences: list[dict[str, object]] = []
+    result_blockers: set[str] = set()
+    reused: list[dict[str, object]] = []
     for index, (seed, seat) in enumerate(units):
         attempted_seeds.append(seed)
         played: dict[str, PlayedGame] = {}
@@ -1109,6 +1883,10 @@ def run_comparison_series(
         for arm, deck_id in (("base", base_deck_id), ("variant", variant_deck_id)):
             game = play(arm, seed, seat)
             played[arm] = game
+            expected_game_id = f"{series_id}-{arm}-s{seed}-t{seat}" if series_id else None
+            expected_game_key = (
+                expected_game_keys(arm, seed, seat) if expected_game_keys is not None else None
+            )
             credit, problem = validate_played_game(
                 game,
                 seed=seed,
@@ -1117,6 +1895,35 @@ def run_comparison_series(
                 opponent_ids=opponent_ids,
                 expected_revision_id=(expected_revision_ids or {}).get(arm),
                 expected_deck_hash=(expected_deck_hashes or {}).get(arm),
+                expected_opponent_revision_ids=expected_opponent_revision_ids,
+                expected_opponent_deck_hashes=expected_opponent_deck_hashes,
+                expected_engine_commit=expected_engine_commit,
+                expected_bridge_jar_sha256=expected_bridge_jar_sha256,
+                expected_bridge_qualification_state=expected_bridge_qualification_state,
+                expected_pilot=expected_pilot,
+                expected_decision_policy=expected_decision_policy,
+                expected_game_id=expected_game_id,
+                expected_game_key=expected_game_key,
+            )
+            evidences.append(
+                identity_evidence(
+                    game,
+                    seat=seat,
+                    expected_deck_id=deck_id,
+                    expected_seed=seed,
+                    expected_opponent_ids=opponent_ids,
+                    expected_revision_id=(expected_revision_ids or {}).get(arm),
+                    expected_deck_hash=(expected_deck_hashes or {}).get(arm),
+                    expected_opponent_revision_ids=expected_opponent_revision_ids,
+                    expected_opponent_deck_hashes=expected_opponent_deck_hashes,
+                    expected_engine_commit=expected_engine_commit,
+                    expected_bridge_jar_sha256=expected_bridge_jar_sha256,
+                    expected_bridge_qualification_state=expected_bridge_qualification_state,
+                    expected_pilot=expected_pilot,
+                    expected_decision_policy=expected_decision_policy,
+                    expected_game_id=expected_game_id,
+                    expected_game_key=expected_game_key,
+                )
             )
             exposure = game.get("exposure")
             if problem is None and isinstance(exposure, Mapping):
@@ -1134,10 +1941,12 @@ def run_comparison_series(
                     misseated += 1
                 failed[arm] += 1
                 failure_classes[arm][problem] += 1
+                result_blockers.add(problem)
             credits[arm] = credit
         if credits["base"] is not None and credits["variant"] is not None:
             pair_problem = _pair_identity_problem(played["base"], played["variant"], seat)
             if pair_problem is not None:
+                result_blockers.add(pair_problem)
                 for arm in ARMS:
                     failed[arm] += 1
                     failure_classes[arm][pair_problem] += 1
@@ -1149,7 +1958,18 @@ def run_comparison_series(
             variant_exposure = played["variant"]["exposure"]
             if base_exposure is None or variant_exposure is None:
                 censored += 1  # unreachable: both credits came from these exposures
+                result_blockers.add("MissingCounterpart")
             else:
+                if played["base"].get("source") == "reused":
+                    reused.append(
+                        {
+                            "seed": seed,
+                            "seat": seat,
+                            "source_game_id": played["base"].get("reused_from_game_id"),
+                            "source_series_id": played["base"].get("reused_from_series_id"),
+                            "game_key": played["base"].get("game_key"),
+                        }
+                    )
                 pairs.append(
                     {
                         "seed": seed,
@@ -1187,6 +2007,14 @@ def run_comparison_series(
                 failed_base=failed["base"],
                 failed_variant=failed["variant"],
                 max_censored_share=max_censored_share,
+            )
+            look_summary["plan_units"] = [[seed, seat] for seed, seat in units]
+            look_summary["identity_acceptance"] = summarize_identity_evidence(
+                evidences,
+                legacy=identity_legacy,
+                legacy_reason="resumed legacy series" if identity_legacy else None,
+                pairs_accepted=len(pairs),
+                result_blockers=result_blockers,
             )
             if on_look is not None:
                 _notify_look(
@@ -1264,6 +2092,36 @@ def run_comparison_series(
         result["stop_reason"] = "DECIDED_" + str(result["answer"])
     elif result["status"] == "NOT_DECIDED":
         result["stop_reason"] = "BUDGET_EXHAUSTED"
+    result["plan_units"] = [[seed, seat] for seed, seat in units]
+    result["identity_bindings"] = {
+        "schema": "paired-bindings-v1",
+        "series_id": series_id,
+        "base_deck_id": base_deck_id,
+        "variant_deck_id": variant_deck_id,
+        "opponent_deck_ids": list(opponent_ids or ()),
+        "expected_revision_ids": dict(expected_revision_ids or {}),
+        "expected_deck_hashes": dict(expected_deck_hashes or {}),
+        "expected_opponent_revision_ids": dict(expected_opponent_revision_ids or {}),
+        "expected_opponent_deck_hashes": dict(expected_opponent_deck_hashes or {}),
+        "pairs": copy.deepcopy(pairs),
+        "reused": reused,
+    }
+    result["identity_acceptance"] = summarize_identity_evidence(
+        evidences,
+        legacy=identity_legacy,
+        legacy_reason="resumed legacy series" if identity_legacy else None,
+        pairs_accepted=len(pairs),
+        result_blockers=result_blockers,
+    )
+    if result["identity_acceptance"]["status"] != "VERIFIED":
+        result["warnings"].append(
+            "identity acceptance "
+            f"{result['identity_acceptance']['status']} "
+            f"(missing: {', '.join(result['identity_acceptance']['missing']) or '-'}; "  # type: ignore[arg-type]
+            f"mismatched: {', '.join(result['identity_acceptance']['mismatched']) or '-'}; "  # type: ignore[arg-type]
+            f"rejected: {', '.join(sorted(result_blockers)) or '-'}): "
+            "not eligible for qualified exact-revision acceptance"
+        )
     result["execution"] = {
         "mode": "series",
         "executor": "studio-paired-comparison-1",
@@ -1408,10 +2266,22 @@ class WindowPlayer:
         pool_holder: list[GamePool],
         *,
         reuse_summary_fn: Callable[[], dict[str, object] | None] | None = None,
+        expected_game_key_fn: Callable[[str, int, int], str | None] | None = None,
     ) -> None:
         self._play = play
         self._pool_holder = pool_holder
         self._reuse_summary_fn = reuse_summary_fn
+        self._expected_game_key_fn = expected_game_key_fn
+
+    def expected_game_key(self, arm: str, seed: int, seat: int) -> str | None:
+        """The plan-bound game key of one unit, or None before the series is planned.
+
+        A reused baseline game verifies only against this key (#2226); an
+        unplanned unit has no binding and stays UNKNOWN, never VERIFIED.
+        """
+        if self._expected_game_key_fn is None:
+            return None
+        return self._expected_game_key_fn(arm, seed, seat)
 
     def __call__(self, arm: str, seed: int, seat: int) -> PlayedGame:
         return self._play(arm, seed, seat)
@@ -1460,6 +2330,13 @@ def parallel_window_player(
     reuse_spot_check_every: int = 10,
     expected_revision_ids: Mapping[str, str | None] | None = None,
     expected_deck_hashes: Mapping[str, str | None] | None = None,
+    expected_opponent_revision_ids: Mapping[str, str | None] | None = None,
+    expected_opponent_deck_hashes: Mapping[str, str | None] | None = None,
+    expected_engine_commit: str | None = None,
+    expected_bridge_jar_sha256: str | None = None,
+    expected_bridge_qualification_state: str | None = None,
+    expected_pilot: str | None = None,
+    expected_decision_policy: str | None = None,
 ) -> WindowPlayer:
     """Execute each O'Brien-Fleming look window in parallel without changing sequential outcomes.
 
@@ -1494,7 +2371,7 @@ def parallel_window_player(
     )
     from .table_spec import DEFAULT_STYLE, game_wall_limit_seconds
 
-    planned_units = [(seed, seat) for seed in seeds for seat in tested_seats][:budget_pairs]
+    planned_units = ordered_plan_units(seeds, tested_seats, budget_pairs)
     look_counts = sequential_look_seed_counts(budget_pairs, look_every_pairs)
     windows_by_start: dict[int, list[tuple[int, int]]] = {}
     prev_end = 0
@@ -1529,8 +2406,13 @@ def parallel_window_player(
     _deck_ids = {"base": base_deck.deck_id, "variant": variant_deck.deck_id}
     _opponent_ids = [deck.deck_id for deck in opponents]
     cache: dict[tuple[str, int, int], PlayedGame] = {}
+    _preloaded_game_ids: dict[str, tuple[str, int, int]] = {}
     for _key, _game in (preloaded or {}).items():
-        if _key not in _planned or not isinstance(_game, Mapping):
+        if _key not in _planned:
+            # Extra progress outside the budget-bound plan is rejected,
+            # never silently dropped or relabelled (#2226 S1).
+            raise ValueError(f"Fortschritt {_key} liegt außerhalb des Plans (nicht fortsetzbar)")
+        if not isinstance(_game, Mapping):
             continue
         _arm, _seed, _seat = _key
         _credit, _problem = validate_played_game(
@@ -1541,9 +2423,27 @@ def parallel_window_player(
             opponent_ids=_opponent_ids,
             expected_revision_id=(expected_revision_ids or {}).get(_arm),
             expected_deck_hash=(expected_deck_hashes or {}).get(_arm),
+            expected_opponent_revision_ids=expected_opponent_revision_ids,
+            expected_opponent_deck_hashes=expected_opponent_deck_hashes,
+            expected_engine_commit=expected_engine_commit,
+            expected_bridge_jar_sha256=expected_bridge_jar_sha256,
+            expected_bridge_qualification_state=expected_bridge_qualification_state,
+            expected_pilot=expected_pilot,
+            expected_decision_policy=expected_decision_policy,
+            expected_game_id=(
+                f"{series_id}-{_arm}-s{_seed}-t{_seat}" if play_single is None else None
+            ),
         )
-        # A recorded failure stays censored (not replayed); an invalid exposure replays.
-        if _problem is None or _game.get("exposure") is None:
+        _exposure = _game.get("exposure")
+        if isinstance(_exposure, Mapping) and _exposure.get("game_id"):
+            _gid = str(_exposure["game_id"])
+            if _gid in _preloaded_game_ids and _preloaded_game_ids[_gid] != _key:
+                raise ValueError(f"Doppelte Spiel-ID {_gid} im Fortschritt (nicht fortsetzbar)")
+            _preloaded_game_ids[_gid] = _key
+        # A recorded failure stays censored (not replayed); an invalid
+        # exposure or a malformed failure record replays.
+        _failure = _game.get("failure_class")
+        if _problem is None or (_exposure is None and isinstance(_failure, str) and bool(_failure)):
             cache[_key] = _game
     seen_games: set[tuple[str, int, int]] = set(cache.keys())
     completed_pairs: set[tuple[int, int]] = {
@@ -1985,10 +2885,16 @@ def parallel_window_player(
         with lock:
             return cache[(arm, seed, seat)]
 
+    def _expected_game_key(arm: str, seed: int, seat: int) -> str | None:
+        task = planned_tasks.get((arm, seed, seat))
+        key = task.game_key if task is not None else None
+        return key if isinstance(key, str) and key else None
+
     return WindowPlayer(
         play,
         pool_holder,
         reuse_summary_fn=_baseline_reuse_summary if reuse_baseline else None,
+        expected_game_key_fn=_expected_game_key,
     )
 
 
@@ -2017,11 +2923,17 @@ def format_comparison(result: PairedComparison) -> str:
             if dci is not None and level is not None and alpha_used is not None
             else ""
         )
+        sign = result.get("seed_sign_test")
+        if sign is not None:
+            decision_ci_text = (
+                f"  seed sign test p {sign['p_value']:.6g} "
+                f"({sign['discordant']}/{sign['completed']} discordant seeds)"
+            )
         lines.append(
             f"win rate base {_fmt_rate(result['base_rate'])}  variant "
             f"{_fmt_rate(result['variant_rate'])}  difference {result['difference_pp']} pp "
             f"{ci95_text}{decision_ci_text}  (discordant {result['variant_only_wins']} : "
-            f"{result['baseline_only_wins']}, sign test p {result['sign_test_p_value']})"
+            f"{result['baseline_only_wins']}, descriptive pair sign test p {result['sign_test_p_value']})"
         )
     lines.append(
         f"seeds {len(result['seeds_completed'])}  pods {len(result['pods'])}  "
@@ -2037,6 +2949,13 @@ def format_comparison(result: PairedComparison) -> str:
         f"bridge_jar {', '.join(s[:12] for s in bridge_shas) or '-'}  "
         f"qualification {', '.join(qual_states) or '-'}  sealed {sealed_label}"
     )
+    acceptance = result.get("identity_acceptance")
+    if isinstance(acceptance, Mapping):
+        lines.append(
+            f"identity acceptance {acceptance.get('status')} "
+            f"eligible {acceptance.get('eligible_for_qualified_acceptance')} "
+            f"legacy {acceptance.get('legacy')}"
+        )
     lines += [f"WARNING {warning}" for warning in result["warnings"]]
     return "\n".join(lines)
 

@@ -262,9 +262,9 @@ async function exercise(language, firstFails) {
   state.universe.formEdited = true;
   assert.equal(locale.selectLanguage(next), unsaved[language], "still protect edited Universe");
   state.universe.formEdited = false;
-  state.strength.draft.fields.weight = 1;
-  assert.equal(locale.selectLanguage(next), unsaved[language], "still protect edited Strength");
-  state.strength.draft.fields = {};
+  select["strength-panel"] = {classList: {contains: (key) => key === "working"}};
+  assert.equal(locale.selectLanguage(next), unsaved[language], "wait for counted data refresh");
+  delete select["strength-panel"];
   assert.equal(locale.selectLanguage(next), null, "retry can reload after queue drains");
   assert.deepEqual([writes, reloads], [[["studio.workspace.language", next]], [true]]);
 }

@@ -6,7 +6,7 @@ import vm from "node:vm";
 const code = fs.readFileSync(
   new URL("../../src/commander_lab/studio/static/tam_protection.js", import.meta.url), "utf8");
 
-function setup(answer, api = async () => answer) {
+function setup(answer, api = async () => answer, copy = en => en) {
   const source = vm.runInNewContext(code + "\nStudioTamProtection", {URL, URLSearchParams});
   const h = (tag, props, ...children) => ({
     tag, props, children: children.filter(v => v !== null && v !== undefined),
@@ -18,7 +18,7 @@ function setup(answer, api = async () => answer) {
     : (node.textContent ?? node.children.map(contents).join(" "));
   let scope = {deck_id: "tam", branch: "main", revision_id: "R", draft_stamp: "", epoch: 0};
   let reads = 0;
-  const ui = source.mount({h, copy: en => en, scope: () => { reads++; return scope; }, live: () => true,
+  const ui = source.mount({h, copy, scope: () => { reads++; return scope; }, live: () => true,
     api});
   return {ui, body: () => contents(ui.tray), set: v => { scope = v; }, scopeReads: () => reads};
 }
@@ -122,4 +122,47 @@ test("a delayed rejection cannot refill a newer scope", async () => {
   pending[1].resolve({status: "empty_draft"});
   await new Promise(setImmediate);
   assert.match(body(), /no noncommander cards/);
+});
+
+test("row-scoped evidence omits unassessed names but preserves explicit negatives", async () => {
+  const unknown = {name: "Counterspell", quantity: 1, status: "unknown", facts: [],
+    negative_en: "", negative_de: ""};
+  const negative = {...unknown, name: "Crawlspace", status: "assessed_negative",
+    negative_en: "Player only", negative_de: "Nur Spieler"};
+  for (const de of [false, true]) {
+    const {ui, body} = setup({status: "available", total_copies: 2,
+      rows: [row("attacks", 0, 1, 2, [unknown, negative])]},
+      undefined, (en, german) => de ? german : en);
+    ui.tray.open = true; ui.tray.ontoggle(); await new Promise(r=>setTimeout(r,0));
+    const text = body();
+    assert.doesNotMatch(text, /Counterspell/);
+    assert.match(text, /Crawlspace/);
+    assert.match(text, de ? /Keine Antwort für diese Rolle/ : /Not an answer for this role/);
+    assert.match(text, de ? /Nur Spieler/ : /Player only/);
+    assert.match(text, de ? /Rolle hier ist unbekannt/ : /role here is unknown/);
+    assert.match(text, de ? /1 nicht geprüft/ : /1 unassessed/);
+  }
+});
+
+test("unknown protection category is never mislabeled as attacks", async () => {
+  const {ui, body} = setup({status: "available", rows: [row("future", 0, 0, 1)]});
+  ui.tray.open = true; ui.tray.ontoggle(); await new Promise(r=>setTimeout(r,0));
+  assert.doesNotMatch(body(), /Attacks on planeswalkers/);
+  assert.match(body(), /coverage is unknown/);
+});
+
+test("option counts use singular only for one documented copy in both locales", async () => {
+  const answer = {status: "available", total_copies: 4, positive_union_copies: 3,
+    commander_note_en: "", commander_note_de: "",
+    rows: [row("attacks", 0, 3, 4), row("removal", 2, 2, 4), row("recovery", 1, 1, 4)]};
+  for (const [copy, expected] of [
+    [en => en, ["0 documented options", "2 documented options", "1 documented option"]],
+    [(_, de) => de, ["0 belegte Möglichkeiten", "2 belegte Möglichkeiten", "1 belegte Möglichkeit"]],
+  ]) {
+    const {ui, body} = setup(answer, undefined, copy);
+    ui.tray.open = true;
+    ui.tray.ontoggle();
+    await new Promise(setImmediate);
+    for (const label of expected) assert.ok(body().includes(label + " · "), label);
+  }
 });

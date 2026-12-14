@@ -48,20 +48,74 @@ function anchors(page) {
     }),
   }));
 }
-async function withPage(browser, seats, viewport, exercise) {
+async function withPage(browser, seats, viewport, exercise, locale = "en-US") {
   const server = await start(staticDir, 0, seats, { decisions, pollMs: 200 });
-  const page = await browser.newPage({ viewport, colorScheme: seats === 6 ? "dark" : "light", reducedMotion: "reduce" });
+  const page = await browser.newPage({ viewport, locale, colorScheme: seats === 6 ? "dark" : "light", reducedMotion: "reduce" });
   page.on("pageerror", e => relevantPageErrors.push(String(e)));
   page.setDefaultTimeout(7500);
   try {
     await page.goto(`http://127.0.0.1:${server.address().port}/partie.html`);
-    await decision(page).waitFor();
+    if (seats === 4) await loc(page,"human-decision").waitFor();
+    else await decision(page).waitFor();
     await exercise(page, server);
   } finally {
     await page.close();
     server.closeAllConnections();
     server.close();
   }
+}
+
+async function seatDecision(page, server) {
+  // Synthetic server publishes active seat 1 and asks seat 0 for an answer.
+  const facts = await page.evaluate(() => {
+    const seat = i => document.querySelector('#table .seat[data-seat="' + i + '"]');
+    const read = () => ({
+      decision: [...document.querySelectorAll('#table .seat-plate .pill')]
+        .filter(el => el.textContent === "Your decision" && el.getClientRects().length)
+        .map(el => el.closest(".seat").dataset.seat),
+      active: [...document.querySelectorAll('#table .seat.active')].map(el => el.dataset.seat),
+      ring: seat(0).classList.contains("human-turn"),
+      wrong: /Your turn|It is your turn!/.test(seat(0).innerText),
+    });
+    const check = () => { renderPlayLiveCommand(); return read(); };
+    const initial = read();
+    const pending = state.pendingDecision;
+    const saved = {...state};
+    const suppressed = [];
+    for (const patch of [
+      {pendingDecisionId:"other"}, {pendingDecisionId:null, pendingDecision:{...pending,decision_id:null}},
+      {pollFailures:1}, {submitting:true}, {running:false}, {interactive:false},
+      {eliminatedSeats:[0]}, {humanSeats:[0,1],eliminatedSeats:[0]}, {humanSeats:[1]}, {index:0,frames:[{},{}]},
+      {ff:{...state.ff,on:true}}, {pendingDecision:{...pending,seat:1}},
+    ]) {
+      Object.assign(state, patch);
+      suppressed.push(check());
+      Object.assign(state, saved);
+    }
+    const restored = check();
+    const sample = active_player_id => {
+      const current = {...pending,decision_class:"priority",
+        pilot_state:{...pending.pilot_state,active_player_id}};
+      state.pendingDecision = current;
+      const frame = pilotStateToFrame(current);
+      const own = seatPanel(frame.players[0], frame);
+      return [own.classList.contains("active"),own.textContent.includes("Your decision"),
+        /Your turn|It is your turn!/.test(own.textContent)];
+    };
+    const unknown = sample(undefined), own = sample(pending.pilot_state.players[0].player_id);
+    Object.assign(state, saved);
+    return {initial,suppressed,restored,unknown,own};
+  });
+  assert.deepEqual(facts.initial, {decision:["0"],active:["1"],ring:true,wrong:false});
+  assert.deepEqual(facts.restored,facts.initial);
+  assert.deepEqual(facts.unknown,[false,true,false]);
+  assert.deepEqual(facts.own,[true,true,false]);
+  for (const row of facts.suppressed) {
+    assert.deepEqual(row.decision, []);
+    assert.deepEqual(row.active, ["1"]);
+    assert.equal(row.ring,false);
+  }
+  assert.equal(server.posts.length, 0);
 }
 
 async function nativeNavigation(page, server, viewport, label) {
@@ -200,6 +254,11 @@ async function staleAndDisconnected(page, server) {
   const browser = await chromium.launch(process.env.PLAY_2251_CHROMIUM ? { executablePath: process.env.PLAY_2251_CHROMIUM } : {});
   const cases = [];
   try {
+    for (const seats of [4, 6]) {
+      for (const locale of ["en-US", "de-DE"]) {
+        await withPage(browser, seats, {width:1920,height:1080}, seatDecision, locale);
+      }
+    }
     for (const seats of [5, 6]) {
       for (const [width, height] of [[1920, 1080], [2560, 1440]]) {
         const label = `${seats}-${width}x${height}`;

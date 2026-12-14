@@ -783,12 +783,19 @@ def _compare_decks(args: argparse.Namespace) -> int:
     import sys
     import time
 
+    from commander_lab.bridge_qualification import bridge_qualification
     from commander_lab.engine.rules.project import load_rules_deck_snapshot
 
     from . import paired_comparison, series_reservation
     from .games import games_folder
-    from .play import snapshot_deck_hash, snapshot_revision_id
-    from .simulations import BatchIdsExhausted
+    from .launch import bridge_jar_sha256
+    from .play import (
+        POLICY_VERSION,
+        header_pilot_fingerprint,
+        snapshot_deck_hash,
+        snapshot_revision_id,
+    )
+    from .simulations import BatchIdsExhausted, canonical_xmage_engine_pin
     from .store import studio_data_dir
 
     series_id = ""
@@ -844,6 +851,27 @@ def _compare_decks(args: argparse.Namespace) -> int:
             "base": snapshot_deck_hash(paths[0]),
             "variant": snapshot_deck_hash(paths[1]),
         }
+        # Opponent states and provenance are bound on this real engine
+        # path too (#2226 S3); absent evidence stays UNKNOWN in the result.
+        identity_kwargs: dict[str, object] = {
+            "expected_opponent_revision_ids": {
+                deck.deck_id: (
+                    snapshot_revision_id(deck) if getattr(deck, "source_path", None) else None
+                )
+                for deck in opponents
+            },
+            "expected_opponent_deck_hashes": {
+                deck.deck_id: snapshot_deck_hash(path)
+                for deck, path in zip(opponents, paths[2:], strict=True)
+            },
+            "expected_engine_commit": canonical_xmage_engine_pin(),
+            "expected_bridge_jar_sha256": (
+                bridge_jar_sha256(folder, engine.command) if engine is not None else None
+            ),
+            "expected_bridge_qualification_state": bridge_qualification().get("status"),
+            "expected_pilot": f"fp:{header_pilot_fingerprint()}",
+            "expected_decision_policy": POLICY_VERSION,
+        }
         record_audit = bool(getattr(args, "record_pilot_audit", False))
         reuse_base = bool(getattr(args, "reuse_baseline", False))
         play: paired_comparison.PairPlayer
@@ -868,6 +896,7 @@ def _compare_decks(args: argparse.Namespace) -> int:
                 reuse_baseline=reuse_base,
                 expected_revision_ids=expected_revision_ids,
                 expected_deck_hashes=expected_deck_hashes,
+                **identity_kwargs,  # type: ignore[arg-type]
             )
         else:
             play = paired_comparison.recorded_game_player(
@@ -892,6 +921,13 @@ def _compare_decks(args: argparse.Namespace) -> int:
                 opponent_ids=[deck.deck_id for deck in opponents],
                 expected_revision_ids=expected_revision_ids,
                 expected_deck_hashes=expected_deck_hashes,
+                series_id=series_id,
+                expected_game_keys=(
+                    play.expected_game_key
+                    if isinstance(play, paired_comparison.WindowPlayer)
+                    else None
+                ),
+                **identity_kwargs,  # type: ignore[arg-type]
                 audit_data_folder=folder if record_audit else None,
                 execution={
                     "series_id": series_id,

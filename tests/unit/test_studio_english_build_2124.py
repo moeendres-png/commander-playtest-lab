@@ -175,11 +175,19 @@ async function run(de) {
     assert.equal(path, "/api/cards/C1?" + StudioCommander.query + "&cohort=all");
     return detail;
   };
-  const open = eval(app.slice(app.indexOf("function closeModal("),
+  const start = app.indexOf("function missingInventoryNote(");
+  const end = app.indexOf("function wishlistBadge(", start);
+  assert.ok(start >= 0 && end > start);
+  const open = eval(app.slice(start, end) + app.slice(app.indexOf("function closeModal("),
     app.indexOf("function _strengthStatusText(")) + "\nopenCard");
+  await open({...card, in_collection:false, wishlist_candidate:true});
+  assert.match(text(box), de ? /Kein passender Sammlungseintrag\. Besitz unbekannt\./
+                             : /No matching collection entry\. Ownership unknown\./);
+  assert.doesNotMatch(text(box), /0 owned|0 im Besitz/);
   await open(card);
   const unknown = de ? "unbekannt" : "unknown";
   const summary = text(box);
+  assert.match(summary, de ? /Sammlung: 0 im Besitz, 0 frei/ : /Collection: 0 owned, 0 available/);
   assert.match(summary, de ? /Nutzung nach Quelle/ : /Usage by source/);
   assert.match(summary, /Independent marker/);
   assert.match(summary, de ? /Mitgebracht 20 Decks mit Karte 3/ : /Times brought 20 Decks running this card 3/);
@@ -269,3 +277,46 @@ async function run(de) {
 """
     )
     assert result == {"locales": 2}
+
+
+def test_usage_summary_never_passes_for_a_card_grade_or_invents_a_zero() -> None:
+    result = _node_result(
+        r"""
+const assert = require("node:assert/strict");
+const app = require("node:fs").readFileSync("app.js", "utf8");
+const h = (tag, props, ...children) => ({tag, props, children});
+const buildCopy = en => en, buildNum = String;
+const card = {card_id:"C1"};
+const state = {showTier:true, strength:{map:new Map()}};
+const section = (start, end) => {
+  const from = app.indexOf(start), to = app.indexOf(end, from);
+  assert.ok(from >= 0 && to > from, `missing app.js section: ${start} to ${end}`);
+  return app.slice(from, to);
+};
+const {mark, table, sort} = eval(
+  section("const sortValue =", "function filtered(") +
+  section("function usageIndex(", "// Count every active filter") +
+  "({mark:tierMark,table:cell,sort:sortValue})"
+);
+for (const [tier, index, expected] of [
+  ["S", 98, "98"], ["D", 0, "0"], ["U", 77, "Insufficient data"], ["N", null, "Not indexed"],
+  ["A", false, "unknown"], ["A", null, "unknown"], ["A", 101, "unknown"],
+  ["A", NaN, "unknown"], ["A", "45", "unknown"], ["?", 23, "unknown"]
+]) {
+  state.strength.map.set("C1", {tier, index});
+  const valid = expected === "98" || expected === "0";
+  const badge = mark(card, " corner");
+  assert.equal(badge.props.class, "usage-mark corner");
+  assert.equal(badge.children[0], valid ? "Usage " + expected : "Usage \u2013");
+  assert.ok(badge.props.title.endsWith(": " + expected));
+  assert.equal(table(card, "strength").children[0], expected);
+  assert.equal(sort(card, "strength"), valid ? index : null);
+}
+state.showTier = false;
+assert.equal(mark(card), null);
+state.strength.map.clear();
+assert.equal(table(card, "strength").children[0], "unknown");
+console.log(JSON.stringify({ok:true}));
+"""
+    )
+    assert result == {"ok": True}

@@ -21,6 +21,7 @@ import sqlite3
 from collections.abc import Mapping
 from pathlib import Path
 
+from . import paired_comparison
 from .experiment_plan import (
     EXPERIMENT_ID_PATTERN as EXPERIMENT_ID_PATTERN,
 )
@@ -279,6 +280,14 @@ def _entry(
         raw_seed_plan if isinstance(raw_seed_plan, dict) else {}, data_folder, raw
     )
     reports_decision = counts and seed_plan.get("run_mode") == "decide"
+    # Budget-bound plan units and identity acceptance (#2226): derived with
+    # the one builder; a stored result without acceptance is legacy UNKNOWN,
+    # never retroactively qualified.
+    plan_units = paired_comparison.stored_series_plan_units(raw)
+    stored_units = res.get("plan_units") if isinstance(res.get("plan_units"), list) else None
+    identity_acceptance = paired_comparison.read_stored_series_identity_acceptance(
+        raw, counts_as_result=counts
+    )
     return {
         "series_id": str(raw["series_id"]),
         "run_mode": seed_plan.get("run_mode"),
@@ -290,6 +299,10 @@ def _entry(
         "status_text": _STATUS_TEXT[status],
         "counts_as_result": counts,
         "pairs_planned": _as_int(raw.get("budget_pairs")),
+        "plan_units": plan_units,
+        "plan_units_match_result": (stored_units == plan_units) if stored_units else None,
+        "identity_acceptance": identity_acceptance,
+        "legacy_identity": bool(identity_acceptance.get("legacy")),
         "pairs_completed": done,
         "pairs_attempted": _as_int(raw.get("pairs_attempted")),
         "pairs_censored": _as_int(res.get("pairs_censored")) if counts else None,

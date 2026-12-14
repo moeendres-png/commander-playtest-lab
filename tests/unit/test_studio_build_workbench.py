@@ -70,6 +70,23 @@ def test_workbench_css_is_strictly_scoped_to_build_studio() -> None:
                 assert sel.startswith("body.build-studio"), f"unscoped selector: {sel}"
 
 
+def test_save_recovery_controls_escape_the_compact_status_ellipsis() -> None:
+    css = (STATIC / "workbench.css").read_text(encoding="utf-8")
+
+    # #2345: ordinary notices can truncate. A real 409 rendered both actions
+    # inside the same 190px clipping box, beyond the pointer hit area.
+    def rules(selector: str) -> str:
+        return css.split("body.build-studio " + selector + " {", 1)[1].split("}", 1)[0]
+
+    assert "overflow: hidden" in rules("#save-state")
+    for selector in ("#top:has(#save-state button)", ".top-status:has(#save-state button)"):
+        assert "flex-wrap: wrap" in rules(selector)
+    recovery = rules("#save-state:has(button)")
+    assert "overflow: visible" in recovery and "max-width: 100%" in recovery
+    assert "display: flex" in recovery and "flex-wrap: wrap" in recovery
+    assert "white-space: normal" in rules("#top #save-state button")
+
+
 def test_workbench_layout_places_pool_splitter_and_deck_explicitly() -> None:
     css = (STATIC / "workbench.css").read_text(encoding="utf-8")
     # explicit columns, so hiding the pool in "Analysieren" never shifts the deck into column 1
@@ -205,3 +222,22 @@ def test_workbench_text_is_never_set_as_html() -> None:
     bench = (STATIC / "workbench.js").read_text(encoding="utf-8")
     assert "innerHTML" not in bench and "insertAdjacentHTML" not in bench
     assert "localStorage" not in bench  # remembered view settings go through StudioUI only
+
+
+def test_live_build_navigation_has_one_route_per_view_and_no_synthetic_actions() -> None:
+    result = _node_json(
+        """
+const W = require('./workbench.js');
+const views = Object.entries(W.TAB_INFO).map(([key,[icon,hint]]) => ({key,label:key,hint}));
+const keys = (rows,query) => W.routeGroups(rows,query).flatMap(([,items])=>items.map(v=>v.key));
+console.log(JSON.stringify([
+  keys(views,"").sort(),Object.keys(W.TAB_INFO).sort(),keys(views,"LANDS numbers"),
+  keys(views.filter(v=>v.key!=="sim"),"simulation"),keys([],""),keys(views,"not a real command"),
+]));
+"""
+    )
+    assert isinstance(result, list)
+    actual, expected, searched, missing, empty, unmatched = result
+    assert actual == expected
+    assert searched == ["numbers"]
+    assert missing == empty == unmatched == []

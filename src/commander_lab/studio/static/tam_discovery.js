@@ -105,7 +105,7 @@ const StudioTamDiscovery = (() => {
       else if (zero)
         parts.push(`${label(zero)}: 0/${zero.total} ${copy("decks (recorded zero)", "Decks (erfasste Null)")}`);
       else if (unattested)
-        parts.push(`${label(unattested)}: ${unattested.n}/${unattested.total} ${copy("decks (unattested; excluded from ordering)", "Decks (nicht attestiert; nicht für Sortierung verwendet)")}`);
+        parts.push(`${label(unattested)}: ${copy("Unknown (unattested; excluded from ordering)", "Unbekannt (nicht attestiert; nicht für Sortierung verwendet)")}`);
       else if (thin)
         parts.push(`${label(thin)}: ${thin.n}/${thin.total} ${copy("decks (thin sample; excluded from ordering)", "Decks (dünne Datenbasis; nicht für Sortierung verwendet)")}`);
       else if (singleton)
@@ -147,7 +147,7 @@ const StudioTamDiscovery = (() => {
           prior.selected && prior.bracket === row.bracket && prior.source === row.source &&
           prior.n === row.n && prior.total === row.total && prior.snapshot_ref === row.snapshot_ref);
       const eligibility = used ? copy("Used for ordering", "Für Sortierung verwendet") : winner
-        ? copy("Top qualifying bracket for Evidence first", "Stärkster zulässiger Bracket-Beleg für Evidenz zuerst")
+        ? copy("Ordering input if Evidence first is selected", "Sortiergrundlage bei Auswahl von Evidenz zuerst")
         : copy("Eligible, not used", "Zulässig, nicht verwendet");
       const reason = row.reason === "eligible" ? eligibility
         : Object.hasOwn(cohortReasons, row.reason) ? copy(...cohortReasons[row.reason]) : "";
@@ -170,12 +170,59 @@ const StudioTamDiscovery = (() => {
     if (!rows.length && !guides.length) return null;
     return h("section", {},
       h("h5", {}, copy("Evidence-order sources", "Quellen zur Evidenzsortierung")),
+      rows.length ? h("p", {class: "muted"}, copy(
+        "Each count uses its own source and denominator. Brackets describe deck lists, not card strength. These counts do not filter by strategy, card role or table size.",
+        "Jede Angabe hat ihre eigene Quelle und ihren eigenen Nenner. Brackets beschreiben Decklisten, keine Kartenstärke. Die Zahlen sind nicht nach Strategie, Kartenrolle oder Tischgröße gefiltert.")) : null,
+      bracketBreakdown(h, view),
       rows.length ? h("ul", {class: "tam-usage-list"}, ...rows) : null,
       guides.length ? h("ul", {class: "tam-usage-list"}, ...guides) : null,
       view.guide_recommended ? h("p", {class: "muted"}, listedEvidence?.guide_recommended
         ? copy("Guide credit applied once.", "Guide-Bonus einmal berücksichtigt.")
         : copy("Guide credit counts once in Evidence first.", "Bei Evidenz zuerst zählt der Guide-Bonus einmal.")) : null,
       view.guide_conflict ? h("p", {class: "muted"}, copy("No credit for conflicting citations.", "Kein Bonus bei widersprüchlichem Beleg.")) : null);
+  }
+
+  // Only the server's attested, selected EDHREC observations. Never infer a
+  // rate from a nominal denominator, another source, or a guide mention.
+  function bracketBreakdown(h, view) {
+    if (view.available !== true || !view.cohorts.some(row => row.source === "edhrec")) return null;
+    const unknown = copy("Unknown", "Unbekannt");
+    const rows = [3, 4, 5].map(bracket => {
+      const matches = view.cohorts.filter(row => row.source === "edhrec" && row.bracket === bracket);
+      const row = matches.length === 1 ? matches[0] : null;
+      let text = unknown;
+      if (row?.selected === true && row.attested === true && row.status === "recorded" &&
+          Number.isSafeInteger(row.total) && row.total > 0 &&
+          Number.isSafeInteger(row.n) && row.n >= 0 && row.n <= row.total &&
+          typeof row.snapshot_ref === "string" && /^[0-9a-f]{16}$/.test(row.snapshot_ref) &&
+          typeof row.snapshot_date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(row.snapshot_date) &&
+          Number.isFinite(Date.parse(row.snapshot_date)) &&
+          new Date(row.snapshot_date).toISOString().slice(0, 10) === row.snapshot_date) {
+        const {n, total, reason, snapshot_date} = row;
+        if (total < 20 && reason === "thin_cohort") {
+          text = copy("Thin sample", "Dünne Datenbasis") + ` · N=${total} · ${snapshot_date}`;
+        } else if (total >= 20 && n === 1 && reason === "singleton") {
+          text = copy("Recorded once", "Einmal erfasst") + ` · 1/${total} · ${snapshot_date}`;
+        } else if (total >= 20 && n === 0 && reason === "recorded_zero") {
+          text = copy("Recorded zero", "Erfasste Null") + ` · 0/${total} · ${snapshot_date}`;
+        } else if (total >= 20 && n >= 2 && reason === "eligible") {
+          const rate = StudioUI.withWorkspacePresentation(() => {
+            const share = n / total;
+            if (share < 0.0005) return "<" + StudioUI.pct(0.001, 1);
+            if (share >= 0.9995 && n < total) return ">" + StudioUI.pct(0.999, 1);
+            return StudioUI.pct(share, 1);
+          });
+          text = `${n}/${total} · ${rate} · ${snapshot_date}`;
+        }
+      }
+      return h("li", {}, h("strong", {}, `B${bracket} `), text);
+    });
+    return h("details", {class: "tam-dc-sub"},
+      h("summary", {}, copy("EDHREC · share of Tam decks by bracket", "EDHREC · Anteil an Tam-Decks je Bracket")),
+      h("ul", {class: "tam-usage-list"}, ...rows),
+      h("p", {class: "muted"}, copy(
+        "Lists, not games. A missing entry does not mean zero. These data cannot show which cards appear together.",
+        "Listen, keine Partien. Ein fehlender Eintrag bedeutet nicht null. Welche Karten gemeinsam vorkommen, zeigen diese Daten nicht.")));
   }
 
   function walkerFitNote(h, fit) {
@@ -240,6 +287,14 @@ const StudioTamDiscovery = (() => {
     const clear = h("button", {type: "button", class: "small", hidden: true,
       onclick: () => { facet.value = "all"; phrase.value = ""; owned.checked = false; apply(); phrase.focus(); }},
       copy("Clear filters", "Filter zurücksetzen"));
+    const broaden = h("button", {type: "button", class: "small", hidden: true,
+      onclick: () => {
+        if (!shownScope || !sameScope(shownScope) || !live()) { recheck(); return; }
+        group.value = "catalog";
+        owned.checked = false;
+        apply();
+        phrase.focus();
+      }}, copy("Search all card names, including unowned", "Alle Kartennamen durchsuchen, auch ohne Besitz"));
     const walkerCatalog = h("p", {id: "tam-walker-catalog-note", class: "muted"}, copy(
       "Local Commander-legal catalog, including cards without guide evidence. This shortcut clears the search but keeps your ownership filter.",
       "Lokaler Commander-legaler Katalog. Karten ohne Guide sind dabei. Diese Auswahl leert die Suche, der Besitzfilter bleibt unverändert."));
@@ -284,7 +339,7 @@ const StudioTamDiscovery = (() => {
           h("div", {class: "tam-results-toolbar"},
             h("h3", {}, copy("Cards", "Karten")),
             h("div", {class: "tam-pager", role: "group", "aria-label": copy("Result pages", "Ergebnisseiten")}, prev, next)),
-          status, orderNote, evidenceNote, fitShortlist, resultsPane, clear),
+          status, orderNote, evidenceNote, fitShortlist, resultsPane, broaden, clear),
         inspector),
       h("div", {class: "tam-picker-footer"}, tips, h("p", {class: "muted"}, copy(
         "Opponent wording is not measured 6–8-player performance.",
@@ -326,7 +381,7 @@ const StudioTamDiscovery = (() => {
       if (!shownScope || sameScope(shownScope)) return;
       const focused = document.activeElement;
       const refocus = live() && (selected.contains(focused) || results.contains(focused) ||
-        fitShortlist.contains(focused) || focused === prev || focused === next);
+        fitShortlist.contains(focused) || focused === broaden || focused === prev || focused === next);
       shownScope = null;
       ++serial;
       ++selection;
@@ -335,7 +390,7 @@ const StudioTamDiscovery = (() => {
       emptySelection();
       retireFitShortlist();
       results.replaceChildren();
-      clear.hidden = orderNote.hidden = evidenceNote.hidden = true;
+      broaden.hidden = clear.hidden = orderNote.hidden = evidenceNote.hidden = true;
       // Retire stale action anchors before the shortlist restores focus.
       selectionChanged();
       status.textContent = copy("The variant changed. Reopen the card picker.",
@@ -469,13 +524,13 @@ const StudioTamDiscovery = (() => {
       ++selection;
       shownScope = before;
       nextOffset = null;
-      if (document.activeElement === prev || document.activeElement === next) phrase.focus();
+      if ([prev, next, broaden].includes(document.activeElement)) phrase.focus();
       prev.disabled = next.disabled = true;
       emptySelection();
       retireFitShortlist();
       results.replaceChildren();
       resultsPane.scrollTop = 0;
-      clear.hidden = orderNote.hidden = evidenceNote.hidden = true;
+      broaden.hidden = clear.hidden = orderNote.hidden = evidenceNote.hidden = true;
       selectionChanged();
       if (!before || !live()) {
         status.textContent = unavailable();
@@ -523,7 +578,11 @@ const StudioTamDiscovery = (() => {
               item.evidence ? h("p", {class: "tam-result-meta muted"}, evidenceText(item.evidence)) : "");
           }));
         } else {
-          status.textContent = copy("No matches in the checked catalog.", "Keine Treffer im geprüften Katalog.");
+          const filtered = requested.group !== "catalog" || requested.owned;
+          status.textContent = filtered
+            ? copy("No matches with the current filters.", "Keine Treffer mit den aktuellen Filtern.")
+            : copy("No matches in the checked portion of the imported catalog.", "Keine Treffer im geprüften Teil des importierten Katalogs.");
+          broaden.hidden = !filtered;
           clear.hidden = facet.value === "all" && !phrase.value.trim() && !owned.checked;
         }
         if (answer.limited) status.textContent += " " + copy("Coverage is limited.", "Die Abdeckung ist begrenzt.");

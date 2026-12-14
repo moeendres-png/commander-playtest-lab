@@ -17,7 +17,7 @@ function sourceBetween(source, first, last) {
 function fixture({ missing = false, foreignCommander = false, defer = false, virtualCommander = null, selectedCommanderIds = ["c"], wireCommanderIds = null } = {}) {
   const production = [
     sourceBetween(app, "function entries()", "let saveTimer"),
-    sourceBetween(app, "function renderSaveState()", "function changed()"),
+    sourceBetween(app, "function renderSaveState()", "let syncQueue ="),
     sourceBetween(app, "let syncQueue =", "// Another page"),
     sourceBetween(app, "async function adoptForeignDraft()", 'document.addEventListener("visibilitychange"'),
     sourceBetween(app, "function loadEnded()", "function loadRefused("),
@@ -73,17 +73,23 @@ function fixture({ missing = false, foreignCommander = false, defer = false, vir
     const api = async (path, method, data) => {
       if (path === "/api/revisions/r1") return { cards };
       if (path.includes("play-notes")) return [];
-      if (path === "/api/check") return { issues: [], shape: {} };
+      if (path === "/api/check") return { issues: [], roles: {}, shape: { lands: 0, creatures: 0,
+        types: {}, pips: {}, mana_sources: {}, curve: Object.fromEntries([...Array(8).keys()].map(i => [i, 0])) } };
       if (method === "PUT") {
         puts.push(data);
+        if (rejectNextPut) {
+          rejectNextPut = false;
+          throw Object.assign(new Error("draft unavailable"), { status: 503 });
+        }
         if (data.expected_updated_at !== serverStamp) throw Object.assign(new Error("conflict"), { status: 409 });
         if (deferPut) {
           deferPut = false;
           await new Promise((resolve) => { finishPut = resolve; });
         }
+        if (receipt !== undefined) return receipt;
         persistedCards = data.cards;
-        serverStamp = "new-stamp";
-        return { updated_at: serverStamp };
+        serverStamp = serverStamp === "new-stamp" ? "later-stamp" : "new-stamp";
+        return { saved: true, updated_at: serverStamp };
       }
       if (path.endsWith("/draft")) {
         const response = { draft: { base_revision_id: "r1", updated_at: serverStamp, cards: persistedCards } };
@@ -119,6 +125,9 @@ function fixture({ missing = false, foreignCommander = false, defer = false, vir
       if (state.tab === "state") renderOverview(body);
     }
     const renderAll = renderDeck;
+    // Edits use production changed(); tests flush explicitly instead of waiting 500ms.
+    let saveTimer = 0, rejectNextPut = false, receipt;
+    const setTimeout = () => 1, clearTimeout = () => {};
   `;
   return new Function("missing", "foreignCommander", "defer", "virtualCommander", "selectedCommanderIds", "wireCommanderIds", harness + production + `
     return {
@@ -149,13 +158,20 @@ function fixture({ missing = false, foreignCommander = false, defer = false, vir
       },
       sourceCards: () => [...cards],
       holdNextPut() { deferPut = true; },
+      rejectPut() { rejectNextPut = true; },
+      notice: () => save.textContent,
+      saved: () => state.savedSeq,
+      receipt(value) { receipt = value; },
+      move(field) {
+        if (field === "epoch") loadSeq += 1;
+        else state[field] = "changed";
+      },
+      failedLoad() { loadFailed = true; renderSaveState(); return text(save); },
       finishPut: () => finishPut(),
       pending: () => state.needsDraftPut,
       edit(quantity = 2) {
-        state.changeSeq += 1;
-        state.needsDraftPut = true;
         state.list.set("f", quantity);
-        renderDeck();
+        changed();
       },
       flush: () => syncDraftNow(),
     };
@@ -437,6 +453,7 @@ test("an edit made during a successful draft PUT stays pending until saved separ
   f.finishPut();
   await first;
   assert.equal(f.pending(), true);
+  assert.equal(f.notice(), "Draft not saved yet");
   assert.deepEqual(f.main(), [["f", 3]]);
   assert.equal(f.puts[0].cards.find((card) => card.card_id === "f").quantity, 2);
 
@@ -445,4 +462,214 @@ test("an edit made during a successful draft PUT stays pending until saved separ
   assert.equal(f.puts.length, 2);
   assert.equal(f.puts[1].expected_updated_at, "new-stamp");
   assert.equal(f.puts[1].cards.find((card) => card.card_id === "f").quantity, 3);
+});
+
+test("an edit revokes draft confirmation immediately and a failed PUT cannot restore it", async () => {
+  const f = fixture();
+  await f.load();
+  assert.match(f.notice(), /^Draft saved/);
+  f.edit(2);
+  assert.equal(f.notice(), "Draft not saved yet");
+  f.rejectPut();
+  await assert.rejects(() => f.flush(), /draft unavailable/);
+  assert.equal(f.notice(), "Draft not saved yet");
+  assert.equal(f.stamp(), "start-stamp");
+  f.edit(3);
+  await f.flush();
+  assert.equal(f.stamp(), "new-stamp");
+  assert.match(f.notice(), /^Draft saved/);
+});
+
+test("a malformed 2xx cannot confirm the edit, advance savedSeq or replace the CAS stamp", async () => {
+  for (const invalid of [null, {}, {updated_at:"next"}, {saved:false, updated_at:"next"},
+    {saved:1, updated_at:"next"}, {saved:true}, {saved:true, updated_at:123},
+    {saved:true, updated_at:" "}, {saved:true, updated_at:"start-stamp"},
+    {saved:true, updated_at:" start-stamp "}]) {
+    const f = fixture();
+    await f.load();
+    const before = f.saved();
+    f.edit(2);
+    f.receipt(invalid);
+    await assert.rejects(() => f.flush(), /Draft save not confirmed/);
+    assert.equal(f.saved(), before);
+    assert.equal(f.pending(), true);
+    assert.equal(f.notice(), "Draft not saved yet");
+    assert.equal(f.stamp(), "start-stamp");
+    assert.match(f.failedLoad(), /Draft not saved yet/);
+    assert.doesNotMatch(f.failedLoad(), /Changes are still saved/);
+    f.receipt(undefined);
+    await f.flush();
+    assert.equal(f.puts[1].expected_updated_at, "start-stamp");
+    assert.equal(f.stamp(), "new-stamp");
+    assert.equal(f.pending(), false);
+    assert.equal(f.saved(), before + 1);
+  }
+});
+
+test("late acknowledgement cannot acquire authority in a different draft context", async () => {
+  for (const field of ["deckId", "branch", "baseRevision", "draftUpdatedAt", "epoch"]) {
+    const f = fixture();
+    await f.load();
+    f.edit(2);
+    f.holdNextPut();
+    const pending = f.flush();
+    await settle();
+    f.move(field);
+    const before = [f.stamp(), f.saved(), f.notice()];
+    f.finishPut();
+    await pending;
+    assert.deepEqual([f.stamp(), f.saved(), f.notice()], before, field);
+    assert.equal(f.pending(), true);
+  }
+});
+
+test("exact-list colour coverage explains unknowns without suppressing measured zeroes", async () => {
+  for (const german of [false, true]) {
+    const render = async (mana, complete = true) => {
+      const ui = new Function(diagnostic + "\nreturn StudioChulaneDiagnostics;")();
+      const scope = { kind: "draft", deck_id: "chulane", branch: "main", draft_stamp: "a" };
+      const h = (tag, props, ...children) => ({
+        children, replaceChildren(...items) { this.children = items; },
+      });
+      const text = node => node?.children ? text(node.children)
+        : Array.isArray(node) ? node.map(text).join(" ") : String(node ?? "");
+      let section;
+      ui.mount({ append(el) { section = el; } }, {
+        h, german, scope: () => scope, isCurrent: () => true,
+        api: async () => ({ scope, coverage: { complete }, mana }),
+      });
+      await settle();
+      return text(section);
+    };
+    const mana = {
+      lands_search: 1, lands_search_unknown: 0, modal_land_backs: 0, lands_unknown_colours: 0,
+      land_drops: [{ turn: 1, draws: 8, p_at_least: 0.75 }],
+      colour_requirements: [{ requirement: "G", turns: [{ turn: 1, p_colours_given_lands: null }] }],
+    };
+    const label = german ? "Suchländer: 1" : "Search lands: 1";
+    const note = await render(mana);
+    assert.ok(note.includes(label));
+    assert.match(note, /75 %/);
+    assert.doesNotMatch(note, /T1 |: 0\b/);
+    assert.ok(!(await render(mana, false)).includes(label));
+    const shortDraft = await render({ ...mana, lands: 1, lands_search: 0,
+      land_drops: [{ turn: 1, draws: 8, p_at_least: null }] });
+    assert.match(shortDraft, german ? /kein Ergebnis unter der Mindestland-Bedingung/ : /no conditional result/);
+    const landless = await render({ ...mana, lands: 0, lands_search: 0, modal_land_backs: 1,
+      land_drops: [{ turn: 1, draws: 8, p_at_least: 0 }] });
+    assert.match(landless, german ? /Land-Rückseiten: 1/ : /land backs: 1/);
+    assert.match(landless, german ? /0 %.*Ohne Land-Vorderseiten/ : /0 %.*with no land fronts/);
+    assert.match(await render({ ...mana, unknown_type: 2 }), german ? /Typ: 2/ : /type: 2/);
+    assert.match(await render({ ...mana, lands_search: null, modal_land_backs: 1 }),
+      german ? /Land-Rückseiten: 1/ : /land backs: 1/);
+    mana.colour_requirements[0].turns.push({ turn: 2, p_colours_given_lands: 0 });
+    assert.match(await render(mana), german ? /T1 unbekannt · T2 0 %/ : /T1 unknown · T2 0 %/);
+  }
+});
+
+test("manual same-deck A/B: bind B's hash, reject stale replies, keep private export scoped", async () => {
+  for (const german of [false, true]) {
+    const decks = [
+        { deck_id: "foreign", branches: [{ branch: "no", revision_id: "other" }] },
+        { deck_id: "chulane", branches: [{ branch: "a", revision_id: "chulane@aaaaaaaaaaaaaaaa" },
+          { branch: "b", revision_id: "chulane@bbbbbbbbbbbbbbbb" }] },
+      ];
+    const ui = new Function("state", diagnostic + "\nreturn StudioChulaneDiagnostics;")({ decks });
+    const nodes = [];
+    function h(tag, props, ...children) {
+      const node = {
+        tag, ...props, children: children.flat(),
+        replaceChildren(...items) { this.children = items.flat(); },
+        append(item) { this.children.push(item); },
+        replaceWith(item) { this.replacement = item; },
+        focus() { this.focused = true; },
+      };
+      nodes.push(node);
+      return node;
+    }
+    const current = { kind: "draft", deck_id: "chulane", branch: "main", draft_stamp: "now",
+      revision_id: "chulane@0" };
+    const digest = "b".repeat(64);
+    const pending = [];
+    const api = async (path, method, body) => {
+      assert.equal(path, "/api/chulane-diagnostics");
+      assert.equal(method, "POST");
+      if (!body.compare) return { scope: current, deck_hash: digest };
+      const { compare, ...scope } = body;
+      assert.deepEqual(compare, { ...current, expected_hash: digest });
+      return new Promise((resolve, reject) => pending.push({ resolve, reject, scope, compare }));
+    };
+    ui.mount(h("div", {}), { h, german, api, isCurrent: () => true, scope: () => current });
+    await new Promise(resolve => setImmediate(resolve));
+    const pick = nodes.find(n => n.id === "chulane-baseline");
+    const status = nodes.find(n => n.role === "status");
+    const result = nodes[nodes.indexOf(status) + 1];
+    assert.equal(pick.children.length, 3);
+    const choose = index => { pick.value = pick.children[index].value; return pick.onchange(); };
+    function reply(item, extra = {}) {
+      item.resolve({ scope: item.scope, deck_hash: "a".repeat(64),
+        compare: { scope: item.compare, deck_hash: digest, identical: false,
+          slot_deltas: [{ zone: "main", name: "Forest", quantity_a: 15, quantity_b: 16, delta: 1 }],
+          ...extra } });
+    }
+    const old = choose(1), middle = choose(2), latest = choose(1);
+    reply(pending[2]);
+    await latest;
+    assert.ok(result.children.some(n => n.tag === "button"));
+    pending[1].reject(new Error("stale"));
+    reply(pending[0], { scope: current });
+    await Promise.all([old, middle]);
+    assert.match(status.textContent, /: 1$/);
+    for (const bad of [{ deck_hash: "c".repeat(64) }, { scope: current }, null]) {
+      const request = choose(1);
+      assert.equal(result.children.length, 0);
+      if (bad) reply(pending.at(-1), bad);
+      else pending.at(-1).reject(new Error("409"));
+      await request;
+      assert.match(status.textContent, /unavailable|nicht verfügbar/);
+      assert.equal(result.children.length, 0);
+    }
+    const cancelled = choose(2);
+    await choose(0);
+    reply(pending.at(-1));
+    await cancelled;
+    assert.equal(status.textContent, "");
+    assert.equal(result.children.length, 0);
+  }
+});
+
+test("manual ramp comparison uses the confirmed response only, with no subsequent requests", async () => {
+  for (const german of [false, true]) {
+    const ui = new Function(diagnostic + "\nreturn StudioChulaneDiagnostics;")();
+    const nodes = [];
+    function h(tag, props, ...children) {
+      const node = { tag, ...props, children: children.flat(), replaceChildren(...items) {
+        this.children = items.flat();
+      }, append(item) { this.children.push(item); } };
+      nodes.push(node);
+      return node;
+    }
+    const scope = { kind: "draft", deck_id: "one", branch: "main", draft_stamp: "now" };
+    const source = { name: "One", card_id: "one", oracle_text: "Printed text", available_lower_bound: 1 };
+    const requests = [];
+    const api = async (...args) => {
+      requests.push(args);
+      return { scope, ramp_options: { sources: [source], options: [{ ...source, name: "Two", card_id: "two" }] } };
+    };
+    const root = h("div", {});
+    ui.mount(root, { h, german, api, isCurrent: () => true, scope: () => scope });
+    await new Promise(resolve => setImmediate(resolve));
+    const select = nodes.find(n => n.id === "ramp-available");
+    const result = nodes.find(n => n.children.includes(select) && n.tag === "label");
+    const status = nodes.find(n => n.children.includes(result)).children[1];
+    select.value = "two";
+    select.onchange();
+    assert.match(status.textContent, /Two.*Printed text/);
+    select.value = "";
+    select.onchange();
+    assert.equal(status.textContent, "");
+    assert.deepEqual(requests, [["/api/chulane-diagnostics", "POST", scope]]);
+    ui.invalidate(root.children[0], { h, german });
+    assert.equal(root.children[0].children.length, 2);
+  }
 });

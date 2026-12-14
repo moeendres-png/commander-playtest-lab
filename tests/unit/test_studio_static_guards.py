@@ -472,7 +472,7 @@ def test_the_tier_page_knows_no_rubric_v1_simulation_or_conversion_component() -
     # it as a control, component, or rating input.
     tier = source_by_file["tierliste.js"]
     start = tier.index("function strengthNotice(text)")
-    end = tier.index("// Tier header", start)
+    end = tier.index("// Summary header", start)
     source_by_file["tierliste.js"] = tier[:start] + tier[end:]
     for token in (
         "block-subjective",
@@ -833,38 +833,19 @@ def test_tierliste_ux_batch_1_contract() -> None:
         assert raw_label not in js, raw_label
     assert "keine echte oracle_id" not in js and "lack Oracle IDs" in js
     assert "typeLabel(group)" in js and 'Artifact: tierCopy("Artifact", "Artefakt")' in js
-    # the quick toggle is a view mode: it must not send rank_group to the server any more
-    assert "rank_group: group" not in js and 'data-rank-group="function"' in html
-    assert "role_ranks" in js and "Role rank" in js
+    # no tier/role-rank comparison toggle remains, and legacy rank fields are never read
+    assert "rank_group: group" not in js and "data-rank-group" not in html
+    assert "role_ranks" not in js and "Role rank" not in js
     for forbidden in ("innerHTML", "style=", 'setAttribute("style"', ".toFixed("):
         assert forbidden not in js and forbidden not in html, forbidden
 
 
-def test_why_box_split_is_only_shown_when_it_adds_up() -> None:
-    """P2 of the UX batch 1 review: the split of the index into points and percentages ("Warum hier?")
-    runs the real function from tierliste.js. A low index (0,2) gets no percentage split, a high one
-    (80,6) does and its rounded percentages add up to 100 +- 1."""
+def test_why_box_has_no_index_split_left() -> None:
+    """The why box shows counted n/N only: no index split into points/percentages."""
     source = (STATIC / "tierliste.js").read_text(encoding="utf-8")
-    start = source.index("function indexShares(item) {")
-    end = source.index('// "Warum hier?"', start)
-    script = (
-        f"eval({json.dumps(source[start:end])} + ';globalThis.indexShares = indexShares;');"
-        "const comp = (component, weight, percentile) => ({component, label: component, weight, percentile});"
-        "const item = (parts) => { const total = parts.reduce((s, p) => s + p[1], 0);"
-        "  const index = Math.round(10 * parts.reduce((s, p) => s + 100 * p[1] * p[2] / total, 0)) / 10;"
-        "  return {index, components: parts.map((p) => comp(...p))}; };"
-        "const low = item([['edhrec', 1, 0.0082], ['deck', 4, 0.0007], ['tour', 0.5, 0.0054], ['combos', 0.5, 0], ['lift', 1, 0.0006]]);"
-        "const high = item([['deck', 4, 1], ['tuned', 1.5, 1], ['lift', 1, 0], ['slope', 1, 0.06], ['glob', 1, 1], ['tour', 0.5, 0.99], ['theme', 0.5, 0.99], ['combos', 0.5, 1]]);"
-        "const a = indexShares(low), b = indexShares(high);"
-        "console.log(JSON.stringify({lowIndex: low.index, lowDetail: a === null ? null : a.detail,"
-        "  highIndex: high.index, highDetail: b.detail,"
-        "  highSum: b.shown.reduce((s, r) => s + Math.round(r.percent), 0) + Math.round(b.restPercent)}));"
-    )
-    result = _node_json(script)
-    assert isinstance(result, dict)
-    assert result["lowIndex"] < 5 and result["lowDetail"] is False
-    assert result["highIndex"] > 70 and result["highDetail"] is True
-    assert 99 <= result["highSum"] <= 101
+    for token in ("indexShares", "percentOrUnder", "Contribution to the index"):
+        assert token not in source, token
+    assert "function whyBox(card" in source and "usageCounts(item)" in source
 
 
 def _ui_helpers_prelude() -> str:
@@ -885,41 +866,6 @@ def _ui_helpers_prelude() -> str:
 def _tier_locale_prelude(js: str) -> str:
     """Load the real locale helper before rendering isolated Tier List code."""
     return js[js.index("const tierIsGerman") : js.index("const COMMANDER")]
-
-
-def test_why_box_names_the_further_signals_and_never_shows_zero_percent() -> None:
-    """P3 of #1494: a positive share that rounds to 0 % is shown as "Under 1%", the number of
-    further signals is named, and a top row under 1 % switches the percentages off. Rewritten in
-    Q1-b3 (#1678): it ran on the prelude of the removed overall rating; it now cuts out only the
-    real ``percentOrUnder`` and ``indexShares`` of tierliste.js."""
-    js = (STATIC / "tierliste.js").read_text(encoding="utf-8")
-    nf_line = next(line for line in js.splitlines() if line.startswith("const nf = "))
-    start = js.index("function percentOrUnder(percent) {")
-    shares = js[start : js.index('// "Warum hier?"', start)]
-    assert "function indexShares(item) {" in shares
-    script = (
-        _ui_helpers_prelude()
-        + _tier_locale_prelude(js)
-        + nf_line
-        + "\n"
-        + shares
-        + """
-const comp = (component, weight, percentile) => ({component, label: component, weight, percentile});
-const item = (parts) => { const total = parts.reduce((s, p) => s + p[1], 0);
-  const index = Math.round(10 * parts.reduce((s, p) => s + 100 * p[1] * p[2] / total, 0)) / 10;
-  return {index, components: parts.map((p) => comp(...p))}; };
-const tail = indexShares(item([['deck', 4, 1], ['tuned', 1.5, 1], ['glob', 1, 1], ['lift', 1, 0.001], ['tour', 0.5, 0.001]]));
-const spread = indexShares(item([['a', 1, 0.9], ['b', 1, 0.8], ['c', 1, 0.7], ['d', 1, 0.6]]));
-console.log(JSON.stringify({tailDetail: tail.detail, tailCount: tail.restCount, tailRest: percentOrUnder(tail.restPercent),
-  spreadCount: spread.restCount, spreadRest: percentOrUnder(spread.restPercent)}));
-"""
-    )
-    result = _node_json(script)
-    assert isinstance(result, dict)
-    assert result["tailDetail"] is True and result["tailCount"] == 2
-    assert result["tailRest"] == "Under 1%" and "0%" not in result["tailRest"]
-    assert result["spreadCount"] == 1 and result["spreadRest"] != "Under 1%"
-    assert "percentOrUnder(shares.restPercent)" in js and "${nf(shares.restCount)}" in js
 
 
 def test_the_tierliste_has_no_overall_rating_left() -> None:
@@ -960,7 +906,7 @@ def test_the_tierliste_has_no_overall_rating_left() -> None:
     sort_keys = re.findall(r'^\s*\["([^"]+)",', sorts, flags=re.MULTILINE)
     # Usage is counted n/N only: no strength/confidence sort keys (Block 3, #2108).
     assert "strength" not in sort_keys and "confidence" not in sort_keys
-    assert "spread" in sort_keys and "rolerank" in sort_keys and len(sort_keys) >= 10
+    assert "spread" in sort_keys and "rolerank" not in sort_keys and len(sort_keys) >= 9
     for key in sort_keys:
         for token in ("understanding", "kartenverst", "urteil", "rubric", "judgement"):
             assert token not in key.casefold(), key
@@ -1104,7 +1050,7 @@ def test_the_tierliste_shows_exactly_one_tier_scale() -> None:
     ]
     # the one scale and the kept comparison
     assert "counted n/N per source, descriptive only" in html and 'id="rk-usage"' in html
-    assert 'id="rank-group-toggle"' in html and 'id="rg-function"' in html
+    assert 'id="rank-group-toggle"' not in html and 'id="rg-function"' not in html
     # the badge shows the index (S to C) or, in tier D, the band of places of the tie group (WP-6, T4)
     assert 'cell("stick-1", spreadCell)' in js and "Strength Index (estimate" not in js
 
@@ -1147,6 +1093,8 @@ def test_the_pool_view_shows_n_of_n_as_a_counted_number_contract() -> None:
         + """
 const out = {
   counted: show(item()),
+  malformed: [item({hits: 44}), item({denominator: 99}), item({hits: null}), item({share: NaN}),
+    item({share: 0}), item({hits: -1}), item({hits: 1.1}), undefined].map(it => spreadKindOf(it, universe)),
   unmatched: show(item({matched: false, hits: null, share: null, reason: 'NAME_NOT_FOUND_IN_UNIVERSE'})),
   small: show(item({hits: 20, denominator: 20, share: 1, reason: 'UNIVERSE_TOO_SMALL'}), {...universe, denominator: 20, below_min_universe: true}),
   filter: show(item({filter_card: true, share: null, reason: 'FILTER_CARD'})),
@@ -1158,13 +1106,15 @@ console.log(JSON.stringify(out));
     )
     result = _node_json(script)
     assert isinstance(result, dict)
+    assert result["malformed"] == ["unknown"] * 8
     counted = result["counted"]
     assert counted["kind"] == "counted" and counted["errors"] == []
     assert counted["figure"]["klasse"] == "GEZÄHLT" and counted["figure"]["einheit"] == "Anteil"
     assert (counted["figure"]["n"], counted["figure"]["N"]) == (20, 43)
     assert counted["text"].startswith("46,5 %") and "gezählt" in counted["text"]
     assert "n/N 20 / 43 Decks" in counted["text"] and "Kohorte: Universe alle" in counted["text"]
-    assert "as of universe:abc" in counted["text"]
+    assert "snapshot universe:abc, date unknown" in counted["text"]
+    assert "as of universe:abc" not in counted["text"]
     for case in ("unmatched", "small", "empty"):
         shown = result[case]
         assert shown["kind"] == "unknown" and shown["errors"] == [], case
@@ -1665,7 +1615,7 @@ def test_tierliste_init_parallelizes_independent_requests_and_keeps_equivalence(
     ]
     assert rhead.index("if (!state.data) return;") < rhead.index("body.replaceChildren();")
     slices = [
-        ("async function selectUniverse(name) {", "// ---------- strength index ----------"),
+        ("async function selectUniverse(name) {", "// ---------- counted usage data ----------"),
         ("async function initStrength() {", "// ---------- data state banner ----------"),
         ("async function dataBanner() {", "// ---------- loading ----------"),
         ("async function loadEvidence() {", "// ---------- marks and deck from the table"),
@@ -1712,12 +1662,12 @@ async function runOrder(delays) {{
       res(replies[key] ? replies[key]() : key.startsWith("/api/universe/profiles/") ? {{ decks: 50 }} : key.endsWith("/draft") ? {{ draft: null }} : []);
     }}, delays[key] !== undefined ? delays[key] : 5));
   }};
-  const names = "COMMANDER,state,$,StudioCommander,StudioUI,h,nf,typeLabel,cardRoles,roleName,rememberedUniverse,rememberUniverse,fillUniverseSelect,renderUniversePanel,fillSortOptions,rememberedStrength,rememberStrength,withDefaults,renderStrengthPanel,renderTierBar,syncRankGroupToggle,syncRanking,renderNotice,renderRoleAuditPanel,updateMethodHint,fillBranches,toast,fail,render,refreshStrength,api".split(",");
+  const names = "COMMANDER,state,$,StudioCommander,StudioUI,h,nf,typeLabel,cardRoles,roleName,rememberedUniverse,rememberUniverse,fillUniverseSelect,renderUniversePanel,fillSortOptions,withDefaults,renderStrengthPanel,renderTierBar,syncRanking,renderNotice,renderRoleAuditPanel,updateMethodHint,fillBranches,toast,fail,render,refreshStrength,api".split(",");
   const fn = new Function(...names, harness + "\\nreturn (async () => {{\\n" + tailCode + "\\n}})();");
   await fn(COMMANDER, state, $, {{ fill: async () => {{}} }}, {{ recall: () => "", remember: noop, germanError: String, dataState: async () => {{}} }},
     (tag, props, ...kids) => ({{ tag, props, kids }}), String, (x) => x, (c) => c.roles || [], (x) => x,
-    () => "u1", noop, noop, noop, noop, () => null, noop, (x) => ({{ ...x }}),
-    noop, noop, noop, noop, noop, noop, noop,
+    () => "u1", noop, noop, noop, noop, (x) => ({{ ...x }}),
+    noop, noop, noop, noop, noop, noop,
     () => {{ $("branch-select").options = [{{ value: "main" }}]; $("branch-select").value = "main"; }},
     noop, (e) => {{ throw e; }}, render, refreshStrength, api);
   return {{ wave1: [...wave1].sort(), strengthCalls, strBeforeEv, strBeforeDecks, loadingPreserved: $("pool-body").children[0] === "LOADING", finalSnap: snaps[snaps.length - 1] }};
@@ -1739,7 +1689,6 @@ async function runOrder(delays) {{
         "/api/universe/options",
         "/api/decks",
         "/api/strength/presets",
-        "/api/strength/profiles",
         "/api/universe/counted",
         "/api/data-report",
     ]
@@ -1905,9 +1854,20 @@ const extra = new Map(Object.entries({
   k13: { produced_mana: 'C' },
   k14: {},
 }));
+const invalid = ["u0", " ", "Name\\n2 Other", "scryfall:x", "CARD:other", "card:project:0002",
+  "c0de4555-55d2-48bd-ae6b-7901fd9db245"];
+const mixed = W.summarizeDeckOwnership([...deck, ...invalid.map((_,i)=>({card_id:"u"+i,quantity:1,name:"Guess"}))],
+  new Map([...pool, ...invalid.map((name,i)=>["u"+i,{owned:0,name,oracle_name:i===4?" Circle of Protection: Red ":null}])]));
+const unresolved = [null, {}, {owned:false}, {owned:-1}, {owned:null}, {owned:1,in_collection:false}];
+const partial = W.summarizeDeckOwnership([...deck, ...unresolved.map((_,i)=>({card_id:"u"+i,quantity:1}))],
+  new Map([...pool, ...unresolved.map((value,i)=>["u"+i,value])]));
 const summary = W.summarizeDeckOwnership(deck, pool);
 const text = W.formatWishlistText(summary.missingCards);
 console.log(JSON.stringify({
+  mixed: [mixed.total, mixed.unknown, mixed.missing, mixed.unnamed,
+    mixed.missingCards.map(item => item.name), W.formatWishlistText([{name:"key",card_id:"key",missing:1}])],
+  partial: [partial.total, partial.unknown, partial.missing, unresolved.some(W.isUnowned),
+    W.formatWishlistText(partial.missingCards) === text],
   total: summary.total,
   owned: summary.owned,
   missing: summary.missing,
@@ -1931,6 +1891,15 @@ console.log(JSON.stringify({
 """
     result = _node_json(script)
     assert result == {
+        "mixed": [
+            14,
+            0,
+            11,
+            6,
+            ["Circle of Protection: Red", "Flux Channeler", "Forest", "Teferi, Hero of Dominaria"],
+            "",
+        ],
+        "partial": [13, 6, 4, False, True],
         "total": 7,
         "owned": 3,
         "missing": 4,
@@ -2079,7 +2048,7 @@ const missing = [
   { card_id: 'z', name: 'Aaa Unknown', missing: 1 },
 ];
 const answer = { kind: 'Richtwert', source: 'Scryfall prices.eur (lokale Bulk-Datei)', notice: 'kein Angebot.', rule: 'r',
-  snapshot: { bulk_date: '2026-11-20', date_basis: 'Dateiname', imported_at: 't', file_sha256: 'x' },
+  snapshot: { bulk_date: '2026-11-20', date_basis: 'Dateiname', imported_at: 't', file_sha256: 'x', stale: false },
   cards: [
     { card_id: 'a', status: 'value', eur_cents: 123456 },
     { card_id: 'b', status: 'value', eur_cents: 250 },
@@ -2706,10 +2675,15 @@ const api = async (path, method, body) => {
     if (onAfterPrecheck) { const hook = onAfterPrecheck; onAfterPrecheck = null; hook(); }
     return answer;
   }
-  if (path.startsWith("/api/revisions/")) { const rid = decodeURIComponent(path.split("/").pop()); if (revHold[rid]) await revHold[rid]; if (revFail === rid) throw httpError(503, "Speicher belegt, bitte erneut versuchen."); if (getHold) await getHold; return { cards: revCards[decodeURIComponent(path.split("/").pop())] || [], issues: [], shape: null }; }
+  if (path.startsWith("/api/revisions/")) { const rid = decodeURIComponent(path.split("/").pop()); if (revHold[rid]) await revHold[rid]; if (revFail === rid) throw httpError(503, "Speicher belegt, bitte erneut versuchen."); if (getHold) await getHold; return { revision_id: rid, cards: revCards[rid] || [{ card_id: "cmd1", zone: "commander", quantity: 1 }], issues: [], shape: null }; }
   const m = path.match(/branches\/([^/]+)\/draft(?:\?expected_updated_at=([^&]+))?$/);
-  if (path === "/api/check") return { issues: [], shape: null, roles: {}, combos: null };
-  if (m && method === "PUT") { if (putFail === 503) throw httpError(503, "Speicher belegt, bitte erneut versuchen."); if (putFail) throw httpError(409, "Entwurf in anderem Tab geändert"); draftPuts.push([decodeURIComponent(m[1]), body.base_revision_id]); return { updated_at: "t2" }; }
+  if (path === "/api/check") {
+    if (checkFail === 200) return {issues: [], shape: {}, roles: {}};
+    if (checkFail) throw httpError(checkFail, "check unavailable");
+    return {issues: [], roles: {}, combos: null, shape: {lands: 0, creatures: 0, types: {}, pips: {},
+      mana_sources: {}, curve: Object.fromEntries([...Array(8).keys()].map(i=>[i,0]))}};
+  }
+  if (m && method === "PUT") { if (putFail === 503) throw httpError(503, "Speicher belegt, bitte erneut versuchen."); if (putFail) throw httpError(409, "Entwurf in anderem Tab geändert"); draftPuts.push([decodeURIComponent(m[1]), body.base_revision_id]); return { saved: true, updated_at: body.expected_updated_at === "t2" ? "t3" : "t2" }; }
   if (m && method === "DELETE") { deletes.push(decodeURIComponent(m[1])); deleteExpected.push(m[2] ? decodeURIComponent(m[2]) : null); order.push("delete"); deleteDecks.push(decodeURIComponent(path.split("/")[3])); if (deleteConflict) throw httpError(409, "Der Entwurf wurde in einem anderen Tab geändert und wird nicht verworfen."); if (deleteFails) throw httpError(500, "Platte voll"); await new Promise((r) => setTimeout(r, 5)); return {}; }
   if (m) { draftReadDecks.push(decodeURIComponent(path.split("/")[3])); return { draft: draftOf[decodeURIComponent(m[1])] || null }; }
   if (path.endsWith("/revisions") && method === "POST") {
@@ -2723,12 +2697,13 @@ const api = async (path, method, body) => {
     if (!("expected_parent" in body)) { server[body.branch] = "deck@unchecked"; return { revision_id: "deck@unchecked", expected_parent_missing: true }; }
     if (body.expected_parent === null && head !== null) throw httpError(409, "Variante wurde inzwischen angelegt");
     if (body.expected_parent !== head) throw httpError(409, "Zweig hat sich geändert; Entwurf ist veraltet");
-    const id = sameMode ? head : `deck@${body.branch}-${posts.length}`;
-    server[body.branch] = id; return { revision_id: id };
+    if (badReceipt !== undefined) return badReceipt;
+    const id = sameMode ? head : `d@${String(posts.length).padStart(16, "0")}`;
+    server[body.branch] = id; revCards[id] = body.cards; return { revision_id: id, draft_status: "none" };
   }
   throw httpError(404, "unknown");
 };
-let sameMode = false;
+let sameMode = false, badReceipt = undefined, checkFail = false;
 let getHold = null; let loadBranchImpl = null; let loadFailedForTest = false; let revFail = null; let revHold = {};
 const elementsSaveState = () => {};
 let entriesImpl = null;
@@ -2754,7 +2729,7 @@ const ensureUnownedLoadedFor = async (cards) => { ensureCalls.push(cards.map((c)
 const syncDraft = async () => { syncs += 1; if (syncDraftImpl) return syncDraftImpl(); };
 // #2312: commitRevision settles the draft autosave queue before naming the stamp
 let syncQueue = Promise.resolve(); let saveTimer = 0; let committing = false;
-const state = { deckId: "d", branch: "main", baseRevision: "deck@v", baseStale: false, draftConflict: false, draftUpdatedAt: "t0", changeSeq: 1, savedSeq: 0, dirty: true, commanderIds: ["cmd1"],
+const state = { deckId: "d", branch: "main", baseRevision: "deck@v", baseStale: false, draftConflict: false, draftUpdatedAt: "t0", changeSeq: 1, savedSeq: 0, dirty: true, commanderIds: ["cmd1"], byId: new Map([["C1", {}]]),
   decks: [{ deck_id: "d", branches: [{ branch: "main", revision_id: "deck@v" }] }] };
 const set = (o) => Object.assign(state, { baseStale: false, draftConflict: false, draftUpdatedAt: "t0", savedSeq: state.changeSeq, ...o });
 eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `branch` now").replace("async function loadBranch(", "async function realLoadBranch(") + "\n" + cut("async function syncDraftNow(forcePut = false)", "// Another page"));
@@ -2950,7 +2925,7 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
   out.loadRecovered = [state.branch, posts.map((p) => [p.branch, p.expected_parent])];
   // test -> main -> c quickly; main's late answer is dropped, the editor shows c
   resetAll(); set({ branch: "test", baseRevision: "deck@t" }); server.test = "deck@t"; server.c = "deck@c"; usedCards = []; ensureCalls = [];
-  state.decks = [{ deck_id: "d", branches: branches3 }]; revCards["deck@c"] = [{ card_id: "C1", zone: "main", quantity: 1 }];
+  state.decks = [{ deck_id: "d", branches: branches3 }]; revCards["deck@c"] = [{ card_id: "cmd1", zone: "commander", quantity: 1 }, { card_id: "C1", zone: "main", quantity: 1 }];
   let releaseMain; revHold["deck@v"] = new Promise((r) => { releaseMain = r; });
   $("branch-select").value = "main"; const toMain = onBranchSelect();
   $("branch-select").value = "c"; const toC = onBranchSelect();
@@ -3284,6 +3259,49 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
   await onBranchSelect();
   const unsent503Msg = failed.slice(-1)[0];
   putFail = false; loadBranchImpl = null; syncDraftImpl = null;
+  out.invalidReceipts = [];
+  for (const receipt of [{}, null, {revision_id:"", draft_status:"none"},
+    {revision_id:"  ", draft_status:"none"}, {revision_id:"other@0000000000000001",draft_status:"none"},
+    {revision_id:"d@bad",draft_status:"none"}, {revision_id:"d@0000000000000001"},
+    {revision_id:"d@0000000000000001",draft_status:"unknown"},
+    {revision_id:"d@0000000000000001",draft_status:"preserved"},
+    {revision_id:"deck@v",draft_status:"none"},
+    {revision_id:"d@0000000000000001",draft_status:"none"}]) {
+    resetAll(); set({deckId:"d", branch:"main", baseRevision:"deck@v", dirty:true, needsDraftPut:true,
+      changeSeq:2, savedSeq:1, draftUpdatedAt:"t1"});
+    revCards["deck@v"] = [{card_id:"wrong", zone:"main", quantity:1}];
+    revCards["d@0000000000000001"] = entries();
+    badReceipt = receipt;
+    await commitRevision("rescue","");
+    out.invalidReceipts.push([posts.length, failed.length, deletes.length, state.branch, state.baseRevision,
+      state.draftUpdatedAt, state.dirty, state.needsDraftPut, state.savedSeq]);
+  }
+  badReceipt = undefined; out.validationFailures = [];
+  for (const status of [503,409,200]) {
+    resetAll(); set({deckId:"d", branch:"main", baseRevision:"deck@v", dirty:true, needsDraftPut:true,
+      changeSeq:2, savedSeq:1, draftUpdatedAt:"t1"});
+    checkFail = status;
+    await syncDraftNow();
+    out.validationFailures.push([state.draftUpdatedAt,state.savedSeq,state.needsDraftPut,state.draftConflict,
+      state.issues.length,state.shape,state.issues[0]?.severity]);
+  }
+  checkFail = false; draftPuts = [];
+  resetAll(); set({deckId:"d", branch:"main", baseRevision:"deck@v", dirty:true, needsDraftPut:true,
+    changeSeq:2, savedSeq:1, draftUpdatedAt:"t1"});
+  state.shape = null;
+  await retryDataCheck();
+  out.checkOnly = [state.shape?.lands,draftPuts.length,state.dirty,state.needsDraftPut,state.savedSeq,state.draftUpdatedAt];
+  state.shape = null;
+  const staleRetry = retryDataCheck();
+  state.changeSeq++;
+  await staleRetry;
+  out.staleCheck = [state.shape,draftPuts.length,state.savedSeq,state.draftUpdatedAt];
+  resetAll(); set({deckId:"d", branch:"main", baseRevision:"deck@v", dirty:true, needsDraftPut:true,
+    changeSeq:2, savedSeq:1, draftUpdatedAt:"t1"});
+  server.rescue = "d@0000000000000001"; revCards[server.rescue] = entries();
+  onAfterPrecheck = () => { server.rescue = "d@0000000000000002"; };
+  await commitRevision("rescue","");
+  out.movedRescue = [posts.length, failed.length, deletes.length, state.branch, state.dirty, state.needsDraftPut];
   out.conflictNotices = [put409Toast, conflictBannerTexts, delete409BannerTexts, conflictSwitchMsg, conflictDeckMsg, unsent503Msg];
   process.stdout.write(JSON.stringify(out));
 })();
@@ -3293,6 +3311,11 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
 def test_saving_sends_expected_parent_and_never_overwrites_a_moved_branch() -> None:
     r = _node_json(_APP_JS)
     assert isinstance(r, dict)
+    assert r["checkOnly"] == [0, 0, True, True, 1, "t1"]
+    assert r["staleCheck"] == [None, 0, 1, "t1"]
+    assert r["movedRescue"] == [0, 1, 0, "main", True, True]
+    assert r["invalidReceipts"] == [[1, 1, 0, "main", "deck@v", "t1", True, True, 1]] * 11
+    assert r["validationFailures"] == [["t2", 2, False, False, 1, None, "warning"]] * 3
     # own variant names the observed draft stamp t0 (#2312); a new variant names none
     # (undefined here, dropped by JSON.stringify in the real api call)
     assert r["own"] == [[["main", "deck@v", "deck@v", "t0"]], False]
@@ -3327,7 +3350,7 @@ def test_saving_sends_expected_parent_and_never_overwrites_a_moved_branch() -> N
     # state stays that of the newly opened one, the selectors were locked, a discard waits
     assert r["switchOk"] == [
         1,
-        "deck@main-1",
+        "d@0000000000000001",
         "variant2",
         "deck@w",
         False,
@@ -3340,8 +3363,8 @@ def test_saving_sends_expected_parent_and_never_overwrites_a_moved_branch() -> N
     assert r["switchOkToast"] == 1
     # the list in the editor differs from the saved one: an unsent draft on the new base, synced;
     # the save first flushes this tab's pending draft autosave (#2312), hence the extra sync
-    assert r["loadDuring"] == ["deck@main-1", True, True, 1]
-    assert r["editDuring"] == ["deck@main-1", True, True, 2]
+    assert r["loadDuring"] == ["d@0000000000000001", True, True, 1]
+    assert r["editDuring"] == ["d@0000000000000001", True, True, 2]
     assert r["cleanSave"] == [False, False, 1]
     assert r["adoptDuring"] == [0, False]
     assert r["reloadDuring"] == [0, 1]
@@ -3387,7 +3410,7 @@ def test_saving_sends_expected_parent_and_never_overwrites_a_moved_branch() -> N
     assert "Retry loading" in r["loadFailBox"]
     assert r["loadRecovered"] == ["main", [["main", "deck@v"]]]
     # main's late answer is never applied and loads nothing (no pool load for a dropped answer)
-    assert r["lateAnswer"] == ["c", "deck@c", ["C1"], 1, 1]
+    assert r["lateAnswer"] == ["c", "deck@c", ["cmd1", "C1"], 1, 1]
     assert r["latePool"] == ["c", "deck@c", 1]
     assert r["lateFail"] == ["c", ["c"], False, []]  # a dropped load's failure is not shown
     assert r["editAfterFail"][:3] == ["test", [["test", "deck@t"]], True]
@@ -4293,8 +4316,8 @@ def test_paired_interim_names_the_look_the_level_and_never_a_decision() -> None:
         "Look-Niveau 99,99 % (\u03b1 = 0,0001 für diesen Look)",
         "Paare: 20/40 ausgewertet · zensiert: 2 von 22 gespielten Paaren "
         "(ein zensiertes Paar zählt nie als Niederlage).",
-        "Vorzeichentest: B besser in 7, A besser in 2, gleich in 11 Paaren; "
-        "diskordante Paare 9/20; exaktes p = 0,179688.",
+        "Paar-Vorzeichentest (nur beschreibend): B besser in 7, A besser in 2, gleich in 11 Paaren; "
+        "diskordante Paare 9/20; p = 0,179688.",
         "Dieser Look entscheidet nicht; die Serie läuft bis zum nächsten Look oder zum Budget.",
     ]
     # the mock num() has an ASCII minus; the real StudioUI.num prints the typographic one
@@ -4311,11 +4334,11 @@ def test_paired_interim_unknown_figures_stay_text_never_zero_or_a_fake_interval(
         "Zwischenstand (Look unbekannt, kein Entscheid)",
         "Teilergebnis: unbekannt von unbekannt Paaren, ungeplanter Stopp: nur beschreibend",
         "Delta (B \u2212 A): unbekannt (noch kein Paar abgeschlossen).",
-        "Delta (B \u2212 A): +100,0 pp · kein Look-Intervall (zu wenige Seeds oder keine Streuung "
-        "zwischen den Seeds: dann entscheidet bei Look-Niveau 100 % (\u03b1 = weniger als 0,000001 "
-        "für diesen Look) nur der Vorzeichentest über die Seeds)",
-        "Vorzeichentest: B besser in unbekannt, A besser in unbekannt, gleich in unbekannt "
-        "Paaren; diskordante Paare unbekannt/unbekannt; exaktes p = unbekannt.",
+        "Delta (B \u2212 A): +100,0 pp · kein Look-Intervall · Entscheidungsverfahren unbekannt "
+        "· Look-Niveau 100 % (\u03b1 = weniger als 0,000001 "
+        "für diesen Look)",
+        "Paar-Vorzeichentest (nur beschreibend): B besser in unbekannt, A besser in unbekannt, gleich in unbekannt "
+        "Paaren; diskordante Paare unbekannt/unbekannt; p = unbekannt.",
         "Look-Niveau unbekannt (\u03b1 = unbekannt für diesen Look)",
         "Ob dieser Look die Stoppregel erfüllt: unbekannt.",
     ]
@@ -4342,6 +4365,7 @@ def test_paired_chance_line_by_kind_and_outcome() -> None:
         "pairs_completed": 40,
         "decision_alpha": 0.049,
         "decision_level_pct": 95.1,
+        "decision_ci_pp": [-1, 1],
         "question": {"threshold_pp": 0},
     }
     cases = {
@@ -4438,6 +4462,7 @@ def test_paired_monitor_shows_interim_partial_and_unknown_partial() -> None:
             "pairs_censored": 0,
             "decision_alpha": 0.049,
             "decision_level_pct": 95.1,
+            "decision_ci_pp": [-1, 1],
             "question": {"threshold_pp": 0},
             "pairs": pairs,
         },
@@ -4447,6 +4472,7 @@ def test_paired_monitor_shows_interim_partial_and_unknown_partial() -> None:
     assert "Zwischenstand (Look" not in finished and "paired-look-interim" not in finished
     assert "Echt vs. Zufall: nicht unterscheidbar von Zufall bei dieser Stichprobe" in finished
     assert isinstance(out, list)
+    assert "5 / 8 Paare versucht" in out[0]
     assert "Zwischenstand (Look 2 von 4, kein Entscheid)" in out[0]
     assert "Look-Niveau 99,99 %" in out[0] and "Echt vs. Zufall: offen" in out[0]
     assert "Teilergebnis" not in out[0]
@@ -4999,3 +5025,33 @@ def test_batch_pod_labels_and_saved_runs_heading_are_table_size_neutral() -> Non
         "Eldrazi",
     ):
         assert old_name not in pod_block
+
+
+def test_zero_spread_seed_test_not_a_decision_interval_or_pair_p(tmp_path: Path) -> None:
+    result = _real_series_result(tmp_path, 0.0, _sweep_for_threshold)
+    line, badge, _ = _real_chance_and_badge(result)
+    assert "Look-Intervall" not in line + badge
+    assert "Seed-Vorzeichentest" in line and "40/40" in line
+    assert "p < 0,000001" in line
+    legacy = {key: value for key, value in result.items() if key != "seed_sign_test"}
+    old_line, old_badge, _ = _real_chance_and_badge(legacy)
+    assert "unbekannt" in old_line and "Look-Intervall" not in old_line + old_badge
+    censored = {**result, "status": "NOT_DECIDED", "answer": None, "stop_reason": "CENSORING_LIMIT"}
+    line, badge, verdict = _real_chance_and_badge(censored)
+    assert "Zensierung" in line and "Zensierung" in badge and "Zensierung" in verdict
+    assert "Budget erschöpft" not in badge + verdict
+
+
+def test_progress_curve_does_not_infer_winner_from_raw_difference_or_stop_from_count() -> None:
+    out = _paired_js("""
+      [progressStateLabel({status: "NOT_DECIDED", stop_reason: "ASYMMETRIC_CENSORING"}),
+       progressStateLabel({status: "DECIDED", answer: "NOT_ABOVE", question: {threshold_pp: 20}, difference_pp: 10}),
+       progressStateLabel({status: "NOT_DECIDED"})]
+    """)
+    assert isinstance(out, list)
+    assert out[0] == "NOT_DECIDED (Zensierung)"
+    assert "mit nein beantwortet" in out[1] and "B besser" not in out[1]
+    assert out[2] == "NOT_DECIDED"
+    assert _paired_js("pairedChanceLine({status:'NOT_DECIDED',decision_ci_pp:[-1,1]},'final')") == (
+        "Echt vs. Zufall: nicht entschieden; Stoppgrund unbekannt."
+    )

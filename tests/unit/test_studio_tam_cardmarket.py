@@ -186,7 +186,7 @@ const missing = [
 ];
 const answer = { kind: 'Näherung', notice: 'Richtwert, kein Angebot.', rule: 'r', cardmarket_notice: 'Eingetragen: abgelesen.',
   guide_notice: 'ohne Filter.',
-  snapshot: { bulk_date: '2026-11-20', date_basis: 'Dateiname', imported_at: 't' },
+  snapshot: { bulk_date: '2026-11-20', date_basis: 'Dateiname', imported_at: 't', stale: false },
   guide_snapshot: { guide_date: '2026-11-20', date_basis: 'createdAt', imported_at: 't', printings_known: 10, printings_matched: 8, name_mismatches: 1, name_check: true, age_days: 2, stale: false },
   cards: [
     { card_id: 'e', name: 'Entered Walker', status: 'value', eur_cents: 999, finish: 'nonfoil', printing: 'ABC 1',
@@ -388,6 +388,7 @@ const missing = [
   { card_id: 'a2', name: 'Unsaved Beta', missing: 1 },
 ];
 const answer = {
+  snapshot: { bulk_date: '2026-12-10', stale: false },
   cards: [
     { card_id: 'p', name: 'Priced Card', status: 'value', eur_cents: 400, finish: 'nonfoil', printing: 'SYN 1' },
     { card_id: 'u', name: 'Unknown Card', status: 'unknown' },
@@ -706,7 +707,7 @@ const cards = [
   {card_id: 'B', status: 'value', eur_cents: 1200},
   {card_id: 'C', status: 'unknown'},
 ];
-const view = W.tamPurchaseView(h, {cards}, missing, {});
+const view = W.tamPurchaseView(h, {snapshot: {bulk_date: '2026-12-10', stale: false}, cards}, missing, {});
 const status = () => all(view).find((node) => node.props.role === 'status');
 const input = () => all(view).find((node) => node.props.id === 'tam-zukauf-budget');
 const live = status();
@@ -733,7 +734,7 @@ def test_manual_purchase_saves_keep_submission_order_and_survive_redraw() -> Non
         _VIEW_DOM
         + r"""
 const missing = ['A', 'B'].map((name) => ({card_id: name, name, missing: 1}));
-const snapshot = (a, b) => ({cards: [a, b].map((cents, i) => ({
+const snapshot = (a, b) => ({snapshot: {bulk_date: '2026-12-10', stale: false}, cards: [a, b].map((cents, i) => ({
   card_id: ['A', 'B'][i], status: cents ? 'value' : 'unknown', eur_cents: cents,
 }))});
 const requests = [];
@@ -803,7 +804,7 @@ def test_modal_reopen_observes_every_queued_save_before_reading_prices() -> None
         + r"""
 const missing = [{card_id: 'A', name: 'A', missing: 1}];
 let persisted = 0;
-const snapshot = () => ({cards: [{
+const snapshot = () => ({snapshot: {bulk_date: '2026-12-10', stale: false}, cards: [{
   card_id: 'A', status: persisted ? 'value' : 'unknown', eur_cents: persisted,
 }]});
 const requests = [];
@@ -856,7 +857,8 @@ const box = {firstElementChild: null, replaceChildren(first) {this.firstElementC
 const shell = {hidden: true};
 const $ = (id) => id === 'modal-box' ? box : shell;
 const COMMANDER = 'Tam, the Possibility';
-const state = {deckId: 'tam', branch: 'main', baseRevision: 'one', changeSeq: 0, tab: 'list', includeUnowned: true};
+const state = {deckId: 'tam', branch: 'main', baseRevision: 'one', changeSeq: 0, tab: 'list', includeUnowned: true,
+  byId: new Map([['A',{card_id:'A', name:'Card A', owned:0, in_collection:false}]])};
 let branchLoading = 0, loadSeq = 0;
 const entries = () => [{card_id: 'A', quantity: 1, zone: 'main'}];
 const reads = [], writes = [];
@@ -946,6 +948,7 @@ const code = [
   read('async function openTamPurchase(', 'function findCardByNameOrId('),
   read('let syncQueue = Promise.resolve();', 'document.addEventListener("visibilitychange"'),
   read('function loadEnded() {', 'function loadRefused('),
+  read('const cardsKey =', 'const DRAFT_CHANGED_TEXT ='),
   read('async function loadBranch(target', '// The saved state of `branch` now'),
 ].join('\n');
 const COMMANDER = 'Tam, the Possibility';
@@ -954,8 +957,8 @@ function session(options = {}) {
   let deckCards = testCards('card-A'), draft = null;
   let loadSeq = 0, branchLoading = 0, loadFailed = false, failedTarget = null, committing = false;
   const state = {
-    deckId: 'tam', baseRevision: 'same-main', branch: 'main', changeSeq: 11,
-    byId: new Map([['tam', {card_id: 'tam', owned: 1}]]),
+    deckId: 'tam', baseRevision: 'same-main', branch: 'main', changeSeq: 11, commanderIds: ['tam'],
+    byId: new Map([['tam', {card_id: 'tam', owned: 1}], ['card-A', {card_id:'card-A', name:'Card A', owned:0, in_collection:false}]]),
     savedSeq: options.write ? 10 : 11, tab: 'list', includeUnowned: true,
     draftUpdatedAt: '', dirty: Boolean(options.write), needsDraftPut: Boolean(options.write),
     decks: [{deck_id: 'tam', branches: [{branch: 'main', revision_id: 'same-main'}, {branch: 'other', revision_id: 'different'}]}],
@@ -975,8 +978,9 @@ function session(options = {}) {
   const closeModal = noop;
   // A successful pool load makes each projected card addressable by ID.
   const ensureUnownedLoadedFor = async (rows) => {
-    for (const {card_id} of rows) if (!state.byId.has(card_id)) state.byId.set(card_id, {card_id});
+    for (const {card_id} of rows) if (!state.byId.has(card_id)) state.byId.set(card_id, {card_id, name:"Test "+card_id, owned:0, in_collection:false});
   };
+  const loadPool = () => ensureUnownedLoadedFor(testCards('card-X'));
   const renderSaveState = noop, renderHeader = noop, renderDeck = noop, renderDeckSelects = noop;
   const renderAll = noop, rememberVariant = noop, bindTamAbilityDeck = noop;
   const activeTamAbilityDeck = () => true;
@@ -984,11 +988,12 @@ function session(options = {}) {
   const useCards = cards => {deckCards = cards;};
   const api = async (path, method, data) => {
     if (path === '/api/tam/zukauf-richtwerte') return new Promise(resolve => reads.push({resolve, ids: data.card_ids}));
-    if (path === '/api/check') return {issues: []};
+    if (path === '/api/check') return {issues: [], roles: {}, shape: {lands: 0, creatures: 0,
+      types: {}, pips: {}, mana_sources: {}, curve: Object.fromEntries([...Array(8).keys()].map(i=>[i,0]))}};
     if (path.endsWith('/branches/main/draft') && method === 'PUT') {
       if (options.write === 'conflict') throw Object.assign(new Error('conflict'), {status: 409});
       draft = {updated_at: 'own-stamp', base_revision_id: data.base_revision_id, cards: data.cards};
-      return {updated_at: draft.updated_at};
+      return {saved: true, updated_at: draft.updated_at};
     }
     if (path.endsWith('/branches/main/draft')) return {draft};
     if (path.endsWith('/branches/other/draft')) return {draft: null};
@@ -1009,6 +1014,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   const away = session();
   const old = away.open(); await tick();
   await away.load({branch: 'other'});
+  const switched = [away.state.branch, away.currentCard()];
   await away.load({branch: 'main'});
   away.reads[0].resolve('old'); await old;
   const epoch = [away.shell.hidden, away.state.baseRevision, away.state.changeSeq, away.state.draftUpdatedAt];
@@ -1029,7 +1035,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   const conflicted = session({write: 'conflict'});
   const unsaved = conflicted.open(); await tick();
   conflicted.reads[0]?.resolve('not persisted'); await unsaved;
-  console.log(JSON.stringify({epoch, adopted, staleHidden,
+  console.log(JSON.stringify({switched, epoch, adopted, staleHidden,
     own: [own.reads.length, own.box.firstElementChild?.answer, own.state.draftUpdatedAt, own.state.needsDraftPut],
     blocked: [conflicted.reads.length, conflicted.shell.hidden, conflicted.state.draftConflict, conflicted.notice.length],
   }));
@@ -1037,6 +1043,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
 """
     )
     assert result == {
+        "switched": ["other", "card-X"],
         "epoch": [True, "same-main", 11, ""],
         "adopted": [["card-A"], ["card-B"], "card-B", ["card-B"], 11],
         "staleHidden": True,
@@ -1051,7 +1058,7 @@ def test_later_full_purchase_read_resolves_only_refreshed_save_warnings() -> Non
         + r"""
 globalThis.StudioUI = {workspaceText: en => en, englishError: error => error.detail};
 const missing = ['A', 'B', 'C'].map(name => ({card_id: name, name, missing: 1}));
-const snapshot = values => ({cards: Object.entries(values).map(([card_id, eur_cents]) => ({card_id, status: 'value', eur_cents}))});
+const snapshot = values => ({snapshot: {bulk_date: '2026-12-10', stale: false}, cards: Object.entries(values).map(([card_id, eur_cents]) => ({card_id, status: 'value', eur_cents}))});
 const requests = [];
 const view = W.tamPurchaseView(h, snapshot({A: 100, B: 100, C: 100}), missing, {
   onSave: id => new Promise((resolve, reject) => requests.push({id, resolve, reject})),
@@ -1096,7 +1103,7 @@ const StudioWishlist = require('./wishlist.js');
 const tick = () => new Promise(resolve => setImmediate(resolve));
 const entry = (id, zone = 'main') => ({card_id: id, quantity: 1, zone});
 const deck = id => [entry('tam', 'commander'), entry(id)];
-const unowned = id => [id, {card_id: id, name: id, owned: 0, in_collection: false}];
+const unowned = id => [id, {card_id: id, name: "Test " + id, owned: 0, in_collection: false}];
 let deckCards = deck('card-A'), draftEntries = deck('card-B'), stamp = 'stamp-1';
 const state = {
   deckId: 'tam', branch: 'main', baseRevision: 'same-rev', savedSeq: 11, changeSeq: 11,
@@ -1208,3 +1215,37 @@ async function resolveOpening(button) {
         "staleVisible": False,
         "opened": True,
     }
+
+
+def test_local_guide_never_truncates_fractional_cents(tmp_path: Path) -> None:
+    from commander_lab.studio import StudioStore, tam_prices
+
+    guide = tmp_path / "guide.json"
+    guide.write_text(
+        '{"createdAt":"2026-11-20T02:43:21+0100","priceGuides":['
+        '{"idProduct":101,"trend":5.009,"low":0.019},'
+        '{"idProduct":102,"trend":5.00000000000000001,"low":1.2300},'
+        '{"idProduct":103,"trend":1.25e1,"low-foil":0.01},'
+        '{"idProduct":104,"trend":1e-999999,"trend-foil":5.01},'
+        '{"idProduct":105,"trend":5,"low":true}]}',
+        encoding="utf-8",
+    )
+    store = StudioStore.in_memory()
+    try:
+        db = store.connection
+        db.executemany(
+            "INSERT INTO tam_price_print(cardmarket_id, oracle_id) VALUES (?, ?)",
+            [(i, f"card-{i}") for i in range(101, 106)],
+        )
+        tam_prices.import_cardmarket_priceguide(store, guide)
+        rows = db.execute(
+            "SELECT oracle_id, low_cents, trend_cents FROM tam_cardmarket_guide ORDER BY oracle_id"
+        )
+        assert [tuple(row) for row in rows] == [
+            ("card-102", 123, None),
+            ("card-103", 1, 1250),
+            ("card-104", None, 501),
+            ("card-105", None, 500),
+        ]
+    finally:
+        store.close()

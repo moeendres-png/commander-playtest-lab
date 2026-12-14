@@ -37,7 +37,7 @@ from .decks import RevisionCard, deck_hash, validate_rows
 from .store import DATABASE_NAME, SCHEMA_VERSION, studio_data_dir
 
 SCHEMA = "studio-chulane-diagnostics-1"
-REGISTRY_VERSION = "chulane-mechanisms-1"
+REGISTRY_VERSION = "chulane-mechanisms-2"
 
 RefusalCode = Literal["unknown_scope", "stale_scope", "store_unavailable", "commander_mismatch"]
 
@@ -276,6 +276,7 @@ def resolve_snapshot(directory: str | Path | None, request: ScopeRequest) -> dic
                     raise DiagnosticsRefused("store_unavailable")
                 entries = _scope_entries(db, request)
                 slots = [_resolve_slot(db, zone, card_id, qty) for zone, card_id, qty in entries]
+                alternatives = _ramp_options(db, slots)
             finally:
                 db.rollback()
         finally:
@@ -325,6 +326,7 @@ def resolve_snapshot(directory: str | Path | None, request: ScopeRequest) -> dic
         "fact_fingerprint": _digest(fact_payload),
         "roles_fingerprint": _digest(roles_payload),
         "slots": slots,
+        "ramp_options": alternatives,
     }
 
 
@@ -373,6 +375,27 @@ def _mech(
     )
 
 
+# Bounded textual witnesses, not a rules parser. A draw must be the controller's
+# payoff, not the trigger condition or an opponent's choice. Keep caps on the
+# same Oracle ability line. Limit activations to reusable symbol and life costs;
+# e.g. sacrificing the source is not an engine.
+_ABILITY_START = r"(?:^|(?<=\n))(?:[\w ]+ — )?"
+_DRAW_EFFECT = (
+    r"[ \t]*(?:if [^,.\n]+, )?(?:you may pay (?:\{[^}\n]+\})+\. If you do, )?"
+    r"(?:put (?:a|one) [\w+/-]+ counter on [^,.:\n]+, then )?"
+    r"(?:you gain \d+ life and )?(?:you (?:may )?)?draw (?:a|one|two|three|four|five|six|seven|X) (?:additional )?cards?\b"
+)
+_DRAW_ENGINE = (
+    r"(?:(?:whenever |at the beginning of )[^,.\n]+,|(?:\{[^}\n]+\}(?:, )?)+"
+    r"(?:pay (?:\d+ life|life equal to [^,.:\n]+))?:)" + _DRAW_EFFECT
+)
+_DRAW_LIMIT = (
+    r"(?:[^,.\n]*\bfirst time each turn\b|[^\n\"“”]*\b"
+    r"(?:this ability triggers|activate(?: only as a sorcery and)?|you can draw this way)"
+    r" (?:only once each turn|only once during each of your turns|only once per turn)\b)"
+)
+
+
 MECHANISMS: tuple[Mechanism, ...] = (
     _mech(
         "creature_cast_trigger",
@@ -390,10 +413,12 @@ MECHANISMS: tuple[Mechanism, ...] = (
         "creature_etb_draw",
         "Creature-ETB draw",
         "Kreaturen-ETB-Ziehen",
-        r"whenever (?:another |a |one or more )?(?:nontoken )?creatures?[^.\n]*"
-        r"\benters\b[^.\n]*\bdraw (?:a|\w+) cards?\b",
-        "When a creature enters the battlefield",
-        "Wenn eine Kreatur ins Spiel kommt",
+        _ABILITY_START
+        + r"whenever (?:another |a |one or more (?:other )?)?(?:nontoken )?creatures?\b[^,.\n]*"
+        + r"\benters?\b[^,.\n]*,"
+        + _DRAW_EFFECT,
+        "Recognized draw triggers when creatures enter; coverage is not exhaustive.",
+        "Erkannte Zieh-Trigger beim Eintritt von Kreaturen; nicht vollständig.",
         "An ETB draw is not a cast trigger; a countered creature spell draws nothing here.",
         "ETB-Ziehen ist kein Wirk-Trigger; ein neutralisierter Kreaturenzauber zieht hier nichts.",
     ),
@@ -466,11 +491,9 @@ MECHANISMS: tuple[Mechanism, ...] = (
         "draw_once_per_turn",
         "Draw capped once per turn",
         "Ziehen, einmal pro Zug gedeckelt",
-        r"\b(?:draw|triggers?)\b[^.\n]{0,80}(?:only once each turn|once per turn)\b"
-        r"|\bfirst time each turn\b[^.\n]*\bdraw\b"
-        r"|\bdraw\b[^.\n]*\bfirst time each turn\b",
-        "At most once in each turn, as printed",
-        "Höchstens einmal pro Zug, wie aufgedruckt",
+        _ABILITY_START + "(?=" + _DRAW_LIMIT + ")" + _DRAW_ENGINE,
+        "Explicit per-turn limits on recognized draw abilities only.",
+        "Nur ausdrückliche Zug-Limits bei erkannten Ziehfähigkeiten.",
         "A capped draw does not scale with more triggers in the same turn.",
         "Gedeckeltes Ziehen skaliert nicht mit weiteren Triggern im selben Zug.",
     ),
@@ -478,9 +501,9 @@ MECHANISMS: tuple[Mechanism, ...] = (
         "draw_repeatable",
         "Repeatable draw",
         "Wiederholbares Ziehen",
-        r"\bdraw (?:a|an|two|three|\w+) cards?\b",
-        "Whenever its condition or activation is met",
-        "Immer wenn Bedingung oder Aktivierung erfüllt ist",
+        _ABILITY_START + "(?!" + _DRAW_LIMIT + ")" + _DRAW_ENGINE,
+        "Recognized recurring draw wording only; this does not cover all abilities.",
+        "Nur erkannte wiederkehrende Ziehtexte; nicht alle Fähigkeiten sind abgedeckt.",
         "Counted separately from once-per-turn draw; a card can appear in both rows "
         "only when its text states both.",
         "Getrennt vom Einmal-pro-Zug-Ziehen gezählt; eine Karte steht nur in beiden "
@@ -552,12 +575,6 @@ def _assess_row(
         quantity = int(str(slot["quantity"]))
         text = _slot_text(slot) if slot.get("resolved") else None
         match = mechanism.pattern.search(text) if text else None
-        if match and mechanism.id == "draw_repeatable" and text:
-            # A single draw phrase governed by a once-per-turn cap is capped
-            # draw only, never also repeatable draw (separate rows).
-            capped = next(m for m in MECHANISMS if m.id == "draw_once_per_turn")
-            if capped.pattern.search(text) and len(mechanism.pattern.findall(text)) == 1:
-                match = None
         if match:
             status = "positive"
             positive += quantity
@@ -592,6 +609,92 @@ def _assess_row(
         "complete": complete and assessed == total,
         "cards": cards,
     }
+
+
+def _ramp_options(
+    db: sqlite3.Connection, slots: Sequence[Mapping[str, object]]
+) -> dict[str, object] | None:
+    """Snapshot-bound manual evidence, narrowly scoped to land-search creatures."""
+    if any(
+        not s.get("resolved")
+        or not s.get("oracle_id")
+        or not s.get("name")
+        or s.get("color_identity") is None
+        for s in slots
+    ):
+        return None
+    rows = [_row_dict(s) for s in slots]
+    if validate_rows(rows, owned_only=True):  # type: ignore[arg-type]
+        return None
+    ids = {s["oracle_id"] for s in slots}
+    names = {str(s["name"]).casefold() for s in slots}
+    if len(ids) != len(slots) or len(names) != len(slots):
+        return None
+    mech = next(m for m in MECHANISMS if m.id == "ramp_to_battlefield")
+
+    # Stronger than a registry hit: admit only a complete direct ability line.
+    # No reminder text, granted abilities, transfers or unmodelled instructions.
+    direct = re.compile(
+        r"(?:(?:\{[0-9GWU]+\}, )?Sacrifice this creature: "
+        r"|When this creature enters, you may (?:sacrifice a land\. If you do, )?)"
+        r"search your library for (?:a basic land card, put (?:it|that card)"
+        r"|up to two basic land cards, put them) onto the battlefield tapped, then shuffle\.",
+        re.IGNORECASE,
+    )
+
+    def witness(slot: Mapping[str, object]) -> bool:
+        text = _slot_text(slot) or ""
+        return (
+            slot.get("zone") == "main"
+            and slot.get("layout") == "normal"
+            and slot.get("fact_source") == "scryfall"
+            and "Creature" in str(slot.get("type_line")).split(" — ")[0].split()
+            and mech.pattern.search(text) is not None
+            and any(direct.fullmatch(line) for line in text.splitlines())
+        )
+
+    def evidence(slot: Mapping[str, object]) -> dict[str, object]:
+        return {
+            key: slot.get(key)
+            for key in (
+                "card_id",
+                "oracle_id",
+                "name",
+                "mana_cost",
+                "oracle_text",
+                "available_lower_bound",
+            )
+        }
+
+    sources = [evidence(s) for s in slots if witness(s)]
+    if not sources:
+        return None
+    options = []
+    seen_ids: set[str] = set()
+    seen_names: set[str] = set()
+    for card_id, oid, name, colours, text in db.execute(
+        "SELECT c.card_id,c.oracle_id,c.oracle_name,c.color_identity,c.oracle_text "
+        "FROM card_fact c JOIN inventory i USING(card_id) LEFT JOIN card_mark m USING(card_id) "
+        "WHERE c.commander_legal=1 AND i.available_lower_bound>0 AND i.reserved>=0 AND i.owned_lower_bound>=i.available_lower_bound+i.reserved "
+        "AND COALESCE(m.excluded,0)=0 AND c.layout='normal' AND c.type_line LIKE '%Creature%' "
+        "ORDER BY c.oracle_name COLLATE NOCASE,c.card_id"
+    ):
+        if (
+            not oid
+            or oid in ids
+            or not name
+            or name.casefold() in names
+            or colours is None
+            or not set(colours) <= set("GWU")
+            or not mech.pattern.search(text or "")
+        ):
+            continue
+        slot = _resolve_slot(db, "main", card_id, 1)
+        if witness(slot) and oid not in seen_ids and name.casefold() not in seen_names:
+            options.append(evidence(slot))
+            seen_ids.add(oid)
+            seen_names.add(name.casefold())
+    return {"sources": sources, "options": options, "mechanism_digest": mech.digest}
 
 
 def _hints(slots: Sequence[Mapping[str, object]]) -> list[dict[str, object]]:
@@ -1262,6 +1365,7 @@ def project(snapshot: Mapping[str, object]) -> dict[str, object]:
         "mana": mana,
         "numbers": numbers,
         "engine": engine,
+        "ramp_options": snapshot.get("ramp_options"),
         "protection": protection,
         "recovery": _recovery(engine, protection),
         "table_sizes": [dict(entry) for entry in _TABLE_SIZES],

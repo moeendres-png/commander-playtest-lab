@@ -51,9 +51,10 @@ CREATE TABLE scryfall_card (
     type_line TEXT, oracle_text TEXT, color_identity TEXT NOT NULL DEFAULT '',
     commander_legality TEXT NOT NULL DEFAULT 'legal', produced_mana TEXT,
     game_changer INTEGER);
+CREATE TABLE card_mark (card_id TEXT PRIMARY KEY, excluded INTEGER NOT NULL);
 CREATE TABLE inventory (
     card_id TEXT PRIMARY KEY, available_lower_bound INTEGER NOT NULL,
-    reserved INTEGER NOT NULL DEFAULT 0);
+    reserved INTEGER NOT NULL DEFAULT 0, owned_lower_bound INTEGER NOT NULL DEFAULT 99);
 CREATE TABLE card_role (oracle_id TEXT NOT NULL, role TEXT NOT NULL,
     source_id TEXT NOT NULL DEFAULT 'fixture', PRIMARY KEY (oracle_id, role));
 CREATE TABLE rating_fixture (card_id TEXT PRIMARY KEY, score REAL);
@@ -265,7 +266,7 @@ def _make_store(tmp_path: Path, *, extra_unresolved: bool = False) -> Path:
             "game_changer) VALUES (?,?,?,?,?,?,?,?,?,0)",
             (oracle_id, name, name, cost, mv, type_line, text, identity, produced),
         )
-        db.execute("INSERT INTO inventory VALUES (?, 99, 0)", (card_id,))
+        db.execute("INSERT INTO inventory VALUES (?, 99, 0, 99)", (card_id,))
         db.execute("INSERT INTO rating_fixture VALUES (?, 50.0)", (card_id,))
         db.execute("INSERT INTO usage_fixture VALUES (?, 0.5)", (card_id,))
         db.execute("INSERT INTO simulation_fixture VALUES (?, 0.5)", (card_id,))
@@ -462,6 +463,7 @@ def test_isolation_from_rating_usage_simulation(tmp_path: Path) -> None:
         "mana",
         "numbers",
         "engine",
+        "ramp_options",
         "protection",
         "recovery",
         "table_sizes",
@@ -949,3 +951,217 @@ def test_route_compare_distinguishes_null_text_from_counted_colourless(tmp_path:
     assert unknown["compare"]["manabase_delta"]["lands"] == -1
     assert unknown["compare"]["manabase_delta"]["land_sources"] == {"G": None, "W": None, "U": None}
     assert unknown["compare"]["manabase_delta"]["reason"] == "colour_unknown_or_search"
+
+
+@pytest.mark.parametrize(
+    ("text", "repeatable", "capped", "etb"),
+    [
+        (
+            "Whenever one or more other creatures you control with power 2 or less enter, "
+            "draw a card. This ability triggers only once each turn.",
+            False,
+            True,
+            True,
+        ),
+        (
+            "At the beginning of your draw step, you may draw two additional cards.",
+            True,
+            False,
+            False,
+        ),
+        (
+            "Landfall — Whenever a land you control enters, you gain 1 life and draw a card.",
+            True,
+            False,
+            False,
+        ),
+        (
+            "Whenever an opponent searches their library, you gain 1 life and draw a card.",
+            True,
+            False,
+            False,
+        ),
+        (
+            "Whenever another creature with power 2 or less enters under your control, you gain 1 life and draw a card.",
+            True,
+            False,
+            True,
+        ),
+        (
+            "Whenever a creature enters, draw a card. If this is the first time each turn this ability has resolved, gain 1 life.",
+            True,
+            False,
+            True,
+        ),
+        ("{T}: Draw a card. Activate only once each turn.", False, True, False),
+        (
+            "{T}: Draw a card. Activate only as a sorcery and only once each turn.",
+            False,
+            True,
+            False,
+        ),
+        (
+            "Whenever you attack, draw a card. You can draw this way only once each turn.",
+            False,
+            True,
+            False,
+        ),
+        (
+            'Whenever a creature enters, draw a card. It gains "Whenever you attack, gain 1 life. This ability triggers only once each turn."',
+            True,
+            False,
+            True,
+        ),
+        (
+            "{3}, {T}, Pay life equal to the number of colors in your commander's color identity: Draw a card.",
+            True,
+            False,
+            False,
+        ),
+        (
+            "{T}: Put a burden counter on The One Ring, then draw a card for each burden counter on The One Ring.",
+            True,
+            False,
+            False,
+        ),
+        (
+            "{3}, {T}, Pay life equal to the number of cards in your hand, Sacrifice this artifact: Draw a card.",
+            False,
+            False,
+            False,
+        ),
+        ("Draw two cards.", False, False, False),
+        ("When this creature enters, draw a card.", False, False, False),
+        ("{T}, Sacrifice this artifact: Draw a card.", False, False, False),
+        ("Whenever you draw a card, gain 1 life.", False, False, False),
+        ("Whenever a creature enters, target opponent may draw a card.", False, False, False),
+        ("Whenever you gain life, opponents draw a card.", False, False, False),
+        ("Whenever an opponent casts a spell, you may draw a card.", True, False, False),
+        ("Whenever you cast a creature spell, draw a card.", True, False, False),
+        ("{2}, {T}: Draw a card.", True, False, False),
+        ("At the beginning of your upkeep, draw a card.", True, False, False),
+        (
+            "Whenever another creature enters, you may pay {1}. If you do, draw a card.",
+            True,
+            False,
+            True,
+        ),
+        (
+            "Whenever a creature enters, draw a card. This ability triggers only once each turn.",
+            False,
+            True,
+            True,
+        ),
+        (
+            "Whenever a creature enters, gain 1 life. This ability triggers only once each turn.",
+            False,
+            False,
+            False,
+        ),
+        (
+            "Whenever a creature enters, draw a card.\nWhenever you attack, gain 1 life. This ability triggers only once each turn.",
+            True,
+            False,
+            True,
+        ),
+        (
+            "Whenever you attack for the first time each turn, draw a card.\n{T}: Draw a card.",
+            True,
+            True,
+            False,
+        ),
+        (
+            "Whenever you attack for the first time each turn, draw a card. Then draw a card.",
+            False,
+            True,
+            False,
+        ),
+    ],
+)
+def test_draw_mechanisms_bind_effect_and_cap_to_same_ability(
+    tmp_path: Path, text: str, repeatable: bool, capped: bool, etb: bool
+) -> None:
+    folder = _make_store(tmp_path)
+    with sqlite3.connect(folder / "studio.sqlite3") as db:
+        db.execute(
+            "UPDATE scryfall_card SET oracle_text = ? WHERE oracle_id = 'oracle-etb'", (text,)
+        )
+    payload = diag.diagnose(folder, _revision())
+    rows = {row["id"]: row for row in payload["engine"]}
+    for key, expected in (
+        ("draw_repeatable", repeatable),
+        ("draw_once_per_turn", capped),
+        ("creature_etb_draw", etb),
+    ):
+        row = rows[key]
+        assert any(card["card_id"] == "etb" for card in row["cards"]) is expected
+        assert row["positive_copies"] == len(row["cards"])
+    recovery = next(item for item in payload["recovery"] if item["scenario"] == "hand_disruption")
+    assert {item["id"]: item["positive_copies"] for item in recovery["mechanisms"]} == {
+        "draw_repeatable": int(repeatable),
+        "draw_once_per_turn": 1 + int(capped),
+        "creature_etb_draw": int(etb),
+    }
+
+
+def test_manual_land_search_requires_exact_owned_legality_and_direct_witness(
+    tmp_path: Path,
+) -> None:
+    folder = _make_store(tmp_path)
+    path = folder / "studio.sqlite3"
+    db = sqlite3.connect(path)
+    db.execute("UPDATE card SET is_basic_land=1 WHERE card_id='filler'")
+    db.execute("UPDATE scryfall_card SET type_line='Creature' WHERE oracle_id='oracle-ramp_bf'")
+    text = "Sacrifice this creature: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle."
+    db.execute("UPDATE scryfall_card SET oracle_text=? WHERE oracle_id='oracle-ramp_bf'", (text,))
+    for cid in (
+        "good",
+        "reserved",
+        "red",
+        "banned",
+        "unknown",
+        "marked",
+        "alias",
+        "token_only",
+        "gift",
+        "second",
+        "not_owned",
+    ):
+        db.execute(
+            "INSERT INTO card VALUES (?, ?, ?, 'G', '{G}', 1, 'Creature', ?, 0, 1, 'fixture')",
+            (cid, "id-" + cid, cid, text),
+        )
+        db.execute("INSERT INTO inventory VALUES (?,1,0,1)", (cid,))
+        db.execute(
+            "INSERT INTO scryfall_card (oracle_id,name,front_name,type_line,oracle_text,color_identity) VALUES (?, ?, ?, 'Creature', ?, 'G')",
+            ("id-" + cid, cid, cid, text),
+        )
+    db.execute("UPDATE card SET oracle_id='oracle-ramp_bf' WHERE card_id='alias'")
+    db.execute("UPDATE card SET oracle_id=NULL WHERE card_id='unknown'")
+    db.execute("UPDATE inventory SET available_lower_bound=0,reserved=1 WHERE card_id='reserved'")
+    db.execute("UPDATE inventory SET owned_lower_bound=0 WHERE card_id='not_owned'")
+    db.execute("UPDATE scryfall_card SET color_identity='R' WHERE oracle_id='id-red'")
+    db.execute("UPDATE scryfall_card SET commander_legality='banned' WHERE oracle_id='id-banned'")
+    db.execute(
+        "UPDATE scryfall_card SET oracle_text=? WHERE oracle_id='id-token_only'",
+        ("Create a token. (" + text + ")",),
+    )
+    db.execute(
+        "UPDATE scryfall_card SET oracle_text=? WHERE oracle_id='id-gift'",
+        (text.replace("tapped", "tapped under an opponent's control"),),
+    )
+    db.execute("UPDATE card SET oracle_id='id-good' WHERE card_id='second'")
+    db.execute("INSERT INTO card_mark VALUES ('marked',1)")
+    db.commit()
+    db.close()
+    before = path.read_bytes()
+    options = diag.diagnose(folder, _revision())["ramp_options"]
+    assert isinstance(options, dict)
+    assert [c["card_id"] for c in options["sources"]] == ["ramp_bf"]
+    assert [c["card_id"] for c in options["options"]] == ["good"]
+    assert path.read_bytes() == before
+    db = sqlite3.connect(path)
+    db.execute("UPDATE inventory SET available_lower_bound=0 WHERE card_id='ramp_bf'")
+    db.commit()
+    db.close()
+    assert diag.diagnose(folder, _revision())["ramp_options"] is None

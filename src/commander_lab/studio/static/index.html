@@ -111,7 +111,7 @@
           <summary data-de-text="Sortierung und Anzeige">Sorting and display</summary>
           <div class="fs-body">
             <label data-de-prefix="Sortierung ">Sort by <select id="sort"></select></label>
-            <label title="Shows each card’s current usage tier (an estimate based on usage data and Tier list settings)." data-de-title="Zeigt an jeder Karte die aktuelle Stufe des Stärke-Index (Schätzung aus Nutzungsdaten, Einstellungen der Tierliste)." data-de-suffix=" Stufe zeigen"><input id="f-tier" type="checkbox" checked> Show tier</label>
+            <label title="Usage data, not a card rating." data-de-title="Nutzungsdaten, kein Kartenurteil." data-de-suffix=" Nutzungsindex anzeigen"><input id="f-tier" type="checkbox" checked> Show usage index</label>
           </div>
         </details>
       </div>
@@ -122,6 +122,8 @@
         <span class="chips" id="view-toggle"></span>
         <button id="columns" type="button" class="ghost" data-de-text="Spalten">Columns</button>
         <span class="spacer"></span>
+        <a href="curated_view/index.html" target="_blank" rel="noopener noreferrer" data-de-text="Lokale Forschung · nur lesen ↗">Local research · read only ↗</a>
+        <a href="theme_sources.html" target="_blank" rel="noopener noreferrer" data-de-text="Deckideen · Quellen ↗">Deck ideas · sources ↗</a>
         <span id="pool-count" class="muted"></span>
       </div>
       <div id="active-filters" class="active-filters" hidden>

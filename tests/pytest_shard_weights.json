@@ -281,7 +281,6 @@
   "tests/unit/test_rating_pilot_evidence.py": 0.1,
   "tests/unit/test_rating_second_run_full_eval.py": 4.4,
   "tests/unit/test_rating_second_run_full_inputs.py": 0.6,
-  "tests/unit/test_rating_v2_verify.py": 0.9,
   "tests/unit/test_rating_v3_eval.py": 11.7,
   "tests/unit/test_rating_v3_generator.py": 27.3,
   "tests/unit/test_rating_v4_anchor_scan.py": 0.1,

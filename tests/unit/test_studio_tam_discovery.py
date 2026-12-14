@@ -1261,7 +1261,7 @@ const view = {available:true, winning_source:"edhrec", winning_bracket:4, guide_
   cohorts:[B3,B4], guides:[]};
 const item = {evidence:view};
 const actuallyUsed = copy("Used for ordering", "Für Sortierung verwendet");
-const topBracket = copy("Top qualifying bracket for Evidence first", "Stärkster zulässiger Bracket-Beleg für Evidenz zuerst");
+const topBracket = copy("Ordering input if Evidence first is selected", "Sortiergrundlage bei Auswahl von Evidenz zuerst");
 const otherBracket = copy("Eligible, not used", "Zulässig, nicht verwendet");
 const usedGuide = copy("Guide credit applied once.", "Guide-Bonus einmal berücksichtigt.");
 const availableGuide = copy("Guide credit counts once in Evidence first.", "Bei Evidenz zuerst zählt der Guide-Bonus einmal.");
@@ -1275,6 +1275,20 @@ assert.equal(ordered.split(actuallyUsed).length, 2);
 const stale = evidenceSources(h, item, {...view, cohorts:[B3, {...B4,n:41}], guide_recommended:false});
 assert.ok(!stale.includes(actuallyUsed) && !stale.includes(usedGuide));
 assert.ok(stale.includes(topBracket) && stale.includes(availableGuide));
+const scope = copy("strategy, card role or table size", "Strategie, Kartenrolle oder Tischgröße");
+assert.ok(ordinary.includes(scope) && ordered.includes(scope));
+const detail = cohorts => evidenceSources(h, {evidence:{...view, cohorts, winning_bracket:null,
+  guide_recommended:false, guides:[{kind:"mention", source:"Sample", role:"Protection", url:"https://example.org/"}]}}, null);
+const thin = {...B3, bracket:5, total:10, n:null, reason:"unknown", snapshot_ref:"B5"};
+for (const n of [763, 769]) {
+  const text = detail([{...B3, n:12, total:n, snapshot_date:"2026-11-17"}, thin]);
+  assert.ok(text.includes("12/" + n) && text.includes("2026-11-17"));
+  assert.ok(!text.includes("12/" + (n === 763 ? 769 : 763)));
+  assert.ok(text.includes(copy("Unknown / 10", "Unbekannt / 10")) && !text.includes("0/10"));
+  assert.ok(text.includes("EDHREC B5") && text.includes("Protection") && text.includes(scope));
+}
+assert.ok(!detail([]).includes(scope));
+assert.ok(!ordinary.includes(copy("Top qualifying bracket", "Stärkster zulässiger Bracket-Beleg")));
 """
     subprocess.run([node, "-e", source[start:stop] + script, locale], check=True, timeout=15)
 
@@ -1351,12 +1365,13 @@ function h(tag, attrs, ...children) {
 const find = (node, match) => !node?.tag ? null : match(node) ? node
   : node.children.map(child => find(child, match)).find(Boolean);
 const calls = [];
-let live = true;
+let live = true, empty = false;
 const tick = () => new Promise(resolve => setImmediate(resolve));
 const app = engine.mount({h, scope:() => currentScope, live:() => live, api:async url => {
   const request = new URL(url, "http://localhost");
   assert.equal(request.pathname, "/api/tam/discovery");
   calls.push(Object.fromEntries(request.searchParams));
+  if (empty) return {rows:[], next_offset:null, limited:true};
   return {rows:[{oracle_id:"oid", name:"Local Walker", type_line:"Planeswalker",
     ownership:"owned", guide_notes:[]}], next_offset:null, limited:true};
 }});
@@ -1428,6 +1443,27 @@ const press = async n => {n.attrs.onclick({currentTarget:n}); await tick();};
   assert.equal(catalogNote.hidden,true);
   assert.equal(facet.disabled,false);
   assert.equal(calls.at(-1).group,"planeswalkers");
+  empty=true;
+  await press(guide);
+  search.value="Ordinary Witness";
+  controls(n => n.tag==="form").events.submit({preventDefault(){}});
+  await tick();
+  assert.match(status.textContent,copy(/current filters.*Coverage is limited/, /aktuellen Filtern.*Abdeckung ist begrenzt/));
+  const broaden = button("Search all card names, including unowned", "Alle Kartennamen durchsuchen, auch ohne Besitz");
+  assert.equal(broaden.hidden,false);
+  assert.equal(calls.at(-1).owned,"true");
+  await press(broaden);
+  assert.deepEqual(calls.at(-1), {deck_id:"tam", branch:"B", revision_id:"R", draft_stamp:"stamp",
+    group:"catalog", facet:"all", owned:"false", query:"Ordinary Witness", sort:"name_asc", offset:"0"});
+  assert.equal(document.activeElement,search);
+  assert.equal(broaden.hidden,true);
+  assert.match(status.textContent,copy(/imported catalog/, /importierten Katalogs/));
+  await press(owned);
+  assert.equal(broaden.hidden,false);
+  assert.match(status.textContent,copy(/current filters/, /aktuellen Filtern/));
+  currentScope.epoch++;
+  app.recheck();
+  assert.equal(broaden.hidden,true);
   const count = calls.length;
   live=false;
   await press(all);
