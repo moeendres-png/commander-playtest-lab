@@ -481,6 +481,21 @@ const StudioTamPayability = (() => {
         if (result.reason === "invalid_input")
           return copy("Invalid scenario – Tam is already on the board and cannot be cast",
             "Ungültiges Szenario – Tam ist bereits im Spiel und kann nicht gewirkt werden");
+        if (result.reason === "tam_not_on_board") return copy(
+          "Unknown – activation requires Tam on the battlefield. Check Tam’s location in this scenario.",
+          "Unbekannt – für die Aktivierung muss Tam im Spiel sein. Prüfe Tams Zone im Szenario.");
+        if (result.reason === "tam_unable_to_tap") return copy(
+          "Not payable under these assumptions – Tam is tapped or unable to tap.",
+          "Unter diesen Annahmen nicht zahlbar – Tam ist getappt oder kann nicht tappen.");
+        if (result.reason === "search_limit") return copy(
+          "Unknown – search limit reached. Try a smaller scenario.",
+          "Unbekannt – Suchgrenze erreicht. Probiere ein kleineres Szenario.");
+        if (result.reason === "unmodelled_cost") return copy(
+          "Unknown – this cost is not supported by the payment check.",
+          "Unbekannt – die Zahlungsprüfung unterstützt diese Kosten nicht.");
+        if (result.reason === "duplicate_resource") return copy(
+          "Unknown – the same mana source appears twice. Check the scenario.",
+          "Unbekannt – dieselbe Manaquelle ist doppelt vorhanden. Prüfe das Szenario.");
         if (result.reason === "replacing_static")
           return copy("Unknown – a replacing land-type change (e.g. Blood Moon) is unmodelled",
             "Unbekannt – eine ersetzende Landtypänderung (z. B. Blood Moon) ist nicht modelliert");

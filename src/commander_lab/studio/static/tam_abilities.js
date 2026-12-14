@@ -1262,8 +1262,20 @@ const StudioTamAbilities = (() => {
               h("th", {scope: "row"}, row.name), h("td", {}, String(row.quantity)),
               h("td", {}, count(row.current_quantity)),
               ...(complete ? [h("td", {}, delta(row.current_quantity - row.quantity))] : [])))))));
-      } catch {
-        if (current(ticket)) status.textContent = unavailable();
+      } catch (error) {
+        if (!current(ticket)) return;
+        if (error?.status === 503 && [
+          "invalid_catalog_printing_id", "catalog_printing_conflict", "catalog_snapshot_mismatch",
+          "catalog_snapshot_incomplete", "catalog_projection_mismatch",
+        ].includes(error.detail)) {
+          status.textContent = copy(
+            "Reference unavailable. The local catalog could not be verified. Check the full Oracle snapshot (2026-12-07), then reopen this section. Your deck was not changed.",
+            "Referenz nicht verfügbar. Der lokale Katalog konnte nicht bestätigt werden. Prüfe den vollständigen Oracle-Katalog (2026-12-07) und öffne diesen Abschnitt erneut. Dein Deck wurde nicht geändert.");
+        } else if (error?.status === 409) {
+          status.textContent = copy(
+            "Reference unavailable for this revision. Check the current deck revision, then reopen this section.",
+            "Referenz für diese Version nicht verfügbar. Prüfe die aktuelle Deckversion und öffne diesen Abschnitt erneut.");
+        } else status.textContent = unavailable();
       }
     });
     return {details, recheck() {
@@ -1397,7 +1409,10 @@ const StudioTamAbilities = (() => {
       h("header", {class: "tam-finder-head"},
         h("div", {}, title, variantLabel,
           discovery ? h("a", {href: "curated_view/index.html", target: "_blank", rel: "noopener noreferrer"},
-            copy("Local research · read only ↗", "Lokale Forschung · nur lesen ↗")) : null),
+            copy("Local research · read only ↗", "Lokale Forschung · nur lesen ↗")) : null,
+          discovery ? " · " : null,
+          discovery ? h("a", {href: "theme_sources.html#tam", target: "_blank", rel: "noopener noreferrer"},
+            copy("Deck ideas · sources ↗", "Deckideen · Quellen ↗")) : null),
         h("div", {class: "tam-finder-actions"}, shortlist?.opener, close)),
       tabs, draftStatus, decisionSlot, abilityShortlistSlot, abilities, discovery?.panel, deckCheck, provisional?.panel, ratingImport?.panel);
     box.className = discovery ? "plain tam-finder-box" : "plain";

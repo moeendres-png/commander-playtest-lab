@@ -552,6 +552,7 @@ def test_launcher_uses_loaded_variant_and_working_draft(tmp_path: Path) -> None:
               // Exactly how applyPool derives the commander IDs from the workspace.
               state.commanderIds = [names[workspace]];
               state.byId = new Map(Object.entries(names).map(([name,id])=>[id,{name}]));
+              state.byId.set("same", {name:"Exact pool card"});
               function launcher() {
                 const list = document.createElement("section");
                 renderList(list);
@@ -562,16 +563,20 @@ def test_launcher_uses_loaded_variant_and_working_draft(tmp_path: Path) -> None:
                 state.deckId = s.deck.deck_id;
                 return Boolean(launcher());
               }
+              const refusesRevision = ["non-Tam branch", "other workspace", "missing saved main",
+                "duplicate saved main", "zero saved main"].includes(s.label);
               const refusesDraft = ["non-Tam draft", "mixed draft", "no commander in draft",
                 "two copies of Tam"].includes(s.label);
               try {
                 await loadBranch({deckId:s.deck.deck_id, branch:s.branch});
               } catch (error) {
-                if (!refusesDraft || !error.message.includes("without losing cards")) throw error;
+                if (!(refusesDraft || refusesRevision) || !error.message.includes("without losing cards")) throw error;
+                if (!loadFailed || state.baseRevision || state.list.size || failedTarget.deckId !== s.deck.deck_id)
+                  throw Error("unsafe load changed the editor or failed to remember retry target");
                 if (state.draftUpdatedAt || launcher()) throw Error("unsafe draft acquired a stamp or launcher");
                 return false;
               }
-              if (refusesDraft) throw Error("unsafe working draft was not refused: " + s.label);
+              if (refusesDraft || refusesRevision) throw Error("unsafe load was not refused: " + s.label);
               const button = launcher();
               if (s.label === "stale after render") state.baseStale = true;
               if (s.label === "loading after render") branchLoading++;
@@ -622,6 +627,15 @@ def test_launcher_uses_loaded_variant_and_working_draft(tmp_path: Path) -> None:
         }
         (async () => {
           for (const s of scenarios) await run(s);
+          for (const [label, ids, quantity] of [
+            ["missing saved main", ["foreign-id"], 1],
+            ["duplicate saved main", ["same", "same"], 1],
+            ["zero saved main", ["same"], 0],
+          ]) {
+            const s = scenarios[0];
+            const cards = [...s.revision.cards, ...ids.map(card_id => ({ card_id, quantity, zone:"main" }))];
+            await run({...s, label, revision:{...s.revision, cards}});
+          }
           for (const label of ["unloaded","stale after render","loading after render"]) {
             await run({...scenarios[0],label});
           }
@@ -656,6 +670,9 @@ def test_launcher_uses_loaded_variant_and_working_draft(tmp_path: Path) -> None:
         ["no commander in draft", False, 0],
         ["two copies of Tam", False, 0],
         ["stale Tam draft", False, 0],
+        ["missing saved main", False, 0],
+        ["duplicate saved main", False, 0],
+        ["zero saved main", False, 0],
         ["unloaded", False, 0],
         ["stale after render", True, 0],
         ["loading after render", True, 0],
