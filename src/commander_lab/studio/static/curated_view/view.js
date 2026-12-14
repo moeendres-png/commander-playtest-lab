@@ -365,4 +365,20 @@ if (typeof document !== 'undefined') {
   }
   window.addEventListener('pagehide', () => { clear('Ansicht geschlossen; Arbeitsspeicher geleert.'); input.value = ''; });
   input.disabled = false;
+  const snapshot = document.getElementById('canonical-data');
+  if (snapshot) {
+    const encoded = snapshot.content.textContent;
+    snapshot.remove();
+    try {
+      if (!encoded || encoded.length !== 4 * Math.ceil(BUNDLE_SIZE / 3)) throw new Error();
+      const raw = atob(encoded);
+      if (raw.length !== BUNDLE_SIZE) throw new Error();
+      const bytes = new Uint8Array(raw.length);
+      for (let i = 0; i < bytes.length; i++) bytes[i] = raw.charCodeAt(i);
+      void load([new File([bytes], 'CPL-Karten.jsonl')]);
+      bytes.fill(0);
+    } catch {
+      clear('Mitgelieferte Daten fehlen oder sind ungültig. Bitte lokal eine geprüfte Kartendatei auswählen.');
+    }
+  }
 }

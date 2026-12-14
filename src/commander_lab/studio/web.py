@@ -43,6 +43,7 @@ from . import (
     chulane_diagnostics,
     combos,
     corpus_audit,
+    curated_snapshot,
     cut_lab,
     data_report,
     deck_diff,
@@ -4211,6 +4212,15 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
     @app.get("/favicon.ico")
     def favicon() -> Response:
         return Response(status_code=204)
+
+    @app.get("/curated_view/index.html", include_in_schema=False)
+    @app.get("/curated_view/", include_in_schema=False)
+    def comparison() -> Response:
+        return Response(
+            content=curated_snapshot.comparison_page(),
+            media_type="text/html",
+            headers={"Cache-Control": "no-store"},
+        )
 
     app.mount("/", StaticFiles(directory=STATIC, html=True), name="static")
     return app

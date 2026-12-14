@@ -15,10 +15,11 @@
   </header>
   <main>
     <section aria-labelledby="load-heading">
-      <h2 id="load-heading">Kartendatei öffnen</h2>
-      <p>Wähle die gemeinsame Datei <strong>CPL-Karten.jsonl</strong>. Danach kannst du hier zwischen Tam und Chulane wechseln. Nur für diese Sitzung, ohne Upload oder Speicherung. Beim Wechsel wird der Vergleich geleert.</p>
+      <!--cpl-snapshot-->
+      <h2 id="load-heading">Kartenvergleich</h2>
+      <p>In Studio öffnet sich die geprüfte Vergleichsdatei automatisch. Alternativ kannst du <strong>CPL-Karten.jsonl</strong> lokal auswählen. Nur für diese Sitzung, ohne Upload oder Speicherung. Beim Wechsel wird der Vergleich geleert.</p>
       <details><summary>Einzeldateien öffnen</summary><p>Alternativ tam.jsonl oder chulane.jsonl aus RC2 wählen. Für den überarbeiteten Stand judgments.jsonl und judgments.delta.jsonl gemeinsam mit der Deckdatei auswählen. Alle Eingaben werden per SHA-256 geprüft.</p></details>
-      <label for="source-file">JSONL-Datei auswählen</label>
+      <label for="source-file">Andere Datei öffnen (optional)</label>
       <input id="source-file" type="file" disabled multiple accept=".jsonl,application/jsonl,text/plain">
       <label id="switcher" hidden>Aktives Deck<select id="commander-scope"><option value="tam">Tam · Planeswalker</option><option value="chulane">Chulane · Ramp, Landfall, Kartenvorteil</option></select></label>
       <p id="status" role="status" aria-live="polite">Keine Datei geöffnet.</p>
