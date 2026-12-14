@@ -34,7 +34,7 @@ const missing = [
 ];
 const answer = {
   ...notices,
-  snapshot: {bulk_date: '2026-11-20', date_basis: 'Dateiname', imported_at: 'test import'},
+  snapshot: {bulk_date: '2026-11-20', date_basis: 'Dateiname', imported_at: 'test import', stale: false},
   guide_snapshot: {
     guide_date: '2026-11-20', date_basis: 'angegeben', imported_at: 'test import',
     printings_known: 10, printings_matched: 8, name_mismatches: 1, name_check: true, stale: true,

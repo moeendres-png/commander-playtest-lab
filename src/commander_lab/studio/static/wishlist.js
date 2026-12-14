@@ -282,6 +282,9 @@ const StudioWishlist = (() => {
     const guideLoaded = Boolean(answer && answer.guide_snapshot);
     // a price guide older than 14 days is shown, marked, and never used for sum/sort/filter
     const guideStale = guideLoaded && answer.guide_snapshot.stale !== false;
+    const snapLoaded = Boolean(answer && answer.snapshot);
+    // a Scryfall snapshot older than 14 days (or without explicit stale === false) is never counted
+    const snapStale = !snapLoaded || answer.snapshot.stale !== false;
     return (missingCards || []).map((card) => {
       const item = byId.get(card.card_id);
       // a card the server did not answer (not in the stored deck list) is "absent", not unknown
@@ -292,6 +295,7 @@ const StudioWishlist = (() => {
         missing: Math.max(0, Number(card.missing || 0)),
         status,
         approx: status === "value" ? { cents: item.eur_cents, finish: item.finish || "", printing: item.printing || "" } : null,
+        approxStale: snapStale,
         guide: null,
         guideStale,
         entered: null,
@@ -319,7 +323,7 @@ const StudioWishlist = (() => {
       else if (row.guide?.trendWinner && !guideStale) { row.cents = row.guide.trend; row.basis = "preisfuehrer-trend"; }
       else if (row.guide && !guideStale && row.guide.low !== null) { row.cents = row.guide.low; row.basis = "preisfuehrer"; }
       else if (row.guide && !guideStale) { row.cents = row.guide.trend; row.basis = "preisfuehrer-trend"; }
-      else if (row.approx) { row.cents = row.approx.cents; row.basis = "naeherung"; }
+      else if (row.approx && !snapStale) { row.cents = row.approx.cents; row.basis = "naeherung"; }
       return row;
     });
   }
@@ -440,10 +444,13 @@ const StudioWishlist = (() => {
       ));
     }
     const snap = answer && answer.snapshot;
+    const snapStaleText = snap && snap.stale !== false
+      ? copy(" – stale (older than 14 days), not counted", " – veraltet (älter als 14 Tage), zählt nicht")
+      : "";
     lines.push(snap
       ? copy(
-          `Scryfall estimate (Cardmarket price guide, no Germany or Excellent filter), dated ${snap.bulk_date} (${sourceCopy(snap.date_basis)}), imported ${snap.imported_at}. ${sourceCopy(answer.notice)} Rule: ${sourceCopy(answer.rule)}.`,
-          `Näherung aus Scryfall (Cardmarket-Preisführer, kein Filter Deutschland/Excellent), Stand ${snap.bulk_date} (${snap.date_basis}), importiert ${snap.imported_at}. ${answer.notice} Regel: ${answer.rule}.`
+          `Scryfall estimate (Cardmarket price guide, no Germany or Excellent filter), dated ${snap.bulk_date} (${sourceCopy(snap.date_basis)}), imported ${snap.imported_at}${snapStaleText}. ${sourceCopy(answer.notice)} Rule: ${sourceCopy(answer.rule)}.`,
+          `Näherung aus Scryfall (Cardmarket-Preisführer, kein Filter Deutschland/Excellent), Stand ${snap.bulk_date} (${snap.date_basis}), importiert ${snap.imported_at}${snapStaleText}. ${answer.notice} Regel: ${answer.rule}.`
         )
       : copy(
           "No Scryfall snapshot imported, so no estimate is available. In a terminal, run: python -m commander_lab.studio import-tam-prices <Scryfall bulk file>.",
@@ -501,7 +508,8 @@ const StudioWishlist = (() => {
     if (row.stale) more.push(enteredText(row.stale, true));
     if (row.guide && row.guideStale) more.push(staleText(guideText(row.guide, answer)));
     else if (row.guide && row.basis === "eingetragen") more.push(guideText(row.guide, answer));
-    if (row.approx && row.basis !== "naeherung") more.push(approxText(row.approx, answer));
+    if (row.approx && row.approxStale) more.push(staleText(approxText(row.approx, answer)));
+    else if (row.approx && row.basis !== "naeherung") more.push(approxText(row.approx, answer));
     return { main, more };
   }
 

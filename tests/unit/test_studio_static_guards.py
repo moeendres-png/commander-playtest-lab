@@ -2048,7 +2048,7 @@ const missing = [
   { card_id: 'z', name: 'Aaa Unknown', missing: 1 },
 ];
 const answer = { kind: 'Richtwert', source: 'Scryfall prices.eur (lokale Bulk-Datei)', notice: 'kein Angebot.', rule: 'r',
-  snapshot: { bulk_date: '2026-11-20', date_basis: 'Dateiname', imported_at: 't', file_sha256: 'x' },
+  snapshot: { bulk_date: '2026-11-20', date_basis: 'Dateiname', imported_at: 't', file_sha256: 'x', stale: false },
   cards: [
     { card_id: 'a', status: 'value', eur_cents: 123456 },
     { card_id: 'b', status: 'value', eur_cents: 250 },

@@ -186,7 +186,7 @@ const missing = [
 ];
 const answer = { kind: 'Näherung', notice: 'Richtwert, kein Angebot.', rule: 'r', cardmarket_notice: 'Eingetragen: abgelesen.',
   guide_notice: 'ohne Filter.',
-  snapshot: { bulk_date: '2026-11-20', date_basis: 'Dateiname', imported_at: 't' },
+  snapshot: { bulk_date: '2026-11-20', date_basis: 'Dateiname', imported_at: 't', stale: false },
   guide_snapshot: { guide_date: '2026-11-20', date_basis: 'createdAt', imported_at: 't', printings_known: 10, printings_matched: 8, name_mismatches: 1, name_check: true, age_days: 2, stale: false },
   cards: [
     { card_id: 'e', name: 'Entered Walker', status: 'value', eur_cents: 999, finish: 'nonfoil', printing: 'ABC 1',
@@ -388,6 +388,7 @@ const missing = [
   { card_id: 'a2', name: 'Unsaved Beta', missing: 1 },
 ];
 const answer = {
+  snapshot: { bulk_date: '2026-12-10', stale: false },
   cards: [
     { card_id: 'p', name: 'Priced Card', status: 'value', eur_cents: 400, finish: 'nonfoil', printing: 'SYN 1' },
     { card_id: 'u', name: 'Unknown Card', status: 'unknown' },
@@ -706,7 +707,7 @@ const cards = [
   {card_id: 'B', status: 'value', eur_cents: 1200},
   {card_id: 'C', status: 'unknown'},
 ];
-const view = W.tamPurchaseView(h, {cards}, missing, {});
+const view = W.tamPurchaseView(h, {snapshot: {bulk_date: '2026-12-10', stale: false}, cards}, missing, {});
 const status = () => all(view).find((node) => node.props.role === 'status');
 const input = () => all(view).find((node) => node.props.id === 'tam-zukauf-budget');
 const live = status();
@@ -733,7 +734,7 @@ def test_manual_purchase_saves_keep_submission_order_and_survive_redraw() -> Non
         _VIEW_DOM
         + r"""
 const missing = ['A', 'B'].map((name) => ({card_id: name, name, missing: 1}));
-const snapshot = (a, b) => ({cards: [a, b].map((cents, i) => ({
+const snapshot = (a, b) => ({snapshot: {bulk_date: '2026-12-10', stale: false}, cards: [a, b].map((cents, i) => ({
   card_id: ['A', 'B'][i], status: cents ? 'value' : 'unknown', eur_cents: cents,
 }))});
 const requests = [];
@@ -803,7 +804,7 @@ def test_modal_reopen_observes_every_queued_save_before_reading_prices() -> None
         + r"""
 const missing = [{card_id: 'A', name: 'A', missing: 1}];
 let persisted = 0;
-const snapshot = () => ({cards: [{
+const snapshot = () => ({snapshot: {bulk_date: '2026-12-10', stale: false}, cards: [{
   card_id: 'A', status: persisted ? 'value' : 'unknown', eur_cents: persisted,
 }]});
 const requests = [];
@@ -1057,7 +1058,7 @@ def test_later_full_purchase_read_resolves_only_refreshed_save_warnings() -> Non
         + r"""
 globalThis.StudioUI = {workspaceText: en => en, englishError: error => error.detail};
 const missing = ['A', 'B', 'C'].map(name => ({card_id: name, name, missing: 1}));
-const snapshot = values => ({cards: Object.entries(values).map(([card_id, eur_cents]) => ({card_id, status: 'value', eur_cents}))});
+const snapshot = values => ({snapshot: {bulk_date: '2026-12-10', stale: false}, cards: Object.entries(values).map(([card_id, eur_cents]) => ({card_id, status: 'value', eur_cents}))});
 const requests = [];
 const view = W.tamPurchaseView(h, snapshot({A: 100, B: 100, C: 100}), missing, {
   onSave: id => new Promise((resolve, reject) => requests.push({id, resolve, reject})),
