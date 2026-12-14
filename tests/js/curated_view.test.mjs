@@ -94,3 +94,62 @@ test('BUILD, Tam Finder and Tier List link to the same isolated viewer without s
   const href = (await readFile(offline, 'utf8')).match(/href="([^"]+)"/)[1];
   assert.equal(new URL(href, offline).href, new URL('curated_view/index.html', local).href);
 });
+
+test('page changes orient readers at the updated result count, even at either boundary', () => {
+  for (const delta of [1, -1]) {
+    const events = [];
+    const indicator = {
+      focus() {
+        assert.equal(this.tabIndex, -1);
+        events.push('focus: ' + this.textContent);
+      },
+      scrollIntoView(options) { events.push(options.block); },
+    };
+    core.turnPage(delta, step => { indicator.textContent = 'page ' + (2 + step); }, indicator);
+    assert.deepEqual(events, ['focus: page ' + (2 + delta), 'start']);
+  }
+});
+
+test('German search matches the displayed status and keeps a HOLD distinct from a scored single', () => {
+  const checked = { review: 'reviewed', role: 'draw', h_working: 0, reason: 'with offensive pump' };
+  const once = { review: 'single', role: 'mana', h_working: 55 };
+  const held = { review: 'single', role: 'mana', status: 'HOLD', h_working: null };
+  const rows = [checked, once, held];
+  assert.deepEqual(core.filterRows(rows, { query: ' GEGENGEPRÜFT ' }), [checked]);
+  assert.deepEqual(core.filterRows(rows, { query: 'Einzelurteil' }), [once]);
+  assert.deepEqual(core.filterRows(rows, { query: 'hold', review: 'single' }), [held]);
+  assert.deepEqual(core.filterRows(rows, { query: 'H offen' }), [held]);
+  assert.deepEqual(core.filterRows(rows, { query: 'single' }), [once, held]);
+  assert.deepEqual(core.filterRows(rows, { query: 'reviewed' }), [checked]);
+  assert.deepEqual(core.filterRows(rows, { query: 'Gegengeprüft', role: 'mana' }), []);
+  assert.deepEqual(core.filterRows(rows, { query: 'Einzelurteil', review: 'hold' }), []);
+  assert.match(html, /id="reset-filters" type="button" hidden/);
+});
+
+test('explicit compare jump focuses the status without changing the document fragment', () => {
+  const events = [];
+  core.jumpToComparison({ preventDefault() { events.push('prevent'); } }, {
+    focus(options) { events.push(options.preventScroll); },
+    scrollIntoView(options) { events.push(options.block); },
+  });
+  assert.deepEqual(events, ['prevent', true, 'start']);
+  assert.match(html, /id="count" role="status" tabindex="-1"/);
+});
+
+test('coverage partitions by actual review state without counting HOLD twice', () => {
+  const rows = [
+    { review: 'reviewed', h_working: 65 },
+    { review: 'single', h_working: 0 },
+    { review: 'single', status: 'HOLD', h_working: null },
+  ];
+  assert.deepEqual(core.coverage(rows), { all: 3, reviewed: 1, scored: 1, hold: 1 });
+  assert.deepEqual(core.filterRows(rows, { review: 'scored' }), [rows[1]]);
+  assert.deepEqual(core.filterRows(rows, { review: 'hold' }), [rows[2]]);
+});
+
+test('a combined file is strictly length- and digest-bound', async () => {
+  await assert.rejects(core.readBundle({ size: 10 }), /Unvollständige/);
+  const bytes = new Uint8Array(3375510).fill(1);
+  await assert.rejects(core.readBundle({ size: bytes.length, arrayBuffer: async () => bytes.buffer }), /SHA-256/);
+  assert.ok(bytes.every(value => value === 0));
+});

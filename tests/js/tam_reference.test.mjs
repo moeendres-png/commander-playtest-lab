@@ -14,7 +14,7 @@ function fixture() {
     addEventListener(type, fn) { this[type] = fn; },
     replaceChildren(...items) { this.children = items; }});
   const ui = mount({h, scope: () => current,
-    api: url => new Promise(resolve => calls.push({url, resolve}))});
+    api: url => new Promise((resolve, reject) => calls.push({url, resolve, reject}))});
   const toggle = open => { ui.details.open = open; return ui.details.toggle(); };
   return {calls, toggle, read: () => text(ui.details),
     change(value) { current = value; ui.recheck(); }};
@@ -98,4 +98,37 @@ test("copies outside the reference still contribute to current-only, with no ide
   assert.match(f.read(), /Shared: 1\/99.*Current only: 98.*Reference only: 98/);
   assert.match(f.read(), /Island 98 0 −98/);
   assert.equal(f.calls.length, 1);
+});
+
+test("catalog refusal gives recovery guidance, never a diff or an automatic retry", async () => {
+  for (const detail of ["invalid_catalog_printing_id", "catalog_printing_conflict",
+    "catalog_snapshot_mismatch", "catalog_snapshot_incomplete", "catalog_projection_mismatch"]) {
+    const f = fixture(), pending = f.toggle(true);
+    f.calls[0].reject({status: 503, detail});
+    await pending;
+    assert.match(f.read(), /catalog could not be verified.*2026-12-07.*reopen/);
+    assert.doesNotMatch(f.read(), /Shared|Forest/);
+    assert.equal(f.calls.length, 1);
+    await f.toggle(false);
+    const retry = f.toggle(true);
+    f.calls[1].resolve(answer());
+    await retry;
+    assert.match(f.read(), /Shared: 97\/99/);
+    assert.doesNotMatch(f.read(), /unavailable/);
+  }
+});
+
+test("revision, unknown and late errors cannot falsely blame the catalog or leak details", async () => {
+  for (const status of [409, 503, 500]) {
+    const f = fixture(), pending = f.toggle(true);
+    f.calls[0].reject({status, detail: "private-message"});
+    await pending;
+    assert.match(f.read(), status === 409 ? /current deck revision/ : /unavailable/);
+    assert.doesNotMatch(f.read(), /2026-12-07|private-message|Shared/);
+  }
+  const f = fixture(), pending = f.toggle(true);
+  f.change({...scope, epoch: 1});
+  f.calls[0].reject({status: 503, detail: "invalid_catalog_printing_id"});
+  await pending;
+  assert.doesNotMatch(f.read(), /unavailable|2026-12-07/);
 });

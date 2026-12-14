@@ -36,12 +36,20 @@ function parseRows(text, deck) {
   });
 }
 
+function reviewLabel(row) {
+  return row.status === 'HOLD' ? 'HOLD' : row.review === 'reviewed' ? 'Gegengeprüft' : 'Einzelurteil';
+}
+
 function filterRows(rows, { query = '', role = 'all', review = 'all' } = {}) {
   const q = String(query).trim().toLocaleLowerCase();
   return rows.filter((row) => {
     if (role !== 'all' && row.role !== role) return false;
-    if (review === 'hold' ? row.status !== 'HOLD' : review !== 'all' && row.review !== review) return false;
-    return !q || Object.values(row).some((value) => String(value ?? '').toLocaleLowerCase().includes(q));
+    if (review === 'scored' ? row.review !== 'single' || row.h_working == null :
+        review === 'hold' ? row.status !== 'HOLD' : review !== 'all' && row.review !== review) return false;
+    // An exact displayed label must not match unrelated prose such as “with offensive”.
+    if (q === 'h offen') return row.h_working == null;
+    return !q || reviewLabel(row).toLocaleLowerCase().includes(q) ||
+      Object.values(row).some((value) => String(value ?? '').toLocaleLowerCase().includes(q));
   });
 }
 
@@ -70,6 +78,29 @@ async function verifiedText(file, digest) {
 }
 
 const key = row => row.deck + ":" + row.oracle_id;
+
+// Exact binary concatenation of the public, pinned JSONL members in this
+// order. Never accept names, paths, metadata or scores from a manifest.
+const BUNDLE_SIZE = 3375510;
+async function readBundle(file) {
+  if (file.size !== BUNDLE_SIZE) throw new Error('Unvollständige Kartendatei.');
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  try {
+    await verify(bytes, '0599ab7f33eb4e138f42bf11eabaa8bc1722feb4ee3257520ae14afdfcad229f');
+    const member = (name, start, end) => new File([bytes.subarray(start, end)], name);
+    const overlay = [member('judgments.jsonl', 3228224, 3369102),
+      member('judgments.delta.jsonl', 3369102, BUNDLE_SIZE)];
+    const tam = await readSelection([member('tam.jsonl', 0, 645943), ...overlay]);
+    const chulane = await readSelection([member('chulane.jsonl', 645943, 3228224), ...overlay]);
+    return { tam, chulane };
+  } finally { bytes.fill(0); }
+}
+
+function coverage(rows) {
+  const reviewed = rows.filter(row => row.review === 'reviewed').length;
+  const held = rows.filter(row => row.status === 'HOLD').length;
+  return { all: rows.length, reviewed, scored: rows.length - reviewed - held, hold: held };
+}
 
 async function readSelection(files) {
   const sources = new Map(files.map(file => [file.name, file]));
@@ -100,8 +131,23 @@ function overlayRows(base, changes) {
   });
 }
 
+// The previous button can be disabled by this very navigation. Return to a
+// stable, announced location before the new records, not the end of the page.
+function turnPage(delta, changeAndRender, pageStatus) {
+  changeAndRender(delta);
+  pageStatus.tabIndex = -1;
+  pageStatus.focus({ preventScroll: true });
+  pageStatus.scrollIntoView({ block: 'start' });
+}
+
+function jumpToComparison(event, count) {
+  event.preventDefault();
+  count.focus({ preventScroll: true });
+  count.scrollIntoView({ block: 'start' });
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { overlayRows, readSelection, ALLOWED, isAllowedDigest, parseRows, filterRows, pageRows };
+  module.exports = { coverage, readBundle, jumpToComparison, turnPage, overlayRows, readSelection, ALLOWED, isAllowedDigest, parseRows, filterRows, pageRows };
 }
 
 if (typeof document !== 'undefined') {
@@ -113,15 +159,24 @@ if (typeof document !== 'undefined') {
   const roleFilter = document.getElementById('role');
   const reviewFilter = document.getElementById('review');
   const pageStatus = document.getElementById('page-status');
+  const resetFilters = document.getElementById('reset-filters');
   const compare = document.getElementById('compare');
   const count = document.getElementById('count');
   const selected = new Set();
+  const switcher = document.getElementById('switcher');
+  const scope = document.getElementById('commander-scope');
+  const breakdown = document.getElementById('coverage');
+  let bundle = null;
   let rows = [];
   let page = 0;
   let generation = 0;
 
   function clear(message = 'Keine Datei geöffnet.') {
     generation += 1;
+    bundle = null;
+    switcher.hidden = true;
+    scope.value = 'tam';
+    breakdown.replaceChildren();
     rows = [];
     selected.clear();
     compare.replaceChildren();
@@ -130,6 +185,7 @@ if (typeof document !== 'undefined') {
     records.replaceChildren();
     viewer.hidden = true;
     pageStatus.textContent = '';
+    resetFilters.hidden = true;
     roleFilter.replaceChildren(new Option('Alle Rollen', 'all'));
     search.value = '';
     reviewFilter.value = 'all';
@@ -148,7 +204,7 @@ if (typeof document !== 'undefined') {
     const title = document.createElement('h3');
     title.textContent = row.name;
     const context = document.createElement('p');
-    const status = row.status === 'HOLD' ? 'HOLD' : row.review === 'reviewed' ? 'Gegengeprüft' : 'Einzelurteil';
+    const status = reviewLabel(row);
     context.textContent = [row.h_working == null ? 'H offen' : 'H ' + row.h_working,
       status, row.status ? 'Partial V2' : 'RC2', row.role].join(' · ');
     const reason = document.createElement('p');
@@ -170,6 +226,12 @@ if (typeof document !== 'undefined') {
     });
     article.append(button);
     if (!comparing) {
+      const jump = document.createElement('a');
+      jump.href = '#count';
+      jump.className = 'jump-compare';
+      jump.hidden = true;
+      jump.addEventListener('click', event => jumpToComparison(event, count));
+      article.append(jump);
       const details = document.createElement('details');
       const summary = document.createElement('summary');
       summary.textContent = 'Quelldetails';
@@ -197,10 +259,18 @@ if (typeof document !== 'undefined') {
       button.textContent = active ? 'Aus Vergleich entfernen' : 'Vergleichen';
       button.setAttribute('aria-label', button.textContent + ': ' + button.parentElement.querySelector('h3').textContent);
       button.disabled = !active && ids.size === 4;
+      const jump = button.parentElement.querySelector('.jump-compare');
+      if (jump) {
+        jump.hidden = !active;
+        jump.textContent = active ? `Zum Vergleich (${ids.size})` : '';
+      }
     }
   }
 
   function render() {
+    for (const button of breakdown.children) {
+      button.setAttribute('aria-pressed', String(reviewFilter.value === button.value));
+    }
     const filtered = filterRows(rows, { query: search.value, role: roleFilter.value, review: reviewFilter.value });
     const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
     page = Math.min(page, pages - 1);
@@ -209,7 +279,10 @@ if (typeof document !== 'undefined') {
     for (const row of slice) fragment.append(record(row, false));
     records.replaceChildren(fragment);
     updateComparison();
-    pageStatus.textContent = `${filtered.length} passende Einzeldatensätze · Seite ${page + 1} von ${pages}`;
+    resetFilters.hidden = filtered.length !== 0;
+    pageStatus.textContent = filtered.length === 0
+      ? '0 Treffer mit diesen Filtern in dieser Datei. Das ist keine Aussage über Spielhäufigkeit oder Stärke.'
+      : `${filtered.length} passende Einzeldatensätze · Seite ${page + 1} von ${pages}`;
     for (const id of ['previous', 'previous-bottom']) document.getElementById(id).disabled = page <= 0;
     for (const id of ['next', 'next-bottom']) document.getElementById(id).disabled = page >= pages - 1;
   }
@@ -219,30 +292,93 @@ if (typeof document !== 'undefined') {
     const current = generation;
     if (!files.length) return clear();
     try {
-      const loaded = await readSelection(files);
+      const both = files.length === 1 && files[0].size === BUNDLE_SIZE;
+      const loaded = both ? await readBundle(files[0]) : await readSelection(files);
       if (current !== generation) return;
-      rows = loaded;
-      const roles = [...new Set(rows.map((row) => row.role).filter((value) => typeof value === 'string'))].sort((a, b) => a.localeCompare(b));
-      roleFilter.replaceChildren(new Option('Alle Rollen', 'all'), ...roles.map((role) => new Option(role, role)));
-      viewer.hidden = false;
-      const reviewed = rows.filter(row => row.review === 'reviewed').length;
-      const held = rows.filter(row => row.status === 'HOLD').length;
-      const version = files.length === 1 ? 'RC2 · ohne Nachprüfung V2' : 'RC2 + Partial V2';
-      status.textContent = `${rows[0].deck} · ${version} · ${reviewed}/${rows.length} gegengeprüft · ${rows.length - reviewed} Einzelurteile (davon ${held} HOLD)`;
-      render();
+      if (both) {
+        bundle = loaded;
+        switcher.hidden = false;
+      }
+      show(both ? loaded.tam : loaded, both || files.length === 3);
     } catch (error) {
       if (current === generation) clear(`Datei nicht geöffnet: ${error.message}`);
     }
   }
+
+  function show(loaded, revised) {
+    rows = loaded;
+    const roles = [...new Set(rows.map(row => row.role).filter(value => typeof value === 'string'))].sort((a, b) => a.localeCompare(b));
+    roleFilter.replaceChildren(new Option('Alle Rollen', 'all'), ...roles.map(role => new Option(role, role)));
+    viewer.hidden = false;
+    const counts = coverage(rows);
+    const version = revised ? 'RC2 + Partial V2' : 'RC2 · ohne Nachprüfung V2';
+    status.textContent = `${rows[0].deck} · ${version} · ${counts.reviewed}/${rows.length} gegengeprüft · ${rows.length - counts.reviewed} Einzelurteile (davon ${counts.hold} HOLD)`;
+    const labels = { all: 'Alle', reviewed: 'Gegengeprüft', scored: 'Einzelurteil mit H', hold: 'H offen' };
+    for (const [value, label] of Object.entries(labels)) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.value = value;
+      button.textContent = label + ' · ' + counts[value];
+      button.addEventListener('click', () => {
+        search.value = '';
+        roleFilter.value = 'all';
+        reviewFilter.value = value;
+        page = 0;
+        render();
+      });
+      breakdown.append(button);
+    }
+    render();
+  }
+
+  scope.addEventListener('change', () => {
+    if (!bundle) return;
+    const next = scope.value;
+    const currentBundle = bundle;
+    clear();
+    bundle = currentBundle;
+    scope.value = next;
+    switcher.hidden = false;
+    show(bundle[next], true);
+    scope.focus();
+  });
 
   input.addEventListener('change', () => { const files = Array.from(input.files || []); input.value = ''; void load(files); });
   document.getElementById('clear').addEventListener('click', () => { input.value = ''; clear(); });
   search.addEventListener('input', () => { page = 0; render(); });
   roleFilter.addEventListener('change', () => { page = 0; render(); });
   reviewFilter.addEventListener('change', () => { page = 0; render(); });
+  resetFilters.addEventListener('click', () => {
+    search.value = '';
+    roleFilter.value = 'all';
+    reviewFilter.value = 'all';
+    page = 0;
+    render();
+    search.focus();
+  });
+  function changePage(delta) {
+    page += delta;
+    render();
+  }
   for (const [id, delta] of [['previous', -1], ['previous-bottom', -1], ['next', 1], ['next-bottom', 1]]) {
-    document.getElementById(id).addEventListener('click', () => { page += delta; render(); });
+    document.getElementById(id).addEventListener('click', () => turnPage(delta, changePage, pageStatus));
   }
   window.addEventListener('pagehide', () => { clear('Ansicht geschlossen; Arbeitsspeicher geleert.'); input.value = ''; });
   input.disabled = false;
+  const snapshot = document.getElementById('canonical-data');
+  if (snapshot) {
+    const encoded = snapshot.content.textContent;
+    snapshot.remove();
+    try {
+      if (!encoded || encoded.length !== 4 * Math.ceil(BUNDLE_SIZE / 3)) throw new Error();
+      const raw = atob(encoded);
+      if (raw.length !== BUNDLE_SIZE) throw new Error();
+      const bytes = new Uint8Array(raw.length);
+      for (let i = 0; i < bytes.length; i++) bytes[i] = raw.charCodeAt(i);
+      void load([new File([bytes], 'CPL-Karten.jsonl')]);
+      bytes.fill(0);
+    } catch {
+      clear('Mitgelieferte Daten fehlen oder sind ungültig. Bitte lokal eine geprüfte Kartendatei auswählen.');
+    }
+  }
 }

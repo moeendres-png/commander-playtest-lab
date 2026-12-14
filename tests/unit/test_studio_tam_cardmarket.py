@@ -947,6 +947,7 @@ const code = [
   read('async function openTamPurchase(', 'function findCardByNameOrId('),
   read('let syncQueue = Promise.resolve();', 'document.addEventListener("visibilitychange"'),
   read('function loadEnded() {', 'function loadRefused('),
+  read('const cardsKey =', 'const DRAFT_CHANGED_TEXT ='),
   read('async function loadBranch(target', '// The saved state of `branch` now'),
 ].join('\n');
 const COMMANDER = 'Tam, the Possibility';
@@ -955,7 +956,7 @@ function session(options = {}) {
   let deckCards = testCards('card-A'), draft = null;
   let loadSeq = 0, branchLoading = 0, loadFailed = false, failedTarget = null, committing = false;
   const state = {
-    deckId: 'tam', baseRevision: 'same-main', branch: 'main', changeSeq: 11,
+    deckId: 'tam', baseRevision: 'same-main', branch: 'main', changeSeq: 11, commanderIds: ['tam'],
     byId: new Map([['tam', {card_id: 'tam', owned: 1}], ['card-A', {card_id:'card-A', name:'Card A', owned:0, in_collection:false}]]),
     savedSeq: options.write ? 10 : 11, tab: 'list', includeUnowned: true,
     draftUpdatedAt: '', dirty: Boolean(options.write), needsDraftPut: Boolean(options.write),
@@ -978,6 +979,7 @@ function session(options = {}) {
   const ensureUnownedLoadedFor = async (rows) => {
     for (const {card_id} of rows) if (!state.byId.has(card_id)) state.byId.set(card_id, {card_id, name:"Test "+card_id, owned:0, in_collection:false});
   };
+  const loadPool = () => ensureUnownedLoadedFor(testCards('card-X'));
   const renderSaveState = noop, renderHeader = noop, renderDeck = noop, renderDeckSelects = noop;
   const renderAll = noop, rememberVariant = noop, bindTamAbilityDeck = noop;
   const activeTamAbilityDeck = () => true;
@@ -1011,6 +1013,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   const away = session();
   const old = away.open(); await tick();
   await away.load({branch: 'other'});
+  const switched = [away.state.branch, away.currentCard()];
   await away.load({branch: 'main'});
   away.reads[0].resolve('old'); await old;
   const epoch = [away.shell.hidden, away.state.baseRevision, away.state.changeSeq, away.state.draftUpdatedAt];
@@ -1031,7 +1034,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   const conflicted = session({write: 'conflict'});
   const unsaved = conflicted.open(); await tick();
   conflicted.reads[0]?.resolve('not persisted'); await unsaved;
-  console.log(JSON.stringify({epoch, adopted, staleHidden,
+  console.log(JSON.stringify({switched, epoch, adopted, staleHidden,
     own: [own.reads.length, own.box.firstElementChild?.answer, own.state.draftUpdatedAt, own.state.needsDraftPut],
     blocked: [conflicted.reads.length, conflicted.shell.hidden, conflicted.state.draftConflict, conflicted.notice.length],
   }));
@@ -1039,6 +1042,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
 """
     )
     assert result == {
+        "switched": ["other", "card-X"],
         "epoch": [True, "same-main", 11, ""],
         "adopted": [["card-A"], ["card-B"], "card-B", ["card-B"], 11],
         "staleHidden": True,
@@ -1210,3 +1214,37 @@ async function resolveOpening(button) {
         "staleVisible": False,
         "opened": True,
     }
+
+
+def test_local_guide_never_truncates_fractional_cents(tmp_path: Path) -> None:
+    from commander_lab.studio import StudioStore, tam_prices
+
+    guide = tmp_path / "guide.json"
+    guide.write_text(
+        '{"createdAt":"2026-11-20T02:43:21+0100","priceGuides":['
+        '{"idProduct":101,"trend":5.009,"low":0.019},'
+        '{"idProduct":102,"trend":5.00000000000000001,"low":1.2300},'
+        '{"idProduct":103,"trend":1.25e1,"low-foil":0.01},'
+        '{"idProduct":104,"trend":1e-999999,"trend-foil":5.01},'
+        '{"idProduct":105,"trend":5,"low":true}]}',
+        encoding="utf-8",
+    )
+    store = StudioStore.in_memory()
+    try:
+        db = store.connection
+        db.executemany(
+            "INSERT INTO tam_price_print(cardmarket_id, oracle_id) VALUES (?, ?)",
+            [(i, f"card-{i}") for i in range(101, 106)],
+        )
+        tam_prices.import_cardmarket_priceguide(store, guide)
+        rows = db.execute(
+            "SELECT oracle_id, low_cents, trend_cents FROM tam_cardmarket_guide ORDER BY oracle_id"
+        )
+        assert [tuple(row) for row in rows] == [
+            ("card-102", 123, None),
+            ("card-103", 1, 1250),
+            ("card-104", None, 501),
+            ("card-105", None, 500),
+        ]
+    finally:
+        store.close()

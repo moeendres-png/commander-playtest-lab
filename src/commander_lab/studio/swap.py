@@ -187,12 +187,7 @@ def swap_candidates(
     identity, commander_ids = builder.commander_identity(store, commander_names)
 
     db = store.connection
-    target = db.execute(
-        "SELECT card_id, oracle_id, oracle_name, mana_value FROM card_fact WHERE card_id = ?",
-        (card_id,),
-    ).fetchone()
-    if target is None:
-        raise KeyError(card_id)
+    target = builder.checked_detail_row(db, card_id, for_swap=True)
 
     roles_by_oracle: dict[str, list[str]] = {}
     for row in db.execute("SELECT oracle_id, role FROM card_role ORDER BY role"):
@@ -200,7 +195,7 @@ def swap_candidates(
 
     roles_of_card = list(roles_by_oracle.get(str(target["oracle_id"]), []))
     target_roles = set(roles_of_card)
-    target_mv = float(target["mana_value"] or 0.0)
+    target_mv = float(target["mana_value"]) if target["mana_value"] is not None else None
 
     universe_name = (universe or "").strip() or None
     universe_by_card: dict[str, dict[str, object]] | None = None
@@ -244,6 +239,8 @@ def swap_candidates(
                 continue
             cid = str(row["card_id"])
             if cid == card_id or cid in cmd_set:
+                continue
+            if target["oracle_id"] and row["oracle_id"] == target["oracle_id"]:
                 continue
             type_line = str(row["type_line"] or "")
             if _is_basic(type_line, row["is_basic_land"]):
@@ -300,8 +297,10 @@ def swap_candidates(
                 if oracle_id not in head_oracles:
                     removed_before = removed_by_oracle.get(oracle_id)
 
-            mv = float(row["mana_value"] or 0.0)
-            mv_delta = round(mv - target_mv, 4)
+            mv = float(row["mana_value"]) if row["mana_value"] is not None else None
+            mv_delta = (
+                round(mv - target_mv, 4) if mv is not None and target_mv is not None else None
+            )
             if sort_by == "lift":
                 if lift_val is None:
                     unknown_flag = 1
@@ -321,7 +320,7 @@ def swap_candidates(
                     unknown_flag,
                     freq_order,
                     -len(shared),
-                    abs(mv_delta),
+                    abs(mv_delta) if mv_delta is not None else float("inf"),
                     name,
                     cid,
                     {
