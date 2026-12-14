@@ -13,6 +13,7 @@ from scripts.analysis.usage_gaps_2248_2254 import (
     _screen_chulane_heuristic_non_combo,
     _validate_100_card_oracle_deck,
     compute_archidekt_cooccurrence,
+    deduplicate_archidekt_cohort,
     validate_gap_record,
 )
 
@@ -201,3 +202,138 @@ def test_chulane_heuristic_non_combo_screen_excludes_title_and_bounce_shell() ->
         oracle,
     )
     assert ok_s is False and reason_s == "excluded_infinite_bounce_shell"
+
+
+def test_archidekt_source_id_deduplication_and_unresolvable_conflicts() -> None:
+    """Same Archidekt source_id counts once via latest valid revision; ties/missing ts fail closed."""
+    candidates = [
+        # Deck 1001: two distinct revisions -> latest timestamp wins (counts once)
+        {
+            "source_id": "1001",
+            "revision_ts": "2026-11-01T10:00:00Z",
+            "content_hash": "hash-1001-old",
+            "oracle_ids": {"oid-chulane", "oid-tower"},
+        },
+        {
+            "source_id": "1001",
+            "revision_ts": "2026-11-10T12:00:00Z",
+            "content_hash": "hash-1001-new",
+            "oracle_ids": {"oid-chulane", "oid-sol"},
+        },
+        # Deck 1002: exact same content hash repeated under same source_id -> counts once
+        {
+            "source_id": "1002",
+            "revision_ts": "2026-11-05T08:00:00Z",
+            "content_hash": "hash-1002",
+            "oracle_ids": {"oid-chulane", "oid-tatyova"},
+        },
+        {
+            "source_id": "1002",
+            "revision_ts": "2026-11-06T08:00:00Z",
+            "content_hash": "hash-1002",
+            "oracle_ids": {"oid-chulane", "oid-tatyova"},
+        },
+        # Deck 1003: tied latest timestamp with different content -> unresolvable conflict (excluded)
+        {
+            "source_id": "1003",
+            "revision_ts": "2026-11-12T00:00:00Z",
+            "content_hash": "hash-1003-a",
+            "oracle_ids": {"oid-chulane", "oid-syn-a"},
+        },
+        {
+            "source_id": "1003",
+            "revision_ts": "2026-11-12T00:00:00+00:00",
+            "content_hash": "hash-1003-b",
+            "oracle_ids": {"oid-chulane", "oid-syn-b"},
+        },
+        # Deck 1004: missing timestamp on conflicting revision -> unresolvable conflict (excluded)
+        {
+            "source_id": "1004",
+            "revision_ts": None,
+            "content_hash": "hash-1004-a",
+            "oracle_ids": {"oid-chulane", "oid-syn-a"},
+        },
+        {
+            "source_id": "1004",
+            "revision_ts": "2026-11-12T00:00:00Z",
+            "content_hash": "hash-1004-b",
+            "oracle_ids": {"oid-chulane", "oid-syn-b"},
+        },
+        # Deck 1005: distinct source_id cloning 1002's exact content hash -> clone deduplicated
+        {
+            "source_id": "1005",
+            "revision_ts": "2026-11-14T00:00:00Z",
+            "content_hash": "hash-1002",
+            "oracle_ids": {"oid-chulane", "oid-tatyova"},
+        },
+    ]
+
+    final_decks, stats, conflicts = deduplicate_archidekt_cohort(candidates)
+    assert len(final_decks) == 2
+    by_sid = {d["source_id"]: d for d in final_decks}
+    assert set(by_sid) == {"1001", "1002"}
+    assert by_sid["1001"]["content_hash"] == "hash-1001-new"
+    assert stats["superseded_revisions_removed"] == 1
+    assert stats["duplicate_same_source_id_identical_content"] == 1
+    assert stats["duplicates_removed"] == 1
+    assert stats["unresolvable_source_id_conflicts"] == 2
+    conflict_reasons = {c["source_id"]: c["reason"] for c in conflicts}
+    assert conflict_reasons == {
+        "1003": "tied_latest_timestamp_different_content",
+        "1004": "missing_or_invalid_timestamp_on_conflicting_revisions",
+    }
+
+
+def test_cooccurrence_all_suppressed_degenerate_2x2_and_valid_positive() -> None:
+    """Report lift_computable=True ONLY when >=1 pair has non-null lift; suppress degenerate 2x2."""
+    oracle, _ = _mock_oracle()
+
+    # Case 1: N=20, but EVERY pair is either degenerate (A==N) or sparse (expected_ab < 1.0)
+    # -> lift_computable MUST be False and every pair must have lift=None with explicit reason.
+    all_suppressed_decks = []
+    for i in range(20):
+        oids = {"oid-chulane", "oid-tower"}  # oid-tower in 20/20 -> degenerate constant marginal
+        if i < 2:
+            oids.add("oid-syn-a")  # A=2, B=2 -> expected_ab = 4/20 = 0.2 < 1.0
+            oids.add("oid-syn-b")
+        all_suppressed_decks.append({"oracle_ids": oids})
+    res_sup = compute_archidekt_cooccurrence(all_suppressed_decks, "oid-chulane", oracle, top_k=10)
+    assert res_sup["N"] == 20
+    assert res_sup["lift_computable"] is False
+    assert res_sup["evaluable_lift_pairs"] == 0
+    assert len(res_sup["pairs"]) == 3
+    assert all(p["lift"] is None and p["lift_suppressed_reason"] for p in res_sup["pairs"])
+    reasons_by_pair = {
+        frozenset((p["card_a"], p["card_b"])): p["lift_suppressed_reason"] for p in res_sup["pairs"]
+    }
+    assert (
+        reasons_by_pair[frozenset(("Command Tower", "Synergy A"))]
+        == "degenerate_2x2_constant_marginal"
+    )
+    assert reasons_by_pair[frozenset(("Synergy A", "Synergy B"))] == "expected_ab_lt_1"
+
+    # Case 2: Valid positive (N=20, Synergy A + Synergy B in 5/20 -> lift=4.0) alongside a
+    # degenerate constant-marginal card (Command Tower in 20/20 -> suppressed).
+    mixed_decks = []
+    for i in range(20):
+        oids = {"oid-chulane", "oid-tower"}  # oid-tower in 20/20 (degenerate)
+        if i < 5:
+            oids.add("oid-syn-a")
+            oids.add("oid-syn-b")
+        mixed_decks.append({"oracle_ids": oids})
+    res_pos = compute_archidekt_cooccurrence(mixed_decks, "oid-chulane", oracle, top_k=10)
+    assert res_pos["N"] == 20
+    assert res_pos["lift_computable"] is True
+    assert res_pos["evaluable_lift_pairs"] == 1
+    assert res_pos["suppressed_pairs"] == 2
+    assert res_pos["pairs"][0]["lift"] == 4.0
+    assert {res_pos["pairs"][0]["card_a"], res_pos["pairs"][0]["card_b"]} == {
+        "Synergy A",
+        "Synergy B",
+    }
+    degen_pairs = [p for p in res_pos["pairs"] if "Command Tower" in (p["card_a"], p["card_b"])]
+    assert len(degen_pairs) == 2
+    assert all(
+        p["lift"] is None and p["lift_suppressed_reason"] == "degenerate_2x2_constant_marginal"
+        for p in degen_pairs
+    )

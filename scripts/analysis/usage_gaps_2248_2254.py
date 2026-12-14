@@ -28,6 +28,7 @@ import math
 import re
 import zipfile
 from collections import Counter, defaultdict
+from datetime import UTC, datetime
 from itertools import combinations
 from pathlib import Path
 
@@ -313,11 +314,128 @@ def _screen_chulane_heuristic_non_combo(
     return False, "plan_not_evidenced"
 
 
+def _parse_iso_timestamp(val: object) -> datetime | None:
+    """Parse an ISO-8601 timestamp into a timezone-aware UTC datetime, or None if invalid."""
+    if not isinstance(val, str) or not val.strip():
+        return None
+    s = val.strip()
+    if s.endswith("Z"):
+        s = s[:-1] + "+00:00"
+    try:
+        dt = datetime.fromisoformat(s)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=UTC)
+    return dt.astimezone(UTC)
+
+
+def deduplicate_archidekt_cohort(
+    candidates: list[dict],
+) -> tuple[list[dict], dict[str, int], list[dict]]:
+    """Ensure each Archidekt deck (stable source_id) counts at most once per cohort.
+
+    Predefined revision selection rule for a stable ``source_id`` with multiple valid revisions:
+    1. If all revisions for ``source_id`` have identical ``content_hash``, collapse to one entry
+       (``duplicate_same_source_id_identical_content``).
+    2. If revisions for ``source_id`` differ in ``content_hash``:
+       - Parse each revision's ``revision_ts`` (``updated_at`` -> fallback ``created_at``) as UTC.
+       - If every revision has a valid timestamp AND there is a strictly unique latest timestamp,
+         select the latest valid revision (``superseded_revisions_removed``).
+       - Otherwise (missing/unparseable timestamp on any conflicting revision, or tied latest
+         timestamp across different ``content_hash``es), fail closed: exclude the conflicting
+         ``source_id`` from the cohort and report it in ``conflicts``
+         (``unresolvable_source_id_conflicts``).
+    3. Across distinct ``source_id``s, collapse exact 100-card content clones
+       (``duplicates_removed``) deterministically by ``source_id``.
+    """
+    dedup_stats: Counter[str] = Counter()
+    conflicts: list[dict] = []
+    by_source_id: dict[str, list[dict]] = defaultdict(list)
+
+    for entry in candidates:
+        sid = entry.get("source_id")
+        if sid is None or not str(sid).strip():
+            dedup_stats["rejected_missing_source_id"] += 1
+            continue
+        by_source_id[str(sid).strip()].append(entry)
+
+    resolved_by_sid: list[dict] = []
+    for sid in sorted(by_source_id):
+        revs = by_source_id[sid]
+        if len(revs) == 1:
+            resolved_by_sid.append(revs[0])
+            continue
+
+        unique_hashes = {r["content_hash"] for r in revs}
+        if len(unique_hashes) == 1:
+            # Identical 100-card list repeated under the same source_id
+            revs_sorted = sorted(
+                revs,
+                key=lambda r: (
+                    _parse_iso_timestamp(r.get("revision_ts")) or datetime.min.replace(tzinfo=UTC),
+                    str(r.get("revision_ts") or ""),
+                ),
+                reverse=True,
+            )
+            resolved_by_sid.append(revs_sorted[0])
+            dedup_stats["duplicate_same_source_id_identical_content"] += len(revs) - 1
+            continue
+
+        # Distinct content hashes under the same source_id -> require strict unique latest timestamp
+        parsed = [(_parse_iso_timestamp(r.get("revision_ts")), r) for r in revs]
+        if any(dt is None for dt, _ in parsed):
+            dedup_stats["unresolvable_source_id_conflicts"] += 1
+            conflicts.append(
+                {
+                    "source_id": sid,
+                    "reason": "missing_or_invalid_timestamp_on_conflicting_revisions",
+                    "revision_count": len(revs),
+                    "timestamps": sorted(str(r.get("revision_ts")) for r in revs),
+                    "content_hashes": sorted(unique_hashes),
+                }
+            )
+            continue
+
+        max_dt = max(dt for dt, _ in parsed if dt is not None)
+        latest_revs = [r for dt, r in parsed if dt == max_dt]
+        latest_hashes = {r["content_hash"] for r in latest_revs}
+        if len(latest_hashes) > 1:
+            dedup_stats["unresolvable_source_id_conflicts"] += 1
+            conflicts.append(
+                {
+                    "source_id": sid,
+                    "reason": "tied_latest_timestamp_different_content",
+                    "revision_count": len(revs),
+                    "timestamps": sorted(str(r.get("revision_ts")) for r in revs),
+                    "content_hashes": sorted(latest_hashes),
+                }
+            )
+            continue
+
+        # Strictly unique latest revision (even if exact duplicate of latest existed)
+        resolved_by_sid.append(latest_revs[0])
+        dedup_stats["superseded_revisions_removed"] += len(revs) - 1
+
+    # Deduplicate exact 100-card content clones across distinct source_ids
+    final_decks: list[dict] = []
+    seen_hashes: set[str] = set()
+    for entry in sorted(resolved_by_sid, key=lambda r: (str(r["source_id"]), r["content_hash"])):
+        ch = entry["content_hash"]
+        if ch in seen_hashes:
+            dedup_stats["duplicates_removed"] += 1
+            continue
+        seen_hashes.add(ch)
+        final_decks.append(entry)
+
+    return final_decks, dict(sorted(dedup_stats.items())), conflicts
+
+
 def load_verified_archidekt_tam(
     oracle_by_id: dict[str, dict],
     tam_unique: dict[str, str],
-) -> tuple[dict[str, list[dict]], dict[str, dict[str, int]], str]:
-    """Load strictly 100%-Oracle-resolved, deduplicated 100-card TAM Archidekt decks (pw>=12)."""
+) -> tuple[dict[str, list[dict]], dict[str, dict[str, int]], str, dict[str, list[dict]]]:
+    """Load strictly 100%-Oracle-resolved, source-ID-deduplicated 100-card TAM Archidekt decks."""
     digest = hashlib.sha256()
     raw_decks: list[dict] = []
     for idx in range(1, 11):
@@ -326,67 +444,92 @@ def load_verified_archidekt_tam(
         digest.update(blob)
         raw_decks.extend(json.loads(blob)["decks"])
 
-    verified: dict[str, list[dict]] = {b: [] for b in BRACKET_ORDER}
-    stats: dict[str, dict[str, int]] = {b: Counter() for b in BRACKET_ORDER}
-    seen_fp: dict[str, set[tuple[tuple[str, int], ...]]] = {b: set() for b in BRACKET_ORDER}
+    valid_candidates: dict[str, list[dict]] = {b: [] for b in BRACKET_ORDER}
+    stats: dict[str, Counter[str]] = {b: Counter() for b in BRACKET_ORDER}
 
     for deck in raw_decks:
         b_int = deck.get("bracket_reported")
         b_label = f"B{b_int}" if b_int in (3, 4, 5) else None
-        if b_label not in verified:
+        if b_label not in valid_candidates:
             continue
         stats[b_label]["raw"] += 1
-        if not (deck.get("updated_at") or deck.get("created_at") or deck.get("fingerprint")):
+        sid = deck.get("id")
+        rev_ts = deck.get("updated_at") or deck.get("created_at")
+        if sid is None or not str(sid).strip():
+            stats[b_label]["rejected_missing_source_id"] += 1
+            continue
+        if not (rev_ts or deck.get("fingerprint")):
             stats[b_label]["rejected_no_date_or_hash"] += 1
             continue
         cards = extract_deck_rows(deck, "tam")
-        oid_counts, _names, err = _validate_100_card_oracle_deck(
+        oid_counts, names, err = _validate_100_card_oracle_deck(
             cards or [], TAM_NAME, tam_unique, oracle_by_id
         )
         if err or oid_counts is None:
             stats[b_label][err or "rejected_incomplete"] += 1
             continue
         fp = tuple(sorted(oid_counts.items()))
-        if fp in seen_fp[b_label]:
-            stats[b_label]["duplicates_removed"] += 1
-            continue
-        seen_fp[b_label].add(fp)
-
-        pw_qty = sum(
-            qty
-            for oid, qty in oid_counts.items()
-            if "Planeswalker" in (oracle_by_id[oid].get("type_line") or "")
-            and oracle_by_id[oid]["name"] != TAM_NAME
-        )
-        if pw_qty < 12:
-            stats[b_label]["rejected_pw_lt_12"] += 1
-            continue
-
-        stats[b_label]["verified_unique"] += 1
-        verified[b_label].append(
+        valid_candidates[b_label].append(
             {
+                "source_id": str(sid).strip(),
+                "revision_ts": rev_ts,
                 "content_hash": hashlib.sha256(str(fp).encode()).hexdigest()[:16],
-                "updated_at": deck.get("updated_at") or deck.get("created_at"),
                 "oracle_ids": set(oid_counts.keys()),
+                "oid_counts": oid_counts,
+                "names": names,
+                "deck": deck,
             }
         )
-    return verified, {b: dict(sorted(c.items())) for b, c in stats.items()}, digest.hexdigest()
+
+    verified: dict[str, list[dict]] = {b: [] for b in BRACKET_ORDER}
+    conflicts_by_b: dict[str, list[dict]] = {b: [] for b in BRACKET_ORDER}
+    for b_label in BRACKET_ORDER:
+        deduped, d_stats, d_conflicts = deduplicate_archidekt_cohort(valid_candidates[b_label])
+        stats[b_label].update(d_stats)
+        conflicts_by_b[b_label] = d_conflicts
+        for entry in deduped:
+            oid_counts = entry["oid_counts"]
+            pw_qty = sum(
+                qty
+                for oid, qty in oid_counts.items()
+                if "Planeswalker" in (oracle_by_id[oid].get("type_line") or "")
+                and oracle_by_id[oid]["name"] != TAM_NAME
+            )
+            if pw_qty < 12:
+                stats[b_label]["rejected_pw_lt_12"] += 1
+                continue
+            stats[b_label]["verified_unique"] += 1
+            verified[b_label].append(
+                {
+                    "source_id": entry["source_id"],
+                    "content_hash": entry["content_hash"],
+                    "updated_at": entry["revision_ts"],
+                    "oracle_ids": entry["oracle_ids"],
+                }
+            )
+    return (
+        verified,
+        {b: dict(sorted(c.items())) for b, c in stats.items()},
+        digest.hexdigest(),
+        conflicts_by_b,
+    )
 
 
 def load_verified_archidekt_chulane(
     oracle_by_id: dict[str, dict],
     chu_unique: dict[str, str],
-) -> tuple[dict[str, list[dict]], dict[str, dict[str, int]], dict[str, str]]:
-    """Load strictly 100%-Oracle-resolved, deduplicated 100-card Chulane Archidekt decks."""
+) -> tuple[dict[str, list[dict]], dict[str, dict[str, int]], dict[str, str], dict[str, list[dict]]]:
+    """Load strictly 100%-Oracle-resolved, source-ID-deduplicated 100-card Chulane Archidekt decks."""
     folder_map = {"B4": "bracket4", "B5": "bracket5", "B3": "bracket3"}
     verified: dict[str, list[dict]] = {b: [] for b in BRACKET_ORDER}
-    stats: dict[str, dict[str, int]] = {b: Counter() for b in BRACKET_ORDER}
+    stats: dict[str, Counter[str]] = {b: Counter() for b in BRACKET_ORDER}
     hashes: dict[str, str] = {}
+    conflicts_by_b: dict[str, list[dict]] = {b: [] for b in BRACKET_ORDER}
 
     for b_label in BRACKET_ORDER:
         folder = DATA_DIR / "chulane_corpus" / "archidekt" / folder_map[b_label]
         digest = hashlib.sha256()
-        seen_fp: set[tuple[tuple[str, int], ...]] = set()
+        valid_candidates: list[dict] = []
         for fpath in sorted(folder.glob("*.json")):
             blob = fpath.read_bytes()
             digest.update(blob)
@@ -395,12 +538,12 @@ def load_verified_archidekt_chulane(
             if deck.get("bracket") != BRACKET_INT[b_label]:
                 stats[b_label]["rejected_bracket_mismatch"] += 1
                 continue
-            if not (
-                deck.get("updated_at")
-                or deck.get("updatedAt")
-                or deck.get("created_at")
-                or deck.get("id")
-            ):
+            sid = deck.get("id")
+            rev_ts = deck.get("updated_at") or deck.get("updatedAt") or deck.get("created_at")
+            if sid is None or not str(sid).strip():
+                stats[b_label]["rejected_missing_source_id"] += 1
+                continue
+            if not rev_ts:
                 stats[b_label]["rejected_no_date_or_hash"] += 1
                 continue
             cards = extract_deck_rows(deck, "archidekt")
@@ -411,12 +554,23 @@ def load_verified_archidekt_chulane(
                 stats[b_label][err or "rejected_incomplete"] += 1
                 continue
             fp = tuple(sorted(oid_counts.items()))
-            if fp in seen_fp:
-                stats[b_label]["duplicates_removed"] += 1
-                continue
-            seen_fp.add(fp)
+            valid_candidates.append(
+                {
+                    "source_id": str(sid).strip(),
+                    "revision_ts": rev_ts,
+                    "content_hash": hashlib.sha256(str(fp).encode()).hexdigest()[:16],
+                    "oracle_ids": set(oid_counts.keys()),
+                    "oid_counts": oid_counts,
+                    "names": names,
+                    "deck": deck,
+                }
+            )
+        deduped, d_stats, d_conflicts = deduplicate_archidekt_cohort(valid_candidates)
+        stats[b_label].update(d_stats)
+        conflicts_by_b[b_label] = d_conflicts
+        for entry in deduped:
             included, reason = _screen_chulane_heuristic_non_combo(
-                deck, oid_counts, names, oracle_by_id
+                entry["deck"], entry["oid_counts"], entry["names"], oracle_by_id
             )
             if not included:
                 stats[b_label][reason] += 1
@@ -424,12 +578,19 @@ def load_verified_archidekt_chulane(
             stats[b_label]["verified_unique"] += 1
             verified[b_label].append(
                 {
-                    "content_hash": hashlib.sha256(str(fp).encode()).hexdigest()[:16],
-                    "oracle_ids": set(oid_counts.keys()),
+                    "source_id": entry["source_id"],
+                    "content_hash": entry["content_hash"],
+                    "updated_at": entry["revision_ts"],
+                    "oracle_ids": entry["oracle_ids"],
                 }
             )
         hashes[b_label] = digest.hexdigest()
-    return verified, {b: dict(sorted(c.items())) for b, c in stats.items()}, hashes
+    return (
+        verified,
+        {b: dict(sorted(c.items())) for b, c in stats.items()},
+        hashes,
+        conflicts_by_b,
+    )
 
 
 def load_verified_edhrec_corpus_chulane(
@@ -568,14 +729,21 @@ def compute_archidekt_cooccurrence(
     top_k: int = 20,
     min_lift_n: int = MIN_BELEGT_N,
 ) -> dict:
-    """Compute N, A, B, AB, base rates, and lift (suppressed on thin or non-computable bases).
+    """Compute N, A, B, AB, base rates, and lift (suppressed on thin, degenerate, or small bases).
 
     Uses ONLY the exact same 100%-Oracle-resolved, deduplicated 100-card lists.
-    Never treats raw AB count as lift.
+    Never treats raw AB count as lift. Reports ``lift_computable: True`` ONLY when
+    at least one pair actually has a non-null, reliable lift value.
     """
     n_lists = len(verified_decks)
     if n_lists == 0:
-        return {"N": 0, "lift_computable": False, "pairs": []}
+        return {
+            "N": 0,
+            "lift_computable": False,
+            "evaluable_lift_pairs": 0,
+            "suppressed_pairs": 0,
+            "pairs": [],
+        }
     card_counts: Counter[str] = Counter()
     pair_counts: Counter[tuple[str, str]] = Counter()
     for deck in verified_decks:
@@ -602,9 +770,15 @@ def compute_archidekt_cooccurrence(
         if n_lists < min_lift_n:
             lift_val = None
             suppressed_reason = f"thin_sample_N_lt_{min_lift_n}"
-        elif ca == 0 or cb == 0 or expected_ab < 1.0:
+        elif ca == 0 or cb == 0:
             lift_val = None
-            suppressed_reason = "expected_ab_lt_1_or_zero_base"
+            suppressed_reason = "degenerate_2x2_zero_marginal"
+        elif ca == n_lists or cb == n_lists:
+            lift_val = None
+            suppressed_reason = "degenerate_2x2_constant_marginal"
+        elif expected_ab < 1.0:
+            lift_val = None
+            suppressed_reason = "expected_ab_lt_1"
         else:
             lift_val = round(obs_ab / base_ab, 4)
             suppressed_reason = None
@@ -638,9 +812,12 @@ def compute_archidekt_cooccurrence(
         ),
         reverse=True,
     )
+    evaluable_lift_pairs = sum(1 for r in candidates if r["lift"] is not None)
     return {
         "N": n_lists,
-        "lift_computable": n_lists >= min_lift_n,
+        "lift_computable": evaluable_lift_pairs > 0,
+        "evaluable_lift_pairs": evaluable_lift_pairs,
+        "suppressed_pairs": len(candidates) - evaluable_lift_pairs,
         "pairs": candidates[:top_k],
     }
 
@@ -657,8 +834,10 @@ def build_gaps_and_summaries(
     tam_roster, chu_roster = _load_candidate_rosters()
     owned_oids = _load_owned_oracle_ids(oracle_by_id)
 
-    tam_arch, tam_arch_stats, tam_arch_hash = load_verified_archidekt_tam(oracle_by_id, tam_unique)
-    chu_arch, chu_arch_stats, chu_arch_hashes = load_verified_archidekt_chulane(
+    tam_arch, tam_arch_stats, tam_arch_hash, tam_arch_conflicts = load_verified_archidekt_tam(
+        oracle_by_id, tam_unique
+    )
+    chu_arch, chu_arch_stats, chu_arch_hashes, chu_arch_conflicts = load_verified_archidekt_chulane(
         oracle_by_id, chu_unique
     )
     chu_edh_corp, chu_edh_corp_stats, chu_edh_corp_hashes = load_verified_edhrec_corpus_chulane(
@@ -1073,6 +1252,10 @@ def build_gaps_and_summaries(
         "gaps_jsonl_sha256": gaps_sha,
         "rosters": {"tam": len(tam_roster), "chulane": len(chu_roster)},
         "archidekt_cohort_stats": {"tam": tam_arch_stats, "chulane": chu_arch_stats},
+        "archidekt_unresolvable_conflicts": {
+            "tam": tam_arch_conflicts,
+            "chulane": chu_arch_conflicts,
+        },
         "edhrec_corpus_chulane_stats": chu_edh_corp_stats,
         "edhrec_broad_denominators": {"tam": tam_edh_denoms, "chulane": chu_edh_denoms},
         "finder_candidates_separated": finder_candidates,
