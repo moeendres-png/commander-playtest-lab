@@ -18,11 +18,13 @@ import argparse
 import csv
 import hashlib
 import json
+import math
 import re
 import zipfile
 from collections import Counter, defaultdict
 from itertools import combinations
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from scripts.analysis.option_a_evidence import COMMANDER as CHULANE_NAME
 from scripts.analysis.option_a_evidence import rows as extract_deck_rows
@@ -312,7 +314,7 @@ def load_edhrec_tam(
         fpath = DATA_DIR / "tam_evidence_20261211" / f"tam_bracket_signals_b{b_int}.json"
         hashes[b_label] = _sha256_file(fpath)
         data = json.loads(fpath.read_text(encoding="utf-8"))
-        denoms[b_label] = int(data["denominators"][b_denom_key[b_label]])
+        denoms[b_label] = _count(data["denominators"][b_denom_key[b_label]], 1)
         card_map: dict[str, dict] = {}
         for row in data["rows"]:
             oid = unique_name.get(row["card"])
@@ -322,9 +324,9 @@ def load_edhrec_tam(
             card_map.setdefault(
                 oid,
                 {
-                    "num_decks": int(row["num_decks"]),
-                    "potential_decks": int(row["potential_decks"]),
-                    "lift": float(row["lift"]) if row.get("lift") is not None else None,
+                    "num_decks": _count(row["num_decks"]),
+                    "potential_decks": _count(row["potential_decks"], 1),
+                    "lift": _ratio(row["lift"]) if row.get("lift") is not None else None,
                     "snapshot_date": row.get("snapshot_date") or "2026-12-11",
                 },
             )
@@ -357,8 +359,10 @@ def load_edhrec_chulane(
                 if not oid:
                     continue
                 num_d = int(row["num_decks"]) if row.get("num_decks") else None
-                pot_d = int(row["potential_decks"]) if row.get("potential_decks") else None
-                lift_v = float(row["lift"]) if row.get("lift") not in (None, "") else None
+                pot_d = (
+                    _count(int(row["potential_decks"]), 1) if row.get("potential_decks") else None
+                )
+                lift_v = _ratio(float(row["lift"])) if row.get("lift") not in (None, "") else None
                 if pot_d is not None and (max_pot is None or pot_d > max_pot):
                     max_pot = pot_d
                 card_map.setdefault(
@@ -417,6 +421,99 @@ def compute_archidekt_cooccurrence(
         if len(top_pairs) >= top_k:
             break
     return {"N": n_lists, "pairs": top_pairs}
+
+
+_GAP_UNITS = {
+    "edhrec_inclusion": "decks",
+    "edhrec_lift": "lift_ratio",
+    "archidekt_inclusion": "decks",
+    "playgroup_decks_with_card": "decks",
+    "playgroup_cards_brought": "card_instances_brought",
+    "playgroup_cards_drawn": "card_instances_drawn",
+    "playgroup_cards_played": "card_instances_played",
+}
+
+
+def _count(value: int, minimum: int = 0) -> int:
+    if type(value) is not int or value < minimum:
+        raise ValueError("invalid count")
+    return value
+
+
+def _ratio(value: float) -> float:
+    if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
+        raise ValueError("invalid ratio")
+    return float(value)
+
+
+def _observed_scope(rec: dict) -> str:
+    """Legacy decktyp is the requested plan, never an attestation of the measured scope."""
+    source, commander, bracket = rec["quelle"], rec["commander"], rec["bracket"]
+    filters = rec["filter"]
+    if (
+        commander not in DECKTYPES
+        or rec["decktyp"] != DECKTYPES[commander]
+        or bracket not in BRACKET_ORDER
+    ):
+        raise ValueError("invalid target")
+    if source == "playgroup":
+        flags = (
+            "commander_filter_verfuegbar",
+            "decktyp_filter_verfuegbar",
+            "bracket_filter_verfuegbar",
+            "aus_globalem_atlas_abgeleitet",
+        )
+        if rec["status"] != "fehlt" or any(filters.get(k) is not False for k in flags):
+            raise ValueError("missing scoped Playgroup data")
+        return "unavailable"
+    if filters.get("commander") != commander or filters.get("bracket") != bracket:
+        raise ValueError("inconsistent source filters")
+    if source == "edhrec" and filters.get("decktyp_gefiltert") is False:
+        if (
+            rec["metrik"] == "edhrec_lift"
+            and filters.get("alter_synergy_wert_uebernommen") is not False
+        ):
+            raise ValueError("unverified ratio")
+        return "commander_unfiltered"
+    if source == "archidekt" and filters.get("decktyp_gefiltert") is True:
+        if commander == TAM_NAME and _count(filters.get("planeswalker_qty_min")) != 12:
+            raise ValueError("invalid walker screen")
+        if commander == CHULANE_NAME and filters.get("endloskombo_ausgeschlossen") is not True:
+            raise ValueError("invalid combo screen")
+        return "heuristic_unverified"
+    raise ValueError("invalid observed scope")
+
+
+def _gap_line(rec: dict, seen: set[tuple]) -> str:
+    metric = rec["metrik"]
+    if (
+        metric not in _GAP_UNITS
+        or rec["einheit"] != _GAP_UNITS[metric]
+        or rec["quelle"] != metric.partition("_")[0]
+    ):
+        raise ValueError("invalid metric or unit")
+    scope = _observed_scope(rec)
+    oid = rec["oracle_id"]
+    if not isinstance(oid, str) or not oid.strip() or oid.strip() != oid:
+        raise ValueError("invalid identity")
+    key = (rec["quelle"], rec["commander"], rec["decktyp"], scope, rec["bracket"], oid, metric)
+    if key in seen:
+        raise ValueError("duplicate gap")
+    n, total = rec["n"], rec["N"]
+    if rec["status"] in {"fehlt", "gesperrt"}:
+        if n is not None or total is not None:
+            raise ValueError("missing is not zero")
+    else:
+        denominator = _count(total, 1)
+        if rec["status"] != ("belegt" if denominator >= MIN_BELEGT_N else "dünn"):
+            raise ValueError("invalid support")
+        if metric == "edhrec_lift":
+            _ratio(n)
+        elif _count(n) > denominator:
+            raise ValueError("count exceeds denominator")
+    line = json.dumps(rec, ensure_ascii=False, sort_keys=True, allow_nan=False) + "\n"
+    seen.add(key)
+    return line
 
 
 def build_gaps_and_summaries(
@@ -492,15 +589,15 @@ def build_gaps_and_summaries(
     )
 
     out_gaps_jsonl.parent.mkdir(parents=True, exist_ok=True)
-    with out_gaps_jsonl.open("w", encoding="utf-8", newline="\n") as out:
+    seen: set[tuple] = set()
+    with (
+        TemporaryDirectory(dir=out_gaps_jsonl.parent) as tmp,
+        (Path(tmp) / "gaps").open("w", encoding="utf-8", newline="\n") as out,
+    ):
 
         def emit(rec: dict) -> None:
             nonlocal total_lines
-            # Strict invariant: missing values are null, never 0
-            assert rec["status"] in {"belegt", "dünn", "fehlt", "gesperrt"}
-            if rec["status"] in {"fehlt", "gesperrt"}:
-                assert rec["n"] is None and rec["N"] is None
-            out.write(json.dumps(rec, ensure_ascii=False, sort_keys=True) + "\n")
+            out.write(_gap_line(rec, seen))
             total_lines += 1
             grp_key = (
                 f"{rec['quelle']}|{rec['commander']}|{rec['decktyp']}|"
@@ -716,6 +813,9 @@ def build_gaps_and_summaries(
                             }
                         )
 
+        out.close()
+        (Path(tmp) / "gaps").replace(out_gaps_jsonl)
+
     gaps_sha = _sha256_file(out_gaps_jsonl)
     summary = {
         "abrufdatum": abrufdatum,
@@ -726,9 +826,11 @@ def build_gaps_and_summaries(
         "edhrec_denominators": {"tam": tam_edh_denoms, "chulane": chu_edh_denoms},
         "coverage_by_group": {k: dict(v) for k, v in sorted(summary_counts.items())},
     }
-    out_summary_json.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
+    out_summary_json.write_text(
+        json.dumps(summary, indent=2, ensure_ascii=False, allow_nan=False), encoding="utf-8"
+    )
     out_cooccurrence_json.write_text(
-        json.dumps(cooccurrence, indent=2, ensure_ascii=False), encoding="utf-8"
+        json.dumps(cooccurrence, indent=2, ensure_ascii=False, allow_nan=False), encoding="utf-8"
     )
     return summary
 
@@ -748,7 +850,7 @@ def main() -> None:
         out_cooccurrence_json=args.out_cooccurrence,
         abrufdatum=args.abrufdatum,
     )
-    print(json.dumps(summary, indent=2, ensure_ascii=False))
+    print(json.dumps(summary, indent=2, ensure_ascii=False, allow_nan=False))
 
 
 if __name__ == "__main__":
