@@ -1,0 +1,47 @@
+{
+  "schema_version": "dml-q1-v2.1-panel-freeze-1.0.0",
+  "panel_id": "dml-q1-v2-tam-panel-1b",
+  "frozen_date": "2026-12-13",
+  "tracking_issue": "#2108",
+  "status": "FROZEN_PRE_ASSESSMENT",
+  "deck": "TAM",
+  "table_context": {
+    "players": 6,
+    "bracket": 3,
+    "transferable_to_other_tables": false
+  },
+  "protocol_file": "docs/analysis-reports/lands_6p_b3_frozen_protocol_20261213.md",
+  "protocol_sha256": "0c13a027f7a56acc85f219fbb27f08de2c1dd9b4af29109f16ca0c72d05d7c0e",
+  "schema_clarification_file": "docs/analysis-reports/dml_q1_v2_schema_clarification_20261213.md",
+  "schema_clarification_sha256": "606d6c859cd7d56cc56d5ba38097450c10d744b4c7f88c6f2411324b2c2d18b9",
+  "main_source_lock_sha": "f0d563fe63b5252515d02609241a0941799fcba4",
+  "overlap_with_prior_exposed_cases": 0,
+  "counts": {
+    "total_cases": 12,
+    "straightforward": 4,
+    "conditional": 4,
+    "timing_depletion": 4,
+    "concealed_controls_per_class": 2,
+    "independent_shuffled_raters": 2
+  },
+  "precommitted_hashes_sha256": {
+    "rater_a_shuffled_input_scratch": "73d993c270a620797e4eae2c5b0f99df227b49b40e1ad2c621b3bea3950543d1",
+    "rater_b_shuffled_input_scratch": "e2c701ccc7745db60552fe56f5899c616cda67a937084af3295c89e9a6972049",
+    "hidden_reference_answers_sha256": "cf93060bb1c6d71768fb8e8dd9bd8ee5b9505a4372d154b7f08d9549e81c9f33"
+  },
+  "roster_oracle_ids_sorted": [
+    "026f4a4b-eedd-44e1-9d37-ca4fb8d6db98",
+    "32116127-cf96-4a1b-8896-a1ebc087b597",
+    "45fe016e-1a09-410c-bbe3-4663ba06c5b7",
+    "672e190d-8ea0-4a2e-b74f-5d35304631e4",
+    "6bae00e8-06cf-4ac4-a1cc-757e454109fe",
+    "703243f0-8cb3-420f-958f-5fd4bde30293",
+    "709d2f10-1585-48c3-9058-ddd5f62f0452",
+    "8ed932ff-986c-4592-ad70-53b3fac80d69",
+    "975ec9a3-6f20-4177-8211-82526e092538",
+    "ca4b6689-04ee-4227-9bdc-cb5a9590c745",
+    "f1750962-a87c-49f6-b731-02ae971ac6ea",
+    "f6d24565-5b32-4eff-b2e0-6e2c25516ff0"
+  ],
+  "note": "Frozen prior to rater execution under DML-Q1 V2 + v2.1-key-contract (early_3t_g.success = 3/3)."
+}

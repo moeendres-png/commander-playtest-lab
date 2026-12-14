@@ -1,0 +1,1598 @@
+{
+  "schema_version": "lands-6p-b3-batch-2.0.0",
+  "batch_id": "conditional-verge-filter-mdfc-6p-b3-batch-2b",
+  "generated_date": "2026-12-13",
+  "tracking_issue": "#2108",
+  "main_source_lock_sha": "f0d563fe63b5252515d02609241a0941799fcba4",
+  "rubric_status": "HOLD_MISSING_FROZEN_RUBRIC",
+  "table_context": {
+    "players": 6,
+    "bracket": 3,
+    "transferable_to_other_tables": false
+  },
+  "allowed_roles": [
+    "conditional_mana_land",
+    "fetch_land",
+    "mdfc_land_face"
+  ],
+  "oracle_verification_provenance": {
+    "verifier_role": "conditional_verge_filter_mdfc_batch_2b_verifier",
+    "verified_unique_cards": 27,
+    "total_entries": 34,
+    "breakdown_by_role_and_deck": {
+      "conditional_mana_land": {
+        "TAM": 18,
+        "CHULANE": 5,
+        "total": 23
+      },
+      "fetch_land": {
+        "TAM": 0,
+        "CHULANE": 2,
+        "total": 2
+      },
+      "mdfc_land_face": {
+        "TAM": 4,
+        "CHULANE": 5,
+        "total": 9
+      }
+    },
+    "sources": [
+      "live Scryfall public card API (https://api.scryfall.com/cards/collection, 2026-12-13)",
+      "data/cards/pilot_card_knowledge.json (pilot-card-knowledge-1.0.0)",
+      "data/cards/xmage_card_facts.json (xmage-card-facts-1.0.0)"
+    ],
+    "deduplicated_against": "mechanics_facts.json, direct_mana_lands_batch_1a.json, direct_mana_lands_batch_1b.json, direct_mana_lands_batch_1c.json, conditional_fetch_mdfc_lands.json (0 overlaps)",
+    "local_mdfc_back_face_gap": [
+      "Boggart Trawler // Boggart Bog (back face Boggart Bog missing in local files)",
+      "Disciple of Freyalise // Garden of Freyalise (back face Garden of Freyalise missing in local files)",
+      "Hydroelectric Specimen // Hydroelectric Laboratory (back face Hydroelectric Laboratory missing in local files)",
+      "Jwari Disruption // Jwari Ruins (back face Jwari Ruins missing in local files)",
+      "Kazandu Mammoth // Kazandu Valley (back face Kazandu Valley missing in local files)",
+      "Pinnacle Monk // Mystic Peak (back face Mystic Peak missing in local files)",
+      "Sejiri Shelter // Sejiri Glacier (back face Sejiri Glacier missing in local files)"
+    ]
+  },
+  "entries": [
+    {
+      "candidate_id": "COND2B-TAM-01",
+      "deck": "TAM",
+      "role": "conditional_mana_land",
+      "card_name": "Floodfarm Verge",
+      "evaluated_face": "Floodfarm Verge",
+      "oracle_id": "f1e9abfb-c3c8-483e-b446-5c2afc9f6394",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [
+        "U",
+        "W"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}: Add {W}.\n{T}: Add {U}. Activate only if you control a Plains or an Island.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T12:40:02Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [
+          "W"
+        ],
+        "restricted_immediate_colors": [],
+        "unrestricted_conditional_colors": [
+          "U"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "U"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Enters untapped and taps immediately standalone for {W}; conditional {U} requires controlling a Plains or Island.",
+        "costs_and_prerequisites": [
+          "standalone_immediate_W_only",
+          "requires_plains_or_island_for_U"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": true
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "COND2B-TAM-02",
+      "deck": "TAM",
+      "role": "conditional_mana_land",
+      "card_name": "Willowrush Verge",
+      "evaluated_face": "Willowrush Verge",
+      "oracle_id": "c52eaa87-9251-4a47-83fd-04e582ade612",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [
+        "G",
+        "U"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}: Add {U}.\n{T}: Add {G}. Activate only if you control a Forest or an Island.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T12:40:02Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [
+          "U"
+        ],
+        "restricted_immediate_colors": [],
+        "unrestricted_conditional_colors": [
+          "G"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "G"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Enters untapped and taps immediately standalone for {U}; conditional {G} requires controlling a Forest or Island.",
+        "costs_and_prerequisites": [
+          "standalone_immediate_U_only",
+          "requires_forest_or_island_for_G"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": true
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "COND2B-TAM-03",
+      "deck": "TAM",
+      "role": "conditional_mana_land",
+      "card_name": "Hushwood Verge",
+      "evaluated_face": "Hushwood Verge",
+      "oracle_id": "cce328b9-6100-417e-9ddf-808bbe3e3bc5",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [
+        "G",
+        "W"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}: Add {G}.\n{T}: Add {W}. Activate only if you control a Forest or a Plains.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T12:40:02Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [
+          "G"
+        ],
+        "restricted_immediate_colors": [],
+        "unrestricted_conditional_colors": [
+          "W"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "W"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Enters untapped and taps immediately standalone for {G}; conditional {W} requires controlling a Forest or Plains.",
+        "costs_and_prerequisites": [
+          "standalone_immediate_G_only",
+          "requires_forest_or_plains_for_W"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": true
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "COND2B-TAM-04",
+      "deck": "TAM",
+      "role": "conditional_mana_land",
+      "card_name": "Gloomlake Verge",
+      "evaluated_face": "Gloomlake Verge",
+      "oracle_id": "d71bda4c-3dee-4398-8fd0-f77d8743b887",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [
+        "B",
+        "U"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}: Add {U}.\n{T}: Add {B}. Activate only if you control an Island or a Swamp.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T12:40:02Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [
+          "U"
+        ],
+        "restricted_immediate_colors": [],
+        "unrestricted_conditional_colors": [
+          "B"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "B"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Enters untapped and taps immediately standalone for {U}; conditional {B} requires controlling a Island or Swamp.",
+        "costs_and_prerequisites": [
+          "standalone_immediate_U_only",
+          "requires_island_or_swamp_for_B"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": true
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "COND2B-TAM-05",
+      "deck": "TAM",
+      "role": "conditional_mana_land",
+      "card_name": "Wastewood Verge",
+      "evaluated_face": "Wastewood Verge",
+      "oracle_id": "c6e0574c-3e2b-4c40-b17a-05bce3d49309",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [
+        "B",
+        "G"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}: Add {G}.\n{T}: Add {B}. Activate only if you control a Swamp or a Forest.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T12:40:02Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [
+          "G"
+        ],
+        "restricted_immediate_colors": [],
+        "unrestricted_conditional_colors": [
+          "B"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "B"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Enters untapped and taps immediately standalone for {G}; conditional {B} requires controlling a Swamp or Forest.",
+        "costs_and_prerequisites": [
+          "standalone_immediate_G_only",
+          "requires_swamp_or_forest_for_B"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": true
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "COND2B-TAM-06",
+      "deck": "TAM",
+      "role": "conditional_mana_land",
+      "card_name": "Thornspire Verge",
+      "evaluated_face": "Thornspire Verge",
+      "oracle_id": "e861bc08-4f0b-4d22-9b85-9d20227fd5b4",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [
+        "G",
+        "R"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}: Add {R}.\n{T}: Add {G}. Activate only if you control a Mountain or a Forest.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T12:40:02Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [
+          "R"
+        ],
+        "restricted_immediate_colors": [],
+        "unrestricted_conditional_colors": [
+          "G"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "G"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Enters untapped and taps immediately standalone for {R}; conditional {G} requires controlling a Mountain or Forest.",
+        "costs_and_prerequisites": [
+          "standalone_immediate_R_only",
+          "requires_mountain_or_forest_for_G"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": true
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "COND2B-TAM-07",
+      "deck": "TAM",
+      "role": "conditional_mana_land",
+      "card_name": "Riverpyre Verge",
+      "evaluated_face": "Riverpyre Verge",
+      "oracle_id": "510a6ac5-f098-4145-ac07-771b1b6f7cdf",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [
+        "R",
+        "U"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}: Add {R}.\n{T}: Add {U}. Activate only if you control an Island or a Mountain.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T12:40:02Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [
+          "R"
+        ],
+        "restricted_immediate_colors": [],
+        "unrestricted_conditional_colors": [
+          "U"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "U"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Enters untapped and taps immediately standalone for {R}; conditional {U} requires controlling a Island or Mountain.",
+        "costs_and_prerequisites": [
+          "standalone_immediate_R_only",
+          "requires_island_or_mountain_for_U"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": true
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "COND2B-TAM-08",
+      "deck": "TAM",
+      "role": "conditional_mana_land",
+      "card_name": "Bleachbone Verge",
+      "evaluated_face": "Bleachbone Verge",
+      "oracle_id": "2b8144a0-08d2-4c28-9fd7-5d90f90105e4",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [
+        "B",
+        "W"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}: Add {B}.\n{T}: Add {W}. Activate only if you control a Plains or a Swamp.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T12:40:02Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [
+          "B"
+        ],
+        "restricted_immediate_colors": [],
+        "unrestricted_conditional_colors": [
+          "W"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "W"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Enters untapped and taps immediately standalone for {B}; conditional {W} requires controlling a Plains or Swamp.",
+        "costs_and_prerequisites": [
+          "standalone_immediate_B_only",
+          "requires_plains_or_swamp_for_W"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": true
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "COND2B-TAM-09",
+      "deck": "TAM",
+      "role": "conditional_mana_land",
+      "card_name": "Sunbillow Verge",
+      "evaluated_face": "Sunbillow Verge",
+      "oracle_id": "a202276b-1f1b-4277-95ee-26877a204f5e",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [
+        "R",
+        "W"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}: Add {W}.\n{T}: Add {R}. Activate only if you control a Mountain or a Plains.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T12:40:02Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [
+          "W"
+        ],
+        "restricted_immediate_colors": [],
+        "unrestricted_conditional_colors": [
+          "R"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "R"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Enters untapped and taps immediately standalone for {W}; conditional {R} requires controlling a Mountain or Plains.",
+        "costs_and_prerequisites": [
+          "standalone_immediate_W_only",
+          "requires_mountain_or_plains_for_R"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": true
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "COND2B-TAM-10",
+      "deck": "TAM",
+      "role": "conditional_mana_land",
+      "card_name": "Blazemire Verge",
+      "evaluated_face": "Blazemire Verge",
+      "oracle_id": "977c2f33-b622-4172-9efb-7f523becd32b",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [
+        "B",
+        "R"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}: Add {B}.\n{T}: Add {R}. Activate only if you control a Swamp or a Mountain.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T12:40:02Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [
+          "B"
+        ],
+        "restricted_immediate_colors": [],
+        "unrestricted_conditional_colors": [
+          "R"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "R"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Enters untapped and taps immediately standalone for {B}; conditional {R} requires controlling a Swamp or Mountain.",
+        "costs_and_prerequisites": [
+          "standalone_immediate_B_only",
+          "requires_swamp_or_mountain_for_R"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": true
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "COND2B-TAM-11",
+      "deck": "TAM",
+      "role": "conditional_mana_land",
+      "card_name": "Fire-Lit Thicket",
+      "evaluated_face": "Fire-Lit Thicket",
+      "oracle_id": "d99a1d9a-7721-4331-bf22-1c6ee0bd825a",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [
+        "G",
+        "R"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}: Add {C}.\n{R/G}, {T}: Add {R}{R}, {R}{G}, or {G}{G}.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T12:40:02Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "restricted_immediate_colors": [],
+        "unrestricted_conditional_colors": [
+          "R",
+          "G"
+        ],
+        "immediate_colorless_on_entry": true,
+        "delayed_or_conditional_colors": [
+          "R",
+          "G"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Enters untapped for {C} standalone; colored filtering ({R/G}, {T} -> {R}{R}/{R}{G}/{G}{G}) requires another {R} or {G} source.",
+        "costs_and_prerequisites": [
+          "colorless_only_standalone",
+          "requires_other_R_or_G_source_for_colored_mana"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": false,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "COND2B-TAM-12",
+      "deck": "TAM",
+      "role": "conditional_mana_land",
+      "card_name": "Cascade Bluffs",
+      "evaluated_face": "Cascade Bluffs",
+      "oracle_id": "f1603384-4361-49c9-98aa-7785fc3504c4",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [
+        "R",
+        "U"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}: Add {C}.\n{U/R}, {T}: Add {U}{U}, {U}{R}, or {R}{R}.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T12:40:02Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "restricted_immediate_colors": [],
+        "unrestricted_conditional_colors": [
+          "U",
+          "R"
+        ],
+        "immediate_colorless_on_entry": true,
+        "delayed_or_conditional_colors": [
+          "U",
+          "R"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Enters untapped for {C} standalone; colored filtering ({U/R}, {T} -> {U}{U}/{U}{R}/{R}{R}) requires another {U} or {R} source.",
+        "costs_and_prerequisites": [
+          "colorless_only_standalone",
+          "requires_other_U_or_R_source_for_colored_mana"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": false,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "COND2B-TAM-13",
+      "deck": "TAM",
+      "role": "conditional_mana_land",
+      "card_name": "Fetid Heath",
+      "evaluated_face": "Fetid Heath",
+      "oracle_id": "42bf259d-4bb9-49c3-b4ec-223dca62f4d6",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [
+        "B",
+        "W"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}: Add {C}.\n{W/B}, {T}: Add {W}{W}, {W}{B}, or {B}{B}.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T12:40:02Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "restricted_immediate_colors": [],
+        "unrestricted_conditional_colors": [
+          "W",
+          "B"
+        ],
+        "immediate_colorless_on_entry": true,
+        "delayed_or_conditional_colors": [
+          "W",
+          "B"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Enters untapped for {C} standalone; colored filtering ({W/B}, {T} -> {W}{W}/{W}{B}/{B}{B}) requires another {W} or {B} source.",
+        "costs_and_prerequisites": [
+          "colorless_only_standalone",
+          "requires_other_W_or_B_source_for_colored_mana"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": false,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "COND2B-TAM-14",
+      "deck": "TAM",
+      "role": "conditional_mana_land",
+      "card_name": "Rugged Prairie",
+      "evaluated_face": "Rugged Prairie",
+      "oracle_id": "8e7641e1-e814-4d5a-9cb3-71ad2f4ceee8",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [
+        "R",
+        "W"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}: Add {C}.\n{R/W}, {T}: Add {R}{R}, {R}{W}, or {W}{W}.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T12:40:02Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "restricted_immediate_colors": [],
+        "unrestricted_conditional_colors": [
+          "R",
+          "W"
+        ],
+        "immediate_colorless_on_entry": true,
+        "delayed_or_conditional_colors": [
+          "R",
+          "W"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Enters untapped for {C} standalone; colored filtering ({R/W}, {T} -> {R}{R}/{R}{W}/{W}{W}) requires another {R} or {W} source.",
+        "costs_and_prerequisites": [
+          "colorless_only_standalone",
+          "requires_other_R_or_W_source_for_colored_mana"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": false,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "COND2B-TAM-15",
+      "deck": "TAM",
+      "role": "conditional_mana_land",
+      "card_name": "Graven Cairns",
+      "evaluated_face": "Graven Cairns",
+      "oracle_id": "5004b84a-33b7-4f6f-b2c2-7086b9087535",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [
+        "B",
+        "R"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}: Add {C}.\n{B/R}, {T}: Add {B}{B}, {B}{R}, or {R}{R}.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T12:40:02Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "restricted_immediate_colors": [],
+        "unrestricted_conditional_colors": [
+          "B",
+          "R"
+        ],
+        "immediate_colorless_on_entry": true,
+        "delayed_or_conditional_colors": [
+          "B",
+          "R"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Enters untapped for {C} standalone; colored filtering ({B/R}, {T} -> {B}{B}/{B}{R}/{R}{R}) requires another {B} or {R} source.",
+        "costs_and_prerequisites": [
+          "colorless_only_standalone",
+          "requires_other_B_or_R_source_for_colored_mana"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": false,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "COND2B-TAM-16",
+      "deck": "TAM",
+      "role": "conditional_mana_land",
+      "card_name": "Opal Palace",
+      "evaluated_face": "Opal Palace",
+      "oracle_id": "aa6723a2-75da-49f5-a1ba-cbfa82c55301",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}: Add {C}.\n{1}, {T}: Add one mana of any color in your commander's color identity. If you spend this mana to cast your commander, it enters with a number of additional +1/+1 counters on it equal to the number of times it's been cast from the command zone this game.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T12:40:02Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "restricted_immediate_colors": [],
+        "unrestricted_conditional_colors": [
+          "W",
+          "U",
+          "B",
+          "R",
+          "G"
+        ],
+        "immediate_colorless_on_entry": true,
+        "delayed_or_conditional_colors": [
+          "W",
+          "U",
+          "B",
+          "R",
+          "G"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Enters untapped for {C} standalone; filtering {1}, {T} into any WUBRG color in the commander's color identity costs 1 additional mana (net -1 mana for colored fixing) and grants +1/+1 counters when spent to cast the commander.",
+        "costs_and_prerequisites": [
+          "colorless_only_standalone",
+          "requires_1_generic_mana_filter_cost_for_colored_mana"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": false,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "COND2B-TAM-17",
+      "deck": "TAM",
+      "role": "conditional_mana_land",
+      "card_name": "Secluded Courtyard",
+      "evaluated_face": "Secluded Courtyard",
+      "oracle_id": "79ba18fd-f184-43c1-86df-56ee18ce806c",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "As this land enters, choose a creature type.\n{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast a creature spell of the chosen type or activate an ability of a creature source of the chosen type.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T12:40:02Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "restricted_immediate_colors": [
+          "W",
+          "U",
+          "B",
+          "R",
+          "G"
+        ],
+        "unrestricted_conditional_colors": [],
+        "immediate_colorless_on_entry": true,
+        "delayed_or_conditional_colors": [
+          "W",
+          "U",
+          "B",
+          "R",
+          "G"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Enters untapped for {C} standalone; restricted immediate WUBRG mana casts creature spells or activates abilities of the chosen creature type (can cover Tam's creature type and activated ability if chosen, but cannot cast planeswalkers or off-type spells).",
+        "costs_and_prerequisites": [
+          "colorless_only_for_unrestricted_mana",
+          "colored_mana_restricted_to_chosen_creature_type_spells_or_abilities",
+          "cannot_cast_planeswalkers_with_colored_ability"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "COND2B-TAM-18",
+      "deck": "TAM",
+      "role": "conditional_mana_land",
+      "card_name": "Unclaimed Territory",
+      "evaluated_face": "Unclaimed Territory",
+      "oracle_id": "584b15f2-6ae9-413a-8b8d-9244dbea4878",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "As this land enters, choose a creature type.\n{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast a creature spell of the chosen type.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T12:40:02Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "restricted_immediate_colors": [
+          "W",
+          "U",
+          "B",
+          "R",
+          "G"
+        ],
+        "unrestricted_conditional_colors": [],
+        "immediate_colorless_on_entry": true,
+        "delayed_or_conditional_colors": [
+          "W",
+          "U",
+          "B",
+          "R",
+          "G"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Enters untapped for {C} standalone; restricted immediate WUBRG mana can only cast creature spells of the chosen type (cannot cast planeswalkers or activate Tam's WUBRG ability).",
+        "costs_and_prerequisites": [
+          "colorless_only_for_unrestricted_mana",
+          "colored_mana_restricted_to_chosen_creature_type_spells",
+          "cannot_cast_planeswalkers_or_activate_abilities_with_colored_ability"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "MDFC2B-TAM-01",
+      "deck": "TAM",
+      "role": "mdfc_land_face",
+      "card_name": "Boggart Trawler // Boggart Bog",
+      "evaluated_face": "Boggart Bog",
+      "oracle_id": "727f3201-1cfc-4ab2-9dfe-be4f7251f42f",
+      "layout": "modal_dfc",
+      "type_line": "Land",
+      "color_identity": [
+        "B"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "As this land enters, you may pay 3 life. If you don't, it enters tapped.\n{T}: Add {B}.",
+      "front_face_summary": {
+        "name": "Boggart Trawler",
+        "type_line": "Creature — Goblin",
+        "mana_cost": "{2}{B}",
+        "oracle_text": "When this creature enters, exile target player's graveyard."
+      },
+      "scryfall_retrieved_at": "2026-12-13T12:40:02Z",
+      "local_oracle_discrepancy": true,
+      "mechanics": {
+        "immediate_colors_on_entry": [
+          "B"
+        ],
+        "restricted_immediate_colors": [],
+        "unrestricted_conditional_colors": [],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "OPTIONAL_UNTAPPED_WITH_COST",
+        "enters_tapped_condition": "pay_3_life_or_enters_tapped",
+        "six_player_tapped_note": "MDFC back land face enters untapped if you pay 3 life (otherwise tapped) and produces only {B}; local files omitted back face (verified via live Scryfall).",
+        "costs_and_prerequisites": [
+          "pay_3_life_to_enter_untapped",
+          "single_color_B_only"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": true
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "MDFC2B-TAM-02",
+      "deck": "TAM",
+      "role": "mdfc_land_face",
+      "card_name": "Pinnacle Monk // Mystic Peak",
+      "evaluated_face": "Mystic Peak",
+      "oracle_id": "f3d48efa-910a-4872-a5b1-a353c5dbce99",
+      "layout": "modal_dfc",
+      "type_line": "Land",
+      "color_identity": [
+        "R"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "As this land enters, you may pay 3 life. If you don't, it enters tapped.\n{T}: Add {R}.",
+      "front_face_summary": {
+        "name": "Pinnacle Monk",
+        "type_line": "Creature — Djinn Monk",
+        "mana_cost": "{3}{R}{R}",
+        "oracle_text": "Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)\nWhen this creature enters, return target instant or sorcery card from your graveyard to your hand."
+      },
+      "scryfall_retrieved_at": "2026-12-13T12:40:02Z",
+      "local_oracle_discrepancy": true,
+      "mechanics": {
+        "immediate_colors_on_entry": [
+          "R"
+        ],
+        "restricted_immediate_colors": [],
+        "unrestricted_conditional_colors": [],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "OPTIONAL_UNTAPPED_WITH_COST",
+        "enters_tapped_condition": "pay_3_life_or_enters_tapped",
+        "six_player_tapped_note": "MDFC back land face enters untapped if you pay 3 life (otherwise tapped) and produces only {R}; local files omitted back face (verified via live Scryfall).",
+        "costs_and_prerequisites": [
+          "pay_3_life_to_enter_untapped",
+          "single_color_R_only"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": true
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "MDFC2B-TAM-03",
+      "deck": "TAM",
+      "role": "mdfc_land_face",
+      "card_name": "Hydroelectric Specimen // Hydroelectric Laboratory",
+      "evaluated_face": "Hydroelectric Laboratory",
+      "oracle_id": "573151f0-00d4-4a8a-8a09-745c5f376532",
+      "layout": "modal_dfc",
+      "type_line": "Land",
+      "color_identity": [
+        "U"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "As this land enters, you may pay 3 life. If you don't, it enters tapped.\n{T}: Add {U}.",
+      "front_face_summary": {
+        "name": "Hydroelectric Specimen",
+        "type_line": "Creature — Weird",
+        "mana_cost": "{2}{U}",
+        "oracle_text": "Flash\nWhen this creature enters, you may change the target of target instant or sorcery spell with a single target to this creature."
+      },
+      "scryfall_retrieved_at": "2026-12-13T12:40:02Z",
+      "local_oracle_discrepancy": true,
+      "mechanics": {
+        "immediate_colors_on_entry": [
+          "U"
+        ],
+        "restricted_immediate_colors": [],
+        "unrestricted_conditional_colors": [],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "OPTIONAL_UNTAPPED_WITH_COST",
+        "enters_tapped_condition": "pay_3_life_or_enters_tapped",
+        "six_player_tapped_note": "MDFC back land face enters untapped if you pay 3 life (otherwise tapped) and produces only {U}; local files omitted back face (verified via live Scryfall).",
+        "costs_and_prerequisites": [
+          "pay_3_life_to_enter_untapped",
+          "single_color_U_only"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": true
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "MDFC2B-TAM-04",
+      "deck": "TAM",
+      "role": "mdfc_land_face",
+      "card_name": "Disciple of Freyalise // Garden of Freyalise",
+      "evaluated_face": "Garden of Freyalise",
+      "oracle_id": "2699005b-a471-429f-a9d8-fbf2077ee2fd",
+      "layout": "modal_dfc",
+      "type_line": "Land",
+      "color_identity": [
+        "G"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "As this land enters, you may pay 3 life. If you don't, it enters tapped.\n{T}: Add {G}.",
+      "front_face_summary": {
+        "name": "Disciple of Freyalise",
+        "type_line": "Creature — Elf Druid",
+        "mana_cost": "{3}{G}{G}{G}",
+        "oracle_text": "When this creature enters, you may sacrifice another creature. If you do, you gain X life and draw X cards, where X is that creature's power."
+      },
+      "scryfall_retrieved_at": "2026-12-13T12:40:02Z",
+      "local_oracle_discrepancy": true,
+      "mechanics": {
+        "immediate_colors_on_entry": [
+          "G"
+        ],
+        "restricted_immediate_colors": [],
+        "unrestricted_conditional_colors": [],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "OPTIONAL_UNTAPPED_WITH_COST",
+        "enters_tapped_condition": "pay_3_life_or_enters_tapped",
+        "six_player_tapped_note": "MDFC back land face enters untapped if you pay 3 life (otherwise tapped) and produces only {G}; local files omitted back face (verified via live Scryfall).",
+        "costs_and_prerequisites": [
+          "pay_3_life_to_enter_untapped",
+          "single_color_G_only"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": true
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "COND2B-CHU-01",
+      "deck": "CHULANE",
+      "role": "conditional_mana_land",
+      "card_name": "Floodfarm Verge",
+      "evaluated_face": "Floodfarm Verge",
+      "oracle_id": "f1e9abfb-c3c8-483e-b446-5c2afc9f6394",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [
+        "U",
+        "W"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}: Add {W}.\n{T}: Add {U}. Activate only if you control a Plains or an Island.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T12:40:02Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [
+          "W"
+        ],
+        "restricted_immediate_colors": [],
+        "unrestricted_conditional_colors": [
+          "U"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "U"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Enters untapped and taps immediately standalone for {W}; conditional {U} requires controlling a Plains or Island.",
+        "costs_and_prerequisites": [
+          "standalone_immediate_W_only",
+          "requires_plains_or_island_for_U"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": true
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "COND2B-CHU-02",
+      "deck": "CHULANE",
+      "role": "conditional_mana_land",
+      "card_name": "Willowrush Verge",
+      "evaluated_face": "Willowrush Verge",
+      "oracle_id": "c52eaa87-9251-4a47-83fd-04e582ade612",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [
+        "G",
+        "U"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}: Add {U}.\n{T}: Add {G}. Activate only if you control a Forest or an Island.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T12:40:02Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [
+          "U"
+        ],
+        "restricted_immediate_colors": [],
+        "unrestricted_conditional_colors": [
+          "G"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "G"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Enters untapped and taps immediately standalone for {U}; conditional {G} requires controlling a Forest or Island.",
+        "costs_and_prerequisites": [
+          "standalone_immediate_U_only",
+          "requires_forest_or_island_for_G"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": true
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "COND2B-CHU-03",
+      "deck": "CHULANE",
+      "role": "conditional_mana_land",
+      "card_name": "Hushwood Verge",
+      "evaluated_face": "Hushwood Verge",
+      "oracle_id": "cce328b9-6100-417e-9ddf-808bbe3e3bc5",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [
+        "G",
+        "W"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}: Add {G}.\n{T}: Add {W}. Activate only if you control a Forest or a Plains.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T12:40:02Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [
+          "G"
+        ],
+        "restricted_immediate_colors": [],
+        "unrestricted_conditional_colors": [
+          "W"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "W"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Enters untapped and taps immediately standalone for {G}; conditional {W} requires controlling a Forest or Plains.",
+        "costs_and_prerequisites": [
+          "standalone_immediate_G_only",
+          "requires_forest_or_plains_for_W"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": true
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "COND2B-CHU-04",
+      "deck": "CHULANE",
+      "role": "conditional_mana_land",
+      "card_name": "Opal Palace",
+      "evaluated_face": "Opal Palace",
+      "oracle_id": "aa6723a2-75da-49f5-a1ba-cbfa82c55301",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}: Add {C}.\n{1}, {T}: Add one mana of any color in your commander's color identity. If you spend this mana to cast your commander, it enters with a number of additional +1/+1 counters on it equal to the number of times it's been cast from the command zone this game.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T12:40:02Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "restricted_immediate_colors": [],
+        "unrestricted_conditional_colors": [
+          "G",
+          "W",
+          "U"
+        ],
+        "immediate_colorless_on_entry": true,
+        "delayed_or_conditional_colors": [
+          "G",
+          "W",
+          "U"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Enters untapped for {C} standalone; filtering {1}, {T} into any GWU color in the commander's color identity costs 1 additional mana (net -1 mana for colored fixing) and grants +1/+1 counters when spent to cast the commander.",
+        "costs_and_prerequisites": [
+          "colorless_only_standalone",
+          "requires_1_generic_mana_filter_cost_for_colored_mana"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": false,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "COND2B-CHU-05",
+      "deck": "CHULANE",
+      "role": "conditional_mana_land",
+      "card_name": "Unclaimed Territory",
+      "evaluated_face": "Unclaimed Territory",
+      "oracle_id": "584b15f2-6ae9-413a-8b8d-9244dbea4878",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "As this land enters, choose a creature type.\n{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast a creature spell of the chosen type.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T12:40:02Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "restricted_immediate_colors": [
+          "G",
+          "W",
+          "U"
+        ],
+        "unrestricted_conditional_colors": [],
+        "immediate_colorless_on_entry": true,
+        "delayed_or_conditional_colors": [
+          "G",
+          "W",
+          "U"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Enters untapped for {C} standalone; restricted immediate GWU mana can only cast creature spells of the chosen type (cannot cast noncreature spells or activate creature abilities).",
+        "costs_and_prerequisites": [
+          "colorless_only_for_unrestricted_mana",
+          "colored_mana_restricted_to_chosen_creature_type_spells"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "FETCH2B-CHU-01",
+      "deck": "CHULANE",
+      "role": "fetch_land",
+      "card_name": "Marsh Flats",
+      "evaluated_face": "Marsh Flats",
+      "oracle_id": "dab520d0-20b4-4273-ba6b-eb07f85ea433",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Plains or Swamp card, put it onto the battlefield, then shuffle.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T12:40:02Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "restricted_immediate_colors": [],
+        "unrestricted_conditional_colors": [
+          "G",
+          "W",
+          "U"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "G",
+          "W",
+          "U"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": "fetched_land_enters_untapped_unless_target_enters_tapped",
+        "six_player_tapped_note": "Enters untapped (color_identity=[]) and fetches a Plains or Swamp card onto the battlefield; in GWU Chulane it fetches Plains-typed duals/triomes (Hallowed Fountain, Temple Garden, Spara's Headquarters, basic Plains) to reach all GWU colors and provide double landfall trigger for Chulane.",
+        "costs_and_prerequisites": [
+          "pay_1_life",
+          "sacrifice_self",
+          "requires_plains_or_swamp_card_in_library",
+          "does_not_tap_for_mana_directly"
+        ],
+        "works_standalone_for_any_mana": false,
+        "works_standalone_for_colored_mana": false,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "FETCH2B-CHU-02",
+      "deck": "CHULANE",
+      "role": "fetch_land",
+      "card_name": "Arid Mesa",
+      "evaluated_face": "Arid Mesa",
+      "oracle_id": "c5acf2a5-40f4-433d-a74d-1cb56c521464",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Mountain or Plains card, put it onto the battlefield, then shuffle.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T12:40:02Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "restricted_immediate_colors": [],
+        "unrestricted_conditional_colors": [
+          "G",
+          "W",
+          "U"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "G",
+          "W",
+          "U"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": "fetched_land_enters_untapped_unless_target_enters_tapped",
+        "six_player_tapped_note": "Enters untapped (color_identity=[]) and fetches a Mountain or Plains card onto the battlefield; in GWU Chulane it fetches Plains-typed duals/triomes (Hallowed Fountain, Temple Garden, Spara's Headquarters, basic Plains) to reach all GWU colors and provide double landfall trigger for Chulane.",
+        "costs_and_prerequisites": [
+          "pay_1_life",
+          "sacrifice_self",
+          "requires_mountain_or_plains_card_in_library",
+          "does_not_tap_for_mana_directly"
+        ],
+        "works_standalone_for_any_mana": false,
+        "works_standalone_for_colored_mana": false,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "MDFC2B-CHU-01",
+      "deck": "CHULANE",
+      "role": "mdfc_land_face",
+      "card_name": "Hydroelectric Specimen // Hydroelectric Laboratory",
+      "evaluated_face": "Hydroelectric Laboratory",
+      "oracle_id": "573151f0-00d4-4a8a-8a09-745c5f376532",
+      "layout": "modal_dfc",
+      "type_line": "Land",
+      "color_identity": [
+        "U"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "As this land enters, you may pay 3 life. If you don't, it enters tapped.\n{T}: Add {U}.",
+      "front_face_summary": {
+        "name": "Hydroelectric Specimen",
+        "type_line": "Creature — Weird",
+        "mana_cost": "{2}{U}",
+        "oracle_text": "Flash\nWhen this creature enters, you may change the target of target instant or sorcery spell with a single target to this creature."
+      },
+      "scryfall_retrieved_at": "2026-12-13T12:40:02Z",
+      "local_oracle_discrepancy": true,
+      "mechanics": {
+        "immediate_colors_on_entry": [
+          "U"
+        ],
+        "restricted_immediate_colors": [],
+        "unrestricted_conditional_colors": [],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "OPTIONAL_UNTAPPED_WITH_COST",
+        "enters_tapped_condition": "pay_3_life_or_enters_tapped",
+        "six_player_tapped_note": "MDFC back land face enters untapped if you pay 3 life (otherwise tapped) and produces only {U}; local files omitted back face (verified via live Scryfall).",
+        "costs_and_prerequisites": [
+          "pay_3_life_to_enter_untapped",
+          "single_color_U_only"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": true
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "MDFC2B-CHU-02",
+      "deck": "CHULANE",
+      "role": "mdfc_land_face",
+      "card_name": "Disciple of Freyalise // Garden of Freyalise",
+      "evaluated_face": "Garden of Freyalise",
+      "oracle_id": "2699005b-a471-429f-a9d8-fbf2077ee2fd",
+      "layout": "modal_dfc",
+      "type_line": "Land",
+      "color_identity": [
+        "G"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "As this land enters, you may pay 3 life. If you don't, it enters tapped.\n{T}: Add {G}.",
+      "front_face_summary": {
+        "name": "Disciple of Freyalise",
+        "type_line": "Creature — Elf Druid",
+        "mana_cost": "{3}{G}{G}{G}",
+        "oracle_text": "When this creature enters, you may sacrifice another creature. If you do, you gain X life and draw X cards, where X is that creature's power."
+      },
+      "scryfall_retrieved_at": "2026-12-13T12:40:02Z",
+      "local_oracle_discrepancy": true,
+      "mechanics": {
+        "immediate_colors_on_entry": [
+          "G"
+        ],
+        "restricted_immediate_colors": [],
+        "unrestricted_conditional_colors": [],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "OPTIONAL_UNTAPPED_WITH_COST",
+        "enters_tapped_condition": "pay_3_life_or_enters_tapped",
+        "six_player_tapped_note": "MDFC back land face enters untapped if you pay 3 life (otherwise tapped) and produces only {G}; local files omitted back face (verified via live Scryfall).",
+        "costs_and_prerequisites": [
+          "pay_3_life_to_enter_untapped",
+          "single_color_G_only"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": true
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "MDFC2B-CHU-03",
+      "deck": "CHULANE",
+      "role": "mdfc_land_face",
+      "card_name": "Sejiri Shelter // Sejiri Glacier",
+      "evaluated_face": "Sejiri Glacier",
+      "oracle_id": "d54e4e37-042b-44a5-918d-757308545d4d",
+      "layout": "modal_dfc",
+      "type_line": "Land",
+      "color_identity": [
+        "W"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "This land enters tapped.\n{T}: Add {W}.",
+      "front_face_summary": {
+        "name": "Sejiri Shelter",
+        "type_line": "Instant",
+        "mana_cost": "{1}{W}",
+        "oracle_text": "Target creature you control gains protection from the color of your choice until end of turn."
+      },
+      "scryfall_retrieved_at": "2026-12-13T12:40:02Z",
+      "local_oracle_discrepancy": true,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "restricted_immediate_colors": [],
+        "unrestricted_conditional_colors": [],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "W"
+        ],
+        "enters_tapped_mode": "ALWAYS_TAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "MDFC back land face always enters tapped and produces only {W} on subsequent turns; local files omitted back face (verified via live Scryfall).",
+        "costs_and_prerequisites": [
+          "enters_tapped_unconditionally",
+          "single_color_W_only"
+        ],
+        "works_standalone_for_any_mana": false,
+        "works_standalone_for_colored_mana": false,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "MDFC2B-CHU-04",
+      "deck": "CHULANE",
+      "role": "mdfc_land_face",
+      "card_name": "Jwari Disruption // Jwari Ruins",
+      "evaluated_face": "Jwari Ruins",
+      "oracle_id": "941a4b14-ea2a-4bd0-8cc2-d609f80df32c",
+      "layout": "modal_dfc",
+      "type_line": "Land",
+      "color_identity": [
+        "U"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "This land enters tapped.\n{T}: Add {U}.",
+      "front_face_summary": {
+        "name": "Jwari Disruption",
+        "type_line": "Instant",
+        "mana_cost": "{1}{U}",
+        "oracle_text": "Counter target spell unless its controller pays {1}."
+      },
+      "scryfall_retrieved_at": "2026-12-13T12:40:02Z",
+      "local_oracle_discrepancy": true,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "restricted_immediate_colors": [],
+        "unrestricted_conditional_colors": [],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "U"
+        ],
+        "enters_tapped_mode": "ALWAYS_TAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "MDFC back land face always enters tapped and produces only {U} on subsequent turns; local files omitted back face (verified via live Scryfall).",
+        "costs_and_prerequisites": [
+          "enters_tapped_unconditionally",
+          "single_color_U_only"
+        ],
+        "works_standalone_for_any_mana": false,
+        "works_standalone_for_colored_mana": false,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "MDFC2B-CHU-05",
+      "deck": "CHULANE",
+      "role": "mdfc_land_face",
+      "card_name": "Kazandu Mammoth // Kazandu Valley",
+      "evaluated_face": "Kazandu Valley",
+      "oracle_id": "2ac1c95c-2a9d-40bc-9cad-9cadfa3f19f7",
+      "layout": "modal_dfc",
+      "type_line": "Land",
+      "color_identity": [
+        "G"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "This land enters tapped.\n{T}: Add {G}.",
+      "front_face_summary": {
+        "name": "Kazandu Mammoth",
+        "type_line": "Creature — Elephant",
+        "mana_cost": "{1}{G}{G}",
+        "oracle_text": "Landfall — Whenever a land you control enters, this creature gets +2/+2 until end of turn."
+      },
+      "scryfall_retrieved_at": "2026-12-13T12:40:02Z",
+      "local_oracle_discrepancy": true,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "restricted_immediate_colors": [],
+        "unrestricted_conditional_colors": [],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "G"
+        ],
+        "enters_tapped_mode": "ALWAYS_TAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "MDFC back land face always enters tapped and produces only {G} on subsequent turns; local files omitted back face (verified via live Scryfall).",
+        "costs_and_prerequisites": [
+          "enters_tapped_unconditionally",
+          "single_color_G_only"
+        ],
+        "works_standalone_for_any_mana": false,
+        "works_standalone_for_colored_mana": false,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    }
+  ]
+}

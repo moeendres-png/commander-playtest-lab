@@ -1,0 +1,1393 @@
+{
+  "schema_version": "direct-mana-lands-mechanics-1.0.0",
+  "generated_date": "2026-12-13",
+  "tracking_issue": "#2108",
+  "main_source_lock_sha": "f0d563fe63b5252515d02609241a0941799fcba4",
+  "rubric_status": "HOLD_MISSING_FROZEN_RUBRIC",
+  "table_context": {
+    "players": 6,
+    "bracket": 3,
+    "transferable_to_other_tables": false
+  },
+  "oracle_verification_provenance": {
+    "verifier_role": "oracle_rules_source_verifier_subagent",
+    "verified_unique_cards": 35,
+    "sources": [
+      "live Scryfall public card API (https://api.scryfall.com, 2026-12-13)",
+      "data/cards/pilot_card_knowledge.json (pilot-card-knowledge-1.0.0)",
+      "data/cards/xmage_card_facts.json (xmage-card-facts-1.0.0)"
+    ],
+    "local_mdfc_back_face_gap": [
+      "Bala Ged Recovery // Bala Ged Sanctuary (back face Bala Ged Sanctuary missing in local files)",
+      "Glasspool Mimic // Glasspool Shore (back face Glasspool Shore missing in local files)"
+    ]
+  },
+  "commanders": {
+    "TAM": {
+      "name": "Tam, the Possibility",
+      "oracle_id": "c92c7744-0c92-4a36-9ada-4ffca812009e",
+      "mana_cost": "{1}{G}{U}",
+      "color_identity": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "type_line": "Legendary Creature — Gorgon Wizard",
+      "oracle_text": "Planeswalker spells you cast cost {1} less to cast.\n{W}{U}{B}{R}{G}, {T}: Proliferate X times, where X is the number of planeswalker types among planeswalkers you control. (To proliferate, choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+      "commander_legality": "legal",
+      "deck_plan": "Planeswalker deck plan: early {G}{U} for commander, planeswalkers across WUBRG, and {W}{U}{B}{R}{G} proliferate activation."
+    },
+    "CHULANE": {
+      "name": "Chulane, Teller of Tales",
+      "oracle_id": "ebf7ce9b-9e5e-4557-9e28-76556997f0ee",
+      "mana_cost": "{2}{G}{W}{U}",
+      "color_identity": [
+        "G",
+        "U",
+        "W"
+      ],
+      "type_line": "Legendary Creature — Human Druid",
+      "oracle_text": "Vigilance\nWhenever you cast a creature spell, draw a card, then you may put a land card from your hand onto the battlefield.\n{3}, {T}: Return target creature you control to its owner's hand.",
+      "commander_legality": "legal",
+      "deck_plan": "Ramp, Landfall, and Card Advantage in GWU: finite synergies allowed; forced infinite win is not a goal."
+    }
+  },
+  "negative_controls": [
+    {
+      "candidate_id": "NEG-01",
+      "deck": "SHARED_NEGATIVE_CONTROL",
+      "role": "direct_mana_land",
+      "card_name": "Seaside Citadel",
+      "evaluated_face": "Seaside Citadel",
+      "oracle_id": "2ae77795-6a80-498b-bf69-6fd612f601e4",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [
+        "G",
+        "U",
+        "W"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "This land enters tapped.\n{T}: Add {G}, {W}, or {U}.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T11:47:26Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "G",
+          "W",
+          "U"
+        ],
+        "enters_tapped_mode": "ALWAYS_TAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Always enters tapped regardless of opponent count.",
+        "costs_and_prerequisites": [
+          "enters_tapped_unconditionally"
+        ],
+        "works_standalone_for_any_mana": false,
+        "works_standalone_for_colored_mana": false,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC",
+      "negative_control_category": "RIGHT_COLOR_TOO_LATE_TAPPED"
+    },
+    {
+      "candidate_id": "NEG-02",
+      "deck": "SHARED_NEGATIVE_CONTROL",
+      "role": "direct_mana_land",
+      "card_name": "Simic Guildgate",
+      "evaluated_face": "Simic Guildgate",
+      "oracle_id": "e8705df9-6439-4930-91b6-229f818559af",
+      "layout": "normal",
+      "type_line": "Land — Gate",
+      "color_identity": [
+        "G",
+        "U"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "This land enters tapped.\n{T}: Add {G} or {U}.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T11:47:26Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "G",
+          "U"
+        ],
+        "enters_tapped_mode": "ALWAYS_TAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Always enters tapped regardless of opponent count.",
+        "costs_and_prerequisites": [
+          "enters_tapped_unconditionally"
+        ],
+        "works_standalone_for_any_mana": false,
+        "works_standalone_for_colored_mana": false,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC",
+      "negative_control_category": "RIGHT_COLOR_TOO_LATE_TAPPED"
+    },
+    {
+      "candidate_id": "NEG-03",
+      "deck": "SHARED_NEGATIVE_CONTROL",
+      "role": "direct_mana_land",
+      "card_name": "Evolving Wilds",
+      "evaluated_face": "Evolving Wilds",
+      "oracle_id": "a75445d3-1303-4bb5-89ad-26ea93fecd48",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T11:47:27Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "W",
+          "U",
+          "B",
+          "R",
+          "G"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": "fetched_basic_enters_tapped",
+        "six_player_tapped_note": "Land enters untapped, but fetched basic always enters tapped; zero immediate mana.",
+        "costs_and_prerequisites": [
+          "sacrifice_self",
+          "fetched_basic_enters_tapped",
+          "requires_basic_land_in_library"
+        ],
+        "works_standalone_for_any_mana": false,
+        "works_standalone_for_colored_mana": false,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC",
+      "negative_control_category": "RIGHT_COLOR_TOO_LATE_FETCH_TAPPED"
+    },
+    {
+      "candidate_id": "NEG-04",
+      "deck": "SHARED_NEGATIVE_CONTROL",
+      "role": "direct_mana_land",
+      "card_name": "Reliquary Tower",
+      "evaluated_face": "Reliquary Tower",
+      "oracle_id": "c23e5b80-08d2-4e24-9908-fe2aa4f30f6f",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "You have no maximum hand size.\n{T}: Add {C}.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T11:47:27Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "immediate_colorless_on_entry": true,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Enters untapped; produces only colorless mana.",
+        "costs_and_prerequisites": [
+          "colorless_only"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": false,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC",
+      "negative_control_category": "COLORLESS_INSTEAD_OF_MISSING_COLOR"
+    },
+    {
+      "candidate_id": "NEG-05",
+      "deck": "SHARED_NEGATIVE_CONTROL",
+      "role": "direct_mana_land",
+      "card_name": "Karn's Bastion",
+      "evaluated_face": "Karn's Bastion",
+      "oracle_id": "9fb8cd81-403a-4988-8f1c-b8eccf8abd9c",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}: Add {C}.\n{4}, {T}: Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T11:47:27Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "immediate_colorless_on_entry": true,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Enters untapped; produces only colorless mana (proliferate activation costs {4}, {T}).",
+        "costs_and_prerequisites": [
+          "colorless_only",
+          "proliferate_costs_4_and_tap"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": false,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC",
+      "negative_control_category": "COLORLESS_INSTEAD_OF_MISSING_COLOR"
+    },
+    {
+      "candidate_id": "NEG-06",
+      "deck": "SHARED_NEGATIVE_CONTROL",
+      "role": "direct_mana_land",
+      "card_name": "Ash Barrens",
+      "evaluated_face": "Ash Barrens",
+      "oracle_id": "58257464-278e-45fa-8e0b-bcd9a7500bc1",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}: Add {C}.\nBasic landcycling {1} ({1}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T11:47:28Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "immediate_colorless_on_entry": true,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Produces only {C} on battlefield; basic landcycling {1} puts a basic into hand, not onto battlefield.",
+        "costs_and_prerequisites": [
+          "colorless_only_on_battlefield",
+          "basic_landcycling_1_searches_basic_to_hand"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": false,
+        "searches_to_hand_not_battlefield": true,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC",
+      "negative_control_category": "SEARCH_TO_HAND_NOT_BATTLEFIELD_MANA"
+    },
+    {
+      "candidate_id": "NEG-07",
+      "deck": "SHARED_NEGATIVE_CONTROL",
+      "role": "direct_mana_land",
+      "card_name": "Tolaria West",
+      "evaluated_face": "Tolaria West",
+      "oracle_id": "46eefc72-2d9e-4389-8ae1-26d9ee472b5c",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [
+        "U"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "This land enters tapped.\n{T}: Add {U}.\nTransmute {1}{U}{U} ({1}{U}{U}, Discard this card: Search your library for a card with mana value 0, reveal it, put it into your hand, then shuffle. Transmute only as a sorcery.)",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T11:47:28Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "U"
+        ],
+        "enters_tapped_mode": "ALWAYS_TAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Always enters tapped for {U}; transmute {1}{U}{U} searches MV 0 card to hand at sorcery speed.",
+        "costs_and_prerequisites": [
+          "enters_tapped_unconditionally",
+          "transmute_1UU_sorcery_searches_to_hand"
+        ],
+        "works_standalone_for_any_mana": false,
+        "works_standalone_for_colored_mana": false,
+        "searches_to_hand_not_battlefield": true,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC",
+      "negative_control_category": "SEARCH_TO_HAND_NOT_BATTLEFIELD_MANA"
+    },
+    {
+      "candidate_id": "NEG-08",
+      "deck": "SHARED_NEGATIVE_CONTROL",
+      "role": "direct_mana_land",
+      "card_name": "Simic Growth Chamber",
+      "evaluated_face": "Simic Growth Chamber",
+      "oracle_id": "046f5783-cc7b-416a-8cf6-2bcef9c2cc1a",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [
+        "G",
+        "U"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "This land enters tapped.\nWhen this land enters, return a land you control to its owner's hand.\n{T}: Add {G}{U}.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T11:48:08Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "G",
+          "U"
+        ],
+        "enters_tapped_mode": "ALWAYS_TAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Always enters tapped and forces returning a land you control to hand; cannot stay on board Turn 1 standalone.",
+        "costs_and_prerequisites": [
+          "enters_tapped_unconditionally",
+          "return_a_land_you_control_on_entry"
+        ],
+        "works_standalone_for_any_mana": false,
+        "works_standalone_for_colored_mana": false,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC",
+      "negative_control_category": "NON_STANDALONE_BOUNCE_AND_TAPPED"
+    },
+    {
+      "candidate_id": "NEG-09",
+      "deck": "SHARED_NEGATIVE_CONTROL",
+      "role": "direct_mana_land",
+      "card_name": "Temple of the False God",
+      "evaluated_face": "Temple of the False God",
+      "oracle_id": "cfdd5dc6-593e-495a-8cfe-3a56b3c4c7df",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}: Add {C}{C}. Activate only if you control five or more lands.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T11:48:08Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Produces zero mana until you control five or more lands; colorless only.",
+        "costs_and_prerequisites": [
+          "requires_5_or_more_lands_controlled",
+          "colorless_only"
+        ],
+        "works_standalone_for_any_mana": false,
+        "works_standalone_for_colored_mana": false,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC",
+      "negative_control_category": "NON_STANDALONE_LAND_COUNT_GATE_COLORLESS"
+    },
+    {
+      "candidate_id": "NEG-10",
+      "deck": "SHARED_NEGATIVE_CONTROL",
+      "role": "direct_mana_land",
+      "card_name": "Cascading Cataracts",
+      "evaluated_face": "Cascading Cataracts",
+      "oracle_id": "d98b4250-3492-4864-9c4c-42db09b3ccd4",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "Indestructible\n{T}: Add {C}.\n{5}, {T}: Add five mana in any combination of colors.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T11:48:08Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "immediate_colorless_on_entry": true,
+        "delayed_or_conditional_colors": [
+          "W",
+          "U",
+          "B",
+          "R",
+          "G"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Produces only {C} standalone; 5-color filter requires {5} from other mana sources.",
+        "costs_and_prerequisites": [
+          "colorless_only_standalone",
+          "requires_5_other_mana_to_filter_into_colors"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": false,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC",
+      "negative_control_category": "NON_STANDALONE_COLOR_FILTER_COST"
+    }
+  ],
+  "tam_fresh_cases": [
+    {
+      "candidate_id": "TAM-01",
+      "deck": "TAM",
+      "role": "direct_mana_land",
+      "card_name": "Command Tower",
+      "evaluated_face": "Command Tower",
+      "oracle_id": "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}: Add one mana of any color in your commander's color identity.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T11:48:09Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [
+          "W",
+          "U",
+          "B",
+          "R",
+          "G"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Always enters untapped; taps immediately for any of TAM's five colors.",
+        "costs_and_prerequisites": [],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": true
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "TAM-02",
+      "deck": "TAM",
+      "role": "direct_mana_land",
+      "card_name": "Exotic Orchard",
+      "evaluated_face": "Exotic Orchard",
+      "oracle_id": "27b047e3-0d41-45e2-98e9-9391d7923a1e",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}: Add one mana of any color that a land an opponent controls could produce.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T11:48:09Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "W",
+          "U",
+          "B",
+          "R",
+          "G"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Enters untapped; in 6P (5 opponents) opponent land coverage is broader than 4P, yet colors remain strictly opponent-dependent and Turn 1 Seat 1 produces no mana.",
+        "costs_and_prerequisites": [
+          "depends_on_opponents_lands_on_battlefield"
+        ],
+        "works_standalone_for_any_mana": false,
+        "works_standalone_for_colored_mana": false,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "TAM-03",
+      "deck": "TAM",
+      "role": "direct_mana_land",
+      "card_name": "City of Brass",
+      "evaluated_face": "City of Brass",
+      "oracle_id": "f25351e3-539b-4bbc-b92d-6480acf4d722",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "Whenever this land becomes tapped, it deals 1 damage to you.\n{T}: Add one mana of any color.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T11:48:09Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [
+          "W",
+          "U",
+          "B",
+          "R",
+          "G"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Always enters untapped; deals 1 damage whenever tapped (triggered ability, even if tapped by an opponent).",
+        "costs_and_prerequisites": [
+          "deals_1_damage_trigger_whenever_tapped"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": true
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "TAM-04",
+      "deck": "TAM",
+      "role": "direct_mana_land",
+      "card_name": "Mana Confluence",
+      "evaluated_face": "Mana Confluence",
+      "oracle_id": "d0ee5bdc-2b69-4b73-9a20-ffcc18783b29",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}, Pay 1 life: Add one mana of any color.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T11:48:10Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [
+          "W",
+          "U",
+          "B",
+          "R",
+          "G"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Always enters untapped; requires paying 1 life as an activation cost to add any color.",
+        "costs_and_prerequisites": [
+          "pay_1_life_activation_cost"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": true
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "TAM-05",
+      "deck": "TAM",
+      "role": "direct_mana_land",
+      "card_name": "Plaza of Heroes",
+      "evaluated_face": "Plaza of Heroes",
+      "oracle_id": "9c58d241-4d9f-4b46-b8ee-f4587f9acfd6",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast a legendary spell.\n{T}: Add one mana of any color among legendary permanents you control.\n{3}, {T}, Exile this land: Target legendary creature gains hexproof and indestructible until end of turn.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T11:48:10Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [
+          "W",
+          "U",
+          "B",
+          "R",
+          "G"
+        ],
+        "immediate_colorless_on_entry": true,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Enters untapped; standalone colored mana is restricted to legendary spells (covers Tam and planeswalkers); unrestricted colored mana requires controlling a legendary permanent.",
+        "costs_and_prerequisites": [
+          "standalone_colored_mana_restricted_to_legendary_spells",
+          "unrestricted_colored_mana_requires_legendary_permanent"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": true
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "TAM-06",
+      "deck": "TAM",
+      "role": "direct_mana_land",
+      "card_name": "Rejuvenating Springs",
+      "evaluated_face": "Rejuvenating Springs",
+      "oracle_id": "d1620449-930a-4895-a143-fd2a0a3c8b17",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [
+        "G",
+        "U"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "This land enters tapped unless you have two or more opponents.\n{T}: Add {G} or {U}.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T11:48:10Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [
+          "G",
+          "U"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "CONDITIONAL_UNTAPPED",
+        "enters_tapped_condition": "enters_tapped_unless_two_or_more_opponents",
+        "six_player_tapped_note": "In 6P starts with 5 opponents (condition easily met; enters tapped only if table narrows to 1 opponent).",
+        "costs_and_prerequisites": [
+          "requires_two_or_more_opponents_for_untapped"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": true
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "TAM-07",
+      "deck": "TAM",
+      "role": "direct_mana_land",
+      "card_name": "Breeding Pool",
+      "evaluated_face": "Breeding Pool",
+      "oracle_id": "20283c4a-f1f0-42f0-bc08-6da87474426b",
+      "layout": "normal",
+      "type_line": "Land — Forest Island",
+      "color_identity": [
+        "G",
+        "U"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "({T}: Add {G} or {U}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T11:48:12Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [
+          "G",
+          "U"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "OPTIONAL_UNTAPPED_WITH_COST",
+        "enters_tapped_condition": "pay_2_life_or_enters_tapped",
+        "six_player_tapped_note": "Optional untapped for 2 life regardless of player count; carries Forest and Island basic land types.",
+        "costs_and_prerequisites": [
+          "pay_2_life_to_enter_untapped"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": true
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "TAM-08",
+      "deck": "TAM",
+      "role": "direct_mana_land",
+      "card_name": "Yavimaya Coast",
+      "evaluated_face": "Yavimaya Coast",
+      "oracle_id": "40b36bc6-c185-4bda-99e7-0118953c2c97",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [
+        "G",
+        "U"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}: Add {C}.\n{T}: Add {G} or {U}. This land deals 1 damage to you.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T11:48:13Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [
+          "G",
+          "U"
+        ],
+        "immediate_colorless_on_entry": true,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Always enters untapped; {C} is free, {G} or {U} deals 1 damage.",
+        "costs_and_prerequisites": [
+          "deals_1_damage_for_G_or_U"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": true
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "TAM-09",
+      "deck": "TAM",
+      "role": "direct_mana_land",
+      "card_name": "Reflecting Pool",
+      "evaluated_face": "Reflecting Pool",
+      "oracle_id": "67f43ac6-2a58-4b53-b5d7-0330e2a252e2",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}: Add one mana of any type that a land you control could produce.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T11:48:24Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "W",
+          "U",
+          "B",
+          "R",
+          "G"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Enters untapped, but produces zero mana standalone and never fixes a color your other lands cannot already produce.",
+        "costs_and_prerequisites": [
+          "requires_other_mana_producing_land_you_control",
+          "cannot_fix_missing_color_alone"
+        ],
+        "works_standalone_for_any_mana": false,
+        "works_standalone_for_colored_mana": false,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "TAM-10",
+      "deck": "TAM",
+      "role": "direct_mana_land",
+      "card_name": "Interplanar Beacon",
+      "evaluated_face": "Interplanar Beacon",
+      "oracle_id": "073169f2-da3a-4a93-8c01-b3fd8558d225",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "Whenever you cast a planeswalker spell, you gain 1 life.\n{T}: Add {C}.\n{1}, {T}: Add two mana of different colors. Spend this mana only to cast planeswalker spells.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T11:48:25Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "immediate_colorless_on_entry": true,
+        "delayed_or_conditional_colors": [
+          "W",
+          "U",
+          "B",
+          "R",
+          "G"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Enters untapped for {C} standalone; colored filtering ({1}, {T}) requires another mana source and is restricted to planeswalker spells.",
+        "costs_and_prerequisites": [
+          "colorless_only_standalone",
+          "requires_1_generic_mana_to_filter_into_two_different_colors",
+          "colored_mana_restricted_to_planeswalker_spells"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": false,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "TAM-11",
+      "deck": "TAM",
+      "role": "direct_mana_land",
+      "card_name": "Path of Ancestry",
+      "evaluated_face": "Path of Ancestry",
+      "oracle_id": "b473e293-59e3-4e04-acf2-622604aeb25f",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "This land enters tapped.\n{T}: Add one mana of any color in your commander's color identity. When that mana is spent to cast a creature spell that shares a creature type with your commander, scry 1. (Look at the top card of your library. You may put that card on the bottom.)",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T11:48:25Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "W",
+          "U",
+          "B",
+          "R",
+          "G"
+        ],
+        "enters_tapped_mode": "ALWAYS_TAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Always enters tapped; produces any of TAM's five colors only on subsequent turns.",
+        "costs_and_prerequisites": [
+          "enters_tapped_unconditionally"
+        ],
+        "works_standalone_for_any_mana": false,
+        "works_standalone_for_colored_mana": false,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "TAM-12",
+      "deck": "TAM",
+      "role": "direct_mana_land",
+      "card_name": "Bala Ged Recovery // Bala Ged Sanctuary",
+      "evaluated_face": "Bala Ged Sanctuary",
+      "oracle_id": "d2075f58-b0e9-4e85-b7e6-0523a27a1d5b",
+      "layout": "modal_dfc",
+      "type_line": "Land",
+      "color_identity": [
+        "G"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "This land enters tapped.\n{T}: Add {G}.",
+      "front_face_summary": {
+        "name": "Bala Ged Recovery",
+        "type_line": "Sorcery",
+        "mana_cost": "{2}{G}",
+        "oracle_text": "Return target card from your graveyard to your hand."
+      },
+      "scryfall_retrieved_at": "2026-12-13T11:48:25Z",
+      "local_oracle_discrepancy": true,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "G"
+        ],
+        "enters_tapped_mode": "ALWAYS_TAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "MDFC back land face always enters tapped and produces only {G} on subsequent turns; local files omitted back face (verified via live Scryfall).",
+        "costs_and_prerequisites": [
+          "enters_tapped_unconditionally",
+          "single_color_G_only"
+        ],
+        "works_standalone_for_any_mana": false,
+        "works_standalone_for_colored_mana": false,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    }
+  ],
+  "chulane_fresh_cases": [
+    {
+      "candidate_id": "CHU-01",
+      "deck": "CHULANE",
+      "role": "direct_mana_land",
+      "card_name": "Command Tower",
+      "evaluated_face": "Command Tower",
+      "oracle_id": "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}: Add one mana of any color in your commander's color identity.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T11:48:09Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [
+          "G",
+          "W",
+          "U"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Always enters untapped; taps immediately for any of Chulane's three colors (G/W/U).",
+        "costs_and_prerequisites": [],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": true
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "CHU-02",
+      "deck": "CHULANE",
+      "role": "direct_mana_land",
+      "card_name": "Bountiful Promenade",
+      "evaluated_face": "Bountiful Promenade",
+      "oracle_id": "761cb262-f83b-4a99-9345-b773182a7671",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [
+        "G",
+        "W"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "This land enters tapped unless you have two or more opponents.\n{T}: Add {G} or {W}.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T11:48:26Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [
+          "G",
+          "W"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "CONDITIONAL_UNTAPPED",
+        "enters_tapped_condition": "enters_tapped_unless_two_or_more_opponents",
+        "six_player_tapped_note": "In 6P starts with 5 opponents (enters untapped until table narrows to 1 opponent).",
+        "costs_and_prerequisites": [
+          "requires_two_or_more_opponents_for_untapped"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": true
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "CHU-03",
+      "deck": "CHULANE",
+      "role": "direct_mana_land",
+      "card_name": "Sea of Clouds",
+      "evaluated_face": "Sea of Clouds",
+      "oracle_id": "672e190d-8ea0-4a2e-b74f-5d35304631e4",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [
+        "U",
+        "W"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "This land enters tapped unless you have two or more opponents.\n{T}: Add {W} or {U}.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T11:48:46Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [
+          "W",
+          "U"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "CONDITIONAL_UNTAPPED",
+        "enters_tapped_condition": "enters_tapped_unless_two_or_more_opponents",
+        "six_player_tapped_note": "In 6P starts with 5 opponents (enters untapped until table narrows to 1 opponent).",
+        "costs_and_prerequisites": [
+          "requires_two_or_more_opponents_for_untapped"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": true
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "CHU-04",
+      "deck": "CHULANE",
+      "role": "direct_mana_land",
+      "card_name": "Temple Garden",
+      "evaluated_face": "Temple Garden",
+      "oracle_id": "f413a83d-a40d-434c-b20a-4c707c0527fa",
+      "layout": "normal",
+      "type_line": "Land — Forest Plains",
+      "color_identity": [
+        "G",
+        "W"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "({T}: Add {G} or {W}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T11:48:46Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [
+          "G",
+          "W"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "OPTIONAL_UNTAPPED_WITH_COST",
+        "enters_tapped_condition": "pay_2_life_or_enters_tapped",
+        "six_player_tapped_note": "Optional untapped for 2 life regardless of player count; carries Forest and Plains basic land types.",
+        "costs_and_prerequisites": [
+          "pay_2_life_to_enter_untapped"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": true
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "CHU-05",
+      "deck": "CHULANE",
+      "role": "direct_mana_land",
+      "card_name": "Hallowed Fountain",
+      "evaluated_face": "Hallowed Fountain",
+      "oracle_id": "f1750962-a87c-49f6-b731-02ae971ac6ea",
+      "layout": "normal",
+      "type_line": "Land — Plains Island",
+      "color_identity": [
+        "U",
+        "W"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "({T}: Add {W} or {U}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T11:48:47Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [
+          "W",
+          "U"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "OPTIONAL_UNTAPPED_WITH_COST",
+        "enters_tapped_condition": "pay_2_life_or_enters_tapped",
+        "six_player_tapped_note": "Optional untapped for 2 life regardless of player count; carries Plains and Island basic land types.",
+        "costs_and_prerequisites": [
+          "pay_2_life_to_enter_untapped"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": true
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "CHU-06",
+      "deck": "CHULANE",
+      "role": "direct_mana_land",
+      "card_name": "Horizon Canopy",
+      "evaluated_face": "Horizon Canopy",
+      "oracle_id": "262a5d83-506c-4781-9bc9-1a2b5d83955c",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [
+        "G",
+        "W"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}, Pay 1 life: Add {G} or {W}.\n{1}, {T}, Sacrifice this land: Draw a card.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T11:48:47Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [
+          "G",
+          "W"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Always enters untapped; every mana activation costs 1 life (no colorless option); {1}, {T}, Sac draws a card.",
+        "costs_and_prerequisites": [
+          "pay_1_life_activation_cost",
+          "no_colorless_option"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": true
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "CHU-07",
+      "deck": "CHULANE",
+      "role": "direct_mana_land",
+      "card_name": "Sunpetal Grove",
+      "evaluated_face": "Sunpetal Grove",
+      "oracle_id": "402ec768-76fb-474e-ae74-babc90d833c4",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [
+        "G",
+        "W"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "This land enters tapped unless you control a Forest or a Plains.\n{T}: Add {G} or {W}.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T11:48:47Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "G",
+          "W"
+        ],
+        "enters_tapped_mode": "CONDITIONAL_UNTAPPED",
+        "enters_tapped_condition": "enters_tapped_unless_you_control_a_forest_or_a_plains",
+        "six_player_tapped_note": "Fails standalone Turn 1 (enters tapped without a Forest or Plains already on battlefield); untapped once prerequisite is met.",
+        "costs_and_prerequisites": [
+          "requires_forest_or_plains_controlled_for_untapped"
+        ],
+        "works_standalone_for_any_mana": false,
+        "works_standalone_for_colored_mana": false,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "CHU-08",
+      "deck": "CHULANE",
+      "role": "direct_mana_land",
+      "card_name": "Brushland",
+      "evaluated_face": "Brushland",
+      "oracle_id": "5eb8b497-ec9a-4a89-ad29-1ec3ca82da7c",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [
+        "G",
+        "W"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}: Add {C}.\n{T}: Add {G} or {W}. This land deals 1 damage to you.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T11:48:47Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [
+          "G",
+          "W"
+        ],
+        "immediate_colorless_on_entry": true,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Always enters untapped; {C} is free, {G} or {W} deals 1 damage.",
+        "costs_and_prerequisites": [
+          "deals_1_damage_for_G_or_W"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": true
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "CHU-09",
+      "deck": "CHULANE",
+      "role": "direct_mana_land",
+      "card_name": "Spara's Headquarters",
+      "evaluated_face": "Spara's Headquarters",
+      "oracle_id": "3123ec89-8e95-4761-ba17-747ec667509f",
+      "layout": "normal",
+      "type_line": "Land — Forest Plains Island",
+      "color_identity": [
+        "G",
+        "U",
+        "W"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "({T}: Add {G}, {W}, or {U}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T11:48:48Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "G",
+          "W",
+          "U"
+        ],
+        "enters_tapped_mode": "ALWAYS_TAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Always enters tapped; produces GWU on subsequent turns; carries Forest/Plains/Island types and Cycling {3}.",
+        "costs_and_prerequisites": [
+          "enters_tapped_unconditionally"
+        ],
+        "works_standalone_for_any_mana": false,
+        "works_standalone_for_colored_mana": false,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "CHU-10",
+      "deck": "CHULANE",
+      "role": "direct_mana_land",
+      "card_name": "Flooded Grove",
+      "evaluated_face": "Flooded Grove",
+      "oracle_id": "dc974eb4-72b9-4213-887b-8ee684b93420",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [
+        "G",
+        "U"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}: Add {C}.\n{G/U}, {T}: Add {G}{G}, {G}{U}, or {U}{U}.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T11:48:48Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "immediate_colorless_on_entry": true,
+        "delayed_or_conditional_colors": [
+          "G",
+          "U"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "Enters untapped for {C} standalone; colored filtering ({G/U}, {T}) requires another {G} or {U} source.",
+        "costs_and_prerequisites": [
+          "colorless_only_standalone",
+          "requires_other_G_or_U_source_for_colored_mana"
+        ],
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": false,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "CHU-11",
+      "deck": "CHULANE",
+      "role": "direct_mana_land",
+      "card_name": "Fabled Passage",
+      "evaluated_face": "Fabled Passage",
+      "oracle_id": "0c85b8f7-0bd0-4680-9ec5-d4b110460a54",
+      "layout": "normal",
+      "type_line": "Land",
+      "color_identity": [],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Then if you control four or more lands, untap that land.",
+      "front_face_summary": null,
+      "scryfall_retrieved_at": "2026-12-13T11:48:48Z",
+      "local_oracle_discrepancy": false,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "G",
+          "W",
+          "U"
+        ],
+        "enters_tapped_mode": "CONDITIONAL_UNTAPPED",
+        "enters_tapped_condition": "fetched_basic_enters_tapped_and_untaps_only_if_4_or_more_lands",
+        "six_player_tapped_note": "Delayed on Turns 1-3 (fetched basic stays tapped); from 4+ lands untaps fetched basic immediately and gives double landfall trigger.",
+        "costs_and_prerequisites": [
+          "sacrifice_self",
+          "requires_basic_land_in_library",
+          "requires_4_or_more_lands_for_untapped_basic"
+        ],
+        "works_standalone_for_any_mana": false,
+        "works_standalone_for_colored_mana": false,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "CHU-12",
+      "deck": "CHULANE",
+      "role": "direct_mana_land",
+      "card_name": "Glasspool Mimic // Glasspool Shore",
+      "evaluated_face": "Glasspool Shore",
+      "oracle_id": "c178953c-3888-4edd-9d0c-265bd82b1d24",
+      "layout": "modal_dfc",
+      "type_line": "Land",
+      "color_identity": [
+        "U"
+      ],
+      "commander_legality": "legal",
+      "deck_color_identity_legal": true,
+      "oracle_text": "This land enters tapped.\n{T}: Add {U}.",
+      "front_face_summary": {
+        "name": "Glasspool Mimic",
+        "type_line": "Creature — Shapeshifter Rogue",
+        "mana_cost": "{2}{U}",
+        "oracle_text": "You may have this creature enter as a copy of a creature you control, except it's a Shapeshifter Rogue in addition to its other types."
+      },
+      "scryfall_retrieved_at": "2026-12-13T11:48:49Z",
+      "local_oracle_discrepancy": true,
+      "mechanics": {
+        "immediate_colors_on_entry": [],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "U"
+        ],
+        "enters_tapped_mode": "ALWAYS_TAPPED",
+        "enters_tapped_condition": null,
+        "six_player_tapped_note": "MDFC back land face always enters tapped and produces only {U} on subsequent turns; local files omitted back face (verified via live Scryfall).",
+        "costs_and_prerequisites": [
+          "enters_tapped_unconditionally",
+          "single_color_U_only"
+        ],
+        "works_standalone_for_any_mana": false,
+        "works_standalone_for_colored_mana": false,
+        "searches_to_hand_not_battlefield": false,
+        "direct_immediate_colored_fixer": false
+      },
+      "rating_status": "HOLD_MISSING_FROZEN_RUBRIC"
+    }
+  ]
+}

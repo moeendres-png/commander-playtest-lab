@@ -1,0 +1,849 @@
+{
+  "schema_version": "direct-mana-lands-diagnostic-results-1.0.0",
+  "adjudicated_date": "2026-12-13",
+  "tracking_issue": "#2108",
+  "main_source_lock_sha": "f0d563fe63b5252515d02609241a0941799fcba4",
+  "rubric_status": "HOLD_MISSING_FROZEN_RUBRIC",
+  "table_context": {
+    "players": 6,
+    "bracket": 3,
+    "transferable_to_other_tables": false
+  },
+  "seal_verification_passed": true,
+  "adjudication_roles": {
+    "baseline": "oracle_verifier",
+    "independent_assessors": [
+      "assessor_a",
+      "assessor_b"
+    ],
+    "final_adjudicator": "adjudicator"
+  },
+  "summary": {
+    "tam": {
+      "total": 12,
+      "mechanics_pass": 11,
+      "mechanics_hold": 1,
+      "rating_hold": 12
+    },
+    "chulane": {
+      "total": 12,
+      "mechanics_pass": 12,
+      "mechanics_hold": 0,
+      "rating_hold": 12
+    },
+    "negative_controls_count": 10
+  },
+  "tam_results": [
+    {
+      "candidate_id": "TAM-01",
+      "deck": "TAM",
+      "card_name": "Command Tower",
+      "evaluated_face": "Command Tower",
+      "oracle_id": "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+      "role": "direct_mana_land",
+      "conditions": {
+        "enters_tapped_condition": null,
+        "costs_and_prerequisites": [],
+        "six_player_tapped_note": "Always enters untapped; taps immediately for any of TAM's five colors."
+      },
+      "result": {
+        "immediate_colors_on_entry": [
+          "W",
+          "U",
+          "B",
+          "R",
+          "G"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "UNTAPPED",
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true
+      },
+      "reason": "Unanimous agreement across oracle_verifier, assessor_a, and assessor_b on all 6 deterministic mechanics fields; both assessors maintained HOLD_MISSING_FROZEN_RUBRIC. Overall rating remains HOLD (MISSING_FROZEN_RUBRIC).",
+      "divergence": null,
+      "mechanics_status": "PASS",
+      "overall_rating_status": "HOLD",
+      "overall_rating_reason": "MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "TAM-02",
+      "deck": "TAM",
+      "card_name": "Exotic Orchard",
+      "evaluated_face": "Exotic Orchard",
+      "oracle_id": "27b047e3-0d41-45e2-98e9-9391d7923a1e",
+      "role": "direct_mana_land",
+      "conditions": {
+        "enters_tapped_condition": null,
+        "costs_and_prerequisites": [
+          "depends_on_opponents_lands_on_battlefield"
+        ],
+        "six_player_tapped_note": "Enters untapped; in 6P (5 opponents) opponent land coverage is broader than 4P, yet colors remain strictly opponent-dependent and Turn 1 Seat 1 produces no mana."
+      },
+      "result": {
+        "immediate_colors_on_entry": [],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "W",
+          "U",
+          "B",
+          "R",
+          "G"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "works_standalone_for_any_mana": false,
+        "works_standalone_for_colored_mana": false
+      },
+      "reason": "Unanimous agreement across oracle_verifier, assessor_a, and assessor_b on all 6 deterministic mechanics fields; both assessors maintained HOLD_MISSING_FROZEN_RUBRIC. Overall rating remains HOLD (MISSING_FROZEN_RUBRIC).",
+      "divergence": null,
+      "mechanics_status": "PASS",
+      "overall_rating_status": "HOLD",
+      "overall_rating_reason": "MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "TAM-03",
+      "deck": "TAM",
+      "card_name": "City of Brass",
+      "evaluated_face": "City of Brass",
+      "oracle_id": "f25351e3-539b-4bbc-b92d-6480acf4d722",
+      "role": "direct_mana_land",
+      "conditions": {
+        "enters_tapped_condition": null,
+        "costs_and_prerequisites": [
+          "deals_1_damage_trigger_whenever_tapped"
+        ],
+        "six_player_tapped_note": "Always enters untapped; deals 1 damage whenever tapped (triggered ability, even if tapped by an opponent)."
+      },
+      "result": {
+        "immediate_colors_on_entry": [
+          "W",
+          "U",
+          "B",
+          "R",
+          "G"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "UNTAPPED",
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true
+      },
+      "reason": "Unanimous agreement across oracle_verifier, assessor_a, and assessor_b on all 6 deterministic mechanics fields; both assessors maintained HOLD_MISSING_FROZEN_RUBRIC. Overall rating remains HOLD (MISSING_FROZEN_RUBRIC).",
+      "divergence": null,
+      "mechanics_status": "PASS",
+      "overall_rating_status": "HOLD",
+      "overall_rating_reason": "MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "TAM-04",
+      "deck": "TAM",
+      "card_name": "Mana Confluence",
+      "evaluated_face": "Mana Confluence",
+      "oracle_id": "d0ee5bdc-2b69-4b73-9a20-ffcc18783b29",
+      "role": "direct_mana_land",
+      "conditions": {
+        "enters_tapped_condition": null,
+        "costs_and_prerequisites": [
+          "pay_1_life_activation_cost"
+        ],
+        "six_player_tapped_note": "Always enters untapped; requires paying 1 life as an activation cost to add any color."
+      },
+      "result": {
+        "immediate_colors_on_entry": [
+          "W",
+          "U",
+          "B",
+          "R",
+          "G"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "UNTAPPED",
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true
+      },
+      "reason": "Unanimous agreement across oracle_verifier, assessor_a, and assessor_b on all 6 deterministic mechanics fields; both assessors maintained HOLD_MISSING_FROZEN_RUBRIC. Overall rating remains HOLD (MISSING_FROZEN_RUBRIC).",
+      "divergence": null,
+      "mechanics_status": "PASS",
+      "overall_rating_status": "HOLD",
+      "overall_rating_reason": "MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "TAM-05",
+      "deck": "TAM",
+      "card_name": "Plaza of Heroes",
+      "evaluated_face": "Plaza of Heroes",
+      "oracle_id": "9c58d241-4d9f-4b46-b8ee-f4587f9acfd6",
+      "role": "direct_mana_land",
+      "conditions": {
+        "enters_tapped_condition": null,
+        "costs_and_prerequisites": [
+          "standalone_colored_mana_restricted_to_legendary_spells",
+          "unrestricted_colored_mana_requires_legendary_permanent"
+        ],
+        "six_player_tapped_note": "Enters untapped; standalone colored mana is restricted to legendary spells (covers Tam and planeswalkers); unrestricted colored mana requires controlling a legendary permanent."
+      },
+      "result": {
+        "immediate_colors_on_entry": [
+          "W",
+          "U",
+          "B",
+          "R",
+          "G"
+        ],
+        "immediate_colorless_on_entry": true,
+        "delayed_or_conditional_colors": "DIVERGENT_SEE_DIVERGENCE_FIELD",
+        "enters_tapped_mode": "UNTAPPED",
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true
+      },
+      "reason": "Mechanics HOLD due to divergence on delayed_or_conditional_colors; exact values from oracle_verifier baseline, assessor_a, and assessor_b are preserved without averaging. Overall rating remains HOLD (MISSING_FROZEN_RUBRIC).",
+      "divergence": {
+        "diverging_fields": {
+          "delayed_or_conditional_colors": {
+            "baseline": [],
+            "assessor_a": [
+              "W",
+              "U",
+              "B",
+              "R",
+              "G"
+            ],
+            "assessor_b": [
+              "W",
+              "U",
+              "B",
+              "R",
+              "G"
+            ]
+          }
+        },
+        "rubric_hold_compliance": true,
+        "rules_explanation": "Plaza of Heroes has three mana abilities: '{T}: Add {C}.', '{T}: Add one mana of any color. Spend this mana only to cast a legendary spell.', and '{T}: Add one mana of any color among legendary permanents you control.' All three sources agree on immediate_colors_on_entry=['W','U','B','R','G'] (via the legendary-spell-restricted ability) and works_standalone_for_colored_mana=true. However, oracle_verifier left delayed_or_conditional_colors=[] (recording the legendary-permanent prerequisite only in costs_and_prerequisites because all five colors were already listed in immediate_colors_on_entry), whereas both assessor_a and assessor_b independently recorded delayed_or_conditional_colors=['W','U','B','R','G'] because unrestricted colored mana requires controlling a legendary permanent of that color. Per strict adjudication policy, this schema/edge-case divergence is preserved as HOLD without averaging or overwriting."
+      },
+      "mechanics_status": "HOLD",
+      "overall_rating_status": "HOLD",
+      "overall_rating_reason": "MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "TAM-06",
+      "deck": "TAM",
+      "card_name": "Rejuvenating Springs",
+      "evaluated_face": "Rejuvenating Springs",
+      "oracle_id": "d1620449-930a-4895-a143-fd2a0a3c8b17",
+      "role": "direct_mana_land",
+      "conditions": {
+        "enters_tapped_condition": "enters_tapped_unless_two_or_more_opponents",
+        "costs_and_prerequisites": [
+          "requires_two_or_more_opponents_for_untapped"
+        ],
+        "six_player_tapped_note": "In 6P starts with 5 opponents (condition easily met; enters tapped only if table narrows to 1 opponent)."
+      },
+      "result": {
+        "immediate_colors_on_entry": [
+          "G",
+          "U"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "CONDITIONAL_UNTAPPED",
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true
+      },
+      "reason": "Unanimous agreement across oracle_verifier, assessor_a, and assessor_b on all 6 deterministic mechanics fields; both assessors maintained HOLD_MISSING_FROZEN_RUBRIC. Overall rating remains HOLD (MISSING_FROZEN_RUBRIC).",
+      "divergence": null,
+      "mechanics_status": "PASS",
+      "overall_rating_status": "HOLD",
+      "overall_rating_reason": "MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "TAM-07",
+      "deck": "TAM",
+      "card_name": "Breeding Pool",
+      "evaluated_face": "Breeding Pool",
+      "oracle_id": "20283c4a-f1f0-42f0-bc08-6da87474426b",
+      "role": "direct_mana_land",
+      "conditions": {
+        "enters_tapped_condition": "pay_2_life_or_enters_tapped",
+        "costs_and_prerequisites": [
+          "pay_2_life_to_enter_untapped"
+        ],
+        "six_player_tapped_note": "Optional untapped for 2 life regardless of player count; carries Forest and Island basic land types."
+      },
+      "result": {
+        "immediate_colors_on_entry": [
+          "G",
+          "U"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "OPTIONAL_UNTAPPED_WITH_COST",
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true
+      },
+      "reason": "Unanimous agreement across oracle_verifier, assessor_a, and assessor_b on all 6 deterministic mechanics fields; both assessors maintained HOLD_MISSING_FROZEN_RUBRIC. Overall rating remains HOLD (MISSING_FROZEN_RUBRIC).",
+      "divergence": null,
+      "mechanics_status": "PASS",
+      "overall_rating_status": "HOLD",
+      "overall_rating_reason": "MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "TAM-08",
+      "deck": "TAM",
+      "card_name": "Yavimaya Coast",
+      "evaluated_face": "Yavimaya Coast",
+      "oracle_id": "40b36bc6-c185-4bda-99e7-0118953c2c97",
+      "role": "direct_mana_land",
+      "conditions": {
+        "enters_tapped_condition": null,
+        "costs_and_prerequisites": [
+          "deals_1_damage_for_G_or_U"
+        ],
+        "six_player_tapped_note": "Always enters untapped; {C} is free, {G} or {U} deals 1 damage."
+      },
+      "result": {
+        "immediate_colors_on_entry": [
+          "G",
+          "U"
+        ],
+        "immediate_colorless_on_entry": true,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "UNTAPPED",
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true
+      },
+      "reason": "Unanimous agreement across oracle_verifier, assessor_a, and assessor_b on all 6 deterministic mechanics fields; both assessors maintained HOLD_MISSING_FROZEN_RUBRIC. Overall rating remains HOLD (MISSING_FROZEN_RUBRIC).",
+      "divergence": null,
+      "mechanics_status": "PASS",
+      "overall_rating_status": "HOLD",
+      "overall_rating_reason": "MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "TAM-09",
+      "deck": "TAM",
+      "card_name": "Reflecting Pool",
+      "evaluated_face": "Reflecting Pool",
+      "oracle_id": "67f43ac6-2a58-4b53-b5d7-0330e2a252e2",
+      "role": "direct_mana_land",
+      "conditions": {
+        "enters_tapped_condition": null,
+        "costs_and_prerequisites": [
+          "requires_other_mana_producing_land_you_control",
+          "cannot_fix_missing_color_alone"
+        ],
+        "six_player_tapped_note": "Enters untapped, but produces zero mana standalone and never fixes a color your other lands cannot already produce."
+      },
+      "result": {
+        "immediate_colors_on_entry": [],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "W",
+          "U",
+          "B",
+          "R",
+          "G"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "works_standalone_for_any_mana": false,
+        "works_standalone_for_colored_mana": false
+      },
+      "reason": "Unanimous agreement across oracle_verifier, assessor_a, and assessor_b on all 6 deterministic mechanics fields; both assessors maintained HOLD_MISSING_FROZEN_RUBRIC. Overall rating remains HOLD (MISSING_FROZEN_RUBRIC).",
+      "divergence": null,
+      "mechanics_status": "PASS",
+      "overall_rating_status": "HOLD",
+      "overall_rating_reason": "MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "TAM-10",
+      "deck": "TAM",
+      "card_name": "Interplanar Beacon",
+      "evaluated_face": "Interplanar Beacon",
+      "oracle_id": "073169f2-da3a-4a93-8c01-b3fd8558d225",
+      "role": "direct_mana_land",
+      "conditions": {
+        "enters_tapped_condition": null,
+        "costs_and_prerequisites": [
+          "colorless_only_standalone",
+          "requires_1_generic_mana_to_filter_into_two_different_colors",
+          "colored_mana_restricted_to_planeswalker_spells"
+        ],
+        "six_player_tapped_note": "Enters untapped for {C} standalone; colored filtering ({1}, {T}) requires another mana source and is restricted to planeswalker spells."
+      },
+      "result": {
+        "immediate_colors_on_entry": [],
+        "immediate_colorless_on_entry": true,
+        "delayed_or_conditional_colors": [
+          "W",
+          "U",
+          "B",
+          "R",
+          "G"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": false
+      },
+      "reason": "Unanimous agreement across oracle_verifier, assessor_a, and assessor_b on all 6 deterministic mechanics fields; both assessors maintained HOLD_MISSING_FROZEN_RUBRIC. Overall rating remains HOLD (MISSING_FROZEN_RUBRIC).",
+      "divergence": null,
+      "mechanics_status": "PASS",
+      "overall_rating_status": "HOLD",
+      "overall_rating_reason": "MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "TAM-11",
+      "deck": "TAM",
+      "card_name": "Path of Ancestry",
+      "evaluated_face": "Path of Ancestry",
+      "oracle_id": "b473e293-59e3-4e04-acf2-622604aeb25f",
+      "role": "direct_mana_land",
+      "conditions": {
+        "enters_tapped_condition": null,
+        "costs_and_prerequisites": [
+          "enters_tapped_unconditionally"
+        ],
+        "six_player_tapped_note": "Always enters tapped; produces any of TAM's five colors only on subsequent turns."
+      },
+      "result": {
+        "immediate_colors_on_entry": [],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "W",
+          "U",
+          "B",
+          "R",
+          "G"
+        ],
+        "enters_tapped_mode": "ALWAYS_TAPPED",
+        "works_standalone_for_any_mana": false,
+        "works_standalone_for_colored_mana": false
+      },
+      "reason": "Unanimous agreement across oracle_verifier, assessor_a, and assessor_b on all 6 deterministic mechanics fields; both assessors maintained HOLD_MISSING_FROZEN_RUBRIC. Overall rating remains HOLD (MISSING_FROZEN_RUBRIC).",
+      "divergence": null,
+      "mechanics_status": "PASS",
+      "overall_rating_status": "HOLD",
+      "overall_rating_reason": "MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "TAM-12",
+      "deck": "TAM",
+      "card_name": "Bala Ged Recovery // Bala Ged Sanctuary",
+      "evaluated_face": "Bala Ged Sanctuary",
+      "oracle_id": "d2075f58-b0e9-4e85-b7e6-0523a27a1d5b",
+      "role": "direct_mana_land",
+      "conditions": {
+        "enters_tapped_condition": null,
+        "costs_and_prerequisites": [
+          "enters_tapped_unconditionally",
+          "single_color_G_only"
+        ],
+        "six_player_tapped_note": "MDFC back land face always enters tapped and produces only {G} on subsequent turns; local files omitted back face (verified via live Scryfall).",
+        "front_face_summary": {
+          "name": "Bala Ged Recovery",
+          "type_line": "Sorcery",
+          "mana_cost": "{2}{G}",
+          "oracle_text": "Return target card from your graveyard to your hand."
+        }
+      },
+      "result": {
+        "immediate_colors_on_entry": [],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "G"
+        ],
+        "enters_tapped_mode": "ALWAYS_TAPPED",
+        "works_standalone_for_any_mana": false,
+        "works_standalone_for_colored_mana": false
+      },
+      "reason": "Unanimous agreement across oracle_verifier, assessor_a, and assessor_b on all 6 deterministic mechanics fields; both assessors maintained HOLD_MISSING_FROZEN_RUBRIC. Overall rating remains HOLD (MISSING_FROZEN_RUBRIC).",
+      "divergence": null,
+      "mechanics_status": "PASS",
+      "overall_rating_status": "HOLD",
+      "overall_rating_reason": "MISSING_FROZEN_RUBRIC"
+    }
+  ],
+  "chulane_results": [
+    {
+      "candidate_id": "CHU-01",
+      "deck": "CHULANE",
+      "card_name": "Command Tower",
+      "evaluated_face": "Command Tower",
+      "oracle_id": "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+      "role": "direct_mana_land",
+      "conditions": {
+        "enters_tapped_condition": null,
+        "costs_and_prerequisites": [],
+        "six_player_tapped_note": "Always enters untapped; taps immediately for any of Chulane's three colors (G/W/U)."
+      },
+      "result": {
+        "immediate_colors_on_entry": [
+          "G",
+          "W",
+          "U"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "UNTAPPED",
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true
+      },
+      "reason": "Unanimous agreement across oracle_verifier, assessor_a, and assessor_b on all 6 deterministic mechanics fields; both assessors maintained HOLD_MISSING_FROZEN_RUBRIC. Overall rating remains HOLD (MISSING_FROZEN_RUBRIC).",
+      "divergence": null,
+      "mechanics_status": "PASS",
+      "overall_rating_status": "HOLD",
+      "overall_rating_reason": "MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "CHU-02",
+      "deck": "CHULANE",
+      "card_name": "Bountiful Promenade",
+      "evaluated_face": "Bountiful Promenade",
+      "oracle_id": "761cb262-f83b-4a99-9345-b773182a7671",
+      "role": "direct_mana_land",
+      "conditions": {
+        "enters_tapped_condition": "enters_tapped_unless_two_or_more_opponents",
+        "costs_and_prerequisites": [
+          "requires_two_or_more_opponents_for_untapped"
+        ],
+        "six_player_tapped_note": "In 6P starts with 5 opponents (enters untapped until table narrows to 1 opponent)."
+      },
+      "result": {
+        "immediate_colors_on_entry": [
+          "G",
+          "W"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "CONDITIONAL_UNTAPPED",
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true
+      },
+      "reason": "Unanimous agreement across oracle_verifier, assessor_a, and assessor_b on all 6 deterministic mechanics fields; both assessors maintained HOLD_MISSING_FROZEN_RUBRIC. Overall rating remains HOLD (MISSING_FROZEN_RUBRIC).",
+      "divergence": null,
+      "mechanics_status": "PASS",
+      "overall_rating_status": "HOLD",
+      "overall_rating_reason": "MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "CHU-03",
+      "deck": "CHULANE",
+      "card_name": "Sea of Clouds",
+      "evaluated_face": "Sea of Clouds",
+      "oracle_id": "672e190d-8ea0-4a2e-b74f-5d35304631e4",
+      "role": "direct_mana_land",
+      "conditions": {
+        "enters_tapped_condition": "enters_tapped_unless_two_or_more_opponents",
+        "costs_and_prerequisites": [
+          "requires_two_or_more_opponents_for_untapped"
+        ],
+        "six_player_tapped_note": "In 6P starts with 5 opponents (enters untapped until table narrows to 1 opponent)."
+      },
+      "result": {
+        "immediate_colors_on_entry": [
+          "W",
+          "U"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "CONDITIONAL_UNTAPPED",
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true
+      },
+      "reason": "Unanimous agreement across oracle_verifier, assessor_a, and assessor_b on all 6 deterministic mechanics fields; both assessors maintained HOLD_MISSING_FROZEN_RUBRIC. Overall rating remains HOLD (MISSING_FROZEN_RUBRIC).",
+      "divergence": null,
+      "mechanics_status": "PASS",
+      "overall_rating_status": "HOLD",
+      "overall_rating_reason": "MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "CHU-04",
+      "deck": "CHULANE",
+      "card_name": "Temple Garden",
+      "evaluated_face": "Temple Garden",
+      "oracle_id": "f413a83d-a40d-434c-b20a-4c707c0527fa",
+      "role": "direct_mana_land",
+      "conditions": {
+        "enters_tapped_condition": "pay_2_life_or_enters_tapped",
+        "costs_and_prerequisites": [
+          "pay_2_life_to_enter_untapped"
+        ],
+        "six_player_tapped_note": "Optional untapped for 2 life regardless of player count; carries Forest and Plains basic land types."
+      },
+      "result": {
+        "immediate_colors_on_entry": [
+          "G",
+          "W"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "OPTIONAL_UNTAPPED_WITH_COST",
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true
+      },
+      "reason": "Unanimous agreement across oracle_verifier, assessor_a, and assessor_b on all 6 deterministic mechanics fields; both assessors maintained HOLD_MISSING_FROZEN_RUBRIC. Overall rating remains HOLD (MISSING_FROZEN_RUBRIC).",
+      "divergence": null,
+      "mechanics_status": "PASS",
+      "overall_rating_status": "HOLD",
+      "overall_rating_reason": "MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "CHU-05",
+      "deck": "CHULANE",
+      "card_name": "Hallowed Fountain",
+      "evaluated_face": "Hallowed Fountain",
+      "oracle_id": "f1750962-a87c-49f6-b731-02ae971ac6ea",
+      "role": "direct_mana_land",
+      "conditions": {
+        "enters_tapped_condition": "pay_2_life_or_enters_tapped",
+        "costs_and_prerequisites": [
+          "pay_2_life_to_enter_untapped"
+        ],
+        "six_player_tapped_note": "Optional untapped for 2 life regardless of player count; carries Plains and Island basic land types."
+      },
+      "result": {
+        "immediate_colors_on_entry": [
+          "W",
+          "U"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "OPTIONAL_UNTAPPED_WITH_COST",
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true
+      },
+      "reason": "Unanimous agreement across oracle_verifier, assessor_a, and assessor_b on all 6 deterministic mechanics fields; both assessors maintained HOLD_MISSING_FROZEN_RUBRIC. Overall rating remains HOLD (MISSING_FROZEN_RUBRIC).",
+      "divergence": null,
+      "mechanics_status": "PASS",
+      "overall_rating_status": "HOLD",
+      "overall_rating_reason": "MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "CHU-06",
+      "deck": "CHULANE",
+      "card_name": "Horizon Canopy",
+      "evaluated_face": "Horizon Canopy",
+      "oracle_id": "262a5d83-506c-4781-9bc9-1a2b5d83955c",
+      "role": "direct_mana_land",
+      "conditions": {
+        "enters_tapped_condition": null,
+        "costs_and_prerequisites": [
+          "pay_1_life_activation_cost",
+          "no_colorless_option"
+        ],
+        "six_player_tapped_note": "Always enters untapped; every mana activation costs 1 life (no colorless option); {1}, {T}, Sac draws a card."
+      },
+      "result": {
+        "immediate_colors_on_entry": [
+          "G",
+          "W"
+        ],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "UNTAPPED",
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true
+      },
+      "reason": "Unanimous agreement across oracle_verifier, assessor_a, and assessor_b on all 6 deterministic mechanics fields; both assessors maintained HOLD_MISSING_FROZEN_RUBRIC. Overall rating remains HOLD (MISSING_FROZEN_RUBRIC).",
+      "divergence": null,
+      "mechanics_status": "PASS",
+      "overall_rating_status": "HOLD",
+      "overall_rating_reason": "MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "CHU-07",
+      "deck": "CHULANE",
+      "card_name": "Sunpetal Grove",
+      "evaluated_face": "Sunpetal Grove",
+      "oracle_id": "402ec768-76fb-474e-ae74-babc90d833c4",
+      "role": "direct_mana_land",
+      "conditions": {
+        "enters_tapped_condition": "enters_tapped_unless_you_control_a_forest_or_a_plains",
+        "costs_and_prerequisites": [
+          "requires_forest_or_plains_controlled_for_untapped"
+        ],
+        "six_player_tapped_note": "Fails standalone Turn 1 (enters tapped without a Forest or Plains already on battlefield); untapped once prerequisite is met."
+      },
+      "result": {
+        "immediate_colors_on_entry": [],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "G",
+          "W"
+        ],
+        "enters_tapped_mode": "CONDITIONAL_UNTAPPED",
+        "works_standalone_for_any_mana": false,
+        "works_standalone_for_colored_mana": false
+      },
+      "reason": "Unanimous agreement across oracle_verifier, assessor_a, and assessor_b on all 6 deterministic mechanics fields; both assessors maintained HOLD_MISSING_FROZEN_RUBRIC. Overall rating remains HOLD (MISSING_FROZEN_RUBRIC).",
+      "divergence": null,
+      "mechanics_status": "PASS",
+      "overall_rating_status": "HOLD",
+      "overall_rating_reason": "MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "CHU-08",
+      "deck": "CHULANE",
+      "card_name": "Brushland",
+      "evaluated_face": "Brushland",
+      "oracle_id": "5eb8b497-ec9a-4a89-ad29-1ec3ca82da7c",
+      "role": "direct_mana_land",
+      "conditions": {
+        "enters_tapped_condition": null,
+        "costs_and_prerequisites": [
+          "deals_1_damage_for_G_or_W"
+        ],
+        "six_player_tapped_note": "Always enters untapped; {C} is free, {G} or {W} deals 1 damage."
+      },
+      "result": {
+        "immediate_colors_on_entry": [
+          "G",
+          "W"
+        ],
+        "immediate_colorless_on_entry": true,
+        "delayed_or_conditional_colors": [],
+        "enters_tapped_mode": "UNTAPPED",
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": true
+      },
+      "reason": "Unanimous agreement across oracle_verifier, assessor_a, and assessor_b on all 6 deterministic mechanics fields; both assessors maintained HOLD_MISSING_FROZEN_RUBRIC. Overall rating remains HOLD (MISSING_FROZEN_RUBRIC).",
+      "divergence": null,
+      "mechanics_status": "PASS",
+      "overall_rating_status": "HOLD",
+      "overall_rating_reason": "MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "CHU-09",
+      "deck": "CHULANE",
+      "card_name": "Spara's Headquarters",
+      "evaluated_face": "Spara's Headquarters",
+      "oracle_id": "3123ec89-8e95-4761-ba17-747ec667509f",
+      "role": "direct_mana_land",
+      "conditions": {
+        "enters_tapped_condition": null,
+        "costs_and_prerequisites": [
+          "enters_tapped_unconditionally"
+        ],
+        "six_player_tapped_note": "Always enters tapped; produces GWU on subsequent turns; carries Forest/Plains/Island types and Cycling {3}."
+      },
+      "result": {
+        "immediate_colors_on_entry": [],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "G",
+          "W",
+          "U"
+        ],
+        "enters_tapped_mode": "ALWAYS_TAPPED",
+        "works_standalone_for_any_mana": false,
+        "works_standalone_for_colored_mana": false
+      },
+      "reason": "Unanimous agreement across oracle_verifier, assessor_a, and assessor_b on all 6 deterministic mechanics fields; both assessors maintained HOLD_MISSING_FROZEN_RUBRIC. Overall rating remains HOLD (MISSING_FROZEN_RUBRIC).",
+      "divergence": null,
+      "mechanics_status": "PASS",
+      "overall_rating_status": "HOLD",
+      "overall_rating_reason": "MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "CHU-10",
+      "deck": "CHULANE",
+      "card_name": "Flooded Grove",
+      "evaluated_face": "Flooded Grove",
+      "oracle_id": "dc974eb4-72b9-4213-887b-8ee684b93420",
+      "role": "direct_mana_land",
+      "conditions": {
+        "enters_tapped_condition": null,
+        "costs_and_prerequisites": [
+          "colorless_only_standalone",
+          "requires_other_G_or_U_source_for_colored_mana"
+        ],
+        "six_player_tapped_note": "Enters untapped for {C} standalone; colored filtering ({G/U}, {T}) requires another {G} or {U} source."
+      },
+      "result": {
+        "immediate_colors_on_entry": [],
+        "immediate_colorless_on_entry": true,
+        "delayed_or_conditional_colors": [
+          "G",
+          "U"
+        ],
+        "enters_tapped_mode": "UNTAPPED",
+        "works_standalone_for_any_mana": true,
+        "works_standalone_for_colored_mana": false
+      },
+      "reason": "Unanimous agreement across oracle_verifier, assessor_a, and assessor_b on all 6 deterministic mechanics fields; both assessors maintained HOLD_MISSING_FROZEN_RUBRIC. Overall rating remains HOLD (MISSING_FROZEN_RUBRIC).",
+      "divergence": null,
+      "mechanics_status": "PASS",
+      "overall_rating_status": "HOLD",
+      "overall_rating_reason": "MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "CHU-11",
+      "deck": "CHULANE",
+      "card_name": "Fabled Passage",
+      "evaluated_face": "Fabled Passage",
+      "oracle_id": "0c85b8f7-0bd0-4680-9ec5-d4b110460a54",
+      "role": "direct_mana_land",
+      "conditions": {
+        "enters_tapped_condition": "fetched_basic_enters_tapped_and_untaps_only_if_4_or_more_lands",
+        "costs_and_prerequisites": [
+          "sacrifice_self",
+          "requires_basic_land_in_library",
+          "requires_4_or_more_lands_for_untapped_basic"
+        ],
+        "six_player_tapped_note": "Delayed on Turns 1-3 (fetched basic stays tapped); from 4+ lands untaps fetched basic immediately and gives double landfall trigger."
+      },
+      "result": {
+        "immediate_colors_on_entry": [],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "G",
+          "W",
+          "U"
+        ],
+        "enters_tapped_mode": "CONDITIONAL_UNTAPPED",
+        "works_standalone_for_any_mana": false,
+        "works_standalone_for_colored_mana": false
+      },
+      "reason": "Unanimous agreement across oracle_verifier, assessor_a, and assessor_b on all 6 deterministic mechanics fields; both assessors maintained HOLD_MISSING_FROZEN_RUBRIC. Overall rating remains HOLD (MISSING_FROZEN_RUBRIC).",
+      "divergence": null,
+      "mechanics_status": "PASS",
+      "overall_rating_status": "HOLD",
+      "overall_rating_reason": "MISSING_FROZEN_RUBRIC"
+    },
+    {
+      "candidate_id": "CHU-12",
+      "deck": "CHULANE",
+      "card_name": "Glasspool Mimic // Glasspool Shore",
+      "evaluated_face": "Glasspool Shore",
+      "oracle_id": "c178953c-3888-4edd-9d0c-265bd82b1d24",
+      "role": "direct_mana_land",
+      "conditions": {
+        "enters_tapped_condition": null,
+        "costs_and_prerequisites": [
+          "enters_tapped_unconditionally",
+          "single_color_U_only"
+        ],
+        "six_player_tapped_note": "MDFC back land face always enters tapped and produces only {U} on subsequent turns; local files omitted back face (verified via live Scryfall).",
+        "front_face_summary": {
+          "name": "Glasspool Mimic",
+          "type_line": "Creature — Shapeshifter Rogue",
+          "mana_cost": "{2}{U}",
+          "oracle_text": "You may have this creature enter as a copy of a creature you control, except it's a Shapeshifter Rogue in addition to its other types."
+        }
+      },
+      "result": {
+        "immediate_colors_on_entry": [],
+        "immediate_colorless_on_entry": false,
+        "delayed_or_conditional_colors": [
+          "U"
+        ],
+        "enters_tapped_mode": "ALWAYS_TAPPED",
+        "works_standalone_for_any_mana": false,
+        "works_standalone_for_colored_mana": false
+      },
+      "reason": "Unanimous agreement across oracle_verifier, assessor_a, and assessor_b on all 6 deterministic mechanics fields; both assessors maintained HOLD_MISSING_FROZEN_RUBRIC. Overall rating remains HOLD (MISSING_FROZEN_RUBRIC).",
+      "divergence": null,
+      "mechanics_status": "PASS",
+      "overall_rating_status": "HOLD",
+      "overall_rating_reason": "MISSING_FROZEN_RUBRIC"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "schema_version": "direct-mana-lands-seal-manifest-1.0.0",
+  "sealed_date": "2026-12-13",
+  "tracking_issue": "#2108",
+  "status": "SEALED_PRE_OPENING",
+  "main_source_lock_sha": "f0d563fe63b5252515d02609241a0941799fcba4",
+  "rubric_status": "HOLD_MISSING_FROZEN_RUBRIC",
+  "table_context": {
+    "players": 6,
+    "bracket": 3,
+    "transferable_to_other_tables": false
+  },
+  "counts": {
+    "negative_controls": 10,
+    "tam_fresh_cases": 12,
+    "chulane_fresh_cases": 12,
+    "independent_assessors": 2
+  },
+  "provenance_checksums_sha256": {
+    "oracle_verified_scratch": "91574937e07682d282c1012a14d86950ab7e85c48279ae8a26857d405b4acb11",
+    "mechanics_facts_repo": "f3642d1bd40cca4b7a211ca5e54eeda8fbac6880cb89941a9831877c305be41c",
+    "blind_packet_tam_scratch": "1da72e720028fa995f03e530dabe95f0b5277468443794bb04a9bd637934cf0e",
+    "blind_packet_chulane_scratch": "46e1677a96291abc04b6619a04e4b61e1075bbf6450bbd0b052f81c36cdbc963"
+  },
+  "sealed_assessors": {
+    "assessor_a": {
+      "status": "SEALED_COMPLETE",
+      "tam_count": 12,
+      "chulane_count": 12,
+      "numeric_rating_status": "HOLD_MISSING_FROZEN_RUBRIC",
+      "stage1_h_sha256": "3d8c87836d2faa49c53572ed400adbeba8c872f2e7798294800481f30064505a",
+      "stage2_full_sha256": "59f1b5c1f0037636f2b574842680fcc7e8da89f2f98173a11c2a19ca273a57f2",
+      "prior_knowledge_disclosure": "Standard pretraining knowledge of MTG rules, Commander format conventions, and printed MTG lands; isolated to the two neutral blind packet JSON files only."
+    },
+    "assessor_b": {
+      "status": "SEALED_COMPLETE",
+      "tam_count": 12,
+      "chulane_count": 12,
+      "numeric_rating_status": "HOLD_MISSING_FROZEN_RUBRIC",
+      "stage1_h_sha256": "bdc56ab8b8497328260e97ce52c5bf4ec9f009c8217d947241203d92bfedebcd",
+      "stage2_full_sha256": "f69aa97d4add09393dfb552f387dc982e1d3abbbd70dc86488734343f72de15d",
+      "prior_knowledge_disclosure": "General pretraining knowledge of MTG rules, Commander format, and standard printed cards; Tam, the Possibility evaluated strictly from supplied Oracle text; isolated to the two neutral blind packet JSON files only."
+    }
+  },
+  "note": "Published prior to opening counter-judgments. Contains status, counts, and SHA-256 checksums only; no individual card judgments or scores."
+}
