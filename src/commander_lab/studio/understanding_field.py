@@ -52,7 +52,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Final
 
-from . import card_understanding, number_contract
+from . import builder, card_understanding, number_contract
 from .card_understanding import PooledRow, UnderstandingRow
 from .store import StudioStore
 
@@ -815,14 +815,14 @@ def card_detail(
     per criterion over the data set. ``anzeigen`` is False for every commander but the data set's
     (the page then shows nothing); a card the data set does not list has all seven values None
     ("unbekannt", never 0). ``KeyError`` for a card the store does not know."""
-    found = store.connection.execute(
-        "SELECT oracle_id, oracle_name, type_line FROM card WHERE card_id = ?", (card_id,)
-    ).fetchone()
-    if found is None:  # an unknown card is unknown for every commander (404 at the route)
-        raise KeyError(card_id)
+    found = builder.checked_detail_row(store.connection, card_id)
     if commander.strip().casefold() != card_understanding.DATASET_COMMANDER.casefold():
         return _nothing_to_show(commander)
-    oracle_id, name, type_line = (str(found[0]) if found[0] else None), str(found[1]), found[2]
+    oracle_id, name, type_line = (
+        (str(found["oracle_id"]) if found["oracle_id"] else None),
+        str(found["oracle_name"]),
+        found["type_line"],
+    )
     base: dict[str, object] = {
         "verfuegbar": True,
         "anzeigen": True,
