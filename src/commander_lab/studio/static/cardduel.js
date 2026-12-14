@@ -21,8 +21,8 @@ function duelPct(value) { return value === null || value === undefined ? (carddu
 
 function duelTable(h, data, deps) {
   const a = data.a, b = data.b;
-  const freq = (side) => side.decks === null ? (cardduelGerman ? `unbekannt / ${duelNum(side.of, 0)}` : `unknown / ${duelNum(side.of, 0)}`) : `${duelNum(side.decks, 0)} / ${duelNum(side.of, 0)} (${duelPct(side.share)})`;
-  const fit = (side) => side.fit === null ? (cardduelGerman ? "unbekannt (kein Quelldeck spielt die Karte)" : "unknown (no source deck plays this card)") : (cardduelGerman ? `${duelPct(side.fit)} in ${duelNum(side.fit_decks, 0)} Decks` : `${duelPct(side.fit)} in ${duelNum(side.fit_decks, 0)} decks`) + (side.small ? (cardduelGerman ? " · kleine Gruppe" : " · small group") : "");
+  const freq = (side) => !side.of ? (cardduelGerman ? "unbekannt (keine Quelldecks)" : "unknown (no source decks)") : side.decks === null ? (cardduelGerman ? `unbekannt / ${duelNum(side.of, 0)}` : `unknown / ${duelNum(side.of, 0)}`) : `${duelNum(side.decks, 0)} / ${duelNum(side.of, 0)} (${duelPct(side.share)})`;
+  const fit = (side) => side.fit === null ? (cardduelGerman ? "unbekannt" : "unknown") : (cardduelGerman ? `${duelPct(side.fit)} in ${duelNum(side.fit_decks, 0)} Decks` : `${duelPct(side.fit)} in ${duelNum(side.fit_decks, 0)} decks`) + (side.small ? (cardduelGerman ? " · kleine Gruppe" : " · small group") : "");
   const roles = (side) => side.roles.length ? side.roles.map(deps.roleName).join(", ") : (cardduelGerman ? "keine Rolle bekannt" : "no known role");
   const row = (label, left, right) => h("tr", {}, h("th", { scope: "row" }, label), h("td", {}, left), h("td", {}, right));
   return h("div", { class: "table-wrap" }, h("table", { id: "duel-table" },
