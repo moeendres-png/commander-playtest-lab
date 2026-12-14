@@ -37,7 +37,7 @@ from .decks import RevisionCard, deck_hash, validate_rows
 from .store import DATABASE_NAME, SCHEMA_VERSION, studio_data_dir
 
 SCHEMA = "studio-chulane-diagnostics-1"
-REGISTRY_VERSION = "chulane-mechanisms-1"
+REGISTRY_VERSION = "chulane-mechanisms-2"
 
 RefusalCode = Literal["unknown_scope", "stale_scope", "store_unavailable", "commander_mismatch"]
 
@@ -373,6 +373,27 @@ def _mech(
     )
 
 
+# Bounded textual witnesses, not a rules parser. A draw must be the controller's
+# payoff, not the trigger condition or an opponent's choice. Keep caps on the
+# same Oracle ability line. Limit activations to reusable symbol and life costs;
+# e.g. sacrificing the source is not an engine.
+_ABILITY_START = r"(?:^|(?<=\n))(?:[\w ]+ — )?"
+_DRAW_EFFECT = (
+    r"[ \t]*(?:if [^,.\n]+, )?(?:you may pay (?:\{[^}\n]+\})+\. If you do, )?"
+    r"(?:put (?:a|one) [\w+/-]+ counter on [^,.:\n]+, then )?"
+    r"(?:you gain \d+ life and )?(?:you (?:may )?)?draw (?:a|one|two|three|four|five|six|seven|X) (?:additional )?cards?\b"
+)
+_DRAW_ENGINE = (
+    r"(?:(?:whenever |at the beginning of )[^,.\n]+,|(?:\{[^}\n]+\}(?:, )?)+"
+    r"(?:pay (?:\d+ life|life equal to [^,.:\n]+))?:)" + _DRAW_EFFECT
+)
+_DRAW_LIMIT = (
+    r"(?:[^,.\n]*\bfirst time each turn\b|[^\n\"“”]*\b"
+    r"(?:this ability triggers|activate(?: only as a sorcery and)?|you can draw this way)"
+    r" (?:only once each turn|only once during each of your turns|only once per turn)\b)"
+)
+
+
 MECHANISMS: tuple[Mechanism, ...] = (
     _mech(
         "creature_cast_trigger",
@@ -390,10 +411,12 @@ MECHANISMS: tuple[Mechanism, ...] = (
         "creature_etb_draw",
         "Creature-ETB draw",
         "Kreaturen-ETB-Ziehen",
-        r"whenever (?:another |a |one or more )?(?:nontoken )?creatures?[^.\n]*"
-        r"\benters\b[^.\n]*\bdraw (?:a|\w+) cards?\b",
-        "When a creature enters the battlefield",
-        "Wenn eine Kreatur ins Spiel kommt",
+        _ABILITY_START
+        + r"whenever (?:another |a |one or more (?:other )?)?(?:nontoken )?creatures?\b[^,.\n]*"
+        + r"\benters?\b[^,.\n]*,"
+        + _DRAW_EFFECT,
+        "Recognized draw triggers when creatures enter; coverage is not exhaustive.",
+        "Erkannte Zieh-Trigger beim Eintritt von Kreaturen; nicht vollständig.",
         "An ETB draw is not a cast trigger; a countered creature spell draws nothing here.",
         "ETB-Ziehen ist kein Wirk-Trigger; ein neutralisierter Kreaturenzauber zieht hier nichts.",
     ),
@@ -466,11 +489,9 @@ MECHANISMS: tuple[Mechanism, ...] = (
         "draw_once_per_turn",
         "Draw capped once per turn",
         "Ziehen, einmal pro Zug gedeckelt",
-        r"\b(?:draw|triggers?)\b[^.\n]{0,80}(?:only once each turn|once per turn)\b"
-        r"|\bfirst time each turn\b[^.\n]*\bdraw\b"
-        r"|\bdraw\b[^.\n]*\bfirst time each turn\b",
-        "At most once in each turn, as printed",
-        "Höchstens einmal pro Zug, wie aufgedruckt",
+        _ABILITY_START + "(?=" + _DRAW_LIMIT + ")" + _DRAW_ENGINE,
+        "Explicit per-turn limits on recognized draw abilities only.",
+        "Nur ausdrückliche Zug-Limits bei erkannten Ziehfähigkeiten.",
         "A capped draw does not scale with more triggers in the same turn.",
         "Gedeckeltes Ziehen skaliert nicht mit weiteren Triggern im selben Zug.",
     ),
@@ -478,9 +499,9 @@ MECHANISMS: tuple[Mechanism, ...] = (
         "draw_repeatable",
         "Repeatable draw",
         "Wiederholbares Ziehen",
-        r"\bdraw (?:a|an|two|three|\w+) cards?\b",
-        "Whenever its condition or activation is met",
-        "Immer wenn Bedingung oder Aktivierung erfüllt ist",
+        _ABILITY_START + "(?!" + _DRAW_LIMIT + ")" + _DRAW_ENGINE,
+        "Recognized recurring draw wording only; this does not cover all abilities.",
+        "Nur erkannte wiederkehrende Ziehtexte; nicht alle Fähigkeiten sind abgedeckt.",
         "Counted separately from once-per-turn draw; a card can appear in both rows "
         "only when its text states both.",
         "Getrennt vom Einmal-pro-Zug-Ziehen gezählt; eine Karte steht nur in beiden "
@@ -552,12 +573,6 @@ def _assess_row(
         quantity = int(str(slot["quantity"]))
         text = _slot_text(slot) if slot.get("resolved") else None
         match = mechanism.pattern.search(text) if text else None
-        if match and mechanism.id == "draw_repeatable" and text:
-            # A single draw phrase governed by a once-per-turn cap is capped
-            # draw only, never also repeatable draw (separate rows).
-            capped = next(m for m in MECHANISMS if m.id == "draw_once_per_turn")
-            if capped.pattern.search(text) and len(mechanism.pattern.findall(text)) == 1:
-                match = None
         if match:
             status = "positive"
             positive += quantity
