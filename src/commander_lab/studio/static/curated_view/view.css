@@ -61,3 +61,7 @@ summary { cursor: pointer; color: #006456 }
 #coverage button { color: inherit; background: transparent; padding-inline: 1rem }
 #coverage button[aria-pressed="true"] { background: #006456; color: white; font-weight: 700 }
 #coverage button:focus-visible { outline: 3px solid currentColor; outline-offset: 3px }
+
+@media (min-width: 100rem) {
+  body { max-width: 96rem }
+}
