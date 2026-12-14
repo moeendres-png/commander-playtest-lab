@@ -829,7 +829,12 @@ const StudioWishlist = (() => {
       const print = row.basis === "naeherung"
         ? row.approx
         : (row.basis === "preisfuehrer-trend" && row.guide?.trendWinner ? row.guide.trendWinner : row.guide);
-      const details = [print?.finish, print?.printing].filter(Boolean).join(" · ");
+      const printingText = typeof print?.printing === "string"
+        ? print.printing
+        : (print?.printing && typeof print.printing === "object"
+          ? [String(print.printing.set_code || "").toUpperCase(), String(print.printing.collector_number || "")].filter(Boolean).join(" ")
+          : "");
+      const details = [print?.finish, printingText].filter(Boolean).join(" · ");
       return details ? `${base} (${details})` : base;
     };
     const draw = () => {

@@ -73,3 +73,43 @@ test("filterChulaneBudget hides over-cap, unknown, stale, owned and absent rows 
   assert.equal(omittedStaleFiltered.hiddenUnknown, 5);
   assert.equal(omittedStaleFiltered.hiddenOwned, 1);
 });
+
+test("chulanePurchaseView formats trend_winner printing object cleanly without [object Object]", () => {
+  const h = (tag, props = {}, ...children) => ({
+    tag,
+    props,
+    children: children.flat(),
+    replaceChildren(...next) { this.children = next.flat(); },
+  });
+  const textOf = (node) => {
+    if (node == null || typeof node === "boolean") return "";
+    if (typeof node === "string" || typeof node === "number") return String(node);
+    return (node.children || []).map(textOf).join(" ");
+  };
+  const missing = [{ card_id: "tw", name: "Tireless Provisioner", missing: 1 }];
+  const answer = {
+    snapshot: null,
+    guide_snapshot: { guide_date: "2026-12-12", stale: false },
+    cards: [{
+      card_id: "tw",
+      status: "unknown",
+      type_line: "Creature — Elf Scout",
+      budget_cap_cents: 500,
+      guide: {
+        low_cents: 120,
+        trend_cents: 150,
+        trend_basis: "exact_printing",
+        trend_winner: {
+          eur_cents: 150,
+          finish: "nonfoil",
+          printing: { product_id: 501, set_code: "mh2", collector_number: "180" },
+        },
+      },
+    }],
+  };
+  const view = StudioWishlist.chulanePurchaseView(h, answer, missing, { capOnly: true });
+  const rendered = textOf(view);
+  assert.ok(rendered.includes("MH2 180"), rendered);
+  assert.ok(rendered.includes("nonfoil"), rendered);
+  assert.ok(!rendered.includes("[object Object]"), rendered);
+});
