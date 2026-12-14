@@ -100,8 +100,17 @@ function overlayRows(base, changes) {
   });
 }
 
+// The previous button can be disabled by this very navigation. Return to a
+// stable, announced location before the new records, not the end of the page.
+function turnPage(delta, changeAndRender, pageStatus) {
+  changeAndRender(delta);
+  pageStatus.tabIndex = -1;
+  pageStatus.focus({ preventScroll: true });
+  pageStatus.scrollIntoView({ block: 'start' });
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { overlayRows, readSelection, ALLOWED, isAllowedDigest, parseRows, filterRows, pageRows };
+  module.exports = { turnPage, overlayRows, readSelection, ALLOWED, isAllowedDigest, parseRows, filterRows, pageRows };
 }
 
 if (typeof document !== 'undefined') {
@@ -240,8 +249,12 @@ if (typeof document !== 'undefined') {
   search.addEventListener('input', () => { page = 0; render(); });
   roleFilter.addEventListener('change', () => { page = 0; render(); });
   reviewFilter.addEventListener('change', () => { page = 0; render(); });
+  function changePage(delta) {
+    page += delta;
+    render();
+  }
   for (const [id, delta] of [['previous', -1], ['previous-bottom', -1], ['next', 1], ['next-bottom', 1]]) {
-    document.getElementById(id).addEventListener('click', () => { page += delta; render(); });
+    document.getElementById(id).addEventListener('click', () => turnPage(delta, changePage, pageStatus));
   }
   window.addEventListener('pagehide', () => { clear('Ansicht geschlossen; Arbeitsspeicher geleert.'); input.value = ''; });
   input.disabled = false;
