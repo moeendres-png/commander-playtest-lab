@@ -405,3 +405,31 @@ test("unmodelled mana costs fail closed", () => {
   assert.equal(parsed.generic, 2);
   assert.deepEqual({...parsed.pips}, {W: 1, U: 1, B: 1, R: 1, G: 1, C: 1});
 });
+
+test("confirmed scenarios distinguish commander state and input limits from missing mana", () => {
+  for (const de of [false, true]) {
+    const h = (tag, props, ...children) => ({tag, props, children,
+      append(...kids) { this.children.push(...kids); },
+      replaceChildren(...kids) { this.children = kids; }});
+    let cards = [];
+    const panel = mountSection({h, copy: (en, german) => de ? german : en,
+      getResources: () => cards, getWalkers: () => []});
+    const result = () => {
+      panel.refresh();
+      const output = panel.details.children.at(-1).children.at(-1);
+      const confirm = output.children[0].children[0];
+      confirm.props.onchange({target: {checked: true}});
+      return panel.details.children.at(-1).children.at(-1).children[1].children[0];
+    };
+    panel.state.goal = "activation";
+    assert.match(result(), de ? /Tam im Spiel/ : /Tam on the battlefield/);
+    panel.state.tamState = "on_board_unable";
+    assert.match(result(), de ? /getappt/ : /unable to tap/);
+    panel.state.tamState = "on_board";
+    assert.match(result(), de ? /nicht zahlbar/ : /^Not payable/);
+    cards = Array.from({length: 33}, (_, i) => ({id: String(i), name: "Forest"}));
+    assert.match(result(), de ? /Suchgrenze/ : /search limit/);
+    cards = [cards[0], cards[0]];
+    assert.match(result(), de ? /doppelt/ : /appears twice/);
+  }
+});
