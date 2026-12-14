@@ -116,8 +116,14 @@ function turnPage(delta, changeAndRender, pageStatus) {
   pageStatus.scrollIntoView({ block: 'start' });
 }
 
+function jumpToComparison(event, count) {
+  event.preventDefault();
+  count.focus({ preventScroll: true });
+  count.scrollIntoView({ block: 'start' });
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { turnPage, overlayRows, readSelection, ALLOWED, isAllowedDigest, parseRows, filterRows, pageRows };
+  module.exports = { jumpToComparison, turnPage, overlayRows, readSelection, ALLOWED, isAllowedDigest, parseRows, filterRows, pageRows };
 }
 
 if (typeof document !== 'undefined') {
@@ -188,6 +194,12 @@ if (typeof document !== 'undefined') {
     });
     article.append(button);
     if (!comparing) {
+      const jump = document.createElement('a');
+      jump.href = '#count';
+      jump.className = 'jump-compare';
+      jump.hidden = true;
+      jump.addEventListener('click', event => jumpToComparison(event, count));
+      article.append(jump);
       const details = document.createElement('details');
       const summary = document.createElement('summary');
       summary.textContent = 'Quelldetails';
@@ -215,6 +227,11 @@ if (typeof document !== 'undefined') {
       button.textContent = active ? 'Aus Vergleich entfernen' : 'Vergleichen';
       button.setAttribute('aria-label', button.textContent + ': ' + button.parentElement.querySelector('h3').textContent);
       button.disabled = !active && ids.size === 4;
+      const jump = button.parentElement.querySelector('.jump-compare');
+      if (jump) {
+        jump.hidden = !active;
+        jump.textContent = active ? `Zum Vergleich (${ids.size})` : '';
+      }
     }
   }
 

@@ -125,3 +125,13 @@ test('German search matches the displayed status and keeps a HOLD distinct from 
   assert.deepEqual(core.filterRows(rows, { query: 'Einzelurteil', review: 'hold' }), []);
   assert.match(html, /id="reset-filters" type="button" hidden/);
 });
+
+test('explicit compare jump focuses the status without changing the document fragment', () => {
+  const events = [];
+  core.jumpToComparison({ preventDefault() { events.push('prevent'); } }, {
+    focus(options) { events.push(options.preventScroll); },
+    scrollIntoView(options) { events.push(options.block); },
+  });
+  assert.deepEqual(events, ['prevent', true, 'start']);
+  assert.match(html, /id="count" role="status" tabindex="-1"/);
+});
