@@ -745,14 +745,14 @@ const StudioWishlist = (() => {
   }
 
   function chulaneBudgetCapCents(typeLine) {
-    const text = String(typeLine || "").trim();
-    if (!text) return null;
-    return /\bcreature\b/i.test(text) ? CHULANE_CREATURE_CAP_CENTS : CHULANE_OTHER_CAP_CENTS;
+    const front = String(typeLine || "").split("//", 1)[0].trim();
+    if (!front) return null;
+    return /\bcreature\b/i.test(front) ? CHULANE_CREATURE_CAP_CENTS : CHULANE_OTHER_CAP_CENTS;
   }
 
   function chulanePurchaseRows(missingCards, answer) {
     const base = tamPurchaseRows(missingCards, answer);
-    const snapStale = answer?.snapshot?.stale === true;
+    const snapStale = answer?.snapshot?.stale !== false;
     const byId = new Map((answer?.cards || []).map((item) => [item.card_id, item]));
     return base.map((row) => {
       const item = byId.get(row.card_id);
@@ -800,8 +800,8 @@ const StudioWishlist = (() => {
     const rows = chulanePurchaseRows(missingCards, answer);
     const snap = answer?.snapshot;
     const guideSnap = answer?.guide_snapshot;
-    const snapStale = snap?.stale === true;
-    const guideStale = guideSnap?.stale === true;
+    const snapStale = Boolean(snap) && snap.stale !== false;
+    const guideStale = Boolean(guideSnap) && guideSnap.stale !== false;
     const results = h("div", { id: "chulane-zukauf-results" });
     const statusLine = h("div", { class: "note", id: "chulane-zukauf-status" });
     const sourceText = [
@@ -809,11 +809,11 @@ const StudioWishlist = (() => {
         "Chulane-Zukauf-Budget: Kreaturen max. 5,00 €, alles andere max. 2,00 €. Besitzkarten sind unabhängig vom Preis nutzbar. Unbekannte oder veraltete (> 14 Tage) Preise gelten nie als kostenlos."),
       guideSnap
         ? copy(`Cardmarket price guide: ${guideSnap.guide_date}${guideStale ? " (stale, > 14 days — not counted)" : ""}.`,
-          `Cardmarket-Preisführer: ${guideSnap.guide_date}${guideStale ? " (veraltet, > 14 Tage — nicht gezählt)" : ""}.`)
+          `Cardmarket-Preisführer: ${deDate(guideSnap.guide_date)}${guideStale ? " (veraltet, > 14 Tage — nicht gezählt)" : ""}.`)
         : copy("Cardmarket price guide: none imported.", "Cardmarket-Preisführer: keiner importiert."),
       snap
         ? copy(`Scryfall snapshot: ${snap.bulk_date}${snapStale ? " (stale, > 14 days — not counted)" : ""}.`,
-          `Scryfall-Abzug: ${snap.bulk_date}${snapStale ? " (veraltet, > 14 Tage — nicht gezählt)" : ""}.`)
+          `Scryfall-Abzug: ${deDate(snap.bulk_date)}${snapStale ? " (veraltet, > 14 Tage — nicht gezählt)" : ""}.`)
         : copy("Scryfall snapshot: none imported.", "Scryfall-Abzug: keiner importiert."),
     ].join(" ");
     const capText = (row) => (row.capCents === null ? copy("unknown", UNKNOWN) : formatEur(row.capCents));
@@ -821,12 +821,14 @@ const StudioWishlist = (() => {
       if (row.status === "owned") return copy("owned (no price)", "im Besitz (kein Preis)");
       if (row.status === "absent") return copy("not in saved deck", "nicht im gespeicherten Deck");
       if (row.cents === null) {
-        return row.staleApprox || guideStale
+        return row.staleApprox || (Boolean(row.guide) && guideStale)
           ? copy("unknown (stale)", "unbekannt (veraltet)")
           : copy("unknown", UNKNOWN);
       }
       const base = formatEur(row.cents);
-      const print = row.basis === "naeherung" ? row.approx : row.guide;
+      const print = row.basis === "naeherung"
+        ? row.approx
+        : (row.basis === "preisfuehrer-trend" && row.guide?.trendWinner ? row.guide.trendWinner : row.guide);
       const details = [print?.finish, print?.printing].filter(Boolean).join(" · ");
       return details ? `${base} (${details})` : base;
     };
@@ -877,7 +879,7 @@ const StudioWishlist = (() => {
     h("option", { value: "name", selected: state.sort === "name" }, "Name"));
     draw();
     return h("div", { id: "chulane-zukauf" },
-      h("h2", {}, copy(`Chulane purchase budget (${rows.length} card ${rows.length === 1 ? "row" : "rows"})`, `Chulane-Zukauf-Budget (${rows.length} Karten)`)),
+      h("h2", {}, copy(`Chulane purchase budget (${rows.length} card ${rows.length === 1 ? "row" : "rows"})`, `Chulane-Zukauf-Budget (${rows.length} ${rows.length === 1 ? "Karte" : "Karten"})`)),
       h("p", { class: "note" }, sourceText),
       h("div", { class: "actions" },
         h("label", {}, capCheck, " ", copy("Only within cap (Creatures <= 5 €, other <= 2 €)", "Nur im Limit (Kreaturen max. 5 €, sonst max. 2 €)")),

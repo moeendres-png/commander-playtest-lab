@@ -10,11 +10,16 @@ test("chulaneBudgetAllowed allows only Chulane with includeUnowned === true", ()
   assert.equal(StudioWishlist.tamPricesAllowed("Chulane, Teller of Tales", true), false);
 });
 
-test("chulaneBudgetCapCents enforces 5 EUR creatures and 2 EUR non-creatures, unknown -> null", () => {
+test("chulaneBudgetCapCents enforces 5 EUR creatures and 2 EUR non-creatures on front face only, unknown -> null", () => {
   assert.equal(StudioWishlist.chulaneBudgetCapCents("Creature — Elf Scout"), 500);
   assert.equal(StudioWishlist.chulaneBudgetCapCents("Artifact Creature — Construct"), 500);
+  assert.equal(StudioWishlist.chulaneBudgetCapCents("Creature — Elf // Land"), 500);
   assert.equal(StudioWishlist.chulaneBudgetCapCents("Sorcery"), 200);
   assert.equal(StudioWishlist.chulaneBudgetCapCents("Land"), 200);
+  assert.equal(StudioWishlist.chulaneBudgetCapCents("Enchantment — Saga // Enchantment Creature — Goblin Shaman"), 200);
+  assert.equal(StudioWishlist.chulaneBudgetCapCents("Land // Legendary Creature — Demon"), 200);
+  assert.equal(StudioWishlist.chulaneBudgetCapCents("Battle — Siege // Creature — Dinosaur"), 200);
+  assert.equal(StudioWishlist.chulaneBudgetCapCents("// Creature — Elf"), null);
   assert.equal(StudioWishlist.chulaneBudgetCapCents(""), null);
   assert.equal(StudioWishlist.chulaneBudgetCapCents(null), null);
 });
@@ -57,4 +62,14 @@ test("filterChulaneBudget hides over-cap, unknown, stale, owned and absent rows 
   assert.equal(staleFiltered.rows.length, 0);
   assert.equal(staleFiltered.hiddenUnknown, 5);
   assert.equal(staleFiltered.hiddenOwned, 1);
+
+  // Omitted snapshot.stale fails closed (never treats unverified freshness as fresh)
+  const omittedStaleRows = StudioWishlist.chulanePurchaseRows(missing, {
+    ...freshAnswer,
+    snapshot: { bulk_date: "2026-12-10" },
+  });
+  const omittedStaleFiltered = StudioWishlist.filterChulaneBudget(omittedStaleRows, true);
+  assert.equal(omittedStaleFiltered.rows.length, 0);
+  assert.equal(omittedStaleFiltered.hiddenUnknown, 5);
+  assert.equal(omittedStaleFiltered.hiddenOwned, 1);
 });

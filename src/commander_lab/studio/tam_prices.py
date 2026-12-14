@@ -132,13 +132,15 @@ class NotChulaneError(ValueError):
 def chulane_budget_cap_cents(type_line: str | None) -> int | None:
     """Owner Chulane purchase cap: creatures <= 5.00 EUR, all other types <= 2.00 EUR.
 
-    Returns ``None`` when ``type_line`` is missing or empty (unknown type is never assumed
-    to qualify for the higher creature cap).
+    Inspects only the front face of double-faced cards (MTG CR 712.8a: outside the
+    stack/battlefield a DFC has only its front face's characteristics, and Chulane
+    triggers on casting creature spells). Returns ``None`` when the front face is
+    missing or empty.
     """
-    text = (type_line or "").strip()
-    if not text:
+    front = (type_line or "").split("//", 1)[0].strip()
+    if not front:
         return None
-    if _CREATURE_TYPE_RE.search(text):
+    if _CREATURE_TYPE_RE.search(front):
         return CHULANE_CREATURE_CAP_CENTS
     return CHULANE_OTHER_CAP_CENTS
 

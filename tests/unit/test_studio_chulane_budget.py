@@ -137,10 +137,20 @@ def _seed_chulane_store(
 def test_chulane_budget_cap_cents_by_type_line() -> None:
     assert tam_prices.chulane_budget_cap_cents("Creature — Elf Druid") == 500
     assert tam_prices.chulane_budget_cap_cents("Legendary Artifact Creature — Golem") == 500
+    assert tam_prices.chulane_budget_cap_cents("Creature — Elf // Land") == 500
     assert tam_prices.chulane_budget_cap_cents("Sorcery") == 200
     assert tam_prices.chulane_budget_cap_cents("Instant") == 200
     assert tam_prices.chulane_budget_cap_cents("Land") == 200
     assert tam_prices.chulane_budget_cap_cents("Enchantment") == 200
+    assert (
+        tam_prices.chulane_budget_cap_cents(
+            "Enchantment — Saga // Enchantment Creature — Goblin Shaman"
+        )
+        == 200
+    )
+    assert tam_prices.chulane_budget_cap_cents("Land // Legendary Creature — Demon") == 200
+    assert tam_prices.chulane_budget_cap_cents("Battle — Siege // Creature — Dinosaur") == 200
+    assert tam_prices.chulane_budget_cap_cents("// Creature — Elf") is None
     assert tam_prices.chulane_budget_cap_cents("") is None
     assert tam_prices.chulane_budget_cap_cents(None) is None
 
