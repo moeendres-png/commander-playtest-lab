@@ -1395,7 +1395,10 @@ const StudioTamAbilities = (() => {
     const decisionSlot = h("div", {}, decision?.tray, deckCheck ? null : protection?.tray);
     const panel = h("section", {class: "tam-finder-shell", role: "dialog", "aria-modal": "true", "aria-labelledby": title.id},
       h("header", {class: "tam-finder-head"},
-        h("div", {}, title, variantLabel), h("div", {class: "tam-finder-actions"}, shortlist?.opener, close)),
+        h("div", {}, title, variantLabel,
+          discovery ? h("a", {href: "curated_view/index.html", target: "_blank", rel: "noopener noreferrer"},
+            copy("Local research · read only ↗", "Lokale Forschung · nur lesen ↗")) : null),
+        h("div", {class: "tam-finder-actions"}, shortlist?.opener, close)),
       tabs, draftStatus, decisionSlot, abilityShortlistSlot, abilities, discovery?.panel, deckCheck, provisional?.panel, ratingImport?.panel);
     box.className = discovery ? "plain tam-finder-box" : "plain";
     box.replaceChildren(panel);

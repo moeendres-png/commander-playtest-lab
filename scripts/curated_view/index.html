@@ -3,38 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'none'; connect-src 'none'; font-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
-  <title>Vorläufige Karteneinschätzungen</title>
-  <link rel="stylesheet" href="view.css">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Offline-Kartenvergleich</title>
 </head>
 <body>
-  <header>
-    <h1>Karteneinschätzungen: Tam und Chulane</h1>
-    <p><strong>Vorläufige Forschungsdaten · B3 · 6 Spieler · 2026-12-13</strong></p>
-    <p>H ist ein projektinternes Arbeitsurteil, keine Wahrscheinlichkeit, Stärkequote oder Stufe. Die Werte sind nicht für den Produktionseinsatz freigegeben. Keine Rangliste und keine Gesamtwertung.</p>
-  </header>
-  <main>
-    <section aria-labelledby="load-heading">
-      <h2 id="load-heading">Eine Quelldatei lokal öffnen</h2>
-      <p>Wähle die unveränderte Datei tam.jsonl oder chulane.jsonl aus dem Forschungsordner. Die Seite prüft ihren vollständigen SHA-256-Wert im Browser, bevor sie Datensätze anzeigt. Die Datei wird nicht übertragen oder gespeichert.</p>
-      <label for="source-file">JSONL-Datei</label>
-      <input id="source-file" type="file" accept=".jsonl,application/jsonl,text/plain">
-      <p id="status" role="status" aria-live="polite">Keine Datei geöffnet.</p>
-      <button id="clear" type="button">Daten schließen</button>
-    </section>
-    <section id="viewer" hidden aria-labelledby="records-heading">
-      <h2 id="records-heading">Einzeldatensätze</h2>
-      <div class="filters">
-        <label>Suche in allen Feldern <input id="search" type="search"></label>
-        <label>Rolle <select id="role"><option value="all">Alle Rollen</option></select></label>
-        <label>Prüfstatus <select id="review"><option value="all">Alle</option><option value="reviewed">reviewed</option><option value="single">single</option></select></label>
-      </div>
-      <p id="page-status" aria-live="polite"></p>
-      <div class="pagination"><button id="previous" type="button">Zurück</button><button id="next" type="button">Weiter</button></div>
-      <div id="records"></div>
-      <div class="pagination"><button id="previous-bottom" type="button">Zurück</button><button id="next-bottom" type="button">Weiter</button></div>
-    </section>
-  </main>
-  <script src="view.js" defer></script>
+  <p><a href="../../src/commander_lab/studio/static/curated_view/index.html">Offline-Kartenvergleich öffnen</a> (Tam und Chulane, nur Forschung)</p>
+  <p>Öffne diese Datei im lokalen Checkout oder verwende die Forschungsansicht in Commander Studio.</p>
 </body>
 </html>

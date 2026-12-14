@@ -6,8 +6,8 @@ import { fileURLToPath } from 'node:url';
 
 const root = new URL('../../', import.meta.url);
 const require = createRequire(import.meta.url);
-const core = require(fileURLToPath(new URL('scripts/curated_view/view.js', root)));
-const html = await readFile(new URL('scripts/curated_view/index.html', root), 'utf8');
+const core = require(fileURLToPath(new URL('src/commander_lab/studio/static/curated_view/view.js', root)));
+const html = await readFile(new URL('src/commander_lab/studio/static/curated_view/index.html', root), 'utf8');
 
 test('viewer is a standalone, offline, storage-free German file page', () => {
   assert.match(html, /<html lang="de">/);
@@ -15,7 +15,7 @@ test('viewer is a standalone, offline, storage-free German file page', () => {
   assert.match(html, /connect-src 'none'/);
   assert.match(html, /accept="\.jsonl,application\/jsonl,text\/plain"/);
   assert.doesNotMatch(html, /https?:\/\//i);
-  const source = String(require('node:fs').readFileSync(fileURLToPath(new URL('scripts/curated_view/view.js', root))));
+  const source = String(require('node:fs').readFileSync(fileURLToPath(new URL('src/commander_lab/studio/static/curated_view/view.js', root))));
   assert.doesNotMatch(source, /fetch\s*\(|localStorage|sessionStorage|indexedDB|XMLHttpRequest|import\s*\(/);
 });
 
@@ -54,4 +54,43 @@ test('records H, B3, six-player and provisional limits visibly', () => {
   assert.match(html, /B3/);
   assert.match(html, /6 Spieler/);
   assert.match(html, /keine Rangliste|keine Gesamtwertung/i);
+});
+
+test('rejects mixed, incomplete, duplicate, oversized and modified snapshots', async () => {
+  const file = name => ({name, size: 2, arrayBuffer: async () => new Uint8Array([0, 1]).buffer});
+  const base = file('tam.jsonl');
+  for (const files of [[], [base, base], [base, file('chulane.jsonl')],
+    [base, file('judgments.jsonl')], [file('judgments.delta.jsonl')]]) {
+    await assert.rejects(core.readSelection(files), /Deckdatei/);
+  }
+  await assert.rejects(core.readSelection([{...base, size: 4 * 1024 * 1024}]), /groß/);
+  await assert.rejects(core.readSelection([base]), /SHA-256/);
+});
+
+test('partial overlay binds deck, ID and exact name; HOLD never carries the old H', () => {
+  const a = {deck: 'tam', oracle_id: 'a', name: 'A', review: 'single', h_working: 85};
+  const b = {...a, oracle_id: 'b', name: 'B'};
+  const hold = {...a, review: 'single', status: 'HOLD', h_working: null};
+  const otherDeck = {...b, deck: 'chulane', review: 'reviewed'};
+  const rows = core.overlayRows([a, b], [otherDeck, hold]);
+  assert.deepEqual(rows, [hold, b]);
+  assert.equal(a.h_working, 85);
+  assert.deepEqual(core.filterRows(rows, {review: 'hold'}), [hold]);
+  assert.deepEqual(core.filterRows(rows, {review: 'single'}), rows);
+  assert.deepEqual(core.filterRows(rows, {review: 'reviewed'}), []);
+  assert.throws(() => core.overlayRows([a], [{...hold, name: 'B'}]), /identität/);
+  assert.throws(() => core.overlayRows([{...a, review: 'reviewed'}], [hold]), /identität/);
+});
+
+test('BUILD, Tam Finder and Tier List link to the same isolated viewer without state', async () => {
+  const local = new URL('src/commander_lab/studio/static/', root);
+  for (const name of ['index.html', 'tierliste.html', 'tam_abilities.js']) {
+    const source = await readFile(new URL(name, local), 'utf8');
+    assert.match(source, /href(?:=|: )"curated_view\/index.html",? target(?:=|: )"_blank",? rel(?:=|: )"noopener noreferrer"/);
+    assert.match(source, /Local research · read only/);
+    assert.match(source, /Lokale Forschung · nur lesen/);
+  }
+  const offline = new URL('scripts/curated_view/index.html', root);
+  const href = (await readFile(offline, 'utf8')).match(/href="([^"]+)"/)[1];
+  assert.equal(new URL(href, offline).href, new URL('curated_view/index.html', local).href);
 });
