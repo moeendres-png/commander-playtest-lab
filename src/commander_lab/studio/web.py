@@ -3516,6 +3516,27 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         finally:
             store.close()
 
+    @app.post("/api/chulane/zukauf-richtwerte")
+    def chulane_purchase_route(body: TamPurchaseBody) -> dict[str, object]:
+        """Budget-capped guide values for the Chulane purchase list: creatures <= 5.00 EUR,
+        all other card types <= 2.00 EUR. Same stored-commander gate as the TAM route (both
+        saved revision and draft must have strictly Chulane as their sole commander, else 403;
+        404 without a saved revision). Owned cards return status='owned' with no price; stale
+        or missing prices stay unknown and never count as free."""
+        store = open_store()
+        try:
+            return tam_prices.chulane_purchase_guide_values(
+                store, body.deck_id, body.branch, body.card_ids, commander=body.commander
+            )
+        except tam_prices.NotChulaneError as error:
+            raise HTTPException(403, str(error)) from error
+        except KeyError as error:
+            raise HTTPException(404, f"unknown deck or variant: {error}") from error
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
+        finally:
+            store.close()
+
     @app.post("/api/packages")
     def packages_route(body: PlanPackagesBody) -> dict[str, object]:
         """Synergistic corpus lift packages and Spellbook shell packages touched by the deck (#1404 op. 7)."""

@@ -1164,6 +1164,43 @@ async function openTamPurchase() {
   );
   $("modal").hidden = false;
 }
+async function openChulaneBudgetZukauf() {
+  if (typeof StudioWishlist === "undefined" || !StudioWishlist.chulaneBudgetAllowed(COMMANDER, state.includeUnowned)) return;
+  const { deckId, branch, baseRevision, changeSeq, tab } = state;
+  if (!deckId || branchLoading) return;
+  const requestLoad = loadSeq;
+  const ownership = StudioWishlist.summarizeDeckOwnership(entries(), state.byId);
+  if (!ownership.missingCards.length) return;
+  let draftStamp = state.draftUpdatedAt;
+  const intent = (state.chulaneBudgetIntent || 0) + 1;
+  state.chulaneBudgetIntent = intent;
+  const box = $("modal-box");
+  const previous = box.firstElementChild;
+  const stillOpen = () => state.chulaneBudgetIntent === intent && loadSeq === requestLoad && !branchLoading
+    && state.includeUnowned && state.deckId === deckId && state.branch === branch
+    && state.baseRevision === baseRevision && state.changeSeq === changeSeq
+    && state.tab === tab && box.firstElementChild === previous;
+  const draftReady = () => !state.needsDraftPut && !state.draftConflict;
+  const stillCurrent = () => stillOpen() && draftReady() && state.draftUpdatedAt === draftStamp;
+  const cardIds = ownership.missingCards.map((card) => card.card_id);
+  let answer;
+  try {
+    if (state.dirty && state.needsDraftPut) {
+      await syncDraft();
+      if (!stillOpen() || !draftReady()) return;
+      draftStamp = state.draftUpdatedAt;
+    }
+    if (!stillCurrent()) return;
+    answer = await api("/api/chulane/zukauf-richtwerte", "POST", { deck_id: deckId, branch, commander: COMMANDER, card_ids: cardIds });
+  } catch (error) { if (stillCurrent()) fail(error); return; }
+  if (!stillCurrent()) return;
+  box.className = "plain";
+  box.replaceChildren(
+    StudioWishlist.chulanePurchaseView(h, answer, ownership.missingCards, { capOnly: true }),
+    h("div", { class: "actions" }, h("button", { type: "button", onclick: closeModal }, buildCopy("Close", "Schließen")))
+  );
+  $("modal").hidden = false;
+}
 function findCardByNameOrId(nameOrId) {
   const query = String(nameOrId || "").trim().toLowerCase();
   if (!query || !state.byId) return null;
@@ -1258,6 +1295,9 @@ function renderList(body) {
         ownership.missingCards.length ? h("button", { type: "button", class: "small", id: "copy-wishlist", onclick: () => copyWishlist(ownership) }, buildCopy("Copy purchase list", "Zukauf-Liste kopieren")) : null,
         ownership.missingCards.length && StudioWishlist.tamPricesAllowed(COMMANDER, state.includeUnowned)
           ? h("button", { type: "button", class: "small", id: "tam-zukauf-open", onclick: openTamPurchase }, buildCopy("Purchase list with guide values (TAM)", "Zukauf-Liste mit Richtwerten (TAM)"))
+          : null,
+        ownership.missingCards.length && StudioWishlist.chulaneBudgetAllowed(COMMANDER, state.includeUnowned)
+          ? h("button", { type: "button", class: "small", id: "chulane-zukauf-open", onclick: openChulaneBudgetZukauf }, buildCopy("Purchase budget (Chulane)", "Zukauf-Budget (Chulane)"))
           : null));
     }
   }
