@@ -78,6 +78,12 @@ collect_changed_files() {
 resolve_changed_tests() {
   local changed_file base_name stem parent_dir parent_name match
   while IFS= read -r changed_file; do
+    # BUILD's Python harness extracts JS helpers in Node. A JS-only change can
+    # break this contract even when the ordinary browser path still works.
+    if [[ "$changed_file" == src/commander_lab/studio/static/app.js ]]; then
+      printf '%s\n' tests/unit/test_studio_english_build_2124.py
+      continue
+    fi
     [[ "$changed_file" == *.py ]] || continue
     base_name="${changed_file##*/}"
     if [[ "$changed_file" == tests/* ]]; then
@@ -108,10 +114,14 @@ while IFS= read -r test_path; do
 done < <(resolve_changed_tests | LC_ALL=C sort -u)
 
 if ((${#changed_tests[@]} > 0)); then
+  for test_path in "${changed_tests[@]}"; do
+    if [[ "$test_path" == tests/unit/test_studio_english_build_2124.py ]]; then
+      run_step 'Node required for BUILD harness' node --version
+    fi
+  done
   run_step "pytest (${#changed_tests[@]} changed test file(s))" "$PYTHON_CMD" -m pytest -q "${changed_tests[@]}"
 else
-  total_steps=$((total_steps + 1))
-  printf '[PASS] pytest (0 changed test files, 0.0s)\n'
+  printf '[NOT_RUN] pytest (no matching changed test files)\n'
 fi
 
 overall_elapsed="$(format_seconds $(($(now_ms) - overall_start_ms)))"
