@@ -3,13 +3,18 @@ import fs from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 
+const ui = fs.readFileSync(new URL("../../src/commander_lab/studio/static/ui.js", import.meta.url), "utf8");
 const code = fs.readFileSync(new URL("../../src/commander_lab/studio/static/tam_discovery.js", import.meta.url), "utf8");
 const h = (tag, props, ...children) => ({tag, props, children: children.filter(Boolean)});
 const text = node => typeof node === "string" ? node : node.children.map(text).join(" ");
 const row = {source: "edhrec", bracket: 4, attested: true, selected: true, status: "recorded",
   reason: "eligible", n: 109, total: 209, snapshot_date: "2026-11-17", snapshot_ref: "9f2918b5ad737b9c"};
 function render(cohorts, german = false, available = true) {
-  const d = vm.runInNewContext(code + "\nStudioTamDiscovery", {StudioLocale: {text: (en, de) => german ? de : en}});
+  const d = vm.runInNewContext(ui + "\n" + code + "\nStudioTamDiscovery", {
+    StudioLocale: {text: (en, de) => german ? de : en},
+    document: {addEventListener() {}, documentElement: {lang: german ? "de" : "en", dataset: {studioPane: "simulate"}}},
+    location: {pathname: "/index.html"},
+  });
   const evidence = {cohorts, guides: [], available};
   const before = JSON.stringify(evidence);
   const section = d.evidenceSources(h, {evidence}, null);
@@ -24,7 +29,7 @@ test("source-specific n/N and date, thin and missing remain separate", () => {
   const thin = {...row, bracket: 5, n: 8, total: 10, reason: "thin_cohort"};
   const rows = [thin, row, {...row, source: "archidekt", bracket: 3}];
   assert.match(render(rows), /B3 +Unknown \| B4 +109\/209 · 52.2% · 2026-11-17 \| B5 +Thin sample · N=10 · 2026-11-17$/);
-  assert.match(render(rows, true), /52,2%/);
+  assert.match(render(rows, true), /52,2 %/);
   assert.match(render([{...row, bracket: 3, n: 272, total: 763}]), /272\/763 · 35.6%/);
   assert.equal(render([{...row, source: "archidekt"}]), null);
   assert.equal(render([row], false, false), null);

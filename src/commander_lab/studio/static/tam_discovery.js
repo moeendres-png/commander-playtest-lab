@@ -118,45 +118,6 @@ const StudioTamDiscovery = (() => {
     return parts.join(" · ");
   }
 
-  // Only the server's attested, selected EDHREC observations. Never infer a
-  // rate from a nominal denominator, another source, or a guide mention.
-  function bracketBreakdown(h, view) {
-    if (view.available !== true || !view.cohorts.some(row => row.source === "edhrec")) return null;
-    const unknown = copy("Unknown", "Unbekannt");
-    const rows = [3, 4, 5].map(bracket => {
-      const matches = view.cohorts.filter(row => row.source === "edhrec" && row.bracket === bracket);
-      const row = matches.length === 1 ? matches[0] : null;
-      let text = unknown;
-      if (row?.selected === true && row.attested === true && row.status === "recorded" &&
-          Number.isSafeInteger(row.total) && row.total > 0 &&
-          Number.isSafeInteger(row.n) && row.n >= 0 && row.n <= row.total &&
-          typeof row.snapshot_ref === "string" && /^[0-9a-f]{16}$/.test(row.snapshot_ref) &&
-          typeof row.snapshot_date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(row.snapshot_date) &&
-          Number.isFinite(Date.parse(row.snapshot_date)) &&
-          new Date(row.snapshot_date).toISOString().slice(0, 10) === row.snapshot_date) {
-        const {n, total, reason, snapshot_date} = row;
-        if (total < 20 && reason === "thin_cohort") {
-          text = copy("Thin sample", "Dünne Datenbasis") + ` · N=${total} · ${snapshot_date}`;
-        } else if (total >= 20 && n === 1 && reason === "singleton") {
-          text = copy("Recorded once", "Einmal erfasst") + ` · 1/${total} · ${snapshot_date}`;
-        } else if (total >= 20 && n === 0 && reason === "recorded_zero") {
-          text = copy("Recorded zero", "Erfasste Null") + ` · 0/${total} · ${snapshot_date}`;
-        } else if (total >= 20 && n >= 2 && reason === "eligible") {
-          const rounded = (100 * n / total).toFixed(1);
-          const rate = rounded === "0.0" ? "<0.1" : rounded === "100.0" && n < total ? ">99.9" : rounded;
-          text = `${n}/${total} · ${copy(rate, rate.replace(".", ","))}% · ${snapshot_date}`;
-        }
-      }
-      return h("li", {}, h("strong", {}, `B${bracket} `), text);
-    });
-    return h("details", {class: "tam-dc-sub"},
-      h("summary", {}, copy("EDHREC · share of Tam decks by bracket", "EDHREC · Anteil an Tam-Decks je Bracket")),
-      h("ul", {class: "tam-usage-list"}, ...rows),
-      h("p", {class: "muted"}, copy(
-        "Lists, not games. A missing entry does not mean zero. These data cannot show which cards appear together.",
-        "Listen, keine Partien. Ein fehlender Eintrag bedeutet nicht null. Welche Karten gemeinsam vorkommen, zeigen diese Daten nicht.")));
-  }
-
   function evidenceSources(h, item, listedEvidence) {
     const view = item.evidence;
     if (!view || !Array.isArray(view.cohorts) || !Array.isArray(view.guides)) return null;
@@ -219,6 +180,49 @@ const StudioTamDiscovery = (() => {
         ? copy("Guide credit applied once.", "Guide-Bonus einmal berücksichtigt.")
         : copy("Guide credit counts once in Evidence first.", "Bei Evidenz zuerst zählt der Guide-Bonus einmal.")) : null,
       view.guide_conflict ? h("p", {class: "muted"}, copy("No credit for conflicting citations.", "Kein Bonus bei widersprüchlichem Beleg.")) : null);
+  }
+
+  // Only the server's attested, selected EDHREC observations. Never infer a
+  // rate from a nominal denominator, another source, or a guide mention.
+  function bracketBreakdown(h, view) {
+    if (view.available !== true || !view.cohorts.some(row => row.source === "edhrec")) return null;
+    const unknown = copy("Unknown", "Unbekannt");
+    const rows = [3, 4, 5].map(bracket => {
+      const matches = view.cohorts.filter(row => row.source === "edhrec" && row.bracket === bracket);
+      const row = matches.length === 1 ? matches[0] : null;
+      let text = unknown;
+      if (row?.selected === true && row.attested === true && row.status === "recorded" &&
+          Number.isSafeInteger(row.total) && row.total > 0 &&
+          Number.isSafeInteger(row.n) && row.n >= 0 && row.n <= row.total &&
+          typeof row.snapshot_ref === "string" && /^[0-9a-f]{16}$/.test(row.snapshot_ref) &&
+          typeof row.snapshot_date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(row.snapshot_date) &&
+          Number.isFinite(Date.parse(row.snapshot_date)) &&
+          new Date(row.snapshot_date).toISOString().slice(0, 10) === row.snapshot_date) {
+        const {n, total, reason, snapshot_date} = row;
+        if (total < 20 && reason === "thin_cohort") {
+          text = copy("Thin sample", "Dünne Datenbasis") + ` · N=${total} · ${snapshot_date}`;
+        } else if (total >= 20 && n === 1 && reason === "singleton") {
+          text = copy("Recorded once", "Einmal erfasst") + ` · 1/${total} · ${snapshot_date}`;
+        } else if (total >= 20 && n === 0 && reason === "recorded_zero") {
+          text = copy("Recorded zero", "Erfasste Null") + ` · 0/${total} · ${snapshot_date}`;
+        } else if (total >= 20 && n >= 2 && reason === "eligible") {
+          const rate = StudioUI.withWorkspacePresentation(() => {
+            const share = n / total;
+            if (share < 0.0005) return "<" + StudioUI.pct(0.001, 1);
+            if (share >= 0.9995 && n < total) return ">" + StudioUI.pct(0.999, 1);
+            return StudioUI.pct(share, 1);
+          });
+          text = `${n}/${total} · ${rate} · ${snapshot_date}`;
+        }
+      }
+      return h("li", {}, h("strong", {}, `B${bracket} `), text);
+    });
+    return h("details", {class: "tam-dc-sub"},
+      h("summary", {}, copy("EDHREC · share of Tam decks by bracket", "EDHREC · Anteil an Tam-Decks je Bracket")),
+      h("ul", {class: "tam-usage-list"}, ...rows),
+      h("p", {class: "muted"}, copy(
+        "Lists, not games. A missing entry does not mean zero. These data cannot show which cards appear together.",
+        "Listen, keine Partien. Ein fehlender Eintrag bedeutet nicht null. Welche Karten gemeinsam vorkommen, zeigen diese Daten nicht.")));
   }
 
   function walkerFitNote(h, fit) {
