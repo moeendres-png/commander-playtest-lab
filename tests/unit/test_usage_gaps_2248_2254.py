@@ -10,12 +10,13 @@ from scripts.analysis.usage_gaps_2248_2254 import (
     CHULANE_NAME,
     MEASURED_DECKTYPE_BROAD,
     TAM_NAME,
+    _apply_verified_decision_ledger,
     _screen_chulane_heuristic_non_combo,
     _validate_100_card_oracle_deck,
-    audit_chulane_deck_plan,
-    audit_tam_deck_plan,
     compute_archidekt_cooccurrence,
-    deduplicate_archidekt_cohort,
+    resolve_source_identities_across_snapshot,
+    screen_chulane_heuristic_hints,
+    screen_tam_heuristic_hints,
     validate_gap_record,
 )
 
@@ -206,119 +207,147 @@ def test_chulane_heuristic_non_combo_screen_excludes_title_and_bounce_shell() ->
     assert ok_s is False and reason_s == "excluded_infinite_bounce_shell"
 
 
-def test_archidekt_source_id_deduplication_and_unresolvable_conflicts() -> None:
-    """Same Archidekt source_id counts once via latest valid revision; ties/missing ts fail closed."""
+def test_cross_bracket_source_id_resolution_order_invariant_and_tz_strict() -> None:
+    """Resolve source_id across ALL brackets before stratification; order-invariant; strict tz."""
     candidates = [
-        # Deck 1001: two distinct revisions -> latest timestamp wins (counts once)
+        # 1001: older revision in B4, newer revision in B5 -> counts ONCE, in B5 only
         {
             "source_id": "1001",
+            "bracket": "B4",
             "revision_ts": "2026-11-01T10:00:00Z",
-            "content_hash": "hash-1001-old",
+            "content_hash": "hash-1001-b4",
             "oracle_ids": {"oid-chulane", "oid-tower"},
         },
         {
             "source_id": "1001",
+            "bracket": "B5",
             "revision_ts": "2026-11-10T12:00:00Z",
-            "content_hash": "hash-1001-new",
+            "content_hash": "hash-1001-b5",
             "oracle_ids": {"oid-chulane", "oid-sol"},
         },
-        # Deck 1002: exact same content hash repeated under same source_id -> counts once
+        # 1002: equal content & equal timestamp, DIFFERENT brackets (B4 vs B5) -> CONFLICT (excluded from both!)
         {
             "source_id": "1002",
-            "revision_ts": "2026-11-05T08:00:00Z",
-            "content_hash": "hash-1002",
+            "bracket": "B4",
+            "revision_ts": "2026-11-12T00:00:00Z",
+            "content_hash": "hash-1002-same",
             "oracle_ids": {"oid-chulane", "oid-tatyova"},
         },
         {
             "source_id": "1002",
-            "revision_ts": "2026-11-06T08:00:00Z",
-            "content_hash": "hash-1002",
+            "bracket": "B5",
+            "revision_ts": "2026-11-12T00:00:00+00:00",
+            "content_hash": "hash-1002-same",
             "oracle_ids": {"oid-chulane", "oid-tatyova"},
         },
-        # Deck 1003: tied latest timestamp with different content -> unresolvable conflict (excluded)
+        # 1003: timezone-naive timestamp on conflicting revisions -> CONFLICT (never guess UTC!)
         {
             "source_id": "1003",
-            "revision_ts": "2026-11-12T00:00:00Z",
+            "bracket": "B4",
+            "revision_ts": "2026-11-12T00:00:00",  # naive (no Z / offset)
             "content_hash": "hash-1003-a",
             "oracle_ids": {"oid-chulane", "oid-syn-a"},
         },
         {
             "source_id": "1003",
-            "revision_ts": "2026-11-12T00:00:00+00:00",
+            "bracket": "B4",
+            "revision_ts": "2026-11-13T00:00:00Z",
             "content_hash": "hash-1003-b",
             "oracle_ids": {"oid-chulane", "oid-syn-b"},
         },
-        # Deck 1004: missing timestamp on conflicting revision -> unresolvable conflict (excluded)
+        # 1004: archived EDHREC urlhash repeated across B3 & B4 with naive date -> CONFLICT
         {
-            "source_id": "1004",
-            "revision_ts": None,
-            "content_hash": "hash-1004-a",
+            "source_id": "edhrec_urlhash_xyz",
+            "bracket": "B3",
+            "revision_ts": "2026-11-15",
+            "content_hash": "hash-edh-1",
             "oracle_ids": {"oid-chulane", "oid-syn-a"},
         },
         {
-            "source_id": "1004",
-            "revision_ts": "2026-11-12T00:00:00Z",
-            "content_hash": "hash-1004-b",
-            "oracle_ids": {"oid-chulane", "oid-syn-b"},
+            "source_id": "edhrec_urlhash_xyz",
+            "bracket": "B4",
+            "revision_ts": "2026-11-15",
+            "content_hash": "hash-edh-1",
+            "oracle_ids": {"oid-chulane", "oid-syn-a"},
         },
-        # Deck 1005: distinct source_id cloning 1002's exact content hash -> clone deduplicated
+        # 1005: exact same (content_hash, bracket) repeated -> collapsed once in B3
         {
             "source_id": "1005",
-            "revision_ts": "2026-11-14T00:00:00Z",
-            "content_hash": "hash-1002",
+            "bracket": "B3",
+            "revision_ts": "2026-11-05T08:00:00Z",
+            "content_hash": "hash-1005",
+            "oracle_ids": {"oid-chulane", "oid-tatyova"},
+        },
+        {
+            "source_id": "1005",
+            "bracket": "B3",
+            "revision_ts": "2026-11-06T08:00:00Z",
+            "content_hash": "hash-1005",
             "oracle_ids": {"oid-chulane", "oid-tatyova"},
         },
     ]
 
-    final_decks, stats, conflicts = deduplicate_archidekt_cohort(candidates)
-    assert len(final_decks) == 2
-    by_sid = {d["source_id"]: d for d in final_decks}
-    assert set(by_sid) == {"1001", "1002"}
-    assert by_sid["1001"]["content_hash"] == "hash-1001-new"
-    assert stats["superseded_revisions_removed"] == 1
-    assert stats["duplicate_same_source_id_identical_content"] == 1
-    assert stats["duplicates_removed"] == 1
-    assert stats["unresolvable_source_id_conflicts"] == 2
-    conflict_reasons = {c["source_id"]: c["reason"] for c in conflicts}
-    assert conflict_reasons == {
-        "1003": "tied_latest_timestamp_different_content",
-        "1004": "missing_or_invalid_timestamp_on_conflicting_revisions",
+    by_b_fwd, stats_fwd, conflicts_fwd = resolve_source_identities_across_snapshot(candidates)
+    by_b_rev, stats_rev, conflicts_rev = resolve_source_identities_across_snapshot(
+        list(reversed(candidates))
+    )
+
+    # 100% invariant to input order
+    assert stats_fwd == stats_rev
+    assert conflicts_fwd == conflicts_rev
+    assert {b: [d["source_id"] for d in ds] for b, ds in by_b_fwd.items()} == {
+        b: [d["source_id"] for d in ds] for b, ds in by_b_rev.items()
+    }
+
+    # 1001 appears ONLY in B5 (latest revision), NEVER in B4
+    assert [d["source_id"] for d in by_b_fwd["B5"]] == ["1001"]
+    assert by_b_fwd["B5"][0]["content_hash"] == "hash-1001-b5"
+    assert [d["source_id"] for d in by_b_fwd["B4"]] == []
+    assert [d["source_id"] for d in by_b_fwd["B3"]] == ["1005"]
+
+    # 1002, 1003, and edhrec_urlhash_xyz all reported as unresolvable conflicts
+    assert stats_fwd["superseded_revisions_removed"] == 1
+    assert stats_fwd["duplicate_same_source_id_identical_state"] == 1
+    assert stats_fwd["unresolvable_source_id_conflicts"] == 3
+    reasons = {c["source_id"]: c["reason"] for c in conflicts_fwd}
+    assert reasons == {
+        "1002": "tied_latest_timestamp_conflicting_state",
+        "1003": "missing_or_ambiguous_timezone_timestamp",
+        "edhrec_urlhash_xyz": "missing_or_ambiguous_timezone_timestamp",
     }
 
 
-def test_cooccurrence_all_suppressed_degenerate_2x2_and_valid_positive() -> None:
-    """Report lift_computable=True ONLY when >=1 pair has non-null lift; suppress degenerate 2x2."""
+def test_cooccurrence_all_suppressed_degenerate_2x2_weak_ab_and_valid_positive() -> None:
+    """Suppress degenerate 2x2, AB<2 weak support (N=20,A=5,B=4,AB=1), and keep valid positive."""
     oracle, _ = _mock_oracle()
 
-    # Case 1: N=20, but EVERY pair is either degenerate (A==N) or sparse (expected_ab < 1.0)
-    # -> lift_computable MUST be False and every pair must have lift=None with explicit reason.
-    all_suppressed_decks = []
+    # Case 1: N=20, A=5, B=4, AB=1 -> expected_ab = 1.0, but AB=1 < 2 -> MUST be suppressed!
+    weak_ab_decks = []
     for i in range(20):
-        oids = {"oid-chulane", "oid-tower"}  # oid-tower in 20/20 -> degenerate constant marginal
-        if i < 2:
-            oids.add("oid-syn-a")  # A=2, B=2 -> expected_ab = 4/20 = 0.2 < 1.0
-            oids.add("oid-syn-b")
-        all_suppressed_decks.append({"oracle_ids": oids})
-    res_sup = compute_archidekt_cooccurrence(all_suppressed_decks, "oid-chulane", oracle, top_k=10)
-    assert res_sup["N"] == 20
-    assert res_sup["lift_computable"] is False
-    assert res_sup["evaluable_lift_pairs"] == 0
-    assert len(res_sup["pairs"]) == 3
-    assert all(p["lift"] is None and p["lift_suppressed_reason"] for p in res_sup["pairs"])
-    reasons_by_pair = {
-        frozenset((p["card_a"], p["card_b"])): p["lift_suppressed_reason"] for p in res_sup["pairs"]
-    }
+        oids = {"oid-chulane", "oid-tower"}  # oid-tower in 20/20 (degenerate constant marginal)
+        if i < 5:
+            oids.add("oid-syn-a")  # A=5
+        if i == 0 or (10 <= i <= 12):
+            oids.add("oid-syn-b")  # B=4, AB=1 (only i==0 overlaps!)
+        weak_ab_decks.append({"oracle_ids": oids})
+    res_weak = compute_archidekt_cooccurrence(weak_ab_decks, "oid-chulane", oracle, top_k=10)
+    assert res_weak["N"] == 20
+    assert res_weak["lift_computable"] is False
+    assert res_weak["evaluable_lift_pairs"] == 0
+    by_pair = {frozenset((p["card_a"], p["card_b"])): p for p in res_weak["pairs"]}
+    ab1_pair = by_pair[frozenset(("Synergy A", "Synergy B"))]
+    assert (ab1_pair["A"], ab1_pair["B"], ab1_pair["AB"]) == (5, 4, 1)
+    assert ab1_pair["lift"] is None
+    assert ab1_pair["lift_suppressed_reason"] == "weak_support_AB_lt_2"
     assert (
-        reasons_by_pair[frozenset(("Command Tower", "Synergy A"))]
+        by_pair[frozenset(("Command Tower", "Synergy A"))]["lift_suppressed_reason"]
         == "degenerate_2x2_constant_marginal"
     )
-    assert reasons_by_pair[frozenset(("Synergy A", "Synergy B"))] == "expected_ab_lt_1"
 
-    # Case 2: Valid positive (N=20, Synergy A + Synergy B in 5/20 -> lift=4.0) alongside a
-    # degenerate constant-marginal card (Command Tower in 20/20 -> suppressed).
+    # Case 2: Valid positive (N=20, A=5, B=5, AB=5 -> lift=4.0) alongside degenerate Command Tower
     mixed_decks = []
     for i in range(20):
-        oids = {"oid-chulane", "oid-tower"}  # oid-tower in 20/20 (degenerate)
+        oids = {"oid-chulane", "oid-tower"}
         if i < 5:
             oids.add("oid-syn-a")
             oids.add("oid-syn-b")
@@ -333,39 +362,27 @@ def test_cooccurrence_all_suppressed_degenerate_2x2_and_valid_positive() -> None
         "Synergy A",
         "Synergy B",
     }
-    degen_pairs = [p for p in res_pos["pairs"] if "Command Tower" in (p["card_a"], p["card_b"])]
-    assert len(degen_pairs) == 2
-    assert all(
-        p["lift"] is None and p["lift_suppressed_reason"] == "degenerate_2x2_constant_marginal"
-        for p in degen_pairs
-    )
 
 
-def test_card_level_primary_plan_audit_tam_and_chulane() -> None:
-    """Card composition (not titles/tags) decides bestätigt vs gemischt vs ausgeschlossen."""
+def test_heuristic_hints_no_single_card_auto_exclusion_and_ledger_fail_closed() -> None:
+    """Single Intruder Alarm/Aluren/Earthcraft never auto-excludes; zero hints never certifies non-combo."""
     oracle: dict[str, dict] = {
         "oid-chulane": {"name": CHULANE_NAME, "type_line": "Legendary Creature", "oracle_text": ""},
         "oid-tam": {"name": TAM_NAME, "type_line": "Legendary Creature", "oracle_text": ""},
-        "oid-kodama": {
-            "name": "Kodama of the East Tree",
-            "type_line": "Legendary Creature",
-            "oracle_text": "",
+        "oid-ia": {"name": "Intruder Alarm", "type_line": "Enchantment", "oracle_text": ""},
+        "oid-aluren": {"name": "Aluren", "type_line": "Enchantment", "oracle_text": ""},
+        "oid-earth": {"name": "Earthcraft", "type_line": "Enchantment", "oracle_text": ""},
+        "oid-tw": {
+            "name": "Time Warp",
+            "type_line": "Sorcery",
+            "oracle_text": "Target player takes an extra turn after this one.",
         },
-        "oid-bounce": {"name": "Simic Growth Chamber", "type_line": "Land", "oracle_text": ""},
-        "oid-scute": {
-            "name": "Scute Swarm",
-            "type_line": "Creature — Insect",
-            "oracle_text": "Landfall — Whenever a land you control enters, create a token.",
+        "oid-ewit": {
+            "name": "Eternal Witness",
+            "type_line": "Creature — Human Shaman",
+            "oracle_text": "When Eternal Witness enters, return target card from your graveyard to your hand.",
         },
-        "oid-breach": {"name": "Underworld Breach", "type_line": "Enchantment", "oracle_text": ""},
-        "oid-led": {"name": "Lion's Eye Diamond", "type_line": "Artifact", "oracle_text": ""},
     }
-    for i in range(18):
-        oracle[f"oid-pw-{i}"] = {
-            "name": f"Walker {i}",
-            "type_line": "Legendary Planeswalker",
-            "oracle_text": "",
-        }
     for i in range(10):
         oracle[f"oid-lf-{i}"] = {
             "name": f"Landfaller {i}",
@@ -373,20 +390,52 @@ def test_card_level_primary_plan_audit_tam_and_chulane() -> None:
             "oracle_text": "Landfall — Whenever a land you control enters, draw a card. {T}: Add {G}.",
         }
 
-    # Chulane: clean Ramp/Landfall/CA -> bestätigt
-    clean_chu = Counter({"oid-chulane": 1, **{f"oid-lf-{i}": 1 for i in range(10)}})
-    cls_ok, _ = audit_chulane_deck_plan(clean_chu, oracle)
-    assert cls_ok == "bestätigt"
+    base_shell = Counter({"oid-chulane": 1, **{f"oid-lf-{i}": 1 for i in range(10)}})
 
-    # Chulane: Kodama + Bounce Land + Scute Swarm -> ausgeschlossen (infinite landfall)
-    combo_chu = Counter(clean_chu)
-    combo_chu.update({"oid-kodama": 1, "oid-bounce": 1, "oid-scute": 1})
-    cls_bad, why_bad = audit_chulane_deck_plan(combo_chu, oracle)
-    assert cls_bad == "ausgeschlossen" and "Kodama+BounceLand+LandfallToken" in why_bad
+    # Single Intruder Alarm, Aluren, or Earthcraft WITHOUT partner -> NOT auto-excluded, review hint only
+    for oid, card_name in (
+        ("oid-ia", "Intruder Alarm"),
+        ("oid-aluren", "Aluren"),
+        ("oid-earth", "Earthcraft"),
+    ):
+        deck = Counter(base_shell)
+        deck[oid] = 1
+        hints = screen_chulane_heuristic_hints(deck, oracle)
+        assert hints["auto_excluded"] is False
+        assert hints["automatic_certification"] is False
+        assert hints["combo_line_hints"] == []
+        assert f"single_engine_card_needs_context:{card_name}" in hints["review_hints"]
 
-    # TAM: 18 PWs + Breach/LED -> gemischt
-    tam_mix = Counter(
-        {"oid-tam": 1, "oid-breach": 1, "oid-led": 1, **{f"oid-pw-{i}": 1 for i in range(18)}}
+    # Unlisted repeatable extra-turn package (Time Warp + Eternal Witness) -> zero combo_line_hints
+    # AND automatic_certification is False (proving zero hints NEVER certifies combo-freedom!)
+    et_deck = Counter(base_shell)
+    et_deck.update({"oid-tw": 1, "oid-ewit": 1})
+    et_hints = screen_chulane_heuristic_hints(et_deck, oracle)
+    assert et_hints["combo_line_hints"] == []
+    assert et_hints["automatic_certification"] is False
+
+    # TAM heuristic hints also never auto-certify
+    tam_hints = screen_tam_heuristic_hints(Counter({"oid-tam": 1}), oracle)
+    assert tam_hints["automatic_certification"] is False
+
+    # Verified decision ledger fails closed to 'unklar' when missing or hash-mismatched
+    entry = {"source_id": "13527194", "content_hash": "hash-v1"}
+    ledger = {
+        ("chulane_archidekt", "B4", "13527194", "hash-v1"): {
+            "decision": "bestätigt",
+            "evidence_summary": "lf=19, rmp=10, drw=11",
+            "rationale": "Verified non-combo Landfall/CA",
+        }
+    }
+    cls_ok, _, _ = _apply_verified_decision_ledger(
+        "chulane_archidekt", "B4", entry, ledger, et_hints
     )
-    cls_tm, why_tm = audit_tam_deck_plan(tam_mix, oracle)
-    assert cls_tm == "gemischt" and "Breach_LED" in why_tm
+    assert cls_ok == "bestätigt"
+    cls_drift, _, _ = _apply_verified_decision_ledger(
+        "chulane_archidekt",
+        "B4",
+        {"source_id": "13527194", "content_hash": "hash-v2"},
+        ledger,
+        et_hints,
+    )
+    assert cls_drift == "unklar"
