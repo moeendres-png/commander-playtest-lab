@@ -1,0 +1,358 @@
+{
+  "schema_version": "tam-land-calibration-adjudication-1.0.0",
+  "protocol_version": "v2.3",
+  "adjudicated_date": "2026-12-14",
+  "tracking_issue": "#2108",
+  "deck": "TAM",
+  "table_context": {
+    "players": 6,
+    "bracket": 3,
+    "transferable_to_other_tables": false
+  },
+  "no_averaging": true,
+  "no_live_tierlist_or_import": true,
+  "owner_go_required_for_live_tierlist": true,
+  "freeze_manifest_sha256": "f26c4d3bb8439166521bd51ce7748e894ba922422e80c0d4b4f84f66a0f8c5ee",
+  "panels": {
+    "C3": {
+      "panel_id": "C3",
+      "verdict": "PASS",
+      "seal_verification_passed": true,
+      "ballot_sha256": {
+        "rater_a": "7da1f2757dd6afc611daf7603fe5e22f4aa939885098771a9eabfcb4bb955459",
+        "rater_b": "4b8ec982b8c61b338d37e7df05fa465770b6c7f237c372d5d7b3b171867e8f8a"
+      },
+      "schema_errors": [],
+      "pair_agreement": {
+        "passed": 12,
+        "total": 12,
+        "threshold": ">= 10/12",
+        "pass": true
+      },
+      "directional_bias": {
+        "strictly_higher_a": 1,
+        "strictly_higher_b": 2,
+        "exact_ties": 9,
+        "threshold": "strictly_higher_a < 9 AND strictly_higher_b < 9",
+        "pass": true
+      },
+      "cases": [
+        {
+          "case_id": "TC3-01",
+          "name": "Mech Hangar",
+          "stratum": "straightforward",
+          "H_a": 20,
+          "band_a": "15-25",
+          "H_b": 20,
+          "band_b": "15-25",
+          "abs_delta_H": 0,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC3-02",
+          "name": "Haven of the Spirit Dragon",
+          "stratum": "straightforward",
+          "H_a": 25,
+          "band_a": "15-25",
+          "H_b": 25,
+          "band_b": "15-25",
+          "abs_delta_H": 0,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC3-03",
+          "name": "Hammerheim",
+          "stratum": "straightforward",
+          "H_a": 50,
+          "band_a": "45-55",
+          "H_b": 50,
+          "band_b": "45-55",
+          "abs_delta_H": 0,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC3-04",
+          "name": "Vec Townships",
+          "stratum": "straightforward",
+          "H_a": 40,
+          "band_a": "30-40",
+          "H_b": 35,
+          "band_b": "30-40",
+          "abs_delta_H": 5,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC3-05",
+          "name": "Country Roads",
+          "stratum": "conditional",
+          "H_a": 35,
+          "band_a": "30-40",
+          "H_b": 35,
+          "band_b": "30-40",
+          "abs_delta_H": 0,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC3-06",
+          "name": "Cori Mountain Monastery",
+          "stratum": "conditional",
+          "H_a": 55,
+          "band_a": "45-55",
+          "H_b": 55,
+          "band_b": "45-55",
+          "abs_delta_H": 0,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC3-07",
+          "name": "Witch's Cottage",
+          "stratum": "conditional",
+          "H_a": 35,
+          "band_a": "30-40",
+          "H_b": 40,
+          "band_b": "30-40",
+          "abs_delta_H": 5,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC3-08",
+          "name": "Fire Nation Palace",
+          "stratum": "conditional",
+          "H_a": 45,
+          "band_a": "45-55",
+          "H_b": 45,
+          "band_b": "45-55",
+          "abs_delta_H": 0,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC3-09",
+          "name": "Secret Passage",
+          "stratum": "timing_depletion",
+          "H_a": 50,
+          "band_a": "45-55",
+          "H_b": 55,
+          "band_b": "45-55",
+          "abs_delta_H": 5,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC3-10",
+          "name": "Ominous Asylum",
+          "stratum": "timing_depletion",
+          "H_a": 45,
+          "band_a": "45-55",
+          "H_b": 45,
+          "band_b": "45-55",
+          "abs_delta_H": 0,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC3-11",
+          "name": "Dwarven Ruins",
+          "stratum": "timing_depletion",
+          "H_a": 35,
+          "band_a": "30-40",
+          "H_b": 35,
+          "band_b": "30-40",
+          "abs_delta_H": 0,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC3-12",
+          "name": "Spectacle Summit",
+          "stratum": "timing_depletion",
+          "H_a": 50,
+          "band_a": "45-55",
+          "H_b": 50,
+          "band_b": "45-55",
+          "abs_delta_H": 0,
+          "same_band": true,
+          "pair_pass": true
+        }
+      ]
+    },
+    "C4": {
+      "panel_id": "C4",
+      "verdict": "PASS",
+      "seal_verification_passed": true,
+      "ballot_sha256": {
+        "rater_a": "204f74af75a73dfb1af15f437b874c1ccedc980f6b24bd72f64855c80f20ca96",
+        "rater_b": "366eb974ae1466bfe023db4243596f482bf16e465845d1f53d50e69be3ff0cf7"
+      },
+      "schema_errors": [],
+      "pair_agreement": {
+        "passed": 11,
+        "total": 12,
+        "threshold": ">= 10/12",
+        "pass": true
+      },
+      "directional_bias": {
+        "strictly_higher_a": 1,
+        "strictly_higher_b": 2,
+        "exact_ties": 9,
+        "threshold": "strictly_higher_a < 9 AND strictly_higher_b < 9",
+        "pass": true
+      },
+      "cases": [
+        {
+          "case_id": "TC4-01",
+          "name": "Nomad Stadium",
+          "stratum": "straightforward",
+          "H_a": 40,
+          "band_a": "30-40",
+          "H_b": 35,
+          "band_b": "30-40",
+          "abs_delta_H": 5,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC4-02",
+          "name": "Sunscorched Divide",
+          "stratum": "straightforward",
+          "H_a": 40,
+          "band_a": "30-40",
+          "H_b": 50,
+          "band_b": "45-55",
+          "abs_delta_H": 10,
+          "same_band": false,
+          "pair_pass": false
+        },
+        {
+          "case_id": "TC4-03",
+          "name": "Volrath's Stronghold",
+          "stratum": "straightforward",
+          "H_a": 25,
+          "band_a": "15-25",
+          "H_b": 25,
+          "band_b": "15-25",
+          "abs_delta_H": 0,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC4-04",
+          "name": "Stensia Bloodhall",
+          "stratum": "straightforward",
+          "H_a": 20,
+          "band_a": "15-25",
+          "H_b": 20,
+          "band_b": "15-25",
+          "abs_delta_H": 0,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC4-05",
+          "name": "Castle Embereth",
+          "stratum": "conditional",
+          "H_a": 45,
+          "band_a": "45-55",
+          "H_b": 45,
+          "band_b": "45-55",
+          "abs_delta_H": 0,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC4-06",
+          "name": "Blooming Marsh",
+          "stratum": "conditional",
+          "H_a": 65,
+          "band_a": "60-70",
+          "H_b": 65,
+          "band_b": "60-70",
+          "abs_delta_H": 0,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC4-07",
+          "name": "Ba Sing Se",
+          "stratum": "conditional",
+          "H_a": 50,
+          "band_a": "45-55",
+          "H_b": 55,
+          "band_b": "45-55",
+          "abs_delta_H": 5,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC4-08",
+          "name": "Blackcleave Cliffs",
+          "stratum": "conditional",
+          "H_a": 60,
+          "band_a": "60-70",
+          "H_b": 60,
+          "band_b": "60-70",
+          "abs_delta_H": 0,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC4-09",
+          "name": "Forgotten Cave",
+          "stratum": "timing_depletion",
+          "H_a": 45,
+          "band_a": "45-55",
+          "H_b": 45,
+          "band_b": "45-55",
+          "abs_delta_H": 0,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC4-10",
+          "name": "Fields of Strife",
+          "stratum": "timing_depletion",
+          "H_a": 45,
+          "band_a": "45-55",
+          "H_b": 45,
+          "band_b": "45-55",
+          "abs_delta_H": 0,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC4-11",
+          "name": "Prismari Campus",
+          "stratum": "timing_depletion",
+          "H_a": 50,
+          "band_a": "45-55",
+          "H_b": 50,
+          "band_b": "45-55",
+          "abs_delta_H": 0,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC4-12",
+          "name": "Barren Moor",
+          "stratum": "timing_depletion",
+          "H_a": 45,
+          "band_a": "45-55",
+          "H_b": 45,
+          "band_b": "45-55",
+          "abs_delta_H": 0,
+          "same_band": true,
+          "pair_pass": true
+        }
+      ]
+    }
+  },
+  "overall_verdict": "PASS",
+  "notes": "Two consecutive fresh unseen TAM direct-mana land calibration panels (C3=PASS 12/12, C4=PASS 11/12) passed all pre-registered v2.3 gates with 0 overlap against all 6,720 previously excluded cards (RC2, research-judgments.zip, #2358, C1, C2). Historical C1/C2 records remain untouched. No averaging, no gate lowering, no live tierlist activation."
+}

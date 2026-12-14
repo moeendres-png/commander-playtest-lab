@@ -1,0 +1,82 @@
+{
+  "schema_version": "tam-land-calibration-freeze-v2.3-1.0.0",
+  "frozen_date": "2026-12-14",
+  "tracking_issue": "#2108",
+  "deck": "TAM",
+  "table_context": {
+    "players": 6,
+    "bracket": 3,
+    "transferable_to_other_tables": false
+  },
+  "protocol_hashes_sha256": {
+    "base_protocol": "0c13a027f7a56acc85f219fbb27f08de2c1dd9b4af29109f16ca0c72d05d7c0e",
+    "v2_1_clarification": "606d6c859cd7d56cc56d5ba38097450c10d744b4c7f88c6f2411324b2c2d18b9",
+    "v2_3_calibration_anchors": "dc3d686de336be1a85883805660d6b69064a22966edd1b88b0d871b1717eb6e8"
+  },
+  "exclusion_proof": {
+    "excluded_universe_distinct_names": 6719,
+    "includes_prior_panels": [
+      "C1",
+      "C2"
+    ],
+    "overlap_c3_vs_excluded": 0,
+    "overlap_c4_vs_excluded": 0,
+    "overlap_c3_vs_c4": 0
+  },
+  "panels": {
+    "C3": {
+      "count": 12,
+      "strata_counts": {
+        "straightforward": 4,
+        "conditional": 4,
+        "timing_depletion": 4
+      },
+      "roster_names_sorted": [
+        "Cori Mountain Monastery",
+        "Country Roads",
+        "Dwarven Ruins",
+        "Fire Nation Palace",
+        "Hammerheim",
+        "Haven of the Spirit Dragon",
+        "Mech Hangar",
+        "Ominous Asylum",
+        "Secret Passage",
+        "Spectacle Summit",
+        "Vec Townships",
+        "Witch's Cottage"
+      ],
+      "packet_sha256": {
+        "rater_a": "2f166f33215633feb63758ef03e2f8385329873affbeb14164f950334d1d3c4f",
+        "rater_b": "2e2a4cc67e33577c3f3f1df877da9c988bcd5f60303ce7496cc30f03d628afcf"
+      },
+      "order_differs": true
+    },
+    "C4": {
+      "count": 12,
+      "strata_counts": {
+        "straightforward": 4,
+        "conditional": 4,
+        "timing_depletion": 4
+      },
+      "roster_names_sorted": [
+        "Ba Sing Se",
+        "Barren Moor",
+        "Blackcleave Cliffs",
+        "Blooming Marsh",
+        "Castle Embereth",
+        "Fields of Strife",
+        "Forgotten Cave",
+        "Nomad Stadium",
+        "Prismari Campus",
+        "Stensia Bloodhall",
+        "Sunscorched Divide",
+        "Volrath's Stronghold"
+      ],
+      "packet_sha256": {
+        "rater_a": "fe3d0f50e5bd86d43f6cdfe885d4a216cfd0384a576e4a894eba273217de42c3",
+        "rater_b": "b6062afdc22c2fd5b1c9d865c293295e54f0194f220f37ce2988cb8249023990"
+      },
+      "order_differs": true
+    }
+  }
+}
