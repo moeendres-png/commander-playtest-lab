@@ -179,6 +179,15 @@ if (typeof document !== 'undefined') {
   let rows = [];
   let page = 0;
   let generation = 0;
+  let canonicalSource = null;
+  let canonicalVerified = false;
+  let resumeCanonical = false;
+
+  function discardCanonical() {
+    canonicalSource = null;
+    canonicalVerified = false;
+    resumeCanonical = false;
+  }
 
   function clear(message = 'Keine Datei geöffnet.') {
     generation += 1;
@@ -296,7 +305,7 @@ if (typeof document !== 'undefined') {
     for (const id of ['next', 'next-bottom']) document.getElementById(id).disabled = page >= pages - 1;
   }
 
-  async function load(files, fragment = '') {
+  async function load(files, fragment = '', canonical = false) {
     clear('Dateien werden lokal geprüft …');
     const current = generation;
     if (!files.length) return clear();
@@ -315,8 +324,12 @@ if (typeof document !== 'undefined') {
       }
       show(both ? loaded[idea ? idea.deck : 'tam'] : loaded, both || files.length === 3);
       if (idea && !idea.rows.length) status.textContent += ' · Beispielpaar nicht eindeutig verfügbar.';
+      if (canonical) canonicalVerified = true;
     } catch (error) {
-      if (current === generation) clear(`Datei nicht geöffnet: ${error.message}`);
+      if (current === generation) {
+        if (canonical) discardCanonical();
+        clear(`Datei nicht geöffnet: ${error.message}`);
+      }
     }
   }
 
@@ -358,8 +371,17 @@ if (typeof document !== 'undefined') {
     scope.focus();
   });
 
-  input.addEventListener('change', () => { const files = Array.from(input.files || []); input.value = ''; void load(files); });
-  document.getElementById('clear').addEventListener('click', () => { input.value = ''; clear(); });
+  input.addEventListener('change', () => {
+    const files = Array.from(input.files || []);
+    input.value = '';
+    discardCanonical();
+    void load(files);
+  });
+  document.getElementById('clear').addEventListener('click', () => {
+    input.value = '';
+    discardCanonical();
+    clear();
+  });
   search.addEventListener('input', () => { page = 0; render(); });
   roleFilter.addEventListener('change', () => { page = 0; render(); });
   reviewFilter.addEventListener('change', () => { page = 0; render(); });
@@ -378,22 +400,41 @@ if (typeof document !== 'undefined') {
   for (const [id, delta] of [['previous', -1], ['previous-bottom', -1], ['next', 1], ['next-bottom', 1]]) {
     document.getElementById(id).addEventListener('click', () => turnPage(delta, changePage, pageStatus));
   }
-  window.addEventListener('pagehide', () => { clear('Ansicht geschlossen; Arbeitsspeicher geleert.'); input.value = ''; });
+  window.addEventListener('pagehide', event => {
+    const keepCanonical = event.persisted && canonicalVerified;
+    if (!keepCanonical) discardCanonical();
+    resumeCanonical = keepCanonical;
+    clear('Ansicht geschlossen; Vergleich geleert.');
+    input.value = '';
+  });
+  window.addEventListener('pageshow', event => {
+    if (!event.persisted || !resumeCanonical) return;
+    resumeCanonical = false;
+    loadCanonical();
+  });
+
+  function loadCanonical() {
+    try {
+      if (!canonicalSource || canonicalSource.length !== 4 * Math.ceil(BUNDLE_SIZE / 3)) throw new Error();
+      const raw = atob(canonicalSource);
+      if (raw.length !== BUNDLE_SIZE) throw new Error();
+      const bytes = new Uint8Array(raw.length);
+      try {
+        for (let i = 0; i < bytes.length; i++) bytes[i] = raw.charCodeAt(i);
+        void load([new File([bytes], 'CPL-Karten.jsonl')], window.location.hash, true);
+      } finally { bytes.fill(0); }
+    } catch {
+      discardCanonical();
+      clear('Mitgelieferte Daten fehlen oder sind ungültig. Bitte lokal eine geprüfte Kartendatei auswählen.');
+    }
+  }
+
   input.disabled = false;
   const snapshot = document.getElementById('canonical-data');
   if (snapshot) {
-    const encoded = snapshot.content.textContent;
+    // Only the inert, shipped public payload can survive a persisted navigation.
+    canonicalSource = snapshot.content.textContent;
     snapshot.remove();
-    try {
-      if (!encoded || encoded.length !== 4 * Math.ceil(BUNDLE_SIZE / 3)) throw new Error();
-      const raw = atob(encoded);
-      if (raw.length !== BUNDLE_SIZE) throw new Error();
-      const bytes = new Uint8Array(raw.length);
-      for (let i = 0; i < bytes.length; i++) bytes[i] = raw.charCodeAt(i);
-      void load([new File([bytes], 'CPL-Karten.jsonl')], window.location.hash);
-      bytes.fill(0);
-    } catch {
-      clear('Mitgelieferte Daten fehlen oder sind ungültig. Bitte lokal eine geprüfte Kartendatei auswählen.');
-    }
+    loadCanonical();
   }
 }
