@@ -1409,7 +1409,10 @@ const StudioTamAbilities = (() => {
       h("header", {class: "tam-finder-head"},
         h("div", {}, title, variantLabel,
           discovery ? h("a", {href: "curated_view/index.html", target: "_blank", rel: "noopener noreferrer"},
-            copy("Local research · read only ↗", "Lokale Forschung · nur lesen ↗")) : null),
+            copy("Local research · read only ↗", "Lokale Forschung · nur lesen ↗")) : null,
+          discovery ? " · " : null,
+          discovery ? h("a", {href: "theme_sources.html#tam", target: "_blank", rel: "noopener noreferrer"},
+            copy("Deck ideas · sources ↗", "Deckideen · Quellen ↗")) : null),
         h("div", {class: "tam-finder-actions"}, shortlist?.opener, close)),
       tabs, draftStatus, decisionSlot, abilityShortlistSlot, abilities, discovery?.panel, deckCheck, provisional?.panel, ratingImport?.panel);
     box.className = discovery ? "plain tam-finder-box" : "plain";
