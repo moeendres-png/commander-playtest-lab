@@ -514,8 +514,8 @@ const StudioTamPayability = (() => {
               disabled: disabled ? true : null}, text))));
       if (!outputOnly) body.replaceChildren(...[
         h("p", {class: "note"}, copy(
-          "Up to two scenario cards plus assumed basics. Available and untapped unless marked. No unmodelled effects. Hypothetical mana payment only, not a full board, legality or probability check.",
-          "Bis zu zwei Szenariokarten plus angenommene Standardländer. Verfügbar und ungetappt, außer markiert. Keine unmodellierten Effekte. Nur hypothetische Manazahlung, keine Prüfung des ganzen Boards, der Spiellegalität oder Wahrscheinlichkeit.")),
+          `Selected scenario cards plus assumed basics (up to ${MAX_RESOURCES} active sources in total). Available and untapped unless marked. No unmodelled effects. Hypothetical mana payment only, not a full board, legality or probability check.`,
+          `Gewählte Szenariokarten plus angenommene Standardländer (insgesamt bis zu ${MAX_RESOURCES} aktive Quellen). Verfügbar und ungetappt, außer markiert. Keine unmodellierten Effekte. Nur hypothetische Manazahlung, keine Prüfung des ganzen Boards, der Spiellegalität oder Wahrscheinlichkeit.`)),
         walkerGoal ? h("p", {class: "note"}, copy(
           "The planeswalker you cast is not a mana source. For both costs together, count only mana available before casting, not abilities after it resolves.",
           "Der gewirkte Planeswalker ist keine Manaquelle. Auch für beide Kosten zusammen zählt nur Mana vor dem Wirken, nicht seine Fähigkeiten nach der Verrechnung.")) : null,
@@ -598,5 +598,5 @@ const StudioTamPayability = (() => {
     return {details, refresh: draw, reset, state};
   }
 
-  return {check, parseCost, mountSection};
+  return {check, parseCost, mountSection, MAX_RESOURCES};
 })();
