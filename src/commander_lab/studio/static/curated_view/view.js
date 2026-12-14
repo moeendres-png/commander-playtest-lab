@@ -146,8 +146,17 @@ function jumpToComparison(event, count) {
   count.scrollIntoView({ block: 'start' });
 }
 
+// Only named examples in the bundled snapshot, never arbitrary IDs or manual imports.
+function sourcePair(fragment, bundle) {
+  const deck = fragment === '#idea-tam' ? 'tam' : fragment === '#idea-chulane' ? 'chulane' : null;
+  if (!deck) return null;
+  const names = deck === 'tam' ? ['Arcane Signet', 'Farseek'] : ['Lotus Cobra', 'Tireless Provisioner'];
+  const pair = names.map(name => bundle[deck].filter(row => row.deck === deck && row.name === name));
+  return { deck, rows: pair.every(matches => matches.length === 1) ? pair.flat() : [] };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { coverage, readBundle, jumpToComparison, turnPage, overlayRows, readSelection, ALLOWED, isAllowedDigest, parseRows, filterRows, pageRows };
+  module.exports = { sourcePair, coverage, readBundle, jumpToComparison, turnPage, overlayRows, readSelection, ALLOWED, isAllowedDigest, parseRows, filterRows, pageRows };
 }
 
 if (typeof document !== 'undefined') {
@@ -287,7 +296,7 @@ if (typeof document !== 'undefined') {
     for (const id of ['next', 'next-bottom']) document.getElementById(id).disabled = page >= pages - 1;
   }
 
-  async function load(files) {
+  async function load(files, fragment = '') {
     clear('Dateien werden lokal geprüft …');
     const current = generation;
     if (!files.length) return clear();
@@ -299,7 +308,13 @@ if (typeof document !== 'undefined') {
         bundle = loaded;
         switcher.hidden = false;
       }
-      show(both ? loaded.tam : loaded, both || files.length === 3);
+      const idea = both && sourcePair(fragment, loaded);
+      if (idea) {
+        scope.value = idea.deck;
+        for (const row of idea.rows) selected.add(row);
+      }
+      show(both ? loaded[idea ? idea.deck : 'tam'] : loaded, both || files.length === 3);
+      if (idea && !idea.rows.length) status.textContent += ' · Beispielpaar nicht eindeutig verfügbar.';
     } catch (error) {
       if (current === generation) clear(`Datei nicht geöffnet: ${error.message}`);
     }
@@ -375,7 +390,7 @@ if (typeof document !== 'undefined') {
       if (raw.length !== BUNDLE_SIZE) throw new Error();
       const bytes = new Uint8Array(raw.length);
       for (let i = 0; i < bytes.length; i++) bytes[i] = raw.charCodeAt(i);
-      void load([new File([bytes], 'CPL-Karten.jsonl')]);
+      void load([new File([bytes], 'CPL-Karten.jsonl')], window.location.hash);
       bytes.fill(0);
     } catch {
       clear('Mitgelieferte Daten fehlen oder sind ungültig. Bitte lokal eine geprüfte Kartendatei auswählen.');

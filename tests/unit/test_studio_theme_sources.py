@@ -12,6 +12,7 @@ class _ThemeMarkup(HTMLParser):
     def __init__(self) -> None:
         super().__init__()
         self.sources: list[tuple[str, str, str]] = []
+        self.comparisons: list[tuple[str, str]] = []
         self.section = ""
         self.date = ""
         self.scripts: list[str] = []
@@ -29,7 +30,10 @@ class _ThemeMarkup(HTMLParser):
         if tag == "a" and not fields["href"].startswith("#"):
             assert fields["target"] == "_blank"
             assert {"noopener", "noreferrer"} <= set(fields["rel"].split())
-            self.sources.append((self.section, self.date, fields["href"]))
+            if fields["href"].startswith("curated_view/index.html#"):
+                self.comparisons.append((self.section, fields["href"]))
+            else:
+                self.sources.append((self.section, self.date, fields["href"]))
         assert tag not in {"form", "iframe", "img", "object", "embed"}
 
 
@@ -38,6 +42,11 @@ def test_archived_theme_sources_are_dated_and_read_only() -> None:
     reader = _ThemeMarkup()
     reader.feed(page)
     assert reader.scripts == ["workspace_locale.js"]
+    assert reader.comparisons == [
+        ("chulane", "curated_view/index.html#idea-chulane"),
+        ("tam", "curated_view/index.html#idea-tam"),
+    ]
+    assert "B3 mit sechs Spielern" in page and "weder ein Budgetpreis" in page
     assert reader.sources == [
         ("chulane", "2026-04-26", "https://archidekt.com/decks/4359945"),
         (
