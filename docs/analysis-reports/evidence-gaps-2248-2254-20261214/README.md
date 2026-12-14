@@ -50,6 +50,8 @@ references, not cohort members. No measured zero was found.
 | Archidekt composition/non-combo screen | 49 | 13 | 1 | B4/B5 thin; primary-plan prose unattested |
 | EDHREC aggregate | 763 | 697 | 232 | category-capped, decktype-unfiltered, combo included |
 | Playgroup card slice | not displayed | not displayed | not displayed | no public card endpoint/filter |
+| Tournament context | — | — | 83 entries / 81 tournaments | repeat pilots and primary-loop separation unresolved |
+| Other discovery | — | DeckCheck AI leads; EDHTuner aggregate 6 | EDHTuner aggregate 2 | no author plan/ID dedupe |
 | HOLD ledger leads | 104 rows | 50 rows | 3 rows | not admitted; see register deck rows |
 
 The HOLD ledger has 245 rows and 122 rows marked confirmed, but seven
