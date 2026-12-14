@@ -18,3 +18,9 @@ dt { font-weight: 600 }
   dd { border: 0 }
   section, article { padding: .8rem }
 }
+#compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .75rem }
+#compare article { min-width: 0; background: #f3f6f5; margin-top: 0; padding: .8rem }
+.filters label { grid-template-columns: minmax(0, 1fr); max-width: 100% }
+select { width: 100% }
+details { margin-top: .75rem }
+summary { cursor: pointer; color: #006456 }

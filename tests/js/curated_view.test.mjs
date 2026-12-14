@@ -55,3 +55,29 @@ test('records H, B3, six-player and provisional limits visibly', () => {
   assert.match(html, /6 Spieler/);
   assert.match(html, /keine Rangliste|keine Gesamtwertung/i);
 });
+
+test('rejects mixed, incomplete, duplicate, oversized and modified snapshots', async () => {
+  const file = name => ({name, size: 2, arrayBuffer: async () => new Uint8Array([0, 1]).buffer});
+  const base = file('tam.jsonl');
+  for (const files of [[], [base, base], [base, file('chulane.jsonl')],
+    [base, file('judgments.jsonl')], [file('judgments.delta.jsonl')]]) {
+    await assert.rejects(core.readSelection(files), /Deckdatei/);
+  }
+  await assert.rejects(core.readSelection([{...base, size: 4 * 1024 * 1024}]), /groß/);
+  await assert.rejects(core.readSelection([base]), /SHA-256/);
+});
+
+test('partial overlay binds deck, ID and exact name; HOLD never carries the old H', () => {
+  const a = {deck: 'tam', oracle_id: 'a', name: 'A', review: 'single', h_working: 85};
+  const b = {...a, oracle_id: 'b', name: 'B'};
+  const hold = {...a, review: 'single', status: 'HOLD', h_working: null};
+  const otherDeck = {...b, deck: 'chulane', review: 'reviewed'};
+  const rows = core.overlayRows([a, b], [otherDeck, hold]);
+  assert.deepEqual(rows, [hold, b]);
+  assert.equal(a.h_working, 85);
+  assert.deepEqual(core.filterRows(rows, {review: 'hold'}), [hold]);
+  assert.deepEqual(core.filterRows(rows, {review: 'single'}), rows);
+  assert.deepEqual(core.filterRows(rows, {review: 'reviewed'}), []);
+  assert.throws(() => core.overlayRows([a], [{...hold, name: 'B'}]), /identität/);
+  assert.throws(() => core.overlayRows([{...a, review: 'reviewed'}], [hold]), /identität/);
+});

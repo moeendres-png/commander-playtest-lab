@@ -35,3 +35,21 @@ For the 2026-12-13 rc2 projection, extract the two JSONL files from
 If direct file viewing is unavailable, run `python -m http.server 8760 --bind 127.0.0.1`
 inside this viewer directory and open http://127.0.0.1:8760/ locally.
 Keep the JSONL files outside the served directory.
+
+## Optional Partial V2 research decisions (Refs #2108)
+
+Keep both files below beside the extracted RC2 files **outside** this viewer.
+Select one RC2 deck file and both additions together in one file picker.
+One deck alone opens the older RC2 snapshot, labelled as such; an incomplete
+update fails closed. These are exact snapshots, not floating branch links:
+
+* [judgments.jsonl](https://raw.githubusercontent.com/moeendres-png/commander-playtest-lab/195b0713dfd284579105d753bb3d2933c911ac43/data/research/tam-chulane-option-a-20261213/partial-v1/judgments.jsonl) — SHA-256 `10d35c07c8e1f9ab9155769a1f40db0e20e8e6c8eef0dfd813d4355aaf78ca5b`
+* [judgments.delta.jsonl](https://raw.githubusercontent.com/moeendres-png/commander-playtest-lab/72a6ed2b627b83f2f13ddd6d1ba1331c34c91dec/data/research/tam-chulane-option-a-20261213/partial-v2/judgments.delta.jsonl) — SHA-256 `0ed2c297d2cfcc94d9695e35690d5bbc582600cdc614b3d557ebc6707e114609`
+
+The 12 delta rows replace the matching lines in the 294-row freeze, keeping
+its order (joined SHA-256 `d58a00ea41dda214ba56c2e0ec6230ae1fffc46dbaa022a9ba8f6df4c5e0069a`).
+Only matching deck + Oracle ID + name single judgments are replaced, as entire
+records. One unresolved Chulane HOLD has no displayed H. Expected reviewed:
+Tam 692/1,649; Chulane 620/5,660. Select up to four records per deck for a
+temporary comparison. Switching files clears the selection. This viewer does
+not populate Studio or turn usage, ownership, price or fit into judgments.
