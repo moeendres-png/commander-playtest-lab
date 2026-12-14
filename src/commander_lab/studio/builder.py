@@ -1457,6 +1457,31 @@ def _resolve_scryfall_card_row(db: sqlite3.Connection, card_id: str) -> sqlite3.
     return row
 
 
+def checked_detail_row(
+    db: sqlite3.Connection, card_id: str, *, for_swap: bool = False
+) -> sqlite3.Row:
+    """Read the panel's original columns first, then the exact unmaterialized Finder key."""
+    cursor = db.cursor()
+    cursor.row_factory = sqlite3.Row
+    query = (
+        "SELECT oracle_id, mana_value FROM card_fact WHERE card_id = ?"
+        if for_swap
+        else "SELECT oracle_id, oracle_name, type_line FROM card WHERE card_id = ?"
+    )
+    row: sqlite3.Row | None = cursor.execute(query, (card_id,)).fetchone()
+    if row is None and card_id.startswith("scryfall:"):
+        row = cursor.execute(
+            "SELECT oracle_id, name AS oracle_name, type_line, mana_value "
+            "FROM scryfall_card WHERE oracle_id = ?",
+            (card_id.removeprefix("scryfall:"),),
+        ).fetchone()
+    if row is None or (
+        card_id.startswith("scryfall:") and card_id.removeprefix("scryfall:") != row["oracle_id"]
+    ):
+        raise KeyError(card_id)
+    return row
+
+
 def card_cooccurrence(
     store: StudioStore,
     card_id: str,
