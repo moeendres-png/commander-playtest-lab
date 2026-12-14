@@ -508,7 +508,7 @@ const StudioWorkbench = (() => {
   }
 
   function onKey(event) {
-    if (event.defaultPrevented || byId("wb-tools-dialog")?.open) return;
+    if (event.defaultPrevented || byId("wb-tools-dialog")?.open || byId("draft-review")?.open) return;
     const typing = isTyping(document.activeElement);
     const modalOpen = byId("modal") && !byId("modal").hidden;
     // The shortcut sheet is modal: Escape closes only it, every other shortcut waits.
@@ -573,7 +573,7 @@ const StudioWorkbench = (() => {
   return {
     MODES, MODE_NAMES, TAB_INFO, IDENTITY_HEX,
     routeGroups, normalizeMode, identityLetters, identityHex, identityGradient, identityLabel, clampDeckWidth, rankActions,
-    setup, setMode, getMode, applyIdentity, decorateTabs, actions, openHelp, closeHelp,
+    setup, setMode, getMode, goToView, applyIdentity, decorateTabs, actions, openHelp, closeHelp,
   };
 })();
 

@@ -1,0 +1,68 @@
+/* BUILD only. Keep the two independent filters next to the results they affect. */
+body.build-studio #finder-focus {
+  flex: none;
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(110deg, var(--accent-soft), transparent 68%), var(--panel);
+}
+body.build-studio #finder-focus :is(.focus-row, .focus-line, .focus-group) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-3);
+}
+body.build-studio #finder-focus .focus-group {
+  gap: var(--sp-1);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: var(--radius-2);
+  padding: 3px;
+}
+body.build-studio #finder-focus button {
+  min-height: 32px;
+  padding: var(--sp-1) var(--sp-2);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-1);
+  color: var(--text);
+  font-size: var(--fs-m);
+  font-weight: 580;
+}
+body.build-studio #finder-focus button:hover {
+  border-color: var(--line-strong);
+  background: var(--panel2);
+}
+body.build-studio #finder-focus button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 700;
+}
+body.build-studio #finder-focus :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+body.build-studio #finder-focus .focus-count {
+  display: inline-block;
+  margin-inline-start: var(--sp-1);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-s);
+}
+body.build-studio #finder-focus a {
+  margin-inline-start: auto;
+  font-size: var(--fs-m);
+  color: var(--focus);
+}
+body.build-studio #finder-focus .focus-line {
+  color: var(--muted);
+  font-size: var(--fs-m);
+  margin-top: var(--sp-2);
+}
+body.build-studio #finder-focus .focus-summary {
+  font-weight: 600;
+  color: var(--text);
+}
+@media (max-width: 1000px) {
+  body.build-studio #finder-focus { padding: var(--sp-2); }
+  body.build-studio #finder-focus a { margin-inline-start: 0; }
+  body.build-studio #finder-focus .focus-advice { display: none; }
+}
