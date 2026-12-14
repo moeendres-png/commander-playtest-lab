@@ -135,3 +135,21 @@ test('explicit compare jump focuses the status without changing the document fra
   assert.deepEqual(events, ['prevent', true, 'start']);
   assert.match(html, /id="count" role="status" tabindex="-1"/);
 });
+
+test('coverage partitions by actual review state without counting HOLD twice', () => {
+  const rows = [
+    { review: 'reviewed', h_working: 65 },
+    { review: 'single', h_working: 0 },
+    { review: 'single', status: 'HOLD', h_working: null },
+  ];
+  assert.deepEqual(core.coverage(rows), { all: 3, reviewed: 1, scored: 1, hold: 1 });
+  assert.deepEqual(core.filterRows(rows, { review: 'scored' }), [rows[1]]);
+  assert.deepEqual(core.filterRows(rows, { review: 'hold' }), [rows[2]]);
+});
+
+test('a combined file is strictly length- and digest-bound', async () => {
+  await assert.rejects(core.readBundle({ size: 10 }), /Unvollständige/);
+  const bytes = new Uint8Array(3375510).fill(1);
+  await assert.rejects(core.readBundle({ size: bytes.length, arrayBuffer: async () => bytes.buffer }), /SHA-256/);
+  assert.ok(bytes.every(value => value === 0));
+});
