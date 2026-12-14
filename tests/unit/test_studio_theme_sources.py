@@ -55,7 +55,11 @@ def test_archived_theme_sources_are_dated_and_read_only() -> None:
             "https://www.nerdleagues.com/blog/tam-the-possibility-edh-deck-guide",
         ),
         ("tam", "2026-11-19", "https://decks.foiltilt.com/treaty-violation/"),
+        ("tam", "2026-10-12", "https://draftsim.com/tam-the-possibility-edh-deck/"),
     ]
+    assert "Author-reported B3" in page and "B3 laut Autor" in page
+    assert "archived 2026-12-11" in page and "archiviert am 11.12.2026" in page
+    assert "Both B4 references" in page and "Beide B4-Referenzen" in page
     assert "EDHREC B4 variant" in page and "kein bestätigtes Autoren-Bracket" in page
     assert "B5 remains unresolved" in page and "B5 bleibt hier ungeklärt" in page
     assert "Author intent is unverified" in page and "nicht verifiziert" in page
