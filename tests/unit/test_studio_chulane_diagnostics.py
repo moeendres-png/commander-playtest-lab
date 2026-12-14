@@ -51,9 +51,10 @@ CREATE TABLE scryfall_card (
     type_line TEXT, oracle_text TEXT, color_identity TEXT NOT NULL DEFAULT '',
     commander_legality TEXT NOT NULL DEFAULT 'legal', produced_mana TEXT,
     game_changer INTEGER);
+CREATE TABLE card_mark (card_id TEXT PRIMARY KEY, excluded INTEGER NOT NULL);
 CREATE TABLE inventory (
     card_id TEXT PRIMARY KEY, available_lower_bound INTEGER NOT NULL,
-    reserved INTEGER NOT NULL DEFAULT 0);
+    reserved INTEGER NOT NULL DEFAULT 0, owned_lower_bound INTEGER NOT NULL DEFAULT 99);
 CREATE TABLE card_role (oracle_id TEXT NOT NULL, role TEXT NOT NULL,
     source_id TEXT NOT NULL DEFAULT 'fixture', PRIMARY KEY (oracle_id, role));
 CREATE TABLE rating_fixture (card_id TEXT PRIMARY KEY, score REAL);
@@ -265,7 +266,7 @@ def _make_store(tmp_path: Path, *, extra_unresolved: bool = False) -> Path:
             "game_changer) VALUES (?,?,?,?,?,?,?,?,?,0)",
             (oracle_id, name, name, cost, mv, type_line, text, identity, produced),
         )
-        db.execute("INSERT INTO inventory VALUES (?, 99, 0)", (card_id,))
+        db.execute("INSERT INTO inventory VALUES (?, 99, 0, 99)", (card_id,))
         db.execute("INSERT INTO rating_fixture VALUES (?, 50.0)", (card_id,))
         db.execute("INSERT INTO usage_fixture VALUES (?, 0.5)", (card_id,))
         db.execute("INSERT INTO simulation_fixture VALUES (?, 0.5)", (card_id,))
@@ -462,6 +463,7 @@ def test_isolation_from_rating_usage_simulation(tmp_path: Path) -> None:
         "mana",
         "numbers",
         "engine",
+        "ramp_options",
         "protection",
         "recovery",
         "table_sizes",
@@ -1100,3 +1102,66 @@ def test_draw_mechanisms_bind_effect_and_cap_to_same_ability(
         "draw_once_per_turn": 1 + int(capped),
         "creature_etb_draw": int(etb),
     }
+
+
+def test_manual_land_search_requires_exact_owned_legality_and_direct_witness(
+    tmp_path: Path,
+) -> None:
+    folder = _make_store(tmp_path)
+    path = folder / "studio.sqlite3"
+    db = sqlite3.connect(path)
+    db.execute("UPDATE card SET is_basic_land=1 WHERE card_id='filler'")
+    db.execute("UPDATE scryfall_card SET type_line='Creature' WHERE oracle_id='oracle-ramp_bf'")
+    text = "Sacrifice this creature: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle."
+    db.execute("UPDATE scryfall_card SET oracle_text=? WHERE oracle_id='oracle-ramp_bf'", (text,))
+    for cid in (
+        "good",
+        "reserved",
+        "red",
+        "banned",
+        "unknown",
+        "marked",
+        "alias",
+        "token_only",
+        "gift",
+        "second",
+        "not_owned",
+    ):
+        db.execute(
+            "INSERT INTO card VALUES (?, ?, ?, 'G', '{G}', 1, 'Creature', ?, 0, 1, 'fixture')",
+            (cid, "id-" + cid, cid, text),
+        )
+        db.execute("INSERT INTO inventory VALUES (?,1,0,1)", (cid,))
+        db.execute(
+            "INSERT INTO scryfall_card (oracle_id,name,front_name,type_line,oracle_text,color_identity) VALUES (?, ?, ?, 'Creature', ?, 'G')",
+            ("id-" + cid, cid, cid, text),
+        )
+    db.execute("UPDATE card SET oracle_id='oracle-ramp_bf' WHERE card_id='alias'")
+    db.execute("UPDATE card SET oracle_id=NULL WHERE card_id='unknown'")
+    db.execute("UPDATE inventory SET available_lower_bound=0,reserved=1 WHERE card_id='reserved'")
+    db.execute("UPDATE inventory SET owned_lower_bound=0 WHERE card_id='not_owned'")
+    db.execute("UPDATE scryfall_card SET color_identity='R' WHERE oracle_id='id-red'")
+    db.execute("UPDATE scryfall_card SET commander_legality='banned' WHERE oracle_id='id-banned'")
+    db.execute(
+        "UPDATE scryfall_card SET oracle_text=? WHERE oracle_id='id-token_only'",
+        ("Create a token. (" + text + ")",),
+    )
+    db.execute(
+        "UPDATE scryfall_card SET oracle_text=? WHERE oracle_id='id-gift'",
+        (text.replace("tapped", "tapped under an opponent's control"),),
+    )
+    db.execute("UPDATE card SET oracle_id='id-good' WHERE card_id='second'")
+    db.execute("INSERT INTO card_mark VALUES ('marked',1)")
+    db.commit()
+    db.close()
+    before = path.read_bytes()
+    options = diag.diagnose(folder, _revision())["ramp_options"]
+    assert isinstance(options, dict)
+    assert [c["card_id"] for c in options["sources"]] == ["ramp_bf"]
+    assert [c["card_id"] for c in options["options"]] == ["good"]
+    assert path.read_bytes() == before
+    db = sqlite3.connect(path)
+    db.execute("UPDATE inventory SET available_lower_bound=0 WHERE card_id='ramp_bf'")
+    db.commit()
+    db.close()
+    assert diag.diagnose(folder, _revision())["ramp_options"] is None
