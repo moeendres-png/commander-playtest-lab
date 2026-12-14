@@ -67,21 +67,89 @@ const StudioChulaneDiagnostics = (() => {
       return h("details", {}, h("summary", {}, title), ...children);
     }
 
-    function render(root, payload) {
-      const coverage = payload.coverage || {};
-      const mana = payload.mana || {};
-      const exportButton = h("button", {
+    // Only saved branch heads are accepted as A by the exact-list reader.
+    // B remains the open revision or confirmed draft, bound to its content hash.
+    function comparison(current) {
+      let generation = 0;
+      const status = h("p", { role: "status" });
+      const result = h("div", {});
+      const pick = h("select", {
+        id: "chulane-baseline",
+        onchange: async () => {
+          const ticket = ++generation;
+          const base = choices.get(pick.value);
+          result.replaceChildren();
+          status.textContent = "";
+          if (!base || !stillCurrent()) return;
+          const target = { ...requested, expected_hash: current.deck_hash };
+          status.textContent = copy("Comparing …", "Vergleich läuft …");
+          try {
+            const pair = await api("/api/chulane-diagnostics", "POST", { ...base, compare: target });
+            if (!stillCurrent() || ticket !== generation) return;
+            const other = pair.compare;
+            if (!/^[a-f0-9]{64}$/.test(current.deck_hash) || !sameScope(pair.scope, base) || !sameScope(other?.scope, target)
+                || other.deck_hash !== current.deck_hash || !/^[a-f0-9]{64}$/.test(pair.deck_hash)
+                || !Array.isArray(other.slot_deltas) || typeof other.identical !== "boolean") {
+              throw new Error("comparison mismatch");
+            }
+            const rows = other.slot_deltas.map((row) => h("li", {},
+              `${row.name || row.card_id} (${row.zone}): ${value(row.quantity_a)} → ${value(row.quantity_b)}`));
+            status.textContent = other.identical ? copy("Identical lists", "Identische Listen")
+              : copy("Changed slots: ", "Geänderte Plätze: ") + rows.length;
+            result.replaceChildren(
+              h("p", { class: "muted" },
+                `A: ${base.branch} · ${pair.deck_hash.slice(0, 12)} → B: ${target.branch} · ${other.deck_hash.slice(0, 12)}`),
+              h("p", {}, copy("Resolved copies", "Zugeordnete Kopien") + ": "
+                + [pair, other].map(({ coverage }) =>
+                  `${value(coverage?.resolved_copies)} / ${value(coverage?.total_copies)}`).join(" → ")),
+              h("ul", {}, rows),
+              download(pair, "chulane-comparison.json", copy("Export A/B JSON (private)", "A/B-JSON exportieren (privat)")));
+          } catch {
+            if (stillCurrent() && ticket === generation) {
+              status.textContent = copy("Comparison unavailable. Reload the variant.",
+                "Vergleich nicht verfügbar. Variante neu laden.");
+            }
+          }
+        },
+      }, h("option", { value: "" }, copy("Choose a saved variant …", "Gespeicherte Variante wählen …")));
+      const choices = new Map();
+      // Use BUILD's already loaded branch inventory. GET /api/decks can
+      // prepare the store; the diagnostic path must remain strictly read-only.
+      // The exact reader rejects moved heads and stale draft stamps.
+      const decks = typeof state === "undefined" ? [] : state.decks;
+      const deck = decks?.find((item) => item.deck_id === requested.deck_id);
+      for (const { branch, revision_id } of deck?.branches || []) {
+        const base = { kind: "revision", deck_id: requested.deck_id, branch, revision_id };
+        if (!branch || !revision_id || sameScope(base, requested)) continue;
+        const key = String(choices.size);
+        choices.set(key, base);
+        pick.append(h("option", { value: key }, `${branch} · ${revision_id.slice(0, 16)}`));
+      }
+      if (!choices.size) return h("p", { class: "muted" },
+        copy("Save another variant to compare.", "Zum Vergleichen eine weitere Variante speichern."));
+      return h("div", {},
+        h("label", {}, copy("A: saved revision · B: open list", "A: gespeicherter Stand · B: offene Liste"), pick),
+        status, result);
+    }
+
+    function download(payload, filename, label) {
+      return h("button", {
         type: "button", class: "small",
         onclick: () => {
           const blob = new Blob([JSON.stringify(payload, null, 2)],
             { type: "application/json" });
           const link = document.createElement("a");
           link.href = URL.createObjectURL(blob);
-          link.download = "chulane-diagnostics.json";
+          link.download = filename;
           link.click();
           URL.revokeObjectURL(link.href);
         },
-      }, copy("Export diagnostics JSON (private)", "Diagnostik-JSON exportieren (privat)"));
+      }, label);
+    }
+
+    function render(root, payload) {
+      const coverage = payload.coverage || {};
+      const mana = payload.mana || {};
       const engineRows = (payload.engine || []).map((row) => details(
         `${german ? row.label_de : row.label_en}: ${value(row.positive_copies)} / ${value(row.total_copies)}`
         + ` (${copy("assessed", "geprüft")} ${value(row.assessed_copies)})`,
@@ -132,6 +200,7 @@ const StudioChulaneDiagnostics = (() => {
           + (coverage.complete ? "" : ` — ${copy("incomplete, dependent totals unknown",
             "unvollständig, abhängige Summen unbekannt")}`)),
         h("p", { class: "muted" }, `deck_hash ${value(payload.deck_hash)}`),
+        comparison(payload),
         details(copy("Mana (exact, lands only)", "Mana (exakt, nur Länder)"),
           h("p", {}, `${copy("Lands", "Länder")}: ${value(mana.lands)} · `
             + `${copy("nonland", "Nichtland")}: ${value(mana.nonland)}`),
@@ -160,7 +229,8 @@ const StudioChulaneDiagnostics = (() => {
           h("ul", {}, (payload.hints || []).slice(0, 80).map((hint) =>
             h("li", {}, `${hint.name} ×${hint.quantity} — ${hint.source}: ${hint.hint}`)))),
         h("p", { class: "muted" }, german ? payload.method_de : payload.method_en),
-        exportButton);
+        download(payload, "chulane-diagnostics.json",
+          copy("Export diagnostics JSON (private)", "Diagnostik-JSON exportieren (privat)")));
     }
   }
 
