@@ -41,3 +41,18 @@ test("only a confirmed absent commander gets collection guidance", () => {
   assert.doesNotMatch(display({status:404,detail:"unknown revision"}).text, /collection/);
   assert.doesNotMatch(display({detail:"Failed to fetch"}, true).text, /Sammlung/);
 });
+
+test("late pool updates cannot dismiss a startup error before a deck has loaded", () => {
+  let renders = 0;
+  const state = {};
+  const code = src.slice(src.indexOf("function renderPool()"), src.indexOf("function renderPoolContent()"));
+  const render = runInNewContext(code + "\nrenderPool", {
+    state, $: id => id === "build-load-error" ? {} : null,
+    StudioUI: {}, renderPoolContent: () => { renders++; },
+  });
+  render();
+  assert.equal(renders, 0);
+  state.baseRevision = "valid";
+  render();
+  assert.equal(renders, 1);
+});

@@ -630,6 +630,9 @@ function hiddenPurchaseMatch() {
     (!state.finder || state.finder.matches(card)) && StudioWishlist.isUnowned(card) && StudioSearch.baseRank(card, query) === 0);
 }
 function renderPool() {
+  // Allocation and usage reads can finish after deck loading has failed.
+  // Leave the error (and Retry) intact until a real deck is available.
+  if (!state.baseRevision && $("build-load-error")) return;
   if (typeof StudioUI.withWorkspacePresentation === "function") return StudioUI.withWorkspacePresentation(renderPoolContent);
   return renderPoolContent();
 }
@@ -4850,11 +4853,22 @@ function strengthQuery() {
 }
 async function loadPool() {
   const query = StudioCommander.query + strengthQuery() + StudioGcBand.scopeQuery(state) + (state.includeUnowned ? "&include_unowned=true" : "");
-  applyPool(await api("/api/pool?" + query));
+  // A later click (especially Reset) owns the scope, even when its GET
+  // finishes first. Ignore obsolete failures as well as late successes.
+  const ticket = state.poolRead = {};
+  let pool;
+  try { pool = await api("/api/pool?" + query); }
+  catch (error) {
+    if (ticket !== state.poolRead) return false;
+    throw error;
+  }
+  if (ticket !== state.poolRead) return false;
+  applyPool(pool);
   try { localStorage.setItem("studio.universe.profile", state.universe); } catch (error) { /* view setting only */ }
   if ($("cohort")) $("cohort").disabled = Boolean(state.universe) || Boolean(state.gcBand) || (Boolean(state.countedUniverse) && !(state.cohorts.all || 0));
   renderBracketBar();
   renderGcBandBar();
+  return true;
 }
 
 // ---------- decks, variants, saving ----------
@@ -5617,14 +5631,21 @@ function setupControls() {
       }
     }
     if (needsReload) {
-      try { await loadPool(); renderAll(); } catch (error) { fail(error); }
+      try { if (await loadPool()) refreshFilterScope(); } catch (error) { fail(error); }
       return;
     }
     renderBracketBar();
     renderGcBandBar();
     renderUniverseInfo();
     renderPool();
-    renderDeck();
+    if (state.tab !== "primer" && state.tab !== "modules") renderDeck();
+  };
+  const refreshFilterScope = () => {
+    renderHeader();
+    renderPool();
+    // Pool changes affect deck diagnostics, not the independent editors.
+    // Rebuilding these tabs would replace even a deliberately cleared note.
+    if (state.tab !== "primer" && state.tab !== "modules") renderDeck();
   };
   const renderQuickFilterPresets = () => {
     if (!$("quick-filter-presets")) return;
@@ -5638,7 +5659,7 @@ function setupControls() {
           if ($("f-unowned")) $("f-unowned").checked = true;
           state.shown = 120;
           renderQuickFilterPresets();
-          try { await loadPool(); renderAll(); } catch (error) { fail(error); }
+          try { if (await loadPool()) refreshFilterScope(); } catch (error) { fail(error); }
           return;
         }
       }
@@ -5720,7 +5741,7 @@ function setupControls() {
         renderQuickFilterPresets();
       }
       state.shown = 120;
-      try { await loadPool(); renderAll(); } catch (error) { fail(error); }
+      try { if (await loadPool()) refreshFilterScope(); } catch (error) { fail(error); }
     });
   }
   setupFilterToggle();
@@ -5739,23 +5760,33 @@ function setupControls() {
       refresh: () => { state.shown = 120; renderPool(); $("pool-body").scrollTop = 0; },
       scope: () => ({ free: $("f-free").checked, missing: state.superfriendsFilter === "missing" }),
       switchScope: async (target) => {
-        const free = $("f-free"), missing = state.superfriendsFilter === "missing";
+        const free = $("f-free"), previousFree = free.checked;
+        const previousFilter = state.superfriendsFilter;
         const onlyMissing = target === "missing";
-        if (onlyMissing && !state.includeUnowned) {
+        const needsPool = onlyMissing && !state.includeUnowned;
+        // Set intent synchronously: later user edits to the sidebar win.
+        free.checked = target === "free";
+        if (onlyMissing || previousFilter === "missing") state.superfriendsFilter = onlyMissing ? "missing" : "";
+        state.shown = 120;
+        if (needsPool) {
           state.includeUnowned = true;
           $("f-unowned").checked = true;
-          try { await loadPool(); } catch (error) {
+          try {
+            if (!await loadPool()) return;
+          } catch (error) {
             state.includeUnowned = false;
             $("f-unowned").checked = false;
+            if (state.superfriendsFilter === "missing") {
+              state.superfriendsFilter = previousFilter;
+              free.checked = previousFree;
+            }
+            renderQuickFilterPresets();
             renderPool(); fail(error); return;
           }
-          if (!state.includeUnowned) { renderPool(); return; }
         }
-        free.checked = target === "free";
-        if (onlyMissing || missing) state.superfriendsFilter = onlyMissing ? "missing" : "";
-        state.shown = 120;
         renderQuickFilterPresets();
-        renderAll();
+        if (needsPool) refreshFilterScope();
+        else renderPool();
         $("pool-body").scrollTop = 0;
       },
     });
