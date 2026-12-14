@@ -115,8 +115,34 @@ def _valid_date(text: str, today: calendar_date | None = None) -> str:
     return text
 
 
+CHULANE_COMMANDER_NAME = "Chulane, Teller of Tales"
+CHULANE_CREATURE_CAP_CENTS = 500
+CHULANE_OTHER_CAP_CENTS = 200
+_CREATURE_TYPE_RE = re.compile(r"\bcreature\b", re.IGNORECASE | re.ASCII)
+
+
 class NotTamError(ValueError):
     """Guide values are only given for the commander TAM."""
+
+
+class NotChulaneError(ValueError):
+    """Chulane budget guide values are only given for the commander Chulane."""
+
+
+def chulane_budget_cap_cents(type_line: str | None) -> int | None:
+    """Owner Chulane purchase cap: creatures <= 5.00 EUR, all other types <= 2.00 EUR.
+
+    Inspects only the front face of double-faced cards (MTG CR 712.8a: outside the
+    stack/battlefield a DFC has only its front face's characteristics, and Chulane
+    triggers on casting creature spells). Returns ``None`` when the front face is
+    missing or empty.
+    """
+    front = (type_line or "").split("//", 1)[0].strip()
+    if not front:
+        return None
+    if _CREATURE_TYPE_RE.search(front):
+        return CHULANE_CREATURE_CAP_CENTS
+    return CHULANE_OTHER_CAP_CENTS
 
 
 def _cents(value: object) -> int | None:
@@ -524,6 +550,46 @@ def _tam_working_list(
         or commander not in (None, TAM_COMMANDER_NAME)
     ):
         raise NotTamError(f"Preise nur für ein Deck mit dem Commander TAM ({TAM_COMMANDER_NAME})")
+    return {cid for cid, zone in deck if zone in ("main", "commander")}
+
+
+def _card_type_line(store: StudioStore, card_id: str) -> str | None:
+    row = store.connection.execute(
+        "SELECT type_line FROM card WHERE card_id = ?", (card_id,)
+    ).fetchone()
+    if (row is None or not row[0]) and card_id.startswith("scryfall:"):
+        row = store.connection.execute(
+            "SELECT type_line FROM scryfall_card WHERE oracle_id = ?",
+            (card_id.removeprefix("scryfall:"),),
+        ).fetchone()
+    return str(row[0]) if row is not None and row[0] else None
+
+
+def _is_chulane_only(store: StudioStore, cards: list[tuple[str, str]]) -> bool:
+    """Exactly one commander, a known card, and it is Chulane; unknown commander refuses."""
+    names = [_card_name(store, cid) for cid, zone in cards if zone == "commander"]
+    return names == [CHULANE_COMMANDER_NAME]
+
+
+def _chulane_working_list(
+    store: StudioStore, deck_id: str, branch: str, commander: str | None
+) -> set[str]:
+    """The card ids (main and commander zone) of the working list of a stored Chulane deck.
+
+    Applies the same stored-commander gate as :func:`_tam_working_list`: both saved revision
+    and draft (when present) must have strictly Chulane as their sole commander.
+    """
+    saved = _saved_cards(store, deck_id, branch)
+    draft = _draft_cards(store, deck_id, branch)
+    deck = saved if draft is None else draft
+    if (
+        not _is_chulane_only(store, saved)
+        or not _is_chulane_only(store, deck)
+        or commander not in (None, CHULANE_COMMANDER_NAME)
+    ):
+        raise NotChulaneError(
+            f"Budget-Richtwerte nur für ein Deck mit dem Commander {CHULANE_COMMANDER_NAME}"
+        )
     return {cid for cid, zone in deck if zone in ("main", "commander")}
 
 
@@ -1306,31 +1372,156 @@ def purchase_guide_values(
         "guide_notice": GUIDE_NOTICE,
         "stale_days": STALE_DAYS,
         "today": day.isoformat(),
-        "snapshot": (
-            {
-                "bulk_date": str(snap["bulk_date"]),
-                "date_basis": str(snap["date_basis"]),
-                "imported_at": str(snap["imported_at"]),
-                "file_sha256": str(snap["file_sha256"]),
-            }
-            if snap is not None
-            else None
-        ),
+        "snapshot": (_snapshot_meta(snap, day) if snap is not None else None),
         "guide_snapshot": (
-            {
-                "guide_date": str(guide_snap.guide_date),
-                "date_basis": str(guide_snap.date_basis),
-                "imported_at": str(guide_snap.imported_at),
-                "printings_known": int(guide_snap.printings_known),
-                "printings_matched": int(guide_snap.printings_matched),
-                "name_mismatches": int(guide_snap.name_mismatches),
-                "name_check": bool(guide_snap.name_check),
-                "age_days": (day - calendar_date.fromisoformat(str(guide_snap.guide_date))).days,
-                "stale": (day - calendar_date.fromisoformat(str(guide_snap.guide_date))).days
-                > STALE_DAYS,
-            }
-            if guide_snap is not None
-            else None
+            _guide_snapshot_meta(guide_snap, day) if guide_snap is not None else None
         ),
+        "cards": cards,
+    }
+
+
+def _snapshot_meta(snap: sqlite3.Row, day: calendar_date) -> dict[str, object]:
+    age_days = (day - calendar_date.fromisoformat(str(snap["bulk_date"]))).days
+    return {
+        "bulk_date": str(snap["bulk_date"]),
+        "date_basis": str(snap["date_basis"]),
+        "imported_at": str(snap["imported_at"]),
+        "file_sha256": str(snap["file_sha256"]),
+        "age_days": age_days,
+        "stale": age_days < 0 or age_days > STALE_DAYS,
+    }
+
+
+def _guide_snapshot_meta(guide_snap: _GuideSnapshotRow, day: calendar_date) -> dict[str, object]:
+    age_days = (day - calendar_date.fromisoformat(str(guide_snap.guide_date))).days
+    return {
+        "guide_date": str(guide_snap.guide_date),
+        "date_basis": str(guide_snap.date_basis),
+        "imported_at": str(guide_snap.imported_at),
+        "printings_known": int(guide_snap.printings_known),
+        "printings_matched": int(guide_snap.printings_matched),
+        "name_mismatches": int(guide_snap.name_mismatches),
+        "name_check": bool(guide_snap.name_check),
+        "age_days": age_days,
+        "stale": age_days < 0 or age_days > STALE_DAYS,
+    }
+
+
+def _effective_fresh_cents(
+    item: dict[str, object], *, snap_stale: bool, guide_stale: bool
+) -> int | None:
+    """Resolve the active fresh guide value in cents, or None when stale/missing (never 0)."""
+    guide = item.get("guide")
+    if isinstance(guide, dict) and not guide_stale:
+        trend_winner = guide.get("trend_winner")
+        trend = guide.get("trend_cents")
+        low = guide.get("low_cents")
+        if trend_winner and isinstance(trend, int) and trend > 0:
+            return trend
+        if isinstance(low, int) and low > 0:
+            return low
+        if isinstance(trend, int) and trend > 0:
+            return trend
+    if item.get("status") == "value" and not snap_stale:
+        eur_cents = item.get("eur_cents")
+        if isinstance(eur_cents, int) and eur_cents > 0:
+            return eur_cents
+    return None
+
+
+def chulane_purchase_guide_values(
+    store: StudioStore,
+    deck_id: str,
+    branch: str,
+    card_ids: Sequence[str],
+    *,
+    commander: str | None = None,
+    today: calendar_date | None = None,
+) -> dict[str, object]:
+    """Budget-capped guide values for the purchase list of a stored Chulane deck.
+
+    Enforces the Owner's Chulane purchase caps: creatures <= 5.00 EUR (500 cents),
+    all other card types <= 2.00 EUR (200 cents). Owned cards always return
+    ``status="owned"`` without a price (usable regardless of price). Missing, stale
+    (> 14 days or future-dated), zero, or unknown-type cards yield ``within_budget=None``
+    (unknown is never free).
+    """
+    requested = list(dict.fromkeys(str(card_id) for card_id in card_ids if card_id))
+    if len(requested) > MAX_CARD_IDS:
+        raise ValueError(f"at most {MAX_CARD_IDS} cards")
+    listed = _chulane_working_list(store, deck_id, branch, commander)
+    day = _today(today)
+    ids = [card_id for card_id in requested if card_id in listed]
+    snap = store.connection.execute(
+        "SELECT bulk_date, date_basis, imported_at, file_sha256 FROM tam_price_snapshot "
+        "WHERE snapshot_id = 1"
+    ).fetchone()
+    guide_snap = _guide_snapshot_row(store.connection)
+    snap_meta = _snapshot_meta(snap, day) if snap is not None else None
+    guide_meta = _guide_snapshot_meta(guide_snap, day) if guide_snap is not None else None
+    snap_stale = bool(snap_meta["stale"]) if snap_meta is not None else True
+    guide_stale = bool(guide_meta["stale"]) if guide_meta is not None else True
+    cards: list[dict[str, object]] = []
+    for card_id in ids:
+        oracle_id = _oracle_of(store, card_id)
+        if _owned(store, card_id, oracle_id) > 0:
+            cards.append({"card_id": card_id, "status": "owned"})
+            continue
+        type_line = _card_type_line(store, card_id) or ""
+        cap_cents = chulane_budget_cap_cents(type_line)
+        item: dict[str, object] = {
+            "card_id": card_id,
+            "name": _card_name(store, card_id) or "",
+            "type_line": type_line,
+            "budget_cap_cents": cap_cents,
+        }
+        row = (
+            store.connection.execute(
+                "SELECT eur_cents, finish, set_code, collector_number FROM tam_price_eur "
+                "WHERE oracle_id = ?",
+                (oracle_id,),
+            ).fetchone()
+            if snap is not None and oracle_id is not None
+            else None
+        )
+        if row is None or int(row["eur_cents"]) <= 0:
+            item["status"] = "unknown"
+        else:
+            item["status"] = "value"
+            item["eur_cents"] = int(row["eur_cents"])
+            item["finish"] = str(row["finish"] or "")
+            item["printing"] = " ".join(
+                part
+                for part in (str(row["set_code"] or "").upper(), str(row["collector_number"] or ""))
+                if part
+            )
+        if oracle_id is not None and guide_snap is not None:
+            guide = _guide(store, oracle_id)
+            if guide is not None:
+                item["guide"] = guide
+        effective = _effective_fresh_cents(item, snap_stale=snap_stale, guide_stale=guide_stale)
+        item["within_budget"] = (
+            None if effective is None or cap_cents is None else effective <= cap_cents
+        )
+        cards.append(item)
+    return {
+        "commander": CHULANE_COMMANDER_NAME,
+        "deck_id": deck_id,
+        "branch": branch,
+        "not_in_deck": len(requested) - len(ids),
+        "kind": VALUE_KIND,
+        "source": SOURCE_LABEL,
+        "rule": VALUE_RULE,
+        "notice": NOTICE,
+        "guide_label": GUIDE_LABEL,
+        "guide_notice": GUIDE_NOTICE,
+        "stale_days": STALE_DAYS,
+        "today": day.isoformat(),
+        "budget_caps": {
+            "creature_cents": CHULANE_CREATURE_CAP_CENTS,
+            "other_cents": CHULANE_OTHER_CAP_CENTS,
+        },
+        "snapshot": snap_meta,
+        "guide_snapshot": guide_meta,
         "cards": cards,
     }
