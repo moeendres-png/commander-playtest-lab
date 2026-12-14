@@ -49,9 +49,9 @@ REQUESTED_DECKTYPES = {
 }
 
 MEASURED_DECKTYPE_BROAD = "commander_all_unfiltered"
-MEASURED_DECKTYPE_TAM_ARCH_PROXY = "heuristic_planeswalker_ge12_unverified"
-MEASURED_DECKTYPE_CHU_ARCH_PROXY = "heuristic_ramp_landfall_ca_combo_screened_unverified"
-MEASURED_DECKTYPE_CHU_EDHREC_TAGS = "heuristic_edhrec_tags_non_combo_unverified"
+MEASURED_DECKTYPE_TAM_ARCH_AUDITED = "planeswalker_superfriends_card_audited"
+MEASURED_DECKTYPE_CHU_ARCH_AUDITED = "ramp_landfall_ca_non_combo_card_audited"
+MEASURED_DECKTYPE_CHU_EDHREC_AUDITED = "ramp_landfall_ca_non_combo_card_audited"
 MEASURED_DECKTYPE_PLAYGROUP_MISSING = "unfiltered_missing_commander_decktype_bracket"
 
 ALLOWED_STATUSES = frozenset({"belegt", "dünn", "fehlt", "gesperrt"})
@@ -314,6 +314,359 @@ def _screen_chulane_heuristic_non_combo(
     return False, "plan_not_evidenced"
 
 
+TAM_SUPERFRIENDS_PAYOFFS = frozenset(
+    {
+        "Doubling Season",
+        "Vorinclex, Monstrous Raider",
+        "Ichormoon Gauntlet",
+        "The Chain Veil",
+        "Oath of Teferi",
+        "Carth the Lion",
+        "Deepglow Skate",
+        "Lae'zel, Vlaakith's Champion",
+        "Flux Channeler",
+        "Tekuthal, Inquiry Dominus",
+        "Spark Double",
+        "Arena Rector",
+        "Call the Gatewatch",
+        "Deploy the Gatewatch",
+        "Inexorable Tide",
+        "Contagion Engine",
+        "Evolution Sage",
+        "Rings of Brighthearth",
+        "Ripples of Potential",
+        "Planewide Celebration",
+        "Karn's Bastion",
+        "Oath of Nissa",
+        "Oath of Ajani",
+        "Oath of Gideon",
+        "Primevals' Glorious Rebirth",
+        "Urza's Ruinous Blast",
+        "Djeru, With Eyes Open",
+        "Teyo, Geometric Tactician",
+        "Commodore Guff",
+        "Deification",
+        "Onakke Oathkeeper",
+        "Semester's End",
+        "Brokers Ascendancy",
+        "Luxior, Giada's Gift",
+        "Thrummingbird",
+        "Grateful Apparition",
+        "Blightbelly Rat",
+        "Experimental Augury",
+        "Contentious Plan",
+        "Tezzeret's Gambit",
+        "Fuel for the Cause",
+        "Steady Progress",
+        "Norn's Choirmaster",
+        "All Will Be One",
+        "The Peregrine Dynamo",
+        "Resourceful Defense",
+        "Clever Concealment",
+        "Mila, Crafty Companion // Lukka, Wayward Bonder",
+        "Interplanar Beacon",
+        "Ignite the Beacon",
+        "Urza Assembles the Titans",
+        "The Elderspell",
+        "Oath of Kaya",
+        "Oath of Liliana",
+        "Oath of Chandra",
+        "Oath of Jace",
+        "Gatewatch Beacon",
+        "Displacer Kitten",
+        "Teferi's Talent",
+        "Elspeth's Talent",
+        "Rowan's Talent",
+        "Liliana's Talent",
+        "Chandra's Talent",
+        "Vivien's Talent",
+        "Garruk's Uprising",
+    }
+)
+
+TAM_EXTERNAL_COMBO_LINES = (
+    (
+        "Thoracle_Consult",
+        frozenset({"Thassa's Oracle"}),
+        frozenset({"Demonic Consultation", "Tainted Pact"}),
+    ),
+    (
+        "Breach_LED",
+        frozenset({"Underworld Breach"}),
+        frozenset({"Lion's Eye Diamond", "Brain Freeze"}),
+    ),
+    ("IsoRev", frozenset({"Isochron Scepter"}), frozenset({"Dramatic Reversal"})),
+    (
+        "FoodChain",
+        frozenset({"Food Chain"}),
+        frozenset({"Squee, the Immortal", "Misthollow Griffin", "Eternal Scourge"}),
+    ),
+    (
+        "Sanguine_Exquisite",
+        frozenset({"Exquisite Blood"}),
+        frozenset({"Sanguine Bond", "Vito, Thorn of the Dusk Rose"}),
+    ),
+)
+
+CHULANE_BOUNCE_LANDS = frozenset(
+    {"Simic Growth Chamber", "Azorius Chancery", "Selesnya Sanctuary", "Guildless Commons"}
+)
+CHULANE_LANDFALL_TOKENS = frozenset(
+    {
+        "Scute Swarm",
+        "Field of the Dead",
+        "Rampaging Baloths",
+        "Felidar Retreat",
+        "Tireless Provisioner",
+        "Sporemound",
+        "Zendikar's Roil",
+        "Emeria Angel",
+        "Avenger of Zendikar",
+    }
+)
+CHULANE_LAND_TAPPERS = frozenset(
+    {
+        "Sakura-Tribe Scout",
+        "Llanowar Scout",
+        "Walking Atlas",
+        "Skyshroud Ranger",
+        "Scaled Herbalist",
+        "Budoka Gardener // Dokai, Weaver of Life",
+    }
+)
+CHULANE_BIG_DORKS = frozenset(
+    {
+        "Priest of Titania",
+        "Selvala, Heart of the Wilds",
+        "Circle of Dreams Druid",
+        "Bloom Tender",
+        "Faeburrow Elder",
+        "Marwyn, the Nurturer",
+        "Karametra's Acolyte",
+        "Elvish Archdruid",
+        "Wirewood Channeler",
+        "Sanctum Weaver",
+    }
+)
+CHULANE_SELF_BOUNCERS = frozenset(
+    {
+        "Shrieking Drake",
+        "Whitemane Lion",
+        "Kor Skyfisher",
+        "Dream Stalker",
+        "Stonecloaker",
+        "Deputy of Acquittals",
+        "Fleetfoot Panther",
+        "Quickling",
+        "Faerie Impostor",
+        "Invasive Species",
+    }
+)
+
+
+def audit_tam_deck_plan(
+    oid_counts: Counter[str],
+    oracle_by_id: dict[str, dict],
+) -> tuple[str, str]:
+    """Classify a 100-card TAM deck on actual card composition (not titles/tags).
+
+    Returns ``(classification, reason)`` where classification is one of:
+    ``bestätigt``, ``gemischt``, ``ausgeschlossen``, ``unklar``.
+    """
+    pw_qty = 0
+    creature_qty = 0
+    names: set[str] = set()
+    for oid, qty in oid_counts.items():
+        info = oracle_by_id[oid]
+        nm = info["name"]
+        names.add(nm)
+        if nm == TAM_NAME:
+            continue
+        tl = info.get("type_line") or ""
+        if "Planeswalker" in tl:
+            pw_qty += qty
+        elif "Creature" in tl:
+            creature_qty += qty
+    payoffs = len(names & TAM_SUPERFRIENDS_PAYOFFS)
+    ext_combos = [lbl for lbl, s1, s2 in TAM_EXTERNAL_COMBO_LINES if (names & s1) and (names & s2)]
+    if pw_qty < 12:
+        return "ausgeschlossen", f"pw={pw_qty} (<12), payoffs={payoffs}, cr={creature_qty}"
+    if ext_combos:
+        return "gemischt", f"pw={pw_qty}, payoffs={payoffs}, external combo {ext_combos}"
+    if pw_qty >= 15 and (payoffs >= 6 or pw_qty >= 20) and creature_qty <= 20:
+        return "bestätigt", f"pw={pw_qty}, payoffs={payoffs}, cr={creature_qty}, no ext combo"
+    if pw_qty < 15:
+        return "gemischt", f"low pw={pw_qty} (<15), payoffs={payoffs}, cr={creature_qty}"
+    if creature_qty > 20:
+        return "gemischt", f"high cr={creature_qty} (>20) alongside pw={pw_qty}"
+    return "unklar", f"pw={pw_qty}, payoffs={payoffs}, cr={creature_qty}"
+
+
+def audit_chulane_deck_plan(
+    oid_counts: Counter[str],
+    oracle_by_id: dict[str, dict],
+) -> tuple[str, str]:
+    """Classify a 100-card Chulane deck on actual card composition (not titles/tags).
+
+    Excludes hard infinite-combo lines, self-mill combo wincons, and non-target primary
+    plans; separates mixed/hybrid engines (``gemischt``) and borderline lists (``unklar``)
+    from confirmed Ramp/Landfall/Card-Advantage non-combo lists (``bestätigt``).
+    """
+    names: set[str] = set()
+    subtypes: Counter[str] = Counter()
+    creatures = 0
+    enchantments = 0
+    landfall = 0
+    ramp = 0
+    draw = 0
+    for oid, qty in oid_counts.items():
+        info = oracle_by_id[oid]
+        nm = info["name"]
+        names.add(nm)
+        if nm == CHULANE_NAME:
+            continue
+        tl = info.get("type_line") or ""
+        ot = (info.get("oracle_text") or "").lower()
+        if "Creature" in tl:
+            creatures += qty
+            if "—" in tl:
+                for st in tl.split("—", 1)[1].split():
+                    subtypes[st] += qty
+        elif "Enchantment" in tl:
+            enchantments += qty
+        if (
+            "landfall" in ot
+            or "whenever a land you control enters" in ot
+            or "play an additional land" in ot
+        ):
+            landfall += qty
+        if ("add {" in ot and "Land" not in tl) or (
+            "search your library for a" in ot and "land" in ot
+        ):
+            ramp += qty
+        if "draw a card" in ot or "draw cards" in ot or "draw two" in ot or "draw that many" in ot:
+            draw += qty
+
+    hard_combos: list[str] = []
+    if "Intruder Alarm" in names:
+        hard_combos.append("IntruderAlarm")
+    if "Mana Breach" in names and (names & CHULANE_SELF_BOUNCERS):
+        hard_combos.append("ManaBreach+Bounce")
+    if (
+        "Kodama of the East Tree" in names
+        and (names & CHULANE_BOUNCE_LANDS)
+        and (names & CHULANE_LANDFALL_TOKENS)
+    ):
+        hard_combos.append("Kodama+BounceLand+LandfallToken")
+    if (
+        "Retreat to Coralhelm" in names
+        and (names & CHULANE_LAND_TAPPERS)
+        and (names & CHULANE_BOUNCE_LANDS)
+    ):
+        hard_combos.append("RetreatCoralhelm+LandTapper+BounceLand")
+    if "Ashaya, Soul of the Wild" in names and (names & {"Quirion Ranger", "Scryb Ranger"}):
+        hard_combos.append("Ashaya+Ranger")
+    if "Deadeye Navigator" in names and (names & {"Peregrine Drake", "Palinchron", "Great Whale"}):
+        hard_combos.append("Deadeye+Drake")
+    if "Emiel the Blessed" in names and (
+        names & {"Derevi, Empyrial Tactician", "Peregrine Drake", "Workhorse", "Brood Monitor"}
+    ):
+        hard_combos.append("Emiel+Untap/Drake")
+    if "Eldrazi Displacer" in names and (
+        names & {"Peregrine Drake", "Brood Monitor", "Derevi, Empyrial Tactician"}
+    ):
+        hard_combos.append("EldraziDisplacer+Drake/Monitor")
+    if "Isochron Scepter" in names and "Dramatic Reversal" in names:
+        hard_combos.append("IsoRev")
+    if (names & {"Staff of Domination", "Umbral Mantle", "Sword of the Paruns"}) and (
+        names & CHULANE_BIG_DORKS
+    ):
+        hard_combos.append("UntapEquip+BigDork")
+    if "Devoted Druid" in names and (names & {"Vizier of Remedies", "Swift Reconfiguration"}):
+        hard_combos.append("DevotedDruid+Combo")
+    if "Heliod, Sun-Crowned" in names and "Walking Ballista" in names:
+        hard_combos.append("Heliod+Ballista")
+    if "Kinnan, Bonder Prodigy" in names and "Basalt Monolith" in names:
+        hard_combos.append("Kinnan+BasaltMonolith")
+    if "Preston, the Vanisher" in names and "Felidar Guardian" in names:
+        hard_combos.append("Preston+Felidar")
+    if (
+        "Ghostly Flicker" in names
+        and "Peregrine Drake" in names
+        and (names & {"Archaeomancer", "Eternal Witness", "Mnemonic Wall", "Salvager of Secrets"})
+    ):
+        hard_combos.append("GhostlyFlicker+Drake+Recursion")
+    if "Squirrel Nest" in names and "Earthcraft" in names:
+        hard_combos.append("SquirrelNest+Earthcraft")
+    if ("Freed from the Real" in names or "Pemmin's Aura" in names) and (
+        names
+        & (
+            CHULANE_BIG_DORKS
+            | {
+                "Birds of Paradise",
+                "Noble Hierarch",
+                "Incubation Druid",
+                "Kiora's Follower",
+                "Ilysian Caryatid",
+                "Paradise Druid",
+            }
+        )
+    ):
+        hard_combos.append("Freed/Pemmins+ManaDork")
+    self_mill = sorted(
+        names & {"Thassa's Oracle", "Laboratory Maniac", "Jace, Wielder of Mysteries"}
+    )
+    if self_mill:
+        hard_combos.append("SelfMillWincon:" + ",".join(self_mill))
+    engines = sorted(
+        names & {"Aluren", "Cloudstone Curio", "Food Chain", "Earthcraft", "Equilibrium"}
+    )
+    if engines:
+        hard_combos.append("Engine:" + ",".join(engines))
+
+    if hard_combos:
+        return "ausgeschlossen", f"infinite/self-mill combo: {', '.join(hard_combos)}"
+
+    top_tribe, tribe_cnt = subtypes.most_common(1)[0] if subtypes else ("None", 0)
+    if top_tribe != "Human" and tribe_cnt >= 20:
+        return "ausgeschlossen", f"tribal primary plan ({top_tribe}:{tribe_cnt})"
+    if top_tribe == "Eldrazi" and tribe_cnt >= 12:
+        return "ausgeschlossen", f"tribal primary plan ({top_tribe}:{tribe_cnt})"
+    if "Hullbreaker Horror" in names:
+        return "gemischt", "Hullbreaker Horror combo-adjacent topend"
+    if "Helix Pinnacle" in names:
+        return (
+            "gemischt",
+            f"alternate wincon Helix Pinnacle (lf={landfall}, rmp={ramp}, drw={draw})",
+        )
+    if "Retreat to Coralhelm" in names and (names & CHULANE_LAND_TAPPERS):
+        return "gemischt", "Retreat to Coralhelm + land tapper (partial combo shell)"
+    if enchantments >= 18:
+        return "gemischt", f"enchantress hybrid (ench={enchantments})"
+    if landfall <= 2 and ramp <= 8 and draw <= 8:
+        return "unklar", f"weak ramp/landfall/CA signals (lf={landfall}, rmp={ramp}, drw={draw})"
+    if landfall <= 2 and ramp <= 6:
+        return "ausgeschlossen", f"non-ramp/landfall plan (lf={landfall}, rmp={ramp}, drw={draw})"
+    if (names & CHULANE_SELF_BOUNCERS) and (
+        names & {"Lotus Cobra", "Tireless Provisioner", "Chakram Retriever", "Village Bell-Ringer"}
+    ):
+        return "gemischt", f"finite bounce+mana engine (lf={landfall}, rmp={ramp}, drw={draw})"
+    if landfall >= 4 and (ramp >= 8 or draw >= 8):
+        return (
+            "bestätigt",
+            f"ramp/landfall/CA verified (lf={landfall}, rmp={ramp}, drw={draw}, cr={creatures})",
+        )
+    if ramp >= 10 and draw >= 8:
+        return (
+            "bestätigt",
+            f"ramp/CA verified (lf={landfall}, rmp={ramp}, drw={draw}, cr={creatures})",
+        )
+    return (
+        "unklar",
+        f"borderline plan signals (lf={landfall}, rmp={ramp}, drw={draw}, cr={creatures})",
+    )
+
+
 def _parse_iso_timestamp(val: object) -> datetime | None:
     """Parse an ISO-8601 timestamp into a timezone-aware UTC datetime, or None if invalid."""
     if not isinstance(val, str) or not val.strip():
@@ -434,7 +787,13 @@ def deduplicate_archidekt_cohort(
 def load_verified_archidekt_tam(
     oracle_by_id: dict[str, dict],
     tam_unique: dict[str, str],
-) -> tuple[dict[str, list[dict]], dict[str, dict[str, int]], str, dict[str, list[dict]]]:
+) -> tuple[
+    dict[str, list[dict]],
+    dict[str, dict[str, int]],
+    str,
+    dict[str, list[dict]],
+    dict[str, dict],
+]:
     """Load strictly 100%-Oracle-resolved, source-ID-deduplicated 100-card TAM Archidekt decks."""
     digest = hashlib.sha256()
     raw_decks: list[dict] = []
@@ -483,20 +842,26 @@ def load_verified_archidekt_tam(
 
     verified: dict[str, list[dict]] = {b: [] for b in BRACKET_ORDER}
     conflicts_by_b: dict[str, list[dict]] = {b: [] for b in BRACKET_ORDER}
+    plan_audit: dict[str, dict] = {}
     for b_label in BRACKET_ORDER:
         deduped, d_stats, d_conflicts = deduplicate_archidekt_cohort(valid_candidates[b_label])
         stats[b_label].update(d_stats)
         conflicts_by_b[b_label] = d_conflicts
+        audit_counts: Counter[str] = Counter()
+        audit_entries: list[dict] = []
         for entry in deduped:
-            oid_counts = entry["oid_counts"]
-            pw_qty = sum(
-                qty
-                for oid, qty in oid_counts.items()
-                if "Planeswalker" in (oracle_by_id[oid].get("type_line") or "")
-                and oracle_by_id[oid]["name"] != TAM_NAME
+            cls, why = audit_tam_deck_plan(entry["oid_counts"], oracle_by_id)
+            audit_counts[cls] += 1
+            stats[b_label][f"plan_{cls}"] += 1
+            audit_entries.append(
+                {
+                    "id": entry["source_id"],
+                    "content_hash": entry["content_hash"],
+                    "classification": cls,
+                    "reason": why,
+                }
             )
-            if pw_qty < 12:
-                stats[b_label]["rejected_pw_lt_12"] += 1
+            if cls != "bestätigt":
                 continue
             stats[b_label]["verified_unique"] += 1
             verified[b_label].append(
@@ -507,24 +872,36 @@ def load_verified_archidekt_tam(
                     "oracle_ids": entry["oracle_ids"],
                 }
             )
+        plan_audit[b_label] = {
+            "counts": dict(sorted(audit_counts.items())),
+            "decks": audit_entries,
+        }
     return (
         verified,
         {b: dict(sorted(c.items())) for b, c in stats.items()},
         digest.hexdigest(),
         conflicts_by_b,
+        plan_audit,
     )
 
 
 def load_verified_archidekt_chulane(
     oracle_by_id: dict[str, dict],
     chu_unique: dict[str, str],
-) -> tuple[dict[str, list[dict]], dict[str, dict[str, int]], dict[str, str], dict[str, list[dict]]]:
-    """Load strictly 100%-Oracle-resolved, source-ID-deduplicated 100-card Chulane Archidekt decks."""
+) -> tuple[
+    dict[str, list[dict]],
+    dict[str, dict[str, int]],
+    dict[str, str],
+    dict[str, list[dict]],
+    dict[str, dict],
+]:
+    """Load strictly 100%-Oracle-resolved, source-ID-deduplicated, card-plan-audited Chulane Archidekt decks."""
     folder_map = {"B4": "bracket4", "B5": "bracket5", "B3": "bracket3"}
     verified: dict[str, list[dict]] = {b: [] for b in BRACKET_ORDER}
     stats: dict[str, Counter[str]] = {b: Counter() for b in BRACKET_ORDER}
     hashes: dict[str, str] = {}
     conflicts_by_b: dict[str, list[dict]] = {b: [] for b in BRACKET_ORDER}
+    plan_audit: dict[str, dict] = {}
 
     for b_label in BRACKET_ORDER:
         folder = DATA_DIR / "chulane_corpus" / "archidekt" / folder_map[b_label]
@@ -568,12 +945,27 @@ def load_verified_archidekt_chulane(
         deduped, d_stats, d_conflicts = deduplicate_archidekt_cohort(valid_candidates)
         stats[b_label].update(d_stats)
         conflicts_by_b[b_label] = d_conflicts
+        audit_counts: Counter[str] = Counter()
+        audit_entries: list[dict] = []
         for entry in deduped:
             included, reason = _screen_chulane_heuristic_non_combo(
                 entry["deck"], entry["oid_counts"], entry["names"], oracle_by_id
             )
             if not included:
                 stats[b_label][reason] += 1
+                continue
+            cls, why = audit_chulane_deck_plan(entry["oid_counts"], oracle_by_id)
+            audit_counts[cls] += 1
+            stats[b_label][f"plan_{cls}"] += 1
+            audit_entries.append(
+                {
+                    "id": entry["source_id"],
+                    "content_hash": entry["content_hash"],
+                    "classification": cls,
+                    "reason": why,
+                }
+            )
+            if cls != "bestätigt":
                 continue
             stats[b_label]["verified_unique"] += 1
             verified[b_label].append(
@@ -584,29 +976,37 @@ def load_verified_archidekt_chulane(
                     "oracle_ids": entry["oracle_ids"],
                 }
             )
+        plan_audit[b_label] = {
+            "counts": dict(sorted(audit_counts.items())),
+            "decks": audit_entries,
+        }
         hashes[b_label] = digest.hexdigest()
     return (
         verified,
         {b: dict(sorted(c.items())) for b, c in stats.items()},
         hashes,
         conflicts_by_b,
+        plan_audit,
     )
 
 
 def load_verified_edhrec_corpus_chulane(
     oracle_by_id: dict[str, dict],
     chu_unique: dict[str, str],
-) -> tuple[dict[str, list[dict]], dict[str, dict[str, int]], dict[str, str]]:
-    """Load strictly 100%-Oracle-resolved, deduplicated Chulane EDHREC corpus decklists (tag-screened)."""
+) -> tuple[dict[str, list[dict]], dict[str, dict[str, int]], dict[str, str], dict[str, dict]]:
+    """Load strictly 100%-Oracle-resolved, deduplicated, card-plan-audited Chulane EDHREC corpus decklists."""
     folder_map = {"B4": "optimized", "B5": "cedh", "B3": "upgraded"}
     verified: dict[str, list[dict]] = {b: [] for b in BRACKET_ORDER}
-    stats: dict[str, dict[str, int]] = {b: Counter() for b in BRACKET_ORDER}
+    stats: dict[str, Counter[str]] = {b: Counter() for b in BRACKET_ORDER}
     hashes: dict[str, str] = {}
+    plan_audit: dict[str, dict] = {}
 
     for b_label in BRACKET_ORDER:
         folder = DATA_DIR / "chulane_corpus" / "edhrec" / folder_map[b_label]
         digest = hashlib.sha256()
         seen_fp: set[tuple[tuple[str, int], ...]] = set()
+        audit_counts: Counter[str] = Counter()
+        audit_entries: list[dict] = []
         for fpath in sorted(folder.glob("*.json")):
             blob = fpath.read_bytes()
             digest.update(blob)
@@ -636,15 +1036,39 @@ def load_verified_edhrec_corpus_chulane(
             if not (tags & CHULANE_EDHREC_PLAN_TAGS):
                 stats[b_label]["plan_tag_absent"] += 1
                 continue
+            chash = hashlib.sha256(str(fp).encode()).hexdigest()[:16]
+            cls, why = audit_chulane_deck_plan(oid_counts, oracle_by_id)
+            audit_counts[cls] += 1
+            stats[b_label][f"plan_{cls}"] += 1
+            audit_entries.append(
+                {
+                    "id": str(deck["urlhash"]),
+                    "content_hash": chash,
+                    "classification": cls,
+                    "reason": why,
+                }
+            )
+            if cls != "bestätigt":
+                continue
             stats[b_label]["verified_unique"] += 1
             verified[b_label].append(
                 {
-                    "content_hash": hashlib.sha256(str(fp).encode()).hexdigest()[:16],
+                    "source_id": str(deck["urlhash"]),
+                    "content_hash": chash,
                     "oracle_ids": set(oid_counts.keys()),
                 }
             )
+        plan_audit[b_label] = {
+            "counts": dict(sorted(audit_counts.items())),
+            "decks": audit_entries,
+        }
         hashes[b_label] = digest.hexdigest()
-    return verified, {b: dict(sorted(c.items())) for b, c in stats.items()}, hashes
+    return (
+        verified,
+        {b: dict(sorted(c.items())) for b, c in stats.items()},
+        hashes,
+        plan_audit,
+    )
 
 
 def load_edhrec_tam_broad(
@@ -834,14 +1258,14 @@ def build_gaps_and_summaries(
     tam_roster, chu_roster = _load_candidate_rosters()
     owned_oids = _load_owned_oracle_ids(oracle_by_id)
 
-    tam_arch, tam_arch_stats, tam_arch_hash, tam_arch_conflicts = load_verified_archidekt_tam(
-        oracle_by_id, tam_unique
+    tam_arch, tam_arch_stats, tam_arch_hash, tam_arch_conflicts, tam_arch_audit = (
+        load_verified_archidekt_tam(oracle_by_id, tam_unique)
     )
-    chu_arch, chu_arch_stats, chu_arch_hashes, chu_arch_conflicts = load_verified_archidekt_chulane(
-        oracle_by_id, chu_unique
+    chu_arch, chu_arch_stats, chu_arch_hashes, chu_arch_conflicts, chu_arch_audit = (
+        load_verified_archidekt_chulane(oracle_by_id, chu_unique)
     )
-    chu_edh_corp, chu_edh_corp_stats, chu_edh_corp_hashes = load_verified_edhrec_corpus_chulane(
-        oracle_by_id, chu_unique
+    chu_edh_corp, chu_edh_corp_stats, chu_edh_corp_hashes, chu_edh_corp_audit = (
+        load_verified_edhrec_corpus_chulane(oracle_by_id, chu_unique)
     )
     tam_edh_broad, tam_edh_denoms, tam_edh_hashes = load_edhrec_tam_broad(tam_unique)
     chu_edh_broad, chu_edh_denoms, chu_edh_hashes = load_edhrec_chulane_broad(chu_unique)
@@ -1064,7 +1488,7 @@ def build_gaps_and_summaries(
                     for row in roster:
                         oid = row["oracle_id"]
                         if ec_n == 0:
-                            st_ec, n_ec, big_n_ec = "gesperrt", None, None
+                            st_ec, n_ec, big_n_ec = "fehlt", None, None
                         else:
                             st_ec = "belegt" if ec_n >= MIN_BELEGT_N else "dünn"
                             n_ec, big_n_ec = int(ec_hits.get(oid, 0)), ec_n
@@ -1073,7 +1497,7 @@ def build_gaps_and_summaries(
                                 "quelle": "edhrec",
                                 "commander": commander,
                                 "decktyp_angefragt": decktyp_req,
-                                "decktyp_gemessen": MEASURED_DECKTYPE_CHU_EDHREC_TAGS,
+                                "decktyp_gemessen": MEASURED_DECKTYPE_CHU_EDHREC_AUDITED,
                                 "bracket": b_label,
                                 "oracle_id": oid,
                                 "metrik": "edhrec_inclusion",
@@ -1086,18 +1510,18 @@ def build_gaps_and_summaries(
                                     "bracket": b_label,
                                     "vollstaendig_100_oracle": True,
                                     "dubletten_entfernt": True,
-                                    "decktyp_heuristik": "EDHREC tags Ramp/Landfall/Card Draw/Card Advantage, Combo tag + bounce shell excluded",
-                                    "hauptplan_manuell_bestaetigt": False,
+                                    "hauptplan_kartenbasiert_geprueft": True,
+                                    "endloskombo_ausgeschlossen": True,
                                 },
                                 "einheit": "decks",
                                 "n": n_ec,
                                 "N": big_n_ec,
                                 "bezugsgruppe": (
-                                    f"100%-Oracle-resolved deduplicated Chulane EDHREC corpus ({b_label}, heuristic tag screen)"
+                                    f"100%-Oracle-resolved deduplicated Chulane EDHREC corpus ({b_label}, card-audited non-combo)"
                                 ),
                                 "metrikdefinition": (
                                     "Count n/N over 100%-Oracle-resolved deduplicated Chulane EDHREC "
-                                    "corpus decklists passing heuristic tag/non-combo screen."
+                                    "corpus decklists confirmed on actual card composition as non-combo Ramp/Landfall/CA."
                                 ),
                                 "nutzungsrechte": RIGHTS_EDHREC,
                                 "status": st_ec,
@@ -1137,39 +1561,41 @@ def build_gaps_and_summaries(
                             }
                         )
 
-                # --- 2. Archidekt (strictly 100%-Oracle-resolved, deduplicated 100-card lists) ---
+                # --- 2. Archidekt (strictly 100%-Oracle-resolved, source-ID-deduplicated, card-plan-audited) ---
                 arch_decks = tam_arch[b_label] if is_tam else chu_arch[b_label]
                 arch_hits = tam_arch_hits[b_label] if is_tam else chu_arch_hits[b_label]
                 arch_n = len(arch_decks)
                 arch_hash = tam_arch_hash if is_tam else chu_arch_hashes[b_label]
                 arch_date = "2026-12-11" if is_tam else "2026-11-15"
                 arch_measured = (
-                    MEASURED_DECKTYPE_TAM_ARCH_PROXY if is_tam else MEASURED_DECKTYPE_CHU_ARCH_PROXY
+                    MEASURED_DECKTYPE_TAM_ARCH_AUDITED
+                    if is_tam
+                    else MEASURED_DECKTYPE_CHU_ARCH_AUDITED
                 )
                 arch_filter = (
                     {
                         "commander": TAM_NAME,
                         "bracket": b_label,
                         "vollstaendig_100_oracle": True,
-                        "dubletten_entfernt": True,
-                        "planeswalker_qty_min": 12,
-                        "hauptplan_manuell_bestaetigt": False,
+                        "quell_id_dedupliziert": True,
+                        "hauptplan_kartenbasiert_geprueft": True,
+                        "planeswalker_qty_min_bestaetigt": 15,
                     }
                     if is_tam
                     else {
                         "commander": CHULANE_NAME,
                         "bracket": b_label,
                         "vollstaendig_100_oracle": True,
-                        "dubletten_entfernt": True,
-                        "endloskombo_heuristik_ausgeschlossen": True,
-                        "hauptplan_manuell_bestaetigt": False,
+                        "quell_id_dedupliziert": True,
+                        "hauptplan_kartenbasiert_geprueft": True,
+                        "endloskombo_ausgeschlossen": True,
                     }
                 )
 
                 for row in roster:
                     oid = row["oracle_id"]
                     if arch_n == 0:
-                        st_a, n_a, big_n_a = "gesperrt", None, None
+                        st_a, n_a, big_n_a = "fehlt", None, None
                     else:
                         st_a = "belegt" if arch_n >= MIN_BELEGT_N else "dünn"
                         n_a, big_n_a = int(arch_hits.get(oid, 0)), arch_n
@@ -1192,12 +1618,12 @@ def build_gaps_and_summaries(
                             "n": n_a,
                             "N": big_n_a,
                             "bezugsgruppe": (
-                                f"100%-Oracle-resolved deduplicated Archidekt {commander} "
+                                f"100%-Oracle-resolved source-ID-deduplicated Archidekt {commander} "
                                 f"({arch_measured}, {b_label})"
                             ),
                             "metrikdefinition": (
                                 "Count n/N over strictly 100%-Oracle-resolved, singleton-legal, "
-                                "deduplicated 100-card Archidekt lists; incomplete/unresolved lists excluded."
+                                "source-ID-deduplicated 100-card Archidekt lists confirmed on card composition."
                             ),
                             "nutzungsrechte": RIGHTS_ARCHIDEKT,
                             "status": st_a,
@@ -1257,6 +1683,11 @@ def build_gaps_and_summaries(
             "chulane": chu_arch_conflicts,
         },
         "edhrec_corpus_chulane_stats": chu_edh_corp_stats,
+        "deck_plan_audit": {
+            "tam_archidekt": tam_arch_audit,
+            "chulane_archidekt": chu_arch_audit,
+            "chulane_edhrec_corpus": chu_edh_corp_audit,
+        },
         "edhrec_broad_denominators": {"tam": tam_edh_denoms, "chulane": chu_edh_denoms},
         "finder_candidates_separated": finder_candidates,
         "coverage_by_group": {

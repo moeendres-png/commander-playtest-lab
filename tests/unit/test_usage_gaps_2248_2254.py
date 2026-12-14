@@ -12,6 +12,8 @@ from scripts.analysis.usage_gaps_2248_2254 import (
     TAM_NAME,
     _screen_chulane_heuristic_non_combo,
     _validate_100_card_oracle_deck,
+    audit_chulane_deck_plan,
+    audit_tam_deck_plan,
     compute_archidekt_cooccurrence,
     deduplicate_archidekt_cohort,
     validate_gap_record,
@@ -337,3 +339,54 @@ def test_cooccurrence_all_suppressed_degenerate_2x2_and_valid_positive() -> None
         p["lift"] is None and p["lift_suppressed_reason"] == "degenerate_2x2_constant_marginal"
         for p in degen_pairs
     )
+
+
+def test_card_level_primary_plan_audit_tam_and_chulane() -> None:
+    """Card composition (not titles/tags) decides bestätigt vs gemischt vs ausgeschlossen."""
+    oracle: dict[str, dict] = {
+        "oid-chulane": {"name": CHULANE_NAME, "type_line": "Legendary Creature", "oracle_text": ""},
+        "oid-tam": {"name": TAM_NAME, "type_line": "Legendary Creature", "oracle_text": ""},
+        "oid-kodama": {
+            "name": "Kodama of the East Tree",
+            "type_line": "Legendary Creature",
+            "oracle_text": "",
+        },
+        "oid-bounce": {"name": "Simic Growth Chamber", "type_line": "Land", "oracle_text": ""},
+        "oid-scute": {
+            "name": "Scute Swarm",
+            "type_line": "Creature — Insect",
+            "oracle_text": "Landfall — Whenever a land you control enters, create a token.",
+        },
+        "oid-breach": {"name": "Underworld Breach", "type_line": "Enchantment", "oracle_text": ""},
+        "oid-led": {"name": "Lion's Eye Diamond", "type_line": "Artifact", "oracle_text": ""},
+    }
+    for i in range(18):
+        oracle[f"oid-pw-{i}"] = {
+            "name": f"Walker {i}",
+            "type_line": "Legendary Planeswalker",
+            "oracle_text": "",
+        }
+    for i in range(10):
+        oracle[f"oid-lf-{i}"] = {
+            "name": f"Landfaller {i}",
+            "type_line": "Creature — Druid",
+            "oracle_text": "Landfall — Whenever a land you control enters, draw a card. {T}: Add {G}.",
+        }
+
+    # Chulane: clean Ramp/Landfall/CA -> bestätigt
+    clean_chu = Counter({"oid-chulane": 1, **{f"oid-lf-{i}": 1 for i in range(10)}})
+    cls_ok, _ = audit_chulane_deck_plan(clean_chu, oracle)
+    assert cls_ok == "bestätigt"
+
+    # Chulane: Kodama + Bounce Land + Scute Swarm -> ausgeschlossen (infinite landfall)
+    combo_chu = Counter(clean_chu)
+    combo_chu.update({"oid-kodama": 1, "oid-bounce": 1, "oid-scute": 1})
+    cls_bad, why_bad = audit_chulane_deck_plan(combo_chu, oracle)
+    assert cls_bad == "ausgeschlossen" and "Kodama+BounceLand+LandfallToken" in why_bad
+
+    # TAM: 18 PWs + Breach/LED -> gemischt
+    tam_mix = Counter(
+        {"oid-tam": 1, "oid-breach": 1, "oid-led": 1, **{f"oid-pw-{i}": 1 for i in range(18)}}
+    )
+    cls_tm, why_tm = audit_tam_deck_plan(tam_mix, oracle)
+    assert cls_tm == "gemischt" and "Breach_LED" in why_tm
