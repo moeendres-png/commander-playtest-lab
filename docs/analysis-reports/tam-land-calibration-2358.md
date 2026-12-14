@@ -88,16 +88,20 @@ import sys
 
 sources = ["mechanics_facts.json"]
 sources += [f"direct_mana_lands_batch_1{i}.json" for i in "abcd"]
-sources += [f"dml_q1_v2_{p}_freeze.json" for p in (
-    "chulane_panel1", "chulane_panel2", "tam_panel1", "tam_panel1b", "tam_panel2"
-)]
+sources += [
+    f"dml_q1_v2_{p}_freeze.json"
+    for p in ("chulane_panel1", "chulane_panel2", "tam_panel1", "tam_panel1b", "tam_panel2")
+]
 data = [(Path(sys.argv[1]) / name).read_bytes() for name in sources]
 digest = hashlib.sha256(b"".join(hashlib.sha256(b).digest() for b in data)).hexdigest()
 if digest != "05242469c0fd938496d43ccc15c276ae05184d98fee230c399ffa2588ed930ff":
     raise ValueError("unexpected source bytes")
 pilot, *rest = map(json.loads, data)
-used = {x["oracle_id"] for key in ("tam_fresh_cases", "chulane_fresh_cases", "negative_controls")
-        for x in pilot[key]}
+used = {
+    x["oracle_id"]
+    for key in ("tam_fresh_cases", "chulane_fresh_cases", "negative_controls")
+    for x in pilot[key]
+}
 for freeze in rest[4:]:
     used.update(freeze["roster_oracle_ids_sorted"])
 sets = {"TAM": {}, "CHULANE": {}}
@@ -114,9 +118,13 @@ print(len(t), len(c), len(t & c), len(t | c), len(t - c))
 
 
 def group(row):
-    if (row["commander_legality"] != "legal" or row["deck_color_identity_legal"] is not True
-            or row["role"] != "direct_mana_land" or row["layout"] != "normal"
-            or row["local_oracle_discrepancy"] is not False):
+    if (
+        row["commander_legality"] != "legal"
+        or row["deck_color_identity_legal"] is not True
+        or row["role"] != "direct_mana_land"
+        or row["layout"] != "normal"
+        or row["local_oracle_discrepancy"] is not False
+    ):
         return "defer"
     text = re.sub(r"\{[WUBRG]\}", "X", row["oracle_text"])
     mode = row["mechanics"]["enters_tapped_mode"]
@@ -127,8 +135,10 @@ def group(row):
         return "straightforward"
     if mode == "CONDITIONAL_UNTAPPED" and "enters tapped unless you control " in text:
         return "conditional"
-    if mode == "ALWAYS_TAPPED" and "This land enters tapped." in text and (
-        "Cycling {3}" in text or "surveil 1." in text
+    if (
+        mode == "ALWAYS_TAPPED"
+        and "This land enters tapped." in text
+        and ("Cycling {3}" in text or "surveil 1." in text)
     ):
         return "timing"
     return "defer"
