@@ -1,0 +1,127 @@
+{
+  "schema": "evidence-gaps-manifest-1",
+  "refs": [
+    2248,
+    2254
+  ],
+  "claim_basis": "68718aac689767e9ef37bf5116a6f6eed69b0edf",
+  "main_rechecked": "566d5bb0dbe502ef1bab7047ccf264a8435bd872",
+  "branch": "research/evidence-gaps-2248-2254-20261214",
+  "activation": false,
+  "merge": false,
+  "files": [
+    {
+      "path": "docs/analysis-reports/evidence-gaps-2248-2254-20261214/README.md",
+      "sha256": "5721559df6358d7d5c5f0306ddc71a8a10d61a20b6441d8d3c10f4333c0dd866",
+      "bytes": 5365,
+      "local_file": false,
+      "role": "package_file"
+    },
+    {
+      "path": "docs/analysis-reports/evidence-gaps-2248-2254-20261214/register.jsonl",
+      "sha256": "70d57a5001af51b8dd1bf1a6669a42c05009cb4d657ea816e11fe5e9dbdc73bc",
+      "bytes": 89739,
+      "local_file": false,
+      "role": "package_file"
+    },
+    {
+      "path": "scripts/analysis/validate_evidence_gaps_2248_2254.py",
+      "sha256": "e594cb7d9375dcecd002833f74efed3eef30ace5cc99685815ec9dd41fad882c",
+      "bytes": 7741,
+      "local_file": false,
+      "role": "package_file"
+    },
+    {
+      "path": "tests/unit/test_validate_evidence_gaps_2248_2254.py",
+      "sha256": "7edddfd9d9ac4561e867a179bb5bdbfd2c2853d4131e77771203d84f0e2c157e",
+      "bytes": 1585,
+      "local_file": false,
+      "role": "package_file"
+    }
+  ],
+  "sources": [
+    {
+      "id": "issue_2248",
+      "url": "https://github.com/moeendres-png/commander-playtest-lab/issues/2248",
+      "retrieved_on": "2026-12-14",
+      "sha256": "a74f5ec0027d732310b7e268b18d5f3bbc733e7ab229684188ebf9bcc23b2a67",
+      "bytes": 135382,
+      "local_file": false
+    },
+    {
+      "id": "issue_2254",
+      "url": "https://github.com/moeendres-png/commander-playtest-lab/issues/2254",
+      "retrieved_on": "2026-12-14",
+      "sha256": "415a0d26530b4b2942738f545b8f0bf39490cfa33ac386fe5e1c0c0d3d4d86aa",
+      "bytes": 112027,
+      "local_file": false
+    },
+    {
+      "id": "pr_2407_hold",
+      "url": "https://github.com/moeendres-png/commander-playtest-lab/pull/2407",
+      "retrieved_on": "2026-12-14",
+      "sha256": "d06f293ec7f66cdb5563f57b7560d5ef8773321e615a12c05fd51a96593a1aeb",
+      "bytes": 9777,
+      "local_file": false
+    },
+    {
+      "id": "usage_gaps_report",
+      "url": "https://github.com/moeendres-png/commander-playtest-lab/blob/main/docs/analysis-reports/usage-gaps-2248-2254-20261214.md",
+      "retrieved_on": "2026-12-14",
+      "sha256": "8e56b9b152ee75b2e1ad17c45ff4f90b43b748d43b4b2764f26d17ea108d9d92",
+      "bytes": 9899,
+      "local_file": false
+    },
+    {
+      "id": "deck_plan_ledger_2407",
+      "url": "https://github.com/moeendres-png/commander-playtest-lab/pull/2407",
+      "retrieved_on": "2026-12-14",
+      "sha256": "6e3ed5d0a29420e0619c63224779c20b9e8f923320b35ef4fd66e9fda6532f30",
+      "bytes": 95382,
+      "local_file": false
+    },
+    {
+      "id": "tam_curated_references",
+      "url": "https://github.com/moeendres-png/commander-playtest-lab/blob/main/data/research/tam_evidence_20261211/tam_curated_references.json",
+      "retrieved_on": "2026-12-14",
+      "sha256": "7221036af99a8d16cf73b8b94e61b3060bddf10a882bbb02bc74c5d466fd1d4a",
+      "bytes": 74738,
+      "local_file": false
+    },
+    {
+      "id": "playgroup_openapi",
+      "url": "https://playgroup.gg/api/public/v1/openapi.yaml",
+      "retrieved_on": "2026-12-14",
+      "sha256": null,
+      "content_hash_status": "not_captured_no_raw_copy"
+    },
+    {
+      "id": "playgroup_legal",
+      "url": "https://playgroup.gg/legal",
+      "retrieved_on": "2026-12-14",
+      "sha256": null,
+      "content_hash_status": "not_captured_no_raw_copy"
+    },
+    {
+      "id": "tam_tournament_index",
+      "url": "https://stats.cedh.events/commanders/Tam%2C%20the%20Possibility",
+      "retrieved_on": "2026-12-14",
+      "sha256": null,
+      "content_hash_status": "not_captured_no_raw_copy"
+    },
+    {
+      "id": "scryfall_card_docs",
+      "url": "https://scryfall.com/docs/api/cards",
+      "retrieved_on": "2026-12-14",
+      "sha256": null,
+      "content_hash_status": "not_captured_no_raw_copy"
+    },
+    {
+      "id": "cardmarket_price_guide_announcement",
+      "url": "https://news.cardmarket.com/en/Magic/were-making-the-price-guide-and-product-catalogue-available-for-download",
+      "retrieved_on": "2026-12-14",
+      "sha256": null,
+      "content_hash_status": "not_captured_no_raw_copy"
+    }
+  ]
+}
