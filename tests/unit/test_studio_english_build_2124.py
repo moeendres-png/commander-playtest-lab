@@ -280,9 +280,14 @@ const h = (tag, props, ...children) => ({tag, props, children});
 const buildCopy = en => en, buildNum = String;
 const card = {card_id:"C1"};
 const state = {showTier:true, strength:{map:new Map()}};
+const section = (start, end) => {
+  const from = app.indexOf(start), to = app.indexOf(end, from);
+  assert.ok(from >= 0 && to > from, `missing app.js section: ${start} to ${end}`);
+  return app.slice(from, to);
+};
 const {mark, table, sort} = eval(
-  app.slice(app.indexOf("const sortValue ="), app.indexOf("function filtered()")) +
-  app.slice(app.indexOf("function usageIndex("), app.indexOf("// Count every active filter")) +
+  section("const sortValue =", "function filtered(") +
+  section("function usageIndex(", "// Count every active filter") +
   "({mark:tierMark,table:cell,sort:sortValue})"
 );
 for (const [tier, index, expected] of [
