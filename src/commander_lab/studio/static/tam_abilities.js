@@ -243,11 +243,13 @@ const StudioTamDecision = (() => {
           getWalkers: () => [...scenario.values()].filter(card => card.planeswalker && card.manaCost)})
       : null;
     if (payability) { payability.details.append(scenarioList); tray.append(payability.details); }
+    const maxScenarioCards = typeof StudioTamPayability !== "undefined" && Number.isSafeInteger(StudioTamPayability.MAX_RESOURCES)
+      ? StudioTamPayability.MAX_RESOURCES : 32;
     function scenarioChanged() {
       if (!payability) return;
       scenarioList.replaceChildren(h("p", {class: "note"}, copy(
-        "Scenario cards (up to two). Comparing cards does not change this scenario.",
-        "Szenariokarten (bis zu zwei). Vergleichen ändert dieses Szenario nicht.")),
+        `Scenario cards (${scenario.size}/${maxScenarioCards}). Comparing cards does not change this scenario.`,
+        `Szenariokarten (${scenario.size}/${maxScenarioCards}). Vergleichen ändert dieses Szenario nicht.`)),
         ...[...scenario.values()].map(card => h("button", {type:"button", class:"small", onclick: () => {
           if (!visible() || !valid() || scenario.get(card.id) !== card) return;
           scenario.delete(card.id);
@@ -375,9 +377,10 @@ const StudioTamDecision = (() => {
       const face = faceReader(h, copy, card, supplemental?.faces, authorized, visible);
       const annotation = h("div", {}, supplemental?.annotation ?? unknown());
       const addScenario = !selected || !payability ? null : h("button", {type:"button", class:"small", onclick: inside(() => {
-        if (!scenario.has(card.id) && scenario.size === 2) {
-          status.textContent = copy("Two scenario cards selected. Remove one in Mana payment first.",
-            "Zwei Szenariokarten gewählt. Entferne zuerst eine unter Mana-Zahlbarkeit."); return;
+        if (!scenario.has(card.id) && scenario.size >= maxScenarioCards) {
+          status.textContent = copy(
+            `Maximum ${maxScenarioCards} scenario cards selected. Remove one in Mana payment first.`,
+            `Maximal ${maxScenarioCards} Szenariokarten gewählt. Entferne zuerst eine unter Mana-Zahlbarkeit.`); return;
         }
         if (!catalogActions()) return;
         scenario.set(card.id, card); scenarioChanged(); payability.details.open = true;
@@ -499,7 +502,7 @@ const StudioTamDecision = (() => {
     }
     scenarioChanged(); draw();
     return {tray, action, add, recheck: valid, key: contextKey, ticket:compare.scope,
-      close() { compare.close(); scenario.clear(); payability?.reset(); draw(); },
+      close() { compare.close(); scenario.clear(); scenarioChanged(); payability?.reset(); draw(); },
       requestFor(id) {
         const scopeTicket = compare.scope(), before = getEntry(id)?.handle, serial = membershipVersion;
         return () => compare.scope() === scopeTicket && (before ? getEntry(id)?.handle === before : serial === membershipVersion);
