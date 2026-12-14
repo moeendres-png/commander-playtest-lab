@@ -499,6 +499,27 @@ const page = make(document, window, window.location, { replaceState() {} }, fetc
   await page.newGame('rev@b/main/1');
   const seat1Sel = box.all().filter((n) => n.tagName === 'SELECT').find((s) => s.children.some((o) => o.value === 'rev@a/main/1') && !s.classList.contains('opp-deck'));
   assert.strictEqual(seat1Sel.value, 'rev@b/main/1');
+  assert.strictEqual(box.all().find(n => n.textContent === 'Start game').disabled, false);
+
+  // A stale or explicitly empty BUILD hand-off must not silently launch another deck.
+  for (const requested of ['rev@removed/main/1', '']) {
+    await page.newGame(requested);
+    const own = box.all().find(n => n.tagName === 'SELECT');
+    const go = box.all().find(n => n.textContent === 'Start game');
+    const warn = box.all().find(n => n.tagName === 'P' && n.textContent.includes('Please choose a deck'));
+    assert.strictEqual(own.value, '');
+    assert.strictEqual(go.disabled, true);
+    assert.ok(warn && !warn.hidden);
+    for (const fn of go.listeners.click) await fn({});
+    assert.strictEqual(posted.length, 1);
+    own.value = 'rev@a/main/1';
+    for (const fn of own.listeners.change) fn({});
+    assert.strictEqual(go.disabled, false);
+    assert.strictEqual(warn.hidden, true);
+  }
+  await page.newGame(null);
+  assert.strictEqual(box.all().find(n => n.tagName === 'SELECT').value, 'rev@a/main/1');
+  assert.strictEqual(box.all().find(n => n.textContent === 'Start game').disabled, false);
   registry['modal'].hidden = true;
 
   // Rematch starts immediately with saved table and a seed
