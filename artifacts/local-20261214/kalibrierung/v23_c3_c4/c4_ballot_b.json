@@ -1,0 +1,90 @@
+{
+  "panel": "C4",
+  "rater": "rater_b",
+  "cases": [
+    {
+      "case_id": "TC4-10",
+      "name": "Fields of Strife",
+      "band": "45-55",
+      "H": 45,
+      "rationale": "Mandatory tapped dual fixing {R}/{W} for Tam's WUBRG activation with a repeatable surveil 1 mana sink. Neither color casts Tam and the {2}{R}{W} activation cost is heavy, placing it at the floor of the band."
+    },
+    {
+      "case_id": "TC4-01",
+      "name": "Nomad Stadium",
+      "band": "30-40",
+      "H": 35,
+      "rationale": "Provides untapped {W} for WUBRG and white spells, but deals 1 damage on every tap with no fixing advantage over a basic Plains. In a 6-player pod the recurring life loss is punitive and its Threshold mode sacrifices the land permanently for only 4 life."
+    },
+    {
+      "case_id": "TC4-12",
+      "name": "Barren Moor",
+      "band": "45-55",
+      "H": 45,
+      "rationale": "Mandatory tapped single-color {B} land that does not cast Tam, but Cycling {B} gives clean late-game flood insurance without permanently losing board development when cycled."
+    },
+    {
+      "case_id": "TC4-04",
+      "name": "Stensia Bloodhall",
+      "band": "15-25",
+      "H": 20,
+      "rationale": "Produces only {C}, so it cannot help cast Tam's colored pips or pay WUBRG. Six effective mana ({3}{B}{R}, {T}) for 2 damage is far too inefficient in a 6-player game outside narrow planeswalker-snipe spots."
+    },
+    {
+      "case_id": "TC4-09",
+      "name": "Forgotten Cave",
+      "band": "45-55",
+      "H": 45,
+      "rationale": "Mandatory tapped single-color {R} land that does not cast Tam, offset by Cycling {R} to cash in late draws in long 6-player games."
+    },
+    {
+      "case_id": "TC4-02",
+      "name": "Sunscorched Divide",
+      "band": "45-55",
+      "H": 50,
+      "rationale": "Enters untapped and simultaneously fixes {R}{W} for Tam's WUBRG activation once paired with another mana source. However, it cannot produce mana alone and does not fix {G} or {U} for casting Tam."
+    },
+    {
+      "case_id": "TC4-07",
+      "name": "Ba Sing Se",
+      "band": "45-55",
+      "H": 55,
+      "rationale": "Conditional untapped {G} source (requiring any basic) that casts Tam on curve, paired with a repeatable sorcery-speed 2/2 land-creature blocker that returns tapped instead of being permanently lost. Useful planeswalker protection, though single-color and 4-mana slow."
+    },
+    {
+      "case_id": "TC4-11",
+      "name": "Prismari Campus",
+      "band": "45-55",
+      "H": 50,
+      "rationale": "Mandatory tapped dual that fixes {U} for casting Tam as well as {U}/{R} for WUBRG, with a color-unrestricted {4}, {T}: Scry 1 late-game sink."
+    },
+    {
+      "case_id": "TC4-03",
+      "name": "Volrath's Stronghold",
+      "band": "15-25",
+      "H": 25,
+      "rationale": "Produces only {C}, creating real opportunity cost for both Tam's {1}{G}{U} cost and WUBRG activation. Its recursion is cheap and repeatable, but creature-only top-of-library recursion is narrow and off-plan in a Planeswalker shell."
+    },
+    {
+      "case_id": "TC4-05",
+      "name": "Castle Embereth",
+      "band": "45-55",
+      "H": 45,
+      "rationale": "Conditional untapped single-color {R} land whose Mountain requirement is awkward in a 5-color mana base and whose color does not cast Tam. The {1}{R}{R} +1/+0 pump is narrow and off-plan for Superfriends."
+    },
+    {
+      "case_id": "TC4-08",
+      "name": "Blackcleave Cliffs",
+      "band": "60-70",
+      "H": 60,
+      "rationale": "Untapped dual on turns 1-3 fixing {B}/{R} for early plays and later WUBRG activations. Entering tapped from turn 4 onward and lacking {G}/{U} for Tam keep it at the bottom of the band."
+    },
+    {
+      "case_id": "TC4-06",
+      "name": "Blooming Marsh",
+      "band": "60-70",
+      "H": 65,
+      "rationale": "Reliable early untapped dual on turns 1-3 that fixes {G} to cast Tam on curve alongside {B} for WUBRG and interaction. Late-game tapped entry in a 6-player pod is a real but manageable constraint."
+    }
+  ]
+}

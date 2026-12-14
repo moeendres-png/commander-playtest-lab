@@ -1,0 +1,90 @@
+{
+  "panel": "C3",
+  "rater": "rater_b",
+  "cases": [
+    {
+      "case_id": "TC3-09",
+      "name": "Secret Passage",
+      "band": "45-55",
+      "H": 55,
+      "rationale": "Mandatory tapped dual that fixes {U} for Tam and {B} for WUBRG, costing early tempo once. Repeatable non-sacrifice Investigate provides real late-game card draw in 6-player games."
+    },
+    {
+      "case_id": "TC3-03",
+      "name": "Hammerheim",
+      "band": "45-55",
+      "H": 50,
+      "rationale": "Untapped single-color {R} land that avoids tempo loss and helps WUBRG, though it neither casts Tam nor has a basic land type. Removing landwalk is virtually blank utility, leaving it roughly neutral against a basic Mountain."
+    },
+    {
+      "case_id": "TC3-11",
+      "name": "Dwarven Ruins",
+      "band": "30-40",
+      "H": 35,
+      "rationale": "Mandatory tapped single-color {R} land that does not cast Tam and loses tempo on entry. Sacrificing it for {R}{R} permanently loses a land drop without fixing colors, hurting persistence in 6-player games."
+    },
+    {
+      "case_id": "TC3-05",
+      "name": "Country Roads",
+      "band": "30-40",
+      "H": 35,
+      "rationale": "Without a Mount or Vehicle package in TAM Superfriends, this almost always enters tapped for a single non-Tam color ({W}). Its only upside permanently sacrifices the land at sorcery speed for a 1/1 blocker."
+    },
+    {
+      "case_id": "TC3-08",
+      "name": "Fire Nation Palace",
+      "band": "45-55",
+      "H": 45,
+      "rationale": "Conditional untapped single-color {R} land whose basic-land check is achievable after turn 1, though it can miss early windows and does not cast Tam. Combat-only firebending mana is narrow off-plan utility in a planeswalker deck."
+    },
+    {
+      "case_id": "TC3-04",
+      "name": "Vec Townships",
+      "band": "30-40",
+      "H": 35,
+      "rationale": "Enters untapped for {C} and can fix {G} for Tam or {W} for WUBRG in a pinch, but skipping your next untap step whenever tapped for colored mana repeatedly taxes tempo and reliability without extra untap support."
+    },
+    {
+      "case_id": "TC3-02",
+      "name": "Haven of the Spirit Dragon",
+      "band": "15-25",
+      "H": 25,
+      "rationale": "Dragon-locked color production cannot cast Tam or pay WUBRG, so it functions primarily as an untapped {C} land. Narrow Ugin-only recursion at the cost of sacrificing the land adds only marginal upside."
+    },
+    {
+      "case_id": "TC3-10",
+      "name": "Ominous Asylum",
+      "band": "45-55",
+      "H": 45,
+      "rationale": "Mandatory tapped {B}/{R} dual that helps WUBRG but casts neither color of Tam. Repeatable non-sacrifice Surveil 1 gives a modest late-game mana sink that keeps it in the lower 45-55 band."
+    },
+    {
+      "case_id": "TC3-07",
+      "name": "Witch's Cottage",
+      "band": "30-40",
+      "H": 40,
+      "rationale": "Having the Swamp subtype is helpful, but controlling three other Swamps is rarely met in a 5-color TAM list, making it functionally a tapped mono-{B} land. Its creature-only ETB trigger almost never fires and is off-plan."
+    },
+    {
+      "case_id": "TC3-06",
+      "name": "Cori Mountain Monastery",
+      "band": "45-55",
+      "H": 55,
+      "rationale": "Conditional untapped single-color {R} land whose Plains-or-Island check aligns well with Tam's colors, though it still risks tapped early entry and does not fix {G}/{U}. Repeatable non-sacrifice impulse draw playable through your next turn is strong late-game value."
+    },
+    {
+      "case_id": "TC3-01",
+      "name": "Mech Hangar",
+      "band": "15-25",
+      "H": 20,
+      "rationale": "Pilot/Vehicle-locked colored mana and Vehicle animation are off-plan in TAM Superfriends, leaving this as an untapped {C} land that cannot cast Tam or contribute to WUBRG."
+    },
+    {
+      "case_id": "TC3-12",
+      "name": "Spectacle Summit",
+      "band": "45-55",
+      "H": 50,
+      "rationale": "Mandatory tapped {U}/{R} dual that fixes {U} for Tam and {R} for WUBRG at the cost of one tapped entry. Repeatable non-sacrifice Surveil 1 provides useful late-game card selection despite the colored activation cost."
+    }
+  ]
+}

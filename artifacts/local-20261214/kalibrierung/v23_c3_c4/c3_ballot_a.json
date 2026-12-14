@@ -1,0 +1,90 @@
+{
+  "panel": "C3",
+  "rater": "rater_a",
+  "cases": [
+    {
+      "case_id": "TC3-07",
+      "name": "Witch's Cottage",
+      "band": "30-40",
+      "H": 35,
+      "rationale": "In a 5-color Superfriends deck, controlling three other Swamps is rarely met, so this enters tapped most games while only producing {B} and offering an off-plan creature-recursion trigger. Fetchable Swamp typing provides minor value, but it repeatedly loses reliability versus an untapped basic Swamp."
+    },
+    {
+      "case_id": "TC3-02",
+      "name": "Haven of the Spirit Dragon",
+      "band": "15-25",
+      "H": 25,
+      "rationale": "Dragon-locked colored mana cannot cast Tam or pay the WUBRG activation, leaving an untapped {C} land in most turns. Sacrificing it to return an Ugin planeswalker is a real but very narrow line that does not assume a package."
+    },
+    {
+      "case_id": "TC3-01",
+      "name": "Mech Hangar",
+      "band": "15-25",
+      "H": 20,
+      "rationale": "Pilot- and Vehicle-locked colored mana and Vehicle animation are completely off-plan for Tam Superfriends. It functions almost solely as an untapped {C} land that cannot help cast Tam or pay WUBRG."
+    },
+    {
+      "case_id": "TC3-09",
+      "name": "Secret Passage",
+      "band": "45-55",
+      "H": 50,
+      "rationale": "Mandatory tapped entry costs an early tempo window, but fixing {U} for Tam and {B} for WUBRG plus repeatable Investigate without sacrificing provides meaningful late-game card advantage in 6-player games."
+    },
+    {
+      "case_id": "TC3-12",
+      "name": "Spectacle Summit",
+      "band": "45-55",
+      "H": 50,
+      "rationale": "Mandatory tapped entry slows early sequencing, but it fixes {U} for Tam and {R} for WUBRG while offering repeatable Surveil 1 without sacrificing the land in long 6-player games."
+    },
+    {
+      "case_id": "TC3-04",
+      "name": "Vec Townships",
+      "band": "30-40",
+      "H": 40,
+      "rationale": "Entering untapped lets it cast Tam with {G} or tap for {C} without delay, but staying tapped through the next untap step whenever used for {G} or {W} repeatedly impairs mana reliability over 6-player turns."
+    },
+    {
+      "case_id": "TC3-08",
+      "name": "Fire Nation Palace",
+      "band": "45-55",
+      "H": 45,
+      "rationale": "Conditional untapped entry with any basic land gives a workable {R} source for WUBRG, though it can enter tapped early and does not cast Tam. Granting firebending 4 to an attacking creature is narrow, off-plan utility in Superfriends."
+    },
+    {
+      "case_id": "TC3-06",
+      "name": "Cori Mountain Monastery",
+      "band": "45-55",
+      "H": 55,
+      "rationale": "Conditional untapped entry via Plains or Island is moderately reliable for a single-color {R} source, though it still misses some early windows and does not cast Tam. Repeatable impulse draw playable until the end of your next turn without sacrificing is strong late-game value in 6-player games."
+    },
+    {
+      "case_id": "TC3-10",
+      "name": "Ominous Asylum",
+      "band": "45-55",
+      "H": 45,
+      "rationale": "Mandatory tapped entry and fixing neither {G} nor {U} for Tam limit early utility, though both colors help pay WUBRG. Repeatable Surveil 1 without sacrificing adds modest late-game selection."
+    },
+    {
+      "case_id": "TC3-11",
+      "name": "Dwarven Ruins",
+      "band": "30-40",
+      "H": 35,
+      "rationale": "Mandatory tapped single-color {R} production misses early tempo without helping cast Tam, and sacrificing the land for {R}{R} permanently loses persistence in a long 6-player game."
+    },
+    {
+      "case_id": "TC3-05",
+      "name": "Country Roads",
+      "band": "30-40",
+      "H": 35,
+      "rationale": "Without an assumed Mount or Vehicle package this enters tapped almost always as a single-color {W} source that does not cast Tam. Sacrificing a land at sorcery speed for a 1/1 Pilot token sacrifices persistence for minimal off-plan return."
+    },
+    {
+      "case_id": "TC3-03",
+      "name": "Hammerheim",
+      "band": "45-55",
+      "H": 50,
+      "rationale": "Reliable untapped {R} production matches a basic Mountain on tempo and helps pay WUBRG, but landwalk removal is negligible utility and losing basic typing offers no fixing or meaningful edge over the comparator."
+    }
+  ]
+}

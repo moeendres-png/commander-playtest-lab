@@ -1,0 +1,90 @@
+{
+  "panel": "C1",
+  "rater": "rater_b",
+  "cases": [
+    {
+      "case_id": "TC1-05",
+      "name": "Chocobo Camp",
+      "band": "45-55",
+      "H": 50,
+      "rationale": "Produces core {G} for casting Tam and activating WUBRG with a repeatable 5-mana 2/2 blocker sink, but entering tapped before Tam is in play alters early sequencing. It misses 60-70 because early tapped entry and no basic type lag a basic Forest, while reliable post-entry {G} and non-sacrificing token utility keep it above 30-40."
+    },
+    {
+      "case_id": "TC1-03",
+      "name": "Rix Maadi, Dungeon Palace",
+      "band": "15-25",
+      "H": 20,
+      "rationale": "Produces only {C}, missing both Tam's {G}{U} cast and all WUBRG activation pips, with only a narrow late-game sorcery-speed symmetrical discard line at {1}{B}{R}. It stays above 0-10 by still supplying untapped generic mana and a live 6-player attrition sink, but fails the colored-mana job too hard for 30-40."
+    },
+    {
+      "case_id": "TC1-09",
+      "name": "Shadowy Backstreet",
+      "band": "60-70",
+      "H": 65,
+      "rationale": "Provides dependable dual fixing ({W}/{B}) for Tam's WUBRG activation alongside Plains Swamp types and free ETB surveil 1 that smooths draws in 6-player games. Always entering tapped and missing Tam's {G}{U} cast keep it below 75-85, while free selection plus dual fixing clearly outperforms 45-55."
+    },
+    {
+      "case_id": "TC1-01",
+      "name": "Contested Cliffs",
+      "band": "15-25",
+      "H": 15,
+      "rationale": "Produces only {C} with a Beast-only fight ability that is virtually dead without an outside Beast package, leaving only the narrow job of paying generic costs. It stays above 0-10 because an untapped colorless land still makes mana without undermining the board, but contributes no colored fixing to reach 30-40."
+    },
+    {
+      "case_id": "TC1-10",
+      "name": "Witherbloom Campus",
+      "band": "45-55",
+      "H": 55,
+      "rationale": "Dual {B}/{G} fixing helps both cast Tam and pay WUBRG with a non-destructive 5-mana scry sink, but unconditional tapped entry regularly shifts early sequencing. The overpriced scry rate and tempo loss keep it below 60-70, while persistent two-color fixing including {G} places it comfortably above 30-40."
+    },
+    {
+      "case_id": "TC1-06",
+      "name": "Great Arashin City",
+      "band": "45-55",
+      "H": 45,
+      "rationale": "Reliably supplies {B} for Tam's WUBRG activation and enters untapped fairly often once a Forest or Plains is down, but conditional early tapped entry and a graveyard-creature-gated 1/1 sink rarely pay off in Superfriends. It falls short of 60-70 versus a basic Swamp, yet stays above 30-40 because its {B} mana role works reliably."
+    },
+    {
+      "case_id": "TC1-02",
+      "name": "Oboro, Palace in the Clouds",
+      "band": "60-70",
+      "H": 60,
+      "rationale": "Enters untapped for core {U} with zero tempo loss for Tam's cast and WUBRG activation, adding minor bounce protection and land-drop filtering utility. Nonbasic vulnerability and lack of basic type keep it well below 75-85, while having no sequencing or cost constraints separates it from 45-55."
+    },
+    {
+      "case_id": "TC1-04",
+      "name": "Castle Sengir",
+      "band": "15-25",
+      "H": 25,
+      "rationale": "Functions primarily as an untapped {C} land with severely taxed emergency filtering (net -1 mana for {B}, net -2 for {U}/{R}), which is only useful in narrow color-screw lines. It sits above 0-10 because it still pays generic costs and can bail out a missing pip in a pinch, but the mana loss precludes an ordinary role in 30-40."
+    },
+    {
+      "case_id": "TC1-12",
+      "name": "Seafloor Debris",
+      "band": "30-40",
+      "H": 40,
+      "rationale": "Always enters tapped for single-color {U}, losing early tempo compared to a basic Island, while its any-color fixing line sacrifices the land and forfeits all later turns. It avoids 15-25 by persistently producing core {U} mana, but cannot reach 45-55 when its only fixing mode destroys persistence."
+    },
+    {
+      "case_id": "TC1-08",
+      "name": "Reef Roads",
+      "band": "30-40",
+      "H": 35,
+      "rationale": "Without an assumed Mount or Vehicle package it effectively always enters tapped for {U}, repeatedly losing early-window reliability, and its sorcery-speed 1/1 Pilot ability sacrifices the land permanently. Persistent core {U} mana keeps it above 15-25, but being a strictly worse tapped Island keeps it out of 45-55."
+    },
+    {
+      "case_id": "TC1-11",
+      "name": "Sun-Blessed Peak",
+      "band": "45-55",
+      "H": 50,
+      "rationale": "Provides persistent {R}/{W} fixing for Tam's WUBRG activation plus a late-game flood draw option, but always entering tapped, missing Tam's {G}{U} cast, and sacrificing persistence to draw constrain sequencing and cost. It falls below 60-70 due to tapped entry without free value, yet stays above 30-40 as dependable dual fixing."
+    },
+    {
+      "case_id": "TC1-07",
+      "name": "Arena of Glory",
+      "band": "45-55",
+      "H": 45,
+      "rationale": "Supplies {R} for Tam's WUBRG activation and offers a real situational haste line for Tam or creatures, but Mountain-gated entry frequently enters tapped in a 5-color list and exerting locks the land down next turn. Those entry and tempo constraints keep it below 60-70, while ordinary {R} access plus haste upside keep it above 30-40."
+    }
+  ]
+}

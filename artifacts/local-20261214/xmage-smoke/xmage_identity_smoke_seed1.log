@@ -1,0 +1,10 @@
+               total        used        free      shared  buff/cache   available
+Mem:           7.8Gi       758Mi       5.5Gi       2.8Mi       1.8Gi       7.0Gi
+Swap:          8.0Gi          0B       8.0Gi
+seed  hash  winner decisions  semantic transcript (a | b)
+   1  yes   yes    yes        2f833902bdb2eb75 | 2f833902bdb2eb75
+identical 1/1
+series execution: {"workers": 1, "games_per_jvm": 1, "jvm_flags": ["-XX:+UseSerialGC", "-Dh2.bindAddress=127.0.0.1", "-Dcommanderlab.fullGame.skipForcedDecisions=true", "-Xmx3g"], "serial_gc": true, "appcds": false, "engine_command": ["java", "-XX:+UseSerialGC", "-Dh2.bindAddress=127.0.0.1", "-Dcommanderlab.fullGame.skipForcedDecisions=true", "-Xmx3g", "-jar", "/tmp/cpl-release-21cd955a/xmage-engine-bridge.jar", "full-game"], "bridge_jar_sha256": "f8aecd8b2fedebaaa0bf4c806d174876a949d5aa710482e22fa26eea9ace8282", "bridge_qualification_state": "BRIDGE_AHEAD_OF_QUALIFICATION", "record_pilot_audit": false}
+(a) one game per JVM: wall 107.0 s, cpu 164.8 s
+(b) series workers=1 games_per_jvm=1: wall 55.6 s, cpu 89.7 s (a measurement, not evidence)
+IDENTITY PASS

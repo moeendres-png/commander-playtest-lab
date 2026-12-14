@@ -1,0 +1,90 @@
+{
+  "panel": "C4",
+  "rater": "rater_a",
+  "cases": [
+    {
+      "case_id": "TC4-04",
+      "name": "Stensia Bloodhall",
+      "band": "15-25",
+      "H": 20,
+      "rationale": "Produces only colorless mana, failing to cast Tam or pay colored pips for WUBRG. A 6-mana repeatable 2-damage ping to a player or planeswalker is far too slow and narrow in 6-player Commander to justify the colored-mana opportunity cost."
+    },
+    {
+      "case_id": "TC4-02",
+      "name": "Sunscorched Divide",
+      "band": "30-40",
+      "H": 40,
+      "rationale": "Enters untapped and fixes both {R} and {W} simultaneously for Tam's WUBRG activation once another mana source is available. However, requiring {1} to activate makes it dead on turn 1 and unable to pay the {1} for turn-3 Tam alongside just {G} and {U}, repeatedly hurting early reliability."
+    },
+    {
+      "case_id": "TC4-07",
+      "name": "Ba Sing Se",
+      "band": "45-55",
+      "H": 50,
+      "rationale": "Fixes {G} for Tam and enters untapped reliably after turn 1 if a basic is present, though it still risks entering tapped in non-basic openers. Sorcery-speed Earthbend 2 provides minor repeatable blocker utility without permanently losing the land, but remains slow and narrow for Superfriends."
+    },
+    {
+      "case_id": "TC4-03",
+      "name": "Volrath's Stronghold",
+      "band": "15-25",
+      "H": 25,
+      "rationale": "Functions primarily as an untapped colorless land that cannot cast Tam's colored pips or pay WUBRG colors. Top-of-library creature recursion is off-plan for a Planeswalker deck and costs a draw step, making its utility narrow."
+    },
+    {
+      "case_id": "TC4-05",
+      "name": "Castle Embereth",
+      "band": "45-55",
+      "H": 45,
+      "rationale": "Single-color {R} land that does not help cast Tam and often enters tapped in a 5-color manabase with few Mountains. The +1/+0 creature pump is off-plan for Superfriends, leaving it near the floor of conditional single-color lands."
+    },
+    {
+      "case_id": "TC4-12",
+      "name": "Barren Moor",
+      "band": "45-55",
+      "H": 45,
+      "rationale": "Mandatory tapped single-color {B} land that does not cast Tam's {G}/{U} pips, costing early tempo. Cycling {B} gives meaningful flood protection later, fitting the lower end of single-color cycling lands."
+    },
+    {
+      "case_id": "TC4-11",
+      "name": "Prismari Campus",
+      "band": "45-55",
+      "H": 50,
+      "rationale": "Mandatory tapped dual that fixes {U} for Tam and {R} for WUBRG, taxing early tempo once. Repeatable Scry 1 without sacrificing the land adds modest late-game card selection in long 6-player games."
+    },
+    {
+      "case_id": "TC4-08",
+      "name": "Blackcleave Cliffs",
+      "band": "60-70",
+      "H": 60,
+      "rationale": "Fastland that enters untapped on turns 1-3 and fixes two off-commander WUBRG colors ({B}/{R}), though neither color casts Tam's {G}/{U} pips. Entering tapped on turn 4+ imposes a bounded midgame sequencing tax."
+    },
+    {
+      "case_id": "TC4-09",
+      "name": "Forgotten Cave",
+      "band": "45-55",
+      "H": 45,
+      "rationale": "Mandatory tapped single-color {R} land that does not cast Tam's {G}/{U} pips, costing early tempo. Cycling {R} provides useful late-game flood insurance, matching the lower end of single-color cycling lands."
+    },
+    {
+      "case_id": "TC4-06",
+      "name": "Blooming Marsh",
+      "band": "60-70",
+      "H": 65,
+      "rationale": "Fastland that enters untapped during the critical turns 1-3 window, directly fixing {G} for turn-3 Tam while also covering {B} for WUBRG. Entering tapped from turn 4 onward is a manageable late-game drawback."
+    },
+    {
+      "case_id": "TC4-10",
+      "name": "Fields of Strife",
+      "band": "45-55",
+      "H": 45,
+      "rationale": "Mandatory tapped dual fixing {R} and {W} for WUBRG, though neither color casts Tam. Repeatable Surveil 1 without sacrificing the land provides meaningful late-game value, keeping it in the 45-55 band below Tam-color tapped duals."
+    },
+    {
+      "case_id": "TC4-01",
+      "name": "Nomad Stadium",
+      "band": "30-40",
+      "H": 40,
+      "rationale": "Enters untapped for single-color {W} (not a Tam casting color), but forces 1 damage on every tap with no painless mode, which accumulates meaningfully in 6-player games. Its threshold lifegain permanently sacrifices a land, making it strictly weaker than a basic Plains in ordinary play."
+    }
+  ]
+}

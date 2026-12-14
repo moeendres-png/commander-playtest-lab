@@ -1,0 +1,13 @@
+
+[notice] A new release of pip is available: 26.3 -> 26.3.1
+[notice] To update, run: pip install --upgrade pip
+........................................................................ [ 39%]
+........................................................................ [ 79%]
+......................................                                   [100%]
+=============================== warnings summary ===============================
+tests/unit/test_seats_7_8_simulate_1672.py:25
+  /home/antigravity/moeendres-png/commander-playtest-lab/tests/unit/test_seats_7_8_simulate_1672.py:25: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+182 passed, 1 warning in 62.76s (0:01:02)

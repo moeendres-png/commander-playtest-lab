@@ -1,0 +1,121 @@
+{
+  "cases": [
+    {
+      "case_id": "TC4-10",
+      "name": "Fields of Strife",
+      "type_line": "Land",
+      "rules": [
+        "{this} enters tapped.",
+        "{T}: Add {R}.",
+        "{T}: Add {W}.",
+        "{2}{R}{W}, {T}: Surveil 1. <i>(Look at the top card of your library. You may put that card into your graveyard.)</i>"
+      ]
+    },
+    {
+      "case_id": "TC4-01",
+      "name": "Nomad Stadium",
+      "type_line": "Land",
+      "rules": [
+        "{T}: Add {W}. {this} deals 1 damage to you.",
+        "<i>Threshold</i> &mdash; {W}, {T}, Sacrifice {this}: You gain 4 life. Activate only if seven or more cards are in your graveyard."
+      ]
+    },
+    {
+      "case_id": "TC4-12",
+      "name": "Barren Moor",
+      "type_line": "Land",
+      "rules": [
+        "{this} enters tapped.",
+        "{T}: Add {B}.",
+        "Cycling {B} <i>({B}, Discard this card: Draw a card.)</i>"
+      ]
+    },
+    {
+      "case_id": "TC4-04",
+      "name": "Stensia Bloodhall",
+      "type_line": "Land",
+      "rules": [
+        "{T}: Add {C}.",
+        "{3}{B}{R}, {T}: {this} deals 2 damage to target player or planeswalker."
+      ]
+    },
+    {
+      "case_id": "TC4-09",
+      "name": "Forgotten Cave",
+      "type_line": "Land",
+      "rules": [
+        "{this} enters tapped.",
+        "{T}: Add {R}.",
+        "Cycling {R} <i>({R}, Discard this card: Draw a card.)</i>"
+      ]
+    },
+    {
+      "case_id": "TC4-02",
+      "name": "Sunscorched Divide",
+      "type_line": "Land",
+      "rules": [
+        "{1}, {T}: Add {R}{W}."
+      ]
+    },
+    {
+      "case_id": "TC4-07",
+      "name": "Ba Sing Se",
+      "type_line": "Land",
+      "rules": [
+        "{this} enters tapped unless you control a basic land.",
+        "{T}: Add {G}.",
+        "{2}{G}, {T}: Earthbend 2. Activate only as a sorcery. <i>(Target land you control becomes a 0/0 creature with haste that's still a land. Put two +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)</i>"
+      ]
+    },
+    {
+      "case_id": "TC4-11",
+      "name": "Prismari Campus",
+      "type_line": "Land",
+      "rules": [
+        "{this} enters tapped.",
+        "{T}: Add {U}.",
+        "{T}: Add {R}.",
+        "{4}, {T}: Scry 1. <i>(Look at the top card of your library. You may put that card on the bottom.)</i>"
+      ]
+    },
+    {
+      "case_id": "TC4-03",
+      "name": "Volrath's Stronghold",
+      "type_line": "Legendary Land",
+      "rules": [
+        "{T}: Add {C}.",
+        "{1}{B}, {T}: Put target creature card from your graveyard on top of your library."
+      ]
+    },
+    {
+      "case_id": "TC4-05",
+      "name": "Castle Embereth",
+      "type_line": "Land",
+      "rules": [
+        "{this} enters tapped unless you control a Mountain.",
+        "{T}: Add {R}.",
+        "{1}{R}{R}, {T}: Creatures you control get +1/+0 until end of turn."
+      ]
+    },
+    {
+      "case_id": "TC4-08",
+      "name": "Blackcleave Cliffs",
+      "type_line": "Land",
+      "rules": [
+        "{this} enters tapped unless you control two or fewer other lands.",
+        "{T}: Add {B}.",
+        "{T}: Add {R}."
+      ]
+    },
+    {
+      "case_id": "TC4-06",
+      "name": "Blooming Marsh",
+      "type_line": "Land",
+      "rules": [
+        "{this} enters tapped unless you control two or fewer other lands.",
+        "{T}: Add {B}.",
+        "{T}: Add {G}."
+      ]
+    }
+  ]
+}

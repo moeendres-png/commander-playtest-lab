@@ -1,0 +1,21 @@
+{
+  "deck_select_id": null,
+  "chulane_check_overflowX": 0,
+  "chulane_deliberate_save_reload": {
+    "before": "100 / 100",
+    "added_via_ui": false,
+    "saved_clicked": false,
+    "after_save": "100 / 100",
+    "after_reload": "100 / 100",
+    "persisted_unchanged": true
+  },
+  "curated_chulane_switch": {
+    "option": "chulane",
+    "overflowX": 0,
+    "has_5660": true,
+    "summary_line": "chulane · RC2 + Partial V2 · 620/5660 gegengeprüft · 5040 Einzelurteile (davon 1 HOLD)"
+  },
+  "console_errors": [],
+  "page_errors": [],
+  "bad_responses": []
+}

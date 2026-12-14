@@ -1,0 +1,90 @@
+{
+  "panel": "C1",
+  "rater": "rater_a",
+  "cases": [
+    {
+      "case_id": "TC1-11",
+      "name": "Sun-Blessed Peak",
+      "band": "45-55",
+      "H": 50,
+      "rationale": "Fixes two WUBRG pips ({R}/{W}) and offers a late-game draw mode, but unconditional tapped entry, no {G}/{U} for Tam, and sacrificing persistence to draw constrain sequencing; it fits 45-55 rather than 60-70 (too slow/untyped) or 30-40 (dual fixing still works reliably)."
+    },
+    {
+      "case_id": "TC1-07",
+      "name": "Arena of Glory",
+      "band": "45-55",
+      "H": 55,
+      "rationale": "Provides {R} for WUBRG and a real haste line for Tam's tap ability (paying Tam's {1} generic), but Mountain-conditional tapped entry, needing a second {R}, and exert downtime regularly constrain sequencing; this fits 45-55 better than 60-70 (too conditional) or 30-40 (meaningful upside)."
+    },
+    {
+      "case_id": "TC1-03",
+      "name": "Rix Maadi, Dungeon Palace",
+      "band": "15-25",
+      "H": 15,
+      "rationale": "Producing only {C} hurts WUBRG and Tam color access every turn, and 4-mana sorcery symmetrical discard only helps in narrow late-game attrition spots; it fits 15-25 over 0-10 (ability is at least usable without tribal setup) and below 30-40 (fails ordinary colored-land duty)."
+    },
+    {
+      "case_id": "TC1-02",
+      "name": "Oboro, Palace in the Clouds",
+      "band": "60-70",
+      "H": 60,
+      "rationale": "Enters untapped unconditionally to cast Tam ({U}) and pay WUBRG {U} with zero tempo loss and minor bounce utility, fitting the bottom of 60-70; it sits above 45-55 (no sequencing penalty) and below 75-85 (no dual fixing or outside landfall package assumed)."
+    },
+    {
+      "case_id": "TC1-05",
+      "name": "Chocobo Camp",
+      "band": "45-55",
+      "H": 55,
+      "rationale": "Supplies Tam's {G}, enters untapped once Tam is out, and offers repeatable instant-speed 2/2 blockers for planeswalkers, but early tapped entry before Tam, mono-color mana, and a steep {2}{G}{G} sink keep it in 45-55 rather than 60-70 (too constrained early) or 30-40 (strong repeatable utility)."
+    },
+    {
+      "case_id": "TC1-12",
+      "name": "Seafloor Debris",
+      "band": "30-40",
+      "H": 40,
+      "rationale": "Always enters tapped for mono-{U}, and its one-shot any-color fixing sacrifices the land and loses persistence for later turns; this fits 30-40 better than 45-55 (poor tempo plus non-persistent fixing) and above 15-25 (still persistently taps for Tam's {U})."
+    },
+    {
+      "case_id": "TC1-01",
+      "name": "Contested Cliffs",
+      "band": "0-10",
+      "H": 10,
+      "rationale": "Tapping only for {C} undermines WUBRG and Tam's colored costs while the Beast-only fight ability has virtually no useful job in a Planeswalker deck without a Beast package; it fits 0-10 rather than 15-25 because no realistic utility line exists."
+    },
+    {
+      "case_id": "TC1-08",
+      "name": "Reef Roads",
+      "band": "30-40",
+      "H": 35,
+      "rationale": "Without Mounts or Vehicles it enters tapped almost every time as a mono-{U} land whose only upside sacrifices a land at sorcery speed for a 1/1; it fits 30-40 over 15-25 (still provides persistent {U}) and below 45-55 (strictly slower basic with off-plan sac ability)."
+    },
+    {
+      "case_id": "TC1-06",
+      "name": "Great Arashin City",
+      "band": "45-55",
+      "H": 50,
+      "rationale": "Often enters untapped alongside Forest/Plains to supply {B} for WUBRG and can make instant-speed 1/1 blockers without sacrificing itself, but mono-{B} color, conditional entry, and sparse creature graveyard fuel keep it in 45-55 rather than 60-70 or 30-40."
+    },
+    {
+      "case_id": "TC1-09",
+      "name": "Shadowy Backstreet",
+      "band": "60-70",
+      "H": 70,
+      "rationale": "Typed Plains Swamp dual fixing two WUBRG colors with free ETB surveil 1 is a dependable positive in a 6P Planeswalker manabase; unconditional tapped entry and lacking Tam's {G}/{U} keep it in 60-70 rather than 75-85, while free selection and basic types lift it clearly above 45-55."
+    },
+    {
+      "case_id": "TC1-04",
+      "name": "Castle Sengir",
+      "band": "15-25",
+      "H": 20,
+      "rationale": "Base {C} mana fails ordinary WUBRG land duty, and paying {1} for {B} or {2} for {U}/{R} is a steep mana tax useful only in narrow color-screw emergencies; it fits 15-25 over 0-10 (emergency fixing exists) and below 30-40 (filtering tax is too punishing)."
+    },
+    {
+      "case_id": "TC1-10",
+      "name": "Witherbloom Campus",
+      "band": "45-55",
+      "H": 55,
+      "rationale": "Fixes {G} for Tam and {B} for WUBRG with a repeatable (though costly) scry sink, fitting the top of 45-55; unconditional tapped entry and lack of basic types prevent 60-70, while persistent dual fixing keeps it well above 30-40."
+    }
+  ]
+}

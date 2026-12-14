@@ -1,0 +1,21 @@
+build_inventory_workbook: 0 wrote /tmp/studio-accept-final-2123/collection_1655.xlsx with sheets: 00_README_STATUS, 01_CARD_IDENTITY, 02_PHYSICAL_LO 
+import-inventory: 0 {
+  "cards": 1655,
+  "inventory": 1655,
+  "printings_exact_candidate": 1650,
+  "printings_unresolved": 5,
+  "printings_multi": 36
+}
+import-lab-deck: 1  Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/antigr
+ROUTE 01_build_home (/): overflowX=0 title='Commander Studio'
+ROUTE 02_decks (/decks.html): overflowX=0 title='Commander Studio — Deck Browser'
+ROUTE 03_tierliste (/tierliste.html): overflowX=0 title='Commander Studio: Tier List'
+ROUTE 04_daten (/daten.html): overflowX=0 title='Commander Studio · Data Health & Sources'
+ROUTE 05_curated_view (/curated_view/): overflowX=0 title='Vorläufige Karteneinschätzungen'
+ROUTE 06_partie_play (/partie.html): overflowX=0 title='Commander Studio: Game'
+CONSOLE/PAGE ERRORS: 0 []
+HTTP >=400 ERRORS: 0 []
+ALL_2560x1440_ROUTES_CLEAN_PASS

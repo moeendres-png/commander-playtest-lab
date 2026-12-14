@@ -1,0 +1,90 @@
+{
+  "panel": "C2",
+  "rater": "rater_a",
+  "cases": [
+    {
+      "case_id": "TC2-12",
+      "name": "Dining Room",
+      "band": "45-55",
+      "H": 50,
+      "rationale": "Persistent {G}/{R} fixing casts Tam and covers two WUBRG pips across turns with a slow Clue flood sink, but always entering tapped regularly constrains early sequencing (45-55). It falls short of 60-70 because guaranteed tempo loss and a 7-mana effective card draw do not make it a dependable upgrade over an untapped basic."
+    },
+    {
+      "case_id": "TC2-03",
+      "name": "Gallifrey Council Chamber",
+      "band": "30-40",
+      "H": 30,
+      "rationale": "Untapped {C} plus surveil 1 pays generic costs reliably, but the Time Lord/Alien restriction is off-plan so it repeatedly fails to supply colored pips for Tam's {1}{G}{U} or {W}{U}{B}{R}{G} windows (30-40). It beats 15-25 because untapped generic mana and surveil 1 are useful beyond a narrow corner case, yet lags 45-55 due to permanent color-pip opportunity cost."
+    },
+    {
+      "case_id": "TC2-06",
+      "name": "Archway of Innovation",
+      "band": "45-55",
+      "H": 50,
+      "rationale": "It persistently produces {U} for Tam and WUBRG, but conditionally entering tapped without an Island disrupts early sequencing and improvise rarely pays off without an assumed artifact package (45-55). It stays below 60-70 because it loses early untap reliability versus a basic Island without a dependable utility upgrade."
+    },
+    {
+      "case_id": "TC2-09",
+      "name": "Ancient Spring",
+      "band": "45-55",
+      "H": 50,
+      "rationale": "It functions as a persistent {U} source with an optional sacrifice mode for simultaneous {W}{B} burst fixing, but always entering tapped and permanently losing the land on sacrifice constrain sequencing and persistence (45-55). It misses 60-70 because guaranteed tapped entry and severe land-loss cost prevent consistent superiority over an untapped basic."
+    },
+    {
+      "case_id": "TC2-10",
+      "name": "Ravaged Highlands",
+      "band": "45-55",
+      "H": 45,
+      "rationale": "Its ordinary {R} role works every turn after a guaranteed tapped entry, while sacrificing it for a single any-color mana carries a steep persistence loss without netting mana (45-55). It stays above 30-40 because it does not deplete unless sacrificed, but well below 60-70 as a tempo-negative basic downgrade."
+    },
+    {
+      "case_id": "TC2-07",
+      "name": "Barad-dur",
+      "band": "45-55",
+      "H": 55,
+      "rationale": "It produces {B} reliably, enters untapped once Tam is in play, and offers an instant-speed blocker sink in 6P when creatures die, though pre-Tam tapped entry and clunky {X}{X}{B} rates constrain value (45-55). It narrowly misses 60-70 because early-window tapped entry and high activation cost keep it from being a dependable upgrade over an untapped Swamp."
+    },
+    {
+      "case_id": "TC2-08",
+      "name": "Realm of Koh",
+      "band": "45-55",
+      "H": 45,
+      "rationale": "It reliably taps for {B} and enters untapped once a basic land is out, but conditional early tapped entry and a 5-mana Spirit token that cannot block non-Spirits leave almost no relevant Planeswalker protection upside (45-55). It stays above 30-40 for reliable {B} production yet below 60-70 since it is generally weaker than an untapped Swamp."
+    },
+    {
+      "case_id": "TC2-05",
+      "name": "Wild Roads",
+      "band": "45-55",
+      "H": 45,
+      "rationale": "It persistently supplies {G} for Tam and WUBRG, but without an assumed Mount/Vehicle package it effectively always enters tapped and its sorcery-speed land-sacrifice Pilot mode is off-plan and costly (45-55). It stays above 30-40 because it produces {G} every turn after entry, but far short of 60-70 versus an untapped Forest."
+    },
+    {
+      "case_id": "TC2-02",
+      "name": "Land Cap",
+      "band": "30-40",
+      "H": 35,
+      "rationale": "Untapped {W}/{U} fixing helps on an immediate curve or activation turn, but depletion counters lock it out every other untap step and repeatedly break multi-turn reliability (30-40). It beats 15-25 because immediate untapped {W}/{U} is broadly usable, yet falls below 45-55 due to recurring persistence loss."
+    },
+    {
+      "case_id": "TC2-11",
+      "name": "New Benalia",
+      "band": "45-55",
+      "H": 50,
+      "rationale": "It persistently taps for {W} with a modest scry 1 smoothing bonus on entry, but always entering tapped regularly disrupts early tempo and sequencing (45-55). It falls short of 60-70 because a mono-color guaranteed tapland with scry 1 is not a dependable upgrade over an untapped basic Plains."
+    },
+    {
+      "case_id": "TC2-04",
+      "name": "Cinder Marsh",
+      "band": "30-40",
+      "H": 40,
+      "rationale": "Untapped {C} every turn gives a steady generic fallback, but tapping for {B} or {R} skips the next untap step and repeatedly undermines colored-mana reliability across consecutive turns (30-40). It sits at the top of 30-40 thanks to penalty-free {C}, while staying below 45-55 because colored use repeatedly freezes the slot."
+    },
+    {
+      "case_id": "TC2-01",
+      "name": "Blightstep Pathway",
+      "band": "60-70",
+      "H": 65,
+      "rationale": "Entering untapped with a clean choice of {B} (or {R} on its other face) provides dependable, tempo-free colored mana for Tam's WUBRG activation with a modest flexibility increment over a basic (60-70). It stays below 75-85 because it does not cast Tam, locks to one color, and offers flexibility rather than substantial added value."
+    }
+  ]
+}

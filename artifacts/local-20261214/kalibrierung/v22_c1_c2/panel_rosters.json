@@ -1,0 +1,271 @@
+{
+  "C1": [
+    {
+      "case_id": "TC1-01",
+      "stratum": "straightforward",
+      "name": "Contested Cliffs",
+      "type_line": "Land",
+      "rules": [
+        "{T}: Add {C}.",
+        "{R}{G}, {T}: Target Beast creature you control fights target creature an opponent controls. <i>(Each deals damage equal to its power to the other.)</i>"
+      ]
+    },
+    {
+      "case_id": "TC1-02",
+      "stratum": "straightforward",
+      "name": "Oboro, Palace in the Clouds",
+      "type_line": "Legendary Land",
+      "rules": [
+        "{T}: Add {U}.",
+        "{1}: Return {this} to its owner's hand."
+      ]
+    },
+    {
+      "case_id": "TC1-03",
+      "stratum": "straightforward",
+      "name": "Rix Maadi, Dungeon Palace",
+      "type_line": "Land",
+      "rules": [
+        "{T}: Add {C}.",
+        "{1}{B}{R}, {T}: Each player discards a card. Activate only as a sorcery."
+      ]
+    },
+    {
+      "case_id": "TC1-04",
+      "stratum": "straightforward",
+      "name": "Castle Sengir",
+      "type_line": "Land",
+      "rules": [
+        "{T}: Add {C}.",
+        "{1}, {T}: Add {B}.",
+        "{2}, {T}: Add {U}.",
+        "{2}, {T}: Add {R}."
+      ]
+    },
+    {
+      "case_id": "TC1-05",
+      "stratum": "conditional",
+      "name": "Chocobo Camp",
+      "type_line": "Land",
+      "rules": [
+        "{this} enters tapped unless you control a legendary creature.",
+        "{T}: Add {G}. When you next cast a Bird creature spell this turn, that creature enters with an additional +1/+1 counter on it.",
+        "{2}{G}{G}, {T}: Create a 2/2 green Bird creature token with \"Whenever a land you control enters, this token gets +1/+0 until end of turn.\""
+      ]
+    },
+    {
+      "case_id": "TC1-06",
+      "stratum": "conditional",
+      "name": "Great Arashin City",
+      "type_line": "Land",
+      "rules": [
+        "{this} enters tapped unless you control a Forest or a Plains.",
+        "{T}: Add {B}.",
+        "{1}{B}, {T}, Exile a creature card from your graveyard: Create a 1/1 white Spirit creature token."
+      ]
+    },
+    {
+      "case_id": "TC1-07",
+      "stratum": "conditional",
+      "name": "Arena of Glory",
+      "type_line": "Land",
+      "rules": [
+        "{this} enters tapped unless you control a Mountain.",
+        "{T}: Add {R}.",
+        "{R}, {T}, Exert {this}: Add {R}{R}. If any of that mana is spent on a creature spell, it gains haste until end of turn."
+      ]
+    },
+    {
+      "case_id": "TC1-08",
+      "stratum": "conditional",
+      "name": "Reef Roads",
+      "type_line": "Land",
+      "rules": [
+        "{this} enters tapped unless you control a Mount or Vehicle.",
+        "{T}: Add {U}.",
+        "{1}{U}, {T}, Sacrifice {this}: Create a 1/1 colorless Pilot creature token with \"This token saddles Mounts and crews Vehicles as though its power were 2 greater.\" Activate only as a sorcery."
+      ]
+    },
+    {
+      "case_id": "TC1-09",
+      "stratum": "timing_depletion",
+      "name": "Shadowy Backstreet",
+      "type_line": "Land — Plains Swamp",
+      "rules": [
+        "{T}: Add {W}.",
+        "{T}: Add {B}.",
+        "{this} enters tapped.",
+        "When {this} enters, surveil 1."
+      ]
+    },
+    {
+      "case_id": "TC1-10",
+      "stratum": "timing_depletion",
+      "name": "Witherbloom Campus",
+      "type_line": "Land",
+      "rules": [
+        "{this} enters tapped.",
+        "{T}: Add {B}.",
+        "{T}: Add {G}.",
+        "{4}, {T}: Scry 1. <i>(Look at the top card of your library. You may put that card on the bottom.)</i>"
+      ]
+    },
+    {
+      "case_id": "TC1-11",
+      "stratum": "timing_depletion",
+      "name": "Sun-Blessed Peak",
+      "type_line": "Land",
+      "rules": [
+        "{this} enters tapped.",
+        "{T}: Add {R}.",
+        "{T}: Add {W}.",
+        "{4}, {T}, Sacrifice {this}: Draw a card."
+      ]
+    },
+    {
+      "case_id": "TC1-12",
+      "stratum": "timing_depletion",
+      "name": "Seafloor Debris",
+      "type_line": "Land",
+      "rules": [
+        "{this} enters tapped.",
+        "{T}: Add {U}.",
+        "{T}, Sacrifice {this}: Add one mana of any color."
+      ]
+    }
+  ],
+  "C2": [
+    {
+      "case_id": "TC2-01",
+      "stratum": "straightforward",
+      "name": "Blightstep Pathway",
+      "type_line": "Land",
+      "rules": [
+        "{T}: Add {B}."
+      ]
+    },
+    {
+      "case_id": "TC2-02",
+      "stratum": "straightforward",
+      "name": "Land Cap",
+      "type_line": "Land",
+      "rules": [
+        "{this} doesn't untap during your untap step if it has a depletion counter on it.",
+        "At the beginning of your upkeep, remove a depletion counter from {this}.",
+        "{T}: Add {W}. Put a depletion counter on {this}.",
+        "{T}: Add {U}. Put a depletion counter on {this}."
+      ]
+    },
+    {
+      "case_id": "TC2-03",
+      "stratum": "straightforward",
+      "name": "Gallifrey Council Chamber",
+      "type_line": "Legendary Land",
+      "rules": [
+        "When {this} enters, surveil 1. <i>(Look at the top card of your library. You may put that card into your graveyard.)</i>",
+        "{T}: Add {C}.",
+        "{T}: Add one mana of any color. Spend this mana only to cast a Time Lord or Alien spell or activate an ability of a Time Lord or Alien."
+      ]
+    },
+    {
+      "case_id": "TC2-04",
+      "stratum": "straightforward",
+      "name": "Cinder Marsh",
+      "type_line": "Land",
+      "rules": [
+        "{T}: Add {C}.",
+        "{T}: Add {B}. {this} doesn't untap during your next untap step.",
+        "{T}: Add {R}. {this} doesn't untap during your next untap step."
+      ]
+    },
+    {
+      "case_id": "TC2-05",
+      "stratum": "conditional",
+      "name": "Wild Roads",
+      "type_line": "Land",
+      "rules": [
+        "{this} enters tapped unless you control a Mount or Vehicle.",
+        "{T}: Add {G}.",
+        "{1}{G}, {T}, Sacrifice {this}: Create a 1/1 colorless Pilot creature token with \"This token saddles Mounts and crews Vehicles as though its power were 2 greater.\" Activate only as a sorcery."
+      ]
+    },
+    {
+      "case_id": "TC2-06",
+      "stratum": "conditional",
+      "name": "Archway of Innovation",
+      "type_line": "Land",
+      "rules": [
+        "{this} enters tapped unless you control an Island.",
+        "{T}: Add {U}.",
+        "{U}, {T}: The next spell you cast this turn has improvise."
+      ]
+    },
+    {
+      "case_id": "TC2-07",
+      "stratum": "conditional",
+      "name": "Barad-dur",
+      "type_line": "Legendary Land",
+      "rules": [
+        "{this} enters tapped unless you control a legendary creature.",
+        "{T}: Add {B}.",
+        "{X}{X}{B}, {T}: Amass Orcs X. Activate only if a creature died this turn."
+      ]
+    },
+    {
+      "case_id": "TC2-08",
+      "stratum": "conditional",
+      "name": "Realm of Koh",
+      "type_line": "Land",
+      "rules": [
+        "{this} enters tapped unless you control a basic land.",
+        "{T}: Add {B}.",
+        "{3}{B}, {T}: Create a 1/1 colorless Spirit creature token with \"This token can't block or be blocked by non-Spirit creatures.\""
+      ]
+    },
+    {
+      "case_id": "TC2-09",
+      "stratum": "timing_depletion",
+      "name": "Ancient Spring",
+      "type_line": "Land",
+      "rules": [
+        "{this} enters tapped.",
+        "{T}: Add {U}.",
+        "{T}, Sacrifice {this}: Add {W}{B}."
+      ]
+    },
+    {
+      "case_id": "TC2-10",
+      "stratum": "timing_depletion",
+      "name": "Ravaged Highlands",
+      "type_line": "Land",
+      "rules": [
+        "{this} enters tapped.",
+        "{T}: Add {R}.",
+        "{T}, Sacrifice {this}: Add one mana of any color."
+      ]
+    },
+    {
+      "case_id": "TC2-11",
+      "stratum": "timing_depletion",
+      "name": "New Benalia",
+      "type_line": "Land",
+      "rules": [
+        "{this} enters tapped.",
+        "When {this} enters, scry 1. <i>(Look at the top card of your library. You may put that card on the bottom.)</i>",
+        "{T}: Add {W}."
+      ]
+    },
+    {
+      "case_id": "TC2-12",
+      "stratum": "timing_depletion",
+      "name": "Dining Room",
+      "type_line": "Land",
+      "rules": [
+        "{this} enters tapped.",
+        "{T}: Add {R}.",
+        "{T}: Add {G}.",
+        "{4}, {T}: Investigate. <i>(Create a Clue token. It's an artifact with \"{2}, Sacrifice this artifact: Draw a card.\")</i>"
+      ]
+    }
+  ]
+}

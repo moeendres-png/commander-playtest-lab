@@ -1,0 +1,586 @@
+{
+  "seed": {
+    "seeded": true,
+    "chulane_deck_id": "chulane-real-2123",
+    "chulane_card_count": 0,
+    "chulane_missing_from_collection": [],
+    "tam_deck_id": "tam-real-2123",
+    "tam_card_count": 60
+  },
+  "pages": [
+    {
+      "name": "01_index_build",
+      "url": "http://127.0.0.1:8765/",
+      "screenshot": "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/37d79fc8-3599-4203-97a5-07b003dd19e7/scratch/screenshots_2123/01_index_build.png",
+      "metrics": {
+        "title": "Commander Studio",
+        "innerWidth": 2560,
+        "innerHeight": 1440,
+        "scrollWidth": 2560,
+        "overflowX": 0,
+        "clippedCount": 0,
+        "clippedSample": [],
+        "textLen": 34068
+      },
+      "console_errors": [],
+      "page_errors": [],
+      "bad_responses": [],
+      "pass": true
+    },
+    {
+      "name": "02_decks",
+      "url": "http://127.0.0.1:8765/decks.html",
+      "screenshot": "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/37d79fc8-3599-4203-97a5-07b003dd19e7/scratch/screenshots_2123/02_decks.png",
+      "metrics": {
+        "title": "Commander Studio — Deck Browser",
+        "innerWidth": 2560,
+        "innerHeight": 1440,
+        "scrollWidth": 2560,
+        "overflowX": 0,
+        "clippedCount": 0,
+        "clippedSample": [],
+        "textLen": 3207
+      },
+      "console_errors": [],
+      "page_errors": [],
+      "bad_responses": [],
+      "pass": true
+    },
+    {
+      "name": "03_tierliste",
+      "url": "http://127.0.0.1:8765/tierliste.html",
+      "screenshot": "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/37d79fc8-3599-4203-97a5-07b003dd19e7/scratch/screenshots_2123/03_tierliste.png",
+      "metrics": {
+        "title": "Commander Studio: Tier List",
+        "innerWidth": 2560,
+        "innerHeight": 1440,
+        "scrollWidth": 2560,
+        "overflowX": 0,
+        "clippedCount": 1,
+        "clippedSample": [
+          {
+            "tag": "TABLE",
+            "cls": "",
+            "right": 2850
+          }
+        ],
+        "textLen": 31668
+      },
+      "console_errors": [],
+      "page_errors": [],
+      "bad_responses": [],
+      "pass": true
+    },
+    {
+      "name": "04_daten",
+      "url": "http://127.0.0.1:8765/daten.html",
+      "screenshot": "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/37d79fc8-3599-4203-97a5-07b003dd19e7/scratch/screenshots_2123/04_daten.png",
+      "metrics": {
+        "title": "Commander Studio · Data Health & Sources",
+        "innerWidth": 2560,
+        "innerHeight": 1440,
+        "scrollWidth": 2560,
+        "overflowX": 0,
+        "clippedCount": 0,
+        "clippedSample": [],
+        "textLen": 11640
+      },
+      "console_errors": [],
+      "page_errors": [],
+      "bad_responses": [],
+      "pass": true
+    },
+    {
+      "name": "05_curated_tam",
+      "url": "http://127.0.0.1:8765/curated_view/",
+      "screenshot": "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/37d79fc8-3599-4203-97a5-07b003dd19e7/scratch/screenshots_2123/05_curated_tam.png",
+      "metrics": {
+        "title": "Vorläufige Karteneinschätzungen",
+        "innerWidth": 2560,
+        "innerHeight": 1440,
+        "scrollWidth": 2560,
+        "overflowX": 0,
+        "clippedCount": 0,
+        "clippedSample": [],
+        "textLen": 34478
+      },
+      "console_errors": [],
+      "page_errors": [],
+      "bad_responses": [],
+      "pass": true
+    },
+    {
+      "name": "06_curated_chulane",
+      "url": "http://127.0.0.1:8765/curated_view/#idea-chulane",
+      "screenshot": "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/37d79fc8-3599-4203-97a5-07b003dd19e7/scratch/screenshots_2123/06_curated_chulane.png",
+      "metrics": {
+        "title": "Vorläufige Karteneinschätzungen",
+        "innerWidth": 2560,
+        "innerHeight": 1440,
+        "scrollWidth": 2560,
+        "overflowX": 0,
+        "clippedCount": 0,
+        "clippedSample": [],
+        "textLen": 34478
+      },
+      "console_errors": [],
+      "page_errors": [],
+      "bad_responses": [],
+      "pass": true
+    }
+  ],
+  "flows": {
+    "deck_selector": {
+      "id": "commander-select",
+      "name": "",
+      "options": [
+        {
+          "value": "Chulane, Teller of Tales",
+          "text": "Chulane · 0 source decks"
+        },
+        {
+          "value": "Tam, the Possibility",
+          "text": "Tam · 0 source decks"
+        },
+        {
+          "value": "Adrix and Nev, Twincasters",
+          "text": "Adrix and Nev, Twincasters"
+        },
+        {
+          "value": "Agrus Kos, Wojek Veteran",
+          "text": "Agrus Kos, Wojek Veteran"
+        },
+        {
+          "value": "Alandra, Sky Dreamer",
+          "text": "Alandra, Sky Dreamer"
+        },
+        {
+          "value": "Anowon, the Ruin Sage",
+          "text": "Anowon, the Ruin Sage"
+        },
+        {
+          "value": "Arcanis the Omnipotent",
+          "text": "Arcanis the Omnipotent"
+        },
+        {
+          "value": "Ayli, Eternal Pilgrim",
+          "text": "Ayli, Eternal Pilgrim"
+        },
+        {
+          "value": "Bennie Bracks, Zoologist",
+          "text": "Bennie Bracks, Zoologist"
+        },
+        {
+          "value": "Braids, Arisen Nightmare",
+          "text": "Braids, Arisen Nightmare"
+        },
+        {
+          "value": "Bre of Clan Stoutarm",
+          "text": "Bre of Clan Stoutarm"
+        },
+        {
+          "value": "Brigid, Clachan's Heart // Brigid, Doun's Mind",
+          "text": "Brigid, Clachan's Heart // Brigid, Doun's Mind"
+        },
+        {
+          "value": "Brudiclad, Telchor Engineer",
+          "text": "Brudiclad, Telchor Engineer"
+        },
+        {
+          "value": "Carnage, Crimson Chaos",
+          "text": "Carnage, Crimson Chaos"
+        },
+        {
+          "value": "Doc Ock, Sinister Scientist",
+          "text": "Doc Ock, Sinister Scientist"
+        },
+        {
+          "value": "Doran, Besieged by Time",
+          "text": "Doran, Besieged by Time"
+        },
+        {
+          "value": "Durnan of the Yawning Portal",
+          "text": "Durnan of the Yawning Portal"
+        },
+        {
+          "value": "Esior, Wardwing Familiar",
+          "text": "Esior, Wardwing Familiar"
+        },
+        {
+          "value": "Esix, Fractal Bloom",
+          "text": "Esix, Fractal Bloom"
+        },
+        {
+          "value": "Fynn, the Fangbearer",
+          "text": "Fynn, the Fangbearer"
+        },
+        {
+          "value": "Galazeth Prismari",
+          "text": "Galazeth Prismari"
+        },
+        {
+          "value": "Garna, Bloodfist of Keld",
+          "text": "Garna, Bloodfist of Keld"
+        },
+        {
+          "value": "Gideon the Oathless",
+          "text": "Gideon the Oathless"
+        },
+        {
+          "value": "Gilanra, Caller of Wirewood",
+          "text": "Gilanra, Caller of Wirewood"
+        },
+        {
+          "value": "God-Eternal Bontu",
+          "text": "God-Eternal Bontu"
+        },
+        {
+          "value": "Halana and Alena, Partners",
+          "text": "Halana and Alena, Partners"
+        },
+        {
+          "value": "Hapatra, the Desert Fang",
+          "text": "Hapatra, the Desert Fang"
+        },
+        {
+          "value": "Hapatra, the Desert Frost",
+          "text": "Hapatra, the Desert Frost"
+        },
+        {
+          "value": "Ishai, Ojutai Dragonspeaker",
+          "text": "Ishai, Ojutai Dragonspeaker"
+        },
+        {
+          "value": "Jedit Ojanen of Efrava",
+          "text": "Jedit Ojanen of Efrava"
+        },
+        {
+          "value": "Jeska, Thrice Reborn",
+          "text": "Jeska, Thrice Reborn"
+        },
+        {
+          "value": "Jolrael, Mwonvuli Recluse",
+          "text": "Jolrael, Mwonvuli Recluse"
+        },
+        {
+          "value": "Juri, Master of the Revue",
+          "text": "Juri, Master of the Revue"
+        },
+        {
+          "value": "Kaervek the Merciless",
+          "text": "Kaervek the Merciless"
+        },
+        {
+          "value": "Kamahl, Pit Fighter",
+          "text": "Kamahl, Pit Fighter"
+        },
+        {
+          "value": "Kediss, Emberclaw Familiar",
+          "text": "Kediss, Emberclaw Familiar"
+        },
+        {
+          "value": "Kirol, Attentive First-Year",
+          "text": "Kirol, Attentive First-Year"
+        },
+        {
+          "value": "Koma, Cosmos Serpent",
+          "text": "Koma, Cosmos Serpent"
+        },
+        {
+          "value": "Korvold, Fae-Cursed King",
+          "text": "Korvold, Fae-Cursed King"
+        },
+        {
+          "value": "Kykar, Wind's Fury",
+          "text": "Kykar, Wind's Fury"
+        },
+        {
+          "value": "Lathliss, Dragon Queen",
+          "text": "Lathliss, Dragon Queen"
+        },
+        {
+          "value": "Lavinia, Azorius Renegade",
+          "text": "Lavinia, Azorius Renegade"
+        },
+        {
+          "value": "Linden, the Steadfast Queen",
+          "text": "Linden, the Steadfast Queen"
+        },
+        {
+          "value": "Lizard, Connors's Curse",
+          "text": "Lizard, Connors's Curse"
+        },
+        {
+          "value": "Lluwen, Imperfect Naturalist",
+          "text": "Lluwen, Imperfect Naturalist"
+        },
+        {
+          "value": "Lonis, Cryptozoologist",
+          "text": "Lonis, Cryptozoologist"
+        },
+        {
+          "value": "Loot, the Nexus",
+          "text": "Loot, the Nexus"
+        },
+        {
+          "value": "Loran of the Third Path",
+          "text": "Loran of the Third Path"
+        },
+        {
+          "value": "Lyra Dawnbringer",
+          "text": "Lyra Dawnbringer"
+        },
+        {
+          "value": "Maralen, Fae Ascendant",
+          "text": "Maralen, Fae Ascendant"
+        },
+        {
+          "value": "Mary Jane Watson",
+          "text": "Mary Jane Watson"
+        },
+        {
+          "value": "Mazirek, Kraul Death Priest",
+          "text": "Mazirek, Kraul Death Priest"
+        },
+        {
+          "value": "Mica, Reader of Ruins",
+          "text": "Mica, Reader of Ruins"
+        },
+        {
+          "value": "Molten Man, Inferno Incarnate",
+          "text": "Molten Man, Inferno Incarnate"
+        },
+        {
+          "value": "Moraug, Fury of Akoum",
+          "text": "Moraug, Fury of Akoum"
+        },
+        {
+          "value": "Morska, Undersea Sleuth",
+          "text": "Morska, Undersea Sleuth"
+        },
+        {
+          "value": "Muddle, the Ever-Changing",
+          "text": "Muddle, the Ever-Changing"
+        },
+        {
+          "value": "Multani, Yavimaya's Avatar",
+          "text": "Multani, Yavimaya's Avatar"
+        },
+        {
+          "value": "Myojin of Night's Reach",
+          "text": "Myojin of Night's Reach"
+        },
+        {
+          "value": "Omnath, Locus of Rage",
+          "text": "Omnath, Locus of Rage"
+        },
+        {
+          "value": "Ovika, Enigma Goliath",
+          "text": "Ovika, Enigma Goliath"
+        },
+        {
+          "value": "Plargg and Nassari",
+          "text": "Plargg and Nassari"
+        },
+        {
+          "value": "Prime Speaker Zegana",
+          "text": "Prime Speaker Zegana"
+        },
+        {
+          "value": "Prowler, Clawed Thief",
+          "text": "Prowler, Clawed Thief"
+        },
+        {
+          "value": "Ramos, Dragon Engine",
+          "text": "Ramos, Dragon Engine"
+        },
+        {
+          "value": "Rhino, Barreling Brute",
+          "text": "Rhino, Barreling Brute"
+        },
+        {
+          "value": "Rhys, the Evermore",
+          "text": "Rhys, the Evermore"
+        },
+        {
+          "value": "Rionya, Fire Dancer",
+          "text": "Rionya, Fire Dancer"
+        },
+        {
+          "value": "Rograkh, Son of Rohgahh",
+          "text": "Rograkh, Son of Rohgahh"
+        },
+        {
+          "value": "Rootha, Mastering the Moment",
+          "text": "Rootha, Mastering the Moment"
+        },
+        {
+          "value": "Rootha, Mercurial Artist",
+          "text": "Rootha, Mercurial Artist"
+        },
+        {
+          "value": "Ruby, Daring Tracker",
+          "text": "Ruby, Daring Tracker"
+        },
+        {
+          "value": "Saheeli, Consul of Oversight",
+          "text": "Saheeli, Consul of Oversight"
+        },
+        {
+          "value": "Saheeli, Jewel of Avishkar",
+          "text": "Saheeli, Jewel of Avishkar"
+        },
+        {
+          "value": "Sanar, Unfinished Genius // Wild Idea",
+          "text": "Sanar, Unfinished Genius // Wild Idea"
+        },
+        {
+          "value": "Selvala, Explorer Returned",
+          "text": "Selvala, Explorer Returned"
+        },
+        {
+          "value": "Sophia, Dogged Detective",
+          "text": "Sophia, Dogged Detective"
+        },
+        {
+          "value": "Soul of Windgrace",
+          "text": "Soul of Windgrace"
+        },
+        {
+          "value": "Spider-Man Noir",
+          "text": "Spider-Man Noir"
+        },
+        {
+          "value": "Spider-Man, Web-Slinger",
+          "text": "Spider-Man, Web-Slinger"
+        },
+        {
+          "value": "Sram, Senior Edificer",
+          "text": "Sram, Senior Edificer"
+        },
+        {
+          "value": "Stegron the Dinosaur Man",
+          "text": "Stegron the Dinosaur Man"
+        },
+        {
+          "value": "Sun-Spider, Nimble Webber",
+          "text": "Sun-Spider, Nimble Webber"
+        },
+        {
+          "value": "Surrak, the Hunt Caller",
+          "text": "Surrak, the Hunt Caller"
+        },
+        {
+          "value": "Swarm, Being of Bees",
+          "text": "Swarm, Being of Bees"
+        },
+        {
+          "value": "Syr Alin, the Lion's Claw",
+          "text": "Syr Alin, the Lion's Claw"
+        },
+        {
+          "value": "Szarel, Genesis Shepherd",
+          "text": "Szarel, Genesis Shepherd"
+        },
+        {
+          "value": "Tam, Mindful First-Year",
+          "text": "Tam, Mindful First-Year"
+        },
+        {
+          "value": "Tam, Observant Sequencer // Deep Sight",
+          "text": "Tam, Observant Sequencer // Deep Sight"
+        },
+        {
+          "value": "Tatyova, Benthic Druid",
+          "text": "Tatyova, Benthic Druid"
+        },
+        {
+          "value": "Teyo, Diamondblade Mage",
+          "text": "Teyo, Diamondblade Mage"
+        },
+        {
+          "value": "Teyo, Lightshield Expert",
+          "text": "Teyo, Lightshield Expert"
+        },
+        {
+          "value": "The Gitrog Monster",
+          "text": "The Gitrog Monster"
+        },
+        {
+          "value": "Tinybones, Pocket Nuisance",
+          "text": "Tinybones, Pocket Nuisance"
+        },
+        {
+          "value": "Titanbones, Towering Heart",
+          "text": "Titanbones, Towering Heart"
+        },
+        {
+          "value": "Titania, Protector of Argoth",
+          "text": "Titania, Protector of Argoth"
+        },
+        {
+          "value": "Tor Wauki the Younger",
+          "text": "Tor Wauki the Younger"
+        },
+        {
+          "value": "Tromell, Seymour's Butler",
+          "text": "Tromell, Seymour's Butler"
+        },
+        {
+          "value": "Uurg, Spawn of Turg",
+          "text": "Uurg, Spawn of Turg"
+        },
+        {
+          "value": "Venom, Evil Unleashed",
+          "text": "Venom, Evil Unleashed"
+        },
+        {
+          "value": "Veyran, Voice of Duality",
+          "text": "Veyran, Voice of Duality"
+        },
+        {
+          "value": "Vulture, Scheming Scavenger",
+          "text": "Vulture, Scheming Scavenger"
+        },
+        {
+          "value": "Winter, Team Player",
+          "text": "Winter, Team Player"
+        },
+        {
+          "value": "Winter, Tormented Loner",
+          "text": "Winter, Tormented Loner"
+        },
+        {
+          "value": "Yargle, Glutton of Urborg",
+          "text": "Yargle, Glutton of Urborg"
+        },
+        {
+          "value": "Yargle, Goliath of Otaria",
+          "text": "Yargle, Goliath of Otaria"
+        },
+        {
+          "value": "Zetalpa, Primal Dawn",
+          "text": "Zetalpa, Primal Dawn"
+        }
+      ]
+    },
+    "chulane_active": {
+      "value": "Chulane, Teller of Tales",
+      "overflowX": 0
+    },
+    "tam_active": {
+      "value": "Tam, Observant Sequencer // Deep Sight",
+      "overflowX": 0
+    },
+    "curated_autoload": {
+      "textSample": "Karteneinschätzungen: Tam und Chulane\n\nVorläufige Forschungsdaten · B3 · 6 Spieler · 2026-12-13\n\nH ist ein projektinternes Arbeitsurteil, keine Wahrscheinlichkeit, Stärkequote oder Stufe. Die Werte sind nicht für den Produktionseinsatz freigegeben. Keine Rangliste und keine Gesamtwertung. Nutzung, Deck-Fit, Besitz und Preis sind nicht Teil dieses Vergleichs.\n\nKartenvergleich\n\nIn Studio öffnet sich die geprüfte Vergleichsdatei automatisch. Alternativ kannst du CPL-Karten.jsonl lokal auswählen. Nu",
+      "overflowX": 0,
+      "rows": 50
+    },
+    "no_auto_deck_mutation": {
+      "before": null,
+      "after": null,
+      "unchanged": false
+    }
+  }
+}
