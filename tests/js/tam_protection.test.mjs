@@ -150,3 +150,19 @@ test("unknown protection category is never mislabeled as attacks", async () => {
   assert.doesNotMatch(body(), /Attacks on planeswalkers/);
   assert.match(body(), /coverage is unknown/);
 });
+
+test("option counts use singular only for one documented copy in both locales", async () => {
+  const answer = {status: "available", total_copies: 4, positive_union_copies: 3,
+    commander_note_en: "", commander_note_de: "",
+    rows: [row("attacks", 0, 3, 4), row("removal", 2, 2, 4), row("recovery", 1, 1, 4)]};
+  for (const [copy, expected] of [
+    [en => en, ["0 documented options", "2 documented options", "1 documented option"]],
+    [(_, de) => de, ["0 belegte Möglichkeiten", "2 belegte Möglichkeiten", "1 belegte Möglichkeit"]],
+  ]) {
+    const {ui, body} = setup(answer, undefined, copy);
+    ui.tray.open = true;
+    ui.tray.ontoggle();
+    await new Promise(setImmediate);
+    for (const label of expected) assert.ok(body().includes(label + " · "), label);
+  }
+});

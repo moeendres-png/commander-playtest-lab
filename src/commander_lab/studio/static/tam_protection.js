@@ -28,7 +28,9 @@ const StudioTamProtection = (() => {
       const [, en, de] = labels;
       const detail = h("details", {class: "tam-protection-row"});
       const summary = h("summary", {}, `${copy(en, de)} · ` +
-        copy(`${row.positive_copies} documented options`, `${row.positive_copies} belegte Möglichkeiten`) +
+        (row.positive_copies === 1
+          ? copy("1 documented option", "1 belegte Möglichkeit")
+          : copy(`${row.positive_copies} documented options`, `${row.positive_copies} belegte Möglichkeiten`)) +
         ` · ${copy(`${row.assessed_copies}/${row.total_copies} assessed card copies`,
           `${row.assessed_copies}/${row.total_copies} geprüfte Kartenkopien`)}` +
         (row.unassessed_copies ? ` · ${copy(`${row.unassessed_copies} unassessed`,
