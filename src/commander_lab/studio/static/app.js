@@ -210,7 +210,7 @@ const sortValue = (card, key) => {
   const value = card[key];
   return value === undefined ? null : value;
 };
-function filtered() {
+function filtered({ includeUnavailable = false } = {}) {
   const query = $("q").value.trim();
   const parsed = StudioSearch.parseQuery(query);
   state.searchErrors = parsed.errors || [];
@@ -224,7 +224,7 @@ function filtered() {
   const simReady = $("f-sim") && $("f-sim").checked;
   const rows = state.pool.filter((card) => {
     if (state.commanderIds.includes(card.card_id)) return false;
-    if (free && card.available < 1) return false;
+    if (free && !includeUnavailable && card.available < 1) return false;
     if (notIn && qty(card.card_id)) return false;
     if (fav && !card.favorite) return false;
     if (!showExcluded && card.excluded) return false;
@@ -607,6 +607,14 @@ function setupDeckbauChrome() {
   if ($("filters-reset")) $("filters-reset").addEventListener("click", () => { if (filterHooks.reset) filterHooks.reset(); });
   if (typeof StudioDeckbauUx !== "undefined") StudioDeckbauUx.rememberSections(document.querySelectorAll("#filters details.fs-section"), StudioUI);
 }
+// Hydration may need the purchase pool for existing draft rows. That does not
+// authorize relaxing the user's availability filter, even for an exact match.
+function hiddenPurchaseMatch() {
+  const query = $("q").value.trim();
+  if (!query || !state.includeUnowned || !$("f-unowned")?.checked || !$("f-free").checked) return false;
+  return filtered({ includeUnavailable: true }).some((card) =>
+    StudioWishlist.isUnowned(card) && StudioSearch.baseRank(card, query) === 0);
+}
 function renderPool() {
   if (typeof StudioUI.withWorkspacePresentation === "function") return StudioUI.withWorkspacePresentation(renderPoolContent);
   return renderPoolContent();
@@ -625,7 +633,18 @@ function renderPoolContent() {
     return;
   }
   if (!rows.length) {
-    body.append(h("div", { class: "empty" }, h("b", {}, "No cards match these filters."), "Relax a filter or clear the search."));
+    if (hiddenPurchaseMatch()) {
+      body.append(h("div", { class: "empty" },
+        h("p", { role: "status" }, buildCopy("This purchase candidate is hidden by “Available copies only”.", "Der Filter „nur freie“ blendet diesen Zukauf aus.")),
+        h("button", { id: "show-purchase-match", type: "button", class: "chip", onclick: (event) => {
+          if (!body.contains(event.currentTarget) || !hiddenPurchaseMatch()) return;
+          $("f-free").checked = false;
+          $("f-free").dispatchEvent(new Event("input"));
+          $("q").focus();
+        } }, buildCopy("Include purchases and reserved copies", "Zukäufe und belegte Karten einblenden"))));
+    } else {
+      body.append(h("div", { class: "empty" }, h("b", {}, "No cards match these filters."), "Relax a filter or clear the search."));
+    }
     return;
   }
   const part = rows.slice(0, state.shown);
