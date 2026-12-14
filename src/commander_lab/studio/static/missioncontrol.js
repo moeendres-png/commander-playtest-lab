@@ -55,6 +55,8 @@ function missionPairedDelta(job) {
       intervalPp: Array.isArray(look.decision_ci_pp) ? look.decision_ci_pp : null,
       levelPct: missionKnown(look.decision_level_pct) ? Number(look.decision_level_pct) : null,
       pairsCompleted: missionKnown(look.pairs_completed) ? Number(look.pairs_completed) : null,
+      pairsAttempted: missionKnown(look.pairs_attempted) ? Number(look.pairs_attempted) : null,
+      pairsCensored: missionKnown(look.pairs_censored) ? Number(look.pairs_censored) : null,
       pairsPlanned: missionKnown(look.pairs_budget) ? Number(look.pairs_budget) : null,
     };
   }
@@ -108,7 +110,7 @@ function missionPairedCardModel(job) {
         : null,
     progressDone: attempted,
     progressPlanned: budget,
-    progressUnit: "pairs",
+    progressUnit: "pairs attempted",
     progressPct:
       attempted !== null && budget ? Math.min(100, Math.round((100 * attempted) / budget)) : null,
     delta: missionPairedDelta(job),
@@ -298,6 +300,8 @@ function missionRecentPairedModel(job) {
     differencePp,
     differenceCi95Pp,
     answer,
+    noDecision: mode === "decide" && res?.status === "NOT_DECIDED",
+    censoringStop: res?.stop_reason === "CENSORING_LIMIT" || res?.stop_reason === "ASYMMETRIC_CENSORING",
     methodUnknown: mode !== "decide" && mode !== "estimate" && mode !== "explore",
     isPartial,
     coveredBySealedEpoch: covered,
@@ -354,8 +358,10 @@ function missionDeltaText(model) {
   if (!d) return "Interim difference: unknown (no interim published yet).";
   const iv = missionPpInterval(d.intervalPp);
   if (d.kind === "look") {
+    const count = n => Number.isSafeInteger(n) && n >= 0 ? StudioUI.num(n, 0) : "unknown";
+    const counts = `Last look: ${count(d.pairsCompleted)}/${count(d.pairsAttempted)} pairs evaluated · ${count(d.pairsCensored)} censored.`;
     const level = d.levelPct !== null ? ` at the ${StudioUI.num(d.levelPct, 1)} % look level` : "";
-    return `Interim difference (B − A): ${missionPp(d.differencePp)}${iv ? ` · decision interval${level} ${iv}` : ""} — preliminary, no decision.`;
+    return `Interim difference (B − A): ${missionPp(d.differencePp)}${iv ? ` · decision interval${level} ${iv}` : ""} — preliminary, no decision. ${counts}`;
   }
   return `Interim difference (B − A): ${missionPp(d.differencePp)}${iv ? ` · 95 % CI ${iv}` : ""} — descriptive only, no decision.`;
 }
@@ -383,6 +389,9 @@ function missionRecentStatusBadge(status) {
 }
 function missionRecentSummaryText(model) {
   if (model.kind === "paired") {
+    if (model.censoringStop) {
+      return `No decision: censoring blocked the result. Difference (B − A): ${missionPp(model.differencePp)} (descriptive only).`;
+    }
     if (model.differencePp === null) return "Difference (B − A): unknown (no paired result published).";
     const iv = missionPpInterval(model.differenceCi95Pp);
     if (model.isPartial) {
@@ -390,7 +399,7 @@ function missionRecentSummaryText(model) {
     }
     const verdict = model.methodUnknown
       ? " — method unknown, descriptive only"
-      : model.answer ? ` · verdict: ${model.answer}` : "";
+      : model.noDecision ? " — no decision" : model.answer ? ` · verdict: ${model.answer}` : "";
     return `Difference (B − A): ${missionPp(model.differencePp)}${iv ? ` · 95 % CI ${iv}` : ""}${verdict}.`;
   }
   if (model.winRatePercent === null) {

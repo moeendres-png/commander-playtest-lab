@@ -108,6 +108,14 @@ class Question(TypedDict):
     method: str
 
 
+class SeedSignTest(TypedDict):
+    """Discordant / completed seed clusters, not the descriptive pair sign test."""
+
+    discordant: int
+    completed: int
+    p_value: float
+
+
 class PairedComparison(TypedDict):
     schema: str
     data_class: str
@@ -143,6 +151,7 @@ class PairedComparison(TypedDict):
     discordant_share: float | None
     discordant_share_if_independent: float | None
     sign_test_p_value: float | None
+    seed_sign_test: NotRequired[SeedSignTest | None]
     seeds: list[int]
     seeds_completed: list[int]
     pods: list[PodPairs]
@@ -1616,6 +1625,16 @@ def _summarize(
             else round(base_rate * (1 - variant_rate) + variant_rate * (1 - base_rate), 6)
         ),
         "sign_test_p_value": None if sign_p is None else round(sign_p, 6),
+        # Forward the exact statistic already used above. Never infer it from rounded pair p.
+        "seed_sign_test": (
+            {
+                "discordant": seeds_variant + seeds_base,
+                "completed": len(seed_nets),
+                "p_value": seed_sign_p,
+            }
+            if se == 0.0 and seed_sign_p is not None
+            else None
+        ),
         "seeds": [],
         "seeds_completed": seeds_completed,
         "pods": [
@@ -2904,11 +2923,17 @@ def format_comparison(result: PairedComparison) -> str:
             if dci is not None and level is not None and alpha_used is not None
             else ""
         )
+        sign = result.get("seed_sign_test")
+        if sign is not None:
+            decision_ci_text = (
+                f"  seed sign test p {sign['p_value']:.6g} "
+                f"({sign['discordant']}/{sign['completed']} discordant seeds)"
+            )
         lines.append(
             f"win rate base {_fmt_rate(result['base_rate'])}  variant "
             f"{_fmt_rate(result['variant_rate'])}  difference {result['difference_pp']} pp "
             f"{ci95_text}{decision_ci_text}  (discordant {result['variant_only_wins']} : "
-            f"{result['baseline_only_wins']}, sign test p {result['sign_test_p_value']})"
+            f"{result['baseline_only_wins']}, descriptive pair sign test p {result['sign_test_p_value']})"
         )
     lines.append(
         f"seeds {len(result['seeds_completed'])}  pods {len(result['pods'])}  "
