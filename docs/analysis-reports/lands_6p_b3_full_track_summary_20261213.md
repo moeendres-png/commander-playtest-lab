@@ -64,3 +64,19 @@ Validated by [`scripts/analysis/lands_6p_b3_validator.py`](../../scripts/analysi
 1. Confirm the explicit boolean contract for `early_3t_g.success` (`false` when T1 is tapped under strict 3-of-3 semantics, with T2/T3 availability tracked via `net_usable_mana: 2` and `earliest_usable_window: "T2"`).
 2. Run a fresh disjoint **TAM Panel 2** (12 fresh TAM cards from the remaining verified pool) and **Chulane Panel 1 & Panel 2** (12+12 fresh Chulane cards) under the confirmed key contract.
 3. No import, tierlist change, or broad batch scoring until unchanged second panels pass per deck.
+
+---
+
+## 4. Verified Hash & Historical Adjudication Record (2026-12-14)
+
+- **Immutable hash verification (byte-exact):**
+  - Frozen protocol (`lands_6p_b3_frozen_protocol_20261213.md`): `0c13a027f7a56acc85f219fbb27f08de2c1dd9b4af29109f16ca0c72d05d7c0e`
+  - Schema clarification (`dml_q1_v2_schema_clarification_20261213.md`): `606d6c859cd7d56cc56d5ba38097450c10d744b4c7f88c6f2411324b2c2d18b9`
+  - 10-file ordered replay digest (`mechanics_facts.json`, `direct_mana_lands_batch_1{a..d}.json`, and all 5 `dml_q1_v2_*_freeze.json` files): `05242469c0fd938496d43ccc15c276ae05184d98fee230c399ffa2588ed930ff` (exact match, zero bytes modified).
+- **Historical panel adjudication summary (no regrading, no averaging, no known-case reuse):**
+  - **Chulane Panel 1 (`dml_q1_v2_chulane_panel1_adjudication.json`):** `PASS` (seal verification `True`).
+  - **Chulane Panel 2 (verified 2026-12-14 from original author turns):** `PASS` (`10/12` joint same-band and `|ΔH| <= 5`, direction `4/0/8`, `6` concealed controls × `2` raters matched, `48/48` structured rows verified).
+  - **TAM Panel 1 (`dml_q1_v2_tam_panel1_adjudication.json`):** `HOLD` (seal verification `True`; immutable historical key-contract mismatch on `early_3t_g`).
+  - **TAM Panel 1B (`dml_q1_v2_tam_panel1b_adjudication.json`):** `PASS` (seal verification `True`, clean rerun under v2.1 clarification; directional bias `4/0/8` `PASS`).
+  - **TAM Panel 2 (historical):** `HOLD` (`4/12` joint agreement vs minimum `10/12`; directional dominance `12/12` vs maximum `8/12`). Preserved permanently as historical `HOLD` — never retried, recentered, or averaged.
+- **Scope boundary:** This PR integrates the verified 6P/B3 lands mechanics pool, hardened validator, unit tests (`25/25 PASS`), and immutable historical records only (zero live tierlist or production import changes). Prospective TAM scale calibration with genuinely unseen lands proceeds separately in PR #2413.
