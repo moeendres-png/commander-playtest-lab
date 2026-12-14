@@ -1,5 +1,5 @@
 main { width: min(96%, 76rem); margin: 3rem auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr)); gap: 1.5rem; font-size: 1rem; }
-header { grid-column: 1 / -1; max-width: 74ch; }
+header { grid-column: 1 / -1; max-width: 100ch; }
 .eyebrow, time { font: var(--fs-s)/1.5 var(--font-mono); color: var(--muted); }
 h1 { font-size: 2rem; }
 nav { display: flex; gap: 1rem; }
@@ -9,3 +9,9 @@ article, details { padding-block: 1rem; border-top: 1px solid var(--line); }
 article p:last-child { margin-bottom: 0; }
 a, summary { color: var(--focus); cursor: pointer; }
 h3 { margin-top: .25rem; }
+
+.idea { margin: 1rem 0; padding: 1.15rem; background: var(--accent-soft); border-left: .25rem solid var(--accent); border-radius: var(--radius-2); }
+.idea strong { font-size: 1.125rem; }
+.idea a { display: inline-block; padding: .65rem 1rem; border-radius: var(--radius-2); color: var(--accent-fg); background: var(--accent); font-weight: 650; text-decoration: none; }
+.idea a:hover { text-decoration: underline; }
+.idea a:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
