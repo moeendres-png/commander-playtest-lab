@@ -36,21 +36,21 @@ Overall BUILD acceptance remains open.
 
 A second run used a disposable SQLite backup of an existing local test store with
 one Chulane deck. Keep the original store untouched. External browser requests
-were blocked. The checks below used two tabs in one fresh Chromium context per
-viewport. All card counts are editor counts, including the commander.
+were blocked. Each conflict check used two tabs in a fresh Chromium context.
+The variant save used one tab in its own context. All card counts are editor counts, including the commander.
 
 1. Desktop 2560×1440. Load the same 100-card revision in both tabs. Remove the
    first removable entry in one tab and wait for draft PUT 200. Remove the second
-   removable entry in the stale tab. Its PUT returned 409, a conflict notice and
-   two recovery buttons appeared. Reloading the first tab restored 99/100 cards.
+   removable entry in the stale tab. Its PUT returned 409, the conflict notice was visible and
+   the status area contained at least two buttons in the DOM. Reloading the first tab restored 99/100 cards.
 2. Touch emulation 390×844. Open the saved draft and use the overflow menu to
    save a separate variant. POST returned 200 with a revision ID. Reload and
    select that variant again. It showed 99/100 cards. In a fresh context the
    original branch still opened at 100/100.
 3. In two touch tabs select that 99-card variant, then repeat the two distinct
    removals in the same order. First draft PUT 200, stale PUT 409, visible
-   conflict and both recovery controls. Reloading the first tab restored 98/100.
+   conflict and at least two buttons in the status DOM. Reloading the first tab restored 98/100.
 
-These runs verify status, visible recovery choices and counts. They do not prove
-card-by-card equality, recovery button outcomes, TAM editing or complete Finder
+These runs verify status, visible conflict notices and counts. They do not prove
+card-by-card equality, recovery button visibility or outcomes, TAM editing or complete Finder
 coverage. The original comparison checks above used a separate empty store.
