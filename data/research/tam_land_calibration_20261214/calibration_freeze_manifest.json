@@ -1,0 +1,79 @@
+{
+  "schema_version": "tam-land-calibration-freeze-1.0.0",
+  "frozen_date": "2026-12-14",
+  "tracking_issue": "#2108",
+  "pr": "#2413",
+  "deck": "TAM",
+  "table_context": {
+    "players": 6,
+    "bracket": 3,
+    "transferable_to_other_tables": false
+  },
+  "protocol_hashes_sha256": {
+    "base_protocol": "0c13a027f7a56acc85f219fbb27f08de2c1dd9b4af29109f16ca0c72d05d7c0e",
+    "v2_1_clarification": "606d6c859cd7d56cc56d5ba38097450c10d744b4c7f88c6f2411324b2c2d18b9",
+    "v2_2_calibration_anchors": "bcfc092fb244ef2c0288ba51fb90cb8f25ac2934e719c193f80d4cec607f7e8e"
+  },
+  "exclusion_proof": {
+    "excluded_universe_distinct_names": 6687,
+    "overlap_c1_vs_excluded": 0,
+    "overlap_c2_vs_excluded": 0,
+    "overlap_c1_vs_c2": 0
+  },
+  "panels": {
+    "C1": {
+      "count": 12,
+      "strata_counts": {
+        "straightforward": 4,
+        "conditional": 4,
+        "timing_depletion": 4
+      },
+      "roster_names_sorted": [
+        "Arena of Glory",
+        "Castle Sengir",
+        "Chocobo Camp",
+        "Contested Cliffs",
+        "Great Arashin City",
+        "Oboro, Palace in the Clouds",
+        "Reef Roads",
+        "Rix Maadi, Dungeon Palace",
+        "Seafloor Debris",
+        "Shadowy Backstreet",
+        "Sun-Blessed Peak",
+        "Witherbloom Campus"
+      ],
+      "packet_sha256": {
+        "rater_a": "03a209a7f5ac67ed4851278b5ba6c444b9cc6cea591505cf90b150547e85fc37",
+        "rater_b": "569fae50192437c778e8ccafd61ab03ef6bd3dabfe13809bb18211e40245e348"
+      },
+      "order_differs": true
+    },
+    "C2": {
+      "count": 12,
+      "strata_counts": {
+        "straightforward": 4,
+        "conditional": 4,
+        "timing_depletion": 4
+      },
+      "roster_names_sorted": [
+        "Ancient Spring",
+        "Archway of Innovation",
+        "Barad-dur",
+        "Blightstep Pathway",
+        "Cinder Marsh",
+        "Dining Room",
+        "Gallifrey Council Chamber",
+        "Land Cap",
+        "New Benalia",
+        "Ravaged Highlands",
+        "Realm of Koh",
+        "Wild Roads"
+      ],
+      "packet_sha256": {
+        "rater_a": "56860dd8ff7fdf73fbcce227c99fe149aa22da675cb178e2969028f38cd6aaac",
+        "rater_b": "dc6dbac256d1e995463ae32aac64b0139c5cfac1145de46962c9e124d00f5560"
+      },
+      "order_differs": true
+    }
+  }
+}
