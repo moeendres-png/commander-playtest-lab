@@ -2675,7 +2675,7 @@ const api = async (path, method, body) => {
     if (onAfterPrecheck) { const hook = onAfterPrecheck; onAfterPrecheck = null; hook(); }
     return answer;
   }
-  if (path.startsWith("/api/revisions/")) { const rid = decodeURIComponent(path.split("/").pop()); if (revHold[rid]) await revHold[rid]; if (revFail === rid) throw httpError(503, "Speicher belegt, bitte erneut versuchen."); if (getHold) await getHold; return { revision_id: rid, cards: revCards[rid] || [], issues: [], shape: null }; }
+  if (path.startsWith("/api/revisions/")) { const rid = decodeURIComponent(path.split("/").pop()); if (revHold[rid]) await revHold[rid]; if (revFail === rid) throw httpError(503, "Speicher belegt, bitte erneut versuchen."); if (getHold) await getHold; return { revision_id: rid, cards: revCards[rid] || [{ card_id: "cmd1", zone: "commander", quantity: 1 }], issues: [], shape: null }; }
   const m = path.match(/branches\/([^/]+)\/draft(?:\?expected_updated_at=([^&]+))?$/);
   if (path === "/api/check") {
     if (checkFail === 200) return {issues: [], shape: {}, roles: {}};
@@ -2729,7 +2729,7 @@ const ensureUnownedLoadedFor = async (cards) => { ensureCalls.push(cards.map((c)
 const syncDraft = async () => { syncs += 1; if (syncDraftImpl) return syncDraftImpl(); };
 // #2312: commitRevision settles the draft autosave queue before naming the stamp
 let syncQueue = Promise.resolve(); let saveTimer = 0; let committing = false;
-const state = { deckId: "d", branch: "main", baseRevision: "deck@v", baseStale: false, draftConflict: false, draftUpdatedAt: "t0", changeSeq: 1, savedSeq: 0, dirty: true, commanderIds: ["cmd1"],
+const state = { deckId: "d", branch: "main", baseRevision: "deck@v", baseStale: false, draftConflict: false, draftUpdatedAt: "t0", changeSeq: 1, savedSeq: 0, dirty: true, commanderIds: ["cmd1"], byId: new Map([["C1", {}]]),
   decks: [{ deck_id: "d", branches: [{ branch: "main", revision_id: "deck@v" }] }] };
 const set = (o) => Object.assign(state, { baseStale: false, draftConflict: false, draftUpdatedAt: "t0", savedSeq: state.changeSeq, ...o });
 eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `branch` now").replace("async function loadBranch(", "async function realLoadBranch(") + "\n" + cut("async function syncDraftNow(forcePut = false)", "// Another page"));
@@ -2925,7 +2925,7 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
   out.loadRecovered = [state.branch, posts.map((p) => [p.branch, p.expected_parent])];
   // test -> main -> c quickly; main's late answer is dropped, the editor shows c
   resetAll(); set({ branch: "test", baseRevision: "deck@t" }); server.test = "deck@t"; server.c = "deck@c"; usedCards = []; ensureCalls = [];
-  state.decks = [{ deck_id: "d", branches: branches3 }]; revCards["deck@c"] = [{ card_id: "C1", zone: "main", quantity: 1 }];
+  state.decks = [{ deck_id: "d", branches: branches3 }]; revCards["deck@c"] = [{ card_id: "cmd1", zone: "commander", quantity: 1 }, { card_id: "C1", zone: "main", quantity: 1 }];
   let releaseMain; revHold["deck@v"] = new Promise((r) => { releaseMain = r; });
   $("branch-select").value = "main"; const toMain = onBranchSelect();
   $("branch-select").value = "c"; const toC = onBranchSelect();
@@ -3410,7 +3410,7 @@ def test_saving_sends_expected_parent_and_never_overwrites_a_moved_branch() -> N
     assert "Retry loading" in r["loadFailBox"]
     assert r["loadRecovered"] == ["main", [["main", "deck@v"]]]
     # main's late answer is never applied and loads nothing (no pool load for a dropped answer)
-    assert r["lateAnswer"] == ["c", "deck@c", ["C1"], 1, 1]
+    assert r["lateAnswer"] == ["c", "deck@c", ["cmd1", "C1"], 1, 1]
     assert r["latePool"] == ["c", "deck@c", 1]
     assert r["lateFail"] == ["c", ["c"], False, []]  # a dropped load's failure is not shown
     assert r["editAfterFail"][:3] == ["test", [["test", "deck@t"]], True]

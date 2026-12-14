@@ -751,6 +751,13 @@ function warnUnsavedDraft(event) {
   event.returnValue = true;
 }
 function changed() {
+  // A refused first load has no editable base. Filter changes can still
+  // redraw the pool; do not turn an isolated click into a replacement draft.
+  if (!state.baseRevision) {
+    state.list.clear();
+    toast(buildCopy("Load a variant before editing.", "Lade zuerst eine Variante, bevor du Karten bearbeitest."));
+    return;
+  }
   state.dirty = true; state.needsDraftPut = true; state.changeSeq += 1;
   renderSaveState(); renderAll();
   clearTimeout(saveTimer);
@@ -796,7 +803,7 @@ async function validateDraftSnapshot(forcePut, checkOnly) {
     const pending = state.needsDraftPut && state.dirty;
     // never while a load runs: the list may be replaced (#1727); never while a revision
     // save is in the air, except the save's own flush before it names the stamp (#2312)
-    const shouldPut = !checkOnly && pending && branchLoading === 0 && (forcePut || !committing);
+    const shouldPut = Boolean(baseRevision) && !checkOnly && pending && branchLoading === 0 && (forcePut || !committing);
     // Validation is not a storage receipt. Observe both failures, but advance
     // CAS immediately after a valid PUT even when the check is slow or fails.
     const includeUnowned = state.includeUnowned;
@@ -4918,25 +4925,11 @@ async function loadBranchNow(token, deckId, branchName, seqAtStart) {
     && cards.some((card) => card?.zone === "main" && !state.byId.has(card.card_id));
   // An explicit retry also loads the purchase pool if an earlier load failed
   // after setting the toggle. That flag describes the selection, not the result.
-  if (draft.draft && state.includeUnowned && missingMain()) await loadPool();
+  if (state.includeUnowned && missingMain()) await loadPool();
   else await ensureUnownedLoadedFor(cards);
   if (token !== loadSeq) return false;
   if (state.changeSeq !== seqAtStart) return false; // edited while loading: those edits are kept
-  if (draft.draft) {
-    const commanderRows = (rows) => (Array.isArray(rows) ? rows : []).filter((card) => card?.zone === "commander");
-    const valid = Array.isArray(cards) && cards.every((card) => card
-      && typeof card.card_id === "string" && card.card_id.length > 0
-      && (card.zone === "main" || card.zone === "commander")
-      && Number.isSafeInteger(card.quantity) && card.quantity > 0)
-      && new Set(cards.map((card) => JSON.stringify([card.zone, card.card_id]))).size === cards.length;
-    const editorCommanders = state.commanderIds.map((card_id) => ({ card_id, zone: "commander", quantity: 1 }));
-    if (!valid || missingMain()
-        || cardsKey(commanderRows(cards)) !== cardsKey(commanderRows(revision.cards))
-        || cardsKey(commanderRows(cards)) !== cardsKey(editorCommanders)) {
-      const detail = buildCopy("The saved draft cannot be loaded without losing cards. Nothing changed in the editor or in the saved draft.", "Der gespeicherte Entwurf lässt sich nicht ohne Kartenverlust laden. Im Editor und im gespeicherten Entwurf wurde nichts geändert.");
-      throw Object.assign(new Error(detail), { detail });
-    }
-  }
+  requireEditableList(cards, revision.cards, Boolean(draft.draft));
   // one step: deck, variant, base and list of the new variant together
   if (state.deckId !== deckId) state.pairedPreset = null;
   state.deckId = deckId;
@@ -4973,6 +4966,25 @@ async function loadBranchNow(token, deckId, branchName, seqAtStart) {
   renderSaveState();
   renderAll();
   return true;
+}
+function requireEditableList(cards, baseCards, isDraft) {
+  // Saved revisions and drafts must both round-trip through entries(). A
+  // catalog alias is not permission to change the stored local card key.
+  const commanderRows = (rows) => (Array.isArray(rows) ? rows : []).filter((card) => card?.zone === "commander");
+  const valid = Array.isArray(cards) && cards.every((card) => card
+    && typeof card.card_id === "string" && card.card_id.length > 0
+    && (card.zone === "main" || card.zone === "commander")
+    && Number.isSafeInteger(card.quantity) && card.quantity > 0)
+    && new Set(cards.map((card) => JSON.stringify([card.zone, card.card_id]))).size === cards.length;
+  const editorCommanders = state.commanderIds.map((card_id) => ({ card_id, zone: "commander", quantity: 1 }));
+  if (!valid || !editorCommanders.length || cards.some(card => card.zone === "main" && !state.byId.has(card.card_id))
+      || cardsKey(commanderRows(cards)) !== cardsKey(commanderRows(baseCards))
+      || cardsKey(commanderRows(cards)) !== cardsKey(editorCommanders)) {
+    const detail = isDraft
+      ? buildCopy("The saved draft cannot be loaded without losing cards. Nothing changed in the editor or in the saved draft.", "Der gespeicherte Entwurf lässt sich nicht ohne Kartenverlust laden. Im Editor und im gespeicherten Entwurf wurde nichts geändert.")
+      : buildCopy("This revision cannot load without losing cards or changing the commander. Check the card pool and commander, then retry or select another variant. The revision was not changed.", "Dieser Stand lässt sich nicht ohne Kartenverlust oder Commander-Wechsel laden. Prüfe Kartenpool und Commander und lade erneut oder wähle eine andere Variante. Der Stand blieb unverändert.");
+    throw Object.assign(new Error(detail), { detail, unsafeList: true });
+  }
 }
 // The saved state of `branch` now, from the server; null when the branch does not exist yet.
 async function currentBranchRevision(branch, deckId = state.deckId) {
@@ -5195,7 +5207,35 @@ function openNewBranchModal() {
   });
 }
 async function showHistory() {
-  const rows = await api(`/api/decks/${encodeURIComponent(state.deckId)}/history`);
+  const { deckId, branch, baseRevision, changeSeq, draftUpdatedAt } = state;
+  const epoch = loadSeq;
+  const stillCurrent = () => epoch === loadSeq && deckId === state.deckId && branch === state.branch
+    && baseRevision && baseRevision === state.baseRevision && changeSeq === state.changeSeq
+    && draftUpdatedAt === state.draftUpdatedAt && !loadFailed && !branchLoading && !committing;
+  const rows = await api(`/api/decks/${encodeURIComponent(deckId)}/history`);
+  if (epoch !== loadSeq || deckId !== state.deckId || branch !== state.branch) return;
+  const openRevision = async (row, button) => {
+    const allowed = () => stillCurrent() && button.isConnected && !$("modal").hidden;
+    const stale = () => toast(buildCopy("The editor changed. Reopen history to load a revision.", "Der Editor hat sich geändert. Öffne den Verlauf erneut, um einen Stand zu laden."));
+    if (!allowed()) return stale();
+    try {
+      const revision = await api(`/api/revisions/${encodeURIComponent(row.revision_id)}`);
+      if (!allowed()) return stale();
+      if (revision.revision_id !== row.revision_id) return stale();
+      const missing = Array.isArray(revision.cards) && revision.cards.some(card => card?.zone === "main" && !state.byId.has(card.card_id));
+      if (state.includeUnowned && missing) await loadPool();
+      else await ensureUnownedLoadedFor(revision.cards);
+      if (!allowed()) return stale();
+      requireEditableList(revision.cards, revision.cards, false);
+      bindTamAbilityDeck(revision.cards);
+      useCards(revision.cards);
+      closeModal();
+      changed();
+      toast(buildCopy("Earlier revision loaded. Save it to make it the current revision.", "Alter Stand geladen. Er wird erst mit Speichern zum aktuellen Stand."));
+    } catch (error) {
+      if (allowed()) fail(error);
+    }
+  };
   const mainRow = rows.find((item) => item.branch === "main");
   const historyBaseRev = (mainRow && mainRow.revision_id) || state.baseRevision;
   const box = $("modal-box"); box.className = "plain"; box.replaceChildren(h("h2", {}, buildCopy("History", "Verlauf")),
@@ -5206,7 +5246,7 @@ async function showHistory() {
         h("td", { class: "num" }, StudioUI.num(row.cards, 0)),
         h("td", {}, row.note),
         h("td", {}, h("div", { class: "actions" },
-          h("button", { type: "button", class: "small", onclick: async () => { const revision = await api(`/api/revisions/${encodeURIComponent(row.revision_id)}`); await ensureUnownedLoadedFor(revision.cards); bindTamAbilityDeck(revision.cards); useCards(revision.cards); closeModal(); changed(); toast(buildCopy("Earlier revision loaded. Save it to make it the current revision.", "Alter Stand geladen. Er wird erst mit Speichern zum aktuellen Stand.")); } }, buildCopy("Load", "Laden")),
+          h("button", { type: "button", class: "small", onclick: event => openRevision(row, event.currentTarget) }, buildCopy("Load", "Laden")),
           h("button", { type: "button", class: "small", onclick: () => { state.diffBaseRev = row.revision_id; state.tab = "diff"; closeModal(); renderDeck(); } }, buildCopy("Compare", "Vergleichen")),
           h("button", {
             type: "button",
@@ -5628,9 +5668,13 @@ async function start() {
       }
     } catch (error) { /* private mode: no session storage */ }
   } catch (error) {
+    if (error?.unsafeList && !state.baseRevision) {
+      $("counter").textContent = "— / 100";
+      $("check-pill").textContent = buildCopy("Not checked", "Nicht geprüft");
+    }
     $("pool-body").replaceChildren(
       h("p", {}, buildCopy("Studio could not load the data: ", "Studio konnte die Daten nicht laden: ") + buildError(error)),
-      h("p", { class: "muted" }, buildCopy(
+      error?.unsafeList ? "" : h("p", { class: "muted" }, buildCopy(
         `Selected commander: ${COMMANDER}. The commander must be in your collection. If not, choose another commander above. Have you imported your collection and card data?`,
         `Ausgewählter Commander: ${COMMANDER}. Der Commander muss in deiner Sammlung sein. Wähle andernfalls oben einen anderen Commander. Hast du deine Sammlung und die Kartendaten importiert?`
       ))
