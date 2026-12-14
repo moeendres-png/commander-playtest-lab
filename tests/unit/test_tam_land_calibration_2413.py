@@ -1,4 +1,5 @@
 """Deterministic verification tests for #2413 prospective TAM land calibration."""
+
 from __future__ import annotations
 
 import gzip
@@ -34,7 +35,9 @@ def test_calibration_freeze_has_zero_overlap_with_rc2_and_2358() -> None:
     assert freeze["panels"]["C2"]["order_differs"] is True
 
     excluded = set()
-    with gzip.open(REPO / "src/commander_lab/studio/comparison.jsonl.gz", "rt", encoding="utf-8") as fh:
+    with gzip.open(
+        REPO / "src/commander_lab/studio/comparison.jsonl.gz", "rt", encoding="utf-8"
+    ) as fh:
         for line in fh:
             row = json.loads(line)
             if row.get("name"):
