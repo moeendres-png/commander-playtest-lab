@@ -94,3 +94,44 @@ test('BUILD, Tam Finder and Tier List link to the same isolated viewer without s
   const href = (await readFile(offline, 'utf8')).match(/href="([^"]+)"/)[1];
   assert.equal(new URL(href, offline).href, new URL('curated_view/index.html', local).href);
 });
+
+test('page changes orient readers at the updated result count, even at either boundary', () => {
+  for (const delta of [1, -1]) {
+    const events = [];
+    const indicator = {
+      focus() {
+        assert.equal(this.tabIndex, -1);
+        events.push('focus: ' + this.textContent);
+      },
+      scrollIntoView(options) { events.push(options.block); },
+    };
+    core.turnPage(delta, step => { indicator.textContent = 'page ' + (2 + step); }, indicator);
+    assert.deepEqual(events, ['focus: page ' + (2 + delta), 'start']);
+  }
+});
+
+test('German search matches the displayed status and keeps a HOLD distinct from a scored single', () => {
+  const checked = { review: 'reviewed', role: 'draw', h_working: 0, reason: 'with offensive pump' };
+  const once = { review: 'single', role: 'mana', h_working: 55 };
+  const held = { review: 'single', role: 'mana', status: 'HOLD', h_working: null };
+  const rows = [checked, once, held];
+  assert.deepEqual(core.filterRows(rows, { query: ' GEGENGEPRÜFT ' }), [checked]);
+  assert.deepEqual(core.filterRows(rows, { query: 'Einzelurteil' }), [once]);
+  assert.deepEqual(core.filterRows(rows, { query: 'hold', review: 'single' }), [held]);
+  assert.deepEqual(core.filterRows(rows, { query: 'H offen' }), [held]);
+  assert.deepEqual(core.filterRows(rows, { query: 'single' }), [once, held]);
+  assert.deepEqual(core.filterRows(rows, { query: 'reviewed' }), [checked]);
+  assert.deepEqual(core.filterRows(rows, { query: 'Gegengeprüft', role: 'mana' }), []);
+  assert.deepEqual(core.filterRows(rows, { query: 'Einzelurteil', review: 'hold' }), []);
+  assert.match(html, /id="reset-filters" type="button" hidden/);
+});
+
+test('explicit compare jump focuses the status without changing the document fragment', () => {
+  const events = [];
+  core.jumpToComparison({ preventDefault() { events.push('prevent'); } }, {
+    focus(options) { events.push(options.preventScroll); },
+    scrollIntoView(options) { events.push(options.block); },
+  });
+  assert.deepEqual(events, ['prevent', true, 'start']);
+  assert.match(html, /id="count" role="status" tabindex="-1"/);
+});

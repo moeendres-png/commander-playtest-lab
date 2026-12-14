@@ -947,6 +947,7 @@ const code = [
   read('async function openTamPurchase(', 'function findCardByNameOrId('),
   read('let syncQueue = Promise.resolve();', 'document.addEventListener("visibilitychange"'),
   read('function loadEnded() {', 'function loadRefused('),
+  read('const cardsKey =', 'const DRAFT_CHANGED_TEXT ='),
   read('async function loadBranch(target', '// The saved state of `branch` now'),
 ].join('\n');
 const COMMANDER = 'Tam, the Possibility';
@@ -955,7 +956,7 @@ function session(options = {}) {
   let deckCards = testCards('card-A'), draft = null;
   let loadSeq = 0, branchLoading = 0, loadFailed = false, failedTarget = null, committing = false;
   const state = {
-    deckId: 'tam', baseRevision: 'same-main', branch: 'main', changeSeq: 11,
+    deckId: 'tam', baseRevision: 'same-main', branch: 'main', changeSeq: 11, commanderIds: ['tam'],
     byId: new Map([['tam', {card_id: 'tam', owned: 1}], ['card-A', {card_id:'card-A', name:'Card A', owned:0, in_collection:false}]]),
     savedSeq: options.write ? 10 : 11, tab: 'list', includeUnowned: true,
     draftUpdatedAt: '', dirty: Boolean(options.write), needsDraftPut: Boolean(options.write),
@@ -978,6 +979,7 @@ function session(options = {}) {
   const ensureUnownedLoadedFor = async (rows) => {
     for (const {card_id} of rows) if (!state.byId.has(card_id)) state.byId.set(card_id, {card_id, name:"Test "+card_id, owned:0, in_collection:false});
   };
+  const loadPool = () => ensureUnownedLoadedFor(testCards('card-X'));
   const renderSaveState = noop, renderHeader = noop, renderDeck = noop, renderDeckSelects = noop;
   const renderAll = noop, rememberVariant = noop, bindTamAbilityDeck = noop;
   const activeTamAbilityDeck = () => true;
@@ -1011,6 +1013,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   const away = session();
   const old = away.open(); await tick();
   await away.load({branch: 'other'});
+  const switched = [away.state.branch, away.currentCard()];
   await away.load({branch: 'main'});
   away.reads[0].resolve('old'); await old;
   const epoch = [away.shell.hidden, away.state.baseRevision, away.state.changeSeq, away.state.draftUpdatedAt];
@@ -1031,7 +1034,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   const conflicted = session({write: 'conflict'});
   const unsaved = conflicted.open(); await tick();
   conflicted.reads[0]?.resolve('not persisted'); await unsaved;
-  console.log(JSON.stringify({epoch, adopted, staleHidden,
+  console.log(JSON.stringify({switched, epoch, adopted, staleHidden,
     own: [own.reads.length, own.box.firstElementChild?.answer, own.state.draftUpdatedAt, own.state.needsDraftPut],
     blocked: [conflicted.reads.length, conflicted.shell.hidden, conflicted.state.draftConflict, conflicted.notice.length],
   }));
@@ -1039,6 +1042,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
 """
     )
     assert result == {
+        "switched": ["other", "card-X"],
         "epoch": [True, "same-main", 11, ""],
         "adopted": [["card-A"], ["card-B"], "card-B", ["card-B"], 11],
         "staleHidden": True,
