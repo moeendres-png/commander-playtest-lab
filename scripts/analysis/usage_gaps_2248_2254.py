@@ -144,7 +144,7 @@ def _is_chulane_ramp_landfall_non_combo(
         return False, "excluded_combo_title_or_tag"
     if (card_names & CHULANE_COMBO_ENGINES) and (card_names & CHULANE_BOUNCE_LOOPERS):
         return False, "excluded_infinite_bounce_shell"
-    # Structural or explicit plan verification: title/tags OR >=23 non-commander creatures + >=3 landfall/land-ramp
+    # Structural or explicit plan verification: title match OR >=23 non-commander creatures + >=6 landfall/land-ramp
     creatures = sum(
         1
         for oid in card_oids
@@ -516,7 +516,7 @@ def build_gaps_and_summaries(
                 # --- 1. EDHREC (authorized repo snapshots only; NO scraping; NO synergy-as-lift) ---
                 edh_map = tam_edh[b_label] if is_tam else chu_edh[b_label]
                 edh_hash = tam_edh_hashes[b_label] if is_tam else chu_edh_hashes[b_label]
-                edh_date = "2026-12-11" if is_tam else "2026-11-15"
+                edh_default_date = "2026-11-17" if is_tam else "2026-11-15"
                 edh_slug = "tam-the-possibility" if is_tam else "chulane-teller-of-tales"
                 edh_var = {"B4": "optimized", "B5": "cedh", "B3": "upgraded"}[b_label]
                 edh_link = f"https://edhrec.com/commanders/{edh_slug}/{edh_var}"
@@ -528,6 +528,7 @@ def build_gaps_and_summaries(
                 for row in roster:
                     oid = row["oracle_id"]
                     hit = edh_map.get(oid)
+                    edh_date = (hit.get("snapshot_date") if hit else None) or edh_default_date
                     # EDHREC inclusion
                     if hit is not None and hit["num_decks"] is not None and hit["potential_decks"]:
                         pot = hit["potential_decks"]
