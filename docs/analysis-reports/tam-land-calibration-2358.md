@@ -203,3 +203,18 @@ depletion-specific qualification and no assurance of control suitability.
    blocks its class and advancement. Stop on failure; no panel shopping. Only
    after the first passes may the second proceed unchanged, without leaking any
    judgments. Two passes permit proposing limited independent review, not activation.
+
+## Executed Prospective Calibration Panels (2026-12-14)
+
+- **Freeze manifest:** [`data/research/tam_land_calibration_20261214/calibration_freeze_manifest.json`](../../data/research/tam_land_calibration_20261214/calibration_freeze_manifest.json)
+- **Adjudication record:** [`data/research/tam_land_calibration_20261214/calibration_adjudication_20261214.json`](../../data/research/tam_land_calibration_20261214/calibration_adjudication_20261214.json)
+- **Unseen sourcing & 0-overlap proof:** 24 Commander-legal direct-mana lands sourced from `data/cards/xmage_card_facts.json` (12 Panel C1 + 12 Panel C2; 4 straightforward, 4 conditional, 4 timing/depletion per panel) with **0 overlap** against all `6,687` excluded card names across `comparison.jsonl.gz` (RC2), `research-judgments.zip`, and all `#2358` files.
+- **Isolation & custody:** Four separate fresh-context blind raters (2 per panel) each received only the frozen v2.2 scale anchors/teaching section and one uniquely shuffled neutral packet (no strata, no prior scores, no other packets or ballots). All four ballot SHA-256 receipts were recorded before unsealing and verified byte-exact at adjudication:
+  - Panel C1 `rater_a`: `0fd06aa06c030d7f17a65c2cc1f6c5ce73939f13a54c0ed5dd965699ab5b3d34`
+  - Panel C1 `rater_b`: `3f5876a813cf7b39ba2e8ee2bab57567c7670754169766afec391d66382c6d23`
+  - Panel C2 `rater_a`: `a6fe6ef7b3eaf9141d3234ea68b6494b5d635bb0899f4bd42ad893060a9043da`
+  - Panel C2 `rater_b`: `4261b4759a9eb17c302cdaf6b8801226b22e7f9723310e02cafe347f53fcc058`
+- **Adjudication results (no averaging, no regrading, no gate lowering):**
+  - **Panel C1:** **`PASS`** — `10/12` joint same-band and `|ΔH| <= 5` (threshold `>= 10/12`), directional bias `A > B = 4`, `B > A = 3`, `ties = 5` (threshold `< 9` each), `0` schema errors.
+  - **Panel C2:** **`HOLD`** — `9/12` joint same-band and `|ΔH| <= 5` (1 short of `>= 10/12`; boundary/spread disagreements on `Gallifrey Council Chamber` `30 vs 20`, `Wild Roads` `45 vs 40`, `Ravaged Highlands` `45 vs 35`), directional bias `A > B = 8`, `B > A = 1`, `ties = 3` (`PASS` at `<= 8`), `0` schema errors.
+  - **Overall Verdict:** **`HOLD` (fail-closed).** Relative to historical TAM P2 (`4/12`, `12/12` dominance), the frozen v2.2 scale anchors substantially improved agreement (`75%–83%`) and removed strict directional dominance, but Panel C2 missed `10/12` by one case. No regrading, no averaging, no known-case reuse, and no live tierlist or production import.

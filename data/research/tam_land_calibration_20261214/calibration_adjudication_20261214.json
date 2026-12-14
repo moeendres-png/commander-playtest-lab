@@ -1,0 +1,356 @@
+{
+  "schema_version": "tam-land-calibration-adjudication-1.0.0",
+  "adjudicated_date": "2026-12-14",
+  "tracking_issue": "#2108",
+  "pr": "#2413",
+  "deck": "TAM",
+  "table_context": {
+    "players": 6,
+    "bracket": 3,
+    "transferable_to_other_tables": false
+  },
+  "no_averaging": true,
+  "no_live_tierlist_or_import": true,
+  "freeze_manifest_sha256": "e4fd6ebeff8be1a482aed522c3fb6109134c1deb9ae43aa95ff725879fd05753",
+  "panels": {
+    "C1": {
+      "panel_id": "C1",
+      "verdict": "PASS",
+      "seal_verification_passed": true,
+      "ballot_sha256": {
+        "rater_a": "0fd06aa06c030d7f17a65c2cc1f6c5ce73939f13a54c0ed5dd965699ab5b3d34",
+        "rater_b": "3f5876a813cf7b39ba2e8ee2bab57567c7670754169766afec391d66382c6d23"
+      },
+      "schema_errors": [],
+      "pair_agreement": {
+        "passed": 10,
+        "total": 12,
+        "threshold": ">= 10/12",
+        "pass": true
+      },
+      "directional_bias": {
+        "strictly_higher_a": 4,
+        "strictly_higher_b": 3,
+        "exact_ties": 5,
+        "threshold": "strictly_higher_a < 9 AND strictly_higher_b < 9",
+        "pass": true
+      },
+      "cases": [
+        {
+          "case_id": "TC1-01",
+          "name": "Contested Cliffs",
+          "stratum": "straightforward",
+          "H_a": 10,
+          "band_a": "0-10",
+          "H_b": 15,
+          "band_b": "15-25",
+          "abs_delta_H": 5,
+          "same_band": false,
+          "pair_pass": false
+        },
+        {
+          "case_id": "TC1-02",
+          "name": "Oboro, Palace in the Clouds",
+          "stratum": "straightforward",
+          "H_a": 60,
+          "band_a": "60-70",
+          "H_b": 60,
+          "band_b": "60-70",
+          "abs_delta_H": 0,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC1-03",
+          "name": "Rix Maadi, Dungeon Palace",
+          "stratum": "straightforward",
+          "H_a": 15,
+          "band_a": "15-25",
+          "H_b": 20,
+          "band_b": "15-25",
+          "abs_delta_H": 5,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC1-04",
+          "name": "Castle Sengir",
+          "stratum": "straightforward",
+          "H_a": 20,
+          "band_a": "15-25",
+          "H_b": 25,
+          "band_b": "15-25",
+          "abs_delta_H": 5,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC1-05",
+          "name": "Chocobo Camp",
+          "stratum": "conditional",
+          "H_a": 55,
+          "band_a": "45-55",
+          "H_b": 50,
+          "band_b": "45-55",
+          "abs_delta_H": 5,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC1-06",
+          "name": "Great Arashin City",
+          "stratum": "conditional",
+          "H_a": 50,
+          "band_a": "45-55",
+          "H_b": 45,
+          "band_b": "45-55",
+          "abs_delta_H": 5,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC1-07",
+          "name": "Arena of Glory",
+          "stratum": "conditional",
+          "H_a": 55,
+          "band_a": "45-55",
+          "H_b": 45,
+          "band_b": "45-55",
+          "abs_delta_H": 10,
+          "same_band": true,
+          "pair_pass": false
+        },
+        {
+          "case_id": "TC1-08",
+          "name": "Reef Roads",
+          "stratum": "conditional",
+          "H_a": 35,
+          "band_a": "30-40",
+          "H_b": 35,
+          "band_b": "30-40",
+          "abs_delta_H": 0,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC1-09",
+          "name": "Shadowy Backstreet",
+          "stratum": "timing_depletion",
+          "H_a": 70,
+          "band_a": "60-70",
+          "H_b": 65,
+          "band_b": "60-70",
+          "abs_delta_H": 5,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC1-10",
+          "name": "Witherbloom Campus",
+          "stratum": "timing_depletion",
+          "H_a": 55,
+          "band_a": "45-55",
+          "H_b": 55,
+          "band_b": "45-55",
+          "abs_delta_H": 0,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC1-11",
+          "name": "Sun-Blessed Peak",
+          "stratum": "timing_depletion",
+          "H_a": 50,
+          "band_a": "45-55",
+          "H_b": 50,
+          "band_b": "45-55",
+          "abs_delta_H": 0,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC1-12",
+          "name": "Seafloor Debris",
+          "stratum": "timing_depletion",
+          "H_a": 40,
+          "band_a": "30-40",
+          "H_b": 40,
+          "band_b": "30-40",
+          "abs_delta_H": 0,
+          "same_band": true,
+          "pair_pass": true
+        }
+      ]
+    },
+    "C2": {
+      "panel_id": "C2",
+      "verdict": "HOLD",
+      "seal_verification_passed": true,
+      "ballot_sha256": {
+        "rater_a": "a6fe6ef7b3eaf9141d3234ea68b6494b5d635bb0899f4bd42ad893060a9043da",
+        "rater_b": "4261b4759a9eb17c302cdaf6b8801226b22e7f9723310e02cafe347f53fcc058"
+      },
+      "schema_errors": [],
+      "pair_agreement": {
+        "passed": 9,
+        "total": 12,
+        "threshold": ">= 10/12",
+        "pass": false
+      },
+      "directional_bias": {
+        "strictly_higher_a": 8,
+        "strictly_higher_b": 1,
+        "exact_ties": 3,
+        "threshold": "strictly_higher_a < 9 AND strictly_higher_b < 9",
+        "pass": true
+      },
+      "cases": [
+        {
+          "case_id": "TC2-01",
+          "name": "Blightstep Pathway",
+          "stratum": "straightforward",
+          "H_a": 65,
+          "band_a": "60-70",
+          "H_b": 65,
+          "band_b": "60-70",
+          "abs_delta_H": 0,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC2-02",
+          "name": "Land Cap",
+          "stratum": "straightforward",
+          "H_a": 35,
+          "band_a": "30-40",
+          "H_b": 30,
+          "band_b": "30-40",
+          "abs_delta_H": 5,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC2-03",
+          "name": "Gallifrey Council Chamber",
+          "stratum": "straightforward",
+          "H_a": 30,
+          "band_a": "30-40",
+          "H_b": 20,
+          "band_b": "15-25",
+          "abs_delta_H": 10,
+          "same_band": false,
+          "pair_pass": false
+        },
+        {
+          "case_id": "TC2-04",
+          "name": "Cinder Marsh",
+          "stratum": "straightforward",
+          "H_a": 40,
+          "band_a": "30-40",
+          "H_b": 35,
+          "band_b": "30-40",
+          "abs_delta_H": 5,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC2-05",
+          "name": "Wild Roads",
+          "stratum": "conditional",
+          "H_a": 45,
+          "band_a": "45-55",
+          "H_b": 40,
+          "band_b": "30-40",
+          "abs_delta_H": 5,
+          "same_band": false,
+          "pair_pass": false
+        },
+        {
+          "case_id": "TC2-06",
+          "name": "Archway of Innovation",
+          "stratum": "conditional",
+          "H_a": 50,
+          "band_a": "45-55",
+          "H_b": 50,
+          "band_b": "45-55",
+          "abs_delta_H": 0,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC2-07",
+          "name": "Barad-dur",
+          "stratum": "conditional",
+          "H_a": 55,
+          "band_a": "45-55",
+          "H_b": 50,
+          "band_b": "45-55",
+          "abs_delta_H": 5,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC2-08",
+          "name": "Realm of Koh",
+          "stratum": "conditional",
+          "H_a": 45,
+          "band_a": "45-55",
+          "H_b": 45,
+          "band_b": "45-55",
+          "abs_delta_H": 0,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC2-09",
+          "name": "Ancient Spring",
+          "stratum": "timing_depletion",
+          "H_a": 50,
+          "band_a": "45-55",
+          "H_b": 45,
+          "band_b": "45-55",
+          "abs_delta_H": 5,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC2-10",
+          "name": "Ravaged Highlands",
+          "stratum": "timing_depletion",
+          "H_a": 45,
+          "band_a": "45-55",
+          "H_b": 35,
+          "band_b": "30-40",
+          "abs_delta_H": 10,
+          "same_band": false,
+          "pair_pass": false
+        },
+        {
+          "case_id": "TC2-11",
+          "name": "New Benalia",
+          "stratum": "timing_depletion",
+          "H_a": 50,
+          "band_a": "45-55",
+          "H_b": 45,
+          "band_b": "45-55",
+          "abs_delta_H": 5,
+          "same_band": true,
+          "pair_pass": true
+        },
+        {
+          "case_id": "TC2-12",
+          "name": "Dining Room",
+          "stratum": "timing_depletion",
+          "H_a": 50,
+          "band_a": "45-55",
+          "H_b": 55,
+          "band_b": "45-55",
+          "abs_delta_H": 5,
+          "same_band": true,
+          "pair_pass": true
+        }
+      ]
+    }
+  },
+  "overall_verdict": "HOLD"
+}
