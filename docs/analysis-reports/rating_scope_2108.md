@@ -39,17 +39,27 @@ import gzip, hashlib, json, re, sys, zipfile
 from pathlib import Path
 
 src, rc = map(Path, sys.argv[1:])
+
+
 def require(value):
     if not value:
         raise ValueError("STOP: source mismatch")
 
-require(hashlib.sha256(src.read_bytes()).hexdigest() ==
-        "e859b6af5e03d46539f0635d718cfdc6716ce03c8cef7f7d32454de8f36c680d")
-require(hashlib.sha256(rc.read_bytes()).hexdigest() ==
-        "b1f5c36c5f30e7c6c1b15b73e456e532edd26c2c967d99ba977352d7a74b5499")
+
+require(
+    hashlib.sha256(src.read_bytes()).hexdigest()
+    == "e859b6af5e03d46539f0635d718cfdc6716ce03c8cef7f7d32454de8f36c680d"
+)
+require(
+    hashlib.sha256(rc.read_bytes()).hexdigest()
+    == "b1f5c36c5f30e7c6c1b15b73e456e532edd26c2c967d99ba977352d7a74b5499"
+)
 with zipfile.ZipFile(rc) as z:
-    seen = {json.loads(line)["oracle_id"] for d in ("tam", "chulane")
-            for line in z.read(d + ".jsonl").splitlines()}
+    seen = {
+        json.loads(line)["oracle_id"]
+        for d in ("tam", "chulane")
+        for line in z.read(d + ".jsonl").splitlines()
+    }
 simple, timed, all_ids = set(), set(), set()
 with gzip.open(src) as f:
     for line in f:
@@ -60,8 +70,10 @@ with gzip.open(src) as f:
         if x["layout"] != "normal":
             continue
         t = re.sub(r"\{[WUBRG]\}", "X", x.get("oracle_text") or "")
-        if t in ("({T}: Add X or X.)",
-                 "{T}: Add {C}.\n{T}: Add X or X. This land deals 1 damage to you."):
+        if t in (
+            "({T}: Add X or X.)",
+            "{T}: Add {C}.\n{T}: Add X or X. This land deals 1 damage to you.",
+        ):
             simple.add(oid)
         if "This land enters tapped." in t and ("Cycling {3}" in t or "surveil 1." in t):
             timed.add(oid)
