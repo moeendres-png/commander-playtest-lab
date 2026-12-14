@@ -24,3 +24,13 @@ dt { font-weight: 600 }
 select { width: 100% }
 details { margin-top: .75rem }
 summary { cursor: pointer; color: #006456 }
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: dark }
+  body { background: #10191e; color: #e3edef }
+  section, article, #compare article { background: #19262e; border-color: #50676b }
+  article, #compare article { border-left-color: #64d5bc }
+  h3, strong, #status, summary { color: #84ecd1 }
+  dt, dd { border-color: #50676b }
+  input, select { background: #10191e; color: #e3edef; border-color: #93aaae }
+  button { border-color: #93aaae }
+}

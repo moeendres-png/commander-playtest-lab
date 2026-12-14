@@ -244,4 +244,5 @@ if (typeof document !== 'undefined') {
     document.getElementById(id).addEventListener('click', () => { page += delta; render(); });
   }
   window.addEventListener('pagehide', () => { clear('Ansicht geschlossen; Arbeitsspeicher geleert.'); input.value = ''; });
+  input.disabled = false;
 }

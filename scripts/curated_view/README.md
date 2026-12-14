@@ -1,6 +1,9 @@
 # Offline viewer for provisional card judgments
 
-Open `index.html` directly in a modern browser with `file://`. Select the exact `tam.jsonl` or
+Open **Local research · read only ↗** in the BUILD pool, Tam Finder or next
+to the Tier List tabs. A separate tab opens with no deck data or selection.
+The viewer is in German. Alternatively open `scripts/curated_view/index.html`
+directly via `file://` and follow the link in your local checkout. Select the exact `tam.jsonl` or
 `chulane.jsonl` snapshot file from the dated research folder. The viewer checks the full-file
 SHA-256 against the two fixed digests from that snapshot before parsing any rows. Editing,
 re-serializing or partially copying a file causes rejection.
@@ -33,7 +36,7 @@ Run the viewer's offline contract tests with `node --test tests/js/curated_view.
 For the 2026-12-13 rc2 projection, extract the two JSONL files from
 `data/research/tam-chulane-judgments-20261213/research-judgments.zip` (Refs #2373).
 If direct file viewing is unavailable, run `python -m http.server 8760 --bind 127.0.0.1`
-inside this viewer directory and open http://127.0.0.1:8760/ locally.
+inside `src/commander_lab/studio/static/curated_view/` and open http://127.0.0.1:8760/ locally.
 Keep the JSONL files outside the served directory.
 
 ## Optional Partial V2 research decisions (Refs #2108)

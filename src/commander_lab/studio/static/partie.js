@@ -6190,11 +6190,14 @@ async function newGame(wantedRevision) {
   if (!revisions.length) { box.append(h("p", null, "There is no saved deck yet. Save a revision in the deck builder first."), h("p", null, close)); return; }
   const savedTable = readLastTable();
   const own = h("select", null, revisions.map((entry) => h("option", { value: entry.id }, entry.label)));
-  const hasWanted = typeof wantedRevision === "string" && wantedRevision.length > 0;
+  const hasWanted = typeof wantedRevision === "string";
   const preselected = hasWanted && revisions.some((entry) => entry.id === wantedRevision);
   if (preselected) {
     own.value = wantedRevision;
-  } else if (!hasWanted && savedTable && revisions.some((entry) => entry.id === savedTable.revision_id)) {
+  } else if (hasWanted) {
+    own.prepend(h("option", { value: "", disabled: true }, "Choose a saved deck"));
+    own.value = "";
+  } else if (savedTable && revisions.some((entry) => entry.id === savedTable.revision_id)) {
     own.value = savedTable.revision_id;
   } else if (!own.value && revisions.length) {
     own.value = revisions[0].id;
@@ -6308,11 +6311,24 @@ async function newGame(wantedRevision) {
   const seed = h("input", { type: "number", min: "0", max: "2000000000", value: String(Math.floor(Math.random() * 1000000)) });
   const go = h("button", { type: "button", class: "primary" }, "Start game");
   const note = h("div", { class: "muted" });
+  const missingRevision = hasWanted && !preselected
+    ? h("p", { class: "pill warn", role: "status" }, "The requested revision is no longer saved. Please choose a deck.")
+    : null;
+  if (missingRevision) {
+    go.disabled = true;
+    own.addEventListener("change", () => {
+      if (own.disabled) return;
+      go.disabled = !own.value;
+      missingRevision.hidden = !go.disabled;
+    });
+  }
   go.addEventListener("click", async () => {
+    if (go.disabled || !own.value) return;
     const opponents = [...seats.querySelectorAll(".opp-deck")].map((el) => el.value);
     const oppStyles = [...seats.querySelectorAll(".opp-style")].map((el) => Number(el.value));
     const seatStyles = [Number(ownStyle.value), ...oppStyles];
     if (new Set(opponents).size !== opponents.length) { note.textContent = "Every seat needs a different deck."; return; }
+    own.disabled = true;
     go.disabled = true; note.textContent = "The engine is starting (measured about 6–10 seconds).";
     // The start request is one blocking call without phase reports: the shared busy view
     // shows the wait with its elapsed-time badge until the game exists (X1).
@@ -6364,7 +6380,8 @@ async function newGame(wantedRevision) {
             })
           : `Cannot start: ${formatPlayError(error)}`
       );
-      go.disabled = false;
+      own.disabled = false;
+      go.disabled = !own.value;
     }
   });
   const qual = table.engine && table.engine.bridge_qualification;
@@ -6388,7 +6405,7 @@ async function newGame(wantedRevision) {
       h("label", null, "Free mulligans (London) ", freeMulligans),
       h("label", null, "Range of influence ", rangeOfInfluence),
       h("label", null, "Seed ", seed)),
-    ...(typeof wantedRevision === "string" && !preselected ? [h("p", { class: "pill warn" }, "The requested revision is no longer saved. Please choose a deck.")] : []),
+    ...(missingRevision ? [missingRevision] : []),
     note, h("p", null, go, " ", close));
 }
 let activeConfirmResolve = null;
@@ -6771,7 +6788,7 @@ async function start() {
   const query = new URLSearchParams(location.search);
   if (query.get("neu") === "1") {
     history.replaceState(null, "", location.pathname); // a reload must not reopen the dialog
-    await newGame(query.get("revision") || "");
+    await newGame(query.get("revision"));
   }
   try {
     const pendingToast = sessionStorage.getItem("studio.pendingToast");
