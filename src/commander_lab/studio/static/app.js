@@ -3873,18 +3873,10 @@ async function renderSwapBox(into, card, initialMode = null) {
         into.replaceChildren(h("h3", {}, "Swap helper (same role)"), modeSwitch, ...[headerNote, orderNote].filter(Boolean), h("p", { class: "muted" }, "No eligible cards with the same role found."));
         return;
       }
-      const shown = res.candidates.slice(0, 10);
-      const tbl = h("div", { class: "table-wrap" }, h("table", {},
-        h("thead", {}, h("tr", {},
-          h("th", {}, mode === "replace" ? "Replacement candidate (available in pool)" : "Candidate in the deck (to cut)"),
-          h("th", {}, `Shared roles (k of ${fmtInt(res.target_role_count || (res.roles || []).length)})`),
-          ...(compare.length ? compare.map((g) => h("th", { class: "num" }, `Decks ${g.key} n/N (N=${g.decks ? fmtInt(g.decks) : "unknown"})`)) : []),
-          ...(!compare.length || showOwnGroup ? [h("th", { class: "num" }, `Decks ${cohortName(res.source_label)} n/N`)] : []),
-          h("th", { class: "num" }, `Share (${cohortName(res.source_label)})`),
-          h("th", { class: "num" }, `Lift (${cohortName(res.source_label)}, n ≥ ${fmtInt(res.lift_min_n)})`),
-          h("th", {}, "Simulation (simulated, evidence maturity)"),
-          h("th", {}, ""))),
-        h("tbody", {}, shown.map((cand) => {
+      const pageSize = 10;
+      const rows = h("tbody", {});
+      const showPage = (offset) => {
+        rows.replaceChildren(...res.candidates.slice(offset, offset + pageSize).map((cand) => {
           const other = state.byId.get(cand.card_id);
           const freqText = cand.decks_known && cand.decks !== null && cand.of ? `${fmtInt(cand.decks)}/${fmtInt(cand.of)}` : "unknown";
           const pctText = cand.decks_known && cand.share !== null ? `${fmtDe(100 * cand.share, 1)} %` : "unknown";
@@ -3920,8 +3912,31 @@ async function renderSwapBox(into, card, initialMode = null) {
                 ? h("div", { class: "note note-compact" }, buildServerText(cand.lift_unknown_reason)) : null),
             h("td", {}, deckSeriesCardEvidence(buildSeriesH)),
             h("td", {}, actionBtn));
-        }))));
-      into.replaceChildren(h("h3", {}, "Swap helper (same role)"), modeSwitch, ...[headerNote, orderNote, tbl].filter(Boolean));
+        }));
+      };
+      showPage(0);
+      const pages = res.candidates.length > pageSize ? h("select", {
+        "aria-label": buildCopy("Candidates by position", "Kandidaten nach Position"),
+        onchange: (event) => showPage(Number(event.target.value)),
+      }, Array.from({ length: Math.ceil(res.candidates.length / pageSize) }, (_, index) => {
+        const first = index * pageSize;
+        const last = Math.min(first + pageSize, res.candidates.length);
+        return h("option", { value: String(first) }, buildCopy(
+          `Candidates ${first + 1}–${last} of ${res.candidates.length}`,
+          `Kandidaten ${first + 1}–${last} von ${res.candidates.length}`));
+      })) : null;
+      const tbl = h("div", { class: "table-wrap" }, h("table", {},
+        h("thead", {}, h("tr", {},
+          h("th", {}, mode === "replace" ? "Replacement candidate (available in pool)" : "Candidate in the deck (to cut)"),
+          h("th", {}, `Shared roles (k of ${fmtInt(res.target_role_count || (res.roles || []).length)})`),
+          ...(compare.length ? compare.map((g) => h("th", { class: "num" }, `Decks ${g.key} n/N (N=${g.decks ? fmtInt(g.decks) : "unknown"})`)) : []),
+          ...(!compare.length || showOwnGroup ? [h("th", { class: "num" }, `Decks ${cohortName(res.source_label)} n/N`)] : []),
+          h("th", { class: "num" }, `Share (${cohortName(res.source_label)})`),
+          h("th", { class: "num" }, `Lift (${cohortName(res.source_label)}, n ≥ ${fmtInt(res.lift_min_n)})`),
+          h("th", {}, "Simulation (simulated, evidence maturity)"),
+          h("th", {}, ""))),
+        rows));
+      into.replaceChildren(h("h3", {}, "Swap helper (same role)"), modeSwitch, ...[headerNote, orderNote, pages, tbl].filter(Boolean));
     } catch (error) {
       into.replaceChildren(h("h3", {}, "Swap helper (same role)"), h("p", { class: "muted" }, "Could not read swap candidates: " + StudioUI.englishError(error)));
     }
