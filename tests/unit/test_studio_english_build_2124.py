@@ -175,11 +175,19 @@ async function run(de) {
     assert.equal(path, "/api/cards/C1?" + StudioCommander.query + "&cohort=all");
     return detail;
   };
-  const open = eval(app.slice(app.indexOf("function closeModal("),
+  const start = app.indexOf("function missingInventoryNote(");
+  const end = app.indexOf("function wishlistBadge(", start);
+  assert.ok(start >= 0 && end > start);
+  const open = eval(app.slice(start, end) + app.slice(app.indexOf("function closeModal("),
     app.indexOf("function _strengthStatusText(")) + "\nopenCard");
+  await open({...card, in_collection:false, wishlist_candidate:true});
+  assert.match(text(box), de ? /Kein passender Sammlungseintrag\. Besitz unbekannt\./
+                             : /No matching collection entry\. Ownership unknown\./);
+  assert.doesNotMatch(text(box), /0 owned|0 im Besitz/);
   await open(card);
   const unknown = de ? "unbekannt" : "unknown";
   const summary = text(box);
+  assert.match(summary, de ? /Sammlung: 0 im Besitz, 0 frei/ : /Collection: 0 owned, 0 available/);
   assert.match(summary, de ? /Nutzung nach Quelle/ : /Usage by source/);
   assert.match(summary, /Independent marker/);
   assert.match(summary, de ? /Mitgebracht 20 Decks mit Karte 3/ : /Times brought 20 Decks running this card 3/);
@@ -280,9 +288,14 @@ const h = (tag, props, ...children) => ({tag, props, children});
 const buildCopy = en => en, buildNum = String;
 const card = {card_id:"C1"};
 const state = {showTier:true, strength:{map:new Map()}};
+const section = (start, end) => {
+  const from = app.indexOf(start), to = app.indexOf(end, from);
+  assert.ok(from >= 0 && to > from, `missing app.js section: ${start} to ${end}`);
+  return app.slice(from, to);
+};
 const {mark, table, sort} = eval(
-  app.slice(app.indexOf("const sortValue ="), app.indexOf("function filtered()")) +
-  app.slice(app.indexOf("function usageIndex("), app.indexOf("// Count every active filter")) +
+  section("const sortValue =", "function filtered(") +
+  section("function usageIndex(", "// Count every active filter") +
   "({mark:tierMark,table:cell,sort:sortValue})"
 );
 for (const [tier, index, expected] of [

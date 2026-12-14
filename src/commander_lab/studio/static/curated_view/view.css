@@ -34,3 +34,30 @@ summary { cursor: pointer; color: #006456 }
   input, select { background: #10191e; color: #e3edef; border-color: #93aaae }
   button { border-color: #93aaae }
 }
+
+@media (min-width: 90rem) {
+  @supports (grid-template-rows: subgrid) {
+    #compare:has(article:nth-child(3)) {
+      margin-inline: max(-24rem, calc(50% - 45vw));
+    }
+    #compare:has(article:nth-child(3)) article {
+      display: grid;
+      grid-template-rows: subgrid;
+      grid-row: span 5;
+      margin-bottom: 0;
+    }
+    #compare:has(article:nth-child(3)) p { margin: 0 }
+    #compare:has(article:nth-child(3)) button { grid-row: 5 }
+  }
+}
+
+.jump-compare:not([hidden]) { display: inline-block; margin-inline-start: .75rem; padding: .5rem; color: inherit; font-weight: 600 }
+#count { scroll-margin-block-start: 1rem }
+#count:focus, .jump-compare:focus-visible { outline: 2px solid currentColor; outline-offset: 3px }
+
+#switcher[hidden] { display: none }
+#switcher { margin-top: 1rem; max-width: 32rem }
+#coverage { display: flex; flex-wrap: wrap; gap: .55rem }
+#coverage button { color: inherit; background: transparent; padding-inline: 1rem }
+#coverage button[aria-pressed="true"] { background: #006456; color: white; font-weight: 700 }
+#coverage button:focus-visible { outline: 3px solid currentColor; outline-offset: 3px }

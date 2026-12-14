@@ -23,7 +23,9 @@ const StudioTamProtection = (() => {
     const key = () => keyOf(scope());
 
     function rowNode(row) {
-      const [, en, de] = ROWS.find(([id]) => id === row.row) || ROWS[0];
+      const labels = ROWS.find(([id]) => id === row.row);
+      if (!labels) throw new Error("Unknown protection row");
+      const [, en, de] = labels;
       const detail = h("details", {class: "tam-protection-row"});
       const summary = h("summary", {}, `${copy(en, de)} · ` +
         copy(`${row.positive_copies} documented options`, `${row.positive_copies} belegte Möglichkeiten`) +
@@ -39,7 +41,14 @@ const StudioTamProtection = (() => {
           : copy("No documented answer; coverage incomplete",
               "Keine belegte Antwort; Abdeckung unvollständig")));
       }
+      if (row.unassessed_copies) {
+        detail.append(h("p", {class: "note"}, copy(
+          "Unassessed cards are not listed as answers. Their role here is unknown.",
+          "Nicht geprüfte Karten sind keine belegten Antworten. Ihre Rolle hier ist unbekannt.")));
+      }
       for (const card of row.cards) {
+        // Other rows can have a profile for this card without documenting this role.
+        if (card.status !== "positive" && card.status !== "assessed_negative") continue;
         const lines = [h("b", {}, `${card.name}${card.quantity > 1 ? ` ×${card.quantity}` : ""}`)];
         for (const fact of card.facts) {
           lines.push(h("p", {}, copy(fact.mechanism_en, fact.mechanism_de)));
@@ -49,6 +58,10 @@ const StudioTamProtection = (() => {
           lines.push(h("p", {class: "note"},
             copy("Does not protect against / limitation: ", "Schützt nicht vor / Einschränkung: ") +
             copy(fact.limitation_en, fact.limitation_de)));
+        }
+        if (card.status === "assessed_negative") {
+          lines.push(h("p", {class: "note"}, copy(
+            "Not an answer for this role", "Keine Antwort für diese Rolle")));
         }
         const negative = copy(card.negative_en, card.negative_de);
         if (negative) lines.push(h("p", {class: "note"}, negative));

@@ -251,19 +251,31 @@ _GUIDE_SHA256 = re.compile(r"[0-9a-f]{64}", re.ASCII)
 _MAX_GUIDE_CENTS = 100_000_000  # The existing guide import admits up to a million euro.
 
 
+def _guide_decimal(token: str) -> Decimal | None:
+    # Preserve the JSON literal: converting to float first can erase a fraction of a cent.
+    if len(token) > 64:
+        return None
+    try:
+        return Decimal(token)
+    except InvalidOperation:
+        return None
+
+
 def _guide_cents(value: object) -> int | None:
-    """A price guide number (euro, JSON number) in cents; missing, non-numeric or <= 0: None."""
-    if isinstance(value, bool) or not isinstance(value, int | float):
+    """Only exact, positive whole cents. Never round a price into a cheaper budget band."""
+    if isinstance(value, bool) or not isinstance(value, int | Decimal):
         return None
-    if value != value or value <= 0 or value > 1_000_000:  # NaN, zero, negative, absurd
+    amount = Decimal(value)
+    if not amount.is_finite() or not Decimal("0.01") <= amount <= 1_000_000:
         return None
-    cents = int(Decimal(str(value)) * 100)
-    return cents if cents > 0 else None
+    numerator, denominator = amount.as_integer_ratio()
+    cents, fraction = divmod(numerator * 100, denominator)
+    return cents if not fraction else None
 
 
 def _json_list(path: Path, key: str) -> tuple[dict[str, object], list[dict[str, object]], str]:
     raw = path.read_bytes()
-    data = json.loads(raw)
+    data = json.loads(raw, parse_float=_guide_decimal)
     items = data.get(key) if isinstance(data, dict) else None
     if not isinstance(items, list):
         raise ValueError(f"{path.name}: no list {key!r} (not a Cardmarket {key} file)")
