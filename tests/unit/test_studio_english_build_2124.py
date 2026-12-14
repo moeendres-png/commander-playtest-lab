@@ -175,11 +175,19 @@ async function run(de) {
     assert.equal(path, "/api/cards/C1?" + StudioCommander.query + "&cohort=all");
     return detail;
   };
-  const open = eval(app.slice(app.indexOf("function closeModal("),
+  const start = app.indexOf("function missingInventoryNote(");
+  const end = app.indexOf("function wishlistBadge(", start);
+  assert.ok(start >= 0 && end > start);
+  const open = eval(app.slice(start, end) + app.slice(app.indexOf("function closeModal("),
     app.indexOf("function _strengthStatusText(")) + "\nopenCard");
+  await open({...card, in_collection:false, wishlist_candidate:true});
+  assert.match(text(box), de ? /Kein passender Sammlungseintrag\. Besitz unbekannt\./
+                             : /No matching collection entry\. Ownership unknown\./);
+  assert.doesNotMatch(text(box), /0 owned|0 im Besitz/);
   await open(card);
   const unknown = de ? "unbekannt" : "unknown";
   const summary = text(box);
+  assert.match(summary, de ? /Sammlung: 0 im Besitz, 0 frei/ : /Collection: 0 owned, 0 available/);
   assert.match(summary, de ? /Nutzung nach Quelle/ : /Usage by source/);
   assert.match(summary, /Independent marker/);
   assert.match(summary, de ? /Mitgebracht 20 Decks mit Karte 3/ : /Times brought 20 Decks running this card 3/);
