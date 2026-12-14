@@ -522,3 +522,47 @@ test("late acknowledgement cannot acquire authority in a different draft context
     assert.equal(f.pending(), true);
   }
 });
+
+test("exact-list colour coverage explains unknowns without suppressing measured zeroes", async () => {
+  for (const german of [false, true]) {
+    const render = async (mana, complete = true) => {
+      const ui = new Function(diagnostic + "\nreturn StudioChulaneDiagnostics;")();
+      const scope = { kind: "draft", deck_id: "chulane", branch: "main", draft_stamp: "a" };
+      const h = (tag, props, ...children) => ({
+        children, replaceChildren(...items) { this.children = items; },
+      });
+      const text = node => node?.children ? text(node.children)
+        : Array.isArray(node) ? node.map(text).join(" ") : String(node ?? "");
+      let section;
+      ui.mount({ append(el) { section = el; } }, {
+        h, german, scope: () => scope, isCurrent: () => true,
+        api: async () => ({ scope, coverage: { complete }, mana }),
+      });
+      await settle();
+      return text(section);
+    };
+    const mana = {
+      lands_search: 1, lands_search_unknown: 0, modal_land_backs: 0, lands_unknown_colours: 0,
+      land_drops: [{ turn: 1, draws: 8, p_at_least: 0.75 }],
+      colour_requirements: [{ requirement: "G", turns: [{ turn: 1, p_colours_given_lands: null }] }],
+    };
+    const label = german ? "Suchländer: 1" : "Search lands: 1";
+    const note = await render(mana);
+    assert.ok(note.includes(label));
+    assert.match(note, /75 %/);
+    assert.doesNotMatch(note, /T1 |: 0\b/);
+    assert.ok(!(await render(mana, false)).includes(label));
+    const shortDraft = await render({ ...mana, lands: 1, lands_search: 0,
+      land_drops: [{ turn: 1, draws: 8, p_at_least: null }] });
+    assert.match(shortDraft, german ? /kein Ergebnis unter der Mindestland-Bedingung/ : /no conditional result/);
+    const landless = await render({ ...mana, lands: 0, lands_search: 0, modal_land_backs: 1,
+      land_drops: [{ turn: 1, draws: 8, p_at_least: 0 }] });
+    assert.match(landless, german ? /Land-Rückseiten: 1/ : /land backs: 1/);
+    assert.match(landless, german ? /0 %.*Ohne Land-Vorderseiten/ : /0 %.*with no land fronts/);
+    assert.match(await render({ ...mana, unknown_type: 2 }), german ? /Typ: 2/ : /type: 2/);
+    assert.match(await render({ ...mana, lands_search: null, modal_land_backs: 1 }),
+      german ? /Land-Rückseiten: 1/ : /land backs: 1/);
+    mana.colour_requirements[0].turns.push({ turn: 2, p_colours_given_lands: 0 });
+    assert.match(await render(mana), german ? /T1 unbekannt · T2 0 %/ : /T1 unknown · T2 0 %/);
+  }
+});
