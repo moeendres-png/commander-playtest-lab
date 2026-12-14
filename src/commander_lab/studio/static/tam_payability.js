@@ -481,6 +481,21 @@ const StudioTamPayability = (() => {
         if (result.reason === "invalid_input")
           return copy("Invalid scenario – Tam is already on the board and cannot be cast",
             "Ungültiges Szenario – Tam ist bereits im Spiel und kann nicht gewirkt werden");
+        if (result.reason === "tam_not_on_board") return copy(
+          "Unknown – activation requires Tam on the battlefield. Check Tam’s location in this scenario.",
+          "Unbekannt – für die Aktivierung muss Tam im Spiel sein. Prüfe Tams Zone im Szenario.");
+        if (result.reason === "tam_unable_to_tap") return copy(
+          "Not payable under these assumptions – Tam is tapped or unable to tap.",
+          "Unter diesen Annahmen nicht zahlbar – Tam ist getappt oder kann nicht tappen.");
+        if (result.reason === "search_limit") return copy(
+          "Unknown – search limit reached. Try a smaller scenario.",
+          "Unbekannt – Suchgrenze erreicht. Probiere ein kleineres Szenario.");
+        if (result.reason === "unmodelled_cost") return copy(
+          "Unknown – this cost is not supported by the payment check.",
+          "Unbekannt – die Zahlungsprüfung unterstützt diese Kosten nicht.");
+        if (result.reason === "duplicate_resource") return copy(
+          "Unknown – the same mana source appears twice. Check the scenario.",
+          "Unbekannt – dieselbe Manaquelle ist doppelt vorhanden. Prüfe das Szenario.");
         if (result.reason === "replacing_static")
           return copy("Unknown – a replacing land-type change (e.g. Blood Moon) is unmodelled",
             "Unbekannt – eine ersetzende Landtypänderung (z. B. Blood Moon) ist nicht modelliert");
@@ -499,8 +514,8 @@ const StudioTamPayability = (() => {
               disabled: disabled ? true : null}, text))));
       if (!outputOnly) body.replaceChildren(...[
         h("p", {class: "note"}, copy(
-          "Up to two scenario cards plus assumed basics. Available and untapped unless marked. No unmodelled effects. Hypothetical mana payment only, not a full board, legality or probability check.",
-          "Bis zu zwei Szenariokarten plus angenommene Standardländer. Verfügbar und ungetappt, außer markiert. Keine unmodellierten Effekte. Nur hypothetische Manazahlung, keine Prüfung des ganzen Boards, der Spiellegalität oder Wahrscheinlichkeit.")),
+          `Selected scenario cards plus assumed basics (up to ${MAX_RESOURCES} active sources in total). Available and untapped unless marked. No unmodelled effects. Hypothetical mana payment only, not a full board, legality or probability check.`,
+          `Gewählte Szenariokarten plus angenommene Standardländer (insgesamt bis zu ${MAX_RESOURCES} aktive Quellen). Verfügbar und ungetappt, außer markiert. Keine unmodellierten Effekte. Nur hypothetische Manazahlung, keine Prüfung des ganzen Boards, der Spiellegalität oder Wahrscheinlichkeit.`)),
         walkerGoal ? h("p", {class: "note"}, copy(
           "The planeswalker you cast is not a mana source. For both costs together, count only mana available before casting, not abilities after it resolves.",
           "Der gewirkte Planeswalker ist keine Manaquelle. Auch für beide Kosten zusammen zählt nur Mana vor dem Wirken, nicht seine Fähigkeiten nach der Verrechnung.")) : null,
@@ -583,5 +598,5 @@ const StudioTamPayability = (() => {
     return {details, refresh: draw, reset, state};
   }
 
-  return {check, parseCost, mountSection};
+  return {check, parseCost, mountSection, MAX_RESOURCES};
 })();

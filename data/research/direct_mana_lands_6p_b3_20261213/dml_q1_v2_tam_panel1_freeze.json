@@ -1,0 +1,45 @@
+{
+  "schema_version": "dml-q1-v2-panel-freeze-1.0.0",
+  "panel_id": "dml-q1-v2-tam-panel-1",
+  "frozen_date": "2026-12-13",
+  "tracking_issue": "#2108",
+  "status": "FROZEN_PRE_ASSESSMENT",
+  "deck": "TAM",
+  "table_context": {
+    "players": 6,
+    "bracket": 3,
+    "transferable_to_other_tables": false
+  },
+  "protocol_file": "docs/analysis-reports/lands_6p_b3_frozen_protocol_20261213.md",
+  "protocol_sha256": "0c13a027f7a56acc85f219fbb27f08de2c1dd9b4af29109f16ca0c72d05d7c0e",
+  "main_source_lock_sha": "f0d563fe63b5252515d02609241a0941799fcba4",
+  "overlap_with_24_exposed_pilot_cases": 0,
+  "counts": {
+    "total_cases": 12,
+    "straightforward": 4,
+    "conditional": 4,
+    "timing_depletion": 4,
+    "concealed_controls_per_class": 2,
+    "independent_shuffled_raters": 2
+  },
+  "precommitted_hashes_sha256": {
+    "rater_a_shuffled_input_scratch": "0f144c8e8e09d35740e5e75f1de37f14fa843d6d04ce7a8143025d808296ce14",
+    "rater_b_shuffled_input_scratch": "52bf8780042d03cdf87fdd34479c4022d4b8ce50746f8e71c8395b2605595620",
+    "hidden_reference_answers_sha256": "391ff00d140cecee1c9ff098ca96481d0b426e051b72ba5447c4e4f8394a3af5"
+  },
+  "roster_oracle_ids_sorted": [
+    "262a5d83-506c-4781-9bc9-1a2b5d83955c",
+    "3123ec89-8e95-4761-ba17-747ec667509f",
+    "5eb8b497-ec9a-4a89-ad29-1ec3ca82da7c",
+    "66ae2562-68e9-4c77-ba0a-57f8ff37f656",
+    "70fa2eba-565e-4fed-adc9-7f5d9fcbf1fa",
+    "74b7fe23-5d3a-4092-8d78-7c0eba8f6f73",
+    "761cb262-f83b-4a99-9345-b773182a7671",
+    "bd004c9d-771e-4e63-a97d-a2259c096af8",
+    "cfd60d1f-9832-4408-b84e-0fd3018b015b",
+    "dd8538e6-cd5f-4a88-aff5-eb5e76ce8ddb",
+    "f413a83d-a40d-434c-b20a-4c707c0527fa",
+    "fb5a3403-7f0b-406c-8c4f-d693be010ca6"
+  ],
+  "note": "Frozen prior to rater execution. Hidden answer key and stratum/control labels stay outside repo and unseen by raters until after both H seals are committed."
+}

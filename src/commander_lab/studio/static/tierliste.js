@@ -65,7 +65,7 @@ const SIGNAL_LABELS = {
   global_inclusion: tierCopy("Overall inclusion (EDHREC)", "Aufnahme insgesamt (EDHREC)"), combos: tierCopy("Combos", "Kombos"), playgroup_observed: tierCopy("Observed win-rate association (Playgroup)", "Beobachteter Zusammenhang mit der Siegrate (Playgroup)"),
 };
 const signalLabel = (key, fallback = key) => SIGNAL_LABELS[key] || fallback;
-const TEXT_FIT_LABELS = { creature_spell: "Creature spell", self_bounce_or_blink: "Self-bounce / blink", landfall_or_extra_land: "Landfall / extra land", cheap_mana_dork: "Low-cost mana creature (MV ≤ 2)", own_etb_trigger: "Own ETB trigger" };
+const TEXT_FIT_LABELS = { is_creature_spell: "Creature spell", creature_spell: "Creature spell", self_bounce_or_blink: "Self-bounce / blink", landfall_or_extra_land: "Landfall / extra land", cheap_mana_dork: "Low-cost mana creature (MV ≤ 2)", own_etb_trigger: "Own ETB trigger" };
 const textFitLabel = (match) => tierIsGerman ? match.label : TEXT_FIT_LABELS[match.rule_id] || match.label;
 // Translate only the fixed server envelope; never translate card names or saved universe names.
 function subsetText(text) {

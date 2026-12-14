@@ -249,7 +249,15 @@ const StudioTamShortlist = (() => {
       }, copy("Add to current draft", "Zum aktuellen Entwurf hinzufügen")) : null;
       const marked = () => values && [...values.values()].some(state => state.enabled);
       const cardLabel = h("p", {}, card.name);
-      current.body.append(cardLabel, controls);
+      current.body.append(cardLabel);
+      if (add) {
+        const hint = h("p", {id: "tam-draft-requirements", class: "note"}, copy(
+          "Mark a card to reveal the add button. Adding requires an available copy in your collection. “Consider buying” only saves a marker.",
+          "Nach dem Markieren erscheint „Zum aktuellen Entwurf hinzufügen“. Dafür brauchst du ein freies Exemplar in deiner Sammlung. „Kauf erwägen“ merkt die Karte nur vor."));
+        add.setAttribute("aria-describedby", hint.id);
+        current.body.append(hint);
+      }
+      current.body.append(controls);
       function showValues(next) {
         if (!next) throw new Error();
         values = next;

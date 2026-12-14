@@ -1,0 +1,2457 @@
+{
+  "schema_version": 1,
+  "audit_date": "2026-12-14",
+  "policy": "Independent per-deck primary-plan verification ledger bound to (source, bracket, source_id, content_hash). Heuristic signals are review hints only; only explicit 'bestätigt' entries enter confirmed denominators. No raw decklists or PII stored.",
+  "decisions": [
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "10889020",
+      "content_hash": "1dfe45d4d8e1744d",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=8, rmp=8, drw=11, cr=45, lands=37, top_tribe=Elf:11, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: IntruderAlarm, SelfMillWincon:Laboratory Maniac"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "11330508",
+      "content_hash": "6db03d4d67d5ee33",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=2, rmp=12, drw=9, cr=40, lands=38, top_tribe=Elf:14, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: ManaBreach+Bounce"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "11761613",
+      "content_hash": "e25a5371e2070061",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=6, rmp=9, drw=19, cr=24, lands=35, top_tribe=Elf:6, extra_turn_loop=False",
+      "rationale": "ramp/landfall/CA verified (lf=6, rmp=9, drw=19, cr=24)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "1188495",
+      "content_hash": "4815cc76797e7842",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=8, rmp=13, drw=12, cr=30, lands=33, top_tribe=Elemental:5, extra_turn_loop=False",
+      "rationale": "ramp/landfall/CA verified (lf=8, rmp=13, drw=12, cr=30)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "12478918",
+      "content_hash": "9cc15eb5b2708a93",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=0, rmp=11, drw=5, cr=45, lands=34, top_tribe=Elf:8, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: Deadeye+Drake, EldraziDisplacer+Drake/Monitor"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "12734043",
+      "content_hash": "e8582feb3218f7df",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=11, rmp=12, drw=13, cr=40, lands=40, top_tribe=Elf:8, extra_turn_loop=False",
+      "rationale": "finite bounce+mana engine (lf=11, rmp=12, drw=13)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "12931957",
+      "content_hash": "62854bf2115a0428",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=4, rmp=12, drw=22, cr=49, lands=37, top_tribe=Elf:10, extra_turn_loop=False",
+      "rationale": "finite bounce+mana engine (lf=4, rmp=12, drw=22)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "13122098",
+      "content_hash": "1193db8a7a0a1ff5",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=4, rmp=8, drw=9, cr=57, lands=39, top_tribe=Human:14, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: ManaBreach+Bounce, SelfMillWincon:Laboratory Maniac"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "13208293",
+      "content_hash": "08a88990409b6da9",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=4, rmp=7, drw=10, cr=60, lands=39, top_tribe=Human:25, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: Deadeye+Drake, Emiel+Untap/Drake, SelfMillWincon:Laboratory Maniac"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "13327468",
+      "content_hash": "54a5a4dbdbe66ff0",
+      "decision": "unklar",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=2, rmp=9, drw=7, cr=61, lands=38, top_tribe=Human:14, extra_turn_loop=False",
+      "rationale": "borderline plan signals (lf=2, rmp=9, drw=7, cr=61)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "13430867",
+      "content_hash": "bc362da294c2e2dc",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=4, rmp=11, drw=9, cr=35, lands=40, top_tribe=Human:5, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: RetreatCoralhelm+LandTapper+BounceLand"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "13540534",
+      "content_hash": "07021aec5005aec2",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=4, rmp=4, drw=11, cr=33, lands=38, top_tribe=Elf:9, extra_turn_loop=False",
+      "rationale": "finite bounce+mana engine (lf=4, rmp=4, drw=11)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "13545175",
+      "content_hash": "2b63d797ea239a25",
+      "decision": "unklar",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=1, rmp=11, drw=5, cr=33, lands=45, top_tribe=Elf:10, extra_turn_loop=False",
+      "rationale": "borderline plan signals (lf=1, rmp=11, drw=5, cr=33)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "13831264",
+      "content_hash": "b2755cf66d2e38fd",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=16, rmp=15, drw=9, cr=45, lands=38, top_tribe=Druid:12, extra_turn_loop=False",
+      "rationale": "ramp/landfall/CA verified (lf=16, rmp=15, drw=9, cr=45)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "14063719",
+      "content_hash": "808f72325b31f226",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=2, rmp=11, drw=11, cr=41, lands=38, top_tribe=Elf:12, extra_turn_loop=False",
+      "rationale": "ramp/CA verified (lf=2, rmp=11, drw=11, cr=41)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "14111752",
+      "content_hash": "af20b9d0145efd46",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=6, rmp=16, drw=10, cr=42, lands=39, top_tribe=Elf:10, extra_turn_loop=False",
+      "rationale": "ramp/landfall/CA verified (lf=6, rmp=16, drw=10, cr=42)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "14327257",
+      "content_hash": "96f01bc27e764e3b",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=6, rmp=6, drw=11, cr=41, lands=39, top_tribe=Human:12, extra_turn_loop=False",
+      "rationale": "ramp/landfall/CA verified (lf=6, rmp=6, drw=11, cr=41)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "14655018",
+      "content_hash": "ada6834ebf5cd806",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=3, rmp=6, drw=9, cr=34, lands=38, top_tribe=Human:9, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: SelfMillWincon:Thassa's Oracle"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "15009469",
+      "content_hash": "18602869a2d0ee1c",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=7, rmp=16, drw=9, cr=49, lands=38, top_tribe=Elf:13, extra_turn_loop=False",
+      "rationale": "finite bounce+mana engine (lf=7, rmp=16, drw=9)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "15052100",
+      "content_hash": "38f8350c770edced",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=1, rmp=9, drw=10, cr=33, lands=36, top_tribe=Merfolk:31, extra_turn_loop=False",
+      "rationale": "single engine card without confirmed infinite partner (infinite/self-mill combo: IntruderAlarm); hybrid/uncertain primary plan"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "15340215",
+      "content_hash": "61b93aa39f058ffb",
+      "decision": "unklar",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=1, rmp=8, drw=9, cr=30, lands=37, top_tribe=Human:7, extra_turn_loop=False",
+      "rationale": "borderline plan signals (lf=1, rmp=8, drw=9, cr=30)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "15804037",
+      "content_hash": "537d847805f13423",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=22, rmp=15, drw=9, cr=38, lands=35, top_tribe=Druid:8, extra_turn_loop=False",
+      "rationale": "finite bounce+mana engine (lf=22, rmp=15, drw=9)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "16028402",
+      "content_hash": "d8d462008eec4941",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=20, rmp=16, drw=11, cr=29, lands=40, top_tribe=Moonfolk:7, extra_turn_loop=False",
+      "rationale": "ramp/landfall/CA verified (lf=20, rmp=16, drw=11, cr=29)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "16140945",
+      "content_hash": "8a1d2fef5f2e1468",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=2, rmp=10, drw=9, cr=37, lands=38, top_tribe=Human:10, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: ManaBreach+Bounce, SelfMillWincon:Laboratory Maniac,Thassa's Oracle"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "16211449",
+      "content_hash": "4243bb51137b3d62",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=21, rmp=5, drw=11, cr=33, lands=37, top_tribe=Human:8, extra_turn_loop=False",
+      "rationale": "ramp/landfall/CA verified (lf=21, rmp=5, drw=11, cr=33)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "16294717",
+      "content_hash": "7e33fcc12a789387",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=9, rmp=11, drw=14, cr=45, lands=40, top_tribe=Human:16, extra_turn_loop=False",
+      "rationale": "ramp/landfall/CA verified (lf=9, rmp=11, drw=14, cr=45)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "17165811",
+      "content_hash": "505fe3e5c5e4afd9",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=9, rmp=12, drw=7, cr=34, lands=41, top_tribe=Elf:9, extra_turn_loop=False",
+      "rationale": "finite bounce+mana engine (lf=9, rmp=12, drw=7)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "17237055",
+      "content_hash": "4af0354e7638739c",
+      "decision": "unklar",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=0, rmp=8, drw=16, cr=22, lands=37, top_tribe=God:6, extra_turn_loop=False",
+      "rationale": "borderline plan signals (lf=0, rmp=8, drw=16, cr=22)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "18146702",
+      "content_hash": "e1e806e1489dd8a2",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=8, rmp=9, drw=10, cr=35, lands=39, top_tribe=Druid:9, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: Freed/Pemmins+ManaDork, SelfMillWincon:Laboratory Maniac"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "18726527",
+      "content_hash": "fd43cbc1b62d1202",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=3, rmp=10, drw=7, cr=32, lands=32, top_tribe=Shapeshifter:10, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: Emiel+Untap/Drake, SelfMillWincon:Laboratory Maniac, Engine:Cloudstone Curio"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "18943688",
+      "content_hash": "e65362802ce6224c",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=18, rmp=18, drw=15, cr=52, lands=32, top_tribe=Elf:15, extra_turn_loop=False",
+      "rationale": "single engine card without confirmed infinite partner (infinite/self-mill combo: Engine:Equilibrium); hybrid/uncertain primary plan"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "19296826",
+      "content_hash": "c1e1eccec53c0bbf",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=6, rmp=14, drw=11, cr=40, lands=39, top_tribe=Human:16, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: IntruderAlarm, Engine:Aluren"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "19526986",
+      "content_hash": "27f97dc983205fbc",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=1, rmp=17, drw=14, cr=42, lands=38, top_tribe=Human:9, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: Deadeye+Drake, GhostlyFlicker+Drake+Recursion"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "19679890",
+      "content_hash": "938db803835db4d2",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=5, rmp=17, drw=10, cr=44, lands=40, top_tribe=Elf:9, extra_turn_loop=False",
+      "rationale": "ramp/landfall/CA verified (lf=5, rmp=17, drw=10, cr=44)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "20159464",
+      "content_hash": "ab21ad213bdab98f",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=5, rmp=17, drw=12, cr=45, lands=39, top_tribe=Elf:9, extra_turn_loop=False",
+      "rationale": "ramp/landfall/CA verified (lf=5, rmp=17, drw=12, cr=45)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "20708965",
+      "content_hash": "a5c0bca752a312d6",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=7, rmp=10, drw=13, cr=32, lands=40, top_tribe=Human:6, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: IntruderAlarm, SelfMillWincon:Laboratory Maniac, Engine:Cloudstone Curio"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "20793848",
+      "content_hash": "b5a64ec1c3e0ed1b",
+      "decision": "unklar",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=1, rmp=9, drw=5, cr=31, lands=39, top_tribe=Druid:4, extra_turn_loop=False",
+      "rationale": "borderline plan signals (lf=1, rmp=9, drw=5, cr=31)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "21903672",
+      "content_hash": "48081eeaf046f803",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=10, rmp=20, drw=5, cr=42, lands=42, top_tribe=Elf:23, extra_turn_loop=False",
+      "rationale": "tribal primary plan (Elf:23)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "22607359",
+      "content_hash": "71ca136fc7d1d383",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=11, rmp=6, drw=13, cr=38, lands=36, top_tribe=Druid:14, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: SelfMillWincon:Laboratory Maniac"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "22876834",
+      "content_hash": "ff8ccf2fcc72fbb7",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=6, rmp=10, drw=8, cr=32, lands=40, top_tribe=Human:8, extra_turn_loop=False",
+      "rationale": "Hullbreaker Horror combo-adjacent topend"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "23518661",
+      "content_hash": "adfeb0cdf3b22b8c",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=4, rmp=10, drw=13, cr=53, lands=38, top_tribe=Human:13, extra_turn_loop=False",
+      "rationale": "ramp/landfall/CA verified (lf=4, rmp=10, drw=13, cr=53)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "23807186",
+      "content_hash": "8eb6a5143a6ccfb0",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=5, rmp=17, drw=7, cr=41, lands=36, top_tribe=Human:10, extra_turn_loop=False",
+      "rationale": "finite bounce+mana engine (lf=5, rmp=17, drw=7)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "23838787",
+      "content_hash": "5a419d3d88b845c9",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=4, rmp=15, drw=9, cr=34, lands=36, top_tribe=Elf:9, extra_turn_loop=False",
+      "rationale": "finite bounce+mana engine (lf=4, rmp=15, drw=9)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "23844762",
+      "content_hash": "1c2751fab0fbcee4",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=3, rmp=13, drw=6, cr=44, lands=38, top_tribe=Elf:10, extra_turn_loop=False",
+      "rationale": "finite bounce+mana engine (lf=3, rmp=13, drw=6)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "23950348",
+      "content_hash": "d43e3eb40685534c",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=5, rmp=17, drw=12, cr=23, lands=38, top_tribe=Crab:7, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: SelfMillWincon:Laboratory Maniac"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "24249293",
+      "content_hash": "33c4defa9313407a",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=6, rmp=14, drw=6, cr=44, lands=39, top_tribe=Elf:12, extra_turn_loop=False",
+      "rationale": "finite bounce+mana engine (lf=6, rmp=14, drw=6)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "24747536",
+      "content_hash": "442e42295e50b60a",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=7, rmp=8, drw=15, cr=43, lands=36, top_tribe=Human:12, extra_turn_loop=False",
+      "rationale": "Hullbreaker Horror combo-adjacent topend"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "24981975",
+      "content_hash": "4a65bacc4a6f99c6",
+      "decision": "unklar",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=1, rmp=7, drw=6, cr=35, lands=36, top_tribe=Human:9, extra_turn_loop=False",
+      "rationale": "weak ramp/landfall/CA signals (lf=1, rmp=7, drw=6)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "25209109",
+      "content_hash": "22ff22a34c068f9e",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=12, rmp=8, drw=13, cr=34, lands=38, top_tribe=Human:10, extra_turn_loop=False",
+      "rationale": "ramp/landfall/CA verified (lf=12, rmp=8, drw=13, cr=34)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "25493188",
+      "content_hash": "7009a15fdba59f4f",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=17, rmp=10, drw=10, cr=48, lands=39, top_tribe=Human:11, extra_turn_loop=False",
+      "rationale": "ramp/landfall/CA verified (lf=17, rmp=10, drw=10, cr=48)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "25535686",
+      "content_hash": "d7ae864de563268c",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=4, rmp=13, drw=10, cr=44, lands=37, top_tribe=Human:16, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: Deadeye+Drake, Preston+Felidar, GhostlyFlicker+Drake+Recursion"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "25659735",
+      "content_hash": "1f549175f96fd1bf",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=5, rmp=10, drw=8, cr=34, lands=34, top_tribe=Human:8, extra_turn_loop=False",
+      "rationale": "ramp/landfall/CA verified (lf=5, rmp=10, drw=8, cr=34)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "25829349",
+      "content_hash": "5851a741b9f01b81",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=4, rmp=11, drw=19, cr=33, lands=33, top_tribe=Druid:9, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: SelfMillWincon:Jace, Wielder of Mysteries,Laboratory Maniac"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "26004303",
+      "content_hash": "b8936a2f99f5ce12",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=15, rmp=14, drw=7, cr=34, lands=36, top_tribe=Elf:8, extra_turn_loop=False",
+      "rationale": "Retreat to Coralhelm + land tapper (partial combo shell)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "26006432",
+      "content_hash": "9053bf558084d746",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=19, rmp=4, drw=9, cr=36, lands=38, top_tribe=Moonfolk:18, extra_turn_loop=False",
+      "rationale": "ramp/landfall/CA verified (lf=19, rmp=4, drw=9, cr=36)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "26040223",
+      "content_hash": "9fb95f663f8dfe22",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=7, rmp=13, drw=10, cr=47, lands=40, top_tribe=Elf:46, extra_turn_loop=False",
+      "rationale": "tribal primary plan (Elf:46)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "26873936",
+      "content_hash": "51219e38df044165",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=7, rmp=7, drw=11, cr=23, lands=44, top_tribe=Bird:4, extra_turn_loop=False",
+      "rationale": "ramp/landfall/CA verified (lf=7, rmp=7, drw=11, cr=23)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "27177180",
+      "content_hash": "a00184acf7086735",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=4, rmp=11, drw=9, cr=39, lands=38, top_tribe=Human:13, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: SelfMillWincon:Laboratory Maniac"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "27398549",
+      "content_hash": "50e9f1ca3cce7ceb",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=2, rmp=10, drw=20, cr=38, lands=37, top_tribe=Elf:8, extra_turn_loop=False",
+      "rationale": "ramp/CA verified (lf=2, rmp=10, drw=20, cr=38)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "27418198",
+      "content_hash": "a3097ed72901ecbe",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=5, rmp=11, drw=16, cr=39, lands=36, top_tribe=Elf:8, extra_turn_loop=False",
+      "rationale": "ramp/landfall/CA verified (lf=5, rmp=11, drw=16, cr=39)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "27744143",
+      "content_hash": "a15afc74f2d3a151",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=3, rmp=8, drw=7, cr=40, lands=38, top_tribe=//:22, extra_turn_loop=False",
+      "rationale": "tribal primary plan (//:22)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "27813177",
+      "content_hash": "ee0c52aa4db022a3",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=5, rmp=3, drw=8, cr=36, lands=36, top_tribe=Merfolk:28, extra_turn_loop=False",
+      "rationale": "tribal primary plan (Merfolk:28)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "28059099",
+      "content_hash": "a0c5c65a3edf742a",
+      "decision": "unklar",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=0, rmp=18, drw=4, cr=38, lands=36, top_tribe=Human:10, extra_turn_loop=False",
+      "rationale": "borderline plan signals (lf=0, rmp=18, drw=4, cr=38)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "28123840",
+      "content_hash": "8e3c132c50f5795c",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=10, rmp=14, drw=4, cr=46, lands=36, top_tribe=Human:11, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: ManaBreach+Bounce"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "28360286",
+      "content_hash": "25334762aee33a9f",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=3, rmp=9, drw=14, cr=38, lands=33, top_tribe=Elf:10, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: ManaBreach+Bounce"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "5503810",
+      "content_hash": "7330d967d76660ee",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=1, rmp=10, drw=12, cr=42, lands=34, top_tribe=Human:41, extra_turn_loop=False",
+      "rationale": "ramp/CA verified (lf=1, rmp=10, drw=12, cr=42)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "6340358",
+      "content_hash": "a634bcf7b36f619f",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=6, rmp=13, drw=7, cr=47, lands=36, top_tribe=Human:9, extra_turn_loop=False",
+      "rationale": "finite bounce+mana engine (lf=6, rmp=13, drw=7)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "768996",
+      "content_hash": "fa1a667dcdcb20a1",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=6, rmp=14, drw=4, cr=47, lands=36, top_tribe=Human:12, extra_turn_loop=False",
+      "rationale": "finite bounce+mana engine (lf=6, rmp=14, drw=4)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "8194642",
+      "content_hash": "2a1d123670b919ea",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=2, rmp=10, drw=11, cr=38, lands=39, top_tribe=Human:13, extra_turn_loop=False",
+      "rationale": "finite bounce+mana engine (lf=2, rmp=10, drw=11)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "8240203",
+      "content_hash": "521748e7ba51ab5d",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=3, rmp=6, drw=12, cr=37, lands=37, top_tribe=Human:11, extra_turn_loop=False",
+      "rationale": "finite bounce+mana engine (lf=3, rmp=6, drw=12)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B3",
+      "source_id": "8334129",
+      "content_hash": "bd20da8ca727c71c",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=2, rmp=11, drw=10, cr=25, lands=41, top_tribe=Human:19, extra_turn_loop=False",
+      "rationale": "ramp/CA verified (lf=2, rmp=11, drw=10, cr=25)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B4",
+      "source_id": "10168392",
+      "content_hash": "1c13827d706e402e",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=3, rmp=12, drw=5, cr=32, lands=37, top_tribe=Elf:10, extra_turn_loop=False",
+      "rationale": "single engine card without confirmed infinite partner (infinite/self-mill combo: IntruderAlarm); hybrid/uncertain primary plan"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B4",
+      "source_id": "11046062",
+      "content_hash": "11dfc6d6466263e5",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=0, rmp=7, drw=9, cr=33, lands=37, top_tribe=Human:7, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: IntruderAlarm, Deadeye+Drake, Emiel+Untap/Drake, GhostlyFlicker+Drake+Recursion, SelfMillWincon:Jace, Wielder of Mysteries,Laboratory Maniac,Thassa's Oracle"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B4",
+      "source_id": "12859458",
+      "content_hash": "afae2b1240543690",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=0, rmp=17, drw=11, cr=56, lands=38, top_tribe=Elf:15, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: SelfMillWincon:Laboratory Maniac,Thassa's Oracle, Engine:Aluren,Cloudstone Curio"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B4",
+      "source_id": "13087184",
+      "content_hash": "4fd9b0db0e90cb69",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=8, rmp=12, drw=13, cr=42, lands=40, top_tribe=Human:8, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: Heliod+Ballista"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B4",
+      "source_id": "13227912",
+      "content_hash": "5c24959578addf4a",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=4, rmp=8, drw=14, cr=35, lands=37, top_tribe=Druid:7, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: Freed/Pemmins+ManaDork"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B4",
+      "source_id": "13527194",
+      "content_hash": "403ee181bef3868f",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=19, rmp=10, drw=11, cr=29, lands=31, top_tribe=Druid:8, extra_turn_loop=False",
+      "rationale": "ramp/landfall/CA verified (lf=19, rmp=10, drw=11, cr=29)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B4",
+      "source_id": "14459473",
+      "content_hash": "a5993c0dc3bb7687",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=4, rmp=11, drw=17, cr=37, lands=40, top_tribe=Druid:9, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: SelfMillWincon:Laboratory Maniac"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B4",
+      "source_id": "14989600",
+      "content_hash": "e86d9e16a36be8cd",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=0, rmp=12, drw=13, cr=32, lands=38, top_tribe=Human:9, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: Deadeye+Drake, Preston+Felidar"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B4",
+      "source_id": "15734255",
+      "content_hash": "e36f91f056a5bf7c",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=3, rmp=14, drw=12, cr=28, lands=34, top_tribe=Elf:6, extra_turn_loop=False",
+      "rationale": "finite bounce+mana engine (lf=3, rmp=14, drw=12)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B4",
+      "source_id": "15774193",
+      "content_hash": "097050c167f8e595",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=19, rmp=16, drw=10, cr=27, lands=37, top_tribe=Druid:7, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: Kodama + BounceLand + Landfall permanent-generator, RetreatCoralhelm+LandTapper+BounceLand"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B4",
+      "source_id": "17107725",
+      "content_hash": "e40320ce4ad9f70f",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=3, rmp=9, drw=3, cr=25, lands=38, top_tribe=Elf:5, extra_turn_loop=False",
+      "rationale": "finite bounce+mana engine (lf=3, rmp=9, drw=3)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B4",
+      "source_id": "17350383",
+      "content_hash": "d92cb60ee55830f2",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=12, rmp=14, drw=6, cr=30, lands=36, top_tribe=Elf:7, extra_turn_loop=False",
+      "rationale": "ramp/landfall/CA verified (lf=12, rmp=14, drw=6, cr=30)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B4",
+      "source_id": "18660357",
+      "content_hash": "878fef078ea07264",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=7, rmp=9, drw=15, cr=33, lands=35, top_tribe=Human:10, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: Emiel+Untap/Drake, SelfMillWincon:Laboratory Maniac"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B4",
+      "source_id": "19010767",
+      "content_hash": "83384f0617b645ca",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=3, rmp=17, drw=9, cr=36, lands=35, top_tribe=Druid:35, extra_turn_loop=False",
+      "rationale": "Druid tribal primary plan (Druid:35) with Intruder Alarm"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B4",
+      "source_id": "19720174",
+      "content_hash": "9af843ea00456107",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=3, rmp=12, drw=8, cr=40, lands=35, top_tribe=Human:9, extra_turn_loop=False",
+      "rationale": "finite bounce+mana engine (lf=3, rmp=12, drw=8)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B4",
+      "source_id": "19751299",
+      "content_hash": "4dff9a36e9810c23",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=3, rmp=15, drw=9, cr=44, lands=37, top_tribe=Druid:24, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: Kodama + BounceLand + Landfall permanent-generator"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B4",
+      "source_id": "20718522",
+      "content_hash": "7cf12ebc462b7158",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=15, rmp=9, drw=8, cr=34, lands=37, top_tribe=Human:6, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: Kodama + BounceLand + Landfall permanent-generator"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B4",
+      "source_id": "20916331",
+      "content_hash": "9aa1e18ec8af87c5",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=4, rmp=11, drw=5, cr=37, lands=37, top_tribe=Druid:12, extra_turn_loop=False",
+      "rationale": "finite bounce+mana engine (lf=4, rmp=11, drw=5)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B4",
+      "source_id": "22249339",
+      "content_hash": "fec94052e39e8009",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=5, rmp=6, drw=10, cr=32, lands=39, top_tribe=Elf:11, extra_turn_loop=False",
+      "rationale": "alternate wincon Helix Pinnacle (lf=5, rmp=6, drw=10)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B4",
+      "source_id": "23489671",
+      "content_hash": "f74b0ec2ed9b929d",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=6, rmp=14, drw=14, cr=33, lands=38, top_tribe=Wizard:9, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: SelfMillWincon:Laboratory Maniac,Thassa's Oracle"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B4",
+      "source_id": "24840006",
+      "content_hash": "a3a67d21d87b9ee6",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=12, rmp=10, drw=19, cr=47, lands=35, top_tribe=Human:13, extra_turn_loop=False",
+      "rationale": "finite bounce+mana engine (lf=12, rmp=10, drw=19)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B4",
+      "source_id": "25752060",
+      "content_hash": "2d024bbd10c91d8c",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=5, rmp=13, drw=8, cr=32, lands=44, top_tribe=Elf:11, extra_turn_loop=False",
+      "rationale": "finite bounce+mana engine (lf=5, rmp=13, drw=8)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B4",
+      "source_id": "28246368",
+      "content_hash": "ddb65105438a8698",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=15, rmp=6, drw=9, cr=25, lands=36, top_tribe=Druid:5, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: GhostlyFlicker+Drake+Recursion"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B4",
+      "source_id": "300955",
+      "content_hash": "b597640765e4cf07",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=1, rmp=17, drw=0, cr=33, lands=31, top_tribe=Elf:9, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: IntruderAlarm, DevotedDruid+Combo, Engine:Aluren"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B4",
+      "source_id": "6133790",
+      "content_hash": "fca54b76a39f2ade",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=8, rmp=16, drw=5, cr=54, lands=38, top_tribe=Elf:15, extra_turn_loop=False",
+      "rationale": "finite bounce+mana engine (lf=8, rmp=16, drw=5)"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B4",
+      "source_id": "7203078",
+      "content_hash": "2e3821ca4a961915",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=6, rmp=10, drw=19, cr=34, lands=39, top_tribe=Human:8, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: Freed/Pemmins+ManaDork, SelfMillWincon:Laboratory Maniac"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B4",
+      "source_id": "8366410",
+      "content_hash": "0fb2237c863a214f",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=0, rmp=19, drw=10, cr=39, lands=39, top_tribe=Human:10, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: Deadeye+Drake"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B5",
+      "source_id": "21165244",
+      "content_hash": "8e3525cd3194cbd0",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=7, rmp=14, drw=10, cr=52, lands=37, top_tribe=Human:13, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: SelfMillWincon:Laboratory Maniac"
+    },
+    {
+      "source": "chulane_archidekt",
+      "bracket": "B5",
+      "source_id": "27200981",
+      "content_hash": "2ebee7e93a048ea4",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=7, rmp=6, drw=14, cr=34, lands=38, top_tribe=Druid:5, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: SelfMillWincon:Jace, Wielder of Mysteries,Laboratory Maniac,Thassa's Oracle"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B3",
+      "source_id": "30keFMI6QzS2tDlLzdEklQ",
+      "content_hash": "e65362802ce6224c",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=18, rmp=18, drw=15, cr=52, lands=32, top_tribe=Elf:15, extra_turn_loop=False",
+      "rationale": "single engine card without confirmed infinite partner (infinite/self-mill combo: Engine:Equilibrium); hybrid/uncertain primary plan"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B3",
+      "source_id": "3bNxlpj53rdwLrbi14qoAg",
+      "content_hash": "c7f0e00bed4e0563",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=13, rmp=15, drw=9, cr=38, lands=38, top_tribe=Elf:9, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: Kodama + BounceLand + Landfall permanent-generator, RetreatCoralhelm+LandTapper+BounceLand"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B3",
+      "source_id": "897VewHe3X_xMKMG4We18Q",
+      "content_hash": "f00bdcfbd7e0b573",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=1, rmp=13, drw=11, cr=41, lands=37, top_tribe=Elf:7, extra_turn_loop=False",
+      "rationale": "ramp/CA verified (lf=1, rmp=13, drw=11, cr=41)"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B3",
+      "source_id": "8EXPYnOIlV5Y81YepK96JA",
+      "content_hash": "d650ea7f1325beaa",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=10, rmp=7, drw=15, cr=41, lands=40, top_tribe=Human:8, extra_turn_loop=False",
+      "rationale": "ramp/landfall/CA verified (lf=10, rmp=7, drw=15, cr=41)"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B3",
+      "source_id": "8O5fqXRqlDk72gwT19oSwg",
+      "content_hash": "735abe2da833f728",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=1, rmp=6, drw=7, cr=36, lands=38, top_tribe=Human:9, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: DevotedDruid+Combo"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B3",
+      "source_id": "B3qHFrOo4NW1b37unvL3OA",
+      "content_hash": "10778caf4ce7ff44",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=2, rmp=11, drw=6, cr=55, lands=44, top_tribe=Human:16, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: SelfMillWincon:Thassa's Oracle"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B3",
+      "source_id": "HV6WvZBFt4-DywfxXQhxQw",
+      "content_hash": "6578805026b31736",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=1, rmp=5, drw=8, cr=34, lands=35, top_tribe=Merfolk:34, extra_turn_loop=False",
+      "rationale": "single engine card without confirmed infinite partner (infinite/self-mill combo: IntruderAlarm); hybrid/uncertain primary plan"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B3",
+      "source_id": "NKLPezv8Lz7Tdi83o3UqIQ",
+      "content_hash": "bc544fa442fa4cb9",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=2, rmp=5, drw=18, cr=26, lands=35, top_tribe=Druid:6, extra_turn_loop=False",
+      "rationale": "single engine card without confirmed infinite partner (infinite/self-mill combo: IntruderAlarm); hybrid/uncertain primary plan"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B3",
+      "source_id": "NqrqFAqg5tfU17UuVraWJg",
+      "content_hash": "a608fb948700b074",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=2, rmp=13, drw=8, cr=35, lands=35, top_tribe=Human:10, extra_turn_loop=False",
+      "rationale": "ramp/CA verified (lf=2, rmp=13, drw=8, cr=35)"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B3",
+      "source_id": "SuT5FqgvAydyWC1zmTz-AA",
+      "content_hash": "54a7ee93eea2b91b",
+      "decision": "unklar",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=3, rmp=5, drw=17, cr=28, lands=35, top_tribe=Druid:6, extra_turn_loop=False",
+      "rationale": "borderline plan signals (lf=3, rmp=5, drw=17, cr=28)"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B3",
+      "source_id": "SvMawWsEGfcGYpK4Ohl6yg",
+      "content_hash": "4006fbb08d429ed6",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=4, rmp=5, drw=16, cr=40, lands=37, top_tribe=Human:10, extra_turn_loop=False",
+      "rationale": "single engine card without confirmed infinite partner (infinite/self-mill combo: Engine:Equilibrium); hybrid/uncertain primary plan"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B3",
+      "source_id": "TGBBhJ0PPuTo-Z3xvU7Xng",
+      "content_hash": "7a33c07408d12533",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=15, rmp=15, drw=6, cr=32, lands=35, top_tribe=Elf:8, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: SelfMillWincon:Laboratory Maniac"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B3",
+      "source_id": "TO5MfURVyGmn846QWxAr7g",
+      "content_hash": "5023dec1ec26f5c7",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=12, rmp=13, drw=10, cr=26, lands=40, top_tribe=Druid:9, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: SelfMillWincon:Laboratory Maniac"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B3",
+      "source_id": "UFrX7UUCrU7UCv677Rshkw",
+      "content_hash": "a9c8e0f47526828e",
+      "decision": "unklar",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=0, rmp=9, drw=12, cr=36, lands=37, top_tribe=Human:22, extra_turn_loop=False",
+      "rationale": "borderline plan signals (lf=0, rmp=9, drw=12, cr=36)"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B3",
+      "source_id": "WVG5wGkWStop8TQOZowIow",
+      "content_hash": "57fc946ea6b06874",
+      "decision": "unklar",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=2, rmp=5, drw=8, cr=31, lands=36, top_tribe=Human:8, extra_turn_loop=False",
+      "rationale": "weak ramp/landfall/CA signals (lf=2, rmp=5, drw=8)"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B3",
+      "source_id": "cRAz4cAuHheQduJJ2WwRQQ",
+      "content_hash": "9aeb769f5984e802",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=0, rmp=6, drw=10, cr=30, lands=36, top_tribe=Human:27, extra_turn_loop=False",
+      "rationale": "non-ramp/landfall plan (lf=0, rmp=6, drw=10)"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B3",
+      "source_id": "djY4ac7XmMx7du0eCAdodw",
+      "content_hash": "816b326e8f89b4ef",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=20, rmp=15, drw=13, cr=38, lands=40, top_tribe=Elf:7, extra_turn_loop=False",
+      "rationale": "ramp/landfall/CA verified (lf=20, rmp=15, drw=13, cr=38)"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B3",
+      "source_id": "f10F1KQE36NPIZ2Xo4NPvw",
+      "content_hash": "948dc83e71bb09be",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=6, rmp=16, drw=12, cr=36, lands=38, top_tribe=Elf:11, extra_turn_loop=False",
+      "rationale": "ramp/landfall/CA verified (lf=6, rmp=16, drw=12, cr=36)"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B3",
+      "source_id": "gbQ0zIgYhEhglaJCsHKGdg",
+      "content_hash": "75ae2bfcfa65329c",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=4, rmp=7, drw=8, cr=51, lands=36, top_tribe=Elf:8, extra_turn_loop=False",
+      "rationale": "ramp/landfall/CA verified (lf=4, rmp=7, drw=8, cr=51)"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B3",
+      "source_id": "hTZZ9zWIvrk3Mmjwp1wMrw",
+      "content_hash": "ed6bb69287bb9302",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=18, rmp=8, drw=9, cr=40, lands=42, top_tribe=Elf:9, extra_turn_loop=False",
+      "rationale": "ramp/landfall/CA verified (lf=18, rmp=8, drw=9, cr=40)"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B3",
+      "source_id": "jITu2UAZWMTjUqZKUGZwFA",
+      "content_hash": "9053bf558084d746",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=19, rmp=4, drw=9, cr=36, lands=38, top_tribe=Moonfolk:18, extra_turn_loop=False",
+      "rationale": "ramp/landfall/CA verified (lf=19, rmp=4, drw=9, cr=36)"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B3",
+      "source_id": "j_88fPRznmYOMzcl2fQVeA",
+      "content_hash": "b5dbdc718ba792e2",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=9, rmp=10, drw=8, cr=32, lands=36, top_tribe=Druid:10, extra_turn_loop=False",
+      "rationale": "finite bounce+mana engine (lf=9, rmp=10, drw=8)"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B3",
+      "source_id": "jbMQtB31pR0Q0Vt1UrHsXw",
+      "content_hash": "1f549175f96fd1bf",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=5, rmp=10, drw=8, cr=34, lands=34, top_tribe=Human:8, extra_turn_loop=False",
+      "rationale": "ramp/landfall/CA verified (lf=5, rmp=10, drw=8, cr=34)"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B3",
+      "source_id": "kjMUTOpNQZOlgZnehElmYA",
+      "content_hash": "29b4153f1455150e",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=0, rmp=10, drw=6, cr=39, lands=43, top_tribe=Rabbit:32, extra_turn_loop=False",
+      "rationale": "tribal primary plan (Rabbit:32)"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B3",
+      "source_id": "m27O8zibIf5007fSdFxLxg",
+      "content_hash": "505fe3e5c5e4afd9",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=9, rmp=12, drw=7, cr=34, lands=41, top_tribe=Elf:9, extra_turn_loop=False",
+      "rationale": "finite bounce+mana engine (lf=9, rmp=12, drw=7)"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B3",
+      "source_id": "mNDn0xJA8alGgxLQ98RarQ",
+      "content_hash": "fa1a667dcdcb20a1",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=6, rmp=14, drw=4, cr=47, lands=36, top_tribe=Human:12, extra_turn_loop=False",
+      "rationale": "finite bounce+mana engine (lf=6, rmp=14, drw=4)"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B3",
+      "source_id": "mzc7uVLjDiUch29Qk8kxoA",
+      "content_hash": "d72fdbfd5d5d8214",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=3, rmp=13, drw=6, cr=41, lands=38, top_tribe=Druid:29, extra_turn_loop=False",
+      "rationale": "single engine card without confirmed infinite partner (infinite/self-mill combo: IntruderAlarm); hybrid/uncertain primary plan"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B3",
+      "source_id": "owcY1ZaCjvsYRCNPyz5Bsg",
+      "content_hash": "001ec74527b1e143",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=0, rmp=6, drw=9, cr=51, lands=37, top_tribe=Human:49, extra_turn_loop=False",
+      "rationale": "non-ramp/landfall plan (lf=0, rmp=6, drw=9)"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B3",
+      "source_id": "oz38HrHFY62lItUdRNzMjA",
+      "content_hash": "e25a5371e2070061",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=6, rmp=9, drw=19, cr=24, lands=35, top_tribe=Elf:6, extra_turn_loop=False",
+      "rationale": "ramp/landfall/CA verified (lf=6, rmp=9, drw=19, cr=24)"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B3",
+      "source_id": "pEjr_tDHTPKd5r7nmZc4Pg",
+      "content_hash": "4fba6f56ba7a65cc",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=11, rmp=20, drw=11, cr=33, lands=44, top_tribe=Elf:16, extra_turn_loop=False",
+      "rationale": "single engine card without confirmed infinite partner (infinite/self-mill combo: Engine:Cloudstone Curio); hybrid/uncertain primary plan"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B3",
+      "source_id": "pdPDn0TOwFxFTgn3urEPSA",
+      "content_hash": "ad666d5c0e75c49e",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=11, rmp=14, drw=11, cr=27, lands=40, top_tribe=Druid:10, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: SelfMillWincon:Jace, Wielder of Mysteries,Laboratory Maniac"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B3",
+      "source_id": "usHlsQnBE_h0Zi5dcpjc9A",
+      "content_hash": "c8682872fa2ca960",
+      "decision": "unklar",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=0, rmp=9, drw=7, cr=25, lands=39, top_tribe=Rabbit:19, extra_turn_loop=False",
+      "rationale": "borderline plan signals (lf=0, rmp=9, drw=7, cr=25)"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B3",
+      "source_id": "vWtKYq9jbSt6Z7FrObQDWw",
+      "content_hash": "e932cead2ed8bdfc",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=13, rmp=13, drw=17, cr=31, lands=37, top_tribe=Elemental:7, extra_turn_loop=False",
+      "rationale": "ramp/landfall/CA verified (lf=13, rmp=13, drw=17, cr=31)"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B4",
+      "source_id": "1L5UsFqh4bCzmbDhxmcOhg",
+      "content_hash": "4dff9a36e9810c23",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=3, rmp=15, drw=9, cr=44, lands=37, top_tribe=Druid:24, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: Kodama + BounceLand + Landfall permanent-generator"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B4",
+      "source_id": "3L4Exqw1yJ-TzZIdCW9o3A",
+      "content_hash": "fa5403512e845306",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=2, rmp=7, drw=7, cr=29, lands=34, top_tribe=Human:24, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: IntruderAlarm, IsoRev, Engine:Aluren"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B4",
+      "source_id": "4O01n4YkeWFD8n_Urk9iKg",
+      "content_hash": "4a06baa829a01049",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=5, rmp=10, drw=7, cr=59, lands=40, top_tribe=Human:15, extra_turn_loop=False",
+      "rationale": "finite bounce+mana engine (lf=5, rmp=10, drw=7)"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B4",
+      "source_id": "8RbFRwFqTAiCto9Bkn_Ksg",
+      "content_hash": "194c78f4aa2c550d",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=14, rmp=14, drw=7, cr=29, lands=33, top_tribe=Human:6, extra_turn_loop=False",
+      "rationale": "ramp/landfall/CA verified (lf=14, rmp=14, drw=7, cr=29)"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B4",
+      "source_id": "9gXhf3kRXMoUh6b9WTO1Dg",
+      "content_hash": "d92cb60ee55830f2",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=12, rmp=14, drw=6, cr=30, lands=36, top_tribe=Elf:7, extra_turn_loop=False",
+      "rationale": "ramp/landfall/CA verified (lf=12, rmp=14, drw=6, cr=30)"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B4",
+      "source_id": "CMzAHq1WB2ylJBxMD8zUlw",
+      "content_hash": "fca54b76a39f2ade",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=8, rmp=16, drw=5, cr=54, lands=38, top_tribe=Elf:15, extra_turn_loop=False",
+      "rationale": "finite bounce+mana engine (lf=8, rmp=16, drw=5)"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B4",
+      "source_id": "Dclrugi37m2ANu7EwnJwyA",
+      "content_hash": "cf42b8ebd0e43431",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=15, rmp=8, drw=8, cr=31, lands=40, top_tribe=Human:9, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: RetreatCoralhelm+LandTapper+BounceLand"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B4",
+      "source_id": "P-TCfT8yOSH2KzZwTnRKDw",
+      "content_hash": "0a4b74518fa55c46",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=3, rmp=10, drw=10, cr=42, lands=32, top_tribe=Druid:27, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: Heliod+Ballista"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B4",
+      "source_id": "Pkyi-EMzhryeu916R8-RHw",
+      "content_hash": "e6bd7db68238c97b",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=1, rmp=15, drw=12, cr=28, lands=36, top_tribe=Eldrazi:16, extra_turn_loop=False",
+      "rationale": "tribal primary plan (Eldrazi:16)"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B4",
+      "source_id": "ZMEKnzPpPEqPiy68vNB4Ew",
+      "content_hash": "a9f07d42a5d50ab4",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=1, rmp=5, drw=18, cr=23, lands=40, top_tribe=Human:8, extra_turn_loop=False",
+      "rationale": "non-ramp/landfall plan (lf=1, rmp=5, drw=18)"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B4",
+      "source_id": "_ytYbRaiNguv4UaQ2GGmNg",
+      "content_hash": "fbc871ffa8e8a19d",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=4, rmp=13, drw=13, cr=40, lands=39, top_tribe=Elf:10, extra_turn_loop=False",
+      "rationale": "ramp/landfall/CA verified (lf=4, rmp=13, drw=13, cr=40)"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B4",
+      "source_id": "cZ0tE232QliWAhpWmACTKw",
+      "content_hash": "594e307097f1e78d",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=0, rmp=10, drw=8, cr=37, lands=34, top_tribe=Human:11, extra_turn_loop=False",
+      "rationale": "Hatebears primary plan (lf=0) with Intruder Alarm"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B4",
+      "source_id": "d2NWJhM9-K3anRJgZDEJuQ",
+      "content_hash": "fd7b376b80cf2dd5",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=2, rmp=22, drw=8, cr=45, lands=33, top_tribe=Druid:43, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: IntruderAlarm, Engine:Cloudstone Curio"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B4",
+      "source_id": "fQxiopUUUu8n5zF_CLevKg",
+      "content_hash": "e36f91f056a5bf7c",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=3, rmp=14, drw=12, cr=28, lands=34, top_tribe=Elf:6, extra_turn_loop=False",
+      "rationale": "finite bounce+mana engine (lf=3, rmp=14, drw=12)"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B4",
+      "source_id": "gU2Mtngsid-QNjAfxHONXQ",
+      "content_hash": "05f0b9ae3e35e3bc",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=7, rmp=13, drw=12, cr=38, lands=38, top_tribe=Druid:10, extra_turn_loop=False",
+      "rationale": "finite bounce+mana engine (lf=7, rmp=13, drw=12)"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B4",
+      "source_id": "hWagGeuQuQqKHEMfz95vdA",
+      "content_hash": "dff6adcd34c02363",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=21, rmp=10, drw=8, cr=35, lands=38, top_tribe=Human:8, extra_turn_loop=False",
+      "rationale": "ramp/landfall/CA verified (lf=21, rmp=10, drw=8, cr=35)"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B4",
+      "source_id": "mEujWvjxff3fa-jSZ5-Q1A",
+      "content_hash": "2469dc8a3fdb68b5",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=11, rmp=9, drw=10, cr=22, lands=38, top_tribe=Human:5, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: ManaBreach+Bounce"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B4",
+      "source_id": "o7E2LdoxSBdv-E9_HaPl_g",
+      "content_hash": "221f20385c792421",
+      "decision": "unklar",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=2, rmp=14, drw=6, cr=37, lands=37, top_tribe=Human:7, extra_turn_loop=False",
+      "rationale": "borderline plan signals (lf=2, rmp=14, drw=6, cr=37)"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B4",
+      "source_id": "qbGCjrlN8pssKIcPMDgMhw",
+      "content_hash": "a62c3ba8c44f60b5",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=1, rmp=9, drw=10, cr=39, lands=34, top_tribe=Elf:27, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: IntruderAlarm, UntapEquip+BigDork"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B4",
+      "source_id": "rz5IwRs-sIF5MO-AOIdVCQ",
+      "content_hash": "2b5ab6e762a10382",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=5, rmp=14, drw=7, cr=44, lands=36, top_tribe=Human:15, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: SelfMillWincon:Laboratory Maniac"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B4",
+      "source_id": "wRyh3oD5oxoDzD_lOL7Wxg",
+      "content_hash": "c33bf304b7adcdf0",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=7, rmp=11, drw=10, cr=45, lands=41, top_tribe=Human:10, extra_turn_loop=False",
+      "rationale": "finite bounce+mana engine (lf=7, rmp=11, drw=10)"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B4",
+      "source_id": "wStmxBOmVjv0Hs3XzQaHWA",
+      "content_hash": "2e3821ca4a961915",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=6, rmp=10, drw=19, cr=34, lands=39, top_tribe=Human:8, extra_turn_loop=False",
+      "rationale": "infinite/self-mill combo: Freed/Pemmins+ManaDork, SelfMillWincon:Laboratory Maniac"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B4",
+      "source_id": "y2AUdTOXGiUCAv63WJ7JcA",
+      "content_hash": "3d73ca385db724db",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=3, rmp=19, drw=10, cr=37, lands=39, top_tribe=Elf:7, extra_turn_loop=False",
+      "rationale": "finite bounce+mana engine (lf=3, rmp=19, drw=10)"
+    },
+    {
+      "source": "chulane_edhrec_corpus",
+      "bracket": "B5",
+      "source_id": "TVumw_TfjQ__lsoNl7Ykww",
+      "content_hash": "2762c3467a9d6f67",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "lf=9, rmp=7, drw=10, cr=32, lands=38, top_tribe=Elf:14, extra_turn_loop=False",
+      "rationale": "ramp/landfall/CA verified (lf=9, rmp=7, drw=10, cr=32)"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "11464110",
+      "content_hash": "f74a7ecd4148a74d",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=24, payoffs=15, cr=16, lands=36, ext_combos=[]",
+      "rationale": "pw=24, payoffs=15, cr=16, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "13706244",
+      "content_hash": "a0a67bad6cd330b9",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=27, payoffs=14, cr=12, lands=35, ext_combos=[]",
+      "rationale": "pw=27, payoffs=14, cr=12, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "14940673",
+      "content_hash": "b272ec7d065ba6a0",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=17, payoffs=24, cr=13, lands=36, ext_combos=[]",
+      "rationale": "pw=17, payoffs=24, cr=13, no ext combo (3 flip-walkers counted in pw only)"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "15198494",
+      "content_hash": "c8291a1991ff3022",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=23, payoffs=14, cr=10, lands=38, ext_combos=[]",
+      "rationale": "pw=23, payoffs=14, cr=10, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "17664974",
+      "content_hash": "c5bbee4a1df2bb6e",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=35, payoffs=4, cr=2, lands=38, ext_combos=[]",
+      "rationale": "pw=35, payoffs=4, cr=2, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "21408116",
+      "content_hash": "7cd9189d944a10cd",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=24, payoffs=26, cr=11, lands=36, ext_combos=[]",
+      "rationale": "pw=24, payoffs=26, cr=11, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "22801097",
+      "content_hash": "6e7a1d578678b1ab",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=23, payoffs=12, cr=13, lands=36, ext_combos=[]",
+      "rationale": "pw=23, payoffs=12, cr=13, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "24958232",
+      "content_hash": "fa02547a4c05b288",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=28, payoffs=20, cr=9, lands=37, ext_combos=[]",
+      "rationale": "pw=28, payoffs=20, cr=9, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "26486266",
+      "content_hash": "7fda9b29ea0d0bcd",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=22, payoffs=19, cr=14, lands=37, ext_combos=[]",
+      "rationale": "pw=22, payoffs=19, cr=14, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "26487406",
+      "content_hash": "7197e717b1cae916",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=30, payoffs=7, cr=9, lands=36, ext_combos=[]",
+      "rationale": "pw=30, payoffs=7, cr=9, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "26488780",
+      "content_hash": "a9d2e58e571809a6",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=23, payoffs=13, cr=16, lands=34, ext_combos=[]",
+      "rationale": "pw=23, payoffs=13, cr=16, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "26489515",
+      "content_hash": "fedf1fbd54a8c3eb",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=29, payoffs=9, cr=12, lands=38, ext_combos=[]",
+      "rationale": "pw=29, payoffs=9, cr=12, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "26498405",
+      "content_hash": "7a0288fdf43139a7",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=31, payoffs=13, cr=9, lands=34, ext_combos=[]",
+      "rationale": "pw=31, payoffs=13, cr=9, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "26505355",
+      "content_hash": "0d11743d81a75369",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=21, payoffs=16, cr=15, lands=36, ext_combos=[]",
+      "rationale": "pw=21, payoffs=16, cr=15, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "26627511",
+      "content_hash": "83ec1a0f6ec35f3e",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=18, payoffs=18, cr=10, lands=42, ext_combos=[]",
+      "rationale": "pw=18, payoffs=18, cr=10, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "26645106",
+      "content_hash": "b9c73c4cca53228b",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=26, payoffs=14, cr=10, lands=31, ext_combos=[]",
+      "rationale": "pw=26, payoffs=14, cr=10, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "26667732",
+      "content_hash": "422cff867dc60126",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=38, payoffs=8, cr=3, lands=37, ext_combos=[]",
+      "rationale": "pw=38, payoffs=8, cr=3, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "26689864",
+      "content_hash": "84ba3f8c60e03f08",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=21, payoffs=19, cr=17, lands=30, ext_combos=[]",
+      "rationale": "pw=21, payoffs=19, cr=17, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "26719735",
+      "content_hash": "2b42b61349ebfd4d",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=29, payoffs=14, cr=8, lands=38, ext_combos=[]",
+      "rationale": "pw=29, payoffs=14, cr=8, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "26737221",
+      "content_hash": "4ce97416eac80e46",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=23, payoffs=8, cr=10, lands=36, ext_combos=[]",
+      "rationale": "pw=23, payoffs=8, cr=10, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "26763240",
+      "content_hash": "c8d705f685a23019",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=22, payoffs=16, cr=10, lands=38, ext_combos=[]",
+      "rationale": "pw=22, payoffs=16, cr=10, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "26787777",
+      "content_hash": "4cc8e6ac8997305e",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=21, payoffs=14, cr=12, lands=35, ext_combos=[]",
+      "rationale": "pw=21, payoffs=14, cr=12, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "26799414",
+      "content_hash": "77aa550a785f321a",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=19, payoffs=13, cr=15, lands=36, ext_combos=[]",
+      "rationale": "pw=19, payoffs=13, cr=15, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "26809559",
+      "content_hash": "c4ea35c65433a46c",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=20, payoffs=16, cr=14, lands=36, ext_combos=[]",
+      "rationale": "pw=20, payoffs=16, cr=14, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "26823428",
+      "content_hash": "73c65ac363297933",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=27, payoffs=14, cr=11, lands=34, ext_combos=[]",
+      "rationale": "pw=27, payoffs=14, cr=11, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "26889442",
+      "content_hash": "3c42bf3695e14445",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=25, payoffs=14, cr=10, lands=38, ext_combos=[]",
+      "rationale": "pw=25, payoffs=14, cr=10, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "26925273",
+      "content_hash": "1c4a55e90210670e",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=23, payoffs=8, cr=13, lands=36, ext_combos=[]",
+      "rationale": "pw=23, payoffs=8, cr=13, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "27010133",
+      "content_hash": "ab875d55250dd7e6",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=23, payoffs=19, cr=15, lands=34, ext_combos=[]",
+      "rationale": "pw=23, payoffs=19, cr=15, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "27010766",
+      "content_hash": "bd8c074e085c2b8b",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=18, payoffs=6, cr=1, lands=36, ext_combos=[]",
+      "rationale": "pw=18, payoffs=6, cr=1, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "27010784",
+      "content_hash": "cfa56039f0266f59",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=19, payoffs=14, cr=15, lands=37, ext_combos=[]",
+      "rationale": "pw=19, payoffs=14, cr=15, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "27022503",
+      "content_hash": "e088a1b19c2311ca",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=28, payoffs=6, cr=9, lands=35, ext_combos=[]",
+      "rationale": "pw=28, payoffs=6, cr=9, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "27036228",
+      "content_hash": "d4d23bef750386d4",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=24, payoffs=13, cr=8, lands=40, ext_combos=[]",
+      "rationale": "pw=24, payoffs=13, cr=8, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "27087807",
+      "content_hash": "4af4a813d2c8bbdb",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=17, payoffs=18, cr=15, lands=36, ext_combos=[]",
+      "rationale": "pw=17, payoffs=18, cr=15, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "27106784",
+      "content_hash": "508fd5e27a6f1f46",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=30, payoffs=11, cr=8, lands=37, ext_combos=[]",
+      "rationale": "pw=30, payoffs=11, cr=8, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "27141205",
+      "content_hash": "2dd3ebde3f79a04e",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=18, payoffs=17, cr=16, lands=36, ext_combos=[]",
+      "rationale": "pw=18, payoffs=17, cr=16, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "27202514",
+      "content_hash": "bad4abe07a50d871",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=20, payoffs=15, cr=15, lands=35, ext_combos=[]",
+      "rationale": "pw=20, payoffs=15, cr=15, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "27224019",
+      "content_hash": "bd03c11e6b3955e0",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=23, payoffs=12, cr=10, lands=37, ext_combos=[]",
+      "rationale": "pw=23, payoffs=12, cr=10, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "27231274",
+      "content_hash": "84de30759575f4ea",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=22, payoffs=15, cr=7, lands=36, ext_combos=[]",
+      "rationale": "pw=22, payoffs=15, cr=7, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "27308039",
+      "content_hash": "3afdf51a42048c74",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=18, payoffs=18, cr=10, lands=35, ext_combos=[]",
+      "rationale": "pw=18, payoffs=18, cr=10, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "27386614",
+      "content_hash": "490f6885ffe27443",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=25, payoffs=17, cr=14, lands=36, ext_combos=[]",
+      "rationale": "pw=25, payoffs=17, cr=14, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "27485909",
+      "content_hash": "6c7e91371a9efc40",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=21, payoffs=15, cr=11, lands=37, ext_combos=[]",
+      "rationale": "pw=21, payoffs=15, cr=11, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "27492524",
+      "content_hash": "c0abd22b3a649abd",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=21, payoffs=9, cr=17, lands=35, ext_combos=[]",
+      "rationale": "pw=21, payoffs=9, cr=17, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "27586051",
+      "content_hash": "c17ab8b1b1794056",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=24, payoffs=12, cr=10, lands=37, ext_combos=[]",
+      "rationale": "pw=24, payoffs=12, cr=10, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "27597420",
+      "content_hash": "d21f0dd9a77996c6",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=21, payoffs=5, cr=12, lands=37, ext_combos=[]",
+      "rationale": "pw=21, payoffs=5, cr=12, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "27635927",
+      "content_hash": "be50131c545c42ce",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=23, payoffs=16, cr=13, lands=37, ext_combos=[]",
+      "rationale": "pw=23, payoffs=16, cr=13, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "27645256",
+      "content_hash": "0132665e7fb6e7c7",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=22, payoffs=13, cr=10, lands=37, ext_combos=[]",
+      "rationale": "pw=22, payoffs=13, cr=10, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "27739012",
+      "content_hash": "d42a3646f634565f",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=17, payoffs=8, cr=13, lands=36, ext_combos=[]",
+      "rationale": "pw=17, payoffs=8, cr=13, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "27800499",
+      "content_hash": "b949192b8cdf814b",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=16, payoffs=13, cr=8, lands=36, ext_combos=[]",
+      "rationale": "pw=16, payoffs=13, cr=8, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "28217018",
+      "content_hash": "ba7c309a17cd29a3",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=31, payoffs=16, cr=15, lands=38, ext_combos=[]",
+      "rationale": "pw=31, payoffs=16, cr=15, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "28403611",
+      "content_hash": "2d5dbc9f13ba99cb",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=15, payoffs=15, cr=15, lands=39, ext_combos=[]",
+      "rationale": "pw=15, payoffs=15, cr=15, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "28505197",
+      "content_hash": "5424053e46c0a8ab",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=13, payoffs=7, cr=19, lands=36, ext_combos=[]",
+      "rationale": "low pw=13 (<15), payoffs=7, cr=19"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "28833261",
+      "content_hash": "cf1aad4f42e9fe7e",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=24, payoffs=9, cr=12, lands=34, ext_combos=[]",
+      "rationale": "pw=24, payoffs=9, cr=12, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "28926708",
+      "content_hash": "0f2a47a7d4c296b5",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=15, payoffs=13, cr=20, lands=37, ext_combos=[]",
+      "rationale": "pw=15, payoffs=13, cr=20, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "29088252",
+      "content_hash": "eac4aaefc715a0d6",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=19, payoffs=18, cr=13, lands=38, ext_combos=[]",
+      "rationale": "pw=19, payoffs=18, cr=13, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "29165877",
+      "content_hash": "4767ca98a7711067",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=25, payoffs=18, cr=7, lands=42, ext_combos=[]",
+      "rationale": "pw=25, payoffs=18, cr=7, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "4677071",
+      "content_hash": "31f9252d20917daf",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=16, payoffs=18, cr=16, lands=38, ext_combos=[]",
+      "rationale": "pw=16, payoffs=18, cr=16, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "4950046",
+      "content_hash": "06cce23e07bb156b",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=21, payoffs=21, cr=16, lands=38, ext_combos=[]",
+      "rationale": "pw=21, payoffs=21, cr=16, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "6059865",
+      "content_hash": "2fefe70208035605",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=18, payoffs=13, cr=17, lands=35, ext_combos=[]",
+      "rationale": "pw=18, payoffs=13, cr=17, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "6582535",
+      "content_hash": "7d7336be1e4f09cb",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=26, payoffs=25, cr=9, lands=32, ext_combos=[]",
+      "rationale": "pw=26, payoffs=25, cr=9, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "7688232",
+      "content_hash": "cd0b6a829d1116b0",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=29, payoffs=20, cr=9, lands=39, ext_combos=[]",
+      "rationale": "pw=29, payoffs=20, cr=9, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B3",
+      "source_id": "7754793",
+      "content_hash": "64557849c522ac3c",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=26, payoffs=15, cr=16, lands=36, ext_combos=[]",
+      "rationale": "pw=26, payoffs=15, cr=16, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B4",
+      "source_id": "11248738",
+      "content_hash": "35c3c9fb344ca8f4",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=20, payoffs=20, cr=16, lands=34, ext_combos=[]",
+      "rationale": "pw=20, payoffs=20, cr=16, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B4",
+      "source_id": "14397899",
+      "content_hash": "50bec0713f7ccbc4",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=20, payoffs=16, cr=16, lands=33, ext_combos=[]",
+      "rationale": "pw=20, payoffs=16, cr=16, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B4",
+      "source_id": "21744487",
+      "content_hash": "089faa461697b353",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=20, payoffs=16, cr=13, lands=33, ext_combos=[]",
+      "rationale": "pw=20, payoffs=16, cr=13, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B4",
+      "source_id": "25640334",
+      "content_hash": "ec0ca7ece271a807",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=30, payoffs=14, cr=7, lands=34, ext_combos=[]",
+      "rationale": "pw=30, payoffs=14, cr=7, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B4",
+      "source_id": "26531036",
+      "content_hash": "35f574804fafed2f",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=22, payoffs=19, cr=12, lands=36, ext_combos=[]",
+      "rationale": "pw=22, payoffs=19, cr=12, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B4",
+      "source_id": "26613707",
+      "content_hash": "920a4c31e0b49505",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=18, payoffs=9, cr=12, lands=36, ext_combos=[]",
+      "rationale": "pw=18, payoffs=9, cr=12, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B4",
+      "source_id": "26770320",
+      "content_hash": "4c7f890cd946e726",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=20, payoffs=12, cr=12, lands=36, ext_combos=[]",
+      "rationale": "pw=20, payoffs=12, cr=12, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B4",
+      "source_id": "26859764",
+      "content_hash": "06e2c2a0c54c9373",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=20, payoffs=18, cr=20, lands=36, ext_combos=[]",
+      "rationale": "borderline creature-heavy build (cr=20 non-PW creatures plus 1 flip-walker alongside pw=20)"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B4",
+      "source_id": "26926934",
+      "content_hash": "0c3c490437919d04",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=20, payoffs=17, cr=16, lands=38, ext_combos=[]",
+      "rationale": "pw=20, payoffs=17, cr=16, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B4",
+      "source_id": "27019425",
+      "content_hash": "81be56b8a4ed46dc",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=25, payoffs=12, cr=8, lands=36, ext_combos=[]",
+      "rationale": "pw=25, payoffs=12, cr=8, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B4",
+      "source_id": "27201018",
+      "content_hash": "94505896d8cb8133",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=19, payoffs=18, cr=12, lands=37, ext_combos=[]",
+      "rationale": "pw=19, payoffs=18, cr=12, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B4",
+      "source_id": "27266873",
+      "content_hash": "08b614cdd63147c4",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=17, payoffs=17, cr=12, lands=35, ext_combos=[]",
+      "rationale": "pw=17, payoffs=17, cr=12, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B4",
+      "source_id": "27309957",
+      "content_hash": "ec003b7a8f2ed737",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=53, payoffs=6, cr=7, lands=34, ext_combos=[]",
+      "rationale": "pw=53, payoffs=6, cr=7, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B4",
+      "source_id": "27341003",
+      "content_hash": "d507c7121ee30730",
+      "decision": "ausgeschlossen",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=4 (<12), payoffs=2, cr=19",
+      "rationale": "pw=4 (<12), payoffs=2, cr=19"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B4",
+      "source_id": "27517582",
+      "content_hash": "3641bd5279c11c70",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=23, payoffs=18, cr=15, lands=37, ext_combos=[]",
+      "rationale": "pw=23, payoffs=18, cr=15, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B4",
+      "source_id": "27572182",
+      "content_hash": "a749027baa1c2eb4",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=39, payoffs=7, cr=6, lands=36, ext_combos=[]",
+      "rationale": "pw=39, payoffs=7, cr=6, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B4",
+      "source_id": "27957896",
+      "content_hash": "15977f10b4b8b695",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=18, payoffs=8, cr=20, lands=34, ext_combos=[]",
+      "rationale": "pw=18, payoffs=8, cr=20, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B4",
+      "source_id": "28291185",
+      "content_hash": "85970fbe90f89b24",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=25, payoffs=21, cr=12, lands=35, ext_combos=[]",
+      "rationale": "pw=25, payoffs=21, cr=12, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B4",
+      "source_id": "28468515",
+      "content_hash": "4a7926da920df431",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=36, payoffs=13, cr=7, lands=38, ext_combos=[]",
+      "rationale": "pw=36, payoffs=13, cr=7, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B4",
+      "source_id": "28745577",
+      "content_hash": "9e68f2f46a5c2d7b",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=26, payoffs=10, cr=15, lands=35, ext_combos=[]",
+      "rationale": "pw=26, payoffs=10, cr=15, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B4",
+      "source_id": "29075715",
+      "content_hash": "1c9f7759c84ed11e",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=30, payoffs=18, cr=11, lands=34, ext_combos=[]",
+      "rationale": "pw=30, payoffs=18, cr=11, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B4",
+      "source_id": "29165784",
+      "content_hash": "33be1ac4273c0932",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=13, payoffs=18, cr=13, lands=35, ext_combos=[]",
+      "rationale": "low pw=13 (<15), payoffs=18, cr=13"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B4",
+      "source_id": "6504517",
+      "content_hash": "5e7b2864d3c5c32d",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=24, payoffs=19, cr=14, lands=36, ext_combos=[]",
+      "rationale": "pw=24, payoffs=19, cr=14, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B4",
+      "source_id": "747903",
+      "content_hash": "04c7e2bd43655512",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=23, payoffs=9, cr=16, lands=31, ext_combos=[]",
+      "rationale": "pw=23, payoffs=9, cr=16, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B5",
+      "source_id": "26740148",
+      "content_hash": "a72850f030aeffe1",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=17, payoffs=11, cr=10, lands=32, ext_combos=[]",
+      "rationale": "pw=17, payoffs=11, cr=10, no ext combo"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B5",
+      "source_id": "26946790",
+      "content_hash": "7cdcc9cc2647fdbc",
+      "decision": "gemischt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=18, payoffs=6, cr=9, lands=19, ext_combos=['Breach_LED']",
+      "rationale": "pw=18, payoffs=6, external combo ['Breach_LED']"
+    },
+    {
+      "source": "tam_archidekt",
+      "bracket": "B5",
+      "source_id": "27007880",
+      "content_hash": "aa9740de2ae0189c",
+      "decision": "bestätigt",
+      "verified_at": "2026-12-14",
+      "evidence_summary": "pw=22, payoffs=13, cr=9, lands=36, ext_combos=[]",
+      "rationale": "pw=22, payoffs=13, cr=9, no ext combo"
+    }
+  ]
+}

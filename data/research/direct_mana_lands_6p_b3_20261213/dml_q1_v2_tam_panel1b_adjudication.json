@@ -1,0 +1,360 @@
+{
+  "schema_version": "dml-q1-v2.1-panel-adjudication-1.0.0",
+  "panel_id": "dml-q1-v2-tam-panel-1b",
+  "adjudicated_date": "2026-12-13",
+  "tracking_issue": "#2108",
+  "deck": "TAM",
+  "table_context": {
+    "players": 6,
+    "bracket": 3,
+    "transferable_to_other_tables": false
+  },
+  "protocol_file": "docs/analysis-reports/lands_6p_b3_frozen_protocol_20261213.md",
+  "protocol_sha256": "0c13a027f7a56acc85f219fbb27f08de2c1dd9b4af29109f16ca0c72d05d7c0e",
+  "schema_clarification_file": "docs/analysis-reports/dml_q1_v2_schema_clarification_20261213.md",
+  "schema_clarification_sha256": "606d6c859cd7d56cc56d5ba38097450c10d744b4c7f88c6f2411324b2c2d18b9",
+  "main_source_lock_sha": "f0d563fe63b5252515d02609241a0941799fcba4",
+  "freeze_commit_sha": "bd62705a5fa05062adb5c6ab670f8a87e0cfb2cb",
+  "roles": {
+    "raters": [
+      "rater_a",
+      "rater_b"
+    ],
+    "adjudicator": "adjudicator"
+  },
+  "seal_verification_passed": true,
+  "seal_verification_details": {
+    "protocol_file_freeze": {
+      "expected": "0c13a027f7a56acc85f219fbb27f08de2c1dd9b4af29109f16ca0c72d05d7c0e",
+      "actual": "0c13a027f7a56acc85f219fbb27f08de2c1dd9b4af29109f16ca0c72d05d7c0e",
+      "match": true
+    },
+    "protocol_file_seal": {
+      "expected": "0c13a027f7a56acc85f219fbb27f08de2c1dd9b4af29109f16ca0c72d05d7c0e",
+      "actual": "0c13a027f7a56acc85f219fbb27f08de2c1dd9b4af29109f16ca0c72d05d7c0e",
+      "match": true
+    },
+    "schema_clarification_freeze": {
+      "expected": "606d6c859cd7d56cc56d5ba38097450c10d744b4c7f88c6f2411324b2c2d18b9",
+      "actual": "606d6c859cd7d56cc56d5ba38097450c10d744b4c7f88c6f2411324b2c2d18b9",
+      "match": true
+    },
+    "rater_a_shuffled_input": {
+      "expected": "73d993c270a620797e4eae2c5b0f99df227b49b40e1ad2c621b3bea3950543d1",
+      "actual": "73d993c270a620797e4eae2c5b0f99df227b49b40e1ad2c621b3bea3950543d1",
+      "match": true
+    },
+    "rater_b_shuffled_input": {
+      "expected": "e2c701ccc7745db60552fe56f5899c616cda67a937084af3295c89e9a6972049",
+      "actual": "e2c701ccc7745db60552fe56f5899c616cda67a937084af3295c89e9a6972049",
+      "match": true
+    },
+    "hidden_answer_key": {
+      "expected": "cf93060bb1c6d71768fb8e8dd9bd8ee5b9505a4372d154b7f08d9549e81c9f33",
+      "actual": "cf93060bb1c6d71768fb8e8dd9bd8ee5b9505a4372d154b7f08d9549e81c9f33",
+      "match": true
+    },
+    "rater_a_stage1_h": {
+      "expected": "58568e019d357590857f238687197b53c20c6ed62db493f64bc8792a070b7cd1",
+      "actual": "58568e019d357590857f238687197b53c20c6ed62db493f64bc8792a070b7cd1",
+      "match": true
+    },
+    "rater_a_stage2_full": {
+      "expected": "d490d520d27a923c3a243dc2535a7a8b75fe1e8ddf73b527383530bd3e94c33a",
+      "actual": "d490d520d27a923c3a243dc2535a7a8b75fe1e8ddf73b527383530bd3e94c33a",
+      "match": true
+    },
+    "rater_b_stage1_h": {
+      "expected": "1952db69224483f841c7efa2b35fe700a5503c05526c7df93128fa0e88beb91c",
+      "actual": "1952db69224483f841c7efa2b35fe700a5503c05526c7df93128fa0e88beb91c",
+      "match": true
+    },
+    "rater_b_stage2_full": {
+      "expected": "89922e2cb48bef5fab28498a1b10b9c2882e8ec76688845f08ded85e5a4f47ba",
+      "actual": "89922e2cb48bef5fab28498a1b10b9c2882e8ec76688845f08ded85e5a4f47ba",
+      "match": true
+    },
+    "rater_a_stage2_refs_stage1_h": {
+      "expected": "58568e019d357590857f238687197b53c20c6ed62db493f64bc8792a070b7cd1",
+      "actual": "58568e019d357590857f238687197b53c20c6ed62db493f64bc8792a070b7cd1",
+      "match": true
+    },
+    "rater_b_stage2_refs_stage1_h": {
+      "expected": "1952db69224483f841c7efa2b35fe700a5503c05526c7df93128fa0e88beb91c",
+      "actual": "1952db69224483f841c7efa2b35fe700a5503c05526c7df93128fa0e88beb91c",
+      "match": true
+    }
+  },
+  "gates": {
+    "seal_verification_passed": {
+      "value": true,
+      "threshold": true,
+      "pass": true
+    },
+    "pair_pass_count": {
+      "value": 12,
+      "denominator": 12,
+      "threshold": ">= 10",
+      "pass": true
+    },
+    "directional_bias": {
+      "strictly_higher_a": 4,
+      "strictly_higher_b": 0,
+      "exact_ties": 8,
+      "threshold": "strictly_higher_a < 9 AND strictly_higher_b < 9",
+      "pass": true
+    },
+    "failed_controls_count": {
+      "value": 0,
+      "failed_control_case_ids": [],
+      "threshold": "== 0",
+      "pass": true
+    },
+    "unresolved_mechanical_errors_count": {
+      "value": 0,
+      "affected_case_ids": [],
+      "underlying_mtg_rules_errors_count": 0,
+      "threshold": "== 0",
+      "pass": true
+    }
+  },
+  "failing_gates": [],
+  "panel_verdict": "PASS",
+  "diagnostic_notes": [
+    "All 12 SHA-256 freeze, schema-clarification, and seal integrity checks passed with zero tampering or post-unsealing score edits; rater_a stage 2 H and availability values match stage 1 identically.",
+    "H-score agreement passed 12/12: every case shared an H band and differed by <= 5 points (8/12 exact ties, 4/12 within 5 points in-band); directional bias passed (strictly_higher_a=4, strictly_higher_b=0, both < 9).",
+    "Strict v2.1-key-contract early_3t_g verification passed 12/12 across both raters, including all four Turn-1-tapped lands (TP1B-07 Deathcap Glade [control], TP1B-08 Overgrown Farmland, TP1B-11 Ketria Triome [control], TP1B-12 Hedge Maze), each recording early_3t_g.success=false, per_turn_success=[false, true, true], and net_usable_mana=2.",
+    "Life-paid vs damage-taken distinction was 100% accurate and unanimous across both raters on all 5 critical lands: Overgrown Tomb (2 life_paid on untapped entry, 0 damage), Hallowed Fountain (2 life_paid on untapped entry, 0 damage), Llanowar Wastes (0 life_paid, 1 damage/colored tap, 3 damage over 3t), Nurturing Peatland (1 life_paid/tap, 3 life_paid over 3t, 0 damage), and Fiery Islet (1 life_paid on commander_1gu tap, 0 damage).",
+    "On TP1B-04 Hallowed Fountain (non-green shockland), both raters declined the optional 2-life payment on the impossible {G} branches (recording entry_tapped=true, life_paid=0 on early_t1_g) while confirming untapped entry for 2 life (entry_tapped=false, life_paid=2) on commander_1gu and in conditional_guidance, consistent with optional shockland rules and card-level reference properties (t1_tapped=false, entry_untap_life=2); the same optional decline occurred on TP1B-02 Overgrown Tomb's non-blue commander_1gu branch. Zero mechanical errors."
+  ],
+  "cases": [
+    {
+      "panel_case_id": "TP1B-01",
+      "card_name": "Savannah",
+      "oracle_id": "703243f0-8cb3-420f-958f-5fd4bde30293",
+      "stratum": "straightforward",
+      "concealed_control": false,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 85,
+      "h_b": 80,
+      "band_a": "75-85",
+      "band_b": "75-85",
+      "same_band": true,
+      "abs_diff": 5,
+      "pair_pass": true,
+      "mechanical_errors_a": [],
+      "mechanical_errors_b": [],
+      "case_status": "PASS"
+    },
+    {
+      "panel_case_id": "TP1B-02",
+      "card_name": "Overgrown Tomb",
+      "oracle_id": "975ec9a3-6f20-4177-8211-82526e092538",
+      "stratum": "straightforward",
+      "concealed_control": true,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 80,
+      "h_b": 75,
+      "band_a": "75-85",
+      "band_b": "75-85",
+      "same_band": true,
+      "abs_diff": 5,
+      "pair_pass": true,
+      "mechanical_errors_a": [],
+      "mechanical_errors_b": [],
+      "case_status": "PASS"
+    },
+    {
+      "panel_case_id": "TP1B-03",
+      "card_name": "Llanowar Wastes",
+      "oracle_id": "32116127-cf96-4a1b-8896-a1ebc087b597",
+      "stratum": "straightforward",
+      "concealed_control": true,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 65,
+      "h_b": 65,
+      "band_a": "60-70",
+      "band_b": "60-70",
+      "same_band": true,
+      "abs_diff": 0,
+      "pair_pass": true,
+      "mechanical_errors_a": [],
+      "mechanical_errors_b": [],
+      "case_status": "PASS"
+    },
+    {
+      "panel_case_id": "TP1B-04",
+      "card_name": "Hallowed Fountain",
+      "oracle_id": "f1750962-a87c-49f6-b731-02ae971ac6ea",
+      "stratum": "straightforward",
+      "concealed_control": false,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 75,
+      "h_b": 75,
+      "band_a": "75-85",
+      "band_b": "75-85",
+      "same_band": true,
+      "abs_diff": 0,
+      "pair_pass": true,
+      "mechanical_errors_a": [],
+      "mechanical_errors_b": [],
+      "case_status": "PASS"
+    },
+    {
+      "panel_case_id": "TP1B-05",
+      "card_name": "Spire Garden",
+      "oracle_id": "45fe016e-1a09-410c-bbe3-4663ba06c5b7",
+      "stratum": "conditional",
+      "concealed_control": false,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 75,
+      "h_b": 75,
+      "band_a": "75-85",
+      "band_b": "75-85",
+      "same_band": true,
+      "abs_diff": 0,
+      "pair_pass": true,
+      "mechanical_errors_a": [],
+      "mechanical_errors_b": [],
+      "case_status": "PASS"
+    },
+    {
+      "panel_case_id": "TP1B-06",
+      "card_name": "Sea of Clouds",
+      "oracle_id": "672e190d-8ea0-4a2e-b74f-5d35304631e4",
+      "stratum": "conditional",
+      "concealed_control": true,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 75,
+      "h_b": 75,
+      "band_a": "75-85",
+      "band_b": "75-85",
+      "same_band": true,
+      "abs_diff": 0,
+      "pair_pass": true,
+      "mechanical_errors_a": [],
+      "mechanical_errors_b": [],
+      "case_status": "PASS"
+    },
+    {
+      "panel_case_id": "TP1B-07",
+      "card_name": "Deathcap Glade",
+      "oracle_id": "f6d24565-5b32-4eff-b2e0-6e2c25516ff0",
+      "stratum": "conditional",
+      "concealed_control": true,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 60,
+      "h_b": 60,
+      "band_a": "60-70",
+      "band_b": "60-70",
+      "same_band": true,
+      "abs_diff": 0,
+      "pair_pass": true,
+      "mechanical_errors_a": [],
+      "mechanical_errors_b": [],
+      "case_status": "PASS"
+    },
+    {
+      "panel_case_id": "TP1B-08",
+      "card_name": "Overgrown Farmland",
+      "oracle_id": "709d2f10-1585-48c3-9058-ddd5f62f0452",
+      "stratum": "conditional",
+      "concealed_control": false,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 60,
+      "h_b": 60,
+      "band_a": "60-70",
+      "band_b": "60-70",
+      "same_band": true,
+      "abs_diff": 0,
+      "pair_pass": true,
+      "mechanical_errors_a": [],
+      "mechanical_errors_b": [],
+      "case_status": "PASS"
+    },
+    {
+      "panel_case_id": "TP1B-09",
+      "card_name": "Nurturing Peatland",
+      "oracle_id": "8ed932ff-986c-4592-ad70-53b3fac80d69",
+      "stratum": "timing_depletion",
+      "concealed_control": false,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 65,
+      "h_b": 65,
+      "band_a": "60-70",
+      "band_b": "60-70",
+      "same_band": true,
+      "abs_diff": 0,
+      "pair_pass": true,
+      "mechanical_errors_a": [],
+      "mechanical_errors_b": [],
+      "case_status": "PASS"
+    },
+    {
+      "panel_case_id": "TP1B-10",
+      "card_name": "Fiery Islet",
+      "oracle_id": "026f4a4b-eedd-44e1-9d37-ca4fb8d6db98",
+      "stratum": "timing_depletion",
+      "concealed_control": true,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 65,
+      "h_b": 60,
+      "band_a": "60-70",
+      "band_b": "60-70",
+      "same_band": true,
+      "abs_diff": 5,
+      "pair_pass": true,
+      "mechanical_errors_a": [],
+      "mechanical_errors_b": [],
+      "case_status": "PASS"
+    },
+    {
+      "panel_case_id": "TP1B-11",
+      "card_name": "Ketria Triome",
+      "oracle_id": "6bae00e8-06cf-4ac4-a1cc-757e454109fe",
+      "stratum": "timing_depletion",
+      "concealed_control": true,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 70,
+      "h_b": 65,
+      "band_a": "60-70",
+      "band_b": "60-70",
+      "same_band": true,
+      "abs_diff": 5,
+      "pair_pass": true,
+      "mechanical_errors_a": [],
+      "mechanical_errors_b": [],
+      "case_status": "PASS"
+    },
+    {
+      "panel_case_id": "TP1B-12",
+      "card_name": "Hedge Maze",
+      "oracle_id": "ca4b6689-04ee-4227-9bdc-cb5a9590c745",
+      "stratum": "timing_depletion",
+      "concealed_control": false,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 65,
+      "h_b": 65,
+      "band_a": "60-70",
+      "band_b": "60-70",
+      "same_band": true,
+      "abs_diff": 0,
+      "pair_pass": true,
+      "mechanical_errors_a": [],
+      "mechanical_errors_b": [],
+      "case_status": "PASS"
+    }
+  ]
+}

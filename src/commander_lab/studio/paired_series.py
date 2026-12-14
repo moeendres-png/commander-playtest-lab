@@ -432,6 +432,7 @@ def look_interim_view(
         "baseline_only_wins",
         "tied_pairs",
         "sign_test_p_value",
+        "seed_sign_test",
     )
     view: dict[str, object] = {key: snapshot.get(key) for key in keys}
     view["data_class"] = DataClass.SIMULATED_RESULT.value

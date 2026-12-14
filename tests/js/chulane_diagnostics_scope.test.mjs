@@ -522,3 +522,154 @@ test("late acknowledgement cannot acquire authority in a different draft context
     assert.equal(f.pending(), true);
   }
 });
+
+test("exact-list colour coverage explains unknowns without suppressing measured zeroes", async () => {
+  for (const german of [false, true]) {
+    const render = async (mana, complete = true) => {
+      const ui = new Function(diagnostic + "\nreturn StudioChulaneDiagnostics;")();
+      const scope = { kind: "draft", deck_id: "chulane", branch: "main", draft_stamp: "a" };
+      const h = (tag, props, ...children) => ({
+        children, replaceChildren(...items) { this.children = items; },
+      });
+      const text = node => node?.children ? text(node.children)
+        : Array.isArray(node) ? node.map(text).join(" ") : String(node ?? "");
+      let section;
+      ui.mount({ append(el) { section = el; } }, {
+        h, german, scope: () => scope, isCurrent: () => true,
+        api: async () => ({ scope, coverage: { complete }, mana }),
+      });
+      await settle();
+      return text(section);
+    };
+    const mana = {
+      lands_search: 1, lands_search_unknown: 0, modal_land_backs: 0, lands_unknown_colours: 0,
+      land_drops: [{ turn: 1, draws: 8, p_at_least: 0.75 }],
+      colour_requirements: [{ requirement: "G", turns: [{ turn: 1, p_colours_given_lands: null }] }],
+    };
+    const label = german ? "Suchländer: 1" : "Search lands: 1";
+    const note = await render(mana);
+    assert.ok(note.includes(label));
+    assert.match(note, /75 %/);
+    assert.doesNotMatch(note, /T1 |: 0\b/);
+    assert.ok(!(await render(mana, false)).includes(label));
+    const shortDraft = await render({ ...mana, lands: 1, lands_search: 0,
+      land_drops: [{ turn: 1, draws: 8, p_at_least: null }] });
+    assert.match(shortDraft, german ? /kein Ergebnis unter der Mindestland-Bedingung/ : /no conditional result/);
+    const landless = await render({ ...mana, lands: 0, lands_search: 0, modal_land_backs: 1,
+      land_drops: [{ turn: 1, draws: 8, p_at_least: 0 }] });
+    assert.match(landless, german ? /Land-Rückseiten: 1/ : /land backs: 1/);
+    assert.match(landless, german ? /0 %.*Ohne Land-Vorderseiten/ : /0 %.*with no land fronts/);
+    assert.match(await render({ ...mana, unknown_type: 2 }), german ? /Typ: 2/ : /type: 2/);
+    assert.match(await render({ ...mana, lands_search: null, modal_land_backs: 1 }),
+      german ? /Land-Rückseiten: 1/ : /land backs: 1/);
+    mana.colour_requirements[0].turns.push({ turn: 2, p_colours_given_lands: 0 });
+    assert.match(await render(mana), german ? /T1 unbekannt · T2 0 %/ : /T1 unknown · T2 0 %/);
+  }
+});
+
+test("manual same-deck A/B: bind B's hash, reject stale replies, keep private export scoped", async () => {
+  for (const german of [false, true]) {
+    const decks = [
+        { deck_id: "foreign", branches: [{ branch: "no", revision_id: "other" }] },
+        { deck_id: "chulane", branches: [{ branch: "a", revision_id: "chulane@aaaaaaaaaaaaaaaa" },
+          { branch: "b", revision_id: "chulane@bbbbbbbbbbbbbbbb" }] },
+      ];
+    const ui = new Function("state", diagnostic + "\nreturn StudioChulaneDiagnostics;")({ decks });
+    const nodes = [];
+    function h(tag, props, ...children) {
+      const node = {
+        tag, ...props, children: children.flat(),
+        replaceChildren(...items) { this.children = items.flat(); },
+        append(item) { this.children.push(item); },
+        replaceWith(item) { this.replacement = item; },
+        focus() { this.focused = true; },
+      };
+      nodes.push(node);
+      return node;
+    }
+    const current = { kind: "draft", deck_id: "chulane", branch: "main", draft_stamp: "now",
+      revision_id: "chulane@0" };
+    const digest = "b".repeat(64);
+    const pending = [];
+    const api = async (path, method, body) => {
+      assert.equal(path, "/api/chulane-diagnostics");
+      assert.equal(method, "POST");
+      if (!body.compare) return { scope: current, deck_hash: digest };
+      const { compare, ...scope } = body;
+      assert.deepEqual(compare, { ...current, expected_hash: digest });
+      return new Promise((resolve, reject) => pending.push({ resolve, reject, scope, compare }));
+    };
+    ui.mount(h("div", {}), { h, german, api, isCurrent: () => true, scope: () => current });
+    await new Promise(resolve => setImmediate(resolve));
+    const pick = nodes.find(n => n.id === "chulane-baseline");
+    const status = nodes.find(n => n.role === "status");
+    const result = nodes[nodes.indexOf(status) + 1];
+    assert.equal(pick.children.length, 3);
+    const choose = index => { pick.value = pick.children[index].value; return pick.onchange(); };
+    function reply(item, extra = {}) {
+      item.resolve({ scope: item.scope, deck_hash: "a".repeat(64),
+        compare: { scope: item.compare, deck_hash: digest, identical: false,
+          slot_deltas: [{ zone: "main", name: "Forest", quantity_a: 15, quantity_b: 16, delta: 1 }],
+          ...extra } });
+    }
+    const old = choose(1), middle = choose(2), latest = choose(1);
+    reply(pending[2]);
+    await latest;
+    assert.ok(result.children.some(n => n.tag === "button"));
+    pending[1].reject(new Error("stale"));
+    reply(pending[0], { scope: current });
+    await Promise.all([old, middle]);
+    assert.match(status.textContent, /: 1$/);
+    for (const bad of [{ deck_hash: "c".repeat(64) }, { scope: current }, null]) {
+      const request = choose(1);
+      assert.equal(result.children.length, 0);
+      if (bad) reply(pending.at(-1), bad);
+      else pending.at(-1).reject(new Error("409"));
+      await request;
+      assert.match(status.textContent, /unavailable|nicht verfügbar/);
+      assert.equal(result.children.length, 0);
+    }
+    const cancelled = choose(2);
+    await choose(0);
+    reply(pending.at(-1));
+    await cancelled;
+    assert.equal(status.textContent, "");
+    assert.equal(result.children.length, 0);
+  }
+});
+
+test("manual ramp comparison uses the confirmed response only, with no subsequent requests", async () => {
+  for (const german of [false, true]) {
+    const ui = new Function(diagnostic + "\nreturn StudioChulaneDiagnostics;")();
+    const nodes = [];
+    function h(tag, props, ...children) {
+      const node = { tag, ...props, children: children.flat(), replaceChildren(...items) {
+        this.children = items.flat();
+      }, append(item) { this.children.push(item); } };
+      nodes.push(node);
+      return node;
+    }
+    const scope = { kind: "draft", deck_id: "one", branch: "main", draft_stamp: "now" };
+    const source = { name: "One", card_id: "one", oracle_text: "Printed text", available_lower_bound: 1 };
+    const requests = [];
+    const api = async (...args) => {
+      requests.push(args);
+      return { scope, ramp_options: { sources: [source], options: [{ ...source, name: "Two", card_id: "two" }] } };
+    };
+    const root = h("div", {});
+    ui.mount(root, { h, german, api, isCurrent: () => true, scope: () => scope });
+    await new Promise(resolve => setImmediate(resolve));
+    const select = nodes.find(n => n.id === "ramp-available");
+    const result = nodes.find(n => n.children.includes(select) && n.tag === "label");
+    const status = nodes.find(n => n.children.includes(result)).children[1];
+    select.value = "two";
+    select.onchange();
+    assert.match(status.textContent, /Two.*Printed text/);
+    select.value = "";
+    select.onchange();
+    assert.equal(status.textContent, "");
+    assert.deepEqual(requests, [["/api/chulane-diagnostics", "POST", scope]]);
+    ui.invalidate(root.children[0], { h, german });
+    assert.equal(root.children[0].children.length, 2);
+  }
+});

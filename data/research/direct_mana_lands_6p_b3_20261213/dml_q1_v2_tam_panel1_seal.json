@@ -1,0 +1,31 @@
+{
+  "schema_version": "dml-q1-v2-panel-seal-1.0.0",
+  "panel_id": "dml-q1-v2-tam-panel-1",
+  "sealed_date": "2026-12-13",
+  "tracking_issue": "#2108",
+  "status": "SEALED_PRE_UNSEALING",
+  "deck": "TAM",
+  "protocol_sha256": "0c13a027f7a56acc85f219fbb27f08de2c1dd9b4af29109f16ca0c72d05d7c0e",
+  "freeze_commit_sha": "ff223384ddc3b1737f4bbc43bffe35d285010390",
+  "counts": {
+    "cases": 12,
+    "raters": 2
+  },
+  "sealed_raters": {
+    "rater_a": {
+      "status": "SEALED_COMPLETE",
+      "count": 12,
+      "stage1_h_sha256": "b09c6d93246421426c58a6d61f0c2a3a7638355b2feb4f9a998f38f01aa6aee7",
+      "stage2_full_sha256": "abe290ab8afbba044f85901948f1f3672d4c59a0e58772e843e84d725f816229",
+      "prior_knowledge_disclosure": "No prior panel outputs, hidden answer keys, mechanics_facts, usage/price/collection data, or other rater files were accessed; assessment relies solely on the frozen DML-Q1 V2 protocol, the provided Rater A blind input JSON, and general MTG Comprehensive Rules knowledge."
+    },
+    "rater_b": {
+      "status": "SEALED_COMPLETE",
+      "count": 12,
+      "stage1_h_sha256": "10367348939786b6e797d5899b4acf7dcd91d0b28501d68af04a7b09567ab651",
+      "stage2_full_sha256": "12f4657bba6676f575f5bdf2ad6ff11bda8f0f6e4186e316a44584d7a09e2288",
+      "prior_knowledge_disclosure": "General MTG rules and card knowledge only; no prior DML-Q1 ratings, no hidden answer keys, no other rater outputs, and no repository batch/usage/price/simulation files were accessed."
+    }
+  },
+  "note": "Committed prior to unsealing either rater output. Contains status, counts, and SHA-256 receipts only; zero individual H scores."
+}
