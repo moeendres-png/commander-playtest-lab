@@ -12,22 +12,22 @@
   "files": [
     {
       "path": "docs/analysis-reports/evidence-gaps-2248-2254-20261214/README.md",
-      "sha256": "53de0e3cb79a31ced0dd5aade771f081c33218e4b4c9626f13729708cd23af76",
-      "bytes": 7391,
+      "sha256": "c5189009ac7d035da1925da47b26140e4c6c42b57b77fe690ab5656bc61adf51",
+      "bytes": 8038,
       "local_file": false,
       "role": "package_file"
     },
     {
       "path": "docs/analysis-reports/evidence-gaps-2248-2254-20261214/register.jsonl",
-      "sha256": "26749317a3ab9eec1d3487837b1b7e1c14919f4abe423270fec5f9f1c5f8e889",
-      "bytes": 102289,
+      "sha256": "47404b11adebb1cd3505669b9fb2397682f372a897dbfbed89b3ec7a26008bd3",
+      "bytes": 107397,
       "local_file": false,
       "role": "package_file"
     },
     {
       "path": "scripts/analysis/validate_evidence_gaps_2248_2254.py",
-      "sha256": "93576d03f9c650a10616ee2344bbe69702a1b9f866074c681aed5b310253df68",
-      "bytes": 15305,
+      "sha256": "84f8f73868d7b28a4c1c238075aefd3321e480786aafe42463762f6e878f846a",
+      "bytes": 15522,
       "local_file": false,
       "role": "package_file"
     },
@@ -168,6 +168,55 @@
     {
       "id": "draftsim_tam_b3_guide",
       "url": "https://draftsim.com/tam-the-possibility-edh-deck/",
+      "retrieved_on": "2026-12-14",
+      "sha256": null,
+      "content_hash_status": "not_captured_no_raw_copy"
+    },
+    {
+      "id": "deckcheck_chulane_e4lxzizcon",
+      "url": "https://deckcheck.co/app/decklist/e4LxZiZCONYH",
+      "retrieved_on": "2026-12-14",
+      "sha256": null,
+      "content_hash_status": "not_captured_no_raw_copy"
+    },
+    {
+      "id": "themanagrove_chulane_16",
+      "url": "https://themanagrove.com/decks/16",
+      "retrieved_on": "2026-12-14",
+      "sha256": null,
+      "content_hash_status": "not_captured_no_raw_copy"
+    },
+    {
+      "id": "moxgate_chulane_guide",
+      "url": "https://www.moxgate.com/guides/chulane-teller-of-tales-commander/",
+      "retrieved_on": "2026-12-14",
+      "sha256": null,
+      "content_hash_status": "not_captured_no_raw_copy"
+    },
+    {
+      "id": "cedh_db_chulane_midrange",
+      "url": "https://cedh-db.vercel.app/decks/chulane-midrange",
+      "retrieved_on": "2026-12-14",
+      "sha256": null,
+      "content_hash_status": "not_captured_no_raw_copy"
+    },
+    {
+      "id": "draftsim_chulane_guide",
+      "url": "https://draftsim.com/chulane-edh-deck/",
+      "retrieved_on": "2026-12-14",
+      "sha256": null,
+      "content_hash_status": "not_captured_no_raw_copy"
+    },
+    {
+      "id": "tcgplayer_chulane_guide",
+      "url": "https://www.tcgplayer.com/content/article/Commander-MTG-Deck-Guide-Chulane-Teller-of-Tales/864afc85-45c0-4a56-be5e-424176b5172a/",
+      "retrieved_on": "2026-12-14",
+      "sha256": null,
+      "content_hash_status": "not_captured_no_raw_copy"
+    },
+    {
+      "id": "chulane_combo_screen",
+      "url": "https://t-deck.com/card/chulane-teller-of-tales/combos",
       "retrieved_on": "2026-12-14",
       "sha256": null,
       "content_hash_status": "not_captured_no_raw_copy"

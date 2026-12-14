@@ -94,6 +94,16 @@ An incidental combo does not exclude a Chulane list. A forced infinite-loop
 primary plan is outside this cohort. Mechanical feature counts alone do not
 prove that primary plan.
 
+Chulane B4 has credible open landfall/value discovery leads, but still no
+admissible `N >= 20` cohort: Archidekt verified non-combo is 13, so seven
+more equally defined, deduplicated, intent-checked lists would be needed.
+Chulane B5 has no admissible open guide or cohort evidence in this curation;
+Archidekt verified non-combo is 1 and the reviewed cEDH guides/archetype
+lines are loop-primary, so the correct state remains unknown/not collected,
+not weak and not replaceable by B3/B4. Bracketless Chulane guides stay
+guide-only. A combo-screen mirror lists 90 Chulane combos in 25 ways;
+combo presence alone does not prove a loop-primary plan.
+
 ## Card evidence and prices
 
 `register.jsonl` contains cohort rows, deck-lead rows, card-evidence

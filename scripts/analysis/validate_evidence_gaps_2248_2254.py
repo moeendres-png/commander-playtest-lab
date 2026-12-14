@@ -62,6 +62,13 @@ EXPECTED_SOURCE_IDS = {
     "nerdleagues_tam_b4_guide",
     "draftsim_tam_b3_guide",
     "scryfall_card_docs",
+    "deckcheck_chulane_e4lxzizcon",
+    "themanagrove_chulane_16",
+    "moxgate_chulane_guide",
+    "cedh_db_chulane_midrange",
+    "draftsim_chulane_guide",
+    "tcgplayer_chulane_guide",
+    "chulane_combo_screen",
     "cardmarket_price_guide_announcement",
 }
 
