@@ -131,3 +131,37 @@ def test_check_fast_fails_closed_when_lint_step_fails(tmp_path: Path) -> None:
     assert proc.returncode == 1
     assert "[FAIL] mypy src/commander_lab" in proc.stdout
     assert "SUMMARY: FAIL" in proc.stdout
+
+
+def test_check_fast_app_js_routes_to_build_harness(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    app = repo / "src/commander_lab/studio/static/app.js"
+    harness = repo / "tests/unit/test_studio_english_build_2124.py"
+    for path in (app, harness):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+    _init_git_repo(repo)
+    app.write_text("// dependency changed", encoding="utf-8")
+    bin_dir, log = tmp_path / "bin", tmp_path / "calls"
+    stubs = {"ruff": 0, "mypy": 0, "python": 0, "node": 0}
+    env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "CHECK_FAST_BASE": "HEAD"}
+
+    def run() -> subprocess.CompletedProcess[str]:
+        log.write_text("", encoding="utf-8")
+        _write_stubs(bin_dir, stubs, log)
+        return subprocess.run(
+            ["bash", str(SCRIPT)], cwd=repo, env=env, capture_output=True, text=True, check=False
+        )
+
+    assert run().returncode == 0
+    expected = "python -m pytest -q tests/unit/test_studio_english_build_2124.py"
+    assert log.read_text(encoding="utf-8").splitlines()[-2:] == ["node --version", expected]
+    harness.write_text("# also changed", encoding="utf-8")
+    stubs["node"] = 1
+    failed = run()
+    assert failed.returncode == 1
+    assert "[FAIL] Node required for BUILD harness" in failed.stdout
+    assert log.read_text(encoding="utf-8").splitlines()[-1] == expected
+    app.write_text("", encoding="utf-8")
+    harness.write_text("", encoding="utf-8")
+    assert "[NOT_RUN] pytest" in run().stdout
