@@ -31,7 +31,7 @@
       "decision": "bestätigt",
       "verified_at": "2026-12-14",
       "evidence_summary": "lf=6, rmp=9, drw=19, cr=24, lands=35, top_tribe=Elf:6, extra_turn_loop=False",
-      "rationale": "ramp/landfall/CA verified (lf=6, rmp=9, drw=19, cr=25)"
+      "rationale": "ramp/landfall/CA verified (lf=6, rmp=9, drw=19, cr=24)"
     },
     {
       "source": "chulane_archidekt",
@@ -261,7 +261,7 @@
       "decision": "bestätigt",
       "verified_at": "2026-12-14",
       "evidence_summary": "lf=9, rmp=11, drw=14, cr=45, lands=40, top_tribe=Human:16, extra_turn_loop=False",
-      "rationale": "ramp/landfall/CA verified (lf=9, rmp=11, drw=14, cr=46)"
+      "rationale": "ramp/landfall/CA verified (lf=9, rmp=11, drw=14, cr=45)"
     },
     {
       "source": "chulane_archidekt",
@@ -281,7 +281,7 @@
       "decision": "unklar",
       "verified_at": "2026-12-14",
       "evidence_summary": "lf=0, rmp=8, drw=16, cr=22, lands=37, top_tribe=God:6, extra_turn_loop=False",
-      "rationale": "borderline plan signals (lf=0, rmp=8, drw=16, cr=23)"
+      "rationale": "borderline plan signals (lf=0, rmp=8, drw=16, cr=22)"
     },
     {
       "source": "chulane_archidekt",
@@ -501,7 +501,7 @@
       "decision": "bestätigt",
       "verified_at": "2026-12-14",
       "evidence_summary": "lf=17, rmp=10, drw=10, cr=48, lands=39, top_tribe=Human:11, extra_turn_loop=False",
-      "rationale": "ramp/landfall/CA verified (lf=17, rmp=10, drw=10, cr=49)"
+      "rationale": "ramp/landfall/CA verified (lf=17, rmp=10, drw=10, cr=48)"
     },
     {
       "source": "chulane_archidekt",
@@ -711,7 +711,7 @@
       "decision": "bestätigt",
       "verified_at": "2026-12-14",
       "evidence_summary": "lf=2, rmp=11, drw=10, cr=25, lands=41, top_tribe=Human:19, extra_turn_loop=False",
-      "rationale": "ramp/CA verified (lf=2, rmp=11, drw=10, cr=26)"
+      "rationale": "ramp/CA verified (lf=2, rmp=11, drw=10, cr=25)"
     },
     {
       "source": "chulane_archidekt",
@@ -811,7 +811,7 @@
       "decision": "ausgeschlossen",
       "verified_at": "2026-12-14",
       "evidence_summary": "lf=19, rmp=16, drw=10, cr=27, lands=37, top_tribe=Druid:7, extra_turn_loop=False",
-      "rationale": "infinite/self-mill combo: Kodama+BounceLand+LandfallToken, RetreatCoralhelm+LandTapper+BounceLand"
+      "rationale": "infinite/self-mill combo: Kodama + BounceLand + Landfall permanent-generator, RetreatCoralhelm+LandTapper+BounceLand"
     },
     {
       "source": "chulane_archidekt",
@@ -871,7 +871,7 @@
       "decision": "ausgeschlossen",
       "verified_at": "2026-12-14",
       "evidence_summary": "lf=3, rmp=15, drw=9, cr=44, lands=37, top_tribe=Druid:24, extra_turn_loop=False",
-      "rationale": "infinite/self-mill combo: Kodama+BounceLand+LandfallToken"
+      "rationale": "infinite/self-mill combo: Kodama + BounceLand + Landfall permanent-generator"
     },
     {
       "source": "chulane_archidekt",
@@ -881,7 +881,7 @@
       "decision": "ausgeschlossen",
       "verified_at": "2026-12-14",
       "evidence_summary": "lf=15, rmp=9, drw=8, cr=34, lands=37, top_tribe=Human:6, extra_turn_loop=False",
-      "rationale": "infinite/self-mill combo: Kodama+BounceLand+LandfallToken"
+      "rationale": "infinite/self-mill combo: Kodama + BounceLand + Landfall permanent-generator"
     },
     {
       "source": "chulane_archidekt",
@@ -1021,7 +1021,7 @@
       "decision": "ausgeschlossen",
       "verified_at": "2026-12-14",
       "evidence_summary": "lf=13, rmp=15, drw=9, cr=38, lands=38, top_tribe=Elf:9, extra_turn_loop=False",
-      "rationale": "infinite/self-mill combo: Kodama+BounceLand+LandfallToken, RetreatCoralhelm+LandTapper+BounceLand"
+      "rationale": "infinite/self-mill combo: Kodama + BounceLand + Landfall permanent-generator, RetreatCoralhelm+LandTapper+BounceLand"
     },
     {
       "source": "chulane_edhrec_corpus",
@@ -1191,7 +1191,7 @@
       "decision": "bestätigt",
       "verified_at": "2026-12-14",
       "evidence_summary": "lf=4, rmp=7, drw=8, cr=51, lands=36, top_tribe=Elf:8, extra_turn_loop=False",
-      "rationale": "ramp/landfall/CA verified (lf=4, rmp=7, drw=8, cr=52)"
+      "rationale": "ramp/landfall/CA verified (lf=4, rmp=7, drw=8, cr=51)"
     },
     {
       "source": "chulane_edhrec_corpus",
@@ -1291,7 +1291,7 @@
       "decision": "bestätigt",
       "verified_at": "2026-12-14",
       "evidence_summary": "lf=6, rmp=9, drw=19, cr=24, lands=35, top_tribe=Elf:6, extra_turn_loop=False",
-      "rationale": "ramp/landfall/CA verified (lf=6, rmp=9, drw=19, cr=25)"
+      "rationale": "ramp/landfall/CA verified (lf=6, rmp=9, drw=19, cr=24)"
     },
     {
       "source": "chulane_edhrec_corpus",
@@ -1341,7 +1341,7 @@
       "decision": "ausgeschlossen",
       "verified_at": "2026-12-14",
       "evidence_summary": "lf=3, rmp=15, drw=9, cr=44, lands=37, top_tribe=Druid:24, extra_turn_loop=False",
-      "rationale": "infinite/self-mill combo: Kodama+BounceLand+LandfallToken"
+      "rationale": "infinite/self-mill combo: Kodama + BounceLand + Landfall permanent-generator"
     },
     {
       "source": "chulane_edhrec_corpus",
@@ -1601,7 +1601,7 @@
       "decision": "bestätigt",
       "verified_at": "2026-12-14",
       "evidence_summary": "pw=17, payoffs=24, cr=13, lands=36, ext_combos=[]",
-      "rationale": "pw=17, payoffs=24, cr=16, no ext combo"
+      "rationale": "pw=17, payoffs=24, cr=13, no ext combo (3 flip-walkers counted in pw only)"
     },
     {
       "source": "tam_archidekt",
@@ -2261,7 +2261,7 @@
       "decision": "gemischt",
       "verified_at": "2026-12-14",
       "evidence_summary": "pw=20, payoffs=18, cr=20, lands=36, ext_combos=[]",
-      "rationale": "high cr=21 (>20) alongside pw=20"
+      "rationale": "borderline creature-heavy build (cr=20 non-PW creatures plus 1 flip-walker alongside pw=20)"
     },
     {
       "source": "tam_archidekt",

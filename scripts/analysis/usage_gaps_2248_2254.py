@@ -582,7 +582,7 @@ def screen_chulane_heuristic_hints(
         and (names & CHULANE_BOUNCE_LANDS)
         and (names & CHULANE_LANDFALL_TOKENS)
     ):
-        combo_line_hints.append("Kodama+BounceLand+LandfallToken")
+        combo_line_hints.append("Kodama + BounceLand + Landfall permanent-generator")
     if (
         "Retreat to Coralhelm" in names
         and (names & CHULANE_LAND_TAPPERS)

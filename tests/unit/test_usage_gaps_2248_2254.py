@@ -439,3 +439,26 @@ def test_heuristic_hints_no_single_card_auto_exclusion_and_ledger_fail_closed() 
         et_hints,
     )
     assert cls_drift == "unklar"
+
+
+def test_committed_decision_ledger_passes_plan_ledger_audit() -> None:
+    """Committed deck_plan_decisions_2248_2254.json must pass plan_ledger_audit_2248."""
+    import json as json_mod
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    repo = Path(__file__).resolve().parents[2]
+    ledger_path = repo / "data/research/deck_plan_decisions_2248_2254.json"
+    audit_script = repo / "scripts/analysis/plan_ledger_audit_2248.py"
+    proc = subprocess.run(
+        [sys.executable, str(audit_script)],
+        input=ledger_path.read_text(encoding="utf-8"),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, f"plan_ledger_audit_2248 failed: {proc.stdout} {proc.stderr}"
+    report = json_mod.loads(proc.stdout)
+    assert report["rows"] == 245
+    assert report["findings"] == []
