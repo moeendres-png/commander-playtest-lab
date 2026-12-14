@@ -153,3 +153,18 @@ test('a combined file is strictly length- and digest-bound', async () => {
   await assert.rejects(core.readBundle({ size: bytes.length, arrayBuffer: async () => bytes.buffer }), /SHA-256/);
   assert.ok(bytes.every(value => value === 0));
 });
+
+test('only fixed ideas select an unambiguous pair under the right commander', () => {
+  const tam = ['Arcane Signet', 'Farseek'].map(name => ({ deck: 'tam', name }));
+  const chulane = ['Lotus Cobra', 'Tireless Provisioner'].map(name => ({ deck: 'chulane', name }));
+  const bundle = { tam, chulane };
+  for (const deck of ['tam', 'chulane']) {
+    assert.deepEqual(core.sourcePair('#idea-' + deck, bundle), { deck, rows: bundle[deck] });
+  }
+  for (const fragment of ['', '#count', '#idea-tam&extra', '#__proto__']) {
+    assert.equal(core.sourcePair(fragment, bundle), null);
+  }
+  for (const invalid of [[], [tam[0]], [...tam, tam[0]], [tam[0], { ...tam[1], deck: 'chulane' }]]) {
+    assert.deepEqual(core.sourcePair('#idea-tam', { tam: invalid }), { deck: 'tam', rows: [] });
+  }
+});
