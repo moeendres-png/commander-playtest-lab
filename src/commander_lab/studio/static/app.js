@@ -1403,11 +1403,11 @@ function layerCommand(key) {
   const layer = state.layers && state.layers.layers.find((item) => item.key === key);
   return layer ? layer.command : null;
 }
-// Without source decks there is no frequency, so no list may look like a ranking.
+// No ranking for the current selection; card-level observations are independent.
 function emptyDecks(what) {
   const command = layerCommand("decklists");
-  return h("div", { class: "empty", id: "no-decks" }, h("b", {}, `${what}${buildCopy(": no source decks available", ": keine Quelldecks vorhanden")}`),
-    `${buildCopy("No source decks are saved for ", "Für ")}${StudioCommander.shortName(COMMANDER)}${buildCopy(". Without deck lists there are no usage counts, and sorting names would not be a ranking.", " sind keine Quelldecks gespeichert. Ohne sie gibt es keine Häufigkeit, und eine Liste nach Namen wäre kein Ranking. Es fehlen die Decklisten.")}`,
+  return h("div", { class: "empty", id: "no-decks" }, h("b", {}, `${what}${buildCopy(": no comparison available", ": kein Vergleich möglich")}`),
+    `${StudioCommander.shortName(COMMANDER)}: ${buildCopy("No deck lists to count for this selection. This does not mean a card is never played. Check “Usage by source” in the card details for separate observations, if available.", "Für diese Auswahl sind keine Decklisten auswertbar. Das heißt nicht, dass eine Karte nie gespielt wird. Einzelne Belege findest du, falls vorhanden, im Kartendetail unter „Nutzung nach Quelle“.")}`,
     command ? h("div", {}, h("code", { class: "cmd" }, command)) : null);
 }
 function sourceDecks() {
