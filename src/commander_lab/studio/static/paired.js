@@ -283,6 +283,8 @@ function pairedVerdictInfo(res, mode) {
     return ["bad", threshold === 0 ? "Entschieden: Variante B liegt nicht über Basis A" : `Entschieden: Frage ${question} mit nein beantwortet`];
   }
   if (res.status === "NOT_DECIDED") {
+    if (PAIRED_BLOCKER_WORDS[res.stop_reason]) return ["warn", "Kein Entscheid wegen Zensierung"];
+    if (res.stop_reason !== "BUDGET_EXHAUSTED") return ["warn", "Nicht entschieden"];
     return ["warn", threshold === 0 ? "Budget erschöpft: kein eindeutiger Unterschied" : `Budget erschöpft: Frage ${question} nicht entschieden`];
   }
   return ["warn", "Keine auswertbaren Paare"];
@@ -385,21 +387,18 @@ function pairedTruthBadge(summary, isPartial) {
   if (summary.status === "NO_PAIRS") {
     return ["warn", "Keine auswertbaren Paare (0 Paare · keine Aussage möglich)"];
   }
+  if (PAIRED_BLOCKER_WORDS[summary.stop_reason]) return ["warn", "Zensierung sperrt den Entscheid"];
+  const threshold = pairedThresholdPp(summary);
+  const question = `Frage „größer als ${StudioUI.num(threshold, 1)} pp?“`;
   if (summary.status === "DECIDED" && summary.answer === "ABOVE") {
-    const threshold = pairedThresholdPp(summary);
     return threshold === 0
-      ? ["good", "Hinweis auf echten Unterschied (B > A · Look-Intervall schließt Schwelle aus)"]
-      : ["good", `Frage „größer als ${StudioUI.num(threshold, 1)} pp?“ mit ja beantwortet (Look-Intervall ganz über der Schwelle, nicht „B > A“)`];
+      ? ["good", "Hinweis auf echten Unterschied (B > A)"]
+      : ["good", `${question} mit ja beantwortet (nicht „B > A“)`];
   }
   if (summary.status === "DECIDED" && summary.answer === "NOT_ABOVE") {
-    const threshold = pairedThresholdPp(summary);
-    return threshold === 0
-      ? ["bad", "Kein ausreichender Vorteil für B (B nicht über A · Look-Intervall)"]
-      : ["bad", `Kein ausreichender Vorteil für B (Frage „größer als ${StudioUI.num(threshold, 1)} pp?“ mit nein beantwortet · Look-Intervall nicht über der Schwelle)`];
+    return ["bad", `Kein ausreichender Vorteil für B (${threshold === 0 ? "B nicht über A" : question + " mit nein beantwortet"})`];
   }
-  return ["warn", pairedThresholdPp(summary) === 0
-    ? "Zufall nicht ausgeschlossen (Look-Intervall umfasst Schwelle · kein eindeutiger Unterschied)"
-    : "Frage nicht entschieden (Look-Intervall umfasst die Schwelle)"];
+  return ["warn", threshold === 0 ? "Zufall nicht ausgeschlossen" : "Frage nicht entschieden"];
 }
 
 // BEGIN paired-interim
@@ -450,14 +449,35 @@ function pairedPartialTitle(view) {
 
 // Delta B - A with the interval of the look at its stated level. No interval (no spread between the
 // seeds, or fewer than two seeds): the text says so; "kein Intervall" is not an interval [0; 0].
+function pairedHasInterval(view) {
+  const ci = view.decision_ci_pp;
+  return Array.isArray(ci) && ci.length === 2 && ci.every(Number.isFinite) && ci[0] <= ci[1];
+}
+
+function pairedSignProbability(p) {
+  if (!Number.isFinite(p) || p < 0 || p > 1) return "p = unbekannt";
+  // Rounded legacy pair p values may be stored as zero.
+  return p < 0.000001 ? "p < 0,000001" : `p = ${StudioUI.numFlex(p, 6)}`;
+}
+
+function pairedSeedEvidence(view) {
+  const test = view.seed_sign_test;
+  if (!test || !Number.isSafeInteger(test.completed) || test.completed < 2 ||
+      !Number.isSafeInteger(test.discordant) || test.discordant < 0 || test.discordant > test.completed ||
+      !Number.isFinite(test.p_value) || test.p_value < 0 || test.p_value > 1) {
+    return "Entscheidungsverfahren unbekannt";
+  }
+  return `Seed-Vorzeichentest: ${pairedNum(test.discordant)}/${pairedNum(test.completed)} ausgewertete Seeds diskordant; ${pairedSignProbability(test.p_value)}`;
+}
+
 function pairedLookDeltaText(view) {
   if (!pairedKnown(view.pairs_completed) || Number(view.pairs_completed) < 1) {
     return "Delta (B − A): unbekannt (noch kein Paar abgeschlossen).";
   }
   const ci = view.decision_ci_pp;
-  const interval = Array.isArray(ci) && ci.length === 2 && pairedKnown(ci[0]) && pairedKnown(ci[1])
+  const interval = pairedHasInterval(view)
     ? `Look-Intervall [${fmtPp(ci[0])}; ${fmtPp(ci[1])}] bei ${pairedLevelText(view)}`
-    : `kein Look-Intervall (zu wenige Seeds oder keine Streuung zwischen den Seeds: dann entscheidet bei ${pairedLevelText(view)} nur der Vorzeichentest über die Seeds)`;
+    : `kein Look-Intervall · ${pairedSeedEvidence(view)} · ${pairedLevelText(view)}`;
   return `Delta (B − A): ${pairedPpText(view.difference_pp)} · ${interval}`;
 }
 
@@ -473,7 +493,7 @@ function pairedLookSignText(view) {
   const b = view.variant_only_wins;
   const a = view.baseline_only_wins;
   const discordant = pairedKnown(b) && pairedKnown(a) ? Number(b) + Number(a) : null;
-  return `Vorzeichentest: B besser in ${pairedNum(b)}, A besser in ${pairedNum(a)}, gleich in ${pairedNum(view.tied_pairs)} Paaren; diskordante Paare ${pairedNum(discordant)}/${pairedNum(view.pairs_completed)}; exaktes p = ${pairedKnown(view.sign_test_p_value) ? StudioUI.numFlex(view.sign_test_p_value, 6) : "unbekannt"}.`;
+  return `Paar-Vorzeichentest (nur beschreibend): B besser in ${pairedNum(b)}, A besser in ${pairedNum(a)}, gleich in ${pairedNum(view.tied_pairs)} Paaren; diskordante Paare ${pairedNum(discordant)}/${pairedNum(view.pairs_completed)}; ${pairedSignProbability(view.sign_test_p_value)}.`;
 }
 
 const PAIRED_BLOCKER_WORDS = {
@@ -516,10 +536,25 @@ function pairedChanceLine(res, kind) {
   }
   const level = pairedLevelText(res);
   const threshold = pairedThresholdPp(res);
-  const stopCensoring = res.status === "NOT_DECIDED" && res.stop_reason !== "BUDGET_EXHAUSTED";
+  const stopCensoring = PAIRED_BLOCKER_WORDS[res.stop_reason];
   if (stopCensoring) {
     const why = PAIRED_BLOCKER_WORDS[res.stop_reason] || String(res.stop_reason || "unbekannt");
     return `${label}nicht beurteilbar: die Serie endete ohne Entscheid wegen Zensierung (${why}), nicht mit einem ausgeschöpften Budget.`;
+  }
+  if (res.status === "NOT_DECIDED" && res.stop_reason !== "BUDGET_EXHAUSTED") {
+    return `${label}nicht entschieden; Stoppgrund unbekannt.`;
+  }
+  if (!pairedHasInterval(res)) {
+    const evidence = pairedSeedEvidence(res);
+    const answer = res.status === "DECIDED" ? res.answer : null;
+    if (threshold !== 0) {
+      const result = answer === "ABOVE" ? "ja" : answer === "NOT_ABOVE" ? "nein" : "nicht entschieden";
+      return `${label}Frage „größer als ${StudioUI.num(threshold, 1)} pp?“: ${result}. ${evidence} · ${level}.`;
+    }
+    const result = answer === "ABOVE" ? "Hinweis auf einen echten Unterschied (B > A)"
+      : answer === "NOT_ABOVE" ? "B liegt nicht über A; das heißt nicht, dass B schlechter ist"
+      : "nicht entschieden";
+    return `${label}${result}. ${evidence} · ${level}.`;
   }
   if (threshold !== 0) {
     // The question was "B greater than A by more than x pp": no statement about chance versus 0.
@@ -956,15 +991,15 @@ function renderPairedMonitor(h, job, deps) {
         : job.status === "cancelled"
           ? "Abgebrochen"
           : "Fehlgeschlagen";
-  const maxPairs = Math.max(1, Number(job.budget_pairs) || 1);
-  const donePairs = Number(job.pairs_attempted) || 0;
-  const pct = Math.min(100, Math.round((donePairs / maxPairs) * 100));
+  const maxPairs = Number.isSafeInteger(job.budget_pairs) && job.budget_pairs > 0 ? job.budget_pairs : null;
+  const donePairs = Number.isSafeInteger(job.pairs_attempted) && job.pairs_attempted >= 0 ? job.pairs_attempted : null;
+  const pct = donePairs === null || maxPairs === null ? null : Math.min(100, Math.round((donePairs / maxPairs) * 100));
 
   const monitor = h("div", { class: "sim-monitor" },
     h("div", { class: "sim-monitor-head" },
-      h("b", {}, `Paar-Serie „${job.pod}“ (${job.series_id}): ${StudioUI.num(donePairs, 0)} / ${StudioUI.num(maxPairs, 0)} Paare (${StudioUI.num(pct, 0)} %)`),
+      h("b", {}, `Paar-Serie „${job.pod}“ (${job.series_id}): ${pairedNum(donePairs)} / ${pairedNum(maxPairs)} Paare versucht (${pairedNum(pct)} %)`),
       h("span", { class: "pill " + (isRunning || isInterrupted ? "warn" : job.status === "completed" ? "good" : "bad") }, statusText)),
-    h("progress", { value: donePairs, max: maxPairs }),
+    h("progress", pct === null ? {} : { value: donePairs, max: maxPairs }),
     h("p", { class: "note note-compact" }, seriesPlayedText(job.games_played, job.games_planned_max, null, true, isRunning)),
     h("p", { class: "note note-compact" }, `Basis (A): ${job.base_ref} · Variante (B): ${job.variant_ref}`),
     h("p", { class: "note note-compact", id: "paired-monitor-table" }, pairedMonitorTableText(job)),
@@ -1114,9 +1149,6 @@ function renderPairedMonitor(h, job, deps) {
     const truthFlag = pairedTruthBadge(res, Boolean(job.summary_partial));
     const bridgeSha = (res.bridge_jar_sha256s && res.bridge_jar_sha256s[0]) || job.bridge_jar_sha256 || null;
     const epochLabel = res.covered_by_sealed_epoch ? "versiegelt" : ((res.bridge_qualification_states || qualStates).join(", ") || "nicht versiegelt");
-    const pVal = res.sign_test_p_value !== null && res.sign_test_p_value !== undefined
-      ? StudioUI.num(res.sign_test_p_value, 4)
-      : "–";
     const sumBox = h("div", { class: "sim-summary paired-ab-card", id: "paired-ab-card" },
       h("div", { class: "sim-monitor-head" },
         h("h4", { class: "mt-0" }, descriptiveMethod ? "Paired result (A vs. B)" : "Sequentielles Paar-Ergebnis (A vs. B)"),
@@ -1137,13 +1169,13 @@ function renderPairedMonitor(h, job, deps) {
         h("div", {}, h("span", { class: "muted" }, "Varianten-Siegrate (B): "), h("b", {}, fmtRatePct(res.variant_rate))),
         h("div", {}, h("span", { class: "muted" }, "Differenz (B − A): "), h("b", {}, fmtPp(res.difference_pp))),
         h("div", {}, h("span", { class: "muted" }, "95 %-CI (Cluster): "), h("b", {}, fmtCiPp(res.difference_ci95_pp))),
-        descriptiveMethod ? null : h("div", {}, h("span", { class: "muted" }, `Look-CI (${res.decision_level_pct !== null && res.decision_level_pct !== undefined ? StudioUI.numFlex(res.decision_level_pct, 4) : "–"} %): `), h("b", {}, fmtCiPp(res.decision_ci_pp))),
-        descriptiveMethod ? null : h("div", {}, h("span", { class: "muted" }, "Sign-Test p / Diskordant: "), h("b", {}, `${pVal} (${StudioUI.num(res.variant_only_wins, 0)}B : ${StudioUI.num(res.baseline_only_wins, 0)}A · ${StudioUI.num(res.tied_pairs, 0)} gleich)`)),
+        descriptiveMethod || !pairedHasInterval(res) ? null : h("div", {}, h("span", { class: "muted" }, `Look-CI (${res.decision_level_pct !== null && res.decision_level_pct !== undefined ? StudioUI.numFlex(res.decision_level_pct, 4) : "–"} %): `), h("b", {}, fmtCiPp(res.decision_ci_pp))),
+        descriptiveMethod ? null : h("div", {}, pairedLookSignText(res)),
         h("div", {}, h("span", { class: "muted" }, "Paare fertig / zensiert: "), h("b", {}, `${StudioUI.num(res.pairs_completed, 0)} / ${StudioUI.num(res.pairs_censored, 0)}`)),
         res.baseline_reuse && res.baseline_reuse.reused_count > 0
           ? h("div", {}, h("span", { class: "muted" }, "Basis-Wiederverwendung (#1589): "), h("b", {}, `${StudioUI.num(res.baseline_reuse.reused_count, 0)} / ${StudioUI.num(res.baseline_reuse.total_base_games, 0)} übernommen · Gegenprobe ${StudioUI.num(res.baseline_reuse.spot_checks_verified, 0)} / ${StudioUI.num(res.baseline_reuse.spot_checks_planned ?? res.baseline_reuse.spot_checks_verified, 0)} identisch`))
           : null,
-        h("div", { title: "Paarung spart Partien nur, wenn der gemessene Anteil deutlich unter dem Wert unabhängiger Partien liegt." }, h("span", { class: "muted" }, "Diskordante Paare (gemessen / unabhängig erwartet): "), h("b", {}, `${StudioUI.num((res.variant_only_wins ?? 0) + (res.baseline_only_wins ?? 0), 0)}/${StudioUI.num(res.pairs_completed ?? 0, 0)} = ${fmtShare(res.discordant_share)} / ${fmtShare(res.discordant_share_if_independent)}`)),
+        h("div", { title: "Paarung spart Partien nur, wenn der gemessene Anteil deutlich unter dem Wert unabhängiger Partien liegt." }, h("span", { class: "muted" }, "Diskordante Paare (gemessen / unabhängig erwartet): "), h("b", {}, `${pairedNum(pairedKnown(res.variant_only_wins) && pairedKnown(res.baseline_only_wins) ? Number(res.variant_only_wins) + Number(res.baseline_only_wins) : null)}/${pairedNum(res.pairs_completed)} = ${fmtShare(res.discordant_share)} / ${fmtShare(res.discordant_share_if_independent)}`)),
         h("div", {}, h("span", { class: "muted" }, "Bibliotheksplätze: "), h("b", {}, pairedAlignmentText(job.slot_alignment))),
         h("div", {}, h("span", { class: "muted" }, "Seeds: "), h("b", {}, job.seed_plan && job.seed_plan.first_seed !== null && job.seed_plan.first_seed !== undefined ? `${job.seed_plan.first_seed} bis ${job.seed_plan.last_seed} (fortlaufend)` : "unbekannt")),
         h("div", {}, h("span", { class: "muted" }, "Bridge-JAR: "), h("code", { title: bridgeSha || "" }, bridgeSha ? String(bridgeSha).slice(0, 12) : "–")),
@@ -1590,16 +1622,17 @@ function renderControlArmsBuilder(h, opts) {
       : null);
 }
 
-function progressStateLabel(res, pairsDone, budget) {
+function progressStateLabel(res) {
   const r = res || {};
+  if (PAIRED_BLOCKER_WORDS[r.stop_reason]) return "NOT_DECIDED (Zensierung)";
   if (r.status === "DECIDED") {
-    if (r.answer === "ABOVE" || Number(r.difference_pp) > 0) return "beantwortet: B besser";
-    return "beantwortet: A besser";
+    if (r.answer === "ABOVE" && pairedThresholdPp(r) === 0) return "beantwortet: B besser";
+    return pairedVerdictInfo(r, "decide")[1];
   }
-  if (r.stop_reason === "BUDGET_EXHAUSTED" || r.status === "NOT_DECIDED" || (budget > 0 && pairsDone >= budget)) {
+  if (r.stop_reason === "BUDGET_EXHAUSTED") {
     return "NOT_DECIDED (Budget erreicht)";
   }
-  return "offen";
+  return r.status === "NOT_DECIDED" ? "NOT_DECIDED" : "offen";
 }
 
 function renderPairedProgressCurve(h, points, opts) {
@@ -1607,7 +1640,7 @@ function renderPairedProgressCurve(h, points, opts) {
   const pts = Array.isArray(points) ? points.filter((p) => p && typeof p.pair === "number" && typeof p.difference_pp === "number") : [];
   const budget = Math.max(1, Number(cfg.pairsBudget) || (pts.length ? pts[pts.length - 1].pair : 1));
   const done = Number.isFinite(Number(cfg.pairsDone)) ? Number(cfg.pairsDone) : (pts.length ? pts[pts.length - 1].pair : 0);
-  const stateLabel = cfg.descriptive ? "Descriptive" : progressStateLabel(cfg.result, done, budget);
+  const stateLabel = cfg.descriptive ? "Descriptive" : progressStateLabel(cfg.result);
   const threshold = Number(cfg.thresholdPp) || 0;
   const w = 360;
   const height = 110;
@@ -1656,8 +1689,9 @@ function formatStopAndNotDecidedSummary(summary) {
     };
   }
   return {
-    title: "NOT_DECIDED (Budget erreicht)",
-    note: `Effekte unter ${mdeStr} waren mit diesem Budget nicht nachweisbar`,
+    title: progressStateLabel(s),
+    note: PAIRED_BLOCKER_WORDS[s.stop_reason] || (s.stop_reason === "BUDGET_EXHAUSTED"
+      ? `Effekte unter ${mdeStr} waren mit diesem Budget nicht nachweisbar` : "Stoppgrund unbekannt"),
     historyBadge: "NOT_DECIDED",
     countsText: `${n} / ${budget} Paare (${censored} zensiert)`,
     ciText: Array.isArray(s.difference_ci95_pp) && s.difference_ci95_pp.length === 2
