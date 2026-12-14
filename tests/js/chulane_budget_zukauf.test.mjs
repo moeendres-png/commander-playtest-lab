@@ -1,0 +1,60 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import StudioWishlist from "../../src/commander_lab/studio/static/wishlist.js";
+
+test("chulaneBudgetAllowed allows only Chulane with includeUnowned === true", () => {
+  assert.equal(StudioWishlist.chulaneBudgetAllowed("Chulane, Teller of Tales", true), true);
+  assert.equal(StudioWishlist.chulaneBudgetAllowed("Chulane, Teller of Tales", false), false);
+  assert.equal(StudioWishlist.chulaneBudgetAllowed("Tam, the Possibility", true), false);
+  assert.equal(StudioWishlist.chulaneBudgetAllowed("Chulane, Teller of Tales", "true"), false);
+  assert.equal(StudioWishlist.tamPricesAllowed("Chulane, Teller of Tales", true), false);
+});
+
+test("chulaneBudgetCapCents enforces 5 EUR creatures and 2 EUR non-creatures, unknown -> null", () => {
+  assert.equal(StudioWishlist.chulaneBudgetCapCents("Creature — Elf Scout"), 500);
+  assert.equal(StudioWishlist.chulaneBudgetCapCents("Artifact Creature — Construct"), 500);
+  assert.equal(StudioWishlist.chulaneBudgetCapCents("Sorcery"), 200);
+  assert.equal(StudioWishlist.chulaneBudgetCapCents("Land"), 200);
+  assert.equal(StudioWishlist.chulaneBudgetCapCents(""), null);
+  assert.equal(StudioWishlist.chulaneBudgetCapCents(null), null);
+});
+
+test("filterChulaneBudget hides over-cap, unknown, stale, owned and absent rows separately", () => {
+  const missing = [
+    { card_id: "c_ok", name: "Elf", missing: 1 },
+    { card_id: "c_over", name: "Big Elf", missing: 1 },
+    { card_id: "s_ok", name: "Ramp", missing: 1 },
+    { card_id: "s_over", name: "Pricey Instant", missing: 1 },
+    { card_id: "unk", name: "Unknown Card", missing: 1 },
+    { card_id: "owned", name: "Owned Card", missing: 1 },
+  ];
+  const freshAnswer = {
+    snapshot: { bulk_date: "2026-12-10", stale: false },
+    guide_snapshot: null,
+    cards: [
+      { card_id: "c_ok", status: "value", eur_cents: 500, finish: "nonfoil", printing: "MH2 1", type_line: "Creature — Elf", budget_cap_cents: 500 },
+      { card_id: "c_over", status: "value", eur_cents: 501, finish: "nonfoil", printing: "MH2 2", type_line: "Creature — Elf", budget_cap_cents: 500 },
+      { card_id: "s_ok", status: "value", eur_cents: 200, finish: "nonfoil", printing: "CMR 1", type_line: "Sorcery", budget_cap_cents: 200 },
+      { card_id: "s_over", status: "value", eur_cents: 201, finish: "foil", printing: "CMR 2", type_line: "Instant", budget_cap_cents: 200 },
+      { card_id: "unk", status: "unknown", type_line: "Creature — Beast", budget_cap_cents: 500 },
+      { card_id: "owned", status: "owned" },
+    ],
+  };
+  const rows = StudioWishlist.chulanePurchaseRows(missing, freshAnswer);
+  const filtered = StudioWishlist.filterChulaneBudget(rows, true);
+  assert.deepEqual(filtered.rows.map((r) => r.card_id), ["c_ok", "s_ok"]);
+  assert.equal(filtered.hiddenOver, 2);
+  assert.equal(filtered.hiddenUnknown, 1);
+  assert.equal(filtered.hiddenOwned, 1);
+  assert.equal(filtered.hiddenAbsent, 0);
+
+  // Stale Scryfall snapshot (> 14 days) hides approximations as unknown, never free
+  const staleRows = StudioWishlist.chulanePurchaseRows(missing, {
+    ...freshAnswer,
+    snapshot: { bulk_date: "2026-11-01", stale: true },
+  });
+  const staleFiltered = StudioWishlist.filterChulaneBudget(staleRows, true);
+  assert.equal(staleFiltered.rows.length, 0);
+  assert.equal(staleFiltered.hiddenUnknown, 5);
+  assert.equal(staleFiltered.hiddenOwned, 1);
+});
