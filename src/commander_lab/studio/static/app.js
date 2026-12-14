@@ -318,17 +318,26 @@ function unownedReasonsText(card) {
   if (!card || !Array.isArray(card.selected_by) || !card.selected_by.length) return "";
   return card.selected_by.map((key) => UNOWNED_REASON_LABELS[key] || key).join(", ");
 }
+// Catalog rows have synthetic zero counts so the pool can plan purchases.
+// They do not establish that the user owns zero copies.
+function missingInventoryNote(card) {
+  return card.in_collection === false
+    ? buildCopy("No matching collection entry. Ownership unknown.", "Kein passender Sammlungseintrag. Besitz unbekannt.")
+    : "";
+}
+function collectionNote(card) {
+  return missingInventoryNote(card) || buildCopy(`Collection: ${buildNum(card.owned, 0)} owned, ${buildNum(card.available, 0)} available`, `Sammlung: ${buildNum(card.owned, 0)} im Besitz, ${buildNum(card.available, 0)} frei`) + (card.reserved ? buildCopy(`, ${buildNum(card.reserved, 0)} reserved`, `, ${buildNum(card.reserved, 0)} reserviert`) : "");
+}
 function wishlistBadge(card) {
   if (typeof StudioWishlist === "undefined" || !StudioWishlist.isUnowned(card)) return null;
   const reasons = unownedReasonsText(card);
-  return h(
-    "span",
-    {
-      class: "pill warn",
-      title: reasons ? `${buildCopy("Purchase selection: ", "Zukauf-Auswahl: ")}${reasons}` : buildCopy("Not owned (purchase candidate)", "Nicht im Besitz (Zukauf-Kandidat)"),
-    },
-    reasons ? `${buildCopy("Purchase candidate (0 owned) · ", "Zukauf (0 im Besitz) · ")}${reasons}` : buildCopy("Purchase candidate (0 owned)", "Zukauf (0 im Besitz)")
-  );
+  const missing = missingInventoryNote(card);
+  const label = missing
+    ? buildCopy("Purchase candidate · ownership unknown", "Zukauf · Besitz unbekannt")
+    : buildCopy("Purchase candidate (0 owned)", "Zukauf (0 im Besitz)");
+  const title = missing || buildCopy("Not owned (purchase candidate)", "Nicht im Besitz (Zukauf-Kandidat)");
+  return h("span", { class: "pill warn", title: reasons ? `${title} · ${reasons}` : title },
+    reasons ? `${label} · ${reasons}` : label);
 }
 function hudDeps() {
   return { h, state, qty, deckCards, deckTotal, maxCopies, add, remove, openCard, cardImageUrl, mana, hoverPreview, GROUPS, GROUP_NAMES, toast };
@@ -404,6 +413,9 @@ function tierMark(card, extra = "") {
     buildCopy("Usage ", "Nutzung ") + (usageIndex(item) === null ? "–" : label));
 }
 function cell(card, key) {
+  if (card.in_collection === false && ["owned", "available", "reserved"].includes(key)) {
+    return h("td", { class: "num muted", title: missingInventoryNote(card) }, buildCopy("unknown", "unbekannt"));
+  }
   if (key === "img") return h("td", {}, card.has_image ? image(card, "thumb") : null);
   if (key === "name") {
     const badge = wishlistBadge(card);
@@ -4012,7 +4024,7 @@ async function openCard(card) {
     h("h2", {}, card.name, " ", tierMark(card)), h("div", {}, mana(card.mana_cost), " ", h("span", { class: "muted" }, card.type_line), card.power !== null ? ` · ${card.power}/${card.toughness}` : ""),
     h("p", { class: "pre-line" }, card.text),
     card.roles.length ? h("p", {}, card.roles.map((role) => h("span", { class: "chip chip-static mr-1" }, roleName(role)))) : null,
-    h("p", { class: "note" }, buildCopy(`Collection: ${buildNum(card.owned, 0)} owned, ${buildNum(card.available, 0)} available`, `Sammlung: ${buildNum(card.owned, 0)} im Besitz, ${buildNum(card.available, 0)} frei`) + (card.reserved ? buildCopy(`, ${buildNum(card.reserved, 0)} reserved`, `, ${buildNum(card.reserved, 0)} reserviert`) : "") + `${buildCopy(" · Card data: ", " · Kartendaten: ")}${card.fact_source === "scryfall" ? "Scryfall" : buildCopy("your spreadsheet", "deine Tabelle")}` + (card.edhrec_rank ? `${buildCopy(" · EDHREC rank ", " · EDHREC-Rang ")}${buildNum(card.edhrec_rank, 0)}` : "") + (card.game_changer ? " · Game Changer" : "") + ` · Simulator: ${buildSimStatus(card.sim_status)}`),
+    h("p", { class: "note" }, collectionNote(card) + `${buildCopy(" · Card data: ", " · Kartendaten: ")}${card.fact_source === "scryfall" ? "Scryfall" : buildCopy("your spreadsheet", "deine Tabelle")}` + (card.edhrec_rank ? `${buildCopy(" · EDHREC rank ", " · EDHREC-Rang ")}${buildNum(card.edhrec_rank, 0)}` : "") + (card.game_changer ? " · Game Changer" : "") + ` · Simulator: ${buildSimStatus(card.sim_status)}`),
     unownedReasonsText(card) ? h("p", { class: "note" }, buildCopy("Purchase selection: ", "Zukauf-Auswahl: "), card.selected_by.map((key) => h("span", { class: "chip chip-static mr-1" }, UNOWNED_REASON_LABELS[key] || key))) : null,
     allocationDetail(h, card),
     h("div", { class: "actions" },

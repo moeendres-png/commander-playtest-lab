@@ -72,3 +72,39 @@ test("do not offer a purchase for a partial query, unknown or reserved ownership
     assert.deepEqual(f.snapshot(), [0, false]);
   }
 });
+
+test("catalog placeholders are not ownership evidence; collection counts stay local to each row", () => {
+  const script = [
+    part("const UNOWNED_REASON_LABELS", "function hudDeps("),
+    part("function cell(", "// Count every active filter"),
+    "({ wishlistBadge, collectionNote, cell })",
+  ].join("\n");
+  for (const de of [false, true]) {
+    const { wishlistBadge, collectionNote, cell } = runInNewContext(script, {
+      StudioWishlist, StudioUI: { numFlex: String }, buildNum: String,
+      buildCopy: (en, german) => de ? german : en,
+      h: (tag, props, text) => ({ tag, ...props, text }),
+    });
+    const row = Object.freeze({ oracle_id: "shared", card_id: "catalog", name: "Alias", in_collection: false,
+      wishlist_candidate: true, owned: 0, available: 0, reserved: 0, selected_by: ["planeswalker"] });
+    const unknown = de ? "unbekannt" : "unknown";
+    const badge = wishlistBadge(row);
+    assert.ok(badge.text.includes(unknown));
+    assert.ok(badge.text.endsWith("Planeswalker"));
+    assert.ok(badge.title.includes(unknown));
+    assert.ok(collectionNote(row).includes(unknown));
+    for (const key of ["owned", "available", "reserved"]) assert.equal(cell(row, key).text, unknown);
+    assert.equal(StudioWishlist.isUnowned(row), true); // no filter or purchase eligibility change
+    const zero = { ...row, card_id: "lot", in_collection: true, wishlist_candidate: false, selected_by: [] };
+    assert.ok(wishlistBadge(zero).text.includes(de ? "0 im Besitz" : "0 owned"));
+    assert.equal(cell(zero, "owned").text, "0");
+    for (const reserved of [0, 1]) {
+      const owned = { ...zero, name: "Local name", owned: 1, available: 1 - reserved, reserved };
+      assert.equal(wishlistBadge(owned), null);
+      assert.ok(collectionNote(owned).includes(de ? "1 im Besitz" : "1 owned"));
+      assert.equal(cell(owned, "available").text, String(1 - reserved));
+      assert.equal(cell(owned, "reserved").text, String(reserved));
+      assert.equal(cell(row, "owned").text, unknown);
+    }
+  }
+});
