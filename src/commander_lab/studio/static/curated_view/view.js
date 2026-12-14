@@ -44,7 +44,8 @@ function filterRows(rows, { query = '', role = 'all', review = 'all' } = {}) {
   const q = String(query).trim().toLocaleLowerCase();
   return rows.filter((row) => {
     if (role !== 'all' && row.role !== role) return false;
-    if (review === 'hold' ? row.status !== 'HOLD' : review !== 'all' && row.review !== review) return false;
+    if (review === 'scored' ? row.review !== 'single' || row.h_working == null :
+        review === 'hold' ? row.status !== 'HOLD' : review !== 'all' && row.review !== review) return false;
     // An exact displayed label must not match unrelated prose such as “with offensive”.
     if (q === 'h offen') return row.h_working == null;
     return !q || reviewLabel(row).toLocaleLowerCase().includes(q) ||
@@ -77,6 +78,29 @@ async function verifiedText(file, digest) {
 }
 
 const key = row => row.deck + ":" + row.oracle_id;
+
+// Exact binary concatenation of the public, pinned JSONL members in this
+// order. Never accept names, paths, metadata or scores from a manifest.
+const BUNDLE_SIZE = 3375510;
+async function readBundle(file) {
+  if (file.size !== BUNDLE_SIZE) throw new Error('Unvollständige Kartendatei.');
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  try {
+    await verify(bytes, '0599ab7f33eb4e138f42bf11eabaa8bc1722feb4ee3257520ae14afdfcad229f');
+    const member = (name, start, end) => new File([bytes.subarray(start, end)], name);
+    const overlay = [member('judgments.jsonl', 3228224, 3369102),
+      member('judgments.delta.jsonl', 3369102, BUNDLE_SIZE)];
+    const tam = await readSelection([member('tam.jsonl', 0, 645943), ...overlay]);
+    const chulane = await readSelection([member('chulane.jsonl', 645943, 3228224), ...overlay]);
+    return { tam, chulane };
+  } finally { bytes.fill(0); }
+}
+
+function coverage(rows) {
+  const reviewed = rows.filter(row => row.review === 'reviewed').length;
+  const held = rows.filter(row => row.status === 'HOLD').length;
+  return { all: rows.length, reviewed, scored: rows.length - reviewed - held, hold: held };
+}
 
 async function readSelection(files) {
   const sources = new Map(files.map(file => [file.name, file]));
@@ -123,7 +147,7 @@ function jumpToComparison(event, count) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { jumpToComparison, turnPage, overlayRows, readSelection, ALLOWED, isAllowedDigest, parseRows, filterRows, pageRows };
+  module.exports = { coverage, readBundle, jumpToComparison, turnPage, overlayRows, readSelection, ALLOWED, isAllowedDigest, parseRows, filterRows, pageRows };
 }
 
 if (typeof document !== 'undefined') {
@@ -139,12 +163,20 @@ if (typeof document !== 'undefined') {
   const compare = document.getElementById('compare');
   const count = document.getElementById('count');
   const selected = new Set();
+  const switcher = document.getElementById('switcher');
+  const scope = document.getElementById('commander-scope');
+  const breakdown = document.getElementById('coverage');
+  let bundle = null;
   let rows = [];
   let page = 0;
   let generation = 0;
 
   function clear(message = 'Keine Datei geöffnet.') {
     generation += 1;
+    bundle = null;
+    switcher.hidden = true;
+    scope.value = 'tam';
+    breakdown.replaceChildren();
     rows = [];
     selected.clear();
     compare.replaceChildren();
@@ -236,6 +268,9 @@ if (typeof document !== 'undefined') {
   }
 
   function render() {
+    for (const button of breakdown.children) {
+      button.setAttribute('aria-pressed', String(reviewFilter.value === button.value));
+    }
     const filtered = filterRows(rows, { query: search.value, role: roleFilter.value, review: reviewFilter.value });
     const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
     page = Math.min(page, pages - 1);
@@ -257,21 +292,56 @@ if (typeof document !== 'undefined') {
     const current = generation;
     if (!files.length) return clear();
     try {
-      const loaded = await readSelection(files);
+      const both = files.length === 1 && files[0].size === BUNDLE_SIZE;
+      const loaded = both ? await readBundle(files[0]) : await readSelection(files);
       if (current !== generation) return;
-      rows = loaded;
-      const roles = [...new Set(rows.map((row) => row.role).filter((value) => typeof value === 'string'))].sort((a, b) => a.localeCompare(b));
-      roleFilter.replaceChildren(new Option('Alle Rollen', 'all'), ...roles.map((role) => new Option(role, role)));
-      viewer.hidden = false;
-      const reviewed = rows.filter(row => row.review === 'reviewed').length;
-      const held = rows.filter(row => row.status === 'HOLD').length;
-      const version = files.length === 1 ? 'RC2 · ohne Nachprüfung V2' : 'RC2 + Partial V2';
-      status.textContent = `${rows[0].deck} · ${version} · ${reviewed}/${rows.length} gegengeprüft · ${rows.length - reviewed} Einzelurteile (davon ${held} HOLD)`;
-      render();
+      if (both) {
+        bundle = loaded;
+        switcher.hidden = false;
+      }
+      show(both ? loaded.tam : loaded, both || files.length === 3);
     } catch (error) {
       if (current === generation) clear(`Datei nicht geöffnet: ${error.message}`);
     }
   }
+
+  function show(loaded, revised) {
+    rows = loaded;
+    const roles = [...new Set(rows.map(row => row.role).filter(value => typeof value === 'string'))].sort((a, b) => a.localeCompare(b));
+    roleFilter.replaceChildren(new Option('Alle Rollen', 'all'), ...roles.map(role => new Option(role, role)));
+    viewer.hidden = false;
+    const counts = coverage(rows);
+    const version = revised ? 'RC2 + Partial V2' : 'RC2 · ohne Nachprüfung V2';
+    status.textContent = `${rows[0].deck} · ${version} · ${counts.reviewed}/${rows.length} gegengeprüft · ${rows.length - counts.reviewed} Einzelurteile (davon ${counts.hold} HOLD)`;
+    const labels = { all: 'Alle', reviewed: 'Gegengeprüft', scored: 'Einzelurteil mit H', hold: 'H offen' };
+    for (const [value, label] of Object.entries(labels)) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.value = value;
+      button.textContent = label + ' · ' + counts[value];
+      button.addEventListener('click', () => {
+        search.value = '';
+        roleFilter.value = 'all';
+        reviewFilter.value = value;
+        page = 0;
+        render();
+      });
+      breakdown.append(button);
+    }
+    render();
+  }
+
+  scope.addEventListener('change', () => {
+    if (!bundle) return;
+    const next = scope.value;
+    const currentBundle = bundle;
+    clear();
+    bundle = currentBundle;
+    scope.value = next;
+    switcher.hidden = false;
+    show(bundle[next], true);
+    scope.focus();
+  });
 
   input.addEventListener('change', () => { const files = Array.from(input.files || []); input.value = ''; void load(files); });
   document.getElementById('clear').addEventListener('click', () => { input.value = ''; clear(); });
