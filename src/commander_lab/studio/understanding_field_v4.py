@@ -21,7 +21,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Final
 
-from . import card_understanding_v4, number_contract
+from . import builder, card_understanding_v4, number_contract
 from .card_understanding import DatasetNotFoundError, UnderstandingDataError
 from .card_understanding_v4 import UnderstandingV4Row
 from .store import StudioStore
@@ -463,12 +463,7 @@ def card_detail_v4(
     bws_fits: Mapping[str, Mapping[str, object]] | None = None,
 ) -> dict[str, object]:
     """Full v4.1 single-card detail payload for ``GET /api/cards/{card_id}/understanding/v4``."""
-    found = store.connection.execute(
-        "SELECT oracle_id, oracle_name, type_line FROM card WHERE card_id = ?",
-        (card_id,),
-    ).fetchone()
-    if found is None:
-        raise KeyError(card_id)
+    found = builder.checked_detail_row(store.connection, card_id)
     if commander.strip().casefold() != card_understanding_v4.DATASET_COMMANDER.casefold():
         return {
             "verfuegbar": False,
@@ -480,8 +475,8 @@ def card_detail_v4(
             "name": NAME,
             "version": card_understanding_v4.DATASET_VERSION,
         }
-    oracle_id = str(found[0]) if found[0] else None
-    card_name = str(found[1])
+    oracle_id = str(found["oracle_id"]) if found["oracle_id"] else None
+    card_name = str(found["oracle_name"])
     base: dict[str, object] = {
         "verfuegbar": True,
         "anzeigen": True,
