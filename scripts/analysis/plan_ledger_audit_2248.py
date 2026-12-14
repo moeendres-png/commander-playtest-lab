@@ -11,7 +11,7 @@ import re
 import sys
 from collections import defaultdict
 
-_COUNT = re.compile(r"\b(lf|rmp|drw|cr|lands|pw|payoffs)\s*=\s*([^\s,;)]+)")
+_COUNT = re.compile(r"\b(lf|rmp|drw|cr|lands|pw|payoffs)\s*=\s*([^\s,;)]*)")
 _REQUIRED = (
     "source",
     "bracket",
@@ -69,9 +69,16 @@ def audit(payload: dict) -> dict:
     return {"rows": len(rows), "marked_confirmed": marked, "findings": findings}
 
 
+def _unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("Duplicate JSON key")
+    return obj
+
+
 def main() -> int:
     try:
-        report = audit(json.load(sys.stdin))
+        report = audit(json.load(sys.stdin, object_pairs_hook=_unique_object))
     except ValueError:
         print("Invalid ledger input", file=sys.stderr)
         return 2

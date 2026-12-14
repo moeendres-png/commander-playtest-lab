@@ -87,3 +87,23 @@ def test_cli_conflict_and_invalid_input(monkeypatch, capsys):
     monkeypatch.setattr("sys.stdin", io.StringIO("invalid"))
     assert main() == 2
     assert "Invalid ledger input" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("blank", ["cr=", "cr=)", "cr=,drw=19", "cr=   "])
+def test_explicit_blank_count_is_invalid(blank):
+    assert check(row(rationale=blank))["findings"] == [{"row": 1, "problems": ["invalid:cr"]}]
+
+
+@pytest.mark.parametrize("field", ["schema_version", "decisions", "rationale"])
+def test_duplicate_json_key_at_any_level_is_rejected(monkeypatch, capsys, field):
+    import io
+    import json
+
+    from scripts.analysis.plan_ledger_audit_2248 import main
+
+    data = json.dumps({"schema_version": 1, "decisions": [row()]})
+    key = json.dumps(field) + ":"
+    data = data.replace(key, key + '"cr=25",' + key, 1)
+    monkeypatch.setattr("sys.stdin", io.StringIO(data))
+    assert main() == 2
+    assert capsys.readouterr().out == ""
