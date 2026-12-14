@@ -1,5 +1,5 @@
 "use strict";
-// Browser-local display preference. Only the four workspace entry points load this script.
+// Browser-local display preference. The four workspace entry points and read-only theme page share this setting.
 const StudioLocale = (() => {
   const KEY = "studio.workspace.language";
   const valid = value => value === "en" || value === "de";
