@@ -84,9 +84,18 @@ import subprocess
 from datetime import datetime
 
 for head, run_ids in [
-    ("d0ed35ccb8fe165a71c54241a1f228880189e59a", [49245484491, 49245484515, 49245484490, 49245484575, 49245484487]),
-    ("dfbfb47af759938f7c9ba0f9db43ba82c8e29344", [49247486489, 49247486473, 49247486467, 49247486591, 49247486627]),
-    ("2a66d8d81140449a2044f83dcc5f46d43b595206", [49250773053, 49250773092, 49250772925, 49250773019, 49250772941]),
+    (
+        "d0ed35ccb8fe165a71c54241a1f228880189e59a",
+        [49245484491, 49245484515, 49245484490, 49245484575, 49245484487],
+    ),
+    (
+        "dfbfb47af759938f7c9ba0f9db43ba82c8e29344",
+        [49247486489, 49247486473, 49247486467, 49247486591, 49247486627],
+    ),
+    (
+        "2a66d8d81140449a2044f83dcc5f46d43b595206",
+        [49250773053, 49250773092, 49250772925, 49250773019, 49250772941],
+    ),
 ]:
     jobs = []
     for run in run_ids:
@@ -104,8 +113,10 @@ for head, run_ids in [
                 continue
             if job["conclusion"] != "success":
                 raise ValueError("different outcome")
-            seconds = (datetime.fromisoformat(job["completed_at"])
-                       - datetime.fromisoformat(job["started_at"])).total_seconds()
+            seconds = (
+                datetime.fromisoformat(job["completed_at"])
+                - datetime.fromisoformat(job["started_at"])
+            ).total_seconds()
             if seconds < 0:
                 raise ValueError("invalid timestamps")
             jobs.append((job["id"], seconds, job["name"]))
