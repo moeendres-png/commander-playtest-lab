@@ -504,21 +504,23 @@ def main(argv: list[str] | None = None) -> int:
         print(
             f"{'seed':>4}  {'hash':<5} {'winner':<6} {'decisions':<9}  semantic transcript (a | b)"
         )
-        ok = True
         table: list[dict[str, Any]] = []
         for seed in seeds:
             a, b = alone[seed], series[seed]
             played = a["status"] == "finished" and b["status"] == "finished"
+            # _fingerprint maps missing evidence to None. Two missing values do not agree.
             same_hash = played and a["semantic"] is not None and a["semantic"] == b["semantic"]
-            same_winner = played and a["winners"] == b["winners"]
-            same_decisions = played and a["decisions"] == b["decisions"]
-            ok = ok and same_hash and same_winner and same_decisions
+            same_winner = played and a["winners"] is not None and a["winners"] == b["winners"]
+            same_decisions = (
+                played and a["decisions"] is not None and a["decisions"] == b["decisions"]
+            )
             table.append(
                 {
                     "seed": seed,
                     "hash_equal": same_hash,
                     "winner_equal": same_winner,
                     "decisions_equal": same_decisions,
+                    "identical": same_hash and same_winner and same_decisions,
                     "a": a,
                     "b": b,
                 }
@@ -529,7 +531,8 @@ def main(argv: list[str] | None = None) -> int:
                 f"{str(a['semantic'])[:16]} | {str(b['semantic'])[:16]}"
                 + ("" if played else f"  (a: {a['status']}, b: {b['status']})")
             )
-        identical = sum(1 for row in table if row["hash_equal"])
+        identical = sum(1 for row in table if row["identical"])
+        ok = bool(seeds) and identical == len(seeds)
         print(f"identical {identical}/{len(seeds)}")
         execution = batch.execution()
         print(
@@ -546,6 +549,10 @@ def main(argv: list[str] | None = None) -> int:
         _write_json(
             out_path,
             {
+                "mode": "batch",
+                "status": "PASS" if ok else "FAIL",
+                "passed": ok,
+                "total": len(seeds),
                 "seeds": seeds,
                 "table": table,
                 "execution": execution,
