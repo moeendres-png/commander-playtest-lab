@@ -98,7 +98,30 @@ const StudioChulaneDiagnostics = (() => {
           h("li", {}, `${card.name} ×${card.quantity} — ${card.matched_phrase}`)))));
       const landDrops = (mana.land_drops || []).map((cell) =>
         `${copy("turn", "Zug")} ${cell.turn} (${cell.draws}): ${pct(cell.p_at_least)}`).join(" · ");
-      const requirements = (mana.colour_requirements || []).map((entry) =>
+      const colours = mana.colour_requirements || [];
+      const turns = colours.flatMap((entry) => entry.turns || []);
+      const noColours = turns.length > 0 && turns.every((cell) => cell.p_colours_given_lands == null);
+      const colourContext = () => {
+        if (coverage.complete !== true) return copy(
+          "Exact colour chances unknown: not all copies could be resolved.",
+          "Exakte Farbchancen unbekannt: Nicht alle Kopien konnten zugeordnet werden.");
+        if (mana.unknown_type > 0) return copy(
+          "Exact colour chances unknown. Copies without a known type: ",
+          "Exakte Farbchancen unbekannt. Kopien ohne bekannten Typ: ") + value(mana.unknown_type);
+        const facts = [
+          [copy("Search lands", "Suchländer"), mana.lands_search],
+          [copy("Unresolved searches", "Ungeklärte Landsuchen"), mana.lands_search_unknown],
+          [copy("Lands without colour data", "Länder ohne Farbdaten"), mana.lands_unknown_colours],
+          [copy("Modal land backs", "Modale Land-Rückseiten"), mana.modal_land_backs],
+        ].filter(([, count]) => Number.isSafeInteger(count) && count > 0);
+        const explanation = mana.lands === 0 ? copy(
+          "Exact colour chances unknown: with no land fronts, no hand meets the minimum land count.",
+          "Exakte Farbchancen unbekannt: Ohne Land-Vorderseiten erfüllt keine Hand die Mindestzahl an Ländern.")
+          : copy("Exact colour chances unknown: no conditional result for this list.",
+          "Exakte Farbchancen unbekannt: Für diese Liste liegt kein Ergebnis unter der Mindestland-Bedingung vor.");
+        return explanation + (facts.length ? " " + facts.map(([label, count]) => `${label}: ${count}`).join(" · ") : "");
+      };
+      const requirements = noColours ? [h("p", { class: "note" }, colourContext())] : colours.map((entry) =>
         h("p", {}, `${entry.requirement}: ` + (entry.turns || []).map((cell) =>
           `T${cell.turn} ${pct(cell.p_colours_given_lands)}`).join(" · ")));
       const tax = ((mana.commander_tax || {}).facts || []).map((fact) => fact.cost).join(" → ");
