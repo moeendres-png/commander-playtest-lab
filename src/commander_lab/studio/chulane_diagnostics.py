@@ -276,6 +276,7 @@ def resolve_snapshot(directory: str | Path | None, request: ScopeRequest) -> dic
                     raise DiagnosticsRefused("store_unavailable")
                 entries = _scope_entries(db, request)
                 slots = [_resolve_slot(db, zone, card_id, qty) for zone, card_id, qty in entries]
+                alternatives = _ramp_options(db, slots)
             finally:
                 db.rollback()
         finally:
@@ -325,6 +326,7 @@ def resolve_snapshot(directory: str | Path | None, request: ScopeRequest) -> dic
         "fact_fingerprint": _digest(fact_payload),
         "roles_fingerprint": _digest(roles_payload),
         "slots": slots,
+        "ramp_options": alternatives,
     }
 
 
@@ -607,6 +609,92 @@ def _assess_row(
         "complete": complete and assessed == total,
         "cards": cards,
     }
+
+
+def _ramp_options(
+    db: sqlite3.Connection, slots: Sequence[Mapping[str, object]]
+) -> dict[str, object] | None:
+    """Snapshot-bound manual evidence, narrowly scoped to land-search creatures."""
+    if any(
+        not s.get("resolved")
+        or not s.get("oracle_id")
+        or not s.get("name")
+        or s.get("color_identity") is None
+        for s in slots
+    ):
+        return None
+    rows = [_row_dict(s) for s in slots]
+    if validate_rows(rows, owned_only=True):  # type: ignore[arg-type]
+        return None
+    ids = {s["oracle_id"] for s in slots}
+    names = {str(s["name"]).casefold() for s in slots}
+    if len(ids) != len(slots) or len(names) != len(slots):
+        return None
+    mech = next(m for m in MECHANISMS if m.id == "ramp_to_battlefield")
+
+    # Stronger than a registry hit: admit only a complete direct ability line.
+    # No reminder text, granted abilities, transfers or unmodelled instructions.
+    direct = re.compile(
+        r"(?:(?:\{[0-9GWU]+\}, )?Sacrifice this creature: "
+        r"|When this creature enters, you may (?:sacrifice a land\. If you do, )?)"
+        r"search your library for (?:a basic land card, put (?:it|that card)"
+        r"|up to two basic land cards, put them) onto the battlefield tapped, then shuffle\.",
+        re.IGNORECASE,
+    )
+
+    def witness(slot: Mapping[str, object]) -> bool:
+        text = _slot_text(slot) or ""
+        return (
+            slot.get("zone") == "main"
+            and slot.get("layout") == "normal"
+            and slot.get("fact_source") == "scryfall"
+            and "Creature" in str(slot.get("type_line")).split(" — ")[0].split()
+            and mech.pattern.search(text) is not None
+            and any(direct.fullmatch(line) for line in text.splitlines())
+        )
+
+    def evidence(slot: Mapping[str, object]) -> dict[str, object]:
+        return {
+            key: slot.get(key)
+            for key in (
+                "card_id",
+                "oracle_id",
+                "name",
+                "mana_cost",
+                "oracle_text",
+                "available_lower_bound",
+            )
+        }
+
+    sources = [evidence(s) for s in slots if witness(s)]
+    if not sources:
+        return None
+    options = []
+    seen_ids: set[str] = set()
+    seen_names: set[str] = set()
+    for card_id, oid, name, colours, text in db.execute(
+        "SELECT c.card_id,c.oracle_id,c.oracle_name,c.color_identity,c.oracle_text "
+        "FROM card_fact c JOIN inventory i USING(card_id) LEFT JOIN card_mark m USING(card_id) "
+        "WHERE c.commander_legal=1 AND i.available_lower_bound>0 AND i.reserved>=0 AND i.owned_lower_bound>=i.available_lower_bound+i.reserved "
+        "AND COALESCE(m.excluded,0)=0 AND c.layout='normal' AND c.type_line LIKE '%Creature%' "
+        "ORDER BY c.oracle_name COLLATE NOCASE,c.card_id"
+    ):
+        if (
+            not oid
+            or oid in ids
+            or not name
+            or name.casefold() in names
+            or colours is None
+            or not set(colours) <= set("GWU")
+            or not mech.pattern.search(text or "")
+        ):
+            continue
+        slot = _resolve_slot(db, "main", card_id, 1)
+        if witness(slot) and oid not in seen_ids and name.casefold() not in seen_names:
+            options.append(evidence(slot))
+            seen_ids.add(oid)
+            seen_names.add(name.casefold())
+    return {"sources": sources, "options": options, "mechanism_digest": mech.digest}
 
 
 def _hints(slots: Sequence[Mapping[str, object]]) -> list[dict[str, object]]:
@@ -1277,6 +1365,7 @@ def project(snapshot: Mapping[str, object]) -> dict[str, object]:
         "mana": mana,
         "numbers": numbers,
         "engine": engine,
+        "ramp_options": snapshot.get("ramp_options"),
         "protection": protection,
         "recovery": _recovery(engine, protection),
         "table_sizes": [dict(entry) for entry in _TABLE_SIZES],
