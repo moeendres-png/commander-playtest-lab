@@ -361,13 +361,18 @@ def _plan(revs: dict[str, str], **over: object) -> dict[str, object]:
 
 def _wait(folder: Path, series_id: str) -> dict[str, object]:
     path = folder / "games" / f"{series_id}.paired.json"
+    job = paired_series.paired_series_manager.get_job(series_id)
+    assert job is not None and job.series_file() == path
     deadline = time.monotonic() + 15
     while time.monotonic() < deadline:
         if path.is_file():
             raw = json.loads(path.read_text(encoding="utf-8"))
             if raw.get("status") in {"completed", "failed", "cancelled"}:
                 assert raw["status"] == "completed", raw.get("error")
-                return raw
+                # The worker publishes the terminal file before updating its live status.
+                # Both routes inspect the live state when deciding whether to allow a withdrawal.
+                if job.status == raw["status"]:
+                    return raw
         time.sleep(0.05)
     pytest.fail(f"series {series_id} did not finish")
 

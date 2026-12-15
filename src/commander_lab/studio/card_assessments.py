@@ -15,7 +15,7 @@ from contextlib import closing
 from datetime import date
 from hashlib import sha256
 from pathlib import Path
-from typing import Any
+from typing import TypedDict
 from uuid import UUID
 
 from . import curated_snapshot as source
@@ -36,16 +36,61 @@ BRACKETS = {
     "edhrec_bracket_inclusion:optimized": "B4",
     "edhrec_bracket_inclusion:cedh": "B5",
 }
-Rows = dict[str, dict[str, Any]]
 
 
-def snapshot(deck: str, studio: Path = source.STUDIO) -> Rows:
+class _WorkingJudgment(TypedDict):
+    name: str
+    land: bool
+    role: str
+    reason: str
+    limit: str | None
+    h: int | None
+    status: str
+    version: str
+
+
+class _LandControl(TypedDict):
+    name: str
+    panel: str
+    band: str | None
+
+
+class _OwnedCard(TypedDict):
+    name: str
+    card_id: str
+    owned: bool
+    free: int
+    type: str | None
+
+
+class _CardFacts(TypedDict):
+    type: str | None
+    mana: str | None
+    keywords: list[str]
+    front: str | None
+    back: str | None
+
+
+class _Observation(TypedDict):
+    n: int
+    total: int
+    date: str | None
+
+
+class _LocalContext(TypedDict):
+    inventory: dict[str, _OwnedCard]
+    unresolved: int | None
+    facts: dict[str, _CardFacts]
+    inclusion: dict[str, dict[str, _Observation]]
+
+
+def snapshot(deck: str, studio: Path = source.STUDIO) -> dict[str, _WorkingJudgment]:
     """Parse only the canonical bytes. Later whole rows replace, never restore, H."""
     if deck not in COMMANDERS:
         raise ValueError("unsupported commander")
     with (studio / "comparison.jsonl.gz").open("rb") as stream:
         raw = b64decode(source._encoded(stream.read(source.PACKED_SIZE + 1)), validate=True)
-    rows: Rows = {}
+    rows: dict[str, _WorkingJudgment] = {}
     start = 0
     for layer, (end, digest) in enumerate(MEMBERS):
         member = raw[start:end]
@@ -96,7 +141,7 @@ def snapshot(deck: str, studio: Path = source.STUDIO) -> Rows:
     return rows
 
 
-def land_controls(deck: str, studio: Path = source.STUDIO) -> Rows:
+def land_controls(deck: str, studio: Path = source.STUDIO) -> dict[str, _LandControl]:
     """Historical observations, not card judgments. Prior exposure invalidates C4 freshness."""
     if deck != "tam":
         return {}
@@ -104,7 +149,7 @@ def land_controls(deck: str, studio: Path = source.STUDIO) -> Rows:
         raw = stream.read(8192)
     if sha256(raw).hexdigest() != CAPSULE_SHA:
         raise ValueError("unverified calibration capsule")
-    result: Rows = json.loads(raw)
+    result: dict[str, _LandControl] = json.loads(raw)
     return result
 
 
@@ -115,7 +160,7 @@ def _valid_date(value: object) -> str | None:
         return None
 
 
-def _inventory(db: sqlite3.Connection, commander: str) -> tuple[Rows, int]:
+def _inventory(db: sqlite3.Connection, commander: str) -> tuple[dict[str, _OwnedCard], int]:
     """Unique legal deck identities only. No inference from absence, reservations or notes."""
     key = db.execute(
         "SELECT color_identity FROM card_fact WHERE oracle_name=?", (commander,)
@@ -131,7 +176,7 @@ def _inventory(db: sqlite3.Connection, commander: str) -> tuple[Rows, int]:
         (commander,),
     ).fetchall()
     repeats = Counter(row["oracle_id"] for row in refs)
-    inventory: Rows = {}
+    inventory: dict[str, _OwnedCard] = {}
     unknown = 0
     for row in refs:
         if row["color_identity"] is None:
@@ -163,16 +208,18 @@ def _inventory(db: sqlite3.Connection, commander: str) -> tuple[Rows, int]:
             "name": row["oracle_name"],
             "card_id": row["card_id"],
             "owned": n > 0,
-            "free": row["available_lower_bound"],
+            "free": free,
             "type": row["type_line"],
         }
     return inventory, unknown
 
 
-def _usage(db: sqlite3.Connection, commander: str, names: Mapping[str, str]) -> Rows:
+def _usage(
+    db: sqlite3.Connection, commander: str, names: Mapping[str, str]
+) -> dict[str, dict[str, _Observation]]:
     """Bracket rows only. A commander-wide EDHREC signal is not an archetype estimate."""
     seen: set[tuple[str, str]] = set()
-    observations: Rows = {}
+    observations: dict[str, dict[str, _Observation]] = {}
     for card, signal, n, total, stamp in db.execute(
         "SELECT c.card_name, c.signal, c.numerator, c.denominator, s.snapshot_date "
         "FROM card_signal c JOIN source s USING(source_id) "
@@ -193,13 +240,13 @@ def _usage(db: sqlite3.Connection, commander: str, names: Mapping[str, str]) -> 
     return observations
 
 
-def local_context(db: sqlite3.Connection, deck: str, catalog: Rows) -> dict[str, object]:
+def local_context(db: sqlite3.Connection, deck: str, catalog: Mapping[str, str]) -> _LocalContext:
     commander = COMMANDERS[deck]
     try:
         local, unknown = _inventory(db, commander)
     except ValueError:
         local, unknown = {}, -1
-    names = {oid: r["name"] for oid, r in catalog.items()}
+    names = dict(catalog)
     for oid, row in tuple(local.items()):
         if oid in names and row["name"] != names[oid]:
             del local[oid]
@@ -207,7 +254,7 @@ def local_context(db: sqlite3.Connection, deck: str, catalog: Rows) -> dict[str,
         elif row["owned"]:
             names[oid] = row["name"]
 
-    facts: Rows = {}
+    facts: dict[str, _CardFacts] = {}
     ids = list(names)
     for start in range(0, len(ids), 400):
         keys = ids[start : start + 400]
@@ -241,7 +288,7 @@ def local_context(db: sqlite3.Connection, deck: str, catalog: Rows) -> dict[str,
 
 
 def _inspection(
-    db: sqlite3.Connection, deck: str, oid: str, context: dict[str, Any]
+    db: sqlite3.Connection, deck: str, oid: str, context: _LocalContext
 ) -> dict[str, object]:
     """Just one eligible, unambiguous collection card from the same verified snapshot."""
     owned = context["inventory"].get(oid)
@@ -253,7 +300,7 @@ def _inspection(
     ).fetchone()
     if row is None:
         raise KeyError(oid)
-    facts = context["facts"].get(oid, {})
+    facts = context["facts"].get(oid)
     return {
         "commander": COMMANDERS[deck],
         "oracle_id": oid,
@@ -262,8 +309,8 @@ def _inspection(
         "available": owned["free"],
         "type_line": owned["type"],
         "text": row[0],
-        "image_url_front": facts.get("front"),
-        "image_url_back": facts.get("back"),
+        "image_url_front": facts["front"] if facts is not None else None,
+        "image_url_back": facts["back"] if facts is not None else None,
         "observations": context["inclusion"].get(oid, {}),
     }
 
@@ -276,7 +323,7 @@ def board(
     inspect: str | None = None,
 ) -> dict[str, object]:
     scores = snapshot(deck, studio)
-    panels: Rows | None
+    panels: dict[str, _LandControl] | None
     try:
         panels = land_controls(deck, studio)
     except (OSError, ValueError):
@@ -289,7 +336,9 @@ def board(
         ) as db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN")
-            context = local_context(db, deck, {**scores, **(panels or {})})
+            catalog = {oid: row["name"] for oid, row in scores.items()}
+            catalog.update({oid: row["name"] for oid, row in (panels or {}).items()})
+            context = local_context(db, deck, catalog)
             if inspect is not None:
                 return _inspection(db, deck, inspect, context)
     except (sqlite3.Error, OSError, ValueError):

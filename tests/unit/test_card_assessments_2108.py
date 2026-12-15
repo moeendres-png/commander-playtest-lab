@@ -68,9 +68,9 @@ def test_panel_is_separate_and_has_no_point_estimates_or_tiers(tmp_path: Path) -
 def test_preserves_replaced_values_never_crosses_decks(tmp_path: Path) -> None:
     ch = ratings.board("chulane", tmp_path)
     assert ch["context"] is None and ch["controls"] == {}
-    key = "2ffc6372-f63b-4f32-8dd0-2d7938aeb412"
-    assert ratings.snapshot("tam")[key]["h"] == 75
-    assert ratings.snapshot("chulane")[key]["h"] is None
+    oracle_id = "2ffc6372-f63b-4f32-8dd0-2d7938aeb412"
+    assert ratings.snapshot("tam")[oracle_id]["h"] == 75
+    assert ratings.snapshot("chulane")[oracle_id]["h"] is None
     assert not list(tmp_path.iterdir())
 
 
@@ -111,9 +111,9 @@ def test_context_uses_exact_commanders_and_unique_ids_only() -> None:
         "INSERT INTO scryfall_card VALUES (?, 'Card', 'Creature', '{G}', 'Landfall, Other', null,null)",
         (oid,),
     )
-    catalog = {oid: {"name": "Card"}}
+    catalog = {oid: "Card"}
 
-    def read() -> dict:
+    def read() -> ratings._LocalContext:
         return ratings.local_context(db, "chulane", catalog)
 
     result = read()

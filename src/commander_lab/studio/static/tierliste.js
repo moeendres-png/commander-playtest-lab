@@ -2140,6 +2140,18 @@ function canChangeTierLanguage() {
   return pendingDeckChanges === 0 && !state.universe.formEdited &&
     !$("strength-panel")?.classList.contains("working");
 }
+function installTierLanguageGuard() {
+  document.addEventListener("studio-workspace-language-change", (event) => {
+    if (canChangeTierLanguage()) return;
+    if (pendingDeckChanges && event.detail) {
+      event.detail.message = tierCopy(
+        "Wait for the deck edits to finish, then change language again.",
+        "Warte, bis die Deckänderungen abgeschlossen sind, und wechsle dann erneut die Sprache."
+      );
+    }
+    event.preventDefault();
+  });
+}
 // A failed front does not imply a failed reverse. Keep the buttons alive
 // and ignore a late failure from a face or retry that has been replaced.
 function inspectionImage(card) {
@@ -2363,6 +2375,7 @@ async function inspectOwned(target, decks) {
 }
 
 async function init() {
+  installTierLanguageGuard();
   const board = $("card-assessments");
   if (board) board.href = "card_assessments.html?" + StudioCommander.query;
   // A URL-selected commander can differ from the saved one. Preserve the actual
@@ -2373,16 +2386,6 @@ async function init() {
     target.searchParams.set("commander", StudioCommander.current);
     link.href = target.href;
   }
-  document.addEventListener("studio-workspace-language-change", (event) => {
-    if (canChangeTierLanguage()) return;
-    if (pendingDeckChanges && event.detail) {
-      event.detail.message = tierCopy(
-        "Wait for the deck edits to finish, then change language again.",
-        "Warte, bis die Deckänderungen abgeschlossen sind, und wechsle dann erneut die Sprache."
-      );
-    }
-    event.preventDefault();
-  });
   $("view").replaceChildren(...Object.entries(VIEW_NAMES).map(([key, label]) => h("option", { value: key }, label)));
   $("sort").replaceChildren(...SORTS.map(([key, label]) => h("option", { value: key }, label)));
   $("view").addEventListener("change", () => setView($("view").value).catch((error) => fail(error)));

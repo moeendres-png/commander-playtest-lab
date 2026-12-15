@@ -196,7 +196,8 @@ const tier = fs.readFileSync(path.join(process.argv[1], "tierliste.js"), "utf8")
 const localeSource = fs.readFileSync(path.join(process.argv[1], "workspace_locale.js"), "utf8");
 const queue = tier.slice(tier.indexOf("let deckQueue"), tier.indexOf('// "+ Deck" only'));
 const guard = tier.slice(tier.indexOf("function canChangeTierLanguage"),
-  tier.indexOf('  $("view").replaceChildren', tier.indexOf("function canChangeTierLanguage")));
+  tier.indexOf("// A failed front", tier.indexOf("function canChangeTierLanguage")));
+assert.match(tier, /async function init[(][)] [{]\s+installTierLanguageGuard[(][)];/);
 const during = {
   en: "Wait for the deck edits to finish, then change language again.",
   de: "Warte, bis die Deckänderungen abgeschlossen sind, und wechsle dann erneut die Sprache.",
@@ -231,7 +232,7 @@ async function exercise(language, firstFails) {
     }));
   };
   const controller = new Function("document", "$", "state", "changeDeckNow", "tierCopy",
-    queue + guard + "\n}\ninit(); return {changeDeck, canChangeTierLanguage};"
+    queue + guard + "\ninstallTierLanguageGuard(); return {changeDeck, canChangeTierLanguage};"
   )(document, key => select[key], state, save, locale.text);
   await controller.changeDeck({card_id:"stale"}, -1, 9);
   assert.equal(controller.canChangeTierLanguage(), true, "stale card handler never queued");

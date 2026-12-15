@@ -267,21 +267,25 @@ def _seed_cardmarket(
 CHULANE = "Chulane, Teller of Tales"
 
 
-def _add_owned_commander(
-    store: StudioStore, card_id: str, oracle_id: str, name: str, colors: str
+def _add_owned_fixture_card(
+    store: StudioStore,
+    card_id: str,
+    oracle_id: str,
+    name: str,
+    colors: str,
+    *,
+    type_line: str = "Legendary Creature",
 ) -> None:
     from tests.unit.test_studio_builder import _insert_scryfall
 
     db = store.connection
     source_id = str(db.execute("SELECT source_id FROM card LIMIT 1").fetchone()[0])
-    _insert_scryfall(
-        store, oracle_id=oracle_id, name=name, colors=colors, type_line="Legendary Creature"
-    )
+    _insert_scryfall(store, oracle_id=oracle_id, name=name, colors=colors, type_line=type_line)
     db.execute(
         "INSERT INTO card(card_id, oracle_name, oracle_id, color_identity, mana_cost, "
         "mana_value, type_line, oracle_text, is_basic_land, commander_legal, source_id) "
-        "VALUES (?, ?, ?, ?, '{5}', 5.0, 'Legendary Creature', '', 0, 1, ?)",
-        (card_id, name, oracle_id, colors, source_id),
+        "VALUES (?, ?, ?, ?, '{5}', 5.0, ?, '', 0, 1, ?)",
+        (card_id, name, oracle_id, colors, type_line, source_id),
     )
     db.execute(
         "INSERT INTO inventory(card_id, observed, owned_lower_bound, reserved, "
@@ -317,8 +321,8 @@ def _tam_store(tmp_path: Path) -> tuple[TestClient, dict[str, str]]:
         "AND c.type_line NOT LIKE 'Basic%' ORDER BY c.card_id LIMIT 1"
     ).fetchone()
     ids = {"owned": str(owned["card_id"]), "owned_oracle": str(owned["oracle_id"])}
-    _add_owned_commander(store, "card:t:tam", "o-tam", TAM_COMMANDER_NAME, "WUBRG")
-    _add_owned_commander(store, "card:t:chulane", "o-chulane", CHULANE, "WUG")
+    _add_owned_fixture_card(store, "card:t:tam", "o-tam", TAM_COMMANDER_NAME, "WUBRG")
+    _add_owned_fixture_card(store, "card:t:chulane", "o-chulane", CHULANE, "WUG")
     for key, oracle_id in (("priced", "o-tam-priced"), ("unknown", "o-tam-unknown"),
                            ("foreign", "o-foreign"), ("later", "o-tam-later")):  # fmt: skip
         _insert_scryfall(
@@ -502,8 +506,8 @@ def _leak_store(tmp_path: Path) -> tuple[StudioStore, str]:
 
     store = _seed_swap_store(tmp_path)
     cmd_id = str(builder.pool_cards(store, ["Test Commander"])["commander_ids"][0])
-    _add_owned_commander(store, "card:leak:tam", "o-leak-tam", TAM_COMMANDER_NAME, "WUBRG")
-    _add_owned_commander(store, "card:leak:chulane", "o-leak-chulane", CHULANE, "WUG")
+    _add_owned_fixture_card(store, "card:leak:tam", "o-leak-tam", TAM_COMMANDER_NAME, "WUBRG")
+    _add_owned_fixture_card(store, "card:leak:chulane", "o-leak-chulane", CHULANE, "WUG")
     for oracle_id, name in WALKERS:
         _insert_scryfall(
             store,
@@ -660,6 +664,9 @@ def test_no_answer_holds_a_price_field_or_value(tmp_path: Path) -> None:
             assert marker not in text, (name, marker)
 
 
+# Fixed-scope routes take a deck slug and no legacy commander/include_unowned query.
+_SWEEP_BOARD = "/api/card-assessments/{deck}"
+_SWEEP_OWNED_ASSESSMENT = "/api/card-assessments/{deck}/owned/{oracle_id}"
 _SWEEP_SKIP = ("/engine", "/games", "/play", "/img", "/table", "/outcomes", "/tam/")
 # GET routes that legitimately return non-200 in the sweep because their specific resource or
 # required extra query parameter is not seeded (never silently skipped: exact status checked).
@@ -686,6 +693,17 @@ def test_every_route_that_answers_holds_no_price(tmp_path: Path) -> None:
     sentinel value for every card. Only the TAM route may carry it; routes that need an engine,
     a game or an image are left out (the one-reader guard covers them statically)."""
     store, _cmd_id = _leak_store(tmp_path)
+    # Real ID in both packaged assessment snapshots, synthetic inventory and prices.
+    assessment_oracle_id = "30b24e8e-3b0e-4d8e-90f3-f66eb7c1858c"
+    assessment_card_id = "card:leak:assessed"
+    _add_owned_fixture_card(
+        store,
+        assessment_card_id,
+        assessment_oracle_id,
+        "Eternal Witness",
+        "G",
+        type_line="Creature — Human Shaman",
+    )
     _seed_all_sentinels(store)
     store.close()
     cache.invalidate()
@@ -723,8 +741,10 @@ def test_every_route_that_answers_holds_no_price(tmp_path: Path) -> None:
 
     for who, (commander_id, deck_id) in decks.items():
         revision = client.get(f"/api/decks/{deck_id}/history").json()[0]["revision_id"]
+        slug = "tam" if who == TAM_COMMANDER_NAME else "chulane"
         fill = {"card_id": walkers[0], "deck_id": deck_id, "revision_id": revision,
-                "branch": "main", "name": "x"}  # fmt: skip
+                "branch": "main", "name": "x", "deck": slug,
+                "oracle_id": assessment_oracle_id}  # fmt: skip
         for route in app.routes:
             path = str(getattr(route, "path", ""))
             if not path.startswith("/api/") or "GET" not in (
@@ -734,6 +754,19 @@ def test_every_route_that_answers_holds_no_price(tmp_path: Path) -> None:
             if any(part in path for part in _SWEEP_SKIP):
                 continue
             url = re.sub(r"\{(\w+)(?::\w+)?\}", lambda m, f=fill: f.get(m.group(1), "x"), path)
+            if path in {_SWEEP_BOARD, _SWEEP_OWNED_ASSESSMENT}:
+                response = client.get(url)
+                scan(f"GET {path} {who}", response)
+                body = response.json()
+                assert body["commander"] == who
+                if path == _SWEEP_BOARD:
+                    assert body["scores"][assessment_oracle_id]["name"] == "Eternal Witness"
+                    assert body["context"]["inventory"][assessment_oracle_id]["owned"] is True
+                else:
+                    assert body["oracle_id"] == assessment_oracle_id
+                    assert body["card_id"] == assessment_card_id
+                assert client.get(url, params={"commander": who}).status_code == 422
+                continue
             expected = _SWEEP_EXPECTED_NON_200.get(path, 200)
             for params in ({"commander": who}, {"commander": who, "include_unowned": True}):
                 scan(
@@ -760,7 +793,7 @@ def test_every_route_that_answers_holds_no_price(tmp_path: Path) -> None:
             ("/api/cards/rem-high/alternatives", {"commander": [who], "in_deck": [commander_id]}),
         ):  # fmt: skip
             scan(f"POST {path} {who}", client.post(path, json=body))
-    assert len(scanned) == 208, len(scanned)
+    assert len(scanned) == 212, len(scanned)
     assert hits == []
 
 
