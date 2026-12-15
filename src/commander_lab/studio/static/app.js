@@ -281,7 +281,7 @@ function identityClass(card) {
 }
 // The card picture, or its colour-identity tint with cost, type line and text when there is no image or it cannot be loaded.
 function cardFace(card, onclick) {
-  const fallback = () => h("div", { class: "fallback " + identityClass(card), title: "No image available · " + identityLabel(card), onclick }, mana(card.mana_cost), h("span", { class: "fallback-type" }, card.type_line), h("span", { class: "fallback-text" }, card.text));
+  const fallback = () => h("div", { class: "fallback " + identityClass(card), title: buildCopy("No image available · ", "Kein Bild verfügbar · ") + identityLabel(card), onclick }, mana(card.mana_cost), h("span", { class: "fallback-type" }, card.type_line), h("span", { class: "fallback-text" }, card.text));
   if (!card.has_image) return fallback();
   const picture = h("img", { class: "", loading: "lazy", referrerpolicy: "no-referrer", alt: card.name, src: cardImageUrl(card, "front") });
   picture.addEventListener("click", onclick);
@@ -371,7 +371,7 @@ function tile(card) {
       count ? h("span", { class: "qty-badge", title: `${count}${buildCopy("× in deck", "× im Deck")}` }, `${count}×`) : null,
       tierMark(card, " corner"),
       h("div", { class: "tile-overlay" },
-        h("b", { class: "tile-name", title: card.name, onclick: () => openCard(card) }, card.favorite ? h("span", { class: "star", title: buildCopy("Favorite", "Favorit") }, "★ ") : null, card.name),
+        h("button", { type: "button", class: "tile-name", title: card.name, onclick: () => openCard(card) }, card.favorite ? h("span", { class: "star", title: buildCopy("Favorite", "Favorit") }, "★ ") : null, card.name),
         h("div", { class: "tile-row" },
           h("span", { class: "freq" + (lowSample ? " low" : ""), title: (activeScope() ? `${activeScope().label}: decks with this card` : state.countedUniverse ? `${countedName()}: decks with this card` : "Decks in this cohort with this card") + subsetTitle + (lowSample ? buildCopy(" · small sample", " · kleine Stichprobe") : "") },
             f.filter ? buildCopy("Filter card", "Filterkarte") : f.hits === null ? buildCopy("unknown", "unbekannt") : f.total ? `${StudioUI.num(f.hits, 0)}/${StudioUI.num(f.total, 0)}` : "–",
@@ -478,6 +478,7 @@ function activeFilters() {
   ]) {
     if ($(id) && $(id).checked) active.push(label);
   }
+  if (state.finder?.label()) active.push(state.finder.label());
   if (state.superfriendsFilter) active.push(`${buildCopy("Quick filter (", "Schnellfilter (")}${state.superfriendsFilter})`);
   // Choosing a stored #universe disables #cohort and #bracket-bar in pool filtering via activeScope().
   if (state.cohort && state.cohort !== "all" && !state.universe) active.push(`${buildCopy("Cohort (", "Kohorte (")}${cohortName(state.cohort)})`);
@@ -577,6 +578,7 @@ function activeFilterSpecs() {
     if ($(id) && $(id).checked) specs.push({ label, clear: fire(id, false) });
   }
   if ($("f-unowned") && $("f-unowned").checked) specs.push({ label: buildCopy("Purchase pool", "Zukauf-Pool"), clear: fire("f-unowned", false, "change") });
+  if (state.finder?.label()) specs.push({ label: state.finder.label(), clear: state.finder.clear });
   if (state.superfriendsFilter) {
     specs.push({ label: `${buildCopy("Quick filter: ", "Schnellfilter: ")}${SUPERFRIENDS_LABELS[state.superfriendsFilter] || state.superfriendsFilter}`, clear: () => {
       state.superfriendsFilter = ""; state.shown = 120;
@@ -625,23 +627,27 @@ function hiddenPurchaseMatch() {
   const query = $("q").value.trim();
   if (!query || !state.includeUnowned || !$("f-unowned")?.checked || !$("f-free").checked) return false;
   return filtered({ includeUnavailable: true }).some((card) =>
-    StudioWishlist.isUnowned(card) && StudioSearch.baseRank(card, query) === 0);
+    (!state.finder || state.finder.matches(card)) && StudioWishlist.isUnowned(card) && StudioSearch.baseRank(card, query) === 0);
 }
 function renderPool() {
+  // Allocation and usage reads can finish after deck loading has failed.
+  // Leave the error (and Retry) intact until a real deck is available.
+  if (!state.baseRevision && $("build-load-error")) return;
   if (typeof StudioUI.withWorkspacePresentation === "function") return StudioUI.withWorkspacePresentation(renderPoolContent);
   return renderPoolContent();
 }
 function renderPoolContent() {
   updateFilterChip();
   renderActiveChips();
-  const rows = filtered();
+  const pool = filtered();
+  const rows = state.finder ? state.finder.apply(pool, state.searchErrors?.length) : pool;
   $("pool-count").textContent = `${StudioUI.num(rows.length, 0)}${buildCopy(" of ", " von ")}${StudioUI.num(state.pool.length - state.commanderIds.length, 0)}${buildCopy(" cards", " Karten")}` + ($("q").value.trim() ? buildCopy(" · sorted by relevance", " · nach Relevanz sortiert") : "") + ($("q").value.trim() && state.germanNames === false ? buildCopy(" · German card names unavailable", " · deutsche Kartennamen nicht verfügbar") : "") + (state.subset ? ` · ${state.subset.info.label}` : "");
   const body = $("pool-body"); body.replaceChildren();
   if (state.searchErrors && state.searchErrors.length) {
     body.append(h("div", { id: "search-syntax-error", class: "empty" },
-      h("b", {}, "Search syntax note:"),
+      h("b", {}, buildCopy("Search syntax note:", "Hinweis zur Suchanfrage:")),
       ...state.searchErrors.map((msg) => h("p", {}, msg)),
-      h("p", { class: "muted" }, "Examples: t:creature · subtype:elf · super:legendary · kw:flying · otag:ramp · mv<=2 · sol ring or mana crypt · -(t:land or mv>=4) · \"draw a card\"")));
+      h("p", { class: "muted" }, buildCopy("Examples: ", "Beispiele: ") + "t:creature · subtype:elf · super:legendary · kw:flying · otag:ramp · mv<=2 · sol ring or mana crypt · -(t:land or mv>=4) · \"draw a card\"")));
     return;
   }
   if (!rows.length) {
@@ -655,7 +661,19 @@ function renderPoolContent() {
           $("q").focus();
         } }, buildCopy("Include purchases and reserved copies", "Zukäufe und belegte Karten einblenden"))));
     } else {
-      body.append(h("div", { class: "empty" }, h("b", {}, "No cards match these filters."), "Relax a filter or clear the search."));
+      const searching = Boolean($("q").value.trim());
+      const clearText = () => {
+        $("q").value = "";
+        $("q").dispatchEvent(new Event("input"));
+        $("q").focus();
+      };
+      body.append(h("div", { class: "empty", id: "finder-empty" },
+        h("p", { role: "status" }, h("b", {}, buildCopy("No cards match these filters.", "Keine Karte passt zu diesen Filtern."))),
+        h("p", { class: "muted" }, searching
+          ? buildCopy("Clear the search and keep your other filters.", "Lösche den Suchtext. Deine anderen Filter bleiben erhalten.")
+          : buildCopy("Try another role or check the filters for available copies and favorites.", "Probiere eine andere Rolle oder prüfe die Filter für freie Karten und Favoriten.")),
+        searching ? h("button", { id: "finder-clear-text", type: "button", onclick: clearText },
+          buildCopy("Clear search", "Suchtext löschen")) : null));
     }
     return;
   }
@@ -679,7 +697,7 @@ function renderPoolContent() {
     body.append(h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, head), h("tbody", {}, lines))));
   }
   if (rows.length > part.length) {
-    body.append(h("p", {}, h("button", { type: "button", onclick: () => { state.shown += 240; renderPool(); } }, `Show more (${StudioUI.num(rows.length - part.length, 0)})`)));
+    body.append(h("p", {}, h("button", { type: "button", onclick: () => { state.shown += 240; renderPool(); } }, `${buildCopy("Show more", "Mehr anzeigen")} (${StudioUI.num(rows.length - part.length, 0)})`)));
   }
 }
 
@@ -702,6 +720,10 @@ function entries() {
 let saveTimer = 0;
 let committing = false; // a revision save is in the air (commitRevision, #2312)
 function renderSaveState() {
+  if (typeof StudioDraftReview !== "undefined") StudioDraftReview.render({
+    h, state, entries, copy:buildCopy, num:buildNum, openCard, blocked:branchLoading > 0 || loadFailed,
+    goToView:StudioWorkbench.goToView,
+  });
   // Register only while this tab has unacknowledged edits, not for a saved draft
   // awaiting a revision. The browser owns the warning text and may suppress it.
   if (typeof window !== "undefined") {
@@ -4655,7 +4677,10 @@ function openNewDeckModal() {
   });
 }
 function importIssueReason(reason) {
+  if (reason === "nicht Commander-legal") return buildCopy("Commander legality not confirmed", "Commander-Legalität nicht bestätigt");
   if (buildCopy(false, true)) return reason;
+  if (reason === "nicht in Farbidentität") return "outside color identity";
+  if (reason === "ungültige Anzahl") return "invalid quantity";
   if (reason === "leerer Kartenname") return "empty card name";
   if (reason === "Format nicht erkannt") return "unrecognized format";
   const length = /^zu lang \(über (\d+) Zeichen\)$/.exec(reason);
@@ -4667,27 +4692,38 @@ function importIssueReason(reason) {
 
 function openImportDecklistModal() {
   let generation = 0;
+  const num = n => StudioUI.num(n, 0);
+  const line = n => buildCopy("Line ", "Zeile ") + num(n);
   const { input, statusBox: preview } = openInputModal({
-    title: "Paste deck list",
-    description: "Paste a text or CSV deck list (plain text, Arena, MTGO, Moxfield, Archidekt, Deckstats, or CSV). First we check it against your collection and color identity. Your draft is replaced only after you confirm.",
+    title: buildCopy("Paste deck list", "Deckliste einfügen"),
+    description: buildCopy(
+      "Paste text or CSV from Arena, MTGO, Moxfield, Archidekt or Deckstats. Check the list against your collection and your commander’s color identity before replacing the draft.",
+      "Füge Text oder CSV aus Arena, MTGO, Moxfield, Archidekt oder Deckstats ein. Prüfe die Liste anhand deiner Sammlung und der Farbidentität deines Commanders, bevor du den Entwurf ersetzt."),
     placeholder: "1 Sol Ring\n1x Eternal Witness (2X2) 145\n...",
     multiline: true,
-    submitText: "Check list",
+    submitText: buildCopy("Check list", "Liste prüfen"),
     onSubmit: async (text, statusBox) => {
       const request = ++generation;
       statusBox.replaceChildren();
-      if (!text.trim()) { toast("Paste a deck list."); return; }
+      if (!text.trim()) { toast(buildCopy("Paste a deck list first.", "Füge zuerst eine Deckliste ein.")); return; }
       const { deckId, branch, baseRevision, changeSeq, draftUpdatedAt, foreignDraftReadSeq } = state;
+      const commanders = [...state.commanderIds];
       const epoch = loadSeq;
       const current = () => input.isConnected && !$("modal").hidden && request === generation && input.value === text;
       const draftReady = () => deckId && deckId === state.deckId && branch === state.branch
+        && baseRevision !== null && commanders.length > 0 && commanders.length === state.commanderIds.length
+        && commanders.every((id, i) => id === state.commanderIds[i])
         && epoch === loadSeq && changeSeq === state.changeSeq && baseRevision === state.baseRevision
         && draftUpdatedAt === state.draftUpdatedAt && !state.needsDraftPut && !state.draftConflict
         && !state.baseStale && !loadFailed && !branchLoading && !committing && !discardingStaleDraft
         && state.tamDraftApply?.load !== epoch && state.foreignDraftPending?.epoch !== epoch
         && foreignDraftReadSeq === state.foreignDraftReadSeq;
-      const recheck = () => statusBox.replaceChildren(h("p", { role: "alert" },
-        "Draft changed or not ready. Check the list again once your draft is saved."));
+      const recheck = () => {
+        resetPreview();
+        statusBox.replaceChildren(h("p", { role: "alert" },
+          buildCopy("Draft changed or not ready. Check the list again once your draft is saved.",
+            "Der Entwurf hat sich geändert oder ist noch nicht bereit. Prüfe die Liste erneut, sobald der Entwurf gespeichert ist.")));
+      };
       if (!draftReady()) return recheck();
       const parsed = await api("/api/decklist-parse", "POST", { commander: COMMANDER, text })
         .catch(error => { if (current()) throw error; });
@@ -4695,6 +4731,11 @@ function openImportDecklistModal() {
       if (!draftReady()) return recheck();
       const rows = parsed?.in_collection;
       const count = parsed?.summary?.in_collection_cards;
+      const side = parsed?.summary?.sideboard_lines_skipped;
+      const issues = [parsed?.not_in_collection, parsed?.outside_color_identity, parsed?.unrecognized_lines, parsed?.ambiguous];
+      const [missing = [], illegal = [], badLines = [], unclear = []] = issues;
+      const agrees = (group, total) => total === undefined || (group.every(m => Number.isSafeInteger(m?.quantity) && m.quantity > 0)
+        && group.reduce((sum, m) => sum + m.quantity, 0) === total);
       // useCards replaces the main deck and drops out-of-pool IDs. Never apply a partial or empty receipt.
       const matchesPool = () => Array.isArray(rows) && rows.every(row =>
         typeof row?.card_id === "string" && row.card_id.trim() && !state.commanderIds.includes(row.card_id)
@@ -4702,25 +4743,42 @@ function openImportDecklistModal() {
         && Number.isSafeInteger(row.quantity) && row.quantity > 0)
         && new Set(rows.map(row => row.card_id)).size === rows.length
         && Number.isSafeInteger(count) && count === rows.reduce((sum, row) => sum + row.quantity, 0);
-      if (!matchesPool()) {
-        statusBox.replaceChildren(h("p", { role: "alert" }, "List does not match the card pool. Draft unchanged."));
+      if (!matchesPool() || !Number.isSafeInteger(count + commanders.length)
+          || issues.some(group => group !== undefined && !Array.isArray(group))
+          || !agrees(missing, parsed.summary.not_in_collection_cards) || !agrees(illegal, parsed.summary.outside_color_identity_cards)
+          || (parsed.summary.unrecognized_lines !== undefined && parsed.summary.unrecognized_lines !== badLines.length)
+          || (side !== undefined && (!Number.isSafeInteger(side) || side < 0))) {
+        statusBox.replaceChildren(h("p", { role: "alert" }, buildCopy(
+          "Could not verify the list against the card pool. Draft unchanged.",
+          "Die Liste ließ sich nicht mit dem Kartenpool abgleichen. Der Entwurf bleibt unverändert.")));
         return;
       }
+      // Parsing combines repeated names, but the draft API accepts at most 99 per card.
+      const overflow = rows.find(row => row.quantity > 99);
+      if (overflow) {
+        statusBox.replaceChildren(h("p", { role: "alert" }, `${overflow.name}: ${num(overflow.quantity)}. `, buildCopy(
+          "A draft can store at most 99 copies per card. Draft unchanged.",
+          "Ein Entwurf kann höchstens 99 Exemplare pro Karte speichern. Der Entwurf bleibt unverändert.")));
+        return;
+      }
+      // One entry per rejected row, even when it requested several copies.
+      // An ignored annotation on a matched row does not make it a skipped row.
+      const skipped = side !== undefined && issues.every(Array.isArray)
+        ? issues.reduce((total, group) => total + group.length, side) : null;
+      const before = state.list ? deckTotal() : null;
+      const after = count + commanders.length;
+      const format = parsed.detected_format === "plain" ? buildCopy("Plain text", "Text")
+        : parsed.detected_format?.toUpperCase() || buildCopy("Unknown format", "Format unbekannt");
       // Inventory reports a lower bound, not an exact ownership count.
       const copyWarnings = [];
       for (const {name, quantity, available} of rows) {
-        const requested = `${name}: ${StudioUI.num(quantity, 0)} requested`;
+        const requested = `${name}: ${num(quantity)}${buildCopy(" requested", " angefordert")}`;
         if (!Number.isSafeInteger(available) || available < 0) {
-          copyWarnings.push(`${requested}; available copies unknown.`);
+          copyWarnings.push(requested + buildCopy("; available copies unknown.", "; Verfügbarkeit unbekannt."));
         } else if (available < quantity) {
-          copyWarnings.push(`${requested}; ${StudioUI.num(available, 0)} confirmed available, ${StudioUI.num(quantity - available, 0)} unconfirmed.`);
+          copyWarnings.push(`${requested}; ${num(available)}${buildCopy(" confirmed available, ", " nachweislich frei, ")}${num(quantity - available)}${buildCopy(" unconfirmed.", " unbestätigt.")}`);
         }
       }
-      const missing = parsed.not_in_collection || [];
-      const illegal = parsed.outside_color_identity || [];
-      const badLines = parsed.unrecognized_lines || [];
-      const unclear = parsed.ambiguous || [];
-      const noGerman = parsed.german_names_available === false;
       const applyImport = () => {
         if (!current()) return;
         if (!draftReady() || !matchesPool() || !count) return recheck();
@@ -4728,35 +4786,58 @@ function openImportDecklistModal() {
         useCards(rows.map(({ card_id, quantity }) => ({ card_id, quantity, zone: "main" })));
         changed();
         closeModal();
-        toast(`Draft replaced with ${StudioUI.num(count, 0)} matched cards. Commander retained.`);
+        toast(buildCopy("Draft replaced. Including commander: ", "Entwurf ersetzt. Inkl. Commander: ") + num(after) + " / 100");
       };
+      const summary = h("div", {role: "status", tabIndex: -1, class: skipped !== 0 || after !== 100 ? "issue warning" : ""},
+        h("b", {}, count
+          ? buildCopy("Deck size incl. commander: ", "Deckgröße inkl. Commander: ") + num(before) + " / 100 → " + num(after) + " / 100"
+          : buildCopy("No matches. Draft unchanged.", "Keine Treffer. Der Entwurf bleibt unverändert.")),
+        h("div", {}, format, buildCopy(" · Copies matched by name: ", " · Zugeordnete Exemplare: "), num(count),
+          buildCopy(" · Skipped rows: ", " · Übersprungene Zeilen: "), num(skipped)),
+        side ? h("div", {}, buildCopy("Of those, sideboard or other excluded sections: ", "Davon Sideboard oder andere ausgeschlossene Bereiche: "), num(side)) : null,
+        count ? h("div", {}, buildCopy("The matches will replace your entire main deck. Your commander stays.",
+          "Die Treffer ersetzen dein gesamtes Hauptdeck. Dein Commander bleibt.")) : null);
       statusBox.replaceChildren(...kids(
-        h("p", {}, h("b", {}, `Detected format: ${parsed.detected_format || "plain"}`), ` · ${StudioUI.num(count, 0)} requested copies matched by name`),
-        copyWarnings.length ? h("div", {role: "status"},
-          h("h3", {}, "Check availability. Requested quantities will be kept."),
+        summary,
+        parsed.german_names_available === false ? h("p", { class: "note" }, buildCopy(
+          "German names are unavailable. Use English card names.", "Deutsche Namen sind nicht verfügbar. Verwende englische Kartennamen.")) : null,
+        copyWarnings.length ? h("div", {class: "issue warning"},
+          h("b", {}, buildCopy("Check availability. Requested quantities will be kept.", "Prüfe die Verfügbarkeit. Die angeforderten Mengen bleiben erhalten.")),
           h("ul", {}, copyWarnings.map(message => h("li", {}, message)))) : null,
-        count ? h("p", { class: "note" }, "Only matched cards replace your current list. Your commander stays. Unmatched entries are skipped.") : null,
-        h("div", { class: "actions" },
-          count ? h("button", { type: "button", class: "primary", onclick: applyImport },
-            `Replace draft with ${StudioUI.num(count, 0)} requested copies`) : h("span", {}, "No matches. Draft unchanged."),
-          h("button", { type: "button", onclick: closeModal }, "Discard")),
-        illegal.length ? h("div", {},
-          h("h3", {}, `Outside color identity or not legal (${StudioUI.num(illegal.length, 0)})`),
-          h("ul", {}, illegal.map((m) => h("li", {}, `${StudioUI.num(m.quantity, 0)}x ${m.name}${m.reason ? ` — ${m.reason}` : ""}`)))) : null,
-        missing.length ? h("div", {},
-          h("h3", {}, `Not in your collection (${StudioUI.num(missing.length, 0)})`),
-          h("ul", {}, missing.map((m) => h("li", {}, `${StudioUI.num(m.quantity, 0)}x ${m.name} — not in your collection`)))) : null,
-        noGerman ? h("p", { class: "muted" }, "German names are unavailable; only English names are recognized.") : null,
-        unclear.length ? h("div", {},
-          h("h3", {}, `Ambiguous names, not added (${StudioUI.num(unclear.length, 0)})`),
-          h("ul", {}, unclear.map((m) => h("li", {}, `Line ${StudioUI.num(m.line, 0)}: ${StudioUI.num(m.quantity, 0)}x ${m.name} — matches multiple cards: ${m.candidates.map((c) => c.name).join(" / ")}`)))) : null,
-        badLines.length ? h("div", {},
-          h("h3", {}, `Unrecognized lines (${StudioUI.num(badLines.length, 0)})`),
-          h("ul", {}, badLines.slice(0, 15).map((b) => h("li", {}, `Line ${StudioUI.num(b.line, 0)}: ${b.raw} (${importIssueReason(b.reason)})`)))) : null
+        count ? h("details", {},
+          h("summary", {}, buildCopy("Matched cards", "Zugeordnete Karten")),
+          h("ul", {}, rows.map(m => h("li", {}, `${num(m.quantity)}× ${m.name}`)))) : null,
+        illegal.length ? h("details", {},
+          h("summary", {}, buildCopy("Color identity or legality", "Farbidentität oder Legalität"), ` (${num(illegal.length)})`),
+          h("ul", {}, illegal.map(m => h("li", {}, `${num(m.quantity)}× ${m.name}${m.reason ? " · " + importIssueReason(m.reason) : ""}`)))) : null,
+        missing.length ? h("details", {},
+          h("summary", {}, buildCopy("No match in your collection", "Kein Treffer in der Sammlung"), ` (${num(missing.length)})`),
+          h("ul", {}, missing.map(m => h("li", {}, `${num(m.quantity)}× ${m.name}`)))) : null,
+        unclear.length ? h("details", {},
+          h("summary", {}, buildCopy("Ambiguous names", "Mehrdeutige Namen"), ` (${num(unclear.length)})`),
+          h("ul", {}, unclear.map(m => h("li", {}, `${line(m.line)}: ${num(m.quantity)}× ${m.name} · ${m.candidates.map(c => c.name).join(" / ")}`)))) : null,
+        badLines.length ? h("details", {},
+          h("summary", {}, buildCopy("Unrecognized rows", "Nicht erkannte Zeilen"), ` (${num(badLines.length)})`),
+          badLines.length > 15 ? h("p", {class: "note"}, buildCopy("Showing the first 15.", "Hier siehst du die ersten 15.")) : null,
+          h("ul", {}, badLines.slice(0, 15).map(b => h("li", {}, `${line(b.line)}: ${b.raw} (${importIssueReason(b.reason)})`)))) : null,
+        count ? h("div", { class: "actions" },
+          h("button", { type: "button", class: "primary", onclick: applyImport },
+            buildCopy("Replace draft with matches only", "Entwurf durch Treffer ersetzen")),
+          h("button", { type: "button", onclick: () => { resetPreview(); input.focus(); } }, buildCopy("Edit list", "Liste bearbeiten")),
+          h("button", { type: "button", onclick: closeModal }, buildCopy("Cancel", "Abbrechen"))) : null
       ));
+      if (count) checkActions?.remove();
+      summary.focus();
     },
   });
-  input.addEventListener("input", () => { ++generation; preview.replaceChildren(); });
+  // Keep the shared input dialog's Check/Cancel row out of the confirmation step.
+  const checkActions = preview.nextElementSibling;
+  function resetPreview() {
+    ++generation;
+    preview.replaceChildren();
+    if (checkActions && !checkActions.isConnected) preview.after(checkActions);
+  }
+  input.addEventListener("input", resetPreview);
 }
 // The universe source and bracket the tier list remembers: the builder asks for the same counted universe.
 function strengthQuery() {
@@ -4772,11 +4853,22 @@ function strengthQuery() {
 }
 async function loadPool() {
   const query = StudioCommander.query + strengthQuery() + StudioGcBand.scopeQuery(state) + (state.includeUnowned ? "&include_unowned=true" : "");
-  applyPool(await api("/api/pool?" + query));
+  // A later click (especially Reset) owns the scope, even when its GET
+  // finishes first. Ignore obsolete failures as well as late successes.
+  const ticket = state.poolRead = {};
+  let pool;
+  try { pool = await api("/api/pool?" + query); }
+  catch (error) {
+    if (ticket !== state.poolRead) return false;
+    throw error;
+  }
+  if (ticket !== state.poolRead) return false;
+  applyPool(pool);
   try { localStorage.setItem("studio.universe.profile", state.universe); } catch (error) { /* view setting only */ }
   if ($("cohort")) $("cohort").disabled = Boolean(state.universe) || Boolean(state.gcBand) || (Boolean(state.countedUniverse) && !(state.cohorts.all || 0));
   renderBracketBar();
   renderGcBandBar();
+  return true;
 }
 
 // ---------- decks, variants, saving ----------
@@ -5021,6 +5113,7 @@ async function loadBranchNow(token, deckId, branchName, seqAtStart) {
   state.deckId = deckId;
   state.branch = branch.branch;
   state.baseRevision = branch.revision_id;
+  if (typeof StudioDraftReview !== "undefined") StudioDraftReview.bind(state, revision.revision_id, revision.cards);
   state.baseStale = false;
   state.diffBaseRev = null;
   state.savedSeq = state.changeSeq; // the list comes from the server: nothing of this tab is unsent
@@ -5252,6 +5345,7 @@ async function commitRevision(branch = state.branch, note = "") {
     const done = already ? `This revision was already saved${where}.` : "Revision saved.";
     if (!stillHere()) { await left([already ? done : `Revision saved${where}.`, ...hints].join(" ")); return; }
     state.branch = branch; state.baseRevision = result.revision_id; state.baseStale = false; state.savedSeq = Math.max(state.savedSeq, seq);
+    if (typeof StudioDraftReview !== "undefined") StudioDraftReview.bind(state, result.revision_id, cards);
     // the list now in the editor may differ from the one saved (an edit made while the save was
     // on its way, or a list loaded meanwhile): that is an unsaved draft on the NEW base, never saved
     state.dirty = state.changeSeq !== seq || cardsKey(entries()) !== cardsKey(cards);
@@ -5503,6 +5597,7 @@ function setupControls() {
     $("f-fav").checked = Boolean(cfg.fav);
     $("f-excl").checked = Boolean(cfg.excl);
     if ($("f-sim")) $("f-sim").checked = !$("f-sim").disabled && Boolean(cfg.sim);
+    state.finder?.restore(cfg.focus);
     state.superfriendsFilter = cfg.superfriends || "";
     state.colors = new Set(Array.isArray(cfg.colors) ? cfg.colors : []);
     for (const btn of $("color-filter").querySelectorAll("button")) btn.classList.toggle("on", state.colors.has(btn.textContent));
@@ -5536,14 +5631,21 @@ function setupControls() {
       }
     }
     if (needsReload) {
-      try { await loadPool(); renderAll(); } catch (error) { fail(error); }
+      try { if (await loadPool()) refreshFilterScope(); } catch (error) { fail(error); }
       return;
     }
     renderBracketBar();
     renderGcBandBar();
     renderUniverseInfo();
     renderPool();
-    renderDeck();
+    if (state.tab !== "primer" && state.tab !== "modules") renderDeck();
+  };
+  const refreshFilterScope = () => {
+    renderHeader();
+    renderPool();
+    // Pool changes affect deck diagnostics, not the independent editors.
+    // Rebuilding these tabs would replace even a deliberately cleared note.
+    if (state.tab !== "primer" && state.tab !== "modules") renderDeck();
   };
   const renderQuickFilterPresets = () => {
     if (!$("quick-filter-presets")) return;
@@ -5557,7 +5659,7 @@ function setupControls() {
           if ($("f-unowned")) $("f-unowned").checked = true;
           state.shown = 120;
           renderQuickFilterPresets();
-          try { await loadPool(); renderAll(); } catch (error) { fail(error); }
+          try { if (await loadPool()) refreshFilterScope(); } catch (error) { fail(error); }
           return;
         }
       }
@@ -5587,6 +5689,7 @@ function setupControls() {
         fav: $("f-fav").checked,
         excl: $("f-excl").checked,
         sim: $("f-sim") ? $("f-sim").checked : false,
+        focus: state.finder?.key(),
         superfriends: state.superfriendsFilter,
         colors: [...state.colors],
       };
@@ -5638,11 +5741,56 @@ function setupControls() {
         renderQuickFilterPresets();
       }
       state.shown = 120;
-      try { await loadPool(); renderAll(); } catch (error) { fail(error); }
+      try { if (await loadPool()) refreshFilterScope(); } catch (error) { fail(error); }
     });
   }
   setupFilterToggle();
   setupDeckbauChrome();
+  if (typeof StudioFinderFocus !== "undefined" && $("finder-focus")) {
+    // Removing “include reserved” or ticking the sidebar control must not
+    // leave a contradictory available-only + missing-only combination.
+    $("f-free").addEventListener("input", () => {
+      if ($("f-free").checked && state.superfriendsFilter === "missing") {
+        state.superfriendsFilter = "";
+        renderQuickFilterPresets();
+      }
+    }, true);
+    state.finder = StudioFinderFocus.mount({
+      host: $("finder-focus"), commander: COMMANDER, copy: buildCopy, h,
+      refresh: () => { state.shown = 120; renderPool(); $("pool-body").scrollTop = 0; },
+      scope: () => ({ free: $("f-free").checked, missing: state.superfriendsFilter === "missing" }),
+      switchScope: async (target) => {
+        const free = $("f-free"), previousFree = free.checked;
+        const previousFilter = state.superfriendsFilter;
+        const onlyMissing = target === "missing";
+        const needsPool = onlyMissing && !state.includeUnowned;
+        // Set intent synchronously: later user edits to the sidebar win.
+        free.checked = target === "free";
+        if (onlyMissing || previousFilter === "missing") state.superfriendsFilter = onlyMissing ? "missing" : "";
+        state.shown = 120;
+        if (needsPool) {
+          state.includeUnowned = true;
+          $("f-unowned").checked = true;
+          try {
+            if (!await loadPool()) return;
+          } catch (error) {
+            state.includeUnowned = false;
+            $("f-unowned").checked = false;
+            if (state.superfriendsFilter === "missing") {
+              state.superfriendsFilter = previousFilter;
+              free.checked = previousFree;
+            }
+            renderQuickFilterPresets();
+            renderPool(); fail(error); return;
+          }
+        }
+        renderQuickFilterPresets();
+        if (needsPool) refreshFilterScope();
+        else renderPool();
+        $("pool-body").scrollTop = 0;
+      },
+    });
+  }
   $("columns").addEventListener("click", () => { $("column-menu").hidden = !$("column-menu").hidden; });
   $("column-menu").replaceChildren(...COLUMNS.map(([key, label]) => h("label", {}, h("input", { type: "checkbox", checked: state.columns.has(key), onchange: (event) => {
     if (event.target.checked) state.columns.add(key); else state.columns.delete(key);
@@ -5692,6 +5840,30 @@ function applyReplaceUrlParams() {
   renderDeck();
   if (card) openCard(card, "replace");
 }
+function startupFailure(error) {
+  const absent = error?.status === 404 && /^commander not in the collection\b/i.test(error.detail || "");
+  // Never suggest a re-import just because a transport or server error occurred.
+  const reason = error?.status >= 500
+    ? buildCopy("Studio is temporarily unavailable", "Studio ist gerade nicht erreichbar") + " (HTTP " + error.status + ")."
+    : buildCopy("Studio could not load the data: ", "Studio konnte die Daten nicht laden: ") + buildError(error);
+  const retry = !state.baseRevision && !error?.unsafeList ? h("button", {
+    id:"build-retry", type:"button", class:"primary",
+    onclick:() => {
+      if (state.baseRevision || hasUncommittedWorkspaceEdit(state, $("modal"), $("primer-editor"), branchLoading > 0, committing)) {
+        toast(buildCopy("Check the open draft before reloading.", "Prüfe vor dem Neuladen den offenen Entwurf."));
+        return;
+      }
+      location.reload();
+    },
+  }, buildCopy("Try again", "Erneut versuchen")) : null;
+  return h("div", {id:"build-load-error", class:"empty"},
+    h("p", {role:"alert"}, h("b", {}, reason)),
+    absent ? h("p", {class:"muted"}, buildCopy(
+      `Selected commander: ${COMMANDER}. Choose a commander in your collection or check the collection import.`,
+      `Ausgewählter Commander: ${COMMANDER}. Wähle einen Commander aus deiner Sammlung oder prüfe den Sammlungsimport.`
+    )) : null, retry);
+}
+
 async function start() {
   const startBusy = StudioUI.createBusyView({
     title: buildCopy("Loading the card pool and deck data …", "Kartenpool und Deckdaten werden geladen …"),
@@ -5758,13 +5930,7 @@ async function start() {
       $("counter").textContent = "— / 100";
       $("check-pill").textContent = buildCopy("Not checked", "Nicht geprüft");
     }
-    $("pool-body").replaceChildren(
-      h("p", {}, buildCopy("Studio could not load the data: ", "Studio konnte die Daten nicht laden: ") + buildError(error)),
-      error?.unsafeList ? "" : h("p", { class: "muted" }, buildCopy(
-        `Selected commander: ${COMMANDER}. The commander must be in your collection. If not, choose another commander above. Have you imported your collection and card data?`,
-        `Ausgewählter Commander: ${COMMANDER}. Der Commander muss in deiner Sammlung sein. Wähle andernfalls oben einen anderen Commander. Hast du deine Sammlung und die Kartendaten importiert?`
-      ))
-    );
+    $("pool-body").replaceChildren(startupFailure(error));
   } finally {
     startBusy.stop();
     StudioUI.setControlsBusy(startCtrls, false);

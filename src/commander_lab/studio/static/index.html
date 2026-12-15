@@ -10,6 +10,8 @@
 <link rel="stylesheet" href="build.css">
 <link rel="stylesheet" href="tam_decision.css">
 <link rel="stylesheet" href="workbench.css">
+<link rel="stylesheet" href="desktop_build.css">
+<link rel="stylesheet" href="finder-desktop.css">
 <script src="workspace_locale.js"></script>
 <script src="ui.js"></script>
 </head>
@@ -126,6 +128,7 @@
         <a href="theme_sources.html" target="_blank" rel="noopener noreferrer" data-de-text="Deckideen · Quellen ↗">Deck ideas · sources ↗</a>
         <span id="pool-count" class="muted"></span>
       </div>
+      <div id="finder-focus" hidden></div>
       <div id="active-filters" class="active-filters" hidden>
         <span id="active-chips" class="chips" role="list" aria-label="Active filters" data-de-aria-label="Aktive Filter"></span>
         <button id="filters-reset" type="button" class="link-btn" data-de-text="Alle zurücksetzen">Reset all</button>
@@ -136,7 +139,10 @@
   </section>
   <aside id="deck">
     <section id="deck-hud" aria-label="Deck overview" aria-live="polite" data-de-aria-label="Deck-Cockpit"></section>
-    <div id="play-row"><button id="play-state" type="button" title="Opens Games with this saved revision in seat 1." data-de-title="Öffnet die Seite Partien mit diesem gespeicherten Stand als Deck auf Sitz 1." data-de-text="Mit diesem Stand eine Partie spielen">Play with this revision</button></div>
+    <div id="play-row">
+      <button type="button" id="draft-review-open" aria-haspopup="dialog" hidden></button>
+      <button id="play-state" type="button" title="Opens Games with this saved revision in seat 1." data-de-title="Öffnet die Seite Partien mit diesem gespeicherten Stand als Deck auf Sitz 1." data-de-text="Mit diesem Stand eine Partie spielen">Play with this revision</button>
+    </div>
     <nav id="deck-tabs" class="chips"></nav>
     <div id="deck-body"></div>
   </aside>
@@ -146,6 +152,7 @@
 <div id="toast" hidden></div>
 <script src="commander.js"></script>
 <script src="search.js"></script>
+<script src="finder_focus.js"></script>
 <script src="cardduel.js"></script>
 <script src="cutlab.js"></script>
 <script src="allocation.js"></script>
@@ -183,6 +190,7 @@
 <script src="tam_abilities.js"></script>
 <script src="rating_import.js"></script>
 <script src="workbench.js"></script>
+<script src="draft_review.js"></script>
 <script src="deckbau_ux.js"></script>
 <script src="app.js"></script>
 </body>
