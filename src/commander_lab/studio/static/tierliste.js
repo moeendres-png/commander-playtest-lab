@@ -1346,8 +1346,17 @@ const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), selec
 function closeModal() {
   const modal = $("modal");
   if (modal.hidden) return;
+  if (state.finishInspect && pendingDeckChanges) {
+    $("inspect-status")?.focus({preventScroll:true});
+    return;
+  }
   state.modalTicket += 1;
   modal.hidden = true;
+  if (state.finishInspect) {
+    modal.classList.remove("inspect-card");
+    state.finishInspect(false);
+    state.finishInspect = null;
+  }
   document.body.classList.remove("modal-open");
   const pool = $("pool-body");
   let target = state.lastFocus;
@@ -1955,6 +1964,9 @@ async function changeDeckNow(card, delta, deckId, branch) {
   try {
     const ticket = state.deckLoadTicket;
     const result = await api(`/api/decks/${encodeURIComponent(deckId)}/branches/${encodeURIComponent(branch)}/draft/card`, { card_id: card.card_id, delta });
+    if (state.finishInspect && (!Number.isSafeInteger(result?.quantity) || result.quantity < 0 ||
+        !Number.isSafeInteger(result.deck_cards) || result.deck_cards < result.quantity ||
+        (result.card_id !== undefined && result.card_id !== card.card_id))) return;
     if (deckId !== $("deck-select").value || branch !== $("branch-select").value) return;
     if (!state.deckLoaded || ticket !== state.deckLoadTicket) {
       // Reconcile the view, but never let a slow read of an obsolete draft stall writes.
@@ -1970,13 +1982,14 @@ async function changeDeckNow(card, delta, deckId, branch) {
     toast(delta > 0 ? tierCopy(`${card.name} is in the deck (${nf(result.deck_cards)} of 100 cards). Saved as a draft. Save the revision in BUILD.`, `${card.name} liegt im Deck (${nf(result.deck_cards)} von 100 Karten). Gesichert als Entwurf, im Deckbau speicherst du den Stand.`) : tierCopy(`${card.name} was removed from the deck (${nf(result.deck_cards)} of 100 cards).`, `${card.name} ist aus dem Deck genommen (${nf(result.deck_cards)} von 100 Karten).`));
     if (state.data) renderNotice();
     render();
+    return true;
   } catch (error) { fail(error); }
 }
 function markButtons(card, after) {
   const mark = state.marks.get(card.card_id) || {};
   const count = state.deckCards.get(card.card_id) || 0;
   const renderedTicket = state.deckLoadTicket;
-  const then = (work) => async () => { await work(); if (after) after(); };
+  const then = (work) => async () => { const result = await work(); if (after) after(result); };
   return [
     h("button", { type: "button", class: "small fav" + (mark.favorite ? " on" : ""), title: mark.favorite ? tierCopy("Remove favorite", "Favorit entfernen") : tierCopy("Mark as favorite (does not affect the rating)", "Als Favorit markieren (ändert die Bewertung nicht)"), "aria-label": `${mark.favorite ? tierCopy("Remove favorite:", "Favorit entfernen:") : tierCopy("Mark as favorite:", "Als Favorit markieren:")} ${card.name}`, "aria-pressed": mark.favorite ? "true" : "false", onclick: then(() => toggleFavorite(card)) }, mark.favorite ? "★" : "☆"),
     count
@@ -2127,7 +2140,7 @@ function canChangeTierLanguage() {
   return pendingDeckChanges === 0 && !state.universe.formEdited &&
     !$("strength-panel")?.classList.contains("working");
 }
-async function init() {
+function installTierLanguageGuard() {
   document.addEventListener("studio-workspace-language-change", (event) => {
     if (canChangeTierLanguage()) return;
     if (pendingDeckChanges && event.detail) {
@@ -2138,6 +2151,241 @@ async function init() {
     }
     event.preventDefault();
   });
+}
+// A failed front does not imply a failed reverse. Keep the buttons alive
+// and ignore a late failure from a face or retry that has been replaced.
+function inspectionImage(card) {
+  const frame = h("div", {"aria-live":"polite"});
+  let back = false, token = 0;
+  const flip = h("button", {type:"button", id:"inspect-flip", hidden:!card.image_url_back,
+    onclick: () => { back = !back; draw(); }});
+  const retry = h("button", {type:"button", id:"inspect-retry", onclick:draw}, tierCopy("Retry","Erneut laden"));
+  function draw() {
+    const request = ++token;
+    const url = back ? card.image_url_back : card.image_url_front;
+    const side = back ? tierCopy("Reverse","Rückseite") : tierCopy("Front","Vorderseite");
+    flip.textContent = back ? tierCopy("Show front","Vorderseite anzeigen") : tierCopy("Show reverse","Rückseite anzeigen");
+    if (document.activeElement === retry) (flip.hidden ? $("modal-close") : flip).focus({preventScroll:true});
+    retry.hidden = true;
+    const unavailable = () => {
+      if (request !== token) return;
+      retry.hidden = !url;
+      frame.replaceChildren(h("p", {class:"muted"}, side + " · " + tierCopy("Image unavailable","Bild nicht verfügbar")));
+    };
+    if (!url) { unavailable(); return; }
+    frame.replaceChildren(h("img", {class:"big", alt:card.name + " · " + side, referrerPolicy:"no-referrer",
+      onerror:unavailable, src:url}));
+  }
+  draw();
+  return h("div", {}, frame, h("div", {class:"actions"}, flip, retry));
+}
+
+// A board handoff needs one verified card and the current target deck. Computing
+// every universe, cohort and role can wait until the user actually opens the pool.
+function inspectionTarget(params, query) {
+  if (query.size !== 1 || query.get("commander") !== COMMANDER || !COMMANDER || params.size !== 2) return null;
+  const oid = params.get("oracle"), id = params.get("inspect");
+  const deck = COMMANDER === "Tam, the Possibility" ? "tam" : COMMANDER === "Chulane, Teller of Tales" ? "chulane" : null;
+  if (!id || !deck || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(oid) ||
+      params.getAll("oracle").length !== 1 || params.getAll("inspect").length !== 1) return null;
+  return {id, deck, oid};
+}
+function endInspection(oid) {
+  // Returning to the known board is safe even from a direct link with no browser history.
+  if (oid) return location.replace($("card-assessments").href + "#focus=" + encodeURIComponent(oid));
+  // The default commander is fine for ordinary navigation, never for a deck handoff.
+  for (const id of ["top", "filters", "tier-bar", "method-panel"]) $(id).style.display = "none";
+  const choose = (name) => h("a", {class:"button", href:"card_assessments.html?" + new URLSearchParams({commander:name})}, name);
+  $("pool-body").replaceChildren(h("section", {id:"inspect-warning", role:"alert", class:"plain"},
+    h("h2", {}, tierCopy("Card link could not be verified", "Kartenlink nicht verifizierbar")),
+    h("p", {}, tierCopy("No changes made. Choose the commander to reopen the comparison.",
+      "Keine Änderung. Wähle den Commander für den Kartenvergleich.")),
+    h("div", {class:"actions"}, choose("Tam, the Possibility"), choose("Chulane, Teller of Tales"))));
+  $("pool-body").focus();
+}
+
+// A transport error can follow a committed relative write. Check the same branch,
+// not the cached initial revision. A failed or malformed read is NOT an empty deck.
+async function inspectDraftSnapshot(deckId, branch) {
+  // Saving in another tab can publish a new revision and clear the draft in
+  // one transaction. Never combine that null draft with an older listed head.
+  async function branchHead() {
+    const decks = await api("/api/decks");
+    const matches = decks.filter(d => d.deck_id === deckId && Array.isArray(d.commanders) && d.commanders.includes(COMMANDER));
+    if (matches.length !== 1) throw new Error("Unverified deck");
+    const variants = matches[0].branches.filter(b => b.branch === branch);
+    const head = variants[0];
+    if (variants.length !== 1 || typeof head.revision_id !== "string" || !head.revision_id ||
+        (head.has_draft !== 1 && head.has_draft !== null)) throw new Error("Unverified branch");
+    return head;
+  }
+  const before = await branchHead();
+  const {draft} = await api(`/api/decks/${encodeURIComponent(deckId)}/branches/${encodeURIComponent(branch)}/draft`);
+  if ((draft === null) !== (before.has_draft === null) ||
+      (draft?.base_revision_id != null && draft.base_revision_id !== before.revision_id)) throw new Error("Draft changed");
+  const source = draft === null ? await api(`/api/revisions/${encodeURIComponent(before.revision_id)}`) : draft;
+  const after = await branchHead();
+  if (after.revision_id !== before.revision_id || after.has_draft !== before.has_draft) throw new Error("Branch changed");
+  if (!Array.isArray(source?.cards)) throw new Error("Unverified draft");
+  const cards = new Map();
+  for (const row of source.cards) {
+    if (row.zone === "commander") continue;
+    if (row.zone !== "main" || typeof row.card_id !== "string" || !row.card_id || cards.has(row.card_id) ||
+        !Number.isSafeInteger(row.quantity) || row.quantity <= 0) throw new Error("Unverified quantity");
+    cards.set(row.card_id, row.quantity);
+  }
+  return cards;
+}
+
+async function inspectOwned(target, decks) {
+  const {id, deck, oid} = target;
+  const [card] = await Promise.all([api(`/api/card-assessments/${deck}/owned/${oid}`), decks]);
+  if (card.commander !== COMMANDER || card.oracle_id !== oid || card.card_id !== id ||
+      !Number.isInteger(card.available) || card.available < 0 || !card.name) return null;
+  const ticket = ++state.modalTicket, modal = $("modal"), box = $("modal-box");
+  state.lastFocus = $("card-assessments");
+  state.lastFocusCard = id;
+  state.pool.set(id, card);
+  const expanded = await new Promise(resolve => {
+    state.finishInspect = resolve;
+    const more = h("button", {type:"button", id:"inspect-more", onclick: () => {
+      more.disabled = true;
+      mount.firstChild.disabled = true;
+      more.textContent = tierCopy("Loading the full pool …", "Ganzer Pool wird geladen …");
+      resolve(true);
+    }}, tierCopy("All sources & alternatives", "Alle Quellen & Alternativen"));
+    const mount = h("span", {});
+    const status = h("p", {id:"inspect-status", role:"status", tabindex:"-1", hidden:true});
+    const back = h("a", {href:$("card-assessments").href + "#focus=" + encodeURIComponent(oid),
+      onclick:event => {
+        if (!pendingDeckChanges) return;
+        event.preventDefault();
+        status.focus({preventScroll:true});
+      }}, tierCopy("Back to assessments","Zurück zum Kartenvergleich"));
+    // A lost reply does not mean a lost write. Never retry automatically; allow
+    // an explicit exit after a long wait without pretending the draft is settled.
+    const leave = h("button", {type:"button", id:"inspect-leave", hidden:true, onclick:() => {
+      if (ticket !== state.modalTicket || !pendingDeckChanges) return;
+      window.removeEventListener("beforeunload", warnOnExit);
+      endInspection(oid);
+    }}, tierCopy("Leave with save unconfirmed", "Trotz unbestätigtem Speichern verlassen"));
+    // Native Back and reload can bypass the modal. Install the browser warning
+    // only during a pending mutation, never for a GET or for a confirmed exit.
+    function warnOnExit(event) {
+      if (ticket !== state.modalTicket || !pendingDeckChanges) return;
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    const deckId = $("deck-select").value, branch = $("branch-select").value;
+    const unconfirmed = tierCopy("Save not confirmed.", "Speichern nicht bestätigt.");
+    function resumeEditing() {
+      if (ticket !== state.modalTicket) return;
+      more.disabled = false;
+      drawAction();
+      (mount.firstChild.disabled ? $("modal-close") : mount.firstChild).focus({preventScroll:true});
+    }
+    async function checkDraft() {
+      if (ticket !== state.modalTicket) return;
+      const previous = state.deckCards.get(id) || 0;
+      const read = h("button", {type:"button", id:"inspect-read", disabled:true, onclick:checkDraft},
+        tierCopy("Check draft again", "Entwurf erneut prüfen"));
+      mount.replaceChildren(read);
+      status.textContent = unconfirmed + tierCopy(" Checking draft …", " Entwurf wird geprüft …");
+      status.focus({preventScroll:true});
+      try {
+        const cards = await inspectDraftSnapshot(deckId, branch);
+        if (ticket !== state.modalTicket) return;
+        if ($("deck-select").value !== deckId || $("branch-select").value !== branch) throw new Error("Target changed");
+        state.deckCards = cards;
+        const now = cards.get(id) || 0;
+        status.textContent = unconfirmed + " " + tierCopy(
+          `Current quantity: ${nf(previous)} → ${nf(now)}. A late save is still possible. Check before editing again.`,
+          `Anzahl im Entwurf: ${nf(previous)} → ${nf(now)}. Spätes Speichern ist möglich. Vor einer weiteren Änderung prüfen.`);
+        if (now === previous) { resumeEditing(); return; }
+        // Never put the reverse action (or another decrement) under the retry click.
+        const acknowledge = h("button", {type:"button", id:"inspect-ack", onclick:resumeEditing},
+          tierCopy("Continue with checked quantity", "Mit geprüfter Anzahl weiter"));
+        mount.replaceChildren(acknowledge);
+        acknowledge.focus({preventScroll:true});
+      } catch (_) {
+        if (ticket !== state.modalTicket) return;
+        status.textContent = unconfirmed + tierCopy(" Could not verify this draft. Check again without saving.",
+          " Entwurf nicht verifizierbar. Erneut prüfen, ohne zu speichern.");
+        read.disabled = false;
+        read.focus({preventScroll:true});
+      }
+    }
+    let slow;
+    function drawAction() {
+      if (ticket !== state.modalTicket) return;
+      const button = markButtons(card, saved => {
+        clearTimeout(slow);
+        window.removeEventListener("beforeunload", warnOnExit);
+        if (ticket !== state.modalTicket) return;
+        leave.hidden = true;
+        back.removeAttribute("aria-disabled");
+        if (saved !== true) { checkDraft(); return; }
+        status.textContent = tierCopy("Draft saved.", "Entwurf gespeichert.");
+        resumeEditing();
+      })[1];
+      button.addEventListener("click", () => {
+        window.addEventListener("beforeunload", warnOnExit);
+        more.disabled = true;
+        button.disabled = true;
+        back.setAttribute("aria-disabled", "true");
+        status.hidden = false;
+        status.textContent = tierCopy("Saving the draft. Please wait …", "Entwurf wird gespeichert. Bitte warten …");
+        slow = setTimeout(() => {
+          if (ticket !== state.modalTicket || !pendingDeckChanges) return;
+          status.textContent = tierCopy("Still waiting. The change may be saved later. Check the draft before trying again.",
+            "Noch keine Antwort. Die Änderung kann noch gespeichert werden. Prüfe den Entwurf vor einem neuen Versuch.");
+          leave.hidden = false;
+        }, 15000);
+      });
+      mount.replaceChildren(button);
+    }
+    drawAction();
+    const lines = ["B3","B4","B5"].map(key => {
+      const row = card.observations?.[key];
+      const count = Number.isInteger(row?.n) && Number.isInteger(row.total) && row.n >= 0 && row.total > 0 && row.n <= row.total;
+      return h("li", {}, key + " · ", count ? [
+        nf(row.n) + " / " + nf(row.total) + " (" + StudioUI.pct(row.n / row.total, 1) + ") · ",
+        row.date || tierCopy("Date unknown", "Stand unbekannt"),
+        row.total < 20 ? tierCopy(" · Small sample", " · Kleine Stichprobe") : "",
+      ] : tierCopy("No count", "Keine Zählung"));
+    });
+    const target = state.deckLoaded
+      ? [$("deck-select"), $("branch-select")].map(s => s.selectedOptions[0].textContent).join(" / ")
+      : tierCopy("No loaded target deck", "Kein Zieldeck geladen");
+    box.replaceChildren(...StudioUI.kids(
+      h("div", {class:"actions"}, h("span", {}, target), mount, h("button", {type:"button", id:"modal-close", onclick:closeModal}, tierCopy("Close","Schließen"))),
+      status, leave,
+      h("h2", {id:"modal-title"}, card.name), h("p", {class:"muted"}, card.type_line || ""),
+      h("div", {class:"modal-oracle", id:"modal-oracle"}, card.text || tierCopy("No rules text.", "Kein Regeltext.")),
+      h("div", {class:"layer"}, h("h3", {}, "EDHREC · " + COMMANDER), h("ul", {}, lines),
+        h("p", {class:"muted"}, tierCopy("General decklists, not strategy-specific. Usage is not strength.", "Allgemeine Listen, nicht nach Spielplan gefiltert. Nutzung ist keine Stärke."))),
+      h("div", {class:"actions"}, more, back), inspectionImage(card)));
+    modal.classList.add("inspect-card");
+    modal.hidden = false;
+    document.body.classList.add("modal-open");
+    box.focus();
+  });
+  state.pool.delete(id);
+  return {ticket, expanded, oid};
+}
+
+async function init() {
+  installTierLanguageGuard();
+  const board = $("card-assessments");
+  if (board) board.href = "card_assessments.html?" + StudioCommander.query;
+  // A URL-selected commander can differ from the saved one. Preserve the actual
+  // context across the menu and the logo without mutating browser preferences.
+  for (const link of document.querySelectorAll("#areas a, #brand .logo")) {
+    if (link.getAttribute("href") === "tierliste.html") link.setAttribute("aria-current", "page");
+    const target = new URL(link.href);
+    target.searchParams.set("commander", StudioCommander.current);
+    link.href = target.href;
+  }
   $("view").replaceChildren(...Object.entries(VIEW_NAMES).map(([key, label]) => h("option", { value: key }, label)));
   $("sort").replaceChildren(...SORTS.map(([key, label]) => h("option", { value: key }, label)));
   $("view").addEventListener("change", () => setView($("view").value).catch((error) => fail(error)));
@@ -2212,6 +2460,19 @@ async function init() {
   renderTabs();
   beginTierInitBusy();
   await StudioCommander.fill($("commander-select"));
+  const request = typeof location !== "undefined" && new URLSearchParams(location.hash.slice(1));
+  const linked = request && (request.has("inspect") || request.has("oracle"));
+  const identity = linked && inspectionTarget(request, new URLSearchParams(location.search));
+  if (linked && !identity) return endInspection();
+  const inspect = identity && identity.id;
+  const decks = initDecks();
+  let handoff = null;
+  if (inspect) {
+    handoff = await inspectOwned(identity, decks).catch(() => null);
+    if (!handoff) return endInspection();
+    // Closing a single-card inspection must not start the expensive pool requests.
+    if (!handoff.expanded) return endInspection(identity.oid);
+  }
   dataBanner().catch(() => {});
   api(`/api/cohorts?commander=${encodeURIComponent(COMMANDER)}`).then((shapes) => {
     state.cohortShapes = Array.isArray(shapes) ? shapes : [];
@@ -2229,8 +2490,26 @@ async function init() {
     marksPromise,
     setView("commander"),
     universePromise,
-    initDecks(),
+    decks,
     initStrength(),
   ]);
+  // Only an exact, currently available pool identity may open a detail.
+  // Never apply a draft change on link navigation.
+  if (!handoff?.expanded || handoff.ticket !== state.modalTicket) return;
+  if (inspect && state.view === "commander") {
+    const target = state.pool.get(inspect);
+    if (target && target.oracle_id === handoff.oid) {
+      $("modal").classList.remove("inspect-card");
+      state.finishInspect = null;
+      void openCard(target);
+    }
+    else {
+      closeModal();
+      toast(tierCopy("Card no longer in this pool. No changes made.", "Karte nicht mehr im Pool. Keine Änderung."));
+    }
+  }
 }
-init().catch((error) => fail(error)).finally(endTierInitBusy);
+init().catch((error) => {
+  if (state.finishInspect) closeModal();
+  fail(error);
+}).finally(endTierInitBusy);
