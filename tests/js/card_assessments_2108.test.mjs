@@ -136,3 +136,48 @@ test("A pending quick edit keeps its dialog, focus and result channel on close",
   assert.equal(hidden,0);
   assert.equal(focused,1);
 });
+
+function snapshot(api) {
+  const source = readFileSync(new URL("../../src/commander_lab/studio/static/tierliste.js", import.meta.url), "utf8");
+  const fragment = source.slice(source.indexOf("async function inspectDraftSnapshot("),source.indexOf("async function inspectOwned("));
+  return new Function("api","COMMANDER",fragment+";return inspectDraftSnapshot;")(api,A.decks.tam);
+}
+const currentDeck = () => ({deck_id:"A",commanders:[A.decks.tam],branches:[{branch:"v/1",revision_id:"latest"}]});
+const basic = {card_id:"forest",zone:"main",quantity:5};
+
+test("Ambiguous mutation checks the exact draft via GET, never another edit or an old revision", async () => {
+  const calls = [];
+  const read = snapshot(async (...args) => {
+    calls.push(args);
+    if (args[0]==="/api/decks") return [currentDeck()];
+    return {draft:{cards:[basic,{card_id:"tam",zone:"commander",quantity:1}]}};
+  });
+  assert.deepEqual([...await read("A","v/1")],[["forest",5]]);
+  assert.deepEqual(calls,[["/api/decks"],["/api/decks/A/branches/v%2F1/draft"]]);
+});
+
+test("An explicit null draft resolves only through the current branch revision", async () => {
+  const calls = [];
+  const read = snapshot(async (...args) => {
+    calls.push(args);
+    if (args[0]==="/api/decks") return [currentDeck()];
+    if (args[0].endsWith("/draft")) return {draft:null};
+    return {cards:[basic]};
+  });
+  assert.deepEqual([...await read("A","v/1")],[["forest",5]]);
+  assert.deepEqual(calls,[["/api/decks"],["/api/decks/A/branches/v%2F1/draft"],["/api/revisions/latest"]]);
+});
+
+test("Unknown, failed, crossed or ambiguous draft reads never yield a writable empty deck", async () => {
+  for (const decks of [[],[currentDeck(),currentDeck()],[{...currentDeck(),commanders:[A.decks.chulane]}],
+    [{...currentDeck(),branches:[{branch:"other",revision_id:"latest"}]}]]) {
+    const read=snapshot(async path=>{assert.equal(path,"/api/decks");return decks;});
+    await assert.rejects(read("A","v/1"), /Unverified/);
+  }
+  for(const payload of [{},{draft:{}},{draft:{cards:[basic,basic]}},{draft:{cards:[{...basic,zone:"extra"}]}},
+    ...[null,-1,0,2.1,"1"].map(quantity=>({draft:{cards:[{...basic,quantity}]}}))]) {
+    const read=snapshot(async path=>path==="/api/decks"?[currentDeck()]:payload);
+    await assert.rejects(read("A","v/1"), /Unverified/);
+  }
+  await assert.rejects(snapshot(async()=>{throw new Error("offline");})("A","v/1"),/offline/);
+});

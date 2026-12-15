@@ -1964,6 +1964,9 @@ async function changeDeckNow(card, delta, deckId, branch) {
   try {
     const ticket = state.deckLoadTicket;
     const result = await api(`/api/decks/${encodeURIComponent(deckId)}/branches/${encodeURIComponent(branch)}/draft/card`, { card_id: card.card_id, delta });
+    if (state.finishInspect && (!Number.isSafeInteger(result?.quantity) || result.quantity < 0 ||
+        !Number.isSafeInteger(result.deck_cards) || result.deck_cards < result.quantity ||
+        (result.card_id !== undefined && result.card_id !== card.card_id))) return;
     if (deckId !== $("deck-select").value || branch !== $("branch-select").value) return;
     if (!state.deckLoaded || ticket !== state.deckLoadTicket) {
       // Reconcile the view, but never let a slow read of an obsolete draft stall writes.
@@ -2189,6 +2192,28 @@ function endInspection(oid) {
   $("pool-body").focus();
 }
 
+// A transport error can follow a committed relative write. Check the same branch,
+// not the cached initial revision. A failed or malformed read is NOT an empty deck.
+async function inspectDraftSnapshot(deckId, branch) {
+  const decks = await api("/api/decks");
+  const matches = decks.filter(d => d.deck_id === deckId && d.commanders.includes(COMMANDER));
+  if (matches.length !== 1) throw new Error("Unverified deck");
+  const variants = matches[0].branches.filter(b => b.branch === branch);
+  const revision = variants[0]?.revision_id;
+  if (variants.length !== 1 || typeof revision !== "string" || !revision) throw new Error("Unverified branch");
+  const {draft} = await api(`/api/decks/${encodeURIComponent(deckId)}/branches/${encodeURIComponent(branch)}/draft`);
+  const source = draft === null ? await api(`/api/revisions/${encodeURIComponent(revision)}`) : draft;
+  if (!Array.isArray(source?.cards)) throw new Error("Unverified draft");
+  const cards = new Map();
+  for (const row of source.cards) {
+    if (row.zone === "commander") continue;
+    if (row.zone !== "main" || typeof row.card_id !== "string" || !row.card_id || cards.has(row.card_id) ||
+        !Number.isSafeInteger(row.quantity) || row.quantity <= 0) throw new Error("Unverified quantity");
+    cards.set(row.card_id, row.quantity);
+  }
+  return cards;
+}
+
 async function inspectOwned(target, decks) {
   const {id, deck, oid} = target;
   const [card] = await Promise.all([api(`/api/card-assessments/${deck}/owned/${oid}`), decks]);
@@ -2217,24 +2242,71 @@ async function inspectOwned(target, decks) {
     // A lost reply does not mean a lost write. Never retry automatically; allow
     // an explicit exit after a long wait without pretending the draft is settled.
     const leave = h("button", {type:"button", id:"inspect-leave", hidden:true, onclick:() => {
-      if (ticket === state.modalTicket && pendingDeckChanges) endInspection(oid);
+      if (ticket !== state.modalTicket || !pendingDeckChanges) return;
+      window.removeEventListener("beforeunload", warnOnExit);
+      endInspection(oid);
     }}, tierCopy("Leave with save unconfirmed", "Trotz unbestätigtem Speichern verlassen"));
+    // Native Back and reload can bypass the modal. Install the browser warning
+    // only during a pending mutation, never for a GET or for a confirmed exit.
+    function warnOnExit(event) {
+      if (ticket !== state.modalTicket || !pendingDeckChanges) return;
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    const deckId = $("deck-select").value, branch = $("branch-select").value;
+    const unconfirmed = tierCopy("Save not confirmed.", "Speichern nicht bestätigt.");
+    function resumeEditing() {
+      if (ticket !== state.modalTicket) return;
+      more.disabled = false;
+      drawAction();
+      (mount.firstChild.disabled ? $("modal-close") : mount.firstChild).focus({preventScroll:true});
+    }
+    async function checkDraft() {
+      if (ticket !== state.modalTicket) return;
+      const previous = state.deckCards.get(id) || 0;
+      const read = h("button", {type:"button", id:"inspect-read", disabled:true, onclick:checkDraft},
+        tierCopy("Check draft again", "Entwurf erneut prüfen"));
+      mount.replaceChildren(read);
+      status.textContent = unconfirmed + tierCopy(" Checking draft …", " Entwurf wird geprüft …");
+      status.focus({preventScroll:true});
+      try {
+        const cards = await inspectDraftSnapshot(deckId, branch);
+        if (ticket !== state.modalTicket) return;
+        if ($("deck-select").value !== deckId || $("branch-select").value !== branch) throw new Error("Target changed");
+        state.deckCards = cards;
+        const now = cards.get(id) || 0;
+        status.textContent = unconfirmed + " " + tierCopy(
+          `Current quantity: ${nf(previous)} → ${nf(now)}. A late save is still possible. Check before editing again.`,
+          `Anzahl im Entwurf: ${nf(previous)} → ${nf(now)}. Spätes Speichern ist möglich. Vor einer weiteren Änderung prüfen.`);
+        if (now === previous) { resumeEditing(); return; }
+        // Never put the reverse action (or another decrement) under the retry click.
+        const acknowledge = h("button", {type:"button", id:"inspect-ack", onclick:resumeEditing},
+          tierCopy("Continue with checked quantity", "Mit geprüfter Anzahl weiter"));
+        mount.replaceChildren(acknowledge);
+        acknowledge.focus({preventScroll:true});
+      } catch (_) {
+        if (ticket !== state.modalTicket) return;
+        status.textContent = unconfirmed + tierCopy(" Could not verify this draft. Check again without saving.",
+          " Entwurf nicht verifizierbar. Erneut prüfen, ohne zu speichern.");
+        read.disabled = false;
+        read.focus({preventScroll:true});
+      }
+    }
     let slow;
     function drawAction() {
       if (ticket !== state.modalTicket) return;
       const button = markButtons(card, saved => {
         clearTimeout(slow);
+        window.removeEventListener("beforeunload", warnOnExit);
         if (ticket !== state.modalTicket) return;
         leave.hidden = true;
         back.removeAttribute("aria-disabled");
-        status.textContent = saved === true ? tierCopy("Draft saved.", "Entwurf gespeichert.")
-          : tierCopy("Save not confirmed. Check the draft before repeating the change.",
-            "Speichern nicht bestätigt. Prüfe den Entwurf vor einer erneuten Änderung.");
-        more.disabled = false;
-        drawAction();
-        (mount.firstChild.disabled ? $("modal-close") : mount.firstChild).focus({preventScroll:true});
+        if (saved !== true) { checkDraft(); return; }
+        status.textContent = tierCopy("Draft saved.", "Entwurf gespeichert.");
+        resumeEditing();
       })[1];
       button.addEventListener("click", () => {
+        window.addEventListener("beforeunload", warnOnExit);
         more.disabled = true;
         button.disabled = true;
         back.setAttribute("aria-disabled", "true");
