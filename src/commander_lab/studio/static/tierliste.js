@@ -2195,14 +2195,25 @@ function endInspection(oid) {
 // A transport error can follow a committed relative write. Check the same branch,
 // not the cached initial revision. A failed or malformed read is NOT an empty deck.
 async function inspectDraftSnapshot(deckId, branch) {
-  const decks = await api("/api/decks");
-  const matches = decks.filter(d => d.deck_id === deckId && d.commanders.includes(COMMANDER));
-  if (matches.length !== 1) throw new Error("Unverified deck");
-  const variants = matches[0].branches.filter(b => b.branch === branch);
-  const revision = variants[0]?.revision_id;
-  if (variants.length !== 1 || typeof revision !== "string" || !revision) throw new Error("Unverified branch");
+  // Saving in another tab can publish a new revision and clear the draft in
+  // one transaction. Never combine that null draft with an older listed head.
+  async function branchHead() {
+    const decks = await api("/api/decks");
+    const matches = decks.filter(d => d.deck_id === deckId && Array.isArray(d.commanders) && d.commanders.includes(COMMANDER));
+    if (matches.length !== 1) throw new Error("Unverified deck");
+    const variants = matches[0].branches.filter(b => b.branch === branch);
+    const head = variants[0];
+    if (variants.length !== 1 || typeof head.revision_id !== "string" || !head.revision_id ||
+        (head.has_draft !== 1 && head.has_draft !== null)) throw new Error("Unverified branch");
+    return head;
+  }
+  const before = await branchHead();
   const {draft} = await api(`/api/decks/${encodeURIComponent(deckId)}/branches/${encodeURIComponent(branch)}/draft`);
-  const source = draft === null ? await api(`/api/revisions/${encodeURIComponent(revision)}`) : draft;
+  if ((draft === null) !== (before.has_draft === null) ||
+      (draft?.base_revision_id != null && draft.base_revision_id !== before.revision_id)) throw new Error("Draft changed");
+  const source = draft === null ? await api(`/api/revisions/${encodeURIComponent(before.revision_id)}`) : draft;
+  const after = await branchHead();
+  if (after.revision_id !== before.revision_id || after.has_draft !== before.has_draft) throw new Error("Branch changed");
   if (!Array.isArray(source?.cards)) throw new Error("Unverified draft");
   const cards = new Map();
   for (const row of source.cards) {

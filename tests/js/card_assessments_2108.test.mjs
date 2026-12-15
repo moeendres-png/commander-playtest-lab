@@ -142,7 +142,7 @@ function snapshot(api) {
   const fragment = source.slice(source.indexOf("async function inspectDraftSnapshot("),source.indexOf("async function inspectOwned("));
   return new Function("api","COMMANDER",fragment+";return inspectDraftSnapshot;")(api,A.decks.tam);
 }
-const currentDeck = () => ({deck_id:"A",commanders:[A.decks.tam],branches:[{branch:"v/1",revision_id:"latest"}]});
+const currentDeck = (draft=1, revision="latest") => ({deck_id:"A",commanders:[A.decks.tam],branches:[{branch:"v/1",revision_id:revision,has_draft:draft}]});
 const basic = {card_id:"forest",zone:"main",quantity:5};
 
 test("Ambiguous mutation checks the exact draft via GET, never another edit or an old revision", async () => {
@@ -153,19 +153,19 @@ test("Ambiguous mutation checks the exact draft via GET, never another edit or a
     return {draft:{cards:[basic,{card_id:"tam",zone:"commander",quantity:1}]}};
   });
   assert.deepEqual([...await read("A","v/1")],[["forest",5]]);
-  assert.deepEqual(calls,[["/api/decks"],["/api/decks/A/branches/v%2F1/draft"]]);
+  assert.deepEqual(calls,[["/api/decks"],["/api/decks/A/branches/v%2F1/draft"],["/api/decks"]]);
 });
 
 test("An explicit null draft resolves only through the current branch revision", async () => {
   const calls = [];
   const read = snapshot(async (...args) => {
     calls.push(args);
-    if (args[0]==="/api/decks") return [currentDeck()];
+    if (args[0]==="/api/decks") return [currentDeck(null)];
     if (args[0].endsWith("/draft")) return {draft:null};
     return {cards:[basic]};
   });
   assert.deepEqual([...await read("A","v/1")],[["forest",5]]);
-  assert.deepEqual(calls,[["/api/decks"],["/api/decks/A/branches/v%2F1/draft"],["/api/revisions/latest"]]);
+  assert.deepEqual(calls,[["/api/decks"],["/api/decks/A/branches/v%2F1/draft"],["/api/revisions/latest"],["/api/decks"]]);
 });
 
 test("Unknown, failed, crossed or ambiguous draft reads never yield a writable empty deck", async () => {
@@ -180,4 +180,33 @@ test("Unknown, failed, crossed or ambiguous draft reads never yield a writable e
     await assert.rejects(read("A","v/1"), /Unverified/);
   }
   await assert.rejects(snapshot(async()=>{throw new Error("offline");})("A","v/1"),/offline/);
+});
+
+test("A concurrently saved, cleared or newly created draft cannot enable a stale relative action", async () => {
+  for (const [before,draft,after,reads] of [
+    [currentDeck(),null,currentDeck(null,"new"),2],
+    [currentDeck(null),{cards:[basic]},currentDeck(),2],
+    [currentDeck(),{cards:[basic],base_revision_id:"old"},currentDeck(),2],
+    [currentDeck(null),null,currentDeck(null,"new"),4],
+    [currentDeck(null),null,currentDeck(),4],
+    [currentDeck(),{cards:[basic]},currentDeck(null,"new"),3],
+    [currentDeck(),{cards:[basic]},currentDeck(1,"new"),3],
+  ]) {
+    const calls = [];
+    const read=snapshot(async (...args) => {
+      assert.equal(args.length,1);
+      const path=args[0];
+      calls.push(path);
+      if (path==="/api/decks") return [calls.length===1 ? before : after];
+      if (path.endsWith("/draft")) return {draft};
+      return {cards:[]};
+    });
+    await assert.rejects(read("A","v/1"), /changed/);
+    assert.equal(calls.length,reads);
+  }
+  for(const flag of [false,0,2,"1",undefined]) {
+    const bad=currentDeck();
+    bad.branches[0].has_draft=flag;
+    await assert.rejects(snapshot(async()=>[bad])("A","v/1"),/Unverified/);
+  }
 });
