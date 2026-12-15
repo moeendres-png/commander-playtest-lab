@@ -267,3 +267,12 @@ table.v4-s2-table tbody tr:hover td{background:color-mix(in srgb,var(--panel) 92
 #tier-bar.slot-comparison,
 #filters.slot-comparison > :not(#q, #tabs, #count) { display:none }
 #filters.slot-comparison { min-height:0 }
+
+/* Single-card handoff: the background deck selectors are not a second write target. */
+#modal.inspect-card:not([hidden]){inset:0;width:100%;display:flex;align-items:center;justify-content:center;pointer-events:auto;background:var(--scrim)}
+#modal.inspect-card #modal-box{position:relative;inset:auto;width:min(94vw,740px);height:auto;max-height:92vh;border:1px solid var(--line-strong);border-radius:var(--radius-3)}
+#modal.inspect-card .actions{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap;margin-bottom:var(--sp-4)}
+#modal.inspect-card .actions>span:first-child{font-weight:600;overflow-wrap:anywhere}
+#modal.inspect-card #modal-close{margin-left:auto}
+#modal.inspect-card .layer{margin-block:var(--sp-4)}
+#modal.inspect-card #modal-oracle{white-space:pre-line}

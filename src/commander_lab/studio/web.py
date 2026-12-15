@@ -35,6 +35,7 @@ from . import (
     build_list,
     builder,
     cache,
+    card_assessments,
     card_duel,
     card_outcomes,
     card_trend,
@@ -4233,6 +4234,30 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
     @app.get("/favicon.ico")
     def favicon() -> Response:
         return Response(status_code=204)
+
+    @app.get("/api/card-assessments/{deck}")
+    def assessment_board(deck: Literal["tam", "chulane"], request: Request) -> Response:
+        if request.query_params:
+            raise HTTPException(422, "Only the fixed six-player B3 board is supported.")
+        try:
+            data = card_assessments.board(deck, data_folder)
+        except (OSError, ValueError) as exc:
+            raise HTTPException(503, "Verified card assessments unavailable.") from exc
+        return JSONResponse(data, headers={"Cache-Control": "no-store"})
+
+    @app.get("/api/card-assessments/{deck}/owned/{oracle_id}")
+    def assessment_owned(
+        deck: Literal["tam", "chulane"], oracle_id: str, request: Request
+    ) -> Response:
+        if request.query_params:
+            raise HTTPException(422, "Only the fixed collection context is supported.")
+        try:
+            item = card_assessments.board(deck, data_folder, inspect=oracle_id)
+        except KeyError as exc:
+            raise HTTPException(404, "Card not in the eligible collection.") from exc
+        except (OSError, ValueError) as exc:
+            raise HTTPException(503, "Verified card context unavailable.") from exc
+        return JSONResponse(item, headers={"Cache-Control": "no-store"})
 
     @app.get("/curated_view/index.html", include_in_schema=False)
     @app.get("/curated_view/", include_in_schema=False)

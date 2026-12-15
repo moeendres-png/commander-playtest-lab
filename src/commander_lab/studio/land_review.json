@@ -1,0 +1,122 @@
+{
+  "326ba371-124c-4949-a048-3a0c8962e567": {
+    "band": "45-55",
+    "name": "Barren Moor",
+    "panel": "C4"
+  },
+  "33a4e73d-d93a-4b6f-88ff-cd53f20d178c": {
+    "band": "45-55",
+    "name": "Spectacle Summit",
+    "panel": "C3"
+  },
+  "35c60b66-8c85-432e-90fe-99c19d21ed15": {
+    "band": "45-55",
+    "name": "Cori Mountain Monastery",
+    "panel": "C3"
+  },
+  "394c6de5-7957-4a0b-a6b9-ee0c707cd022": {
+    "band": "45-55",
+    "name": "Forgotten Cave",
+    "panel": "C4"
+  },
+  "3a3a1b35-ae4d-49d5-ae09-5a1693ad53ce": {
+    "band": "45-55",
+    "name": "Prismari Campus",
+    "panel": "C4"
+  },
+  "4034bec6-e3c7-4d3f-81df-7c903977a606": {
+    "band": "30-40",
+    "name": "Nomad Stadium",
+    "panel": "C4"
+  },
+  "5ad94412-6f79-4c5d-bbd4-4ef5779a7b6d": {
+    "band": "60-70",
+    "name": "Blackcleave Cliffs",
+    "panel": "C4"
+  },
+  "66fa2326-1b5d-41fb-b919-83bf9f383577": {
+    "band": "60-70",
+    "name": "Blooming Marsh",
+    "panel": "C4"
+  },
+  "676141c3-a433-4aba-86fb-729628f96dfa": {
+    "band": "45-55",
+    "name": "Ominous Asylum",
+    "panel": "C3"
+  },
+  "6c8f276e-4e7b-4974-ab02-9356cc0ffb2b": {
+    "band": "30-40",
+    "name": "Witch's Cottage",
+    "panel": "C3"
+  },
+  "73b8cf90-3c71-4f8b-a29f-61894b7f27c9": {
+    "band": "15-25",
+    "name": "Volrath's Stronghold",
+    "panel": "C4"
+  },
+  "8220c5fa-28dc-40d0-a38a-d8eefc2795d6": {
+    "band": "15-25",
+    "name": "Stensia Bloodhall",
+    "panel": "C4"
+  },
+  "8d2b2675-19df-4f40-9e8e-196ec097b91c": {
+    "band": null,
+    "name": "Sunscorched Divide",
+    "panel": "C4"
+  },
+  "91fbb25b-8521-483f-88b0-77778d25f7fd": {
+    "band": "45-55",
+    "name": "Castle Embereth",
+    "panel": "C4"
+  },
+  "a32e08fa-bea4-4ba9-a126-9bf0a91f67e2": {
+    "band": "45-55",
+    "name": "Fields of Strife",
+    "panel": "C4"
+  },
+  "abc04775-171d-41f3-83ea-4b4eb72723d5": {
+    "band": "15-25",
+    "name": "Mech Hangar",
+    "panel": "C3"
+  },
+  "acc9c16a-5e72-43bd-87e1-56a16aa892f5": {
+    "band": "15-25",
+    "name": "Haven of the Spirit Dragon",
+    "panel": "C3"
+  },
+  "b0a4680f-9707-431c-b5d5-7d4424783602": {
+    "band": "30-40",
+    "name": "Vec Townships",
+    "panel": "C3"
+  },
+  "c5a39f76-dd1b-442c-9f52-08561ecb91ad": {
+    "band": "30-40",
+    "name": "Country Roads",
+    "panel": "C3"
+  },
+  "c6a46fc2-fc8f-4dcd-bca7-682abfbf303d": {
+    "band": "45-55",
+    "name": "Secret Passage",
+    "panel": "C3"
+  },
+  "c7476beb-7923-4994-8476-bc69187ecb72": {
+    "band": "45-55",
+    "name": "Hammerheim",
+    "panel": "C3"
+  },
+  "cbef6ad5-717f-4b02-9c62-e5deba407ad1": {
+    "band": "30-40",
+    "name": "Dwarven Ruins",
+    "panel": "C3"
+  },
+  "de1ae205-ca5b-4d26-8194-ca85f1406e53": {
+    "band": "45-55",
+    "name": "Ba Sing Se",
+    "panel": "C4"
+  },
+  "f2000fb8-39c6-4ad6-a020-5245faaa1eba": {
+    "band": "45-55",
+    "name": "Fire Nation Palace",
+    "panel": "C3"
+  }
+}
