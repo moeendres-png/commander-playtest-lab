@@ -106,3 +106,22 @@ describes a different private tree. Its 32/32 browser flows were not rerun here.
   timed out before the first frame in both arms. On the next attempt the standalone
   arm timed out and the series finished. Each attempt scored 0/1 identical.
   A completed arm alone cannot establish identity.
+
+### Controlled follow-up on the same source
+
+With no other test suite running, the fresh-directory single game still timed out
+at zero frames and the series finished (0/1 identical). The trade-off in reusing H2
+is that initialization cost falls outside the measured start. For the next probe,
+`ENGINE_RUNTIME_DIRECTORY` pointed at an isolated copy of that completed run's
+card database (file SHA-256 `3fd162f74840297d5a5c28c2c009509a3151210cb151dc8e1c580836b0209815`).
+The work directory was new, seed and limits unchanged. Both games finished with
+2,872 decisions, winner seat 1 and semantic transcript
+`2f833902bdb2eb7528c2c5a2d44d9eef23d8287b8458cb096852e2c0ed38cc5c`.
+This establishes 1/1 warm identity for the four-seat Chulane/precon smoke only.
+Cold-start reliability remains open. This does not cover TAM or paired experiments.
+
+In the nine additional native PLAY cases on Main, five passed (nested mana cancellation
+with seed 2123004, first and last human seats at both five and six seats).
+The five- and six-seat fixtures allow a scripted concession at the turn limit.
+Four decision-class cases failed before startup. A second definition of
+`_play_scripted_game` shadowed the native test helper. See #2443 for the isolated repair.
