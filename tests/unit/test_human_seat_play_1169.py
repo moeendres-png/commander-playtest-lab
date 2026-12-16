@@ -1821,7 +1821,7 @@ def test_real_engine_human_seat_at_five_and_six_seats_plays_a_game_to_its_end(
     )
 
 
-def _play_scripted_game(
+def _play_native_game(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     seed: int,
@@ -1981,7 +1981,7 @@ def test_real_engine_scripted_human_covers_decision_classes_through_the_play_rou
     """
     _engine_or_skip(tmp_path)
     seed, deck, mulligans, illegal = _ACTIVE_GAMES[name]
-    game = _play_scripted_game(tmp_path, monkeypatch, seed, deck, 60, mulligans, illegal)
+    game = _play_native_game(tmp_path, monkeypatch, seed, deck, 60, mulligans, illegal)
     result = game["result"]
     assert isinstance(result, dict) and result.get("status") == "finished", result
     assert game["refused"] == [], game["refused"]
