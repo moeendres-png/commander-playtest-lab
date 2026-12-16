@@ -75,3 +75,20 @@ The [active decision](https://github.com/moeendres-png/commander-playtest-lab/is
 keeps usage, price, guides and simulation outside H. Older composite formulas
 do not authorize production. No S–F tiers, production import or live acceptance
 follow from this report.
+
+## Studio check at 2560 × 1440
+
+The Owner [confirmed on 16 December](https://github.com/moeendres-png/commander-playtest-lab/issues/2108#issuecomment-7785830021)
+that Deck-Fit explains role, conditions and limits separately from usage.
+The rating alone determines a tier after qualification.
+
+Chromium on the actual local Studio routes at `297b968f42`, German locale,
+empty temporary data directory, external requests disabled. Both API responses
+declared `evidence_only`, six players and bracket 3. Both pages showed working
+judgments without a live rank. Collection and image data were unavailable.
+These are screenshots of the current hold, with no production acceptance credit.
+
+- [TAM](rating_release_matrix_2108_20261216/tam.png) — search for Teferi and
+  select the first result. The usage area is separate from the working number.
+- [Chulane](rating_release_matrix_2108_20261216/chulane.png) — search for
+  Carpet of Flowers. The unresolved case retains HOLD and its scenario limit.
