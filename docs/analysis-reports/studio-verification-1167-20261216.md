@@ -82,3 +82,27 @@ with 8/8 bridge label tests passing. E21 selects epoch `27a179f09691-2c53af62681
 and a draft release. The later bridge has no coverage from that epoch.
 The Owner still needs to install the final package from scratch on Windows and
 complete the acceptance protocol. No publication or reseal.
+
+## #2123 — runtime checkpoint
+
+Linux, two CPU quota, 8 GiB limit, bridge JAR SHA-256
+`207ce023f0b052b4b6790d3f8643d9bb94ae2e4c35250e3a76801a9a007672c4`.
+This checks Main. The [V18 BUILD report](https://github.com/moeendres-png/commander-playtest-lab/issues/2123#issuecomment-7759350307)
+describes a different private tree. Its 32/32 browser flows were not rerun here.
+
+- Broad PLAY tests passed 350/360 including the 28 focused cases. Ten native tests
+  skipped without a configured bridge in that invocation. Separate native PLAY via
+  `test_human_seat_play_1169.py` reached the end without concession for two seats,
+  seed 11, 592 frames, transcript
+  `5f445f7a74e7a9b77afaa4a44222f1685cf09f9e362a54d623d2030229745942`.
+- Synthetic PLAY page checks (`test_play_scale_theatre_1952.py`,
+  `test_play_animation_pipeline_1937.py`) needed Chromium launch access. With that
+  access 41/43 passed under load. Five clicks took 1,450 ms against a strict
+  <1,000 ms bound and the shockwave negative control missed the mutant.
+  The two isolated retries passed 2/2 unchanged. No visual acceptance inferred.
+- SIMULATE used `scripts/check_studio_series_identity.py --seeds 1 --workers 1 --games-per-jvm 1`
+  with separate fresh work directories. This compares one standalone game with
+  one series game, with no throughput claim. The first socket-enabled attempt
+  timed out before the first frame in both arms. On the next attempt the standalone
+  arm timed out and the series finished. Each attempt scored 0/1 identical.
+  A completed arm alone cannot establish identity.
