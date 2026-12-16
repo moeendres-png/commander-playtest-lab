@@ -58,7 +58,11 @@ Jede Tabelle ist eine Liste von Zeilen, Schlüssel = Spaltennamen des Schemas (a
 **Kartenidentität**: jede Zeile mit einem Kartenverweis trägt `card_id` (Schlüssel des Stores, für
 den Rundlauf in Schema 21), `oracle_id` (Scryfall, der Schlüssel des Zielmodells E-A3) und `name`
 (`oracle_name`). Fehlt einer Karte die `oracle_id` oder die Zeile in `card`, bricht der Export ab
-(Abschnitt 4).
+(Abschnitt 4). Einzige Ausnahme: `deck_draft.cards` kann eine noch nicht materialisierte
+`scryfall:<oracle-uuid>` enthalten. Nur wenn die UUID kanonisch geschrieben ist und die
+`scryfall_card.oracle_id` exakt trifft, liefert diese Katalogzeile die Identität und den Namen.
+Es werden weder Druck-IDs noch Namen zur Zuordnung verwendet. Der Export erzeugt keine
+Karten- oder Bestandszeile und übernimmt keine Katalogdaten außer Identität und Namen.
 
 ### 2.2 `content.not_in_schema`
 
@@ -104,7 +108,11 @@ python -m commander_lab.studio [--data ORDNER] import-state DATEI [--verify] [--
   (Fremdschlüssel erst beim Commit); Karten, die der Zielstore nicht kennt, bekommen eine
   Stub-Zeile in `card` (`identity_evidence = state_import_stub`, `color_identity` leer, Quelle mit
   Datenklasse `UNKNOWN`; die Kartenfakten liefert der nächste Import der Kartendaten über die
-  `oracle_id`). Kennt der Zielstore `card_id` mit anderer `oracle_id`, bricht der Import ab. Am Ende
+  `oracle_id`). Bei einem neuen Stub für einen reinen Entwurfsverweis mit exaktem Katalogschlüssel
+  muss die Oracle-ID der Datei zum virtuellen Schlüssel passen und ein gültiger Name vorliegen.
+  Eine vorhandene Ziel-Katalogzeile muss beides bestätigen. Ohne Ziel-Katalog bleibt der Stub
+  ein Identitätsnachweis, kein Bestandsnachweis. Kennt der Zielstore
+  `card_id` mit anderer `oracle_id`, bricht der Import ab. Am Ende
   wird in der Transaktion erneut exportiert; weicht der Hash vom Hash des Dateiinhalts ab, wird
   alles zurückgerollt und die abweichenden Tabellen werden genannt. Bricht ein Fremdschlüssel erst
   beim Commit (Datei mit gültiger SHA, aber uneinheitlichem Inhalt), ist das ein `StateFileError`
@@ -116,13 +124,13 @@ python -m commander_lab.studio [--data ORDNER] import-state DATEI [--verify] [--
 | Fall | Verhalten |
 |---|---|
 | Karte in Stand, Entwurf, Modul, Markierung oder Label ohne `oracle_id` | Export bricht ab, Liste mit Tabelle, Schlüssel, `card_id`, Name; Exit 2; keine Datei |
-| Verweis auf `card_id` ohne Zeile in `card` | wie oben, Grund `no_card_row` |
+| Verweis auf `card_id` ohne Zeile in `card` | wie oben, Grund `no_card_row`; nur der exakt katalogbelegte virtuelle Entwurfsverweis ist zulässig (Abschnitt 2.1) |
 | Entwurf nicht lesbar, Binärwert in einer Zeile | wie oben (`draft_unreadable`, `blob_value`) |
 | SHA stimmt nicht, kein gz/JSON, falsches `format` | Import und `--verify` brechen ab, nichts geschrieben |
 | Tabelle oder Spalte ohne Ziel | Abbruch |
 | Zielstore hat Nutzerzustand | Abbruch |
 | Fremdschlüsselbruch beim Commit (Datei in sich uneinheitlich) | Rollback, Exit 2, nichts importiert |
-| Zielstore hat dieselbe `card_id` mit anderer `oracle_id`, oder mit anderem Namen | Abbruch, Rollback, Exit 2 (siehe 4.1) |
+| Zielstore hat dieselbe `card_id` mit anderer `oracle_id`, oder mit anderem Namen; Ziel-Katalog widerspricht einem neuen Entwurfs-Stub | Abbruch, Rollback, Exit 2 (siehe 4.1) |
 
 ### 4.1 Bekannte Grenzen (dokumentiert, nicht behoben)
 
