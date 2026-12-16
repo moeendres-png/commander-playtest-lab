@@ -1601,7 +1601,10 @@ _OPPONENTS = (
     "precon/2022/token_triumph",
 )
 _ACTIVE_GAMES = {  # name: (seed, human deck, mulligans the script takes, first split illegal)
-    "open_hostility": (21, "precon/2016/open_hostility", 2, False),
+    # Seed 21 now reaches a split and trigger ordering without a human block.
+    # Keep both witnesses mandatory, with the original blocking contract on seed 27.
+    "open_hostility": (27, "precon/2016/open_hostility", 2, False),
+    "open_hostility_split": (21, "precon/2016/open_hostility", 2, False),
     "open_hostility_one_mulligan": (21, "precon/2016/open_hostility", 1, True),
     "power_hungry": (22, "precon/2013/power_hungry", 2, False),
     "draconic_domination": (23, "precon/2017/draconic_domination", 2, False),
@@ -1821,7 +1824,7 @@ def test_real_engine_human_seat_at_five_and_six_seats_plays_a_game_to_its_end(
     )
 
 
-def _play_scripted_game(
+def _play_native_game(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     seed: int,
@@ -1939,6 +1942,15 @@ _REQUIRED = {
         ("declare_attacker", "Choose attack for"),
         ("declare_blocker", "Choose creatures blocked by"),
     },
+    "open_hostility_split": {
+        ("mulligan", "Keep or mulligan"),
+        ("target", "Select a card"),
+        ("priority", "Choose priority action"),
+        ("mana_payment", ""),
+        ("declare_attacker", "Choose attack for"),
+        ("multi_amount", "Assign amounts"),
+        ("trigger_order", "Choose next triggered ability"),
+    },
     "open_hostility_one_mulligan": {
         ("mulligan", "Keep or mulligan"),
         ("mana_payment", ""),
@@ -1981,7 +1993,7 @@ def test_real_engine_scripted_human_covers_decision_classes_through_the_play_rou
     """
     _engine_or_skip(tmp_path)
     seed, deck, mulligans, illegal = _ACTIVE_GAMES[name]
-    game = _play_scripted_game(tmp_path, monkeypatch, seed, deck, 60, mulligans, illegal)
+    game = _play_native_game(tmp_path, monkeypatch, seed, deck, 60, mulligans, illegal)
     result = game["result"]
     assert isinstance(result, dict) and result.get("status") == "finished", result
     assert game["refused"] == [], game["refused"]
