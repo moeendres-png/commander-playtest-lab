@@ -29,7 +29,8 @@ comparison cannot answer.
 ## #2108 — qualification still open
 
 [Private review](https://github.com/moeendres-png/commander-playtest-lab/issues/2108#issuecomment-7763122246)
-reports 26,956 unassessed entries outside targeted views. The private tree was unavailable
+reports 26,956 unassessed entries outside targeted views in the 31,552-entry TAM union
+(4,576 numeric and 20 protected controls). The private tree was unavailable
 for an independent recount. Both files in `data/card_understanding/SHA256SUMS_v4`
 verified locally. Integrity does not establish independent judgement. Require isolated
 readers, documented custody, independent family verification and the existing qualification
@@ -43,3 +44,41 @@ Shimmer Dragon activation with distinct untapped Clue and Treasure choices, incl
 the offered and selected IDs through the normal controller. Pilot unit suites
 (mana and may, judgment) passed 199/199 and midgame replay twin tests passed 65/65.
 None demonstrates this native offer. No pilot change is supported.
+
+## #2226 and #1528 — paired evidence
+
+Local pytest passed 305/305 across batch and paired identity, paired comparison,
+paired readiness, control statistics and 7–8 seat simulation suites. Both requested
+native campaigns remain NOT_RUN.
+
+1. For TAM, confirm the saved baseline and variant, seven ordered opponent revisions,
+   cohort readiness and budget. Run two seeds without rotation, one worker and one
+   game per JVM. Read back 4/4 linked terminal games and 2/2 uncensored pairs with
+   their artifacts, wall time and memory before scaling.
+2. For Chulane, lock the exact 38/39 swap, 100-card revisions, pods, margins, budget,
+   common seeds and plan digest. Keep identical negative, P27 positive and first-hand
+   hypergeometric controls separate. In `studio/web.py` the direct paired route passes
+   `record_pilot_audit` explicitly, unlike the indexed experiment starter.
+   Do not assume equivalent audit coverage or infer a land change.
+
+## #1662 and #1656 — PLAY acceptance
+
+Of #1657 through #1668, 11/12 were closed. #1662 still needs the Owner-PC path from
+a saved revision to first decision in at most two clicks and ten seconds, followed by
+Chulane against three AI opponents without hanging. Record three games for formal
+acceptance per `docs/STUDIO_ABNAHME_PROTOKOLL.md`, block B. Focused Python checks
+passed 28/28 (209 deselected) and the vorspulen JavaScript suite passed 7/7.
+These checks do not substitute for the Owner's timing and play feedback.
+
+## #1533 — package and qualification
+
+[Release run](https://github.com/moeendres-png/commander-playtest-lab/actions/runs/49523877195)
+listed artifact 16869919068 for 1.25.0, expiring 2027-01-14. The download failed
+(HTTP 403 on storage redirect). Its contents were not verified locally.
+A separate local wheel installed on Linux and passed
+`scripts/verify_studio_from_zero_1533.py` outside the checkout. Bridge status there
+was UNKNOWN. In the source checkout the status was BRIDGE_AHEAD_OF_QUALIFICATION,
+with 8/8 bridge label tests passing. E21 selects epoch `27a179f09691-2c53af626816`
+and a draft release. The later bridge has no coverage from that epoch.
+The Owner still needs to install the final package from scratch on Windows and
+complete the acceptance protocol. No publication or reseal.
