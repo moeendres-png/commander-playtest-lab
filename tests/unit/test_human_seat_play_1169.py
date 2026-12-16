@@ -1602,8 +1602,8 @@ _OPPONENTS = (
 )
 _ACTIVE_GAMES = {  # name: (seed, human deck, mulligans the script takes, first split illegal)
     # Seed 21 now reaches a split and trigger ordering without a human block.
-    # Keep both witnesses mandatory, with the original blocking contract on seed 25.
-    "open_hostility": (25, "precon/2016/open_hostility", 2, False),
+    # Keep both witnesses mandatory, with the original blocking contract on seed 27.
+    "open_hostility": (27, "precon/2016/open_hostility", 2, False),
     "open_hostility_split": (21, "precon/2016/open_hostility", 2, False),
     "open_hostility_one_mulligan": (21, "precon/2016/open_hostility", 1, True),
     "power_hungry": (22, "precon/2013/power_hungry", 2, False),
