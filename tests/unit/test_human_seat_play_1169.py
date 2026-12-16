@@ -1601,7 +1601,10 @@ _OPPONENTS = (
     "precon/2022/token_triumph",
 )
 _ACTIVE_GAMES = {  # name: (seed, human deck, mulligans the script takes, first split illegal)
-    "open_hostility": (21, "precon/2016/open_hostility", 2, False),
+    # Seed 21 now reaches a split and trigger ordering without a human block.
+    # Keep both witnesses mandatory, with the original blocking contract on seed 24.
+    "open_hostility": (24, "precon/2016/open_hostility", 2, False),
+    "open_hostility_split": (21, "precon/2016/open_hostility", 2, False),
     "open_hostility_one_mulligan": (21, "precon/2016/open_hostility", 1, True),
     "power_hungry": (22, "precon/2013/power_hungry", 2, False),
     "draconic_domination": (23, "precon/2017/draconic_domination", 2, False),
@@ -1938,6 +1941,15 @@ _REQUIRED = {
         ("mana_payment", ""),
         ("declare_attacker", "Choose attack for"),
         ("declare_blocker", "Choose creatures blocked by"),
+    },
+    "open_hostility_split": {
+        ("mulligan", "Keep or mulligan"),
+        ("target", "Select a card"),
+        ("priority", "Choose priority action"),
+        ("mana_payment", ""),
+        ("declare_attacker", "Choose attack for"),
+        ("multi_amount", "Assign amounts"),
+        ("trigger_order", "Choose next triggered ability"),
     },
     "open_hostility_one_mulligan": {
         ("mulligan", "Keep or mulligan"),
