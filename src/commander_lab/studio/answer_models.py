@@ -134,6 +134,17 @@ class PoolCard(_Shape):
     in_collection: bool | None = None
     wishlist_candidate: bool | None = None
     selected_by: list[str] | None = None
+    # only with relevant_pool (#2108) or non-anchor players (4..8)
+    pool_status: str | None = None
+    rating_status: str | None = None
+    rating_h_base: int | None = None
+    rating_h: int | None = None
+    rating_scaling_delta: int | None = None
+    rating_scaling_direction: str | None = None
+    rating_scaling_note: str | None = None
+    rating_scaling_status: str | None = None
+    rating_scaling_affected: bool | None = None
+    rating_tier: str | None = None
     # only with a counted universe or a universe profile / game-changer band
     counted: CountedFigure | None = None
     universe: UniverseFigure | None = None
@@ -155,6 +166,14 @@ class PoolAnswer(_Shape):
     sim_readiness_unowned: SimReadiness | None = None
     include_unowned: bool | None = None
     unowned_selection: dict[str, object] | None = None
+    # only with relevant_pool (#2108) or non-anchor players (4..8)
+    relevant_pool: bool | None = None
+    relevant_pool_summary: dict[str, int] | None = None
+    rating_deck: str | None = None
+    rating_players: int | None = None
+    rating_release_status: str | None = None
+    rating_live_sf_enabled: bool | None = None
+    bracket_scoring_removed: bool | None = None
     # only when a counted universe was chosen, or with a profile / gc_band
     counted_universe: dict[str, object] | None = None
     universe: dict[str, object] | None = None

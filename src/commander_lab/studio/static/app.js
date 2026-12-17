@@ -42,7 +42,7 @@ const state = {
   activePaired: null, pairedPollTimer: null, pairedHistory: [], pairedPreset: null, readinessAudit: null,
   view: "grid", tab: "list", shown: 120, sortKey: "freq", sortDir: -1, cohort: "all",
   subset: null, subsetNames: [], subsetWanted: null, strength: null, showTier: true, modalCardId: null, changeSeq: 0, savedSeq: 0, layers: null, diffDefault: null,
-  includeUnowned: false, unownedSelection: null, superfriendsFilter: "", autoDeck: null,
+  includeUnowned: false, relevantPool: false, ratingPlayers: 6, unownedSelection: null, superfriendsFilter: "", autoDeck: null,
   cardTrend: null, cardTrendDays: 180, cardTrendBracket: "", cardTrendSource: "edhrec", cardTrendReq: null,
   playNotes: [], replaceCardHint: null,
   colors: new Set(), columns: new Set(["img", "name", "mana_cost", "type_line", "available", "freq", "edhrec"]),
@@ -206,6 +206,7 @@ const sortValue = (card, key) => {
   if (key === "playgroup") return card.playgroup && card.playgroup.live_inclusion_pct !== null ? card.playgroup.live_inclusion_pct : null;
   if (key === "synergy") return card.signals && card.signals.synergy ? card.signals.synergy.value : null;
   if (key === "strength") return usageIndex(state.strength && state.strength.map.get(card.card_id));
+  if (key === "rating_h") return card.rating_h !== undefined && card.rating_h !== null ? card.rating_h : null;
   if (key === "trend") return cardTrendSortValue(state.cardTrend, card.card_id);
   const value = card[key];
   return value === undefined ? null : value;
@@ -250,7 +251,14 @@ function filtered({ includeUnavailable = false } = {}) {
     if (x === null && y === null) return a[1].name.localeCompare(b[1].name);
     if (x === null) return 1;
     if (y === null) return -1;
-    if (x === y) return a[1].name.localeCompare(b[1].name);
+    if (x === y) {
+      if (key === "rating_h") {
+        const da = Number.isInteger(a[1].rating_scaling_delta) ? a[1].rating_scaling_delta : -99;
+        const db = Number.isInteger(b[1].rating_scaling_delta) ? b[1].rating_scaling_delta : -99;
+        if (db !== da) return (da > db ? 1 : -1) * dir;
+      }
+      return a[1].name.localeCompare(b[1].name);
+    }
     return (x > y ? 1 : -1) * dir;
   });
   return keyed.map((item) => item[1]);
@@ -313,6 +321,7 @@ const UNOWNED_REASON_LABELS = {
   planeswalker: "Planeswalker",
   proliferate: "Proliferate",
   in_saved_deck: buildCopy("In saved deck", "Im gespeicherten Deck"),
+  relevant_pool: buildCopy("Relevant pool (#2108)", "Relevanter Pool (#2108)"),
 };
 function unownedReasonsText(card) {
   if (!card || !Array.isArray(card.selected_by) || !card.selected_by.length) return "";
@@ -381,13 +390,13 @@ function tile(card) {
             h("b", { class: "count", title: buildCopy("Copies in deck", "Kopien im Deck") }, count ? count + "×" : "0×"),
             h("button", { class: "small", type: "button", title: buildCopy("Add to deck", "ins Deck"), "aria-label": `${buildCopy("Add ", "")}${card.name}${buildCopy(" to deck", " ins Deck")}`, disabled: count >= maxCopies(card), onclick: () => add(card) }, "+"))))),
     unownedBadge
-      ? h("div", { class: "own tile-own" }, unownedBadge)
-      : h("div", { class: "own tile-own" }, buildCopy("Owned ", "Besitz "), h("b", {}, card.owned), buildCopy(" · available ", " · frei "), h("b", {}, card.available), card.reserved ? `${buildCopy(" · reserved ", " · reserviert ")}${card.reserved}` : "", allocationTileNote(h, card)));
+      ? h("div", { class: "own tile-own" }, unownedBadge, ratingMark(card) ? " " : null, ratingMark(card))
+      : h("div", { class: "own tile-own" }, buildCopy("Owned ", "Besitz "), h("b", {}, card.owned), buildCopy(" · available ", " · frei "), h("b", {}, card.available), card.reserved ? `${buildCopy(" · reserved ", " · reserviert ")}${card.reserved}` : "", allocationTileNote(h, card), ratingMark(card) ? " " : null, ratingMark(card)));
 }
 const COLUMNS = [
   ["img", buildCopy("Image", "Bild"), null], ["name", buildCopy("Card", "Karte"), "name"], ["mana_cost", buildCopy("Cost", "Kosten"), "mana_value"], ["mana_value", buildCopy("Mana value", "Manawert"), "mana_value"],
   ["type_line", buildCopy("Type", "Typ"), "type_line"], ["text", "Text", null], ["pt", buildCopy("P/T", "S/W"), null], ["available", buildCopy("Available", "frei"), "available"], ["owned", buildCopy("Owned", "Besitz"), "owned"],
-  ["reserved", buildCopy("Reserved", "reserviert"), "reserved"], ["freq", buildCopy("Source decks", "Quelldecks"), "freq"], ["trend", buildCopy("Trend (recent vs. older)", "Trend (jung vs. alt)"), "trend"], ["edhrec", "EDHREC", "edhrec"], ["edhrec_rank", buildCopy("EDHREC rank", "EDHREC-Rang"), "edhrec_rank"], ["synergy", buildCopy("Synergy", "Synergie"), "synergy"], ["strength", buildCopy("Usage index", "Nutzungsindex"), "strength"],
+  ["reserved", buildCopy("Reserved", "reserviert"), "reserved"], ["freq", buildCopy("Source decks", "Quelldecks"), "freq"], ["trend", buildCopy("Trend (recent vs. older)", "Trend (jung vs. alt)"), "trend"], ["edhrec", "EDHREC", "edhrec"], ["edhrec_rank", buildCopy("EDHREC rank", "EDHREC-Rang"), "edhrec_rank"], ["synergy", buildCopy("Synergy", "Synergie"), "synergy"], ["rating_h", buildCopy("Working H", "Arbeitswert H"), "rating_h"], ["strength", buildCopy("Usage index", "Nutzungsindex"), "strength"],
   ["playgroup", "Playgroup", "playgroup"],
   ["roles", buildCopy("Roles", "Rollen"), null], ["labels", buildCopy("Archetype labels", "Archetyp-Marken"), null], ["produced_mana", buildCopy("Produces mana", "erzeugt Mana"), null], ["sim_status", "Simulator", "sim_status"], ["note", buildCopy("Note", "Notiz"), null],
 ];
@@ -402,6 +411,20 @@ function usageLabel(item) {
   if (item && item.tier === "U") return buildCopy("Insufficient data", "Zu wenig Daten");
   const index = usageIndex(item);
   return index === null ? buildCopy("unknown", "unbekannt") : buildNum(index, 1);
+}
+function ratingSummaryText(card) {
+  const p = [4, 5, 6, 7, 8].includes(state.ratingPlayers) ? state.ratingPlayers : 6;
+  if (card.rating_status === "hold") return `HOLD (${p}P)`;
+  if (card.rating_h == null) return "";
+  const d = card.rating_scaling_delta;
+  const deltaText = Number.isInteger(d) && d !== 0 ? ` (${p}P Δ${d > 0 ? "+" + d : "−" + Math.abs(d)})` : ` (${p}P)`;
+  const note = card.rating_scaling_note ? ` · ${card.rating_scaling_note}` : "";
+  return `${buildCopy("Working H", "Arbeitswert H")} ${card.rating_h}${deltaText}${note}`;
+}
+function ratingMark(card) {
+  if (card.rating_h == null && card.rating_status !== "hold") return null;
+  const label = card.rating_status === "hold" ? "HOLD" : `H ${card.rating_h}` + (Number.isInteger(card.rating_scaling_delta) && card.rating_scaling_delta !== 0 ? ` (${card.rating_scaling_delta > 0 ? "+" + card.rating_scaling_delta : "−" + Math.abs(card.rating_scaling_delta)})` : "");
+  return h("span", { class: "pill" }, label);
 }
 function tierMark(card, extra = "") {
   if (!state.showTier || !state.strength) return null;
@@ -440,6 +463,11 @@ function cell(card, key) {
   if (key === "synergy") {
     const v = sortValue(card, "synergy");
     return h("td", { class: "num" + (v === null ? " muted" : ""), title: buildCopy("This commander’s EDHREC synergy (stored signal)", "EDHREC-Synergie dieses Commanders (gespeichertes Signal)") }, v === null ? buildCopy("unknown", "unbekannt") : `${v > 0 ? "+" : ""}${StudioUI.num(100 * v, 0)} %`);
+  }
+  if (key === "rating_h") {
+    if (card.rating_status === "hold") return h("td", { class: "num muted" }, "HOLD");
+    if (card.rating_h == null) return h("td", { class: "num muted" }, "–");
+    return h("td", { class: "num", title: ratingSummaryText(card) }, card.rating_tier ? `${card.rating_tier} · ${card.rating_h}` : ratingSummaryText(card));
   }
   if (key === "strength") {
     if (!state.strength) return h("td", { class: "num muted", title: buildCopy("Sort by usage index to load it", "Zum Laden nach Nutzungsindex sortieren") }, "–");
@@ -683,7 +711,7 @@ function renderPoolContent() {
   } else {
     const columns = COLUMNS.filter(([key]) => state.columns.has(key));
     const head = h("tr", {}, h("th", {}, ""), columns.map(([key, label, sortKey]) => h("th", {
-      class: ["available", "owned", "reserved", "freq", "trend", "edhrec", "edhrec_rank", "mana_value", "synergy", "strength"].includes(key) ? "num" : "",
+      class: ["available", "owned", "reserved", "freq", "trend", "edhrec", "edhrec_rank", "mana_value", "synergy", "rating_h", "strength"].includes(key) ? "num" : "",
       onclick: sortKey ? () => { state.sortDir = state.sortKey === sortKey ? -state.sortDir : (["name", "type_line", "edhrec_rank", "mana_value"].includes(sortKey) ? 1 : -1); state.sortKey = sortKey; $("sort").value = ""; if (sortKey === "strength") loadStrength(); if (sortKey === "trend") loadCardTrend(); renderPool(); } : null,
     }, (key === "trend" ? cardTrendHeaderLabel(state.cardTrend, state.cardTrendSource, state.cardTrendBracket) : key === "freq" && state.subset ? label + " (subset)" : key === "freq" && state.countedUniverse && !activeScope() ? "Usage (counted)" : label) + (state.sortKey === sortKey && sortKey ? (state.sortDir > 0 ? " ▲" : " ▼") : ""))));
     const lines = part.map((card) => {
@@ -4102,6 +4130,7 @@ async function openCard(card) {
     h("p", { class: "pre-line" }, card.text),
     card.roles.length ? h("p", {}, card.roles.map((role) => h("span", { class: "chip chip-static mr-1" }, roleName(role)))) : null,
     h("p", { class: "note" }, collectionNote(card) + `${buildCopy(" · Card data: ", " · Kartendaten: ")}${card.fact_source === "scryfall" ? "Scryfall" : buildCopy("your spreadsheet", "deine Tabelle")}` + (card.edhrec_rank ? `${buildCopy(" · EDHREC rank ", " · EDHREC-Rang ")}${buildNum(card.edhrec_rank, 0)}` : "") + (card.game_changer ? " · Game Changer" : "") + ` · Simulator: ${buildSimStatus(card.sim_status)}`),
+    (card.rating_h != null || card.rating_status === "hold") ? h("p", { class: "note" }, ratingSummaryText(card)) : null,
     unownedReasonsText(card) ? h("p", { class: "note" }, buildCopy("Purchase selection: ", "Zukauf-Auswahl: "), card.selected_by.map((key) => h("span", { class: "chip chip-static mr-1" }, UNOWNED_REASON_LABELS[key] || key))) : null,
     allocationDetail(h, card),
     h("div", { class: "actions" },
@@ -4852,7 +4881,12 @@ function strengthQuery() {
   } catch (error) { return ""; }
 }
 async function loadPool() {
-  const query = StudioCommander.query + strengthQuery() + StudioGcBand.scopeQuery(state) + (state.includeUnowned ? "&include_unowned=true" : "");
+  const withUnowned = state.includeUnowned || state.relevantPool;
+  const playersNum = [4, 5, 6, 7, 8].includes(state.ratingPlayers) ? state.ratingPlayers : 6;
+  const query = StudioCommander.query + strengthQuery() + StudioGcBand.scopeQuery(state)
+    + (withUnowned ? "&include_unowned=true" : "")
+    + (state.relevantPool ? "&relevant_pool=true" : "")
+    + (playersNum !== 6 || state.relevantPool ? `&players=${playersNum}` : "");
   // A later click (especially Reset) owns the scope, even when its GET
   // finishes first. Ignore obsolete failures as well as late successes.
   const ticket = state.poolRead = {};
@@ -5559,11 +5593,31 @@ function setupControls() {
   $("cohort").disabled = Boolean(state.universe) || Boolean(state.gcBand) || (Boolean(state.countedUniverse) && !(state.cohorts.all || 0));
   renderBracketBar();
   renderGcBandBar();
-  const sorts = [["freq:-1", buildCopy("Usage in source decks", "Häufigkeit in Quelldecks")], ["name:1", "Name"], ["mana_value:1", buildCopy("Mana value", "Manawert")], ["edhrec:-1", buildCopy("EDHREC inclusion", "EDHREC-Anteil")], ["synergy:-1", buildCopy("Synergy", "Synergie")], ["strength:-1", buildCopy("Usage index", "Nutzungsindex")], ["edhrec_rank:1", buildCopy("EDHREC rank", "EDHREC-Rang")], ["available:-1", buildCopy("Available copies", "freie Kopien")]];
+  const sorts = [["freq:-1", buildCopy("Usage in source decks", "Häufigkeit in Quelldecks")], ["rating_h:-1", buildCopy("Working H (4–8P scaling)", "Arbeitswert H (4–8P-Skalierung)")], ["name:1", "Name"], ["mana_value:1", buildCopy("Mana value", "Manawert")], ["edhrec:-1", buildCopy("EDHREC inclusion", "EDHREC-Anteil")], ["synergy:-1", buildCopy("Synergy", "Synergie")], ["strength:-1", buildCopy("Usage index", "Nutzungsindex")], ["edhrec_rank:1", buildCopy("EDHREC rank", "EDHREC-Rang")], ["available:-1", buildCopy("Available copies", "freie Kopien")]];
   $("sort").replaceChildren(...sorts.map(([value, label]) => h("option", { value }, label)), h("option", { value: "" }, buildCopy("Column header", "Spaltenkopf")));
   const savedSort = StudioUI.recall("studio.builder.sort", "");
   if (savedSort && sorts.some((item) => item[0] === savedSort)) { const [key, dir] = savedSort.split(":"); state.sortKey = key; state.sortDir = Number(dir); $("sort").value = savedSort; if (key === "strength") loadStrength(); }
   $("sort").addEventListener("change", () => { if (!$("sort").value) return; const [key, dir] = $("sort").value.split(":"); state.sortKey = key; state.sortDir = Number(dir); StudioUI.remember("studio.builder.sort", $("sort").value); if (key === "strength") loadStrength(); renderPool(); });
+  if ($("pool-players")) {
+    $("pool-players").value = String(state.ratingPlayers || 6);
+    $("pool-players").addEventListener("change", async () => {
+      const nextPlayers = Number($("pool-players").value);
+      if (![4, 5, 6, 7, 8].includes(nextPlayers) || nextPlayers === state.ratingPlayers) return;
+      state.ratingPlayers = nextPlayers;
+      try { await loadPool(); renderAll(); } catch (error) { fail(error); }
+    });
+  }
+  if ($("f-relevant-pool")) {
+    $("f-relevant-pool").checked = Boolean(state.relevantPool);
+    $("f-relevant-pool").addEventListener("change", async () => {
+      state.relevantPool = Boolean($("f-relevant-pool").checked);
+      if (state.relevantPool && !state.includeUnowned) {
+        state.includeUnowned = true;
+        if ($("f-unowned")) $("f-unowned").checked = true;
+      }
+      try { await loadPool(); renderAll(); } catch (error) { fail(error); }
+    });
+  }
   $("cohort").addEventListener("change", () => {
     const hadBand = Boolean(state.gcBand);
     Object.assign(state, pickView(StudioGcBand.select(state, "cohort", $("cohort").value)));

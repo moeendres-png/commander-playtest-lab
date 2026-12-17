@@ -54,6 +54,7 @@ from . import (
     deck_series,
     engine_check,
     experiments,
+    finder_pool_filter,
     games,
     gc_band,
     import_all,
@@ -68,6 +69,7 @@ from . import (
     play,
     postgame,
     queries,
+    rating_release_gate,
     roles,
     run_modes,
     signals,
@@ -1097,11 +1099,15 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         strength_universe: str | None = Query(default=None, max_length=120),
         strength_bracket: str | None = Query(default=None, max_length=20),
         include_unowned: bool = Query(default=False),
+        relevant_pool: bool = Query(default=False),
+        include_hidden_over_budget: bool = Query(default=False),
+        players: StrictInt = Query(default=6, ge=4, le=8),
     ) -> Response:
         """The pool. ``strength_universe`` and ``strength_bracket`` are the universe source and
         bracket of the tier list's settings: the builder then shows the same counted universe
         the tier list takes (the recommended settings when they are not given). ``include_unowned``
         adds relevant Commander-legal Scryfall cards outside the collection (no prices).
+        ``players`` (4..8) applies commander-scoped 4-8P player scaling to attached ratings.
         Remembered per store state and parameters (#1563)."""
         store = open_store()
 
@@ -1119,27 +1125,41 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
                     )
                 except ValueError:
                     settings = None  # a stale remembered value must not block the builder
-            return builder.pool_cards(
+            payload = builder.pool_cards(
                 store,
                 commander,
                 profile=profile,
                 gc_band=gc_band_key,
                 strength=settings,
                 include_unowned=include_unowned,
+                relevant_pool=relevant_pool,
+                include_hidden_over_budget=include_hidden_over_budget,
             )
+            if relevant_pool or players != 6:
+                resolved_dir = Path(data_folder) if data_folder is not None else studio_data_dir()
+                finder_pool_filter.attach_pool_ratings(
+                    payload,
+                    commander,
+                    players=players,
+                    folder=resolved_dir,
+                )
+            return payload
 
         try:
+            cache_key: tuple[object, ...] = (
+                tuple(commander),
+                profile,
+                gc_band_key,
+                strength_universe,
+                strength_bracket,
+                include_unowned,
+            )
+            if relevant_pool or include_hidden_over_budget or players != 6:
+                cache_key = (*cache_key, relevant_pool, include_hidden_over_budget, players)
             return answer_cache.json_answer(
                 store,
                 "pool",
-                (
-                    tuple(commander),
-                    profile,
-                    gc_band_key,
-                    strength_universe,
-                    strength_bracket,
-                    include_unowned,
-                ),
+                cache_key,
                 compute,
             )
         except ValueError as error:
@@ -4258,6 +4278,53 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         except (OSError, ValueError) as exc:
             raise HTTPException(503, "Verified card context unavailable.") from exc
         return JSONResponse(item, headers={"Cache-Control": "no-store"})
+
+    @app.get("/api/finder-pool/{deck}")
+    def finder_pool_route(
+        deck: Literal["tam", "chulane"],
+        request: Request,
+        players: StrictInt = Query(default=6),
+        include_hidden: bool = Query(default=False),
+    ) -> Response:
+        if set(request.query_params) - {"players", "include_hidden"}:
+            raise HTTPException(
+                422,
+                "Only players (4..8) and include_hidden are supported; bracket scoring removed.",
+            )
+        try:
+            data = finder_pool_filter.finder_pool_board(
+                deck,
+                players,
+                data_folder,
+                include_hidden=include_hidden,
+            )
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        except OSError as exc:
+            raise HTTPException(503, "Finder pool unavailable.") from exc
+        return JSONResponse(data, headers={"Cache-Control": "no-store"})
+
+    @app.get("/api/rating-release-gate/{deck}")
+    def rating_release_gate_route(
+        deck: Literal["tam", "chulane"],
+        request: Request,
+        players: StrictInt = Query(default=6),
+    ) -> Response:
+        if set(request.query_params) - {"players"}:
+            raise HTTPException(
+                422,
+                "Only players (4..8) is supported; bracket scoring removed.",
+            )
+        try:
+            resolved_dir = Path(data_folder) if data_folder is not None else studio_data_dir()
+            gate = rating_release_gate.evaluate_release_gate(
+                deck,
+                players,
+                data_folder=resolved_dir,
+            )
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        return JSONResponse(gate, headers={"Cache-Control": "no-store"})
 
     @app.get("/curated_view/index.html", include_in_schema=False)
     @app.get("/curated_view/", include_in_schema=False)
