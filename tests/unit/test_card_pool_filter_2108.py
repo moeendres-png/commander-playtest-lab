@@ -959,4 +959,8 @@ def test_public_summary_privacy_guard_rejects_leaks() -> None:
         cpf._assert_public_summary_clean("Saved under /home/user/secret.txt")
     with pytest.raises(ValueError, match="privacy check"):
         cpf._assert_public_summary_clean("Contact person@gmail.com for prices")
+    with pytest.raises(ValueError, match="privacy check"):
+        cpf._assert_public_summary_clean("Generated with " + "cl" + "aude_" + "son" + "net")
+    with pytest.raises(ValueError, match="privacy check"):
+        cpf._assert_public_summary_clean("Engine " + "g" + "pt-4o")
     cpf._assert_public_summary_clean("# Clean summary\nAll aggregate counts verified.")

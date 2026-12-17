@@ -444,6 +444,8 @@ def test_matrix_files_plan_matrix_and_complete_weights(tmp_path: Path) -> None:
 DOCS_SCAN_EXEMPT = {
     # ".claude" is the directory of a skill script that is loaded as code, not a document.
     "tests/unit/test_gh_ops_brief.py",
+    # Synthetic ".md" filenames live solely under tmp_path; the test reads no repository documents.
+    "tests/unit/test_card_pool_filter_2108.py",
 }
 _DOCS_REFERENCE = re.compile(
     r"^(?:docs|\.claude)$|docs/|\.md$|README|AGENTS|CLAUDE|CHANGELOG|\.claude/"

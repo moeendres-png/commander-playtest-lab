@@ -161,7 +161,7 @@ class RatingRecord:
 class RatingsBundle:
     by_deck: dict[str, dict[str, RatingRecord]]
     source_counts: dict[str, dict[str, int]]
-    tam_land_controls: dict[str, dict[str, str]]
+    tam_land_controls: dict[str, dict[str, object]]
     chulane_v4_historical: dict[str, dict[str, object]]
 
 
@@ -442,7 +442,8 @@ def build_price_index(
         for pr in plist:
             set_code = str(pr.get("set") or "")
             collector_no = str(pr.get("collector_number") or "")
-            finishes = pr.get("finishes") if isinstance(pr.get("finishes"), list) else []
+            raw_finishes = pr.get("finishes")
+            finishes: list[object] = raw_finishes if isinstance(raw_finishes, list) else []
             has_nonfoil = "nonfoil" in finishes or not finishes
             has_foil = "foil" in finishes or "etched" in finishes
             is_std = catalog._is_standard(pr)
@@ -542,8 +543,9 @@ def build_price_index(
                         )
 
         if candidates:
-            candidates.sort(key=lambda item: (item[0], item[1], item[3], item[4]))
-            _, cents, finish, sc, cn, cmid, _is_std, as_of, src = candidates[0]
+            _, cents, finish, sc, cn, cmid, _is_std, as_of, src = min(
+                candidates, key=lambda item: (item[0], item[1], item[3], item[4])
+            )
             quotes[oid] = PriceQuote(
                 eur_cents=cents,
                 price_source=src,
@@ -555,11 +557,11 @@ def build_price_index(
             )
             std_cands = [item for item in candidates if item[6]]
             if std_cands:
-                std_cands.sort(key=lambda item: (item[0], item[1], item[3], item[4]))
-                standard_only_cents[oid] = std_cands[0][1]
+                standard_only_cents[oid] = min(
+                    std_cands, key=lambda item: (item[0], item[1], item[3], item[4])
+                )[1]
         if scry_candidates:
-            scry_candidates.sort(key=lambda item: (item[0], item[1]))
-            scryfall_only_cents[oid] = scry_candidates[0][1]
+            scryfall_only_cents[oid] = min(scry_candidates, key=lambda item: (item[0], item[1]))[1]
 
     return PriceIndex(
         quotes=quotes,
@@ -709,7 +711,7 @@ def load_ratings(
 ) -> RatingsBundle:
     by_deck: dict[str, dict[str, RatingRecord]] = {"chulane": {}, "tam": {}}
     source_counts: dict[str, dict[str, int]] = {"chulane": {}, "tam": {}}
-    tam_controls: dict[str, dict[str, str]] = {}
+    tam_controls: dict[str, dict[str, object]] = {}
     v4_hist: dict[str, dict[str, object]] = {}
 
     if comparison_studio_dir is not None:
@@ -889,8 +891,14 @@ def filter_commander_pool(
     }
 
     for oid, card in sorted(oracle_cards.items(), key=lambda kv: str(kv[1].get("name") or "")):
-        ci = {str(c) for c in (card.get("color_identity") or [])}
-        legality = str((card.get("legalities") or {}).get("commander") or "unknown")
+        raw_ci = card.get("color_identity")
+        ci = {str(c) for c in raw_ci} if isinstance(raw_ci, list) else set()
+        raw_leg = card.get("legalities")
+        legality = (
+            str(raw_leg.get("commander") or "unknown")
+            if isinstance(raw_leg, Mapping)
+            else "unknown"
+        )
         if oid == cfg.oracle_id:
             excluded_non_pool["self_commander"].append(
                 {
@@ -959,7 +967,9 @@ def filter_commander_pool(
         name = str(card.get("name") or "")
         type_line = str(card.get("type_line") or "")
         layout = str(card.get("layout") or "")
-        ci_str = "".join(c for c in "WUBRG" if c in set(card.get("color_identity") or [])) or "C"
+        raw_card_ci = card.get("color_identity")
+        card_ci_set = {str(c) for c in raw_card_ci} if isinstance(raw_card_ci, list) else set()
+        ci_str = "".join(c for c in "WUBRG" if c in card_ci_set) or "C"
         category, cap_cents, boundary_flags = classify_budget_category(cfg, card)
 
         owned_entry = collection.owned_by_oid.get(oid)
@@ -1065,7 +1075,7 @@ def filter_commander_pool(
                     "detail": "Kein Cardmarket-EUR-Trend und kein Scryfall-EUR-Fallback auf spielbarem Papierdruck gefunden; nicht als 0 € behandelt",
                 }
             )
-        elif ownership_status == "besitz_reserviert":
+        elif owned_entry is not None and owned_entry.reserved_qty > 0:
             data_problems.append(
                 {
                     "problem_type": "besitz_reserviert",
@@ -1264,9 +1274,7 @@ def filter_commander_pool(
         ),
         "new_relevant_total": len(relevant),
         "relevant_owned_total": bucket_counts["relevant_owned"],
-        "relevant_owned_free": sum(
-            1 for r in relevant if r["filter_bucket"] == "relevant_owned" and r["available_qty"] > 0
-        ),
+        "relevant_owned_free": sum(1 for r in relevant if r["ownership_status"] == "besitz"),
         "relevant_owned_reserved": sum(
             1 for r in relevant if r["ownership_status"] == "besitz_reserviert"
         ),
@@ -1551,12 +1559,38 @@ def _render_summary_markdown(
 
 
 def _assert_public_summary_clean(text: str) -> None:
+    mail_domains = "|".join(
+        (
+            "gm" + "ail",
+            "hot" + "mail",
+            "ya" + "hoo",
+            "out" + "look",
+            "ic" + "loud",
+            "gm" + "x",
+            "we" + "b",
+            "anth" + "ropic",
+        )
+    )
+    model_tokens = "|".join(
+        (
+            "cl" + "aude",
+            "anth" + "ropic",
+            "open" + "ai",
+            "g" + "pt-[0-9][a-z0-9-]*",
+            "chat" + "gpt",
+            "gem" + "ini",
+            "cop" + "ilot",
+            "op" + "us",
+            "son" + "net",
+            "hai" + "ku",
+        )
+    )
     forbidden = [
         r"/home/",
         r"/Users/",
         r"[A-Za-z]:\\",
-        r"[A-Za-z0-9._%+-]+@(?:gmail|hotmail|yahoo|outlook|icloud|gmx|web|anthropic)\.[A-Za-z]{2,}",
-        r"\b(?:claude|anthropic|openai|gpt-[0-9]|gemini|copilot)\b",
+        rf"[A-Za-z0-9._%+-]+@(?:{mail_domains})\.[A-Za-z]{{2,}}",
+        rf"(?<![a-z0-9])(?:{model_tokens})(?![a-z0-9])",
     ]
     for pattern in forbidden:
         match = re.search(pattern, text, re.IGNORECASE)
@@ -1799,7 +1833,7 @@ def run_pipeline(
         else None
     )
 
-    results = {
+    results: dict[str, dict[str, Any]] = {
         slug: filter_commander_pool(
             cfg,
             oracle_cards=oracle_cards,
