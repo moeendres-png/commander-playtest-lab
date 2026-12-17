@@ -387,26 +387,21 @@ def test_budget_caps_owned_preservation_and_unknown_price_never_zero() -> None:
     assert finder_pool_filter.budget_cap_cents("tam", "Instant") == ("Sonstige", 500)
 
 
-def test_finder_pool_board_reversible_hiding_no_prices_and_18_contexts(tmp_path: Path) -> None:
+def test_finder_pool_board_reversible_hiding_no_prices_and_4_8p_scaling(tmp_path: Path) -> None:
     data_dir = _seed_synthetic_studio(tmp_path)
 
     # Default hidden=False hides over-budget rows (Dryad Arbor @300c, Sol Ring @250c, Carpet @900c, Creature@501, Spell@201)
-    ch_hidden = finder_pool_filter.finder_pool_board(
-        "chulane", 6, 3, data_dir, include_hidden=False
-    )
+    ch_hidden = finder_pool_filter.finder_pool_board("chulane", 6, data_dir, include_hidden=False)
     assert ch_hidden["release_gate"]["release_status"] == "STOP"  # type: ignore[index]
     assert ch_hidden["release_gate"]["live_sf_tiers_enabled"] is False  # type: ignore[index]
+    assert ch_hidden["bracket_scoring_removed"] is True
     assert ch_hidden["evidence_only"] is True
     assert ch_hidden["h_determines_tier_alone"] is True
 
     by_oid_hidden = {row["oracle_id"]: row for row in ch_hidden["rows"]}  # type: ignore[attr-defined]
-    # Owned expensive card stays relevant_owned regardless of 999.99 EUR price
     assert by_oid_hidden[OID_OWNED_EXPENSIVE]["pool_status"] == finder_pool_filter.POOL_STATUS_OWNED
-    # Banned card is excluded
     assert OID_BANNED_OWNED not in by_oid_hidden
-    # Self commander is excluded
     assert CHULANE_OID not in by_oid_hidden
-    # Budget boundary checks on Chulane
     assert (
         by_oid_hidden[OID_CREATURE_500]["pool_status"]
         == finder_pool_filter.POOL_STATUS_WITHIN_BUDGET
@@ -417,22 +412,26 @@ def test_finder_pool_board_reversible_hiding_no_prices_and_18_contexts(tmp_path:
     assert OID_CREATURE_501 not in by_oid_hidden
     assert OID_SPELL_201 not in by_oid_hidden
     assert SOL_RING_OID not in by_oid_hidden
-    # Carpet of Flowers (Chulane, unowned @900c) is over-budget hidden, rating preserved!
     assert CARPET_OID not in by_oid_hidden
-    # Unknown price is explicitly price_unknown, never 0 EUR or within budget
     assert (
         by_oid_hidden[OID_UNKNOWN_PRICE]["pool_status"]
-        == finder_pool_filter.POOL_STATUS_PRICE_UNKNOWN
+        == finder_pool_filter.POOL_STATUS_BUDGET_UNKNOWN
     )
     assert by_oid_hidden[OID_UNKNOWN_PRICE]["in_budget"] is None
-    # Zero live S-F tiers & zero EUR prices exposed
+    assert ch_hidden["separate_signals"] == [
+        "deck_fit",
+        "usage",
+        "budget",
+        "ownership",
+        "simulation",
+    ]
     for row in ch_hidden["rows"]:  # type: ignore[attr-defined]
         assert row["tier"] is None
         assert "price_cents" not in row
         assert "price_eur" not in row
 
     # Reversible reveal restores hidden rated cards without losing any judgment (including Carpet HOLD)
-    ch_shown = finder_pool_filter.finder_pool_board("chulane", 6, 3, data_dir, include_hidden=True)
+    ch_shown = finder_pool_filter.finder_pool_board("chulane", 6, data_dir, include_hidden=True)
     by_oid_shown = {row["oracle_id"]: row for row in ch_shown["rows"]}  # type: ignore[attr-defined]
     assert (
         by_oid_shown[CARPET_OID]["pool_status"] == finder_pool_filter.POOL_STATUS_OVER_BUDGET_HIDDEN
@@ -451,7 +450,7 @@ def test_finder_pool_board_reversible_hiding_no_prices_and_18_contexts(tmp_path:
     assert ch_shown["counts"]["over_budget_rated_preserved"] >= 3  # type: ignore[index]
 
     # TAM cap differences: Sol Ring @250c and Dryad Arbor @300c and back-face PW @1500c are within budget!
-    tam_board = finder_pool_filter.finder_pool_board("tam", 6, 3, data_dir, include_hidden=False)
+    tam_board = finder_pool_filter.finder_pool_board("tam", 6, data_dir, include_hidden=False)
     tam_by_oid = {row["oracle_id"]: row for row in tam_board["rows"]}  # type: ignore[attr-defined]
     assert tam_by_oid[SOL_RING_OID]["pool_status"] == finder_pool_filter.POOL_STATUS_WITHIN_BUDGET
     assert (
@@ -459,16 +458,16 @@ def test_finder_pool_board_reversible_hiding_no_prices_and_18_contexts(tmp_path:
     )
     assert tam_by_oid[OID_PW_1500]["pool_status"] == finder_pool_filter.POOL_STATUS_WITHIN_BUDGET
     assert OID_PW_1501 not in tam_by_oid
-    assert CARPET_OID not in tam_by_oid  # 900c > 500c cap on TAM, preserved when hidden
+    assert CARPET_OID not in tam_by_oid
 
-    # Cross-context separation: B4/B5 and 7P/8P have zero transferred H scores
-    tam_8p_b4 = finder_pool_filter.finder_pool_board("tam", 8, 4, data_dir, include_hidden=True)
-    assert tam_8p_b4["no_cross_context_transfer"] is True
-    assert tam_8p_b4["counts"]["reviewed"] == 0  # type: ignore[index]
-    assert tam_8p_b4["counts"]["single"] == 0  # type: ignore[index]
-    for row in tam_8p_b4["rows"]:  # type: ignore[attr-defined]
-        assert row["h"] is None
-        assert row["status"] == "unrated"
+    # Integrated 4..8P player scaling shifts scaling-affected companion cards across seats
+    ch_4p = finder_pool_filter.finder_pool_board("chulane", 4, data_dir, include_hidden=True)
+    ch_8p = finder_pool_filter.finder_pool_board("chulane", 8, data_dir, include_hidden=True)
+    drum_oid = "03dee43b-6377-4f7b-956b-a384160322e4"
+    drum_4p = {r["oracle_id"]: r for r in ch_4p["rows"]}[drum_oid]  # type: ignore[attr-defined]
+    drum_8p = {r["oracle_id"]: r for r in ch_8p["rows"]}[drum_oid]  # type: ignore[attr-defined]
+    assert drum_4p["h_base"] == 80 and drum_4p["h"] == 75 and drum_4p["scaling_delta"] == -5
+    assert drum_8p["h_base"] == 80 and drum_8p["h"] == 90 and drum_8p["scaling_delta"] == 10
 
 
 def test_http_routes_and_builder_relevant_pool_integration(tmp_path: Path) -> None:
@@ -476,7 +475,6 @@ def test_http_routes_and_builder_relevant_pool_integration(tmp_path: Path) -> No
 
     data_dir = _seed_synthetic_studio(tmp_path)
 
-    # Overlay test: append synthetic over-budget preserved record and refresh MANIFEST.sha256
     overlay_dir = data_dir / "finder_pool_2108"
     extra_oid = "20000000-0000-4000-8000-000000000009"
     over_budget_path = overlay_dir / "bewertete_karten_ausserhalb_budget_chulane.jsonl"
@@ -518,34 +516,42 @@ def test_http_routes_and_builder_relevant_pool_integration(tmp_path: Path) -> No
         assert legacy.status_code == 200
         assert len(legacy.json()["scores"]) == 5660
 
-        # New /api/finder-pool and /api/rating-release-gate routes
-        r_ch = client.get("/api/finder-pool/chulane?players=6&bracket=3&include_hidden=true")
+        # Bracket-free /api/finder-pool and /api/rating-release-gate routes (players 4..8)
+        r_ch = client.get("/api/finder-pool/chulane?players=6&include_hidden=true")
         assert r_ch.status_code == 200
         payload = r_ch.json()
+        assert payload["bracket_scoring_removed"] is True
         by_oid = {row["oracle_id"]: row for row in payload["rows"]}
         assert by_oid[extra_oid]["pool_status"] == finder_pool_filter.POOL_STATUS_OVER_BUDGET_HIDDEN
         assert by_oid[extra_oid]["h"] == 70
         assert by_oid[extra_oid]["tier"] is None
 
-        # Unexpected query parameters (e.g. commander) and invalid B2/4P rejected with HTTP 422
+        r_4p = client.get("/api/finder-pool/chulane?players=4")
+        assert r_4p.status_code == 200 and r_4p.json()["players"] == 4
+
+        # Unexpected query parameters (including removed bracket param) and out-of-range seats return 422
         assert client.get("/api/finder-pool/chulane?commander=Chulane").status_code == 422
         assert client.get("/api/rating-release-gate/chulane?commander=Chulane").status_code == 422
-        assert client.get("/api/finder-pool/tam?players=4&bracket=3").status_code == 422
-        assert client.get("/api/finder-pool/tam?players=6&bracket=2").status_code == 422
-        assert client.get("/api/rating-release-gate/tam?players=8&bracket=5").status_code == 200
+        assert client.get("/api/finder-pool/tam?players=6&bracket=3").status_code == 422
+        assert client.get("/api/rating-release-gate/tam?players=6&bracket=3").status_code == 422
+        assert client.get("/api/finder-pool/tam?players=3").status_code == 422
+        assert client.get("/api/finder-pool/tam?players=9").status_code == 422
+        assert client.get("/api/rating-release-gate/tam?players=8").status_code == 200
         assert (
-            client.get("/api/rating-release-gate/tam?players=8&bracket=5").json()["release_status"]
-            == "STOP"
+            client.get("/api/rating-release-gate/tam?players=8").json()["release_status"] == "STOP"
         )
 
-        # Builder /api/pool opt-in relevant_pool=true admits within-budget unowned and keeps owned
+        # Builder /api/pool opt-in relevant_pool=true&players=8 validates Pydantic PoolAnswer cleanly
         pool_resp = client.get(
-            "/api/pool?commander=Chulane%2C+Teller+of+Tales&include_unowned=true&relevant_pool=true"
+            "/api/pool?commander=Chulane%2C+Teller+of+Tales&include_unowned=true"
+            "&relevant_pool=true&players=8"
         )
         assert pool_resp.status_code == 200
         pool_json = pool_resp.json()
         answer_models.PoolAnswer.model_validate(pool_json)
         assert pool_json["relevant_pool"] is True
+        assert pool_json["rating_players"] == 8
+        assert pool_json["bracket_scoring_removed"] is True
         pool_oids = {c["oracle_id"] for c in pool_json["cards"] if c.get("oracle_id")}
         assert OID_OWNED_EXPENSIVE in pool_oids
         assert OID_CREATURE_500 in pool_oids
@@ -560,7 +566,6 @@ def test_http_routes_and_builder_relevant_pool_integration(tmp_path: Path) -> No
         rev_oids = {c["oracle_id"] for c in pool_rev.json()["cards"] if c.get("oracle_id")}
         assert OID_CREATURE_501 in rev_oids
 
-    # Confirm builder.pool_cards rejects relevant_pool without include_unowned
     store = StudioStore.open(data_dir)
     try:
         try:
@@ -570,3 +575,40 @@ def test_http_routes_and_builder_relevant_pool_integration(tmp_path: Path) -> No
             pass
     finally:
         store.close()
+
+
+def test_non_price_data_problem_overlay_rows_never_enter_active_pool(tmp_path: Path) -> None:
+    import hashlib
+
+    data_dir = _seed_synthetic_studio(tmp_path)
+    overlay_dir = data_dir / "finder_pool_2108"
+    banned_overlay_oid = "40000000-0000-4000-8000-000000000099"
+    prob_path = overlay_dir / "datenprobleme_und_ungeklaerte_preise_chulane.jsonl"
+    existing_prob = prob_path.read_text(encoding="utf-8")
+    prob_path.write_text(
+        existing_prob
+        + json.dumps(
+            {
+                "commander": "chulane",
+                "oracle_id": banned_overlay_oid,
+                "name": "Synthetic Banned Owned",
+                "type_line": "Enchantment",
+                "layout": "normal",
+                "color_identity": "W",
+                "ownership_status": "besitz",
+                "problem_type": "nicht_commander_legal",
+                "has_rating": False,
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    manifest_lines = [
+        f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n"
+        for p in sorted(overlay_dir.glob("*.jsonl"))
+    ]
+    (overlay_dir / "MANIFEST.sha256").write_text("".join(manifest_lines), encoding="utf-8")
+
+    board = finder_pool_filter.finder_pool_board("chulane", 6, data_dir, include_hidden=True)
+    oids = {row["oracle_id"] for row in board["rows"]}  # type: ignore[attr-defined]
+    assert banned_overlay_oid not in oids

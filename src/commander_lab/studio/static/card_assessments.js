@@ -1,4 +1,4 @@
-/* #2108. Browse evidence, relevant card pool, reversible over-budget hiding, 4-card compare, and fail-closed S–F gate. */
+/* #2108 · Bracket-free card assessments board with integrated 4–8P player scaling (focus 6–8P). */
 "use strict";
 
 const AssessmentBoard = (() => {
@@ -68,7 +68,6 @@ const AssessmentBoard = (() => {
     const matches = rows.filter(r => (status === "all" || status === r.status) && lanes[lane](r) &&
       (band === "all" || range(r) === band) &&
       (!term || [r.name, r.role, r.facts?.type, ...(r.facts?.keywords || [])].some(s => s?.toLocaleLowerCase().includes(term))));
-    // A card name takes priority over an incidental role match. No H sort.
     const exact = term && matches.findIndex(r => r.name.toLocaleLowerCase() === term);
     if (exact > 0) matches.unshift(matches.splice(exact, 1)[0]);
     return matches;
@@ -113,17 +112,40 @@ if (typeof document !== "undefined") (() => {
   const active = v => String(v);
   const lookup = {rc2: "RC2", partial1:"Partial V1", partial2:"Partial V2"};
   const labels = {
-    reviewed: t("Reviewed", "Gegengeprüft"), single: t("Single reading", "Einzelurteil"),
+    reviewed: t("Reviewed", "Gegengeprüft"), single: t("Single reading", "Einzelwert"),
     hold: "HOLD", unrated: t("Not assessed", "Ohne Bewertung"),
     observed: t("Same band", "Gleiches Band"), disputed: t("Disagreement", "Abweichung"),
   };
   const poolLabels = {
-    relevant_owned: t("Owned (price-independent)", "Besitz (preisunabhängig)"),
-    relevant_within_budget: t("Within budget", "Zulässiger Zukauf"),
-    over_budget_hidden: t("Over budget (preserved)", "Über Budget (Urteil erhalten)"),
-    price_unknown: t("Price unknown (never 0 €)", "Preis unbekannt (nie 0 €)"),
-    unclassified_no_local_price: t("Catalog snapshot", "Katalog-Snapshot"),
+    relevant_owned: t("Owned (budget-independent)", "Besitz (budgetunabhängig)"),
+    relevant_within_budget: t("Within budget", "Im Budget (Nichtbesitz)"),
+    over_budget_hidden: t("Over budget (preserved)", "Über Budget (Bewertung erhalten)"),
+    budget_unknown: t("Budget value unknown (never 0)", "Budgetwert unbekannt (nie 0)"),
+    unclassified_no_local_budget: t("Catalog snapshot", "Katalog-Snapshot"),
   };
+  const scalingLabels = {
+    positive: t("Positive scaling (6–8P+)", "Positiv skalierend (6–8P+)"),
+    negative: t("Negative scaling (6–8P−)", "Negativ skalierend (6–8P−)"),
+    conditional: t("Conditional scaling", "Bedingt skalierend"),
+    nonlinear: t("Nonlinear scaling", "Nichtlinear skalierend"),
+    neutral: t("Neutral across 4–8P", "Neutral (4–8P)"),
+    unassessed: t("Scaling pending", "Skalierung offen"),
+  };
+  const scalingFilterOptions = [
+    ["all", t("All scaling types", "Alle Skalierungen")],
+    ["affected", t("Player-count shifted (4–8P)", "Mit Spielerskalierung (4–8P)")],
+    ["positive", scalingLabels.positive],
+    ["negative", scalingLabels.negative],
+    ["conditional", scalingLabels.conditional],
+    ["nonlinear", scalingLabels.nonlinear],
+    ["neutral", scalingLabels.neutral],
+    ["unassessed", scalingLabels.unassessed],
+  ];
+  const sortModeOptions = [
+    ["h_desc", t("Effective H (selected players)", "Effektiver H-Wert (Spielerzahl)")],
+    ["scaling_desc", t("Player scaling delta Δ", "Skalierungs-Delta Δ")],
+    ["name", t("Card name (A–Z)", "Kartenname (A–Z)")],
+  ];
   const laneNames = {
     all: t("All roles", "Alle Funktionen"), land: t("Lands", "Länder"),
     nonland: t("Nonlands", "Nichtländer"), mana: t("Ramp & mana", "Ramp & Mana"),
@@ -136,7 +158,6 @@ if (typeof document !== "undefined") (() => {
   let legacyPanels = [];
   let set = "catalog";
   let players = 6;
-  let bracket = 3;
   let includeHidden = false;
   let chosen = null;
   let compareIds = [];
@@ -144,6 +165,23 @@ if (typeof document !== "undefined") (() => {
   let band = "all";
   let sfTier = "all";
   let loadId = 0;
+
+  function formatDelta(d) {
+    if (!Number.isInteger(d)) return t("open", "offen");
+    if (d > 0) return "+" + d;
+    if (d < 0) return "−" + Math.abs(d);
+    return "±0";
+  }
+
+  function scalingBadge(row) {
+    if (row.panel) return null;
+    const dir = row.scaling_direction || "unassessed";
+    const d = row.scaling_delta;
+    if (dir === "unassessed") return null;
+    const cls = (Number.isInteger(d) && d > 0) ? "pos" : (Number.isInteger(d) && d < 0) ? "neg" : (dir === "conditional" || dir === "nonlinear") ? "cond" : "neutral";
+    const lbl = `${players}P Δ ${formatDelta(d)}`;
+    return tag(lbl, `scaling-badge ${cls}`);
+  }
 
   function switchLinks() {
     by("switch").replaceChildren(...Object.entries(A.decks).map(([k,name]) =>
@@ -159,28 +197,29 @@ if (typeof document !== "undefined") (() => {
   }
 
   function renderContextControls() {
-    by("bracket-switch").replaceChildren(...[3, 4, 5].map(b =>
-      button("B" + b, () => {
-        if (bracket === b) return;
-        bracket = b;
-        compareIds = [];
-        void load();
-      }, {"aria-pressed": active(bracket === b), "data-bracket": String(b)})
-    ));
-    by("seats-switch").replaceChildren(...[6, 7, 8].map(s =>
-      button(s + "P", () => {
-        if (players === s) return;
-        players = s;
-        compareIds = [];
-        void load();
-      }, {"aria-pressed": active(players === s), "data-players": String(s)})
+    by("seats-switch").replaceChildren(...[4, 5, 6, 7, 8].map(s =>
+      button(
+        s === 6 ? `6P (${t("Anchor", "Anker")})` : s >= 7 ? `${s}P (${t("Focus", "Fokus")})` : `${s}P`,
+        () => {
+          if (players === s) return;
+          players = s;
+          compareIds = [];
+          void load();
+        },
+        {
+          class: s >= 6 ? "seat-focus" : "",
+          "aria-pressed": active(players === s),
+          "data-players": String(s),
+        }
+      )
     ));
     const statusText = poolData?.live_sf_tiers_enabled
-      ? t("S–F tier list active (H only)", "S–F-Tierlist aktiv (nur H)")
-      : poolData?.no_cross_context_transfer
-        ? t("Unrated context (no B3 transfer) · S–F locked", "Unbewerteter Kontext (kein B3-Übertrag) · S–F gesperrt")
-        : t("Working judgments · S–F locked", "Arbeitsurteile · S–F gesperrt");
-    by("context-badge").textContent = `${players} ${t("players", "Spieler")} · B${bracket} · ${statusText}`;
+      ? (poolData?.release_gate?.land_sf_tiers_enabled === false
+        ? t("Option L3 · Nonlands S–F active, lands HOLD", "Option L3 · Nichtländer S–F aktiv, Länder HOLD")
+        : t("S–F tier list active (H only)", "S–F-Tierlist aktiv (nur H)"))
+      : t("Working H · 6P anchor + 4–8P scaling (no bracket scoring), S–F locked",
+          "Arbeitswert H · 6P-Anker + 4–8P-Skalierung (ohne Bracket-Abzug), S–F gesperrt");
+    by("context-badge").textContent = `${players} ${t("players", "Spieler")} · ${statusText}`;
   }
 
   function renderGateBanner() {
@@ -188,6 +227,7 @@ if (typeof document !== "undefined") (() => {
     const gate = poolData?.release_gate;
     if (!gate) { el.replaceChildren(); return; }
     const pass = gate.live_sf_tiers_enabled === true;
+    const landHoldL3 = pass && gate.land_sf_tiers_enabled === false;
     el.className = "gate-banner " + (pass ? "pass" : "stop");
     const items = Object.entries(gate.gates || {}).map(([name, info]) =>
       h("li", {}, h("strong", {}, name), `: ${info.status}` + (info.detail ? ` — ${info.detail}` : ""))
@@ -195,11 +235,16 @@ if (typeof document !== "undefined") (() => {
     el.replaceChildren(
       h("div", {class: "gate-banner-head"},
         h("span", {},
-          h("span", {class: "gate-pill"}, pass ? t("Qualification PASS · Live S–F enabled", "Qualifikation PASS · S–F-Tierlist aktiv")
-            : t("Qualification STOP · S–F tier list locked", "Qualifikation STOP · S–F-Tierlist gesperrt")),
+          h("span", {class: "gate-pill"},
+            landHoldL3
+              ? t("Qualification L3 · Nonland S–F active, Lands HOLD", "Qualifikation L3 · Nichtländer S–F aktiv, Länder HOLD")
+              : pass
+                ? t("Qualification PASS · Live S–F enabled", "Qualifikation PASS · S–F-Tierlist aktiv")
+                : t("Qualification STOP · S–F tier list locked", "Qualifikation STOP · S–F-Tierlist gesperrt")
+          ),
           " ",
-          tag(t("H alone determines S–F (Deck-Fit, usage, price, ownership and simulation remain separate).",
-            "H allein bestimmt S–F (Deck-Fit, Nutzung, Preis, Besitz und Simulation bleiben getrennt."))
+          tag(t("H(players) alone determines S–F (Deck-Fit, usage, budget, ownership and simulation stay separate; no bracket scoring).",
+            "H(Spielerzahl) allein bestimmt S–F (Deck-Fit, Nutzung, Budget, Besitz und Simulation bleiben getrennt; kein Bracket-Scoring)."))
         ),
         h("details", {},
           h("summary", {}, t("Qualification gates & blocking reasons", "Qualifikationsgates & Blocker anzeigen")),
@@ -215,21 +260,21 @@ if (typeof document !== "undefined") (() => {
     const ov = poolData?.overlay_summary;
     const targetRelevant = ov?.relevant_total ?? c.relevant_active ?? 0;
     const preservedOver = ov?.over_budget_rated_preserved ?? c.over_budget_rated_preserved ?? 0;
-    const unknownPrice = ov?.price_unknown_unowned ?? c.price_unknown ?? 0;
+    const unknownBudget = ov?.budget_unknown_unowned ?? c.budget_unknown ?? 0;
     by("metrics").replaceChildren(
       metric(fmt(targetRelevant), t("Relevant pool", "Relevanter Pool")),
-      metric(fmt(c.total_catalog_rows || 0), t("Loaded rows", "Katalogzeilen")),
       metric(fmt(c.reviewed || 0), labels.reviewed),
       metric(fmt(c.single || 0), labels.single),
       metric(fmt(c.hold || 0), "HOLD"),
-      metric(fmt(preservedOver), t("Over-budget ratings kept", "Über-Budget-Urteile erhalten")),
-      metric(fmt(unknownPrice), t("Unknown prices", "Unbekannte Preise"))
+      metric(fmt(c.scaling_affected || 0), t("Scaling affected (4–8P)", "Mit Spielerskalierung")),
+      metric(fmt(preservedOver), t("Over-budget ratings kept", "Über-Budget-Bewertungen erhalten")),
+      metric(fmt(unknownBudget), t("Unknown budget values", "Unbekannte Budgetwerte"))
     );
     const hiddenN = c.over_budget_hidden || 0;
     by("toggle-hidden").checked = includeHidden;
     by("toggle-hidden-text").textContent = t(
       `Show hidden over-budget (${fmt(hiddenN)}; ${fmt(preservedOver)} ratings kept)`,
-      `Ausgeblendete über Budget einblenden (${fmt(hiddenN)}; ${fmt(preservedOver)} Urteile erhalten)`
+      `Ausgeblendete über Budget einblenden (${fmt(hiddenN)}; ${fmt(preservedOver)} Bewertungen erhalten)`
     );
   }
 
@@ -238,13 +283,13 @@ if (typeof document !== "undefined") (() => {
     const prev = sel.value;
     const opts = [
       ["all", t("All visible pool cards", "Alle sichtbaren Karten")],
-      ["active", t("Active relevant pool (Owned + Budget)", "Aktiver relevanter Pool (Besitz + Zukauf)")],
-      ["relevant_owned", t("Owned only (price-independent)", "Nur Besitz (preisunabhängig)")],
-      ["relevant_within_budget", t("Within budget (unowned)", "Zulässiger Zukauf (im Budget)")],
-      ["price_unknown", t("Price unknown (never 0 €)", "Preis unbekannt (nie 0 €)")],
+      ["active", t("Active relevant pool (Owned + Budget)", "Aktiver relevanter Pool (Besitz + Budget-Pool)")],
+      ["relevant_owned", t("Owned only (budget-independent)", "Nur Besitz (budgetunabhängig)")],
+      ["relevant_within_budget", t("Within budget (unowned)", "Im Budget (Nichtbesitz)")],
+      ["budget_unknown", t("Budget value unknown (never 0)", "Budgetwert unbekannt (nie 0)")],
     ];
     if (includeHidden) {
-      opts.push(["over_budget_hidden", t("Over budget (preserved)", "Über Budget (Urteil erhalten)")]);
+      opts.push(["over_budget_hidden", t("Over budget (preserved)", "Über Budget (Bewertung erhalten)")]);
     }
     sel.replaceChildren(...opts.map(([val, label]) => new Option(label, val)));
     if (opts.some(([v]) => v === prev)) sel.value = prev;
@@ -253,8 +298,8 @@ if (typeof document !== "undefined") (() => {
 
   function switchSource(next) {
     set = next;
-    const tabs = {catalog: t("Pool & judgments", "Pool & Bewertungen")};
-    if (deck === "tam" && players === 6 && bracket === 3) {
+    const tabs = {catalog: t("Pool & 4–8P scaling", "Pool & 4–8P-Skalierung")};
+    if (deck === "tam") {
       tabs.panels = t("Land check · history", "Ländercheck · Verlauf");
     }
     if (!tabs[set]) set = "catalog";
@@ -267,17 +312,12 @@ if (typeof document !== "undefined") (() => {
     if (panel && legacyPanels.length) {
       note.push(t("Historical only · C3: 12/12, C4: 11/12 pairs in the same band and ≤5 apart. C4 includes a previously exposed case (Blooming Marsh). Neither panel grants live ranks.",
         "Nur Verlauf · C3: 12/12, C4: 11/12 Paare im selben Band und höchstens 5 Punkte auseinander. Blooming Marsh war vor C4 bekannt. Kein Panel gibt Ränge frei."));
-    } else if (poolData?.no_cross_context_transfer) {
-      note.push(t(
-        `Context ${players}P / B${bracket} has no qualified ratings yet. 6P / B3 working ratings are never transferred across brackets or table sizes.`,
-        `Für ${players} Spieler / B${bracket} liegen noch keine qualifizierten Bewertungen vor. 6P/B3-Urteile werden nie auf andere Brackets oder Tischgrößen übertragen.`
-      ));
     } else if (!poolData?.collection_available) {
       note.push(t("Local SQLite collection unavailable; showing available catalog/overlay rows.", "Lokaler SQLite-Bestand nicht verfügbar; Katalog-/Overlay-Stand aktiv."));
     }
     by("notice").textContent = note.join(" ");
-    by("role-info").hidden = true;
-    by("band-strip").hidden = by("lane").hidden = by("pool-filter").hidden = panel;
+    by("role-info").hidden = by("lane").value === "all" || panel;
+    by("band-strip").hidden = by("lane").hidden = by("pool-filter").hidden = by("scaling-filter").hidden = by("sort-mode").hidden = panel;
     by("sf-strip").hidden = panel || !poolData?.live_sf_tiers_enabled;
 
     const stages = panel
@@ -293,6 +333,7 @@ if (typeof document !== "undefined") (() => {
   function reset() {
     by("find").value = "";
     by("lane").value = by("stage").value = band = sfTier = "all";
+    by("scaling-filter").value = "all";
     if (by("pool-filter").options.length) by("pool-filter").value = "all";
     render(true);
   }
@@ -397,21 +438,45 @@ if (typeof document !== "undefined") (() => {
         obs.total < 20 ? tag(t("Small sample", "Kleine Stichprobe"), "thin") : null
       ] : tag(t("No count", "Keine Zählung")));
     });
-    return h("section", {class: "stat-block"}, h("strong", {}, t("Inclusion · EDHREC", "Nutzung · EDHREC")),
+    return h("section", {class: "stat-block"}, h("strong", {}, t("Reference decks · EDHREC (metadata only, separate from H & S–F)", "Referenzdecks · EDHREC (reine Metadaten, getrennt von H & S–F)")),
       h("div", {class: "inclusions"}, cells),
-      tag(t("General commander lists, separate from H and S–F. No count is not zero.",
-        "Allgemeine Commander-Listen, strikt getrennt von H und S–F. Fehlende Daten sind keine Null.")));
+      tag(t("Reference-deck bracket metadata only; brackets never adjust card H scores or tiers.",
+        "Reine Metadaten von Referenzdecks; Brackets beeinflussen weder Karten-H noch S–F-Stufen.")));
+  }
+
+  function scalingDetailsBlock(row) {
+    const ps = row.player_scaling;
+    if (!ps || !ps.deltas) return null;
+    const strip = [4, 5, 6, 7, 8].map(s => {
+      const d = ps.deltas[String(s)];
+      const activeSeat = s === players ? " seat-cur" : "";
+      return h("span", {class: "seat-delta" + activeSeat}, `${s}P: ${formatDelta(d)}`);
+    });
+    return h("div", {class: "scaling-box"},
+      h("h4", {}, t("4–8P player scaling (6P anchor, focus 6–8P)", "4–8P-Spielerskalierung (6P-Anker, Fokus 6–8P)")),
+      h("div", {class: "title-line"},
+        scalingBadge(row),
+        tag(scalingLabels[ps.direction] || ps.direction, "status-tag"),
+        ps.mechanism && ps.mechanism !== "none" ? tag(ps.mechanism, "status-tag") : null
+      ),
+      h("div", {class: "seat-delta-row"}, ...strip),
+      ps.note ? h("p", {class: "dim"}, ps.note) : null
+    );
   }
 
   function profile(row, inCompare) {
     const panel = row.panel;
     const owner = row.owned
       ? t("Owned · at least ", "Im Bestand · mindestens ") + fmt(row.free) + t(" free", " frei")
-      : row.pool_status === "price_unknown"
-        ? t("Not owned · price unknown", "Nicht im Bestand · Preis unbekannt")
+      : row.pool_status === "budget_unknown"
+        ? t("Not owned · budget unknown", "Nicht im Bestand · Budget unbekannt")
         : t("Not owned", "Nicht im Bestand");
-    const uncertainty = panel ? t("Diagnostic only", "Nur Diagnose") : (lookup[row.version] || row.version || t("No judgment", "Kein Urteil"));
+    const uncertainty = panel ? t("Diagnostic only", "Nur Diagnose") : (lookup[row.version] || row.version || t("No rating", "Keine Bewertung"));
     const poolLabel = row.pool_status ? (poolLabels[row.pool_status] || row.pool_status) : "";
+    const l3LandHold = !panel && row.land === true && poolData?.release_gate?.live_sf_tiers_enabled === true && poolData?.release_gate?.land_sf_tiers_enabled === false;
+    const baseTag = (!panel && row.h_base != null && row.h != null && row.h !== row.h_base)
+      ? tag(`${t("6P base", "6P-Basis")} ${row.h_base}`, "status-tag")
+      : null;
     const compareAction = panel ? null : button(
       inCompare ? t("Remove from 4-card compare", "Aus 4er-Vergleich entfernen")
         : t(`Compare (${compareIds.length}/4)`, `Vergleichen (${compareIds.length}/4)`),
@@ -424,21 +489,25 @@ if (typeof document !== "undefined") (() => {
     const reason = panel
       ? (row.band ? t("Both readings were in this range. No average or new H.", "Beide Bewertungen lagen in diesem Bereich. Kein Mittelwert und kein neues H.")
         : t("40 vs 50: the reviewers disagreed. No common range.", "40 gegenüber 50: Die Bewertungen weichen ab. Kein gemeinsamer Bereich."))
-      : row.reason || t("No prose rationale or unassessed card in this context.", "Für diesen Kontext liegt kein Urteilstext vor.");
+      : row.reason || t("No prose rationale or unassessed card yet.", "Für diese Karte liegt noch kein Bewertungstext vor.");
 
     const detail = h("div", {},
-      tag((inCompare ? t("Compared · ", "Vergleich · ") : "") + (panel ? panel + " · TAM · " : `${players}P · B${bracket} · `) + uncertainty, "eyebrow"),
+      tag((inCompare ? t("Compared · ", "Vergleich · ") : "") + (panel ? panel + " · TAM · " : `${players}P · `) + uncertainty, "eyebrow"),
       h("h3", {}, row.name),
       tag([row.facts?.mana, row.facts?.type || row.type_line, ...(row.facts?.keywords || [])].filter(Boolean).join(" · ")),
       h("div", {class: "title-line"},
         tag((panel && row.band ? t("Observed H range ", "Beobachteter H-Bereich ") : "") + value(row), "working-value"),
+        baseTag,
+        scalingBadge(row),
         tag(labels[row.status] || row.status, "status-tag"),
+        l3LandHold ? tag(t("Land HOLD (L3)", "Land-HOLD (L3)"), "warn-tag") : null,
         poolLabel ? tag(poolLabel, "status-tag") : null,
-        tag(owner, row.owned ? "mine" : (row.pool_status === "price_unknown" ? "warn-tag" : "dim"))
+        tag(owner, row.owned ? "mine" : (row.pool_status === "budget_unknown" ? "warn-tag" : "dim"))
       ),
-      row.role ? [h("h4", {}, t("Role · assessment", "Funktion · Bewertung")), h("b", {}, row.role)] : null,
+      row.role ? [h("h4", {}, t("Role · assessment", "Funktion · Einordnung")), h("b", {}, row.role)] : null,
       h("h4", {}, panel ? t("Historical pair", "Historischer Vergleich") : t("Assessment", "Einschätzung")),
       h("p", {}, reason),
+      scalingDetailsBlock(row),
       row.limit ? [h("h4", {}, t("Limits", "Einschränkungen")), h("p", {}, row.limit)] : null,
       panel === "C4" ? h("p", {class: "caution"}, t("C4 not eligible: prior exposure in #2358.", "C4 nicht freigabefähig: Vorbefassung in #2358.")) : null,
       h("div", {class: "actions"},
@@ -450,8 +519,8 @@ if (typeof document !== "undefined") (() => {
             }, t("Usage & deck action →", "Nutzung & Deckaktion →"))
           : h("a", {href: "index.html" + query}, t("Open deck builder →", "Zum Deckbau →"))
       ),
-      h("p", {class: "fit dim"}, t("Deck fit, usage, price, ownership and simulation remain separate from H.",
-        "Deck-Fit, Nutzung, Preis, Besitz und Simulation bleiben getrennt von H."))
+      h("p", {class: "fit dim"}, t("Deck fit, usage, budget, ownership and simulation remain separate from H; brackets are reference-deck metadata only.",
+        "Deck-Fit, Nutzung, Budget, Besitz und Simulation bleiben getrennt von H; Brackets sind nur Metadaten der Referenzdecks."))
     );
     detail.append(usage(row));
     return h("article", {class: "profile" + (inCompare ? " pinned" : "")}, h("div", {class: "card-grid"}, art(row), detail));
@@ -470,8 +539,8 @@ if (typeof document !== "undefined") (() => {
     bar.hidden = false;
     grid.hidden = false;
     by("compare-count").textContent = t(
-      `Four-card comparison: ${matched.length} / 4 cards selected`,
-      `Vier-Karten-Vergleich: ${matched.length} / 4 Karten ausgewählt`
+      `Four-card comparison (${players}P): ${matched.length} / 4 cards selected`,
+      `Vier-Karten-Vergleich (${players}P): ${matched.length} / 4 Karten ausgewählt`
     );
     grid.replaceChildren(...matched.map(row => profile(row, true)));
   }
@@ -504,6 +573,9 @@ if (typeof document !== "undefined") (() => {
         lane: by("lane").value,
         stage: by("stage").value,
         poolStatus: by("pool-filter").value || "all",
+        scalingFilter: by("scaling-filter").value || "all",
+        sortMode: by("sort-mode").value || "h_desc",
+        players,
         includeHidden,
         releaseGate: poolData.release_gate,
       };
@@ -526,8 +598,15 @@ if (typeof document !== "undefined") (() => {
       chosen = slice[0] || null;
     }
 
-    const order = by("find").value.trim() ? t(" · exact name first", " · exakter Name zuerst") : t(" · by name", " · nach Name");
-    by("counter").textContent = `${fmt(visible.length)} / ${fmt(baseRows.length)}${order}`;
+    const mode = by("sort-mode").value || "h_desc";
+    const orderLabel = by("find").value.trim()
+      ? t(" · exact name first", " · exakter Name zuerst")
+      : mode === "h_desc"
+        ? t(` · H(${players}P) descending`, ` · H(${players}P) absteigend`)
+        : mode === "scaling_desc"
+          ? t(` · Δ(${players}P) descending`, ` · Δ(${players}P) absteigend`)
+          : t(" · by name", " · nach Name");
+    by("counter").textContent = `${fmt(visible.length)} / ${fmt(baseRows.length)}${orderLabel}`;
     by("band-strip").hidden = set === "panels";
     by("page").textContent = pages ? (page + 1) + " / " + pages : "–";
     by("prev").disabled = page === 0;
@@ -545,9 +624,10 @@ if (typeof document !== "undefined") (() => {
         ),
         h("span", {class: "badge-line"},
           labels[row.status] || row.status,
+          scalingBadge(row),
           row.owned ? tag(t("Owned", "Im Bestand"), "mine")
             : row.pool_status === "over_budget_hidden" ? tag(t("Over budget", "Über Budget"), "warn-tag")
-              : row.pool_status === "price_unknown" ? tag(t("Price unknown", "Preis unbekannt"), "warn-tag")
+              : row.pool_status === "budget_unknown" ? tag(t("Budget unknown", "Budget unbekannt"), "warn-tag")
                 : null
         ),
       ], e => {
@@ -567,7 +647,7 @@ if (typeof document !== "undefined") (() => {
 
     if (!slice.length) {
       items.push(h("div", {class: "empty"},
-        h("p", {}, t("No matches in this filter/context. Unassessed does not mean weak.", "Keine Treffer in diesem Filter/Kontext. Unbewertet bedeutet nicht schwach.")),
+        h("p", {}, t("No matches in this filter. Unassessed does not mean weak.", "Keine Treffer in diesem Filter. Unbewertet bedeutet nicht schwach.")),
         button(t("Reset filters", "Filter zurücksetzen"), reset)
       ));
     }
@@ -598,17 +678,17 @@ if (typeof document !== "undefined") (() => {
     by("loading").textContent = t("Loading card pool and qualification gate …", "Kartenpool und Qualifikationsgate werden geladen …");
     try {
       const poolResp = await fetch(
-        `/api/finder-pool/${deck}?players=${players}&bracket=${bracket}&include_hidden=${includeHidden}`,
+        `/api/finder-pool/${deck}?players=${players}&include_hidden=${includeHidden}`,
         {cache: "no-store"}
       );
       if (!poolResp.ok) throw Error("status");
       const rawPool = await poolResp.json();
-      const loaded = P ? P.projectPoolBoard(rawPool, deck, players, bracket) : rawPool;
+      const loaded = P ? P.projectPoolBoard(rawPool, deck, players) : rawPool;
       if (request !== loadId) return;
       poolData = loaded;
 
       legacyPanels = [];
-      if (deck === "tam" && players === 6 && bracket === 3) {
+      if (deck === "tam") {
         try {
           const legResp = await fetch("/api/card-assessments/tam", {cache: "no-store"});
           if (legResp.ok) {
@@ -632,21 +712,16 @@ if (typeof document !== "undefined") (() => {
       if (focusId) {
         const idx = (poolData.rows || []).findIndex(r => r.oracle_id === focusId);
         if (idx >= 0) {
-          page = Math.floor(idx / A.pageSize);
-          render(false);
-          const result = by("results").querySelectorAll(".result")[idx % A.pageSize];
-          if (result) {
-            result.click();
-            result.focus();
-          }
+          chosen = poolData.rows[idx];
+          inspector();
         }
       }
     } catch {
       if (request !== loadId) return;
       poolData = null;
       by("loading").replaceChildren(
-        h("p", {}, t("Finder pool unavailable. No older or cross-context data substituted.",
-          "Finder-Pool nicht verfügbar. Keine älteren oder fremden Kontextdaten eingesetzt.")),
+        h("p", {}, t("Finder pool unavailable. No older or cross-commander data substituted.",
+          "Finder-Pool nicht verfügbar. Keine älteren oder fremden Daten eingesetzt.")),
         button(t("Retry", "Erneut versuchen"), load)
       );
     }
@@ -654,8 +729,11 @@ if (typeof document !== "undefined") (() => {
 
   switchLinks();
   by("lane").replaceChildren(...Object.entries(laneNames).map(([k, label]) => new Option(label, k)));
+  by("scaling-filter").replaceChildren(...scalingFilterOptions.map(([k, label]) => new Option(label, k)));
+  by("sort-mode").replaceChildren(...sortModeOptions.map(([k, label]) => new Option(label, k)));
+  by("sort-mode").value = "h_desc";
   by("find").addEventListener("input", () => render(true));
-  for (const el of ["lane", "stage", "pool-filter"]) {
+  for (const el of ["lane", "stage", "pool-filter", "scaling-filter", "sort-mode"]) {
     by(el).addEventListener("change", () => render(true));
   }
   by("toggle-hidden").addEventListener("change", e => {

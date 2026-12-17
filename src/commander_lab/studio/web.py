@@ -1101,11 +1101,13 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         include_unowned: bool = Query(default=False),
         relevant_pool: bool = Query(default=False),
         include_hidden_over_budget: bool = Query(default=False),
+        players: StrictInt = Query(default=6, ge=4, le=8),
     ) -> Response:
         """The pool. ``strength_universe`` and ``strength_bracket`` are the universe source and
         bracket of the tier list's settings: the builder then shows the same counted universe
         the tier list takes (the recommended settings when they are not given). ``include_unowned``
         adds relevant Commander-legal Scryfall cards outside the collection (no prices).
+        ``players`` (4..8) applies commander-scoped 4-8P player scaling to attached ratings.
         Remembered per store state and parameters (#1563)."""
         store = open_store()
 
@@ -1123,7 +1125,7 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
                     )
                 except ValueError:
                     settings = None  # a stale remembered value must not block the builder
-            return builder.pool_cards(
+            payload = builder.pool_cards(
                 store,
                 commander,
                 profile=profile,
@@ -1133,6 +1135,15 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
                 relevant_pool=relevant_pool,
                 include_hidden_over_budget=include_hidden_over_budget,
             )
+            if relevant_pool or players != 6:
+                resolved_dir = Path(data_folder) if data_folder is not None else studio_data_dir()
+                finder_pool_filter.attach_pool_ratings(
+                    payload,
+                    commander,
+                    players=players,
+                    folder=resolved_dir,
+                )
+            return payload
 
         try:
             cache_key: tuple[object, ...] = (
@@ -1143,8 +1154,8 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
                 strength_bracket,
                 include_unowned,
             )
-            if relevant_pool or include_hidden_over_budget:
-                cache_key = (*cache_key, relevant_pool, include_hidden_over_budget)
+            if relevant_pool or include_hidden_over_budget or players != 6:
+                cache_key = (*cache_key, relevant_pool, include_hidden_over_budget, players)
             return answer_cache.json_answer(
                 store,
                 "pool",
@@ -4273,16 +4284,17 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         deck: Literal["tam", "chulane"],
         request: Request,
         players: StrictInt = Query(default=6),
-        bracket: StrictInt = Query(default=3),
         include_hidden: bool = Query(default=False),
     ) -> Response:
-        if set(request.query_params) - {"players", "bracket", "include_hidden"}:
-            raise HTTPException(422, "Only players, bracket, and include_hidden are supported.")
+        if set(request.query_params) - {"players", "include_hidden"}:
+            raise HTTPException(
+                422,
+                "Only players (4..8) and include_hidden are supported; bracket scoring removed.",
+            )
         try:
             data = finder_pool_filter.finder_pool_board(
                 deck,
                 players,
-                bracket,
                 data_folder,
                 include_hidden=include_hidden,
             )
@@ -4297,16 +4309,17 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         deck: Literal["tam", "chulane"],
         request: Request,
         players: StrictInt = Query(default=6),
-        bracket: StrictInt = Query(default=3),
     ) -> Response:
-        if set(request.query_params) - {"players", "bracket"}:
-            raise HTTPException(422, "Only players and bracket are supported.")
+        if set(request.query_params) - {"players"}:
+            raise HTTPException(
+                422,
+                "Only players (4..8) is supported; bracket scoring removed.",
+            )
         try:
             resolved_dir = Path(data_folder) if data_folder is not None else studio_data_dir()
             gate = rating_release_gate.evaluate_release_gate(
                 deck,
                 players,
-                bracket,
                 data_folder=resolved_dir,
             )
         except ValueError as exc:

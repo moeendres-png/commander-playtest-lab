@@ -5,8 +5,11 @@ No live S-F tier or production rating import is ever activated unless all qualif
 48-case nonland first read, 48-case follow-up QA, and fresh land calibration) carry a matching
 signed receipt with PASS status. UNKNOWN and NOT_RUN are never PASS.
 
-H alone determines the S-F tierlist. Deck-fit, usage, price, ownership, and simulation remain
-strictly separate and never enter H or tier assignment.
+Simplified 2-commander + integrated 4-8P player-scaling model:
+- One complete rating per card & commander anchored at 6P with integrated 4-8P scaling deltas.
+- Zero bracket scoring, bracket weights, bracket queues, or bracket tierlists.
+- H alone determines the S-F tierlist (Deck-fit, usage, budget, ownership, and simulation stay
+  strictly separate).
 """
 
 from __future__ import annotations
@@ -19,9 +22,12 @@ from pathlib import Path
 from typing import Final, Literal
 from uuid import UUID
 
+from . import player_scaling
+
 SUPPORTED_DECKS: Final[tuple[Literal["chulane", "tam"], ...]] = ("chulane", "tam")
-SUPPORTED_PLAYERS: Final[tuple[int, ...]] = (6, 7, 8)
-SUPPORTED_BRACKETS: Final[tuple[int, ...]] = (3, 4, 5)
+SUPPORTED_PLAYERS: Final[tuple[int, ...]] = player_scaling.SUPPORTED_PLAYERS
+ANCHOR_PLAYERS: Final[int] = player_scaling.ANCHOR_PLAYERS
+FOCUS_PLAYERS: Final[tuple[int, ...]] = player_scaling.FOCUS_PLAYERS
 
 SF_BANDS: Final[tuple[tuple[int, int, str], ...]] = (
     (90, 100, "S"),
@@ -35,6 +41,9 @@ SF_BANDS: Final[tuple[tuple[int, int, str], ...]] = (
 CARPET_OF_FLOWERS_OID: Final = "2ffc6372-f63b-4f32-8dd0-2d7938aeb412"
 RECEIPT_SCHEMA: Final = "cpl.rating_release_receipt.v1"
 IMPORT_SCHEMA: Final = "cpl.qualified_rating_import.v1"
+SCOPE_FULL: Final = "full"
+SCOPE_NONLAND_L3: Final = "nonland_only_l3"
+VALID_QUALIFICATION_SCOPES: Final[frozenset[str]] = frozenset({SCOPE_FULL, SCOPE_NONLAND_L3})
 
 REQUIRED_GATES: Final[tuple[str, ...]] = (
     "two_independent_model_families",
@@ -43,6 +52,15 @@ REQUIRED_GATES: Final[tuple[str, ...]] = (
     "first_read_2108",
     "option_a_followup_2108",
     "fresh_land_panels_qualified",
+    "carpet_of_flowers_hold_preserved",
+    "no_fabricated_values",
+)
+NONLAND_L3_REQUIRED_GATES: Final[tuple[str, ...]] = (
+    "two_independent_model_families",
+    "operative_rater_isolation",
+    "external_custodian_verified",
+    "first_read_2108",
+    "option_a_followup_2108",
     "carpet_of_flowers_hold_preserved",
     "no_fabricated_values",
 )
@@ -56,11 +74,17 @@ FORBIDDEN_MIXED_FIELDS: Final[frozenset[str]] = frozenset(
         "simulation_weight",
         "composite_score",
         "mixed_formula",
+        "bracket_weight",
+        "bracket_adjustment",
+        "bracket_score",
+        "bracket_tier",
+        "bracket_multiplier",
+        "bracket_rating",
     }
 )
 
 _SHA256_RE: Final = re.compile(r"^[0-9a-f]{64}$")
-_LAND_ALTERNATIVES: Final[list[str]] = ["L1", "L2", "L3"]
+_LAND_ALTERNATIVES: Final[list[str]] = ["L1", "L2", "L3", "L4"]
 
 
 class ReleaseGateBlockedError(RuntimeError):
@@ -128,15 +152,13 @@ def _atomic_write_bytes(path: Path, data: bytes) -> None:
     tmp.replace(path)
 
 
-def validate_context(deck: str, players: int, bracket: int) -> tuple[str, int, int]:
-    """Validate strict (deck, players, bracket) context; rejects B2, 4P, and invalid types."""
+def validate_context(deck: str, players: int = ANCHOR_PLAYERS) -> tuple[str, int]:
+    """Validate bracket-free (deck, players) selector; accepts seats 4..8 anchored at 6."""
     if not isinstance(deck, str) or deck not in SUPPORTED_DECKS:
         raise ValueError(f"unsupported commander deck: {deck!r}")
     if type(players) is not int or players not in SUPPORTED_PLAYERS:
-        raise ValueError(f"unsupported table size (expected 6, 7, or 8): {players!r}")
-    if type(bracket) is not int or bracket not in SUPPORTED_BRACKETS:
-        raise ValueError(f"unsupported bracket (expected 3, 4, or 5): {bracket!r}")
-    return deck, players, bracket
+        raise ValueError(f"unsupported table size (expected 4..8): {players!r}")
+    return deck, players
 
 
 def h_to_sf_tier(h: int | None) -> str | None:
@@ -152,7 +174,7 @@ def h_to_sf_tier(h: int | None) -> str | None:
 
 
 def default_unqualified_gates() -> dict[str, dict[str, str]]:
-    """Return the honest fail-closed gate statuses until external qualification receipts arrive."""
+    """Return honest fail-closed gate statuses until external qualification receipts arrive."""
     return {
         "two_independent_model_families": {
             "status": "BLOCKED_SINGLE_FAMILY_RUNTIME",
@@ -175,10 +197,10 @@ def default_unqualified_gates() -> dict[str, dict[str, str]]:
             "detail": "48-case Option-A follow-up QA remains NOT_RUN pending external isolation.",
         },
         "fresh_land_panels_qualified": {
-            "status": "EXHAUSTED_0_OF_8",
+            "status": "NOT_RUN",
             "detail": (
-                "Frozen predicates exhausted (0/8 straightforward, 0/8 timing); "
-                "historical C3/C4 are prior-exposed and never count as fresh."
+                "Frozen real predicates exhausted (0/8); pre-registered L2+L4 land calibration "
+                "kit awaits external two-family execution. Historical C3/C4 are never fresh."
             ),
         },
         "carpet_of_flowers_hold_preserved": {
@@ -187,17 +209,15 @@ def default_unqualified_gates() -> dict[str, dict[str, str]]:
         },
         "no_fabricated_values": {
             "status": "PASS",
-            "detail": "No fabricated ratings, no 0 EUR fallback, and no mixed-formula S-F scores.",
+            "detail": "No fabricated ratings, no 0 EUR fallback, and no mixed/bracket S-F scores.",
         },
     }
 
 
-def _find_receipt_path(data_folder: Path, deck: str, players: int, bracket: int) -> Path | None:
-    context_receipt = (
-        data_folder / "qualified_ratings" / f"{deck}_{players}p_b{bracket}_receipt.json"
-    )
-    if context_receipt.is_file():
-        return context_receipt
+def _find_receipt_path(data_folder: Path, deck: str) -> Path | None:
+    commander_receipt = data_folder / "qualified_ratings" / f"{deck}_receipt.json"
+    if commander_receipt.is_file():
+        return commander_receipt
     shared_receipt = data_folder / "rating_qualification_receipt.json"
     if shared_receipt.is_file():
         return shared_receipt
@@ -206,21 +226,20 @@ def _find_receipt_path(data_folder: Path, deck: str, players: int, bracket: int)
 
 def evaluate_release_gate(
     deck: str,
-    players: int,
-    bracket: int,
+    players: int = ANCHOR_PLAYERS,
     *,
     data_folder: Path | None = None,
     receipt: Mapping[str, object] | None = None,
 ) -> dict[str, object]:
-    """Evaluate fail-closed S-F tierlist and production-import gate for one exact context."""
-    deck, players, bracket = validate_context(deck, players, bracket)
+    """Evaluate fail-closed S-F tierlist & import gate for one commander and seat 4..8."""
+    deck, players = validate_context(deck, players)
     gates = default_unqualified_gates()
     blocking_gates: list[str] = []
     receipt_sha256: str | None = None
     loaded_receipt: Mapping[str, object] | None = receipt
 
     if loaded_receipt is None and data_folder is not None:
-        receipt_path = _find_receipt_path(Path(data_folder), deck, players, bracket)
+        receipt_path = _find_receipt_path(Path(data_folder), deck)
         if receipt_path is not None:
             try:
                 raw_bytes = receipt_path.read_bytes()
@@ -239,12 +258,18 @@ def evaluate_release_gate(
                 name for name in REQUIRED_GATES if gates[name]["status"] != "PASS"
             )
         return {
-            "schema": "cpl.rating_release_gate_eval.v1",
+            "schema": "cpl.rating_release_gate_eval.v2",
             "deck": deck,
             "players": players,
-            "bracket": bracket,
+            "anchor_players": ANCHOR_PLAYERS,
+            "supported_players": list(SUPPORTED_PLAYERS),
+            "focus_players": list(FOCUS_PLAYERS),
+            "bracket_scoring_removed": True,
+            "qualification_scope": SCOPE_FULL,
             "release_status": "STOP",
             "live_sf_tiers_enabled": False,
+            "nonland_sf_tiers_enabled": False,
+            "land_sf_tiers_enabled": False,
             "evidence_only": True,
             "h_only_tier_rule": True,
             "gates": gates,
@@ -262,17 +287,31 @@ def evaluate_release_gate(
     if loaded_receipt.get("schema") != RECEIPT_SCHEMA:
         blocking_gates.append("receipt_schema_mismatch")
 
-    r_deck = loaded_receipt.get("deck")
-    r_players = loaded_receipt.get("players")
-    r_bracket = loaded_receipt.get("bracket")
-    if (
-        r_deck != deck
-        or type(r_players) is not int
-        or r_players != players
-        or type(r_bracket) is not int
-        or r_bracket != bracket
-    ):
-        blocking_gates.append("context_mismatch")
+    if loaded_receipt.get("bracket") is not None or _contains_forbidden_mixed_key(loaded_receipt):
+        blocking_gates.append("bracket_scoring_forbidden")
+    if loaded_receipt.get("bracket_scoring_removed") is False:
+        blocking_gates.append("bracket_scoring_forbidden")
+
+    raw_scope = loaded_receipt.get("qualification_scope", SCOPE_FULL)
+    if not isinstance(raw_scope, str) or raw_scope not in VALID_QUALIFICATION_SCOPES:
+        blocking_gates.append(f"invalid_qualification_scope:{raw_scope!r}")
+        scope = SCOPE_FULL
+    else:
+        scope = raw_scope
+
+    if scope == SCOPE_NONLAND_L3:
+        owner_ref = loaded_receipt.get("owner_l3_decision_ref")
+        if not isinstance(owner_ref, str) or not owner_ref.strip():
+            blocking_gates.append("missing_owner_l3_decision_ref")
+        if loaded_receipt.get("land_lane_hold") is not True:
+            blocking_gates.append("missing_l3_land_lane_hold")
+
+    if loaded_receipt.get("deck") != deck:
+        blocking_gates.append("commander_mismatch")
+
+    r_players = loaded_receipt.get("supported_players")
+    if r_players is not None and r_players != list(SUPPORTED_PLAYERS):
+        blocking_gates.append("supported_players_mismatch")
 
     if loaded_receipt.get("c3_c4_counted_as_fresh") is not False:
         blocking_gates.append("c3_c4_prior_exposure_violation")
@@ -302,6 +341,7 @@ def evaluate_release_gate(
         if not _is_sha256(loaded_receipt.get(pin_field)):
             blocking_gates.append(f"missing_or_invalid_pin:{pin_field}")
 
+    required_for_scope = NONLAND_L3_REQUIRED_GATES if scope == SCOPE_NONLAND_L3 else REQUIRED_GATES
     raw_gates = loaded_receipt.get("gates")
     if not isinstance(raw_gates, Mapping):
         blocking_gates.append("receipt_gates_missing")
@@ -318,22 +358,39 @@ def evaluate_release_gate(
                 status = "MISSING"
                 detail = "Gate missing from receipt."
             gates[gate_name] = {"status": status, "detail": detail}
-            if status != "PASS":
+            if gate_name in required_for_scope and status != "PASS":
                 blocking_gates.append(gate_name)
 
     passed = len(blocking_gates) == 0
+    land_passed = passed and gates["fresh_land_panels_qualified"]["status"] == "PASS"
+    if not passed:
+        release_status = "STOP"
+    elif land_passed:
+        release_status = "PASS"
+    else:
+        release_status = "RELEASED_NONLAND_L3_LAND_HOLD"
+
+    not_activated = (
+        ["L1", "L2", "L4"] if (scope == SCOPE_NONLAND_L3 and passed) else list(_LAND_ALTERNATIVES)
+    )
     return {
-        "schema": "cpl.rating_release_gate_eval.v1",
+        "schema": "cpl.rating_release_gate_eval.v2",
         "deck": deck,
         "players": players,
-        "bracket": bracket,
-        "release_status": "PASS" if passed else "STOP",
+        "anchor_players": ANCHOR_PLAYERS,
+        "supported_players": list(SUPPORTED_PLAYERS),
+        "focus_players": list(FOCUS_PLAYERS),
+        "bracket_scoring_removed": True,
+        "qualification_scope": scope,
+        "release_status": release_status,
         "live_sf_tiers_enabled": passed,
+        "nonland_sf_tiers_enabled": passed,
+        "land_sf_tiers_enabled": land_passed,
         "evidence_only": not passed,
         "h_only_tier_rule": True,
         "gates": gates,
         "blocking_gates": blocking_gates,
-        "land_alternatives_not_activated": list(_LAND_ALTERNATIVES),
+        "land_alternatives_not_activated": not_activated,
         "receipt_sha256": receipt_sha256,
     }
 
@@ -343,7 +400,7 @@ def _parse_and_validate_dataset_bytes(
     *,
     deck: str,
     players: int,
-    bracket: int,
+    allow_nonland_l3_only: bool = False,
 ) -> list[dict[str, object]]:
     try:
         text = raw_bytes.decode("utf-8")
@@ -365,7 +422,11 @@ def _parse_and_validate_dataset_bytes(
         forbidden_key = _contains_forbidden_mixed_key(obj)
         if forbidden_key is not None:
             raise ReleaseGateBlockedError(
-                f"forbidden mixed-formula field {forbidden_key!r} on line {line_no}"
+                f"forbidden mixed/bracket field {forbidden_key!r} on line {line_no}"
+            )
+        if obj.get("bracket") is not None:
+            raise ReleaseGateBlockedError(
+                f"bracket field must not appear in qualified rating rows (line {line_no})"
             )
 
         oid = obj.get("oracle_id")
@@ -383,21 +444,32 @@ def _parse_and_validate_dataset_bytes(
         row_deck = obj.get("deck")
         if row_deck is not None and row_deck != deck:
             raise ReleaseGateBlockedError(f"deck mismatch on line {line_no}: {row_deck!r}")
-        row_players = obj.get("players")
-        if row_players is not None and (type(row_players) is not int or row_players != players):
-            raise ReleaseGateBlockedError(f"players mismatch on line {line_no}: {row_players!r}")
-        row_bracket = obj.get("bracket")
-        if row_bracket is not None and (type(row_bracket) is not int or row_bracket != bracket):
-            raise ReleaseGateBlockedError(f"bracket mismatch on line {line_no}: {row_bracket!r}")
 
+        is_land = bool(obj.get("land", False))
         status = str(obj.get("status") or obj.get("rating_status") or "").strip()
-        raw_h = obj.get("h") if "h" in obj else obj.get("h_working")
+        raw_h_base = (
+            obj.get("h_base")
+            if "h_base" in obj
+            else (obj.get("h") if "h" in obj else obj.get("h_working"))
+        )
+        raw_scaling = obj.get("player_scaling")
+        validated_scaling: dict[str, object] | None = None
+        if raw_scaling is not None:
+            if not isinstance(raw_scaling, Mapping):
+                raise ReleaseGateBlockedError(f"player_scaling must be an object (line {line_no})")
+            try:
+                validated_scaling = player_scaling.validate_player_scaling(raw_scaling)
+            except ValueError as exc:
+                raise ReleaseGateBlockedError(
+                    f"invalid player_scaling on line {line_no}: {exc}"
+                ) from exc
+
         is_hold = status.casefold() == "hold"
 
         if (
             deck == "chulane"
             and oid_str == CARPET_OF_FLOWERS_OID
-            and (not is_hold or raw_h is not None)
+            and (not is_hold or raw_h_base is not None)
             and obj.get("scenario_evidence_verified") is not True
         ):
             raise ReleaseGateBlockedError(
@@ -405,18 +477,34 @@ def _parse_and_validate_dataset_bytes(
                 "without verified scenario evidence"
             )
 
+        scaling_delta = player_scaling.scaling_delta(validated_scaling, players)
+
         if is_hold:
-            if raw_h is not None:
-                raise ReleaseGateBlockedError(f"HOLD row must have h=None on line {line_no}")
+            if raw_h_base is not None:
+                raise ReleaseGateBlockedError(f"HOLD row must have h_base=None on line {line_no}")
+            effective_val = None
             tier = None
             norm_status = "hold"
+        elif allow_nonland_l3_only and is_land:
+            if raw_h_base is not None:
+                try:
+                    effective_val = player_scaling.effective_h(
+                        raw_h_base, validated_scaling, players
+                    )
+                except ValueError as exc:
+                    raise ReleaseGateBlockedError(f"invalid H on line {line_no}: {exc}") from exc
+            else:
+                effective_val = None
+            tier = None
+            norm_status = status if status in {"reviewed", "single", "hold"} else "hold"
         else:
             if status not in {"reviewed", "RATED"}:
                 raise ReleaseGateBlockedError(
                     f"unqualified or provisional status {status!r} cannot enter production import"
                 )
             try:
-                tier = h_to_sf_tier(raw_h)
+                effective_val = player_scaling.effective_h(raw_h_base, validated_scaling, players)
+                tier = h_to_sf_tier(effective_val)
             except ValueError as exc:
                 raise ReleaseGateBlockedError(f"invalid H on line {line_no}: {exc}") from exc
             if tier is None:
@@ -431,15 +519,18 @@ def _parse_and_validate_dataset_bytes(
             {
                 "oracle_id": oid_str,
                 "name": name.strip(),
-                "land": bool(obj.get("land", False)),
+                "land": is_land,
                 "status": norm_status,
-                "h": raw_h,
+                "h_base": raw_h_base,
+                "h": effective_val,
+                "scaling_delta": scaling_delta,
+                "player_scaling": validated_scaling,
                 "tier": tier,
                 "role": role,
                 "reason": reason,
                 "limit": str(limit) if isinstance(limit, str) and limit else None,
                 "pool_status": pool_status,
-                "version": str(obj.get("version") or "qualified-v1"),
+                "version": str(obj.get("version") or "qualified-v2"),
             }
         )
 
@@ -451,15 +542,14 @@ def _parse_and_validate_dataset_bytes(
 def production_import_dataset(
     data_folder: Path,
     deck: str,
-    players: int,
-    bracket: int,
+    players: int = ANCHOR_PLAYERS,
     *,
     dataset_path: Path,
     receipt_path: Path,
     repo_root: Path | None = None,
 ) -> dict[str, object]:
-    """Fail-closed production import: validates receipt + hashes + rows outside Git repo."""
-    deck, players, bracket = validate_context(deck, players, bracket)
+    """Fail-closed production import: validates receipt + hashes + 4-8P rows outside Git repo."""
+    deck, players = validate_context(deck, players)
     target_dir = Path(data_folder).resolve()
     root = (repo_root if repo_root is not None else _default_repo_root()).resolve()
     if target_dir.is_relative_to(root):
@@ -476,10 +566,10 @@ def production_import_dataset(
     if not isinstance(receipt_obj, Mapping):
         raise ReleaseGateBlockedError("qualification receipt must be a JSON object")
 
-    gate_eval = evaluate_release_gate(deck, players, bracket, receipt=receipt_obj)
+    gate_eval = evaluate_release_gate(deck, players, receipt=receipt_obj)
     if gate_eval["live_sf_tiers_enabled"] is not True:
         raise ReleaseGateBlockedError(
-            f"release gate STOP for {deck} {players}p B{bracket}: {gate_eval['blocking_gates']}"
+            f"release gate STOP for {deck} ({players}p): {gate_eval['blocking_gates']}"
         )
 
     try:
@@ -491,25 +581,34 @@ def production_import_dataset(
     if dataset_sha256 != receipt_obj.get("dataset_sha256"):
         raise ReleaseGateBlockedError("dataset SHA-256 does not match qualification receipt pin")
 
+    allow_l3 = bool(
+        gate_eval["nonland_sf_tiers_enabled"] and not gate_eval["land_sf_tiers_enabled"]
+    )
     rows = _parse_and_validate_dataset_bytes(
-        dataset_bytes, deck=deck, players=players, bracket=bracket
+        dataset_bytes,
+        deck=deck,
+        players=players,
+        allow_nonland_l3_only=allow_l3,
     )
 
     out_dir = target_dir / "qualified_ratings"
-    stem = f"{deck}_{players}p_b{bracket}"
-    jsonl_out = out_dir / f"{stem}.jsonl"
-    json_out = out_dir / f"{stem}.json"
-    receipt_out = out_dir / f"{stem}_receipt.json"
+    jsonl_out = out_dir / f"{deck}.jsonl"
+    json_out = out_dir / f"{deck}.json"
+    receipt_out = out_dir / f"{deck}_receipt.json"
 
     payload = {
         "schema": IMPORT_SCHEMA,
         "deck": deck,
-        "players": players,
-        "bracket": bracket,
+        "anchor_players": ANCHOR_PLAYERS,
+        "supported_players": list(SUPPORTED_PLAYERS),
+        "bracket_scoring_removed": True,
+        "qualification_scope": gate_eval["qualification_scope"],
         "dataset_sha256": dataset_sha256,
         "receipt_sha256": receipt_sha256,
         "h_only_tier_rule": True,
         "live_sf_tiers_enabled": True,
+        "nonland_sf_tiers_enabled": bool(gate_eval["nonland_sf_tiers_enabled"]),
+        "land_sf_tiers_enabled": bool(gate_eval["land_sf_tiers_enabled"]),
         "row_count": len(rows),
         "rows": rows,
     }
@@ -523,7 +622,11 @@ def production_import_dataset(
         "status": "IMPORTED",
         "deck": deck,
         "players": players,
-        "bracket": bracket,
+        "anchor_players": ANCHOR_PLAYERS,
+        "bracket_scoring_removed": True,
+        "qualification_scope": gate_eval["qualification_scope"],
+        "nonland_sf_tiers_enabled": bool(gate_eval["nonland_sf_tiers_enabled"]),
+        "land_sf_tiers_enabled": bool(gate_eval["land_sf_tiers_enabled"]),
         "row_count": len(rows),
         "dataset_sha256": dataset_sha256,
         "receipt_sha256": receipt_sha256,
@@ -532,18 +635,17 @@ def production_import_dataset(
 
 
 def load_qualified_ratings(
-    data_folder: Path | None, deck: str, players: int, bracket: int
+    data_folder: Path | None, deck: str, players: int = ANCHOR_PLAYERS
 ) -> dict[str, dict[str, object]] | None:
-    """Load context-scoped qualified ratings only when receipt and hashes re-verify cleanly."""
-    deck, players, bracket = validate_context(deck, players, bracket)
+    """Load commander-scoped qualified ratings derived for ``players`` (4..8)."""
+    deck, players = validate_context(deck, players)
     if data_folder is None:
         return None
     root = Path(data_folder)
-    stem = f"{deck}_{players}p_b{bracket}"
     q_dir = root / "qualified_ratings"
-    receipt_path = q_dir / f"{stem}_receipt.json"
-    jsonl_path = q_dir / f"{stem}.jsonl"
-    json_path = q_dir / f"{stem}.json"
+    receipt_path = q_dir / f"{deck}_receipt.json"
+    jsonl_path = q_dir / f"{deck}.jsonl"
+    json_path = q_dir / f"{deck}.json"
     if not receipt_path.is_file() or not jsonl_path.is_file() or not json_path.is_file():
         return None
 
@@ -552,7 +654,7 @@ def load_qualified_ratings(
         receipt_obj = _loads_strict(receipt_bytes.decode("utf-8"))
         if not isinstance(receipt_obj, Mapping):
             return None
-        gate_eval = evaluate_release_gate(deck, players, bracket, receipt=receipt_obj)
+        gate_eval = evaluate_release_gate(deck, players, receipt=receipt_obj)
         if gate_eval["live_sf_tiers_enabled"] is not True:
             return None
 
@@ -571,8 +673,14 @@ def load_qualified_ratings(
         if stored_payload.get("receipt_sha256") != hashlib.sha256(receipt_bytes).hexdigest():
             return None
 
+        allow_l3 = bool(
+            gate_eval["nonland_sf_tiers_enabled"] and not gate_eval["land_sf_tiers_enabled"]
+        )
         verified_rows = _parse_and_validate_dataset_bytes(
-            jsonl_bytes, deck=deck, players=players, bracket=bracket
+            jsonl_bytes,
+            deck=deck,
+            players=players,
+            allow_nonland_l3_only=allow_l3,
         )
     except (OSError, UnicodeDecodeError, ValueError, ReleaseGateBlockedError):
         return None

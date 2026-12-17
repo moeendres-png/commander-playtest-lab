@@ -941,16 +941,16 @@ def _unowned_pool_cards(
             selected_by.append("in_saved_deck")
         pool_status_val: str | None = None
         if relevant_pool_statuses is not None:
-            from . import finder_pool_filter
+            from . import finder_pool_core
 
             pool_status_val = relevant_pool_statuses.get(oracle_id)
             allowed = (
                 {
-                    finder_pool_filter.POOL_STATUS_WITHIN_BUDGET,
-                    finder_pool_filter.POOL_STATUS_OVER_BUDGET_HIDDEN,
+                    finder_pool_core.POOL_STATUS_WITHIN_BUDGET,
+                    finder_pool_core.POOL_STATUS_OVER_BUDGET_HIDDEN,
                 }
                 if include_hidden_over_budget
-                else {finder_pool_filter.POOL_STATUS_WITHIN_BUDGET}
+                else {finder_pool_core.POOL_STATUS_WITHIN_BUDGET}
             )
             if pool_status_val not in allowed:
                 continue
@@ -1079,9 +1079,9 @@ def pool_cards(
     relevant_statuses: dict[str, str] | None = None
     relevant_summary: dict[str, int] | None = None
     if relevant_pool:
-        from . import finder_pool_filter
+        from . import finder_pool_core
 
-        _, relevant_statuses, relevant_summary = finder_pool_filter.relevant_unowned_for_builder(
+        _, relevant_statuses, relevant_summary = finder_pool_core.relevant_unowned_for_builder(
             store,
             commander_names,
             include_hidden_over_budget=include_hidden_over_budget,
@@ -1210,11 +1210,11 @@ def pool_cards(
             card["in_collection"] = True
             card["wishlist_candidate"] = False
             if relevant_statuses is not None:
-                from . import finder_pool_filter
+                from . import finder_pool_core
 
                 oid_str = str(card.get("oracle_id") or "")
                 card["pool_status"] = relevant_statuses.get(
-                    oid_str, finder_pool_filter.POOL_STATUS_OWNED
+                    oid_str, finder_pool_core.POOL_STATUS_OWNED
                 )
         unowned, selection = _unowned_pool_cards(
             store,
