@@ -5,9 +5,16 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
-from commander_lab.studio import answer_models, builder, finder_pool_filter, web
+from commander_lab.studio import (
+    answer_models,
+    builder,
+    finder_pool_filter,
+    rating_release_gate,
+    web,
+)
 from commander_lab.studio.store import DataClass, StudioStore
 
 CHULANE_OID = "ebf7ce9b-9e5e-4557-9e28-76556997f0ee"
@@ -612,3 +619,175 @@ def test_non_price_data_problem_overlay_rows_never_enter_active_pool(tmp_path: P
     board = finder_pool_filter.finder_pool_board("chulane", 6, data_dir, include_hidden=True)
     oids = {row["oracle_id"] for row in board["rows"]}  # type: ignore[attr-defined]
     assert banned_overlay_oid not in oids
+
+
+@pytest.mark.parametrize("corruption_mode", ["tampered", "missing"])
+def test_tampered_or_missing_qualified_dataset_fails_closed_everywhere(
+    tmp_path: Path,
+    corruption_mode: str,
+) -> None:
+    import hashlib
+
+    data_dir = _seed_synthetic_studio(tmp_path / "studio")
+    import_dir = tmp_path / "import"
+    import_dir.mkdir(parents=True)
+    dataset_bytes = (
+        "\n".join(
+            [
+                json.dumps(
+                    {
+                        "oracle_id": OID_SPELL_200,
+                        "name": "Spell At 200",
+                        "deck": "chulane",
+                        "land": False,
+                        "status": "reviewed",
+                        "h_base": 80,
+                    }
+                ),
+                json.dumps(
+                    {
+                        "oracle_id": SOL_RING_OID,
+                        "name": "Sol Ring",
+                        "deck": "chulane",
+                        "land": False,
+                        "status": "reviewed",
+                        "h_base": 95,
+                    }
+                ),
+                json.dumps(
+                    {
+                        "oracle_id": CARPET_OID,
+                        "name": "Carpet of Flowers",
+                        "deck": "chulane",
+                        "land": False,
+                        "status": "hold",
+                        "h_base": None,
+                    }
+                ),
+            ]
+        )
+        + "\n"
+    ).encode("utf-8")
+    dataset_path = import_dir / "chulane.jsonl"
+    dataset_path.write_bytes(dataset_bytes)
+    receipt_path = import_dir / "chulane_receipt.json"
+    receipt_path.write_text(
+        json.dumps(
+            {
+                "schema": rating_release_gate.RECEIPT_SCHEMA,
+                "deck": "chulane",
+                "bracket_scoring_removed": True,
+                "supported_players": [4, 5, 6, 7, 8],
+                "qualification_scope": rating_release_gate.SCOPE_FULL,
+                "c3_c4_counted_as_fresh": False,
+                "h_only_tier_rule": True,
+                "carpet_of_flowers_chulane_hold_preserved": True,
+                "family_a_id": "family-alpha",
+                "family_b_id": "family-beta",
+                "dataset_sha256": hashlib.sha256(dataset_bytes).hexdigest(),
+                "manifest_sha256": hashlib.sha256(b"manifest").hexdigest(),
+                "custodian_attestation_sha256": hashlib.sha256(b"custodian").hexdigest(),
+                "family_a_attestation_sha256": hashlib.sha256(b"family-a").hexdigest(),
+                "family_b_attestation_sha256": hashlib.sha256(b"family-b").hexdigest(),
+                "gates": {
+                    gate_name: {"status": "PASS", "detail": "synthetic pass"}
+                    for gate_name in rating_release_gate.REQUIRED_GATES
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    rating_release_gate.production_import_dataset(
+        data_dir,
+        "chulane",
+        6,
+        dataset_path=dataset_path,
+        receipt_path=receipt_path,
+        repo_root=tmp_path / "repo",
+    )
+
+    # Positive baseline before corruption: live S-F tiers enabled only when dataset matches receipt
+    clean_board = finder_pool_filter.finder_pool_board("chulane", 6, data_dir)
+    assert clean_board["evidence_only"] is False
+    assert clean_board["release_gate"]["release_status"] == "PASS"  # type: ignore[index]
+    clean_rows = {row["oracle_id"]: row for row in clean_board["rows"]}  # type: ignore[attr-defined]
+    assert clean_rows[OID_SPELL_200]["tier"] == "A"
+
+    # Corrupt or delete stored qualified dataset while valid receipt remains in place
+    stored_jsonl = data_dir / "qualified_ratings" / "chulane.jsonl"
+    if corruption_mode == "tampered":
+        stored_jsonl.write_bytes(stored_jsonl.read_bytes() + b" ")
+    else:
+        stored_jsonl.unlink()
+
+    board = finder_pool_filter.finder_pool_board("chulane", 6, data_dir)
+    assert board["evidence_only"] is True
+    assert board["context_status"] == "working_evidence_6p_anchor_4_8p_scaling"
+    gate = board["release_gate"]
+    assert gate["release_status"] == "STOP"  # type: ignore[index]
+    assert gate["live_sf_tiers_enabled"] is False  # type: ignore[index]
+    assert gate["nonland_sf_tiers_enabled"] is False  # type: ignore[index]
+    assert gate["land_sf_tiers_enabled"] is False  # type: ignore[index]
+    assert gate["evidence_only"] is True  # type: ignore[index]
+    assert "qualified_dataset_integrity" in gate["blocking_gates"]  # type: ignore[index]
+    assert all(row["tier"] is None for row in board["rows"])  # type: ignore[attr-defined]
+
+    board_hid = finder_pool_filter.finder_pool_board("chulane", 6, data_dir, include_hidden=True)
+    by_oid = {row["oracle_id"]: row for row in board_hid["rows"]}  # type: ignore[attr-defined]
+    assert by_oid[SOL_RING_OID]["status"] == "reviewed"
+    assert by_oid[SOL_RING_OID]["h"] == 95
+    assert by_oid[SOL_RING_OID]["tier"] is None
+    assert all(row["tier"] is None for row in board_hid["rows"])  # type: ignore[attr-defined]
+
+    # Direct attach_pool_ratings call must fail closed as well
+    sample_pool: dict[str, object] = {
+        "cards": [
+            {
+                "oracle_id": SOL_RING_OID,
+                "name": "Sol Ring",
+                "group": "Artifact",
+            }
+        ],
+        "unowned": [
+            {
+                "oracle_id": OID_SPELL_200,
+                "name": "Spell At 200",
+                "group": "Instant",
+            }
+        ],
+    }
+    attached = finder_pool_filter.attach_pool_ratings(
+        sample_pool,
+        ["Chulane, Teller of Tales"],
+        players=6,
+        folder=data_dir,
+    )
+    assert attached["rating_release_status"] == "STOP"
+    assert attached["rating_live_sf_enabled"] is False
+    assert sample_pool["cards"][0]["rating_tier"] is None  # type: ignore[index]
+    assert sample_pool["unowned"][0]["rating_tier"] is None  # type: ignore[index]
+
+    # End-to-end HTTP checks on /api/finder-pool and /api/pool
+    with TestClient(web.create_app(data_dir)) as client:
+        finder_resp = client.get("/api/finder-pool/chulane?players=6")
+        assert finder_resp.status_code == 200
+        fjson = finder_resp.json()
+        assert fjson["evidence_only"] is True
+        assert fjson["release_gate"]["release_status"] == "STOP"
+        assert fjson["release_gate"]["live_sf_tiers_enabled"] is False
+        assert "qualified_dataset_integrity" in fjson["release_gate"]["blocking_gates"]
+        assert all(row["tier"] is None for row in fjson["rows"])
+
+        pool_resp = client.get(
+            "/api/pool?commander=Chulane%2C+Teller+of+Tales&include_unowned=true"
+            "&relevant_pool=true&players=6"
+        )
+        assert pool_resp.status_code == 200
+        pjson = pool_resp.json()
+        answer_models.PoolAnswer.model_validate(pjson)
+        assert pjson["rating_release_status"] == "STOP"
+        assert pjson["rating_live_sf_enabled"] is False
+        assert len(pjson["cards"]) >= 1
+        assert all(c["rating_tier"] is None for c in pjson["cards"])
+        assert all(c["rating_tier"] is None for c in pjson.get("unowned", []))

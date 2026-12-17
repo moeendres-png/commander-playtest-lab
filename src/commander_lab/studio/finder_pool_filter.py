@@ -180,17 +180,39 @@ def _resolve_row_scaling(
     )
 
 
-def finder_pool_board(
+def _fail_closed_missing_dataset_gate(release_gate: dict[str, object]) -> dict[str, object]:
+    """Downgrade a receipt-only PASS gate to STOP when the qualified dataset is absent or invalid."""
+    downgraded = dict(release_gate)
+    downgraded["release_status"] = "STOP"
+    downgraded["live_sf_tiers_enabled"] = False
+    downgraded["nonland_sf_tiers_enabled"] = False
+    downgraded["land_sf_tiers_enabled"] = False
+    downgraded["evidence_only"] = True
+    raw_gates = downgraded.get("gates")
+    gates = dict(raw_gates) if isinstance(raw_gates, Mapping) else {}
+    gates["qualified_dataset_integrity"] = {
+        "status": "STOP",
+        "detail": (
+            "Qualified ratings dataset is missing, unreadable, or failed SHA-256 verification."
+        ),
+    }
+    downgraded["gates"] = gates
+    raw_blocking = downgraded.get("blocking_gates")
+    blocking = [str(item) for item in raw_blocking] if isinstance(raw_blocking, list) else []
+    if "qualified_dataset_integrity" not in blocking:
+        blocking.append("qualified_dataset_integrity")
+    downgraded["blocking_gates"] = blocking
+    return downgraded
+
+
+def _resolve_release_gate_and_scores(
+    data_path: Path,
     deck: str,
-    players: int = player_scaling.ANCHOR_PLAYERS,
-    folder: str | Path | None = None,
-    studio: Path = source.STUDIO,
-    *,
-    include_hidden: bool = False,
-) -> dict[str, object]:
-    """Build bracket-free Finder board with 4-8P player scaling and release gate."""
-    deck, players = rating_release_gate.validate_context(deck, players)
-    data_path = Path(folder) if folder is not None else studio_data_dir()
+    players: int,
+    overlay_records: dict[str, dict[str, object]],
+    studio: Path,
+) -> tuple[dict[str, object], dict[str, dict[str, object]], bool, bool, bool, bool, str]:
+    """Resolve release gate, qualified-or-working scores, and fail-closed S-F flags."""
     release_gate = rating_release_gate.evaluate_release_gate(deck, players, data_folder=data_path)
     live_sf = bool(release_gate["live_sf_tiers_enabled"])
     nonland_sf = bool(release_gate.get("nonland_sf_tiers_enabled", live_sf))
@@ -199,7 +221,11 @@ def finder_pool_board(
     qualified_scores = (
         rating_release_gate.load_qualified_ratings(data_path, deck, players) if live_sf else None
     )
-    overlay_records, overlay_summary = load_local_pool_overlay(data_path, deck)
+    if live_sf and qualified_scores is None:
+        release_gate = _fail_closed_missing_dataset_gate(release_gate)
+        live_sf = False
+        nonland_sf = False
+        land_sf = False
 
     qualified_mode = qualified_scores is not None
     if qualified_scores is not None:
@@ -212,6 +238,39 @@ def finder_pool_board(
     else:
         scores = _load_working_scores(deck, overlay_records, studio)
         context_status = "working_evidence_6p_anchor_4_8p_scaling"
+
+    return (
+        release_gate,
+        scores,
+        qualified_mode,
+        live_sf,
+        nonland_sf,
+        land_sf,
+        context_status,
+    )
+
+
+def finder_pool_board(
+    deck: str,
+    players: int = player_scaling.ANCHOR_PLAYERS,
+    folder: str | Path | None = None,
+    studio: Path = source.STUDIO,
+    *,
+    include_hidden: bool = False,
+) -> dict[str, object]:
+    """Build bracket-free Finder board with 4-8P player scaling and release gate."""
+    deck, players = rating_release_gate.validate_context(deck, players)
+    data_path = Path(folder) if folder is not None else studio_data_dir()
+    overlay_records, overlay_summary = load_local_pool_overlay(data_path, deck)
+    (
+        release_gate,
+        scores,
+        qualified_mode,
+        live_sf,
+        nonland_sf,
+        land_sf,
+        context_status,
+    ) = _resolve_release_gate_and_scores(data_path, deck, players, overlay_records, studio)
 
     store_classified: dict[str, dict[str, object]] = {}
     usage_by_oid: dict[str, dict[str, card_assessments._Observation]] = {}
@@ -422,20 +481,16 @@ def attach_pool_ratings(
 
     deck = _COMMANDER_TO_DECK[commander_names[0]]
     data_path = Path(folder) if folder is not None else studio_data_dir()
-    release_gate = rating_release_gate.evaluate_release_gate(deck, players, data_folder=data_path)
-    live_sf = bool(release_gate["live_sf_tiers_enabled"])
-    nonland_sf = bool(release_gate.get("nonland_sf_tiers_enabled", live_sf))
-    land_sf = bool(release_gate.get("land_sf_tiers_enabled", live_sf))
-    qualified_scores = (
-        rating_release_gate.load_qualified_ratings(data_path, deck, players) if live_sf else None
-    )
     overlay_records, _ = load_local_pool_overlay(data_path, deck)
-    qualified_mode = qualified_scores is not None
-    scores = (
-        qualified_scores
-        if qualified_scores is not None
-        else _load_working_scores(deck, overlay_records, studio)
-    )
+    (
+        release_gate,
+        scores,
+        qualified_mode,
+        live_sf,
+        nonland_sf,
+        land_sf,
+        _,
+    ) = _resolve_release_gate_and_scores(data_path, deck, players, overlay_records, studio)
 
     for group_key in ("cards", "unowned"):
         raw_list = payload.get(group_key)

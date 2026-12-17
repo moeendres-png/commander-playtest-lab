@@ -362,7 +362,11 @@ def evaluate_release_gate(
                 blocking_gates.append(gate_name)
 
     passed = len(blocking_gates) == 0
-    land_passed = passed and gates["fresh_land_panels_qualified"]["status"] == "PASS"
+    land_passed = (
+        passed
+        and scope != SCOPE_NONLAND_L3
+        and gates["fresh_land_panels_qualified"]["status"] == "PASS"
+    )
     if not passed:
         release_status = "STOP"
     elif land_passed:
