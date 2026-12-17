@@ -4,56 +4,69 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <title data-de-text="Commander Studio: Kartenurteile">Commander Studio: Card judgments</title>
+  <title data-de-text="Commander Studio: Kartenurteile &amp; Kartenpool">Commander Studio: Card judgments &amp; pool</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="base.css">
   <link rel="stylesheet" href="card_assessments.css">
   <script src="workspace_locale.js"></script>
   <script src="ui.js"></script>
   <script src="commander.js"></script>
+  <script src="finder_pool_view.js"></script>
 </head>
 <body>
 <a href="#find" class="skip-link" data-de-text="Zur Kartensuche">Skip to card search</a>
-<header id="brand" class="app-shell" data-title="Card judgments" data-de-data-title="Kartenurteile" data-select="none"></header>
+<header id="brand" class="app-shell" data-title="Card judgments &amp; pool" data-de-data-title="Kartenurteile &amp; Pool" data-select="none"></header>
 <script src="shell.js"></script>
 <main id="board">
   <section class="intro">
     <div>
-      <span class="overline" data-de-text="Tierliste  /  Kartenurteile">Tier list  /  Card judgments</span>
+      <span class="overline" data-de-text="Tierliste / Finder-Pool &amp; Kartenurteile">Tier list / Finder pool &amp; card judgments</span>
       <h2 id="plan"></h2>
       <nav id="switch" aria-label="Commander"></nav>
     </div>
     <div class="summary">
       <div id="metrics"></div>
       <div class="methods">
-        <span data-de-text="6 Spieler · B3 · Arbeitsurteile, kein Live-Rang">6 players · B3 · Working judgments, not live ranks</span>
+        <span id="context-badge" data-de-text="6 Spieler · B3 · Arbeitsurteile, S–F gesperrt">6 players · B3 · Working judgments, S–F locked</span>
         <a id="usage" href="tierliste.html" data-de-text="Nutzung &amp; Deckbau →">Usage &amp; deck building →</a>
       </div>
     </div>
   </section>
   <div id="loading" role="status" aria-live="polite">Checking card judgments …</div>
   <div id="workspace" hidden>
+    <div id="sf-gate-banner" class="gate-banner" role="region" aria-label="Qualification and S–F tier gate" data-de-aria-label="Qualifikation und S–F-Freigabegate"></div>
     <div class="explore">
       <div class="pane-stats">
         <div id="sources" role="group" aria-label="Source" data-de-aria-label="Quelle"></div>
+        <div id="context-controls" class="context-controls">
+          <div id="bracket-switch" role="group" aria-label="Bracket"></div>
+          <div id="seats-switch" role="group" aria-label="Table size" data-de-aria-label="Tischgröße"></div>
+        </div>
         <details>
           <summary data-de-text="Wie lese ich die Liste?">How to read this list</summary>
-          <p data-de-text="H ist eine Einschätzung für den Spielplan, keine Siegchance. Die Zahlenbereiche filtern Arbeitsurteile, nicht freigegebene S–F-Stufen. „Gegengeprüft“ bezeichnet die dokumentierte Nachprüfung, nicht zwingend unabhängige Bewerter.">H is a judgment for the strategy, not a win probability. Ranges filter working judgments, not approved S–F grades. “Reviewed” denotes a recorded review, not necessarily independent raters.</p>
-          <p data-de-text="Einzelurteile bleiben vorläufig. HOLD bedeutet: ohne die fehlende Bedingung kein Zahlenwert. Für andere Spielerzahlen oder Brackets leiten wir daraus keine Bewertung ab.">Single readings are provisional. HOLD means no value without the missing condition. No transfer to other player counts or brackets.</p>
-          <p data-de-text="Stand 13.12.2026 · RC2 + Teilprüfung V2 · 7.308 Werte bei 7.309 Deck-Karten-Paaren. Deine Sammlung, Deck-Fit, Nutzung, Budget und Simulation ändern H nicht.">13 Dec 2026 · RC2 + Partial V2 · 7,308 values across 7,309 deck-card pairs. Your collection, deck fit, usage, budget and simulations do not change H.</p>
-          <a href="curated_view/index.html" data-de-text="Originalfelder &amp; lokaler Vergleich">Original fields &amp; local comparison</a>
+          <p data-de-text="H allein bestimmt eine spätere S–F-Tierlist (S 90–100, A 75–85, B 60–70, C 45–55, D 25–40, F 0–20). Deck-Fit, Nutzung, Preis, Besitz und Simulation bleiben getrennt. Solange Qualifikationsgates auf STOP stehen, bleiben Live-S–F-Ränge gesperrt.">H alone determines a future S–F tier list (S 90–100, A 75–85, B 60–70, C 45–55, D 25–40, F 0–20). Deck fit, usage, price, ownership and simulation remain separate. While qualification gates are STOP, live S–F ranks stay locked.</p>
+          <p data-de-text="Legale Besitzkarten bleiben unabhängig vom Preis enthalten. Über-Budget-Karten werden reversibel ausgeblendet, ohne bestehende Urteile zu löschen. Unbekannte Preise gelten nie als 0 €. Brackets und Tischgrößen werden nie übertragen.">Owned legal cards stay included regardless of price. Over-budget cards are reversibly hidden without deleting existing judgments. Unknown prices are never 0 EUR. Brackets and table sizes never transfer across contexts.</p>
+          <a href="curated_view/index.html" data-de-text="Originalfelder &amp; lokaler 4er-Vergleich">Original fields &amp; local comparison</a>
         </details>
       </div>
       <div id="notice"></div>
+      <div id="sf-strip" role="group" aria-label="S–F tier filter" data-de-aria-label="S–F-Tier-Filter" hidden></div>
       <div id="band-strip" role="group" aria-label="Working H range" data-de-aria-label="Bereich des Arbeitsurteils H"></div>
       <div class="filters">
         <input id="find" type="search" autocomplete="off" placeholder="Search name, role or type" data-de-placeholder="Name, Funktion oder Typ suchen" aria-label="Find card" data-de-aria-label="Karte finden">
+        <select id="pool-filter" aria-label="Card pool filter" data-de-aria-label="Kartenpool-Filter"></select>
         <select id="lane" aria-label="Function" data-de-aria-label="Funktion"></select>
         <select id="stage" aria-label="Review status" data-de-aria-label="Prüfstatus"></select>
+        <label class="toggle-hidden-label"><input id="toggle-hidden" type="checkbox"> <span id="toggle-hidden-text"></span></label>
         <button id="reset" type="button" data-de-text="Filter löschen">Clear filters</button>
       </div>
-      <p id="role-info" class="dim" hidden data-de-text="Die Filter nutzen Rollen aus den Bewertungen. Lokale Scryfall-Daten ergänzen Kartentyp, Landfall und Proliferate. Keine vollständige Funktionsanalyse.">Filters use assessment roles. Local Scryfall data adds card types, Landfall and Proliferate. These filters are not exhaustive.</p>
+      <p id="role-info" class="dim" hidden data-de-text="Die Filter nutzen Rollen aus den Bewertungen und lokale Scryfall-Daten. Keine vollständige Funktionsanalyse.">Filters use assessment roles and local Scryfall data. These filters are not exhaustive.</p>
     </div>
+    <div id="compare-bar" class="compare-bar" hidden>
+      <strong id="compare-count"></strong>
+      <button id="compare-clear" type="button" data-de-text="Vergleich leeren">Clear comparison</button>
+    </div>
+    <div id="compare-grid" class="compare-grid" hidden aria-label="Four-card comparison" data-de-aria-label="Vier-Karten-Vergleich"></div>
     <div class="split">
       <section id="browse" aria-labelledby="counter">
         <div class="pager">
@@ -64,7 +77,7 @@
         </div>
         <div id="results"></div>
       </section>
-      <section id="inspector" aria-label="Card details and comparison" data-de-aria-label="Kartendetails und Vergleich" tabindex="-1"></section>
+      <section id="inspector" aria-label="Card details" data-de-aria-label="Kartendetails" tabindex="-1"></section>
     </div>
   </div>
 </main>

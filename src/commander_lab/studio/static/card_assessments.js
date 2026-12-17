@@ -1,4 +1,4 @@
-/* #2108. Browse evidence, never turn working H or deck inclusion into a live rank. */
+/* #2108. Browse evidence, relevant card pool, reversible over-budget hiding, 4-card compare, and fail-closed S–F gate. */
 "use strict";
 
 const AssessmentBoard = (() => {
@@ -101,26 +101,50 @@ const AssessmentBoard = (() => {
 if (typeof module !== "undefined" && module.exports) module.exports = AssessmentBoard;
 
 if (typeof document !== "undefined") (() => {
-  const A = AssessmentBoard, h = StudioUI.el, t = StudioLocale.text;
+  const A = AssessmentBoard;
+  const P = typeof StudioFinderPoolView !== "undefined" ? StudioFinderPoolView : null;
+  const h = StudioUI.el, t = StudioLocale.text;
   const by = id => document.getElementById(id);
-  const fmt = n => n.toLocaleString(StudioLocale.language);
+  const fmt = n => Number(n || 0).toLocaleString(StudioLocale.language);
   const deck = Object.keys(A.decks).find(k => A.decks[k] === StudioCommander.current);
   const query = "?commander=" + encodeURIComponent(StudioCommander.current);
   const button = (label, run, opts = {}) => h("button", {type:"button", onclick: run, ...opts}, label);
   const tag = (text, cls = "dim") => h("span", {class: cls}, text);
   const active = v => String(v);
-  const lookup = {"rc2": "RC2", partial1:"Partial V1", partial2:"Partial V2"};
+  const lookup = {rc2: "RC2", partial1:"Partial V1", partial2:"Partial V2"};
   const labels = {
     reviewed: t("Reviewed", "Gegengeprüft"), single: t("Single reading", "Einzelurteil"),
     hold: "HOLD", unrated: t("Not assessed", "Ohne Bewertung"),
     observed: t("Same band", "Gleiches Band"), disputed: t("Disagreement", "Abweichung"),
   };
-  const laneNames = {all: t("All roles", "Alle Funktionen"), land: t("Lands", "Länder"),
-    nonland:t("Nonlands", "Nichtländer"), mana:t("Ramp & mana", "Ramp & Mana"),
-    draw:t("Card advantage", "Kartenvorteil"), walker:"Planeswalker / Proliferate",
-    interact:t("Interaction", "Interaktion"),landfall:"Landfall"};
+  const poolLabels = {
+    relevant_owned: t("Owned (price-independent)", "Besitz (preisunabhängig)"),
+    relevant_within_budget: t("Within budget", "Zulässiger Zukauf"),
+    over_budget_hidden: t("Over budget (preserved)", "Über Budget (Urteil erhalten)"),
+    price_unknown: t("Price unknown (never 0 €)", "Preis unbekannt (nie 0 €)"),
+    unclassified_no_local_price: t("Catalog snapshot", "Katalog-Snapshot"),
+  };
+  const laneNames = {
+    all: t("All roles", "Alle Funktionen"), land: t("Lands", "Länder"),
+    nonland: t("Nonlands", "Nichtländer"), mana: t("Ramp & mana", "Ramp & Mana"),
+    draw: t("Card advantage", "Kartenvorteil"), walker: "Planeswalker / Proliferate",
+    interact: t("Interaction", "Interaktion"), landfall: "Landfall",
+  };
   const slots = ["90","75","60","45","30","15","0"];
-  let data, set = "catalog", chosen = null, pinned = null, page = 0, band = "all", loadId = 0;
+
+  let poolData = null;
+  let legacyPanels = [];
+  let set = "catalog";
+  let players = 6;
+  let bracket = 3;
+  let includeHidden = false;
+  let chosen = null;
+  let compareIds = [];
+  let page = 0;
+  let band = "all";
+  let sfTier = "all";
+  let loadId = 0;
+
   function switchLinks() {
     by("switch").replaceChildren(...Object.entries(A.decks).map(([k,name]) =>
       h("a", {href:"card_assessments.html?commander=" + encodeURIComponent(name),
@@ -133,259 +157,531 @@ if (typeof document !== "undefined") (() => {
       link.href = target.href;
     }
   }
-  function coverage() {
-    const metric = (n, name) => h("span", {}, h("strong",{},n), name);
-    const count = key => fmt(data.catalog.filter(r => r.status === key).length);
-    const missing = data.owned.filter(r => r.status === "unrated").length;
-    by("metrics").replaceChildren(metric(fmt(data.catalog.length),t("Catalog", "Katalog")),
-      metric(count("reviewed"),labels.reviewed), metric(count("single"),t("Single readings","Einzelurteile")),
-      metric(count("hold"),"HOLD"),metric(data.unresolved == null ? "–" : fmt(missing) + " / " + fmt(data.owned.length),
-        t("Owned without record", "Im Bestand ohne Eintrag")));
+
+  function renderContextControls() {
+    by("bracket-switch").replaceChildren(...[3, 4, 5].map(b =>
+      button("B" + b, () => {
+        if (bracket === b) return;
+        bracket = b;
+        compareIds = [];
+        void load();
+      }, {"aria-pressed": active(bracket === b), "data-bracket": String(b)})
+    ));
+    by("seats-switch").replaceChildren(...[6, 7, 8].map(s =>
+      button(s + "P", () => {
+        if (players === s) return;
+        players = s;
+        compareIds = [];
+        void load();
+      }, {"aria-pressed": active(players === s), "data-players": String(s)})
+    ));
+    const statusText = poolData?.live_sf_tiers_enabled
+      ? t("S–F tier list active (H only)", "S–F-Tierlist aktiv (nur H)")
+      : poolData?.no_cross_context_transfer
+        ? t("Unrated context (no B3 transfer) · S–F locked", "Unbewerteter Kontext (kein B3-Übertrag) · S–F gesperrt")
+        : t("Working judgments · S–F locked", "Arbeitsurteile · S–F gesperrt");
+    by("context-badge").textContent = `${players} ${t("players", "Spieler")} · B${bracket} · ${statusText}`;
   }
+
+  function renderGateBanner() {
+    const el = by("sf-gate-banner");
+    const gate = poolData?.release_gate;
+    if (!gate) { el.replaceChildren(); return; }
+    const pass = gate.live_sf_tiers_enabled === true;
+    el.className = "gate-banner " + (pass ? "pass" : "stop");
+    const items = Object.entries(gate.gates || {}).map(([name, info]) =>
+      h("li", {}, h("strong", {}, name), `: ${info.status}` + (info.detail ? ` — ${info.detail}` : ""))
+    );
+    el.replaceChildren(
+      h("div", {class: "gate-banner-head"},
+        h("span", {},
+          h("span", {class: "gate-pill"}, pass ? t("Qualification PASS · Live S–F enabled", "Qualifikation PASS · S–F-Tierlist aktiv")
+            : t("Qualification STOP · S–F tier list locked", "Qualifikation STOP · S–F-Tierlist gesperrt")),
+          " ",
+          tag(t("H alone determines S–F (Deck-Fit, usage, price, ownership and simulation remain separate).",
+            "H allein bestimmt S–F (Deck-Fit, Nutzung, Preis, Besitz und Simulation bleiben getrennt."))
+        ),
+        h("details", {},
+          h("summary", {}, t("Qualification gates & blocking reasons", "Qualifikationsgates & Blocker anzeigen")),
+          h("ul", {class: "gate-list"}, ...items)
+        )
+      )
+    );
+  }
+
+  function renderMetrics() {
+    const metric = (n, name) => h("span", {}, h("strong", {}, n), name);
+    const c = poolData?.counts || {};
+    const ov = poolData?.overlay_summary;
+    const targetRelevant = ov?.relevant_total ?? c.relevant_active ?? 0;
+    const preservedOver = ov?.over_budget_rated_preserved ?? c.over_budget_rated_preserved ?? 0;
+    const unknownPrice = ov?.price_unknown_unowned ?? c.price_unknown ?? 0;
+    by("metrics").replaceChildren(
+      metric(fmt(targetRelevant), t("Relevant pool", "Relevanter Pool")),
+      metric(fmt(c.total_catalog_rows || 0), t("Loaded rows", "Katalogzeilen")),
+      metric(fmt(c.reviewed || 0), labels.reviewed),
+      metric(fmt(c.single || 0), labels.single),
+      metric(fmt(c.hold || 0), "HOLD"),
+      metric(fmt(preservedOver), t("Over-budget ratings kept", "Über-Budget-Urteile erhalten")),
+      metric(fmt(unknownPrice), t("Unknown prices", "Unbekannte Preise"))
+    );
+    const hiddenN = c.over_budget_hidden || 0;
+    by("toggle-hidden").checked = includeHidden;
+    by("toggle-hidden-text").textContent = t(
+      `Show hidden over-budget (${fmt(hiddenN)}; ${fmt(preservedOver)} ratings kept)`,
+      `Ausgeblendete über Budget einblenden (${fmt(hiddenN)}; ${fmt(preservedOver)} Urteile erhalten)`
+    );
+  }
+
+  function renderPoolFilterOptions() {
+    const sel = by("pool-filter");
+    const prev = sel.value;
+    const opts = [
+      ["all", t("All visible pool cards", "Alle sichtbaren Karten")],
+      ["active", t("Active relevant pool (Owned + Budget)", "Aktiver relevanter Pool (Besitz + Zukauf)")],
+      ["relevant_owned", t("Owned only (price-independent)", "Nur Besitz (preisunabhängig)")],
+      ["relevant_within_budget", t("Within budget (unowned)", "Zulässiger Zukauf (im Budget)")],
+      ["price_unknown", t("Price unknown (never 0 €)", "Preis unbekannt (nie 0 €)")],
+    ];
+    if (includeHidden) {
+      opts.push(["over_budget_hidden", t("Over budget (preserved)", "Über Budget (Urteil erhalten)")]);
+    }
+    sel.replaceChildren(...opts.map(([val, label]) => new Option(label, val)));
+    if (opts.some(([v]) => v === prev)) sel.value = prev;
+    else sel.value = "all";
+  }
+
   function switchSource(next) {
     set = next;
-    pinned = null;
-    const tabs = {catalog: t("Judgments", "Bewertungen"), owned: t("My collection", "Meine Sammlung")};
-    if (deck === "tam") tabs.panels = t("Land check · history", "Ländercheck · Verlauf");
+    const tabs = {catalog: t("Pool & judgments", "Pool & Bewertungen")};
+    if (deck === "tam" && players === 6 && bracket === 3) {
+      tabs.panels = t("Land check · history", "Ländercheck · Verlauf");
+    }
+    if (!tabs[set]) set = "catalog";
     const panel = set === "panels";
     by("sources").replaceChildren(...Object.entries(tabs).map(([k,label]) =>
-      button(label, () => { switchSource(k); by("sources").querySelector('[aria-pressed=true]').focus(); },
-        {"aria-pressed":active(k===set), "data-set": k})));
+      button(label, () => { switchSource(k); by("sources").querySelector("[aria-pressed=true]")?.focus(); },
+        {"aria-pressed": active(k === set), "data-set": k})));
+
     const note = [];
-    if (panel && data.panels.length) {
+    if (panel && legacyPanels.length) {
       note.push(t("Historical only · C3: 12/12, C4: 11/12 pairs in the same band and ≤5 apart. C4 includes a previously exposed case (Blooming Marsh). Neither panel grants live ranks.",
         "Nur Verlauf · C3: 12/12, C4: 11/12 Paare im selben Band und höchstens 5 Punkte auseinander. Blooming Marsh war vor C4 bekannt. Kein Panel gibt Ränge frei."));
-    } else if (panel) {
-      note.push(t("Historical data unavailable.", "Verlaufsdaten fehlen."));
-    } else if (data.unresolved == null) {
-      note.push(t("Collection unavailable. Ownership is unknown.", "Sammlung nicht verfügbar. Besitz unbekannt."));
-    } else if (data.unresolved > 0) {
-      note.push(t("Unresolved collection entries: ", "Nicht zuordenbare Bestandszeilen: ") + fmt(data.unresolved));
+    } else if (poolData?.no_cross_context_transfer) {
+      note.push(t(
+        `Context ${players}P / B${bracket} has no qualified ratings yet. 6P / B3 working ratings are never transferred across brackets or table sizes.`,
+        `Für ${players} Spieler / B${bracket} liegen noch keine qualifizierten Bewertungen vor. 6P/B3-Urteile werden nie auf andere Brackets oder Tischgrößen übertragen.`
+      ));
+    } else if (!poolData?.collection_available) {
+      note.push(t("Local SQLite collection unavailable; showing available catalog/overlay rows.", "Lokaler SQLite-Bestand nicht verfügbar; Katalog-/Overlay-Stand aktiv."));
     }
     by("notice").textContent = note.join(" ");
     by("role-info").hidden = true;
-    by("band-strip").hidden = by("lane").hidden = panel;
-    const stages = panel ? ["observed","disputed"] : ["reviewed","single",...(deck === "chulane" ? ["hold"] : []),...(set === "owned" ? ["unrated"] : [])];
-    by("stage").replaceChildren(new Option(t("All statuses","Alle Prüfstände"),"all"),
-      ...stages.map(k => new Option(labels[k],k)));
+    by("band-strip").hidden = by("lane").hidden = by("pool-filter").hidden = panel;
+    by("sf-strip").hidden = panel || !poolData?.live_sf_tiers_enabled;
+
+    const stages = panel
+      ? ["observed", "disputed"]
+      : ["reviewed", "single", ...(deck === "chulane" ? ["hold"] : []), "unrated"];
+    by("stage").replaceChildren(
+      new Option(t("All statuses", "Alle Prüfstände"), "all"),
+      ...stages.map(k => new Option(labels[k], k))
+    );
     reset();
   }
+
   function reset() {
     by("find").value = "";
-    by("lane").value = by("stage").value = band = "all";
+    by("lane").value = by("stage").value = band = sfTier = "all";
+    if (by("pool-filter").options.length) by("pool-filter").value = "all";
     render(true);
   }
+
+  function renderSfStrip(rows) {
+    const strip = by("sf-strip");
+    if (!poolData?.live_sf_tiers_enabled || set === "panels") {
+      strip.hidden = true;
+      return;
+    }
+    strip.hidden = false;
+    const counts = {};
+    for (const r of rows) {
+      if (r.tier) counts[r.tier] = (counts[r.tier] || 0) + 1;
+    }
+    strip.replaceChildren(...["all", ...(P ? P.SF_TIERS : ["S","A","B","C","D","F"])].map(k => {
+      const label = k === "all" ? t("All tiers", "Alle Stufen") : "Tier " + k;
+      const n = k === "all" ? rows.length : counts[k] || 0;
+      return button([h("strong", {}, label), tag(fmt(n) + (n === 1 ? t(" card"," Karte") : t(" cards"," Karten")))], () => {
+        sfTier = k === sfTier ? "all" : k;
+        render(true);
+        strip.querySelector(`[data-tier="${k}"]`)?.focus();
+      }, {class: "band", "aria-pressed": active(k === sfTier), "data-tier": k});
+    }));
+  }
+
   function bands(rows) {
     const strip = by("band-strip");
     if (strip.hidden) return;
     const counts = {};
     for (const row of rows) counts[A.range(row)] = (counts[A.range(row)] || 0) + 1;
-    strip.replaceChildren(...["all",...slots].map(k => {
+    strip.replaceChildren(...["all", ...slots].map(k => {
       const label = k === "all" ? t("Any H", "Alle Werte") : "H " + A.shortRange(k);
       const n = k === "all" ? rows.length : counts[k] || 0;
-      return button([h("strong", {}, label),tag(fmt(n) + (n === 1 ? t(" card"," Karte") : t(" cards", " Karten")))],
+      return button([h("strong", {}, label), tag(fmt(n) + (n === 1 ? t(" card"," Karte") : t(" cards"," Karten")))],
         () => {
           band = k === band ? "all" : k;
           render(true);
-          strip.querySelector('[data-band="' + k + '"]').focus();
-        }, {class:"band", "aria-pressed":active(k===band), "data-band":k});
+          strip.querySelector(`[data-band="${k}"]`)?.focus();
+        }, {class: "band", "aria-pressed": active(k === band), "data-band": k});
     }));
   }
-  function emptyReason() {
-    if (set === "owned" && data.unresolved == null) return t("No verified inventory. The catalog is independent of it.", "Kein geprüfter Bestand. Der Katalog funktioniert unabhängig davon.");
-    if (set === "panels" && !data.panels.length) return t("The panel record could not be verified.", "Der Panelnachweis konnte nicht geprüft werden.");
-    return t("No matches. A missing rating does not mean a weak card.", "Keine Treffer. Eine fehlende Bewertung bedeutet nicht, dass die Karte schwach ist.");
-  }
+
   function value(row) {
     if (row.panel) return row.band?.replace("-", "–") || "≠";
+    if (row.tier) return `${row.tier} · H ${row.h}`;
     if (row.h != null) return "H " + row.h;
     return row.status === "hold" ? "HOLD" : "–";
   }
-  function render(restart = false) {
-    if (!data) return;
-    if (restart) page = 0;
-    by("role-info").hidden = by("lane").value === "all" || set === "panels";
-    const rows = A.filter(data[set], by("find").value, by("lane").value, by("stage").value, "all");
-    bands(rows);
-    const visible = rows.filter(r => band === "all" || A.range(r) === band);
-    const pages = Math.ceil(visible.length / A.pageSize);
-    const slice = visible.slice(page * A.pageSize, (page + 1) * A.pageSize);
-    chosen = slice[0] || null;
-    const noProfile = (set === "owned" && data.unresolved == null) || (set === "panels" && !data.panels.length);
-    const order = by("find").value.trim() ? t(" · exact name first", " · exakter Name zuerst") : t(" · by name", " · nach Name");
-    by("counter").textContent = noProfile ? t("Unavailable", "Nicht verfügbar") : fmt(visible.length) + " / " + fmt(data[set].length) + order;
-    by("band-strip").hidden = set === "panels" || noProfile;
-    by("page").textContent = pages ? (page + 1) + " / " + pages : "–";
-    by("prev").disabled = page === 0;
-    by("next").disabled = page + 1 >= pages;
-    const parent = by("results");
-    const items = slice.map(row => button([
-      h("strong", {}, value(row)),
-      h("span",{class:"topic"},h("b",{},row.name), tag(row.role || row.panel || row.facts?.type || "–","role")),
-      h("span",{class:"badge-line"},labels[row.status], row.owned?.owned ? tag(t("Owned","Im Bestand"),"mine") : null)
-    ], e => {
-      chosen = row;
-      for (const item of parent.querySelectorAll("button")) item.setAttribute("aria-current",active(item === e.currentTarget));
-      inspector();
-    },{class:"result", "aria-current":active(chosen === row), "aria-controls":"inspector"}));
-    if (!slice.length) items.push(h("div",{class:"empty"}, h("p",{},emptyReason()),
-      button(t("Show full catalog","Ganzen Katalog anzeigen"),() => {switchSource("catalog"); by("find").focus();})));
-    parent.replaceChildren(...items);
-    parent.scrollTop = 0;
-    inspector();
+
+  function findRowById(id) {
+    return (poolData?.rows || []).find(r => r.oracle_id === id) || null;
   }
+
+  function toggleCardCompare(oid) {
+    if (P) {
+      compareIds = P.toggleCompare(compareIds, oid, P.MAX_COMPARE);
+    } else {
+      const idx = compareIds.indexOf(oid);
+      if (idx >= 0) compareIds.splice(idx, 1);
+      else if (compareIds.length < 4) compareIds.push(oid);
+    }
+    renderCompare();
+    render(false);
+  }
+
   function art(row) {
-    const frame = h("div",{class:"frame"});
-    const faces = [A.imageURL(row.facts?.front), A.imageURL(row.facts?.back)];
+    const frame = h("div", {class: "frame"});
+    const faces = [A.imageURL(row.facts?.front || row.image_url_front), A.imageURL(row.facts?.back || row.image_url_back)];
     let side = 0, token = 0;
     const flip = button("", () => { side = 1 - side; paint(); }, {hidden: !faces[1]});
-    const retry = button(t("Retry","Erneut laden"),paint,{hidden:true});
+    const retry = button(t("Retry", "Erneut laden"), paint, {hidden: true});
     function paint() {
       const id = ++token;
-      flip.textContent = side ? t("Front","Vorderseite") : t("Back","Rückseite");
+      flip.textContent = side ? t("Front", "Vorderseite") : t("Back", "Rückseite");
       retry.hidden = true;
       const fail = () => {
         if (id !== token) return;
         retry.hidden = !faces[side];
-        frame.replaceChildren(h("div",{class:"no-image"},tag(side ? t("Back","Rückseite") : t("Front","Vorderseite"),"eyebrow"),
-          h("strong",{},faces[side] ? t("Image not loaded","Bild nicht geladen") : t("No image data","Keine Bilddaten"))));
+        frame.replaceChildren(h("div", {class: "no-image"}, tag(side ? t("Back","Rückseite") : t("Front","Vorderseite"), "eyebrow"),
+          h("strong", {}, faces[side] ? t("Image not loaded","Bild nicht geladen") : t("No image data","Keine Bilddaten"))));
         if (document.activeElement === retry && retry.hidden) flip.focus();
       };
       if (!faces[side]) { fail(); return; }
-      const pic = h("img",{loading:"lazy",alt: row.name + " " + (side ? t("back","Rückseite") : t("front","Vorderseite")),
-        referrerPolicy:"no-referrer",onerror:fail});
+      const pic = h("img", {loading: "lazy", alt: row.name + " " + (side ? t("back","Rückseite") : t("front","Vorderseite")),
+        referrerPolicy: "no-referrer", onerror: fail});
       frame.replaceChildren(pic);
       pic.src = faces[side];
     }
     paint();
-    return h("div",{class:"art"},frame,h("div",{class:"image-buttons"},flip,retry));
+    return h("div", {class: "art"}, frame, h("div", {class: "image-buttons"}, flip, retry));
   }
+
   function usage(row) {
     const cells = ["B3","B4","B5"].map(k => {
       const obs = A.inclusion(row.observations?.[k]);
-      return h("div",{},h("b",{},k),obs ? [
-        h("div",{class:"obs"},h("span",{},fmt(obs.n) + " / " + fmt(obs.total)),
-          tag(StudioUI.pct(obs.n / obs.total,1),"pct")),
-        h("progress",{max:obs.total,value:obs.n,"aria-label": k + " EDHREC"}),
-        tag(obs.date || t("Date unknown","Stand unbekannt")),
-        obs.total < 20 ? tag(t("Small sample","Kleine Stichprobe"),"thin") : null
-      ] : tag(t("No count","Keine Zählung")));
+      return h("div", {}, h("b", {}, k), obs ? [
+        h("div", {class: "obs"}, h("span", {}, fmt(obs.n) + " / " + fmt(obs.total)),
+          tag(StudioUI.pct(obs.n / obs.total, 1), "pct")),
+        h("progress", {max: obs.total, value: obs.n, "aria-label": k + " EDHREC"}),
+        tag(obs.date || t("Date unknown", "Stand unbekannt")),
+        obs.total < 20 ? tag(t("Small sample", "Kleine Stichprobe"), "thin") : null
+      ] : tag(t("No count", "Keine Zählung")));
     });
-    return h("section",{class:"stat-block"},h("strong",{},t("Inclusion · EDHREC","Nutzung · EDHREC")),
-      h("div",{class:"inclusions"},cells),
-      tag(t("General commander lists, not strategy-specific. No count is not zero.",
-        "Allgemeine Commander-Listen, nicht nach Spielplan gefiltert. Fehlende Daten sind keine Null.")));
+    return h("section", {class: "stat-block"}, h("strong", {}, t("Inclusion · EDHREC", "Nutzung · EDHREC")),
+      h("div", {class: "inclusions"}, cells),
+      tag(t("General commander lists, separate from H and S–F. No count is not zero.",
+        "Allgemeine Commander-Listen, strikt getrennt von H und S–F. Fehlende Daten sind keine Null.")));
   }
-  function profile(row, fixed) {
+
+  function profile(row, inCompare) {
     const panel = row.panel;
-    const owned = row.owned;
-    const owner = !owned ? t("Ownership unknown","Besitz unbekannt") : owned.owned
-      ? t("Owned · at least ","Im Bestand · mindestens ") + fmt(owned.free) + t(" free"," frei")
-      : t("Not owned","Nicht im Bestand");
-    const uncertainty = panel ? t("Diagnostic only","Nur Diagnose") : lookup[row.version] || t("No judgment","Kein Urteil");
-    const action = button(fixed ? t("Unpin","Lösen") : t("Pin for comparison","Zum Vergleich anheften"), () => {
-      pinned = fixed ? null : row;
-      inspector();
-      by("find").focus();
-    }, {class:fixed ? "" : "primary"});
+    const owner = row.owned
+      ? t("Owned · at least ", "Im Bestand · mindestens ") + fmt(row.free) + t(" free", " frei")
+      : row.pool_status === "price_unknown"
+        ? t("Not owned · price unknown", "Nicht im Bestand · Preis unbekannt")
+        : t("Not owned", "Nicht im Bestand");
+    const uncertainty = panel ? t("Diagnostic only", "Nur Diagnose") : (lookup[row.version] || row.version || t("No judgment", "Kein Urteil"));
+    const poolLabel = row.pool_status ? (poolLabels[row.pool_status] || row.pool_status) : "";
+    const compareAction = panel ? null : button(
+      inCompare ? t("Remove from 4-card compare", "Aus 4er-Vergleich entfernen")
+        : t(`Compare (${compareIds.length}/4)`, `Vergleichen (${compareIds.length}/4)`),
+      () => toggleCardCompare(row.oracle_id),
+      {
+        class: inCompare ? "" : "primary",
+        disabled: !inCompare && compareIds.length >= 4,
+      }
+    );
     const reason = panel
       ? (row.band ? t("Both readings were in this range. No average or new H.", "Beide Bewertungen lagen in diesem Bereich. Kein Mittelwert und kein neues H.")
         : t("40 vs 50: the reviewers disagreed. No common range.", "40 gegenüber 50: Die Bewertungen weichen ab. Kein gemeinsamer Bereich."))
-      : row.reason || t("No judgment in this snapshot for this commander.", "Für diesen Commander liegt im Datenstand kein Urteil vor.");
-    const detail = h("div",{},tag((fixed ? t("Pinned · ","Angeheftet · ") : "") + (panel ? panel + " · TAM · " : "") + uncertainty, "eyebrow"),
-      h("h3",{},row.name),tag([row.facts?.mana, row.facts?.type, ...(row.facts?.keywords || [])].filter(Boolean).join(" · ")),
-      h("div",{class:"title-line"},tag((panel && row.band ? t("Observed H range ","Beobachteter H-Bereich ") : "") + value(row), "working-value"),
-        tag(labels[row.status],"status-tag"),tag(owner,owned?.owned ? "mine" : "dim")),
-      row.role && h("h4",{},t("Role · assessment","Funktion · Bewertung")),row.role && h("b",{},row.role),
-      h("h4",{},panel ? t("Historical pair","Historischer Vergleich") : t("Assessment","Einschätzung")),h("p",{},reason),
-      row.limit ? [h("h4",{},t("Limits","Einschränkungen")),h("p",{},row.limit)] : null,
-      panel === "C4" ? h("p",{class:"caution"}, t("C4 not eligible: prior exposure in #2358.", "C4 nicht freigabefähig: Vorbefassung in #2358.")) : null,
-      h("div",{class:"actions"},action,owned?.owned ? h("a",{href:"tierliste.html" + query + "#inspect=" + encodeURIComponent(owned.card_id) + "&oracle=" + encodeURIComponent(row.id),
-        // Browser Back and explicit Close restore this card from fresh scoped evidence.
-        onclick:() => history.replaceState(history.state, "", "card_assessments.html" + query + "#focus=" + encodeURIComponent(row.id))},
-        t("Usage & deck action →","Nutzung & Deckaktion →")) : h("a",{href:"index.html" + query},
-        t("Open deck builder →","Zum Deckbau →"))),
-      h("p",{class:"fit dim"},t("Deck fit depends on the selected deck and role. It does not change H.",
-        "Deck-Fit hängt von Zieldeck und Funktion ab. Er ändert H nicht.")));
+      : row.reason || t("No prose rationale or unassessed card in this context.", "Für diesen Kontext liegt kein Urteilstext vor.");
+
+    const detail = h("div", {},
+      tag((inCompare ? t("Compared · ", "Vergleich · ") : "") + (panel ? panel + " · TAM · " : `${players}P · B${bracket} · `) + uncertainty, "eyebrow"),
+      h("h3", {}, row.name),
+      tag([row.facts?.mana, row.facts?.type || row.type_line, ...(row.facts?.keywords || [])].filter(Boolean).join(" · ")),
+      h("div", {class: "title-line"},
+        tag((panel && row.band ? t("Observed H range ", "Beobachteter H-Bereich ") : "") + value(row), "working-value"),
+        tag(labels[row.status] || row.status, "status-tag"),
+        poolLabel ? tag(poolLabel, "status-tag") : null,
+        tag(owner, row.owned ? "mine" : (row.pool_status === "price_unknown" ? "warn-tag" : "dim"))
+      ),
+      row.role ? [h("h4", {}, t("Role · assessment", "Funktion · Bewertung")), h("b", {}, row.role)] : null,
+      h("h4", {}, panel ? t("Historical pair", "Historischer Vergleich") : t("Assessment", "Einschätzung")),
+      h("p", {}, reason),
+      row.limit ? [h("h4", {}, t("Limits", "Einschränkungen")), h("p", {}, row.limit)] : null,
+      panel === "C4" ? h("p", {class: "caution"}, t("C4 not eligible: prior exposure in #2358.", "C4 nicht freigabefähig: Vorbefassung in #2358.")) : null,
+      h("div", {class: "actions"},
+        compareAction,
+        row.owned && row.card_id && !row.card_id.startsWith("scryfall:")
+          ? h("a", {
+              href: "tierliste.html" + query + "#inspect=" + encodeURIComponent(row.card_id) + "&oracle=" + encodeURIComponent(row.oracle_id || row.id),
+              onclick: () => history.replaceState(history.state, "", "card_assessments.html" + query + "#focus=" + encodeURIComponent(row.oracle_id || row.id)),
+            }, t("Usage & deck action →", "Nutzung & Deckaktion →"))
+          : h("a", {href: "index.html" + query}, t("Open deck builder →", "Zum Deckbau →"))
+      ),
+      h("p", {class: "fit dim"}, t("Deck fit, usage, price, ownership and simulation remain separate from H.",
+        "Deck-Fit, Nutzung, Preis, Besitz und Simulation bleiben getrennt von H."))
+    );
     detail.append(usage(row));
-    return h("article",{class:"profile" + (fixed ? " pinned" : "")},h("div",{class:"card-grid"},art(row),detail));
+    return h("article", {class: "profile" + (inCompare ? " pinned" : "")}, h("div", {class: "card-grid"}, art(row), detail));
   }
+
+  function renderCompare() {
+    const bar = by("compare-bar");
+    const grid = by("compare-grid");
+    const matched = compareIds.map(findRowById).filter(Boolean);
+    if (!matched.length || set === "panels") {
+      bar.hidden = true;
+      grid.hidden = true;
+      grid.replaceChildren();
+      return;
+    }
+    bar.hidden = false;
+    grid.hidden = false;
+    by("compare-count").textContent = t(
+      `Four-card comparison: ${matched.length} / 4 cards selected`,
+      `Vier-Karten-Vergleich: ${matched.length} / 4 Karten ausgewählt`
+    );
+    grid.replaceChildren(...matched.map(row => profile(row, true)));
+  }
+
   function inspector() {
-    const profiles = [];
-    if (pinned) profiles.push(profile(pinned,true));
-    if (chosen && chosen !== pinned) profiles.push(profile(chosen,false));
-    if (pinned && pinned === chosen) profiles.push(h("p",{class:"empty"},t("Choose another card to compare.","Wähle jetzt eine zweite Karte aus der Liste.")));
-    by("inspector").replaceChildren(...profiles);
+    if (!chosen) {
+      by("inspector").replaceChildren();
+      return;
+    }
+    const inCmp = !chosen.panel && compareIds.includes(chosen.oracle_id);
+    by("inspector").replaceChildren(profile(chosen, inCmp));
   }
+
+  function render(restart = false) {
+    if (!poolData && set !== "panels") return;
+    if (restart) page = 0;
+    by("role-info").hidden = by("lane").value === "all" || set === "panels";
+
+    let baseRows;
+    let filteredNoBand;
+    let visible;
+    if (set === "panels") {
+      baseRows = legacyPanels;
+      filteredNoBand = A.filter(baseRows, by("find").value, "all", by("stage").value, "all");
+      visible = filteredNoBand;
+    } else {
+      baseRows = poolData.rows || [];
+      const commonOpts = {
+        query: by("find").value,
+        lane: by("lane").value,
+        stage: by("stage").value,
+        poolStatus: by("pool-filter").value || "all",
+        includeHidden,
+        releaseGate: poolData.release_gate,
+      };
+      filteredNoBand = P
+        ? P.filterRows(baseRows, {...commonOpts, band: "all", tier: "all"})
+        : A.filter(baseRows, commonOpts.query, commonOpts.lane, commonOpts.stage, "all");
+      visible = filteredNoBand.filter(r =>
+        (band === "all" || A.range(r) === band) &&
+        (sfTier === "all" || r.tier === sfTier)
+      );
+    }
+
+    bands(filteredNoBand);
+    renderSfStrip(filteredNoBand);
+
+    const pages = Math.ceil(visible.length / A.pageSize);
+    if (page >= pages && pages > 0) page = pages - 1;
+    const slice = visible.slice(page * A.pageSize, (page + 1) * A.pageSize);
+    if (!chosen || !slice.some(r => (r.oracle_id || r.id) === (chosen.oracle_id || chosen.id))) {
+      chosen = slice[0] || null;
+    }
+
+    const order = by("find").value.trim() ? t(" · exact name first", " · exakter Name zuerst") : t(" · by name", " · nach Name");
+    by("counter").textContent = `${fmt(visible.length)} / ${fmt(baseRows.length)}${order}`;
+    by("band-strip").hidden = set === "panels";
+    by("page").textContent = pages ? (page + 1) + " / " + pages : "–";
+    by("prev").disabled = page === 0;
+    by("next").disabled = page + 1 >= pages;
+
+    const parent = by("results");
+    const items = slice.map(row => {
+      const id = row.oracle_id || row.id;
+      const inCmp = !row.panel && compareIds.includes(id);
+      const mainBtn = button([
+        h("strong", {}, value(row)),
+        h("span", {class: "topic"},
+          h("b", {}, row.name),
+          tag(row.role || row.panel || row.type_line || row.facts?.type || "–", "role")
+        ),
+        h("span", {class: "badge-line"},
+          labels[row.status] || row.status,
+          row.owned ? tag(t("Owned", "Im Bestand"), "mine")
+            : row.pool_status === "over_budget_hidden" ? tag(t("Over budget", "Über Budget"), "warn-tag")
+              : row.pool_status === "price_unknown" ? tag(t("Price unknown", "Preis unbekannt"), "warn-tag")
+                : null
+        ),
+      ], e => {
+        chosen = row;
+        for (const item of parent.querySelectorAll("button.result")) item.setAttribute("aria-current", active(item === e.currentTarget));
+        inspector();
+      }, {class: "result", "aria-current": active(chosen === row), "aria-controls": "inspector"});
+
+      if (row.panel) return mainBtn;
+      const cmpBtn = button(
+        inCmp ? t("✓ Compare", "✓ Vergleich") : t("+ Compare", "+ Vergleich"),
+        () => toggleCardCompare(id),
+        {class: "cmp-mini", "aria-pressed": active(inCmp), disabled: !inCmp && compareIds.length >= 4}
+      );
+      return h("div", {class: "result-row"}, mainBtn, cmpBtn);
+    });
+
+    if (!slice.length) {
+      items.push(h("div", {class: "empty"},
+        h("p", {}, t("No matches in this filter/context. Unassessed does not mean weak.", "Keine Treffer in diesem Filter/Kontext. Unbewertet bedeutet nicht schwach.")),
+        button(t("Reset filters", "Filter zurücksetzen"), reset)
+      ));
+    }
+    parent.replaceChildren(...items);
+    parent.scrollTop = 0;
+    renderCompare();
+    inspector();
+  }
+
   function jump(step) {
     page += step;
     render();
-    by("results").querySelector("button")?.focus();
+    by("results").querySelector("button.result")?.focus();
   }
+
   async function load() {
     const request = ++loadId;
-    data = chosen = pinned = null;
+    poolData = null;
+    chosen = null;
     by("workspace").hidden = true;
-    by("metrics").replaceChildren();
-    by("results").replaceChildren();
-    by("inspector").replaceChildren();
     const url = new URL(location.href);
-    if (url.searchParams.get("commander") === "" || url.searchParams.getAll("commander").length > 1 || [...url.searchParams.keys()].some(k => k !== "commander")) {
-      by("plan").textContent = t("Unsupported context", "Kontext nicht unterstützt");
-      by("loading").textContent = t("Select a commander above for 6 players / B3.", "Wähle oben den Commander für 6 Spieler / B3.");
-      return;
-    }
     if (!deck) {
-      by("plan").textContent = t("Select Tam or Chulane","Wähle Tam oder Chulane");
-      by("loading").textContent = t("No assessment for the current commander.","Keine Bewertungen für diesen Commander.");
+      by("plan").textContent = t("Select Tam or Chulane", "Wähle Tam oder Chulane");
+      by("loading").textContent = t("No assessment for the current commander.", "Keine Bewertungen für diesen Commander.");
       return;
     }
-    by("plan").textContent = deck === "tam" ? "Tam · Superfriends" : t("Chulane · Ramp, landfall & draw","Chulane · Ramp, Landfall & Kartenvorteil");
-    by("loading").textContent = t("Checking card judgments …","Kartenurteile werden geprüft …");
+    by("plan").textContent = deck === "tam" ? "Tam · Superfriends" : t("Chulane · Ramp, landfall & draw", "Chulane · Ramp, Landfall & Kartenvorteil");
+    by("loading").textContent = t("Loading card pool and qualification gate …", "Kartenpool und Qualifikationsgate werden geladen …");
     try {
-      const response = await fetch("/api/card-assessments/" + deck,{cache:"no-store"});
-      if (!response.ok) throw Error("status");
-      const loaded = A.project(await response.json(),deck);
+      const poolResp = await fetch(
+        `/api/finder-pool/${deck}?players=${players}&bracket=${bracket}&include_hidden=${includeHidden}`,
+        {cache: "no-store"}
+      );
+      if (!poolResp.ok) throw Error("status");
+      const rawPool = await poolResp.json();
+      const loaded = P ? P.projectPoolBoard(rawPool, deck, players, bracket) : rawPool;
       if (request !== loadId) return;
-      data = loaded;
-      coverage();
-      const target = A.returnRow(data, url, deck);
-      switchSource(target?.group || "catalog");
+      poolData = loaded;
+
+      legacyPanels = [];
+      if (deck === "tam" && players === 6 && bracket === 3) {
+        try {
+          const legResp = await fetch("/api/card-assessments/tam", {cache: "no-store"});
+          if (legResp.ok) {
+            const leg = A.project(await legResp.json(), "tam");
+            legacyPanels = leg.panels || [];
+          }
+        } catch {
+          legacyPanels = [];
+        }
+      }
+
+      renderContextControls();
+      renderGateBanner();
+      renderMetrics();
+      renderPoolFilterOptions();
+      switchSource(set);
       by("loading").replaceChildren();
       by("workspace").hidden = false;
-      if (target) {
-        page = Math.floor(target.index / A.pageSize);
-        if (page) render();
-        const result = by("results").querySelectorAll(".result")[target.index % A.pageSize];
-        result.click();
-        result.focus();
+
+      const focusId = new URLSearchParams(url.hash.slice(1)).get("focus");
+      if (focusId) {
+        const idx = (poolData.rows || []).findIndex(r => r.oracle_id === focusId);
+        if (idx >= 0) {
+          page = Math.floor(idx / A.pageSize);
+          render(false);
+          const result = by("results").querySelectorAll(".result")[idx % A.pageSize];
+          if (result) {
+            result.click();
+            result.focus();
+          }
+        }
       }
     } catch {
       if (request !== loadId) return;
-      data = null;
-      by("loading").replaceChildren(h("p",{},t("No verified judgments available. No older data substituted.",
-        "Keine geprüften Bewertungen verfügbar. Ältere Daten werden nicht eingesetzt.")),button(t("Retry","Erneut versuchen"),load));
+      poolData = null;
+      by("loading").replaceChildren(
+        h("p", {}, t("Finder pool unavailable. No older or cross-context data substituted.",
+          "Finder-Pool nicht verfügbar. Keine älteren oder fremden Kontextdaten eingesetzt.")),
+        button(t("Retry", "Erneut versuchen"), load)
+      );
     }
   }
+
   switchLinks();
-  by("lane").replaceChildren(...Object.entries(laneNames).map(([k,label])=>new Option(label,k)));
-  by("find").addEventListener("input",()=>render(true));
-  for (const el of ["lane","stage"]) by(el).addEventListener("change",()=>render(true));
-  by("reset").onclick = () => {reset();by("find").focus();};
+  by("lane").replaceChildren(...Object.entries(laneNames).map(([k, label]) => new Option(label, k)));
+  by("find").addEventListener("input", () => render(true));
+  for (const el of ["lane", "stage", "pool-filter"]) {
+    by(el).addEventListener("change", () => render(true));
+  }
+  by("toggle-hidden").addEventListener("change", e => {
+    includeHidden = Boolean(e.target.checked);
+    void load();
+  });
+  by("compare-clear").onclick = () => {
+    compareIds = [];
+    renderCompare();
+    render(false);
+  };
+  by("reset").onclick = () => { reset(); by("find").focus(); };
   by("next").onclick = () => jump(1);
   by("prev").onclick = () => jump(-1);
-  by("results").addEventListener("keydown",e => {
-    if (!["ArrowDown","ArrowUp","Home","End"].includes(e.key)) return;
+  by("results").addEventListener("keydown", e => {
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
     const items = [...by("results").querySelectorAll(".result")];
     const index = items.indexOf(e.target);
     if (index < 0) return;
     e.preventDefault();
     const target = e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 : index + (e.key === "ArrowDown" ? 1 : -1);
-    const next = items[Math.max(0,Math.min(target,items.length-1))];
+    const next = items[Math.max(0, Math.min(target, items.length - 1))];
     next.focus();
     next.click();
   });
-  window.addEventListener("pagehide",() => { ++loadId; by("workspace").hidden = true; });
-  window.addEventListener("pageshow",e => { if (e.persisted) load(); });
+  window.addEventListener("pagehide", () => { ++loadId; by("workspace").hidden = true; });
+  window.addEventListener("pageshow", e => { if (e.persisted) load(); });
   void load();
 })();

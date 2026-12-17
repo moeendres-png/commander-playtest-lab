@@ -817,6 +817,8 @@ def _unowned_pool_cards(
     roles: dict[str, list[str]],
     playgroup: dict[str, sqlite3.Row],
     with_signals: bool,
+    relevant_pool_statuses: Mapping[str, str] | None = None,
+    include_hidden_over_budget: bool = False,
 ) -> tuple[list[dict[str, object]], dict[str, object]]:
     """Commander-legal Scryfall cards outside the collection and inside the colour identity
     that meet at least one objective criterion (#1648, Co-Lead decision 2026-11-20):
@@ -937,7 +939,23 @@ def _unowned_pool_cards(
             selected_by.append("proliferate")
         if card_id in saved_ids or oracle_id in saved_ids or f"scryfall:{oracle_id}" in saved_ids:
             selected_by.append("in_saved_deck")
-        if not selected_by:
+        pool_status_val: str | None = None
+        if relevant_pool_statuses is not None:
+            from . import finder_pool_filter
+
+            pool_status_val = relevant_pool_statuses.get(oracle_id)
+            allowed = (
+                {
+                    finder_pool_filter.POOL_STATUS_WITHIN_BUDGET,
+                    finder_pool_filter.POOL_STATUS_OVER_BUDGET_HIDDEN,
+                }
+                if include_hidden_over_budget
+                else {finder_pool_filter.POOL_STATUS_WITHIN_BUDGET}
+            )
+            if pool_status_val not in allowed:
+                continue
+            selected_by.append("relevant_pool")
+        elif not selected_by:
             continue
         seen.add(card_id)
         counts.update(selected_by)
@@ -946,52 +964,57 @@ def _unowned_pool_cards(
         engine_name = name if row["layout"] == "split" else front_name
         pg = playgroup.get(oracle_id)
         shown_signals = card_signals if with_signals else {}
-        unowned.append(
-            {
-                "card_id": card_id,
-                "oracle_id": oracle_id,
-                "name": name,
-                "names_de": _german_alias_names(oracle_id, name),
-                "mana_cost": row["mana_cost"] or "",
-                "mana_value": row["mana_value"],
-                "type_line": type_line,
-                "group": main_type(type_line),
-                "text": oracle_text,
-                "keywords": _parse_keywords(row["keywords"]),
-                "colors": row["color_identity"],
-                "power": row["power"],
-                "toughness": row["toughness"],
-                "basic": type_line.startswith("Basic ") and "Land" in type_line,
-                "produced_mana": row["produced_mana"] or "",
-                "edhrec_rank": row["edhrec_rank"],
-                # None stays None: an unpublished flag is unknown, never a flattened "no".
-                "game_changer": (
-                    None if row["game_changer"] is None else bool(row["game_changer"])
-                ),
-                "has_back": image_url_back is not None,
-                "has_image": image_url_front is not None,
-                "image_url_front": image_url_front,
-                "image_url_back": image_url_back,
-                "fact_source": "scryfall",
-                "sim_status": sim_readiness_status(engine_name),
-                "in_collection": False,
-                "wishlist_candidate": True,
-                "selected_by": selected_by,
-                "owned": 0,
-                "available": 0,
-                "reserved": 0,
-                "favorite": bool(row["mark_favorite"]),
-                "excluded": bool(row["mark_excluded"]),
-                "note": str(row["mark_note"] or ""),
-                "labels": card_labels_map.get(card_id, []),
-                "roles": roles.get(oracle_id, []),
-                "decks": card_hits or {},
-                "decks_known": card_hits is not None,
-                "edhrec": _edhrec_entry(widest, shown_signals.get("inclusion")),
-                "signals": shown_signals,
-                "playgroup": playgroup_entry(pg),
-            }
-        )
+        entry: dict[str, object] = {
+            "card_id": card_id,
+            "oracle_id": oracle_id,
+            "name": name,
+            "names_de": _german_alias_names(oracle_id, name),
+            "mana_cost": row["mana_cost"] or "",
+            "mana_value": row["mana_value"],
+            "type_line": type_line,
+            "group": main_type(type_line),
+            "text": oracle_text,
+            "keywords": _parse_keywords(row["keywords"]),
+            "colors": row["color_identity"],
+            "power": row["power"],
+            "toughness": row["toughness"],
+            "basic": type_line.startswith("Basic ") and "Land" in type_line,
+            "produced_mana": row["produced_mana"] or "",
+            "edhrec_rank": row["edhrec_rank"],
+            # None stays None: an unpublished flag is unknown, never a flattened "no".
+            "game_changer": (None if row["game_changer"] is None else bool(row["game_changer"])),
+            "has_back": image_url_back is not None,
+            "has_image": image_url_front is not None,
+            "image_url_front": image_url_front,
+            "image_url_back": image_url_back,
+            "fact_source": "scryfall",
+            "sim_status": sim_readiness_status(engine_name),
+            "in_collection": False,
+            "wishlist_candidate": True,
+            "selected_by": selected_by,
+            "owned": 0,
+            "available": 0,
+            "reserved": 0,
+            "favorite": bool(row["mark_favorite"]),
+            "excluded": bool(row["mark_excluded"]),
+            "note": str(row["mark_note"] or ""),
+            "labels": card_labels_map.get(card_id, []),
+            "roles": roles.get(oracle_id, []),
+            "decks": card_hits or {},
+            "decks_known": card_hits is not None,
+            "edhrec": _edhrec_entry(widest, shown_signals.get("inclusion")),
+            "signals": shown_signals,
+            "playgroup": playgroup_entry(pg),
+        }
+        if pool_status_val is not None:
+            entry["pool_status"] = pool_status_val
+        unowned.append(entry)
+    selection_counts = {
+        key: counts.get(key, 0)
+        for key in ("corpus", "edhrec", "planeswalker", "proliferate", "in_saved_deck")
+    }
+    if relevant_pool_statuses is not None:
+        selection_counts["relevant_pool"] = counts.get("relevant_pool", 0)
     selection: dict[str, object] = {
         "min_corpus_pct": UNOWNED_MIN_CORPUS_PCT,
         "corpus_denominator": corpus_denominator,
@@ -999,10 +1022,7 @@ def _unowned_pool_cards(
             -(-UNOWNED_MIN_CORPUS_PCT * corpus_denominator // 100) if corpus_denominator else None
         ),
         "min_edhrec_denominator": UNOWNED_MIN_EDHREC_DENOMINATOR,
-        "counts": {
-            key: counts.get(key, 0)
-            for key in ("corpus", "edhrec", "planeswalker", "proliferate", "in_saved_deck")
-        },
+        "counts": selection_counts,
         "total": len(unowned),
     }
     return unowned, selection
@@ -1018,6 +1038,8 @@ def pool_cards(
     strength: StrengthSettings | None = None,
     include_unowned: bool = False,
     with_marks: bool = True,
+    relevant_pool: bool = False,
+    include_hidden_over_budget: bool = False,
 ) -> dict[str, object]:
     """The collection cards a deck under these commanders may use, with everything the
     builder shows per card. Without any commander the colour filter is off (all legal cards).
@@ -1052,6 +1074,18 @@ def pool_cards(
     unowned cards carry the marks of the wishlist and the saved decks); that raises ValueError."""
     if include_unowned and not with_marks:
         raise ValueError("include_unowned needs the marks")
+    if relevant_pool and not include_unowned:
+        raise ValueError("relevant_pool needs include_unowned")
+    relevant_statuses: dict[str, str] | None = None
+    relevant_summary: dict[str, int] | None = None
+    if relevant_pool:
+        from . import finder_pool_filter
+
+        _, relevant_statuses, relevant_summary = finder_pool_filter.relevant_unowned_for_builder(
+            store,
+            commander_names,
+            include_hidden_over_budget=include_hidden_over_budget,
+        )
     db = store.connection
     identity, commander_ids = commander_identity(store, commander_names)
     hits = _corpus_hits(store, commander_names)
@@ -1175,6 +1209,13 @@ def pool_cards(
         for card in cards:
             card["in_collection"] = True
             card["wishlist_candidate"] = False
+            if relevant_statuses is not None:
+                from . import finder_pool_filter
+
+                oid_str = str(card.get("oracle_id") or "")
+                card["pool_status"] = relevant_statuses.get(
+                    oid_str, finder_pool_filter.POOL_STATUS_OWNED
+                )
         unowned, selection = _unowned_pool_cards(
             store,
             commander_names,
@@ -1186,12 +1227,17 @@ def pool_cards(
             roles=roles,
             playgroup=playgroup,
             with_signals=with_signals,
+            relevant_pool_statuses=relevant_statuses,
+            include_hidden_over_budget=include_hidden_over_budget,
         )
         unowned_extra = {
             "sim_readiness_unowned": _sim_readiness_summary(unowned),
             "include_unowned": True,
             "unowned_selection": selection,
         }
+        if relevant_pool:
+            unowned_extra["relevant_pool"] = True
+            unowned_extra["relevant_pool_summary"] = relevant_summary or {}
         cards.extend(unowned)
         cards.sort(key=lambda item: str(item["name"]))
     result: dict[str, object] = {

@@ -54,6 +54,7 @@ from . import (
     deck_series,
     engine_check,
     experiments,
+    finder_pool_filter,
     games,
     gc_band,
     import_all,
@@ -68,6 +69,7 @@ from . import (
     play,
     postgame,
     queries,
+    rating_release_gate,
     roles,
     run_modes,
     signals,
@@ -1097,6 +1099,8 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         strength_universe: str | None = Query(default=None, max_length=120),
         strength_bracket: str | None = Query(default=None, max_length=20),
         include_unowned: bool = Query(default=False),
+        relevant_pool: bool = Query(default=False),
+        include_hidden_over_budget: bool = Query(default=False),
     ) -> Response:
         """The pool. ``strength_universe`` and ``strength_bracket`` are the universe source and
         bracket of the tier list's settings: the builder then shows the same counted universe
@@ -1126,20 +1130,25 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
                 gc_band=gc_band_key,
                 strength=settings,
                 include_unowned=include_unowned,
+                relevant_pool=relevant_pool,
+                include_hidden_over_budget=include_hidden_over_budget,
             )
 
         try:
+            cache_key: tuple[object, ...] = (
+                tuple(commander),
+                profile,
+                gc_band_key,
+                strength_universe,
+                strength_bracket,
+                include_unowned,
+            )
+            if relevant_pool or include_hidden_over_budget:
+                cache_key = (*cache_key, relevant_pool, include_hidden_over_budget)
             return answer_cache.json_answer(
                 store,
                 "pool",
-                (
-                    tuple(commander),
-                    profile,
-                    gc_band_key,
-                    strength_universe,
-                    strength_bracket,
-                    include_unowned,
-                ),
+                cache_key,
                 compute,
             )
         except ValueError as error:
@@ -4258,6 +4267,51 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         except (OSError, ValueError) as exc:
             raise HTTPException(503, "Verified card context unavailable.") from exc
         return JSONResponse(item, headers={"Cache-Control": "no-store"})
+
+    @app.get("/api/finder-pool/{deck}")
+    def finder_pool_route(
+        deck: Literal["tam", "chulane"],
+        request: Request,
+        players: StrictInt = Query(default=6),
+        bracket: StrictInt = Query(default=3),
+        include_hidden: bool = Query(default=False),
+    ) -> Response:
+        if set(request.query_params) - {"players", "bracket", "include_hidden"}:
+            raise HTTPException(422, "Only players, bracket, and include_hidden are supported.")
+        try:
+            data = finder_pool_filter.finder_pool_board(
+                deck,
+                players,
+                bracket,
+                data_folder,
+                include_hidden=include_hidden,
+            )
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        except OSError as exc:
+            raise HTTPException(503, "Finder pool unavailable.") from exc
+        return JSONResponse(data, headers={"Cache-Control": "no-store"})
+
+    @app.get("/api/rating-release-gate/{deck}")
+    def rating_release_gate_route(
+        deck: Literal["tam", "chulane"],
+        request: Request,
+        players: StrictInt = Query(default=6),
+        bracket: StrictInt = Query(default=3),
+    ) -> Response:
+        if set(request.query_params) - {"players", "bracket"}:
+            raise HTTPException(422, "Only players and bracket are supported.")
+        try:
+            resolved_dir = Path(data_folder) if data_folder is not None else studio_data_dir()
+            gate = rating_release_gate.evaluate_release_gate(
+                deck,
+                players,
+                bracket,
+                data_folder=resolved_dir,
+            )
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        return JSONResponse(gate, headers={"Cache-Control": "no-store"})
 
     @app.get("/curated_view/index.html", include_in_schema=False)
     @app.get("/curated_view/", include_in_schema=False)
