@@ -1,0 +1,64 @@
+# #2108 · Qualifikationsbereitschaft, Restpreisklärung & Land-Alternativen (2026-12-17)
+
+**Gesamtstatus:** `STOP` — Der bereinigte Kartenpool-Finder und die persistente 18-Kontext-Batch-Queue sind vollständig vorbereitet; produktive S–F-Stufen und Massenbepunktung bleiben Fail-Closed gesperrt, bis die zwei externen Strukturblocker (unabhängige Zweitfamilie/Custodian-Isolation und frische TAM-Landkalibration) gelöst sind.
+
+## 1. Qualifikations-Gate-Matrix
+
+| Anforderung | Status | Befund |
+| --- | --- | --- |
+| Unabhängige Modellfamilie (2 Familien) | `BLOCKED_SINGLE_FAMILY_RUNTIME` | Laufzeitumgebung stellt nur eine Sitzungs-/Subagent-Modellfamilie bereit |
+| Operative Rater-Isolation & getrennte Verwahrung | `BLOCKED_SHARED_VM_WORKSPACE` / `BLOCKED_NO_EXTERNAL_CUSTODIAN` | Gemeinsamer VM-Workspace ohne externen Custody-Signaturanker |
+| Frische TAM-Landpanels (eingefrorene Prädikate) | `EXHAUSTED_0_OF_8` | `0` unvorbelastete `straightforward` und `0` `timing` (je `8` benötigt); C3/C4 bleiben vorbelastet (`False`) |
+| Nonland-First-Read (`first_read_2108`, 48 Karten) | `NOT_RUN` | Strukturell **22,243** unvorbelastete Nichtländer verfügbar; blockiert durch fehlende Zweitfamilie/Custody |
+| Option-A-Follow-up (`option_a_followup_2108`, 48 Karten) | `NOT_RUN` | Vorab gebucht (`6 x 8` Fälle), benötigt denselben unabhängigen Blindlauf |
+| Produktionsimport & Live-S–F-Tierlist | `STOP` | Fail-Closed blockiert (`UNKNOWN` und `NOT_RUN` sind niemals `PASS`) |
+
+## 2. Klärung der 4 `unknown`-Preiskarten & `Carpet of Flowers`-HOLD
+
+- **Alle 4 Karten ohne Preis stammen aus *Star Trek Commander* (`trc`, Release `2026-11-13`):**
+
+| Karte | Oracle-ID | Set / Nr. | Cardmarket ID (Expansion) | Guide-Felder | Scryfall EUR/USD | Chulane | TAM | Status |
+| --- | --- | --- | --- | --- | --- | :---: | :---: | --- |
+| Disruptor Pistol | `bb8c2c0f-fc63-40c6-98c6-691e42b3b8c9` | `trc #177` | `918363` (Exp. `6661`) | alle `null` | alle `null` | Ja | Ja | `price_unknown_pending_cardmarket` |
+| Gin'tak Charge | `286213a8-ae53-4f97-9f81-e13bed462d0a` | `trc #163` | `918356` (Exp. `6661`) | alle `null` | alle `null` | Nein | Ja | `price_unknown_pending_cardmarket` |
+| Gorn Captain | `60ff591d-170d-410a-9710-510e811f9827` | `trc #172` | `918360` (Exp. `6661`) | alle `null` | alle `null` | Ja | Ja | `price_unknown_pending_cardmarket` |
+| Kolinahr Priest | `b03c6720-b899-4eba-b28d-54ded03e086d` | `trc #146` | `918348` (Exp. `6661`) | alle `null` | alle `null` | Ja | Ja | `price_unknown_pending_cardmarket` |
+
+- **Bewertungssperre eingehalten:** Keine dieser 4 Karten wird als `0 €` behandelt oder bewertet (`in_budget = None`, automatisch nachprüfbar bei künftigem Cardmarket-Preisupdate).
+- **`Carpet of Flowers` (`2ffc6372-f63b-4f32-8dd0-2d7938aeb412`):** Chulane bleibt fachlich korrekt auf **`HOLD`** (`h = None`, Grenze: *The opponent-specific Island count is unknown.*); TAM behält getrennt **`H = 75`** (`reviewed`).
+
+## 3. Landpanel-Kapazität & zulässige Alternativen (Oracle 2026-12-17)
+
+- **Geprüfte Gesamt-Expositionsliste:** `6,728` öffentliche IDs (`comparison.jsonl.gz`: `6,687`, C3/C4-Kontrollen: `24`, Batches `1a-1d`: `122`, weitere Landtests: `125`) + `3,299` lokale private Ergänzungen = **`9,110`** eindeutig ausgeschlossene Identitäten.
+
+### 3.1 Eingefrorene Land-Prädikate (mathematisch erschöpft)
+
+| Prädikat | Gesamt im Katalog | Nach öffentl. Ausschlüssen | Nach öffentl. + privaten Ausschlüssen | Benötigt für 2 Panels | Machbar? |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `straightforward` | 20 | 0 | 0 | 8 | Nein (erschöpft) |
+| `timing` | 22 | 0 | 0 | 8 | Nein (erschöpft) |
+| `conditional` | 93 | 22 | 0 | 8 | Nein (erschöpft) |
+
+### 3.2 Untersuchte zulässige Alternativen (ohne eigenmächtige Aktivierung)
+
+- **Alternative L1 — Erweiterte deterministische Direktmana-Landklassen (Erfordert Owner-/Methoden-Go, `activated = False`):**
+
+| Erweiterte Mechanik-Klasse (L1) | Unvorbelastet (öffentl.) | Unvorbelastet (öffentl. + privat) | Im gefilterten TAM-Pool (`30,862`) | Benötigt |
+| --- | ---: | ---: | ---: | ---: |
+| `untapped_direct_fixing_or_utility` | 91 | 9 | 5 | 8 |
+| `conditional_untapped_fixing` | 30 | 0 | 0 | 8 |
+| `mandatory_tapped_fixing_or_utility` | 211 | 8 | 7 | 8 |
+
+- **Alternative L2 — Fiktives 12-Szenarien-Erklärungs-QA (`docs/analysis-reports/rating_scope_2108.md`):** Weiterhin `NOT_RUN`; prüft Erklärungskonsistenz ohne reale Karten und ersetzt laut Protokoll keine zwei 12-Karten-Landpanels.
+- **Alternative L3 — Phasenweise Qualifikation (Erst Nichtländer, Länder separat halten):** Sobald zwei unabhängige Modellfamilien und externe Custody bereitstehen, können `first_read_2108` und `option_a_followup_2108` sofort auf den verfügbaren **10,854** Chulane- bzw. **22,243** TAM-Nichtländern laufen (`22,243` in der Vereinigung), während unkalibrierte TAM-Länder ausdrücklich markiert/gesperrt bleiben.
+
+## 4. Quell-Integrität (SHA-256)
+
+| Datei | SHA-256 |
+| --- | --- |
+| `oracle_sha256` | `faf2115a1bca707e6ec422ed72d29ed6c1c1850a2354e1b07d6fb4f9e58e4514` |
+| `default_cards_sha256` | `3cc790826d4e65cc7ef66821bc048c9c5507a2ec35a92cef4924c5e8757797c2` |
+| `cardmarket_guide_sha256` | `3c06ebd9ae2562e819153b729593196a31253e6df546cef4d45471f76ad13d87` |
+| `cardmarket_products_sha256` | `92b058592bda911440c0884a2d11640cb39897afef2f8e03a92806caed9a51f6` |
+| `chulane_relevant_sha256` | `3fc27d19b4726bcfb23258e214064c665d09bc4babb6ba596f5bf969c94ba0cd` |
+| `tam_relevant_sha256` | `1f0b52b6b102f5b0b5702c90cc7591cf368ce233504e4d8388632fbc7249a4e6` |
