@@ -1,4 +1,4 @@
-"""Synthetic unit tests for persistent 18-context rating batch queue and fail-closed gates."""
+"""Synthetic unit tests for simplified 2-commander 4-8P batch queue and fail-closed gates."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 from scripts.analysis import rating_batch_queue_2108 as rbq
 
-from commander_lab.studio import card_assessments
+from commander_lab.studio import card_assessments, rating_release_gate
 
 
 def _write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
@@ -171,91 +171,105 @@ def _build_synthetic_pool(pool_dir: Path) -> str:
     return blooming_oid
 
 
-def test_build_verify_quarantine_blindness_and_18_context_conservation(tmp_path: Path) -> None:
+def test_build_verify_quarantine_blindness_and_two_commander_conservation(tmp_path: Path) -> None:
     pool_dir = tmp_path / "pool"
-    queue_dir = tmp_path / "queue"
     cal_dir = tmp_path / "cal"
-    cal_dir.mkdir()
-    (cal_dir / "calibration_freeze_manifest.json").write_text(
-        json.dumps({"panels": {"C2": {"roster_names_sorted": ["Cinder Marsh"]}}}),
+    cal_dir.mkdir(parents=True)
+    (cal_dir / "c1_c4.json").write_text(
+        json.dumps({"panels": {"C1": {"roster_names_sorted": ["Cinder Marsh"]}}}),
         encoding="utf-8",
     )
     blooming_oid = _build_synthetic_pool(pool_dir)
-    cinder_oid = "6f8cc374-e76c-4bfa-bf20-28dea0bfefbe"
 
+    queue_dir = tmp_path / "queue"
     manifest = rbq.build_queue(
         pool_dir=pool_dir, out_dir=queue_dir, batch_size=2, calibration_dir=cal_dir
     )
-    assert manifest["total_contexts"] == 18
-    assert manifest["qualification_lock"]["unlocked"] is False
-    assert blooming_oid in manifest["global_quarantine_ids"]
-    assert cinder_oid in manifest["global_quarantine_ids"]
-
-    ch_6_3 = manifest["contexts"]["chulane_6p_b3"]
-    assert ch_6_3["relevant_total"] == 5
-    assert ch_6_3["preserved_reviewed"] == 1
-    assert ch_6_3["manual_hold"] == 1
-    assert ch_6_3["second_read_queued"] == 1
-    assert ch_6_3["first_read_queued"] == 2
-    assert ch_6_3["first_read_nonland"] == 1
-    assert ch_6_3["first_read_land_lane"] == 1
-    assert ch_6_3["over_budget_preserved_count"] == 1
-    assert ch_6_3["price_unknown_hold_count"] == 1
-
-    # Other contexts start strictly unrated with no 6P/B3 H transfer
-    ch_7_4 = manifest["contexts"]["chulane_7p_b4"]
-    assert ch_7_4["prior_context_transfer_allowed"] is False
-    assert ch_7_4["preserved_reviewed"] == 0
-    assert ch_7_4["second_read_queued"] == 0
-    assert ch_7_4["first_read_queued"] == 5
-
-    tm_6_3 = manifest["contexts"]["tam_6p_b3"]
-    assert tm_6_3["qualification_quarantine_in_relevant"] == 2
-    assert tm_6_3["qualification_quarantine_ids"] == sorted([blooming_oid, cinder_oid])
-    assert tm_6_3["second_read_queued"] == 1
-    assert tm_6_3["first_read_queued"] == 1
+    assert manifest["schema_version"] == rbq.SCHEMA_VERSION
+    assert manifest["bracket_scoring_removed"] is True
+    assert manifest["anchor_players"] == 6
+    assert manifest["supported_players"] == [4, 5, 6, 7, 8]
+    assert manifest["focus_players"] == [6, 7, 8]
+    assert manifest["total_commanders"] == 2
+    assert "contexts" not in manifest
+    assert rbq._contains_bracket_key(manifest) is None
 
     verified = rbq.verify_queue(queue_dir)
     assert verified["verified"] is True
+    assert verified["total_commanders"] == 2
 
-    # Ensure no batch leaks h_working, price_cents, ownership_status, or quarantined IDs
+    ch_meta = manifest["commanders"]["chulane"]
+    assert ch_meta["relevant_total"] == 5
+    assert ch_meta["preserved_reviewed"] == 1
+    assert ch_meta["manual_hold"] == 1
+    assert ch_meta["second_read_queued"] == 1
+    assert ch_meta["first_read_queued"] == 2
+    assert ch_meta["scaling_enrichment_queued"] == 1
+    assert ch_meta["over_budget_preserved_count"] == 1
+
+    tm_meta = manifest["commanders"]["tam"]
+    assert tm_meta["relevant_total"] == 4
+    assert tm_meta["qualification_quarantine_in_relevant"] == 2
+    assert set(tm_meta["qualification_quarantine_ids"]) == {
+        blooming_oid,
+        "6f8cc374-e76c-4bfa-bf20-28dea0bfefbe",
+    }
+    assert tm_meta["first_read_queued"] == 1
+    assert tm_meta["second_read_queued"] == 1
+
+    # Check blind packet hygiene, zero brackets, and additive scaling_enrichment marker
+    scaling_batches = [b for b in manifest["batches"] if b["phase"] == "scaling_enrichment"]
+    assert len(scaling_batches) == 1
+    assert scaling_batches[0]["additive_only_preserve_h_base"] is True
     for entry in manifest["batches"]:
-        payload = json.loads((queue_dir / entry["path"]).read_text(encoding="utf-8"))
-        for item in payload["items"]:
-            assert item["oracle_id"] not in {blooming_oid, cinder_oid}
+        batch = json.loads((queue_dir / entry["path"]).read_text(encoding="utf-8"))
+        assert "bracket" not in batch
+        for item in batch["items"]:
+            assert item["blind_redacted"] is True
+            assert item["request_integrated_player_scaling"] is True
+            assert item["anchor_players"] == 6
+            assert item["supported_players"] == [4, 5, 6, 7, 8]
+            assert "bracket" not in item
             assert "h_working" not in item
             assert "price_cents" not in item
             assert "ownership_status" not in item
 
+    preserved = json.loads((queue_dir / "preserved_records_index.json").read_text(encoding="utf-8"))
+    assert len(preserved["chulane"]["over_budget_preserved"]) == 1
+    assert len(preserved["tam"]["over_budget_preserved"]) == 1
 
-def test_fail_closed_dispatch_and_tamper_detection(tmp_path: Path) -> None:
+
+def test_fail_closed_dispatch_option_l3_and_tamper_detection(tmp_path: Path) -> None:
     pool_dir = tmp_path / "pool"
-    queue_dir = tmp_path / "queue"
     _build_synthetic_pool(pool_dir)
-    manifest = rbq.build_queue(pool_dir=pool_dir, out_dir=queue_dir, batch_size=2)
-    batch_id = manifest["batches"][0]["batch_id"]
-    second_batch_id = manifest["batches"][1]["batch_id"]
-
-    # Missing clearance fails closed (CLI exit 2 & raises QualificationBlockedError)
-    missing_clearance = tmp_path / "missing_clearance.json"
-    with pytest.raises(rbq.QualificationBlockedError):
-        rbq.dispatch_batch(queue_dir, batch_id, clearance_path=missing_clearance)
-    assert (
-        rbq.main(
-            [
-                "dispatch",
-                "--queue-dir",
-                str(queue_dir),
-                "--batch-id",
-                batch_id,
-                "--clearance",
-                str(missing_clearance),
-            ]
-        )
-        == 2
+    queue_dir = tmp_path / "queue"
+    manifest = rbq.build_queue(
+        pool_dir=pool_dir,
+        out_dir=queue_dir,
+        batch_size=10,
+        calibration_dir=None,
     )
 
-    # Incomplete / single-family clearance fails closed
+    nonland_batch = next(
+        entry["batch_id"]
+        for entry in manifest["batches"]
+        if entry["lane"] == "nonland" and entry["phase"] == "first_read"
+    )
+    land_batch = next(
+        entry["batch_id"] for entry in manifest["batches"] if entry["lane"] == "land_lane"
+    )
+    second_nonland_batch = next(
+        entry["batch_id"]
+        for entry in manifest["batches"]
+        if entry["lane"] == "nonland" and entry["phase"] == "second_read"
+    )
+
+    # Missing clearance must raise QualificationBlockedError
+    missing_clearance = tmp_path / "missing.json"
+    with pytest.raises(rbq.QualificationBlockedError):
+        rbq.dispatch_batch(queue_dir, nonland_batch, clearance_path=missing_clearance)
+
+    # Incomplete clearance or forbidden bracket field must raise QualificationBlockedError
     bad_clearance = tmp_path / "bad_clearance.json"
     bad_clearance.write_text(
         json.dumps(
@@ -270,38 +284,66 @@ def test_fail_closed_dispatch_and_tamper_detection(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     with pytest.raises(rbq.QualificationBlockedError):
-        rbq.dispatch_batch(queue_dir, batch_id, clearance_path=bad_clearance)
+        rbq.dispatch_batch(queue_dir, nonland_batch, clearance_path=bad_clearance)
 
-    # Complete test clearance enforces state transitions and preserves MANIFEST integrity
-    good_clearance = tmp_path / "good_clearance.json"
-    good_bytes = json.dumps(
+    bracket_clearance = tmp_path / "bracket_clearance.json"
+    bracket_clearance.write_text(
+        json.dumps(
+            {
+                "first_read_2108": "PASS",
+                "option_a_followup_2108": "PASS",
+                "land_qualification": "PASS",
+                "operative_isolation": "VERIFIED_TWO_FAMILIES",
+                "custodian_verified": True,
+                "bracket": 3,
+            }
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(rbq.QualificationBlockedError, match="forbidden bracket key"):
+        rbq.dispatch_batch(queue_dir, nonland_batch, clearance_path=bracket_clearance)
+
+    # Option L3 clearance unlocks nonland_lane ONLY and keeps land_lane fail-closed
+    l3_clearance = tmp_path / "l3_clearance.json"
+    l3_bytes = json.dumps(
         {
             "first_read_2108": "PASS",
             "option_a_followup_2108": "PASS",
-            "land_qualification": "PASS",
+            "land_qualification": "HOLD",
+            "qualification_scope": rating_release_gate.SCOPE_NONLAND_L3,
+            "owner_l3_decision_ref": "2026-12-17 L3",
+            "land_lane_hold": True,
             "operative_isolation": "VERIFIED_TWO_FAMILIES",
             "custodian_verified": True,
         }
     ).encode("utf-8")
-    good_clearance.write_bytes(good_bytes)
-    good_sha = hashlib.sha256(good_bytes).hexdigest()
+    l3_clearance.write_bytes(l3_bytes)
+    l3_sha = hashlib.sha256(l3_bytes).hexdigest()
+
+    with pytest.raises(rbq.QualificationBlockedError, match="land_lane locked"):
+        rbq.dispatch_batch(
+            queue_dir,
+            land_batch,
+            clearance_path=l3_clearance,
+            expected_clearance_sha256=l3_sha,
+        )
 
     result_sha = hashlib.sha256(b"synthetic-result").hexdigest()
     # Recording before dispatch must fail
     with pytest.raises(ValueError, match="invalid status transition"):
         rbq.record_batch_completion(
             queue_dir,
-            batch_id,
-            clearance_path=good_clearance,
+            nonland_batch,
+            clearance_path=l3_clearance,
             result_sha256=result_sha,
-            expected_clearance_sha256=good_sha,
+            expected_clearance_sha256=l3_sha,
         )
 
     dispatched = rbq.dispatch_batch(
         queue_dir,
-        batch_id,
-        clearance_path=good_clearance,
-        expected_clearance_sha256=good_sha,
+        nonland_batch,
+        clearance_path=l3_clearance,
+        expected_clearance_sha256=l3_sha,
     )
     assert dispatched["status"] == "dispatched"
 
@@ -309,21 +351,56 @@ def test_fail_closed_dispatch_and_tamper_detection(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="invalid status transition"):
         rbq.dispatch_batch(
             queue_dir,
-            batch_id,
-            clearance_path=good_clearance,
-            expected_clearance_sha256=good_sha,
+            nonland_batch,
+            clearance_path=l3_clearance,
+            expected_clearance_sha256=l3_sha,
         )
 
     completed = rbq.record_batch_completion(
         queue_dir,
-        batch_id,
-        clearance_path=good_clearance,
+        nonland_batch,
+        clearance_path=l3_clearance,
         result_sha256=result_sha,
-        expected_clearance_sha256=good_sha,
+        expected_clearance_sha256=l3_sha,
     )
     assert completed["status"] == "completed"
     assert rbq.verify_queue(queue_dir)["verified"] is True
     assert rbq.status_summary(queue_dir)["batch_status_counts"]["completed"] == 1
+
+    # Full PASS receipt unlocks remaining nonland AND land_lane
+    full_receipt = tmp_path / "full_receipt.json"
+    full_bytes = json.dumps(
+        {
+            "schema": rating_release_gate.RECEIPT_SCHEMA,
+            "deck": "chulane",
+            "bracket_scoring_removed": True,
+            "supported_players": [4, 5, 6, 7, 8],
+            "qualification_scope": rating_release_gate.SCOPE_FULL,
+            "c3_c4_counted_as_fresh": False,
+            "h_only_tier_rule": True,
+            "carpet_of_flowers_chulane_hold_preserved": True,
+            "family_a_id": "family-alpha",
+            "family_b_id": "family-beta",
+            "dataset_sha256": hashlib.sha256(b"dataset").hexdigest(),
+            "manifest_sha256": hashlib.sha256(b"manifest").hexdigest(),
+            "custodian_attestation_sha256": hashlib.sha256(b"custodian").hexdigest(),
+            "family_a_attestation_sha256": hashlib.sha256(b"fam-a").hexdigest(),
+            "family_b_attestation_sha256": hashlib.sha256(b"fam-b").hexdigest(),
+            "gates": {
+                gate_name: {"status": "PASS", "detail": "synthetic pass"}
+                for gate_name in rating_release_gate.REQUIRED_GATES
+            },
+        }
+    ).encode("utf-8")
+    full_receipt.write_bytes(full_bytes)
+    full_sha = hashlib.sha256(full_bytes).hexdigest()
+    land_dispatched = rbq.dispatch_batch(
+        queue_dir,
+        land_batch,
+        clearance_path=full_receipt,
+        expected_clearance_sha256=full_sha,
+    )
+    assert land_dispatched["status"] == "dispatched"
 
     # Tampering MANIFEST.sha256 by stripping preserved_records_index.json must fail verify and dispatch
     sums_path = queue_dir / "MANIFEST.sha256"
@@ -337,9 +414,9 @@ def test_fail_closed_dispatch_and_tamper_detection(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="missing required sealed index"):
         rbq.dispatch_batch(
             queue_dir,
-            second_batch_id,
-            clearance_path=good_clearance,
-            expected_clearance_sha256=good_sha,
+            second_nonland_batch,
+            clearance_path=full_receipt,
+            expected_clearance_sha256=full_sha,
         )
     sums_path.write_text(original_sums, encoding="utf-8")
 

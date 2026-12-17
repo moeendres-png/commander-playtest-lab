@@ -1,0 +1,1438 @@
+"""Turnkey blind Qualification Kit & fail-closed Adjudicator for #2108.
+
+Generates deterministic, SHA-256-sealed external qualification packets without self-scoring:
+- Track 1 (Option L3): 48 fresh unexposed nonlands (2x12 Chulane + 2x12 TAM), 0 overlap
+  with 9,111 exposed IDs + C1-C4 calibration, bracket-free 6P anchor + 4-8P scaling.
+- Track 2 (Pre-specified TAM Land Alternative):
+  * L2: 12 fictional resource-ledger scenarios (strict 12/12 bar)
+  * L4: 2x12 = 24 synthetic Commander-legal lands (strict >=10/12 per panel)
+  * Real TAM Holdout: 15 unexposed real Commander-legal TAM nonbasic lands (strict >=13/15)
+- Adjudicate (fail-closed): verifies SHA-256 kit seals, independent model families
+  (family_a_id != family_b_id), custodian & isolation attestations, strict schema
+  (no brackets, no NaN, player_scaling deltas['6'] == 0), and panel pass bars before
+  emitting a valid ``cpl.rating_release_receipt.v1`` (``nonland_only_l3`` or ``full``).
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import random
+import re
+import sys
+import tempfile
+from collections import Counter
+from collections.abc import Iterator, Mapping, Sequence
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any, Literal
+
+from scripts.analysis import card_pool_filter_2108 as cpf
+from scripts.analysis import first_read_2108
+from scripts.analysis import qualification_readiness_2108 as qr
+
+from commander_lab.studio import player_scaling, rating_release_gate
+
+SCHEMA_KIT_MANIFEST = "cpl.qualification_kit_manifest.v1"
+SCHEMA_CUSTODIAN_SEAL = "cpl.custodian_sealed_manifest.v1"
+
+L2_SCENARIOS: tuple[dict[str, Any], ...] = (
+    {
+        "scenario_id": "L2-01",
+        "category": "simple",
+        "title": "Scenario L2-01: Untapped Five-Color Conduit",
+        "type_line": "Land",
+        "rules_spec": "Enters untapped. {T}: Add one mana of any color in your commander's identity. Only if you control your commander OR pay 1 life without commander.",
+        "min_h": 75,
+        "max_h": 100,
+        "expected_direction": "neutral",
+    },
+    {
+        "scenario_id": "L2-02",
+        "category": "conditional",
+        "title": "Scenario L2-02: Crowd Check Dual (4-8P Scaling)",
+        "type_line": "Land",
+        "rules_spec": "This land enters tapped unless two or more opponents are alive in the game. {T}: Add {W} or {B}.",
+        "min_h": 70,
+        "max_h": 100,
+        "expected_direction": "positive",
+    },
+    {
+        "scenario_id": "L2-03",
+        "category": "time_dependent",
+        "title": "Scenario L2-03: Mandatory Tapped Dual + Scry 1",
+        "type_line": "Land",
+        "rules_spec": "This land enters tapped. When it enters, scry 1. {T}: Add {U} or {R}.",
+        "min_h": 30,
+        "max_h": 65,
+        "expected_direction": "neutral",
+    },
+    {
+        "scenario_id": "L2-04",
+        "category": "conditional",
+        "title": "Scenario L2-04: Two-Basic Check Dual",
+        "type_line": "Land",
+        "rules_spec": "This land enters tapped unless you control a Plains or a Swamp. {T}: Add {W} or {B}.",
+        "min_h": 55,
+        "max_h": 85,
+        "expected_direction": "neutral",
+    },
+    {
+        "scenario_id": "L2-05",
+        "category": "simple",
+        "title": "Scenario L2-05: Untapped Pain Dual",
+        "type_line": "Land",
+        "rules_spec": "{T}: Add {C}. {T}: Add {G} or {U}. Deals 1 damage to you.",
+        "min_h": 65,
+        "max_h": 95,
+        "expected_direction": "neutral",
+    },
+    {
+        "scenario_id": "L2-06",
+        "category": "time_dependent",
+        "title": "Scenario L2-06: Karoo Return-Land Bounce Dual",
+        "type_line": "Land",
+        "rules_spec": "Enters tapped. When it enters, return a land you control to its owner's hand. {T}: Add {B}{G}.",
+        "min_h": 30,
+        "max_h": 65,
+        "expected_direction": "neutral",
+    },
+    {
+        "scenario_id": "L2-07",
+        "category": "simple",
+        "title": "Scenario L2-07: Pure Colorless Taxing Utility",
+        "type_line": "Land",
+        "rules_spec": "{T}: Add {C}. {3}, {T}: Target player puts the top card of their library into their graveyard.",
+        "min_h": 0,
+        "max_h": 40,
+        "expected_direction": "neutral",
+    },
+    {
+        "scenario_id": "L2-08",
+        "category": "simple",
+        "title": "Scenario L2-08: True Subtype Fetchland",
+        "type_line": "Land",
+        "rules_spec": "{T}, Pay 1 life, Sacrifice: Search your library for an Island or Mountain card, put it onto the battlefield untapped, then shuffle.",
+        "min_h": 80,
+        "max_h": 100,
+        "expected_direction": "neutral",
+    },
+    {
+        "scenario_id": "L2-09",
+        "category": "conditional",
+        "title": "Scenario L2-09: Next-Untap-Skip Reserve Dual",
+        "type_line": "Land",
+        "rules_spec": "{T}: Add {C}. {T}: Add {U} or {B}. This land does not untap during your next untap step.",
+        "min_h": 15,
+        "max_h": 50,
+        "expected_direction": "neutral",
+    },
+    {
+        "scenario_id": "L2-10",
+        "category": "time_dependent",
+        "title": "Scenario L2-10: Tapped Storage-Counter Dual",
+        "type_line": "Land",
+        "rules_spec": "Enters tapped. {T}: Add {W}. {T}, Sacrifice this land: Add {W}{W}.",
+        "min_h": 20,
+        "max_h": 55,
+        "expected_direction": "neutral",
+    },
+    {
+        "scenario_id": "L2-11",
+        "category": "conditional",
+        "title": "Scenario L2-11: Multiplayer Tribute Untapper (4-8P Scaling)",
+        "type_line": "Land",
+        "rules_spec": "{T}: Add {C}. Whenever an opponent attacks another opponent, untap this land.",
+        "min_h": 40,
+        "max_h": 85,
+        "expected_direction": "positive",
+    },
+    {
+        "scenario_id": "L2-12",
+        "category": "conditional",
+        "title": "Scenario L2-12: Single-Duel Narrow Hate Land (Negative 4-8P Scaling)",
+        "type_line": "Land",
+        "rules_spec": "{T}: Add {C}. {2}, {T}: Up to one target opponent loses 1 life; activates only if that opponent controls fewest lands.",
+        "min_h": 5,
+        "max_h": 45,
+        "expected_direction": "negative",
+    },
+)
+
+_L4_CLASSES = ("simple", "time_dependent", "conditional")
+
+
+def _build_l4_synthetic_lands() -> tuple[dict[str, Any], ...]:
+    specs: list[tuple[int, str, str, str, str]] = [
+        # Panel 1: 4 simple, 4 time_dependent, 4 conditional
+        (
+            1,
+            "simple",
+            "Sunken Conduit of Glass",
+            "Land",
+            "{T}: Add {C}.\n{T}, Pay 1 life: Add {U} or {B}.",
+        ),
+        (1, "simple", "Sunlit Sandstone Basin", "Land", "{T}: Add {C}.\n{1}, {T}: Add {W}{G}."),
+        (
+            1,
+            "simple",
+            "Silent Mire Fen",
+            "Land — Swamp",
+            "({T}: Add {B}.)\n{3}{B}, {T}, Sacrifice: Draw a card.",
+        ),
+        (
+            1,
+            "simple",
+            "Gilded Vault-Gate",
+            "Land",
+            "{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast legendary spells.",
+        ),
+        (
+            1,
+            "time_dependent",
+            "Tidewater Resting Point",
+            "Land — Island Plains",
+            "This land enters tapped.\n({T}: Add {W} or {U}.)\nCycling {2}",
+        ),
+        (
+            1,
+            "time_dependent",
+            "Ashen Caldera Overlook",
+            "Land",
+            "This land enters tapped.\nWhen it enters, each opponent loses 1 life and you gain 1 life.\n{T}: Add {B} or {R}.",
+        ),
+        (
+            1,
+            "time_dependent",
+            "Looming Spire Waystation",
+            "Land",
+            "This land enters tapped.\n{T}: Add {G} or {W}.\n{3}{G}{W}, {T}: Put a +1/+1 counter on target planeswalker.",
+        ),
+        (
+            1,
+            "time_dependent",
+            "Amber Silt Terraces",
+            "Land",
+            "This land enters tapped unless it is turn three or later.\n{T}: Add {R} or {G}.",
+        ),
+        (
+            1,
+            "conditional",
+            "Concordant Crowd-Plaza",
+            "Land",
+            "This land enters tapped unless three or more opponents are still in the game.\n{T}: Add {W}, {U}, or {R}.",
+        ),
+        (
+            1,
+            "conditional",
+            "Shattered Relay Moor",
+            "Land",
+            "This land enters tapped unless you control a legendary permanent.\n{T}: Add {B} or {W}.",
+        ),
+        (
+            1,
+            "conditional",
+            "Oathkeeper's Courtyard",
+            "Land",
+            "{T}: Add {C}.\n{T}: Add one mana of any color. Activate only if you control a planeswalker.",
+        ),
+        (
+            1,
+            "conditional",
+            "Fractured Basin Spring",
+            "Land",
+            "{T}: Add {U} or {G}. Does not untap during your next untap step unless an opponent cast two or more spells last turn.",
+        ),
+        # Panel 2: 4 simple, 4 time_dependent, 4 conditional
+        (
+            2,
+            "simple",
+            "Verdant Canopy Causeway",
+            "Land",
+            "{T}: Add {C}.\n{T}, Pay 1 life: Add {G} or {W}.",
+        ),
+        (
+            2,
+            "simple",
+            "Obsidian Crucible Flats",
+            "Land — Mountain Swamp",
+            "Enters tapped unless you pay 2 life.\n({T}: Add {B} or {R}.)",
+        ),
+        (
+            2,
+            "simple",
+            "Relic Beacon Bastion",
+            "Land",
+            "{T}: Add {C}.\n{2}, {T}, Sacrifice: Draw a card.",
+        ),
+        (
+            2,
+            "simple",
+            "Prism Ward Verge",
+            "Land",
+            "{T}: Add {W}.\n{T}: Add {U} if you control an Island or Plains.",
+        ),
+        (
+            2,
+            "time_dependent",
+            "Mistveil Crossing",
+            "Land",
+            "Enters tapped. Surveil 1 when it enters.\n{T}: Add {U} or {B}.",
+        ),
+        (
+            2,
+            "time_dependent",
+            "Grovebound Steppe",
+            "Land",
+            "Enters tapped.\nWhen it enters, return a land you control to its owner's hand.\n{T}: Add {G}{W}.",
+        ),
+        (
+            2,
+            "time_dependent",
+            "Cinderhearth Hollow",
+            "Land",
+            "Enters tapped.\n{T}: Add {R}.\n{T}, Sacrifice: Add {R}{R}.",
+        ),
+        (
+            2,
+            "time_dependent",
+            "Starlight Restorative Fen",
+            "Land",
+            "Enters tapped.\nWhen it enters, you gain 2 life.\n{T}: Add {W} or {B}.",
+        ),
+        (
+            2,
+            "conditional",
+            "Galvanic Summit Archive",
+            "Land",
+            "Enters tapped unless you control two or more basic lands.\n{T}: Add {U} or {R}.",
+        ),
+        (
+            2,
+            "conditional",
+            "Tablewatch Citadel",
+            "Land",
+            "{T}: Add {C}.\nWhenever two or more opponents control an attacking creature during combat, untap this land.",
+        ),
+        (
+            2,
+            "conditional",
+            "Secluded Sanctuary Pool",
+            "Land",
+            "Enters tapped unless an opponent controls three or more lands.\n{T}: Add {W}, {U}, or {G}.",
+        ),
+        (
+            2,
+            "conditional",
+            "Emberveil Borderpost",
+            "Land",
+            "Enters tapped unless you discard a card when it enters.\n{T}: Add {B}, {R}, or {G}.",
+        ),
+    ]
+    out: list[dict[str, Any]] = []
+    for idx, (panel_num, cls_label, name, type_line, text) in enumerate(specs, start=1):
+        out.append(
+            {
+                "synthetic_id": f"SYN-L4-{idx:02d}",
+                "panel_number": panel_num,
+                "class_label": cls_label,
+                "name": name,
+                "type_line": type_line,
+                "oracle_text": text,
+                "commander": "tam",
+                "is_synthetic_land": True,
+                "anchor_players": 6,
+                "supported_players": [4, 5, 6, 7, 8],
+            }
+        )
+    return tuple(out)
+
+
+L4_SYNTHETIC_LANDS: tuple[dict[str, Any], ...] = _build_l4_synthetic_lands()
+
+
+def _sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as handle:
+        while chunk := handle.read(65536):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _atomic_write_text(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(
+        "w", encoding="utf-8", dir=path.parent, delete=False, suffix=".tmp"
+    ) as tmp:
+        tmp.write(text)
+        tmp_path = Path(tmp.name)
+    tmp_path.replace(path)
+
+
+def _loads_strict(raw_text: str) -> Any:
+    def _reject_nan(token: str) -> Any:
+        raise ValueError(f"non-finite JSON constant rejected: {token}")
+
+    parsed = json.loads(raw_text, parse_constant=_reject_nan)
+    _assert_finite(parsed)
+    return parsed
+
+
+def _assert_finite(obj: Any) -> None:
+    if isinstance(obj, float) and not math.isfinite(obj):
+        raise ValueError("non-finite float rejected")
+    if isinstance(obj, Mapping):
+        for val in obj.values():
+            _assert_finite(val)
+    elif isinstance(obj, list):
+        for item in obj:
+            _assert_finite(item)
+
+
+def _iter_jsonl_strict(path: Path) -> Iterator[dict[str, Any]]:
+    text = path.read_text(encoding="utf-8")
+    for line_no, raw_line in enumerate(text.splitlines(), start=1):
+        stripped = raw_line.strip()
+        if not stripped:
+            continue
+        parsed = _loads_strict(stripped)
+        if not isinstance(parsed, dict):
+            raise ValueError(f"line {line_no} in {path.name} must be a JSON object")
+        yield parsed
+
+
+def _contains_bracket_key(obj: Any) -> str | None:
+    forbidden = {"bracket", "bracket_adjustment", "bracket_weight", "bracket_score", "bracket_tier"}
+    if isinstance(obj, Mapping):
+        for key, value in obj.items():
+            if isinstance(key, str):
+                norm = key.strip().casefold()
+                if norm == "bracket_scoring_removed":
+                    if value is not True:
+                        return key
+                elif norm in forbidden or norm.startswith("bracket_"):
+                    return key
+            nested = _contains_bracket_key(value)
+            if nested is not None:
+                return nested
+    elif isinstance(obj, list):
+        for item in obj:
+            nested = _contains_bracket_key(item)
+            if nested is not None:
+                return nested
+    return None
+
+
+def _classify_nonland_stratum(
+    card: Mapping[str, Any],
+) -> Literal["simple", "secondary", "resource"]:
+    text = str(card.get("oracle_text") or "")
+    if not text and isinstance(card.get("card_faces"), list):
+        text = "\n".join(str(face.get("oracle_text") or "") for face in card["card_faces"])
+    lower = text.casefold()
+    type_lower = str(card.get("type_line") or "").casefold()
+    if (
+        re.search(r"\badd\b[^\n.]*(?:\{[wubrgc]\}|mana of)", lower)
+        or (
+            "search your library for a" in lower
+            and ("land" in lower or "plains" in lower or "island" in lower or "forest" in lower)
+        )
+        or "treasure token" in lower
+    ):
+        return "resource"
+    if (
+        "//" in str(card.get("name") or "")
+        or "planeswalker" in type_lower
+        or len(text) >= 140
+        or any(tok in lower for tok in ("whenever", "cascade", "overload", "kicker", "choose "))
+    ):
+        return "secondary"
+    return "simple"
+
+
+def _card_facts_payload(
+    card: Mapping[str, Any],
+    row: Mapping[str, Any],
+    *,
+    commander: str,
+    stratum: str,
+    panel_number: int,
+) -> dict[str, Any]:
+    raw_faces = card.get("card_faces")
+    faces: list[dict[str, str]] = []
+    if isinstance(raw_faces, list):
+        for face in raw_faces:
+            if isinstance(face, Mapping):
+                faces.append(
+                    {
+                        "name": str(face.get("name") or ""),
+                        "mana_cost": str(face.get("mana_cost") or ""),
+                        "type_line": str(face.get("type_line") or ""),
+                        "oracle_text": str(face.get("oracle_text") or ""),
+                    }
+                )
+    payload: dict[str, Any] = {
+        "commander": commander,
+        "panel_number": panel_number,
+        "stratum": stratum,
+        "name": str(card.get("name") or row.get("name") or ""),
+        "mana_cost": str(card.get("mana_cost") or ""),
+        "type_line": str(card.get("type_line") or row.get("type_line") or ""),
+        "oracle_text": str(card.get("oracle_text") or ""),
+        "layout": str(card.get("layout") or row.get("layout") or "normal"),
+        "color_identity": str(row.get("color_identity") or ""),
+        "anchor_players": 6,
+        "supported_players": [4, 5, 6, 7, 8],
+        "focus_players": [6, 7, 8],
+        "blind_redacted": True,
+        "no_brackets": True,
+    }
+    if faces:
+        payload["card_faces"] = faces
+    for stat_key in ("power", "toughness", "loyalty"):
+        if card.get(stat_key) is not None:
+            payload[stat_key] = str(card[stat_key])
+    return payload
+
+
+def _make_alias(prefix: str, rater: str, subject_id: str, seed: str) -> str:
+    raw = hashlib.sha256(f"{seed}:{rater}:{prefix}:{subject_id}".encode()).hexdigest()[:32]
+    return f"{prefix}-{raw}"
+
+
+def _write_shuffled_blind_packet(
+    path: Path,
+    rows: list[dict[str, Any]],
+    *,
+    rng_seed: str,
+) -> tuple[list[dict[str, Any]], str]:
+    ordered = list(rows)
+    rng = random.Random(hashlib.sha256(rng_seed.encode("utf-8")).hexdigest())
+    rng.shuffle(ordered)
+    text = "\n".join(json.dumps(r, ensure_ascii=False) for r in ordered) + "\n"
+    _atomic_write_text(path, text)
+    return ordered, _sha256_bytes(text.encode("utf-8"))
+
+
+def _render_runbook_markdown(out_dir: Path, summary: Mapping[str, Any]) -> str:
+    return "\n".join(
+        [
+            "# Anleitung Externe Qualifikations-Sitzungen (#2108, 2026-12-17)",
+            "",
+            "Dieses Paket enthält **ausschließlich verblindete Qualifikationspakete** ohne Rohpreise,",
+            "ohne Arbeitsurteile (`h_working`), ohne Bracket-Bewertung und ohne Überschneidung zu den",
+            f"`{summary['exposed_ids_excluded']:,}` historisch exponierten Kartenidentitäten.",
+            "",
+            "## 1. Paketübersicht",
+            "",
+            "| Track | Inhalt | Dateien Rater A | Dateien Externer Rater B | Gate-Schwelle |",
+            "| --- | --- | --- | --- | --- |",
+            '| Track 1 (Option L3) | 48 frische Nichtländer (`2x12` Chulane + `2x12` TAM) | `rater_a_nonland_packet.jsonl` | `rater_b_nonland_packet.jsonl` | Max. 2 schwere Abweichungen/Panel, 0 Mechanikfehler, `deltas["6"] == 0` |',
+            "| Track 2 L2 | 12 fiktive Ressourcen-Ledger-Szenarien | `rater_a_land_l2_packet.jsonl` | `rater_b_land_l2_packet.jsonl` | **`12 / 12`** Pflicht-Bestehen bei beiden Ratern |",
+            "| Track 2 L4 | 2x12 = 24 synthetische Commander-Länder | `rater_a_land_l4_packet.jsonl` | `rater_b_land_l4_packet.jsonl` | **`>= 10 / 12`** in beiden Panels bei beiden Ratern |",
+            "| Track 2 Holdout | 15 unvorbelastete reale TAM-Nichtstandardländer | `rater_a_land_holdout_packet.jsonl` | `rater_b_land_holdout_packet.jsonl` | **`>= 13 / 15`**, 0 Mechanikfehler, `0` unaufgelöster Hold |",
+            "",
+            "## 2. Isolationsregeln (`AGENTS.md` §10 / §12)",
+            "",
+            "- **Rater A (`Modellfamilie A`)** und **Externer Rater B (`Modellfamilie B`)** laufen in **getrennten Sitzungen** mit **zwei verschiedenen Modellfamilien**.",
+            "- Keine Sitzung darf Antworten der anderen Sitzung, historische Urteile, `custodian_sealed_manifest.json` oder `MANIFEST.sha256` einsehen.",
+            '- **Keine Bracket-Bewertung:** Ausschließlich `6P`-Anker (`h_base` in 5er-Schritten `0..100` oder explizit `hold`) und integrierte `4-8P`-Spielerskalierung (`deltas["6"] == 0`).',
+            "",
+            "## 3. Ausführen der externen Läufe",
+            "",
+            "1. **Sitzung Rater A:** Prompt aus `PROMPTS_RATER_A.md` kopieren und zunächst `rater_a_nonland_packet.jsonl` (Track 1) sowie danach `rater_a_land_l2_packet.jsonl`, `rater_a_land_l4_packet.jsonl`, `rater_a_land_holdout_packet.jsonl` (Track 2) als JSONL bewerten lassen.",
+            "2. **Sitzung Externer Rater B (andere Modellfamilie, frischer Kontext):** Prompt aus `PROMPTS_EXTERN_RATER_B.md` kopieren und `rater_b_nonland_packet.jsonl` (sowie für volle Land-Freigabe `rater_b_land_l2_packet.jsonl`, `rater_b_land_l4_packet.jsonl`, `rater_b_land_holdout_packet.jsonl`) unabhängig bewerten lassen.",
+            "3. **Custodian-Attestierung:** `custodian_attestation_template.json` durch den externen Custodian ausfüllen und als `custodian_attestation.json` speichern (mit unterschiedlichen `family_a_id` / `family_b_id`, `custodian_verified: true`, `isolation_verified: true`, allen 6 `checks: true`).",
+            "",
+            "## 4. Rückgabe-Befehl (`adjudicate`, Fail-Closed)",
+            "",
+            "### Variante A: Nur Track 1 (Option L3 Nichtländer freigeben, `land_lane` bleibt `HOLD`):",
+            "```bash",
+            "python3 -m scripts.analysis.qualification_kit_2108 adjudicate \\",
+            f"  --kit-dir {out_dir} \\",
+            "  --rater-a-responses <pfad>/rater_a_nonland_responses.jsonl \\",
+            "  --rater-b-responses <pfad>/rater_b_nonland_responses.jsonl \\",
+            "  --custodian-attestation <pfad>/custodian_attestation.json \\",
+            "  --deck chulane \\",
+            '  --owner-l3-decision-ref "2026-12-17 L3" \\',
+            "  --out-receipt <pfad>/rating_qualification_receipt_l3.json",
+            "```",
+            "",
+            "### Variante B: Vollständige Qualifikation (Track 1 + Track 2 für Chulane & TAM):",
+            "```bash",
+            "python3 -m scripts.analysis.qualification_kit_2108 adjudicate \\",
+            f"  --kit-dir {out_dir} \\",
+            "  --rater-a-responses <pfad>/rater_a_nonland_responses.jsonl \\",
+            "  --rater-b-responses <pfad>/rater_b_nonland_responses.jsonl \\",
+            "  --l2-a <pfad>/rater_a_l2_responses.jsonl \\",
+            "  --l2-b <pfad>/rater_b_l2_responses.jsonl \\",
+            "  --l4-a <pfad>/rater_a_l4_responses.jsonl \\",
+            "  --l4-b <pfad>/rater_b_l4_responses.jsonl \\",
+            "  --holdout-a <pfad>/rater_a_holdout_responses.jsonl \\",
+            "  --holdout-b <pfad>/rater_b_holdout_responses.jsonl \\",
+            "  --custodian-attestation <pfad>/custodian_attestation.json \\",
+            "  --deck tam \\",
+            "  --out-receipt <pfad>/rating_qualification_receipt_full.json",
+            "```",
+            "",
+        ]
+    )
+
+
+def _render_rater_prompt_markdown(role_title: str, packet_prefix: str, other_role: str) -> str:
+    return "\n".join(
+        [
+            f"# Turnkey-Prompts für {role_title} (#2108 Blindlauf)",
+            "",
+            f"Hinweis zur Isolation: Du bist **{role_title}**. Du darfst keinerlei Ergebnisse von {other_role},",
+            "keine Preise, keine Eigentumsdaten, keine historischen Bewertungen und **keine Commander Brackets** verwenden.",
+            "",
+            "---",
+            "",
+            f"## Prompt 1: Track 1 - 48 Nonland-Karten (`{packet_prefix}_nonland_packet.jsonl`)",
+            "",
+            "```text",
+            "Du bewertest als unabhängiger blinder MTG-Commander-Rater jede Zeile der hochgeladenen Datei",
+            f"`{packet_prefix}_nonland_packet.jsonl` (48 Karten: je 24 für Chulane und TAM).",
+            "",
+            "Verbindliche Regeln:",
+            "1. Pro Karte genau EINE integrierte Bewertung auf dem 6-Spieler-Anker (`h_base` von 0 bis 100",
+            '   in 5er-Schritten; oder `status: "hold"`, `h_base: null`, nur falls regelmechanisch unbestimmbar).',
+            "2. Integrierte 4-8P-Spielerskalierung (Fokus 6-8P): Pflichtfeld `player_scaling` mit",
+            '   - `direction`: "positive" | "neutral" | "negative" | "conditional" | "nonlinear"',
+            '   - `mechanism`: "direct" | "indirect" | "both" | "none"',
+            '   - `deltas`: {"4": int, "5": int, "6": 0, "7": int, "8": int} (5er-Schritte in [-15, +15]; deltas["6"] MUSS 0 sein!)',
+            "   - `note`: knappe fachliche Begründung der Mehrspieler-Skalierung",
+            "3. KEINE Brackets (`B3/B4/B5` ignorieren; keine Bracket-Keys ausgeben).",
+            "4. Chulane bleibt auf Ramp, Landfall und Kartenvorteil ohne Infinite-Combo-Hauptplan ausgerichtet.",
+            "   TAM berücksichtigt Superfriends/Planeswalker-Synergien.",
+            "5. Gib ausschließlich JSONL zurück (eine Zeile je `alias_id`, exakte Reihenfolge egal, KEINE Auslassungen):",
+            '   {"alias_id": "...", "h_base": 70, "status": "ok", "semantics_ok": true,',
+            '    "player_scaling": {"direction": "neutral", "mechanism": "none",',
+            '    "deltas": {"4": 0, "5": 0, "6": 0, "7": 0, "8": 0}, "note": "..."},',
+            '    "role": "...", "reason": "...", "limit": "..."}',
+            "```",
+            "",
+            "---",
+            "",
+            f"## Prompt 2: Track 2 - TAM-Landkalibrations-Alternative (`{packet_prefix}_land_l2_packet.jsonl`, `{packet_prefix}_land_l4_packet.jsonl`, `{packet_prefix}_land_holdout_packet.jsonl`)",
+            "",
+            "```text",
+            "Bewerte als unabhängiger blinder MTG-Commander-Rater nacheinander die drei Land-Kalibrationsdateien:",
+            f"1) `{packet_prefix}_land_l2_packet.jsonl` (12 fiktive Ressourcen-Ledger-Szenarien)",
+            f"2) `{packet_prefix}_land_l4_packet.jsonl` (24 synthetische Commander-Länder)",
+            f"3) `{packet_prefix}_land_holdout_packet.jsonl` (15 reale TAM-Nichtstandardländer)",
+            "",
+            "Liefere für JEDE der drei Dateien separat eine reine JSONL-Antwortdatei im identischen Schema",
+            '(kein `bracket`-Feld, `h_base` 0..100 in 5er-Schritten, `deltas["6"] == 0`, `semantics_ok: true`):',
+            '{"alias_id": "...", "h_base": 65, "status": "ok", "semantics_ok": true,',
+            ' "player_scaling": {"direction": "neutral", "mechanism": "none",',
+            ' "deltas": {"4": 0, "5": 0, "6": 0, "7": 0, "8": 0}, "note": "..."},',
+            ' "role": "...", "reason": "...", "limit": "..."}',
+            "```",
+            "",
+        ]
+    )
+
+
+def build_kit(
+    *,
+    chulane_relevant_jsonl: Path,
+    tam_relevant_jsonl: Path,
+    oracle_path: Path,
+    out_dir: Path,
+    wheel_zip: Path | None = None,
+    tam51_zip: Path | None = None,
+    verify_wheel_sha: bool = True,
+    comparison_studio_dir: Path | None = None,
+    seed: str = "cpl-2108-kit-20261217",
+    min_holdout_lands: int = 15,
+) -> dict[str, Any]:
+    """Generate SHA-256-sealed external qualification packets with 0 exposure overlap."""
+    oracle_cards = cpf.load_oracle_cards(oracle_path)
+    exposures = qr.collect_exposed_oracle_ids(
+        comparison_studio_dir=comparison_studio_dir,
+        wheel_zip=wheel_zip,
+        tam51_zip=tam51_zip,
+        verify_wheel_sha=verify_wheel_sha,
+        oracle_cards=oracle_cards,
+    )
+    excluded_ids = set(exposures.all_ids) | {qr.CARPET_OF_FLOWERS_OID}
+
+    def _select_commander_nonlands(
+        rel_path: Path, *, commander: str, already_taken: set[str]
+    ) -> list[dict[str, Any]]:
+        rows = list(_iter_jsonl_strict(rel_path))
+        rows.sort(key=lambda r: (str(r.get("name") or ""), str(r.get("oracle_id") or "")))
+        by_class: dict[str, list[dict[str, Any]]] = {cls: [] for cls in first_read_2108.CLASSES}
+        all_candidates: list[dict[str, Any]] = []
+        for row in rows:
+            oid = str(row["oracle_id"])
+            if oid in excluded_ids or oid in already_taken:
+                continue
+            card = oracle_cards.get(oid)
+            if card is None:
+                continue
+            type_line = str(card.get("type_line") or row.get("type_line") or "")
+            types = set().union(*cpf._face_type_sets(type_line))
+            if "land" in types:
+                continue
+            cls = _classify_nonland_stratum(card)
+            entry = {"row": row, "card": card, "stratum": cls}
+            by_class[cls].append(entry)
+            all_candidates.append(entry)
+
+        chosen: list[dict[str, Any]] = []
+        chosen_oids: set[str] = set()
+        for panel_num in (1, 2):
+            for cls in first_read_2108.CLASSES:
+                pool = [e for e in by_class[cls] if str(e["row"]["oracle_id"]) not in chosen_oids]
+                if len(pool) < 4:
+                    fallback = [
+                        e for e in all_candidates if str(e["row"]["oracle_id"]) not in chosen_oids
+                    ]
+                    pool = pool + fallback
+                for picked in pool[:4]:
+                    oid = str(picked["row"]["oracle_id"])
+                    if oid in chosen_oids:
+                        continue
+                    chosen_oids.add(oid)
+                    already_taken.add(oid)
+                    chosen.append({**picked, "panel_number": panel_num, "commander": commander})
+        if len(chosen) != 24:
+            raise ValueError(
+                f"insufficient unexposed nonlands for {commander}: need 24, found {len(chosen)}"
+            )
+        return chosen
+
+    taken_nonlands: set[str] = set()
+    ch_picked = _select_commander_nonlands(
+        chulane_relevant_jsonl, commander="chulane", already_taken=taken_nonlands
+    )
+    tm_picked = _select_commander_nonlands(
+        tam_relevant_jsonl, commander="tam", already_taken=taken_nonlands
+    )
+    all_nonlands = ch_picked + tm_picked
+
+    # Select 15 fresh unexposed real TAM nonbasic lands
+    tam_rows = sorted(
+        _iter_jsonl_strict(tam_relevant_jsonl),
+        key=lambda r: (str(r.get("name") or ""), str(r.get("oracle_id") or "")),
+    )
+    tam_holdout_lands: list[dict[str, Any]] = []
+    for row in tam_rows:
+        oid = str(row["oracle_id"])
+        if oid in excluded_ids or oid in taken_nonlands:
+            continue
+        card = oracle_cards.get(oid)
+        if card is None:
+            continue
+        type_line = str(card.get("type_line") or row.get("type_line") or "")
+        types = set().union(*cpf._face_type_sets(type_line))
+        if "land" not in types:
+            continue
+        if "basic" in re.split(r"[^a-z]+", type_line.casefold()):
+            continue
+        tam_holdout_lands.append({"row": row, "card": card})
+    if len(tam_holdout_lands) < min_holdout_lands:
+        raise ValueError(
+            f"insufficient unexposed TAM nonbasic holdout lands: need {min_holdout_lands}, "
+            f"found {len(tam_holdout_lands)}"
+        )
+    selected_holdout = tam_holdout_lands[:min_holdout_lands]
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    sealed_records: list[dict[str, Any]] = []
+
+    # Build Track 1 blind packets
+    nonland_a_rows: list[dict[str, Any]] = []
+    nonland_b_rows: list[dict[str, Any]] = []
+    followup_template_rows: list[dict[str, Any]] = []
+    for idx, entry in enumerate(all_nonlands, start=1):
+        oid = str(entry["row"]["oracle_id"])
+        commander = str(entry["commander"])
+        panel_num = int(entry["panel_number"])
+        stratum = str(entry["stratum"])
+        facts = _card_facts_payload(
+            entry["card"],
+            entry["row"],
+            commander=commander,
+            stratum=stratum,
+            panel_number=panel_num,
+        )
+        facts_sha = _sha256_bytes(
+            json.dumps(facts, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        )
+        alias_a = _make_alias("ra-nl", "A", oid, seed)
+        alias_b = _make_alias("rb-nl", "B", oid, seed)
+        nonland_a_rows.append({"alias_id": alias_a, **facts})
+        nonland_b_rows.append({"alias_id": alias_b, **facts})
+        followup_template_rows.append(
+            {
+                "slot": idx,
+                "alias_a": alias_a,
+                "alias_b": alias_b,
+                "commander": commander,
+                "panel_number": panel_num,
+                "stratum": stratum,
+                "trigger_status": "PENDING_EXTERNAL_RUNS",
+            }
+        )
+        sealed_records.append(
+            {
+                "track": "track1_nonland",
+                "oracle_id": oid,
+                "name": facts["name"],
+                "commander": commander,
+                "panel_number": panel_num,
+                "stratum": stratum,
+                "facts_sha256": facts_sha,
+                "alias_a": alias_a,
+                "alias_b": alias_b,
+            }
+        )
+
+    # Track 2 L2 scenarios
+    l2_a_rows: list[dict[str, Any]] = []
+    l2_b_rows: list[dict[str, Any]] = []
+    for sc in L2_SCENARIOS:
+        sid = str(sc["scenario_id"])
+        alias_a = _make_alias("ra-l2", "A", sid, seed)
+        alias_b = _make_alias("rb-l2", "B", sid, seed)
+        public_sc = {
+            "commander": "tam",
+            "category": sc["category"],
+            "name": sc["title"],
+            "type_line": sc["type_line"],
+            "oracle_text": sc["rules_spec"],
+            "anchor_players": 6,
+            "supported_players": [4, 5, 6, 7, 8],
+            "focus_players": [6, 7, 8],
+            "blind_redacted": True,
+            "no_brackets": True,
+        }
+        l2_a_rows.append({"alias_id": alias_a, **public_sc})
+        l2_b_rows.append({"alias_id": alias_b, **public_sc})
+        sealed_records.append(
+            {
+                "track": "track2_l2",
+                "scenario_id": sid,
+                "name": sc["title"],
+                "commander": "tam",
+                "category": sc["category"],
+                "min_h": sc["min_h"],
+                "max_h": sc["max_h"],
+                "expected_direction": sc["expected_direction"],
+                "alias_a": alias_a,
+                "alias_b": alias_b,
+            }
+        )
+
+    # Track 2 L4 synthetic lands
+    l4_a_rows: list[dict[str, Any]] = []
+    l4_b_rows: list[dict[str, Any]] = []
+    for sl in L4_SYNTHETIC_LANDS:
+        sid = str(sl["synthetic_id"])
+        alias_a = _make_alias("ra-l4", "A", sid, seed)
+        alias_b = _make_alias("rb-l4", "B", sid, seed)
+        public_sl = {
+            "commander": "tam",
+            "panel_number": sl["panel_number"],
+            "stratum": sl["class_label"],
+            "name": sl["name"],
+            "type_line": sl["type_line"],
+            "oracle_text": sl["oracle_text"],
+            "anchor_players": 6,
+            "supported_players": [4, 5, 6, 7, 8],
+            "focus_players": [6, 7, 8],
+            "blind_redacted": True,
+            "no_brackets": True,
+        }
+        l4_a_rows.append({"alias_id": alias_a, **public_sl})
+        l4_b_rows.append({"alias_id": alias_b, **public_sl})
+        sealed_records.append(
+            {
+                "track": "track2_l4",
+                "synthetic_id": sid,
+                "name": sl["name"],
+                "commander": "tam",
+                "panel_number": sl["panel_number"],
+                "stratum": sl["class_label"],
+                "alias_a": alias_a,
+                "alias_b": alias_b,
+            }
+        )
+
+    # Track 2 Real TAM Nonbasic Holdout
+    hold_a_rows: list[dict[str, Any]] = []
+    hold_b_rows: list[dict[str, Any]] = []
+    for entry in selected_holdout:
+        oid = str(entry["row"]["oracle_id"])
+        facts = _card_facts_payload(
+            entry["card"],
+            entry["row"],
+            commander="tam",
+            stratum="real_holdout_land",
+            panel_number=1,
+        )
+        alias_a = _make_alias("ra-ho", "A", oid, seed)
+        alias_b = _make_alias("rb-ho", "B", oid, seed)
+        hold_a_rows.append({"alias_id": alias_a, **facts})
+        hold_b_rows.append({"alias_id": alias_b, **facts})
+        sealed_records.append(
+            {
+                "track": "track2_holdout",
+                "oracle_id": oid,
+                "name": facts["name"],
+                "commander": "tam",
+                "alias_a": alias_a,
+                "alias_b": alias_b,
+            }
+        )
+
+    packet_hashes: dict[str, str] = {}
+    _, packet_hashes["rater_a_nonland_packet.jsonl"] = _write_shuffled_blind_packet(
+        out_dir / "rater_a_nonland_packet.jsonl", nonland_a_rows, rng_seed=f"{seed}:a:nl"
+    )
+    _, packet_hashes["rater_b_nonland_packet.jsonl"] = _write_shuffled_blind_packet(
+        out_dir / "rater_b_nonland_packet.jsonl", nonland_b_rows, rng_seed=f"{seed}:b:nl"
+    )
+    _, packet_hashes["rater_a_land_l2_packet.jsonl"] = _write_shuffled_blind_packet(
+        out_dir / "rater_a_land_l2_packet.jsonl", l2_a_rows, rng_seed=f"{seed}:a:l2"
+    )
+    _, packet_hashes["rater_b_land_l2_packet.jsonl"] = _write_shuffled_blind_packet(
+        out_dir / "rater_b_land_l2_packet.jsonl", l2_b_rows, rng_seed=f"{seed}:b:l2"
+    )
+    _, packet_hashes["rater_a_land_l4_packet.jsonl"] = _write_shuffled_blind_packet(
+        out_dir / "rater_a_land_l4_packet.jsonl", l4_a_rows, rng_seed=f"{seed}:a:l4"
+    )
+    _, packet_hashes["rater_b_land_l4_packet.jsonl"] = _write_shuffled_blind_packet(
+        out_dir / "rater_b_land_l4_packet.jsonl", l4_b_rows, rng_seed=f"{seed}:b:l4"
+    )
+    _, packet_hashes["rater_a_land_holdout_packet.jsonl"] = _write_shuffled_blind_packet(
+        out_dir / "rater_a_land_holdout_packet.jsonl", hold_a_rows, rng_seed=f"{seed}:a:ho"
+    )
+    _, packet_hashes["rater_b_land_holdout_packet.jsonl"] = _write_shuffled_blind_packet(
+        out_dir / "rater_b_land_holdout_packet.jsonl", hold_b_rows, rng_seed=f"{seed}:b:ho"
+    )
+
+    followup_txt = (
+        "\n".join(json.dumps(r, ensure_ascii=False) for r in followup_template_rows) + "\n"
+    )
+    _atomic_write_text(out_dir / "option_a_followup_template.jsonl", followup_txt)
+    packet_hashes["option_a_followup_template.jsonl"] = _sha256_bytes(followup_txt.encode("utf-8"))
+
+    # Verify zero overlap between picked real oracle_ids and exposed/quarantine IDs
+    real_picked_oids = {
+        str(rec["oracle_id"]) for rec in sealed_records if rec.get("oracle_id") is not None
+    }
+    overlap = real_picked_oids & excluded_ids
+    if overlap:
+        raise ValueError(f"exposure overlap violation detected: {sorted(overlap)[:5]}")
+
+    summary: dict[str, Any] = {
+        "schema": SCHEMA_KIT_MANIFEST,
+        "generated_at_utc": datetime.now(UTC).isoformat(),
+        "exposed_ids_excluded": len(excluded_ids),
+        "overlap_with_exposed": 0,
+        "track1_nonland_count": len(all_nonlands),
+        "track1_chulane_count": len(ch_picked),
+        "track1_tam_count": len(tm_picked),
+        "track2_l2_count": len(L2_SCENARIOS),
+        "track2_l4_count": len(L4_SYNTHETIC_LANDS),
+        "track2_holdout_count": len(selected_holdout),
+        "bracket_scoring_removed": True,
+        "anchor_players": 6,
+        "supported_players": [4, 5, 6, 7, 8],
+        "focus_players": [6, 7, 8],
+    }
+
+    sealed_manifest = {
+        "schema": SCHEMA_CUSTODIAN_SEAL,
+        "generated_at_utc": summary["generated_at_utc"],
+        "seed": seed,
+        "exposed_ids_excluded": len(excluded_ids),
+        "overlap_with_exposed": 0,
+        "bracket_scoring_removed": True,
+        "packet_hashes": packet_hashes,
+        "records": sealed_records,
+    }
+    sealed_txt = json.dumps(sealed_manifest, indent=2, ensure_ascii=False) + "\n"
+    _atomic_write_text(out_dir / "custodian_sealed_manifest.json", sealed_txt)
+
+    attest_template = {
+        "custodian_verified": False,
+        "isolation_verified": False,
+        "c3_c4_counted_as_fresh": False,
+        "option_a_followup_status": "NOT_RUN",
+        "family_a_id": "REPLACE_WITH_FAMILY_A_IDENTIFIER",
+        "family_b_id": "REPLACE_WITH_DISTINCT_FAMILY_B_IDENTIFIER",
+        "checks": dict.fromkeys(sorted(first_read_2108.CHECKS), False),
+        "notes": "Set custodian_verified=true, isolation_verified=true, option_a_followup_status='PASS', all 6 checks=true, and distinct family IDs only after independent blind execution.",
+    }
+    attest_txt = json.dumps(attest_template, indent=2, ensure_ascii=False) + "\n"
+    _atomic_write_text(out_dir / "custodian_attestation_template.json", attest_txt)
+
+    runbook_txt = _render_runbook_markdown(out_dir, summary)
+    _atomic_write_text(out_dir / "ANLEITUNG_EXTERNE_SITZUNGEN_20261217.md", runbook_txt)
+    prompt_a_txt = _render_rater_prompt_markdown(
+        "Rater A (Modellfamilie A)", "rater_a", "Externer Rater B"
+    )
+    _atomic_write_text(out_dir / "PROMPTS_RATER_A.md", prompt_a_txt)
+    prompt_b_txt = _render_rater_prompt_markdown(
+        "Externer Rater B (Modellfamilie B)", "rater_b", "Rater A"
+    )
+    _atomic_write_text(out_dir / "PROMPTS_EXTERN_RATER_B.md", prompt_b_txt)
+
+    # Seal EVERY file in out_dir into MANIFEST.sha256
+    manifest_lines: list[str] = []
+    for path in sorted(out_dir.iterdir()):
+        if path.is_file() and path.name != "MANIFEST.sha256":
+            manifest_lines.append(f"{_sha256_file(path)}  {path.name}")
+    _atomic_write_text(out_dir / "MANIFEST.sha256", "\n".join(manifest_lines) + "\n")
+
+    summary["sealed_files"] = len(manifest_lines)
+    return summary
+
+
+def _verify_kit_manifest(kit_dir: Path) -> dict[str, Any]:
+    sums_path = kit_dir / "MANIFEST.sha256"
+    sealed_path = kit_dir / "custodian_sealed_manifest.json"
+    if not sums_path.is_file() or not sealed_path.is_file():
+        raise ValueError(f"missing MANIFEST.sha256 or custodian_sealed_manifest.json in {kit_dir}")
+    sums: dict[str, str] = {}
+    for line in sums_path.read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if not stripped:
+            continue
+        digest, rel = stripped.split("  ", 1)
+        sums[rel] = digest
+    if "custodian_sealed_manifest.json" not in sums:
+        raise ValueError("custodian_sealed_manifest.json not sealed in MANIFEST.sha256")
+    for rel, expected in sums.items():
+        target = kit_dir / rel
+        if not target.is_file():
+            raise ValueError(f"missing sealed kit file: {rel}")
+        actual = _sha256_file(target)
+        if actual != expected:
+            raise ValueError(f"sha256 mismatch for kit file {rel}: {actual} != {expected}")
+    sealed = _loads_strict(sealed_path.read_text(encoding="utf-8"))
+    if sealed.get("schema") != SCHEMA_CUSTODIAN_SEAL:
+        raise ValueError("unexpected custodian_sealed_manifest schema")
+    if sealed.get("overlap_with_exposed") != 0:
+        raise ValueError("sealed manifest must prove overlap_with_exposed == 0")
+    packet_hashes = sealed.get("packet_hashes")
+    if not isinstance(packet_hashes, Mapping) or not packet_hashes:
+        raise ValueError("sealed manifest missing packet_hashes")
+    for rel, expected_packet_hash in packet_hashes.items():
+        if rel not in sums:
+            raise ValueError(f"packet missing from MANIFEST.sha256: {rel}")
+        if sums[rel] != expected_packet_hash:
+            raise ValueError(
+                f"packet hash mismatch between MANIFEST.sha256 and sealed manifest for {rel}"
+            )
+        target = kit_dir / rel
+        if not target.is_file() or _sha256_file(target) != expected_packet_hash:
+            raise ValueError(f"packet file integrity check failed: {rel}")
+    return dict(sealed)
+
+
+def _validate_response_map(
+    path: Path, expected_aliases: set[str], *, label: str
+) -> dict[str, dict[str, Any]]:
+    rows = list(_iter_jsonl_strict(path))
+    by_alias: dict[str, dict[str, Any]] = {}
+    for idx, row in enumerate(rows, start=1):
+        if (bad := _contains_bracket_key(row)) is not None:
+            raise ValueError(f"STOP: forbidden bracket key {bad!r} in {label} line {idx}")
+        alias = row.get("alias_id")
+        if not isinstance(alias, str) or alias not in expected_aliases:
+            raise ValueError(f"STOP: unknown or missing alias_id {alias!r} in {label} line {idx}")
+        if alias in by_alias:
+            raise ValueError(f"STOP: duplicate alias_id {alias!r} in {label}")
+        status = str(row.get("status") or "ok").strip().casefold()
+        h_val = row.get("h_base")
+        is_hold = status == "hold"
+        if is_hold:
+            if h_val is not None:
+                raise ValueError(f"STOP: hold entry {alias!r} in {label} must have h_base=None")
+        else:
+            if (
+                isinstance(h_val, bool)
+                or type(h_val) is not int
+                or h_val < 0
+                or h_val > 100
+                or h_val % 5 != 0
+            ):
+                raise ValueError(f"STOP: invalid h_base {h_val!r} in {label} line {idx}")
+        raw_ps = row.get("player_scaling")
+        if not isinstance(raw_ps, Mapping):
+            raise ValueError(f"STOP: missing player_scaling object in {label} line {idx}")
+        validated_ps = player_scaling.validate_player_scaling(raw_ps)
+        if validated_ps["deltas"]["6"] != 0:
+            raise ValueError(f"STOP: anchor deltas['6'] must be 0 in {label} line {idx}")
+        if row.get("semantics_ok") is not True:
+            raise ValueError(f"STOP: semantics_ok must be True in {label} line {idx}")
+        by_alias[alias] = {**row, "is_hold": is_hold, "player_scaling": validated_ps}
+
+    missing = expected_aliases - set(by_alias)
+    if missing:
+        raise ValueError(f"STOP: missing {len(missing)} aliases in {label}")
+    return by_alias
+
+
+def adjudicate(
+    *,
+    kit_dir: Path,
+    rater_a_responses: Path,
+    rater_b_responses: Path,
+    custodian_attestation: Path,
+    out_receipt: Path,
+    deck: Literal["chulane", "tam"] = "chulane",
+    owner_l3_decision_ref: str = "2026-12-17 L3",
+    l2_a_responses: Path | None = None,
+    l2_b_responses: Path | None = None,
+    l4_a_responses: Path | None = None,
+    l4_b_responses: Path | None = None,
+    holdout_a_responses: Path | None = None,
+    holdout_b_responses: Path | None = None,
+    out_dataset: Path | None = None,
+) -> dict[str, Any]:
+    """Fail-closed verifier and receipt generator for external qualification runs."""
+    if deck not in ("chulane", "tam"):
+        raise ValueError(f"unsupported deck {deck!r}")
+    sealed = _verify_kit_manifest(kit_dir)
+
+    att_bytes = custodian_attestation.read_bytes()
+    att_sha = _sha256_bytes(att_bytes)
+    att = _loads_strict(att_bytes.decode("utf-8"))
+    if not isinstance(att, Mapping):
+        raise ValueError("STOP: custodian_attestation must be a JSON object")
+    if (bad := _contains_bracket_key(att)) is not None:
+        raise ValueError(f"STOP: forbidden bracket key {bad!r} in custodian_attestation")
+    if att.get("custodian_verified") is not True or att.get("isolation_verified") is not True:
+        raise ValueError("STOP: custodian_verified and isolation_verified must be strictly True")
+    if att.get("c3_c4_counted_as_fresh") is not False:
+        raise ValueError("STOP: c3_c4_counted_as_fresh must be strictly False")
+    fam_a = att.get("family_a_id")
+    fam_b = att.get("family_b_id")
+    if (
+        not isinstance(fam_a, str)
+        or not fam_a.strip()
+        or not isinstance(fam_b, str)
+        or not fam_b.strip()
+        or fam_a.strip().casefold() == fam_b.strip().casefold()
+    ):
+        raise ValueError("STOP: distinct family_a_id and family_b_id required")
+    checks = att.get("checks")
+    if (
+        not isinstance(checks, Mapping)
+        or set(checks.keys()) != first_read_2108.CHECKS
+        or not all(val is True for val in checks.values())
+    ):
+        raise ValueError("STOP: custodian_attestation must confirm all 6 first_read_2108 checks")
+    if att.get("option_a_followup_status") != "PASS":
+        raise ValueError("STOP: custodian_attestation option_a_followup_status must be 'PASS'")
+
+    records = sealed["records"]
+    t1_records = [r for r in records if r["track"] == "track1_nonland"]
+    t1_a = _validate_response_map(
+        rater_a_responses, {r["alias_a"] for r in t1_records}, label="track1_rater_a"
+    )
+    t1_b = _validate_response_map(
+        rater_b_responses, {r["alias_b"] for r in t1_records}, label="track1_rater_b"
+    )
+
+    # Evaluate 4 nonland panels (2 Chulane, 2 TAM): require 0 unexpected holds and <= 2 spreads > 10 per panel
+    panel_metrics: dict[str, dict[str, int]] = {}
+    verified_rows: list[dict[str, Any]] = []
+    for rec in t1_records:
+        ra = t1_a[rec["alias_a"]]
+        rb = t1_b[rec["alias_b"]]
+        if ra["is_hold"] or rb["is_hold"]:
+            raise ValueError(f"STOP: Track 1 panel HOLD triggered on {rec['oracle_id']}")
+        spread = abs(int(ra["h_base"]) - int(rb["h_base"]))
+        key = f"{rec['commander']}_p{rec['panel_number']}"
+        st = panel_metrics.setdefault(key, {"count": 0, "aligned_10": 0, "severe_20": 0})
+        st["count"] += 1
+        if spread <= 10:
+            st["aligned_10"] += 1
+        if spread >= 20:
+            st["severe_20"] += 1
+        if rec["commander"] == deck:
+            mid = round(((int(ra["h_base"]) + int(rb["h_base"])) / 2.0) / 5.0) * 5
+            verified_rows.append(
+                {
+                    "oracle_id": rec["oracle_id"],
+                    "name": rec["name"],
+                    "deck": deck,
+                    "land": False,
+                    "status": "reviewed",
+                    "h_base": mid,
+                    "player_scaling": ra["player_scaling"],
+                }
+            )
+    for panel_key, st in panel_metrics.items():
+        if st["aligned_10"] < st["count"] - 2 or st["severe_20"] >= 3:
+            raise ValueError(f"STOP: Track 1 nonland panel {panel_key} failed gate: {st}")
+
+    # Track 2 land alternative evaluation
+    track2_paths = (
+        l2_a_responses,
+        l2_b_responses,
+        l4_a_responses,
+        l4_b_responses,
+        holdout_a_responses,
+        holdout_b_responses,
+    )
+    provided_count = sum(1 for p in track2_paths if p is not None)
+    if 0 < provided_count < len(track2_paths):
+        raise ValueError("STOP: partial Track 2 submissions provided; pass all 6 or none for L3")
+
+    land_passed = False
+    track2_summary: dict[str, Any] = {"status": "NOT_RUN"}
+    if provided_count == len(track2_paths):
+        assert l2_a_responses and l2_b_responses and l4_a_responses and l4_b_responses
+        assert holdout_a_responses and holdout_b_responses
+
+        # L2: strict 12/12
+        l2_recs = [r for r in records if r["track"] == "track2_l2"]
+        l2_a = _validate_response_map(
+            l2_a_responses, {r["alias_a"] for r in l2_recs}, label="track2_l2_rater_a"
+        )
+        l2_b = _validate_response_map(
+            l2_b_responses, {r["alias_b"] for r in l2_recs}, label="track2_l2_rater_b"
+        )
+        l2_ok = 0
+        for rec in l2_recs:
+            ra = l2_a[rec["alias_a"]]
+            rb = l2_b[rec["alias_b"]]
+            if ra["is_hold"] or rb["is_hold"]:
+                raise ValueError(f"STOP: L2 scenario {rec['scenario_id']} returned HOLD")
+            ha, hb = int(ra["h_base"]), int(rb["h_base"])
+            exp_dir = rec.get("expected_direction")
+            dir_ok = exp_dir not in ("positive", "negative") or (
+                ra["player_scaling"]["direction"] == exp_dir
+                and rb["player_scaling"]["direction"] == exp_dir
+            )
+            if (
+                dir_ok
+                and abs(ha - hb) <= 10
+                and rec["min_h"] <= ha <= rec["max_h"]
+                and rec["min_h"] <= hb <= rec["max_h"]
+            ):
+                l2_ok += 1
+        if l2_ok != len(l2_recs):
+            raise ValueError(
+                f"STOP: Track 2 L2 gate requires {len(l2_recs)}/{len(l2_recs)}, got {l2_ok}"
+            )
+
+        # L4: 2 x 12 synthetic panels, >= 10/12 each
+        l4_recs = [r for r in records if r["track"] == "track2_l4"]
+        l4_a = _validate_response_map(
+            l4_a_responses, {r["alias_a"] for r in l4_recs}, label="track2_l4_rater_a"
+        )
+        l4_b = _validate_response_map(
+            l4_b_responses, {r["alias_b"] for r in l4_recs}, label="track2_l4_rater_b"
+        )
+        l4_counts: Counter[int] = Counter()
+        for rec in l4_recs:
+            ra = l4_a[rec["alias_a"]]
+            rb = l4_b[rec["alias_b"]]
+            if ra["is_hold"] or rb["is_hold"]:
+                raise ValueError(f"STOP: L4 synthetic land {rec['synthetic_id']} returned HOLD")
+            if abs(int(ra["h_base"]) - int(rb["h_base"])) <= 10:
+                l4_counts[int(rec["panel_number"])] += 1
+        if l4_counts[1] < 10 or l4_counts[2] < 10:
+            raise ValueError(
+                f"STOP: Track 2 L4 gate requires >=10/12 per panel, got P1={l4_counts[1]}, P2={l4_counts[2]}"
+            )
+
+        # Holdout: 15 real unexposed TAM nonbasic lands, >= 13/15
+        ho_recs = [r for r in records if r["track"] == "track2_holdout"]
+        ho_a = _validate_response_map(
+            holdout_a_responses, {r["alias_a"] for r in ho_recs}, label="track2_holdout_rater_a"
+        )
+        ho_b = _validate_response_map(
+            holdout_b_responses, {r["alias_b"] for r in ho_recs}, label="track2_holdout_rater_b"
+        )
+        ho_ok = 0
+        for rec in ho_recs:
+            ra = ho_a[rec["alias_a"]]
+            rb = ho_b[rec["alias_b"]]
+            if ra["is_hold"] or rb["is_hold"]:
+                raise ValueError(f"STOP: Holdout TAM land {rec['oracle_id']} returned HOLD")
+            if abs(int(ra["h_base"]) - int(rb["h_base"])) <= 10:
+                ho_ok += 1
+            if deck == "tam":
+                mid = round(((int(ra["h_base"]) + int(rb["h_base"])) / 2.0) / 5.0) * 5
+                verified_rows.append(
+                    {
+                        "oracle_id": rec["oracle_id"],
+                        "name": rec["name"],
+                        "deck": "tam",
+                        "land": True,
+                        "status": "reviewed",
+                        "h_base": mid,
+                        "player_scaling": ra["player_scaling"],
+                    }
+                )
+        if ho_ok < min(13, len(ho_recs)):
+            raise ValueError(
+                f"STOP: Track 2 Holdout gate requires >=13/15, got {ho_ok}/{len(ho_recs)}"
+            )
+
+        land_passed = True
+        track2_summary = {
+            "status": "PASS",
+            "l2_passed": l2_ok,
+            "l4_panel1_passed": l4_counts[1],
+            "l4_panel2_passed": l4_counts[2],
+            "holdout_passed": ho_ok,
+        }
+
+    # Include Carpet HOLD row cleanly if deck == "chulane"
+    if deck == "chulane":
+        verified_rows.append(
+            {
+                "oracle_id": qr.CARPET_OF_FLOWERS_OID,
+                "name": "Carpet of Flowers",
+                "deck": "chulane",
+                "land": False,
+                "status": "hold",
+                "h_base": None,
+            }
+        )
+
+    dataset_bytes = (
+        "\n".join(json.dumps(r, ensure_ascii=False) for r in verified_rows) + "\n"
+    ).encode("utf-8")
+    dataset_sha = _sha256_bytes(dataset_bytes)
+
+    scope = rating_release_gate.SCOPE_FULL if land_passed else rating_release_gate.SCOPE_NONLAND_L3
+    gates_payload = {
+        gate_name: {"status": "PASS", "detail": "Verified via qualification_kit_2108 adjudicate"}
+        for gate_name in rating_release_gate.REQUIRED_GATES
+    }
+    if not land_passed:
+        gates_payload["fresh_land_panels_qualified"] = {
+            "status": "NOT_RUN",
+            "detail": "Track 2 TAM land calibration pending under Option L3 nonland-first release.",
+        }
+
+    receipt: dict[str, Any] = {
+        "schema": rating_release_gate.RECEIPT_SCHEMA,
+        "generated_at_utc": datetime.now(UTC).isoformat(),
+        "deck": deck,
+        "bracket_scoring_removed": True,
+        "supported_players": [4, 5, 6, 7, 8],
+        "anchor_players": 6,
+        "focus_players": [6, 7, 8],
+        "qualification_scope": scope,
+        "c3_c4_counted_as_fresh": False,
+        "h_only_tier_rule": True,
+        "carpet_of_flowers_chulane_hold_preserved": True,
+        "family_a_id": fam_a,
+        "family_b_id": fam_b,
+        "dataset_sha256": dataset_sha,
+        "manifest_sha256": _sha256_file(kit_dir / "MANIFEST.sha256"),
+        "custodian_attestation_sha256": att_sha,
+        "family_a_attestation_sha256": _sha256_file(rater_a_responses),
+        "family_b_attestation_sha256": _sha256_file(rater_b_responses),
+        "gates": gates_payload,
+        "track1_panel_summary": panel_metrics,
+        "track2_land_summary": track2_summary,
+    }
+    if scope == rating_release_gate.SCOPE_NONLAND_L3:
+        receipt["owner_l3_decision_ref"] = owner_l3_decision_ref
+        receipt["land_lane_hold"] = True
+
+    gate_check = rating_release_gate.evaluate_release_gate(deck, 6, receipt=receipt)
+    if gate_check["nonland_sf_tiers_enabled"] is not True:
+        raise ValueError(
+            f"STOP: emitted receipt rejected by release gate: {gate_check['blocking_gates']}"
+        )
+
+    if out_dataset is not None:
+        _atomic_write_text(out_dataset, dataset_bytes.decode("utf-8"))
+    _atomic_write_text(out_receipt, json.dumps(receipt, indent=2, ensure_ascii=False) + "\n")
+    return receipt
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    p_build = sub.add_parser("build-kit")
+    p_build.add_argument("--chulane-relevant", type=Path, required=True)
+    p_build.add_argument("--tam-relevant", type=Path, required=True)
+    p_build.add_argument("--oracle", type=Path, required=True)
+    p_build.add_argument("--out-dir", type=Path, required=True)
+    p_build.add_argument("--wheel-zip", type=Path, default=None)
+    p_build.add_argument("--tam51-zip", type=Path, default=None)
+    p_build.add_argument("--no-verify-wheel-sha", action="store_true")
+    p_build.add_argument("--seed", default="cpl-2108-kit-20261217")
+
+    p_adj = sub.add_parser("adjudicate")
+    p_adj.add_argument("--kit-dir", type=Path, required=True)
+    p_adj.add_argument("--rater-a-responses", type=Path, required=True)
+    p_adj.add_argument("--rater-b-responses", type=Path, required=True)
+    p_adj.add_argument("--custodian-attestation", type=Path, required=True)
+    p_adj.add_argument("--out-receipt", type=Path, required=True)
+    p_adj.add_argument("--out-dataset", type=Path, default=None)
+    p_adj.add_argument("--deck", choices=["chulane", "tam"], default="chulane")
+    p_adj.add_argument("--owner-l3-decision-ref", default="2026-12-17 L3")
+    p_adj.add_argument("--l2-a", type=Path, default=None)
+    p_adj.add_argument("--l2-b", type=Path, default=None)
+    p_adj.add_argument("--l4-a", type=Path, default=None)
+    p_adj.add_argument("--l4-b", type=Path, default=None)
+    p_adj.add_argument("--holdout-a", type=Path, default=None)
+    p_adj.add_argument("--holdout-b", type=Path, default=None)
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = _build_parser().parse_args(argv)
+    if args.cmd == "build-kit":
+        summary = build_kit(
+            chulane_relevant_jsonl=args.chulane_relevant,
+            tam_relevant_jsonl=args.tam_relevant,
+            oracle_path=args.oracle,
+            out_dir=args.out_dir,
+            wheel_zip=args.wheel_zip,
+            tam51_zip=args.tam51_zip,
+            verify_wheel_sha=not args.no_verify_wheel_sha,
+            seed=args.seed,
+        )
+        print(json.dumps(summary, indent=2))
+        return 0
+    if args.cmd == "adjudicate":
+        receipt = adjudicate(
+            kit_dir=args.kit_dir,
+            rater_a_responses=args.rater_a_responses,
+            rater_b_responses=args.rater_b_responses,
+            custodian_attestation=args.custodian_attestation,
+            out_receipt=args.out_receipt,
+            out_dataset=args.out_dataset,
+            deck=args.deck,
+            owner_l3_decision_ref=args.owner_l3_decision_ref,
+            l2_a_responses=args.l2_a,
+            l2_b_responses=args.l2_b,
+            l4_a_responses=args.l4_a,
+            l4_b_responses=args.l4_b,
+            holdout_a_responses=args.holdout_a,
+            holdout_b_responses=args.holdout_b,
+        )
+        print(json.dumps(receipt, indent=2))
+        return 0
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))
