@@ -29,7 +29,7 @@
 
 ## 3. Landpanel-Kapazität & zulässige Alternativen (Oracle 2026-12-17)
 
-- **Geprüfte Gesamt-Expositionsliste:** `6,728` öffentliche IDs (`comparison.jsonl.gz`: `6,687`, C3/C4-Kontrollen: `24`, Batches `1a-1d`: `122`, weitere Landtests: `125`) + `3,299` lokale private Ergänzungen = **`9,110`** eindeutig ausgeschlossene Identitäten.
+- **Geprüfte Gesamt-Expositionsliste:** `6,750` eindeutige öffentliche IDs (`comparison.jsonl.gz`: `6,687`, C3/C4-Kontrollen: `24`, C1–C4-Kalibration: `48`, Batches `1a-1d`: `122`, weitere Landtests: `125`) + `3,299` lokale private Ergänzungen − `938` Überschneidung = **`9,111`** eindeutig ausgeschlossene Identitäten.
 
 ### 3.1 Eingefrorene Land-Prädikate (mathematisch erschöpft)
 
@@ -37,7 +37,7 @@
 | --- | ---: | ---: | ---: | ---: | --- |
 | `straightforward` | 20 | 0 | 0 | 8 | Nein (erschöpft) |
 | `timing` | 22 | 0 | 0 | 8 | Nein (erschöpft) |
-| `conditional` | 93 | 22 | 0 | 8 | Nein (erschöpft) |
+| `conditional` | 93 | 14 | 0 | 8 | Nein (erschöpft) |
 
 ### 3.2 Untersuchte zulässige Alternativen (ohne eigenmächtige Aktivierung)
 
@@ -45,9 +45,9 @@
 
 | Erweiterte Mechanik-Klasse (L1) | Unvorbelastet (öffentl.) | Unvorbelastet (öffentl. + privat) | Im gefilterten TAM-Pool (`30,862`) | Benötigt |
 | --- | ---: | ---: | ---: | ---: |
-| `untapped_direct_fixing_or_utility` | 91 | 9 | 5 | 8 |
-| `conditional_untapped_fixing` | 30 | 0 | 0 | 8 |
-| `mandatory_tapped_fixing_or_utility` | 211 | 8 | 7 | 8 |
+| `untapped_direct_fixing_or_utility` | 89 | 8 | 4 | 8 |
+| `conditional_untapped_fixing` | 23 | 0 | 0 | 8 |
+| `mandatory_tapped_fixing_or_utility` | 205 | 8 | 7 | 8 |
 
 - **Alternative L2 — Fiktives 12-Szenarien-Erklärungs-QA (`docs/analysis-reports/rating_scope_2108.md`):** Weiterhin `NOT_RUN`; prüft Erklärungskonsistenz ohne reale Karten und ersetzt laut Protokoll keine zwei 12-Karten-Landpanels.
 - **Alternative L3 — Phasenweise Qualifikation (Erst Nichtländer, Länder separat halten):** Sobald zwei unabhängige Modellfamilien und externe Custody bereitstehen, können `first_read_2108` und `option_a_followup_2108` sofort auf den verfügbaren **10,854** Chulane- bzw. **22,243** TAM-Nichtländern laufen (`22,243` in der Vereinigung), während unkalibrierte TAM-Länder ausdrücklich markiert/gesperrt bleiben.

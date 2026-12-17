@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import re
+import unicodedata
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -14,6 +15,9 @@ from pathlib import Path
 from typing import Any, Literal
 
 from commander_lab.studio import card_assessments
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_CALIBRATION_DIR = REPO_ROOT / "data" / "research" / "tam_land_calibration_20261214"
 
 CONTEXT_COMMANDERS: tuple[Literal["chulane", "tam"], ...] = ("chulane", "tam")
 CONTEXT_BRACKETS: tuple[Literal[3, 4, 5], ...] = (3, 4, 5)
@@ -25,6 +29,35 @@ REQUIRED_CLEARANCE_FIELDS = (
     "operative_isolation",
     "custodian_verified",
 )
+
+
+def _normalize_card_name(name: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", name)
+    ascii_folded = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    cleaned = ascii_folded.replace('""', '"').replace(" // ", " / ")
+    return " ".join(cleaned.casefold().split())
+
+
+def _extract_calibration_names(payload: object, out: set[str]) -> None:
+    if isinstance(payload, Mapping):
+        roster = payload.get("roster_names_sorted")
+        if isinstance(roster, list):
+            for entry in roster:
+                if isinstance(entry, str) and entry:
+                    out.add(entry)
+        cases = payload.get("cases")
+        if isinstance(cases, list):
+            for case in cases:
+                if isinstance(case, Mapping):
+                    cname = case.get("name")
+                    if isinstance(cname, str) and cname:
+                        out.add(cname)
+        for val in payload.values():
+            if isinstance(val, (Mapping, list)):
+                _extract_calibration_names(val, out)
+    elif isinstance(payload, list):
+        for item in payload:
+            _extract_calibration_names(item, out)
 
 
 class QualificationBlockedError(RuntimeError):
@@ -112,6 +145,7 @@ def build_queue(
     out_dir: Path,
     batch_size: int = 100,
     comparison_studio_dir: Path | None = None,
+    calibration_dir: Path | None = DEFAULT_CALIBRATION_DIR,
     extra_quarantine_ids: Sequence[str] = (),
 ) -> dict[str, Any]:
     """Build deterministic, SHA-256-sealed 18-context batch queue from PR #2447 outputs."""
@@ -130,6 +164,17 @@ def build_queue(
     relevant_by_deck: dict[str, list[dict[str, Any]]] = {}
     over_budget_by_deck: dict[str, list[dict[str, Any]]] = {}
     price_unknown_by_deck: dict[str, list[dict[str, Any]]] = {}
+    pool_full_name_oids: dict[str, set[str]] = {}
+    pool_front_name_oids: dict[str, set[str]] = {}
+
+    def _index_row_name(row: Mapping[str, Any]) -> None:
+        raw_name = str(row.get("name") or "")
+        oid = str(row.get("oracle_id") or "")
+        if not raw_name or not oid:
+            return
+        pool_full_name_oids.setdefault(_normalize_card_name(raw_name), set()).add(oid)
+        front = raw_name.split(" // ", 1)[0]
+        pool_front_name_oids.setdefault(_normalize_card_name(front), set()).add(oid)
 
     for deck in CONTEXT_COMMANDERS:
         rel_rows = list(_iter_jsonl_dicts(pool_dir / f"relevante_karten_{deck}.jsonl"))
@@ -141,6 +186,7 @@ def build_queue(
                 raise ValueError(f"duplicate relevant oracle_id in {deck}: {oid}")
             rel_seen.add(oid)
             cleaned_rel.append(dict(row))
+            _index_row_name(row)
         cleaned_rel.sort(key=lambda r: (str(r["name"]), str(r["oracle_id"])))
         relevant_by_deck[deck] = cleaned_rel
 
@@ -156,6 +202,7 @@ def build_queue(
             if oid in over_seen or oid in rel_seen:
                 raise ValueError(f"duplicate/overlap over_budget oracle_id in {deck}: {oid}")
             over_seen.add(oid)
+            _index_row_name(row)
         over_budget_by_deck[deck] = over_rows
 
         prob_rows = [
@@ -169,7 +216,18 @@ def build_queue(
             oid = str(row["oracle_id"])
             if oid in rel_seen or oid in over_seen:
                 raise ValueError(f"price_unknown overlaps relevant/over_budget in {deck}: {oid}")
+            _index_row_name(row)
         price_unknown_by_deck[deck] = prob_rows
+
+    if calibration_dir is not None and calibration_dir.is_dir():
+        cal_names: set[str] = set()
+        for path in sorted(calibration_dir.glob("*.json")):
+            _extract_calibration_names(json.loads(path.read_text(encoding="utf-8")), cal_names)
+        for raw_name in cal_names:
+            norm = _normalize_card_name(raw_name)
+            matched = pool_full_name_oids.get(norm) or pool_front_name_oids.get(norm)
+            if matched:
+                quarantine_ids.update(matched)
 
     batches_dir = out_dir / "batches"
     batches_dir.mkdir(parents=True, exist_ok=True)
@@ -423,6 +481,10 @@ def verify_queue(queue_dir: Path) -> dict[str, Any]:
         digest, rel = raw.split("  ", 1)
         recorded_sums[rel] = digest
 
+    for required_rel in ("queue_manifest.json", "preserved_records_index.json"):
+        if required_rel not in recorded_sums:
+            raise ValueError(f"missing required sealed index in MANIFEST.sha256: {required_rel}")
+
     for rel, expected_digest in recorded_sums.items():
         target = queue_dir / rel
         if not target.is_file():
@@ -547,6 +609,30 @@ def _update_manifest_digests(
     )
 
 
+def _verify_sealed_indexes_before_mutation(queue_dir: Path) -> dict[str, str]:
+    sums_path = queue_dir / "MANIFEST.sha256"
+    if not sums_path.is_file():
+        raise ValueError(f"missing MANIFEST.sha256 in {queue_dir}")
+    recorded: dict[str, str] = {}
+    for line in sums_path.read_text(encoding="utf-8").splitlines():
+        raw = line.strip()
+        if not raw:
+            continue
+        digest, rel = raw.split("  ", 1)
+        recorded[rel] = digest
+    for required_rel in ("queue_manifest.json", "preserved_records_index.json"):
+        expected = recorded.get(required_rel)
+        if expected is None:
+            raise ValueError(f"missing required sealed index in MANIFEST.sha256: {required_rel}")
+        target = queue_dir / required_rel
+        if not target.is_file():
+            raise ValueError(f"missing sealed index file: {required_rel}")
+        actual = _sha256_file(target)
+        if actual != expected:
+            raise ValueError(f"sha256 mismatch for {required_rel}: {actual} != {expected}")
+    return recorded
+
+
 def dispatch_batch(
     queue_dir: Path,
     batch_id: str,
@@ -556,6 +642,7 @@ def dispatch_batch(
 ) -> dict[str, Any]:
     """Dispatch one sealed blind batch ONLY after verified qualification clearance."""
     verify_clearance(clearance_path, expected_sha256=expected_clearance_sha256)
+    recorded = _verify_sealed_indexes_before_mutation(queue_dir)
     manifest = json.loads((queue_dir / "queue_manifest.json").read_text(encoding="utf-8"))
     matches = [entry for entry in manifest["batches"] if entry["batch_id"] == batch_id]
     if len(matches) != 1:
@@ -563,9 +650,18 @@ def dispatch_batch(
     entry = matches[0]
     rel = entry["path"]
     batch_path = queue_dir / rel
-    if _sha256_file(batch_path) != entry["sha256"]:
+    actual_batch_sha = _sha256_file(batch_path)
+    if recorded.get(rel) != actual_batch_sha or actual_batch_sha != entry["sha256"]:
         raise ValueError(f"batch digest mismatch before dispatch: {batch_id}")
     batch = json.loads(batch_path.read_text(encoding="utf-8"))
+    if (
+        entry.get("status") != "blocked_qualification"
+        or batch.get("status") != "blocked_qualification"
+    ):
+        raise ValueError(
+            f"invalid status transition for dispatch_batch {batch_id}: "
+            f"entry={entry.get('status')!r}, batch={batch.get('status')!r}"
+        )
     batch["status"] = "dispatched"
     entry["status"] = "dispatched"
     raw_batch = json.dumps(batch, indent=2, ensure_ascii=False) + "\n"
@@ -588,6 +684,7 @@ def record_batch_completion(
     verify_clearance(clearance_path, expected_sha256=expected_clearance_sha256)
     if not re.fullmatch(r"[0-9a-f]{64}", result_sha256):
         raise ValueError(f"invalid sha256 digest: {result_sha256!r}")
+    recorded = _verify_sealed_indexes_before_mutation(queue_dir)
     manifest = json.loads((queue_dir / "queue_manifest.json").read_text(encoding="utf-8"))
     matches = [entry for entry in manifest["batches"] if entry["batch_id"] == batch_id]
     if len(matches) != 1:
@@ -595,9 +692,15 @@ def record_batch_completion(
     entry = matches[0]
     rel = entry["path"]
     batch_path = queue_dir / rel
-    if _sha256_file(batch_path) != entry["sha256"]:
+    actual_batch_sha = _sha256_file(batch_path)
+    if recorded.get(rel) != actual_batch_sha or actual_batch_sha != entry["sha256"]:
         raise ValueError(f"batch digest mismatch before recording: {batch_id}")
     batch = json.loads(batch_path.read_text(encoding="utf-8"))
+    if entry.get("status") != "dispatched" or batch.get("status") != "dispatched":
+        raise ValueError(
+            f"invalid status transition for record_batch_completion {batch_id}: "
+            f"entry={entry.get('status')!r}, batch={batch.get('status')!r}"
+        )
     batch["status"] = "completed"
     batch["result_sha256"] = result_sha256
     entry["status"] = "completed"
@@ -632,6 +735,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_build.add_argument("--pool-dir", type=Path, required=True)
     p_build.add_argument("--out-dir", type=Path, required=True)
     p_build.add_argument("--batch-size", type=int, default=100)
+    p_build.add_argument("--calibration-dir", type=Path, default=DEFAULT_CALIBRATION_DIR)
 
     p_status = sub.add_parser("status")
     p_status.add_argument("--queue-dir", type=Path, required=True)
@@ -662,6 +766,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             pool_dir=args.pool_dir,
             out_dir=args.out_dir,
             batch_size=args.batch_size,
+            calibration_dir=args.calibration_dir,
         )
         print(
             json.dumps(

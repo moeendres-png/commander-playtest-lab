@@ -35,7 +35,8 @@ _ADD_COLORED_MANA_RE = re.compile(
     r"\badd\b[^\n.]*(?:\{[WUBRG]\}|mana of (?:any|the chosen) color)", re.IGNORECASE
 )
 _LAND_FETCH_RE = re.compile(
-    r"search your library for (?:a|an|up to) [^\n.]*land card", re.IGNORECASE
+    r"search your library for (?:a|an|up to) [^\n.]*(?:land|Plains|Island|Swamp|Mountain|Forest)[^\n.]*card",
+    re.IGNORECASE,
 )
 
 
@@ -80,6 +81,49 @@ def _extract_oids(payload: object, out: set[str]) -> None:
             _extract_oids(item, out)
 
 
+def _extract_calibration_names(payload: object, out: set[str]) -> None:
+    if isinstance(payload, Mapping):
+        roster = payload.get("roster_names_sorted")
+        if isinstance(roster, list):
+            for entry in roster:
+                if isinstance(entry, str) and entry:
+                    out.add(entry)
+        cases = payload.get("cases")
+        if isinstance(cases, list):
+            for case in cases:
+                if isinstance(case, Mapping):
+                    cname = case.get("name")
+                    if isinstance(cname, str) and cname:
+                        out.add(cname)
+        for val in payload.values():
+            if isinstance(val, (Mapping, list)):
+                _extract_calibration_names(val, out)
+    elif isinstance(payload, list):
+        for item in payload:
+            _extract_calibration_names(item, out)
+
+
+def _normalize_card_name(name: str) -> str:
+    return cpf._normalize_cm_name(name)
+
+
+def _resolve_name_lookup(
+    oracle_cards: Mapping[str, Mapping[str, object]] | None,
+) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
+    full_map: dict[str, set[str]] = {}
+    front_map: dict[str, set[str]] = {}
+    if oracle_cards is None:
+        return full_map, front_map
+    for oid, card in oracle_cards.items():
+        raw_name = card.get("name")
+        if not isinstance(raw_name, str) or not raw_name:
+            continue
+        full_map.setdefault(_normalize_card_name(raw_name), set()).add(oid)
+        front = raw_name.split(" // ", 1)[0]
+        front_map.setdefault(_normalize_card_name(front), set()).add(oid)
+    return full_map, front_map
+
+
 def collect_exposed_oracle_ids(
     *,
     research_dir: Path = RESEARCH_DIR,
@@ -87,6 +131,7 @@ def collect_exposed_oracle_ids(
     wheel_zip: Path | None = None,
     tam51_zip: Path | None = None,
     verify_wheel_sha: bool = True,
+    oracle_cards: Mapping[str, Mapping[str, object]] | None = None,
 ) -> ExposureLedger:
     """Collect every historically exposed Oracle ID from public and optional local archives."""
     public_ids: set[str] = set()
@@ -94,6 +139,8 @@ def collect_exposed_oracle_ids(
 
     # 1. Public comparison.jsonl.gz + C3/C4 land_review capsule
     snap_ids: set[str] = set()
+    fallback_full_map: dict[str, set[str]] = {}
+    fallback_front_map: dict[str, set[str]] = {}
     for deck in ("tam", "chulane"):
         snap = (
             card_assessments.snapshot(deck, comparison_studio_dir)
@@ -101,6 +148,13 @@ def collect_exposed_oracle_ids(
             else card_assessments.snapshot(deck)
         )
         snap_ids.update(snap.keys())
+        for oid, row in snap.items():
+            cname = str(row.get("name") or "")
+            if cname:
+                fallback_full_map.setdefault(_normalize_card_name(cname), set()).add(oid)
+                fallback_front_map.setdefault(
+                    _normalize_card_name(cname.split(" // ", 1)[0]), set()
+                ).add(oid)
     breakdown["public_studio_snapshot"] = len(snap_ids)
     public_ids.update(snap_ids)
 
@@ -111,6 +165,13 @@ def collect_exposed_oracle_ids(
     )
     breakdown["public_tam_c3_c4_controls"] = len(ctrl)
     public_ids.update(ctrl.keys())
+    for oid, ctrl_row in ctrl.items():
+        cname = str(ctrl_row.get("name") or "")
+        if cname:
+            fallback_full_map.setdefault(_normalize_card_name(cname), set()).add(oid)
+            fallback_front_map.setdefault(
+                _normalize_card_name(cname.split(" // ", 1)[0]), set()
+            ).add(oid)
 
     # 2. Direct-mana land batches & historical panel freezes
     direct_dir = research_dir / "direct_mana_lands_6p_b3_20261213"
@@ -130,13 +191,30 @@ def collect_exposed_oracle_ids(
     public_ids.update(batch_1ad_ids)
     public_ids.update(direct_other_ids)
 
-    # 3. TAM land calibration 2026-12-14 (C1-C4 name + oracle resolution if present)
+    # 3. TAM land calibration 2026-12-14 (C1-C4 oracle_id + NFKD/front-face name resolution)
     cal_dir = research_dir / "tam_land_calibration_20261214"
     cal_ids: set[str] = set()
+    cal_names: set[str] = set()
     if cal_dir.is_dir():
         for path in sorted(cal_dir.glob("*.json")):
-            _extract_oids(json.loads(path.read_text(encoding="utf-8")), cal_ids)
+            payload = json.loads(path.read_text(encoding="utf-8"))
+            _extract_oids(payload, cal_ids)
+            _extract_calibration_names(payload, cal_names)
+
+    full_map, front_map = _resolve_name_lookup(oracle_cards)
+    if not full_map:
+        full_map, front_map = fallback_full_map, fallback_front_map
+    unresolved_cal_names: set[str] = set()
+    for raw_name in sorted(cal_names):
+        norm = _normalize_card_name(raw_name)
+        matched = full_map.get(norm) or front_map.get(norm)
+        if matched:
+            cal_ids.update(matched)
+        else:
+            unresolved_cal_names.add(raw_name)
+
     breakdown["public_calibration_json_ids"] = len(cal_ids)
+    breakdown["public_calibration_unresolved_names"] = len(unresolved_cal_names)
     public_ids.update(cal_ids)
 
     # 4. Optional local private working sets (never committed to repo)
@@ -153,6 +231,7 @@ def collect_exposed_oracle_ids(
                 if not rec.source_dataset.startswith("comparison_"):
                     local_ids.add(oid)
     breakdown["local_private_working_supplement_ids"] = len(local_ids)
+    breakdown["public_local_overlap_ids"] = len(public_ids & local_ids)
 
     all_ids = frozenset(public_ids | local_ids)
     breakdown["total_public_unique_ids"] = len(public_ids)
@@ -209,7 +288,13 @@ def classify_l1_expanded_direct_land(card: Mapping[str, object]) -> str | None:
     produces_colored = bool(_ADD_COLORED_MANA_RE.search(text)) or bool(_LAND_FETCH_RE.search(text))
     if not produces_colored:
         return None
-    if "enters tapped unless" in lower or "enters tapped if" in lower:
+    if (
+        "enters tapped unless" in lower
+        or "enters tapped if" in lower
+        or "if you don't, it enters tapped" in lower
+        or "as you choose, it enters tapped" in lower
+        or "pay 2 life. if you don't" in lower
+    ):
         return "conditional_untapped_fixing"
     if "enters tapped" in lower:
         return "mandatory_tapped_fixing_or_utility"
@@ -234,6 +319,8 @@ def audit_unknown_prices_and_holds(
         oid = pr.get("oracle_id")
         if not isinstance(oid, str) or oid not in target_set:
             continue
+        if not cpf.is_playable_paper_printing(pr):
+            continue
         cmid = pr.get("cardmarket_id")
         if isinstance(cmid, int) and cmid > 0:
             needed_cm_ids.add(cmid)
@@ -253,7 +340,7 @@ def audit_unknown_prices_and_holds(
                 "released_at": str(pr.get("released_at") or ""),
                 "games": games_list,
                 "commander_legality": str(legalities_map.get("commander") or "unknown"),
-                "cardmarket_id": cmid if isinstance(cmid, int) else None,
+                "cardmarket_id": cmid if isinstance(cmid, int) and cmid > 0 else None,
                 "scryfall_eur": prices_map.get("eur"),
                 "scryfall_eur_foil": prices_map.get("eur_foil"),
                 "scryfall_usd": prices_map.get("usd"),
@@ -279,34 +366,31 @@ def audit_unknown_prices_and_holds(
         and int(entry["idProduct"]) in needed_cm_ids
     }
 
+    guide_price_keys = (
+        "avg",
+        "low",
+        "trend",
+        "avg1",
+        "avg7",
+        "avg30",
+        "trend-foil",
+        "low-foil",
+    )
     unknown_cards: list[dict[str, Any]] = []
     for oid in UNKNOWN_PRICE_ORACLE_IDS:
         prints = printings_by_oid[oid]
         if not prints:
-            raise ValueError(f"missing printing for unknown-price target {oid}")
-        first = prints[0]
+            raise ValueError(f"missing playable paper printing for unknown-price target {oid}")
+        first = next((p for p in prints if isinstance(p["cardmarket_id"], int)), prints[0])
         cmid = first["cardmarket_id"]
+        cmids = [p["cardmarket_id"] for p in prints if isinstance(p["cardmarket_id"], int)]
         prod_entry = prod_by_id.get(cmid) if isinstance(cmid, int) else None
-        guide_entry = guide_by_id.get(cmid) if isinstance(cmid, int) else None
-        guide_values = (
-            {
-                key: guide_entry.get(key)
-                for key in (
-                    "avg",
-                    "low",
-                    "trend",
-                    "avg1",
-                    "avg7",
-                    "avg30",
-                    "trend-foil",
-                    "low-foil",
-                )
-            }
-            if guide_entry is not None
-            else {}
-        )
-        all_guide_none = bool(guide_entry is not None) and all(
-            v is None for v in guide_values.values()
+        guide_present = any(guide_by_id.get(cid) is not None for cid in cmids)
+        all_guide_none = all(
+            guide_by_id[cid].get(key) is None
+            for cid in cmids
+            if guide_by_id.get(cid) is not None
+            for key in guide_price_keys
         )
         all_scryfall_none = all(
             p["scryfall_eur"] is None
@@ -323,11 +407,12 @@ def audit_unknown_prices_and_holds(
                 "set_name": first["set_name"],
                 "released_at": first["released_at"],
                 "collector_number": first["collector_number"],
+                "playable_paper_printing_count": len(prints),
                 "cardmarket_id": cmid,
                 "cardmarket_product_present": prod_entry is not None,
                 "cardmarket_product_name": str(prod_entry.get("name")) if prod_entry else None,
                 "cardmarket_expansion_id": prod_entry.get("idExpansion") if prod_entry else None,
-                "cardmarket_guide_present": guide_entry is not None,
+                "cardmarket_guide_present": guide_present,
                 "cardmarket_guide_all_null": all_guide_none,
                 "scryfall_all_prices_null": all_scryfall_none,
                 "in_chulane_legal_pool": oid in chulane_pool_ids,
@@ -415,6 +500,7 @@ def run_readiness_audit(
         wheel_zip=wheel_zip,
         tam51_zip=tam51_zip,
         verify_wheel_sha=verify_wheel_sha,
+        oracle_cards=oracle_cards,
     )
 
     ch_rel = {str(r["oracle_id"]): r for r in _iter_jsonl_dicts(chulane_relevant_jsonl)}
@@ -687,10 +773,12 @@ def render_readiness_markdown(report: Mapping[str, Any]) -> str:
             "",
             "## 3. Landpanel-Kapazität & zulässige Alternativen (Oracle 2026-12-17)",
             "",
-            f"- **Geprüfte Gesamt-Expositionsliste:** `{exp['total_public_unique_ids']:,}` öffentliche IDs "
+            f"- **Geprüfte Gesamt-Expositionsliste:** `{exp['total_public_unique_ids']:,}` eindeutige öffentliche IDs "
             f"(`comparison.jsonl.gz`: `{exp['public_studio_snapshot']:,}`, C3/C4-Kontrollen: `{exp['public_tam_c3_c4_controls']}`, "
+            f"C1\u2013C4-Kalibration: `{exp.get('public_calibration_json_ids', 0)}`, "
             f"Batches `1a-1d`: `{exp['public_direct_lands_batches_1a_1d']}`, weitere Landtests: `{exp['public_direct_lands_other_trials']}`) "
-            f"+ `{exp['local_private_working_supplement_ids']:,}` lokale private Ergänzungen = **`{exp['total_all_exposed_unique_ids']:,}`** eindeutig ausgeschlossene Identitäten.",
+            f"+ `{exp['local_private_working_supplement_ids']:,}` lokale private Ergänzungen "
+            f"\u2212 `{exp.get('public_local_overlap_ids', 0):,}` Überschneidung = **`{exp['total_all_exposed_unique_ids']:,}`** eindeutig ausgeschlossene Identitäten.",
             "",
             "### 3.1 Eingefrorene Land-Prädikate (mathematisch erschöpft)",
             "",

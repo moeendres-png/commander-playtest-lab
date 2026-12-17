@@ -74,10 +74,126 @@ def test_frozen_and_l1_direct_land_classifiers() -> None:
 
     assert qr.classify_l1_expanded_direct_land(shock) == "untapped_direct_fixing_or_utility"
     assert qr.classify_l1_expanded_direct_land(checkland) == "conditional_untapped_fixing"
+    shockland = {
+        "layout": "normal",
+        "type_line": "Land — Forest Island",
+        "legalities": {"commander": "legal"},
+        "oracle_text": "({T}: Add {G} or {U}.)\nAs Breeding Pool enters, you may pay 2 life. If you don't, it enters tapped.",
+    }
+    subtype_fetch = {
+        "layout": "normal",
+        "type_line": "Land",
+        "legalities": {"commander": "legal"},
+        "oracle_text": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Plains or Island card, put it onto the battlefield, then shuffle.",
+    }
+    assert qr.classify_l1_expanded_direct_land(shockland) == "conditional_untapped_fixing"
+    assert qr.classify_l1_expanded_direct_land(subtype_fetch) == "untapped_direct_fixing_or_utility"
     assert qr.classify_l1_expanded_direct_land(scry_dual) == "mandatory_tapped_fixing_or_utility"
     assert qr.classify_l1_expanded_direct_land(basic_land) is None
     assert qr.classify_l1_expanded_direct_land(banned) is None
     assert qr.classify_l1_expanded_direct_land(mdfc) is None
+
+
+def test_collect_exposed_oracle_ids_resolves_calibration_names(tmp_path: Path) -> None:
+    research = tmp_path / "research"
+    cal = research / "tam_land_calibration_20261214"
+    cal.mkdir(parents=True)
+    cal_payload = {
+        "panels": {
+            "C1": {"roster_names_sorted": ["Barad-dur"]},
+            "C2": {"cases": [{"name": "Blightstep Pathway"}, {"name": "Cinder Marsh"}]},
+        }
+    }
+    (cal / "calibration_freeze_manifest.json").write_text(json.dumps(cal_payload), encoding="utf-8")
+    oracle_cards = {
+        "aaaaaaaa-0000-4000-8000-000000000001": {"name": "Barad-dûr"},
+        "aaaaaaaa-0000-4000-8000-000000000002": {"name": "Blightstep Pathway // Searstep Pathway"},
+        "6f8cc374-e76c-4bfa-bf20-28dea0bfefbe": {"name": "Cinder Marsh"},
+    }
+    ledger = qr.collect_exposed_oracle_ids(research_dir=research, oracle_cards=oracle_cards)
+    assert "aaaaaaaa-0000-4000-8000-000000000001" in ledger.public_ids
+    assert "aaaaaaaa-0000-4000-8000-000000000002" in ledger.public_ids
+    assert "6f8cc374-e76c-4bfa-bf20-28dea0bfefbe" in ledger.public_ids
+    assert ledger.breakdown["public_calibration_json_ids"] == 3
+    assert ledger.breakdown["public_calibration_unresolved_names"] == 0
+
+
+def test_audit_unknown_prices_handles_missing_guide_and_playable_printings(
+    tmp_path: Path,
+) -> None:
+    default_path = tmp_path / "default.jsonl.gz"
+    guide_path = tmp_path / "price_guide_1.json"
+    products_path = tmp_path / "products_singles_1.json"
+
+    default_rows: list[dict[str, Any]] = []
+    # 1st target omitted from priceGuides completely (missing entry must remain pending_cardmarket)
+    # 2nd target has digital non-paper priced printing (must be ignored) + unpriced paper printing
+    for idx, oid in enumerate(qr.UNKNOWN_PRICE_ORACLE_IDS):
+        cmid = 900000 + idx
+        if idx == 1:
+            default_rows.append(
+                {
+                    "oracle_id": oid,
+                    "name": f"Card {idx}",
+                    "layout": "normal",
+                    "type_line": "Artifact",
+                    "set": "mtgo",
+                    "collector_number": "1",
+                    "games": ["mtgo"],
+                    "legalities": {"commander": "legal"},
+                    "cardmarket_id": cmid + 100,
+                    "prices": {"eur": "1.50", "eur_foil": None, "usd": None},
+                }
+            )
+        default_rows.append(
+            {
+                "oracle_id": oid,
+                "name": f"Card {idx}",
+                "layout": "normal",
+                "type_line": "Artifact",
+                "set": "trc",
+                "collector_number": str(idx + 1),
+                "games": ["paper"],
+                "legalities": {"commander": "legal"},
+                "cardmarket_id": cmid,
+                "prices": {"eur": None, "eur_foil": None, "usd": None},
+            }
+        )
+    _write_jsonl_gz(default_path, default_rows)
+    guide_path.write_text(
+        json.dumps(
+            {
+                "createdAt": "2026-12-17T02:44:41+0100",
+                "priceGuides": [
+                    {
+                        "idProduct": 900001,
+                        "avg": None,
+                        "low": None,
+                        "trend": None,
+                        "avg1": None,
+                        "avg7": None,
+                        "avg30": None,
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    products_path.write_text(
+        json.dumps({"createdAt": "2026-12-17T12:34:03+0100", "products": []}),
+        encoding="utf-8",
+    )
+
+    res = qr.audit_unknown_prices_and_holds(
+        default_cards_path=default_path,
+        cardmarket_guide_path=guide_path,
+        cardmarket_products_path=products_path,
+        chulane_pool_ids=frozenset(),
+        tam_pool_ids=frozenset(qr.UNKNOWN_PRICE_ORACLE_IDS),
+    )
+    assert res["unknown_all_confirmed_pending_market"] is True
+    assert res["unknown_price_cards"][0]["cardmarket_guide_present"] is False
+    assert res["unknown_price_cards"][0]["cardmarket_guide_all_null"] is True
 
 
 def test_run_readiness_audit_synthetic_end_to_end(tmp_path: Path) -> None:
@@ -90,7 +206,7 @@ def test_run_readiness_audit_synthetic_end_to_end(tmp_path: Path) -> None:
     ch_rel_path = tmp_path / "relevante_chulane.jsonl"
     tm_rel_path = tmp_path / "relevante_tam.jsonl"
     out_json = tmp_path / "readiness.json"
-    md_out = tmp_path / ("readiness_report." + "md")
+    md_out = tmp_path / "readiness_report.txt"
 
     trc_meta = [
         ("bb8c2c0f-fc63-40c6-98c6-691e42b3b8c9", "Disruptor Pistol", [], "Artifact", "177", 918363),
@@ -213,7 +329,7 @@ def test_run_readiness_audit_synthetic_end_to_end(tmp_path: Path) -> None:
         ch_rel_rows.append(row)
         tm_rel_rows.append(row)
 
-    # Add 26 unexposed TAM-only black/red nonlands + 10 per L1 land class
+    # Add 26 unexposed TAM-only black/red nonlands + 9 per L1 land class
     for idx in range(26):
         oid = f"22222222-2222-4222-8222-{idx:012d}"
         name = f"Synthetic Rakdos Spell {idx}"
@@ -337,4 +453,5 @@ def test_run_readiness_audit_synthetic_end_to_end(tmp_path: Path) -> None:
     assert md_out.is_file()
     md_text = md_out.read_text(encoding="utf-8")
     assert "Disruptor Pistol" in md_text
+    assert "Überschneidung" in md_text
     qr._assert_public_summary_clean(md_text)

@@ -111,6 +111,17 @@ def _build_synthetic_pool(pool_dir: Path) -> str:
             "price_cents": 250,
         },
         {
+            "oracle_id": "6f8cc374-e76c-4bfa-bf20-28dea0bfefbe",
+            "name": "Cinder Marsh",
+            "type_line": "Land",
+            "layout": "normal",
+            "color_identity": "BR",
+            "rating_status": "unrated",
+            "h_working": None,
+            "ownership_status": "nicht_besitz",
+            "price_cents": 150,
+        },
+        {
             "oracle_id": "00000000-0000-4000-8000-000000000011",
             "name": "TAM Unrated Walker",
             "type_line": "Legendary Planeswalker — Teferi",
@@ -163,12 +174,22 @@ def _build_synthetic_pool(pool_dir: Path) -> str:
 def test_build_verify_quarantine_blindness_and_18_context_conservation(tmp_path: Path) -> None:
     pool_dir = tmp_path / "pool"
     queue_dir = tmp_path / "queue"
+    cal_dir = tmp_path / "cal"
+    cal_dir.mkdir()
+    (cal_dir / "calibration_freeze_manifest.json").write_text(
+        json.dumps({"panels": {"C2": {"roster_names_sorted": ["Cinder Marsh"]}}}),
+        encoding="utf-8",
+    )
     blooming_oid = _build_synthetic_pool(pool_dir)
+    cinder_oid = "6f8cc374-e76c-4bfa-bf20-28dea0bfefbe"
 
-    manifest = rbq.build_queue(pool_dir=pool_dir, out_dir=queue_dir, batch_size=2)
+    manifest = rbq.build_queue(
+        pool_dir=pool_dir, out_dir=queue_dir, batch_size=2, calibration_dir=cal_dir
+    )
     assert manifest["total_contexts"] == 18
     assert manifest["qualification_lock"]["unlocked"] is False
     assert blooming_oid in manifest["global_quarantine_ids"]
+    assert cinder_oid in manifest["global_quarantine_ids"]
 
     ch_6_3 = manifest["contexts"]["chulane_6p_b3"]
     assert ch_6_3["relevant_total"] == 5
@@ -189,8 +210,8 @@ def test_build_verify_quarantine_blindness_and_18_context_conservation(tmp_path:
     assert ch_7_4["first_read_queued"] == 5
 
     tm_6_3 = manifest["contexts"]["tam_6p_b3"]
-    assert tm_6_3["qualification_quarantine_in_relevant"] == 1
-    assert tm_6_3["qualification_quarantine_ids"] == [blooming_oid]
+    assert tm_6_3["qualification_quarantine_in_relevant"] == 2
+    assert tm_6_3["qualification_quarantine_ids"] == sorted([blooming_oid, cinder_oid])
     assert tm_6_3["second_read_queued"] == 1
     assert tm_6_3["first_read_queued"] == 1
 
@@ -201,7 +222,7 @@ def test_build_verify_quarantine_blindness_and_18_context_conservation(tmp_path:
     for entry in manifest["batches"]:
         payload = json.loads((queue_dir / entry["path"]).read_text(encoding="utf-8"))
         for item in payload["items"]:
-            assert item["oracle_id"] != blooming_oid
+            assert item["oracle_id"] not in {blooming_oid, cinder_oid}
             assert "h_working" not in item
             assert "price_cents" not in item
             assert "ownership_status" not in item
@@ -213,6 +234,7 @@ def test_fail_closed_dispatch_and_tamper_detection(tmp_path: Path) -> None:
     _build_synthetic_pool(pool_dir)
     manifest = rbq.build_queue(pool_dir=pool_dir, out_dir=queue_dir, batch_size=2)
     batch_id = manifest["batches"][0]["batch_id"]
+    second_batch_id = manifest["batches"][1]["batch_id"]
 
     # Missing clearance fails closed (CLI exit 2 & raises QualificationBlockedError)
     missing_clearance = tmp_path / "missing_clearance.json"
@@ -250,7 +272,7 @@ def test_fail_closed_dispatch_and_tamper_detection(tmp_path: Path) -> None:
     with pytest.raises(rbq.QualificationBlockedError):
         rbq.dispatch_batch(queue_dir, batch_id, clearance_path=bad_clearance)
 
-    # Complete test clearance allows dispatch & record while preserving MANIFEST integrity
+    # Complete test clearance enforces state transitions and preserves MANIFEST integrity
     good_clearance = tmp_path / "good_clearance.json"
     good_bytes = json.dumps(
         {
@@ -264,6 +286,17 @@ def test_fail_closed_dispatch_and_tamper_detection(tmp_path: Path) -> None:
     good_clearance.write_bytes(good_bytes)
     good_sha = hashlib.sha256(good_bytes).hexdigest()
 
+    result_sha = hashlib.sha256(b"synthetic-result").hexdigest()
+    # Recording before dispatch must fail
+    with pytest.raises(ValueError, match="invalid status transition"):
+        rbq.record_batch_completion(
+            queue_dir,
+            batch_id,
+            clearance_path=good_clearance,
+            result_sha256=result_sha,
+            expected_clearance_sha256=good_sha,
+        )
+
     dispatched = rbq.dispatch_batch(
         queue_dir,
         batch_id,
@@ -272,7 +305,15 @@ def test_fail_closed_dispatch_and_tamper_detection(tmp_path: Path) -> None:
     )
     assert dispatched["status"] == "dispatched"
 
-    result_sha = hashlib.sha256(b"synthetic-result").hexdigest()
+    # Dispatching a second time must fail
+    with pytest.raises(ValueError, match="invalid status transition"):
+        rbq.dispatch_batch(
+            queue_dir,
+            batch_id,
+            clearance_path=good_clearance,
+            expected_clearance_sha256=good_sha,
+        )
+
     completed = rbq.record_batch_completion(
         queue_dir,
         batch_id,
@@ -283,6 +324,24 @@ def test_fail_closed_dispatch_and_tamper_detection(tmp_path: Path) -> None:
     assert completed["status"] == "completed"
     assert rbq.verify_queue(queue_dir)["verified"] is True
     assert rbq.status_summary(queue_dir)["batch_status_counts"]["completed"] == 1
+
+    # Tampering MANIFEST.sha256 by stripping preserved_records_index.json must fail verify and dispatch
+    sums_path = queue_dir / "MANIFEST.sha256"
+    original_sums = sums_path.read_text(encoding="utf-8")
+    stripped = "\n".join(
+        line for line in original_sums.splitlines() if "preserved_records_index.json" not in line
+    )
+    sums_path.write_text(stripped + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="missing required sealed index"):
+        rbq.verify_queue(queue_dir)
+    with pytest.raises(ValueError, match="missing required sealed index"):
+        rbq.dispatch_batch(
+            queue_dir,
+            second_batch_id,
+            clearance_path=good_clearance,
+            expected_clearance_sha256=good_sha,
+        )
+    sums_path.write_text(original_sums, encoding="utf-8")
 
     # Tampering a sealed batch breaks verification
     tamper_target = queue_dir / manifest["batches"][0]["path"]
