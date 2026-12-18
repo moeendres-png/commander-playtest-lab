@@ -139,7 +139,7 @@ const find = (el, tag) => !el?.tag ? [] :
 const nop = () => null;
 const qty = () => 0, maxCopies = () => 1, visibleCohortEntries = () => [];
 const mana = nop, allocationDetail = nop, buildSimStatus = nop, unownedReasonsText = nop;
-const tierMark = nop, renderCardTrendBox = nop, buildError = String;
+const tierMark = nop, renderCardTrendBox = nop, buildError = String, ratingSummaryText = nop;
 const StudioKartenverstaendnis = {fill: nop, fillV4: nop};
 const card = {card_id:"C1", name:"Test", labels:[], roles:[], basic:true, owned:0, available:0, power:null};
 async function run(de) {
