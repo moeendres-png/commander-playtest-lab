@@ -649,9 +649,13 @@ def production_import_dataset(
 
 
 def load_qualified_ratings(
-    data_folder: Path | None, deck: str, players: int = ANCHOR_PLAYERS
+    data_folder: Path | None,
+    deck: str,
+    players: int = ANCHOR_PLAYERS,
+    *,
+    expected_receipt_sha256: str | None = None,
 ) -> dict[str, dict[str, object]] | None:
-    """Load commander-scoped qualified ratings derived for ``players`` (4..8)."""
+    """Read qualified rows for 4..8P, optionally bound to a previously evaluated receipt."""
     deck, players = validate_context(deck, players)
     if data_folder is None:
         return None
@@ -665,6 +669,9 @@ def load_qualified_ratings(
 
     try:
         receipt_bytes = receipt_path.read_bytes()
+        receipt_sha256 = hashlib.sha256(receipt_bytes).hexdigest()
+        if expected_receipt_sha256 is not None and receipt_sha256 != expected_receipt_sha256:
+            return None
         receipt_obj = _loads_strict(receipt_bytes.decode("utf-8"))
         if not isinstance(receipt_obj, Mapping):
             return None
@@ -684,7 +691,7 @@ def load_qualified_ratings(
             return None
         if stored_payload.get("dataset_sha256") != actual_dataset_sha:
             return None
-        if stored_payload.get("receipt_sha256") != hashlib.sha256(receipt_bytes).hexdigest():
+        if stored_payload.get("receipt_sha256") != receipt_sha256:
             return None
 
         allow_l3 = bool(

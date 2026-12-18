@@ -54,14 +54,6 @@ FORBIDDEN_BRACKET_KEYS = frozenset(
     }
 )
 
-REQUIRED_CLEARANCE_FIELDS = (
-    "first_read_2108",
-    "option_a_followup_2108",
-    "land_qualification",
-    "operative_isolation",
-    "custodian_verified",
-)
-
 
 def _normalize_card_name(name: str) -> str:
     decomposed = unicodedata.normalize("NFKD", name)
@@ -529,7 +521,8 @@ def build_queue(
         "scaling_model": "integrated_4_8p_with_6p_anchor_no_brackets",
         "qualification_lock": {
             "unlocked": False,
-            "required_clearance": list(REQUIRED_CLEARANCE_FIELDS),
+            "required_clearance_schema": rating_release_gate.RECEIPT_SCHEMA,
+            "independent_receipt_sha256_required": True,
             "option_l3_unlocks_nonland_only": True,
             "note": (
                 "Fail-closed: no mass dispatch until external two-family custody and qualification "
@@ -698,12 +691,28 @@ def _loads_strict_json_object(raw_text: str) -> dict[str, Any]:
     def _reject_nan(val: str) -> Any:
         raise ValueError(f"non-finite JSON constant: {val}")
 
-    parsed = json.loads(raw_text, parse_constant=_reject_nan)
+    def _parse_finite_float(val: str) -> float:
+        number = float(val)
+        if not math.isfinite(number):
+            raise ValueError(f"non-finite JSON number: {val}")
+        return number
+
+    def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        obj: dict[str, Any] = {}
+        for key, value in pairs:
+            if key in obj:
+                raise ValueError(f"duplicate clearance key: {key!r}")
+            obj[key] = value
+        return obj
+
+    parsed = json.loads(
+        raw_text,
+        parse_constant=_reject_nan,
+        parse_float=_parse_finite_float,
+        object_pairs_hook=_unique_object,
+    )
     if not isinstance(parsed, dict):
         raise QualificationBlockedError("qualification clearance must be a JSON object")
-    for value in parsed.values():
-        if isinstance(value, float) and not math.isfinite(value):
-            raise QualificationBlockedError("non-finite value in clearance")
     return parsed
 
 
@@ -714,88 +723,50 @@ def verify_clearance(
     required_lane: Literal["nonland", "land_lane"] = "nonland",
     commander: str | None = None,
 ) -> dict[str, Any]:
-    """Fail-closed qualification clearance gate supporting full clearance and Option L3."""
-    if not clearance_path.is_file():
-        raise QualificationBlockedError(
-            f"qualification clearance missing: {clearance_path} (dispatch blocked)"
-        )
-    actual_sha = _sha256_file(clearance_path)
-    if expected_sha256 is not None and actual_sha != expected_sha256:
-        raise QualificationBlockedError(
-            f"qualification clearance sha256 mismatch: {actual_sha} != {expected_sha256}"
-        )
+    """Require a canonical, commander-bound receipt pinned outside the queue.
+
+    The expected digest must come from the independent custodian's approved
+    handoff, not be calculated from the local candidate receipt. A digest only
+    checks that those approved bytes are being used; it does not prove custody.
+    """
+    if not isinstance(expected_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_sha256):
+        raise QualificationBlockedError("independently pinned clearance SHA-256 required")
+    if required_lane not in ("nonland", "land_lane"):
+        raise QualificationBlockedError(f"invalid qualification lane: {required_lane!r}")
     try:
-        data = _loads_strict_json_object(clearance_path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, ValueError) as exc:
+        raw = clearance_path.read_bytes()
+    except OSError as exc:
+        raise QualificationBlockedError(
+            f"qualification clearance unreadable: {clearance_path}"
+        ) from exc
+    if _sha256_bytes(raw) != expected_sha256:
+        raise QualificationBlockedError("qualification clearance sha256 mismatch")
+    try:
+        data = _loads_strict_json_object(raw.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError, RecursionError) as exc:
         raise QualificationBlockedError(f"invalid clearance JSON: {exc}") from exc
 
     if (bad_key := _contains_bracket_key(data)) is not None:
         raise QualificationBlockedError(f"forbidden bracket key in clearance: {bad_key}")
+    if data.get("schema") != rating_release_gate.RECEIPT_SCHEMA:
+        raise QualificationBlockedError("canonical qualification receipt required")
 
-    # Full cpl.rating_release_receipt.v1 clearance support
-    if data.get("schema") == rating_release_gate.RECEIPT_SCHEMA:
-        target_deck = commander or str(data.get("deck") or "")
-        if target_deck not in CONTEXT_COMMANDERS:
-            raise QualificationBlockedError(f"invalid commander in receipt: {target_deck!r}")
-        gate_eval = rating_release_gate.evaluate_release_gate(
-            target_deck, ANCHOR_PLAYERS, receipt=data
-        )
-        if gate_eval.get("nonland_sf_tiers_enabled") is not True:
-            raise QualificationBlockedError(
-                f"release receipt blocked for {target_deck}: {gate_eval.get('blocking_gates')}"
-            )
-        if required_lane == "land_lane" and gate_eval.get("land_sf_tiers_enabled") is not True:
-            raise QualificationBlockedError(
-                f"land_lane locked for {target_deck}: land qualification is not PASS"
-            )
-        return dict(data)
-
-    # Direct attestation clearance object support
-    for field_name in ("first_read_2108", "option_a_followup_2108"):
-        if data.get(field_name) != "PASS":
-            raise QualificationBlockedError(
-                f"qualification gate {field_name!r} is {data.get(field_name)!r}, not 'PASS'"
-            )
-    if data.get("operative_isolation") != "VERIFIED_TWO_FAMILIES":
+    target_deck = commander if commander is not None else data.get("deck")
+    if not isinstance(target_deck, str) or target_deck not in CONTEXT_COMMANDERS:
+        raise QualificationBlockedError(f"invalid commander in receipt: {target_deck!r}")
+    gate_eval = rating_release_gate.evaluate_release_gate(target_deck, ANCHOR_PLAYERS, receipt=data)
+    if gate_eval.get("nonland_sf_tiers_enabled") is not True:
         raise QualificationBlockedError(
-            f"operative_isolation is {data.get('operative_isolation')!r}, not 'VERIFIED_TWO_FAMILIES'"
+            f"release receipt blocked for {target_deck}: {gate_eval.get('blocking_gates')}"
         )
-    if data.get("custodian_verified") is not True:
-        raise QualificationBlockedError("custodian_verified must be strictly True")
-
-    if commander is not None:
-        att_cmd = data.get("commander")
-        if att_cmd is not None and att_cmd != commander:
-            raise QualificationBlockedError(
-                f"clearance commander {att_cmd!r} does not match {commander!r}"
-            )
-        if required_lane == "land_lane":
-            land_cmd = data.get("land_evidence_commander")
-            if land_cmd is not None and land_cmd != commander:
-                raise QualificationBlockedError(
-                    f"land_lane evidence is bound to {land_cmd!r}, not {commander!r}"
-                )
-
-    land_status = data.get("land_qualification")
-    if land_status == "PASS":
-        return dict(data)
-
-    is_valid_l3 = (
-        data.get("qualification_scope") == rating_release_gate.SCOPE_NONLAND_L3
-        and isinstance(data.get("owner_l3_decision_ref"), str)
-        and bool(str(data.get("owner_l3_decision_ref")).strip())
-        and data.get("land_lane_hold") is True
-    )
-    if is_valid_l3:
-        if required_lane == "land_lane":
-            raise QualificationBlockedError(
-                f"land_lane locked under Option L3: land_qualification is {land_status!r}"
-            )
-        return dict(data)
-
-    raise QualificationBlockedError(
-        f"qualification gate 'land_qualification' is {land_status!r}, not 'PASS'"
-    )
+    if required_lane == "land_lane" and (
+        gate_eval.get("land_sf_tiers_enabled") is not True
+        or data.get("land_evidence_commander") != target_deck
+    ):
+        raise QualificationBlockedError(
+            f"land_lane locked for {target_deck}: no matching land qualification PASS"
+        )
+    return data
 
 
 def _update_manifest_digests(
@@ -846,6 +817,42 @@ def _verify_sealed_indexes_before_mutation(queue_dir: Path) -> dict[str, str]:
     return recorded
 
 
+def _load_batch_for_mutation(
+    queue_dir: Path, batch_id: str, entry: Mapping[str, Any], recorded: Mapping[str, str]
+) -> tuple[str, Path, dict[str, Any]]:
+    rel = entry["path"]
+    batch_path = queue_dir / rel
+    raw = batch_path.read_bytes()
+    batch_sha = _sha256_bytes(raw)
+    if recorded.get(rel) != batch_sha or batch_sha != entry["sha256"]:
+        raise ValueError(f"batch digest mismatch: {batch_id}")
+    batch = json.loads(raw)
+    if (
+        batch.get("batch_id") != batch_id
+        or batch.get("commander") != entry.get("commander")
+        or batch.get("lane") != entry.get("lane")
+    ):
+        raise QualificationBlockedError(f"sealed batch context mismatch: {batch_id}")
+    return rel, batch_path, batch
+
+
+def _verify_batch_clearance(
+    entry: Mapping[str, Any], clearance_path: Path, expected_sha256: str | None
+) -> None:
+    commander = entry.get("commander")
+    if commander not in CONTEXT_COMMANDERS:
+        raise QualificationBlockedError(f"invalid batch commander: {commander!r}")
+    lane = entry.get("lane")
+    if lane not in ("nonland", "land_lane"):
+        raise QualificationBlockedError(f"invalid batch qualification lane: {lane!r}")
+    verify_clearance(
+        clearance_path,
+        expected_sha256=expected_sha256,
+        required_lane="land_lane" if lane == "land_lane" else "nonland",
+        commander=commander,
+    )
+
+
 def dispatch_batch(
     queue_dir: Path,
     batch_id: str,
@@ -860,22 +867,8 @@ def dispatch_batch(
     if len(matches) != 1:
         raise ValueError(f"unknown batch_id: {batch_id}")
     entry = matches[0]
-    required_lane: Literal["nonland", "land_lane"] = (
-        "land_lane" if entry.get("lane") == "land_lane" else "nonland"
-    )
-    verify_clearance(
-        clearance_path,
-        expected_sha256=expected_clearance_sha256,
-        required_lane=required_lane,
-        commander=str(entry.get("commander") or ""),
-    )
-
-    rel = entry["path"]
-    batch_path = queue_dir / rel
-    actual_batch_sha = _sha256_file(batch_path)
-    if recorded.get(rel) != actual_batch_sha or actual_batch_sha != entry["sha256"]:
-        raise ValueError(f"batch digest mismatch before dispatch: {batch_id}")
-    batch = json.loads(batch_path.read_text(encoding="utf-8"))
+    _verify_batch_clearance(entry, clearance_path, expected_clearance_sha256)
+    rel, batch_path, batch = _load_batch_for_mutation(queue_dir, batch_id, entry, recorded)
     if (
         entry.get("status") != "blocked_qualification"
         or batch.get("status") != "blocked_qualification"
@@ -911,22 +904,8 @@ def record_batch_completion(
     if len(matches) != 1:
         raise ValueError(f"unknown batch_id: {batch_id}")
     entry = matches[0]
-    required_lane: Literal["nonland", "land_lane"] = (
-        "land_lane" if entry.get("lane") == "land_lane" else "nonland"
-    )
-    verify_clearance(
-        clearance_path,
-        expected_sha256=expected_clearance_sha256,
-        required_lane=required_lane,
-        commander=str(entry.get("commander") or ""),
-    )
-
-    rel = entry["path"]
-    batch_path = queue_dir / rel
-    actual_batch_sha = _sha256_file(batch_path)
-    if recorded.get(rel) != actual_batch_sha or actual_batch_sha != entry["sha256"]:
-        raise ValueError(f"batch digest mismatch before recording: {batch_id}")
-    batch = json.loads(batch_path.read_text(encoding="utf-8"))
+    _verify_batch_clearance(entry, clearance_path, expected_clearance_sha256)
+    rel, batch_path, batch = _load_batch_for_mutation(queue_dir, batch_id, entry, recorded)
     if entry.get("status") != "dispatched" or batch.get("status") != "dispatched":
         raise ValueError(
             f"invalid status transition for record_batch_completion {batch_id}: "
@@ -985,14 +964,18 @@ def _build_parser() -> argparse.ArgumentParser:
     p_dispatch.add_argument("--queue-dir", type=Path, required=True)
     p_dispatch.add_argument("--batch-id", required=True)
     p_dispatch.add_argument("--clearance", type=Path, required=True)
-    p_dispatch.add_argument("--clearance-sha256", default=None)
+    p_dispatch.add_argument(
+        "--clearance-sha256", required=True, help="SHA-256 supplied by the independent custodian"
+    )
 
     p_record = sub.add_parser("record")
     p_record.add_argument("--queue-dir", type=Path, required=True)
     p_record.add_argument("--batch-id", required=True)
     p_record.add_argument("--clearance", type=Path, required=True)
     p_record.add_argument("--result-sha256", required=True)
-    p_record.add_argument("--clearance-sha256", default=None)
+    p_record.add_argument(
+        "--clearance-sha256", required=True, help="SHA-256 supplied by the independent custodian"
+    )
 
     return parser
 

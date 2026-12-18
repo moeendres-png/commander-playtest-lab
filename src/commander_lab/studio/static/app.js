@@ -42,7 +42,7 @@ const state = {
   activePaired: null, pairedPollTimer: null, pairedHistory: [], pairedPreset: null, readinessAudit: null,
   view: "grid", tab: "list", shown: 120, sortKey: "freq", sortDir: -1, cohort: "all",
   subset: null, subsetNames: [], subsetWanted: null, strength: null, showTier: true, modalCardId: null, changeSeq: 0, savedSeq: 0, layers: null, diffDefault: null,
-  includeUnowned: false, relevantPool: false, ratingPlayers: 6, unownedSelection: null, superfriendsFilter: "", autoDeck: null,
+  includeUnowned: false, relevantPool: false, ratingPlayers: 6, confirmedRatingPlayers: null, unownedSelection: null, superfriendsFilter: "", autoDeck: null,
   cardTrend: null, cardTrendDays: 180, cardTrendBracket: "", cardTrendSource: "edhrec", cardTrendReq: null,
   playNotes: [], replaceCardHint: null,
   colors: new Set(), columns: new Set(["img", "name", "mana_cost", "type_line", "available", "freq", "edhrec"]),
@@ -206,7 +206,7 @@ const sortValue = (card, key) => {
   if (key === "playgroup") return card.playgroup && card.playgroup.live_inclusion_pct !== null ? card.playgroup.live_inclusion_pct : null;
   if (key === "synergy") return card.signals && card.signals.synergy ? card.signals.synergy.value : null;
   if (key === "strength") return usageIndex(state.strength && state.strength.map.get(card.card_id));
-  if (key === "rating_h") return card.rating_h !== undefined && card.rating_h !== null ? card.rating_h : null;
+  if (key === "rating_h") return ratingForCard(card)?.rating_h ?? null;
   if (key === "trend") return cardTrendSortValue(state.cardTrend, card.card_id);
   const value = card[key];
   return value === undefined ? null : value;
@@ -412,7 +412,14 @@ function usageLabel(item) {
   const index = usageIndex(item);
   return index === null ? buildCopy("unknown", "unbekannt") : buildNum(index, 1);
 }
+function ratingForCard(card) {
+  if (state.confirmedRatingPlayers !== state.ratingPlayers) return null;
+  // Card dialogs can hold objects from older requests across async mark/label saves.
+  return state.byId?.get(card.card_id) ?? null;
+}
 function ratingSummaryText(card) {
+  card = ratingForCard(card);
+  if (!card) return "";
   const p = [4, 5, 6, 7, 8].includes(state.ratingPlayers) ? state.ratingPlayers : 6;
   if (card.rating_status === "hold") return `HOLD (${p}P)`;
   if (card.rating_h == null) return "";
@@ -422,6 +429,8 @@ function ratingSummaryText(card) {
   return `${buildCopy("Working H", "Arbeitswert H")} ${card.rating_h}${deltaText}${note}`;
 }
 function ratingMark(card) {
+  card = ratingForCard(card);
+  if (!card) return null;
   if (card.rating_h == null && card.rating_status !== "hold") return null;
   const label = card.rating_status === "hold" ? "HOLD" : `H ${card.rating_h}` + (Number.isInteger(card.rating_scaling_delta) && card.rating_scaling_delta !== 0 ? ` (${card.rating_scaling_delta > 0 ? "+" + card.rating_scaling_delta : "−" + Math.abs(card.rating_scaling_delta)})` : "");
   return h("span", { class: "pill" }, label);
@@ -465,9 +474,11 @@ function cell(card, key) {
     return h("td", { class: "num" + (v === null ? " muted" : ""), title: buildCopy("This commander’s EDHREC synergy (stored signal)", "EDHREC-Synergie dieses Commanders (gespeichertes Signal)") }, v === null ? buildCopy("unknown", "unbekannt") : `${v > 0 ? "+" : ""}${StudioUI.num(100 * v, 0)} %`);
   }
   if (key === "rating_h") {
-    if (card.rating_status === "hold") return h("td", { class: "num muted" }, "HOLD");
-    if (card.rating_h == null) return h("td", { class: "num muted" }, "–");
-    return h("td", { class: "num", title: ratingSummaryText(card) }, card.rating_tier ? `${card.rating_tier} · ${card.rating_h}` : ratingSummaryText(card));
+    const rating = ratingForCard(card);
+    if (!rating) return h("td", { class: "num muted" }, "–");
+    if (rating.rating_status === "hold") return h("td", { class: "num muted" }, "HOLD");
+    if (rating.rating_h == null) return h("td", { class: "num muted" }, "–");
+    return h("td", { class: "num", title: ratingSummaryText(card) }, rating.rating_tier ? `${rating.rating_tier} · ${rating.rating_h}` : ratingSummaryText(card));
   }
   if (key === "strength") {
     if (!state.strength) return h("td", { class: "num muted", title: buildCopy("Sort by usage index to load it", "Zum Laden nach Nutzungsindex sortieren") }, "–");
@@ -4130,7 +4141,7 @@ async function openCard(card) {
     h("p", { class: "pre-line" }, card.text),
     card.roles.length ? h("p", {}, card.roles.map((role) => h("span", { class: "chip chip-static mr-1" }, roleName(role)))) : null,
     h("p", { class: "note" }, collectionNote(card) + `${buildCopy(" · Card data: ", " · Kartendaten: ")}${card.fact_source === "scryfall" ? "Scryfall" : buildCopy("your spreadsheet", "deine Tabelle")}` + (card.edhrec_rank ? `${buildCopy(" · EDHREC rank ", " · EDHREC-Rang ")}${buildNum(card.edhrec_rank, 0)}` : "") + (card.game_changer ? " · Game Changer" : "") + ` · Simulator: ${buildSimStatus(card.sim_status)}`),
-    (card.rating_h != null || card.rating_status === "hold") ? h("p", { class: "note" }, ratingSummaryText(card)) : null,
+    ratingSummaryText(card) ? h("p", { class: "note" }, ratingSummaryText(card)) : null,
     unownedReasonsText(card) ? h("p", { class: "note" }, buildCopy("Purchase selection: ", "Zukauf-Auswahl: "), card.selected_by.map((key) => h("span", { class: "chip chip-static mr-1" }, UNOWNED_REASON_LABELS[key] || key))) : null,
     allocationDetail(h, card),
     h("div", { class: "actions" },
@@ -4604,10 +4615,17 @@ function renderBracketBar() {
   );
 }
 function applyPool(pool) {
+  state.confirmedRatingPlayers = pool.rating_players === (state.ratingPlayers || 6)
+    ? pool.rating_players : null;
   const previous = state.byId || new Map();
   const nextById = new Map(pool.cards.map((card) => [card.card_id, card]));
   for (const id of state.list.keys()) {
-    if (!nextById.has(id) && previous.has(id)) nextById.set(id, previous.get(id));
+    if (!nextById.has(id) && previous.has(id)) {
+      // Preserve a draft card that dropped out of the pool, not its obsolete rating.
+      nextById.set(id, Object.fromEntries(
+        Object.entries(previous.get(id)).filter(([key]) => !key.startsWith("rating_"))
+      ));
+    }
   }
   state.pool = pool.cards; state.byId = nextById;
   state.roles = (pool.roles || []).sort((x, y) => roleName(x).localeCompare(roleName(y)));
@@ -5604,7 +5622,9 @@ function setupControls() {
       const nextPlayers = Number($("pool-players").value);
       if (![4, 5, 6, 7, 8].includes(nextPlayers) || nextPlayers === state.ratingPlayers) return;
       state.ratingPlayers = nextPlayers;
-      try { await loadPool(); renderAll(); } catch (error) { fail(error); }
+      state.confirmedRatingPlayers = null;
+      renderAll();
+      try { if (await loadPool()) renderAll(); } catch (error) { fail(error); }
     });
   }
   if ($("f-relevant-pool")) {

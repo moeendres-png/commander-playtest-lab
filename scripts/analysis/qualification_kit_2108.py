@@ -19,12 +19,14 @@ import argparse
 import hashlib
 import json
 import math
+import os
 import random
 import re
 import sys
 import tempfile
 from collections import Counter
 from collections.abc import Iterator, Mapping, Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
@@ -37,6 +39,7 @@ from commander_lab.studio import player_scaling, rating_release_gate
 
 SCHEMA_KIT_MANIFEST = "cpl.qualification_kit_manifest.v1"
 SCHEMA_CUSTODIAN_SEAL = "cpl.custodian_sealed_manifest.v1"
+SCHEMA_RUN1_EXCLUSIONS = "cpl.exposed_oracle_ids.v1"
 
 TRACK1_PANELS_REQUIRED: tuple[str, ...] = ("chulane_p1", "chulane_p2", "tam_p1", "tam_p2")
 TRACK1_PANEL_SIZE = 12
@@ -231,7 +234,7 @@ def _build_l4_synthetic_lands() -> tuple[dict[str, Any], ...]:
             "time_dependent",
             "Amber Silt Terraces",
             "Land",
-            "This land enters tapped during your first and second turns of the game.\n{T}: Add {R} or {G}.",
+            "This land enters tapped unless you have begun your third turn of the game.\n{T}: Add {R} or {G}.",
         ),
         (
             1,
@@ -351,7 +354,7 @@ def _build_l4_synthetic_lands() -> tuple[dict[str, Any], ...]:
     for idx, (panel_num, cls_label, name, type_line, text) in enumerate(specs, start=1):
         out.append(
             {
-                "synthetic_id": f"SYN-L4-{idx:02d}",
+                "synthetic_id": f"SYN-L4-{idx:02d}" + ("-R2" if idx in (8, 22) else ""),
                 "panel_number": panel_num,
                 "class_label": cls_label,
                 "name": name,
@@ -522,6 +525,123 @@ def _make_alias(prefix: str, rater: str, subject_id: str, seed: str) -> str:
     return f"{prefix}-{raw}"
 
 
+def _facts_sha256(facts: Mapping[str, Any]) -> str:
+    return _sha256_bytes(
+        json.dumps(facts, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    )
+
+
+_PACKET_TYPES = {
+    "track1_nonland": "nonland",
+    "track2_l2": "land_l2",
+    "track2_l4": "land_l4",
+    "track2_holdout": "land_holdout",
+}
+_FOLLOWUP_TEMPLATE = "option_a_followup_template.jsonl"
+
+
+def _packet_filename(track: str, suffix: str) -> str:
+    return f"rater_{suffix}_{_PACKET_TYPES[track]}_packet.jsonl"
+
+
+def _packet_rows(raw: bytes, filename: str) -> list[dict[str, Any]]:
+    rows = [_loads_strict(line) for line in raw.decode("utf-8").splitlines() if line.strip()]
+    if any(not isinstance(row, dict) for row in rows):
+        raise ValueError(f"STOP: blind packet has invalid rows: {filename}")
+    return rows
+
+
+def _packets_by_alias(raw: bytes, filename: str) -> dict[str, dict[str, Any]]:
+    result: dict[str, dict[str, Any]] = {}
+    for row in _packet_rows(raw, filename):
+        alias = row.get("alias_id")
+        if not isinstance(alias, str) or not alias or alias in result:
+            raise ValueError(f"STOP: blind packet has missing or duplicate aliases: {filename}")
+        result[alias] = row
+    return result
+
+
+def _l2_blind_payload(sc: Mapping[str, Any]) -> dict[str, Any]:
+    return {
+        "commander": "tam",
+        "category": sc["category"],
+        "name": sc["title"],
+        "type_line": sc["type_line"],
+        "oracle_text": sc["rules_spec"],
+        "anchor_players": 6,
+        "supported_players": [4, 5, 6, 7, 8],
+        "focus_players": [6, 7, 8],
+        "blind_redacted": True,
+        "no_brackets": True,
+    }
+
+
+def _l4_blind_payload(sl: Mapping[str, Any]) -> dict[str, Any]:
+    return {
+        "commander": "tam",
+        "panel_number": sl["panel_number"],
+        "stratum": sl["class_label"],
+        "name": sl["name"],
+        "type_line": sl["type_line"],
+        "oracle_text": sl["oracle_text"],
+        "anchor_players": 6,
+        "supported_players": [4, 5, 6, 7, 8],
+        "focus_players": [6, 7, 8],
+        "blind_redacted": True,
+        "no_brackets": True,
+    }
+
+
+def _verify_l4_revision(
+    sealed: Mapping[str, Any], records: list[dict[str, Any]], packets: Mapping[str, bytes]
+) -> None:
+    canonical = {row["synthetic_id"]: row for row in L4_SYNTHETIC_LANDS}
+    if {row.get("synthetic_id") for row in records} != canonical.keys():
+        raise ValueError(
+            "STOP: Track 2 L4 scenario revisions do not match; regenerate and reseal kit"
+        )
+    seed = sealed.get("seed")
+    if not isinstance(seed, str) or not seed:
+        raise ValueError("STOP: Track 2 L4 revision binding needs the original kit seed")
+
+    for suffix in ("a", "b"):
+        filename = _packet_filename("track2_l4", suffix)
+        expected: dict[str, dict[str, Any]] = {}
+        for record in records:
+            sid = record["synthetic_id"]
+            spec = canonical[sid]
+            alias = _make_alias(f"r{suffix}-l4", suffix.upper(), sid, seed)
+            if (
+                record.get(f"alias_{suffix}") != alias
+                or record.get("panel_number") != spec["panel_number"]
+                or record.get("stratum") != spec["class_label"]
+                or record.get("name") != spec["name"]
+                or record.get("commander") != "tam"
+            ):
+                raise ValueError(
+                    "STOP: Track 2 L4 sealed aliases or scenario metadata do not match"
+                )
+            expected[alias] = {"alias_id": alias, **_l4_blind_payload(spec)}
+        if filename not in packets:
+            raise ValueError(f"STOP: Track 2 L4 revision packet is not sealed: {filename}")
+        by_alias = _packets_by_alias(packets[filename], filename)
+        if _facts_sha256(by_alias) != _facts_sha256(expected):
+            raise ValueError(
+                f"STOP: Track 2 L4 revision packet differs from canonical rules: {filename}"
+            )
+
+
+def _followup_row(slot: int, record: Mapping[str, Any]) -> dict[str, Any]:
+    return {
+        "slot": slot,
+        **{
+            key: record[key]
+            for key in ("alias_a", "alias_b", "commander", "panel_number", "stratum")
+        },
+        "trigger_status": "PENDING_EXTERNAL_RUNS",
+    }
+
+
 def _write_shuffled_blind_packet(
     path: Path,
     rows: list[dict[str, Any]],
@@ -634,6 +754,17 @@ def _render_runbook_markdown(out_dir: Path, summary: Mapping[str, Any]) -> str:
                 "",
             ]
         )
+    if summary.get("qualification_run") == 2:
+        lines.extend(
+            [
+                "### Pflicht für Lauf 2 (nur Custodian)",
+                "Beim Bau und bei der Adjudikation zusätzlich:",
+                '`--qualification-run 2 --run1-exclusions "$PRIVATE_REGISTER" '
+                '--run1-exclusions-sha256 "$CUSTODIAN_PIN"`.',
+                "Pin separat beziehen, Register außerhalb des Kits halten. "
+                "Pin-Gleichheit ersetzt weder echte Vorab-Expositionsprüfung noch Isolation.",
+            ]
+        )
     return "\n".join(lines)
 
 
@@ -661,6 +792,93 @@ def _load_extra_exclude_ids(path: Path) -> set[str]:
             if tok and not tok.startswith("#"):
                 ids.append(tok)
     return set(ids)
+
+
+def _load_pinned_run1_exclusions(
+    path: Path | None, expected_sha256: str | None, *, kit_dir: Path
+) -> frozenset[str]:
+    """Bind the complete Run-1 register to a digest supplied independently by custody."""
+    if path is None or expected_sha256 is None:
+        raise ValueError(
+            "STOP: qualification Run 2 requires the private Run-1 register and its SHA-256 pin"
+        )
+    if not re.fullmatch(r"[a-f0-9]{64}", expected_sha256):
+        raise ValueError("STOP: invalid Run-1 exclusions SHA-256 pin")
+    if Path(os.path.abspath(path)).is_relative_to(
+        Path(os.path.abspath(kit_dir))
+    ) or path.resolve().is_relative_to(kit_dir.resolve()):
+        raise ValueError("STOP: keep the private Run-1 register outside the packet directory")
+    raw = path.read_bytes()
+    if _sha256_bytes(raw) != expected_sha256:
+        raise ValueError("STOP: Run-1 exclusions SHA-256 mismatch")
+
+    def unique_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        obj: dict[str, Any] = {}
+        for key, value in pairs:
+            if key in obj:
+                raise ValueError("STOP: duplicate Run-1 exclusions key")
+            obj[key] = value
+        return obj
+
+    register = json.loads(raw, object_pairs_hook=unique_keys)
+    if not isinstance(register, dict) or register.get("schema") != SCHEMA_RUN1_EXCLUSIONS:
+        raise ValueError("STOP: unexpected Run-1 exclusion register schema")
+    ids = register.get("oracle_ids")
+    # Documented Run 1 exposed 48 Nonlands and 15 real Holdout lands, even for an L3 retry.
+    expected = TRACK1_TOTAL_REQUIRED + TRACK2_HOLDOUT_REQUIRED
+    if not isinstance(ids, list) or len(ids) != expected:
+        raise ValueError(f"STOP: Run-1 register must contain all {expected} exposed Oracle IDs")
+    if not all(
+        isinstance(oid, str)
+        and re.fullmatch(r"[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}", oid)
+        for oid in ids
+    ):
+        raise ValueError("STOP: invalid Oracle ID in Run-1 exclusion register")
+    canonical_ids = frozenset(oid.casefold() for oid in ids)
+    if len(canonical_ids) != expected:
+        raise ValueError("STOP: duplicate Oracle ID in Run-1 exclusion register")
+    return canonical_ids
+
+
+def _check_run1_overlap(
+    records: Sequence[Mapping[str, Any]], excluded: frozenset[str]
+) -> dict[str, int]:
+    """Use actual sealed rows, not their previously reported zero-overlap counters."""
+    counts = {"track1_nonland": 0, "track2_holdout": 0}
+    for record in records:
+        track = record.get("track")
+        if track in counts:
+            oid = record.get("oracle_id")
+            if not isinstance(oid, str) or not oid:
+                raise ValueError("STOP: missing Oracle ID in sealed real qualification row")
+            counts[track] += int(oid.casefold() in excluded)
+    if any(counts.values()):
+        raise ValueError(
+            "STOP: Run-1 exposure overlap: "
+            f"{counts['track1_nonland']} nonlands, {counts['track2_holdout']} holdouts"
+        )
+    return counts
+
+
+def _verify_run2_real_alias_bindings(sealed: Mapping[str, Any]) -> None:
+    seed = sealed.get("seed")
+    if not isinstance(seed, str) or not seed:
+        raise ValueError("STOP: qualification Run 2 sealed kit requires a seed")
+    tracks = {"track1_nonland": "nl", "track2_holdout": "ho"}
+    seen: set[str] = set()
+    for row in sealed["records"]:
+        tag = tracks.get(row.get("track"))
+        if tag is None:
+            continue
+        oid = row.get("oracle_id")
+        if not isinstance(oid, str) or not oid or oid.casefold() in seen:
+            raise ValueError("STOP: missing or duplicate Oracle ID in sealed Run-2 real rows")
+        seen.add(oid.casefold())
+        if any(
+            row.get(f"alias_{suffix}") != _make_alias(f"r{suffix}-{tag}", suffix.upper(), oid, seed)
+            for suffix in ("a", "b")
+        ):
+            raise ValueError("STOP: sealed Run-2 aliases do not match the real-card rows")
 
 
 def _render_rater_prompt_markdown(
@@ -763,11 +981,27 @@ def build_kit(
     verify_wheel_sha: bool = True,
     comparison_studio_dir: Path | None = None,
     extra_exclude_ids: Sequence[str] = (),
+    qualification_run: Literal[1, 2] = 1,
+    run1_exclusions: Path | None = None,
+    run1_exclusions_sha256: str | None = None,
     seed: str = "cpl-2108-kit-20261217",
     kit_scope: Literal["full", "nonland_only_l3"] = rating_release_gate.SCOPE_FULL,
     min_holdout_lands: int = TRACK2_HOLDOUT_REQUIRED,
 ) -> dict[str, Any]:
     """Generate SHA-256-sealed external qualification packets with 0 exposure overlap."""
+    if type(qualification_run) is not int or qualification_run not in (1, 2):
+        raise ValueError("STOP: invalid qualification run")
+    pinned_run1 = frozenset()
+    if qualification_run == 2:
+        if out_dir.is_symlink() or (
+            out_dir.exists() and (not out_dir.is_dir() or any(out_dir.iterdir()))
+        ):
+            raise ValueError("STOP: qualification Run 2 needs a new or empty kit directory")
+        pinned_run1 = _load_pinned_run1_exclusions(
+            run1_exclusions, run1_exclusions_sha256, kit_dir=out_dir
+        )
+    elif run1_exclusions is not None or run1_exclusions_sha256 is not None:
+        raise ValueError("STOP: Run-1 register options require qualification Run 2")
     if kit_scope not in VALID_KIT_SCOPES:
         raise ValueError(f"unsupported kit_scope {kit_scope!r}")
     if kit_scope == rating_release_gate.SCOPE_FULL and min_holdout_lands != TRACK2_HOLDOUT_REQUIRED:
@@ -783,7 +1017,9 @@ def build_kit(
         verify_wheel_sha=verify_wheel_sha,
         oracle_cards=oracle_cards,
     )
-    extra_excl_set = {str(oid).strip() for oid in extra_exclude_ids if str(oid).strip()}
+    extra_excl_set = {
+        str(oid).strip() for oid in extra_exclude_ids if str(oid).strip()
+    } | pinned_run1
     excluded_ids = set(exposures.all_ids) | {qr.CARPET_OF_FLOWERS_OID} | extra_excl_set
 
     def _select_commander_nonlands(
@@ -802,7 +1038,7 @@ def build_kit(
         all_candidates: list[dict[str, Any]] = []
         for row in rows:
             oid = str(row["oracle_id"])
-            if oid in excluded_ids or oid in already_taken:
+            if oid in excluded_ids or oid.casefold() in pinned_run1 or oid in already_taken:
                 continue
             card = oracle_cards.get(oid)
             if card is None:
@@ -861,9 +1097,15 @@ def build_kit(
             key=lambda r: (str(r.get("name") or ""), str(r.get("oracle_id") or "")),
         )
         tam_holdout_lands: list[dict[str, Any]] = []
+        seen_run2_holdout: set[str] = set()
         for row in tam_rows:
             oid = str(row["oracle_id"])
-            if oid in excluded_ids or oid in taken_nonlands:
+            if (
+                oid in excluded_ids
+                or oid.casefold() in pinned_run1
+                or oid in taken_nonlands
+                or (qualification_run == 2 and oid.casefold() in seen_run2_holdout)
+            ):
                 continue
             card = oracle_cards.get(oid)
             if card is None:
@@ -874,6 +1116,7 @@ def build_kit(
                 continue
             if "basic" in re.split(r"[^a-z]+", type_line.casefold()):
                 continue
+            seen_run2_holdout.add(oid.casefold())
             tam_holdout_lands.append({"row": row, "card": card})
         if len(tam_holdout_lands) < TRACK2_HOLDOUT_REQUIRED:
             raise ValueError(
@@ -881,6 +1124,25 @@ def build_kit(
                 f"found {len(tam_holdout_lands)}"
             )
         selected_holdout = tam_holdout_lands[:TRACK2_HOLDOUT_REQUIRED]
+
+    run2_metadata: dict[str, Any] = {}
+    if qualification_run == 2:
+        selected_records = [
+            {"track": track, "oracle_id": entry["row"]["oracle_id"]}
+            for track, selection in (
+                ("track1_nonland", all_nonlands),
+                ("track2_holdout", selected_holdout),
+            )
+            for entry in selection
+        ]
+        seen_real = {str(record["oracle_id"]).casefold() for record in selected_records}
+        if len(seen_real) != len(selected_records):
+            raise ValueError("STOP: duplicate Oracle ID in Run-2 selection")
+        run2_metadata = {
+            "qualification_run": 2,
+            "run1_exclusions_sha256": run1_exclusions_sha256,
+            "run1_overlap_by_track": _check_run1_overlap(selected_records, pinned_run1),
+        }
 
     out_dir.mkdir(parents=True, exist_ok=True)
     sealed_records: list[dict[str, Any]] = []
@@ -901,37 +1163,23 @@ def build_kit(
             stratum=stratum,
             panel_number=panel_num,
         )
-        facts_sha = _sha256_bytes(
-            json.dumps(facts, sort_keys=True, separators=(",", ":")).encode("utf-8")
-        )
         alias_a = _make_alias("ra-nl", "A", oid, seed)
         alias_b = _make_alias("rb-nl", "B", oid, seed)
         nonland_a_rows.append({"alias_id": alias_a, **facts})
         nonland_b_rows.append({"alias_id": alias_b, **facts})
-        followup_template_rows.append(
-            {
-                "slot": idx,
-                "alias_a": alias_a,
-                "alias_b": alias_b,
-                "commander": commander,
-                "panel_number": panel_num,
-                "stratum": stratum,
-                "trigger_status": "PENDING_EXTERNAL_RUNS",
-            }
-        )
-        sealed_records.append(
-            {
-                "track": "track1_nonland",
-                "oracle_id": oid,
-                "name": facts["name"],
-                "commander": commander,
-                "panel_number": panel_num,
-                "stratum": stratum,
-                "facts_sha256": facts_sha,
-                "alias_a": alias_a,
-                "alias_b": alias_b,
-            }
-        )
+        sealed_record = {
+            "track": "track1_nonland",
+            "oracle_id": oid,
+            "name": facts["name"],
+            "commander": commander,
+            "panel_number": panel_num,
+            "stratum": stratum,
+            "facts_sha256": _facts_sha256(facts),
+            "alias_a": alias_a,
+            "alias_b": alias_b,
+        }
+        sealed_records.append(sealed_record)
+        followup_template_rows.append(_followup_row(idx, sealed_record))
 
     packet_hashes: dict[str, str] = {}
     _, packet_hashes["rater_a_nonland_packet.jsonl"] = _write_shuffled_blind_packet(
@@ -942,12 +1190,10 @@ def build_kit(
     )
 
     track2_filenames = (
-        "rater_a_land_l2_packet.jsonl",
-        "rater_b_land_l2_packet.jsonl",
-        "rater_a_land_l4_packet.jsonl",
-        "rater_b_land_l4_packet.jsonl",
-        "rater_a_land_holdout_packet.jsonl",
-        "rater_b_land_holdout_packet.jsonl",
+        _packet_filename(track, suffix)
+        for track in _PACKET_TYPES
+        if track != "track1_nonland"
+        for suffix in ("a", "b")
     )
     if include_track2:
         # Track 2 L2 scenarios
@@ -957,18 +1203,7 @@ def build_kit(
             sid = str(sc["scenario_id"])
             alias_a = _make_alias("ra-l2", "A", sid, seed)
             alias_b = _make_alias("rb-l2", "B", sid, seed)
-            public_sc = {
-                "commander": "tam",
-                "category": sc["category"],
-                "name": sc["title"],
-                "type_line": sc["type_line"],
-                "oracle_text": sc["rules_spec"],
-                "anchor_players": 6,
-                "supported_players": [4, 5, 6, 7, 8],
-                "focus_players": [6, 7, 8],
-                "blind_redacted": True,
-                "no_brackets": True,
-            }
+            public_sc = _l2_blind_payload(sc)
             l2_a_rows.append({"alias_id": alias_a, **public_sc})
             l2_b_rows.append({"alias_id": alias_b, **public_sc})
             sealed_records.append(
@@ -993,19 +1228,7 @@ def build_kit(
             sid = str(sl["synthetic_id"])
             alias_a = _make_alias("ra-l4", "A", sid, seed)
             alias_b = _make_alias("rb-l4", "B", sid, seed)
-            public_sl = {
-                "commander": "tam",
-                "panel_number": sl["panel_number"],
-                "stratum": sl["class_label"],
-                "name": sl["name"],
-                "type_line": sl["type_line"],
-                "oracle_text": sl["oracle_text"],
-                "anchor_players": 6,
-                "supported_players": [4, 5, 6, 7, 8],
-                "focus_players": [6, 7, 8],
-                "blind_redacted": True,
-                "no_brackets": True,
-            }
+            public_sl = _l4_blind_payload(sl)
             l4_a_rows.append({"alias_id": alias_a, **public_sl})
             l4_b_rows.append({"alias_id": alias_b, **public_sl})
             sealed_records.append(
@@ -1043,6 +1266,7 @@ def build_kit(
                     "oracle_id": oid,
                     "name": facts["name"],
                     "commander": "tam",
+                    "facts_sha256": _facts_sha256(facts),
                     "alias_a": alias_a,
                     "alias_b": alias_b,
                 }
@@ -1075,8 +1299,8 @@ def build_kit(
     followup_txt = (
         "\n".join(json.dumps(r, ensure_ascii=False) for r in followup_template_rows) + "\n"
     )
-    _atomic_write_text(out_dir / "option_a_followup_template.jsonl", followup_txt)
-    packet_hashes["option_a_followup_template.jsonl"] = _sha256_bytes(followup_txt.encode("utf-8"))
+    _atomic_write_text(out_dir / _FOLLOWUP_TEMPLATE, followup_txt)
+    packet_hashes[_FOLLOWUP_TEMPLATE] = _sha256_bytes(followup_txt.encode("utf-8"))
 
     # Verify zero overlap between picked real oracle_ids and exposed/quarantine IDs
     real_picked_oids = {
@@ -1088,6 +1312,7 @@ def build_kit(
 
     summary: dict[str, Any] = {
         "schema": SCHEMA_KIT_MANIFEST,
+        **run2_metadata,
         "generated_at_utc": datetime.now(UTC).isoformat(),
         "kit_scope": kit_scope,
         "track2_included": include_track2,
@@ -1109,6 +1334,7 @@ def build_kit(
 
     sealed_manifest = {
         "schema": SCHEMA_CUSTODIAN_SEAL,
+        **run2_metadata,
         "generated_at_utc": summary["generated_at_utc"],
         "seed": seed,
         "kit_scope": kit_scope,
@@ -1141,6 +1367,9 @@ def build_kit(
             "family IDs only after independent blind execution."
         ),
     }
+    if qualification_run == 2:
+        attest_template["run1_exclusions_sha256"] = run1_exclusions_sha256
+        attest_template["run2_kit_manifest_sha256"] = "PIN_CURRENT_MANIFEST_SHA256_AFTER_SEALING"
     attest_txt = json.dumps(attest_template, indent=2, ensure_ascii=False) + "\n"
     _atomic_write_text(out_dir / "custodian_attestation_template.json", attest_txt)
 
@@ -1172,29 +1401,158 @@ def build_kit(
     return summary
 
 
-def _verify_kit_manifest(kit_dir: Path) -> dict[str, Any]:
+@dataclass(frozen=True)
+class _KitSnapshot:
+    sealed: dict[str, Any]
+    manifest_sha256: str
+    packets: dict[str, bytes]
+
+
+def _verify_run2_packet_crosswalk(
+    kit_dir: Path, snapshot: _KitSnapshot, files: Mapping[str, bytes]
+) -> None:
+    sealed = snapshot.sealed
+    scope = sealed.get("kit_scope")
+    if not isinstance(scope, str) or scope not in VALID_KIT_SCOPES:
+        raise ValueError("STOP: unknown Run-2 kit scope")
+    include_track2 = scope == rating_release_gate.SCOPE_FULL
+    if sealed.get("track2_included") is not include_track2 or sealed.get("track2_commander") != (
+        "tam" if include_track2 else None
+    ):
+        raise ValueError("STOP: Run-2 kit scope and Track 2 metadata disagree")
+    tracks = tuple(_PACKET_TYPES) if include_track2 else ("track1_nonland",)
+    expected_blind = {_packet_filename(track, suffix) for track in tracks for suffix in ("a", "b")}
+    expected_packets = expected_blind | {_FOLLOWUP_TEMPLATE}
+    actual_blind = {
+        p.name
+        for p in kit_dir.iterdir()
+        if re.fullmatch(r"rater_.*_packet\.jsonl", p.name, flags=re.IGNORECASE)
+    }
+    if (
+        set(snapshot.packets) != expected_packets
+        or {name for name in files if name.casefold().endswith(".jsonl")} != expected_packets
+        or actual_blind != expected_blind
+    ):
+        raise ValueError(
+            "STOP: Run-2 packet inventory does not match the sealed scope and families"
+        )
+
+    records = sealed.get("records")
+    if not isinstance(records, list) or any(
+        not isinstance(row, dict) or row.get("track") not in tracks for row in records
+    ):
+        raise ValueError("STOP: Run-2 crosswalk contains invalid or out-of-scope tracks")
+    by_track = {track: [row for row in records if row["track"] == track] for track in tracks}
+    seed = sealed.get("seed")
+    if not isinstance(seed, str) or not seed:
+        raise ValueError("STOP: qualification Run 2 sealed kit requires a seed")
+    by_l2_id = {row["scenario_id"]: row for row in L2_SCENARIOS}
+    if include_track2 and (
+        len(by_track["track2_l2"]) != len(by_l2_id)
+        or {row.get("scenario_id") for row in by_track["track2_l2"]} != by_l2_id.keys()
+    ):
+        raise ValueError("STOP: Run-2 L2 scenario crosswalk differs from canonical scenarios")
+
+    for track in tracks:
+        track_records = by_track[track]
+        if track == "track2_l4":
+            # The existing L4 adjudication gate consumes the same verified packet bytes below.
+            if len(track_records) != TRACK2_L4_TOTAL_REQUIRED:
+                raise ValueError("STOP: Track 2 L4 panel incomplete in the Run-2 crosswalk")
+            _verify_l4_revision(sealed, track_records, snapshot.packets)
+            continue
+        for suffix in ("a", "b"):
+            filename = _packet_filename(track, suffix)
+            rows = _packets_by_alias(snapshot.packets[filename], filename)
+            aliases = [record.get(f"alias_{suffix}") for record in track_records]
+            if (
+                any(not isinstance(alias, str) or not alias for alias in aliases)
+                or set(aliases) != rows.keys()
+                or len(aliases) != len(rows)
+            ):
+                raise ValueError(
+                    f"STOP: Run-2 blind packet aliases differ from crosswalk: {filename}"
+                )
+            for record in track_records:
+                alias = record[f"alias_{suffix}"]
+                facts = {key: value for key, value in rows[alias].items() if key != "alias_id"}
+                if track == "track2_l2":
+                    sid = record["scenario_id"]
+                    scenario = by_l2_id[sid]
+                    expected = _l2_blind_payload(scenario)
+                    reference = {
+                        "name": scenario["title"],
+                        "commander": "tam",
+                        **{
+                            key: scenario[key]
+                            for key in ("category", "min_h", "max_h", "expected_direction")
+                        },
+                    }
+                    metadata = {key: record.get(key) for key in reference}
+                    matches = (
+                        alias == _make_alias(f"r{suffix}-l2", suffix.upper(), sid, seed)
+                        and _facts_sha256(facts) == _facts_sha256(expected)
+                        and _facts_sha256(metadata) == _facts_sha256(reference)
+                    )
+                else:
+                    keys = ("name", "commander", "panel_number", "stratum")
+                    reference = {key: record.get(key) for key in keys}
+                    if track == "track2_holdout":
+                        reference.update(panel_number=1, stratum="real_holdout_land")
+                    metadata = {key: facts.get(key) for key in keys}
+                    matches = _facts_sha256(facts) == record.get("facts_sha256") and _facts_sha256(
+                        metadata
+                    ) == _facts_sha256(reference)
+                if not matches:
+                    raise ValueError(
+                        f"STOP: Run-2 blind packet facts differ from crosswalk: {filename}"
+                    )
+
+    followup = _packet_rows(snapshot.packets[_FOLLOWUP_TEMPLATE], _FOLLOWUP_TEMPLATE)
+    expected_followup = [
+        _followup_row(idx, row) for idx, row in enumerate(by_track["track1_nonland"], start=1)
+    ]
+    if _facts_sha256({"rows": followup}) != _facts_sha256({"rows": expected_followup}):
+        raise ValueError("STOP: Run-2 Option-A follow-up template differs from nonland crosswalk")
+
+
+def _verify_kit_snapshot(kit_dir: Path) -> _KitSnapshot:
     sums_path = kit_dir / "MANIFEST.sha256"
-    sealed_path = kit_dir / "custodian_sealed_manifest.json"
-    if not sums_path.is_file() or not sealed_path.is_file():
+    sealed_name = "custodian_sealed_manifest.json"
+    if not sums_path.is_file() or not (kit_dir / sealed_name).is_file():
         raise ValueError(f"missing MANIFEST.sha256 or custodian_sealed_manifest.json in {kit_dir}")
+    manifest_bytes = sums_path.read_bytes()
     sums: dict[str, str] = {}
-    for line in sums_path.read_text(encoding="utf-8").splitlines():
+    for line in manifest_bytes.decode("utf-8").splitlines():
         stripped = line.strip()
         if not stripped:
             continue
-        digest, rel = stripped.split("  ", 1)
+        digest, separator, rel = stripped.partition("  ")
+        if (
+            not separator
+            or not re.fullmatch(r"[a-f0-9]{64}", digest)
+            or not rel
+            or rel in {".", "..", sums_path.name}
+            or "/" in rel
+            or "\\" in rel
+            or rel in sums
+        ):
+            raise ValueError("STOP: invalid or duplicate kit manifest entry")
         sums[rel] = digest
-    if "custodian_sealed_manifest.json" not in sums:
+    if sealed_name not in sums:
         raise ValueError("custodian_sealed_manifest.json not sealed in MANIFEST.sha256")
+    files: dict[str, bytes] = {}
     for rel, expected in sums.items():
         target = kit_dir / rel
         if not target.is_file():
             raise ValueError(f"missing sealed kit file: {rel}")
-        actual = _sha256_file(target)
+        raw = target.read_bytes()
+        actual = _sha256_bytes(raw)
         if actual != expected:
             raise ValueError(f"sha256 mismatch for kit file {rel}: {actual} != {expected}")
-    sealed = _loads_strict(sealed_path.read_text(encoding="utf-8"))
-    if sealed.get("schema") != SCHEMA_CUSTODIAN_SEAL:
+        files[rel] = raw
+    sealed = _loads_strict(files[sealed_name].decode("utf-8"))
+    if not isinstance(sealed, dict) or sealed.get("schema") != SCHEMA_CUSTODIAN_SEAL:
         raise ValueError("unexpected custodian_sealed_manifest schema")
     if sealed.get("overlap_with_exposed") != 0:
         raise ValueError("sealed manifest must prove overlap_with_exposed == 0")
@@ -1208,10 +1566,17 @@ def _verify_kit_manifest(kit_dir: Path) -> dict[str, Any]:
             raise ValueError(
                 f"packet hash mismatch between MANIFEST.sha256 and sealed manifest for {rel}"
             )
-        target = kit_dir / rel
-        if not target.is_file() or _sha256_file(target) != expected_packet_hash:
-            raise ValueError(f"packet file integrity check failed: {rel}")
-    return dict(sealed)
+    snapshot = _KitSnapshot(
+        sealed, _sha256_bytes(manifest_bytes), {name: files[name] for name in packet_hashes}
+    )
+    if sealed.get("qualification_run") == 2:
+        _verify_run2_packet_crosswalk(kit_dir, snapshot, files)
+    return snapshot
+
+
+def _verify_kit_manifest(kit_dir: Path) -> dict[str, Any]:
+    """Read the verified crosswalk; a readable legacy manifest is not a Run-2 receipt."""
+    return _verify_kit_snapshot(kit_dir).sealed
 
 
 def _validate_response_map(
@@ -1339,11 +1704,42 @@ def adjudicate(
     holdout_a_responses: Path | None = None,
     holdout_b_responses: Path | None = None,
     out_dataset: Path | None = None,
+    qualification_run: Literal[1, 2] | None = None,
+    run1_exclusions: Path | None = None,
+    run1_exclusions_sha256: str | None = None,
 ) -> dict[str, Any]:
     """Fail-closed verifier and receipt generator for external qualification runs."""
     if deck not in ("chulane", "tam"):
         raise ValueError(f"unsupported deck {deck!r}")
-    sealed = _verify_kit_manifest(kit_dir)
+    kit = _verify_kit_snapshot(kit_dir)
+    sealed = kit.sealed
+    sealed_run = sealed.get("qualification_run", 1)
+    if type(sealed_run) is not int or sealed_run not in (1, 2):
+        raise ValueError("STOP: invalid sealed qualification run")
+    if qualification_run is not None and (
+        type(qualification_run) is not int or qualification_run != sealed_run
+    ):
+        raise ValueError("STOP: requested qualification run does not match the sealed kit")
+    run2_metadata: dict[str, Any] = {}
+    if sealed_run == 2:
+        pinned_run1 = _load_pinned_run1_exclusions(
+            run1_exclusions, run1_exclusions_sha256, kit_dir=kit_dir
+        )
+        if sealed.get("run1_exclusions_sha256") != run1_exclusions_sha256:
+            raise ValueError(
+                "STOP: sealed Run-1 exclusions SHA-256 does not match the supplied pin"
+            )
+        overlap = _check_run1_overlap(sealed["records"], pinned_run1)
+        _verify_run2_real_alias_bindings(sealed)
+        if sealed.get("run1_overlap_by_track") != overlap:
+            raise ValueError("STOP: Run-1 overlap counters do not match the sealed records")
+        run2_metadata = {
+            "qualification_run": 2,
+            "run1_exclusions_sha256": run1_exclusions_sha256,
+            "run1_overlap_by_track": overlap,
+        }
+    elif run1_exclusions is not None or run1_exclusions_sha256 is not None:
+        raise ValueError("STOP: Run-1 register options require a sealed qualification Run 2")
 
     att_bytes = custodian_attestation.read_bytes()
     att_sha = _sha256_bytes(att_bytes)
@@ -1360,6 +1756,15 @@ def adjudicate(
         )
     if att.get("c3_c4_counted_as_fresh") is not False:
         raise ValueError("STOP: c3_c4_counted_as_fresh must be strictly False")
+    if sealed_run == 2:
+        if att.get("run1_exclusions_sha256") != run1_exclusions_sha256:
+            raise ValueError(
+                "STOP: custodian attestation must bind the same Run-1 exclusions SHA-256"
+            )
+        if att.get("run2_kit_manifest_sha256") != kit.manifest_sha256:
+            raise ValueError(
+                "STOP: custodian attestation must bind the sealed Run-2 kit manifest SHA-256"
+            )
     fam_a = att.get("family_a_id")
     fam_b = att.get("family_b_id")
     if (
@@ -1537,6 +1942,8 @@ def adjudicate(
                 f"STOP: Track 2 L4 panel incomplete: expected 2x{TRACK2_L4_PANEL_SIZE}="
                 f"{TRACK2_L4_TOTAL_REQUIRED} lands, got {dict(l4_totals)}"
             )
+        if sealed_run != 2:
+            _verify_l4_revision(sealed, l4_recs, kit.packets)
         l4_a = _validate_response_map(
             l4_a_responses, {r["alias_a"] for r in l4_recs}, label="track2_l4_rater_a"
         )
@@ -1632,6 +2039,7 @@ def adjudicate(
 
     receipt: dict[str, Any] = {
         "schema": rating_release_gate.RECEIPT_SCHEMA,
+        **run2_metadata,
         "generated_at_utc": datetime.now(UTC).isoformat(),
         "deck": deck,
         "bracket_scoring_removed": True,
@@ -1648,7 +2056,7 @@ def adjudicate(
         "family_a_id": fam_a,
         "family_b_id": fam_b,
         "dataset_sha256": dataset_sha,
-        "manifest_sha256": _sha256_file(kit_dir / "MANIFEST.sha256"),
+        "manifest_sha256": kit.manifest_sha256,
         "custodian_attestation_sha256": att_sha,
         "family_a_attestation_sha256": _sha256_file(rater_a_responses),
         "family_b_attestation_sha256": _sha256_file(rater_b_responses),
@@ -1713,6 +2121,13 @@ def _build_parser() -> argparse.ArgumentParser:
     p_adj.add_argument("--l4-b", type=Path, default=None)
     p_adj.add_argument("--holdout-a", type=Path, default=None)
     p_adj.add_argument("--holdout-b", type=Path, default=None)
+    for subparser, default_run in ((p_build, 1), (p_adj, None)):
+        subparser.add_argument("--qualification-run", type=int, choices=(1, 2), default=default_run)
+        subparser.add_argument("--run1-exclusions", type=Path)
+        subparser.add_argument(
+            "--run1-exclusions-sha256",
+            help="Expected private Run-1 register SHA-256 from the independent custodian.",
+        )
     return parser
 
 
@@ -1731,6 +2146,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             tam51_zip=args.tam51_zip,
             verify_wheel_sha=not args.no_verify_wheel_sha,
             extra_exclude_ids=sorted(extra_exclude_ids),
+            qualification_run=args.qualification_run,
+            run1_exclusions=args.run1_exclusions,
+            run1_exclusions_sha256=args.run1_exclusions_sha256,
             seed=args.seed,
             kit_scope=args.scope,
         )
@@ -1752,6 +2170,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             l4_b_responses=args.l4_b,
             holdout_a_responses=args.holdout_a,
             holdout_b_responses=args.holdout_b,
+            qualification_run=args.qualification_run,
+            run1_exclusions=args.run1_exclusions,
+            run1_exclusions_sha256=args.run1_exclusions_sha256,
         )
         print(json.dumps(receipt, indent=2))
         return 0
