@@ -127,6 +127,15 @@ def test_default_release_gate_is_stop_and_rejects_incomplete_or_bracketed_receip
     wrong_cmd = _passing_receipt(deck="tam")
     assert gate.evaluate_release_gate("chulane", 6, receipt=wrong_cmd)["release_status"] == "STOP"
 
+    # Cross-commander Track 2 land evidence (TAM land pass applied to Chulane) fails closed
+    tam_land_on_chulane = _passing_receipt(deck="chulane")
+    tam_land_on_chulane["land_evidence_commander"] = "tam"
+    tam_land_on_chulane["track2_land_summary"] = {"commander": "tam", "status": "PASS"}
+    cross_eval = gate.evaluate_release_gate("chulane", 6, receipt=tam_land_on_chulane)
+    assert cross_eval["release_status"] == "STOP"
+    assert cross_eval["land_sf_tiers_enabled"] is False
+    assert "land_evidence_commander_mismatch" in cross_eval["blocking_gates"]
+
 
 def test_production_import_derives_4_8p_scaling_and_rejects_tamper(tmp_path: Path) -> None:
     data_dir = tmp_path / "studio_data"

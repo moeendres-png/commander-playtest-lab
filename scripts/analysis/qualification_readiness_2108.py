@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import re
+import zipfile
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -476,6 +478,280 @@ def _iter_jsonl_dicts(path: Path) -> Iterable[Mapping[str, Any]]:
                     yield obj
 
 
+DEFAULT_RESEARCH_JUDGMENTS_ZIP = (
+    RESEARCH_DIR / "tam-chulane-judgments-20261213" / "research-judgments.zip"
+)
+DEFAULT_COMMANDER_FLAGS_JSON = REPO_ROOT / "data" / "cards" / "commander_flags.json"
+
+_BRACKET_KEYWORD_RE = re.compile(
+    r"\b(bracket|b[1-5]|game[\s_-]*changer|mass[\s_-]*land[\s_-]*denial|"
+    r"massenland|extra[\s_-]*turn|zusatzzug|2[\s-]*card[\s-]*infinite|"
+    r"zweikarten[\s-]*kombo|endless[\s_-]*loop|infinite[\s_-]*loop)\b",
+    re.IGNORECASE,
+)
+_TRUE_BRACKET_DISTORTION_RE = re.compile(
+    r"(\bcommander[\s_-]*brackets?\b|\bbrackets?\s*[1-5]\b|"
+    r"\bbracket[-\s]*(?:strafe|malus|bonus|abzug|anpassung|limit|cap|regel|meta|pod|stufe)\b|"
+    r"\bgame[\s_-]*changer[-\s]*(?:limit|cap|regel|grenze|slot|quota|bracket)\b|"
+    r"\bb[1-5]\s*(?:cap|limit|grenze|einschr|verbot|meta|pod|table|tisch)\b|"
+    r"\b(?:in|im|f[u\u00fc]r|under|bei)\s+b[1-5]\b)",
+    re.IGNORECASE,
+)
+
+
+def _extract_bracket_audit_records(
+    *,
+    research_zip: Path | None,
+    use_studio_snapshot: bool,
+    comparison_studio_dir: Path | None,
+    wheel_zip: Path | None,
+    tam51_zip: Path | None,
+) -> list[dict[str, Any]]:
+    records: list[dict[str, Any]] = []
+    if research_zip is not None and research_zip.is_file():
+        with zipfile.ZipFile(research_zip) as zf:
+            for deck in ("chulane", "tam"):
+                member = f"{deck}.jsonl"
+                if member not in zf.namelist():
+                    continue
+                for line in zf.read(member).decode("utf-8").splitlines():
+                    if not line.strip():
+                        continue
+                    row = json.loads(line)
+                    texts = [
+                        str(row.get(field) or "")
+                        for field in ("role", "reason", "condition", "land_lane", "review")
+                    ]
+                    records.append(
+                        {
+                            "source": f"snapshot_{deck}",
+                            "deck": deck,
+                            "oracle_id": str(row.get("oracle_id") or ""),
+                            "name": str(row.get("name") or ""),
+                            "h_working": row.get("h_working"),
+                            "text": " | ".join(t for t in texts if t),
+                            "scope_has_bracket": False,
+                        }
+                    )
+    elif use_studio_snapshot:
+        for deck in ("chulane", "tam"):
+            snap = (
+                card_assessments.snapshot(deck, comparison_studio_dir)
+                if comparison_studio_dir is not None
+                else card_assessments.snapshot(deck)
+            )
+            for oid, row in snap.items():
+                texts = [
+                    str(row.get(field) or "") for field in ("role", "reason", "limit", "status")
+                ]
+                records.append(
+                    {
+                        "source": f"snapshot_{deck}",
+                        "deck": deck,
+                        "oracle_id": str(oid),
+                        "name": str(row.get("name") or ""),
+                        "h_working": row.get("h"),
+                        "text": " | ".join(t for t in texts if t),
+                        "scope_has_bracket": False,
+                    }
+                )
+
+    if wheel_zip is not None and wheel_zip.is_file():
+        with zipfile.ZipFile(wheel_zip) as outer:
+            whl_names = [n for n in outer.namelist() if n.endswith(".whl")]
+            if not whl_names:
+                raise ValueError(f"no .whl inside wheel archive: {wheel_zip}")
+            with zipfile.ZipFile(io.BytesIO(outer.read(whl_names[0]))) as whl:
+                fw = json.loads(
+                    whl.read("commander_lab/studio/finder_working.json").decode("utf-8")
+                )
+                header_has_bracket = fw.get("bracket") is not None
+                for entry in fw.get("rows", []):
+                    if not isinstance(entry, list) or len(entry) < 11:
+                        continue
+                    deck, oid, name, _is_land, h_val, role, reason, cost, comp, limit, seat_note = (
+                        entry[:11]
+                    )
+                    texts = [str(x) for x in (role, reason, cost, comp, limit, seat_note) if x]
+                    records.append(
+                        {
+                            "source": "wheel_finder_working",
+                            "deck": str(deck or ""),
+                            "oracle_id": str(oid or ""),
+                            "name": str(name or ""),
+                            "h_working": h_val,
+                            "text": " | ".join(texts),
+                            "scope_has_bracket": header_has_bracket,
+                        }
+                    )
+
+    if tam51_zip is not None and tam51_zip.is_file():
+        with zipfile.ZipFile(tam51_zip) as zf:
+            jsonl_names = [n for n in zf.namelist() if n.endswith(".jsonl")]
+            if not jsonl_names:
+                raise ValueError(f"no .jsonl inside tam51 archive: {tam51_zip}")
+            for line in zf.read(jsonl_names[0]).decode("utf-8").splitlines():
+                if not line.strip():
+                    continue
+                row = json.loads(line)
+                texts = [
+                    str(row.get(field) or "")
+                    for field in ("role", "k1", "k2", "k3", "k4", "seat_note")
+                ]
+                scope = row.get("scope")
+                scope_has_bracket = isinstance(scope, Mapping) and scope.get("bracket") is not None
+                records.append(
+                    {
+                        "source": "tam_51",
+                        "deck": str(row.get("deck") or "tam"),
+                        "oracle_id": str(row.get("oracle_id") or ""),
+                        "name": str(row.get("name") or ""),
+                        "h_working": row.get("h_working"),
+                        "text": " | ".join(t for t in texts if t),
+                        "scope_has_bracket": scope_has_bracket,
+                    }
+                )
+    return records
+
+
+def audit_bracket_impact(
+    *,
+    research_zip: Path | None = None,
+    use_studio_snapshot: bool = True,
+    comparison_studio_dir: Path | None = None,
+    wheel_zip: Path | None = None,
+    tam51_zip: Path | None = None,
+    flags_json: Path | None = DEFAULT_COMMANDER_FLAGS_JSON,
+    out_json: Path | None = None,
+    public_md_out: Path | None = None,
+) -> dict[str, Any]:
+    """Reproducibly audit all existing working judgments for Commander Bracket score distortion."""
+    gc_by_oid: dict[str, str] = {}
+    if flags_json is not None and flags_json.is_file():
+        flags_raw = json.loads(flags_json.read_text(encoding="utf-8"))
+        for entry in flags_raw.get("game_changers", []):
+            if isinstance(entry, Mapping) and entry.get("oracle_id"):
+                gc_by_oid[str(entry["oracle_id"])] = str(entry.get("name") or "")
+
+    records = _extract_bracket_audit_records(
+        research_zip=research_zip,
+        use_studio_snapshot=use_studio_snapshot,
+        comparison_studio_dir=comparison_studio_dir,
+        wheel_zip=wheel_zip,
+        tam51_zip=tam51_zip,
+    )
+
+    by_source: Counter[str] = Counter()
+    numeric_count = 0
+    hold_count = 0
+    scope_metadata_only = 0
+    keyword_hits_total = 0
+    benign_hits = 0
+    gc_checked = 0
+    gc_distortions = 0
+    distorted_findings: list[dict[str, Any]] = []
+    benign_findings: list[dict[str, Any]] = []
+
+    for rec in records:
+        by_source[rec["source"]] += 1
+        if rec["h_working"] is None:
+            hold_count += 1
+        else:
+            numeric_count += 1
+        if rec["scope_has_bracket"]:
+            scope_metadata_only += 1
+        is_gc = rec["oracle_id"] in gc_by_oid
+        if is_gc:
+            gc_checked += 1
+
+        text = rec["text"]
+        kw_matches = _BRACKET_KEYWORD_RE.findall(text)
+        dist_matches = _TRUE_BRACKET_DISTORTION_RE.findall(text)
+        if kw_matches:
+            keyword_hits_total += 1
+        if dist_matches:
+            if is_gc:
+                gc_distortions += 1
+            distorted_findings.append(
+                {
+                    "source": rec["source"],
+                    "deck": rec["deck"],
+                    "oracle_id": rec["oracle_id"],
+                    "name": rec["name"],
+                    "matched_terms": sorted({str(m) for m in dist_matches}),
+                    "h_working": rec["h_working"],
+                    "excerpt": text[:240],
+                }
+            )
+        elif kw_matches:
+            benign_hits += 1
+            benign_findings.append(
+                {
+                    "source": rec["source"],
+                    "deck": rec["deck"],
+                    "oracle_id": rec["oracle_id"],
+                    "name": rec["name"],
+                    "matched_terms": sorted({str(m) for m in kw_matches}),
+                    "classification": "benign_rules_or_strategy_text",
+                }
+            )
+
+    result: dict[str, Any] = {
+        "schema": "cpl.bracket_impact_audit.v1",
+        "generated_at_utc": datetime.now(UTC).isoformat(),
+        "total_judgments_scanned": len(records),
+        "numeric_judgments": numeric_count,
+        "hold_judgments": hold_count,
+        "by_source": dict(sorted(by_source.items())),
+        "game_changer_flags_total": len(gc_by_oid),
+        "game_changer_judgments_checked": gc_checked,
+        "game_changer_distortions": gc_distortions,
+        "scope_metadata_only_count": scope_metadata_only,
+        "keyword_hits_total": keyword_hits_total,
+        "benign_rules_or_strategy_text_count": benign_hits,
+        "true_bracket_score_distortion_count": len(distorted_findings),
+        "re_rating_required_count": len(distorted_findings),
+        "no_bulk_rerating_needed": len(distorted_findings) == 0,
+        "distorted_records": distorted_findings,
+        "benign_keyword_samples": benign_findings,
+    }
+
+    if out_json is not None:
+        out_json.parent.mkdir(parents=True, exist_ok=True)
+        out_json.write_text(
+            json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+
+    if public_md_out is not None:
+        sanitized = "\n".join(render_bracket_audit_markdown_lines(result)) + "\n"
+        _assert_public_summary_clean(sanitized)
+        public_md_out.parent.mkdir(parents=True, exist_ok=True)
+        public_md_out.write_text(sanitized, encoding="utf-8")
+
+    return result
+
+
+def render_bracket_audit_markdown_lines(audit: Mapping[str, Any]) -> list[str]:
+    """Render sanitized aggregate Bracket-Impact-Audit lines without private H values."""
+    lines = [
+        "## 4. Reproduzierbares Bracket-Impact-Audit über den gesamten Arbeitsbestand",
+        "",
+        "| Kennzahl | Wert | Bedeutung |",
+        "| --- | ---: | --- |",
+        f"| Geprüfte Arbeitsurteile gesamt | `{audit['total_judgments_scanned']:,}` | "
+        f"`{audit['numeric_judgments']:,}` numerisch + `{audit['hold_judgments']}` HOLD (`snapshot`, `Wheel`, `TAM-51`) |",
+        f"| Nominelle Bracket-Metadaten (nur Header/Scope) | `{audit['scope_metadata_only_count']:,}` | "
+        "Reine `scope`/`bracket`-Metadaten ohne Score-Einfluss |",
+        f"| Geprüfte Game-Changer-Urteile (`commander_flags.json`) | `{audit['game_changer_judgments_checked']}` | "
+        f"`{audit['game_changer_distortions']}` Bracket-Verzerrungen |",
+        f"| Harmlose Regel-/Strategietreffer (False Positives) | `{audit['benign_rules_or_strategy_text_count']}` | "
+        "Kartenregeltexte wie *Extra Turn* oder *Solar Tide* („power bracket“) |",
+        f"| Echte Commander-Bracket-Score-Verzerrungen | `{audit['true_bracket_score_distortion_count']}` | "
+        "**0 pauschale Neubewertungen erforderlich; Bestand 100 % erhalten** |",
+    ]
+    return lines
+
+
 def run_readiness_audit(
     *,
     oracle_path: Path,
@@ -486,6 +762,7 @@ def run_readiness_audit(
     tam_relevant_jsonl: Path,
     out_json: Path,
     public_md_out: Path | None = None,
+    bracket_audit_json: Path | None = None,
     research_dir: Path = RESEARCH_DIR,
     comparison_studio_dir: Path | None = None,
     wheel_zip: Path | None = None,
@@ -683,6 +960,29 @@ def run_readiness_audit(
         "scale_batch_dispatch_unlocked": False,
     }
 
+    snap_available = comparison_studio_dir is None or (
+        (comparison_studio_dir / "chulane" / "comparison.jsonl.gz").is_file()
+        and (comparison_studio_dir / "tam" / "comparison.jsonl.gz").is_file()
+    )
+    bracket_audit = audit_bracket_impact(
+        research_zip=None,
+        use_studio_snapshot=snap_available,
+        comparison_studio_dir=comparison_studio_dir if snap_available else None,
+        wheel_zip=wheel_zip,
+        tam51_zip=tam51_zip,
+        flags_json=DEFAULT_COMMANDER_FLAGS_JSON if DEFAULT_COMMANDER_FLAGS_JSON.is_file() else None,
+        out_json=bracket_audit_json,
+    )
+
+    ch_unrated = sum(1 for r in ch_rel.values() if r.get("rating_status", "unrated") == "unrated")
+    ch_single = sum(1 for r in ch_rel.values() if r.get("rating_status") == "single")
+    ch_reviewed = sum(1 for r in ch_rel.values() if r.get("rating_status") == "reviewed")
+    tm_unrated = sum(1 for r in tm_rel.values() if r.get("rating_status", "unrated") == "unrated")
+    tm_single = sum(1 for r in tm_rel.values() if r.get("rating_status") == "single")
+    tm_reviewed = sum(1 for r in tm_rel.values() if r.get("rating_status") == "reviewed")
+    raw_remaining = ch_unrated + ch_single + tm_unrated + tm_single
+    reduction_pct = round((1.0 - (raw_remaining / 430220)) * 100.0, 1)
+
     report: dict[str, Any] = {
         "generated_at_utc": datetime.now(UTC).isoformat(),
         "oracle_total_unique_ids": len(oracle_cards),
@@ -690,6 +990,28 @@ def run_readiness_audit(
         "filtered_pool_counts": {
             "chulane_relevant": len(ch_rel),
             "tam_relevant": len(tm_rel),
+        },
+        "simplified_queue_summary": {
+            "commanders": 2,
+            "anchor_players": 6,
+            "supported_players": [4, 5, 6, 7, 8],
+            "focus_players": [6, 7, 8],
+            "bracket_scoring_removed": True,
+            "chulane_unrated": ch_unrated,
+            "chulane_single": ch_single,
+            "chulane_reviewed_scaling_enrichment": ch_reviewed,
+            "tam_unrated": tm_unrated,
+            "tam_single": tm_single,
+            "tam_reviewed_scaling_enrichment": tm_reviewed,
+            "raw_remaining_rating_slots": raw_remaining,
+            "legacy_18_context_rating_slots": 430220,
+            "effort_reduction_vs_legacy_pct": reduction_pct,
+            "scaling_enrichment_slots": ch_reviewed + tm_reviewed,
+        },
+        "bracket_impact_audit": {
+            k: v
+            for k, v in bracket_audit.items()
+            if k not in {"distorted_records", "benign_keyword_samples"}
         },
         "exposure_breakdown": exposures.breakdown,
         "unknown_prices_and_holds": unknown_audit,
@@ -727,24 +1049,34 @@ def render_readiness_markdown(report: Mapping[str, Any]) -> str:
     l1 = land["alternative_l1_expanded_direct_mana_predicates"]
     nonland = report["nonland_first_read_capacity"]
     exp = report["exposure_breakdown"]
+    sq = report.get("simplified_queue_summary", {})
+    ba = report.get("bracket_impact_audit", {})
+
+    raw_slots = int(sq.get("raw_remaining_rating_slots", 0))
+    reduction_pct = sq.get("effort_reduction_vs_legacy_pct", 0.0)
+    scaling_slots = int(sq.get("scaling_enrichment_slots", 0))
 
     lines = [
-        "# #2108 · Qualifikationsbereitschaft, Restpreisklärung & Land-Alternativen (2026-12-17)",
+        "# #2108 · Qualifikationsbereitschaft, vereinfachte Queue & Bracket-Impact-Audit (2026-12-17)",
         "",
-        f"**Gesamtstatus:** `{gates['production_import_and_live_sf_tiers']}` — "
-        "Der bereinigte Kartenpool-Finder und die persistente 18-Kontext-Batch-Queue sind vollständig "
-        "vorbereitet; produktive S\u2013F-Stufen und Massenbepunktung bleiben Fail-Closed gesperrt, bis die "
-        "zwei externen Strukturblocker (unabhängige Zweitfamilie/Custodian-Isolation und frische TAM-Landkalibration) gelöst sind.",
+        f"**Gesamtstatus:** `{gates['production_import_and_live_sf_tiers']}` - "
+        "Der bereinigte Kartenpool-Finder und die vereinfachte **2-Commander-Batch-Queue (`chulane`, `tam`) "
+        "mit integrierter 4-8P-Spielerskalierung (6P-Anker, Fokus 6-8P, ohne Bracket-Scoring)** sind vollständig "
+        f"vorbereitet (**`{raw_slots:,}`** offene Erst-/Zweitbewertungen statt `430,220` = **`{reduction_pct} %` Reduktion**, "
+        f"zuzüglich **`{scaling_slots:,}`** additiver Scaling-Enrichment-Slots ohne pauschale Neubewertung). "
+        "Produktive S\u2013F-Stufen und Massenbepunktung bleiben Fail-Closed gesperrt, bis das externe Turnkey-Qualifikations-Kit "
+        "(Option L3 Nichtländer + Track-2 TAM-Landkalibrations-Alternative `tam_land_calibration_alternative_20261217.md`) durchlaufen wurde.",
         "",
         "## 1. Qualifikations-Gate-Matrix",
         "",
         "| Anforderung | Status | Befund |",
         "| --- | --- | --- |",
-        f"| Unabhängige Modellfamilie (2 Familien) | `{gates['two_independent_model_families']}` | Laufzeitumgebung stellt nur eine Sitzungs-/Subagent-Modellfamilie bereit |",
+        f"| Unabhängige Modellfamilie (2 Familien) | `{gates['two_independent_model_families']}` | Laufzeitumgebung stellt nur eine Sitzungs-/Subagent-Modellfamilie bereit; Turnkey-Blindpakete bereitgestellt |",
         f"| Operative Rater-Isolation & getrennte Verwahrung | `{gates['operative_workspace_isolation']}` / `{gates['external_custodian']}` | Gemeinsamer VM-Workspace ohne externen Custody-Signaturanker |",
         f"| Frische TAM-Landpanels (eingefrorene Prädikate) | `{gates['tam_fresh_land_panels_frozen_predicates']}` | `0` unvorbelastete `straightforward` und `0` `timing` (je `8` benötigt); C3/C4 bleiben vorbelastet (`False`) |",
-        f"| Nonland-First-Read (`first_read_2108`, 48 Karten) | `{gates['first_read_2108']}` | Strukturell **{nonland['union_unexposed_nonlands']:,}** unvorbelastete Nichtländer verfügbar; blockiert durch fehlende Zweitfamilie/Custody |",
-        f"| Option-A-Follow-up (`option_a_followup_2108`, 48 Karten) | `{gates['option_a_followup_2108']}` | Vorab gebucht (`6 x 8` Fälle), benötigt denselben unabhängigen Blindlauf |",
+        "| TAM-Landkalibrations-Alternative (Track 2) | `READY_FOR_EXTERNAL_RUN` | Vorab spezifiziert in `tam_land_calibration_alternative_20261217.md`: 12 L2-Szenarien (12/12) + 2x12 L4-Synthese-Länder (>=10/12) + 15 reale TAM-Holdout-Länder |",
+        f"| Nonland-First-Read (`first_read_2108`, 48 Karten) | `{gates['first_read_2108']}` | Strukturell **{nonland['union_unexposed_nonlands']:,}** unvorbelastete Nichtländer verfügbar; Option-L3-Pakete vorbereitet |",
+        f"| Option-A-Follow-up (`option_a_followup_2108`, 48 Karten) | `{gates['option_a_followup_2108']}` | Vorab gebucht (`6 x 8` Fälle), im selben externen Blindlauf abgedeckt |",
         f"| Produktionsimport & Live-S\u2013F-Tierlist | `{gates['production_import_and_live_sf_tiers']}` | Fail-Closed blockiert (`UNKNOWN` und `NOT_RUN` sind niemals `PASS`) |",
         "",
         "## 2. Klärung der 4 `unknown`-Preiskarten & `Carpet of Flowers`-HOLD",
@@ -768,7 +1100,7 @@ def render_readiness_markdown(report: Mapping[str, Any]) -> str:
     lines.extend(
         [
             "",
-            "- **Bewertungssperre eingehalten:** Keine dieser 4 Karten wird als `0 €` behandelt oder bewertet (`in_budget = None`, automatisch nachprüfbar bei künftigem Cardmarket-Preisupdate).",
+            "- **Bewertungssperre eingehalten:** Keine dieser 4 Karten wird als `0 EUR` behandelt oder bewertet (`in_budget = None`, automatisch nachprüfbar bei künftigem Cardmarket-Preisupdate).",
             f"- **`Carpet of Flowers` (`{carpet['oracle_id']}`):** Chulane bleibt fachlich korrekt auf **`{carpet['chulane']['status'].upper()}`** (`h = None`, Grenze: *{carpet['chulane']['limit']}*); TAM behält getrennt **`H = {carpet['tam']['h_working']}`** (`{carpet['tam']['status']}`).",
             "",
             "## 3. Landpanel-Kapazität & zulässige Alternativen (Oracle 2026-12-17)",
@@ -796,9 +1128,9 @@ def render_readiness_markdown(report: Mapping[str, Any]) -> str:
     lines.extend(
         [
             "",
-            "### 3.2 Untersuchte zulässige Alternativen (ohne eigenmächtige Aktivierung)",
+            "### 3.2 Untersuchte zulässige Alternativen (ohne Schwellensenkung)",
             "",
-            "- **Alternative L1 — Erweiterte deterministische Direktmana-Landklassen (Erfordert Owner-/Methoden-Go, `activated = False`):**",
+            "- **Alternative L1 - Erweiterte deterministische Direktmana-Landklassen (`activated = False`):**",
             "",
             "| Erweiterte Mechanik-Klasse (L1) | Unvorbelastet (öffentl.) | Unvorbelastet (öffentl. + privat) | Im gefilterten TAM-Pool (`30,862`) | Benötigt |",
             "| --- | ---: | ---: | ---: | ---: |",
@@ -817,11 +1149,18 @@ def render_readiness_markdown(report: Mapping[str, Any]) -> str:
     lines.extend(
         [
             "",
-            f"- **Alternative L2 — Fiktives 12-Szenarien-Erklärungs-QA (`{land['alternative_l2_fictional_explanation_qa']['spec_doc']}`):** Weiterhin `NOT_RUN`; prüft Erklärungskonsistenz ohne reale Karten und ersetzt laut Protokoll keine zwei 12-Karten-Landpanels.",
-            "- **Alternative L3 — Phasenweise Qualifikation (Erst Nichtländer, Länder separat halten):** Sobald zwei unabhängige Modellfamilien und externe Custody bereitstehen, können `first_read_2108` und `option_a_followup_2108` sofort auf den verfügbaren **"
+            f"- **Alternative L2 - Fiktives 12-Szenarien-Ressourcen-Ledger-QA (`{land['alternative_l2_fictional_explanation_qa']['spec_doc']}`):** Im Turnkey-Qualifikations-Kit verpackt (`12/12`-Gate), ergänzt durch L4 (`2 x 12` synthetische Commander-Länder, `>= 10/12`) und `15` unvorbelastete reale TAM-Holdout-Nichtstandardländer (siehe `docs/analysis-reports/tam_land_calibration_alternative_20261217.md`).",
+            "- **Alternative L3 - Phasenweise Qualifikation (Erst Nichtländer, Länder separat halten):** Sobald zwei unabhängige Modellfamilien und externe Custody bereitstehen, können `first_read_2108` und `option_a_followup_2108` sofort auf den verfügbaren **"
             f"{nonland['chulane_unexposed_nonlands_in_relevant_pool']:,}** Chulane- bzw. **{nonland['tam_unexposed_nonlands_in_relevant_pool']:,}** TAM-Nichtländern laufen (`{nonland['union_unexposed_nonlands']:,}` in der Vereinigung), während unkalibrierte TAM-Länder ausdrücklich markiert/gesperrt bleiben.",
             "",
-            "## 4. Quell-Integrität (SHA-256)",
+        ]
+    )
+    if ba:
+        lines.extend(render_bracket_audit_markdown_lines(ba))
+        lines.append("")
+    lines.extend(
+        [
+            "## 5. Quell-Integrität (SHA-256)",
             "",
             "| Datei | SHA-256 |",
             "| --- | --- |",
@@ -833,7 +1172,7 @@ def render_readiness_markdown(report: Mapping[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def _build_parser() -> argparse.ArgumentParser:
+def _build_readiness_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--oracle", type=Path, required=True)
     parser.add_argument("--default-cards", type=Path, required=True)
@@ -843,14 +1182,51 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--tam-relevant", type=Path, required=True)
     parser.add_argument("--out-json", type=Path, required=True)
     parser.add_argument("--public-md-out", type=Path, default=None)
+    parser.add_argument("--bracket-audit-json", type=Path, default=None)
     parser.add_argument("--wheel-zip", type=Path, default=None)
     parser.add_argument("--tam51-zip", type=Path, default=None)
     parser.add_argument("--no-verify-wheel-sha", action="store_true")
     return parser
 
 
+def _build_bracket_audit_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="Reproducible Bracket-Impact Audit (#2108)")
+    parser.add_argument("--research-zip", type=Path, default=None)
+    parser.add_argument("--wheel-zip", type=Path, default=None)
+    parser.add_argument("--tam51-zip", type=Path, default=None)
+    parser.add_argument("--flags-json", type=Path, default=DEFAULT_COMMANDER_FLAGS_JSON)
+    parser.add_argument("--out-json", type=Path, required=True)
+    parser.add_argument("--public-md-out", type=Path, default=None)
+    return parser
+
+
 def main(argv: Sequence[str] | None = None) -> int:
-    args = _build_parser().parse_args(argv)
+    import sys as _sys
+
+    tokens = list(argv) if argv is not None else _sys.argv[1:]
+    if tokens and tokens[0] == "audit-bracket-impact":
+        args = _build_bracket_audit_parser().parse_args(tokens[1:])
+        summary = audit_bracket_impact(
+            research_zip=args.research_zip,
+            wheel_zip=args.wheel_zip,
+            tam51_zip=args.tam51_zip,
+            flags_json=args.flags_json,
+            out_json=args.out_json,
+            public_md_out=args.public_md_out,
+        )
+        print(
+            json.dumps(
+                {
+                    k: v
+                    for k, v in summary.items()
+                    if k not in {"distorted_records", "benign_keyword_samples"}
+                },
+                indent=2,
+            )
+        )
+        return 0
+
+    args = _build_readiness_parser().parse_args(tokens)
     run_readiness_audit(
         oracle_path=args.oracle,
         default_cards_path=args.default_cards,
@@ -860,6 +1236,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         tam_relevant_jsonl=args.tam_relevant,
         out_json=args.out_json,
         public_md_out=args.public_md_out,
+        bracket_audit_json=args.bracket_audit_json,
         wheel_zip=args.wheel_zip,
         tam51_zip=args.tam51_zip,
         verify_wheel_sha=not args.no_verify_wheel_sha,

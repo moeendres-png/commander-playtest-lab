@@ -454,4 +454,145 @@ def test_run_readiness_audit_synthetic_end_to_end(tmp_path: Path) -> None:
     md_text = md_out.read_text(encoding="utf-8")
     assert "Disruptor Pistol" in md_text
     assert "Überschneidung" in md_text
+    assert "4-8P-Spielerskalierung" in md_text
+    assert "audit" in md_text.casefold()
+    qr._assert_public_summary_clean(md_text)
+
+
+def test_audit_bracket_impact_separates_true_distortion_from_benign_text_and_cli(
+    tmp_path: Path,
+) -> None:
+    import io
+    import zipfile
+
+    research_zip = tmp_path / "research-judgments.zip"
+    ch_rows = [
+        {
+            "oracle_id": "11111111-0000-4000-8000-000000000001",
+            "name": "Solar Tide",
+            "h_working": 45,
+            "role": "selective creature sweep",
+            "reason": "A six-mana wipe can spare one power bracket, but opponents retain the other.",
+            "condition": "",
+            "land_lane": "",
+            "review": "single",
+        },
+        {
+            "oracle_id": "53236dd7-845a-444c-96d5-f41ed7325d8f",
+            "name": "Rhystic Study",
+            "h_working": 95,
+            "role": "repeatable draw",
+            "reason": "Punishes every opponent spell across multiplayer tables.",
+            "condition": "",
+            "land_lane": "",
+            "review": "single",
+        },
+        {
+            "oracle_id": "11111111-0000-4000-8000-000000000002",
+            "name": "Distorted Card Example",
+            "h_working": 60,
+            "role": "tutor",
+            "reason": "Lowered to H 60 in B3 because Game Changer cap limits slots.",
+            "condition": "Bracket 3 meta",
+            "land_lane": "",
+            "review": "single",
+        },
+    ]
+    tm_rows = [
+        {
+            "oracle_id": "11111111-0000-4000-8000-000000000003",
+            "name": "Time Walk Cousin",
+            "h_working": 70,
+            "role": "extra turn spell",
+            "reason": "Grants an extra turn at six mana without chaining alone.",
+            "condition": "",
+            "land_lane": "",
+            "review": "single",
+        }
+    ]
+    with zipfile.ZipFile(research_zip, "w") as zf:
+        zf.writestr("chulane.jsonl", "\n".join(json.dumps(r) for r in ch_rows) + "\n")
+        zf.writestr("tam.jsonl", "\n".join(json.dumps(r) for r in tm_rows) + "\n")
+
+    # Synthetic wheel + TAM-51 carrying header/scope bracket=3 metadata only (no text distortion)
+    wheel_zip = tmp_path / "wheel.zip"
+    whl_buf = io.BytesIO()
+    with zipfile.ZipFile(whl_buf, "w") as inner:
+        inner.writestr(
+            "commander_lab/studio/finder_working.json",
+            json.dumps(
+                {
+                    "bracket": 3,
+                    "players": 6,
+                    "rows": [
+                        [
+                            "tam",
+                            "11111111-0000-4000-8000-000000000004",
+                            "Clean Wheel Card",
+                            False,
+                            55,
+                            "utility",
+                            "Draws one card cleanly.",
+                            "2U",
+                            "Fair rate.",
+                            "Needs board.",
+                            None,
+                        ]
+                    ],
+                }
+            ),
+        )
+    with zipfile.ZipFile(wheel_zip, "w") as outer:
+        outer.writestr("wheel/commander_playtest_lab-1.0-py3-none-any.whl", whl_buf.getvalue())
+
+    tam51_zip = tmp_path / "tam51.zip"
+    with zipfile.ZipFile(tam51_zip, "w") as zf:
+        zf.writestr(
+            "Breitkatalog-Arbeitsurteile-51.jsonl",
+            json.dumps(
+                {
+                    "deck": "tam",
+                    "oracle_id": "11111111-0000-4000-8000-000000000005",
+                    "name": "Clean TAM51 Spell",
+                    "h_working": 40,
+                    "role": "removal",
+                    "k1": "Destroys an artifact cleanly.",
+                    "k2": "",
+                    "k3": "",
+                    "k4": "",
+                    "seat_note": None,
+                    "scope": {"bracket": 3, "seats": 6},
+                }
+            )
+            + "\n",
+        )
+
+    out_json = tmp_path / "bracket_audit.json"
+    out_md = tmp_path / "bracket_audit.md"
+    rc = qr.main(
+        [
+            "audit-bracket-impact",
+            "--research-zip",
+            str(research_zip),
+            "--wheel-zip",
+            str(wheel_zip),
+            "--tam51-zip",
+            str(tam51_zip),
+            "--out-json",
+            str(out_json),
+            "--public-md-out",
+            str(out_md),
+        ]
+    )
+    assert rc == 0
+    payload = json.loads(out_json.read_text(encoding="utf-8"))
+    assert payload["total_judgments_scanned"] == 6
+    assert payload["scope_metadata_only_count"] == 2
+    assert payload["benign_rules_or_strategy_text_count"] == 2
+    assert payload["true_bracket_score_distortion_count"] == 1
+    assert payload["distorted_records"][0]["name"] == "Distorted Card Example"
+    assert payload["game_changer_judgments_checked"] == 1
+    assert payload["game_changer_distortions"] == 0
+    md_text = out_md.read_text(encoding="utf-8")
+    assert "Distorted Card Example" not in md_text
     qr._assert_public_summary_clean(md_text)
