@@ -25,7 +25,9 @@ def _write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
     path.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
 
 
-def _build_synthetic_kit(tmp_path: Path) -> Path:
+def _build_synthetic_inputs(
+    base_dir: Path, *, include_holdout_lands: bool = True
+) -> tuple[Path, Path, Path]:
     snap_tam_controls = card_assessments.land_controls("tam")
     first_ctrl_oid = next(iter(snap_tam_controls))
 
@@ -33,7 +35,6 @@ def _build_synthetic_kit(tmp_path: Path) -> Path:
     ch_rel: list[dict[str, Any]] = []
     tm_rel: list[dict[str, Any]] = []
 
-    # Add exposed controls / Carpet / snapshot entries to verify 0 overlap guarantee
     oracle_rows.append(
         {
             "oracle_id": qr.CARPET_OF_FLOWERS_OID,
@@ -76,11 +77,11 @@ def _build_synthetic_kit(tmp_path: Path) -> Path:
     )
 
     strata_templates = (
-        ("simple", "Creature — Elf", "Flying", "1111"),
+        ("simple", "Creature - Elf", "Flying", "1111"),
         (
             "secondary",
             "Instant",
-            "Whenever an opponent casts a spell, choose one — counter or draw cards and proliferate twice across all tables in multiplayer Commander.",
+            "Whenever an opponent casts a spell, choose one: counter or draw cards and proliferate twice across all tables in multiplayer Commander.",
             "2222",
         ),
         (
@@ -91,7 +92,6 @@ def _build_synthetic_kit(tmp_path: Path) -> Path:
         ),
     )
 
-    # 10 per stratum x 3 strata = 30 unexposed Chulane nonlands; 30 disjoint TAM nonlands
     for deck, rel_out, head_base in (("chulane", ch_rel, 1000), ("tam", tm_rel, 2000)):
         for s_idx, (s_name, tline, text, s_hex) in enumerate(strata_templates):
             for idx in range(10):
@@ -120,37 +120,42 @@ def _build_synthetic_kit(tmp_path: Path) -> Path:
                     }
                 )
 
-    # 15 unexposed real synthetic TAM nonbasic holdout lands
-    for idx in range(15):
-        oid = f"999900{idx:02d}-0000-4000-8000-000000000000"
-        name = f"Synthetic Unexposed Nonbasic Holdout {idx:02d}"
-        oracle_rows.append(
-            {
-                "oracle_id": oid,
-                "name": name,
-                "layout": "normal",
-                "type_line": "Land",
-                "oracle_text": "{T}: Add {C}. {T}, Sacrifice: Draw a card.",
-                "color_identity": [],
-                "legalities": {"commander": "legal"},
-            }
-        )
-        tm_rel.append(
-            {
-                "oracle_id": oid,
-                "name": name,
-                "type_line": "Land",
-                "layout": "normal",
-                "color_identity": "",
-            }
-        )
+    if include_holdout_lands:
+        for idx in range(15):
+            oid = f"999900{idx:02d}-0000-4000-8000-000000000000"
+            name = f"Synthetic Unexposed Nonbasic Holdout {idx:02d}"
+            oracle_rows.append(
+                {
+                    "oracle_id": oid,
+                    "name": name,
+                    "layout": "normal",
+                    "type_line": "Land",
+                    "oracle_text": "{T}: Add {C}. {T}, Sacrifice: Draw a card.",
+                    "color_identity": [],
+                    "legalities": {"commander": "legal"},
+                }
+            )
+            tm_rel.append(
+                {
+                    "oracle_id": oid,
+                    "name": name,
+                    "type_line": "Land",
+                    "layout": "normal",
+                    "color_identity": "",
+                }
+            )
 
-    oracle_path = tmp_path / "oracle.jsonl.gz"
-    ch_path = tmp_path / "ch_rel.jsonl"
-    tm_path = tmp_path / "tm_rel.jsonl"
+    oracle_path = base_dir / "oracle.jsonl.gz"
+    ch_path = base_dir / "ch_rel.jsonl"
+    tm_path = base_dir / "tm_rel.jsonl"
     _write_jsonl_gz(oracle_path, oracle_rows)
     _write_jsonl(ch_path, ch_rel)
     _write_jsonl(tm_path, tm_rel)
+    return oracle_path, ch_path, tm_path
+
+
+def _build_synthetic_kit(tmp_path: Path) -> Path:
+    oracle_path, ch_path, tm_path = _build_synthetic_inputs(tmp_path, include_holdout_lands=True)
 
     kit_dir = tmp_path / "kit"
     summary = qk.build_kit(
@@ -161,6 +166,9 @@ def _build_synthetic_kit(tmp_path: Path) -> Path:
         comparison_studio_dir=None,
     )
     assert summary["overlap_with_exposed"] == 0
+    assert summary["kit_scope"] == rating_release_gate.SCOPE_FULL
+    assert summary["track2_included"] is True
+    assert summary["track2_commander"] == "tam"
     assert summary["track1_nonland_count"] == 48
     assert summary["track1_chulane_count"] == 24
     assert summary["track1_tam_count"] == 24
@@ -271,6 +279,8 @@ def test_adjudicate_l3_and_full_pass_plus_fail_closed_controls(tmp_path: Path) -
     att_payload: dict[str, Any] = {
         "custodian_verified": True,
         "isolation_verified": True,
+        "prior_exposure_exclusions_verified": True,
+        "holdout_eligibility_verified": True,
         "c3_c4_counted_as_fresh": False,
         "option_a_followup_status": "PASS",
         "family_a_id": "model-family-alpha",
@@ -298,6 +308,7 @@ def test_adjudicate_l3_and_full_pass_plus_fail_closed_controls(tmp_path: Path) -
         owner_l3_decision_ref="2026-12-17 L3",
     )
     assert l3_receipt["qualification_scope"] == rating_release_gate.SCOPE_NONLAND_L3
+    assert l3_receipt["land_evidence_commander"] is None
     gate_l3 = rating_release_gate.evaluate_release_gate("chulane", 6, receipt=l3_receipt)
     assert gate_l3["nonland_sf_tiers_enabled"] is True
     assert gate_l3["land_sf_tiers_enabled"] is False
@@ -365,6 +376,8 @@ def test_adjudicate_l3_and_full_pass_plus_fail_closed_controls(tmp_path: Path) -
         deck="tam",
     )
     assert full_receipt["qualification_scope"] == rating_release_gate.SCOPE_FULL
+    assert full_receipt["land_evidence_commander"] == "tam"
+    assert full_receipt["track2_land_summary"]["commander"] == "tam"
     gate_full = rating_release_gate.evaluate_release_gate("tam", 6, receipt=full_receipt)
     assert gate_full["release_status"] == "PASS"
     assert gate_full["land_sf_tiers_enabled"] is True
@@ -549,3 +562,507 @@ def test_adjudicate_l3_and_full_pass_plus_fail_closed_controls(tmp_path: Path) -
             custodian_attestation=att_path,
             out_receipt=l3_receipt_path,
         )
+
+
+def _valid_attestation_payload() -> dict[str, Any]:
+    return {
+        "custodian_verified": True,
+        "isolation_verified": True,
+        "prior_exposure_exclusions_verified": True,
+        "holdout_eligibility_verified": True,
+        "c3_c4_counted_as_fresh": False,
+        "option_a_followup_status": "PASS",
+        "family_a_id": "model-family-alpha",
+        "family_b_id": "model-family-beta",
+        "checks": dict.fromkeys(
+            ["plan_merged", "sources", "exclusions", "isolation", "custody", "semantics"], True
+        ),
+    }
+
+
+def _copy_and_reseal_kit(src_kit: Path, dst_kit: Path, mutate_sealed: Any) -> Path:
+    dst_kit.mkdir(parents=True, exist_ok=True)
+    for item in src_kit.iterdir():
+        if item.is_file() and item.name != "MANIFEST.sha256":
+            (dst_kit / item.name).write_bytes(item.read_bytes())
+    sealed_path = dst_kit / "custodian_sealed_manifest.json"
+    sealed = json.loads(sealed_path.read_text(encoding="utf-8"))
+    mutate_sealed(sealed)
+    sealed_path.write_text(json.dumps(sealed, indent=2) + "\n", encoding="utf-8")
+    manifest_lines = [
+        f"{qk._sha256_file(path)}  {path.name}"
+        for path in sorted(dst_kit.iterdir())
+        if path.is_file() and path.name != "MANIFEST.sha256"
+    ]
+    (dst_kit / "MANIFEST.sha256").write_text("\n".join(manifest_lines) + "\n", encoding="utf-8")
+    return dst_kit
+
+
+def test_build_kit_nonland_only_l3_without_holdout_lands_and_rejects_lowering(
+    tmp_path: Path,
+) -> None:
+    oracle_path, ch_path, tm_path = _build_synthetic_inputs(tmp_path, include_holdout_lands=False)
+
+    # Full scope cannot build when 0 unexposed holdout lands exist, and cannot lower min_holdout_lands
+    with pytest.raises(ValueError, match="insufficient unexposed TAM nonbasic holdout lands"):
+        qk.build_kit(
+            chulane_relevant_jsonl=ch_path,
+            tam_relevant_jsonl=tm_path,
+            oracle_path=oracle_path,
+            out_dir=tmp_path / "full_fail",
+            comparison_studio_dir=None,
+            kit_scope=rating_release_gate.SCOPE_FULL,
+        )
+    with pytest.raises(ValueError, match="cannot lower threshold"):
+        qk.build_kit(
+            chulane_relevant_jsonl=ch_path,
+            tam_relevant_jsonl=tm_path,
+            oracle_path=oracle_path,
+            out_dir=tmp_path / "lower_fail",
+            comparison_studio_dir=None,
+            kit_scope=rating_release_gate.SCOPE_FULL,
+            min_holdout_lands=10,
+        )
+
+    # Standalone Option L3 kit succeeds even with 0 holdout lands in catalog
+    l3_kit = tmp_path / "l3_only_kit"
+    summary = qk.build_kit(
+        chulane_relevant_jsonl=ch_path,
+        tam_relevant_jsonl=tm_path,
+        oracle_path=oracle_path,
+        out_dir=l3_kit,
+        comparison_studio_dir=None,
+        kit_scope=rating_release_gate.SCOPE_NONLAND_L3,
+    )
+    assert summary["kit_scope"] == rating_release_gate.SCOPE_NONLAND_L3
+    assert summary["track2_included"] is False
+    assert summary["track2_commander"] is None
+    assert summary["track2_l2_count"] == 0
+    assert summary["track2_l4_count"] == 0
+    assert summary["track2_holdout_count"] == 0
+    assert not (l3_kit / "rater_a_land_holdout_packet.jsonl").exists()
+    assert not (l3_kit / "rater_b_land_l2_packet.jsonl").exists()
+    qk._verify_kit_manifest(l3_kit)
+    for fname in (
+        "ANLEITUNG_EXTERNE_SITZUNGEN_20261217.md",
+        "PROMPTS_RATER_A.md",
+        "PROMPTS_EXTERN_RATER_B.md",
+    ):
+        qr._assert_public_summary_clean((l3_kit / fname).read_text(encoding="utf-8"))
+
+    resp_dir = tmp_path / "l3_resp"
+    resp_dir.mkdir(parents=True)
+    att_path = resp_dir / "att.json"
+    att_payload = _valid_attestation_payload()
+    att_payload["holdout_eligibility_verified"] = False
+    att_path.write_text(json.dumps(att_payload), encoding="utf-8")
+
+    a_nl = resp_dir / "a_nl.jsonl"
+    b_nl = resp_dir / "b_nl.jsonl"
+    _write_blind_responses(l3_kit / "rater_a_nonland_packet.jsonl", a_nl, default_h=60)
+    _write_blind_responses(l3_kit / "rater_b_nonland_packet.jsonl", b_nl, default_h=65)
+
+    for deck_name in ("chulane", "tam"):
+        rec = qk.adjudicate(
+            kit_dir=l3_kit,
+            rater_a_responses=a_nl,
+            rater_b_responses=b_nl,
+            custodian_attestation=att_path,
+            out_receipt=resp_dir / f"receipt_{deck_name}.json",
+            deck=deck_name,
+            owner_l3_decision_ref="2026-12-17 L3",
+        )
+        assert rec["qualification_scope"] == rating_release_gate.SCOPE_NONLAND_L3
+        assert rec["land_evidence_commander"] is None
+
+    # Submitting Track 2 paths against a standalone L3-only kit fails closed
+    with pytest.raises(ValueError, match="built for nonland_only_l3"):
+        qk.adjudicate(
+            kit_dir=l3_kit,
+            rater_a_responses=a_nl,
+            rater_b_responses=b_nl,
+            l2_a_responses=a_nl,
+            l2_b_responses=b_nl,
+            l4_a_responses=a_nl,
+            l4_b_responses=b_nl,
+            holdout_a_responses=a_nl,
+            holdout_b_responses=b_nl,
+            custodian_attestation=att_path,
+            out_receipt=resp_dir / "bad_l3_t2.json",
+            deck="tam",
+        )
+
+
+def test_adjudicate_rejects_incomplete_panels_and_enforces_l2_neutral_and_custodian_checks(
+    tmp_path: Path,
+) -> None:
+    kit_dir = _build_synthetic_kit(tmp_path)
+    sealed = qk._verify_kit_manifest(kit_dir)
+    resp_dir = tmp_path / "resp"
+    resp_dir.mkdir(parents=True)
+
+    att_payload = _valid_attestation_payload()
+    att_path = resp_dir / "att.json"
+    att_path.write_text(json.dumps(att_payload), encoding="utf-8")
+
+    a_nl = resp_dir / "a_nl.jsonl"
+    b_nl = resp_dir / "b_nl.jsonl"
+    _write_blind_responses(kit_dir / "rater_a_nonland_packet.jsonl", a_nl, default_h=60)
+    _write_blind_responses(kit_dir / "rater_b_nonland_packet.jsonl", b_nl, default_h=65)
+
+    l2_h_a = {
+        rec["alias_a"]: (rec["min_h"] // 5) * 5
+        for rec in sealed["records"]
+        if rec["track"] == "track2_l2"
+    }
+    l2_h_b = {
+        rec["alias_b"]: (rec["min_h"] // 5) * 5
+        for rec in sealed["records"]
+        if rec["track"] == "track2_l2"
+    }
+    l2_s_a = {
+        rec["alias_a"]: _scaling_for_direction(rec.get("expected_direction"))
+        for rec in sealed["records"]
+        if rec["track"] == "track2_l2"
+    }
+    l2_s_b = {
+        rec["alias_b"]: _scaling_for_direction(rec.get("expected_direction"))
+        for rec in sealed["records"]
+        if rec["track"] == "track2_l2"
+    }
+    l2_a = resp_dir / "l2_a.jsonl"
+    l2_b = resp_dir / "l2_b.jsonl"
+    l4_a = resp_dir / "l4_a.jsonl"
+    l4_b = resp_dir / "l4_b.jsonl"
+    ho_a = resp_dir / "ho_a.jsonl"
+    ho_b = resp_dir / "ho_b.jsonl"
+    _write_blind_responses(
+        kit_dir / "rater_a_land_l2_packet.jsonl", l2_a, h_map=l2_h_a, scaling_map=l2_s_a
+    )
+    _write_blind_responses(
+        kit_dir / "rater_b_land_l2_packet.jsonl", l2_b, h_map=l2_h_b, scaling_map=l2_s_b
+    )
+    _write_blind_responses(kit_dir / "rater_a_land_l4_packet.jsonl", l4_a, default_h=55)
+    _write_blind_responses(kit_dir / "rater_b_land_l4_packet.jsonl", l4_b, default_h=60)
+    _write_blind_responses(kit_dir / "rater_a_land_holdout_packet.jsonl", ho_a, default_h=50)
+    _write_blind_responses(kit_dir / "rater_b_land_holdout_packet.jsonl", ho_b, default_h=55)
+
+    # 1. Pre-dispatch custodian checks: missing prior_exposure_exclusions_verified blocks L3 & Full
+    no_excl_att = resp_dir / "no_excl_att.json"
+    no_excl_att.write_text(
+        json.dumps({**att_payload, "prior_exposure_exclusions_verified": False}),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="prior_exposure_exclusions_verified=True"):
+        qk.adjudicate(
+            kit_dir=kit_dir,
+            rater_a_responses=a_nl,
+            rater_b_responses=b_nl,
+            custodian_attestation=no_excl_att,
+            out_receipt=resp_dir / "fail_excl.json",
+            deck="chulane",
+        )
+
+    # Missing holdout_eligibility_verified blocks Track 2 Full while still allowing Option L3
+    no_ho_att = resp_dir / "no_ho_att.json"
+    no_ho_att.write_text(
+        json.dumps({**att_payload, "holdout_eligibility_verified": False}),
+        encoding="utf-8",
+    )
+    assert (
+        qk.adjudicate(
+            kit_dir=kit_dir,
+            rater_a_responses=a_nl,
+            rater_b_responses=b_nl,
+            custodian_attestation=no_ho_att,
+            out_receipt=resp_dir / "ok_l3_without_ho_att.json",
+            deck="chulane",
+        )["qualification_scope"]
+        == rating_release_gate.SCOPE_NONLAND_L3
+    )
+    with pytest.raises(ValueError, match="holdout_eligibility_verified=True"):
+        qk.adjudicate(
+            kit_dir=kit_dir,
+            rater_a_responses=a_nl,
+            rater_b_responses=b_nl,
+            l2_a_responses=l2_a,
+            l2_b_responses=l2_b,
+            l4_a_responses=l4_a,
+            l4_b_responses=l4_b,
+            holdout_a_responses=ho_a,
+            holdout_b_responses=ho_b,
+            custodian_attestation=no_ho_att,
+            out_receipt=resp_dir / "fail_ho_att.json",
+            deck="tam",
+        )
+
+    # 2. L2 enforces expected_direction == "neutral" as strictly as positive/negative
+    neutral_l2 = next(
+        rec
+        for rec in sealed["records"]
+        if rec["track"] == "track2_l2" and rec.get("expected_direction") == "neutral"
+    )
+    wrong_neutral_b = resp_dir / "wrong_neutral_l2_b.jsonl"
+    _write_blind_responses(
+        kit_dir / "rater_b_land_l2_packet.jsonl",
+        wrong_neutral_b,
+        h_map=l2_h_b,
+        scaling_map={**l2_s_b, neutral_l2["alias_b"]: _scaling_for_direction("positive")},
+    )
+    with pytest.raises(ValueError, match="Track 2 L2 gate requires 12/12"):
+        qk.adjudicate(
+            kit_dir=kit_dir,
+            rater_a_responses=a_nl,
+            rater_b_responses=b_nl,
+            l2_a_responses=l2_a,
+            l2_b_responses=wrong_neutral_b,
+            l4_a_responses=l4_a,
+            l4_b_responses=l4_b,
+            holdout_a_responses=ho_a,
+            holdout_b_responses=ho_b,
+            custodian_attestation=att_path,
+            out_receipt=resp_dir / "fail_neutral_l2.json",
+            deck="tam",
+        )
+
+    # 3. Undersized / incomplete panels must fail closed (never lower 13/15 or 10/12 thresholds)
+    trunc_ho_kit = _copy_and_reseal_kit(
+        kit_dir,
+        tmp_path / "trunc_ho_kit",
+        lambda s: s.__setitem__(
+            "records",
+            [r for r in s["records"] if r["track"] != "track2_holdout"]
+            + [r for r in s["records"] if r["track"] == "track2_holdout"][:10],
+        ),
+    )
+    with pytest.raises(ValueError, match="Track 2 Holdout panel incomplete"):
+        qk.adjudicate(
+            kit_dir=trunc_ho_kit,
+            rater_a_responses=a_nl,
+            rater_b_responses=b_nl,
+            l2_a_responses=l2_a,
+            l2_b_responses=l2_b,
+            l4_a_responses=l4_a,
+            l4_b_responses=l4_b,
+            holdout_a_responses=ho_a,
+            holdout_b_responses=ho_b,
+            custodian_attestation=att_path,
+            out_receipt=resp_dir / "fail_trunc_ho.json",
+            deck="tam",
+        )
+
+    trunc_l4_kit = _copy_and_reseal_kit(
+        kit_dir,
+        tmp_path / "trunc_l4_kit",
+        lambda s: s.__setitem__(
+            "records",
+            [
+                r
+                for r in s["records"]
+                if not (r["track"] == "track2_l4" and r["synthetic_id"] == "SYN-L4-24")
+            ],
+        ),
+    )
+    with pytest.raises(ValueError, match="Track 2 L4 panel incomplete"):
+        qk.adjudicate(
+            kit_dir=trunc_l4_kit,
+            rater_a_responses=a_nl,
+            rater_b_responses=b_nl,
+            l2_a_responses=l2_a,
+            l2_b_responses=l2_b,
+            l4_a_responses=l4_a,
+            l4_b_responses=l4_b,
+            holdout_a_responses=ho_a,
+            holdout_b_responses=ho_b,
+            custodian_attestation=att_path,
+            out_receipt=resp_dir / "fail_trunc_l4.json",
+            deck="tam",
+        )
+
+    trunc_l2_kit = _copy_and_reseal_kit(
+        kit_dir,
+        tmp_path / "trunc_l2_kit",
+        lambda s: s.__setitem__(
+            "records",
+            [
+                r
+                for r in s["records"]
+                if not (r["track"] == "track2_l2" and r["scenario_id"] == "L2-12")
+            ],
+        ),
+    )
+    with pytest.raises(ValueError, match="Track 2 L2 panel incomplete"):
+        qk.adjudicate(
+            kit_dir=trunc_l2_kit,
+            rater_a_responses=a_nl,
+            rater_b_responses=b_nl,
+            l2_a_responses=l2_a,
+            l2_b_responses=l2_b,
+            l4_a_responses=l4_a,
+            l4_b_responses=l4_b,
+            holdout_a_responses=ho_a,
+            holdout_b_responses=ho_b,
+            custodian_attestation=att_path,
+            out_receipt=resp_dir / "fail_trunc_l2.json",
+            deck="tam",
+        )
+
+    first_tam_nl_oid = next(
+        r["oracle_id"]
+        for r in sealed["records"]
+        if r["track"] == "track1_nonland" and r["commander"] == "tam"
+    )
+    trunc_t1_kit = _copy_and_reseal_kit(
+        kit_dir,
+        tmp_path / "trunc_t1_kit",
+        lambda s: s.__setitem__(
+            "records",
+            [
+                r
+                for r in s["records"]
+                if not (r["track"] == "track1_nonland" and r.get("oracle_id") == first_tam_nl_oid)
+            ],
+        ),
+    )
+    with pytest.raises(ValueError, match="Track 1 nonland panel incomplete"):
+        qk.adjudicate(
+            kit_dir=trunc_t1_kit,
+            rater_a_responses=a_nl,
+            rater_b_responses=b_nl,
+            custodian_attestation=att_path,
+            out_receipt=resp_dir / "fail_trunc_t1.json",
+            deck="tam",
+        )
+
+
+def test_adjudicate_binds_land_release_to_commander_and_keeps_disagreed_rows_unqualified(
+    tmp_path: Path,
+) -> None:
+    kit_dir = _build_synthetic_kit(tmp_path)
+    sealed = qk._verify_kit_manifest(kit_dir)
+    resp_dir = tmp_path / "resp"
+    resp_dir.mkdir(parents=True)
+
+    att_path = resp_dir / "att.json"
+    att_path.write_text(json.dumps(_valid_attestation_payload()), encoding="utf-8")
+
+    disagree_nl = next(
+        r for r in sealed["records"] if r["track"] == "track1_nonland" and r["commander"] == "tam"
+    )
+    disagree_ho = next(r for r in sealed["records"] if r["track"] == "track2_holdout")
+
+    a_nl = resp_dir / "a_nl.jsonl"
+    b_nl = resp_dir / "b_nl.jsonl"
+    _write_blind_responses(kit_dir / "rater_a_nonland_packet.jsonl", a_nl, default_h=60)
+    # 11/12 aligned in panel -> passes gate, but disagreed item has spread 15 -> stays hold
+    _write_blind_responses(
+        kit_dir / "rater_b_nonland_packet.jsonl",
+        b_nl,
+        h_map={disagree_nl["alias_b"]: 75},
+        default_h=65,
+    )
+
+    l2_h_a = {
+        rec["alias_a"]: (rec["min_h"] // 5) * 5
+        for rec in sealed["records"]
+        if rec["track"] == "track2_l2"
+    }
+    l2_h_b = {
+        rec["alias_b"]: (rec["min_h"] // 5) * 5
+        for rec in sealed["records"]
+        if rec["track"] == "track2_l2"
+    }
+    l2_s_a = {
+        rec["alias_a"]: _scaling_for_direction(rec.get("expected_direction"))
+        for rec in sealed["records"]
+        if rec["track"] == "track2_l2"
+    }
+    l2_s_b = {
+        rec["alias_b"]: _scaling_for_direction(rec.get("expected_direction"))
+        for rec in sealed["records"]
+        if rec["track"] == "track2_l2"
+    }
+    l2_a = resp_dir / "l2_a.jsonl"
+    l2_b = resp_dir / "l2_b.jsonl"
+    l4_a = resp_dir / "l4_a.jsonl"
+    l4_b = resp_dir / "l4_b.jsonl"
+    ho_a = resp_dir / "ho_a.jsonl"
+    ho_b = resp_dir / "ho_b.jsonl"
+    _write_blind_responses(
+        kit_dir / "rater_a_land_l2_packet.jsonl", l2_a, h_map=l2_h_a, scaling_map=l2_s_a
+    )
+    _write_blind_responses(
+        kit_dir / "rater_b_land_l2_packet.jsonl", l2_b, h_map=l2_h_b, scaling_map=l2_s_b
+    )
+    _write_blind_responses(kit_dir / "rater_a_land_l4_packet.jsonl", l4_a, default_h=55)
+    _write_blind_responses(kit_dir / "rater_b_land_l4_packet.jsonl", l4_b, default_h=60)
+    _write_blind_responses(kit_dir / "rater_a_land_holdout_packet.jsonl", ho_a, default_h=50)
+    # Disagree scaling direction on 1st holdout land while 14/15 pass H tolerance -> stays hold
+    _write_blind_responses(
+        kit_dir / "rater_b_land_holdout_packet.jsonl",
+        ho_b,
+        default_h=55,
+        scaling_map={disagree_ho["alias_b"]: _scaling_for_direction("positive")},
+    )
+
+    # 1. TAM-only Track 2 land evidence CANNOT emit SCOPE_FULL for Chulane
+    with pytest.raises(ValueError, match="Track 2 land evidence is bound to commander"):
+        qk.adjudicate(
+            kit_dir=kit_dir,
+            rater_a_responses=a_nl,
+            rater_b_responses=b_nl,
+            l2_a_responses=l2_a,
+            l2_b_responses=l2_b,
+            l4_a_responses=l4_a,
+            l4_b_responses=l4_b,
+            holdout_a_responses=ho_a,
+            holdout_b_responses=ho_b,
+            custodian_attestation=att_path,
+            out_receipt=resp_dir / "chulane_full_blocked.json",
+            deck="chulane",
+        )
+
+    # 2. TAM full pass emits dataset where disagreed nonland & holdout land stay unqualified (hold)
+    receipt_path = resp_dir / "tam_full_receipt.json"
+    dataset_path = resp_dir / "tam_full_dataset.jsonl"
+    receipt = qk.adjudicate(
+        kit_dir=kit_dir,
+        rater_a_responses=a_nl,
+        rater_b_responses=b_nl,
+        l2_a_responses=l2_a,
+        l2_b_responses=l2_b,
+        l4_a_responses=l4_a,
+        l4_b_responses=l4_b,
+        holdout_a_responses=ho_a,
+        holdout_b_responses=ho_b,
+        custodian_attestation=att_path,
+        out_receipt=receipt_path,
+        out_dataset=dataset_path,
+        deck="tam",
+    )
+    assert receipt["qualification_scope"] == rating_release_gate.SCOPE_FULL
+    assert receipt["land_evidence_commander"] == "tam"
+    assert receipt["qualified_row_count"] == 23 + 14
+    assert receipt["unqualified_hold_row_count"] == 2
+
+    rows_by_oid = {row["oracle_id"]: row for row in qk._iter_jsonl_strict(dataset_path)}
+    assert rows_by_oid[disagree_nl["oracle_id"]]["status"] == "hold"
+    assert rows_by_oid[disagree_nl["oracle_id"]]["h_base"] is None
+    assert rows_by_oid[disagree_ho["oracle_id"]]["status"] == "hold"
+    assert rows_by_oid[disagree_ho["oracle_id"]]["h_base"] is None
+
+    studio_data = tmp_path / "studio_store"
+    rating_release_gate.production_import_dataset(
+        studio_data,
+        "tam",
+        6,
+        dataset_path=dataset_path,
+        receipt_path=receipt_path,
+        repo_root=tmp_path / "other_repo",
+    )
+    imported = rating_release_gate.load_qualified_ratings(studio_data, "tam", 6)
+    assert imported is not None
+    assert imported[disagree_nl["oracle_id"]]["tier"] is None
+    assert imported[disagree_nl["oracle_id"]]["h"] is None
+    assert imported[disagree_ho["oracle_id"]]["tier"] is None
+    assert imported[disagree_ho["oracle_id"]]["h"] is None

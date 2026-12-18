@@ -1,17 +1,17 @@
 # #2108 · Qualifikationsbereitschaft, vereinfachte Queue & Bracket-Impact-Audit (2026-12-17)
 
-**Gesamtstatus:** `STOP` - Der bereinigte Kartenpool-Finder und die vereinfachte **2-Commander-Batch-Queue (`chulane`, `tam`) mit integrierter 4-8P-Spielerskalierung (6P-Anker, Fokus 6-8P, ohne Bracket-Scoring)** sind vollständig vorbereitet (**`46,904`** offene Erst-/Zweitbewertungen statt `430,220` = **`89.1 %` Reduktion**, zuzüglich **`1,068`** additiver Scaling-Enrichment-Slots ohne pauschale Neubewertung). Produktive S–F-Stufen und Massenbepunktung bleiben Fail-Closed gesperrt, bis das externe Turnkey-Qualifikations-Kit (Option L3 Nichtländer + Track-2 TAM-Landkalibrations-Alternative `tam_land_calibration_alternative_20261217.md`) durchlaufen wurde.
+**Gesamtstatus:** `STOP` (Pre-Dispatch-Vorbereitung; kein Qualifikationslauf durchgeführt, keine Live-Freigabe) - Der bereinigte Kartenpool-Finder und die vereinfachte **2-Commander-Batch-Queue (`chulane`, `tam`) mit integrierter 4-8P-Spielerskalierung (6P-Anker, Fokus 6-8P, ohne Bracket-Scoring)** sind vollständig vorbereitet (**`46,904`** offene Erst-/Zweitbewertungen statt `430,220` = **`89.1 %` Reduktion**, zuzüglich **`1,068`** additiver Scaling-Enrichment-Slots ohne pauschale Neubewertung). Produktive S–F-Stufen und Massenbepunktung bleiben Fail-Closed gesperrt, bis ein **unabhängiger Custodian** vorab die Expositionsausschlüsse (`prior_exposure_exclusions_verified`) sowie für Track 2 die Holdout-Eignung (`holdout_eligibility_verified`) prüft und das externe Turnkey-Qualifikations-Kit (eigenständiger Option-L3-Nonland-Build ohne Land-Holdout bzw. rein TAM-gebundene Track-2-Landkalibrations-Alternative `tam_land_calibration_alternative_20261217.md`) extern doppelt verblindet durchlaufen wurde.
 
 ## 1. Qualifikations-Gate-Matrix
 
 | Anforderung | Status | Befund |
 | --- | --- | --- |
 | Unabhängige Modellfamilie (2 Familien) | `BLOCKED_SINGLE_FAMILY_RUNTIME` | Laufzeitumgebung stellt nur eine Sitzungs-/Subagent-Modellfamilie bereit; Turnkey-Blindpakete bereitgestellt |
-| Operative Rater-Isolation & getrennte Verwahrung | `BLOCKED_SHARED_VM_WORKSPACE` / `BLOCKED_NO_EXTERNAL_CUSTODIAN` | Gemeinsamer VM-Workspace ohne externen Custody-Signaturanker |
+| Operative Rater-Isolation & getrennte Verwahrung | `BLOCKED_SHARED_VM_WORKSPACE` / `BLOCKED_NO_EXTERNAL_CUSTODIAN` | Gemeinsamer VM-Workspace ohne externen Custody-Signaturanker; Pre-Dispatch-Custodian-Attestierung erzwungen |
 | Frische TAM-Landpanels (eingefrorene Prädikate) | `EXHAUSTED_0_OF_8` | `0` unvorbelastete `straightforward` und `0` `timing` (je `8` benötigt); C3/C4 bleiben vorbelastet (`False`) |
-| TAM-Landkalibrations-Alternative (Track 2) | `READY_FOR_EXTERNAL_RUN` | Vorab spezifiziert in `tam_land_calibration_alternative_20261217.md`: 12 L2-Szenarien (12/12) + 2x12 L4-Synthese-Länder (>=10/12) + 15 reale TAM-Holdout-Länder |
-| Nonland-First-Read (`first_read_2108`, 48 Karten) | `NOT_RUN` | Strukturell **22,243** unvorbelastete Nichtländer verfügbar; Option-L3-Pakete vorbereitet |
-| Option-A-Follow-up (`option_a_followup_2108`, 48 Karten) | `NOT_RUN` | Vorab gebucht (`6 x 8` Fälle), im selben externen Blindlauf abgedeckt |
+| TAM-Landkalibrations-Alternative (Track 2, nur TAM) | `READY_FOR_EXTERNAL_RUN` | Rein TAM-gebunden in `tam_land_calibration_alternative_20261217.md`: 12 L2-Szenarien (12/12 inkl. `neutral`) + 2x12 L4 (>=10/12) + 15 reale TAM-Holdout-Länder (>=13/15, keine Schwellensenkung); Chulane bleibt auf Option L3 |
+| Nonland-First-Read (`first_read_2108`, 48 Karten) | `NOT_RUN` | Strukturell **22,243** unvorbelastete Nichtländer verfügbar; Option-L3-Pakete eigenständig ohne Land-Holdout baubar (`--scope nonland_only_l3`) |
+| Option-A-Follow-up (`option_a_followup_2108`, 48 Karten) | `NOT_RUN` | Vorab gebucht (`6 x 8` Fälle), im selben externen Blindlauf abgedeckt; Einzelkarten-Dissens verbleibt unqualifiziert (`hold`) |
 | Produktionsimport & Live-S–F-Tierlist | `STOP` | Fail-Closed blockiert (`UNKNOWN` und `NOT_RUN` sind niemals `PASS`) |
 
 ## 2. Klärung der 4 `unknown`-Preiskarten & `Carpet of Flowers`-HOLD

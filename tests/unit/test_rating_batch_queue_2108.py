@@ -425,3 +425,27 @@ def test_fail_closed_dispatch_option_l3_and_tamper_detection(tmp_path: Path) -> 
     tamper_target.write_text('{"tampered": true}\n', encoding="utf-8")
     with pytest.raises(ValueError, match="sha256 mismatch"):
         rbq.verify_queue(queue_dir)
+
+    # Direct land_lane clearance bound to tam must reject chulane
+    tam_only_clearance = tmp_path / "tam_land_clearance.json"
+    tam_only_clearance.write_text(
+        json.dumps(
+            {
+                "first_read_2108": "PASS",
+                "option_a_followup_2108": "PASS",
+                "land_qualification": "PASS",
+                "land_evidence_commander": "tam",
+                "operative_isolation": "VERIFIED_TWO_FAMILIES",
+                "custodian_verified": True,
+            }
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(rbq.QualificationBlockedError, match="bound to 'tam'"):
+        rbq.verify_clearance(tam_only_clearance, required_lane="land_lane", commander="chulane")
+    assert (
+        rbq.verify_clearance(tam_only_clearance, required_lane="land_lane", commander="tam")[
+            "land_evidence_commander"
+        ]
+        == "tam"
+    )

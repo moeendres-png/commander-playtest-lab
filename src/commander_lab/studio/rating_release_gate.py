@@ -309,6 +309,16 @@ def evaluate_release_gate(
     if loaded_receipt.get("deck") != deck:
         blocking_gates.append("commander_mismatch")
 
+    if scope == SCOPE_FULL:
+        land_ev_cmd = loaded_receipt.get("land_evidence_commander")
+        if land_ev_cmd is not None and land_ev_cmd != deck:
+            blocking_gates.append("land_evidence_commander_mismatch")
+        t2_summary = loaded_receipt.get("track2_land_summary")
+        if isinstance(t2_summary, Mapping):
+            t2_cmd = t2_summary.get("commander")
+            if t2_cmd is not None and t2_cmd != deck:
+                blocking_gates.append("land_evidence_commander_mismatch")
+
     r_players = loaded_receipt.get("supported_players")
     if r_players is not None and r_players != list(SUPPORTED_PLAYERS):
         blocking_gates.append("supported_players_mismatch")

@@ -763,6 +763,19 @@ def verify_clearance(
     if data.get("custodian_verified") is not True:
         raise QualificationBlockedError("custodian_verified must be strictly True")
 
+    if commander is not None:
+        att_cmd = data.get("commander")
+        if att_cmd is not None and att_cmd != commander:
+            raise QualificationBlockedError(
+                f"clearance commander {att_cmd!r} does not match {commander!r}"
+            )
+        if required_lane == "land_lane":
+            land_cmd = data.get("land_evidence_commander")
+            if land_cmd is not None and land_cmd != commander:
+                raise QualificationBlockedError(
+                    f"land_lane evidence is bound to {land_cmd!r}, not {commander!r}"
+                )
+
     land_status = data.get("land_qualification")
     if land_status == "PASS":
         return dict(data)
