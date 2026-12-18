@@ -1157,7 +1157,7 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
                 payload = compute()
             else:
                 base = answer_cache.json_answer(store, "pool-raw-2108", cache_key, compute)
-                payload = json.loads(base.body)
+                payload = json.loads(bytes(base.body))
             if supported_ratings:
                 resolved_dir = Path(data_folder) if data_folder is not None else studio_data_dir()
                 finder_pool_filter.attach_pool_ratings(
