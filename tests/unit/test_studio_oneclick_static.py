@@ -1,7 +1,7 @@
 """Static guards for the one-click starter: the thin wrappers and the module's own text.
 
-The Windows wrappers cannot run here; these checks bind what they may do. A PowerShell parse
-check runs only where ``pwsh`` is installed and is otherwise skipped (NOT_RUN, never PASS).
+These checks bind what the Windows wrappers may do. PowerShell-specific checks run only
+where PowerShell is installed and are otherwise skipped (NOT_RUN, never PASS).
 """
 
 from __future__ import annotations
@@ -87,6 +87,49 @@ def test_the_python_install_offer_in_the_wrapper_waits_for_a_yes() -> None:
     before_install = text[: text.index("& winget install")]
     assert "Read-Host" in before_install
     assert "-match '^(j|ja|y|yes)$'" in before_install
+
+
+@pytest.mark.parametrize(
+    ("check_args", "expected_code"),
+    [
+        ("@('--nur-pruefen')", 1),
+        ("@('--port', '8766', '--nur-pruefen')", 1),
+        ("@()", 73),
+        ("@('--ohne-start')", 73),
+    ],
+)
+def test_missing_python_does_not_offer_install_in_windows_check_mode(
+    check_args: str, expected_code: int
+) -> None:
+    pwsh = shutil.which("powershell") or shutil.which("pwsh")
+    if pwsh is None:
+        pytest.skip("NOT_RUN: PowerShell is not installed")
+    # Execute the checked-in wrapper body with no detected Python. The mock records every
+    # installation prompt and prevents any real package installation.
+    probe = (
+        "$ErrorActionPreference = 'Stop'; "
+        "function Split-Path { '.' }; "
+        "function Get-Command { param($Name); if ($Name -eq 'winget') { 'mock' } }; "
+        "function Read-Host { throw 'INSTALL_PROMPT' }; "
+        "function winget { throw 'UNEXPECTED_INSTALL' }; "
+        "$wrapper = [scriptblock]::Create("
+        "[IO.File]::ReadAllText($env:CPL_TEST_WINDOWS_STARTER)); "
+        f"$probeArgs = {check_args}; "
+        "try { & $wrapper @probeArgs } catch { "
+        "if ($_.Exception.Message -eq 'INSTALL_PROMPT') { exit 73 }; throw }; "
+        "if ($LASTEXITCODE -eq 1) { exit 1 }; exit 74"
+    )
+    done = subprocess.run(
+        [pwsh, "-NoProfile", "-NonInteractive", "-Command", probe],
+        env=dict(os.environ, CPL_TEST_WINDOWS_STARTER=str(PS1)),
+        capture_output=True,
+        text=True,
+        errors="replace",
+        timeout=30,
+        check=False,
+    )
+    assert done.returncode == expected_code, (done.stdout, done.stderr)
+    assert "Python 3.12 oder neuer" in done.stdout
 
 
 def test_the_shell_wrapper_parses() -> None:
