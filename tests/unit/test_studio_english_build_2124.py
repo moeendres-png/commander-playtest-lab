@@ -145,7 +145,9 @@ const card = {card_id:"C1", name:"Test", labels:[], roles:[], basic:true, owned:
 async function run(de) {
   const COMMANDER = de ? "Tam, the Possibility" : "Chulane, Teller of Tales";
   const StudioCommander = {query:"commander=" + encodeURIComponent(COMMANDER)};
-  const state = {commanderIds:[], small:30, cohort:"all"};
+  const rated = {...card, rating_status:"single", rating_h:60, rating_h_base:60};
+  const state = {commanderIds:[], small:30, cohort:"all", ratingPlayers:6,
+    ratingPoolContext:{players:6, live:false}, byId:new Map([[card.card_id,rated]])};
   const document = {documentElement:{lang:de ? "de" : "en", dataset:{}}, addEventListener:nop};
   const location = {pathname:"/index.html"};
   const ui = eval(require("node:fs").readFileSync("ui.js", "utf8") + "\nStudioUI");
@@ -178,8 +180,12 @@ async function run(de) {
   const start = app.indexOf("function missingInventoryNote(");
   const end = app.indexOf("function wishlistBadge(", start);
   assert.ok(start >= 0 && end > start);
-  const open = eval(app.slice(start, end) + app.slice(app.indexOf("function closeModal("),
-    app.indexOf("function _strengthStatusText(")) + "\nopenCard");
+  const readRating = app.slice(app.indexOf("const RATING_ANCHOR"), app.indexOf("const GROUPS"));
+  const showRating = app.slice(app.indexOf("function matchesPoolRatingContext("),
+    app.indexOf("function tierMark("));
+  const open = eval(readRating + showRating + app.slice(start, end) + app.slice(
+    app.indexOf("function closeModal("), app.indexOf("function _strengthStatusText("))
+    + "\nratingContextByRow.set(rated, state.ratingPoolContext);\nopenCard");
   await open({...card, in_collection:false, wishlist_candidate:true});
   assert.match(text(box), de ? /Kein passender Sammlungseintrag\. Besitz unbekannt\./
                              : /No matching collection entry\. Ownership unknown\./);
@@ -189,6 +195,7 @@ async function run(de) {
   const summary = text(box);
   assert.match(summary, de ? /Sammlung: 0 im Besitz, 0 frei/ : /Collection: 0 owned, 0 available/);
   assert.match(summary, de ? /Nutzung nach Quelle/ : /Usage by source/);
+  assert.match(summary, de ? /Arbeitswert H 60 \(6P\)/ : /Working H 60 \(6P\)/);
   assert.match(summary, /Independent marker/);
   assert.match(summary, de ? /Mitgebracht 20 Decks mit Karte 3/ : /Times brought 20 Decks running this card 3/);
   assert.doesNotMatch(summary.split("Independent marker")[1], /20 *\/ *3|Grade|Index|Wertung/);
