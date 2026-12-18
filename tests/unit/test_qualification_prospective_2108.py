@@ -464,3 +464,291 @@ def test_reserved_case_inside_the_excluded_set_stops_as_already_exposed(
     result = cli(fake, "build", capsys, expected=2)
     assert result["reason"] == "a reserved case is already exposed or in another reservation"
     assert not fake.kit.exists()
+
+
+# --- G2: one tampered field at a time, each with its specific STOP reason -------------------
+
+CHANNEL_BOUND = "delivery channel is not bound to its exact blind packet and prompt"
+REG_STOP = "reservation is not exclusive and pre-registered for this run"
+DISPATCH_STOP = "independent pre-dispatch custody, reservations, or run bindings are missing"
+RETURN_STOP = "independent return attestation is missing, unbound, or replayed"
+CHECKS_STOP = "the unchanged six checks are required"
+NOT_TRUE = (False, 1, "true", None)
+
+
+def reseal_registration(f, reserve=None, reg=None):
+    """Re-pin the reservation and registration the way an attacker with file access could."""
+    f.reserve = {**f.reserve, **(reserve or {})}
+    f.reg = {**f.reg, **(reg or {})}
+    f.reg["reservation_sha256"] = write(f.root / runner.RESERVATIONS, f.reserve)
+    f.reg_sha = write(f.root / runner.REGISTRATION, f.reg)
+
+
+def reseal_dispatch(f, **override):
+    f.dis = {**f.dis, **override}
+    f.dis_sha = write(f.root / runner.DISPATCH, f.dis)
+
+
+def stop_dispatch(f, capsys, reason):
+    result = cli(f, "check-dispatch", capsys, "--dispatch-sha256", f.dis_sha, expected=2)
+    assert result["reason"] == reason
+    return result
+
+
+def stop_return(f, capsys, reason, **kw):
+    assert adjudicate(f, capsys, expected=2, **kw)["reason"] == reason
+
+
+@pytest.mark.parametrize(
+    ("reserve", "reg", "reason"),
+    [
+        *[
+            ({k: v}, {}, REG_STOP)
+            for k in ("exclusive_verified", "regular_work_blocked")
+            for v in NOT_TRUE
+        ],
+        ({"reserved_at": "2026-12-18T10:02:01Z"}, {}, REG_STOP),
+        ({"run_id": "cpl-2108-prospective-20261218-" + "b" * 24}, {}, REG_STOP),
+        ({"scope": "full"}, {}, REG_STOP),
+        ({}, {"run_id": "cpl-2108-prospective-20261218-" + "b" * 24}, "registration is not for"),
+        ({}, {"scope": "full"}, "registration is not for"),
+        ({}, {"catalog_sha256": "0" * 64}, "registration is not for"),
+        ({}, {"registered_at": "2026-12-18T09:59:00Z"}, "predates the pinned Oracle source"),
+        ({}, {"registered_at": "2026-12-18T10:02:00"}, "UTC custody time is required"),
+        ({}, {"custodian_id": " "}, "missing custody or delivery reference"),
+        ({}, {"owner_decision_ref": None}, "missing custody or delivery reference"),
+        ({}, {"prior_approval_ref": ""}, "missing custody or delivery reference"),
+        ({"reservation_ref": ""}, {}, "missing custody or delivery reference"),
+    ],
+)
+def test_each_tampered_registration_or_reservation_field_stops_with_its_reason(
+    fake, capsys, reserve, reg, reason
+):
+    reseal_registration(fake, reserve, reg)
+    result = cli(fake, "build", capsys, expected=2)
+    assert reason in result["reason"] and not fake.kit.exists()
+
+
+def test_reservation_at_the_registration_instant_is_still_pre_registered(fake, capsys):
+    reseal_registration(fake, {"reserved_at": fake.reg["registered_at"]})
+    assert cli(fake, "build", capsys)["status"] == "PROSPECTIVE_KIT_PREPARED_NOT_DISPATCHED"
+
+
+def test_reservation_must_fix_exactly_both_rosters(fake, capsys):
+    reseal_registration(fake, {"commander_cases": {"chulane": fake.rosters["chulane"]}})
+    assert "fix both commander rosters" in cli(fake, "build", capsys, expected=2)["reason"]
+    reseal_registration(
+        fake, {"commander_cases": {**fake.rosters, "chulane": fake.rosters["chulane"][:-1]}}
+    )
+    assert "24 distinct approved cases" in cli(fake, "build", capsys, expected=2)["reason"]
+
+
+def swap_across_decks(f, monkeypatch):
+    """Swap one card of a different stratum between the commanders; approve both for both."""
+    cards = runner.scope._catalog(f.oracle)
+    by_stratum = {
+        d: {qk._classify_nonland_stratum(cards[o]): o for o in reversed(ids)}
+        for d, ids in f.rosters.items()
+    }
+    strata = sorted(set(by_stratum["chulane"]))
+    a, b = by_stratum["chulane"][strata[0]], by_stratum["tam"][strata[1]]
+    both = {oid_ for ids in f.rosters.values() for oid_ in ids}
+    monkeypatch.setattr(
+        runner.scope, "_scopes", lambda *args: ({d: set(both) for d in runner.DECKS}, {})
+    )
+    swapped = {
+        "chulane": sorted({*f.rosters["chulane"], b} - {a}),
+        "tam": sorted({*f.rosters["tam"], a} - {b}),
+    }
+    reseal_registration(f, {"commander_cases": swapped})
+
+
+def test_roster_that_misses_the_fixed_strata_cannot_build(fake, capsys, monkeypatch):
+    swap_across_decks(fake, monkeypatch)
+    result = cli(fake, "build", capsys, expected=2)
+    assert result["reason"] == "reserved cases do not meet the fixed strata"
+    assert not fake.kit.exists()
+
+
+def test_reserved_case_must_be_a_catalogued_legal_nonland(fake, capsys, monkeypatch):
+    ghost = oid(9_999)
+    rosters = {**fake.rosters, "chulane": sorted({*fake.rosters["chulane"][1:], ghost})}
+    monkeypatch.setattr(
+        runner.scope, "_scopes", lambda *a: ({d: {*i, ghost} for d, i in rosters.items()}, {})
+    )
+    reseal_registration(fake, {"commander_cases": rosters})
+    result = cli(fake, "build", capsys, expected=2)
+    assert result["reason"] == "reserved case is not a legal nonland for its approved commander"
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "prior_exposure_exclusions_verified",
+        "reservation_verified",
+        "isolation_verified",
+        "custodian_verified",
+    ],
+)
+@pytest.mark.parametrize("value", NOT_TRUE)
+def test_each_dispatch_attestation_flag_must_be_exactly_true(completed, capsys, key, value):
+    reseal_dispatch(completed, **{key: value})
+    stop_dispatch(completed, capsys, DISPATCH_STOP)
+
+
+@pytest.mark.parametrize(
+    "override",
+    [
+        {"run_id": "cpl-2108-prospective-20261218-" + "b" * 24},
+        {"registration_sha256": "f" * 64},
+        {"scope": "full"},
+        {"kit_manifest_sha256": "f" * 64},
+        {"custodian_id": "someone-else"},
+        {"sealed_at": "2026-12-18T10:01:59Z"},
+    ],
+)
+def test_each_dispatch_binding_field_stops_with_the_custody_reason(completed, capsys, override):
+    reseal_dispatch(completed, **override)
+    stop_dispatch(completed, capsys, DISPATCH_STOP)
+
+
+def test_dispatch_custodian_comparison_ignores_case_only(completed, capsys):
+    reseal_dispatch(completed, custodian_id="  TEST-ONLY-CUSTODIAN ")
+    assert cli(completed, "check-dispatch", capsys, "--dispatch-sha256", completed.dis_sha)
+
+
+def test_dispatch_at_the_exact_kit_creation_instant_is_chronological(completed, capsys):
+    made = qk._verify_kit_snapshot(completed.kit).sealed["generated_at_utc"]
+    reseal_dispatch(completed, sealed_at=made)
+    status = cli(completed, "check-dispatch", capsys, "--dispatch-sha256", completed.dis_sha)
+    assert status["status"] == "PROSPECTIVE_DISPATCH_PROOF_CHECKED_NOT_SENT"
+
+
+@pytest.mark.parametrize("key", ["family_id", "environment_ref", "delivery_ref"])
+def test_dispatch_channels_must_differ_in_every_reference(completed, capsys, key):
+    channels = json.loads(json.dumps(completed.dis["channels"]))
+    channels["b"][key] = channels["a"][key].upper()
+    reseal_dispatch(completed, channels=channels)
+    result = stop_dispatch(
+        completed, capsys, "families, delivery references and environments must be distinct"
+    )
+    assert result["status"] == "STOP"
+
+
+@pytest.mark.parametrize(
+    ("mutate", "reason"),
+    [
+        (lambda c: c.pop("b"), "both independent delivery channels are required"),
+        (lambda c: c.update(c="x"), "both independent delivery channels are required"),
+        (lambda c: c["a"].update(extra="x"), "invalid independent delivery channel"),
+        (lambda c: c["b"].pop("family_id"), "invalid independent delivery channel"),
+        (lambda c: c["a"].update(packet_sha256="0" * 64), CHANNEL_BOUND),
+        (lambda c: c["b"].update(prompt_sha256="0" * 64), CHANNEL_BOUND),
+        (
+            lambda c: c["b"].update(packet_sha256=c["a"]["packet_sha256"]),
+            CHANNEL_BOUND,
+        ),
+    ],
+)
+def test_dispatch_channel_shape_and_bindings_are_enforced(completed, capsys, mutate, reason):
+    channels = json.loads(json.dumps(completed.dis["channels"]))
+    mutate(channels)
+    reseal_dispatch(completed, channels=channels)
+    stop_dispatch(completed, capsys, reason)
+
+
+@pytest.mark.parametrize(
+    "key", ["custodian_verified", "isolation_verified", "prior_exposure_exclusions_verified"]
+)
+@pytest.mark.parametrize("value", NOT_TRUE)
+def test_each_return_attestation_flag_must_be_exactly_true(completed, capsys, key, value):
+    attest_return(completed, **{key: value})
+    stop_return(completed, capsys, RETURN_STOP)
+
+
+@pytest.mark.parametrize("value", [True, 0, None, "false"])
+def test_return_must_not_count_the_public_controls_as_fresh(completed, capsys, value):
+    attest_return(completed, c3_c4_counted_as_fresh=value)
+    stop_return(completed, capsys, RETURN_STOP)
+
+
+@pytest.mark.parametrize("value", ["NOT_RUN", "FAIL", "pass", "PASS ", True, None])
+def test_return_requires_the_followup_status_to_be_exactly_pass(completed, capsys, value):
+    attest_return(completed, option_a_followup_status=value)
+    stop_return(completed, capsys, RETURN_STOP)
+
+
+@pytest.mark.parametrize(
+    "override",
+    [
+        {"custodian_id": "someone-else"},
+        {"verified_at": "2026-12-18T10:03:00Z"},  # equal to dispatch.sealed_at: not after
+        {"verified_at": "2026-12-18T10:02:00Z"},
+        {"verified_at": "2026-12-18T10:04:00"},
+        {"registration_sha256": "f" * 64},
+        {"kit_manifest_sha256": "f" * 64},
+        {"scope": "full"},
+    ],
+)
+def test_each_return_binding_field_stops_with_the_replay_reason(completed, capsys, override):
+    key = next(iter(override))
+    if key == "verified_at" and not override[key].endswith("Z"):
+        attest_return(completed, **override)
+        stop_return(completed, capsys, "UTC custody time is required")
+        return
+    attest_return(completed, **override)
+    stop_return(completed, capsys, RETURN_STOP)
+
+
+def test_return_verified_one_second_after_dispatch_is_accepted(completed, capsys):
+    attest_return(completed, verified_at="2026-12-18T10:03:01Z")
+    assert adjudicate(completed, capsys)["status"].endswith("NO_RELEASE")
+
+
+@pytest.mark.parametrize("check", sorted(runner.first.CHECKS))
+@pytest.mark.parametrize("value", [False, "true", 1, None])
+def test_each_of_the_six_checks_must_be_exactly_true(completed, capsys, check, value):
+    attest_return(completed, checks={**dict.fromkeys(runner.first.CHECKS, True), check: value})
+    stop_return(completed, capsys, CHECKS_STOP)
+
+
+@pytest.mark.parametrize("shape", ["missing", "extra", "list", "none"])
+def test_checks_must_be_exactly_the_six_unchanged_names(completed, capsys, shape):
+    checks = dict.fromkeys(runner.first.CHECKS, True)
+    if shape == "missing":
+        checks.pop(sorted(checks)[0])
+    elif shape == "extra":
+        checks["silently_added_check"] = True
+    attest_return(completed, checks={"list": [True] * 6, "none": None}.get(shape, checks))
+    stop_return(completed, capsys, CHECKS_STOP)
+
+
+def test_return_channels_must_cover_both_slots_and_stay_bound_to_dispatch(completed, capsys):
+    f = completed
+    good = json.loads(json.dumps(f.ret["channels"]))
+    attest_return(f, channels={"a": good["a"]})
+    stop_return(f, capsys, "both independently confirmed responses are required")
+    for mutate in (
+        lambda c: c["b"].update(family_id="other-family"),
+        lambda c: c["a"].update(packet_sha256="0" * 64),
+        lambda c: c["a"].update(extra="x"),
+        lambda c: c["b"].pop("response_sha256"),
+    ):
+        channels = json.loads(json.dumps(good))
+        mutate(channels)
+        attest_return(f, channels=channels)
+        stop_return(f, capsys, "returned response is not bound to its original delivery slot")
+
+
+def test_response_bytes_must_match_the_confirmed_pin(completed, capsys):
+    f = completed
+    f.responses["a"].write_text(f.responses["a"].read_text() + "\n")
+    stop_return(f, capsys, "returned bytes do not match independently confirmed response pin")
+
+
+def test_identical_response_files_cannot_establish_two_observations(completed, capsys):
+    f = completed
+    f.responses["b"].write_bytes(f.responses["a"].read_bytes())
+    attest_return(f)
+    assert f.ret["channels"]["a"]["response_sha256"] == f.ret["channels"]["b"]["response_sha256"]
+    stop_return(f, capsys, "identical return files cannot establish two observations")
