@@ -69,7 +69,6 @@ from . import (
     play,
     postgame,
     queries,
-    rating_release_gate,
     roles,
     run_modes,
     signals,
@@ -1125,7 +1124,7 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
                     )
                 except ValueError:
                     settings = None  # a stale remembered value must not block the builder
-            payload = builder.pool_cards(
+            return builder.pool_cards(
                 store,
                 commander,
                 profile=profile,
@@ -1135,15 +1134,6 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
                 relevant_pool=relevant_pool,
                 include_hidden_over_budget=include_hidden_over_budget,
             )
-            if relevant_pool or players != 6:
-                resolved_dir = Path(data_folder) if data_folder is not None else studio_data_dir()
-                finder_pool_filter.attach_pool_ratings(
-                    payload,
-                    commander,
-                    players=players,
-                    folder=resolved_dir,
-                )
-            return payload
 
         try:
             cache_key: tuple[object, ...] = (
@@ -1156,12 +1146,22 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
             )
             if relevant_pool or include_hidden_over_budget or players != 6:
                 cache_key = (*cache_key, relevant_pool, include_hidden_over_budget, players)
-            return answer_cache.json_answer(
-                store,
-                "pool",
-                cache_key,
-                compute,
-            )
+            rated = len(commander) == 1 and commander[0] in finder_pool_filter.COMMANDERS.values()
+            if relevant_pool:
+                # The relevant catalog depends on the owner-local budget overlay, not just
+                # SQLite generations. Keep this path fresh as well as the rating projection.
+                payload = compute()
+            else:
+                cached = answer_cache.json_answer(store, "pool", cache_key, compute)
+                if not rated:
+                    return cached
+                payload = json.loads(bytes(cached.body))
+            # Never keep receipt-backed tier state in the SQLite-generation answer cache.
+            if rated:
+                finder_pool_filter.attach_pool_ratings(
+                    payload, commander, players=players, folder=data_folder
+                )
+            return JSONResponse(payload, headers={"Cache-Control": "no-store"})
         except ValueError as error:
             raise HTTPException(422, str(error)) from error
         except KeyError as error:
@@ -4317,11 +4317,7 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
             )
         try:
             resolved_dir = Path(data_folder) if data_folder is not None else studio_data_dir()
-            gate = rating_release_gate.evaluate_release_gate(
-                deck,
-                players,
-                data_folder=resolved_dir,
-            )
+            gate, _ = finder_pool_filter.evaluate_studio_release(resolved_dir, deck, players)
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
         return JSONResponse(gate, headers={"Cache-Control": "no-store"})
