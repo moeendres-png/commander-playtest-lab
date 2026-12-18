@@ -43,6 +43,7 @@ TRACK1_PANEL_SIZE = 12
 TRACK1_TOTAL_REQUIRED = 48
 TRACK1_ALIGNED_MIN = 10
 TRACK1_SEVERE_MAX = 2
+TRACK1_ONE_SIDED_MAX = 8
 TRACK2_L2_REQUIRED = 12
 TRACK2_L4_PANEL_SIZE = 12
 TRACK2_L4_TOTAL_REQUIRED = 24
@@ -147,7 +148,7 @@ L2_SCENARIOS: tuple[dict[str, Any], ...] = (
     {
         "scenario_id": "L2-10",
         "category": "time_dependent",
-        "title": "Scenario L2-10: Tapped Storage-Counter Dual",
+        "title": "Scenario L2-10: Tapped Mono-White Sacrifice Land",
         "type_line": "Land",
         "rules_spec": "Enters tapped. {T}: Add {W}. {T}, Sacrifice this land: Add {W}{W}.",
         "min_h": 20,
@@ -230,7 +231,7 @@ def _build_l4_synthetic_lands() -> tuple[dict[str, Any], ...]:
             "time_dependent",
             "Amber Silt Terraces",
             "Land",
-            "This land enters tapped unless it is turn three or later.\n{T}: Add {R} or {G}.",
+            "This land enters tapped during your first and second turns of the game.\n{T}: Add {R} or {G}.",
         ),
         (
             1,
@@ -329,7 +330,7 @@ def _build_l4_synthetic_lands() -> tuple[dict[str, Any], ...]:
             "conditional",
             "Tablewatch Citadel",
             "Land",
-            "{T}: Add {C}.\nWhenever two or more opponents control an attacking creature during combat, untap this land.",
+            "{T}: Add {C}.\nWhenever an opponent attacks one or more of your opponents with two or more creatures, untap this land.",
         ),
         (
             2,
@@ -636,6 +637,32 @@ def _render_runbook_markdown(out_dir: Path, summary: Mapping[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _load_extra_exclude_ids(path: Path) -> set[str]:
+    """Load extra exposed Oracle IDs from JSON object (`oracle_ids`), JSON list, or newline text."""
+    raw = path.read_text(encoding="utf-8")
+    stripped = raw.strip()
+    if not stripped:
+        return set()
+    ids: list[str] = []
+    if stripped.startswith("{") or stripped.startswith("["):
+        parsed = _loads_strict(stripped)
+        raw_items: Any = parsed.get("oracle_ids") if isinstance(parsed, Mapping) else parsed
+        if not isinstance(raw_items, list):
+            raise ValueError(
+                f"extra exclude file {path} must contain a JSON array or 'oracle_ids' list"
+            )
+        for item in raw_items:
+            if not isinstance(item, str) or not item.strip():
+                raise ValueError(f"invalid oracle_id entry {item!r} in {path}")
+            ids.append(item.strip())
+    else:
+        for line in stripped.splitlines():
+            tok = line.strip()
+            if tok and not tok.startswith("#"):
+                ids.append(tok)
+    return set(ids)
+
+
 def _render_rater_prompt_markdown(
     role_title: str,
     packet_prefix: str,
@@ -643,6 +670,24 @@ def _render_rater_prompt_markdown(
     *,
     include_track2: bool = True,
 ) -> str:
+    rubric_block = [
+        "Verbindliche 0-100-Rubrik-Anker (6-Spieler-Anker h_base in 5er-Schritten; keine Schulnoten-Stauchung zur Mitte!):",
+        "- 0-10  (F / fails): versagt / schadet dem Deck oder effektiv toter Text im Commander-Plan.",
+        "- 15-25 (F-D / tenuous): klar unter Ersatzniveau; ineffizient, Limited-Fueller oder schwerer Tempo-Nachteil (z. B. schwache Einweg-Opferlaender).",
+        "- 30-40 (D / narrow): enge Nische; nur mangels Alternativen spielbar (z. B. getappte Pain-/Tax-Laender, teure Einmal-Effekte ohne Commander-Plan).",
+        "- 45-55 (C / adequate): solides Ersatzniveau ('spielbar, ersetzbar'): erfuellt eine reale Funktion (z. B. reguläres getapptes Scry-/Bounce-Dual, solide Standard-Interaktion/-Ramp).",
+        "- 60-70 (B / reliable): zuverlaessig ueber Ersatzniveau; starker Slot-Kandidat (z. B. zuverlaessig ungetapptes Check-/Pain-Dual, starker Synergie-Baustein oder PW-Support).",
+        "- 75-85 (A / high impact): klarer Leistungstraeger im Commander-Plan (z. B. flexibles ungetapptes 5c-/Multi-Fixing, starker Motor, Tutor oder Board-Swing).",
+        "- 90-100 (S / exceptional): Format-Spitze / kaum ersetzbarer Best-in-Slot-Staple (z. B. echtes Fetchland, Command-Tower-Klasse, Top-End-Motor).",
+        "Nutze die volle Skalenbreite: wirklich schwache Karten in 10-35, solide Karten in 45-55, sehr starke in 75-95.",
+    ]
+    scaling_rules_block = [
+        "Verbindliche player_scaling-Regeln (4-8P, Anker deltas['6'] MUSS 0 sein; 5er-Schritte in [-15, +15]):",
+        "- neutral: mechanism='none', ALLE fuenf deltas={'4':0,'5':0,'6':0,'7':0,'8':0}. Standard fuer reine Mana-Produktion, eigenes Ziehen/Ramp und Karten mit <5 Punkten Aenderung ueber 4-8P.",
+        "- positive: mechanism in {'direct','indirect','both'}, monoton nicht-fallend (4 <= 5 <= 0 <= 7 <= 8), mind. ein Delta != 0 (fuer echte Mehrspieler-Skalierer wie 'each opponent', Trigger je Gegner, Board-Wipes, Crowd-Check).",
+        "- negative: mechanism in {'direct','indirect','both'}, monoton nicht-steigend (4 >= 5 >= 0 >= 7 >= 8), mind. ein Delta != 0 (fuer bei 6-8P abfallende 1v1-/Einzelziel-Effekte).",
+        "- conditional / nonlinear: nur bei nicht-monotoner oder klar brettabhaengiger Skalierung (nicht-leeres note; nonlinear braucht mechanism != 'none' und mind. ein Delta != 0).",
+    ]
     lines = [
         f"# Turnkey-Prompts für {role_title} (#2108 Blindlauf)",
         "",
@@ -657,19 +702,18 @@ def _render_rater_prompt_markdown(
         "Du bewertest als unabhängiger blinder MTG-Commander-Rater jede Zeile der hochgeladenen Datei",
         f"`{packet_prefix}_nonland_packet.jsonl` (48 Karten: je 24 für Chulane und TAM).",
         "",
-        "Verbindliche Regeln:",
+        *rubric_block,
+        "",
+        *scaling_rules_block,
+        "",
+        "Weitere verbindliche Regeln:",
         "1. Pro Karte genau EINE integrierte Bewertung auf dem 6-Spieler-Anker (`h_base` von 0 bis 100",
         '   in 5er-Schritten; oder `status: "hold"`, `h_base: null`, nur falls regelmechanisch unbestimmbar).',
-        "2. Integrierte 4-8P-Spielerskalierung (Fokus 6-8P): Pflichtfeld `player_scaling` mit",
-        '   - `direction`: "positive" | "neutral" | "negative" | "conditional" | "nonlinear"',
-        '   - `mechanism`: "direct" | "indirect" | "both" | "none"',
-        '   - `deltas`: {"4": int, "5": int, "6": 0, "7": int, "8": int} (5er-Schritte in [-15, +15]; deltas["6"] MUSS 0 sein!)',
-        "   - `note`: knappe fachliche Begründung der Mehrspieler-Skalierung",
-        "3. KEINE Brackets (`B3/B4/B5` ignorieren; keine Bracket-Keys ausgeben).",
-        "4. Chulane bleibt auf Ramp, Landfall und Kartenvorteil ohne Infinite-Combo-Hauptplan ausgerichtet.",
+        "2. KEINE Brackets (`B3/B4/B5` ignorieren; keine `bracket`-/`bracket_*`-Keys ausgeben).",
+        "3. Chulane bleibt auf Ramp, Landfall und Kartenvorteil ohne Infinite-Combo-Hauptplan ausgerichtet.",
         "   TAM berücksichtigt Superfriends/Planeswalker-Synergien.",
-        "5. Gib ausschließlich JSONL zurück (eine Zeile je `alias_id`, exakte Reihenfolge egal, KEINE Auslassungen):",
-        '   {"alias_id": "...", "h_base": 70, "status": "ok", "semantics_ok": true,',
+        "4. Gib ausschließlich JSONL zurück (eine Zeile je `alias_id`, exakte Reihenfolge egal, KEINE Auslassungen):",
+        '   {"alias_id": "...", "h_base": 55, "status": "ok", "semantics_ok": true,',
         '    "player_scaling": {"direction": "neutral", "mechanism": "none",',
         '    "deltas": {"4": 0, "5": 0, "6": 0, "7": 0, "8": 0}, "note": "..."},',
         '    "role": "...", "reason": "...", "limit": "..."}',
@@ -688,6 +732,10 @@ def _render_rater_prompt_markdown(
                 f"1) `{packet_prefix}_land_l2_packet.jsonl` (12 fiktive Ressourcen-Ledger-Szenarien)",
                 f"2) `{packet_prefix}_land_l4_packet.jsonl` (24 synthetische Commander-Länder)",
                 f"3) `{packet_prefix}_land_holdout_packet.jsonl` (15 reale TAM-Nichtstandardländer)",
+                "",
+                *rubric_block,
+                "",
+                *scaling_rules_block,
                 "",
                 "Achte besonders bei den 12 L2-Szenarien darauf, dass `player_scaling.direction` (inklusive",
                 '"neutral", "positive" und "negative") exakt zur Kartenregel über 4-8 Plätze passt.',
@@ -714,6 +762,7 @@ def build_kit(
     tam51_zip: Path | None = None,
     verify_wheel_sha: bool = True,
     comparison_studio_dir: Path | None = None,
+    extra_exclude_ids: Sequence[str] = (),
     seed: str = "cpl-2108-kit-20261217",
     kit_scope: Literal["full", "nonland_only_l3"] = rating_release_gate.SCOPE_FULL,
     min_holdout_lands: int = TRACK2_HOLDOUT_REQUIRED,
@@ -734,13 +783,21 @@ def build_kit(
         verify_wheel_sha=verify_wheel_sha,
         oracle_cards=oracle_cards,
     )
-    excluded_ids = set(exposures.all_ids) | {qr.CARPET_OF_FLOWERS_OID}
+    extra_excl_set = {str(oid).strip() for oid in extra_exclude_ids if str(oid).strip()}
+    excluded_ids = set(exposures.all_ids) | {qr.CARPET_OF_FLOWERS_OID} | extra_excl_set
 
     def _select_commander_nonlands(
         rel_path: Path, *, commander: str, already_taken: set[str]
     ) -> list[dict[str, Any]]:
         rows = list(_iter_jsonl_strict(rel_path))
-        rows.sort(key=lambda r: (str(r.get("name") or ""), str(r.get("oracle_id") or "")))
+        rows.sort(
+            key=lambda r: (
+                hashlib.sha256(
+                    f"{seed}:select:{commander}:{r.get('oracle_id') or ''}".encode()
+                ).hexdigest(),
+                str(r.get("oracle_id") or ""),
+            )
+        )
         by_class: dict[str, list[dict[str, Any]]] = {cls: [] for cls in first_read_2108.CLASSES}
         all_candidates: list[dict[str, Any]] = []
         for row in rows:
@@ -1032,6 +1089,7 @@ def build_kit(
         "track2_included": include_track2,
         "track2_commander": "tam" if include_track2 else None,
         "exposed_ids_excluded": len(excluded_ids),
+        "extra_excluded_ids_count": len(extra_excl_set),
         "overlap_with_exposed": 0,
         "track1_nonland_count": len(all_nonlands),
         "track1_chulane_count": len(ch_picked),
@@ -1053,6 +1111,7 @@ def build_kit(
         "track2_included": include_track2,
         "track2_commander": "tam" if include_track2 else None,
         "exposed_ids_excluded": len(excluded_ids),
+        "extra_excluded_ids_count": len(extra_excl_set),
         "overlap_with_exposed": 0,
         "bracket_scoring_removed": True,
         "packet_hashes": packet_hashes,
@@ -1331,7 +1390,7 @@ def adjudicate(
         rater_b_responses, {r["alias_b"] for r in t1_records}, label="track1_rater_b"
     )
 
-    # Evaluate 4 nonland panels (2 Chulane, 2 TAM): fixed 4x12, >=10/12 aligned, <=2 severe spreads
+    # Evaluate 4 nonland panels (2 Chulane, 2 TAM): fixed 4x12, >=10/12 aligned, <=2 severe spreads, max 8 one-sided
     panel_metrics: dict[str, dict[str, int]] = {}
     verified_rows: list[dict[str, Any]] = []
     qualified_row_count = 0
@@ -1341,14 +1400,21 @@ def adjudicate(
         rb = t1_b[rec["alias_b"]]
         if ra["is_hold"] or rb["is_hold"]:
             raise ValueError(f"STOP: Track 1 panel HOLD triggered on {rec['oracle_id']}")
-        spread = abs(int(ra["h_base"]) - int(rb["h_base"]))
+        ha, hb = int(ra["h_base"]), int(rb["h_base"])
+        spread = abs(ha - hb)
         key = f"{rec['commander']}_p{rec['panel_number']}"
-        st = panel_metrics.setdefault(key, {"count": 0, "aligned_10": 0, "severe_20": 0})
+        st = panel_metrics.setdefault(
+            key, {"count": 0, "aligned_10": 0, "severe_20": 0, "higher_a": 0, "higher_b": 0}
+        )
         st["count"] += 1
         if spread <= 10:
             st["aligned_10"] += 1
         if spread >= 20:
             st["severe_20"] += 1
+        if ha > hb:
+            st["higher_a"] += 1
+        elif hb > ha:
+            st["higher_b"] += 1
         if rec["commander"] == deck:
             row_out, is_qualified = _build_adjudicated_row(rec, ra, rb, deck=deck, is_land=False)
             verified_rows.append(row_out)
@@ -1365,6 +1431,11 @@ def adjudicate(
     for panel_key, st in panel_metrics.items():
         if st["aligned_10"] < TRACK1_ALIGNED_MIN or st["severe_20"] > TRACK1_SEVERE_MAX:
             raise ValueError(f"STOP: Track 1 nonland panel {panel_key} failed gate: {st}")
+        if max(st["higher_a"], st["higher_b"]) > TRACK1_ONE_SIDED_MAX:
+            raise ValueError(
+                f"STOP: Track 1 nonland panel {panel_key} failed anti-bias gate "
+                f"(max one-sided > {TRACK1_ONE_SIDED_MAX}): {st}"
+            )
 
     # Track 2 land alternative evaluation
     track2_paths = (
@@ -1609,6 +1680,13 @@ def _build_parser() -> argparse.ArgumentParser:
     p_build.add_argument("--wheel-zip", type=Path, default=None)
     p_build.add_argument("--tam51-zip", type=Path, default=None)
     p_build.add_argument("--no-verify-wheel-sha", action="store_true")
+    p_build.add_argument(
+        "--extra-exclude-file",
+        type=Path,
+        action="append",
+        default=[],
+        help="Optional JSON or text file with extra exposed Oracle IDs to exclude (repeatable).",
+    )
     p_build.add_argument("--seed", default="cpl-2108-kit-20261217")
     p_build.add_argument(
         "--scope",
@@ -1637,6 +1715,9 @@ def _build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
     if args.cmd == "build-kit":
+        extra_exclude_ids: set[str] = set()
+        for excl_path in args.extra_exclude_file:
+            extra_exclude_ids.update(_load_extra_exclude_ids(excl_path))
         summary = build_kit(
             chulane_relevant_jsonl=args.chulane_relevant,
             tam_relevant_jsonl=args.tam_relevant,
@@ -1645,6 +1726,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             wheel_zip=args.wheel_zip,
             tam51_zip=args.tam51_zip,
             verify_wheel_sha=not args.no_verify_wheel_sha,
+            extra_exclude_ids=sorted(extra_exclude_ids),
             seed=args.seed,
             kit_scope=args.scope,
         )

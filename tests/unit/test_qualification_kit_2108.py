@@ -241,6 +241,39 @@ def _write_blind_responses(
     out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def _write_balanced_nonland_pair(
+    kit_dir: Path,
+    a_out: Path,
+    b_out: Path,
+    *,
+    b_overrides: dict[str, int] | None = None,
+) -> None:
+    """Write directionally balanced nonland pairs (<=4 higher per side per 12-card panel)."""
+    sealed = qk._verify_kit_manifest(kit_dir)
+    a_map: dict[str, int] = {}
+    b_map: dict[str, int] = {}
+    idx_by_panel: dict[str, int] = {}
+    for rec in sealed["records"]:
+        if rec["track"] != "track1_nonland":
+            continue
+        pkey = f"{rec['commander']}_p{rec['panel_number']}"
+        idx = idx_by_panel.get(pkey, 0)
+        idx_by_panel[pkey] = idx + 1
+        mod = idx % 3
+        if mod == 0:
+            a_val, b_val = 60, 65
+        elif mod == 1:
+            a_val, b_val = 65, 60
+        else:
+            a_val, b_val = 60, 60
+        a_map[rec["alias_a"]] = a_val
+        b_map[rec["alias_b"]] = b_val
+    if b_overrides:
+        b_map.update(b_overrides)
+    _write_blind_responses(kit_dir / "rater_a_nonland_packet.jsonl", a_out, h_map=a_map)
+    _write_blind_responses(kit_dir / "rater_b_nonland_packet.jsonl", b_out, h_map=b_map)
+
+
 def test_build_kit_blind_hygiene_disjointness_and_prompts(tmp_path: Path) -> None:
     kit_dir = _build_synthetic_kit(tmp_path)
     sealed = qk._verify_kit_manifest(kit_dir)
@@ -293,8 +326,7 @@ def test_adjudicate_l3_and_full_pass_plus_fail_closed_controls(tmp_path: Path) -
 
     a_nl = resp_dir / "a_nl.jsonl"
     b_nl = resp_dir / "b_nl.jsonl"
-    _write_blind_responses(kit_dir / "rater_a_nonland_packet.jsonl", a_nl, default_h=60)
-    _write_blind_responses(kit_dir / "rater_b_nonland_packet.jsonl", b_nl, default_h=65)
+    _write_balanced_nonland_pair(kit_dir, a_nl, b_nl)
 
     # 1. Option L3 nonland-only pass emits valid L3 receipt with land_lane held
     l3_receipt_path = resp_dir / "receipt_l3.json"
@@ -659,8 +691,7 @@ def test_build_kit_nonland_only_l3_without_holdout_lands_and_rejects_lowering(
 
     a_nl = resp_dir / "a_nl.jsonl"
     b_nl = resp_dir / "b_nl.jsonl"
-    _write_blind_responses(l3_kit / "rater_a_nonland_packet.jsonl", a_nl, default_h=60)
-    _write_blind_responses(l3_kit / "rater_b_nonland_packet.jsonl", b_nl, default_h=65)
+    _write_balanced_nonland_pair(l3_kit, a_nl, b_nl)
 
     for deck_name in ("chulane", "tam"):
         rec = qk.adjudicate(
@@ -707,8 +738,7 @@ def test_adjudicate_rejects_incomplete_panels_and_enforces_l2_neutral_and_custod
 
     a_nl = resp_dir / "a_nl.jsonl"
     b_nl = resp_dir / "b_nl.jsonl"
-    _write_blind_responses(kit_dir / "rater_a_nonland_packet.jsonl", a_nl, default_h=60)
-    _write_blind_responses(kit_dir / "rater_b_nonland_packet.jsonl", b_nl, default_h=65)
+    _write_balanced_nonland_pair(kit_dir, a_nl, b_nl)
 
     l2_h_a = {
         rec["alias_a"]: (rec["min_h"] // 5) * 5
@@ -959,7 +989,7 @@ def test_adjudicate_binds_land_release_to_commander_and_keeps_disagreed_rows_unq
         kit_dir / "rater_b_nonland_packet.jsonl",
         b_nl,
         h_map={disagree_nl["alias_b"]: 75},
-        default_h=65,
+        default_h=60,
     )
 
     l2_h_a = {
@@ -1066,3 +1096,147 @@ def test_adjudicate_binds_land_release_to_commander_and_keeps_disagreed_rows_unq
     assert imported[disagree_nl["oracle_id"]]["h"] is None
     assert imported[disagree_ho["oracle_id"]]["tier"] is None
     assert imported[disagree_ho["oracle_id"]]["h"] is None
+
+
+def test_adjudicate_rejects_one_sided_systematic_bias_within_10(tmp_path: Path) -> None:
+    kit_dir = _build_synthetic_kit(tmp_path)
+    resp_dir = tmp_path / "resp"
+    resp_dir.mkdir(parents=True)
+
+    att_path = resp_dir / "att.json"
+    att_path.write_text(json.dumps(_valid_attestation_payload()), encoding="utf-8")
+
+    # Spread is 5 <= 10 on all 48 cards, 0 severe, yet higher_b == 12 > 8 must fail closed.
+    a_nl = resp_dir / "a_nl.jsonl"
+    b_nl = resp_dir / "b_nl.jsonl"
+    _write_blind_responses(kit_dir / "rater_a_nonland_packet.jsonl", a_nl, default_h=60)
+    _write_blind_responses(kit_dir / "rater_b_nonland_packet.jsonl", b_nl, default_h=65)
+
+    with pytest.raises(ValueError, match="failed anti-bias gate"):
+        qk.adjudicate(
+            kit_dir=kit_dir,
+            rater_a_responses=a_nl,
+            rater_b_responses=b_nl,
+            custodian_attestation=att_path,
+            out_receipt=resp_dir / "biased_fail.json",
+            deck="chulane",
+        )
+
+
+def test_build_kit_extra_exclude_ids_and_cli_flag(tmp_path: Path) -> None:
+    oracle_path, ch_path, tm_path = _build_synthetic_inputs(tmp_path, include_holdout_lands=False)
+    kit1 = tmp_path / "kit1"
+    s1 = qk.build_kit(
+        chulane_relevant_jsonl=ch_path,
+        tam_relevant_jsonl=tm_path,
+        oracle_path=oracle_path,
+        out_dir=kit1,
+        kit_scope=rating_release_gate.SCOPE_NONLAND_L3,
+        seed="seed-a",
+    )
+    assert s1["extra_excluded_ids_count"] == 0
+    picked_first = [
+        r["oracle_id"]
+        for r in qk._verify_kit_manifest(kit1)["records"]
+        if r["track"] == "track1_nonland"
+    ]
+    # Exclude 3 IDs from each commander so >= 27 remain for each commander (synthetic pool has 30 each).
+    to_exclude = [
+        r["oracle_id"]
+        for r in qk._verify_kit_manifest(kit1)["records"]
+        if r["track"] == "track1_nonland" and r["commander"] == "chulane"
+    ][:3] + [
+        r["oracle_id"]
+        for r in qk._verify_kit_manifest(kit1)["records"]
+        if r["track"] == "track1_nonland" and r["commander"] == "tam"
+    ][:3]
+    assert len(picked_first) == 48 and len(to_exclude) == 6
+
+    excl_json = tmp_path / "extra_excl.json"
+    excl_json.write_text(
+        json.dumps({"schema": "cpl.exposed_oracle_ids.v1", "oracle_ids": to_exclude}),
+        encoding="utf-8",
+    )
+    kit2 = tmp_path / "kit2"
+    rc = qk.main(
+        [
+            "build-kit",
+            "--chulane-relevant",
+            str(ch_path),
+            "--tam-relevant",
+            str(tm_path),
+            "--oracle",
+            str(oracle_path),
+            "--out-dir",
+            str(kit2),
+            "--scope",
+            rating_release_gate.SCOPE_NONLAND_L3,
+            "--seed",
+            "seed-a",
+            "--extra-exclude-file",
+            str(excl_json),
+        ]
+    )
+    assert rc == 0
+    sealed2 = qk._verify_kit_manifest(kit2)
+    assert sealed2["extra_excluded_ids_count"] == 6
+    assert sealed2["overlap_with_exposed"] == 0
+    picked_second = {r["oracle_id"] for r in sealed2["records"] if r["track"] == "track1_nonland"}
+    assert len(picked_second) == 48
+    assert picked_second.isdisjoint(set(to_exclude))
+
+
+def test_build_kit_seeded_sha256_sampling_determinism_and_diversity(tmp_path: Path) -> None:
+    oracle_path, ch_path, tm_path = _build_synthetic_inputs(tmp_path, include_holdout_lands=False)
+    kits = []
+    for label, seed in (("s1a", "seed-one"), ("s1b", "seed-one"), ("s2", "seed-two")):
+        kd = tmp_path / label
+        qk.build_kit(
+            chulane_relevant_jsonl=ch_path,
+            tam_relevant_jsonl=tm_path,
+            oracle_path=oracle_path,
+            out_dir=kd,
+            kit_scope=rating_release_gate.SCOPE_NONLAND_L3,
+            seed=seed,
+        )
+        kits.append(
+            [
+                (r["commander"], r["panel_number"], r["oracle_id"])
+                for r in qk._verify_kit_manifest(kd)["records"]
+                if r["track"] == "track1_nonland"
+            ]
+        )
+    assert kits[0] == kits[1]
+    assert kits[0] != kits[2]
+
+
+def test_prompts_embed_7_band_rubric_scaling_rules_and_hygiene(tmp_path: Path) -> None:
+    kit_dir = _build_synthetic_kit(tmp_path)
+    for fname in ("PROMPTS_RATER_A.md", "PROMPTS_EXTERN_RATER_B.md"):
+        txt = (kit_dir / fname).read_text(encoding="utf-8")
+        qr._assert_public_summary_clean(txt)
+        for band in ("0-10", "15-25", "30-40", "45-55", "60-70", "75-85", "90-100"):
+            assert band in txt
+        for direction in ("neutral:", "positive:", "negative:", "conditional / nonlinear:"):
+            assert direction in txt
+        assert "deltas['6'] MUSS 0 sein" in txt
+
+
+def test_repaired_synthetic_l2_l4_wording_in_specs_and_packets(tmp_path: Path) -> None:
+    kit_dir = _build_synthetic_kit(tmp_path)
+    l2_packets = list(qk._iter_jsonl_strict(kit_dir / "rater_b_land_l2_packet.jsonl"))
+    l2_names = {row["name"] for row in l2_packets}
+    assert "Scenario L2-10: Tapped Mono-White Sacrifice Land" in l2_names
+    assert "Scenario L2-10: Tapped Storage-Counter Dual" not in l2_names
+
+    l4_packets = list(qk._iter_jsonl_strict(kit_dir / "rater_b_land_l4_packet.jsonl"))
+    by_name = {row["name"]: row["oracle_text"] for row in l4_packets}
+    assert "during your first and second turns of the game" in by_name["Amber Silt Terraces"]
+    assert "turn three or later" not in by_name["Amber Silt Terraces"]
+    assert (
+        "Whenever an opponent attacks one or more of your opponents with two or more creatures"
+        in by_name["Tablewatch Citadel"]
+    )
+    assert (
+        "two or more opponents control an attacking creature" not in by_name["Tablewatch Citadel"]
+    )
