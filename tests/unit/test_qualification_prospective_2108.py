@@ -578,6 +578,18 @@ def test_roster_that_misses_the_fixed_strata_cannot_build(fake, capsys, monkeypa
     assert not fake.kit.exists()
 
 
+def test_rosters_sharing_one_case_cannot_build_even_if_both_are_approved(fake, capsys, monkeypatch):
+    both = {i for ids in fake.rosters.values() for i in ids}
+    monkeypatch.setattr(
+        runner.scope, "_scopes", lambda *args: ({d: set(both) for d in runner.DECKS}, {})
+    )
+    shared = {**fake.rosters, "tam": sorted({*fake.rosters["tam"][1:], fake.rosters["chulane"][0]})}
+    reseal_registration(fake, {"commander_cases": shared})
+    result = cli(fake, "build", capsys, expected=2)
+    assert "24 distinct approved cases per commander" in result["reason"]
+    assert not fake.kit.exists()
+
+
 def test_reserved_case_must_be_a_catalogued_legal_nonland(fake, capsys, monkeypatch):
     ghost = oid(9_999)
     rosters = {**fake.rosters, "chulane": sorted({*fake.rosters["chulane"][1:], ghost})}

@@ -374,6 +374,9 @@ def test_eligible_sees_a_land_back_face_only_behind_a_nonland_front():
         {"type_line": ""},
         {"type_line": 7},
         {"layout": "token"},
+        {"layout": "attraction"},
+        {"type_line": "Plane — Test"},
+        {"name": ""},
     ],
 )
 def test_eligible_rejects_anything_not_a_legal_paper_card_inside_the_identity(override):
