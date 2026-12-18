@@ -2154,8 +2154,13 @@ function installTierLanguageGuard() {
 }
 // A failed front does not imply a failed reverse. Keep the buttons alive
 // and ignore a late failure from a face or retry that has been replaced.
-function inspectionImage(card) {
+function inspectionImage(card, oracle) {
   const frame = h("div", {"aria-live":"polite"});
+  // The catalog joins the Oracle text of separate faces with a standalone //.
+  // Leave unsplit/incomplete payloads untouched instead of guessing boundaries.
+  const text = typeof card.text === "string" ? card.text : "";
+  const faces = card.image_url_back ? text.split("\n//\n") : [];
+  const rules = tierCopy("No rules text.", "Kein Regeltext.");
   let back = false, token = 0;
   const flip = h("button", {type:"button", id:"inspect-flip", hidden:!card.image_url_back,
     onclick: () => { back = !back; draw(); }});
@@ -2165,6 +2170,7 @@ function inspectionImage(card) {
     const url = back ? card.image_url_back : card.image_url_front;
     const side = back ? tierCopy("Reverse","Rückseite") : tierCopy("Front","Vorderseite");
     flip.textContent = back ? tierCopy("Show front","Vorderseite anzeigen") : tierCopy("Show reverse","Rückseite anzeigen");
+    if (faces.length === 2) oracle.textContent = faces[back ? 1 : 0] || rules;
     if (document.activeElement === retry) (flip.hidden ? $("modal-close") : flip).focus({preventScroll:true});
     retry.hidden = true;
     const unavailable = () => {
@@ -2357,14 +2363,16 @@ async function inspectOwned(target, decks) {
     const target = state.deckLoaded
       ? [$("deck-select"), $("branch-select")].map(s => s.selectedOptions[0].textContent).join(" / ")
       : tierCopy("No loaded target deck", "Kein Zieldeck geladen");
+    const oracle = h("div", {class:"modal-oracle", id:"modal-oracle", "aria-live":"polite"},
+      card.text || tierCopy("No rules text.", "Kein Regeltext."));
     box.replaceChildren(...StudioUI.kids(
       h("div", {class:"actions"}, h("span", {}, target), mount, h("button", {type:"button", id:"modal-close", onclick:closeModal}, tierCopy("Close","Schließen"))),
       status, leave,
       h("h2", {id:"modal-title"}, card.name), h("p", {class:"muted"}, card.type_line || ""),
-      h("div", {class:"modal-oracle", id:"modal-oracle"}, card.text || tierCopy("No rules text.", "Kein Regeltext.")),
+      oracle,
       h("div", {class:"layer"}, h("h3", {}, "EDHREC · " + COMMANDER), h("ul", {}, lines),
         h("p", {class:"muted"}, tierCopy("General decklists, not strategy-specific. Usage is not strength.", "Allgemeine Listen, nicht nach Spielplan gefiltert. Nutzung ist keine Stärke."))),
-      h("div", {class:"actions"}, more, back), inspectionImage(card)));
+      h("div", {class:"actions"}, more, back), inspectionImage(card, oracle)));
     modal.classList.add("inspect-card");
     modal.hidden = false;
     document.body.classList.add("modal-open");
