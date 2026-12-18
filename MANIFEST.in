@@ -1,3 +1,4 @@
 recursive-include src/commander_lab/studio/static *.js *.css *.html
 include src/commander_lab/studio/comparison.jsonl.gz
 include src/commander_lab/studio/land_review.json
+exclude src/commander_lab/studio/finder_working.json src/commander_lab/studio/finder_working_tam_broad.json
