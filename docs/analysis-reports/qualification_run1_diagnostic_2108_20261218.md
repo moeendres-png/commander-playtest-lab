@@ -17,7 +17,8 @@ Beide unabhängigen Rater-Antwortpakete waren vollständig und schema-konform (`
 | — `tam_p2` | 12 | 7 / 12 | `>=10/12` | 4 / 12 | 10 / 2 / 0 | 21.3 / 32.5 | 0.9123 / 0.9044 | **FAIL** |
 | **Track 2 L2 (Szenarien)** | 12 | 9 / 12 (`12/12` Dir + Range) | `12 / 12` | 1 / 12 | 8 / 2 / 2 | 52.1 / 58.3 | 0.9769 / 0.9842 | **FAIL** |
 | **Track 2 L4 (Synthetisch)** | 24 | 13 / 22 (`2` HOLDs) | `>=10/12` je Panel, `0` HOLD | 6 / 22 | 20 / 2 / 0 | 52.0 / 63.9 | 0.9324 / 0.9332 | **FAIL** |
-| — L4 Panel 1 / Panel 2 | 12 / 12 | 7 / 12 u. 6 / 12 | `>=10/12`, `0` HOLD | 4 / 2 | 10-1-0 / 10-1-0 | 53.2-65.0 / 50.9-62.7 | 0.8981 / 0.9571 | **FAIL** |
+| — L4 Panel 1 | 12 | 7 / 12 (`1` HOLD) | `>=10/12`, `0` HOLD | 4 / 11 | 10 / 1 / 0 | 53.2 / 65.0 | 0.8981 / 0.8760 | **FAIL** |
+| — L4 Panel 2 | 12 | 6 / 12 (`1` HOLD) | `>=10/12`, `0` HOLD | 2 / 11 | 10 / 1 / 0 | 50.9 / 62.7 | 0.9571 / 0.9446 | **FAIL** |
 | **Track 2 Holdout (Real TAM)** | 15 | 2 / 15 | `>=13 / 15` | 8 / 15 | 15 / 0 / 0 | 19.3 / 40.0 | 0.7877 / 0.5272 | **FAIL** |
 
 - **L2-Einordnungsbefund:** Alle `12/12` L2-Szenarien trafen bei **beiden** Ratern den vorgegebenen `[min_h, max_h]`-Zielbereich und `12/12` die registrierte `expected_direction` (inklusive `neutral`); lediglich bei drei Niedrig-bis-Mittelbereichs-Szenarien (`L2-03`, `L2-09`, `L2-10`) überschritt der Paar-Abstand `10` Punkte (`15–20`).
@@ -38,7 +39,7 @@ Beide unabhängigen Rater-Antwortpakete waren vollständig und schema-konform (`
 
 ## 3. Mathematische Kapazitätsprüfung für reale Nichtstandardländer nach Lauf 1
 
-Nach Abzug der `9,111` historisch vorbelasteten Identitäten sowie der `63` in Lauf 1 verbrauchten realen Oracle-IDs (`9,174` ausgeschlossen) verbleiben im gesamten Scryfall-Oracle-V18-Katalog für Commander-legale Papierkarten **genau `0`** unvorbelastete reale Nichtstandardländer (selbst ohne Budgetgrenze).
+Nach Abzug der `9,111` historisch vorbelasteten Identitäten sowie der `63` in Lauf 1 verbrauchten realen Oracle-IDs (`9,174` ausgeschlossen) verbleiben innerhalb der **budget-gefilterten relevanten Kartenpools** (`relevante_karten_chulane.jsonl`, `relevante_karten_tam.jsonl`) **genau `0`** unvorbelastete reale Nichtstandardländer. Selbst ohne Budgetgrenze liegen in der überbudgetären TAM-Restmenge lediglich **`16`** unvorbelastete Papier-Nichtstandardländer (> 5 €, außerhalb des aktiven Zukauf-Budgets), während unter den eingefrorenen Direktmana-Landprädikaten (`0` / `0` / `0`) und L1-Klassen weiterhin keine ausreichenden Panel-Kapazitäten (`>= 8` pro Klasse) mehr bestehen.
 
 Demgegenüber stehen nach Ausschluss aller `9,174` vorbelasteten Identitäten weiterhin exakt **`10,827` Chulane-** und **`22,195` TAM-unvorbelastete Nichtländer** (`22,195` in der Vereinigung) zur Verfügung. Gemäß dem bereits freigegebenen phasenweisen **Option-L3-Pfad (`nonland_only_l3`)** wird Lauf 2 deshalb mit vollständig neu gezogenen, doppelt verblindeten Nonland-Panels (`48` frische Karten) durchgeführt, während die Land-Lane auf `HOLD` bleibt (bzw. eine rein synthetische `L2 + L4`-Qualifikation ohne reales Land-Holdout nur mit ausdrücklicher Owner-Entscheidung aktiviert würde).
 
