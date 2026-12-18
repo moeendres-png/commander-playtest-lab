@@ -33,7 +33,8 @@ foreach ($candidate in $candidates) {
 if (-not $python) {
     Write-Host 'Das fehlt noch: Python 3.12 oder neuer.'
     Write-Host 'Befehl zum Installieren: winget install --id Python.Python.3.12 -e'
-    if (Get-Command winget -ErrorAction SilentlyContinue) {
+    # Check-only mode reports missing prerequisites without offering installation.
+    if (($args -cnotcontains '--nur-pruefen') -and (Get-Command winget -ErrorAction SilentlyContinue)) {
         $answer = Read-Host 'Soll ich Python jetzt installieren? (J/N)'
         if ($answer -match '^(j|ja|y|yes)$') {
             & winget install --id Python.Python.3.12 -e
