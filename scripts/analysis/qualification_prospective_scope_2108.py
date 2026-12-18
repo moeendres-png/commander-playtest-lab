@@ -29,6 +29,7 @@ CATALOG = {
 }
 DECKS = cpf.COMMANDER_CONFIGS
 SAFE_HEX = re.compile(r"[0-9a-f]{64}\Z")
+# Date-pinned: each new prospective round needs a re-pin of this date (and CATALOG above).
 RUN_ID = re.compile(r"cpl-2108-prospective-20261218-[0-9a-f]{24}\Z")
 PRIVATE_FILES = {
     "chulane_scope_sha256": "chulane-scope.json",

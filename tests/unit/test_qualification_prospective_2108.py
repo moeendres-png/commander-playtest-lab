@@ -15,6 +15,9 @@ from scripts.analysis import qualification_prospective_2108 as runner
 from commander_lab.studio import rating_release_gate
 from tests.unit.test_qualification_kit_2108 import _write_balanced_nonland_pair
 
+# The fixture stubs the exclusion proof; keep the real one for the unstubbed negative controls.
+REAL_EXCLUSION_UNION = runner.scope._checked_exclusion_union
+
 
 def oid(n: int) -> str:
     return f"{n:08x}-0000-4000-8000-000000000000"
@@ -420,3 +423,44 @@ def test_unsupported_permission_platform_stops_before_any_registration_access(
     monkeypatch.setattr(runner, "_POSIX_PRIVATE_PATHS", False)
     result = cli(fake, "build", capsys, expected=2)
     assert "POSIX private-directory" in result["reason"] and not fake.kit.exists()
+
+
+def use_real_exclusion_union(monkeypatch, f, reserved_id=None):
+    """Run the unstubbed exclusion proof on synthetic history; one rostered id may be reserved."""
+    hist = {oid(2_000_000 + n) for n in range(3_299)}
+    groups = {
+        "historic_working_before_run1": hist,
+        "run1": {oid(3_000_000 + n) for n in range(63)},
+        "run2": {oid(4_000_000 + n) for n in range(48)},
+        "other_preexisting": set(),
+        "current_reservations": {reserved_id} if reserved_id else set(),
+    }
+    public = frozenset(oid(5_000_000 + n) for n in range(9_111 - len(hist)))
+    monkeypatch.setattr(
+        runner.scope, "_scopes", lambda *a: ({d: set(i) for d, i in f.rosters.items()}, groups)
+    )
+    monkeypatch.setattr(runner.scope, "_checked_exclusion_union", REAL_EXCLUSION_UNION)
+    monkeypatch.setattr(
+        qk.qr,
+        "collect_exposed_oracle_ids",
+        lambda **_: SimpleNamespace(
+            all_ids=set(), public_ids=public, breakdown=runner.scope.PUBLIC_BASELINE
+        ),
+    )
+
+
+def test_unreserved_synthetic_history_still_builds_through_the_real_exclusion_proof(
+    fake, capsys, monkeypatch
+):
+    use_real_exclusion_union(monkeypatch, fake)
+    assert cli(fake, "build", capsys)["status"] == "PROSPECTIVE_KIT_PREPARED_NOT_DISPATCHED"
+
+
+@pytest.mark.parametrize("deck", runner.DECKS)
+def test_reserved_case_inside_the_excluded_set_stops_as_already_exposed(
+    fake, capsys, monkeypatch, deck
+):
+    use_real_exclusion_union(monkeypatch, fake, reserved_id=fake.rosters[deck][5])
+    result = cli(fake, "build", capsys, expected=2)
+    assert result["reason"] == "a reserved case is already exposed or in another reservation"
+    assert not fake.kit.exists()
