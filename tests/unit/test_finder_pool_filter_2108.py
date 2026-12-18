@@ -81,6 +81,7 @@ def _seed_synthetic_studio(tmp_path: Path) -> Path:
                 )
 
         scry_cards = [
+            (OID_OWNED_EXPENSIVE, "Owned Expensive Relic", "Artifact", "U", "normal", None),
             (
                 OID_CREATURE_500,
                 "Creature At 500",
@@ -167,6 +168,9 @@ def _seed_synthetic_studio(tmp_path: Path) -> Path:
                 "INSERT INTO scryfall_card_paper(oracle_id, source_id, in_paper) VALUES (?, ?, 1)",
                 (oid, src),
             )
+            conn.execute(
+                "INSERT INTO scryfall_card_color_evidence VALUES (?, ?, ?)", (oid, src, ci)
+            )
 
         # Sentinel prices stored in local SQLite prove finder_pool_board never reads price tables.
         for oid, cents in (
@@ -207,6 +211,7 @@ def _seed_synthetic_studio(tmp_path: Path) -> Path:
         problem_type: str = "",
         layout: str = "normal",
     ) -> dict[str, object]:
+        _, cap = finder_pool_filter.budget_cap_cents(deck, type_line, layout)
         row: dict[str, object] = {
             "commander": deck,
             "oracle_id": oid,
@@ -217,6 +222,10 @@ def _seed_synthetic_studio(tmp_path: Path) -> Path:
             "ownership_status": "nicht_besitz",
             "in_budget": in_budget,
             "filter_bucket": bucket,
+            "price_source": "cardmarket_guide_trend_nonfoil"
+            if in_budget is not None
+            else "unknown",
+            "price_cents": cap if in_budget else cap + 1 if in_budget is False else None,
             "has_rating": False,
             "rating_status": "unrated",
         }
@@ -500,6 +509,8 @@ def test_http_routes_and_builder_relevant_pool_integration(tmp_path: Path) -> No
                 "ownership_status": "nicht_besitz",
                 "in_budget": False,
                 "filter_bucket": "excluded_over_budget_rated",
+                "price_source": "cardmarket_guide_trend_nonfoil",
+                "price_cents": 201,
                 "has_rating": True,
                 "rating_status": "single",
                 "h_working": 70,
@@ -714,6 +725,11 @@ def test_tampered_or_missing_qualified_dataset_fails_closed_everywhere(
     clean_rows = {row["oracle_id"]: row for row in clean_board["rows"]}  # type: ignore[attr-defined]
     assert clean_rows[OID_SPELL_200]["tier"] == "A"
 
+    api = TestClient(web.create_app(data_dir))
+    clean_status = api.get("/api/rating-release-gate/chulane?players=6")
+    assert clean_status.status_code == 200
+    assert clean_status.json() == clean_board["release_gate"]
+
     # Corrupt or delete stored qualified dataset while valid receipt remains in place
     stored_jsonl = data_dir / "qualified_ratings" / "chulane.jsonl"
     if corruption_mode == "tampered":
@@ -732,6 +748,10 @@ def test_tampered_or_missing_qualified_dataset_fails_closed_everywhere(
     assert gate["evidence_only"] is True  # type: ignore[index]
     assert "qualified_dataset_integrity" in gate["blocking_gates"]  # type: ignore[index]
     assert all(row["tier"] is None for row in board["rows"])  # type: ignore[attr-defined]
+    release_status = api.get("/api/rating-release-gate/chulane?players=6")
+    assert release_status.status_code == 200
+    assert release_status.headers["Cache-Control"] == "no-store"
+    assert release_status.json() == gate
 
     board_hid = finder_pool_filter.finder_pool_board("chulane", 6, data_dir, include_hidden=True)
     by_oid = {row["oracle_id"]: row for row in board_hid["rows"]}  # type: ignore[attr-defined]

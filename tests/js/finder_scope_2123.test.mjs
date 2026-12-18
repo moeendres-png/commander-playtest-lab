@@ -12,20 +12,29 @@ const part = (start, end) => {
   return src.slice(offset, limit);
 };
 function fixture() {
-  const state = { tab: "primer", deckId: "a", includeUnowned: false, colors: new Set(), list: new Map() };
+  const state = { tab: "primer", deckId: "a", includeUnowned: false, colors: new Set(), list: new Map(), ratingPlayers: 6 };
   const fields = {}, queue = [], errors = [];
-  const $ = id => fields[id] ??= { checked: false, value: "", querySelectorAll: () => [] };
-  $("f-free").checked = true;
-  const api = url => new Promise((resolve, reject) => queue.push({url, resolve, reject}));
-  const renderDeck = () => { $("primer-editor").value = "persisted"; };
   const noop = () => {};
+  const $ = id => fields[id] ??= { checked: false, value: "", querySelectorAll: () => [], addEventListener: noop };
+  $("f-free").checked = true;
+  const api = url => new Promise((resolve, reject) => queue.push({
+    url, reject,
+    resolve: result => resolve({
+      rating_deck: "chulane", rating_players: 6, rating_release_status: "STOP",
+      rating_live_sf_enabled: false, ...result,
+    }),
+  }));
+  const renderDeck = () => { $("primer-editor").value = "persisted"; };
   const scope = runInNewContext([
+    part("const COMMANDER =", "const GROUPS ="),
+    part("function matchesPoolRatingContext(", "function ratingView("),
+    part("function renderOpenCardRating()", "async function openCard("),
     part("function applyPool(", "// Archetype labels"),
     part("async function loadPool()", "// ---------- decks"),
     part("const applyBuilderFilterPreset =", "const renderQuickFilterPresets ="),
     "({applyBuilderFilterPreset," + part("switchScope: async (target) => {", "\n    });") + "})",
   ].join("\n"), {
-    state, $, api, StudioCommander: {query:"commander=test"}, strengthQuery: () => "",
+    state, $, api, StudioCommander: {current: "Chulane, Teller of Tales", query: "commander=test"}, strengthQuery: () => "",
     StudioGcBand: {scopeQuery: () => ""}, fail: error => errors.push(error),
     renderDeck, renderAll: renderDeck, renderPool: noop, renderHeader: noop,
     renderUniverseInfo: noop, renderBracketBar: noop, renderGcBandBar: noop,
@@ -69,6 +78,8 @@ for (const reject of [false, true]) {
     assert.deepEqual(errors, []);
     assert.deepEqual(state.pool, [owned]);
     assert.equal(state.byId.has("extra"), false);
+    assert.equal(state.ratingPoolContext.players, 6);
+    assert.equal(state.ratingPoolContext.live, false);
     assert.equal(state.includeUnowned, false);
     assert.equal($("f-unowned").checked, false);
     assert.equal($("f-free").checked, true);

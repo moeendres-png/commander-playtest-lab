@@ -10,7 +10,7 @@ test("tierFromH stays fail-closed when gate is STOP and maps H alone when PASS",
     assert.equal(P.tierFromH(h, stopGate), null);
     assert.equal(P.tierFromH(h, null), null);
   }
-  const passGate = {release_status: "PASS", live_sf_tiers_enabled: true};
+  const passGate = {release_status: "PASS", live_sf_tiers_enabled: true, nonland_sf_tiers_enabled: true, land_sf_tiers_enabled: true};
   assert.equal(P.tierFromH(100, passGate), "S");
   assert.equal(P.tierFromH(90, passGate), "S");
   assert.equal(P.tierFromH(85, passGate), "A");
@@ -194,13 +194,15 @@ test("filterRows reversibly hides over_budget_hidden, filters scaling, and sorts
   });
   assert.deepEqual(lockedTier, []);
 
-  const unlockedTier = P.filterRows(rows, {
+  // Only rank rows that are explicitly qualified and have a canonical server tier.
+  const qualified = rows.map(r => r.oracle_id === "2" ? {...r, h_base:90, scaling_delta:0, eligibility_status: "verified", qualification_status: "qualified", tier: "S"} : r);
+  const unlockedTier = P.filterRows(qualified, {
     poolStatus: "all",
     includeHidden: true,
     tier: "S",
-    releaseGate: {live_sf_tiers_enabled: true},
+    releaseGate: {live_sf_tiers_enabled: true, nonland_sf_tiers_enabled: true},
   });
-  assert.deepEqual(unlockedTier.map(r => r.oracle_id), ["2", "3"]);
+  assert.deepEqual(unlockedTier.map(r => r.oracle_id), ["2"]);
 });
 
 test("toggleCompare supports up to 4 cards and blocks a 5th selection", () => {
@@ -216,4 +218,69 @@ test("toggleCompare supports up to 4 cards and blocks a 5th selection", () => {
   assert.deepEqual(ids, ["a", "c", "d"]);
   ids = P.toggleCompare(ids, "e");
   assert.deepEqual(ids, ["a", "c", "d", "e"]);
+});
+
+test("partial qualification retains working H but never derives new tiers for working rows", () => {
+  const rows = [
+    {oracle_id: "1", name: "Qualified", status: "reviewed", h: 90, tier: "S", land: false, eligibility_status: "verified", qualification_status: "qualified"},
+    {oracle_id: "2", name: "Working", status: "reviewed", h: 85, tier: null, qualification_status: "working_only"},
+    {oracle_id: "3", name: "Working land", status: "reviewed", h: 90, tier: null, land: true, qualification_status: "working_only"},
+  ];
+  const payload = {
+    deck: "tam", commander: P.DECKS.tam, players: 6, bracket_scoring_removed: true, h_determines_tier_alone: true,
+    release_gate: {release_status: "RELEASED_NONLAND_L3_LAND_HOLD", live_sf_tiers_enabled: true, nonland_sf_tiers_enabled: true, land_sf_tiers_enabled: false},
+    rows,
+  };
+  const out = P.projectPoolBoard(payload, "tam", 6);
+  assert.deepEqual(out.rows.map(r => [r.h,r.tier]), [[90,"S"],[85,null],[90,null]]);
+  assert.deepEqual(P.filterRows(out.rows, {tier: "S",releaseGate: out.release_gate}).map(r => r.oracle_id), ["1"]);
+  const bad = structuredClone(payload);
+  bad.rows[1].tier = "A";
+  assert.throws(() => P.projectPoolBoard(bad, "tam", 6), /tier_leak/);
+  const badLand = structuredClone(payload);
+  badLand.rows[2].tier = "S";
+  badLand.rows[2].qualification_status = "qualified";
+  assert.throws(() => P.projectPoolBoard(badLand, "tam", 6), /tier_leak/);
+});
+
+test("off-anchor or wrong-lane tiers cannot enter the Finder or comparison", () => {
+  const receipt = {
+    qualification_scope: "nonland_only_l3", release_status: "RELEASED_NONLAND_L3_LAND_HOLD",
+    live_sf_tiers_enabled: true, land_sf_tiers_enabled: false, nonland_sf_tiers_enabled: true
+  };
+  const working = {oracle_id: "1", name: "Historical anchor", land: false, status: "reviewed", h: 95,
+    h_base: 95, scaling_delta: null, qualification_status: "qualified", tier: null};
+  const known = {...working, oracle_id: "2", name: "Verified neutral", h: 90, h_base: 90,
+    scaling_delta: 0, scaling_status: "qualified", eligibility_status: "verified", tier: "S"};
+  const land = {...known, oracle_id: "3", name: "Land", land: true};
+  const payload = {
+    deck: "tam", commander: P.DECKS.tam, players: 8, bracket_scoring_removed: true,
+    h_determines_tier_alone: true, release_gate: receipt, rows: [working, known]
+  };
+  const out = P.projectPoolBoard(payload, "tam", 8);
+  assert.deepEqual(P.filterRows(out.rows, {sortMode: "h_desc", players: 8}).map(r => r.oracle_id), ["2", "1"]);
+  assert.deepEqual(P.filterRows(out.rows, {tier: "S", players: 8, releaseGate: receipt}).map(r => r.oracle_id), ["2"]);
+  assert.throws(() => P.projectPoolBoard({...payload, rows: [{...working, tier: "S"}]}, "tam", 8), /tier_leak/);
+  assert.throws(() => P.projectPoolBoard({...payload, rows: [{...known, land: null}]}, "tam", 8), /tier_leak/);
+  for (const confidence of [undefined, null, "unassessed", "working_single", "verified_rules_companion"]) {
+    assert.throws(() => P.projectPoolBoard({
+      ...payload, rows: [{...known, scaling_status: confidence}],
+    }, "tam", 8), /tier_leak/);
+  }
+  for (const bad of [
+    {scaling_delta: -500}, {scaling_delta: 1}, {h_base: 5}, {h_base: null},
+    {eligibility_status: "unknown"}, {eligibility_status: "unavailable"}, {eligibility_status: "conflict"},
+  ]) {
+    assert.throws(() => P.projectPoolBoard({
+      ...payload, rows: [{...known, ...bad}],
+    }, "tam", 8), /tier_leak/);
+  }
+  for (const flag of [undefined, null, false, "false", true]) {
+    const malformed = {...receipt, land_sf_tiers_enabled: flag};
+    assert.throws(() => P.projectPoolBoard({...payload, release_gate: malformed, rows: [land]}, "tam", 8), /tier_leak/);
+  }
+  for (const flag of [undefined, null, false, "true"]) {
+    const malformed = {...receipt, nonland_sf_tiers_enabled: flag};
+    assert.throws(() => P.projectPoolBoard({...payload, release_gate: malformed}, "tam", 8), /tier_leak/);
+  }
 });

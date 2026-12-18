@@ -197,6 +197,12 @@ CREATE TABLE IF NOT EXISTS scryfall_card_paper (
     source_id TEXT NOT NULL REFERENCES source(source_id),
     in_paper INTEGER NOT NULL CHECK (in_paper IN (0, 1))
 );
+-- Optional proof, new imports only. Never infer it from normalized legacy values.
+CREATE TABLE IF NOT EXISTS scryfall_card_color_evidence (
+    oracle_id TEXT PRIMARY KEY REFERENCES scryfall_card(oracle_id) ON DELETE CASCADE,
+    source_id TEXT NOT NULL REFERENCES source(source_id),
+    color_identity TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS card_printing (
     card_id TEXT PRIMARY KEY REFERENCES card(card_id),
     set_code TEXT,

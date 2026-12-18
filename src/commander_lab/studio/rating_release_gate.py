@@ -459,7 +459,9 @@ def _parse_and_validate_dataset_bytes(
         if row_deck is not None and row_deck != deck:
             raise ReleaseGateBlockedError(f"deck mismatch on line {line_no}: {row_deck!r}")
 
-        is_land = bool(obj.get("land", False))
+        is_land = obj.get("land")
+        if type(is_land) is not bool:
+            raise ReleaseGateBlockedError(f"land must be an explicit boolean on line {line_no}")
         status = str(obj.get("status") or obj.get("rating_status") or "").strip()
         raw_h_base = (
             obj.get("h_base")
@@ -472,7 +474,8 @@ def _parse_and_validate_dataset_bytes(
             if not isinstance(raw_scaling, Mapping):
                 raise ReleaseGateBlockedError(f"player_scaling must be an object (line {line_no})")
             try:
-                validated_scaling = player_scaling.validate_player_scaling(raw_scaling)
+                raw_with_confidence = {"confidence": "unassessed", **raw_scaling}
+                validated_scaling = player_scaling.validate_player_scaling(raw_with_confidence)
             except ValueError as exc:
                 raise ReleaseGateBlockedError(
                     f"invalid player_scaling on line {line_no}: {exc}"
@@ -492,6 +495,9 @@ def _parse_and_validate_dataset_bytes(
             )
 
         scaling_delta = player_scaling.scaling_delta(validated_scaling, players)
+        scaling_qualified = (
+            validated_scaling is not None and validated_scaling["confidence"] == "qualified"
+        )
 
         if is_hold:
             if raw_h_base is not None:
@@ -517,12 +523,20 @@ def _parse_and_validate_dataset_bytes(
                     f"unqualified or provisional status {status!r} cannot enter production import"
                 )
             try:
-                effective_val = player_scaling.effective_h(raw_h_base, validated_scaling, players)
+                # Validate the baseline independently of the selected table size.
+                # A reviewed anchor is not a qualified off-anchor score without a delta.
+                if h_to_sf_tier(raw_h_base) is None:
+                    raise ReleaseGateBlockedError(
+                        f"non-HOLD row missing numeric H on line {line_no}"
+                    )
+                effective_val = (
+                    player_scaling.effective_h(raw_h_base, validated_scaling, players)
+                    if players == player_scaling.ANCHOR_PLAYERS or scaling_qualified
+                    else None
+                )
                 tier = h_to_sf_tier(effective_val)
             except ValueError as exc:
                 raise ReleaseGateBlockedError(f"invalid H on line {line_no}: {exc}") from exc
-            if tier is None:
-                raise ReleaseGateBlockedError(f"non-HOLD row missing numeric H on line {line_no}")
             norm_status = "reviewed"
 
         role = str(obj.get("role") or obj.get("primary_role") or "").strip()
@@ -649,7 +663,11 @@ def production_import_dataset(
 
 
 def load_qualified_ratings(
-    data_folder: Path | None, deck: str, players: int = ANCHOR_PLAYERS
+    data_folder: Path | None,
+    deck: str,
+    players: int = ANCHOR_PLAYERS,
+    *,
+    expected_receipt_sha256: str | None = None,
 ) -> dict[str, dict[str, object]] | None:
     """Load commander-scoped qualified ratings derived for ``players`` (4..8)."""
     deck, players = validate_context(deck, players)
@@ -665,6 +683,9 @@ def load_qualified_ratings(
 
     try:
         receipt_bytes = receipt_path.read_bytes()
+        receipt_sha = hashlib.sha256(receipt_bytes).hexdigest()
+        if expected_receipt_sha256 is not None and expected_receipt_sha256 != receipt_sha:
+            return None
         receipt_obj = _loads_strict(receipt_bytes.decode("utf-8"))
         if not isinstance(receipt_obj, Mapping):
             return None
@@ -684,7 +705,7 @@ def load_qualified_ratings(
             return None
         if stored_payload.get("dataset_sha256") != actual_dataset_sha:
             return None
-        if stored_payload.get("receipt_sha256") != hashlib.sha256(receipt_bytes).hexdigest():
+        if stored_payload.get("receipt_sha256") != receipt_sha:
             return None
 
         allow_l3 = bool(
@@ -696,6 +717,9 @@ def load_qualified_ratings(
             players=players,
             allow_nonland_l3_only=allow_l3,
         )
+        # Refuse a mixed-view response if approval changed during parsing.
+        if receipt_path.read_bytes() != receipt_bytes:
+            return None
     except (OSError, UnicodeDecodeError, ValueError, ReleaseGateBlockedError):
         return None
 

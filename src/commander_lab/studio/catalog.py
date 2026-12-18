@@ -84,6 +84,10 @@ def _write_paper_availability(
     )
 
 
+def _write_color_evidence(db: sqlite3.Connection, rows: Iterable[tuple[str, str, str]]) -> None:
+    db.executemany("INSERT INTO scryfall_card_color_evidence VALUES (?, ?, ?)", rows)
+
+
 def _row(
     card: dict[str, object], source_id: str, basis: str = "SCRYFALL_DEFAULT"
 ) -> tuple[object, ...] | None:
@@ -531,6 +535,8 @@ def _append_missing_scryfall_oracle(store: StudioStore, target: Path) -> dict[st
                 f"src:scryfall-oracle-subset:{digest}",
                 ((oid, available) for oid, available in paper.items() if oid not in existing),
             )
+            # _append_oracle_rows strictly validated these original color lists.
+            _write_color_evidence(db, ((str(row[0]), str(row[20]), str(row[9])) for row in missing))
     return {
         "mode": "append_missing",
         "complete_snapshot": False,
@@ -565,7 +571,7 @@ def import_scryfall_oracle(
     )
     owned = _owned_printings(store)
     by_oracle: dict[
-        str, tuple[tuple[int, int, int, int, int, int, int], tuple[object, ...], bool, bool]
+        str, tuple[tuple[int, int, int, int, int, int, int], tuple[object, ...], bool, bool, bool]
     ] = {}
     candidates: dict[str, int] = {}
     paper: dict[str, bool | None] = {}
@@ -599,10 +605,11 @@ def import_scryfall_oracle(
             rank = _printing_rank(card, row, exact, standard)
             previous = by_oracle.get(oracle_id)
             if previous is None or rank > previous[0]:
-                by_oracle[oracle_id] = (rank, row, exact, standard)
+                by_oracle[oracle_id] = (rank, row, exact, standard, _valid_append_identity(card))
     rows: list[tuple[object, ...]] = []
+    color_evidence: list[tuple[str, str, str]] = []
     basis_counts = {"EXACT_COLLECTION": 0, "STANDARD_RULE": 0, "SCRYFALL_DEFAULT": 0}
-    for oracle_id, (_, row, exact, standard) in by_oracle.items():
+    for oracle_id, (_, row, exact, standard, color_verified) in by_oracle.items():
         basis = str(row[23])
         if not exact and standard and candidates[oracle_id] > 1:
             # the standard rule actually chose between several printings
@@ -610,7 +617,10 @@ def import_scryfall_oracle(
             row = (*row[:23], basis)
         basis_counts[basis] += 1
         rows.append(row)
+        if color_verified:
+            color_evidence.append((oracle_id, source_id, str(row[9])))
     with store.connection as db:
+        db.execute("DELETE FROM scryfall_card_color_evidence")
         db.execute("DELETE FROM scryfall_card_paper")
         db.execute("DELETE FROM scryfall_card")
         db.executemany(
@@ -623,6 +633,7 @@ def import_scryfall_oracle(
             source_id,
             ((oid, available) for oid, available in paper.items() if available is not None),
         )
+        _write_color_evidence(db, color_evidence)
         has_token_tables = db.execute(
             "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' "
             "AND name IN ('scryfall_token', 'scryfall_card_token')"

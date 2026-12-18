@@ -58,14 +58,26 @@ const StudioFinderPoolView = (() => {
     return Number.isInteger(n) && n >= 0 && n <= 100 && n % 5 === 0;
   }
 
+  function qualifiedSeatH(row, players) {
+    if (!isValidH(row.h)) return false;
+    if (players === ANCHOR_PLAYERS) return row.h_base === undefined || row.h_base === row.h;
+    const d = row.scaling_delta;
+    return row.scaling_status === "qualified" && isValidH(row.h_base) &&
+      Number.isInteger(d) && d >= -15 && d <= 15 && d % 5 === 0 &&
+      row.h === Math.min(100, Math.max(0, row.h_base + d));
+  }
+
   function hRange(row) {
     return isValidH(row?.h) ? String(15 * Math.floor(row.h / 15)) : "none";
   }
 
   function tierFromH(h, releaseGate, isLand = false) {
     if (!releaseGate || releaseGate.live_sf_tiers_enabled !== true) return null;
-    if (isLand && releaseGate.land_sf_tiers_enabled === false) return null;
-    if (!isLand && releaseGate.nonland_sf_tiers_enabled === false) return null;
+    if (isLand &&
+        (releaseGate.land_sf_tiers_enabled !== true ||
+         releaseGate.qualification_scope === "nonland_only_l3" ||
+         releaseGate.release_status === "RELEASED_NONLAND_L3_LAND_HOLD")) return null;
+    if (!isLand && releaseGate.nonland_sf_tiers_enabled !== true) return null;
     if (!isValidH(h)) return null;
     const found = SF_BANDS.find(([lo, hi]) => h >= lo && h <= hi);
     return found ? found[2] : null;
@@ -107,13 +119,19 @@ const StudioFinderPoolView = (() => {
         }
       }
       const isLand = row.land === true;
-      const computedTier = liveSf && row.status === "reviewed"
+      const publishedTier = row.tier ?? null;
+      const allowedTier = row.qualification_status === "qualified"
+        && row.status === "reviewed" && typeof row.land === "boolean"
+        && row.eligibility_status === "verified" && qualifiedSeatH(row, players)
         ? tierFromH(row.h, raw.release_gate, isLand)
         : null;
+      if (publishedTier !== null && publishedTier !== allowedTier) {
+        throw Error("tier_leak: tier not backed by a qualified row and lane");
+      }
       return {
         ...row,
         id: row.oracle_id,
-        tier: computedTier,
+        tier: publishedTier,
         h_base: row.h_base === undefined ? row.h : row.h_base,
         scaling_delta: row.scaling_delta === undefined ? (players === ANCHOR_PLAYERS ? 0 : null) : row.scaling_delta,
         scaling_direction: row.scaling_direction || "unassessed",
@@ -200,8 +218,15 @@ const StudioFinderPoolView = (() => {
       if (band !== "all" && hRange(row) !== band) return false;
       if (tier !== "all") {
         if (!liveSf) return false;
-        const rowTier = row.tier || tierFromH(row.h, releaseGate, row.land === true);
-        if (rowTier !== tier) return false;
+        if (
+          row.qualification_status !== "qualified" ||
+          row.status !== "reviewed" ||
+          typeof row.land !== "boolean" ||
+          row.eligibility_status !== "verified" ||
+          !qualifiedSeatH(row, players) ||
+          row.tier !== tier ||
+          tierFromH(row.h, releaseGate, row.land === true) !== tier
+        ) return false;
       }
       if (term) {
         const hay = [
@@ -226,6 +251,11 @@ const StudioFinderPoolView = (() => {
     const normTerm = String(term || "").trim().toLocaleLowerCase();
     if (sortMode === "h_desc") {
       out.sort((a, b) => {
+        if (players !== ANCHOR_PLAYERS) {
+          const aa = isValidH(a.h) && Number.isInteger(a.scaling_delta) ? 1 : 0;
+          const ab = isValidH(b.h) && Number.isInteger(b.scaling_delta) ? 1 : 0;
+          if (aa !== ab) return ab - aa;
+        }
         const ha = isValidH(a.h) ? a.h : -1;
         const hb = isValidH(b.h) ? b.h : -1;
         if (hb !== ha) return hb - ha;

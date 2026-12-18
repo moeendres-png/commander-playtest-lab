@@ -834,9 +834,11 @@ def test_filter_rules_boundaries_and_preservation(tmp_path: Path) -> None:
     )
     # MDFC Creature back -> 500 ct cap (350 ct <= 500 ct -> relevant); Transform Creature back -> 200 ct cap (350 ct > 200 ct -> over_budget_unrated)
     assert _oid(16) in ch_rows and _oid(17) in ch_over_unrated
-    # Ambiguous CM ID: oid_ambig_cm has unknown price, oid_scry_fallback falls back to Scryfall 1.25 EUR <= 2.00 EUR!
-    assert _oid(18) not in ch_rows and _oid(22) in ch_rows
-    assert ch_rows[_oid(22)]["price_source"] == "scryfall_eur_trend_fallback"
+    # A Scryfall estimate cannot qualify an unowned card for the Cardmarket budget.
+    assert _oid(18) not in ch_rows and _oid(22) not in ch_rows
+    assert any(
+        p["oracle_id"] == _oid(22) and p["problem_type"] == "preis_unbekannt" for p in ch_problems
+    )
     # Sticker, Meld result, Banned owned, MTGO-only, and Chulane self are excluded from legal paper pool
     for excluded_oid in (OID_CHULANE, _oid(10), _oid(12), _oid(20), _oid(21)):
         assert excluded_oid not in ch_rows
@@ -964,3 +966,60 @@ def test_public_summary_privacy_guard_rejects_leaks() -> None:
     with pytest.raises(ValueError, match="privacy check"):
         cpf._assert_public_summary_clean("Engine " + "g" + "pt-4o")
     cpf._assert_public_summary_clean("# Clean summary\nAll aggregate counts verified.")
+
+
+def test_historical_expulsions_are_preserved_in_private_archive(tmp_path: Path) -> None:
+    paths = _build_synthetic_fixture(tmp_path)
+    oracle_path = paths["oracle"]
+    with gzip.open(oracle_path, "rt", encoding="utf-8") as file:
+        source = [json.loads(line) for line in file if line.strip()]
+    for card in source:
+        if card["oracle_id"] == _oid(2):
+            card["legalities"]["commander"] = "banned"
+    source = [card for card in source if card["oracle_id"] != _oid(7)]
+    _write_gz_jsonl(oracle_path, source)
+    out = tmp_path / "only-local"
+    public = tmp_path / "public.md"
+    report = cpf.run_pipeline(
+        oracle_path=oracle_path,
+        default_cards_path=paths["default"],
+        cardmarket_guide_path=paths["guide"],
+        cardmarket_products_path=paths["products"],
+        collection_dir=paths["collection"],
+        out_dir=out,
+        wheel_zip=paths["wheel"],
+        tam51_zip=paths["tam51"],
+        finder_baseline_path=paths["baseline"],
+        comparison_studio_dir=None,
+        v4_path=None,
+        public_summary_out=public,
+        verify_wheel_sha=False,
+    )
+    archive = out / "archiv_urteile_ausserhalb_regelpool_chulane.jsonl"
+    rows = {
+        row["oracle_id"]: row
+        for row in (json.loads(line) for line in archive.read_text().splitlines())
+    }
+    assert set(rows) == {_oid(2), _oid(7)}
+    assert rows[_oid(2)]["exclusion_reason"] == "commander_legality:banned"
+    assert rows[_oid(7)]["exclusion_reason"] == "oracle_missing_from_snapshot"
+    for oid, value in ((_oid(2), 65), (_oid(7), 70)):
+        row = rows[oid]
+        assert row["deck"] == "chulane" and row["h_working"] == value
+        assert row["review_status"] == "single"
+        assert row["source_dataset"] == "finder_working_3734"
+        assert row["version"] == "finder-first-read-synthetic"
+        assert row["limit_or_condition"] == "lim"
+        assert row["reason_summary"]
+    quoted = public.read_text()
+    assert all(row["name"] not in quoted and oid not in quoted for oid, row in rows.items())
+    assert "Gaze of Granite" not in quoted
+    assert "Reclamation Sage" not in quoted
+    assert "Vernal Fen" not in quoted
+    assert report["chulane"]["retained_outside_legal_paper_pool"] == 2
+    assert report["chulane"]["retained_outside_legal_paper_pool_numeric"] == 2
+    manifest = (out / "MANIFEST.sha256").read_text()
+    assert f"{hashlib.sha256(archive.read_bytes()).hexdigest()}  {archive.name}" in manifest
+    for prefix in ("relevante_karten", "bewertete_karten_ausserhalb_budget"):
+        selected = (out / f"{prefix}_chulane.jsonl").read_text()
+        assert all(oid not in selected for oid in rows)

@@ -147,6 +147,7 @@ def test_production_import_derives_4_8p_scaling_and_rejects_tamper(tmp_path: Pat
             "oracle_id": "11111111-1111-4111-8111-111111111111",
             "name": "Synthetic Ramp Scaling Card",
             "deck": "chulane",
+            "land": False,
             "status": "reviewed",
             "h_base": 85,
             "player_scaling": {
@@ -165,6 +166,7 @@ def test_production_import_derives_4_8p_scaling_and_rejects_tamper(tmp_path: Pat
             "oracle_id": gate.CARPET_OF_FLOWERS_OID,
             "name": "Carpet of Flowers",
             "deck": "chulane",
+            "land": False,
             "status": "hold",
             "h_base": None,
             "role": "mana",
@@ -175,6 +177,7 @@ def test_production_import_derives_4_8p_scaling_and_rejects_tamper(tmp_path: Pat
             "oracle_id": "22222222-2222-4222-8222-222222222222",
             "name": "Synthetic Over-Budget Card",
             "deck": "chulane",
+            "land": False,
             "status": "reviewed",
             "h_base": 80,
             "role": "card_advantage",
@@ -225,7 +228,11 @@ def test_production_import_derives_4_8p_scaling_and_rejects_tamper(tmp_path: Pat
     assert loaded_4p[oid]["h"] == 80 and loaded_4p[oid]["tier"] == "A"
     assert loaded_6p[oid]["h"] == 85 and loaded_6p[oid]["tier"] == "A"
     assert loaded_8p[oid]["h"] == 90 and loaded_8p[oid]["tier"] == "S"
-    assert loaded_8p["22222222-2222-4222-8222-222222222222"]["tier"] == "A"
+    archived_over_budget = "22222222-2222-4222-8222-222222222222"
+    assert loaded_6p[archived_over_budget]["tier"] == "A"
+    assert loaded_8p[archived_over_budget]["h_base"] == 80
+    assert loaded_8p[archived_over_budget]["h"] is None
+    assert loaded_8p[archived_over_budget]["tier"] is None
     assert loaded_8p[gate.CARPET_OF_FLOWERS_OID]["status"] == "hold"
     assert loaded_8p[gate.CARPET_OF_FLOWERS_OID]["h"] is None
     assert loaded_8p[gate.CARPET_OF_FLOWERS_OID]["tier"] is None
@@ -271,6 +278,7 @@ def test_production_import_rejects_mixed_bracket_formula_and_fabricated_carpet_h
     carpet_bad = {
         "oracle_id": gate.CARPET_OF_FLOWERS_OID,
         "name": "Carpet of Flowers",
+        "land": False,
         "status": "reviewed",
         "h_base": 85,
     }
@@ -361,3 +369,20 @@ def test_option_l3_nonland_only_keeps_lands_on_hold_and_requires_owner_ref(tmp_p
     )
     assert res["nonland_sf_tiers_enabled"] is True
     assert res["land_sf_tiers_enabled"] is False
+
+
+@pytest.mark.parametrize("deck", ["tam", "chulane"])
+@pytest.mark.parametrize("invalid_flag", ["missing", None, 0, 1, "false"])
+def test_unproven_land_value_is_not_normalized_to_nonland(deck: str, invalid_flag: object) -> None:
+    row = {
+        "oracle_id": "11111111-1111-4111-8111-111111111111",
+        "name": "Synthetic status",
+        "status": "reviewed",
+        "h_base": 80,
+    }
+    if invalid_flag != "missing":
+        row["land"] = invalid_flag
+    with pytest.raises(gate.ReleaseGateBlockedError, match="explicit boolean"):
+        gate._parse_and_validate_dataset_bytes(
+            json.dumps(row).encode(), deck=deck, players=8, allow_nonland_l3_only=True
+        )

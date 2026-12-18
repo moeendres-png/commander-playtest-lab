@@ -177,9 +177,14 @@ if (typeof document !== "undefined") (() => {
     if (row.panel) return null;
     const dir = row.scaling_direction || "unassessed";
     const d = row.scaling_delta;
+    if (players !== 6 && row.h_base != null && !Number.isInteger(d)) {
+      return tag(t(`6P anchor · ${players}P scaling open`, `6P-Anker · ${players}P-Skalierung offen`), "scaling-badge neutral");
+    }
     if (dir === "unassessed") return null;
     const cls = (Number.isInteger(d) && d > 0) ? "pos" : (Number.isInteger(d) && d < 0) ? "neg" : (dir === "conditional" || dir === "nonlinear") ? "cond" : "neutral";
-    const lbl = `${players}P Δ ${formatDelta(d)}`;
+    const prefix = players !== 6 && row.scaling_status !== "qualified"
+      ? t("Working ", "Vorläufig ") : "";
+    const lbl = `${prefix}${players}P Δ ${formatDelta(d)}`;
     return tag(lbl, `scaling-badge ${cls}`);
   }
 
@@ -380,7 +385,7 @@ if (typeof document !== "undefined") (() => {
   function value(row) {
     if (row.panel) return row.band?.replace("-", "–") || "≠";
     if (row.tier) return `${row.tier} · H ${row.h}`;
-    if (row.h != null) return "H " + row.h;
+    if (row.h != null) return (poolData?.live_sf_tiers_enabled ? t("Working H ", "Arbeitswert H ") : "H ") + row.h;
     return row.status === "hold" ? "HOLD" : "–";
   }
 

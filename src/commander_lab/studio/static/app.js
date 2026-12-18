@@ -2,6 +2,10 @@
 // Commander Studio deck builder. All text from data is set as text, never as HTML.
 
 const COMMANDER = StudioCommander.current;
+const RATING_ANCHOR = 6;
+const RATING_PLAYERS = [4, 5, 6, 7, 8];
+const RATING_DECK = new Map([["Chulane, Teller of Tales", "chulane"], ["Tam, the Possibility", "tam"]]).get(COMMANDER);
+const ratingContextByRow = new WeakMap();
 const GROUPS = ["Creature", "Planeswalker", "Battle", "Artifact", "Enchantment", "Instant", "Sorcery", "Land", "Other"];
 const GROUP_NAMES = { Creature: buildCopy("Creatures", "Kreaturen"), Planeswalker: "Planeswalker", Battle: buildCopy("Battles", "Schlachten"), Artifact: buildCopy("Artifacts", "Artefakte"), Enchantment: buildCopy("Enchantments", "Verzauberungen"), Instant: buildCopy("Instants", "Spontanzauber"), Sorcery: buildCopy("Sorceries", "Hexereien"), Land: buildCopy("Lands", "Länder"), Other: buildCopy("Other", "Sonstige") };
 const COHORT_NAMES = {
@@ -42,7 +46,7 @@ const state = {
   activePaired: null, pairedPollTimer: null, pairedHistory: [], pairedPreset: null, readinessAudit: null,
   view: "grid", tab: "list", shown: 120, sortKey: "freq", sortDir: -1, cohort: "all",
   subset: null, subsetNames: [], subsetWanted: null, strength: null, showTier: true, modalCardId: null, changeSeq: 0, savedSeq: 0, layers: null, diffDefault: null,
-  includeUnowned: false, relevantPool: false, ratingPlayers: 6, unownedSelection: null, superfriendsFilter: "", autoDeck: null,
+  includeUnowned: false, relevantPool: false, ratingPlayers: RATING_ANCHOR, ratingPoolContext: null, ratingLeaving: false, unownedSelection: null, superfriendsFilter: "", autoDeck: null,
   cardTrend: null, cardTrendDays: 180, cardTrendBracket: "", cardTrendSource: "edhrec", cardTrendReq: null,
   playNotes: [], replaceCardHint: null,
   colors: new Set(), columns: new Set(["img", "name", "mana_cost", "type_line", "available", "freq", "edhrec"]),
@@ -206,7 +210,7 @@ const sortValue = (card, key) => {
   if (key === "playgroup") return card.playgroup && card.playgroup.live_inclusion_pct !== null ? card.playgroup.live_inclusion_pct : null;
   if (key === "synergy") return card.signals && card.signals.synergy ? card.signals.synergy.value : null;
   if (key === "strength") return usageIndex(state.strength && state.strength.map.get(card.card_id));
-  if (key === "rating_h") return card.rating_h !== undefined && card.rating_h !== null ? card.rating_h : null;
+  if (key === "rating_h") return ratingView(card)?.h ?? null;
   if (key === "trend") return cardTrendSortValue(state.cardTrend, card.card_id);
   const value = card[key];
   return value === undefined ? null : value;
@@ -253,8 +257,8 @@ function filtered({ includeUnavailable = false } = {}) {
     if (y === null) return -1;
     if (x === y) {
       if (key === "rating_h") {
-        const da = Number.isInteger(a[1].rating_scaling_delta) ? a[1].rating_scaling_delta : -99;
-        const db = Number.isInteger(b[1].rating_scaling_delta) ? b[1].rating_scaling_delta : -99;
+        const da = ratingView(a[1])?.delta ?? -99;
+        const db = ratingView(b[1])?.delta ?? -99;
         if (db !== da) return (da > db ? 1 : -1) * dir;
       }
       return a[1].name.localeCompare(b[1].name);
@@ -357,7 +361,7 @@ function tile(card) {
   const f = displayFreq(card);
   const subsetTitle = state.subset ? ` (${state.subset.info.label})` : "";
   const lowSample = Boolean(f.total && f.total < state.small);
-  const unownedBadge = wishlistBadge(card);
+  const unownedBadge = wishlistBadge(card), ratingBadge = ratingMark(card);
   return h("div", {
     class: "tile" + (count ? " in" : "") + (card.available < 1 ? " none" : ""),
     draggable: "true",
@@ -390,8 +394,8 @@ function tile(card) {
             h("b", { class: "count", title: buildCopy("Copies in deck", "Kopien im Deck") }, count ? count + "×" : "0×"),
             h("button", { class: "small", type: "button", title: buildCopy("Add to deck", "ins Deck"), "aria-label": `${buildCopy("Add ", "")}${card.name}${buildCopy(" to deck", " ins Deck")}`, disabled: count >= maxCopies(card), onclick: () => add(card) }, "+"))))),
     unownedBadge
-      ? h("div", { class: "own tile-own" }, unownedBadge, ratingMark(card) ? " " : null, ratingMark(card))
-      : h("div", { class: "own tile-own" }, buildCopy("Owned ", "Besitz "), h("b", {}, card.owned), buildCopy(" · available ", " · frei "), h("b", {}, card.available), card.reserved ? `${buildCopy(" · reserved ", " · reserviert ")}${card.reserved}` : "", allocationTileNote(h, card), ratingMark(card) ? " " : null, ratingMark(card)));
+      ? h("div", { class: "own tile-own" }, unownedBadge, ratingBadge ? " " : null, ratingBadge)
+      : h("div", { class: "own tile-own" }, buildCopy("Owned ", "Besitz "), h("b", {}, card.owned), buildCopy(" · available ", " · frei "), h("b", {}, card.available), card.reserved ? `${buildCopy(" · reserved ", " · reserviert ")}${card.reserved}` : "", allocationTileNote(h, card), ratingBadge ? " " : null, ratingBadge));
 }
 const COLUMNS = [
   ["img", buildCopy("Image", "Bild"), null], ["name", buildCopy("Card", "Karte"), "name"], ["mana_cost", buildCopy("Cost", "Kosten"), "mana_value"], ["mana_value", buildCopy("Mana value", "Manawert"), "mana_value"],
@@ -412,19 +416,54 @@ function usageLabel(item) {
   const index = usageIndex(item);
   return index === null ? buildCopy("unknown", "unbekannt") : buildNum(index, 1);
 }
+function matchesPoolRatingContext(pool, players) {
+  return Boolean(RATING_DECK) && RATING_PLAYERS.includes(players)
+    && pool.rating_deck === RATING_DECK && pool.rating_players === players;
+}
+function ratingView(card) {
+  // Retained byId rows and modal callbacks can outlive the response that supplied them.
+  const source = ratingContextByRow.get(card);
+  if (!source || state.ratingLeaving) return null;
+  const players = state.ratingPlayers;
+  const fresh = source === state.ratingPoolContext && source.players === players;
+  if (card.rating_status === "hold") return { hold: true, players: fresh ? players : null };
+  const incomingDelta = Number.isInteger(card.rating_scaling_delta) ? card.rating_scaling_delta : null;
+  const invalidDelta = players === RATING_ANCHOR ? (incomingDelta ?? 0) !== 0 : incomingDelta === null;
+  const anchor = !fresh || invalidDelta;
+  const score = anchor ? card.rating_h_base : card.rating_h;
+  if (!Number.isInteger(score) || score < 0 || score > 100) return null;
+  const qualifiedScale = players === RATING_ANCHOR || card.rating_scaling_status === "qualified";
+  const tier = !anchor && source.live && qualifiedScale && card.rating_qualification_status === "qualified"
+    && card.rating_eligibility_status === "verified" && typeof card.rating_tier === "string"
+    && /^[SABCDF]$/.test(card.rating_tier) ? card.rating_tier : null;
+  return { h: score, players, anchor, fresh, tier, qualifiedScale,
+    delta: anchor ? null : incomingDelta, note: anchor ? "" : card.rating_scaling_note };
+}
+const signedRatingDelta = (delta) => delta > 0 ? "+" + delta : "−" + Math.abs(delta);
+function ratingSummary(view) {
+  if (!view) return "";
+  if (view.hold) return view.players == null ? "HOLD" : `HOLD (${view.players}P)`;
+  const { h: score, players, anchor, fresh, tier, qualifiedScale, delta, note } = view;
+  const scope = anchor
+    ? (fresh && players !== RATING_ANCHOR
+      ? buildCopy(`6P anchor · ${players}P scaling open`, `6P-Anker · ${players}P-Skalierung offen`)
+      : buildCopy(`6P anchor · ${players}P result not confirmed`, `6P-Anker · ${players}P-Ergebnis nicht bestätigt`))
+    : `${players}P${delta ? " Δ" + signedRatingDelta(delta) : ""}`;
+  const title = tier ? `Tier ${tier} · H` : buildCopy("Working H", "Arbeitswert H");
+  const qualifier = !anchor && !qualifiedScale ? buildCopy("Working delta · ", "Vorläufige Skalierung · ") : "";
+  return `${title} ${score} (${qualifier}${scope})${note ? " · " + note : ""}`;
+}
 function ratingSummaryText(card) {
-  const p = [4, 5, 6, 7, 8].includes(state.ratingPlayers) ? state.ratingPlayers : 6;
-  if (card.rating_status === "hold") return `HOLD (${p}P)`;
-  if (card.rating_h == null) return "";
-  const d = card.rating_scaling_delta;
-  const deltaText = Number.isInteger(d) && d !== 0 ? ` (${p}P Δ${d > 0 ? "+" + d : "−" + Math.abs(d)})` : ` (${p}P)`;
-  const note = card.rating_scaling_note ? ` · ${card.rating_scaling_note}` : "";
-  return `${buildCopy("Working H", "Arbeitswert H")} ${card.rating_h}${deltaText}${note}`;
+  return ratingSummary(ratingView(card));
 }
 function ratingMark(card) {
-  if (card.rating_h == null && card.rating_status !== "hold") return null;
-  const label = card.rating_status === "hold" ? "HOLD" : `H ${card.rating_h}` + (Number.isInteger(card.rating_scaling_delta) && card.rating_scaling_delta !== 0 ? ` (${card.rating_scaling_delta > 0 ? "+" + card.rating_scaling_delta : "−" + Math.abs(card.rating_scaling_delta)})` : "");
-  return h("span", { class: "pill" }, label);
+  const view = ratingView(card);
+  if (!view) return null;
+  const props = { class: "pill", dataset: { builderRating: "" }, title: ratingSummary(view) };
+  if (view.hold) return h("span", props, "HOLD");
+  const marker = view.anchor ? buildCopy(" · 6P anchor", " · 6P-Anker")
+    : view.delta ? ` (${signedRatingDelta(view.delta)})` : "";
+  return h("span", props, (view.tier ? `${view.tier} · ` : "") + `H ${view.h}${marker}`);
 }
 function tierMark(card, extra = "") {
   if (!state.showTier || !state.strength) return null;
@@ -465,9 +504,9 @@ function cell(card, key) {
     return h("td", { class: "num" + (v === null ? " muted" : ""), title: buildCopy("This commander’s EDHREC synergy (stored signal)", "EDHREC-Synergie dieses Commanders (gespeichertes Signal)") }, v === null ? buildCopy("unknown", "unbekannt") : `${v > 0 ? "+" : ""}${StudioUI.num(100 * v, 0)} %`);
   }
   if (key === "rating_h") {
-    if (card.rating_status === "hold") return h("td", { class: "num muted" }, "HOLD");
-    if (card.rating_h == null) return h("td", { class: "num muted" }, "–");
-    return h("td", { class: "num", title: ratingSummaryText(card) }, card.rating_tier ? `${card.rating_tier} · ${card.rating_h}` : ratingSummaryText(card));
+    const view = ratingView(card), summary = ratingSummary(view);
+    return h("td", { class: view && !view.hold ? "num" : "num muted", dataset: { builderRating: "" }, title: summary || null },
+      view?.tier ? `${view.tier} · ${view.h}` : view?.hold ? "HOLD" : summary || "–");
   }
   if (key === "strength") {
     if (!state.strength) return h("td", { class: "num muted", title: buildCopy("Sort by usage index to load it", "Zum Laden nach Nutzungsindex sortieren") }, "–");
@@ -4094,6 +4133,13 @@ function usageObservations(observations) {
       h("th", { class: "num" }, buildCopy("Reported value", "Gemeldeter Wert")))),
     h("tbody", {}, rows.map(render))));
 }
+function renderOpenCardRating() {
+  const detail = $("card-rating-detail");
+  if (!detail || !state.modalCardId || $("modal")?.hidden) return;
+  const summary = ratingSummaryText(state.byId.get(state.modalCardId));
+  detail.textContent = summary;
+  detail.hidden = !summary;
+}
 async function openCard(card) {
   state.modalCardId = card.card_id;
   const initialSwapMode = arguments.length > 1 ? arguments[1] : null;
@@ -4125,12 +4171,13 @@ async function openCard(card) {
   const understandingBox = h("div", { id: "card-understanding-box" });
   const understandingV4Box = h("div", { id: "card-understanding-v4-box" });
   const extra = h("div", {}, h("p", { class: "muted" }, buildCopy("Loading usage data.", "Lädt Nutzungsdaten.")));
+  const assessment = ratingSummaryText(state.byId.get(card.card_id) || card);
   const right = h("div", {},
     h("h2", {}, card.name, " ", tierMark(card)), h("div", {}, mana(card.mana_cost), " ", h("span", { class: "muted" }, card.type_line), card.power !== null ? ` · ${card.power}/${card.toughness}` : ""),
     h("p", { class: "pre-line" }, card.text),
     card.roles.length ? h("p", {}, card.roles.map((role) => h("span", { class: "chip chip-static mr-1" }, roleName(role)))) : null,
     h("p", { class: "note" }, collectionNote(card) + `${buildCopy(" · Card data: ", " · Kartendaten: ")}${card.fact_source === "scryfall" ? "Scryfall" : buildCopy("your spreadsheet", "deine Tabelle")}` + (card.edhrec_rank ? `${buildCopy(" · EDHREC rank ", " · EDHREC-Rang ")}${buildNum(card.edhrec_rank, 0)}` : "") + (card.game_changer ? " · Game Changer" : "") + ` · Simulator: ${buildSimStatus(card.sim_status)}`),
-    (card.rating_h != null || card.rating_status === "hold") ? h("p", { class: "note" }, ratingSummaryText(card)) : null,
+    h("p", { id: "card-rating-detail", class: "note", dataset: { builderRating: "" }, hidden: !assessment }, assessment),
     unownedReasonsText(card) ? h("p", { class: "note" }, buildCopy("Purchase selection: ", "Zukauf-Auswahl: "), card.selected_by.map((key) => h("span", { class: "chip chip-static mr-1" }, UNOWNED_REASON_LABELS[key] || key))) : null,
     allocationDetail(h, card),
     h("div", { class: "actions" },
@@ -4603,7 +4650,17 @@ function renderBracketBar() {
     })
   );
 }
-function applyPool(pool) {
+function applyPool(pool, requestedPlayers = RATING_ANCHOR) {
+  const scope = matchesPoolRatingContext(pool, requestedPlayers) ? {
+    players: pool.rating_players,
+    live: pool.rating_live_sf_enabled === true
+      && ["PASS", "RELEASED_NONLAND_L3_LAND_HOLD"].includes(pool.rating_release_status),
+  } : null;
+  state.ratingPoolContext = scope;
+  for (const card of pool.cards) {
+    if (scope) ratingContextByRow.set(card, scope);
+    else ratingContextByRow.delete(card);
+  }
   const previous = state.byId || new Map();
   const nextById = new Map(pool.cards.map((card) => [card.card_id, card]));
   for (const id of state.list.keys()) {
@@ -4619,6 +4676,7 @@ function applyPool(pool) {
   state.simReadinessUnowned = pool.sim_readiness_unowned || null;
   state.unownedSelection = state.includeUnowned && pool.unowned_selection ? pool.unowned_selection : null;
   renderUniverseInfo(); renderBracketBar(); renderGcBandBar(); renderSimReadiness(); renderUnownedSelection(); renderLabelFilter();
+  renderOpenCardRating();
 }
 // Archetype labels are the Owner's own words for ordering cards and decks: a filter and a
 // display, never a rating.
@@ -4882,27 +4940,79 @@ function strengthQuery() {
 }
 async function loadPool() {
   const withUnowned = state.includeUnowned || state.relevantPool;
-  const playersNum = [4, 5, 6, 7, 8].includes(state.ratingPlayers) ? state.ratingPlayers : 6;
+  const playersNum = RATING_PLAYERS.includes(state.ratingPlayers) ? state.ratingPlayers : RATING_ANCHOR;
   const query = StudioCommander.query + strengthQuery() + StudioGcBand.scopeQuery(state)
     + (withUnowned ? "&include_unowned=true" : "")
     + (state.relevantPool ? "&relevant_pool=true" : "")
-    + (playersNum !== 6 || state.relevantPool ? `&players=${playersNum}` : "");
+    + (playersNum !== RATING_ANCHOR || state.relevantPool ? `&players=${playersNum}` : "");
   // A later click (especially Reset) owns the scope, even when its GET
   // finishes first. Ignore obsolete failures as well as late successes.
   const ticket = state.poolRead = {};
   let pool;
-  try { pool = await api("/api/pool?" + query); }
-  catch (error) {
-    if (ticket !== state.poolRead) return false;
+  try {
+    pool = await api("/api/pool?" + query);
+    if (ticket !== state.poolRead || state.ratingLeaving) return false;
+    if (RATING_DECK && !matchesPoolRatingContext(pool, playersNum)) {
+      throw new Error(buildCopy("The card pool returned a different rating context. Try the table size again.",
+        "Der Kartenpool liefert einen anderen Bewertungskontext. Wähle die Spielerzahl erneut."));
+    }
+  } catch (error) {
+    if (ticket !== state.poolRead || state.ratingLeaving) return false;
+    restoreBuilderRatingSelection();
     throw error;
   }
-  if (ticket !== state.poolRead) return false;
-  applyPool(pool);
+  applyPool(pool, playersNum);
   try { localStorage.setItem("studio.universe.profile", state.universe); } catch (error) { /* view setting only */ }
   if ($("cohort")) $("cohort").disabled = Boolean(state.universe) || Boolean(state.gcBand) || (Boolean(state.countedUniverse) && !(state.cohorts.all || 0));
   renderBracketBar();
   renderGcBandBar();
   return true;
+}
+
+function repaintBuilderRatings() {
+  renderPool(); renderOpenCardRating();
+}
+function restoreBuilderRatingSelection() {
+  // The latest GET can come from a filter after superseding a seat change.
+  // Restore the last confirmed seat on failure so reselecting the requested seat retries.
+  const confirmed = state.ratingPoolContext?.players ?? RATING_ANCHOR;
+  if (state.ratingPlayers === confirmed) return;
+  state.ratingPlayers = confirmed;
+  const select = $("pool-players");
+  if (select) select.value = String(confirmed);
+  repaintBuilderRatings();
+}
+function wireBuilderRatingControls(onPoolChange) {
+  const select = $("pool-players");
+  if (select) {
+    select.value = String(state.ratingPlayers);
+    select.addEventListener("change", async () => {
+      const next = Number(select.value);
+      if (state.ratingLeaving || !RATING_PLAYERS.includes(next) || next === state.ratingPlayers) return;
+      state.ratingPlayers = next;
+      repaintBuilderRatings();
+      const read = loadPool(), ticket = state.poolRead;
+      try {
+        if (await read && ticket === state.poolRead) onPoolChange();
+      } catch (error) {
+        if (ticket !== state.poolRead) return;
+        fail(error);
+      }
+    });
+  }
+  const commander = $("commander-select");
+  commander?.addEventListener("change", () => {
+    // StudioCommander has already handled the switch; a veto restores the value.
+    if (!commander.value || commander.value === COMMANDER) return;
+    state.ratingLeaving = true;
+    state.poolRead = null;
+    // Leave the navigation busy view and unrelated editors in place.
+    for (const node of document.querySelectorAll("[data-builder-rating]")) {
+      node.removeAttribute("title");
+      node.textContent = node.tagName === "TD" ? "–" : "";
+      if (node.tagName !== "TD") node.hidden = true;
+    }
+  });
 }
 
 // ---------- decks, variants, saving ----------
@@ -5598,15 +5708,6 @@ function setupControls() {
   const savedSort = StudioUI.recall("studio.builder.sort", "");
   if (savedSort && sorts.some((item) => item[0] === savedSort)) { const [key, dir] = savedSort.split(":"); state.sortKey = key; state.sortDir = Number(dir); $("sort").value = savedSort; if (key === "strength") loadStrength(); }
   $("sort").addEventListener("change", () => { if (!$("sort").value) return; const [key, dir] = $("sort").value.split(":"); state.sortKey = key; state.sortDir = Number(dir); StudioUI.remember("studio.builder.sort", $("sort").value); if (key === "strength") loadStrength(); renderPool(); });
-  if ($("pool-players")) {
-    $("pool-players").value = String(state.ratingPlayers || 6);
-    $("pool-players").addEventListener("change", async () => {
-      const nextPlayers = Number($("pool-players").value);
-      if (![4, 5, 6, 7, 8].includes(nextPlayers) || nextPlayers === state.ratingPlayers) return;
-      state.ratingPlayers = nextPlayers;
-      try { await loadPool(); renderAll(); } catch (error) { fail(error); }
-    });
-  }
   if ($("f-relevant-pool")) {
     $("f-relevant-pool").checked = Boolean(state.relevantPool);
     $("f-relevant-pool").addEventListener("change", async () => {
@@ -5701,6 +5802,7 @@ function setupControls() {
     // Rebuilding these tabs would replace even a deliberately cleared note.
     if (state.tab !== "primer" && state.tab !== "modules") renderDeck();
   };
+  wireBuilderRatingControls(refreshFilterScope);
   const renderQuickFilterPresets = () => {
     if (!$("quick-filter-presets")) return;
     const toggleSuperfriends = async (kind) => {

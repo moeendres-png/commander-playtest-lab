@@ -19,13 +19,14 @@ import unicodedata
 import zipfile
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Literal
 
 from commander_lab.studio import card_assessments, catalog, tam_prices
+from commander_lab.studio.finder_pool_core import CARDMARKET_TREND_SOURCES
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CHULANE_ORACLE_ID = "ebf7ce9b-9e5e-4557-9e28-76556997f0ee"
@@ -882,7 +883,12 @@ def filter_commander_pool(
     finder_baseline: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     deck_ratings = ratings.by_deck[cfg.slug]
+    if any(
+        oid != rating.oracle_id or rating.deck != cfg.slug for oid, rating in deck_ratings.items()
+    ):
+        raise ValueError(f"rating key/scope mismatch for {cfg.slug}")
     legal_paper_pool: dict[str, Mapping[str, object]] = {}
+    exclusion_reasons: dict[str, str] = {}
     excluded_non_pool: dict[str, list[dict[str, object]]] = {
         "self_commander": [],
         "not_commander_legal": [],
@@ -900,6 +906,7 @@ def filter_commander_pool(
             else "unknown"
         )
         if oid == cfg.oracle_id:
+            exclusion_reasons[oid] = "self_commander"
             excluded_non_pool["self_commander"].append(
                 {
                     "oracle_id": oid,
@@ -909,8 +916,14 @@ def filter_commander_pool(
             )
             continue
         if not (ci <= cfg.color_identity):
+            exclusion_reasons[oid] = "outside_color_identity"
             continue
         if legality != "legal":
+            exclusion_reasons[oid] = (
+                f"commander_legality:{legality}"
+                if legality in {"banned", "not_legal", "restricted"}
+                else "commander_legality_unknown"
+            )
             if oid in collection.owned_by_oid or oid in deck_ratings:
                 excluded_non_pool["not_commander_legal"].append(
                     {
@@ -923,6 +936,7 @@ def filter_commander_pool(
                 )
             continue
         if not has_deck_front(card):
+            exclusion_reasons[oid] = "no_deck_front"
             excluded_non_pool["non_deck_front"].append(
                 {
                     "oracle_id": oid,
@@ -935,6 +949,7 @@ def filter_commander_pool(
             )
             continue
         if oid not in prices.paper_oracle_ids:
+            exclusion_reasons[oid] = "no_playable_paper_print_in_snapshot"
             excluded_non_pool["non_playable_paper"].append(
                 {
                     "oracle_id": oid,
@@ -948,15 +963,14 @@ def filter_commander_pool(
             continue
         legal_paper_pool[oid] = card
 
+    # Current eligibility is independent of historical evidence. Preserve the
+    # full canonical record in a private archive, never in the current Finder.
     rated_outside_pool = [
         {
-            "oracle_id": oid,
-            "name": rec.name,
-            "source_dataset": rec.source_dataset,
-            "h_working": rec.h_working,
-            "review_status": rec.review_status,
+            **asdict(rec),
+            "exclusion_reason": exclusion_reasons.get(oid, "oracle_missing_from_snapshot"),
         }
-        for oid, rec in deck_ratings.items()
+        for oid, rec in sorted(deck_ratings.items())
         if oid not in legal_paper_pool
     ]
 
@@ -981,6 +995,9 @@ def filter_commander_pool(
         )
 
         quote = prices.quotes.get(oid)
+        # Scryfall prices remain available for sensitivity analysis, not budget admission.
+        if quote is not None and quote.price_source not in CARDMARKET_TREND_SOURCES:
+            quote = None
         price_cents = quote.eur_cents if quote is not None else None
         price_source = quote.price_source if quote is not None else "unknown"
         price_finish = quote.finish if quote is not None else None
@@ -1072,7 +1089,7 @@ def filter_commander_pool(
                     "rating_status": rating_status,
                     "h_working": rating.h_working if rating else None,
                     "finder_status": finder_status,
-                    "detail": "Kein Cardmarket-EUR-Trend und kein Scryfall-EUR-Fallback auf spielbarem Papierdruck gefunden; nicht als 0 € behandelt",
+                    "detail": "Kein verifizierter Cardmarket-EUR-Trend auf spielbarem Papierdruck; Scryfall ist keine Budgetgrundlage, fehlender Wert nicht 0 €",
                 }
             )
         elif owned_entry is not None and owned_entry.reserved_qty > 0:
@@ -1194,21 +1211,18 @@ def filter_commander_pool(
     ]
     relevant_missing_finder = [r for r in relevant if not r["in_active_finder"]]
 
-    # Exact conservation & rating-preservation checks
-    assert len(relevant) + len(over_rated) + len(over_unrated) + len(unknown_price) == len(
+    # Conservation is a data rule, also under optimized Python. Check identities,
+    # not just totals (a duplicate could otherwise mask a missing record).
+    classified = relevant + over_rated + over_unrated + unknown_price
+    if len(classified) != len(legal_paper_pool) or {r["oracle_id"] for r in classified} != set(
         legal_paper_pool
-    ), f"bucket conservation mismatch for {cfg.slug}"
-    assert not rated_outside_pool, (
-        f"rated cards outside legal paper pool for {cfg.slug}: {rated_outside_pool}"
-    )
-    total_rated_accounted = (
-        sum(1 for r in relevant if r["has_rating"])
-        + len(over_rated)
-        + sum(1 for r in unknown_price if r["has_rating"])
-    )
-    assert total_rated_accounted == len(deck_ratings), (
-        f"rating preservation mismatch for {cfg.slug}: {total_rated_accounted} != {len(deck_ratings)}"
-    )
+    ):
+        raise ValueError(f"bucket conservation mismatch for {cfg.slug}")
+    rated_ids = [r["oracle_id"] for r in classified if r["has_rating"]] + [
+        r["oracle_id"] for r in rated_outside_pool
+    ]
+    if len(rated_ids) != len(deck_ratings) or set(rated_ids) != set(deck_ratings):
+        raise ValueError(f"rating preservation mismatch for {cfg.slug}")
 
     # Sensitivity checks on non-owned cards
     std_diff = 0
@@ -1218,7 +1232,8 @@ def filter_commander_pool(
             continue
         oid = r["oracle_id"]
         cap = r["cap_cents"]
-        assert isinstance(cap, int)
+        if type(cap) is not int:
+            raise ValueError(f"invalid non-owned budget cap for {cfg.slug}")
         orig_in = (r["price_cents"] is not None) and (r["price_cents"] <= cap)
         std_c = prices.standard_only_cents.get(oid)
         scry_c = prices.scryfall_only_cents.get(oid)
@@ -1303,6 +1318,16 @@ def filter_commander_pool(
         "unknown_price_unowned_total": len(unknown_price),
         "unknown_price_unowned_rated": sum(1 for r in unknown_price if r["has_rating"]),
         "unknown_price_unowned_unrated": sum(1 for r in unknown_price if not r["has_rating"]),
+        "retained_outside_legal_paper_pool": len(rated_outside_pool),
+        "retained_outside_legal_paper_pool_numeric": sum(
+            1 for r in rated_outside_pool if r["h_working"] is not None
+        ),
+        "retained_outside_legal_paper_pool_hold": sum(
+            1 for r in rated_outside_pool if r["review_status"] == "hold"
+        ),
+        "retained_outside_legal_paper_pool_reasons": dict(
+            Counter(r["exclusion_reason"] for r in rated_outside_pool)
+        ),
         "data_problem_rows_total": len(data_problems),
         "non_pool_excluded": {k: len(v) for k, v in excluded_non_pool.items()},
         "non_pool_excluded_samples": excluded_non_pool,
@@ -1319,6 +1344,7 @@ def filter_commander_pool(
         "over_budget_unrated": over_unrated,
         "relevant_unrated_or_partial": relevant_need_rating,
         "relevant_missing_finder": relevant_missing_finder,
+        "retained_outside_legal_paper_pool": rated_outside_pool,
         "data_problems": data_problems,
         "all_records": records,
     }
@@ -1393,7 +1419,7 @@ def _render_combined_over_budget_rated_md(
         "",
         f"Stand / Preisstichtag: **{price_as_of}** · Status: **Nur Dokumentation zur Prüfung — noch keine Karten entfernt und keine Bewertungen gelöscht oder geändert.**",
         "",
-        "Diese Datei führt alle bereits bewerteten Karten (6P/B3) auf, die **nicht im Eigenbestand** sind und deren günstiger regulärer Cardmarket-EUR-Trend **über der jeweiligen Budgetgrenze** liegt.",
+        "Diese Datei führt alle bereits bewerteten Karten des bisherigen Grundurteilsbestands auf, die **nicht im Eigenbestand** sind und deren günstiger regulärer Cardmarket-EUR-Trend **über der jeweiligen Budgetgrenze** liegt.",
         "Alle vorhandenen Bewertungen und Referenzen bleiben vollständig erhalten, falls eine Karte später gekauft wird oder ihr Preis sinkt.",
         "",
     ]
@@ -1473,7 +1499,7 @@ def _render_summary_markdown(
         "| Kennzahl | Chulane | TAM |",
         "| --- | ---: | ---: |",
         f"| Bisherige aktive Finder-Kartenanzahl (Studio BUILD / Fokus) | {ch['previous_active_finder_count_deck_admissible']:,} | {tm['previous_active_finder_count_deck_admissible']:,} |",
-        f"| Bisherige 6P/B3-Bewertungen gesamt (numerisch + HOLD) | {ch['previous_rated_numeric']:,} + {ch['previous_rated_hold']} HOLD | {tm['previous_rated_numeric']:,} + {tm['previous_rated_hold']} HOLD |",
+        f"| Bisherige Arbeitsbewertungen gesamt (numerisch + HOLD) | {ch['previous_rated_numeric']:,} + {ch['previous_rated_hold']} HOLD | {tm['previous_rated_numeric']:,} + {tm['previous_rated_hold']} HOLD |",
         f"| Vollständiger legaler Papier-Oracle-Kartenpool (ohne Commander) | {ch['legal_paper_pool_total']:,} | {tm['legal_paper_pool_total']:,} |",
         f"| **Neue relevante Kartenanzahl (gesamt)** | **{ch['new_relevant_total']:,}** | **{tm['new_relevant_total']:,}** |",
         f"| Davon legale Besitzkarten (gesamt / frei / reserviert) | {ch['relevant_owned_total']:,} ({ch['relevant_owned_free']:,} / {ch['relevant_owned_reserved']}) | {tm['relevant_owned_total']:,} ({tm['relevant_owned_free']:,} / {tm['relevant_owned_reserved']}) |",
@@ -1486,14 +1512,17 @@ def _render_summary_markdown(
         f"| Noch nicht oder nur teilweise bewertete relevante Karten (`unrated + HOLD + single`) | {ch['relevant_unrated_or_partial_total']:,} | {tm['relevant_unrated_or_partial_total']:,} |",
         f"| Relevante Karten, die bisher im aktiven Finder fehlen | {ch['relevant_missing_from_active_finder']:,} | {tm['relevant_missing_from_active_finder']:,} |",
         f"| **Bereits bewertete aussortierte Karten (Urteil erhalten!)** | **{ch['excluded_over_budget_rated']:,}** | **{tm['excluded_over_budget_rated']:,}** |",
+        f"| Altdaten außerhalb des legalen Papierpools (nur privat archiviert) | {ch['retained_outside_legal_paper_pool']:,} | {tm['retained_outside_legal_paper_pool']:,} |",
         f"| **Unbewertete aussortierte Karten (eingesparte zukünftige Bewertungen)** | **{ch['excluded_over_budget_unrated_saved']:,}** | **{tm['excluded_over_budget_unrated_saved']:,}** |",
         f"| Unbesitz-Karten mit ungeklärtem Preis (separat dokumentiert, nicht 0 €) | {ch['unknown_price_unowned_total']:,} | {tm['unknown_price_unowned_total']:,} |",
         "",
-        "## Bewertungsabgleich ohne Doppelzählung (6P/B3)",
+        "## Bewertungsabgleich ohne Doppelzählung",
+        "",
+        "Bewertungsschlüssel: Commander + Oracle-ID. Historische 6P/B3-Herkunft ist keine Filter- oder Bewertungsdimension.",
         "",
         f"- **Chulane:** Repo `comparison.jsonl.gz` ({ch['ratings_sources'].get('comparison_jsonl_gz', 0):,}) + Wheel `finder_working.json` ({ch['ratings_sources'].get('wheel_finder_working', 0):,}) = **{ch['previous_rated_numeric']:,} numerisch + {ch['previous_rated_hold']} HOLD** (0 Überschneidungen).",
         f"- **TAM:** Repo `comparison.jsonl.gz` ({tm['ratings_sources'].get('comparison_jsonl_gz', 0):,}) + Wheel `finder_working.json` ({tm['ratings_sources'].get('wheel_finder_working', 0):,}) + TAM-Breitkatalog-51 ({tm['ratings_sources'].get('tam_breitkatalog_51', 0):,}) = **{tm['previous_rated_numeric']:,} numerisch** (0 Überschneidungen).",
-        f"- **Gesamtbestand 6P/B3:** **{ch['previous_rated_numeric'] + tm['previous_rated_numeric']:,} numerische Arbeitsbewertungen + {ch['previous_rated_hold'] + tm['previous_rated_hold']} HOLD** — zu 100 % auf relevante, über-Budget-erhaltene und preisunklare Gruppen aufgeteilt (0 verlorene Urteile).",
+        f"- **Gesamtbestand:** **{ch['previous_rated_numeric'] + tm['previous_rated_numeric']:,} numerische Arbeitsbewertungen + {ch['previous_rated_hold'] + tm['previous_rated_hold']} HOLD** — vollständig auf relevante, über Budget erhaltene, preisunklare und historisch archivierte Fälle aufgeteilt.",
         "",
         "## Datenquellen, Integrität & Sensitivität",
         "",
@@ -1507,7 +1536,7 @@ def _render_summary_markdown(
     lines.extend(
         [
             "",
-            f"- **Sammlung `data/research/collection_1655/`:** {meta['collection_total_rows']:,} Identitäten aufgelöst ({meta['collection_issues_count']} Datenhinweise: u. a. 3 reservierte Kopien `Gaze of Granite`, `Reclamation Sage`, `Vernal Fen`, sowie 1 nicht Commander-legale Karte `Crusade`).",
+            f"- **Sammlung:** {meta['collection_total_rows']:,} aufgelöste Identitäten; {meta['collection_issues_count']} Datenhinweise.",
             f"- **Cardmarket-Produktnamensprüfung:** {meta['matched_cardmarket_printings']:,} verifizierte Druckzuordnungen; {meta['ambiguous_cardmarket_ids']} mehrdeutige `cardmarket_id`s; {meta['cardmarket_name_mismatches']} abgelehnte Namensabweichungen (verhindert z. B. Emblem-ID-Fehlzuordnungen); {meta['missing_in_products']} Drucke ohne Product-List-Eintrag; {meta['missing_in_guide']} ohne Price-Guide-Eintrag.",
             f"- **Preisquellenverteilung (Nichtbesitz, Chulane / TAM):** {ch['unowned_price_sources']} / {tm['unowned_price_sources']}",
             f"- **Sensitivität (nur `catalog._is_standard`-Drucke statt aller spielbaren Papierdrucke):** Budgetentscheidung ändert sich bei Chulane für **{ch['sensitivity_standard_only_budget_flips']:,}** und bei TAM für **{tm['sensitivity_standard_only_budget_flips']:,}** Nichtbesitz-Karten.",
@@ -1720,7 +1749,7 @@ def write_outputs(
             (
                 f"bewertete_karten_ausserhalb_budget_{slug}",
                 f"Bereits bewertete Karten außerhalb Budget ({slug})",
-                "Nicht besessene Karten über Budgetgrenze mit bestehender 6P/B3-Bewertung (Urteil bleibt erhalten).",
+                "Nicht besessene Karten über Budgetgrenze mit bestehender Grundbewertung (Urteil bleibt erhalten).",
                 sorted(
                     res["over_budget_rated"], key=lambda r: (-(r["price_cents"] or 0), r["name"])
                 ),
@@ -1758,6 +1787,35 @@ def write_outputs(
                 sorted(res["relevant_missing_finder"], key=lambda r: r["name"]),
                 standard_cols,
                 md_cols_standard,
+            ),
+            (
+                f"archiv_urteile_ausserhalb_regelpool_{slug}",
+                f"Historische Urteile außerhalb des legalen Papierpools ({slug})",
+                "Nur privates Archiv. Keine Zulassung, Freigabe oder Änderung des historischen H.",
+                res["retained_outside_legal_paper_pool"],
+                [
+                    "deck",
+                    "oracle_id",
+                    "name",
+                    "source_dataset",
+                    "review_status",
+                    "h_working",
+                    "role",
+                    "version",
+                    "land_lane",
+                    "limit_or_condition",
+                    "reason_summary",
+                    "exclusion_reason",
+                ],
+                [
+                    ("Kartenname", "name"),
+                    ("Oracle-ID", "oracle_id"),
+                    ("Exklusion", "exclusion_reason"),
+                    ("H", "h_working"),
+                    ("Status", "review_status"),
+                    ("Quelle", "source_dataset"),
+                    ("Version", "version"),
+                ],
             ),
             (
                 f"datenprobleme_und_ungeklaerte_preise_{slug}",

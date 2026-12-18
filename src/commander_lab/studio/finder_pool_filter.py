@@ -37,11 +37,14 @@ from .finder_pool_core import (
     _as_opt_int,
     _as_str_list,
     _existing_tables,
+    _same_truncated_front,
     budget_cap_cents,
     classify_store_pool,
     has_deck_front,
+    land_from_card_type,
     load_local_pool_overlay,
     relevant_unowned_for_builder,
+    verified_land_back,
 )
 from .store import DATABASE_NAME, studio_data_dir
 
@@ -120,7 +123,7 @@ def _load_working_scores(
         scores[oid] = {
             "oracle_id": oid,
             "name": str(ov.get("name") or ""),
-            "land": "land" in str(ov.get("type_line") or "").split("//", 1)[0].casefold(),
+            "land": land_from_card_type(ov.get("type_line")),
             "role": str(ov.get("rating_role") or ""),
             "reason": "",
             "limit": ov.get("rating_limit"),
@@ -149,10 +152,9 @@ def _resolve_row_scaling(
 
     if isinstance(raw_scaling, Mapping):
         scaling_obj = dict(raw_scaling)
+        confidence = str(scaling_obj.get("confidence") or "unassessed")
         scaling_status = (
-            "qualified"
-            if qualified_mode
-            else str(scaling_obj.get("confidence") or "working_single")
+            "working_single" if confidence == "qualified" and not qualified_mode else confidence
         )
     else:
         companion = player_scaling.companion_scaling_for_name(name)
@@ -205,49 +207,103 @@ def _fail_closed_missing_dataset_gate(release_gate: dict[str, object]) -> dict[s
     return downgraded
 
 
+def verified_local_release(
+    data_path: Path, deck: str, players: int
+) -> tuple[dict[str, object], dict[str, dict[str, object]] | None]:
+    """Report display readiness only if the matching imported dataset verifies."""
+    gate = rating_release_gate.evaluate_release_gate(deck, players, data_folder=data_path)
+    if gate["live_sf_tiers_enabled"] is not True:
+        return gate, None
+    receipt_sha = gate.get("receipt_sha256")
+    qualified = rating_release_gate.load_qualified_ratings(
+        data_path,
+        deck,
+        players,
+        expected_receipt_sha256=receipt_sha if isinstance(receipt_sha, str) else None,
+    )
+    if qualified is None:
+        return _fail_closed_missing_dataset_gate(gate), None
+    return gate, qualified
+
+
 def _resolve_release_gate_and_scores(
     data_path: Path,
     deck: str,
     players: int,
     overlay_records: dict[str, dict[str, object]],
     studio: Path,
-) -> tuple[dict[str, object], dict[str, dict[str, object]], bool, bool, bool, bool, str]:
-    """Resolve release gate, qualified-or-working scores, and fail-closed S-F flags."""
-    release_gate = rating_release_gate.evaluate_release_gate(deck, players, data_folder=data_path)
+) -> tuple[
+    dict[str, object],
+    dict[str, dict[str, object]],
+    dict[str, dict[str, object]],
+    bool,
+    bool,
+    bool,
+    str,
+]:
+    """Read working and qualified evidence separately and resolve the release scope."""
+    release_gate, qualified_scores = verified_local_release(data_path, deck, players)
     live_sf = bool(release_gate["live_sf_tiers_enabled"])
     nonland_sf = bool(release_gate.get("nonland_sf_tiers_enabled", live_sf))
     land_sf = bool(release_gate.get("land_sf_tiers_enabled", live_sf))
 
-    qualified_scores = (
-        rating_release_gate.load_qualified_ratings(data_path, deck, players) if live_sf else None
-    )
-    if live_sf and qualified_scores is None:
-        release_gate = _fail_closed_missing_dataset_gate(release_gate)
-        live_sf = False
-        nonland_sf = False
-        land_sf = False
-
-    qualified_mode = qualified_scores is not None
+    scores = _load_working_scores(deck, overlay_records, studio)
     if qualified_scores is not None:
-        scores = qualified_scores
         context_status = (
             "qualified_nonland_l3_land_hold"
             if (nonland_sf and not land_sf)
             else "qualified_live_sf"
         )
     else:
-        scores = _load_working_scores(deck, overlay_records, studio)
         context_status = "working_evidence_6p_anchor_4_8p_scaling"
 
     return (
         release_gate,
         scores,
-        qualified_mode,
+        qualified_scores or {},
         live_sf,
         nonland_sf,
         land_sf,
         context_status,
     )
+
+
+def _select_display_rating(
+    working: Mapping[str, object] | None,
+    imported: Mapping[str, object] | None,
+    observed_land: bool | None,
+    *,
+    nonland_enabled: bool,
+    land_enabled: bool,
+    eligibility_confirmed: bool,
+    lane_conflict: bool = False,
+    verified_back_land: bool = False,
+) -> tuple[Mapping[str, object] | None, bool, bool]:
+    """Project an allowed numeric row, without masking existing working evidence."""
+    historic_land = working.get("land") if working is not None else None
+    if verified_back_land and observed_land is True and historic_land is False:
+        # A legacy front-only label is not contrary evidence for a verified land reverse.
+        historic_land = None
+    observed = {flag for flag in (observed_land, historic_land) if type(flag) is bool}
+    is_land = True in observed
+    if (
+        imported is not None
+        and eligibility_confirmed
+        and not lane_conflict
+        and len(observed) == 1
+        and imported.get("land") is is_land
+    ):
+        h = imported.get("h_base")
+        lane_enabled = land_enabled if is_land else nonland_enabled
+        if (
+            lane_enabled
+            and imported.get("status") == "reviewed"
+            and type(h) is int
+            and 0 <= h <= 100
+            and h % player_scaling.DELTA_STEP == 0
+        ):
+            return imported, True, is_land
+    return working, False, is_land
 
 
 def finder_pool_board(
@@ -262,10 +318,25 @@ def finder_pool_board(
     deck, players = rating_release_gate.validate_context(deck, players)
     data_path = Path(folder) if folder is not None else studio_data_dir()
     overlay_records, overlay_summary = load_local_pool_overlay(data_path, deck)
+    # The browser needs only bounded counts, never archive or ownership samples.
+    overlay_counts = (
+        {
+            label: value
+            for label, key in (
+                ("relevant_total", "new_relevant_total"),
+                ("over_budget_rated_preserved", "excluded_over_budget_rated"),
+                ("budget_unknown_unowned", "budget_unknown_unowned"),
+            )
+            if type(value := overlay_summary.get(key, overlay_summary.get(label))) is int
+            and value >= 0
+        }
+        if overlay_summary
+        else None
+    )
     (
         release_gate,
         scores,
-        qualified_mode,
+        imported_scores,
         live_sf,
         nonland_sf,
         land_sf,
@@ -273,8 +344,10 @@ def finder_pool_board(
     ) = _resolve_release_gate_and_scores(data_path, deck, players, overlay_records, studio)
 
     store_classified: dict[str, dict[str, object]] = {}
+    known_ineligible: set[str] = set()
     usage_by_oid: dict[str, dict[str, card_assessments._Observation]] = {}
     collection_available = False
+    eligibility_read = False
     db_path = data_path / DATABASE_NAME
     if db_path.is_file():
         try:
@@ -283,12 +356,15 @@ def finder_pool_board(
             ) as db:
                 db.row_factory = sqlite3.Row
                 db.execute("BEGIN")
-                store_classified = classify_store_pool(db, deck, overlay=overlay_records)
+                store_classified = classify_store_pool(
+                    db, deck, overlay=overlay_records, known_ineligible=known_ineligible
+                )
                 name_map = {oid: str(entry["name"]) for oid, entry in store_classified.items()}
                 for oid, sc_item in scores.items():
                     name_map.setdefault(oid, str(sc_item.get("name") or ""))
                 usage_by_oid = _load_usage_by_oid(db, COMMANDERS[deck], name_map)
                 collection_available = "inventory" in _existing_tables(db)
+                eligibility_read = True
         except (sqlite3.Error, OSError, ValueError):
             store_classified = {}
 
@@ -314,10 +390,13 @@ def finder_pool_board(
                 "free": _as_int(ov.get("available_qty")),
                 "reserved": _as_int(ov.get("reserved_qty")),
                 "card_id": f"scryfall:{oid}",
-                "land": "land" in tl.split("//", 1)[0].casefold(),
+                "land": land_from_card_type(tl),
+                "lane_land": land_from_card_type(tl),
+                "lane_conflict": False,
+                "eligibility_confirmed": False,
             }
 
-    all_oids = set(store_classified) | set(scores)
+    all_oids = (set(store_classified) | set(scores) | set(imported_scores)) - known_ineligible
     all_rows: list[dict[str, object]] = []
     status_counts: Counter[str] = Counter()
     rating_counts: Counter[str] = Counter()
@@ -328,13 +407,23 @@ def finder_pool_board(
 
     for oid in all_oids:
         card_row: Mapping[str, object] | None = store_classified.get(oid)
-        score_row: Mapping[str, object] | None = scores.get(oid)
+        observed_land = card_row.get("lane_land") if card_row else None
+        confirmed = eligibility_read and bool(card_row and card_row.get("eligibility_confirmed"))
+        conflict = bool(card_row and card_row.get("lane_conflict"))
+        verified_type = str(card_row.get("verified_multiface_type") or "") if card_row else ""
+        score_row, is_qualified, is_land = _select_display_rating(
+            scores.get(oid),
+            imported_scores.get(oid),
+            observed_land if type(observed_land) is bool else None,
+            nonland_enabled=nonland_sf,
+            land_enabled=land_sf,
+            eligibility_confirmed=confirmed,
+            lane_conflict=conflict,
+            verified_back_land=verified_land_back(verified_type),
+        )
         name = str((card_row and card_row["name"]) or (score_row and score_row["name"]) or "")
         if not name:
             continue
-        is_land = bool(
-            (card_row and card_row["land"]) or (score_row and score_row.get("land", False))
-        )
         pool_status = str((card_row and card_row["pool_status"]) or POOL_STATUS_UNCLASSIFIED)
         rating_status = str((score_row and score_row["status"]) or "unrated")
         raw_h_base = (
@@ -344,7 +433,11 @@ def finder_pool_board(
         )
         h_base: int | None = _as_opt_int(raw_h_base)
 
-        if deck == "chulane" and oid == rating_release_gate.CARPET_OF_FLOWERS_OID and not live_sf:
+        if (
+            deck == "chulane"
+            and oid == rating_release_gate.CARPET_OF_FLOWERS_OID
+            and not is_qualified
+        ):
             h_base = None
             rating_status = "hold"
 
@@ -352,7 +445,7 @@ def finder_pool_board(
             _resolve_row_scaling(
                 name=name,
                 score_row=score_row,
-                qualified_mode=qualified_mode,
+                qualified_mode=is_qualified,
                 players=players,
                 h_base=h_base,
             )
@@ -362,12 +455,11 @@ def finder_pool_board(
         if scaling_affected:
             scaling_affected_count += 1
 
-        tier_eligible = (land_sf if is_land else nonland_sf) and rating_status == "reviewed"
-        tier_val = (
-            rating_release_gate.h_to_sf_tier(board_h)
-            if (tier_eligible and board_h is not None)
-            else None
+        seat_qualified = is_qualified and (
+            players == player_scaling.ANCHOR_PLAYERS
+            or (scaling_status == "qualified" and scaling_delta is not None)
         )
+        tier_val = rating_release_gate.h_to_sf_tier(board_h) if seat_qualified else None
 
         status_counts[pool_status] += 1
         rating_counts[rating_status] += 1
@@ -403,6 +495,17 @@ def finder_pool_board(
             "scaling_affected": scaling_affected,
             "player_scaling": scaling_obj,
             "tier": tier_val,
+            "qualification_status": "qualified" if seat_qualified else "working_only",
+            "eligibility_status": (
+                "verified"
+                if confirmed
+                else "conflict"
+                if conflict
+                else "unknown"
+                if eligibility_read
+                else "unavailable"
+            ),
+            "anchor_qualification_status": "qualified" if is_qualified else "working_only",
             "role": str((score_row and score_row.get("role")) or ""),
             "reason": str((score_row and score_row.get("reason")) or ""),
             "limit": score_row.get("limit") if score_row else None,
@@ -460,7 +563,7 @@ def finder_pool_board(
             "scaling_assessed": scaling_assessed_count,
             "scaling_affected": scaling_affected_count,
         },
-        "overlay_summary": overlay_summary,
+        "overlay_summary": overlay_counts,
         "rows": visible_rows,
     }
 
@@ -485,13 +588,32 @@ def attach_pool_ratings(
     (
         release_gate,
         scores,
-        qualified_mode,
+        imported_scores,
         live_sf,
         nonland_sf,
         land_sf,
         _,
     ) = _resolve_release_gate_and_scores(data_path, deck, players, overlay_records, studio)
 
+    type_evidence: dict[str, dict[str, object]] = {}
+    known_ineligible: set[str] = set()
+    db_path = data_path / DATABASE_NAME
+    eligibility_read = False
+    if imported_scores and db_path.is_file():
+        try:
+            with closing(
+                sqlite3.connect(db_path.resolve().as_uri() + "?mode=ro", uri=True, timeout=1)
+            ) as db:
+                db.row_factory = sqlite3.Row
+                db.execute("BEGIN")
+                type_evidence = classify_store_pool(
+                    db, deck, overlay=overlay_records, known_ineligible=known_ineligible
+                )
+                eligibility_read = True
+        except (sqlite3.Error, OSError, ValueError):
+            # A locally verifiable working H remains available even without
+            # current eligibility facts; it must not acquire a live tier.
+            pass
     for group_key in ("cards", "unowned"):
         raw_list = payload.get(group_key)
         if not isinstance(raw_list, list):
@@ -501,9 +623,35 @@ def attach_pool_ratings(
                 continue
             oid = str(card.get("oracle_id") or "")
             name = str(card.get("name") or "")
-            score_row = scores.get(oid)
-            is_land = card.get("group") == "Land" or bool(
-                score_row and score_row.get("land", False)
+            observed_land = land_from_card_type(card.get("type_line"))
+            if observed_land is None and card.get("group") == "Land":
+                observed_land = True
+            facts = type_evidence.get(oid)
+            known_lane = facts.get("lane_land") if facts else None
+            verified_type = str(facts.get("verified_multiface_type") or "") if facts else ""
+            if _same_truncated_front(card.get("type_line"), verified_type):
+                observed_land = None
+            contradicts_payload = (
+                type(known_lane) is bool
+                and observed_land is not None
+                and known_lane is not observed_land
+            )
+            conflict = contradicts_payload or bool(facts and facts.get("lane_conflict"))
+            confirmed = (
+                eligibility_read
+                and oid not in known_ineligible
+                and not conflict
+                and bool(facts and facts.get("eligibility_confirmed"))
+            )
+            score_row, is_qualified, _is_land = _select_display_rating(
+                scores.get(oid),
+                imported_scores.get(oid),
+                known_lane if type(known_lane) is bool else observed_land,
+                nonland_enabled=nonland_sf,
+                land_enabled=land_sf,
+                eligibility_confirmed=confirmed,
+                lane_conflict=conflict,
+                verified_back_land=verified_land_back(verified_type),
             )
             rating_status = str((score_row and score_row.get("status")) or "unrated")
             raw_h_base = (
@@ -515,7 +663,7 @@ def attach_pool_ratings(
             if (
                 deck == "chulane"
                 and oid == rating_release_gate.CARPET_OF_FLOWERS_OID
-                and not live_sf
+                and not is_qualified
             ):
                 h_base = None
                 rating_status = "hold"
@@ -523,16 +671,15 @@ def attach_pool_ratings(
             scaling_obj, s_delta, eff_h, s_status, s_affected = _resolve_row_scaling(
                 name=name,
                 score_row=score_row,
-                qualified_mode=qualified_mode,
+                qualified_mode=is_qualified,
                 players=players,
                 h_base=h_base,
             )
-            tier_eligible = (land_sf if is_land else nonland_sf) and rating_status == "reviewed"
-            tier_val = (
-                rating_release_gate.h_to_sf_tier(eff_h)
-                if (tier_eligible and eff_h is not None)
-                else None
+            seat_qualified = is_qualified and (
+                players == player_scaling.ANCHOR_PLAYERS
+                or (s_status == "qualified" and s_delta is not None)
             )
+            tier_val = rating_release_gate.h_to_sf_tier(eff_h) if seat_qualified else None
             card["rating_status"] = rating_status
             card["rating_h_base"] = h_base
             card["rating_h"] = eff_h
@@ -544,6 +691,21 @@ def attach_pool_ratings(
             card["rating_scaling_status"] = s_status
             card["rating_scaling_affected"] = s_affected
             card["rating_tier"] = tier_val
+            card["rating_qualification_status"] = "qualified" if seat_qualified else "working_only"
+            card["rating_anchor_qualification_status"] = (
+                "qualified" if is_qualified else "working_only"
+            )
+            card["rating_eligibility_status"] = (
+                "verified"
+                if confirmed
+                else "conflict"
+                if conflict
+                else "ineligible"
+                if oid in known_ineligible
+                else "unknown"
+                if eligibility_read
+                else "unavailable"
+            )
 
     payload["rating_deck"] = deck
     payload["rating_players"] = players
