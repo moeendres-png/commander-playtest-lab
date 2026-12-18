@@ -261,9 +261,11 @@ def test_original_adjudicate_rejects_prospective_kit(completed):
 
 
 def test_no_registration_or_changed_pinned_reservation_cannot_build(fake, capsys):
-    assert cli(fake, "build", capsys, expected=2, pin="0" * 64)["status"] == "STOP"
+    result = cli(fake, "build", capsys, expected=2, pin="0" * 64)
+    assert result["reason"] == "same-byte proof failed: prospective-registration.json"
     write(fake.root / runner.RESERVATIONS, {**fake.reserve, "regular_work_blocked": False})
-    assert cli(fake, "build", capsys, expected=2)["status"] == "STOP"
+    result = cli(fake, "build", capsys, expected=2)
+    assert result["reason"] == "same-byte proof failed: prospective-reservations.json"
     assert not fake.kit.exists()
 
 
@@ -289,7 +291,8 @@ def test_old_manifest_substitution_fails_even_with_recomputed_file_hash(complete
         if p.name != "MANIFEST.sha256"
     )
     (f.kit / "MANIFEST.sha256").write_text(table, encoding="utf-8")
-    assert adjudicate(f, capsys, expected=2)["status"] == "STOP"
+    reason = adjudicate(f, capsys, expected=2)["reason"]
+    assert reason == "historical or different prospective kit cannot be substituted"
 
 
 @pytest.mark.parametrize(
@@ -303,7 +306,12 @@ def test_replayed_or_mutated_return_cannot_pass(completed, capsys, tamper):
         attest_return(f, dispatch_sha256="f" * 64)
     elif tamper == "silently_relax_followup":
         attest_return(f, option_a_followup_status="NOT_RUN")
-    assert adjudicate(f, capsys, expected=2, swap=tamper == "swap_role")["status"] == "STOP"
+    result = adjudicate(f, capsys, expected=2, swap=tamper == "swap_role")
+    assert result["reason"] == (
+        "returned bytes do not match independently confirmed response pin"
+        if tamper == "swap_role"
+        else RETURN_STOP
+    )
 
 
 def test_resealed_distinct_families_in_same_environment_cannot_dispatch(completed, capsys):
@@ -752,3 +760,229 @@ def test_identical_response_files_cannot_establish_two_observations(completed, c
     attest_return(f)
     assert f.ret["channels"]["a"]["response_sha256"] == f.ret["channels"]["b"]["response_sha256"]
     stop_return(f, capsys, "identical return files cannot establish two observations")
+
+
+# --- G3: kit identity, seed and alias bindings -----------------------------------------------
+
+SEALED = "custodian_sealed_manifest.json"
+MALFORMED = "malformed prospective L3 kit profile"
+KIT_IDENTITY = "historical or different prospective kit cannot be substituted"
+
+
+def reseal_manifest(kit):
+    table = "".join(
+        f"{qk._sha256_file(p)}  {p.name}\n"
+        for p in sorted(kit.iterdir())
+        if p.name != "MANIFEST.sha256"
+    )
+    (kit / "MANIFEST.sha256").write_text(table, encoding="utf-8")
+
+
+def tamper_sealed(kit, mutate):
+    """Rewrite the custodian manifest and recompute the manifest hashes: a coherent reseal."""
+    path = kit / SEALED
+    sealed = json.loads(path.read_text(encoding="utf-8"))
+    mutate(sealed)
+    write(path, sealed)
+    reseal_manifest(kit)
+
+
+def test_untampered_prospective_snapshot_verifies(completed):
+    sealed = qk._verify_kit_snapshot(completed.kit).sealed
+    assert sealed["seed"] == qk._prospective_seed(sealed["prospective_binding"])
+
+
+@pytest.mark.parametrize(
+    "mutate",
+    [
+        lambda s: s.update(seed="legacy-looking-seed"),
+        lambda s: s.update(seed=s["seed"] + "x"),
+        lambda s: s["prospective_binding"].update(registration_sha256="f" * 64),
+        lambda s: s["prospective_binding"].update(
+            run_id="cpl-2108-prospective-20261218-" + "b" * 24
+        ),
+        lambda s: s.update(qualification_profile="prospective_nonland_l3_v2"),
+        lambda s: s.pop("qualification_profile"),
+        lambda s: s.update(qualification_run=2),
+        lambda s: s.update(kit_scope="full"),
+    ],
+)
+def test_snapshot_rejects_a_resealed_prospective_profile_seed_or_scope(completed, mutate):
+    tamper_sealed(completed.kit, mutate)
+    with pytest.raises(ValueError, match=MALFORMED):
+        qk._verify_kit_snapshot(completed.kit)
+
+
+def test_snapshot_rejects_an_invalid_binding_shape(completed):
+    tamper_sealed(completed.kit, lambda s: s["prospective_binding"].update(extra="x"))
+    with pytest.raises(ValueError, match="invalid sealed prospective binding"):
+        qk._verify_kit_snapshot(completed.kit)
+
+
+def test_snapshot_rejects_a_manifest_that_does_not_seal_the_kit_files(completed):
+    f = completed
+    packet = f.kit / "rater_a_nonland_packet.jsonl"
+    packet.write_bytes(packet.read_bytes() + b"\n")
+    with pytest.raises(ValueError, match="sha256 mismatch for kit file"):
+        qk._verify_kit_snapshot(f.kit)
+    (f.kit / "MANIFEST.sha256").unlink()
+    with pytest.raises(ValueError, match=r"missing MANIFEST\.sha256"):
+        qk._verify_kit_snapshot(f.kit)
+
+
+def test_snapshot_rejects_packet_hash_disagreement_with_the_manifest(completed):
+    def mutate(sealed):
+        sealed["packet_hashes"]["rater_a_nonland_packet.jsonl"] = "0" * 64
+
+    tamper_sealed(completed.kit, mutate)
+    with pytest.raises(ValueError, match=r"packet hash mismatch between MANIFEST\.sha256"):
+        qk._verify_kit_snapshot(completed.kit)
+
+
+def test_snapshot_rejects_aliases_derived_with_the_historical_prefix(completed):
+    """A fully self-consistent kit using 'r' aliases instead of 'rp' fails only the binding."""
+    f = completed
+    sealed = json.loads((f.kit / SEALED).read_text(encoding="utf-8"))
+    swaps = {}
+    for rec in sealed["records"]:
+        if rec.get("track") != "track1_nonland":
+            continue
+        for suffix in ("a", "b"):
+            wrong = qk._make_alias(
+                f"r{suffix}-nl", suffix.upper(), rec["oracle_id"], sealed["seed"]
+            )
+            assert rec[f"alias_{suffix}"] != wrong
+            swaps[rec[f"alias_{suffix}"]] = wrong
+    for path in f.kit.iterdir():
+        if path.name == "MANIFEST.sha256":
+            continue
+        text = path.read_text(encoding="utf-8")
+        for old, new in swaps.items():
+            text = text.replace(old, new)
+        path.write_text(text, encoding="utf-8")
+    sealed = json.loads((f.kit / SEALED).read_text(encoding="utf-8"))
+    sealed["packet_hashes"] = {n: qk._sha256_file(f.kit / n) for n in sealed["packet_hashes"]}
+    write(f.kit / SEALED, sealed)
+    reseal_manifest(f.kit)
+    with pytest.raises(ValueError, match="sealed Run-2 aliases do not match the real-card rows"):
+        qk._verify_kit_snapshot(f.kit)
+
+
+def test_real_alias_binding_uses_the_prospective_prefix_and_the_sealed_seed(completed):
+    sealed = qk._verify_kit_snapshot(completed.kit).sealed
+    qk._verify_run2_real_alias_bindings(sealed)
+    mismatch = "do not match the real-card rows"
+
+    def first_nonland(copy):
+        return next(r for r in copy["records"] if r["track"] == "track1_nonland")
+
+    cases = (
+        (lambda c: c.update(seed="another-seed"), mismatch),
+        (lambda c: c.pop("seed"), "requires a seed"),
+        (lambda c: c.update(qualification_profile="historical"), mismatch),
+        (lambda c: first_nonland(c).update(alias_a=first_nonland(c)["alias_b"]), mismatch),
+        (lambda c: first_nonland(c).update(alias_b="x" + first_nonland(c)["alias_b"]), mismatch),
+        (lambda c: first_nonland(c).update(oracle_id=""), "missing or duplicate Oracle ID"),
+    )
+    for mutate, reason in cases:
+        copy = json.loads(json.dumps(sealed))
+        mutate(copy)
+        with pytest.raises(ValueError, match=reason):
+            qk._verify_run2_real_alias_bindings(copy)
+
+
+def test_build_kit_refuses_a_prospective_binding_that_is_not_the_sealed_seed(completed, tmp_path):
+    f = completed
+    binding = qk._verify_kit_snapshot(f.kit).sealed["prospective_binding"]
+    base = {
+        "chulane_relevant_jsonl": tmp_path / "unused-a.jsonl",
+        "tam_relevant_jsonl": tmp_path / "unused-b.jsonl",
+        "oracle_path": f.oracle,
+        "out_dir": tmp_path / "unused-kit",
+        "prospective_binding": binding,
+    }
+    good = {"seed": qk._prospective_seed(binding), "kit_scope": runner.L3}
+    for override in (
+        {"seed": "cpl-2108-kit-20261217"},
+        {"seed": good["seed"] + "x"},
+        {"kit_scope": "full"},
+        {"qualification_run": 2},
+    ):
+        with pytest.raises(ValueError, match="prospective profile is separate from historical"):
+            qk.build_kit(**base, **{**good, **override})
+    with pytest.raises(ValueError, match="invalid sealed prospective binding"):
+        qk.build_kit(**{**base, "prospective_binding": {"run_id": "x"}}, **good)
+    assert not (tmp_path / "unused-kit").exists()
+
+
+def test_build_kit_into_an_existing_nonempty_prospective_directory_is_refused(completed, tmp_path):
+    f = completed
+    binding = qk._verify_kit_snapshot(f.kit).sealed["prospective_binding"]
+    with pytest.raises(ValueError, match="new or empty kit directory"):
+        qk.build_kit(
+            chulane_relevant_jsonl=tmp_path / "unused-a.jsonl",
+            tam_relevant_jsonl=tmp_path / "unused-b.jsonl",
+            oracle_path=f.oracle,
+            out_dir=f.kit,
+            seed=qk._prospective_seed(binding),
+            kit_scope=runner.L3,
+            prospective_binding=binding,
+        )
+
+
+def test_snapshot_rejects_a_prospective_kit_that_claims_track_two(completed):
+    tamper_sealed(completed.kit, lambda s: s.update(track2_included=True))
+    with pytest.raises(ValueError, match="kit scope and Track 2 metadata disagree"):
+        qk._verify_kit_snapshot(completed.kit)
+
+
+def test_runner_rejects_a_valid_kit_bound_to_another_run(completed, capsys):
+    """A genuine, self-consistent kit for a different run identity cannot be substituted."""
+    f = completed
+    f.kit.rename(f.root / "original-kit")
+    binding = {
+        "run_id": "cpl-2108-prospective-20261218-" + "b" * 24,
+        "registration_sha256": f.reg_sha,
+    }
+    inputs = {}
+    for deck, ids in f.rosters.items():
+        inputs[deck] = f.root / f"other-{deck}.jsonl"
+        inputs[deck].write_text(
+            "".join(
+                json.dumps({"oracle_id": i, "color_identity": "G"}) + "\n" for i in sorted(ids)
+            ),
+            encoding="utf-8",
+        )
+    f.kit.mkdir(mode=0o700)
+    qk.build_kit(
+        chulane_relevant_jsonl=inputs["chulane"],
+        tam_relevant_jsonl=inputs["tam"],
+        oracle_path=f.oracle,
+        out_dir=f.kit,
+        seed=qk._prospective_seed(binding),
+        kit_scope=runner.L3,
+        prospective_binding=binding,
+    )
+    assert qk._verify_kit_snapshot(f.kit).sealed["prospective_binding"] == binding
+    result = cli(f, "check-dispatch", capsys, "--dispatch-sha256", f.dis_sha, expected=2)
+    assert result["reason"] == KIT_IDENTITY
+
+
+@pytest.mark.parametrize("extra", ["notes.txt", "rater_c_nonland_packet.jsonl"])
+def test_runner_rejects_an_unsealed_extra_file_in_the_kit(completed, capsys, extra):
+    (completed.kit / extra).write_text("not sealed\n", encoding="utf-8")
+    result = cli(
+        completed, "check-dispatch", capsys, "--dispatch-sha256", completed.dis_sha, expected=2
+    )
+    assert result["reason"] == "historical or incomplete prospective kit inventory"
+
+
+def test_runner_rejects_a_kit_symlink_and_a_missing_prompt(completed, capsys):
+    f = completed
+    (f.kit / "link").symlink_to(f.kit / runner.PROMPTS["a"])
+    result = cli(f, "check-dispatch", capsys, "--dispatch-sha256", f.dis_sha, expected=2)
+    assert result["reason"] == "unavailable kit or unsafe kit entry"
+    (f.kit / "link").unlink()
+    (f.kit / runner.PROMPTS["b"]).unlink()
+    result = cli(f, "check-dispatch", capsys, "--dispatch-sha256", f.dis_sha, expected=2)
+    assert result["reason"] == "historical or incomplete prospective kit inventory"
