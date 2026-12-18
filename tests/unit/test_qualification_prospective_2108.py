@@ -504,7 +504,9 @@ def stop_dispatch(f, capsys, reason):
 
 
 def stop_return(f, capsys, reason, **kw):
-    assert adjudicate(f, capsys, expected=2, **kw)["reason"] == reason
+    observed = adjudicate(f, capsys, expected=2, **kw)["reason"]
+    assert observed == reason
+    return observed
 
 
 @pytest.mark.parametrize(
@@ -613,7 +615,7 @@ def test_reserved_case_must_be_a_catalogued_legal_nonland(fake, capsys, monkeypa
 @pytest.mark.parametrize("value", NOT_TRUE)
 def test_each_dispatch_attestation_flag_must_be_exactly_true(completed, capsys, key, value):
     reseal_dispatch(completed, **{key: value})
-    stop_dispatch(completed, capsys, DISPATCH_STOP)
+    assert stop_dispatch(completed, capsys, DISPATCH_STOP)["reason"] == DISPATCH_STOP
 
 
 @pytest.mark.parametrize(
@@ -629,7 +631,7 @@ def test_each_dispatch_attestation_flag_must_be_exactly_true(completed, capsys, 
 )
 def test_each_dispatch_binding_field_stops_with_the_custody_reason(completed, capsys, override):
     reseal_dispatch(completed, **override)
-    stop_dispatch(completed, capsys, DISPATCH_STOP)
+    assert stop_dispatch(completed, capsys, DISPATCH_STOP)["reason"] == DISPATCH_STOP
 
 
 def test_dispatch_custodian_comparison_ignores_case_only(completed, capsys):
@@ -674,7 +676,7 @@ def test_dispatch_channel_shape_and_bindings_are_enforced(completed, capsys, mut
     channels = json.loads(json.dumps(completed.dis["channels"]))
     mutate(channels)
     reseal_dispatch(completed, channels=channels)
-    stop_dispatch(completed, capsys, reason)
+    assert stop_dispatch(completed, capsys, reason)["reason"] == reason
 
 
 @pytest.mark.parametrize(
@@ -683,19 +685,19 @@ def test_dispatch_channel_shape_and_bindings_are_enforced(completed, capsys, mut
 @pytest.mark.parametrize("value", NOT_TRUE)
 def test_each_return_attestation_flag_must_be_exactly_true(completed, capsys, key, value):
     attest_return(completed, **{key: value})
-    stop_return(completed, capsys, RETURN_STOP)
+    assert stop_return(completed, capsys, RETURN_STOP) == RETURN_STOP
 
 
 @pytest.mark.parametrize("value", [True, 0, None, "false"])
 def test_return_must_not_count_the_public_controls_as_fresh(completed, capsys, value):
     attest_return(completed, c3_c4_counted_as_fresh=value)
-    stop_return(completed, capsys, RETURN_STOP)
+    assert stop_return(completed, capsys, RETURN_STOP) == RETURN_STOP
 
 
 @pytest.mark.parametrize("value", ["NOT_RUN", "FAIL", "pass", "PASS ", True, None])
 def test_return_requires_the_followup_status_to_be_exactly_pass(completed, capsys, value):
     attest_return(completed, option_a_followup_status=value)
-    stop_return(completed, capsys, RETURN_STOP)
+    assert stop_return(completed, capsys, RETURN_STOP) == RETURN_STOP
 
 
 @pytest.mark.parametrize(
@@ -714,10 +716,13 @@ def test_each_return_binding_field_stops_with_the_replay_reason(completed, capsy
     key = next(iter(override))
     if key == "verified_at" and not override[key].endswith("Z"):
         attest_return(completed, **override)
-        stop_return(completed, capsys, "UTC custody time is required")
+        assert (
+            stop_return(completed, capsys, "UTC custody time is required")
+            == "UTC custody time is required"
+        )
         return
     attest_return(completed, **override)
-    stop_return(completed, capsys, RETURN_STOP)
+    assert stop_return(completed, capsys, RETURN_STOP) == RETURN_STOP
 
 
 def test_return_verified_one_second_after_dispatch_is_accepted(completed, capsys):
@@ -729,7 +734,7 @@ def test_return_verified_one_second_after_dispatch_is_accepted(completed, capsys
 @pytest.mark.parametrize("value", [False, "true", 1, None])
 def test_each_of_the_six_checks_must_be_exactly_true(completed, capsys, check, value):
     attest_return(completed, checks={**dict.fromkeys(runner.first.CHECKS, True), check: value})
-    stop_return(completed, capsys, CHECKS_STOP)
+    assert stop_return(completed, capsys, CHECKS_STOP) == CHECKS_STOP
 
 
 @pytest.mark.parametrize("shape", ["missing", "extra", "list", "none"])
@@ -740,14 +745,17 @@ def test_checks_must_be_exactly_the_six_unchanged_names(completed, capsys, shape
     elif shape == "extra":
         checks["silently_added_check"] = True
     attest_return(completed, checks={"list": [True] * 6, "none": None}.get(shape, checks))
-    stop_return(completed, capsys, CHECKS_STOP)
+    assert stop_return(completed, capsys, CHECKS_STOP) == CHECKS_STOP
 
 
 def test_return_channels_must_cover_both_slots_and_stay_bound_to_dispatch(completed, capsys):
     f = completed
     good = json.loads(json.dumps(f.ret["channels"]))
     attest_return(f, channels={"a": good["a"]})
-    stop_return(f, capsys, "both independently confirmed responses are required")
+    assert (
+        stop_return(f, capsys, "both independently confirmed responses are required")
+        == "both independently confirmed responses are required"
+    )
     for mutate in (
         lambda c: c["b"].update(family_id="other-family"),
         lambda c: c["a"].update(packet_sha256="0" * 64),
@@ -757,13 +765,19 @@ def test_return_channels_must_cover_both_slots_and_stay_bound_to_dispatch(comple
         channels = json.loads(json.dumps(good))
         mutate(channels)
         attest_return(f, channels=channels)
-        stop_return(f, capsys, "returned response is not bound to its original delivery slot")
+        assert (
+            stop_return(f, capsys, "returned response is not bound to its original delivery slot")
+            == "returned response is not bound to its original delivery slot"
+        )
 
 
 def test_response_bytes_must_match_the_confirmed_pin(completed, capsys):
     f = completed
     f.responses["a"].write_text(f.responses["a"].read_text() + "\n")
-    stop_return(f, capsys, "returned bytes do not match independently confirmed response pin")
+    assert (
+        stop_return(f, capsys, "returned bytes do not match independently confirmed response pin")
+        == "returned bytes do not match independently confirmed response pin"
+    )
 
 
 def test_identical_response_files_cannot_establish_two_observations(completed, capsys):
