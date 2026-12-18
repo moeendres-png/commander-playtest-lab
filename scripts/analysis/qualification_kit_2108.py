@@ -40,6 +40,23 @@ from commander_lab.studio import player_scaling, rating_release_gate
 SCHEMA_KIT_MANIFEST = "cpl.qualification_kit_manifest.v1"
 SCHEMA_CUSTODIAN_SEAL = "cpl.custodian_sealed_manifest.v1"
 SCHEMA_RUN1_EXCLUSIONS = "cpl.exposed_oracle_ids.v1"
+PROSPECTIVE_PROFILE = "prospective_nonland_l3_v1"
+_PROSPECTIVE_ID = re.compile(r"cpl-2108-prospective-[0-9]{8}-[0-9a-f]{24}\Z")
+
+
+def _prospective_seed(binding: object) -> str:
+    if not isinstance(binding, Mapping) or set(binding) != {"run_id", "registration_sha256"}:
+        raise ValueError("STOP: invalid sealed prospective binding")
+    run_id, pin = binding["run_id"], binding["registration_sha256"]
+    if (
+        not isinstance(run_id, str)
+        or not _PROSPECTIVE_ID.fullmatch(run_id)
+        or not isinstance(pin, str)
+        or not re.fullmatch(r"[0-9a-f]{64}", pin)
+    ):
+        raise ValueError("STOP: invalid prospective run identity or registration pin")
+    return f"{run_id}:{pin}"
+
 
 TRACK1_PANELS_REQUIRED: tuple[str, ...] = ("chulane_p1", "chulane_p2", "tam_p1", "tam_p2")
 TRACK1_PANEL_SIZE = 12
@@ -865,6 +882,7 @@ def _verify_run2_real_alias_bindings(sealed: Mapping[str, Any]) -> None:
     if not isinstance(seed, str) or not seed:
         raise ValueError("STOP: qualification Run 2 sealed kit requires a seed")
     tracks = {"track1_nonland": "nl", "track2_holdout": "ho"}
+    prefix = "rp" if sealed.get("qualification_profile") == PROSPECTIVE_PROFILE else "r"
     seen: set[str] = set()
     for row in sealed["records"]:
         tag = tracks.get(row.get("track"))
@@ -875,7 +893,8 @@ def _verify_run2_real_alias_bindings(sealed: Mapping[str, Any]) -> None:
             raise ValueError("STOP: missing or duplicate Oracle ID in sealed Run-2 real rows")
         seen.add(oid.casefold())
         if any(
-            row.get(f"alias_{suffix}") != _make_alias(f"r{suffix}-{tag}", suffix.upper(), oid, seed)
+            row.get(f"alias_{suffix}")
+            != _make_alias(f"{prefix}{suffix}-{tag}", suffix.upper(), oid, seed)
             for suffix in ("a", "b")
         ):
             raise ValueError("STOP: sealed Run-2 aliases do not match the real-card rows")
@@ -970,6 +989,26 @@ def _render_rater_prompt_markdown(
     return "\n".join(lines)
 
 
+_RATER_PROMPT_FILES = {"a": "PROMPTS_RATER_A.md", "b": "PROMPTS_EXTERN_RATER_B.md"}
+
+
+def _render_rater_prompt_files(*, include_track2: bool) -> dict[str, str]:
+    return {
+        _RATER_PROMPT_FILES["a"]: _render_rater_prompt_markdown(
+            "Rater A (Modellfamilie A)",
+            "rater_a",
+            "Externer Rater B",
+            include_track2=include_track2,
+        ),
+        _RATER_PROMPT_FILES["b"]: _render_rater_prompt_markdown(
+            "Externer Rater B (Modellfamilie B)",
+            "rater_b",
+            "Rater A",
+            include_track2=include_track2,
+        ),
+    }
+
+
 def build_kit(
     *,
     chulane_relevant_jsonl: Path,
@@ -987,16 +1026,26 @@ def build_kit(
     seed: str = "cpl-2108-kit-20261217",
     kit_scope: Literal["full", "nonland_only_l3"] = rating_release_gate.SCOPE_FULL,
     min_holdout_lands: int = TRACK2_HOLDOUT_REQUIRED,
+    prospective_binding: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     """Generate SHA-256-sealed external qualification packets with 0 exposure overlap."""
     if type(qualification_run) is not int or qualification_run not in (1, 2):
         raise ValueError("STOP: invalid qualification run")
     pinned_run1 = frozenset()
+    if prospective_binding is not None and (
+        qualification_run != 1
+        or kit_scope != rating_release_gate.SCOPE_NONLAND_L3
+        or seed != _prospective_seed(prospective_binding)
+    ):
+        raise ValueError(
+            "STOP: the prospective profile is separate from historical runs and L3-only"
+        )
+    if (qualification_run == 2 or prospective_binding is not None) and (
+        out_dir.is_symlink()
+        or (out_dir.exists() and (not out_dir.is_dir() or any(out_dir.iterdir())))
+    ):
+        raise ValueError("STOP: a bound kit needs a new or empty kit directory")
     if qualification_run == 2:
-        if out_dir.is_symlink() or (
-            out_dir.exists() and (not out_dir.is_dir() or any(out_dir.iterdir()))
-        ):
-            raise ValueError("STOP: qualification Run 2 needs a new or empty kit directory")
         pinned_run1 = _load_pinned_run1_exclusions(
             run1_exclusions, run1_exclusions_sha256, kit_dir=out_dir
         )
@@ -1125,7 +1174,7 @@ def build_kit(
             )
         selected_holdout = tam_holdout_lands[:TRACK2_HOLDOUT_REQUIRED]
 
-    run2_metadata: dict[str, Any] = {}
+    profile_metadata: dict[str, Any] = {}
     if qualification_run == 2:
         selected_records = [
             {"track": track, "oracle_id": entry["row"]["oracle_id"]}
@@ -1138,10 +1187,16 @@ def build_kit(
         seen_real = {str(record["oracle_id"]).casefold() for record in selected_records}
         if len(seen_real) != len(selected_records):
             raise ValueError("STOP: duplicate Oracle ID in Run-2 selection")
-        run2_metadata = {
+        profile_metadata = {
             "qualification_run": 2,
             "run1_exclusions_sha256": run1_exclusions_sha256,
             "run1_overlap_by_track": _check_run1_overlap(selected_records, pinned_run1),
+        }
+
+    if prospective_binding is not None:
+        profile_metadata = {
+            "qualification_profile": PROSPECTIVE_PROFILE,
+            "prospective_binding": dict(prospective_binding),
         }
 
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -1163,8 +1218,9 @@ def build_kit(
             stratum=stratum,
             panel_number=panel_num,
         )
-        alias_a = _make_alias("ra-nl", "A", oid, seed)
-        alias_b = _make_alias("rb-nl", "B", oid, seed)
+        alias_prefix = "rp" if prospective_binding is not None else "r"
+        alias_a = _make_alias(f"{alias_prefix}a-nl", "A", oid, seed)
+        alias_b = _make_alias(f"{alias_prefix}b-nl", "B", oid, seed)
         nonland_a_rows.append({"alias_id": alias_a, **facts})
         nonland_b_rows.append({"alias_id": alias_b, **facts})
         sealed_record = {
@@ -1312,7 +1368,7 @@ def build_kit(
 
     summary: dict[str, Any] = {
         "schema": SCHEMA_KIT_MANIFEST,
-        **run2_metadata,
+        **profile_metadata,
         "generated_at_utc": datetime.now(UTC).isoformat(),
         "kit_scope": kit_scope,
         "track2_included": include_track2,
@@ -1334,7 +1390,7 @@ def build_kit(
 
     sealed_manifest = {
         "schema": SCHEMA_CUSTODIAN_SEAL,
-        **run2_metadata,
+        **profile_metadata,
         "generated_at_utc": summary["generated_at_utc"],
         "seed": seed,
         "kit_scope": kit_scope,
@@ -1370,25 +1426,20 @@ def build_kit(
     if qualification_run == 2:
         attest_template["run1_exclusions_sha256"] = run1_exclusions_sha256
         attest_template["run2_kit_manifest_sha256"] = "PIN_CURRENT_MANIFEST_SHA256_AFTER_SEALING"
-    attest_txt = json.dumps(attest_template, indent=2, ensure_ascii=False) + "\n"
-    _atomic_write_text(out_dir / "custodian_attestation_template.json", attest_txt)
-
-    runbook_txt = _render_runbook_markdown(out_dir, summary)
-    _atomic_write_text(out_dir / "ANLEITUNG_EXTERNE_SITZUNGEN_20261217.md", runbook_txt)
-    prompt_a_txt = _render_rater_prompt_markdown(
-        "Rater A (Modellfamilie A)",
-        "rater_a",
-        "Externer Rater B",
-        include_track2=include_track2,
-    )
-    _atomic_write_text(out_dir / "PROMPTS_RATER_A.md", prompt_a_txt)
-    prompt_b_txt = _render_rater_prompt_markdown(
-        "Externer Rater B (Modellfamilie B)",
-        "rater_b",
-        "Rater A",
-        include_track2=include_track2,
-    )
-    _atomic_write_text(out_dir / "PROMPTS_EXTERN_RATER_B.md", prompt_b_txt)
+    if prospective_binding is None:
+        attest_txt = json.dumps(attest_template, indent=2, ensure_ascii=False) + "\n"
+        _atomic_write_text(out_dir / "custodian_attestation_template.json", attest_txt)
+        runbook_txt = _render_runbook_markdown(out_dir, summary)
+        _atomic_write_text(out_dir / "ANLEITUNG_EXTERNE_SITZUNGEN_20261217.md", runbook_txt)
+    else:
+        _atomic_write_text(
+            out_dir / "PROSPECTIVE_PRIVATE.md",
+            "# Prospective L3 only\n\nNo dispatch from this prepared kit. Use the separate "
+            "prospective protocol with independently acquired pins before dispatch and on return. "
+            "Historical CLI and receipt formats do not authorize a prospective kit.\n",
+        )
+    for filename, prompt in _render_rater_prompt_files(include_track2=include_track2).items():
+        _atomic_write_text(out_dir / filename, prompt)
 
     # Seal EVERY file in out_dir into MANIFEST.sha256
     manifest_lines: list[str] = []
@@ -1406,6 +1457,7 @@ class _KitSnapshot:
     sealed: dict[str, Any]
     manifest_sha256: str
     packets: dict[str, bytes]
+    file_pins: dict[str, str]
 
 
 def _verify_run2_packet_crosswalk(
@@ -1567,9 +1619,19 @@ def _verify_kit_snapshot(kit_dir: Path) -> _KitSnapshot:
                 f"packet hash mismatch between MANIFEST.sha256 and sealed manifest for {rel}"
             )
     snapshot = _KitSnapshot(
-        sealed, _sha256_bytes(manifest_bytes), {name: files[name] for name in packet_hashes}
+        sealed, _sha256_bytes(manifest_bytes), {name: files[name] for name in packet_hashes}, sums
     )
-    if sealed.get("qualification_run") == 2:
+    if "prospective_binding" in sealed or "qualification_profile" in sealed:
+        if (
+            sealed.get("qualification_profile") != PROSPECTIVE_PROFILE
+            or "qualification_run" in sealed
+            or sealed.get("kit_scope") != rating_release_gate.SCOPE_NONLAND_L3
+            or sealed.get("seed") != _prospective_seed(sealed.get("prospective_binding"))
+        ):
+            raise ValueError("STOP: malformed prospective L3 kit profile")
+        _verify_run2_packet_crosswalk(kit_dir, snapshot, files)
+        _verify_run2_real_alias_bindings(sealed)
+    elif sealed.get("qualification_run") == 2:
         _verify_run2_packet_crosswalk(kit_dir, snapshot, files)
     return snapshot
 
@@ -1688,6 +1750,75 @@ def _build_adjudicated_row(
     )
 
 
+def _adjudicate_nonland_panels(
+    records: Sequence[Mapping[str, Any]],
+    rater_a_responses: Path,
+    rater_b_responses: Path,
+    deck: Literal["chulane", "tam"],
+) -> tuple[dict[str, dict[str, int]], list[dict[str, Any]], int, int]:
+    """Use exactly the same four fixed panels for both adjudication protocols."""
+    t1_records = [r for r in records if r["track"] == "track1_nonland"]
+    if len(t1_records) != TRACK1_TOTAL_REQUIRED:
+        raise ValueError(
+            f"STOP: Track 1 nonland panel incomplete: expected {TRACK1_TOTAL_REQUIRED} cards, "
+            f"got {len(t1_records)}"
+        )
+    t1_a = _validate_response_map(
+        rater_a_responses, {r["alias_a"] for r in t1_records}, label="track1_rater_a"
+    )
+    t1_b = _validate_response_map(
+        rater_b_responses, {r["alias_b"] for r in t1_records}, label="track1_rater_b"
+    )
+
+    # Evaluate 4 nonland panels (2 Chulane, 2 TAM): fixed 4x12, >=10/12 aligned, <=2 severe spreads, max 8 one-sided
+    panel_metrics: dict[str, dict[str, int]] = {}
+    verified_rows: list[dict[str, Any]] = []
+    qualified_row_count = 0
+    unqualified_hold_row_count = 0
+    for rec in t1_records:
+        ra = t1_a[rec["alias_a"]]
+        rb = t1_b[rec["alias_b"]]
+        if ra["is_hold"] or rb["is_hold"]:
+            raise ValueError(f"STOP: Track 1 panel HOLD triggered on {rec['oracle_id']}")
+        ha, hb = int(ra["h_base"]), int(rb["h_base"])
+        spread = abs(ha - hb)
+        key = f"{rec['commander']}_p{rec['panel_number']}"
+        st = panel_metrics.setdefault(
+            key, {"count": 0, "aligned_10": 0, "severe_20": 0, "higher_a": 0, "higher_b": 0}
+        )
+        st["count"] += 1
+        if spread <= 10:
+            st["aligned_10"] += 1
+        if spread >= 20:
+            st["severe_20"] += 1
+        if ha > hb:
+            st["higher_a"] += 1
+        elif hb > ha:
+            st["higher_b"] += 1
+        if rec["commander"] == deck:
+            row_out, is_qualified = _build_adjudicated_row(rec, ra, rb, deck=deck, is_land=False)
+            verified_rows.append(row_out)
+            if is_qualified:
+                qualified_row_count += 1
+            else:
+                unqualified_hold_row_count += 1
+    if set(panel_metrics.keys()) != set(TRACK1_PANELS_REQUIRED) or any(
+        st["count"] != TRACK1_PANEL_SIZE for st in panel_metrics.values()
+    ):
+        raise ValueError(
+            f"STOP: Track 1 nonland panel incomplete: expected 4x{TRACK1_PANEL_SIZE}, got {panel_metrics}"
+        )
+    for panel_key, st in panel_metrics.items():
+        if st["aligned_10"] < TRACK1_ALIGNED_MIN or st["severe_20"] > TRACK1_SEVERE_MAX:
+            raise ValueError(f"STOP: Track 1 nonland panel {panel_key} failed gate: {st}")
+        if max(st["higher_a"], st["higher_b"]) > TRACK1_ONE_SIDED_MAX:
+            raise ValueError(
+                f"STOP: Track 1 nonland panel {panel_key} failed anti-bias gate "
+                f"(max one-sided > {TRACK1_ONE_SIDED_MAX}): {st}"
+            )
+    return panel_metrics, verified_rows, qualified_row_count, unqualified_hold_row_count
+
+
 def adjudicate(
     *,
     kit_dir: Path,
@@ -1713,6 +1844,21 @@ def adjudicate(
         raise ValueError(f"unsupported deck {deck!r}")
     kit = _verify_kit_snapshot(kit_dir)
     sealed = kit.sealed
+    if (
+        "prospective_binding" in sealed
+        or "qualification_profile" in sealed
+        or (kit_dir / "PROSPECTIVE_PRIVATE.md").exists()
+        or str(sealed.get("seed", "")).startswith("cpl-2108-prospective-")
+        or any(
+            isinstance(row, Mapping)
+            and (
+                str(row.get("alias_a", "")).startswith("rpa-nl-")
+                or str(row.get("alias_b", "")).startswith("rpb-nl-")
+            )
+            for row in sealed.get("records", ())
+        )
+    ):
+        raise ValueError("STOP: prospective kits cannot use the historical adjudicator output path")
     sealed_run = sealed.get("qualification_run", 1)
     if type(sealed_run) is not int or sealed_run not in (1, 2):
         raise ValueError("STOP: invalid sealed qualification run")
@@ -1786,65 +1932,9 @@ def adjudicate(
         raise ValueError("STOP: custodian_attestation option_a_followup_status must be 'PASS'")
 
     records = sealed["records"]
-    t1_records = [r for r in records if r["track"] == "track1_nonland"]
-    if len(t1_records) != TRACK1_TOTAL_REQUIRED:
-        raise ValueError(
-            f"STOP: Track 1 nonland panel incomplete: expected {TRACK1_TOTAL_REQUIRED} cards, "
-            f"got {len(t1_records)}"
-        )
-    t1_a = _validate_response_map(
-        rater_a_responses, {r["alias_a"] for r in t1_records}, label="track1_rater_a"
+    panel_metrics, verified_rows, qualified_row_count, unqualified_hold_row_count = (
+        _adjudicate_nonland_panels(records, rater_a_responses, rater_b_responses, deck)
     )
-    t1_b = _validate_response_map(
-        rater_b_responses, {r["alias_b"] for r in t1_records}, label="track1_rater_b"
-    )
-
-    # Evaluate 4 nonland panels (2 Chulane, 2 TAM): fixed 4x12, >=10/12 aligned, <=2 severe spreads, max 8 one-sided
-    panel_metrics: dict[str, dict[str, int]] = {}
-    verified_rows: list[dict[str, Any]] = []
-    qualified_row_count = 0
-    unqualified_hold_row_count = 0
-    for rec in t1_records:
-        ra = t1_a[rec["alias_a"]]
-        rb = t1_b[rec["alias_b"]]
-        if ra["is_hold"] or rb["is_hold"]:
-            raise ValueError(f"STOP: Track 1 panel HOLD triggered on {rec['oracle_id']}")
-        ha, hb = int(ra["h_base"]), int(rb["h_base"])
-        spread = abs(ha - hb)
-        key = f"{rec['commander']}_p{rec['panel_number']}"
-        st = panel_metrics.setdefault(
-            key, {"count": 0, "aligned_10": 0, "severe_20": 0, "higher_a": 0, "higher_b": 0}
-        )
-        st["count"] += 1
-        if spread <= 10:
-            st["aligned_10"] += 1
-        if spread >= 20:
-            st["severe_20"] += 1
-        if ha > hb:
-            st["higher_a"] += 1
-        elif hb > ha:
-            st["higher_b"] += 1
-        if rec["commander"] == deck:
-            row_out, is_qualified = _build_adjudicated_row(rec, ra, rb, deck=deck, is_land=False)
-            verified_rows.append(row_out)
-            if is_qualified:
-                qualified_row_count += 1
-            else:
-                unqualified_hold_row_count += 1
-    if set(panel_metrics.keys()) != set(TRACK1_PANELS_REQUIRED) or any(
-        st["count"] != TRACK1_PANEL_SIZE for st in panel_metrics.values()
-    ):
-        raise ValueError(
-            f"STOP: Track 1 nonland panel incomplete: expected 4x{TRACK1_PANEL_SIZE}, got {panel_metrics}"
-        )
-    for panel_key, st in panel_metrics.items():
-        if st["aligned_10"] < TRACK1_ALIGNED_MIN or st["severe_20"] > TRACK1_SEVERE_MAX:
-            raise ValueError(f"STOP: Track 1 nonland panel {panel_key} failed gate: {st}")
-        if max(st["higher_a"], st["higher_b"]) > TRACK1_ONE_SIDED_MAX:
-            raise ValueError(
-                f"STOP: Track 1 nonland panel {panel_key} failed anti-bias gate "
-                f"(max one-sided > {TRACK1_ONE_SIDED_MAX}): {st}"
-            )
 
     # Track 2 land alternative evaluation
     track2_paths = (
