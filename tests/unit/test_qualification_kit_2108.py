@@ -1100,6 +1100,7 @@ def test_adjudicate_binds_land_release_to_commander_and_keeps_disagreed_rows_unq
 
 def test_adjudicate_rejects_one_sided_systematic_bias_within_10(tmp_path: Path) -> None:
     kit_dir = _build_synthetic_kit(tmp_path)
+    sealed = qk._verify_kit_manifest(kit_dir)
     resp_dir = tmp_path / "resp"
     resp_dir.mkdir(parents=True)
 
@@ -1118,7 +1119,60 @@ def test_adjudicate_rejects_one_sided_systematic_bias_within_10(tmp_path: Path) 
             rater_a_responses=a_nl,
             rater_b_responses=b_nl,
             custodian_attestation=att_path,
-            out_receipt=resp_dir / "biased_fail.json",
+            out_receipt=resp_dir / "biased_fail_b12.json",
+            deck="chulane",
+        )
+
+    # Boundary: exact 8 higher_a (+ 4 ties) passes, whereas 9 higher_a (+ 3 ties) fails closed.
+    ch_p1 = [
+        r
+        for r in sealed["records"]
+        if r["track"] == "track1_nonland" and r["commander"] == "chulane" and r["panel_number"] == 1
+    ]
+    base_b_8 = resp_dir / "base_b_8.jsonl"
+    base_a_8 = resp_dir / "base_a_8.jsonl"
+    _write_balanced_nonland_pair(kit_dir, base_a_8, base_b_8)
+    _write_blind_responses(
+        kit_dir / "rater_b_nonland_packet.jsonl",
+        base_b_8,
+        h_map={
+            **{
+                r["alias_b"]: 60
+                for r in sealed["records"]
+                if r["track"] == "track1_nonland"
+                and not (r["commander"] == "chulane" and r["panel_number"] == 1)
+            },
+            **{r["alias_b"]: 60 for r in ch_p1},
+        },
+    )
+    a_overrides_8 = {
+        **{r["alias_a"]: 60 for r in sealed["records"] if r["track"] == "track1_nonland"},
+        **{r["alias_a"]: 65 for r in ch_p1[:8]},
+    }
+    _write_blind_responses(kit_dir / "rater_a_nonland_packet.jsonl", base_a_8, h_map=a_overrides_8)
+    rec_8 = qk.adjudicate(
+        kit_dir=kit_dir,
+        rater_a_responses=base_a_8,
+        rater_b_responses=base_b_8,
+        custodian_attestation=att_path,
+        out_receipt=resp_dir / "boundary_8_ok.json",
+        deck="chulane",
+    )
+    assert rec_8["track1_panel_summary"]["chulane_p1"]["higher_a"] == 8
+
+    base_a_9 = resp_dir / "base_a_9.jsonl"
+    _write_blind_responses(
+        kit_dir / "rater_a_nonland_packet.jsonl",
+        base_a_9,
+        h_map={**a_overrides_8, ch_p1[8]["alias_a"]: 65},
+    )
+    with pytest.raises(ValueError, match="failed anti-bias gate"):
+        qk.adjudicate(
+            kit_dir=kit_dir,
+            rater_a_responses=base_a_9,
+            rater_b_responses=base_b_8,
+            custodian_attestation=att_path,
+            out_receipt=resp_dir / "boundary_9_fail.json",
             deck="chulane",
         )
 
@@ -1154,9 +1208,21 @@ def test_build_kit_extra_exclude_ids_and_cli_flag(tmp_path: Path) -> None:
 
     excl_json = tmp_path / "extra_excl.json"
     excl_json.write_text(
-        json.dumps({"schema": "cpl.exposed_oracle_ids.v1", "oracle_ids": to_exclude}),
+        json.dumps({"schema": "cpl.exposed_oracle_ids.v1", "oracle_ids": to_exclude[:4]}),
         encoding="utf-8",
     )
+    excl_txt = tmp_path / "extra_excl.txt"
+    excl_txt.write_text("# comment\n" + "\n".join(to_exclude[4:]) + "\n", encoding="utf-8")
+
+    # Loader supports bare JSON list and rejects malformed types
+    arr_json = tmp_path / "arr.json"
+    arr_json.write_text(json.dumps(to_exclude), encoding="utf-8")
+    assert qk._load_extra_exclude_ids(arr_json) == set(to_exclude)
+    bad_json = tmp_path / "bad.json"
+    bad_json.write_text(json.dumps({"oracle_ids": ["", 123]}), encoding="utf-8")
+    with pytest.raises(ValueError, match="invalid oracle_id entry"):
+        qk._load_extra_exclude_ids(bad_json)
+
     kit2 = tmp_path / "kit2"
     rc = qk.main(
         [
@@ -1175,6 +1241,8 @@ def test_build_kit_extra_exclude_ids_and_cli_flag(tmp_path: Path) -> None:
             "seed-a",
             "--extra-exclude-file",
             str(excl_json),
+            "--extra-exclude-file",
+            str(excl_txt),
         ]
     )
     assert rc == 0
@@ -1184,6 +1252,64 @@ def test_build_kit_extra_exclude_ids_and_cli_flag(tmp_path: Path) -> None:
     picked_second = {r["oracle_id"] for r in sealed2["records"] if r["track"] == "track1_nonland"}
     assert len(picked_second) == 48
     assert picked_second.isdisjoint(set(to_exclude))
+
+
+def test_build_kit_unbalanced_stratum_fallback_deduplication(tmp_path: Path) -> None:
+    """Verify fallback across strata does not duplicate pool entries when a stratum has < 4 cards."""
+    oracle_rows: list[dict[str, Any]] = []
+    ch_rel: list[dict[str, Any]] = []
+    tm_rel: list[dict[str, Any]] = []
+    strata_counts = (
+        ("simple", "Creature - Elf", "Flying", 10),
+        ("secondary", "Instant", "Draw three cards cleanly whenever an opponent attacks you.", 10),
+        ("resource", "Artifact", "{T}: Add {G}. Search your library for a land.", 6),
+    )
+    for deck, rel_out, head_base in (("chulane", ch_rel, 3100), ("tam", tm_rel, 4200)):
+        for s_idx, (s_name, tline, text, cnt) in enumerate(strata_counts):
+            for idx in range(cnt):
+                oid = f"{head_base + s_idx * 100 + idx:08x}-7777-4000-8000-000000000000"
+                name = f"Unbalanced {deck.upper()} {s_name} {idx}"
+                ci = ["G", "U"] if deck == "chulane" else ["B", "R"]
+                oracle_rows.append(
+                    {
+                        "oracle_id": oid,
+                        "name": name,
+                        "layout": "normal",
+                        "mana_cost": "{2}",
+                        "type_line": tline,
+                        "oracle_text": text,
+                        "color_identity": ci,
+                        "legalities": {"commander": "legal"},
+                    }
+                )
+                rel_out.append(
+                    {
+                        "oracle_id": oid,
+                        "name": name,
+                        "type_line": tline,
+                        "layout": "normal",
+                        "color_identity": "".join(ci),
+                    }
+                )
+    oracle_path = tmp_path / "unbal_oracle.jsonl.gz"
+    ch_path = tmp_path / "unbal_ch.jsonl"
+    tm_path = tmp_path / "unbal_tm.jsonl"
+    _write_jsonl_gz(oracle_path, oracle_rows)
+    _write_jsonl(ch_path, ch_rel)
+    _write_jsonl(tm_path, tm_rel)
+
+    out_kit = tmp_path / "unbal_kit"
+    summary = qk.build_kit(
+        chulane_relevant_jsonl=ch_path,
+        tam_relevant_jsonl=tm_path,
+        oracle_path=oracle_path,
+        out_dir=out_kit,
+        kit_scope=rating_release_gate.SCOPE_NONLAND_L3,
+        seed="seed-one",
+    )
+    assert summary["track1_nonland_count"] == 48
+    sealed = qk._verify_kit_manifest(out_kit)
+    assert len({r["oracle_id"] for r in sealed["records"] if r["track"] == "track1_nonland"}) == 48
 
 
 def test_build_kit_seeded_sha256_sampling_determinism_and_diversity(tmp_path: Path) -> None:

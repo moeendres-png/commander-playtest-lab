@@ -822,8 +822,12 @@ def build_kit(
             for cls in first_read_2108.CLASSES:
                 pool = [e for e in by_class[cls] if str(e["row"]["oracle_id"]) not in chosen_oids]
                 if len(pool) < 4:
+                    pool_oids = {str(e["row"]["oracle_id"]) for e in pool}
                     fallback = [
-                        e for e in all_candidates if str(e["row"]["oracle_id"]) not in chosen_oids
+                        e
+                        for e in all_candidates
+                        if str(e["row"]["oracle_id"]) not in chosen_oids
+                        and str(e["row"]["oracle_id"]) not in pool_oids
                     ]
                     pool = pool + fallback
                 for picked in pool[:4]:

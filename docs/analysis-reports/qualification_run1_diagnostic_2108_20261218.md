@@ -40,7 +40,7 @@ Beide unabhängigen Rater-Antwortpakete waren vollständig und schema-konform (`
 
 Nach Abzug der `9,111` historisch vorbelasteten Identitäten sowie der `63` in Lauf 1 verbrauchten realen Oracle-IDs (`9,174` ausgeschlossen) verbleiben im gesamten Scryfall-Oracle-V18-Katalog für Commander-legale Papierkarten **genau `0`** unvorbelastete reale Nichtstandardländer (selbst ohne Budgetgrenze).
 
-Demgegenüber stehen weiterhin **`10,830` Chulane-** und **`22,219` TAM-unvorbelastete Nichtländer** zur Verfügung. Gemäß dem bereits freigegebenen phasenweisen **Option-L3-Pfad (`nonland_only_l3`)** wird Lauf 2 deshalb mit vollständig neu gezogenen, doppelt verblindeten Nonland-Panels (`48` frische Karten) durchgeführt, während die Land-Lane auf `HOLD` bleibt (bzw. eine rein synthetische `L2 + L4`-Qualifikation ohne reales Land-Holdout nur mit ausdrücklicher Owner-Entscheidung aktiviert würde).
+Demgegenüber stehen nach Ausschluss aller `9,174` vorbelasteten Identitäten weiterhin exakt **`10,827` Chulane-** und **`22,195` TAM-unvorbelastete Nichtländer** (`22,195` in der Vereinigung) zur Verfügung. Gemäß dem bereits freigegebenen phasenweisen **Option-L3-Pfad (`nonland_only_l3`)** wird Lauf 2 deshalb mit vollständig neu gezogenen, doppelt verblindeten Nonland-Panels (`48` frische Karten) durchgeführt, während die Land-Lane auf `HOLD` bleibt (bzw. eine rein synthetische `L2 + L4`-Qualifikation ohne reales Land-Holdout nur mit ausdrücklicher Owner-Entscheidung aktiviert würde).
 
 ---
 
