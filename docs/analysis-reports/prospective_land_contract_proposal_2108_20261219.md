@@ -24,10 +24,10 @@ Gates unverändert, aus dem bestehenden TAM-Vertrag:
 Vorgeschlagene Bindung, analog zur Nichtland-Runde:
 
 1. **Eigener Lauf.** Eigene Lauf-ID, eigener Scope-Name (`tam_land_track2`), eigene Registrierung, Reservierung, Versand- und Rücklaufdatei. Keine Mischung mit der Nichtland-Runde, keine Wiederverwendung ihrer Pins.
-2. **Reservierung vor Registrierung.** Der Custodian reserviert genau 15 der 16 Außenfälle. Der verbleibende Fall bleibt als einziger Ersatz bis zum Versand.
+2. **Reservierung vor Registrierung.** Der Custodian reserviert genau 15 der 16 Außenfälle nach fester, digest-sortierter Regel (Lauf-ID und Oracle-ID, wie im Scope-Modul der Nichtland-Runde), nicht von Hand. Der verbleibende Fall bleibt als einziger Ersatz bis zum Versand.
 3. **Scope-Ausnahme sichtbar.** Die 15 liegen außerhalb des genehmigten Pools. Die Registrierung trägt deshalb eine eigene `owner_exception_ref` (Owner 2026-12-18, nur Blind-QA). Ohne sie STOP. Die Ausnahme wird nirgends in Finder, Preis oder Auswahl zurückgespielt.
 4. **Eignung einzeln.** Je Fall: Commander-Legalität am Katalogstand, Papier-Nachweis aus einer unabhängigen Quelle, Nichtexposition gegen die vollständige Ausschlussmenge, Nichtland-Ausschluss für Rückseiten. Fällt ein Fall aus, bleibt ein Spielraum von einem Fall. Fällt ein zweiter aus, ist die Runde nicht ausführbar (STOP, kein Absenken auf 14).
-5. **L4 und L2 versioniert.** Die synthetischen Panels und das Ledger tragen die aktuellen Revisions-IDs. Vor jedem Lauf wird ihr Regeltext unabhängig geprüft; Antworten auf frühere Fassungen sind ungültig.
+5. **L4 und L2 versioniert.** Die synthetischen Panels und das Ledger tragen die aktuellen Revisions-IDs. Vor jedem Lauf wird ihr Regeltext unabhängig geprüft; Antworten auf frühere Fassungen sind ungültig. Rater, die L2/L4 in Run 1 gesehen haben, bekommen entweder neue Panel-Revisionen oder werden nicht wieder eingesetzt.
 6. **Zwei getrennte Raterfamilien** wie in der Nichtland-Runde; Isolation nur mit belegter getrennter Umgebung außerhalb des Projekts.
 7. **Ausgabe.** Höchstens `PROSPECTIVE_LAND_TRACK2_PASSED_NO_RELEASE`, kein importierbares Receipt, kein H, kein Alias, keine Karte in der Ausgabe. Ein PASS gilt nur für TAM-Länder und nur zusammen mit einem bestandenen TAM-Nichtland-L3; er schaltet weder Chulane-Länder noch einen Serienimport frei.
 
@@ -41,7 +41,8 @@ Der geltende Vertrag lässt Chulane bei `nonland_only_l3`, bis Chulane-eigene La
 - **Eigene Evidenz:** Keine TAM-Antworten, keine Nichtland-Antworten, kein Altvertrag C3/C4 und keine synthetische-nur-Evidenz zählt für Chulane.
 - **Holdout-Lage:** 0 frische reale Chulane-Länder im Pool, 14 außerhalb. Für 15 reicht das nicht, selbst mit Ausnahme. Ohne mindestens 15 frische, belegte Fälle bleibt Chulane-Land auf HOLD. Es wird nicht auf weniger als 15 abgesenkt und nicht mit exponierten Fällen aufgefüllt.
 - **Ausnahme:** Eine Zulassung der 14 Außenfälle für die Blind-QA ist eine Owner-Entscheidung; sie ist nicht erteilt.
-- **Bis dahin:** Chulane-Länder sind ohne H und ohne Tier sichtbar, mit Status HOLD/unbekannt, nie als 0. `Carpet of Flowers` bleibt für Chulane HOLD.
+- **Bis dahin (Ziel, kein Beleg für den heutigen UI-Stand):** Chulane-Länder werden ohne H und ohne Tier mit Status HOLD/unbekannt angezeigt, nie als 0.
+- **Getrennt davon:** `Carpet of Flowers` (kein Land) bleibt für Chulane HOLD.
 
 ## 4. Offen
 
