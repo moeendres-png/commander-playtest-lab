@@ -1,0 +1,179 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {runInNewContext} from "node:vm";
+import {createRequire} from "node:module";
+
+// #2108 · Provisional working-rating lane in the client. All rows are synthetic.
+const P = createRequire(import.meta.url)("../../src/commander_lab/studio/static/finder_pool_view.js");
+const appSource = readFileSync(
+  new URL("../../src/commander_lab/studio/static/app.js", import.meta.url),
+  "utf8"
+);
+const pageSource = readFileSync(
+  new URL("../../src/commander_lab/studio/static/card_assessments.js", import.meta.url),
+  "utf8"
+);
+
+const STOP = {release_status: "STOP", live_sf_tiers_enabled: false};
+const row = (oracle_id, name, over = {}) => ({
+  oracle_id,
+  name,
+  status: "single",
+  land: false,
+  h_base: 80,
+  h: 80,
+  scaling_delta: 0,
+  scaling_direction: "neutral",
+  tier: null,
+  provisional: true,
+  tier_provisional: "A",
+  pool_status: "relevant_within_budget",
+  ...over,
+});
+const payload = (rows, over = {}) => ({
+  deck: "chulane",
+  commander: P.DECKS.chulane,
+  players: 6,
+  bracket_scoring_removed: true,
+  h_determines_tier_alone: true,
+  release_gate: STOP,
+  provisional_sf_tiers_enabled: true,
+  provisional_row_count: rows.length,
+  rows,
+  ...over,
+});
+const project = (rows, over = {}) => P.projectPoolBoard(payload(rows, over), "chulane", 6);
+
+test("tier_provisional passes only with the provisional flag, the lane and the H band", () => {
+  const board = project([row("a", "Alpha"), row("b", "Beta", {h: 95, h_base: 95, tier_provisional: "S"})]);
+  assert.equal(board.live_sf_tiers_enabled, false);
+  assert.equal(board.evidence_only, true);
+  assert.equal(board.provisional_sf_tiers_enabled, true);
+  assert.deepEqual(board.rows.map(r => r.tier_provisional), ["A", "S"]);
+  assert.deepEqual(board.rows.map(r => r.tier), [null, null]);
+  assert.equal(P.provisionalTiersActive(board), true);
+
+  const noFlag = payload([row("a", "Alpha")], {provisional_sf_tiers_enabled: false});
+  assert.throws(() => P.projectPoolBoard(noFlag, "chulane", 6), /tier_leak/);
+  const missingFlag = payload([row("a", "Alpha")]);
+  delete missingFlag.provisional_sf_tiers_enabled;
+  assert.throws(() => P.projectPoolBoard(missingFlag, "chulane", 6), /tier_leak/);
+  assert.throws(() => project([row("a", "Alpha", {provisional: false})]), /tier_leak/);
+  assert.throws(() => project([row("a", "Alpha", {provisional: undefined})]), /tier_leak/);
+  assert.throws(() => project([row("a", "Alpha", {tier_provisional: "S"})]), /tier_leak/);
+  assert.throws(() => project([row("a", "Alpha", {land: true})]), /tier_leak/);
+  assert.throws(() => project([row("a", "Alpha", {status: "hold", h: null, h_base: null})]), /tier_leak/);
+  assert.throws(() => project([row("a", "Alpha", {scaling_delta: null})]), /tier_leak/);
+});
+
+test("without the provisional flag nothing changes: no provisional tier is exposed", () => {
+  const plain = {
+    ...payload([row("a", "Alpha", {provisional: false, tier_provisional: null})]),
+    provisional_sf_tiers_enabled: undefined,
+  };
+  const board = P.projectPoolBoard(plain, "chulane", 6);
+  assert.equal(board.provisional_sf_tiers_enabled, false);
+  assert.equal(P.provisionalTiersActive(board), false);
+  assert.equal(P.displayTier(board.rows[0], board), null);
+  assert.equal(P.valueText(board.rows[0], board), "H 80");
+  const shown = P.filterRows(board.rows, {tier: "A", releaseGate: STOP, provisionalTiers: true});
+  assert.deepEqual(shown, []);
+});
+
+test("a bad server tier still throws tier_leak, also next to provisional rows", () => {
+  const bad = row("b", "Beta", {tier: "S", status: "single"});
+  assert.throws(() => project([row("a", "Alpha"), bad]), /tier_leak: released row tier/);
+  const reviewedBad = row("c", "Gamma", {tier: "S", status: "reviewed", h: 80});
+  assert.throws(() => project([reviewedBad]), /tier_leak/);
+});
+
+test("the provisional lane cannot coexist with a live qualified gate", () => {
+  const live = {release_status: "PASS", live_sf_tiers_enabled: true, nonland_sf_tiers_enabled: true};
+  assert.throws(
+    () => project([row("a", "Alpha", {provisional: false, tier_provisional: null})], {release_gate: live}),
+    /scope/
+  );
+  const ok = P.projectPoolBoard(
+    payload([row("a", "Alpha", {provisional: false, tier_provisional: null, status: "reviewed", tier: "A"})], {
+      release_gate: live,
+      provisional_sf_tiers_enabled: false,
+    }),
+    "chulane",
+    6
+  );
+  assert.equal(ok.provisional_sf_tiers_enabled, false);
+  assert.equal(ok.rows[0].tier, "A");
+  assert.equal(P.displayTier(ok.rows[0], ok), "A");
+});
+
+test("tierFromHProvisional follows the S-F bands without any gate", () => {
+  const expected = {
+    100: "S", 90: "S", 85: "A", 75: "A", 70: "B", 60: "B", 55: "C", 45: "C", 40: "D", 25: "D",
+    20: "F", 0: "F",
+  };
+  assert.equal(Object.keys(expected).length, 12);
+  for (const [h, tier] of Object.entries(expected)) assert.equal(P.tierFromHProvisional(Number(h)), tier);
+  for (const h of [null, undefined, 42, -5, 105, "80", NaN]) assert.equal(P.tierFromHProvisional(h), null);
+  assert.equal(P.tierFromH(90, STOP), null);
+});
+
+test("provisional tier filter matches tier_provisional only and never the qualified tier", () => {
+  const board = project([
+    row("a", "Alpha"),
+    row("b", "Beta", {h: 95, h_base: 95, tier_provisional: "S"}),
+    row("c", "Gamma", {h: 50, h_base: 50, scaling_delta: null, tier_provisional: null}),
+  ]);
+  const opts = {releaseGate: STOP, provisionalTiers: true};
+  assert.deepEqual(P.filterRows(board.rows, {...opts, tier: "A"}).map(r => r.oracle_id), ["a"]);
+  assert.deepEqual(P.filterRows(board.rows, {...opts, tier: "S"}).map(r => r.oracle_id), ["b"]);
+  assert.deepEqual(P.filterRows(board.rows, {...opts, tier: "C"}), []);
+  assert.deepEqual(P.filterRows(board.rows, {releaseGate: STOP, tier: "A"}), []);
+  assert.equal(P.filterRows(board.rows, {...opts, tier: "all"}).length, 3);
+});
+
+test("value text shows the asterisk and the visible provisional label, never a qualified tier", () => {
+  const board = project([
+    row("a", "Alpha", {h: 90, h_base: 90, tier_provisional: "S"}),
+    row("c", "Gamma", {h: 50, h_base: 50, scaling_delta: null, tier_provisional: null}),
+  ]);
+  assert.equal(P.valueText(board.rows[0], board), "S* · H 90");
+  assert.equal(P.valueText(board.rows[0], board, "vorläufig"), "S* · H 90 (vorläufig)");
+  assert.equal(P.valueText(board.rows[1], board), "H 50*");
+  assert.equal(P.valueText(board.rows[1], board, "vorläufig"), "H 50* (vorläufig)");
+  const hold = P.projectPoolBoard(
+    payload([row("h", "Hold", {status: "hold", h: null, h_base: null, tier_provisional: null})]),
+    "chulane",
+    6
+  );
+  assert.equal(P.valueText(hold.rows[0], hold, "vorläufig"), "HOLD");
+});
+
+test("the Finder page labels provisional values and keeps the qualified tier code path", () => {
+  assert.match(pageSource, /provisionalTiersActive/);
+  assert.match(pageSource, /Vorläufig \/ Provisional working rating - not qualified/);
+  assert.match(pageSource, /sfTier === "all" \|\| tierOf\(r\) === sfTier/);
+  assert.match(pageSource, /const tier = tierOf\(r\);/);
+  assert.match(pageSource, /P\.valueText\(row, poolData\)/);
+});
+
+test("deck builder summary marks provisional H and carries no tier", () => {
+  const provisional = {card_id: "p", rating_h: 90, rating_scaling_delta: 10, rating_provisional: true};
+  const qualified = {card_id: "q", rating_h: 90, rating_scaling_delta: 10, rating_tier: "S"};
+  const state = {
+    ratingPlayers: 8,
+    confirmedRatingPlayers: 8,
+    byId: new Map([["p", provisional], ["q", qualified]]),
+  };
+  const start = appSource.indexOf("function ratingForCard(");
+  const end = appSource.indexOf("function tierMark(", start);
+  assert.ok(start > 0 && end > start);
+  const get = runInNewContext(
+    appSource.slice(start, end) + "\n({ratingSummaryText, ratingMark})",
+    {state, buildCopy: text => text, h: (tag, props, ...kids) => ({tag, props, kids})}
+  );
+  assert.match(get.ratingSummaryText(provisional), /90 \(8P Δ\+10\) \(provisional\)/);
+  assert.doesNotMatch(get.ratingSummaryText(qualified), /provisional/);
+  assert.match(get.ratingMark(provisional).kids[0], /\(provisional\)/);
+  assert.doesNotMatch(get.ratingMark(qualified).kids[0], /provisional/);
+});

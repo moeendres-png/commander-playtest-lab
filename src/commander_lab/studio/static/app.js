@@ -426,14 +426,15 @@ function ratingSummaryText(card) {
   const d = card.rating_scaling_delta;
   const deltaText = Number.isInteger(d) && d !== 0 ? ` (${p}P Δ${d > 0 ? "+" + d : "−" + Math.abs(d)})` : ` (${p}P)`;
   const note = card.rating_scaling_note ? ` · ${card.rating_scaling_note}` : "";
-  return `${buildCopy("Working H", "Arbeitswert H")} ${card.rating_h}${deltaText}${note}`;
+  const provisional = card.rating_provisional === true ? ` ${buildCopy("(provisional)", "(vorläufig)")}` : "";
+  return `${buildCopy("Working H", "Arbeitswert H")} ${card.rating_h}${deltaText}${provisional}${note}`;
 }
 function ratingMark(card) {
   card = ratingForCard(card);
   if (!card) return null;
   if (card.rating_h == null && card.rating_status !== "hold") return null;
   const label = card.rating_status === "hold" ? "HOLD" : `H ${card.rating_h}` + (Number.isInteger(card.rating_scaling_delta) && card.rating_scaling_delta !== 0 ? ` (${card.rating_scaling_delta > 0 ? "+" + card.rating_scaling_delta : "−" + Math.abs(card.rating_scaling_delta)})` : "");
-  return h("span", { class: "pill" }, label);
+  return h("span", { class: "pill" }, label + (card.rating_provisional === true && card.rating_status !== "hold" ? ` ${buildCopy("(provisional)", "(vorläufig)")}` : ""));
 }
 function tierMark(card, extra = "") {
   if (!state.showTier || !state.strength) return null;
