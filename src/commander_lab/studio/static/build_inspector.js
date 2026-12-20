@@ -13,6 +13,8 @@
     h("header", { class: "inspector-header" }, heading, close), content);
   const empty = buildCopy("Choose a card from the pool or the deck.", "Wähle eine Karte aus dem Pool oder dem Deck.");
   const triggers = "#pool-body .tile-name, #pool-body .tile-media img, #pool-body .tile-media .fallback, #pool-body td.name, #deck-body .stack-card, #deck-body .row .nm";
+  const legacyOpenCard = openCard;
+  let pending = null;
   let selected = null;
   let cardRecord = null;
   let origin = null;
@@ -26,23 +28,14 @@
 
   function placePanel() {
     const docked = useSidebar();
+    const restore = !docked && panel.parentNode === sidebar && panel.contains(document.activeElement);
     if (docked && dialog.open) dialog.close();
     if (panel.parentNode !== (docked ? sidebar : dialog)) (docked ? sidebar : dialog).append(panel);
     const widthChanged = sidebar.hidden === docked;
     sidebar.hidden = !docked;
     if (widthChanged) StudioWorkbench.applyDeckWidth();
     close.hidden = docked;
-  }
-
-  function cardFrom(control) {
-    const id = control.closest("[data-card-id]")?.dataset.cardId;
-    if (id) return state.byId.get(id);
-    // Table and text-list names have no card ID. Let their original handler
-    // disambiguate if two catalog entries have the same visible name.
-    const name = control.firstChild?.textContent?.replace(/^★ /, "").trim();
-    if (!name) return null;
-    const matches = [...state.byId.values()].filter(card => card.name === name);
-    return matches.length === 1 ? matches[0] : null;
+    if (restore) restoreOrigin();
   }
 
   function focusable(node) {
@@ -52,7 +45,8 @@
   function restoreOrigin() {
     const original = origin?.control;
     const updated = origin && [...origin.region.querySelectorAll(triggers)].find(control =>
-      control.tabIndex >= 0 && focusable(control) && cardFrom(control)?.card_id === origin.cardId);
+      control.tabIndex >= 0 && focusable(control) &&
+      (control.dataset.inspectorId || control.closest("[data-card-id]")?.dataset.cardId) === origin.cardId);
     const target = [original, updated, $("q"), $("filter-toggle"), $("branch-select")]
       .find(focusable);
     target?.focus({ preventScroll: true });
@@ -61,7 +55,7 @@
   function showDetails(entry, returnButton) {
     const wasDialog = dialog.open;
     if (wasDialog) dialog.close();
-    void openCard(entry);
+    void legacyOpenCard(entry);
     const modal = $("modal");
     const box = $("modal-box");
     const priorTabIndex = box.getAttribute("tabindex");
@@ -174,8 +168,9 @@
     const record = selected ? state.byId.get(selected) : null;
     if (record !== cardRecord) draw(record);
     else updateActions();
-    for (const control of document.querySelectorAll("#pool-body td.name, #deck-body .row .nm")) {
-      control.tabIndex = 0;
+    for (const cell of document.querySelectorAll("#pool-body td.name, #deck-body .row .nm")) {
+      if (cell.firstElementChild?.classList.contains("inspector-name")) continue;
+      cell.append(h("button", { type: "button", class: "inspector-name" }, [...cell.childNodes]));
     }
   }
 
@@ -183,30 +178,32 @@
     return event.repeat && ["Enter", " "].includes(event.key);
   }
 
-  function inspect(event) {
+  function captureCardTrigger(event) {
     if (state.tab === "sim" || event.defaultPrevented || event.type === "click" && event.button !== 0) return;
-    const control = event.target.closest?.(triggers);
-    if (!control || control.matches(".stack-card") && event.target.closest("button")) return;
+    const target = event.target.closest?.(triggers);
+    if (!target || target.matches(".stack-card") && event.target.closest("button")) return;
     if (repeatedActivation(event)) {
       event.preventDefault();
       return;
     }
-    if (event.type === "keydown" && (!["Enter", " "].includes(event.key) || control.matches("button"))) return;
-    const card = cardFrom(control);
-    if (!card) {
-      if (event.type === "keydown" && control.matches("td.name, .nm")) {
-        event.preventDefault();
-        control.click();
-      }
-      return;
+    if (event.type === "keydown" && (!target.matches(".stack-card") || !["Enter", " "].includes(event.key))) return;
+    const control = target.closest(".tile")?.querySelector(".tile-name")
+      || target.querySelector(".inspector-name") || target;
+    const trigger = { control, region: target.closest("#pool-body, #deck-body") };
+    pending = trigger;
+    // The existing grid, table and deck handlers supply the exact card in this event.
+    // Clear the one-shot handoff even if a disabled or interrupted handler did not run.
+    setTimeout(() => { if (pending === trigger) pending = null; }, 0);
+  }
+
+  openCard = async function inspectOrOpen(card, ...args) {
+    const trigger = pending;
+    if (!trigger || args.length || state.byId.get(card?.card_id) !== card) {
+      return legacyOpenCard(card, ...args);
     }
-    event.preventDefault();
-    event.stopPropagation();
-    origin = {
-      control: control.closest(".tile")?.querySelector(".tile-name") || control,
-      region: control.closest("#pool-body, #deck-body"),
-      cardId: card.card_id,
-    };
+    pending = null;
+    trigger.control.dataset.inspectorId = card.card_id;
+    origin = { ...trigger, cardId: card.card_id };
     selected = card.card_id;
     draw(card);
     if (!useSidebar()) {
@@ -216,7 +213,7 @@
       heading.tabIndex = -1;
       heading.focus({ preventScroll: true });
     }
-  }
+  };
 
   dialog.addEventListener("keydown", event => {
     if (repeatedActivation(event)) event.preventDefault();
@@ -228,8 +225,8 @@
   const observer = new MutationObserver(refresh);
   for (const region of [$("pool-body"), $("deck-body"), $("branch-select")]) observer.observe(region, { childList: true });
   observer.observe($("save-state"), { childList: true, characterData: true, subtree: true });
-  document.querySelector("main").addEventListener("click", inspect, true);
-  document.querySelector("main").addEventListener("keydown", inspect, true);
+  document.querySelector("main").addEventListener("click", captureCardTrigger, true);
+  document.querySelector("main").addEventListener("keydown", captureCardTrigger, true);
   wide.addEventListener("change", refresh);
   draw(null);
   refresh();

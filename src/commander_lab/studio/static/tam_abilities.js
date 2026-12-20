@@ -376,13 +376,13 @@ const StudioTamDecision = (() => {
       const supplemental = card.extras?.(authorized, card.ownership);
       const face = faceReader(h, copy, card, supplemental?.faces, authorized, visible);
       const annotation = h("div", {}, supplemental?.annotation ?? unknown());
-      const addScenario = !selected || !payability ? null : h("button", {type:"button", class:"small", onclick: inside(() => {
+      const addScenario = !selected || !payability ? null : h("button", {type:"button", class:"small tam-mana-select", onclick: inside(() => {
+        if (!paymentVisible() || !catalogActions()) return;
         if (!scenario.has(card.id) && scenario.size >= maxScenarioCards) {
           status.textContent = copy(
             `Maximum ${maxScenarioCards} scenario cards selected. Remove one in Mana payment first.`,
             `Maximal ${maxScenarioCards} Szenariokarten gewählt. Entferne zuerst eine unter Mana-Zahlbarkeit.`); return;
         }
-        if (!catalogActions()) return;
         scenario.set(card.id, card); scenarioChanged(); payability.details.open = true;
         status.textContent = copy("Selected for mana scenario: ", "Für Mana-Szenario gewählt: ") + card.name;
       })}, copy("Use in mana scenario", "Im Mana-Szenario nutzen"));
@@ -1440,6 +1440,7 @@ const StudioTamAbilities = (() => {
         if (activeView === "provisional") provisional?.suspend();
       }
       activeView = view;
+      panel.setAttribute("data-tam-view", view);
       const local = view === "provisional", reviewing = view === "deck-check", rating = view === "rating-import";
       title.textContent = local ? copy("Tam local card reviews", "Lokale Tam-Kartenchecks")
         : rating ? copy("Model judgments", "Modellurteile")
