@@ -13,8 +13,9 @@ import json
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
-from commander_lab.studio import finder_pool_filter, provisional_ratings
+from commander_lab.studio import answer_models, finder_pool_filter, provisional_ratings, web
 from tests.unit.test_finder_pool_filter_2108 import (
     CARPET_OID,
     OID_CREATURE_500,
@@ -553,3 +554,22 @@ def test_attach_pool_ratings_without_corrections_marks_nothing(tmp_path: Path) -
     card = finder_pool_filter.attach_pool_ratings(pool, [CHULANE], folder=data)["cards"][0]  # type: ignore[index]
     assert card["rating_provisional_corrected"] is False
     assert card["rating_h_provisional_original"] is None
+
+
+def test_http_routes_carry_the_correction_through_the_validated_answer(tmp_path: Path) -> None:
+    data = _seed(tmp_path, [_prow(OID_OWNED_EXPENSIVE, "Owned Expensive Relic", 80)])
+    _correct(data, [_crow(OID_OWNED_EXPENSIVE, 80, 40)])
+    with TestClient(web.create_app(data)) as client:
+        board = client.get("/api/finder-pool/chulane?players=6").json()
+        row = _rows(board)[OID_OWNED_EXPENSIVE]
+        assert row["h"] == 40 and row["provisional_corrected"] is True
+        assert row["h_provisional_original"] == 80 and row["tier"] is None
+        assert board["provisional_corrected_count"] == 1
+        pool = client.get(
+            "/api/pool?commander=Chulane%2C+Teller+of+Tales&include_unowned=true"
+            "&relevant_pool=true&players=6"
+        ).json()
+        answer_models.PoolAnswer.model_validate(pool)
+        card = next(c for c in pool["cards"] if c["oracle_id"] == OID_OWNED_EXPENSIVE)
+        assert card["rating_h"] == 40 and card["rating_provisional_corrected"] is True
+        assert card["rating_h_provisional_original"] == 80 and card["rating_tier"] is None
