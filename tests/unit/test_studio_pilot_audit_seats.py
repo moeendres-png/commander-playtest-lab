@@ -67,11 +67,43 @@ def test_stored_summary_cannot_report_phantom_seat(tmp_path: Path) -> None:
     assert audit.summarize_audit_file(path) is None
 
 
-def test_recorder_discards_wrong_seat_before_publishing_an_audit(tmp_path: Path) -> None:
+def test_recorder_discards_wrong_seat_without_changing_pilot_response(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
     recorder = audit.PilotAuditRecorder(tmp_path, "four", _header(4))
-    with pytest.raises(ValueError, match="decision seat"):
-        recorder.record(_decision(5), {"selected_option_ids": ["pass"]})
+    response = {"selected_option_ids": ["pass"]}
+
+    class Echo:
+        def decide(self, decision: dict[str, object]) -> dict[str, object]:
+            return response
+
+    assert audit.PilotAuditPolicy(Echo(), recorder).decide(_decision(5)) == response
     assert audit.audit_log_path(tmp_path, "four") is None
+    assert recorder.close(status="finished")[1]["reason"] == "invalid_decision_seat"
+    assert "decision seat is outside the recorded table" in caplog.text
+
+
+@pytest.mark.parametrize("second_tested", [0, -1])
+def test_second_header_cannot_expand_or_hide_the_recorded_table(
+    tmp_path: Path, second_tested: int
+) -> None:
+    path = tmp_path / "four.audit.jsonl"
+    _write(
+        path,
+        _header(4),
+        _decision(0),
+        {
+            "kind": "header",
+            "schema": audit.AUDIT_SCHEMA,
+            "recorded_at": "2026-12-01T00:00:00Z",
+            "header": _header(8, tested=second_tested),
+        },
+        _decision(5),
+    )
+    plan = sample.make_plan(seed=1, tested_deck_id="tested", created_at="2026-11-30")
+    assert audit.summarize_audit_file(path) is None
+    with pytest.raises(sample.AuditSampleError, match="duplicate audit header"):
+        sample.load_candidates(tmp_path, plan)
 
 
 @pytest.mark.parametrize("offset", [0, 1])

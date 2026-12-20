@@ -447,6 +447,8 @@ def load_candidates(
         for entry in read_audit_entries(path):
             kind = entry.get("kind")
             if kind == "header":
+                if header is not None:
+                    raise AuditSampleError(f"{path.name}: duplicate audit header")
                 if entry.get("schema") != AUDIT_SCHEMA:
                     raise AuditSampleError(f"{path.name}: unsupported schema")
                 body = entry.get("header")

@@ -24,6 +24,7 @@ from __future__ import annotations
 import contextlib
 import gzip
 import json
+import logging
 import re
 from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path
@@ -494,6 +495,7 @@ class PilotAuditRecorder:
         self.counter = OmissionCounter(commander_turn_limit=commander_turn_limit)
         self._seq = 0
         self._closed = False
+        self._invalid_seat = False
 
         folder = pilot_audit_folder(self.data_folder, create=True)
         self.plain_path = folder / f"{self.game_id}.audit.jsonl"
@@ -532,8 +534,12 @@ class PilotAuditRecorder:
             return
         seat = decision.get("seat")
         if type(seat) is not int or not 0 <= seat < self._seat_count:
+            self._invalid_seat = True
             self.discard()
-            raise ValueError("audit decision seat is outside the recorded table")
+            logging.getLogger(__name__).warning(
+                "Pilot audit discarded: decision seat is outside the recorded table"
+            )
+            return
         self._seq += 1
         self.counter.observe(decision, response)
         entry: dict[str, object] = {
@@ -576,6 +582,13 @@ class PilotAuditRecorder:
         failure_class: str | None = None,
     ) -> tuple[Path, dict[str, object]]:
         """Write closing summary, compress to ``.audit.jsonl.gz``, and remove plain file."""
+        if self._invalid_seat:
+            return self.plain_path, {
+                "status": "UNKNOWN",
+                "reason": "invalid_decision_seat",
+                "by_seat": [],
+                "series": None,
+            }
         summary = self.counter.summary()
         if not self._closed:
             handle = self._handle
