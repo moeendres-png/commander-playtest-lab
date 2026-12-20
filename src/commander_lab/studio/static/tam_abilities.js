@@ -211,7 +211,7 @@ const StudioTamDecision = (() => {
     }};
   }
 
-  function mount({h, copy, scope, live, visible = () => true, openDraftAction, refocus,
+  function mount({h, copy, scope, live, visible = () => true, paymentVisible = visible, openDraftAction, refocus,
     pinsChanged = () => {}, catalogActions = () => true}) {
     const purposeText = purpose => {
       const status = {
@@ -238,11 +238,11 @@ const StudioTamDecision = (() => {
     let onPinsChanged = () => {}, matchPublicReview = () => null, membershipVersion = 0;
     const getEntry = id => compare.snapshot().find(entry => entry.id === id);
     const payability = typeof StudioTamPayability !== "undefined"
-      ? StudioTamPayability.mountSection({h, copy, canChange: () => live() && valid(),
+      ? StudioTamPayability.mountSection({h, copy, canChange: () => paymentVisible() && valid(),
           getResources: () => [...scenario.values()],
           getWalkers: () => [...scenario.values()].filter(card => card.planeswalker && card.manaCost)})
       : null;
-    if (payability) payability.details.append(scenarioList);
+    if (payability) { payability.details.append(scenarioList); tray.append(payability.details); }
     const maxScenarioCards = typeof StudioTamPayability !== "undefined" && Number.isSafeInteger(StudioTamPayability.MAX_RESOURCES)
       ? StudioTamPayability.MAX_RESOURCES : 32;
     function scenarioChanged() {
@@ -251,11 +251,11 @@ const StudioTamDecision = (() => {
         `Scenario cards (${scenario.size}/${maxScenarioCards}). Comparing cards does not change this scenario.`,
         `Szenariokarten (${scenario.size}/${maxScenarioCards}). Vergleichen ändert dieses Szenario nicht.`)),
         ...[...scenario.values()].map(card => h("button", {type:"button", class:"small", onclick: () => {
-          if (!live() || !valid() || scenario.get(card.id) !== card) return;
+          if (!paymentVisible() || !valid() || scenario.get(card.id) !== card) return;
           scenario.delete(card.id);
           payability.state.tapped.delete(card.id);
           if (payability.state.walkerId === card.id) payability.state.walkerId = null;
-          scenarioChanged(); refocus();
+          scenarioChanged(); payability.details.querySelector?.("summary")?.focus();
         }}, copy("Remove from scenario: ", "Aus Szenario entfernen: ") + card.name)));
       payability.refresh();
     }
@@ -1337,6 +1337,7 @@ const StudioTamAbilities = (() => {
     function catalogVisible() { return comparisonVisible() && activeView !== "provisional"; }
     const decision = shortlist && typeof StudioTamDiscovery !== "undefined" ? StudioTamDecision.mount({
       h, copy, scope: shortlistScope, live: finderLive, visible: comparisonVisible, refocus: () => title.focus(),
+      paymentVisible: () => finderLive() && !["provisional", "rating-import"].includes(activeView),
       pinsChanged: shortlist.recheck, catalogActions: catalogVisible,
       openDraftAction: (oracle_id, name, anchor, selected, hydrate) => shortlist.openCard({oracle_id, name}, anchor, selected, hydrate),
     }) : null;

@@ -17,6 +17,7 @@
   let cardRecord = null;
   let origin = null;
   let variant = null;
+  let layoutReady = false;
   let updateActions = () => {};
 
   function useSidebar() {
@@ -127,6 +128,11 @@
 
   function refresh() {
     placePanel();
+    if (!layoutReady && state.baseRevision) {
+      layoutReady = true;
+      if (window.matchMedia("(min-width: 1181px) and (max-width: 1500px)").matches
+        && !StudioUI.recall(FILTER_OPEN_KEY, "")) setFiltersOpen(false);
+    }
     const next = JSON.stringify([state.deckId, state.branch]);
     if (variant !== next) {
       selected = null;
