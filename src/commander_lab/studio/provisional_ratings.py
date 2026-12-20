@@ -447,7 +447,8 @@ def write_provisional_scaling(
     manifest_path = folder / MANIFEST_NAME
     decks: dict[str, object] = dict(_previous_decks(manifest_path))
     for deck, (data, count) in payloads.items():
-        entry = dict(decks.get(deck) or {})  # type: ignore[call-overload]
+        previous = decks.get(deck)
+        entry = dict(previous) if isinstance(previous, Mapping) else {}
         entry["scaling"] = {"sha256": hashlib.sha256(data).hexdigest(), "row_count": count}
         decks[deck] = entry
     for deck, (data, _count) in payloads.items():

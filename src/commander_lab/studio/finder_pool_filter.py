@@ -218,6 +218,23 @@ def _is_provisional(score_row: Mapping[str, object] | None) -> bool:
     return score_row is not None and score_row.get("provisional") is True
 
 
+def _land_guarded(score_row: Mapping[str, object] | None) -> Mapping[str, object] | None:
+    """Row to use for a land: the provisional lane never rates lands, whatever the file says.
+
+    A real provisional row is dropped. A scaling-only row keeps the older working H and status;
+    only the provisional scaling supplement is withdrawn (store and working land flags may differ).
+    """
+    if not _is_provisional(score_row) or score_row is None:
+        return score_row
+    if score_row.get("provisional_scaling_only") is not True:
+        return None
+    restored = dict(score_row)
+    restored["player_scaling"] = None
+    restored["provisional"] = False
+    restored["provisional_scaling_only"] = False
+    return restored
+
+
 def _resolve_row_scaling(
     *,
     name: str,
@@ -489,8 +506,8 @@ def finder_pool_board(
         if not name:
             continue
         is_land = bool(card_row["land"] if card_row else score_row and score_row.get("land"))
-        if is_land and _is_provisional(score_row):
-            score_row = None  # the provisional lane never rates lands, whatever the file says
+        if is_land:
+            score_row = _land_guarded(score_row)
         pool_status = str((card_row and card_row["pool_status"]) or POOL_STATUS_UNCLASSIFIED)
         rating_status = str((score_row and score_row["status"]) or "unrated")
         raw_h_base = (
@@ -675,8 +692,8 @@ def attach_pool_ratings(
             score_row = scores.get(oid)
             group = card.get("group")
             is_land = group == "Land" if group else bool(score_row and score_row.get("land"))
-            if is_land and _is_provisional(score_row):
-                score_row = None
+            if is_land:
+                score_row = _land_guarded(score_row)
             rating_status = str((score_row and score_row.get("status")) or "unrated")
             raw_h_base = (
                 (score_row.get("h_base") if "h_base" in score_row else score_row.get("h"))

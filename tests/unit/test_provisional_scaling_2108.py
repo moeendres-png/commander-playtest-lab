@@ -17,6 +17,7 @@ import pytest
 
 from commander_lab.studio import (
     finder_pool_filter,
+    player_scaling,
     provisional_ratings,
     rating_release_gate,
 )
@@ -347,6 +348,9 @@ def test_supplement_never_applies_to_provisional_rows_lands_holds_or_existing_sc
     for oid in (ZOETIC_CAVERN_OID, ZEPHYR_SENTINEL_OID, CARPET_OID, OID_OWNED_EXPENSIVE):
         assert rows[oid]["provisional_scaling_only"] is False
         assert rows[oid]["provisional"] is False and rows[oid]["tier_provisional"] is None
+    zoetic = rows[ZOETIC_CAVERN_OID]  # the land keeps its older working H and status
+    assert (zoetic["h_base"], zoetic["h"], zoetic["status"]) == (55, 55, "single")
+    assert zoetic["version"] == "rc2" and zoetic["player_scaling"] is None
     assert rows[ZEPHYR_SENTINEL_OID]["status"] == "hold" and rows[ZEPHYR_SENTINEL_OID]["h"] is None
     assert rows[CARPET_OID]["status"] == "hold" and rows[CARPET_OID]["h"] is None
     assert rows[SOL_RING_OID]["provisional_scaling_only"] is False
@@ -446,3 +450,145 @@ def test_attach_pool_ratings_marks_scaling_only_and_keeps_base_h(tmp_path: Path)
     other = out["unowned"][0]  # type: ignore[index]
     assert other["rating_provisional_scaling_only"] is False
     assert out["rating_live_sf_enabled"] is False
+
+
+# ------------------------------------------------------- supplement guards (land, hold, ...)
+
+
+def _patch_scores(monkeypatch: pytest.MonkeyPatch, changes: dict[str, dict[str, object]]) -> None:
+    original = finder_pool_filter._load_working_scores
+
+    def patched(*args: object, **kwargs: object) -> dict[str, dict[str, object]]:
+        scores = original(*args, **kwargs)  # type: ignore[arg-type]
+        for oid, change in changes.items():
+            scores[oid] = {**scores[oid], **change}
+        return scores
+
+    monkeypatch.setattr(finder_pool_filter, "_load_working_scores", patched)
+
+
+def _add_store_land(data: Path, oid: str, name: str) -> None:
+    """Put a card with the type line Land into the synthetic store."""
+    from commander_lab.studio.store import StudioStore
+
+    store = StudioStore.open(data)
+    try:
+        conn = store.connection
+        src = conn.execute("SELECT source_id FROM scryfall_card LIMIT 1").fetchone()[0]
+        conn.execute(
+            "INSERT INTO scryfall_card(oracle_id, scryfall_id, name, front_name, layout, "
+            "mana_cost, mana_value, type_line, oracle_text, color_identity, commander_legality, "
+            "keywords, produced_mana, image_front, source_id) VALUES "
+            "(?, ?, ?, ?, 'normal', '', 0.0, 'Land', 'Synthetic text.', '', 'legal', '[]', '', "
+            "NULL, ?)",
+            (oid, oid, name, name, src),
+        )
+        conn.execute(
+            "INSERT INTO scryfall_card_paper(oracle_id, source_id, in_paper) VALUES (?, ?, 1)",
+            (oid, src),
+        )
+        conn.commit()
+    finally:
+        store.close()
+
+
+def test_land_flag_mismatch_keeps_older_h_and_drops_only_the_supplement(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = _seed_synthetic_studio(tmp_path)
+    _add_store_land(data, ZOETIC_CAVERN_OID, "Zoetic Cavern")
+    # The older working row says "not a land", the store type line says Land.
+    _patch_scores(monkeypatch, {ZOETIC_CAVERN_OID: {"land": False}})
+    _scale(data, "chulane", [_srow(ZOETIC_CAVERN_OID, "Zoetic Cavern")])
+    for players in (4, 6, 8):
+        row = _rows(_board(data, players=players))[ZOETIC_CAVERN_OID]
+        assert row["land"] is True
+        assert (row["h_base"], row["h"], row["status"]) == (55, 55, "single")
+        assert row["version"] == "rc2" and row["scaling_status"] == "unassessed"
+        assert row["provisional"] is False and row["provisional_scaling_only"] is False
+        assert row["tier_provisional"] is None and row["tier"] is None
+        assert row["player_scaling"] is None
+    board = _board(data)
+    assert board["provisional_scaling_only_count"] == 0
+    assert board["provisional_row_count"] == 0
+    assert board["provisional_sf_tiers_enabled"] is False
+    pool = {"cards": [{"oracle_id": ZOETIC_CAVERN_OID, "name": "Zoetic Cavern", "group": "Land"}]}
+    out = finder_pool_filter.attach_pool_ratings(
+        pool, ["Chulane, Teller of Tales"], players=4, folder=data
+    )
+    card = out["cards"][0]  # type: ignore[index]
+    assert (card["rating_h_base"], card["rating_h"], card["rating_status"]) == (55, 55, "single")
+    assert card["rating_provisional"] is False
+    assert card["rating_provisional_scaling_only"] is False
+    assert card["rating_scaling_status"] == "unassessed" and card["rating_tier"] is None
+
+
+def test_land_guard_still_drops_real_provisional_land_rows(tmp_path: Path) -> None:
+    data = _seed_synthetic_studio(tmp_path)
+    _add_store_land(data, OID_A, "Synthetic Land")
+    _provision(data, "chulane", [_prow(OID_A, "Synthetic Land", 70)])
+    row = _rows(_board(data))[OID_A]
+    assert row["land"] is True and row["status"] == "unrated" and row["h"] is None
+    assert row["provisional"] is False and row["tier_provisional"] is None
+    pool = {"cards": [{"oracle_id": OID_A, "name": "Synthetic Land", "group": "Land"}]}
+    card = finder_pool_filter.attach_pool_ratings(
+        pool, ["Chulane, Teller of Tales"], players=6, folder=data
+    )["cards"][0]  # type: ignore[index]
+    assert card["rating_status"] == "unrated" and card["rating_h"] is None
+    assert card["rating_provisional"] is False
+
+
+def test_supplement_skips_hold_row_even_with_an_h(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = _seed_synthetic_studio(tmp_path)
+    _patch_scores(monkeypatch, {ZEPHYR_SENTINEL_OID: {"status": "hold", "h_base": 40, "h": 40}})
+    _scale(data, "chulane", [_srow(ZEPHYR_SENTINEL_OID, "Zephyr Sentinel")])
+    scores = finder_pool_filter._load_working_scores(
+        "chulane", {}, finder_pool_filter.source.STUDIO
+    )
+    assert scores[ZEPHYR_SENTINEL_OID]["status"] == "hold"
+    assert finder_pool_filter._add_provisional_scaling(scores, data, "chulane") == 0
+    assert "provisional" not in scores[ZEPHYR_SENTINEL_OID]
+    assert scores[ZEPHYR_SENTINEL_OID]["player_scaling"] is None
+    row = _rows(_board(data, players=8))[ZEPHYR_SENTINEL_OID]
+    assert row["status"] == "hold" and row["provisional"] is False
+    assert row["provisional_scaling_only"] is False and row["tier_provisional"] is None
+
+
+def test_supplement_skips_verified_companion_scaling_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = _seed_synthetic_studio(tmp_path)
+    name = "Smothering Tithe"
+    assert player_scaling.companion_scaling_for_name(name) is not None
+    _patch_scores(monkeypatch, {ZEPHYR_BOOTS_OID: {"name": name}})
+    _scale(data, "chulane", [_srow(ZEPHYR_BOOTS_OID, name)])
+    scores = finder_pool_filter._load_working_scores(
+        "chulane", {}, finder_pool_filter.source.STUDIO
+    )
+    assert scores[ZEPHYR_BOOTS_OID]["h_base"] == 30 and scores[ZEPHYR_BOOTS_OID]["name"] == name
+    assert finder_pool_filter._add_provisional_scaling(scores, data, "chulane") == 0
+    assert scores[ZEPHYR_BOOTS_OID]["player_scaling"] is None
+    assert "provisional" not in scores[ZEPHYR_BOOTS_OID]
+    assert _board(data)["provisional_scaling_only_count"] == 0
+
+
+def test_supplement_skips_carpet_of_flowers_for_chulane_with_working_h(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = _seed_synthetic_studio(tmp_path)
+    working = {"h_base": 50, "h": 50, "status": "single", "land": False, "player_scaling": None}
+    _patch_scores(monkeypatch, {CARPET_OID: working})
+    _scale(data, "chulane", [_srow(CARPET_OID, "Carpet of Flowers")])
+    scores = finder_pool_filter._load_working_scores(
+        "chulane", {}, finder_pool_filter.source.STUDIO
+    )
+    assert scores[CARPET_OID]["h_base"] == 50 and scores[CARPET_OID]["status"] == "single"
+    assert finder_pool_filter._add_provisional_scaling(scores, data, "chulane") == 0
+    assert "provisional" not in scores[CARPET_OID] and scores[CARPET_OID]["player_scaling"] is None
+    row = _rows(_board(data, players=8))[CARPET_OID]
+    assert row["status"] == "hold" and row["h"] is None and row["h_base"] is None
+    assert row["provisional"] is False and row["provisional_scaling_only"] is False
+    assert row["tier_provisional"] is None
+    assert _board(data)["provisional_scaling_only_count"] == 0
