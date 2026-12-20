@@ -174,6 +174,46 @@ def _add_provisional_scores(
     return added
 
 
+_SUPPLEMENT_STATUSES = frozenset({"single", "reviewed"})
+
+
+def _add_provisional_scaling(
+    scores: dict[str, dict[str, object]], data_path: Path, deck: str
+) -> int:
+    """Give older working judgments a provisional scaling; H, status, version, source stay.
+
+    Only a score that has a valid H, status single or reviewed, no land flag and no scaling of
+    its own is eligible. Provisional rows, HOLD rows, lands, Carpet of Flowers (Chulane) and
+    cards with a verified rules companion scaling are never touched.
+    """
+    loaded = provisional_ratings.load_provisional_scaling(data_path, deck)
+    if not loaded:
+        return 0
+    applied = 0
+    for oid, supplement in loaded.items():
+        existing = scores.get(oid)
+        if existing is None or existing.get("provisional") is True:
+            continue
+        if deck == "chulane" and oid == rating_release_gate.CARPET_OF_FLOWERS_OID:
+            continue
+        if (
+            existing.get("land") is True
+            or existing.get("status") not in _SUPPLEMENT_STATUSES
+            or _as_opt_int(existing.get("h_base")) is None
+            or existing.get("player_scaling") is not None
+            or player_scaling.companion_scaling_for_name(str(existing.get("name") or ""))
+            is not None
+        ):
+            continue
+        updated = dict(existing)
+        updated["player_scaling"] = supplement["player_scaling"]
+        updated["provisional"] = True
+        updated["provisional_scaling_only"] = True
+        scores[oid] = updated
+        applied += 1
+    return applied
+
+
 def _is_provisional(score_row: Mapping[str, object] | None) -> bool:
     return score_row is not None and score_row.get("provisional") is True
 
@@ -296,6 +336,7 @@ def _resolve_release_gate_and_scores(
         # Separate lane: no qualified data is live, so owner-local provisional judgments may
         # fill cards that have no working score. They never replace one and never get a tier.
         provisional_added = _add_provisional_scores(scores, data_path, deck)
+        provisional_added += _add_provisional_scaling(scores, data_path, deck)
     if provisional_added:
         context_status = "provisional_working_sf"
     elif gate["live_sf_tiers_enabled"] is not True:
@@ -431,6 +472,7 @@ def finder_pool_board(
         and context_status == "provisional_working_sf"
     )
     provisional_row_count = 0
+    provisional_scaling_only_count = 0
     all_oids = set(store_classified) | set(scores)
     all_rows: list[dict[str, object]] = []
     status_counts: Counter[str] = Counter()
@@ -484,8 +526,15 @@ def finder_pool_board(
         tier_prov = _row_tier_provisional(
             provisional_enabled, is_provisional, is_land, rating_status, board_h, scaling_delta
         )
+        scaling_only = (
+            is_provisional
+            and score_row is not None
+            and (score_row.get("provisional_scaling_only") is True)
+        )
         if is_provisional:
             provisional_row_count += 1
+        if scaling_only:
+            provisional_scaling_only_count += 1
 
         status_counts[pool_status] += 1
         rating_counts[rating_status] += 1
@@ -522,6 +571,7 @@ def finder_pool_board(
             "player_scaling": scaling_obj,
             "tier": tier_val,
             "provisional": is_provisional,
+            "provisional_scaling_only": scaling_only,
             "tier_provisional": tier_prov,
             "role": str((score_row and score_row.get("role")) or ""),
             "reason": str((score_row and score_row.get("reason")) or ""),
@@ -562,6 +612,7 @@ def finder_pool_board(
         "evidence_only": release_gate["evidence_only"],
         "provisional_sf_tiers_enabled": provisional_enabled,
         "provisional_row_count": provisional_row_count,
+        "provisional_scaling_only_count": provisional_scaling_only_count,
         "h_determines_tier_alone": True,
         "separate_signals": ["deck_fit", "usage", "budget", "ownership", "simulation"],
         "release_gate": release_gate,
@@ -660,7 +711,12 @@ def attach_pool_ratings(
             card["rating_scaling_affected"] = s_affected
             card["rating_tier"] = tier_val
             # Provisional H is a marked working value; it never carries a tier here.
-            card["rating_provisional"] = _is_provisional(score_row) and not carpet_hold
+            is_prov = _is_provisional(score_row) and not carpet_hold
+            card["rating_provisional"] = is_prov
+            # Scaling-only: the H is the older working H, only the 4-8P scaling is provisional.
+            card["rating_provisional_scaling_only"] = bool(
+                is_prov and score_row is not None and score_row.get("provisional_scaling_only")
+            )
 
     payload["rating_deck"] = deck
     payload["rating_players"] = players

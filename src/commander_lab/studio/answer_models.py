@@ -146,6 +146,7 @@ class PoolCard(_Shape):
     rating_scaling_affected: bool | None = None
     rating_tier: str | None = None
     rating_provisional: bool | None = None
+    rating_provisional_scaling_only: bool | None = None
     # only with a counted universe or a universe profile / game-changer band
     counted: CountedFigure | None = None
     universe: UniverseFigure | None = None
