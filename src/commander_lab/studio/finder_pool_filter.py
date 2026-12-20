@@ -167,6 +167,8 @@ def _add_provisional_scores(
     for oid, row in loaded.items():
         if row["land"] is True or oid in scores:
             continue
+        if deck == "chulane" and oid == rating_release_gate.CARPET_OF_FLOWERS_OID:
+            continue
         scores[oid] = _provisional_score(row)
         added += 1
     return added

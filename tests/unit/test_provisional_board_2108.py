@@ -255,6 +255,7 @@ def test_carpet_of_flowers_stays_hold_even_with_a_provisional_row(
     assert carpet["h_base"] is None and carpet["h"] is None
     assert carpet["provisional"] is False
     assert carpet["tier_provisional"] is None and carpet["tier"] is None
+    assert carpet["reason"] == "" or "Synthetic" not in str(carpet["reason"])
     pool = {"cards": [{"oracle_id": CARPET_OID, "name": "Carpet of Flowers"}], "unowned": []}
     attached = finder_pool_filter.attach_pool_ratings(
         pool, ["Chulane, Teller of Tales"], folder=data

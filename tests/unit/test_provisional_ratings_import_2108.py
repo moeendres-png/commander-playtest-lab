@@ -192,3 +192,25 @@ def test_second_run_replaces_its_deck_and_keeps_the_other(
     tam = provisional_ratings.load_provisional_ratings(data, "tam", repo_root=repo)
     assert chulane is not None and sorted(chulane) == [OIDS[2]]
     assert tam is not None and sorted(tam) == [OIDS[1]]
+
+
+def test_import_rejects_duplicate_json_keys_in_an_input_row(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = tmp_path / "private" / "working.jsonl"
+    source.parent.mkdir()
+    line = json.dumps(_in(OIDS[0]))
+    source.write_text(line[:-1] + ', "h_base": 95}\n', encoding="utf-8")
+    code = importer.main(
+        [
+            "--input",
+            str(source),
+            "--data-folder",
+            str(tmp_path / "data"),
+            "--repo-root",
+            str(tmp_path / "repo"),
+        ]
+    )
+    assert code != 0
+    assert not (tmp_path / "data" / "provisional_ratings").exists()
+    capsys.readouterr()

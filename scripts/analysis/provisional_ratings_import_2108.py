@@ -14,7 +14,6 @@ oracle_id, name, basis`` plus the optional land markers ``land`` and ``type_line
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from collections import Counter
 from collections.abc import Mapping, Sequence
@@ -95,7 +94,7 @@ def _read_input(path: Path) -> tuple[dict[str, list[dict[str, object]]], Counter
             continue
         report["rows"] += 1
         try:
-            deck, row, is_land = _convert(json.loads(line), line_no)
+            deck, row, is_land = _convert(rating_release_gate._loads_strict(line), line_no)
             oid = str(row["oracle_id"])
             if oid in seen.setdefault(deck, set()):
                 raise provisional_ratings.ProvisionalRatingsError(f"duplicate on line {line_no}")
