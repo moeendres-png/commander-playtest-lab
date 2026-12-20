@@ -639,7 +639,7 @@ if (typeof document !== "undefined") (() => {
     }
 
     const mode = by("sort-mode").value || "h_desc";
-    const orderLabel = by("find").value.trim()
+    const orderLabel = String(by("find").value ?? "").trim()
       ? t(" · exact name first", " · exakter Name zuerst")
       : mode === "h_desc"
         ? t(` · H(${players}P) descending`, ` · H(${players}P) absteigend`)
