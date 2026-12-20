@@ -573,3 +573,20 @@ def test_http_routes_carry_the_correction_through_the_validated_answer(tmp_path:
         card = next(c for c in pool["cards"] if c["oracle_id"] == OID_OWNED_EXPENSIVE)
         assert card["rating_h"] == 40 and card["rating_provisional_corrected"] is True
         assert card["rating_h_provisional_original"] == 80 and card["rating_tier"] is None
+
+
+def test_corrections_are_not_even_read_while_the_live_gate_is_open_or_integrity_failed(
+    tmp_path: Path,
+) -> None:
+    data = _seed_synthetic_studio(tmp_path / "studio")
+    _install_synthetic_l3(tmp_path, data)
+    _provision(data, "chulane", [_prow(OID_CREATURE_500, "Creature At 500", 95)])
+    _correct(data, [_crow(OID_CREATURE_500, 95, 20)])
+    studio = finder_pool_filter.source.STUDIO
+    live = finder_pool_filter._resolve_release_gate_and_scores(data, "chulane", 6, {}, studio)
+    assert live[0]["live_sf_tiers_enabled"] is True and live[4] == 0
+    assert live[1][OID_CREATURE_500].get("provisional_corrected") is not True
+    (data / "qualified_ratings" / "chulane.jsonl").unlink()
+    broken = finder_pool_filter._resolve_release_gate_and_scores(data, "chulane", 6, {}, studio)
+    assert broken[4] == 0
+    assert broken[1].get(OID_CREATURE_500, {}).get("provisional_corrected") is not True
