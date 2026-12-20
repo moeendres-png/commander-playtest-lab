@@ -419,6 +419,10 @@ function ratingForCard(card) {
 }
 // Scaling-only: the H is an older working judgment; only the 4-8P scaling is provisional.
 function provisionalWord(card) {
+  const original = card.rating_h_provisional_original;
+  if (card.rating_provisional_corrected === true && Number.isInteger(original) && original >= 0 && original <= 100 && original % 5 === 0) {
+    return buildCopy(`(provisional: corrected from H ${original})`, `(vorläufig: korrigiert von H ${original})`);
+  }
   return card.rating_provisional_scaling_only === true
     ? buildCopy("(provisional: scaling only)", "(vorläufig: nur Skalierung)")
     : buildCopy("(provisional)", "(vorläufig)");

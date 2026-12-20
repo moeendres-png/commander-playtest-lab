@@ -101,14 +101,18 @@ const StudioFinderPoolView = (() => {
   // " (provisional)" for a provisional row; " (provisional: scaling only)" when only the 4-8P scaling
   // is provisional and the H is an older working judgment; " (provisional: rules-verified scaling)" when
   // the scaling is the rules-verified companion fallback. Empty without a word or provisional row.
-  function provisionalSuffix(row, word = "", scalingWord = "", companionWord = "") {
+  // A corrected provisional H (#2462) adds " (provisional: corrected from H <old>)".
+  function provisionalSuffix(row, word = "", scalingWord = "", companionWord = "", correctedWord = "") {
     if (row.provisional !== true || !word) return "";
+    if (row.provisional_corrected === true && correctedWord && isValidH(row.h_provisional_original)) {
+      return ` (${correctedWord} ${row.h_provisional_original})`;
+    }
     if (row.provisional_companion_scaling === true && companionWord) return ` (${companionWord})`;
     return row.provisional_scaling_only === true && scalingWord ? ` (${scalingWord})` : ` (${word})`;
   }
 
-  function valueText(row, board, word = "", scalingWord = "", companionWord = "") {
-    const suffix = provisionalSuffix(row, word, scalingWord, companionWord);
+  function valueText(row, board, word = "", scalingWord = "", companionWord = "", correctedWord = "") {
+    const suffix = provisionalSuffix(row, word, scalingWord, companionWord, correctedWord);
     if (row.tier) return `${row.tier} · H ${row.h}`;
     const prov = displayTier(row, board);
     if (prov) return `${prov}* · H ${row.h}${suffix}`;
@@ -187,6 +191,18 @@ const StudioFinderPoolView = (() => {
       )) {
         throw Error("tier_leak: companion-scaling marker conflicts with lane, row type, or tier");
       }
+      const corrected = row.provisional_corrected === true;
+      const originalH = row.h_provisional_original ?? null;
+      const baseH = row.h_base === undefined ? row.h : row.h_base;
+      if (
+        (corrected && (
+          !provisionalOn || row.provisional !== true || isLand || row.status === "hold" ||
+          serverTier !== null || scalingOnly || companion || !isValidH(originalH) || originalH === baseH
+        )) ||
+        (!corrected && originalH !== null)
+      ) {
+        throw Error("tier_leak: corrected marker conflicts with lane, row type, tier, or original H");
+      }
       return {
         ...row,
         id: row.oracle_id,
@@ -194,6 +210,8 @@ const StudioFinderPoolView = (() => {
         provisional: row.provisional === true,
         provisional_scaling_only: scalingOnly,
         provisional_companion_scaling: companion,
+        provisional_corrected: corrected,
+        h_provisional_original: originalH,
         tier_provisional: serverProvisionalTier,
         h_base: row.h_base === undefined ? row.h : row.h_base,
         scaling_delta: row.scaling_delta === undefined ? (players === ANCHOR_PLAYERS ? 0 : null) : row.scaling_delta,
@@ -236,6 +254,12 @@ const StudioFinderPoolView = (() => {
       provisional_row_count: Number.isInteger(raw.provisional_row_count) ? raw.provisional_row_count : 0,
       provisional_scaling_only_count: Number.isInteger(raw.provisional_scaling_only_count)
         ? raw.provisional_scaling_only_count
+        : 0,
+      provisional_corrected_count: Number.isInteger(raw.provisional_corrected_count)
+        ? raw.provisional_corrected_count
+        : 0,
+      provisional_correction_stale_count: Number.isInteger(raw.provisional_correction_stale_count)
+        ? raw.provisional_correction_stale_count
         : 0,
       h_determines_tier_alone: true,
       separate_signals: Array.isArray(raw.separate_signals)

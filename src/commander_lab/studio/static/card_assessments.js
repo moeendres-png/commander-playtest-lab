@@ -115,6 +115,7 @@ if (typeof document !== "undefined") (() => {
   const provisionalWord = t("provisional", "vorläufig");
   const scalingOnlyWord = t("provisional: scaling only", "vorläufig: nur Skalierung");
   const companionWord = t("provisional: rules-verified scaling", "vorläufig: regelgeprüfte Skalierung");
+  const correctedWord = t("provisional: corrected from H", "vorläufig: korrigiert von H");
   // Provisional S-F labels exist only while no qualified gate is live; never the qualified tier.
   const provisionalOn = () => Boolean(P && P.provisionalTiersActive(poolData));
   const tierOf = row => (P ? P.displayTier(row, poolData) : row.tier) || null;
@@ -313,7 +314,9 @@ if (typeof document !== "undefined") (() => {
     else sel.value = "all";
   }
 
-  function switchSource(next) {
+  // `keepFilters`: a reload of the same pool (seat change, hidden toggle, retry) keeps the search,
+  // role, status, scaling and band filters instead of resetting them (#2462).
+  function switchSource(next, keepFilters = false) {
     set = next;
     const tabs = {catalog: t("Pool & 4–8P scaling", "Pool & 4–8P-Skalierung")};
     if (deck === "tam") {
@@ -337,6 +340,7 @@ if (typeof document !== "undefined") (() => {
     by("band-strip").hidden = by("lane").hidden = by("pool-filter").hidden = by("scaling-filter").hidden = by("sort-mode").hidden = panel;
     by("sf-strip").hidden = panel || !sfStripOn();
 
+    const keptStage = by("stage").value;
     const stages = panel
       ? ["observed", "disputed"]
       : ["reviewed", "single", ...(deck === "chulane" ? ["hold"] : []), "unrated"];
@@ -344,7 +348,12 @@ if (typeof document !== "undefined") (() => {
       new Option(t("All statuses", "Alle Prüfstände"), "all"),
       ...stages.map(k => new Option(labels[k], k))
     );
-    reset();
+    if (keepFilters) {
+      by("stage").value = ["all", ...stages].includes(keptStage) ? keptStage : "all";
+      render(true);
+    } else {
+      reset();
+    }
   }
 
   function reset() {
@@ -518,7 +527,9 @@ if (typeof document !== "undefined") (() => {
       h("div", {class: "title-line"},
         tag((panel && row.band ? t("Observed H range ", "Beobachteter H-Bereich ") : "") + value(row) +
           (!panel && row.provisional === true && row.h != null
-            ? ` (${row.provisional_companion_scaling === true ? companionWord
+            ? ` (${row.provisional_corrected === true && P?.isValidH(row.h_provisional_original)
+              ? `${correctedWord} ${row.h_provisional_original}`
+              : row.provisional_companion_scaling === true ? companionWord
               : row.provisional_scaling_only === true ? scalingOnlyWord : provisionalWord})` : ""), "working-value"),
         row.provisional === true && row.provisional_scaling_only !== true ? tag(PROVISIONAL_BANNER, "warn-tag") : null,
         row.provisional_scaling_only === true
@@ -628,7 +639,7 @@ if (typeof document !== "undefined") (() => {
     }
 
     const mode = by("sort-mode").value || "h_desc";
-    const orderLabel = by("find").value.trim()
+    const orderLabel = String(by("find").value ?? "").trim()
       ? t(" · exact name first", " · exakter Name zuerst")
       : mode === "h_desc"
         ? t(` · H(${players}P) descending`, ` · H(${players}P) absteigend`)
@@ -741,7 +752,7 @@ if (typeof document !== "undefined") (() => {
       renderGateBanner();
       renderMetrics();
       renderPoolFilterOptions();
-      switchSource(set);
+      switchSource(set, true);
       by("loading").replaceChildren();
       by("workspace").hidden = false;
 

@@ -214,6 +214,40 @@ def _add_provisional_scaling(
     return applied
 
 
+def _apply_provisional_corrections(
+    scores: dict[str, dict[str, object]], data_path: Path, deck: str
+) -> int:
+    """Replace a provisional H by its owner correction; return how many corrections were read.
+
+    A correction applies only to a real provisional row (not a scaling-only older judgment) whose
+    current H still equals the correction's ``h_old``. The stored rows file is never touched;
+    the effective row is copied, marked and keeps the original H. A stale correction, a hold row
+    or a card without a provisional row stays unapplied (the board counts the difference). Lands
+    and the Chulane Carpet hold are guarded later by the same guards as any provisional row.
+    """
+    loaded = provisional_ratings.load_provisional_corrections(data_path, deck)
+    if not loaded:
+        return 0
+    for oid, correction in loaded.items():
+        existing = scores.get(oid)
+        if (
+            existing is None
+            or existing.get("provisional") is not True
+            or existing.get("provisional_scaling_only") is True
+            or existing.get("provisional_corrected") is True
+            or existing.get("status") == "hold"
+            or _as_opt_int(existing.get("h_base")) != correction["h_old"]
+        ):
+            continue
+        updated = dict(existing)
+        updated["h_base"] = correction["h_new"]
+        updated["h"] = correction["h_new"]
+        updated["provisional_corrected"] = True
+        updated["h_provisional_original"] = correction["h_old"]
+        scores[oid] = updated
+    return len(loaded)
+
+
 def _is_provisional(score_row: Mapping[str, object] | None) -> bool:
     return score_row is not None and score_row.get("provisional") is True
 
@@ -331,8 +365,12 @@ def _resolve_release_gate_and_scores(
     players: int,
     overlay_records: dict[str, dict[str, object]],
     studio: Path,
-) -> tuple[dict[str, object], dict[str, dict[str, object]], set[str], str]:
-    """Preserve working judgments and layer only in-scope qualified data over them."""
+) -> tuple[dict[str, object], dict[str, dict[str, object]], set[str], str, int]:
+    """Preserve working judgments and layer only in-scope qualified data over them.
+
+    The last element is the number of verified provisional corrections that were read (0 unless
+    the provisional lane may be filled).
+    """
     gate, imported = evaluate_studio_release(data_path, deck, players)
     scores = _load_working_scores(deck, overlay_records, studio)
     qualified_oids: set[str] = set()
@@ -347,6 +385,7 @@ def _resolve_release_gate_and_scores(
         scores[oid] = row
         qualified_oids.add(oid)
     provisional_added = 0
+    corrections_read = 0
     blocking = gate.get("blocking_gates")
     integrity_failed = isinstance(blocking, list) and "qualified_dataset_integrity" in blocking
     if gate["live_sf_tiers_enabled"] is not True and not integrity_failed:
@@ -354,6 +393,7 @@ def _resolve_release_gate_and_scores(
         # fill cards that have no working score. They never replace one and never get a tier.
         provisional_added = _add_provisional_scores(scores, data_path, deck)
         provisional_added += _add_provisional_scaling(scores, data_path, deck)
+        corrections_read = _apply_provisional_corrections(scores, data_path, deck)
     if provisional_added:
         context_status = "provisional_working_sf"
     elif gate["live_sf_tiers_enabled"] is not True:
@@ -362,7 +402,7 @@ def _resolve_release_gate_and_scores(
         context_status = "qualified_nonland_l3_land_hold"
     else:
         context_status = "qualified_live_sf"
-    return gate, scores, qualified_oids, context_status
+    return gate, scores, qualified_oids, context_status, corrections_read
 
 
 def _requires_carpet_hold(
@@ -540,8 +580,8 @@ def finder_pool_board(
     deck, players = rating_release_gate.validate_context(deck, players)
     data_path = Path(folder) if folder is not None else studio_data_dir()
     overlay_records, overlay_summary = load_local_pool_overlay(data_path, deck)
-    release_gate, scores, qualified_oids, context_status = _resolve_release_gate_and_scores(
-        data_path, deck, players, overlay_records, studio
+    release_gate, scores, qualified_oids, context_status, corrections_read = (
+        _resolve_release_gate_and_scores(data_path, deck, players, overlay_records, studio)
     )
 
     store_classified: dict[str, dict[str, object]] = {}
@@ -577,6 +617,7 @@ def finder_pool_board(
     provisional_row_count = 0
     provisional_scaling_only_count = 0
     provisional_companion_count = 0
+    provisional_corrected_count = 0
     all_oids = set(store_classified) | set(scores)
     all_rows: list[dict[str, object]] = []
     status_counts: Counter[str] = Counter()
@@ -651,6 +692,16 @@ def finder_pool_board(
             provisional_row_count += 1
         if scaling_only:
             provisional_scaling_only_count += 1
+        corrected = bool(
+            provisional_enabled
+            and is_provisional
+            and not carpet_hold
+            and not companion_prov
+            and score_row is not None
+            and score_row.get("provisional_corrected") is True
+        )
+        if corrected:
+            provisional_corrected_count += 1
 
         status_counts[pool_status] += 1
         rating_counts[rating_status] += 1
@@ -690,6 +741,12 @@ def finder_pool_board(
             "provisional_scaling_only": scaling_only,
             "provisional_companion_scaling": companion_prov,
             "tier_provisional": tier_prov,
+            "provisional_corrected": corrected,
+            "h_provisional_original": (
+                _as_opt_int(score_row.get("h_provisional_original"))
+                if corrected and score_row is not None
+                else None
+            ),
             "role": str((score_row and score_row.get("role")) or ""),
             "reason": str((score_row and score_row.get("reason")) or ""),
             "limit": score_row.get("limit") if score_row else None,
@@ -726,6 +783,10 @@ def finder_pool_board(
         "provisional_row_count": provisional_row_count,
         "provisional_scaling_only_count": provisional_scaling_only_count,
         "provisional_companion_scaling_count": provisional_companion_count,
+        "provisional_corrected_count": provisional_corrected_count,
+        "provisional_correction_stale_count": (
+            max(corrections_read - provisional_corrected_count, 0) if provisional_enabled else 0
+        ),
         "h_determines_tier_alone": True,
         "separate_signals": ["deck_fit", "usage", "budget", "ownership", "simulation"],
         "release_gate": release_gate,
@@ -772,8 +833,8 @@ def attach_pool_ratings(
     deck = _COMMANDER_TO_DECK[commander_names[0]]
     data_path = Path(folder) if folder is not None else studio_data_dir()
     overlay_records, _ = load_local_pool_overlay(data_path, deck)
-    release_gate, scores, qualified_oids, context_status = _resolve_release_gate_and_scores(
-        data_path, deck, players, overlay_records, studio
+    release_gate, scores, qualified_oids, context_status, _corrections_read = (
+        _resolve_release_gate_and_scores(data_path, deck, players, overlay_records, studio)
     )
     provisional_enabled = _provisional_lane_open(
         deck,
@@ -845,6 +906,20 @@ def attach_pool_ratings(
             is_prov = is_prov or companion_prov
             card["rating_provisional"] = is_prov
             card["rating_provisional_companion_scaling"] = companion_prov
+            corrected = bool(
+                provisional_enabled
+                and is_prov
+                and not carpet_hold
+                and not companion_prov
+                and score_row is not None
+                and score_row.get("provisional_corrected") is True
+            )
+            card["rating_provisional_corrected"] = corrected
+            card["rating_h_provisional_original"] = (
+                _as_opt_int(score_row.get("h_provisional_original"))
+                if corrected and score_row is not None
+                else None
+            )
             # Scaling-only: the H is the older working H, only the 4-8P scaling is provisional.
             card["rating_provisional_scaling_only"] = bool(
                 is_prov and score_row is not None and score_row.get("provisional_scaling_only")
