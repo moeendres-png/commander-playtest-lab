@@ -59,9 +59,12 @@ def test_bad_decision_disqualifies_four_seat_audit(tmp_path: Path, seat: object)
         )
 
 
-def test_stored_summary_cannot_report_phantom_seat(tmp_path: Path) -> None:
+@pytest.mark.parametrize("seats", [[6], [1, 1]])
+def test_stored_summary_cannot_report_phantom_or_duplicate_seats(
+    tmp_path: Path, seats: list[int]
+) -> None:
     path = tmp_path / "four.audit.jsonl"
-    bogus = {"commander_turn_limit": 6, "by_seat": [{"seat": 6}]}
+    bogus = {"commander_turn_limit": 6, "by_seat": [{"seat": seat} for seat in seats]}
     _write(path, _header(4), _decision(3), {"kind": "end", "omissions": bogus})
 
     assert audit.summarize_audit_file(path) is None
@@ -83,14 +86,14 @@ def test_recorder_discards_wrong_seat_without_changing_pilot_response(
     assert "decision seat is outside the recorded table" in caplog.text
 
 
-@pytest.mark.parametrize("second_tested", [0, -1])
+@pytest.mark.parametrize(("first_tested", "second_tested"), [(0, 0), (0, -1), (-1, 0)])
 def test_second_header_cannot_expand_or_hide_the_recorded_table(
-    tmp_path: Path, second_tested: int
+    tmp_path: Path, first_tested: int, second_tested: int
 ) -> None:
     path = tmp_path / "four.audit.jsonl"
     _write(
         path,
-        _header(4),
+        _header(4, tested=first_tested),
         _decision(0),
         {
             "kind": "header",
@@ -129,3 +132,10 @@ def test_audit_cannot_infer_a_table_from_malformed_seats(
     header["seats"] = [{"seat": seat, "deck_id": "tested"} for seat in seats]
     with pytest.raises(ValueError, match="seat list"):
         audit.PilotAuditRecorder(tmp_path, "four", header)
+
+
+def test_baseline_with_out_of_table_seat_is_not_counted_as_a_valid_skip(tmp_path: Path) -> None:
+    _write(tmp_path / "baseline.audit.jsonl", _header(4, tested=-1), _decision(5))
+    plan = sample.make_plan(seed=1, tested_deck_id="tested", created_at="2026-11-30")
+    with pytest.raises(sample.AuditSampleError, match="decision seat"):
+        sample.load_candidates(tmp_path, plan)

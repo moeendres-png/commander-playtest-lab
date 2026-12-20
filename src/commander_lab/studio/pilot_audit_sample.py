@@ -472,7 +472,7 @@ def load_candidates(
                     skipped = True
                     skipped_files.append(path.name)
                     header = body
-                    break
+                    continue
                 fingerprint = _text(body.get("pilot_fingerprint"))
                 if not fingerprint:
                     raise AuditSampleError(f"{path.name}: pilot_fingerprint missing")
@@ -495,6 +495,8 @@ def load_candidates(
             seat = _as_int(entry.get("seat"))
             if seat is None or not 0 <= seat < table_size:
                 raise AuditSampleError(f"{path.name}: decision seat is outside the recorded table")
+            if skipped:
+                continue
             analysed = _analyse_decision(entry)
             seq = _as_int(entry.get("seq"))
             if analysed is None or seq is None:

@@ -705,16 +705,16 @@ def summarize_audit_file(
                     and raw_om.get("commander_turn_limit") == commander_turn_limit
                 ):
                     rows = raw_om.get("by_seat")
-                    if (
-                        seat_count is None
-                        or not isinstance(rows, list)
-                        or any(
-                            not isinstance(row, Mapping)
-                            or type(row.get("seat")) is not int
-                            or not 1 <= row["seat"] <= seat_count
-                            for row in rows
-                        )
+                    if seat_count is None or not isinstance(rows, list):
+                        return None
+                    reported = [
+                        row.get("seat") if isinstance(row, Mapping) else None for row in rows
+                    ]
+                    if any(
+                        type(seat) is not int or not 1 <= seat <= seat_count for seat in reported
                     ):
+                        return None
+                    if len(set(reported)) != len(reported):
                         return None
                     stored_summary = raw_om
     except (OSError, ValueError, EOFError):
