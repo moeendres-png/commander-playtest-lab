@@ -689,7 +689,7 @@ def attach_pool_ratings(
                 continue
             oid = str(card.get("oracle_id") or "")
             name = str(card.get("name") or "")
-            score_row = scores.get(oid)
+            score_row: Mapping[str, object] | None = scores.get(oid)
             group = card.get("group")
             is_land = group == "Land" if group else bool(score_row and score_row.get("land"))
             if is_land:
