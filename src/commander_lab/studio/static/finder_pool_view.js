@@ -71,6 +71,43 @@ const StudioFinderPoolView = (() => {
     return found ? found[2] : null;
   }
 
+  // Provisional working label: H band alone, no gate. It is never the qualified `tier`.
+  function tierFromHProvisional(h) {
+    if (!isValidH(h)) return null;
+    const found = SF_BANDS.find(([lo, hi]) => h >= lo && h <= hi);
+    return found ? found[2] : null;
+  }
+
+  function provisionalTiersActive(board) {
+    return Boolean(
+      board &&
+      board.provisional_sf_tiers_enabled === true &&
+      board.live_sf_tiers_enabled !== true &&
+      board.release_gate?.live_sf_tiers_enabled !== true
+    );
+  }
+
+  // The S-F label a row may show: the qualified tier when live, else the provisional label only
+  // while the provisional lane is active.
+  function displayTier(row, board) {
+    if (board && (board.live_sf_tiers_enabled === true || board.release_gate?.live_sf_tiers_enabled === true)) {
+      return row.tier || null;
+    }
+    return provisionalTiersActive(board) && row.provisional === true ? row.tier_provisional || null : null;
+  }
+
+  // List/value text: "S* · H 90" for a provisional tier, "H 85*" for provisional H without one.
+  // `word` adds the visible "(provisional)" label used in the profile and comparison dialog.
+  function valueText(row, board, word = "") {
+    const suffix = row.provisional === true && word ? ` (${word})` : "";
+    if (row.tier) return `${row.tier} · H ${row.h}`;
+    const prov = displayTier(row, board);
+    if (prov) return `${prov}* · H ${row.h}${suffix}`;
+    if (row.provisional === true && isValidH(row.h)) return `H ${row.h}*${suffix}`;
+    if (isValidH(row.h)) return `H ${row.h}`;
+    return row.status === "hold" ? "HOLD" : "–";
+  }
+
   function validateContext(deck, players = ANCHOR_PLAYERS) {
     if (!Object.hasOwn(DECKS, deck)) throw Error("scope: unsupported commander");
     if (!PLAYERS.includes(players)) throw Error("scope: unsupported table size");
@@ -94,6 +131,10 @@ const StudioFinderPoolView = (() => {
       throw Error("scope: invalid finder pool payload");
     }
     const liveSf = raw.release_gate.live_sf_tiers_enabled === true;
+    if (liveSf && raw.provisional_sf_tiers_enabled === true) {
+      throw Error("scope: provisional tiers cannot coexist with a live qualified gate");
+    }
+    const provisionalOn = raw.provisional_sf_tiers_enabled === true && !liveSf;
     const rows = raw.rows.map(row => {
       if (!row || typeof row !== "object" || typeof row.oracle_id !== "string" || typeof row.name !== "string") {
         throw Error("row: invalid entry");
@@ -111,10 +152,23 @@ const StudioFinderPoolView = (() => {
       )) {
         throw Error("tier_leak: released row tier conflicts with scope, lane, or H");
       }
+      const serverProvisionalTier = row.tier_provisional ?? null;
+      if (serverProvisionalTier !== null && (
+        !provisionalOn ||
+        row.provisional !== true ||
+        isLand ||
+        row.status === "hold" ||
+        !Number.isInteger(row.scaling_delta) ||
+        serverProvisionalTier !== tierFromHProvisional(row.h)
+      )) {
+        throw Error("tier_leak: provisional tier conflicts with flag, lane, scaling, or H");
+      }
       return {
         ...row,
         id: row.oracle_id,
         tier: serverTier,
+        provisional: row.provisional === true,
+        tier_provisional: serverProvisionalTier,
         h_base: row.h_base === undefined ? row.h : row.h_base,
         scaling_delta: row.scaling_delta === undefined ? (players === ANCHOR_PLAYERS ? 0 : null) : row.scaling_delta,
         scaling_direction: row.scaling_direction || "unassessed",
@@ -152,6 +206,8 @@ const StudioFinderPoolView = (() => {
       no_cross_context_transfer: false,
       evidence_only: !liveSf,
       live_sf_tiers_enabled: liveSf,
+      provisional_sf_tiers_enabled: provisionalOn,
+      provisional_row_count: Number.isInteger(raw.provisional_row_count) ? raw.provisional_row_count : 0,
       h_determines_tier_alone: true,
       separate_signals: Array.isArray(raw.separate_signals)
         ? raw.separate_signals
@@ -178,6 +234,7 @@ const StudioFinderPoolView = (() => {
       players = ANCHOR_PLAYERS,
       includeHidden = false,
       releaseGate = null,
+      provisionalTiers = false,
     } = opts;
     const laneFn = LANES[lane] || LANES.all;
     const term = String(query).trim().toLocaleLowerCase();
@@ -200,8 +257,18 @@ const StudioFinderPoolView = (() => {
       }
       if (band !== "all" && hRange(row) !== band) return false;
       if (tier !== "all") {
-        if (!liveSf) return false;
-        if (row.tier !== tier || row.tier !== tierFromH(row.h, releaseGate, row.land === true)) return false;
+        if (liveSf) {
+          if (row.tier !== tier || row.tier !== tierFromH(row.h, releaseGate, row.land === true)) return false;
+        } else if (provisionalTiers === true) {
+          if (
+            row.provisional !== true ||
+            row.land === true ||
+            row.tier_provisional !== tier ||
+            row.tier_provisional !== tierFromHProvisional(row.h)
+          ) return false;
+        } else {
+          return false;
+        }
       }
       if (term) {
         const hay = [
@@ -289,6 +356,10 @@ const StudioFinderPoolView = (() => {
     isValidH,
     hRange,
     tierFromH,
+    tierFromHProvisional,
+    provisionalTiersActive,
+    displayTier,
+    valueText,
     validateContext,
     projectPoolBoard,
     filterRows,
