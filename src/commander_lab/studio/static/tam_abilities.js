@@ -238,11 +238,11 @@ const StudioTamDecision = (() => {
     let onPinsChanged = () => {}, matchPublicReview = () => null, membershipVersion = 0;
     const getEntry = id => compare.snapshot().find(entry => entry.id === id);
     const payability = typeof StudioTamPayability !== "undefined"
-      ? StudioTamPayability.mountSection({h, copy, canChange: () => visible() && valid(),
+      ? StudioTamPayability.mountSection({h, copy, canChange: () => live() && valid(),
           getResources: () => [...scenario.values()],
           getWalkers: () => [...scenario.values()].filter(card => card.planeswalker && card.manaCost)})
       : null;
-    if (payability) { payability.details.append(scenarioList); tray.append(payability.details); }
+    if (payability) payability.details.append(scenarioList);
     const maxScenarioCards = typeof StudioTamPayability !== "undefined" && Number.isSafeInteger(StudioTamPayability.MAX_RESOURCES)
       ? StudioTamPayability.MAX_RESOURCES : 32;
     function scenarioChanged() {
@@ -251,11 +251,11 @@ const StudioTamDecision = (() => {
         `Scenario cards (${scenario.size}/${maxScenarioCards}). Comparing cards does not change this scenario.`,
         `Szenariokarten (${scenario.size}/${maxScenarioCards}). Vergleichen ändert dieses Szenario nicht.`)),
         ...[...scenario.values()].map(card => h("button", {type:"button", class:"small", onclick: () => {
-          if (!visible() || !valid() || scenario.get(card.id) !== card) return;
+          if (!live() || !valid() || scenario.get(card.id) !== card) return;
           scenario.delete(card.id);
           payability.state.tapped.delete(card.id);
           if (payability.state.walkerId === card.id) payability.state.walkerId = null;
-          scenarioChanged(); title.focus();
+          scenarioChanged(); refocus();
         }}, copy("Remove from scenario: ", "Aus Szenario entfernen: ") + card.name)));
       payability.refresh();
     }
@@ -320,7 +320,7 @@ const StudioTamDecision = (() => {
       const now = contextKey(scope());
       compare.scope(); // Observe revocation now, not only on a later async completion.
       if (stamp !== now || !live() || !now) {
-        const rescueFocus = tray.contains(document.activeElement);
+        const rescueFocus = tray.contains(document.activeElement) || payability?.details.contains(document.activeElement);
         stamp = now;
         if (!live()) compare.close();
         scenario.clear(); scenarioChanged();
@@ -501,7 +501,7 @@ const StudioTamDecision = (() => {
       draw(); pinsChanged(); tray.open = true;
     }
     scenarioChanged(); draw();
-    return {tray, action, add, recheck: valid, key: contextKey, ticket:compare.scope,
+    return {tray, payment: payability?.details, action, add, recheck: valid, key: contextKey, ticket:compare.scope,
       close() { compare.close(); scenario.clear(); scenarioChanged(); payability?.reset(); draw(); },
       requestFor(id) {
         const scopeTicket = compare.scope(), before = getEntry(id)?.handle, serial = membershipVersion;
@@ -1349,7 +1349,7 @@ const StudioTamAbilities = (() => {
       live: () => roles ? checking() : finderLive() && activeView !== "provisional",
     }) : null;
     const reference = roles ? referenceExplorer({h, api, scope: () => checking() ? shortlistScope() : null}) : null;
-    const deckCheck = roles ? h("section", {}, roles.panel, protection?.tray, reference?.details) : null;
+    const deckCheck = roles ? h("section", {}, protection?.tray, roles.panel, reference?.details) : null;
     const discovery = shortlist && typeof StudioTamDiscovery !== "undefined" ? StudioTamDiscovery.mount({
       h, api, scope: shortlistScope,
       live: () => finderLive() && activeView === "discovery",
@@ -1417,7 +1417,7 @@ const StudioTamAbilities = (() => {
           discovery ? h("a", {href: "theme_sources.html#tam", target: "_blank", rel: "noopener noreferrer"},
             copy("Deck ideas · sources ↗", "Deckideen · Quellen ↗")) : null),
         h("div", {class: "tam-finder-actions"}, shortlist?.opener, close)),
-      tabs, draftStatus, decisionSlot, abilityShortlistSlot, abilities, discovery?.panel, deckCheck, provisional?.panel, ratingImport?.panel);
+      tabs, draftStatus, decision?.payment, decisionSlot, abilityShortlistSlot, abilities, discovery?.panel, deckCheck, provisional?.panel, ratingImport?.panel);
     box.className = discovery ? "plain tam-finder-box" : "plain";
     box.replaceChildren(panel);
     modal.hidden = false;
@@ -1448,6 +1448,7 @@ const StudioTamAbilities = (() => {
       if (shortlist) shortlist.opener.hidden = local || reviewing;
       if (protection && !deckCheck) protection.tray.hidden = local;
       decisionSlot.hidden = decisionSlot.inert = reviewing;
+      if (decision?.payment) decision.payment.hidden = local || rating;
       abilityShortlistSlot.hidden = local || reviewing;
       if (deckCheck) deckCheck.hidden = !reviewing;
       roles?.recheck();

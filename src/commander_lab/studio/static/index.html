@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="workbench.css">
 <link rel="stylesheet" href="desktop_build.css">
 <link rel="stylesheet" href="finder-desktop.css">
+<link rel="stylesheet" href="build_inspector.css">
 <script src="workspace_locale.js"></script>
 <script src="ui.js"></script>
 </head>
@@ -148,7 +149,9 @@
     <nav id="deck-tabs" class="chips"></nav>
     <div id="deck-body"></div>
   </aside>
+  <aside id="build-inspector" aria-labelledby="inspector-heading" hidden></aside>
 </main>
+<dialog id="build-inspector-dialog" aria-labelledby="inspector-heading"></dialog>
 <div id="preview" hidden><img alt="" referrerpolicy="no-referrer"></div>
 <div id="modal" hidden><div id="modal-box"></div></div>
 <div id="toast" hidden></div>
@@ -195,5 +198,6 @@
 <script src="draft_review.js"></script>
 <script src="deckbau_ux.js"></script>
 <script src="app.js"></script>
+<script src="build_inspector.js"></script>
 </body>
 </html>
