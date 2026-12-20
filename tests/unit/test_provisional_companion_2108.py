@@ -13,8 +13,8 @@ import pytest
 
 from commander_lab.studio import finder_pool_filter, player_scaling, rating_release_gate
 from tests.unit.test_finder_pool_filter_2108 import (
+    DYRAD_ARBOR_OID,
     OID_OWNED_EXPENSIVE,
-    OID_SPELL_200,
     SOL_RING_OID,
     _install_synthetic_l3,
     _seed_synthetic_studio,
@@ -67,7 +67,7 @@ def test_companion_row_gets_provisional_tier_from_effective_h_at_4_6_8_seats(
         assert row["version"] == "rc2"
 
 
-def test_companion_row_counts_as_provisional_row_and_keeps_lane_alone(
+def test_companion_rows_are_excluded_from_provisional_row_count_and_counted_on_their_own(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     data = _seed_synthetic_studio(tmp_path)
@@ -204,18 +204,121 @@ def test_attach_pool_ratings_carries_companion_marker_and_keeps_base_h(
     assert out["rating_live_sf_enabled"] is False
 
 
+def _add_tam_companion_row(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The synthetic TAM scores lack the Zephyr Boots row: add a working companion-named row."""
+    original = finder_pool_filter._load_working_scores
+
+    def patched(*args: object, **kwargs: object) -> dict[str, dict[str, object]]:
+        scores = original(*args, **kwargs)  # type: ignore[arg-type]
+        scores[ZEPHYR_BOOTS_OID] = {
+            "oracle_id": ZEPHYR_BOOTS_OID,
+            "name": NAME,
+            "land": False,
+            "role": "synthetic role",
+            "reason": "Synthetic reason.",
+            "limit": None,
+            "h_base": 70,
+            "h": 70,
+            "player_scaling": None,
+            "tier": None,
+            "status": "single",
+            "version": "rc2",
+            "source": "comparison_rc2",
+        }
+        return scores
+
+    monkeypatch.setattr(finder_pool_filter, "_load_working_scores", patched)
+
+
+def _closed_lane_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """TAM studio: the only provisional row claims land=False but is land-typed in the store.
+
+    The land guard drops it, so no real provisional row survives and the lane closes. A working
+    H 70 Smothering Tithe row with companion scaling is present beside it.
+    """
+    data = _seed_synthetic_studio(tmp_path)
+    _add_tam_companion_row(monkeypatch)
+    _provision_raw(data, "tam", [_prow(DYRAD_ARBOR_OID, "Dryad Arbor", 80)])
+    return data
+
+
+def _attach(data: Path, players: int = 8) -> dict[str, dict[str, object]]:
+    pool = {
+        "cards": [
+            {"oracle_id": ZEPHYR_BOOTS_OID, "name": NAME},
+            {"oracle_id": DYRAD_ARBOR_OID, "name": "Dryad Arbor", "group": "Land"},
+        ],
+        "unowned": [],
+    }
+    out = finder_pool_filter.attach_pool_ratings(
+        pool, ["Tam, the Possibility"], players=players, folder=data
+    )
+    return {str(c["oracle_id"]): c for c in out["cards"]}  # type: ignore[attr-defined,index]
+
+
 def test_companion_rows_lose_marker_when_the_lane_has_no_provisional_row(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    data = _seed_synthetic_studio(tmp_path)
-    _patch_scores(monkeypatch, {ZEPHYR_BOOTS_OID: {"name": NAME, "h_base": 70, "h": 70}})
-    # The only provisional row is a land claim, which the land guard drops: the lane closes.
-    _provision_raw(data, "chulane", [_prow(OID_SPELL_200, "Spell At 200", 80, land=True)])
-    board = _board(data)
+    data = _closed_lane_data(tmp_path, monkeypatch)
+    board = _board(data, "tam", players=8)
+    _assert_gate_closed(board)
+    assert _rows(board)[DYRAD_ARBOR_OID]["land"] is True  # the store type, not the claimed flag
     assert board["provisional_sf_tiers_enabled"] is False
     assert board["provisional_row_count"] == 0
     assert board["provisional_companion_scaling_count"] == 0
     row = _rows(board)[ZEPHYR_BOOTS_OID]
     assert row["scaling_status"] == "verified_rules_companion"
     assert row["provisional"] is False and row["provisional_companion_scaling"] is False
-    assert row["tier_provisional"] is None and row["h"] == 70
+    assert row["tier_provisional"] is None and row["h"] == 75
+
+
+def test_attach_closes_the_companion_lane_like_the_board(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = _closed_lane_data(tmp_path, monkeypatch)
+    cards = _attach(data)
+    comp = cards[ZEPHYR_BOOTS_OID]
+    assert comp["rating_scaling_status"] == "verified_rules_companion"
+    assert comp["rating_provisional"] is False
+    assert comp["rating_provisional_companion_scaling"] is False
+    assert comp["rating_tier"] is None
+    land = cards[DYRAD_ARBOR_OID]
+    assert land["rating_provisional"] is False and land["rating_h_base"] is None
+
+
+def test_attach_and_board_agree_on_the_companion_marker_when_the_lane_is_open(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = _closed_lane_data(tmp_path, monkeypatch)
+    _scale(data, "tam", [_srow(SOL_RING_OID, "Sol Ring")])  # a real provisional row opens the lane
+    board_row = _rows(_board(data, "tam", players=8))[ZEPHYR_BOOTS_OID]
+    comp = _attach(data)[ZEPHYR_BOOTS_OID]
+    assert board_row["provisional_companion_scaling"] is True
+    assert comp["rating_provisional_companion_scaling"] is True
+    assert comp["rating_provisional"] is True and comp["rating_h"] == 75
+
+
+def test_attach_ignores_companion_marker_when_the_gate_is_live(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = _seed_synthetic_studio(tmp_path / "studio")
+    _install_synthetic_l3(tmp_path, data)
+    _patch_scores(monkeypatch, {ZEPHYR_BOOTS_OID: {"name": NAME, "h_base": 70, "h": 70}})
+    _scale(data, "chulane", [_srow(SOL_RING_OID, "Sol Ring")])
+    pool = {"cards": [{"oracle_id": ZEPHYR_BOOTS_OID, "name": NAME}], "unowned": []}
+    out = finder_pool_filter.attach_pool_ratings(pool, [CHULANE], players=8, folder=data)
+    assert out["rating_live_sf_enabled"] is True
+    card = out["cards"][0]  # type: ignore[index]
+    assert card["rating_provisional"] is False
+    assert card["rating_provisional_companion_scaling"] is False
+
+
+def test_companion_predicate_needs_a_delta_and_an_h() -> None:
+    """Direct predicate check: dropping the delta or H requirement must fail here."""
+    args = (True, False, False, "single", "verified_rules_companion")
+    pred = finder_pool_filter._is_companion_provisional
+    assert pred(*args, 70, -5) is True
+    assert pred(*args, 70, 0) is True  # a proved zero delta still counts
+    assert pred(*args, 70, None) is False
+    assert pred(*args, None, -5) is False
+    assert pred(*args, None, None) is False

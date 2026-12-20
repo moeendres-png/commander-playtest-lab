@@ -444,6 +444,90 @@ def _is_companion_provisional(
     )
 
 
+def _overlay_as_store(
+    overlay_records: Mapping[str, Mapping[str, object]],
+) -> dict[str, dict[str, object]]:
+    """Store-shaped rows from the local overlay when the store itself cannot be read."""
+    out: dict[str, dict[str, object]] = {}
+    for oid, ov in overlay_records.items():
+        tl = str(ov.get("type_line") or "")
+        out[oid] = {
+            "oracle_id": oid,
+            "name": str(ov.get("name") or ""),
+            "type_line": tl,
+            "layout": str(ov.get("layout") or "normal"),
+            "mana_cost": "",
+            "keywords": [],
+            "image_url_front": None,
+            "image_url_back": None,
+            "color_identity": str(ov.get("color_identity") or ""),
+            "budget_category": str(ov.get("budget_category") or "Sonstige"),
+            "pool_status": str(ov.get("pool_status") or POOL_STATUS_BUDGET_UNKNOWN),
+            "in_budget": ov.get("in_budget"),
+            "ownership_status": str(ov.get("ownership_status") or "nicht_besitz"),
+            "owned": str(ov.get("ownership_status") or "").startswith("besitz"),
+            "owned_qty": _as_int(ov.get("owned_qty")),
+            "free": _as_int(ov.get("available_qty")),
+            "reserved": _as_int(ov.get("reserved_qty")),
+            "card_id": f"scryfall:{oid}",
+            "land": "land" in tl.split("//", 1)[0].casefold(),
+        }
+    return out
+
+
+def _classify_store_readonly(
+    data_path: Path, deck: str, overlay_records: dict[str, dict[str, object]]
+) -> dict[str, dict[str, object]]:
+    """The board's store classification (store land types included), without usage data."""
+    classified: dict[str, dict[str, object]] = {}
+    db_path = data_path / DATABASE_NAME
+    if db_path.is_file():
+        try:
+            with closing(
+                sqlite3.connect(db_path.resolve().as_uri() + "?mode=ro", uri=True, timeout=1)
+            ) as db:
+                db.row_factory = sqlite3.Row
+                db.execute("BEGIN")
+                classified = classify_store_pool(db, deck, overlay=overlay_records)
+        except (sqlite3.Error, OSError, ValueError):
+            classified = {}
+    if not classified and overlay_records:
+        classified = _overlay_as_store(overlay_records)
+    return classified
+
+
+def _provisional_lane_open(
+    deck: str,
+    release_gate: Mapping[str, object],
+    context_status: str,
+    scores: Mapping[str, Mapping[str, object]],
+    store_classified: Mapping[str, Mapping[str, object]],
+    qualified_oids: set[str],
+) -> bool:
+    """The one decision for the provisional lane, shared by the board and the pool attach.
+
+    Open only while the live gate is closed, the context is the provisional working one and at
+    least one real provisional row survives the land guard and the carpet hold. Companion-scaled
+    rows never open the lane themselves.
+    """
+    if release_gate["live_sf_tiers_enabled"] is True or context_status != "provisional_working_sf":
+        return False
+    for oid in set(store_classified) | set(scores):
+        card_row = store_classified.get(oid)
+        score_row: Mapping[str, object] | None = scores.get(oid)
+        name = (card_row and card_row["name"]) or (score_row and score_row["name"])
+        if not name:
+            continue
+        is_land = bool(card_row["land"] if card_row else score_row and score_row.get("land"))
+        if is_land:
+            score_row = _land_guarded(score_row)
+        if _is_provisional(score_row) and not _requires_carpet_hold(
+            deck, oid, release_gate, qualified_oids
+        ):
+            return True
+    return False
+
+
 def finder_pool_board(
     deck: str,
     players: int = player_scaling.ANCHOR_PLAYERS,
@@ -481,34 +565,15 @@ def finder_pool_board(
             store_classified = {}
 
     if not store_classified and overlay_records:
-        for oid, ov in overlay_records.items():
-            tl = str(ov.get("type_line") or "")
-            store_classified[oid] = {
-                "oracle_id": oid,
-                "name": str(ov.get("name") or ""),
-                "type_line": tl,
-                "layout": str(ov.get("layout") or "normal"),
-                "mana_cost": "",
-                "keywords": [],
-                "image_url_front": None,
-                "image_url_back": None,
-                "color_identity": str(ov.get("color_identity") or ""),
-                "budget_category": str(ov.get("budget_category") or "Sonstige"),
-                "pool_status": str(ov.get("pool_status") or POOL_STATUS_BUDGET_UNKNOWN),
-                "in_budget": ov.get("in_budget"),
-                "ownership_status": str(ov.get("ownership_status") or "nicht_besitz"),
-                "owned": str(ov.get("ownership_status") or "").startswith("besitz"),
-                "owned_qty": _as_int(ov.get("owned_qty")),
-                "free": _as_int(ov.get("available_qty")),
-                "reserved": _as_int(ov.get("reserved_qty")),
-                "card_id": f"scryfall:{oid}",
-                "land": "land" in tl.split("//", 1)[0].casefold(),
-            }
+        store_classified = _overlay_as_store(overlay_records)
 
-    provisional_enabled = (
-        release_gate["live_sf_tiers_enabled"] is not True
-        and context_status == "provisional_working_sf"
+    provisional_enabled = _provisional_lane_open(
+        deck, release_gate, context_status, scores, store_classified, qualified_oids
     )
+    if context_status == "provisional_working_sf" and not provisional_enabled:
+        # No real provisional row survives the land guard: the lane is closed, companion rows
+        # carry no marker.
+        context_status = "working_evidence_6p_anchor_4_8p_scaling"
     provisional_row_count = 0
     provisional_scaling_only_count = 0
     provisional_companion_count = 0
@@ -642,18 +707,6 @@ def finder_pool_board(
         else [r for r in all_rows if r["pool_status"] != POOL_STATUS_OVER_BUDGET_HIDDEN]
     )
     hidden_count = sum(1 for r in all_rows if r["pool_status"] == POOL_STATUS_OVER_BUDGET_HIDDEN)
-    if provisional_enabled and provisional_row_count == 0:
-        # Every provisional row was displaced (for example by the store's land type); the
-        # companion rows then lose their marker with the lane.
-        provisional_enabled = False
-        for lane_row in all_rows:
-            if lane_row["provisional_companion_scaling"] is True:
-                lane_row.update(
-                    provisional=False, provisional_companion_scaling=False, tier_provisional=None
-                )
-        provisional_companion_count = 0
-        context_status = "working_evidence_6p_anchor_4_8p_scaling"
-
     return {
         "schema": "cpl.finder_pool_board.v2",
         "deck": deck,
@@ -722,9 +775,13 @@ def attach_pool_ratings(
     release_gate, scores, qualified_oids, context_status = _resolve_release_gate_and_scores(
         data_path, deck, players, overlay_records, studio
     )
-    provisional_enabled = (
-        release_gate["live_sf_tiers_enabled"] is not True
-        and context_status == "provisional_working_sf"
+    provisional_enabled = _provisional_lane_open(
+        deck,
+        release_gate,
+        context_status,
+        scores,
+        _classify_store_readonly(data_path, deck, overlay_records),
+        qualified_oids,
     )
 
     for group_key in ("cards", "unowned"):

@@ -287,6 +287,22 @@ test("a companion marker without the lane, the provisional flag, or on a land, h
   assert.equal(project([companionRow("a", "Alpha", {provisional_companion_scaling: "yes"})]).rows[0].provisional_companion_scaling, false);
 });
 
+test("a companion marker needs the verified companion scaling status and a single or reviewed row", () => {
+  const COMPANION = /companion-scaling marker/;
+  for (const scaling_status of ["unassessed", "working_single", "verified_rules", undefined]) {
+    assert.throws(() => project([companionRow("a", "Alpha", {scaling_status})]), COMPANION);
+  }
+  for (const status of ["ok", "unrated", undefined]) {
+    assert.throws(() => project([companionRow("a", "Alpha", {status})]), COMPANION);
+  }
+  for (const status of ["single", "reviewed"]) {
+    assert.equal(project([companionRow("a", "Alpha", {status})]).rows[0].provisional_companion_scaling, true);
+  }
+  // The specific companion message, not another guard's, for each broken condition.
+  assert.throws(() => project([companionRow("a", "Alpha", {provisional: false, tier_provisional: null})]), COMPANION);
+  assert.throws(() => project([companionRow("a", "Alpha", {provisional_scaling_only: true})]), COMPANION);
+});
+
 test("Finder page words the companion label in English and German", () => {
   assert.match(pageSource, /provisional: rules-verified scaling/);
   assert.match(pageSource, /vorläufig: regelgeprüfte Skalierung/);

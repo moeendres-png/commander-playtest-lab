@@ -180,7 +180,9 @@ const StudioFinderPoolView = (() => {
       }
       const companion = row.provisional_companion_scaling === true;
       if (companion && (
-        !provisionalOn || row.provisional !== true || isLand || row.status === "hold" ||
+        !provisionalOn || row.provisional !== true || isLand ||
+        (row.status !== "single" && row.status !== "reviewed") ||
+        row.scaling_status !== "verified_rules_companion" ||
         serverTier !== null || scalingOnly
       )) {
         throw Error("tier_leak: companion-scaling marker conflicts with lane, row type, or tier");
