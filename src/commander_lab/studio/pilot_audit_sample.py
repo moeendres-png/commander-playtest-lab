@@ -39,7 +39,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from .pilot_audit import AUDIT_SCHEMA, read_audit_entries, redact_engine_keys
+from .pilot_audit import AUDIT_SCHEMA, audit_seat_layout, read_audit_entries, redact_engine_keys
 from .store import now_utc
 
 LABEL = "SIMULATED_RESULT"
@@ -333,29 +333,22 @@ def _audit_files(folder: Path) -> list[Path]:
     return files
 
 
-def _tested_seat(header_body: Mapping[str, object], deck_id: str) -> int | None:
-    """Seat of the tested deck, ``None`` when it sits nowhere; more than one seat is an error.
-
-    A game counts as "without the tested deck" only when its header lists seats and every seat
-    names a deck: a missing, empty or malformed seat list fails closed instead of being skipped.
-    """
+def _tested_seat(header_body: Mapping[str, object], deck_id: str) -> tuple[int | None, int]:
+    """Return the tested deck's zero-based seat and the independently declared table size."""
     rows = _seq_of(header_body.get("seats"))
-    if not rows or not all(
-        isinstance(row, Mapping) and isinstance(row.get("deck_id"), str) and row.get("deck_id")
-        for row in rows
-    ):
-        raise AuditSampleError("audit header has no complete seat list with a deck_id per seat")
-    matches = [
-        _as_int(row.get("seat"))
-        for row in rows
-        if isinstance(row, Mapping) and row.get("deck_id") == deck_id
-    ]
-    seats = [m for m in matches if m is not None]
-    if not seats:
-        return None
-    if len(seats) != 1:
+    try:
+        table_size, offset = audit_seat_layout(rows)
+    except ValueError as error:
+        raise AuditSampleError(str(error)) from error
+    seats: list[int] = []
+    for row in rows:
+        if not isinstance(row, Mapping) or not _text(row.get("deck_id")):
+            raise AuditSampleError("audit header has no complete seat list with a deck_id per seat")
+        if row["deck_id"] == deck_id:
+            seats.append(int(row["seat"]) - offset)
+    if len(seats) > 1:
         raise AuditSampleError(f"tested deck_id {deck_id!r} must match exactly one seat per game")
-    return seats[0]
+    return (seats[0] if seats else None), table_size
 
 
 # --------------------------------------------------------------------------- plan
@@ -449,6 +442,7 @@ def load_candidates(
         header: Mapping[str, object] | None = None
         game_id = path.name.split(".audit.")[0]
         game_tested = -1
+        table_size = 0
         skipped = False
         for entry in read_audit_entries(path):
             kind = entry.get("kind")
@@ -469,7 +463,7 @@ def load_candidates(
                         or row.get("pilot") == "human"
                     ):
                         raise AuditSampleError(f"{path.name}: human seat present")
-                seat_of_tested = _tested_seat(body, deck_id)
+                seat_of_tested, table_size = _tested_seat(body, deck_id)
                 if seat_of_tested is None:
                     # Baseline arm of a paired series: the tested deck sits nowhere. The game
                     # contributes nothing to the pool and is counted in the report.
@@ -496,10 +490,12 @@ def load_candidates(
                 raise AuditSampleError(f"{path.name}: entry before header")
             if kind != "decision":
                 continue
-            analysed = _analyse_decision(entry)
             seat = _as_int(entry.get("seat"))
+            if seat is None or not 0 <= seat < table_size:
+                raise AuditSampleError(f"{path.name}: decision seat is outside the recorded table")
+            analysed = _analyse_decision(entry)
             seq = _as_int(entry.get("seq"))
-            if analysed is None or seat is None or seq is None:
+            if analysed is None or seq is None:
                 continue
             raw_state = redact_engine_keys(entry.get("pilot_state"))
             state = raw_state if isinstance(raw_state, Mapping) else {}

@@ -116,6 +116,26 @@ def redact_engine_keys(value: object) -> object:
     return value
 
 
+def audit_seat_layout(raw_seats: object) -> tuple[int, int]:
+    """Return table size and header offset; engine decisions always use zero-based seats."""
+    if (
+        not isinstance(raw_seats, Sequence)
+        or isinstance(raw_seats, (str, bytes))
+        or not 2 <= len(raw_seats) <= 8
+    ):
+        raise ValueError("audit header has no complete seat list")
+    seats: list[int] = []
+    for row in raw_seats:
+        seat = row.get("seat") if isinstance(row, Mapping) else None
+        if type(seat) is not int:
+            raise ValueError("audit header seat list must contain integer seats")
+        seats.append(seat)
+    offset = min(seats)
+    if offset not in (0, 1) or sorted(seats) != list(range(offset, offset + len(seats))):
+        raise ValueError("audit header seat list must contain consecutive unique seats")
+    return len(seats), offset
+
+
 def ensure_simulated_audit_header(header: Mapping[str, object]) -> dict[str, object]:
     """Verify fail-closed that ``header`` is a pure ``SIMULATED_RESULT`` game without humans.
 
@@ -143,6 +163,7 @@ def ensure_simulated_audit_header(header: Mapping[str, object]) -> dict[str, obj
 
     safe_seats: list[dict[str, object]] = []
     raw_seats = header.get("seats")
+    audit_seat_layout(raw_seats)
     if isinstance(raw_seats, Sequence) and not isinstance(raw_seats, (str, bytes)):
         for row in raw_seats:
             if not isinstance(row, Mapping):
@@ -467,6 +488,7 @@ class PilotAuditRecorder:
         self.game_id = _checked_game_id(game_id)
         # Validate fail-closed BEFORE creating any directory or file!
         self.header = ensure_simulated_audit_header(header)
+        self._seat_count, _ = audit_seat_layout(self.header["seats"])
         self.data_folder = Path(data_folder)
         self.gzip_compresslevel = gzip_compresslevel
         self.counter = OmissionCounter(commander_turn_limit=commander_turn_limit)
@@ -508,6 +530,10 @@ class PilotAuditRecorder:
         """Record one full pilot request + response (read-only on inputs)."""
         if self._closed or self._handle is None:
             return
+        seat = decision.get("seat")
+        if type(seat) is not int or not 0 <= seat < self._seat_count:
+            self.discard()
+            raise ValueError("audit decision seat is outside the recorded table")
         self._seq += 1
         self.counter.observe(decision, response)
         entry: dict[str, object] = {
@@ -638,15 +664,23 @@ def summarize_audit_file(
     """
     counter = OmissionCounter(commander_turn_limit=commander_turn_limit)
     stored_summary: dict[str, object] | None = None
-    saw_header = False
+    seat_count: int | None = None
     try:
         for entry in read_audit_entries(path):
             kind = entry.get("kind")
             if kind == "header":
-                if entry.get("schema") != AUDIT_SCHEMA:
+                header = entry.get("header")
+                if (
+                    seat_count is not None
+                    or entry.get("schema") != AUDIT_SCHEMA
+                    or not isinstance(header, Mapping)
+                ):
                     return None
-                saw_header = True
+                seat_count, _ = audit_seat_layout(header.get("seats"))
             elif kind == "decision":
+                seat = entry.get("seat")
+                if seat_count is None or type(seat) is not int or not 0 <= seat < seat_count:
+                    return None
                 response = entry.get("response")
                 if isinstance(response, Mapping):
                     counter.observe(entry, response)
@@ -657,10 +691,22 @@ def summarize_audit_file(
                     and type(raw_om.get("commander_turn_limit")) is int
                     and raw_om.get("commander_turn_limit") == commander_turn_limit
                 ):
+                    rows = raw_om.get("by_seat")
+                    if (
+                        seat_count is None
+                        or not isinstance(rows, list)
+                        or any(
+                            not isinstance(row, Mapping)
+                            or type(row.get("seat")) is not int
+                            or not 1 <= row["seat"] <= seat_count
+                            for row in rows
+                        )
+                    ):
+                        return None
                     stored_summary = raw_om
     except (OSError, ValueError, EOFError):
         return None
-    if not saw_header:
+    if seat_count is None:
         return None
     return stored_summary if stored_summary is not None else counter.summary()
 
