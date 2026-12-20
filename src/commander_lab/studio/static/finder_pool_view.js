@@ -98,8 +98,15 @@ const StudioFinderPoolView = (() => {
 
   // List/value text: "S* · H 90" for a provisional tier, "H 85*" for provisional H without one.
   // `word` adds the visible "(provisional)" label used in the profile and comparison dialog.
-  function valueText(row, board, word = "") {
-    const suffix = row.provisional === true && word ? ` (${word})` : "";
+  // " (provisional)" for a provisional row; " (provisional: scaling only)" when only the 4-8P scaling
+  // is provisional and the H is an older working judgment. Empty without a word or provisional row.
+  function provisionalSuffix(row, word = "", scalingWord = "") {
+    if (row.provisional !== true || !word) return "";
+    return row.provisional_scaling_only === true && scalingWord ? ` (${scalingWord})` : ` (${word})`;
+  }
+
+  function valueText(row, board, word = "", scalingWord = "") {
+    const suffix = provisionalSuffix(row, word, scalingWord);
     if (row.tier) return `${row.tier} · H ${row.h}`;
     const prov = displayTier(row, board);
     if (prov) return `${prov}* · H ${row.h}${suffix}`;
@@ -163,11 +170,18 @@ const StudioFinderPoolView = (() => {
       )) {
         throw Error("tier_leak: provisional tier conflicts with flag, lane, scaling, or H");
       }
+      const scalingOnly = row.provisional_scaling_only === true;
+      if (scalingOnly && (
+        !provisionalOn || row.provisional !== true || isLand || row.status === "hold" || serverTier !== null
+      )) {
+        throw Error("tier_leak: scaling-only marker conflicts with lane, row type, or tier");
+      }
       return {
         ...row,
         id: row.oracle_id,
         tier: serverTier,
         provisional: row.provisional === true,
+        provisional_scaling_only: scalingOnly,
         tier_provisional: serverProvisionalTier,
         h_base: row.h_base === undefined ? row.h : row.h_base,
         scaling_delta: row.scaling_delta === undefined ? (players === ANCHOR_PLAYERS ? 0 : null) : row.scaling_delta,
@@ -208,6 +222,9 @@ const StudioFinderPoolView = (() => {
       live_sf_tiers_enabled: liveSf,
       provisional_sf_tiers_enabled: provisionalOn,
       provisional_row_count: Number.isInteger(raw.provisional_row_count) ? raw.provisional_row_count : 0,
+      provisional_scaling_only_count: Number.isInteger(raw.provisional_scaling_only_count)
+        ? raw.provisional_scaling_only_count
+        : 0,
       h_determines_tier_alone: true,
       separate_signals: Array.isArray(raw.separate_signals)
         ? raw.separate_signals
@@ -360,6 +377,7 @@ const StudioFinderPoolView = (() => {
     provisionalTiersActive,
     displayTier,
     valueText,
+    provisionalSuffix,
     validateContext,
     projectPoolBoard,
     filterRows,

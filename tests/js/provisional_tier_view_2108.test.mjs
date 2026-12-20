@@ -177,3 +177,60 @@ test("deck builder summary marks provisional H and carries no tier", () => {
   assert.match(get.ratingMark(provisional).kids[0], /\(provisional\)/);
   assert.doesNotMatch(get.ratingMark(qualified).kids[0], /provisional/);
 });
+
+// ---- Scaling supplement (#2108): older working H, provisional 4-8P scaling only.
+const scalingRow = (oracle_id, name, over = {}) =>
+  row(oracle_id, name, {provisional_scaling_only: true, status: "reviewed", scaling_delta: -10, ...over});
+
+test("scaling-only rows are carried, labelled as scaling only and never get a qualified tier", () => {
+  const board = project([scalingRow("a", "Alpha", {h: 75, h_base: 85}), row("b", "Beta")]);
+  const [a, b] = board.rows;
+  assert.equal(a.provisional_scaling_only, true);
+  assert.equal(b.provisional_scaling_only, false);
+  assert.equal(a.tier, null);
+  assert.equal(a.tier_provisional, "A");
+  assert.equal(P.provisionalSuffix(a, "provisional", "provisional: scaling only"), " (provisional: scaling only)");
+  assert.equal(P.provisionalSuffix(b, "provisional", "provisional: scaling only"), " (provisional)");
+  assert.equal(P.provisionalSuffix(b, "", "provisional: scaling only"), "");
+  assert.equal(P.valueText(a, board, "provisional", "provisional: scaling only"), "A* · H 75 (provisional: scaling only)");
+  assert.equal(P.valueText(b, board, "provisional", "provisional: scaling only"), "A* · H 80 (provisional)");
+  const plain = {...row("c", "Gamma", {provisional: false, tier_provisional: null, h: 60, h_base: 60})};
+  assert.equal(P.provisionalSuffix(plain, "provisional", "provisional: scaling only"), "");
+});
+
+test("a scaling-only marker without the provisional lane, or on a land or hold row, is a tier_leak", () => {
+  assert.throws(() => project([scalingRow("a", "Alpha", {provisional: false, tier_provisional: null})]), /tier_leak/);
+  assert.throws(() => project([scalingRow("a", "Alpha", {land: true, tier_provisional: null})]), /tier_leak/);
+  assert.throws(
+    () => project([scalingRow("a", "Alpha", {status: "hold", h: null, h_base: null, tier_provisional: null})]),
+    /tier_leak/
+  );
+  const noLane = payload([scalingRow("a", "Alpha", {tier_provisional: null})], {provisional_sf_tiers_enabled: false});
+  assert.throws(() => P.projectPoolBoard(noLane, "chulane", 6), /tier_leak/);
+  assert.throws(() => project([scalingRow("a", "Alpha", {tier: "A"})]), /tier_leak/);
+  assert.throws(() => project([scalingRow("a", "Alpha", {tier_provisional: "S"})]), /tier_leak/);
+  assert.equal(project([scalingRow("a", "Alpha", {provisional_scaling_only: "yes"})]).rows[0].provisional_scaling_only, false);
+});
+
+test("Finder page and deck builder word the scaling-only label", () => {
+  assert.match(pageSource, /provisional: scaling only/);
+  assert.match(pageSource, /vorläufig: nur Skalierung/);
+  assert.match(pageSource, /provisional_scaling_only === true/);
+  assert.match(appSource, /rating_provisional_scaling_only === true/);
+  assert.match(appSource, /\(provisional: scaling only\)/);
+  assert.match(appSource, /\(vorläufig: nur Skalierung\)/);
+
+  const only = {card_id: "s", rating_h: 85, rating_scaling_delta: -10, rating_provisional: true, rating_provisional_scaling_only: true};
+  const full = {card_id: "p", rating_h: 90, rating_scaling_delta: 10, rating_provisional: true};
+  const state = {ratingPlayers: 4, confirmedRatingPlayers: 4, byId: new Map([["s", only], ["p", full]])};
+  const start = appSource.indexOf("function ratingForCard(");
+  const end = appSource.indexOf("function tierMark(", start);
+  const get = runInNewContext(
+    appSource.slice(start, end) + "\n({ratingSummaryText, ratingMark})",
+    {state, buildCopy: text => text, h: (tag, props, ...kids) => ({tag, props, kids})}
+  );
+  assert.match(get.ratingSummaryText(only), /85 \(4P Δ−10\) \(provisional: scaling only\)/);
+  assert.match(get.ratingMark(only).kids[0], /\(provisional: scaling only\)/);
+  assert.match(get.ratingSummaryText(full), /\(provisional\)/);
+  assert.doesNotMatch(get.ratingSummaryText(full), /scaling only/);
+});
