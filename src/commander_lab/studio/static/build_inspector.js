@@ -44,10 +44,18 @@
 
   function restoreOrigin() {
     const original = origin?.control;
+    if (focusable(original)) {
+      original.focus({ preventScroll: true });
+      return;
+    }
     const updated = origin && [...origin.region.querySelectorAll(triggers)].find(control =>
       control.tabIndex >= 0 && focusable(control) &&
       (control.dataset.inspectorId || control.closest("[data-card-id]")?.dataset.cardId) === origin.cardId);
-    const target = [original, updated, $("q"), $("filter-toggle"), $("branch-select")]
+    const card = origin && state.byId.get(origin.cardId);
+    const unique = card && [...state.byId.values()].filter(entry => entry.name === card.name).length === 1;
+    const named = unique ? [...origin.region.querySelectorAll(".inspector-name")].filter(button =>
+      button.firstChild?.textContent?.replace(/^★ /, "").trim() === card.name) : [];
+    const target = [updated, named.length === 1 ? named[0] : null, $("q"), $("filter-toggle"), $("branch-select")]
       .find(focusable);
     target?.focus({ preventScroll: true });
   }
@@ -189,7 +197,7 @@
     if (event.type === "keydown" && (!target.matches(".stack-card") || !["Enter", " "].includes(event.key))) return;
     const control = target.closest(".tile")?.querySelector(".tile-name")
       || target.querySelector(".inspector-name") || target;
-    const trigger = { control, region: target.closest("#pool-body, #deck-body") };
+    const trigger = { event, control, region: target.closest("#pool-body, #deck-body") };
     pending = trigger;
     // The existing grid, table and deck handlers supply the exact card in this event.
     // Clear the one-shot handoff even if a disabled or interrupted handler did not run.
@@ -225,8 +233,13 @@
   const observer = new MutationObserver(refresh);
   for (const region of [$("pool-body"), $("deck-body"), $("branch-select")]) observer.observe(region, { childList: true });
   observer.observe($("save-state"), { childList: true, characterData: true, subtree: true });
-  document.querySelector("main").addEventListener("click", captureCardTrigger, true);
-  document.querySelector("main").addEventListener("keydown", captureCardTrigger, true);
+  const workspace = document.querySelector("main");
+  for (const kind of ["click", "keydown"]) {
+    workspace.addEventListener(kind, captureCardTrigger, true);
+    workspace.addEventListener(kind, event => {
+      if (pending?.event === event) pending = null;
+    });
+  }
   wide.addEventListener("change", refresh);
   draw(null);
   refresh();

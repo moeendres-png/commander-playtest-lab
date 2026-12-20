@@ -194,6 +194,6 @@ body.build-studio .inspector-name {
   white-space: inherit;
 }
 
-body.build-studio .tam-finder-shell[data-tam-view="rating-import"] .tam-mana-select {
+body.build-studio .tam-finder-shell:is([data-tam-view="rating-import"], [data-tam-view="provisional"]) .tam-mana-select {
   display: none;
 }
