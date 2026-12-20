@@ -110,7 +110,13 @@ if (typeof document !== "undefined") (() => {
   const button = (label, run, opts = {}) => h("button", {type:"button", onclick: run, ...opts}, label);
   const tag = (text, cls = "dim") => h("span", {class: cls}, text);
   const active = v => String(v);
-  const lookup = {rc2: "RC2", partial1:"Partial V1", partial2:"Partial V2"};
+  const lookup = {rc2: "RC2", partial1:"Partial V1", partial2:"Partial V2", provisional: t("Provisional", "Vorläufig")};
+  const PROVISIONAL_BANNER = "Vorläufig / Provisional working rating - not qualified";
+  const provisionalWord = t("provisional", "vorläufig");
+  // Provisional S-F labels exist only while no qualified gate is live; never the qualified tier.
+  const provisionalOn = () => Boolean(P && P.provisionalTiersActive(poolData));
+  const tierOf = row => (P ? P.displayTier(row, poolData) : row.tier) || null;
+  const sfStripOn = () => Boolean(poolData?.live_sf_tiers_enabled) || provisionalOn();
   const labels = {
     reviewed: t("Reviewed", "Gegengeprüft"), single: t("Single reading", "Einzelwert"),
     hold: "HOLD", unrated: t("Not assessed", "Ohne Bewertung"),
@@ -216,6 +222,9 @@ if (typeof document !== "undefined") (() => {
       ? (poolData?.release_gate?.land_sf_tiers_enabled === false
         ? t("Option L3 · S–F only for qualified nonlands, lands HOLD", "Option L3 · S–F nur für qualifizierte Nichtländer, Länder HOLD")
         : t("S–F tier list active (H only)", "S–F-Tierlist aktiv (nur H)"))
+      : provisionalOn()
+        ? t("Provisional working H · 6P anchor + 4–8P scaling · provisional S–F* (not qualified)",
+            "Vorläufiger Arbeitswert H · 6P-Anker + 4–8P-Skalierung · vorläufige S–F* (nicht qualifiziert)")
       : t("Working H · 6P anchor + 4–8P scaling (no bracket scoring), S–F locked",
           "Arbeitswert H · 6P-Anker + 4–8P-Skalierung (ohne Bracket-Abzug), S–F gesperrt");
     by("context-badge").textContent = `${players} ${t("players", "Spieler")} · ${statusText}`;
@@ -231,7 +240,14 @@ if (typeof document !== "undefined") (() => {
     const items = Object.entries(gate.gates || {}).map(([name, info]) =>
       h("li", {}, h("strong", {}, name), `: ${info.status}` + (info.detail ? ` — ${info.detail}` : ""))
     );
-    el.replaceChildren(
+    el.replaceChildren(...[
+      provisionalOn()
+        ? h("div", {class: "gate-banner-head provisional-banner", role: "note"},
+            h("strong", {}, PROVISIONAL_BANNER),
+            " ",
+            tag(t("S–F* labels come from the working H alone and are not a qualified tier list. * = provisional.",
+              "S–F*-Stufen beruhen allein auf dem Arbeitswert H und sind keine qualifizierte Tierlist. * = vorläufig.")))
+        : null,
       h("div", {class: "gate-banner-head"},
         h("span", {},
           h("span", {class: "gate-pill"},
@@ -250,7 +266,7 @@ if (typeof document !== "undefined") (() => {
           h("ul", {class: "gate-list"}, ...items)
         )
       )
-    );
+    ].filter(Boolean));
   }
 
   function renderMetrics() {
@@ -317,7 +333,7 @@ if (typeof document !== "undefined") (() => {
     by("notice").textContent = note.join(" ");
     by("role-info").hidden = by("lane").value === "all" || panel;
     by("band-strip").hidden = by("lane").hidden = by("pool-filter").hidden = by("scaling-filter").hidden = by("sort-mode").hidden = panel;
-    by("sf-strip").hidden = panel || !poolData?.live_sf_tiers_enabled;
+    by("sf-strip").hidden = panel || !sfStripOn();
 
     const stages = panel
       ? ["observed", "disputed"]
@@ -339,17 +355,19 @@ if (typeof document !== "undefined") (() => {
 
   function renderSfStrip(rows) {
     const strip = by("sf-strip");
-    if (!poolData?.live_sf_tiers_enabled || set === "panels") {
+    if (!sfStripOn() || set === "panels") {
       strip.hidden = true;
       return;
     }
     strip.hidden = false;
+    const mark = provisionalOn() ? "*" : "";
     const counts = {};
     for (const r of rows) {
-      if (r.tier) counts[r.tier] = (counts[r.tier] || 0) + 1;
+      const tier = tierOf(r);
+      if (tier) counts[tier] = (counts[tier] || 0) + 1;
     }
     strip.replaceChildren(...["all", ...(P ? P.SF_TIERS : ["S","A","B","C","D","F"])].map(k => {
-      const label = k === "all" ? t("All cards", "Alle Karten") : "Tier " + k;
+      const label = k === "all" ? t("All cards", "Alle Karten") : "Tier " + k + mark;
       const n = k === "all" ? rows.length : counts[k] || 0;
       return button([h("strong", {}, label), tag(fmt(n) + (n === 1 ? t(" card"," Karte") : t(" cards"," Karten")))], () => {
         sfTier = k === sfTier ? "all" : k;
@@ -378,6 +396,7 @@ if (typeof document !== "undefined") (() => {
 
   function value(row) {
     if (row.panel) return row.band?.replace("-", "–") || "≠";
+    if (P) return P.valueText(row, poolData);
     if (row.tier) return `${row.tier} · H ${row.h}`;
     if (row.h != null) return "H " + row.h;
     return row.status === "hold" ? "HOLD" : "–";
@@ -495,7 +514,9 @@ if (typeof document !== "undefined") (() => {
       h("h3", {}, row.name),
       tag([row.facts?.mana, row.facts?.type || row.type_line, ...(row.facts?.keywords || [])].filter(Boolean).join(" · ")),
       h("div", {class: "title-line"},
-        tag((panel && row.band ? t("Observed H range ", "Beobachteter H-Bereich ") : "") + value(row), "working-value"),
+        tag((panel && row.band ? t("Observed H range ", "Beobachteter H-Bereich ") : "") + value(row) +
+          (!panel && row.provisional === true && row.h != null ? ` (${provisionalWord})` : ""), "working-value"),
+        row.provisional === true ? tag(PROVISIONAL_BANNER, "warn-tag") : null,
         baseTag,
         scalingBadge(row),
         tag(labels[row.status] || row.status, "status-tag"),
@@ -577,13 +598,14 @@ if (typeof document !== "undefined") (() => {
         players,
         includeHidden,
         releaseGate: poolData.release_gate,
+        provisionalTiers: provisionalOn(),
       };
       filteredNoBand = P
         ? P.filterRows(baseRows, {...commonOpts, band: "all", tier: "all"})
         : A.filter(baseRows, commonOpts.query, commonOpts.lane, commonOpts.stage, "all");
       visible = filteredNoBand.filter(r =>
         (band === "all" || A.range(r) === band) &&
-        (sfTier === "all" || r.tier === sfTier)
+        (sfTier === "all" || tierOf(r) === sfTier)
       );
     }
 

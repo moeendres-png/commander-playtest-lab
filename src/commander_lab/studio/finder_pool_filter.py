@@ -22,7 +22,7 @@ from collections.abc import Mapping, Sequence
 from contextlib import closing
 from pathlib import Path
 
-from . import card_assessments, player_scaling, rating_release_gate
+from . import card_assessments, player_scaling, provisional_ratings, rating_release_gate
 from . import curated_snapshot as source
 from .finder_pool_core import (
     COMMANDER_IDENTITIES,
@@ -136,6 +136,48 @@ def _load_working_scores(
     return scores
 
 
+def _provisional_score(row: Mapping[str, object]) -> dict[str, object]:
+    """Working-score shape for a verified provisional row; never a tier, never qualified."""
+    return {
+        "oracle_id": row["oracle_id"],
+        "name": row["name"],
+        "land": False,
+        "role": row["role"],
+        "reason": row["reason"],
+        "limit": row["limit"],
+        "h_base": row["h_base"],
+        "h": row["h_base"],
+        "player_scaling": row["player_scaling"],
+        "tier": None,
+        "status": "hold" if row["status"] == provisional_ratings.STATUS_HOLD else "single",
+        "version": provisional_ratings.PROVISIONAL_VERSION,
+        "source": provisional_ratings.PROVISIONAL_SOURCE,
+        "provisional": True,
+    }
+
+
+def _add_provisional_scores(
+    scores: dict[str, dict[str, object]], data_path: Path, deck: str
+) -> int:
+    """Add provisional rows only for cards without any existing working score."""
+    loaded = provisional_ratings.load_provisional_ratings(data_path, deck)
+    if not loaded:
+        return 0
+    added = 0
+    for oid, row in loaded.items():
+        if row["land"] is True or oid in scores:
+            continue
+        if deck == "chulane" and oid == rating_release_gate.CARPET_OF_FLOWERS_OID:
+            continue
+        scores[oid] = _provisional_score(row)
+        added += 1
+    return added
+
+
+def _is_provisional(score_row: Mapping[str, object] | None) -> bool:
+    return score_row is not None and score_row.get("provisional") is True
+
+
 def _resolve_row_scaling(
     *,
     name: str,
@@ -247,7 +289,16 @@ def _resolve_release_gate_and_scores(
             continue
         scores[oid] = row
         qualified_oids.add(oid)
-    if gate["live_sf_tiers_enabled"] is not True:
+    provisional_added = 0
+    blocking = gate.get("blocking_gates")
+    integrity_failed = isinstance(blocking, list) and "qualified_dataset_integrity" in blocking
+    if gate["live_sf_tiers_enabled"] is not True and not integrity_failed:
+        # Separate lane: no qualified data is live, so owner-local provisional judgments may
+        # fill cards that have no working score. They never replace one and never get a tier.
+        provisional_added = _add_provisional_scores(scores, data_path, deck)
+    if provisional_added:
+        context_status = "provisional_working_sf"
+    elif gate["live_sf_tiers_enabled"] is not True:
         context_status = "working_evidence_6p_anchor_4_8p_scaling"
     elif gate["land_sf_tiers_enabled"] is not True:
         context_status = "qualified_nonland_l3_land_hold"
@@ -291,6 +342,27 @@ def _row_tier(
         return None
     tier = rating_release_gate.h_to_sf_tier(h)
     return tier if tier == ratings.get("tier") else None
+
+
+def _row_tier_provisional(
+    enabled: bool,
+    provisional: bool,
+    is_land: bool,
+    rating_status: str,
+    h: int | None,
+    delta: int | None,
+) -> str | None:
+    """Provisional S-F label from the H band alone; separate from the qualified ``tier``."""
+    if (
+        not enabled
+        or not provisional
+        or is_land
+        or rating_status == "hold"
+        or h is None
+        or delta is None
+    ):
+        return None
+    return rating_release_gate.h_to_sf_tier(h)
 
 
 def finder_pool_board(
@@ -354,6 +426,11 @@ def finder_pool_board(
                 "land": "land" in tl.split("//", 1)[0].casefold(),
             }
 
+    provisional_enabled = (
+        release_gate["live_sf_tiers_enabled"] is not True
+        and context_status == "provisional_working_sf"
+    )
+    provisional_row_count = 0
     all_oids = set(store_classified) | set(scores)
     all_rows: list[dict[str, object]] = []
     status_counts: Counter[str] = Counter()
@@ -370,6 +447,8 @@ def finder_pool_board(
         if not name:
             continue
         is_land = bool(card_row["land"] if card_row else score_row and score_row.get("land"))
+        if is_land and _is_provisional(score_row):
+            score_row = None  # the provisional lane never rates lands, whatever the file says
         pool_status = str((card_row and card_row["pool_status"]) or POOL_STATUS_UNCLASSIFIED)
         rating_status = str((score_row and score_row["status"]) or "unrated")
         raw_h_base = (
@@ -379,9 +458,11 @@ def finder_pool_board(
         )
         h_base: int | None = _as_opt_int(raw_h_base)
 
-        if _requires_carpet_hold(deck, oid, release_gate, qualified_oids):
+        carpet_hold = _requires_carpet_hold(deck, oid, release_gate, qualified_oids)
+        if carpet_hold:
             h_base = None
             rating_status = "hold"
+        is_provisional = _is_provisional(score_row) and not carpet_hold
 
         scaling_obj, scaling_delta, board_h, scaling_status, scaling_affected = (
             _resolve_row_scaling(
@@ -400,6 +481,11 @@ def finder_pool_board(
         tier_val = _row_tier(
             release_gate, oid in qualified_oids, is_land, score_row, board_h, scaling_delta
         )
+        tier_prov = _row_tier_provisional(
+            provisional_enabled, is_provisional, is_land, rating_status, board_h, scaling_delta
+        )
+        if is_provisional:
+            provisional_row_count += 1
 
         status_counts[pool_status] += 1
         rating_counts[rating_status] += 1
@@ -435,6 +521,8 @@ def finder_pool_board(
             "scaling_affected": scaling_affected,
             "player_scaling": scaling_obj,
             "tier": tier_val,
+            "provisional": is_provisional,
+            "tier_provisional": tier_prov,
             "role": str((score_row and score_row.get("role")) or ""),
             "reason": str((score_row and score_row.get("reason")) or ""),
             "limit": score_row.get("limit") if score_row else None,
@@ -452,6 +540,10 @@ def finder_pool_board(
         else [r for r in all_rows if r["pool_status"] != POOL_STATUS_OVER_BUDGET_HIDDEN]
     )
     hidden_count = sum(1 for r in all_rows if r["pool_status"] == POOL_STATUS_OVER_BUDGET_HIDDEN)
+    if provisional_enabled and provisional_row_count == 0:
+        # Every provisional row was displaced (for example by the store's land type).
+        provisional_enabled = False
+        context_status = "working_evidence_6p_anchor_4_8p_scaling"
 
     return {
         "schema": "cpl.finder_pool_board.v2",
@@ -468,6 +560,8 @@ def finder_pool_board(
         "context_status": context_status,
         "no_cross_context_transfer": False,
         "evidence_only": release_gate["evidence_only"],
+        "provisional_sf_tiers_enabled": provisional_enabled,
+        "provisional_row_count": provisional_row_count,
         "h_determines_tier_alone": True,
         "separate_signals": ["deck_fit", "usage", "budget", "ownership", "simulation"],
         "release_gate": release_gate,
@@ -530,6 +624,8 @@ def attach_pool_ratings(
             score_row = scores.get(oid)
             group = card.get("group")
             is_land = group == "Land" if group else bool(score_row and score_row.get("land"))
+            if is_land and _is_provisional(score_row):
+                score_row = None
             rating_status = str((score_row and score_row.get("status")) or "unrated")
             raw_h_base = (
                 (score_row.get("h_base") if "h_base" in score_row else score_row.get("h"))
@@ -537,7 +633,8 @@ def attach_pool_ratings(
                 else None
             )
             h_base = _as_opt_int(raw_h_base)
-            if _requires_carpet_hold(deck, oid, release_gate, qualified_oids):
+            carpet_hold = _requires_carpet_hold(deck, oid, release_gate, qualified_oids)
+            if carpet_hold:
                 h_base = None
                 rating_status = "hold"
 
@@ -562,6 +659,8 @@ def attach_pool_ratings(
             card["rating_scaling_status"] = s_status
             card["rating_scaling_affected"] = s_affected
             card["rating_tier"] = tier_val
+            # Provisional H is a marked working value; it never carries a tier here.
+            card["rating_provisional"] = _is_provisional(score_row) and not carpet_hold
 
     payload["rating_deck"] = deck
     payload["rating_players"] = players
