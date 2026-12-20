@@ -98,22 +98,23 @@ const StudioFinderPoolView = (() => {
       if (!row || typeof row !== "object" || typeof row.oracle_id !== "string" || typeof row.name !== "string") {
         throw Error("row: invalid entry");
       }
-      if (!liveSf && row.tier !== null && row.tier !== undefined) {
-        throw Error("tier_leak: live tier present while release gate is STOP");
-      }
-      if (deck === "chulane" && row.oracle_id === CARPET_OF_FLOWERS_OID && !liveSf) {
+      const fullRelease = liveSf && raw.release_gate.land_sf_tiers_enabled === true;
+      if (deck === "chulane" && row.oracle_id === CARPET_OF_FLOWERS_OID && !fullRelease) {
         if (row.h !== null || row.status !== "hold") {
           throw Error("hold_violation: Carpet of Flowers must stay HOLD");
         }
       }
       const isLand = row.land === true;
-      const computedTier = liveSf && row.status === "reviewed"
-        ? tierFromH(row.h, raw.release_gate, isLand)
-        : null;
+      const serverTier = row.tier ?? null;
+      if (serverTier !== null && (
+        row.status !== "reviewed" || serverTier !== tierFromH(row.h, raw.release_gate, isLand)
+      )) {
+        throw Error("tier_leak: released row tier conflicts with scope, lane, or H");
+      }
       return {
         ...row,
         id: row.oracle_id,
-        tier: computedTier,
+        tier: serverTier,
         h_base: row.h_base === undefined ? row.h : row.h_base,
         scaling_delta: row.scaling_delta === undefined ? (players === ANCHOR_PLAYERS ? 0 : null) : row.scaling_delta,
         scaling_direction: row.scaling_direction || "unassessed",
@@ -200,8 +201,7 @@ const StudioFinderPoolView = (() => {
       if (band !== "all" && hRange(row) !== band) return false;
       if (tier !== "all") {
         if (!liveSf) return false;
-        const rowTier = row.tier || tierFromH(row.h, releaseGate, row.land === true);
-        if (rowTier !== tier) return false;
+        if (row.tier !== tier || row.tier !== tierFromH(row.h, releaseGate, row.land === true)) return false;
       }
       if (term) {
         const hay = [

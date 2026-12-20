@@ -448,6 +448,8 @@ DOCS_SCAN_EXEMPT = {
     "tests/unit/test_card_pool_filter_2108.py",
     "tests/unit/test_qualification_kit_2108.py",
     "tests/unit/test_qualification_readiness_2108.py",
+    # Names the synthetic kit file PROSPECTIVE_PRIVATE.md inside tmp_path; reads no repository documents.
+    "tests/unit/test_qualification_prospective_2108.py",
 }
 _DOCS_REFERENCE = re.compile(
     r"^(?:docs|\.claude)$|docs/|\.md$|README|AGENTS|CLAUDE|CHANGELOG|\.claude/"

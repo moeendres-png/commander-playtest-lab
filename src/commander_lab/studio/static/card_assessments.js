@@ -203,7 +203,6 @@ if (typeof document !== "undefined") (() => {
         () => {
           if (players === s) return;
           players = s;
-          compareIds = [];
           void load();
         },
         {
@@ -215,7 +214,7 @@ if (typeof document !== "undefined") (() => {
     ));
     const statusText = poolData?.live_sf_tiers_enabled
       ? (poolData?.release_gate?.land_sf_tiers_enabled === false
-        ? t("Option L3 · Nonlands S–F active, lands HOLD", "Option L3 · Nichtländer S–F aktiv, Länder HOLD")
+        ? t("Option L3 · S–F only for qualified nonlands, lands HOLD", "Option L3 · S–F nur für qualifizierte Nichtländer, Länder HOLD")
         : t("S–F tier list active (H only)", "S–F-Tierlist aktiv (nur H)"))
       : t("Working H · 6P anchor + 4–8P scaling (no bracket scoring), S–F locked",
           "Arbeitswert H · 6P-Anker + 4–8P-Skalierung (ohne Bracket-Abzug), S–F gesperrt");
@@ -237,14 +236,14 @@ if (typeof document !== "undefined") (() => {
         h("span", {},
           h("span", {class: "gate-pill"},
             landHoldL3
-              ? t("Qualification L3 · Nonland S–F active, Lands HOLD", "Qualifikation L3 · Nichtländer S–F aktiv, Länder HOLD")
+              ? t("Qualification L3 · S–F only for qualified nonlands, lands HOLD", "Qualifikation L3 · S–F nur für qualifizierte Nichtländer, Länder HOLD")
               : pass
                 ? t("Qualification PASS · Live S–F enabled", "Qualifikation PASS · S–F-Tierlist aktiv")
                 : t("Qualification STOP · S–F tier list locked", "Qualifikation STOP · S–F-Tierlist gesperrt")
           ),
           " ",
-          tag(t("H(players) alone determines S–F (Deck-Fit, usage, budget, ownership and simulation stay separate; no bracket scoring).",
-            "H(Spielerzahl) allein bestimmt S–F (Deck-Fit, Nutzung, Budget, Besitz und Simulation bleiben getrennt; kein Bracket-Scoring)."))
+          tag(t("For qualified rows only, H(players) determines S–F. Deck-Fit, usage, budget, ownership and simulation stay separate.",
+            "Nur für qualifizierte Zeilen bestimmt H(Spielerzahl) die S–F-Stufe. Deck-Fit, Nutzung, Budget, Besitz und Simulation bleiben getrennt."))
         ),
         h("details", {},
           h("summary", {}, t("Qualification gates & blocking reasons", "Qualifikationsgates & Blocker anzeigen")),
@@ -350,7 +349,7 @@ if (typeof document !== "undefined") (() => {
       if (r.tier) counts[r.tier] = (counts[r.tier] || 0) + 1;
     }
     strip.replaceChildren(...["all", ...(P ? P.SF_TIERS : ["S","A","B","C","D","F"])].map(k => {
-      const label = k === "all" ? t("All tiers", "Alle Stufen") : "Tier " + k;
+      const label = k === "all" ? t("All cards", "Alle Karten") : "Tier " + k;
       const n = k === "all" ? rows.length : counts[k] || 0;
       return button([h("strong", {}, label), tag(fmt(n) + (n === 1 ? t(" card"," Karte") : t(" cards"," Karten")))], () => {
         sfTier = k === sfTier ? "all" : k;
@@ -685,20 +684,28 @@ if (typeof document !== "undefined") (() => {
       const rawPool = await poolResp.json();
       const loaded = P ? P.projectPoolBoard(rawPool, deck, players) : rawPool;
       if (request !== loadId) return;
-      poolData = loaded;
 
-      legacyPanels = [];
+      let loadedPanels = [];
       if (deck === "tam") {
         try {
           const legResp = await fetch("/api/card-assessments/tam", {cache: "no-store"});
           if (legResp.ok) {
             const leg = A.project(await legResp.json(), "tam");
-            legacyPanels = leg.panels || [];
+            loadedPanels = leg.panels || [];
           }
         } catch {
-          legacyPanels = [];
+          // Historical diagnostics are optional; the current pool is authoritative.
         }
       }
+      if (request !== loadId) return;
+      poolData = loaded;
+      legacyPanels = loadedPanels;
+      // Keep compared cards across player counts, but stop counting cards hidden or
+      // removed by the current confirmed pool. Current rows alone carry H and tier.
+      const currentIds = new Set((loaded.rows || [])
+        .filter(row => includeHidden || row.pool_status !== "over_budget_hidden")
+        .map(row => row.oracle_id));
+      compareIds = compareIds.filter(id => currentIds.has(id));
 
       renderContextControls();
       renderGateBanner();

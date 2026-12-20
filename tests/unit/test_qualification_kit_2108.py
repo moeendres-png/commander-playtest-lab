@@ -291,6 +291,27 @@ def test_build_kit_blind_hygiene_disjointness_and_prompts(tmp_path: Path) -> Non
         assert "bracket" not in row
         assert row["name"] != "Carpet of Flowers"
 
+    # Only the two materially revised L4 cases rotate their aliases.
+    revised = {"SYN-L4-08-R2", "SYN-L4-22-R2"}
+    l4_records = [r for r in sealed["records"] if r["track"] == "track2_l4"]
+    assert {r["synthetic_id"] for r in l4_records if r["synthetic_id"].endswith("-R2")} == revised
+    for prefix, family, suffix in (("ra-l4", "A", "a"), ("rb-l4", "B", "b")):
+        packet = kit_dir / f"rater_{suffix}_land_l4_packet.jsonl"
+        l4_rows = {r["alias_id"]: r for r in qk._iter_jsonl_strict(packet)}
+        for rec in l4_records:
+            sid = rec["synthetic_id"]
+            alias = rec[f"alias_{suffix}"]
+            former = qk._make_alias(prefix, family, sid.removesuffix("-R2"), sealed["seed"])
+            assert (alias != former) == (sid in revised)
+            if sid in revised:
+                assert former not in l4_rows
+        by_name = {r["name"]: r["oracle_text"] for r in l4_rows.values()}
+        assert "you have begun your third turn" in by_name["Amber Silt Terraces"]
+        assert (
+            "an opponent attacks one or more of your opponents with two or more creatures"
+            in by_name["Tablewatch Citadel"]
+        )
+
     # Prompt and runbook hygiene check
     for fname in (
         "ANLEITUNG_EXTERNE_SITZUNGEN_20261217.md",
@@ -881,6 +902,87 @@ def test_adjudicate_rejects_incomplete_panels_and_enforces_l2_neutral_and_custod
             deck="tam",
         )
 
+    # An intact but superseded L4 kit cannot qualify the revised scenarios.
+    def restore_old_l4_id(sealed_kit: dict[str, Any]) -> None:
+        for record in sealed_kit["records"]:
+            if record.get("synthetic_id") == "SYN-L4-08-R2":
+                record["synthetic_id"] = "SYN-L4-08"
+
+    old_l4_kit = _copy_and_reseal_kit(kit_dir, tmp_path / "old_l4_kit", restore_old_l4_id)
+    with pytest.raises(ValueError, match="L4 scenario revisions do not match"):
+        qk.adjudicate(
+            kit_dir=old_l4_kit,
+            rater_a_responses=a_nl,
+            rater_b_responses=b_nl,
+            l2_a_responses=l2_a,
+            l2_b_responses=l2_b,
+            l4_a_responses=l4_a,
+            l4_b_responses=l4_b,
+            holdout_a_responses=ho_a,
+            holdout_b_responses=ho_b,
+            custodian_attestation=att_path,
+            out_receipt=resp_dir / "fail_old_l4.json",
+            deck="tam",
+        )
+    assert not (resp_dir / "fail_old_l4.json").exists()
+
+    # Valid checksums alone cannot qualify stale text relabelled with revised aliases.
+    stale_path = tmp_path / "resealed_stale_l4"
+    l4_filename = "rater_b_land_l4_packet.jsonl"
+
+    def reseal_stale_l4_text(sealed_kit: dict[str, Any]) -> None:
+        packet = stale_path / l4_filename
+        rows = list(qk._iter_jsonl_strict(packet))
+        for row in rows:
+            if row["name"] == "Amber Silt Terraces":
+                row["oracle_text"] = (
+                    "This land enters tapped unless it is turn three or later.\n{T}: Add {R} or {G}."
+                )
+        _write_jsonl(packet, rows)
+        sealed_kit["packet_hashes"][l4_filename] = qk._sha256_file(packet)
+
+    stale_kit = _copy_and_reseal_kit(kit_dir, stale_path, reseal_stale_l4_text)
+    stale_snapshot = qk._verify_kit_snapshot(stale_kit)
+    stale_seal = stale_snapshot.sealed
+    stale_l4 = [r for r in stale_seal["records"] if r["track"] == "track2_l4"]
+    with pytest.raises(ValueError, match="L4 revision packet differs from canonical rules"):
+        qk._verify_l4_revision(stale_seal, stale_l4, stale_snapshot.packets)
+
+    # Replacing a revised alias by a deterministic pre-revision alias also stops.
+    for record in stale_l4:
+        if record["synthetic_id"] == "SYN-L4-08-R2":
+            record["alias_b"] = qk._make_alias("rb-l4", "B", "SYN-L4-08", stale_seal["seed"])
+    with pytest.raises(ValueError, match="L4 sealed aliases or scenario metadata do not match"):
+        qk._verify_l4_revision(stale_seal, stale_l4, stale_snapshot.packets)
+
+    # A genuine semantic HOLD still stops the entire corrected L4 kit.
+    revised_alias = next(
+        r["alias_b"] for r in sealed["records"] if r.get("synthetic_id") == "SYN-L4-08-R2"
+    )
+    hold_rows = list(qk._iter_jsonl_strict(l4_b))
+    for row in hold_rows:
+        if row["alias_id"] == revised_alias:
+            row.update(status="hold", h_base=None, semantics_ok=False)
+    hold_l4 = resp_dir / "l4_semantic_hold.jsonl"
+    hold_out = resp_dir / "fail_l4_semantic_hold.json"
+    _write_jsonl(hold_l4, hold_rows)
+    with pytest.raises(ValueError, match="semantics_ok must be True in track2_l4_rater_b"):
+        qk.adjudicate(
+            kit_dir=kit_dir,
+            rater_a_responses=a_nl,
+            rater_b_responses=b_nl,
+            l2_a_responses=l2_a,
+            l2_b_responses=l2_b,
+            l4_a_responses=l4_a,
+            l4_b_responses=hold_l4,
+            holdout_a_responses=ho_a,
+            holdout_b_responses=ho_b,
+            custodian_attestation=att_path,
+            out_receipt=hold_out,
+            deck="tam",
+        )
+    assert not hold_out.exists()
+
     trunc_l4_kit = _copy_and_reseal_kit(
         kit_dir,
         tmp_path / "trunc_l4_kit",
@@ -1357,7 +1459,7 @@ def test_repaired_synthetic_l2_l4_wording_in_specs_and_packets(tmp_path: Path) -
 
     l4_packets = list(qk._iter_jsonl_strict(kit_dir / "rater_b_land_l4_packet.jsonl"))
     by_name = {row["name"]: row["oracle_text"] for row in l4_packets}
-    assert "during your first and second turns of the game" in by_name["Amber Silt Terraces"]
+    assert "you have begun your third turn" in by_name["Amber Silt Terraces"]
     assert "turn three or later" not in by_name["Amber Silt Terraces"]
     assert (
         "Whenever an opponent attacks one or more of your opponents with two or more creatures"

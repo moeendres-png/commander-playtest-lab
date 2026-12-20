@@ -61,6 +61,7 @@ __all__ = [
     "attach_pool_ratings",
     "budget_cap_cents",
     "classify_store_pool",
+    "evaluate_studio_release",
     "finder_pool_board",
     "has_deck_front",
     "load_local_pool_overlay",
@@ -154,7 +155,7 @@ def _resolve_row_scaling(
             if qualified_mode
             else str(scaling_obj.get("confidence") or "working_single")
         )
-    else:
+    elif not qualified_mode:
         companion = player_scaling.companion_scaling_for_name(name)
         if companion is not None:
             scaling_obj = companion
@@ -205,49 +206,91 @@ def _fail_closed_missing_dataset_gate(release_gate: dict[str, object]) -> dict[s
     return downgraded
 
 
+def evaluate_studio_release(
+    data_path: Path, deck: str, players: int
+) -> tuple[dict[str, object], dict[str, dict[str, object]]]:
+    """Pair the Studio tier gate with the exact installed receipt and verified rows."""
+    gate = rating_release_gate.evaluate_release_gate(deck, players, data_folder=data_path)
+    if gate["live_sf_tiers_enabled"] is not True:
+        return gate, {}
+    pin = gate.get("receipt_sha256")
+    scores = (
+        rating_release_gate.load_qualified_ratings(
+            data_path, deck, players, expected_receipt_sha256=pin
+        )
+        if isinstance(pin, str)
+        else None
+    )
+    if scores is None:
+        return _fail_closed_missing_dataset_gate(gate), {}
+    return gate, scores
+
+
 def _resolve_release_gate_and_scores(
     data_path: Path,
     deck: str,
     players: int,
     overlay_records: dict[str, dict[str, object]],
     studio: Path,
-) -> tuple[dict[str, object], dict[str, dict[str, object]], bool, bool, bool, bool, str]:
-    """Resolve release gate, qualified-or-working scores, and fail-closed S-F flags."""
-    release_gate = rating_release_gate.evaluate_release_gate(deck, players, data_folder=data_path)
-    live_sf = bool(release_gate["live_sf_tiers_enabled"])
-    nonland_sf = bool(release_gate.get("nonland_sf_tiers_enabled", live_sf))
-    land_sf = bool(release_gate.get("land_sf_tiers_enabled", live_sf))
-
-    qualified_scores = (
-        rating_release_gate.load_qualified_ratings(data_path, deck, players) if live_sf else None
-    )
-    if live_sf and qualified_scores is None:
-        release_gate = _fail_closed_missing_dataset_gate(release_gate)
-        live_sf = False
-        nonland_sf = False
-        land_sf = False
-
-    qualified_mode = qualified_scores is not None
-    if qualified_scores is not None:
-        scores = qualified_scores
-        context_status = (
-            "qualified_nonland_l3_land_hold"
-            if (nonland_sf and not land_sf)
-            else "qualified_live_sf"
-        )
-    else:
-        scores = _load_working_scores(deck, overlay_records, studio)
+) -> tuple[dict[str, object], dict[str, dict[str, object]], set[str], str]:
+    """Preserve working judgments and layer only in-scope qualified data over them."""
+    gate, imported = evaluate_studio_release(data_path, deck, players)
+    scores = _load_working_scores(deck, overlay_records, studio)
+    qualified_oids: set[str] = set()
+    for oid, row in imported.items():
+        flag = "land_sf_tiers_enabled" if row["land"] else "nonland_sf_tiers_enabled"
+        if gate[flag] is not True:
+            continue
+        # A HOLD from the qualification panel is not a new qualified judgment;
+        # retain valid working evidence for this card (without granting a tier).
+        if row["status"] == "hold" and oid in scores:
+            continue
+        scores[oid] = row
+        qualified_oids.add(oid)
+    if gate["live_sf_tiers_enabled"] is not True:
         context_status = "working_evidence_6p_anchor_4_8p_scaling"
+    elif gate["land_sf_tiers_enabled"] is not True:
+        context_status = "qualified_nonland_l3_land_hold"
+    else:
+        context_status = "qualified_live_sf"
+    return gate, scores, qualified_oids, context_status
 
+
+def _requires_carpet_hold(
+    deck: str, oid: str, gate: Mapping[str, object], qualified_oids: set[str]
+) -> bool:
+    # Preserve HOLD in L3. Only a later fully qualified, validated scenario may
+    # use the existing exception in the import parser; a working H never does.
     return (
-        release_gate,
-        scores,
-        qualified_mode,
-        live_sf,
-        nonland_sf,
-        land_sf,
-        context_status,
+        deck == "chulane"
+        and oid == rating_release_gate.CARPET_OF_FLOWERS_OID
+        and (gate["land_sf_tiers_enabled"] is not True or oid not in qualified_oids)
     )
+
+
+def _row_tier(
+    gate: Mapping[str, object],
+    qualified: bool,
+    is_land: bool,
+    ratings: Mapping[str, object] | None,
+    h: int | None,
+    delta: int | None,
+) -> str | None:
+    # Gate applies per lane; only a verified row may contribute a tier.
+    # None is missing scaling at non-anchor seats, not a proved zero delta.
+    flag = "land_sf_tiers_enabled" if is_land else "nonland_sf_tiers_enabled"
+    if (
+        not qualified
+        or gate[flag] is not True
+        or not ratings
+        or ratings.get("status") != "reviewed"
+        or ratings.get("land") != is_land
+        or h is None
+        or delta is None
+    ):
+        return None
+    tier = rating_release_gate.h_to_sf_tier(h)
+    return tier if tier == ratings.get("tier") else None
 
 
 def finder_pool_board(
@@ -262,15 +305,9 @@ def finder_pool_board(
     deck, players = rating_release_gate.validate_context(deck, players)
     data_path = Path(folder) if folder is not None else studio_data_dir()
     overlay_records, overlay_summary = load_local_pool_overlay(data_path, deck)
-    (
-        release_gate,
-        scores,
-        qualified_mode,
-        live_sf,
-        nonland_sf,
-        land_sf,
-        context_status,
-    ) = _resolve_release_gate_and_scores(data_path, deck, players, overlay_records, studio)
+    release_gate, scores, qualified_oids, context_status = _resolve_release_gate_and_scores(
+        data_path, deck, players, overlay_records, studio
+    )
 
     store_classified: dict[str, dict[str, object]] = {}
     usage_by_oid: dict[str, dict[str, card_assessments._Observation]] = {}
@@ -332,9 +369,7 @@ def finder_pool_board(
         name = str((card_row and card_row["name"]) or (score_row and score_row["name"]) or "")
         if not name:
             continue
-        is_land = bool(
-            (card_row and card_row["land"]) or (score_row and score_row.get("land", False))
-        )
+        is_land = bool(card_row["land"] if card_row else score_row and score_row.get("land"))
         pool_status = str((card_row and card_row["pool_status"]) or POOL_STATUS_UNCLASSIFIED)
         rating_status = str((score_row and score_row["status"]) or "unrated")
         raw_h_base = (
@@ -344,7 +379,7 @@ def finder_pool_board(
         )
         h_base: int | None = _as_opt_int(raw_h_base)
 
-        if deck == "chulane" and oid == rating_release_gate.CARPET_OF_FLOWERS_OID and not live_sf:
+        if _requires_carpet_hold(deck, oid, release_gate, qualified_oids):
             h_base = None
             rating_status = "hold"
 
@@ -352,7 +387,7 @@ def finder_pool_board(
             _resolve_row_scaling(
                 name=name,
                 score_row=score_row,
-                qualified_mode=qualified_mode,
+                qualified_mode=oid in qualified_oids,
                 players=players,
                 h_base=h_base,
             )
@@ -362,11 +397,8 @@ def finder_pool_board(
         if scaling_affected:
             scaling_affected_count += 1
 
-        tier_eligible = (land_sf if is_land else nonland_sf) and rating_status == "reviewed"
-        tier_val = (
-            rating_release_gate.h_to_sf_tier(board_h)
-            if (tier_eligible and board_h is not None)
-            else None
+        tier_val = _row_tier(
+            release_gate, oid in qualified_oids, is_land, score_row, board_h, scaling_delta
         )
 
         status_counts[pool_status] += 1
@@ -435,7 +467,7 @@ def finder_pool_board(
         "context_id": f"{deck}_{players}p",
         "context_status": context_status,
         "no_cross_context_transfer": False,
-        "evidence_only": not live_sf,
+        "evidence_only": release_gate["evidence_only"],
         "h_determines_tier_alone": True,
         "separate_signals": ["deck_fit", "usage", "budget", "ownership", "simulation"],
         "release_gate": release_gate,
@@ -482,15 +514,9 @@ def attach_pool_ratings(
     deck = _COMMANDER_TO_DECK[commander_names[0]]
     data_path = Path(folder) if folder is not None else studio_data_dir()
     overlay_records, _ = load_local_pool_overlay(data_path, deck)
-    (
-        release_gate,
-        scores,
-        qualified_mode,
-        live_sf,
-        nonland_sf,
-        land_sf,
-        _,
-    ) = _resolve_release_gate_and_scores(data_path, deck, players, overlay_records, studio)
+    release_gate, scores, qualified_oids, _ = _resolve_release_gate_and_scores(
+        data_path, deck, players, overlay_records, studio
+    )
 
     for group_key in ("cards", "unowned"):
         raw_list = payload.get(group_key)
@@ -502,9 +528,8 @@ def attach_pool_ratings(
             oid = str(card.get("oracle_id") or "")
             name = str(card.get("name") or "")
             score_row = scores.get(oid)
-            is_land = card.get("group") == "Land" or bool(
-                score_row and score_row.get("land", False)
-            )
+            group = card.get("group")
+            is_land = group == "Land" if group else bool(score_row and score_row.get("land"))
             rating_status = str((score_row and score_row.get("status")) or "unrated")
             raw_h_base = (
                 (score_row.get("h_base") if "h_base" in score_row else score_row.get("h"))
@@ -512,26 +537,19 @@ def attach_pool_ratings(
                 else None
             )
             h_base = _as_opt_int(raw_h_base)
-            if (
-                deck == "chulane"
-                and oid == rating_release_gate.CARPET_OF_FLOWERS_OID
-                and not live_sf
-            ):
+            if _requires_carpet_hold(deck, oid, release_gate, qualified_oids):
                 h_base = None
                 rating_status = "hold"
 
             scaling_obj, s_delta, eff_h, s_status, s_affected = _resolve_row_scaling(
                 name=name,
                 score_row=score_row,
-                qualified_mode=qualified_mode,
+                qualified_mode=oid in qualified_oids,
                 players=players,
                 h_base=h_base,
             )
-            tier_eligible = (land_sf if is_land else nonland_sf) and rating_status == "reviewed"
-            tier_val = (
-                rating_release_gate.h_to_sf_tier(eff_h)
-                if (tier_eligible and eff_h is not None)
-                else None
+            tier_val = _row_tier(
+                release_gate, oid in qualified_oids, is_land, score_row, eff_h, s_delta
             )
             card["rating_status"] = rating_status
             card["rating_h_base"] = h_base
@@ -548,6 +566,6 @@ def attach_pool_ratings(
     payload["rating_deck"] = deck
     payload["rating_players"] = players
     payload["rating_release_status"] = release_gate["release_status"]
-    payload["rating_live_sf_enabled"] = live_sf
+    payload["rating_live_sf_enabled"] = release_gate["live_sf_tiers_enabled"]
     payload["bracket_scoring_removed"] = True
     return payload

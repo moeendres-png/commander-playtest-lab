@@ -87,3 +87,22 @@ test("a current error rolls back the purchase request and is reported", async ()
   assert.equal($("f-free").checked, true);
   assert.notEqual(state.superfriendsFilter, "missing");
 });
+
+test("Builder ignores stale card objects held by asynchronous dialogs", () => {
+  const eight = {card_id: "one", rating_h: 85, rating_scaling_delta: 10, rating_tier: "A"};
+  const six = {card_id: "one", rating_h: 75, rating_scaling_delta: 0, rating_tier: "A"};
+  const state = {ratingPlayers: 8, confirmedRatingPlayers: 8, byId: new Map([["one", eight]])};
+  const get = runInNewContext([
+    part("function ratingForCard(", "function ratingMark("),
+    "({ratingForCard, ratingSummaryText})",
+  ].join("\n"), {state, buildCopy: text => text});
+  assert.match(get.ratingSummaryText(eight), /85 \(8P Δ\+10\)/);
+  state.ratingPlayers = 6;
+  assert.equal(get.ratingSummaryText(eight), "");
+  state.confirmedRatingPlayers = 6;
+  state.byId.set("one", six);
+  assert.equal(get.ratingForCard(eight), six);
+  assert.match(get.ratingSummaryText(eight), /75 \(6P\)/);
+  state.byId.delete("one");
+  assert.equal(get.ratingSummaryText(eight), "");
+});

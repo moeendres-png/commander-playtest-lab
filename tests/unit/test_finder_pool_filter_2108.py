@@ -791,3 +791,319 @@ def test_tampered_or_missing_qualified_dataset_fails_closed_everywhere(
         assert len(pjson["cards"]) >= 1
         assert all(c["rating_tier"] is None for c in pjson["cards"])
         assert all(c["rating_tier"] is None for c in pjson.get("unowned", []))
+
+
+def _install_synthetic_l3(tmp_path: Path, data_dir: Path) -> None:
+    """Exercise the production parser using test bytes, never real custody or qualification."""
+    import hashlib
+
+    inputs = tmp_path / "synthetic-l3-inputs"
+    inputs.mkdir()
+    rows = [
+        {
+            "oracle_id": OID_OWNED_EXPENSIVE,
+            "name": "Owned Expensive Relic",
+            "deck": "chulane",
+            "land": False,
+            "status": "reviewed",
+            "h_base": 80,
+            "player_scaling": {
+                "direction": "positive",
+                "mechanism": "direct",
+                "deltas": {"4": -10, "5": -5, "6": 0, "7": 5, "8": 10},
+                "note": "Test fixture delta.",
+                "confidence": "qualified",
+                "source": "synthetic_fixture",
+            },
+        },
+        {
+            "oracle_id": OID_SPELL_200,
+            "name": "Spell At 200",
+            "deck": "chulane",
+            "land": False,
+            "status": "reviewed",
+            "h_base": 75,
+        },
+        {
+            "oracle_id": OID_CREATURE_500,
+            "name": "Creature At 500",
+            "deck": "chulane",
+            "land": False,
+            "status": "hold",
+            "h_base": None,
+        },
+        {
+            "oracle_id": DYRAD_ARBOR_OID,
+            "name": "Dryad Arbor",
+            "deck": "chulane",
+            "land": True,
+            "status": "reviewed",
+            "h_base": 85,
+        },
+        {
+            "oracle_id": CARPET_OID,
+            "name": "Carpet of Flowers",
+            "deck": "chulane",
+            "land": False,
+            "status": "hold",
+            "h_base": None,
+        },
+    ]
+    dataset_path = inputs / "synthetic_rows.jsonl"
+    dataset_path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+    receipt_path = inputs / "synthetic_receipt.json"
+    receipt_path.write_text(
+        json.dumps(
+            {
+                "schema": rating_release_gate.RECEIPT_SCHEMA,
+                "deck": "chulane",
+                "bracket_scoring_removed": True,
+                "supported_players": [4, 5, 6, 7, 8],
+                "qualification_scope": rating_release_gate.SCOPE_NONLAND_L3,
+                "owner_l3_decision_ref": "synthetic_fixture_not_real_custody",
+                "land_lane_hold": True,
+                "c3_c4_counted_as_fresh": False,
+                "h_only_tier_rule": True,
+                "carpet_of_flowers_chulane_hold_preserved": True,
+                "family_a_id": "test-family-a",
+                "family_b_id": "test-family-b",
+                "dataset_sha256": hashlib.sha256(dataset_path.read_bytes()).hexdigest(),
+                "manifest_sha256": "1" * 64,
+                "custodian_attestation_sha256": "2" * 64,
+                "family_a_attestation_sha256": "3" * 64,
+                "family_b_attestation_sha256": "4" * 64,
+                "gates": {
+                    name: {
+                        "status": "NOT_RUN" if name == "fresh_land_panels_qualified" else "PASS",
+                        "detail": "Synthetic regression fixture, no real qualification.",
+                    }
+                    for name in rating_release_gate.REQUIRED_GATES
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    rating_release_gate.production_import_dataset(
+        data_dir, "chulane", dataset_path=dataset_path, receipt_path=receipt_path
+    )
+
+
+def test_studio_l3_keeps_working_rows_and_refreshes_same_url_when_dataset_changes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data_dir = _seed_synthetic_studio(tmp_path / "synthetic-studio")
+    _install_synthetic_l3(tmp_path, data_dir)
+    original_load = finder_pool_filter._load_working_scores
+
+    def working_scores(*args, **kwargs):
+        rows = original_load(*args, **kwargs)
+        rows[OID_CREATURE_500] = {
+            "name": "Creature At 500",
+            "status": "reviewed",
+            "h_base": 95,
+            "role": "",
+        }
+        rows[DYRAD_ARBOR_OID] = {
+            "name": "Dryad Arbor",
+            "status": "single",
+            "h_base": 40,
+            "land": True,
+            "role": "",
+        }
+        return rows
+
+    monkeypatch.setattr(finder_pool_filter, "_load_working_scores", working_scores)
+    with TestClient(web.create_app(data_dir)) as client:
+        for players, expected_h, tier in [
+            (4, 70, "B"),
+            (5, 75, "A"),
+            (6, 80, "A"),
+            (7, 85, "A"),
+            (8, 90, "S"),
+        ]:
+            base = f"/api/finder-pool/chulane?players={players}"
+            board = client.get(base).json()
+            assert board["context_status"] == "qualified_nonland_l3_land_hold"
+            assert board["release_gate"]["land_sf_tiers_enabled"] is False
+            rows = {r["oracle_id"]: r for r in board["rows"]}
+            assert rows[OID_OWNED_EXPENSIVE]["owned"] is True
+            assert rows[OID_OWNED_EXPENSIVE]["h_base"] == 80
+            assert rows[OID_OWNED_EXPENSIVE]["h"] == expected_h
+            assert rows[OID_OWNED_EXPENSIVE]["tier"] == tier
+            assert rows[OID_CREATURE_500]["h"] == 95
+            assert rows[OID_CREATURE_500]["status"] == "reviewed"
+            assert rows[OID_CREATURE_500]["tier"] is None
+            assert rows[OID_SPELL_200]["tier"] == ("A" if players == 6 else None)
+            assert rows[OID_UNKNOWN_PRICE]["in_budget"] is None
+            assert DYRAD_ARBOR_OID not in rows
+            hidden = {
+                r["oracle_id"]: r for r in client.get(base + "&include_hidden=true").json()["rows"]
+            }
+            assert hidden[DYRAD_ARBOR_OID]["h_base"] == 40
+            assert hidden[DYRAD_ARBOR_OID]["status"] == "single"
+            assert hidden[DYRAD_ARBOR_OID]["tier"] is None
+            assert hidden[CARPET_OID]["h"] is None and hidden[CARPET_OID]["status"] == "hold"
+            assert hidden[SOL_RING_OID]["h"] == 95 and hidden[SOL_RING_OID]["tier"] is None
+
+        requests = [
+            ("/api/pool?commander=Chulane%2C+Teller+of+Tales", 6),
+            ("/api/pool?commander=Chulane%2C+Teller+of+Tales&players=8", 8),
+        ]
+        for url, players in requests:
+            pool = client.get(url).json()
+            assert pool["rating_players"] == players
+            assert pool["rating_release_status"] == "RELEASED_NONLAND_L3_LAND_HOLD"
+            owned = next(row for row in pool["cards"] if row["oracle_id"] == OID_OWNED_EXPENSIVE)
+            assert owned["rating_tier"] == ("A" if players == 6 else "S")
+        status_url = "/api/rating-release-gate/chulane?players=8"
+        assert client.get(status_url).json()["release_status"] == "RELEASED_NONLAND_L3_LAND_HOLD"
+        assert (
+            client.get("/api/rating-release-gate/tam?players=8").json()["release_status"] == "STOP"
+        )
+
+        # No SQLite change and identical URLs: every consumer must withdraw released tiers.
+        (data_dir / "qualified_ratings" / "chulane.jsonl").unlink()
+        gate = client.get(status_url).json()
+        assert gate["release_status"] == "STOP"
+        assert "qualified_dataset_integrity" in gate["blocking_gates"]
+        for url, _ in requests:
+            pool = client.get(url).json()
+            assert pool["rating_release_status"] == "STOP"
+            assert all(row["rating_tier"] is None for row in pool["cards"])
+        board = client.get("/api/finder-pool/chulane?players=8").json()
+        assert board["release_gate"] == gate
+
+
+def _install_synthetic_full_release(
+    tmp_path: Path, data_dir: Path, rows: list[dict[str, object]]
+) -> None:
+    """Install a fully released synthetic dataset through the production importer."""
+    import hashlib
+
+    inputs = tmp_path / "synthetic-full-inputs"
+    inputs.mkdir()
+    dataset_path = inputs / "synthetic_rows.jsonl"
+    dataset_path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+    receipt_path = inputs / "synthetic_receipt.json"
+    receipt_path.write_text(
+        json.dumps(
+            {
+                "schema": rating_release_gate.RECEIPT_SCHEMA,
+                "deck": "chulane",
+                "bracket_scoring_removed": True,
+                "supported_players": [4, 5, 6, 7, 8],
+                "qualification_scope": rating_release_gate.SCOPE_FULL,
+                "c3_c4_counted_as_fresh": False,
+                "h_only_tier_rule": True,
+                "carpet_of_flowers_chulane_hold_preserved": True,
+                "family_a_id": "family-alpha",
+                "family_b_id": "family-beta",
+                "dataset_sha256": hashlib.sha256(dataset_path.read_bytes()).hexdigest(),
+                "manifest_sha256": "1" * 64,
+                "custodian_attestation_sha256": "2" * 64,
+                "family_a_attestation_sha256": "3" * 64,
+                "family_b_attestation_sha256": "4" * 64,
+                "gates": {
+                    name: {"status": "PASS", "detail": "Synthetic regression fixture."}
+                    for name in rating_release_gate.REQUIRED_GATES
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    rating_release_gate.production_import_dataset(
+        data_dir,
+        "chulane",
+        6,
+        dataset_path=dataset_path,
+        receipt_path=receipt_path,
+        repo_root=tmp_path / "repo",
+    )
+
+
+def test_receipt_differing_from_pinned_sha_stops_with_integrity_gate_and_no_tiers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data_dir = _seed_synthetic_studio(tmp_path / "studio")
+    _install_synthetic_full_release(
+        tmp_path,
+        data_dir,
+        [
+            {
+                "oracle_id": OID_SPELL_200,
+                "name": "Spell At 200",
+                "deck": "chulane",
+                "land": False,
+                "status": "reviewed",
+                "h_base": 80,
+            }
+        ],
+    )
+    # Baseline: files are intact and the pin matches, so the row is released with a tier.
+    gate, scores = finder_pool_filter.evaluate_studio_release(data_dir, "chulane", 6)
+    assert gate["live_sf_tiers_enabled"] is True
+    assert OID_SPELL_200 in scores
+
+    # The gate pinned a different receipt than the one installed now. Every file still verifies
+    # against itself, so only the expected-receipt pin can reject the dataset.
+    real_evaluate = rating_release_gate.evaluate_release_gate
+
+    def evaluate_with_foreign_pin(*args, **kwargs):
+        result = real_evaluate(*args, **kwargs)
+        if "receipt" not in kwargs:
+            result = dict(result)
+            result["receipt_sha256"] = "0" * 64
+        return result
+
+    monkeypatch.setattr(rating_release_gate, "evaluate_release_gate", evaluate_with_foreign_pin)
+    gate, scores = finder_pool_filter.evaluate_studio_release(data_dir, "chulane", 6)
+    assert scores == {}
+    assert gate["release_status"] == "STOP"
+    assert gate["live_sf_tiers_enabled"] is False
+    assert "qualified_dataset_integrity" in gate["blocking_gates"]
+    assert gate["gates"]["qualified_dataset_integrity"]["status"] == "STOP"  # type: ignore[index]
+
+    board = finder_pool_filter.finder_pool_board("chulane", 6, data_dir, include_hidden=True)
+    assert board["evidence_only"] is True
+    assert all(row["tier"] is None for row in board["rows"])  # type: ignore[attr-defined]
+
+
+@pytest.mark.parametrize(
+    ("oid", "store_land", "qualified_land"),
+    [(DYRAD_ARBOR_OID, True, False), (SOL_RING_OID, False, True)],
+)
+def test_land_flag_mismatch_between_store_and_qualified_row_withholds_tier(
+    tmp_path: Path, oid: str, store_land: bool, qualified_land: bool
+) -> None:
+    data_dir = _seed_synthetic_studio(tmp_path / "studio")
+    rows: list[dict[str, object]] = [
+        {
+            "oracle_id": OID_SPELL_200,
+            "name": "Spell At 200",
+            "deck": "chulane",
+            "land": False,
+            "status": "reviewed",
+            "h_base": 80,
+        },
+        {
+            "oracle_id": oid,
+            "name": "Mismatch Card",
+            "deck": "chulane",
+            "land": qualified_land,
+            "status": "reviewed",
+            "h_base": 80,
+        },
+    ]
+    _install_synthetic_full_release(tmp_path, data_dir, rows)
+
+    board = finder_pool_filter.finder_pool_board("chulane", 6, data_dir, include_hidden=True)
+    assert board["release_gate"]["land_sf_tiers_enabled"] is True  # type: ignore[index]
+    assert board["release_gate"]["nonland_sf_tiers_enabled"] is True  # type: ignore[index]
+    by_oid = {row["oracle_id"]: row for row in board["rows"]}  # type: ignore[attr-defined]
+    # Control: a row whose land flag agrees with the store keeps its tier under the same release.
+    assert by_oid[OID_SPELL_200]["tier"] == "A"
+    # The store classifies this card by its type line; the qualified row says the opposite lane.
+    assert by_oid[oid]["land"] is store_land
+    assert by_oid[oid]["status"] == "reviewed"
+    assert by_oid[oid]["h"] == 80
+    assert by_oid[oid]["tier"] is None

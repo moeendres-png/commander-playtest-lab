@@ -90,7 +90,7 @@ test("projectPoolBoard validates 4-8P bracket-free contexts, tier leaks, and HOL
   assert.throws(() => P.projectPoolBoard(withBracket, "chulane", 8), /scope/);
 
   const tierLeak = structuredClone(basePayload);
-  tierLeak.rows[0].tier = "S";
+  tierLeak.rows[1].tier = "S";
   assert.throws(() => P.projectPoolBoard(tierLeak, "chulane", 8), /tier_leak/);
 
   const holdLeak = structuredClone(basePayload);
@@ -200,7 +200,13 @@ test("filterRows reversibly hides over_budget_hidden, filters scaling, and sorts
     tier: "S",
     releaseGate: {live_sf_tiers_enabled: true},
   });
-  assert.deepEqual(unlockedTier.map(r => r.oracle_id), ["2", "3"]);
+  assert.deepEqual(unlockedTier, [], "the filter must never infer an unproved tier");
+  const released = P.filterRows(rows.map(row => row.oracle_id === "2" ? {...row, tier: "S"} : row), {
+    includeHidden: true,
+    tier: "S",
+    releaseGate: {live_sf_tiers_enabled: true},
+  });
+  assert.deepEqual(released.map(r => r.oracle_id), ["2"]);
 });
 
 test("toggleCompare supports up to 4 cards and blocks a 5th selection", () => {
@@ -216,4 +222,25 @@ test("toggleCompare supports up to 4 cards and blocks a 5th selection", () => {
   assert.deepEqual(ids, ["a", "c", "d"]);
   ids = P.toggleCompare(ids, "e");
   assert.deepEqual(ids, ["a", "c", "d", "e"]);
+});
+
+test("L3 projecting an authenticated subset never recreates missing tiers from working H", () => {
+  const gate = {live_sf_tiers_enabled: true, nonland_sf_tiers_enabled: true, land_sf_tiers_enabled: false};
+  const working = {oracle_id: "work", name: "Working", h: 95, status: "reviewed", land: false, tier: null};
+  const released = {...working, oracle_id: "release", name: "Released", tier: "S"};
+  const land = {...working, oracle_id: "land", name: "Land", land: true};
+  const payload = {
+    deck: "chulane", commander: P.DECKS.chulane, players: 6,
+    bracket_scoring_removed: true, h_determines_tier_alone: true,
+    release_gate: gate, rows: [working, released, land],
+  };
+  const board = P.projectPoolBoard(payload, "chulane", 6);
+  assert.deepEqual(board.rows.map(r => r.tier), [null, "S", null]);
+  assert.deepEqual(P.filterRows(board.rows, {tier: "S", releaseGate: gate}).map(r => r.oracle_id), ["release"]);
+  for (const outside of [{...land, tier: "S"}, {...released, tier: "A"}, {...released, status: "single"}]) {
+    assert.throws(() => P.projectPoolBoard({...payload, rows: [outside]}, "chulane", 6), /tier_leak/);
+  }
+  assert.throws(() => P.projectPoolBoard({...payload, rows: [{
+    ...released, oracle_id: P.CARPET_OF_FLOWERS_OID,
+  }]}, "chulane", 6), /hold_violation/);
 });

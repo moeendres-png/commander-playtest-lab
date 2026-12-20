@@ -266,8 +266,13 @@ def test_fail_closed_dispatch_option_l3_and_tamper_detection(tmp_path: Path) -> 
 
     # Missing clearance must raise QualificationBlockedError
     missing_clearance = tmp_path / "missing.json"
-    with pytest.raises(rbq.QualificationBlockedError):
-        rbq.dispatch_batch(queue_dir, nonland_batch, clearance_path=missing_clearance)
+    with pytest.raises(rbq.QualificationBlockedError, match="clearance unreadable"):
+        rbq.dispatch_batch(
+            queue_dir,
+            nonland_batch,
+            clearance_path=missing_clearance,
+            expected_clearance_sha256="0" * 64,
+        )
 
     # Incomplete clearance or forbidden bracket field must raise QualificationBlockedError
     bad_clearance = tmp_path / "bad_clearance.json"
@@ -283,8 +288,13 @@ def test_fail_closed_dispatch_option_l3_and_tamper_detection(tmp_path: Path) -> 
         ),
         encoding="utf-8",
     )
-    with pytest.raises(rbq.QualificationBlockedError):
-        rbq.dispatch_batch(queue_dir, nonland_batch, clearance_path=bad_clearance)
+    with pytest.raises(rbq.QualificationBlockedError, match="canonical qualification receipt"):
+        rbq.dispatch_batch(
+            queue_dir,
+            nonland_batch,
+            clearance_path=bad_clearance,
+            expected_clearance_sha256=hashlib.sha256(bad_clearance.read_bytes()).hexdigest(),
+        )
 
     bracket_clearance = tmp_path / "bracket_clearance.json"
     bracket_clearance.write_text(
@@ -301,22 +311,16 @@ def test_fail_closed_dispatch_option_l3_and_tamper_detection(tmp_path: Path) -> 
         encoding="utf-8",
     )
     with pytest.raises(rbq.QualificationBlockedError, match="forbidden bracket key"):
-        rbq.dispatch_batch(queue_dir, nonland_batch, clearance_path=bracket_clearance)
+        rbq.dispatch_batch(
+            queue_dir,
+            nonland_batch,
+            clearance_path=bracket_clearance,
+            expected_clearance_sha256=hashlib.sha256(bracket_clearance.read_bytes()).hexdigest(),
+        )
 
     # Option L3 clearance unlocks nonland_lane ONLY and keeps land_lane fail-closed
     l3_clearance = tmp_path / "l3_clearance.json"
-    l3_bytes = json.dumps(
-        {
-            "first_read_2108": "PASS",
-            "option_a_followup_2108": "PASS",
-            "land_qualification": "HOLD",
-            "qualification_scope": rating_release_gate.SCOPE_NONLAND_L3,
-            "owner_l3_decision_ref": "2026-12-17 L3",
-            "land_lane_hold": True,
-            "operative_isolation": "VERIFIED_TWO_FAMILIES",
-            "custodian_verified": True,
-        }
-    ).encode("utf-8")
+    l3_bytes = _synthetic_clearance_bytes("chulane", l3=True)
     l3_clearance.write_bytes(l3_bytes)
     l3_sha = hashlib.sha256(l3_bytes).hexdigest()
 
@@ -369,29 +373,7 @@ def test_fail_closed_dispatch_option_l3_and_tamper_detection(tmp_path: Path) -> 
 
     # Full PASS receipt unlocks remaining nonland AND land_lane
     full_receipt = tmp_path / "full_receipt.json"
-    full_bytes = json.dumps(
-        {
-            "schema": rating_release_gate.RECEIPT_SCHEMA,
-            "deck": "chulane",
-            "bracket_scoring_removed": True,
-            "supported_players": [4, 5, 6, 7, 8],
-            "qualification_scope": rating_release_gate.SCOPE_FULL,
-            "c3_c4_counted_as_fresh": False,
-            "h_only_tier_rule": True,
-            "carpet_of_flowers_chulane_hold_preserved": True,
-            "family_a_id": "family-alpha",
-            "family_b_id": "family-beta",
-            "dataset_sha256": hashlib.sha256(b"dataset").hexdigest(),
-            "manifest_sha256": hashlib.sha256(b"manifest").hexdigest(),
-            "custodian_attestation_sha256": hashlib.sha256(b"custodian").hexdigest(),
-            "family_a_attestation_sha256": hashlib.sha256(b"fam-a").hexdigest(),
-            "family_b_attestation_sha256": hashlib.sha256(b"fam-b").hexdigest(),
-            "gates": {
-                gate_name: {"status": "PASS", "detail": "synthetic pass"}
-                for gate_name in rating_release_gate.REQUIRED_GATES
-            },
-        }
-    ).encode("utf-8")
+    full_bytes = _synthetic_clearance_bytes("chulane", l3=False)
     full_receipt.write_bytes(full_bytes)
     full_sha = hashlib.sha256(full_bytes).hexdigest()
     land_dispatched = rbq.dispatch_batch(
@@ -426,26 +408,140 @@ def test_fail_closed_dispatch_option_l3_and_tamper_detection(tmp_path: Path) -> 
     with pytest.raises(ValueError, match="sha256 mismatch"):
         rbq.verify_queue(queue_dir)
 
-    # Direct land_lane clearance bound to tam must reject chulane
-    tam_only_clearance = tmp_path / "tam_land_clearance.json"
-    tam_only_clearance.write_text(
-        json.dumps(
-            {
-                "first_read_2108": "PASS",
-                "option_a_followup_2108": "PASS",
-                "land_qualification": "PASS",
-                "land_evidence_commander": "tam",
-                "operative_isolation": "VERIFIED_TWO_FAMILIES",
-                "custodian_verified": True,
-            }
+
+def _synthetic_clearance_bytes(commander: str, *, l3: bool) -> bytes:
+    gate_status = dict.fromkeys(rating_release_gate.REQUIRED_GATES, "PASS")
+    if l3:
+        gate_status["fresh_land_panels_qualified"] = "NOT_RUN"
+    data: dict[str, Any] = {
+        "schema": rating_release_gate.RECEIPT_SCHEMA,
+        "deck": commander,
+        "supported_players": [4, 5, 6, 7, 8],
+        "qualification_scope": (
+            rating_release_gate.SCOPE_NONLAND_L3 if l3 else rating_release_gate.SCOPE_FULL
         ),
-        encoding="utf-8",
+        "land_evidence_commander": None if l3 else commander,
+        "c3_c4_counted_as_fresh": False,
+        "h_only_tier_rule": True,
+        "carpet_of_flowers_chulane_hold_preserved": True,
+        "family_a_id": "synthetic-alpha",
+        "family_b_id": "synthetic-beta",
+        "gates": gate_status,
+    }
+    for key in (
+        "dataset_sha256",
+        "manifest_sha256",
+        "custodian_attestation_sha256",
+        "family_a_attestation_sha256",
+        "family_b_attestation_sha256",
+    ):
+        data[key] = hashlib.sha256(key.encode()).hexdigest()
+    if l3:
+        data.update(owner_l3_decision_ref="SYNTHETIC", land_lane_hold=True)
+    return json.dumps(data).encode()
+
+
+@pytest.mark.parametrize("command", ["dispatch", "record"])
+def test_cli_mutation_requires_external_pin(command: str, tmp_path: Path) -> None:
+    args = [
+        command,
+        "--queue-dir",
+        str(tmp_path),
+        "--batch-id",
+        "SYNTHETIC",
+        "--clearance",
+        str(tmp_path / "synthetic.json"),
+    ]
+    if command == "record":
+        args += ["--result-sha256", "1" * 64]
+    with pytest.raises(SystemExit) as exc:
+        rbq.main(args)
+    assert exc.value.code == 2
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize(
+    ("case", "error"),
+    [
+        ("missing-pin", "independently pinned"),
+        ("wrong-pin", "sha256 mismatch"),
+        ("wrong-commander", "commander_mismatch"),
+        ("wrong-land-owner", "land_evidence_commander_mismatch"),
+        ("missing-land-owner", "land_lane locked"),
+        ("l3-land", "land_lane locked"),
+        ("duplicate-key", "duplicate clearance key"),
+        ("overflow", "non-finite JSON number"),
+    ],
+)
+def test_locked_receipt_context(tmp_path: Path, case: str, error: str) -> None:
+    raw = _synthetic_clearance_bytes("tam", l3=case == "l3-land")
+    if case == "wrong-land-owner":
+        raw = raw.replace(
+            b'"land_evidence_commander": "tam"', b'"land_evidence_commander": "chulane"'
+        )
+    elif case == "missing-land-owner":
+        raw = raw.replace(b'"land_evidence_commander": "tam", ', b"")
+    elif case == "duplicate-key":
+        raw = raw[:-1] + b', "deck": "tam"}'
+    elif case == "overflow":
+        raw = raw[:-1] + b', "diagnostics": {"invalid_value": 1e9999}}'
+    path = tmp_path / "synthetic.json"
+    path.write_bytes(raw)
+    pin = hashlib.sha256(raw).hexdigest()
+    expected = None if case == "missing-pin" else "f" * 64 if case == "wrong-pin" else pin
+    with pytest.raises(rbq.QualificationBlockedError, match=error):
+        rbq.verify_clearance(
+            path,
+            expected,
+            required_lane="land_lane",
+            commander="chulane" if case == "wrong-commander" else "tam",
+        )
+
+
+@pytest.mark.parametrize("command", ["dispatch", "record"])
+def test_mutations_leave_sealed_batch_unchanged_without_pin(tmp_path: Path, command: str) -> None:
+    pool_dir = tmp_path / "pool"
+    _build_synthetic_pool(pool_dir)
+    queue_dir = tmp_path / "queue"
+    manifest = rbq.build_queue(pool_dir=pool_dir, out_dir=queue_dir, calibration_dir=None)
+    entry = next(
+        entry
+        for entry in manifest["batches"]
+        if entry["commander"] == "chulane" and entry["lane"] == "nonland"
     )
-    with pytest.raises(rbq.QualificationBlockedError, match="bound to 'tam'"):
-        rbq.verify_clearance(tam_only_clearance, required_lane="land_lane", commander="chulane")
-    assert (
-        rbq.verify_clearance(tam_only_clearance, required_lane="land_lane", commander="tam")[
-            "land_evidence_commander"
-        ]
-        == "tam"
-    )
+    receipt = tmp_path / "synthetic.json"
+    raw = _synthetic_clearance_bytes("chulane", l3=True)
+    receipt.write_bytes(raw)
+    pin = hashlib.sha256(raw).hexdigest()
+    batch_id = entry["batch_id"]
+    if command == "record":
+        rbq.dispatch_batch(
+            queue_dir, batch_id, clearance_path=receipt, expected_clearance_sha256=pin
+        )
+    paths = [queue_dir / file for file in ("MANIFEST.sha256", "queue_manifest.json", entry["path"])]
+    original = [path.read_bytes() for path in paths]
+    with pytest.raises(rbq.QualificationBlockedError, match="independently pinned"):
+        if command == "dispatch":
+            rbq.dispatch_batch(queue_dir, batch_id, clearance_path=receipt)
+        else:
+            rbq.record_batch_completion(
+                queue_dir, batch_id, clearance_path=receipt, result_sha256="1" * 64
+            )
+    assert [path.read_bytes() for path in paths] == original
+
+
+def test_sealed_batch_context_must_match_index() -> None:
+    entry = {"path": "unused.json", "commander": "tam", "lane": "land_lane"}
+    raw = b'{"batch_id":"SYNTHETIC","commander":"tam","lane":"nonland"}'
+    sha = hashlib.sha256(raw).hexdigest()
+    entry["sha256"] = sha
+
+    class MemoryPath:
+        def __truediv__(self, _name: str) -> MemoryPath:
+            return self
+
+        def read_bytes(self) -> bytes:
+            return raw
+
+    with pytest.raises(rbq.QualificationBlockedError, match="context mismatch"):
+        rbq._load_batch_for_mutation(MemoryPath(), "SYNTHETIC", entry, {"unused.json": sha})
