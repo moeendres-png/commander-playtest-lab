@@ -10,6 +10,8 @@ A separate lane next to the qualified path. It holds working judgments (6P ancho
 - A rejected file yields no rows at all, never a partial set.
 - Rows never carry bracket, price, ownership, usage or simulation values, and they never grant
   an S-F tier on their own; the qualified gate in ``rating_release_gate`` is not touched.
+- Land rows (``land: true``) may be written only with the explicit ``allow_lands`` switch (#2462);
+  a land then gets a provisional star tier in the lane, never the qualified one.
 """
 
 from __future__ import annotations
@@ -490,8 +492,13 @@ def write_provisional_ratings(
     data_folder: Path,
     deck_rows: Mapping[str, Sequence[Mapping[str, object]]],
     repo_root: Path | None = None,
+    *,
+    allow_lands: bool = False,
 ) -> dict[str, int]:
-    """Validate and atomically write provisional rows; returns the row count per deck."""
+    """Validate and atomically write provisional rows; returns the row count per deck.
+
+    Land rows (``land: true``) are refused unless ``allow_lands`` is set explicitly (#2462).
+    """
     for deck in deck_rows:
         _validate_deck(deck)
     target = _outside_repo(Path(data_folder), repo_root)
@@ -505,7 +512,7 @@ def write_provisional_ratings(
         clean: list[dict[str, object]] = []
         for index, raw in enumerate(rows, start=1):
             row = validate_row(raw, index)
-            if row["land"] is True:
+            if row["land"] is True and not allow_lands:
                 raise ProvisionalRatingsError(f"land rows are not part of the lane (row {index})")
             oid = str(row["oracle_id"])
             if oid in seen:

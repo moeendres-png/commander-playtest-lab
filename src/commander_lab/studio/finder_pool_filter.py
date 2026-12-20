@@ -141,7 +141,7 @@ def _provisional_score(row: Mapping[str, object]) -> dict[str, object]:
     return {
         "oracle_id": row["oracle_id"],
         "name": row["name"],
-        "land": False,
+        "land": row["land"] is True,
         "role": row["role"],
         "reason": row["reason"],
         "limit": row["limit"],
@@ -159,13 +159,17 @@ def _provisional_score(row: Mapping[str, object]) -> dict[str, object]:
 def _add_provisional_scores(
     scores: dict[str, dict[str, object]], data_path: Path, deck: str
 ) -> int:
-    """Add provisional rows only for cards without any existing working score."""
+    """Add provisional rows only for cards without any existing working score.
+
+    Land rows are loaded as well (#2462); the lane guard decides per card whether the claimed land
+    flag agrees with the card's resolved type.
+    """
     loaded = provisional_ratings.load_provisional_ratings(data_path, deck)
     if not loaded:
         return 0
     added = 0
     for oid, row in loaded.items():
-        if row["land"] is True or oid in scores:
+        if oid in scores:
             continue
         if deck == "chulane" and oid == rating_release_gate.CARPET_OF_FLOWERS_OID:
             continue
@@ -222,8 +226,8 @@ def _apply_provisional_corrections(
     A correction applies only to a real provisional row (not a scaling-only older judgment) whose
     current H still equals the correction's ``h_old``. The stored rows file is never touched;
     the effective row is copied, marked and keeps the original H. A stale correction, a hold row
-    or a card without a provisional row stays unapplied (the board counts the difference). Lands
-    and the Chulane Carpet hold are guarded later by the same guards as any provisional row.
+    or a card without a provisional row stays unapplied (the board counts the difference). A land
+    row corrects like any other; the lane guards and the Chulane Carpet hold apply later.
     """
     loaded = provisional_ratings.load_provisional_corrections(data_path, deck)
     if not loaded:
@@ -252,21 +256,54 @@ def _is_provisional(score_row: Mapping[str, object] | None) -> bool:
     return score_row is not None and score_row.get("provisional") is True
 
 
-def _land_guarded(score_row: Mapping[str, object] | None) -> Mapping[str, object] | None:
-    """Row to use for a land: the provisional lane never rates lands, whatever the file says.
+def _lane_guarded(
+    score_row: Mapping[str, object] | None, is_land: bool
+) -> Mapping[str, object] | None:
+    """Row to use in the lane: a real provisional row counts only if its land flag is right.
 
-    A real provisional row is dropped. A scaling-only row keeps the older working H and status;
-    only the provisional scaling supplement is withdrawn (store and working land flags may differ).
+    A real provisional row whose claimed ``land`` flag differs from the card's resolved type is
+    dropped (fail closed: neither a land row on a nonland nor a nonland row on a land). A
+    scaling-only row on a land keeps the older working H and status; only the provisional scaling
+    supplement is withdrawn (store and working land flags may differ).
     """
     if not _is_provisional(score_row) or score_row is None:
         return score_row
     if score_row.get("provisional_scaling_only") is not True:
-        return None
+        return score_row if (score_row.get("land") is True) == is_land else None
+    if not is_land:
+        return score_row
     restored = dict(score_row)
     restored["player_scaling"] = None
     restored["provisional"] = False
     restored["provisional_scaling_only"] = False
     return restored
+
+
+def _land_from_older_h(
+    enabled: bool,
+    is_land: bool,
+    score_row: Mapping[str, object] | None,
+    carpet_hold: bool,
+    qualified: bool,
+) -> bool:
+    """A land with an older stored working H (single or reviewed) joins the open lane (#2462).
+
+    Only a valid H counts, a HOLD or an H outside the 5-step scale gets nothing; the row itself
+    (H, status, version, source) is never changed.
+    """
+    if (
+        not enabled
+        or not is_land
+        or carpet_hold
+        or qualified
+        or score_row is None
+        or _is_provisional(score_row)
+        or score_row.get("status") not in _SUPPLEMENT_STATUSES
+    ):
+        return False
+    raw = score_row.get("h_base") if "h_base" in score_row else score_row.get("h")
+    h = _as_opt_int(raw)
+    return h is not None and 0 <= h <= 100 and h % player_scaling.DELTA_STEP == 0
 
 
 def _resolve_row_scaling(
@@ -450,14 +487,17 @@ def _row_tier_provisional(
     h: int | None,
     delta: int | None,
 ) -> str | None:
-    """Provisional S-F label from the H band alone; separate from the qualified ``tier``."""
+    """Provisional S-F label from the H band alone; separate from the qualified ``tier``.
+
+    A land (#2462) needs no scaling delta; every other row does.
+    """
+    # A land needs no scaling: at 4 and 8 seats without one its H stays the 6P anchor value.
     if (
         not enabled
         or not provisional
-        or is_land
         or rating_status == "hold"
         or h is None
-        or delta is None
+        or (delta is None and not is_land)
     ):
         return None
     return rating_release_gate.h_to_sf_tier(h)
@@ -547,8 +587,8 @@ def _provisional_lane_open(
     """The one decision for the provisional lane, shared by the board and the pool attach.
 
     Open only while the live gate is closed, the context is the provisional working one and at
-    least one real provisional row survives the land guard and the carpet hold. Companion-scaled
-    rows never open the lane themselves.
+    least one real provisional row (land rows included, #2462) survives the lane guard and the
+    carpet hold. Companion-scaled rows and older land H never open the lane themselves.
     """
     if release_gate["live_sf_tiers_enabled"] is True or context_status != "provisional_working_sf":
         return False
@@ -559,8 +599,7 @@ def _provisional_lane_open(
         if not name:
             continue
         is_land = bool(card_row["land"] if card_row else score_row and score_row.get("land"))
-        if is_land:
-            score_row = _land_guarded(score_row)
+        score_row = _lane_guarded(score_row, is_land)
         if _is_provisional(score_row) and not _requires_carpet_hold(
             deck, oid, release_gate, qualified_oids
         ):
@@ -618,6 +657,7 @@ def finder_pool_board(
     provisional_scaling_only_count = 0
     provisional_companion_count = 0
     provisional_corrected_count = 0
+    provisional_land_count = 0
     all_oids = set(store_classified) | set(scores)
     all_rows: list[dict[str, object]] = []
     status_counts: Counter[str] = Counter()
@@ -634,8 +674,7 @@ def finder_pool_board(
         if not name:
             continue
         is_land = bool(card_row["land"] if card_row else score_row and score_row.get("land"))
-        if is_land:
-            score_row = _land_guarded(score_row)
+        score_row = _lane_guarded(score_row, is_land)
         pool_status = str((card_row and card_row["pool_status"]) or POOL_STATUS_UNCLASSIFIED)
         rating_status = str((score_row and score_row["status"]) or "unrated")
         raw_h_base = (
@@ -650,6 +689,11 @@ def finder_pool_board(
             h_base = None
             rating_status = "hold"
         is_provisional = _is_provisional(score_row) and not carpet_hold
+        land_older_h = _land_from_older_h(
+            provisional_enabled, is_land, score_row, carpet_hold, oid in qualified_oids
+        )
+        if land_older_h:
+            is_provisional = True
 
         scaling_obj, scaling_delta, board_h, scaling_status, scaling_affected = (
             _resolve_row_scaling(
@@ -688,8 +732,11 @@ def finder_pool_board(
             and score_row is not None
             and (score_row.get("provisional_scaling_only") is True)
         )
-        if is_provisional and not companion_prov:
+        if is_provisional and not companion_prov and not land_older_h:
             provisional_row_count += 1
+        land_marker = bool(provisional_enabled and is_land and is_provisional and not carpet_hold)
+        if land_marker:
+            provisional_land_count += 1
         if scaling_only:
             provisional_scaling_only_count += 1
         corrected = bool(
@@ -740,6 +787,7 @@ def finder_pool_board(
             "provisional": is_provisional,
             "provisional_scaling_only": scaling_only,
             "provisional_companion_scaling": companion_prov,
+            "provisional_land": land_marker,
             "tier_provisional": tier_prov,
             "provisional_corrected": corrected,
             "h_provisional_original": (
@@ -784,6 +832,7 @@ def finder_pool_board(
         "provisional_scaling_only_count": provisional_scaling_only_count,
         "provisional_companion_scaling_count": provisional_companion_count,
         "provisional_corrected_count": provisional_corrected_count,
+        "provisional_land_count": provisional_land_count,
         "provisional_correction_stale_count": (
             max(corrections_read - provisional_corrected_count, 0) if provisional_enabled else 0
         ),
@@ -857,8 +906,7 @@ def attach_pool_ratings(
             score_row: Mapping[str, object] | None = scores.get(oid)
             group = card.get("group")
             is_land = group == "Land" if group else bool(score_row and score_row.get("land"))
-            if is_land:
-                score_row = _land_guarded(score_row)
+            score_row = _lane_guarded(score_row, is_land)
             rating_status = str((score_row and score_row.get("status")) or "unrated")
             raw_h_base = (
                 (score_row.get("h_base") if "h_base" in score_row else score_row.get("h"))
@@ -903,7 +951,19 @@ def attach_pool_ratings(
                 eff_h,
                 s_delta,
             )
-            is_prov = is_prov or companion_prov
+            land_older_h = _land_from_older_h(
+                provisional_enabled, is_land, score_row, carpet_hold, oid in qualified_oids
+            )
+            is_prov = is_prov or companion_prov or land_older_h
+            land_marker = bool(provisional_enabled and is_land and is_prov and not carpet_hold)
+            card["rating_provisional_land"] = land_marker
+            card["rating_tier_provisional"] = (
+                _row_tier_provisional(
+                    provisional_enabled, is_prov, True, rating_status, eff_h, s_delta
+                )
+                if land_marker
+                else None
+            )
             card["rating_provisional"] = is_prov
             card["rating_provisional_companion_scaling"] = companion_prov
             corrected = bool(
