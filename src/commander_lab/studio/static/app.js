@@ -418,11 +418,23 @@ function ratingForCard(card) {
   return state.byId?.get(card.card_id) ?? null;
 }
 // Scaling-only: the H is an older working judgment; only the 4-8P scaling is provisional.
+function provisionalLandTier(card) {
+  // Land marker (#2462): only inside the provisional lane and never next to a qualified tier.
+  if (card.rating_provisional_land !== true || card.rating_provisional !== true || card.rating_tier) return null;
+  if (card.rating_status === "hold") return null;
+  return typeof card.rating_tier_provisional === "string" && /^[SABCDF]$/.test(card.rating_tier_provisional)
+    ? card.rating_tier_provisional
+    : null;
+}
+function provisionalLandMarked(card) {
+  return card.rating_provisional_land === true && card.rating_provisional === true && !card.rating_tier;
+}
 function provisionalWord(card) {
   const original = card.rating_h_provisional_original;
   if (card.rating_provisional_corrected === true && Number.isInteger(original) && original >= 0 && original <= 100 && original % 5 === 0) {
     return buildCopy(`(provisional: corrected from H ${original})`, `(vorläufig: korrigiert von H ${original})`);
   }
+  if (provisionalLandMarked(card)) return buildCopy("(provisional: land)", "(vorläufig: Land)");
   return card.rating_provisional_scaling_only === true
     ? buildCopy("(provisional: scaling only)", "(vorläufig: nur Skalierung)")
     : buildCopy("(provisional)", "(vorläufig)");
@@ -437,13 +449,16 @@ function ratingSummaryText(card) {
   const deltaText = Number.isInteger(d) && d !== 0 ? ` (${p}P Δ${d > 0 ? "+" + d : "−" + Math.abs(d)})` : ` (${p}P)`;
   const note = card.rating_scaling_note ? ` · ${card.rating_scaling_note}` : "";
   const provisional = card.rating_provisional === true ? ` ${provisionalWord(card)}` : "";
-  return `${buildCopy("Working H", "Arbeitswert H")} ${card.rating_h}${deltaText}${provisional}${note}`;
+  const landTier = provisionalLandTier(card);
+  const star = landTier ? `${landTier}* · ` : "";
+  return `${star}${buildCopy("Working H", "Arbeitswert H")} ${card.rating_h}${deltaText}${provisional}${note}`;
 }
 function ratingMark(card) {
   card = ratingForCard(card);
   if (!card) return null;
   if (card.rating_h == null && card.rating_status !== "hold") return null;
-  const label = card.rating_status === "hold" ? "HOLD" : `H ${card.rating_h}` + (Number.isInteger(card.rating_scaling_delta) && card.rating_scaling_delta !== 0 ? ` (${card.rating_scaling_delta > 0 ? "+" + card.rating_scaling_delta : "−" + Math.abs(card.rating_scaling_delta)})` : "");
+  const landTier = provisionalLandTier(card);
+  const label = card.rating_status === "hold" ? "HOLD" : (landTier ? `${landTier}* · ` : "") + `H ${card.rating_h}` + (Number.isInteger(card.rating_scaling_delta) && card.rating_scaling_delta !== 0 ? ` (${card.rating_scaling_delta > 0 ? "+" + card.rating_scaling_delta : "−" + Math.abs(card.rating_scaling_delta)})` : "");
   return h("span", { class: "pill" }, label + (card.rating_provisional === true && card.rating_status !== "hold" ? ` ${provisionalWord(card)}` : ""));
 }
 function tierMark(card, extra = "") {

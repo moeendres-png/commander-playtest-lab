@@ -365,3 +365,30 @@ def test_attach_older_land_h_needs_the_open_lane(tmp_path: Path) -> None:
     card = _attach(_older_land_data(tmp_path), ZOETIC_CAVERN_OID, 4)
     assert card["rating_h"] == 55 and card["rating_provisional_land"] is True
     assert card["rating_tier_provisional"] == "C" and card["rating_tier"] is None
+
+
+# ------------------------------------------------------------- the tier function itself
+
+
+def test_tier_function_is_closed_without_lane_flag_or_h_and_for_hold() -> None:
+    tier = finder_pool_filter._row_tier_provisional
+    assert tier(True, True, True, "single", 70, None) == "B"  # a land needs no delta
+    assert tier(True, True, False, "single", 70, None) is None  # a nonland does
+    assert tier(False, True, True, "single", 70, None) is None  # lane closed
+    assert tier(True, False, True, "single", 70, None) is None  # not a provisional row
+    assert tier(True, True, True, "hold", 70, None) is None  # a HOLD never gets a tier
+    assert tier(True, True, True, "single", None, None) is None  # no valid H
+
+
+def test_older_land_with_a_hold_status_never_joins_the_lane_even_with_an_h() -> None:
+    older = finder_pool_filter._land_from_older_h
+    row = {"status": "single", "h_base": 55, "h": 55}
+    assert older(True, True, row, False, False) is True
+    assert older(False, True, row, False, False) is False  # lane closed
+    assert older(True, False, row, False, False) is False  # not a land
+    assert older(True, True, {**row, "status": "hold"}, False, False) is False
+    assert older(True, True, {**row, "status": "unrated"}, False, False) is False
+    assert older(True, True, {**row, "h_base": 52, "h": 52}, False, False) is False
+    assert older(True, True, row, True, False) is False  # carpet hold
+    assert older(True, True, row, False, True) is False  # qualified rows are not ours
+    assert older(True, True, {**row, "provisional": True}, False, False) is False
