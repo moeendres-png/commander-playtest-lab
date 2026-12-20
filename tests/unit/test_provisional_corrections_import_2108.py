@@ -38,7 +38,9 @@ def _seed(tmp_path: Path) -> tuple[Path, Path]:
     return data, repo
 
 
-def _crow(oid: str, h_old: int, h_new: int, commander: str = "chulane", **over: object) -> dict:
+def _crow(
+    oid: str, h_old: int, h_new: int, commander: str = "chulane", **over: object
+) -> dict[str, object]:
     row: dict[str, object] = {
         "commander": commander,
         "oracle_id": oid,
