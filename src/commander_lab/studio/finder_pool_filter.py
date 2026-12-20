@@ -423,6 +423,27 @@ def _row_tier_provisional(
     return rating_release_gate.h_to_sf_tier(h)
 
 
+def _is_companion_provisional(
+    enabled: bool,
+    already_provisional: bool,
+    is_land: bool,
+    rating_status: str,
+    scaling_status: str,
+    h: int | None,
+    delta: int | None,
+) -> bool:
+    """A working row whose only scaling is the rules-verified companion fallback (not live)."""
+    return (
+        enabled
+        and not already_provisional
+        and not is_land
+        and rating_status in _SUPPLEMENT_STATUSES
+        and scaling_status == "verified_rules_companion"
+        and h is not None
+        and delta is not None
+    )
+
+
 def finder_pool_board(
     deck: str,
     players: int = player_scaling.ANCHOR_PLAYERS,
@@ -540,6 +561,17 @@ def finder_pool_board(
         tier_val = _row_tier(
             release_gate, oid in qualified_oids, is_land, score_row, board_h, scaling_delta
         )
+        companion_prov = _is_companion_provisional(
+            provisional_enabled,
+            is_provisional,
+            is_land,
+            rating_status,
+            scaling_status,
+            board_h,
+            scaling_delta,
+        )
+        if companion_prov:
+            is_provisional = True
         tier_prov = _row_tier_provisional(
             provisional_enabled, is_provisional, is_land, rating_status, board_h, scaling_delta
         )
@@ -589,6 +621,7 @@ def finder_pool_board(
             "tier": tier_val,
             "provisional": is_provisional,
             "provisional_scaling_only": scaling_only,
+            "provisional_companion_scaling": companion_prov,
             "tier_provisional": tier_prov,
             "role": str((score_row and score_row.get("role")) or ""),
             "reason": str((score_row and score_row.get("reason")) or ""),
@@ -676,8 +709,12 @@ def attach_pool_ratings(
     deck = _COMMANDER_TO_DECK[commander_names[0]]
     data_path = Path(folder) if folder is not None else studio_data_dir()
     overlay_records, _ = load_local_pool_overlay(data_path, deck)
-    release_gate, scores, qualified_oids, _ = _resolve_release_gate_and_scores(
+    release_gate, scores, qualified_oids, context_status = _resolve_release_gate_and_scores(
         data_path, deck, players, overlay_records, studio
+    )
+    provisional_enabled = (
+        release_gate["live_sf_tiers_enabled"] is not True
+        and context_status == "provisional_working_sf"
     )
 
     for group_key in ("cards", "unowned"):
@@ -729,7 +766,18 @@ def attach_pool_ratings(
             card["rating_tier"] = tier_val
             # Provisional H is a marked working value; it never carries a tier here.
             is_prov = _is_provisional(score_row) and not carpet_hold
+            companion_prov = _is_companion_provisional(
+                provisional_enabled,
+                is_prov,
+                is_land,
+                rating_status,
+                s_status,
+                eff_h,
+                s_delta,
+            )
+            is_prov = is_prov or companion_prov
             card["rating_provisional"] = is_prov
+            card["rating_provisional_companion_scaling"] = companion_prov
             # Scaling-only: the H is the older working H, only the 4-8P scaling is provisional.
             card["rating_provisional_scaling_only"] = bool(
                 is_prov and score_row is not None and score_row.get("provisional_scaling_only")

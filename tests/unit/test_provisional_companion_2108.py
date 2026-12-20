@@ -1,0 +1,189 @@
+"""Provisional tier for working rows whose scaling is the rules-verified companion (#2108).
+
+All data is synthetic. A nonland single/reviewed row with a valid H and no scaling of its own
+falls back to the rules-verified companion scaling by card name. Such a row gets a provisional
+tier from its effective H and a visible marker; H, status, version and source stay.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from commander_lab.studio import finder_pool_filter, player_scaling, rating_release_gate
+from tests.unit.test_finder_pool_filter_2108 import (
+    OID_OWNED_EXPENSIVE,
+    SOL_RING_OID,
+    _install_synthetic_l3,
+    _seed_synthetic_studio,
+)
+from tests.unit.test_provisional_board_2108 import _assert_gate_closed, _board, _rows
+from tests.unit.test_provisional_scaling_2108 import (
+    ZEPHYR_BOOTS_OID,
+    ZEPHYR_SENTINEL_OID,
+    _patch_scores,
+    _scale,
+    _srow,
+)
+
+NAME = "Smothering Tithe"  # verified companion deltas: 4P -5, 6P 0, 8P +5
+CHULANE = "Chulane, Teller of Tales"
+
+
+def _companion_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, **change: object) -> Path:
+    """Studio with one companion-scaled working row (H 70) and a provisional lane via Sol Ring."""
+    data = _seed_synthetic_studio(tmp_path)
+    base: dict[str, object] = {"name": NAME, "h_base": 70, "h": 70, "status": "single"}
+    _patch_scores(monkeypatch, {ZEPHYR_BOOTS_OID: {**base, **change}})
+    _scale(data, "chulane", [_srow(SOL_RING_OID, "Sol Ring")])
+    return data
+
+
+def test_companion_row_gets_provisional_tier_from_effective_h_at_4_6_8_seats(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert player_scaling.companion_scaling_for_name(NAME) is not None
+    data = _companion_data(tmp_path, monkeypatch)
+    expected = {4: (65, "B"), 6: (70, "B"), 8: (75, "A")}
+    for players, (h, tier) in expected.items():
+        board = _board(data, players=players)
+        _assert_gate_closed(board)
+        assert board["provisional_sf_tiers_enabled"] is True
+        row = _rows(board)[ZEPHYR_BOOTS_OID]
+        assert row["scaling_status"] == "verified_rules_companion"
+        assert (row["h"], row["tier_provisional"]) == (h, tier)
+        assert row["tier_provisional"] == rating_release_gate.h_to_sf_tier(row["h"])  # type: ignore[arg-type]
+        assert row["provisional"] is True and row["provisional_companion_scaling"] is True
+        assert row["provisional_scaling_only"] is False and row["tier"] is None
+        assert row["h_base"] == 70 and row["status"] == "single"
+        assert row["version"] == "rc2"
+
+
+def test_companion_row_counts_as_provisional_row_and_keeps_lane_alone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = _seed_synthetic_studio(tmp_path)
+    _patch_scores(monkeypatch, {ZEPHYR_BOOTS_OID: {"name": NAME, "h_base": 70, "h": 70}})
+    _scale(data, "chulane", [_srow(SOL_RING_OID, "Sol Ring")])
+    board = _board(data)
+    rows = board["rows"]  # type: ignore[assignment]
+    marked = [r for r in rows if r["provisional_companion_scaling"]]  # type: ignore[attr-defined]
+    assert ZEPHYR_BOOTS_OID in {r["oracle_id"] for r in marked}
+    assert all(r["scaling_status"] == "verified_rules_companion" for r in marked)
+    assert board["provisional_row_count"] == len(marked) + 1  # plus the scaling-only Sol Ring
+    assert board["provisional_row_count"] == sum(1 for r in rows if r["provisional"])  # type: ignore[attr-defined]
+    assert board["provisional_scaling_only_count"] == 1
+    # Without any provisional file the lane stays closed and no row is marked.
+    plain = _seed_synthetic_studio(tmp_path / "plain")
+    row = _rows(_board(plain))[ZEPHYR_BOOTS_OID]
+    assert row["provisional_companion_scaling"] is False and row["tier_provisional"] is None
+
+
+def test_rows_with_real_scaling_or_other_names_are_unaffected(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = _companion_data(tmp_path, monkeypatch)
+    rows = _rows(_board(data))
+    sol = rows[SOL_RING_OID]  # supplement scaling, not companion
+    assert sol["provisional_scaling_only"] is True and sol["provisional_companion_scaling"] is False
+    other = rows[ZEPHYR_SENTINEL_OID]  # no scaling, no companion name
+    assert other["provisional"] is False and other["provisional_companion_scaling"] is False
+    assert other["tier_provisional"] is None and other["scaling_status"] == "unassessed"
+
+
+def test_companion_row_with_own_scaling_is_not_marked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    own = {
+        "anchor_players": 6,
+        "direction": "neutral",
+        "mechanism": "none",
+        "deltas": {"4": 0, "5": 0, "6": 0, "7": 0, "8": 0},
+        "note": "Synthetic own scaling.",
+        "confidence": "working_single",
+    }
+    data = _companion_data(tmp_path, monkeypatch, player_scaling=own)
+    row = _rows(_board(data))[ZEPHYR_BOOTS_OID]
+    assert row["scaling_status"] == "working_single"
+    assert row["provisional_companion_scaling"] is False and row["tier_provisional"] is None
+
+
+def test_companion_land_gets_no_tier_and_no_marker(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = _companion_data(tmp_path, monkeypatch, land=True)
+    row = _rows(_board(data))[ZEPHYR_BOOTS_OID]
+    assert row["land"] is True
+    assert row["tier_provisional"] is None and row["tier"] is None
+    assert row["provisional_companion_scaling"] is False and row["provisional"] is False
+
+
+def test_companion_hold_row_gets_no_tier_and_no_marker(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = _companion_data(tmp_path, monkeypatch, status="hold")
+    row = _rows(_board(data))[ZEPHYR_BOOTS_OID]
+    assert row["status"] == "hold"
+    assert row["tier_provisional"] is None
+    assert row["provisional_companion_scaling"] is False and row["provisional"] is False
+
+
+def test_companion_row_without_valid_h_gets_no_tier_and_no_marker(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = _companion_data(tmp_path, monkeypatch, h_base=None, h=None)
+    row = _rows(_board(data))[ZEPHYR_BOOTS_OID]
+    assert row["h"] is None and row["tier_provisional"] is None
+    assert row["provisional_companion_scaling"] is False and row["provisional"] is False
+
+
+def test_live_gate_ignores_companion_marker_and_keeps_qualified_rows(tmp_path: Path) -> None:
+    data = _seed_synthetic_studio(tmp_path / "studio")
+    _install_synthetic_l3(tmp_path, data)
+    baseline = {p: _board(data, players=p) for p in (4, 6, 8)}
+    board = baseline[6]
+    assert board["release_gate"]["live_sf_tiers_enabled"] is True  # type: ignore[index]
+    assert board["provisional_sf_tiers_enabled"] is False
+    assert _rows(board)[OID_OWNED_EXPENSIVE]["tier"] == "A"
+    for players, expected in baseline.items():
+        for r in expected["rows"]:  # type: ignore[attr-defined]
+            assert r["provisional_companion_scaling"] is False
+            assert r["tier_provisional"] is None and r["provisional"] is False
+        assert _board(data, players=players) == expected
+
+
+def test_live_gate_with_companion_name_row_has_no_provisional_marker(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = _seed_synthetic_studio(tmp_path / "studio")
+    _install_synthetic_l3(tmp_path, data)
+    _patch_scores(monkeypatch, {ZEPHYR_BOOTS_OID: {"name": NAME, "h_base": 70, "h": 70}})
+    _scale(data, "chulane", [_srow(SOL_RING_OID, "Sol Ring")])
+    board = _board(data)
+    assert board["release_gate"]["live_sf_tiers_enabled"] is True  # type: ignore[index]
+    row = _rows(board)[ZEPHYR_BOOTS_OID]
+    assert row["provisional_companion_scaling"] is False and row["provisional"] is False
+    assert row["tier_provisional"] is None
+
+
+def test_attach_pool_ratings_carries_companion_marker_and_keeps_base_h(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = _companion_data(tmp_path, monkeypatch)
+    pool = {
+        "cards": [
+            {"oracle_id": ZEPHYR_BOOTS_OID, "name": NAME},
+            {"oracle_id": ZEPHYR_SENTINEL_OID, "name": "Zephyr Sentinel"},
+        ],
+        "unowned": [],
+    }
+    out = finder_pool_filter.attach_pool_ratings(pool, [CHULANE], players=8, folder=data)
+    comp, other = out["cards"]  # type: ignore[index]
+    assert comp["rating_h_base"] == 70 and comp["rating_h"] == 75
+    assert comp["rating_tier"] is None and comp["rating_scaling_status"] == "verified_rules_companion"
+    assert comp["rating_provisional"] is True
+    assert comp["rating_provisional_companion_scaling"] is True
+    assert other["rating_provisional_companion_scaling"] is False
+    assert other["rating_provisional"] is False
+    assert out["rating_live_sf_enabled"] is False
