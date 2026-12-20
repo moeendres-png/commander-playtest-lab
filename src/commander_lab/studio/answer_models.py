@@ -148,6 +148,8 @@ class PoolCard(_Shape):
     rating_provisional: bool | None = None
     rating_provisional_scaling_only: bool | None = None
     rating_provisional_companion_scaling: bool | None = None
+    rating_provisional_corrected: bool | None = None
+    rating_h_provisional_original: int | None = None
     # only with a counted universe or a universe profile / game-changer band
     counted: CountedFigure | None = None
     universe: UniverseFigure | None = None
