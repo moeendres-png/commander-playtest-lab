@@ -417,6 +417,12 @@ function ratingForCard(card) {
   // Card dialogs can hold objects from older requests across async mark/label saves.
   return state.byId?.get(card.card_id) ?? null;
 }
+// Scaling-only: the H is an older working judgment; only the 4-8P scaling is provisional.
+function provisionalWord(card) {
+  return card.rating_provisional_scaling_only === true
+    ? buildCopy("(provisional: scaling only)", "(vorläufig: nur Skalierung)")
+    : buildCopy("(provisional)", "(vorläufig)");
+}
 function ratingSummaryText(card) {
   card = ratingForCard(card);
   if (!card) return "";
@@ -426,7 +432,7 @@ function ratingSummaryText(card) {
   const d = card.rating_scaling_delta;
   const deltaText = Number.isInteger(d) && d !== 0 ? ` (${p}P Δ${d > 0 ? "+" + d : "−" + Math.abs(d)})` : ` (${p}P)`;
   const note = card.rating_scaling_note ? ` · ${card.rating_scaling_note}` : "";
-  const provisional = card.rating_provisional === true ? ` ${buildCopy("(provisional)", "(vorläufig)")}` : "";
+  const provisional = card.rating_provisional === true ? ` ${provisionalWord(card)}` : "";
   return `${buildCopy("Working H", "Arbeitswert H")} ${card.rating_h}${deltaText}${provisional}${note}`;
 }
 function ratingMark(card) {
@@ -434,7 +440,7 @@ function ratingMark(card) {
   if (!card) return null;
   if (card.rating_h == null && card.rating_status !== "hold") return null;
   const label = card.rating_status === "hold" ? "HOLD" : `H ${card.rating_h}` + (Number.isInteger(card.rating_scaling_delta) && card.rating_scaling_delta !== 0 ? ` (${card.rating_scaling_delta > 0 ? "+" + card.rating_scaling_delta : "−" + Math.abs(card.rating_scaling_delta)})` : "");
-  return h("span", { class: "pill" }, label + (card.rating_provisional === true && card.rating_status !== "hold" ? ` ${buildCopy("(provisional)", "(vorläufig)")}` : ""));
+  return h("span", { class: "pill" }, label + (card.rating_provisional === true && card.rating_status !== "hold" ? ` ${provisionalWord(card)}` : ""));
 }
 function tierMark(card, extra = "") {
   if (!state.showTier || !state.strength) return null;

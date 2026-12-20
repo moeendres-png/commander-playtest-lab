@@ -9,6 +9,11 @@ makes the run exit non-zero without writing anything.
 
 Input row keys: ``alias_id, h_base, status, player_scaling, role, reason, limit, commander,
 oracle_id, name, basis`` plus the optional land markers ``land`` and ``type_line``.
+
+``--scaling-input`` is the separate scaling-supplement mode: rows ``{commander, oracle_id, name,
+player_scaling, basis}`` only (no H, status, tier or land key) are written to
+``<deck>_scaling.jsonl`` and the per-deck ``scaling`` pin of the manifest. It never touches the
+rows file. A hold, extra-key or otherwise invalid row exits non-zero and writes nothing.
 """
 
 from __future__ import annotations
@@ -114,9 +119,81 @@ def _read_input(path: Path) -> tuple[dict[str, list[dict[str, object]]], Counter
     return decks, report
 
 
+_SCALING_INPUT_KEYS = frozenset({"commander", "oracle_id", "name", "player_scaling", "basis"})
+
+
+def _convert_scaling(raw: object, line_no: int) -> tuple[str, dict[str, object]]:
+    if not isinstance(raw, Mapping):
+        raise provisional_ratings.ProvisionalRatingsError(f"line {line_no} is not an object")
+    unknown = sorted(str(k) for k in raw if k not in _SCALING_INPUT_KEYS)
+    if unknown:
+        raise provisional_ratings.ProvisionalRatingsError(f"unexpected keys on line {line_no}")
+    deck = raw.get("commander")
+    if not isinstance(deck, str) or deck not in rating_release_gate.SUPPORTED_DECKS:
+        raise provisional_ratings.ProvisionalRatingsError(f"bad commander on line {line_no}")
+    candidate = {key: value for key, value in raw.items() if key != "commander"}
+    candidate.setdefault("basis", "")
+    return deck, provisional_ratings.validate_scaling_row(candidate, line_no)
+
+
+def _read_scaling_input(path: Path) -> tuple[dict[str, list[dict[str, object]]], Counter[str]]:
+    decks: dict[str, list[dict[str, object]]] = {}
+    seen: dict[str, set[str]] = {}
+    report: Counter[str] = Counter()
+    invalid_lines: list[int] = []
+    for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        if not line.strip():
+            continue
+        report["scaling_rows"] += 1
+        try:
+            deck, row = _convert_scaling(rating_release_gate._loads_strict(line), line_no)
+            oid = str(row["oracle_id"])
+            if oid in seen.setdefault(deck, set()):
+                raise provisional_ratings.ProvisionalRatingsError(f"duplicate on line {line_no}")
+        except (ValueError, TypeError):
+            report["invalid_rows"] += 1
+            invalid_lines.append(line_no)
+            continue
+        seen[deck].add(oid)
+        decks.setdefault(deck, []).append(row)
+    if invalid_lines:
+        print("invalid_line_numbers=" + ",".join(str(n) for n in invalid_lines[:20]))
+    return decks, report
+
+
+def _run_scaling(args: argparse.Namespace, repo_root: Path) -> int:
+    if args.scaling_input.resolve().is_relative_to(repo_root):
+        print("refusing private input inside repository")
+        return 2
+    try:
+        decks, report = _read_scaling_input(args.scaling_input)
+    except (OSError, UnicodeDecodeError):
+        print("cannot read input file")
+        return 2
+    summary = f"scaling_rows={report['scaling_rows']} invalid_rows={report['invalid_rows']}"
+    if report["invalid_rows"]:
+        print(summary + " written=0")
+        return 2
+    if not decks:
+        print(summary + " written=0 nothing importable")
+        return 2
+    try:
+        written = provisional_ratings.write_provisional_scaling(
+            args.data_folder, decks, repo_root=repo_root
+        )
+    except (OSError, ValueError) as exc:
+        print(summary + f" written=0 {type(exc).__name__}")
+        return 2
+    counts = " ".join(f"{deck}={count}" for deck, count in sorted(written.items()))
+    print(summary + " written: " + counts)
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
-    parser.add_argument("--input", required=True, type=Path)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--input", type=Path)
+    source.add_argument("--scaling-input", type=Path)
     parser.add_argument("--data-folder", required=True, type=Path)
     parser.add_argument("--repo-root", type=Path, default=None)
     args = parser.parse_args(argv)
@@ -125,6 +202,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.data_folder.resolve().is_relative_to(repo_root):
         print("refusing provisional ratings inside repository: data folder rejected")
         return 2
+    if args.scaling_input is not None:
+        return _run_scaling(args, repo_root)
     if args.input.resolve().is_relative_to(repo_root):
         print("refusing private input inside repository")
         return 2
