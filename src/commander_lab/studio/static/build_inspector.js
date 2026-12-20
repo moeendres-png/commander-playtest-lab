@@ -45,6 +45,39 @@
     return matches.length === 1 ? matches[0] : null;
   }
 
+  function focusable(node) {
+    return node?.isConnected && !node.disabled && node.getClientRects().length > 0;
+  }
+
+  function restoreOrigin() {
+    const original = origin?.control;
+    const updated = origin && [...origin.region.querySelectorAll(triggers)].find(control =>
+      control.tabIndex >= 0 && focusable(control) && cardFrom(control)?.card_id === origin.cardId);
+    const target = [original, updated, $("q"), $("filter-toggle"), $("branch-select")]
+      .find(focusable);
+    target?.focus({ preventScroll: true });
+  }
+
+  function showDetails(entry, returnButton) {
+    const wasDialog = dialog.open;
+    if (wasDialog) dialog.close();
+    void openCard(entry);
+    const modal = $("modal");
+    const box = $("modal-box");
+    const priorTabIndex = box.getAttribute("tabindex");
+    box.tabIndex = -1;
+    box.focus({ preventScroll: true });
+    const closeObserver = new MutationObserver(() => {
+      if (!modal.hidden) return;
+      closeObserver.disconnect();
+      if (priorTabIndex === null) box.removeAttribute("tabindex");
+      else box.setAttribute("tabindex", priorTabIndex);
+      if (!wasDialog && focusable(returnButton)) returnButton.focus({ preventScroll: true });
+      else restoreOrigin();
+    });
+    closeObserver.observe(modal, { attributes: true, attributeFilter: ["hidden"] });
+  }
+
   function draw(card) {
     cardRecord = card;
     if (!card) {
@@ -101,15 +134,14 @@
     more = h("button", { type: "button", class: "ghost", onclick: () => {
       const entry = current();
       if (!entry) return;
-      if (dialog.open) dialog.close();
-      void openCard(entry);
+      showDetails(entry, more);
     }}, buildCopy("Full details & swaps", "Details & Tauschvorschläge"));
     updateActions = () => {
       const entry = current();
       const copies = entry ? qty(entry.card_id) + Number(state.commanderIds.includes(entry.card_id)) : 0;
       const label = buildCopy(`${copies} in deck`, `${copies} im Deck`);
       if (count.textContent !== label) count.textContent = label;
-      available.textContent = Number.isInteger(entry?.available)
+      available.textContent = entry?.in_collection !== false && Number.isInteger(entry?.available)
         ? buildCopy(`${entry.available} available`, `${entry.available} frei`)
         : buildCopy("Availability unknown", "Verfügbarkeit unbekannt");
       minus.disabled = !editable(entry) || qty(entry.card_id) < 1;
@@ -147,10 +179,18 @@
     }
   }
 
+  function repeatedActivation(event) {
+    return event.repeat && ["Enter", " "].includes(event.key);
+  }
+
   function inspect(event) {
-    if (state.tab === "sim" || event.defaultPrevented || event.repeat || event.type === "click" && event.button !== 0) return;
+    if (state.tab === "sim" || event.defaultPrevented || event.type === "click" && event.button !== 0) return;
     const control = event.target.closest?.(triggers);
     if (!control || control.matches(".stack-card") && event.target.closest("button")) return;
+    if (repeatedActivation(event)) {
+      event.preventDefault();
+      return;
+    }
     if (event.type === "keydown" && (!["Enter", " "].includes(event.key) || control.matches("button"))) return;
     const card = cardFrom(control);
     if (!card) {
@@ -162,7 +202,11 @@
     }
     event.preventDefault();
     event.stopPropagation();
-    origin = control;
+    origin = {
+      control: control.closest(".tile")?.querySelector(".tile-name") || control,
+      region: control.closest("#pool-body, #deck-body"),
+      cardId: card.card_id,
+    };
     selected = card.card_id;
     draw(card);
     if (!useSidebar()) {
@@ -174,12 +218,16 @@
     }
   }
 
-  dialog.addEventListener("keydown", event => event.stopPropagation());
+  dialog.addEventListener("keydown", event => {
+    if (repeatedActivation(event)) event.preventDefault();
+    event.stopPropagation();
+  });
   dialog.addEventListener("close", () => {
-    if ($("modal").hidden) (origin?.isConnected ? origin : $("q"))?.focus({ preventScroll: true });
+    if ($("modal").hidden) restoreOrigin();
   });
   const observer = new MutationObserver(refresh);
   for (const region of [$("pool-body"), $("deck-body"), $("branch-select")]) observer.observe(region, { childList: true });
+  observer.observe($("save-state"), { childList: true, characterData: true, subtree: true });
   document.querySelector("main").addEventListener("click", inspect, true);
   document.querySelector("main").addEventListener("keydown", inspect, true);
   wide.addEventListener("change", refresh);
