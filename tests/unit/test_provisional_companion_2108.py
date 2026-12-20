@@ -14,11 +14,18 @@ import pytest
 from commander_lab.studio import finder_pool_filter, player_scaling, rating_release_gate
 from tests.unit.test_finder_pool_filter_2108 import (
     OID_OWNED_EXPENSIVE,
+    OID_SPELL_200,
     SOL_RING_OID,
     _install_synthetic_l3,
     _seed_synthetic_studio,
 )
-from tests.unit.test_provisional_board_2108 import _assert_gate_closed, _board, _rows
+from tests.unit.test_provisional_board_2108 import (
+    _assert_gate_closed,
+    _board,
+    _provision_raw,
+    _prow,
+    _rows,
+)
 from tests.unit.test_provisional_scaling_2108 import (
     ZEPHYR_BOOTS_OID,
     ZEPHYR_SENTINEL_OID,
@@ -71,8 +78,14 @@ def test_companion_row_counts_as_provisional_row_and_keeps_lane_alone(
     marked = [r for r in rows if r["provisional_companion_scaling"]]  # type: ignore[attr-defined]
     assert ZEPHYR_BOOTS_OID in {r["oracle_id"] for r in marked}
     assert all(r["scaling_status"] == "verified_rules_companion" for r in marked)
-    assert board["provisional_row_count"] == len(marked) + 1  # plus the scaling-only Sol Ring
-    assert board["provisional_row_count"] == sum(1 for r in rows if r["provisional"])  # type: ignore[attr-defined]
+    # The import/scaling-only count keeps its meaning; companion rows are counted on their own.
+    assert board["provisional_row_count"] == 1  # the scaling-only Sol Ring
+    assert board["provisional_companion_scaling_count"] == len(marked)
+    assert board["provisional_row_count"] + len(marked) == sum(
+        1
+        for r in rows
+        if r["provisional"]  # type: ignore[attr-defined]
+    )
     assert board["provisional_scaling_only_count"] == 1
     # Without any provisional file the lane stays closed and no row is marked.
     plain = _seed_synthetic_studio(tmp_path / "plain")
@@ -181,9 +194,28 @@ def test_attach_pool_ratings_carries_companion_marker_and_keeps_base_h(
     out = finder_pool_filter.attach_pool_ratings(pool, [CHULANE], players=8, folder=data)
     comp, other = out["cards"]  # type: ignore[index]
     assert comp["rating_h_base"] == 70 and comp["rating_h"] == 75
-    assert comp["rating_tier"] is None and comp["rating_scaling_status"] == "verified_rules_companion"
+    assert (
+        comp["rating_tier"] is None and comp["rating_scaling_status"] == "verified_rules_companion"
+    )
     assert comp["rating_provisional"] is True
     assert comp["rating_provisional_companion_scaling"] is True
     assert other["rating_provisional_companion_scaling"] is False
     assert other["rating_provisional"] is False
     assert out["rating_live_sf_enabled"] is False
+
+
+def test_companion_rows_lose_marker_when_the_lane_has_no_provisional_row(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = _seed_synthetic_studio(tmp_path)
+    _patch_scores(monkeypatch, {ZEPHYR_BOOTS_OID: {"name": NAME, "h_base": 70, "h": 70}})
+    # The only provisional row is a land claim, which the land guard drops: the lane closes.
+    _provision_raw(data, "chulane", [_prow(OID_SPELL_200, "Spell At 200", 80, land=True)])
+    board = _board(data)
+    assert board["provisional_sf_tiers_enabled"] is False
+    assert board["provisional_row_count"] == 0
+    assert board["provisional_companion_scaling_count"] == 0
+    row = _rows(board)[ZEPHYR_BOOTS_OID]
+    assert row["scaling_status"] == "verified_rules_companion"
+    assert row["provisional"] is False and row["provisional_companion_scaling"] is False
+    assert row["tier_provisional"] is None and row["h"] == 70

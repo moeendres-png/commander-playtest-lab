@@ -511,6 +511,7 @@ def finder_pool_board(
     )
     provisional_row_count = 0
     provisional_scaling_only_count = 0
+    provisional_companion_count = 0
     all_oids = set(store_classified) | set(scores)
     all_rows: list[dict[str, object]] = []
     status_counts: Counter[str] = Counter()
@@ -572,6 +573,7 @@ def finder_pool_board(
         )
         if companion_prov:
             is_provisional = True
+            provisional_companion_count += 1
         tier_prov = _row_tier_provisional(
             provisional_enabled, is_provisional, is_land, rating_status, board_h, scaling_delta
         )
@@ -580,7 +582,7 @@ def finder_pool_board(
             and score_row is not None
             and (score_row.get("provisional_scaling_only") is True)
         )
-        if is_provisional:
+        if is_provisional and not companion_prov:
             provisional_row_count += 1
         if scaling_only:
             provisional_scaling_only_count += 1
@@ -641,8 +643,15 @@ def finder_pool_board(
     )
     hidden_count = sum(1 for r in all_rows if r["pool_status"] == POOL_STATUS_OVER_BUDGET_HIDDEN)
     if provisional_enabled and provisional_row_count == 0:
-        # Every provisional row was displaced (for example by the store's land type).
+        # Every provisional row was displaced (for example by the store's land type); the
+        # companion rows then lose their marker with the lane.
         provisional_enabled = False
+        for lane_row in all_rows:
+            if lane_row["provisional_companion_scaling"] is True:
+                lane_row.update(
+                    provisional=False, provisional_companion_scaling=False, tier_provisional=None
+                )
+        provisional_companion_count = 0
         context_status = "working_evidence_6p_anchor_4_8p_scaling"
 
     return {
@@ -663,6 +672,7 @@ def finder_pool_board(
         "provisional_sf_tiers_enabled": provisional_enabled,
         "provisional_row_count": provisional_row_count,
         "provisional_scaling_only_count": provisional_scaling_only_count,
+        "provisional_companion_scaling_count": provisional_companion_count,
         "h_determines_tier_alone": True,
         "separate_signals": ["deck_fit", "usage", "budget", "ownership", "simulation"],
         "release_gate": release_gate,

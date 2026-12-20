@@ -114,6 +114,7 @@ if (typeof document !== "undefined") (() => {
   const PROVISIONAL_BANNER = "Vorläufig / Provisional working rating - not qualified";
   const provisionalWord = t("provisional", "vorläufig");
   const scalingOnlyWord = t("provisional: scaling only", "vorläufig: nur Skalierung");
+  const companionWord = t("provisional: rules-verified scaling", "vorläufig: regelgeprüfte Skalierung");
   // Provisional S-F labels exist only while no qualified gate is live; never the qualified tier.
   const provisionalOn = () => Boolean(P && P.provisionalTiersActive(poolData));
   const tierOf = row => (P ? P.displayTier(row, poolData) : row.tier) || null;
@@ -517,7 +518,8 @@ if (typeof document !== "undefined") (() => {
       h("div", {class: "title-line"},
         tag((panel && row.band ? t("Observed H range ", "Beobachteter H-Bereich ") : "") + value(row) +
           (!panel && row.provisional === true && row.h != null
-            ? ` (${row.provisional_scaling_only === true ? scalingOnlyWord : provisionalWord})` : ""), "working-value"),
+            ? ` (${row.provisional_companion_scaling === true ? companionWord
+              : row.provisional_scaling_only === true ? scalingOnlyWord : provisionalWord})` : ""), "working-value"),
         row.provisional === true && row.provisional_scaling_only !== true ? tag(PROVISIONAL_BANNER, "warn-tag") : null,
         row.provisional_scaling_only === true
           ? tag(t("Working H unchanged · only the 4–8P scaling is provisional - not qualified",

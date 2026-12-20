@@ -234,3 +234,61 @@ test("Finder page and deck builder word the scaling-only label", () => {
   assert.match(get.ratingSummaryText(full), /\(provisional\)/);
   assert.doesNotMatch(get.ratingSummaryText(full), /scaling only/);
 });
+
+// ---- Companion scaling (#2108): working H, rules-verified companion scaling, provisional tier.
+const companionRow = (oracle_id, name, over = {}) =>
+  row(oracle_id, name, {
+    provisional_companion_scaling: true,
+    scaling_status: "verified_rules_companion",
+    status: "single",
+    scaling_delta: -5,
+    h: 65,
+    h_base: 70,
+    tier_provisional: "B",
+    ...over,
+  });
+const WORDS = ["provisional", "provisional: scaling only", "provisional: rules-verified scaling"];
+
+test("companion rows are carried, labelled as rules-verified scaling and never get a qualified tier", () => {
+  const board = project([companionRow("a", "Alpha"), scalingRow("s", "Sigma"), row("b", "Beta")]);
+  const [a, s, b] = board.rows;
+  assert.equal(a.provisional_companion_scaling, true);
+  assert.equal(s.provisional_companion_scaling, false);
+  assert.equal(b.provisional_companion_scaling, false);
+  assert.equal(a.tier, null);
+  assert.equal(a.tier_provisional, "B");
+  assert.equal(P.provisionalSuffix(a, ...WORDS), " (provisional: rules-verified scaling)");
+  assert.equal(P.provisionalSuffix(s, ...WORDS), " (provisional: scaling only)");
+  assert.equal(P.provisionalSuffix(b, ...WORDS), " (provisional)");
+  assert.equal(P.provisionalSuffix(a, "provisional", "x"), " (provisional)");
+  assert.equal(P.provisionalSuffix(a, "", "", WORDS[2]), "");
+  assert.equal(P.valueText(a, board, ...WORDS), "B* · H 65 (provisional: rules-verified scaling)");
+  assert.equal(P.valueText(a, board), "B* · H 65");
+  const noTier = project([companionRow("n", "Nu", {tier_provisional: null, scaling_delta: null})]);
+  assert.equal(P.valueText(noTier.rows[0], noTier, ...WORDS), "H 65* (provisional: rules-verified scaling)");
+});
+
+test("a companion marker without the lane, the provisional flag, or on a land, hold or tiered row is a tier_leak", () => {
+  assert.throws(() => project([companionRow("a", "Alpha", {provisional: false, tier_provisional: null})]), /tier_leak/);
+  assert.throws(() => project([companionRow("a", "Alpha", {land: true, tier_provisional: null})]), /tier_leak/);
+  assert.throws(
+    () => project([companionRow("a", "Alpha", {status: "hold", h: null, h_base: null, tier_provisional: null})]),
+    /tier_leak/
+  );
+  const noLane = payload([companionRow("a", "Alpha", {tier_provisional: null})], {provisional_sf_tiers_enabled: false});
+  assert.throws(() => P.projectPoolBoard(noLane, "chulane", 6), /tier_leak/);
+  assert.throws(() => project([companionRow("a", "Alpha", {tier: "A"})]), /tier_leak/);
+  assert.throws(() => project([companionRow("a", "Alpha", {tier_provisional: "S"})]), /tier_leak/);
+  const live = payload([companionRow("a", "Alpha", {tier_provisional: null})], {
+    release_gate: {release_status: "PASS", live_sf_tiers_enabled: true},
+    provisional_sf_tiers_enabled: false,
+  });
+  assert.throws(() => P.projectPoolBoard(live, "chulane", 6), /tier_leak/);
+  assert.equal(project([companionRow("a", "Alpha", {provisional_companion_scaling: "yes"})]).rows[0].provisional_companion_scaling, false);
+});
+
+test("Finder page words the companion label in English and German", () => {
+  assert.match(pageSource, /provisional: rules-verified scaling/);
+  assert.match(pageSource, /vorläufig: regelgeprüfte Skalierung/);
+  assert.match(pageSource, /provisional_companion_scaling === true/);
+});

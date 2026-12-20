@@ -99,14 +99,16 @@ const StudioFinderPoolView = (() => {
   // List/value text: "S* · H 90" for a provisional tier, "H 85*" for provisional H without one.
   // `word` adds the visible "(provisional)" label used in the profile and comparison dialog.
   // " (provisional)" for a provisional row; " (provisional: scaling only)" when only the 4-8P scaling
-  // is provisional and the H is an older working judgment. Empty without a word or provisional row.
-  function provisionalSuffix(row, word = "", scalingWord = "") {
+  // is provisional and the H is an older working judgment; " (provisional: rules-verified scaling)" when
+  // the scaling is the rules-verified companion fallback. Empty without a word or provisional row.
+  function provisionalSuffix(row, word = "", scalingWord = "", companionWord = "") {
     if (row.provisional !== true || !word) return "";
+    if (row.provisional_companion_scaling === true && companionWord) return ` (${companionWord})`;
     return row.provisional_scaling_only === true && scalingWord ? ` (${scalingWord})` : ` (${word})`;
   }
 
-  function valueText(row, board, word = "", scalingWord = "") {
-    const suffix = provisionalSuffix(row, word, scalingWord);
+  function valueText(row, board, word = "", scalingWord = "", companionWord = "") {
+    const suffix = provisionalSuffix(row, word, scalingWord, companionWord);
     if (row.tier) return `${row.tier} · H ${row.h}`;
     const prov = displayTier(row, board);
     if (prov) return `${prov}* · H ${row.h}${suffix}`;
@@ -176,12 +178,20 @@ const StudioFinderPoolView = (() => {
       )) {
         throw Error("tier_leak: scaling-only marker conflicts with lane, row type, or tier");
       }
+      const companion = row.provisional_companion_scaling === true;
+      if (companion && (
+        !provisionalOn || row.provisional !== true || isLand || row.status === "hold" ||
+        serverTier !== null || scalingOnly
+      )) {
+        throw Error("tier_leak: companion-scaling marker conflicts with lane, row type, or tier");
+      }
       return {
         ...row,
         id: row.oracle_id,
         tier: serverTier,
         provisional: row.provisional === true,
         provisional_scaling_only: scalingOnly,
+        provisional_companion_scaling: companion,
         tier_provisional: serverProvisionalTier,
         h_base: row.h_base === undefined ? row.h : row.h_base,
         scaling_delta: row.scaling_delta === undefined ? (players === ANCHOR_PLAYERS ? 0 : null) : row.scaling_delta,
