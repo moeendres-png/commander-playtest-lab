@@ -147,6 +147,13 @@ class PoolCard(_Shape):
     rating_tier: str | None = None
     rating_provisional: bool | None = None
     rating_provisional_scaling_only: bool | None = None
+    rating_provisional_companion_scaling: bool | None = None
+    rating_provisional_corrected: bool | None = None
+    # Land in the provisional lane (#2462): marker plus a provisional S-F label, never the
+    # qualified ``rating_tier``.
+    rating_provisional_land: bool | None = None
+    rating_tier_provisional: str | None = None
+    rating_h_provisional_original: int | None = None
     # only with a counted universe or a universe profile / game-changer band
     counted: CountedFigure | None = None
     universe: UniverseFigure | None = None

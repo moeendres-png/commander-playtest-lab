@@ -99,14 +99,24 @@ const StudioFinderPoolView = (() => {
   // List/value text: "S* · H 90" for a provisional tier, "H 85*" for provisional H without one.
   // `word` adds the visible "(provisional)" label used in the profile and comparison dialog.
   // " (provisional)" for a provisional row; " (provisional: scaling only)" when only the 4-8P scaling
-  // is provisional and the H is an older working judgment. Empty without a word or provisional row.
-  function provisionalSuffix(row, word = "", scalingWord = "") {
-    if (row.provisional !== true || !word) return "";
+  // is provisional and the H is an older working judgment; " (provisional: rules-verified scaling)" when
+  // the scaling is the rules-verified companion fallback. Empty without a word or provisional row.
+  // A corrected provisional H (#2462) adds " (provisional: corrected from H <old>)".
+  function provisionalSuffix(row, word = "", scalingWord = "", companionWord = "", correctedWord = "", landWord = "") {
+    if (row.provisional !== true) return "";
+    // A land in the lane (#2462) adds " (provisional: land)"; shown even without the general word.
+    const land = row.provisional_land === true && landWord ? ` (${landWord})` : "";
+    const corrected = row.provisional_corrected === true && correctedWord && isValidH(row.h_provisional_original);
+    if (!word) return land;
+    if (corrected) return land + ` (${correctedWord} ${row.h_provisional_original})`;
+    // A land that carries the scaling supplement keeps its land word and adds the scaling-only note.
+    if (land) return row.provisional_scaling_only === true && scalingWord ? land + ` (${scalingWord})` : land;
+    if (row.provisional_companion_scaling === true && companionWord) return ` (${companionWord})`;
     return row.provisional_scaling_only === true && scalingWord ? ` (${scalingWord})` : ` (${word})`;
   }
 
-  function valueText(row, board, word = "", scalingWord = "") {
-    const suffix = provisionalSuffix(row, word, scalingWord);
+  function valueText(row, board, word = "", scalingWord = "", companionWord = "", correctedWord = "", landWord = "") {
+    const suffix = provisionalSuffix(row, word, scalingWord, companionWord, correctedWord, landWord);
     if (row.tier) return `${row.tier} · H ${row.h}`;
     const prov = displayTier(row, board);
     if (prov) return `${prov}* · H ${row.h}${suffix}`;
@@ -159,22 +169,52 @@ const StudioFinderPoolView = (() => {
       )) {
         throw Error("tier_leak: released row tier conflicts with scope, lane, or H");
       }
+      // Land marker (#2462): a land in the provisional lane, never with a qualified tier. A land
+      // needs no scaling delta for its provisional tier; every other row keeps the old rules.
+      const landMarker = row.provisional_land === true;
+      if (landMarker && (!provisionalOn || row.provisional !== true || !isLand || serverTier !== null)) {
+        throw Error("tier_leak: land marker conflicts with lane, row type, or tier");
+      }
       const serverProvisionalTier = row.tier_provisional ?? null;
       if (serverProvisionalTier !== null && (
         !provisionalOn ||
         row.provisional !== true ||
-        isLand ||
+        (isLand && !landMarker) ||
         row.status === "hold" ||
-        !Number.isInteger(row.scaling_delta) ||
+        (!Number.isInteger(row.scaling_delta) && !landMarker) ||
         serverProvisionalTier !== tierFromHProvisional(row.h)
       )) {
         throw Error("tier_leak: provisional tier conflicts with flag, lane, scaling, or H");
       }
+      // Scaling-only (#2108) also holds for an older land (#2462), but only together with the land
+      // marker; a land without it, a nonland with the land marker or a HOLD row stays a leak.
       const scalingOnly = row.provisional_scaling_only === true;
       if (scalingOnly && (
-        !provisionalOn || row.provisional !== true || isLand || row.status === "hold" || serverTier !== null
+        !provisionalOn || row.provisional !== true || (isLand && !landMarker) ||
+        row.status === "hold" || serverTier !== null
       )) {
         throw Error("tier_leak: scaling-only marker conflicts with lane, row type, or tier");
+      }
+      const companion = row.provisional_companion_scaling === true;
+      if (companion && (
+        !provisionalOn || row.provisional !== true || isLand ||
+        (row.status !== "single" && row.status !== "reviewed") ||
+        row.scaling_status !== "verified_rules_companion" ||
+        serverTier !== null || scalingOnly
+      )) {
+        throw Error("tier_leak: companion-scaling marker conflicts with lane, row type, or tier");
+      }
+      const corrected = row.provisional_corrected === true;
+      const originalH = row.h_provisional_original ?? null;
+      const baseH = row.h_base === undefined ? row.h : row.h_base;
+      if (
+        (corrected && (
+          !provisionalOn || row.provisional !== true || (isLand && !landMarker) || row.status === "hold" ||
+          serverTier !== null || scalingOnly || companion || !isValidH(originalH) || originalH === baseH
+        )) ||
+        (!corrected && originalH !== null)
+      ) {
+        throw Error("tier_leak: corrected marker conflicts with lane, row type, tier, or original H");
       }
       return {
         ...row,
@@ -182,6 +222,10 @@ const StudioFinderPoolView = (() => {
         tier: serverTier,
         provisional: row.provisional === true,
         provisional_scaling_only: scalingOnly,
+        provisional_companion_scaling: companion,
+        provisional_corrected: corrected,
+        provisional_land: landMarker,
+        h_provisional_original: originalH,
         tier_provisional: serverProvisionalTier,
         h_base: row.h_base === undefined ? row.h : row.h_base,
         scaling_delta: row.scaling_delta === undefined ? (players === ANCHOR_PLAYERS ? 0 : null) : row.scaling_delta,
@@ -224,6 +268,13 @@ const StudioFinderPoolView = (() => {
       provisional_row_count: Number.isInteger(raw.provisional_row_count) ? raw.provisional_row_count : 0,
       provisional_scaling_only_count: Number.isInteger(raw.provisional_scaling_only_count)
         ? raw.provisional_scaling_only_count
+        : 0,
+      provisional_land_count: Number.isInteger(raw.provisional_land_count) ? raw.provisional_land_count : 0,
+      provisional_corrected_count: Number.isInteger(raw.provisional_corrected_count)
+        ? raw.provisional_corrected_count
+        : 0,
+      provisional_correction_stale_count: Number.isInteger(raw.provisional_correction_stale_count)
+        ? raw.provisional_correction_stale_count
         : 0,
       h_determines_tier_alone: true,
       separate_signals: Array.isArray(raw.separate_signals)
@@ -279,7 +330,7 @@ const StudioFinderPoolView = (() => {
         } else if (provisionalTiers === true) {
           if (
             row.provisional !== true ||
-            row.land === true ||
+            (row.land === true && row.provisional_land !== true) ||
             row.tier_provisional !== tier ||
             row.tier_provisional !== tierFromHProvisional(row.h)
           ) return false;
