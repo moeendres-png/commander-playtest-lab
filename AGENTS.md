@@ -467,7 +467,7 @@ as Scryfall, EDHREC, Commander Spellbook, playgroup.gg, Archidekt). Studio web i
 no referrer or credentials (`referrerpolicy="no-referrer"`). The Studio sends no usage or
 measurement data outward (no telemetry, register E7 C5 and section 6.5, SR39): outward go only fetches of public card
 images and card data and, for TAM prices, fetches from a source in the source register (below).
-Purchase data and card prices are never collected or committed unless the Owner orders price data
+Purchase data and card prices are collected or committed only as the Owner orders price data
 (E14, T3). On 2026-11-21 the Owner allowed prices for TAM purchases (Zukauf, above all
 planeswalkers and key cards). That covers collecting and showing them in the Studio, not
 committing them: TAM price snapshots stay in the local Studio store and are not committed until
@@ -489,6 +489,20 @@ shown as unknown and never as 0 €; prices never feed suggestions, cut/swap, ev
 ratings, the tier list, rankings or simulation figures; no purchase handling, no paid services, no
 scraping of a site without a public API, and a Cardmarket API key stays `LOCAL_ONLY` with the Owner
 under the secret rules above. Chulane stays collection-only, without prices.
+
+**Owner relaxation of 2026-12-21 (project thread, Owner's own messages: all deck, card, collection
+and rating data belong in the repository, only sensitive data stays out, and prices may go in
+too).** Deck lists, card data, the Owner's collection and ownership, ratings and working
+judgments, and card prices from the sources allowed above may be committed to this repository
+(for example under `data/research/`), with provenance, source, timestamp and the denominator
+stated. What stays out is unchanged: credentials, keys, tokens and passwords (`LOCAL_ONLY`),
+private file-system paths and machine identifiers, personal data of third parties, and the
+binary recordings above. The relaxation changes only where such data may be stored. It does not
+widen collection (the source register and its access status still bind), does not release
+purchase handling or paid services, and does not change what prices may feed: prices never
+enter suggestions, cut/swap, evidence or maturity, ratings, the tier list, rankings or simulation
+figures. Working judgments stay labelled provisional; committing them is no qualification
+(`NOT_RUN` stays `NOT_RUN`).
 
 ## 13. Semantic Completion Rule
 
