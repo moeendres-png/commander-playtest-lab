@@ -471,7 +471,7 @@ Purchase data and card prices are collected or committed only as the Owner order
 (E14, T3). On 2026-11-21 the Owner allowed prices for TAM purchases (Zukauf, above all
 planeswalkers and key cards). That covers collecting and showing them in the Studio, not
 committing them: TAM price snapshots stay in the local Studio store and are not committed until
-the Owner decides; tests use synthetic values only. Prices are collected only from a source listed
+the Owner decides (decided on 2026-12-21, see the relaxation below); tests use synthetic values only. Prices are collected only from a source listed
 in the Studio source register (`src/commander_lab/studio/sources.py`) whose access status is `ok` or
 `ok_with_conditions` (never `unclear` or `prohibited`; Cardmarket only after its access is clarified;
 Owner exception of 2026-11-22, register entry „Preise für TAM“ (Co-Lead reading, register: the
@@ -501,7 +501,7 @@ binary recordings above. The relaxation changes only where such data may be stor
 widen collection (the source register and its access status still bind), does not release
 purchase handling or paid services, and does not change what prices may feed: prices never
 enter suggestions, cut/swap, evidence or maturity, ratings, the tier list, rankings or simulation
-figures. Working judgments stay labelled provisional; committing them is no qualification
+figures. It adds no prices to Chulane (which stays collection-only) and none outside the TAM purchase view; it only allows the prices that view already holds to be stored in the repository. Working judgments stay labelled provisional; committing them is no qualification
 (`NOT_RUN` stays `NOT_RUN`).
 
 ## 13. Semantic Completion Rule
