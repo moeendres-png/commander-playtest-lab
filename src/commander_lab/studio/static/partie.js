@@ -4142,7 +4142,9 @@ function renderMatchReport(postgame, gameId) {
       if (names.length) commanderNamesBySeat[seat] = names;
     }
   }
-  const report = StudioBoardUX.buildMatchReport(frames, infos, commandersEnd, commanderNamesBySeat, seatName);
+  const report = StudioBoardUX.buildMatchReport(
+    frames, infos, commandersEnd, commanderNamesBySeat, seatName, postgame.recorded_lost_seats,
+  );
   const turnsText = postgame.total_turns !== null && postgame.total_turns !== undefined
     ? String(postgame.total_turns)
     : "unknown";
@@ -4198,6 +4200,8 @@ function renderMatchReport(postgame, gameId) {
       eliminationText = row.elimination.turn !== null && row.elimination.turn !== undefined
         ? `Out #${row.elimination.order} · Turn ${row.elimination.turn}`
         : `Out #${row.elimination.order}`;
+    } else if (row.elimination.state === "out_unordered") {
+      eliminationText = "Out · order not recorded";
     } else if (row.elimination.state === "not_recorded") {
       eliminationText = "not recorded";
     } else {

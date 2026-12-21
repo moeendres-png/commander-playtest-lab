@@ -131,6 +131,25 @@ console.log(JSON.stringify(report));
     assert rows[1]["elimination"]["state"] == "out"
 
 
+def test_match_report_uses_terminal_loss_without_inventing_order() -> None:
+    out = _node_json(
+        _PREAMBLE
+        + r"""
+const frames = [
+  F({ turn: 1, players: [P(0, 40, []), P(1, 40, []), P(2, 40, [])] }),
+  F({ turn: 4, players: [P(0, 40, []), P(1, 40, []), P(2, 0, [], true)] }),
+];
+const report = StudioBoardUX.buildMatchReport(frames, [], null, {}, seatName, [0, 2]);
+console.log(JSON.stringify(report.balance.map((row) => row.elimination)));
+"""
+    )
+    assert out == [
+        {"state": "out_unordered"},
+        {"state": "in_at_end"},
+        {"state": "out", "order": 1, "index": 1, "turn": 4},
+    ]
+
+
 def test_match_elimination_order_flip_order_and_unproven_seats() -> None:
     out = _node_json(
         _PREAMBLE

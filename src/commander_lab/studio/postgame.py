@@ -290,6 +290,25 @@ def _extract_card_activity(
     return drawn, cast, left_in_hand
 
 
+def _recorded_lost_seats(
+    result: Mapping[str, object] | None, table_seats: Sequence[Mapping[str, object]]
+) -> list[int]:
+    raw_events = result.get("event_log") if result is not None else None
+    if not isinstance(raw_events, list):
+        return []
+    losses = [
+        event for event in raw_events if isinstance(event, Mapping) and event.get("type") == "LOST"
+    ]
+    return sorted(
+        {
+            seat
+            for row in table_seats
+            if (seat := _whole(row.get("seat"))) is not None
+            and any(_event_matches_seat(event, seat) for event in losses)
+        }
+    )
+
+
 def _recorded_damage(
     result: Mapping[str, object] | None, table_seats: Sequence[Mapping[str, object]]
 ) -> list[dict[str, object]] | None:
@@ -455,6 +474,7 @@ def summarize_game_for_postgame(
         "human_clicks": human_clicks,
         "duration_seconds": _duration_seconds(header, result),
         "total_turns": _max_turn(frames, result),
+        "recorded_lost_seats": _recorded_lost_seats(result, table_seats),
         "recorded_damage": _recorded_damage(result, table_seats),
     }
 

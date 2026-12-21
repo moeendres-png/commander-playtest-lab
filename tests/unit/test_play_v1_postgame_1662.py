@@ -181,6 +181,30 @@ def _sample_played_frames() -> list[dict[str, object]]:
     ]
 
 
+def test_postgame_reports_terminal_loss_for_known_seats_only(tmp_path: Path) -> None:
+    data = tmp_path / "studio"
+    _write_log(
+        data,
+        "terminal-loss",
+        header=_played_header(),
+        frames=_sample_played_frames()[:2],
+        result={
+            "status": "finished",
+            "winner_seats": [1],
+            "event_log": [
+                {"type": "LOST", "player_player": "P1"},
+                {"type": "LOST", "player_player": "P1"},
+                {"type": "LOST", "player_player": "P99"},
+                {"type": "LOST", "target_player": "P2"},
+            ],
+        },
+    )
+    with TestClient(create_app(data), headers=_HEADERS) as client:
+        response = client.get("/api/games/terminal-loss/postgame")
+    assert response.status_code == 200
+    assert response.json()["recorded_lost_seats"] == [0]
+
+
 def test_schema_version_is_22_and_postgame_tables_exist(tmp_path: Path) -> None:
     # Schema 22a: the version moves 21 -> 22 (Owner decision 2026-11-28, #1703/#1856)
     assert SCHEMA_VERSION == 22
