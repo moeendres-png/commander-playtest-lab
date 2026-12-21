@@ -1,0 +1,275 @@
+{
+ "data_class": "SIMULATED_RESULT",
+ "passed": true,
+ "problems": [],
+ "plan": {
+  "run_mode": "estimate",
+  "base_revision_id": "tam-public-a0@585bf0e3a7992fee",
+  "variant_revision_id": "tam-public-setup@3383595c32ba44d1",
+  "opponent_ids": [
+   "precon/2026/lorehold_spirit",
+   "precon/2024/animated_army",
+   "precon/2022/token_triumph",
+   "precon/2023/veloci_ramp_tor",
+   "precon/2023/blood_rites",
+   "precon/2023/divine_convocation",
+   "precon/2025/temur_roar"
+  ],
+  "table_size": 8,
+  "budget_pairs": 2,
+  "look_every_pairs": 2,
+  "base_seed": 2226,
+  "rotate_seats": false,
+  "workers": 1,
+  "games_per_jvm": 1
+ },
+ "wall_seconds": 482.2,
+ "largest_child_rss_mib": 1053,
+ "games": [
+  {
+   "game_id": "base-s2226-t0",
+   "seed": 2226,
+   "engine_commit": "a321e213c9bec166544153675ec720fcb0fa5b94",
+   "bridge_jar_sha256": "2f7310ab6d018af1bd9ab6bb763997768734f5856eab4b4111ed3ddaf8c1d637",
+   "pilot_fingerprint": "19639c5992ca1bef90597d9fb5a3afa659a1f3cd603005808ae2a34f52b29162",
+   "decks": [
+    [
+     "tam-public-a0",
+     "a54b383cafc35eccf2303221fcdfaccd816da0df9b38484d9135dba67997e70c",
+     "tam-public-a0@585bf0e3a7992fee"
+    ],
+    [
+     "precon/2026/lorehold_spirit",
+     "dd038be0d31ef87f402d289858087014d1bb64a643b49d70fa794aea3971d24f",
+     null
+    ],
+    [
+     "precon/2024/animated_army",
+     "ef0d57182cb778d3aa8cfa30681d482559f8515fdd91bf60ebe1065cc839c8c8",
+     null
+    ],
+    [
+     "precon/2022/token_triumph",
+     "e74f3aa36c21e40d1d7285ab9e2faf8bb9d330fdde840f245e94a5efc70a7f18",
+     null
+    ],
+    [
+     "precon/2023/veloci_ramp_tor",
+     "66719bcde7e75cb50f706938a4a7d700de5aec99ab9d7c36e12ce8fac2da43d5",
+     null
+    ],
+    [
+     "precon/2023/blood_rites",
+     "6c3f4e345a15f9f7ef9ff575522d7fbd39199ac214685b595e142152f3c02732",
+     null
+    ],
+    [
+     "precon/2023/divine_convocation",
+     "1a9b06a25e663e8f0dc0ec756b5f405eb2cd41bb0fc02af9b3c9adebd1e06562",
+     null
+    ],
+    [
+     "precon/2025/temur_roar",
+     "177186022ff82f3e032921b3c036b78ba5d1f237a0c6f6a53af7810cc434530b",
+     null
+    ]
+   ],
+   "end": {
+    "status": "finished",
+    "winner_seats": [
+     4
+    ],
+    "decision_count": 9508,
+    "semantic_transcript_sha256": "a3566c02c8f88af92cad5d79afbde22fd9dfbbcd7161cd2d5ac885d43c4c79c1",
+    "bridge_qualification_state": "BRIDGE_AHEAD_OF_QUALIFICATION"
+   }
+  },
+  {
+   "game_id": "base-s2227-t0",
+   "seed": 2227,
+   "engine_commit": "a321e213c9bec166544153675ec720fcb0fa5b94",
+   "bridge_jar_sha256": "2f7310ab6d018af1bd9ab6bb763997768734f5856eab4b4111ed3ddaf8c1d637",
+   "pilot_fingerprint": "19639c5992ca1bef90597d9fb5a3afa659a1f3cd603005808ae2a34f52b29162",
+   "decks": [
+    [
+     "tam-public-a0",
+     "a54b383cafc35eccf2303221fcdfaccd816da0df9b38484d9135dba67997e70c",
+     "tam-public-a0@585bf0e3a7992fee"
+    ],
+    [
+     "precon/2026/lorehold_spirit",
+     "dd038be0d31ef87f402d289858087014d1bb64a643b49d70fa794aea3971d24f",
+     null
+    ],
+    [
+     "precon/2024/animated_army",
+     "ef0d57182cb778d3aa8cfa30681d482559f8515fdd91bf60ebe1065cc839c8c8",
+     null
+    ],
+    [
+     "precon/2022/token_triumph",
+     "e74f3aa36c21e40d1d7285ab9e2faf8bb9d330fdde840f245e94a5efc70a7f18",
+     null
+    ],
+    [
+     "precon/2023/veloci_ramp_tor",
+     "66719bcde7e75cb50f706938a4a7d700de5aec99ab9d7c36e12ce8fac2da43d5",
+     null
+    ],
+    [
+     "precon/2023/blood_rites",
+     "6c3f4e345a15f9f7ef9ff575522d7fbd39199ac214685b595e142152f3c02732",
+     null
+    ],
+    [
+     "precon/2023/divine_convocation",
+     "1a9b06a25e663e8f0dc0ec756b5f405eb2cd41bb0fc02af9b3c9adebd1e06562",
+     null
+    ],
+    [
+     "precon/2025/temur_roar",
+     "177186022ff82f3e032921b3c036b78ba5d1f237a0c6f6a53af7810cc434530b",
+     null
+    ]
+   ],
+   "end": {
+    "status": "finished",
+    "winner_seats": [
+     7
+    ],
+    "decision_count": 11002,
+    "semantic_transcript_sha256": "0ec4f17a8772905465acd9fe15ee398aafdb3bb607c393a80177798c00330454",
+    "bridge_qualification_state": "BRIDGE_AHEAD_OF_QUALIFICATION"
+   }
+  },
+  {
+   "game_id": "variant-s2226-t0",
+   "seed": 2226,
+   "engine_commit": "a321e213c9bec166544153675ec720fcb0fa5b94",
+   "bridge_jar_sha256": "2f7310ab6d018af1bd9ab6bb763997768734f5856eab4b4111ed3ddaf8c1d637",
+   "pilot_fingerprint": "19639c5992ca1bef90597d9fb5a3afa659a1f3cd603005808ae2a34f52b29162",
+   "decks": [
+    [
+     "tam-public-setup",
+     "c994a19a5bd9d8a66e0836a74b18b46a2a623e1c5bf9c0d8b33a41d3ffb3688e",
+     "tam-public-setup@3383595c32ba44d1"
+    ],
+    [
+     "precon/2026/lorehold_spirit",
+     "dd038be0d31ef87f402d289858087014d1bb64a643b49d70fa794aea3971d24f",
+     null
+    ],
+    [
+     "precon/2024/animated_army",
+     "ef0d57182cb778d3aa8cfa30681d482559f8515fdd91bf60ebe1065cc839c8c8",
+     null
+    ],
+    [
+     "precon/2022/token_triumph",
+     "e74f3aa36c21e40d1d7285ab9e2faf8bb9d330fdde840f245e94a5efc70a7f18",
+     null
+    ],
+    [
+     "precon/2023/veloci_ramp_tor",
+     "66719bcde7e75cb50f706938a4a7d700de5aec99ab9d7c36e12ce8fac2da43d5",
+     null
+    ],
+    [
+     "precon/2023/blood_rites",
+     "6c3f4e345a15f9f7ef9ff575522d7fbd39199ac214685b595e142152f3c02732",
+     null
+    ],
+    [
+     "precon/2023/divine_convocation",
+     "1a9b06a25e663e8f0dc0ec756b5f405eb2cd41bb0fc02af9b3c9adebd1e06562",
+     null
+    ],
+    [
+     "precon/2025/temur_roar",
+     "177186022ff82f3e032921b3c036b78ba5d1f237a0c6f6a53af7810cc434530b",
+     null
+    ]
+   ],
+   "end": {
+    "status": "finished",
+    "winner_seats": [
+     5
+    ],
+    "decision_count": 9319,
+    "semantic_transcript_sha256": "1e8ac0458ed430a0e90a16777cc3eef4cb05f543bbff1669a879356235f811c9",
+    "bridge_qualification_state": "BRIDGE_AHEAD_OF_QUALIFICATION"
+   }
+  },
+  {
+   "game_id": "variant-s2227-t0",
+   "seed": 2227,
+   "engine_commit": "a321e213c9bec166544153675ec720fcb0fa5b94",
+   "bridge_jar_sha256": "2f7310ab6d018af1bd9ab6bb763997768734f5856eab4b4111ed3ddaf8c1d637",
+   "pilot_fingerprint": "19639c5992ca1bef90597d9fb5a3afa659a1f3cd603005808ae2a34f52b29162",
+   "decks": [
+    [
+     "tam-public-setup",
+     "c994a19a5bd9d8a66e0836a74b18b46a2a623e1c5bf9c0d8b33a41d3ffb3688e",
+     "tam-public-setup@3383595c32ba44d1"
+    ],
+    [
+     "precon/2026/lorehold_spirit",
+     "dd038be0d31ef87f402d289858087014d1bb64a643b49d70fa794aea3971d24f",
+     null
+    ],
+    [
+     "precon/2024/animated_army",
+     "ef0d57182cb778d3aa8cfa30681d482559f8515fdd91bf60ebe1065cc839c8c8",
+     null
+    ],
+    [
+     "precon/2022/token_triumph",
+     "e74f3aa36c21e40d1d7285ab9e2faf8bb9d330fdde840f245e94a5efc70a7f18",
+     null
+    ],
+    [
+     "precon/2023/veloci_ramp_tor",
+     "66719bcde7e75cb50f706938a4a7d700de5aec99ab9d7c36e12ce8fac2da43d5",
+     null
+    ],
+    [
+     "precon/2023/blood_rites",
+     "6c3f4e345a15f9f7ef9ff575522d7fbd39199ac214685b595e142152f3c02732",
+     null
+    ],
+    [
+     "precon/2023/divine_convocation",
+     "1a9b06a25e663e8f0dc0ec756b5f405eb2cd41bb0fc02af9b3c9adebd1e06562",
+     null
+    ],
+    [
+     "precon/2025/temur_roar",
+     "177186022ff82f3e032921b3c036b78ba5d1f237a0c6f6a53af7810cc434530b",
+     null
+    ]
+   ],
+   "end": {
+    "status": "finished",
+    "winner_seats": [
+     6
+    ],
+    "decision_count": 9819,
+    "semantic_transcript_sha256": "0830e31bae1024b5b21bf17985f25ad0ca0f81f5168a60112f39ca29ab994e96",
+    "bridge_qualification_state": "BRIDGE_AHEAD_OF_QUALIFICATION"
+   }
+  }
+ ],
+ "result": {
+  "status": "NOT_DECIDED",
+  "pairs_completed": 2,
+  "pairs_censored": 0,
+  "failure_classes": {
+   "base": {},
+   "variant": {}
+  },
+  "warnings": [
+   "paired games were produced with BRIDGE_AHEAD_OF_QUALIFICATION; not covered by the sealed qualification epoch",
+   "identity acceptance UNKNOWN (missing: expected_opponent_revision_id; mismatched: -; rejected: -): not eligible for qualified exact-revision acceptance"
+  ]
+ }
+}
