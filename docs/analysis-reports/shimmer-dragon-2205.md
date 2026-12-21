@@ -29,8 +29,8 @@ least two Clue or Food tokens something else was tapped in 106 of 191 before and
 
 Holdout, before: 38 of the 106 picks fell into the pilot's own main phase. In 4 of the 106, in 2 games, a card
 in hand was affordable before the tap and not after it (seed 54465302 decision 368; seed 1187796223 decisions
-719, 867 and 993). This counts mana value only; colours were not checked, so it is an upper bound for that
-moment. In the other picks no direct loss was shown.
+719, 867 and 993). This counts mana value only; colours and floating mana were not checked, so it is an
+estimate. In the other picks no direct loss was shown.
 
 ## Cause
 
@@ -60,6 +60,8 @@ untapped), nontoken permanents, objects with missing facts, and with fewer than 
 - Mana abilities, spell costs (convoke, improvise) and "tap target" effects are outside the change. Crew asks
   the same kind of question but offers only creatures, which keep their order. An activated ability with
   waterbend would be in scope: the number of picks stays, an idle token goes first. It was not played.
+- A few cards make named tokens with a useful tap ability of their own (Tamiyo's Notebook). They count as idle
+  like Food and are tapped before a Treasure.
 - The test decks are built for this measurement, not Owner decks. Other cards with such a cost were not played.
 
 ## Repeat

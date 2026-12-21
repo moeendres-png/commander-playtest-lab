@@ -93,9 +93,9 @@ def _old_picks(request: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> list
 
 
 def test_two_clues_pay_in_every_offer_order_and_the_mana_stays() -> None:
-    for offset, offered in enumerate(
-        itertools.permutations((CLUE_A, CLUE_B, TREASURE, RING, FOOD_A)), start=1
-    ):
+    orders = list(itertools.permutations((CLUE_A, CLUE_B, TREASURE, RING, FOOD_A)))
+    assert len(orders) == 120
+    for offset, offered in enumerate(orders, start=1):
         assert set(_picks(_cost(*offered, offset=offset))) == {"clue-a", "clue-b"}
 
 

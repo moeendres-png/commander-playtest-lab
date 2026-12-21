@@ -176,7 +176,7 @@ def cost_row(request: dict[str, Any], answer: dict[str, Any]) -> dict[str, Any]:
         "mana_source_tapped": any(map(_is_mana, picked)),
         "own_main_phase": state["active_player_id"] == state["actor_id"]
         and "main" in state["phase"],
-        # by mana value only: colours are not checked, so this is an upper bound
+        # estimate by mana value: colours and floating mana are not checked
         "hand_card_priced_out": any(
             before - lost < card.mana_value <= before for card in hand if card and not card.is_land
         ),
