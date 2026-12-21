@@ -109,10 +109,10 @@ async function run(browser, [width, height]) {
   // 5. A narrow window can scroll to the deck without a sideways bar after the interaction.
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0,
     name + ": still no horizontal overflow");
-  assert.deepEqual(problems, [], name + ": no console or page errors");
   // The draft is saved on a debounce; the next size shares this deck, so let the last PUT land.
   await page.waitForFunction(() => /^(Draft saved|saved)/.test(document.getElementById("save-state")?.textContent ?? ""),
     null, { timeout: 15000 });
+  assert.deepEqual(problems, [], name + ": no console or page errors");
   await context.close();
   results.push(name + " PASS");
 }
