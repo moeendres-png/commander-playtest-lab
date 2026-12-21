@@ -27,6 +27,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import benchmark_xmage_full_games as bench  # noqa: E402
 import run_real_4p_full_game_smoke as smoke  # noqa: E402
 
+from commander_lab.agents.card_knowledge import card_facts  # noqa: E402
 from commander_lab.candidates.models import FutureXmageScenario  # noqa: E402
 from commander_lab.engine.rules.fast_jvm_options import fast_jvm_options  # noqa: E402
 from commander_lab.engine.rules.frame_digest import (  # noqa: E402
@@ -34,6 +35,10 @@ from commander_lab.engine.rules.frame_digest import (  # noqa: E402
     _ObservingPolicy,
 )
 from commander_lab.engine.rules.full_game_pilot.common import offers_mana_ability  # noqa: E402
+from commander_lab.engine.rules.full_game_pilot_views import (  # noqa: E402
+    is_creature_entry,
+    is_land_entry,
+)
 from commander_lab.models import RulesDeckInput  # noqa: E402
 
 SOURCE = "Shimmer Dragon"
@@ -132,6 +137,13 @@ def _is_mana(item: dict[str, Any]) -> bool:
     return bool(item["producible_mana_colors"]) or any(map(offers_mana_ability, item["abilities"]))
 
 
+def _mana(item: dict[str, Any]) -> int:
+    """Mana one untapped permanent can add: a land or source 1, Sol Ring 2, a sick creature 0."""
+    if is_creature_entry(item) and item["summoning_sick"]:
+        return 0
+    return 2 if item["name"] == "Sol Ring" else int(is_land_entry(item) or _is_mana(item))
+
+
 def cost_row(request: dict[str, Any], answer: dict[str, Any]) -> dict[str, Any]:
     """One cost: what was offered, what was tapped, and whether two idle tokens were there."""
     state = request["pilot_state"]
@@ -145,6 +157,9 @@ def cost_row(request: dict[str, Any], answer: dict[str, Any]) -> dict[str, Any]:
         for i in offered
         if i["is_token"] and i["toughness"] == 0 and not i["tapped"] and not _is_mana(i)
     ]
+    lost = sum(_mana(item) for item in picked)
+    before = sum(_mana(item) for item in board.values() if not item["tapped"])
+    hand = [card_facts(card["name"]) for card in actor["hand"]]
     return {
         "decision_offset": request["decision_offset"],
         "turn": state["turn_number"],
@@ -159,6 +174,12 @@ def cost_row(request: dict[str, Any], answer: dict[str, Any]) -> dict[str, Any]:
         "offered_already_tapped": sum(item["tapped"] for item in offered),
         "comparable": len(idle) >= 2 and any(map(_is_mana, offered)),
         "mana_source_tapped": any(map(_is_mana, picked)),
+        "own_main_phase": state["active_player_id"] == state["actor_id"]
+        and "main" in state["phase"],
+        # by mana value only: colours are not checked, so this is an upper bound
+        "hand_card_priced_out": any(
+            before - lost < card.mana_value <= before for card in hand if card and not card.is_land
+        ),
     }
 
 
@@ -219,6 +240,13 @@ def main() -> int:
         ),
         "comparable": len(comparable),
         "comparable_mana_source_tapped": sum(c["mana_source_tapped"] for c in comparable),
+        "of_these_in_own_main_phase": sum(
+            c["mana_source_tapped"] and c["own_main_phase"] for c in comparable
+        ),
+        "of_these_with_a_hand_card_priced_out": sum(
+            c["mana_source_tapped"] and c["own_main_phase"] and c["hand_card_priced_out"]
+            for c in comparable
+        ),
     }
     report = {
         "evidence_class": "LOCAL_OBSERVED",

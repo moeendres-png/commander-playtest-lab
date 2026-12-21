@@ -385,9 +385,10 @@ class _ChoiceDecisions(_PaymentDecisions):
         or Food tokens. The three tokens have one entry value, so the tie-break decided, and Sol
         Ring is worth less than any of them. 0 is a token without a tap ability (Clue: tapped, it
         can still be cracked), 1 one whose own ability needs the tap (Food). Everything else is
-        left out and keeps its rank: mana sources, creatures (an animated token too), nontoken
-        permanents, and any object whose facts the view does not state. Only the engine's offer
-        is ordered; an effect that taps, a mana ability and a spell's cost are not touched.
+        left out and keeps its rank: mana sources, creatures (an animated token too), token copies
+        of a printed card, nontoken permanents, and any object whose facts the view does not
+        state. Only the engine's offer is ordered; a targeting effect, a mana ability and a
+        spell's cost are not touched.
         """
         source = request.get("source_object")
         context = request.get("context")
@@ -411,6 +412,8 @@ class _ChoiceDecisions(_PaymentDecisions):
             abilities = item.get("abilities")
             if (
                 item.get("is_token") is not True
+                # A copy of a printed card (Howling Mine) can be worth more untapped.
+                or card_facts(str(item.get("name") or "")) is not None
                 or item.get("tapped") is not False
                 or item.get("face_down") is not False
                 or not isinstance(abilities, list)

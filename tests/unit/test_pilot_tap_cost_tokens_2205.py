@@ -24,7 +24,7 @@ RULES = {
 }
 
 
-def _artifact(object_id: str, name: str, **changes: Any) -> dict[str, Any]:
+def _artifact(object_id: str, name: str, /, **changes: Any) -> dict[str, Any]:
     rules = RULES[name]
     creature = name == "Academy Manufactor"
     return {
@@ -129,6 +129,9 @@ def test_a_forced_minimum_still_pays_with_mana() -> None:
         {"face_down": True},
         {"is_token": False},
         {"power": 3, "toughness": 3},
+        {"name": "Howling Mine"},
+        {"name": "Trinisphere"},
+        {"name": "Dryad Arbor", "abilities": [], "ability_count": 0},
         {"abilities": None},
         {"ability_count": 2},
         {"producible_mana_colors": ["U"]},
