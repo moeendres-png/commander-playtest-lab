@@ -151,6 +151,10 @@ def cost_row(request: dict[str, Any], answer: dict[str, Any]) -> dict[str, Any]:
         "phase": state["phase"],
         "offered": sorted(item["name"] for item in offered),
         "tapped": sorted(item["name"] for item in picked),
+        # name and offer position in the order they were sent: shows a pick that differs only there
+        "tapped_order": [
+            f"{board[i]['name']}@{ids.index(i)}" for i in answer["selected_option_ids"]
+        ],
         "offered_unknown": len(ids) - len(offered),
         "offered_already_tapped": sum(item["tapped"] for item in offered),
         "comparable": len(idle) >= 2 and any(map(_is_mana, offered)),

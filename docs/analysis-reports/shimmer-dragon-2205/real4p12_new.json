@@ -1,0 +1,280 @@
+{
+ "jar": "xmage-engine-bridge-0.1.0-SNAPSHOT.jar",
+ "bridge_jar_sha256": "2f7310ab6d018af1bd9ab6bb763997768734f5856eab4b4111ed3ddaf8c1d637",
+ "frame_digest": true,
+ "frame_digest_skip_forced": false,
+ "jvm_options": [
+  "-XX:+UseSerialGC",
+  "-Dh2.bindAddress=127.0.0.1",
+  "-Dcommanderlab.fullGame.gamesPerJvm=3"
+ ],
+ "games_per_jvm": 3,
+ "workers": 4,
+ "total_wall_s": 168.19,
+ "games": [
+  {
+   "pod": "real",
+   "seed": 717819793,
+   "status": "ok",
+   "semantic": "fd589a0b9b193a4530685c4583a340546a422db454274161cc6cec4ad20f5f46",
+   "decisions": 2467,
+   "winners": [
+    1
+   ],
+   "frame_digest": "c6e08846dda84c7cf454d9de1c54057c7af3a233fa7f9afc9173b5e57fcb4282",
+   "frame_digest_by_seat": {
+    "0": "8b486f8503108a23ec0e14cfd3f2a35103e269ac3626b3fa6b766f447597a1b8",
+    "1": "84116fb8ece7e99a373f10625c1600a6ff10392d453b48f3225ab69e26d477c2",
+    "2": "ce82c548c85ea596c64ae7674ac9dfe5f574750bcd83f397cbd9c48bfa9f9c79",
+    "3": "43e49ee6ec6f34f34b4b4b5302972afe685d901311dc68a096a3ae1d0dea0f86"
+   },
+   "frames": 2467,
+   "frames_skipped_forced": 0,
+   "wall_s": 39.96,
+   "child_cpu_s": 31.81,
+   "batched": 3
+  },
+  {
+   "pod": "real",
+   "seed": 1372528095,
+   "status": "ok",
+   "semantic": "90646dfeba7b769ec3be5108c4ca59382d14dce01272a0dd680c4edf29656671",
+   "decisions": 1859,
+   "winners": [
+    3
+   ],
+   "frame_digest": "44bd6067e2b292905cc4f3892ccf5e586f2f7dc3c8b19d12d7e58a9990c8ff75",
+   "frame_digest_by_seat": {
+    "0": "f290551864185714bc7be859164d82783c73c8b0598d1ee7060c1a68d5055cb9",
+    "1": "3478e44a2e90e15e892f54534af82602e98a913177a0ea98a9496cf1af104f7c",
+    "2": "76eca05fe70c602a3a617ad587864bc08f682550140c4bdb77df9283bca8878e",
+    "3": "305dd016782fe2ec893ec96358da1cbfe160821b884153e6f67b174d5d0a8f01"
+   },
+   "frames": 1859,
+   "frames_skipped_forced": 0,
+   "wall_s": 39.96,
+   "child_cpu_s": 31.81,
+   "batched": 3
+  },
+  {
+   "pod": "real",
+   "seed": 1705695280,
+   "status": "ok",
+   "semantic": "e50aaf3e482e48dbb4eba8a96e90972b6af4da24c2ebeabf5b171d3db3a0540a",
+   "decisions": 1824,
+   "winners": [
+    3
+   ],
+   "frame_digest": "a0ff2590b860ffebd80b1cfcd150ad28b9ff93443da143946e43fc01c1b1a6af",
+   "frame_digest_by_seat": {
+    "0": "73f90d942d4adc22059f2a71f6628fa229b36c6155b6272baf98e9a06c44e1f7",
+    "1": "c17b77d03750952eabab35ad9ddba0d8dc12438d8bca4df3391e8ffe41721023",
+    "2": "9555db39b9e51d75f978590194cfeb3a1b908c9e382cec0324e23d57ed796aee",
+    "3": "9dd17bc4992ab60636429767dc0b7018399424fb33dad3095c7da855cbe05c5f"
+   },
+   "frames": 1824,
+   "frames_skipped_forced": 0,
+   "wall_s": 39.96,
+   "child_cpu_s": 31.81,
+   "batched": 3
+  },
+  {
+   "pod": "real",
+   "seed": 171115077,
+   "status": "ok",
+   "semantic": "e20f5d933557d3b33d5dd4487e9380b6735cb1ebbfd326997be4ffda820f7e1a",
+   "decisions": 2776,
+   "winners": [
+    3
+   ],
+   "frame_digest": "b21dc2ddc30c0d8db2fa680bf7faea87c6569a5cf9d9dfcd45ed4d1eeabbf9b9",
+   "frame_digest_by_seat": {
+    "0": "d1efe8c739b04a45a4a098cf14089025cf5f12bbb7ae9e2ff8ed12ad79e7390d",
+    "1": "b7288dba85618c6026733b14c5f8ad531df5e9d3931e6910e1e0ab866826c16b",
+    "2": "ade039edc0aceb57433447d22ec032588196fccc0e1898bb7d870a5484c33836",
+    "3": "b1af8320acb29eaede9bb9cb5ef818eb2e2c558ded5a4040973590373d8cfd83"
+   },
+   "frames": 2776,
+   "frames_skipped_forced": 0,
+   "wall_s": 55.11,
+   "child_cpu_s": 154.84,
+   "batched": 3
+  },
+  {
+   "pod": "real",
+   "seed": 384269572,
+   "status": "ok",
+   "semantic": "38582bb5e79a7780bc39a2a8b49710a8e6939dc3283c63bedcb344afd5e53c8f",
+   "decisions": 2010,
+   "winners": [
+    3
+   ],
+   "frame_digest": "b6498574c70c4f26fe52239a489517d6e2a3886ced548df0e1d39508397be049",
+   "frame_digest_by_seat": {
+    "0": "94b5230756552d78f096753585b46347a63481b5951d7b999fe5b6bea945e07a",
+    "1": "eb9a7fab9df94194eca1e6299804026211f4c6bd9c5249f7fc1cfcf16dff8b0f",
+    "2": "4eae3817770c83be7af9402d3bc0a5c305f898e68e54a01904f5ffdeacef73af",
+    "3": "feafdad168c0064308931f20fbb748cd2606eaaef6ea8f71274ac9938348fbcf"
+   },
+   "frames": 2010,
+   "frames_skipped_forced": 0,
+   "wall_s": 55.11,
+   "child_cpu_s": 154.84,
+   "batched": 3
+  },
+  {
+   "pod": "real",
+   "seed": 1402063598,
+   "status": "ok",
+   "semantic": "544c85dc0e83a8168b1edca9d67b1871f7bf030dcbebb5eb5d7f03501dbc2754",
+   "decisions": 4239,
+   "winners": [
+    3
+   ],
+   "frame_digest": "7836fbad999ba1565f53047bbea64620c64042ed9e0296418ebef40c7c65cf07",
+   "frame_digest_by_seat": {
+    "0": "c79571d3bf36a9bb43779b8c5effd2e8b4b506d1fab1725c3449dc819caaa118",
+    "1": "16ad4ca29ff0f27249e70f025f60e49fd97910d3dea79603fdc533ca48894d48",
+    "2": "72b6e18485bec1d8f311876e174f45bb5546a520315c71324bbc32e40ef09ed8",
+    "3": "77887c4ff6da08595bc33ed2fdca9f5bb91e21720689843d32adc606e731efff"
+   },
+   "frames": 4239,
+   "frames_skipped_forced": 0,
+   "wall_s": 55.11,
+   "child_cpu_s": 154.84,
+   "batched": 3
+  },
+  {
+   "pod": "real",
+   "seed": 1932054074,
+   "status": "ok",
+   "semantic": "06fc5f1590efcbcdc50582d9bc2f22cc61e017e515a76eb383e112fc8f1e2f95",
+   "decisions": 2469,
+   "winners": [
+    3
+   ],
+   "frame_digest": "fa55b7d5822a5a022d5e9d27f81c90ea43a2ae8930fdde2d8a22034b773c2dde",
+   "frame_digest_by_seat": {
+    "0": "b783387d52524e22029c811e35fb05c7c43148d69c9d458ae537c87d9ec0d9ab",
+    "1": "1bc6e55644c3b7627610c331f0449c15f7828ade4d6ecdb2a5a9146b2c5a8298",
+    "2": "786b195a4e510a094fa0a55b4b30fcddb37c4710b1281d59ef1ec33e0371f4fd",
+    "3": "125f678a522790b3e7fbb9590d2ad95884f4194acb862f894baf2ed884a980c2"
+   },
+   "frames": 2469,
+   "frames_skipped_forced": 0,
+   "wall_s": 49.21,
+   "child_cpu_s": 70.14,
+   "batched": 3
+  },
+  {
+   "pod": "real",
+   "seed": 1803298116,
+   "status": "ok",
+   "semantic": "71e42937c8be713aaef3d8989d53061681e6146457ac984651e095104f43a613",
+   "decisions": 3080,
+   "winners": [
+    3
+   ],
+   "frame_digest": "90fbd8a2fc081d8856616943b709fecb17d96a2218140aaf96a4f29bf97eaeb9",
+   "frame_digest_by_seat": {
+    "0": "c5448dae4e0a05ea249963ba357d5080167f039bed99f795ad85b3ac6140d0cc",
+    "1": "cca6551e44baf76cff9588b5468f438b4417e96e1602fb6d46578d0ef1c9866c",
+    "2": "8df7715b1a825eb534cf59a00d60082a4cdf61f8405dcd02716eacc9b7dcd636",
+    "3": "35ef67d3f3834c8f3f585c1b95968e8cc3aa297980c953e752926242b9371007"
+   },
+   "frames": 3080,
+   "frames_skipped_forced": 0,
+   "wall_s": 49.21,
+   "child_cpu_s": 70.14,
+   "batched": 3
+  },
+  {
+   "pod": "real",
+   "seed": 2050886440,
+   "status": "ok",
+   "semantic": "ab8251733f0ae3fa14a6aa38315e849ffc5c984715f2586017ffa2c7f7ae1977",
+   "decisions": 2327,
+   "winners": [
+    4
+   ],
+   "frame_digest": "0b4e1150b2c67b4f8bffbbc73f781411dcdd1a5e3ab79b834e45165d0278ec36",
+   "frame_digest_by_seat": {
+    "0": "3ebc9779201b1bb570e735cfb646cb534be03e3e547c4876d4b2ada923b6dc54",
+    "1": "556d18d15b09de14652e7dc558c2bea082cd294a0e6725b9448cf030f58fcf40",
+    "2": "bb30bf84a2e56af75263ee6cfbb9c742ed663d3d0ea9f6f8e5bfdadd79a6fd77",
+    "3": "fb8a54d4411532f599a4dcb763ae18fa220479419c821e86585abd128d7b826c"
+   },
+   "frames": 2327,
+   "frames_skipped_forced": 0,
+   "wall_s": 49.21,
+   "child_cpu_s": 70.14,
+   "batched": 3
+  },
+  {
+   "pod": "real",
+   "seed": 2006286099,
+   "status": "ok",
+   "semantic": "11bd336b0848f8c88480589e160c76919efbb929cec52ed4997f9cbd822b034d",
+   "decisions": 3211,
+   "winners": [
+    1
+   ],
+   "frame_digest": "db7377600a1d65b3432a11445227222c923e64c21be874f4984a39741623ac73",
+   "frame_digest_by_seat": {
+    "0": "8f6ea3363d1000b8e21bf00d490255869a5e4ec913887a2335d9e864c63a5c58",
+    "1": "e772452e56cae5cf872698540f800cdadbc09a7abb1b586b5fd1d6c93f658fd3",
+    "2": "12f92027c44c40b5e4e15e0dc164c83b4f2e319fb2e7d7e1b92c58816649f4b7",
+    "3": "3d574de68d93eb15f2db30478f6b301c2fe7ff23fcf5571ce528784c73e262c1"
+   },
+   "frames": 3211,
+   "frames_skipped_forced": 0,
+   "wall_s": 53.34,
+   "child_cpu_s": 111.91,
+   "batched": 3
+  },
+  {
+   "pod": "real",
+   "seed": 4833011,
+   "status": "ok",
+   "semantic": "a71ddfa614504cfc524f24d86f2f8068fe08aaccf6cf0b0c428955e16a08bc3b",
+   "decisions": 3361,
+   "winners": [
+    2
+   ],
+   "frame_digest": "981af3c88347e36b2cdd798f600a4e87e81bef40be42a1ded9a5b3a773d549d1",
+   "frame_digest_by_seat": {
+    "0": "a144fc759a5550859dfc69e09ff9f014700541a4ab02ae49f423f943f75ed81e",
+    "1": "f5608a7f029ead08a8a0ef2c45447f65e74c631aa6711eb1d6f28f180e3f25c8",
+    "2": "621feede647389be77ec4795a9fc82766517b583bc60c08673ad1c9a438fd2c2",
+    "3": "68c042692980634757cacd1b9cf266a9d450a2610a2ce9394b9054b8d81973fc"
+   },
+   "frames": 3361,
+   "frames_skipped_forced": 0,
+   "wall_s": 53.34,
+   "child_cpu_s": 111.91,
+   "batched": 3
+  },
+  {
+   "pod": "real",
+   "seed": 396272886,
+   "status": "ok",
+   "semantic": "c3a44604654aa74e4b5f4b7b64570e8cd3e7db833731b210cdb633af76b56df2",
+   "decisions": 2315,
+   "winners": [
+    3
+   ],
+   "frame_digest": "771b0ae760b6b3a27833bb7c3abe43800e9d92ecf94d2c66b77f3355ec631214",
+   "frame_digest_by_seat": {
+    "0": "34fc1de209e5f1ff4c2ae238da4293b18a5197f20cc86aa124ddda1b9a4f738a",
+    "1": "e6128b95cb9d2ddf2d1bd63935b6eed81d35795bf84fa9496169e4892902261e",
+    "2": "56a1782904bfa480951ce775029669b8e82bbcb0a3637618f588d182e12f59b0",
+    "3": "1c9aee3c7e8c4fb099328f3b14e92642ee8f5d17ab2bea7157f92a58de217cbd"
+   },
+   "frames": 2315,
+   "frames_skipped_forced": 0,
+   "wall_s": 53.34,
+   "child_cpu_s": 111.91,
+   "batched": 3
+  }
+ ]
+}
