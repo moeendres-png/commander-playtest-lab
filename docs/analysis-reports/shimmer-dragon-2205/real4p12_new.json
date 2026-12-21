@@ -9,8 +9,8 @@
   "-Dcommanderlab.fullGame.gamesPerJvm=3"
  ],
  "games_per_jvm": 3,
- "workers": 4,
- "total_wall_s": 168.19,
+ "workers": 3,
+ "total_wall_s": 209.36,
  "games": [
   {
    "pod": "real",
@@ -30,8 +30,8 @@
    },
    "frames": 2467,
    "frames_skipped_forced": 0,
-   "wall_s": 39.96,
-   "child_cpu_s": 31.81,
+   "wall_s": 35.3,
+   "child_cpu_s": 31.85,
    "batched": 3
   },
   {
@@ -52,8 +52,8 @@
    },
    "frames": 1859,
    "frames_skipped_forced": 0,
-   "wall_s": 39.96,
-   "child_cpu_s": 31.81,
+   "wall_s": 35.3,
+   "child_cpu_s": 31.85,
    "batched": 3
   },
   {
@@ -74,8 +74,8 @@
    },
    "frames": 1824,
    "frames_skipped_forced": 0,
-   "wall_s": 39.96,
-   "child_cpu_s": 31.81,
+   "wall_s": 35.3,
+   "child_cpu_s": 31.85,
    "batched": 3
   },
   {
@@ -96,8 +96,8 @@
    },
    "frames": 2776,
    "frames_skipped_forced": 0,
-   "wall_s": 55.11,
-   "child_cpu_s": 154.84,
+   "wall_s": 51.73,
+   "child_cpu_s": 113.89,
    "batched": 3
   },
   {
@@ -118,8 +118,8 @@
    },
    "frames": 2010,
    "frames_skipped_forced": 0,
-   "wall_s": 55.11,
-   "child_cpu_s": 154.84,
+   "wall_s": 51.73,
+   "child_cpu_s": 113.89,
    "batched": 3
   },
   {
@@ -140,8 +140,8 @@
    },
    "frames": 4239,
    "frames_skipped_forced": 0,
-   "wall_s": 55.11,
-   "child_cpu_s": 154.84,
+   "wall_s": 51.73,
+   "child_cpu_s": 113.89,
    "batched": 3
   },
   {
@@ -162,8 +162,8 @@
    },
    "frames": 2469,
    "frames_skipped_forced": 0,
-   "wall_s": 49.21,
-   "child_cpu_s": 70.14,
+   "wall_s": 45.38,
+   "child_cpu_s": 70.08,
    "batched": 3
   },
   {
@@ -184,8 +184,8 @@
    },
    "frames": 3080,
    "frames_skipped_forced": 0,
-   "wall_s": 49.21,
-   "child_cpu_s": 70.14,
+   "wall_s": 45.38,
+   "child_cpu_s": 70.08,
    "batched": 3
   },
   {
@@ -206,8 +206,8 @@
    },
    "frames": 2327,
    "frames_skipped_forced": 0,
-   "wall_s": 49.21,
-   "child_cpu_s": 70.14,
+   "wall_s": 45.38,
+   "child_cpu_s": 70.08,
    "batched": 3
   },
   {
@@ -228,8 +228,8 @@
    },
    "frames": 3211,
    "frames_skipped_forced": 0,
-   "wall_s": 53.34,
-   "child_cpu_s": 111.91,
+   "wall_s": 33.75,
+   "child_cpu_s": 121.04,
    "batched": 3
   },
   {
@@ -250,8 +250,8 @@
    },
    "frames": 3361,
    "frames_skipped_forced": 0,
-   "wall_s": 53.34,
-   "child_cpu_s": 111.91,
+   "wall_s": 33.75,
+   "child_cpu_s": 121.04,
    "batched": 3
   },
   {
@@ -272,8 +272,8 @@
    },
    "frames": 2315,
    "frames_skipped_forced": 0,
-   "wall_s": 53.34,
-   "child_cpu_s": 111.91,
+   "wall_s": 33.75,
+   "child_cpu_s": 121.04,
    "batched": 3
   }
  ]

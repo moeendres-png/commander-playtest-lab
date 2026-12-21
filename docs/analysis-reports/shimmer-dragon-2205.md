@@ -22,12 +22,15 @@ object or one the actor's view did not name (0/272, 0/307, 0/320).
 The holdout and the expected result (0 mana sources, all games finish) were written in the issue before the
 fix ran. The discovery run is not in the repository; it can be repeated from its seeds.
 
+The definition uses the pilot's own reading of a mana ability. Counted by card name alone, in offers with at
+least two Clue or Food tokens something else was tapped in 106 of 191 before and in 0 of 175 after.
+
 ## Does the lost mana matter?
 
-In the discovery run 41 of the 100 picks fell into the pilot's own main phase. In 9 of the 100 a card in hand
-was affordable before the tap and not after it, counted by mana value only; colours were not checked. Seed 14,
-decision 792: one mana available, Treasure and Clue tapped, Fyndhorn Elves in hand. In the other picks no
-direct loss was shown.
+Holdout, before: 38 of the 106 picks fell into the pilot's own main phase. In 4 of the 106, in 2 games, a card
+in hand was affordable before the tap and not after it (seed 54465302 decision 368; seed 1187796223 decisions
+719, 867 and 993). This counts mana value only; colours were not checked, so it is an upper bound for that
+moment. In the other picks no direct loss was shown.
 
 ## Cause
 
@@ -40,26 +43,28 @@ and counted as cheaper than any token. The value of the mana did not appear in t
 removes an option. It applies only to a `choose_object` of an activated non-mana ability with the engine's
 outcome `tap` that does not target. Own untapped noncreature tokens without a mana ability come first, one
 without a tap ability (Clue) before one that needs the tap (Food). Everything else keeps its former order:
-mana sources, creatures and animated tokens, nontoken permanents, objects with missing facts, and with fewer
-than two idle tokens the second pick.
+mana sources, creatures and animated tokens, token copies of a printed card (Howling Mine is worth more
+untapped), nontoken permanents, objects with missing facts, and with fewer than two idle tokens the second pick.
 
 ## Games that changed
 
-- Holdout: 9 of 24 games are identical. In 13 the first difference is a cost that now taps the idle tokens.
-  In 2 (seeds 1462341836 and 779204574) the same two objects are tapped and only their order in the answer
-  differs; this was checked in a second run of those seeds with the order recorded.
+- Holdout: 9 of 24 games are identical. In 9 the first difference is a cost that taps other tokens. In 6 the
+  first difference is only the order in which the same two objects are named. Both runs
+  reach that cost at the same decision number.
 - Real four-player pod, `hash:2205-real4p:12`: 12/12 transcripts and 12/12 pilot frames identical. No deck in
   that pod reaches the new branch, so this shows that other choices are untouched and nothing more.
 
 ## Not covered
 
 - The historical case (another bridge build, no recorded offer) stays `UNKNOWN`.
-- Mana abilities, convoke, improvise, crew and "tap target" effects are outside the change.
+- Mana abilities, spell costs (convoke, improvise) and "tap target" effects are outside the change. Crew asks
+  the same kind of question but offers only creatures, which keep their order. An activated ability with
+  waterbend would be in scope: the number of picks stays, an idle token goes first. It was not played.
 - The test decks are built for this measurement, not Owner decks. Other cards with such a cost were not played.
 
 ## Repeat
 
-Source lock: Lab `c2d2176a` (before) and `2471a12d` (after), XMage pin `a321e213`, bridge jar
+Source lock: Lab `c2d2176a` (before) and `e9bb0b0e` (after), XMage pin `a321e213`, bridge jar
 `2f7310ab6d018af1bd9ab6bb763997768734f5856eab4b4111ed3ddaf8c1d637` built locally from that pin.
 
 ```bash
