@@ -15,6 +15,7 @@ import os
 import re
 import shlex
 import shutil
+import stat
 import subprocess
 import sys
 import time
@@ -426,6 +427,18 @@ def default_appcds_deck_paths(root: Path | None = None) -> tuple[Path, ...]:
     )
 
 
+def _unlink_even_if_read_only(path: Path) -> None:
+    """Remove ``path``; Windows refuses to delete a read-only file until it is writable.
+
+    A file that another process holds open still raises ``PermissionError``.
+    """
+    try:
+        path.unlink(missing_ok=True)
+    except PermissionError:
+        path.chmod(stat.S_IREAD | stat.S_IWRITE)
+        path.unlink(missing_ok=True)
+
+
 def build_appcds_archive(
     data_folder: str | Path | None = None,
     *,
@@ -528,7 +541,7 @@ def build_appcds_archive(
     target_archive = appcds_archive_path(resolved_jar, archive)
     sidecar = appcds_jar_sha256_path(target_archive)
     target_archive.parent.mkdir(parents=True, exist_ok=True)
-    target_archive.unlink(missing_ok=True)
+    _unlink_even_if_read_only(target_archive)
     sidecar.unlink(missing_ok=True)
 
     runner = XmageFullGameRunner(
