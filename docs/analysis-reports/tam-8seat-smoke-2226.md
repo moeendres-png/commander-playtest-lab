@@ -20,7 +20,7 @@ the two games run 4 shares with them have it too. In run 3 the cancel arrived af
 game was finished, then the series stood at 2 of 4 games and the resume played only the rest. Run 4 ran at the
 same time as runs 1 to 3 on the same machine.
 
-**No difference between the lists was seen, and none could be:** Tam won none of the games in either arm (0/8 per arm in
+**No difference in wins was seen:** Tam won none of the games in either arm (0/8 per arm in
 run 4, 0/2 per arm in runs 1 to 3, which are the same games). All 8/8 pairs of run 4 are ties. This is no
 strength claim, but it matters for the plan: the Studio's planning figures assume a win rate of 12.5 % at eight
 seats, and where a list almost never wins, the winner separates two lists badly.
@@ -107,7 +107,7 @@ game; the JVM may use up to 3 GB.
 
 **Go on** after each step only if all planned games are terminal, all pairs are complete and none is censored.
 
-- After step 2, if A0 won none of its 64 games: stop. The winner cannot separate the packages at this table, and
+- After step 2, if neither list won a game: stop. The winner cannot separate the packages at this table, and
   more pairs of the same kind do not help. Report it and choose another question or table first.
 - Step 3 only for the one package with the largest positive difference in step 2, and only if that is at least
   9 percentage points. Below that, 256 pairs cannot be expected to confirm it: report "not decided".
