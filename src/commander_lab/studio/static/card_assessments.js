@@ -116,6 +116,7 @@ if (typeof document !== "undefined") (() => {
   const scalingOnlyWord = t("provisional: scaling only", "vorläufig: nur Skalierung");
   const companionWord = t("provisional: rules-verified scaling", "vorläufig: regelgeprüfte Skalierung");
   const correctedWord = t("provisional: corrected from H", "vorläufig: korrigiert von H");
+  const landWord = t("provisional: land", "vorläufig: Land");
   // Provisional S-F labels exist only while no qualified gate is live; never the qualified tier.
   const provisionalOn = () => Boolean(P && P.provisionalTiersActive(poolData));
   const tierOf = row => (P ? P.displayTier(row, poolData) : row.tier) || null;
@@ -407,7 +408,12 @@ if (typeof document !== "undefined") (() => {
 
   function value(row) {
     if (row.panel) return row.band?.replace("-", "–") || "≠";
-    if (P) return P.valueText(row, poolData);
+    // A land in the provisional lane (#2462) shows "S* · H n (provisional: land)"; the marker is
+    // checked by the board projection (lane, no qualified tier) before a row gets here.
+    if (P) {
+      const land = row.status === "hold" ? "" : P.provisionalSuffix(row, "", "", "", "", landWord);
+      return P.valueText(row, poolData) + land;
+    }
     if (row.tier) return `${row.tier} · H ${row.h}`;
     if (row.h != null) return "H " + row.h;
     return row.status === "hold" ? "HOLD" : "–";
@@ -526,7 +532,8 @@ if (typeof document !== "undefined") (() => {
       tag([row.facts?.mana, row.facts?.type || row.type_line, ...(row.facts?.keywords || [])].filter(Boolean).join(" · ")),
       h("div", {class: "title-line"},
         tag((panel && row.band ? t("Observed H range ", "Beobachteter H-Bereich ") : "") + value(row) +
-          (!panel && row.provisional === true && row.h != null
+          (!panel && row.provisional === true && row.h != null &&
+            (row.provisional_land !== true || row.provisional_corrected === true)
             ? ` (${row.provisional_corrected === true && P?.isValidH(row.h_provisional_original)
               ? `${correctedWord} ${row.h_provisional_original}`
               : row.provisional_companion_scaling === true ? companionWord

@@ -81,11 +81,13 @@ def test_companion_rows_are_excluded_from_provisional_row_count_and_counted_on_t
     # The import/scaling-only count keeps its meaning; companion rows are counted on their own.
     assert board["provisional_row_count"] == 1  # the scaling-only Sol Ring
     assert board["provisional_companion_scaling_count"] == len(marked)
+    # Older working lands join the open lane as lands (#2462), counted on their own as well.
     assert board["provisional_row_count"] + len(marked) == sum(
         1
         for r in rows
-        if r["provisional"]  # type: ignore[attr-defined]
+        if r["provisional"] and not r["provisional_land"]  # type: ignore[attr-defined]
     )
+    assert board["provisional_land_count"] > 0
     assert board["provisional_scaling_only_count"] == 1
     # Without any provisional file the lane stays closed and no row is marked.
     plain = _seed_synthetic_studio(tmp_path / "plain")
@@ -122,14 +124,17 @@ def test_companion_row_with_own_scaling_is_not_marked(
     assert row["provisional_companion_scaling"] is False and row["tier_provisional"] is None
 
 
-def test_companion_land_gets_no_tier_and_no_marker(
+def test_companion_land_gets_no_companion_marker_only_the_land_tier(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # Changed with #2462: a land with an older working H (70) now gets a provisional land tier
+    # in the open lane. It never gets the companion marker, the companion scaling or a ``tier``.
     data = _companion_data(tmp_path, monkeypatch, land=True)
     row = _rows(_board(data))[ZEPHYR_BOOTS_OID]
-    assert row["land"] is True
-    assert row["tier_provisional"] is None and row["tier"] is None
-    assert row["provisional_companion_scaling"] is False and row["provisional"] is False
+    assert row["land"] is True and row["tier"] is None
+    assert row["provisional_companion_scaling"] is False
+    assert row["provisional_land"] is True and row["provisional"] is True
+    assert row["tier_provisional"] == "B" and row["h"] == 70
 
 
 def test_companion_hold_row_gets_no_tier_and_no_marker(

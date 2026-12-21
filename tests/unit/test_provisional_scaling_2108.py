@@ -347,6 +347,12 @@ def test_supplement_never_applies_to_provisional_rows_lands_holds_or_existing_sc
     assert rows[OID_SPELL_200]["h"] == 50 and rows[OID_SPELL_200]["tier_provisional"] is None
     for oid in (ZOETIC_CAVERN_OID, ZEPHYR_SENTINEL_OID, CARPET_OID, OID_OWNED_EXPENSIVE):
         assert rows[oid]["provisional_scaling_only"] is False
+        if oid == ZOETIC_CAVERN_OID:
+            # Changed with #2462: an older working land H joins the open lane as a land
+            # (own marker and star tier, no scaling); it is still no scaling-only row.
+            assert rows[oid]["provisional"] is True and rows[oid]["provisional_land"] is True
+            assert rows[oid]["tier_provisional"] == "C" and rows[oid]["tier"] is None
+            continue
         assert rows[oid]["provisional"] is False and rows[oid]["tier_provisional"] is None
     zoetic = rows[ZOETIC_CAVERN_OID]  # the land keeps its older working H and status
     assert (zoetic["h_base"], zoetic["h"], zoetic["status"]) == (55, 55, "single")

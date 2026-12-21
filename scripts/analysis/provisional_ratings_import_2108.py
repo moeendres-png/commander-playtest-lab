@@ -2,10 +2,13 @@
 """Import private working judgments into the owner-local provisional store (Refs #2108).
 
 Reads one private JSONL (never committed), validates every row with the Studio's provisional
-validator, drops land and hold rows into report counts, and writes the verified rows plus a
+validator, drops land (by default) and hold rows into report counts, and writes the verified rows plus a
 manifest under ``<data-folder>/provisional_ratings/``. The data folder and the input must lie
 outside the repository (fail closed). Only counts are printed, never card data. Any invalid row
 makes the run exit non-zero without writing anything.
+
+Land rows are dropped into the counts unless ``--include-lands`` is given (Refs #2462: lands get
+a provisional star tier in the lane); a HOLD row never enters, land or not.
 
 Input row keys: ``alias_id, h_base, status, player_scaling, role, reason, limit, commander,
 oracle_id, name, basis`` plus the optional land markers ``land`` and ``type_line``.
@@ -96,7 +99,9 @@ def _convert(raw: object, line_no: int) -> tuple[str, dict[str, object], bool]:
     return deck, row, bool(row["land"])
 
 
-def _read_input(path: Path) -> tuple[dict[str, list[dict[str, object]]], Counter[str]]:
+def _read_input(
+    path: Path, include_lands: bool = False
+) -> tuple[dict[str, list[dict[str, object]]], Counter[str]]:
     decks: dict[str, list[dict[str, object]]] = {}
     seen: dict[str, set[str]] = {}
     report: Counter[str] = Counter()
@@ -115,11 +120,13 @@ def _read_input(path: Path) -> tuple[dict[str, list[dict[str, object]]], Counter
             invalid_lines.append(line_no)
             continue
         seen[deck].add(oid)
-        if is_land:
+        if is_land and not include_lands:
             report["dropped_land"] += 1
         elif row["status"] == provisional_ratings.STATUS_HOLD:
             report["dropped_hold"] += 1
         else:
+            if is_land:
+                report["included_land"] += 1
             decks.setdefault(deck, []).append(row)
     if invalid_lines:
         print("invalid_line_numbers=" + ",".join(str(n) for n in invalid_lines[:20]))
@@ -303,6 +310,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     source.add_argument("--corrections-input", type=Path)
     parser.add_argument("--data-folder", required=True, type=Path)
     parser.add_argument("--repo-root", type=Path, default=None)
+    parser.add_argument(
+        "--include-lands",
+        action="store_true",
+        help="rows mode only: write land rows (default off: lands are dropped into the counts)",
+    )
     args = parser.parse_args(argv)
     repo_root = (args.repo_root or rating_release_gate._default_repo_root()).resolve()
 
@@ -317,7 +329,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print("refusing private input inside repository")
         return 2
     try:
-        decks, report = _read_input(args.input)
+        decks, report = _read_input(args.input, args.include_lands)
     except (OSError, UnicodeDecodeError):
         print("cannot read input file")
         return 2
@@ -326,6 +338,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         f"rows={report['rows']} invalid_rows={report['invalid_rows']} "
         f"dropped_land={report['dropped_land']} dropped_hold={report['dropped_hold']}"
     )
+    if args.include_lands:
+        summary += f" included_land={report['included_land']}"
     if report["invalid_rows"]:
         print(summary + " written=0")
         return 2
@@ -334,7 +348,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
     try:
         written = provisional_ratings.write_provisional_ratings(
-            args.data_folder, decks, repo_root=repo_root
+            args.data_folder, decks, repo_root=repo_root, allow_lands=args.include_lands
         )
     except (OSError, ValueError) as exc:
         print(summary + f" written=0 {type(exc).__name__}")
