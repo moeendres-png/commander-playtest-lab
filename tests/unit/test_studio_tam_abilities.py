@@ -308,6 +308,7 @@ def test_terminal_paging_keeps_focus_when_disabled_buttons_blur() -> None:
           const events = {};
           const el = {tag, props, children, isConnected: true, value: "", handlers: events,
             addEventListener(name, fn) { events[name] = fn; },
+            setAttribute() {},
             replaceChildren(...items) { this.children = items; },
             focus() { document.activeElement = this; }
           };
