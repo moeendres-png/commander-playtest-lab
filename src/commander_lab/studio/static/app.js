@@ -434,7 +434,13 @@ function provisionalWord(card) {
   if (card.rating_provisional_corrected === true && Number.isInteger(original) && original >= 0 && original <= 100 && original % 5 === 0) {
     return buildCopy(`(provisional: corrected from H ${original})`, `(vorläufig: korrigiert von H ${original})`);
   }
-  if (provisionalLandMarked(card)) return buildCopy("(provisional: land)", "(vorläufig: Land)");
+  if (provisionalLandMarked(card)) {
+    const land = buildCopy("(provisional: land)", "(vorläufig: Land)");
+    // An older land with the scaling supplement keeps the land word and adds the scaling-only note.
+    return card.rating_provisional_scaling_only === true
+      ? `${land} ${buildCopy("(provisional: scaling only)", "(vorläufig: nur Skalierung)")}`
+      : land;
+  }
   return card.rating_provisional_scaling_only === true
     ? buildCopy("(provisional: scaling only)", "(vorläufig: nur Skalierung)")
     : buildCopy("(provisional)", "(vorläufig)");

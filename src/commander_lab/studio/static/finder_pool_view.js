@@ -109,7 +109,8 @@ const StudioFinderPoolView = (() => {
     const corrected = row.provisional_corrected === true && correctedWord && isValidH(row.h_provisional_original);
     if (!word) return land;
     if (corrected) return land + ` (${correctedWord} ${row.h_provisional_original})`;
-    if (land) return land;
+    // A land that carries the scaling supplement keeps its land word and adds the scaling-only note.
+    if (land) return row.provisional_scaling_only === true && scalingWord ? land + ` (${scalingWord})` : land;
     if (row.provisional_companion_scaling === true && companionWord) return ` (${companionWord})`;
     return row.provisional_scaling_only === true && scalingWord ? ` (${scalingWord})` : ` (${word})`;
   }
@@ -185,9 +186,12 @@ const StudioFinderPoolView = (() => {
       )) {
         throw Error("tier_leak: provisional tier conflicts with flag, lane, scaling, or H");
       }
+      // Scaling-only (#2108) also holds for an older land (#2462), but only together with the land
+      // marker; a land without it, a nonland with the land marker or a HOLD row stays a leak.
       const scalingOnly = row.provisional_scaling_only === true;
       if (scalingOnly && (
-        !provisionalOn || row.provisional !== true || isLand || row.status === "hold" || serverTier !== null
+        !provisionalOn || row.provisional !== true || (isLand && !landMarker) ||
+        row.status === "hold" || serverTier !== null
       )) {
         throw Error("tier_leak: scaling-only marker conflicts with lane, row type, or tier");
       }

@@ -89,8 +89,12 @@ test("the land marker never sits on a nonland, a qualified tier or a mismatching
   assert.equal(P.valueText(hold.rows[0], hold, ...WORDS), "HOLD");
 });
 
-test("scaling-only, companion and non-land provisional rules stay closed for lands", () => {
-  assert.throws(() => project([land("a", "Alpha Land", {provisional_scaling_only: true, tier_provisional: null})]), /tier_leak/);
+test("companion and non-land provisional rules stay closed for lands; scaling-only needs the land marker", () => {
+  // Changed with the land scaling supplement: scaling-only passes on a land WITH the land marker.
+  assert.throws(
+    () => project([land("a", "Alpha Land", {provisional_scaling_only: true, provisional_land: false, tier_provisional: null})]),
+    /tier_leak/
+  );
   assert.throws(
     () => project([land("a", "Alpha Land", {
       provisional_companion_scaling: true, scaling_status: "verified_rules_companion", tier_provisional: null,
@@ -172,4 +176,54 @@ test("deck builder shows S* · H n plus the land marker and nothing without the 
   assert.equal(get.ratingMark(hold).kids[0], "HOLD");
   assert.doesNotMatch(get.ratingMark(bad).kids[0], /Z/);
   assert.match(appSource, /\(vorläufig: Land\)/);
+});
+
+// ---- Land scaling supplement: an older land with a provisional 4-8P scaling.
+const scaledLand = (id, over = {}) =>
+  land(id, "Scaled Land", {provisional_scaling_only: true, h_base: 55, h: 45, scaling_delta: -10, tier_provisional: "C", ...over});
+
+test("a scaling-only land passes with the land marker and shows land word plus the scaling-only note", () => {
+  const board = project([scaledLand("a")]);
+  const r = board.rows[0];
+  assert.equal(r.provisional_scaling_only, true);
+  assert.equal(r.provisional_land, true);
+  assert.equal(r.tier, null);
+  assert.equal(P.valueText(r, board), "C* · H 45");
+  assert.equal(P.provisionalSuffix(r, "", "", "", "", "provisional: land"), " (provisional: land)");
+  assert.equal(P.valueText(r, board, ...WORDS), "C* · H 45 (provisional: land) (provisional: scaling only)");
+  assert.equal(P.valueText(r, board, "", "", "", "", "provisional: land"), "C* · H 45 (provisional: land)");
+});
+
+test("a scaling-only land is a tier_leak without lane, land marker, with a tier, or as HOLD", () => {
+  assert.throws(() => project([scaledLand("a", {provisional_land: false})]), /tier_leak/);
+  assert.throws(() => project([scaledLand("a", {provisional: false})]), /tier_leak/);
+  assert.throws(() => project([scaledLand("a", {tier: "C", status: "reviewed"})]), /tier_leak/);
+  assert.throws(() => project([scaledLand("a", {tier_provisional: "S"})]), /tier_leak/);
+  assert.throws(
+    () => project([scaledLand("a", {status: "hold", h: null, h_base: null, tier_provisional: null})]),
+    /tier_leak/
+  );
+  const noLane = payload([scaledLand("a", {tier_provisional: null})], {provisional_sf_tiers_enabled: false});
+  assert.throws(() => P.projectPoolBoard(noLane, "chulane", 4), /tier_leak/);
+  // a nonland scaling-only row with the land marker stays a leak
+  assert.throws(() => project([scaledLand("a", {land: false})]), LEAK);
+});
+
+test("the tier filter lists a scaling-only land by its provisional tier", () => {
+  const board = project([scaledLand("a")]);
+  const opts = {releaseGate: STOP, provisionalTiers: true, tier: "C"};
+  assert.deepEqual(P.filterRows(board.rows, opts).map(r => r.oracle_id), ["a"]);
+});
+
+test("deck builder shows the land word and the scaling-only note for a scaled land", () => {
+  const only = {card_id: "s", rating_h: 45, rating_h_base: 55, rating_status: "single", rating_provisional: true,
+    rating_provisional_land: true, rating_provisional_scaling_only: true, rating_tier_provisional: "C",
+    rating_tier: null, rating_scaling_delta: -10};
+  const plain = {...only, card_id: "p", rating_provisional_scaling_only: false};
+  const get = builder([only, plain]);
+  assert.match(get.ratingMark(only).kids[0], /^C\* · H 45 \(-10\)|^C\* · H 45 \(−10\)/);
+  assert.match(get.ratingMark(only).kids[0], /\(provisional: land\) \(provisional: scaling only\)$/);
+  assert.match(get.ratingMark(plain).kids[0], /\(provisional: land\)$/);
+  assert.doesNotMatch(get.ratingMark(plain).kids[0], /scaling only/);
+  assert.match(get.ratingSummaryText(only), /^C\* · Working H 45 \(4P Δ−10\) \(provisional: land\) \(provisional: scaling only\)$/);
 });
