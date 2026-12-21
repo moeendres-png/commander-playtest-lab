@@ -23,6 +23,7 @@ from tests.unit.test_provisional_lands_2462 import _attach, _older_land_data
 from tests.unit.test_provisional_scaling_2108 import (
     ZEPHYR_BOOTS_OID,
     ZOETIC_CAVERN_OID,
+    _add_store_land,
     _patch_scores,
     _scale,
     _srow,
@@ -30,6 +31,8 @@ from tests.unit.test_provisional_scaling_2108 import (
 
 CHULANE = "Chulane, Teller of Tales"
 # SCALING of the board tests: deltas 4P -10, 6P 0, 8P +10; the sealed land Zoetic Cavern has H 55.
+# Synthetic store: every land with an older working H joins the open lane (Zoetic Cavern included).
+_EXPECTED_LAND_COUNT = 425
 _EXPECT = {4: (45, "C"), 6: (55, "C"), 8: (65, "B")}
 
 
@@ -63,7 +66,7 @@ def test_older_land_scaling_only_is_counted_as_scaling_only_never_as_a_real_prov
     # Only the non-land provisional row is a real provisional row; the land is scaling-only.
     assert board["provisional_row_count"] == 1
     assert board["provisional_scaling_only_count"] == 1
-    assert board["provisional_land_count"] >= 1
+    assert board["provisional_land_count"] == _EXPECTED_LAND_COUNT
     assert _rows(board)[OID_SPELL_200]["provisional_land"] is False
 
 
@@ -154,6 +157,65 @@ def test_land_flag_true_on_a_nonland_card_withdraws_the_supplement(
     ]  # type: ignore[index]
     assert card["rating_h"] == 30 and card["rating_provisional_scaling_only"] is False
     assert card["rating_provisional"] is False and card["rating_provisional_land"] is False
+
+
+def test_land_flag_false_on_a_land_card_withdraws_the_supplement(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The working row says nonland, the store type line says Land: fail closed, both paths. The
+    # lane is open, so the land stays what an older land without any supplement is (the baseline).
+    base = _older_land_data(tmp_path / "base")
+    _add_store_land(base, ZOETIC_CAVERN_OID, "Zoetic Cavern")
+    data = _older_land_data(tmp_path / "scaled")
+    _add_store_land(data, ZOETIC_CAVERN_OID, "Zoetic Cavern")
+    _scale(data, "chulane", [_srow(ZOETIC_CAVERN_OID, "Zoetic Cavern")])
+    _patch_scores(monkeypatch, {ZOETIC_CAVERN_OID: {"land": False}})
+    for players in (4, 8):
+        row = _rows(_board(data, players=players))[ZOETIC_CAVERN_OID]
+        base_row = _rows(_board(base, players=players))[ZOETIC_CAVERN_OID]
+        assert row["land"] is True and row["provisional_scaling_only"] is False
+        assert row["player_scaling"] is None and (row["h_base"], row["h"]) == (55, 55)
+        assert row["status"] == "single" and row["tier"] is None
+        assert row["scaling_status"] == "unassessed" and row["scaling_delta"] is None
+        assert row["tier_provisional"] == base_row["tier_provisional"] == "C"
+        assert row["provisional"] is base_row["provisional"]
+        assert row["provisional_land"] is base_row["provisional_land"]
+        card = _attach(data, ZOETIC_CAVERN_OID, players)
+        assert card["rating_provisional_scaling_only"] is False
+        assert card["rating_h"] == 55 and card["rating_status"] == "single"
+        assert card["rating_scaling_status"] == "unassessed" and card["rating_tier"] is None
+        assert card["rating_tier_provisional"] == "C"
+
+
+@pytest.mark.parametrize("h_value", [57, -5, 105])
+def test_land_with_an_off_scale_h_gets_no_supplement(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, h_value: int
+) -> None:
+    data = _scaled_land_data(tmp_path)
+    _patch_scores(monkeypatch, {ZOETIC_CAVERN_OID: {"h_base": h_value, "h": h_value}})
+    scores = finder_pool_filter._load_working_scores(
+        "chulane", {}, finder_pool_filter.source.STUDIO
+    )
+    assert finder_pool_filter._add_provisional_scaling(scores, data, "chulane") == 0
+    assert scores[ZOETIC_CAVERN_OID]["player_scaling"] is None
+    assert scores[ZOETIC_CAVERN_OID].get("provisional_scaling_only") is None
+    assert scores[ZOETIC_CAVERN_OID].get("provisional") is not True
+
+
+@pytest.mark.parametrize("h_value", [37, -5, 105])
+def test_nonland_with_an_off_scale_h_gets_no_supplement(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, h_value: int
+) -> None:
+    data = _seed_synthetic_studio(tmp_path)
+    _scale(data, "chulane", [_srow(ZEPHYR_BOOTS_OID, "Zephyr Boots")])
+    _patch_scores(monkeypatch, {ZEPHYR_BOOTS_OID: {"h_base": h_value, "h": h_value}})
+    scores = finder_pool_filter._load_working_scores(
+        "chulane", {}, finder_pool_filter.source.STUDIO
+    )
+    assert finder_pool_filter._add_provisional_scaling(scores, data, "chulane") == 0
+    assert scores[ZEPHYR_BOOTS_OID]["player_scaling"] is None
+    assert scores[ZEPHYR_BOOTS_OID].get("provisional_scaling_only") is None
+    assert scores[ZEPHYR_BOOTS_OID].get("provisional") is not True
 
 
 @pytest.mark.parametrize("players", [4, 6, 8])

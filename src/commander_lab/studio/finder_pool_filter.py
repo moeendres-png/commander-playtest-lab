@@ -186,7 +186,7 @@ def _add_provisional_scaling(
 ) -> int:
     """Give older working judgments a provisional scaling; H, status, version, source stay.
 
-    Only a score that has a valid H, status single or reviewed and no scaling of its own is
+    Only a score that has a valid H (0..100, 5-step), status single or reviewed and no scaling of its own is
     eligible, a land included (#2462). Provisional rows, HOLD rows, Carpet of Flowers (Chulane)
     and cards with a verified rules companion scaling are never touched.
     """
@@ -200,9 +200,12 @@ def _add_provisional_scaling(
             continue
         if deck == "chulane" and oid == rating_release_gate.CARPET_OF_FLOWERS_OID:
             continue
+        h_base = _as_opt_int(existing.get("h_base"))
         if (
             existing.get("status") not in _SUPPLEMENT_STATUSES
-            or _as_opt_int(existing.get("h_base")) is None
+            or h_base is None
+            or not 0 <= h_base <= 100
+            or h_base % player_scaling.DELTA_STEP != 0
             or existing.get("player_scaling") is not None
             or player_scaling.companion_scaling_for_name(str(existing.get("name") or ""))
             is not None
