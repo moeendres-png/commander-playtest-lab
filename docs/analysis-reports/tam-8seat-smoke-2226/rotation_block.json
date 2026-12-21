@@ -25,6 +25,29 @@
  },
  "wall_seconds": 1887.1,
  "largest_child_rss_mib": 1012,
+ "series": {
+  "status": "completed",
+  "error": null,
+  "identity_acceptance": {
+   "pairs_accepted": 8
+  },
+  "result": {
+   "status": "NOT_DECIDED",
+   "pairs_completed": 8,
+   "pairs_censored": 0,
+   "failure_classes": {
+    "base": {},
+    "variant": {}
+   },
+   "base_rate": 0.0,
+   "variant_rate": 0.0,
+   "tied_pairs": 8,
+   "warnings": [
+    "paired games were produced with BRIDGE_AHEAD_OF_QUALIFICATION; not covered by the sealed qualification epoch",
+    "identity acceptance UNKNOWN (missing: expected_opponent_revision_id; mismatched: -; rejected: -): not eligible for qualified exact-revision acceptance"
+   ]
+  }
+ },
  "games": [
   {
    "game_id": "base-s2226-t0",
@@ -954,18 +977,5 @@
     "bridge_qualification_state": "BRIDGE_AHEAD_OF_QUALIFICATION"
    }
   }
- ],
- "result": {
-  "status": "NOT_DECIDED",
-  "pairs_completed": 8,
-  "pairs_censored": 0,
-  "failure_classes": {
-   "base": {},
-   "variant": {}
-  },
-  "warnings": [
-   "paired games were produced with BRIDGE_AHEAD_OF_QUALIFICATION; not covered by the sealed qualification epoch",
-   "identity acceptance UNKNOWN (missing: expected_opponent_revision_id; mismatched: -; rejected: -): not eligible for qualified exact-revision acceptance"
-  ]
- }
+ ]
 }

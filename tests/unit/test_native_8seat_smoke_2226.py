@@ -23,12 +23,7 @@ _SPEC.loader.exec_module(smoke)
 
 def _stored(name: str) -> tuple[dict[str, Any], dict[str, Any], list[dict[str, Any]]]:
     report = json.loads((STORED / f"{name}.json").read_text(encoding="utf-8"))
-    series = {
-        "status": "completed",
-        "result": report["result"],
-        "identity_acceptance": {"pairs_accepted": report["plan"]["budget_pairs"]},
-    }
-    return report["plan"], series, report["games"]
+    return report["plan"], report["series"], report["games"]
 
 
 def _hashes(name: str) -> dict[str, str]:
@@ -66,9 +61,20 @@ def _swap_opponents(games: list[dict[str, Any]]) -> None:
         lambda games: games[1]["end"].update(status="decision_limit"),
         lambda games: games[0]["decks"][3].__setitem__(1, "other"),
         lambda games: games[0]["decks"][0].__setitem__(2, "another revision"),
+        lambda games: games[0].update(bridge_jar_sha256="other"),
+        lambda games: games[0]["end"].update(semantic_transcript_sha256=None),
         _swap_opponents,
     ],
-    ids=["missing game", "seed", "not finished", "opponent hash", "revision", "opponent order"],
+    ids=[
+        "missing game",
+        "seed",
+        "not finished",
+        "opponent hash",
+        "revision",
+        "bridge",
+        "transcript hash",
+        "opponent order",
+    ],
 )
 def test_a_broken_game_fails(name: str, breakage: Callable[[list[dict[str, Any]]], object]) -> None:
     plan, series, games = _stored(name)

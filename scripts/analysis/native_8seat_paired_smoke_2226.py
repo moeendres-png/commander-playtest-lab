@@ -56,6 +56,16 @@ END_KEYS = (
     "semantic_transcript_sha256",
     "bridge_qualification_state",
 )
+RESULT_KEYS = (
+    "status",
+    "pairs_completed",
+    "pairs_censored",
+    "failure_classes",
+    "base_rate",
+    "variant_rate",
+    "tied_pairs",
+    "warnings",
+)
 
 
 def _lists() -> tuple[dict[str, int], dict[str, int]]:
@@ -247,9 +257,27 @@ def problems(
             found.append(f"{game['game_id']}: wrong table {[deck[0] for deck in table]}")
         if game["end"].get("status") != "finished":
             found.append(f"{game['game_id']}: {game['end'].get('status')}")
+        if not game["end"].get("semantic_transcript_sha256") or not game["end"].get("winner_seats"):
+            found.append(f"{game['game_id']}: no transcript hash or no winner")
+    for key in ("engine_commit", "bridge_jar_sha256", "pilot_fingerprint"):
+        values = {game[key] for game in games}
+        if len(values) != 1 or None in values:
+            found.append(f"{key} is missing or differs between games")
     if len(opponents) != SEATS - 1:
         found.append("the opponents' deck hashes differ between games")
     return found
+
+
+def series_summary(series: dict[str, Any]) -> dict[str, Any]:
+    """The part of the Studio's series record that ``problems`` and the report read."""
+    result = series.get("result") or {}
+    accepted = (series.get("identity_acceptance") or {}).get("pairs_accepted")
+    return {
+        "status": series["status"],
+        "error": series.get("error"),
+        "identity_acceptance": {"pairs_accepted": accepted},
+        "result": {key: result.get(key) for key in RESULT_KEYS},
+    }
 
 
 def main() -> int:
@@ -286,17 +314,8 @@ def main() -> int:
         "plan": plan,
         "wall_seconds": round(time.monotonic() - began, 1),
         "largest_child_rss_mib": round(usage.ru_maxrss / 1024),
+        "series": series_summary(series),
         "games": games,
-        "result": {
-            key: (series.get("result") or {}).get(key)
-            for key in (
-                "status",
-                "pairs_completed",
-                "pairs_censored",
-                "failure_classes",
-                "warnings",
-            )
-        },
     }
     args.out.write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
     print(json.dumps({key: report[key] for key in ("passed", "problems", "wall_seconds")}))
