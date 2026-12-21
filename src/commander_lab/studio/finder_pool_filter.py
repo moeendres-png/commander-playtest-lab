@@ -186,9 +186,9 @@ def _add_provisional_scaling(
 ) -> int:
     """Give older working judgments a provisional scaling; H, status, version, source stay.
 
-    Only a score that has a valid H, status single or reviewed, no land flag and no scaling of
-    its own is eligible. Provisional rows, HOLD rows, lands, Carpet of Flowers (Chulane) and
-    cards with a verified rules companion scaling are never touched.
+    Only a score that has a valid H (0..100, 5-step), status single or reviewed and no scaling of its own is
+    eligible, a land included (#2462). Provisional rows, HOLD rows, Carpet of Flowers (Chulane)
+    and cards with a verified rules companion scaling are never touched.
     """
     loaded = provisional_ratings.load_provisional_scaling(data_path, deck)
     if not loaded:
@@ -200,10 +200,12 @@ def _add_provisional_scaling(
             continue
         if deck == "chulane" and oid == rating_release_gate.CARPET_OF_FLOWERS_OID:
             continue
+        h_base = _as_opt_int(existing.get("h_base"))
         if (
-            existing.get("land") is True
-            or existing.get("status") not in _SUPPLEMENT_STATUSES
-            or _as_opt_int(existing.get("h_base")) is None
+            existing.get("status") not in _SUPPLEMENT_STATUSES
+            or h_base is None
+            or not 0 <= h_base <= 100
+            or h_base % player_scaling.DELTA_STEP != 0
             or existing.get("player_scaling") is not None
             or player_scaling.companion_scaling_for_name(str(existing.get("name") or ""))
             is not None
@@ -263,20 +265,46 @@ def _lane_guarded(
 
     A real provisional row whose claimed ``land`` flag differs from the card's resolved type is
     dropped (fail closed: neither a land row on a nonland nor a nonland row on a land). A
-    scaling-only row on a land keeps the older working H and status; only the provisional scaling
-    supplement is withdrawn (store and working land flags may differ).
+    scaling-only row whose working land flag differs from the card's resolved type keeps the
+    older working H and status; only the provisional scaling supplement is withdrawn (store and
+    working land flags may differ, in either direction).
     """
     if not _is_provisional(score_row) or score_row is None:
         return score_row
+    flag_agrees = (score_row.get("land") is True) == is_land
     if score_row.get("provisional_scaling_only") is not True:
-        return score_row if (score_row.get("land") is True) == is_land else None
-    if not is_land:
+        return score_row if flag_agrees else None
+    if flag_agrees:
         return score_row
+    return _withdrawn_scaling(score_row)
+
+
+def _withdrawn_scaling(score_row: Mapping[str, object]) -> Mapping[str, object]:
+    """The older working row without its provisional scaling supplement."""
     restored = dict(score_row)
     restored["player_scaling"] = None
     restored["provisional"] = False
     restored["provisional_scaling_only"] = False
     return restored
+
+
+def _is_land_scaling_only(score_row: Mapping[str, object] | None, is_land: bool) -> bool:
+    """A land whose only provisional part is the scaling supplement over an older working H."""
+    return (
+        is_land
+        and score_row is not None
+        and _is_provisional(score_row)
+        and score_row.get("provisional_scaling_only") is True
+    )
+
+
+def _land_scaling_needs_lane(
+    score_row: Mapping[str, object] | None, is_land: bool, lane_open: bool
+) -> Mapping[str, object] | None:
+    """Withdraw a land's scaling supplement while the lane is closed (never a marker without it)."""
+    if lane_open or score_row is None or not _is_land_scaling_only(score_row, is_land):
+        return score_row
+    return _withdrawn_scaling(score_row)
 
 
 def _land_from_older_h(
@@ -289,7 +317,8 @@ def _land_from_older_h(
     """A land with an older stored working H (single or reviewed) joins the open lane (#2462).
 
     Only a valid H counts, a HOLD or an H outside the 5-step scale gets nothing; the row itself
-    (H, status, version, source) is never changed.
+    (H, status, version, source) is never changed. An older land that carries the scaling
+    supplement is still such a land, not a real provisional row.
     """
     if (
         not enabled
@@ -297,7 +326,7 @@ def _land_from_older_h(
         or carpet_hold
         or qualified
         or score_row is None
-        or _is_provisional(score_row)
+        or (_is_provisional(score_row) and score_row.get("provisional_scaling_only") is not True)
         or score_row.get("status") not in _SUPPLEMENT_STATUSES
     ):
         return False
@@ -588,7 +617,8 @@ def _provisional_lane_open(
 
     Open only while the live gate is closed, the context is the provisional working one and at
     least one real provisional row (land rows included, #2462) survives the lane guard and the
-    carpet hold. Companion-scaled rows and older land H never open the lane themselves.
+    carpet hold. Companion-scaled rows, older land H and an older land with only the scaling
+    supplement never open the lane themselves.
     """
     if release_gate["live_sf_tiers_enabled"] is True or context_status != "provisional_working_sf":
         return False
@@ -600,8 +630,10 @@ def _provisional_lane_open(
             continue
         is_land = bool(card_row["land"] if card_row else score_row and score_row.get("land"))
         score_row = _lane_guarded(score_row, is_land)
-        if _is_provisional(score_row) and not _requires_carpet_hold(
-            deck, oid, release_gate, qualified_oids
+        if (
+            _is_provisional(score_row)
+            and not _is_land_scaling_only(score_row, is_land)
+            and not _requires_carpet_hold(deck, oid, release_gate, qualified_oids)
         ):
             return True
     return False
@@ -674,7 +706,9 @@ def finder_pool_board(
         if not name:
             continue
         is_land = bool(card_row["land"] if card_row else score_row and score_row.get("land"))
-        score_row = _lane_guarded(score_row, is_land)
+        score_row = _land_scaling_needs_lane(
+            _lane_guarded(score_row, is_land), is_land, provisional_enabled
+        )
         pool_status = str((card_row and card_row["pool_status"]) or POOL_STATUS_UNCLASSIFIED)
         rating_status = str((score_row and score_row["status"]) or "unrated")
         raw_h_base = (
@@ -906,7 +940,9 @@ def attach_pool_ratings(
             score_row: Mapping[str, object] | None = scores.get(oid)
             group = card.get("group")
             is_land = group == "Land" if group else bool(score_row and score_row.get("land"))
-            score_row = _lane_guarded(score_row, is_land)
+            score_row = _land_scaling_needs_lane(
+                _lane_guarded(score_row, is_land), is_land, provisional_enabled
+            )
             rating_status = str((score_row and score_row.get("status")) or "unrated")
             raw_h_base = (
                 (score_row.get("h_base") if "h_base" in score_row else score_row.get("h"))
