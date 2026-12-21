@@ -186,9 +186,11 @@ def _add_provisional_scaling(
 ) -> int:
     """Give older working judgments a provisional scaling; H, status, version, source stay.
 
-    Only a score that has a valid H, status single or reviewed, no land flag and no scaling of
-    its own is eligible. Provisional rows, HOLD rows, lands, Carpet of Flowers (Chulane) and
-    cards with a verified rules companion scaling are never touched.
+    Only a score that has a valid H, status single or reviewed and no scaling of its own is
+    eligible. A land qualifies too (#2462: an older land H also gets its 4-8P scaling); the lane
+    guard withdraws it again if the store type line disagrees with the land flag. Provisional
+    rows, HOLD rows, Carpet of Flowers (Chulane) and cards with a verified rules companion
+    scaling are never touched.
     """
     loaded = provisional_ratings.load_provisional_scaling(data_path, deck)
     if not loaded:
@@ -201,8 +203,7 @@ def _add_provisional_scaling(
         if deck == "chulane" and oid == rating_release_gate.CARPET_OF_FLOWERS_OID:
             continue
         if (
-            existing.get("land") is True
-            or existing.get("status") not in _SUPPLEMENT_STATUSES
+            existing.get("status") not in _SUPPLEMENT_STATUSES
             or _as_opt_int(existing.get("h_base")) is None
             or existing.get("player_scaling") is not None
             or player_scaling.companion_scaling_for_name(str(existing.get("name") or ""))
@@ -263,14 +264,15 @@ def _lane_guarded(
 
     A real provisional row whose claimed ``land`` flag differs from the card's resolved type is
     dropped (fail closed: neither a land row on a nonland nor a nonland row on a land). A
-    scaling-only row on a land keeps the older working H and status; only the provisional scaling
-    supplement is withdrawn (store and working land flags may differ).
+    scaling-only row on a land keeps the supplement only if the working land flag agrees with the
+    store (#2462); otherwise it keeps the older working H and status and only the provisional
+    scaling supplement is withdrawn (store and working land flags may differ).
     """
     if not _is_provisional(score_row) or score_row is None:
         return score_row
     if score_row.get("provisional_scaling_only") is not True:
         return score_row if (score_row.get("land") is True) == is_land else None
-    if not is_land:
+    if not is_land or score_row.get("land") is True:
         return score_row
     restored = dict(score_row)
     restored["player_scaling"] = None
@@ -732,7 +734,10 @@ def finder_pool_board(
             and score_row is not None
             and (score_row.get("provisional_scaling_only") is True)
         )
-        if is_provisional and not companion_prov and not land_older_h:
+        land_scaling_only = bool(
+            is_land and score_row is not None and score_row.get("provisional_scaling_only") is True
+        )
+        if is_provisional and not companion_prov and not land_older_h and not land_scaling_only:
             provisional_row_count += 1
         land_marker = bool(provisional_enabled and is_land and is_provisional and not carpet_hold)
         if land_marker:

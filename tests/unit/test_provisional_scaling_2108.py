@@ -346,23 +346,49 @@ def test_supplement_never_applies_to_provisional_rows_lands_holds_or_existing_sc
     )
     assert rows[OID_SPELL_200]["h"] == 50 and rows[OID_SPELL_200]["tier_provisional"] is None
     for oid in (ZOETIC_CAVERN_OID, ZEPHYR_SENTINEL_OID, CARPET_OID, OID_OWNED_EXPENSIVE):
-        assert rows[oid]["provisional_scaling_only"] is False
         if oid == ZOETIC_CAVERN_OID:
-            # Changed with #2462: an older working land H joins the open lane as a land
-            # (own marker and star tier, no scaling); it is still no scaling-only row.
+            # Changed with #2462: an older working land H joins the open lane as a land (own
+            # marker and star tier) and takes the scaling supplement like any older judgment.
+            assert rows[oid]["provisional_scaling_only"] is True
             assert rows[oid]["provisional"] is True and rows[oid]["provisional_land"] is True
-            assert rows[oid]["tier_provisional"] == "C" and rows[oid]["tier"] is None
+            assert rows[oid]["tier_provisional"] == "B" and rows[oid]["tier"] is None
             continue
+        assert rows[oid]["provisional_scaling_only"] is False
         assert rows[oid]["provisional"] is False and rows[oid]["tier_provisional"] is None
     zoetic = rows[ZOETIC_CAVERN_OID]  # the land keeps its older working H and status
-    assert (zoetic["h_base"], zoetic["h"], zoetic["status"]) == (55, 55, "single")
-    assert zoetic["version"] == "rc2" and zoetic["player_scaling"] is None
+    assert (zoetic["h_base"], zoetic["status"]) == (55, "single")
+    assert zoetic["version"] == "rc2"
+    # Changed with #2462 (land scaling): an older land H takes the supplement; H stays 55 at the
+    # anchor and only the 4-8P delta moves it (8P delta +10 of the synthetic supplement).
+    assert zoetic["player_scaling"] is not None and zoetic["h"] == 65
     assert rows[ZEPHYR_SENTINEL_OID]["status"] == "hold" and rows[ZEPHYR_SENTINEL_OID]["h"] is None
     assert rows[CARPET_OID]["status"] == "hold" and rows[CARPET_OID]["h"] is None
     assert rows[SOL_RING_OID]["provisional_scaling_only"] is False
     assert rows[SOL_RING_OID]["player_scaling"]["deltas"]["8"] == 5  # type: ignore[index]
-    assert board["provisional_scaling_only_count"] == 0
+    assert board["provisional_scaling_only_count"] == 1  # the land
     assert board["provisional_row_count"] == 1
+
+
+def test_land_with_older_h_takes_scaling_supplement_and_keeps_its_h(
+    tmp_path: Path,
+) -> None:
+    data = _seed_synthetic_studio(tmp_path)
+    _scale(data, "chulane", [_srow(ZOETIC_CAVERN_OID, "Zoetic Cavern")])
+    by_players = {p: _rows(_board(data, players=p))[ZOETIC_CAVERN_OID] for p in (4, 6, 8)}
+    for players, row in by_players.items():
+        assert row["land"] is True and row["tier"] is None
+        assert (row["h_base"], row["status"], row["version"]) == (55, "single", "rc2")
+        assert row["provisional"] is True and row["provisional_land"] is True
+        assert row["provisional_scaling_only"] is True and row["player_scaling"] is not None
+        assert row["scaling_status"] != "unassessed", players
+    h4, h6, h8 = (by_players[p]["h"] for p in (4, 6, 8))
+    assert (h6 == 55 and h4 != h6) or h8 != h6  # the supplement moves the land off its anchor
+    assert by_players[6]["scaling_delta"] == 0
+    assert all(r["tier_provisional"] is not None for r in by_players.values())
+    board = _board(data)
+    assert board["provisional_scaling_only_count"] == 1
+    assert board["provisional_row_count"] == 0  # a land is counted as a land, not as a row
+    _assert_gate_closed(board)
 
 
 def test_supplement_covers_overlay_singles_and_reviewed_with_provisional_flag_only(
