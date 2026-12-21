@@ -26,6 +26,8 @@ from ..full_game_pilot_views import (
     commander_creature_ids,
     counter_cost_kinds,
     entry_value,
+    is_creature_entry,
+    is_land_entry,
     is_unsuspendable_target,
     mode_board_value,
     named_choice_rank,
@@ -46,6 +48,7 @@ from .common import (
     _MultikickerOffer,
     _optional_mana_cost,
     _RuntimePilot,
+    offers_mana_ability,
 )
 from .counter_growth import saturated_self_counter, self_counter_progress
 from .payment import _PaymentDecisions
@@ -309,6 +312,7 @@ class _ChoiceDecisions(_PaymentDecisions):
         ranked.sort(key=lambda item: (item[0], item[1], item[2]), reverse=True)
         by_score = ranked
         ranked = self._rank_convoke_cost(ranked, built, state, request)
+        idle_first = self._idle_tokens_for_tap_cost(built, state, request)
         ranked = self._rank_land_search(ranked, built, state, rng, max_selections)
         searched = ranked is not by_score
         if not searched:
@@ -317,6 +321,9 @@ class _ChoiceDecisions(_PaymentDecisions):
         ranked = self._rank_own_hand_discard(runtime, state, outcome, built, ranked)
         if not searched and ranked is by_score:
             ranked = self._equal_scores_by_rng(ranked, rng)
+        if idle_first:
+            # Stable: whatever is no idle token keeps the order it had.
+            ranked = sorted(ranked, key=lambda item: idle_first.get(item[2], 2))
 
         if max_selections <= 0:
             return []
@@ -364,6 +371,59 @@ class _ChoiceDecisions(_PaymentDecisions):
             return entry_value(found[1], state) if found is not None else math.inf
 
         return sorted(ranked, key=cost)
+
+    @staticmethod
+    def _idle_tokens_for_tap_cost(
+        built: list[tuple[dict[str, object], PilotActionView]],
+        state: Mapping[str, object],
+        request: Mapping[str, object],
+    ) -> dict[str, int]:
+        """The offered tokens a "tap N untapped ... you control" cost gives up for nothing.
+
+        #2205, measured on the pinned engine: Shimmer Dragon's "Tap two untapped artifacts you
+        control: Draw a card" tapped a mana source in 100 of 142 offers that also held two Clue
+        or Food tokens. The three tokens have one entry value, so the tie-break decided, and Sol
+        Ring is worth less than any of them. 0 is a token without a tap ability (Clue: tapped, it
+        can still be cracked), 1 one whose own ability needs the tap (Food). Everything else is
+        left out and keeps its rank: mana sources, creatures (an animated token too), nontoken
+        permanents, and any object whose facts the view does not state. Only the engine's offer
+        is ordered; an effect that taps, a mana ability and a spell's cost are not touched.
+        """
+        source = request.get("source_object")
+        context = request.get("context")
+        if (
+            request.get("decision_class") != "choose_object"
+            or not isinstance(source, dict)
+            or source.get("ability_type") != "activated_nonmana"
+            or not isinstance(context, dict)
+            or context.get("targeted") is not False
+            or str(context.get("outcome", "")).casefold() != "tap"
+        ):
+            return {}
+        idle: dict[str, int] = {}
+        for option, action in built:
+            metadata = option.get("metadata")
+            object_id = metadata.get("object_id") if isinstance(metadata, dict) else None
+            found = permanent_owner(str(object_id), state) if object_id else None
+            if found is None or found[0] != state.get("actor_id"):
+                continue
+            item = found[1]
+            abilities = item.get("abilities")
+            if (
+                item.get("is_token") is not True
+                or item.get("tapped") is not False
+                or item.get("face_down") is not False
+                or not isinstance(abilities, list)
+                or item.get("ability_count") != len(abilities)
+                or item.get("toughness") != 0  # an animated token is a creature
+                or is_creature_entry(item)
+                or is_land_entry(item)
+                or item.get("producible_mana_colors")
+                or any(offers_mana_ability(str(text)) for text in abilities)
+            ):
+                continue
+            idle[action.action_id] = int(any("{t}" in str(text).casefold() for text in abilities))
+        return idle
 
     @staticmethod
     def _equal_scores_by_rng(
