@@ -633,6 +633,21 @@ def test_a_running_studio_only_gets_the_browser(world: World) -> None:
     assert "BROWSER http://127.0.0.1:8765/" in out
 
 
+@pytest.mark.parametrize("ohne_start", [False, True])
+def test_starter_respects_no_start_with_a_running_studio(world: World, ohne_start: bool) -> None:
+    u, run, out = world
+    u.port_offen = lambda _port: True
+    u.studio_antwortet = lambda _port: True
+
+    assert oc.ablauf(u, _args(ohne_start=ohne_start), lambda: 99) == 0
+
+    assert ("BROWSER http://127.0.0.1:8765/" in out) is not ohne_start
+    assert not run.ran("serve")
+    assert not any(line.startswith("Schritt 2 ") for line in out)
+    if ohne_start:
+        assert any("Nicht gestartet" in line for line in out)
+
+
 def test_a_port_taken_by_another_program_starts_nothing(world: World) -> None:
     u, run, out = world
     u.port_offen = lambda _port: True

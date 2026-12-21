@@ -1353,11 +1353,14 @@ def ablauf(u: Umgebung, args: argparse.Namespace, neu_starten: Callable[[], int]
     java = pruefe_java(u, bericht, nur_pruefen=nur)
 
     if not nur and u.port_offen(args.port) and u.studio_antwortet(args.port):
-        url = f"http://127.0.0.1:{args.port}/"
         u.sagen("")
-        u.sagen(f"Das Studio läuft schon; ich öffne nur den Browser: {url}")
+        if args.ohne_start:
+            u.sagen(f"Nicht gestartet. Das Studio läuft schon auf Port {args.port}.")
+        else:
+            url = f"http://127.0.0.1:{args.port}/"
+            u.sagen(f"Das Studio läuft schon; ich öffne nur den Browser: {url}")
+            u.browser(url)
         u.sagen("Zum Aktualisieren und Einrichten erst das Studio schließen (Strg+C im Fenster).")
-        u.browser(url)
         return 0
 
     schritt(u, 2, "Programm aktualisieren")
