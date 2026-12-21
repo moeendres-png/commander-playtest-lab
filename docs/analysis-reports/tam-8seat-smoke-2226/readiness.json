@@ -1,0 +1,47 @@
+{
+ "1": {
+  "lists": 1,
+  "valid": 1,
+  "ready": 1
+ },
+ "2": {
+  "lists": 18,
+  "valid": 18,
+  "ready": 4
+ },
+ "3": {
+  "lists": 72,
+  "valid": 61,
+  "ready": 8
+ },
+ "4": {
+  "lists": 26,
+  "valid": 24,
+  "ready": 3
+ },
+ "5": {
+  "lists": 3,
+  "valid": 3,
+  "ready": 1
+ },
+ "not stated": {
+  "lists": 35,
+  "valid": 32,
+  "ready": 8
+ },
+ "cards_missing_in_valid_lists": {
+  "Sanctum Lurker": 106,
+  "Sifa Grent": 3,
+  "Jace's Machinations": 37,
+  "Venser, Visionary Traveler": 1,
+  "Warp Speed": 1,
+  "Improvisation Capstone": 1,
+  "Seasoned Cryomancer": 2,
+  "Peace in Our Time": 2,
+  "Uldaros Theorix": 1,
+  "Extrapolate the Impossible": 1,
+  "Thomil, the Destroyer": 1,
+  "Jean-Luc Picard, Luminary": 1,
+  "Captain Rex Nebula": 1
+ }
+}
