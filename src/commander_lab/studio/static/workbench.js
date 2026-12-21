@@ -145,11 +145,15 @@ const StudioWorkbench = (() => {
 
   function mainEl() { return document.querySelector("body.build-studio main"); }
 
+  function inspectorWidth() {
+    return byId("build-inspector")?.getBoundingClientRect().width || 0;
+  }
+
   function applyDeckWidth() {
     const main = mainEl();
     if (!main) return;
     const stored = Number(recall(WIDTH_KEY, ""));
-    const width = stored ? clampDeckWidth(stored, main.clientWidth) : null;
+    const width = stored ? clampDeckWidth(stored, main.clientWidth - inspectorWidth()) : null;
     if (width) main.style.setProperty("--wb-deck-w", `${width}px`);
     else main.style.removeProperty("--wb-deck-w");
     const splitter = byId("wb-splitter");
@@ -158,14 +162,14 @@ const StudioWorkbench = (() => {
       const now = deck ? Math.round(deck.getBoundingClientRect().width) : 0;
       splitter.setAttribute("aria-valuenow", String(width || now || MIN_DECK));
       splitter.setAttribute("aria-valuemin", String(MIN_DECK));
-      splitter.setAttribute("aria-valuemax", String(Math.max(MIN_DECK, main.clientWidth - MIN_POOL - SPLITTER)));
+      splitter.setAttribute("aria-valuemax", String(Math.max(MIN_DECK, main.clientWidth - inspectorWidth() - MIN_POOL - SPLITTER)));
     }
   }
 
   function storeDeckWidth(px) {
     const main = mainEl();
     if (!main) return;
-    const width = clampDeckWidth(px, main.clientWidth);
+    const width = clampDeckWidth(px, main.clientWidth - inspectorWidth());
     if (!width) return;
     remember(WIDTH_KEY, String(width));
     applyDeckWidth();
@@ -193,7 +197,7 @@ const StudioWorkbench = (() => {
     const onMove = (event) => {
       if (!dragging) return;
       const rect = main.getBoundingClientRect();
-      storeDeckWidth(rect.right - event.clientX);
+      storeDeckWidth(rect.right - inspectorWidth() - event.clientX);
     };
     const stop = () => {
       if (!dragging) return;
@@ -508,7 +512,7 @@ const StudioWorkbench = (() => {
   }
 
   function onKey(event) {
-    if (event.defaultPrevented || byId("wb-tools-dialog")?.open || byId("draft-review")?.open) return;
+    if (event.defaultPrevented || byId("wb-tools-dialog")?.open || byId("draft-review")?.open || byId("build-inspector-dialog")?.open) return;
     const typing = isTyping(document.activeElement);
     const modalOpen = byId("modal") && !byId("modal").hidden;
     // The shortcut sheet is modal: Escape closes only it, every other shortcut waits.
@@ -573,7 +577,7 @@ const StudioWorkbench = (() => {
   return {
     MODES, MODE_NAMES, TAB_INFO, IDENTITY_HEX,
     routeGroups, normalizeMode, identityLetters, identityHex, identityGradient, identityLabel, clampDeckWidth, rankActions,
-    setup, setMode, getMode, goToView, applyIdentity, decorateTabs, actions, openHelp, closeHelp,
+    setup, setMode, getMode, goToView, applyIdentity, decorateTabs, actions, openHelp, closeHelp, applyDeckWidth,
   };
 })();
 
