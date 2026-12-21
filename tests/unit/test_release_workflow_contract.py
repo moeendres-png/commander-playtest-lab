@@ -136,7 +136,10 @@ def test_the_bridge_build_survives_a_throttled_maven_central(name: str) -> None:
     workflow = yaml.safe_load(Path(f".github/workflows/{name}.yml").read_text(encoding="utf-8"))
     steps = [step for job in workflow["jobs"].values() for step in job["steps"]]
     java = [step["with"] for step in steps if "actions/setup-java@" in step.get("uses", "")]
-    assert [entry["cache-dependency-path"] for entry in java] == ["engine-bridge/pom.xml"]
+    # The bridge pom alone is the key of the H4 workflow, which needs a larger cache.
+    assert [entry["cache-dependency-path"].split() for entry in java] == [
+        ["engine-bridge/pom.xml", ".github/actions/pinned-xmage-engine/action.yml"]
+    ]
     builds = [step for step in steps if "mvn -B" in step.get("run", "")]
     assert len(builds) == 1
     assert builds[0]["env"]["MAVEN_OPTS"].split() == [

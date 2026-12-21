@@ -262,9 +262,12 @@ jobs:
           distribution: temurin
           java-version: "17"
           cache: maven
-          # Own cache key: the default key covers every pom.xml, and the cache first saved under it
-          # lacks the bridge's plugins, so each run asked Maven Central again and got HTTP 429.
-          cache-dependency-path: engine-bridge/pom.xml
+          # Own cache key: the cache saved under the default key lacks the bridge's plugins, so a run
+          # needs Maven Central and fails when it answers HTTP 429. The bridge pom alone would be
+          # the key of the H4 workflow, whose cache must hold the engine's build plugins too.
+          cache-dependency-path: |
+            engine-bridge/pom.xml
+            .github/actions/pinned-xmage-engine/action.yml
       - name: Build or restore pinned XMage engine
         uses: ./.github/actions/pinned-xmage-engine
         with:
