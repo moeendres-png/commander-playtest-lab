@@ -262,12 +262,20 @@ jobs:
           distribution: temurin
           java-version: "17"
           cache: maven
+          # Own cache key: the default key covers every pom.xml, and the cache first saved under it
+          # lacks the bridge's plugins, so each run asked Maven Central again and got HTTP 429.
+          cache-dependency-path: engine-bridge/pom.xml
       - name: Build or restore pinned XMage engine
         uses: ./.github/actions/pinned-xmage-engine
         with:
           commit: ${{ steps.engine_pin.outputs.commit }}
       - name: Package engine bridge JAR for release
         shell: bash
+        env:
+          # Maven gives up on HTTP 429 after 30 s; this waits up to 6 min per file.
+          MAVEN_OPTS: >-
+            -Daether.connector.http.retryHandler.count=8
+            -Daether.connector.http.retryHandler.interval=10000
         run: |
           set -euo pipefail
           mvn -B -ntp -f engine-bridge/pom.xml package -DskipTests

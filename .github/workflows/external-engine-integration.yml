@@ -105,6 +105,9 @@ jobs:
           distribution: temurin
           java-version: "17"
           cache: maven
+          # Own cache key: the default key covers every pom.xml, and the cache first saved under it
+          # lacks the bridge's plugins, so each run asked Maven Central again and got HTTP 429.
+          cache-dependency-path: engine-bridge/pom.xml
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
@@ -139,6 +142,11 @@ jobs:
         # (and H4), so it is not executed here a third time.
         working-directory: engine-bridge
         shell: bash
+        env:
+          # Maven gives up on HTTP 429 after 30 s; this waits up to 6 min per file.
+          MAVEN_OPTS: >-
+            -Daether.connector.http.retryHandler.count=8
+            -Daether.connector.http.retryHandler.interval=10000
         run: |
           set -o pipefail
           mkdir -p ../artifacts/external-engine

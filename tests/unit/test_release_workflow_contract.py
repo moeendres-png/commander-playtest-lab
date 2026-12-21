@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import yaml
+
 
 def _release_workflow() -> str:
     return Path(".github/workflows/release-artifacts.yml").read_text(encoding="utf-8")
@@ -127,3 +129,17 @@ def test_release_workflow_packages_pinned_engine_bridge_jar() -> None:
     assert 'lines[0].get("payload", {}).get("engine_commit")' in workflow
     # Bridge artifacts must be created before PLAYTEST_LAB_SHA256SUMS.txt is generated.
     assert workflow.index("release/ENGINE_PIN.txt") < workflow.index("PLAYTEST_LAB_SHA256SUMS.txt")
+
+
+@pytest.mark.parametrize("name", ["release-artifacts", "external-engine-integration"])
+def test_the_bridge_build_survives_a_throttled_maven_central(name: str) -> None:
+    workflow = yaml.safe_load(Path(f".github/workflows/{name}.yml").read_text(encoding="utf-8"))
+    steps = [step for job in workflow["jobs"].values() for step in job["steps"]]
+    java = [step["with"] for step in steps if "actions/setup-java@" in step.get("uses", "")]
+    assert [entry["cache-dependency-path"] for entry in java] == ["engine-bridge/pom.xml"]
+    builds = [step for step in steps if "mvn -B" in step.get("run", "")]
+    assert len(builds) == 1
+    assert builds[0]["env"]["MAVEN_OPTS"].split() == [
+        "-Daether.connector.http.retryHandler.count=8",
+        "-Daether.connector.http.retryHandler.interval=10000",
+    ]
