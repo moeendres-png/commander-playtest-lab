@@ -12,7 +12,7 @@ const notes = (fields={}) => ({source_title:"Test guide", source_url:"https://ex
   source_date:"2026-12-09", relationship:"recommended_for_role", transfer_en:"Seven separate turns",
   transfer_de:"Sieben getrennte Züge", recommendation:{roles:["recovery"],why_en:"Test",why_de:"Test"},...fields});
 
-function setup({withMana = false, visible = () => true} = {}) {
+function setup({withMana = false, visible = () => true, paymentVisible = visible} = {}) {
   const mana = withMana ? fs.readFileSync(new URL(
     "../../src/commander_lab/studio/static/tam_payability.js", import.meta.url), "utf8") : "";
   const document = {activeElement: null};
@@ -31,7 +31,7 @@ function setup({withMana = false, visible = () => true} = {}) {
     (node.textContent ?? node.children.map(contents).join(" "));
   let current = {...variant}, enabled = true, callCount = 0, rescue = 0;
   let stillSelected;
-  const ui = source.mount({h, copy: en=>en, scope:()=>current, live:()=>enabled, visible,
+  const ui = source.mount({h, copy: en=>en, scope:()=>current, live:()=>enabled, visible, paymentVisible,
     refocus:()=>rescue++, openDraftAction:(_id,_name,_anchor, fn)=>{callCount++; stillSelected=fn;}});
   return {source, document, ui, all:(predicate)=>all(ui.tray,predicate), body:()=>contents(ui.tray),
     calls:()=>callCount, fallback:()=>rescue, actionValid:()=>stillSelected?.(),
@@ -40,8 +40,8 @@ function setup({withMana = false, visible = () => true} = {}) {
 }
 
 // Exercise the real decision-table scenario map and payment controls together.
-function manaTable(visible) {
-  const t = setup({withMana: true, visible});
+function manaTable(visible, paymentVisible = visible) {
+  const t = setup({withMana: true, visible, paymentVisible});
   const control = label => t.all(n => n.tag === "label" && n.children.includes(label))[0]
     ?.children.find(child => child?.tag)?.props;
   const change = (label, value) => control(label).onchange({target: {value}});
@@ -1027,4 +1027,24 @@ test("mana scenario enforces MAX_RESOURCES (32) cap and bounded solver search_li
   buttons33Again[buttons33Again.length - 1].props.onclick();
   assert.match(t.body(), /Scenario cards \(32\/32\)/);
   assert.match(t.body(), /Remove from scenario: Card 33/);
+});
+
+// #2459 review P2: the "Use in mana scenario" action follows the payment section, not the comparison.
+test("the mana action does nothing while the payment section is hidden, even if comparison is visible", () => {
+  let payment = true;
+  const t = manaTable(() => true, () => payment);
+  const card = fixture(1, {type_line: "Legendary Planeswalker — A", mana_cost: "{G}"});
+  t.add(card);
+  payment = false; // for example the provisional or rating-import view
+  t.addScenario(0);
+  t.add(fixture(2, {type_line: "Legendary Planeswalker — A", mana_cost: "{G}"}));
+  assert.equal(t.all(n => n.tag === "button" && String(n.children[0]).startsWith("Remove from scenario")).length, 0);
+  assert.doesNotMatch(t.body(), /Selected for mana scenario/);
+  payment = true;
+  t.addScenario(0);
+  assert.equal(t.all(n => n.tag === "button" && n.children.includes("Remove from scenario: Card 1")).length, 1);
+  // Removal is guarded the same way.
+  payment = false;
+  t.remove(1);
+  assert.equal(t.all(n => n.tag === "button" && n.children.includes("Remove from scenario: Card 1")).length, 1);
 });
