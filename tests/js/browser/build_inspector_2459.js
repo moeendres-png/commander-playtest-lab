@@ -22,6 +22,8 @@ async function open(browser, width, height, extra = {}) {
   await page.goto(URL_);
   await page.waitForSelector("#pool-body .tile .tile-name");
   await page.waitForFunction(() => document.querySelectorAll("#pool-body .tile").length > 10);
+  await page.waitForFunction(() => document.getElementById("counter")?.textContent === "1 / 100");
+  await page.waitForFunction(() => /^(Draft saved|saved)/.test(document.getElementById("save-state")?.textContent ?? ""));
   return { context, page, problems };
 }
 
@@ -94,7 +96,7 @@ async function run(browser, [width, height]) {
     await page.screenshot({ path: path.join(shotDir, `build-${name}.png`) });
   }
 
-  // 5. Closing returns focus to the control that opened the card (dialog) or keeps it docked.
+  // 4. Closing returns focus to the control that opened the card (dialog) or keeps it docked.
   if (!wide) {
     await page.evaluate(() => document.getElementById("build-inspector-dialog").close());
     await page.waitForFunction(() => !document.getElementById("build-inspector-dialog").open);
@@ -104,10 +106,13 @@ async function run(browser, [width, height]) {
         + await page.evaluate(() => document.activeElement?.className)));
   }
 
-  // 6. A narrow window can scroll to the deck without a sideways bar after the interaction.
+  // 5. A narrow window can scroll to the deck without a sideways bar after the interaction.
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0,
     name + ": still no horizontal overflow");
   assert.deepEqual(problems, [], name + ": no console or page errors");
+  // The draft is saved on a debounce; the next size shares this deck, so let the last PUT land.
+  await page.waitForFunction(() => /^(Draft saved|saved)/.test(document.getElementById("save-state")?.textContent ?? ""),
+    null, { timeout: 15000 });
   await context.close();
   results.push(name + " PASS");
 }
@@ -124,6 +129,7 @@ async function reducedMotion(browser) {
     }
     return out;
   });
+  assert.equal(motion.length, 3, "all three inspector nodes exist");
   for (const [selector, transition, animation] of motion) {
     // The Studio's reduced-motion rule sets 0.00001s rather than 0s: effectively no transition.
     const longest = Math.max(0, ...transition.split(",").map(part => parseFloat(part) || 0));

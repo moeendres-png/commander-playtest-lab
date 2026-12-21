@@ -53,7 +53,8 @@ def test_build_workbench_and_inspector_in_a_real_browser_at_three_sizes(tmp_path
     )
     if probe.returncode != 0:
         pytest.skip("NOT_RUN: the playwright package is not installed")
-    uvicorn = pytest.importorskip("uvicorn")
+    import uvicorn
+
     from commander_lab.studio.web import create_app
 
     folder = tmp_path / "studio"
