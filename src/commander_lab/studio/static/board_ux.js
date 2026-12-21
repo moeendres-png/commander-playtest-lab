@@ -1759,7 +1759,8 @@ const StudioBoardUX = (() => {
   // second trigger set, and like the recap it never names a key card (bridge audit #1933,
   // Q8). Placements and loss reasons stay unpublished (A-22, #1905): the balance shows
   // the elimination ORDER the frames prove (lost flips, the flip rule of
-  // seatEliminationInfo), never a placement derived from it. Commander damage stays
+  // seatEliminationInfo). Terminal loss events can confirm an exit without an order.
+  // Commander damage stays
   // pairwise: taken/dealt list every published pair, and the arch-enemy is the single
   // highest published pair — never a sum across commanders.
 
@@ -1771,7 +1772,7 @@ const StudioBoardUX = (() => {
   // The elimination order the loaded frames prove, per seat: a flip is the first frame
   // that shows the seat lost after its previous sighting showed it in the game. A seat
   // whose first loaded sighting is already lost (or whose load is truncated before the
-  // flip) has no proven order; a seat never shown lost was in at the end.
+  // flip) has no proven order. The terminal event log may record a later exit.
   function matchEliminationOrder(frames) {
     const list = Array.isArray(frames) ? frames : [];
     const flips = new Map();
@@ -1801,10 +1802,11 @@ const StudioBoardUX = (() => {
   // lifeStatus), the pairwise commander damage taken and dealt from the frozen end
   // state (null = not recorded, when no end state was frozen), and the elimination
   // state the frames prove.
-  function matchEndBalance(frames, commandersEnd) {
+  function matchEndBalance(frames, commandersEnd, recordedLostSeats) {
     const list = Array.isArray(frames) ? frames : [];
     const end = commandersEnd && typeof commandersEnd === "object" ? commandersEnd : null;
     const { flips, lastSeen } = matchEliminationOrder(list);
+    const recordedLosses = new Set(Array.isArray(recordedLostSeats) ? recordedLostSeats : []);
     const seats = new Set();
     for (const frame of list) {
       const players = frame && Array.isArray(frame.players) ? frame.players : [];
@@ -1864,6 +1866,8 @@ const StudioBoardUX = (() => {
       if (flips.has(seat)) {
         const flip = flips.get(seat);
         elimination = { state: "out", order: flip.order, index: flip.index, turn: flip.turn };
+      } else if (recordedLosses.has(seat)) {
+        elimination = { state: "out_unordered" };
       } else if (!seen || seen.lost) {
         elimination = { state: "not_recorded" };
       } else {
@@ -2014,10 +2018,10 @@ const StudioBoardUX = (() => {
   // from the recorded frames and the frozen commander end state (null when the game
   // was never watched live — commanderKnown then reads false and the view shows
   // "not recorded" for the commander columns).
-  function buildMatchReport(frames, infos, commandersEnd, commanderNamesBySeat, seatNameFn) {
+  function buildMatchReport(frames, infos, commandersEnd, commanderNamesBySeat, seatNameFn, recordedLostSeats) {
     return {
       commanderKnown: Boolean(commandersEnd && typeof commandersEnd === "object"),
-      balance: matchEndBalance(frames, commandersEnd),
+      balance: matchEndBalance(frames, commandersEnd, recordedLostSeats),
       moments: buildMatchMoments(frames, infos, commanderNamesBySeat, seatNameFn),
       archEnemy: matchArchEnemy(commandersEnd),
     };
