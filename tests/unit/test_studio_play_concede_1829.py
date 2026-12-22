@@ -426,6 +426,64 @@ def test_interactive_concede_immediate_vs_pending_decision_and_duplicate_guard(
         sess3.shutdown()
 
 
+def test_command_drain_on_exit_and_unstarted_shutdown(tmp_path: Path) -> None:
+    decks = (
+        _make_deck("own", "Chulane, Teller of Tales"),
+        _make_deck("opp", "Kinnan, Bonder Prodigy"),
+    )
+    prep = play.prepare_game(
+        decks,
+        seed=42,
+        game_id="g-unstarted",
+        human_seats=[0],
+        decision_timeout_seconds=0,
+        jar_sha256="abc",
+    )
+    sess = play.InteractiveGameSession(
+        tmp_path / "s-unstarted",
+        prep,
+        human_seats=[0],
+        decision_timeout_seconds=0,
+        ai_delay_ms=0,
+        command=["fake"],
+        client_factory=lambda *a, **k: _ConcedeFakeClient(pending_after_concede=False),
+    )
+
+    t0 = time.monotonic()
+    sess.shutdown()
+    assert time.monotonic() - t0 < 1.0
+
+    # Simulate queued commands racing with worker exit before _drain_commands runs.
+    cmd_concede = play._InteractiveCommand("concede", 0)
+    cmd_decision = play._InteractiveCommand("decision", {})
+    cmd_shutdown = play._InteractiveCommand("shutdown")
+    sess._commands.put(cmd_concede)
+    sess._commands.put(cmd_decision)
+    sess._commands.put(cmd_shutdown)
+    sess._drain_commands()
+
+    assert cmd_concede.done.is_set()
+    assert isinstance(cmd_concede.error, RuntimeError)
+    assert str(cmd_concede.error) == "the game has already ended"
+    assert cmd_decision.done.is_set()
+    assert isinstance(cmd_decision.error, RuntimeError)
+    assert str(cmd_decision.error) == "the game has already ended"
+    assert cmd_shutdown.done.is_set()
+    assert cmd_shutdown.error is None
+    assert cmd_shutdown.result == {"shut_down": True}
+
+    # Once closed, _enqueue_command refuses new commands promptly.
+    with sess._lock:
+        sess._commands_closed = True
+        sess._running = False
+    assert sess._enqueue_command(play._InteractiveCommand("concede", 0)) is False
+    t1 = time.monotonic()
+    sess.shutdown()
+    assert time.monotonic() - t1 < 1.0
+    with pytest.raises(RuntimeError, match="already ended"):
+        sess.concede(0)
+
+
 def test_partie_frontend_replaces_native_confirm_and_shows_concede_feedback() -> None:
     html = (STATIC / "partie.html").read_text(encoding="utf-8")
     css = (STATIC / "partie.css").read_text(encoding="utf-8")

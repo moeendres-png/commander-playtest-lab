@@ -755,6 +755,7 @@ class InteractiveGameSession:
         self._conceded_seats: set[int] = set()
         self._eliminated_seats: set[int] = set()
         self._running = True
+        self._commands_closed = False
         self._discard_on_exit = False
         self._shutdown_event = threading.Event()
         self._active_bridge: FullGameBridgeSession | None = None
@@ -772,6 +773,24 @@ class InteractiveGameSession:
     def is_running(self) -> bool:
         with self._lock:
             return self._running
+
+    def _enqueue_command(self, cmd: _InteractiveCommand) -> bool:
+        with self._lock:
+            if self._commands_closed or not self._running:
+                return False
+            self._commands.put(cmd)
+            return True
+
+    def _drain_commands(self) -> None:
+        while True:
+            try:
+                cmd = self._commands.get_nowait()
+            except queue.Empty:
+                return
+            if cmd.kind == "shutdown":
+                cmd.resolve({"shut_down": True})
+            else:
+                cmd.reject(RuntimeError("the game has already ended"))
 
     def start(self, *, wait_seconds: float = 15.0) -> None:
         self._thread.start()
@@ -1227,6 +1246,7 @@ class InteractiveGameSession:
                     self._pending_decision = None
                     self._pending_raw_decision = None
                     self._running = False
+                    self._commands_closed = True
             else:
                 if outcome is None:
                     outcome = FullGameConformanceError("full game ended without outcome")
@@ -1239,7 +1259,9 @@ class InteractiveGameSession:
                     self._pending_decision = None
                     self._pending_raw_decision = None
                     self._running = False
+                    self._commands_closed = True
                     self._result = closed
+            self._drain_commands()
             self._notify_change()
             self._ready.set()
 
@@ -1358,7 +1380,8 @@ class InteractiveGameSession:
             response["numeric_choices"] = payload.get("numeric_choices")
 
         cmd = _InteractiveCommand("decision", response)
-        self._commands.put(cmd)
+        if not self._enqueue_command(cmd):
+            raise RuntimeError("the game has already ended")
         if not cmd.done.wait(timeout=35.0):
             raise TimeoutError("The engine took too long to answer")
         if cmd.error is not None:
@@ -1370,7 +1393,8 @@ class InteractiveGameSession:
             if not self._running:
                 raise RuntimeError("the game has already ended")
         cmd = _InteractiveCommand("concede", seat)
-        self._commands.put(cmd)
+        if not self._enqueue_command(cmd):
+            raise RuntimeError("the game has already ended")
         if not cmd.done.wait(timeout=15.0):
             raise TimeoutError("Conceding took too long")
         if cmd.error is not None:
@@ -1387,15 +1411,18 @@ class InteractiveGameSession:
             with self._lock:
                 self._discard_on_exit = True
         self._shutdown_event.set()
-        if self.is_running:
-            cmd = _InteractiveCommand("shutdown")
-            self._commands.put(cmd)
-            if not cmd.done.wait(timeout=3.0 if discard else 10.0):
-                with self._lock:
-                    active_bridge = self._active_bridge
-                if active_bridge is not None:
-                    with contextlib.suppress(Exception):
-                        active_bridge.kill()
+        cmd = _InteractiveCommand("shutdown")
+        if (
+            self._thread.is_alive()
+            and self._enqueue_command(cmd)
+            and not cmd.done.wait(timeout=3.0 if discard else 10.0)
+        ):
+            with self._lock:
+                active_bridge = self._active_bridge
+            if active_bridge is not None:
+                with contextlib.suppress(Exception):
+                    active_bridge.kill()
+        if self._thread.is_alive():
             self._thread.join(timeout=5.0)
         if discard:
             with contextlib.suppress(Exception):
