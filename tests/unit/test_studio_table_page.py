@@ -168,7 +168,7 @@ def test_list_rows_finds_public_cards_by_key() -> None:
     store.connection.set_trace_callback(seen.append)
     list_rows(store, listed)
     store.connection.set_trace_callback(None)
-    query = next(text for text in seen if "FROM work_list" in text)
+    query = next(text for text in seen if "FROM work_list rc" in text)
     plan = [str(row["detail"]) for row in store.connection.execute("EXPLAIN QUERY PLAN " + query)]
     assert not [step for step in plan if step.startswith("SCAN s")], plan
 

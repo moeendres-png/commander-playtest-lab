@@ -273,6 +273,11 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
  :where(body:not(:has(>#game))) #brand #studio-language,:where(body:not(:has(>#game))) #brand #theme-toggle{order:3;width:100%;min-width:0;padding:2px;font-size:var(--fs-s);font-stretch:88%;min-height:28px;text-align:center}
 }
 @media (min-width:901px) and (max-height:760px){:where(body:not(:has(>#game))) #brand .brand-word{display:none}:where(body:not(:has(>#game))) #areas{margin-top:0}:where(body:not(:has(>#game))) #areas a{min-height:46px;padding:var(--sp-1) 2px}:where(body:not(:has(>#game))) #brand{gap:var(--sp-1)}:where(body:not(:has(>#game))) #brand .commander-face{width:40px;height:40px}:where(body:not(:has(>#game))) #brand .commander-badge+label{margin-top:-66px;height:62px}}
+@media (min-width:901px){:where(body:not(:has(>#game))) #areas{flex:0 1 auto;min-height:0;overflow-y:auto;scrollbar-width:none}:where(body:not(:has(>#game))) #brand>:not(#areas,.spacer){flex:none}}
+@media (min-width:901px) and (max-height:560px){:where(body:not(:has(>#game))) #brand .commander-face{display:none}:where(body:not(:has(>#game))) #brand .commander-badge+label{margin-top:-24px;height:22px}:where(body:not(:has(>#game))) #areas a{min-height:40px}}
+/* the game page's top line stays one line on small laptops, and its status box inside the window */
+@media (min-width:901px) and (max-width:1280px){body:has(>#game) #brand{flex-wrap:nowrap}body:has(>#game) #areas .area-icon{display:none}body:has(>#game) #areas a{padding-inline:var(--sp-2)}body:has(>#game) .shell-pop{position:fixed;left:auto;right:var(--sp-3);top:54px;width:min(560px,calc(100vw - 24px))}}
+@media (min-width:901px) and (max-width:1040px){body:has(>#game) #brand .brand-word{display:none}}
 /* tablet and phone: a slim top line, and the areas as a bar at the thumb */
 @media (max-width:900px){
  body:has(>#brand){padding-bottom:calc(58px + env(safe-area-inset-bottom))}

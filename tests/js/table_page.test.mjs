@@ -50,3 +50,12 @@ test("changes count copies per card in both directions", () => {
   assert.deepEqual([...added], [["new", 1]]);
   assert.deepEqual([...removed], [["forest", 3], ["old", 1]]);
 });
+
+test("one card's copies change without touching the rest, whatever its id", () => {
+  const before = [{ card_id: "cmd", quantity: 1, zone: "commander" }, { card_id: "forest", quantity: 8, zone: "main" }, { card_id: "scryfall:x", quantity: 1, zone: "main" }];
+  assert.deepEqual(T.withDelta(before, "scryfall:x", -1), before.slice(0, 2));
+  assert.equal(T.withDelta(before, "forest", -1)[1].quantity, 7);
+  assert.deepEqual(T.withDelta(before, "new", 1)[3], { card_id: "new", quantity: 1, zone: "main" });
+  assert.equal(T.sameList(before, [...before].reverse()), true);
+  assert.equal(T.sameList(before, T.withDelta(before, "forest", 1)), false);
+});

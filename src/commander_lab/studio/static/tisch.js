@@ -134,7 +134,13 @@ const StudioTable = (() => {
     for (const [id, n] of before) if (n > (now.get(id) || 0)) removed.set(id, n - (now.get(id) || 0));
     return { added, removed };
   }
-  const pure = { stackKey, stacks, layoutStanding, layoutLying, changes };
+  const sameList = (a, b) => { const { added, removed } = changes(a, b); return !added.size && !removed.size; };
+  // A list with one card's copies changed by delta; a card without copies leaves the list.
+  function withDelta(cards, id, delta) {
+    if (!cards.some((entry) => entry.card_id === id && entry.zone !== "commander")) return [...cards, { card_id: id, quantity: delta, zone: "main" }];
+    return cards.map((entry) => (entry.card_id === id && entry.zone !== "commander" ? { ...entry, quantity: entry.quantity + delta } : entry)).filter((entry) => entry.quantity > 0);
+  }
+  const pure = { sameList, withDelta, stackKey, stacks, layoutStanding, layoutLying, changes };
   if (typeof document === "undefined" || !document.getElementById("mat-cards")) return pure;
 
   // ---------- page ----------
@@ -309,6 +315,7 @@ const StudioTable = (() => {
     const open = spread.issues.length;
     $("deck-line").replaceChildren(
       el("b", { class: shape.cards === 100 ? "" : "off" }, `${num(shape.cards)} / 100`), ` ${t("cards", "Karten")} · ${num(shape.lands)} ${t("lands", "Länder")} · ${num(shape.creatures)} ${t("creatures", "Kreaturen")} · ${mean}`,
+      ...(spread.unresolved ? [` · ${t(`${num(spread.unresolved)} cards of the list are unknown here and not shown`, `${num(spread.unresolved)} Karten der Liste sind hier unbekannt und liegen nicht aus`)}`] : []),
       ...(open ? [" · ", el("a", { href: "index.html" }, open === 1 ? t("1 check open", "1 Prüfhinweis offen") : t(`${open} checks open`, `${open} Prüfhinweise offen`))] : []));
     const { added, removed } = changes(spread.working, spread.saved), total = (map) => [...map.values()].reduce((a, b) => a + b, 0);
     $("save-state").textContent = !dirty ? t("Saved", "Gespeichert") : t(`Draft: ${total(added)} added, ${total(removed)} taken off`, `Entwurf: ${total(added)} dazu, ${total(removed)} weg`);
@@ -322,21 +329,38 @@ const StudioTable = (() => {
 
   // ---------- changes: one after the other, each through the builder's own routes ----------
   function snapshot() { return { working: state.spread.working, base: state.spread.draft_base_revision_id || state.spread.revision_id, draft: state.spread.draft_updated_at !== null }; }
-  async function reload(options) {
+  const sameState = (a, b) => a.draft_updated_at === b.draft_updated_at && a.revision_id === b.revision_id;
+  // Undo writes a whole earlier list back. It is only safe while every change since then came from this
+  // page: as soon as another window changed the variant, the remembered lists are dropped.
+  async function reload(options = {}) {
     const turn = ++state.loads, spread = await StudioUI.api(route("spread"));
     if (turn !== state.loads) return;
+    if (state.spread && !options.own && !sameState(spread, state.spread)) state.undo = [];
     state.spread = spread;
     draw(options);
     if (!$("drawer").hidden) search();
   }
+  // strict: undo, save and discard act on the whole list, so they only run on what this window shows.
+  // expect(before): the list the change should lead to; anything else in it came from another window.
   function change(work, options = {}) {
     state.busy = state.busy.then(async () => {
       if (!state.spread) return;
-      const before = snapshot();
       try {
+        const fresh = await StudioUI.api(route("spread"));
+        if (!sameState(fresh, state.spread)) {
+          state.undo = [];
+          state.spread = fresh;
+          if (options.strict) {
+            draw();
+            toast(t("This deck was changed in another window. This is the current list; nothing was overwritten.", "Dieses Deck wurde in einem anderen Fenster geändert. Hier liegt jetzt der aktuelle Stand, nichts wurde überschrieben."));
+            return;
+          }
+        }
+        const before = snapshot(), expected = options.expect && options.expect(before);
         const done = await work(before);
-        if (options.undoable !== false) { state.undo.push(before); state.undo.length > 40 && state.undo.shift(); }
-        await reload(options);
+        if (options.undoable !== false) { state.undo.push(before); if (state.undo.length > 40) state.undo.shift(); }
+        await reload({ ...options, own: true });
+        if (expected && !sameList(state.spread.working, expected)) { state.undo = []; drawHead(); }
         if (done) toast(done);
       } catch (error) {
         fail(errorText(error));
@@ -352,14 +376,19 @@ const StudioTable = (() => {
     if (node && card.quantity === 1) {
       const next = node.nextElementSibling || node.previousElementSibling;
       node.classList.add("leaving");
-      if (document.activeElement === node && next) next.focus();
+      // the card or its button had the focus and disappears: go on at the neighbour
+      if ((document.activeElement === node || $("lens-card").contains(document.activeElement)) && next) next.focus({ preventScroll: true });
       if (state.picked === id) state.picked = null;
     }
     if (narrow()) $("lens").classList.remove("open");
-    return change(async () => { await StudioUI.api(route("draft/card"), "POST", { card_id: id, delta: -1 }); });
+    return change(async (before) => {
+      // a planned card outside the collection is unknown to the one-card route
+      if (id.startsWith("scryfall:")) await putList(withDelta(before.working, id, -1), before.base);
+      else await StudioUI.api(route("draft/card"), "POST", { card_id: id, delta: -1 });
+    }, { expect: (before) => withDelta(before.working, id, -1) });
   }
   function add(card, from = null) {
-    return change(async () => { await StudioUI.api(route("draft/card"), "POST", { card_id: card.card_id, delta: 1 }); state.picked = card.card_id; return t(`${shownName(card)} is on the table`, `${shownName(card)} liegt auf dem Tisch`); }, { from });
+    return change(async () => { await StudioUI.api(route("draft/card"), "POST", { card_id: card.card_id, delta: 1 }); state.picked = card.card_id; return t(`${shownName(card)} is on the table`, `${shownName(card)} liegt auf dem Tisch`); }, { from, expect: (before) => withDelta(before.working, card.card_id, 1) });
   }
   // A card of the saved revision goes back exactly as it was, also when no free copy is counted for it.
   function putBack(id) {
@@ -377,13 +406,13 @@ const StudioTable = (() => {
       if (last.draft) await putList(last.working, last.base);
       else if (state.spread.draft_updated_at !== null) await StudioUI.api(`${route("draft")}?expected_updated_at=${encodeURIComponent(state.spread.draft_updated_at)}`, "DELETE");
       state.undo.pop();
-    }, { undoable: false });
+    }, { undoable: false, strict: true });
   }
   function discard() {
     change(async () => {
       await StudioUI.api(`${route("draft")}?expected_updated_at=${encodeURIComponent(state.spread.draft_updated_at)}`, "DELETE");
       return t("Draft discarded. Undo brings it back.", "Entwurf verworfen. „Rückgängig“ holt ihn zurück.");
-    });
+    }, { strict: true });
   }
   function save() {
     change(async (before) => {
@@ -394,7 +423,7 @@ const StudioTable = (() => {
       });
       state.undo = [];
       return t("Saved as a new revision.", "Als neuer Stand gespeichert.");
-    }, { undoable: false });
+    }, { undoable: false, strict: true });
   }
 
   // ---------- the collection drawer ----------
