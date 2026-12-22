@@ -10,6 +10,7 @@ from commander_lab.models import (
     PilotStateView,
 )
 
+from ..full_game_pilot_attacks import plan_kills
 from ..full_game_pilot_blocks import (
     BlockRound,
     fresh_round,
@@ -21,6 +22,7 @@ from ..full_game_pilot_blocks import (
 from ..full_game_pilot_views import (
     attack_score,
     block_score,
+    resolve_player,
 )
 from .choices import _ChoiceDecisions
 from .common import (
@@ -45,6 +47,9 @@ class _CombatDecisions(_ChoiceDecisions):
         ]
         if not attacks:
             return self._required_text(hold, "option_id")
+        planned = self._planned_attack(runtime.binding.seat, attacks, state)
+        if planned is not None:
+            return planned
         pilot_state = self._pilot_state(runtime, state)
         actions: list[PilotActionView] = []
         raw_by_stable_id: dict[str, str] = {}
@@ -98,6 +103,26 @@ class _CombatDecisions(_ChoiceDecisions):
             return raw_by_stable_id[chosen_id]
         except KeyError:
             raise FullGameProtocolError("pilot returned unknown stable attack action") from None
+
+    def _planned_attack(
+        self, seat: int, attacks: list[dict[str, Any]], state: dict[str, Any]
+    ) -> str | None:
+        """The offered attack that belongs to a kill of the whole declaration (#2487), if any."""
+        plan = self._attack_plan.get(seat)
+        if plan is None or plan.turn != state.get("turn_number"):
+            plan = self._attack_plan[seat] = plan_kills(state)
+        for option in attacks:
+            metadata = option.get("metadata")
+            meta = metadata if isinstance(metadata, dict) else {}
+            target = plan.targets.get(str(meta.get("object_id") or ""))
+            if target is None:
+                return None
+            defender = resolve_player(
+                str(meta.get("defender_id") or ""), str(option.get("label") or ""), state
+            )
+            if defender is not None and str(defender.get("player_id")) == target:
+                return self._required_text(option, "option_id")
+        return None
 
     @staticmethod
     def _break_attack_tie(

@@ -18,6 +18,7 @@ from commander_lab.models import (
     PilotStateView,
 )
 
+from ..full_game_pilot_attacks import AttackPlan
 from ..full_game_pilot_blocks import BlockRound
 from ..full_game_pilot_targets import (
     commander_damage_dealt,
@@ -254,6 +255,8 @@ class _PolicyState:
         # #989 phase 3: per seat, what the blockers asked so far in this declaration took off
         # the table; dropped with the frame counts above.
         self._block_round: dict[int, BlockRound] = {}
+        # The kills planned for the seat's current attack declaration (#2487).
+        self._attack_plan: dict[int, AttackPlan] = {}
         # #1299 (SIMULATE E4 Condition 3): last seen (turn_number, phase, step) per seat so
         # transient priority-action state does not leak across skipped priority windows.
         self._last_seat_step: dict[int, tuple[object, object, object]] = {}

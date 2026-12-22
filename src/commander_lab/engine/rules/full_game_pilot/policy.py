@@ -121,6 +121,10 @@ class ExternalPilotDecisionPolicy(_PriorityDecisions):
         # over instead of counting as engine rejections. A rejected
         # declaration is re-asked with no other decision in between, so
         # genuine re-asks still reach the ladder in ``_decide_blocks``.
+        if decision_class == "priority":
+            # A declaration is over at the seat's next priority window; a second combat of the
+            # same turn plans its attack from the board it finds.
+            self._attack_plan.pop(seat, None)
         if decision_class != "declare_blocker":
             self._block_frame_asks.pop(seat, None)
             self._block_round.pop(seat, None)
