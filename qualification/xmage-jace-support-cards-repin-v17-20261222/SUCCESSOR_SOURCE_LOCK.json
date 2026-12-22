@@ -2,8 +2,8 @@
   "schema_version": "commander-lab.xmage-successor-source-lock/1.0.0",
   "workstream": "xmage-jace-support-cards-repin-v17-20261222",
   "classification": "SUCCESSOR_LIVE_PIN_EPOCH",
-  "status": "PIN_MOVED_LAB_EVIDENCE_PENDING",
-  "status_note": "the pin is the head of the fork branch claude/project-thread-4ctj8k (moeendres-png/mage, Mage PR #83, to be merged into the candidate line claude/xmage-mp-candidate-20260929): the v16 pin a321e213c9 plus one commit that adds two cards. The Lab bridge suite of the repin pull request is not yet bound (XMage Full Game Conformance of the final head pending), so the status stays PIN_MOVED_LAB_EVIDENCE_PENDING. GitHub Actions is disabled on the fork, so the native run is LOCAL_OBSERVED only.",
+  "status": "EVIDENCE_BOUND",
+  "status_note": "the pin is the head of the fork branch claude/project-thread-4ctj8k (moeendres-png/mage, Mage PR #83, to be merged into the candidate line claude/xmage-mp-candidate-20260929): the v16 pin a321e213c9 plus one commit that adds two cards. The Lab bridge suite is bound to the XMage Full Game Conformance run of repin head 233c673b; the commits after it change only this lock and the hash manifests, and merge main (Studio web pages, no engine-bridge file). GitHub Actions is disabled on the fork, so the native run is LOCAL_OBSERVED only. The current boundary of this pin is not qualified yet, see current_boundary.",
   "not_a": [
     "PRODUCTION_PROVIDER_SELECTION",
     "ARCHITECTURE_FREEZE",
@@ -184,7 +184,52 @@
       "real_pod_seeds": "scripts/benchmark_xmage_full_games.py, seeds 1-36: semantic hashes identical 36/36, pilot frame digests identical 36/36",
       "precon_pods": "scripts/precon_pod_sweep.py, plan seed 1, game seed 1: 44/44 pods finished on both sides, semantic hashes, decision counts and winners identical 44/44",
       "precon_imports": "173/173 on both sides",
-      "speed": "seeds 1-4, one worker, one JVM per side, run alone, compact card database on both sides: 24.29 s per game (v16, one run) against 25.39 s and 25.84 s (v17, two runs). Too few runs to claim a difference or its absence. Earlier v17 runs of 26 s to 31 s read a card database of 112 MB to 129 MB left by an interrupted first build; rebuilt it has 47 MB",
+      "speed": {
+        "setup": "seeds 1-4, one worker, one JVM, nothing else running, compact card database on both sides",
+        "paired_v16_v17_cpu_s_per_game": [
+          [
+            29.66,
+            29.24
+          ],
+          [
+            28.85,
+            30.86
+          ],
+          [
+            28.88,
+            29.83
+          ]
+        ],
+        "paired_v16_v17_wall_s_per_game": [
+          [
+            24.08,
+            23.08
+          ],
+          [
+            24.27,
+            25.58
+          ],
+          [
+            23.52,
+            24.04
+          ]
+        ],
+        "earlier_unpaired_wall_s": {
+          "v16": [
+            22.86,
+            22.34,
+            22.99,
+            23.12,
+            24.29
+          ],
+          "v17": [
+            25.39,
+            25.84
+          ]
+        },
+        "excluded": "v17 runs of 26 s to 31 s that read a card database of 112 MB to 129 MB left by an interrupted first build (rebuilt: 47 MB; v16: 42 MB), the 36-seed run (755 s against 587 s in total) among them",
+        "reading": "v17 needs more CPU in two of three pairs, about 3 % on average, and was slower in every earlier unpaired run; a small slowdown is likely, its size and cause are UNKNOWN"
+      },
       "limit": "none of the compared games contains one of the two new cards"
     },
     "tam_games": {
@@ -195,12 +240,29 @@
     }
   },
   "lab_runtime_qualification": {
-    "isolated_maven_repository": "the durable runtime evidence is the Actions run bound under bridge_suite once it exists (XMage built and installed from exactly a1440b8082 for that job)",
-    "installed_artifacts_commit": null,
-    "installed_artifacts": {},
+    "isolated_maven_repository": "the durable runtime evidence is the Actions run bound under bridge_suite (XMage built and installed from exactly a1440b8082 for that job; the job printed the sha256 of the installed jars)",
+    "installed_artifacts_commit": "a1440b80827a9b14de743eba9e5537693a0ece15",
+    "installed_artifacts": {
+      "org.mage:mage:1.4.62": "sha256 d89a9ec27f2502dc44b0c5ec7928122191433cfb75fdfcf82c286153451124f5",
+      "org.mage:mage-sets:1.4.62": "sha256 2fd4dc0cd2f87f23e829c5edd43b7ee841e923696ad03cd33684149afb84ff00"
+    },
     "bridge_suite": {
-      "status": "PENDING",
-      "note": "XMage Full Game Conformance and the real four-player smoke run on the repin pull request; their run ids are bound by a later commit or a follow-up"
+      "command": "XMage Full Game Conformance pull_request run on the repin branch head 233c673b4ad18ca4019a165bece7d85b5d98467f (XMAGE_COMMIT=a1440b80827a9b14de743eba9e5537693a0ece15, checked in the job): engine-bridge mvn verify against XMage built from exact a1440b8082",
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "status": "COMPLETE",
+      "actions_run": 50970890620,
+      "job": 157355740456,
+      "artifact": {
+        "id": 17511064327,
+        "zip_sha256": "be228cfb032bd65ee218801142e598dab50103c9778082f4e860df42afdd29da"
+      },
+      "tests_run": 1275,
+      "skipped_is": "superseded START-2 v1.0.5 provenance test (XmageFullGameStart2ExecutionTest)",
+      "fingerprint": "XmageCandidateEngineFingerprintTest 8/8",
+      "jace_support": "XmageMultiplayerJaceSupportTest 3/3",
+      "earlier_red_run": "run 50962254287 on head c7830974 failed 1 of 1275: XmageMultiplayerBlockerReaskLimitTest, a race in the test between the game thread restoring the game state after the limit and the test reading the step number; the next head reorders the test"
     },
     "engine_identity": "XmageProvider.ENGINE_COMMIT == new_live_pin.commit and ENGINE_VERSION == 1.4.62; XmageCandidateEngineFingerprintTest and the v6, v7 and v8 hooks stay checked. XmageMirroredEngineMethodPinTest: PlayerImpl.java is byte-identical between a321e213c9 and a1440b8082 (git diff is empty), so manaAvailableInPlayableCalcCopy needs no change and only the pin hash moved."
   },
