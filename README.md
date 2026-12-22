@@ -10,14 +10,14 @@ governing document, the governing document wins.
 | Question | Authoritative source |
 |---|---|
 | Durable rules every session must follow | [`AGENTS.md`](AGENTS.md) — including the source-truth order, rules authority, evidence semantics, Git/worktree authority, and the fact that filenames containing `CURRENT`/`FINAL`/`LATEST` prove nothing |
-| Permanent player limit | [`docs/OWNER_DECISION_SIX_PLAYER_MAX_20261108.md`](docs/OWNER_DECISION_SIX_PLAYER_MAX_20261108.md): **maximum 6** players in new simulator sessions, default **4**, no 7+ roadmap |
+| Player limit | `AGENTS.md` §1: default **4**, PLAY 2 to 6 seats, SIMULATE 2 to 8 (register E16, E18) |
 | Playgroup Live Phase-1 audit | [`docs/research/PLAYGROUP_LIVE_PHASE1_ARCHITECTURE_AUDIT_20261108.md`](docs/research/PLAYGROUP_LIVE_PHASE1_ARCHITECTURE_AUDIT_20261108.md) — public code availability, WebGL, APIs, hidden state, rules and licensing |
 | Current owner-deck work focus | [`docs/OWNER_DECK_FOCUS_CURRENT.md`](docs/OWNER_DECK_FOCUS_CURRENT.md) — Chulane only, with explicit agent priorities and remaining evidence gaps |
 | Governing mission and gates | [`docs/PROJECT_MISSION.md`](docs/PROJECT_MISSION.md) — outranks any summary, including the one on this page |
 | Current engine pins | [`config/rules_engines.json`](config/rules_engines.json) — the sole machine-readable pin authority. Do not restate pins from prose |
 | Current execution authority (who runs what, at which effort) | [`docs/CURRENT_EXECUTION_AUTHORITY.md`](docs/CURRENT_EXECUTION_AUTHORITY.md) with `AGENTS.md` §6–§7 |
-| Documentation map | [`docs/README.md`](docs/README.md); code and docs onboarding map: [`docs/MODULE_MAP.md`](docs/MODULE_MAP.md); deck-variant workflow: [`docs/DECK_VARIANT_WORKFLOW.md`](docs/DECK_VARIANT_WORKFLOW.md) |
-| Live PRs, issues and branches | [`docs/REPOSITORY_TRIAGE_INDEX.md`](docs/REPOSITORY_TRIAGE_INDEX.md) |
+| Documentation map | [`docs/README.md`](docs/README.md); code map: [`docs/REPO_MAP.md`](docs/REPO_MAP.md); deck-variant workflow: [`docs/DECK_VARIANT_WORKFLOW.md`](docs/DECK_VARIANT_WORKFLOW.md) |
+| Claims and open work | [#1167](https://github.com/moeendres-png/commander-playtest-lab/issues/1167) and the open issues |
 
 ## Project identity, licensing, and third-party software
 
@@ -54,7 +54,7 @@ summary follows it.
 
 Do not treat a commit SHA copied into this README as canonical software truth. At execution time, resolve the repository default branch and pin the exact commit/tree in the run manifest; the engine pin is `config/rules_engines.json`.
 
-The Studio scope is the charter `docs/STUDIO_CHARTA_V2.md` with the decision register `docs/OWNER_DECISIONS_STUDIO_20261118.md` and its older part `docs/OWNER_DECISIONS_STUDIO_20261112.md`: games of up to 6 players, default 4 (one own deck, three opponents); two to six seats are active (five and six seats were released by the Owner on 2026-11-22 as a conditional go, register E16). No simulation result automatically mutates a deck, inventory quantity, physical allocation or purchase state.
+The Studio scope is the charter `docs/STUDIO_CHARTA_V2.md` with the decision register `docs/OWNER_DECISIONS_STUDIO_20261118.md` and its older part `docs/OWNER_DECISIONS_STUDIO_20261112.md`: four players by default (one own deck, three opponents), PLAY 2 to 6 seats, SIMULATE 2 to 8. No simulation result automatically mutates a deck, inventory quantity, physical allocation or purchase state.
 
 ## Evidence boundary
 
