@@ -156,3 +156,30 @@ def test_broken_links_checks_root_readme_and_skips_archived_bodies(
         "README.md -> docs/missing.md",
         "docs/archive/README.md -> missing-topic/README.md",
     ]
+
+
+def test_partial_basename_does_not_anchor_and_check_flags_archive_refs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    module = _load_classifier()
+    files_map = {
+        "docs/known_limitations.md": "x",
+        "src/a.py": 'x = "my_known_limitations.md"; y = "known_limitations.md.bak"\n',
+        "src/bad.py": 'p = "docs/archive/superseded/old.md"\n',
+        "README.md": "docs/archive/README.md\n",
+    }
+    for rel, text in files_map.items():
+        path = tmp_path / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    monkeypatch.setattr(module, "ROOT", tmp_path)
+    files = sorted(files_map)
+    plan = module.classify(files)
+    assert "known_limitations.md" in plan["archive"]
+    problems = module.check(files)
+    assert (
+        "archivable doc outside archive: docs/known_limitations.md (topic structural-simulator)"
+        in problems
+    )
+    assert "code references docs/archive/: src/bad.py" in problems
+    assert all("README.md" not in p for p in problems)
