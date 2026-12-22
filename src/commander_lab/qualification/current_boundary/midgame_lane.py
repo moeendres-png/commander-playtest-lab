@@ -423,10 +423,11 @@ class MidgameLaneClient:
         incomplete and the daemon ends with the process.
         """
         drain = self._stderr_drain
-        self._join_stderr(STDERR_DRAIN_GRACE_S)
-        if drain is not None and drain.draining:
-            drain.stop()
-            self._join_stderr(5.0)
+        if drain is not None:
+            drain.join(STDERR_DRAIN_GRACE_S)
+            if drain.draining:
+                drain.stop()
+                drain.join(5.0)
         for stream in (process.stdout, process.stderr):
             if stream is None:
                 continue
