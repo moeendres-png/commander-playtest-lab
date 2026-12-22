@@ -3,6 +3,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import re
+import shutil
 import subprocess
 import sys
 from collections.abc import Callable
@@ -141,9 +142,12 @@ def write_yaml(path: Path, document: dict[Any, Any]) -> None:
     path.write_text(rendered, encoding="utf-8")
 
 
-@pytest.fixture
-def repository(tmp_path: Path) -> tuple[Path, str]:
+def _trusted_base(tmp_path: Path) -> str:
     git(tmp_path, "init", "-q")
+    # A throwaway repository: no flush to disk, no background maintenance.
+    git(tmp_path, "config", "core.fsync", "none")
+    git(tmp_path, "config", "gc.auto", "0")
+    git(tmp_path, "config", "maintenance.auto", "false")
     write(tmp_path, ".github/workflows/ci.yml", CI_YAML)
     write(tmp_path, ".github/workflows/production-qualification.yml", PRODUCTION_YAML)
     write(
@@ -173,7 +177,21 @@ def repository(tmp_path: Path) -> tuple[Path, str]:
     write(tmp_path, "tests/qualification/test_fixture.py", "def test_fixture(): assert True\n")
     git(tmp_path, "add", ".")
     git(tmp_path, "commit", "-qm", "trusted base")
-    return tmp_path, git(tmp_path, "rev-parse", "HEAD")
+    return git(tmp_path, "rev-parse", "HEAD")
+
+
+@pytest.fixture(scope="module")
+def trusted_template(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, str]:
+    template = tmp_path_factory.mktemp("trusted-template")
+    return template, _trusted_base(template)
+
+
+@pytest.fixture
+def repository(trusted_template: tuple[Path, str], tmp_path: Path) -> tuple[Path, str]:
+    """An own copy of the trusted base; building it once saves the git calls per test."""
+    template, base = trusted_template
+    shutil.copytree(template, tmp_path, dirs_exist_ok=True)
+    return tmp_path, base
 
 
 def candidate(
