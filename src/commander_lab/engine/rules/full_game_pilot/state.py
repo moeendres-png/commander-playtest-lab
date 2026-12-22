@@ -408,7 +408,7 @@ class _PolicyState:
             else []
         )
         dealt_by_player: dict[str, dict[str, float]] = {}
-        commander_entries: list[dict[str, Any]] = []
+        commander_entries: list[dict[str, object]] = []
         for entry in status_entries:
             if str(entry.get("owner_id")) != actor_id:
                 continue

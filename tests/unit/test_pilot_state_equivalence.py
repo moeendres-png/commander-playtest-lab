@@ -118,6 +118,7 @@ def test_pilot_state_archenemy_and_commander_damage_match_reference(
         },
     ]
 
+    assert len(scenarios) == 4
     for players in scenarios:
         state: dict[str, Any] = {
             "actor_id": "p0",
@@ -129,6 +130,7 @@ def test_pilot_state_archenemy_and_commander_damage_match_reference(
         }
         view = policy._pilot_state(runtime, state, priority_projection=priority_projection)
         assert view.archenemy_player_id == archenemy(state, priority_projection=priority_projection)
+        assert len(view.opponents) >= 2
         for opp in view.opponents:
             assert opp.commander_damage_from_actor == commander_damage_dealt(
                 state, "p0", opp.player_id
