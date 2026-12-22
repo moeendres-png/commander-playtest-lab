@@ -1088,6 +1088,13 @@ Owners jederzeit möglich).
 3. **Offen in #1533:** Der Windows-Durchlauf „von null“ am Owner-PC mit dem ausgefüllten
    `docs/STUDIO_ABNAHME_PROTOKOLL.md`.
 
+### E22: Anzeige von `ci-definition-integrity-shadow` (2026-12-22, #1167)
+
+Entscheidungskarte im Projekt-Thread, vom Owner gewählt: „Ja, nur bei Problemen rot“. Inhalt der
+Option: „Bitte ansehen“ wird grün mit sichtbarem Warnhinweis und Bericht; Verstöße und unklare
+Ergebnisse bleiben rot. Der Prüfer (`scripts/verify_required_check_definitions.py`) und seine
+Klassen sind unverändert, die Prüfung ist weiter kein Pflicht-Check, und eine Warnung ist kein PASS.
+
 ## 3. Was aufgehoben, geändert oder neu ist
 
 | Bisher | Jetzt | Quelle |

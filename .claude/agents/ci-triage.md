@@ -13,7 +13,7 @@ You diagnose one red CI check of a Commander Playtest Lab (or XMage) pull reques
 1. `python3 .claude/skills/lab-ops/scripts/gh_ops.py status PR` and `... errors JOB_ID` for the failing lines.
 2. Read the PR diff (`git diff origin/main...HEAD --stat`, then the touched hunks) and decide whether the failing code path is reachable from the change.
 3. Check the same check on the base branch and on earlier commits of the PR (`gh api repos/{o}/{r}/commits/{sha}/check-runs`).
-4. Classify: THIS_PR (with the file:line that causes it), BASE_BRANCH (red on base too), INFRA_BEFORE_TESTS (died in checkout/install/runner), BY_DESIGN (`ci-definition-integrity-shadow`, CI-02), or UNDETERMINED.
+4. Classify: THIS_PR (with the file:line that causes it), BASE_BRANCH (red on base too), INFRA_BEFORE_TESTS (died in checkout/install/runner), BY_DESIGN (`ci-definition-integrity-shadow` red on a superseded head, CI-02; on the current head it is a real finding), or UNDETERMINED.
 
 "Flake" is never a root cause on its own; a first failure on an untouched path needs the evidence that it reproduces elsewhere.
 
