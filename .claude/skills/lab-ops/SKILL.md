@@ -52,7 +52,9 @@ unbound, missing or jobless result is not a pass. Use the job links in the hando
 
 Tree Integrity must pass. Shadow is an advisory reviewer aid: it can pass, report
 `GATE_DEFINITION_CHANGED_REVIEW_REQUIRED`, or report a real failure/unknown.
-Review-required remains visibly non-green (not a skip). Inspect the exact reasons
+Review-required is a green job with a `Review required` warning and an attached
+report, shown in the workflow run and not on the PR's check list; it is never a
+PASS, so read `overall_classification`. Inspect the exact reasons
 and invariant results; do not carry a previous disposition to a different head or
 PR, and never treat a genuine failure or unknown as a routine test-change notice.
 Apply the active review and authorization rules; do not edit the tests or the gate
