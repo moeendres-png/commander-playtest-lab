@@ -730,7 +730,7 @@
   "Garbage Elemental",
   "Syndicate Enforcer"
  ],
- "card_count": 32615,
+ "card_count": 32617,
  "cards": {
   "\"Ach! Hans, Run!\"": {
    "engine_name": "\"Ach! Hans, Run!\"",
@@ -268590,6 +268590,22 @@
     "INSTANT"
    ]
   },
+  "Jace's Machinations": {
+   "engine_name": "Jace's Machinations",
+   "loyalty": null,
+   "mana_cost": "{2}{U}",
+   "mana_value": 3.0,
+   "power": null,
+   "rules": [
+    "Until end of turn, you may activate loyalty abilities of Jace planeswalkers you control on any player's turn any time you could cast an instant. <br>Empower Jace 8. <i>(Put eight loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with \"-1: Surveil 1\" and \"-3: Draw a card.\".)</i>"
+   ],
+   "subtypes": [],
+   "supertypes": [],
+   "toughness": null,
+   "types": [
+    "INSTANT"
+   ]
+  },
   "Jace's Mindseeker": {
    "engine_name": "Jace's Mindseeker",
    "loyalty": null,
@@ -441384,6 +441400,26 @@
    ],
    "supertypes": [],
    "toughness": 4.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
+  "Sanctum Lurker": {
+   "engine_name": "Sanctum Lurker",
+   "loyalty": null,
+   "mana_cost": "{2}{B}",
+   "mana_value": 3.0,
+   "power": 3.0,
+   "rules": [
+    "When {this} enters, empower Jace 1. <i>(Put a loyalty counter on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with \"-1: Surveil 1\" and \"-3: Draw a card.\".)</i>",
+    "Planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty.",
+    "Planeswalkers you control have \"+2: This planeswalker deals 1 damage to each opponent and you gain 1 life.\""
+   ],
+   "subtypes": [
+    "Horror"
+   ],
+   "supertypes": [],
+   "toughness": 2.0,
    "types": [
     "CREATURE"
    ]
@@ -615661,10 +615697,10 @@
  ],
  "missing": [],
  "provenance": {
-  "database_sha256": "78c12c7df7bf93c8dd62d2bddab0f5cf99ab668b44b018407fc6cb8da1758361",
-  "declared_engine_commit": "f4d12f6e8066203fba7aa38bd35ea3358117393d",
+  "database_sha256": "fb1c9c729168b76b895af95c9b63195c6b338e477b107ff9a120a37dce16759f",
+  "declared_engine_commit": "a1440b80827a9b14de743eba9e5537693a0ece15",
   "declared_engine_source_url": "https://github.com/moeendres-png/mage",
-  "exported_at": "2026-11-12T13:04:32Z"
+  "exported_at": "2026-12-22T03:25:23Z"
  },
  "retained_catalog": {
   "card_count": 7231,

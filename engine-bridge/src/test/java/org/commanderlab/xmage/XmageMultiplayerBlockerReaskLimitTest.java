@@ -50,6 +50,16 @@ class XmageMultiplayerBlockerReaskLimitTest {
         // another defender in the same turn has its own count
         assertDoesNotThrow(() -> p2.noteBlockDeclarationRound(game, p3Id));
 
+        // the next combat phase of the same turn is a new declare-blockers step: a new count.
+        // Checked before the limit is hit: the classified failure wakes the game thread, which
+        // then ends the game and may replace or advance the state this test reads.
+        game.getState().increaseStepNum();
+        for (int round = 1; round <= XmageFullGamePlayer.MAX_BLOCK_DECLARATION_ROUNDS; round++) {
+            int at = round;
+            assertDoesNotThrow(() -> p2.noteBlockDeclarationRound(game, p2Id),
+                    "an extra combat phase starts a new count, round " + at);
+        }
+
         XmageFullGameDecisionController.DecisionException stop = assertThrows(
                 XmageFullGameDecisionController.DecisionException.class,
                 () -> p2.noteBlockDeclarationRound(game, p2Id));
@@ -60,10 +70,5 @@ class XmageMultiplayerBlockerReaskLimitTest {
                 "the game is failed closed: " + payload);
         assertTrue(payload.getAsJsonObject("failure").toString().contains("BLOCKER_REASK_LIMIT"),
                 "the failure names the limit: " + payload.get("failure"));
-
-        // the next combat phase of the same turn is a new declare-blockers step: a new count
-        game.getState().increaseStepNum();
-        assertDoesNotThrow(() -> p2.noteBlockDeclarationRound(game, p2Id),
-                "an extra combat phase starts a new count");
     }
 }

@@ -46,6 +46,7 @@ class XmageMultiplayerJaceSupportTest {
         });
 
         assertEquals(0, loyalty(started), "the token paid its last counter and stays (CR 704.5i exception)");
+        assertEquals("P1", XmageActualCardCorpusTest.actorPid(started), "P1 has priority again");
         assertFalse(offered(started, PING), "one loyalty activation each turn (CR 606.3)");
     }
 

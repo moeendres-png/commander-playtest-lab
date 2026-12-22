@@ -58,7 +58,7 @@
   "donors": [
     {
       "finding": "TAM-MISSING-CARDS",
-      "branch": "claude/project-thread-4ctj8k (moeendres-png/mage), ported from magefree/mage master as read on 2026-12-22 (MIT, author DarioBarrabinoDev; the upstream commit id was not determined)",
+      "branch": "claude/project-thread-4ctj8k (moeendres-png/mage), ported from magefree/mage master as read on 2026-12-22 (MIT, author as in the upstream file headers; the upstream commit id was not determined)",
       "head": "a1440b80827a9b14de743eba9e5537693a0ece15",
       "observation": "the v16 pin does not know Sanctum Lurker (in 106 of 139 public Tam lists) and Jace's Machinations (in 37 of 139), so these lists cannot be imported completely",
       "fix": "both cards, ZeroLoyaltyRuleDoesntApplyEffect, a per-permanent flag that CR 704.5i reads (default true, reset like the legend rule flag) and the two upstream card tests; own addition: JaceSupportMultiplayerTest with four players"
@@ -165,9 +165,34 @@
     "status": "LOCAL_OBSERVED (no CI-level credit)",
     "jar": "mage and mage-sets 1.4.62 built and installed from the worktree at a1440b8082; bridge jar sha256 d9ffcd0df39d1ba51a6cfdb701828147150be447d12f7dd73d92444b74d53d20",
     "card_tests": "SanctumLurkerTest 6/6, JacesMachinationsTest 5/5, JaceSupportMultiplayerTest 3/3",
-    "red_control": "the v16 engine has neither card class, so a deck that names one of the cards is refused at import there",
+    "red_control": {
+      "status": "LOCAL_OBSERVED",
+      "what": "import of 40 public Tam lists that name Sanctum Lurker (26 of them also Jace's Machinations), through scripts/measure_precon_imports.py on both bridge jars",
+      "v16_jar_sha256": "2f7310ab6d018af1bd9ab6bb763997768734f5856eab4b4111ed3ddaf8c1d637",
+      "v16_result": "0/40 imported; 25 refused with UNKNOWN_CARD_NAME for one of the two cards, 15 at an earlier card of the list (name of a double-faced card written as front // back)",
+      "v17_result": "21/40 imported; the 19 refusals all are CARD_IDENTITY_MISMATCH for a full front // back name, none names either card. With front-face names, the spelling the Studio hands to the engine, 40/40 import",
+      "unit_negative_controls": "SanctumLurkerTest.test_ZeroLoyalty_PlaneswalkerDiesAfterLurkerLeaves and SanctumLurkerTest.test_ZeroLoyalty_OpponentPlaneswalkerIsPutIntoGraveyard"
+    },
     "bridge_tests": "XmageMultiplayerJaceSupportTest 3/3 (new, four seats on the full-game lane), XmageCandidateEngineFingerprintTest 8/8, JsonlBridgeTest 13/13, XmageMirroredEngineMethodPinTest 1/1 against the local build",
-    "identity_vs_v16": "PENDING"
+    "identity_vs_v16": {
+      "status": "LOCAL_OBSERVED",
+      "v16_jar_sha256": "2f7310ab6d018af1bd9ab6bb763997768734f5856eab4b4111ed3ddaf8c1d637",
+      "v17_jar_sha256": "d9ffcd0df39d1ba51a6cfdb701828147150be447d12f7dd73d92444b74d53d20",
+      "v16_side_lab_tree": "52544519f60e546e9eedeecd1b981257da52d55a",
+      "v17_side_lab_commit": "c783097496e1fe72876c9b4d79cccecfcb27ad1a",
+      "v17_side_lab_tree": "af7be2c5c6ab2eaf579d85c6779e29864123085e",
+      "real_pod_seeds": "scripts/benchmark_xmage_full_games.py, seeds 1-36: semantic hashes identical 36/36, pilot frame digests identical 36/36",
+      "precon_pods": "scripts/precon_pod_sweep.py, plan seed 1, game seed 1: 44/44 pods finished on both sides, semantic hashes, decision counts and winners identical 44/44",
+      "precon_imports": "173/173 on both sides",
+      "speed": "seeds 1-4, one worker, one JVM per side, run alone, compact card database on both sides: 24.29 s per game (v16, one run) against 25.39 s and 25.84 s (v17, two runs). Too few runs to claim a difference or its absence. Earlier v17 runs of 26 s to 31 s read a card database of 112 MB to 129 MB left by an interrupted first build; rebuilt it has 47 MB",
+      "limit": "none of the compared games contains one of the two new cards"
+    },
+    "tam_games": {
+      "status": "SIMULATED_RESULT, LOCAL_OBSERVED",
+      "what": "scripts/precon_pod_sweep.py on the v17 jar with the 40 lists above (front-face names), plan seed 1, game seed 1, four seats",
+      "result": "10/10 pods played to an end, 0 failed",
+      "limit": "shows that decks with the cards run; how often the two cards were cast was not counted, and no rules correctness follows from it"
+    }
   },
   "lab_runtime_qualification": {
     "isolated_maven_repository": "the durable runtime evidence is the Actions run bound under bridge_suite once it exists (XMage built and installed from exactly a1440b8082 for that job)",
