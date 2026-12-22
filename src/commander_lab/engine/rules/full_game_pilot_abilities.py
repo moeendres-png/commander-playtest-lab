@@ -1,0 +1,215 @@
+"""When an activated ability is worth its cost: judged from the text the engine shows (#2487).
+
+The priority evaluator prices an ability by its mana cost. An ability without one looked free, and
+in recorded real games it was used whenever it was on offer: a seat returned one of its two lands
+to its hand in every upkeep and never got past two lands, creatures were sacrificed for +1/+0 in
+the main phase, three life was paid for "indestructible until end of turn" during other players'
+upkeeps, and firebreathing was paid for in the upkeep, where the bonus ends before combat.
+
+The rules here go by the class of the effect and of the cost, never by card name. They say what a
+player would not do now. They never say what is legal, and passing is always possible.
+"""
+
+from __future__ import annotations
+
+import html
+import re
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+from commander_lab.agents.card_knowledge import card_facts
+
+from .full_game_pilot_views import (
+    _alive,
+    creature_power,
+    is_creature_entry,
+    is_land_entry,
+    is_own_stack_item,
+    permanent_owner,
+    players,
+)
+
+_TAG = re.compile(r"<[^>]+>")
+_THIS_TURN = re.compile(r"until end of turn|this turn")
+_BOOST = re.compile(
+    r"\bgets? \+|\bgains? (?:your choice of )?(?:first strike|double strike|deathtouch|lifelink|"
+    r"vigilance|haste|flying|menace|trample|reach|fear|intimidate|shadow|skulk|"
+    r"indestructible|hexproof|shroud|protection)|can't be blocked"
+)
+_PROTECTS = re.compile(r"\bgains? (?:indestructible|hexproof|shroud|protection)")
+# Bonuses that change which attacks are possible, so they must be there before attackers are.
+_HELPS_TO_ATTACK = re.compile(
+    r"\bhaste\b|\bflying\b|\bmenace\b|\bfear\b|\bintimidate\b|\bshadow\b|\bskulk\b|can't be blocked"
+)
+# An effect that does something lasting as well is not judged as a mere bonus.
+_LASTS = re.compile(
+    r"\bcounters?\b|\bdraws?\b|\bdestroy|\bexile|\bcreates?\b|\bdeals?\b|\bgets? -|\bgoad|"
+    r"\bsearch|\breturn|\btap target|\bfights?\b|\bscry|\bsurveil|\badd \{|\bmill|\buntap"
+)
+_ANIMATES = re.compile(r"\bbecomes? (?:a|an) [^.]*\bcreature\b")
+_CAST_PERMISSION = re.compile(r"you may (?:cast|play) [^.]*this turn")
+_ENTERED = re.compile(r"\bentered (?:the battlefield )?(?:under your control )?this turn")
+_COMBAT_DAMAGE_DONE = re.compile(r"was dealt combat damage[^.]*this turn")
+_LAND_RETURN = re.compile(r"return (?:a|an|two) (?:untapped |basic )?lands? you control")
+_SACRIFICE = re.compile(r"\bsacrifice (?:a|an|another|two|x|one or more) ([a-z ]*)")
+_PAY_LIFE = re.compile(r"\bpay (\d+) life")
+_ONLY_LIFE = re.compile(r"^(?:you )?gain \d+ life\.?$")
+_DEATH_PAYOFF = re.compile(r"whenever [^.]*\b(?:dies|die|you sacrifice)\b")
+_MANA_ONLY = re.compile(r"(?:\{[^}]+\}|[ ,])+")
+
+# Life a seat keeps when it pays life for something that does not win the game.
+_LIFE_FLOOR = 10
+
+
+def split_ability(label: str) -> tuple[str, str] | None:
+    """(cost, effect) of an activated ability's label in lower case, ``None`` for a keyword."""
+    text = html.unescape(_TAG.sub("", label.split(" — ", 1)[-1])).casefold()
+    cost, colon, effect = text.partition(": ")
+    if not colon:
+        return None
+    return cost.rsplit("—", 1)[-1].strip(), effect.strip()
+
+
+def _items(value: object) -> list[dict[str, Any]]:
+    return [item for item in value if isinstance(item, dict)] if isinstance(value, list) else []
+
+
+def _answers_somebody(state: Mapping[str, Any], own_stack_names: frozenset[str]) -> bool:
+    """Whether the stack holds something this seat did not put there."""
+    return any(
+        not is_own_stack_item(item, state, own_stack_names) for item in _items(state.get("stack"))
+    )
+
+
+def _bonus_reason(
+    cost: str,
+    effect: str,
+    source: Mapping[str, Any] | None,
+    state: Mapping[str, Any],
+    actor: Mapping[str, Any],
+    *,
+    answers: bool,
+) -> str | None:
+    """A bonus that ends this turn is bought where it decides a fight or answers a spell."""
+    step = str(state.get("step") or "").casefold()
+    own_turn = str(state.get("active_player_id")) == str(state.get("actor_id"))
+    free_of_loss = _MANA_ONLY.fullmatch(cost) is not None
+    if _PROTECTS.search(effect):
+        if answers:
+            return None
+        if step != "declare_blockers":
+            return "protection_with_nothing_to_answer"
+    elif _HELPS_TO_ATTACK.search(effect):
+        if own_turn and step in {"precombat_main", "begin_combat"}:
+            return None if free_of_loss or "sacrifice" not in cost else "sacrifice_for_a_bonus"
+        return "attack_bonus_outside_the_own_attack"
+    elif step != "declare_blockers":
+        return "combat_bonus_before_blocks"
+    # Blocks are declared: the bonus counts for a creature that is in the fight.
+    if source is not None and "{this}" in effect and is_creature_entry(source):
+        tapped = source.get("tapped") is True
+        if own_turn != tapped and "vigilance" not in " ".join(
+            str(text).casefold() for text in source.get("abilities") or ()
+        ):
+            return "combat_bonus_for_a_creature_outside_the_fight"
+    if "sacrifice" in cost and not _pump_can_finish(source, state, actor):
+        return "sacrifice_for_a_bonus"
+    return None
+
+
+def _pump_can_finish(
+    source: Mapping[str, Any] | None, state: Mapping[str, Any], actor: Mapping[str, Any]
+) -> bool:
+    """Whether sacrificing everything for +1 power each could kill an opponent this combat."""
+    if source is None:
+        return False
+    fodder = sum(is_creature_entry(item) for item in _items(actor.get("battlefield"))) - 1
+    reach = creature_power(source) + fodder
+    return any(
+        isinstance(life := player.get("life"), int) and 0 < life <= reach
+        for player in players(state)
+        if player.get("player_id") != actor.get("player_id") and _alive(player)
+    )
+
+
+def _has_death_payoff(battlefield: Sequence[Mapping[str, Any]]) -> bool:
+    for item in battlefield:
+        facts = card_facts(str(item.get("name") or ""))
+        texts = [facts.oracle_text if facts else "", *map(str, item.get("abilities") or ())]
+        if any(_DEATH_PAYOFF.search(text.casefold()) for text in texts):
+            return True
+    return False
+
+
+def ability_withhold_reason(
+    option: Mapping[str, Any],
+    state: Mapping[str, Any],
+    own_stack_names: frozenset[str] = frozenset(),
+) -> str | None:
+    """Why a player would not activate this now, or ``None`` when nothing speaks against it."""
+    parts = split_ability(str(option.get("label") or ""))
+    actor_id = str(state.get("actor_id") or "")
+    actor = next((p for p in players(state) if str(p.get("player_id")) == actor_id), None)
+    if parts is None or actor is None:
+        return None
+    cost, effect = parts
+    meta_raw = option.get("metadata")
+    meta: Mapping[str, Any] = meta_raw if isinstance(meta_raw, dict) else {}
+    found = permanent_owner(str(meta.get("source_object_id") or ""), state)
+    source = found[1] if found is not None else None
+    battlefield = _items(actor.get("battlefield"))
+    step = str(state.get("step") or "").casefold()
+    own_main = str(state.get("active_player_id")) == actor_id and step.endswith("main")
+    answers = _answers_somebody(state, own_stack_names)
+
+    if _LAND_RETURN.search(cost):
+        # The land comes back only as this turn's land drop, so there must be one to spare.
+        lands_in_hand = any(is_land_entry(card) for card in _items(actor.get("hand")))
+        drops = actor.get("land_plays_remaining")
+        if not own_main or lands_in_hand or not isinstance(drops, int) or drops < 1:
+            return "returns_a_land_it_cannot_replay"
+    paid = _PAY_LIFE.search(cost)
+    life = actor.get("life")
+    if paid is not None and isinstance(life, int) and life - int(paid.group(1)) < _LIFE_FLOOR:
+        return "pays_life_it_needs"
+    sacrificed = _SACRIFICE.search(cost)
+    if (
+        sacrificed is not None
+        and "creature" in sacrificed.group(1)
+        and _ONLY_LIFE.match(effect)
+        and not answers
+        and not _has_death_payoff(battlefield)
+    ):
+        return "sacrifices_a_creature_for_life"
+    if _CAST_PERMISSION.search(effect) and not own_main:
+        return "cast_permission_outside_the_own_main_phase"
+    if _ENTERED.search(effect) and not (
+        own_main
+        and any(is_creature_entry(i) and i.get("summoning_sick") is True for i in battlefield)
+    ):
+        return "nothing_entered_this_turn"
+    if _COMBAT_DAMAGE_DONE.search(effect) and step in {
+        "upkeep",
+        "draw",
+        "precombat_main",
+        "begin_combat",
+        "declare_attackers",
+        "declare_blockers",
+    }:
+        return "no_combat_damage_yet"
+    if not _THIS_TURN.search(effect):
+        return None
+    if _ANIMATES.search(effect):
+        own_window = str(state.get("active_player_id")) == actor_id and step in {
+            "precombat_main",
+            "begin_combat",
+        }
+        ready = source is None or (
+            source.get("tapped") is not True and source.get("summoning_sick") is not True
+        )
+        return None if own_window and ready else "animates_outside_the_own_attack"
+    if _BOOST.search(effect) and not _LASTS.search(effect):
+        if "sacrifice" in cost and _has_death_payoff(battlefield):
+            return None
+        return _bonus_reason(cost, effect, source, state, actor, answers=answers)
+    return None
