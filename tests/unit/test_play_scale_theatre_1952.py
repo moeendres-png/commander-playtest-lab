@@ -574,7 +574,7 @@ def test_mp23_playmat_css_contract_and_contrast() -> None:
     # The panel base under the art is the playmat token (dark theme: #11141A).
     panel = _mp23_css_rule(css, ".seat.has-playmat")
     assert "var(--ink-1)" in panel
-    assert "--ink-1:#11141a" in base.replace(" ", "").lower()
+    assert "--ink-1:#0e1916" in base.replace(" ", "").lower()
 
     # The emblem is identity by shape; its fill is the text token (not a seat colour, which
     # reached only 2.5-2.8:1 on the worst art blend) and the six shapes of the first six seats
@@ -599,10 +599,10 @@ def test_mp23_playmat_css_contract_and_contrast() -> None:
     # The same bound holds in the light theme (the light media-query block and
     # :root[data-theme="light"] define the same token values): there the worst
     # case is a pure-BLACK art image at the pinned opacity over the light
-    # playmat base #f3eee4, against that theme's dark seat text tokens.
+    # playmat base #e3ebe5, against that theme's dark seat text tokens.
     light_block = base.split("@media (prefers-color-scheme: light)", 1)[1]
     light_tokens = dict(re.findall(r"(--[a-z0-9-]+):(#[0-9a-f]{6})", light_block))
-    assert light_tokens["--ink-1"] == "#f3eee4"
+    assert light_tokens["--ink-1"] == "#e3ebe5"
     light_blended = _mp23_blend("#000000", light_tokens["--ink-1"], opacity)
     light_blended_lum = _mp23_luminance("".join(f"{round(c):02x}" for c in light_blended))
     for token in ("--text", "--muted"):

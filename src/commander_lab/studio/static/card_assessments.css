@@ -11,7 +11,7 @@
 .intro,.methods,.pane-stats,.obs,.compare-bar{justify-content:space-between}
 .intro{align-items:flex-end;margin-bottom:var(--sp-3)}
 .overline,.eyebrow{font-size:.77em;font-weight:650;letter-spacing:var(--track-micro);text-transform:uppercase;color:var(--muted)}
-#board h2{font:600 clamp(26px,2.1vw,48px)/var(--lh-tight) var(--font-display);margin-block:var(--sp-1) var(--sp-3);color:var(--brand)}
+#board h2{font:600 clamp(26px,2.1vw,48px)/var(--lh-tight) var(--font-display);font-stretch:var(--stretch-display);margin-block:var(--sp-1) var(--sp-3);color:var(--brand)}
 #switch,#sources,#bracket-switch,#seats-switch,.filters{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
 #switch a{padding:var(--sp-1) var(--sp-4);border:1px solid var(--line-strong);border-radius:var(--radius-pill);text-decoration:none;color:var(--muted)}
 #metrics{display:flex;flex-wrap:wrap;gap:var(--sp-4);margin-bottom:var(--sp-3)}
@@ -72,7 +72,7 @@
 #board .profile .fit{margin-top:var(--sp-2)}
 .image-buttons{margin-top:var(--sp-2);justify-content:center}
 #board .image-buttons button{font-size:.86em}
-#board .profile h3{font:600 clamp(21px,1.65vw,36px)/var(--lh-tight) var(--font-display);color:var(--brand);margin-top:var(--sp-1)}
+#board .profile h3{font:600 clamp(21px,1.65vw,36px)/var(--lh-tight) var(--font-display);font-stretch:var(--stretch-display);color:var(--brand);margin-top:var(--sp-1)}
 .title-line{margin-block:var(--sp-2)}
 .working-value{font-size:1.25em;color:var(--focus);font-weight:700}
 .status-tag{font-size:.87em;border-radius:var(--radius-pill);border:1px solid var(--line-strong);padding:var(--sp-1) var(--sp-3)}

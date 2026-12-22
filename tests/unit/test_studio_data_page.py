@@ -13,9 +13,16 @@ from fastapi.testclient import TestClient
 from commander_lab.studio import StudioStore
 from commander_lab.studio.web import STATIC, create_app
 
-AREA_HREFS = ("index.html", "tierliste.html", "decks.html", "partie.html", "daten.html")
-GERMAN_AREA_LABELS = ("Deckbau", "Tierliste", "Deck-Browser", "Partien", "Daten")
-ENGLISH_AREA_LABELS = ("Build", "Tier list", "Deck browser", "Games", "Data")
+AREA_HREFS = (
+    "tisch.html",
+    "index.html",
+    "tierliste.html",
+    "decks.html",
+    "partie.html",
+    "daten.html",
+)
+GERMAN_AREA_LABELS = ("Tisch", "Deckbau", "Tierliste", "Deck-Browser", "Partien", "Daten")
+ENGLISH_AREA_LABELS = ("Table", "Build", "Tier list", "Deck browser", "Games", "Data")
 
 
 def _area_links(lang: str, shell_dir: Path = STATIC) -> list[tuple[str, str]]:
@@ -42,10 +49,15 @@ def _area_links(lang: str, shell_dir: Path = STATIC) -> list[tuple[str, str]]:
                 return hit
         return None
 
+    def text(node_: object) -> str:
+        if isinstance(node_, str):
+            return node_
+        return "".join(text(kid) for kid in node_["kids"])  # type: ignore[index]
+
     nav = find(json.loads(done.stdout))
     assert nav is not None
     return [
-        (kid["attrs"]["href"], "".join(k for k in kid["kids"] if isinstance(k, str)))
+        (kid["attrs"]["href"], text(kid))
         for kid in nav["kids"]  # type: ignore[attr-defined]
     ]
 
@@ -53,7 +65,14 @@ def _area_links(lang: str, shell_dir: Path = STATIC) -> list[tuple[str, str]]:
 def test_data_page_is_linked_in_all_studio_navs_and_served(tmp_path: Path) -> None:
     from tests.unit.test_studio_builder import _fill
 
-    for name in ("index.html", "tierliste.html", "decks.html", "partie.html", "daten.html"):
+    for name in (
+        "tisch.html",
+        "index.html",
+        "tierliste.html",
+        "decks.html",
+        "partie.html",
+        "daten.html",
+    ):
         html = (STATIC / name).read_text(encoding="utf-8")
         # the nav exists once, in the shared shell (shell.js), which every page loads
         assert 'src="shell.js"' in html, f"{name} does not mount the shared shell"

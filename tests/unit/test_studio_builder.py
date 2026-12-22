@@ -280,7 +280,13 @@ def test_web_application_round_trip(studio: StudioStore) -> None:
     studio.close()
     marker = {"X-Studio": "1"}
     with TestClient(create_app(folder)) as client:
-        assert client.get("/").status_code == 200
+        assert client.get("/index.html").status_code == 200
+        # the start page is the table; the address keeps its query
+        start = client.get("/?commander=Test%20Commander", follow_redirects=False)
+        assert (start.status_code, start.headers["location"]) == (
+            302,
+            "tisch.html?commander=Test%20Commander",
+        )
         csp = client.get("/").headers["content-security-policy"]
         assert "script-src 'self'" in csp
         assert "img-src 'self' data: https://cards.scryfall.io" in csp

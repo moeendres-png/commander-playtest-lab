@@ -314,13 +314,22 @@ console.log(JSON.stringify([cards.map(c => S.rank(c, 'sol r')), S.sortByRank(car
 def test_pages_load_the_shared_files_and_keep_inline_code_out() -> None:
     from commander_lab.studio.web import STATIC
 
-    for page in ("index.html", "tierliste.html", "decks.html", "partie.html", "daten.html"):
+    for page in (
+        "tisch.html",
+        "index.html",
+        "tierliste.html",
+        "decks.html",
+        "partie.html",
+        "daten.html",
+    ):
         html = (STATIC / page).read_text(encoding="utf-8")
         shell = (STATIC / "shell.js").read_text(encoding="utf-8")  # one shell for all pages (#1167)
         assert 'src="ui.js"' in html and 'src="shell.js"' in html and 'id="brand"' in html
         assert 'id: "areas"' in shell and 'id: "theme-toggle"' in shell
-        assert "Deckbau" in shell and "Tierliste" in shell and "Partien" in shell
-        assert 'areas: ["Build", "Tier list", "Deck browser", "Games", "Data"]' in shell
+        assert (
+            "Tisch" in shell and "Deckbau" in shell and "Tierliste" in shell and "Partien" in shell
+        )
+        assert 'areas: ["Table", "Build", "Tier list", "Deck browser", "Games", "Data"]' in shell
         if page != "partie.html":
             assert '<html lang="en">' in html
     assert 'src="search.js"' in (STATIC / "index.html").read_text(encoding="utf-8")

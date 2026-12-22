@@ -69,7 +69,7 @@ body.build-studio #draft-review h3 {
 }
 body.build-studio #draft-review h2 {
   margin:var(--sp-1) 0 0;
-  font:700 var(--fs-2xl)/var(--lh-tight) var(--font-display);
+  font:700 var(--fs-2xl)/var(--lh-tight) var(--font-display);font-stretch:var(--stretch-display);
 }
 body.build-studio #draft-review .dr-stats,
 body.build-studio #draft-review .dr-columns {
@@ -164,7 +164,7 @@ body.build-studio #draft-review .dr-unchanged { padding:var(--sp-4) 0; }
       background:linear-gradient(0deg,color-mix(in srgb,var(--ink-void) 94%,transparent),color-mix(in srgb,var(--ink-void) 64%,transparent) 46%,transparent 86%);
     }
     body.build-studio.wb-mode-build .hud-banner-name {
-      font:700 clamp(19px,3.8cqw,26px)/var(--lh-tight) var(--font-display);
+      font:700 clamp(19px,3.8cqw,26px)/var(--lh-tight) var(--font-display);font-stretch:var(--stretch-display);
       white-space:normal;
       overflow-wrap:anywhere;
     }
@@ -208,7 +208,7 @@ body.build-studio #draft-review .dr-unchanged { padding:var(--sp-4) 0; }
       linear-gradient(160deg,color-mix(in srgb,var(--ci-a) 24%,var(--panel)),var(--panel));
   }
   body.build-studio #pool-body .tile .fallback .fallback-type {
-    font:600 var(--fs-l)/var(--lh-snug) var(--font-display);
+    font:600 var(--fs-l)/var(--lh-snug) var(--font-display);font-stretch:var(--stretch-display);
     padding-bottom:var(--sp-1);
     border-bottom:1px solid color-mix(in srgb,var(--text) 14%,transparent);
   }

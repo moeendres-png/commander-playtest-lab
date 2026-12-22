@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title data-de-text="Commander Studio: Tisch">Commander Studio: Table</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="tisch.css">
+<script src="workspace_locale.js"></script>
+<script src="ui.js"></script>
+</head>
+<body class="table-page">
+<a class="skip-link" href="#mat" data-de-text="Zu den Karten">Skip to the cards</a>
+<header id="brand" class="app-shell" data-title="Table" data-de-data-title="Tisch"></header>
+<script src="shell.js"></script>
+<main id="table-main">
+  <div id="backdrop" aria-hidden="true"><img id="backdrop-art" alt="" referrerpolicy="no-referrer" hidden></div>
+  <section id="stage" aria-labelledby="commander-title">
+    <div class="stage-title">
+      <h2 id="commander-title"></h2>
+      <p id="commander-epithet"></p>
+    </div>
+    <div class="stage-deck">
+      <label data-de-prefix="Deck ">Deck <select id="deck-select"></select></label>
+      <label data-de-prefix="Variante ">Variant <select id="branch-select"></select></label>
+      <span id="save-state" role="status" aria-live="polite"></span>
+    </div>
+    <div class="stage-actions">
+      <button id="save" type="button" class="primary" hidden data-de-text="Als Stand speichern">Save revision</button>
+      <button id="discard" type="button" class="ghost" hidden data-de-text="Entwurf verwerfen">Discard draft</button>
+      <button id="undo" type="button" class="ghost" hidden data-de-text="Rückgängig">Undo</button>
+      <a id="to-play" class="button" href="partie.html" data-de-text="Partie spielen">Play a game</a>
+      <a id="to-build" class="button" href="index.html" data-de-text="Im Deckbau öffnen">Open in the builder</a>
+    </div>
+    <p id="deck-line"></p>
+  </section>
+  <div id="table-tools">
+    <div id="arrange" role="group" aria-label="Arrange the cards" data-de-aria-label="Karten ordnen"></div>
+    <button id="deal" type="button" data-de-text="Starthand ziehen">Draw an opening hand</button>
+    <button id="add-open" type="button" aria-expanded="false" aria-controls="drawer" title="Search the collection (/)" data-de-title="Sammlung durchsuchen (/)" data-de-text="Karte dazulegen">Add a card</button>
+  </div>
+  <section id="mat" aria-label="Deck on the table" data-de-aria-label="Deck auf dem Tisch" tabindex="-1">
+    <div id="mat-labels"></div>
+    <div id="mat-cards" role="group" aria-label="Cards; arrow keys move, Enter selects, Delete takes a card off the table" data-de-aria-label="Karten; Pfeiltasten bewegen, Eingabe wählt aus, Entfernen nimmt die Karte vom Tisch"></div>
+    <div id="mat-state"></div>
+  </section>
+  <aside id="lens" aria-label="Selected card" data-de-aria-label="Gewählte Karte">
+    <button id="lens-close" type="button" class="ghost" aria-label="Close" data-de-aria-label="Schließen">✕</button>
+    <div id="lens-card"></div>
+    <section id="beside" hidden aria-labelledby="beside-title">
+      <h3 id="beside-title"></h3>
+      <div id="beside-cards"></div>
+    </section>
+    <p id="drop-hint" aria-hidden="true" data-de-text="Hier ablegen nimmt die Karte vom Tisch">Drop here to take the card off the table</p>
+  </aside>
+  <section id="drawer" aria-label="Collection" data-de-aria-label="Sammlung" hidden>
+    <div class="drawer-head">
+      <h2 data-de-text="Aus deiner Sammlung">From your collection</h2>
+      <button id="drawer-close" type="button" class="ghost" aria-label="Close" data-de-aria-label="Schließen">✕</button>
+    </div>
+    <input id="drawer-q" type="search" autocomplete="off" aria-label="Search cards" placeholder="Name, type, or rules text" data-de-aria-label="Karten suchen" data-de-placeholder="Name (deutsch oder englisch), Typ oder Regeltext">
+    <div class="drawer-filters">
+      <select id="drawer-type" aria-label="Card type" data-de-aria-label="Kartentyp"></select>
+      <select id="drawer-mv" aria-label="Mana value" data-de-aria-label="Manawert"></select>
+    </div>
+    <p id="drawer-count" role="status" aria-live="polite"></p>
+    <div id="drawer-cards"></div>
+  </section>
+</main>
+<dialog id="hand" aria-labelledby="hand-title">
+  <div class="hand-head">
+    <h2 id="hand-title" data-de-text="Starthand">Opening hand</h2>
+    <p id="hand-line" role="status" aria-live="polite"></p>
+  </div>
+  <div id="hand-cards"></div>
+  <div class="hand-actions">
+    <button id="hand-new" type="button" class="primary" data-de-text="Neue Hand">New hand</button>
+    <button id="hand-mulligan" type="button" data-de-text="Mulligan">Mulligan</button>
+    <button id="hand-draw" type="button" data-de-text="Karte ziehen">Draw a card</button>
+    <button id="hand-close" type="button" class="ghost" data-de-text="Zurück zum Tisch">Back to the table</button>
+  </div>
+  <p id="hand-note" class="muted"></p>
+</dialog>
+<div id="toast" hidden></div>
+<script src="commander.js"></script>
+<script src="tisch.js"></script>
+</body>
+</html>
