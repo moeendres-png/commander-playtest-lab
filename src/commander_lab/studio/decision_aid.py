@@ -95,7 +95,7 @@ def decision_aid(
     if seeds < MIN_SEEDS:
         return _unknown(f"nur {seeds} Seeds, nötig sind {MIN_SEEDS}")
     interval, _, error = cluster_difference_stats(pairs)
-    if interval is None or not error:
+    if interval is None or error is None or not math.isfinite(error) or error <= 0.0:
         return _unknown("keine Streuung zwischen den Seeds: Unsicherheit unbekannt")
     mean = 100.0 * sum(difference for _, difference in pairs) / len(pairs)
     variance = (100.0 * error) ** 2
@@ -105,9 +105,12 @@ def decision_aid(
     normal = NormalDist()
     ratio = expected / spread
     # E[max(d, 0)] and E[max(-d, 0)] of d ~ N(expected, spread)
-    gain = expected * normal.cdf(ratio) + spread * normal.pdf(ratio)
-    loss = gain - expected
-    gain, loss = round(gain, 2), round(loss, 2)  # the reading follows the figures as shown
+    gain = max(0.0, expected * normal.cdf(ratio) + spread * normal.pdf(ratio))
+    loss = max(0.0, -expected * normal.cdf(-ratio) + spread * normal.pdf(ratio))
+    gain, loss = (
+        round(gain, 2) + 0.0,
+        round(loss, 2) + 0.0,
+    )  # the reading follows the figures as shown
     adopt_cheap, keep_cheap = loss <= TOLERANCE_PP, gain <= TOLERANCE_PP
     if adopt_cheap and keep_cheap:
         reading = "either"

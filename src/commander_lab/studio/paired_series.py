@@ -2024,7 +2024,9 @@ class PairedSeriesJob:
                 if interim_comparison is not None:
                     payload["identity_acceptance"] = interim_comparison["identity_acceptance"]
                 payload["seed_pairs"] = seed_pairs
-                if res is not None:  # read, never stored: a stored series gets it the same way
+                if (
+                    res is not None and status == "completed"
+                ):  # read, never stored: a stored series gets it the same way
                     payload["decision_aid"] = decision_aid(
                         res, purpose=self.seed_plan.get("purpose")
                     )

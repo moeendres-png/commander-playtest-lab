@@ -1631,6 +1631,34 @@ def test_a_run_refused_after_games_keeps_its_decks_and_its_id(
     assert "already has recorded games" in capsys.readouterr().err
 
 
+def test_a_non_value_error_cleans_decks_only_before_games_exist(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from commander_lab.studio import paired_comparison
+    from commander_lab.studio.__main__ import main as studio_main
+
+    def fail_before_games(**_kwargs: object) -> dict[str, object]:
+        raise RuntimeError("boom before games")
+
+    _stub_compare(monkeypatch, [], claimed=False)
+    monkeypatch.setattr(paired_comparison, "run_comparison_series", fail_before_games)
+    with pytest.raises(RuntimeError, match="boom before games"):
+        studio_main([*_compare_argv(tmp_path), "--series-id", "clean-me"])
+    assert not (games.games_folder(tmp_path) / "paired_decks" / "clean-me").exists()
+
+    def fail_after_games(**kwargs: object) -> dict[str, object]:
+        execution = kwargs["execution"]
+        assert isinstance(execution, dict)
+        log = Path(str(execution["games_dir"])) / f"{execution['series_id']}-base-s1-t0.jsonl"
+        log.write_text("{}\n", encoding="utf-8")
+        raise RuntimeError("boom after games")
+
+    monkeypatch.setattr(paired_comparison, "run_comparison_series", fail_after_games)
+    with pytest.raises(RuntimeError, match="boom after games"):
+        studio_main([*_compare_argv(tmp_path), "--series-id", "keep-me"])
+    assert (games.games_folder(tmp_path) / "paired_decks" / "keep-me" / "variant-var.json").exists()
+
+
 def test_compare_decks_reports_exhausted_ids_in_german(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

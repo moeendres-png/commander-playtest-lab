@@ -827,7 +827,9 @@ def _futility_end_matches_plan(
         return False
     pairs = result.get("pairs")
     seeds = (
-        {p.get("seed") for p in pairs if isinstance(p, Mapping)} if isinstance(pairs, list) else ()
+        {p["seed"] for p in pairs if isinstance(p, Mapping) and type(p.get("seed")) is int}
+        if isinstance(pairs, list)
+        else set()
     )
     power = recorded.get("futility_power")
     return (

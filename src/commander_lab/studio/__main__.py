@@ -816,8 +816,21 @@ def _compare_decks(args: argparse.Namespace) -> int:
     from .store import studio_data_dir
 
     series_id = ""
+    folder: Path | None = None
     claimed_in: Path | None = None  # the games folder that holds this run's id claim (#1707)
     aligned_copy: Path | None = None  # the variant as played, removed again if the run is refused
+
+    def _cleanup_aligned_copy() -> None:
+        # the decks of a run that already played games stay beside its game logs
+        if (
+            aligned_copy is not None
+            and folder is not None
+            and not _series_id_used(folder, series_id)
+        ):
+            aligned_copy.unlink(missing_ok=True)
+            with contextlib.suppress(OSError):  # keeps a folder that holds anything else
+                aligned_copy.parent.rmdir()
+
     try:
         opponents_count = len(args.opponent)
         table_size = validate_released_seat_count(
@@ -992,16 +1005,15 @@ def _compare_decks(args: argparse.Namespace) -> int:
             if isinstance(play, paired_comparison.WindowPlayer):
                 play.close()  # ends the worker processes of a pooled series
     except ValueError as error:
-        # the decks of a run that already played games stay beside its game logs
-        if aligned_copy is not None and not _series_id_used(folder, series_id):
-            aligned_copy.unlink(missing_ok=True)
-            with contextlib.suppress(OSError):  # keeps a folder that holds anything else
-                aligned_copy.parent.rmdir()
+        _cleanup_aligned_copy()
         print(f"refused: {error}", file=sys.stderr)
         return 2
     except BatchIdsExhausted as error:
         print(f"refused: {_ids_exhausted_text(error)}", file=sys.stderr)
         return 2
+    except BaseException:
+        _cleanup_aligned_copy()
+        raise
     finally:
         if claimed_in is not None:
             series_reservation.release(claimed_in, series_id)

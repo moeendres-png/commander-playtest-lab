@@ -3,13 +3,18 @@
 from __future__ import annotations
 
 import json
+import math
 import random
 from collections.abc import Sequence
+from pathlib import Path
 
 import pytest
 
+from commander_lab.engine.rules.full_game_comparison import DifferenceInterval
+from commander_lab.studio import decision_aid as decision_aid_module
 from commander_lab.studio.decision_aid import MIN_SEEDS, decision_aid
 from commander_lab.studio.paired_series import PairedSeriesManager
+from tests.unit.test_paired_identity_2226 import _job_n
 from tests.unit.test_studio_static_guards import STATIC, _node_json, _ui_helpers_prelude
 
 
@@ -119,3 +124,48 @@ def test_page_shows_the_figures_with_the_model_and_the_reason_when_unknown() -> 
     assert "Kein Serienentscheid" in shown[0] and "250 Seeds" in shown[0]
     assert shown[1].endswith("Unbekannt: keine auswertbaren Paare.")
     assert shown[2] is None
+
+
+def test_extreme_ratios_stay_finite_non_negative_and_symmetric(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    pairs = _result([1.0] * 40)
+    monkeypatch.setattr(
+        decision_aid_module,
+        "cluster_difference_stats",
+        lambda _pairs: (DifferenceInterval(low=0.99, high=1.01), 0.01, 0.005),
+    )
+    pos = decision_aid(pairs)
+    neg = decision_aid(_result([-1.0] * 40))
+    assert pos["available"] is True and neg["available"] is True
+    for key in ("expected_loss_adopt_pp", "expected_loss_keep_pp"):
+        for res in (pos, neg):
+            value = res[key]
+            assert isinstance(value, float) and math.isfinite(value) and value >= 0.0
+            assert math.copysign(1.0, value) == 1.0
+    assert pos["expected_loss_adopt_pp"] == neg["expected_loss_keep_pp"]
+    assert pos["expected_loss_keep_pp"] == neg["expected_loss_adopt_pp"]
+
+
+@pytest.mark.parametrize("bad_error", [None, 0.0, -0.1, float("nan"), float("inf")])
+def test_non_finite_or_non_positive_error_is_unknown(
+    monkeypatch: pytest.MonkeyPatch, bad_error: float | None
+) -> None:
+    monkeypatch.setattr(
+        decision_aid_module,
+        "cluster_difference_stats",
+        lambda _pairs: (DifferenceInterval(low=-0.1, high=0.1), 0.1, bad_error),
+    )
+    aid = decision_aid(_result(_spread(10, 5, 40)))
+    assert aid["available"] is False and "Streuung" in str(aid["reason"])
+
+
+def test_live_payload_includes_decision_aid_only_when_completed(tmp_path: Path) -> None:
+    job = _job_n(tmp_path, 4, 80)
+    result = _result(_spread(10, 5, 80))
+    job.result = result  # type: ignore[assignment]
+    for status in ("running", "cancelled", "interrupted", "failed"):
+        job.status = status
+        assert "decision_aid" not in job._serialize_payload(live=True)
+    job.status = "completed"
+    assert job._serialize_payload(live=True)["decision_aid"] == decision_aid(result)
