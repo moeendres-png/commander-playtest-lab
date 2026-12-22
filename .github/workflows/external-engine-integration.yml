@@ -47,7 +47,7 @@ on:
       xmage_commit:
         description: Verified full XMage commit SHA
         required: true
-        default: a321e213c9bec166544153675ec720fcb0fa5b94
+        default: a1440b80827a9b14de743eba9e5537693a0ece15
 
 permissions:
   contents: read
@@ -60,7 +60,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  XMAGE_COMMIT: ${{ inputs.xmage_commit || 'a321e213c9bec166544153675ec720fcb0fa5b94' }}
+  XMAGE_COMMIT: ${{ inputs.xmage_commit || 'a1440b80827a9b14de743eba9e5537693a0ece15' }}
   ENGINE_PROVIDER: xmage
   ENGINE_MODE: external
   ALLOW_TACTICAL_ORACLE_FALLBACK: "false"
