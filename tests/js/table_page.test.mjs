@@ -56,6 +56,7 @@ test("one card's copies change without touching the rest, whatever its id", () =
   assert.deepEqual(T.withDelta(before, "scryfall:x", -1), before.slice(0, 2));
   assert.equal(T.withDelta(before, "forest", -1)[1].quantity, 7);
   assert.deepEqual(T.withDelta(before, "new", 1)[3], { card_id: "new", quantity: 1, zone: "main" });
+  assert.deepEqual(T.withDelta(before, "absent", -1), before);
   assert.equal(T.sameList(before, [...before].reverse()), true);
   assert.equal(T.sameList(before, T.withDelta(before, "forest", 1)), false);
 });

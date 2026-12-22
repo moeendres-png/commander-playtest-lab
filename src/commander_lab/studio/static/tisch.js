@@ -137,7 +137,7 @@ const StudioTable = (() => {
   const sameList = (a, b) => { const { added, removed } = changes(a, b); return !added.size && !removed.size; };
   // A list with one card's copies changed by delta; a card without copies leaves the list.
   function withDelta(cards, id, delta) {
-    if (!cards.some((entry) => entry.card_id === id && entry.zone !== "commander")) return [...cards, { card_id: id, quantity: delta, zone: "main" }];
+    if (!cards.some((entry) => entry.card_id === id && entry.zone !== "commander")) return delta < 0 ? cards : [...cards, { card_id: id, quantity: delta, zone: "main" }];
     return cards.map((entry) => (entry.card_id === id && entry.zone !== "commander" ? { ...entry, quantity: entry.quantity + delta } : entry)).filter((entry) => entry.quantity > 0);
   }
   const pure = { sameList, withDelta, stackKey, stacks, layoutStanding, layoutLying, changes };
@@ -325,7 +325,12 @@ const StudioTable = (() => {
     $("to-play").href = `partie.html?neu=1&revision=${encodeURIComponent(spread.revision_id)}`;
     $("to-play").textContent = dirty ? t("Play the saved revision", "Gespeicherten Stand spielen") : t("Play a game", "Partie spielen");
   }
-  function draw(options) { drawHead(); lay(options); drawBeside(); lookDefault(); }
+  function draw(options) {
+    const inLens = $("lens-card").contains(document.activeElement);
+    drawHead(); lay(options); drawBeside(); lookDefault();
+    // the large card's buttons are new ones now: the focus stays with them
+    if (inLens) ($("lens-card").querySelector("button") || state.nodes.get(state.picked) || $("mat")).focus({ preventScroll: true });
+  }
 
   // ---------- changes: one after the other, each through the builder's own routes ----------
   function snapshot() { return { working: state.spread.working, base: state.spread.draft_base_revision_id || state.spread.revision_id, draft: state.spread.draft_updated_at !== null }; }
@@ -393,26 +398,27 @@ const StudioTable = (() => {
   // A card of the saved revision goes back exactly as it was, also when no free copy is counted for it.
   function putBack(id) {
     if (narrow()) $("lens").classList.remove("open");
-    return change(async (before) => {
+    const list = (before) => {
       const saved = state.spread.saved.find((entry) => entry.card_id === id);
-      if (!saved) return;
-      await putList([...before.working.filter((entry) => !(entry.card_id === id && entry.zone === saved.zone)), saved], before.base);
-    });
+      return saved ? [...before.working.filter((entry) => !(entry.card_id === id && entry.zone === saved.zone)), saved] : before.working;
+    };
+    return change(async (before) => { await putList(list(before), before.base); }, { expect: list });
   }
   function undo() {
     if (!state.undo.length) return;
     change(async () => {
       const last = state.undo[state.undo.length - 1];
+      if (!last) return;
       if (last.draft) await putList(last.working, last.base);
       else if (state.spread.draft_updated_at !== null) await StudioUI.api(`${route("draft")}?expected_updated_at=${encodeURIComponent(state.spread.draft_updated_at)}`, "DELETE");
       state.undo.pop();
-    }, { undoable: false, strict: true });
+    }, { undoable: false, strict: true, expect: (before) => (state.undo.length ? state.undo[state.undo.length - 1].working : before.working) });
   }
   function discard() {
     change(async () => {
       await StudioUI.api(`${route("draft")}?expected_updated_at=${encodeURIComponent(state.spread.draft_updated_at)}`, "DELETE");
       return t("Draft discarded. Undo brings it back.", "Entwurf verworfen. „Rückgängig“ holt ihn zurück.");
-    }, { strict: true });
+    }, { strict: true, expect: () => state.spread.saved });
   }
   function save() {
     change(async (before) => {

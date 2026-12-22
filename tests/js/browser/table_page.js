@@ -30,7 +30,9 @@ const HEADERS = { "x-studio": "1" };
   try {
     let page = await open();
     // drag a card off the mat, take it back, save nothing
-    const from = await card(page, "Elf 00").boundingBox();
+    const box = async () => card(page, "Elf 00").boundingBox();
+    let from = await box();
+    for (let last = null; JSON.stringify(last) !== JSON.stringify(from); from = await box()) { last = from; await page.waitForTimeout(150); } // the mat has settled
     await page.mouse.move(from.x + 30, from.y + 6); await page.mouse.down();
     await page.mouse.move(700, 300, { steps: 4 }); await page.mouse.move(1290, 640, { steps: 4 }); await page.mouse.up();
     await state(page, "Draft: 0 added, 1 taken off");
@@ -65,6 +67,39 @@ const HEADERS = { "x-studio": "1" };
     await page.keyboard.press("Enter");
     await state(page, "Draft: 0 added, 1 taken off");
     assert.equal(await page.evaluate(() => document.activeElement.classList.contains("mcard")), true, "focus stays on the mat");
+
+    // d) another window writes between this page's own write and its reading back: undo is withdrawn
+    let injected = false;
+    await page.route("**/branches/main/draft", async (r) => {
+      const answer = await r.fetch();
+      if (r.request().method() === "PUT" && !injected) { injected = true; await elsewhere("card:synth:elf-08", 1); }
+      await r.fulfill({ response: answer });
+    });
+    await page.locator("#beside .mini").click();
+    await state(page, "Draft: 1 added, 0 taken off");
+    assert.equal(injected, true);
+    await page.waitForFunction(() => document.getElementById("undo").hidden);
+    assert.ok((await names()).includes("Elf 08"), "d) the other window's card stays");
+    await page.unroute("**/branches/main/draft");
+
+    // e) a planned card outside the collection can be taken off; a second click on undo is harmless
+    const now = await (await context.request.get(ROUTE + "spread")).json();
+    const put = await context.request.put(ROUTE + "draft", { headers: HEADERS, data: { cards: [...now.working, { card_id: "scryfall:o-public", quantity: 1, zone: "main" }], base_revision_id: now.draft_base_revision_id } });
+    assert.ok(put.ok(), await put.text());
+    await page.reload(); await page.waitForSelector(".mcard");
+    await off(page, "Public Relic");
+    assert.ok(!(await names()).includes("Public Relic"));
+    await page.waitForFunction(() => !document.getElementById("undo").hidden);
+    await page.evaluate(() => { const undo = document.getElementById("undo"); undo.click(); undo.click(); });
+    await card(page, "Public Relic").waitFor();
+    assert.doesNotMatch(await page.locator("#toast").textContent(), /undefined/);
+
+    // the focus stays with the large card when its stack only gets smaller
+    await card(page, "Wood").click({ position: { x: 20, y: 6 } });
+    await page.getByRole("button", { name: "Take one off (3)" }).focus();
+    await page.keyboard.press("Enter");
+    await page.getByRole("button", { name: "Take one off (2)" }).waitFor();
+    assert.equal(await page.evaluate(() => document.activeElement.textContent), "Take one off (2)");
     await page.close(); await wipe();
 
     // every shell control stays inside the window at awkward sizes, on the rail and on the game page
