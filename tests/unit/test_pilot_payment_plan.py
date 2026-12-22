@@ -537,3 +537,68 @@ def test_the_lone_creature_tap_source_stays_withheld_despite_the_model() -> None
     options = [_CANCEL, _tap("mountain-r", "Mountain", "{R}"), _jaspera()]
     response = _policy().decide(_request("mana_payment", options, context={"unpaid_mana": "{W}"}))
     assert response["selected_option_ids"] == ["mountain-r"]
+
+
+def test_compiled_completes_matches_reference_solver() -> None:
+    def ref_completes(
+        start: plan._State, abilities: list[plan.Ability], useful: frozenset[str]
+    ) -> bool:
+        seen: dict[plan._State, bool] = {}
+        nodes = 0
+
+        def key(state: plan._State) -> plan._State:
+            generic, pips, pool, used = state
+            return generic, tuple(sorted(pips, key=sorted)), pool, used
+
+        def solve(state: plan._State) -> bool:
+            nonlocal nodes
+            generic, pips, pool, used = state
+            if generic == 0 and not pips:
+                return True
+            cached = seen.get(key(state))
+            if cached is not None:
+                return cached
+            nodes += 1
+            if nodes > plan._NODE_CAP:
+                raise plan._Capped
+            owed = generic + len(pips)
+            supply = sum(pool) + sum(len(a.slots) for a in abilities if a.source not in used)
+            outcome = False
+            if supply >= owed:
+                for kind in plan._TYPES:
+                    if pool[plan._TYPES.index(kind)] > 0:
+                        paid = plan._spend(generic, pips, kind)
+                        if paid is not None and solve(
+                            (paid[0], paid[1], plan._take(pool, kind), used)
+                        ):
+                            outcome = True
+                            break
+                if not outcome:
+                    for ability in abilities:
+                        if any(solve(after) for after in plan._activate(state, ability, useful)):
+                            outcome = True
+                            break
+            seen[key(state)] = outcome
+            return outcome
+
+        return solve(start)
+
+    ab_prairie_rw = plan.Ability("prairie", 0, (frozenset("rw"),), (frozenset("r"), frozenset("w")))
+    ab_prairie_c = plan.Ability("prairie", 0, (), (frozenset("c"),))
+    ab_hall = plan.Ability("hall", 1, (), (frozenset("wubrg"),))
+    ab_swamp = plan.Ability("swamp", 0, (), (frozenset("b"),))
+    ab_island = plan.Ability("island", 0, (), (frozenset("u"),))
+    ab_signet = plan.Ability("signet", 1, (), (frozenset("r"), frozenset("g")))
+    abilities = [ab_prairie_rw, ab_prairie_c, ab_hall, ab_swamp, ab_island, ab_signet]
+    useful = frozenset("wubrgc")
+
+    cases = [
+        (1, (frozenset("r"), frozenset("w")), (0, 0, 0, 0, 0, 0), frozenset()),
+        (2, (frozenset("rw"), frozenset("u")), (0, 0, 0, 1, 0, 0), frozenset()),
+        (0, (frozenset("g"), frozenset("r")), (0, 0, 1, 0, 0, 0), frozenset()),
+        (1, (frozenset("rw"), frozenset("g")), (0, 0, 0, 0, 0, 0), frozenset({"prairie"})),
+        (0, (frozenset("w"), frozenset("w")), (0, 0, 0, 0, 0, 0), frozenset({"ext"})),
+        (3, (frozenset("rg"), frozenset("wu"), frozenset("b")), (1, 0, 0, 1, 0, 0), frozenset()),
+    ]
+    for case in cases:
+        assert plan._completes(case, abilities, useful) == ref_completes(case, abilities, useful)
