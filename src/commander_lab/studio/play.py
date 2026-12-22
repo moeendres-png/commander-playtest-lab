@@ -1238,6 +1238,7 @@ class InteractiveGameSession:
             with self._lock:
                 self._active_bridge = None
                 discard_on_exit = self._discard_on_exit
+            closed: dict[str, object] | None = None
             try:
                 if discard_on_exit:
                     with contextlib.suppress(Exception):
@@ -1250,13 +1251,13 @@ class InteractiveGameSession:
                         outcome,
                         unclean_shutdown_context=unclean_shutdown_context,
                     )
-                    with self._lock:
-                        self._result = closed
             finally:
                 with self._lock:
                     self._pending_decision = None
                     self._pending_raw_decision = None
                     self._running = False
+                    if closed is not None:
+                        self._result = closed
                 self._drain_commands()
                 self._notify_change()
                 self._ready.set()
