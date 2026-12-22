@@ -401,7 +401,6 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;color:var(--muted)}
 .seat.casting-spotlight{box-shadow:0 0 0 2px var(--accent),0 0 18px 3px color-mix(in srgb,var(--accent) 45%,transparent)}
 .pill.casting{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 20%,var(--panel2));color:var(--text);font-weight:700}
 
-
 /* Passing torch and turn-order compass (#1947, MP-22). Display only, from published frame values (active
    seat, eliminated seats). Geometry-free: the torch changes colours and outlines only (no size, margin,
    padding or border-width change, no animation, no layer promotion), so a seat plate has the same rect

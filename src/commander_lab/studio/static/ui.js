@@ -248,7 +248,7 @@ const StudioUI = (() => {
   const texts = () => (pageIsEnglish() && !legacySimulatePane() ? ENGLISH_TEXTS : GERMAN_TEXTS);
 
   const workspacePageEnglish = () => pageIsEnglish() && typeof location !== "undefined" &&
-    /^(?:|tisch\.html|index\.html|tierliste\.html|decks\.html|daten\.html)$/.test(String(location.pathname || "").split("/").pop());
+    /^(?:|tisch\.html|index\.html|tierliste\.html|decks\.html|daten\.html|spielen\.html|simulieren\.html)$/.test(String(location.pathname || "").split("/").pop());
   const workspaceEnglish = () => workspacePageEnglish() && !legacySimulatePane();
   const workspaceText = (english, german) => workspaceEnglish() ? english : german;
   const unknownValue = () => workspaceText("unknown", "unbekannt");

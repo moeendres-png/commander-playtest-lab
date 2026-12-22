@@ -151,6 +151,44 @@ class _Fixed:
         return self.response
 
 
+def test_the_list_counts_frames_without_reading_them_and_leaves_the_bulk_out(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seats = [{**seat, "deck_plan": {"focus": "long"}} for seat in HEADER["seats"]]
+    recorder = games.GameRecorder(tmp_path, "g1", {**HEADER, "seats": seats})
+    for turn in range(1, 4):
+        recorder.record(_decision(turn=turn), {"selected_option_ids": ["o1"]})
+    (running,) = games.list_games(tmp_path)
+    assert (running["frames"], running["running"]) == (3, True)
+    recorder.record(_decision(turn=4), {"selected_option_ids": ["o1"]})
+    (running,) = games.list_games(tmp_path)
+    assert running["frames"] == 4  # a running game is read again every time
+
+    recorder.close({"status": "finished", "winner_seats": [0], "event_log": [{"text": "x"}]})
+    (closed,) = games.list_games(tmp_path)
+    assert (closed["frames"], closed["running"]) == (4, False)
+    assert "event_log" not in closed["result"] and closed["result"]["winner_seats"] == [0]
+    assert all("deck_plan" not in seat for seat in closed["header"]["seats"])
+    opened = games.read_game(tmp_path, "g1")  # the opened game still has both
+    assert opened["result"]["event_log"] and opened["header"]["seats"][0]["deck_plan"]
+
+    # a closed log is read once; a changed one again
+    read: list[str] = []
+    original = games.read_game
+
+    def counting(folder: Path, game_id: str, **kwargs: object) -> dict[str, object]:
+        read.append(game_id)
+        return original(folder, game_id, **kwargs)
+
+    monkeypatch.setattr(games, "read_game", counting)
+    assert games.list_games(tmp_path) == [closed]
+    assert read == []
+    log = tmp_path / "games" / "g1.jsonl.gz"
+    os.utime(log, (1, 1))
+    assert games.list_games(tmp_path) == [closed]
+    assert read == ["g1"]
+
+
 def test_a_half_written_entry_is_not_read_and_a_dead_game_is_not_running(tmp_path: Path) -> None:
     recorder = games.GameRecorder(tmp_path, "live", HEADER)
     recorder.record(_decision(), {"selected_option_ids": ["o1"]})

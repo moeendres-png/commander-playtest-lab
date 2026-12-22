@@ -159,8 +159,8 @@ const StudioSeries = (() => {
           : t(`${winsText} wins in ${num(figure.decided)} decided games, ${num(figure.planned)} planned`, `${winsText} Siege in ${num(figure.decided)} entschiedenen Partien, ${num(figure.planned)} geplant`)),
         intervalNode(figure, seats),
         figure.low === null ? null : el("p", { class: "muted" }, t(
-          `With this many games the true rate can plausibly lie between ${percent(figure.low)} and ${percent(figure.high)} (95% Wilson interval). The gold line is an equal chance at ${num(seats)} seats: ${percent(even)}.`,
-          `Bei so vielen Partien kann die wahre Siegrate plausibel zwischen ${percent(figure.low)} und ${percent(figure.high)} liegen (95-%-Wilson-Intervall). Der goldene Strich ist die gleiche Chance bei ${num(seats)} Plätzen: ${percent(even)}.`)),
+          `With this many games the true rate can plausibly lie between ${percent(figure.low)} and ${percent(figure.high)} (95% Wilson interval). The upright line is an equal chance at ${num(seats)} seats: ${percent(even)}.`,
+          `Bei so vielen Partien kann die wahre Siegrate plausibel zwischen ${percent(figure.low)} und ${percent(figure.high)} liegen (95-%-Wilson-Intervall). Der senkrechte Strich ist die gleiche Chance bei ${num(seats)} Plätzen: ${percent(even)}.`)),
         el("ol", { class: "seat-rows", "aria-label": t("Wins per seat", "Siege je Platz") }, figure.seats.map((seat) => {
           const mean = figure.placements.get(seat.seat), share = seat.games > 0 && seat.wins !== null ? (100 * seat.wins) / seat.games : null;
           return el("li", { class: `seat-row${seat.seat === 1 ? " mine" : ""}` },
