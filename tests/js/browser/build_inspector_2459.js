@@ -9,7 +9,7 @@ const path = require("node:path");
 const { chromium } = require("playwright");
 
 const [base, shotDir] = process.argv.slice(2);
-const URL_ = base.replace(/\/$/, "") + "/?commander=" + encodeURIComponent("Cmd A");
+const URL_ = base.replace(/\/$/, "") + "/index.html?commander=" + encodeURIComponent("Cmd A");
 const SIZES = [[2560, 1440], [1440, 900], [390, 844]];
 const results = [];
 

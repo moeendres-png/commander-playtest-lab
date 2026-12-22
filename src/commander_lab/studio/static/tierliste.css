@@ -159,8 +159,7 @@ td.cardcell .thumb{width:36px;aspect-ratio:488/680;height:auto;background:var(--
 @media (min-width:701px) and (min-height:521px){.method-body{max-height:min(45vh,max(120px,calc(100dvh - 520px)))}}
 #sort{width:600px;max-width:100%} /* the sort list grows when the signals arrive: the select must not */
 /* phone width: the bars reach their loaded height before the data arrives (measured at 390 px) */
-@media (max-width:700px){#brand{min-height:144px}#top{min-height:195px}#tier-bar{min-height:85px}#filters{min-height:514px}}
-@media (max-width:420px){#brand{min-height:165px}} /* the commander select fills in and wraps the bar (measured at 390 px) */
+@media (max-width:700px){#top{min-height:195px}#tier-bar{min-height:85px}#filters{min-height:514px}}
 @media (max-width:480px){#filters{min-height:596px}} /* with the ranking toggle in the bar (measured at 390 px) */
 /* desktop: the filter bar and the top bar reach their loaded height from the first paint (measured per width) */
 @media (min-width:701px){#filters{min-height:168px}#top{min-height:71px}}
@@ -174,7 +173,6 @@ td.cardcell .thumb{width:36px;aspect-ratio:488/680;height:auto;background:var(--
 
 /* Kartenverständnis (Modellurteil), Q1-b3 #1678: the URTEIL column (number contract, zahl.js) keeps its figures readable. */
 td.understanding{min-width:180px}
-@media (max-width:480px){#areas a{padding-left:var(--s2);padding-right:var(--s2)}} /* five area links (with "Daten") must fit 390 px without a horizontal page scroll */
 /* Pool view "Nutzung n/N" (Q1-b5 #1680): the counted spread as a GEZÄHLT number contract (zahl.js) stays readable. */
 td.spread{min-width:160px}
 /* WP-6 (#1404, T1): one line per card, so a screen shows at least 15 cards at 1600x1000. The origin of the

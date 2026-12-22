@@ -52,6 +52,7 @@ from . import (
     deck_facts,
     deck_modules,
     deck_series,
+    deck_spread,
     engine_check,
     experiments,
     finder_pool_filter,
@@ -2663,6 +2664,39 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         finally:
             store.close()
 
+    @app.get("/api/decks/{deck_id}/branches/{branch:path}/spread")
+    def deck_spread_route(
+        deck_id: str, branch: str = PathParam(min_length=1, max_length=60)
+    ) -> dict[str, object]:
+        """The working list of a variant with pictures and facts, for the table page."""
+        store = open_store()
+        try:
+            return deck_spread.deck_spread(store, deck_id, branch)
+        except KeyError as error:
+            raise HTTPException(404, "unknown deck or variant") from error
+        finally:
+            store.close()
+
+    @app.get("/api/decks/{deck_id}/branches/{branch:path}/spread/candidates")
+    def deck_spread_candidates_route(
+        deck_id: str,
+        branch: str = PathParam(min_length=1, max_length=60),
+        q: str = Query(default="", max_length=120),
+        group: str | None = Query(default=None, max_length=20),
+        mana_value: int | None = Query(default=None, ge=0, le=deck_spread.CURVE_TOP),
+        limit: int = Query(default=60, ge=1, le=deck_spread.MAX_CANDIDATES),
+    ) -> dict[str, object]:
+        """Free collection cards the variant may take, in name order (no recommendation)."""
+        store = open_store()
+        try:
+            return deck_spread.spread_candidates(
+                store, deck_id, branch, query=q, group=group, mana_value=mana_value, limit=limit
+            )
+        except KeyError as error:
+            raise HTTPException(404, "unknown deck or variant") from error
+        finally:
+            store.close()
+
     @app.get("/api/decks/{deck_id}/branches/{branch:path}/draft")
     def get_draft(
         deck_id: str, branch: str = PathParam(min_length=1, max_length=60)
@@ -4330,6 +4364,12 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
             media_type="text/html",
             headers={"Cache-Control": "no-store"},
         )
+
+    @app.get("/", include_in_schema=False)
+    def start_page(request: Request) -> Response:
+        """The Studio opens on the table; the address keeps its parameters (``?commander=``)."""
+        query = request.url.query
+        return RedirectResponse(f"tisch.html?{query}" if query else "tisch.html", status_code=302)
 
     app.mount("/", StaticFiles(directory=STATIC, html=True), name="static")
     return app

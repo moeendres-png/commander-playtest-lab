@@ -809,7 +809,7 @@ def test_every_route_that_answers_holds_no_price(tmp_path: Path) -> None:
             ("/api/cards/rem-high/alternatives", {"commander": [who], "in_deck": [commander_id]}),
         ):  # fmt: skip
             scan(f"POST {path} {who}", client.post(path, json=body))
-    assert len(scanned) == 218, len(scanned)
+    assert len(scanned) == 226, len(scanned)
     assert hits == []
 
 

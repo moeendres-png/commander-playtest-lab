@@ -574,7 +574,7 @@ def test_mp23_playmat_css_contract_and_contrast() -> None:
     # The panel base under the art is the playmat token (dark theme: #11141A).
     panel = _mp23_css_rule(css, ".seat.has-playmat")
     assert "var(--ink-1)" in panel
-    assert "--ink-1:#11141a" in base.replace(" ", "").lower()
+    assert "--ink-1:#0e1916" in base.replace(" ", "").lower()
 
     # The emblem is identity by shape; its fill is the text token (not a seat colour, which
     # reached only 2.5-2.8:1 on the worst art blend) and the six shapes of the first six seats

@@ -12,22 +12,8 @@ body.build-studio {
     var(--bg);
 }
 
-/* ---------- identity line under the brand bar ---------- */
-body.build-studio #brand {
-  position: relative;
-  border-bottom: 0;
-}
-
-body.build-studio #brand::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 3px;
-  background: var(--wb-identity);
-  opacity: .9;
-}
+/* ---------- identity line on the shell rail (base.css draws it) ---------- */
+body.build-studio #brand { --wb-identity-rail: var(--wb-identity); }
 
 /* ---------- top bar: see the Deckbau redesign block at the end of this file ---------- */
 
@@ -1684,4 +1670,15 @@ body.build-studio #wb-tools-dialog .wb-tool-icon {
   body.build-studio #wb-tools-dialog .wb-tool-grid button {
     min-height: 64px;
   }
+}
+
+/* laptop width beside the shell rail: the search shrinks to its icon and the check note to an ellipsis,
+   so the deck name stays readable and the mode switch never covers the status */
+@media (min-width: 901px) and (max-width: 1560px) {
+  body.build-studio #quick-add-open.top-search { min-width: 34px; flex: none; }
+  body.build-studio #quick-add-open .top-search-text { display: none; }
+  body.build-studio .top-status { flex: 0 1 auto; overflow: hidden; }
+  body.build-studio .top-status #check-pill { min-width: 0; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body.build-studio #top #deck-select { min-width: 150px; }
+  body.build-studio #top #branch-select { min-width: 74px; }
 }

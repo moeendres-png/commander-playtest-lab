@@ -996,3 +996,5 @@ table.cmd-matrix td.hot{border:2px solid var(--lethal);font-weight:800}
   .play-live-nav button{min-height:26px;padding:1px var(--sp-2);font-size:var(--fs-xs);white-space:nowrap}
   #human-decision:focus-visible{outline-offset:-2px}
 }
+/* beside the shell rail a seat is too narrow for the six mana chips: they take their own row under the plate */
+@media (max-width:1900px){.seat-plate:has(.mana-pool-pips){flex-wrap:wrap}.seat-plate:has(.mana-pool-pips) .seat-label{flex:1 1 0}.seat-plate:has(.mana-pool-pips) .plate-spacer{display:none}.seat-plate .mana-pool-pips{order:9;flex:1 0 100%;flex-wrap:nowrap}}

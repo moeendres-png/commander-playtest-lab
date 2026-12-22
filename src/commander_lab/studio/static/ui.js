@@ -248,7 +248,7 @@ const StudioUI = (() => {
   const texts = () => (pageIsEnglish() && !legacySimulatePane() ? ENGLISH_TEXTS : GERMAN_TEXTS);
 
   const workspacePageEnglish = () => pageIsEnglish() && typeof location !== "undefined" &&
-    /^(?:|index\.html|tierliste\.html|decks\.html|daten\.html)$/.test(String(location.pathname || "").split("/").pop());
+    /^(?:|tisch\.html|index\.html|tierliste\.html|decks\.html|daten\.html)$/.test(String(location.pathname || "").split("/").pop());
   const workspaceEnglish = () => workspacePageEnglish() && !legacySimulatePane();
   const workspaceText = (english, german) => workspaceEnglish() ? english : german;
   const unknownValue = () => workspaceText("unknown", "unbekannt");
@@ -523,6 +523,10 @@ const StudioUI = (() => {
     const bar = document.getElementById("brand");
     if (bar && typeof StudioCommander !== "undefined" && !document.getElementById("commander-badge")) {
       const badge = el("span", { id: "commander-badge", class: "commander-badge", title: StudioCommander.current }, StudioCommander.shortName(StudioCommander.current));
+      const portrait = el("img", { alt: "", referrerpolicy: "no-referrer", src: `/img/by-name?name=${encodeURIComponent(StudioCommander.current)}` });
+      const face = el("span", { class: "commander-face", "aria-hidden": "true" }, portrait);
+      portrait.addEventListener("error", () => { portrait.hidden = true; });
+      badge.prepend(face);
       const select = document.getElementById("commander-select");
       const status = bar.querySelector(".shell-status-wrap");
       if (select && select.closest("label")) select.closest("label").before(badge); else if (status) status.after(badge); else bar.append(badge);
