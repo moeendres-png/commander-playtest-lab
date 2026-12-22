@@ -2991,7 +2991,7 @@ def parallel_window_player(
     )
 
 
-def format_comparison(result: PairedComparison) -> str:
+def format_comparison(result: PairedComparison, *, purpose: object = None) -> str:
     """Compact text view: the question, the answer, the counts and the provenance."""
     question = result["question"]
     lines = [
@@ -3028,7 +3028,7 @@ def format_comparison(result: PairedComparison) -> str:
             f"{ci95_text}{decision_ci_text}  (discordant {result['variant_only_wins']} : "
             f"{result['baseline_only_wins']}, descriptive pair sign test p {result['sign_test_p_value']})"
         )
-    aid = decision_aid(result)
+    aid = decision_aid(result, purpose=purpose)
     lines.append(
         f"decision aid: chance variant better {aid['chance_variant_better']}, expected loss if "
         f"adopted {aid['expected_loss_adopt_pp']} pp, if kept {aid['expected_loss_keep_pp']} pp "

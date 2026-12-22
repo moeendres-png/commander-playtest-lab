@@ -301,6 +301,7 @@ function renderDecisionAid(h, aid) {
       h("p", { class: "note" }, `Unbekannt: ${aid.reason || "Grund nicht vermerkt"}.`));
   }
   const pp = (value) => `${StudioUI.num(value, 2)} pp`;
+  const ppSigned = (value) => `${Number(value) >= 0 ? "+" : ""}${StudioUI.num(value, 2)} pp`;
   const cell = (label, value) => h("div", {}, h("span", { class: "muted" }, `${label}: `), h("b", {}, value));
   return h("div", { class: "sim-box", id: "paired-decision-aid" }, head,
     h("p", {}, aid.reading_text),
@@ -308,7 +309,7 @@ function renderDecisionAid(h, aid) {
       cell("Chance, dass die Variante besser ist", fmtRatePct(aid.chance_variant_better)),
       cell("Mittlerer Verlust beim Übernehmen", pp(aid.expected_loss_adopt_pp)),
       cell("Mittlerer Verlust beim Behalten", pp(aid.expected_loss_keep_pp)),
-      cell("95 %-Intervall schließt aus", `unter ${fmtPp(aid.ruled_out_below_pp)} und über ${fmtPp(aid.ruled_out_above_pp)}`),
+      cell("95 %-Intervall schließt aus", `unter ${ppSigned(aid.ruled_out_below_pp)} und über ${ppSigned(aid.ruled_out_above_pp)}`),
       cell("Grundlage", `${StudioUI.num(aid.pairs, 0)} Paare, ${StudioUI.num(aid.seeds, 0)} Seeds`)),
     h("p", { class: "note note-compact" }, `${aid.model_text} Kein Serienentscheid.`));
 }

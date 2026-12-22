@@ -1649,7 +1649,7 @@ def test_a_futility_stop_keeps_its_identity_only_as_the_plan_allows(tmp_path: Pa
             "result": {
                 **final,
                 "pairs": [
-                    {**p, "seed": (None, "seed-1", True)[i % 3]}
+                    {**p, "seed": (10, 11, 12, 13, True, False)[i % 6]}
                     for i, p in enumerate(final["pairs"])
                 ],
             }

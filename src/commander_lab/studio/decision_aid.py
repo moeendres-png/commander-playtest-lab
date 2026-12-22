@@ -72,6 +72,7 @@ def _pairs(result: Mapping[str, object]) -> list[tuple[int, float]] | None:
             or isinstance(difference, bool)
             or not isinstance(difference, int | float)
             or not math.isfinite(difference)
+            or not (-1.0 <= difference <= 1.0)
         ):
             return None  # one unreadable pair makes the whole figure unknown
         pairs.append((seed, float(difference)))
@@ -95,13 +96,21 @@ def decision_aid(
     if seeds < MIN_SEEDS:
         return _unknown(f"nur {seeds} Seeds, nötig sind {MIN_SEEDS}")
     interval, _, error = cluster_difference_stats(pairs)
-    if interval is None or error is None or not math.isfinite(error) or error <= 0.0:
+    if (
+        interval is None
+        or error is None
+        or not math.isfinite(error)
+        or error <= 0.0
+        or error >= 1e150
+    ):
         return _unknown("keine Streuung zwischen den Seeds: Unsicherheit unbekannt")
     mean = 100.0 * sum(difference for _, difference in pairs) / len(pairs)
     variance = (100.0 * error) ** 2
     shrink = PRIOR_SD_PP**2 / (PRIOR_SD_PP**2 + variance)
     expected = shrink * mean
     spread = math.sqrt(shrink * variance)
+    if not (math.isfinite(variance) and math.isfinite(spread)) or spread <= 0.0:
+        return _unknown("keine Streuung zwischen den Seeds: Unsicherheit unbekannt")
     normal = NormalDist()
     ratio = expected / spread
     # E[max(d, 0)] and E[max(-d, 0)] of d ~ N(expected, spread)
@@ -127,13 +136,13 @@ def decision_aid(
         "reason": None,
         "reading": reading,
         "reading_text": READINGS[reading],
-        "chance_variant_better": round(normal.cdf(ratio), 4),
+        "chance_variant_better": round(normal.cdf(ratio), 4) + 0.0,
         "expected_loss_adopt_pp": loss,
         "expected_loss_keep_pp": gain,
-        "observed_difference_pp": round(mean, 2),
-        "expected_difference_pp": round(expected, 2),
-        "ruled_out_above_pp": round(100.0 * interval.high, 2),
-        "ruled_out_below_pp": round(100.0 * interval.low, 2),
+        "observed_difference_pp": round(mean, 2) + 0.0,
+        "expected_difference_pp": round(expected, 2) + 0.0,
+        "ruled_out_above_pp": round(100.0 * interval.high, 2) + 0.0,
+        "ruled_out_below_pp": round(100.0 * interval.low, 2) + 0.0,
         "pairs": len(pairs),
         "seeds": seeds,
         "tolerance_pp": TOLERANCE_PP,

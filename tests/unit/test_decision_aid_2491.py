@@ -122,6 +122,9 @@ def test_page_shows_the_figures_with_the_model_and_the_reason_when_unknown() -> 
     assert isinstance(shown, list)
     assert str(known["reading_text"]) in shown[0] and "Annahme vor der Serie" in shown[0]
     assert "Kein Serienentscheid" in shown[0] and "250 Seeds" in shown[0]
+    import re
+
+    assert re.search(r"unter [+-]?\d+,\d{2} pp und über [+-]?\d+,\d{2} pp", shown[0])
     assert shown[1].endswith("Unbekannt: keine auswertbaren Paare.")
     assert shown[2] is None
 
@@ -147,7 +150,7 @@ def test_extreme_ratios_stay_finite_non_negative_and_symmetric(
     assert pos["expected_loss_keep_pp"] == neg["expected_loss_adopt_pp"]
 
 
-@pytest.mark.parametrize("bad_error", [None, 0.0, -0.1, float("nan"), float("inf")])
+@pytest.mark.parametrize("bad_error", [None, 0.0, -0.1, float("nan"), float("inf"), 1e-200, 1e155])
 def test_non_finite_or_non_positive_error_is_unknown(
     monkeypatch: pytest.MonkeyPatch, bad_error: float | None
 ) -> None:
@@ -158,6 +161,32 @@ def test_non_finite_or_non_positive_error_is_unknown(
     )
     aid = decision_aid(_result(_spread(10, 5, 40)))
     assert aid["available"] is False and "Streuung" in str(aid["reason"])
+
+
+def test_out_of_range_difference_is_unknown() -> None:
+    aid = decision_aid(_result([*_spread(10, 5, 40), 1.5]))
+    assert aid["available"] is False and "keine auswertbaren Paare" in str(aid["reason"])
+
+
+def test_tiny_negative_values_never_emit_negative_zero(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        decision_aid_module,
+        "cluster_difference_stats",
+        lambda _pairs: (DifferenceInterval(low=-1e-5, high=-1e-5), 0.0, 0.01),
+    )
+    aid = decision_aid(_result([-1e-5] * 40))
+    assert aid["available"] is True
+    for key in (
+        "chance_variant_better",
+        "expected_loss_adopt_pp",
+        "expected_loss_keep_pp",
+        "observed_difference_pp",
+        "expected_difference_pp",
+        "ruled_out_above_pp",
+        "ruled_out_below_pp",
+    ):
+        value = aid[key]
+        assert isinstance(value, float) and math.copysign(1.0, value) == 1.0
 
 
 def test_live_payload_includes_decision_aid_only_when_completed(tmp_path: Path) -> None:
