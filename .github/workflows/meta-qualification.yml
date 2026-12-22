@@ -70,7 +70,7 @@ concurrency:
 
 env:
   PYTHONHASHSEED: "0"
-  XMAGE_COMMIT: a321e213c9bec166544153675ec720fcb0fa5b94
+  XMAGE_COMMIT: a1440b80827a9b14de743eba9e5537693a0ece15
 
 jobs:
   mutation-detection:
