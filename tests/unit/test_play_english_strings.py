@@ -589,11 +589,11 @@ def test_shell_header_is_english_only_on_english_pages() -> None:
     for select in ("none", ""):
         header = json.loads(_run_node_file("studio_shell_harness.js", "en", select))
         texts = _display_texts(header)
-        # 17 display texts without the commander select, 19 with it
-        assert len(texts) == (17 if select == "none" else 19), texts
+        # 18 display texts without the commander select, 20 with it
+        assert len(texts) == (18 if select == "none" else 20), texts
         for text in texts:
             assert not _german_markers(text), text
-        assert "Areas" in texts and "Build" in texts and "Games" in texts
+        assert "Areas" in texts and "Build" in texts and "Play" in texts and "Simulate" in texts
         german = json.loads(
             (
                 FIXTURES

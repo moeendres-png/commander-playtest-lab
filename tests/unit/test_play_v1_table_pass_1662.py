@@ -312,7 +312,9 @@ def test_partie_ui_table_memory_own_opponents_rematch_and_shortcuts() -> None:
     ):
         assert req_id in html, req_id
     assert "etwa 20 Sekunden" not in js
-    assert "The engine is starting (measured about 6\u201310 seconds)." in js
+    assert "The engine starts, usually within 10 seconds." in (STATIC / "spielen.js").read_text(
+        encoding="utf-8"
+    )
 
     out = _node(
         r"""
@@ -450,91 +452,40 @@ const page = make(document, window, window.location, { replaceState() {} }, fetc
   await page.start();
   assert.strictEqual(registry['rematch-btn'].hidden, true, 'rematch hidden before any saved table');
 
-  await page.newGame();
-  const box = registry['modal-box'];
-  const oppSelects = box.querySelectorAll('.opp-deck');
-  assert.ok(oppSelects.length >= 1);
-  const groupLabels = oppSelects[0].children.filter((c) => c.tagName === 'OPTGROUP').map((g) => g.attrs.label || g.label);
-  assert.deepStrictEqual(groupLabels, ['Precons', 'Own deck revisions']);
-  const ownOptValues = oppSelects[0].children.find((g) => (g.attrs.label || g.label) === 'Own deck revisions').children.map((o) => o.value);
-  assert.deepStrictEqual(ownOptValues, ['rev@a/main/1', 'rev@b/main/1']);
+  // A new table is put together in the lobby. The hand-off keeps the revision asked for, an empty one
+  // too: the lobby then asks for a deck (startDeck in tests/js/round_pages.test.mjs).
+  page.newGame();
+  assert.strictEqual(window.location.href, 'spielen.html');
+  page.newGame('rev@b/main/1');
+  assert.strictEqual(window.location.href, 'spielen.html?revision=rev%40b%2Fmain%2F1');
+  page.newGame('');
+  assert.strictEqual(window.location.href, 'spielen.html?revision=');
 
-  const countSel = box.all().filter((n) => n.tagName === 'SELECT').find((s) => s.children.some((o) => /players$/.test(o.textContent)));
-  countSel.value = '2';
-  for (const fn of countSel.listeners.change) fn({});
-  const humanCb = box.all().find((n) => n.tagName === 'INPUT' && n.attrs.type === 'checkbox');
-  humanCb.checked = true;
-  for (const fn of humanCb.listeners.change) fn({});
-  const twoOpps = box.querySelectorAll('.opp-deck');
-  assert.strictEqual(twoOpps.length, 2);
-  twoOpps[0].value = 'rev@b/main/1';
-  twoOpps[1].value = 'precon/2';
-  const oppStyleSelects = box.querySelectorAll('.opp-style');
-  oppStyleSelects[0].value = '0.25';
-  oppStyleSelects[1].value = '1.0';
-
-  const startBtn = box.all().find((n) => n.tagName === 'BUTTON' && n.textContent === 'Start game');
-  for (const fn of startBtn.listeners.click) await fn({});
-
-  assert.strictEqual(posted.length, 1);
-  assert.deepStrictEqual(posted[0].opponent_ids, ['rev@b/main/1', 'precon/2']);
-  const saved = JSON.parse(localStorage.getItem('studio.play.lastTable'));
-  assert.strictEqual(saved.revision_id, 'rev@a/main/1');
-  assert.strictEqual(saved.human, true);
-  assert.strictEqual(saved.count, 2);
-  assert.deepStrictEqual(saved.opponents, ['rev@b/main/1', 'precon/2']);
-  assert.deepStrictEqual(saved.oppStyles, [0.25, 1]);
+  localStorage.setItem('studio.play.lastTable', JSON.stringify({ revision_id: 'rev@a/main/1', human: true, count: 2, opponents: ['rev@b/main/1', 'precon/2'], ownStyle: 0.5, oppStyles: [0.25, 1] }));
+  page.syncRematchButton();
   assert.strictEqual(registry['rematch-btn'].hidden, false, 'rematch shown after saved table');
-
-  // Reopen newGame(): restores saved table
-  await page.newGame();
-  const restoredCount = box.all().filter((n) => n.tagName === 'SELECT').find((s) => s.children.some((o) => /players$/.test(o.textContent)));
-  assert.strictEqual(restoredCount.value, '2');
-  const restoredHuman = box.all().find((n) => n.tagName === 'INPUT' && n.attrs.type === 'checkbox');
-  assert.strictEqual(restoredHuman.checked, true);
-  assert.deepStrictEqual(box.querySelectorAll('.opp-deck').map((e) => e.value), ['rev@b/main/1', 'precon/2']);
-  assert.deepStrictEqual(box.querySelectorAll('.opp-style').map((e) => e.value), ['0.25', '1.0']);
-
-  // wantedRevision overrides Seat 1 only
-  await page.newGame('rev@b/main/1');
-  const seat1Sel = box.all().filter((n) => n.tagName === 'SELECT').find((s) => s.children.some((o) => o.value === 'rev@a/main/1') && !s.classList.contains('opp-deck'));
-  assert.strictEqual(seat1Sel.value, 'rev@b/main/1');
-  assert.strictEqual(box.all().find(n => n.textContent === 'Start game').disabled, false);
-
-  // A stale or explicitly empty BUILD hand-off must not silently launch another deck.
-  for (const requested of ['rev@removed/main/1', '']) {
-    await page.newGame(requested);
-    const own = box.all().find(n => n.tagName === 'SELECT');
-    const go = box.all().find(n => n.textContent === 'Start game');
-    const warn = box.all().find(n => n.tagName === 'P' && n.textContent.includes('Please choose a deck'));
-    assert.strictEqual(own.value, '');
-    assert.strictEqual(go.disabled, true);
-    assert.ok(warn && !warn.hidden);
-    for (const fn of go.listeners.click) await fn({});
-    assert.strictEqual(posted.length, 1);
-    own.value = 'rev@a/main/1';
-    for (const fn of own.listeners.change) fn({});
-    assert.strictEqual(go.disabled, false);
-    assert.strictEqual(warn.hidden, true);
-  }
-  await page.newGame(null);
-  assert.strictEqual(box.all().find(n => n.tagName === 'SELECT').value, 'rev@a/main/1');
-  assert.strictEqual(box.all().find(n => n.textContent === 'Start game').disabled, false);
-  registry['modal'].hidden = true;
 
   // Rematch starts immediately with saved table and a seed
   for (const fn of registry['rematch-btn'].listeners.click) await fn({});
-  assert.strictEqual(posted.length, 2);
-  assert.strictEqual(posted[1].revision_id, 'rev@a/main/1');
-  assert.deepStrictEqual(posted[1].opponent_ids, ['rev@b/main/1', 'precon/2']);
-  assert.deepStrictEqual(posted[1].human_seats, [0]);
+  assert.strictEqual(posted.length, 1);
+  assert.strictEqual(posted[0].revision_id, 'rev@a/main/1');
+  assert.deepStrictEqual(posted[0].opponent_ids, ['rev@b/main/1', 'precon/2']);
+  assert.deepStrictEqual(posted[0].human_seats, [0]);
+  assert.strictEqual(posted[0].decision_timeout_seconds, 0, 'a person has no time limit');
+  assert.deepStrictEqual(posted[0].seat_styles, [0.5, 0.25, 1]);
 
-  // If engine is not ready, rematch opens the dialog
+  // If the engine is not ready or a deck of the table is gone, rematch goes to the lobby and starts nothing
   TABLE.engine.ready = false;
+  window.location.href = '';
   await page.rematchLastTable();
-  assert.strictEqual(registry['modal'].hidden, false);
-  registry['modal'].hidden = true;
+  assert.strictEqual(window.location.href, 'spielen.html');
   TABLE.engine.ready = true;
+  const gone = TABLE.opponents.pop(), second = TABLE.opponents.pop();
+  window.location.href = '';
+  await page.rematchLastTable();
+  assert.strictEqual(window.location.href, 'spielen.html');
+  assert.strictEqual(posted.length, 1);
+  TABLE.opponents.push(second, gone);
 
   // Live keyboard shortcuts: Enter, Shift+Enter, Space
   const keyHandler = docListeners.keydown[docListeners.keydown.length - 1];

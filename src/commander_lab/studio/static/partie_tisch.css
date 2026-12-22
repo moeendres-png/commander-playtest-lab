@@ -101,15 +101,19 @@
   #table.seats-5:not(.focus-mode,.duel) .seat.home{grid-column:span 2}
   #table>.banner{grid-column:1/-1}
   #table:has(>.banner):not(.focus-mode,.duel){grid-template-rows:auto minmax(0,1fr) minmax(0,1fr)!important}
-  #table:not(.focus-mode,.duel) .seat{min-height:0;overflow:clip}
+  #table:is(.seats-2,.seats-3,.seats-4,.seats-5,.seats-6) .seat{min-height:0;overflow:clip}
   #table:not(.focus-mode,.duel) .seat.plaque{align-self:start}
-  #table:not(.focus-mode,.duel) .seat-plate{flex-shrink:0}
-  #table:not(.focus-mode,.duel) .seat-plate>.pill{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
-  #table:not(.focus-mode,.duel) .seat-well{display:flex;flex:1 1 0;flex-direction:column;gap:var(--sp-1);min-height:0;min-width:0;padding:var(--sp-1) 0;overflow:hidden auto;overflow-anchor:none;overscroll-behavior-y:contain;scrollbar-width:thin;border:0;background:none}
-  #table:not(.focus-mode,.duel) .seat-well:focus-visible{outline-offset:-2px}
-  #table:not(.focus-mode,.duel) .seat-well .perm-line{flex:0 0 auto;align-items:flex-start;min-height:0}
-  #table:not(.focus-mode,.duel) .seat-well .perm-row{flex-wrap:wrap;align-content:flex-start;height:auto;overflow:visible}
-  #table:not(.focus-mode,.duel) .seat-well .perm-line.lands{margin-top:auto}
+  #table:is(.seats-2,.seats-3,.seats-4,.seats-5,.seats-6) .seat-plate{flex-shrink:0}
+  #table:is(.seats-2,.seats-3,.seats-4,.seats-5,.seats-6) .seat-plate>.pill{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  #table:is(.seats-2,.seats-3,.seats-4,.seats-5,.seats-6) .seat-well{display:flex;flex:1 1 0;flex-direction:column;gap:var(--sp-1);min-height:0;min-width:0;padding:var(--sp-1) 0;overflow:hidden auto;overflow-anchor:none;overscroll-behavior-y:contain;scrollbar-width:thin;border:0;background:none}
+  #table:is(.seats-2,.seats-3,.seats-4,.seats-5,.seats-6) .seat-well:focus-visible{outline-offset:-2px}
+  #table:is(.seats-2,.seats-3,.seats-4,.seats-5,.seats-6) .seat-well .perm-line{flex:0 0 auto;align-items:flex-start;min-height:0}
+  #table:is(.seats-2,.seats-3,.seats-4,.seats-5,.seats-6) .seat-well .perm-row{flex-wrap:wrap;align-content:flex-start;height:auto;overflow:visible}
+  #table:is(.seats-2,.seats-3,.seats-4,.seats-5,.seats-6) .seat-well .perm-line.lands{margin-top:auto}
+  /* one seat enlarged, or the last two: the enlarged seats get the height, the others stay readable above */
+  #table.focus-mode{--local-seat-scroll:1;grid-template-rows:minmax(150px,1fr) minmax(0,2fr);align-content:stretch;overflow:clip}
+  #table.focus-mode .seat.focused{order:9;grid-row:2;grid-column:1/-1}
+  #table.duel:not(.focus-mode){--local-seat-scroll:1;overflow:clip;align-content:stretch}
   #table:is(.seats-2,.seats-3,.seats-4){--card-w-own:84px;--card-h-own:104px;--card-w-opp:66px;--card-h-opp:82px}
   .zone-stats{height:auto;border-radius:10px;padding:var(--sp-1) var(--sp-2);width:auto;min-width:86px}
   .hand-dock-head{position:absolute;right:var(--sp-3);bottom:var(--sp-3);z-index:2;flex-direction:column;align-items:flex-end;gap:var(--sp-1);pointer-events:none}
@@ -174,6 +178,7 @@
   #table.seats-5:not(.focus-mode,.duel){grid-template-columns:repeat(4,min(78%,420px))}
   #table.seats-6:not(.focus-mode,.duel){grid-template-columns:repeat(5,min(78%,420px))}
   #table:not(.focus-mode,.duel) .seat{grid-row:1;min-width:0;min-height:168px;scroll-snap-align:center}
+  #table:not(.focus-mode,.duel) .seat-plate>*{scroll-margin-inline:140px}
   #table:not(.focus-mode,.duel) .seat.home{grid-row:2;grid-column:1/-1;position:sticky;left:0;width:calc(100vw - 2 * var(--sp-2));box-sizing:border-box;min-height:200px;scroll-snap-align:none}
   #table>.banner{grid-row:3;grid-column:1/-1;position:sticky;left:0;width:calc(100vw - 2 * var(--sp-2));box-sizing:border-box}
   .seat-plate,.seat-plate:has(.mana-pool-pips){flex-wrap:nowrap}
@@ -218,6 +223,7 @@
   body:has(>#game){height:auto;overflow:visible}
   #game{flex:none;overflow:visible}
 }
+#table.focus-mode .seat.focused{overflow:clip}
 .seat .zone-stats{z-index:2;opacity:1}
 
 /* ---- the end of a game: the winner's art across the page, the way back to the table on top ---- */

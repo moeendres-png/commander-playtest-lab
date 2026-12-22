@@ -245,8 +245,8 @@ async function staleAndDisconnected(page, server) {
     : route.continue());
   await loc(page, "toast").filter({ hasText: "The game no longer exists (deleted)." }).waitFor();
   assert.equal(await loc(page, "play-live-command").isVisible(), false, "do not show a live question after deletion");
-  assert.equal(await active(loc(page, "game-select")), true,
-    "deletion retires jump focus to the game list, not <body>");
+  assert.equal(await active(loc(page, "game-menu-btn")), true,
+    "deletion retires jump focus to the menu with the game list, not <body>");
   assert.equal(server.posts.length, 1, "deletion sends no answer");
 }
 

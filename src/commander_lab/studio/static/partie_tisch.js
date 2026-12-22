@@ -22,4 +22,6 @@
     event.preventDefault(); event.stopImmediatePropagation();
     show(false, { focus: true });
   }, true);
+  // a card is all picture now: the browser's own picture drag would cancel the drag of the card
+  document.addEventListener("dragstart", (event) => { if (event.target.tagName === "IMG") event.preventDefault(); });
 })();

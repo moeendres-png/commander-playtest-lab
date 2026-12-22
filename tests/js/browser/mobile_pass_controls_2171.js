@@ -30,23 +30,31 @@ async function hitPoint(button) {
 }
 
 async function exercise(page, server, seats, width) {
-  const bar = page.locator("#board-bar");
-  const boardPass = bar.locator("button.hold-confirm-btn");
+  // the pass action of the open question: one big button, and no second bar that says the same
+  const bar = page.locator("#decision-bar");
+  const boardPass = bar.locator("button.decision-primary-btn");
   await boardPass.waitFor();
+  assert.equal(await page.locator("#board-bar").isVisible(), false);
   const barText = await bar.textContent();
-  await page.locator("#hold-confirm-toggle").focus();
-  for (const id of passIDs) {
-    await page.keyboard.press("Tab");
+  // the protection against a hasty pass is a setting of the menu
+  await page.locator("#game-menu-btn").click();
+  assert.equal(await page.locator("#hold-confirm-toggle").isChecked(), true);
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("#game-menu").isVisible(), false);
+  await page.locator("#pass-once").focus();
+  for (const [index, id] of passIDs.entries()) {
+    if (index) await page.keyboard.press("Tab");
     assert.equal(await focusId(page), id, "native forward Tab keeps all three controls in source order");
   }
   await page.keyboard.press("Shift+Tab");
   assert.equal(await focusId(page), "pass-continue");
 
   if (width <= 1000) {
-    // Scroll as a player would, while leaving the passing row within the window.
-    await page.mouse.move(8, 92);
+    // Scroll as a player would: only the table moves, hand and actions stay where they are.
+    const middle = await page.locator("#game").boundingBox();
+    await page.mouse.move(middle.x + middle.width - 6, middle.y + middle.height - 6);
     await page.mouse.wheel(0, 120);
-    await page.waitForFunction(() => window.scrollY > 0);
+    await page.waitForFunction(() => document.getElementById("game").scrollTop > 0);
   }
   if (width === 390 && process.env.PLAY_2171_SCREENS) {
     await page.screenshot({ type: "jpeg", quality: 72,
@@ -54,7 +62,7 @@ async function exercise(page, server, seats, width) {
   }
 
   assert.equal((await hitPoint(boardPass)).target, await boardPass.evaluate(el => el.id),
-    "preserve an unobstructed center on the board bar's own action");
+    "preserve an unobstructed center on the primary action");
 
   await page.evaluate(() => {
     window.passInputs = [];
@@ -67,7 +75,7 @@ async function exercise(page, server, seats, width) {
   for (const id of passIDs) {
     const button = page.locator(`#${id}`);
     const center = await hitPoint(button);
-    assert.equal(center.target, id, `${id} at ${seats} seats and ${width}px must not hit the board bar`);
+    assert.equal(center.target, id, `${id} at ${seats} seats and ${width}px must not be covered`);
     await page.mouse.click(center.x, center.y);
     assert.equal(await page.evaluate(() => window.scrollY), center.scroll, "pointer click must not jump the page");
     expectedInputs.push(["mouse", id]);
@@ -83,20 +91,18 @@ async function exercise(page, server, seats, width) {
   assert.equal(await bar.textContent(), barText);
   const layout = await page.evaluate(() => {
     const rect = id => document.getElementById(id).getBoundingClientRect();
-    const controls = rect("controls"), board = rect("board-bar"), group = rect("pass-element");
+    const controls = rect("controls"), primary = rect("decision-bar"), group = rect("pass-element");
     return { docWidth: document.documentElement.scrollWidth, controlsHeight: Math.round(controls.height),
-      groupFits: group.bottom <= controls.bottom + 1, nonOverlapping: board.top >= group.bottom - 1,
-      wrap: getComputedStyle(document.getElementById("controls")).flexWrap,
-      boardPosition: getComputedStyle(document.getElementById("board-bar")).position };
+      groupFits: group.bottom <= controls.bottom + 1, nonOverlapping: primary.bottom <= group.top + 1,
+      inWindow: scrollY === 0 && group.bottom <= innerHeight + 1 };
   });
   assert.equal(layout.docWidth, width);
   assert.equal(layout.groupFits && layout.nonOverlapping, true);
-  assert.equal(layout.wrap, width > 1360 ? "nowrap" : "wrap");
-  assert.equal(layout.boardPosition, "static");
+  assert.equal(layout.inWindow, true, "hand and actions are always on the screen");
 
   if (width === 390) {
     server.advance();
-    await boardPass.waitFor({ state: "detached" });
+    await page.waitForFunction(() => state.pendingDecision?.decision_id === "uncontested-priority");
     const pass = page.locator("#pass-once");
     const ack = page.waitForResponse(r => r.url().endsWith("/decision") && r.request().method() === "POST");
     if (seats === 5) {

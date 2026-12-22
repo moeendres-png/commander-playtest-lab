@@ -29,13 +29,16 @@ const StudioPlayLobby = (() => {
     if (range !== "ALL") body.range_of_influence = range;
     return body;
   }
-  const pure = { isSeries, outcome, shelves, startBody };
-  if (typeof document === "undefined" || !document.getElementById("played")) return pure;
+  // The released table sizes; the server holds both locks, a guard test keeps these two numbers equal to
+  // them: with a person at the table the PLAY lock counts, without one the SIMULATE lock (at most six here).
+  const SEATS_PLAY = 6, SEATS_AI = 6;
+  const pure = { isSeries, outcome, shelves, startBody, SEATS_PLAY, SEATS_AI };
+  if (typeof document === "undefined" || typeof StudioUI === "undefined" || !document.getElementById("played")) return pure;
 
   // ---------- page ----------
   const $ = (id) => document.getElementById(id);
   const { el, num, api, workspaceText: t } = StudioUI;
-  const MIN = 2, MAX = 6; // the released table sizes of a game; the server holds the lock
+  const MIN = 2, max = () => (human ? SEATS_PLAY : SEATS_AI);
   const LAST_TABLE = "studio.play.lastTable", PACE = "studio.play.pace";
   const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch (error) { return null; } };
   const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (error) { /* private mode: no memory */ } };
@@ -48,11 +51,11 @@ const StudioPlayLobby = (() => {
   function setMode(value) {
     human = value;
     for (const button of $("mode").children) button.setAttribute("aria-pressed", String((button.dataset.mode === "human") === human));
-    $("pace-label").hidden = !human;
+    $("pace-label").hidden = !human; $("no-limit").hidden = !human;
     if (seatsApi) seatsApi.draw();
   }
   function drawStart(round = seatsApi && seatsApi.round) {
-    if (round) $("size-note").hidden = round.opponents.length + 1 < MAX;
+    if (round) $("size-note").hidden = round.opponents.length + 1 < 6;
     const problem = !engine || !engine.ready ? t("The engine is not ready.", "Die Engine ist nicht bereit.") : seatsApi ? seatsApi.problem() : "";
     startButton.disabled = busy || Boolean(problem);
     startButton.textContent = busy ? t("Shuffling …", "Es wird gemischt …") : human ? t("Play", "Los geht’s") : t("Watch", "Zuschauen");
@@ -149,11 +152,11 @@ const StudioPlayLobby = (() => {
     }
     engine = table.engine;
     const known = new Set([...(table.opponents || []).map((deck) => deck.deck_id), ...StudioRound.ownDecks(table).map((deck) => deck.id)]);
-    const own = StudioRound.startDeck(table, new URLSearchParams(location.search).get("revision"), saved);
-    let opponents = StudioRound.fromSaved(saved, known, { min: MIN, max: MAX }).filter((entry) => entry.id !== own.id);
+    const own = StudioRound.startDeck(table, new URLSearchParams(location.search).get("revision"), saved, StudioCommander.current);
+    let opponents = StudioRound.fromSaved(saved, known, { min: MIN, max: max() }).filter((entry) => entry.id !== own.id);
     if (!opponents.length) opponents = StudioRound.fillUp([], 3, StudioRound.shuffled((table.opponents || []).map((deck) => deck.deck_id)));
     seatsApi = StudioRound.mount($("round"), {
-      table, min: MIN, max: MAX, own: own.id, ownStyle: saved && saved.ownStyle, opponents, styles: true, variants: true, human: () => human,
+      table, min: MIN, max, own: own.id, ownStyle: saved && saved.ownStyle, opponents, styles: true, variants: true, human: () => human,
       center: [startButton, startNote], change: drawStart,
     });
     drawStart();

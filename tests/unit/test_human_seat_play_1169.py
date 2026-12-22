@@ -921,7 +921,8 @@ def test_partie_ui_covers_human_seat_controls_without_client_rules() -> None:
     assert ".legal-target" in css_text
     assert ".human-decision" in css_text
 
-    assert "Play seat 1 yourself (human)" in js_text
+    # the seat is chosen in the lobby, where a new table is put together
+    assert 'data-mode="human"' in (STATIC / "spielen.html").read_text(encoding="utf-8")
     assert "BRIDGE_AHEAD_OF_QUALIFICATION" in js_text
     assert "/api/play/" in js_text
     assert "/decision" in js_text

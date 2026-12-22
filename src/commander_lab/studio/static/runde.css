@@ -116,7 +116,7 @@ a.cell:hover{border-color:var(--brand)}
 .interval{position:relative;height:16px;border-radius:8px;background:var(--ink-0);margin:var(--sp-5) 0 var(--sp-5)}
 .interval-band{position:absolute;top:0;bottom:0;left:var(--from);width:var(--wide);border-radius:8px;background:color-mix(in srgb,var(--accent) 55%,transparent)}
 .interval-dot{position:absolute;top:-4px;left:var(--at);width:24px;height:24px;translate:-50% 0;border-radius:50%;background:var(--brand);border:4px solid var(--panel)}
-.interval-even{position:absolute;top:-8px;bottom:-8px;left:var(--at);width:2px;background:var(--gold)}
+.interval-even{position:absolute;top:-8px;bottom:-8px;left:var(--at);width:2px;background:var(--brand)}
 .interval-scale{position:absolute;top:20px;font-size:var(--fs-xs);color:var(--muted)}
 .interval-scale.end{right:0}
 .seat-rows{list-style:none;margin:var(--sp-5) 0 0;padding:0;display:flex;flex-direction:column;gap:var(--sp-2)}

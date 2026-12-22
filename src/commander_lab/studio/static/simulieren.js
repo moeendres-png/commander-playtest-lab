@@ -52,13 +52,14 @@ const StudioSeries = (() => {
     const found = Object.entries(pods || {}).find(([, ids]) => ids.length === opponents.length && ids.every((id, index) => id === opponents[index]));
     return found ? found[0] : "custom";
   }
-  const pure = { gameClass, field, figures, podName, running };
-  if (typeof document === "undefined" || !document.getElementById("series-list")) return pure;
+  const SEATS = 8; // the released table size of a series; the server holds the lock (guard test)
+  const pure = { gameClass, field, figures, podName, running, SEATS };
+  if (typeof document === "undefined" || typeof StudioUI === "undefined" || !document.getElementById("series-list")) return pure;
 
   // ---------- page ----------
   const $ = (id) => document.getElementById(id);
   const { el, num, numFlex, api, fail, workspaceText: t } = StudioUI;
-  const MIN = 2, MAX = 8; // the released table sizes of a series; the server holds the lock
+  const MIN = 2, MAX = SEATS;
   const COUNTS = [5, 10, 20, 50, 100], LAST = "studio.simulate.lastTable";
   const read = () => { try { return JSON.parse(localStorage.getItem(LAST)); } catch (error) { return null; } };
   const saved = read();
@@ -226,7 +227,7 @@ const StudioSeries = (() => {
       return;
     }
     const table = state.table, query = new URLSearchParams(location.search), ids = (table.opponents || []).map((deck) => deck.deck_id);
-    const own = StudioRound.startDeck(table, query.get("revision"), saved);
+    const own = StudioRound.startDeck(table, query.get("revision"), saved, StudioCommander.current);
     let opponents = StudioRound.fromSaved(saved, new Set(ids), { min: MIN, max: MAX });
     if (!opponents.length) opponents = StudioRound.fillUp([], 3, [...((table.pods || {}).precon || []).filter((id) => ids.includes(id)), ...ids]);
     state.round = StudioRound.mount($("round"), { table, min: MIN, max: MAX, own: own.id, opponents, center: [startButton, countBox, startNote], change: drawStart });

@@ -2176,7 +2176,7 @@ function showCommanderMatrix(frame, opener, seat) {
     // A live update can replace the whole seat plate or remove the overflow chip.
     const sameGame = state.gameId === gameId;
     const plate = sameGame ? $("table").querySelector(`[data-seat="${seat}"] .seat-plate`) : null;
-    const candidates = [sameGame ? opener : null, plate?.querySelector(launcher), plate?.querySelector(".cmd-matrix-btn"), $("game-select")];
+    const candidates = [sameGame ? opener : null, plate?.querySelector(launcher), plate?.querySelector(".cmd-matrix-btn"), $("game-menu-btn")];
     for (const candidate of candidates) {
       if (!candidate?.isConnected) continue;
       candidate.focus();
@@ -3693,7 +3693,7 @@ function renderPlayLiveCommand() {
     // Retire focus from a jump that just vanished (stale frame, narrow
     // resize, deleted game) to a visible passive target, never to <body>.
     const target = visible ? context
-      : state.running && panel && !panel.hidden ? panel : $("game-select");
+      : state.running && panel && !panel.hidden ? panel : $("game-menu-btn");
     if (target) {
       if (target === panel) panel.tabIndex = -1;
       target.focus({ preventScroll: true });
@@ -4015,8 +4015,7 @@ function buildResultErrorCard(result) {
         gamesList: async () => {
           try {
             await listGames(state.gameId);
-            const s = $("game-select");
-            if (s) s.focus();
+            focusGameList();
           } catch (error) {
             toast(`Game list not reachable: ${formatPlayError(error)}`);
           }
@@ -5735,8 +5734,7 @@ function showConnectionLost(failures, detail) {
           onclick: async () => {
             try {
               await listGames(state.gameId);
-              const sel = $("game-select");
-              if (sel) sel.focus();
+              focusGameList();
             } catch (error) {
               toast(`Game list not reachable: ${formatPlayError(error)}`);
             }
@@ -6178,9 +6176,15 @@ async function rematchLastTable() {
   }
 }
 
+// The list of games sits in the menu of the page: open it when it is closed, then go to the list.
+function focusGameList() {
+  const list = $("game-select"), menu = $("game-menu");
+  if (menu && menu.hidden) $("game-menu-btn").click();
+  if (list) list.focus();
+}
 // A new table is put together in the lobby (spielen.html), the one place for it.
 function newGame(wantedRevision) {
-  location.href = wantedRevision ? `spielen.html?revision=${encodeURIComponent(wantedRevision)}` : "spielen.html";
+  location.href = typeof wantedRevision === "string" ? `spielen.html?revision=${encodeURIComponent(wantedRevision)}` : "spielen.html";
 }
 let activeConfirmResolve = null;
 let modalReturnFocus = null;

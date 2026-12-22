@@ -24,6 +24,10 @@ const StudioRound = (() => {
     }
     return seated;
   }
+  // One seat more or fewer, never outside the released sizes.
+  function resized(opponents, step, { min, max }, pool) { return fillUp(opponents, Math.max(min, Math.min(max, opponents.length + 1 + step)) - 1, pool); }
+  // A preset seats what exists and what the released size holds, in the order of the preset.
+  function presetSeats(ids, known, max) { return ids.filter((id) => known.has(id)).slice(0, max - 1).map((id) => ({ id, style: 0.5 })); }
   // What was played last, as far as it is still possible: unknown and doubled decks leave their seat.
   function fromSaved(saved, known, { min, max }) {
     if (!saved || !Array.isArray(saved.opponents)) return [];
@@ -45,8 +49,25 @@ const StudioRound = (() => {
     for (let i = copy.length - 1; i > 0; i -= 1) { const j = Math.floor(random() * (i + 1)); [copy[i], copy[j]] = [copy[j], copy[i]]; }
     return copy;
   }
-  const pure = { places, styleOf, fillUp, fromSaved, matches, shuffled, STYLES };
-  if (typeof document === "undefined") return pure;
+  // Every saved variant as one deck of its own; the newest state of each variant is what can be played.
+  function ownDecks(table) {
+    return (table.decks || []).flatMap((deck) => (deck.branches || []).map((branch) => ({
+      id: branch.revision_id, deck_id: deck.deck_id, name: `${deck.name} · ${branch.branch}`, commanders: deck.commanders || [], cards: branch.cards, own: true,
+    })));
+  }
+  // The variant a page starts with: the one asked for in the address, the last one played, else a full
+  // deck of the current commander. A deck asked for that is gone, or an empty request, is never replaced silently.
+  function startDeck(table, asked, saved, current) {
+    const owns = ownDecks(table);
+    if (asked !== null) return owns.some((deck) => deck.id === asked) ? { id: asked, missing: false } : { id: "", missing: true };
+    const mine = owns.filter((deck) => current.split(" + ").some((name) => deck.commanders.includes(name)));
+    const full = (list) => list.find((deck) => deck.cards === 100);
+    const last = saved && owns.find((deck) => deck.id === saved.revision_id);
+    const pick = (last && mine.includes(last) ? last : null) || full(mine) || last || mine[0] || full(owns) || owns[0];
+    return { id: pick ? pick.id : "", missing: false };
+  }
+  const pure = { places, styleOf, fillUp, resized, presetSeats, fromSaved, matches, shuffled, ownDecks, startDeck, STYLES };
+  if (typeof document === "undefined" || typeof StudioUI === "undefined") return pure;
 
   // ---------- a commander as a picture ----------
   const { el, num, workspaceText: t } = StudioUI;
@@ -60,18 +81,14 @@ const StudioRound = (() => {
     box.append(image);
     return box;
   }
-  // Every saved variant as one deck of its own; the newest state of each variant is what can be played.
-  function ownDecks(table) {
-    return (table.decks || []).flatMap((deck) => (deck.branches || []).map((branch) => ({
-      id: branch.revision_id, deck_id: deck.deck_id, name: `${deck.name} · ${branch.branch}`, commanders: deck.commanders || [], cards: branch.cards, own: true,
-    })));
-  }
   const STYLE_NAMES = { 0: t("aggressive", "aggressiv"), 0.25: t("pressing", "drängend"), 0.5: t("balanced", "ausgeglichen"), 0.75: t("defensive", "defensiv"), 1: t("controlling", "kontrollierend") };
 
-  // The table itself. options: table (the answer of /api/table), min, max, own (revision id), opponents,
+  // The table itself. options: table (the answer of /api/table), min, max (a number, or a function when it
+  // depends on the kind of game), own (revision id), opponents,
   // ownStyle, human() (seat 1 is a person), styles (each seat has a play style), variants (own variants
   // may sit as opponents), center (node in the middle of the table), change(round).
   function mount(root, options) {
+    const top = () => (typeof options.max === "function" ? options.max() : options.max);
     const owns = ownDecks(options.table), precons = options.table.opponents || [];
     const seatable = options.variants ? [...precons, ...owns] : precons;
     const byId = new Map([...owns, ...precons].map((deck) => [deck.deck_id && !deck.own ? deck.deck_id : deck.id, deck]));
@@ -86,8 +103,8 @@ const StudioRound = (() => {
     const size = el("output", { class: "round-size", "aria-live": "polite" });
     const presets = Object.entries(options.table.pods || {}).map(([name, ids]) => el("button", {
       type: "button", class: "ghost", onclick: () => {
-        const usable = ids.filter((id) => byId.has(id)).slice(0, options.max - 1);
-        if (usable.length + 1 >= options.min) { round.opponents = usable.map((id) => ({ id, style: 0.5 })); draw(); }
+        const seated = presetSeats(ids, byId, top());
+        if (seated.length + 1 >= options.min) { round.opponents = seated; draw(); }
       },
     }, { precon: t("Precon table", "Precon-Tisch"), mixed: t("Mixed table", "Gemischter Tisch"), optimized: t("Strong table", "Starker Tisch") }[name] || name));
     const tools = el("div", { class: "round-tools" },
@@ -97,8 +114,7 @@ const StudioRound = (() => {
     root.replaceChildren(stage, tools);
 
     function resize(step) {
-      const wanted = Math.max(options.min, Math.min(options.max, round.opponents.length + 1 + step)) - 1;
-      round.opponents = fillUp(round.opponents, wanted, shuffled(precons.map(idOf)));
+      round.opponents = resized(round.opponents, step, { min: options.min, max: top() }, shuffled(precons.map(idOf)));
       draw();
     }
     function seatNode(seat, place) {
@@ -117,11 +133,12 @@ const StudioRound = (() => {
       return item;
     }
     function draw(focusSeat = null) {
+      round.opponents.splice(top() - 1); // a game of another kind may have fewer seats
       const count = round.opponents.length + 1;
       stage.dataset.seats = String(count);
       seats.replaceChildren(...places(count).map((place, seat) => seatNode(seat, place)));
       size.textContent = `${num(count)} ${t("players", "Spieler")}`;
-      less.disabled = count <= options.min; more.disabled = count >= options.max || count > precons.length;
+      less.disabled = count <= options.min; more.disabled = count >= top() || count > precons.length;
       if (focusSeat !== null) (seats.children[focusSeat] || seats.lastElementChild).querySelector("button").focus();
       if (options.change) options.change(round);
     }
@@ -146,10 +163,10 @@ const StudioRound = (() => {
             art((deck.commanders || [])[0]), el("b", {}, (deck.commanders || []).map(shortName).join(" + ") || deck.name), el("span", {}, deck.name), note ? el("em", {}, note) : null);
         }));
       };
-      const style = mine ? round.ownStyle : entry.style;
+      const chosen = mine ? round.ownStyle : entry.style;
       const styleBox = options.styles && !(mine && options.human && options.human())
         ? el("label", {}, `${t("Play style", "Spielstil")} `, el("select", { onchange: (event) => { const value = styleOf(event.target.value); if (mine) round.ownStyle = value; else entry.style = value; } },
-            STYLES.map((value) => el("option", { value: String(value), selected: value === style }, STYLE_NAMES[value])))) : null;
+            STYLES.map((value) => el("option", { value: String(value), selected: value === chosen }, STYLE_NAMES[value])))) : null;
       dialog.append(
         el("div", { class: "picker-head" },
           el("h2", { id: "deck-picker-title" }, mine ? t("Your deck", "Dein Deck") : t(`Who sits at seat ${seat + 1}?`, `Wer sitzt auf Platz ${seat + 1}?`)),
@@ -185,17 +202,6 @@ const StudioRound = (() => {
     if (state && state.status && !state.covered_by_sealed_epoch) return el("p", { class: "pill warn round-notice", title: state.reason || "" }, `${state.status} · ${t("not covered by the sealed epoch", "nicht durch die versiegelte Epoche abgedeckt")}`);
     return null;
   }
-  // The variant a page starts with: the one asked for in the address, the last one played, else a full
-  // deck of the current commander. A deck asked for that is gone is never replaced silently.
-  function startDeck(table, asked, saved) {
-    const owns = ownDecks(table);
-    if (asked) return owns.some((deck) => deck.id === asked) ? { id: asked, missing: false } : { id: "", missing: true };
-    const mine = owns.filter((deck) => StudioCommander.current.split(" + ").some((name) => deck.commanders.includes(name)));
-    const full = (list) => list.find((deck) => deck.cards === 100);
-    const last = saved && owns.find((deck) => deck.id === saved.revision_id);
-    const pick = (last && mine.includes(last) ? last : null) || full(mine) || last || mine[0] || full(owns) || owns[0];
-    return { id: pick ? pick.id : "", missing: false };
-  }
-  return { ...pure, mount, art, shortName, ownDecks, engineNotice, startDeck };
+  return { ...pure, mount, art, shortName, engineNotice };
 })();
 if (typeof module !== "undefined") module.exports = StudioRound;

@@ -35,7 +35,9 @@ async function keys(page, server) {
   assert.equal(await page.locator("#ff-status").isVisible(), false, "Enter must not start fast-forward");
 
   server.advance();
-  await page.locator('#mana-stage-bar button[title="Keyboard: Z"]').waitFor();
+  // the payment bar steps back while the bar above the hand offers the same way out
+  await page.locator('#mana-stage-bar button[title="Keyboard: Z"]').waitFor({ state: "attached" });
+  await page.locator("#board-bar button:visible, #decision-bar button:visible").filter({ hasText: /payment/i }).first().waitFor();
   await seat(page).getByRole("button", { name: /^Graveyard/ }).click();
   await modal(page).getByRole("button", { name: "Close", exact: true }).focus();
   await page.keyboard.press("z");
@@ -163,19 +165,29 @@ async function scope(page, server) {
     assert.equal(await page.evaluate(() => document.activeElement.classList.contains("seat-well")), false);
   };
 
+  // On every desktop view a battlefield is a tab stop exactly when it scrolls.
+  const honestTabStops = async () => {
+    await page.waitForTimeout(250);
+    const wells = await page.evaluate(() => [...document.querySelectorAll("#table .seat-well")].map(el => ({
+      stop: el.getAttribute("tabindex") === "0", region: el.getAttribute("role") === "region",
+      scrolls: getComputedStyle(el).overflowY === "auto" && el.scrollHeight > el.clientHeight + 1 })));
+    for (const item of wells) assert.deepEqual([item.stop, item.region], [item.scrolls, item.scrolls], JSON.stringify(wells));
+  };
   await setViewport({ width: 1100, height: 800 });
+  await honestTabStops();
+  await setViewport({ width: 999, height: 800 });
   await noWellTabStop();
   await setViewport(desktop);
   await dense.locator(".card").first().waitFor({ state: "attached" });
   await page.waitForFunction(() => document.querySelector(".seat[data-seat='1'] .seat-well").tabIndex === 0);
   await focusButton.click();
   await page.locator("#table.focus-mode").waitFor();
-  await noWellTabStop();
+  await honestTabStops();
   await page.keyboard.press("Escape");
   await page.locator("#table.focus-mode").waitFor({ state: "detached" });
   server.advance();
   await page.locator("#table.duel").waitFor();
-  await noWellTabStop();
+  await honestTabStops();
 
   // Serve the same captured public frame as a recorded-state response; let the
   // page use its own openGame/follow code instead of mutating the renderer state.
@@ -199,7 +211,7 @@ async function scope(page, server) {
     await page.locator("#replay-controls").waitFor();
     await focusButton.waitFor();
     assert.equal(await page.locator("#game.fixed-overview").count(), 0);
-    await noWellTabStop();
+    await honestTabStops();
   }
   assert.deepEqual(server.posts, []);
 }
