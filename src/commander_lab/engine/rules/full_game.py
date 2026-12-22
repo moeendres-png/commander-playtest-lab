@@ -17,7 +17,7 @@ import time
 import uuid
 import weakref
 from collections import Counter, deque
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal, Protocol, TextIO, TypedDict, cast
@@ -49,7 +49,7 @@ from commander_lab.semantic_replay.tape_helpers import (
 from commander_lab.storage.command_line import parse_command_text
 from commander_lab.storage.hashing import sha256_value
 
-from .full_game_pilot import ExternalPilotDecisionPolicy
+from .full_game_pilot import ExternalPilotDecisionPolicy, LookaheadConfig, LookaheadEvaluator
 from .full_game_pilot.common import (
     _XMAGE_SHORT_ID_AFTER_CLOSE_RE,
     _XMAGE_SHORT_ID_APPENDED_RE,
@@ -1381,6 +1381,7 @@ class XmageFullGameRunner:
         max_decisions: int = 50_000,
         private_card_repository: bool = False,
         shutdown_grace_seconds: float = 5.0,
+        lookahead_config: LookaheadConfig | None = None,
     ) -> None:
         # #1037 startup gate: a corrupt or under-covering pilot card catalog stops the run
         # here (CardCatalogError) instead of silently degrading pilot decisions.
@@ -1395,6 +1396,8 @@ class XmageFullGameRunner:
         self.max_decisions = max_decisions
         if self.max_decisions < 1:
             raise ValueError("max_decisions must be positive")
+        self.lookahead_config = lookahead_config
+        self.last_lookahead_stats: dict[str, int] | None = None
         # Armed by run() for the duration of one game (C2 per-frame audit).
         self._hidden_audit: FullGameHiddenInformationAudit | None = None
 
@@ -1856,6 +1859,52 @@ class XmageFullGameRunner:
         :meth:`run_smoke` so smoke progression and full-game progression
         cannot diverge.
         """
+        with self._lookahead(client, policy):
+            return self._drive_decisions(
+                client,
+                policy,
+                stop_after=stop_after,
+                stop_at_turn=stop_at_turn,
+                progress=progress,
+                stop=stop,
+            )
+
+    @contextlib.contextmanager
+    def _lookahead(
+        self, client: _RawFullGameClient, policy: FullGameDecisionPolicy
+    ) -> Iterator[None]:
+        """Give the policy the look-ahead for one game when the runner is configured for it."""
+        config = self.lookahead_config
+        self.last_lookahead_stats = None
+        if config is None or not config.enabled:
+            yield
+            return
+        if not isinstance(policy, ExternalPilotDecisionPolicy):
+            raise FullGameProtocolError("look-ahead needs the external pilot policy")
+        evaluator = LookaheadEvaluator(
+            client=client,
+            clone_policy=policy.clone_for_rollout,
+            game_seed=policy.scenario_seed,
+            config=config,
+            frame_auditor=audit_actor_scoped_frame,
+        )
+        policy.set_lookahead_chooser(evaluator.choose_priority_option)
+        try:
+            yield
+        finally:
+            policy.set_lookahead_chooser(None)
+            self.last_lookahead_stats = evaluator.stats()
+
+    def _drive_decisions(
+        self,
+        client: _RawFullGameClient,
+        policy: FullGameDecisionPolicy,
+        *,
+        stop_after: int | None,
+        stop_at_turn: int | None,
+        progress: list[ProgressEntry] | None,
+        stop: dict[str, Any] | None,
+    ) -> tuple[int, list[str], bool]:
         status = client.request("start_full_game")
         decision_count = 0
         observed: list[str] = []

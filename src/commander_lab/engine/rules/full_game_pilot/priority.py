@@ -421,18 +421,45 @@ class _PriorityDecisions(_CombatDecisions):
             if held_lands and self._land_beats_pass(
                 runtime, state, pilot_state, held_lands[0], pass_view
             ):
-                return self._refine_priority_choice(
+                chosen_raw_id = self._refine_priority_choice(
                     self._required_text(held_lands[0], "option_id"), held_lands, state, rng
                 )
-            return pass_id
-        deferred = deferred_by_stable_id.get(decision.selected_action_id)
-        if deferred is not None:
-            return self._priority_mana_for(deferred, affordable_mana, pass_id)
-        try:
-            chosen_id = raw_by_stable_id[decision.selected_action_id]
-        except KeyError:
-            raise FullGameProtocolError("pilot returned unknown stable priority action") from None
-        return self._refine_priority_choice(chosen_id, affordable, state, rng)
+            else:
+                chosen_raw_id = pass_id
+        else:
+            deferred = deferred_by_stable_id.get(decision.selected_action_id)
+            if deferred is not None:
+                chosen_raw_id = self._priority_mana_for(deferred, affordable_mana, pass_id)
+            else:
+                try:
+                    raw_id = raw_by_stable_id[decision.selected_action_id]
+                except KeyError:
+                    raise FullGameProtocolError(
+                        "pilot returned unknown stable priority action"
+                    ) from None
+                chosen_raw_id = self._refine_priority_choice(raw_id, affordable, state, rng)
+        if self._lookahead_chooser is None:
+            return chosen_raw_id
+        plays = {
+            self._required_text(option, "option_id")
+            for option in affordable
+            if option.get("option_type") in ("cast_spell", "activated_ability")
+        }
+        if chosen_raw_id not in plays | {pass_id} or not _own_main_with_empty_stack(state):
+            return chosen_raw_id
+        ranked = sorted(
+            (
+                (runtime.pilot.evaluate_action(pilot_state, view).total_utility, view.action_id)
+                for view in action_views
+                if raw_by_stable_id.get(view.action_id) in plays
+            ),
+            reverse=True,
+        )
+        others = [raw_by_stable_id[stable_id] for _utility, stable_id in ranked]
+        candidates = tuple(dict.fromkeys((chosen_raw_id, *others[:2], pass_id)))
+        return self._lookahead_chooser(
+            state, self._current_decision_offset, chosen_raw_id, candidates
+        )
 
     @staticmethod
     def _bounce_lands_that_wait_for_a_spell(
@@ -506,3 +533,11 @@ class _PriorityDecisions(_CombatDecisions):
         if best is None or all(best is not option for option in siblings):
             return chosen_id
         return str(best.get("option_id", chosen_id))
+
+
+def _own_main_with_empty_stack(state: dict[str, Any]) -> bool:
+    return (
+        str(state.get("active_player_id")) == str(state.get("actor_id"))
+        and str(state.get("step") or "").casefold().endswith("main")
+        and not state.get("stack")
+    )

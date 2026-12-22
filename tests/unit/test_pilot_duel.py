@@ -1,0 +1,118 @@
+"""The duel of two pilot versions at one table (scripts/pilot_duel.py)."""
+
+from __future__ import annotations
+
+import io
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import pilot_duel as duel  # noqa: E402
+
+DECKS = [f"deck{index}.json" for index in range(9)]
+
+
+def _pair(seed: int, first: list[int], second: list[int]) -> list[dict[str, Any]]:
+    return [
+        {"seed": seed, "leg": 0, "new_seats": [1, 3], "status": "ok", "winners": first},
+        {"seed": seed, "leg": 1, "new_seats": [2, 4], "status": "ok", "winners": second},
+    ]
+
+
+def test_a_table_is_fixed_by_its_seed_and_the_second_game_swaps_all_seats() -> None:
+    tables = [duel.table_for(seed, DECKS) for seed in range(60)]
+    assert tables == [duel.table_for(seed, list(reversed(DECKS))) for seed in range(60)]
+    assert all(len(set(decks)) == 4 for decks, _ in tables)
+    assert {seats for _, seats in tables} == set(duel.SPLITS)
+    for _, seats in tables:
+        assert sorted((*seats, *duel.swapped(seats))) == [1, 2, 3, 4]
+
+
+def test_equal_pilots_score_exactly_half_whatever_seat_wins() -> None:
+    # Two equal pilots play the same game twice, so the same seat wins both games.
+    games = [row for seed in range(1, 21) for row in _pair(seed, [seed % 4 + 1], [seed % 4 + 1])]
+    result = duel.summary([{"games": games}])
+    assert result["new_share"] == 0.5
+    assert result["interval_95"] == [0.5, 0.5]
+    assert result["verdict"] == "UNDECIDED"
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "share", "verdict"),
+    [([1], [2], 1.0, "NEW_STRONGER"), ([2], [1], 0.0, "NEW_WEAKER")],
+)
+def test_the_share_counts_the_seats_of_the_new_pilot(
+    first: list[int], second: list[int], share: float, verdict: str
+) -> None:
+    games = [row for seed in range(12) for row in _pair(seed, first, second)]
+    result = duel.summary([{"games": games}])
+    assert (result["new_share"], result["verdict"]) == (share, verdict)
+
+
+def test_a_draw_is_half_and_an_unfinished_game_drops_its_pair() -> None:
+    games = _pair(1, [], []) + _pair(2, [1, 2], [2])
+    broken = _pair(3, [1], [1])
+    broken[1] = {**broken[1], "status": "failed", "winners": None}
+    points, dropped = duel.pair_points(games + broken)
+    assert points == {1: 1.0, 2: 1.5}
+    assert dropped == [3]
+    result = duel.summary([{"games": games + broken}])
+    assert (result["pairs"], result["pairs_left_out"], result["games_failed"]) == (2, 1, 1)
+    assert result["interval_95"] is None  # two pairs carry no interval
+
+
+class _Fake:
+    def __init__(self, name: str) -> None:
+        self.name = name
+        self.asked: list[str] = []
+
+    def ask(self, message: dict[str, Any]) -> dict[str, Any]:
+        self.asked.append(message["kind"])
+        return {"answer": {"by": self.name}}
+
+
+def test_each_seat_is_answered_by_its_own_version_and_attacks_reach_both() -> None:
+    pilots = {"base": _Fake("base"), "new": _Fake("new")}
+    sink = io.StringIO()
+    policy = duel.DuelPolicy(pilots, (2, 4), sink)
+    by = [
+        policy.decide({"decision_class": "priority", "pilot_state": {"seat": seat}})["by"]
+        for seat in range(4)
+    ]
+    assert by == ["base", "new", "base", "new"]
+    policy.decide({"decision_class": "declare_attacker", "pilot_state": {"seat": 0}})
+    assert pilots["new"].asked == ["decide", "decide", "attack_elsewhere"]
+    assert [json.loads(line)["arm"] for line in sink.getvalue().splitlines()] == [*by, "base"]
+
+
+def test_reports_of_different_pilots_or_repeated_seeds_are_not_pooled(tmp_path: Path) -> None:
+    head = {"bridge_jar_sha256": "a", "engine_pin": "p", "decks": ["d"]}
+    one = {**head, "arms": {"new": "x"}, "games": _pair(1, [1], [1])}
+    files = {
+        "one": one,
+        "other_pilot": {**one, "arms": {"new": "y"}, "games": _pair(2, [1], [1])},
+        "next": {**one, "games": _pair(2, [1], [1])},
+    }
+    for name, value in files.items():
+        (tmp_path / f"{name}.json").write_text(json.dumps(value), encoding="utf-8")
+
+    def pooled(*names: str) -> int:
+        return duel.main(["report", *(str(tmp_path / f"{name}.json") for name in names)])
+
+    assert pooled("one", "next") == 0
+    assert pooled("one", "other_pilot") == 2
+    assert pooled("one", "one") == 2
+
+
+def test_a_pilot_process_runs_the_code_of_its_own_tree() -> None:
+    process = duel.PilotProcess(ROOT)
+    source = Path(process.ask({"kind": "where"})["source"])
+    assert source == (ROOT / "src/commander_lab/__init__.py").resolve()
+    with pytest.raises(RuntimeError, match="pilot process"):
+        process.ask({"kind": "decide", "request": {}})  # no game yet: an error, not an answer
