@@ -1672,13 +1672,22 @@ body.build-studio #wb-tools-dialog .wb-tool-icon {
   }
 }
 
-/* laptop width beside the shell rail: the search shrinks to its icon and the check note to an ellipsis,
-   so the deck name stays readable and the mode switch never covers the status */
+/* laptop width beside the shell rail: colour pips and label words step back (the selects keep their
+   accessible names), the search shrinks to its icon and the save note to an ellipsis */
 @media (min-width: 901px) and (max-width: 1560px) {
   body.build-studio #quick-add-open.top-search { min-width: 34px; flex: none; }
-  body.build-studio #quick-add-open .top-search-text { display: none; }
-  body.build-studio .top-status { flex: 0 1 auto; overflow: hidden; }
-  body.build-studio .top-status #check-pill { min-width: 0; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  body.build-studio #top #deck-select { min-width: 150px; }
-  body.build-studio #top #branch-select { min-width: 74px; }
+  body.build-studio #quick-add-open .top-search-text,
+  body.build-studio #top #wb-identity { display: none; }
+  body.build-studio .top-deck { flex: 0 1 auto; }
+  body.build-studio .top-deck label { flex: 0 1 auto; min-width: 0; font-size: 0; }
+  body.build-studio #top #deck-select { width: 190px; min-width: 0; }
+  body.build-studio #top #branch-select { width: 112px; min-width: 0; }
+  body.build-studio .top-status { flex: 0 1 auto; min-width: 0; }
+  body.build-studio .top-status #counter { flex: none; }
+  body.build-studio .top-status #check-pill { flex: 0 1 auto; min-width: 84px; max-width: 190px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body.build-studio .top-status #save-state { flex: 0 20 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (min-width: 901px) and (max-width: 1320px) {
+  body.build-studio #top #deck-select { width: 140px; }
+  body.build-studio #top #branch-select { width: 88px; }
 }
