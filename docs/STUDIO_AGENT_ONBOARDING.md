@@ -104,9 +104,12 @@ geplant.
 
 ## 7. Fallen
 
-- `ci-definition-integrity-shadow` ist rot, wenn ein PR Workflows, Prüf-Konfiguration oder
-  bestehende Tests anders als durch Hinzufügen ändert (`scripts/verify_required_check_definitions.py`).
-  Das ist absichtlich, kein Gate und wird nie abgeschwächt: nicht „reparieren“, im PR erklären.
+- `ci-definition-integrity-shadow` ist grün mit Warnung und Bericht, wenn ein PR Workflows,
+  Prüf-Konfiguration oder bestehende Tests anders als durch Hinzufügen ändert (`scripts/verify_required_check_definitions.py`).
+  Die Warnung steht im Workflow-Lauf, nicht in der Check-Liste des PR. Sie heißt „bitte
+  prüfen“, nicht PASS: Bericht lesen und im PR erklären. Rot heißt seit der
+  Owner-Entscheidung vom 2026-12-22 (Register E22) Verstoß, unklares Ergebnis oder überholter Head:
+  der Ursache nachgehen. Kein Gate, wird nie abgeschwächt.
 - Eine Änderung unter `.github/` (auch Markdown) verlässt den schnellen Doku-Pfad der CI
   (`scripts/ci_change_scope.py`, `NON_DOCS_ROOTS`); dann läuft die volle Test-Matrix.
 - GitHub antwortet mit 429: ein Versuch, dann aufhören und es im Issue vermerken. Kein enges
