@@ -56,7 +56,7 @@ body.build-studio .inspector-content {
 
 body.build-studio .inspector-card-heading h3 {
   margin: 0 0 var(--sp-1);
-  font: 600 var(--fs-2xl)/var(--lh-tight) var(--font-display);
+  font: 600 var(--fs-2xl)/var(--lh-tight) var(--font-display);font-stretch:var(--stretch-display);
   overflow-wrap: anywhere;
 }
 

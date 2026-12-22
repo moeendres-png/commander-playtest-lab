@@ -1,6 +1,6 @@
 "use strict";
 // Commander Studio: the one app shell. Every page carries an empty <header id="brand" class="app-shell">
-// and this script (loaded right after it) fills it, so the brand, the five area links, the commander
+// and this script (loaded right after it) fills it, so the brand, the area links, the commander
 // pick, the status chip and the theme toggle exist once and cannot drift between pages. ui.js adds the
 // behaviour (current page, commander badge, theme, bridge and data state). No HTML strings: DOM only.
 
@@ -8,7 +8,7 @@
   const SVG = "http://www.w3.org/2000/svg";
   // One string table per language, selected by the page’s <html lang>. Hrefs and ids never change.
   const GERMAN_TEXTS = {
-    areas: ["Deckbau", "Tierliste", "Deck-Browser", "Partien", "Daten"],
+    areas: ["Tisch", "Deckbau", "Tierliste", "Deck-Browser", "Partien", "Daten"],
     areasLabel: "Bereiche",
     statusTitle: "Bridge-, Qualifikations- und Datenstand",
     popLabel: "Status des Studios",
@@ -21,7 +21,7 @@
   };
   // ---- English texts (lang="en") ----
   const ENGLISH_TEXTS = {
-    areas: ["Build", "Tier list", "Deck browser", "Games", "Data"],
+    areas: ["Table", "Build", "Tier list", "Deck browser", "Games", "Data"],
     areasLabel: "Areas",
     statusTitle: "Bridge, qualification and data state",
     popLabel: "Studio status",
@@ -34,7 +34,17 @@
   };
   // ---- end English texts ----
   const T = document.documentElement && document.documentElement.lang === "en" ? ENGLISH_TEXTS : GERMAN_TEXTS;
-  const AREA_HREFS = ["index.html", "tierliste.html", "decks.html", "partie.html", "daten.html"];
+  const AREA_HREFS = ["tisch.html", "index.html", "tierliste.html", "decks.html", "partie.html", "daten.html"];
+  // One line icon per area, in the order of AREA_HREFS: a fanned hand, a curve of columns, ranked rows,
+  // a pile of decks, two crossed blades, a drum of data. They only repeat the label next to them.
+  const AREA_ICONS = [
+    "M8.5 4.5h7v12h-7zM8.5 7.5 4.6 8.9l3.3 9.2 2.6-.9M15.5 7.5l3.9 1.4-3.3 9.2-2.6-.9",
+    "M4 20v-7h4v7M10 20V5h4v15M16 20v-10h4v10M3 20h18",
+    "M4 6h16M4 12h11M4 18h6",
+    "M7 4h12v13M5 7h11v13H5z",
+    "M5 4l12 12M19 4 7 16M4.5 14.5l5 5M19.5 14.5l-5 5M7 17l-3 3M17 17l3 3",
+    "M5 6c0-1.3 3.1-2.5 7-2.5s7 1.2 7 2.5-3.1 2.5-7 2.5S5 7.3 5 6zM5 6v12c0 1.3 3.1 2.5 7 2.5s7-1.2 7-2.5V6M5 12c0 1.3 3.1 2.5 7 2.5s7-1.2 7-2.5",
+  ];
   const AREAS = AREA_HREFS.map((href, index) => [href, T.areas[index]]);
   const script = document.currentScript;
   const shell = (script && script.previousElementSibling && script.previousElementSibling.id === "brand")
@@ -63,16 +73,20 @@
   const title = document.documentElement.lang === "de"
     ? shell.getAttribute("data-de-data-title") || shell.dataset.title || ""
     : shell.dataset.title || "";
-  const logo = make("a", { class: "logo", href: "index.html" }, mark, make("span", { class: "brand-word" }, "Commander Studio"));
+  const logo = make("a", { class: "logo", href: "tisch.html" }, mark, make("span", { class: "brand-word" }, "Commander Studio"));
   const heading = make("h1", { class: "brand-h1" }, logo);
   if (title) heading.append(make("span", { class: "visually-hidden" }, ` – ${title}`));
 
   const nav = make("nav", { id: "areas", "aria-label": T.areasLabel });
-  for (const [href, label] of AREAS) nav.append(make("a", { href }, label));
+  AREAS.forEach(([href, label], index) => {
+    const icon = svg("svg", { class: "area-icon", viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false" });
+    icon.append(svg("path", { d: AREA_ICONS[index], fill: "none", stroke: "currentColor", "stroke-width": "1.7", "stroke-linejoin": "round", "stroke-linecap": "round" }));
+    nav.append(make("a", { href }, icon, make("span", {}, label)));
+  });
 
   const chip = make("button", { id: "shell-status", class: "shell-status", type: "button", "aria-expanded": "false", "aria-controls": "shell-pop", "data-tone": "idle", title: T.statusTitle },
     make("span", { class: "shell-dot", "aria-hidden": "true" }),
-    make("span", { class: "shell-status-text", id: "shell-status-text" }, "Status"),
+    make("span", { class: "shell-status-text", id: "shell-status-text", "data-short": "Status" }, "Status"),
     make("span", { class: "shell-status-text shell-gap", id: "shell-gap", hidden: "" }));
   const pop = make("div", { id: "shell-pop", class: "shell-pop", role: "region", "aria-label": T.popLabel, hidden: "" },
     make("section", { id: "shell-pop-bridge" }, make("h2", {}, T.bridgeHeading), make("p", { id: "shell-pop-bridge-text" }, T.bridgeLoading)),

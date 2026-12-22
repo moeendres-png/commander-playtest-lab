@@ -11,8 +11,9 @@ import re
 from pathlib import Path
 
 STATIC = Path(__file__).resolve().parents[2] / "src" / "commander_lab" / "studio" / "static"
-PAGES = ("index.html", "decks.html", "daten.html", "tierliste.html", "partie.html")
+PAGES = ("tisch.html", "index.html", "decks.html", "daten.html", "tierliste.html", "partie.html")
 NAV = (
+    ("tisch.html", "Tisch"),
     ("index.html", "Deckbau"),
     ("tierliste.html", "Tierliste"),
     ("decks.html", "Deck-Browser"),
@@ -119,9 +120,9 @@ def test_reserved_single_meaning_colours_and_neutral_brand() -> None:
     base = _text("base.css")
     dark = base.split(":root{color-scheme:dark;", 1)[1].split("@media (prefers-color-scheme", 1)[0]
     for token, value in (
-        ("--ink-1", "#11141a"),
-        ("--ink-2", "#1a1f29"),
-        ("--pill-bg", "#0b0d12"),
+        ("--ink-1", "#0e1916"),
+        ("--ink-2", "#152420"),
+        ("--pill-bg", "#08100e"),
         ("--gold", "#f5b82e"),
         ("--lethal", "#f24c4c"),
         ("--seat-1", "#38bdf8"),

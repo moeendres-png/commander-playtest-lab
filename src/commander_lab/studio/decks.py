@@ -450,7 +450,9 @@ def list_rows(store: StudioStore, cards: Iterable[RevisionCard]) -> list[sqlite3
         "i.available_lower_bound, i.reserved "
         "FROM work_list rc "
         "LEFT JOIN card_fact c USING (card_id) "
-        "LEFT JOIN scryfall_card s ON c.card_id IS NULL AND rc.card_id = 'scryfall:' || s.oracle_id "
+        "LEFT JOIN scryfall_card s ON c.card_id IS NULL "
+        # written so that the key of scryfall_card is used: the joined text would read every card
+        "AND substr(rc.card_id, 1, 9) = 'scryfall:' AND s.oracle_id = substr(rc.card_id, 10) "
         "LEFT JOIN inventory i USING (card_id) "
         "WHERE c.card_id IS NOT NULL OR s.oracle_id IS NOT NULL "
         "ORDER BY rc.zone, COALESCE(c.oracle_name, s.name)"

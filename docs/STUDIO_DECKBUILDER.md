@@ -4,6 +4,29 @@ Scope: `docs/OWNER_DECISION_STUDIO_BUILD_PLAY_SIMULATE_20261110.md`. The deck bu
 local web application in `src/commander_lab/studio/`. It works on the Owner's collection and
 currently on one commander (Chulane, `docs/OWNER_DECK_FOCUS_CURRENT.md`).
 
+## The table (start page)
+
+The Studio opens on `tisch.html`. The chosen variant lies there as real card pictures, one stack
+per mana value, so the stacks are the curve; the same cards can be sorted by type, role or colour.
+On a phone the stacks lie down as rows.
+
+- Dragging a card off the mat (or Delete, or the button beside the large card) takes it out;
+  "Add a card" (or `/`) opens the free collection cards the variant may take, in name order and
+  without a recommendation. Undo is Ctrl+Z.
+- Every change is written to the variant's draft through the same routes and limits as in the
+  builder, so table, builder and tier list always show the same draft. "Save revision" makes the
+  revision; until then "Play the saved revision" says which list is played.
+- "Draw an opening hand" is a random sample of the working list (`/api/sample-hand`), not a
+  simulated game.
+- `GET /api/decks/{deck_id}/branches/{branch}/spread` returns the list with pictures and facts,
+  `.../spread/candidates` the cards that may join (`deck_spread.py`). An unknown mana value stays
+  unknown and gets its own stack.
+
+The areas stand in a rail on the left (from 901 px), at the bottom on narrower windows and in one
+line on top of the game page, which needs its full width for the seats. The shared look (colours,
+the bundled Archivo typeface, shell) is in `static/base.css`; the typeface licence is
+`static/archivo-OFL.txt`.
+
 ## Data
 
 Everything lives in one SQLite store in the Studio data folder

@@ -1,3 +1,3 @@
-recursive-include src/commander_lab/studio/static *.js *.css *.html
+recursive-include src/commander_lab/studio/static *.js *.css *.html *.woff2 archivo-OFL.txt
 include src/commander_lab/studio/comparison.jsonl.gz
 include src/commander_lab/studio/land_review.json
