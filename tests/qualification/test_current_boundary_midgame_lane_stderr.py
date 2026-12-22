@@ -18,6 +18,8 @@ import threading
 import time
 from pathlib import Path
 
+import pytest
+
 from commander_lab.qualification.current_boundary import bridge_launcher as B
 from commander_lab.qualification.current_boundary import midgame_lane as ml
 
@@ -90,6 +92,8 @@ def test_a_long_unterminated_line_is_visible_while_the_child_is_alive(
         deadline = time.monotonic() + 5.0
         while client.stderr_log != line and time.monotonic() < deadline:
             time.sleep(0.01)
+        # Lengths first: a diff of two 200,000-character lines took the runner 36 seconds.
+        assert len(client.stderr_log) == len(line)
         assert client.stderr_log == line
 
 
@@ -190,3 +194,70 @@ def test_close_reclaims_a_drain_a_descendant_holds_open(tmp_path, monkeypatch) -
         if pid_file.exists():
             with contextlib.suppress(ProcessLookupError, ValueError):
                 os.kill(int(pid_file.read_text(encoding="utf-8")), signal.SIGTERM)
+
+
+def _hold_the_drain(monkeypatch, seconds: float) -> None:
+    """Let the drain thread sit between its poll and its read, as on a loaded runner."""
+    poll = B.StderrDrain._stderr_readable
+
+    def slow_poll(self: B.StderrDrain, fd: int) -> bool:
+        ready = poll(self, fd)
+        time.sleep(seconds)
+        return ready
+
+    monkeypatch.setattr(B.StderrDrain, "_stderr_readable", slow_poll)
+
+
+def test_a_stalled_child_leaves_no_drain_on_a_closed_descriptor(tmp_path, monkeypatch) -> None:
+    """A timed-out child's drain has ended before its stderr is closed.
+
+    The drain reads a raw descriptor number. When the timeout path closed stderr under a
+    running drain, that number was free for the next client while the old drain still used it.
+    """
+    _hold_the_drain(monkeypatch, 0.3)
+    client = _client(_stub(tmp_path, "import time\ntime.sleep(300)\n"))
+    with client:
+        process = client._process
+        assert process is not None
+        with pytest.raises(ml.MidgameLaneError):
+            client.request("handshake", {}, timeout_s=0.2)
+        drain = client._stderr_drain
+        assert drain is not None
+        assert drain.draining is False
+    assert process.stdout is not None and process.stdout.closed
+    assert process.stderr is not None and process.stderr.closed
+
+
+def test_the_client_after_a_stalled_child_keeps_its_own_stderr(tmp_path, monkeypatch) -> None:
+    """The consequence: a stale drain took the next client's output out of its capture.
+
+    The order is forced: the stalled client's drain may only go on once the next child has
+    written, and the next drain only reads after that. A drain that was stopped never reads.
+    """
+    poll = B.StderrDrain._stderr_readable
+    drains: list[B.StderrDrain] = []
+    next_child_wrote = threading.Event()
+
+    def ordered_poll(self: B.StderrDrain, fd: int) -> bool:
+        if self not in drains:
+            drains.append(self)
+        if self is drains[0]:
+            while not next_child_wrote.is_set() and not self._stderr_stop.is_set():
+                time.sleep(0.005)
+            return True
+        ready = poll(self, fd)
+        if ready and not next_child_wrote.is_set():
+            next_child_wrote.set()
+            time.sleep(0.2)
+        return ready
+
+    monkeypatch.setattr(B.StderrDrain, "_stderr_readable", ordered_poll)
+    stalled = _stub(tmp_path, "import time\ntime.sleep(300)\n")
+    (tmp_path / "next").mkdir()
+    chatty = _line_stub(tmp_path / "next", "n" * 3000)
+    with _client(stalled) as client, pytest.raises(ml.MidgameLaneError):
+        client.request("handshake", {}, timeout_s=0.2)
+    with _client(chatty) as client:
+        assert client.request("handshake", {}, timeout_s=20)["ok"] is True
+    assert len(client.stderr_log) == 3000
+    assert client.stderr_capture().scannable is True
