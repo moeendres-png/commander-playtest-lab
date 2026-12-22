@@ -497,7 +497,7 @@ final class XmageFullGameDecisionController {
     /** Binds the deciding principal's own views; returns its pilot state. */
     private static JsonObject bindViews(JsonObject request, Game game, Player decider) {
         JsonObject actorView = XmageFullGameStateRedactor.actorView(game, decider);
-        JsonObject publicView = XmageFullGameStateRedactor.publicView(game);
+        JsonObject publicView = XmageFullGameStateRedactor.publicViewFrom(game, actorView, decider);
         request.addProperty(
                 "public_state_reference",
                 "public-view:" + XmageAuditEventLog.stateHash(publicView)
@@ -697,6 +697,42 @@ final class XmageFullGameDecisionController {
     synchronized JsonObject pendingDecision() {
         return pendingRequest == null ? null : pendingRequest.deepCopy();
     }
+
+    /** Whether a decision is waiting for an answer; the cheap form of {@link #pendingDecision()}. */
+    synchronized boolean hasPendingDecision() {
+        return pendingRequest != null;
+    }
+
+    /**
+     * Waits until the engine consumed {@code decisionId}: it is no longer the pending decision,
+     * or the lane ended. Every transition of the pending decision notifies this monitor; the
+     * bounded wait slice only covers an engine thread that dies without one.
+     *
+     * @return {@code false} when {@code timeout} passed with the decision still pending
+     */
+    synchronized boolean awaitConsumed(String decisionId, Thread engineThread, Duration timeout) {
+        long deadline = System.nanoTime() + timeout.toNanos();
+        while (pendingRequest != null
+                && terminalFailure == null
+                && (engineThread == null || engineThread.isAlive())
+                && decisionId.equals(pendingRequest.get("decision_id").getAsString())) {
+            long remainingMillis = (deadline - System.nanoTime()) / 1_000_000L;
+            if (remainingMillis <= 0L) {
+                return false;
+            }
+            try {
+                wait(Math.min(ENGINE_LIVENESS_SLICE_MILLIS, remainingMillis));
+            } catch (InterruptedException exc) {
+                Thread.currentThread().interrupt();
+                throw new DecisionException(
+                        "DECISION_ADVANCE_TIMEOUT: interrupted while advancing " + decisionId, exc
+                );
+            }
+        }
+        return true;
+    }
+
+    private static final long ENGINE_LIVENESS_SLICE_MILLIS = 50L;
 
     synchronized boolean awaitPendingOrTerminal(Duration timeout) {
         long millis = timeout == null ? 10_000L : timeout.toMillis();

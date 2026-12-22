@@ -13,6 +13,7 @@ import mage.cards.Card;
 import mage.constants.AsThoughEffectType;
 import mage.constants.CommanderCardType;
 import mage.constants.ManaType;
+import mage.constants.RangeOfInfluence;
 import mage.constants.Zone;
 import mage.counters.Counter;
 import mage.counters.CounterType;
@@ -22,6 +23,7 @@ import mage.game.permanent.PermanentToken;
 import mage.game.stack.Spell;
 import mage.game.stack.StackObject;
 import mage.players.Player;
+import mage.players.PlayerList;
 import mage.watchers.common.CommanderInfoWatcher;
 import mage.watchers.common.CommanderPlaysCountWatcher;
 
@@ -658,7 +660,37 @@ final class XmageFullGameStateRedactor {
     static JsonObject publicView(Game game) {
         Player anchor = game.getPlayers().values().stream().findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("game has no players"));
-        JsonObject view = actorView(game, anchor);
+        return stripToPublic(game, actorView(game, anchor), anchor);
+    }
+
+    /**
+     * The public view behind a decision frame, derived from the frame's own actor view instead of
+     * projecting the whole table a second time. Stripping removes every viewer-dependent field and
+     * maps the viewer's own id back to its seat token, so only {@code in_range} depends on the anchor
+     * while every player's range is ALL; any other table takes the general path. {@code view}
+     * is not changed.
+     */
+    static JsonObject publicViewFrom(Game game, JsonObject view, Player viewer) {
+        for (Player player : game.getPlayers().values()) {
+            if (player.getRange() != RangeOfInfluence.ALL) {
+                return publicView(game);
+            }
+        }
+        JsonObject result = stripToPublic(game, view.deepCopy(), viewer);
+        // A player who left has no one in range, so this one field depends on whose view it is
+        // even on such a table: take it from the anchor that publicView uses.
+        PlayerList anchorRange = game.getState().getPlayersInRange(
+                game.getPlayers().values().iterator().next().getId(), game);
+        List<Player> seated = XmageSeating.playersInSeatOrder(game);
+        JsonArray rows = result.getAsJsonArray("players");
+        for (int i = 0; i < rows.size(); i++) {
+            rows.get(i).getAsJsonObject()
+                    .addProperty("in_range", anchorRange.contains(seated.get(i).getId()));
+        }
+        return result;
+    }
+
+    private static JsonObject stripToPublic(Game game, JsonObject view, Player anchor) {
 
         // actorView legitimately exposes the viewer's own native UUID. A public
         // replay/transcript view has no principal viewer, so normalize that last
