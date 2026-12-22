@@ -245,8 +245,9 @@ def test_diff_reports_paid_cast_fixes_and_counts_an_additionally_changed_pilot(
     # declined unfunded Chandra casts, the two round-5 ramp casts the pilot now takes first
     # (the ramp bonus counts game rounds, not the engine's per-player turn counter), the
     # one block the #2052 urgent rule no longer spends on a chump a cheaper creature can
-    # take, the one forced graveyard exile #2053 now answers with the cheaper card, and the
-    # fifteen discards #2487 values for a running game instead of an opening hand.
+    # take, the fourteen discards #2487 values for a running game instead of an opening hand,
+    # the one forced graveyard exile #2053 now answers with the cheaper card,
+    # and the two answers that rest on a card XMage spells without its accents (#2487).
     # Every other stateless answer must stay identical.
     changed_rows = [
         (row, outcome)
@@ -254,7 +255,7 @@ def test_diff_reports_paid_cast_fixes_and_counts_an_additionally_changed_pilot(
         if row["stateless"]
         and corpus_tool.answer_key(outcome["answer"]) != corpus_tool.answer_key(row["answer"])
     ]
-    assert len(changed_rows) == 21
+    assert len(changed_rows) == 22
 
     def chosen(row: dict[str, Any], answer: dict[str, Any]) -> dict[str, Any]:
         options = row["request"]["legal_options"]
@@ -300,19 +301,32 @@ def test_diff_reports_paid_cast_fixes_and_counts_an_additionally_changed_pilot(
         assert "Boros Charm" in chosen(row, row["answer"])["label"]
         assert "Swords to Plowshares" in chosen(row, outcome["answer"])["label"]
 
-    discard_rows = [(r, o) for r, o in changed_rows if r["class"] == "choose_object"]
-    assert len(discard_rows) == 15
+    discard_rows = [
+        (r, o)
+        for r, o in changed_rows
+        if r["class"] == "choose_object" and r["request"]["context"]["outcome"] == "discard"
+    ]
+    assert len(discard_rows) == 14
     for row, outcome in discard_rows:
         # #2487: each time the recorded pilot threw away a dearer card than the one it gives up
         # now (Inferno Titan with Field of Ruin and Island in hand, Sorin Markov with Spire of
         # Industry): an opening hand counts a dear card as a liability, a running game does not.
-        assert row["request"]["context"]["outcome"] == "discard"
         old, new = (
             max(_mana_value(row, option_id) for option_id in answer["selected_option_ids"])
             for answer in (row["answer"], outcome["answer"])
         )
         assert new < old
-    assert "changed in total: 21 of" in quiet, quiet
+    accent_rows = [(r, o) for r, o in changed_rows if "Troll of Khazad-dum" in str(r["request"])]
+    # #2487: with its facts known, the 6/5 Troll of Khazad-d\u00fbm comes back over Hostage Taker.
+    assert (
+        "Hostage Taker",
+        "Troll of Khazad-dum",
+    ) in {
+        (chosen(row, row["answer"])["label"], chosen(row, outcome["answer"])["label"])
+        for row, outcome in accent_rows
+        if row["class"] == "choose_object"
+    }
+    assert "changed in total: 22 of" in quiet, quiet
 
     _break_priority_answers(monkeypatch, legal=True)
     assert corpus_tool.diff(args) == 0
@@ -320,7 +334,7 @@ def test_diff_reports_paid_cast_fixes_and_counts_an_additionally_changed_pilot(
     priority_line = next(line for line in loud.splitlines() if line.strip().startswith("priority"))
     changed = int(priority_line.split()[1])
     assert changed > 0, loud
-    assert "changed in total: 6 of" not in loud
+    assert "changed in total: 22 of" not in loud
 
 
 def test_a_full_dump_is_replayed_with_one_policy_per_seed(
