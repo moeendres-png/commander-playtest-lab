@@ -16,7 +16,7 @@ python -m pip install --no-deps --no-build-isolation -e .
 bash scripts/check_fast.sh                                  # lint, format, types, changed tests
 python -m pytest -q <path>                                  # while iterating
 python -m pytest -q --shards=4 tests                        # once, before the pull request
-(cd engine-bridge && mvn -B -ntp verify)                    # only when Java changed
+(cd engine-bridge && mvn -B -ntp verify)                    # Java changed; engine first, see README.md
 ```
 
 1. Read the issue, the claim table and newest comments of #1167, and the open pull requests.
@@ -102,7 +102,7 @@ Classifications: `DIRECTLY_VERIFIED`, `CODE_DERIVED`, `TECHNICALLY_CONFORMANT`,
 - Never skip, weaken or delete a test or gate to get green. Sealed and signed qualification records
   are never rewritten.
 - Before/after measurements use the current `main`, the same code state and the same seeds for both
-  arms, name commit and pin, and state the trade-off. A change to pilot decisions is measured in real
+  arms, name commit and pin, and state the trade-off (the bridge gate of §10 names its own BEFORE). A change to pilot decisions is measured in real
   games on at least 10 seeds. "Did not help" is a valid result: report it and take the change back.
 - The capability lists in `config/rules_engines.json` change only through
   `scripts/derive_rules_engines_capabilities.py`.
@@ -131,7 +131,7 @@ executors. Record the identity and level actually used.
 The main session keeps planning, architecture, Rules and evidence adjudication, gate and merge
 decisions, and the final check of helper output. Helpers do bounded work from a complete brief
 (objective, source lock, files, rules to hold, tests first, exact commands, stop condition, report
-limit) and decide nothing reserved in §8. Which helper runs on which tier is fixed in each tool's own
+limit), never merge or push, and decide nothing reserved in §8. Which helper runs on which tier is fixed in each tool's own
 entrypoint (for example `CLAUDE.md`). An independent review of a MATERIAL change (§10) runs at the
 Lead's level or higher. A helper fact that decides a gate or a merge is checked against its source.
 Waiting is a background shell loop, never a model poll.
@@ -148,7 +148,9 @@ backs every change with tests and numbers.
 
 The Lead and Coordinator also adjudicate MTG Rules, evidence, qualification and bridge-gate
 questions, take over completed or abandoned work, and maintain repository governance. Each such
-decision is recorded with its reason in the issue or pull request.
+decision is recorded with its reason in the issue or pull request. A decision that touches Rules,
+evidence, containment or security gets a fresh-context adversarial review before it is acted on, also
+when no pull request carries it.
 
 ### Owner only
 
@@ -159,7 +161,7 @@ These need a direct Owner statement:
 - rewriting or unsealing existing records under `qualification/`;
 - Production Provider selection, claiming or revoking the Architecture Freeze, creating the Production
   Repository;
-- removing a required check, or bypassing branch protection;
+- removing or weakening a required check or a gate definition, or bypassing branch protection;
 - setting or rotating secrets, paid services, repository or account visibility, publication and
   external sharing;
 - releasing more seats than §1 names. Setting a seat lock lower is always allowed (fail closed);
@@ -191,13 +193,15 @@ and pull request texts say `Refs #N`, never `Closes #N`.
 
 **Git boundaries**, not to be evaded by any wrapper: no force push, no direct push to or commit on
 `main`, no history rewriting or general rebase, no `reset --hard`, no `clean`, no destructive deletion
-of branches or worktrees that are not yours, no ref mutation, no branch-protection or admin bypass, no
-secret exposure. Update a branch by merging `main` into it.
+of branches or worktrees, no ref mutation, no creation or deletion of remote repositories, no
+branch-protection or admin bypass, no extraction or exposure of secrets. Evidence branches and unique
+unintegrated work are preserved. Update a branch by merging `main` into it.
 
 ### Self-merge
 
 A session merges its own pull request when the exact head and base SHAs are freshly verified, the
-required checks and every applicable gate PASS on that head, no review thread, P1 or P2 is open,
+required checks and every applicable gate PASS on that head, there is no merge or source-lock conflict
+and a base that moved has been looked at, no review thread, P1 or P2 is open,
 nothing FAIL, UNKNOWN or BLOCKED is hidden, and the review below is recorded. P3 findings are fixed in
 the same round.
 
@@ -222,8 +226,8 @@ green with a warning means "look at the report", red means a violation or an unc
 
 ### Studio bridge gate
 
-A change under `engine-bridge/` merges without a new sealed qualification epoch when all of this holds
-(reference set and commands: `docs/STUDIO_BRIDGE_GATE_TOOLING.md`):
+A change under `engine-bridge/` made for the Studio (speed, the human seat, an engine look-ahead for
+pilots) merges without a new sealed qualification epoch when all of this holds (reference set and commands: `docs/STUDIO_BRIDGE_GATE_TOOLING.md`):
 
 - **Declared kind:** `NEUTRAL` (every game unchanged) or `BEHAVIOUR` (play changes). BEFORE is the
   bridge at the merge base, AFTER the exact pull request head, same pin, different jar digests.
@@ -244,7 +248,8 @@ A change under `engine-bridge/` merges without a new sealed qualification epoch 
 
 While `engine-bridge/` differs from the sealed source, results record `bridge_jar_sha256` and every
 report of the qualification shows `BRIDGE_AHEAD_OF_QUALIFICATION`. Nothing produced on a later bridge
-is presented as covered by the sealed epoch.
+is presented as covered by the sealed epoch. A bridge change never decides a rule, never picks an
+option for a seat and never widens what a principal may see (§2, §5).
 
 ## 11. Git, worktree, ownership
 
@@ -274,7 +279,7 @@ and skill files, dated records and commit trailers.
 
 Deck lists, card data, the Owner's collection, ratings and prices from allowed sources may be committed
 with provenance, timestamp and denominator. Working judgments stay labelled provisional. The Studio
-sends no telemetry; outward go only fetches of public card images and card data, without referrer or
+sends no telemetry and automatic session sharing stays off; outward go only fetches of public card images and card data, without referrer or
 credentials, and the price fetches below.
 
 **Prices** exist only for the TAM purchase list (register, „Preise für TAM“): for cards not yet owned,

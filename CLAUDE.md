@@ -71,6 +71,6 @@ read-only jobs, Sonnet for most coding, Opus for review and hard judgement.
 - The PostToolUse hook runs `ruff --fix` and `ruff format` after every edit; re-read a file only
   if a later edit fails to match.
 - A skipped real-engine test is `NOT_RUN`; report it as such.
-- `WS17_SHA256SUMS`: regenerate its digest line (`python scripts/regenerate_hash_manifests.py`)
-  only within a change to `.github/workflows/production-qualification.yml` (`AGENTS.md` §8).
+- `WS17_SHA256SUMS`: regenerate a digest line (`python scripts/regenerate_hash_manifests.py`) only
+  together with the file it covers (`AGENTS.md` §10).
 - Open CI points: `docs/CI_GATES_IMPROVEMENT_PLAN_20261112.md` (a plan, not a gate).

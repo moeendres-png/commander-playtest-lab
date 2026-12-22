@@ -1113,12 +1113,20 @@ Owner-Wortlaut aus dem Auftrag im Projekt-Thread vom 2026-12-22 (Auszüge):
 >
 > „Du darfst und sollst die AGENTS.md beider Repos abändern und anpassen, wenn Regeln veraltet,
 > widersprüchlich, doppelt oder unnötig bremsend sind.“
+>
+> „Regeln, die Korrektheit und Ehrlichkeit schützen, bleiben bestehen oder werden schärfer: XMage als
+> einzige Rules Engine, NOT_RUN nie PASS, unbekannt nie 0, keine sensiblen Daten auf GitHub, Fresh-Eye
+> vor Merge. Alles andere steht zur Disposition, wenn du es besser machen kannst.“
+>
+> „Jede Änderung als eigenes Paket mit Vorher-/Nachher-Vergleich in echten Spielen, mindestens 10
+> Seeds, gleicher Code-Stand für beide Varianten, Commit und Engine-Pin im Bericht genannt.“
 
 **Lesart der ausführenden Sitzung, kein Owner-Wortlaut (Einspruch jederzeit möglich):** `AGENTS.md`
 wurde gekürzt. Neu ohne eigenes Go sind Umbauten, CI- und Build-Änderungen, `pyproject.toml` und
 `requirements/lock.txt` samt Digest sowie Regeltexte, jeweils mit Review aus frischem Kontext.
 Owner-vorbehalten bleiben neben Fork-Push und Repin die Punkte, zu denen der Auftrag nichts sagt:
-bestehende versiegelte Datensätze umschreiben, Provider und Freeze, einen Pflicht-Check entfernen,
+bestehende versiegelte Datensätze umschreiben, Provider und Freeze, einen Pflicht-Check oder eine
+Gate-Definition entfernen oder abschwächen,
 Geheimnisse, Bezahldienste, Sichtbarkeit und Veröffentlichung, weitere Sitze und Preise. Abschnitt 5
 unten und SR33 gelten nur noch in diesem Umfang.
 
@@ -1169,6 +1177,9 @@ unten und SR33 gelten nur noch in diesem Umfang.
 - Merge-Gate nach `AGENTS.md` §10.
 
 ## 5. Weiter owner-vorbehalten
+
+**[Seit E23 (2026-12-22) maßgeblich in der Fassung von `AGENTS.md` §8; `pyproject.toml` und Lock
+brauchen kein eigenes Go mehr.]**
 
 Nicht durch die Anweisung, nach den Empfehlungen zu arbeiten, oder das GO abgedeckt; maßgeblich ist die Liste in
 `AGENTS.md` §8:
@@ -1248,8 +1259,8 @@ an diesem Abschnitt gilt dasselbe wie für die übrigen Owner-Entscheide (SR33).
 | SR13 | Engine-Vorausschau (S5) nur als gemessenes Experiment unter dem Studio-Bridge-Gate, deklariert `BEHAVIOUR`: Die Bridge meldet nur die akteurgebundene Sicht des fragenden Sitzes auf die Kopie; verdeckte Zonen der Kopie werden aus öffentlicher Information und dem Wissen des Sitzes neu bestimmt; die Kopie nutzt ihren eigenen aufgezeichneten Zufall, nie den der echten Partie; jede Wahl in der Kopie trifft ein Pilot oder sie beendet die Vorausschau (fail-closed, keine Engine-KI); ein Test belegt, dass keine verdeckte Kartenidentität zurückkommt. Standard aus; Standard wird sie nur, wenn eine gepaarte Serie einen Nutzen zeigt. Als Serien-Pilot nicht (E15 Q8). | PL:49 |
 | SR14 | Eine schlanke Bridge (S4, #1264 ohne gemessenen Gewinn geparkt) nur als neuer Messversuch unter dem Studio-Bridge-Gate, nicht als Meilenstein. | SC:274 |
 | SR15 | Plan-Entscheid D4, Wortlaut des Plans: „Code that the Studio never reaches and that belongs to removed things is deleted (S3). Git history keeps it. Sealed qualification records are not touched.“ | PL:21 |
-| SR16 | Plan-Entscheid D5 (auf ihn verweist `AGENTS.md` §8), Wortlaut des Plans: „`pyproject.toml` may change for S3: its two console scripts become unused once the workflows that call them are removed (S3 a and c). The digest in `WS17_SHA256SUMS` is regenerated in the same PR with `scripts/regenerate_hash_manifests.py`; `tests/qualification/test_ws17_qualification.py` verifies it.“ Die Grenzen aus `AGENTS.md` §8 zu `WS17_SHA256SUMS` gelten unverändert. | PL:22 |
-| SR17 | Plan-Entscheid D6, Wortlaut des Plans: „The rule "at least 10 seeds for a pilot change" is withdrawn. How many games a statement needs follows from its interval, which every result shows.“ | PL:23 |
+| SR16 | **[Überholt durch E23: `AGENTS.md` §10.]** Plan-Entscheid D5 (auf ihn verweist `AGENTS.md` §8), Wortlaut des Plans: „`pyproject.toml` may change for S3: its two console scripts become unused once the workflows that call them are removed (S3 a and c). The digest in `WS17_SHA256SUMS` is regenerated in the same PR with `scripts/regenerate_hash_manifests.py`; `tests/qualification/test_ws17_qualification.py` verifies it.“ Die Grenzen aus `AGENTS.md` §8 zu `WS17_SHA256SUMS` gelten unverändert. | PL:22 |
+| SR17 | **[Überholt durch E23: für Pilot-Änderungen wieder mindestens 10 Seeds.]** Plan-Entscheid D6, Wortlaut des Plans: „The rule "at least 10 seeds for a pilot change" is withdrawn. How many games a statement needs follows from its interval, which every result shows.“ | PL:23 |
 
 ### 6.5 Betrieb und Release
 
@@ -1298,7 +1309,7 @@ Kollisionsdateien: `docs/STUDIO_AGENT_ONBOARDING.md`.
 |---|---|---|
 | SR31 | Ein Paket = ein Issue bzw. ein Branch = ein PR. Commits und PR-Texte sagen `Refs #N`, nie `Closes #N` (`AGENTS.md` §10). | SC:221-222 |
 | SR32 | Studio-Ergänzung zu `AGENTS.md` §10 (ändert §10 nicht): Texte der Oberfläche, die Aussagen über Ratings oder Simulationsergebnisse machen, sind review-pflichtig; eine solche Änderung wird wie MATERIAL behandelt. Ein Merge vor dem erforderlichen Review ist nach §10 ein Gate-Verstoß, soweit die Änderung unter die MATERIAL-Liste in §10 fällt. | SC:227-230 |
-| SR33 | Governance-Dateien: Änderungen an `AGENTS.md` und `CLAUDE.md` erfolgen durch Lead oder Coordinator nach `AGENTS.md` §8. Inhaltliche Änderungen am Scope (in der Quelle „diese Datei“; Nachfolger sind die vom Owner angenommene Charta v2 §5 und dieser Abschnitt), an den Owner-Entscheiden (`docs/OWNER_DECISIONS_*`) und an Owner-vorbehaltenen Regeln nur auf ausdrückliche Owner-Anweisung oder nach Owner-Freigabe einer vorgelegten Option; die Quelle steht im PR. Andere Agents legen Option und Empfehlung vor. Entscheide von Lead oder Coordinator innerhalb des Scopes nach `AGENTS.md` §8 bleiben unberührt und stehen im Issue oder PR; E10 (Überarbeiten überholten Wortlauts mit Begründung, Datum und Verweis) bleibt unberührt. Bei Unsicherheit wird mit dem Owner geplant (Owner, 2026-11-18). | SC:239-245 |
+| SR33 | **[Für `AGENTS.md` und `CLAUDE.md` überholt durch E23: jede Sitzung mit Claim, mit Review.]** Governance-Dateien: Änderungen an `AGENTS.md` und `CLAUDE.md` erfolgen durch Lead oder Coordinator nach `AGENTS.md` §8. Inhaltliche Änderungen am Scope (in der Quelle „diese Datei“; Nachfolger sind die vom Owner angenommene Charta v2 §5 und dieser Abschnitt), an den Owner-Entscheiden (`docs/OWNER_DECISIONS_*`) und an Owner-vorbehaltenen Regeln nur auf ausdrückliche Owner-Anweisung oder nach Owner-Freigabe einer vorgelegten Option; die Quelle steht im PR. Andere Agents legen Option und Empfehlung vor. Entscheide von Lead oder Coordinator innerhalb des Scopes nach `AGENTS.md` §8 bleiben unberührt und stehen im Issue oder PR; E10 (Überarbeiten überholten Wortlauts mit Begründung, Datum und Verweis) bleibt unberührt. Bei Unsicherheit wird mit dem Owner geplant (Owner, 2026-11-18). | SC:239-245 |
 | SR34 | Was nicht belegt ist, heißt `UNKNOWN`, nie PASS. Punkte, die eine echte Engine oder den Owner-PC brauchen, werden als solche ausgewiesen und nicht durch Tests mit nachgebautem Client als erledigt gemeldet. | SC:248-250 |
 
 ### 6.8 Nicht übernommen aus `docs/STUDIO_TARGET_SCOPE.md`

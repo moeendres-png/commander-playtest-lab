@@ -19,7 +19,8 @@ Always check:
    it (a wrong-reason control for every new acceptance path).
 2. **Repository rules:** XMage decides every rule; hidden information stays with its principal;
    simulation results never feed the tier list; initials only in repo data; UI text English; no
-   new `Any`, no `assert` in `src/`; `pyproject.toml` and `requirements/lock.txt` unchanged.
+   new `Any`, no `assert` in `src/`; `pyproject.toml` and `requirements/lock.txt` unchanged
+   unless the brief says so, then with their digests (`AGENTS.md` §10).
 
 When the diff touches evidence, qualification, Rules, the bridge or security, also hunt for:
 3. **False credit:** a path where UNKNOWN, a missing readback, an unkeyed launch, an unverified
