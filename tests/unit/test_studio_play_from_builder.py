@@ -41,22 +41,21 @@ def test_the_builder_page_has_the_button_and_hands_over_only_a_saved_state() -> 
     script = (STATIC / "app.js").read_text(encoding="utf-8")
     assert 'id="play-state"' in page
     assert "Play with this revision" in page
-    assert "partie.html?neu=1&revision=" in script
+    assert "spielen.html?revision=" in script
     # an unsaved draft is named on the button and never handed over
     assert "Save a revision before playing" in script
     assert "if (state.dirty || !state.baseRevision)" in script
 
 
-def test_the_partie_page_reads_the_parameters() -> None:
+def test_the_lobby_reads_the_revision_and_older_links_lead_there() -> None:
+    lobby = (STATIC / "spielen.js").read_text(encoding="utf-8")
+    query = parse_qs(urlparse("spielen.html?revision=rev%40test%2Fmain%2F1").query)
+    assert query == {"revision": ["rev@test/main/1"]}
+    assert 'get("revision")' in lobby and "own.missing" in lobby
+    # partie.html?neu=1&revision=… was the address of the former dialog
     script = (STATIC / "partie.js").read_text(encoding="utf-8")
-    address = "partie.html?neu=1&revision=rev%40test%2Fmain%2F1"
-    query = parse_qs(urlparse(address).query)
-    assert query == {"neu": ["1"], "revision": ["rev@test/main/1"]}
     assert 'query.get("neu") === "1"' in script
     assert 'query.get("revision")' in script
-    assert "own.value = wantedRevision" in script
-    # the parameters leave the address once the dialog is open, so a reload does not reopen it
-    assert script.index("history.replaceState") < script.index("await newGame(query.get")
 
 
 # --- the deck state of every seat in the log header (#1657) ------------------------------

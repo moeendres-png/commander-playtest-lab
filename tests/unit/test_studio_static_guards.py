@@ -427,8 +427,11 @@ def test_partie_offers_no_time_limit_choice() -> None:
     assert "timeoutPick" not in js and "timeoutWrap" not in js
     for seconds in ("120", "300", "600"):
         assert f'value: "{seconds}"' not in js
-    assert "body.decision_timeout_seconds = 0;" in js
-    assert "No time limit" in js
+    assert "body.decision_timeout_seconds = 0;" in js  # the rematch
+    # a new game starts in the lobby (its start request: tests/js/round_pages.test.mjs)
+    lobby = (STATIC / "spielen.js").read_text(encoding="utf-8")
+    assert "decision_timeout_seconds: 0" in lobby and lobby.count("decision_timeout") == 1
+    assert "No time limit" in (STATIC / "spielen.html").read_text(encoding="utf-8")
 
 
 def test_the_word_urteil_only_appears_in_negations() -> None:
@@ -561,7 +564,12 @@ def test_new_game_dialog_lists_follow_the_two_server_locks() -> None:
         counts = [int(n) for n in declared.group(1).split(",")]
         # N seats offer N - 1 opponents: from the smallest table to the lock, never above it
         assert counts == list(range(launch.MIN_SEATS - 1, lock)), name
-    assert f"const OPPONENT_COUNTS_MAX = {launch.MAX_PARTIE_SEATS - 1};" in js
+    # the lobby and the series page name the same locks
+    lobby = (STATIC / "spielen.js").read_text(encoding="utf-8")
+    ai_seats = min(launch.MAX_RELEASED_SEATS, launch.MAX_PARTIE_SEATS)
+    assert f"const SEATS_PLAY = {launch.MAX_RELEASED_PLAY_SEATS}, SEATS_AI = {ai_seats};" in lobby
+    series = (STATIC / "simulieren.js").read_text(encoding="utf-8")
+    assert f"const SEATS = {launch.MAX_RELEASED_SEATS};" in series
     assert (
         launch.MAX_PARTIE_SEATS == 6 and launch.MAX_RELEASED_PLAY_SEATS <= launch.MAX_PARTIE_SEATS
     )

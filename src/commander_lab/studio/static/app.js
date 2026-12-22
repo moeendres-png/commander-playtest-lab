@@ -1156,7 +1156,7 @@ function renderAutoDeckNote() {
 // The Partien page takes the saved revision, never the draft: an unsaved draft says so on the
 // button instead of silently playing an older state.
 function playAddress(revisionId) {
-  return `partie.html?neu=1&revision=${encodeURIComponent(revisionId)}`;
+  return `spielen.html?revision=${encodeURIComponent(revisionId)}`;
 }
 function renderPlayButton() {
   const button = $("play-state");
@@ -2850,7 +2850,7 @@ function renderBatchEngineHint(body) {
 }
 
 function renderSimulations(body) {
-  body.append(h("div", { class: "actions" }, h("a", { class: "nav", href: "partie.html" }, "Partien-Ansicht & Neue Einzelpartie →")));
+  body.append(h("div", { class: "actions" }, h("a", { class: "nav", href: "simulieren.html" }, "Serien am Tisch starten und ansehen →"), h("a", { class: "nav", href: "spielen.html" }, "Einzelpartie spielen →")));
 
   // Mission Control (Bold-UX S1): the stage for every series running right now; it polls
   // on its own while this view is mounted and stops when the view is left.
@@ -5946,6 +5946,12 @@ function applyReplaceUrlParams() {
   renderDeck();
   if (card) openCard(card, "replace");
 }
+// index.html?tab=sim opens the simulation tab: the page "Simulate" links to the paired comparison there.
+function applyTabUrlParam() {
+  if (typeof location === "undefined" || new URLSearchParams(location.search).get("tab") !== "sim") return;
+  state.tab = "sim";
+  renderDeck();
+}
 function startupFailure(error) {
   const absent = error?.status === 404 && /^commander not in the collection\b/i.test(error.detail || "");
   // Never suggest a re-import just because a transport or server error occurred.
@@ -6023,7 +6029,7 @@ async function start() {
     setupControls();
     if (typeof StudioDeckHud !== "undefined") StudioDeckHud.setup(hudDeps());
     if (typeof StudioWorkbench !== "undefined") StudioWorkbench.setup({ h, toast, currentTab: () => state.tab, setTab: (key) => { state.tab = key; renderDeck(); } });
-    await loadDecks(); await loadBranch(); applyReplaceUrlParams();
+    await loadDecks(); await loadBranch(); applyReplaceUrlParams(); applyTabUrlParam();
     try {
       const pendingToast = sessionStorage.getItem("studio.pendingToast");
       if (pendingToast) {

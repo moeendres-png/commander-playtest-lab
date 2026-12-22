@@ -37,6 +37,7 @@ der eigenen Fläche sind nur lesbar. Pfade unter `studio/` meinen `src/commander
 | Fläche | Dateien |
 |---|---|
 | PLAY-Seite | `studio/static/partie.js`, `partie.html`, `partie.css`, `boardclick.js`, `vorspulen.js`; `tests/unit/test_human_seat_play_1169.py`; `tests/fixtures/boardclick_payloads.json` |
+| Seiten „Spielen“ und „Simulieren“ | `studio/static/runde.*` (gemeinsamer Tisch mit Decks), `spielen.*` (Partie starten, Partienliste), `simulieren.*` (Serie starten und lesen), `partie_tisch.*` (Aufbau und Menü des Spieltischs); `tests/js/round_pages.test.mjs`, `tests/unit/test_studio_round_pages.py` |
 | PLAY-Server | `studio/play.py`, `studio/games.py`, Partie-Teil von `studio/launch.py` |
 | SIMULATE-Kern | `studio/paired_series.py`, `paired_comparison.py`, `play_batch.py`, `simulations.py`, `deck_series.py`; `studio/static/paired.js`, `deckseries.js` und ihre Tests. Pakete hier laufen nacheinander, nie zwei offene PRs auf `paired_series.py`. |
 | SIMULATE-Auswertung | `studio/card_outcomes.py`, `castability.py` und neue Auswertungs-Dateien |
