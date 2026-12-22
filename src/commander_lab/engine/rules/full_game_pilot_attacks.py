@@ -35,6 +35,9 @@ from .full_game_pilot_views import (
 _MAX_ORDERED_KILLS = 4
 # Up to this many attackers each one is also checked on its own for staying home.
 _MAX_SINGLE_CHECKS = 16
+# The life one opponent's next attack must leave the seat, and the most creatures kept for that.
+_SAFE_LIFE = 5.0
+_MAX_GUARDS = 12
 _CANNOT_BLOCK = re.compile(r"(this creature|\{this\}|^) ?(can't|cannot) (attack or )?block\b")
 _MULTI_BLOCK = re.compile(r"block (an additional|any number of|up to \w+ additional)")
 
@@ -58,10 +61,13 @@ class Fighter:
 
 @dataclass
 class AttackPlan:
-    """The attackers that kill somebody together: object id -> player id of the defender."""
+    """What the seat's creatures do in one attack declaration, by engine object id."""
 
     turn: object
+    # attackers that kill somebody together -> player id of the defender
     targets: dict[str, str] = field(default_factory=dict)
+    # creatures that stay home, because one opponent could kill the seat without them
+    guards: set[str] = field(default_factory=set)
 
 
 def _fighter(item: Mapping[str, Any], state: Mapping[str, Any]) -> Fighter:
@@ -198,12 +204,7 @@ def _survives_the_swing_back(
         player_id = str(player.get("player_id") or "")
         if player is actor or player_id in dead or not _alive(player):
             continue
-        swing = [
-            _fighter(item, state)
-            for item in player.get("battlefield") or ()
-            if isinstance(item, dict) and is_creature_entry(item)
-        ]
-        swing = [f for f in swing if f.damage > 0.0 and "defender" not in f.keywords]
+        swing = _swing(player, state)
         if damage_through(swing, left) >= life > damage_through(swing, home):
             return False
     return True
@@ -273,4 +274,66 @@ def plan_kills(state: Mapping[str, Any]) -> AttackPlan:
             best = (key, targets)
     if best is not None:
         plan.targets = best[1]
+    return plan
+
+
+def _swing(player: Mapping[str, Any], state: Mapping[str, Any]) -> list[Fighter]:
+    """The creatures a player can attack with on its next turn (tapped ones untap first)."""
+    fighters = [
+        _fighter(item, state)
+        for item in player.get("battlefield") or ()
+        if isinstance(item, dict) and is_creature_entry(item) and item.get("phased_out") is not True
+    ]
+    return [f for f in fighters if f.damage > 0.0 and "defender" not in f.keywords]
+
+
+def plan_guards(state: Mapping[str, Any]) -> set[str]:
+    """The fewest creatures that must stay home so that no single opponent can kill the seat.
+
+    A creature that attacks is tapped on the opponents' turns. The seat keeps blockers back until
+    the hardest single swing leaves it more than ``_SAFE_LIFE``, or until another blocker takes
+    nothing more off that swing: a creature that saves nothing at home attacks.
+    """
+    actor_id = str(state.get("actor_id") or "")
+    actor = next((p for p in players(state) if str(p.get("player_id")) == actor_id), None)
+    life = actor.get("life") if actor is not None else None
+    if actor is None or not isinstance(life, int | float) or isinstance(life, bool):
+        return set()
+    swings = [
+        _swing(player, state) for player in players(state) if player is not actor and _alive(player)
+    ]
+    threshold = float(life) - _SAFE_LIFE
+    swings = [swing for swing in swings if sum(f.damage for f in swing) >= threshold]
+    if not swings:
+        return set()
+    home: list[Fighter] = []
+    candidates: list[Fighter] = []
+    for item in _creatures(actor):
+        fighter = _fighter(item, state)
+        leaves = _can_attack_now(item, fighter) and "vigilance" not in fighter.keywords
+        (candidates if leaves else home).append(fighter)
+
+    def danger(blockers: Sequence[Fighter]) -> float:
+        return max(damage_through(swing, blockers) for swing in swings)
+
+    guards: set[str] = set()
+    now = danger(home)
+    # The least damage given up first: among equal blockers the weakest attacker stays home.
+    candidates.sort(key=lambda f: (f.damage, -f.toughness, f.object_id))
+    while candidates and now >= threshold and len(guards) < _MAX_GUARDS:
+        options = [(danger([*home, fighter]), index) for index, fighter in enumerate(candidates)]
+        least, index = min(options)
+        if least >= now:
+            break
+        fighter = candidates.pop(index)
+        home.append(fighter)
+        guards.add(fighter.object_id)
+        now = least
+    return guards
+
+
+def plan_attack(state: Mapping[str, Any]) -> AttackPlan:
+    """The kills of this declaration and the creatures that must not take part in anything else."""
+    plan = plan_kills(state)
+    plan.guards = plan_guards(state) - set(plan.targets)
     return plan

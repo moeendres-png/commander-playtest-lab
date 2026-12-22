@@ -10,7 +10,7 @@ from commander_lab.models import (
     PilotStateView,
 )
 
-from ..full_game_pilot_attacks import plan_kills
+from ..full_game_pilot_attacks import AttackPlan, plan_attack
 from ..full_game_pilot_blocks import (
     BlockRound,
     fresh_round,
@@ -47,7 +47,8 @@ class _CombatDecisions(_ChoiceDecisions):
         ]
         if not attacks:
             return self._required_text(hold, "option_id")
-        planned = self._planned_attack(runtime.binding.seat, attacks, state)
+        plan = self._current_attack_plan(runtime.binding.seat, state)
+        planned = self._planned_attack(plan, attacks, state)
         if planned is not None:
             return planned
         pilot_state = self._pilot_state(runtime, state)
@@ -63,6 +64,9 @@ class _CombatDecisions(_ChoiceDecisions):
             score, facts = attack_score(option, state)
             if score <= 0.0:
                 continue
+            attacker = str((option.get("metadata") or {}).get("object_id") or "")
+            if attacker in plan.guards and not facts.get("lethal_window"):
+                continue  # this blocker keeps an opponent's next attack from killing the seat
             label = str(option.get("label", "Attack"))
             base = f"attack:{label.casefold()}"
             occurrence = occurrences.get(base, 0)
@@ -104,13 +108,17 @@ class _CombatDecisions(_ChoiceDecisions):
         except KeyError:
             raise FullGameProtocolError("pilot returned unknown stable attack action") from None
 
-    def _planned_attack(
-        self, seat: int, attacks: list[dict[str, Any]], state: dict[str, Any]
-    ) -> str | None:
-        """The offered attack that belongs to a kill of the whole declaration (#2487), if any."""
+    def _current_attack_plan(self, seat: int, state: dict[str, Any]) -> AttackPlan:
+        """The plan of this declaration, made at its first ask (#2487)."""
         plan = self._attack_plan.get(seat)
         if plan is None or plan.turn != state.get("turn_number"):
-            plan = self._attack_plan[seat] = plan_kills(state)
+            plan = self._attack_plan[seat] = plan_attack(state)
+        return plan
+
+    def _planned_attack(
+        self, plan: AttackPlan, attacks: list[dict[str, Any]], state: dict[str, Any]
+    ) -> str | None:
+        """The offered attack that belongs to a kill of the whole declaration, if any."""
         for option in attacks:
             metadata = option.get("metadata")
             meta = metadata if isinstance(metadata, dict) else {}

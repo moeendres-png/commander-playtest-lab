@@ -1806,13 +1806,6 @@ def attack_score(
     )
     if lethal:
         score += 3.0  # lethal through an empty or evaded board
-    elif "vigilance" not in keywords and _crack_back_danger(state) and toughness >= 2:
-        # Crack-back: when one opponent's creatures could all but kill the
-        # actor on their next turn, a creature that can block stays home
-        # unless this attack wins something outright. Merely being lower on
-        # life is no reason to stop attacking: holding everything back at
-        # every life total made games longer, not safer.
-        score -= 1.2
     score += max(0.0, 20.0 - life_value) * 0.03
     if score > 0.0 and defender_id == focus_defender(state):
         # Spread-out damage lets everyone survive; pressure on one opponent
@@ -1841,25 +1834,6 @@ def attack_score(
         "defender_blockers": len(able),
         "lethal_window": lethal,
     }
-
-
-def _crack_back_danger(state: Mapping[str, Any]) -> bool:
-    """True when one opponent's creatures could bring the actor to 5 life or less."""
-    actor_id = str(state.get("actor_id", ""))
-    actor = next((p for p in players(state) if str(p.get("player_id")) == actor_id), None)
-    if actor is None:
-        return False
-    life = actor.get("life")
-    life_value = float(life) if isinstance(life, int | float) else 40.0
-    danger = max(
-        (
-            board_summary(player)["creature_power"]
-            for player in players(state)
-            if str(player.get("player_id")) != actor_id and _alive(player)
-        ),
-        default=0.0,
-    )
-    return danger > 0.0 and life_value - danger <= 5.0
 
 
 def block_score(
