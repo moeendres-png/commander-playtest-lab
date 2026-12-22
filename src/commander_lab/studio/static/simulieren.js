@@ -196,10 +196,11 @@ const StudioSeries = (() => {
     if (key !== state.drawn) { // redraw only when something changed, so a focused cell keeps the focus
       const wasRunning = state.drawn && running(state.batch) && !running(batch);
       state.drawn = key; state.batch = batch;
-      const held = document.activeElement && $("series").contains(document.activeElement) ? document.activeElement : null;
-      const kind = held && (held.getAttribute("href") ? `a[href="${CSS.escape(held.getAttribute("href"))}"]` : ".series-head button");
+      // a redraw keeps the focus on the same link or button; it never moves it to another action
+      const held = document.activeElement, inside = held !== $("series") && $("series").contains(held);
+      const same = (node) => node.textContent === held.textContent && node.getAttribute("href") === held.getAttribute("href");
       $("series").replaceChildren(seriesNode(batch));
-      if (kind) ($("series").querySelector(kind) || $("series")).focus({ preventScroll: true });
+      if (inside) ([...$("series").querySelectorAll("a, button")].find(same) || $("series")).focus({ preventScroll: true });
       if (wasRunning) void loadList();
     }
     if (focus) { $("series").scrollIntoView({ block: "start", behavior: "smooth" }); $("series").focus({ preventScroll: true }); }

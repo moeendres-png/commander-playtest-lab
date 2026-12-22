@@ -144,9 +144,21 @@ const DONE = batch("completed", [game(1000, 0), game(1001, 1), game(1002, 2), ga
     assert.deepEqual(posts.pop(), { revision_id: "own@1", pod: "mixed", opponent_ids: ["pre-1", "pre-2", "pre-3"], table_size: 4, games_count: 5, base_seed: 1000 });
     assert.equal(await page.locator(".series .cell").count(), 5, "one cell per planned game");
     assert.match(await page.locator(".series").textContent(), /No game decided yet \(0 of 5 planned\)/);
-    assert.equal(await page.getByRole("button", { name: "Stop the series" }).isVisible(), true);
+    const stop = page.getByRole("button", { name: "Stop the series" });
+    assert.equal(await stop.isVisible(), true);
+    // a redraw never moves the focus onto a button: a space bar pressed to scroll would stop the series
+    const focused = () => page.evaluate(() => document.activeElement.id || document.activeElement.textContent);
+    assert.equal(await focused(), "series");
+    series = batch("running", [game(1000, 0), game(1001, 1)], undefined);
+    await page.locator(".series a.cell").nth(1).waitFor();
+    assert.equal(await focused(), "series");
+    await stop.focus();
+    series = batch("running", [game(1000, 0), game(1001, 1), game(1002, 0)], undefined);
+    await page.locator(".series a.cell").nth(2).waitFor();
+    assert.equal(await focused(), "Stop the series", "a chosen button keeps the focus");
     series = DONE;
     await page.locator(".rate-big", { hasText: "40" }).waitFor();
+    assert.equal(await focused(), "series", "a button that is gone passes it to the series, not to another action");
     const text = await page.locator(".series").textContent();
     assert.match(text, /2 wins in 5 decided games, 5 planned/);
     assert.match(text, /SIMULATED_RESULT/); assert.match(text, /BRIDGE_AHEAD_OF_QUALIFICATION/); assert.match(text, /11\.8 % and 76\.9 %/);
