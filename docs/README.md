@@ -39,7 +39,7 @@ and bridge are fit for this; it is never edited.
 | `CI_WHICH_CHECK_RUNS_WHEN.md`, `CI_GATES_IMPROVEMENT_PLAN_20261112.md` | Which check starts when; open CI points |
 | `claude/REPIN_RUNBOOK.md` | How the engine pin is moved |
 | `claude/SESSION_PLAYBOOK.md`, `claude/state/HANDOFF.md` | Session know-how; generated continuation index (git wins) |
-| `engine_setup.md`, `installation.md`, `engine_troubleshooting.md` | Install and run the engine and the lab |
+| `engine_setup.md`, `engine_troubleshooting.md` | Install and run the engine (Python setup: `../README.md`) |
 | `engine_adapter_protocol.md` | Bridge protocol (schema: `../schemas/engine_adapter_protocol.schema.json`) |
 | `DECK_VARIANT_WORKFLOW.md`, `CUSTOM_DECKS.md`, `PRECON_VALIDATION.md`, `CARD_COVERAGE.md`, `coverage/` | Deck variants, own decks, precon and card coverage measurements |
 | `performance/` | Dated measurements of speed and determinism; each header names pin and commit |
@@ -50,8 +50,7 @@ and bridge are fit for this; it is never edited.
 Several dated directories (`af09_*`, `architecture_freeze_readiness_*`, `final_prefreeze_*`,
 `workstream_*`, `*_erratum_*`, `J_P*.json`, ...) stay in place because a test, script, workflow
 or machine-read sealed record reads them by path. They are records of the sealed epoch, not
-guidance. `orientation` pages kept for a test (`architecture.md`, `REPOSITORY_TRIAGE_INDEX.md`,
-`commander-simulator-next.prd.md`) predate the Studio; read them as history.
+guidance.
 
 ## Archive
 

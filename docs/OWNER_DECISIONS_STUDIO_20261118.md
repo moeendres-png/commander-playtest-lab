@@ -1095,6 +1095,33 @@ Option: „Bitte ansehen“ wird grün mit sichtbarem Warnhinweis und Bericht; V
 Ergebnisse bleiben rot. Der Prüfer (`scripts/verify_required_check_definitions.py`) und seine
 Klassen sind unverändert, die Prüfung ist weiter kein Pflicht-Check, und eine Warnung ist kein PASS.
 
+### E23: Freie Hand für Umbau, Aufräumen und Regeltexte (2026-12-22, #1167, #2486)
+
+Owner-Wortlaut aus dem Auftrag im Projekt-Thread vom 2026-12-22 (Auszüge):
+
+> „Du hast komplett freie Entscheidungsmacht. Du darfst und sollst beide Projekte komplett auf
+> Effizienz überarbeiten, ein komplettes Code Review machen und einfach alles an Code umbauen und
+> umsetzen, was du für richtig hältst. Keine Rückfrage nötig, keine Erlaubnis für Refactorings,
+> Architekturänderungen oder Aufräumarbeiten einholen.“
+>
+> „Die einzige Grenze: Regeln und Korrektheit werden nicht für Tempo geopfert, und was du änderst,
+> muss danach getestet und mit Zahlen belegt sein.“
+>
+> „Fork-Pushes und Repins nur mit Owner-Go: Bereite sie vor, melde Head, Tests und erwarteten Effekt,
+> und warte auf die Freigabe, statt eigenmächtig zu repinnen. Das ist die einzige Stelle, an der du
+> auf den Owner wartest, alles andere entscheidest du selbst.“
+>
+> „Du darfst und sollst die AGENTS.md beider Repos abändern und anpassen, wenn Regeln veraltet,
+> widersprüchlich, doppelt oder unnötig bremsend sind.“
+
+**Lesart der ausführenden Sitzung, kein Owner-Wortlaut (Einspruch jederzeit möglich):** `AGENTS.md`
+wurde gekürzt. Neu ohne eigenes Go sind Umbauten, CI- und Build-Änderungen, `pyproject.toml` und
+`requirements/lock.txt` samt Digest sowie Regeltexte, jeweils mit Review aus frischem Kontext.
+Owner-vorbehalten bleiben neben Fork-Push und Repin die Punkte, zu denen der Auftrag nichts sagt:
+bestehende versiegelte Datensätze umschreiben, Provider und Freeze, einen Pflicht-Check entfernen,
+Geheimnisse, Bezahldienste, Sichtbarkeit und Veröffentlichung, weitere Sitze und Preise. Abschnitt 5
+unten und SR33 gelten nur noch in diesem Umfang.
+
 ## 3. Was aufgehoben, geändert oder neu ist
 
 | Bisher | Jetzt | Quelle |

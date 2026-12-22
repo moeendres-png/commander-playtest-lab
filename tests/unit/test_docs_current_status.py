@@ -18,10 +18,7 @@ ROOT = Path(__file__).resolve().parents[2]
 # to this tuple; dated historical records stay out on purpose.
 ORIENTATION_DOCS = (
     "docs/README.md",
-    "docs/REPOSITORY_TRIAGE_INDEX.md",
-    "docs/architecture.md",
     "docs/claude/SESSION_PLAYBOOK.md",
-    "docs/commander-simulator-next.prd.md",
     "README.md",
 )
 

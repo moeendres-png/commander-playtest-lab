@@ -63,8 +63,8 @@ read-only jobs, Sonnet for most coding, Opus for review and hard judgement.
 - Helper reports ≤40 lines; routine status to the Owner ≤8 lines.
 - No third review round for wording; a re-review checks only the delta.
 - `gh_ops.py brief|status|queue|threads|wait|run|errors|rerun-cancelled` covers PRs, CI and logs.
-  GitHub GraphQL is unavailable here: use `gh api` REST. A GitHub 429 gets one attempt, then stop
-  and record it in the issue.
+  GitHub GraphQL is unavailable here: use `gh api` REST. On a GitHub 429 pause and
+  retry later; record it in the issue only when it keeps failing.
 
 ## Repo specifics Claude tends to miss
 

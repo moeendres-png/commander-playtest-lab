@@ -126,7 +126,6 @@ TOPICS: dict[str, tuple[str, tuple[str, ...]]] = {
         "Guidance replaced by a later document or decision",
         (
             "PROJECT_UPDATE_CURRENT_STATE.md",
-            "external_runtime_setup.md",
             "rules-engine-bridge-protocol.md",
             # Owner answer 8a (2026-11-21, #1667): charter v2 and decision register replace them
             # as required reading; their binding rules live in the register, section 6.
