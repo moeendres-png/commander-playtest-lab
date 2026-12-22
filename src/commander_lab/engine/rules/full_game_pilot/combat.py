@@ -118,11 +118,12 @@ class _CombatDecisions(_ChoiceDecisions):
     def _planned_attack(
         self, plan: AttackPlan, attacks: list[dict[str, Any]], state: dict[str, Any]
     ) -> str | None:
-        """The offered attack that belongs to a kill of the whole declaration, if any."""
+        """The offered attack the plan makes for the whole declaration, if any."""
         for option in attacks:
             metadata = option.get("metadata")
             meta = metadata if isinstance(metadata, dict) else {}
-            target = plan.targets.get(str(meta.get("object_id") or ""))
+            attacker = str(meta.get("object_id") or "")
+            target = plan.targets.get(attacker) or plan.pressing.get(attacker)
             if target is None:
                 return None
             defender = resolve_player(

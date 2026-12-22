@@ -38,6 +38,11 @@ _MAX_SINGLE_CHECKS = 16
 # The life one opponent's next attack must leave the seat, and the most creatures kept for that.
 _SAFE_LIFE = 5.0
 _MAX_GUARDS = 12
+# Worth of attack damage in permanent value: per point, plus more the less life is left.
+_DAMAGE_WORTH = 0.15
+_LIFE_WORTH = 4.0
+_THEIR_LOSS = 0.5
+_PRESSURE_MARGIN = 1.0
 _CANNOT_BLOCK = re.compile(r"(this creature|\{this\}|^) ?(can't|cannot) (attack or )?block\b")
 _MULTI_BLOCK = re.compile(r"block (an additional|any number of|up to \w+ additional)")
 
@@ -48,6 +53,7 @@ class Fighter:
 
     object_id: str
     damage: float
+    strike: float  # damage of one hit; ``damage`` counts double strike twice
     toughness: float
     value: float
     keywords: frozenset[str]
@@ -68,6 +74,8 @@ class AttackPlan:
     targets: dict[str, str] = field(default_factory=dict)
     # creatures that stay home, because one opponent could kill the seat without them
     guards: set[str] = field(default_factory=set)
+    # attackers a single blocker could stop, sent together because it can stop only one of them
+    pressing: dict[str, str] = field(default_factory=dict)
 
 
 def _fighter(item: Mapping[str, Any], state: Mapping[str, Any]) -> Fighter:
@@ -83,6 +91,7 @@ def _fighter(item: Mapping[str, Any], state: Mapping[str, Any]) -> Fighter:
     return Fighter(
         object_id=str(item.get("object_id") or ""),
         damage=power * (2.0 if "double strike" in keywords else 1.0),
+        strike=power,
         toughness=float(creature_toughness_left(item)),
         value=entry_value(item, state),
         keywords=keywords,
@@ -332,8 +341,107 @@ def plan_guards(state: Mapping[str, Any]) -> set[str]:
     return guards
 
 
+def _beats(first: Fighter, second: Fighter) -> bool:
+    """Whether the first creature kills the second in a fight of the two."""
+    if first.damage <= 0.0 or "indestructible" in second.keywords:
+        return False
+    if (
+        second.keywords & {"first strike", "double strike"}
+        and not first.keywords & {"first strike", "double strike"}
+        and (second.strike >= first.toughness or "deathtouch" in second.keywords)
+        and "indestructible" not in first.keywords
+    ):
+        return False  # it is dead before it strikes
+    return "deathtouch" in first.keywords or first.strike >= second.toughness
+
+
+def attack_worth(attackers: Sequence[Fighter], blockers: Sequence[Fighter], life: float) -> float:
+    """What this attack is worth when the defender makes the blocks that pay for it.
+
+    Damage counts by how much of the remaining life it takes; the creatures that die count by
+    their value, the defender's at half, because two other players gain from that loss as well.
+    Each blocker takes one attacker, the exchange best for the defender first.
+    """
+    exchanges = []
+    for a, attacker in enumerate(attackers):
+        for b, blocker in enumerate(blockers):
+            if attacker.blocked_by(blocker):
+                gain = (attacker.value if _beats(blocker, attacker) else 0.0) - (
+                    blocker.value if _beats(attacker, blocker) else 0.0
+                )
+                if gain > 0.0:
+                    exchanges.append((-gain, a, b))
+    blocked: dict[int, int] = {}
+    busy: dict[int, int] = {}
+    for _gain, a, b in sorted(exchanges):
+        if a not in blocked and busy.get(b, 0) < blockers[b].blocks:
+            blocked[a] = b
+            busy[b] = busy.get(b, 0) + 1
+    worth = 0.0
+    per_damage = _DAMAGE_WORTH + _LIFE_WORTH / max(1.0, life)
+    for a, attacker in enumerate(attackers):
+        if a not in blocked:
+            worth += attacker.damage * per_damage
+            continue
+        blocker = blockers[blocked[a]]
+        if "trample" in attacker.keywords:
+            worth += max(0.0, attacker.damage - blocker.toughness) * per_damage
+        if _beats(blocker, attacker):
+            worth -= attacker.value
+        if _beats(attacker, blocker):
+            worth += blocker.value * _THEIR_LOSS
+    return worth
+
+
+def plan_pressure(state: Mapping[str, Any], busy: set[str]) -> dict[str, str]:
+    """The attackers that would each lose to a blocker, where sending them together pays.
+
+    ``busy`` are the creatures the plan already uses or keeps home. The attackers no blocker
+    stops attack anyway; they are part of the picture because a blocker that takes one of them
+    is not there for the others.
+    """
+    actor_id = str(state.get("actor_id") or "")
+    actor = next((p for p in players(state) if str(p.get("player_id")) == actor_id), None)
+    if actor is None:
+        return {}
+    army = [
+        fighter
+        for item in _creatures(actor)
+        if _can_attack_now(item, fighter := _fighter(item, state)) and fighter.object_id not in busy
+    ]
+    best: tuple[float, str, list[Fighter]] | None = None
+    for player in players(state):
+        life = player.get("life")
+        if player is actor or not _alive(player) or not isinstance(life, int | float):
+            continue
+        blockers = [_fighter(item, state) for item in _creatures(player)]
+        loses = [
+            fighter
+            for fighter in army
+            if any(
+                fighter.blocked_by(b) and _beats(b, fighter) and not _beats(fighter, b)
+                for b in blockers
+            )
+        ]
+        if not loses:
+            continue
+        ids = {fighter.object_id for fighter in loses}
+        safe = [fighter for fighter in army if fighter.object_id not in ids]
+        base = attack_worth(safe, blockers, float(life))
+        # The least valuable first: the loss the defender picks is the largest one on offer.
+        loses.sort(key=lambda f: (f.value, f.object_id))
+        for count in range(1, len(loses) + 1):
+            gain = attack_worth([*safe, *loses[:count]], blockers, float(life)) - base
+            if gain > _PRESSURE_MARGIN and (best is None or gain > best[0]):
+                best = (gain, str(player.get("player_id") or ""), loses[:count])
+    if best is None:
+        return {}
+    return {fighter.object_id: best[1] for fighter in best[2]}
+
+
 def plan_attack(state: Mapping[str, Any]) -> AttackPlan:
     """The kills of this declaration and the creatures that must not take part in anything else."""
     plan = plan_kills(state)
     plan.guards = plan_guards(state) - set(plan.targets)
+    plan.pressing = plan_pressure(state, plan.guards | set(plan.targets))
     return plan
