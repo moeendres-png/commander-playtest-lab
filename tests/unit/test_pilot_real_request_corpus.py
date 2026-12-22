@@ -26,6 +26,7 @@ corpus_tool = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(corpus_tool)
 
 from commander_lab.engine.rules.full_game_pilot import ExternalPilotDecisionPolicy  # noqa: E402
+from commander_lab.engine.rules.full_game_pilot.common import card_facts  # noqa: E402
 
 
 def _record(decision_class: str, index: int, options: list[dict[str, Any]]) -> dict[str, Any]:
@@ -224,6 +225,13 @@ def test_a_pilot_that_answers_with_an_unoffered_option_is_caught(
     assert problems and all(problems)
 
 
+def _mana_value(row: dict[str, Any], option_id: str) -> float:
+    option = next(o for o in row["request"]["legal_options"] if o["option_id"] == option_id)
+    facts = card_facts(option["metadata"]["name"])
+    assert facts is not None
+    return facts.mana_value
+
+
 def test_diff_reports_paid_cast_fixes_and_counts_an_additionally_changed_pilot(
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
@@ -237,7 +245,8 @@ def test_diff_reports_paid_cast_fixes_and_counts_an_additionally_changed_pilot(
     # declined unfunded Chandra casts, the two round-5 ramp casts the pilot now takes first
     # (the ramp bonus counts game rounds, not the engine's per-player turn counter), the
     # one block the #2052 urgent rule no longer spends on a chump a cheaper creature can
-    # take, and the one forced graveyard exile #2053 now answers with the cheaper card.
+    # take, the one forced graveyard exile #2053 now answers with the cheaper card, and the
+    # fifteen discards #2487 values for a running game instead of an opening hand.
     # Every other stateless answer must stay identical.
     changed_rows = [
         (row, outcome)
@@ -245,7 +254,7 @@ def test_diff_reports_paid_cast_fixes_and_counts_an_additionally_changed_pilot(
         if row["stateless"]
         and corpus_tool.answer_key(outcome["answer"]) != corpus_tool.answer_key(row["answer"])
     ]
-    assert len(changed_rows) == 6
+    assert len(changed_rows) == 21
 
     def chosen(row: dict[str, Any], answer: dict[str, Any]) -> dict[str, Any]:
         options = row["request"]["legal_options"]
@@ -290,7 +299,20 @@ def test_diff_reports_paid_cast_fixes_and_counts_an_additionally_changed_pilot(
         # gives up the cheaper Swords to Plowshares (mana value 1).
         assert "Boros Charm" in chosen(row, row["answer"])["label"]
         assert "Swords to Plowshares" in chosen(row, outcome["answer"])["label"]
-    assert "changed in total: 6 of" in quiet, quiet
+
+    discard_rows = [(r, o) for r, o in changed_rows if r["class"] == "choose_object"]
+    assert len(discard_rows) == 15
+    for row, outcome in discard_rows:
+        # #2487: each time the recorded pilot threw away a dearer card than the one it gives up
+        # now (Inferno Titan with Field of Ruin and Island in hand, Sorin Markov with Spire of
+        # Industry): an opening hand counts a dear card as a liability, a running game does not.
+        assert row["request"]["context"]["outcome"] == "discard"
+        old, new = (
+            max(_mana_value(row, option_id) for option_id in answer["selected_option_ids"])
+            for answer in (row["answer"], outcome["answer"])
+        )
+        assert new < old
+    assert "changed in total: 21 of" in quiet, quiet
 
     _break_priority_answers(monkeypatch, legal=True)
     assert corpus_tool.diff(args) == 0

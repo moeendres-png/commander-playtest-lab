@@ -127,6 +127,30 @@ def test_the_hand_valuation_does_not_depend_on_the_rng() -> None:
     assert picks == {("Plains",)}
 
 
+def test_the_dear_card_the_lands_can_pay_is_kept() -> None:
+    # Recorded: with six lands on the table the pilot threw away Elspeth, Sun's Champion and kept
+    # Spirited Companion. The opening-hand valuation counts a dear card as a liability.
+    hand = ["Elspeth, Sun's Champion", "Spirited Companion", "Siege-Gang Commander"]
+    assert _discard(hand, lands_on_board=6) == ["Spirited Companion"]
+
+
+def test_a_card_far_beyond_the_lands_goes_before_a_payable_one() -> None:
+    # Control: size alone is no worth. With two lands Terastodon is six turns away.
+    assert _discard(["Terastodon", "Grizzly Bears"], lands_on_board=2) == ["Terastodon"]
+
+
+def test_a_mana_stone_goes_before_a_threat_once_the_lands_are_there() -> None:
+    # Recorded: eight lands on the table, Kappa Cannoneer discarded, Talisman of Unity kept.
+    assert _discard(["Kappa Cannoneer", "Talisman of Unity"], lands_on_board=8) == [
+        "Talisman of Unity"
+    ]
+
+
+def test_surplus_lands_go_before_a_spell_with_many_lands_out() -> None:
+    # Recorded: nine lands on the table, six more in hand, and Hornet Queen was discarded.
+    assert _discard(["Hornet Queen", "Forest", "Island"], lands_on_board=9) == ["Forest"]
+
+
 def _view(name: str, mana_cost: float, *, land: bool) -> PilotActionView:
     return PilotActionView(
         action_id=name,
@@ -139,12 +163,13 @@ def _view(name: str, mana_cost: float, *, land: bool) -> PilotActionView:
     )
 
 
-def test_extra_lands_outside_the_offered_cards_count_into_the_land_total() -> None:
+def test_lands_outside_the_offered_cards_count_into_the_land_total() -> None:
     pilot = GenericCommanderPilot(
         PilotConfig(pilot_name="auto", strength=PilotStrength.NEAR_OPTIMAL_HEURISTIC)
     )
     views = [_view("Plains", 0.0, land=True), _view("Grizzly Bears", 2.0, land=False)]
-    # Offered alone, the single land is the first land of the hand: it is kept.
-    assert pilot.choose_bottom_cards(views, 1, commander_names=()) == ("Grizzly Bears",)
-    # With five more lands elsewhere it is surplus.
-    assert pilot.choose_bottom_cards(views, 1, commander_names=(), extra_lands=5) == ("Plains",)
+    # The first land of the seat is kept.
+    assert pilot.choose_discards(views, lands_in_play=0)[0] == "Grizzly Bears"
+    # With five lands elsewhere, on the table or held back in hand, it is surplus.
+    assert pilot.choose_discards(views, lands_in_play=5)[0] == "Plains"
+    assert pilot.choose_discards(views, lands_in_play=2, lands_kept=3)[0] == "Plains"

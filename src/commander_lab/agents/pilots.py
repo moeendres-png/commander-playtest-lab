@@ -315,6 +315,10 @@ def _plan_name_set(plan: Mapping[str, object], key: str) -> frozenset[str]:
     return frozenset(_norm_plan_name(str(item)) for item in raw if isinstance(item, str) and item)
 
 
+def _is_land_view(card: PilotActionView) -> bool:
+    return bool(card.metadata.get("is_land", False))
+
+
 class BasePilot:
     """Pure structural action evaluator.
 
@@ -640,14 +644,8 @@ class BasePilot:
         count: int,
         *,
         commander_names: tuple[str, ...],
-        extra_lands: int = 0,
     ) -> tuple[str, ...]:
-        """The ``count`` least valuable cards, worst first.
-
-        ``extra_lands`` are lands the actor holds outside ``cards`` (on the battlefield or in
-        the rest of the hand): a discard picks among a subset, but the sixth land is surplus
-        whether or not the offered cards show it.
-        """
+        """The ``count`` least valuable cards of an opening hand, worst first."""
         if count <= 0:
             return ()
         # #851: remove one card at a time against the shrinking hand, so
@@ -657,9 +655,7 @@ class BasePilot:
         remaining = list(cards)
         bottomed: list[str] = []
         for _ in range(min(count, len(remaining))):
-            land_count = extra_lands + sum(
-                1 for card in remaining if bool(card.metadata.get("is_land", False))
-            )
+            land_count = sum(1 for card in remaining if _is_land_view(card))
             scored = sorted(
                 remaining,
                 # Twin-stable tiebreak: Rules-visible card name, never engine
@@ -709,15 +705,77 @@ class BasePilot:
             value += card.strength(CardRole.PROTECTION) * 0.35
         value -= max(0.0, card.mana_cost - 4.0) * 0.45
         value -= card.turn_cycle_risk * 0.25
-        if self._plan_active:
-            folded = _norm_plan_name(card.card_name)
-            if folded in self._plan_combo_cards:
-                value += 0.85
-            elif folded in self._plan_key_cards:
-                value += 0.55
-            elif folded in self._plan_engines:
-                value += 0.35
-        return value
+        return value + self._plan_card_bonus(card)
+
+    def _plan_card_bonus(self, card: PilotActionView) -> float:
+        if not self._plan_active:
+            return 0.0
+        folded = _norm_plan_name(card.card_name)
+        if folded in self._plan_combo_cards:
+            return 0.85
+        if folded in self._plan_key_cards:
+            return 0.55
+        if folded in self._plan_engines:
+            return 0.35
+        return 0.0
+
+    def choose_discards(
+        self,
+        cards: Iterable[PilotActionView],
+        *,
+        lands_in_play: int,
+        lands_kept: int = 0,
+    ) -> tuple[str, ...]:
+        """All ``cards`` of a hand in a running game, the one to discard first in front.
+
+        An opening hand is judged by how early its cards come down, so a dear card is a
+        liability there. A running game is the opposite: the lands are on the table and the dear
+        cards are the ones that win. ``lands_in_play`` are the actor's lands on the battlefield,
+        ``lands_kept`` the lands in hand that the choice does not offer.
+        """
+        remaining = list(cards)
+        ordered: list[str] = []
+        while remaining:
+            hand_lands = lands_kept + sum(1 for card in remaining if _is_land_view(card))
+            dearest = max(
+                (card.mana_cost for card in remaining if not _is_land_view(card)), default=0.0
+            )
+            chosen = min(
+                remaining,
+                # Twin-stable tiebreak by the visible name, never by engine identity.
+                key=lambda card: (
+                    self._running_game_card_value(card, lands_in_play, hand_lands, dearest),
+                    card.card_name,
+                ),
+            )
+            ordered.append(chosen.action_id)
+            remaining.remove(chosen)
+        return tuple(ordered)
+
+    def _running_game_card_value(
+        self, card: PilotActionView, lands_in_play: int, hand_lands: int, dearest: float
+    ) -> float:
+        lands = lands_in_play + hand_lands
+        if _is_land_view(card):
+            if lands <= 3:
+                return 6.0
+            if lands == 4:
+                return 2.0
+            # The next land drop is worth a cheap spell while the hand holds a card that needs
+            # it; every land behind that one is surplus.
+            return 1.4 if hand_lands == 1 and dearest > lands_in_play else 0.4
+        # A card is worth its size once the lands pay for it, and less for each turn it waits.
+        value = card.floor_value + card.immediate_impact + 0.25 * min(card.mana_cost, 7.0)
+        payable_next_turn = lands_in_play + min(1, hand_lands)
+        value -= 0.6 * max(0.0, card.mana_cost - payable_next_turn)
+        early = lands_in_play < 5
+        value += card.strength(CardRole.RAMP) * (1.4 if early and card.mana_cost <= 2 else 0.0)
+        if card.strength(CardRole.RAMP) > 0 and not early:
+            value -= 0.6
+        value += card.strength(CardRole.DRAW) * 0.6
+        value += card.strength(CardRole.REMOVAL) * 0.45
+        value -= card.turn_cycle_risk * 0.25
+        return value + self._plan_card_bonus(card)
 
     def evaluate_action(
         self, state: PilotStateView, action: PilotActionView

@@ -314,7 +314,6 @@ def test_opening_hand_pair_bonus_requires_two_lands_and_bottoming_spares_combo_c
         (filler, combo_b),
         1,
         commander_names=cmd,
-        extra_lands=2,
     )
     assert bottomed == ("f1",)
 
