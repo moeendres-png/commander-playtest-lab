@@ -233,7 +233,7 @@ def test_lookahead_switches_candidate_when_margin_met_and_ends_probes() -> None:
         client=client,
         clone_policy=lambda _seed: _RecordingRolloutPolicy(decided_in_rollout),
         game_seed=99,
-        config=LookaheadConfig(enabled=True, min_margin=0.5, min_turn=2),
+        config=LookaheadConfig(enabled=True, samples=1, min_margin=0.5, min_turn=2),
         frame_auditor=audit_actor_scoped_frame,
     )
 
@@ -242,7 +242,6 @@ def test_lookahead_switches_candidate_when_margin_met_and_ends_probes() -> None:
     )
     assert chosen == "opt-pass"
     assert evaluator.searches_used == 1
-    assert evaluator.decisions_evaluated == 1
     assert evaluator.decisions_altered == 1
     assert len(decided_in_rollout) == 1
     assert client.ended_probe_ids == ["probe-a", "probe-b"]
@@ -295,7 +294,7 @@ def test_lookahead_keeps_heuristic_below_margin_and_honors_budget() -> None:
     assert len(client.calls) == calls_before
 
 
-def test_lookahead_penalizes_engine_error_and_fails_closed_on_leak() -> None:
+def test_a_failed_probe_settles_nothing_and_a_leak_fails_closed() -> None:
     err_client = _FakeProbeClient(
         start_payloads={
             "opt-risky": {
@@ -325,8 +324,10 @@ def test_lookahead_penalizes_engine_error_and_fails_closed_on_leak() -> None:
     )
     assert (
         err_eval.choose_priority_option(_actor_view(), 5, "opt-risky", ("opt-risky", "opt-safe"))
-        == "opt-safe"
+        == "opt-risky"
     )
+    assert err_eval.searches_failed == 1
+    assert err_eval.decisions_altered == 0
 
     leak_client = _FakeProbeClient(
         start_payloads={
@@ -507,6 +508,37 @@ def test_runner_drive_minimal_policy_and_lookahead_lifecycle() -> None:
     assert policy_on._lookahead_chooser is None
     assert runner_on.last_lookahead_stats == {
         "searches_used": 0,
-        "decisions_evaluated": 0,
+        "searches_failed": 0,
         "decisions_altered": 0,
+        "rollout_decisions": 0,
     }
+
+
+def test_every_candidate_meets_the_same_hidden_cards() -> None:
+    ended = {
+        "terminal": True,
+        "engine_error_count": 0,
+        "failure": None,
+        "decision": None,
+        "actor_view": _actor_view(),
+    }
+    client = _FakeProbeClient(
+        start_payloads={
+            "opt-a": {"probe_id": "pa", **ended},
+            "opt-b": {"probe_id": "pb", **ended},
+        }
+    )
+    evaluator = LookaheadEvaluator(
+        client=client,
+        clone_policy=lambda _seed: _RecordingRolloutPolicy([]),
+        game_seed=5,
+        config=LookaheadConfig(enabled=True, samples=3),
+        frame_auditor=audit_actor_scoped_frame,
+    )
+    evaluator.choose_priority_option(_actor_view(), 7, "opt-a", ("opt-a", "opt-b"))
+    seeds: dict[str, list[object]] = {"opt-a": [], "opt-b": []}
+    for kind, body in client.calls:
+        if kind == "start_lookahead_probe":
+            seeds[str(body["candidate_option_id"])].append(body["probe_seed"])
+    assert seeds["opt-a"] == seeds["opt-b"]
+    assert len(set(seeds["opt-a"])) == 3

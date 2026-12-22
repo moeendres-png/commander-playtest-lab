@@ -72,7 +72,7 @@ class _Fake:
         self.name = name
         self.asked: list[str] = []
 
-    def ask(self, message: dict[str, Any]) -> dict[str, Any]:
+    def ask(self, message: dict[str, Any], bridge: Any = None) -> dict[str, Any]:
         self.asked.append(message["kind"])
         return {"answer": {"by": self.name}}
 
