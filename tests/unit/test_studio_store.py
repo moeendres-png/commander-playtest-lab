@@ -1794,3 +1794,41 @@ def test_fresh_store_transactional_schema_keeps_foreign_keys_and_tables(tmp_path
             } <= tables
         finally:
             opened.close()
+
+
+def test_schema_ddl_failure_rolls_back_and_reopen_needs_no_write_lock(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from commander_lab.studio import store as store_module
+
+    # 1. Reopening an initialized store succeeds even while another connection holds RESERVED.
+    db_dir = tmp_path / "concurrent"
+    first = StudioStore.open(db_dir)
+    writer = sqlite3.connect(db_dir / "studio.sqlite3", timeout=0.05)
+    try:
+        writer.execute("BEGIN IMMEDIATE")
+        reopened = StudioStore.open(db_dir)
+        try:
+            assert not reopened.connection.in_transaction
+        finally:
+            reopened.close()
+    finally:
+        writer.rollback()
+        writer.close()
+        first.close()
+
+    # 2. A failure mid-way through _SCHEMA rolls back the partial DDL cleanly.
+    monkeypatch.setattr(store_module, "_SCHEMA", "CREATE TABLE t_partial (id INT); INVALID SQL;")
+    conn = sqlite3.connect(":memory:")
+    try:
+        with pytest.raises(sqlite3.OperationalError):
+            StudioStore._prepare(conn)
+        assert not conn.in_transaction
+        assert (
+            conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name='t_partial'"
+            ).fetchall()
+            == []
+        )
+    finally:
+        conn.close()

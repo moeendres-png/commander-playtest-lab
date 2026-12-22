@@ -1207,7 +1207,7 @@ class StudioStore:
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys=ON")
         try:
-            connection.executescript(f"BEGIN IMMEDIATE;\n{_SCHEMA}\nCOMMIT;")
+            connection.executescript(f"BEGIN;\n{_SCHEMA}\nCOMMIT;")
         except Exception:
             if connection.in_transaction:
                 connection.rollback()

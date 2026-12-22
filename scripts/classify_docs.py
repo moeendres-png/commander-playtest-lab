@@ -172,7 +172,6 @@ DOC_CHILD = re.compile(r"""docs["']?\s*[/,]\s*["']?([A-Za-z0-9_.\-]+)""")
 WORD = re.compile(r"[A-Za-z0-9_.\-]+")
 DOC_PATH = re.compile(r"docs/[A-Za-z0-9_./\-]+")
 TEXT_LIMIT = 8_000_000
-DOC_REF = re.compile(r"docs/archive/")
 ARCHIVED_PATH = re.compile(r"docs/archive/[A-Za-z0-9_./\-]*")
 
 
