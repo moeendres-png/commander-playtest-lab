@@ -779,6 +779,13 @@ def _claim_compare_id(folder: Path, base: str) -> str:
     return free_batch_id(base, taken)
 
 
+def _deck_payload(path: Path) -> dict[str, object]:
+    """The deck object of a deck file; an opponent profile wraps its deck in ``deck``."""
+    payload = json.loads(path.read_text("utf-8"))
+    inner = payload.get("deck")
+    return dict(inner if isinstance(inner, dict) else payload)
+
+
 def _compare_decks(args: argparse.Namespace) -> int:
     import sys
     import time
@@ -786,7 +793,7 @@ def _compare_decks(args: argparse.Namespace) -> int:
     from commander_lab.bridge_qualification import bridge_qualification
     from commander_lab.engine.rules.project import load_rules_deck_snapshot
 
-    from . import paired_comparison, series_reservation
+    from . import paired_comparison, paired_series, series_reservation
     from .games import games_folder
     from .launch import bridge_jar_sha256
     from .play import (
@@ -837,6 +844,24 @@ def _compare_decks(args: argparse.Namespace) -> int:
         else:
             series_id = _claim_compare_id(folder, f"cmp-{int(time.time())}")
             claimed_in = games_folder(folder)
+        # Like a series started in the Studio: the variant is played with its new cards in the
+        # library slots of the cards they replace, else the two games of a pair share no shuffle.
+        # The Owner's own deck file is never rewritten; the aligned copy sits beside the games.
+        paths[1] = (
+            games_folder(folder)
+            / "paired_decks"
+            / series_id
+            / f"variant-{Path(paths[1]).stem}.json"
+        )
+        variant, alignment = paired_series.align_variant_file(
+            base, variant, _deck_payload(Path(args.variant_deck)), paths[1]
+        )
+        look_design = paired_series.current_look_design(
+            args.pairs,
+            seats_per_seed=len(tested_seats),
+            table_size=table_size,
+            purpose="unspecified",
+        )
         paths_by_deck_id = dict(zip(deck_ids, paths, strict=True))
         engine = series_engine(folder, used_batch)
         # Plan-bound identity (#2226): the pod rotation and, when the deck files
@@ -929,12 +954,14 @@ def _compare_decks(args: argparse.Namespace) -> int:
                 ),
                 **identity_kwargs,  # type: ignore[arg-type]
                 audit_data_folder=folder if record_audit else None,
+                look_design=look_design,
                 execution={
                     "series_id": series_id,
                     "command": "studio compare-decks",
                     "rotate_seats": args.rotate_seats,
                     "look_every_pairs": args.look_every,
                     "budget_pairs": args.pairs,
+                    "slot_alignment": alignment.model_dump(),
                     "workers": used_workers,
                     "games_per_jvm": engine.games_per_jvm if engine is not None else used_batch,
                     "games_dir": str(games_folder(folder)),

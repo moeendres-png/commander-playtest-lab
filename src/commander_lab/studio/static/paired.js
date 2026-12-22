@@ -262,6 +262,7 @@ function pairedMethodIsDescriptive(mode) {
 function pairedStopText(reason, job, mode) {
   if (!pairedMethodIsDescriptive(mode)) return reason || "";
   if (reason === "BUDGET_EXHAUSTED") return "Pair budget reached";
+  if (reason === "FUTILITY") return "Stopped early: a decision within the budget had become unlikely";
   if (typeof reason === "string" && /^DECIDED(?:_|$)/.test(reason)) {
     if (mode !== "estimate" && mode !== "explore") return "Recorded stopping rule reached (method unknown)";
     return job.pairs_attempted >= job.budget_pairs ? "Pair budget reached" : "Planned stopping rule reached";
@@ -284,6 +285,7 @@ function pairedVerdictInfo(res, mode) {
   }
   if (res.status === "NOT_DECIDED") {
     if (PAIRED_BLOCKER_WORDS[res.stop_reason]) return ["warn", "Kein Entscheid wegen Zensierung"];
+    if (res.stop_reason === "FUTILITY") return ["warn", "Vorzeitig beendet: Entscheid im Budget unwahrscheinlich"];
     if (res.stop_reason !== "BUDGET_EXHAUSTED") return ["warn", "Nicht entschieden"];
     return ["warn", threshold === 0 ? "Budget erschöpft: kein eindeutiger Unterschied" : `Budget erschöpft: Frage ${question} nicht entschieden`];
   }
@@ -540,6 +542,9 @@ function pairedChanceLine(res, kind) {
   if (stopCensoring) {
     const why = PAIRED_BLOCKER_WORDS[res.stop_reason] || String(res.stop_reason || "unbekannt");
     return `${label}nicht beurteilbar: die Serie endete ohne Entscheid wegen Zensierung (${why}), nicht mit einem ausgeschöpften Budget.`;
+  }
+  if (res.status === "NOT_DECIDED" && res.stop_reason === "FUTILITY") {
+    return `${label}nicht entschieden; vorzeitig beendet, weil ein Entscheid im Budget unwahrscheinlich war. Das heißt nicht, dass es keinen Unterschied gibt.`;
   }
   if (res.status === "NOT_DECIDED" && res.stop_reason !== "BUDGET_EXHAUSTED") {
     return `${label}nicht entschieden; Stoppgrund unbekannt.`;
@@ -1632,6 +1637,7 @@ function progressStateLabel(res) {
   if (r.stop_reason === "BUDGET_EXHAUSTED") {
     return "NOT_DECIDED (Budget erreicht)";
   }
+  if (r.stop_reason === "FUTILITY") return "NOT_DECIDED (vorzeitig beendet)";
   return r.status === "NOT_DECIDED" ? "NOT_DECIDED" : "offen";
 }
 
@@ -1691,7 +1697,8 @@ function formatStopAndNotDecidedSummary(summary) {
   return {
     title: progressStateLabel(s),
     note: PAIRED_BLOCKER_WORDS[s.stop_reason] || (s.stop_reason === "BUDGET_EXHAUSTED"
-      ? `Effekte unter ${mdeStr} waren mit diesem Budget nicht nachweisbar` : "Stoppgrund unbekannt"),
+      ? `Effekte unter ${mdeStr} waren mit diesem Budget nicht nachweisbar`
+      : s.stop_reason === "FUTILITY" ? "vorzeitig beendet: ein Entscheid im Budget war unwahrscheinlich" : "Stoppgrund unbekannt"),
     historyBadge: "NOT_DECIDED",
     countsText: `${n} / ${budget} Paare (${censored} zensiert)`,
     ciText: Array.isArray(s.difference_ci95_pp) && s.difference_ci95_pp.length === 2

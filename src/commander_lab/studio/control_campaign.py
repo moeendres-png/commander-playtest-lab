@@ -1016,8 +1016,8 @@ def _check_not_drifted(
     now = plan_sha(member.model_dump(by_alias=True, mode="json"), resolved)
     if now != registered.get("plan_sha"):
         raise CampaignRefused(
-            f"{block.block_id}: the resolved plan changed since registration (deck, table or "
-            "pilot); register a new campaign"
+            f"{block.block_id}: the resolved plan changed since registration (deck, table, "
+            "pilot or stop rule); register a new campaign"
         )
     return member
 

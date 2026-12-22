@@ -1,0 +1,282 @@
+"""When a paired series may stop: the levels of its planned looks and the futility rule (#2490).
+
+A series looks at its pairs at fixed counts and may decide at each look. Two designs exist:
+
+* ``obf_union_v1`` (every series written before #2490): the O'Brien-Fleming type alpha spending of
+  ``full_game_comparison.sequential_look_alphas``; a look may use only its own increment (a union
+  bound). It holds the level but wastes about half of it, because the looks share most pairs.
+* ``obf_exact_v1`` (new series): the same spending function, but the level of a look is solved
+  from the joint distribution of the looks (recursive integration, Armitage, McPherson and Rowe
+  1969; Lan and DeMets 1983), so that the chance of a false decision up to a look is exactly what
+  the function has spent by then. It assumes what the t interval of a look already assumes: a
+  mean of independent seed clusters, whose increments are independent and nearly normal.
+
+``obf_exact_v1`` also names a **futility rule**. A look that did not decide ends the series when
+the chance to decide by the end of the budget is below ``FUTILITY_POWER`` for a true difference of
+``futility_effect_pp`` in either direction from the threshold. The rule is non-binding: the levels
+do not count on it, so it can only prevent decisions, never add one. A series that ends this way is
+``NOT_DECIDED``; it never says that there is no difference.
+
+The design is written into the plan before the first game. A stored series without one is
+``obf_union_v1`` and keeps it when it is resumed or read. An unknown design is refused.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from functools import lru_cache
+from statistics import NormalDist
+
+from commander_lab.engine.rules.full_game_comparison import (
+    sequential_look_alphas,
+    student_t_quantile,
+)
+
+UNION = "obf_union_v1"
+EXACT = "obf_exact_v1"
+#: A look ends the series as futile below this chance to decide by the end of the budget.
+FUTILITY_POWER = 0.20
+#: No futility stop before this share of the budget, or on fewer seeds: the spread is unknown.
+FUTILITY_MIN_SHARE = 0.25
+FUTILITY_MIN_SEEDS = 5
+#: The smallest difference the futility rule protects, however large the budget is.
+FUTILITY_MIN_EFFECT_PP = 5.0
+FUTILITY_STOP = "FUTILITY"
+
+_NORMAL = NormalDist()
+_TINY = 1e-300
+#: A look that spends less than this has no usable boundary; it cannot decide.
+_NEGLIGIBLE = 1e-12
+_GRID_STEP = 0.05  # in standard deviations of the statistic at a look
+_BISECTIONS = 45
+
+
+@dataclass(frozen=True)
+class LookDesign:
+    design_id: str = UNION
+    futility_effect_pp: float | None = None
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "id": self.design_id,
+            "futility": (
+                None
+                if self.futility_effect_pp is None
+                else {
+                    "effect_pp": self.futility_effect_pp,
+                    "power_below": FUTILITY_POWER,
+                    "min_budget_share": FUTILITY_MIN_SHARE,
+                    "min_seeds": FUTILITY_MIN_SEEDS,
+                    "binding": False,
+                }
+            ),
+        }
+
+
+LEGACY_DESIGN = LookDesign()
+
+
+def exact_design(detectable_pp: float) -> LookDesign:
+    """The design of a new series whose budget is planned to detect ``detectable_pp``."""
+    if not math.isfinite(detectable_pp) or detectable_pp <= 0.0:
+        raise ValueError("detectable_pp must be positive")
+    return LookDesign(EXACT, round(max(FUTILITY_MIN_EFFECT_PP, detectable_pp), 1))
+
+
+def design_from(raw: object) -> LookDesign:
+    """The design a stored plan names; a plan without one is the old union design."""
+    if raw is None:
+        return LEGACY_DESIGN
+    if not isinstance(raw, Mapping) or raw.get("id") not in (UNION, EXACT):
+        raise ValueError(f"unknown look design: {raw!r}")
+    futility = raw.get("futility")
+    if futility is None:
+        return LookDesign(str(raw["id"]))
+    effect = futility.get("effect_pp") if isinstance(futility, Mapping) else None
+    if isinstance(effect, bool) or not isinstance(effect, int | float) or not effect > 0:
+        raise ValueError(f"unknown futility rule: {futility!r}")
+    design = LookDesign(str(raw["id"]), float(effect))
+    if design.to_dict()["futility"] != dict(futility):
+        # recorded with other constants than this version applies: never a silent change
+        raise ValueError(f"unknown futility rule: {futility!r}")
+    return design
+
+
+def look_levels(
+    design: LookDesign, significance_level: float, counts: Sequence[int]
+) -> tuple[float, ...]:
+    """The two-sided level of every planned look (cumulative pair counts)."""
+    union = sequential_look_alphas(significance_level, counts)
+    if design.design_id == UNION:
+        return union
+    if design.design_id == EXACT:
+        return exact_levels(tuple(sum(union[: i + 1]) for i in range(len(union))), tuple(counts))
+    raise ValueError(f"unknown look design: {design.design_id!r}")
+
+
+def _half_line(bound: float, step: float) -> tuple[list[float], list[float]]:
+    """Simpson nodes and weights on [0, bound]; the density is symmetric around 0."""
+    n = max(8, 2 * math.ceil(bound / step / 2.0))
+    width = bound / n
+    nodes = [bound * i / n for i in range(n + 1)]
+    weights = [width / 3.0 * (1 if i in (0, n) else 4 if i % 2 else 2) for i in range(n + 1)]
+    return nodes, weights
+
+
+@lru_cache(maxsize=512)
+def exact_levels(spent: tuple[float, ...], counts: tuple[int, ...]) -> tuple[float, ...]:
+    """Two-sided nominal level per look so that the chance to have crossed by look ``k`` under no
+    difference is exactly ``spent[k]``.
+
+    Works on the scale ``S_k ~ N(0, t_k)`` with independent increments. ``mass`` holds the density
+    of "not crossed yet" at the previous look, times the quadrature weights, on the half line.
+    """
+    if len(spent) != len(counts) or not counts:
+        raise ValueError("one spent level per look")
+    shares = [count / counts[-1] for count in counts]
+    levels: list[float] = []
+    nodes: list[float] = []
+    mass: list[float] = []
+    before = 0.0  # information of the last look that had a boundary
+    done = 0.0  # level spent up to it
+    for index, (share, total) in enumerate(zip(shares, spent, strict=True)):
+        target = total - done
+        if target < _NEGLIGIBLE:
+            levels.append(_TINY)
+            continue
+        gap = share - before
+        if not mass:
+            z = _NORMAL.inv_cdf(1.0 - target / 2.0)
+        else:
+            root = math.sqrt(2.0 * gap)
+            scale = math.sqrt(share)
+            low, high = 0.0, 9.0
+            for _ in range(_BISECTIONS):
+                z = 0.5 * (low + high)
+                edge = z * scale
+                crossing = sum(
+                    m * (math.erfc((edge - x) / root) + math.erfc((edge + x) / root))
+                    for m, x in zip(mass, nodes, strict=True)
+                )
+                if crossing > target:
+                    low = z
+                else:
+                    high = z
+            z = high
+        levels.append(math.erfc(z / math.sqrt(2.0)))
+        done = total
+        if index + 1 == len(shares):
+            break
+        next_gap = shares[index + 1] - share
+        new_nodes, weights = _half_line(
+            z * math.sqrt(share), min(_GRID_STEP * math.sqrt(share), 0.25 * math.sqrt(next_gap))
+        )
+        norm = 1.0 / math.sqrt(2.0 * math.pi * gap)
+        rate = -1.0 / (2.0 * gap)
+        if not mass:
+            density = [norm * math.exp(rate * y * y) for y in new_nodes]
+        else:
+            density = [
+                norm
+                * sum(
+                    m * (math.exp(rate * (y - x) ** 2) + math.exp(rate * (y + x) ** 2))
+                    for m, x in zip(mass, nodes, strict=True)
+                )
+                for y in new_nodes
+            ]
+        nodes = new_nodes
+        mass = [w * d for w, d in zip(weights, density, strict=True)]
+        before = share
+    return tuple(levels)
+
+
+def conditional_power(
+    *,
+    difference: float,
+    standard_error: float,
+    share: float,
+    final_critical: float,
+    effect: float,
+) -> float:
+    """Chance that the last look decides, if the remaining pairs have true difference ``effect``.
+
+    ``difference`` is the mean so far (measured from the threshold), ``share`` the played share of
+    the budget. The spread of the pairs is taken as observed.
+    """
+    final_se = standard_error * math.sqrt(share)
+    mean = share * difference + (1.0 - share) * effect
+    spread = final_se * math.sqrt(1.0 - share)
+    bound = final_critical * final_se
+    return 1.0 - _NORMAL.cdf((bound - mean) / spread) + _NORMAL.cdf((-bound - mean) / spread)
+
+
+def futility_power(
+    design: LookDesign,
+    *,
+    difference: float | None,
+    standard_error: float | None,
+    threshold: float,
+    pairs: int,
+    budget: int,
+    seeds: int,
+    final_level: float,
+) -> float | None:
+    """The larger of the two conditional powers at ``threshold`` plus and minus the design's
+    effect; None when the rule does not apply (no rule, too early, last look, spread unknown)."""
+    if design.futility_effect_pp is None or difference is None or not standard_error:
+        return None
+    share = pairs / budget
+    if seeds < FUTILITY_MIN_SEEDS or not FUTILITY_MIN_SHARE <= share < 1.0:
+        return None
+    final_seeds = max(seeds, round(seeds / share))
+    critical = student_t_quantile(1.0 - final_level / 2.0, final_seeds - 1)
+    effect = design.futility_effect_pp / 100.0
+    return max(
+        conditional_power(
+            difference=difference - threshold,
+            standard_error=standard_error,
+            share=share,
+            final_critical=critical,
+            effect=sign * effect,
+        )
+        for sign in (1.0, -1.0)
+    )
+
+
+@lru_cache(maxsize=512)
+def sequential_p_value(p_value: float, look: int, counts: tuple[int, ...]) -> float:
+    """The p-value of an ``obf_exact_v1`` series that ended at look ``look`` (1-based) with the
+    single-test ``p_value``: the smallest significance level at which that look still decides
+    (Jennison and Turnbull's repeated p-value). It is valid under any stop rule, so it can enter
+    Holm at the nominal level; the single-test p-value cannot."""
+    if not 1 <= look <= len(counts):
+        raise ValueError("look must be one of the planned looks")
+    if p_value >= 1.0:
+        return 1.0
+
+    def level(alpha: float) -> float:
+        union = sequential_look_alphas(alpha, counts)[:look]
+        spent = tuple(sum(union[: i + 1]) for i in range(look))
+        # only ratios of information between looks enter, so the looks after this one do not
+        return exact_levels(spent, counts[:look])[-1]
+
+    low, high = 1e-9, 0.999
+    at_low, at_high = level(low), level(high)
+    if p_value >= at_high:
+        return 1.0
+    if p_value <= at_low:
+        return low
+    # Both sides grow smoothly on the log scale; ``high`` always stays on the safe side.
+    for _ in range(40):
+        share = math.log(p_value / at_low) / math.log(at_high / at_low)
+        mid = low * (high / low) ** min(0.98, max(0.02, share + 0.001))
+        at_mid = level(mid)
+        if at_mid >= p_value:
+            high, at_high = mid, at_mid
+            if at_mid <= p_value * (1.0 + 1e-3):
+                break
+        else:
+            low, at_low = mid, at_mid
+    return high

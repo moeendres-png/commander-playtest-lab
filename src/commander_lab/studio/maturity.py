@@ -28,13 +28,14 @@ TAM lock no result text is shown. The test statistic is the engine lane's,
 reused as-is from ``commander_lab.engine.rules.full_game_comparison`` (sign test over the
 discordant pairs, seed-cluster t test, ``effective_p_value``) and the Holm step is its
 ``_apply_holm`` on the same result model, so the Studio gives the same adjusted p-values. The
-level is the stored ``decision_alpha`` of the series (the level its last look spent under the
-O'Brien-Fleming plan), never the nominal level. The Holm family is every confirmation of the
+level of a series stored before #2490 is its ``decision_alpha`` (the level its last look spent
+under the O'Brien-Fleming plan). A series with exact look levels (``look_design``) enters with its
+sequential p-value, which accounts for every look, at its nominal level. The Holm family is every confirmation of the
 same deck with the same base state and the same ``table_hash``, decided by the plan, never
 by the result: a member without a usable result enters with p = 1 (a choice of this package; a
 later confirmation of the same family can withhold an earlier verdict, the finding says so).
-The family level is the smallest ``decision_alpha`` of its members: approximately conservative,
-no proven error-rate guarantee over the O'Brien-Fleming looks.
+The family level is the smallest level of its members: approximately conservative for the older
+series, no proven error-rate guarantee over the O'Brien-Fleming looks.
 
 An undecided member of a family with several members at the same level shows the y of its own
 single test; the text says "(Einzeltest, vor Holm)" then (no y at all after a Holm withhold or
@@ -50,6 +51,7 @@ with EDHREC, Playgroup or tournament figures; nothing is added across states or 
 
 from __future__ import annotations
 
+import itertools
 import sqlite3
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -66,6 +68,7 @@ from commander_lab.engine.rules.full_game_comparison import (
 
 from .deck_series import plan_intact, plan_record, read_series_file
 from .games import games_folder
+from .look_design import EXACT, sequential_p_value
 from .pilot_fingerprint import pilot_fingerprint
 from .play import POLICY_VERSION
 from .store import StudioStore
@@ -95,9 +98,10 @@ TAM_LOCK = (
 METHOD = (
     "Ergebnis bei Schwelle 0, zweiseitig, aus den gespeicherten Paaren: Vorzeichentest über die "
     "diskordanten Paare und Seed-Cluster-t-Test (full_game_comparison.effective_p_value) auf "
-    "dem Niveau decision_alpha der Serie; Holm (full_game_comparison._apply_holm) über alle "
+    "dem Niveau decision_alpha der Serie (Serien mit exakten Look-Grenzen: sequenzieller p-Wert auf "
+    "dem Nennniveau); Holm (full_game_comparison._apply_holm) über alle "
     "indizierten Bestätigungen desselben Decks mit derselben Basis und demselben Tisch-Hash "
-    "(nicht auswertbare Mitglieder zählen mit p = 1), Familienniveau = kleinstes decision_alpha. "
+    "(nicht auswertbare Mitglieder zählen mit p = 1), Familienniveau = kleinstes Niveau der Mitglieder. "
     "Näherungsweise konservativ: eine strenge Garantie der Fehlerrate über die "
     "O'Brien-Fleming-Looks ist nicht bewiesen."
 )
@@ -240,6 +244,9 @@ def verdict_basis(series_id: str, result: Mapping[str, object]) -> PairedVariant
         cluster_df=cluster_df,
         difference=difference,
     )
+    look = _exact_look(result)
+    if look is not None and look[1]:
+        effective = sequential_p_value(effective, *look)
     detectable = _float(result.get("detectable_difference_pp"))
     return PairedVariantResult(
         variant_deck_id=f"{series_id}:variant",
@@ -262,6 +269,43 @@ def verdict_basis(series_id: str, result: Mapping[str, object]) -> PairedVariant
         effective_p_value=effective,
         detectable_difference_80pct_power=None if detectable is None else detectable / 100.0,
     )
+
+
+def _exact_look(result: Mapping[str, object]) -> tuple[int, tuple[int, ...]] | None:
+    """(last look, planned look counts) of a series with exact look levels (#2490), else None."""
+    design = result.get("look_design")
+    if not isinstance(design, Mapping) or design.get("id") != EXACT:
+        return None
+    used = _int(result.get("looks_used"))
+    raw = design.get("look_counts")
+    counts = [c for c in (_int(v) for v in raw) if c is not None] if isinstance(raw, list) else []
+    if (
+        used is None
+        or not isinstance(raw, list)
+        or len(counts) != len(raw)
+        or not 1 <= used <= len(counts)
+        or counts[0] < 1
+        or any(left >= right for left, right in itertools.pairwise(counts))
+    ):
+        return 0, ()  # names the design but not its looks: no level, not evaluable
+    return used, tuple(counts)
+
+
+def _decision_level(result: Mapping[str, object]) -> float | None:
+    """The level the p-value of ``verdict_basis`` is read at. Exact design: the nominal level of
+    the series, because its p-value already accounts for the looks. Older series: the level the
+    last look spent."""
+    look = _exact_look(result)
+    if look is None:
+        level = _float(result.get("decision_alpha"))
+    elif not look[1]:
+        level = None
+    else:
+        question = result.get("question")
+        level = (
+            _float(question.get("significance_level")) if isinstance(question, Mapping) else None
+        )
+    return level if level is not None and 0.0 < level < 1.0 else None
 
 
 def _direction(difference: float) -> Literal["VARIANT_BETTER", "BASELINE_BETTER"]:
@@ -409,8 +453,7 @@ def assess(
     for finding in findings:
         counted = bool(finding.entry.get("counts_as_result"))
         basis = verdict_basis(finding.series_id, finding.result) if counted else None
-        level = _float(finding.result.get("decision_alpha"))
-        level = level if level is not None and 0.0 < level < 1.0 else None
+        level = _decision_level(finding.result)
         bases[finding.series_id] = None if basis is None or level is None else decide(basis, level)
         levels[finding.series_id] = level
     # The family hangs on the plan, never on the result: every indexed confirmation with the same
