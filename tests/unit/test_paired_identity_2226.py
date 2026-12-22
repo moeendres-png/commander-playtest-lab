@@ -1644,6 +1644,25 @@ def test_a_futility_stop_keeps_its_identity_only_as_the_plan_allows(tmp_path: Pa
         {"look_every_pairs": every + 1},  # not one of its looks
         {"result": {**final, "look_design": {**recorded, "futility_power": 0.5}}},
         {"result": {**final, "look_design": None}},
+        {"result": {**final, "pairs": [{**p, "seed": 1} for p in final["pairs"]]}},
+        {
+            "result": {
+                **final,
+                "pairs": [
+                    {**p, "seed": (10, 11, 12, 13, True, False)[i % 6]}
+                    for i, p in enumerate(final["pairs"])
+                ],
+            }
+        },
+        {
+            "result": {
+                **final,
+                "pairs": [
+                    {**p, "seed": 1 if i == 0 else f"seed-{i}"}
+                    for i, p in enumerate(final["pairs"])
+                ],
+            }
+        },
     ):
         refused = read(**change)
         assert refused["status"] == "UNKNOWN" and "terminal_result" in refused["missing"]  # type: ignore[operator]
