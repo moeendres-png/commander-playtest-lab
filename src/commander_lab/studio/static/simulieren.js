@@ -31,20 +31,21 @@ const StudioSeries = (() => {
   function figures(batch) {
     const part = batch.summary || batch.interim_summary || {}, ci = part.confidence_interval_95 || {};
     const decided = known(part.games_decided) ? Number(part.games_decided) : known(part.games_completed) ? Number(part.games_completed) : 0;
+    const exact = known(part.games_decided); // an older record names only the completed games, draws included
     const has = decided > 0 && known(part.win_rate_percent);
     // a finished record names the winners per game, not per seat: the same count, shared wins shared
     const won = (batch.games || []).filter((game) => ["won", "lost"].includes(gameClass(game)));
     const table = Number(batch.table_size) || (batch.opponent_ids || []).length + 1;
     const counted = won.length && won.length === decided ? Array.from({ length: table }, (_, seat) => ({ seat: seat + 1, games: decided, wins: won.reduce((sum, game) => sum + (game.winner_seats.includes(seat) ? 1 / game.winner_seats.length : 0), 0) })) : [];
     return {
-      decided, planned: known(batch.games_planned) ? Number(batch.games_planned) : null,
+      decided, exact, planned: known(batch.games_planned) ? Number(batch.games_planned) : null,
       wins: known(part.wins_fractional) ? Number(part.wins_fractional) : null,
       rate: has ? Number(part.win_rate_percent) : null,
       low: has && known(ci.lower_percent) ? Number(ci.lower_percent) : null, high: has && known(ci.upper_percent) ? Number(ci.upper_percent) : null,
       drawn: known(batch.games_drawn) ? Number(batch.games_drawn) : null, failed: Number(batch.games_failed) || 0, cancelled: Number(batch.games_cancelled) || 0,
       rounds: known(part.mean_rounds) ? Number(part.mean_rounds) : null,
       seats: (Array.isArray(part.by_seat) && part.by_seat.length ? part.by_seat : counted).map((seat) => ({ seat: seat.seat, wins: known(seat.wins) ? Number(seat.wins) : null, games: known(seat.games) ? Number(seat.games) : 0 })),
-      placements: part.placements_modeled && Array.isArray(part.placements_modeled.by_seat) ? new Map(part.placements_modeled.by_seat.map((seat) => [seat.seat, known(seat.mean_placement) ? Number(seat.mean_placement) : null])) : new Map(),
+      placements: part.placements_modeled && Array.isArray(part.placements_modeled.by_seat) ? new Map(part.placements_modeled.by_seat.map((seat) => [seat.seat, known(seat.mean_placement) ? { mean: Number(seat.mean_placement), of: Number(seat.games) - (Number(seat.unknown) || 0), games: Number(seat.games) } : null])) : new Map(),
     };
   }
   // The preset's name when the table is exactly that preset, else a table of one's own.
@@ -53,7 +54,9 @@ const StudioSeries = (() => {
     return found ? found[0] : "custom";
   }
   const SEATS = 8; // the released table size of a series; the server holds the lock (guard test)
-  const pure = { gameClass, field, figures, podName, running, SEATS };
+  // A series that was cut off, by the user or by the end of the Studio, or that lacks failed games can go on.
+  const resumable = (batch) => !running(batch) && (["cancelled", "interrupted"].includes(batch.status) || Number(batch.games_failed) > 0);
+  const pure = { resumable, gameClass, field, figures, podName, running, SEATS };
   if (typeof document === "undefined" || typeof StudioUI === "undefined" || !document.getElementById("series-list")) return pure;
 
   // ---------- page ----------
@@ -133,7 +136,7 @@ const StudioSeries = (() => {
   }
   function seriesNode(batch) {
     const figure = figures(batch), cells = field(batch), live = running(batch), seats = Number(batch.table_size) || (batch.opponent_ids || []).length + 1;
-    const statusText = live ? t("running", "läuft") : { completed: t("finished", "fertig"), cancelled: t("stopped, partial result", "gestoppt, Teilergebnis"), failed: t("failed", "fehlgeschlagen") }[batch.status] || batch.status;
+    const statusText = live ? t("running", "läuft") : { completed: t("finished", "fertig"), cancelled: t("stopped, partial result", "gestoppt, Teilergebnis"), interrupted: t("interrupted, partial result", "unterbrochen, Teilergebnis"), failed: t("failed", "fehlgeschlagen") }[batch.status] || batch.status;
     const act = async (tail) => { try { await api(`/api/simulations/batch/${encodeURIComponent(batch.batch_id)}/${tail}`, "POST"); await show(batch.batch_id); } catch (error) { fail(error); } };
     const winsText = figure.wins === null ? "–" : numFlex(figure.wins, 2);
     const qualification = batch.bridge_qualification || {};
@@ -144,10 +147,10 @@ const StudioSeries = (() => {
         el("h2", {}, `${nameOf(batch, 0)} ${t("against", "gegen")} ${(batch.opponent_ids || []).map((_, index) => nameOf(batch, index + 1)).join(", ")}`),
         el("span", { class: `pill ${live ? "warn" : batch.status === "completed" ? "good" : "bad"}` }, statusText),
         el("span", { class: "pill" }, "SIMULATED_RESULT"),
-        qualification.status && !batch.covered_by_sealed_epoch ? el("span", { class: "pill warn", title: qualification.reason || "" }, qualification.status) : null,
+        batch.covered_by_sealed_epoch ? null : el("span", { class: "pill warn", title: qualification.reason || "" }, qualification.status || t("coverage by the sealed epoch unknown", "Abdeckung durch die versiegelte Epoche unbekannt")),
         el("span", { class: "spacer" }),
         live ? el("button", { type: "button", class: "danger", onclick: () => { void act("cancel"); } }, t("Stop the series", "Serie stoppen")) : null,
-        !live && (batch.status === "cancelled" || figure.failed) ? el("button", { type: "button", onclick: () => { void act("resume"); } }, t("Play the missing games", "Fehlende Partien spielen")) : null),
+        resumable(batch) ? el("button", { type: "button", onclick: () => { void act("resume"); } }, t("Play the missing games", "Fehlende Partien spielen")) : null),
       el("div", {},
         el("div", { class: `field${cells.length > 40 ? " many" : ""}` }, cells.map((cell) => cellNode(batch, cell))),
         el("p", { class: "field-legend" }, t("One picture per game: the commander that won it. A click opens the replay.", "Ein Bild je Partie: der Commander, der sie gewann. Ein Klick öffnet die Aufzeichnung."),
@@ -156,21 +159,23 @@ const StudioSeries = (() => {
         el("p", { class: "rate-big" }, figure.rate === null ? "–" : percent(figure.rate)),
         el("p", { class: "rate-line" }, figure.rate === null
           ? t(`No game decided yet (0 of ${num(figure.planned)} planned)`, `Noch keine Partie entschieden (0 von ${num(figure.planned)} geplant)`)
-          : t(`${winsText} wins in ${num(figure.decided)} decided games, ${num(figure.planned)} planned`, `${winsText} Siege in ${num(figure.decided)} entschiedenen Partien, ${num(figure.planned)} geplant`)),
+          : figure.exact
+            ? t(`${winsText} wins in ${num(figure.decided)} decided games, ${num(figure.planned)} planned`, `${winsText} Siege in ${num(figure.decided)} entschiedenen Partien, ${num(figure.planned)} geplant`)
+            : t(`${winsText} wins in ${num(figure.decided)} completed games, ${num(figure.planned)} planned`, `${winsText} Siege in ${num(figure.decided)} abgeschlossenen Partien, ${num(figure.planned)} geplant`)),
         intervalNode(figure, seats),
         figure.low === null ? null : el("p", { class: "muted" }, t(
           `With this many games the true rate can plausibly lie between ${percent(figure.low)} and ${percent(figure.high)} (95% Wilson interval). The upright line is an equal chance at ${num(seats)} seats: ${percent(even)}.`,
           `Bei so vielen Partien kann die wahre Siegrate plausibel zwischen ${percent(figure.low)} und ${percent(figure.high)} liegen (95-%-Wilson-Intervall). Der senkrechte Strich ist die gleiche Chance bei ${num(seats)} Plätzen: ${percent(even)}.`)),
         el("ol", { class: "seat-rows", "aria-label": t("Wins per seat", "Siege je Platz") }, figure.seats.map((seat) => {
-          const mean = figure.placements.get(seat.seat), share = seat.games > 0 && seat.wins !== null ? (100 * seat.wins) / seat.games : null;
+          const place = figure.placements.get(seat.seat), share = seat.games > 0 && seat.wins !== null ? (100 * seat.wins) / seat.games : null;
           return el("li", { class: `seat-row${seat.seat === 1 ? " mine" : ""}` },
             StudioRound.art(commanderOf(batch, seat.seat - 1), { lazy: false }),
             el("div", {}, el("b", {}, nameOf(batch, seat.seat - 1)), el("div", { class: "bar" }, at(el("i"), { "--wide": `${share === null ? 0 : share}%` }))),
             el("span", { class: "num" }, share === null ? t("unknown", "unbekannt") : `${numFlex(seat.wins, 2)} / ${num(seat.games)}`,
-              mean === null || mean === undefined ? null : el("span", { class: "muted", title: t("Derived from the game log, not reported by the engine", "Aus dem Spielverlauf abgeleitet, nicht von der Engine gemeldet") }, ` · Ø ${t("place", "Rang")} ${num(mean, 1)} (MODELED)`)));
+              !place ? null : el("span", { class: "muted", title: t("Derived from the game log, not reported by the engine", "Aus dem Spielverlauf abgeleitet, nicht von der Engine gemeldet") }, ` · Ø ${t("place", "Rang")} ${num(place.mean, 1)}${place.of < place.games ? ` (${num(place.of)} ${t("of", "von")} ${num(place.games)})` : ""} (MODELED)`)));
         }))),
       el("div", { class: "series-notes" },
-        without ? el("p", {}, t(`Without a winner: ${without}. They are not in the win rate.`, `Ohne Sieger: ${without}. Sie zählen nicht in die Siegrate.`)) : null,
+        without ? el("p", {}, t(`Without a winner: ${without}.${figure.exact ? " They are not in the win rate." : ""}`, `Ohne Sieger: ${without}.${figure.exact ? " Sie zählen nicht in die Siegrate." : ""}`)) : null,
         figure.rounds === null ? null : el("p", {}, t(`On average ${num(figure.rounds, 1)} rounds.`, `Im Schnitt ${num(figure.rounds, 1)} Runden.`)),
         live ? el("p", {}, t("Interim state, descriptive only: stopping because of it is not a planned stop.", "Zwischenstand, nur beschreibend: Wer deswegen anhält, hat keine Stoppregel vorab festgelegt.")) : null,
         el("p", {}, t("It holds for these AI pilots, this table and this engine version. It says nothing about games between people and never counts for the tier list.", "Gilt für diese KI-Piloten, diesen Tisch und diesen Engine-Stand. Es sagt nichts über Partien zwischen Menschen und zählt nie für die Tierliste.")),
@@ -191,7 +196,10 @@ const StudioSeries = (() => {
     if (key !== state.drawn) { // redraw only when something changed, so a focused cell keeps the focus
       const wasRunning = state.drawn && running(state.batch) && !running(batch);
       state.drawn = key; state.batch = batch;
+      const held = document.activeElement && $("series").contains(document.activeElement) ? document.activeElement : null;
+      const kind = held && (held.getAttribute("href") ? `a[href="${CSS.escape(held.getAttribute("href"))}"]` : ".series-head button");
       $("series").replaceChildren(seriesNode(batch));
+      if (kind) ($("series").querySelector(kind) || $("series")).focus({ preventScroll: true });
       if (wasRunning) void loadList();
     }
     if (focus) { $("series").scrollIntoView({ block: "start", behavior: "smooth" }); $("series").focus({ preventScroll: true }); }
@@ -204,7 +212,7 @@ const StudioSeries = (() => {
   function itemNode(batch) {
     const figure = figures(batch), date = new Date(batch.started_at), seats = 1 + (batch.opponent_ids || []).length;
     const day = Number.isNaN(date.getTime()) ? "" : date.toLocaleString(StudioUI.workspaceEnglish() ? "en-GB" : "de-DE", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" });
-    const done = running(batch) ? t("running", "läuft") : batch.status === "completed" ? "" : batch.status === "cancelled" ? t("stopped", "gestoppt") : t("failed", "fehlgeschlagen");
+    const done = running(batch) ? t("running", "läuft") : batch.status === "completed" ? "" : batch.status === "cancelled" ? t("stopped", "gestoppt") : batch.status === "interrupted" ? t("interrupted", "unterbrochen") : t("failed", "fehlgeschlagen");
     const node = el("button", { type: "button", class: "series-item", onclick: () => { void show(batch.batch_id, { focus: true }); } },
       el("span", { class: "game-strip" }, Array.from({ length: seats }, (_, seat) => StudioRound.art(commanderOf(batch, seat)))),
       el("span", {}, el("b", {}, `${nameOf(batch, 0)} ${t("against", "gegen")} ${(batch.opponent_ids || []).map((_, index) => nameOf(batch, index + 1)).join(", ")}`), el("br"), el("span", { class: "muted" }, [day, done].filter(Boolean).join(" · "))),

@@ -8,7 +8,7 @@ const [base] = process.argv.slice(2);
 
 const opponents = Array.from({ length: 9 }, (_, i) => ({ deck_id: `pre-${i + 1}`, name: `Precon ${i + 1}`, year: 2024, commanders: [`General ${i + 1}, the Tested`] }));
 const TABLE = {
-  engine: { ready: true, bridge_qualification: { status: "BRIDGE_AHEAD_OF_QUALIFICATION", covered_by_sealed_epoch: false, reason: "synthetic" } },
+  engine: { ready: true, warning: "Synthetic: another engine than the pinned one", bridge_qualification: { status: "BRIDGE_AHEAD_OF_QUALIFICATION", covered_by_sealed_epoch: false, reason: "synthetic" } },
   decks: [
     { deck_id: "own", name: "Own", commanders: ["Ann, Tester"], branches: [{ branch: "main", revision_id: "own@1", cards: 100 }, { branch: "short", revision_id: "own@2", cards: 60 }] },
   ],
@@ -19,7 +19,8 @@ const header = { started_at: "2026-01-02T10:00:00+00:00", seats: [seat(0), seat(
 const GAMES = [
   { game_id: "mine", cohort: "PLAYED_GAME", played_seats: [0], running: true, frames: 3, header, result: null },
   { game_id: "seen", cohort: "SIMULATED_RESULT", played_seats: [], running: false, frames: 9, header, result: { status: "finished", winner_seats: [1] } },
-  { game_id: "batch-7-0001", cohort: "SIMULATED_RESULT", played_seats: [], running: false, frames: 9, header, result: { status: "finished", winner_seats: [0] } },
+  { game_id: "broken", cohort: "UNKNOWN", played_seats: [], running: false, frames: 0, header: {}, result: { status: "failed" } },
+  { game_id: "batch-batch-7-s1000", cohort: "SIMULATED_RESULT", played_seats: [], running: false, frames: 9, header, result: { status: "finished", winner_seats: [0] } },
 ];
 const game = (seed, winner) => ({ game_id: `batch-7-${seed}`, seed, status: "finished", candidate_won: winner === 0, winner_seats: [winner], rounds: 9 });
 const batch = (status, games, summary) => ({
@@ -65,7 +66,7 @@ const DONE = batch("completed", [game(1000, 0), game(1001, 1), game(1002, 2), ga
     // ---- Play: size of the table, the deck picker by keyboard, the start request ----
     let page = await open("spielen.html");
     assert.equal(await seats(page), 4, "the usual table");
-    assert.match(await page.locator("#notice").textContent(), /BRIDGE_AHEAD_OF_QUALIFICATION/);
+    assert.match(await page.locator("#notice").textContent(), /another engine than the pinned one.*BRIDGE_AHEAD_OF_QUALIFICATION/);
     const more = page.getByRole("button", { name: "One player more" }), less = page.getByRole("button", { name: "One player fewer" });
     await more.click(); await more.click();
     assert.equal(await seats(page), 6);
@@ -118,6 +119,7 @@ const DONE = batch("completed", [game(1000, 0), game(1001, 1), game(1002, 2), ga
     assert.equal(await page.locator("#resume a").getAttribute("href"), "partie.html?partie=mine");
     assert.equal(await page.locator("#played .game-card").count(), 1);
     assert.equal(await page.locator("#watched .game-card").count(), 1);
+    assert.equal(await page.locator("#other .game-card").count(), 1, "a record that names no cohort is shown apart");
     assert.match(await page.locator("#watched .game-card").textContent(), /General 1 won/);
     await page.context().close();
 
@@ -151,6 +153,13 @@ const DONE = batch("completed", [game(1000, 0), game(1001, 1), game(1002, 2), ga
     assert.deepEqual(await page.locator(".seat-row .num").allTextContents(), ["2 / 5", "1 / 5", "1 / 5", "1 / 5"]);
     assert.equal(await page.locator(".series a.cell").first().getAttribute("href"), "partie.html?partie=batch-7-1000");
     assert.match(page.url(), /serie=batch-7/);
+    // the Studio was closed in the middle of a series: it says so and can go on
+    series = batch("interrupted", [game(1000, 0)], undefined);
+    await page.reload();
+    await page.locator(".series-head", { hasText: "interrupted" }).waitFor();
+    assert.equal(await page.getByRole("button", { name: "Play the missing games" }).isVisible(), true);
+    assert.match(await page.locator(".series-item").textContent(), /interrupted/);
+    series = DONE;
     await page.context().close();
 
     // ---- phone, both languages ----

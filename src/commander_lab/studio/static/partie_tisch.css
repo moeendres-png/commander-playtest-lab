@@ -221,10 +221,12 @@
 /* a phone on its side is too low for a fixed frame: the page scrolls as a whole */
 @media (max-width:1000px) and (max-height:520px){
   body:has(>#game){height:auto;overflow:visible}
-  #game{flex:none;overflow:visible}
+  body:has(>#game)>#game{flex:none;overflow:visible}
 }
 #table.focus-mode .seat.focused{overflow:clip}
 .seat .zone-stats{z-index:2;opacity:1}
+/* messages appear under the bar: at the bottom they would cover the hand and the very button they name */
+body:has(>#game)>#toast{top:56px;bottom:auto}
 
 /* ---- the end of a game: the winner's art across the page, the way back to the table on top ---- */
 .postgame-sheet.match-report{inset:0;border:0;border-radius:0;background:var(--ink-0);padding:0 max(var(--sp-4),calc(50vw - 620px)) var(--sp-7);display:flex;flex-direction:column;gap:var(--sp-3)}

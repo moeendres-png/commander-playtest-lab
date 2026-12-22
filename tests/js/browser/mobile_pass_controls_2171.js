@@ -88,6 +88,8 @@ async function exercise(page, server, seats, width) {
   assert.deepEqual(await page.evaluate(() => window.passInputs), expectedInputs);
   assert.deepEqual(server.posts, [], "the existing critical-window hold still blocks plain clicks");
   assert.match(await page.locator("#toast").textContent(), /Critical moment/);
+  assert.equal((await hitPoint(boardPass)).target, await boardPass.evaluate(el => el.id),
+    "the message leaves the button it names free");
   assert.equal(await bar.textContent(), barText);
   const layout = await page.evaluate(() => {
     const rect = id => document.getElementById(id).getBoundingClientRect();

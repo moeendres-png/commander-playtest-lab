@@ -43,10 +43,14 @@ def test_every_text_of_the_pages_exists_in_both_languages() -> None:
     for name in PAGES:
         html = (STATIC / f"{name}.html").read_text(encoding="utf-8")
         body = html.split("<main", 1)[1].split("</main>", 1)[0]
-        for tag, attributes, text in re.findall(r"<(\w+)([^>]*)>([^<>]+)<", body):
+        texts = re.findall(r"<(\w+)([^>]*)>([^<>]+)<", body)
+        assert len(texts) > 10, name
+        for tag, attributes, text in texts:
             if text.strip():
                 assert "data-de-text" in attributes, (name, tag, text)
-        for tag in re.findall(r"<\w+[^>]*\baria-label=[^>]*>", body):
+        labelled = re.findall(r"<\w+[^>]*\baria-label=[^>]*>", body)
+        assert labelled, name
+        for tag in labelled:
             assert "data-de-aria-label" in tag, (name, tag)
 
 

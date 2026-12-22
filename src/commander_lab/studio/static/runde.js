@@ -20,14 +20,14 @@ const StudioRound = (() => {
     const seated = opponents.slice(0, wanted), used = new Set(seated.map((entry) => entry.id));
     for (const id of pool) {
       if (seated.length >= wanted) break;
-      if (!used.has(id)) { used.add(id); seated.push({ id, style: 0.5 }); }
+      if (!used.has(id)) { used.add(id); seated.push({ id, playStyle: 0.5 }); }
     }
     return seated;
   }
   // One seat more or fewer, never outside the released sizes.
   function resized(opponents, step, { min, max }, pool) { return fillUp(opponents, Math.max(min, Math.min(max, opponents.length + 1 + step)) - 1, pool); }
   // A preset seats what exists and what the released size holds, in the order of the preset.
-  function presetSeats(ids, known, max) { return ids.filter((id) => known.has(id)).slice(0, max - 1).map((id) => ({ id, style: 0.5 })); }
+  function presetSeats(ids, known, max) { return ids.filter((id) => known.has(id)).slice(0, max - 1).map((id) => ({ id, playStyle: 0.5 })); }
   // What was played last, as far as it is still possible: unknown and doubled decks leave their seat.
   function fromSaved(saved, known, { min, max }) {
     if (!saved || !Array.isArray(saved.opponents)) return [];
@@ -36,7 +36,7 @@ const StudioRound = (() => {
       const id = String(raw);
       if (!known.has(id) || seen.has(id)) return;
       seen.add(id);
-      list.push({ id, style: styleOf(Array.isArray(saved.oppStyles) ? saved.oppStyles[index] : null) });
+      list.push({ id, playStyle: styleOf(Array.isArray(saved.oppStyles) ? saved.oppStyles[index] : null) });
     });
     return list.length + 1 >= min ? list.slice(0, max - 1) : [];
   }
@@ -121,7 +121,7 @@ const StudioRound = (() => {
       const mine = seat === 0, entry = mine ? null : round.opponents[seat - 1];
       const deck = byId.get(mine ? round.own : entry.id), name = deck ? (deck.commanders || [])[0] : null;
       const person = mine && options.human && options.human();
-      const who = person ? t("You", "Du") : mine ? t("Your deck, AI plays", "Dein Deck, KI spielt") : options.styles ? `${t("AI", "KI")}, ${STYLE_NAMES[entry.style]}` : t("AI", "KI");
+      const who = person ? t("You", "Du") : mine ? t("Your deck, AI plays", "Dein Deck, KI spielt") : options.styles ? `${t("AI", "KI")}, ${STYLE_NAMES[entry.playStyle]}` : t("AI", "KI");
       const title = deck ? shortName(name) || deck.name : t("Choose your deck", "Deck wählen");
       const button = el("button", { type: "button", class: "seat-tile", "aria-label": `${t("Seat", "Platz")} ${seat + 1}: ${title}, ${who}. ${t("Change", "Ändern")}`, title: deck ? deck.name : "", onclick: () => pick(seat) },
         art(name, { lazy: false }),
@@ -163,9 +163,9 @@ const StudioRound = (() => {
             art((deck.commanders || [])[0]), el("b", {}, (deck.commanders || []).map(shortName).join(" + ") || deck.name), el("span", {}, deck.name), note ? el("em", {}, note) : null);
         }));
       };
-      const chosen = mine ? round.ownStyle : entry.style;
+      const chosen = mine ? round.ownStyle : entry.playStyle;
       const styleBox = options.styles && !(mine && options.human && options.human())
-        ? el("label", {}, `${t("Play style", "Spielstil")} `, el("select", { onchange: (event) => { const value = styleOf(event.target.value); if (mine) round.ownStyle = value; else entry.style = value; } },
+        ? el("label", {}, `${t("Play style", "Spielstil")} `, el("select", { onchange: (event) => { const value = styleOf(event.target.value); if (mine) round.ownStyle = value; else entry.playStyle = value; } },
             STYLES.map((value) => el("option", { value: String(value), selected: value === chosen }, STYLE_NAMES[value])))) : null;
       dialog.append(
         el("div", { class: "picker-head" },
@@ -195,12 +195,14 @@ const StudioRound = (() => {
       },
     };
   }
-  // The engine state both pages must show: not ready, or ahead of the sealed qualification.
+  // The engine state both pages must show: not ready, another engine than the pinned one, or ahead of
+  // the sealed qualification.
   function engineNotice(engine) {
     if (!engine || !engine.ready) return el("p", { class: "pill bad round-notice", role: "status" }, `${t("The rules engine is not set up on this computer yet.", "Die Regel-Engine ist auf diesem Rechner noch nicht eingerichtet.")} ${(engine && engine.reason) || ""}`);
-    const state = engine.bridge_qualification;
-    if (state && state.status && !state.covered_by_sealed_epoch) return el("p", { class: "pill warn round-notice", title: state.reason || "" }, `${state.status} · ${t("not covered by the sealed epoch", "nicht durch die versiegelte Epoche abgedeckt")}`);
-    return null;
+    const state = engine.bridge_qualification, notes = [];
+    if (engine.warning) notes.push(el("p", { class: "pill warn round-notice", role: "status" }, engine.warning));
+    if (state && state.status && !state.covered_by_sealed_epoch) notes.push(el("p", { class: "pill warn round-notice", title: state.reason || "" }, `${state.status} · ${t("not covered by the sealed epoch", "nicht durch die versiegelte Epoche abgedeckt")}`));
+    return notes.length ? el("div", {}, notes) : null;
   }
   return { ...pure, mount, art, shortName, engineNotice };
 })();

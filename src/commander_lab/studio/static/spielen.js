@@ -4,7 +4,9 @@
 
 const StudioPlayLobby = (() => {
   // ---------- pure helpers (tested in node) ----------
-  function isSeries(gameId) { return /^(batch|paired)/.test(gameId); }
+  // A game of a series carries the id the series gave it (simulations.py, paired_comparison.py): with its
+  // seed, and in a comparison with its arm and seat. A deck name alone never makes a game part of one.
+  function isSeries(gameId) { return /^batch-.+-s-?\d+$/.test(gameId) || /-(?:base|variant)-s-?\d+-t\d+$/.test(gameId); }
   // One line of truth per game: running, won by someone, a real draw, or not finished at all.
   function outcome(game) {
     if (game.running) return { kind: "running", winners: [] };
@@ -21,7 +23,7 @@ const StudioPlayLobby = (() => {
   function startBody({ round, human, free, range, pace, seed }) {
     const body = {
       revision_id: round.own, opponent_ids: round.opponents.map((entry) => entry.id), seed,
-      style: round.ownStyle, seat_styles: [round.ownStyle, ...round.opponents.map((entry) => entry.style)],
+      style: round.ownStyle, seat_styles: [round.ownStyle, ...round.opponents.map((entry) => entry.playStyle)],
     };
     // nobody has a time limit in a game a person plays (Owner decision 2026-11-17)
     if (human) Object.assign(body, { human_seats: [0], decision_timeout_seconds: 0, ai_delay_ms: pace });
@@ -72,7 +74,7 @@ const StudioPlayLobby = (() => {
       write(PACE, pace);
       write(LAST_TABLE, {
         revision_id: round.own, human, count: round.opponents.length, opponents: round.opponents.map((entry) => entry.id),
-        ownStyle: round.ownStyle, oppStyles: round.opponents.map((entry) => entry.style), freeMulligans: free, rangeOfInfluence: range,
+        ownStyle: round.ownStyle, oppStyles: round.opponents.map((entry) => entry.playStyle), freeMulligans: free, rangeOfInfluence: range,
       });
       location.href = `partie.html?partie=${encodeURIComponent(made.game_id)}`;
     } catch (error) {
@@ -122,7 +124,7 @@ const StudioPlayLobby = (() => {
       for (const id of ["played", "watched"]) $(id).replaceChildren(el("p", { class: "muted" }, t("The games could not be loaded.", "Die Partien konnten nicht geladen werden.")));
       return;
     }
-    const { played, watched } = shelves(games), live = played.find((game) => game.running);
+    const { played, watched, other } = shelves(games), live = played.find((game) => game.running);
     if (live) {
       const seats = seatsOf(live), own = seats.find((seat) => (live.played_seats || []).includes(seat.seat)) || seats[0] || {};
       $("resume").replaceChildren(el("a", { class: "resume", href: `partie.html?partie=${encodeURIComponent(live.game_id)}` },
@@ -132,6 +134,8 @@ const StudioPlayLobby = (() => {
     }
     shelf("played", played, t("No game yet. The first one starts at the table above.", "Noch keine Partie. Die erste startet oben am Tisch."));
     shelf("watched", watched, t("No single AI game yet.", "Noch keine einzelne KI-Partie."));
+    $("other-shelf").hidden = !other.length;
+    shelf("other", other, "");
   }
 
   async function load() {
