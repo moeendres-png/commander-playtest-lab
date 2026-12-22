@@ -24,6 +24,7 @@ Practical points an outside agent does not know:
 - Dirty worktrees in `pytest`: `tests/conftest.py` makes `technical_truth` see a clean tracked tree, and the old tool-service guard `stale canonical inputs` was removed; only `tests/unit/test_packaging_smoke.py` still needs `src` edits committed (it compares the wheel with the committed source).
 - A change to `.github/workflows/production-qualification.yml` needs its digest updated in
   `WS17_SHA256SUMS` (`tests/qualification/test_ws17_qualification.py`).
-- CI `ci-definition-integrity-shadow` is red by design when gate tests or workflows change;
+- CI `ci-definition-integrity-shadow` is green with a warning and a report when gate tests or
+  workflows change (a review request, not a PASS); red means a violation or an unclear result;
   required checks are `quality`, `security`, `infrastructure`.
 - Report only what you ran yourself; a red test is reported with its output, never skipped.

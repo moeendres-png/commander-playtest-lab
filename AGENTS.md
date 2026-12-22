@@ -356,7 +356,9 @@ documents-only change takes a fast path with the docs tests only. `infrastructur
 recovery on every push to `main`. PB-03, H4, conformance, the real four-player smoke, external
 integration, meta qualification, Windows runtime hygiene and release artifacts start on a pull
 request only for their own paths; determinism multi-seed by label or dispatch; the rest by dispatch
-only. `ci-definition-integrity-shadow` is an aid for reviewers, not a gate, and is never weakened.
+only. `ci-definition-integrity-shadow` is an aid for reviewers, not a gate, and is never weakened;
+since the Owner decision of 2026-12-22 (register, E22) a review request is a green check with a
+warning and a report, and red means a violation or an unclear result.
 Which check runs when: `docs/CI_WHICH_CHECK_RUNS_WHEN.md`. Changing a required check or gate
 definition is an Owner decision.
 
