@@ -1118,7 +1118,7 @@ Owner-Wortlaut aus dem Auftrag im Projekt-Thread vom 2026-12-22 (Auszüge):
 > einzige Rules Engine, NOT_RUN nie PASS, unbekannt nie 0, keine sensiblen Daten auf GitHub, Fresh-Eye
 > vor Merge. Alles andere steht zur Disposition, wenn du es besser machen kannst.“
 >
-> „Jede Änderung als eigenes Paket mit Vorher-/Nachher-Vergleich in echten Spielen, mindestens 10
+> Zu den Piloten: „Jede Änderung als eigenes Paket mit Vorher-/Nachher-Vergleich in echten Spielen, mindestens 10
 > Seeds, gleicher Code-Stand für beide Varianten, Commit und Engine-Pin im Bericht genannt.“
 
 **Lesart der ausführenden Sitzung, kein Owner-Wortlaut (Einspruch jederzeit möglich):** `AGENTS.md`
@@ -1309,7 +1309,7 @@ Kollisionsdateien: `docs/STUDIO_AGENT_ONBOARDING.md`.
 |---|---|---|
 | SR31 | Ein Paket = ein Issue bzw. ein Branch = ein PR. Commits und PR-Texte sagen `Refs #N`, nie `Closes #N` (`AGENTS.md` §10). | SC:221-222 |
 | SR32 | Studio-Ergänzung zu `AGENTS.md` §10 (ändert §10 nicht): Texte der Oberfläche, die Aussagen über Ratings oder Simulationsergebnisse machen, sind review-pflichtig; eine solche Änderung wird wie MATERIAL behandelt. Ein Merge vor dem erforderlichen Review ist nach §10 ein Gate-Verstoß, soweit die Änderung unter die MATERIAL-Liste in §10 fällt. | SC:227-230 |
-| SR33 | **[Für `AGENTS.md` und `CLAUDE.md` überholt durch E23: jede Sitzung mit Claim, mit Review.]** Governance-Dateien: Änderungen an `AGENTS.md` und `CLAUDE.md` erfolgen durch Lead oder Coordinator nach `AGENTS.md` §8. Inhaltliche Änderungen am Scope (in der Quelle „diese Datei“; Nachfolger sind die vom Owner angenommene Charta v2 §5 und dieser Abschnitt), an den Owner-Entscheiden (`docs/OWNER_DECISIONS_*`) und an Owner-vorbehaltenen Regeln nur auf ausdrückliche Owner-Anweisung oder nach Owner-Freigabe einer vorgelegten Option; die Quelle steht im PR. Andere Agents legen Option und Empfehlung vor. Entscheide von Lead oder Coordinator innerhalb des Scopes nach `AGENTS.md` §8 bleiben unberührt und stehen im Issue oder PR; E10 (Überarbeiten überholten Wortlauts mit Begründung, Datum und Verweis) bleibt unberührt. Bei Unsicherheit wird mit dem Owner geplant (Owner, 2026-11-18). | SC:239-245 |
+| SR33 | **[Für `AGENTS.md` und `CLAUDE.md` überholt durch E23: jede Sitzung mit Claim, mit Review; die Owner-Liste in `AGENTS.md` §8 ändert nur der Owner.]** Governance-Dateien: Änderungen an `AGENTS.md` und `CLAUDE.md` erfolgen durch Lead oder Coordinator nach `AGENTS.md` §8. Inhaltliche Änderungen am Scope (in der Quelle „diese Datei“; Nachfolger sind die vom Owner angenommene Charta v2 §5 und dieser Abschnitt), an den Owner-Entscheiden (`docs/OWNER_DECISIONS_*`) und an Owner-vorbehaltenen Regeln nur auf ausdrückliche Owner-Anweisung oder nach Owner-Freigabe einer vorgelegten Option; die Quelle steht im PR. Andere Agents legen Option und Empfehlung vor. Entscheide von Lead oder Coordinator innerhalb des Scopes nach `AGENTS.md` §8 bleiben unberührt und stehen im Issue oder PR; E10 (Überarbeiten überholten Wortlauts mit Begründung, Datum und Verweis) bleibt unberührt. Bei Unsicherheit wird mit dem Owner geplant (Owner, 2026-11-18). | SC:239-245 |
 | SR34 | Was nicht belegt ist, heißt `UNKNOWN`, nie PASS. Punkte, die eine echte Engine oder den Owner-PC brauchen, werden als solche ausgewiesen und nicht durch Tests mit nachgebautem Client als erledigt gemeldet. | SC:248-250 |
 
 ### 6.8 Nicht übernommen aus `docs/STUDIO_TARGET_SCOPE.md`
