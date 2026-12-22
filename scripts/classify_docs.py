@@ -183,14 +183,18 @@ def _git_files() -> list[str]:
     return [f for f in out.split("\0") if f]
 
 
-def _read(path: str) -> str:
+def _read_bytes(path: str) -> bytes:
     p = ROOT / path
     try:
         if p.stat().st_size > TEXT_LIMIT:
-            return ""
-        return p.read_bytes().decode("utf-8", "ignore")
+            return b""
+        return p.read_bytes()
     except OSError:
-        return ""
+        return b""
+
+
+def _read(path: str) -> str:
+    return _read_bytes(path).decode("utf-8", "ignore")
 
 
 def _is_entry_doc(f: str) -> bool:
@@ -262,10 +266,16 @@ def _anchor_of(
     return None
 
 
-def classify(files: list[str] | None = None) -> dict[str, Any]:
-    files = files if files is not None else _git_files()
+def _classify_and_check(
+    files: list[str], *, check_archive_refs: bool
+) -> tuple[dict[str, Any], list[str]]:
     ents = entries(files)
-    words, paths, counts = _anchors(files)
+    counts: dict[str, int] = {}
+    for f in files:
+        base = f.rsplit("/", 1)[-1]
+        counts[base] = counts.get(base, 0) + 1
+    unprotected_topics: dict[str, str] = {}
+    candidate_basenames: set[str] = set()
     archive: dict[str, str] = {}  # entry -> topic
     kept: dict[str, str] = {}  # entry -> reason (entries with a topic that stay)
     current: list[str] = []
@@ -279,23 +289,66 @@ def classify(files: list[str] | None = None) -> dict[str, Any]:
         ):
             kept[name] = "owner decision / ADR / freeze"
         else:
-            hit = _anchor_of(name, members, words, paths, counts)
-            if hit:
-                kept[name] = hit
-            else:
-                archive[name] = topic
-    return {"archive": archive, "kept_anchored": kept, "current": current, "entries": ents}
+            unprotected_topics[name] = topic
+            for m in members:
+                base = m.rsplit("/", 1)[-1]
+                if base != "README.md" and counts.get(base) == 1 and WORD.fullmatch(base):
+                    candidate_basenames.add(base)
+
+    found_words: set[str] = set()
+    paths: set[str] = set()
+    archive_problems: list[str] = []
+    need_anchors = bool(unprotected_topics)
+    if need_anchors or check_archive_refs:
+        candidate_bytes = [(b, b.encode("utf-8")) for b in sorted(candidate_basenames)]
+        boundary_re = {
+            b: re.compile(rf"(?<![A-Za-z0-9_.\-]){re.escape(b)}(?![A-Za-z0-9_.\-])")
+            for b in candidate_basenames
+        }
+        for f in referencer_files(files):
+            raw = _read_bytes(f)
+            if not raw:
+                continue
+            if check_archive_refs and f not in _ARCHIVE_POINTERS and b"docs/archive/" in raw:
+                archive_problems.append(f"code references docs/archive/: {f}")
+            if not need_anchors:
+                continue
+            has_docs = b"docs" in raw
+            matched = [b for b, raw_b in candidate_bytes if b not in found_words and raw_b in raw]
+            if not has_docs and not matched:
+                continue
+            text = ARCHIVED_PATH.sub(" ", raw.decode("utf-8", "ignore"))
+            if has_docs:
+                paths.update(p.rstrip(".") for p in DOC_PATH.findall(text))
+                paths.update(f"{DOCS}/{c}" for c in DOC_CHILD.findall(text))
+            for b in matched:
+                if boundary_re[b].search(text):
+                    found_words.add(b)
+
+    for name, topic in unprotected_topics.items():
+        hit = _anchor_of(name, ents[name], found_words, paths, counts)
+        if hit:
+            kept[name] = hit
+        else:
+            archive[name] = topic
+    plan = {"archive": archive, "kept_anchored": kept, "current": current, "entries": ents}
+    problems = [
+        f"archivable doc outside archive: docs/{name} (topic {topic})"
+        for name, topic in archive.items()
+    ]
+    problems.extend(archive_problems)
+    return plan, problems
+
+
+def classify(files: list[str] | None = None) -> dict[str, Any]:
+    files = files if files is not None else _git_files()
+    plan, _problems = _classify_and_check(files, check_archive_refs=False)
+    return plan
 
 
 def check(files: list[str] | None = None) -> list[str]:
     files = files if files is not None else _git_files()
-    problems: list[str] = []
-    plan = classify(files)
-    for name, topic in plan["archive"].items():
-        problems.append(f"archivable doc outside archive: docs/{name} (topic {topic})")
-    for f in referencer_files(files):
-        if DOC_REF.search(_read(f)) and f not in _ARCHIVE_POINTERS:
-            problems.append(f"code references docs/archive/: {f}")
+    _plan, problems = _classify_and_check(files, check_archive_refs=True)
     return problems
 
 

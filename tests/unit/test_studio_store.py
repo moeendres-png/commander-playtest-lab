@@ -1762,3 +1762,35 @@ def test_import_tam_drive_cli_end_to_end(
     assert payload["tam_381"]["decks_imported_ratio"] == "3/4"
     assert payload["tam_381"]["rejected_not_paper_legal_ratio"] == "1/4"
     assert payload["edhrec_78"]["views_ratio"] == "2/2"
+
+
+def test_fresh_store_transactional_schema_keeps_foreign_keys_and_tables(tmp_path: Path) -> None:
+    from commander_lab.studio.store import SCHEMA_VERSION
+
+    for opened in (StudioStore.open(tmp_path / "disk"), StudioStore.in_memory()):
+        try:
+            fk = opened.connection.execute("PRAGMA foreign_keys").fetchone()[0]
+            assert fk == 1
+            assert not opened.connection.in_transaction
+            row = opened.connection.execute(
+                "SELECT value FROM meta WHERE key='schema_version'"
+            ).fetchone()
+            assert int(row["value"]) == SCHEMA_VERSION
+            tables = {
+                str(r[0])
+                for r in opened.connection.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'"
+                ).fetchall()
+            }
+            assert {
+                "meta",
+                "source",
+                "card",
+                "inventory",
+                "deck",
+                "deck_revision",
+                "simulation_run",
+                "tam_shortlist_marker_event",
+            } <= tables
+        finally:
+            opened.close()
