@@ -102,8 +102,9 @@ Classifications: `DIRECTLY_VERIFIED`, `CODE_DERIVED`, `TECHNICALLY_CONFORMANT`,
 - Never skip, weaken or delete a test or gate to get green. Sealed and signed qualification records
   are never rewritten.
 - Before/after measurements use the current `main`, the same code state and the same seeds for both
-  arms, name commit and pin, and state the trade-off (the bridge gate of §10 names its own BEFORE). A change to pilot decisions is measured in real
-  games on at least 10 seeds. "Did not help" is a valid result: report it and take the change back.
+  arms, name commit and pin, and state the trade-off (the bridge gate of §10 names its own BEFORE). A
+  change to pilot decisions is measured in real games on at least 10 seeds. "Did not help" is a valid
+  result: report it and take the change back.
 - The capability lists in `config/rules_engines.json` change only through
   `scripts/derive_rules_engines_capabilities.py`.
 
@@ -131,10 +132,10 @@ executors. Record the identity and level actually used.
 The main session keeps planning, architecture, Rules and evidence adjudication, gate and merge
 decisions, and the final check of helper output. Helpers do bounded work from a complete brief
 (objective, source lock, files, rules to hold, tests first, exact commands, stop condition, report
-limit), never merge or push, and decide nothing reserved in §8. Which helper runs on which tier is fixed in each tool's own
-entrypoint (for example `CLAUDE.md`). An independent review of a MATERIAL change (§10) runs at the
-Lead's level or higher. A helper fact that decides a gate or a merge is checked against its source.
-Waiting is a background shell loop, never a model poll.
+limit), never merge or push, and decide nothing reserved in §8. Which helper runs on which tier is
+fixed in each tool's own entrypoint (for example `CLAUDE.md`). An independent review of a MATERIAL
+change (§10) runs at the Lead's level or higher. A helper fact that decides a gate or a merge is
+checked against its source. Waiting is a background shell loop, never a model poll.
 
 ## 8. Technical decision authority
 
@@ -227,7 +228,8 @@ green with a warning means "look at the report", red means a violation or an unc
 ### Studio bridge gate
 
 A change under `engine-bridge/` made for the Studio (speed, the human seat, an engine look-ahead for
-pilots) merges without a new sealed qualification epoch when all of this holds (reference set and commands: `docs/STUDIO_BRIDGE_GATE_TOOLING.md`):
+pilots) merges without a new sealed qualification epoch when all of this holds (reference set and
+commands: `docs/STUDIO_BRIDGE_GATE_TOOLING.md`):
 
 - **Declared kind:** `NEUTRAL` (every game unchanged) or `BEHAVIOUR` (play changes). BEFORE is the
   bridge at the merge base, AFTER the exact pull request head, same pin, different jar digests.
@@ -277,10 +279,10 @@ lines; commit the analysis and name the recording's SHA-256.
 New repository content names no AI model or vendor, except this file, `CLAUDE.md`, `.claude/`, agent
 and skill files, dated records and commit trailers.
 
-Deck lists, card data, the Owner's collection, ratings and prices from allowed sources may be committed
-with provenance, timestamp and denominator. Working judgments stay labelled provisional. The Studio
-sends no telemetry and automatic session sharing stays off; outward go only fetches of public card images and card data, without referrer or
-credentials, and the price fetches below.
+Deck lists, card data, the Owner's collection, ratings and prices from allowed sources may be
+committed with provenance, timestamp and denominator. Working judgments stay labelled provisional. The
+Studio sends no telemetry and automatic session sharing stays off; outward go only fetches of public
+card images and card data, without referrer or credentials, and the price fetches below.
 
 **Prices** exist only for the TAM purchase list (register, „Preise für TAM“): for cards not yet owned,
 in the TAM purchase view, with sum, sorting, budget filter and the marking as a guide value
