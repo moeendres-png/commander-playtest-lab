@@ -426,6 +426,260 @@ def test_interactive_concede_immediate_vs_pending_decision_and_duplicate_guard(
         sess3.shutdown()
 
 
+def test_command_drain_on_exit_and_unstarted_shutdown(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import threading
+
+    decks = (
+        _make_deck("own", "Chulane, Teller of Tales"),
+        _make_deck("opp", "Kinnan, Bonder Prodigy"),
+    )
+
+    # 1. shutdown() before start() closes the session immediately so subsequent calls fail fast.
+    prep0 = play.prepare_game(
+        decks,
+        seed=42,
+        game_id="g-unstarted",
+        human_seats=[0],
+        decision_timeout_seconds=0,
+        jar_sha256="abc",
+    )
+    sess0 = play.InteractiveGameSession(
+        tmp_path / "s-unstarted",
+        prep0,
+        human_seats=[0],
+        decision_timeout_seconds=0,
+        ai_delay_ms=0,
+        command=["fake"],
+        client_factory=lambda *a, **k: _ConcedeFakeClient(pending_after_concede=False),
+    )
+    t0 = time.monotonic()
+    sess0.shutdown()
+    assert time.monotonic() - t0 < 1.0
+    assert sess0.is_running is False
+    with pytest.raises(RuntimeError, match="already ended"):
+        sess0.concede(0)
+    with pytest.raises(RuntimeError, match="already ended"):
+        sess0.submit_decision({"decision_id": "dec-h-1", "selected_option_ids": ["pass-1"]})
+
+    # 2. Real worker exiting after client.close(): commands enqueued before _run() finishes
+    #    must be drained (shutdown resolves, concede/decision reject) instead of timing out.
+    in_close = threading.Event()
+    release_close = threading.Event()
+
+    class _GatedCloseClient(_ConcedeFakeClient):
+        def close(self) -> str:
+            in_close.set()
+            assert release_close.wait(timeout=5.0)
+            return "graceful_shutdown"
+
+    prep1 = play.prepare_game(
+        decks,
+        seed=42,
+        game_id="g-race",
+        human_seats=[0],
+        decision_timeout_seconds=0,
+        jar_sha256="abc",
+    )
+    sess1 = play.InteractiveGameSession(
+        tmp_path / "s-race",
+        prep1,
+        human_seats=[0],
+        decision_timeout_seconds=0,
+        ai_delay_ms=0,
+        command=["fake"],
+        client_factory=lambda *a, **k: _GatedCloseClient(pending_after_concede=False),
+    )
+    errors: dict[str, BaseException | None] = {"concede": None, "shutdown": None}
+    finished: dict[str, threading.Event] = {k: threading.Event() for k in errors}
+
+    def _run_call(name: str, fn: object) -> None:
+        try:
+            fn()  # type: ignore[operator]
+        except BaseException as exc:  # capture exact exception from worker thread
+            errors[name] = exc
+        finally:
+            finished[name].set()
+
+    sess1.start()
+    try:
+        _wait_ready_decision(sess1, "dec-h-1")
+        # Trigger terminal concede; worker pauses inside client.close() while _running is True.
+        concede_res = sess1.concede(0)
+        assert concede_res["eliminated"] is True
+        assert in_close.wait(timeout=5.0)
+        assert sess1.is_running is True
+
+        threads = [
+            threading.Thread(target=_run_call, args=("concede", lambda: sess1.concede(0))),
+            threading.Thread(target=_run_call, args=("shutdown", sess1.shutdown)),
+        ]
+        for th in threads:
+            th.start()
+        # Give both callers a moment to enqueue into _commands before releasing close().
+        time.sleep(0.05)
+        release_close.set()
+        for name, ev in finished.items():
+            assert ev.wait(timeout=2.0), f"{name} hung across worker exit"
+        for th in threads:
+            th.join(timeout=2.0)
+
+        assert isinstance(errors["concede"], RuntimeError)
+        assert str(errors["concede"]) == "the game has already ended"
+        assert errors["shutdown"] is None
+        assert sess1.is_running is False
+        with pytest.raises(RuntimeError, match="already ended"):
+            sess1.submit_decision({"decision_id": "dec-h-1", "selected_option_ids": ["pass-1"]})
+    finally:
+        release_close.set()
+        sess1.shutdown()
+
+    # 2b. submit_decision() racing with shutdown exiting _play while pending_raw_decision is open
+    #     must genuinely enqueue into _commands and be drained with RuntimeError on exit.
+    in_close_dec = threading.Event()
+    release_close_dec = threading.Event()
+
+    class _GatedDecisionCloseClient(_ConcedeFakeClient):
+        def close(self) -> str:
+            in_close_dec.set()
+            assert release_close_dec.wait(timeout=5.0)
+            return "graceful_shutdown"
+
+    prep_dec = play.prepare_game(
+        decks,
+        seed=42,
+        game_id="g-race-dec",
+        human_seats=[0],
+        decision_timeout_seconds=0,
+        jar_sha256="abc",
+    )
+    sess_dec = play.InteractiveGameSession(
+        tmp_path / "s-race-dec",
+        prep_dec,
+        human_seats=[0],
+        decision_timeout_seconds=0,
+        ai_delay_ms=0,
+        command=["fake"],
+        client_factory=lambda *a, **k: _GatedDecisionCloseClient(pending_after_concede=False),
+    )
+    sess_dec.start()
+    try:
+        _wait_ready_decision(sess_dec, "dec-h-1")
+        th_stop = threading.Thread(target=sess_dec.shutdown)
+        th_stop.start()
+        assert in_close_dec.wait(timeout=5.0)
+        assert sess_dec.is_running is True
+        dec_err: list[BaseException] = []
+        th_dec = threading.Thread(
+            target=_capture,
+            args=(
+                lambda: sess_dec.submit_decision(
+                    {"decision_id": "dec-h-1", "selected_option_ids": ["pass-1"]}
+                ),
+                dec_err,
+            ),
+        )
+        th_dec.start()
+        time.sleep(0.05)
+        release_close_dec.set()
+        th_dec.join(timeout=2.0)
+        th_stop.join(timeout=2.0)
+        assert not th_dec.is_alive(), "submit_decision hung across worker exit"
+        assert not th_stop.is_alive(), "shutdown hung across worker exit"
+        assert dec_err and isinstance(dec_err[0], RuntimeError)
+        assert str(dec_err[0]) == "the game has already ended"
+        assert sess_dec.is_running is False
+    finally:
+        release_close_dec.set()
+        sess_dec.shutdown()
+
+    # 3. Real worker raising inside close_recorded_game() must still close state & drain commands.
+    in_close2 = threading.Event()
+    release_close2 = threading.Event()
+
+    def _boom_close(*_args: object, **_kwargs: object) -> dict[str, object]:
+        in_close2.set()
+        assert release_close2.wait(timeout=5.0)
+        raise OSError("disk full")
+
+    unhandled: list[threading.ExceptHookArgs] = []
+    monkeypatch.setattr(threading, "excepthook", unhandled.append)
+    monkeypatch.setattr(play, "close_recorded_game", _boom_close)
+    prep2 = play.prepare_game(
+        decks,
+        seed=42,
+        game_id="g-close-boom",
+        human_seats=[0],
+        decision_timeout_seconds=0,
+        jar_sha256="abc",
+    )
+    sess2 = play.InteractiveGameSession(
+        tmp_path / "s-close-boom",
+        prep2,
+        human_seats=[0],
+        decision_timeout_seconds=0,
+        ai_delay_ms=0,
+        command=["fake"],
+        client_factory=lambda *a, **k: _ConcedeFakeClient(pending_after_concede=False),
+    )
+    sess2.start()
+    try:
+        _wait_ready_decision(sess2, "dec-h-1")
+        assert sess2.concede(0)["eliminated"] is True
+        assert in_close2.wait(timeout=5.0)
+        concede_err: list[BaseException] = []
+        th_c = threading.Thread(
+            target=lambda: _capture(lambda: sess2.concede(0), concede_err),
+        )
+        th_c.start()
+        time.sleep(0.05)
+        release_close2.set()
+        th_c.join(timeout=2.0)
+        sess2._thread.join(timeout=2.0)
+        assert not th_c.is_alive(), "concede hung when close_recorded_game raised"
+        assert concede_err and isinstance(concede_err[0], RuntimeError)
+        assert str(concede_err[0]) == "the game has already ended"
+        assert sess2.is_running is False
+        assert any(isinstance(arg.exc_value, OSError) for arg in unhandled)
+    finally:
+        release_close2.set()
+        sess2.shutdown()
+
+    # 4. shutdown(discard=True) on a live session finishes promptly and reveals no hands.
+    prep3 = play.prepare_game(
+        decks,
+        seed=42,
+        game_id="g-discard",
+        human_seats=[0],
+        decision_timeout_seconds=0,
+        jar_sha256="abc",
+    )
+    sess3 = play.InteractiveGameSession(
+        tmp_path / "s-discard",
+        prep3,
+        human_seats=[0],
+        decision_timeout_seconds=0,
+        ai_delay_ms=0,
+        command=["fake"],
+        client_factory=lambda *a, **k: _ConcedeFakeClient(pending_after_concede=False),
+    )
+    sess3.start()
+    _wait_ready_decision(sess3, "dec-h-1")
+    t3 = time.monotonic()
+    sess3.shutdown(discard=True)
+    assert time.monotonic() - t3 < 2.0
+    assert sess3.is_running is False
+    assert sess3.snapshot()["hands_revealed"] is False
+
+
+def _capture(fn: object, out: list[BaseException]) -> None:
+    try:
+        fn()  # type: ignore[operator]
+    except BaseException as exc:
+        out.append(exc)
+
+
 def test_partie_frontend_replaces_native_confirm_and_shows_concede_feedback() -> None:
     html = (STATIC / "partie.html").read_text(encoding="utf-8")
     css = (STATIC / "partie.css").read_text(encoding="utf-8")
