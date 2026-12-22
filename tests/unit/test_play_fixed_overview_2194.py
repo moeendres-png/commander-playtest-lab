@@ -16,6 +16,7 @@ def test_native_fixed_overview_preserves_live_play_and_the_narrow_fallback() -> 
             (2048, 1152),
             (1707, 960),
             (1100, 800),
+            (999, 800),
         )
         for theme in (("light", "dark") if width in (1920, 2560) else ("light",))
     ]

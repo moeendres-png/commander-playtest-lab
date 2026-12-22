@@ -647,7 +647,7 @@ def test_torch_is_geometry_free_and_never_switches_the_view(
     assert "Next in turn order" in run["nextTitle"]
     # no layout change: every seat and plate rect, the table, the controls row, the phase bar, #where
     # (rect, scroll and client width, text) and the hand dock are identical with and without the torch
-    assert run["geometryIdentical"] is True and run["dock"] == 236
+    assert run["geometryIdentical"] is True and run["dock"] == 211
     assert run["controlsHasNoTorchElement"] is True
     # no keyframe animation, no loop, no promoted layer
     assert run["keyframeAnimations"] == 0 and run["infinite"] == 0 and run["willChange"] == 0

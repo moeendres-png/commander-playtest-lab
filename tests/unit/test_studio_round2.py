@@ -320,6 +320,8 @@ def test_pages_load_the_shared_files_and_keep_inline_code_out() -> None:
         "tierliste.html",
         "decks.html",
         "partie.html",
+        "spielen.html",
+        "simulieren.html",
         "daten.html",
     ):
         html = (STATIC / page).read_text(encoding="utf-8")
@@ -327,9 +329,10 @@ def test_pages_load_the_shared_files_and_keep_inline_code_out() -> None:
         assert 'src="ui.js"' in html and 'src="shell.js"' in html and 'id="brand"' in html
         assert 'id: "areas"' in shell and 'id: "theme-toggle"' in shell
         assert (
-            "Tisch" in shell and "Deckbau" in shell and "Tierliste" in shell and "Partien" in shell
+            "Tisch" in shell and "Deckbau" in shell and "Tierliste" in shell and "Spielen" in shell
         )
-        assert 'areas: ["Table", "Build", "Tier list", "Deck browser", "Games", "Data"]' in shell
+        areas = '["Table", "Build", "Tier list", "Deck browser", "Play", "Simulate", "Data"]'
+        assert f"areas: {areas}" in shell
         if page != "partie.html":
             assert '<html lang="en">' in html
     assert 'src="search.js"' in (STATIC / "index.html").read_text(encoding="utf-8")

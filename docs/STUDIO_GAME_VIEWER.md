@@ -20,7 +20,7 @@ game, not how strong a deck is.
 
     python -m commander_lab.studio play --deck OWN.json --deck A.json --deck B.json --deck C.json --seed 7
 
-Two to six decks in seat order, as deck snapshots. The page's "Neue Partie" does the same for
+Two to six decks in seat order, as deck snapshots. The page "Spielen" (`spielen.html`) does the same for
 a saved deck revision and preconstructed or verified opponent decks from `data/decks/precons/`,
 `data/decks/opponents/kaervek/current/deck.json` and `data/opponents/hosts_of_mordor_precon.json`
 (including one-click buttons for the `precon`, `mixed` and `optimized` evaluation pods); the
@@ -44,7 +44,7 @@ payment can be skipped. A running game is followed live.
 
 ## Playing seat 1 yourself (human seat)
 
-"Neue Partie" with "Sitz 1 selbst spielen" starts a game in which the page answers for seat 1
+The page "Spielen" with "Ich spiele selbst" starts a game in which the page answers for seat 1
 (`studio/play.py`, `POST /api/play/{id}/decision`). XMage still decides every rule: the page shows
 only the options the engine offers to that seat and sends back one of them. The AI plays the other
 seats. Owner decisions for this mode (2026-11-17, binding):
@@ -90,7 +90,7 @@ Studio unterbrochen" instead of retrying silently.
 
 ## Fast start and skipped AI passes in PLAY
 
-A game started with "Neue Partie" (`POST /api/games`, `InteractivePlayManager.start_game`) starts
+A game started on the page "Spielen" (`POST /api/games`, `InteractivePlayManager.start_game`) starts
 the bridge with the same fast options as a series (`launch.fast_bridge_command`): serial GC, the
 AppCDS archive `<jar>.jsa` only if it exists next to the jar
 (`python -m commander_lab.studio build-appcds --jar <jar>`; `doctor` reports `appcds_archive`), and
@@ -168,7 +168,7 @@ cancellation and the option ranges with fake engines.
 
 Evidence and qualification lanes are untouched and keep one game per JVM; the files that may
 batch games are listed in `test_only_known_files_can_batch_games`. The single game started
-with "Neue Partie" stays one game per JVM.
+from the page "Spielen" stays one game per JVM.
 
 ## Not in this step
 

@@ -22,11 +22,11 @@ import itertools
 import json
 import re
 import time
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from collections.abc import Set as AbstractSet
 from functools import lru_cache
 from pathlib import Path
-from typing import IO, Protocol
+from typing import IO, Protocol, cast
 
 from commander_lab.engine.rules.full_game_pilot.common import (
     FULL_GAME_SHUTDOWN_ALREADY_EXITED,
@@ -682,6 +682,32 @@ def _entries(path: Path) -> Iterator[dict[str, object]]:
     return iter(_packed_entries(path, stat.st_size, stat.st_mtime_ns))
 
 
+def _outline(path: Path) -> tuple[list[dict[str, object]], int]:
+    """The entries of a log that are not frames, and how many frames it holds.
+
+    A frame is counted by the start of its line (``GameRecorder`` writes ``kind`` first) and not
+    parsed: the frames are nearly the whole log, and a list of games needs none of them.
+    """
+    entries: list[dict[str, object]] = []
+    frames = 0
+    opener = gzip.open if path.suffix == ".gz" else open
+    with opener(path, "rt", encoding="utf-8") as handle:
+        for line in handle:
+            if not line.endswith("\n"):
+                break  # a running game: the last entry is still being written
+            if line.startswith('{"kind":"frame",') and line.endswith("}\n"):
+                frames += 1
+                continue
+            entry = json.loads(line)
+            if not isinstance(entry, dict):
+                continue
+            if entry.get("kind") == "frame":
+                frames += 1
+            else:
+                entries.append(entry)
+    return entries, frames
+
+
 def _read_orphaned_out(data_folder: str | Path, game_id: str) -> dict[str, object]:
     if _BATCH_WORKER_ID.fullmatch(game_id):
         raise KeyError(game_id)
@@ -816,7 +842,12 @@ def read_game(
     result: dict[str, object] | None = None
     frames: list[dict[str, object]] = []
     total = 0
-    for entry in _entries(path):
+    entries: Iterable[dict[str, object]]
+    if count > 0:
+        entries = _entries(path)
+    else:
+        entries, total = _outline(path)
+    for entry in entries:
         kind = entry.get("kind")
         if kind == "header":
             header = entry
@@ -914,12 +945,44 @@ def _unclean_shutdown_summary(result: object) -> tuple[bool, str | None]:
     return reached, disposition
 
 
+#: Closed games of ``list_games`` by log file, with the file state they were read at. A closed log
+#: does not change any more; a changed size or time reads it again.
+_LISTED: dict[str, tuple[tuple[int, int, int], dict[str, object]]] = {}
+_LISTED_MAX = 4096
+
+
+def _file_state(path: Path) -> tuple[int, int, int]:
+    stat = path.stat()
+    out = path.parent / f"{path.name.split('.jsonl', 1)[0]}.out"
+    return stat.st_size, stat.st_mtime_ns, out.stat().st_mtime_ns if out.is_file() else 0
+
+
+def _for_the_list(game: Mapping[str, object]) -> tuple[dict[str, object], object]:
+    """Header and result without their two bulky parts, which only the opened game shows."""
+    header = dict(cast(Mapping[str, object], game["header"]))
+    seats = header.get("seats")
+    if isinstance(seats, list):
+        header["seats"] = [
+            {key: value for key, value in seat.items() if key != "deck_plan"}
+            if isinstance(seat, dict)
+            else seat
+            for seat in seats
+        ]
+    result = game["result"]
+    if isinstance(result, dict):
+        result = {key: value for key, value in result.items() if key != "event_log"}
+    return header, result
+
+
 def list_games(
     data_folder: str | Path,
     *,
     live_game_ids: AbstractSet[str] = frozenset(),
 ) -> list[dict[str, object]]:
-    """Every recorded game, newest first, with its header and (when over) its result."""
+    """Every recorded game, newest first, with its header and (when over) its result.
+
+    Without the deck plans and the event log: those are in ``read_game``.
+    """
     games: list[dict[str, object]] = []
     folder = games_folder(data_folder)
     seen: set[str] = set()
@@ -931,23 +994,35 @@ def list_games(
             continue
         seen.add(game_id)
         try:
+            log = _log_path(data_folder, game_id)
+            file_state = _file_state(log)
+            known = _LISTED.get(str(log))
+            if known is not None and known[0] == file_state:
+                games.append(dict(known[1]))
+                continue
             game = read_game(data_folder, game_id, count=0, live_game_ids=live_game_ids)
         except (ValueError, KeyError, OSError, json.JSONDecodeError, EOFError):
             continue
         reached_end, shutdown_disposition = _unclean_shutdown_summary(game["result"])
-        games.append(
-            {
-                "game_id": game_id,
-                "header": game["header"],
-                "frames": game["total"],
-                "running": game["running"],
-                "cohort": game["cohort"],
-                "played_seats": game["played_seats"],
-                "result": game["result"],
-                "game_reached_engine_end": reached_end,
-                "shutdown_disposition": shutdown_disposition,
-            }
-        )
+        header, result = _for_the_list(game)
+        listed: dict[str, object] = {
+            "game_id": game_id,
+            "header": header,
+            "frames": game["total"],
+            "running": game["running"],
+            "cohort": game["cohort"],
+            "played_seats": game["played_seats"],
+            "result": result,
+            "game_reached_engine_end": reached_end,
+            "shutdown_disposition": shutdown_disposition,
+        }
+        games.append(listed)
+        # only the closing entry of the log itself carries an end time; "abgebrochen" is this
+        # reader's guess from the clock and may still turn out wrong
+        if isinstance(result, dict) and "ended_at" in result:
+            if len(_LISTED) >= _LISTED_MAX:
+                _LISTED.clear()
+            _LISTED[str(log)] = (file_state, dict(listed))
     for path in folder.iterdir():
         if not path.name.endswith(".out"):
             continue

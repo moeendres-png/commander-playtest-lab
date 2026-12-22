@@ -1449,7 +1449,7 @@ def test_a_csv_of_read_prices_enters_only_cards_of_the_purchase_list(
 
 def test_the_owner_exception_is_recorded_where_the_rules_are() -> None:
     """The Cardmarket price guide download rests on the Owner exception of 2026-11-22: the
-    register quotes it with its limits, AGENTS.md names it in §8 and §12, the source register
+    register quotes it with its limits, AGENTS.md names it in §12, the source register
     lists the price guide honestly as unclear."""
     register = (ROOT / "docs/OWNER_DECISIONS_STUDIO_20261118.md").read_text(encoding="utf-8")
     entry = register[register.index("#### Owner-Ausnahme Cardmarket für den TAM-Zukauf") :]
@@ -1469,21 +1469,14 @@ def test_the_owner_exception_is_recorded_where_the_rules_are() -> None:
     ):
         assert needed in entry, needed
     agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
-    assert agents.count("Owner exception of 2026-11-22") == 2
-    assert "never circumventing access protection" in agents
-    # review P3-8: both places mark the price guide as a Co-Lead reading to be confirmed
+    flat = " ".join(agents.split())
+    assert flat.count("Owner exception of 2026-11-22") == 1
+    assert "never circumventing access protection" in flat
+    # review P3-8: the rule marks the price guide as a Co-Lead reading to be confirmed
     assert (
-        agents.count(
-            "Owner's words do not name the price guide, it came afterwards as the\nreplacement, "
-            "#1637 comment 7077232382; to be confirmed at acceptance"
-        )
-        == 1
-    )
-    assert (
-        agents.count(
-            "(Co-Lead reading, register: the\nOwner's words lift the scraping rule for these prices "
-            "but do not name the price guide, which came\nafterwards as the replacement, #1637 "
-            "comment 7077232382; to be confirmed at acceptance)"
+        flat.count(
+            "(Co-Lead reading, register: the Owner's words do not name the price guide, which came "
+            "afterwards as the replacement, #1637 comment 7077232382; to be confirmed at acceptance.)"
         )
         == 1
     )

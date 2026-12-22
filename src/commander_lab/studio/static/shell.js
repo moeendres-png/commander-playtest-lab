@@ -8,7 +8,7 @@
   const SVG = "http://www.w3.org/2000/svg";
   // One string table per language, selected by the page’s <html lang>. Hrefs and ids never change.
   const GERMAN_TEXTS = {
-    areas: ["Tisch", "Deckbau", "Tierliste", "Deck-Browser", "Partien", "Daten"],
+    areas: ["Tisch", "Deckbau", "Tierliste", "Deck-Browser", "Spielen", "Simulieren", "Daten"],
     areasLabel: "Bereiche",
     statusTitle: "Bridge-, Qualifikations- und Datenstand",
     popLabel: "Status des Studios",
@@ -21,7 +21,7 @@
   };
   // ---- English texts (lang="en") ----
   const ENGLISH_TEXTS = {
-    areas: ["Table", "Build", "Tier list", "Deck browser", "Games", "Data"],
+    areas: ["Table", "Build", "Tier list", "Deck browser", "Play", "Simulate", "Data"],
     areasLabel: "Areas",
     statusTitle: "Bridge, qualification and data state",
     popLabel: "Studio status",
@@ -34,15 +34,16 @@
   };
   // ---- end English texts ----
   const T = document.documentElement && document.documentElement.lang === "en" ? ENGLISH_TEXTS : GERMAN_TEXTS;
-  const AREA_HREFS = ["tisch.html", "index.html", "tierliste.html", "decks.html", "partie.html", "daten.html"];
+  const AREA_HREFS = ["tisch.html", "index.html", "tierliste.html", "decks.html", "spielen.html", "simulieren.html", "daten.html"];
   // One line icon per area, in the order of AREA_HREFS: a fanned hand, a curve of columns, ranked rows,
-  // a pile of decks, two crossed blades, a drum of data. They only repeat the label next to them.
+  // a pile of decks, two crossed blades, a field of games, a drum of data. They only repeat the label next to them.
   const AREA_ICONS = [
     "M8.5 4.5h7v12h-7zM8.5 7.5 4.6 8.9l3.3 9.2 2.6-.9M15.5 7.5l3.9 1.4-3.3 9.2-2.6-.9",
     "M4 20v-7h4v7M10 20V5h4v15M16 20v-10h4v10M3 20h18",
     "M4 6h16M4 12h11M4 18h6",
     "M7 4h12v13M5 7h11v13H5z",
     "M5 4l12 12M19 4 7 16M4.5 14.5l5 5M19.5 14.5l-5 5M7 17l-3 3M17 17l3 3",
+    "M4 4h4v4H4zM10 4h4v4h-4zM16 4h4v4h-4zM4 10h4v4H4zM10 10h4v4h-4zM16 10h4v4h-4zM4 16h4v4H4zM10 16h4v4h-4z",
     "M5 6c0-1.3 3.1-2.5 7-2.5s7 1.2 7 2.5-3.1 2.5-7 2.5S5 7.3 5 6zM5 6v12c0 1.3 3.1 2.5 7 2.5s7-1.2 7-2.5V6M5 12c0 1.3 3.1 2.5 7 2.5s7-1.2 7-2.5",
   ];
   const AREAS = AREA_HREFS.map((href, index) => [href, T.areas[index]]);

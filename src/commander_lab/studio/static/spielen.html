@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title data-de-text="Commander Studio: Spielen">Commander Studio: Play</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="runde.css">
+<script src="workspace_locale.js"></script>
+<script src="ui.js"></script>
+</head>
+<body class="round-page">
+<a class="skip-link" href="#round" data-de-text="Zum Tisch">Skip to the table</a>
+<header id="brand" class="app-shell" data-select="none" data-title="Play" data-de-data-title="Spielen"></header>
+<script src="shell.js"></script>
+<main id="round-main">
+  <div id="resume"></div>
+  <div class="round-head">
+    <h2 data-de-text="Spielen">Play</h2>
+    <div id="mode" class="mode" role="group" aria-label="Who plays your deck?" data-de-aria-label="Wer spielt dein Deck?">
+      <button type="button" data-mode="human" data-de-text="Ich spiele selbst">I play myself</button>
+      <button type="button" data-mode="ai" data-de-text="KI spielt alle Plätze">AI plays every seat</button>
+    </div>
+  </div>
+  <div id="notice"></div>
+  <section id="round" aria-label="Table" data-de-aria-label="Tisch" tabindex="-1"></section>
+  <p id="no-limit" class="muted" data-de-text="Kein Zeitlimit: Die Partie wartet, bis du dich entscheidest.">No time limit: the game waits until you decide.</p>
+  <p id="size-note" class="muted" hidden data-de-text="6 Spieler: Die Partie wird aufgezeichnet und lässt sich ansehen. Der Nachweis durch erneutes Durchspielen reicht bisher nur bis 5 Plätze.">6 players: the game is recorded and can be watched again. A replay proof exists only up to 5 seats so far.</p>
+  <details id="table-rules">
+    <summary data-de-text="Tischregeln und Tempo">Table rules and pace</summary>
+    <div class="rules-grid">
+      <label><span data-de-text="Freie Mulligans">Free mulligans</span> <select id="free-mulligans"></select></label>
+      <label><span data-de-text="Einflussbereich">Range of influence</span> <select id="range"></select></label>
+      <label id="pace-label"><span data-de-text="Pause nach KI-Aktionen">Pause after AI actions</span> <select id="pace"></select></label>
+      <label><span data-de-text="Seed (Startzahl)">Seed</span> <input id="seed" type="number" min="0" max="2000000000"></label>
+    </div>
+  </details>
+  <section class="shelf" aria-labelledby="played-title">
+    <h2 id="played-title" data-de-text="Deine Partien">Your games</h2>
+    <div id="played"></div>
+  </section>
+  <section class="shelf" aria-labelledby="watched-title">
+    <h2 id="watched-title" data-de-text="KI gegen KI">AI against AI</h2>
+    <p class="muted" data-de-text="Einzelpartien, in denen die KI alle Plätze gespielt hat (SIMULATED_RESULT). Serien stehen unter „Simulieren“.">Single games in which the AI played every seat (SIMULATED_RESULT). Series are under “Simulate”.</p>
+    <div id="watched"></div>
+  </section>
+  <section id="other-shelf" class="shelf" aria-labelledby="other-title" hidden>
+    <h2 id="other-title" data-de-text="Nicht zuzuordnen">Not assigned</h2>
+    <p class="muted" data-de-text="Bei diesen Aufzeichnungen ist nicht lesbar, ob ein Mensch mitspielte, etwa nach einem gescheiterten Start (UNKNOWN). Sie zählen nirgends mit.">These records do not say whether a person played, for example after a failed start (UNKNOWN). They count nowhere.</p>
+    <div id="other"></div>
+  </section>
+</main>
+<div id="toast" hidden></div>
+<script src="commander.js"></script>
+<script src="runde.js"></script>
+<script src="spielen.js"></script>
+</body>
+</html>
