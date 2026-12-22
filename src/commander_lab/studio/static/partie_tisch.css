@@ -21,7 +21,7 @@
 .seat{border-radius:14px;border-width:2px;padding:var(--sp-1) var(--sp-2) var(--sp-2);background:var(--ink-1)}
 .seat.has-playmat .seat-playmat{inset:auto;left:-18%;top:0;width:136%;max-width:none;height:auto;transform:translateY(-10%);opacity:.5;filter:none}
 .seat.has-playmat.home .seat-playmat{opacity:.4}
-#table:is(.seats-2,.seats-3,.seats-4) .seat.has-playmat.home .seat-playmat{transform:translateY(-21%)}
+#table:is(.seats-2,.seats-3,.seats-4) .seat.has-playmat.home .seat-playmat{transform:translateY(-14%)}
 #table:is(.seats-5,.seats-6) .seat.has-playmat .seat-playmat{width:160%;left:-30%}
 .seat.has-playmat::before{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,transparent 30%,color-mix(in srgb,var(--ink-1) 78%,transparent))}
 .seat-plate{gap:var(--sp-2);border-radius:10px}
@@ -243,13 +243,13 @@
 .match-report .match-stage:has(.match-stage-art)::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,var(--ink-1) 24%,transparent 85%),linear-gradient(0deg,var(--ink-1),transparent 55%)}
 .match-report .match-stage-winner+.match-stage-winner .match-stage-art{display:none}
 .match-report .match-stage-label{font-size:var(--fs-base);letter-spacing:.04em;text-transform:none;font-weight:700}
-.match-report .match-stage-name{font-family:var(--font-display);font-size:clamp(2.2rem,6vw,4.6rem);line-height:.98;max-width:14ch;text-wrap:balance}
+.match-report .match-stage-name{font-family:var(--font-display);font-stretch:75%;font-size:clamp(2.2rem,6vw,4.6rem);line-height:.98;max-width:14ch;text-wrap:balance}
 .match-report .match-stage-meta{color:var(--text)}
 .match-report .match-balance-section{overflow-x:auto}
 .match-report .match-balance th,.match-report .match-balance td{border:0;border-bottom:1px solid var(--line);padding:var(--sp-2) var(--sp-3)}
 .match-report .match-balance th{background:none;color:var(--muted);font-weight:500}
 #postgame-sheet:not(.match-report) .match-close,#postgame-sheet.match-report .match-open{display:none}
-@media (max-width:1000px){#table .seat.has-playmat.home .seat-playmat{transform:translateY(-14%)!important}}
+@media (max-width:1000px){#table .seat.has-playmat.home .seat-playmat{transform:translateY(-12%)!important}}
 @media (max-width:700px){.match-report .match-stage-art{width:150%;right:-25%}.match-report .match-stage{min-height:320px;padding:var(--sp-4)}.match-report .match-actions :is(button,a){padding-inline:var(--sp-3)}}
 /* the primary button below says the same: no second bar without a choice of its own */
 body:has(#decision-bar:not([hidden]) .decision-primary-btn:not(:disabled)) #board-bar:not(:has(button:not(.primary))){display:none!important}
