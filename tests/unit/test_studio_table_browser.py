@@ -42,7 +42,7 @@ def test_the_table_in_a_real_browser(tmp_path: Path) -> None:
     commander = add_card(store, COMMANDER_NAME, type_line="Legendary Creature — Test", identity="G")
     elves = [
         add_card(store, f"Elf {index:02d}", type_line="Creature — Elf", identity="G")
-        for index in range(10)
+        for index in range(12)
     ]
     wood = add_card(store, "Wood", type_line="Basic Land — Forest", identity="G", basic=True)
     store.connection.execute(

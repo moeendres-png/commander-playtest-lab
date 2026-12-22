@@ -69,18 +69,24 @@ const HEADERS = { "x-studio": "1" };
     assert.equal(await page.evaluate(() => document.activeElement.classList.contains("mcard")), true, "focus stays on the mat");
 
     // d) another window writes between this page's own write and its reading back: undo is withdrawn
-    let injected = false;
-    await page.route("**/branches/main/draft", async (r) => {
-      const answer = await r.fetch();
-      if (r.request().method() === "PUT" && !injected) { injected = true; await elsewhere("card:synth:elf-08", 1); }
-      await r.fulfill({ response: answer });
-    });
-    await page.locator("#beside .mini").click();
-    await state(page, "Draft: 1 added, 0 taken off");
-    assert.equal(injected, true);
-    await page.waitForFunction(() => document.getElementById("undo").hidden);
-    assert.ok((await names()).includes("Elf 08"), "d) the other window's card stays");
-    await page.unroute("**/branches/main/draft");
+    const intrude = async (method, card_id, act) => {
+      let injected = false;
+      await page.route(/\/branches\/main\/draft/, async (r) => {
+        const answer = await r.fetch();
+        if (r.request().method() === method && !injected) { injected = true; await elsewhere(card_id, 1); }
+        await r.fulfill({ response: answer });
+      });
+      await act();
+      await page.waitForFunction((name) => [...document.querySelectorAll(".mcard")].some((node) => (node.getAttribute("aria-label") || node.textContent).includes(name)), card_id.replace("card:synth:elf-", "Elf "));
+      await page.waitForFunction(() => document.getElementById("undo").hidden);
+      assert.equal(injected, true, method);
+      await page.unroute(/\/branches\/main\/draft/);
+    };
+    await intrude("PUT", "card:synth:elf-08", () => page.locator("#beside .mini").click());
+    await intrude("POST", "card:synth:elf-09", () => off(page, "Elf 04"));
+    await off(page, "Elf 05"); await off(page, "Elf 06"); await page.waitForFunction(() => !document.getElementById("undo").hidden);
+    await intrude("PUT", "card:synth:elf-10", () => page.click("#undo"));
+    await intrude("DELETE", "card:synth:elf-11", () => page.click("#discard"));
 
     // e) a planned card outside the collection can be taken off; a second click on undo is harmless
     const now = await (await context.request.get(ROUTE + "spread")).json();
@@ -100,6 +106,12 @@ const HEADERS = { "x-studio": "1" };
     await page.keyboard.press("Enter");
     await page.getByRole("button", { name: "Take one off (2)" }).waitFor();
     assert.equal(await page.evaluate(() => document.activeElement.textContent), "Take one off (2)");
+    await page.getByRole("button", { name: "Add one" }).focus();
+    for (const count of [3, 4]) {
+      await page.keyboard.press("Enter");
+      await page.getByRole("button", { name: `Take one off (${count})` }).waitFor();
+      assert.equal(await page.evaluate(() => document.activeElement.textContent), "Add one", "the same key does the same again");
+    }
     await page.close(); await wipe();
 
     // every shell control stays inside the window at awkward sizes, on the rail and on the game page

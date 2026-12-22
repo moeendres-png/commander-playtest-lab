@@ -262,6 +262,8 @@ const StudioTable = (() => {
   // ---------- the lens: one card large, with what can be done with it ----------
   function look(card, { pinned = false } = {}) {
     const box = $("lens-card");
+    // the buttons are rebuilt below: the focus goes on at the same action of the same card, never at another one
+    const held = box.contains(document.activeElement) ? document.activeElement.dataset : null;
     if (!card) { box.replaceChildren(); return; }
     const entry = state.spread.cards.find((item) => item.card_id === card.card_id);
     const commander = entry && entry.zone === "commander";
@@ -275,10 +277,11 @@ const StudioTable = (() => {
       el("p", { class: "lens-type" }, card.type_line || t("Type unknown", "Typ unbekannt")),
       el("div", { class: "lens-actions" },
         commander ? el("span", { class: "muted" }, t("Your commander", "Dein Commander")) : null,
-        entry && !commander ? el("button", { type: "button", onclick: () => take(card.card_id) }, many ? t(`Take one off (${inDeck})`, `Eine wegnehmen (${inDeck})`) : t("Take off the table", "Vom Tisch nehmen")) : null,
-        many && card.basic ? el("button", { type: "button", onclick: () => add(card) }, t("Add one", "Eine dazulegen")) : null,
-        !entry ? el("button", { type: "button", class: "primary", onclick: () => putBack(card.card_id) }, t("Put back", "Zurücklegen")) : null),
+        entry && !commander ? el("button", { type: "button", "data-act": "off", "data-card": card.card_id, onclick: () => take(card.card_id) }, many ? t(`Take one off (${inDeck})`, `Eine wegnehmen (${inDeck})`) : t("Take off the table", "Vom Tisch nehmen")) : null,
+        many && card.basic ? el("button", { type: "button", "data-act": "add", "data-card": card.card_id, onclick: () => add(card) }, t("Add one", "Eine dazulegen")) : null,
+        !entry ? el("button", { type: "button", class: "primary", "data-act": "back", "data-card": card.card_id, onclick: () => putBack(card.card_id) }, t("Put back", "Zurücklegen")) : null),
     );
+    if (held) ([...box.querySelectorAll("button")].find((button) => button.dataset.card === held.card && button.dataset.act === held.act) || state.nodes.get(state.picked) || $("mat")).focus({ preventScroll: true });
     if (pinned) $("lens").classList.add("open");
   }
   function lookDefault() {
@@ -326,10 +329,7 @@ const StudioTable = (() => {
     $("to-play").textContent = dirty ? t("Play the saved revision", "Gespeicherten Stand spielen") : t("Play a game", "Partie spielen");
   }
   function draw(options) {
-    const inLens = $("lens-card").contains(document.activeElement);
     drawHead(); lay(options); drawBeside(); lookDefault();
-    // the large card's buttons are new ones now: the focus stays with them
-    if (inLens) ($("lens-card").querySelector("button") || state.nodes.get(state.picked) || $("mat")).focus({ preventScroll: true });
   }
 
   // ---------- changes: one after the other, each through the builder's own routes ----------
@@ -363,7 +363,7 @@ const StudioTable = (() => {
         }
         const before = snapshot(), expected = options.expect && options.expect(before);
         const done = await work(before);
-        if (options.undoable !== false) { state.undo.push(before); if (state.undo.length > 40) state.undo.shift(); }
+        if (options.undoable !== false && done !== false) { state.undo.push(before); if (state.undo.length > 40) state.undo.shift(); }
         await reload({ ...options, own: true });
         if (expected && !sameList(state.spread.working, expected)) { state.undo = []; drawHead(); }
         if (done) toast(done);
@@ -400,9 +400,10 @@ const StudioTable = (() => {
     if (narrow()) $("lens").classList.remove("open");
     const list = (before) => {
       const saved = state.spread.saved.find((entry) => entry.card_id === id);
-      return saved ? [...before.working.filter((entry) => !(entry.card_id === id && entry.zone === saved.zone)), saved] : before.working;
+      return saved && [...before.working.filter((entry) => !(entry.card_id === id && entry.zone === saved.zone)), saved];
     };
-    return change(async (before) => { await putList(list(before), before.base); }, { expect: list });
+    // false: another window saved a revision without this card, so there is nothing to put back
+    return change(async (before) => { const cards = list(before); if (!cards) return false; await putList(cards, before.base); }, { expect: list });
   }
   function undo() {
     if (!state.undo.length) return;
