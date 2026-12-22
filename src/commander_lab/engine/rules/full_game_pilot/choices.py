@@ -463,9 +463,10 @@ class _ChoiceDecisions(_PaymentDecisions):
         The generic ranking scores the offered cards as targets, and every card of a hand scored
         alike, so the one that sorted last by name went: in 24 recorded games Quintorius,
         History Chaser discarded the alphabetically last card 146 times of 146 (Inferno Titan
-        among Field of Ruin and Fact or Fiction). The hand valuation of a London bottom (lands
-        beyond the fourth are surplus, ramp and draw are cheap, dear cards are a liability) decides
-        instead, with the lands on the battlefield counted into the land total.
+        among Field of Ruin and Fact or Fiction). The opening-hand valuation that replaced it gave up
+        the dearest card of the hand in 107 of 124 discarded spells, 56 of them payable on the next
+        turn (33 recorded games), because an opening hand treats dear cards as a liability.
+        ``choose_discards`` values the hand for a running game instead.
         """
         if outcome != "discard":
             return ranked
@@ -492,16 +493,13 @@ class _ChoiceDecisions(_PaymentDecisions):
             self._hand_action(card).model_copy(update={"action_id": stable_id})
             for stable_id, card in offered.items()
         ]
-        extra_lands = lands_on_board(actor) + sum(
+        lands_kept = sum(
             1
             for card in held_back
             if (facts := card_facts(str(card.get("name") or ""))) is not None and facts.is_land
         )
-        order = runtime.pilot.choose_bottom_cards(
-            views,
-            len(views),
-            commander_names=runtime.binding.commander_names,
-            extra_lands=extra_lands,
+        order = runtime.pilot.choose_discards(
+            views, lands_in_play=lands_on_board(actor), lands_kept=lands_kept
         )
         label = {stable_id: lab for _score, lab, stable_id in ranked}
         # Positive and falling, so an "up to" discard (take one unless every score is negative)
