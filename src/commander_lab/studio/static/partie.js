@@ -5,16 +5,15 @@
 const PHASES = { beginning: "Beginning", precombat_main: "Main phase 1", combat: "Combat", postcombat_main: "Main phase 2", end: "End" };
 const STEPS = { untap: "Untap", upkeep: "Upkeep", draw: "Draw step", precombat_main: "Main phase 1", begin_combat: "Beginning of combat", declare_attackers: "Declare attackers", declare_blockers: "Declare blockers", first_combat_damage: "First-strike damage", combat_damage: "Combat damage", end_combat: "End of combat", postcombat_main: "Main phase 2", end_turn: "End step", cleanup: "Cleanup" };
 const CLASSES = { priority: "Priority", mana_payment: "Pay mana", choose_object: "Selection", choose_use: "Yes or no", target: "Choose target", declare_attacker: "Declare attackers", declare_blocker: "Declare blockers", mulligan: "Opening hand (mulligan)", choice: "Choice", trigger_order: "Order", announce_x: "Value for X", amount: "Amount", multi_amount: "Distribution", mode: "Mode", pile: "Pile choice", target_amount: "Target amount", replacement_effect: "Replacement effect", order: "Order" };
-// Table sizes the new-game dialog offers, as numbers of opponents. Two locks, as on the server:
+// Table sizes a rematch may start, as numbers of opponents. Two locks, as on the server:
 // a game with a human seat follows launch.MAX_RELEASED_PLAY_SEATS, a game of AI seats only follows
 // launch.MAX_RELEASED_SEATS (the SIMULATE lock, like the series dialog in paired.js), but on this page only
 // up to launch.MAX_PARTIE_SEATS (six: the board ends there; seven and eight seats, E18 #1672, run as series
-// only). A size above its lock is not offered and the dialog says so; the server refuses it too. Five and
+// only). A size above its lock is not started; the server refuses it too. Five and
 // six seats are released (conditional Owner go of 2026-11-22, register E16); a guard test keeps both lists
 // equal to the server locks.
 const OPPONENT_COUNTS_PLAY = [1, 2, 3, 4, 5];
 const OPPONENT_COUNTS_AI = [1, 2, 3, 4, 5];
-const OPPONENT_COUNTS_MAX = 5; // six seats: the most this page shows (launch.MAX_PARTIE_SEATS)
 
 const DEFAULT_AI_DELAY_MS = 250;
 // Keep all 7 entries compatible with test_human_seat_play_1169.py (test_ai_tempo_default_250_and_zero_no_pause_server_and_ui).
@@ -1730,6 +1729,8 @@ function syncSeatDecision(pending) {
     seat.classList.toggle("human-turn", show);
   }
 }
+// The seat in front of the viewer: the human's own, else the first seat. A place on the page, not a rule.
+function homeSeat() { return state.humanSeats.length ? state.humanSeats[0] : 0; }
 function seatPanel(player, frame) {
   const info = seatInfo(player.seat);
   // MP-17 (#1942): a seat the applied layout has taken over as eliminated renders as a slim memorial
@@ -1741,11 +1742,11 @@ function seatPanel(player, frame) {
   const isPlaque = Boolean(layoutModel && layoutModel.lostSeats.includes(player.seat));
   // MP-23 (#1948): AI seats get a commander-art playmat, a geometric seat emblem and, from turn 3,
   // style tags derived purely from public counters (StudioBoardUX: lands on the battlefield,
-  // commander damage the engine published). Human seats keep the plain panel; a seat whose pilot
-  // the header does not name gets none of it, not a guess. The art is the commander's card image
+  // commander damage the engine published). A human seat gets no emblem and no tags; a seat whose pilot
+  // the header does not name gets neither, not a guess. Every seat lies on its commander's art. The art is the commander's card image
   // through the page's one card-image route (no referrer, public name only); it is background only.
   const isAiSeat = typeof StudioBoardUX !== "undefined" && StudioBoardUX.isAiSeatPilot(info.pilot) && !state.humanSeats.includes(player.seat);
-  const playmatName = isAiSeat
+  const playmatName = typeof StudioBoardUX !== "undefined"
     ? StudioBoardUX.playmatArtName([
         ...(Array.isArray(info.commanders) ? info.commanders : []),
         ...(((frame.commanders || {})[player.seat] || {}).commanders || []).map((c) => c && c.name),
@@ -1833,6 +1834,7 @@ function seatPanel(player, frame) {
     tickerHit && "ticker-lethal-seat",
     boardEmpty && "board-empty",
     state.humanSeats.includes(player.seat) && "own",
+    player.seat === homeSeat() && "home",
     isFocused && "focused",
     isCompactTile && "compact-tile",
     isPlaque && "plaque",
@@ -3252,6 +3254,7 @@ function renderManaStageBar(frame, atLiveTail) {
   }
   const pendingSrcName = pending && ((pending.source_object && pending.source_object.name) || pending.source);
   const titleText = staged ? staged.name : (pendingSrcName || "Pay mana");
+  bar.dataset.mode = inManaPay ? "pay" : "stage"; // the board bar offers the cancellation of a payment, too
   const costText = staged && staged.manaCost ? ` ${staged.manaCost}` : "";
   const titleNodes = typeof StudioPrompts !== "undefined" && StudioPrompts.renderRichGameText
     ? StudioPrompts.renderRichGameText(h, `${titleText}${costText}`)
@@ -4006,7 +4009,7 @@ function buildResultErrorCard(result) {
     return StudioUI.renderErrorCard(
       StudioUI.classifyError(result, { context: "game" }),
       {
-        newGame: () => { void newGame(); },
+        newGame: () => { newGame(); },
         retry: () => { if (state.gameId) void openGame(state.gameId); },
         deleteGame: () => { const btn = $("delete-game"); if (btn) btn.click(); },
         gamesList: async () => {
@@ -4179,7 +4182,8 @@ function renderMatchReport(postgame, gameId) {
     stage = h("div", { class: "match-stage" },
       h("div", { class: "match-stage-text" },
         h("span", { class: "match-stage-label" }, "Result"),
-        h("span", { class: "match-stage-name" }, "Draw — no winner")),
+        // a cancelled or failed game has no winner either, but it is not a draw
+        h("span", { class: "match-stage-name" }, postgame.outcome === "incomplete" ? "Not finished — no result" : "Draw — no winner")),
       stageMeta);
   }
 
@@ -4270,6 +4274,7 @@ function renderMatchReport(postgame, gameId) {
         h("ul", { class: "match-moments" }, ...momentItems))
     : null;
 
+  // first in the report, so that the way back to the table never has to be scrolled to
   const actions = h("div", { class: "match-actions" },
     h("button", {
       type: "button",
@@ -4287,9 +4292,17 @@ function renderMatchReport(postgame, gameId) {
         const sheet = $("postgame-sheet");
         if (sheet && sheet.classList) sheet.classList.remove("match-report");
       },
-    }, "Close report"));
+    }, "Close report"),
+    h("button", {
+      type: "button",
+      class: "match-open",
+      onclick: () => {
+        const sheet = $("postgame-sheet");
+        if (sheet && sheet.classList) sheet.classList.add("match-report");
+      },
+    }, "Open report"));
 
-  return h("div", { class: "match-report-body" }, stage, balance, archEnemy, moments, renderRecordedDamage(postgame.recorded_damage), actions);
+  return h("div", { class: "match-report-body" }, actions, stage, balance, archEnemy, moments, renderRecordedDamage(postgame.recorded_damage));
 }
 function renderRecordedDamage(rows) {
   const panel = h("details", { class: "postgame-notes" }, h("summary", {}, "Recorded damage to players"));
@@ -5913,7 +5926,7 @@ function renderDirectorPanel() {
       h("h3", { class: "director-title" }, "You are out — how do you want to continue?"),
       h("ul", { class: "director-summary" }, directorSummaryLines(seat).map((line) => h("li", null, line))),
       h("div", { class: "director-actions" },
-        h("button", { type: "button", onclick: () => { void newGame(); } }, "New game"),
+        h("button", { type: "button", onclick: () => { newGame(); } }, "New game"),
         h("button", { type: "button", onclick: () => enterDirectorMode() }, "Director mode — keep watching"))
     );
     return;
@@ -6088,29 +6101,16 @@ function syncRematchButton() {
   btn.hidden = !readLastTable();
 }
 
-function buildOpponentSelect(precons, revisions) {
-  const groups = [
-    h("optgroup", { label: "Precons" },
-      (precons || []).map((deck) => h("option", { value: deck.deck_id }, `${deck.commanders.join(" + ")} · ${deck.name} ${deck.year}`)))
-  ];
-  if (Array.isArray(revisions) && revisions.length) {
-    groups.push(
-      h("optgroup", { label: "Own deck revisions" },
-        revisions.map((entry) => h("option", { value: entry.id }, entry.label)))
-    );
-  }
-  return h("select", { class: "opp-deck" }, ...groups);
-}
 
 async function rematchLastTable() {
   const saved = readLastTable();
-  if (!saved) { syncRematchButton(); await newGame(); return; }
+  if (!saved) { syncRematchButton(); newGame(); return; }
   const btn = $("rematch-btn");
   if (btn) btn.disabled = true;
   try {
     const table = await api("/api/table");
     if (!table || !table.engine || !table.engine.ready) {
-      await newGame();
+      newGame();
       return;
     }
     const revisions = (table.decks || []).flatMap((deck) => (deck.branches || []).map((branch) => branch.revision_id));
@@ -6123,7 +6123,7 @@ async function rematchLastTable() {
       && new Set(oppList).size === oppList.length
       && oppList.every((id) => oppSet.has(id));
     if (!valid) {
-      await newGame();
+      newGame();
       return;
     }
     const ownStyle = { value: normalizeStyleOption(saved.ownStyle) };
@@ -6178,239 +6178,9 @@ async function rematchLastTable() {
   }
 }
 
-async function newGame(wantedRevision) {
-  let table;
-  try { table = await api("/api/table"); } catch (error) { toast(`Error: ${error.message}`); return; }
-  finishConfirmModal(false);
-  const box = $("modal-box"); box.textContent = ""; box.className = "plain"; box.dataset.zone = "";
-  const close = h("button", { type: "button", onclick: () => { $("modal").hidden = true; } }, "Close");
-  box.append(h("h2", null, "New game"));
-  $("modal").hidden = false;
-  if (!table.engine.ready) {
-    box.append(h("p", null, "The rules engine is not set up on this machine yet."), h("p", { class: "muted" }, table.engine.reason), h("p", null, close));
-    return;
-  }
-  const revisions = table.decks.flatMap((deck) => deck.branches.map((branch) => ({ id: branch.revision_id, label: `${deck.name} · ${branch.branch} (${branch.cards} cards)`, cards: branch.cards })));
-  if (!revisions.length) { box.append(h("p", null, "There is no saved deck yet. Save a revision in the deck builder first."), h("p", null, close)); return; }
-  const savedTable = readLastTable();
-  const own = h("select", null, revisions.map((entry) => h("option", { value: entry.id }, entry.label)));
-  const hasWanted = typeof wantedRevision === "string";
-  const preselected = hasWanted && revisions.some((entry) => entry.id === wantedRevision);
-  if (preselected) {
-    own.value = wantedRevision;
-  } else if (hasWanted) {
-    own.prepend(h("option", { value: "", disabled: true }, "Choose a saved deck"));
-    own.value = "";
-  } else if (savedTable && revisions.some((entry) => entry.id === savedTable.revision_id)) {
-    own.value = savedTable.revision_id;
-  } else if (!own.value && revisions.length) {
-    own.value = revisions[0].id;
-  }
-  const styleOptions = () => [
-    h("option", { value: "0.0" }, "0.0 · Aggressive"),
-    h("option", { value: "0.25" }, "0.25 · Pressing"),
-    h("option", { value: "0.5", selected: true }, "0.50 · Balanced"),
-    h("option", { value: "0.75" }, "0.75 · Defensive"),
-    h("option", { value: "1.0" }, "1.00 · Controlling")
-  ];
-  const ownStyle = h("select", { class: "style-pick" }, ...styleOptions());
-  ownStyle.value = (savedTable && savedTable.ownStyle !== undefined) ? normalizeStyleOption(savedTable.ownStyle) : "0.5";
-  const humanPlay = h("input", { type: "checkbox" });
-  if (savedTable && typeof savedTable.human === "boolean") humanPlay.checked = savedTable.human;
-  ownStyle.disabled = humanPlay.checked;
-  // Owner decision 2026-11-17: in PLAY nobody has a time limit and no timeout ends the game.
-  const timeoutNote = h("p", { class: "muted", hidden: !humanPlay.checked }, "No time limit: the game waits indefinitely for your decision.");
-  const count = h("select", null);
-  const sizeNote = h("p", { class: "muted", hidden: true });
-  const offeredCounts = () => (humanPlay.checked ? OPPONENT_COUNTS_PLAY : OPPONENT_COUNTS_AI);
-  // The sizes of the current lock; a table above it is not offered and the note says why. Six seats
-  // are recorded and can be replayed from the frames, but the semantic replay proof (tape) stops at five.
-  const fillCounts = (preferredCount = null) => {
-    const counts = offeredCounts();
-    const wanted = Number.isInteger(preferredCount) ? preferredCount : (Number(count.value) || 3);
-    count.textContent = "";
-    for (const n of counts) count.append(h("option", { value: String(n) }, `${n + 1} players`));
-    count.value = String(counts.includes(wanted) ? wanted : counts[counts.length - 1]);
-    const lines = [];
-    const topOffered = counts[counts.length - 1] + 1; // players at the biggest offered table
-    if (topOffered < OPPONENT_COUNTS_MAX + 1) lines.push(`${topOffered + 1 === OPPONENT_COUNTS_MAX + 1 ? "6" : `${topOffered + 1} to 6`} players are not released yet (Owner decision); the server rejects them.`);
-    if (Number(count.value) === OPPONENT_COUNTS_MAX) lines.push("6 players: the game is recorded and can be replayed. A replay proof (semantic replay) exists only up to 5 seats so far.");
-    sizeNote.textContent = lines.join(" ");
-    sizeNote.hidden = lines.length === 0;
-  };
-  const seats = h("div", { class: "seat-picks" });
-  const validOppIds = new Set([...table.opponents.map((deck) => deck.deck_id), ...revisions.map((entry) => entry.id)]);
-  const pickUnusedOpponent = (used) => {
-    const unusedPrecons = table.opponents.filter((deck) => !used.has(deck.deck_id));
-    if (unusedPrecons.length) return unusedPrecons[Math.floor(Math.random() * unusedPrecons.length)].deck_id;
-    const unusedRevs = revisions.filter((entry) => !used.has(entry.id));
-    if (unusedRevs.length) return unusedRevs[Math.floor(Math.random() * unusedRevs.length)].id;
-    return table.opponents[0] ? table.opponents[0].deck_id : revisions[0].id;
-  };
-  const fill = (initialOpponents = null, initialOppStyles = null) => {
-    const chosen = Array.isArray(initialOpponents) ? initialOpponents : [...seats.querySelectorAll(".opp-deck")].map((el) => el.value);
-    const chosenStyles = Array.isArray(initialOppStyles) ? initialOppStyles : [...seats.querySelectorAll(".opp-style")].map((el) => el.value);
-    seats.textContent = "";
-    const used = new Set();
-    for (let index = 0; index < Number(count.value); index += 1) {
-      let value = chosen[index];
-      if (!value || !validOppIds.has(value) || used.has(value)) value = pickUnusedOpponent(used);
-      used.add(value);
-      const select = buildOpponentSelect(table.opponents, revisions);
-      select.value = value;
-      const sSelect = h("select", { class: "opp-style style-pick" }, ...styleOptions());
-      if (chosenStyles[index] !== undefined) sSelect.value = normalizeStyleOption(chosenStyles[index]);
-      seats.append(h("label", null, `Seat ${index + 2} (AI) `, select, " Style ", sSelect));
-    }
-  };
-  const initialCount = savedTable && Number.isInteger(savedTable.count) ? savedTable.count : null;
-  fillCounts(initialCount);
-  fill(savedTable ? savedTable.opponents : null, savedTable ? savedTable.oppStyles : null);
-  count.addEventListener("change", () => { fillCounts(); fill(); });
-  humanPlay.addEventListener("change", () => {
-    ownStyle.disabled = humanPlay.checked;
-    timeoutNote.hidden = !humanPlay.checked;
-    fillCounts(); fill();
-  });
-  const applyPod = (preset) => {
-    // never more seats than the current list offers (after a rollback of a lock a preset may name more)
-    const offered = offeredCounts();
-    const ids = preset.slice(0, offered[offered.length - 1]);
-    if (!ids.length) return;
-    count.value = String(ids.length);
-    fillCounts();
-    seats.textContent = "";
-    ids.forEach((id, index) => {
-      const select = buildOpponentSelect(table.opponents, revisions);
-      select.value = id;
-      const sSelect = h("select", { class: "opp-style style-pick" }, ...styleOptions());
-      seats.append(h("label", null, `Seat ${index + 2} (AI) `, select, " Style ", sSelect));
-    });
-  };
-  const podButtons = table.pods ? Object.entries(table.pods).map(([name, ids]) =>
-    h("button", { type: "button", onclick: () => applyPod(ids) }, `Pod: ${name}`)) : [];
-  // Table options enforced by XMage (#2081, Refs #2100): London free mulligans and range of influence.
-  const freeMulligans = h("select", { id: "new-free-mulligans", class: "table-option-pick" },
-    h("option", { value: "" }, "Commander default (0 for 2P, 1 for 3–6P)"),
-    h("option", { value: "0" }, "0 (no free mulligan)"),
-    h("option", { value: "1" }, "1 free mulligan"),
-    h("option", { value: "2" }, "2 free mulligans")
-  );
-  if (savedTable && savedTable.freeMulligans !== undefined && savedTable.freeMulligans !== null && ["0", "1", "2"].includes(String(savedTable.freeMulligans))) {
-    freeMulligans.value = String(savedTable.freeMulligans);
-  }
-  const rangeOfInfluence = h("select", { id: "new-range-of-influence", class: "table-option-pick" },
-    h("option", { value: "ALL" }, "All (whole table)"),
-    h("option", { value: "ONE" }, "1 (adjacent seats)"),
-    h("option", { value: "TWO" }, "2 (up to 2 seats away)")
-  );
-  const initialRange = savedTable && savedTable.rangeOfInfluence
-    ? (typeof StudioSeatPlate !== "undefined" && StudioSeatPlate.normalizeTableOptions
-        ? StudioSeatPlate.normalizeTableOptions({ rangeOfInfluence: savedTable.rangeOfInfluence }).rangeOfInfluence
-        : (["ALL", "ONE", "TWO"].includes(String(savedTable.rangeOfInfluence).toUpperCase())
-            ? String(savedTable.rangeOfInfluence).toUpperCase()
-            : "ALL"))
-    : "ALL";
-  rangeOfInfluence.value = initialRange;
-  const seed = h("input", { type: "number", min: "0", max: "2000000000", value: String(Math.floor(Math.random() * 1000000)) });
-  const go = h("button", { type: "button", class: "primary" }, "Start game");
-  const note = h("div", { class: "muted" });
-  const missingRevision = hasWanted && !preselected
-    ? h("p", { class: "pill warn", role: "status" }, "The requested revision is no longer saved. Please choose a deck.")
-    : null;
-  if (missingRevision) {
-    go.disabled = true;
-    own.addEventListener("change", () => {
-      if (own.disabled) return;
-      go.disabled = !own.value;
-      missingRevision.hidden = !go.disabled;
-    });
-  }
-  go.addEventListener("click", async () => {
-    if (go.disabled || !own.value) return;
-    const opponents = [...seats.querySelectorAll(".opp-deck")].map((el) => el.value);
-    const oppStyles = [...seats.querySelectorAll(".opp-style")].map((el) => Number(el.value));
-    const seatStyles = [Number(ownStyle.value), ...oppStyles];
-    if (new Set(opponents).size !== opponents.length) { note.textContent = "Every seat needs a different deck."; return; }
-    own.disabled = true;
-    go.disabled = true; note.textContent = "The engine is starting (measured about 6–10 seconds).";
-    // The start request is one blocking call without phase reports: the shared busy view
-    // shows the wait with its elapsed-time badge until the game exists (X1).
-    const startBusy = typeof StudioUI !== "undefined" && StudioUI.createBusyView
-      ? StudioUI.createBusyView({ title: "Game is starting …", lines: 2, compact: true })
-      : null;
-    if (startBusy) note.append(startBusy.el);
-    try {
-      const body = {
-        revision_id: own.value,
-        opponent_ids: opponents,
-        seed: Number(seed.value) || 0,
-        style: Number(ownStyle.value),
-        seat_styles: seatStyles
-      };
-      if (humanPlay.checked) {
-        body.human_seats = [0];
-        body.decision_timeout_seconds = 0; // explicit: unlimited, the bridge default of 120 s must not apply
-        body.ai_delay_ms = Number($("speed").value);
-      }
-      const chosenFree = freeMulligans.value === "" ? null : Number(freeMulligans.value);
-      if (chosenFree !== null && Number.isFinite(chosenFree)) body.free_mulligans = chosenFree;
-      const chosenRange = typeof StudioSeatPlate !== "undefined" && StudioSeatPlate.normalizeTableOptions
-        ? StudioSeatPlate.normalizeTableOptions({ seats: opponents.length + 1, rangeOfInfluence: rangeOfInfluence.value }).rangeOfInfluence
-        : rangeOfInfluence.value;
-      if (chosenRange && chosenRange !== "ALL") body.range_of_influence = chosenRange;
-      const made = await api("/api/games", "POST", body);
-      writeLastTable({
-        revision_id: own.value,
-        human: Boolean(humanPlay.checked),
-        count: opponents.length,
-        opponents,
-        ownStyle: Number(ownStyle.value),
-        oppStyles,
-        freeMulligans: chosenFree,
-        rangeOfInfluence: chosenRange || "ALL",
-      });
-      if (startBusy) startBusy.stop();
-      $("modal").hidden = true;
-      await listGames(made.game_id);
-      if (!made.interactive) setPlaying(true);
-    } catch (error) {
-      if (startBusy) startBusy.stop();
-      note.replaceChildren(
-        typeof StudioUI !== "undefined" && StudioUI.renderErrorCard
-          ? StudioUI.renderErrorCard(StudioUI.classifyError(error, { context: "start" }), {
-              build: () => { location.href = "index.html"; },
-              retry: () => { go.click(); },
-            })
-          : `Cannot start: ${formatPlayError(error)}`
-      );
-      own.disabled = false;
-      go.disabled = !own.value;
-    }
-  });
-  const qual = table.engine && table.engine.bridge_qualification;
-  const qualNotice = qual && qual.status && !qual.covered_by_sealed_epoch
-    ? [h("p", { class: "pill warn inline-warn", title: qual.reason || "" }, `${qual.status} · not covered by the sealed epoch`)]
-    : [];
-  box.append(
-    h("p", { class: "muted" }, `XMage decides every rule (${table.engine && table.engine.pin ? table.engine.pin.slice(0, 10) : "pinned"}). You can play seat 1 yourself or let the AI run every seat.`),
-    ...(table.engine && table.engine.warning ? [h("p", { class: "pill warn inline-warn" }, table.engine.warning)] : []),
-    ...qualNotice,
-    h("div", { class: "form" },
-      h("label", null, humanPlay, " Play seat 1 yourself (human)"),
-      h("label", null, "Your deck on seat 1 ", own, " Style ", ownStyle),
-      timeoutNote,
-      h("label", null, "Table ", count),
-      sizeNote,
-      seats,
-      h("div", { class: "actions" },
-        h("button", { type: "button", onclick: () => { seats.textContent = ""; fill(); } }, "Reroll opponents"),
-        ...podButtons),
-      h("label", null, "Free mulligans (London) ", freeMulligans),
-      h("label", null, "Range of influence ", rangeOfInfluence),
-      h("label", null, "Seed ", seed)),
-    ...(missingRevision ? [missingRevision] : []),
-    note, h("p", null, go, " ", close));
+// A new table is put together in the lobby (spielen.html), the one place for it.
+function newGame(wantedRevision) {
+  location.href = wantedRevision ? `spielen.html?revision=${encodeURIComponent(wantedRevision)}` : "spielen.html";
 }
 let activeConfirmResolve = null;
 let modalReturnFocus = null;
@@ -6791,8 +6561,8 @@ async function start() {
   try { any = await listGames(new URLSearchParams(location.search).get("partie") || new URLSearchParams(location.search).get("game")); } catch (error) { toast(`Games could not be loaded: ${error.message}`); return; }
   const query = new URLSearchParams(location.search);
   if (query.get("neu") === "1") {
-    history.replaceState(null, "", location.pathname); // a reload must not reopen the dialog
-    await newGame(query.get("revision"));
+    newGame(query.get("revision")); // an older link to the former dialog
+    return;
   }
   try {
     const pendingToast = sessionStorage.getItem("studio.pendingToast");

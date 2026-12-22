@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title data-de-text="Commander Studio: Simulieren">Commander Studio: Simulate</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="runde.css">
+<script src="workspace_locale.js"></script>
+<script src="ui.js"></script>
+</head>
+<body class="round-page">
+<a class="skip-link" href="#round" data-de-text="Zum Tisch">Skip to the table</a>
+<header id="brand" class="app-shell" data-select="none" data-title="Simulate" data-de-data-title="Simulieren"></header>
+<script src="shell.js"></script>
+<main id="round-main">
+  <div class="round-head">
+    <h2 data-de-text="Simulieren">Simulate</h2>
+    <p class="muted" data-de-text="Die KI spielt dein Deck viele Male gegen denselben Tisch.">The AI plays your deck many times against the same table.</p>
+  </div>
+  <div id="notice"></div>
+  <section id="series" aria-label="Series" data-de-aria-label="Serie" tabindex="-1"></section>
+  <section id="round" aria-label="Table" data-de-aria-label="Tisch" tabindex="-1"></section>
+  <details id="table-rules">
+    <summary data-de-text="Seed der ersten Partie">Seed of the first game</summary>
+    <div class="rules-grid">
+      <label><span data-de-text="Seed (jede weitere Partie zählt um eins hoch)">Seed (every further game counts up by one)</span> <input id="seed" type="number" min="0" max="2000000000" value="1000"></label>
+    </div>
+  </details>
+  <section class="shelf" aria-labelledby="series-title">
+    <h2 id="series-title" data-de-text="Deine Serien">Your series</h2>
+    <p class="muted" data-de-text="Jede Serie steht für sich: andere Tische und andere Deckstände werden nie zusammengezählt.">Every series stands alone: other tables and other deck revisions are never added up.</p>
+    <div id="series-list" class="series-list"></div>
+  </section>
+  <section class="compare-card" aria-labelledby="compare-title">
+    <div>
+      <h2 id="compare-title" data-de-text="Zwei Versionen deines Decks vergleichen">Compare two versions of your deck</h2>
+      <p data-de-text="Beide Versionen spielen dieselben Startzahlen gegen dieselben Gegner. Der gepaarte Vergleich und die Kartenauswertung liegen im Deckbau.">Both versions play the same seeds against the same opponents. The paired comparison and the card figures are in the builder.</p>
+    </div>
+    <a class="button" href="index.html?tab=sim" data-de-text="Zum Vergleich">Open the comparison</a>
+  </section>
+</main>
+<div id="toast" hidden></div>
+<script src="commander.js"></script>
+<script src="runde.js"></script>
+<script src="simulieren.js"></script>
+</body>
+</html>

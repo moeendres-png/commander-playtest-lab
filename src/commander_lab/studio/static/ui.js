@@ -516,7 +516,8 @@ const StudioUI = (() => {
 
   // ---------- area bar ----------
   function mountBar() {
-    const here = location.pathname.split("/").pop() || "index.html";
+    const page = location.pathname.split("/").pop() || "index.html";
+    const here = page === "partie.html" ? "spielen.html" : page; // the game itself belongs to the area "Play"
     for (const link of document.querySelectorAll("#areas a")) {
       if (link.getAttribute("href") === here) link.setAttribute("aria-current", "page");
     }

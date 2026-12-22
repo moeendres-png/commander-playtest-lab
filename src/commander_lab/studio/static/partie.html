@@ -7,11 +7,17 @@
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="partie.css">
+<link rel="stylesheet" href="partie_tisch.css">
 <script src="ui.js"></script>
 </head>
 <body>
 <header id="brand" class="app-shell" data-title="Games" data-select="none"></header>
 <script src="shell.js"></script>
+<div id="game-corner">
+  <span id="bridge-status" class="bridge-status" hidden></span>
+  <button id="game-menu-btn" type="button" aria-expanded="false" aria-controls="game-menu">☰ Menu</button>
+</div>
+<div id="game-menu" role="region" aria-label="Game menu" hidden>
 <header id="top">
   <label>Game <select id="game-select"></select></label>
   <span id="sim-pill" class="pill" title="Whether this game was simulated or played by a human is recorded in the game log; it is not loaded yet.">Origin not known yet</span>
@@ -22,6 +28,15 @@
   <button id="rematch-btn" type="button" hidden title="Play the last table again with a new seed">Rematch</button>
   <button id="new-game" type="button" class="primary">New game</button>
 </header>
+<div id="game-settings" role="group" aria-label="Game settings">
+  <label>Speed <select id="speed"></select></label>
+  <label>Animation <select id="motion-speed"></select></label>
+  <label id="ticker-slow-wrap" title="Halve the playback tempo while a declared attack is lethal at a seat"><input id="ticker-slow" type="checkbox"> Slow on lethal</label>
+  <label id="hold-confirm-wrap" hidden><input id="hold-confirm-toggle" type="checkbox" checked> Protect Pass (hold to confirm)</label>
+  <button id="audio-mute" type="button" aria-pressed="false" title="Game sound on/off (Web Audio, MP-16)">🔊 Sound</button>
+</div>
+<span id="where" class="muted"></span>
+</div>
 <div id="conn-status" class="conn-status" role="alert" hidden></div>
 <div id="sr-announce" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
 <div id="controls">
@@ -37,19 +52,12 @@
     <input id="position" aria-label="Position in the game" type="range" min="0" max="0" value="0">
     <span id="replay-note" class="muted" hidden>AI hands revealed (game finished)</span>
   </span>
-  <label>Speed <select id="speed"></select></label>
-  <label id="ticker-slow-wrap" title="Halve the playback tempo while a declared attack is lethal at a seat"><input id="ticker-slow" type="checkbox"> Slow on lethal</label>
-  <button id="audio-mute" type="button" aria-pressed="false" title="Game sound on/off (Web Audio, MP-16)">🔊 Sound</button>
-  <label>Animation <select id="motion-speed"></select></label>
-  <label id="hold-confirm-wrap" hidden><input id="hold-confirm-toggle" type="checkbox" checked> Protect Pass (hold to confirm)</label>
   <span id="pass-element" class="pass-element" role="group" aria-label="Passing" hidden>
     <button id="pass-once" type="button" title="Pass priority once (Space)">Pass (Space)</button>
     <button id="pass-continue" type="button" aria-pressed="false" title="Passes on priority until something happens: an opponent object on the stack, any question that is not priority, or my own turn (Enter)">Continue (Enter)</button>
     <button id="pass-to-my-turn" type="button" aria-pressed="false" title="Passes on priority until my own turn; still stops at every question that is not priority (Shift+Enter)">To my turn (Shift+Enter)</button>
     <span id="pass-rule" class="muted">Only ever sends the engine's own pass option. Continue stops at an opponent object on the stack, any other question, and my turn.</span>
   </span>
-  <span id="where" class="muted"></span>
-  <span id="bridge-status" class="bridge-status" hidden></span>
 </div>
 <div id="ff-status" class="ff-status" role="status" aria-live="polite" hidden></div>
 <div id="replay-timeline" class="replay-timeline" role="region" aria-label="Event timeline (replay)" hidden></div>
@@ -145,5 +153,6 @@
 <script src="audio_ux.js"></script>
 <script src="motion.js"></script>
 <script src="partie.js"></script>
+<script src="partie_tisch.js"></script>
 </body>
 </html>
