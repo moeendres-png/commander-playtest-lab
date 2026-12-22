@@ -173,6 +173,15 @@ def test_list_rows_finds_public_cards_by_key() -> None:
     assert not [step for step in plan if step.startswith("SCAN s")], plan
 
 
+def test_a_missing_commander_portrait_is_no_error(
+    table: tuple[TestClient, dict[str, str], str],
+) -> None:
+    client, _ids, _deck = table
+    params = {"name": "Cmd A"}
+    assert client.get("/img/by-name", params=params).status_code == 404
+    assert client.get("/img/by-name", params={**params, "optional": "true"}).status_code == 204
+
+
 def test_the_studio_opens_on_the_table(table: tuple[TestClient, dict[str, str], str]) -> None:
     client, _ids, _deck = table
     page = client.get("/")

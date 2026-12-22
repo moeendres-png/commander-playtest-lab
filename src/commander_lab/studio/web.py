@@ -3867,12 +3867,17 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
 
     @app.get("/img/by-name")
     @app.get("/img-name")
-    def image_by_name(name: str = Query(min_length=1, max_length=200)) -> Response:
+    def image_by_name(
+        name: str = Query(min_length=1, max_length=200), optional: bool = False
+    ) -> Response:
+        """``optional``: decoration such as the commander portrait; no picture is no error."""
         store = open_store()
         try:
             url = web_image_url_by_name(store, name)
         finally:
             store.close()
+        if url is None and optional:
+            return Response(status_code=204)
         if url is None:
             raise HTTPException(404, "no image")
         return RedirectResponse(

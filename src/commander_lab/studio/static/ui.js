@@ -523,7 +523,7 @@ const StudioUI = (() => {
     const bar = document.getElementById("brand");
     if (bar && typeof StudioCommander !== "undefined" && !document.getElementById("commander-badge")) {
       const badge = el("span", { id: "commander-badge", class: "commander-badge", title: StudioCommander.current }, StudioCommander.shortName(StudioCommander.current));
-      const portrait = el("img", { alt: "", referrerpolicy: "no-referrer", src: `/img/by-name?name=${encodeURIComponent(StudioCommander.current)}` });
+      const portrait = el("img", { alt: "", referrerpolicy: "no-referrer", src: `/img/by-name?optional=true&name=${encodeURIComponent(StudioCommander.current)}` });
       const face = el("span", { class: "commander-face", "aria-hidden": "true" }, portrait);
       portrait.addEventListener("error", () => { portrait.hidden = true; });
       badge.prepend(face);
