@@ -3,6 +3,9 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
+import pytest
+
+from commander_lab import mana_analysis
 from commander_lab.engine.structural import load_project_structural_decks
 from commander_lab.mana_analysis import (
     CastabilityLibraryCard,
@@ -46,48 +49,24 @@ def test_tapped_land_classifier_distinguishes_definite_and_conditional() -> None
     assert fortress.conditionally_enters_tapped is True
 
 
-def test_current_rogshai_mana_report_covers_colors_commanders_and_early_signals() -> None:
-    deck = _rogshai_deck()
-    report = ManaAnalyzer(ROOT).analyze_deck(deck)
-    assert report.deck_hash == deck.deck_hash
-    assert report.land_count == 36
-    assert report.colored_sources["W"] > 0
-    assert report.colored_sources["U"] > 0
-    assert report.colored_sources["R"] > 0
-    assert report.ishai_wu_source_counts["W"] > 0
-    assert report.ishai_wu_source_counts["U"] > 0
-    assert "Ishai, Ojutai Dragonspeaker" in report.commander_color_requirements
-    assert set(report.turn_castability_support) == {1, 2, 3}
-    assert all(
-        0.0 <= float(row["source_supported_share"]) <= 1.0
-        for row in report.turn_castability_support.values()
-    )
-    assert report.evidence_class == "derived_structural_mana_analysis"
-    assert "not a rules-exact" in report.approximation_note
+def test_source_counts_of_a_real_deck() -> None:
+    counts = ManaAnalyzer(ROOT).count_sources(_rogshai_deck())
+    assert set(counts.colored_sources) >= {"W", "U", "R"}
+    assert all(count > 0 for count in counts.colored_sources.values())
+    for color, untapped in counts.t1_untapped_land_sources.items():
+        assert 0 < untapped <= counts.colored_sources[color]
 
 
-def test_opening_hand_reports_approximate_castability_ishai_and_hold_up() -> None:
+def test_comparing_sources_runs_no_simulation(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The deck prefilter compares sources first and simulates with its own trial count; a
+    second simulation hidden in the comparison only costs time."""
+
+    def unexpected(*_args: object, **_kwargs: object) -> None:
+        raise AssertionError("compare_decks must not simulate")
+
+    monkeypatch.setattr(mana_analysis, "simulate_commander_cast_probability", unexpected)
     deck = _rogshai_deck()
-    by_name = {card.oracle_name: card for card in deck.cards}
-    test_counter = StructuralCardProfile(
-        oracle_name="Deterministic Test Counter",
-        mana_value=2.0,
-        roles=frozenset({CardRole.COUNTER}),
-        color_requirements={Color.BLUE: 1},
-        is_permanent=False,
-    )
-    hand = (
-        by_name["Island"],
-        by_name["Mountain"],
-        by_name["Plains"],
-        test_counter,
-    )
-    report = ManaAnalyzer(ROOT).analyze_opening_hand(deck, hand)
-    assert report.ishai_wu_color_ready is True
-    assert report.t2_interaction_hold_up_ready is True
-    assert report.approximate_castable_card_count_by_turn[1] == 0
-    assert report.approximate_castable_card_count_by_turn[2] >= 1
-    assert "does not solve" in report.approximation_note
+    ManaAnalyzer(ROOT).compare_decks(deck, deck)
 
 
 def test_mana_delta_is_deterministic_and_zero_for_same_deck() -> None:
@@ -98,7 +77,6 @@ def test_mana_delta_is_deterministic_and_zero_for_same_deck() -> None:
     assert delta.definitely_tapped_land_delta == 0
     assert delta.conditionally_tapped_land_delta == 0
     assert delta.t1_untapped_source_delta == {}
-    assert delta.ishai_wu_source_delta == {"W": 0, "U": 0}
 
 
 def _castability_card(
@@ -233,10 +211,10 @@ def _synthetic_structural_profile(land_count: int) -> StructuralDeckProfile:
     )
 
 
-def test_analyze_deck_reports_commander_cast_probability() -> None:
+def test_commander_castability_of_a_structural_deck() -> None:
     analyzer = ManaAnalyzer(ROOT)
-    report = analyzer.analyze_deck(_synthetic_structural_profile(40))
-    probabilities = report.commander_cast_probability["Test Commander"]
+    report = analyzer.commander_castability(_synthetic_structural_profile(40))
+    probabilities = report.probability["Test Commander"]
     assert set(probabilities) == {"play", "draw"}
     for mode in ("play", "draw"):
         assert list(probabilities[mode]) == list(range(2, 11))
@@ -244,8 +222,56 @@ def test_analyze_deck_reports_commander_cast_probability() -> None:
         assert all(0.0 <= probability <= 1.0 for probability in turns)
         assert turns == sorted(turns)
         assert all(probability == round(probability, 3) for probability in turns)
-    expected = report.expected_commander_turn["Test Commander"]
+    expected = report.expected_turn["Test Commander"]
     assert expected["play"] is not None and 2.0 <= expected["play"] <= 10.0
     assert expected["draw"] is not None and 2.0 <= expected["draw"] <= 10.0
-    assert report.evidence_class == "derived_structural_mana_analysis"
-    assert "no mulligans" in report.approximation_note
+
+
+def test_castability_numbers_of_a_mixed_library_are_pinned() -> None:
+    """Numbers of the version before the speed-up; the random stream must not move."""
+    library = [
+        *(
+            _castability_card(f"Tapped {i}", land=True, colors=("W", "U"), tapped=True)
+            for i in range(9)
+        ),
+        *(_castability_card(f"Plains {i}", land=True, colors=("W",)) for i in range(14)),
+        *(_castability_card(f"Island {i}", land=True, colors=("U",)) for i in range(12)),
+        *(
+            _castability_card(f"Rock {i}", colors=("U",), mana_value=2.0, accelerant=True)
+            for i in range(6)
+        ),
+        *(
+            _castability_card(f"Dork {i}", colors=("W",), mana_value=1.0, accelerant=True)
+            for i in range(4)
+        ),
+        *(_castability_card(f"Spell {i}") for i in range(54)),
+    ]
+    commander = CommanderCastCost(name="C", mana_value=4.0, color_pips={"W": 1, "U": 2})
+    result = simulate_commander_cast_probability(library, [commander], trials=400, seed=11)
+    assert result.expected_turn == {"C": {"play": 4.84, "draw": 4.49}}
+    assert result.probability == {
+        "C": {
+            "play": {
+                2: 0.003,
+                3: 0.228,
+                4: 0.52,
+                5: 0.688,
+                6: 0.795,
+                7: 0.868,
+                8: 0.91,
+                9: 0.935,
+                10: 0.958,
+            },
+            "draw": {
+                2: 0.007,
+                3: 0.32,
+                4: 0.58,
+                5: 0.767,
+                6: 0.853,
+                7: 0.91,
+                8: 0.935,
+                9: 0.958,
+                10: 0.968,
+            },
+        }
+    }
