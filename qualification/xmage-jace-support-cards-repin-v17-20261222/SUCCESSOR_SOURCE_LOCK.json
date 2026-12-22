@@ -1,0 +1,193 @@
+{
+  "schema_version": "commander-lab.xmage-successor-source-lock/1.0.0",
+  "workstream": "xmage-jace-support-cards-repin-v17-20261222",
+  "classification": "SUCCESSOR_LIVE_PIN_EPOCH",
+  "status": "PIN_MOVED_LAB_EVIDENCE_PENDING",
+  "status_note": "the pin is the head of the fork branch claude/project-thread-4ctj8k (moeendres-png/mage, Mage PR #83, to be merged into the candidate line claude/xmage-mp-candidate-20260929): the v16 pin a321e213c9 plus one commit that adds two cards. The Lab bridge suite of the repin pull request is not yet bound (XMage Full Game Conformance of the final head pending), so the status stays PIN_MOVED_LAB_EVIDENCE_PENDING. GitHub Actions is disabled on the fork, so the native run is LOCAL_OBSERVED only.",
+  "not_a": [
+    "PRODUCTION_PROVIDER_SELECTION",
+    "ARCHITECTURE_FREEZE",
+    "ARCHITECTURE_FREEZE_REBIND",
+    "DENOMINATOR_CHANGE"
+  ],
+  "rules_authority": {
+    "effective_date": "2026-09-25",
+    "official_txt_sha256": "8d860e451f20f38865b725b42d82feb714c725373dd8f3b32b8652b3eeb070ca"
+  },
+  "owner_go": {
+    "decision": "Owner, 2026-12-22, in the project thread (00:07 UTC): \"hier mein Go für: Nachbauen braucht dein Go für Fork-Push und Repin.\" The quoted line answers the open point that building Sanctum Lurker and Jace's Machinations in the engine needs a go for the fork push and the repin.",
+    "scope": "push to the fork branch claude/project-thread-4ctj8k, merge into the candidate line, repin of config/rules_engines.json, this lock and the requalification that follows it, for these two cards only; no history rewrite, no change of the Owner-signed Architecture Freeze, no Production Provider selection"
+  },
+  "prior_live_pin": {
+    "commit": "a321e213c9bec166544153675ec720fcb0fa5b94",
+    "tree": "f1d2a6c92fd137b9c280e13f3edda1b505b3f5b4",
+    "role": "prior live XMage pin (repin v16, Master Chef and the block requirement with menace, engine 1.4.62); stays historical and is the engine of the current_qualification epoch 27a179f09691-2c53af626816 until this repin is requalified",
+    "successor_locks": [
+      "qualification/xmage-master-chef-block-requirement-repin-v16-20261203/SUCCESSOR_SOURCE_LOCK.json"
+    ]
+  },
+  "lineage": {
+    "prior_pin": {
+      "commit": "a321e213c9bec166544153675ec720fcb0fa5b94",
+      "tree": "f1d2a6c92fd137b9c280e13f3edda1b505b3f5b4"
+    },
+    "candidate_line_head": {
+      "commit": "b65da84b936813d84fe4caa4e00d4f939841f064",
+      "branch": "claude/xmage-mp-candidate-20260929",
+      "content": "17 commits ahead of the v16 pin; they are not part of this pin. The pin enters the line by a normal merge of Mage PR #83"
+    },
+    "final_integrated_candidate": {
+      "commit": "a1440b80827a9b14de743eba9e5537693a0ece15",
+      "tree": "d156cb41ab5006ae27164a865ecc4bfcbb69549b",
+      "content": "v16 pin plus Sanctum Lurker, Jace's Machinations and the CR 704.5i exception Sanctum Lurker needs; no other engine change"
+    },
+    "identity_rule": "the pin is the head commit of the fork branch claude/project-thread-4ctj8k; its only parent is the v16 pin"
+  },
+  "new_live_pin": {
+    "repository": "https://github.com/moeendres-png/mage.git",
+    "branch": "claude/project-thread-4ctj8k",
+    "commit": "a1440b80827a9b14de743eba9e5537693a0ece15",
+    "tree": "d156cb41ab5006ae27164a865ecc4bfcbb69549b",
+    "parents": [
+      "a321e213c9bec166544153675ec720fcb0fa5b94"
+    ],
+    "committed_at": "2026-12-22T00:24:42+00:00",
+    "source_archive": "https://github.com/moeendres-png/mage/archive/a1440b80827a9b14de743eba9e5537693a0ece15.tar.gz",
+    "fork_ref_note": "the commit is the head of claude/project-thread-4ctj8k and of Mage PR #83 (base: the candidate line)"
+  },
+  "donors": [
+    {
+      "finding": "TAM-MISSING-CARDS",
+      "branch": "claude/project-thread-4ctj8k (moeendres-png/mage), ported from magefree/mage master as read on 2026-12-22 (MIT, author DarioBarrabinoDev; the upstream commit id was not determined)",
+      "head": "a1440b80827a9b14de743eba9e5537693a0ece15",
+      "observation": "the v16 pin does not know Sanctum Lurker (in 106 of 139 public Tam lists) and Jace's Machinations (in 37 of 139), so these lists cannot be imported completely",
+      "fix": "both cards, ZeroLoyaltyRuleDoesntApplyEffect, a per-permanent flag that CR 704.5i reads (default true, reset like the legend rule flag) and the two upstream card tests; own addition: JaceSupportMultiplayerTest with four players"
+    }
+  ],
+  "engine_delta": {
+    "method": "git diff --stat a321e213c9 a1440b8082 in moeendres-png/mage; blob ids from git rev-parse a1440b8082:path",
+    "commits": [
+      {
+        "commit": "a1440b80827a9b14de743eba9e5537693a0ece15",
+        "title": "Implement Sanctum Lurker and Jace's Machinations",
+        "files": [
+          "see post_pin_edits"
+        ]
+      }
+    ],
+    "commit_count": 1,
+    "files_changed": 10,
+    "insertions": 602,
+    "deletions": 1,
+    "post_pin_edits": [
+      {
+        "path": "Mage.Sets/src/mage/cards/j/JacesMachinations.java",
+        "blob": "15d7ac5043f28e48d0702ab2046dc9e201ac5260"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/s/SanctumLurker.java",
+        "blob": "bb587e2f3b8e3ea4dfca7563593b0a87365f4ea4"
+      },
+      {
+        "path": "Mage.Sets/src/mage/sets/RealityFracture.java",
+        "blob": "3b825a26825cc9b94212992ae1ebe4951da277ad"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/fra/JaceSupportMultiplayerTest.java",
+        "blob": "3639d75150703e3469b89741626fb3e0474a7e5a"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/fra/JacesMachinationsTest.java",
+        "blob": "794df34cc928d7f0846dd0509902c5216c838235"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/fra/SanctumLurkerTest.java",
+        "blob": "5f4116ff2629dc18e911294156ea842b35ff2740"
+      },
+      {
+        "path": "Mage/src/main/java/mage/abilities/effects/common/ruleModifying/ZeroLoyaltyRuleDoesntApplyEffect.java",
+        "blob": "7653a978d3317df00751ea867689fe6e119073b4"
+      },
+      {
+        "path": "Mage/src/main/java/mage/game/GameImpl.java",
+        "blob": "289b2c74c1803f5b1a771ab558fa602d3b248de9"
+      },
+      {
+        "path": "Mage/src/main/java/mage/game/permanent/Permanent.java",
+        "blob": "30ec3746226af4fafefd2fae1fcb8a005f47e3b4"
+      },
+      {
+        "path": "Mage/src/main/java/mage/game/permanent/PermanentImpl.java",
+        "blob": "f1b8e750ab3b58054bfebeb419d2906c8f3e9559"
+      }
+    ],
+    "test_files_changed": 3,
+    "engine_classes_changed": true,
+    "engine_classes_note": "Mage/ files changed: GameImpl (one condition in CR 704.5i), Permanent and PermanentImpl (one flag), new ZeroLoyaltyRuleDoesntApplyEffect",
+    "dependency_change": false,
+    "build_files_changed": [],
+    "version_change": {
+      "from": "1.4.62",
+      "to": "1.4.62",
+      "note": "unchanged; the engine version string does not move with this repin"
+    },
+    "card_pool_note": "the card pool grows by two names, so an option list that offers every card name (choose a card name) is longer than on the v16 pin; games that reach such a choice may differ"
+  },
+  "not_in_pin": [
+    "the 17 commits of the candidate line after the v16 pin (Mage PRs #74, #77, #78, #80, #82)",
+    "eleven further cards that public Tam lists name and the pin does not know (one to three lists each); the Owner go covers two cards",
+    "the perf port 0c0132a2ef and the 35-commit Muse handover patch set stay out as before (see the v12 lock)",
+    "no JIT or JVM speed flag and no change of the H2 version (Owner recommendation: not do)",
+    "the remaining upstream XMage delta (see the U-1 check) is not merged"
+  ],
+  "native_qualification": {
+    "full_mage_tests": {
+      "command": "mvn test -B (the command of maven.yml) in a worktree at the pin",
+      "commit": "a1440b80827a9b14de743eba9e5537693a0ece15",
+      "run": 7635,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 126,
+      "status": "LOCAL_OBSERVED",
+      "note": "No CI credit: workflow_dispatch of maven.yml was refused because Actions is disabled for the fork. v16 ran 7621 tests (126 skipped); the 14 more are SanctumLurkerTest (6), JacesMachinationsTest (5) and JaceSupportMultiplayerTest (3)."
+    },
+    "mage_verify": {
+      "result": "BASELINE_ATTRIBUTED_FAIL",
+      "status": "LOCAL_OBSERVED",
+      "run": 28,
+      "failures": 2,
+      "errors": 0,
+      "skipped": 8,
+      "detail": "VerifyCardDataTest.test_verifyCards (1 error: HML Sengir Autocrat rarity) and test_checkMissingSetData (3 errors: sets 4BB and FBB missing for draft, TRK without boosters): the same two tests with the same four messages as on the v16 pin (run 47222006199 in the v16 lock). No message names Sanctum Lurker or Jace's Machinations. A first local run without a UTF-8 locale also failed test_checkSampleDecks on six deck files with non-ASCII names; with LC_ALL=C.UTF-8 it passes. Not a PASS: the Verify suite is red on this pin and on its predecessor."
+    }
+  },
+  "local_observed": {
+    "status": "LOCAL_OBSERVED (no CI-level credit)",
+    "jar": "mage and mage-sets 1.4.62 built and installed from the worktree at a1440b8082; bridge jar sha256 d9ffcd0df39d1ba51a6cfdb701828147150be447d12f7dd73d92444b74d53d20",
+    "card_tests": "SanctumLurkerTest 6/6, JacesMachinationsTest 5/5, JaceSupportMultiplayerTest 3/3",
+    "red_control": "the v16 engine has neither card class, so a deck that names one of the cards is refused at import there",
+    "bridge_tests": "XmageMultiplayerJaceSupportTest 3/3 (new, four seats on the full-game lane), XmageCandidateEngineFingerprintTest 8/8, JsonlBridgeTest 13/13, XmageMirroredEngineMethodPinTest 1/1 against the local build",
+    "identity_vs_v16": "PENDING"
+  },
+  "lab_runtime_qualification": {
+    "isolated_maven_repository": "the durable runtime evidence is the Actions run bound under bridge_suite once it exists (XMage built and installed from exactly a1440b8082 for that job)",
+    "installed_artifacts_commit": null,
+    "installed_artifacts": {},
+    "bridge_suite": {
+      "status": "PENDING",
+      "note": "XMage Full Game Conformance and the real four-player smoke run on the repin pull request; their run ids are bound by a later commit or a follow-up"
+    },
+    "engine_identity": "XmageProvider.ENGINE_COMMIT == new_live_pin.commit and ENGINE_VERSION == 1.4.62; XmageCandidateEngineFingerprintTest and the v6, v7 and v8 hooks stay checked. XmageMirroredEngineMethodPinTest: PlayerImpl.java is byte-identical between a321e213c9 and a1440b8082 (git diff is empty), so manaAvailableInPlayableCalcCopy needs no change and only the pin hash moved."
+  },
+  "architecture_freeze_binding": {
+    "status": "UNCHANGED_BY_THIS_REPIN",
+    "engine_commit": "b479fe74fd1eaf899ff16c6a9203e74a91c0f339",
+    "engine_artifact_sha256": "ebcb7006e4e90237e82a5e27eca5dd260dfc4e9f1cf7aa851de9356740c02f2d",
+    "evidence_epoch": "qualification/current-boundary-epochs/f881d56fb33f-aef9f7f660b4",
+    "why": "the Owner-signed Architecture Freeze (2026-10-10) is bound to the epoch it was signed against; a pin move is not a re-signing. architecture_freeze.current_qualification stays on the epoch it names (27a179f09691-2c53af626816, engine a321e213c9) until PB-03 runs on the Lab main merge commit of this repin, AF11 is re-adjudicated for this pin and the epoch is sealed."
+  },
+  "current_boundary": {
+    "status": "REQUALIFICATION_REQUIRED",
+    "how": "Repin-time record; the status field keeps the value the repin was merged with. Sealed epoch of the v16 pin: qualification/current-boundary-epochs/27a179f09691-2c53af626816 (PB-03 run 47240607053 on main 27a179f0, FULL107 107/107, AF00-AF11 PASS; AF11 under qualification/af11-xmage-only-topology-20261204-v16/). The next steps are PB-03 on the Lab main merge commit of this repin, the AF11 adjudication for a1440b8082 and the seals."
+  }
+}
