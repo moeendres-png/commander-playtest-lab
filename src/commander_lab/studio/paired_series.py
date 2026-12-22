@@ -55,6 +55,7 @@ from . import (
     strength_view,
 )
 from .card_outcomes import pilot_identity, wilson_unrounded
+from .decision_aid import decision_aid
 from .decks import RevisionCard, lab_snapshot, list_rows, resolve_repo_baseline_cards
 from .experiment_plan import seed_plan_with_linked_method
 from .games import games_folder
@@ -2023,6 +2024,10 @@ class PairedSeriesJob:
                 if interim_comparison is not None:
                     payload["identity_acceptance"] = interim_comparison["identity_acceptance"]
                 payload["seed_pairs"] = seed_pairs
+                if res is not None:  # read, never stored: a stored series gets it the same way
+                    payload["decision_aid"] = decision_aid(
+                        res, purpose=self.seed_plan.get("purpose")
+                    )
                 payload["interim"] = self.interim if res is None else None
                 payload["result_partial"] = self.result_partial if res is None else None
                 payload["observed_at"] = now_utc()
@@ -2754,6 +2759,11 @@ class PairedSeriesManager:
                 pilot_omissions=None,
             )
         out["validity_block"] = vb
+        if res_dict is not None and out.get("status") == "completed":
+            plan = out.get("seed_plan")
+            out["decision_aid"] = decision_aid(
+                res_dict, purpose=plan.get("purpose") if isinstance(plan, dict) else None
+            )
         if res_dict is not None and not isinstance(res_dict.get("validity_block"), dict):
             out["result"] = {**res_dict, "validity_block": vb}
         if (

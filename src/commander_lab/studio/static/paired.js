@@ -292,6 +292,27 @@ function pairedVerdictInfo(res, mode) {
   return ["warn", "Keine auswertbaren Paare"];
 }
 
+// Decision aid (#2491): what adopting or keeping costs on average. Read from the series, never a verdict.
+function renderDecisionAid(h, aid) {
+  if (!aid) return null;
+  const head = h("h5", { class: "mt-0" }, "Entscheidungshilfe");
+  if (!aid.available) {
+    return h("div", { class: "sim-box", id: "paired-decision-aid" }, head,
+      h("p", { class: "note" }, `Unbekannt: ${aid.reason || "Grund nicht vermerkt"}.`));
+  }
+  const pp = (value) => `${StudioUI.num(value, 2)} pp`;
+  const cell = (label, value) => h("div", {}, h("span", { class: "muted" }, `${label}: `), h("b", {}, value));
+  return h("div", { class: "sim-box", id: "paired-decision-aid" }, head,
+    h("p", {}, aid.reading_text),
+    h("div", { class: "sim-grid" },
+      cell("Chance, dass die Variante besser ist", fmtRatePct(aid.chance_variant_better)),
+      cell("Mittlerer Verlust beim Übernehmen", pp(aid.expected_loss_adopt_pp)),
+      cell("Mittlerer Verlust beim Behalten", pp(aid.expected_loss_keep_pp)),
+      cell("95 %-Intervall schließt aus", `unter ${fmtPp(aid.ruled_out_below_pp)} und über ${fmtPp(aid.ruled_out_above_pp)}`),
+      cell("Grundlage", `${StudioUI.num(aid.pairs, 0)} Paare, ${StudioUI.num(aid.seeds, 0)} Seeds`)),
+    h("p", { class: "note note-compact" }, `${aid.model_text} Kein Serienentscheid.`));
+}
+
 function fmtPp(val) {
   if (val === null || val === undefined) return "–";
   const num = Number(val);
@@ -1162,6 +1183,7 @@ function renderPairedMonitor(h, job, deps) {
       h("p", { class: "note" }, pairedStopText(res.stop_reason, job, mode)),
       descriptiveMethod ? null : h("p", { class: "note", id: "paired-chance-line" }, pairedChanceLine(res, "final")),
       !descriptiveMethod && res.stop_reason === "BUDGET_EXHAUSTED" ? h("p", { class: "note", id: "paired-not-decided" }, notDecidedText(res)) : null,
+      renderDecisionAid(h, job.decision_aid),
       h("p", { class: "note note-compact conditions-line", id: "paired-result-conditions" }, formatConditionsLine(res.conditions || job.conditions || {
         seats: job.table_size,
         policy: job.mulligan_policy,

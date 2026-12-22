@@ -52,9 +52,11 @@ from .card_outcomes import (
     pilot_identity,
     table_size_of,
 )
+from .decision_aid import decision_aid
 from .games import games_folder
 from .look_design import (
     EXACT,
+    FUTILITY_MIN_SEEDS,
     FUTILITY_MIN_SHARE,
     FUTILITY_POWER,
     FUTILITY_STOP,
@@ -823,6 +825,10 @@ def _futility_end_matches_plan(
             return False
     except ValueError:
         return False
+    pairs = result.get("pairs")
+    seeds = (
+        {p.get("seed") for p in pairs if isinstance(p, Mapping)} if isinstance(pairs, list) else ()
+    )
     power = recorded.get("futility_power")
     return (
         type(every) is int
@@ -830,6 +836,7 @@ def _futility_end_matches_plan(
         and accepted < budget
         and accepted % every == 0
         and accepted >= FUTILITY_MIN_SHARE * budget
+        and len(seeds) >= FUTILITY_MIN_SEEDS
         and isinstance(power, float)
         and 0.0 <= power <= FUTILITY_POWER
     )
@@ -3019,6 +3026,14 @@ def format_comparison(result: PairedComparison) -> str:
             f"{ci95_text}{decision_ci_text}  (discordant {result['variant_only_wins']} : "
             f"{result['baseline_only_wins']}, descriptive pair sign test p {result['sign_test_p_value']})"
         )
+    aid = decision_aid(result)
+    lines.append(
+        f"decision aid: chance variant better {aid['chance_variant_better']}, expected loss if "
+        f"adopted {aid['expected_loss_adopt_pp']} pp, if kept {aid['expected_loss_keep_pp']} pp "
+        f"(prior sd {aid['prior_sd_pp']} pp)"
+        if aid["available"]
+        else f"decision aid: unknown ({aid['reason']})"
+    )
     lines.append(
         f"seeds {len(result['seeds_completed'])}  pods {len(result['pods'])}  "
         f"tested seats {result['tested_seats']}  engine "
