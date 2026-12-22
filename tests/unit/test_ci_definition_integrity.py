@@ -4,6 +4,7 @@ import importlib.util
 import json
 import re
 import subprocess
+import sys
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -513,6 +514,61 @@ def test_shadow_workflow_executes_trusted_base_only() -> None:
 
 
 @pytest.mark.parametrize(
+    ("exit_code", "classification", "expected"),
+    [
+        ("0", "PASS", 0),
+        ("1", "FAIL", 1),
+        ("2", "GATE_DEFINITION_CHANGED_REVIEW_REQUIRED", 0),
+        ("3", "UNKNOWN", 3),
+        # Exit code 2 without the matching report is a crash or usage error, not a review request.
+        ("2", None, 2),
+        ("2", "FAIL", 2),
+        ("2", "UNKNOWN", 2),
+        # No exit code: the head was never bound.
+        ("", "GATE_DEFINITION_CHANGED_REVIEW_REQUIRED", 1),
+    ],
+)
+def test_shadow_is_red_for_everything_except_pass_and_a_reported_review_request(
+    tmp_path: Path, exit_code: str, classification: str | None, expected: int
+) -> None:
+    document = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    steps = document["jobs"]["ci-definition-integrity-shadow"]["steps"]
+    surface = steps[-1]
+    assert surface["name"] == "Surface shadow classification"
+    assert surface["if"] == "always()"
+    assert surface["env"]["EXIT_CODE"] == "${{ steps.inspect.outputs.exit_code }}"
+    assert f"--output {surface['env']['REPORT']}" in next(
+        step["run"] for step in steps if step.get("id") == "inspect"
+    )
+
+    report = tmp_path / "report.json"
+    if classification is not None:
+        report.write_text(json.dumps({"overall_classification": classification}), encoding="utf-8")
+    summary = tmp_path / "summary.md"
+    tools = tmp_path / "bin"
+    tools.mkdir()
+    (tools / "python").symlink_to(sys.executable)
+    result = subprocess.run(
+        ["bash", "-c", surface["run"]],
+        check=False,
+        capture_output=True,
+        text=True,
+        env={
+            "PATH": f"{tools}:/usr/bin:/bin",
+            "EXIT_CODE": exit_code,
+            "REPORT": str(report),
+            "GITHUB_STEP_SUMMARY": str(summary),
+        },
+    )
+    assert result.returncode == expected, result.stderr
+    review = exit_code == "2" and expected == 0
+    assert ("::warning title=Review required::" in result.stdout) is review
+    assert summary.exists() is review
+    if review:
+        assert "not a PASS" in summary.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
     "mutation",
     [
         "quality_removed",
@@ -630,7 +686,7 @@ def test_critical_command_or_success_masking_is_not_enforcing() -> None:
 
 def test_added_test_is_reported_but_needs_no_review(repository: tuple[Path, str]) -> None:
     # Package B (2026-11-14, Owner): a new test module cannot weaken a gate, so it no longer
-    # makes the shadow check red; the report still lists it.
+    # raises a review request; the report still lists it.
     repo, base = repository
     head = candidate(
         repo,

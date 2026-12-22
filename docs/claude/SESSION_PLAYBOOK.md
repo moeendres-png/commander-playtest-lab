@@ -44,8 +44,9 @@ Moving the engine pin has its own procedure: `docs/claude/REPIN_RUNBOOK.md`.
 - **Duplicate check runs.** A re-triggered or cancelled run leaves a duplicate of the same check.
   `gh_ops.py status` reports one decisive verdict per check name; a raw check list can show
   false red.
-- **CI-02.** `ci-definition-integrity-shadow` is red by design. Comment once per PR, never weaken
-  it, and expect it to flag PRs that change a required workflow.
+- **CI-02.** `ci-definition-integrity-shadow` is green with a warning and a report when a PR needs
+  a reviewer's look at its test or gate definitions: comment once per PR. Red means a violation, an
+  unclear result or a superseded head: investigate it. Never weaken it.
 - **Codex review** is often out of quota. Without an external review, run the `reviewer` agent
   (Opus `high`, fresh context) before pushing qualification or security code.
 

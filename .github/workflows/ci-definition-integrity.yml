@@ -92,7 +92,25 @@ jobs:
         shell: bash
         env:
           EXIT_CODE: ${{ steps.inspect.outputs.exit_code }}
+          REPORT: artifacts/ci-definition-integrity/CI_DEFINITION_INTEGRITY.json
         run: |
           set -euo pipefail
           test -n "$EXIT_CODE"
+          # Owner decision 2026-12-22: "please review" is a visible warning, not a red check.
+          # Exit code 2 alone is not enough (argparse and the interpreter use it as well), so the
+          # report must name the class itself. Everything else keeps its exit code.
+          if [[ "$EXIT_CODE" == 2 ]] && python - "$REPORT" <<'PY'
+          import json
+          import sys
+
+          with open(sys.argv[1], encoding="utf-8") as handle:
+              report = json.load(handle)
+          expected = "GATE_DEFINITION_CHANGED_REVIEW_REQUIRED"
+          raise SystemExit(0 if report["overall_classification"] == expected else 1)
+          PY
+          then
+            echo "::warning title=Review required::This pull request changes protected test or gate definitions. A reviewer must read the attached CI_DEFINITION_INTEGRITY.json report. This result is not a PASS."
+            echo "Result: REVIEW REQUIRED (not a PASS). See the attached report." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           exit "$EXIT_CODE"
