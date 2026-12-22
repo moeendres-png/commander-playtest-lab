@@ -40,6 +40,7 @@ from .experiment_plan import (
 from .experiment_plan import seed_plan_with_linked_method
 from .games import games_folder
 from .launch import MAX_SEATS, MIN_SEATS
+from .look_design import FUTILITY_STOP
 from .paired_series import (
     SCHEMA_PAIRED_JOB,
     PairedSeriesManager,
@@ -158,7 +159,7 @@ def series_status(raw: Mapping[str, object]) -> str:
     stop_reason = result.get("stop_reason")
     if (
         isinstance(stop_reason, str)
-        and stop_reason.startswith("DECIDED_")
+        and (stop_reason.startswith("DECIDED_") or stop_reason == FUTILITY_STOP)
         and planned is not None
         and played is not None
         and played < planned

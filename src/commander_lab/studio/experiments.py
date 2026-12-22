@@ -259,6 +259,13 @@ def resolve_plan(
             "rule": "consecutive",
             "starting_seat_rule": "seed % seats",
         },
+        # the stop rule is part of what is registered before the first game (#2490)
+        "look_design": paired_series.current_look_design(
+            plan.budget_pairs,
+            seats_per_seed=len(tested),
+            table_size=len(plan.table.opponents) + 1,
+            purpose=plan.purpose,
+        ).to_dict(),
     }
 
 
@@ -602,6 +609,7 @@ def start_experiment(
                 },
                 table=resolved["table"],
                 table_hash=resolved["table_hash"],
+                look_design=resolved.get("look_design"),
             )
         )
     except Exception:

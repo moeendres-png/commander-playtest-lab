@@ -1517,10 +1517,15 @@ def _stub_compare(
     """Replace the engine side of compare-decks; ``runs`` collects the series id of each run."""
     from commander_lab.engine.rules import project
     from commander_lab.studio import __main__ as studio_main
-    from commander_lab.studio import paired_comparison
+    from commander_lab.studio import paired_comparison, paired_series
 
     def snapshot(path: Path) -> object:
         return types.SimpleNamespace(deck_id=Path(path).stem)
+
+    def align(_base: object, variant: object, _snap: object, path: Path) -> tuple[object, object]:
+        path.parent.mkdir(parents=True)
+        path.write_text("{}\n", encoding="utf-8")
+        return variant, types.SimpleNamespace(model_dump=dict)
 
     def run(**kwargs: object) -> dict[str, object]:
         execution = kwargs["execution"]
@@ -1533,6 +1538,8 @@ def _stub_compare(
         return {}
 
     monkeypatch.setattr(project, "load_rules_deck_snapshot", snapshot)
+    monkeypatch.setattr(studio_main, "_deck_payload", lambda _path: {})
+    monkeypatch.setattr(paired_series, "align_variant_file", align)
     monkeypatch.setattr(studio_main, "series_engine", lambda *_a, **_k: None)
     monkeypatch.setattr(paired_comparison, "recorded_game_player", lambda *_a, **_k: None)
     monkeypatch.setattr(paired_comparison, "run_comparison_series", run)
@@ -1582,6 +1589,28 @@ def test_compare_decks_releases_its_id_when_the_run_is_refused(
     assert studio_main(_compare_argv(tmp_path)) == 2
     assert "refused: stand-in failure" in capsys.readouterr().err
     assert _reservations(tmp_path) == []
+    # the aligned copy of the variant goes with the refused run
+    assert list((games.games_folder(tmp_path) / "paired_decks").iterdir()) == []
+
+
+def test_compare_decks_writes_only_into_a_new_folder_of_its_own_series_id(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from commander_lab.studio.__main__ import main as studio_main
+
+    runs: list[str] = []
+    _stub_compare(monkeypatch, runs, claimed=False)
+    data = tmp_path / "data"
+    assert studio_main([*_compare_argv(data), "--series-id", "../../../escaped"]) == 2
+    assert "invalid series_id" in capsys.readouterr().err
+    assert not (tmp_path / "escaped").exists()
+    taken = games.games_folder(data) / "paired_decks" / "studio-series"
+    taken.mkdir(parents=True)
+    (taken / "variant-var.json").write_text("mine", encoding="utf-8")
+    assert studio_main([*_compare_argv(data), "--series-id", "studio-series"]) == 2
+    assert "already has recorded decks" in capsys.readouterr().err
+    assert (taken / "variant-var.json").read_text(encoding="utf-8") == "mine"
+    assert runs == []
 
 
 def test_compare_decks_reports_exhausted_ids_in_german(
