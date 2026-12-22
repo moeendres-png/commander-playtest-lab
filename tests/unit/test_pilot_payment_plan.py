@@ -602,3 +602,33 @@ def test_compiled_completes_matches_reference_solver() -> None:
     ]
     for case in cases:
         assert plan._completes(case, abilities, useful) == ref_completes(case, abilities, useful)
+    # Empty useful set and >64 distinct sources (arbitrary-precision int bitmask).
+    assert plan._completes(
+        (0, (), (0, 0, 0, 0, 0, 0), frozenset()), abilities, frozenset()
+    ) == ref_completes((0, (), (0, 0, 0, 0, 0, 0), frozenset()), abilities, frozenset())
+    assert plan._completes(
+        (1, (frozenset("r"),), (0, 0, 0, 0, 0, 0), frozenset()), abilities, frozenset()
+    ) == ref_completes(
+        (1, (frozenset("r"),), (0, 0, 0, 0, 0, 0), frozenset()), abilities, frozenset()
+    )
+    many = [plan.Ability(f"src-{i}", 0, (), (frozenset("r"),)) for i in range(70)]
+    many_start: plan._State = (1, (frozenset("r"),), (0, 0, 0, 0, 0, 0), frozenset({"src-0"}))
+    assert plan._completes(many_start, many, frozenset("r")) == ref_completes(
+        many_start, many, frozenset("r")
+    )
+    # _NODE_CAP boundary: both reference and compiled solver must raise _Capped together.
+    orig_cap = plan._NODE_CAP
+    try:
+        plan._NODE_CAP = 3
+        hard: plan._State = (
+            2,
+            (frozenset("rw"), frozenset("u")),
+            (0, 0, 0, 1, 0, 0),
+            frozenset(),
+        )
+        with pytest.raises(plan._Capped):
+            ref_completes(hard, abilities, useful)
+        with pytest.raises(plan._Capped):
+            plan._completes(hard, abilities, useful)
+    finally:
+        plan._NODE_CAP = orig_cap

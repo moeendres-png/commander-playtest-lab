@@ -463,6 +463,8 @@ class _PolicyState:
         exposure = expected_opponents
         if len(lost_opponent_ids | standing_ids) <= expected_opponents:
             exposure -= len(lost_opponent_ids - standing_ids)
+        # Mirrors table_threats()/archenemy() from full_game_pilot_views without modifying that
+        # module in this PR, reusing the living-opponent threats already computed above.
         threat_table: dict[str, float] = {}
         for raw in players:
             if not isinstance(raw, dict):

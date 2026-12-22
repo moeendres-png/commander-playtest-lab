@@ -78,10 +78,10 @@ def test_pilot_state_archenemy_and_commander_damage_match_reference(
             _player("p2", 2, battlefield=_big_board(4)),
             _player("p3", 3, battlefield=_big_board(4)),
         ],
-        # Eliminated / zero-life / out-of-game opponents mixed with living players.
+        # Eliminated / zero-life (op-1 exercises _active_priority_threat) / out-of-game opponents.
         [
             _player("p0", 0, battlefield=_big_board(1)),
-            _player("p1", 1, life=0, has_lost=False, in_game=True, battlefield=_big_board(8)),
+            _player("op-1", 1, life=0, has_lost=False, in_game=True, battlefield=_big_board(8)),
             _player("p2", 2, life=10, has_lost=True, in_game=True, battlefield=_big_board(8)),
             _player("p3", 3, life=40, has_lost=False, in_game=False, battlefield=_big_board(8)),
         ],
@@ -94,13 +94,15 @@ def test_pilot_state_archenemy_and_commander_damage_match_reference(
             "commander_damage_to_player": [
                 {"player_id": "p1", "total": 5},
                 {"player_id": "p1", "total": 9},
+                {"player_id": "op-1", "total": 4},
                 {"player_id": "p2", "total": True},
+                {"player_id": "p2", "total": None},
                 {"player_id": "p3", "total": 2.5},
+                {"total": 7},
             ],
         },
         {
             "owner_id": "p0",
-            "name": "Partner Cmd",
             "casts_from_command": 0,
             "commander_damage_to_player": [
                 {"player_id": "p1", "total": 3},

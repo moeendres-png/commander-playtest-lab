@@ -100,7 +100,6 @@ _PLAIN_CACHE: dict[str, str] = {}
 _PLAIN_CACHE_LIMIT = 8192
 
 
-@lru_cache(maxsize=4096)
 def _plain_str(text: str) -> str:
     return _SPACE.sub(" ", html.unescape(_TAG.sub(" ", text))).strip()
 
