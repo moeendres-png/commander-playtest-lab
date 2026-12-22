@@ -9,7 +9,9 @@ A series looks at its pairs at fixed counts and may decide at each look. Two des
   from the joint distribution of the looks (recursive integration, Armitage, McPherson and Rowe
   1969; Lan and DeMets 1983), so that the chance of a false decision up to a look is exactly what
   the function has spent by then. It assumes what the t interval of a look already assumes: a
-  mean of independent seed clusters, whose increments are independent and nearly normal.
+  mean of independent seed clusters, whose increments are independent and nearly normal. With few
+  seeds that is only roughly true: simulated with a look at every seed, 5 or 10 seeds gave up to
+  5.8 % false decisions at a nominal 5 % for normal differences and 4.9 to 5.3 % for win/loss ones.
 
 ``obf_exact_v1`` also names a **futility rule**. A look that did not decide ends the series when
 the chance to decide by the end of the budget is below ``FUTILITY_POWER`` for a true difference of
@@ -49,8 +51,11 @@ _NORMAL = NormalDist()
 _TINY = 1e-300
 #: A look that spends less than this has no usable boundary; it cannot decide.
 _NEGLIGIBLE = 1e-12
-_GRID_STEP = 0.05  # in standard deviations of the statistic at a look
-_BISECTIONS = 45
+_GRID_STEP = 0.1  # in standard deviations of the statistic at a look
+_GAP_STEP = 0.3  # in standard deviations of the increment to the next look
+_REACH = 8.0
+_TOLERANCE = 1e-7
+_SEARCH_STEPS = 60
 
 
 @dataclass(frozen=True)
@@ -125,6 +130,77 @@ def _half_line(bound: float, step: float) -> tuple[list[float], list[float]]:
     return nodes, weights
 
 
+def _density_after(
+    nodes: Sequence[float], mass: Sequence[float], gap: float, at: Sequence[float]
+) -> list[float]:
+    """Density of ``S`` one increment of information ``gap`` later, at the points ``at``.
+
+    A node farther than ``_REACH`` standard deviations of the increment away adds less than
+    1e-15 of its mass and is left out; both node lists are evenly spaced and rise from 0.
+    """
+    norm = 1.0 / math.sqrt(2.0 * math.pi * gap)
+    rate = -1.0 / (2.0 * gap)
+    reach = _REACH * math.sqrt(gap)
+    width = nodes[1]
+    exp = math.exp
+    density = []
+    for y in at:
+        first = max(0, math.ceil((y - reach) / width))
+        last = math.floor((y + reach) / width) + 1
+        total = sum(
+            m * exp(rate * (y - x) * (y - x))
+            for m, x in zip(mass[first:last], nodes[first:last], strict=True)
+        )
+        if y < reach:  # the mirrored half of the density
+            last = math.floor((reach - y) / width) + 1
+            total += sum(
+                m * exp(rate * (y + x) * (y + x))
+                for m, x in zip(mass[:last], nodes[:last], strict=True)
+            )
+        density.append(norm * total)
+    return density
+
+
+def _crossing_edge(
+    nodes: Sequence[float], mass: Sequence[float], gap: float, target: float, scale: float
+) -> float:
+    """The edge that ``|S|`` crosses with chance ``target`` after the increment ``gap``.
+
+    Newton steps inside a bracket; the returned edge is never on the unsafe side: its crossing
+    chance is at most ``target``.
+    """
+    root = math.sqrt(2.0 * gap)
+    slope = 2.0 / (math.sqrt(math.pi) * root)
+    reach = _REACH * math.sqrt(gap)
+    low, high = 0.0, 9.0 * scale
+    edge = min(high, nodes[-1])
+    for _ in range(_SEARCH_STEPS):
+        crossing = derivative = 0.0
+        first = max(0, math.ceil((edge - reach) / nodes[1]))
+        for m, x in zip(mass[first:], nodes[first:], strict=True):
+            near, far = (edge - x) / root, (edge + x) / root
+            crossing += m * (math.erfc(near) + math.erfc(far))
+            derivative += m * (math.exp(-near * near) + math.exp(-far * far))
+        if crossing > target:
+            low = edge
+        else:
+            high = edge
+            if target - crossing <= _TOLERANCE * target:
+                return edge
+        # Newton on the logarithm (the tail is close to a parabola there), aimed just inside
+        step = (
+            math.log(crossing / (target * (1.0 - 0.5 * _TOLERANCE)))
+            * crossing
+            / (slope * derivative)
+            if crossing > 0.0 and derivative > 0.0
+            else math.inf
+        )
+        edge = edge + step
+        if not low < edge < high:
+            edge = 0.5 * (low + high)
+    return high
+
+
 @lru_cache(maxsize=512)
 def exact_levels(spent: tuple[float, ...], counts: tuple[int, ...]) -> tuple[float, ...]:
     """Two-sided nominal level per look so that the chance to have crossed by look ``k`` under no
@@ -147,45 +223,24 @@ def exact_levels(spent: tuple[float, ...], counts: tuple[int, ...]) -> tuple[flo
             levels.append(_TINY)
             continue
         gap = share - before
-        if not mass:
+        scale = math.sqrt(share)
+        if not nodes:
             z = _NORMAL.inv_cdf(1.0 - target / 2.0)
         else:
-            root = math.sqrt(2.0 * gap)
-            scale = math.sqrt(share)
-            low, high = 0.0, 9.0
-            for _ in range(_BISECTIONS):
-                z = 0.5 * (low + high)
-                edge = z * scale
-                crossing = sum(
-                    m * (math.erfc((edge - x) / root) + math.erfc((edge + x) / root))
-                    for m, x in zip(mass, nodes, strict=True)
-                )
-                if crossing > target:
-                    low = z
-                else:
-                    high = z
-            z = high
+            z = _crossing_edge(nodes, mass, gap, target, scale) / scale
         levels.append(math.erfc(z / math.sqrt(2.0)))
         done = total
         if index + 1 == len(shares):
             break
         next_gap = shares[index + 1] - share
         new_nodes, weights = _half_line(
-            z * math.sqrt(share), min(_GRID_STEP * math.sqrt(share), 0.25 * math.sqrt(next_gap))
+            z * scale, min(_GRID_STEP * scale, _GAP_STEP * math.sqrt(next_gap))
         )
-        norm = 1.0 / math.sqrt(2.0 * math.pi * gap)
-        rate = -1.0 / (2.0 * gap)
-        if not mass:
-            density = [norm * math.exp(rate * y * y) for y in new_nodes]
+        if not nodes:
+            norm = 1.0 / math.sqrt(2.0 * math.pi * gap)
+            density = [norm * math.exp(-y * y / (2.0 * gap)) for y in new_nodes]
         else:
-            density = [
-                norm
-                * sum(
-                    m * (math.exp(rate * (y - x) ** 2) + math.exp(rate * (y + x) ** 2))
-                    for m, x in zip(mass, nodes, strict=True)
-                )
-                for y in new_nodes
-            ]
+            density = _density_after(nodes, mass, gap, new_nodes)
         nodes = new_nodes
         mass = [w * d for w, d in zip(weights, density, strict=True)]
         before = share
@@ -224,7 +279,9 @@ def futility_power(
     final_level: float,
 ) -> float | None:
     """The larger of the two conditional powers at ``threshold`` plus and minus the design's
-    effect; None when the rule does not apply (no rule, too early, last look, spread unknown)."""
+    effect; None when the rule does not apply (no rule, too early, last look, spread unknown).
+
+    A series in which every pair ended equal has no spread, so it always plays its budget."""
     if design.futility_effect_pp is None or difference is None or not standard_error:
         return None
     share = pairs / budget

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import sqlite3
@@ -807,6 +808,7 @@ def _compare_decks(args: argparse.Namespace) -> int:
 
     series_id = ""
     claimed_in: Path | None = None  # the games folder that holds this run's id claim (#1707)
+    aligned_copy: Path | None = None  # the variant as played, removed again if the run is refused
     try:
         opponents_count = len(args.opponent)
         table_size = validate_released_seat_count(
@@ -840,19 +842,17 @@ def _compare_decks(args: argparse.Namespace) -> int:
         needed_seeds = -(-args.pairs // len(tested_seats))
         seeds = [args.base_seed + index for index in range(needed_seeds)]
         if args.series_id:
-            series_id = args.series_id
+            series_id = paired_series.validate_series_id(args.series_id)
         else:
             series_id = _claim_compare_id(folder, f"cmp-{int(time.time())}")
             claimed_in = games_folder(folder)
         # Like a series started in the Studio: the variant is played with its new cards in the
         # library slots of the cards they replace, else the two games of a pair share no shuffle.
         # The Owner's own deck file is never rewritten; the aligned copy sits beside the games.
-        paths[1] = (
-            games_folder(folder)
-            / "paired_decks"
-            / series_id
-            / f"variant-{Path(paths[1]).stem}.json"
-        )
+        aligned_dir = games_folder(folder) / "paired_decks" / series_id
+        if aligned_dir.exists():
+            raise ValueError(f"series id {series_id} already has recorded decks; choose another")
+        paths[1] = aligned_copy = aligned_dir / f"variant-{Path(paths[1]).stem}.json"
         variant, alignment = paired_series.align_variant_file(
             base, variant, _deck_payload(Path(args.variant_deck)), paths[1]
         )
@@ -977,6 +977,10 @@ def _compare_decks(args: argparse.Namespace) -> int:
             if isinstance(play, paired_comparison.WindowPlayer):
                 play.close()  # ends the worker processes of a pooled series
     except ValueError as error:
+        if aligned_copy is not None:
+            aligned_copy.unlink(missing_ok=True)
+            with contextlib.suppress(OSError):  # keeps a folder that holds anything else
+                aligned_copy.parent.rmdir()
         print(f"refused: {error}", file=sys.stderr)
         return 2
     except BatchIdsExhausted as error:

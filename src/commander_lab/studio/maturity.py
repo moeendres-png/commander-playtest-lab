@@ -68,7 +68,7 @@ from commander_lab.engine.rules.full_game_comparison import (
 
 from .deck_series import plan_intact, plan_record, read_series_file
 from .games import games_folder
-from .look_design import EXACT, sequential_p_value
+from .look_design import EXACT, FUTILITY_STOP, sequential_p_value
 from .pilot_fingerprint import pilot_fingerprint
 from .play import POLICY_VERSION
 from .store import StudioStore
@@ -581,6 +581,14 @@ def _one(
         # an undecided member of a family with several members at the same level: its y is the
         # uncorrected single test's, so the label says so (Q1-c Paket 2, #1666)
         verdict_text = f"{verdict_text} (Einzeltest, vor Holm)"
+    if verdict == NO_DIFFERENCE and res.get("stop_reason") == FUTILITY_STOP:
+        # the rule ended the series because a decision had become unlikely (#2490); that is no
+        # finding about the difference, so the text claims none and names no "ab y pp"
+        verdict_text = (
+            "nicht entschieden, vorzeitig beendet "
+            "(eine Entscheidung im geplanten Umfang war unwahrscheinlich geworden)"
+        )
+        y_pp = None
     raw_seeds = res.get("seeds") if counted else None
     seeds = [s for s in raw_seeds if _int(s) is not None] if isinstance(raw_seeds, list) else []
     plan_seeds = exp_view.get("seeds")

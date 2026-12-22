@@ -11,7 +11,7 @@ from statistics import NormalDist
 import pytest
 
 from commander_lab.engine.rules.full_game_comparison import sequential_look_alphas
-from commander_lab.studio import maturity, paired_series
+from commander_lab.studio import look_design, maturity, paired_series
 from commander_lab.studio.look_design import (
     EXACT,
     FUTILITY_STOP,
@@ -84,6 +84,21 @@ def test_simulated_error_rate_is_the_nominal_level() -> None:
     union = _error_rate(sequential_look_alphas(0.05, counts), counts, 20_000)
     assert exact == pytest.approx(0.05, abs=0.006)
     assert union < 0.040  # the old bound left the level unused
+
+
+def test_many_looks_keep_the_spending_and_stay_quick_enough_for_a_page() -> None:
+    counts = tuple(range(4, 1001, 4))
+    levels = look_levels(LookDesign(EXACT), 0.05, counts)
+    assert _error_rate(levels, counts, 4000) == pytest.approx(0.05, abs=0.012)
+    # the levels do not depend on the grid: a much finer one gives the same numbers
+    coarse = look_levels(LookDesign(EXACT), 0.05, counts[:60])
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(look_design, "_GRID_STEP", 0.03)
+        patch.setattr(look_design, "_GAP_STEP", 0.12)
+        look_design.exact_levels.cache_clear()
+        fine = look_levels(LookDesign(EXACT), 0.05, counts[:60])
+    look_design.exact_levels.cache_clear()
+    assert coarse == pytest.approx(fine, rel=1e-4)
 
 
 def test_design_round_trip_and_unknown_designs_are_refused() -> None:

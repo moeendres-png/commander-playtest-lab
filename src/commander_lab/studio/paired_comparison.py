@@ -55,10 +55,12 @@ from .card_outcomes import (
 from .games import games_folder
 from .look_design import (
     EXACT,
+    FUTILITY_MIN_SHARE,
     FUTILITY_POWER,
     FUTILITY_STOP,
     LEGACY_DESIGN,
     LookDesign,
+    design_from,
     futility_power,
     look_levels,
 )
@@ -805,6 +807,34 @@ def _receipt_bindings_match(
     return True
 
 
+def _futility_end_matches_plan(
+    raw: Mapping[str, object], result: Mapping[str, object], accepted: int, budget: int
+) -> bool:
+    """A futility stop is a planned end only if the plan names the rule and the series stopped at
+    one of its look counts before the last, with a recorded chance below the rule's bound."""
+    plan = raw.get("seed_plan")
+    recorded = result.get("look_design")
+    every = raw.get("look_every_pairs")
+    if not isinstance(plan, Mapping) or not isinstance(recorded, Mapping):
+        return False
+    try:
+        design = design_from(plan.get("look_design"))
+        if design.futility_effect_pp is None or design_from(recorded) != design:
+            return False
+    except ValueError:
+        return False
+    power = recorded.get("futility_power")
+    return (
+        type(every) is int
+        and every >= 1
+        and accepted < budget
+        and accepted % every == 0
+        and accepted >= FUTILITY_MIN_SHARE * budget
+        and isinstance(power, float)
+        and 0.0 <= power <= FUTILITY_POWER
+    )
+
+
 def read_stored_series_identity_acceptance(
     raw: Mapping[str, object], *, counts_as_result: bool
 ) -> dict[str, object]:
@@ -891,8 +921,14 @@ def read_stored_series_identity_acceptance(
         and stop_reason == "BUDGET_EXHAUSTED"
         and accepted == len(units)
     )
+    futile = (
+        status == "NOT_DECIDED"
+        and answer is None
+        and stop_reason == FUTILITY_STOP
+        and _futility_end_matches_plan(raw, result, accepted, len(units))
+    )
     partial = result.get("partial")
-    if not (decided or exhausted) or (partial is not None and partial is not False):
+    if not (decided or exhausted or futile) or (partial is not None and partial is not False):
         problems.append("terminal_result")
     return _downgrade_result_identity(receipt, *problems) if problems else receipt
 

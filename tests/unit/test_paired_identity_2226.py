@@ -895,8 +895,10 @@ def test_s3_export_entry_plan_units_and_legacy_unknown() -> None:
     assert entry["legacy_identity"] is True
 
 
-def _fully_bound_played(arm: str = "base", seed: int = 1, seat: int = 0) -> dict[str, object]:
-    played = _played(arm, seed, seat, winners=[1])
+def _fully_bound_played(
+    arm: str = "base", seed: int = 1, seat: int = 0, winner: int = 1
+) -> dict[str, object]:
+    played = _played(arm, seed, seat, winners=[winner])
     exposure = played["exposure"]  # type: ignore[assignment]
     exposure["game_id"] = f"paired-x-{arm}-s{seed}-t{seat}"  # type: ignore[index]
     exposure["bridge_qualification_state"] = "ALIGNED_WITH_SEALED_EPOCH"  # type: ignore[index]
@@ -1570,3 +1572,79 @@ def test_stored_reused_baseline_requires_matching_origin(tmp_path: Path) -> None
         source[field] = original
     del final["baseline_reuse"]
     assert job.to_dict(live=False)["identity_acceptance"]["status"] == "UNKNOWN"
+
+
+def test_a_futility_stop_keeps_its_identity_only_as_the_plan_allows(tmp_path: Path) -> None:
+    """#2490: a planned early end is a terminal result; a claimed one without its rule is not."""
+    from commander_lab.studio.look_design import exact_design
+
+    design = exact_design(5.0)
+    job = _qualification_job(tmp_path)
+    budget, every, seeds = 400, 40, list(range(1, 401))
+
+    def play(arm: str, seed: int, seat: int) -> dict[str, object]:
+        # every tenth pair differs, once for each side in turn: an even matchup
+        wins = {"base": seed % 20 == 0, "variant": seed % 20 == 10}[arm]
+        return _fully_bound_played(arm, seed, seat, winner=0 if wins else 1)
+
+    units = paired_comparison.ordered_plan_units(seeds, [0], budget)
+    final = paired_comparison.run_comparison_series(
+        base_deck_id=BASE,
+        variant_deck_id=VARIANT,
+        seeds=seeds,
+        tested_seats=[0],
+        budget_pairs=budget,
+        look_every_pairs=every,
+        opponent_ids=OPPONENTS,
+        play=play,  # type: ignore[arg-type]
+        series_id=job.series_id,
+        expected_game_keys=job._expected_game_key_fn,
+        look_design=design,
+        **job._shared_expected_kwargs(),  # type: ignore[arg-type]
+    )
+    assert final["stop_reason"] == "FUTILITY"
+    played = final["pairs_played"]
+    assert every <= played < budget and played % every == 0
+    plan = {
+        **job.seed_plan,
+        "first_seed": 1,
+        "last_seed": budget,
+        "seeds_planned": budget,
+        "look_design": design.to_dict(),
+    }
+    saved: dict[str, object] = {
+        "series_id": job.series_id,
+        "base_ref": job.base_ref,
+        "variant_ref": job.variant_ref,
+        "opponent_ids": job.opponent_ids,
+        "base_deck_id": BASE,
+        "variant_deck_id": VARIANT,
+        "budget_pairs": budget,
+        "look_every_pairs": every,
+        "tested_seats": [0],
+        "status": "completed",
+        "result": final,
+        "identity_plan": {**job.identity_plan, "plan_units": [list(unit) for unit in units]},
+        "opponent_deck_ids": OPPONENTS,
+        "seed_plan": plan,
+    }
+
+    def read(**change: object) -> dict[str, object]:
+        return paired_comparison.read_stored_series_identity_acceptance(
+            {**saved, **change}, counts_as_result=True
+        )
+
+    accepted = read()
+    assert accepted["status"] == "VERIFIED", accepted.get("missing")
+    assert accepted["eligible_for_qualified_acceptance"] is True
+    recorded = final["look_design"]  # type: ignore[typeddict-item]
+    for change in (
+        {"seed_plan": {k: v for k, v in plan.items() if k != "look_design"}},  # an old series
+        {"seed_plan": {**plan, "look_design": {"id": "obf_exact_v1", "futility": None}}},
+        {"look_every_pairs": every + 1},  # not one of its looks
+        {"result": {**final, "look_design": {**recorded, "futility_power": 0.5}}},
+        {"result": {**final, "look_design": None}},
+    ):
+        refused = read(**change)
+        assert refused["status"] == "UNKNOWN" and "terminal_result" in refused["missing"]  # type: ignore[operator]
+        assert refused["eligible_for_qualified_acceptance"] is False
