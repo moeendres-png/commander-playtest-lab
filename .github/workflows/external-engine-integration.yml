@@ -105,6 +105,12 @@ jobs:
           distribution: temurin
           java-version: "17"
           cache: maven
+          # Own cache key: the cache saved under the default key lacks the bridge's plugins, so a run
+          # needs Maven Central and fails when it answers HTTP 429. The bridge pom alone would be
+          # the key of the H4 workflow, whose cache must hold the engine's build plugins too.
+          cache-dependency-path: |
+            engine-bridge/pom.xml
+            .github/actions/pinned-xmage-engine/action.yml
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
@@ -139,6 +145,11 @@ jobs:
         # (and H4), so it is not executed here a third time.
         working-directory: engine-bridge
         shell: bash
+        env:
+          # Maven gives up on HTTP 429 after 30 s; this waits up to 6 min per file.
+          MAVEN_OPTS: >-
+            -Daether.connector.http.retryHandler.count=8
+            -Daether.connector.http.retryHandler.interval=10000
         run: |
           set -o pipefail
           mkdir -p ../artifacts/external-engine
