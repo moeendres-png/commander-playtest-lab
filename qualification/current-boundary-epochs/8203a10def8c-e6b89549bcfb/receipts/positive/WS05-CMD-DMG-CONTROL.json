@@ -1,0 +1,82 @@
+{
+  "assertion_class": "BEHAVIOUR_OBSERVED",
+  "assertion_kind": "POSITIVE_BEHAVIOUR",
+  "candidate": "xmage",
+  "candidate_commit": "a1440b80827a9b14de743eba9e5537693a0ece15",
+  "construction_verdict": "EXACT",
+  "declared_substitution_source": null,
+  "execution_mode": "MIDGAME_LANE_PLACEMENT_OBLIGATION",
+  "fixture_id": "WS05-CMD-DMG-CONTROL",
+  "obligation_exercised": {
+    "obligation_digest": "deb4fa5f78913c161fc036af6db449d636851fde1f929d4f9e7378185370ff28",
+    "requested_state_digest": "f04417443daf96f0c3e92e244cbcc8cd9eb8fc14568c99b7ed19bee173b5d508",
+    "required_events": [
+      "commander_combat_damage:P2:2:cmd:P1-A",
+      "player_loses:P2"
+    ],
+    "terminal_checks": [
+      "P2 is at 38 life",
+      "the engine's declared attacks (and blocks, when requested) are exactly the record's combat_state"
+    ],
+    "terminal_postconditions": [
+      "Commander identity remains cmd:P1-A despite controller P3; P2 reaches 21 from that same commander and loses."
+    ]
+  },
+  "observed_assertion": {
+    "terminal_facts": {
+      "P2 is at 38 life": true,
+      "the engine's declared attacks (and blocks, when requested) are exactly the record's combat_state": true
+    },
+    "token_evidence": {
+      "commander_combat_damage:P2:2:cmd:P1-A": {
+        "binding": [
+          "exactly 1 DAMAGED_PLAYER event(s) with source_object=obj:isamaru-controlled, target_player=P2, amount=2, combat=True",
+          "every GAINED_CONTROL event with target_object=obj:isamaru-controlled, player_player=P3 precedes the first DAMAGED_PLAYER event with source_object=obj:isamaru-controlled",
+          "the engine's commander combat damage from P1's Isamaru, Hound of Konda to P2 is 21"
+        ],
+        "parts": [
+          {
+            "binding": "exactly 1 DAMAGED_PLAYER event(s) with source_object=obj:isamaru-controlled, target_player=P2, amount=2, combat=True",
+            "events": [
+              13
+            ]
+          },
+          {
+            "binding": "every GAINED_CONTROL event with target_object=obj:isamaru-controlled, player_player=P3 precedes the first DAMAGED_PLAYER event with source_object=obj:isamaru-controlled",
+            "observation": "engine terminal observation"
+          },
+          {
+            "binding": "the engine's commander combat damage from P1's Isamaru, Hound of Konda to P2 is 21",
+            "observation": "engine terminal observation"
+          }
+        ]
+      },
+      "player_loses:P2": {
+        "binding": [
+          "exactly 1 LOST event(s) with player_player=P2",
+          "every DAMAGED_PLAYER event with source_object=obj:isamaru-controlled, target_player=P2, amount=2, combat=True precedes the first LOST event with player_player=P2"
+        ],
+        "parts": [
+          {
+            "binding": "exactly 1 LOST event(s) with player_player=P2",
+            "events": [
+              14
+            ]
+          },
+          {
+            "binding": "every DAMAGED_PLAYER event with source_object=obj:isamaru-controlled, target_player=P2, amount=2, combat=True precedes the first LOST event with player_player=P2",
+            "observation": "engine terminal observation"
+          }
+        ]
+      }
+    },
+    "typed_refusals": []
+  },
+  "outcome": "PASS",
+  "receipt_digest": "7b1bca27e697e55e09e323bf55d8442ba75dc243e6142a8424563e727e48c12e",
+  "runner_digest": "01a2498e5c11d03274cf9cc49d248a6ec3df676a8d6936a557bf645bab00b37a",
+  "runtime_receipt_digest": "db16e8f4ae041e59bcc45ebce928aa2390e0db873a37be0b40ada4a974813021",
+  "schema_version": "commander-lab.positive-fixture-receipt/1.0.0",
+  "test_identity": "midgame-lane:placement-obligation#WS05-CMD-DMG-CONTROL",
+  "variance_source": null
+}
