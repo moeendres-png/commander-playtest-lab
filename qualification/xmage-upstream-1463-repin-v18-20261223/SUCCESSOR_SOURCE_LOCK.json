@@ -2,8 +2,8 @@
   "schema_version": "commander-lab.xmage-successor-source-lock/1.0.0",
   "workstream": "xmage-upstream-1463-repin-v18-20261223",
   "classification": "SUCCESSOR_LIVE_PIN_EPOCH",
-  "status": "PIN_MOVED_LAB_EVIDENCE_PENDING",
-  "status_note": "the pin is the head of the fork branch claude/project-thread-ufc1x3 (moeendres-png/mage, Mage PR #84) and, since 2026-12-23, of the candidate line claude/xmage-mp-candidate-20260929, which was fast-forwarded to it. GitHub Actions is disabled on the fork, so the native run is LOCAL_OBSERVED only. The Lab bridge suite is bound under lab_runtime_qualification once the conformance run of the repin pull request has passed. The current boundary of this pin is not qualified yet, see current_boundary.",
+  "status": "EVIDENCE_BOUND",
+  "status_note": "the pin is the head of the fork branch claude/project-thread-ufc1x3 (moeendres-png/mage, Mage PR #84) and, since 2026-12-23, of the candidate line claude/xmage-mp-candidate-20260929, which was fast-forwarded to it. GitHub Actions is disabled on the fork, so the native run is LOCAL_OBSERVED only. The Lab bridge suite is bound to the XMage Full Game Conformance run of the merged repin head 31c20c81 (Lab #2529, merged as 3a9106f0); the lock was completed after that merge. The current boundary of this pin is not qualified yet, see current_boundary.",
   "not_a": [
     "PRODUCTION_PROVIDER_SELECTION",
     "ARCHITECTURE_FREEZE",
@@ -1173,12 +1173,26 @@
     }
   },
   "lab_runtime_qualification": {
-    "isolated_maven_repository": "pending: the durable runtime evidence will be the Actions run bound under bridge_suite",
-    "installed_artifacts_commit": null,
-    "installed_artifacts": {},
+    "isolated_maven_repository": "the durable runtime evidence is the Actions run bound under bridge_suite (XMage 3010ad6d28 restored from the Actions cache keyed by the exact commit; the job printed the sha256 of the installed jars)",
+    "installed_artifacts_commit": "3010ad6d28bd0449e2c07eac9e53bec8a77dbf9f",
+    "installed_artifacts": {
+      "org.mage:mage:1.4.63": "sha256 c300c4676c8c2f70f43e4220d155f394a666c0d62741680ba9beef462b89930b",
+      "org.mage:mage-sets:1.4.63": "sha256 73bc0930818d7598bab3a248b722b968d2d2057f78f0e1eedd5140ac0e4b1c4b"
+    },
     "bridge_suite": {
-      "command": "XMage Full Game Conformance pull_request run of the repin branch (XMAGE_COMMIT=3010ad6d28bd0449e2c07eac9e53bec8a77dbf9f): engine-bridge mvn verify against XMage built from exact 3010ad6d28",
-      "status": "PENDING"
+      "command": "XMage Full Game Conformance pull_request run on the repin branch head 31c20c818537de464eaef91e8d4718207d9448b2 (XMAGE_COMMIT=3010ad6d28bd0449e2c07eac9e53bec8a77dbf9f, checked in the job): engine-bridge mvn verify against XMage 3010ad6d28, restored from the cache keyed by the exact commit",
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "status": "COMPLETE",
+      "actions_run": 51336933982,
+      "job": 158598299225,
+      "artifact": {
+        "id": 17663284426,
+        "zip_sha256": "4fc4f4553f41969816db7a95ede766f4608a7aa2d096aba4ad8ed4abe5536a7f"
+      },
+      "tests_run": 1281,
+      "skipped_is": "superseded START-2 v1.0.5 provenance test (XmageFullGameStart2ExecutionTest)"
     },
     "engine_identity": "XmageProvider.ENGINE_COMMIT == new_live_pin.commit and ENGINE_VERSION == 1.4.63; XmageCandidateEngineFingerprintTest and XmageMirroredEngineMethodPinTest are moved to this pin"
   },
@@ -1191,6 +1205,6 @@
   },
   "current_boundary": {
     "status": "REQUALIFICATION_REQUIRED",
-    "how": "Repin-time record; the status field keeps the value the repin was merged with. Sealed epoch of the v17 pin: qualification/current-boundary-epochs/45231445e357-230cd20b8757 (PB-03 run 50986142328 on main 45231445, FULL107 107/107, AF00-AF11 PASS; AF11 under qualification/af11-xmage-only-topology-20261222-v17/). The next steps are PB-03 on the Lab main merge commit of this repin, the AF11 adjudication for 3010ad6d28 and the seals."
+    "how": "Repin-time record; the status field keeps the value the repin was merged with. Sealed epoch of the v17 pin: qualification/current-boundary-epochs/45231445e357-230cd20b8757 (PB-03 run 50986142328 on main 45231445, FULL107 107/107, AF00-AF11 PASS; AF11 under qualification/af11-xmage-only-topology-20261222-v17/). The next steps are PB-03 on the Lab main merge commit of this repin, the AF11 adjudication for 3010ad6d28 and the seals. PB-03 on the repin head 31c20c81 (run 51336933851) reported FULL107 106 PASS and 1 UNKNOWN (NEGATIVE_PARENT_CLASS_FALLBACK), AF06, AF07 and AF11 UNKNOWN: Syphon Mind asks its discard on XMage's target frame since 1.4.63, and the Lab executor matched the record's choose_object by the frame name only. CARD_20 (Syphon Mind) and CARD_12 (Dig Through Time: delve now asks for several cards per activation) earned no campaign credit: the first for this reason, the second because the executor expected one card per activation."
   }
 }
