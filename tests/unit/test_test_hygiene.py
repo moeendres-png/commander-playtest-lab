@@ -187,6 +187,9 @@ def test_assert_call_fast_paths_and_fallback_shapes() -> None:
         def test_subscript_raises():
             get_checker()[0].raises(ValueError)
 
+        def test_positive_fallback_raises():
+            (a or raises)(ValueError)
+
         def test_call_result_not_an_assert():
             make_checker()()
         """
