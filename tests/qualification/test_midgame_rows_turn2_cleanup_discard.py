@@ -1410,3 +1410,141 @@ def test_a_payment_step_pays_only_from_its_own_placed_sources() -> None:
     assert mr._declared_payment_sources(step, {"obj:a": "n-a", "obj:b": "n-b"}) == ["n-a", "n-b"]
     with pytest.raises(mr.ml.MidgameLaneError, match="were not placed"):
         mr._declared_payment_sources(step, {"obj:a": "n-a"})
+
+
+def _delve_record() -> dict[str, Any]:
+    """The turn-2 record with a scripted cast that taps one land and delves two cards."""
+    record = _turn2_record()
+    cast = {
+        "actor": "P2",
+        "decision_family": "priority",
+        "selection": {
+            **_FAIL_CLOSED,
+            "selector_kind": "semantic_action",
+            "semantic_value": {
+                "action": "cast",
+                "object": "obj:dig",
+                "delve_objects": ["obj:gy-0", "obj:gy-1"],
+            },
+        },
+    }
+    payment = {
+        "actor": "P2",
+        "decision_family": "mana_payment",
+        "selection": {
+            **_FAIL_CLOSED,
+            "selector_kind": "mana_payment",
+            "semantic_value": {"sources": ["obj:island"], "mana": ["U"]},
+        },
+    }
+    record["decision_script"][-1:-1] = [cast, payment]
+    return record
+
+
+_DELVE_PLACED = {
+    "placed_objects": {
+        "obj:dig": "n-dig",
+        "obj:island": "n-island",
+        "obj:gy-0": "n-gy-0",
+        "obj:gy-1": "n-gy-1",
+    }
+}
+
+
+def _p2_frame(
+    decision_class: str, *offers: dict[str, Any]
+) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    decision = {
+        "decision_id": f"d-{decision_class}-{offers[0]['action_id']}",
+        "decision_class": decision_class,
+        "actor_id": "actor-1",
+        "seat": 1,
+        "legal_options": [{"option_id": offers[0]["action_id"], "option_type": "x"}],
+    }
+    return decision, _legal("actor-1", list(offers)), TURN2_MAIN
+
+
+def _p2_offer(option_id: str, label: str, option_type: str, **engine: Any) -> dict[str, Any]:
+    return {
+        "action_id": option_id,
+        "action_type": option_type,
+        "metadata": {
+            "option_id": option_id,
+            "option_type": option_type,
+            "label": label,
+            "seat": 1,
+            "xmage_option_metadata": engine,
+        },
+    }
+
+
+def _delve_frames() -> dict[str, tuple[dict[str, Any], dict[str, Any], dict[str, Any]]]:
+    def card(index: int) -> dict[str, Any]:
+        offer = _p2_offer(
+            f"gy-{index}", "Mountain", "choice", object_id=f"n-gy-{index}", zone="graveyard"
+        )
+        offer["metadata"]["source_object"] = {"ability_type": "special_mana_payment"}
+        return offer
+
+    delve = _p2_offer("delve", "Dig — Exile up to two cards: Delve", "special")
+    return {
+        "cast": _p2_frame(
+            "priority",
+            _p2_offer("cast", "Dig", "ability", ability_type="spell", source_object_id="n-dig"),
+        ),
+        "tap": _p2_frame(
+            "mana_payment",
+            _p2_offer("tap", "Island", "mana_ability", source_object_id="n-island"),
+            delve,
+        ),
+        "spend": _p2_frame(
+            "mana_payment", _p2_offer("spend", "Spend blue mana from pool", "mana_pool"), delve
+        ),
+        "delve": _p2_frame("mana_payment", delve),
+        "both": _p2_frame("choose_object", card(0), card(1)),
+        "second": _p2_frame("choose_object", card(1)),
+        "priority": _checkpoint_frame(TURN2_MAIN),
+    }
+
+
+def _run_delve(*names: str) -> tuple[mr.RowExecution, list[str]]:
+    frames = _delve_frames()
+    client = _SequencedClient(
+        [
+            *_precheckpoint_history_frames(),
+            _cleanup_frame(
+                [
+                    _card_offer("Mountain", "n-mtn-b", "opt-b"),
+                    _card_offer("Mountain", "n-mtn-a", "opt-a"),
+                ],
+                observation=TURN1_CLEANUP,
+            ),
+            *(frames[name] for name in names),
+            _omission_frame(TURN2_MAIN),
+        ]
+    )
+    execution = mr.execute_row(client, _delve_record(), _DELVE_PLACED, mr.ROWS[PARENT_CLASS])
+    answers = [str(item["proposal"]["legal_action_id"]) for item in client.proposals]
+    return execution, [answer for answer in answers if not answer.startswith("opt-")]
+
+
+@pytest.mark.parametrize(
+    "between", [(), ("delve",)], ids=["one activation", "one activation per card"]
+)
+def test_delve_exiles_every_named_card_in_one_or_several_activations(
+    between: tuple[str, ...],
+) -> None:
+    """XMage 1.4.63 asks for all delved cards of one activation; older pins asked for one."""
+    execution, answers = _run_delve(
+        "cast", "tap", "spend", "delve", "both", *between, "second", "priority"
+    )
+    assert answers == ["cast", "tap", "spend", "delve", "gy-0", *between, "gy-1"]
+    assert "delve" not in execution.detail
+    assert "the engine spent" not in execution.detail
+
+
+def test_red_control_a_delve_choice_that_ends_with_cards_owed_fails_closed() -> None:
+    execution, answers = _run_delve("cast", "tap", "spend", "delve", "both", "priority")
+    assert answers[-1] == "gy-0"
+    assert not execution.verified
+    assert "delve was activated but the engine asked priority" in execution.detail
