@@ -29,9 +29,19 @@ def test_a_table_is_fixed_by_its_seed_and_the_second_game_swaps_all_seats() -> N
     tables = [duel.table_for(seed, DECKS) for seed in range(60)]
     assert tables == [duel.table_for(seed, list(reversed(DECKS))) for seed in range(60)]
     assert all(len(set(decks)) == 4 for decks, _ in tables)
-    assert {seats for _, seats in tables} == set(duel.SPLITS)
+    assert {seats for _, seats in tables} == set(duel.splits(4)) == {(1, 2), (1, 3), (1, 4)}
     for _, seats in tables:
         assert sorted((*seats, *duel.swapped(seats))) == [1, 2, 3, 4]
+
+
+@pytest.mark.parametrize(("seats", "ways"), [(2, 1), (6, 10), (8, 35)])
+def test_larger_and_smaller_tables_are_split_in_half_too(seats: int, ways: int) -> None:
+    assert len(set(duel.splits(seats))) == ways
+    for seed in range(20):
+        decks, taken = duel.table_for(seed, DECKS, seats)
+        assert len(set(decks)) == seats
+        assert len(taken) == seats // 2
+        assert sorted((*taken, *duel.swapped(taken))) == list(range(1, seats + 1))
 
 
 def test_equal_pilots_score_exactly_half_whatever_seat_wins() -> None:
@@ -72,7 +82,7 @@ class _Fake:
         self.name = name
         self.asked: list[str] = []
 
-    def ask(self, message: dict[str, Any]) -> dict[str, Any]:
+    def ask(self, message: dict[str, Any], bridge: Any = None) -> dict[str, Any]:
         self.asked.append(message["kind"])
         return {"answer": {"by": self.name}}
 
