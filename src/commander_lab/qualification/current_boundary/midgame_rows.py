@@ -5094,6 +5094,9 @@ def execute_row(
                 declaring = False
                 position += 1
                 step = script[position] if position < len(script) else None
+            if decision_class == "mana_payment":
+                # Back on the payment frame: cards still owed need a new delve activation.
+                delving = False
             if paying and decision_class != "mana_payment" and not delving:
                 # The scripted payment is complete: the engine spent exactly
                 # the record's declared mana, color for color. A delve card
@@ -5324,7 +5327,8 @@ def execute_row(
             ):
                 # The record's cast names the graveyard cards it delves. XMage
                 # offers delve as its own special action on the payment frame,
-                # then asks for one graveyard card per activation. The declared
+                # then asks for the graveyard cards: several per activation
+                # since 1.4.63, one frame per card on this lane. The declared
                 # mana sources pay first: once delve has been activated, XMage
                 # no longer offers the other mana abilities on that payment.
                 delve_offer = _delve_offer(legal)
@@ -5348,7 +5352,7 @@ def execute_row(
                 frame.selected_option_ids = _single_option_id(action)
                 probe.submit_proposal(client, legal, action, f"{fixture_id}-{len(trace)}")
                 pending_delve = pending_delve[1:]
-                delving = False
+                delving = bool(pending_delve)
                 continue
             if decision_class == "mana_payment":
                 offer = _mana_offer(legal, payment_sources)
