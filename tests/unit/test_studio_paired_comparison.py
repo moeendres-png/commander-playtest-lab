@@ -856,6 +856,39 @@ def test_compare_decks_cli_validates_bounds_and_seats_before_loading_files(
     assert (tmp_path / "var.json").read_bytes() == variant_file
     assert execution[0]["slot_alignment"]["swapped_slots"] == 1  # type: ignore[index]
 
+    # #2492: closing the pool waits for games started ahead; the result is out before that.
+    out = tmp_path / "result.json"
+    at_close: list[tuple[bool, str]] = []
+
+    class _HangingPool:
+        def summary(self) -> None:
+            return None
+
+        def close(self) -> None:
+            at_close.append((out.exists(), capsys.readouterr().out))
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr(
+        paired_comparison,
+        "recorded_game_player",
+        lambda *_a, **_k: paired_comparison.WindowPlayer(
+            lambda arm, seed, seat: {"exposure": None, "failure_class": None},
+            [_HangingPool()],  # type: ignore[list-item]
+        ),
+    )
+    decks = {name: str(tmp_path / f"{name}.json") for name in ("base", "var", "o1", "o2", "o3")}
+    capsys.readouterr()  # drop the output of the runs above
+    with pytest.raises(KeyboardInterrupt):
+        studio_cli.main(
+            [
+                *("--data", str(tmp_path / "hang"), "compare-decks"),
+                *("--base-deck", decks["base"], "--variant-deck", decks["var"]),
+                *("--opponent", decks["o1"], "--opponent", decks["o2"], "--opponent", decks["o3"]),
+                *("--pairs", "8", "--out", str(out)),
+            ]
+        )
+    assert len(at_close) == 1 and at_close[0][0] and BASE in at_close[0][1]
+
 
 def test_arm_index_uses_lowest_seat_when_deck_is_seated_twice(tmp_path: Path) -> None:
     path = _write_log(
@@ -2625,16 +2658,26 @@ def test_measured_spread_band_keeps_conservative_plan_and_reports_per_table_size
     assert band4["data_class"] == "SIMULATED_RESULT"
     assert band4["tier_list_weight"] == 0
     assert band4["is_planning_band_only"] is True
-    assert band4["sd_pair_min"] == 0.329 and band4["sd_pair_max"] == 0.6048
+    assert band4["sd_pair_min"] == 0.2245 and band4["sd_pair_max"] == 0.6048
     samples4 = band4["samples"]
-    assert isinstance(samples4, list) and len(samples4) == 3
-    assert [s["n_of_N"] for s in samples4] == ["37/40", "80/80", "20/20"]
-    assert [s["clusters"] for s in samples4] == [None, 20, 5]
-    assert [s["deff"] for s in samples4] == [1.0, 1.217, 0.478]
+    assert isinstance(samples4, list) and len(samples4) == 6
+    assert [s["n_of_N"] for s in samples4] == [
+        "37/40",
+        "80/80",
+        "20/20",
+        "100/100",
+        "180/200",
+        "100/100",
+    ]
+    assert [s["clusters"] for s in samples4] == [None, 20, 5, 25, 45, 25]
+    assert [s["deff"] for s in samples4] == [1.0, 1.217, 0.478, 1.025, 0.992, 0.997]
     exp4 = [
         expected_sample_stats(40, 4, 0.329, 1.0),
         expected_sample_stats(40, 4, 0.4437, 1.217),
         expected_sample_stats(40, 4, 0.6048, 0.478),
+        expected_sample_stats(40, 4, 0.2245, 1.025),
+        expected_sample_stats(40, 4, 0.3069, 0.992),
+        expected_sample_stats(40, 4, 0.4794, 0.997),
     ]
     assert [s["detectable_pp"] for s in samples4] == [d for d, _ in exp4]
     assert [s["pairs_needed"] for s in samples4] == [n for _, n in exp4]
@@ -2724,10 +2767,15 @@ def test_paired_js_renders_measured_spread_band_as_fourth_line() -> None:
     line4 = out["four"][3]
     assert "SIMULATED_RESULT" in line4
     assert "37/40" in line4 and "80/80" in line4 and "20/20" in line4
+    assert "100/100" in line4 and "180/200" in line4
     assert (
-        "ungeclustert" in line4 and "k = 20 Seed-Cluster" in line4 and "k = 5 Seed-Cluster" in line4
+        "ungeclustert" in line4
+        and "k = 20 Seed-Cluster" in line4
+        and "k = 5 Seed-Cluster" in line4
+        and "k = 25 Seed-Cluster" in line4
+        and "k = 45 Seed-Cluster" in line4
     )
-    assert "DEFF" in line4 and "0,3290\u20130,6048" in line4
+    assert "DEFF" in line4 and "0,2245\u20130,6048" in line4
     assert "kein Garantiewert, ersetzt nicht den konservativen Planungswert" in line4
     assert len(out["five"]) == 4 and "0,2000" in out["five"][3] and "25/25" in out["five"][3]
     assert len(out["seven"]) == 4

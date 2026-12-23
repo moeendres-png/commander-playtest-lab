@@ -259,6 +259,33 @@ MEASURED_PAIR_SPREAD_SAMPLES: dict[int, tuple[MeasuredSpreadSample, ...]] = {
             sd_pair=0.6048,
             deff=0.478,
         ),
+        MeasuredSpreadSample(
+            label="Chulane 1-Karten-Tausch (gleicher Plan)",
+            source="#2492 (Kommentar 7991002340)",
+            pairs=100,
+            planned=100,
+            clusters=25,
+            sd_pair=0.2245,
+            deff=1.025,
+        ),
+        MeasuredSpreadSample(
+            label="Chulane 3-Karten-Tausch (gleicher Plan)",
+            source="#2492 (docs/analysis-reports/chulane_series_2492_20261223)",
+            pairs=180,
+            planned=200,
+            clusters=45,
+            sd_pair=0.3069,
+            deff=0.992,
+        ),
+        MeasuredSpreadSample(
+            label="Chulane 9-Karten-Tausch (gleicher Plan)",
+            source="#2492 (Kommentar 7991002340)",
+            pairs=100,
+            planned=100,
+            clusters=25,
+            sd_pair=0.4794,
+            deff=0.997,
+        ),
     ),
     5: (
         MeasuredSpreadSample(
