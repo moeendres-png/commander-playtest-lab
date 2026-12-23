@@ -112,7 +112,6 @@ ROLE_GROUPS: dict[CardRole, set[str]] = {
         "Lofty Denial",
         "Louisoix's Sacrifice",
         "Negate",
-        "Silence",
         "Wash Away",
     },
     CardRole.PROTECTION: {

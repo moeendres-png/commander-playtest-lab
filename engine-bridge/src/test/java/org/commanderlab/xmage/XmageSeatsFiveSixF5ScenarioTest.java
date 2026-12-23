@@ -290,29 +290,21 @@ class XmageSeatsFiveSixF5ScenarioTest {
     }
 
     /**
-     * Known engine deviation (documentation test, not a rule claim of ours).
      * Two chained 21-damage pairs restored for the same state-based-action
-     * check: by CR 704.3 with 704.6c both damaged players should lose at once.
-     * The engine at the tested build lets only one of them lose:
-     * {@code GameCommanderImpl.checkStateBasedActions} walks the players one
-     * after another and skips the commanders of owners that are no longer in
-     * the game, so the commander of the player who just lost no longer counts
-     * (reviewer finding on #1750 from the bytecode, LOCAL_OBSERVED on the
-     * local 1.4.62 build; restored input, no live combat). XMage is the rules
-     * authority: the bridge mirrors it, the deviation is only reported, no
-     * fork change. This test stays green while the engine behaves so; when it
-     * fails, the deviation is gone and this test and F5-3's PARTIAL rating are
-     * to be revisited. The control row with two separate pairs shows both
-     * players losing.
+     * check: by CR 704.3 with 704.6c both damaged players lose at once, also
+     * when the commander that dealt the damage belongs to the other loser.
+     * Up to engine 1.4.62 only one of them lost (a documented deviation);
+     * since 1.4.63 the engine lets both lose. The last row is the control
+     * with two separate pairs. Restored input, no live combat.
      */
-    @ParameterizedTest(name = "known engine deviation, {0} players: {1} -> lost {2}, still in {3}")
+    @ParameterizedTest(name = "chained 21 pairs in one check, {0} players: {1} -> lost {2}")
     @CsvSource({
-            "6, P1>P6 P6>P5, P6, P5",
-            "5, P1>P5 P5>P4, P5, P4",
-            "6, P6>P5 P5>P1, P5, P1",
-            "6, P1>P2 P5>P4, P2 P4, -"})
-    void knownEngineDeviationChainedTwentyOnePairsInOneCheckEliminateOnlyOnePlayer(
-            int playerCount, String pairs, String lost, String stillIn) {
+            "6, P1>P6 P6>P5, P6 P5",
+            "5, P1>P5 P5>P4, P5 P4",
+            "6, P6>P5 P5>P1, P5 P1",
+            "6, P1>P2 P5>P4, P2 P4"})
+    void chainedTwentyOnePairsInOneCheckEliminateBothPlayers(
+            int playerCount, String pairs, String lost) {
         String tag = "f5-3-chained-" + playerCount + "p-" + pairs.replaceAll("[^A-Za-z0-9]", "");
         List<XmageNativeStateRestoration.RequestedCommanderDamage> damage = new ArrayList<>();
         for (String pair : pairs.split(" ")) {
@@ -321,17 +313,13 @@ class XmageSeatsFiveSixF5ScenarioTest {
                     "cmd:" + ends[0] + "-A", ends[1], 21));
         }
         XmageFullGameSession session = arriveWithCommanderDamage(tag, playerCount, damage);
-        Map<String, Player> seats = session.restorationSeats();
         Set<String> lostSet = Set.of(lost.split(" "));
-        for (Map.Entry<String, Player> seat : seats.entrySet()) {
+        for (Map.Entry<String, Player> seat : session.restorationSeats().entrySet()) {
             Player player = seat.getValue();
             if (lostSet.contains(seat.getKey())) {
                 assertTrue(player.hasLost() || player.hasLeft(), seat.getKey() + " lost");
             } else {
-                assertFalse(player.hasLost(), seat.getKey() + " is still in the game"
-                        + (seat.getKey().equals(stillIn)
-                                ? " (known deviation: CR 704.3/704.6c would make it lose too)"
-                                : ""));
+                assertFalse(player.hasLost(), seat.getKey() + " is still in the game");
             }
         }
     }

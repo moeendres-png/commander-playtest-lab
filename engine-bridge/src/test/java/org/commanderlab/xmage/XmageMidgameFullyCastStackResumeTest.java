@@ -819,7 +819,7 @@ class XmageMidgameFullyCastStackResumeTest {
         for (int passes = 0; passes < 12; passes++) {
             JsonObject next = pendingDecision(lane);
             assertNotNull(next, "the resolving spell must ask its discard decision");
-            if ("choose_object".equals(next.get("decision_class").getAsString())) {
+            if ("target".equals(next.get("decision_class").getAsString())) {
                 discard = next;
                 break;
             }
@@ -828,7 +828,8 @@ class XmageMidgameFullyCastStackResumeTest {
             submit(lane, next, option(next, "pass_priority"));
         }
         assertNotNull(discard, "the resolving spell must ask its discard decision");
-        assertEquals("choose_object", discard.get("decision_class").getAsString());
+        assertEquals("target", discard.get("decision_class").getAsString());
+        assertEquals("discard", discard.getAsJsonObject("context").get("outcome").getAsString());
         String discardId = discard.get("decision_id").getAsString();
 
         // No handler answers it: the same decision is still the pending one.

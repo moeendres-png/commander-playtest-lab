@@ -237,7 +237,9 @@ def test_diff_reports_paid_cast_fixes_and_counts_an_additionally_changed_pilot(
     # declined unfunded Chandra casts, the two round-5 ramp casts the pilot now takes first
     # (the ramp bonus counts game rounds, not the engine's per-player turn counter), the
     # one block the #2052 urgent rule no longer spends on a chump a cheaper creature can
-    # take, and the one forced graveyard exile #2053 now answers with the cheaper card.
+    # take, and the one forced graveyard exile #2053 now answers with the cheaper card,
+    # the two answers that rest on a card XMage spells without its accents (#2487), and the
+    # Relic of Sauron the pilot no longer taps for cards in its own upkeep (#2487).
     # Every other stateless answer must stay identical.
     changed_rows = [
         (row, outcome)
@@ -245,7 +247,7 @@ def test_diff_reports_paid_cast_fixes_and_counts_an_additionally_changed_pilot(
         if row["stateless"]
         and corpus_tool.answer_key(outcome["answer"]) != corpus_tool.answer_key(row["answer"])
     ]
-    assert len(changed_rows) == 6
+    assert len(changed_rows) == 9
 
     def chosen(row: dict[str, Any], answer: dict[str, Any]) -> dict[str, Any]:
         options = row["request"]["legal_options"]
@@ -269,6 +271,11 @@ def test_diff_reports_paid_cast_fixes_and_counts_an_additionally_changed_pilot(
             "Naktamun Lorespinner \u2014 Cast Naktamun Lorespinner",
             "Seize the Spoils \u2014 Cast Seize the Spoils",
         ),
+        (
+            # Only the seat's own trigger was on the stack: the mana waits for the main phase.
+            "Relic of Sauron \u2014 {3}, {T}: Draw two cards, then discard a card.",
+            "Pass priority",
+        ),
         ("Swamp \u2014 Play Swamp", "Relic of Sauron \u2014 Cast Relic of Sauron"),
     ]
 
@@ -290,7 +297,18 @@ def test_diff_reports_paid_cast_fixes_and_counts_an_additionally_changed_pilot(
         # gives up the cheaper Swords to Plowshares (mana value 1).
         assert "Boros Charm" in chosen(row, row["answer"])["label"]
         assert "Swords to Plowshares" in chosen(row, outcome["answer"])["label"]
-    assert "changed in total: 6 of" in quiet, quiet
+
+    accent_rows = [(r, o) for r, o in changed_rows if "Troll of Khazad-dum" in str(r["request"])]
+    # #2487: with its facts known, the 6/5 Troll of Khazad-d\u00fbm comes back over Hostage Taker.
+    assert (
+        "Hostage Taker",
+        "Troll of Khazad-dum",
+    ) in {
+        (chosen(row, row["answer"])["label"], chosen(row, outcome["answer"])["label"])
+        for row, outcome in accent_rows
+        if row["class"] == "choose_object"
+    }
+    assert "changed in total: 9 of" in quiet, quiet
 
     _break_priority_answers(monkeypatch, legal=True)
     assert corpus_tool.diff(args) == 0
@@ -298,7 +316,7 @@ def test_diff_reports_paid_cast_fixes_and_counts_an_additionally_changed_pilot(
     priority_line = next(line for line in loud.splitlines() if line.strip().startswith("priority"))
     changed = int(priority_line.split()[1])
     assert changed > 0, loud
-    assert "changed in total: 6 of" not in loud
+    assert "changed in total: 9 of" not in loud
 
 
 def test_a_full_dump_is_replayed_with_one_policy_per_seed(

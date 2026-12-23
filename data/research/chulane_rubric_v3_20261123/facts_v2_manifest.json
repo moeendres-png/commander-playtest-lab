@@ -7682,7 +7682,7 @@
  "facts_version": "facts-2",
  "inputs_sha256": {
   "data/cards/pilot_card_knowledge.json": "0619e43ada057cc1ed2032c2341f5e933d43f93b1373beed4ff3581e39e1af54",
-  "data/cards/xmage_card_facts.json": "a964649420c6e36c21cb7aaef32667040bfce2455078bfb9680de62ceeee9e02",
+  "data/cards/xmage_card_facts.json": "2d6ac56684a315e515772800658f6a029c9f9e2be20466c39d1c7d5c85d55f14",
   "data/research/chulane_rubric_v2_20261118/GUIDE_v2.md": "1905fb4e670181d5a1011a51b54ce299b1e050ed9da0ffe57b33509670290ab5",
   "data/research/chulane_rubric_v2_20261118/data/facts.jsonl": "47557ee77d3cbadbf84745dde3b70d00434db09a37410202a7817d8a72d05a16",
   "data/research/chulane_rubric_v2_20261118/data/patterns.jsonl": "c8d7eb41f6817a4a8635ea10d0d44ed414d050069ba0e6bfd7aab69f7b138538",

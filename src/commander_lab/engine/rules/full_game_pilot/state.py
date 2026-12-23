@@ -26,11 +26,10 @@ from ..full_game_pilot_targets import (
     target_side,
 )
 from ..full_game_pilot_views import (
-    _active_priority_threat,
-    _alive,
     board_summary,
     boardwipe_risk,
     card_view_fields,
+    clear_leader,
     creature_power,
     entry_value,
     hand_role_counts,
@@ -38,6 +37,7 @@ from ..full_game_pilot_views import (
     priority_view_fields,
     resolve_player,
     stack_pressure,
+    table_threats,
 )
 from .common import (
     FullGameProtocolError,
@@ -463,31 +463,9 @@ class _PolicyState:
         exposure = expected_opponents
         if len(lost_opponent_ids | standing_ids) <= expected_opponents:
             exposure -= len(lost_opponent_ids - standing_ids)
-        # Mirrors table_threats()/archenemy() from full_game_pilot_views without modifying that
-        # module in this PR, reusing the living-opponent threats already computed above.
-        threat_table: dict[str, float] = {}
-        for raw in players:
-            if not isinstance(raw, dict):
-                continue
-            in_table = _active_priority_threat(raw, state) if priority_projection else _alive(raw)
-            if not in_table:
-                continue
-            pid = str(raw.get("player_id", ""))
-            raw_key = id(raw)
-            threat_table[pid] = (
-                computed_threats[raw_key]
-                if raw_key in computed_threats
-                else player_threat(raw, state, priority_projection=priority_projection)
-            )
-        ranked_threats = sorted(threat_table.items(), key=lambda item: item[1], reverse=True)
-        if (
-            not ranked_threats
-            or ranked_threats[0][1] < 4.0
-            or (len(ranked_threats) > 1 and ranked_threats[0][1] < ranked_threats[1][1] * 1.25)
-        ):
-            archenemy_id: str | None = None
-        else:
-            archenemy_id = ranked_threats[0][0]
+        archenemy_id = clear_leader(
+            table_threats(state, priority_projection=priority_projection, known=computed_threats)
+        )
         battlefield = actor.get("battlefield")
         battlefield_items = battlefield if isinstance(battlefield, list) else []
         hand = actor.get("hand")
