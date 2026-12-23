@@ -889,7 +889,7 @@ final class XmageFullGameSession {
         if (controller.terminalFailure() != null) {
             return alive ? "RUNNING" : "FAILED";
         }
-        if (controller.pendingDecision() != null) {
+        if (controller.hasPendingDecision()) {
             return "PARKED";
         }
         if (engineThread != null && !alive) {
@@ -1151,7 +1151,7 @@ final class XmageFullGameSession {
     }
 
     boolean isTerminal() {
-        return controller.terminalFailure() != null || controller.pendingDecision() == null
+        return controller.terminalFailure() != null || !controller.hasPendingDecision()
                 && engineThread != null && !engineThread.isAlive();
     }
 
@@ -1161,12 +1161,7 @@ final class XmageFullGameSession {
             if (controller.terminalFailure() != null || isEngineTerminal()) {
                 return;
             }
-            JsonObject pending = controller.pendingDecision();
-            if (pending == null) {
-                return;
-            }
-            String pendingDecisionId = pending.get("decision_id").getAsString();
-            if (!submittedDecisionId.equals(pendingDecisionId)) {
+            if (!controller.isPending(submittedDecisionId)) {
                 return;
             }
             if (System.nanoTime() >= deadlineNanos) {
@@ -1238,7 +1233,7 @@ final class XmageFullGameSession {
             }
             throw new XmageFullGameDecisionController.DecisionException(message);
         }
-        if (controller.pendingDecision() != null || !controller.terminalMarked()
+        if (controller.hasPendingDecision() || !controller.terminalMarked()
                 || engineThread == null) {
             return;
         }
