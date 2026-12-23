@@ -11,6 +11,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
+
 from tests.unit.test_full_game_pilot_mana_and_may import (
     _option,
     _policy,
@@ -131,3 +133,16 @@ def test_a_required_tap_is_not_ended_early() -> None:
     # "Tap an untapped creature you control" with a minimum keeps its choice.
     request = _crew_request([REX, SCRIBE, MADISON], have=2, minimum=1)
     assert len(_policy().decide(request)["selected_option_ids"]) == 1
+
+
+def test_a_started_payment_is_finished_although_the_creature_is_worth_more(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A creature scored below zero ended the payment one power short, and the game stopped.
+
+    Foreboding Steamboat's Crew 2 with two creatures of power 1 (duel seed 1765422330, #2487).
+    """
+    policy = _policy()
+    monkeypatch.setattr(policy, "_target_alignment", lambda *_args, **_kwargs: -100.0)
+    request = _crew_request([SARAH], have=1, powers={"sarah": 1})
+    assert policy.decide(request)["selected_option_ids"] == ["sarah"]
