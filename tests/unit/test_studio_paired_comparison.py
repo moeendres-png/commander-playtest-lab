@@ -877,6 +877,7 @@ def test_compare_decks_cli_validates_bounds_and_seats_before_loading_files(
         ),
     )
     decks = {name: str(tmp_path / f"{name}.json") for name in ("base", "var", "o1", "o2", "o3")}
+    capsys.readouterr()  # drop the output of the runs above
     with pytest.raises(KeyboardInterrupt):
         studio_cli.main(
             [
@@ -2769,8 +2770,13 @@ def test_paired_js_renders_measured_spread_band_as_fourth_line() -> None:
     line4 = out["four"][3]
     assert "SIMULATED_RESULT" in line4
     assert "37/40" in line4 and "80/80" in line4 and "20/20" in line4
+    assert "100/100" in line4 and "180/200" in line4
     assert (
-        "ungeclustert" in line4 and "k = 20 Seed-Cluster" in line4 and "k = 5 Seed-Cluster" in line4
+        "ungeclustert" in line4
+        and "k = 20 Seed-Cluster" in line4
+        and "k = 5 Seed-Cluster" in line4
+        and "k = 25 Seed-Cluster" in line4
+        and "k = 45 Seed-Cluster" in line4
     )
     assert "DEFF" in line4 and "0,2245\u20130,6048" in line4
     assert "kein Garantiewert, ersetzt nicht den konservativen Planungswert" in line4

@@ -260,8 +260,8 @@ MEASURED_PAIR_SPREAD_SAMPLES: dict[int, tuple[MeasuredSpreadSample, ...]] = {
             deff=0.478,
         ),
         MeasuredSpreadSample(
-            label="Chulane, 1 Karte getauscht",
-            source="#2492, 2026-12-23",
+            label="Chulane 1-Karten-Tausch (gleicher Plan)",
+            source="#2492 (Kommentar 7991002340)",
             pairs=100,
             planned=100,
             clusters=25,
@@ -269,8 +269,8 @@ MEASURED_PAIR_SPREAD_SAMPLES: dict[int, tuple[MeasuredSpreadSample, ...]] = {
             deff=1.025,
         ),
         MeasuredSpreadSample(
-            label="Chulane, 3 Karten getauscht",
-            source="#2492, 2026-12-23",
+            label="Chulane 3-Karten-Tausch (gleicher Plan)",
+            source="#2492 (docs/analysis-reports/chulane_series_2492_20261223)",
             pairs=180,
             planned=200,
             clusters=45,
@@ -278,8 +278,8 @@ MEASURED_PAIR_SPREAD_SAMPLES: dict[int, tuple[MeasuredSpreadSample, ...]] = {
             deff=0.992,
         ),
         MeasuredSpreadSample(
-            label="Chulane, 9 Karten getauscht",
-            source="#2492, 2026-12-23",
+            label="Chulane 9-Karten-Tausch (gleicher Plan)",
+            source="#2492 (Kommentar 7991002340)",
             pairs=100,
             planned=100,
             clusters=25,

@@ -208,12 +208,16 @@ def _make_store(tmp_path: Path) -> tuple[StudioStore, Path]:
 
 
 def _wait_job(manager: PairedSeriesManager, folder: Path, series_id: str) -> dict[str, object]:
-    for _ in range(100):
+    # The limit only catches a hung job. It was two seconds, and a job that writes some 160 files
+    # once missed that in CI; the last state in the message tells a slow job from a stuck one.
+    deadline = time.monotonic() + 60
+    data: dict[str, object] | None = None
+    while time.monotonic() < deadline:
         data = manager.get_series(folder, series_id)
         if data is not None and data.get("status") in {"completed", "failed", "cancelled"}:
             return data
         time.sleep(0.02)
-    raise AssertionError(f"paired job {series_id} did not finish in time")
+    raise AssertionError(f"paired job {series_id} still runs after 60 s: {data}")
 
 
 def _mock_exposure(
