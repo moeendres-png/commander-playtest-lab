@@ -94,6 +94,7 @@ def test_doctor_bridge_smoke_reports_plaintext_cp1252_stderr_on_failure(
                 "    else:",
                 "        resp = {'protocol_version': '2.0.0', 'request_id': rid, 'success': True, 'status': 'ok', 'payload': {'shutdown': 'graceful'}, 'errors': []}",
                 "        sys.stdout.write(json.dumps(resp) + '\\n'); sys.stdout.flush()",
+                "        if mtype == 'shutdown_engine': break",
             ]
         ),
         encoding="utf-8",
@@ -180,6 +181,7 @@ def test_json_line_bridge_client_survives_cp1252_stderr(tmp_path: Path) -> None:
                 "    req = json.loads(raw)",
                 "    sys.stdout.write(json.dumps({'protocol_version': req.get('protocol_version', '1.0'), 'request_id': req.get('request_id'), 'ok': True}) + '\\n')",
                 "    sys.stdout.flush()",
+                "    if req.get('message_type') == 'shutdown_engine' or req.get('method') == 'shutdown_engine': break",
             ]
         ),
         encoding="utf-8",

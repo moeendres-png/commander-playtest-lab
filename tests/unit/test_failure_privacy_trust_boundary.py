@@ -560,7 +560,7 @@ def test_transport_redacts_uppercase_private_bridge_output(tmp_path: Path, mode:
             "Honeycard Sentinel of Hidden Hands 7f3a", "PRIVATE_HAND_CANARY_7E4B"
         )
     )
-    client = _RawFullGameClient(command, request_timeout_seconds=20)
+    client = _RawFullGameClient(command, request_timeout_seconds=20, shutdown_grace_seconds=0.1)
     try:
         with pytest.raises(FullGameProtocolError) as caught:
             client.request("get_provider_version")
