@@ -294,12 +294,22 @@ def retain_catalog(facts: dict[str, object], path: Path, *, new_pin: bool = Fals
         raise ValueError("retained catalog has invalid cards")
     if new_pin:
         retained = prior.get("retained_lookup")
-        if not isinstance(retained, dict) or not set(retained.values()) <= set(previous):
+        if (
+            not isinstance(retained, dict)
+            or not all(isinstance(name, str) for name in retained.values())
+            or not set(retained.values()) <= set(previous)
+        ):
             raise ValueError("retained catalog has no lookup to carry to a new pin")
-        previous = {
-            name: cards.get(previous[name]["engine_name"], previous[name])
-            for name in sorted(set(retained.values()))
-        }
+        updated: dict[str, dict[str, object]] = {}
+        for name in sorted(set(retained.values())):
+            row = previous[name]
+            if not isinstance(row, dict):
+                raise ValueError("retained catalog contains an invalid fact")
+            engine_name = row.get("engine_name")
+            if not isinstance(engine_name, str):
+                raise ValueError("retained fact does not match a fresh unambiguous engine row")
+            updated[name] = cards.get(engine_name, row)
+        previous = updated
     alias_index = {engine_lookup_key(alias): target for alias, target in aliases.items()}
     normalized_names: dict[str, set[str]] = {}
     split_fronts: dict[str, set[str]] = {}

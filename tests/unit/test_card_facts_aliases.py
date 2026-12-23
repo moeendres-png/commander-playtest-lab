@@ -160,6 +160,17 @@ def test_retained_names_take_the_new_text_of_a_new_pin(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="does not match"):  # the engine card is gone
         mod.retain_catalog(mod.build_facts([_row("Plain")], None), path, new_pin=True)
 
+    for bad_row, match in (
+        ("not-a-dict", "invalid fact"),
+        ({"rules": ["Is tapped"]}, "does not match"),
+    ):
+        bad = dict(old)
+        bad["cards"] = {**old["cards"], "Élan": bad_row}
+        bad_path = tmp_path / "bad.json"
+        bad_path.write_text(json.dumps(bad), encoding="utf-8")
+        with pytest.raises(ValueError, match=match):
+            mod.retain_catalog(mod.build_facts(rows, None), bad_path, new_pin=True)
+
 
 def test_retention_preserves_prior_index_and_implicit_front_identity(tmp_path: Path) -> None:
     mod = _exporter()
