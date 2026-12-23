@@ -917,6 +917,8 @@ def test_non_self_spending_x_ability_keeps_full_mana_budget_bit_identical() -> N
     # Wrong-reason control: An X ability that does NOT tap or sacrifice its source
     # keeps its full budget unchanged and yields an identical announcement.
     state = _state(untapped_lands=4)
+    # The pilot buys a bonus until end of turn once blocks are known (#2487).
+    state["phase"], state["step"] = "combat", "declare_blockers"
     shaman = {
         "object_id": "creature-shaman",
         "name": "Elvish Shaman",
