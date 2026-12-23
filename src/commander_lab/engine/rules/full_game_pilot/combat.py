@@ -228,6 +228,12 @@ class _CombatDecisions(_ChoiceDecisions):
                 if single not in tried and single not in ladder:
                     ladder.append(single)
         if asks - 3 >= len(ladder):
+            # So far every blocker climbed the same ladder in step, so two alike creatures always
+            # declared the same block. That can never answer "must be blocked if able" on an
+            # attacker only one creature may block. From here on the blockers differ.
+            joint = self._joint_block_pick(seat, options, asks - 3 - len(ladder))
+            if joint is not None and min_selections <= len(joint) <= max_selections:
+                return self._remember_blocks(round_, blocker_id, options, joint, state)
             raise FullGameProtocolError(
                 "engine rejected every block declaration the pilot can make: "
                 f"seat={runtime.binding.seat} turn={state.get('turn_number')} "
@@ -235,6 +241,37 @@ class _CombatDecisions(_ChoiceDecisions):
                 code="BLOCK_DECLARATION_REJECTED",
             )
         return self._remember_blocks(round_, blocker_id, options, ladder[asks - 3], state)
+
+    def _joint_block_pick(
+        self, seat: int, options: list[dict[str, object]], step: int
+    ) -> list[str] | None:
+        """This blocker's part of the ``step``-th declaration in which the blockers differ.
+
+        Every blocker of the round computes the same list from the frames the engine asked:
+        first one creature blocks one attacker and all others stay out, for each such pair, then
+        the blockers spread over the attackers, shifted by one attacker at a time. Only offered
+        blocks are named and the engine still accepts or rejects each declaration. ``None`` when
+        the list is used up.
+        """
+        own_frame = self._block_frame_key(options)
+        frames = list(self._block_frame_asks[seat][1])
+        if len(frames) < 2:
+            return None  # a lone blocker has declared everything it can
+        pairs = [(frame, block) for frame in frames for block in frame]
+        widest = max(len(frame) for frame in frames)
+        if step < len(pairs):
+            frame, block = pairs[step]
+            wanted = block if frame == own_frame else None
+        elif widest > 1 and step - len(pairs) < widest:
+            place = frames.index(own_frame) + step - len(pairs)
+            wanted = own_frame[place % len(own_frame)]
+        else:
+            return None
+        return [
+            self._required_text(option, "option_id")
+            for option in options
+            if self._block_frame_key([option]) == (wanted,)
+        ]
 
     @staticmethod
     def _block_blocker_id(options: list[dict[str, object]]) -> str:
