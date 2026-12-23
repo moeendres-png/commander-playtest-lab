@@ -126,3 +126,46 @@ def test_a_pilot_process_runs_the_code_of_its_own_tree() -> None:
     assert source == (ROOT / "src/commander_lab/__init__.py").resolve()
     with pytest.raises(RuntimeError, match="pilot process"):
         process.ask({"kind": "decide", "request": {}})  # no game yet: an error, not an answer
+
+
+def test_the_deck_plan_of_studio_games_reaches_the_seats_only_when_asked_for() -> None:
+    folder = ROOT / duel.DEFAULT_DECK_DIR
+    paths = [path.relative_to(ROOT).as_posix() for path in sorted(folder.glob("*.json"))[:2]]
+    _scenario, _decks, without = duel._setup(paths)
+    assert [pilot.config.deck_plan for pilot in without] == [None, None]
+    _scenario, decks, informed = duel._setup(paths, True)
+    for pilot, deck in zip(informed, decks, strict=True):
+        plan = pilot.config.deck_plan
+        assert plan is not None
+        assert plan["deck_id"] == deck.deck_id
+        assert plan["key_cards"]
+
+
+def test_the_deck_plan_setting_names_the_versions_that_get_it() -> None:
+    asked: dict[str, dict[str, object]] = {}
+
+    class _Process:
+        def __init__(self, arm: str) -> None:
+            self.arm = arm
+
+        def ask(self, message: dict[str, object]) -> dict[str, object]:
+            asked[self.arm] = message
+            return {}
+
+    runner = duel._DuelRunner(("unused",), {arm: _Process(arm) for arm in duel.ARMS})
+    runner._validated_policy = lambda *_: None  # type: ignore[method-assign]
+    for setting, expected in {
+        "none": [False, False],
+        "new": [False, True],
+        "both": [True, True],
+    }.items():
+        scenario = object()
+        runner.games[id(scenario)] = {
+            "decks": ["a", "b"],
+            "seed": 1,
+            "new_seats": [1],
+            "record": None,
+            "deck_plan": duel.DECK_PLAN_ARMS[setting],
+        }
+        runner.decision_policy(scenario, None, None)
+        assert [asked[arm]["deck_plan"] for arm in duel.ARMS] == expected
