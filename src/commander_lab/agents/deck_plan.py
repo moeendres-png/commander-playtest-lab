@@ -181,6 +181,12 @@ def _find_guide(deck_id: str, guides_dir: Path) -> dict[str, object] | None:
     return None
 
 
+def guide_id_for(deck_id: str) -> str | None:
+    """The id of the handwritten or generated guide a deck of this id is played with, if any."""
+    guide = _find_guide(deck_id, _DEFAULT_GUIDES_DIR)
+    return None if guide is None else str(guide.get("deck_id") or deck_id)
+
+
 def _match_deck_combos(
     deck_cards: tuple[str, ...],
     index: _SpellbookIndex,

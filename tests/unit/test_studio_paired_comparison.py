@@ -1215,11 +1215,13 @@ class _FakePool:
         self.player = player
         self.reverse = reverse
         self.runs: list[list[object]] = []
+        self.ahead: list[list[str]] = []
         self.closed = False
         self.results: dict[str, PlayedGame] = {}
 
-    def run(self, tasks, *, on_played=None, on_done=None, should_cancel=None, record=None):  # type: ignore[no-untyped-def]
+    def run(self, tasks, *, on_played=None, on_done=None, should_cancel=None, record=None, ahead=()):  # type: ignore[no-untyped-def]  # fmt: skip
         self.runs.append(list(tasks))
+        self.ahead.append([task.task_id for task in ahead])
         self.record = record
         out = {}
         for task in reversed(tasks) if self.reverse else tasks:
@@ -1311,12 +1313,38 @@ def test_the_pool_gives_the_series_of_the_sequential_player_whatever_the_complet
     assert len(pool.runs) == seq_res["looks_used"] < seq_res["looks_planned"]
     assert [len(run) for run in pool.runs] == [20] * len(pool.runs)
     assert sum(len(run) for run in pool.runs) == seq_res["pairs_played"] * 2
+    # games offered ahead (#2492) are the next ones of the plan, at most four per worker
+    plan = [f"{arm}:{s}:{t}" for s in range(1, 21) for t in (0, 1) for arm in ("base", "variant")]
+    for index, offered in enumerate(pool.ahead, start=1):
+        assert offered == plan[20 * index : 20 * index + 16]
     assert progress[-1] == seq_res["pairs_played"]
     # the pool belongs to the player: it stays open between windows and ends with close()
     assert pool.closed is False
     assert player.pool_summary() == {"executor": "fake-pool"}
     player.close()
     assert pool.closed is True
+
+
+@pytest.mark.parametrize(
+    ("overrides", "expected"),
+    [
+        ({"workers": 1}, []),
+        # with baseline reuse only the variant's games are sure to be played at all
+        ({"workers": 2, "reuse_baseline": True}, ["variant"]),
+        ({"workers": 2}, ["base", "variant"]),
+    ],
+)
+def test_which_games_the_pool_may_play_ahead(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    overrides: dict[str, object],
+    expected: list[str],
+) -> None:
+    pool = _FakePool(_ScriptedPlayer(tmp_path / "p", _variant_sweeps))
+    player = _pool_player(tmp_path, pool, monkeypatch, **overrides)
+    player("base", 1, 0)
+    assert len(pool.ahead) == 1
+    assert sorted({task_id.split(":")[0] for task_id in pool.ahead[0]}) == expected
 
 
 def test_the_pool_is_given_the_games_of_a_window_with_their_seeds_ids_and_tables(

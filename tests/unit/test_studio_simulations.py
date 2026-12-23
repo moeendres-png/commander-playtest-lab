@@ -1616,6 +1616,112 @@ def test_compare_decks_writes_only_into_a_new_folder_of_its_own_series_id(
     assert runs == []
 
 
+def _chulane_file(path: Path, deck_id: str, cards: list[str]) -> None:
+    path.write_text(
+        json.dumps(
+            {
+                "deck_id": deck_id,
+                "name": deck_id,
+                "commander": {"commanders": ["Chulane, Teller of Tales"]},
+                "cards": [{"oracle_name": name, "quantity": 1, "zone": "main"} for name in cards]
+                + [{"oracle_name": "Forest", "quantity": 99 - len(cards), "zone": "main"}],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+
+@pytest.mark.parametrize(
+    ("base_id", "neutral"), [("custom/chulane", True), ("custom/chulane-old", False)]
+)
+def test_compare_decks_plays_both_arms_with_the_same_guide_state(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    base_id: str,
+    neutral: bool,
+) -> None:
+    """Only ``custom/chulane`` names the handwritten guide, a renamed variant does not."""
+    from commander_lab.agents import derive_deck_plan
+    from commander_lab.engine.rules.project import load_rules_deck_snapshot
+    from commander_lab.studio import __main__ as studio_main
+    from commander_lab.studio import paired_comparison
+
+    seen: dict[str, object] = {}
+
+    def player(_folder: object, **kwargs: object) -> None:
+        seen.update(kwargs)
+
+    def run(**kwargs: object) -> dict[str, object]:
+        seen["run"] = kwargs
+        return {}
+
+    monkeypatch.setattr(studio_main, "series_engine", lambda *_a, **_k: None)
+    monkeypatch.setattr(paired_comparison, "recorded_game_player", player)
+    monkeypatch.setattr(paired_comparison, "run_comparison_series", run)
+    monkeypatch.setattr(paired_comparison, "format_comparison", lambda _result: "ok")
+    shared = ["Koma, Cosmos Serpent", "Tatyova, Benthic Druid"]
+    base_file, variant_file = tmp_path / "base.json", tmp_path / "var.json"
+    _chulane_file(base_file, base_id, [*shared, "Rampaging Baloths"])
+    _chulane_file(variant_file, "custom/chulane-v1", [*shared, "Sol Ring"])
+    before = base_file.read_text(encoding="utf-8")
+    argv = ["--data", str(tmp_path / "data"), "compare-decks"]
+    argv += ["--base-deck", str(base_file), "--variant-deck", str(variant_file)]
+    argv += ["--series-id", "guides", "--workers", "1", "--games-per-jvm", "1"]
+    for index in range(3):
+        _chulane_file(tmp_path / f"opp{index}.json", f"opp/{index}", [])
+        argv += ["--opponent", str(tmp_path / f"opp{index}.json")]
+
+    assert studio_main.main(argv) == 0
+
+    run_kwargs = seen["run"]
+    assert isinstance(run_kwargs, dict)
+    expected = (
+        (f"{base_id}--base", "custom/chulane-v1--variant")
+        if neutral
+        else (base_id, "custom/chulane-v1")
+    )
+    assert (run_kwargs["base_deck_id"], run_kwargs["variant_deck_id"]) == expected
+    assert run_kwargs["execution"]["neutral_deck_ids"] is neutral
+    assert ("different deck guides" in capsys.readouterr().err) is neutral
+    paths = seen["paths_by_deck_id"]
+    assert isinstance(paths, dict)
+    # the files the engine plays carry the same ids, and their plans have the same basis
+    played = [load_rules_deck_snapshot(paths[deck_id]) for deck_id in expected]
+    assert [deck.deck_id for deck in played] == list(expected)
+    assert len({derive_deck_plan(deck).focus for deck in played}) == 1
+    assert base_file.read_text(encoding="utf-8") == before
+
+
+def test_compare_decks_refuses_an_opponent_that_carries_a_neutral_id(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from commander_lab.studio import __main__ as studio_main
+    from commander_lab.studio import paired_comparison
+
+    monkeypatch.setattr(studio_main, "series_engine", lambda *_a, **_k: None)
+    monkeypatch.setattr(paired_comparison, "run_comparison_series", lambda **_k: pytest.fail())
+    argv = ["--data", str(tmp_path / "data"), "compare-decks", "--series-id", "clash"]
+    ids = ["custom/chulane", "custom/chulane-v1", "custom/chulane--base", "opp/1", "opp/2"]
+    options = ["--base-deck", "--variant-deck", "--opponent", "--opponent", "--opponent"]
+    for index, (option, deck_id) in enumerate(zip(options, ids, strict=True)):
+        _chulane_file(tmp_path / f"{index}.json", deck_id, [])
+        argv += [option, str(tmp_path / f"{index}.json")]
+    assert studio_main.main(argv) == 2
+    assert "distinct deck ids" in capsys.readouterr().err
+    assert not (games.games_folder(tmp_path / "data") / "paired_decks" / "clash").exists()
+
+
+def test_neutral_ids_are_needed_for_equal_ids_and_for_one_sided_guides() -> None:
+    from commander_lab.studio.paired_series import arms_need_neutral_ids
+
+    assert arms_need_neutral_ids("chulane-b2", "chulane-b2")
+    assert arms_need_neutral_ids("custom/chulane", "custom/chulane-v3")
+    assert arms_need_neutral_ids("repo-x", "chulane")  # a Studio id that names the guide file
+    assert arms_need_neutral_ids("custom/chulane", "custom/rogshai")
+    assert not arms_need_neutral_ids("custom/chulane-b36", "custom/chulane-v40")
+
+
 def test_a_run_refused_after_games_keeps_its_decks_and_its_id(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
