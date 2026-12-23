@@ -84,8 +84,16 @@ class XmageMultiplayerOwnFaceDownExileTest {
         assertEquals(1, game.getExile().getCardsOwned(game, s.seats.get("P1").getId()).size(),
                 "engine: one P1 card exiled face down");
         int p1Seat = XmageFullGameStateRedactor.seat(game, s.seats.get("P1").getId());
+        // #2485: the views of one decision share facts. P1, who may look, is served first, so a
+        // fact that carried P1's permission along would show the card to everyone after it.
+        XmageFullGameStateRedactor.SharedFacts facts = new XmageFullGameStateRedactor.SharedFacts();
+        assertEquals(1, exileOf(XmageFullGameStateRedactor.actorView(
+                game, s.seats.get("P1"), facts), p1Seat).size(), "P1 is served first and sees its card");
         for (String pid : s.seats.keySet()) {
+            JsonArray shared = exileOf(
+                    XmageFullGameStateRedactor.actorView(game, s.seats.get(pid), facts), p1Seat);
             JsonArray exile = exileOf(XmageFullGameStateRedactor.actorView(game, s.seats.get(pid)), p1Seat);
+            assertEquals(exile, shared, pid + " sees the same with shared facts");
             if ("P1".equals(pid)) {
                 assertEquals(1, exile.size(), "P1 may look at its card: " + exile);
                 assertEquals(name, exile.get(0).getAsJsonObject().get("name").getAsString());
@@ -94,6 +102,8 @@ class XmageMultiplayerOwnFaceDownExileTest {
                 assertEquals(0, exile.size(), pid + " must not see P1's face-down card: " + exile);
             }
         }
+        assertEquals(0, exileOf(XmageFullGameStateRedactor.publicView(game, facts), p1Seat).size(),
+                "the public view from shared facts carries no face-down identity");
         assertEquals(0, exileOf(XmageFullGameStateRedactor.publicView(game), p1Seat).size(),
                 "the public view carries no face-down identity");
         assertFalse(XmageFullGameStateRedactor.publicView(game).toString().contains("\"face_down\":true,"),

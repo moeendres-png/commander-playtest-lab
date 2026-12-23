@@ -42,7 +42,7 @@ and bridge are fit for this; it is never edited.
 | `engine_setup.md`, `engine_troubleshooting.md` | Install and run the engine (Python setup: `../README.md`) |
 | `engine_adapter_protocol.md` | Bridge protocol (schema: `../schemas/engine_adapter_protocol.schema.json`) |
 | `DECK_VARIANT_WORKFLOW.md`, `CUSTOM_DECKS.md`, `PRECON_VALIDATION.md`, `CARD_COVERAGE.md`, `coverage/` | Deck variants, own decks, precon and card coverage measurements |
-| `performance/` | Dated measurements of speed and determinism; each header names pin and commit |
+| `performance/` | Dated measurement reports of speed and determinism; each header names pin and commit. Raw data named there is in the Git history up to `a2b9b345819c461f099e9870997cd1cb42857b5d`, except files a sealed record names |
 | `research/`, `studio/`, `analysis-reports/` | Data-derived reports, source catalogs, and code/analysis reports (including the [large-pod usability review](analysis-reports/large_pod_usability_20261208.md)) behind the Studio's data pipeline |
 | `EVIDENCE_INDEX_REQUIREMENTS.md`, `RETENTION_AND_LIFECYCLE_POLICY.md` | Evidence index schema and retention policy |
 | `architecture/`, `architecture_freeze_20261010/`, `owner_decision_*/`, `engine_strategy_*/` | Architecture direction and the decisions that fixed it (XMage only) |
@@ -54,14 +54,10 @@ guidance.
 
 ## Archive
 
-`archive/` holds documents that describe removed or finished things, as provenance only
-(`archive/README.md`). Topics: `opencode-foundry`, `tool-service-mcp`,
-`deck-optimizer-j-phases`, `mulligan-lab`, `meta-store-primer`, `structural-simulator`,
-`rogshai-campaigns`, `audits-and-hygiene`, `handoffs-and-reviews`, `prefreeze-campaigns`,
-`superseded`, `artifacts-history` (generated outputs moved from `artifacts/`), plus the older
-dated packets directly under `archive/`. Each topic folder has a
-README with why it was archived and the last commit at which the described code existed.
-`archive/superseded/` also holds the former binding Studio scope, the simulator plan and the
+`archive/` keeps a short note per removed topic, records of old Owner decisions and frozen
+results, as provenance only (`archive/README.md`). Everything else that was archived is in the
+Git history; the archive README names the commit.
+`archive/superseded/` holds the former binding Studio scope, the simulator plan and the
 roadmap of 2026-11-12 (`archive/superseded/STUDIO_SCOPE.md`,
 `archive/superseded/STUDIO_PLAN_SIMULATOR.md`,
 `archive/superseded/STUDIO_ROADMAP_20261112.md`), archived by the Owner answer 8a of

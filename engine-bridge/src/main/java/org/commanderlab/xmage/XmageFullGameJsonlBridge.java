@@ -801,7 +801,7 @@ final class XmageFullGameJsonlBridge {
         response.addProperty("status", "ok");
         response.add("payload", payload);
         response.addProperty("engine_event_offset", 0);
-        return new Result(response.toString(), shutdown);
+        return new Result(XmageJsonText.of(response), shutdown);
     }
 
     private static Result error(

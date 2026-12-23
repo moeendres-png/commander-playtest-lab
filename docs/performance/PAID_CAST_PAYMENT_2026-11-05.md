@@ -30,7 +30,7 @@ Raise Dead, Seething Song and Exsanguinate retain their own report identities.
 Baseline: Lab `c1183e487e122258a962046f9c810f4179633026` (includes #1120).
 The engine stays at `primary_engine.commit` in `config/rules_engines.json`; neither the
 fork nor the pin changes. The bridge and four changed runtime/report files are bound by
-SHA-256 in [the measurement summary](measurements-2026-11-05/paid-cast-summary.json).
+SHA-256 in the measurement summary (`measurements-2026-11-05/paid-cast-summary.json`, Git-Historie).
 
 Only the four public deck snapshots listed in that summary were used. Private collection
 trees were excluded. Final local tests and confirmation games used a local audit guard
