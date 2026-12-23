@@ -1011,19 +1011,10 @@ def _timing_withhold_reason(facts: CardFacts, state: Mapping[str, object]) -> st
 
 
 def _ability_timing_withhold_reason(
-    engine_cost: float | None,
-    state: Mapping[str, object],
-    own_stack_names: frozenset[str] = frozenset(),
+    engine_cost: float | None, state: Mapping[str, object]
 ) -> str | None:
-    """Mana is spent in the main phase, not before it: the seat sees its draw first.
-
-    An opponent's object on the stack may need an answer now; the seat's own does not.
-    """
-    if not engine_cost or not _own_turn(state):
-        return None
-    if any(
-        not is_own_stack_item(item, state, own_stack_names) for item in _items(state.get("stack"))
-    ):
+    """Mana is spent in the main phase, not before it: the seat sees its draw first."""
+    if state.get("stack") or not engine_cost or not _own_turn(state):
         return None
     if str(state.get("step", "")).casefold() in _OWN_PRE_MAIN_STEPS:
         return "ability_mana_cost_before_own_main"
@@ -1257,7 +1248,7 @@ def priority_view_fields(
             _alive(player) for player in players(state) if str(player.get("player_id")) != actor_id
         ):
             return {**fields, "metadata": extra}, "encore_with_departed_opponent"
-        too_early = _ability_timing_withhold_reason(engine_cost, state, own_stack_names)
+        too_early = _ability_timing_withhold_reason(engine_cost, state)
         if too_early is not None:
             return {**fields, "metadata": extra}, too_early
         if _SELF_DOUBLING_COUNTERS.search(label):

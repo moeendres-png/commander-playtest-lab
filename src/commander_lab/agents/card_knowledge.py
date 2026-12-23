@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import json
 import re
-import unicodedata
 from dataclasses import dataclass
 from functools import cached_property, lru_cache
 from pathlib import Path
@@ -148,21 +147,11 @@ def card_facts(name: str | None, path: Path | None = None) -> CardFacts | None:
     return _lookup(name, str(path or _DEFAULT_PATH))
 
 
-@lru_cache(maxsize=4)
-def _engine_spelling(path: str) -> dict[str, CardFacts]:
-    """The catalog entries whose printed name has accents, by the ASCII name XMage uses."""
-    spelled: dict[str, CardFacts] = {}
-    for key, facts in _catalog(path).items():
-        if not key.isascii():
-            decomposed = unicodedata.normalize("NFKD", key)
-            spelled["".join(c for c in decomposed if not unicodedata.combining(c))] = facts
-    return spelled
-
-
 @lru_cache(maxsize=8192)
 def _lookup(name: str, path: str) -> CardFacts | None:
+    catalog = _catalog(path)
     key = name.strip().casefold()
-    return _catalog(path).get(key) or _engine_spelling(path).get(key)
+    return catalog.get(key)
 
 
 @lru_cache(maxsize=4)

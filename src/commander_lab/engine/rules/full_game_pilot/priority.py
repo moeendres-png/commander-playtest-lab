@@ -12,7 +12,6 @@ from commander_lab.models import (
     PilotStateView,
 )
 
-from ..full_game_pilot_abilities import ability_withhold_reason
 from ..full_game_pilot_lands import choose_land_to_play, returns_a_land
 from ..full_game_pilot_views import (
     priority_view_fields,
@@ -232,7 +231,7 @@ class _PriorityDecisions(_CombatDecisions):
         self_defeating = 0
         kept: list[dict[str, Any]] = []
         for option in affordable:
-            if self._worth_doing_now(option, state, own_stack):
+            if priority_view_fields(option, state, own_stack_names=own_stack)[1] is None:
                 kept.append(option)
             else:
                 self_defeating += 1
@@ -250,7 +249,7 @@ class _PriorityDecisions(_CombatDecisions):
         affordable = kept
         kept = []
         for option in needs_mana_first:
-            if self._worth_doing_now(option, state, own_stack):
+            if priority_view_fields(option, state, own_stack_names=own_stack)[1] is None:
                 kept.append(option)
             else:
                 self_defeating += 1
@@ -434,20 +433,6 @@ class _PriorityDecisions(_CombatDecisions):
         except KeyError:
             raise FullGameProtocolError("pilot returned unknown stable priority action") from None
         return self._refine_priority_choice(chosen_id, affordable, state, rng)
-
-    @staticmethod
-    def _worth_doing_now(
-        option: dict[str, Any], state: dict[str, Any], own_stack: frozenset[str]
-    ) -> bool:
-        if priority_view_fields(option, state, own_stack_names=own_stack)[1] is not None:
-            return False
-        # #2487: an activated ability also costs what is not mana (a land, a creature, life), and
-        # a bonus until end of turn is only worth it where it decides something.
-        return (
-            option.get("option_type") != "activated_ability"
-            or _metadata(option).get("ability_type") == "spell"
-            or ability_withhold_reason(option, state, own_stack) is None
-        )
 
     @staticmethod
     def _bounce_lands_that_wait_for_a_spell(

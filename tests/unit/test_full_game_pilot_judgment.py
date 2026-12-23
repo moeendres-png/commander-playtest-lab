@@ -11,6 +11,7 @@ the engine stays the only rules authority.
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from typing import Any
 
 import pytest
@@ -530,13 +531,103 @@ def test_engine_reask_declares_every_offered_block() -> None:
     assert rounds[0][0] == ["block-token"]  # the deathtouch token trades up
     assert rounds[1] == [[f"block-{blocker_id}"] for blocker_id in blocker_ids]
     assert rounds[2] == [[] for _ in frames]
+    # Then each blocker alone, in turn: "can't be blocked by more than one creature".
+    for turn in range(len(frames)):
+        alone = [
+            policy.decide(_request("declare_blocker", [frame], state, minimum=0, offset=4 + turn))[
+                "selected_option_ids"
+            ]
+            for frame in frames
+        ]
+        assert alone == [
+            [f"block-{blocker_id}"] if place == turn else []
+            for place, blocker_id in enumerate(blocker_ids)
+        ]
     # A frame the engine still rejects has no legal declaration left.
     with pytest.raises(FullGameProtocolError) as rejected:
-        policy.decide(_request("declare_blocker", [frames[0]], state, minimum=0, offset=5))
+        policy.decide(_request("declare_blocker", [frames[0]], state, minimum=0, offset=10))
     assert rejected.value.code == "BLOCK_DECLARATION_REJECTED"
     assert rejected.value.public_message.startswith(
         "engine rejected every block declaration: BLOCK_DECLARATION_REJECTED"
     )
+
+
+def _declare_until_accepted(
+    policy: ExternalPilotDecisionPolicy,
+    state: dict[str, Any],
+    frames: list[list[dict[str, Any]]],
+    accepts: Callable[[list[tuple[str, str]]], bool],
+) -> list[tuple[str, str]]:
+    """Ask every blocker, as the engine does, until its check accepts the declaration."""
+    for offset in range(1, 60):
+        declared: list[tuple[str, str]] = []
+        for frame in frames:
+            picked = policy.decide(
+                _request("declare_blocker", frame, state, minimum=0, offset=offset)
+            )["selected_option_ids"]
+            declared += [
+                (option["metadata"]["blocker_id"], option["metadata"]["attacker_id"])
+                for option in frame
+                if option["option_id"] in picked
+            ]
+        if accepts(declared):
+            return declared
+    raise AssertionError("the ladder never ended")
+
+
+def _twin_frames(*attackers: str) -> list[list[dict[str, Any]]]:
+    return [
+        [
+            {**_block_option(blocker, attacker), "option_id": f"{blocker}>{attacker}"}
+            for attacker in attackers
+        ]
+        for blocker in ("construct-1", "construct-2")
+    ]
+
+
+def test_twin_blockers_reach_a_declaration_in_which_only_one_of_them_blocks() -> None:
+    """Pilot-duel seed 2096078984: a real game ended in BLOCK_DECLARATION_REJECTED.
+
+    The Foretold Soldier "must be blocked if able" and "can't be blocked by more than one
+    creature"; Flaming Tyrannosaurus has menace. Two Construct tokens answered every ask alike, so
+    both blocked the Soldier or neither did, and the one legal answer was never declared.
+    """
+    state = _state(
+        actor_board=[
+            _card("construct-1", "Construct Token", 3, 3),
+            _card("construct-2", "Construct Token", 3, 3),
+        ],
+        opponent_board=[
+            _card("tyrannosaurus", "Flaming Tyrannosaurus", 8, 8, abilities=["menace"]),
+            _card("soldier", "The Foretold Soldier", 6, 6),
+        ],
+    )
+
+    def engine_accepts(declared: list[tuple[str, str]]) -> bool:
+        blocked = [attacker for _blocker, attacker in declared]
+        return blocked.count("soldier") == 1 and blocked.count("tyrannosaurus") != 1
+
+    declared = _declare_until_accepted(
+        _policy(), state, _twin_frames("tyrannosaurus", "soldier"), engine_accepts
+    )
+    assert [attacker for _blocker, attacker in declared] == ["soldier"]
+
+
+def test_twin_blockers_spread_over_two_attackers_that_must_be_blocked() -> None:
+    state = _state(
+        actor_board=[
+            _card("construct-1", "Construct Token", 3, 3),
+            _card("construct-2", "Construct Token", 3, 3),
+        ],
+        opponent_board=[_card("one", "Hill Giant", 6, 6), _card("two", "Hill Giant", 6, 6)],
+    )
+    declared = _declare_until_accepted(
+        _policy(),
+        state,
+        _twin_frames("one", "two"),
+        lambda blocks: sorted(attacker for _blocker, attacker in blocks) == ["one", "two"],
+    )
+    assert len(declared) == 2
 
 
 @pytest.mark.parametrize("combats", [2, 4])
