@@ -310,7 +310,31 @@ def test_parse_reference_metadata_fails_closed_without_commit_row(tmp_path: Path
         module.parse_reference_metadata(doc)
 
 
+def _require_repo_commits(*shas: str, repo: Path = ROOT) -> None:
+    import subprocess
+
+    for sha in shas:
+        check = subprocess.run(
+            ["git", "-C", str(repo), "cat-file", "-e", f"{sha}^{{commit}}"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if check.returncode == 0:
+            continue
+        shallow = subprocess.run(
+            ["git", "-C", str(repo), "rev-parse", "--is-shallow-repository"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if shallow.returncode == 0 and shallow.stdout.strip() == "true":
+            pytest.skip(f"NOT_RUN: shallow checkout lacks historical commit {sha}")
+        return
+
+
 def test_reference_is_current_at_its_own_commit() -> None:
+    _require_repo_commits("2cc29df14")
     module = _module()
     res = module.check_reference_staleness(target_ref="2cc29df14")
     assert res["stale"] is False
@@ -331,6 +355,7 @@ def _old_reference_doc(tmp_path: Path) -> Path:
 
 
 def test_reference_is_stale_after_pilot_changes(tmp_path: Path) -> None:
+    _require_repo_commits("b528082d5", "a8d6e54a5")
     module = _module()
     res = module.check_reference_staleness(
         doc_path=_old_reference_doc(tmp_path), target_ref="a8d6e54a5"
@@ -372,6 +397,7 @@ def test_unknown_reference_commit_fails_closed(tmp_path: Path) -> None:
 
 
 def test_check_reference_cli_exit_codes(tmp_path: Path) -> None:
+    _require_repo_commits("2cc29df14", "b528082d5", "a8d6e54a5")
     module = _module()
     assert module.main(["check-reference", "--target", "2cc29df14"]) == 0
     old = _old_reference_doc(tmp_path)
@@ -446,6 +472,45 @@ def test_a_change_outside_the_watched_paths_keeps_the_reference_current(tmp_path
     (repo / "docs/note.md").write_text("v2\n", encoding="utf-8")
     _git(repo, "commit", "-q", "-am", "unrelated")
     assert module.check_reference_staleness(doc_path=doc, repo_root=repo)["stale"] is False
+
+
+def test_require_repo_commits_skips_only_in_shallow_checkout(tmp_path: Path) -> None:
+    import subprocess
+
+    full, _doc = _reference_repo(tmp_path / "full")
+    c1 = _git(full, "rev-parse", "HEAD")
+    (full / "docs/note.md").write_text("v2\n", encoding="utf-8")
+    _git(full, "commit", "-q", "-am", "second")
+    shallow = tmp_path / "shallow"
+    subprocess.run(
+        ["git", "clone", "-q", "--depth=1", full.as_uri(), str(shallow)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert _require_repo_commits(c1, repo=full) is None
+    with pytest.raises(pytest.skip.Exception, match="NOT_RUN"):
+        _require_repo_commits(c1, repo=shallow)
+    assert _require_repo_commits("deadbeef0", repo=full) is None
+
+
+def test_check_reference_cli_exit_codes_on_hermetic_repo(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    module = _module()
+    repo, doc = _reference_repo(tmp_path)
+    real_check = module.check_reference_staleness
+
+    def _bound_check(*args, **kwargs):
+        kwargs.setdefault("repo_root", repo)
+        return real_check(*args, **kwargs)
+
+    monkeypatch.setattr(module, "check_reference_staleness", _bound_check)
+    assert module.main(["check-reference", "--doc", str(doc)]) == 0
+    sibling = repo / "src/commander_lab/engine/rules/full_game_pilot_mana_hold.py"
+    sibling.write_text("y = 2\n", encoding="utf-8")
+    _git(repo, "commit", "-q", "-am", "sibling")
+    assert module.main(["check-reference", "--doc", str(doc)]) == 1
 
 
 @pytest.mark.parametrize(
