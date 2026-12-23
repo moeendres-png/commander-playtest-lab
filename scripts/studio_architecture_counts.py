@@ -26,6 +26,7 @@ import subprocess
 import sys
 import tokenize
 from collections.abc import Iterable, Mapping, Sequence
+from functools import lru_cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -45,8 +46,18 @@ def _module_name(root: Path, path: Path) -> str:
     return ".".join(path.relative_to(root).with_suffix("").parts)
 
 
+@lru_cache(maxsize=512)
+def _parse_source(source: str) -> ast.Module:
+    return ast.parse(source)
+
+
 def _parse(path: Path) -> ast.Module:
-    return ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    """The tree of a file, shared between equal sources: callers read it, none changes it."""
+    try:
+        return _parse_source(path.read_text(encoding="utf-8"))
+    except SyntaxError as exc:
+        exc.filename = str(path)
+        raise
 
 
 def _import_targets(module: str, node: ast.AST, package: str) -> list[str]:

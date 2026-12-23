@@ -7,7 +7,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from commander_lab.models import CardRole, Color, StructuralCardProfile, StructuralDeckProfile
+from commander_lab.models import Color, StructuralCardProfile, StructuralDeckProfile
 from commander_lab.owner_data import owner_data_path
 
 _CASTABILITY_TURNS: tuple[int, ...] = tuple(range(2, 11))
@@ -28,51 +28,12 @@ class ManaSourceClassification:
 
 
 @dataclass(frozen=True)
-class DeckManaAnalysis:
-    deck_id: str
-    deck_hash: str
-    land_count: int
+class ManaSourceCounts:
     colored_sources: dict[str, int]
     flexible_source_count: int
     definitely_tapped_land_count: int
     conditionally_tapped_land_count: int
     t1_untapped_land_sources: dict[str, int]
-    early_color_requirements: dict[int, dict[str, int]]
-    commander_color_requirements: dict[str, dict[str, int]]
-    ishai_wu_source_counts: dict[str, int]
-    early_interaction_hold_up_requirements: dict[str, int]
-    turn_castability_support: dict[int, dict[str, object]]
-    commander_cast_probability: dict[str, dict[str, dict[int, float]]]
-    expected_commander_turn: dict[str, dict[str, float | None]]
-    evidence_class: str = "derived_structural_mana_analysis"
-    approximation_note: str = (
-        "Castability support is a structural source-coverage signal, not a rules-exact or "
-        "probabilistic opening-hand result. Commander cast probabilities come from a seeded "
-        "Monte Carlo over the library (7-card hand, one land per turn, no mulligans); lands "
-        "that definitely enter tapped give mana from the next turn, and mana rocks/dorks "
-        "with mana value <= 2 count from the turn after they could first be cast without "
-        "modeling the mana spent casting them."
-    )
-
-
-@dataclass(frozen=True)
-class OpeningHandManaAnalysis:
-    cards: tuple[str, ...]
-    colored_sources: dict[str, int]
-    untapped_source_count: int
-    definitely_tapped_source_count: int
-    conditionally_tapped_source_count: int
-    flexible_source_count: int
-    commander_color_ready: bool
-    missing_commander_colors: tuple[str, ...]
-    approximate_castable_card_count_by_turn: dict[int, int]
-    ishai_wu_color_ready: bool
-    t2_interaction_hold_up_ready: bool
-    evidence_class: str = "derived_structural_mana_analysis"
-    approximation_note: str = (
-        "Opening-hand castability assumes one land play per turn from lands already in hand and "
-        "does not solve conditional ETB clauses, future draws, sequencing, or game rules."
-    )
 
 
 @dataclass(frozen=True)
@@ -82,7 +43,6 @@ class ManaDeltaAnalysis:
     definitely_tapped_land_delta: int
     conditionally_tapped_land_delta: int
     t1_untapped_source_delta: dict[str, int]
-    ishai_wu_source_delta: dict[str, int]
     evidence_class: str = "derived_structural_mana_analysis"
 
 
@@ -125,27 +85,6 @@ class CommanderCastability:
     expected_turn: dict[str, dict[str, float | None]]
 
 
-def _choose_land_index(
-    hand: list[CastabilityLibraryCard],
-    wanted_colors: frozenset[str],
-) -> int | None:
-    """Index of the land to play: untapped first, then most wanted colors, then name."""
-    best: int | None = None
-    best_key: tuple[bool, int, str] | None = None
-    for index, card in enumerate(hand):
-        if not card.is_land:
-            continue
-        key = (
-            card.definitely_tapped,
-            -len(card.produces_colors & wanted_colors),
-            card.oracle_name,
-        )
-        if best_key is None or key < best_key:
-            best_key = key
-            best = index
-    return best
-
-
 def simulate_commander_cast_probability(
     library: Sequence[CastabilityLibraryCard],
     commanders: Sequence[CommanderCastCost],
@@ -178,6 +117,11 @@ def simulate_commander_cast_probability(
     names = [commander.name for commander in commanders]
     if len(set(names)) != len(names):
         raise ValueError("commander names must be unique")
+    for card in library:
+        if card.is_land and card.is_mana_accelerant:
+            raise ValueError(
+                f"card cannot be both a land and a mana accelerant: {card.oracle_name}"
+            )
     mana_thresholds = {commander.name: math.ceil(commander.mana_value) for commander in commanders}
     pips: Mapping[str, Mapping[str, int]] = {
         commander.name: dict(commander.color_pips) for commander in commanders
@@ -186,60 +130,71 @@ def simulate_commander_cast_probability(
         commander.name: frozenset(commander.color_pips) for commander in commanders
     }
 
+    all_wanted = frozenset().union(*wanted.values())
+    # Land choice: untapped first, then most wanted colors, then name; a tie keeps hand order.
+    land_keys = {
+        index: (card.definitely_tapped, -len(card.produces_colors & all_wanted), card.oracle_name)
+        for index, card in enumerate(library)
+        if card.is_land
+    }
+    accelerant_keys = {
+        index: (card.mana_value, card.oracle_name)
+        for index, card in enumerate(library)
+        if card.is_mana_accelerant
+    }
+    needs = [(name, mana_thresholds[name], tuple(pips[name].items())) for name in names]
+
     earliest: dict[str, dict[str, list[int | None]]] = {
         name: {mode: [] for mode in _CASTABILITY_MODES} for name in names
     }
     rng = random.Random(seed)
     for _ in range(trials):
-        order = list(library)
+        order = list(range(len(library)))
         rng.shuffle(order)
         for mode in _CASTABILITY_MODES:
-            hand = list(order[:_OPENING_HAND_SIZE])
-            stock = order[_OPENING_HAND_SIZE:]
-            stock_index = 0
-            lands_in_play: list[tuple[CastabilityLibraryCard, int]] = []
-            accelerant_ready_turns: list[int] = []
-            accelerant_colors: list[frozenset[str]] = []
+            hand_lands = [index for index in order[:_OPENING_HAND_SIZE] if index in land_keys]
+            hand_accelerants = [
+                index for index in order[:_OPENING_HAND_SIZE] if index in accelerant_keys
+            ]
+            next_draw = _OPENING_HAND_SIZE
+            available_mana = 0
+            active_colors: dict[str, int] = {}
+            waiting: list[int] = []  # gives mana from the next turn on
             first_castable: dict[str, int | None] = dict.fromkeys(names)
+            open_needs = needs
             for turn in range(1, _CASTABILITY_TURNS[-1] + 1):
                 if turn > 1 or mode == "draw":
-                    hand.append(stock[stock_index])
-                    stock_index += 1
-                land_index = _choose_land_index(hand, frozenset().union(*wanted.values()))
-                if land_index is not None:
-                    lands_in_play.append((hand.pop(land_index), turn))
-                available_mana = 0
-                active_colors: dict[str, int] = {}
-                for card, entry_turn in lands_in_play:
-                    if entry_turn < turn or not card.definitely_tapped:
-                        available_mana += 1
-                        for color in card.produces_colors:
-                            active_colors[color] = active_colors.get(color, 0) + 1
-                for ready_turn, colors in zip(
-                    accelerant_ready_turns, accelerant_colors, strict=True
-                ):
-                    if ready_turn <= turn:
-                        available_mana += 1
-                        for color in colors:
-                            active_colors[color] = active_colors.get(color, 0) + 1
-                for card in sorted(
-                    (card for card in hand if card.is_mana_accelerant),
-                    key=lambda card: (card.mana_value, card.oracle_name),
-                ):
-                    if card.mana_value <= available_mana:
-                        hand.remove(card)
-                        accelerant_ready_turns.append(turn + 1)
-                        accelerant_colors.append(card.produces_colors)
-                for name in names:
-                    if (
-                        first_castable[name] is None
-                        and available_mana >= mana_thresholds[name]
-                        and all(
-                            active_colors.get(color, 0) >= count
-                            for color, count in pips[name].items()
-                        )
+                    drawn = order[next_draw]
+                    next_draw += 1
+                    if drawn in land_keys:
+                        hand_lands.append(drawn)
+                    if drawn in accelerant_keys:
+                        hand_accelerants.append(drawn)
+                active_now, waiting = waiting, []
+                if hand_lands:
+                    land = min(hand_lands, key=land_keys.__getitem__)
+                    hand_lands.remove(land)
+                    (waiting if library[land].definitely_tapped else active_now).append(land)
+                for index in active_now:
+                    available_mana += 1
+                    for color in library[index].produces_colors:
+                        active_colors[color] = active_colors.get(color, 0) + 1
+                for index in sorted(hand_accelerants, key=accelerant_keys.__getitem__):
+                    if library[index].mana_value <= available_mana:
+                        hand_accelerants.remove(index)
+                        waiting.append(index)
+                still_open = []
+                for need in open_needs:
+                    name, threshold, colored_pips = need
+                    if available_mana >= threshold and all(
+                        active_colors.get(color, 0) >= count for color, count in colored_pips
                     ):
                         first_castable[name] = turn
+                    else:
+                        still_open.append(need)
+                open_needs = still_open
+                if not open_needs:
+                    break
             for name in names:
                 earliest[name][mode].append(first_castable[name])
 
@@ -349,37 +304,7 @@ class ManaAnalyzer:
             tuple(library), tuple(costs), trials=trials, seed=seed
         )
 
-    @staticmethod
-    def _requirements(cards: tuple[StructuralCardProfile, ...]) -> dict[str, int]:
-        requirements = {color.value: 0 for color in Color}
-        for card in cards:
-            for color, count in card.color_requirements.items():
-                requirements[color.value] += int(count)
-        return {color: value for color, value in requirements.items() if value}
-
-    @staticmethod
-    def _max_requirements(cards: tuple[StructuralCardProfile, ...]) -> dict[str, int]:
-        requirements = {color.value: 0 for color in Color}
-        for card in cards:
-            for color, count in card.color_requirements.items():
-                requirements[color.value] = max(requirements[color.value], int(count))
-        return {color: value for color, value in requirements.items() if value}
-
-    @staticmethod
-    def _requirements_supported(
-        card: StructuralCardProfile,
-        *,
-        available_colors: set[str],
-        available_mana: int,
-    ) -> bool:
-        if math.ceil(card.mana_value) > available_mana:
-            return False
-        return all(
-            count <= available_mana and color.value in available_colors
-            for color, count in card.color_requirements.items()
-        )
-
-    def analyze_deck(self, deck: StructuralDeckProfile) -> DeckManaAnalysis:
+    def count_sources(self, deck: StructuralDeckProfile) -> ManaSourceCounts:
         colors = {color.value: 0 for color in Color}
         t1 = {color.value: 0 for color in Color}
         flexible = 0
@@ -387,148 +312,22 @@ class ManaAnalyzer:
         conditional_tapped = 0
         for card in deck.cards:
             classification = self.classify_source(card)
-            if classification.colors:
-                if len(classification.colors) >= 2:
-                    flexible += 1
-                for color in classification.colors:
-                    colors[color] += 1
-                    if card.is_land and not classification.definitely_enters_tapped:
-                        t1[color] += 1
+            if len(classification.colors) >= 2:
+                flexible += 1
+            for color in classification.colors:
+                colors[color] += 1
+                if card.is_land and not classification.definitely_enters_tapped:
+                    t1[color] += 1
             if card.is_land and classification.definitely_enters_tapped:
                 definite_tapped += 1
             if card.is_land and classification.conditionally_enters_tapped:
                 conditional_tapped += 1
-
-        noncommanders = tuple(
-            card for card in deck.cards if card.oracle_name not in set(deck.commander_names)
-        )
-        early: dict[int, dict[str, int]] = {}
-        turn_support: dict[int, dict[str, object]] = {}
-        t1_colors = {color for color, count in t1.items() if count > 0}
-        for turn in (1, 2, 3):
-            eligible = tuple(
-                card
-                for card in noncommanders
-                if not card.is_land and card.mana_value <= float(turn)
-            )
-            early[turn] = self._requirements(eligible)
-            supported = sum(
-                self._requirements_supported(
-                    card,
-                    available_colors=t1_colors,
-                    available_mana=turn,
-                )
-                for card in eligible
-            )
-            turn_support[turn] = {
-                "eligible_spell_count": len(eligible),
-                "source_supported_spell_count": supported,
-                "source_supported_share": supported / len(eligible) if eligible else 1.0,
-            }
-        commanders = {
-            name: self._requirements(tuple(card for card in deck.cards if card.oracle_name == name))
-            for name in deck.commander_names
-        }
-        early_interaction = tuple(
-            card
-            for card in noncommanders
-            if not card.is_land
-            and card.mana_value <= 2.0
-            and ({CardRole.COUNTER, CardRole.PROTECTION} & set(card.roles))
-        )
-        castability = self.commander_castability(deck)
-        return DeckManaAnalysis(
-            deck_id=deck.deck_id,
-            deck_hash=deck.deck_hash,
-            land_count=sum(card.is_land for card in deck.cards),
+        return ManaSourceCounts(
             colored_sources={key: value for key, value in colors.items() if value},
             flexible_source_count=flexible,
             definitely_tapped_land_count=definite_tapped,
             conditionally_tapped_land_count=conditional_tapped,
             t1_untapped_land_sources={key: value for key, value in t1.items() if value},
-            early_color_requirements=early,
-            commander_color_requirements=commanders,
-            ishai_wu_source_counts={"W": colors.get("W", 0), "U": colors.get("U", 0)},
-            early_interaction_hold_up_requirements=self._max_requirements(early_interaction),
-            turn_castability_support=turn_support,
-            commander_cast_probability=castability.probability,
-            expected_commander_turn=castability.expected_turn,
-        )
-
-    def analyze_opening_hand(
-        self,
-        deck: StructuralDeckProfile,
-        cards: tuple[StructuralCardProfile, ...],
-    ) -> OpeningHandManaAnalysis:
-        colors = {color.value: 0 for color in Color}
-        definite_tapped = 0
-        conditional_tapped = 0
-        untapped_sources = 0
-        flexible = 0
-        land_colors: set[str] = set()
-        land_count = 0
-        for card in cards:
-            classification = self.classify_source(card)
-            if classification.colors:
-                if len(classification.colors) >= 2:
-                    flexible += 1
-                for color in classification.colors:
-                    colors[color] += 1
-                if classification.definitely_enters_tapped:
-                    definite_tapped += 1
-                else:
-                    untapped_sources += 1
-                if classification.conditionally_enters_tapped:
-                    conditional_tapped += 1
-                if classification.is_land:
-                    land_count += 1
-                    land_colors.update(classification.colors)
-
-        commander_requirements = self._requirements(
-            tuple(card for card in deck.cards if card.oracle_name in set(deck.commander_names))
-        )
-        missing = tuple(
-            sorted(color for color in commander_requirements if colors.get(color, 0) <= 0)
-        )
-        nonlands = tuple(card for card in cards if not card.is_land)
-        castable: dict[int, int] = {}
-        for turn in (1, 2, 3):
-            available_mana = min(turn, land_count)
-            castable[turn] = sum(
-                self._requirements_supported(
-                    card,
-                    available_colors=land_colors,
-                    available_mana=available_mana,
-                )
-                for card in nonlands
-                if card.mana_value <= float(turn)
-            )
-        interaction = tuple(
-            card
-            for card in nonlands
-            if card.mana_value <= 2.0
-            and ({CardRole.COUNTER, CardRole.PROTECTION} & set(card.roles))
-        )
-        t2_hold_up = any(
-            self._requirements_supported(
-                card,
-                available_colors=land_colors,
-                available_mana=min(2, land_count),
-            )
-            for card in interaction
-        )
-        return OpeningHandManaAnalysis(
-            cards=tuple(card.oracle_name for card in cards),
-            colored_sources={key: value for key, value in colors.items() if value},
-            untapped_source_count=untapped_sources,
-            definitely_tapped_source_count=definite_tapped,
-            conditionally_tapped_source_count=conditional_tapped,
-            flexible_source_count=flexible,
-            commander_color_ready=not missing,
-            missing_commander_colors=missing,
-            approximate_castable_card_count_by_turn=castable,
-            ishai_wu_color_ready=colors.get("W", 0) > 0 and colors.get("U", 0) > 0,
-            t2_interaction_hold_up_ready=t2_hold_up,
         )
 
     def compare_decks(
@@ -536,8 +335,8 @@ class ManaAnalyzer:
         before: StructuralDeckProfile,
         after: StructuralDeckProfile,
     ) -> ManaDeltaAnalysis:
-        baseline = self.analyze_deck(before)
-        variant = self.analyze_deck(after)
+        baseline = self.count_sources(before)
+        variant = self.count_sources(after)
         colors = {color.value for color in Color}
         return ManaDeltaAnalysis(
             colored_source_delta={
@@ -559,10 +358,5 @@ class ManaAnalyzer:
                 for color in sorted(colors)
                 if variant.t1_untapped_land_sources.get(color, 0)
                 != baseline.t1_untapped_land_sources.get(color, 0)
-            },
-            ishai_wu_source_delta={
-                color: variant.ishai_wu_source_counts.get(color, 0)
-                - baseline.ishai_wu_source_counts.get(color, 0)
-                for color in ("W", "U")
             },
         )
