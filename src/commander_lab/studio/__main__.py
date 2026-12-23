@@ -1649,7 +1649,7 @@ def main(argv: list[str] | None = None) -> int:
         from .backup import restore_backup
 
         try:
-            report = restore_backup(args.source, args.to)
+            restored = restore_backup(args.source, args.to)
         except (FileNotFoundError, ValueError) as error:
             print(f"error: {error}", file=sys.stderr)
             return 2
@@ -1657,9 +1657,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"error: {error}", file=sys.stderr)
             return 1
         if args.json:
-            print(json.dumps(report, indent=2, ensure_ascii=False))
+            print(json.dumps(restored, indent=2, ensure_ascii=False))
         else:
-            print(str(report["restored_to"]))
+            print(str(restored["restored_to"]))
         return 0
     if args.command == "migrate":
         from .migrate import REAL_MIGRATION_NOTE, dry_run, format_report
