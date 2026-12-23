@@ -224,6 +224,9 @@ function deckSeriesCells(h, item, role, deps, labels, zahlen, befund) {
       item.baseline_reuse && item.baseline_reuse.reused_count > 0
         ? h("div", { class: "muted" }, `Basis-Wiederverwendung: ${StudioUI.num(item.baseline_reuse.reused_count)} / ${StudioUI.num(item.baseline_reuse.total_base_games)} Basis-Partien übernommen · Gegenprobe ${StudioUI.num(item.baseline_reuse.spot_checks_verified)} / ${StudioUI.num(item.baseline_reuse.spot_checks_planned ?? item.baseline_reuse.spot_checks_verified)} identisch`)
         : null,
+      item.derived_games && item.derived_games.derived_count > 0
+        ? h("div", { class: "muted" }, `Abgeleitet, nicht gespielt: ${StudioUI.num(item.derived_games.derived_count)} / ${StudioUI.num(item.derived_games.total_variant_games)} Partien der Variante · Stichprobe ${StudioUI.num(item.derived_games.spot_checks_verified)} nachgespielt, alle gleich`)
+        : null,
       h("div", { class: "muted" }, DECK_SERIES_ALIGNMENT_TEXT[item.slot_alignment_state] || "Ausrichtung unbekannt")),
     h("td", {}, h("button", { type: "button", class: "small", onclick: () => deps.open(item.series_id) }, "Serie öffnen")),
   ];

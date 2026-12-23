@@ -634,6 +634,29 @@ def _one(
                 "Holm-Bonferroni bleibt ohne Unabhängigkeitsannahme gültig, "
                 "Vergleiche derselben Familie sind positiv korreliert"
             )
+    derived_raw = entry.get("derived_games")
+    derived_condition: list[dict[str, object]] = []
+    derived_note: str | None = None
+    derived_reason: str | None = None
+    derived_n = _int(derived_raw.get("derived_count")) if isinstance(derived_raw, Mapping) else None
+    if isinstance(derived_raw, Mapping) and derived_n != 0:
+        repeats = _int(derived_raw.get("spot_checks_verified"))
+        repeats_failed = _int(derived_raw.get("spot_checks_failed"))
+        derived_ok = (
+            derived_n is not None and repeats is not None and repeats >= 1 and repeats_failed == 0
+        )
+        derived_text = "Abgeleitete Partien ohne bestandene Stichprobe"
+        derived_condition.append(
+            _condition(R0, "Abgeleitete Partien durch Stichprobe belegt", derived_ok, derived_text)
+        )
+        if not derived_ok:
+            derived_reason = derived_text
+        derived_note = (
+            f"{'?' if derived_n is None else derived_n} / "
+            f"{_int(derived_raw.get('total_variant_games')) or '?'} Partien der Variante "
+            "abgeleitet, nicht gespielt (#2523): die getauschten Karten kamen im Grunddeck-Spiel "
+            f"nicht vor; Stichprobe {repeats or 0} nachgespielt, {repeats_failed or 0} abweichend"
+        )
     conditions = [
         _condition(R0, "Serie zählt als Ergebnis", counted, "Serie zählt nicht als Ergebnis"),
         # #1661 review: a plan the played games contradict, cannot show or have not yet shown
@@ -651,6 +674,7 @@ def _one(
             else []
         ),
         *reuse_condition,
+        *derived_condition,
         _condition(R0, "Ergebnis auswertbar", verdict != NOT_EVALUABLE, verdict_text),
         _condition(
             R1,
@@ -715,6 +739,8 @@ def _one(
         reasons.append(TAM_LOCK)
     if reuse_reason is not None:
         reasons.append(reuse_reason)
+    if derived_reason is not None:
+        reasons.append(derived_reason)
     notes = []
     if holm_entry is not None:
         notes.append(
@@ -730,6 +756,8 @@ def _one(
             )
     if reuse_note is not None:
         notes.append(reuse_note)
+    if derived_note is not None:
+        notes.append(derived_note)
     if entry.get("experiment") is None:
         notes.append("Alt-Serie ohne Plan: höchstens R0")
     effective_p = None if shown is None else shown.effective_p_value

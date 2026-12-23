@@ -1,0 +1,252 @@
+"""Variant games taken from the base game instead of being played (#2523).
+
+Two lists that differ in a few slots share every shuffle. When no replaced card ever comes up in
+the base game, the variant game is the same game, so its result can be copied. The copy is a model
+of a game, never a played one: it is marked ``source: "derived"``, the first and then every tenth
+such game is played all the same and compared by its transcript hash, and one difference ends the
+copying for the whole series (Owner decision of 2026-12-23).
+
+This module decides no Magic rule. It reads the log the engine wrote and refuses whenever the log
+leaves open whether a replaced card could have mattered: every library search other than for lands,
+every choice among revealed cards and every card selection it does not know means "play the game".
+What a log cannot show (cards looked at and put back without a decision) is what the repeated
+games are for.
+"""
+
+from __future__ import annotations
+
+import copy
+import gzip
+import json
+import os
+import re
+from collections import Counter
+from collections.abc import Iterator, Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+from commander_lab.agents import derive_deck_plan
+from commander_lab.agents.card_knowledge import card_facts
+
+if TYPE_CHECKING:
+    from commander_lab.models import RulesDeckInput
+
+    from .card_outcomes import GameExposure
+
+#: Environment switch: ``0`` plays every game of a series.
+DERIVE_GAMES_ENV = "COMMANDER_LAB_STUDIO_DERIVE_GAMES"
+#: With more replaced cards almost every game shows one of them; waiting for the base game
+#: before the variant starts would then cost more than it saves.
+MAX_SWAPS = 4
+#: One in this many games that could be copied is played and compared, the first one included.
+SPOT_CHECK_EVERY = 10
+
+#: Plan fields the pilot does not read: the arm's own id and prose built from card counts.
+_PLAN_TEXT = ("deck_id", "win_condition", "win_axes", "provenance")
+#: Decisions whose prompt names a card in play or being paid for, never one from a library.
+_NO_CARD_CHOICE = frozenset(
+    {
+        "priority",
+        "mana_payment",
+        "declare_attacker",
+        "declare_blocker",
+        "mulligan",
+        "trigger_order",
+    }
+)
+_CARD_WORD = re.compile(r"\bcards?\b|\blibrar", re.IGNORECASE)
+_LAND_TYPES = r"(?:land|plains|island|swamp|mountain|forest)"
+_LAND_CHOICE = re.compile(
+    rf"\b(?:(?:basic|snow|nonbasic) )*{_LAND_TYPES}(?:(?:, or |, | or | and ){_LAND_TYPES})* cards?\b",
+    re.IGNORECASE,
+)
+#: Selections of cards that are in the log already (hand, graveyard, the commander) or are named
+#: there once they matter (scry and surveil: put away by name, or drawn next).
+_KNOWN_CHOICE = re.compile(
+    r"\((?:Scry|Surveil)\)$|\bdiscard\b|\bfrom your (?:hand|graveyard)\b"
+    r"|^Select a card \(\d+ more\) to put on the bottom of your library$"
+    r"|^Draw how many cards|\bto command zone instead\b",
+    re.IGNORECASE,
+)
+_FOREIGN_LOOK = re.compile(r"\b(?:looks? at|reveals?)\b[^.]*?\b(\w+(?:'s)?) librar", re.IGNORECASE)
+_OBJECT_TAG = re.compile(r"\[[0-9a-f]{3}\]")
+
+
+def derivation_enabled() -> bool:
+    return os.environ.get(DERIVE_GAMES_ENV, "").strip().lower() not in {"0", "false", "off", "no"}
+
+
+class DerivationRefuted(RuntimeError):
+    """A repeated game differed after copied results had already been counted."""
+
+
+@dataclass(frozen=True)
+class SwapRule:
+    """The replaced cards of an aligned pair of decks."""
+
+    removed: tuple[str, ...]
+    added: tuple[str, ...]
+    #: No replaced card is or may be a land, so a search for lands cannot tell the decks apart.
+    lands_untouched: bool
+
+    @property
+    def markers(self) -> tuple[str, ...]:
+        """How a removed card would appear in a log line: whole name and each face, folded."""
+        names = {part for name in self.removed for part in (name, *name.split(" // "))}
+        spellings = {
+            json.dumps(name, ensure_ascii=flag)[1:-1] for name in names for flag in (False, True)
+        }
+        return tuple(sorted(spelling.casefold() for spelling in spellings))
+
+
+def _is_nonland(name: str) -> bool:
+    facts = card_facts(name)
+    return facts is not None and "land" not in facts.type_line.casefold()
+
+
+def _plan_without(deck: RulesDeckInput, swapped: frozenset[str]) -> dict[str, object]:
+    """What the pilot reads of a deck's plan, without the entries that name a replaced card."""
+    plan = {k: v for k, v in derive_deck_plan(deck).as_dict().items() if k not in _PLAN_TEXT}
+
+    def _keep(value: object) -> object:
+        if isinstance(value, dict):
+            return {k: _keep(v) for k, v in value.items() if k.casefold() not in swapped}
+        if isinstance(value, list):
+            return [_keep(v) for v in value if not _names_swapped(v, swapped)]
+        return value
+
+    return {key: _keep(value) for key, value in plan.items()}
+
+
+def _names_swapped(entry: object, swapped: frozenset[str]) -> bool:
+    if isinstance(entry, str):
+        return entry.casefold() in swapped
+    if isinstance(entry, dict):
+        cards = entry.get("cards")
+        return isinstance(cards, list) and any(_names_swapped(card, swapped) for card in cards)
+    return False
+
+
+def swap_rule(base: RulesDeckInput, variant: RulesDeckInput) -> SwapRule | str:
+    """The rule for this pair of decks, or why no game of it may be copied (German, for users)."""
+    if (
+        base.commander_names != variant.commander_names
+        or len(base.mainboard) != len(variant.mainboard)
+        or base.sideboard != variant.sideboard
+    ):
+        return "Commander, Kartenzahl oder Sideboard verschieden"
+    swaps = [(a, b) for a, b in zip(base.mainboard, variant.mainboard, strict=True) if a != b]
+    if not swaps:
+        return "gleiche Listen: ein Kontrolllauf wird ganz gespielt"
+    if len(swaps) > MAX_SWAPS:
+        return f"{len(swaps)} verschiedene Plätze, abgeleitet wird bis {MAX_SWAPS}"
+    removed = tuple(sorted({a for a, _ in swaps}))
+    added = tuple(sorted({b for _, b in swaps}))
+    swapped = frozenset(name.casefold() for name in removed + added)
+    if _plan_without(base, swapped) != _plan_without(variant, swapped):
+        return "die Spielpläne der Decks unterscheiden sich über die getauschten Karten hinaus"
+    return SwapRule(removed, added, all(_is_nonland(name) for name in removed + added))
+
+
+def _asks_only_for_lands(prompt: str) -> bool:
+    """``Select a basic land card``, but not ``a creature or land card`` or a second card."""
+    match = _LAND_CHOICE.search(prompt)
+    if match is None or re.search(r"(?:\bor|\band|,)\s*$", prompt[: match.start()]):
+        return False
+    return not re.search(r"\bcards?\b", _LAND_CHOICE.sub("", prompt), re.IGNORECASE)
+
+
+def _open_log(path: Path) -> Iterator[str]:
+    with gzip.open(path, "rt", encoding="utf-8") as handle:
+        yield from handle
+
+
+def transcript_if_untouched(log: Path, seat: int, rule: SwapRule) -> str | None:
+    """The transcript hash of a finished base game no replaced card can have touched, else ``None``.
+
+    ``seat`` is the tested seat, counted from 0 as in the frames of the log.
+    """
+    try:
+        lines = _open_log(log)
+        next(lines)  # the header names decks, not cards in play
+        markers = rule.markers
+        land_turns: set[int] = set()
+        own_shuffles_before_play = 1
+        result: Mapping[str, object] | None = None
+        for line in lines:
+            folded = line.casefold()
+            if any(marker in folded for marker in markers):
+                return None
+            record = json.loads(line)
+            if record["kind"] != "frame":
+                result = record
+                continue
+            prompt = _OBJECT_TAG.sub("", str(record["prompt"]))
+            if record["seat"] != seat:
+                shown = f"{prompt} {' '.join(map(str, record['stack']))}"
+                if any(m.group(1).casefold() != "your" for m in _FOREIGN_LOOK.finditer(shown)):
+                    return None
+                continue
+            if record["decision_class"] == "mulligan":
+                own_shuffles_before_play += "Take mulligan" in record["chosen"]
+            if record["decision_class"] in _NO_CARD_CHOICE or not _CARD_WORD.search(prompt):
+                continue
+            if _asks_only_for_lands(prompt):
+                if not rule.lands_untouched:
+                    return None
+                land_turns.add(record["turn"])
+            elif not _KNOWN_CHOICE.search(prompt):
+                return None
+        if result is None or result.get("status") != "finished":
+            return None
+        events = result["event_log"]
+        if not isinstance(events, list):
+            return None
+        shuffles = Counter(
+            event["turn"]
+            for event in events
+            if event["type"] == "LIBRARY_SHUFFLED" and event.get("target_player") == f"P{seat + 1}"
+        )
+        shuffles[1] -= min(shuffles[1], own_shuffles_before_play)
+        # A shuffle without a logged search for a land: something went through the library unseen.
+        if any(count and turn not in land_turns for turn, count in shuffles.items()):
+            return None
+        return _transcript(result)
+    except (OSError, EOFError, ValueError, KeyError, TypeError, StopIteration):
+        return None  # an unreadable log proves nothing: the variant is played
+
+
+def _transcript(result: Mapping[str, object]) -> str | None:
+    sha = result.get("semantic_transcript_sha256")
+    return sha if isinstance(sha, str) and sha else None
+
+
+def played_transcript(log: Path) -> str | None:
+    """The transcript hash of a finished game, or ``None`` when its log does not show one."""
+    try:
+        *_, last = _open_log(log)
+        result = json.loads(last)
+        return _transcript(result) if result.get("status") == "finished" else None
+    except (OSError, EOFError, ValueError, AttributeError):
+        return None
+
+
+def derived_exposure(
+    base: GameExposure,
+    *,
+    seat: int,
+    game_id: str,
+    deck_id: str,
+    deck_hash: str | None,
+    revision_id: str | None,
+) -> GameExposure:
+    """The base game's exposure under the variant's identity at the tested seat."""
+    exposure = copy.deepcopy(base)
+    exposure["game_id"] = game_id
+    for row in exposure["seats"]:
+        if row["seat"] == seat:
+            row["deck_id"] = deck_id
+            row["deck_hash"] = deck_hash
+            row["revision_id"] = revision_id
+    return exposure

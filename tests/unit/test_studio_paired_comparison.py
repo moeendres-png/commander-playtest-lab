@@ -1273,6 +1273,7 @@ def _pool_player(
         "workers": 4,
         "games_per_jvm": 6,
         "pool": pool,
+        "derive_games": False,
         "command": ("java", "-jar", str(jar), "full-game"),
     }
     options.update(overrides)
@@ -1588,6 +1589,7 @@ def test_a_pool_series_takes_the_wall_limit_of_its_seat_count(
     jar.write_bytes(b"jar")
     player = paired_comparison.parallel_window_player(
         tmp_path,
+        derive_games=False,
         series_id="wl",
         base_deck=SimpleNamespace(deck_id=BASE),  # type: ignore[arg-type]
         variant_deck=SimpleNamespace(deck_id=VARIANT),  # type: ignore[arg-type]
@@ -1644,6 +1646,7 @@ def test_the_pool_switch_turns_it_off_and_on(
         "workers": 3,
         "games_per_jvm": 6,
         "command": ("java", "-jar", "b.jar", "full-game"),
+        "derive_games": False,
     }
     off = paired_comparison.parallel_window_player(tmp_path, **options)  # type: ignore[arg-type]
     assert off.pool_summary() is None and created == []
