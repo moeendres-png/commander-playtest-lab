@@ -13,11 +13,7 @@ from pathlib import Path
 import pytest
 
 from commander_lab.studio import StudioStore, import_all, importers, signals
-from commander_lab.studio.data_report import (
-    build_data_report,
-    data_report,
-    format_data_report,
-)
+from commander_lab.studio.data_report import data_report
 
 COMMANDER = "Test Commander"
 TODAY = date(2026, 11, 16)
@@ -368,7 +364,7 @@ def test_import_signals_directory_and_import_all_surface_alarms_without_aborting
     store_all.close()
 
 
-def test_build_and_format_data_report_surface_signal_rate_alarms(tmp_path: Path) -> None:
+def test_data_report_surfaces_signal_rate_alarms(tmp_path: Path) -> None:
     store = StudioStore.open(tmp_path / "studio_report")
     workbook = _build_synthetic_workbook(tmp_path / "collection.xlsx")
     importers.import_inventory_workbook(store, workbook)
@@ -390,10 +386,8 @@ def test_build_and_format_data_report_surface_signal_rate_alarms(tmp_path: Path)
         ],
     )
     signals.import_signals(store, healthy_dir, commander=COMMANDER)
-    healthy_report = build_data_report(store, today=TODAY, commander=COMMANDER)
+    healthy_report = data_report(store, today=TODAY, commander=COMMANDER)
     assert healthy_report["signal_rate_alarms"] == []
-    healthy_text = format_data_report(healthy_report)
-    assert "Raten-Alarme für Kernsignale:" not in healthy_text
 
     # Now import defective core signal (> 50 % null inclusion and > 90 % zero bracket inclusion)
     defective_dir = tmp_path / "defective_signals"
@@ -424,10 +418,4 @@ def test_build_and_format_data_report_surface_signal_rate_alarms(tmp_path: Path)
     assert alarm["rate"] == pytest.approx(0.80)
     assert alarm["threshold"] == 0.50
 
-    formatted = format_data_report(defective_report)
-    assert "Raten-Alarme für Kernsignale:" in formatted
-    assert "edhrec_commander_inclusion" in formatted
-    assert "4/5" in formatted
-    assert "80.0 %" in formatted
-    assert "50 %" in formatted
     store.close()

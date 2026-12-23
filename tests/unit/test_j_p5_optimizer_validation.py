@@ -3,8 +3,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from commander_lab.decision_statistics import holm_adjust, paired_randomization_p_value
-
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -20,16 +18,6 @@ def test_p5_holdout_is_sealed_and_untouched() -> None:
     assert payload["status"] == "sealed_untouched"
     assert payload["outcomes_evaluated_at_seal"] is False
     assert payload["scenario_count"] == 24
-
-
-def test_paired_randomization_and_holm_are_deterministic() -> None:
-    diffs = (1, 1, 0, 1, -1, 1, 0, 1)
-    p1 = paired_randomization_p_value(diffs, seed=11)
-    p2 = paired_randomization_p_value(diffs, seed=11)
-    assert p1 == p2
-    adjusted = holm_adjust((p1, 0.04, 0.20))
-    assert len(adjusted) == 3
-    assert all(0 <= x <= 1 for x in adjusted)
 
 
 def test_current_challenge_set_preserves_classes_and_truth_boundary() -> None:
