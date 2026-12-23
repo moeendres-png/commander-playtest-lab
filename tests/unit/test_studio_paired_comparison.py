@@ -1215,11 +1215,13 @@ class _FakePool:
         self.player = player
         self.reverse = reverse
         self.runs: list[list[object]] = []
+        self.ahead: list[list[str]] = []
         self.closed = False
         self.results: dict[str, PlayedGame] = {}
 
-    def run(self, tasks, *, on_played=None, on_done=None, should_cancel=None, record=None):  # type: ignore[no-untyped-def]
+    def run(self, tasks, *, on_played=None, on_done=None, should_cancel=None, record=None, ahead=()):  # type: ignore[no-untyped-def]  # fmt: skip
         self.runs.append(list(tasks))
+        self.ahead.append([task.task_id for task in ahead])
         self.record = record
         out = {}
         for task in reversed(tasks) if self.reverse else tasks:
@@ -1311,6 +1313,10 @@ def test_the_pool_gives_the_series_of_the_sequential_player_whatever_the_complet
     assert len(pool.runs) == seq_res["looks_used"] < seq_res["looks_planned"]
     assert [len(run) for run in pool.runs] == [20] * len(pool.runs)
     assert sum(len(run) for run in pool.runs) == seq_res["pairs_played"] * 2
+    # games offered ahead (#2492) are the next ones of the plan, at most four per worker
+    plan = [f"{arm}:{s}:{t}" for s in range(1, 21) for t in (0, 1) for arm in ("base", "variant")]
+    for index, offered in enumerate(pool.ahead, start=1):
+        assert offered == plan[20 * index : 20 * index + 16]
     assert progress[-1] == seq_res["pairs_played"]
     # the pool belongs to the player: it stays open between windows and ends with close()
     assert pool.closed is False

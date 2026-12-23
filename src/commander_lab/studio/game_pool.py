@@ -20,7 +20,9 @@ ended, with its observed way of ending), then ``bye``.
 
 A game's result rests on the acknowledged ``shutdown_game`` of that game in its own result type
 (``full_game_series.FullGameSeriesResult``, Owner decision E9); evidence and qualification lanes
-do not use this module. Cancelling a series stops handing out games and lets the games already
+do not use this module. A worker that finds no game of the current look window left plays one of
+the next windows ahead (#2492); such a game goes to the journal and reaches the caller only when
+its own window is asked for, so a look sees exactly the games it saw before. Cancelling a series stops handing out games and lets the games already
 in flight end; the logs of finished games stay.
 """
 
@@ -952,6 +954,10 @@ class GamePool:
     _jvm_lives: list[dict[str, object]] = field(default_factory=list, init=False)
     _games_finished: int = field(default=0, init=False)
     _games_failed: int = field(default=0, init=False)
+    #: task ids of games started ahead of their window and not asked for yet
+    _ahead: set[str] = field(default_factory=set, init=False)
+    _ahead_started: int = field(default=0, init=False)
+    _record: SeriesRecord | None = field(default=None, init=False)
     _closed: bool = field(default=False, init=False)
 
     def __post_init__(self) -> None:
@@ -1066,6 +1072,7 @@ class GamePool:
         on_done: Callable[[GameTask, GameSummary], None] | None = None,
         should_cancel: Callable[[], bool] | None = None,
         record: SeriesRecord | None = None,
+        ahead: Sequence[GameTask] = (),
     ) -> dict[str, GameSummary]:
         """Play ``tasks`` and return the summary of every game that ended, by task id.
 
@@ -1078,21 +1085,32 @@ class GamePool:
         ``on_done``. A game key with a second transcript hash raises
         :class:`~commander_lab.studio.series_record.DeterminismViolation` at once; nothing more
         is handed out, and the caller ends the pool (``close``).
+
+        ``ahead`` names games a later call will ask for. A worker that would wait for the last
+        games of ``tasks`` starts them; ``run`` does not wait for them and neither returns them
+        nor reports them to a callback. The later call finds them in the journal or still in
+        flight. Without a ``record`` there is nowhere to keep them, so none is started.
         """
         if self._closed:
             raise GamePoolError("the pool is closed")
         results: dict[str, GameSummary] = {}
+        required = {task.task_id for task in tasks}
         journaled = record.results() if record is not None else {}
         if record is not None:
+            self._record = record
             members = record.members()
-            strangers = [task.game_id for task in tasks if task.game_id not in members]
+            strangers = [task.game_id for task in (*tasks, *ahead) if task.game_id not in members]
             if strangers:
                 raise GamePoolError(
                     f"{len(strangers)} games are not in the manifest of the series: "
                     + ", ".join(strangers[:3])
                 )
+        in_flight = {worker.task.task_id for worker in self._workers if worker.task is not None}
+        self._ahead -= required
         to_play: list[GameTask] = []
         for task in tasks:
+            if task.task_id in in_flight:
+                continue  # started ahead by an earlier call; its result is on its way
             stored = journaled.get(task.game_id)
             if stored is None:
                 to_play.append(task)
@@ -1101,7 +1119,13 @@ class GamePool:
             if on_done is not None:
                 on_done(task, stored)
         pending = deque(to_play)
-        limit = min(self.workers, max(1, len(pending)))
+        later = deque(
+            task
+            for task in (ahead if record is not None else ())
+            if task.task_id not in required | in_flight and task.game_id not in journaled
+        )
+        open_games = len(pending) + len(later) + len(in_flight)
+        limit = min(self.workers, max(1, open_games))
         cancelled = False
 
         def _finish(worker: _ProcessWorker, summary: GameSummary) -> None:
@@ -1112,39 +1136,54 @@ class GamePool:
             if record is not None:
                 # the guard runs here; a violation ends the run before ``on_done``
                 record.record(task.game_id, summary)
-            results[task.task_id] = summary
             if summary.get("status") == "finished":
                 self._games_finished += 1
             else:
                 self._games_failed += 1
+            if task.task_id not in required:
+                return  # played ahead: the call that asks for it reads it from the journal
+            results[task.task_id] = summary
             if on_done is not None:
                 on_done(task, summary)
 
+        def _played(task: GameTask) -> None:
+            if on_played is not None and task.task_id in required:
+                on_played(task)
+
         while True:
-            self._drain_events(on_played=on_played, finish=_finish)
+            self._drain_events(on_played=_played, finish=_finish)
             if not cancelled and should_cancel is not None and should_cancel():
                 cancelled = True
                 pending.clear()
-            while pending and not cancelled:
+                later.clear()
+            while pending or later:
                 worker = self._idle_worker(limit)
                 if worker is None:
                     break
-                task = pending.popleft()
+                source = pending or later
+                task = source.popleft()
                 worker.task = task
                 worker.task_started = time.monotonic()
                 if not worker.send(task.to_wire()):
                     worker.task = None
-                    pending.appendleft(task)
+                    source.appendleft(task)
                     self._lose(worker, finish=None)
-            busy = [worker for worker in self._workers if worker.task is not None]
-            if not busy and not pending:
+                elif source is later:
+                    self._ahead.add(task.task_id)
+                    self._ahead_started += 1
+            waiting = [
+                worker
+                for worker in self._workers
+                if worker.task is not None and (cancelled or worker.task.task_id in required)
+            ]
+            if not waiting and not pending:
                 return results
             try:
                 worker, message = self._events.get(timeout=_POLL_SECONDS)
             except queue.Empty:
                 self._check_wall_limit(_finish)
                 continue
-            self._consume_event(worker, message, on_played=on_played, finish=_finish)
+            self._consume_event(worker, message, on_played=_played, finish=_finish)
             self._check_wall_limit(_finish)
 
     def _check_wall_limit(self, finish: Callable[[_ProcessWorker, GameSummary], None]) -> None:
@@ -1222,6 +1261,9 @@ class GamePool:
             "worker_processes_started": self._spawned,
             "games_finished": self._games_finished,
             "games_failed": self._games_failed,
+            # started before their window was asked for; of those, never asked for and in no look
+            "games_started_ahead": self._ahead_started,
+            "games_ahead_unused": len(self._ahead),
             "jvm_lives": lives,
             "jvm_lives_ended": len(lives),
             # of those, lives whose worker was lost or killed: id and games played unknown
@@ -1231,6 +1273,7 @@ class GamePool:
     def close(self) -> None:
         """End every worker: each ends its JVM cleanly, one that does not answer is killed."""
         self._closed = True
+        self._abandon_games_ahead()
         workers, self._workers = list(self._workers), []
         for worker in workers:
             worker.retire(RETIRE_WAIT_SECONDS)
@@ -1248,6 +1291,38 @@ class GamePool:
             # idle before ``close``; one life is unknown
             if worker.ready and not worker.said_bye:
                 self._record_lost_life(worker, "RetireTimeout" if worker.killed else "WorkerExited")
+
+    def _abandon_games_ahead(self) -> None:
+        """The series is over: end the workers that still play a game nobody will ask for.
+
+        A game that ended meanwhile goes to the journal like any other; of one cut off, the open
+        log is removed, because it is neither a played nor a failed game of the series."""
+        playing = [w for w in self._workers if w.task is not None and w.task.task_id in self._ahead]
+        for worker in playing:
+            worker.kill()
+            worker._out.join(timeout=2)
+        kept: list[tuple[_ProcessWorker, dict[str, object] | None]] = []
+        while playing:
+            try:
+                worker, message = self._events.get_nowait()
+            except queue.Empty:
+                break
+            summary = message.get("summary") if message and message.get("ev") == "done" else None
+            if worker in playing and worker.task is not None and isinstance(summary, dict):
+                if self._record is not None:
+                    self._record.record(worker.task.game_id, summary)
+                worker.task = None
+            elif worker not in playing or (message and message.get("ev") == "jvm_exit"):
+                kept.append((worker, message))
+        for item in kept:
+            self._events.put(item)
+        for worker in playing:
+            self._drop(worker)
+            self._record_lost_life(worker, "SeriesEnded")
+            if worker.task is not None:
+                for suffix in (".jsonl", ".jsonl.gz"):
+                    log = games_folder(self.data_folder) / f"{worker.task.game_id}{suffix}"
+                    log.unlink(missing_ok=True)
 
     def __enter__(self) -> GamePool:
         return self

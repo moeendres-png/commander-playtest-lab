@@ -19,6 +19,7 @@ import re
 import sys
 import textwrap
 import threading
+import time
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from types import SimpleNamespace
@@ -91,6 +92,11 @@ _WORKER = textwrap.dedent(
                     stdin=subprocess.DEVNULL, start_new_session=True,
                 )
                 DATA.joinpath("holder.pid").write_text(str(holder.pid), encoding="utf-8")
+            if "openlog" in game_id:
+                games_folder(DATA).joinpath(game_id + ".jsonl").write_text(
+                    '{"kind":"header"}\\n', encoding="utf-8")
+            if "slow" in game_id:
+                time.sleep(1.5)
             if "hang" in game_id:
                 time.sleep(3600)
             digest = hashlib.sha256(
@@ -230,6 +236,71 @@ def test_workers_and_their_jvms_live_across_runs_and_a_game_does_not_depend_on_i
     # and a JVM life spans the look-window boundary: it played games of both windows
     assert {s["jvm_life_id"] for s in first.values()} & {s["jvm_life_id"] for s in second.values()}
     assert len(done_order) == len(window1)
+
+
+def test_a_free_worker_plays_ahead_and_the_next_window_uses_that_game_once(tmp_path: Path) -> None:
+    """#2492: no worker waits for the last game of a window; the window itself sees no difference."""
+    window1 = _tasks(range(1, 2), "slow") + _tasks(range(1, 2), "quick")
+    window2 = _tasks(range(2, 6), "quick")
+    record = _record(tmp_path, window1 + window2)
+    seen: list[str] = []
+    pool, _ = _pool(tmp_path, workers=2)
+    with pool:
+        first = pool.run(
+            window1,
+            ahead=window2,
+            record=record,
+            on_played=lambda task: seen.append(f"played {task.task_id}"),
+            on_done=lambda task, _s: seen.append(f"done {task.task_id}"),
+        )
+        # only the window asked for is returned and reported ...
+        assert set(first) == {t.task_id for t in window1}
+        assert sorted(seen) == ["done quick:1", "done slow:1", "played quick:1", "played slow:1"]
+        # ... although the second worker went on while the slow game was running
+        ahead = pool.summary()
+        assert int(str(ahead["games_started_ahead"])) >= 1
+        assert ahead["games_ahead_unused"] == ahead["games_started_ahead"]
+        done: list[str] = []
+        second = pool.run(
+            window2, record=record, on_done=lambda task, _s: done.append(task.task_id)
+        )
+        summary = pool.summary()
+    assert sorted(done) == sorted(second) == sorted(t.task_id for t in window2)
+    for task in window2:
+        assert second[task.task_id]["semantic_transcript_sha256"] == _expected_hash(task)
+    assert summary["games_finished"] == 6  # none played twice
+    assert summary["games_ahead_unused"] == 0
+    assert len(record.results()) == 6
+
+
+def test_a_series_that_ends_drops_games_ahead_without_a_failed_game_or_an_open_log(
+    tmp_path: Path,
+) -> None:
+    window = _tasks(range(1, 2), "slow") + _tasks(range(1, 2), "quick")
+    later = _tasks(range(2, 3), "quick") + _tasks(range(3, 4), "openlog-hang")
+    record = _record(tmp_path, window + later)
+    pool, _ = _pool(tmp_path, workers=2)
+    with pool:
+        pool.run(window, ahead=later, record=record)
+        assert pool.summary()["games_ahead_unused"] == 2
+        assert (tmp_path / "games" / "g-openlog-hang-s3.jsonl").exists()
+        started = time.monotonic()
+    assert time.monotonic() - started < 20  # the end of the series waits for no game ahead
+    results = record.results()
+    assert set(results) == {"g-slow-s1", "g-quick-s1", "g-quick-s2"}
+    assert all(entry["status"] == "finished" for entry in results.values())
+    assert not list((tmp_path / "games").glob("*openlog*"))
+    assert pool.summary()["games_failed"] == 0
+    lives = pool.summary()["jvm_lives"]
+    assert isinstance(lives, list) and "SeriesEnded" in {life.get("reason") for life in lives}
+
+
+def test_no_game_is_played_ahead_without_a_journal_to_keep_it(tmp_path: Path) -> None:
+    pool, _ = _pool(tmp_path, workers=2)
+    with pool:
+        pool.run(_tasks(range(1, 2), "slow"), ahead=_tasks(range(1, 3), "quick"))
+        assert pool.summary()["games_finished"] == 1
+        assert pool.summary()["games_started_ahead"] == 0
 
 
 def test_the_result_of_a_game_is_the_same_for_one_worker_and_for_several(tmp_path: Path) -> None:
