@@ -138,7 +138,7 @@ Done: pod-matrix mixing flag (#2096), mutation credit from the surefire report (
    the semantic hash is identical 36/36, and with only `placement` and `loss_reason` removed from
    the frame digest the frames are identical 36/36 (unstripped they differ 36/36, as declared). The
    evidence path never read these fields (`finishing_scores()` ranks the result `outcomes` by
-   `lost_on_turn`; `placement_analysis.py` reads the `lost` flags); the only reader is the PLAY UI
+   `lost_on_turn`; `placement_analysis.py`, removed since (Refs #2489), read the `lost` flags); the only reader is the PLAY UI
    (`board_ux.js`), which keeps showing equal or missing places as unknown. `UNKNOWN`: views built
    outside the decision controller (mid-game restoration) carry no place; losses that follow each
    other with no decision request between them share one place; a later relabel of `loss_reason`
