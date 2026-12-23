@@ -1,12 +1,15 @@
 # CPL #2108 provisional rating judgments, state of 2026-12-21 (added 2026-12-23)
 
-Together with `../cpl_2108_ratings_20261220/arbeitsurteile_*.jsonl` this is the full provisional
-state of the Studio data folder on the Owner PC. It holds only what the older folder lacks.
+Together with `../cpl_2108_ratings_20261220/arbeitsurteile_*.jsonl` this is the full state of the
+*provisional lane* in the Studio data folder on the Owner PC. It holds only what the older folder
+lacks. The older working judgments (5,660 Chulane, 1,649 TAM) are a third source,
+`../tam-chulane-judgments-20261213/research-judgments.zip`; all three together cover 18,680 Chulane
+and 32,571 TAM cards. 7,283 of the scaling rows below belong to those older judgments.
 
 | Files | Rows | Content |
 |---|---|---|
 | `zusatzurteile_vorlaeufig_20261221_part00..02.jsonl` | 6,514 | judgments not in the older folder: 1,999 Chulane, 4,515 TAM; 1,041 of them are lands (273 Chulane, 768 TAM) |
-| `skalierung_vorlaeufig_20261221_part00..01.jsonl` | 10,050 | complete player-count scaling (6,167 Chulane, 3,883 TAM); replaces `skalierung_vorlaeufig_20261220.jsonl` |
+| `skalierung_vorlaeufig_20261221_part00..01.jsonl` | 10,050 | complete player-count scaling (6,167 Chulane, 3,883 TAM); replaces `skalierung_vorlaeufig_20261220.jsonl`, whose 8,788 rows are included with two added constant fields (`anchor_players`, `confidence`) |
 | `korrekturen_vorlaeufig_20261221.jsonl` | 48 | corrections applied on top (12 Chulane, 36 TAM) |
 
 Totals after import: 13,020 Chulane and 30,922 TAM judgments. Parts exist only because of the 3 MiB
