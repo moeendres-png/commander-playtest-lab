@@ -401,7 +401,6 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;color:var(--muted)}
 .seat.casting-spotlight{box-shadow:0 0 0 2px var(--accent),0 0 18px 3px color-mix(in srgb,var(--accent) 45%,transparent)}
 .pill.casting{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 20%,var(--panel2));color:var(--text);font-weight:700}
 
-
 /* Passing torch and turn-order compass (#1947, MP-22). Display only, from published frame values (active
    seat, eliminated seats). Geometry-free: the torch changes colours and outlines only (no size, margin,
    padding or border-width change, no animation, no layer promotion), so a seat plate has the same rect
@@ -796,8 +795,6 @@ table.cmd-matrix td.hot{border:2px solid var(--lethal);font-weight:800}
 #table,#table.seats-2,#table.seats-3,#table.seats-4,#table.seats-5,#table.seats-6{grid-template-columns:minmax(0,1fr);grid-auto-rows:auto;overflow:visible}
 }
 .seat-plate .seat-label{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:var(--fs-s)}
-#table.seats-5 .seat-plate .seat-label,#table.seats-6 .seat-plate .seat-label{display:none}
-@media (max-width:1000px){#table.seats-5 .seat-plate .seat-label,#table.seats-6 .seat-plate .seat-label{display:block}}
 
 /* ======== table v2: size and contrast rules (#1933) ======== */
 /* Project design thresholds, not published standards: opponent life 26 px, own life 36 px, card floors
@@ -917,16 +914,14 @@ table.cmd-matrix td.hot{border:2px solid var(--lethal);font-weight:800}
   #game.fixed-overview #table:not(.focus-mode,.duel) .seat-plate > .pill{
     flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;
   }
-  #game.fixed-overview #table:not(.focus-mode,.duel) .seat.has-playmat{background:var(--panel)}
-  #game.fixed-overview #table:not(.focus-mode,.duel) .seat-playmat{display:none}
   #game.fixed-overview.stack-war-dim #table .seat:not(.out){opacity:1}
   #game.fixed-overview #table:not(.focus-mode,.duel) .seat-well{
     display:flex;flex:1 1 0;flex-direction:column;gap:var(--sp-1);
     min-height:0;min-width:0;padding:var(--sp-1);
     overflow:hidden auto;overflow-anchor:none;overscroll-behavior-y:contain;
     scrollbar-width:thin;scrollbar-gutter:stable;scroll-padding:var(--sp-1);
-    border:1px solid var(--line);border-radius:var(--radius-2);
-    background:color-mix(in srgb,var(--panel) 76%,var(--bg));
+    
+    
   }
   #game.fixed-overview #table:not(.focus-mode,.duel) .seat-well:focus-visible{
     outline-offset:-2px;

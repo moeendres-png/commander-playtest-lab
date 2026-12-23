@@ -619,6 +619,10 @@ def test_paired_series_plays_the_variant_in_the_baseline_library_slots(
             "seed_rule": "consecutive",
             "player_count": 4,
             "starting_seat_rule": "seed % player_count",
+            # the stop rule is fixed before the first game (#2490)
+            "look_design": paired_series.current_look_design(
+                4, seats_per_seed=1, table_size=4, purpose="unspecified"
+            ).to_dict(),
         }
         assert result["execution"]["seed_plan"] == finished["seed_plan"]
         with pytest.raises(ValueError, match="purpose"):
@@ -1167,7 +1171,7 @@ def test_aligned_variant_file_keeps_other_zones_and_refuses_a_wrong_reload(
     path = tmp_path / "variant.json"
     base = _deck("b", ("Forest", "Zephyr", "Forest"))
     variant = _deck("v", ("Aardvark", "Forest", "Forest"))
-    aligned, alignment = paired_series._align_variant_file(base, variant, snap, path)
+    aligned, alignment = paired_series.align_variant_file(base, variant, snap, path)
     assert aligned.mainboard == ("Forest", "Aardvark", "Forest", *fillers)
     assert alignment.swapped_slots == 1
     written = json.loads(path.read_text(encoding="utf-8"))
@@ -1181,7 +1185,7 @@ def test_aligned_variant_file_keeps_other_zones_and_refuses_a_wrong_reload(
 
     monkeypatch.setattr(paired_series, "load_rules_deck_snapshot", _wrong)
     with pytest.raises(ValueError, match="aligned order"):
-        paired_series._align_variant_file(base, variant, snap, path)
+        paired_series.align_variant_file(base, variant, snap, path)
 
 
 # ---- Serien im Deck-Verlauf (#1404): studio/deck_series.py, GET /api/decks/{id}/series ----

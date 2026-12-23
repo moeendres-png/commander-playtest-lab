@@ -15,7 +15,7 @@ new) made explicit. It applies for the session once invoked, until the Owner say
 ## Before you write
 
 1. Read the task and the code it touches. Find every place the change reaches: callers
-   (`grep`/`ast-grep`), tests, fixtures, config, exports, generated docs and hash manifests (`WS17_SHA256SUMS` only as `AGENTS.md` section 8 allows; sealed
+   (`grep`/`ast-grep`), tests, fixtures, config, exports, generated docs and hash manifests (`WS17_SHA256SUMS` only as `AGENTS.md` section 10 allows; sealed
    records never).
 2. Name what it could break: stored data (Studio store migrations), callers that stop working,
    evidence or qualification records that name the file by path (never rewritten).
@@ -31,7 +31,7 @@ Take the first option that fully works:
 3. **Pinned engine or standard library?** Use it. XMage and its tests/APIs come first for anything a
    rule touches; Python never re-implements a rule.
 4. **Installed dependency?** Use it. A new dependency is never added for a few lines
-   (`pyproject.toml` and `requirements/lock.txt` change only with the Owner's go, `AGENTS.md` section 4).
+   (`pyproject.toml` and `requirements/lock.txt` change only with their digests and a review, `AGENTS.md` section 10).
 5. **One line a reader gets at a glance?** Write the one line. Otherwise the minimum code that
    works, and nothing "for later": no wrapper, option, config, type conversion or abstraction
    without a second user today.

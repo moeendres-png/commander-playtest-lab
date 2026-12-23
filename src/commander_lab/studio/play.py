@@ -773,6 +773,24 @@ class InteractiveGameSession:
         with self._lock:
             return self._running
 
+    def _enqueue_command(self, cmd: _InteractiveCommand) -> bool:
+        with self._lock:
+            if not self._running:
+                return False
+            self._commands.put(cmd)
+            return True
+
+    def _drain_commands(self) -> None:
+        while True:
+            try:
+                cmd = self._commands.get_nowait()
+            except queue.Empty:
+                return
+            if cmd.kind == "shutdown":
+                cmd.resolve({"shut_down": True})
+            else:
+                cmd.reject(RuntimeError("the game has already ended"))
+
     def start(self, *, wait_seconds: float = 15.0) -> None:
         self._thread.start()
         self._ready.wait(timeout=wait_seconds)
@@ -1220,28 +1238,29 @@ class InteractiveGameSession:
             with self._lock:
                 self._active_bridge = None
                 discard_on_exit = self._discard_on_exit
-            if discard_on_exit:
-                with contextlib.suppress(Exception):
-                    self._recorder.discard()
+            closed: dict[str, object] | None = None
+            try:
+                if discard_on_exit:
+                    with contextlib.suppress(Exception):
+                        self._recorder.discard()
+                else:
+                    if outcome is None:
+                        outcome = FullGameConformanceError("full game ended without outcome")
+                    closed = close_recorded_game(
+                        self._recorder,
+                        outcome,
+                        unclean_shutdown_context=unclean_shutdown_context,
+                    )
+            finally:
                 with self._lock:
                     self._pending_decision = None
                     self._pending_raw_decision = None
                     self._running = False
-            else:
-                if outcome is None:
-                    outcome = FullGameConformanceError("full game ended without outcome")
-                closed = close_recorded_game(
-                    self._recorder,
-                    outcome,
-                    unclean_shutdown_context=unclean_shutdown_context,
-                )
-                with self._lock:
-                    self._pending_decision = None
-                    self._pending_raw_decision = None
-                    self._running = False
-                    self._result = closed
-            self._notify_change()
-            self._ready.set()
+                    if closed is not None:
+                        self._result = closed
+                self._drain_commands()
+                self._notify_change()
+                self._ready.set()
 
     def wait_for_change(self, since: int, wait_seconds: float) -> None:
         """Holds the caller until the state moved past revision ``since`` (#1593).
@@ -1358,7 +1377,8 @@ class InteractiveGameSession:
             response["numeric_choices"] = payload.get("numeric_choices")
 
         cmd = _InteractiveCommand("decision", response)
-        self._commands.put(cmd)
+        if not self._enqueue_command(cmd):
+            raise RuntimeError("the game has already ended")
         if not cmd.done.wait(timeout=35.0):
             raise TimeoutError("The engine took too long to answer")
         if cmd.error is not None:
@@ -1366,11 +1386,9 @@ class InteractiveGameSession:
         return cmd.result or {"accepted": True}
 
     def concede(self, seat: int | None = None) -> dict[str, object]:
-        with self._lock:
-            if not self._running:
-                raise RuntimeError("the game has already ended")
         cmd = _InteractiveCommand("concede", seat)
-        self._commands.put(cmd)
+        if not self._enqueue_command(cmd):
+            raise RuntimeError("the game has already ended")
         if not cmd.done.wait(timeout=15.0):
             raise TimeoutError("Conceding took too long")
         if cmd.error is not None:
@@ -1387,15 +1405,22 @@ class InteractiveGameSession:
             with self._lock:
                 self._discard_on_exit = True
         self._shutdown_event.set()
-        if self.is_running:
-            cmd = _InteractiveCommand("shutdown")
-            self._commands.put(cmd)
-            if not cmd.done.wait(timeout=3.0 if discard else 10.0):
-                with self._lock:
-                    active_bridge = self._active_bridge
-                if active_bridge is not None:
-                    with contextlib.suppress(Exception):
-                        active_bridge.kill()
+        cmd = _InteractiveCommand("shutdown")
+        if not self._thread.is_alive():
+            with self._lock:
+                self._pending_decision = None
+                self._pending_raw_decision = None
+                self._running = False
+            self._drain_commands()
+            self._notify_change()
+            self._ready.set()
+        elif self._enqueue_command(cmd) and not cmd.done.wait(timeout=3.0 if discard else 10.0):
+            with self._lock:
+                active_bridge = self._active_bridge
+            if active_bridge is not None:
+                with contextlib.suppress(Exception):
+                    active_bridge.kill()
+        if self._thread.is_alive():
             self._thread.join(timeout=5.0)
         if discard:
             with contextlib.suppress(Exception):

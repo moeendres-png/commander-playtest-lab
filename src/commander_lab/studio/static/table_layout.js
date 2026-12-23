@@ -128,6 +128,10 @@ const StudioTableLayout = (() => {
       well.removeAttribute("tabindex");
     }
   }
+  // The rows of the table can share its height anew while its own size stays the same (an enlarged seat).
+  const wellSizes = typeof ResizeObserver === "undefined" ? null : new ResizeObserver((entries) => {
+    for (const { target } of entries) if (target.isConnected) updateScrollWell(target, scrollWellsEnabled(target));
+  });
   function fitRows(root) {
     if (!root || !root.querySelectorAll) return;
     const enabled = scrollWellsEnabled(root);
@@ -140,7 +144,10 @@ const StudioTableLayout = (() => {
       }
       fitRow(row);
     }
-    for (const well of root.querySelectorAll(".seat-well")) updateScrollWell(well, enabled);
+    for (const well of root.querySelectorAll(".seat-well")) {
+      updateScrollWell(well, enabled);
+      if (enabled && wellSizes) wellSizes.observe(well);
+    }
   }
   function observe(root) {
     if (!root || typeof ResizeObserver === "undefined" || root.dataset.layoutObserved) return;

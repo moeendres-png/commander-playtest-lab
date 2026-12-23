@@ -325,7 +325,7 @@ const StudioTable = (() => {
     $("save-state").classList.toggle("dirty", dirty);
     $("save").hidden = $("discard").hidden = !dirty;
     $("undo").hidden = !state.undo.length;
-    $("to-play").href = `partie.html?neu=1&revision=${encodeURIComponent(spread.revision_id)}`;
+    $("to-play").href = `spielen.html?revision=${encodeURIComponent(spread.revision_id)}`;
     $("to-play").textContent = dirty ? t("Play the saved revision", "Gespeicherten Stand spielen") : t("Play a game", "Partie spielen");
   }
   function draw(options) {

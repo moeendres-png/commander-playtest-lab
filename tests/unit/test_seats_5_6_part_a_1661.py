@@ -1300,109 +1300,39 @@ def test_play_board_draws_five_and_six_seats_with_their_names_and_colors(count: 
     assert "#table{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))" in css
 
 
-@pytest.mark.parametrize(
-    ("lock", "human", "offered_players", "note_part"),
-    [
-        (None, False, 6, None),  # as shipped: both lists reach six players
-        (None, True, 6, None),
-        ({"play": 3, "ai": 5}, False, 6, None),  # PLAY lock set back: AI-only games unaffected
-        ({"play": 3, "ai": 5}, True, 4, "5 to 6 players are not released yet"),
-        ({"play": 5, "ai": 3}, False, 4, "5 to 6 players are not released yet"),
-        ({"play": 5, "ai": 3}, True, 6, None),
-        ({"play": 4, "ai": 4}, True, 5, "6 players are not released yet"),
-    ],
-)
-def test_new_game_dialog_offers_the_table_sizes_of_the_lock_of_its_path(
-    lock: dict[str, int] | None, human: bool, offered_players: int, note_part: str | None
-) -> None:
-    """The dialog follows two lists as the server follows two locks: a game with a human seat the PLAY
-    lock, a game of AI seats the SIMULATE lock. A size above the lock is not offered and a note says
-    so; with six players the dialog says that the semantic replay proof stops at five seats."""
+def test_the_lobby_offers_the_table_sizes_of_the_lock_of_its_path() -> None:
+    """The lobby follows two numbers as the server follows two locks: a game with a human seat the PLAY
+    lock, a game of AI seats the SIMULATE lock (``test_studio_static_guards`` ties them to the locks).
+    Adding a seat ends at that number, a smaller lock takes seats away, and a preset that names five
+    opponents never seats more than the size holds (review of #1743, P3)."""
     out = _node(
-        f"""
-(async () => {{
-  const {{ page, posted }} = loadPage({json.dumps(lock)});
-  await page.newGame('rev@own');
-  const box = registry['modal-box'];
-  const checkbox = box.all().find((n) => n.tagName === 'INPUT' && n.attrs.type === 'checkbox');
-  if ({json.dumps(human)}) {{ checkbox.checked = true; checkbox.fire('change'); }}
-  const countOf = () => box.all().filter((n) => n.tagName === 'SELECT').find((s) => s.children.some((o) => /players$/.test(o.textContent)));
-  const notes = () => box.all().filter((n) => n.tagName === 'P' && !n.hidden && /players/.test(n.textContent) && /released|semantic replay/.test(n.textContent)).map((n) => n.textContent);
-  const offered = countOf().children.map((o) => o.textContent);
-  const afterOpen = {{ value: countOf().value, notes: notes() }};
-  // the biggest offered table: seats, posted body, and the note at that size
-  const top = countOf().children[countOf().children.length - 1];
-  countOf().value = top.value; countOf().fire('change');
-  const seats = box.all().filter((n) => n.tagName === 'LABEL' && /\\(AI\\)/.test(n.textContent)).map((n) => n.textContent.split(' (AI)')[0]);
-  const picks = box.querySelectorAll('.opp-deck');
-  for (const [i, p] of picks.entries()) p.value = 'precon/d' + i;
-  const atTop = {{ notes: notes() }};
-  const go = box.all().find((n) => n.tagName === 'BUTTON' && n.textContent === 'Start game');
-  for (const f of go.listeners.click) await f({{}});
-  console.log(JSON.stringify({{ offered, afterOpen, seats, atTop, body: posted[0] || null }}));
-}})();
+        """
+const Round = require('./runde.js'), Lobby = require('./spielen.js');
+const pool = ['a', 'b', 'c', 'd', 'e', 'f', 'g'], known = new Set(pool);
+const sizes = (max) => {
+  let seats = Round.fillUp([], 1, pool), seen = [];
+  for (let i = 0; i < 9; i += 1) { seen.push(seats.length + 1); seats = Round.resized(seats, 1, { min: 2, max }, pool); }
+  return [...new Set(seen)];
+};
+const five = Round.fillUp([], 5, pool);
+console.log(JSON.stringify({
+  play: sizes(Lobby.SEATS_PLAY), ai: sizes(Lobby.SEATS_AI), four: sizes(4),
+  shrunk: Round.resized(five, 0, { min: 2, max: 4 }, pool).length,
+  fewest: Round.resized(Round.fillUp([], 1, pool), -1, { min: 2, max: 6 }, pool).length,
+  preset: [6, 4].map((max) => Round.presetSeats(['a', 'gone', 'b', 'c', 'd', 'e'], known, max).length),
+}));
 """
     )
-    assert isinstance(out, dict)
-    assert out["offered"] == [f"{n} players" for n in range(2, offered_players + 1)]
-    assert out["afterOpen"]["value"] == "3"  # the usual four-seat table stays the default
-    opponents = offered_players - 1
-    assert out["seats"] == [f"Seat {n}" for n in range(2, offered_players + 1)]
-    body = out["body"]
-    assert body["opponent_ids"] == [f"precon/d{i}" for i in range(opponents)]
-    assert len(body["seat_styles"]) == offered_players
-    if human:
-        assert body["human_seats"] == [0] and body["decision_timeout_seconds"] == 0
-    else:
-        assert "human_seats" not in body
-    notes = out["afterOpen"]["notes"]
-    if note_part is None:
-        assert notes == []  # nothing locked: no lock note
-    else:
-        assert len(notes) == 1 and note_part in notes[0]
-    # six players: the replay note appears at that size only
-    replay = [n for n in out["atTop"]["notes"] if "semantic replay" in n]
-    assert bool(replay) is (offered_players == 6)
-
-
-@pytest.mark.parametrize(
-    ("lock", "human", "seats_after"),
-    [
-        (None, False, 6),
-        (None, True, 6),
-        ({"play": 3, "ai": 5}, True, 4),
-        ({"play": 3, "ai": 3}, False, 4),
-    ],
-)
-def test_a_pod_preset_never_seats_more_than_the_dialog_offers(
-    lock: dict[str, int] | None, human: bool, seats_after: int
-) -> None:
-    """A preset that names five opponents fills five AI seats where six players are offered; where the
-    list ends at four players (a lock set back) it fills three, and the posted table matches the count
-    shown (review of #1743, P3)."""
-    out = _node(
-        f"""
-(async () => {{
-  TABLE.pods = {{ big: ['precon/d0', 'precon/d1', 'precon/d2', 'precon/d3', 'precon/d4'] }};
-  const {{ page, posted }} = loadPage({json.dumps(lock)});
-  await page.newGame('rev@own');
-  const box = registry['modal-box'];
-  const checkbox = box.all().find((n) => n.tagName === 'INPUT' && n.attrs.type === 'checkbox');
-  if ({json.dumps(human)}) {{ checkbox.checked = true; checkbox.fire('change'); }}
-  const countOf = () => box.all().filter((n) => n.tagName === 'SELECT').find((s) => s.children.some((o) => /players$/.test(o.textContent)));
-  const button = box.all().find((n) => n.tagName === 'BUTTON' && /^Pod: big/.test(n.textContent));
-  for (const f of button.listeners.click) f({{}});
-  const seats = box.all().filter((n) => n.tagName === 'LABEL' && /\\(AI\\)/.test(n.textContent)).length;
-  const go = box.all().find((n) => n.tagName === 'BUTTON' && n.textContent === 'Start game');
-  for (const f of go.listeners.click) await f({{}});
-  console.log(JSON.stringify({{ shown: countOf().value, seats, body: posted[0] || null }}));
-}})();
-"""
-    )
-    assert isinstance(out, dict)
-    assert out["seats"] == min(5, seats_after - 1)
-    assert out["shown"] == str(out["seats"])  # the count shown is the table that is built
-    assert len(out["body"]["opponent_ids"]) == out["seats"]
+    assert out == {
+        "play": [2, 3, 4, 5, 6],
+        "ai": [2, 3, 4, 5, 6],
+        "four": [2, 3, 4],
+        "shrunk": 3,
+        "fewest": 1,
+        "preset": [5, 3],
+    }
+    page = (STATIC / "spielen.html").read_text(encoding="utf-8")
+    assert "only up to 5 seats so far" in page  # six players: the limit of the replay proof is said
 
 
 # ---- part B helper: the identity digest of one game log (F3), checked here on synthetic logs ---

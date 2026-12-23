@@ -326,9 +326,10 @@ def test_engine_start_views_claim_no_unreported_phases() -> None:
     assert "Preparing opening hands and first priority" not in partie
     assert "Initializing the Java process and the bridge" not in partie
     assert "The table appears as soon as the first decision is available" in partie
-    # The new-game modal waits with the shared busy view and stops it on both exits.
-    assert "Game is starting" in partie
-    assert partie.count("startBusy.stop()") == 2
+    # The lobby says only that the engine starts, and frees its button again when the start fails.
+    lobby = (STATIC / "spielen.js").read_text(encoding="utf-8")
+    assert "The engine starts" in lobby and "busy = false; drawStart();" in lobby
+    assert "Loading" not in lobby and "Initializing" not in lobby
     # The result error card wires the delete step to the page's own delete flow.
     assert "deleteGame:" in partie and '$("delete-game")' in partie
 

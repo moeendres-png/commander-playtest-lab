@@ -58,6 +58,6 @@ def test_desktop_seat_scaling_does_not_spill_into_narrow_layout(
     assert min(cast(list[float], result["lifePx"])) == 26
     # The independent #2169 fix can remove pre-existing 1100px document overflow.
     # Preserve the table geometry and assert no root overflow only at 390px.
-    assert result["tableWidth"] == (390 if width == 390 else 770)
+    assert result["tableWidth"] == (390 if width == 390 else 804)
     if width == 390:
         assert result["documentWidth"] == width

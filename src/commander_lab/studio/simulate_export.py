@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Final
 
 from . import deck_series, paired_comparison, series_record
+from .look_design import FUTILITY_STOP
 from .store import StudioStore
 
 SCHEMA_EXPORT: Final = "studio-simulate-export-1"
@@ -80,6 +81,8 @@ def build_run_report(
     if not shows_decision:
         if stop_reason == "BUDGET_EXHAUSTED":
             stop_reason = "Pair budget reached"
+        elif stop_reason == FUTILITY_STOP:
+            stop_reason = "Stopped early: a decision within the budget had become unlikely"
         elif isinstance(stop_reason, str) and (
             stop_reason == "DECIDED" or stop_reason.startswith("DECIDED_")
         ):

@@ -318,6 +318,14 @@ def test_five_zero_wins_on_the_own_level_is_undecided() -> None:
     assert _assess(_finding("c", wins=6))["c"]["urteil"] == m.BETTER
 
 
+def test_a_futile_series_claims_no_missing_difference() -> None:
+    """#2490: the rule ended the series early; that says nothing about the difference."""
+    got = _assess(_finding("c", wins=5, stop_reason="FUTILITY"))["c"]
+    assert got["urteil"] == m.NO_DIFFERENCE and got["belegt"] is False
+    assert str(got["urteil_text"]).startswith("nicht entschieden, vorzeitig beendet")
+    assert "Unterschied" not in str(got["urteil_text"]) and got["y_pp"] is None
+
+
 def test_undecided_member_of_a_family_at_equal_alpha_labels_the_single_test() -> None:
     # a: 1 : 1 with 4 ties (undecided, y = 20 pp), b: another confirmation of the same family,
     # same alpha: y is the uncorrected single test's, the text says so

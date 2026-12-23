@@ -262,6 +262,7 @@ function pairedMethodIsDescriptive(mode) {
 function pairedStopText(reason, job, mode) {
   if (!pairedMethodIsDescriptive(mode)) return reason || "";
   if (reason === "BUDGET_EXHAUSTED") return "Pair budget reached";
+  if (reason === "FUTILITY") return "Stopped early: a decision within the budget had become unlikely";
   if (typeof reason === "string" && /^DECIDED(?:_|$)/.test(reason)) {
     if (mode !== "estimate" && mode !== "explore") return "Recorded stopping rule reached (method unknown)";
     return job.pairs_attempted >= job.budget_pairs ? "Pair budget reached" : "Planned stopping rule reached";
@@ -284,10 +285,33 @@ function pairedVerdictInfo(res, mode) {
   }
   if (res.status === "NOT_DECIDED") {
     if (PAIRED_BLOCKER_WORDS[res.stop_reason]) return ["warn", "Kein Entscheid wegen Zensierung"];
+    if (res.stop_reason === "FUTILITY") return ["warn", "Vorzeitig beendet: Entscheid im Budget unwahrscheinlich"];
     if (res.stop_reason !== "BUDGET_EXHAUSTED") return ["warn", "Nicht entschieden"];
     return ["warn", threshold === 0 ? "Budget erschöpft: kein eindeutiger Unterschied" : `Budget erschöpft: Frage ${question} nicht entschieden`];
   }
   return ["warn", "Keine auswertbaren Paare"];
+}
+
+// Decision aid (#2491): what adopting or keeping costs on average. Read from the series, never a verdict.
+function renderDecisionAid(h, aid) {
+  if (!aid) return null;
+  const head = h("h5", { class: "mt-0" }, "Entscheidungshilfe");
+  if (!aid.available) {
+    return h("div", { class: "sim-box", id: "paired-decision-aid" }, head,
+      h("p", { class: "note" }, `Unbekannt: ${aid.reason || "Grund nicht vermerkt"}.`));
+  }
+  const pp = (value) => `${StudioUI.num(value, 2)} pp`;
+  const ppSigned = (value) => `${Number(value) >= 0 ? "+" : ""}${StudioUI.num(value, 2)} pp`;
+  const cell = (label, value) => h("div", {}, h("span", { class: "muted" }, `${label}: `), h("b", {}, value));
+  return h("div", { class: "sim-box", id: "paired-decision-aid" }, head,
+    h("p", {}, aid.reading_text),
+    h("div", { class: "sim-grid" },
+      cell("Chance, dass die Variante besser ist", fmtRatePct(aid.chance_variant_better)),
+      cell("Mittlerer Verlust beim Übernehmen", pp(aid.expected_loss_adopt_pp)),
+      cell("Mittlerer Verlust beim Behalten", pp(aid.expected_loss_keep_pp)),
+      cell("95 %-Intervall schließt aus", `unter ${ppSigned(aid.ruled_out_below_pp)} und über ${ppSigned(aid.ruled_out_above_pp)}`),
+      cell("Grundlage", `${StudioUI.num(aid.pairs, 0)} Paare, ${StudioUI.num(aid.seeds, 0)} Seeds`)),
+    h("p", { class: "note note-compact" }, `${aid.model_text} Kein Serienentscheid.`));
 }
 
 function fmtPp(val) {
@@ -540,6 +564,9 @@ function pairedChanceLine(res, kind) {
   if (stopCensoring) {
     const why = PAIRED_BLOCKER_WORDS[res.stop_reason] || String(res.stop_reason || "unbekannt");
     return `${label}nicht beurteilbar: die Serie endete ohne Entscheid wegen Zensierung (${why}), nicht mit einem ausgeschöpften Budget.`;
+  }
+  if (res.status === "NOT_DECIDED" && res.stop_reason === "FUTILITY") {
+    return `${label}nicht entschieden; vorzeitig beendet, weil ein Entscheid im Budget unwahrscheinlich war. Das heißt nicht, dass es keinen Unterschied gibt.`;
   }
   if (res.status === "NOT_DECIDED" && res.stop_reason !== "BUDGET_EXHAUSTED") {
     return `${label}nicht entschieden; Stoppgrund unbekannt.`;
@@ -1157,6 +1184,7 @@ function renderPairedMonitor(h, job, deps) {
       h("p", { class: "note" }, pairedStopText(res.stop_reason, job, mode)),
       descriptiveMethod ? null : h("p", { class: "note", id: "paired-chance-line" }, pairedChanceLine(res, "final")),
       !descriptiveMethod && res.stop_reason === "BUDGET_EXHAUSTED" ? h("p", { class: "note", id: "paired-not-decided" }, notDecidedText(res)) : null,
+      renderDecisionAid(h, job.decision_aid),
       h("p", { class: "note note-compact conditions-line", id: "paired-result-conditions" }, formatConditionsLine(res.conditions || job.conditions || {
         seats: job.table_size,
         policy: job.mulligan_policy,
@@ -1632,6 +1660,7 @@ function progressStateLabel(res) {
   if (r.stop_reason === "BUDGET_EXHAUSTED") {
     return "NOT_DECIDED (Budget erreicht)";
   }
+  if (r.stop_reason === "FUTILITY") return "NOT_DECIDED (vorzeitig beendet)";
   return r.status === "NOT_DECIDED" ? "NOT_DECIDED" : "offen";
 }
 
@@ -1691,7 +1720,8 @@ function formatStopAndNotDecidedSummary(summary) {
   return {
     title: progressStateLabel(s),
     note: PAIRED_BLOCKER_WORDS[s.stop_reason] || (s.stop_reason === "BUDGET_EXHAUSTED"
-      ? `Effekte unter ${mdeStr} waren mit diesem Budget nicht nachweisbar` : "Stoppgrund unbekannt"),
+      ? `Effekte unter ${mdeStr} waren mit diesem Budget nicht nachweisbar`
+      : s.stop_reason === "FUTILITY" ? "vorzeitig beendet: ein Entscheid im Budget war unwahrscheinlich" : "Stoppgrund unbekannt"),
     historyBadge: "NOT_DECIDED",
     countsText: `${n} / ${budget} Paare (${censored} zensiert)`,
     ciText: Array.isArray(s.difference_ci95_pp) && s.difference_ci95_pp.length === 2

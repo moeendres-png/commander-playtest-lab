@@ -1,0 +1,259 @@
+/* The game page as a table (loaded after partie.css): one bar on top, the opponents in a row across the
+   table, the own seat wide in front, the hand as whole cards, and every action in the lower right corner.
+   What a turn does not need sits in the menu. */
+#game-corner{display:flex;align-items:center;justify-content:flex-end;gap:var(--sp-2);min-width:0}
+#game-menu-btn{flex:none;min-height:34px;font-weight:700}
+#game-menu{position:fixed;z-index:40;right:var(--sp-3);top:54px;width:min(460px,calc(100vw - 2 * var(--sp-3)));max-height:calc(100dvh - 76px);overflow:auto;display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-4);background:var(--panel);border:1px solid var(--line-strong);border-radius:var(--radius-3);box-shadow:var(--shadow)}
+#game-menu[hidden]{display:none}
+#game-menu #top{position:static;flex-wrap:wrap;gap:var(--sp-2);padding:0;background:none;border:0;box-shadow:none}
+#game-menu #top>label{flex:1 1 100%;display:flex;flex-direction:column;gap:var(--sp-1);color:var(--muted)}
+#game-menu #game-select{width:100%;max-width:none}
+#game-menu #top #sim-pill,#game-menu #top #game-info{flex:1 1 100%;max-width:100%;white-space:normal;text-align:left}
+#game-menu #top .spacer{display:none}
+#game-menu #top button{min-height:36px;flex:1 1 auto}
+#game-menu #new-game{order:-1;flex-basis:100%}
+#game-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2) var(--sp-3);align-items:center;border-top:1px solid var(--line);padding-top:var(--sp-3)}
+#game-settings label{display:flex;align-items:center;gap:var(--sp-2);min-height:32px;color:var(--text)}
+#game-settings label[hidden]{display:none}
+#game-menu #where{white-space:normal;font-size:var(--fs-s)}
+
+/* ---- the seat: commander first, the commander's art as the playmat ---- */
+.seat{border-radius:14px;border-width:2px;padding:var(--sp-1) var(--sp-2) var(--sp-2);background:var(--ink-1)}
+.seat.has-playmat .seat-playmat{inset:auto;left:-18%;top:0;width:136%;max-width:none;height:auto;transform:translateY(-10%);opacity:.5;filter:none}
+.seat.has-playmat.home .seat-playmat{opacity:.4}
+#table:is(.seats-2,.seats-3,.seats-4) .seat.has-playmat.home .seat-playmat{transform:translateY(-14%)}
+#table:is(.seats-5,.seats-6) .seat.has-playmat .seat-playmat{width:160%;left:-30%}
+.seat.has-playmat::before{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,transparent 30%,color-mix(in srgb,var(--ink-1) 78%,transparent))}
+.seat-plate{gap:var(--sp-2);border-radius:10px}
+.seat-plate .life{order:0;font-family:var(--font-display,var(--font-body));font-stretch:75%;background:none}
+.seat-plate .seat-label{order:1;color:var(--text);font-weight:700;font-size:var(--fs-base);flex:1 1 60px}
+.seat-plate .seat-name{order:2;font-size:var(--fs-s);font-weight:600;flex:0 0 auto}
+.seat-plate>.pill{order:3}
+.seat-plate>:not(.life,.seat-label,.seat-name,.pill){order:4}
+.seat-plate .plate-spacer{display:none}
+.seat-plate :is(.seat-focus-btn,.cmd-matrix-btn) .btn-text{display:none}
+.seat.home .seat-plate{min-height:46px}
+.seat.home .seat-plate .life{font-size:40px}
+
+/* ---- the hand: whole cards ---- */
+.hand-dock{background:linear-gradient(180deg,transparent,var(--ink-0) 55%);border-top:0;box-shadow:none;padding:0 var(--sp-3) var(--sp-2);gap:0}
+.hand-card{height:calc(var(--hand-card-width) * 1.396);border-radius:8px;border:0;outline:2px solid transparent;background:var(--panel2)}
+.hand-card-art{min-height:0;height:100%}
+.hand-card-art img{object-fit:cover}
+.hand-card:has(.hand-card-art img) .hand-card-body{position:absolute;inset:auto 0 0;background:none;border:0;padding:0 var(--sp-1) 6px;pointer-events:none}
+.hand-card:has(.hand-card-art img) :is(.hand-card-head,.hand-card-type,.hand-card-pt){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.hand-card:has(.hand-card-art img) .hand-card-state{justify-content:center}
+.hand-play-badge{max-width:100%;background:var(--ink-0)}
+.hand-play-badge.waiting{display:none}
+.hand-card[data-playability="playable"]{outline-color:var(--good)}
+.hand-card[data-playability="staged"]{outline-color:var(--accent)}
+.hand-card[data-playability="blocked"]{outline:2px dashed color-mix(in srgb,var(--warn) 60%,transparent)}
+.hand-card:is(:hover,:focus-within){outline-color:var(--focus)}
+.hand-dock-head h3{font-size:var(--fs-s);color:var(--muted)}
+
+@media (min-width:1001px){
+  body:has(>#game){display:grid;height:100dvh;min-height:0;overflow:hidden;padding:0;
+    grid-template-columns:auto minmax(0,1fr) auto clamp(296px,24vw,380px);
+    grid-template-rows:48px repeat(6,auto) minmax(0,1fr) auto auto auto auto auto}
+  body:has(>#game)>#brand{grid-area:1/1/2/2;height:48px;min-height:0;flex-wrap:nowrap;border:0;background:var(--ink-0);padding-block:0;gap:var(--sp-2)}
+  body:has(>#game)>#brand::after{display:none}
+  body:has(>#game) #brand :is(.brand-word,.commander-badge,.spacer){display:none}
+  body:has(>#game):not(.game-menu-open) #areas{display:none}
+  body:has(>#game) #areas{gap:0}
+  body:has(>#game) #areas a{padding:var(--sp-1) var(--sp-2);min-height:36px}
+  body:has(>#game) #areas .area-icon{display:block}
+  body:has(>#game) #areas a>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  body:has(>#game) #theme-toggle{font-size:0;padding:var(--sp-1) var(--sp-2)}
+  body:has(>#game) #theme-toggle::first-letter{font-size:var(--fs-base)}
+  body:has(>#game) .shell-status{max-width:190px}
+  #phase-bar{grid-area:1/2/2/4;border:0;background:var(--ink-0);height:48px;padding-inline:var(--sp-3);justify-content:center}
+  #phase-bar[hidden]{display:flex;visibility:hidden}
+  #game-corner{grid-area:1/4/2/5;background:var(--ink-0);padding-inline:var(--sp-3)}
+  #conn-status{grid-area:2/1/3/4}#ff-status{grid-area:3/1/4/4}#ticker{grid-area:4/1/5/4}#table-mode-bar{grid-area:5/1/6/4}#cmd-radar{grid-area:6/1/7/4;margin:0}#replay-timeline{grid-area:7/1/8/4}
+  #game{display:contents}
+  #table{grid-area:8/1/9/4;min-height:0;padding:var(--sp-2);gap:var(--sp-2)}
+  #side{grid-area:2/4/12/5;min-height:0;border-left:0;background:var(--ink-0);padding:var(--sp-2) var(--sp-3)}
+  #precommit-guard{grid-area:9/1/10/4;margin:0 var(--sp-3)}
+  #board-bar{grid-area:10/1/11/4;margin:0 var(--sp-3);border:1px solid var(--accent);border-radius:12px;padding:var(--sp-1) var(--sp-3);background:var(--ink-3);min-height:42px}
+  #hand-dock{grid-area:12/1/14/4;position:relative}
+  #decision-bar{grid-area:12/4/13/5;position:static;flex-direction:column;align-items:stretch;justify-content:flex-end;gap:var(--sp-2);border:0;background:var(--ink-0);padding:var(--sp-2) var(--sp-3) 0;box-shadow:none}
+  #decision-bar .decision-bar-meta{flex:0 0 auto;flex-direction:column;align-items:flex-start;gap:0}
+  #decision-bar .decision-bar-hint{flex:none;max-width:100%;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:var(--fs-s)}
+  #decision-bar .decision-primary-btn{width:100%;min-height:54px;font-size:var(--fs-l);border-radius:14px;white-space:normal}
+  #controls{grid-area:13/4/14/5;border:0;background:var(--ink-0);padding:var(--sp-2) var(--sp-3) var(--sp-3);align-items:flex-end;flex-wrap:nowrap}
+  #controls .pass-element{display:grid;grid-template-columns:auto 1fr 1fr;gap:var(--sp-1);width:100%}
+  #controls .pass-element[hidden]{display:none}
+  #controls .pass-element button{min-height:36px;white-space:normal;font-size:var(--fs-s);line-height:1.15;padding:var(--sp-1) var(--sp-2)}
+  /* a finished game: the transport is one line between table and hand */
+  #controls:has(#replay-controls:not([hidden])){grid-area:11/1/12/4;padding:var(--sp-1) var(--sp-3);align-items:center;background:none}
+  /* the lower right corner carries the primary action; the bar keeps what is not that button */
+  body:has(#board-bar:not([hidden])) #decision-bar:has(.decision-primary-btn:disabled){display:none}
+  body:has(#decision-bar:not([hidden]) .decision-primary-btn:not(:disabled)) #board-bar>button.primary{display:none}
+  body:has(#board-bar:not([hidden])) #decision-bar .decision-bar-hint{display:none}
+
+  /* seats: the opponents side by side, the own seat in front */
+  #table:is(.seats-2,.seats-3,.seats-4,.seats-5,.seats-6):not(.focus-mode,.duel){--local-seat-scroll:1;grid-template-rows:minmax(0,1fr) minmax(0,1fr);grid-auto-rows:minmax(0,1fr);align-content:stretch;overflow:clip}
+  #table.seats-2:not(.focus-mode,.duel){grid-template-columns:minmax(0,1fr)}
+  #table.seats-3:not(.focus-mode,.duel){grid-template-columns:repeat(2,minmax(0,1fr))}
+  #table:is(.seats-4,.seats-5,.seats-6):not(.focus-mode,.duel){grid-template-columns:repeat(3,minmax(0,1fr))}
+  #table:not(.focus-mode) .seat.home{order:9}
+  #table:is(.seats-2,.seats-3,.seats-4):not(.focus-mode,.duel) .seat.home{grid-column:1/-1}
+  #table.seats-5:not(.focus-mode,.duel) .seat.home{grid-column:span 2}
+  #table>.banner{grid-column:1/-1}
+  #table:has(>.banner):not(.focus-mode,.duel){grid-template-rows:auto minmax(0,1fr) minmax(0,1fr)!important}
+  #table:is(.seats-2,.seats-3,.seats-4,.seats-5,.seats-6) .seat{min-height:0;overflow:clip}
+  #table:not(.focus-mode,.duel) .seat.plaque{align-self:start}
+  #table:is(.seats-2,.seats-3,.seats-4,.seats-5,.seats-6) .seat-plate{flex-shrink:0}
+  #table:is(.seats-2,.seats-3,.seats-4,.seats-5,.seats-6) .seat-plate>.pill{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  #table:is(.seats-2,.seats-3,.seats-4,.seats-5,.seats-6) .seat-well{display:flex;flex:1 1 0;flex-direction:column;gap:var(--sp-1);min-height:0;min-width:0;padding:var(--sp-1) 0;overflow:hidden auto;overflow-anchor:none;overscroll-behavior-y:contain;scrollbar-width:thin;border:0;background:none}
+  #table:is(.seats-2,.seats-3,.seats-4,.seats-5,.seats-6) .seat-well:focus-visible{outline-offset:-2px}
+  #table:is(.seats-2,.seats-3,.seats-4,.seats-5,.seats-6) .seat-well .perm-line{flex:0 0 auto;align-items:flex-start;min-height:0}
+  #table:is(.seats-2,.seats-3,.seats-4,.seats-5,.seats-6) .seat-well .perm-row{flex-wrap:wrap;align-content:flex-start;height:auto;overflow:visible}
+  #table:is(.seats-2,.seats-3,.seats-4,.seats-5,.seats-6) .seat-well .perm-line.lands{margin-top:auto}
+  /* one seat enlarged, or the last two: the enlarged seats get the height, the others stay readable above */
+  #table.focus-mode{--local-seat-scroll:1;grid-template-rows:minmax(150px,1fr) minmax(0,2fr);align-content:stretch;overflow:clip}
+  #table.focus-mode .seat.focused{order:9;grid-row:2;grid-column:1/-1}
+  #table.duel:not(.focus-mode){--local-seat-scroll:1;overflow:clip;align-content:stretch}
+  #table:is(.seats-2,.seats-3,.seats-4){--card-w-own:84px;--card-h-own:104px;--card-w-opp:66px;--card-h-opp:82px}
+  .zone-stats{height:auto;border-radius:10px;padding:var(--sp-1) var(--sp-2);width:auto;min-width:86px}
+  .hand-dock-head{position:absolute;right:var(--sp-3);bottom:var(--sp-3);z-index:2;flex-direction:column;align-items:flex-end;gap:var(--sp-1);pointer-events:none}
+  .hand-dock-head h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .hand-dock-head .hand-summary{flex-direction:column;align-items:flex-end}
+  .hand-dock-head>*{pointer-events:auto}
+  .hand-dock-head .hand-summary>.muted{display:none}
+  .near-hand-row{align-items:flex-end}
+  .near-command{width:auto;max-width:236px}
+  .phase-track{gap:2px}
+  .phase-node{white-space:nowrap;border:0;background:none}
+  .phase-node.active{background:var(--accent);color:var(--accent-fg)}
+  .phase-node.active .phase-step-badge{background:none;color:inherit;font-weight:500}
+  .phase-waiting{min-width:0;flex-wrap:nowrap}
+  .waiting-banner{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .mana-pool-chip.empty{display:none}
+  .seat-plate,.seat-plate:has(.mana-pool-pips){flex-wrap:nowrap}
+  .seat-plate .mana-pool-pips,.seat-plate:has(.mana-pool-pips) .mana-pool-pips{order:2;flex:0 1 auto;width:auto}
+  .seat-plate:has(.mana-pool-pips) .seat-label{flex:1 1 60px}
+  .phase-waiting>*{flex:0 0 auto}.phase-waiting>.waiting-banner{flex:0 1 auto}
+  body:has(>#game) .shell-status .shell-status-text{font-size:0}
+  body:has(>#game) .shell-status #shell-status-text::before{content:attr(data-short);font-size:var(--fs-s)}
+  body:has(>#game) .shell-status .shell-gap{display:none}
+  .seat.home .zone-stats{flex-direction:row;gap:var(--sp-3);align-self:flex-end}
+  body:has(#board-bar:not([hidden])) #mana-stage-bar[data-mode="pay"]:not(:has(button.primary)){display:none}
+  body:has(#human-decision:not([hidden])) #now{display:none}
+  body:not(:has(#decision-bar:not([hidden]))) #side,body:has(#board-bar:not([hidden])):has(#decision-bar .decision-primary-btn:disabled) #side{grid-row-end:13}
+  body:has(#replay-controls:not([hidden])) #side{grid-row-end:14}
+  .mana-stage-bar{margin-bottom:var(--sp-1);border-radius:12px;padding:var(--sp-1) var(--sp-3)}
+  .cards.hand-fan{min-height:0;padding:var(--sp-5) var(--sp-3) 0}
+}
+@media (min-width:1001px) and (max-height:760px){.cards.hand-fan{--hand-card-width:104px}}
+.card.dimmed::after{background:color-mix(in srgb,var(--bg) 44%,transparent)}
+@media (min-width:1001px) and (max-width:1380px){.phase-step-badge,.torch-compass{display:none}}
+
+/* ---- phone and tablet: the same table in one screen. Only the middle scrolls; hand and actions stay. ---- */
+@media (max-width:1000px){
+  body:has(>#game){display:flex;flex-direction:column;height:100dvh;min-height:0;overflow:hidden;padding:0}
+  body:has(>#game)>*{flex:0 0 auto}
+  body:has(>#game)>#brand{min-height:48px;border:0;background:var(--ink-0);padding-block:0;flex-wrap:nowrap;position:static}
+  body:has(>#game)>#brand::after{display:none}
+  body:has(>#game):not(.game-menu-open) :is(#areas,#theme-toggle){display:none}
+  body:has(>#game) #theme-toggle{margin-right:170px}
+  #game-corner{position:absolute;right:var(--sp-2);top:2px;height:44px;z-index:31;max-width:calc(100vw - 130px)}
+  #game-corner #bridge-status{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #game-menu-btn{min-height:44px}
+  #game-menu{top:52px;max-height:calc(100dvh - 124px)}
+  #phase-bar{border:0;background:var(--ink-0);padding:0 var(--sp-3) var(--sp-1);flex-wrap:nowrap;gap:var(--sp-2);min-height:36px;overflow:hidden}
+  #phase-bar .phase-track{flex:0 1 auto;min-width:0;flex-wrap:nowrap}
+  #phase-bar .phase-node:not(.active),#phase-bar .torch-compass{display:none}
+  #phase-bar .phase-node{white-space:nowrap}
+  #phase-bar .phase-step-badge{display:none}
+  .phase-waiting{flex:1 1 0;min-width:0;flex-wrap:nowrap;justify-content:flex-end}
+  .phase-waiting>*{flex:0 0 auto}
+  .phase-waiting>.waiting-banner{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body:has(>#game)>#game{display:block;flex:1 1 0;min-height:0;overflow:hidden auto;overscroll-behavior:contain}
+  #table{min-height:0;padding:var(--sp-2);gap:var(--sp-2)}
+  #table:not(.focus-mode,.duel){display:grid;grid-template-rows:auto auto;overflow:auto hidden;scroll-snap-type:x proximity;scrollbar-width:none;align-items:stretch}
+  #table.seats-2:not(.focus-mode,.duel){grid-template-columns:100%}
+  #table.seats-3:not(.focus-mode,.duel){grid-template-columns:repeat(2,min(78%,420px))}
+  #table.seats-4:not(.focus-mode,.duel){grid-template-columns:repeat(3,min(78%,420px))}
+  #table.seats-5:not(.focus-mode,.duel){grid-template-columns:repeat(4,min(78%,420px))}
+  #table.seats-6:not(.focus-mode,.duel){grid-template-columns:repeat(5,min(78%,420px))}
+  #table:not(.focus-mode,.duel) .seat{grid-row:1;min-width:0;min-height:168px;scroll-snap-align:center}
+  #table:not(.focus-mode,.duel) .seat-plate>*{scroll-margin-inline:140px}
+  #table:not(.focus-mode,.duel) .seat.home{grid-row:2;grid-column:1/-1;position:sticky;left:0;width:calc(100vw - 2 * var(--sp-2));box-sizing:border-box;min-height:200px;scroll-snap-align:none}
+  #table>.banner{grid-row:3;grid-column:1/-1;position:sticky;left:0;width:calc(100vw - 2 * var(--sp-2));box-sizing:border-box}
+  .seat-plate,.seat-plate:has(.mana-pool-pips){flex-wrap:nowrap}
+  .seat-plate>.pill{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .seat-plate .mana-pool-pips{order:2;flex:0 1 auto!important;width:auto}
+  .mana-pool-chip.empty{display:none}
+  .seat.home .seat-plate .life{font-size:32px}
+  .seat.home .seat-plate :is(.pill.casting,.pill[data-seat-decision]){display:none}
+  .zone-stats{width:auto;min-width:78px;padding:var(--sp-1);border-radius:10px;height:auto}
+  .near-command>:not(.cards){display:none}
+  #side{border:0;background:var(--ink-0);padding:var(--sp-2) var(--sp-3) var(--sp-4);max-height:none;overflow:visible}
+  #board-bar{margin:0 var(--sp-2);border:1px solid var(--accent);border-radius:12px;padding:var(--sp-1) var(--sp-3);background:var(--ink-3);flex-wrap:nowrap;overflow:auto hidden}
+  #board-bar{order:5;margin-top:var(--sp-1)!important}
+  #board-bar .board-bar-hint{display:none}
+  #board-bar button{flex:0 0 auto;min-height:44px}
+  #replay-timeline{flex-wrap:nowrap;overflow:auto hidden;scrollbar-width:none}
+  #replay-timeline>*{flex:0 0 auto}
+  #precommit-guard{order:4}#hand-dock{order:7}
+  #hand-dock{position:relative;padding:var(--sp-1) 0 0;max-height:none}
+  .hand-dock-head{position:absolute;right:var(--sp-2);top:0;z-index:2;pointer-events:none}
+  .hand-dock-head h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .hand-dock-head .hand-summary>.muted{display:none}
+  .near-hand-row{flex-wrap:nowrap;gap:var(--sp-1);padding-left:var(--sp-2)}
+  .near-command{padding-top:var(--sp-4);max-width:64px}
+  .near-command-tax{display:none}
+  .cards.hand-fan{--hand-card-width:96px;min-height:0;padding:var(--sp-4) var(--sp-3) var(--sp-1) var(--sp-1)}
+  #decision-bar{order:8;position:static;border:0;background:var(--ink-0);padding:var(--sp-1) var(--sp-2);flex-wrap:nowrap;box-shadow:none}
+  #decision-bar .decision-bar-meta{flex:1 1 0;min-width:0}
+  #decision-bar .decision-bar-hint{display:none}
+  #decision-bar .decision-primary-btn{flex:0 1 auto;min-height:48px;border-radius:14px}
+  #controls{order:9;position:static;border:0;background:var(--ink-0);padding:var(--sp-1) var(--sp-2) calc(var(--sp-2) + env(safe-area-inset-bottom))}
+  #controls .pass-element{display:grid;grid-template-columns:1fr 1.2fr 1.2fr;gap:var(--sp-1);width:100%}
+  #controls .pass-element[hidden]{display:none}
+  #controls .pass-element button{min-height:46px;white-space:normal;line-height:1.15;padding:var(--sp-1) var(--sp-2)}
+  body:has(#board-bar:not([hidden])) #decision-bar:has(.decision-primary-btn:disabled){display:none}
+  body:has(#decision-bar:not([hidden]) .decision-primary-btn:not(:disabled)) #board-bar>button.primary{display:none}
+  body:has(#board-bar:not([hidden])) #mana-stage-bar[data-mode="pay"]:not(:has(button.primary)){display:none}
+}
+#controls .pass-element #pass-rule{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* a phone on its side is too low for a fixed frame: the page scrolls as a whole */
+@media (max-width:1000px) and (max-height:520px){
+  body:has(>#game){height:auto;overflow:visible}
+  body:has(>#game)>#game{flex:none;overflow:visible}
+}
+#table.focus-mode .seat.focused{overflow:clip}
+.seat .zone-stats{z-index:2;opacity:1}
+/* messages appear under the bar: at the bottom they would cover the hand and the very button they name */
+body:has(>#game)>#toast{top:56px;bottom:auto}
+
+/* ---- the end of a game: the winner's art across the page, the way back to the table on top ---- */
+.postgame-sheet.match-report{inset:0;border:0;border-radius:0;background:var(--ink-0);padding:0 max(var(--sp-4),calc(50vw - 620px)) var(--sp-7);display:flex;flex-direction:column;gap:var(--sp-3)}
+.postgame-sheet.match-report[hidden]{display:none}
+.match-report>*{flex:0 0 auto}
+.match-report .postgame-head{order:1;margin:0;border-top:1px solid var(--line);padding-top:var(--sp-4)}
+.match-report .postgame-meta{order:1;margin:0}
+.match-report .match-report-body{order:0}
+.match-report>*{order:2}
+.match-report .match-actions{position:sticky;top:0;z-index:3;margin:0;padding:var(--sp-3) 0;background:linear-gradient(180deg,var(--ink-0) 70%,transparent);justify-content:flex-end}
+.match-report .match-actions :is(button,a){min-height:44px;display:inline-flex;align-items:center}
+.match-report .match-close{order:-1;margin-right:auto;font-weight:700}
+.match-report .match-stage{position:relative;isolation:isolate;overflow:hidden;min-height:clamp(260px,46vh,460px);align-items:flex-end;margin:0 0 var(--sp-4);padding:var(--sp-5);border:0;border-radius:22px;background:var(--ink-2)}
+.match-report .match-stage-winner{position:static;align-items:flex-end}
+.match-report .match-stage-art{position:absolute;z-index:-2;top:0;right:0;width:min(100%,900px);height:auto;transform:translateY(-15%);border:0;border-radius:0}
+.match-report .match-stage:has(.match-stage-art)::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,var(--ink-1) 24%,transparent 85%),linear-gradient(0deg,var(--ink-1),transparent 55%)}
+.match-report .match-stage-winner+.match-stage-winner .match-stage-art{display:none}
+.match-report .match-stage-label{font-size:var(--fs-base);letter-spacing:.04em;text-transform:none;font-weight:700}
+.match-report .match-stage-name{font-family:var(--font-display);font-stretch:75%;font-size:clamp(2.2rem,6vw,4.6rem);line-height:.98;max-width:14ch;text-wrap:balance}
+.match-report .match-stage-meta{color:var(--text)}
+.match-report .match-balance-section{overflow-x:auto}
+.match-report .match-balance th,.match-report .match-balance td{border:0;border-bottom:1px solid var(--line);padding:var(--sp-2) var(--sp-3)}
+.match-report .match-balance th{background:none;color:var(--muted);font-weight:500}
+#postgame-sheet:not(.match-report) .match-close,#postgame-sheet.match-report .match-open{display:none}
+@media (max-width:1000px){#table .seat.has-playmat.home .seat-playmat{transform:translateY(-12%)!important}}
+@media (max-width:700px){.match-report .match-stage-art{width:150%;right:-25%}.match-report .match-stage{min-height:320px;padding:var(--sp-4)}.match-report .match-actions :is(button,a){padding-inline:var(--sp-3)}}
+/* the primary button below says the same: no second bar without a choice of its own */
+body:has(#decision-bar:not([hidden]) .decision-primary-btn:not(:disabled)) #board-bar:not(:has(button:not(.primary))){display:none!important}
+#table:empty::after{content:"The table is being set up …";grid-column:1/-1;place-self:center;padding:var(--sp-7);color:var(--muted);font-size:var(--fs-l)}
+#table:is(.seats-5,.seats-6) .seat-plate .seat-label{display:block}

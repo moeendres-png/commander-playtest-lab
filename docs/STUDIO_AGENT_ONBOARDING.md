@@ -37,6 +37,7 @@ der eigenen Fläche sind nur lesbar. Pfade unter `studio/` meinen `src/commander
 | Fläche | Dateien |
 |---|---|
 | PLAY-Seite | `studio/static/partie.js`, `partie.html`, `partie.css`, `boardclick.js`, `vorspulen.js`; `tests/unit/test_human_seat_play_1169.py`; `tests/fixtures/boardclick_payloads.json` |
+| Seiten „Spielen“ und „Simulieren“ | `studio/static/runde.*` (gemeinsamer Tisch mit Decks), `spielen.*` (Partie starten, Partienliste), `simulieren.*` (Serie starten und lesen), `partie_tisch.*` (Aufbau und Menü des Spieltischs); `tests/js/round_pages.test.mjs`, `tests/unit/test_studio_round_pages.py` |
 | PLAY-Server | `studio/play.py`, `studio/games.py`, Partie-Teil von `studio/launch.py` |
 | SIMULATE-Kern | `studio/paired_series.py`, `paired_comparison.py`, `play_batch.py`, `simulations.py`, `deck_series.py`; `studio/static/paired.js`, `deckseries.js` und ihre Tests. Pakete hier laufen nacheinander, nie zwei offene PRs auf `paired_series.py`. |
 | SIMULATE-Auswertung | `studio/card_outcomes.py`, `castability.py` und neue Auswertungs-Dateien |
@@ -44,7 +45,7 @@ der eigenen Fläche sind nur lesbar. Pfade unter `studio/` meinen `src/commander
 | Tisch (Startseite) | `studio/deck_spread.py`; `studio/static/tisch.*`; `tests/unit/test_studio_table_page.py`, `tests/js/table_page.test.mjs` |
 | BUILD-Deckbauer | übrige Deckbau-Module unter `studio/`; `studio/static/app.js`, `decks.js`, `cutlab.js`, `search.js` |
 | Betrieb | `studio/doctor.py`; `scripts/studio_start.*`, `scripts/provision_engine_bridge.py`; `docs/STUDIO_OWNER_PC_SETUP.md` |
-| Gate-Werkzeuge und CI | `scripts/benchmark_xmage_full_games.py`, `scripts/check_studio_series_identity.py`, `.github/workflows/**` (MATERIAL; Pflicht-Checks und Gate-Definitionen ändert nur der Owner, `AGENTS.md` §10) |
+| Gate-Werkzeuge und CI | `scripts/benchmark_xmage_full_games.py`, `scripts/check_studio_series_identity.py`, `.github/workflows/**` (MATERIAL; einen Pflicht-Check entfernt nur der Owner, `AGENTS.md` §8) |
 | Bridge | `engine-bridge/**` (Studio-Bridge-Gate, `AGENTS.md` §10) |
 | Governance | `AGENTS.md`, `CLAUDE.md`, `docs/STUDIO_CHARTA_V2.md`, `docs/OWNER_DECISIONS_*`, `.claude/**`, `.github/copilot-instructions.md`, `.github/pull_request_template.md` |
 
@@ -61,12 +62,12 @@ der eigenen Fläche sind nur lesbar. Pfade unter `studio/` meinen `src/commander
 
 ## 4. Nie ohne ausdrückliches Owner-Go
 
-Engine-Fork und Pin · `qualification/` · `pyproject.toml`, `requirements/lock.txt` · neue
-Abhängigkeit · 5 und 6 Sitze (freigegeben am 2026-11-22, Register E16; Zurücksetzen der Sperren auf 4 nach der Co-Lead-Auslegung E16 Nr. 3 jederzeit fail-closed; erneute Freigabe oder geänderte Bedingungen nur Owner) · Sichtbarkeit, #1108 · Bezahldienste · Preise (außer
-Preisanzeige für den TAM-Zukauf, Register „Preise für TAM“) · Gewicht `simulation` anheben.
-Vollständige Liste: `AGENTS.md` §8.
+Push in den Engine-Fork und Repin · bestehende Datensätze unter `qualification/` umschreiben ·
+mehr Sitze freigeben als in `AGENTS.md` §1 · Sichtbarkeit, #1108 · Bezahldienste · Preise (außer
+Preisanzeige für den TAM-Zukauf, Register „Preise für TAM“). Vollständige Liste: `AGENTS.md` §8.
 
-`AGENTS.md` und `CLAUDE.md` ändern Lead oder Coordinator nach `AGENTS.md` §8.
+`AGENTS.md`, `CLAUDE.md` und Doku darf jede Sitzung mit Claim ändern, mit Begründung im Commit und
+Review (`AGENTS.md` §8, §10; Register E23).
 `docs/OWNER_DECISIONS_*` ändern sich inhaltlich nur auf Owner-Anweisung oder nach Owner-Freigabe
 einer vorgelegten Option; andere legen Option und Empfehlung vor (Entscheid-Register, Abschnitt
 6.7, SR33). Bei Unsicherheit wird mit dem Owner
@@ -93,12 +94,7 @@ geplant.
   Simulationsergebnisse, Entscheid-Register Abschnitt 6.7, SR32): zuerst ein Review aus
   frischem Kontext mit PASS als PR-Kommentar. Der Kommentar nennt die prüfende Sitzung neutral
   (ohne Personennamen), die exakte Head-SHA, die ausgeführten Befehle und das Urteil. Gemergt wird
-  genau diese SHA. Klasse A (MATERIAL wegen einer Kategorie der Liste): Arbeiten zwei Agenten
-  parallel, prüft eine Sitzung des jeweils anderen Agenten; der Autor mergt frühestens nach diesem
-  Kommentar (Kreuz-Review, `AGENTS.md` §10). Klasse B (nur über 300 Zeilen): das Review aus
-  frischem Kontext genügt. Befristete Ausnahme seit 2026-11-21, solange der andere Agent nicht
-  verfügbar ist: ein zweites Review aus frischem Kontext auf einem anderen Modell ersetzt das
-  Kreuz-Review (`docs/OWNER_DECISIONS_STUDIO_20261118.md`, „Entscheide 2026-11-20/21“ Nr. 4).
+  genau diese SHA. Ein Review durch einen anderen Agenten ist nicht nötig (Owner, 2026-11-27).
 - Pflicht-Checks `quality`, `security`, `infrastructure` grün auf dem exakten Head.
 - Wer selbst mergen darf, steht in `AGENTS.md` §6, §10 und §11. Nicht bestellte externe Agenten
   mergen nicht selbst; Lead oder Owner prüfen und mergen.
@@ -113,14 +109,14 @@ geplant.
   der Ursache nachgehen. Kein Gate, wird nie abgeschwächt.
 - Eine Änderung unter `.github/` (auch Markdown) verlässt den schnellen Doku-Pfad der CI
   (`scripts/ci_change_scope.py`, `NON_DOCS_ROOTS`); dann läuft die volle Test-Matrix.
-- GitHub antwortet mit 429: ein Versuch, dann aufhören und es im Issue vermerken. Kein enges
-  Polling; Warten läuft als Hintergrund-Schleife. GraphQL ist nicht verfügbar; REST benutzen.
+- GitHub antwortet mit 429: Pause, dann erneut versuchen; erst bei wiederholtem Scheitern im
+  Issue vermerken. Kein enges Polling; Warten läuft als Hintergrund-Schleife. GraphQL ist nicht verfügbar; REST benutzen.
 - Plattenplatz: Ein voller Checkout belegt mehrere hundert MB (`qualification/` und `data/` sind
   die größten Verzeichnisse). Arbeitsbäume fremder Sitzungen nie löschen; bei Platzmangel einen
   Sparse-Checkout ohne die nicht gebrauchten Verzeichnisse anlegen und Tests, die sie brauchen,
   erst nach vollem Checkout als Beleg werten.
 - `scripts/regenerate_hash_manifests.py` hat keinen Prüfmodus: Jeder Aufruf schreibt die
-  Manifeste neu. Das ist außerhalb der in `AGENTS.md` §8 genannten Fälle Owner-vorbehalten. Geprüft
+  Manifeste neu. Nur zusammen mit der geänderten Datei benutzen (`AGENTS.md` §10). Geprüft
   wird über `tests/qualification/test_ws17_qualification.py`.
 - Seiten-Skripte: kein `innerHTML`, kein `style=`, kein `.toFixed(`
   (`tests/unit/test_studio_static_guards.py`). Kein `assert` in `src/`

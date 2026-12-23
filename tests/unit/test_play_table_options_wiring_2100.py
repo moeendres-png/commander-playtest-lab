@@ -266,7 +266,7 @@ def test_launch_start_game_appends_table_option_cli_flags(
     assert "--range-of-influence" in cmd and cmd[cmd.index("--range-of-influence") + 1] == "ONE"
 
 
-def test_partie_js_new_game_table_options_and_out_of_range_badge() -> None:
+def test_partie_js_rematch_table_options_and_out_of_range_badge() -> None:
     partie_js = STATIC_DIR / "partie.js"
     partie_css = (STATIC_DIR / "partie.css").read_text(encoding="utf-8")
 
@@ -420,20 +420,11 @@ const page = make(
   { getItem: () => null, removeItem() {} }, () => 0, () => {}, () => 0
 );
 (async () => {
-  await page.newGame("rev@a");
-  const box = registry["modal-box"];
-  const freeSel = box.findAll((el) => el.id === "new-free-mulligans")[0];
-  const roiSel = box.findAll((el) => el.id === "new-range-of-influence")[0];
-  if (!freeSel || !roiSel) throw new Error("missing table option selects: " + box.textContent);
-  freeSel.value = "1";
-  roiSel.value = "ONE";
-  const startBtn = box.findAll((el) => el.tagName === "BUTTON" && el.textContent === "Start game")[0];
-  await startBtn.click();
-
-  await page.newGame();
-  const freeSel2 = registry["modal-box"].findAll((el) => el.id === "new-free-mulligans")[0];
-  const roiSel2 = registry["modal-box"].findAll((el) => el.id === "new-range-of-influence")[0];
-
+  // the lobby (spielen.js) wrote this table; its own start request is checked in tests/js/round_pages.test.mjs
+  localStorage.setItem("studio.play.lastTable", JSON.stringify({
+    revision_id: "rev@a", human: false, count: 3, opponents: ["opp-1", "opp-2", "opp-3"],
+    ownStyle: 0.5, oppStyles: [0.5, 0.5, 0.5], freeMulligans: 1, rangeOfInfluence: "ONE",
+  }));
   await page.rematchLastTable();
 
   // Drive pilotStateToFrame -> seatPanel end-to-end with in_range: false vs true vs omitted
@@ -471,8 +462,7 @@ const page = make(
 
   console.log(JSON.stringify({
     posts,
-    restoredFree: freeSel2.value,
-    restoredRoi: roiSel2.value,
+    kept: page.readLastTable(),
     frameInRanges: frame.players.map((p) => p.in_range ?? null),
     outBadgeTexts: outBadges.map((el) => el.textContent),
     inBadgeCount: inBadges.length,
@@ -482,13 +472,11 @@ const page = make(
 """.replace("__STATIC_DIR__", json.dumps(str(STATIC_DIR)))
     proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
     data = json.loads(proc.stdout.strip().splitlines()[-1])
-    assert data["restoredFree"] == "1"
-    assert data["restoredRoi"] == "ONE"
-    assert len(data["posts"]) == 2
+    assert data["kept"]["freeMulligans"] == 1
+    assert data["kept"]["rangeOfInfluence"] == "ONE"
+    assert len(data["posts"]) == 1
     assert data["posts"][0]["free_mulligans"] == 1
     assert data["posts"][0]["range_of_influence"] == "ONE"
-    assert data["posts"][1]["free_mulligans"] == 1
-    assert data["posts"][1]["range_of_influence"] == "ONE"
     assert data["frameInRanges"] == [True, True, False, None]
     assert data["outBadgeTexts"] == ["Out of range"]
     assert data["inBadgeCount"] == 0
