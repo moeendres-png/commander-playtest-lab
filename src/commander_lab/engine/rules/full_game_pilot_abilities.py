@@ -15,7 +15,6 @@ from __future__ import annotations
 import html
 import re
 from collections.abc import Mapping, Sequence
-from typing import Any
 
 from commander_lab.agents.card_knowledge import card_facts
 
@@ -70,11 +69,16 @@ def split_ability(label: str) -> tuple[str, str] | None:
     return cost.rsplit("—", 1)[-1].strip(), effect.strip()
 
 
-def _items(value: object) -> list[dict[str, Any]]:
+def _items(value: object) -> list[dict[str, object]]:
     return [item for item in value if isinstance(item, dict)] if isinstance(value, list) else []
 
 
-def _answers_somebody(state: Mapping[str, Any], own_stack_names: frozenset[str]) -> bool:
+def _rules_text(item: Mapping[str, object]) -> list[str]:
+    abilities = item.get("abilities")
+    return [str(text).casefold() for text in abilities] if isinstance(abilities, list) else []
+
+
+def _answers_somebody(state: Mapping[str, object], own_stack_names: frozenset[str]) -> bool:
     """Whether the stack holds something this seat did not put there."""
     return any(
         not is_own_stack_item(item, state, own_stack_names) for item in _items(state.get("stack"))
@@ -84,9 +88,9 @@ def _answers_somebody(state: Mapping[str, Any], own_stack_names: frozenset[str])
 def _bonus_reason(
     cost: str,
     effect: str,
-    source: Mapping[str, Any] | None,
-    state: Mapping[str, Any],
-    actor: Mapping[str, Any],
+    source: Mapping[str, object] | None,
+    state: Mapping[str, object],
+    actor: Mapping[str, object],
     *,
     answers: bool,
 ) -> str | None:
@@ -108,9 +112,7 @@ def _bonus_reason(
     # Blocks are declared: the bonus counts for a creature that is in the fight.
     if source is not None and "{this}" in effect and is_creature_entry(source):
         tapped = source.get("tapped") is True
-        if own_turn != tapped and "vigilance" not in " ".join(
-            str(text).casefold() for text in source.get("abilities") or ()
-        ):
+        if own_turn != tapped and "vigilance" not in " ".join(_rules_text(source)):
             return "combat_bonus_for_a_creature_outside_the_fight"
     if "sacrifice" in cost and not _pump_can_finish(source, state, actor):
         return "sacrifice_for_a_bonus"
@@ -118,7 +120,7 @@ def _bonus_reason(
 
 
 def _pump_can_finish(
-    source: Mapping[str, Any] | None, state: Mapping[str, Any], actor: Mapping[str, Any]
+    source: Mapping[str, object] | None, state: Mapping[str, object], actor: Mapping[str, object]
 ) -> bool:
     """Whether sacrificing everything for +1 power each could kill an opponent this combat."""
     if source is None:
@@ -132,18 +134,18 @@ def _pump_can_finish(
     )
 
 
-def _has_death_payoff(battlefield: Sequence[Mapping[str, Any]]) -> bool:
+def _has_death_payoff(battlefield: Sequence[Mapping[str, object]]) -> bool:
     for item in battlefield:
         facts = card_facts(str(item.get("name") or ""))
-        texts = [facts.oracle_text if facts else "", *map(str, item.get("abilities") or ())]
-        if any(_DEATH_PAYOFF.search(text.casefold()) for text in texts):
+        texts = [facts.oracle_text.casefold() if facts else "", *_rules_text(item)]
+        if any(_DEATH_PAYOFF.search(text) for text in texts):
             return True
     return False
 
 
 def ability_withhold_reason(
-    option: Mapping[str, Any],
-    state: Mapping[str, Any],
+    option: Mapping[str, object],
+    state: Mapping[str, object],
     own_stack_names: frozenset[str] = frozenset(),
 ) -> str | None:
     """Why a player would not activate this now, or ``None`` when nothing speaks against it."""
@@ -154,7 +156,7 @@ def ability_withhold_reason(
         return None
     cost, effect = parts
     meta_raw = option.get("metadata")
-    meta: Mapping[str, Any] = meta_raw if isinstance(meta_raw, dict) else {}
+    meta: Mapping[str, object] = meta_raw if isinstance(meta_raw, dict) else {}
     found = permanent_owner(str(meta.get("source_object_id") or ""), state)
     source = found[1] if found is not None else None
     battlefield = _items(actor.get("battlefield"))

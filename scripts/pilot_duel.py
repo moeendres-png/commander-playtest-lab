@@ -2,8 +2,8 @@
 
 A before/after run seats one pilot on all four chairs, so it shows changed behaviour but not
 strength: every seat gets better or worse together. Here two pilot versions ("base" and "new")
-share each table, two seats each. Every table is played twice with the same decks, the same seed
-and the same bridge jar, and the second game swaps the seats. Two equal pilots therefore score
+share each table, half the seats each. Every table is played twice with the same decks, the same
+seed and the same bridge jar, and the second game swaps the seats. Two equal pilots therefore score
 exactly one win out of the two games, whatever the decks are worth.
 
     git worktree add ../lab-base origin/main
@@ -13,7 +13,8 @@ exactly one win out of the two games, whatever the decks are worth.
 
 Each version is a source tree; its policy runs in its own Python process with that tree's
 ``src`` first on the path, so neither the code nor the card data of the two can mix. The tables
-are four different decks drawn from the precons (or ``--decks``) by the seed.
+are different decks drawn from the precons (or ``--decks``) by the seed; ``--seats`` sets how many
+(four by default, any even number up to eight).
 
 ``--record DIR`` also stores every decision (request and answer) as gzipped JSON lines, for
 finding mistakes in real play.
@@ -34,6 +35,7 @@ import time
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from concurrent.futures import ProcessPoolExecutor
+from itertools import combinations
 from pathlib import Path
 from typing import IO, Any
 
@@ -41,24 +43,58 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import benchmark_xmage_full_games as bench  # noqa: E402
+import run_real_4p_full_game_smoke as smoke  # noqa: E402
 
+from commander_lab.candidates.models import FutureXmageScenario  # noqa: E402
 from commander_lab.engine.rules.fast_jvm_options import fast_jvm_options  # noqa: E402
 from commander_lab.engine.rules.full_game import XmageFullGameRunner  # noqa: E402
+from commander_lab.engine.rules.project import load_rules_deck_snapshot  # noqa: E402
+from commander_lab.models import RulesDeckInput  # noqa: E402
 
 DEFAULT_DECK_DIR = "data/decks/precons"
-# The three ways to split four seats two and two; the swapped game takes the complement.
-SPLITS: tuple[tuple[int, int], ...] = ((1, 2), (1, 3), (1, 4))
 ARMS = ("base", "new")
 
 
-def table_for(seed: int, decks: Sequence[str]) -> tuple[tuple[str, ...], tuple[int, int]]:
-    """The four decks (in seat order) and the seats of the new pilot in the first game."""
+def splits(seats: int) -> list[tuple[int, ...]]:
+    """The ways to give half the seats to the new pilot; the swapped game takes the complement."""
+    return [(1, *rest) for rest in combinations(range(2, seats + 1), seats // 2 - 1)]
+
+
+def table_for(
+    seed: int, decks: Sequence[str], seats: int = 4
+) -> tuple[tuple[str, ...], tuple[int, ...]]:
+    """The decks (in seat order) and the seats of the new pilot in the first game."""
     rng = random.Random(f"pilot-duel:{seed}")
-    return tuple(rng.sample(sorted(decks), 4)), rng.choice(SPLITS)
+    return tuple(rng.sample(sorted(decks), seats)), rng.choice(splits(seats))
 
 
-def swapped(seats: Sequence[int]) -> tuple[int, ...]:
-    return tuple(seat for seat in range(1, 5) if seat not in seats)
+def swapped(taken: Sequence[int]) -> tuple[int, ...]:
+    return tuple(seat for seat in range(1, 2 * len(taken) + 1) if seat not in taken)
+
+
+def _setup(paths: Sequence[str]) -> tuple[Any, Any, Any]:
+    """Scenario, decks and pilots of one table of any size."""
+    table: list[RulesDeckInput] = []
+    for path in paths:
+        deck, _source = smoke._ensure_deck_hash(load_rules_deck_snapshot(ROOT / path))
+        table.append(deck)
+    first = table[0]
+    scenario = FutureXmageScenario(
+        candidate_id=first.deck_id,
+        deck_hash=str(first.deck_hash),
+        opponent_deck_ids=tuple(deck.deck_id for deck in table[1:]),
+        player_count=len(table),
+        seat=1,
+        scenario_id="pilot-duel",
+        seed=1,
+        xmage_commit=smoke.XMAGE_COMMIT,
+        bridge_version="xmage-engine-bridge-0.1.0-SNAPSHOT",
+        pilot_identity="GenericCommanderPilot",
+        pilot_version="1.0.0",
+        decision_policy_version="xmage-full-game-policy-1.0.0",
+    )
+    pilots = tuple(smoke._binding(seat, deck) for seat, deck in enumerate(table, start=1))
+    return scenario, tuple(table), pilots
 
 
 # --- one pilot version in its own process -----------------------------------------------------
@@ -79,7 +115,7 @@ def serve() -> int:
             if kind == "game":
                 table = tuple(message["decks"])
                 if table not in setups:
-                    setups[table] = bench._setup(tuple(Path(deck) for deck in table))
+                    setups[table] = _setup(table)
                 scenario, decks, pilots = setups[table]
                 scenario = scenario.model_copy(update={"seed": message["seed"]})
                 policy = runner.decision_policy(scenario, decks, pilots)
@@ -202,8 +238,8 @@ def _play_chunk(job: dict[str, Any]) -> list[dict[str, Any]]:
     runner = _DuelRunner(tuple(job["command"]), _PROCESSES)
     games, rows = [], []
     for seed in job["seeds"]:
-        decks, first = table_for(seed, job["decks"])
-        setup = bench._setup(tuple(Path(deck) for deck in decks))
+        decks, first = table_for(seed, job["decks"], job["seats"])
+        setup = _setup(decks)
         for leg, seats in enumerate((first, swapped(first))):
             scenario = setup[0].model_copy(update={"seed": seed})
             record = str(Path(job["record"]) / f"{seed}-{leg}.jsonl.gz") if job["record"] else None
@@ -261,12 +297,14 @@ def run(args: argparse.Namespace) -> int:
         ]["commit"],
         "arms": {arm: _commit(tree) for arm, tree in trees.items()},
         "decks": args.decks,
+        "seats": args.seats,
         "games": [],
     }
     jobs = [
         {
             "seeds": args.seeds[start : start + size],
             "decks": decks,
+            "seats": args.seats,
             "command": command,
             "trees": {arm: str(tree) for arm, tree in trees.items()},
             "record": str(args.record.resolve()) if args.record else None,
@@ -346,8 +384,8 @@ def summary(reports: Sequence[Mapping[str, Any]], *, resamples: int = 10_000) ->
 
 def report(args: argparse.Namespace) -> int:
     reports = [json.loads(path.read_text(encoding="utf-8")) for path in args.files]
-    keys = ("bridge_jar_sha256", "engine_pin", "arms", "decks")
-    if any(other[key] != reports[0][key] for other in reports[1:] for key in keys):
+    keys = ("bridge_jar_sha256", "engine_pin", "arms", "decks", "seats")
+    if any(other.get(key) != reports[0].get(key) for other in reports[1:] for key in keys):
         print("the reports differ in jar, pin, pilot commits or decks: not one sample")
         return 2
     seeds = [{game["seed"] for game in item["games"]} for item in reports]
@@ -369,6 +407,7 @@ def main(argv: list[str] | None = None) -> int:
     play.add_argument("--out", type=Path, required=True)
     play.add_argument("--seeds", type=bench._seeds, required=True, help="1-40 or hash:NAME:COUNT")
     play.add_argument("--decks", nargs="+", default=[DEFAULT_DECK_DIR], help="deck folders")
+    play.add_argument("--seats", type=int, choices=(2, 4, 6, 8), default=4)
     play.add_argument("--workers", type=int, default=1)
     play.add_argument("--seeds-per-jvm", type=int, default=4)
     play.add_argument("--jvm-option", action="append", default=[])
