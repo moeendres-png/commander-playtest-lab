@@ -26,6 +26,7 @@ from .full_game_pilot_views import (
     is_own_stack_item,
     permanent_owner,
     players,
+    untapped_mana_estimate,
 )
 from .full_game_pilot_walkers import parse_loyalty_label
 
@@ -48,10 +49,10 @@ _HELPS_TO_ATTACK = re.compile(
 # An effect that does something lasting as well is not judged as a mere bonus.
 _LASTS = re.compile(
     r"\bcounters?\b|\bdraws?\b|\bdestroy|\bexile|\bcreates?\b|\bdeals?\b|\bgets? -|\bgoad|"
-    r"\bsearch|\breturn|\btap target|\bfights?\b|\bscry|\bsurveil|\badd \{|\bmill|\buntap|"
-    # "Target creature gets +X/-X" kills; "{this} gets +1/-1" stays a bonus.
-    r"\btarget [^.]*\bgets? \+\w+/-\w+"
+    r"\bsearch|\breturn|\btap target|\bfights?\b|\bscry|\bsurveil|\badd \{|\bmill|\buntap"
 )
+# "Target creature gets +X/-X" kills; "{this} gets +1/-1" stays a bonus.
+_SHRINKS_FOR_POWER = re.compile(r"\btarget [^.]*\bgets? \+\w+/-\w+")
 _ANIMATES = re.compile(r"\bbecomes? (?:a|an) [^.]*\bcreature\b")
 _CAST_PERMISSION = re.compile(r"you may (?:cast|play) [^.]*this turn")
 _FLASH = re.compile(r"as though (?:it|they) had flash")
@@ -61,6 +62,31 @@ _LAND_RETURN = re.compile(r"return (?:a|an|two) (?:untapped |basic )?lands? you 
 _UPKEEP_ONLY = re.compile(r"\bactivate only during your upkeep")
 _SACRIFICE = re.compile(r"\bsacrifice (?:a|an|another|two|x|one or more) ([a-z ]*)")
 _SACRIFICES_ITSELF = re.compile(r"\bsacrifice \{this\}")
+_GENERIC_MANA = re.compile(r"\{(\d+)\}")
+_COLOR_MANA = re.compile(r"\{[wubrgc](?:/[^}]+)?\}")
+_FILLER = frozenset(
+    [
+        "a",
+        "an",
+        "another",
+        "creature",
+        "creatures",
+        "chosen",
+        "defender",
+        "of",
+        "or",
+        "permanent",
+        "permanents",
+        "the",
+        "token",
+        "tokens",
+        "type",
+        "untapped",
+        "with",
+        "you",
+        "control",
+    ]
+)
 _POWER_BONUS = re.compile(r"\bgets? \+(\d+)/")
 _PAY_LIFE = re.compile(r"\bpay (\d+) life")
 _ONLY_LIFE = re.compile(r"^(?:you )?gain \d+ life\.?$")
@@ -131,7 +157,12 @@ def _bonus_reason(
         eats_creature = sacrificed is not None and "creature" in sacrificed.group(1)
         return "sacrifice_for_a_bonus" if eats_creature else None
     if _UPKEEP_ONLY.search(effect):
-        return None if own_turn else "attack_bonus_outside_the_own_attack"
+        # The bonus lasts until the own attack, for a creature other than the one sacrificed.
+        attackers = any(
+            is_creature_entry(item) and item.get("tapped") is not True and item is not source
+            for item in _items(actor.get("battlefield"))
+        )
+        return None if own_turn and attackers else "attack_bonus_outside_the_own_attack"
     costs_a_body = "sacrifice" in cost and not _spends_only_itself(cost, source)
     if _PROTECTS.search(effect):
         if answers:
@@ -174,8 +205,16 @@ def _is_fodder(item: Mapping[str, object], noun: str) -> bool:
 
 
 def _nouns(noun: str) -> set[str]:
-    words = set(noun.split()) - {"creature", "or", "an", "a", "untapped", "token", "permanent"}
+    words = set(noun.split()) - _FILLER
     return words | {word.removesuffix("s") for word in words}
+
+
+def _payable_times(cost: str, state: Mapping[str, object]) -> int:
+    """How often the seat can pay a cost now, its sacrifices aside: {T} once, mana as it lasts."""
+    if "{t}" in cost:
+        return 1
+    mana = sum(int(value) for value in _GENERIC_MANA.findall(cost)) + len(_COLOR_MANA.findall(cost))
+    return int(untapped_mana_estimate(state) // mana) if mana else 99
 
 
 def _pump_can_finish(
@@ -185,19 +224,28 @@ def _pump_can_finish(
     state: Mapping[str, object],
     actor: Mapping[str, object],
 ) -> bool:
-    """Whether paying the cost with everything it takes could kill an opponent this combat."""
-    if source is None:
+    """Whether paying the cost as often as possible could kill an opponent in the own attack."""
+    if source is None or str(state.get("active_player_id")) != str(state.get("actor_id")):
+        return False
+    battlefield = _items(actor.get("battlefield"))
+    attackers = [
+        item
+        for item in ([source] if "{this}" in effect else battlefield)
+        if is_creature_entry(item)
+        and (item.get("tapped") is True or "vigilance" in " ".join(_rules_text(item)))
+    ]
+    if not attackers:
         return False
     sacrificed = _SACRIFICE.search(cost)
     bonus = _POWER_BONUS.search(effect)
-    others = [item for item in _items(actor.get("battlefield")) if item is not source]
-    payments = (
-        sum(_is_fodder(item, sacrificed.group(1)) for item in others)
+    fodder = (
+        sum(_is_fodder(item, sacrificed.group(1)) for item in battlefield if item is not source)
         if sacrificed is not None
-        else 0
+        else 1
     )
-    reach = creature_power(source) + payments * (int(bonus.group(1)) if bonus else 0)
-    return any(
+    times = min(fodder, _payable_times(cost, state))
+    reach = max(map(creature_power, attackers)) + times * (int(bonus.group(1)) if bonus else 0)
+    return times > 0 and any(
         isinstance(life := player.get("life"), int) and 0 < life <= reach
         for player in players(state)
         if player.get("player_id") != actor.get("player_id") and _alive(player)
@@ -309,6 +357,14 @@ def ability_withhold_reason(
         return "no_combat_damage_yet"
     if not _THIS_TURN.search(result):
         return None
+    if _SHRINKS_FOR_POWER.search(result):
+        opposing = any(
+            is_creature_entry(item)
+            for player in players(state)
+            if player.get("player_id") != actor_id and _alive(player)
+            for item in _items(player.get("battlefield"))
+        )
+        return None if opposing else "no_opposing_creature_to_shrink"
     if _ANIMATES.search(result):
         own_window = str(state.get("active_player_id")) == actor_id and step in {
             "precombat_main",

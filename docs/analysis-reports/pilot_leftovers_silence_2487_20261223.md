@@ -7,10 +7,10 @@ Stand 2026-12-23. Alle Zahlen sind `SIMULATED_RESULT`, keine Qualifikation. Pin
 
 | Fehler auf `main` | Jetzt | Beispielkarte |
 |---|---|---|
-| `Target creature gets +X/-X` galt als Kampfbonus und wurde zurückgehalten | gilt als Entfernung | Chatterfang, Squirrel General |
+| `Target creature gets +X/-X` galt als Kampfbonus und wurde zurückgehalten | gilt als Entfernung, wenn ein Gegner eine Kreatur hat | Chatterfang, Squirrel General |
 | Artefakte und Verzauberungen, die sich selbst opfern, wurden nie für ihren Bonus benutzt | werden benutzt, Kreaturen weiter nicht | Flight Spellbomb, Seal of Strength |
-| Beim tödlichen Angriff zählte jede Kreatur als +1, egal was die Kosten verlangen | zählt das passende Opfer mit dem gedruckten Bonus | Atog |
-| Boni „nur im eigenen Versorgungssegment“ galten immer als zu früh | werden dort benutzt | Llanowar Augur |
+| Beim tödlichen Angriff zählte jede Kreatur als +1, egal was die Kosten verlangen | zählt das passende Opfer mit dem gedruckten Bonus, so oft der Sitz zahlen kann, und nur im eigenen Angriff | Atog |
+| Boni „nur im eigenen Versorgungssegment“ galten immer als zu früh | werden dort benutzt, wenn eine andere eigene Kreatur den Bonus nehmen kann | Llanowar Augur |
 | Ein Name von 90 blieb unbekannt | alle 90 gefunden | Ratonhnhaké:ton |
 | Silence galt als Konter, der Pilot hielt dafür Mana offen | gilt als Schutz | Silence (im aktuellen Chulane-Deck) |
 | Ein begonnenes Bemannen wurde zu früh beendet, die Partie brach ab | wird zu Ende bezahlt | Foreboding Steamboat |
