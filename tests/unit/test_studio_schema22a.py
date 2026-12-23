@@ -436,73 +436,6 @@ def test_list_simulations_carries_the_two_fields(tmp_path: Path) -> None:
     assert (runs[0]["games_drawn"], runs[0]["games_decided"]) == (2, 10)
 
 
-def test_pod_matrix_base_is_decided_games_when_known(tmp_path: Path) -> None:
-    """#1856: 5 wins in 12 finished games, 2 of them draws: 50.0 % of 10 decided, not 41.7 %."""
-    store = StudioStore.open(tmp_path / "data")
-    try:
-        _insert_run(store, "r1", completed=12, wins=5.0, win_rate=0.5, drawn=2, decided=10)
-        matrix = builder.pod_matchup_matrix(store, [COMMANDER])
-    finally:
-        store.close()
-    pod = matrix["pods"][0]  # type: ignore[index]
-    assert pod["win_rate"] == 0.5
-    assert pod["games_drawn"] == 2 and pod["games_decided"] == 10
-    assert pod["draws_known"] is True
-
-
-def test_pod_matrix_mixed_cohort_uses_one_base_and_reports_it(tmp_path: Path) -> None:
-    """#1856 review P2: one run with draws stored, one without: every run is divided by all
-    finished games (no mixed base), and the base is reported."""
-    store = StudioStore.open(tmp_path / "data")
-    try:
-        _insert_run(store, "r1", completed=12, wins=5.0, win_rate=0.5, drawn=2, decided=10)
-        _insert_run(store, "r2", completed=12, wins=5.0, win_rate=5 / 12, drawn=None, decided=None)
-        pod = builder.pod_matchup_matrix(store, [COMMANDER])["pods"][0]  # type: ignore[index]
-    finally:
-        store.close()
-    assert pod["draws_known"] is False
-    assert pod["win_rate"] == round(10 / 24, 4)
-    assert pod["win_rate_base"] == 24 and pod["win_rate_base_kind"] == "completed"
-    assert pod["games_completed"] == 24
-
-
-def test_pod_matrix_all_known_cohort_reports_the_decided_base(tmp_path: Path) -> None:
-    store = StudioStore.open(tmp_path / "data")
-    try:
-        _insert_run(store, "r1", completed=12, wins=5.0, win_rate=0.5, drawn=2, decided=10)
-        _insert_run(store, "r2", completed=12, wins=6.0, win_rate=0.6, drawn=2, decided=10)
-        pod = builder.pod_matchup_matrix(store, [COMMANDER])["pods"][0]  # type: ignore[index]
-    finally:
-        store.close()
-    assert pod["win_rate"] == round(11 / 20, 4)
-    assert pod["win_rate_base"] == 20 and pod["win_rate_base_kind"] == "decided"
-
-
-def test_pod_matrix_a_half_known_run_counts_as_unknown(tmp_path: Path) -> None:
-    """One predicate with the page: draws are known only when both numbers are stored."""
-    store = StudioStore.open(tmp_path / "data")
-    try:
-        _insert_run(store, "r1", completed=12, wins=5.0, win_rate=0.5, drawn=None, decided=10)
-        pod = builder.pod_matchup_matrix(store, [COMMANDER])["pods"][0]  # type: ignore[index]
-    finally:
-        store.close()
-    assert pod["draws_known"] is False
-    assert pod["win_rate_base"] == 12 and pod["win_rate_base_kind"] == "completed"
-
-
-def test_pod_matrix_keeps_todays_figure_and_flags_unknown_draws_when_null(tmp_path: Path) -> None:
-    store = StudioStore.open(tmp_path / "data")
-    try:
-        _insert_run(store, "r1", completed=12, wins=5.0, win_rate=0.5, drawn=None, decided=None)
-        matrix = builder.pod_matchup_matrix(store, [COMMANDER])
-    finally:
-        store.close()
-    pod = matrix["pods"][0]  # type: ignore[index]
-    assert pod["win_rate"] == round(5.0 / 12, 4)  # 41.7 %: today's figure, a draw counts as a loss
-    assert pod["games_drawn"] is None and pod["games_decided"] is None
-    assert pod["draws_known"] is False
-
-
 def test_js_pod_matrix_uses_decided_base_and_marks_unknown(tmp_path: Path) -> None:
     from tests.unit.test_studio_static_guards import _interim_js
 
@@ -615,58 +548,47 @@ def test_the_run_list_and_the_pod_table_render_the_base_text() -> None:
     assert "${podWinBaseText(fig, agg.completed)}`" in app
 
 
-def _set_provenance(store: StudioStore, run_id: str, **fields: str | None) -> None:
-    for column, value in fields.items():
-        store.connection.execute(
-            f"UPDATE simulation_run SET {column} = ? WHERE run_id = ?",
-            (value, run_id),
-        )
-    store.connection.commit()
+def test_the_pod_table_names_runs_of_different_pilot_pin_or_jar() -> None:
+    """Audit 2026-12-04: runs of one pod and table played with different pilots or bridge jars
+    must not become one row without a trace; a run without the stored field is a mix too."""
+    from tests.unit.test_studio_static_guards import _interim_js
+
+    one = {"pilot_fingerprint": "fp-a", "engine_pin": "pin", "bridge_jar_sha256": "jar-a"}
+    pairs = [
+        [one, one],
+        [one, {**one, "pilot_fingerprint": "fp-b"}],
+        [one, {**one, "bridge_jar_sha256": None}],
+        [one, {**one, "engine_pin": "pin-2", "bridge_jar_sha256": "jar-b"}],
+    ]
+    calls = ", ".join(f"runsProvenanceMix({json.dumps(runs)})" for runs in pairs)
+    assert _interim_js(f"[{calls}]") == [
+        [],
+        ["Pilot"],
+        ["Bridge-JAR"],
+        ["Engine-Pin", "Bridge-JAR"],
+    ]
+    app = (
+        Path(__file__).resolve().parents[2] / "src/commander_lab/studio/static/app.js"
+    ).read_text(encoding="utf-8")
+    assert "const mix = runsProvenanceMix(agg.runList);" in app
 
 
-def test_pod_matrix_flags_runs_of_different_pilot_pin_or_jar(tmp_path: Path) -> None:
-    """Audit 2026-12-04: runs of one pod and table that were played with different pilots or
-    bridge jars used to be summed into one row without a trace."""
-    store = StudioStore.open(tmp_path / "data")
-    try:
-        _insert_run(store, "r1", completed=12, wins=5.0, win_rate=0.5, drawn=2, decided=10)
-        _insert_run(store, "r2", completed=12, wins=6.0, win_rate=0.6, drawn=2, decided=10)
-        _set_provenance(store, "r1", pilot_fingerprint="fp-a", bridge_jar_sha256="jar-a")
-        _set_provenance(store, "r2", pilot_fingerprint="fp-b", bridge_jar_sha256="jar-a")
-        pods = builder.pod_matchup_matrix(store, [COMMANDER])["pods"]
-    finally:
-        store.close()
-    assert len(pods) == 1  # type: ignore[arg-type]
-    pod = pods[0]  # type: ignore[index]
-    assert pod["provenance_mixed"] is True
-    assert pod["provenance_mixed_fields"] == ["pilot_fingerprint"]
-    assert pod["pilot_fingerprints"] == ["fp-a", "fp-b"]
-    assert pod["bridge_jar_sha256s"] == ["jar-a"]
-    assert any("Gemischte Herkunft" in note for note in pod["hinweise"])
+def test_the_pod_table_keeps_different_tables_and_unknown_opponents_apart() -> None:
+    """#1688: one pod name, but another opponent set, table size or no stored set is another row."""
+    from tests.unit.test_studio_static_guards import _interim_js
 
-
-def test_pod_matrix_a_run_without_stored_provenance_is_a_mix_not_a_match(tmp_path: Path) -> None:
-    store = StudioStore.open(tmp_path / "data")
-    try:
-        _insert_run(store, "r1", completed=12, wins=5.0, win_rate=0.5, drawn=2, decided=10)
-        _insert_run(store, "r2", completed=12, wins=6.0, win_rate=0.6, drawn=2, decided=10)
-        _set_provenance(store, "r1", bridge_jar_sha256="jar-a")
-        pod = builder.pod_matchup_matrix(store, [COMMANDER])["pods"][0]  # type: ignore[index]
-    finally:
-        store.close()
-    assert pod["provenance_mixed_fields"] == ["bridge_jar_sha256"]
-
-
-def test_pod_matrix_uniform_provenance_is_not_flagged(tmp_path: Path) -> None:
-    store = StudioStore.open(tmp_path / "data")
-    try:
-        _insert_run(store, "r1", completed=12, wins=5.0, win_rate=0.5, drawn=2, decided=10)
-        _insert_run(store, "r2", completed=12, wins=6.0, win_rate=0.6, drawn=2, decided=10)
-        for rid in ("r1", "r2"):
-            _set_provenance(store, rid, pilot_fingerprint="fp-a", bridge_jar_sha256="jar-a")
-        pod = builder.pod_matchup_matrix(store, [COMMANDER])["pods"][0]  # type: ignore[index]
-    finally:
-        store.close()
-    assert pod["provenance_mixed"] is False
-    assert pod["provenance_mixed_fields"] == []
-    assert not any("Gemischte Herkunft" in note for note in pod["hinweise"])
+    run = {"pod": "precon", "opponent_set_hash": "a", "table_size": 4}
+    others = [
+        {**run, "opponent_set_hash": "b"},
+        {**run, "opponent_set_hash": None},
+        {**run, "table_size": 3},
+        {**run, "pod": "cedh"},
+    ]
+    calls = ", ".join(f"podRowKey({json.dumps(row)})" for row in [run, dict(run), *others])
+    keys = _interim_js(f"[{calls}]")
+    assert isinstance(keys, list)
+    assert keys[0] == keys[1] and len(set(keys)) == 1 + len(others)
+    app = (
+        Path(__file__).resolve().parents[2] / "src/commander_lab/studio/static/app.js"
+    ).read_text(encoding="utf-8")
+    assert "const pKey = podRowKey(run);" in app
