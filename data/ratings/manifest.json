@@ -43,6 +43,14 @@
     0
    ]
   },
+  "chulane/20261223-zweitlesung.jsonl": {
+   "lines": 448,
+   "sha256": "89de7a126efff987edfe85df35fac2d73058e9370c10f586dbed76cf27407cc2",
+   "control_offset": [
+    3.8
+   ],
+   "readings": 2
+  },
   "kontrolle/chulane.jsonl": {
    "lines": 548,
    "sha256": "b8c9bb9c899f9621f1fe557d6194e068ecdda13d6d7d3b734ae62aeed532af86"

@@ -205,6 +205,24 @@ def collect(out: Path, folder: Path) -> tuple[str, list[dict[str, Any]], list[fl
     return deck, rows, offsets
 
 
+def _halfway(first: int, second: int) -> int:
+    """Mean in steps of five; an even split goes to the second, unselected reading."""
+    total = first + second
+    if total % 10 == 0:
+        return total // 2
+    return (total - 5) // 2 if second < first else (total + 5) // 2
+
+
+def average(rows: Iterable[dict[str, Any]], current: Mapping[str, ratings.Rating]) -> None:
+    """Second reading: replace each value by its mean with the reading the repository has."""
+    for row in rows:
+        first = current[row["oracle_id"]]
+        if abs(first.h - row["h"]) >= 20:
+            row["confidence"] = "u"
+        for field in ("h", "d4", "d8"):
+            row[field] = _halfway(getattr(first, field), row[field])
+
+
 def write_rows(path: Path, rows: Sequence[Mapping[str, Any]]) -> None:
     ordered = sorted(rows, key=lambda row: (row["name"], row["oracle_id"]))
     body = "".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) + "\n" for r in ordered)
@@ -251,6 +269,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     cmd = sub.add_parser("collect")
     cmd.add_argument("--out", type=Path, required=True)
     cmd.add_argument("--name", required=True, help="YYYYMMDD-short-name of the new block")
+    cmd.add_argument("--second", action="store_true", help="second reading: store the mean")
     sub.add_parser("check")
     args = parser.parse_args(argv)
     if args.command == "check":
@@ -260,7 +279,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     if args.command == "collect":
         deck, rows, offsets = collect(args.out, args.data)
-        path = add_block(args.data, deck, args.name, rows, control_offset=offsets)
+        if args.second:
+            average(rows, ratings.load(deck, args.data).ratings)
+        path = add_block(
+            args.data, deck, args.name, rows, control_offset=offsets, readings=1 + args.second
+        )
         print(f"{path.name}: {len(rows)} cards, control offsets {offsets}")
         return 0
     cards = read_cards(args.cards)
