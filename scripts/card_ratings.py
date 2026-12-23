@@ -31,7 +31,8 @@ from commander_lab.studio import ratings
 
 IDENTITY: Final = {"chulane": frozenset("WUG"), "tam": frozenset("WUBRG")}
 PACKET_SIZE: Final = 100
-CONTROLS: Final = 8
+JOB_PACKETS: Final = 6
+CONTROLS: Final = 12
 MAX_CONTROL_OFFSET: Final = 5
 Card = dict[str, Any]
 
@@ -127,7 +128,7 @@ def make_packets(
     rnd.shuffle(items)
     known = [o for o in sorted(controls(deck, folder)) if o in cards]
     out.mkdir(parents=True, exist_ok=False)
-    step = 4 * PACKET_SIZE - CONTROLS
+    step = JOB_PACKETS * PACKET_SIZE - CONTROLS
     jobs = []
     for start in range(0, len(items), step):
         part = [{"cards": g} for g in items[start : start + step]]
