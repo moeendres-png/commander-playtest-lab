@@ -383,6 +383,8 @@ const fetch = async (path) => {{
 {hand_js}
 {turn_bar_js}
 {board_js}
+{seat_plate_js}
+{permanent_state_js}
 {vorspulen_js}
 {boardclick_js}
 {replay_js}
@@ -390,8 +392,6 @@ const fetch = async (path) => {{
 {follow_js}
 {snapshot_store_js}
 {cohort_js}
-{seat_plate_js}
-{permanent_state_js}
 {motion_js}
 {partie_js.replace("start();", "window.__bootPromise = start();")}
 
