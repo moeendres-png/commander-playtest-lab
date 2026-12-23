@@ -60,6 +60,7 @@ _ENTERED = re.compile(r"\bentered (?:the battlefield )?(?:under your control )?t
 _COMBAT_DAMAGE_DONE = re.compile(r"was dealt combat damage[^.]*this turn")
 _LAND_RETURN = re.compile(r"return (?:a|an|two) (?:untapped |basic )?lands? you control")
 _UPKEEP_ONLY = re.compile(r"\bactivate only during your upkeep")
+_ONCE_A_TURN = re.compile(r"\bonly once each turn")
 _SACRIFICE = re.compile(r"\bsacrifice (?:a|an|another|two|x|one or more) ([a-z ]*)")
 _SACRIFICES_ITSELF = re.compile(r"\bsacrifice \{this\}")
 _GENERIC_MANA = re.compile(r"\{(\d+)\}")
@@ -199,6 +200,8 @@ def _is_fodder(item: Mapping[str, object], noun: str) -> bool:
     """Whether a permanent can pay for "sacrifice a <noun>", by its printed or shown type."""
     if "creature" in noun and is_creature_entry(item):
         return True
+    if "token" in noun and str(item.get("name") or "").casefold().endswith(" token"):
+        return True
     facts = card_facts(str(item.get("name") or ""))
     kind = f"{facts.type_line if facts else ''} {item.get('name') or ''}".casefold()
     return any(re.search(rf"\b{re.escape(word)}\b", kind) for word in _nouns(noun))
@@ -209,12 +212,15 @@ def _nouns(noun: str) -> set[str]:
     return words | {word.removesuffix("s") for word in words}
 
 
-def _payable_times(cost: str, state: Mapping[str, object]) -> int:
-    """How often the seat can pay a cost now, its sacrifices aside: {T} once, mana as it lasts."""
-    if "{t}" in cost:
+def _payable_times(cost: str, effect: str, state: Mapping[str, object]) -> int:
+    """How often the seat can pay a cost now, its sacrifices aside: {T} once, mana as it lasts.
+
+    At least once, because the engine offers the ability: the estimate leaves mana rocks out.
+    """
+    if "{t}" in cost or _ONCE_A_TURN.search(effect):
         return 1
     mana = sum(int(value) for value in _GENERIC_MANA.findall(cost)) + len(_COLOR_MANA.findall(cost))
-    return int(untapped_mana_estimate(state) // mana) if mana else 99
+    return max(1, int(untapped_mana_estimate(state) // mana)) if mana else 99
 
 
 def _pump_can_finish(
@@ -232,6 +238,7 @@ def _pump_can_finish(
         item
         for item in ([source] if "{this}" in effect else battlefield)
         if is_creature_entry(item)
+        and not (item is source and _SACRIFICES_ITSELF.search(cost))
         and (item.get("tapped") is True or "vigilance" in " ".join(_rules_text(item)))
     ]
     if not attackers:
@@ -243,7 +250,7 @@ def _pump_can_finish(
         if sacrificed is not None
         else 1
     )
-    times = min(fodder, _payable_times(cost, state))
+    times = min(fodder, _payable_times(cost, effect, state))
     reach = max(map(creature_power, attackers)) + times * (int(bonus.group(1)) if bonus else 0)
     return times > 0 and any(
         isinstance(life := player.get("life"), int) and 0 < life <= reach

@@ -386,3 +386,30 @@ def test_a_bonus_for_the_own_upkeep_needs_another_creature() -> None:
     assert ability_withhold_reason(augur, _state("upkeep"))
     pair = _state("upkeep", board=[_creature("source"), _creature("a")])
     assert ability_withhold_reason(augur, pair) is None
+
+
+def test_a_lethal_pump_goes_to_another_attacker_than_the_creature_sacrificed() -> None:
+    grafter = "Sacrifice {this}: Target creature gets +2/+2 until end of turn."
+    source = _creature("source", 2, tapped=True)
+    assert _withheld_at_blocks(grafter, [source], 4)
+    assert not _withheld_at_blocks(grafter, [source, _creature("a", 2, tapped=True)], 4)
+
+
+def test_a_lethal_pump_is_payable_at_least_once_and_no_more_than_the_text_allows() -> None:
+    attacker = _creature("source", 3, tapped=True)
+    board = [attacker, _permanent("ring"), _creature("a"), _creature("b")]
+    paid = "{1}, Sacrifice another creature: {this} gets +2/+2 until end of turn."
+    assert not _withheld_at_blocks(paid, board, 5)
+    once = "Sacrifice another creature: {this} gets +2/+2 until end of turn."
+    assert not _withheld_at_blocks(once, board, 7)
+    once += " Activate only once each turn."
+    assert not _withheld_at_blocks(once, board, 5)
+    assert _withheld_at_blocks(once, board, 6)
+
+
+def test_a_token_can_pay_for_a_lethal_pump() -> None:
+    bairn = "Sacrifice a token: {this} gets +2/+2 until end of turn."
+    tokens = [_permanent(f"t{index}", "Spirit Token") for index in range(2)]
+    attacker = _creature("source", 1, tapped=True)
+    assert not _withheld_at_blocks(bairn, [attacker, *tokens], 5)
+    assert _withheld_at_blocks(bairn, [attacker, *tokens], 6)
