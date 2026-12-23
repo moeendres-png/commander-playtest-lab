@@ -216,10 +216,6 @@ def _pp_text(fraction: float) -> str:
     return text.replace(".", ",")
 
 
-def _source_label(source: str) -> str:
-    return {"edhrec": "EDHREC", "archidekt": "Archidekt"}.get(source, source)
-
-
 def _compute_card_trend(
     store: StudioStore,
     commander_names: tuple[str, ...],

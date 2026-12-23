@@ -41,6 +41,7 @@ from typing import Any
 from . import midgame_lane as ml
 from . import receipts as receipt_mod
 from . import refusal as refusal_mod
+from . import row_pool
 from .starting_player import SEATS, midgame_starting_seat
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
@@ -5615,8 +5616,8 @@ def execute_and_persist(
         stale = out_dir / f"{fixture_id}.json"
         if stale.is_file():
             stale.unlink()
-    executions: dict[str, Any] = {}
-    for fixture_id in selected:
+
+    def run_row(fixture_id: str) -> dict[str, Any]:
         record = records[fixture_id]
         # The starting seat comes from the record's own starting-seat
         # declaration (``starting_player`` step/field; a turn-1 checkpoint's
@@ -5627,7 +5628,7 @@ def execute_and_persist(
         # (#572).
         starting_seat, _starting_source = midgame_starting_seat(record)
         if starting_seat is None:
-            executions[fixture_id] = {
+            return {
                 "verified": False,
                 "detail": (
                     "the record declares no starting seat for this checkpoint, so the lane "
@@ -5635,7 +5636,6 @@ def execute_and_persist(
                     "never derives or chooses it"
                 ),
             }
-            continue
         starting_seat_index = SEATS.index(starting_seat)
         request = {
             "game_id": f"row-{fixture_id}",
@@ -5677,11 +5677,10 @@ def execute_and_persist(
             client.read_dimension_manifest()
             created = client.request("create_midgame_game", request)
             if not created.get("success"):
-                executions[fixture_id] = {
+                return {
                     "verified": False,
                     "detail": f"creation refused: {created.get('errors')}",
                 }
-                continue
             client.request("start_midgame_game", None)
             execution = execute_row(
                 client, record, created.get("payload") or {}, ROWS[fixture_id], causal=causal
@@ -5698,7 +5697,9 @@ def execute_and_persist(
             )
             receipt_mod.persist(out_dir / f"{fixture_id}.json", receipt)
             document["receipt_digest"] = receipt["receipt_digest"]
-        executions[fixture_id] = document
+        return document
+
+    executions = row_pool.run_rows(selected, run_row)
     return {
         "schema_version": "commander-lab.midgame-row-executions/1.0.0",
         "execution_mode": EXECUTION_MODE,

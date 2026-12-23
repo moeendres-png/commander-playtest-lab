@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from enum import StrEnum
-from typing import Any, cast
+from typing import Any
 
 from pydantic import Field, model_validator
 
@@ -57,11 +57,6 @@ class ZoneState(FrozenModel):
     graveyard: tuple[str, ...] = ()
     exile: tuple[str, ...] = ()
     command: tuple[str, ...] = ()
-
-    def cards_in(self, zone: ZoneName) -> tuple[str, ...]:
-        if zone == ZoneName.STACK:
-            raise ValueError("stack is global and stored on GameState")
-        return cast(tuple[str, ...], getattr(self, zone.value))
 
 
 class PlayerState(FrozenModel):

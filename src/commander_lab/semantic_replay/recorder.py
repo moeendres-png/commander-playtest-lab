@@ -123,15 +123,6 @@ def _binding_calls(status: dict[str, Any]) -> int:
     return int(binding["rules_random_calls"])
 
 
-def _binding_seed(status: dict[str, Any]) -> int:
-    binding = status.get("rules_seed_binding")
-    if not isinstance(binding, dict):
-        raise ReplayDivergence(
-            DivergenceClass.INITIAL_STATE_MISMATCH, "status missing rules_seed_binding"
-        )
-    return int(binding.get("rules_seed", -1))
-
-
 def _verify_binding(status: dict[str, Any], seed: int) -> None:
     binding = status.get("rules_seed_binding")
     if not isinstance(binding, dict):

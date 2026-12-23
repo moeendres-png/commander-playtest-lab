@@ -292,8 +292,13 @@ _MAIN = r"""
     stackCountBadge: elements.get("stack-count").textContent,
     keyCases, flattened,
     pinInitial, scrollUnpinned, pinAfterClick, scrollPinned, scrollAfterUnpin,
-    storedAfterUnpin: localStorage.getItem("studio.partie.logPinned")
+    storedAfterUnpin: localStorage.getItem("studio.partie.logPinned"),
+    missingModules: [...missingModuleNotes]
   }));
+  clearTimeout(toastTimer);
+  if (typeof tickerFlashTimer !== "undefined") clearTimeout(tickerFlashTimer);
+  clearTimeout(state.timer);
+  clearTimeout(state.poll);
 })();
 """
 
@@ -305,6 +310,8 @@ def test_1904_stack_grouping_and_pinnable_log() -> None:
         "hand_ux.js",
         "turn_bar.js",
         "board_ux.js",
+        "seat_plate.js",
+        "permanent_state.js",
         "vorspulen.js",
         "boardclick.js",
         "replay.js",
@@ -312,6 +319,7 @@ def test_1904_stack_grouping_and_pinnable_log() -> None:
         "follow.js",
         "snapshot_store.js",
         "cohort.js",
+        "motion.js",
     ):
         script += "\n" + (STATIC / name).read_text(encoding="utf-8")
     partie_js = (STATIC / "partie.js").read_text(encoding="utf-8")
@@ -320,6 +328,7 @@ def test_1904_stack_grouping_and_pinnable_log() -> None:
 
     out = _run_node(script)
 
+    assert out["missingModules"] == []
     # 8 stack objects -> 6 rows: the 3 consecutive identical Rhystic triggers collapse
     # into one row; the two identical Lightning Bolts (spells) and the non-consecutive
     # 4th Rhystic trigger and the two Draw triggers of different controllers stay separate.

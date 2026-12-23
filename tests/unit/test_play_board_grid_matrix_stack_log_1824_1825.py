@@ -143,6 +143,7 @@ def test_partie_js_6_seat_matrix_focus_stack_and_50_event_collapsed_log() -> Non
     cohort_js = (STATIC / "cohort.js").read_text(encoding="utf-8")
     seat_plate_js = (STATIC / "seat_plate.js").read_text(encoding="utf-8")
     permanent_state_js = (STATIC / "permanent_state.js").read_text(encoding="utf-8")
+    motion_js = (STATIC / "motion.js").read_text(encoding="utf-8")
     partie_js = (STATIC / "partie.js").read_text(encoding="utf-8")
 
     assert html.index('src="board_ux.js"') < html.index('src="partie.js"')
@@ -382,6 +383,8 @@ const fetch = async (path) => {{
 {hand_js}
 {turn_bar_js}
 {board_js}
+{seat_plate_js}
+{permanent_state_js}
 {vorspulen_js}
 {boardclick_js}
 {replay_js}
@@ -389,8 +392,7 @@ const fetch = async (path) => {{
 {follow_js}
 {snapshot_store_js}
 {cohort_js}
-{seat_plate_js}
-{permanent_state_js}
+{motion_js}
 {partie_js.replace("start();", "window.__bootPromise = start();")}
 
 (async () => {{
@@ -462,11 +464,17 @@ const fetch = async (path) => {{
     handObjectId,
     handMainTag: handMain ? handMain.tagName : null,
     handClickToast,
-    handStrip: elements.get("hand").dataset.handStrip
+    handStrip: elements.get("hand").dataset.handStrip,
+    missingModules: [...missingModuleNotes]
   }}));
+  clearTimeout(toastTimer);
+  if (typeof tickerFlashTimer !== "undefined") clearTimeout(tickerFlashTimer);
+  clearTimeout(state.timer);
+  clearTimeout(state.poll);
 }})();
 """
     out = _run_node(script)
+    assert out["missingModules"] == []
     assert out["seatCount"] == 6
     assert out["elimContainsNeg17"] is False
     assert "eliminated" in out["elimTextSample"]

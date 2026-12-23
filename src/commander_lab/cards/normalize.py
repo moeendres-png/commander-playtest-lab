@@ -22,7 +22,6 @@ _SET_SUFFIX = re.compile(
     r"\s+(?:\([A-Za-z0-9]{2,8}\)|\[[A-Za-z0-9]{2,8}\])(?:\s+[#A-Za-z0-9-]+)?\s*$"
 )
 _COLLECTOR_SUFFIX = re.compile(r"\s+#?\d+[A-Za-z]?\s*$")
-_QUANTITY_PREFIX = re.compile(r"^\s*(\d+)\s*[xX\u00d7]?\s+(.+?)\s*$")
 
 
 def normalize_unicode(value: str) -> str:
@@ -49,11 +48,3 @@ def oracle_lookup_key(value: str) -> str:
     normalized = normalized.replace("æ", "ae")
     normalized = re.sub(r"\s+", " ", normalized)
     return normalized
-
-
-def split_quantity_and_name(line: str) -> tuple[int, str]:
-    match = _QUANTITY_PREFIX.match(normalize_unicode(line))
-    if not match:
-        return 1, normalize_oracle_name(line)
-    quantity = int(match.group(1))
-    return quantity, normalize_oracle_name(match.group(2))

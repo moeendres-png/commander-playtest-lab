@@ -645,6 +645,25 @@ def _parser() -> argparse.ArgumentParser:
         help="destination folder outside the repository and outside the Studio data folder",
     )
     backup_cmd.add_argument("--json", action="store_true", help="print backup manifest as JSON")
+    restore_cmd = commands.add_parser(
+        "restore",
+        help="check a backup folder and restore it into an empty data folder",
+    )
+    restore_cmd.add_argument(
+        "--from",
+        required=True,
+        type=Path,
+        dest="source",
+        help="backup folder (the one with backup_manifest.json)",
+    )
+    restore_cmd.add_argument(
+        "--to",
+        required=True,
+        type=Path,
+        dest="to",
+        help="new or empty folder outside the repository; existing data is never overwritten",
+    )
+    restore_cmd.add_argument("--json", action="store_true", help="print the report as JSON")
     migrate_cmd = commands.add_parser(
         "migrate",
         help="show what the next open does to the store (Schema 22a, #1703): --dry-run migrates "
@@ -818,18 +837,15 @@ def _compare_decks(args: argparse.Namespace) -> int:
     series_id = ""
     folder: Path | None = None
     claimed_in: Path | None = None  # the games folder that holds this run's id claim (#1707)
-    aligned_copy: Path | None = None  # the variant as played, removed again if the run is refused
+    played_copies: list[Path] = []  # the decks as played, removed again if the run is refused
 
-    def _cleanup_aligned_copy() -> None:
+    def _cleanup_played_copies() -> None:
         # the decks of a run that already played games stay beside its game logs
-        if (
-            aligned_copy is not None
-            and folder is not None
-            and not _series_id_used(folder, series_id)
-        ):
-            aligned_copy.unlink(missing_ok=True)
+        if played_copies and folder is not None and not _series_id_used(folder, series_id):
+            for copy in played_copies:
+                copy.unlink(missing_ok=True)
             with contextlib.suppress(OSError):  # keeps a folder that holds anything else
-                aligned_copy.parent.rmdir()
+                played_copies[0].parent.rmdir()
 
     try:
         opponents_count = len(args.opponent)
@@ -880,10 +896,31 @@ def _compare_decks(args: argparse.Namespace) -> int:
             raise ValueError(
                 f"series id {series_id} already has recorded decks; choose another"
             ) from None
-        paths[1] = aligned_copy = aligned_dir / f"variant-{Path(paths[1]).stem}.json"
+        variant_payload = _deck_payload(paths[1])
+        neutral_ids = paired_series.arms_need_neutral_ids(base.deck_id, variant.deck_id)
+        if neutral_ids:
+            # The pilot looks its deck plan up by deck id: only one arm would get the guide.
+            base_payload = {**_deck_payload(paths[0]), "deck_id": f"{base.deck_id}--base"}
+            variant_payload["deck_id"] = f"{variant.deck_id}--variant"
+            paths[0] = aligned_dir / f"base-{paths[0].stem}.json"
+            played_copies.append(paths[0])
+            paths[0].write_text(
+                json.dumps(base_payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+            )
+            base = load_rules_deck_snapshot(paths[0])
+            print(
+                "note: the pilot would play the two decks with different deck guides; both arms "
+                f"are played without one, as {base.deck_id} and {variant_payload['deck_id']}",
+                file=sys.stderr,
+            )
+        paths[1] = aligned_dir / f"variant-{paths[1].stem}.json"
+        played_copies.append(paths[1])
         variant, alignment = paired_series.align_variant_file(
-            base, variant, _deck_payload(Path(args.variant_deck)), paths[1]
+            base, variant, variant_payload, paths[1]
         )
+        deck_ids = [base.deck_id, variant.deck_id, *(deck.deck_id for deck in opponents)]
+        if len(set(deck_ids)) != len(deck_ids):  # an opponent may carry one of the new ids
+            raise ValueError("base, variant and opponents need distinct deck ids")
         look_design = paired_series.current_look_design(
             args.pairs,
             seats_per_seed=len(tested_seats),
@@ -990,6 +1027,7 @@ def _compare_decks(args: argparse.Namespace) -> int:
                     "look_every_pairs": args.look_every,
                     "budget_pairs": args.pairs,
                     "slot_alignment": alignment.model_dump(),
+                    "neutral_deck_ids": neutral_ids,
                     "workers": used_workers,
                     "games_per_jvm": engine.games_per_jvm if engine is not None else used_batch,
                     "games_dir": str(games_folder(folder)),
@@ -998,6 +1036,9 @@ def _compare_decks(args: argparse.Namespace) -> int:
                 },
             )
             if isinstance(play, paired_comparison.WindowPlayer):
+                pool_summary = play.pool_summary()
+                if pool_summary is not None:
+                    result["execution"] = {**result["execution"], "pool": pool_summary}
                 reuse_summary = play.baseline_reuse_summary()
                 if reuse_summary is not None:
                     result["baseline_reuse"] = reuse_summary
@@ -1005,14 +1046,14 @@ def _compare_decks(args: argparse.Namespace) -> int:
             if isinstance(play, paired_comparison.WindowPlayer):
                 play.close()  # ends the worker processes of a pooled series
     except ValueError as error:
-        _cleanup_aligned_copy()
+        _cleanup_played_copies()
         print(f"refused: {error}", file=sys.stderr)
         return 2
     except BatchIdsExhausted as error:
         print(f"refused: {_ids_exhausted_text(error)}", file=sys.stderr)
         return 2
     except BaseException:
-        _cleanup_aligned_copy()
+        _cleanup_played_copies()
         raise
     finally:
         if claimed_in is not None:
@@ -1625,6 +1666,22 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(manifest, indent=2, ensure_ascii=False))
         else:
             print(str(manifest["backup_dir"]))
+        return 0
+    if args.command == "restore":
+        from .backup import restore_backup
+
+        try:
+            restored = restore_backup(args.source, args.to)
+        except (FileNotFoundError, ValueError) as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 2
+        except (OSError, RuntimeError, sqlite3.Error) as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 1
+        if args.json:
+            print(json.dumps(restored, indent=2, ensure_ascii=False))
+        else:
+            print(str(restored["restored_to"]))
         return 0
     if args.command == "migrate":
         from .migrate import REAL_MIGRATION_NOTE, dry_run, format_report

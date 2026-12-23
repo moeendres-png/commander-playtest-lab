@@ -12,7 +12,7 @@ particular cost.
 
 These are `DIRECTLY_VERIFIED` local observations, not qualification or CI results. The
 baseline is main `7c3a9530`; the candidate uses the frozen four-file runtime recorded in
-the [measurement](measurements-2026-11-06/native-mana-production-summary.json). Each
+the measurement (`measurements-2026-11-06/native-mana-production-summary.json`, Git-Historie). Each
 pair used the same frozen public decks and assets, seed 1, and one worker. The runner
 checked input and JAR digests, streamed records to compressed archives, and verified
 the archive contents and counts. Candidate and baseline JARs contain the same 49,798
