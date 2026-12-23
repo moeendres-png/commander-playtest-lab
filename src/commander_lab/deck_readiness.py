@@ -13,6 +13,7 @@ import json
 from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
+from functools import lru_cache
 from pathlib import Path
 
 from commander_lab.agents.card_knowledge import card_facts as pilot_card_facts
@@ -71,32 +72,65 @@ FIX_HINTS: dict[CardReadinessStatus, str] = {
 }
 
 
+_LARGE_FACTS_CACHE_MIN_BYTES = 262_144
+
+
+@dataclass(frozen=True)
+class _FactsIndex:
+    facts_keys: frozenset[str]
+    missing_keys: frozenset[str]
+    ambiguous_keys: frozenset[str]
+
+
+def _parse_facts_index(facts_path: Path) -> _FactsIndex:
+    facts_payload = json.loads(facts_path.read_text(encoding="utf-8"))
+    if facts_payload.get("schema_version") != CARD_FACTS_SCHEMA_VERSION:
+        raise ValueError(
+            f"unsupported card facts schema in {facts_path}: {facts_payload.get('schema_version')}"
+        )
+    cards_map = facts_payload.get("cards", {})
+    if not isinstance(cards_map, dict) or not all(isinstance(name, str) for name in cards_map):
+        raise ValueError("card facts cards must be a mapping")
+    index = fact_name_index(set(cards_map), facts_payload.get("aliases", {}))
+    apply_retained_lookup(index, cards_map, facts_payload.get("retained_lookup", {}))
+    missing_list = facts_payload.get("missing", [])
+    ambiguous = facts_payload.get("ambiguous", [])
+    if not isinstance(missing_list, list) or not all(
+        isinstance(name, str) for name in missing_list
+    ):
+        raise ValueError("card facts missing names must be a list")
+    if not isinstance(ambiguous, list) or not all(isinstance(name, str) for name in ambiguous):
+        raise ValueError("card facts ambiguous names must be a list")
+    return _FactsIndex(
+        facts_keys=frozenset(index),
+        missing_keys=frozenset(engine_lookup_key(name) for name in missing_list),
+        ambiguous_keys=frozenset(engine_lookup_key(name) for name in ambiguous),
+    )
+
+
+@lru_cache(maxsize=8)
+def _cached_facts_index(
+    resolved_path: Path, dev: int, ino: int, mtime_ns: int, size: int
+) -> _FactsIndex:
+    return _parse_facts_index(resolved_path)
+
+
+def _facts_index_for(facts_path: Path) -> _FactsIndex:
+    resolved = facts_path.resolve()
+    stat = resolved.stat()
+    if stat.st_size < _LARGE_FACTS_CACHE_MIN_BYTES:
+        return _parse_facts_index(resolved)
+    return _cached_facts_index(resolved, stat.st_dev, stat.st_ino, stat.st_mtime_ns, stat.st_size)
+
+
 class _CardData:
     """The two card-data files, indexed the way the exporters key them."""
 
     def __init__(self, facts_path: Path, pilot_knowledge_path: Path) -> None:
-        facts_payload = json.loads(facts_path.read_text(encoding="utf-8"))
-        if facts_payload.get("schema_version") != CARD_FACTS_SCHEMA_VERSION:
-            raise ValueError(
-                f"unsupported card facts schema in {facts_path}: "
-                f"{facts_payload.get('schema_version')}"
-            )
-        cards_map = facts_payload.get("cards", {})
-        if not isinstance(cards_map, dict) or not all(isinstance(name, str) for name in cards_map):
-            raise ValueError("card facts cards must be a mapping")
-        index = fact_name_index(set(cards_map), facts_payload.get("aliases", {}))
-        apply_retained_lookup(index, cards_map, facts_payload.get("retained_lookup", {}))
-        self._facts_keys = set(index)
-        missing_list = facts_payload.get("missing", [])
-        ambiguous = facts_payload.get("ambiguous", [])
-        if not isinstance(missing_list, list) or not all(
-            isinstance(name, str) for name in missing_list
-        ):
-            raise ValueError("card facts missing names must be a list")
-        if not isinstance(ambiguous, list) or not all(isinstance(name, str) for name in ambiguous):
-            raise ValueError("card facts ambiguous names must be a list")
-        self._missing_keys = {engine_lookup_key(name) for name in missing_list}
-        self._ambiguous_keys = {engine_lookup_key(name) for name in ambiguous}
+        index = _facts_index_for(facts_path)
+        self._facts_keys = index.facts_keys
+        self._missing_keys = index.missing_keys
+        self._ambiguous_keys = index.ambiguous_keys
         if not pilot_knowledge_path.is_file():
             raise FileNotFoundError(f"pilot card knowledge not found: {pilot_knowledge_path}")
         self._pilot_knowledge_path = pilot_knowledge_path
