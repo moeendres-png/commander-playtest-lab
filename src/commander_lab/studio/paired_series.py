@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import NamedTuple, TypedDict, cast
 
 from commander_lab.agents.card_knowledge import CardCatalogError, card_facts
+from commander_lab.agents.deck_plan import guide_id_for
 from commander_lab.bridge_qualification import bridge_qualification
 from commander_lab.engine.rules.full_game_comparison import (
     PLANNED_PAIR_SD,
@@ -1034,6 +1035,19 @@ def _snapshot_file(folder: Path, prefix: str, ref_id: str, snapshot: Mapping[str
     path = folder / f"{prefix}-{safe}.json"
     _write_json_atomic(path, dict(snapshot))
     return path
+
+
+def arms_need_neutral_ids(base_deck_id: str, variant_deck_id: str) -> bool:
+    """Whether the two arms must be played as ``<id>--base`` and ``<id>--variant``.
+
+    Exposures of a pair are told apart by deck id, so equal ids need it. So do ids of which
+    only one names a handwritten deck guide (or each another): the pilot's deck plan is looked
+    up by deck id, and the pair would compare two playing plans instead of two lists. Under
+    the neutral ids both arms get the plan derived from their own list.
+    """
+    return base_deck_id == variant_deck_id or (
+        guide_id_for(base_deck_id) != guide_id_for(variant_deck_id)
+    )
 
 
 def align_variant_file(
@@ -2397,8 +2411,7 @@ class PairedSeriesManager:
 
             base_deck = load_rules_deck_snapshot(base_path)
             variant_deck = load_rules_deck_snapshot(variant_path)
-            if base_deck.deck_id == variant_deck.deck_id:
-                # Paired exposures match on RulesDeckInput.deck_id; distinguish base vs variant cleanly
+            if arms_need_neutral_ids(base_deck.deck_id, variant_deck.deck_id):
                 base_snap["deck_id"] = f"{base_deck.deck_id}--base"
                 variant_snap["deck_id"] = f"{variant_deck.deck_id}--variant"
                 base_path = _snapshot_file(deck_dir, "base", base_revision_id, base_snap)
