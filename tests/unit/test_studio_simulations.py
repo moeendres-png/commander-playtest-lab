@@ -46,7 +46,7 @@ from commander_lab.studio.store import DataClass, StudioStore
 from commander_lab.studio.web import create_app
 
 HEADER: dict[str, object] = {
-    "engine_commit": "a1440b8082",
+    "engine_commit": "3010ad6d28",
     "pilot": "GenericCommanderPilot 1.0.0",
     "decision_policy": "xmage-full-game-policy-1.0.0",
     "strategy": "generic",
