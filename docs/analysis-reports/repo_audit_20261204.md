@@ -91,7 +91,7 @@ Ranked by cost of being wrong. All are `CODE_DERIVED` unless noted.
    `pb03_runtime.py` status `NOT_RUN_OR_FAILED` is outside the evidence vocabulary; the
    `--help` flag of `regenerate_hash_manifests.py` regenerates in place;
    `.claude/hooks/session-start.sh` runs an unpinned `pip install --upgrade pip`;
-   `placement_analysis.py` (497 lines) has no importer in `src` (check #1975 before removal);
+   `placement_analysis.py` (497 lines) has no importer in `src` (removed, Refs #2489);
    no Mage.Tests regression test for the `Combat` change (coverage lives in the bridge tests).
    Status of item 7 on 2026-12-04: the Python items (unreadable resume log, 404 for an orphan
    revision, `--help` of the manifest script, the session hook) were fixed in #2098. The three
