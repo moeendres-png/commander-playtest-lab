@@ -22,6 +22,9 @@ finding mistakes in real play.
 ``--new-lookahead samples=3,horizon_turns=4`` lets the new pilot try its candidates on copies of
 the engine's game (issue #2483); the two trees may then be the same.
 
+``--deck-plan new`` gives only the new pilot the deck plan (key cards, combos, engines) that
+Studio games hand to every seat, ``both`` gives it to all seats, the default leaves it out.
+
 Results are ``SIMULATED_RESULT``: local measurements for pilot work, not qualification evidence.
 """
 
@@ -48,6 +51,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import benchmark_xmage_full_games as bench  # noqa: E402
 import run_real_4p_full_game_smoke as smoke  # noqa: E402
 
+from commander_lab.agents import derive_deck_plan  # noqa: E402
 from commander_lab.candidates.models import FutureXmageScenario  # noqa: E402
 from commander_lab.engine.rules.fast_jvm_options import fast_jvm_options  # noqa: E402
 from commander_lab.engine.rules.full_game import XmageFullGameRunner  # noqa: E402
@@ -56,6 +60,7 @@ from commander_lab.models import RulesDeckInput  # noqa: E402
 
 DEFAULT_DECK_DIR = "data/decks/precons"
 ARMS = ("base", "new")
+DECK_PLAN_ARMS = {"none": (), "new": ("new",), "both": ARMS}
 
 
 def splits(seats: int) -> list[tuple[int, ...]]:
@@ -75,7 +80,7 @@ def swapped(taken: Sequence[int]) -> tuple[int, ...]:
     return tuple(seat for seat in range(1, 2 * len(taken) + 1) if seat not in taken)
 
 
-def _setup(paths: Sequence[str]) -> tuple[Any, Any, Any]:
+def _setup(paths: Sequence[str], deck_plan: bool = False) -> tuple[Any, Any, Any]:
     """Scenario, decks and pilots of one table of any size."""
     table: list[RulesDeckInput] = []
     for path in paths:
@@ -97,6 +102,17 @@ def _setup(paths: Sequence[str]) -> tuple[Any, Any, Any]:
         decision_policy_version="xmage-full-game-policy-1.0.0",
     )
     pilots = tuple(smoke._binding(seat, deck) for seat, deck in enumerate(table, start=1))
+    if deck_plan:
+        pilots = tuple(
+            pilot.model_copy(
+                update={
+                    "config": pilot.config.model_copy(
+                        update={"deck_plan": derive_deck_plan(deck).as_dict()}
+                    )
+                }
+            )
+            for pilot, deck in zip(pilots, table, strict=True)
+        )
     return scenario, tuple(table), pilots
 
 
@@ -108,7 +124,7 @@ def serve() -> int:
     out = os.fdopen(os.dup(1), "w", encoding="utf-8")
     os.dup2(2, 1)  # a stray print must not enter the protocol
     runner = XmageFullGameRunner(("unused",))
-    setups: dict[tuple[str, ...], Any] = {}
+    setups: dict[tuple[tuple[str, ...], bool], Any] = {}
     policy: Any = None
     evaluator: Any = None
     for line in iter(sys.stdin.readline, ""):
@@ -117,9 +133,9 @@ def serve() -> int:
         reply: dict[str, Any] = {}
         try:
             if kind == "game":
-                table = tuple(message["decks"])
+                table = (tuple(message["decks"]), bool(message.get("deck_plan")))
                 if table not in setups:
-                    setups[table] = _setup(table)
+                    setups[table] = _setup(*table)
                 scenario, decks, pilots = setups[table]
                 scenario = scenario.model_copy(update={"seed": message["seed"]})
                 policy = runner.decision_policy(scenario, decks, pilots)
@@ -271,7 +287,13 @@ class _DuelRunner(XmageFullGameRunner):
         game = self.games[id(scenario)]
         for arm, process in self._pilot_processes.items():
             opening = {"kind": "game", "decks": game["decks"], "seed": game["seed"]}
-            process.ask(opening | {"lookahead": game["lookahead"] if arm == "new" else None})
+            process.ask(
+                opening
+                | {
+                    "lookahead": game["lookahead"] if arm == "new" else None,
+                    "deck_plan": arm in game["deck_plan"],
+                }
+            )
         self.close_sink()
         if game["record"]:
             self._sink = gzip.open(  # noqa: SIM115 - closed by close_sink after the game
@@ -314,6 +336,7 @@ def _play_chunk(job: dict[str, Any]) -> list[dict[str, Any]]:
                 **row,
                 "record": record,
                 "lookahead": job["lookahead"],
+                "deck_plan": job["deck_plan"],
             }
             games.append((scenario, setup[1], setup[2]))
             rows.append(row)
@@ -372,6 +395,7 @@ def run(args: argparse.Namespace) -> int:
         "decks": args.decks,
         "seats": args.seats,
         "new_lookahead": args.new_lookahead,
+        "deck_plan": args.deck_plan,
         "games": [],
     }
     jobs = [
@@ -383,6 +407,7 @@ def run(args: argparse.Namespace) -> int:
             "trees": {arm: str(tree) for arm, tree in trees.items()},
             "record": str(args.record.resolve()) if args.record else None,
             "lookahead": args.new_lookahead,
+            "deck_plan": DECK_PLAN_ARMS[args.deck_plan],
         }
         for start in range(0, len(args.seeds), size)
     ]
@@ -468,7 +493,15 @@ def _lookahead_settings(text: str) -> dict[str, float]:
 
 def report(args: argparse.Namespace) -> int:
     reports = [json.loads(path.read_text(encoding="utf-8")) for path in args.files]
-    keys = ("bridge_jar_sha256", "engine_pin", "arms", "decks", "seats", "new_lookahead")
+    keys = (
+        "bridge_jar_sha256",
+        "engine_pin",
+        "arms",
+        "decks",
+        "seats",
+        "new_lookahead",
+        "deck_plan",
+    )
     if any(other.get(key) != reports[0].get(key) for other in reports[1:] for key in keys):
         print("the reports differ in jar, pin, pilot commits or decks: not one sample")
         return 2
@@ -492,6 +525,12 @@ def main(argv: list[str] | None = None) -> int:
     play.add_argument("--seeds", type=bench._seeds, required=True, help="1-40 or hash:NAME:COUNT")
     play.add_argument("--decks", nargs="+", default=[DEFAULT_DECK_DIR], help="deck folders")
     play.add_argument("--seats", type=int, choices=(2, 4, 6, 8), default=4)
+    play.add_argument(
+        "--deck-plan",
+        choices=sorted(DECK_PLAN_ARMS),
+        default="none",
+        help="which pilots know the deck plan that Studio games hand out",
+    )
     play.add_argument("--workers", type=int, default=1)
     play.add_argument("--seeds-per-jvm", type=int, default=4)
     play.add_argument("--jvm-option", action="append", default=[])
