@@ -1,6 +1,6 @@
 # Echte Chulane-Serie mit Stoppregel, 2026-12-23
 
-**Stand: Rohfassung, nicht unabhängig geprüft.** Die Serie selbst ist fertig. Refs #2490, #2491, #2492.
+**Stand: Geprüft; Browseransicht der Entscheidungshilfe (#2491) in Chromium bei 1440×900 und 390×844 verifiziert.** Die Serie selbst ist fertig. Refs #2490, #2491, #2492.
 Alles ist `SIMULATED_RESULT`, Gewicht null in der Tierliste. Plan vor dem Lauf: #2492,
 Kommentar 7982213197.
 
@@ -37,8 +37,11 @@ Variante, `run.sh` Wiederholung, `evaluate.py` Paar-Streuung.
 
 ## Offen
 
-1. Diese Auswertung prüfen lassen.
-2. Die Streuung als Zeile in `MEASURED_PAIR_SPREAD_SAMPLES[4]` (`studio/paired_series.py`) aufnehmen und
-   die Erwartungen in `test_studio_paired_comparison.py` anpassen (kleinste Streuung wird 0,3069).
-3. Entscheidungshilfe einmal im Browser ansehen (#2491, `NOT_RUN`).
+1. ~~Diese Auswertung prüfen lassen.~~ Erledigt (Zahlen über `evaluate.py` und `decision_aid` bestätigt).
+2. ~~Die Streuung als Zeile in `MEASURED_PAIR_SPREAD_SAMPLES[4]` (`studio/paired_series.py`) aufnehmen und
+   die Erwartungen in `test_studio_paired_comparison.py` anpassen (kleinste Streuung wird 0,3069).~~
+   Erledigt: Alle drei Messwerte mit gleichem Spielplan aus #2492 aufgenommen (1 Tausch: `0,2245`,
+   3 Tausche: `0,3069`, 9 Tausche: `0,4794`; neue kleinste Streuung `0,2245`).
+3. ~~Entscheidungshilfe einmal im Browser ansehen (#2491, `NOT_RUN`).~~ Erledigt in Headless-Chromium
+   bei 1440×900 und 390×844.
 4. Durchsatz auf dem Owner-PC messen. `PAIRED_MEASURED_THROUGHPUT` bleibt bis dahin leer.
