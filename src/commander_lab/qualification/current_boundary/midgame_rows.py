@@ -608,6 +608,20 @@ def declared_omission_probe(record: dict[str, Any]) -> tuple[str, str] | None:
     return engine_decision_class(family), actor
 
 
+def lane_decision_class(decision: dict[str, Any]) -> str:
+    """The decision class a record's step or omission probe is matched against.
+
+    XMage asks a discard over the hand on its ``choose_object`` frame or, since 1.4.63 for effects
+    like Syphon Mind, on its ``target`` frame. Choosing a card to discard is never targeting
+    (CR 115.1, 701.9), and the frame itself names its outcome, so the records' ``choose_object``
+    covers both. The trace and the refusals keep the engine's own class.
+    """
+    decision_class = str(decision.get("decision_class"))
+    if decision_class == "target" and (decision.get("context") or {}).get("outcome") == "discard":
+        return "choose_object"
+    return decision_class
+
+
 def _life(principal: str, value: int) -> TerminalCheck:
     return TerminalCheck("life", principal=principal, value=value)
 
@@ -5043,11 +5057,11 @@ def execute_row(
             if decision is None:
                 detail = "the engine went terminal"
                 break
-            decision_class = str(decision.get("decision_class"))
+            decision_class = lane_decision_class(decision)
             legal = probe.legal_actions(client)
             principal = probe.decision_principal(decision, legal)
             frame = Frame(
-                decision_class,
+                str(decision.get("decision_class")),
                 principal,
                 _labels(legal),
                 decision_id=str(decision.get("decision_id") or "") or None,

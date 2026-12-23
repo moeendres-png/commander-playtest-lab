@@ -481,6 +481,26 @@ def test_the_omission_refusal_is_verified_with_no_answer_applied() -> None:
     ]
 
 
+@pytest.mark.parametrize(
+    ("outcome", "refused"), [("discard", True), ("destroy_permanent", False), (None, False)]
+)
+def test_a_discard_on_the_target_frame_is_the_omitted_choice(
+    outcome: str | None, refused: bool
+) -> None:
+    """XMage 1.4.63 asks Syphon Mind's discard through its target surface; no other target
+    frame may be taken for the record's hand choice."""
+    asked = {**_discard_frame(), "decision_class": "target", "context": {"outcome": outcome}}
+    client = _OmissionClient([*_history_frames(), _cleanup_frame(), _priority(), asked])
+    execution = mr.execute_row(client, _parent_class_record(), {}, mr.ROWS[PARENT_CLASS])
+    assert execution.verified is refused, execution.detail
+    assert client.submissions[-1] == ["pass"]
+    if refused:
+        assert [item["decision_class"] for item in execution.refusals] == ["target"]
+    else:
+        assert "unscripted target for P1" in execution.detail
+        assert execution.refusals == []
+
+
 def test_a_parent_class_fallback_that_answers_the_frame_is_never_a_pass() -> None:
     """Wrong-reason control: if the engine's own/AI choice answered the frame
     through the parent class, the frame would be gone and the tape advanced;
