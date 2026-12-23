@@ -104,9 +104,15 @@ def card_block(card: Card) -> str:
 
 
 def controls(deck: str, folder: Path) -> dict[str, int]:
+    """Hidden control cards: only those whose control value and current reading agree."""
     path = folder / "kontrolle" / f"{deck}.jsonl"
     rows = (json.loads(line) for line in path.read_text(encoding="utf-8").splitlines())
-    return {row["oracle_id"]: row["h"] for row in rows}
+    read = ratings.load(deck, folder).ratings
+    return {
+        row["oracle_id"]: row["h"]
+        for row in rows
+        if row["oracle_id"] in read and abs(read[row["oracle_id"]].h - row["h"]) <= 5
+    }
 
 
 def open_cards(deck: str, cards: Mapping[str, Card], folder: Path) -> list[str]:

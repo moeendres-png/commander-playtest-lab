@@ -162,6 +162,15 @@
     -0.6
    ]
   },
+  "tam/20261223-b031.jsonl": {
+   "lines": 392,
+   "sha256": "e37fbd7c305114655a2d0dcaa97eb3b0a16c8c037df78eb175461c753db4347a",
+   "control_offset": [
+    7.5,
+    6.2
+   ],
+   "note": "Mittel aus zwei unabhängigen Lesungen (Versatz untereinander -0.3). Der Kontrollversatz kommt von einzelnen Kontrollkarten, deren Bezugswert selbst danebenlag; siehe README."
+  },
   "tam/20261223-b032.jsonl": {
    "lines": 392,
    "sha256": "c933acccb63b609476acc2b5f6dac04fe0757e5a616b423f44148573eb4a10c7",
@@ -183,6 +192,15 @@
     0
    ]
   },
+  "tam/20261223-b035.jsonl": {
+   "lines": 395,
+   "sha256": "2206f52cda7b62e488585b682cb7666bd042e0e487fe074aa97ad2184e640f69",
+   "control_offset": [
+    8.1,
+    6.9
+   ],
+   "note": "Mittel aus zwei unabhängigen Lesungen (Versatz untereinander -1.5). Der Kontrollversatz kommt von einzelnen Kontrollkarten, deren Bezugswert selbst danebenlag; siehe README."
+  },
   "tam/20261223-b036.jsonl": {
    "lines": 396,
    "sha256": "29e94d94a1eb99e2c3de3490f14eed3fea3917b65388d12ee2bf3a94579cc4af",
@@ -197,6 +215,14 @@
     1.2
    ]
   },
+  "tam/20261223-grenzfaelle.jsonl": {
+   "lines": 1182,
+   "sha256": "ffa08161cec0f7c133bba1c7e6339bcbe31c638daa064c0accdc6d32ca823994",
+   "control_offset": [
+    -1.2,
+    -0.8
+   ]
+  },
   "tam/20261223-laender-planeswalker.jsonl": {
    "lines": 886,
    "sha256": "e99c014debe032144c2eee22ba274271225a131af2449f832e98dac7c954ce96",
@@ -204,6 +230,10 @@
     4.6,
     -0.4
    ]
+  },
+  "tam/aussortiert.jsonl": {
+   "lines": 20909,
+   "sha256": "28b89c7a24016b963c92aa117bf82493662d33c135c6d0240b368be53740be68"
   }
  }
 }
