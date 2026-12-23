@@ -273,27 +273,30 @@ def test_a_free_worker_plays_ahead_and_the_next_window_uses_that_game_once(tmp_p
     assert len(record.results()) == 6
 
 
-def test_every_game_is_reported_as_played_exactly_once_also_when_it_ran_ahead(
+def test_a_game_that_ended_ahead_is_reported_as_played_once_by_its_own_window(
     tmp_path: Path,
 ) -> None:
-    windows = [
-        _tasks(range(i, i + 1), "slow") + _tasks(range(10 * i, 10 * i + 3), "quick")
-        for i in range(1, 4)
-    ]
-    record = _record(tmp_path, [task for window in windows for task in window])
+    window1 = _tasks(range(1, 2), "long") + _tasks(range(1, 2), "quick")
+    window2 = _tasks(range(2, 4), "quick")
+    record = _record(tmp_path, window1 + window2)
     pool, _ = _pool(tmp_path, workers=2)
+    first: list[str] = []
+    second: list[str] = []
     with pool:
-        for index, window in enumerate(windows):
-            played: list[str] = []
-            later = [task for rest in windows[index + 1 :] for task in rest]
-            pool.run(
-                window,
-                ahead=later,
-                record=record,
-                on_played=lambda task, seen=played: seen.append(task.task_id),  # type: ignore[misc]
-            )
-            assert sorted(played) == sorted(task.task_id for task in window)
-        assert int(str(pool.summary()["games_started_ahead"])) >= 2
+        pool.run(window1, ahead=window2, record=record, on_played=lambda t: first.append(t.task_id))
+        assert {"g-quick-s2", "g-quick-s3"} <= set(record.results())
+        assert sorted(first) == ["long:1", "quick:1"]
+        pool.run(window2, record=record, on_played=lambda t: second.append(t.task_id))
+        assert sorted(second) == ["quick:2", "quick:3"]
+
+
+def test_a_run_refused_after_a_good_one_does_not_make_close_wait(tmp_path: Path) -> None:
+    pool, record = _pool_with_a_game_ahead_in_flight(tmp_path)
+    with pytest.raises(GamePoolError, match="not in the manifest"):
+        pool.run(_tasks(range(9, 10), "stranger"), record=record)
+    assert pool._settled is False
+    pool.close()
+    assert "g-long-s2" not in record.results()
 
 
 def _pool_with_a_game_ahead_in_flight(

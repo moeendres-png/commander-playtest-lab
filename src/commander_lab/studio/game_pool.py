@@ -1097,6 +1097,7 @@ class GamePool:
         """
         if self._closed:
             raise GamePoolError("the pool is closed")
+        self._settled = False
         results: dict[str, GameSummary] = {}
         required = {task.task_id for task in tasks}
         journaled = record.results() if record is not None else {}
@@ -1112,7 +1113,6 @@ class GamePool:
         in_flight = {worker.task.task_id for worker in self._workers if worker.task is not None}
         self._ahead -= required
         to_play: list[GameTask] = []
-        self._settled = False
         for task in tasks:
             if task.task_id in self._played_ahead:
                 self._played_ahead.remove(task.task_id)
@@ -1282,8 +1282,9 @@ class GamePool:
             "worker_processes_started": self._spawned,
             "games_finished": self._games_finished,
             "games_failed": self._games_failed,
-            # started before their window was asked for; of those, not (yet) asked for: they are
-            # valid games with a log, but no part of the paired result
+            # started before their window was asked for; of those, not (yet) asked for: running or
+            # ended, and no part of the paired result. A snapshot: what ends in ``close`` is
+            # in none of these numbers when the summary was taken before it
             "games_started_ahead": self._ahead_started,
             "games_ahead_unused": len(self._ahead),
             "jvm_lives": lives,
@@ -1293,7 +1294,11 @@ class GamePool:
         }
 
     def close(self) -> None:
-        """End every worker: each ends its JVM cleanly, one that does not answer is killed."""
+        """End every worker: each ends its JVM cleanly, one that does not answer is killed.
+
+        After a series that stopped early this first waits for the games in flight that were
+        started ahead: usually under a minute, at most ``game_wall_limit_seconds`` each.
+        """
         self._closed = True
         try:
             if self._settled:
