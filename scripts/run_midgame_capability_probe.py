@@ -31,7 +31,10 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from commander_lab.qualification.current_boundary import bridge_launcher  # noqa: E402
+from commander_lab.qualification.current_boundary import (  # noqa: E402
+    bridge_launcher,
+    row_pool,
+)
 from commander_lab.qualification.current_boundary import midgame_lane as ml  # noqa: E402
 from commander_lab.qualification.current_boundary import receipts as receipt_mod  # noqa: E402
 from commander_lab.qualification.current_boundary.starting_player import (  # noqa: E402
@@ -3109,12 +3112,12 @@ def main() -> int:
         print(f"the mid-game lane could not be launched: {exc}", file=sys.stderr)
         return 2
 
-    rows: list[dict[str, Any]] = []
-    for fixture_id in args.rows:
+    def run_row(fixture_id: str) -> dict[str, Any]:
         if fixture_id in CAUSAL_ROWS:
-            rows.append(probe_causal_row(args.workspace, fixture_id, CAUSAL_ROWS[fixture_id]))
-        else:
-            rows.append(probe_row(args.workspace, fixture_id))
+            return probe_causal_row(args.workspace, fixture_id, CAUSAL_ROWS[fixture_id])
+        return probe_row(args.workspace, fixture_id)
+
+    rows = list(row_pool.run_rows(args.rows, run_row).values())
 
     reachable = [row["fixture_id"] for row in rows if row["outcome"] == "ENGINE_NATIVE_REACHABLE"]
     accepted_only = [row["fixture_id"] for row in rows if row["outcome"] == "ENGINE_STATE_ACCEPTED"]

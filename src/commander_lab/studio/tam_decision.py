@@ -124,14 +124,6 @@ def _purpose(status: ManaStatus, colors: Iterable[str] = ()) -> ManaPurpose:
     return {"status": status, "colors": [c for c in _COLORS if c in set(colors)]}
 
 
-def _mode_colors(modes: Sequence[ManaMode], kind: ModeKind) -> list[str]:
-    found: set[str] = set()
-    for mode in modes:
-        if mode["kind"] == kind:
-            found.update(mode["colors"])
-    return [c for c in _COLORS if c in found]
-
-
 def _eligible(mode: ManaMode, purpose: Literal["cast", "activation"]) -> bool:
     restriction = mode.get("restriction")
     if purpose == "activation":
