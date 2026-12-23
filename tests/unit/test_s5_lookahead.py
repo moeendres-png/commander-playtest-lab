@@ -509,6 +509,7 @@ def test_runner_drive_minimal_policy_and_lookahead_lifecycle() -> None:
     assert runner_on.last_lookahead_stats == {
         "searches_used": 0,
         "searches_failed": 0,
+        "rollouts_cut": 0,
         "decisions_altered": 0,
         "rollout_decisions": 0,
     }
@@ -525,7 +526,7 @@ def test_every_candidate_meets_the_same_hidden_cards() -> None:
     client = _FakeProbeClient(
         start_payloads={
             "opt-a": {"probe_id": "pa", **ended},
-            "opt-b": {"probe_id": "pb", **ended},
+            "opt-b": {"probe_id": "pb", **ended, "actor_view": _actor_view(own_creatures=5)},
         }
     )
     evaluator = LookaheadEvaluator(
@@ -542,3 +543,91 @@ def test_every_candidate_meets_the_same_hidden_cards() -> None:
             seeds[str(body["candidate_option_id"])].append(body["probe_seed"])
     assert seeds["opt-a"] == seeds["opt-b"]
     assert len(set(seeds["opt-a"])) == 3
+
+
+def _probe_status(probe_id: str, view: dict[str, Any] | None, turn: int = 4) -> dict[str, Any]:
+    status: dict[str, Any] = {
+        "probe_id": probe_id,
+        "terminal": False,
+        "engine_error_count": 0,
+        "failure": None,
+        "turn_number": turn,
+        "decision": {
+            "decision_id": "d",
+            "actor_id": "p1",
+            "decision_class": "priority",
+            "pilot_state": _actor_view(),
+        },
+    }
+    if view is not None:
+        status["actor_view"] = view | {"turn_number": turn}
+    return status
+
+
+def _evaluator(client: _FakeProbeClient, **settings: int) -> LookaheadEvaluator:
+    return LookaheadEvaluator(
+        client=client,
+        clone_policy=lambda _seed: _RecordingRolloutPolicy([]),
+        game_seed=1,
+        config=LookaheadConfig(enabled=True, **settings),
+        frame_auditor=audit_actor_scoped_frame,
+    )
+
+
+def test_a_rollout_is_scored_at_the_turn_it_was_meant_to_reach() -> None:
+    """The steps before that turn carry no view; the rollout goes on until the turn is there."""
+    ahead = _actor_view(own_creatures=5, opp_creatures=0)
+    client = _FakeProbeClient(
+        start_payloads={
+            "opt-a": _probe_status("a", _actor_view()),
+            "opt-b": _probe_status("b", _actor_view()),
+        },
+        step_payloads={
+            "a": [_probe_status("a", None), _probe_status("a", _actor_view(), turn=6)],
+            "b": [_probe_status("b", None), _probe_status("b", ahead, turn=6)],
+        },
+    )
+    evaluator = _evaluator(client, samples=1, horizon_turns=2)
+    assert evaluator.choose_priority_option(_actor_view(), 5, "opt-a", ("opt-a", "opt-b")) == (
+        "opt-b"
+    )
+    steps = [body for kind, body in client.calls if kind == "step_lookahead_probe"]
+    assert [body["view_from_turn"] for body in steps] == [6, 6, 6, 6]
+    assert evaluator.stats()["rollouts_cut"] == 0
+
+
+def test_a_rollout_cut_before_its_turn_settles_nothing() -> None:
+    ahead = _actor_view(own_creatures=9, opp_creatures=0)
+    client = _FakeProbeClient(
+        start_payloads={
+            "opt-a": _probe_status("a", _actor_view()),
+            "opt-b": _probe_status("b", ahead),
+        },
+        step_payloads={"a": [_probe_status("a", None)] * 3, "b": [_probe_status("b", ahead)] * 3},
+    )
+    evaluator = _evaluator(client, samples=1, rollout_steps=3)
+    assert evaluator.choose_priority_option(_actor_view(), 5, "opt-a", ("opt-a", "opt-b")) == (
+        "opt-a"
+    )
+    assert evaluator.stats()["rollouts_cut"] == 1
+    assert evaluator.stats()["searches_failed"] == 1
+
+
+def test_a_second_sample_is_only_played_when_something_beats_the_own_choice() -> None:
+    def terminal(probe_id: str, view: dict[str, Any]) -> dict[str, Any]:
+        return _probe_status(probe_id, view) | {"terminal": True, "decision": None}
+
+    behind = {
+        "opt-a": terminal("a", _actor_view()),
+        "opt-b": terminal("b", _actor_view(own_life=9)),
+    }
+    client = _FakeProbeClient(start_payloads=behind)
+    evaluator = _evaluator(client, samples=3)
+    evaluator.choose_priority_option(_actor_view(), 5, "opt-a", ("opt-a", "opt-b"))
+    assert len(client.ended_probe_ids) == 2
+
+    ahead = behind | {"opt-b": terminal("b", _actor_view(own_creatures=9))}
+    client = _FakeProbeClient(start_payloads=ahead)
+    evaluator = _evaluator(client, samples=3)
+    evaluator.choose_priority_option(_actor_view(), 5, "opt-a", ("opt-a", "opt-b"))
+    assert len(client.ended_probe_ids) == 6

@@ -84,6 +84,23 @@ class XmageFullGameLookaheadProbeTest {
                 assertActorScoped(currentPayload.getAsJsonObject("actor_view"), viewerId);
             }
 
+            // A caller that scores only a later turn gets no view before it, and always the turn.
+            int turn = currentPayload.get("turn_number").getAsInt();
+            JsonObject lateReq = new JsonObject();
+            lateReq.addProperty("probe_id", probeId);
+            lateReq.addProperty("view_from_turn", turn + 50);
+            lateReq.add("response", buildProbeResponse(currentPayload.getAsJsonObject("decision")));
+            JsonObject without = session.stepLookaheadProbe(lateReq);
+            assertFalse(without.has("actor_view"));
+            assertTrue(without.get("turn_number").getAsInt() >= turn);
+            JsonObject badReq = new JsonObject();
+            badReq.addProperty("view_from_turn", "soon");
+            badReq.add("response", new JsonObject());
+            assertThrows(
+                    XmageFullGameDecisionController.DecisionException.class,
+                    () -> session.stepLookaheadProbe(badReq)
+            );
+
             JsonObject endReq = new JsonObject();
             endReq.addProperty("probe_id", probeId);
             JsonObject ended = session.endLookaheadProbe(endReq);

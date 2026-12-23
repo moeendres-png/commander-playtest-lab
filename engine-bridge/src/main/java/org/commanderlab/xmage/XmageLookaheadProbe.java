@@ -210,10 +210,17 @@ final class XmageLookaheadProbe implements AutoCloseable {
         probeController.submit(response);
         awaitDecisionAdvance(firstDecisionId, Duration.ofSeconds(15));
         XmageFullGameSession.awaitSettled(probeController, probeThread, PROBE_SETTLE_TIMEOUT);
-        return statusPayload();
+        return statusPayload(0);
     }
 
-    synchronized JsonObject step(JsonObject response) {
+    /**
+     * Answers the pending decision of the branch.
+     *
+     * @param viewFromTurn the first turn whose reply carries the viewer's {@code actor_view};
+     *                     earlier replies leave it out unless the branch has ended. A caller that
+     *                     scores only the end of a rollout pays for one view instead of hundreds.
+     */
+    synchronized JsonObject step(JsonObject response, int viewFromTurn) {
         if (closed) {
             throw new XmageFullGameDecisionController.DecisionException(
                     "LOOKAHEAD_PROBE_CLOSED: probe " + probeId + " was ended"
@@ -234,7 +241,7 @@ final class XmageLookaheadProbe implements AutoCloseable {
         probeController.submit(response);
         awaitDecisionAdvance(pendingId, Duration.ofSeconds(15));
         XmageFullGameSession.awaitSettled(probeController, probeThread, PROBE_SETTLE_TIMEOUT);
-        return statusPayload();
+        return statusPayload(viewFromTurn);
     }
 
     synchronized JsonObject end() {
@@ -316,7 +323,7 @@ final class XmageLookaheadProbe implements AutoCloseable {
         return Math.max(0, copy.getTotalErrorsCount() - baseErrorCount);
     }
 
-    private JsonObject statusPayload() {
+    private JsonObject statusPayload(int viewFromTurn) {
         JsonObject payload = new JsonObject();
         payload.addProperty("probe_id", probeId);
         payload.addProperty("probe_seed", probeSeed);
@@ -350,7 +357,10 @@ final class XmageLookaheadProbe implements AutoCloseable {
 
         JsonObject pending = probeController.pendingDecision();
         payload.add("decision", pending == null ? JsonNull.INSTANCE : pending);
-        payload.add("actor_view", XmageFullGameStateRedactor.actorView(copy, probeViewer));
+        payload.addProperty("turn_number", copy.getTurnNum());
+        if (pending == null || copy.getTurnNum() >= viewFromTurn) {
+            payload.add("actor_view", XmageFullGameStateRedactor.actorView(copy, probeViewer));
+        }
         return payload;
     }
 

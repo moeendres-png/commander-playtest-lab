@@ -700,7 +700,17 @@ final class XmageFullGameSession {
                             + ", got " + requestedProbeId
             );
         }
-        return activeProbe.step(request.getAsJsonObject("response"));
+        int viewFromTurn = 0;
+        if (request.has("view_from_turn")) {
+            try {
+                viewFromTurn = request.get("view_from_turn").getAsBigDecimal().intValueExact();
+            } catch (RuntimeException exc) {
+                throw new XmageFullGameDecisionController.DecisionException(
+                        "PILOT_RESPONSE_INVALID: view_from_turn must be an integer"
+                );
+            }
+        }
+        return activeProbe.step(request.getAsJsonObject("response"), viewFromTurn);
     }
 
     synchronized JsonObject endLookaheadProbe(JsonObject request) {

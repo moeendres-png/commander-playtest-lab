@@ -59,8 +59,9 @@ class LookaheadConfig:
     samples: int = 3
     #: Turns a rollout plays on, counted from the current one (4 = back to the own turn).
     horizon_turns: int = 4
-    #: Hard stop for one rollout, whatever the turn says.
-    rollout_steps: int = 200
+    #: Hard stop for one rollout. One that meets it settles nothing: two candidates are only
+    #: comparable at the same turn.
+    rollout_steps: int = 1200
     min_margin: float = 0.5
     min_turn: int = 2
     redetermine: bool = True
@@ -255,6 +256,7 @@ class LookaheadEvaluator:
     frame_auditor: FrameAuditor
     searches_used: int = 0
     searches_failed: int = 0
+    rollouts_cut: int = 0
     decisions_altered: int = 0
     rollout_decisions: int = 0
     last_rollout_scores: dict[str, float] = field(default_factory=dict)
@@ -291,6 +293,7 @@ class LookaheadEvaluator:
         return {
             "searches_used": self.searches_used,
             "searches_failed": self.searches_failed,
+            "rollouts_cut": self.rollouts_cut,
             "decisions_altered": self.decisions_altered,
             "rollout_decisions": self.rollout_decisions,
         }
@@ -304,7 +307,7 @@ class LookaheadEvaluator:
         last_turn: int,
         candidate_option_id: str,
     ) -> float | None:
-        """The score of one candidate in one sample, or ``None`` when the probe failed."""
+        """The score of one candidate in one sample, or ``None`` without a comparable one."""
         rollout_policy = self.clone_policy(probe_seed)
         probe_id: str | None = None
         try:
@@ -325,19 +328,22 @@ class LookaheadEvaluator:
                     return None
                 next_decision = status.get("decision")
                 if status.get("terminal") is True or not isinstance(next_decision, dict):
-                    break
+                    return board_score(actor_view, actor_seat)
                 if _int(actor_view.get("turn_number"), 0) > last_turn:
-                    break
+                    return board_score(actor_view, actor_seat)
                 self._audit_probe_decision(next_decision)
                 self.rollout_decisions += 1
                 step_payload: dict[str, object] = {
                     "response": rollout_policy.decide(next_decision),
+                    "view_from_turn": last_turn + 1,
                 }
                 if probe_id is not None:
                     step_payload["probe_id"] = probe_id
                 status = self.client.request("step_lookahead_probe", step_payload)
-                actor_view = self._audit_probe_payload(status, actor_id)
-            return None if _probe_failed(status) else board_score(actor_view, actor_seat)
+                if "actor_view" in status or not isinstance(status.get("decision"), dict):
+                    actor_view = self._audit_probe_payload(status, actor_id)
+            self.rollouts_cut += 1
+            return None
         finally:
             if probe_id is not None:
                 self.client.request("end_lookahead_probe", {"probe_id": probe_id})
@@ -392,6 +398,12 @@ class LookaheadEvaluator:
                     self.searches_failed += 1
                     return default_option_id
                 scores[option_id].append(score)
+            if sample == 0 and all(
+                scores[option_id][0] <= scores[candidates[0]][0] for option_id in candidates[1:]
+            ):
+                break  # nothing beats the own choice: a further sample is not worth its time
+        if len(scores[candidates[0]]) < self.config.samples:
+            return default_option_id
         self.last_rollout_scores = {key: statistics.fmean(row) for key, row in scores.items()}
 
         own = scores[candidates[0]]
