@@ -98,6 +98,9 @@ final class XmageAuditEventLog {
     }
 
     static String stateHash(JsonObject state) {
+        if (!state.has("event_sequence")) {
+            return sha256(XmageJsonText.of(state));
+        }
         JsonObject normalized = state.deepCopy();
         normalized.remove("event_sequence");
         return sha256(normalized.toString());

@@ -11,5 +11,5 @@ Provenance only; not current instruction. See `../README.md`.
 
 **Last commit at which the described code existed:** `7d04a99e6c34a1cd9a1f5950624da9cf5e825bf7`.
 
-Contents are byte-identical to what they were under `docs/`; links inside them are history
-and are not maintained.
+The files are in the Git history; `../README.md` names the commit. What is still in this folder
+is kept because a data record or a current document names it.

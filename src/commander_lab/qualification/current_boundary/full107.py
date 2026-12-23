@@ -25,7 +25,6 @@ import hashlib
 import json
 import re
 import time
-import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any
@@ -36,7 +35,6 @@ from .game_driver import (
     VERIFIED_STARTING_PLAYER_CHANNELS,
     CommandedGameResult,
     drive_commander_game,
-    poll_decision,
 )
 from .source_lock import (
     CURRENT_QUALIFICATION_BOUNDARY,
@@ -1446,19 +1444,6 @@ def export_replay(proc: BridgeProcess, game_id: str) -> dict[str, Any]:
         return {"error": response.get("errors")}
     payload = response.get("payload")
     return payload if isinstance(payload, dict) else {}
-
-
-def new_game_id(candidate: str, label: str) -> str:
-    return f"wsr22-{candidate}-{label}-{uuid.uuid4().hex[:8]}"
-
-
-def wait_for_frame(
-    proc: BridgeProcess, game_id: str, *, seat_count: int, candidate: str
-) -> dict[str, Any] | None:  # pragma: no cover - helper
-    try:
-        return poll_decision(proc, game_id, seat_count=seat_count, candidate=candidate)
-    except Exception:
-        return None
 
 
 def summarize(rows: list[RowResult]) -> dict[str, int]:

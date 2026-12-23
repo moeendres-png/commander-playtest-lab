@@ -26,7 +26,8 @@ from ..full_game_pilot_targets import (
     target_side,
 )
 from ..full_game_pilot_views import (
-    archenemy,
+    _active_priority_threat,
+    _alive,
     board_summary,
     boardwipe_risk,
     card_view_fields,
@@ -400,6 +401,31 @@ class _PolicyState:
         players = state.get("players")
         if not isinstance(players, list):
             raise FullGameProtocolError("pilot_state.players must be an array")
+        raw_status = state.get("commander_status")
+        status_entries = (
+            [entry for entry in raw_status if isinstance(entry, dict)]
+            if isinstance(raw_status, list)
+            else []
+        )
+        dealt_by_player: dict[str, dict[str, float]] = {}
+        commander_entries: list[dict[str, object]] = []
+        for entry in status_entries:
+            if str(entry.get("owner_id")) != actor_id:
+                continue
+            commander_entries.append(entry)
+            raw_rows = entry.get("commander_damage_to_player")
+            if not isinstance(raw_rows, list):
+                continue
+            cmd_name = str(entry.get("name") or "")
+            for row in raw_rows:
+                if not isinstance(row, dict):
+                    continue
+                total = row.get("total")
+                if isinstance(total, int | float) and not isinstance(total, bool):
+                    target_pid = str(row.get("player_id"))
+                    bucket = dealt_by_player.setdefault(target_pid, {})
+                    bucket[cmd_name] = max(bucket.get(cmd_name, 0.0), float(total))
+        computed_threats: dict[int, float] = {}
         for raw in players:
             if not isinstance(raw, dict):
                 continue
@@ -416,6 +442,7 @@ class _PolicyState:
             graveyard_count = int(raw.get("graveyard_count", 0))
             life = float(raw.get("life", 40))
             threat = player_threat(raw, state, priority_projection=priority_projection)
+            computed_threats[id(raw)] = threat
             opponents.append(
                 PilotOpponentView(
                     player_id=player_id,
@@ -425,7 +452,7 @@ class _PolicyState:
                     engine_value=summary["nonland_permanents"] * 0.35,
                     graveyard_size=graveyard_count,
                     hand_size=int(raw.get("hand_count", 0)),
-                    commander_damage_from_actor=commander_damage_dealt(state, actor_id, player_id),
+                    commander_damage_from_actor=dict(dealt_by_player.get(player_id, ())),
                 )
             )
         # Starting seats still define rotation and the scoring denominator. Subtract
@@ -436,6 +463,31 @@ class _PolicyState:
         exposure = expected_opponents
         if len(lost_opponent_ids | standing_ids) <= expected_opponents:
             exposure -= len(lost_opponent_ids - standing_ids)
+        # Mirrors table_threats()/archenemy() from full_game_pilot_views without modifying that
+        # module in this PR, reusing the living-opponent threats already computed above.
+        threat_table: dict[str, float] = {}
+        for raw in players:
+            if not isinstance(raw, dict):
+                continue
+            in_table = _active_priority_threat(raw, state) if priority_projection else _alive(raw)
+            if not in_table:
+                continue
+            pid = str(raw.get("player_id", ""))
+            raw_key = id(raw)
+            threat_table[pid] = (
+                computed_threats[raw_key]
+                if raw_key in computed_threats
+                else player_threat(raw, state, priority_projection=priority_projection)
+            )
+        ranked_threats = sorted(threat_table.items(), key=lambda item: item[1], reverse=True)
+        if (
+            not ranked_threats
+            or ranked_threats[0][1] < 4.0
+            or (len(ranked_threats) > 1 and ranked_threats[0][1] < ranked_threats[1][1] * 1.25)
+        ):
+            archenemy_id: str | None = None
+        else:
+            archenemy_id = ranked_threats[0][0]
         battlefield = actor.get("battlefield")
         battlefield_items = battlefield if isinstance(battlefield, list) else []
         hand = actor.get("hand")
@@ -455,12 +507,6 @@ class _PolicyState:
             for item in battlefield_items
             if isinstance(item, dict) and item.get("name")
         }
-        status = state.get("commander_status")
-        commander_entries = [
-            entry
-            for entry in (status if isinstance(status, list) else ())
-            if isinstance(entry, dict) and str(entry.get("owner_id")) == actor_id
-        ]
         commander_views: dict[str, PilotCommanderView] = {}
         for item in [*command_items, *commander_entries]:
             if not isinstance(item, dict):
@@ -517,7 +563,7 @@ class _PolicyState:
             opponent_intent_uncertainty=1.0,
             unknown_opponent_fraction=1.0,
             opponents_to_act_before_next_turn=exposure,
-            archenemy_player_id=archenemy(state, priority_projection=priority_projection),
+            archenemy_player_id=archenemy_id,
             boardwipe_risk=boardwipe_risk(state),
             stack_pressure=stack_pressure(state, self._own_stack_names(runtime.binding.seat)),
         )

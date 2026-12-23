@@ -598,15 +598,16 @@ def test_reporters_surface_bridge_ahead_of_qualification(
     assert eng_status["bridge_qualification"]["status"] == BRIDGE_AHEAD
     assert "bridge_ahead_of_qualification" in truth["documented_limitations"]
 
-    # claude_handoff.pin_lines prints BRIDGE_AHEAD_OF_QUALIFICATION when bridge is ahead
-    handoff_path = Path(__file__).resolve().parents[2] / "scripts" / "claude_handoff.py"
-    spec = importlib.util.spec_from_file_location("claude_handoff_test", handoff_path)
+    # team.pin_lines prints BRIDGE_AHEAD_OF_QUALIFICATION when bridge is ahead
+    root = Path(__file__).resolve().parents[2]
+    team_path = root / ".claude" / "skills" / "lab-ops" / "scripts" / "team.py"
+    spec = importlib.util.spec_from_file_location("team_test", team_path)
     assert spec is not None and spec.loader is not None
-    handoff = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(handoff)
+    team = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(team)
     repo, _ = _init_bridge_repo(tmp_path)
     (repo / "engine-bridge" / "src" / "Main.java").write_text("// dirty\n", encoding="utf-8")
-    lines = handoff.pin_lines(repo)
+    lines = team.pin_lines(repo)
     assert any(BRIDGE_AHEAD in line for line in lines)
 
     # Studio API & CLI status + data_report + engine_check

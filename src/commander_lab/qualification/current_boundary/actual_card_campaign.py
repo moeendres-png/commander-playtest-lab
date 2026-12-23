@@ -74,6 +74,7 @@ from . import materialization as materialization_mod
 from . import midgame_lane as ml
 from . import midgame_rows as midgame_rows_mod
 from . import receipts as receipt_mod
+from . import row_pool
 from .source_lock import repo_root
 from .starting_player import requested_active_seat_index
 
@@ -270,10 +271,6 @@ class ActualCardCorpus:
                 return row
         raise KeyError(f"fixture not in AF07 corpus: {fixture_id}")
 
-    @property
-    def direct_rows(self) -> tuple[CardRow, ...]:
-        return tuple(row for row in self.rows if row.in_effective_denominator)
-
 
 def derive_corpus(root: Path | None = None) -> ActualCardCorpus:
     """Derive and cross-check the frozen 29-card corpus. Fails closed."""
@@ -459,17 +456,6 @@ def executor_requirements(record: Mapping[str, Any]) -> tuple[str, ...]:
     return tuple(requirements)
 
 
-def derivation_requirement_labels(corpus: ActualCardCorpus) -> dict[str, Any]:
-    """Per-row derived requirement labels for the machine-readable matrix."""
-    return {
-        row.fixture_id: {
-            "required_state_dimensions": list(required_state_dimensions(row.record)),
-            "executor_requirements": list(executor_requirements(row.record)),
-        }
-        for row in corpus.rows
-    }
-
-
 # --------------------------------------------------------------------------- #
 # Obligation plans
 # --------------------------------------------------------------------------- #
@@ -564,10 +550,6 @@ class ObligationPlan:
     @property
     def terminal_checks(self) -> tuple[Any, ...]:
         return tuple(check for proof in self.proofs for check in proof.checks)
-
-    @property
-    def event_tokens(self) -> tuple[str, ...]:
-        return tuple(proof.event_token for proof in self.proofs if proof.event_token is not None)
 
     def stale_reasons(self, record: Mapping[str, Any]) -> tuple[str, ...]:
         """Why this plan no longer matches the effective record (empty = valid)."""
@@ -2900,14 +2882,6 @@ def build_matrix(
     }
 
 
-def write_matrix(path: Path, matrix: Mapping[str, Any]) -> Path:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(
-        json.dumps(matrix, indent=2, sort_keys=True, default=str) + "\n", encoding="utf-8"
-    )
-    return path
-
-
 def write_measurement(path: Path, measurement: RowMeasurement) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
@@ -2946,7 +2920,6 @@ def execute_and_persist(
     root: Path | None = None,
     measurements_dir: Path | None = None,
     campaign_identity: Mapping[str, Any] | None = None,
-    on_row: Any | None = None,
 ) -> dict[str, Any]:
     """Execute the corpus rows, each on a fresh lane process, and persist receipts.
 
@@ -2974,17 +2947,16 @@ def execute_and_persist(
     for fixture_id in selected:
         (receipts_dir / f"{fixture_id}.json").unlink(missing_ok=True)
 
-    evaluations: dict[str, dict[str, Any]] = {}
-    measurements: dict[str, RowMeasurement] = {}
-    engine_artifact: dict[str, Any] | None = None
-    for fixture_id in selected:
+    def run_row(
+        fixture_id: str,
+    ) -> tuple[RowMeasurement, dict[str, Any], dict[str, Any] | None]:
         row = corpus.row(fixture_id)
-        plan = plan_for(fixture_id)
+        artifact: dict[str, Any] | None = None
         try:
             with probe.open_client(workspace) as client:
-                measurement = measure_row(client, row, plan, seed=seed)
+                measurement = measure_row(client, row, plan_for(fixture_id), seed=seed)
                 if client.engine_artifact:
-                    engine_artifact = dict(client.engine_artifact)
+                    artifact = dict(client.engine_artifact)
         except Exception as exc:  # one row's crash is that row's evidence, not the run's
             measurement = RowMeasurement(
                 fixture_id=fixture_id,
@@ -2992,7 +2964,6 @@ def execute_and_persist(
                 runtime_error=f"{type(exc).__name__}: {exc}",
                 arrival_detail=f"the lane process raised {type(exc).__name__}: {exc}",
             )
-        measurements[fixture_id] = measurement
         evaluation = evaluate_row(
             row,
             measurement,
@@ -3011,11 +2982,19 @@ def execute_and_persist(
             )
             receipt_mod.persist(receipts_dir / f"{fixture_id}.json", receipt)
             evaluation["receipt_digest"] = receipt["receipt_digest"]
-        evaluations[fixture_id] = evaluation
         if measurements_dir is not None:
             write_measurement(measurements_dir / f"{fixture_id}.json", measurement)
-        if on_row is not None:
-            on_row(row, evaluation)
+        return measurement, evaluation, artifact
+
+    evaluations: dict[str, dict[str, Any]] = {}
+    measurements: dict[str, RowMeasurement] = {}
+    engine_artifact: dict[str, Any] | None = None
+    for fixture_id, (measurement, evaluation, artifact) in row_pool.run_rows(
+        selected, run_row
+    ).items():
+        engine_artifact = artifact or engine_artifact
+        measurements[fixture_id] = measurement
+        evaluations[fixture_id] = evaluation
 
     identity = {
         "execution_mode": EXECUTION_MODE,

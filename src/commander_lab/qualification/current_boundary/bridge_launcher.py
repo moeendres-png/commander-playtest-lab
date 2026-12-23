@@ -21,6 +21,7 @@ import threading
 import time
 import uuid
 from collections.abc import Iterator
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
@@ -98,12 +99,20 @@ def canonical_xmage_engine_pin() -> str:
     return commit
 
 
-def _candidate_runtime_cwd(candidate: CandidateId) -> Path:
-    """Return a dedicated mutable runtime directory outside candidate worktrees."""
+# Set in a worker of ``row_pool``: its engine processes run in a directory of their own.
+RUNTIME_SLOT: ContextVar[str | None] = ContextVar("qualification_runtime_slot", default=None)
+
+
+def candidate_runtime_cwd(candidate: CandidateId, slot: str | None = None) -> Path:
+    """Return a dedicated mutable runtime directory outside candidate worktrees.
+
+    ``slot`` names a worker's own directory; without it the current thread's slot applies."""
     resolved = resolve_engine_working_directory(None)
     if resolved is None:
         raise BridgeLaunchError("engine runtime directory resolution returned no path")
-    target = Path(resolved) / "current-boundary" / candidate
+    slot = slot or RUNTIME_SLOT.get()
+    name = candidate if slot is None else f"{candidate}-{slot}"
+    target = Path(resolved) / "current-boundary" / name
     try:
         target.mkdir(parents=True, exist_ok=True)
     except OSError as exc:
@@ -586,9 +595,14 @@ def build_launch_plan(
         # -12 percent wall time, -20 percent CPU. GC choice does not enter the game.
         # H2 bind address (2026-10-31): the card database opens with AUTO_SERVER=TRUE, which
         # listens on every network interface; the bridge needs it on the loopback only.
+        # Mid-game lane (2026-12-23): one process plays one position and ends after a few seconds,
+        # so the optimizing compiler never pays for itself: -27 percent CPU per row without it.
+        # Full games run longer and need it.
+        short_lived = ("-XX:TieredStopAtLevel=1",) if resolved_lane == "midgame" else ()
         argv = (
             "java",
             "-XX:+UseSerialGC",
+            *short_lived,
             "-Djava.awt.headless=true",
             "-Dh2.bindAddress=127.0.0.1",
             f"-Dcommanderlab.repoRoot={workspace.parent}",
@@ -601,7 +615,7 @@ def build_launch_plan(
             candidate=candidate,
             lane=resolved_lane,
             argv=argv,
-            cwd=_candidate_runtime_cwd("xmage"),
+            cwd=candidate_runtime_cwd("xmage"),
             env_overrides={},
             expected_engine_commit=canonical_xmage_engine_pin(),
             build_identity={

@@ -1130,6 +1130,23 @@ Gate-Definition entfernen oder abschwächen,
 Geheimnisse, Bezahldienste, Sichtbarkeit und Veröffentlichung, weitere Sitze und Preise. Abschnitt 5
 unten und SR33 gelten nur noch in diesem Umfang.
 
+### E24: Alle Agents und Konten teilen alles (2026-12-23, #1167, #2509)
+
+Owner-Wortlaut aus dem Projekt-Thread vom 2026-12-23:
+
+> „Und bau das projekt so um das das in Zukunft immer so gemacht wird und die arbeit zwischen
+> verschiedenen agents und claude Konten bestmöglich läuft und alle maximal effizient arbeiten
+> (können) auch“
+>
+> „Und mach das mit dem zusammenarbeiten so dass ihr euch alles teilt also auch Ideen/geplante
+> Verbesserungen/referenzen/recherche/aufbereite dinge/etc damit ihr immer halt untereinander alles
+> teilt und mach das jetzt!“
+
+**Lesart der ausführenden Sitzung, kein Owner-Wortlaut (Einspruch jederzeit möglich):** Der
+gemeinsame Ort ist GitHub, weil andere Konten Speicher und Dateien eines Projekts nicht sehen. Claims
+stehen als `team`-Block in #1167, Geteiltes auf dem Brett #2509, dauerhaftes Wissen unter
+`docs/knowledge/`. Regel in `AGENTS.md` §11, Ablauf in `docs/STUDIO_AGENT_ONBOARDING.md` §2 und §8.
+
 ## 3. Was aufgehoben, geändert oder neu ist
 
 | Bisher | Jetzt | Quelle |
@@ -1299,7 +1316,7 @@ Roadmap-Phasen 0 bis 5 und der Phasenplan S0 bis S6 sind Verlauf; die
 weitere Reihenfolge der Arbeit folgt der Charta v2 (§3 Nr. 4 und §4, Planung des Co-Leads nach
 `AGENTS.md` §8). Die noch offenen Abnahmen aus Scope und Roadmap stehen in SR7 und SR18 bis SR30.
 
-Claims nach E8 und `AGENTS.md` §11 (Claim-Tabelle in #1167,
+Claims nach E8 und `AGENTS.md` §11 (`team`-Blöcke in #1167,
 Verfall 24 Stunden nach unbeantworteter Rückfrage bei einem Claim ohne gepushten Meilenstein),
 Owner-Entscheide wörtlich mit Quelle (Lesart oben; die Owner-Antworten vom 2026-11-21 stehen in „Entscheide 2026-11-21“ Nr. 5 bis 8), Kreuz-Review der Klasse A und seine befristete
 Ausnahme nach „Entscheide 2026-11-20/21“ Nr. 4; Simulation nach E15 Q1 und SR9 (`SIMULATED_RESULT`). Flächen-Karte und

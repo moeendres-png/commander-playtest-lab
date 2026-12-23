@@ -69,7 +69,7 @@ from commander_lab.semantic_replay.fingerprint import (
     public_state_digest,
 )
 
-from . import bridge_launcher
+from . import bridge_launcher, row_pool
 from . import midgame_lane as ml
 from . import midgame_rows as midgame_rows_mod
 from . import receipts as receipt_mod
@@ -1281,8 +1281,8 @@ def execute_and_persist(
     for fixture_id in ROWS:
         (out_dir / f"{TEST_IDENTITY_PREFIX.rstrip('#')}-{fixture_id}.json").unlink(missing_ok=True)
     lab_source = lab_source_identity(lab_root)
-    rows: dict[str, Any] = {}
-    for fixture_id in selected:
+
+    def run_row(fixture_id: str) -> dict[str, Any]:
         record = records[fixture_id]
         document = twin_row(
             workspace, record, seed=seed, lab_source=lab_source, client_factory=client_factory
@@ -1309,7 +1309,9 @@ def execute_and_persist(
                 out_dir / f"{TEST_IDENTITY_PREFIX.rstrip('#')}-{fixture_id}.json", receipt
             )
             document["receipt_digest"] = receipt["receipt_digest"]
-        rows[fixture_id] = document
+        return document
+
+    rows = row_pool.run_rows(selected, run_row)
     first_verified = next(
         (rows[fixture_id] for fixture_id in selected if rows[fixture_id].get("verified")), None
     )
