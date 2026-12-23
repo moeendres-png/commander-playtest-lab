@@ -522,12 +522,21 @@ def player_threat(
 
 
 def table_threats(
-    state: Mapping[str, Any], *, priority_projection: bool = False
+    state: Mapping[str, Any],
+    *,
+    priority_projection: bool = False,
+    known: Mapping[int, float] | None = None,
 ) -> dict[str, float]:
-    """``player_threat`` of every player still in the game, the actor included."""
+    """``player_threat`` of every player still in the game, the actor included.
+
+    ``known`` holds threats the caller already computed, by ``id`` of the player entry.
+    """
+    known = known or {}
     return {
-        str(player.get("player_id", "")): player_threat(
-            player, state, priority_projection=priority_projection
+        str(player.get("player_id", "")): (
+            known[id(player)]
+            if id(player) in known
+            else player_threat(player, state, priority_projection=priority_projection)
         )
         for player in players(state)
         if (_active_priority_threat(player, state) if priority_projection else _alive(player))
@@ -776,11 +785,12 @@ def archenemy(state: Mapping[str, Any], *, priority_projection: bool = False) ->
     table has no archenemy (ties are broken by nothing, so no engine order
     leaks in).
     """
-    ranked = sorted(
-        table_threats(state, priority_projection=priority_projection).items(),
-        key=lambda item: item[1],
-        reverse=True,
-    )
+    return clear_leader(table_threats(state, priority_projection=priority_projection))
+
+
+def clear_leader(threats: Mapping[str, float]) -> str | None:
+    """The rule of :func:`archenemy` on threats that are already known."""
+    ranked = sorted(threats.items(), key=lambda item: item[1], reverse=True)
     if not ranked or ranked[0][1] < 4.0:
         return None
     if len(ranked) > 1 and ranked[0][1] < ranked[1][1] * 1.25:
