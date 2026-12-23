@@ -286,15 +286,12 @@ _WATCHED_BATCH_SUBSTRINGS = (*_WATCHED_BATCH_NAMES, "XmageFullGameBatchRunner")
 
 
 def _source_uses_batched_play(text: str) -> bool:
-    if not any(tok in text for tok in _WATCHED_BATCH_SUBSTRINGS) and (
-        text.isascii()
-        or not any(
-            tok in normalized
-            for normalized in (unicodedata.normalize("NFKC", text),)
-            for tok in _WATCHED_BATCH_SUBSTRINGS
-        )
-    ):
-        return False
+    if not any(tok in text for tok in _WATCHED_BATCH_SUBSTRINGS):
+        if text.isascii():
+            return False
+        normalized = unicodedata.normalize("NFKC", text)
+        if not any(tok in normalized for tok in _WATCHED_BATCH_SUBSTRINGS):
+            return False
     for node in ast.walk(ast.parse(text)):
         name = ""
         if isinstance(node, ast.keyword):
@@ -343,12 +340,16 @@ def test_only_known_files_can_batch_games() -> None:
 
 def test_batched_play_scanner_catches_identifiers_kwargs_and_nfkc() -> None:
     assert _source_uses_batched_play("f(games_per_jvm=2)\n") is True
+    assert _source_uses_batched_play("obj.run_batch(xs)\n") is True
+    assert _source_uses_batched_play("from mod import execute_batch_chunk\n") is True
     assert _source_uses_batched_play("XmageFullGameBatchRunner(**opts)\n") is True
+    assert _source_uses_batched_play("XmageFullGameBatchRunner(foo=1)\n") is False
     assert (
         _source_uses_batched_play("\uff52\uff55\uff4e\uff3f\uff42\uff41\uff54\uff43\uff48()\n")
         is True
     )
     assert _source_uses_batched_play('msg = "games_per_jvm"\n') is False
+    assert _source_uses_batched_play("# café\ndef f(x: int) -> int:\n    return x + 1\n") is False
     assert _source_uses_batched_play("def f(x: int) -> int:\n    return x + 1\n") is False
 
 

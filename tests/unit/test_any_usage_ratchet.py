@@ -54,14 +54,13 @@ def test_any_usage_does_not_exceed_baseline() -> None:
     )
 
 
-def test_counter_counts_names_and_attributes_but_not_imports(tmp_path: Path) -> None:
-    module = tmp_path / "sample.py"
+def test_counter_counts_names_and_attributes_but_not_imports() -> None:
     source = (
         "from typing import Any\nimport typing\n"
         "def f(a: Any, b: typing.Any) -> dict[str, Any]: ...\n"
     )
-    module.write_text(source, encoding="utf-8")
-    assert _count_any_in_source(source, str(module)) == 3
+    assert _count_any_in_source(source, "sample.py") == 3
     assert _count_any_in_source("from typing import Any\n", "imports_only.py") == 0
     assert _count_any_in_source("def f(x: int) -> str: ...\n", "plain.py") == 0
+    assert _count_any_in_source("# café\ndef f(x: int) -> str: ...\n", "cafe.py") == 0
     assert _count_any_in_source("def f(x: \uff21\uff4e\uff59) -> None: ...\n", "nfkc.py") == 1
