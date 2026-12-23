@@ -44,7 +44,7 @@ CLAIMS_BEGIN = datetime(2026, 12, 23, tzinfo=UTC)  # no comment before this day 
 STATE_ENTRIES = 20
 LAPSE = timedelta(hours=24)
 TRUSTED = {"OWNER", "MEMBER", "COLLABORATOR"}
-ENDED = {"released", "done", "closed"}
+ENDED = {"released", "done", "closed", "merged"}
 KINDS = ("idea", "plan", "reference", "research", "result", "lesson")
 STATUSES = ("open", "taken", "done", "dropped")
 # Any fence, so that a block quoted inside a longer fence is an example and does not count.
@@ -60,7 +60,7 @@ PRIVATE = (
     ),
     (
         re.compile(
-            r"\b[A-Za-z]:\\|\\\\\w|file://|(?<!\S)~/|(?<![\w/.])/(?:home|Users|mnt|tmp|root|var|workspace)/"
+            r"\b[A-Za-z]:\\|\\\\\w|file://|(?<![\w/.])~/|(?<![\w/.])/(?:home|Users|mnt|tmp|root|var|workspace)/"
         ),
         "a local path",
     ),
@@ -125,13 +125,13 @@ def listed(value: str) -> list[str]:
 
 def issues_in(value: str) -> list[str]:
     """Issue numbers only: hand-written blocks add remarks such as "2485 (engine part)"."""
-    return re.findall(r"(?<![\w-])\d+\b", value)
+    return re.findall(r"(?<![\w-])\d+\b", re.sub(r"\([^)]*\)", "", value))
 
 
 def paths_in(value: str) -> list[str]:
-    """Comma-separated paths; ``dir/{a,b}.py`` is two paths, a remark in brackets is none."""
+    """Paths split at commas, semicolons or spaces; ``d/{a,b}.py`` is two, a remark in brackets none."""
     paths = []
-    for part in re.split(r",(?![^{]*\})", re.sub(r"\([^)]*\)", "", value)):
+    for part in re.split(r"[,;\s]+(?![^{]*\})", re.sub(r"\([^)]*\)|`", "", value)):
         found = re.fullmatch(r"([^{}]*)\{([^{}]*)\}([^{}]*)", part.strip())
         if found:
             paths += [f"{found[1]}{name.strip()}{found[3]}" for name in found[2].split(",")]
@@ -158,7 +158,7 @@ def live_claims(items: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
                 continue
             for old in listed(fields.get("takeover", "").lower()):
                 lanes.pop(old, None)
-            if fields.get("state", "active").lower() in ENDED:
+            if fields.get("state", "active").lower().split(" ")[0] in ENDED:
                 lanes.pop(lane, None)
                 continue
             lanes[lane] = {**fields, "seen": when(item["created_at"]), "url": item["html_url"]}
@@ -175,7 +175,7 @@ def surfaces_meet(left: str, right: str) -> bool:
         head = re.split(r"[*?\[]", path, maxsplit=1)[0]
         return (
             ("", True)
-            if path == "."
+            if path in ("", ".")
             else (head.rstrip("/") + "/" * head.endswith("/"), head != path)
         )
 

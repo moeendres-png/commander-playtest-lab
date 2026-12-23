@@ -106,6 +106,7 @@ def test_a_takeover_ends_the_named_lane_only():
         ("static/runde.*", "static/spielen.js", False),
         ("**", "a.py", True),
         (".", "a.py", True),
+        ("./", "a.py", True),
         ("./src/x/", "src/x/a.py", True),
         ("src\\x", "src/x/a.py", True),
         ("src/x*", "src/", True),
@@ -232,7 +233,9 @@ def test_hand_written_remarks_and_braces_are_understood():
     assert team.issues_in("#2484, 2485 (engine part, engine-18)") == ["2484", "2485"]
     paths = team.paths_in("a/{b,c}.py, d/ (local only, for now), e*")
     assert paths == ["a/b.py", "a/c.py", "d/", "e*"]
-    done = team.block({"claim": "x", "state": "done"})
+    assert team.paths_in("x.py y.py; `z.py`") == ["x.py", "y.py", "z.py"]
+    assert team.issues_in("2485 (see 1167)") == ["2485"]
+    done = team.block({"claim": "x", "state": "done (merged #5)"})
     assert team.live_claims([comment(1, claim("x")), comment(2, done)]) == {}
 
 
@@ -311,6 +314,7 @@ def test_mark_and_show_touch_only_board_entries(github, monkeypatch):
         "ghr_" + "a" * 36,
         "see file:///srv/x",
         "see ~/notes.md",
+        "see `~/notes.md`",
         r"see \\host\share",
         "-----BEGIN " + "PRIVATE KEY-----",
     ],

@@ -45,7 +45,8 @@ die Dateien so anzupassen, dass ein weiterer Agent weiß, wie abgearbeitet wird
   ```
   ````
 
-  `state` ist `active`, `paused` oder `released`; ein Branch im Fork heißt `mage:name`. Eine
+  `state` ist `active`, `paused` oder `released` (auch `done`). Pfade in `surface` und `shared` stehen
+  mit Komma getrennt; `shared` ist optional und nennt gemeinsame Dateien (Abschnitt 3). Ein Branch im Fork heißt `mage:name`. Eine
   Übernahme nennt `takeover: <alte Lane>` und `reason:`. Claimen gilt für jeden Agenten, auch Lead und Coordinator (Owner, 2026-11-18). Freigeben
   bei Merge, Übergabe oder Abbruch. Bei einem Claim ohne gepushten Meilenstein darf jeder im Issue
   nachfragen; sind danach 24 Stunden ohne Antwort oder Push vergangen, verfällt er und darf
