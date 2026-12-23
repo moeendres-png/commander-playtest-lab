@@ -32,11 +32,6 @@ def deck_file_provenance(path: Path) -> str:
     return deck_provenance(json.loads(path.read_text(encoding="utf-8")))
 
 
-def provenance_by_stem(deck_dir: Path, stems: Iterable[str]) -> dict[str, str]:
-    """Provenance of ``deck_dir/<stem>.json`` for each stem."""
-    return {stem: deck_file_provenance(deck_dir / f"{stem}.json") for stem in stems}
-
-
 def provenance_by_path(paths: Mapping[str, Path]) -> dict[str, str]:
     """Provenance of each deck file, keyed by stem."""
     return {stem: deck_file_provenance(path) for stem, path in paths.items()}

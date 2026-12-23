@@ -429,7 +429,22 @@ final class XmageFullGameStateRedactor {
         }
     }
 
+    /**
+     * Viewer-independent facts of one instant of one game, read from the engine once and used by
+     * every view built of that instant. Make a new one per decision and never keep it: it holds
+     * no answer to "what may this viewer see", which each view decides for itself.
+     */
+    static final class SharedFacts {
+        private final Map<UUID, List<String>> abilityRules = new HashMap<>();
+        private final Map<UUID, List<String>> manaColors = new HashMap<>();
+        private final Map<UUID, List<Card>> exileOrder = new HashMap<>();
+    }
+
     static JsonObject actorView(Game game, Player actor) {
+        return actorView(game, actor, new SharedFacts());
+    }
+
+    static JsonObject actorView(Game game, Player actor, SharedFacts facts) {
         JsonObject view = new JsonObject();
         view.addProperty("game_id", game.getId().toString());
         view.addProperty("actor_id", actor.getId().toString());
@@ -489,7 +504,7 @@ final class XmageFullGameStateRedactor {
                 if (!player.getId().equals(permanent.getControllerId())) {
                     continue;
                 }
-                JsonObject item = publicPermanent(permanent, game, actor);
+                JsonObject item = publicPermanent(permanent, game, actor, facts);
                 battlefield.add(item);
             }
             p.add("battlefield", battlefield);
@@ -519,7 +534,7 @@ final class XmageFullGameStateRedactor {
             // F-32: face-up exiled cards are public; a face-down one is shown
             // only to a principal the engine lets look at it (LOOK_AT_FACE_DOWN,
             // e.g. Gonti, Hideaway, foretell). Others see only the count.
-            p.add("exile", exileView(game, actor, player));
+            p.add("exile", exileView(game, actor, player, facts));
 
             // CR 723.4: mark exactly the rows whose private in-game state this
             // principal may observe. Downstream replay canonicalization relies on
@@ -656,9 +671,13 @@ final class XmageFullGameStateRedactor {
      * to back a public replay/transcript hash.
      */
     static JsonObject publicView(Game game) {
+        return publicView(game, new SharedFacts());
+    }
+
+    static JsonObject publicView(Game game, SharedFacts facts) {
         Player anchor = game.getPlayers().values().stream().findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("game has no players"));
-        JsonObject view = actorView(game, anchor);
+        JsonObject view = actorView(game, anchor, facts);
 
         // actorView legitimately exposes the viewer's own native UUID. A public
         // replay/transcript view has no principal viewer, so normalize that last
@@ -742,10 +761,11 @@ final class XmageFullGameStateRedactor {
      * restored face-down private identity.
      */
     private static JsonObject publicPermanent(Permanent permanent, Game game) {
-        return publicPermanent(permanent, game, null);
+        return publicPermanent(permanent, game, null, new SharedFacts());
     }
 
-    private static JsonObject publicPermanent(Permanent permanent, Game game, Player viewer) {
+    private static JsonObject publicPermanent(
+            Permanent permanent, Game game, Player viewer, SharedFacts facts) {
         JsonObject item = new JsonObject();
         item.addProperty("object_id", permanent.getId().toString());
         item.addProperty("name", permanent.getName());
@@ -777,7 +797,7 @@ final class XmageFullGameStateRedactor {
         item.addProperty("is_token", permanent instanceof PermanentToken);
         item.addProperty("phased_out", !permanent.isPhasedIn());
         item.add("attachments", attachmentsView(permanent, game));
-        item.add("producible_mana_colors", producibleManaColors(permanent, game, faceDown));
+        item.add("producible_mana_colors", producibleManaColors(permanent, game, faceDown, facts));
         JsonArray counters = new JsonArray();
         List<String> counterNames = new ArrayList<>(permanent.getCounters(game).keySet());
         counterNames.sort(String::compareTo);
@@ -793,12 +813,15 @@ final class XmageFullGameStateRedactor {
         }
         item.add("counters", counters);
         if (!permanent.isFaceDown(game)) {
-            List<String> abilityRules = new ArrayList<>();
-            for (Ability ability : permanent.getAbilities(game)) {
-                String rule = ability.getRule();
-                abilityRules.add(rule == null ? "" : rule);
-            }
-            abilityRules.sort(String::compareTo);
+            List<String> abilityRules = facts.abilityRules.computeIfAbsent(permanent.getId(), id -> {
+                List<String> rules = new ArrayList<>();
+                for (Ability ability : permanent.getAbilities(game)) {
+                    String rule = ability.getRule();
+                    rules.add(rule == null ? "" : rule);
+                }
+                rules.sort(String::compareTo);
+                return rules;
+            });
             JsonArray abilities = new JsonArray();
             abilityRules.forEach(abilities::add);
             item.add("abilities", abilities);
@@ -838,11 +861,19 @@ final class XmageFullGameStateRedactor {
         return result;
     }
 
-    private static JsonArray producibleManaColors(Permanent permanent, Game game, boolean faceDown) {
+    private static JsonArray producibleManaColors(
+            Permanent permanent, Game game, boolean faceDown, SharedFacts facts) {
         JsonArray result = new JsonArray();
         if (game == null || faceDown || permanent.isTapped()) {
             return result;
         }
+        facts.manaColors.computeIfAbsent(permanent.getId(), id -> producibleManaColors(permanent, game))
+                .forEach(result::add);
+        return result;
+    }
+
+    private static List<String> producibleManaColors(Permanent permanent, Game game) {
+        List<String> result = new ArrayList<>();
         List<String> ordered = List.of("W", "U", "B", "R", "G", "C");
         java.util.Set<String> found = new java.util.HashSet<>();
         try {
@@ -898,10 +929,13 @@ final class XmageFullGameStateRedactor {
         }
     }
 
-    private static JsonArray exileView(Game game, Player viewer, Player owner) {
+    private static JsonArray exileView(Game game, Player viewer, Player owner, SharedFacts facts) {
         JsonArray result = new JsonArray();
-        List<Card> exiled = new ArrayList<>(game.getExile().getCardsOwned(game, owner.getId()));
-        exiled.sort(Comparator.comparing(Card::getId, XmageStableOrder.objects(game)));
+        List<Card> exiled = facts.exileOrder.computeIfAbsent(owner.getId(), id -> {
+            List<Card> cards = new ArrayList<>(game.getExile().getCardsOwned(game, id));
+            cards.sort(Comparator.comparing(Card::getId, XmageStableOrder.objects(game)));
+            return cards;
+        });
         for (Card card : exiled) {
             if (!card.isFaceDown(game)) {
                 result.add(publicCard(card));

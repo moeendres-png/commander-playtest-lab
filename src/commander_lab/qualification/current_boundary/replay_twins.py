@@ -152,10 +152,6 @@ class NormalizationContractError(ReplayTwinError):
     """A requested normalization is not allowed by the contract."""
 
 
-class TwinTerminalUnavailable(ReplayTwinError):
-    """The run ended without a complete terminal fact."""
-
-
 # --------------------------------------------------------------------------- #
 # Canonicalization helpers
 # --------------------------------------------------------------------------- #
@@ -167,10 +163,6 @@ def _canonical(value: Any) -> str:
 
 def sha256_json(value: Any) -> str:
     return hashlib.sha256(_canonical(value).encode("utf-8")).hexdigest()
-
-
-def sha256_text(value: str) -> str:
-    return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
 # --------------------------------------------------------------------------- #

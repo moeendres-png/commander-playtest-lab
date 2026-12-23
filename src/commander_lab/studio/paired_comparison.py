@@ -2346,6 +2346,10 @@ def plan_look_window_chunks(
     return chunks
 
 
+#: Games per worker that may be started before their look window is asked for (#2492).
+_AHEAD = 4
+
+
 class WindowPlayer:
     """The :data:`PairPlayer` of ``parallel_window_player``, with the pool it owns.
 
@@ -2824,8 +2828,19 @@ def parallel_window_player(
                 cache[(arm, seed, seat)] = played
             _mark_game_done(arm, seed, seat)
 
+        # The window is a barrier, but no worker waits at it: free ones start games of the next
+        # windows (#2492). With baseline reuse only variant games are sure to be played at all.
+        first_later = max(unit_index[unit] for unit in missing_units) + 1
+        with lock:
+            ahead = [
+                planned_tasks[(arm, seed, seat)]
+                for seed, seat in planned_units[first_later : first_later + _AHEAD * used_workers]
+                for arm in (("variant",) if reuse_baseline else ARMS)
+                if (arm, seed, seat) not in cache
+            ]
         pool_holder[0].run(
             tasks,
+            ahead=ahead[: _AHEAD * used_workers] if used_workers > 1 else (),
             on_played=_on_played,
             on_done=_on_done,
             should_cancel=is_cancelled,

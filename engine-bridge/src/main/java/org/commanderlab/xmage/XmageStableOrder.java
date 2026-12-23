@@ -13,7 +13,9 @@ import mage.players.Player;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -33,10 +35,15 @@ final class XmageStableOrder {
      * for the player searching it: with UUID order, "the first Plains" of a search was a
      * different card in each replay, and the following shuffle then diverged the game.
      * Only objects indistinguishable by that content fall back to the UUID.
+     *
+     * <p>The keys of an object are built once per comparator, not once per comparison: use a
+     * comparator for one sort and drop it, the game must not change in between.</p>
      */
     static Comparator<UUID> objects(Game game) {
-        return Comparator.comparing((UUID id) -> objectKey(id, game))
-                .thenComparing(id -> contentKey(id, game))
+        Map<UUID, String> objectKeys = new HashMap<>();
+        Map<UUID, String> contentKeys = new HashMap<>();
+        return Comparator.comparing((UUID id) -> objectKeys.computeIfAbsent(id, key -> objectKey(key, game)))
+                .thenComparing(id -> contentKeys.computeIfAbsent(id, key -> contentKey(key, game)))
                 .thenComparing(UUID::toString);
     }
 
@@ -138,8 +145,14 @@ final class XmageStableOrder {
 
     private static final Pattern ID_TAG = Pattern.compile("\\s*\\[[0-9a-f]{3}\\]");
 
-    private static String padded(int value) {
-        return String.format("%08d", value + 10_000_000);
+    /** {@code String.format("%08d", value + 10_000_000)}, which was 4 % of a game's engine time. */
+    static String padded(int value) {
+        int shifted = value + 10_000_000;
+        if (shifted < 0) {
+            return String.format("%08d", shifted);
+        }
+        String digits = Integer.toString(shifted);
+        return digits.length() >= 8 ? digits : "0".repeat(8 - digits.length()) + digits;
     }
 
     /** Abilities: the source object's stable key, then rule text; ids only break ties. */

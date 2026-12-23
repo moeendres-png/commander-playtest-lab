@@ -40,3 +40,15 @@ def test_every_xmage_lane_binds_the_card_database_server_to_the_loopback(tmp_pat
         argv = list(plan.argv)
         assert "-Dh2.bindAddress=127.0.0.1" in argv, lane
         assert argv.index("-Dh2.bindAddress=127.0.0.1") < argv.index("-cp"), lane
+
+
+def test_only_the_short_lived_midgame_lane_skips_the_optimizing_compiler(tmp_path: Path) -> None:
+    for lane, expected in (
+        (None, False),
+        ("full-game", False),
+        ("compat", False),
+        ("midgame", True),
+    ):
+        plan = build_launch_plan("xmage", lane=lane, xmage_workspace=_workspace(tmp_path))
+        jvm_flags = plan.argv[: plan.argv.index("-cp")]
+        assert ("-XX:TieredStopAtLevel=1" in jvm_flags) is expected, lane

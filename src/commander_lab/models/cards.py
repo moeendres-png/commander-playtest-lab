@@ -103,16 +103,6 @@ class Collection(MutableModel):
     snapshot_hash: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     notes: str | None = None
 
-    def available_quantities(self, *, include_reserved: bool = True) -> Counter[str]:
-        counts: Counter[str] = Counter()
-        for card in self.cards:
-            if card.purchase_status != PurchaseStatus.OWNED:
-                continue
-            if not include_reserved and card.reserved_for:
-                continue
-            counts[card.oracle_name] += card.quantity
-        return counts
-
 
 class DeckZone(StrEnum):
     COMMANDER = "commander"
@@ -206,17 +196,6 @@ class Deck(MutableModel):
                 continue
             counts[entry.oracle_name] += entry.quantity
         return counts
-
-    def grouped_entries(self) -> list[DeckEntry]:
-        grouped: Counter[tuple[str, DeckZone]] = Counter()
-        for entry in self.cards:
-            grouped[(entry.oracle_name, entry.zone)] += entry.quantity
-        return [
-            DeckEntry(oracle_name=name, zone=zone, quantity=quantity)
-            for (name, zone), quantity in sorted(
-                grouped.items(), key=lambda item: (item[0][1], item[0][0])
-            )
-        ]
 
 
 PositiveInt = Annotated[int, Field(ge=1)]

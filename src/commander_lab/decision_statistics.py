@@ -120,13 +120,6 @@ def paired_randomization_p_value(
     return (hits + 1) / (monte_carlo_draws + 1)
 
 
-def monte_carlo_standard_error(values: Iterable[float]) -> float:
-    data = _values(values)
-    if len(data) < 2:
-        return 0.0
-    return stdev(data) / math.sqrt(len(data))
-
-
 def holm_adjust(p_values: Iterable[float]) -> tuple[float, ...]:
     values = tuple(float(value) for value in p_values)
     if any(not 0.0 <= value <= 1.0 for value in values):

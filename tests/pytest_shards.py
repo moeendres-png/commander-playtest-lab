@@ -63,8 +63,9 @@ CHILD_ENV = "COMMANDER_LAB_PYTEST_SHARD"
 # Reporting-only options: they never change which tests are collected or how they run.
 REPORTING_FLAGS = frozenset({"-q", "-ra", "-rs"})
 REPORTING_PREFIXES = ("--durations=", "--durations-min=")
+# engine-source: the 600 MB engine checkout under vendor/, which no test reads.
 CHECKOUT_COPY_IGNORE = shutil.ignore_patterns(
-    ".mypy_cache", ".ruff_cache", ".pytest_cache", "__pycache__"
+    ".mypy_cache", ".ruff_cache", ".pytest_cache", "__pycache__", "engine-source"
 )
 
 

@@ -496,8 +496,11 @@ final class XmageFullGameDecisionController {
 
     /** Binds the deciding principal's own views; returns its pilot state. */
     private static JsonObject bindViews(JsonObject request, Game game, Player decider) {
-        JsonObject actorView = XmageFullGameStateRedactor.actorView(game, decider);
-        JsonObject publicView = XmageFullGameStateRedactor.publicView(game);
+        // Both views show the same instant of the game: what costs time and does not depend on
+        // the viewer is read from the engine once.
+        XmageFullGameStateRedactor.SharedFacts facts = new XmageFullGameStateRedactor.SharedFacts();
+        JsonObject actorView = XmageFullGameStateRedactor.actorView(game, decider, facts);
+        JsonObject publicView = XmageFullGameStateRedactor.publicView(game, facts);
         request.addProperty(
                 "public_state_reference",
                 "public-view:" + XmageAuditEventLog.stateHash(publicView)
@@ -696,6 +699,17 @@ final class XmageFullGameDecisionController {
 
     synchronized JsonObject pendingDecision() {
         return pendingRequest == null ? null : pendingRequest.deepCopy();
+    }
+
+    /** Whether a decision is pending, without the copy {@link #pendingDecision()} makes. */
+    synchronized boolean hasPendingDecision() {
+        return pendingRequest != null;
+    }
+
+    /** Whether exactly this decision is still pending, without a copy of its request. */
+    synchronized boolean isPending(String decisionId) {
+        return pendingRequest != null
+                && decisionId.equals(pendingRequest.get("decision_id").getAsString());
     }
 
     synchronized boolean awaitPendingOrTerminal(Duration timeout) {

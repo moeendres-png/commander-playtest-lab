@@ -66,7 +66,7 @@ JAR SHA-256:
 `5fe48fd25ab055fc12fce99aab807d0d045bc5912dfde626d585ff30dedba788`.
 Exact deck hashes, source hashes, selected-response evidence and verified
 archive checksums are in the
-[measurement artifact](measurements-2026-11-05/exiled-play-retry-summary.json).
+measurement artifact (`measurements-2026-11-05/exiled-play-retry-summary.json`, Git-Historie).
 
 The failed reference remains FAIL. This does not establish full-pool
 qualification, playing strength or a causal wall-time improvement. Local

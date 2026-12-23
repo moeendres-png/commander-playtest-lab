@@ -253,15 +253,6 @@ def stack_interaction_semantics(oracle_text: str | None) -> bool:
     )
 
 
-def spellslinger_engine_semantics(oracle_text: str | None) -> bool:
-    return bool(
-        re.search(
-            r"(?:whenever|when) [^.]{0,90}(?:cast|copy) [^.]{0,90}(?:instant|sorcery|noncreature spell)",
-            rules_text(oracle_text),
-        )
-    )
-
-
 def draw_semantics(oracle_text: str | None) -> bool:
     text = rules_text(oracle_text)
     return bool(

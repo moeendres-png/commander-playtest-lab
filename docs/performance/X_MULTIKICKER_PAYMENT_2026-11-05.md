@@ -29,7 +29,7 @@ v14 bridge JAR. The control pod contains Ruthless Regiment, Plunder the Graves,
 Subjective Reality and Built from Scratch. The problem pod contains Paradox
 Power, Call the Spirits, Heavenly Inferno and Breed Lethality. Exact deck
 hashes, source hashes, semantic hashes and archive checksums are in the
-[measurement artifact](measurements-2026-11-05/x-multikicker-summary.json).
+measurement artifact (`measurements-2026-11-05/x-multikicker-summary.json`, Git-Historie).
 
 | Pod | Decisions before → after | Payment cancellations before → after |
 | --- | --- | --- |
