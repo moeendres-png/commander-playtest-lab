@@ -58,7 +58,6 @@
   "tests/unit/test_ci_gate.py": 0.5,
   "tests/unit/test_ci_ruff_annotations.py": 0.1,
   "tests/unit/test_claude_ci_gate_skills.py": 0.1,
-  "tests/unit/test_claude_handoff.py": 0.1,
   "tests/unit/test_claude_routing_policy.py": 0.1,
   "tests/unit/test_cmd_zone_tax_1899.py": 0.3,
   "tests/unit/test_collection_coverage_decks.py": 0.1,

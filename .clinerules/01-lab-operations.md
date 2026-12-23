@@ -16,6 +16,9 @@ Model and effort:
 - Request budget: batch reads, fewer bigger steps, one test command per surface, one job at a time,
   no parallel runs. A quota refusal ends the run: checkpoint, stop; never switch models.
 
+Working with the other agents (`AGENTS.md` §11): start with `python3 .claude/skills/lab-ops/scripts/team.py state`,
+claim with `team.py claim`, put everything others can use on the board with `team.py share`.
+
 Practical points an outside agent does not know:
 - Setup (Python 3.12): `pip install --require-hashes -r requirements/lock.txt`, then
   `pip install --no-deps -e .`. Java 17 + Maven only for `engine-bridge/` work.

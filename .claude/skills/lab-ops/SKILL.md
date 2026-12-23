@@ -11,6 +11,9 @@ can write locally. Use only the command authorized by the active workstream.
 
 | Need | Command |
 |---|---|
+| Shared state: live claims, board (ideas, plans, references, research, results, lessons), engine pin | `python3 .claude/skills/lab-ops/scripts/team.py state` |
+| Take, pause or release a claim; refuses a held issue or file | `python3 .claude/skills/lab-ops/scripts/team.py claim LANE --issues 1,2 --branch B --surface a.py,dir/` · `pause LANE` · `release LANE` |
+| Share with every agent and account; read, filter, finish entries | `python3 .claude/skills/lab-ops/scripts/team.py share KIND --topic T --title TEXT` · `board --topic T` · `show ID` · `mark ID done` |
 | One screen (≤25 lines): open PRs in Lab/mage, PB-03 runs, newest sealed epoch | `python3 .claude/skills/lab-ops/scripts/gh_ops.py brief` |
 | PR head, merge state, red/pending checks, open threads | `python3 .claude/skills/lab-ops/scripts/gh_ops.py status 544 537` |
 | Every open PR in Lab and mage, one line each | `python3 .claude/skills/lab-ops/scripts/gh_ops.py queue` |
@@ -18,7 +21,6 @@ can write locally. Use only the command authorized by the active workstream.
 | Why a job is red (failure lines with context) | `python3 .claude/skills/lab-ops/scripts/gh_ops.py errors JOB_ID` |
 | List retry candidates without changing CI; verify actual job reason and scope | `python3 .claude/skills/lab-ops/scripts/gh_ops.py rerun-cancelled --dry-run 559 552` |
 | Wait for CI on PRs / for one workflow run | `python3 .claude/skills/lab-ops/scripts/gh_ops.py wait 544` · `python3 .claude/skills/lab-ops/scripts/gh_ops.py run RUN_ID` (background) |
-| Cold-start index for a fresh session (open-issue lanes with baton owners, heads per repo, dirty/unpushed worktrees, engine pin) | `python3 scripts/claude_handoff.py` → `docs/claude/state/HANDOFF.md` |
 | PB-03 packet: identity, sha256 check, AF00-AF11 per candidate | `python3 .claude/skills/lab-ops/scripts/pb03_packet.py RUN_ID OUT [--into .]` |
 | Seal an epoch only with the required Owner authorization and seal contract | `python3 .claude/skills/lab-ops/scripts/seal.py RUN_ID [--replace OLD_EPOCH]` on a fresh branch from main |
 | Real-engine rows | `python3 .claude/skills/lab-ops/scripts/real_rows.py build` then `midgame FIX…`, `cardinality CAND`, `pregame CAND`, `af04 CAND PKG` |
@@ -81,7 +83,7 @@ clean files you did not create.
 
 The output of each command decides the next step, so read it all; just don't pull more into context than that decision needs.
 
-- **One screen first.** `gh_ops.py brief` covers open PRs, PB-03 and the newest epoch before any `status` call; a fresh session starts from `docs/claude/state/HANDOFF.md`.
+- **One screen first.** `gh_ops.py brief` covers open PRs, PB-03 and the newest epoch before any `status` call; a fresh session starts with `team.py state`.
 - **Status over dumps.** Prefer `gh_ops.py status` / `threads` / `errors` to the MCP `get_check_runs`, `get_review_comments` and `get_job_logs` calls. Those return 5–15k tokens where one line answers the question. Use MCP for writes: replies, resolves, merges, PRs.
 - **Wait in the background.** Run `gh_ops.py wait` / `run` or long suites with `run_in_background`, then continue other work. Never poll in the foreground and never use bare `sleep`.
 - **Test narrow first, then wide, once.**

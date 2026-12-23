@@ -7,11 +7,15 @@ Claude Code; if the two seem to disagree, `AGENTS.md` governs.
 
 ## Start of a session
 
-- Run `python3 .claude/skills/lab-ops/scripts/gh_ops.py brief`, then read the issue or PR you own.
+- The SessionStart hook prints the shared state; if it is missing, run
+  `python3 .claude/skills/lab-ops/scripts/team.py state`. Then run `gh_ops.py brief` from the same
+  folder and read the issue or PR you own.
 - Studio work: `docs/STUDIO_CHARTA_V2.md` and the decision register
   `docs/OWNER_DECISIONS_STUDIO_20261118.md` (older part `..._20261112.md`). Owner-deck work: Chulane
   only (`docs/OWNER_DECK_FOCUS_CURRENT.md`). Claims and shared files:
-  `docs/STUDIO_AGENT_ONBOARDING.md` and the claim table of #1167.
+  `docs/STUDIO_AGENT_ONBOARDING.md`.
+- Session and project memory is private to one account: anything useful to others goes to GitHub
+  (`AGENTS.md` §11, Sharing); memory keeps at most a pointer to it.
 - When the workstream changes materially, record the handoff on GitHub and start a fresh session
   (`/clear`) instead of growing one giant context.
 

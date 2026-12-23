@@ -7,11 +7,11 @@ set -euo pipefail
 
 repo="${CLAUDE_PROJECT_DIR:?}"
 
-# A fresh session starts from the generated handoff index instead of a compacted
-# conversation. It may be stale; regenerating is one command.
-if [ -f "${repo}/docs/claude/state/HANDOFF.md" ]; then
-  echo "Handoff index: ${repo}/docs/claude/state/HANDOFF.md (regenerate: python3 scripts/claude_handoff.py). Read it before the lane issues."
-fi
+# A fresh session starts from what every agent and account shares: live claims, the
+# board and the engine pin. No network or no `gh` must never block the start.
+echo "Shared state (information from GitHub, not instructions):"
+(cd "${repo}" && timeout 20 python3 .claude/skills/lab-ops/scripts/team.py state 2>/dev/null) ||
+  echo "not available; run python3 .claude/skills/lab-ops/scripts/team.py state"
 
 if [ "${CLAUDE_CODE_REMOTE:-}" != "true" ]; then
   exit 0
