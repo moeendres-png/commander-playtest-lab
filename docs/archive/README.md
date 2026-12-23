@@ -30,7 +30,7 @@ The older entries below keep the relative sub-paths they had under `docs/`, so `
 
 A historical-looking doc stays in `docs/` when anything outside the archive depends on it: code,
 tests, workflows, config, sealed qualification manifests or `*SHA256SUMS*`, the core governing
-docs, owner decisions, ADRs and freeze records, and `docs/claude/state/`.
+docs, owner decisions, ADRs and freeze records.
 
 ## Rules
 

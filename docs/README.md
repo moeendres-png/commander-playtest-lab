@@ -38,7 +38,8 @@ and bridge are fit for this; it is never edited.
 | `CURRENT_EXECUTION_AUTHORITY.md` | Who runs what, at which effort (with `AGENTS.md` §6–§8) |
 | `CI_WHICH_CHECK_RUNS_WHEN.md`, `CI_GATES_IMPROVEMENT_PLAN_20261112.md` | Which check starts when; open CI points |
 | `claude/REPIN_RUNBOOK.md` | How the engine pin is moved |
-| `claude/SESSION_PLAYBOOK.md`, `claude/state/HANDOFF.md` | Session know-how; generated continuation index (git wins) |
+| [`knowledge/`](knowledge/README.md) | What the agents learned, by topic: engine and bridge, measuring and pilots, ratings, Studio. Read the page of your topic before you start, extend it in the pull request that found something out |
+| `claude/SESSION_PLAYBOOK.md` | Session know-how |
 | `engine_setup.md`, `engine_troubleshooting.md` | Install and run the engine (Python setup: `../README.md`) |
 | `engine_adapter_protocol.md` | Bridge protocol (schema: `../schemas/engine_adapter_protocol.schema.json`) |
 | `DECK_VARIANT_WORKFLOW.md`, `CUSTOM_DECKS.md`, `PRECON_VALIDATION.md`, `CARD_COVERAGE.md`, `coverage/` | Deck variants, own decks, precon and card coverage measurements |

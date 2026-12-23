@@ -155,7 +155,7 @@ ENTRY_DOC_GLOBS = (
     "docs/CURRENT_EXECUTION_AUTHORITY.md",
     "docs/CI_WHICH_CHECK_RUNS_WHEN.md",
     "docs/claude/*.md",
-    "docs/claude/state/*.md",
+    "docs/knowledge/*.md",
     "data/*/README.md",
     ".claude/**/*.md",
     ".github/*.md",

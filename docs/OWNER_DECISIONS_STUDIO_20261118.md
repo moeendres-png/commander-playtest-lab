@@ -1130,6 +1130,23 @@ Gate-Definition entfernen oder abschwächen,
 Geheimnisse, Bezahldienste, Sichtbarkeit und Veröffentlichung, weitere Sitze und Preise. Abschnitt 5
 unten und SR33 gelten nur noch in diesem Umfang.
 
+### E24: Alle Agents und Konten teilen alles (2026-12-23, #1167, #2509)
+
+Owner-Wortlaut aus dem Projekt-Thread vom 2026-12-23:
+
+> „Und bau das projekt so um das das in Zukunft immer so gemacht wird und die arbeit zwischen
+> verschiedenen agents und claude Konten bestmöglich läuft und alle maximal effizient arbeiten
+> (können) auch“
+>
+> „Und mach das mit dem zusammenarbeiten so dass ihr euch alles teilt also auch Ideen/geplante
+> Verbesserungen/referenzen/recherche/aufbereite dinge/etc damit ihr immer halt untereinander alles
+> teilt und mach das jetzt!“
+
+**Lesart der ausführenden Sitzung, kein Owner-Wortlaut (Einspruch jederzeit möglich):** Der
+gemeinsame Ort ist GitHub, weil andere Konten Speicher und Dateien eines Projekts nicht sehen. Claims
+stehen als `team`-Block in #1167, Geteiltes auf dem Brett #2509, dauerhaftes Wissen unter
+`docs/knowledge/`. Regel in `AGENTS.md` §11, Ablauf in `docs/STUDIO_AGENT_ONBOARDING.md` §2 und §8.
+
 ## 3. Was aufgehoben, geändert oder neu ist
 
 | Bisher | Jetzt | Quelle |
