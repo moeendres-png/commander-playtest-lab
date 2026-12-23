@@ -42,7 +42,7 @@ and bridge are fit for this; it is never edited.
 | `engine_setup.md`, `engine_troubleshooting.md` | Install and run the engine (Python setup: `../README.md`) |
 | `engine_adapter_protocol.md` | Bridge protocol (schema: `../schemas/engine_adapter_protocol.schema.json`) |
 | `DECK_VARIANT_WORKFLOW.md`, `CUSTOM_DECKS.md`, `PRECON_VALIDATION.md`, `CARD_COVERAGE.md`, `coverage/` | Deck variants, own decks, precon and card coverage measurements |
-| `performance/` | Dated measurements of speed and determinism; each header names pin and commit |
+| `performance/` | Dated measurement reports of speed and determinism; each header names pin and commit. Raw data named there is in the Git history up to `a2b9b345819c461f099e9870997cd1cb42857b5d`, except files a sealed record names |
 | `research/`, `studio/`, `analysis-reports/` | Data-derived reports, source catalogs, and code/analysis reports (including the [large-pod usability review](analysis-reports/large_pod_usability_20261208.md)) behind the Studio's data pipeline |
 | `EVIDENCE_INDEX_REQUIREMENTS.md`, `RETENTION_AND_LIFECYCLE_POLICY.md` | Evidence index schema and retention policy |
 | `architecture/`, `architecture_freeze_20261010/`, `owner_decision_*/`, `engine_strategy_*/` | Architecture direction and the decisions that fixed it (XMage only) |

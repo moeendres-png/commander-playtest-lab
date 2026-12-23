@@ -25,7 +25,7 @@ Missing or unsupported hints retain the previous behavior.
 Both candidate games complete under the native engine with seed 1, the same
 ordered public 100-card decks and the same public card assets as their
 references. Exact inputs and hashes are in the
-[measurement artifact](measurements-2026-11-06/native-optional-cost-summary.json).
+measurement artifact (`measurements-2026-11-06/native-optional-cost-summary.json`, Git-Historie).
 
 | Pod | Decisions before → after | Payment cancellations before → after |
 | --- | --- | --- |
