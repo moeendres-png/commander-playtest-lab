@@ -2,13 +2,13 @@
 
 Alle Zahlen sind `SIMULATED_RESULT`. Die Messregeln stehen in `AGENTS.md` §4.
 
-## Laufzeiten zum Planen (Cloud-Container, 4 Worker, Pin `a1440b80`)
+## Laufzeiten zum Planen (Cloud-Container)
 
-| Lauf | Dauer | Quelle |
-|---|---|---|
-| 36 Referenzspiele | rund 7,5 Minuten | #2485, 2026-12-22 |
-| 120 Duell-Paare (240 Partien) | 35 bis 45 Minuten | #2487, 2026-12-23 |
-| 8 Sitze, 4 Partien | 482 bis 511 s | `docs/analysis-reports/tam-8seat-smoke-2226.md` |
+| Lauf | Worker | Pin | Dauer | Quelle |
+|---|---|---|---|---|
+| 36 Referenzspiele | 4 | `a1440b80` | rund 7,5 Minuten | #2485, 2026-12-22 |
+| 120 Duell-Paare (240 Partien) | 4 | `a1440b80` | 35 bis 45 Minuten | #2487, 2026-12-23 |
+| 8 Sitze, 4 Partien | 1 | `a321e213` | 482 bis 511 s | `docs/analysis-reports/tam-8seat-smoke-2226.md` |
 
 - Gleiche Läufe schwanken um bis zu 50 s je 36 Spiele. Tempogewinne unter etwa 10 % brauchen
   Wiederholungen.
@@ -21,7 +21,7 @@ Alle Zahlen sind `SIMULATED_RESULT`. Die Messregeln stehen in `AGENTS.md` §4.
 - Zwei Pilotstände gehören an denselben Tisch: gleiche Decks, gleicher Seed, jede Partie zweimal mit
   getauschten Sitzen. Läufe, in denen alle Sitze denselben Piloten haben, zeigen Verhalten, aber
   keine Stärke. Das Duell-Werkzeug entsteht in #2487.
-- Die meisten Paare enden gleich (64 von 74 im ersten Entwicklungslauf). Der Umfang muss deshalb
+- Die meisten Paare enden gleich (64 von 74 im Entwicklungslauf zu Paket D). Der Umfang muss deshalb
   groß sein und vor der ersten Bestätigungspartie feststehen. Entwicklungs- und Bestätigungsseeds
   trennen.
 - Bei gepaarten Deck-Vergleichen bringen identische Partien keine Information: 14 von 40 bei einer

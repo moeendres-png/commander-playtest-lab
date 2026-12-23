@@ -1316,7 +1316,7 @@ Roadmap-Phasen 0 bis 5 und der Phasenplan S0 bis S6 sind Verlauf; die
 weitere Reihenfolge der Arbeit folgt der Charta v2 (§3 Nr. 4 und §4, Planung des Co-Leads nach
 `AGENTS.md` §8). Die noch offenen Abnahmen aus Scope und Roadmap stehen in SR7 und SR18 bis SR30.
 
-Claims nach E8 und `AGENTS.md` §11 (Claim-Tabelle in #1167,
+Claims nach E8 und `AGENTS.md` §11 (`team`-Blöcke in #1167,
 Verfall 24 Stunden nach unbeantworteter Rückfrage bei einem Claim ohne gepushten Meilenstein),
 Owner-Entscheide wörtlich mit Quelle (Lesart oben; die Owner-Antworten vom 2026-11-21 stehen in „Entscheide 2026-11-21“ Nr. 5 bis 8), Kreuz-Review der Klasse A und seine befristete
 Ausnahme nach „Entscheide 2026-11-20/21“ Nr. 4; Simulation nach E15 Q1 und SR9 (`SIMULATED_RESULT`). Flächen-Karte und

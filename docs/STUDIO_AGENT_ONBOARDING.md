@@ -27,7 +27,7 @@ die Dateien so anzupassen, dass ein weiterer Agent weiß, wie abgearbeitet wird
 
   ```bash
   python3 .claude/skills/lab-ops/scripts/team.py claim piloten --issues 2487,2483 \
-      --branch claude/mein-branch --surface scripts/pilot_duel.py,src/commander_lab/agents/ \
+      --branch mein-branch --surface scripts/pilot_duel.py,src/commander_lab/agents/ \
       --next "Bestätigung über 200 Paare"
   ```
 
@@ -39,7 +39,7 @@ die Dateien so anzupassen, dass ein weiterer Agent weiß, wie abgearbeitet wird
   claim: piloten
   state: active
   issues: 2487, 2483
-  branch: claude/mein-branch
+  branch: mein-branch
   surface: scripts/pilot_duel.py, src/commander_lab/agents/
   next: Bestätigung über 200 Paare
   ```
@@ -81,7 +81,8 @@ der eigenen Fläche sind nur lesbar. Pfade unter `studio/` meinen `src/commander
 1. Neue Funktion in neuer Datei; in die Kollisionsdatei kommt nur die Einhängung (eine Route, ein
    `<script>`-Eintrag, ein Aufruf, ein Unterbefehl). Muster: `studio/static/deckseries.js` mit dem
    Platzhalter `deck-series-slot` in `app.js`.
-2. Vorher im Claim (`surface`) die Datei und in #1167 den Funktionsbereich nennen. Der frühere Kommentar hat Vorrang; der
+2. Vorher im Claim unter `shared` (nicht `surface`, das lehnt der Zweite ab) die Datei und unter
+   `next` den Funktionsbereich nennen. Der frühere Kommentar hat Vorrang; der
    spätere mergt `main` in seinen Branch.
 3. Nichts umformatieren, verschieben oder umbenennen.
 

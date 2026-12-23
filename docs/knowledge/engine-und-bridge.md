@@ -7,7 +7,7 @@ Der gültige Pin steht in `config/rules_engines.json`, `team.py state` zeigt ihn
 
 - `scripts/bootstrap_engine_linux.sh` scheiterte im Cloud-Container an der Zeile
   „Picked up JAVA_TOOL_OPTIONS“, die Java dort bei `-version` ausgibt. Abhilfe: ein `java`-Wrapper im
-  `PATH`, der diese Zeile filtert. (2026-12-21, #2226)
+  `PATH`, der diese Zeile filtert. (beobachtet am 2026-12-21)
 - Danach in `engine-bridge/`: `mvn -q -DskipTests package`, online. Dauer rund 10 Minuten.
 - Bridge-Tests nicht mit `mvn -o` starten: Ohne surefire im lokalen Bestand bricht Maven vor dem
   ersten Test ab. (2026-12-22, #2485)
