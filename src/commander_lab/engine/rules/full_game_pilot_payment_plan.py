@@ -29,6 +29,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 _TYPES = "wubrgc"
+_TYPE_INDEX = {kind: idx for idx, kind in enumerate(_TYPES)}
 _SYMBOL = re.compile(r"\{([^}]*)\}")
 _POOL_TYPES = {
     "white": "w",
@@ -271,44 +272,165 @@ def _activate(state: _State, ability: Ability, useful: frozenset[str]) -> list[_
     return states
 
 
+def _pip_sort_key(pip: Pip) -> tuple[int, list[str]]:
+    return len(pip), sorted(pip)
+
+
+def _pay_cost_compiled(
+    ab_generic: int,
+    ab_pips: tuple[tuple[int, ...], ...],
+    pool: tuple[int, ...],
+    wanted_mask: int,
+) -> list[tuple[int, ...]]:
+    pools = [pool]
+    for pip_idxs in ab_pips:
+        next_pools: list[tuple[int, ...]] = []
+        for current in pools:
+            for idx in pip_idxs:
+                if current[idx] > 0:
+                    next_pools.append((*current[:idx], current[idx] - 1, *current[idx + 1 :]))
+        if not next_pools:
+            return []
+        pools = next_pools
+    if ab_generic == 0:
+        return pools
+    result: list[tuple[int, ...]] = []
+    for current in pools:
+        left = current
+        for _ in range(ab_generic):
+            best_idx = -1
+            best_key: tuple[int, int, str] | None = None
+            for idx in range(6):
+                avail = left[idx]
+                if avail > 0:
+                    cand = ((wanted_mask >> idx) & 1, -avail, _TYPES[idx])
+                    if best_key is None or cand < best_key:
+                        best_key = cand
+                        best_idx = idx
+            if best_idx < 0:
+                break
+            left = (*left[:best_idx], left[best_idx] - 1, *left[best_idx + 1 :])
+        else:
+            result.append(left)
+    return result
+
+
 def _completes(start: _State, abilities: Sequence[Ability], useful: frozenset[str]) -> bool:
-    seen: dict[_State, bool] = {}
+    source_bits: dict[str, int] = {}
+    for src in start[3]:
+        if src not in source_bits:
+            source_bits[src] = 1 << len(source_bits)
+    for ability in abilities:
+        if ability.source not in source_bits:
+            source_bits[ability.source] = 1 << len(source_bits)
+    start_used = 0
+    for src in start[3]:
+        start_used |= source_bits[src]
+    compiled: list[
+        tuple[
+            int,
+            int,
+            int,
+            tuple[tuple[int, ...], ...],
+            tuple[tuple[int, int, int, int, int, int], ...],
+        ]
+    ] = []
+    for ability in abilities:
+        deltas = tuple(
+            (
+                outcome.count("w"),
+                outcome.count("u"),
+                outcome.count("b"),
+                outcome.count("r"),
+                outcome.count("g"),
+                outcome.count("c"),
+            )
+            for outcome in _produced(ability, useful)
+        )
+        ab_pips = tuple(tuple(_TYPE_INDEX[k] for k in sorted(pip)) for pip in ability.pips)
+        compiled.append(
+            (source_bits[ability.source], len(ability.slots), ability.generic, ab_pips, deltas)
+        )
+
+    start_pips = tuple(sorted(start[1], key=_pip_sort_key))
+    seen: dict[tuple[int, tuple[Pip, ...], tuple[int, ...], int], bool] = {}
     nodes = 0
 
-    def key(state: _State) -> _State:
-        generic, pips, pool, used = state
-        return generic, tuple(sorted(pips, key=sorted)), pool, used
-
-    def solve(state: _State) -> bool:
+    def solve(
+        generic: int,
+        pips: tuple[Pip, ...],
+        pool: tuple[int, ...],
+        used_mask: int,
+    ) -> bool:
         nonlocal nodes
-        generic, pips, pool, used = state
         if generic == 0 and not pips:
             return True
-        cached = seen.get(key(state))
+        state_key = (generic, pips, pool, used_mask)
+        cached = seen.get(state_key)
         if cached is not None:
             return cached
         nodes += 1
         if nodes > _NODE_CAP:
             raise _Capped
         owed = generic + len(pips)
-        supply = sum(pool) + sum(len(a.slots) for a in abilities if a.source not in used)
+        supply = pool[0] + pool[1] + pool[2] + pool[3] + pool[4] + pool[5]
+        for src_bit, slot_count, _ab_gen, _ab_pips, _deltas in compiled:
+            if not (used_mask & src_bit):
+                supply += slot_count
         outcome = False
         if supply >= owed:
-            for kind in _TYPES:
-                if pool[_TYPES.index(kind)] > 0:
-                    paid = _spend(generic, pips, kind)
-                    if paid is not None and solve((paid[0], paid[1], _take(pool, kind), used)):
-                        outcome = True
+            for idx in range(6):
+                avail = pool[idx]
+                if avail <= 0:
+                    continue
+                kind = _TYPES[idx]
+                next_pips: tuple[Pip, ...] | None = None
+                for pip_i, pip in enumerate(pips):
+                    if kind in pip:
+                        next_pips = pips[:pip_i] + pips[pip_i + 1 :]
                         break
+                if next_pips is not None:
+                    next_generic = generic
+                elif generic > 0:
+                    next_generic = generic - 1
+                    next_pips = pips
+                else:
+                    continue
+                next_pool = (*pool[:idx], avail - 1, *pool[idx + 1 :])
+                if solve(next_generic, next_pips, next_pool, used_mask):
+                    outcome = True
+                    break
             if not outcome:
-                for ability in abilities:
-                    if any(solve(after) for after in _activate(state, ability, useful)):
-                        outcome = True
+                wanted_mask = 0
+                for pip in pips:
+                    for ch in pip:
+                        wanted_mask |= 1 << _TYPE_INDEX[ch]
+                for src_bit, _slots, ab_gen, ab_pips, deltas in compiled:
+                    if used_mask & src_bit:
+                        continue
+                    paid_pools = _pay_cost_compiled(ab_gen, ab_pips, pool, wanted_mask)
+                    if not paid_pools:
+                        continue
+                    next_used = used_mask | src_bit
+                    for paid in paid_pools:
+                        p0, p1, p2, p3, p4, p5 = paid
+                        for d0, d1, d2, d3, d4, d5 in deltas:
+                            if solve(
+                                generic,
+                                pips,
+                                (p0 + d0, p1 + d1, p2 + d2, p3 + d3, p4 + d4, p5 + d5),
+                                next_used,
+                            ):
+                                outcome = True
+                                break
+                        if outcome:
+                            break
+                    if outcome:
                         break
-        seen[key(state)] = outcome
+        seen[state_key] = outcome
         return outcome
 
-    return solve(start)
+    return solve(start[0], start_pips, start[2], start_used)
 
 
 @dataclass(frozen=True)
