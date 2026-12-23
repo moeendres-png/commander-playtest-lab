@@ -170,3 +170,41 @@ def test_an_assertion_after_the_loop_fails_on_an_empty_collection_too() -> None:
         """
     )
     assert found == {}, "the test has an assertion outside the loop that an empty input fails"
+
+
+def test_assert_call_fast_paths_and_fallback_shapes() -> None:
+    found = _groups(
+        """
+        def test_bare_raises():
+            raises(ValueError)
+
+        def test_attr_raises():
+            pytest.raises(ValueError)
+
+        def test_method_assert_equal(self):
+            self.assertEqual(1, 1)
+
+        def test_subscript_raises():
+            get_checker()[0].raises(ValueError)
+
+        def test_call_result_not_an_assert():
+            make_checker()()
+        """
+    )
+    assert found == {"test_call_result_not_an_assert": "no_assertion"}
+
+
+def test_unguarded_loop_with_helper_is_not_flagged_but_without_is() -> None:
+    found = _groups(
+        """
+        def test_loop_with_helper(data):
+            for row in data:
+                assert row == 1
+                assert_valid(row)
+
+        def test_loop_without_helper(data):
+            for row in data:
+                assert row == 1
+        """
+    )
+    assert found == {"test_loop_without_helper": "unguarded_loop"}
