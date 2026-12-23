@@ -154,7 +154,8 @@ def _engine_spelling(path: str) -> dict[str, CardFacts]:
     spelled: dict[str, CardFacts] = {}
     for key, facts in _catalog(path).items():
         if not key.isascii():
-            decomposed = unicodedata.normalize("NFKD", key)
+            # XMage leaves the colon letter of Ratonhnhak\u00e9\ua789ton out.
+            decomposed = unicodedata.normalize("NFKD", key).replace("\ua789", "")
             folded = "".join(c for c in decomposed if not unicodedata.combining(c))
             existing = spelled.get(folded)
             if existing is not None and existing != facts:

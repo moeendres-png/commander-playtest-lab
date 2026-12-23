@@ -5206,11 +5206,9 @@
       "oracle_name": "Silence",
       "mana_value": 1.0,
       "roles": [
-        "counter",
         "protection"
       ],
       "role_strengths": {
-        "counter": 1.0,
         "protection": 1.0
       },
       "mechanic_tags": [

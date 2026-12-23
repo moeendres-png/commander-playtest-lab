@@ -284,7 +284,8 @@ class ExternalPilotDecisionPolicy(_PriorityDecisions):
                         ),
                         minimum=min_selections,
                     ),
-                    min_selections,
+                    # A Crew or Saddle that stops short of its power fails the activation.
+                    min_selections if crew_options is None else max(1, min_selections),
                     max_selections,
                     rng,
                 )
