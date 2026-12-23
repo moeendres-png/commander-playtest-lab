@@ -1958,6 +1958,12 @@ The "Simulation" tab groups the stored runs (`SIMULATED_RESULT`) by pod, opponen
 Runs without a stored opponent set are a row of their own. The page computes the table (`app.js`) from
 the run list. Like all simulation outputs, it never enters the tier list or the strength index.
 
+### Taking a decision back
+
+An adopted or rejected experiment shows „Entscheidung zurücknehmen …“. After an adoption `main` returns
+to the revision before it. The button is locked once `main` has moved on, and the confirmation is
+locked while an unsaved draft lies on `main`.
+
 ### Quick-filter preset chips & saved filter views (#1404)
 
 Both the Deckbuilder pool (`index.html`, `app.js`, `#quick-filter-presets`) and the Tierliste

@@ -571,3 +571,24 @@ def test_the_pod_table_names_runs_of_different_pilot_pin_or_jar() -> None:
         Path(__file__).resolve().parents[2] / "src/commander_lab/studio/static/app.js"
     ).read_text(encoding="utf-8")
     assert "const mix = runsProvenanceMix(agg.runList);" in app
+
+
+def test_the_pod_table_keeps_different_tables_and_unknown_opponents_apart() -> None:
+    """#1688: one pod name, but another opponent set, table size or no stored set is another row."""
+    from tests.unit.test_studio_static_guards import _interim_js
+
+    run = {"pod": "precon", "opponent_set_hash": "a", "table_size": 4}
+    others = [
+        {**run, "opponent_set_hash": "b"},
+        {**run, "opponent_set_hash": None},
+        {**run, "table_size": 3},
+        {**run, "pod": "cedh"},
+    ]
+    calls = ", ".join(f"podRowKey({json.dumps(row)})" for row in [run, dict(run), *others])
+    keys = _interim_js(f"[{calls}]")
+    assert isinstance(keys, list)
+    assert keys[0] == keys[1] and len(set(keys)) == 1 + len(others)
+    app = (
+        Path(__file__).resolve().parents[2] / "src/commander_lab/studio/static/app.js"
+    ).read_text(encoding="utf-8")
+    assert "const pKey = podRowKey(run);" in app

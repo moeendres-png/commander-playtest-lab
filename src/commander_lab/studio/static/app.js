@@ -2571,6 +2571,11 @@ function podWinFigure(runs) {
   if (!allKnown && knownDraws > 0) drawsHidden = true;
   return { wins, base: allKnown ? decided : completed, baseKind, drawsHidden };
 }
+// The row a run belongs to: one per pod, opponent set and table size (#1688). Two tables under one
+// pod name are two rows, and a run without a stored opponent set never joins a known one.
+function podRowKey(run) {
+  return JSON.stringify([String(run.pod || "unbekannt"), run.opponent_set_hash || null, run.table_size ?? null]);
+}
 // Which of pilot, engine pin and bridge JAR differ between the runs of one row. A run that did not
 // store a field differs from one that did: a mixed row is named, never silently one figure.
 function runsProvenanceMix(runs) {
@@ -3188,9 +3193,8 @@ function renderBatchSimulations(body) {
   }
   const byPod = new Map();
   for (const run of state.simulations) {
-    // one row per pod, opponent set and table size (#1688): two tables under one pod name are two rows
     const pod = String(run.pod || "unbekannt");
-    const pKey = JSON.stringify([pod, run.opponent_set_hash || null, run.table_size ?? null]);
+    const pKey = podRowKey(run);
     const table = run.opponent_set_hash ? `${(run.opponent_ids || []).join(", ")} · ${run.table_size ?? "?"} Sitze` : null;
     if (!byPod.has(pKey)) byPod.set(pKey, { pod, table, known: Boolean(run.opponent_set_hash), runs: 0, planned: 0, completed: 0, runList: [], roundsNum: 0, roundsDen: 0, allSealed: true, states: new Set(), drawsHidden: false });
     const agg = byPod.get(pKey);
@@ -5550,7 +5554,7 @@ async function showHistory() {
 // taking one back, moves main on the server; a clean editor on main loads it, a draft is kept
 // and named as outdated.
 async function afterExperimentDecision(decision) {
-  const done = { adopted: "Variant adopted: main now shows that revision.", "adoption-undone": "Übernahme zurückgenommen: main zeigt wieder den vorherigen Stand." }[decision];
+  const done = { adopted: "Variante übernommen: main zeigt jetzt diesen Stand.", "adoption-undone": "Übernahme zurückgenommen: main zeigt wieder den vorherigen Stand." }[decision];
   if (!done) { await showHistory(); return; }
   await loadDecks(); // while the dialog is open: a failure is shown there
   closeModal();

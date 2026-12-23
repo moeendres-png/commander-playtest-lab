@@ -3130,6 +3130,12 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
   set({ dirty: false });
   await afterExperimentDecision("adopted");
   out.afterClean = [state.baseStale, branchLoads];
+  out.afterUndo = [];
+  for (const dirty of [true, false]) {
+    resetAll(); set({ branch: "main", dirty });
+    await afterExperimentDecision("adoption-undone");
+    out.afterUndo.push([state.baseStale, branchLoads, closed]);
+  }
   decksFail = true; closed = 0; let thrown = null;
   try { await afterExperimentDecision("adopted"); } catch (e) { thrown = e.detail; }
   out.afterFail = [closed, thrown]; decksFail = false;
@@ -3461,6 +3467,8 @@ def test_saving_sends_expected_parent_and_never_overwrites_a_moved_branch() -> N
     assert r["nameRace"] == [1, False, True, "main"]
     assert r["load"] == [True, "deck@b"] and r["afterLoad"] == [0, True]
     assert r["loadOk"] == [False, "deck@v"]
+    assert r["afterUndo"][0] == r["afterDirty"]  # taking an adoption back reloads the same way
+    assert r["afterUndo"][1][1:] == [1, 1]
     assert r["afterDirty"] == [True, 0, 1] and r["afterClean"] == [False, 1]
     assert r["afterFail"] == [0, "Speicher belegt, bitte erneut versuchen."]
     assert r["afterReject"] == 1
