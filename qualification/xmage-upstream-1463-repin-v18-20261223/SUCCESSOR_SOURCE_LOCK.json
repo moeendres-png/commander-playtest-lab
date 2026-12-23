@@ -1180,7 +1180,7 @@
       "org.mage:mage-sets:1.4.63": "sha256 73bc0930818d7598bab3a248b722b968d2d2057f78f0e1eedd5140ac0e4b1c4b"
     },
     "bridge_suite": {
-      "command": "XMage Full Game Conformance pull_request run on the repin branch head 31c20c818537de464eaef91e8d4718207d9448b2 (XMAGE_COMMIT=3010ad6d28bd0449e2c07eac9e53bec8a77dbf9f, checked in the job): engine-bridge mvn verify against XMage built from exact 3010ad6d28",
+      "command": "XMage Full Game Conformance pull_request run on the repin branch head 31c20c818537de464eaef91e8d4718207d9448b2 (XMAGE_COMMIT=3010ad6d28bd0449e2c07eac9e53bec8a77dbf9f, checked in the job): engine-bridge mvn verify against XMage 3010ad6d28, restored from the cache keyed by the exact commit",
       "failures": 0,
       "errors": 0,
       "skipped": 1,

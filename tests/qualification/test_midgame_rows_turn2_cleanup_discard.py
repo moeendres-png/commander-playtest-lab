@@ -1548,3 +1548,14 @@ def test_red_control_a_delve_choice_that_ends_with_cards_owed_fails_closed() -> 
     assert answers[-1] == "gy-0"
     assert not execution.verified
     assert "delve was activated but the engine asked priority" in execution.detail
+
+
+@pytest.mark.parametrize(("zone", "continues"), [("hand", True), (None, False)])
+def test_an_ordered_choice_continues_on_a_discard_asked_as_target(
+    zone: str | None, continues: bool
+) -> None:
+    offer = _card_offer("Mountain", "n-mtn-a", "opt-a")
+    offer["metadata"]["xmage_option_metadata"]["zone"] = zone
+    asked = {**_discard_frame(), "decision_class": "target", "context": {"outcome": "discard"}}
+    client = _SequencedClient([(asked, _legal("actor-0", [offer]), TURN2_MAIN)])
+    assert mr._next_frame_continues(client, "choose_object", "P1") is continues
