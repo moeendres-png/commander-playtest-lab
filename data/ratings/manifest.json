@@ -141,6 +141,13 @@
     1.2
    ]
   },
+  "tam/20261223-b028.jsonl": {
+   "lines": 393,
+   "sha256": "557fcc62de5e848560c2013052de2c40e4ead857ad5fab018e60baec811a9b26",
+   "control_offset": [
+    1.9
+   ]
+  },
   "tam/20261223-b029.jsonl": {
    "lines": 394,
    "sha256": "f0d214098ceb5f9297601b7f8a8b94b7a45dad0b31375d6dbd94e5391d6fd557",
@@ -188,6 +195,14 @@
    "sha256": "180faa18100bbd1c5f9142300aed03380ac6e54a14ebe4ce348d925dd6a6020d",
    "control_offset": [
     1.2
+   ]
+  },
+  "tam/20261223-laender-planeswalker.jsonl": {
+   "lines": 886,
+   "sha256": "e99c014debe032144c2eee22ba274271225a131af2449f832e98dac7c954ce96",
+   "control_offset": [
+    4.6,
+    -0.4
    ]
   }
  }
