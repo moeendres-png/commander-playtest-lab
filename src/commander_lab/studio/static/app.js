@@ -2547,7 +2547,7 @@ function runHasHiddenDraws(run) {
   if (!(n > 0)) return false;
   return Math.abs(Number(run.win_rate) - Number(run.wins_fractional) / n) > 0.005 / n + 0.0001;
 }
-// The pod matrix figure of a group of runs (the same rule as the server's pod matrix): wins over
+// The pod matrix figure of a group of runs (#1856): wins over
 // the games with a winner only when every run stored both draw numbers, otherwise over all
 // finished games for every run (never a mix); "baseKind" says which one it is.
 function podWinFigure(runs) {
@@ -2570,6 +2570,13 @@ function podWinFigure(runs) {
   // a stored draw inside an all-finished-games base counts like a loss: flag it like a hidden one
   if (!allKnown && knownDraws > 0) drawsHidden = true;
   return { wins, base: allKnown ? decided : completed, baseKind, drawsHidden };
+}
+// Which of pilot, engine pin and bridge JAR differ between the runs of one row. A run that did not
+// store a field differs from one that did: a mixed row is named, never silently one figure.
+function runsProvenanceMix(runs) {
+  return [["pilot_fingerprint", "Pilot"], ["engine_pin", "Engine-Pin"], ["bridge_jar_sha256", "Bridge-JAR"]]
+    .filter(([field]) => new Set(runs.map((run) => run[field] || null)).size > 1)
+    .map(([, label]) => label);
 }
 // The base next to a rate, only where it differs from the games column: "(5/10 entschiedene,
 // 2 Unentschieden)" for a run or pod with stored draws, "(5/12 abgeschlossene)" for a pod whose
@@ -3203,8 +3210,10 @@ function renderBatchSimulations(body) {
     const wr = fig.base > 0 ? `${StudioUI.num((100 * fig.wins) / fig.base, 1)} %${agg.drawsHidden ? " *" : ""}${podWinBaseText(fig, agg.completed)}` : "unbekannt";
     const mr = agg.roundsDen > 0 ? StudioUI.numFlex(agg.roundsNum / agg.roundsDen, 1) : "unbekannt";
     const ep = agg.allSealed ? "versiegelt" : (agg.states.has("BRIDGE_AHEAD_OF_QUALIFICATION") ? "Engine-Stand noch nicht qualifiziert" : [...agg.states].join(", "));
+    const mix = runsProvenanceMix(agg.runList);
     return h("tr", {},
-      h("td", {}, h("b", {}, agg.pod), " · ", agg.known ? agg.table : unknownOpponentsCaveat(agg.runs)),
+      h("td", {}, h("b", {}, agg.pod), " · ", agg.known ? agg.table : unknownOpponentsCaveat(agg.runs),
+        mix.length ? h("div", { class: "pill warn" }, `Gemischte Herkunft: ${mix.join(", ")} nicht in allen Läufen gleich`) : null),
       h("td", { class: "num" }, StudioUI.num(agg.runs, 0)),
       h("td", { class: "num" }, `${StudioUI.num(agg.completed, 0)} / ${StudioUI.num(agg.planned, 0)}`),
       h("td", { class: "num" }, StudioUI.numFlex(agg.wins, 1)),
@@ -5537,16 +5546,18 @@ async function showHistory() {
     });
   }
 }
-// B2b (#1658): after an explicit decision the view reads everything again. An adoption moves
-// main on the server; a clean editor on main loads it, a draft is kept and named as outdated.
+// B2b (#1658): after an explicit decision the view reads everything again. An adoption, or
+// taking one back, moves main on the server; a clean editor on main loads it, a draft is kept
+// and named as outdated.
 async function afterExperimentDecision(decision) {
-  if (decision !== "adopted") { await showHistory(); return; }
+  const done = { adopted: "Variant adopted: main now shows that revision.", "adoption-undone": "Übernahme zurückgenommen: main zeigt wieder den vorherigen Stand." }[decision];
+  if (!done) { await showHistory(); return; }
   await loadDecks(); // while the dialog is open: a failure is shown there
   closeModal();
-  if (state.branch !== "main") { toast("Variant adopted: main now shows that revision."); return; }
+  if (state.branch !== "main") { toast(done); return; }
   if (state.dirty) { state.baseStale = true; renderSaveState(); return; }
   await loadBranch();
-  toast("Variant adopted: main now shows that revision.");
+  toast(done);
 }
 async function openSeriesFromHistory(seriesId) {
   state.activePaired = await api(`/api/simulations/paired/${encodeURIComponent(seriesId)}`);

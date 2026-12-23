@@ -374,22 +374,78 @@ function experimentConsequences(decision, detail, labels) {
 // Adopting moves main: an unsaved draft on main (this tab or stored on the server) would later
 // put the old base back. While one exists, or the server will refuse anyway, "Ja, übernehmen"
 // stays disabled and the panel says why.
-async function experimentCheckDraft(detail, deps, lines, done) {
+async function experimentCheckDraft(detail, deps, lines, done, action = "Übernehmen") {
   const h = deps.h;
   const reasons = [];
-  if (experimentAdoptRefused(detail)) reasons.push("Übernehmen ist gesperrt, solange main nicht auf der Basis steht.");
+  if (action === "Übernehmen" && experimentAdoptRefused(detail)) reasons.push("Übernehmen ist gesperrt, solange main nicht auf der Basis steht.");
   let open = Boolean(deps.localMainDraft && deps.localMainDraft());
   if (!open) {
     try {
       const found = await deps.api(`/api/decks/${encodeURIComponent(detail.deck_id)}/branches/main/draft`);
       open = Boolean(found && found.draft);
     } catch (error) {
-      reasons.push(`Entwurf auf main nicht prüfbar (${StudioUI.germanError(error)}): Übernehmen bleibt gesperrt.`);
+      reasons.push(`Entwurf auf main nicht prüfbar (${StudioUI.germanError(error)}): ${action} bleibt gesperrt.`);
     }
   }
   if (open) reasons.push("Es gibt einen ungespeicherten Entwurf auf main; erst speichern oder verwerfen.");
   for (const reason of reasons) lines.append(h("li", { class: "bad" }, reason));
   done(reasons.length === 0);
+}
+
+// Take a decision back (#2486): the server restores main only while it still is the variant.
+function experimentUndo(h, detail, deps) {
+  const adopted = detail.experiment.decision === "adopted";
+  const variant = (detail.arms || []).find((arm) => arm.role === "variant");
+  const moved = adopted && (!variant || detail.current_main_revision_id !== variant.revision_id);
+  const box = h("div", {});
+  const showButton = () => {
+    const items = [h("div", { class: "actions" }, h("button", { type: "button", disabled: moved, onclick: () => panel() }, "Entscheidung zurücknehmen …"))];
+    if (moved) items.push(h("p", { class: "muted" }, "Zurücknehmen gesperrt: main steht nicht mehr auf der übernommenen Variante."));
+    box.replaceChildren(...items);
+  };
+  function panel() {
+    const status = h("p", { class: "muted", role: "status" });
+    const lines = h("ul", {}, [
+      adopted ? "main zeigt danach wieder auf den Stand vor der Übernahme." : "main und die Deck-Dateien bleiben unverändert.",
+      "Das Experiment ist wieder offen; Plan, Serie und Befund bleiben gespeichert.",
+    ].map((line) => h("li", {}, line)));
+    let sending = false;
+    let blocked = adopted; // until the draft check below has answered
+    const cancel = h("button", { type: "button", onclick: () => { if (!sending) showButton(); } }, "Abbrechen");
+    const yesUndo = h("button", {
+      type: "button",
+      disabled: blocked,
+      onclick: async () => {
+        if (sending || blocked) return;
+        sending = true;
+        yesUndo.disabled = true;
+        cancel.disabled = true;
+        try {
+          await deps.api(`/api/experiments/${encodeURIComponent(detail.experiment_id)}/undo`, "POST");
+        } catch (error) {
+          sending = false;
+          yesUndo.disabled = false;
+          cancel.disabled = false;
+          status.replaceChildren(StudioUI.germanError(error));
+          return;
+        }
+        try {
+          await deps.onDecided(adopted ? "adoption-undone" : "undone");
+        } catch (error) {
+          status.replaceChildren(`Entscheidung zurückgenommen, Ansicht nicht neu geladen: ${StudioUI.germanError(error)}`);
+        }
+      },
+    }, "Ja, zurücknehmen");
+    box.replaceChildren(h("div", { class: "note", role: "group", "aria-label": "Zurücknehmen bestätigen" },
+      h("b", {}, "Entscheidung zurücknehmen?"),
+      lines,
+      h("div", { class: "actions" }, yesUndo, cancel),
+      status));
+    if (!adopted) return null;
+    return experimentCheckDraft(detail, deps, lines, (ok) => { blocked = !ok; yesUndo.disabled = !ok; }, "Zurücknehmen");
+  }
+  showButton();
+  return box;
 }
 
 function experimentDecision(h, detail, labels, deps) {
@@ -402,7 +458,8 @@ function experimentDecision(h, detail, labels, deps) {
   if (exp.decision !== "open") {
     return h("div", {}, h("h4", {}, "Entscheidung"),
       h("p", {}, `${exp.decision_text} am ${experimentDate(exp.decision_at)}`),
-      exp.decision_note ? h("p", { class: "muted" }, `Notiz: ${exp.decision_note}`) : null);
+      exp.decision_note ? h("p", { class: "muted" }, `Notiz: ${exp.decision_note}`) : null,
+      ["adopted", "rejected"].includes(exp.decision) ? experimentUndo(h, detail, deps) : null);
   }
   const canWithdraw = detail.withdrawable === true;
   const withdrawReasons = Array.isArray(detail.withdraw_blocked_reasons) ? detail.withdraw_blocked_reasons : [];
