@@ -282,3 +282,28 @@ def test_evasion_is_bought_before_attackers_are_declared() -> None:
     for state in (_state("declare_blockers"), _state("precombat_main", own_turn=False)):
         reason = ability_withhold_reason(wings, state)
         assert reason == "attack_bonus_outside_the_own_attack"
+
+
+@pytest.mark.parametrize(("life", "withheld"), [(3, False), (2, True)])
+def test_a_keyword_paid_with_life_never_kills_the_seat(life: int, withheld: bool) -> None:
+    cycling = _ability(
+        "Cycling&mdash;Pay 2 life. <i>(Pay 2 life, Discard this card: Draw a card.)</i>"
+    )
+    state = _state("precombat_main", life=life)
+    assert (ability_withhold_reason(cycling, state) is not None) is withheld
+
+
+@pytest.mark.parametrize(("fodder", "withheld"), [("a Desert", False), ("a creature", True)])
+def test_a_sorcery_speed_bonus_may_cost_a_land_but_no_creature(fodder: str, withheld: bool) -> None:
+    pump = _ability(
+        f"{{2}}, {{T}}, Sacrifice {fodder}: Creatures you control get +1/+1 until end of turn. "
+        "Activate only as a sorcery."
+    )
+    state = _state("precombat_main")
+    assert (ability_withhold_reason(pump, state) is not None) is withheld
+
+
+def test_life_for_a_creature_stays_a_bad_trade_with_a_restriction_behind_it() -> None:
+    altar = _ability("{T}, Sacrifice a creature: You gain 1 life. Activate only once each turn.")
+    reason = ability_withhold_reason(altar, _state("precombat_main"))
+    assert reason == "sacrifices_a_creature_for_life"

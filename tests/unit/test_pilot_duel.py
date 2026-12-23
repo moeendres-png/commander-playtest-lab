@@ -65,9 +65,9 @@ def test_the_share_counts_the_seats_of_the_new_pilot(
     assert (result["new_share"], result["verdict"]) == (share, verdict)
 
 
-@pytest.mark.parametrize(("won", "verdict"), [(4, "UNDECIDED"), (6, "NEW_STRONGER")])
+@pytest.mark.parametrize(("won", "verdict"), [(5, "UNDECIDED"), (6, "NEW_STRONGER")])
 def test_a_handful_of_won_pairs_is_no_proof(won: int, verdict: str) -> None:
-    # The bootstrap interval of 4 won, 0 lost and 36 equal pairs already lies above one half.
+    # The bootstrap interval of 5 won, 0 lost and 35 equal pairs already lies above one half.
     games = [row for seed in range(won) for row in _pair(seed, [1], [2])]
     games += [row for seed in range(won, 40) for row in _pair(seed, [1], [1])]
     result = duel.summary([{"games": games}])
@@ -151,7 +151,13 @@ def test_the_deck_plan_of_studio_games_reaches_the_seats_only_when_asked_for() -
         assert plan["key_cards"]
 
 
-def test_the_deck_plan_setting_names_the_versions_that_get_it() -> None:
+@pytest.mark.parametrize(
+    ("setting", "expected"),
+    [("none", [False, False]), ("new", [False, True]), ("both", [True, True])],
+)
+def test_the_deck_plan_setting_names_the_versions_that_get_it(
+    setting: str, expected: list[bool]
+) -> None:
     asked: dict[str, dict[str, object]] = {}
 
     class _Process:
@@ -164,18 +170,13 @@ def test_the_deck_plan_setting_names_the_versions_that_get_it() -> None:
 
     runner = duel._DuelRunner(("unused",), {arm: _Process(arm) for arm in duel.ARMS})
     runner._validated_policy = lambda *_: None  # type: ignore[method-assign]
-    for setting, expected in {
-        "none": [False, False],
-        "new": [False, True],
-        "both": [True, True],
-    }.items():
-        scenario = object()
-        runner.games[id(scenario)] = {
-            "decks": ["a", "b"],
-            "seed": 1,
-            "new_seats": [1],
-            "record": None,
-            "deck_plan": duel.DECK_PLAN_ARMS[setting],
-        }
-        runner.decision_policy(scenario, None, None)
-        assert [asked[arm]["deck_plan"] for arm in duel.ARMS] == expected
+    scenario = object()
+    runner.games[id(scenario)] = {
+        "decks": ["a", "b"],
+        "seed": 1,
+        "new_seats": [1],
+        "record": None,
+        "deck_plan": duel.DECK_PLAN_ARMS[setting],
+    }
+    runner.decision_policy(scenario, None, None)
+    assert [asked[arm]["deck_plan"] for arm in duel.ARMS] == expected

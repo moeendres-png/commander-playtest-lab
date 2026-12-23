@@ -72,13 +72,18 @@ _MANA_ONLY = re.compile(r"(?:\{[^}]+\}|[ ,])+")
 _LIFE_FLOOR = 10
 
 
+def _plain(label: str) -> str:
+    """The ability text of a label in lower case, without markup and reminder text."""
+    text = html.unescape(_TAG.sub("", label.split(" — ", 1)[-1])).casefold()
+    return _REMINDER.sub("", text)
+
+
 def split_ability(label: str) -> tuple[str, str] | None:
     """(cost, effect) of an activated ability's label in lower case, ``None`` for a keyword.
 
     Reminder text is left out: "Crew 3 (Tap …: this Vehicle becomes …)" is a keyword.
     """
-    text = html.unescape(_TAG.sub("", label.split(" — ", 1)[-1])).casefold()
-    text = _REMINDER.sub("", text)
+    text = _plain(label)
     cost, colon, effect = text.partition(": ")
     if not colon:
         return None
@@ -118,7 +123,10 @@ def _bonus_reason(
         # It cannot wait for blocks, so the main phase before the own attack is its moment.
         if not own_turn or step not in {"precombat_main", "begin_combat"}:
             return "attack_bonus_outside_the_own_attack"
-        return "sacrifice_for_a_bonus" if "sacrifice" in cost else None
+        # A land or a token of no other use may pay for the attack, a creature may not.
+        sacrificed = _SACRIFICE.search(cost)
+        eats_creature = sacrificed is not None and "creature" in sacrificed.group(1)
+        return "sacrifice_for_a_bonus" if eats_creature else None
     if _PROTECTS.search(effect):
         if answers:
             return None
@@ -200,8 +208,14 @@ def ability_withhold_reason(
     parts = split_ability(label)
     actor_id = str(state.get("actor_id") or "")
     actor = next((p for p in players(state) if str(p.get("player_id")) == actor_id), None)
-    if parts is None or actor is None:
+    if actor is None:
         return None
+    if parts is None:
+        # A keyword such as "Cycling—Pay 2 life": judged elsewhere, but it must not kill the seat.
+        paid = _PAY_LIFE.search(_plain(label))
+        life = actor.get("life")
+        deadly = paid is not None and isinstance(life, int) and life <= int(paid.group(1))
+        return "pays_life_it_needs" if deadly else None
     cost, effect = parts
     result = _RESTRICTION.sub("", effect)
     meta_raw = option.get("metadata")
