@@ -247,6 +247,22 @@
     -0.4
    ]
   },
+  "tam/20261223-zweitlesung-a.jsonl": {
+   "lines": 594,
+   "sha256": "8ef779f134122f7516e306c0525014b115e42928198f0fc0d5fe1caa0c10073e",
+   "control_offset": [
+    4.2
+   ],
+   "readings": 2
+  },
+  "tam/20261223-zweitlesung-b.jsonl": {
+   "lines": 325,
+   "sha256": "d68d88497f9da9af473f056686fdda4dcd4a830020397bdb0d2885df1291c046",
+   "control_offset": [
+    0.4
+   ],
+   "readings": 2
+  },
   "tam/aussortiert.jsonl": {
    "lines": 20909,
    "sha256": "28b89c7a24016b963c92aa117bf82493662d33c135c6d0240b368be53740be68"
