@@ -2432,10 +2432,8 @@ def test_paired_job_publishes_terminal_status_only_after_close_unlock_and_persis
         store.close()
 
 
-def test_paired_job_still_reaches_terminal_status_when_final_persist_fails(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Even if the final atomic disk write raises OSError, in-memory status must not stay running."""
+def _failing_job(tmp_path: Path) -> paired_series.PairedSeriesJob:
+    """A two-pair series whose every game raises."""
     from commander_lab.models import RulesDeckInput
 
     base_deck = RulesDeckInput(
@@ -2466,16 +2464,7 @@ def test_paired_job_still_reaches_terminal_status_when_final_persist_fails(
     def _fail_play(_arm: str, _seed: int, _seat: int) -> paired_comparison.PlayedGame:
         raise RuntimeError("play failure")
 
-    orig_write = paired_series._write_json_atomic
-
-    def _failing_final_write(path: Path, payload: dict[str, object]) -> None:
-        if path.name.endswith(".paired.json") and payload.get("status") == "failed":
-            raise OSError("simulated disk full")
-        orig_write(path, payload)
-
-    monkeypatch.setattr(paired_series, "_write_json_atomic", _failing_final_write)
-
-    job = paired_series.PairedSeriesJob(
+    return paired_series.PairedSeriesJob(
         series_id="paired-999999-1-ioerr",
         data_folder=tmp_path,
         base_ref="rev-base",
@@ -2494,11 +2483,50 @@ def test_paired_job_still_reaches_terminal_status_when_final_persist_fails(
         games_per_jvm=1,
         play_override=_fail_play,
     )
+
+
+def test_paired_job_still_reaches_terminal_status_when_final_persist_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Even if the final atomic disk write raises OSError, in-memory status must not stay running."""
+    orig_write = paired_series._write_json_atomic
+
+    def _failing_final_write(path: Path, payload: dict[str, object]) -> None:
+        if path.name.endswith(".paired.json") and payload.get("status") == "failed":
+            raise OSError("simulated disk full")
+        orig_write(path, payload)
+
+    monkeypatch.setattr(paired_series, "_write_json_atomic", _failing_final_write)
+
+    job = _failing_job(tmp_path)
     with pytest.raises(OSError, match="simulated disk full"):
         job.run()
     assert job.status == "failed"
     assert job.error == "play failure"
     assert job.ended_at is not None
+    assert not job.lock_file().exists()
+
+
+@pytest.mark.parametrize("broken", ["lock", "player"])
+def test_a_series_that_fails_before_its_first_game_does_not_stay_running(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, broken: str
+) -> None:
+    """#2492: status, error text and lock used to stay as if the series ran for ever."""
+
+    def _refuse(*_args: object, **_kwargs: object) -> None:
+        raise ValueError("kein Start")
+
+    job = _failing_job(tmp_path)
+    if broken == "lock":
+        monkeypatch.setattr(job, "_write_lock", _refuse)
+    else:
+        monkeypatch.setattr(paired_comparison, "parallel_window_player", _refuse)
+    with pytest.raises(ValueError, match="kein Start"):
+        job.run()
+    stored = json.loads(job.series_file().read_text("utf-8"))
+    for shown in (job.to_dict(live=False), stored):
+        assert (shown["status"], shown["error"]) == ("failed", "kein Start")
+        assert shown["ended_at"] is not None
     assert not job.lock_file().exists()
 
 

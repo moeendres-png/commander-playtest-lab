@@ -2219,6 +2219,15 @@ class PairedSeriesJob:
                             self.release_reservation()
                             with self._lock:
                                 self.status = final_status
+        except Exception as exc:
+            if self.status in ("pending", "running"):  # it failed before its first game
+                self._release_lock()
+                with self._lock:
+                    self.status = "failed"
+                    self.error = str(exc) or type(exc).__name__
+                    self.ended_at = now_utc()
+                self.persist()
+            raise
         finally:
             self.release_reservation()
 
