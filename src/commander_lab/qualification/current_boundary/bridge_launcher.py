@@ -593,9 +593,14 @@ def build_launch_plan(
         # -12 percent wall time, -20 percent CPU. GC choice does not enter the game.
         # H2 bind address (2026-10-31): the card database opens with AUTO_SERVER=TRUE, which
         # listens on every network interface; the bridge needs it on the loopback only.
+        # Mid-game lane (2026-12-23): one process plays one position and ends after a few seconds,
+        # so the optimizing compiler never pays for itself: -27 percent CPU per row without it.
+        # Full games run longer and need it.
+        short_lived = ("-XX:TieredStopAtLevel=1",) if resolved_lane == "midgame" else ()
         argv = (
             "java",
             "-XX:+UseSerialGC",
+            *short_lived,
             "-Djava.awt.headless=true",
             "-Dh2.bindAddress=127.0.0.1",
             f"-Dcommanderlab.repoRoot={workspace.parent}",
