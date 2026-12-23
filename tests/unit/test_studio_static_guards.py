@@ -5063,3 +5063,10 @@ def test_progress_curve_does_not_infer_winner_from_raw_difference_or_stop_from_c
     assert _paired_js("pairedChanceLine({status:'NOT_DECIDED',decision_ci_pp:[-1,1]},'final')") == (
         "Echt vs. Zufall: nicht entschieden; Stoppgrund unbekannt."
     )
+
+
+def test_a_toast_never_takes_the_click_of_the_button_it_covers() -> None:
+    """The browser test that found this (#2251 reconnect) does not run in CI (#2489)."""
+    css = (STATIC / "base.css").read_text(encoding="utf-8")
+    rule = re.search(r"^#toast\{([^}]*)\}", css, re.MULTILINE)
+    assert rule is not None and "pointer-events:none" in rule.group(1)

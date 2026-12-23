@@ -33,7 +33,7 @@ which keeps the content retrievable (`../RETENTION_AND_LIFECYCLE_POLICY.md` §6)
 
 A historical-looking doc stays in `docs/` when anything outside the archive depends on it: code,
 tests, workflows, config, sealed qualification manifests or `*SHA256SUMS*`, the core governing
-docs, owner decisions, ADRs and freeze records, and `docs/claude/state/`.
+docs, owner decisions, ADRs and freeze records.
 
 ## Rules
 

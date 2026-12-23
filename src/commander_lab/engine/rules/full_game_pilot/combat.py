@@ -200,6 +200,8 @@ class _CombatDecisions(_ChoiceDecisions):
         # priority window after an accepted declaration) clears it, so each
         # later combat in the same turn starts the ladder over (review P1).
         asks = self._count_block_frame_ask(runtime.binding.seat, state, options)
+        offered_ids = [self._block_frame_key([option])[0].partition(">")[2] for option in options]
+        round_.note_ask(blocker_id, offered_ids)
         judged_pick = [raw_by_stable_id[stable_id] for _score, stable_id in ranked[:judged]]
         maximal = max(min_selections, min(max_selections, len(options)))
         maximal_pick = [raw_by_stable_id[stable_id] for _score, stable_id in ranked[:maximal]]
@@ -227,6 +229,20 @@ class _CombatDecisions(_ChoiceDecisions):
                 single = [raw_by_stable_id[stable_id]]
                 if single not in tried and single not in ladder:
                     ladder.append(single)
+        # Alike blockers climb this ladder in step and always declare the same block, which never
+        # answers "must be blocked if able" on an attacker only one creature may block. So once
+        # one of several blockers is at its end, all of them act together.
+        if len(round_.offers) > 1 and (round_.joint_from is not None or asks - 3 >= len(ladder)):
+            going_on, attacker_id = round_.joint_block(blocker_id)
+            if going_on:
+                joint = [
+                    self._required_text(option, "option_id")
+                    for option, offered in zip(options, offered_ids, strict=True)
+                    if offered == attacker_id
+                ]
+                if not joint and min_selections > 0:
+                    joint = maximal_pick
+                return self._remember_blocks(round_, blocker_id, options, joint, state)
         if asks - 3 >= len(ladder):
             raise FullGameProtocolError(
                 "engine rejected every block declaration the pilot can make: "

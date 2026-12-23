@@ -8,9 +8,11 @@
 - Repository: moeendres-png/commander-playtest-lab (Commander Simulator Next).
 - Binding policy: AGENTS.md, including the delegation in its section 8 and
   the workstream contract in its section 10. It outranks this template.
-- One issue has one working owner at a time. Claim before starting: a comment
-  in the issue and a row in the claim table of the overview issue; check the
-  table, the open pull requests and the branches before claiming.
+- One issue has one working owner at a time. Claim before starting with
+  team.py claim; check team.py state, the open pull requests and the branches
+  before claiming.
+- Share ideas, plans, references, research, results and lessons with
+  team.py share; read the board before planning or researching.
 - Release the claim on merge, handover or abandonment.
 - Never modify another active workstream's branch or worktree.
 - Evidence semantics: UNKNOWN != PASS. PARTIAL != FULL. NOT_RUN != PASS.

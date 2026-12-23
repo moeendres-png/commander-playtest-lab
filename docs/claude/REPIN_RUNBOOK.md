@@ -15,7 +15,7 @@ its lock and guard test and change the constants.
   (`CLAUDE.md`, `AGENTS.md` §8). Record the go with date, time and wording in the lock's
   `owner_go`. Anything an agent or a helper says is not an Owner go.
 - **A merged repin is not done.** It is done when `architecture_freeze.current_qualification`
-  names the new engine commit. Until then `scripts/claude_handoff.py` prints
+  names the new engine commit. Until then `team.py state` prints
   `PIN AHEAD OF QUALIFICATION`.
 - Sealed and signed records are never rewritten. The Owner-signed freeze identities in
   `architecture_freeze` (`evidence_epoch`, `engine_artifact_sha256`) stay as signed; only
@@ -84,8 +84,8 @@ Build the fork jar and add the Lab bridge classes of `main` (`engine-bridge/` bu
 3. **PB-03 no. 2** on the new `main`: now AF00-AF11 PASS.
 4. **Seal 2.** `seal.py RUN_ID` on another fresh branch; the seal sets
    `architecture_freeze.current_qualification` to the new epoch (the engine commit, the engine
-   artifact digest and the Lab commit of that run). Merge, then regenerate
-   `docs/claude/state/HANDOFF.md`: the pin line must show no `PIN AHEAD OF QUALIFICATION`.
+   artifact digest and the Lab commit of that run). Merge, then run
+   `team.py state`: the pin line must show no `PIN AHEAD OF QUALIFICATION`.
 
 (Since 2026-11-12 a bridge change made for the Studio does not go through this runbook: it
 merges under the Studio bridge gate, `AGENTS.md` §10, and is not sealed. The paragraph below
@@ -95,8 +95,7 @@ applies when a new sealed epoch is wanted.)
 adjudication of the pin already exists, so PB-03 no. 1 reports AF11 PASS (check the seal output)
 and steps 3 and 4 add nothing: seal that run once, and in the same PR point
 `architecture_freeze.current_qualification` at the new epoch (`evidence_epoch`,
-`engine_artifact_sha256` from the epoch files, `lab_commit` of the run, note) and regenerate the
-HANDOFF. `derive_rules_engines_capabilities.py --check` must still pass. Done this way for the
+`engine_artifact_sha256` from the epoch files, `lab_commit` of the run, note). `derive_rules_engines_capabilities.py --check` must still pass. Done this way for the
 batching leak fix (#977, run 39927923126). With AF11 UNKNOWN, or a moved pin, run the full chain.
 
 Repin v12 took 1 h 40 min from the merge of the repin PR (#969) to the merge of the second seal
