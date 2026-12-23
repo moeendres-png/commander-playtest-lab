@@ -1,0 +1,138 @@
+{
+ "files": {
+  "chulane/20261223-b000.jsonl": {
+   "lines": 435,
+   "sha256": "a7a56862c6ee76872020f5068daab54ddd2d4346731223f6524a78589c7f03ff",
+   "control_offset": [
+    -2.5
+   ]
+  },
+  "chulane/20261223-b001.jsonl": {
+   "lines": 446,
+   "sha256": "2422f469f8100e88b75d4d1edc9720372b68d4f3ee9cbdb5c86ad21f0f542fff",
+   "control_offset": [
+    -3.8
+   ]
+  },
+  "chulane/20261223-b002.jsonl": {
+   "lines": 403,
+   "sha256": "1d1aead3c222aac974866e83456e68d356e07506aaf48312b54a05cf89a74edb",
+   "control_offset": [
+    0
+   ]
+  },
+  "chulane/20261223-b008.jsonl": {
+   "lines": 398,
+   "sha256": "54335fb05050229a37d97ef7153566bd5ffae77c6daf9b3c33e75a7082d23769",
+   "control_offset": [
+    3.1
+   ]
+  },
+  "chulane/20261223-b009.jsonl": {
+   "lines": 392,
+   "sha256": "25fc28f60e44844caa8886c312d7ec02175be54a4485b5adf32068ade82d68dd",
+   "control_offset": [
+    0
+   ]
+  },
+  "kontrolle/chulane.jsonl": {
+   "lines": 548,
+   "sha256": "b8c9bb9c899f9621f1fe557d6194e068ecdda13d6d7d3b734ae62aeed532af86"
+  },
+  "kontrolle/tam.jsonl": {
+   "lines": 549,
+   "sha256": "394f895349bee247de8dcc9bb156f70c6e72f59c466b8a9b6ce3d5d9a5037ff2"
+  },
+  "tam/20261223-b003.jsonl": {
+   "lines": 429,
+   "sha256": "42b04bdf698b42db9b74cada36a191feea7586315b08c4378ac79d2363bdab31",
+   "control_offset": [
+    -3.8
+   ]
+  },
+  "tam/20261223-b004.jsonl": {
+   "lines": 457,
+   "sha256": "ff9c87c44cff113b05efdf55533df415bd37aba8aa344056a998e952fadb1218",
+   "control_offset": [
+    -0.6
+   ]
+  },
+  "tam/20261223-b005.jsonl": {
+   "lines": 430,
+   "sha256": "313e45e5740d214a37abdaaaf20aae53a2635c011fa7b0720160a3801274bfab",
+   "control_offset": [
+    1.9
+   ]
+  },
+  "tam/20261223-b006.jsonl": {
+   "lines": 425,
+   "sha256": "2a67df301ebf8c99a51f6b2ac20fa03eaee23e3669d3e131c7927fcefda7137e",
+   "control_offset": [
+    1.9
+   ]
+  },
+  "tam/20261223-b007.jsonl": {
+   "lines": 405,
+   "sha256": "d7c52362ada75d837bc65cc00f2a0bcb5e24d3a1bfb4a77ab6f0b4704c95308a",
+   "control_offset": [
+    0.6
+   ]
+  },
+  "tam/20261223-b010.jsonl": {
+   "lines": 392,
+   "sha256": "efa40bb8f45a23111919dfe4564d89c411e84f61e69fadc39253d839673f39ac",
+   "control_offset": [
+    0.6
+   ]
+  },
+  "tam/20261223-b011.jsonl": {
+   "lines": 392,
+   "sha256": "235ddce004688c6964893856da04b1c53c9e80f4deaef56a5941080216194b2f",
+   "control_offset": [
+    5
+   ]
+  },
+  "tam/20261223-b012.jsonl": {
+   "lines": 392,
+   "sha256": "c704797efdc446c733e8316ee59496ae4711ce672440f5f57716b82614f0e60b",
+   "control_offset": [
+    1.2
+   ]
+  },
+  "tam/20261223-b013.jsonl": {
+   "lines": 397,
+   "sha256": "d3ac0b274792b7e8dcbe1b6458c352862fba999ead135fe052c47131c897cc87",
+   "control_offset": [
+    3.8
+   ]
+  },
+  "tam/20261223-b023.jsonl": {
+   "lines": 396,
+   "sha256": "6ae28dcb755d8052715084d3e2d19461977fb2f3768c6caf6cc51f4e030ab5e9",
+   "control_offset": [
+    2.5
+   ]
+  },
+  "tam/20261223-b024.jsonl": {
+   "lines": 395,
+   "sha256": "4abc8159ecd710acf076e03a4c6cd8882d34af5a42c12eb49a923a3cb47939c6",
+   "control_offset": [
+    -2.5
+   ]
+  },
+  "tam/20261223-b025.jsonl": {
+   "lines": 399,
+   "sha256": "7bfdf1802ea84800818be0eaf0a9e89c3d418e55361e7491a19539fbf20a6c65",
+   "control_offset": [
+    0.6
+   ]
+  },
+  "tam/20261223-b026.jsonl": {
+   "lines": 394,
+   "sha256": "10c6237b3750e7cfdc88580f70cc90f0280a7b2b1abb8232a9e8c7fb598e70f0",
+   "control_offset": [
+    -0.6
+   ]
+  }
+ }
+}
