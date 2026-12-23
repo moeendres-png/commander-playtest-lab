@@ -8,13 +8,17 @@ import pytest
 
 from commander_lab.engine.rules.project import load_rules_deck_snapshot
 from commander_lab.engine.structural.card_facts import (
+    CARD_FACTS_PATH,
     CardFacts,
     CardFactsCatalog,
     apply_card_facts,
     commander_stats,
+    engine_lookup_key,
+    fact_profiles,
     load_card_facts,
     profile_from_facts,
 )
+from commander_lab.engine.structural.profiles import StructuralProfileCatalog
 from commander_lab.engine.structural.xmage_calibration import (
     XmagePod,
     calibration_metrics,
@@ -221,7 +225,7 @@ def test_metrics_reward_the_model_that_ranks_like_xmage() -> None:
     assert {pod.game_key for pod in first}.isdisjoint(pod.game_key for pod in second)
 
 
-@pytest.mark.skipif(load_card_facts(ROOT) is None, reason="card facts not exported")
+@pytest.mark.skipif(not (ROOT / CARD_FACTS_PATH).is_file(), reason="card facts not exported")
 def test_a_collection_deck_gets_a_full_fact_profile() -> None:
     facts = load_card_facts(ROOT)
     assert facts is not None
@@ -232,3 +236,86 @@ def test_a_collection_deck_gets_a_full_fact_profile() -> None:
     assert report.without_facts == []
     assert report.inferred_from_facts == 100
     assert sum(card.base_power for card in profile.cards if card.is_creature) > 20
+
+
+def test_engine_lookup_key_ascii_fast_path_matches_nfkd_reference() -> None:
+    import unicodedata
+
+    def ref(name: str) -> str:
+        decomposed = unicodedata.normalize("NFKD", name)
+        return "".join(c for c in decomposed if not unicodedata.combining(c)).casefold()
+
+    samples = [chr(code) for code in range(128)] + [
+        "Sol Ring",
+        "Troll of Khazad-dûm",
+        "Lórien Revealed",
+        "Séance",
+        "Lim-Dûl's Vault",
+        "Æther",
+        "ß",
+    ]
+    assert len(samples) == 135
+    for sample in samples:
+        assert engine_lookup_key(sample) == ref(sample), repr(sample)
+
+
+def test_structural_profile_catalog_lazy_precedence_and_materialization() -> None:
+    def prof(name: str, mv: float) -> StructuralCardProfile:
+        return StructuralCardProfile(oracle_name=name, mana_value=mv, roles=frozenset())
+
+    base_only = prof("Base", 1.0)
+    curated_wins = prof("Shared", 2.0)
+    fallback_wins_over_lower = prof("Fallback", 3.0)
+    lower_only = prof("Lower", 4.0)
+    overlay_wins = prof("Shared", 5.0)
+    overlay_new = prof("OverlayOnly", 6.0)
+
+    fallback_map = {
+        "Shared": prof("Shared", 9.0),
+        "Fallback": fallback_wins_over_lower,
+    }
+    lower = StructuralProfileCatalog([prof("Fallback", 8.0), lower_only])
+    catalog = (
+        StructuralProfileCatalog(
+            [base_only, curated_wins],
+            fallback_lookup=fallback_map.get,
+            fallback_profiles=lambda: list(fallback_map.values()),
+        )
+        .with_overrides([overlay_wins, overlay_new])
+        .with_lower_fallback(lower)
+    )
+    assert catalog.resolve("Base") == base_only
+    assert catalog.resolve("Shared") == overlay_wins
+    assert catalog.resolve("Fallback") == fallback_wins_over_lower
+    assert catalog.resolve("Lower") == lower_only
+    assert catalog.resolve("OverlayOnly") == overlay_new
+    with pytest.raises(KeyError, match="Missing Card"):
+        catalog.resolve("Missing Card")
+
+    eager = StructuralProfileCatalog(
+        [
+            prof("Fallback", 8.0),
+            lower_only,
+            *fallback_map.values(),
+            base_only,
+            curated_wins,
+            overlay_wins,
+            overlay_new,
+        ]
+    )
+    assert catalog.profiles == eager.profiles
+
+
+def test_card_facts_catalog_lazy_profile_cache_matches_fact_profiles() -> None:
+    alpha = _facts("Alpha", power=2.0)
+    beta = _facts("Beta", power=3.0, rules=("Flying",))
+    catalog = CardFactsCatalog({"Alpha": alpha, "Beta": beta})
+    first = catalog.profile_for_exact_name("Alpha")
+    second = catalog.profile_for_exact_name("Alpha")
+    assert first is not None
+    assert first is second
+    assert catalog.profile_for_exact_name("NoSuchCard") is None
+    assert fact_profiles(catalog) == (
+        profile_from_facts("Alpha", alpha),
+        profile_from_facts("Beta", beta),
+    )

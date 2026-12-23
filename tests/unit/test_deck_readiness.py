@@ -8,11 +8,16 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 from pathlib import Path
 
 import pytest
 
-from commander_lab.deck_readiness import CardReadinessStatus, check_deck
+from commander_lab.deck_readiness import (
+    CardReadinessStatus,
+    _cached_facts_index,
+    check_deck,
+)
 from commander_lab.models import RulesDeckInput
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -181,3 +186,56 @@ def test_comparison_require_ready_passes_ready_decks(
     )
     assert code == 0
     assert "is READY" in capsys.readouterr().out
+
+
+def test_large_facts_index_is_cached_and_small_files_are_never_stale(tmp_path: Path) -> None:
+    _cached_facts_index.cache_clear()
+    deck = _deck(_known_names()[:100])
+    first = check_deck(deck)
+    after_first = _cached_facts_index.cache_info()
+    second = check_deck(deck)
+    after_second = _cached_facts_index.cache_info()
+    assert first == second
+    assert after_first.misses == 1
+    assert after_second.hits == after_first.hits + 1
+
+    # Small fixture overwritten in place with identical byte length and identical mtime_ns.
+    small = tmp_path / "small_facts.json"
+    card_a = _known_names()[0]
+    card_b = _known_names()[1]
+    base_payload = {
+        "schema_version": _FACTS["schema_version"],
+        "cards": {card_a: _FACTS["cards"][card_a]},
+    }
+    alt_payload = {
+        "schema_version": _FACTS["schema_version"],
+        "cards": {card_b: _FACTS["cards"][card_b]},
+    }
+    raw_a = json.dumps(base_payload, ensure_ascii=False)
+    raw_b = json.dumps(alt_payload, ensure_ascii=False)
+    if len(raw_a.encode("utf-8")) < len(raw_b.encode("utf-8")):
+        raw_a += " " * (len(raw_b.encode("utf-8")) - len(raw_a.encode("utf-8")))
+    elif len(raw_b.encode("utf-8")) < len(raw_a.encode("utf-8")):
+        raw_b += " " * (len(raw_a.encode("utf-8")) - len(raw_b.encode("utf-8")))
+    assert len(raw_a.encode("utf-8")) == len(raw_b.encode("utf-8"))
+
+    small.write_text(raw_a, encoding="utf-8")
+    fixed_ns = small.stat().st_mtime_ns
+    os.utime(small, ns=(fixed_ns, fixed_ns))
+    probe_deck = _deck([card_a, *_known_names()[2:101]])
+    assert check_deck(probe_deck, facts_path=small).cards[0].status is CardReadinessStatus.OK
+
+    small.write_text(raw_b, encoding="utf-8")
+    os.utime(small, ns=(fixed_ns, fixed_ns))
+    assert (
+        check_deck(probe_deck, facts_path=small).cards[0].status
+        is CardReadinessStatus.NO_CARD_FACTS
+    )
+
+    with pytest.raises(FileNotFoundError):
+        check_deck(probe_deck, facts_path=tmp_path / "does_not_exist.json")
+
+    bad_schema = tmp_path / "bad_schema.json"
+    bad_schema.write_text(json.dumps({"schema_version": "wrong", "cards": {}}), encoding="utf-8")
+    with pytest.raises(ValueError, match="unsupported card facts schema"):
+        check_deck(probe_deck, facts_path=bad_schema)
