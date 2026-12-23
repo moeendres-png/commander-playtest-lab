@@ -11,7 +11,7 @@ import java.util.Map;
  * The text of {@link JsonElement#toString()}, written straight into one {@link StringBuilder}.
  *
  * <p>Every decision writes its two views for their hashes and once more for the answer. Through
- * Gson's writer that was 14 % of a game's Java time (#2485). The text is the same character for
+ * Gson's writer that was 12 % of a game's Java time (#2485). The text is the same character for
  * character ({@code XmageJsonTextTest}), so no hash and no frame changes.</p>
  */
 final class XmageJsonText {

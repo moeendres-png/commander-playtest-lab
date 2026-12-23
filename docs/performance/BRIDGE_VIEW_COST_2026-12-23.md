@@ -35,6 +35,10 @@ Rechner (4 Kerne), je eine JVM und ein Arbeiter. Im zweiten Lauf waren die Seite
 | 2, Seiten getauscht | 7 bis 12 | 163,7 s auf 151,4 s (-7,5 %) | 171,7 s auf 160,6 s (-6,5 %) | 4794 auf 3934 (-17,9 %) |
 | 36er-Satz, je zwei Arbeiter | 1 bis 36 | 640,8 s auf 599,2 s (-6,5 %) | nicht getrennt messbar | nicht erhoben |
 
+Die Läufe 1 und 2 liefen mit eingeschalteter JFR-Aufzeichnung auf beiden Seiten. Ohne Aufzeichnung lief
+nur der 36er-Satz, sein Wert (-6,5 %) ist der belastbarste. Der eigene JSON-Schreiber trägt davon nur
+einen kleinen Teil: Seine Proben sanken von 613 auf 502, das sind rund 2 % aller Java-Proben.
+
 Die Wanduhr enthält die Rechenzeit der Python-Piloten und des Mess-Beobachters. Deshalb ist der
 Gewinn an der Partie kleiner als der Gewinn in Java. Ein Zwischenstand ohne den neuen
 JSON-Schreiber zeigte im 36er-Satz keinen Gewinn (604,6 s auf 607,5 s). Während dieses Laufs liefen
@@ -50,7 +54,12 @@ Testläufe mit. Im ungestörten Paarlauf brachte er -6,0 %.
 - Einschränkung: Das lokale Karten-JAR beider Seiten enthält zwölf zusätzliche Karten aus #2488.
   Keine davon liegt in den Decks des Referenzsatzes.
 - Bridge-Tests (alle, lokal): 1281 gelaufen, 0 Fehler, 1 übersprungen. Neu sind 6 Tests: gleiche Ansichten mit und
-  ohne gemeinsame Fakten, keine verdeckte Karte in fremder Ansicht, JSON-Text gleich Gson.
+  ohne gemeinsame Fakten, keine verdeckte Karte in fremder Ansicht, JSON-Text gleich Gson. Der Test für verdeckt ins Exil
+  gelegte Karten (`XmageMultiplayerOwnFaceDownExileTest`) prüft jetzt auch die gemeinsamen Fakten. Er
+  schlägt fehl, wenn die Exil-Liste mit der Sichtberechtigung des ersten Betrachters gespeichert wird.
 
-`UNKNOWN`, weil der Referenzsatz es nicht erreicht: Zeitgewinn bei menschlichem Sitz und bei fünf bis
-acht Spielern. Das Verhalten dieser Wege decken die Bridge-Tests ab, soweit sie dort bestehen.
+`UNKNOWN`, weil der Referenzsatz es nicht erreicht: Zeitgewinn und Gleichheit ganzer Partien bei
+menschlichem Sitz, Aufgabe einer Partie, Zeitlimit und zwei, drei oder fünf bis acht Sitzen. Diese Wege
+prüfen nur die Bridge-Tests, nicht ein Vorher-Nachher-Vergleich ganzer Partien. Eigene Tests für
+`hasPendingDecision`, `isPending` und `abilityOrder` gibt es nicht; sie laufen in den vorhandenen Tests
+und im Referenzsatz mit.

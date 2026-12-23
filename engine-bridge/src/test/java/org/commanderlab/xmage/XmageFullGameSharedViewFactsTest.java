@@ -1,7 +1,6 @@
 package org.commanderlab.xmage;
 
 import com.google.gson.JsonObject;
-import mage.cards.Card;
 import mage.constants.Zone;
 import mage.game.Game;
 import mage.game.permanent.Permanent;
@@ -73,6 +72,7 @@ class XmageFullGameSharedViewFactsTest {
         }
     }
 
+    /** Face-down exile with a real look permission: {@link XmageMultiplayerOwnFaceDownExileTest}. */
     @Test
     void sharedFactsDoNotCarryAFaceDownIdentityToAnotherViewer() {
         XmageActualCardCorpusTest.Started started = table("shared-view-face-down");
@@ -83,11 +83,7 @@ class XmageFullGameSharedViewFactsTest {
                 .filter(permanent -> "Grizzly Bears".equals(permanent.getName()))
                 .findFirst().orElseThrow();
         UUID hiddenId = hidden.getId();
-        Card exiled = game.getExile().getCardsOwned(game, owner.getId()).stream()
-                .filter(card -> "Island".equals(card.getName()))
-                .findFirst().orElseThrow();
         hidden.setFaceDown(true, game);
-        exiled.setFaceDown(true, game);
 
         XmageFullGameStateRedactor.SharedFacts facts = new XmageFullGameStateRedactor.SharedFacts();
         String ownView = permanent(XmageFullGameStateRedactor.actorView(game, owner, facts), hiddenId);
@@ -97,7 +93,6 @@ class XmageFullGameSharedViewFactsTest {
         JsonObject open = XmageFullGameStateRedactor.publicView(game, facts);
         for (JsonObject view : List.of(other, open)) {
             assertFalse(permanent(view, hiddenId).contains("private_identity"), "identity leaked");
-            assertFalse(view.toString().contains(exiled.getId().toString()), "face-down exile leaked");
         }
         assertEquals(XmageFullGameStateRedactor.actorView(game, seats.get("P2")).toString(),
                 other.toString());
