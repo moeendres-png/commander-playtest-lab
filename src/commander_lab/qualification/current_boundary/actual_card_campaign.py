@@ -74,6 +74,7 @@ from . import materialization as materialization_mod
 from . import midgame_lane as ml
 from . import midgame_rows as midgame_rows_mod
 from . import receipts as receipt_mod
+from . import row_pool
 from .source_lock import repo_root
 from .starting_player import requested_active_seat_index
 
@@ -2974,17 +2975,15 @@ def execute_and_persist(
     for fixture_id in selected:
         (receipts_dir / f"{fixture_id}.json").unlink(missing_ok=True)
 
-    evaluations: dict[str, dict[str, Any]] = {}
-    measurements: dict[str, RowMeasurement] = {}
-    engine_artifact: dict[str, Any] | None = None
-    for fixture_id in selected:
-        row = corpus.row(fixture_id)
-        plan = plan_for(fixture_id)
+    def run_row(fixture_id: str) -> tuple[RowMeasurement, dict[str, Any] | None]:
+        artifact: dict[str, Any] | None = None
         try:
             with probe.open_client(workspace) as client:
-                measurement = measure_row(client, row, plan, seed=seed)
+                measurement = measure_row(
+                    client, corpus.row(fixture_id), plan_for(fixture_id), seed=seed
+                )
                 if client.engine_artifact:
-                    engine_artifact = dict(client.engine_artifact)
+                    artifact = dict(client.engine_artifact)
         except Exception as exc:  # one row's crash is that row's evidence, not the run's
             measurement = RowMeasurement(
                 fixture_id=fixture_id,
@@ -2992,6 +2991,14 @@ def execute_and_persist(
                 runtime_error=f"{type(exc).__name__}: {exc}",
                 arrival_detail=f"the lane process raised {type(exc).__name__}: {exc}",
             )
+        return measurement, artifact
+
+    evaluations: dict[str, dict[str, Any]] = {}
+    measurements: dict[str, RowMeasurement] = {}
+    engine_artifact: dict[str, Any] | None = None
+    for fixture_id, (measurement, artifact) in row_pool.run_rows(selected, run_row).items():
+        row = corpus.row(fixture_id)
+        engine_artifact = artifact or engine_artifact
         measurements[fixture_id] = measurement
         evaluation = evaluate_row(
             row,

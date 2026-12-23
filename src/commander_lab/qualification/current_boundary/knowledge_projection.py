@@ -36,6 +36,7 @@ from typing import Any, cast
 from . import midgame_lane as ml
 from . import midgame_rows as midgame_rows_mod
 from . import receipts as receipt_mod
+from . import row_pool
 from .starting_player import requested_active_seat_index
 
 EXECUTION_MODE = "MIDGAME_LANE_KNOWLEDGE_PROJECTION"
@@ -3656,8 +3657,8 @@ def execute_and_persist(
     for stale in out_dir.glob(f"{RECEIPT_FILE_PREFIX}*.json"):
         stale.unlink()
     selected = tuple(ROWS) if fixtures is None else fixtures
-    executions: dict[str, Any] = {}
-    for fixture_id in selected:
+
+    def run_row(fixture_id: str) -> dict[str, Any]:
         record = records[fixture_id]
         request = {
             "game_id": f"knowledge-{fixture_id}",
@@ -3713,7 +3714,9 @@ def execute_and_persist(
             )
             receipt_mod.persist(out_dir / f"{RECEIPT_FILE_PREFIX}{fixture_id}.json", receipt)
             document["receipt_digest"] = receipt["receipt_digest"]
-        executions[fixture_id] = document
+        return document
+
+    executions = row_pool.run_rows(selected, run_row)
     return {
         "schema_version": EXECUTIONS_SCHEMA,
         "execution_mode": EXECUTION_MODE,

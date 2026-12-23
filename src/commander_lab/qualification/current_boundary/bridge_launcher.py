@@ -21,6 +21,7 @@ import threading
 import time
 import uuid
 from collections.abc import Iterator
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
@@ -98,12 +99,18 @@ def canonical_xmage_engine_pin() -> str:
     return commit
 
 
-def _candidate_runtime_cwd(candidate: CandidateId) -> Path:
+# Set in a worker of ``row_pool``: its engine processes run in a directory of their own.
+RUNTIME_SLOT: ContextVar[int | None] = ContextVar("qualification_runtime_slot", default=None)
+
+
+def candidate_runtime_cwd(candidate: CandidateId) -> Path:
     """Return a dedicated mutable runtime directory outside candidate worktrees."""
     resolved = resolve_engine_working_directory(None)
     if resolved is None:
         raise BridgeLaunchError("engine runtime directory resolution returned no path")
-    target = Path(resolved) / "current-boundary" / candidate
+    slot = RUNTIME_SLOT.get()
+    name = candidate if slot is None else f"{candidate}-{slot}"
+    target = Path(resolved) / "current-boundary" / name
     try:
         target.mkdir(parents=True, exist_ok=True)
     except OSError as exc:
@@ -601,7 +608,7 @@ def build_launch_plan(
             candidate=candidate,
             lane=resolved_lane,
             argv=argv,
-            cwd=_candidate_runtime_cwd("xmage"),
+            cwd=candidate_runtime_cwd("xmage"),
             env_overrides={},
             expected_engine_commit=canonical_xmage_engine_pin(),
             build_identity={
