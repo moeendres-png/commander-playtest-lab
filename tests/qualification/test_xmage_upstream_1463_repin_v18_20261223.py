@@ -201,6 +201,7 @@ def test_engine_version_moves_with_the_pin_everywhere_it_is_declared() -> None:
             f'XMAGE_MAGE_JAR_NAME = "mage-{ENGINE_VERSION}.jar"'
         ),
     }
+    assert len(declared) == 4
     for rel, text in declared.items():
         assert text in (REPO_ROOT / rel).read_text(), rel
 
