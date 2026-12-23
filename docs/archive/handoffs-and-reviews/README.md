@@ -9,9 +9,9 @@ Provenance only; not current instruction. See `../README.md`.
 - `muse_final_integration_20260928`
 - `reconciliation`
 
-**Why archived.** Session handoffs, independent reviews and integration dispositions from 2026-08 to 2026-10. Each was written for one session or workstream and is closed; the current continuation index is docs/claude/state/HANDOFF.md. The calibration handoff in claude/handoffs describes the structural simulator calibration (see ../structural-simulator/README.md).
+**Why archived.** Session handoffs, independent reviews and integration dispositions from 2026-08 to 2026-10. Each was written for one session or workstream and is closed; the live state is `team.py state` (`AGENTS.md`, Quick start). The calibration handoff in claude/handoffs describes the structural simulator calibration (see ../structural-simulator/README.md).
 
 **Last commit at which the described code existed:** `5e31a2712beb641a55e231c5c7378b401f89563a`.
 
-Contents are byte-identical to what they were under `docs/`; links inside them are history
-and are not maintained.
+The files are in the Git history; `../README.md` names the commit. What is still in this folder
+is kept because a data record or a current document names it.

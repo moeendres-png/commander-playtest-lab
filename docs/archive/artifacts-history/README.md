@@ -16,4 +16,4 @@ Files that something still reads stay under `artifacts/`: `architecture/`, `xmag
 **Last commit at which the described code existed:** `585c9e2f2b1917ee1c59c201de74d1620037207d`
 (before the removal of the tool service, deck optimizer and structural layer).
 
-Contents are byte-identical to what they were under `artifacts/`.
+The files are in the Git history; `../README.md` names the commit.

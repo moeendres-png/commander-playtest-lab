@@ -28,7 +28,8 @@ of games, so the script reports it as a failure and does not widen its criterion
 
 `python scripts/qualify_game_batching.py verdict
 docs/performance/measurements-2026-10-22/batching-qualification-v12.json` prints this table from
-the raw rows, without a JVM; it exits 1 while the memory property fails.
+the raw rows, without a JVM; it exits 1 while the memory property fails. The raw file is in the Git
+history: write `git show a2b9b345819c461f099e9870997cd1cb42857b5d:<path>` to a file first.
 
 ## 2. Method
 

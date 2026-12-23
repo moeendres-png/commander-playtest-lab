@@ -218,10 +218,6 @@ class TacticalRuleOracle:
             "basic_spell_timing": self._basic_spell_timing,
         }
 
-    @property
-    def supported_rules(self) -> frozenset[str]:
-        return frozenset(self._handlers)
-
     def evaluate(self, rule: str, input_state: dict[str, Any]) -> dict[str, Any]:
         try:
             handler = self._handlers[rule]

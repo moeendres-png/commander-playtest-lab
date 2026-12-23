@@ -252,6 +252,7 @@ Mage.Server.Plugins/Mage.Game.CommanderFreeForAll,\
 Mage.Server.Plugins/Mage.Game.CommanderDuel -am
 # Bridge-Build (in wt-1298/engine-bridge)
 ~/workspace/tools/mvn-proxy.sh package -DskipTests
+# Messskripte: Git-Historie, a2b9b345819c461f099e9870997cd1cb42857b5d
 # Smoke und Vollkette (PYTHONPATH auf Worktree-src, Lesson 9)
 TMPDIR=~/workspace/tmp/pytest-tmp PYTHONPATH=~/workspace/github/wt-1298/src \
   ~/workspace/venvs/commander-lab/bin/python \

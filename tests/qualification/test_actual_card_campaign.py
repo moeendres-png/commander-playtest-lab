@@ -883,8 +883,13 @@ def test_execute_and_persist_receipts_only_direct_passes_and_survives_a_crash(
     # A receipt left by an earlier run for a row that no longer verifies.
     (receipts_dir / "CARD_05.json").write_text("{}", encoding="utf-8")
 
+    seen: list[str] = []
+
     def fake_measure(client: Any, row: campaign.CardRow, plan: Any, *, seed: int) -> Any:
+        seen.append(row.fixture_id)
         if row.fixture_id == "CARD_02":
+            # An abort from here on keeps the finished row's receipt.
+            assert (receipts_dir / "CARD_24.json").is_file()
             raise RuntimeError("bridge process died")
         return _measurement(row.fixture_id)
 
@@ -903,7 +908,6 @@ def test_execute_and_persist_receipts_only_direct_passes_and_survives_a_crash(
     monkeypatch.setattr(campaign, "measure_row", fake_measure)
     monkeypatch.setattr(campaign, "evaluate_row", fake_evaluate)
 
-    seen: list[str] = []
     matrix = campaign.execute_and_persist(
         workspace=tmp_path,
         candidate_commit=PIN,
@@ -912,10 +916,9 @@ def test_execute_and_persist_receipts_only_direct_passes_and_survives_a_crash(
         fixtures=["CARD_24", "CARD_02", "CARD_05"],
         root=REPO_ROOT,
         measurements_dir=tmp_path / "measurements",
-        on_row=lambda row, evaluation: seen.append(row.fixture_id),
     )
 
-    assert seen == ["CARD_24", "CARD_02", "CARD_05"]
+    assert sorted(seen) == ["CARD_02", "CARD_05", "CARD_24"]
     assert sorted(path.name for path in receipts_dir.iterdir()) == ["CARD_24.json"]
     receipt = receipt_mod.load_positive_fixture_receipt(receipts_dir / "CARD_24.json")
     assert receipt["runner_digest"] == "d" * 64

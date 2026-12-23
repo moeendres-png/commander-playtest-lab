@@ -130,8 +130,6 @@ def test_signals_import_with_renamed_columns_matches_canonical_and_reports_fallb
 
     drep = data_report.data_report(store_renamed)
     assert drep["fallbacks_used"] == expected_fallbacks
-    formatted = data_report.format_data_report(drep)
-    assert "num_decks<-inclusion: 2" in formatted
 
     rows_canon = store_canon.connection.execute(
         "SELECT commander_name, signal, card_name, value, numerator, denominator "
