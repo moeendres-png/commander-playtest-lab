@@ -40,7 +40,7 @@ Missing classification does not itself prove that a card was incorrectly withhel
 The baseline is `252ea5cc44e39c53904266b29cb1dfb0588d8d7a`. Main subsequently
 integrated #1121 as `2cb74106`; its tree is identical to the baseline tree.
 The engine remains the pin in `config/rules_engines.json`. The compact
-[measurement evidence](measurements-2026-11-05/wave4-summary.json) binds the
+measurement evidence (`measurements-2026-11-05/wave4-summary.json`, Git-Historie) binds the
 manifest, final runtime source files, public deck files and both bridge jars by
 SHA-256. The measured Python sources and jars were frozen separately before runs.
 
