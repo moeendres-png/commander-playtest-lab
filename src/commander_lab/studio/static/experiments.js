@@ -408,7 +408,7 @@ function experimentUndo(h, detail, deps) {
     const lines = h("ul", {}, [
       adopted ? "main zeigt danach wieder auf den Stand vor der Übernahme." : "main und die Deck-Dateien bleiben unverändert.",
       "Das Experiment ist wieder offen; Plan, Serie und Befund bleiben gespeichert.",
-      "Datum und Notiz der Entscheidung stehen danach nur noch in decision.json.",
+      "Datum und Notiz der Entscheidung stehen danach nur noch in decision.json, bis zur nächsten Entscheidung.",
     ].map((line) => h("li", {}, line)));
     let sending = false;
     let blocked = adopted; // until the draft check below has answered
