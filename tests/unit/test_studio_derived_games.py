@@ -378,6 +378,7 @@ def test_the_switch_and_a_refused_pair_of_decks_play_every_game(
     [
         "Search your library for a creature or a land card",
         "Search your library for a basic land card and a creature",
+        "Search your library for a basic land card or Equipment",
         "Select an enchantment or artifact or a basic land card",
         "Search your library for a nonland permanent or a land card",
         "Search your library for a card, then discard a card",
@@ -414,6 +415,10 @@ def test_land_only_prompts_still_copy_when_lands_are_untouched(tmp_path: Path, p
         _frame(seat=1, prompt="Search P1's library for a card"),
         _frame(seat=1, stack=["Exile the top card of each opponent's library"]),
         _frame(seat=1, stack=["Target player mills ten cards"]),
+        _frame(seat=1, stack=["Put the top card of target player's library into their graveyard"]),
+        _frame(
+            seat=1, stack=["Target player puts the top card of their library into their graveyard"]
+        ),
         _frame(seat=1, prompt="Select a card to exile face down", source="Gonti, Lord of Luxury"),
     ],
 )

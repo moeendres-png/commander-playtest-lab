@@ -63,6 +63,15 @@ test("paired.js derived_games display handles verified, unchecked, null total, a
     spot_checks_failed: 1,
   });
   assert.match(textOf(refuted), /verworfen \(1 Stichprobe abwich\), alle Partien gespielt/);
+
+  const missingLog = evalSnippet(pairedSrc, start, end, {
+    derived_count: 0,
+    total_variant_games: 40,
+    spot_checks_verified: 0,
+    spot_checks_failed: 1,
+    refuted_reason: "missing_log",
+  });
+  assert.match(textOf(missingLog), /verworfen \(1 Stichprobe nicht prüfbar\), alle Partien gespielt/);
 });
 
 test("deckseries.js derived_games display handles verified, unchecked, null total, and refuted states", () => {
@@ -96,4 +105,13 @@ test("deckseries.js derived_games display handles verified, unchecked, null tota
     spot_checks_failed: 1,
   });
   assert.match(textOf(refuted), /verworfen \(1 Stichprobe abwich\), alle Partien gespielt/);
+
+  const missingLog = evalSnippet(deckseriesSrc, start, end, {
+    derived_count: 0,
+    total_variant_games: 40,
+    spot_checks_verified: 0,
+    spot_checks_failed: 1,
+    refuted_reason: "missing_log",
+  });
+  assert.match(textOf(missingLog), /verworfen \(1 Stichprobe nicht prüfbar\), alle Partien gespielt/);
 });

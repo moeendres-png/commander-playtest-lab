@@ -228,7 +228,8 @@ function deckSeriesCells(h, item, role, deps, labels, zahlen, befund) {
         ? (() => {
           const dg = item.derived_games;
           if (dg.spot_checks_failed > 0) {
-            return h("div", { class: "muted" }, `Abgeleitete Partien verworfen (${StudioUI.num(dg.spot_checks_failed, 0)} Stichprobe abwich), alle Partien gespielt`);
+            const why = dg.refuted_reason === "missing_log" ? "nicht prüfbar" : "abwich";
+            return h("div", { class: "muted" }, `Abgeleitete Partien verworfen (${StudioUI.num(dg.spot_checks_failed, 0)} Stichprobe ${why}), alle Partien gespielt`);
           }
           const totalText = dg.total_variant_games !== null && dg.total_variant_games !== undefined
             ? StudioUI.num(dg.total_variant_games, 0) : "–";

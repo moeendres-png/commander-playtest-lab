@@ -1214,8 +1214,9 @@ function renderPairedMonitor(h, job, deps) {
               ? StudioUI.num(total - derived, 0) : "–";
             const derivedText = derived !== null && derived !== undefined ? StudioUI.num(derived, 0) : "–";
             if (dg.spot_checks_failed > 0) {
+              const why = dg.refuted_reason === "missing_log" ? "nicht prüfbar" : "abwich";
               return h("div", {}, h("span", { class: "muted" }, "Abgeleitete Partien: "),
-                h("b", {}, `verworfen (${StudioUI.num(dg.spot_checks_failed, 0)} Stichprobe abwich), alle Partien gespielt`));
+                h("b", {}, `verworfen (${StudioUI.num(dg.spot_checks_failed, 0)} Stichprobe ${why}), alle Partien gespielt`));
             }
             const verified = dg.spot_checks_verified;
             const checkText = verified !== null && verified !== undefined && verified >= 1

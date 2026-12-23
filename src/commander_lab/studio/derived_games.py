@@ -72,7 +72,8 @@ _BEFORE_MIXED_CHOICE = re.compile(
     r"(?:\bor|\band|,)\s*(?:(?:a|an|one|two|up to)\s+)?$", re.IGNORECASE
 )
 _AFTER_MIXED_CHOICE = re.compile(
-    r"^\s*(?:,\s*)?(?:or|and)\s+(?:a|an|other|another)\b", re.IGNORECASE
+    r"^\s*(?:,\s*)?(?:or\s+(?!it\b|them\b|onto\b|into\b)|and\s+(?:a|an|other|another)\b)",
+    re.IGNORECASE,
 )
 #: Selections of cards that are in the log already (hand, graveyard, the commander) or are named
 #: there once they matter (scry and surveil: put away by name, or left on top and caught by spot
@@ -94,11 +95,13 @@ _KNOWN_CHOICE = re.compile(
 )
 _FOREIGN_LIBRARY_ACTION = re.compile(
     r"\b(?:looks? at|reveals?|search(?:es)?|exiles?|mills?)\b[^.]*?"
-    r"\b(?:(?P<owner>\w+(?:'s)?)\s+librar|(?P<other>(?:each|target|another)\s+(?:opponent|player)))",
+    r"\b(?:(?P<owner>\w+(?:'s)?)\s+librar|(?P<other>(?:each|target|another)\s+(?:opponent|player)))"
+    r"|\bputs?\b[^.]*?\b(?P<put_owner>\w+(?:'s)?)\s+librar",
     re.IGNORECASE,
 )
 _FOREIGN_PLAYER_LIBRARY_VERB = re.compile(
-    r"\b(?:each|target|another)\s+(?:opponent|player)\b[^.]*\b(?:mills?|exiles?|search(?:es)?)\b",
+    r"\b(?:each|target|another)\s+(?:opponent|player)\b[^.]*"
+    r"(?:\b(?:mills?|exiles?|search(?:es)?)\b|\bputs?\b[^.]*\blibrar)",
     re.IGNORECASE,
 )
 _FACE_DOWN_EXILE = re.compile(r"\bexile\b[^.]*\bface[- ]down\b", re.IGNORECASE)
@@ -234,7 +237,7 @@ def _opponent_frame_may_touch_own_library(
     for match in _FOREIGN_LIBRARY_ACTION.finditer(shown):
         if match.group("other") is not None:
             return True
-        owner = (match.group("owner") or "").casefold()
+        owner = (match.group("owner") or match.group("put_owner") or "").casefold()
         if owner == "your":
             continue
         if (
