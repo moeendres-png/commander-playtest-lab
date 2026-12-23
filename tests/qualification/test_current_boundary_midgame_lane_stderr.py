@@ -219,7 +219,7 @@ def test_a_stalled_child_leaves_no_drain_on_a_closed_descriptor(tmp_path, monkey
     with client:
         process = client._process
         assert process is not None
-        with pytest.raises(ml.MidgameLaneError):
+        with pytest.raises(ml.MidgameLaneTimeout):
             client.request("handshake", {}, timeout_s=0.2)
         drain = client._stderr_drain
         assert drain is not None
@@ -231,17 +231,19 @@ def test_a_stalled_child_leaves_no_drain_on_a_closed_descriptor(tmp_path, monkey
 def test_the_client_after_a_stalled_child_keeps_its_own_stderr(tmp_path, monkeypatch) -> None:
     """The consequence: a stale drain took the next client's output out of its capture.
 
-    The order is forced: the stalled client's drain may only go on once the next child has
-    written, and the next drain only reads after that. A drain that was stopped never reads.
+    The order is forced: the stalled client's drain waits until either the next child has
+    written or it is stopped, and then returns True to exercise the post-poll read path while
+    its own pipe is still open. The next drain pauses briefly after seeing output.
     """
     poll = B.StderrDrain._stderr_readable
-    drains: list[B.StderrDrain] = []
     next_child_wrote = threading.Event()
+    stalled = _stub(tmp_path, "import time\ntime.sleep(300)\n")
+    (tmp_path / "next").mkdir()
+    chatty = _line_stub(tmp_path / "next", "n" * 3000)
+    first_client = _client(stalled)
 
     def ordered_poll(self: B.StderrDrain, fd: int) -> bool:
-        if self not in drains:
-            drains.append(self)
-        if self is drains[0]:
+        if self is first_client._stderr_drain:
             while not next_child_wrote.is_set() and not self._stderr_stop.is_set():
                 time.sleep(0.005)
             return True
@@ -252,11 +254,9 @@ def test_the_client_after_a_stalled_child_keeps_its_own_stderr(tmp_path, monkeyp
         return ready
 
     monkeypatch.setattr(B.StderrDrain, "_stderr_readable", ordered_poll)
-    stalled = _stub(tmp_path, "import time\ntime.sleep(300)\n")
-    (tmp_path / "next").mkdir()
-    chatty = _line_stub(tmp_path / "next", "n" * 3000)
-    with _client(stalled) as client, pytest.raises(ml.MidgameLaneError):
-        client.request("handshake", {}, timeout_s=0.2)
+    with first_client, pytest.raises(ml.MidgameLaneTimeout):
+        first_client.request("handshake", {}, timeout_s=0.2)
+    assert first_client.stderr_capture().complete is False
     with _client(chatty) as client:
         assert client.request("handshake", {}, timeout_s=20)["ok"] is True
     assert len(client.stderr_log) == 3000

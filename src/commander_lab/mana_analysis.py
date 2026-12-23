@@ -117,6 +117,11 @@ def simulate_commander_cast_probability(
     names = [commander.name for commander in commanders]
     if len(set(names)) != len(names):
         raise ValueError("commander names must be unique")
+    for card in library:
+        if card.is_land and card.is_mana_accelerant:
+            raise ValueError(
+                f"card cannot be both a land and a mana accelerant: {card.oracle_name}"
+            )
     mana_thresholds = {commander.name: math.ceil(commander.mana_value) for commander in commanders}
     pips: Mapping[str, Mapping[str, int]] = {
         commander.name: dict(commander.color_pips) for commander in commanders
@@ -135,7 +140,7 @@ def simulate_commander_cast_probability(
     accelerant_keys = {
         index: (card.mana_value, card.oracle_name)
         for index, card in enumerate(library)
-        if card.is_mana_accelerant and not card.is_land
+        if card.is_mana_accelerant
     }
     needs = [(name, mana_thresholds[name], tuple(pips[name].items())) for name in names]
 

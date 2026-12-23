@@ -53,7 +53,11 @@ def _parse_source(source: str) -> ast.Module:
 
 def _parse(path: Path) -> ast.Module:
     """The tree of a file, shared between equal sources: callers read it, none changes it."""
-    return _parse_source(path.read_text(encoding="utf-8"))
+    try:
+        return _parse_source(path.read_text(encoding="utf-8"))
+    except SyntaxError as exc:
+        exc.filename = str(path)
+        raise
 
 
 def _import_targets(module: str, node: ast.AST, package: str) -> list[str]:

@@ -275,3 +275,13 @@ def test_castability_numbers_of_a_mixed_library_are_pinned() -> None:
             },
         }
     }
+
+
+def test_castability_rejects_card_marked_land_and_accelerant() -> None:
+    library = [
+        _castability_card("Invalid Dual", land=True, colors=("W",), accelerant=True),
+        *(_castability_card(f"Spell {i}") for i in range(98)),
+    ]
+    commander = CommanderCastCost(name="C", mana_value=2.0, color_pips={"W": 1})
+    with pytest.raises(ValueError, match="Invalid Dual"):
+        simulate_commander_cast_probability(library, [commander], trials=10, seed=1)
