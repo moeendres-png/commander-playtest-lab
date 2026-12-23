@@ -271,10 +271,6 @@ class ActualCardCorpus:
                 return row
         raise KeyError(f"fixture not in AF07 corpus: {fixture_id}")
 
-    @property
-    def direct_rows(self) -> tuple[CardRow, ...]:
-        return tuple(row for row in self.rows if row.in_effective_denominator)
-
 
 def derive_corpus(root: Path | None = None) -> ActualCardCorpus:
     """Derive and cross-check the frozen 29-card corpus. Fails closed."""
@@ -460,17 +456,6 @@ def executor_requirements(record: Mapping[str, Any]) -> tuple[str, ...]:
     return tuple(requirements)
 
 
-def derivation_requirement_labels(corpus: ActualCardCorpus) -> dict[str, Any]:
-    """Per-row derived requirement labels for the machine-readable matrix."""
-    return {
-        row.fixture_id: {
-            "required_state_dimensions": list(required_state_dimensions(row.record)),
-            "executor_requirements": list(executor_requirements(row.record)),
-        }
-        for row in corpus.rows
-    }
-
-
 # --------------------------------------------------------------------------- #
 # Obligation plans
 # --------------------------------------------------------------------------- #
@@ -565,10 +550,6 @@ class ObligationPlan:
     @property
     def terminal_checks(self) -> tuple[Any, ...]:
         return tuple(check for proof in self.proofs for check in proof.checks)
-
-    @property
-    def event_tokens(self) -> tuple[str, ...]:
-        return tuple(proof.event_token for proof in self.proofs if proof.event_token is not None)
 
     def stale_reasons(self, record: Mapping[str, Any]) -> tuple[str, ...]:
         """Why this plan no longer matches the effective record (empty = valid)."""
@@ -2899,14 +2880,6 @@ def build_matrix(
         },
         "rows": rows,
     }
-
-
-def write_matrix(path: Path, matrix: Mapping[str, Any]) -> Path:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(
-        json.dumps(matrix, indent=2, sort_keys=True, default=str) + "\n", encoding="utf-8"
-    )
-    return path
 
 
 def write_measurement(path: Path, measurement: RowMeasurement) -> Path:

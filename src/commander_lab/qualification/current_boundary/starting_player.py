@@ -59,7 +59,7 @@ def _seat_selector(selection: Any) -> str:
     return _seat_text(selection.get("semantic_value"))
 
 
-def _declarations(record: Any, *, pre_first_turn_shape: bool) -> list[tuple[str, str]] | None:
+def _declarations(record: Any) -> list[tuple[str, str]] | None:
     """Every valid starter declaration of ``record``, in shape-precedence order.
 
     ``None`` means a declared shape carries no seat at all (a starting-player
@@ -92,15 +92,14 @@ def _declarations(record: Any, *, pre_first_turn_shape: bool) -> list[tuple[str,
         else:
             found.append((seat, STARTER_DECLARATION_FIELD))
 
-    if pre_first_turn_shape:
-        temporal = record.get("temporal_state")
-        if isinstance(temporal, dict):
-            turn = temporal.get("turn_number")
-            active = temporal.get("active_player")
-            if isinstance(turn, int) and not isinstance(turn, bool) and turn == 0:
-                seat = _seat_text(active)
-                if seat in SEATS:
-                    found.append((seat, STARTER_DECLARATION_PRE_FIRST_TURN))
+    temporal = record.get("temporal_state")
+    if isinstance(temporal, dict):
+        turn = temporal.get("turn_number")
+        active = temporal.get("active_player")
+        if isinstance(turn, int) and not isinstance(turn, bool) and turn == 0:
+            seat = _seat_text(active)
+            if seat in SEATS:
+                found.append((seat, STARTER_DECLARATION_PRE_FIRST_TURN))
     return found
 
 
@@ -123,10 +122,7 @@ def record_starting_seat(record: dict[str, Any]) -> tuple[str | None, str | None
     Two or more declarations that disagree are an ambiguity, not a declaration:
     the row is UNKNOWN rather than resolved by shape order.
     """
-    return _one_declaration(_declarations(record, pre_first_turn_shape=True))
-
-
-STARTER_DECLARATION_SETUP_ACTIVE_PLAYER = "RECORD_TEMPORAL_STATE_ACTIVE_PLAYER_SETUP"
+    return _one_declaration(_declarations(record))
 
 
 STARTER_DECLARATION_TURN_ONE_ACTIVE_PLAYER = "RECORD_TEMPORAL_STATE_TURN_ONE_ACTIVE_PLAYER"
@@ -146,7 +142,7 @@ def midgame_starting_seat(record: Any) -> tuple[str | None, str | None]:
     An ambiguous explicit declaration is never resolved by falling back to the
     active player either.
     """
-    declarations = _declarations(record, pre_first_turn_shape=True)
+    declarations = _declarations(record)
     if declarations is None:
         # A declared shape carries no seat at all: that is the parser's refusal
         # of malformed explicit authority, not the absence of a declaration.
@@ -189,39 +185,3 @@ def requested_active_seat_index(record: Any) -> int | None:
         if seat in SEATS:
             return SEATS.index(seat)
     return None
-
-
-def scenario_setup_starting_seat(model: Any) -> tuple[str | None, str | None]:
-    """The scenario lane's setup declaration of the starting seat, or ``(None, None)``.
-
-    The Forge scenario lane constructs a requested state on top of a fresh game
-    and must answer the engine's own starting-player frame to reach it. That
-    answer is *setup*, never starting-player credit: a starting-player obligation
-    is credited only on the scenario lane's ``FIXTURE_DECISION_SCRIPT`` basis
-    (``evaluate_first_turn_draw``). The declaration precedence is the scripted
-    step / explicit field first, then the requested state's own
-    ``temporal_state.active_player`` (the state the engine will verify at the
-    checkpoint), whatever turn that state is at. There is still no default: a
-    model that declares no active player fails closed, and a record whose
-    scripted step and explicit field disagree is ambiguous -- it never falls
-    through to the setup shape either.
-    """
-    declared = _declarations(getattr(model, "record", None), pre_first_turn_shape=False)
-    if declared is None or declared:
-        return _one_declaration(declared)
-    temporal = getattr(model, "temporal_state", None)
-    if isinstance(temporal, dict):
-        seat = _seat_text(temporal.get("active_player"))
-        if seat in SEATS:
-            return seat, STARTER_DECLARATION_SETUP_ACTIVE_PLAYER
-    return None, None
-
-
-def record_starting_seat_for_script_or_field(model: Any) -> tuple[str | None, str | None]:
-    """Only the scripted-step / explicit-field declaration of a record-bearing model.
-
-    Two of those declarations that disagree are an ambiguity, never a
-    declaration resolved by order.
-    """
-    record = getattr(model, "record", None)
-    return _one_declaration(_declarations(record, pre_first_turn_shape=False))

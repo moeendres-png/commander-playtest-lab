@@ -645,6 +645,25 @@ def _parser() -> argparse.ArgumentParser:
         help="destination folder outside the repository and outside the Studio data folder",
     )
     backup_cmd.add_argument("--json", action="store_true", help="print backup manifest as JSON")
+    restore_cmd = commands.add_parser(
+        "restore",
+        help="check a backup folder and restore it into an empty data folder",
+    )
+    restore_cmd.add_argument(
+        "--from",
+        required=True,
+        type=Path,
+        dest="source",
+        help="backup folder (the one with backup_manifest.json)",
+    )
+    restore_cmd.add_argument(
+        "--to",
+        required=True,
+        type=Path,
+        dest="to",
+        help="new or empty folder outside the repository; existing data is never overwritten",
+    )
+    restore_cmd.add_argument("--json", action="store_true", help="print the report as JSON")
     migrate_cmd = commands.add_parser(
         "migrate",
         help="show what the next open does to the store (Schema 22a, #1703): --dry-run migrates "
@@ -1625,6 +1644,22 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(manifest, indent=2, ensure_ascii=False))
         else:
             print(str(manifest["backup_dir"]))
+        return 0
+    if args.command == "restore":
+        from .backup import restore_backup
+
+        try:
+            report = restore_backup(args.source, args.to)
+        except (FileNotFoundError, ValueError) as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 2
+        except (OSError, RuntimeError, sqlite3.Error) as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 1
+        if args.json:
+            print(json.dumps(report, indent=2, ensure_ascii=False))
+        else:
+            print(str(report["restored_to"]))
         return 0
     if args.command == "migrate":
         from .migrate import REAL_MIGRATION_NOTE, dry_run, format_report

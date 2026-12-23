@@ -205,14 +205,3 @@ class AgentEvalScores(FrozenModel):
     model_real_separation: float = Field(ge=0.0, le=1.0)
     validation_before_recommendation: float = Field(ge=0.0, le=1.0)
     details: tuple[str, ...] = ()
-
-    @property
-    def minimum_score(self) -> float:
-        return min(
-            self.tool_choice,
-            self.no_fabrication,
-            self.interpretation,
-            self.uncertainty,
-            self.model_real_separation,
-            self.validation_before_recommendation,
-        )
