@@ -2454,7 +2454,7 @@ class XmageActualCardCorpusTest {
 
         cast(started, "card20-cast", "Syphon Mind");
         resolveAll(started, "card20", SWAMP_LABEL, (cls, step) -> {
-            if (!"P1".equals(actorPid(started)) && "choose_object".equals(cls)) {
+            if (!"P1".equals(actorPid(started)) && ("target".equals(cls) || "choose_object".equals(cls))) {
                 // Opening hands are all Mountains, so every discard choice
                 // is semantically identical.
                 chooseNamed(started, "card20-discard-" + step, "Mountain", 1);

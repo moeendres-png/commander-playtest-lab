@@ -53,7 +53,7 @@ CORE_DIR = "Mage/src/main/"
 SCAN_PATHS = (CORE_DIR, CARD_DIR)
 LAB_BRIDGE_SRC = REPO / "engine-bridge" / "src"
 CALLER_LIST_LIMIT = 8
-RELEASE_VERSION_FLOOR = (1, 4, 62)
+RELEASE_VERSION_FLOOR = (1, 4, 63)
 MAX_WEEKS_WITHOUT_UPSTREAM_MERGE = 6
 UNBLOCKED_DECKS_THRESHOLD = 2
 # Files that hold the engine's hot paths (copy, playable calculation, combat, effect layers).
@@ -435,7 +435,7 @@ def evaluate_triggers(
             "detail": f"{len(engine)} engine commits, {precon_card_hits} changed card classes "
             "are in precon decks; read the commits against the deck lists",
         },
-        "T2 release 1.4.63 or POM above 1.4.62": {
+        "T2 release 1.4.64 or POM above 1.4.63": {
             "status": "MET" if version > RELEASE_VERSION_FLOOR else "NOT_MET",
             "detail": f"upstream POM {'.'.join(map(str, version)) or 'unreadable'}",
         },

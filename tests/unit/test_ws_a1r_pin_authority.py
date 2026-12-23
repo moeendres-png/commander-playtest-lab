@@ -36,7 +36,7 @@ def test_manifest_pins_unchanged_by_authority_repair(repo_root: Path) -> None:
     # Live pin: multiplayer candidate after the deterministic commander-zone ask order
     # (mage#57), the card-scanner bulk lookup (mage#58) and the precon card coverage
     # (mage#59) and the lazy playable-calculation card copy (mage#60), repin v7.
-    assert config["primary_engine"]["commit"] == "a1440b80827a9b14de743eba9e5537693a0ece15"
+    assert config["primary_engine"]["commit"] == "3010ad6d28bd0449e2c07eac9e53bec8a77dbf9f"
     assert config["provider_decision"] == "XMAGE_SELECTED"
     assert config["current_runtime"]["provider_selected"] is True
     assert config["current_runtime"]["production_provider"] == "xmage"

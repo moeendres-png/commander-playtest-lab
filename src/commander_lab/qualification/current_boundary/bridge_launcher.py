@@ -622,7 +622,7 @@ def build_launch_plan(
                 "module": "engine-bridge",
                 "classes": str(workspace / "target" / "classes"),
                 "classpath_manifest": str(workspace / "target" / "cp-wsr22.txt"),
-                "maven_coordinates": "org.mage:mage:1.4.62",
+                "maven_coordinates": "org.mage:mage:1.4.63",
             },
             workspace=str(workspace),
         )
