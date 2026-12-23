@@ -70,19 +70,19 @@ class BlockRound:
     # blocker id -> attackers it was offered. Both in the engine's stable asking order: the ids
     # themselves are random per game and must not order anything.
     offers: dict[str, tuple[str, ...]] = field(default_factory=dict)
-    # How often the engine has asked for the declaration again, and who was asked this time.
+    # How often the engine has asked for the declaration again, and whose turn it was last.
     reasks: int = 0
-    asked: set[str] = field(default_factory=set)
+    last_place: int = -1
     # The re-ask at which the first blocker ran out of answers of its own.
     joint_from: int | None = None
 
     def note_ask(self, blocker_id: str, attacker_ids: Sequence[str]) -> None:
-        """Count this ask. A blocker asked twice means the engine asks the declaration again."""
-        if blocker_id in self.asked:
-            self.reasks += 1
-            self.asked.clear()
-        self.asked.add(blocker_id)
+        """Count this ask. The engine keeps one order, so going back in it is a new round."""
         self.offers[blocker_id] = tuple(attacker_ids)
+        place = list(self.offers).index(blocker_id)
+        if place <= self.last_place:
+            self.reasks += 1
+        self.last_place = place
 
     def joint_block(self, blocker_id: str) -> tuple[bool, str | None]:
         """This blocker's part of a declaration in which the blockers act together.

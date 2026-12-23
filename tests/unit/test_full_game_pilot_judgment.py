@@ -26,6 +26,7 @@ from commander_lab.engine.rules.full_game import (
     XmageFullGameRunner,
     _RuntimePilot,
 )
+from commander_lab.engine.rules.full_game_pilot_blocks import BlockRound
 from commander_lab.models import CardRole, PilotActionView, PilotConfig, PilotStrength
 
 
@@ -679,6 +680,30 @@ def test_blockers_with_unequal_offers_still_gang_up_on_one_attacker() -> None:
         lambda blocks: [attacker for _blocker, attacker in blocks].count("brute") == 2,
     )
     assert len(declared) == 2
+
+
+def test_all_blockers_of_a_round_read_the_same_joint_declaration() -> None:
+    round_ = BlockRound(turn=4)
+    round_.note_ask("a", ["x"])
+    round_.note_ask("b", ["x", "y"])
+    seen: list[list[str | None]] = []
+    for asked in (["a", "b"], ["b"], *[["a", "b"]] * 5):  # "a" was still blocking once
+        answers: list[str | None] = []
+        for blocker in asked:
+            round_.note_ask(blocker, ["x"] if blocker == "a" else ["x", "y"])
+            going_on, attacker = round_.joint_block(blocker)
+            assert going_on
+            answers.append(attacker)
+        seen.append(answers)
+    assert seen == [
+        ["x", "y"],  # spread
+        ["x"],
+        ["x", "x"],  # all on x
+        [None, "y"],  # all on y
+        ["x", None],  # one creature alone
+        [None, "x"],
+        [None, "y"],
+    ]
 
 
 def test_the_joint_blocks_do_not_depend_on_the_random_ids_of_the_engine() -> None:
