@@ -1,7 +1,8 @@
 # Echte Chulane-Serie mit Stoppregel, 2026-12-23
 
-**Stand: geprüft.** Die Entscheidungshilfe (#2491) wurde mit diesem Ergebnis in Headless-Chromium bei
-1440×900 und 390×844 angesehen. Refs #2490, #2491, #2492.
+**Stand:** Zahlen aus `games.jsonl` nachgerechnet. Laut Autor des Laufs (#2530) wurde die
+Entscheidungshilfe (#2491) mit diesem Ergebnis in Headless-Chromium bei 1440×900 und 390×844 angesehen;
+Bilder liegen nicht bei. Refs #2490, #2491, #2492.
 Alles ist `SIMULATED_RESULT`, Gewicht null in der Tierliste. Plan vor dem Lauf: #2492,
 Kommentar 7982213197.
 
@@ -24,9 +25,11 @@ of the Month, Serene Sleuth und Killer Service? Die Wahl der Karten ist eine Ann
 „Nicht entschieden“ heißt nicht „kein Unterschied“.
 
 - **Stand:** `main` `f68332f80`, Pin `a1440b80`, Bridge-JAR `d3c392feb3ba` (`BRIDGE_AHEAD_OF_QUALIFICATION`),
-  Seeds 61000 bis 61044, vier Sitze, 4 Worker im Cloud-Container.
+  Seeds 61000 bis 61044, vier Sitze, 4 Worker im Cloud-Container. `main` steht inzwischen auf Pin
+  `3010ad6d`; dort wurde die Serie nicht wiederholt (`NOT_RUN`).
 - **Neustart:** Ein erster Lauf brach nach 294 Partien ab, weil der Container endete. Der zweite Lauf
-  begann von vorn, mit denselben Seeds. Alle 294 Partien hatten denselben Transkript-Hash.
+  begann von vorn, mit denselben Seeds. Laut Autor hatten alle 294 Partien
+  denselben Transkript-Hash; die Daten des ersten Laufs liegen nicht bei.
 - **Durchsatz:** rund 590 Partien je Stunde. In den ersten Minuten liefen Tests mit, der Wert ist also
   nicht lastfrei. Owner-PC: `NOT_RUN`.
 - Die Partieprotokolle (203 MB) sind nicht im Repository. `run.sh` erzeugt sie neu.

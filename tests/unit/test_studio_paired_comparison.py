@@ -877,6 +877,7 @@ def test_compare_decks_cli_validates_bounds_and_seats_before_loading_files(
         ),
     )
     decks = {name: str(tmp_path / f"{name}.json") for name in ("base", "var", "o1", "o2", "o3")}
+    capsys.readouterr()  # drop the output of the runs above
     with pytest.raises(KeyboardInterrupt):
         studio_cli.main(
             [
