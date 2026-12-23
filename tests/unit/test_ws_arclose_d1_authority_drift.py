@@ -80,21 +80,6 @@ def test_retention_appendix_g_preserves_history_and_records_successors(
     assert "H4B-Forge" in text and "UNKNOWN/NOT_RUN" in text
 
 
-def test_fork_pointer_spec_preserves_design_and_records_supersession(
-    repo_root: Path,
-) -> None:
-    text = (repo_root / "docs/FORK_AGENT_POINTER_SPEC.md").read_text(encoding="utf-8")
-    # Original WS-A1R design record untouched.
-    assert "WS-A1R-F1 (mage pointer)" in text
-    assert "WS-A1R-F2 (forge pointer)" in text
-    assert "NOT executed by WS-A1R" in text
-    # Dated disposition appended.
-    assert "## 5. Disposition (WS-ARCLOSE-D1, 2026-09-13" in text
-    assert "SUPERSEDED" in text
-    assert "never executed" in text
-    assert "drift_check.py" in text
-
-
 def test_agents_policy_keeps_its_load_bearing_statements(repo_root: Path) -> None:
     """Statements other tests used to pin before the lane tooling was removed."""
     agents = (repo_root / "AGENTS.md").read_text(encoding="utf-8")

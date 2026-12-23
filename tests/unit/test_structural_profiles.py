@@ -9,7 +9,8 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from commander_lab.models import CardRole, StructuralCardProfile
+from commander_lab.engine.structural.profiles import build_default_profile
+from commander_lab.models import CardIdentity, CardRole, StructuralCardProfile
 
 
 def test_profile_snapshot_is_valid_and_complete(repo_root, structural_profiles) -> None:
@@ -35,6 +36,17 @@ def test_multiple_roles_and_structural_dimensions_are_present(structural_profile
     assert korvold.commander_synergy > 0
     assert 0 <= korvold.turn_cycle_risk <= 1
     assert korvold.multiplayer_scaling >= 0
+
+
+@pytest.mark.parametrize(
+    ("name", "is_counter"), [("Silence", False), ("Negate", True), ("Counterspell", True)]
+)
+def test_only_cards_that_counter_carry_the_counter_role(name: str, is_counter: bool) -> None:
+    """Silence stops opponents from casting spells this turn; it counters nothing."""
+    profile = build_default_profile(CardIdentity(oracle_name=name, type_line="Instant"))
+    assert (CardRole.COUNTER in profile.roles) is is_counter
+    if name == "Silence":
+        assert CardRole.PROTECTION in profile.roles
 
 
 def test_strength_for_absent_role_is_rejected() -> None:
