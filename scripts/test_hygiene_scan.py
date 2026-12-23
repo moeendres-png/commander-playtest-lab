@@ -137,26 +137,51 @@ def _unguarded_loop(body: Sequence[ast.stmt], literals: set[str], guarded: bool 
     return False
 
 
+def _func_matches_assert_call(func: ast.expr) -> bool:
+    if isinstance(func, ast.Name):
+        return bool(_ASSERT_CALLS.search(func.id))
+    if isinstance(func, ast.Attribute):
+        return bool(_ASSERT_CALLS.search(func.attr))
+    return bool(_ASSERT_CALLS.search(ast.unparse(func)))
+
+
+def _has_check_or_helper(calls: Sequence[ast.Call]) -> bool:
+    for call in calls:
+        func = call.func
+        if _func_matches_assert_call(func):
+            return True
+        name = getattr(func, "id", None) or getattr(func, "attr", "") or ""
+        if _ASSERT_HELPER.match(name):
+            return True
+    return False
+
+
 def classify(node: ast.FunctionDef | ast.AsyncFunctionDef, literals: set[str]) -> str | None:
     """The hygiene group of one test function, or None when it asserts something real."""
-    asserts = [n for n in ast.walk(node) if isinstance(n, ast.Assert)]
-    calls = [n for n in ast.walk(node) if isinstance(n, ast.Call)]
-    checks = any(_ASSERT_CALLS.search(ast.unparse(c.func)) for c in calls)
-    helper = any(
-        _ASSERT_HELPER.match(getattr(c.func, "id", None) or getattr(c.func, "attr", "") or "")
-        for c in calls
-    )
-    if not asserts and not checks and not helper:
-        return "no_assertion"
-    if not asserts or checks or helper:
+    asserts: list[ast.Assert] = []
+    calls: list[ast.Call] = []
+    loops: list[ast.For | ast.AsyncFor] = []
+    for child in ast.walk(node):
+        if isinstance(child, ast.Assert):
+            asserts.append(child)
+        elif isinstance(child, ast.Call):
+            calls.append(child)
+        elif isinstance(child, ast.For | ast.AsyncFor):
+            loops.append(child)
+    if asserts and not all(trivial_kind(a) for a in asserts):
+        if not loops:
+            return None
+        in_loop = {id(a) for loop in loops for a in ast.walk(loop) if isinstance(a, ast.Assert)}
+        if not all(id(a) in in_loop for a in asserts):
+            return None
+        if not _unguarded_loop(node.body, literals):
+            return None
+        return None if _has_check_or_helper(calls) else "unguarded_loop"
+    if _has_check_or_helper(calls):
         return None
-    if all(trivial_kind(a) for a in asserts):
-        return "trivial_only"
-    loops = [n for n in ast.walk(node) if isinstance(n, ast.For | ast.AsyncFor)]
-    in_loop = {id(a) for loop in loops for a in ast.walk(loop) if isinstance(a, ast.Assert)}
-    if all(id(a) in in_loop for a in asserts) and _unguarded_loop(node.body, literals):
-        return "unguarded_loop"
-    return None
+    if not asserts:
+        return "no_assertion"
+    return "trivial_only"
 
 
 def scan_source(source: str) -> list[tuple[str, str]]:
