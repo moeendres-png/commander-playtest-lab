@@ -89,11 +89,12 @@ def test_doctor_bridge_smoke_reports_plaintext_cp1252_stderr_on_failure(
                 "    elif mtype == 'import_deck':",
                 "        sys.stderr.buffer.write('FileChannel.tryLock: Unzul\\u00e4ssige Funktion\\n'.encode('cp1252'))",
                 "        sys.stderr.flush()",
-                "        resp = {'protocol_version': '2.0.0', 'request_id': rid, 'success': False, 'status': 'error', 'payload': {}, 'errors': [{'code': 'deck_import_failed', 'message': 'XMAGE_CARD_REPOSITORY_INIT_FAILED', 'recoverable': False}]}",
+                "        resp = {'protocol_version': '2.0.0', 'request_id': rid, 'success': False, 'status': 'error', 'payload': {}, 'errors': [{'code': 'deck_import_failed', 'message': 'XMAGE_CARD_REPOSITORY_INIT_FAILED', 'retryable': False}]}",
                 "        sys.stdout.write(json.dumps(resp) + '\\n'); sys.stdout.flush()",
                 "    else:",
                 "        resp = {'protocol_version': '2.0.0', 'request_id': rid, 'success': True, 'status': 'ok', 'payload': {'shutdown': 'graceful'}, 'errors': []}",
                 "        sys.stdout.write(json.dumps(resp) + '\\n'); sys.stdout.flush()",
+                "        if mtype == 'shutdown_engine': break",
             ]
         ),
         encoding="utf-8",
@@ -120,6 +121,7 @@ def test_doctor_bridge_smoke_reports_plaintext_cp1252_stderr_on_failure(
     assert code == 1
     out = capsys.readouterr().out
     assert "[FAIL] bridge_smoke:" in out
+    assert "INVALID_RESPONSE" not in out
     assert "lokale Bridge-Diagnose (Klartext, nicht exportiert):" in out
     assert "FileChannel.tryLock: Unzul\\xe4ssige Funktion" in out
 
@@ -180,6 +182,7 @@ def test_json_line_bridge_client_survives_cp1252_stderr(tmp_path: Path) -> None:
                 "    req = json.loads(raw)",
                 "    sys.stdout.write(json.dumps({'protocol_version': req.get('protocol_version', '1.0'), 'request_id': req.get('request_id'), 'ok': True}) + '\\n')",
                 "    sys.stdout.flush()",
+                "    if req.get('message_type') == 'shutdown_engine' or req.get('method') == 'shutdown_engine': break",
             ]
         ),
         encoding="utf-8",

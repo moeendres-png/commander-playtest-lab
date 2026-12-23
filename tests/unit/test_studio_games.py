@@ -1089,3 +1089,54 @@ def test_list_games_forwards_only_allowlisted_unclean_shutdown_summary(tmp_path:
         listed["g-bogus"]["game_reached_engine_end"],
         listed["g-bogus"]["shutdown_disposition"],
     ) == (False, None)
+
+
+def test_games_fast_path_helpers_match_reference_semantics() -> None:
+    samples = [
+        "Forest",
+        "<font color='red'>Bolt</font> &amp;  Spark  ",
+        "Plain   text\twith\nspace",
+        "",
+        None,
+        123,
+    ]
+    for sample in samples:
+        expected = games._plain_str(sample) if isinstance(sample, str) else ""
+        assert games._plain(sample) == expected
+        assert games._plain(sample) == expected  # cache hit
+
+    decision = _decision()
+    decision["pilot_state"]["players"][0]["battlefield"].append(
+        {
+            "name": "Weird",
+            "tapped": False,
+            "power": True,
+            "toughness": 2,
+            "damage": 0,
+            "counters": [
+                {"type": "+1/+1", "count": 0},
+                {"type": "shield", "count": True},
+                {"type": "loyalty", "count": 3},
+                "ignore-me",
+            ],
+        }
+    )
+    decision["pilot_state"]["players"][0]["mana_pool"] = {"green": 2, "blue": 0, "red": True}
+    frame = games.frame_of(1, decision, {"selected_option_ids": ["o1"]})
+    weird = frame["players"][0]["battlefield"][-1]
+    assert "power" not in weird
+    assert weird["toughness"] == 2
+    assert weird["damage"] == 0
+    assert weird["counters"] == {"loyalty": 3}
+    assert frame["players"][0]["mana_pool"] == {"green": 2}
+    # Force cache rollover past _PLAIN_CACHE_LIMIT.
+    saved = dict(games._PLAIN_CACHE)
+    try:
+        games._PLAIN_CACHE.clear()
+        for i in range(games._PLAIN_CACHE_LIMIT):
+            games._PLAIN_CACHE[f"k{i}"] = f"k{i}"
+        assert games._plain("<b>new</b>") == "new"
+        assert len(games._PLAIN_CACHE) == 1
+    finally:
+        games._PLAIN_CACHE.clear()
+        games._PLAIN_CACHE.update(saved)
