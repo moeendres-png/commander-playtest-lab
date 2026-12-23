@@ -62,13 +62,13 @@ def load_project_structural_decks(
     # Curated profiles win; every other card with pinned XMage facts gets an inferred one
     # instead of being unresolvable (#733).
     card_facts = load_card_facts(root_path.resolve())
+    curated = StructuralProfileCatalog.from_json(
+        root_path / "data/cards/structural_role_profiles.json"
+    )
     profiles = StructuralProfileCatalog(
-        (
-            *fact_profiles(card_facts),
-            *StructuralProfileCatalog.from_json(
-                root_path / "data/cards/structural_role_profiles.json"
-            ).profiles,
-        )
+        curated.profiles,
+        fallback_lookup=(card_facts.profile_for_exact_name if card_facts is not None else None),
+        fallback_profiles=((lambda: fact_profiles(card_facts)) if card_facts is not None else None),
     )
     overlay_paths = (
         root_path / "data/decks/rogshai_current_structural_overrides.json",
@@ -81,11 +81,8 @@ def load_project_structural_decks(
         overlay_rows = overlay_payload.get("profiles", [])
         if not isinstance(overlay_rows, list):
             raise ValueError("current RogShai structural overlay is malformed")
-        profiles = StructuralProfileCatalog(
-            (
-                *profiles.profiles,
-                *(StructuralCardProfile.model_validate(row) for row in overlay_rows),
-            )
+        profiles = profiles.with_overrides(
+            StructuralCardProfile.model_validate(row) for row in overlay_rows
         )
     decks: dict[str, StructuralDeckProfile] = {}
     deck_specs = manifest.get("decks", {})
@@ -128,7 +125,7 @@ def load_project_structural_decks(
             supplemental = StructuralProfileCatalog.from_card_catalog(
                 CardCatalog.from_json(supplemental_path)
             )
-            profiles = StructuralProfileCatalog((*supplemental.profiles, *profiles.profiles))
+            profiles = profiles.with_lower_fallback(supplemental)
         opponent_paths = [opponent_dir / "current_structural_profiles.json"]
         opponent_paths.extend(sorted(opponent_dir.glob("*_structural_profile.json")))
         for opponent_path in opponent_paths:
