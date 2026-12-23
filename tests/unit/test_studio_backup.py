@@ -381,3 +381,22 @@ def test_backup_closes_source_connection_when_destination_open_fails(
     with pytest.raises(sqlite3.ProgrammingError, match="closed database"):
         opened_src[0].execute("SELECT 1")
     assert list(backup_root.iterdir()) == []
+
+
+def test_restore_command_brings_a_backup_back_and_never_overwrites(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    data_dir = tmp_path / "studio_data"
+    _seed_store(data_dir)
+    assert studio_main(["--data", str(data_dir), "backup", "--to", str(tmp_path / "backups")]) == 0
+    backup_dir = capsys.readouterr().out.strip()
+    target = tmp_path / "restored"
+
+    assert studio_main(["restore", "--from", backup_dir, "--to", str(target), "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["integrity_check"] == "ok"
+    before = (target / DATABASE_NAME).read_bytes()
+    assert before == (Path(backup_dir) / DATABASE_NAME).read_bytes()
+
+    assert studio_main(["restore", "--from", backup_dir, "--to", str(target)]) == 2
+    assert "leer" in capsys.readouterr().err
+    assert (target / DATABASE_NAME).read_bytes() == before

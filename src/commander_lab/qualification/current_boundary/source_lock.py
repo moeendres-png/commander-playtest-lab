@@ -8,7 +8,6 @@ Architecture Freeze decision.
 from __future__ import annotations
 
 import hashlib
-import json
 from pathlib import Path
 from typing import Any
 
@@ -118,11 +117,3 @@ def boundary_receipt(root: Path | None = None) -> dict[str, Any]:
         },
         "contract_blobs": blobs,
     }
-
-
-def load_contract(root: Path | None = None) -> dict[str, Any]:
-    """Load the current pre-Freeze contract document."""
-    resolved_root = root or repo_root()
-    path = resolved_root / CONTRACT_PATHS["current_pre_freeze_contract"]
-    document: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
-    return document

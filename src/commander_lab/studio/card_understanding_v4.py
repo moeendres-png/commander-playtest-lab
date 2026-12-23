@@ -23,7 +23,7 @@ import json
 import math
 import os
 from pathlib import Path
-from typing import Final, NotRequired, TypedDict
+from typing import Final, TypedDict
 
 from .card_understanding import DatasetNotFoundError, UnderstandingDataError
 
@@ -201,22 +201,6 @@ class UnderstandingV4Row(TypedDict):
     rule_claims: list[dict[str, object]]
     representative_rater: str
     rater_tier: str
-
-
-class ContextAddonEntry(TypedDict):
-    """Optional Stage-2 conditional sub-package add-on record for one card."""
-
-    oracle_id: str
-    card: str
-    H_ctx_median: float
-    K3_ctx_median: float
-    H_ctx_passes: list[int]
-    K3_ctx_passes: list[int]
-    delta_H_ctx_vs_standalone: float
-    depends_on_package: str
-    confidence: str
-    n_passes: int
-    reasons: NotRequired[list[str]]
 
 
 def _finite(value: object) -> float | None:
