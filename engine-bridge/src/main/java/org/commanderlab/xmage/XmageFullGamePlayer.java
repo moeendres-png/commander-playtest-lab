@@ -66,6 +66,7 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -605,7 +606,7 @@ final class XmageFullGamePlayer extends PlayerImpl {
             return null;
         }
         List<SpellAbility> legal = castable.values().stream()
-                .sorted(Comparator.comparing((Ability candidate) -> abilitySortKey(candidate, game)))
+                .sorted(abilityOrder(game))
                 .toList();
         if (legal.size() == 1) {
             // WS229 F-RULES-03 disposition: no discretion exists with one
@@ -735,7 +736,7 @@ final class XmageFullGamePlayer extends PlayerImpl {
             return null;
         }
         List<ActivatedAbility> legal = legalById.values().stream()
-                .sorted(Comparator.comparing((Ability candidate) -> abilitySortKey(candidate, game)))
+                .sorted(abilityOrder(game))
                 .toList();
         if (legal.size() == 1) {
             // WS229 F-RULES-03 disposition: single lawful ability, logged
@@ -836,7 +837,7 @@ final class XmageFullGamePlayer extends PlayerImpl {
         List<ActivatedAbility> playable = offered.playable();
         ManaOptions available = offered.available();
         playable.removeIf(candidate -> !manaCostAffordable(candidate, available, game));
-        playable.sort(Comparator.comparing((Ability candidate) -> abilitySortKey(candidate, game)));
+        playable.sort(abilityOrder(game));
         for (ActivatedAbility ability : playable) {
             String optionId = abilityOptionId("priority", ability);
             JsonObject metadata = abilityMetadata(ability, game);
@@ -2361,7 +2362,7 @@ final class XmageFullGamePlayer extends PlayerImpl {
                 .filter(manaAbility -> manaCostAffordable(manaAbility, available, game))
                 .filter(manaAbility -> !manaActivationInFlight(manaAbility))
                 .filter(manaAbility -> !needsSourceTapStillOwed(manaAbility, ability))
-                .sorted(Comparator.comparing((Ability candidate) -> abilitySortKey(candidate, game)))
+                .sorted(abilityOrder(game))
                 .toList();
 
         JsonArray options = new JsonArray();
@@ -2409,7 +2410,7 @@ final class XmageFullGamePlayer extends PlayerImpl {
         Map<UUID, mage.abilities.SpecialAction> specialManaActions =
                 game.getState().getSpecialActions().getControlledBy(getId(), true);
         specialManaActions.values().stream()
-                .sorted(Comparator.comparing((Ability candidate) -> abilitySortKey(candidate, game)))
+                .sorted(abilityOrder(game))
                 .forEach(specialAction -> {
                     String optionId = abilityOptionId("mana-special", specialAction);
                     options.add(XmageFullGameDecisionController.option(
@@ -4261,6 +4262,13 @@ final class XmageFullGamePlayer extends PlayerImpl {
         }
         source.setTapped(true);
         return canPayMinimumManaCost(ability, self.getManaAvailable(simulation), game);
+    }
+
+    /** Order by {@link #abilitySortKey}, each key built once: for one sort, then drop it. */
+    private static Comparator<Ability> abilityOrder(Game game) {
+        Map<Ability, String> keys = new IdentityHashMap<>();
+        return Comparator.comparing(
+                ability -> keys.computeIfAbsent(ability, key -> abilitySortKey(key, game)));
     }
 
     /** Twin-stable ability order (F-36): source object's stable key, then rule text, then ids. */
