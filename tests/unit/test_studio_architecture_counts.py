@@ -20,10 +20,14 @@ def test_source_cached_scans_reflect_edits_immediately(tmp_path: Path) -> None:
     runner = engine / "full_game.py"
     runner.write_text("def _secret() -> None:\n    pass\n", encoding="utf-8")
     engine_base = engine / "base.py"
-    engine_base.write_text("class Base:\n    def _hook(self) -> None:\n        pass\n", "utf-8")
+    engine_base.write_text(
+        "class Base:\n    def _hook(self) -> None:\n        pass\n", encoding="utf-8"
+    )
 
     assert sac.qualification_imports(studio) == {}
     assert sac.studio_import_graph(studio) == ({"helper": set(), "mod": set()}, 0)
+    assert "x" in sac._defined_names([target])
+    assert "f" not in sac._defined_names([target])
     assert sac.private_runner_accesses([target], [runner]) == []
     assert sac.private_engine_overrides([target], [engine_base]) == []
 
@@ -41,6 +45,7 @@ def test_source_cached_scans_reflect_edits_immediately(tmp_path: Path) -> None:
 
     assert sac.qualification_imports(studio) == {"mod -> commander_lab.qualification": 1}
     assert sac.studio_import_graph(studio) == ({"helper": set(), "mod": {"helper"}}, 0)
+    assert {"Sub", "f", "_hook"}.issubset(sac._defined_names([target]))
     assert sac.private_runner_accesses([target], [runner]) == ["mod.py:8 _secret"]
     assert sac.private_engine_overrides([target], [engine_base]) == ["mod.py:5 _hook"]
 
