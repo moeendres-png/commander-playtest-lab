@@ -3,14 +3,16 @@
 Refs #2492, #2485. Alle Spielzahlen sind `SIMULATED_RESULT`, Gewicht null in der Tierliste. Engine-Pin
 `a1440b80827a9b14de743eba9e5537693a0ece15`, Bridge-JAR SHA-256 `bfe33c0adc75…`, Vierertisch (Lorehold
 Spirit, Animated Army, Token Triumph), Chulane im getesteten Sitz, alle vier Sitze rotiert, 4 Worker auf
-4 Kernen in einem Cloud-Container. Vorher-Stand ist `main` `a2b9b3458`.
+4 Kernen in einem Cloud-Container. Code-Stände: Abschnitt 1 vorher `b584cefe5` (Vorspielen schon
+enthalten, bei nur einem Prüffenster ohne Wirkung), nachher `5c655c113`. Abschnitt 2 vorher `main`
+`a2b9b3458`, erste Fassung `b584cefe5`, Endfassung `6368bae37`.
 
 ## Kurz
 
 | Frage | Antwort | Grundlage |
 |---|---|---|
 | Kommen bei gleicher Liste in beiden Armen gleiche Partien heraus? | Vorher nicht (16 von 40 Paaren), jetzt ja (40 von 40) | je 40 Paare, Seeds 41000 bis 41009 |
-| Ändert das Vorspielen ein Ergebnis? | Nein, 64 von 64 Partien mit gleichem Transkript-Hash und Sieger | Seeds 40000 bis 40007 |
+| Ändert das Vorspielen ein Ergebnis? | Nein, 64 von 64 Partien mit gleichem Transkript-Hash und Sieger | erste Fassung, Seeds 40000 bis 40007; Endfassung nur an 27 Partien der Variante belegt, alle gleich |
 | Macht es Serien schneller? | Ja bei Serien über viele Prüffenster, kaum bei sehr kurzen, früh abgebrochenen | siehe unten |
 
 ## 1. Beide Arme mit gleichem Spielplan
@@ -32,7 +34,8 @@ Folgen für frühere Zahlen:
 - Die Streuungsmessung vom 2026-12-22 in #2492 (1, 3 und 9 Tausche) enthält diesen Fehler und taugt
   nicht als Planungswert.
 - Im Studio gestartete Serien mit zwei Ständen desselben Decks benennen beide Arme um und waren nicht
-  betroffen. Das gilt nach den Angaben im Bericht für E1 bis E3 (`CODE_DERIVED`, Partien nicht nachgeprüft).
+  betroffen. Das gilt nach den Angaben in
+  `chulane_simulate_e1_e3_results_20261209.md` für E1 bis E3 (#2108; `CODE_DERIVED`, Partien nicht nachgeprüft).
 - Unter den neutralen Kennungen spielt der Pilot ohne den handgeschriebenen Plan. Ob er mit ihm besser
   spielt, ist hier nicht gemessen (`UNKNOWN`).
 
@@ -56,7 +59,8 @@ Partien fehlen, und spätere Auswertungen der Spielprotokolle wären verzerrt.
   Serie an, der Gewinn in jedem Fenster.
 - Während der ersten zwei Läufe liefen zeitweise Tests mit. Die Laufzeiten sind Einzelmessungen.
 - Seltener prüfen macht den Gewinn kleiner: simuliert aus 212 Spielzeiten vom 2026-12-22 1,33-fach bei
-  Prüfung alle 4 Paare, 1,11-fach alle 12, 1,03-fach alle 40 (`MODELED`).
+  Prüfung alle 4 Paare, 1,11-fach alle 12, 1,03-fach alle 40 (`MODELED`,
+  eigene Rechnung aus den Protokollen der Serien in #2492, Skript nicht im Repository).
 
 ## 3. Stoppregel in echten Serien
 
