@@ -2534,6 +2534,39 @@ def test_a_series_that_fails_before_its_first_game_does_not_stay_running(
     assert not job.lock_file().exists()
 
 
+def test_startup_failure_preserves_original_error_when_persist_also_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def _refuse(*_args: object, **_kwargs: object) -> None:
+        raise ValueError("ursprünglicher Startfehler")
+
+    job = _failing_job(tmp_path)
+    orig_persist = job.persist
+
+    def _disk_full_on_fail() -> None:
+        if job.status == "failed":
+            raise OSError("disk full during error persist")
+        orig_persist()
+
+    monkeypatch.setattr(paired_comparison, "parallel_window_player", _refuse)
+    monkeypatch.setattr(job, "persist", _disk_full_on_fail)
+    with pytest.raises(ValueError, match="ursprünglicher Startfehler"):
+        job.run()
+    assert job.status == "failed"
+    assert job.error == "ursprünglicher Startfehler"
+    assert job.ended_at is not None
+    assert not job.lock_file().exists()
+
+
+def test_clear_look_resets_interim_and_last_look(tmp_path: Path) -> None:
+    job = _failing_job(tmp_path)
+    job._last_look = {"pairs_completed": 4}  # type: ignore[assignment]
+    job.interim = {"pairs_completed": 4}
+    job.clear_look()
+    assert job._last_look is None
+    assert job.interim is None
+
+
 def test_two_paired_managers_in_same_second_get_distinct_ids_and_release_claims(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -383,10 +383,11 @@ def identity_evidence(
         missing.append("played_game")  # a copied result is a model: nothing verifies it as played
     exposure = played.get("exposure")
     if not isinstance(exposure, Mapping):
+        missing.append("exposure")
         return {
             "status": "UNKNOWN",
             "eligible_for_qualified_acceptance": False,
-            "missing": ["exposure"],
+            "missing": missing,
             "mismatched": [],
         }
     rows = exposure.get("seats")
@@ -1889,6 +1890,7 @@ def run_comparison_series(
     identity_legacy: bool = False,
     expected_game_keys: Callable[[str, int, int], str | None] | None = None,
     look_design: LookDesign = LEGACY_DESIGN,
+    on_reset_look: Callable[[], None] | None = None,
 ) -> PairedComparison:
     """Play a paired series that stops by itself once the question is answered.
 
@@ -1972,6 +1974,8 @@ def run_comparison_series(
             try:
                 game = play(arm, seed, seat)
             except DerivationRefuted:
+                if on_reset_look is not None:
+                    on_reset_look()
                 return run_comparison_series(**arguments)
             played[arm] = game
             expected_game_id = f"{series_id}-{arm}-s{seed}-t{seat}" if series_id else None
@@ -2388,6 +2392,7 @@ class _Derivation:
     def __init__(self, rule: SwapRule | str) -> None:
         self.rule = rule
         self.refuted_by: str | None = None
+        self.refuted_reason: str | None = None
         self.checked = 0
         self.failed = 0
         self.copied = 0
@@ -2414,9 +2419,12 @@ class _Derivation:
 
     def compare(self, games_dir: Path, expected: str, variant_game_id: str) -> None:
         """Compare a variant game that was played although it could have been copied."""
-        if played_transcript(games_dir / f"{variant_game_id}.jsonl.gz") != expected:
+        actual = played_transcript(games_dir / f"{variant_game_id}.jsonl.gz")
+        if actual != expected:
             self.failed += 1
-            self.refuted_by = self.refuted_by or variant_game_id
+            if self.refuted_by is None:
+                self.refuted_by = variant_game_id
+                self.refuted_reason = "missing_log" if actual is None else "hash_mismatch"
 
     def summary(self, pairs: Sequence[PairRecord]) -> dict[str, object]:
         return {
@@ -2428,6 +2436,7 @@ class _Derivation:
             "spot_checks_verified": self.checked - self.failed,
             "spot_checks_failed": self.failed,
             "refuted_by_game_id": self.refuted_by,
+            "refuted_reason": self.refuted_reason,
         }
 
 
@@ -2436,6 +2445,12 @@ def derived_games_note(summary: Mapping[str, object] | None) -> str | None:
     if summary is None:
         return None
     if summary["spot_checks_failed"]:
+        if summary.get("refuted_reason") == "missing_log":
+            return (
+                f"Abgeleitete Partien verworfen: {summary['refuted_by_game_id']} konnte beim "
+                "Nachspielen nicht geprüft werden (Protokoll fehlt oder Partie unvollständig); "
+                "alle Partien der Serie sind gespielt (#2523)"
+            )
         return (
             f"Abgeleitete Partien verworfen: {summary['refuted_by_game_id']} lief beim Nachspielen "
             "anders als vorhergesagt; alle Partien der Serie sind gespielt (#2523)"

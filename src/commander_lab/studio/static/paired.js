@@ -1205,8 +1205,25 @@ function renderPairedMonitor(h, job, deps) {
         res.baseline_reuse && res.baseline_reuse.reused_count > 0
           ? h("div", {}, h("span", { class: "muted" }, "Basis-Wiederverwendung (#1589): "), h("b", {}, `${StudioUI.num(res.baseline_reuse.reused_count, 0)} / ${StudioUI.num(res.baseline_reuse.total_base_games, 0)} übernommen · Gegenprobe ${StudioUI.num(res.baseline_reuse.spot_checks_verified, 0)} / ${StudioUI.num(res.baseline_reuse.spot_checks_planned ?? res.baseline_reuse.spot_checks_verified, 0)} identisch`))
           : null,
-        res.derived_games && res.derived_games.derived_count > 0
-          ? h("div", {}, h("span", { class: "muted" }, "Partien der Variante gespielt / abgeleitet: "), h("b", {}, `${StudioUI.num(res.derived_games.total_variant_games - res.derived_games.derived_count, 0)} / ${StudioUI.num(res.derived_games.derived_count, 0)} · Stichprobe ${StudioUI.num(res.derived_games.spot_checks_verified, 0)} nachgespielt, alle gleich`))
+        res.derived_games && (res.derived_games.derived_count > 0 || res.derived_games.spot_checks_failed > 0)
+          ? (() => {
+            const dg = res.derived_games;
+            const total = dg.total_variant_games;
+            const derived = dg.derived_count;
+            const played = total !== null && total !== undefined && derived !== null && derived !== undefined
+              ? StudioUI.num(total - derived, 0) : "–";
+            const derivedText = derived !== null && derived !== undefined ? StudioUI.num(derived, 0) : "–";
+            if (dg.spot_checks_failed > 0) {
+              return h("div", {}, h("span", { class: "muted" }, "Abgeleitete Partien: "),
+                h("b", {}, `verworfen (${StudioUI.num(dg.spot_checks_failed, 0)} Stichprobe abwich), alle Partien gespielt`));
+            }
+            const verified = dg.spot_checks_verified;
+            const checkText = verified !== null && verified !== undefined && verified >= 1
+              ? `Stichprobe ${StudioUI.num(verified, 0)} nachgespielt, alle gleich`
+              : "Stichprobe noch nicht belegt";
+            return h("div", {}, h("span", { class: "muted" }, "Partien der Variante gespielt / abgeleitet: "),
+              h("b", {}, `${played} / ${derivedText} · ${checkText}`));
+          })()
           : null,
         h("div", { title: "Paarung spart Partien nur, wenn der gemessene Anteil deutlich unter dem Wert unabhängiger Partien liegt." }, h("span", { class: "muted" }, "Diskordante Paare (gemessen / unabhängig erwartet): "), h("b", {}, `${pairedNum(pairedKnown(res.variant_only_wins) && pairedKnown(res.baseline_only_wins) ? Number(res.variant_only_wins) + Number(res.baseline_only_wins) : null)}/${pairedNum(res.pairs_completed)} = ${fmtShare(res.discordant_share)} / ${fmtShare(res.discordant_share_if_independent)}`)),
         h("div", {}, h("span", { class: "muted" }, "Bibliotheksplätze: "), h("b", {}, pairedAlignmentText(job.slot_alignment))),

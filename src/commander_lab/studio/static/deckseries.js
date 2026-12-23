@@ -224,8 +224,22 @@ function deckSeriesCells(h, item, role, deps, labels, zahlen, befund) {
       item.baseline_reuse && item.baseline_reuse.reused_count > 0
         ? h("div", { class: "muted" }, `Basis-Wiederverwendung: ${StudioUI.num(item.baseline_reuse.reused_count)} / ${StudioUI.num(item.baseline_reuse.total_base_games)} Basis-Partien übernommen · Gegenprobe ${StudioUI.num(item.baseline_reuse.spot_checks_verified)} / ${StudioUI.num(item.baseline_reuse.spot_checks_planned ?? item.baseline_reuse.spot_checks_verified)} identisch`)
         : null,
-      item.derived_games && item.derived_games.derived_count > 0
-        ? h("div", { class: "muted" }, `Abgeleitet, nicht gespielt: ${StudioUI.num(item.derived_games.derived_count)} / ${StudioUI.num(item.derived_games.total_variant_games)} Partien der Variante · Stichprobe ${StudioUI.num(item.derived_games.spot_checks_verified)} nachgespielt, alle gleich`)
+      item.derived_games && (item.derived_games.derived_count > 0 || item.derived_games.spot_checks_failed > 0)
+        ? (() => {
+          const dg = item.derived_games;
+          if (dg.spot_checks_failed > 0) {
+            return h("div", { class: "muted" }, `Abgeleitete Partien verworfen (${StudioUI.num(dg.spot_checks_failed, 0)} Stichprobe abwich), alle Partien gespielt`);
+          }
+          const totalText = dg.total_variant_games !== null && dg.total_variant_games !== undefined
+            ? StudioUI.num(dg.total_variant_games, 0) : "–";
+          const derivedText = dg.derived_count !== null && dg.derived_count !== undefined
+            ? StudioUI.num(dg.derived_count, 0) : "–";
+          const verified = dg.spot_checks_verified;
+          const checkText = verified !== null && verified !== undefined && verified >= 1
+            ? `Stichprobe ${StudioUI.num(verified, 0)} nachgespielt, alle gleich`
+            : "Stichprobe noch nicht belegt";
+          return h("div", { class: "muted" }, `Abgeleitet, nicht gespielt: ${derivedText} / ${totalText} Partien der Variante · ${checkText}`);
+        })()
         : null,
       h("div", { class: "muted" }, DECK_SERIES_ALIGNMENT_TEXT[item.slot_alignment_state] || "Ausrichtung unbekannt")),
     h("td", {}, h("button", { type: "button", class: "small", onclick: () => deps.open(item.series_id) }, "Serie öffnen")),

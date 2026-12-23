@@ -219,13 +219,22 @@ class _Pool:
         seed = int(seed_text)
         differs = arm == "variant" and (seed in SHOWN or self.odd(seed))
         sha = f"{seed}{'v' if differs else ''}"
+        seat = int(_seat)
+        table = (
+            ("x/o1", f"x/{'base' if arm == 'base' else 'var'}")
+            if seat == 1
+            else (
+                f"x/{'base' if arm == 'base' else 'var'}",
+                "x/o1",
+            )
+        )
         log = _write(
             self.folder / f"{task.game_id}.jsonl.gz",
             _frame(stack=[OUT] if arm == "base" and seed in SHOWN else []),
             sha=sha,
             winner=int(seed % 2 == 0) ^ int(differs),
             seed=seed,
-            decks=(f"x/{'base' if arm == 'base' else 'var'}", "x/o1"),
+            decks=table,
         )
         self.played.append(task.task_id)
         summary = {
@@ -290,7 +299,7 @@ def test_copied_games_change_no_figure_and_are_marked(tmp_path: Path) -> None:
     assert result["derived_games"] == {
         "enabled": True, "disabled_reason": None, "derived_count": 19, "total_variant_games": 24,
         "spot_check_every": 10, "spot_checks_verified": 3, "spot_checks_failed": 0,
-        "refuted_by_game_id": None,
+        "refuted_by_game_id": None, "refuted_reason": None,
     }  # fmt: skip
     played = [int(task.split(":")[1]) for task in pool.played if task.startswith("variant")]
     assert sorted(played) == [1, 4, 9, 13, 23]
@@ -362,3 +371,153 @@ def test_the_switch_and_a_refused_pair_of_decks_play_every_game(
     monkeypatch.setenv(derived_games.DERIVE_GAMES_ENV, "0")
     result, pool, _ = _series(tmp_path / "env")
     assert len(pool.played) == 48 and result["derived_games"] is None
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        "Search your library for a creature or a land card",
+        "Search your library for a basic land card and a creature",
+        "Select an enchantment or artifact or a basic land card",
+        "Search your library for a nonland permanent or a land card",
+        "Search your library for a card, then discard a card",
+        "Search your library for a card that shares a type with a card from your hand",
+        "Choose a card from your graveyard or library",
+        "Look at the top 3 cards of your library, put one into your hand and discard the rest",
+    ],
+)
+def test_adversarial_mixed_and_library_prompts_are_never_copied(
+    tmp_path: Path, prompt: str
+) -> None:
+    log = _write(tmp_path / "adv.jsonl.gz", _frame(prompt))
+    assert transcript_if_untouched(log, 0, RULE) is None
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        "Search your library for a basic land card",
+        "Select a Forest or Island card",
+        "Select up to two basic land cards, put them onto the battlefield tapped, then shuffle.",
+        "Select a basic land card, reveal it, put it into your hand",
+    ],
+)
+def test_land_only_prompts_still_copy_when_lands_are_untouched(tmp_path: Path, prompt: str) -> None:
+    log = _write(tmp_path / "land.jsonl.gz", _frame(prompt))
+    assert transcript_if_untouched(log, 0, RULE) == "same"
+
+
+@pytest.mark.parametrize(
+    "frame",
+    [
+        _frame(seat=1, prompt="Search target opponent's library for a creature card"),
+        _frame(seat=1, prompt="Search P1's library for a card"),
+        _frame(seat=1, stack=["Exile the top card of each opponent's library"]),
+        _frame(seat=1, stack=["Target player mills ten cards"]),
+        _frame(seat=1, prompt="Select a card to exile face down", source="Gonti, Lord of Luxury"),
+    ],
+)
+def test_opponent_library_or_face_down_exile_frames_prevent_copying(
+    tmp_path: Path, frame: dict[str, object]
+) -> None:
+    log = _write(tmp_path / "opp.jsonl.gz", frame)
+    assert transcript_if_untouched(log, 0, RULE) is None
+
+
+def test_multiple_shuffles_on_one_turn_require_multiple_land_searches(tmp_path: Path) -> None:
+    one_search = _frame("Select a basic land card", turn=4)
+    two_shuffles = (_shuffle(1), _shuffle(4), _shuffle(4))
+    log = _write(tmp_path / "shuf.jsonl.gz", one_search, events=two_shuffles)
+    assert transcript_if_untouched(log, 0, RULE) is None
+    two_searches = (
+        _frame("Select a basic land card", turn=4),
+        _frame("Select a basic land card", turn=4),
+    )
+    log2 = _write(tmp_path / "shuf2.jsonl.gz", *two_searches, events=two_shuffles)
+    assert transcript_if_untouched(log2, 0, RULE) == "same"
+
+
+def test_ascii_folded_accented_card_names_are_detected_in_logs(tmp_path: Path) -> None:
+    rule = SwapRule(("Lim-Dûl's Vault",), (IN,), True)
+    assert "lim-dul's vault" in rule.markers
+    log = _write(tmp_path / "acc.jsonl.gz", _frame(stack=["Lim-Dul's Vault"]))
+    assert transcript_if_untouched(log, 0, rule) is None
+
+
+def test_plan_comparison_normalizes_dfc_and_short_id_suffixes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    base = _deck("x/base", "Delver of Secrets // Insectile Aberration")
+    variant = _deck("x/var", IN)
+    plan = derived_games.derive_deck_plan
+
+    class _Plan:
+        def __init__(self, deck: RulesDeckInput, key_cards: list[str]) -> None:
+            self.fields = plan(deck).as_dict() | {"key_cards": key_cards}
+
+        def as_dict(self) -> dict[str, object]:
+            return self.fields
+
+    keys = {"x/base": ["Delver of Secrets [abc]", "Filler 01"], "x/var": [IN, "Filler 01"]}
+    monkeypatch.setattr(derived_games, "derive_deck_plan", lambda d: _Plan(d, keys[d.deck_id]))
+    assert isinstance(swap_rule(base, variant), SwapRule)
+
+
+def test_missing_repeat_log_reports_missing_log_reason_and_preserves_played_game(
+    tmp_path: Path,
+) -> None:
+    derivation = paired_comparison._Derivation(RULE)
+    derivation.checked = 1
+    derivation.compare(tmp_path, "expected-sha", "missing-game")
+    summary = derivation.summary([])
+    assert summary["spot_checks_failed"] == 1
+    assert summary["refuted_reason"] == "missing_log"
+    note = paired_comparison.derived_games_note(summary)
+    assert note is not None and "konnte beim Nachspielen nicht geprüft werden" in note
+
+    evidence = paired_comparison.identity_evidence(
+        {"source": "derived", "exposure": None, "failure_class": None},
+        seat=0,
+        expected_deck_id="x/var",
+        expected_seed=1,
+    )
+    assert evidence["status"] == "UNKNOWN"
+    assert "played_game" in evidence["missing"]  # type: ignore[operator]
+    assert "exposure" in evidence["missing"]  # type: ignore[operator]
+
+
+def test_multi_seat_series_and_reuse_baseline_work_with_derivation(tmp_path: Path) -> None:
+    jar = tmp_path / "bridge.jar"
+    jar.write_bytes(b"jar")
+    decks = {"base": _deck("x/base", OUT), "var": _deck("x/var", IN), "o1": _deck("x/o1", "Z")}
+    for name in decks:
+        tmp_path.joinpath(f"{name}.json").write_text(name, encoding="utf-8")
+    pool = _Pool(games_folder(tmp_path), lambda _seed: False)
+    plan = {"seeds": list(range(1, 7)), "tested_seats": [0, 1], "budget_pairs": 12}
+    player = paired_comparison.parallel_window_player(
+        tmp_path,
+        series_id="ms",
+        base_deck=decks["base"],
+        variant_deck=decks["var"],
+        opponents=[decks["o1"]],
+        paths_by_deck_id={f"x/{name}": tmp_path / f"{name}.json" for name in decks},
+        look_every_pairs=12,
+        workers=2,
+        games_per_jvm=4,
+        pool=pool,  # type: ignore[arg-type]
+        command=("java", "-jar", str(jar), "full-game"),
+        reuse_baseline=True,
+        **plan,  # type: ignore[arg-type]
+    )
+    result = paired_comparison.run_comparison_series(
+        base_deck_id="x/base",
+        variant_deck_id="x/var",
+        opponent_ids=["x/o1"],
+        series_id="ms",
+        look_every_pairs=12,
+        play=player,
+        **plan,  # type: ignore[arg-type]
+    )
+    assert result["derived_games"] is not None
+    assert result["derived_games"]["total_variant_games"] == 12
+    assert result["derived_games"]["spot_checks_verified"] >= 1  # type: ignore[operator]

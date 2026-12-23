@@ -9,8 +9,8 @@ copying for the whole series (Owner decision of 2026-12-23).
 This module decides no Magic rule. It reads the log the engine wrote and refuses whenever the log
 leaves open whether a replaced card could have mattered: every library search other than for lands,
 every choice among revealed cards and every card selection it does not know means "play the game".
-What a log cannot show (cards looked at and put back without a decision) is what the repeated
-games are for.
+What a log cannot show (cards looked at and put back without a decision, including Scry/Surveil
+cards kept on top) is what the repeated games are for.
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ import gzip
 import json
 import os
 import re
+import unicodedata
 from collections import Counter
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
@@ -28,6 +29,7 @@ from typing import TYPE_CHECKING
 
 from commander_lab.agents import derive_deck_plan
 from commander_lab.agents.card_knowledge import card_facts
+from commander_lab.agents.pilots import _norm_plan_name
 
 if TYPE_CHECKING:
     from commander_lab.models import RulesDeckInput
@@ -61,15 +63,45 @@ _LAND_CHOICE = re.compile(
     rf"\b(?:(?:basic|snow|nonbasic) )*{_LAND_TYPES}(?:(?:, or |, | or | and ){_LAND_TYPES})* cards?\b",
     re.IGNORECASE,
 )
-#: Selections of cards that are in the log already (hand, graveyard, the commander) or are named
-#: there once they matter (scry and surveil: put away by name, or drawn next).
-_KNOWN_CHOICE = re.compile(
-    r"\((?:Scry|Surveil)\)$|\bdiscard\b|\bfrom your (?:hand|graveyard)\b"
-    r"|^Select a card \(\d+ more\) to put on the bottom of your library$"
-    r"|^Draw how many cards|\bto command zone instead\b",
+_NON_LAND_TYPES = re.compile(
+    r"\b(?:creatures?|artifacts?|enchantments?|instants?|sorcer(?:y|ies)|planeswalkers?|"
+    r"battles?|permanents?|nonland|spells?|legendary|tribal|kindred|tokens?)\b",
     re.IGNORECASE,
 )
-_FOREIGN_LOOK = re.compile(r"\b(?:looks? at|reveals?)\b[^.]*?\b(\w+(?:'s)?) librar", re.IGNORECASE)
+_BEFORE_MIXED_CHOICE = re.compile(
+    r"(?:\bor|\band|,)\s*(?:(?:a|an|one|two|up to)\s+)?$", re.IGNORECASE
+)
+_AFTER_MIXED_CHOICE = re.compile(
+    r"^\s*(?:,\s*)?(?:or|and)\s+(?:a|an|other|another)\b", re.IGNORECASE
+)
+#: Selections of cards that are in the log already (hand, graveyard, the commander) or are named
+#: there once they matter (scry and surveil: put away by name, or left on top and caught by spot
+#: checks). Any prompt mentioning search/look/reveal/top/face down/library is rejected unless it is
+#: one of the exact Scry/Surveil or mulligan-bottom templates below.
+_EXACT_MULLIGAN_BOTTOM = re.compile(
+    r"^Select a card \(\d+ more\) to put on the bottom of your library$", re.IGNORECASE
+)
+_SCRY_SURVEIL_CHOICE = re.compile(r"\((?:Scry|Surveil)\)$", re.IGNORECASE)
+_UNSAFE_CHOICE_WORD = re.compile(
+    r"\b(?:search(?:es|ed|ing)?|looks?|reveals?|top|face[- ]down)\b", re.IGNORECASE
+)
+_KNOWN_CHOICE = re.compile(
+    r"^(?:(?:Select|Choose)\b[^.]*\bto discard\b|Discard\b"
+    r"|(?:Select|Choose|Put)\b[^.]*\bfrom your (?:hand|graveyard)\b"
+    r"|Draw how many cards)"
+    r"|\bto command zone instead\b",
+    re.IGNORECASE,
+)
+_FOREIGN_LIBRARY_ACTION = re.compile(
+    r"\b(?:looks? at|reveals?|search(?:es)?|exiles?|mills?)\b[^.]*?"
+    r"\b(?:(?P<owner>\w+(?:'s)?)\s+librar|(?P<other>(?:each|target|another)\s+(?:opponent|player)))",
+    re.IGNORECASE,
+)
+_FOREIGN_PLAYER_LIBRARY_VERB = re.compile(
+    r"\b(?:each|target|another)\s+(?:opponent|player)\b[^.]*\b(?:mills?|exiles?|search(?:es)?)\b",
+    re.IGNORECASE,
+)
+_FACE_DOWN_EXILE = re.compile(r"\bexile\b[^.]*\bface[- ]down\b", re.IGNORECASE)
 _OBJECT_TAG = re.compile(r"\[[0-9a-f]{3}\]")
 
 
@@ -79,6 +111,11 @@ def derivation_enabled() -> bool:
 
 class DerivationRefuted(RuntimeError):
     """A repeated game differed after copied results had already been counted."""
+
+
+def _fold_ascii(text: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", text).replace("\ua789", "")
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
 
 
 @dataclass(frozen=True)
@@ -92,10 +129,13 @@ class SwapRule:
 
     @property
     def markers(self) -> tuple[str, ...]:
-        """How a removed card would appear in a log line: whole name and each face, folded."""
+        """How a removed card would appear in a log line: whole name, faces, escaped and ASCII."""
         names = {part for name in self.removed for part in (name, *name.split(" // "))}
+        variants = {variant for name in names for variant in (name, _fold_ascii(name))}
         spellings = {
-            json.dumps(name, ensure_ascii=flag)[1:-1] for name in names for flag in (False, True)
+            json.dumps(variant, ensure_ascii=flag)[1:-1]
+            for variant in variants
+            for flag in (False, True)
         }
         return tuple(sorted(spelling.casefold() for spelling in spellings))
 
@@ -105,13 +145,22 @@ def _is_nonland(name: str) -> bool:
     return facts is not None and "land" not in facts.type_line.casefold()
 
 
+def _plan_name_keys(name: str) -> frozenset[str]:
+    stripped = _norm_plan_name(name)
+    parts = {_norm_plan_name(part) for part in name.split(" // ") if part.strip()}
+    return frozenset({stripped, *parts})
+
+
 def _plan_without(deck: RulesDeckInput, swapped: frozenset[str]) -> dict[str, object]:
     """What the pilot reads of a deck's plan, without the entries that name a replaced card."""
     plan = {k: v for k, v in derive_deck_plan(deck).as_dict().items() if k not in _PLAN_TEXT}
 
+    def _matches(name: str) -> bool:
+        return bool(_plan_name_keys(name) & swapped)
+
     def _keep(value: object) -> object:
         if isinstance(value, dict):
-            return {k: _keep(v) for k, v in value.items() if k.casefold() not in swapped}
+            return {k: _keep(v) for k, v in value.items() if not _matches(str(k))}
         if isinstance(value, list):
             return [_keep(v) for v in value if not _names_swapped(v, swapped)]
         return value
@@ -121,7 +170,7 @@ def _plan_without(deck: RulesDeckInput, swapped: frozenset[str]) -> dict[str, ob
 
 def _names_swapped(entry: object, swapped: frozenset[str]) -> bool:
     if isinstance(entry, str):
-        return entry.casefold() in swapped
+        return bool(_plan_name_keys(entry) & swapped)
     if isinstance(entry, dict):
         cards = entry.get("cards")
         return isinstance(cards, list) and any(_names_swapped(card, swapped) for card in cards)
@@ -143,18 +192,60 @@ def swap_rule(base: RulesDeckInput, variant: RulesDeckInput) -> SwapRule | str:
         return f"{len(swaps)} verschiedene Plätze, abgeleitet wird bis {MAX_SWAPS}"
     removed = tuple(sorted({a for a, _ in swaps}))
     added = tuple(sorted({b for _, b in swaps}))
-    swapped = frozenset(name.casefold() for name in removed + added)
+    swapped = frozenset(key for name in removed + added for key in _plan_name_keys(name))
     if _plan_without(base, swapped) != _plan_without(variant, swapped):
         return "die Spielpläne der Decks unterscheiden sich über die getauschten Karten hinaus"
     return SwapRule(removed, added, all(_is_nonland(name) for name in removed + added))
 
 
 def _asks_only_for_lands(prompt: str) -> bool:
-    """``Select a basic land card``, but not ``a creature or land card`` or a second card."""
+    """``Select a basic land card``, never mixed prompts like ``a creature or a land card``."""
     match = _LAND_CHOICE.search(prompt)
-    if match is None or re.search(r"(?:\bor|\band|,)\s*$", prompt[: match.start()]):
+    if match is None:
+        return False
+    if _NON_LAND_TYPES.search(prompt):
+        return False
+    if _BEFORE_MIXED_CHOICE.search(prompt[: match.start()]):
+        return False
+    if _AFTER_MIXED_CHOICE.search(prompt[match.end() :]):
         return False
     return not re.search(r"\bcards?\b", _LAND_CHOICE.sub("", prompt), re.IGNORECASE)
+
+
+def _is_known_safe_choice(prompt: str) -> bool:
+    if _EXACT_MULLIGAN_BOTTOM.match(prompt):
+        return True
+    if _SCRY_SURVEIL_CHOICE.search(prompt):
+        return not re.search(
+            r"\b(?:search(?:es|ed|ing)?|reveals?|face[- ]down)\b", prompt, re.IGNORECASE
+        )
+    if _UNSAFE_CHOICE_WORD.search(prompt) or re.search(r"\blibrar", prompt, re.IGNORECASE):
+        return False
+    return _KNOWN_CHOICE.search(prompt) is not None
+
+
+def _opponent_frame_may_touch_own_library(
+    prompt: str, source: object, stack: object, rule: SwapRule
+) -> bool:
+    stack_text = " ".join(map(str, stack)) if isinstance(stack, list) else str(stack or "")
+    shown = f"{prompt} {source or ''} {stack_text}"
+    if _FACE_DOWN_EXILE.search(shown) or _FOREIGN_PLAYER_LIBRARY_VERB.search(shown):
+        return True
+    for match in _FOREIGN_LIBRARY_ACTION.finditer(shown):
+        if match.group("other") is not None:
+            return True
+        owner = (match.group("owner") or "").casefold()
+        if owner == "your":
+            continue
+        if (
+            owner == "their"
+            and match.group(0).casefold().startswith("search")
+            and rule.lands_untouched
+            and _asks_only_for_lands(prompt)
+        ):
+            continue
+        return True
+    return False
 
 
 def _open_log(path: Path) -> Iterator[str]:
@@ -171,7 +262,7 @@ def transcript_if_untouched(log: Path, seat: int, rule: SwapRule) -> str | None:
         lines = _open_log(log)
         next(lines)  # the header names decks, not cards in play
         markers = rule.markers
-        land_turns: set[int] = set()
+        land_turns: Counter[int] = Counter()
         own_shuffles_before_play = 1
         result: Mapping[str, object] | None = None
         for line in lines:
@@ -184,8 +275,9 @@ def transcript_if_untouched(log: Path, seat: int, rule: SwapRule) -> str | None:
                 continue
             prompt = _OBJECT_TAG.sub("", str(record["prompt"]))
             if record["seat"] != seat:
-                shown = f"{prompt} {' '.join(map(str, record['stack']))}"
-                if any(m.group(1).casefold() != "your" for m in _FOREIGN_LOOK.finditer(shown)):
+                if _opponent_frame_may_touch_own_library(
+                    prompt, record.get("source"), record.get("stack"), rule
+                ):
                     return None
                 continue
             if record["decision_class"] == "mulligan":
@@ -195,8 +287,8 @@ def transcript_if_untouched(log: Path, seat: int, rule: SwapRule) -> str | None:
             if _asks_only_for_lands(prompt):
                 if not rule.lands_untouched:
                     return None
-                land_turns.add(record["turn"])
-            elif not _KNOWN_CHOICE.search(prompt):
+                land_turns[record["turn"]] += 1
+            elif not _is_known_safe_choice(prompt):
                 return None
         if result is None or result.get("status") != "finished":
             return None
@@ -208,9 +300,9 @@ def transcript_if_untouched(log: Path, seat: int, rule: SwapRule) -> str | None:
             for event in events
             if event["type"] == "LIBRARY_SHUFFLED" and event.get("target_player") == f"P{seat + 1}"
         )
-        shuffles[1] -= min(shuffles[1], own_shuffles_before_play)
-        # A shuffle without a logged search for a land: something went through the library unseen.
-        if any(count and turn not in land_turns for turn, count in shuffles.items()):
+        shuffles[1] = max(0, shuffles[1] - own_shuffles_before_play)
+        # Each unprompted shuffle beyond the logged land searches could have gone through the deck.
+        if any(count > land_turns[turn] for turn, count in shuffles.items()):
             return None
         return _transcript(result)
     except (OSError, EOFError, ValueError, KeyError, TypeError, StopIteration):

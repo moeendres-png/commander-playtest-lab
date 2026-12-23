@@ -1219,7 +1219,16 @@ def test_copied_variant_games_need_a_passed_repeat_and_are_named() -> None:
         finding("bool", 50, spot_checks_verified=True),
         finding("failed", 60, spot_checks_failed=1),
         finding("unknown", 70, derived_count=None),
+        finding("negative", 80, derived_count=-1),
     ]
+    bad_shape = replace(
+        _finding("badshape", wins=8, first_seed=90, alpha=0.05),
+        entry={
+            **_finding("badshape", wins=8, first_seed=90, alpha=0.05).entry,
+            "derived_games": "oops",
+        },
+    )
+    findings.append(bad_shape)
     res = m.assess(
         findings, explorations=[], hashes={"rev-main": "h1", "rev-var": "h2"}, current=CUR
     )
@@ -1230,7 +1239,10 @@ def test_copied_variant_games_need_a_passed_repeat_and_are_named() -> None:
     for name in ("none", "replayed"):  # nothing was copied: every game of the result was played
         assert befunde[name]["stufe"] == m.R1
         assert not any("abgeleitet" in n for n in befunde[name]["hinweise"])
-    for name in ("unchecked", "bool", "failed", "unknown"):
+    assert any("Kopie verworfen" in n for n in befunde["replayed"]["hinweise"])
+    for name in ("unchecked", "bool", "failed", "unknown", "negative"):
         assert befunde[name]["stufe"] is None, name
         reasons = befunde[name]["empfehlungsfaehig_gruende"]
         assert "Abgeleitete Partien ohne bestandene Stichprobe" in reasons, name
+    assert befunde["badshape"]["stufe"] is None
+    assert "Abgeleitete Partien nicht lesbar" in befunde["badshape"]["empfehlungsfaehig_gruende"]

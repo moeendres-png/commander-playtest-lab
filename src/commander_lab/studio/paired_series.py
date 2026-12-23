@@ -1688,6 +1688,12 @@ class PairedSeriesJob:
             self._last_look = snapshot
             self.interim = view
 
+    def clear_look(self) -> None:
+        """Drop stale interim look data when derivation is refuted and the series recounts (#2523)."""
+        with self._lock:
+            self._last_look = None
+            self.interim = None
+
     def _partial_from_last_look(self) -> dict[str, object] | None:
         """The partial result of a cancelled series: its last look, flagged, or None before any."""
         with self._lock:
@@ -2161,6 +2167,7 @@ class PairedSeriesJob:
                     **self._shared_expected_kwargs(),  # type: ignore[arg-type]
                     audit_data_folder=self.data_folder if self.record_pilot_audit else None,
                     on_look=self.on_look,
+                    on_reset_look=self.clear_look,
                     execution={
                         "series_id": self.series_id,
                         "command": "studio web paired-series",
@@ -2220,13 +2227,18 @@ class PairedSeriesJob:
                             with self._lock:
                                 self.status = final_status
         except Exception as exc:
-            if self.status in ("pending", "running"):  # it failed before its first game
-                self._release_lock()
-                with self._lock:
+            should_persist = False
+            with self._lock:
+                if self.status in ("pending", "running"):  # it failed before its first game
                     self.status = "failed"
                     self.error = str(exc) or type(exc).__name__
                     self.ended_at = now_utc()
-                self.persist()
+                    should_persist = True
+            if should_persist:
+                with contextlib.suppress(Exception):
+                    self._release_lock()
+                with contextlib.suppress(Exception):
+                    self.persist()  # preserve the original startup error for callers
             raise
         finally:
             self.release_reservation()
