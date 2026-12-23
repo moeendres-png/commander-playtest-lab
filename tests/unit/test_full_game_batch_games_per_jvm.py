@@ -7,6 +7,7 @@ run is a separate branch with its own report type that does not claim process is
 from __future__ import annotations
 
 import ast
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -281,6 +282,39 @@ _BATCH_CALLERS = {
 }
 
 
+_WATCHED_BATCH_NAMES = frozenset({"games_per_jvm", "run_batch", "execute_batch_chunk"})
+_WATCHED_BATCH_SUBSTRINGS = (*_WATCHED_BATCH_NAMES, "XmageFullGameBatchRunner")
+
+
+def _source_uses_batched_play(text: str) -> bool:
+    if not any(tok in text for tok in _WATCHED_BATCH_SUBSTRINGS):
+        if text.isascii():
+            return False
+        normalized = unicodedata.normalize("NFKC", text)
+        if not any(tok in normalized for tok in _WATCHED_BATCH_SUBSTRINGS):
+            return False
+    for node in ast.walk(ast.parse(text)):
+        name = ""
+        if isinstance(node, ast.keyword):
+            name = node.arg or ""
+        elif isinstance(node, ast.Attribute):
+            name = node.attr
+        elif isinstance(node, ast.Name):
+            name = node.id
+        elif isinstance(node, ast.alias):
+            name = node.name
+        if name in _WATCHED_BATCH_NAMES:
+            return True
+        if (
+            isinstance(node, ast.Call)
+            and getattr(node.func, "id", getattr(node.func, "attr", ""))
+            == "XmageFullGameBatchRunner"
+            and any(kw.arg is None for kw in node.keywords)
+        ):
+            return True
+    return False
+
+
 def _files_using_batched_play() -> set[str]:
     """Files under scripts/ and src/ that can start games in a shared JVM.
 
@@ -288,30 +322,11 @@ def _files_using_batched_play() -> set[str]:
     ``execute_batch_chunk``, and any ``XmageFullGameBatchRunner(...)`` call that takes ``**``
     keywords (which could carry the option unseen).
     """
-    watched = {"games_per_jvm", "run_batch", "execute_batch_chunk"}
     found: set[str] = set()
     for folder in ("scripts", "src"):
         for path in sorted((ROOT / folder).rglob("*.py")):
-            rel = path.relative_to(ROOT).as_posix()
-            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-                name = ""
-                if isinstance(node, ast.keyword):
-                    name = node.arg or ""
-                elif isinstance(node, ast.Attribute):
-                    name = node.attr
-                elif isinstance(node, ast.Name):
-                    name = node.id
-                elif isinstance(node, ast.alias):
-                    name = node.name
-                if name in watched:
-                    found.add(rel)
-                if (
-                    isinstance(node, ast.Call)
-                    and getattr(node.func, "id", getattr(node.func, "attr", ""))
-                    == "XmageFullGameBatchRunner"
-                    and any(kw.arg is None for kw in node.keywords)
-                ):
-                    found.add(rel)
+            if _source_uses_batched_play(path.read_text(encoding="utf-8")):
+                found.add(path.relative_to(ROOT).as_posix())
     return found
 
 
@@ -322,6 +337,21 @@ def test_only_known_files_can_batch_games() -> None:
     for gate in ("run_real_deck_gate.py",):
         assert "XmageFullGameBatchRunner(" in (ROOT / "scripts" / gate).read_text(encoding="utf-8")
         assert f"scripts/{gate}" not in users
+
+
+def test_batched_play_scanner_catches_identifiers_kwargs_and_nfkc() -> None:
+    assert _source_uses_batched_play("f(games_per_jvm=2)\n") is True
+    assert _source_uses_batched_play("obj.run_batch(xs)\n") is True
+    assert _source_uses_batched_play("from mod import execute_batch_chunk\n") is True
+    assert _source_uses_batched_play("XmageFullGameBatchRunner(**opts)\n") is True
+    assert _source_uses_batched_play("XmageFullGameBatchRunner(foo=1)\n") is False
+    assert (
+        _source_uses_batched_play("\uff52\uff55\uff4e\uff3f\uff42\uff41\uff54\uff43\uff48()\n")
+        is True
+    )
+    assert _source_uses_batched_play('msg = "games_per_jvm"\n') is False
+    assert _source_uses_batched_play("# café\ndef f(x: int) -> int:\n    return x + 1\n") is False
+    assert _source_uses_batched_play("def f(x: int) -> int:\n    return x + 1\n") is False
 
 
 # --- the deck comparison script -------------------------------------------------------------

@@ -45,6 +45,8 @@ _EVASION_TEXT = ("flying", "trample", "menace", "can't be blocked", "double stri
 
 def engine_lookup_key(name: str) -> str:
     """Casefolded, accent-free name: XMage spells card names in ASCII."""
+    if name.isascii():
+        return name.lower()
     decomposed = unicodedata.normalize("NFKD", name)
     return "".join(c for c in decomposed if not unicodedata.combining(c)).casefold()
 
@@ -143,13 +145,20 @@ class CardFactsCatalog:
         aliases: dict[str, str] | None = None,
         ambiguous: tuple[str, ...] = (),
         retained_index: dict[str, str] | None = None,
+        *,
+        _prebuilt_index: dict[str, str] | None = None,
     ) -> None:
-        index = fact_name_index(set(facts), aliases if aliases is not None else {})
-        if retained_index is not None:
-            index.update(retained_index)
+        if _prebuilt_index is not None:
+            index = dict(_prebuilt_index)
+        else:
+            index = fact_name_index(set(facts), aliases if aliases is not None else {})
+            if retained_index is not None:
+                index.update(retained_index)
         unknown_keys = {engine_lookup_key(name) for name in ambiguous}
         self._by_key = {key: facts[name] for key, name in index.items() if key not in unknown_keys}
         self._facts = tuple(dict.fromkeys(self._by_key.values()))
+        self._by_exact_name: dict[str, CardFacts] = {fact.name: fact for fact in self._facts}
+        self._profile_cache: dict[str, StructuralCardProfile] = {}
         self._profiles: tuple[StructuralCardProfile, ...] | None = None
 
     @classmethod
@@ -176,10 +185,22 @@ class CardFactsCatalog:
             raise ValueError("card facts ambiguous names must be a list of strings")
         index = fact_name_index(set(facts), payload.get("aliases", {}))
         apply_retained_lookup(index, payload["cards"], payload.get("retained_lookup", {}))
-        return cls(facts, payload.get("aliases", {}), tuple(ambiguous), index)
+        return cls(facts, ambiguous=tuple(ambiguous), _prebuilt_index=index)
 
     def get(self, name: str) -> CardFacts | None:
         return self._by_key.get(engine_lookup_key(name))
+
+    def profile_for_exact_name(self, name: str) -> StructuralCardProfile | None:
+        """Lazily build and cache the inferred profile for an exact fact name."""
+        cached = self._profile_cache.get(name)
+        if cached is not None:
+            return cached
+        fact = self._by_exact_name.get(name)
+        if fact is None:
+            return None
+        profile = profile_from_facts(fact.name, fact)
+        self._profile_cache[name] = profile
+        return profile
 
     def facts(self) -> tuple[CardFacts, ...]:
         return self._facts
@@ -284,7 +305,16 @@ def fact_profiles(catalog: CardFactsCatalog | None) -> tuple[StructuralCardProfi
     if catalog is None:
         return ()
     if catalog._profiles is None:
-        catalog._profiles = tuple(profile_from_facts(fact.name, fact) for fact in catalog.facts())
+        built: list[StructuralCardProfile] = []
+        for fact in catalog.facts():
+            if catalog._by_exact_name.get(fact.name) is fact:
+                profile = catalog.profile_for_exact_name(fact.name)
+                if profile is None:
+                    raise RuntimeError(f"missing cached profile for exact fact {fact.name!r}")
+                built.append(profile)
+            else:
+                built.append(profile_from_facts(fact.name, fact))
+        catalog._profiles = tuple(built)
     return catalog._profiles
 
 
