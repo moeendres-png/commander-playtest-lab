@@ -41,7 +41,6 @@ def _row(name: str, **changes: str) -> dict[str, str]:
         "R": "Flying",
         "H": "FALSE",
         "F": "",
-        "S": "",
         "O": "",
         "D": "",
         **changes,
@@ -51,16 +50,16 @@ def _row(name: str, **changes: str) -> dict[str, str]:
 def test_coherent_rows_aliases_and_ambiguity_are_distinguished(tmp_path: Path) -> None:
     mod = _exporter()
     rows = [
-        _row("Plain", S="Back"),
-        _row("Plain", S="Back"),
+        _row("Plain", D="Back"),
+        _row("Plain", D="Back"),
         _row("Left // Right", P="4"),
         _row("Left", H="TRUE", P="1"),
         _row("Both", H="TRUE", P="1"),
         _row("Both", P="3"),
         _row("Conflicted", P="2", T="6"),
         _row("Conflicted", P="5", T="3"),
-        _row("Different Faces", S="One"),
-        _row("Different Faces", S="Two"),
+        _row("Different Faces", D="One"),
+        _row("Different Faces", D="Two"),
     ]
     payload = mod.build_facts(rows, None)
     assert payload == mod.build_facts(reversed(rows), None)
@@ -99,7 +98,7 @@ def test_each_engine_face_relation_supplies_only_its_known_pair() -> None:
     mod = _exporter()
     rows = [
         _row("Flip", F="Flipped"),
-        _row("Transform", S="Transformed"),
+        _row("Transform", D="Transformed"),
         _row("Option", O="Spell"),
         _row("Double", D="Other"),
     ]
@@ -124,7 +123,7 @@ def test_conflicting_retained_lookup_does_not_override_standalone(tmp_path: Path
 
 def test_retained_names_require_facts_and_verified_identity(tmp_path: Path) -> None:
     mod = _exporter()
-    fresh = mod.build_facts([_row("Elan", S="Back")], None)
+    fresh = mod.build_facts([_row("Elan", D="Back")], None)
     fact = fresh["cards"]["Elan"]
     path = tmp_path / "old.json"
     prior = {
@@ -139,14 +138,45 @@ def test_retained_names_require_facts_and_verified_identity(tmp_path: Path) -> N
     for old in ({"Elan // Wrong": fact}, {"Élan": {**fact, "power": 999}}):
         path.write_text(json.dumps({**prior, "cards": old}), encoding="utf-8")
         with pytest.raises(ValueError, match="retained"):
-            mod.retain_catalog(mod.build_facts([_row("Elan", S="Back")], None), path)
+            mod.retain_catalog(mod.build_facts([_row("Elan", D="Back")], None), path)
+
+
+def test_retained_names_take_the_new_text_of_a_new_pin(tmp_path: Path) -> None:
+    mod = _exporter()
+    old = mod.build_facts([_row("Elan", R="Becomes tapped"), _row("Plain")], None)
+    old["cards"]["Élan"] = old["cards"]["Elan"]
+    old["retained_lookup"] = {"élan": "Élan"}
+    path = tmp_path / "old.json"
+    path.write_text(json.dumps(old), encoding="utf-8")
+    rows = [_row("Elan", R="Is tapped"), _row("Plain")]
+
+    with pytest.raises(ValueError, match="does not match"):
+        mod.retain_catalog(mod.build_facts(rows, None), path)
+    fresh = mod.build_facts(rows, None)
+    mod.retain_catalog(fresh, path, new_pin=True)
+    assert fresh["cards"]["Élan"]["rules"] == ["Is tapped"]
+    assert fresh["retained_catalog"]["card_count"] == 1
+
+    with pytest.raises(ValueError, match="does not match"):  # the engine card is gone
+        mod.retain_catalog(mod.build_facts([_row("Plain")], None), path, new_pin=True)
+
+    for bad_row, match in (
+        ("not-a-dict", "invalid fact"),
+        ({"rules": ["Is tapped"]}, "does not match"),
+    ):
+        bad = dict(old)
+        bad["cards"] = {**old["cards"], "Élan": bad_row}
+        bad_path = tmp_path / "bad.json"
+        bad_path.write_text(json.dumps(bad), encoding="utf-8")
+        with pytest.raises(ValueError, match=match):
+            mod.retain_catalog(mod.build_facts(rows, None), bad_path, new_pin=True)
 
 
 def test_retention_preserves_prior_index_and_implicit_front_identity(tmp_path: Path) -> None:
     mod = _exporter()
     rows = [
         _row("Elan"),
-        _row("Front", S="Back"),
+        _row("Front", D="Back"),
         _row("Split // Side", P="5"),
         _row("Split", H="TRUE", P="1"),
     ]
@@ -194,7 +224,7 @@ def test_retention_failure_never_replaces_output(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     mod = _exporter()
-    row = _row("Real", S="Back")
+    row = _row("Real", D="Back")
     prior = tmp_path / "old.json"
     fake = mod.build_facts([row], None)["cards"]["Real"]
     prior.write_text(
@@ -225,7 +255,7 @@ def test_pilot_and_readiness_refuse_unattested_pairs(tmp_path: Path) -> None:
     mod = _exporter()
     payload = mod.build_facts(
         [
-            _row("Plain", S="Back"),
+            _row("Plain", D="Back"),
             _row("Split // Other"),
             _row("Uncertain", P="1"),
             _row("Uncertain", P="2"),

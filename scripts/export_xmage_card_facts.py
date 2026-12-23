@@ -12,6 +12,7 @@ project's decks and collection:
         --db .runtime/engine/db/cards.h2 \\
         --h2-jar ~/.m2/repository/com/h2database/h2/1.4.197/h2-1.4.197.jar
 
+After a repin: --all-cards --retain-catalog data/cards/xmage_card_facts.json --new-pin.
 Use --all-cards to export all database names without reading deck or collection files.
 --engine-commit records a caller declaration, not proof of the database's identity.
 
@@ -60,7 +61,7 @@ DEFAULT_H2_JAR = "engine-bridge/target/xmage-engine-bridge-0.1.0-SNAPSHOT.jar"
 QUERY = (
     "SELECT NAME, POWER P, TOUGHNESS T, STARTINGLOYALTY L, MANAVALUE MV, "
     "TYPES TY, SUBTYPES ST, SUPERTYPES SP, MANACOSTS MC, RULES R, "
-    "SPLITCARDHALF H, FLIPCARDNAME F, SECONDSIDENAME S, SPELLOPTIONCARDNAME O, "
+    "SPLITCARDHALF H, FLIPCARDNAME F, SPELLOPTIONCARDNAME O, "
     "DOUBLEFACEDSECONDSIDENAME D FROM CARD WHERE NAME IS NOT NULL"
 )
 
@@ -173,7 +174,7 @@ def _row_facts(row: dict[str, str]) -> dict[str, object]:
 
 
 def build_facts(rows: Iterable[dict[str, str]], names: set[str] | None) -> dict[str, object]:
-    fields = ("P", "T", "L", "MV", "TY", "ST", "SP", "MC", "R", "H", "F", "S", "O", "D")
+    fields = ("P", "T", "L", "MV", "TY", "ST", "SP", "MC", "R", "H", "F", "O", "D")
     grouped: dict[str, dict[tuple[str, ...], dict[str, str]]] = {}
     for row in rows:
         if row["H"].casefold() not in {"true", "false"}:
@@ -198,7 +199,7 @@ def build_facts(rows: Iterable[dict[str, str]], names: set[str] | None) -> dict[
     for name, row in source_rows.items():
         if " // " in name:
             continue
-        for field in ("F", "S", "O", "D"):
+        for field in ("F", "O", "D"):
             face = row[field]
             if not face or face == name or " // " in face:
                 continue
@@ -270,8 +271,13 @@ def build_facts(rows: Iterable[dict[str, str]], names: set[str] | None) -> dict[
     }
 
 
-def retain_catalog(facts: dict[str, object], path: Path) -> None:
-    """Keep prior public names only when their entire row matches the fresh engine row."""
+def retain_catalog(facts: dict[str, object], path: Path, *, new_pin: bool = False) -> None:
+    """Keep prior public names only when their entire row matches the fresh engine row.
+
+    ``new_pin`` is for a repin, where the engine may have changed card texts: the retained names of
+    ``path`` (its ``retained_lookup``) take the fresh row of the same engine card. Every identity
+    check stays, and a name whose engine card is gone still fails.
+    """
     with path.open("rb") as handle:
         raw = handle.read()
     prior = json.loads(raw)
@@ -286,6 +292,24 @@ def retain_catalog(facts: dict[str, object], path: Path) -> None:
         or not isinstance(aliases, dict)
     ):
         raise ValueError("retained catalog has invalid cards")
+    if new_pin:
+        retained = prior.get("retained_lookup")
+        if (
+            not isinstance(retained, dict)
+            or not all(isinstance(name, str) for name in retained.values())
+            or not set(retained.values()) <= set(previous)
+        ):
+            raise ValueError("retained catalog has no lookup to carry to a new pin")
+        updated: dict[str, dict[str, object]] = {}
+        for name in sorted(set(retained.values())):
+            row = previous[name]
+            if not isinstance(row, dict):
+                raise ValueError("retained catalog contains an invalid fact")
+            engine_name = row.get("engine_name")
+            if not isinstance(engine_name, str):
+                raise ValueError("retained fact does not match a fresh unambiguous engine row")
+            updated[name] = cards.get(engine_name, row)
+        previous = updated
     alias_index = {engine_lookup_key(alias): target for alias, target in aliases.items()}
     normalized_names: dict[str, set[str]] = {}
     split_fronts: dict[str, set[str]] = {}
@@ -359,6 +383,11 @@ def main() -> int:
         "--retain-catalog", type=Path, help="retain verified names from a prior public catalog"
     )
     parser.add_argument(
+        "--new-pin",
+        action="store_true",
+        help="with --retain-catalog: carry the retained names to the fresh rows of a new engine",
+    )
+    parser.add_argument(
         "--names-file",
         type=Path,
         action="append",
@@ -370,6 +399,8 @@ def main() -> int:
         parser.error("--all-cards cannot be combined with --names-file")
     if args.retain_catalog and not args.all_cards:
         parser.error("--retain-catalog requires --all-cards")
+    if args.new_pin and not args.retain_catalog:
+        parser.error("--new-pin requires --retain-catalog")
     if args.engine_commit and (
         len(args.engine_commit) != 40
         or any(c not in "0123456789abcdefABCDEF" for c in args.engine_commit)
@@ -383,7 +414,7 @@ def main() -> int:
             names = None if args.all_cards else wanted_names(ROOT, args.names_file)
             facts = build_facts(csv.DictReader(handle), names)
     if args.retain_catalog:
-        retain_catalog(facts, args.retain_catalog)
+        retain_catalog(facts, args.retain_catalog, new_pin=args.new_pin)
     if args.record_provenance or args.engine_commit or args.engine_source_url:
         facts["provenance"] = {
             "database_sha256": db_sha256,

@@ -174,7 +174,7 @@ final class XmageFirstTurnSetupWatcher extends Watcher {
         card.setOwnerId(owner.getId());
         PermanentCard permanent = new PermanentCard(card, owner.getId(), game);
         game.getPermanentsEntering().put(permanent.getId(), permanent);
-        card.applyEnterWithCounters(permanent, source, game);
+        // entersBattlefield applies the card's stored entering counters itself (since 1.4.63)
         permanent.entersBattlefield(source, game, Zone.OUTSIDE, false);
         game.addPermanent(permanent, game.getState().getNextPermanentOrderNumber());
         game.getPermanentsEntering().remove(permanent.getId());
