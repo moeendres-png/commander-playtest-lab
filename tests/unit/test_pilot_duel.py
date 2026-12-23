@@ -180,3 +180,19 @@ def test_the_deck_plan_setting_names_the_versions_that_get_it(
     }
     runner.decision_policy(scenario, None, None)
     assert [asked[arm]["deck_plan"] for arm in duel.ARMS] == expected
+
+
+def test_pair_points_drops_invalid_legs_and_non_complementary_seats() -> None:
+    same_leg = [
+        {"seed": 1, "leg": 0, "new_seats": [1, 3], "status": "ok", "winners": [1]},
+        {"seed": 1, "leg": 0, "new_seats": [2, 4], "status": "ok", "winners": [2]},
+    ]
+    non_comp = [
+        {"seed": 2, "leg": 0, "new_seats": [1, 3], "status": "ok", "winners": [1]},
+        {"seed": 2, "leg": 1, "new_seats": [1, 4], "status": "ok", "winners": [2]},
+    ]
+    valid = _pair(3, [1], [2])
+    points, dropped = duel.pair_points([*same_leg, *non_comp, *valid])
+    assert list(points) == [3]
+    assert points[3] == 2.0
+    assert dropped == [1, 2]

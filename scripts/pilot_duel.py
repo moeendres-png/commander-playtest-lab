@@ -167,9 +167,29 @@ class PilotProcess:
             encoding="utf-8",
             env=env,
         )
-        source = Path(str(self.ask({"kind": "where"})["source"]))
-        if not source.is_relative_to((tree / "src").resolve()):
-            raise RuntimeError(f"pilot process loaded {source}, not the tree {tree}")
+        try:
+            source = Path(str(self.ask({"kind": "where"})["source"]))
+            if not source.is_relative_to((tree / "src").resolve()):
+                raise RuntimeError(f"pilot process loaded {source}, not the tree {tree}")
+        except BaseException:
+            self.close()
+            raise
+
+    @property
+    def alive(self) -> bool:
+        return self._process.poll() is None
+
+    def close(self) -> None:
+        if self._process.poll() is None:
+            self._process.terminate()
+            try:
+                self._process.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                self._process.kill()
+                self._process.wait(timeout=3)
+        for pipe in (self._process.stdin, self._process.stdout):
+            if pipe is not None:
+                pipe.close()
 
     def ask(self, message: Mapping[str, Any]) -> dict[str, Any]:
         stdin, stdout = self._process.stdin, self._process.stdout
@@ -251,7 +271,10 @@ _PROCESSES: dict[str, PilotProcess] = {}
 def _play_chunk(job: dict[str, Any]) -> list[dict[str, Any]]:
     """Both games of each seed in ``job``, in one bridge JVM."""
     for arm in ARMS:
-        if arm not in _PROCESSES:
+        existing = _PROCESSES.get(arm)
+        if existing is None or not existing.alive:
+            if existing is not None:
+                existing.close()
             _PROCESSES[arm] = PilotProcess(Path(job["trees"][arm]))
     runner = _DuelRunner(tuple(job["command"]), _PROCESSES)
     games, rows = [], []
@@ -338,8 +361,10 @@ def run(args: argparse.Namespace) -> int:
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
         for rows in pool.map(_play_chunk, jobs):
             report["games"].extend(rows)
-            # written after every chunk: an interrupted run keeps what it played
-            args.out.write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
+            # written atomically after every chunk: an interrupted run keeps what it played
+            tmp_out = args.out.with_name(f".{args.out.name}.tmp")
+            tmp_out.write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
+            tmp_out.replace(args.out)
             print(json.dumps(summary([report])), flush=True)
     return 0
 
@@ -356,7 +381,18 @@ def pair_points(games: Sequence[Mapping[str, Any]]) -> tuple[dict[int, float], l
     points: dict[int, float] = {}
     dropped: list[int] = []
     for seed, pair in legs.items():
-        if len(pair) != 2 or any(game.get("status") != "ok" for game in pair):
+        if (
+            len(pair) != 2
+            or any(game.get("status") != "ok" for game in pair)
+            or {int(game["leg"]) for game in pair} != {0, 1}
+        ):
+            dropped.append(seed)
+            continue
+        first_seats = [int(seat) for seat in pair[0]["new_seats"]]
+        second_seats = [int(seat) for seat in pair[1]["new_seats"]]
+        if len(first_seats) != len(second_seats) or sorted((*first_seats, *second_seats)) != list(
+            range(1, 2 * len(first_seats) + 1)
+        ):
             dropped.append(seed)
             continue
         total = 0.0
@@ -378,7 +414,7 @@ def _sign_test(by_pair: Mapping[float, int]) -> float:
     lost = sum(count for value, count in by_pair.items() if value < 1)
     decided = won + lost
     tail = sum(math.comb(decided, k) for k in range(max(won, lost), decided + 1))
-    return min(1.0, 2 * tail / 2**decided)
+    return float(min(1.0, 2 * tail / 2**decided))
 
 
 def summary(reports: Sequence[Mapping[str, Any]], *, resamples: int = 10_000) -> dict[str, Any]:

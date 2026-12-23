@@ -155,7 +155,13 @@ def _engine_spelling(path: str) -> dict[str, CardFacts]:
     for key, facts in _catalog(path).items():
         if not key.isascii():
             decomposed = unicodedata.normalize("NFKD", key)
-            spelled["".join(c for c in decomposed if not unicodedata.combining(c))] = facts
+            folded = "".join(c for c in decomposed if not unicodedata.combining(c))
+            existing = spelled.get(folded)
+            if existing is not None and existing != facts:
+                raise ValueError(
+                    f"accent-folding collision for {folded!r}: {existing.name!r} vs {facts.name!r}"
+                )
+            spelled[folded] = facts
     return spelled
 
 

@@ -42,7 +42,7 @@ Alle Zahlen sind `SIMULATED_RESULT`. Die Messregeln stehen in `AGENTS.md` §4.
 
 ## Hat geholfen
 
-- **Fähigkeiten nur, wo Kosten und Zeitpunkt passen** (Paket D): 199 Paare, 54,5 % [51,5; 57,3].
+- **Fähigkeiten nur, wo Kosten und Zeitpunkt passen** (Paket D): 199 von 200 Paaren, 54,5 % [51,5; 57,3].
 - **Kartennamen ohne Akzente** (Paket F): 12 Paare, 58,3 % [50,0; 70,8], eine Richtung, kein Nachweis.
 
 ## Hat nicht geholfen

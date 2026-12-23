@@ -5,12 +5,12 @@ Stand 2026-12-23. Alle Zahlen sind `SIMULATED_RESULT`, keine Qualifikation. Pin
 
 ## Ergebnis
 
-| Paket | Seeds | Paare | gewonnen / verloren / gleich | Anteil neuer Pilot (95 %) |
-|---|---|---|---|---|
-| D: Fähigkeiten nur, wo sie sich lohnen | `hash:confirm-d:120` | 120 | 19 / 6 / 95 | 55,4 % [51,7; 59,2] |
-| D, größerer Umfang | `hash:confirm-d:200` | 199 von 200 | 27 / 9 / 163 | 54,5 % [51,5; 57,3] |
-| F: Kartennamen ohne Akzent | `hash:names-f:12` | 12 | 2 / 0 / 10 | 58,3 % [50,0; 70,8] |
-| Paket D und F auf `main` `4be50738b` | `hash:final-df:120` | läuft | läuft | läuft |
+| Paket | Seeds | Paare | gewonnen / verloren / gleich | Anteil neuer Pilot (95 %) | Sign-Test p |
+|---|---|---|---|---|---|
+| D: Fähigkeiten nur, wo sie sich lohnen | `hash:confirm-d:120` | 120 | 19 / 6 / 95 | 55,4 % [51,7; 59,2] | 0,0146 |
+| D, größerer Umfang | `hash:confirm-d:200` | 199 von 200 | 27 / 9 / 163 | 54,5 % [51,5; 57,3] | 0,0039 |
+| F: Kartennamen ohne Akzent | `hash:names-f:12` | 12 | 2 / 0 / 10 | 58,3 % [50,0; 70,8] | 0,5000 |
+| Paket D und F auf `main` `4be50738b` | `hash:final-df:120` | läuft | läuft | läuft | läuft |
 
 **Wie sicher:** D ist belegt, der Effekt ist klein: rund vier bis fünf Prozentpunkte mehr Siege für
 die Hälfte der Sitze, die neu spielt. F ist mit 12 Paaren nur eine Richtung, das Intervall berührt

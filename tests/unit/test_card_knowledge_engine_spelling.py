@@ -47,3 +47,29 @@ def test_every_accented_card_is_found_by_its_ascii_name() -> None:
 
 def test_an_unknown_name_stays_unknown() -> None:
     assert card_facts("No Such Card") is None
+
+
+def test_accent_folding_collision_fails_closed(tmp_path: Path) -> None:
+    from commander_lab.agents import card_knowledge as ck
+
+    colliding = tmp_path / "colliding.json"
+    colliding.write_text(
+        json.dumps(
+            {
+                "cards": {
+                    "caf\u00e9": {"name": "Caf\u00e9"},
+                    "caf\u00e8": {"name": "Caf\u00e8"},
+                }
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    ck._catalog.cache_clear()
+    ck._engine_spelling.cache_clear()
+    try:
+        with pytest.raises(ValueError, match="accent-folding collision"):
+            ck._engine_spelling(str(colliding))
+    finally:
+        ck._catalog.cache_clear()
+        ck._engine_spelling.cache_clear()
