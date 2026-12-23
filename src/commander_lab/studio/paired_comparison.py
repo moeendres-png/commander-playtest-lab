@@ -2391,6 +2391,7 @@ class _Derivation:
         self.checked = 0
         self.failed = 0
         self.copied = 0
+        self._transcripts: dict[str, str | None] = {}
 
     @property
     def active(self) -> bool:
@@ -2401,8 +2402,11 @@ class _Derivation:
         exposure = base.get("exposure")
         if exposure is None or not isinstance(self.rule, SwapRule):
             return None
-        log = games_dir / f"{exposure['game_id']}.jsonl.gz"
-        return transcript_if_untouched(log, seat, self.rule)
+        game_id = exposure["game_id"]
+        if game_id not in self._transcripts:
+            log = games_dir / f"{game_id}.jsonl.gz"
+            self._transcripts[game_id] = transcript_if_untouched(log, seat, self.rule)
+        return self._transcripts[game_id]
 
     def wants_repeat(self) -> bool:
         """The first and then every tenth game that could be copied is played instead."""
@@ -2933,7 +2937,21 @@ def parallel_window_player(
             return
         # The base games come first: they show which variant games are the same game (#2523).
         next_bases = [] if reuse_baseline else [("base", *unit) for unit in later]
-        _play_on_pool([("base", *unit) for unit in missing_units], ahead=next_bases)
+        # Base games played ahead are in the journal already. The variant games they do not
+        # spare keep the workers busy that would wait for the last base games.
+        journaled = record_holder[0].results()
+        ready = [
+            unit for unit in missing_units if planned_tasks[("base", *unit)].game_id in journaled
+        ]
+        _play_on_pool([("base", *unit) for unit in ready], ahead=[])
+        with lock:
+            bases = {unit: cache[("base", *unit)] for unit in ready}
+        needed = [
+            ("variant", *unit)
+            for unit, base_game in bases.items()
+            if used_workers > 1 and derivation.transcript(games_dir, base_game, unit[1]) is None
+        ]
+        _play_on_pool([("base", *unit) for unit in missing_units], ahead=[*needed, *next_bases])
         copies: list[tuple[int, int]] = []
         repeats: dict[tuple[int, int], str] = {}
         to_play: list[tuple[str, int, int]] = []

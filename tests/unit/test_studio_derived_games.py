@@ -196,28 +196,46 @@ SHOWN = {4, 9}
 
 
 class _Pool:
-    """Plays every task by writing its log; ``odd`` variant games differ from their base game."""
+    """Plays every task by writing its log, the games offered ahead included; ``odd`` variant
+    games differ from their base game."""
 
     def __init__(self, folder: Path, odd: Callable[[int], bool]) -> None:
         self.folder = folder
         self.odd = odd
         self.played: list[str] = []
+        self.ahead: list[str] = []
 
-    def run(self, tasks, *, on_done, on_played=None, should_cancel=None, record=None, ahead=()):  # type: ignore[no-untyped-def]  # fmt: skip
+    def run(self, tasks, *, on_done, record, on_played=None, should_cancel=None, ahead=()):  # type: ignore[no-untyped-def]  # fmt: skip
         for task in tasks:
-            arm, seed_text, _seat = task.task_id.split(":")
-            seed = int(seed_text)
-            differs = arm == "variant" and (seed in SHOWN or self.odd(seed))
-            log = _write(
-                self.folder / f"{task.game_id}.jsonl.gz",
-                _frame(stack=[OUT] if arm == "base" and seed in SHOWN else []),
-                sha=f"{seed}{'v' if differs else ''}",
-                winner=int(seed % 2 == 0) ^ int(differs),
-                seed=seed,
-                decks=(f"x/{'base' if arm == 'base' else 'var'}", "x/o1"),
-            )
-            self.played.append(task.task_id)
-            on_done(task, {"game_id": task.game_id, "status": "finished", "log": str(log)})
+            stored = record.results().get(task.game_id)
+            on_done(task, stored if stored is not None else self._play(task, record))
+        for task in ahead:
+            if task.game_id not in record.results():
+                self.ahead.append(task.task_id)
+                self._play(task, record)
+
+    def _play(self, task, record) -> dict[str, object]:  # type: ignore[no-untyped-def]
+        arm, seed_text, _seat = task.task_id.split(":")
+        seed = int(seed_text)
+        differs = arm == "variant" and (seed in SHOWN or self.odd(seed))
+        sha = f"{seed}{'v' if differs else ''}"
+        log = _write(
+            self.folder / f"{task.game_id}.jsonl.gz",
+            _frame(stack=[OUT] if arm == "base" and seed in SHOWN else []),
+            sha=sha,
+            winner=int(seed % 2 == 0) ^ int(differs),
+            seed=seed,
+            decks=(f"x/{'base' if arm == 'base' else 'var'}", "x/o1"),
+        )
+        self.played.append(task.task_id)
+        summary = {
+            "game_id": task.game_id,
+            "status": "finished",
+            "log": str(log),
+            "semantic_transcript_sha256": sha,
+        }
+        record.record(task.game_id, summary)
+        return summary
 
     def summary(self) -> dict[str, object]:
         return {}
@@ -227,7 +245,11 @@ class _Pool:
 
 
 def _series(
-    tmp_path: Path, *, odd: Callable[[int], bool] = lambda seed: False, **changes: object
+    tmp_path: Path,
+    *,
+    odd: Callable[[int], bool] = lambda seed: False,
+    look: int = 8,
+    **changes: object,
 ) -> tuple[paired_comparison.PairedComparison, _Pool, dict[tuple[str, int, int], object]]:
     tmp_path.mkdir(exist_ok=True)
     jar = tmp_path / "bridge.jar"
@@ -240,7 +262,7 @@ def _series(
     plan = {"seeds": list(range(1, 25)), "tested_seats": [0], "budget_pairs": 24}
     options: dict[str, object] = {
         "series_id": "d", "base_deck": decks["base"], "variant_deck": decks["var"],
-        "opponents": [decks["o1"]], "look_every_pairs": 8, "workers": 2, "games_per_jvm": 5,
+        "opponents": [decks["o1"]], "look_every_pairs": look, "workers": 2, "games_per_jvm": 5,
         "paths_by_deck_id": {f"x/{name}": tmp_path / f"{name}.json" for name in decks},
         "pool": pool, "command": ("java", "-jar", str(jar), "full-game"),
         "on_game_result": lambda arm, seed, seat, game: stored.update({(arm, seed, seat): game}),
@@ -248,7 +270,7 @@ def _series(
     player = paired_comparison.parallel_window_player(tmp_path, **plan, **(options | changes))  # type: ignore[arg-type]
     result = paired_comparison.run_comparison_series(
         base_deck_id="x/base", variant_deck_id="x/var", opponent_ids=["x/o1"], series_id="d",
-        look_every_pairs=8, play=player, **plan,  # type: ignore[arg-type]
+        look_every_pairs=look, play=player, **plan,  # type: ignore[arg-type]
     )  # fmt: skip
     return result, pool, stored
 
@@ -282,6 +304,17 @@ def test_copied_games_change_no_figure_and_are_marked(tmp_path: Path) -> None:
     assert any("19 von 24" in warning for warning in result["warnings"])
 
 
+def test_only_variant_games_that_are_needed_are_played_ahead(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("tests.unit.test_studio_derived_games.SHOWN", {14, 23})
+    result, pool, _ = _series(tmp_path, look=12)
+    # the first window plays the base games 13 to 20 ahead; only number 14 showed the card
+    assert pool.ahead == [*(f"base:{seed}:0" for seed in range(13, 21)), "variant:14:0"]
+    assert len(pool.played) == len(set(pool.played))
+    assert result["derived_games"]["spot_checks_verified"] == 3  # type: ignore[index]
+
+
 @pytest.mark.parametrize("wrong", [1, 13])
 def test_one_different_repeat_plays_every_game(tmp_path: Path, wrong: int) -> None:
     """Seed 1 is repeated in the first window, seed 13 after copies were already counted."""
@@ -305,7 +338,7 @@ def test_a_resumed_series_finds_a_wrong_copy_again(tmp_path: Path) -> None:
     resumed, pool, _ = _series(tmp_path, odd=odd, preloaded=kept)
     assert _figures(resumed) == _figures(result)
     assert resumed["derived_games"]["derived_count"] == 0  # type: ignore[index]
-    assert len(pool.played) == 16
+    assert pool.played == []  # the journal of the series still holds every game
 
 
 def test_a_resumed_series_copies_again(tmp_path: Path) -> None:
