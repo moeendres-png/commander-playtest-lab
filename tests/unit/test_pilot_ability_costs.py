@@ -307,3 +307,49 @@ def test_life_for_a_creature_stays_a_bad_trade_with_a_restriction_behind_it() ->
     altar = _ability("{T}, Sacrifice a creature: You gain 1 life. Activate only once each turn.")
     reason = ability_withhold_reason(altar, _state("precombat_main"))
     assert reason == "sacrifices_a_creature_for_life"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "{B}, Sacrifice X Squirrels: Target creature gets +X/-X until end of turn.",
+        "{R}{R}: Target creature gets +1/-1 until end of turn.",
+    ],
+)
+def test_a_removal_with_a_power_bonus_is_no_combat_bonus(text: str) -> None:
+    for step in ("precombat_main", "end_turn"):
+        assert ability_withhold_reason(_ability(text), _state(step)) is None
+
+
+def test_the_own_creature_with_less_toughness_is_still_a_combat_bonus() -> None:
+    fire = _ability("{R}: {this} gets +1/-1 until end of turn.")
+    assert ability_withhold_reason(fire, _state("precombat_main")) == "combat_bonus_before_blocks"
+
+
+def _artifact(object_id: str) -> dict[str, Any]:
+    return {"object_id": object_id, "name": "Sol Ring", "tapped": False, "abilities": []}
+
+
+def test_an_artifact_made_to_be_sacrificed_is_used_and_a_creature_is_not() -> None:
+    wings = _ability("{W}, Sacrifice {this}: Target creature gains flying until end of turn.")
+    spellbomb = _state("precombat_main", board=[_artifact("source"), _creature("a")])
+    assert ability_withhold_reason(wings, spellbomb) is None
+    assert ability_withhold_reason(wings, _state("precombat_main")) == "sacrifice_for_a_bonus"
+
+
+@pytest.mark.parametrize(("opponent_life", "withheld"), [(5, False), (6, True)])
+def test_a_lethal_pump_counts_the_right_fodder_and_the_printed_bonus(
+    opponent_life: int, withheld: bool
+) -> None:
+    atog = _ability("Sacrifice an artifact: {this} gets +2/+2 until end of turn.")
+    board = [_creature("source", 1, tapped=True), _artifact("r1"), _artifact("r2"), _creature("a")]
+    state = _state("declare_blockers", board=board, opponent_life=opponent_life)
+    assert (ability_withhold_reason(atog, state) is not None) is withheld
+
+
+def test_a_bonus_for_the_own_upkeep_is_bought_there() -> None:
+    augur = _ability(
+        "Sacrifice {this}: Target creature gets +3/+3 and gains trample until end of turn. "
+        "Activate only during your upkeep."
+    )
+    assert ability_withhold_reason(augur, _state("upkeep")) is None

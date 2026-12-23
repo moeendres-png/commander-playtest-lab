@@ -155,7 +155,8 @@ def _engine_spelling(path: str) -> dict[str, CardFacts]:
     for key, facts in _catalog(path).items():
         if not key.isascii():
             decomposed = unicodedata.normalize("NFKD", key)
-            folded = "".join(c for c in decomposed if not unicodedata.combining(c))
+            # XMage drops what has no ASCII letter: "Ratonhnhake\ua789ton" is "Ratonhnhaketon"
+            folded = decomposed.encode("ascii", "ignore").decode("ascii")
             existing = spelled.get(folded)
             if existing is not None and existing != facts:
                 raise ValueError(
