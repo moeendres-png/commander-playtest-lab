@@ -19,6 +19,7 @@ import re
 import sys
 import textwrap
 import threading
+import time
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from types import SimpleNamespace
@@ -29,6 +30,7 @@ from commander_lab.engine.rules import full_game_series
 from commander_lab.engine.rules.full_game_series import build_series_result, checked_shutdown_ack
 from commander_lab.studio import game_pool
 from commander_lab.studio.game_pool import GamePool, GamePoolError, GameTask, worker_main
+from commander_lab.studio.series_record import DeterminismViolation, SeriesRecord
 
 ROOT = Path(__file__).resolve().parents[2]
 DECK = ROOT / "data/decks/deckbau/chulane_current.json"
@@ -91,6 +93,10 @@ _WORKER = textwrap.dedent(
                     stdin=subprocess.DEVNULL, start_new_session=True,
                 )
                 DATA.joinpath("holder.pid").write_text(str(holder.pid), encoding="utf-8")
+            if "slow" in game_id:
+                time.sleep(1.5)
+            if "long" in game_id:
+                time.sleep(4)
             if "hang" in game_id:
                 time.sleep(3600)
             digest = hashlib.sha256(
@@ -230,6 +236,143 @@ def test_workers_and_their_jvms_live_across_runs_and_a_game_does_not_depend_on_i
     # and a JVM life spans the look-window boundary: it played games of both windows
     assert {s["jvm_life_id"] for s in first.values()} & {s["jvm_life_id"] for s in second.values()}
     assert len(done_order) == len(window1)
+
+
+def test_a_free_worker_plays_ahead_and_the_next_window_uses_that_game_once(tmp_path: Path) -> None:
+    """#2492: no worker waits for the last game of a window; the window itself sees no difference."""
+    window1 = _tasks(range(1, 2), "slow") + _tasks(range(1, 2), "quick")
+    window2 = _tasks(range(2, 6), "quick")
+    record = _record(tmp_path, window1 + window2)
+    seen: list[str] = []
+    pool, _ = _pool(tmp_path, workers=2)
+    with pool:
+        first = pool.run(
+            window1,
+            ahead=window2,
+            record=record,
+            on_played=lambda task: seen.append(f"played {task.task_id}"),
+            on_done=lambda task, _s: seen.append(f"done {task.task_id}"),
+        )
+        # only the window asked for is returned and reported ...
+        assert set(first) == {t.task_id for t in window1}
+        assert sorted(seen) == ["done quick:1", "done slow:1", "played quick:1", "played slow:1"]
+        # ... although the second worker went on while the slow game was running
+        ahead = pool.summary()
+        assert int(str(ahead["games_started_ahead"])) >= 1
+        assert ahead["games_ahead_unused"] == ahead["games_started_ahead"]
+        done: list[str] = []
+        second = pool.run(
+            window2, record=record, on_done=lambda task, _s: done.append(task.task_id)
+        )
+        summary = pool.summary()
+    assert sorted(done) == sorted(second) == sorted(t.task_id for t in window2)
+    for task in window2:
+        assert second[task.task_id]["semantic_transcript_sha256"] == _expected_hash(task)
+    assert summary["games_finished"] == 6  # none played twice
+    assert summary["games_ahead_unused"] == 0
+    assert len(record.results()) == 6
+
+
+def test_a_game_that_ended_ahead_is_reported_as_played_once_by_its_own_window(
+    tmp_path: Path,
+) -> None:
+    window1 = _tasks(range(1, 2), "long") + _tasks(range(1, 2), "quick")
+    window2 = _tasks(range(2, 4), "quick")
+    record = _record(tmp_path, window1 + window2)
+    pool, _ = _pool(tmp_path, workers=2)
+    first: list[str] = []
+    second: list[str] = []
+    with pool:
+        pool.run(window1, ahead=window2, record=record, on_played=lambda t: first.append(t.task_id))
+        assert {"g-quick-s2", "g-quick-s3"} <= set(record.results())
+        assert sorted(first) == ["long:1", "quick:1"]
+        pool.run(window2, record=record, on_played=lambda t: second.append(t.task_id))
+        assert sorted(second) == ["quick:2", "quick:3"]
+
+
+def test_a_run_refused_after_a_good_one_does_not_make_close_wait(tmp_path: Path) -> None:
+    pool, record = _pool_with_a_game_ahead_in_flight(tmp_path)
+    with pytest.raises(GamePoolError, match="not in the manifest"):
+        pool.run(_tasks(range(9, 10), "stranger"), record=record)
+    assert pool._settled is False
+    pool.close()
+    assert "g-long-s2" not in record.results()
+
+
+def _pool_with_a_game_ahead_in_flight(
+    tmp_path: Path, workers: int = 2
+) -> tuple[GamePool, SeriesRecord]:
+    window = _tasks(range(1, 2), "slow") + _tasks(range(1, 2), "quick")
+    later = _tasks(range(2, 3), "long")
+    record = _record(tmp_path, window + later)
+    pool, _ = _pool(tmp_path, workers=workers)
+    pool.run(window, ahead=later, record=record)
+    assert pool.summary()["games_ahead_unused"] == 1
+    return pool, record
+
+
+def test_a_series_that_ends_plays_its_games_ahead_to_their_end(tmp_path: Path) -> None:
+    """Cut off, they would be the long games: every later reading of the logs would miss them."""
+    pool, record = _pool_with_a_game_ahead_in_flight(tmp_path)
+    assert "g-long-s2" not in record.results()
+    pool.close()
+    assert record.results()["g-long-s2"]["status"] == "finished"
+    summary = pool.summary()
+    assert (summary["games_finished"], summary["games_failed"]) == (3, 0)
+    assert summary["jvm_lives_lost"] == 0
+
+
+def test_close_ends_every_worker_when_a_game_ahead_cannot_be_journaled(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pool, record = _pool_with_a_game_ahead_in_flight(tmp_path, workers=3)
+    processes = [worker.proc for worker in pool._workers]
+
+    def disk_full(*_args: object, **_kwargs: object) -> None:
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(type(record), "record", disk_full)
+    pool.close()  # the finished series is not lost for a game nobody asked for
+    assert processes and all(process.poll() is not None for process in processes)
+
+
+def test_close_ends_every_worker_when_a_game_ahead_breaks_determinism(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pool, record = _pool_with_a_game_ahead_in_flight(tmp_path)
+    processes = [worker.proc for worker in pool._workers]
+
+    def second_hash(*_args: object, **_kwargs: object) -> None:
+        raise DeterminismViolation("key", ["a" * 64, "b" * 64], ["g1", "g2"])
+
+    monkeypatch.setattr(type(record), "record", second_hash)
+    with pytest.raises(DeterminismViolation):
+        pool.close()
+    assert processes and all(process.poll() is not None for process in processes)
+
+
+def test_a_cancelled_run_waits_for_the_game_ahead_and_starts_no_other(tmp_path: Path) -> None:
+    window = _tasks(range(1, 2), "slow") + _tasks(range(1, 2), "quick")
+    later = _tasks(range(2, 3), "slow") + _tasks(range(3, 6), "quick")
+    record = _record(tmp_path, window + later)
+    pool, _ = _pool(tmp_path, workers=2)
+    with pool:
+        done = pool.run(
+            window,
+            ahead=later,
+            record=record,
+            should_cancel=lambda: pool.summary()["games_started_ahead"] == 1,
+        )
+        assert set(done) == {"slow:1", "quick:1"}
+        assert set(record.results()) == {"g-slow-s1", "g-quick-s1", "g-slow-s2"}
+
+
+def test_no_game_is_played_ahead_without_a_journal_to_keep_it(tmp_path: Path) -> None:
+    pool, _ = _pool(tmp_path, workers=2)
+    with pool:
+        pool.run(_tasks(range(1, 2), "slow"), ahead=_tasks(range(1, 3), "quick"))
+        assert pool.summary()["games_finished"] == 1
+        assert pool.summary()["games_started_ahead"] == 0
 
 
 def test_the_result_of_a_game_is_the_same_for_one_worker_and_for_several(tmp_path: Path) -> None:
@@ -501,7 +644,6 @@ def _process_gone(pid: int) -> bool:
 def _grandchild_after(pool_run: Callable[[], object], data: Path) -> tuple[object, bool]:
     import os
     import signal
-    import time
 
     pid_file = data / "grandchild.pid"
     outcome = pool_run()
@@ -558,7 +700,6 @@ def test_a_worker_that_dies_on_its_own_does_not_leave_its_jvm_running(tmp_path: 
 
 def _wait_zombie(pid: int) -> None:
     """Until the worker that died on its own is a zombie (ended, not yet reaped)."""
-    import time
 
     deadline = time.monotonic() + 10.0
     while time.monotonic() < deadline and not _process_gone(pid):
@@ -656,7 +797,6 @@ def test_an_ended_idle_worker_whose_stdout_never_ends_is_given_up_after_the_grac
 ) -> None:
     import os
     import signal
-    import time
 
     pool, _ = _pool(tmp_path, workers=1, budget=8)
     pool.ended_eof_grace_seconds = 2.0
@@ -1001,7 +1141,6 @@ def test_p3a_queued_eof_retires_worker_via_drain_even_when_grace_is_large(
 
 
 def test_p3a_queued_jvm_exit_without_eof_is_kept_when_grace_expires(tmp_path: Path) -> None:
-    import time
 
     pool, _ = _pool(tmp_path, workers=2, budget=8)
     pool.ended_eof_grace_seconds = 0.05
@@ -1040,9 +1179,7 @@ def test_p3a_queued_jvm_exit_without_eof_is_kept_when_grace_expires(tmp_path: Pa
 from commander_lab.studio import series_record, table_spec  # noqa: E402
 from commander_lab.studio.series_record import (  # noqa: E402
     DETERMINISM_VIOLATION,
-    DeterminismViolation,
     ManifestMismatch,
-    SeriesRecord,
 )
 
 _KEY_INPUT: dict[str, object] = {
