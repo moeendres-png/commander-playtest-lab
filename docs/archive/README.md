@@ -13,12 +13,16 @@ policy is `AGENTS.md`, `../PROJECT_MISSION.md`, `../CURRENT_EXECUTION_AUTHORITY.
   `artifacts-history/`):
   what it was, why it went, and the last commit at which the described code existed.
 - Records of Owner decisions and frozen results: `superseded/` (former Studio scope and plans),
-  `optimizer-freeze/` with `J_P5_HOLDOUT_CONSUMPTION_RECORD.md`, `J_P3_PROVIDER_DECISION.md`,
+  `optimizer-freeze/` with `J_P5_HOLDOUT_CONSUMPTION_RECORD.md`,
+  `deck-optimizer-j-phases/roadmap/J_P2_HOLDOUT_EVALUATION.md`,
+  `artifacts-history/audit/G_HOLDOUT_EVAL_RESULTS.json`, `J_P3_PROVIDER_DECISION.md`,
   `coordinator_adjudication_20260930/`, `PROJECT_UPDATE_ROGSHAI_SOLE_ACTIVE_2026-08-11.md` and
-  two authority records under `opencode-foundry/` and `audits-and-hygiene/`.
-- Single documents that a data record or a current document still names.
+  the authority records under `opencode-foundry/` and `audits-and-hygiene/`.
+- `xmage_elim_life_substitution_forward_only_20261007.md`: why older sealed receipts keep the
+  label `EXACT`.
+- `workstream_lab_sixplayer_20260921/`, a sealed evidence packet, and single documents that a data record or a current document still names.
 
-The other 528 files (dated workstream packets, audits, handoffs, phase reports, generated
+The other 517 files (dated workstream packets, audits, handoffs, phase reports, generated
 outputs) were removed on 2026-12-23. Git history is the archive; the last commit that holds them:
 `git show a2b9b345819c461f099e9870997cd1cb42857b5d:docs/archive/<path>` (commit tree
 `a9304705ead30e4a2d5a07c116d2490e6b35f8c9`, tree of `docs/archive/`
