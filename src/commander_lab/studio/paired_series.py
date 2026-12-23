@@ -259,6 +259,33 @@ MEASURED_PAIR_SPREAD_SAMPLES: dict[int, tuple[MeasuredSpreadSample, ...]] = {
             sd_pair=0.6048,
             deff=0.478,
         ),
+        MeasuredSpreadSample(
+            label="Chulane, 1 Karte getauscht",
+            source="#2492, 2026-12-23",
+            pairs=100,
+            planned=100,
+            clusters=25,
+            sd_pair=0.2245,
+            deff=1.025,
+        ),
+        MeasuredSpreadSample(
+            label="Chulane, 3 Karten getauscht",
+            source="#2492, 2026-12-23",
+            pairs=180,
+            planned=200,
+            clusters=45,
+            sd_pair=0.3069,
+            deff=0.992,
+        ),
+        MeasuredSpreadSample(
+            label="Chulane, 9 Karten getauscht",
+            source="#2492, 2026-12-23",
+            pairs=100,
+            planned=100,
+            clusters=25,
+            sd_pair=0.4794,
+            deff=0.997,
+        ),
     ),
     5: (
         MeasuredSpreadSample(

@@ -2648,7 +2648,7 @@ def test_measured_spread_band_keeps_conservative_plan_and_reports_per_table_size
             n_base += 1
         return det, math.ceil(n_base * deff)
 
-    # 4 seats: conservative 0.63 planning stays identical; measured band covers 3 samples
+    # 4 seats: conservative 0.63 planning stays identical; measured band covers 6 samples
     plan4 = paired_series.planned_detectable_difference_pp(40, 4, 4)
     assert (plan4["detectable_pp_low"], plan4["detectable_pp_high"]) == (31.3, 41.5)
     assert (plan4["pairs_needed_low"], plan4["pairs_needed_high"]) == (1254, 2195)
@@ -2660,16 +2660,26 @@ def test_measured_spread_band_keeps_conservative_plan_and_reports_per_table_size
     assert band4["data_class"] == "SIMULATED_RESULT"
     assert band4["tier_list_weight"] == 0
     assert band4["is_planning_band_only"] is True
-    assert band4["sd_pair_min"] == 0.329 and band4["sd_pair_max"] == 0.6048
+    assert band4["sd_pair_min"] == 0.2245 and band4["sd_pair_max"] == 0.6048
     samples4 = band4["samples"]
-    assert isinstance(samples4, list) and len(samples4) == 3
-    assert [s["n_of_N"] for s in samples4] == ["37/40", "80/80", "20/20"]
-    assert [s["clusters"] for s in samples4] == [None, 20, 5]
-    assert [s["deff"] for s in samples4] == [1.0, 1.217, 0.478]
+    assert isinstance(samples4, list) and len(samples4) == 6
+    assert [s["n_of_N"] for s in samples4] == [
+        "37/40",
+        "80/80",
+        "20/20",
+        "100/100",
+        "180/200",
+        "100/100",
+    ]
+    assert [s["clusters"] for s in samples4] == [None, 20, 5, 25, 45, 25]
+    assert [s["deff"] for s in samples4] == [1.0, 1.217, 0.478, 1.025, 0.992, 0.997]
     exp4 = [
         expected_sample_stats(40, 4, 0.329, 1.0),
         expected_sample_stats(40, 4, 0.4437, 1.217),
         expected_sample_stats(40, 4, 0.6048, 0.478),
+        expected_sample_stats(40, 4, 0.2245, 1.025),
+        expected_sample_stats(40, 4, 0.3069, 0.992),
+        expected_sample_stats(40, 4, 0.4794, 0.997),
     ]
     assert [s["detectable_pp"] for s in samples4] == [d for d, _ in exp4]
     assert [s["pairs_needed"] for s in samples4] == [n for _, n in exp4]
@@ -2762,7 +2772,7 @@ def test_paired_js_renders_measured_spread_band_as_fourth_line() -> None:
     assert (
         "ungeclustert" in line4 and "k = 20 Seed-Cluster" in line4 and "k = 5 Seed-Cluster" in line4
     )
-    assert "DEFF" in line4 and "0,3290\u20130,6048" in line4
+    assert "DEFF" in line4 and "0,2245\u20130,6048" in line4
     assert "kein Garantiewert, ersetzt nicht den konservativen Planungswert" in line4
     assert len(out["five"]) == 4 and "0,2000" in out["five"][3] and "25/25" in out["five"][3]
     assert len(out["seven"]) == 4

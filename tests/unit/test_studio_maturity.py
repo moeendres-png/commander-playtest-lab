@@ -1200,3 +1200,37 @@ def test_maturity_notes_shared_baseline_arm_and_fails_closed_without_spot_check(
             "Basis-Wiederverwendung ohne bestandene Stichproben-Gegenprobe"
             in bef["empfehlungsfaehig_gruende"]
         ), bad_id
+
+
+def test_copied_variant_games_need_a_passed_repeat_and_are_named() -> None:
+    """#2523: copied games are named with n/N; without a passed repeat there is no maturity."""
+
+    def finding(name: str, first_seed: int, **counts: object) -> m.Finding:
+        found = _finding(name, wins=8, first_seed=first_seed, alpha=0.05)
+        derived = {"derived_count": 3, "total_variant_games": 10, "spot_checks_verified": 1}
+        derived |= {"spot_checks_failed": 0, **counts}
+        return replace(found, entry={**found.entry, "derived_games": derived})
+
+    findings = [
+        finding("ok", 10),
+        finding("none", 20, derived_count=0, spot_checks_verified=0),
+        finding("replayed", 30, derived_count=0, spot_checks_failed=1),
+        finding("unchecked", 40, spot_checks_verified=0),
+        finding("bool", 50, spot_checks_verified=True),
+        finding("failed", 60, spot_checks_failed=1),
+        finding("unknown", 70, derived_count=None),
+    ]
+    res = m.assess(
+        findings, explorations=[], hashes={"rev-main": "h1", "rev-var": "h2"}, current=CUR
+    )
+    befunde = res["befunde"]
+    assert isinstance(befunde, dict)
+    assert befunde["ok"]["stufe"] == m.R1
+    assert any("3 / 10 Partien der Variante abgeleitet" in n for n in befunde["ok"]["hinweise"])
+    for name in ("none", "replayed"):  # nothing was copied: every game of the result was played
+        assert befunde[name]["stufe"] == m.R1
+        assert not any("abgeleitet" in n for n in befunde[name]["hinweise"])
+    for name in ("unchecked", "bool", "failed", "unknown"):
+        assert befunde[name]["stufe"] is None, name
+        reasons = befunde[name]["empfehlungsfaehig_gruende"]
+        assert "Abgeleitete Partien ohne bestandene Stichprobe" in reasons, name

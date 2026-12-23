@@ -4365,6 +4365,21 @@ def test_paired_interim_names_the_look_the_level_and_never_a_decision() -> None:
     # the mock num() has an ASCII minus; the real StudioUI.num prints the typographic one
 
 
+def test_a_copied_variant_game_is_named_and_offers_no_replay() -> None:
+    """#2523: a copied game was not played, so its row says so and links no game log."""
+    row = {"seed": 1, "seat": 1, "base_credit": 1, "variant_credit": 1, "difference": 0}
+    rows = [
+        row | {"status": "paired", "base_game_id": f"b{n}", "variant_game_id": f"v{n}"}
+        for n in (1, 2)
+    ]
+    text = _paired_js(
+        f"renderPairedSeedPairs(h, {json.dumps(rows)}, {{derived_game_ids: ['v2']}}).textContent"
+    )
+    assert isinstance(text, str)
+    assert text.count("Replay A") == 2 and text.count("Replay B") == 1
+    assert text.count("abgeleitet, nicht gespielt") == 1
+
+
 def test_paired_interim_unknown_figures_stay_text_never_zero_or_a_fake_interval() -> None:
     out = _paired_js(
         "[pairedLookTitle({}), pairedPartialTitle({}), pairedLookDeltaText({pairs_completed: 0}),"
