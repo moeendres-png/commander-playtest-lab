@@ -36,7 +36,7 @@ import static org.junit.jupiter.api.Assertions.fail;
  */
 class XmageChulaneComboFinisherLinesTest {
 
-    private static final String PINNED_ENGINE_SHA = "a1440b8082";
+    private static final String PINNED_ENGINE_SHA = "fb0c7c572d";
 
     // ---------------------------------------------------------------- helpers
 

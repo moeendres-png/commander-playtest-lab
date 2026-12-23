@@ -38,7 +38,7 @@
   "version": "3.9.16"
  },
  "primary_engine": {
-  "commit": "a1440b80827a9b14de743eba9e5537693a0ece15",
+  "commit": "fb0c7c572dfe2c8163b3ad5287d4e231a63bf82b",
   "license": "MIT",
   "missing_required_capabilities": [],
   "production_ready": true,
@@ -47,7 +47,7 @@
   "release": "compatibility-fork-unreleased",
   "repository": "https://github.com/moeendres-png/mage.git",
   "role": "real pinned XMage Production Provider on the full-game lane (Owner-signed Freeze 2026-10-10, D5 runtime switch): 2..6-player Commander Free-for-All with external out-of-process pilots, decision-scoped complete legal actions and submission per declared decision class, public event-log export, semantic replay export with clean-process verification, per-game shutdown; one game per JVM process. The B4-D compatibility bridge stays available for its historical surfaces only and is not the production runtime.",
-  "source_archive": "https://github.com/moeendres-png/mage/archive/a1440b80827a9b14de743eba9e5537693a0ece15.tar.gz",
+  "source_archive": "https://github.com/moeendres-png/mage/archive/fb0c7c572dfe2c8163b3ad5287d4e231a63bf82b.tar.gz",
   "status": "FULL_GAME_LANE_PRODUCTION_PROVIDER",
   "validated_capabilities": [
    "commander_supported",
