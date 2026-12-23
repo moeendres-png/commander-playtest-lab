@@ -39,11 +39,20 @@ def test_multiple_roles_and_structural_dimensions_are_present(structural_profile
 
 
 @pytest.mark.parametrize(
-    ("name", "is_counter"), [("Silence", False), ("Negate", True), ("Counterspell", True)]
+    ("name", "oracle_text", "is_counter"),
+    [
+        ("Silence", "Your opponents can't cast spells this turn.", False),
+        ("Negate", "Counter target noncreature spell.", True),
+        ("Counterspell", "Counter target spell.", True),
+    ],
 )
-def test_only_cards_that_counter_carry_the_counter_role(name: str, is_counter: bool) -> None:
+def test_only_cards_that_counter_carry_the_counter_role(
+    name: str, oracle_text: str, is_counter: bool
+) -> None:
     """Silence stops opponents from casting spells this turn; it counters nothing."""
-    profile = build_default_profile(CardIdentity(oracle_name=name, type_line="Instant"))
+    profile = build_default_profile(
+        CardIdentity(oracle_name=name, type_line="Instant", oracle_text=oracle_text)
+    )
     assert (CardRole.COUNTER in profile.roles) is is_counter
     if name == "Silence":
         assert CardRole.PROTECTION in profile.roles
