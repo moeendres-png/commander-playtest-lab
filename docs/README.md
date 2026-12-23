@@ -54,14 +54,10 @@ guidance.
 
 ## Archive
 
-`archive/` holds documents that describe removed or finished things, as provenance only
-(`archive/README.md`). Topics: `opencode-foundry`, `tool-service-mcp`,
-`deck-optimizer-j-phases`, `mulligan-lab`, `meta-store-primer`, `structural-simulator`,
-`rogshai-campaigns`, `audits-and-hygiene`, `handoffs-and-reviews`, `prefreeze-campaigns`,
-`superseded`, `artifacts-history` (generated outputs moved from `artifacts/`), plus the older
-dated packets directly under `archive/`. Each topic folder has a
-README with why it was archived and the last commit at which the described code existed.
-`archive/superseded/` also holds the former binding Studio scope, the simulator plan and the
+`archive/` keeps a short note per removed topic, records of old Owner decisions and frozen
+results, as provenance only (`archive/README.md`). Everything else that was archived is in the
+Git history; the archive README names the commit.
+`archive/superseded/` holds the former binding Studio scope, the simulator plan and the
 roadmap of 2026-11-12 (`archive/superseded/STUDIO_SCOPE.md`,
 `archive/superseded/STUDIO_PLAN_SIMULATOR.md`,
 `archive/superseded/STUDIO_ROADMAP_20261112.md`), archived by the Owner answer 8a of

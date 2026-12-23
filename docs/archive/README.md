@@ -7,24 +7,21 @@ policy is `AGENTS.md`, `../PROJECT_MISSION.md`, `../CURRENT_EXECUTION_AUTHORITY.
 
 ## What is here
 
-- `legacy_phase_artifacts/` — Phase 2–9 reports.
-- Dated workstream and closure packets (`workstream_*_2026*/`, `*_2026MMDD/`, `*_erratum_*`,
-  `ci479_*`, `b8_takeover_*`, ...), the `J_P*` phase records, `NEXT_STEP_HANDOFF_*`,
-  `PROJECT_UPDATE_*`, and `phase*.md` reports.
+- One `README.md` per removed topic (`opencode-foundry/`, `tool-service-mcp/`,
+  `deck-optimizer-j-phases/`, `mulligan-lab/`, `meta-store-primer/`, `structural-simulator/`,
+  `rogshai-campaigns/`, `audits-and-hygiene/`, `handoffs-and-reviews/`, `prefreeze-campaigns/`,
+  `artifacts-history/`):
+  what it was, why it went, and the last commit at which the described code existed.
+- `superseded/`, `optimizer-freeze/` and `J_P3_PROVIDER_DECISION.md`: former Studio scope and
+  plans, frozen evaluation records and an early provider decision. Records of Owner decisions
+  and frozen results are kept in the tree.
+- Single documents that a data record or a current document still names.
 
-Topic folders (each has a `README.md` saying what it holds, why it was archived and the last
-commit at which the described code existed), moved by issue #1268 part d; contents byte-identical:
-
-- `opencode-foundry/`, `tool-service-mcp/`, `deck-optimizer-j-phases/`, `mulligan-lab/`,
-  `meta-store-primer/`, `structural-simulator/`, `rogshai-campaigns/` — documents of removed tools
-  and the removed deck optimizer, simulator layer and campaigns.
-- `audits-and-hygiene/`, `handoffs-and-reviews/`, `prefreeze-campaigns/`, `superseded/` — dated
-  audits, closed handoffs and reviews, a finished evidence campaign, replaced guidance.
-- `artifacts-history/` — historical generated outputs moved from `artifacts/` (`audit/`,
-  `engine_setup/`, `phase12_13/`, `phase12_15/`).
-
-The older entries below keep the relative sub-paths they had under `docs/`, so `docs/<name>` is now
-`docs/archive/<name>`.
+The other 535 files (dated workstream packets, audits, handoffs, phase reports, generated
+outputs) were removed on 2026-12-23. Git history is the archive; the last commit that holds them:
+`git show a2b9b345819c461f099e9870997cd1cb42857b5d:docs/archive/<path>` (tree
+`ec0fdbfe213dfd89f30d93940661b6e3353b8144`). That commit is an ancestor of the protected `main`, which keeps the
+content retrievable (`../RETENTION_AND_LIFECYCLE_POLICY.md` §6).
 
 ## What is not here
 
