@@ -531,21 +531,28 @@ def test_engine_reask_declares_every_offered_block() -> None:
     assert rounds[0][0] == ["block-token"]  # the deathtouch token trades up
     assert rounds[1] == [[f"block-{blocker_id}"] for blocker_id in blocker_ids]
     assert rounds[2] == [[] for _ in frames]
-    # Then each blocker alone, in turn: "can't be blocked by more than one creature".
-    for turn in range(len(frames)):
-        alone = [
-            policy.decide(_request("declare_blocker", [frame], state, minimum=0, offset=4 + turn))[
+    # Then together (spread over the attackers and all on one: here the same), then each blocker
+    # alone, in turn: "can't be blocked by more than one creature".
+    joint = [
+        [
+            policy.decide(_request("declare_blocker", [frame], state, minimum=0, offset=n))[
                 "selected_option_ids"
             ]
             for frame in frames
         ]
-        assert alone == [
+        for n in range(4, 6 + len(frames))
+    ]
+    assert joint[:2] == [rounds[1], rounds[1]]
+    assert joint[2:] == [
+        [
             [f"block-{blocker_id}"] if place == turn else []
             for place, blocker_id in enumerate(blocker_ids)
         ]
+        for turn in range(len(frames))
+    ]
     # A frame the engine still rejects has no legal declaration left.
     with pytest.raises(FullGameProtocolError) as rejected:
-        policy.decide(_request("declare_blocker", [frames[0]], state, minimum=0, offset=10))
+        policy.decide(_request("declare_blocker", [frames[0]], state, minimum=0, offset=20))
     assert rejected.value.code == "BLOCK_DECLARATION_REJECTED"
     assert rejected.value.public_message.startswith(
         "engine rejected every block declaration: BLOCK_DECLARATION_REJECTED"
@@ -557,11 +564,22 @@ def _declare_until_accepted(
     state: dict[str, Any],
     frames: list[list[dict[str, Any]]],
     accepts: Callable[[list[tuple[str, str]]], bool],
+    *,
+    blocks_persist: bool = False,
 ) -> list[tuple[str, str]]:
-    """Ask every blocker, as the engine does, until its check accepts the declaration."""
-    for offset in range(1, 60):
-        declared: list[tuple[str, str]] = []
+    """Ask for blocks until ``accepts`` takes the declaration.
+
+    A rejection clears the declaration, or, with ``blocks_persist``, leaves the blocks standing and
+    asks only the creatures that are still free. The engine does either, depending on which of its
+    checks rejected; both are models of it, not the engine.
+    """
+    declared: list[tuple[str, str]] = []
+    for offset in range(1, 64):  # the bridge stops a game at 64 rounds
+        if not blocks_persist or len(declared) == len(frames):
+            declared = []
         for frame in frames:
+            if any(blocker == frame[0]["metadata"]["blocker_id"] for blocker, _ in declared):
+                continue
             picked = policy.decide(
                 _request("declare_blocker", frame, state, minimum=0, offset=offset)
             )["selected_option_ids"]
@@ -585,7 +603,10 @@ def _twin_frames(*attackers: str) -> list[list[dict[str, Any]]]:
     ]
 
 
-def test_twin_blockers_reach_a_declaration_in_which_only_one_of_them_blocks() -> None:
+@pytest.mark.parametrize("blocks_persist", [False, True])
+def test_twin_blockers_reach_a_declaration_in_which_only_one_of_them_blocks(
+    blocks_persist: bool,
+) -> None:
     """Pilot-duel seed 2096078984: a real game ended in BLOCK_DECLARATION_REJECTED.
 
     The Foretold Soldier "must be blocked if able" and "can't be blocked by more than one
@@ -608,7 +629,11 @@ def test_twin_blockers_reach_a_declaration_in_which_only_one_of_them_blocks() ->
         return blocked.count("soldier") == 1 and blocked.count("tyrannosaurus") != 1
 
     declared = _declare_until_accepted(
-        _policy(), state, _twin_frames("tyrannosaurus", "soldier"), engine_accepts
+        _policy(),
+        state,
+        _twin_frames("tyrannosaurus", "soldier"),
+        engine_accepts,
+        blocks_persist=blocks_persist,
     )
     assert [attacker for _blocker, attacker in declared] == ["soldier"]
 
@@ -628,6 +653,66 @@ def test_twin_blockers_spread_over_two_attackers_that_must_be_blocked() -> None:
         lambda blocks: sorted(attacker for _blocker, attacker in blocks) == ["one", "two"],
     )
     assert len(declared) == 2
+
+
+def test_blockers_with_unequal_offers_still_gang_up_on_one_attacker() -> None:
+    """One creature may block only the menace attacker that must be blocked, the other also a
+    second attacker: each ran out of answers of its own at a different ask."""
+    state = _state(
+        actor_board=[_card("small", "Runeclaw Bear", 2, 2), _card("tall", "Giant Spider", 2, 4)],
+        opponent_board=[
+            _card("brute", "Boggart Brute", 9, 9, abilities=["menace"]),
+            _card("flyer", "Wind Drake", 2, 2, abilities=["flying"]),
+        ],
+    )
+    frames = [
+        [_block_option("small", "brute")],
+        [
+            {**_block_option("tall", attacker), "option_id": f"tall>{attacker}"}
+            for attacker in ("flyer", "brute")
+        ],
+    ]
+    declared = _declare_until_accepted(
+        _policy(),
+        state,
+        frames,
+        lambda blocks: [attacker for _blocker, attacker in blocks].count("brute") == 2,
+    )
+    assert len(declared) == 2
+
+
+def test_the_joint_blocks_do_not_depend_on_the_random_ids_of_the_engine() -> None:
+    def labels(ids: dict[str, str]) -> list[list[str]]:
+        policy = _policy()
+        state = _state(
+            actor_board=[_card(ids[f"c{n}"], "Construct Token", 3, 3) for n in (1, 2)],
+            opponent_board=[
+                _card(ids["alpha"], "Hill Giant", 6, 6),
+                _card(ids["beta"], "Ogre", 6, 6),
+            ],
+        )
+        frames = [
+            [
+                {
+                    **_block_option(ids[f"c{n}"], ids[attacker]),
+                    "option_id": f"{n}>{attacker}",
+                    "label": f"Construct Token blocks {attacker}",
+                }
+                for attacker in ("alpha", "beta")
+            ]
+            for n in (1, 2)
+        ]
+        return [
+            policy.decide(_request("declare_blocker", frame, state, minimum=0, offset=ask))[
+                "selected_option_ids"
+            ]
+            for ask in range(1, 12)
+            for frame in frames
+        ]
+
+    assert labels({"c1": "a", "c2": "b", "alpha": "c", "beta": "d"}) == labels(
+        {"c1": "b", "c2": "a", "alpha": "d", "beta": "c"}
+    )
 
 
 @pytest.mark.parametrize("combats", [2, 4])

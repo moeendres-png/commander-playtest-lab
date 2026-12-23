@@ -67,6 +67,48 @@ class BlockRound:
     commander_lethal: set[str] = field(default_factory=set)
     # blocker id -> {attacker id: damage that block takes off the table}
     prevented: dict[str, dict[str, float]] = field(default_factory=dict)
+    # blocker id -> attackers it was offered. Both in the engine's stable asking order: the ids
+    # themselves are random per game and must not order anything.
+    offers: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    # How often the engine has asked for the declaration again, and who was asked this time.
+    reasks: int = 0
+    asked: set[str] = field(default_factory=set)
+    # The re-ask at which the first blocker ran out of answers of its own.
+    joint_from: int | None = None
+
+    def note_ask(self, blocker_id: str, attacker_ids: Sequence[str]) -> None:
+        """Count this ask. A blocker asked twice means the engine asks the declaration again."""
+        if blocker_id in self.asked:
+            self.reasks += 1
+            self.asked.clear()
+        self.asked.add(blocker_id)
+        self.offers[blocker_id] = tuple(attacker_ids)
+
+    def joint_block(self, blocker_id: str) -> tuple[bool, str | None]:
+        """This blocker's part of a declaration in which the blockers act together.
+
+        Used once the engine has rejected everything a blocker can answer on its own. All
+        blockers read the same list, one entry per re-ask: they spread over the attackers, then
+        gang up on one attacker, then one creature blocks alone. Only offered blocks are named
+        and the engine still accepts or rejects each declaration. The first value is ``False``
+        when the list is used up, the second is the attacker to block, if any.
+        """
+        if self.joint_from is None:
+            self.joint_from = self.reasks
+        step = self.reasks - self.joint_from
+        own = self.offers[blocker_id]
+        widest = max(len(offer) for offer in self.offers.values())
+        if step < widest:
+            return True, own[(list(self.offers).index(blocker_id) + step) % len(own)]
+        step -= widest
+        attackers = list(dict.fromkeys(a for offer in self.offers.values() for a in offer))
+        if step < len(attackers):
+            return True, attackers[step] if attackers[step] in own else None
+        step -= len(attackers)
+        alone = [(blocker, a) for blocker, offer in self.offers.items() for a in offer]
+        if step < len(alone):
+            return True, alone[step][1] if alone[step][0] == blocker_id else None
+        return False, None
 
 
 def fresh_round(stored: BlockRound | None, turn: object) -> BlockRound:
