@@ -139,8 +139,8 @@ def test_claim_table_shows_age_missing_push_and_lapse(github):
     github["comments"][team.CLAIM_ISSUE] = [old, busy]
     github["pushes"][("mage", "b")] = "2026-12-23T11:00:00Z"
     first, second = team.claim_lines(NOW)
-    assert "last sign 1h ago" in first and "LAPSED" not in first and "not pushed" not in first
-    assert "(not pushed)" in second and "last sign 26h ago MAY BE LAPSED" in second
+    assert "last sign 1h ago" in first and "LAPSED" not in first and "no such branch" not in first
+    assert "(no such branch on GitHub)" in second and "last sign 26h ago MAY BE LAPSED" in second
 
 
 def test_a_clash_between_live_claims_is_shown_on_both_lanes(github):
@@ -226,6 +226,14 @@ def test_a_quoted_example_is_no_claim_and_case_does_not_matter():
     released = team.block({"claim": "Pilots", "state": "Released"})
     assert team.live_claims([comment(1, quoted)]) == {}
     assert team.live_claims([comment(1, claim("pilots")), comment(2, released)]) == {}
+
+
+def test_hand_written_remarks_and_braces_are_understood():
+    assert team.issues_in("#2484, 2485 (engine part, engine-18)") == ["2484", "2485"]
+    paths = team.paths_in("a/{b,c}.py, d/ (local only, for now), e*")
+    assert paths == ["a/b.py", "a/c.py", "d/", "e*"]
+    done = team.block({"claim": "x", "state": "done"})
+    assert team.live_claims([comment(1, claim("x")), comment(2, done)]) == {}
 
 
 def test_a_failed_branch_lookup_is_unknown_not_lapsed(github):
@@ -314,7 +322,9 @@ def test_private_text_is_never_posted(github, monkeypatch, text):
 
 
 def test_public_links_and_repository_paths_pass():
-    team.refuse_private("https://github.com/a/b/blob/main/home/x.md docs/tmp/a.md src/home/b.py")
+    public = "https://github.com/a/b/blob/main/home/x.md docs/tmp/a.md src/home/b.py"
+    assert [what for pattern, what in team.PRIVATE if pattern.search(public)] == []
+    team.refuse_private(public)
 
 
 def write_pin_config(repo, *, pin, qualified):

@@ -44,6 +44,7 @@ CLAIMS_BEGIN = datetime(2026, 12, 23, tzinfo=UTC)  # no comment before this day 
 STATE_ENTRIES = 20
 LAPSE = timedelta(hours=24)
 TRUSTED = {"OWNER", "MEMBER", "COLLABORATOR"}
+ENDED = {"released", "done", "closed"}
 KINDS = ("idea", "plan", "reference", "research", "result", "lesson")
 STATUSES = ("open", "taken", "done", "dropped")
 # Any fence, so that a block quoted inside a longer fence is an example and does not count.
@@ -122,6 +123,23 @@ def listed(value: str) -> list[str]:
     return [part for part in re.split(r"[,\s]+", value.replace("#", "")) if part]
 
 
+def issues_in(value: str) -> list[str]:
+    """Issue numbers only: hand-written blocks add remarks such as "2485 (engine part)"."""
+    return re.findall(r"(?<![\w-])\d+\b", value)
+
+
+def paths_in(value: str) -> list[str]:
+    """Comma-separated paths; ``dir/{a,b}.py`` is two paths, a remark in brackets is none."""
+    paths = []
+    for part in re.split(r",(?![^{]*\})", re.sub(r"\([^)]*\)", "", value)):
+        found = re.fullmatch(r"([^{}]*)\{([^{}]*)\}([^{}]*)", part.strip())
+        if found:
+            paths += [f"{found[1]}{name.strip()}{found[3]}" for name in found[2].split(",")]
+        elif part.strip():
+            paths.append(part.strip())
+    return paths
+
+
 def clip(text: str, limit: int) -> str:
     flat = " ".join(text.split())
     return flat if len(flat) <= limit else flat[: limit - 1].rstrip() + "…"
@@ -140,7 +158,7 @@ def live_claims(items: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
                 continue
             for old in listed(fields.get("takeover", "").lower()):
                 lanes.pop(old, None)
-            if fields.get("state", "active").lower() == "released":
+            if fields.get("state", "active").lower() in ENDED:
                 lanes.pop(lane, None)
                 continue
             lanes[lane] = {**fields, "seen": when(item["created_at"]), "url": item["html_url"]}
@@ -176,11 +194,11 @@ def conflicts(lane: str, fields: dict[str, Any], lanes: dict[str, dict[str, Any]
         if other == lane:
             continue
         for issue in sorted(
-            set(listed(fields.get("issues", ""))) & set(listed(held.get("issues", "")))
+            set(issues_in(fields.get("issues", ""))) & set(issues_in(held.get("issues", "")))
         ):
             found.append(f"issue #{issue} is held by lane {other}")
-        for mine in listed(fields.get("surface", "")):
-            for theirs in listed(held.get("surface", "")):
+        for mine in paths_in(fields.get("surface", "")):
+            for theirs in paths_in(held.get("surface", "")):
                 if surfaces_meet(mine, theirs):
                     found.append(f"{mine} meets {theirs} of lane {other}")
     return found
@@ -193,7 +211,7 @@ def last_push(branch: str) -> tuple[datetime | None, str]:
         return when(api(f"repos/{repo}/commits/{name}")["commit"]["committer"]["date"]), ""
     except SystemExit as error:
         missing = "404" in str(error) or "422" in str(error)
-        return None, " (not pushed)" if missing else " (push unknown)"
+        return None, " (no such branch on GitHub)" if missing else " (push unknown)"
 
 
 def claim_lines(now: datetime) -> list[str]:
@@ -207,7 +225,7 @@ def claim_lines(now: datetime) -> list[str]:
         known = remark != " (push unknown)"
         old = known and now - sign > LAPSE
         lapsed = " MAY BE LAPSED (AGENTS.md section 11: ask first)" if old else ""
-        issues = " ".join(f"#{n}" for n in listed(held.get("issues", ""))) or "-"
+        issues = " ".join(f"#{n}" for n in issues_in(held.get("issues", ""))) or "-"
         lines.append(
             f"{clip(lane, 30)} [{clip(held.get('state', 'active'), 10)}] {clip(issues, 80)}"
             f" {clip(branch, 60)}{remark} last sign {hours}h ago{lapsed}"
@@ -326,10 +344,10 @@ def cmd_claim(a: argparse.Namespace) -> None:
     fields = {
         "claim": a.lane,
         "state": "active",
-        "issues": ", ".join(listed(a.issues)),
+        "issues": ", ".join(issues_in(a.issues)),
         "branch": a.branch,
-        "surface": ", ".join(listed(a.surface)),
-        "shared": ", ".join(listed(a.shared)),
+        "surface": ", ".join(paths_in(a.surface)),
+        "shared": ", ".join(paths_in(a.shared)),
         "takeover": ", ".join(listed(a.takeover)),
         "reason": a.reason,
         "next": a.next,
