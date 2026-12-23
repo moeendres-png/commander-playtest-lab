@@ -26,6 +26,7 @@ import subprocess
 import sys
 import tokenize
 from collections.abc import Iterable, Mapping, Sequence
+from functools import lru_cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -45,8 +46,18 @@ def _module_name(root: Path, path: Path) -> str:
     return ".".join(path.relative_to(root).with_suffix("").parts)
 
 
+@lru_cache(maxsize=512)
+def _parse_source(source: str) -> ast.Module:
+    return ast.parse(source)
+
+
 def _parse(path: Path) -> ast.Module:
-    return ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    """The tree of a file, shared between equal sources: callers read it, none changes it."""
+    try:
+        return _parse_source(path.read_text(encoding="utf-8"))
+    except SyntaxError as exc:
+        exc.filename = str(path)
+        raise
 
 
 def _import_targets(module: str, node: ast.AST, package: str) -> list[str]:
@@ -84,6 +95,25 @@ def _import_targets(module: str, node: ast.AST, package: str) -> list[str]:
     return [target.strip(".") for target in targets if target.strip(".")]
 
 
+@lru_cache(maxsize=1024)
+def _studio_import_targets_in_source(
+    source: str, module: str, package: str
+) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    tree = _parse_source(source)
+    top_nodes = set(map(id, tree.body))
+    all_targets: dict[str, None] = {}
+    top_targets: dict[str, None] = {}
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Import | ast.ImportFrom):
+            continue
+        is_top = id(node) in top_nodes
+        for target in _import_targets(module, node, package):
+            all_targets[target] = None
+            if is_top:
+                top_targets[target] = None
+    return tuple(all_targets), tuple(top_targets)
+
+
 def studio_import_graph(
     studio_root: Path, package: str = STUDIO_PACKAGE
 ) -> tuple[dict[str, set[str]], int]:
@@ -109,17 +139,21 @@ def studio_import_graph(
     top_level: dict[str, set[str]] = {name: set() for name in known}
     for path in sources:
         module = _module_name(studio_root, path)
-        tree = _parse(path)
-        top_nodes = set(map(id, tree.body))
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.Import | ast.ImportFrom):
-                continue
-            for target in _import_targets(module, node, package):
-                resolved = resolve(target)
-                if resolved and resolved != module:
-                    graph[module].add(resolved)
-                    if id(node) in top_nodes:
-                        top_level[module].add(resolved)
+        try:
+            all_targets, top_targets = _studio_import_targets_in_source(
+                path.read_text(encoding="utf-8"), module, package
+            )
+        except SyntaxError as exc:
+            exc.filename = str(path)
+            raise
+        for target in all_targets:
+            resolved = resolve(target)
+            if resolved and resolved != module:
+                graph[module].add(resolved)
+        for target in top_targets:
+            resolved = resolve(target)
+            if resolved and resolved != module:
+                top_level[module].add(resolved)
     lazy_only = sum(len(graph[name] - top_level[name]) for name in known)
     return graph, lazy_only
 
@@ -176,6 +210,40 @@ def cyclic_components(graph: Mapping[str, Iterable[str]]) -> list[list[str]]:
     return sorted(components, key=lambda members: (-len(members), members[0]))
 
 
+@lru_cache(maxsize=1024)
+def _qualification_imports_in_source(
+    source: str, module: str, package: str
+) -> tuple[tuple[str, int], ...]:
+    full = f"{STUDIO_PACKAGE}.{module}".split(".")
+    tree = _parse_source(source)
+    aliases = _import_function_aliases(tree)
+    found: dict[str, int] = {}
+    for node in ast.walk(tree):
+        names: list[str] = []
+        if isinstance(node, ast.Import):
+            names = [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            import_source: str | None = None
+            if node.level == 0:
+                import_source = node.module
+            elif node.level < len(full):
+                base = full[: len(full) - node.level]
+                import_source = ".".join([*base, *([node.module] if node.module else [])])
+            if import_source and (
+                import_source == package or import_source.startswith(package + ".")
+            ):
+                names = [import_source]
+            elif import_source:
+                names = [f"{import_source}.{alias.name}" for alias in node.names]
+        elif isinstance(node, ast.Call):
+            names = _dynamic_import_names(node, aliases, full[:-1], package)
+        for name in names:
+            if name == package or name.startswith(package + "."):
+                key = f"{module} -> {name}"
+                found[key] = found.get(key, 0) + 1
+    return tuple(sorted(found.items()))
+
+
 def qualification_imports(
     studio_root: Path, package: str = QUALIFICATION_PACKAGE
 ) -> dict[str, int]:
@@ -203,30 +271,15 @@ def qualification_imports(
     found: dict[str, int] = {}
     for path in sorted(studio_root.rglob("*.py")):
         module = _module_name(studio_root, path)
-        full = f"{STUDIO_PACKAGE}.{module}".split(".")
-        tree = _parse(path)
-        aliases = _import_function_aliases(tree)
-        for node in ast.walk(tree):
-            names: list[str] = []
-            if isinstance(node, ast.Import):
-                names = [alias.name for alias in node.names]
-            elif isinstance(node, ast.ImportFrom):
-                source: str | None = None
-                if node.level == 0:
-                    source = node.module
-                elif node.level < len(full):
-                    base = full[: len(full) - node.level]
-                    source = ".".join([*base, *([node.module] if node.module else [])])
-                if source and (source == package or source.startswith(package + ".")):
-                    names = [source]
-                elif source:
-                    names = [f"{source}.{alias.name}" for alias in node.names]
-            elif isinstance(node, ast.Call):
-                names = _dynamic_import_names(node, aliases, full[:-1], package)
-            for name in names:
-                if name == package or name.startswith(package + "."):
-                    key = f"{module} -> {name}"
-                    found[key] = found.get(key, 0) + 1
+        try:
+            items = _qualification_imports_in_source(
+                path.read_text(encoding="utf-8"), module, package
+            )
+        except SyntaxError as exc:
+            exc.filename = str(path)
+            raise
+        for key, count in items:
+            found[key] = found.get(key, 0) + count
     return dict(sorted(found.items()))
 
 
@@ -395,23 +448,34 @@ def _private(name: str) -> bool:
     return name.startswith("_") and not name.startswith("__")
 
 
+@lru_cache(maxsize=1024)
+def _defined_names_in_source(source: str) -> frozenset[str]:
+    names: set[str] = set()
+    for node in ast.walk(_parse_source(source)):
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
+            names.add(node.name)
+        elif isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name):
+                    names.add(target.id)
+                elif isinstance(target, ast.Attribute):
+                    names.add(target.attr)
+        elif isinstance(node, ast.AnnAssign | ast.AugAssign):
+            if isinstance(node.target, ast.Name):
+                names.add(node.target.id)
+            elif isinstance(node.target, ast.Attribute):
+                names.add(node.target.attr)
+    return frozenset(names)
+
+
 def _defined_names(paths: Iterable[Path]) -> set[str]:
     names: set[str] = set()
     for path in paths:
-        for node in ast.walk(_parse(path)):
-            if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
-                names.add(node.name)
-            elif isinstance(node, ast.Assign):
-                for target in node.targets:
-                    if isinstance(target, ast.Name):
-                        names.add(target.id)
-                    elif isinstance(target, ast.Attribute):
-                        names.add(target.attr)
-            elif isinstance(node, ast.AnnAssign | ast.AugAssign):
-                if isinstance(node.target, ast.Name):
-                    names.add(node.target.id)
-                elif isinstance(node.target, ast.Attribute):
-                    names.add(node.target.attr)
+        try:
+            names.update(_defined_names_in_source(path.read_text(encoding="utf-8")))
+        except SyntaxError as exc:
+            exc.filename = str(path)
+            raise
     return names
 
 
@@ -483,6 +547,44 @@ def private_engine_accesses(studio_paths: list[Path], engine_paths: list[Path]) 
 _NAME_ACCESS_CALLS = frozenset({"getattr", "hasattr", "setattr", "delattr"})
 
 
+@lru_cache(maxsize=1024)
+def _private_runner_hits_in_source(
+    source: str, runner_names: frozenset[str], runner_modules: frozenset[str]
+) -> tuple[tuple[int, str], ...]:
+    hits: list[tuple[int, str]] = []
+    for node in ast.walk(_parse_source(source)):
+        if isinstance(node, ast.ImportFrom):
+            module = node.module or ""
+            if module.rsplit(".", 1)[-1] in runner_modules and (
+                node.level > 0 or module.startswith("commander_lab.engine")
+            ):
+                hits.extend(
+                    (node.lineno, alias.name) for alias in node.names if _private(alias.name)
+                )
+        elif isinstance(node, ast.Attribute) and node.attr in runner_names:
+            receiver = node.value
+            if isinstance(receiver, ast.Name) and receiver.id in {"self", "cls"}:
+                continue
+            if (
+                isinstance(receiver, ast.Call)
+                and isinstance(receiver.func, ast.Name)
+                and receiver.func.id == "super"
+            ):
+                continue
+            hits.append((node.lineno, node.attr))
+        elif (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id in _NAME_ACCESS_CALLS
+            and len(node.args) >= 2
+            and isinstance(node.args[1], ast.Constant)
+            and isinstance(node.args[1].value, str)
+            and node.args[1].value in runner_names
+        ):
+            hits.append((node.lineno, node.args[1].value))
+    return tuple(hits)
+
+
 def private_runner_accesses(paths: list[Path], runner_paths: list[Path]) -> list[str]:
     """Places in ``paths`` that reach a private name of the full-game runner modules (D-3, #1663).
 
@@ -497,42 +599,18 @@ def private_runner_accesses(paths: list[Path], runner_paths: list[Path]) -> list
     file defines the same name itself (that exclusion hid ``runner._validated_policy`` in
     ``play.py``). ``"<file>:<line> <name>"`` entries.
     """
-    runner_names = {name for name in _defined_names(runner_paths) if _private(name)}
-    runner_modules = {path.stem for path in runner_paths}
+    runner_names = frozenset(name for name in _defined_names(runner_paths) if _private(name))
+    runner_modules = frozenset(path.stem for path in runner_paths)
     hits: list[str] = []
     for path in paths:
-        for node in ast.walk(_parse(path)):
-            if isinstance(node, ast.ImportFrom):
-                module = node.module or ""
-                if module.rsplit(".", 1)[-1] in runner_modules and (
-                    node.level > 0 or module.startswith("commander_lab.engine")
-                ):
-                    hits.extend(
-                        f"{path.name}:{node.lineno} {alias.name}"
-                        for alias in node.names
-                        if _private(alias.name)
-                    )
-            elif isinstance(node, ast.Attribute) and node.attr in runner_names:
-                receiver = node.value
-                if isinstance(receiver, ast.Name) and receiver.id in {"self", "cls"}:
-                    continue
-                if (
-                    isinstance(receiver, ast.Call)
-                    and isinstance(receiver.func, ast.Name)
-                    and receiver.func.id == "super"
-                ):
-                    continue
-                hits.append(f"{path.name}:{node.lineno} {node.attr}")
-            elif (
-                isinstance(node, ast.Call)
-                and isinstance(node.func, ast.Name)
-                and node.func.id in _NAME_ACCESS_CALLS
-                and len(node.args) >= 2
-                and isinstance(node.args[1], ast.Constant)
-                and isinstance(node.args[1].value, str)
-                and node.args[1].value in runner_names
-            ):
-                hits.append(f"{path.name}:{node.lineno} {node.args[1].value}")
+        try:
+            file_hits = _private_runner_hits_in_source(
+                path.read_text(encoding="utf-8"), runner_names, runner_modules
+            )
+        except SyntaxError as exc:
+            exc.filename = str(path)
+            raise
+        hits.extend(f"{path.name}:{lineno} {name}" for lineno, name in file_hits)
     return sorted(hits, key=_site_key)
 
 
@@ -540,6 +618,41 @@ def _site_key(site: str) -> tuple[str, int, str]:
     place, name = site.split(" ", 1)
     file_name, line = place.rsplit(":", 1)
     return file_name, int(line), name
+
+
+@lru_cache(maxsize=1024)
+def _override_classes_in_source(
+    source: str,
+) -> tuple[tuple[str, frozenset[str], bool, tuple[tuple[int, str], ...]], ...]:
+    tree = _parse_source(source)
+    engine_imports = {
+        alias.asname or alias.name
+        for node in ast.walk(tree)
+        if isinstance(node, ast.ImportFrom)
+        and node.module
+        and node.module.startswith("commander_lab.engine")
+        for alias in node.names
+    }
+    found: list[tuple[str, frozenset[str], bool, tuple[tuple[int, str], ...]]] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ClassDef):
+            bases = frozenset(
+                base.id if isinstance(base, ast.Name) else base.attr
+                for base in node.bases
+                if isinstance(base, ast.Name | ast.Attribute)
+            )
+            direct = bool(bases & engine_imports) or any(
+                isinstance(base, ast.Attribute)
+                and "commander_lab.engine" in ast.unparse(base.value)
+                for base in node.bases
+            )
+            private_methods = tuple(
+                (item.lineno, item.name)
+                for item in node.body
+                if isinstance(item, ast.FunctionDef | ast.AsyncFunctionDef) and _private(item.name)
+            )
+            found.append((node.name, bases, direct, private_methods))
+    return tuple(found)
 
 
 def private_engine_overrides(studio_paths: list[Path], engine_paths: list[Path]) -> list[str]:
@@ -551,48 +664,31 @@ def private_engine_overrides(studio_paths: list[Path], engine_paths: list[Path])
     counts). ``"<file>:<line> <name>"``.
     """
     engine_names = {name for name in _defined_names(engine_paths) if _private(name)}
-    classes: list[tuple[Path, ast.ClassDef, set[str], bool]] = []
+    classes: list[tuple[Path, str, frozenset[str], bool, tuple[tuple[int, str], ...]]] = []
     for path in studio_paths:
-        tree = _parse(path)
-        engine_imports = {
-            alias.asname or alias.name
-            for node in ast.walk(tree)
-            if isinstance(node, ast.ImportFrom)
-            and node.module
-            and node.module.startswith("commander_lab.engine")
-            for alias in node.names
-        }
-        for node in ast.walk(tree):
-            if isinstance(node, ast.ClassDef):
-                bases = {
-                    base.id if isinstance(base, ast.Name) else base.attr
-                    for base in node.bases
-                    if isinstance(base, ast.Name | ast.Attribute)
-                }
-                direct = bool(bases & engine_imports) or any(
-                    isinstance(base, ast.Attribute)
-                    and "commander_lab.engine" in ast.unparse(base.value)
-                    for base in node.bases
-                )
-                classes.append((path, node, bases, direct))
-    derived = {node.name for _path, node, _bases, direct in classes if direct}
+        try:
+            entries = _override_classes_in_source(path.read_text(encoding="utf-8"))
+        except SyntaxError as exc:
+            exc.filename = str(path)
+            raise
+        for name, bases, direct, private_methods in entries:
+            classes.append((path, name, bases, direct, private_methods))
+    derived = {name for _path, name, _bases, direct, _methods in classes if direct}
     changed = True
     while changed:
         changed = False
-        for _path, node, bases, _direct in classes:
-            if node.name not in derived and bases & derived:
-                derived.add(node.name)
+        for _path, name, bases, _direct, _methods in classes:
+            if name not in derived and bases & derived:
+                derived.add(name)
                 changed = True
     hits: list[str] = []
-    for path, node, _bases, _direct in classes:
-        if node.name not in derived:
+    for path, name, _bases, _direct, private_methods in classes:
+        if name not in derived:
             continue
         hits.extend(
-            f"{path.name}:{item.lineno} {item.name}"
-            for item in node.body
-            if isinstance(item, ast.FunctionDef | ast.AsyncFunctionDef)
-            and _private(item.name)
-            and item.name in engine_names
+            f"{path.name}:{lineno} {method_name}"
+            for lineno, method_name in private_methods
+            if method_name in engine_names
         )
     return sorted(hits, key=_site_key)
 
