@@ -972,7 +972,7 @@ final class XmageNativeStateRestoration {
         String[] faces = identity.split(" // ", 2);
         CardInfo front = CardRepository.instance.findCard(faces[0].trim(), true);
         if (front != null && faces[0].trim().equals(front.getName())
-                && faces[1].trim().equals(front.getSecondSideName())) {
+                && faces[1].trim().equals(front.getDoubleFacedSecondSideName())) {
             return front.getName();
         }
         return identity;

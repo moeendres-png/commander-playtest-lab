@@ -2508,6 +2508,23 @@ const out = {};
   all(listed).filter((x) => x.tag === "button").forEach((b) => b.attrs.onclick());
   out.list = [text(listed), opened];
 
+  // taking a decision back: confirmed, one POST, blocked by a draft or when main moved on
+  const undoFor = (decision, main) => ({ ...base, current_main_revision_id: main, experiment: { ...base.experiment, decision, decision_text: decision, decision_at: "2026-12-01T10:00:00Z" } });
+  out.undo = {};
+  for (const [name, decision, main, draft] of [["adopted", "adopted", "deck@v", null], ["rejected", "rejected", "deck@b", null], ["draft", "adopted", "deck@v", { cards: [] }], ["moved", "adopted", "deck@x", null]]) {
+    reset(); serverDraft = draft;
+    const v = experimentDetailView(h, undoFor(decision, main), deps);
+    const first = button(v, "Entscheidung zurücknehmen …");
+    const locked = first.disabled;
+    if (!locked) {
+      await first.attrs.onclick();
+      const y = button(v, "Ja, zurücknehmen");
+      await Promise.all([y.attrs.onclick(), y.attrs.onclick()]);
+    }
+    out.undo[name] = [locked, posts().map((p) => p[0]), decided.slice(), text(v)];
+  }
+  reset();
+
   // a late answer for A never covers B
   const target = h("div", {});
   const pending = {};
@@ -2591,6 +2608,13 @@ def test_experiment_view_shows_route_fields_and_decides_only_on_confirmation() -
     # a refused POST never counts as decided, says why, and the button works again
     assert r["error"] == [1, [], True, False]
     assert r["retry"] == [2, ["adopted"]]
+    undo_path = "/api/experiments/exp-1-1-a/undo"
+    assert r["undo"]["adopted"][:3] == [False, [undo_path], ["adoption-undone"]]
+    assert r["undo"]["rejected"][:3] == [False, [undo_path], ["undone"]]
+    assert r["undo"]["draft"][:3] == [False, [], []]
+    assert "ungespeicherten Entwurf auf main" in r["undo"]["draft"][3]
+    assert r["undo"]["moved"][:3] == [True, [], []]
+    assert "main steht nicht mehr auf der übernommenen Variante" in r["undo"]["moved"][3]
     # blocked while a draft lies on main or the server will refuse; no POST
     for name in ("local", "server"):
         disabled, posted, panel = r[name]
@@ -3106,6 +3130,12 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
   set({ dirty: false });
   await afterExperimentDecision("adopted");
   out.afterClean = [state.baseStale, branchLoads];
+  out.afterUndo = [];
+  for (const dirty of [true, false]) {
+    resetAll(); set({ branch: "main", dirty });
+    await afterExperimentDecision("adoption-undone");
+    out.afterUndo.push([state.baseStale, branchLoads, closed]);
+  }
   decksFail = true; closed = 0; let thrown = null;
   try { await afterExperimentDecision("adopted"); } catch (e) { thrown = e.detail; }
   out.afterFail = [closed, thrown]; decksFail = false;
@@ -3437,6 +3467,8 @@ def test_saving_sends_expected_parent_and_never_overwrites_a_moved_branch() -> N
     assert r["nameRace"] == [1, False, True, "main"]
     assert r["load"] == [True, "deck@b"] and r["afterLoad"] == [0, True]
     assert r["loadOk"] == [False, "deck@v"]
+    assert r["afterUndo"][0] == r["afterDirty"]  # taking an adoption back reloads the same way
+    assert r["afterUndo"][1][1:] == [1, 1]
     assert r["afterDirty"] == [True, 0, 1] and r["afterClean"] == [False, 1]
     assert r["afterFail"] == [0, "Speicher belegt, bitte erneut versuchen."]
     assert r["afterReject"] == 1
@@ -3596,9 +3628,11 @@ def test_experiment_view_static_guards() -> None:
     assert not re.search(r"\w\.difference_pp", js)
     assert not re.search(r"\.(n|N|stufe)\s*[<>]", js)
     assert "befund.stufe ?" in js and "befund.empfehlungsfaehig" in js
-    # the decision, withdraw, and verify-replay (#1928) actions are posted from their handlers
-    assert js.count('"POST"') == 3
-    first_post = js.index('"POST"')
+    # undo, decision, withdraw and verify-replay (#1928) are posted from their handlers
+    assert js.count('"POST"') == 4
+    undo_post = js.index('"POST"')
+    assert js.index("const yesUndo = h(") < undo_post < js.index('"Ja, zurücknehmen"')
+    first_post = js.index('"POST"', undo_post + 1)
     second_post = js.index('"POST"', first_post + 1)
     assert js.index("const yes = h(") < first_post < js.index('"Ja, übernehmen" : "Ja, verwerfen"')
     assert js.index("const yesWithdraw = h(") < second_post < js.index('"Ja, Plan zurückziehen"')

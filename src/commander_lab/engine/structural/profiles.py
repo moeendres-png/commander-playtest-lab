@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 
 from commander_lab.cards.catalog import CardCatalog
@@ -112,7 +112,6 @@ ROLE_GROUPS: dict[CardRole, set[str]] = {
         "Lofty Denial",
         "Louisoix's Sacrifice",
         "Negate",
-        "Silence",
         "Wash Away",
     },
     CardRole.PROTECTION: {
@@ -1131,8 +1130,18 @@ def build_default_profile(card: CardIdentity) -> StructuralCardProfile:
 
 
 class StructuralProfileCatalog:
-    def __init__(self, profiles: Iterable[StructuralCardProfile]) -> None:
+    def __init__(
+        self,
+        profiles: Iterable[StructuralCardProfile],
+        *,
+        fallback_lookup: Callable[[str], StructuralCardProfile | None] | None = None,
+        fallback_profiles: Callable[[], Iterable[StructuralCardProfile]] | None = None,
+        lower: StructuralProfileCatalog | None = None,
+    ) -> None:
         self._profiles = {profile.oracle_name: profile for profile in profiles}
+        self._fallback_lookup = fallback_lookup
+        self._fallback_profiles = fallback_profiles
+        self._lower = lower
 
     @classmethod
     def from_json(cls, path: str | Path) -> StructuralProfileCatalog:
@@ -1144,26 +1153,65 @@ class StructuralProfileCatalog:
     def from_card_catalog(cls, catalog: CardCatalog) -> StructuralProfileCatalog:
         return cls(build_default_profile(card) for card in catalog.cards)
 
+    def with_overrides(
+        self, overrides: Iterable[StructuralCardProfile]
+    ) -> StructuralProfileCatalog:
+        merged = dict(self._profiles)
+        for profile in overrides:
+            merged[profile.oracle_name] = profile
+        return StructuralProfileCatalog(
+            merged.values(),
+            fallback_lookup=self._fallback_lookup,
+            fallback_profiles=self._fallback_profiles,
+            lower=self._lower,
+        )
+
+    def with_lower_fallback(self, lower: StructuralProfileCatalog) -> StructuralProfileCatalog:
+        next_lower = lower if self._lower is None else self._lower.with_lower_fallback(lower)
+        return StructuralProfileCatalog(
+            self._profiles.values(),
+            fallback_lookup=self._fallback_lookup,
+            fallback_profiles=self._fallback_profiles,
+            lower=next_lower,
+        )
+
     def resolve(self, oracle_name: str) -> StructuralCardProfile:
-        try:
-            return self._profiles[oracle_name]
-        except KeyError as exc:
-            raise KeyError(f"missing structural profile for {oracle_name!r}") from exc
+        found = self._profiles.get(oracle_name)
+        if found is not None:
+            return found
+        if self._fallback_lookup is not None:
+            inferred = self._fallback_lookup(oracle_name)
+            if inferred is not None:
+                return inferred
+        if self._lower is not None:
+            return self._lower.resolve(oracle_name)
+        raise KeyError(f"missing structural profile for {oracle_name!r}")
 
     @property
     def profiles(self) -> tuple[StructuralCardProfile, ...]:
-        return tuple(
-            sorted(self._profiles.values(), key=lambda profile: profile.oracle_name.casefold())
-        )
+        if self._fallback_profiles is None and self._lower is None:
+            return tuple(
+                sorted(self._profiles.values(), key=lambda profile: profile.oracle_name.casefold())
+            )
+        combined: dict[str, StructuralCardProfile] = {}
+        if self._lower is not None:
+            for profile in self._lower.profiles:
+                combined[profile.oracle_name] = profile
+        if self._fallback_profiles is not None:
+            for profile in self._fallback_profiles():
+                combined[profile.oracle_name] = profile
+        combined.update(self._profiles)
+        return tuple(sorted(combined.values(), key=lambda profile: profile.oracle_name.casefold()))
 
     def save(self, path: str | Path, *, data_as_of: str, source_hash: str) -> None:
+        profiles = self.profiles
         payload = {
             "schema_version": "0.4.0",
             "estimate_type": "structural_model_estimates",
             "data_as_of": data_as_of,
             "source_hash": source_hash,
-            "profile_count": len(self._profiles),
-            "profiles": [profile.model_dump(mode="json") for profile in self.profiles],
+            "profile_count": len(profiles),
+            "profiles": [profile.model_dump(mode="json") for profile in profiles],
         }
         Path(path).write_text(
             json.dumps(payload, indent=2, ensure_ascii=False),

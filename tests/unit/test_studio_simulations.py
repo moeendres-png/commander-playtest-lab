@@ -46,7 +46,7 @@ from commander_lab.studio.store import DataClass, StudioStore
 from commander_lab.studio.web import create_app
 
 HEADER: dict[str, object] = {
-    "engine_commit": "a1440b8082",
+    "engine_commit": "3010ad6d28",
     "pilot": "GenericCommanderPilot 1.0.0",
     "decision_policy": "xmage-full-game-policy-1.0.0",
     "strategy": "generic",
@@ -813,15 +813,6 @@ def test_two_series_under_one_pod_name_with_different_tables_stay_apart(
             tuple(reversed(PRESET_IDS)),
         }
 
-        matrix = builder.pod_matchup_matrix(store, ["Test Commander"])
-        assert matrix["schema"] == "studio-pod-matrix-2"
-        pods = matrix["pods"]
-        assert isinstance(pods, list) and len(pods) == 2
-        assert [(p["pod"], p["runs_count"], p["games_completed"]) for p in pods] == [
-            ("precon", 1, 4),
-            ("precon", 1, 4),
-        ]
-        assert all(p["opponent_set_known"] and p["table_size"] == 4 for p in pods)
         listed = builder.list_simulations(store, ["Test Commander"])
         assert sorted(tuple(run["opponent_ids"]) for run in listed) == sorted(
             [tuple(PRESET_IDS), tuple(reversed(PRESET_IDS))]

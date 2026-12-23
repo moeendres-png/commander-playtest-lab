@@ -20,7 +20,8 @@ Alle Zahlen sind `SIMULATED_RESULT`. Die Messregeln stehen in `AGENTS.md` §4.
 
 - Zwei Pilotstände gehören an denselben Tisch: gleiche Decks, gleicher Seed, jede Partie zweimal mit
   getauschten Sitzen. Läufe, in denen alle Sitze denselben Piloten haben, zeigen Verhalten, aber
-  keine Stärke. Das Duell-Werkzeug entsteht in #2487.
+  keine Stärke. Werkzeug: `scripts/pilot_duel.py` (2, 4, 6 oder 8 Sitze, `--record` für jede
+  Entscheidung). Beispiel: `docs/analysis-reports/pilot_duel_abilities_names_2487_20261223.md`.
 - Die meisten Paare enden gleich (64 von 74 im Entwicklungslauf zu Paket D). Der Umfang muss deshalb
   groß sein und vor der ersten Bestätigungspartie feststehen. Entwicklungs- und Bestätigungsseeds
   trennen.
@@ -33,6 +34,16 @@ Alle Zahlen sind `SIMULATED_RESULT`. Die Messregeln stehen in `AGENTS.md` §4.
 - XMage schreibt Kartennamen ohne Akzente. 90 Karten des Katalogs (zum Beispiel Andúril) waren
   dadurch für den Piloten unbekannt (#2487).
 - Vor einer langen Messung im Claim nennen, welche Seeds laufen, damit sie niemand doppelt startet.
+
+- `BRIDGE_ERROR` in einem Duell ist geschwärzt. Den Klartext trägt `diagnostics` der Ausnahme in
+  `engine/rules/full_game.py`; einmal lokal in einer Kopie des Baums ausgeben. `DECISION_ADVANCE_TIMEOUT`
+  mit `ManaOptions` im Stapel ist die Mana-Berechnung aus #2485, kein Pilotfehler.
+- `pool.map` schreibt Teile der Reihe nach. Eine langsame erste Partie sieht wie ein Stillstand aus.
+
+## Hat geholfen
+
+- **Fähigkeiten nur, wo Kosten und Zeitpunkt passen** (Paket D): 199 von 200 Paaren, 54,5 % [51,5; 57,3].
+- **Kartennamen ohne Akzente** (Paket F): 12 Paare, 58,3 % [50,0; 70,8], eine Richtung, kein Nachweis.
 
 ## Hat nicht geholfen
 

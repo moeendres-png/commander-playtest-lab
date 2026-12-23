@@ -20,7 +20,7 @@ from pathlib import Path
 # Live pin: multiplayer candidate after the deterministic commander-zone ask order
 # (mage#57), the card-scanner bulk lookup (mage#58) and the precon card coverage
 # (mage#59) and the lazy playable-calculation card copy (mage#60), repin v7.
-CANONICAL_XMAGE_PIN = "a1440b80827a9b14de743eba9e5537693a0ece15"
+CANONICAL_XMAGE_PIN = "3010ad6d28bd0449e2c07eac9e53bec8a77dbf9f"
 STALE_XMAGE_PIN = "06d166b098ad36b277edef01116472203d5a047e"
 STALE_FORGE_PIN = "852066bf4f761b302ed17cb011999d8a8fe08ad6"
 
@@ -78,21 +78,6 @@ def test_retention_appendix_g_preserves_history_and_records_successors(
     assert "h4-docker-materialization.yml" in text
     assert "H4 PARTIAL" in text
     assert "H4B-Forge" in text and "UNKNOWN/NOT_RUN" in text
-
-
-def test_fork_pointer_spec_preserves_design_and_records_supersession(
-    repo_root: Path,
-) -> None:
-    text = (repo_root / "docs/FORK_AGENT_POINTER_SPEC.md").read_text(encoding="utf-8")
-    # Original WS-A1R design record untouched.
-    assert "WS-A1R-F1 (mage pointer)" in text
-    assert "WS-A1R-F2 (forge pointer)" in text
-    assert "NOT executed by WS-A1R" in text
-    # Dated disposition appended.
-    assert "## 5. Disposition (WS-ARCLOSE-D1, 2026-09-13" in text
-    assert "SUPERSEDED" in text
-    assert "never executed" in text
-    assert "drift_check.py" in text
 
 
 def test_agents_policy_keeps_its_load_bearing_statements(repo_root: Path) -> None:

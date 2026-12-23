@@ -34,7 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class XmageCandidateEngineFingerprintTest {
 
-    static final String CANDIDATE = "a1440b80827a9b14de743eba9e5537693a0ece15";
+    static final String CANDIDATE = "3010ad6d28bd0449e2c07eac9e53bec8a77dbf9f";
 
     @Test
     void declaredEngineCommitIsTheCandidate() {
@@ -146,8 +146,8 @@ class XmageCandidateEngineFingerprintTest {
 
     /**
      * Successor v8 (2026-10-17): the loaded card set carries the seven enabled Strixhaven
-     * prepare creatures (mage#61) and still hides the cards that are unfinished. Successor v9
-     * (2026-10-20) keeps both checks against the updated unfinished list.
+     * prepare creatures (mage#61). Successor v18 (2026-12-23) also carries the five Paradigm
+     * sorceries that were hidden as unfinished before upstream 1.4.63.
      */
     @Test
     void loadedCardSetCarriesTheEnabledPrepareCreatures() {
@@ -165,9 +165,10 @@ class XmageCandidateEngineFingerprintTest {
         // Upstream finished Adventurous Eater after v8 (magefree/mage 8b3512e4), so the v9
         // update carries it. The cards that are still on the set's unfinished list stay hidden.
         assertTrue(names.contains("Adventurous Eater"), "v9: finished upstream card is missing");
-        for (String unfinished : new String[]{"Decorum Dissertation", "Echocasting Symposium",
+        // Upstream finished the Paradigm sorceries with 1.4.63; the v18 candidate carries them.
+        for (String finished : new String[]{"Decorum Dissertation", "Echocasting Symposium",
                 "Germination Practicum", "Improvisation Capstone", "Restoration Seminar"}) {
-            assertFalse(names.contains(unfinished), "v9: unfinished card is playable: " + unfinished);
+            assertTrue(names.contains(finished), "v18: finished upstream card is missing: " + finished);
         }
     }
 

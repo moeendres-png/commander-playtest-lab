@@ -209,6 +209,7 @@ def test_lab_bridge_suite_status_is_honest() -> None:
         assert len(digest.removeprefix("sha256 ")) == 64
 
 
+@superseded_by_later_repin
 def test_engine_version_does_not_move_with_this_pin() -> None:
     provider = (
         REPO_ROOT / "engine-bridge/src/main/java/org/commanderlab/xmage/XmageProvider.java"
