@@ -900,6 +900,8 @@ def _compare_decks(args: argparse.Namespace) -> int:
             base, variant, variant_payload, paths[1]
         )
         deck_ids = [base.deck_id, variant.deck_id, *(deck.deck_id for deck in opponents)]
+        if len(set(deck_ids)) != len(deck_ids):  # an opponent may carry one of the new ids
+            raise ValueError("base, variant and opponents need distinct deck ids")
         look_design = paired_series.current_look_design(
             args.pairs,
             seats_per_seed=len(tested_seats),
@@ -1015,6 +1017,9 @@ def _compare_decks(args: argparse.Namespace) -> int:
                 },
             )
             if isinstance(play, paired_comparison.WindowPlayer):
+                pool_summary = play.pool_summary()
+                if pool_summary is not None:
+                    result["execution"] = {**result["execution"], "pool": pool_summary}
                 reuse_summary = play.baseline_reuse_summary()
                 if reuse_summary is not None:
                     result["baseline_reuse"] = reuse_summary

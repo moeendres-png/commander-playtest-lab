@@ -1325,6 +1325,28 @@ def test_the_pool_gives_the_series_of_the_sequential_player_whatever_the_complet
     assert pool.closed is True
 
 
+@pytest.mark.parametrize(
+    ("overrides", "expected"),
+    [
+        ({"workers": 1}, []),
+        # with baseline reuse only the variant's games are sure to be played at all
+        ({"workers": 2, "reuse_baseline": True}, ["variant"]),
+        ({"workers": 2}, ["base", "variant"]),
+    ],
+)
+def test_which_games_the_pool_may_play_ahead(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    overrides: dict[str, object],
+    expected: list[str],
+) -> None:
+    pool = _FakePool(_ScriptedPlayer(tmp_path / "p", _variant_sweeps))
+    player = _pool_player(tmp_path, pool, monkeypatch, **overrides)
+    player("base", 1, 0)
+    assert len(pool.ahead) == 1
+    assert sorted({task_id.split(":")[0] for task_id in pool.ahead[0]}) == expected
+
+
 def test_the_pool_is_given_the_games_of_a_window_with_their_seeds_ids_and_tables(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

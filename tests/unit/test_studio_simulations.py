@@ -1693,6 +1693,25 @@ def test_compare_decks_plays_both_arms_with_the_same_guide_state(
     assert base_file.read_text(encoding="utf-8") == before
 
 
+def test_compare_decks_refuses_an_opponent_that_carries_a_neutral_id(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from commander_lab.studio import __main__ as studio_main
+    from commander_lab.studio import paired_comparison
+
+    monkeypatch.setattr(studio_main, "series_engine", lambda *_a, **_k: None)
+    monkeypatch.setattr(paired_comparison, "run_comparison_series", lambda **_k: pytest.fail())
+    argv = ["--data", str(tmp_path / "data"), "compare-decks", "--series-id", "clash"]
+    ids = ["custom/chulane", "custom/chulane-v1", "custom/chulane--base", "opp/1", "opp/2"]
+    options = ["--base-deck", "--variant-deck", "--opponent", "--opponent", "--opponent"]
+    for index, (option, deck_id) in enumerate(zip(options, ids, strict=True)):
+        _chulane_file(tmp_path / f"{index}.json", deck_id, [])
+        argv += [option, str(tmp_path / f"{index}.json")]
+    assert studio_main.main(argv) == 2
+    assert "distinct deck ids" in capsys.readouterr().err
+    assert not (games.games_folder(tmp_path / "data") / "paired_decks" / "clash").exists()
+
+
 def test_neutral_ids_are_needed_for_equal_ids_and_for_one_sided_guides() -> None:
     from commander_lab.studio.paired_series import arms_need_neutral_ids
 

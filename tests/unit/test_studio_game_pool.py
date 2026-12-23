@@ -30,6 +30,7 @@ from commander_lab.engine.rules import full_game_series
 from commander_lab.engine.rules.full_game_series import build_series_result, checked_shutdown_ack
 from commander_lab.studio import game_pool
 from commander_lab.studio.game_pool import GamePool, GamePoolError, GameTask, worker_main
+from commander_lab.studio.series_record import DeterminismViolation, SeriesRecord
 
 ROOT = Path(__file__).resolve().parents[2]
 DECK = ROOT / "data/decks/deckbau/chulane_current.json"
@@ -92,11 +93,10 @@ _WORKER = textwrap.dedent(
                     stdin=subprocess.DEVNULL, start_new_session=True,
                 )
                 DATA.joinpath("holder.pid").write_text(str(holder.pid), encoding="utf-8")
-            if "openlog" in game_id:
-                games_folder(DATA).joinpath(game_id + ".jsonl").write_text(
-                    '{"kind":"header"}\\n', encoding="utf-8")
             if "slow" in game_id:
                 time.sleep(1.5)
+            if "long" in game_id:
+                time.sleep(4)
             if "hang" in game_id:
                 time.sleep(3600)
             digest = hashlib.sha256(
@@ -273,26 +273,95 @@ def test_a_free_worker_plays_ahead_and_the_next_window_uses_that_game_once(tmp_p
     assert len(record.results()) == 6
 
 
-def test_a_series_that_ends_drops_games_ahead_without_a_failed_game_or_an_open_log(
+def test_every_game_is_reported_as_played_exactly_once_also_when_it_ran_ahead(
     tmp_path: Path,
 ) -> None:
+    windows = [
+        _tasks(range(i, i + 1), "slow") + _tasks(range(10 * i, 10 * i + 3), "quick")
+        for i in range(1, 4)
+    ]
+    record = _record(tmp_path, [task for window in windows for task in window])
+    pool, _ = _pool(tmp_path, workers=2)
+    with pool:
+        for index, window in enumerate(windows):
+            played: list[str] = []
+            later = [task for rest in windows[index + 1 :] for task in rest]
+            pool.run(
+                window,
+                ahead=later,
+                record=record,
+                on_played=lambda task, seen=played: seen.append(task.task_id),  # type: ignore[misc]
+            )
+            assert sorted(played) == sorted(task.task_id for task in window)
+        assert int(str(pool.summary()["games_started_ahead"])) >= 2
+
+
+def _pool_with_a_game_ahead_in_flight(
+    tmp_path: Path, workers: int = 2
+) -> tuple[GamePool, SeriesRecord]:
     window = _tasks(range(1, 2), "slow") + _tasks(range(1, 2), "quick")
-    later = _tasks(range(2, 3), "quick") + _tasks(range(3, 4), "openlog-hang")
+    later = _tasks(range(2, 3), "long")
+    record = _record(tmp_path, window + later)
+    pool, _ = _pool(tmp_path, workers=workers)
+    pool.run(window, ahead=later, record=record)
+    assert pool.summary()["games_ahead_unused"] == 1
+    return pool, record
+
+
+def test_a_series_that_ends_plays_its_games_ahead_to_their_end(tmp_path: Path) -> None:
+    """Cut off, they would be the long games: every later reading of the logs would miss them."""
+    pool, record = _pool_with_a_game_ahead_in_flight(tmp_path)
+    assert "g-long-s2" not in record.results()
+    pool.close()
+    assert record.results()["g-long-s2"]["status"] == "finished"
+    summary = pool.summary()
+    assert (summary["games_finished"], summary["games_failed"]) == (3, 0)
+    assert summary["jvm_lives_lost"] == 0
+
+
+def test_close_ends_every_worker_when_a_game_ahead_cannot_be_journaled(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pool, record = _pool_with_a_game_ahead_in_flight(tmp_path, workers=3)
+    processes = [worker.proc for worker in pool._workers]
+
+    def disk_full(*_args: object, **_kwargs: object) -> None:
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(type(record), "record", disk_full)
+    pool.close()  # the finished series is not lost for a game nobody asked for
+    assert processes and all(process.poll() is not None for process in processes)
+
+
+def test_close_ends_every_worker_when_a_game_ahead_breaks_determinism(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pool, record = _pool_with_a_game_ahead_in_flight(tmp_path)
+    processes = [worker.proc for worker in pool._workers]
+
+    def second_hash(*_args: object, **_kwargs: object) -> None:
+        raise DeterminismViolation("key", ["a" * 64, "b" * 64], ["g1", "g2"])
+
+    monkeypatch.setattr(type(record), "record", second_hash)
+    with pytest.raises(DeterminismViolation):
+        pool.close()
+    assert processes and all(process.poll() is not None for process in processes)
+
+
+def test_a_cancelled_run_waits_for_the_game_ahead_and_starts_no_other(tmp_path: Path) -> None:
+    window = _tasks(range(1, 2), "slow") + _tasks(range(1, 2), "quick")
+    later = _tasks(range(2, 3), "slow") + _tasks(range(3, 6), "quick")
     record = _record(tmp_path, window + later)
     pool, _ = _pool(tmp_path, workers=2)
     with pool:
-        pool.run(window, ahead=later, record=record)
-        assert pool.summary()["games_ahead_unused"] == 2
-        assert (tmp_path / "games" / "g-openlog-hang-s3.jsonl").exists()
-        started = time.monotonic()
-    assert time.monotonic() - started < 20  # the end of the series waits for no game ahead
-    results = record.results()
-    assert set(results) == {"g-slow-s1", "g-quick-s1", "g-quick-s2"}
-    assert all(entry["status"] == "finished" for entry in results.values())
-    assert not list((tmp_path / "games").glob("*openlog*"))
-    assert pool.summary()["games_failed"] == 0
-    lives = pool.summary()["jvm_lives"]
-    assert isinstance(lives, list) and "SeriesEnded" in {life.get("reason") for life in lives}
+        done = pool.run(
+            window,
+            ahead=later,
+            record=record,
+            should_cancel=lambda: pool.summary()["games_started_ahead"] == 1,
+        )
+        assert set(done) == {"slow:1", "quick:1"}
+        assert set(record.results()) == {"g-slow-s1", "g-quick-s1", "g-slow-s2"}
 
 
 def test_no_game_is_played_ahead_without_a_journal_to_keep_it(tmp_path: Path) -> None:
@@ -572,7 +641,6 @@ def _process_gone(pid: int) -> bool:
 def _grandchild_after(pool_run: Callable[[], object], data: Path) -> tuple[object, bool]:
     import os
     import signal
-    import time
 
     pid_file = data / "grandchild.pid"
     outcome = pool_run()
@@ -629,7 +697,6 @@ def test_a_worker_that_dies_on_its_own_does_not_leave_its_jvm_running(tmp_path: 
 
 def _wait_zombie(pid: int) -> None:
     """Until the worker that died on its own is a zombie (ended, not yet reaped)."""
-    import time
 
     deadline = time.monotonic() + 10.0
     while time.monotonic() < deadline and not _process_gone(pid):
@@ -727,7 +794,6 @@ def test_an_ended_idle_worker_whose_stdout_never_ends_is_given_up_after_the_grac
 ) -> None:
     import os
     import signal
-    import time
 
     pool, _ = _pool(tmp_path, workers=1, budget=8)
     pool.ended_eof_grace_seconds = 2.0
@@ -1072,7 +1138,6 @@ def test_p3a_queued_eof_retires_worker_via_drain_even_when_grace_is_large(
 
 
 def test_p3a_queued_jvm_exit_without_eof_is_kept_when_grace_expires(tmp_path: Path) -> None:
-    import time
 
     pool, _ = _pool(tmp_path, workers=2, budget=8)
     pool.ended_eof_grace_seconds = 0.05
@@ -1111,9 +1176,7 @@ def test_p3a_queued_jvm_exit_without_eof_is_kept_when_grace_expires(tmp_path: Pa
 from commander_lab.studio import series_record, table_spec  # noqa: E402
 from commander_lab.studio.series_record import (  # noqa: E402
     DETERMINISM_VIOLATION,
-    DeterminismViolation,
     ManifestMismatch,
-    SeriesRecord,
 )
 
 _KEY_INPUT: dict[str, object] = {

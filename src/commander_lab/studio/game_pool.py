@@ -957,6 +957,10 @@ class GamePool:
     #: task ids of games started ahead of their window and not asked for yet
     _ahead: set[str] = field(default_factory=set, init=False)
     _ahead_started: int = field(default=0, init=False)
+    #: Ids of games ahead whose end was signalled before the call that asks for them.
+    _played_ahead: set[str] = field(default_factory=set, init=False)
+    #: The last ``run`` returned; an exception in it leaves this false.
+    _settled: bool = field(default=False, init=False)
     _record: SeriesRecord | None = field(default=None, init=False)
     _closed: bool = field(default=False, init=False)
 
@@ -1108,7 +1112,12 @@ class GamePool:
         in_flight = {worker.task.task_id for worker in self._workers if worker.task is not None}
         self._ahead -= required
         to_play: list[GameTask] = []
+        self._settled = False
         for task in tasks:
+            if task.task_id in self._played_ahead:
+                self._played_ahead.remove(task.task_id)
+                if on_played is not None:
+                    on_played(task)
             if task.task_id in in_flight:
                 continue  # started ahead by an earlier call; its result is on its way
             stored = journaled.get(task.game_id)
@@ -1129,17 +1138,9 @@ class GamePool:
         cancelled = False
 
         def _finish(worker: _ProcessWorker, summary: GameSummary) -> None:
-            task = worker.task
-            worker.task = None
+            task = self._settle(worker, summary, record)
             if task is None:
                 return
-            if record is not None:
-                # the guard runs here; a violation ends the run before ``on_done``
-                record.record(task.game_id, summary)
-            if summary.get("status") == "finished":
-                self._games_finished += 1
-            else:
-                self._games_failed += 1
             if task.task_id not in required:
                 return  # played ahead: the call that asks for it reads it from the journal
             results[task.task_id] = summary
@@ -1147,7 +1148,9 @@ class GamePool:
                 on_done(task, summary)
 
         def _played(task: GameTask) -> None:
-            if on_played is not None and task.task_id in required:
+            if task.task_id not in required:
+                self._played_ahead.add(task.task_id)  # the call that asks for it reports it
+            elif on_played is not None:
                 on_played(task)
 
         while True:
@@ -1177,6 +1180,7 @@ class GamePool:
                 if worker.task is not None and (cancelled or worker.task.task_id in required)
             ]
             if not waiting and not pending:
+                self._settled = True
                 return results
             try:
                 worker, message = self._events.get(timeout=_POLL_SECONDS)
@@ -1185,6 +1189,23 @@ class GamePool:
                 continue
             self._consume_event(worker, message, on_played=_played, finish=_finish)
             self._check_wall_limit(_finish)
+
+    def _settle(
+        self, worker: _ProcessWorker, summary: GameSummary, record: SeriesRecord | None
+    ) -> GameTask | None:
+        """Take the final result of the worker's game: journal it, count it, free the worker."""
+        task = worker.task
+        worker.task = None
+        if task is None:
+            return None
+        if record is not None:
+            # the guard runs here; a violation ends the run before ``on_done``
+            record.record(task.game_id, summary)
+        if summary.get("status") == "finished":
+            self._games_finished += 1
+        else:
+            self._games_failed += 1
+        return task
 
     def _check_wall_limit(self, finish: Callable[[_ProcessWorker, GameSummary], None]) -> None:
         now = time.monotonic()
@@ -1261,7 +1282,8 @@ class GamePool:
             "worker_processes_started": self._spawned,
             "games_finished": self._games_finished,
             "games_failed": self._games_failed,
-            # started before their window was asked for; of those, never asked for and in no look
+            # started before their window was asked for; of those, not (yet) asked for: they are
+            # valid games with a log, but no part of the paired result
             "games_started_ahead": self._ahead_started,
             "games_ahead_unused": len(self._ahead),
             "jvm_lives": lives,
@@ -1273,7 +1295,33 @@ class GamePool:
     def close(self) -> None:
         """End every worker: each ends its JVM cleanly, one that does not answer is killed."""
         self._closed = True
-        self._abandon_games_ahead()
+        try:
+            if self._settled:
+                self._finish_games_ahead()
+        finally:
+            self._retire_workers()
+
+    def _finish_games_ahead(self) -> None:
+        """Play the games in flight that were started ahead to their end and journal them.
+
+        The series stopped before their window. Cutting them off would drop the long games more
+        often than the short ones from every later reading of the game logs, and would kill JVMs
+        that hold a card repository open. None is part of the result. Nobody waits for one, so a
+        journal that cannot be written, or a worker that never got ready, must not cost the
+        finished series; a second transcript of one game still raises.
+        """
+
+        def finish(worker: _ProcessWorker, summary: GameSummary) -> None:
+            self._settle(worker, summary, self._record)
+
+        while any(worker.task is not None for worker in self._workers):
+            with contextlib.suppress(OSError, GamePoolError):
+                with contextlib.suppress(queue.Empty):
+                    worker, message = self._events.get(timeout=_POLL_SECONDS)
+                    self._consume_event(worker, message, on_played=None, finish=finish)
+                self._check_wall_limit(finish)
+
+    def _retire_workers(self) -> None:
         workers, self._workers = list(self._workers), []
         for worker in workers:
             worker.retire(RETIRE_WAIT_SECONDS)
@@ -1291,38 +1339,6 @@ class GamePool:
             # idle before ``close``; one life is unknown
             if worker.ready and not worker.said_bye:
                 self._record_lost_life(worker, "RetireTimeout" if worker.killed else "WorkerExited")
-
-    def _abandon_games_ahead(self) -> None:
-        """The series is over: end the workers that still play a game nobody will ask for.
-
-        A game that ended meanwhile goes to the journal like any other; of one cut off, the open
-        log is removed, because it is neither a played nor a failed game of the series."""
-        playing = [w for w in self._workers if w.task is not None and w.task.task_id in self._ahead]
-        for worker in playing:
-            worker.kill()
-            worker._out.join(timeout=2)
-        kept: list[tuple[_ProcessWorker, dict[str, object] | None]] = []
-        while playing:
-            try:
-                worker, message = self._events.get_nowait()
-            except queue.Empty:
-                break
-            summary = message.get("summary") if message and message.get("ev") == "done" else None
-            if worker in playing and worker.task is not None and isinstance(summary, dict):
-                if self._record is not None:
-                    self._record.record(worker.task.game_id, summary)
-                worker.task = None
-            elif worker not in playing or (message and message.get("ev") == "jvm_exit"):
-                kept.append((worker, message))
-        for item in kept:
-            self._events.put(item)
-        for worker in playing:
-            self._drop(worker)
-            self._record_lost_life(worker, "SeriesEnded")
-            if worker.task is not None:
-                for suffix in (".jsonl", ".jsonl.gz"):
-                    log = games_folder(self.data_folder) / f"{worker.task.game_id}{suffix}"
-                    log.unlink(missing_ok=True)
 
     def __enter__(self) -> GamePool:
         return self
