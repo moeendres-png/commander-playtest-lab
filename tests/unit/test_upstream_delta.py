@@ -475,7 +475,7 @@ def test_the_pom_version_decides_trigger_t2(tmp_path: Path) -> None:
     _git(root, "init", "-q", "-b", "master")
     _write(root, "pom.xml", "<project><version>1.4.62</version></project>\n")
     old = _commit(root, "old")
-    _write(root, "pom.xml", "<project><version>1.4.63-dev</version></project>\n")
+    _write(root, "pom.xml", "<project><version>1.4.64-dev</version></project>\n")
     new = _commit(root, "new")
     assert delta.pom_version(root, old) == (1, 4, 62)
     assert delta.pom_version(root, new) > delta.RELEASE_VERSION_FLOOR

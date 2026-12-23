@@ -19,9 +19,9 @@ import java.util.HexFormat;
 final class XmageProvider {
 
     static final String ENGINE = "xmage";
-    static final String ENGINE_VERSION = "1.4.62";
+    static final String ENGINE_VERSION = "1.4.63";
     static final String ENGINE_COMMIT =
-            "a1440b80827a9b14de743eba9e5537693a0ece15";
+            "3010ad6d28bd0449e2c07eac9e53bec8a77dbf9f";
     static final String PROTOCOL_VERSION = "2.0.0";
 
     private XmageProvider() {
