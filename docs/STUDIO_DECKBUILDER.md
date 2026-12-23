@@ -1961,7 +1961,7 @@ the run list. Like all simulation outputs, it never enters the tier list or the 
 ### Taking a decision back
 
 An adopted or rejected experiment shows „Entscheidung zurücknehmen …“. After an adoption `main` returns
-to the revision before it. The button is locked once `main` has moved on, and the confirmation is
+to the revision before it: the button is then locked once `main` has moved on, and the confirmation is
 locked while an unsaved draft lies on `main`.
 
 ### Quick-filter preset chips & saved filter views (#1404)

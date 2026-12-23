@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import importlib.util
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -606,6 +607,39 @@ def declared_omission_probe(record: dict[str, Any]) -> tuple[str, str] | None:
     if actor is None:
         return None
     return engine_decision_class(family), actor
+
+
+def lane_decision_class(decision: Mapping[str, object], legal: Mapping[str, object]) -> str:
+    """The decision class a record's step or omission probe is matched against.
+
+    XMage asks a discard over the hand on its ``choose_object`` frame or, since 1.4.63 for effects
+    like Syphon Mind, on its ``target`` frame. Choosing the card to discard is not targeting
+    (CR 115.1, 701.9), so the records' ``choose_object`` covers both. "Target player discards"
+    carries the same outcome while its target is chosen; it stays a ``target`` frame because it
+    does not offer cards in hand. The trace and the refusals keep the engine's own class.
+    """
+    decision_class = str(decision.get("decision_class"))
+    context = decision.get("context")
+    if (
+        decision_class == "target"
+        and isinstance(context, Mapping)
+        and context.get("outcome") == "discard"
+        and _offers_only_hand_cards(legal)
+    ):
+        return "choose_object"
+    return decision_class
+
+
+def _offers_only_hand_cards(legal: Mapping[str, object]) -> bool:
+    actions = legal.get("actions")
+    if not isinstance(actions, list) or not actions:
+        return False
+    for action in actions:
+        metadata = action.get("metadata") if isinstance(action, Mapping) else None
+        engine = metadata.get("xmage_option_metadata") if isinstance(metadata, Mapping) else None
+        if not isinstance(engine, Mapping) or engine.get("zone") != "hand":
+            return False
+    return True
 
 
 def _life(principal: str, value: int) -> TerminalCheck:
@@ -3692,9 +3726,9 @@ def _next_frame_continues(client: Any, decision_class: str, principal: str | Non
     decision = client.pending_decision(attempts=5)
     if decision is None:
         return False
-    if str(decision.get("decision_class")) != decision_class:
-        return False
     legal = probe_module().legal_actions(client)
+    if lane_decision_class(decision, legal) != decision_class:
+        return False
     return bool(probe_module().decision_principal(decision, legal) == principal)
 
 
@@ -5043,11 +5077,11 @@ def execute_row(
             if decision is None:
                 detail = "the engine went terminal"
                 break
-            decision_class = str(decision.get("decision_class"))
             legal = probe.legal_actions(client)
+            decision_class = lane_decision_class(decision, legal)
             principal = probe.decision_principal(decision, legal)
             frame = Frame(
-                decision_class,
+                str(decision.get("decision_class")),
                 principal,
                 _labels(legal),
                 decision_id=str(decision.get("decision_id") or "") or None,
@@ -5080,6 +5114,14 @@ def execute_row(
                 declaring = False
                 position += 1
                 step = script[position] if position < len(script) else None
+            if decision_class == "mana_payment":
+                # Back on the payment frame: cards still owed need a new delve activation.
+                delving = False
+            if delving and decision_class != "choose_object":
+                raise ml.MidgameLaneError(
+                    f"delve was activated but the engine asked {decision_class}, "
+                    "not the graveyard card"
+                )
             if paying and decision_class != "mana_payment" and not delving:
                 # The scripted payment is complete: the engine spent exactly
                 # the record's declared mana, color for color. A delve card
@@ -5310,7 +5352,8 @@ def execute_row(
             ):
                 # The record's cast names the graveyard cards it delves. XMage
                 # offers delve as its own special action on the payment frame,
-                # then asks for one graveyard card per activation. The declared
+                # then asks for the graveyard cards: several per activation
+                # since 1.4.63, one frame per card on this lane. The declared
                 # mana sources pay first: once delve has been activated, XMage
                 # no longer offers the other mana abilities on that payment.
                 delve_offer = _delve_offer(legal)
@@ -5323,18 +5366,13 @@ def execute_row(
                 delving = True
                 continue
             if delving:
-                if decision_class != "choose_object":
-                    raise ml.MidgameLaneError(
-                        f"delve was activated but the engine asked {decision_class}, "
-                        "not the graveyard card"
-                    )
                 action = _delve_card_answer(legal, pending_delve[0])
                 frame.selected_label, frame.scripted = _label_of(action), True
                 frame.selected_key = f"delve:{placed_by_native.get(pending_delve[0])}"
                 frame.selected_option_ids = _single_option_id(action)
                 probe.submit_proposal(client, legal, action, f"{fixture_id}-{len(trace)}")
                 pending_delve = pending_delve[1:]
-                delving = False
+                delving = bool(pending_delve)
                 continue
             if decision_class == "mana_payment":
                 offer = _mana_offer(legal, payment_sources)

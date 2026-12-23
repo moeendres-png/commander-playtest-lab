@@ -240,7 +240,14 @@ class _OmissionClient:
     then finds it gone, with a discard already on the tape.
     """
 
-    def __init__(self, decisions: list[dict[str, Any]], *, fallback_answers: bool = False) -> None:
+    def __init__(
+        self,
+        decisions: list[dict[str, Any]],
+        *,
+        fallback_answers: bool = False,
+        discard_zone: str | None = "hand",
+    ) -> None:
+        self._discard_zone = discard_zone
         self._decisions = list(decisions)
         self._fallback_answers = fallback_answers
         self._object_reads = 0
@@ -357,8 +364,7 @@ class _OmissionClient:
         if self._decisions:
             self._decisions.pop(0)
 
-    @staticmethod
-    def _legal(seat: int) -> dict[str, Any]:
+    def _legal(self, seat: int) -> dict[str, Any]:
         return {
             "actor_id": f"actor-{seat}",
             "decision": {"minimum_selections": 1, "maximum_selections": 1},
@@ -373,6 +379,7 @@ class _OmissionClient:
                         "xmage_option_metadata": {
                             "name": name,
                             "object_id": f"hand-{name.lower()}-{seat}",
+                            "zone": self._discard_zone,
                         },
                     },
                 }
@@ -479,6 +486,33 @@ def test_the_omission_refusal_is_verified_with_no_answer_applied() -> None:
     assert execution.token_evidence["fail_closed:UNSUPPORTED_DISCRETIONARY_DECISION"][
         "refusal_frame_digests"
     ]
+
+
+@pytest.mark.parametrize(
+    ("outcome", "zone", "refused"),
+    [
+        ("discard", "hand", True),
+        ("discard", None, False),  # "target player discards": the offers are players
+        ("destroy_permanent", "battlefield", False),
+        ("exile", "hand", False),
+    ],
+)
+def test_only_a_discard_over_the_hand_on_the_target_frame_is_the_omitted_choice(
+    outcome: str, zone: str | None, refused: bool
+) -> None:
+    """XMage 1.4.63 asks Syphon Mind's discard through its target surface."""
+    asked = {**_discard_frame(), "decision_class": "target", "context": {"outcome": outcome}}
+    client = _OmissionClient(
+        [*_history_frames(), _cleanup_frame(), _priority(), asked], discard_zone=zone
+    )
+    execution = mr.execute_row(client, _parent_class_record(), {}, mr.ROWS[PARENT_CLASS])
+    assert execution.verified is refused, execution.detail
+    assert client.submissions[-1] == ["pass"]
+    if refused:
+        assert [item["decision_class"] for item in execution.refusals] == ["target"]
+    else:
+        assert "unscripted target for P1" in execution.detail
+        assert execution.refusals == []
 
 
 def test_a_parent_class_fallback_that_answers_the_frame_is_never_a_pass() -> None:
