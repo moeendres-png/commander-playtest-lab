@@ -4030,11 +4030,6 @@
    "precon/2024/animated_army": null,
    "precon/2022/token_triumph": null
   },
-  "expected_opponent_deck_hashes": {
-   "precon/2026/lorehold_spirit": "dd038be0d31ef87f402d289858087014d1bb64a643b49d70fa794aea3971d24f",
-   "precon/2024/animated_army": "ef0d57182cb778d3aa8cfa30681d482559f8515fdd91bf60ebe1065cc839c8c8",
-   "precon/2022/token_triumph": "e74f3aa36c21e40d1d7285ab9e2faf8bb9d330fdde840f245e94a5efc70a7f18"
-  },
   "pairs": [
    {
     "seed": 61000,

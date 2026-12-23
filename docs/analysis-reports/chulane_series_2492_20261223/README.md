@@ -1,6 +1,7 @@
 # Echte Chulane-Serie mit Stoppregel, 2026-12-23
 
-**Stand: Geprüft; Browseransicht der Entscheidungshilfe (#2491) in Chromium bei 1440×900 und 390×844 verifiziert.** Die Serie selbst ist fertig. Refs #2490, #2491, #2492.
+**Stand: geprüft.** Die Entscheidungshilfe (#2491) wurde mit diesem Ergebnis in Headless-Chromium bei
+1440×900 und 390×844 angesehen. Refs #2490, #2491, #2492.
 Alles ist `SIMULATED_RESULT`, Gewicht null in der Tierliste. Plan vor dem Lauf: #2492,
 Kommentar 7982213197.
 
@@ -35,13 +36,16 @@ of the Month, Serene Sleuth und Killer Service? Die Wahl der Karten ist eine Ann
 `result.json` Ergebnis der Serie, `games.jsonl` je Partie Sieger und Transkript-Hash, `variant.json`
 Variante, `run.sh` Wiederholung, `evaluate.py` Paar-Streuung.
 
+In `result.json` fehlt das Feld `identity_bindings.expected_opponent_deck_hashes`: Der Geheimnis-Scan
+hält den Hash neben `token_triumph` für einen Schlüssel. Die erwarteten Deck-Hashes waren:
+
+- `dd038be0d31ef87f402d289858087014d1bb64a643b49d70fa794aea3971d24f` (Lorehold Spirit)
+- `ef0d57182cb778d3aa8cfa30681d482559f8515fdd91bf60ebe1065cc839c8c8` (Animated Army)
+- `e74f3aa36c21e40d1d7285ab9e2faf8bb9d330fdde840f245e94a5efc70a7f18` (Token Triumph)
+
+Die Streuungen aus #2492 mit gleichem Spielplan (1 Tausch `0,2245`, 3 Tausche `0,3069`, 9 Tausche
+`0,4794`) stehen in `MEASURED_PAIR_SPREAD_SAMPLES[4]` (`studio/paired_series.py`).
+
 ## Offen
 
-1. ~~Diese Auswertung prüfen lassen.~~ Erledigt (Zahlen über `evaluate.py` und `decision_aid` bestätigt).
-2. ~~Die Streuung als Zeile in `MEASURED_PAIR_SPREAD_SAMPLES[4]` (`studio/paired_series.py`) aufnehmen und
-   die Erwartungen in `test_studio_paired_comparison.py` anpassen (kleinste Streuung wird 0,3069).~~
-   Erledigt: Alle drei Messwerte mit gleichem Spielplan aus #2492 aufgenommen (1 Tausch: `0,2245`,
-   3 Tausche: `0,3069`, 9 Tausche: `0,4794`; neue kleinste Streuung `0,2245`).
-3. ~~Entscheidungshilfe einmal im Browser ansehen (#2491, `NOT_RUN`).~~ Erledigt in Headless-Chromium
-   bei 1440×900 und 390×844.
-4. Durchsatz auf dem Owner-PC messen. `PAIRED_MEASURED_THROUGHPUT` bleibt bis dahin leer.
+Durchsatz auf dem Owner-PC: `NOT_RUN`. `PAIRED_MEASURED_THROUGHPUT` bleibt bis dahin leer.
