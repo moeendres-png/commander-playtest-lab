@@ -98,7 +98,8 @@ def test_a_database_that_cannot_be_copied_stops_the_run_with_its_own_error(
 ) -> None:
     (runtime / "xmage" / "db").mkdir(parents=True)
 
-    def full_disk(*_args: object, **_kwargs: object) -> None:
+    def full_disk(_source: Path, target: Path) -> None:
+        target.mkdir()
         raise OSError("no space left")
 
     monkeypatch.setattr(shutil, "copytree", full_disk)
@@ -106,6 +107,7 @@ def test_a_database_that_cannot_be_copied_stops_the_run_with_its_own_error(
     with pytest.raises(OSError, match="no space left"):
         row_pool.run_rows(ROWS, calls.append, workers=3)
     assert calls == [ROWS[0]]
+    assert [path.name for path in runtime.iterdir()] == ["xmage"], "no half copy stays behind"
 
 
 def test_one_worker_stays_on_the_calling_thread() -> None:

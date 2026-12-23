@@ -5,7 +5,7 @@ one thing the processes shared was the runtime directory with the card database:
 process owns the file, and the others would lose their connection when that process ends.
 Each worker therefore gets a runtime directory of its own with a copy of the database (about
 260 MB). Its name carries the process id, so two runs never touch each other's copy, and it is
-removed at the end.
+removed at the end. Only a killed run leaves its ``xmage-<pid>-<n>`` directories behind.
 
 Results come back in the declared order, and an error is raised for the first declared row that
 failed, so the documents do not depend on which row finished first.
@@ -36,15 +36,13 @@ def worker_count() -> int:
     return max(1, min(4, (os.cpu_count() or 1) - 1))
 
 
-def _create_slot(number: int) -> str:
+def _copy_database(slot: str) -> None:
     """Create one worker's runtime directory with a copy of the current card database."""
     shared = bridge_launcher.candidate_runtime_cwd("xmage")
-    slot = f"{os.getpid()}-{number}"
     private = bridge_launcher.candidate_runtime_cwd("xmage", slot)
     shutil.rmtree(private / _CARD_DATABASE, ignore_errors=True)
     if (shared / _CARD_DATABASE).is_dir():
         shutil.copytree(shared / _CARD_DATABASE, private / _CARD_DATABASE)
-    return slot
 
 
 def run_rows[T](
@@ -60,10 +58,10 @@ def run_rows[T](
         return {fixture_id: run_row(fixture_id) for fixture_id in rows}
     first, rest = rows[0], rows[1:]
     results = {first: run_row(first)}
-    slots: list[str] = []
+    slots = [f"{os.getpid()}-{number}" for number in range(1, min(limit, len(rest)) + 1)]
     try:
-        for number in range(1, min(limit, len(rest)) + 1):
-            slots.append(_create_slot(number))
+        for slot in slots:
+            _copy_database(slot)
         free = iter(slots)
         with ThreadPoolExecutor(
             max_workers=len(slots),
