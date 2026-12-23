@@ -18,11 +18,20 @@ AREA_HREFS = (
     "index.html",
     "tierliste.html",
     "decks.html",
-    "partie.html",
+    "spielen.html",
+    "simulieren.html",
     "daten.html",
 )
-GERMAN_AREA_LABELS = ("Tisch", "Deckbau", "Tierliste", "Deck-Browser", "Partien", "Daten")
-ENGLISH_AREA_LABELS = ("Table", "Build", "Tier list", "Deck browser", "Games", "Data")
+GERMAN_AREA_LABELS = (
+    "Tisch",
+    "Deckbau",
+    "Tierliste",
+    "Deck-Browser",
+    "Spielen",
+    "Simulieren",
+    "Daten",
+)
+ENGLISH_AREA_LABELS = ("Table", "Build", "Tier list", "Deck browser", "Play", "Simulate", "Data")
 
 
 def _area_links(lang: str, shell_dir: Path = STATIC) -> list[tuple[str, str]]:
@@ -71,6 +80,8 @@ def test_data_page_is_linked_in_all_studio_navs_and_served(tmp_path: Path) -> No
         "tierliste.html",
         "decks.html",
         "partie.html",
+        "spielen.html",
+        "simulieren.html",
         "daten.html",
     ):
         html = (STATIC / name).read_text(encoding="utf-8")

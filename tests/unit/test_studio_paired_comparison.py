@@ -18,6 +18,7 @@ from types import SimpleNamespace
 import pytest
 
 from commander_lab.engine.rules.full_game_comparison import cluster_difference_stats
+from commander_lab.engine.rules.project import load_rules_deck_snapshot
 from commander_lab.qualification.current_boundary.bridge_launcher import (
     canonical_xmage_engine_pin,
 )
@@ -70,6 +71,19 @@ def _write_log(
     path = folder / f"{game_id}.jsonl"
     path.write_text("".join(json.dumps(line) + "\n" for line in lines), encoding="utf-8")
     return path
+
+
+def _write_deck(path: Path, deck_id: str, cards: list[str]) -> None:
+    rows = [{"oracle_name": "Boss", "quantity": 1, "zone": "commander"}]
+    rows += [{"oracle_name": card, "quantity": 1, "zone": "main"} for card in cards]
+    rows.append({"oracle_name": "Zzz Forest", "quantity": 99 - len(cards), "zone": "main"})
+    deck = {
+        "deck_id": deck_id,
+        "name": deck_id,
+        "commander": {"commanders": ["Boss"]},
+        "cards": rows,
+    }
+    path.write_text(json.dumps(deck), encoding="utf-8")
 
 
 def _table(arm: str, seat: int) -> list[str]:
@@ -762,18 +776,28 @@ def test_compare_decks_cli_validates_bounds_and_seats_before_loading_files(
 
     # --rotate-seats rotates only across table_size = 1 + len(opponents), not len(decks).
     seen_tested_seats: list[int] = []
-    monkeypatch.setattr(
-        "commander_lab.engine.rules.project.load_rules_deck_snapshot",
-        lambda path: SimpleNamespace(deck_id=Path(path).stem),
-    )
-    monkeypatch.setattr(
-        paired_comparison,
-        "recorded_game_player",
-        lambda *args, **kwargs: lambda arm, seed, seat: {"exposure": None, "failure_class": None},
-    )
+    execution: list[dict[str, object]] = []
+    for name, cards in {
+        "base": ["Alpha", "Beta", "Gamma"],
+        # a swap that crosses the alphabet: Aaa replaces Gamma, so by name every card moves a slot
+        "var": ["Aaa", "Alpha", "Beta"],
+        "o1": ["Alpha"],
+        "o2": ["Alpha"],
+        "o3": ["Alpha"],
+    }.items():
+        _write_deck(tmp_path / f"{name}.json", name, cards)
+    variant_file = (tmp_path / "var.json").read_bytes()
+    played: list[dict[str, Path]] = []
+
+    def fake_player(*args: object, **kwargs: object) -> object:
+        played.append(dict(kwargs["paths_by_deck_id"]))  # type: ignore[call-overload]
+        return lambda arm, seed, seat: {"exposure": None, "failure_class": None}
+
+    monkeypatch.setattr(paired_comparison, "recorded_game_player", fake_player)
 
     def fake_run(**kwargs: object) -> dict[str, object]:
         seen_tested_seats.extend(list(kwargs["tested_seats"]))  # type: ignore[call-overload]
+        execution.append(dict(kwargs["execution"]))  # type: ignore[call-overload]
         return {
             "base_deck_id": BASE,
             "variant_deck_id": VARIANT,
@@ -825,6 +849,12 @@ def test_compare_decks_cli_validates_bounds_and_seats_before_loading_files(
     )
     assert rotate_code == 0
     assert seen_tested_seats == [0, 1, 2, 3]
+    # The variant is played from a copy with the new card in the slot of the card it replaces;
+    # the deck file of the user stays as it was.
+    assert load_rules_deck_snapshot(played[0]["base"]).mainboard[:3] == ("Alpha", "Beta", "Gamma")
+    assert load_rules_deck_snapshot(played[0]["var"]).mainboard[:3] == ("Alpha", "Beta", "Aaa")
+    assert (tmp_path / "var.json").read_bytes() == variant_file
+    assert execution[0]["slot_alignment"]["swapped_slots"] == 1  # type: ignore[index]
 
 
 def test_arm_index_uses_lowest_seat_when_deck_is_seated_twice(tmp_path: Path) -> None:

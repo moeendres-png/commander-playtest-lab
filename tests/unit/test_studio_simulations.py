@@ -1513,14 +1513,19 @@ def _stub_compare(
     *,
     fail: bool = False,
     claimed: bool = True,
+    plays: bool = False,
 ) -> list[str]:
     """Replace the engine side of compare-decks; ``runs`` collects the series id of each run."""
     from commander_lab.engine.rules import project
     from commander_lab.studio import __main__ as studio_main
-    from commander_lab.studio import paired_comparison
+    from commander_lab.studio import paired_comparison, paired_series
 
     def snapshot(path: Path) -> object:
         return types.SimpleNamespace(deck_id=Path(path).stem)
+
+    def align(_base: object, variant: object, _snap: object, path: Path) -> tuple[object, object]:
+        path.write_text("{}\n", encoding="utf-8")
+        return variant, types.SimpleNamespace(model_dump=dict)
 
     def run(**kwargs: object) -> dict[str, object]:
         execution = kwargs["execution"]
@@ -1528,11 +1533,16 @@ def _stub_compare(
         runs.append(str(execution["series_id"]))
         held = [f"{runs[-1]}.reserve"] if claimed else []
         assert _reservations(Path(str(execution["games_dir"])).parent) == held
+        if plays:
+            log = Path(str(execution["games_dir"])) / f"{runs[-1]}-base-s1-t0.jsonl"
+            log.write_text("{}\n", encoding="utf-8")
         if fail:
             raise ValueError("stand-in failure")
         return {}
 
     monkeypatch.setattr(project, "load_rules_deck_snapshot", snapshot)
+    monkeypatch.setattr(studio_main, "_deck_payload", lambda _path: {})
+    monkeypatch.setattr(paired_series, "align_variant_file", align)
     monkeypatch.setattr(studio_main, "series_engine", lambda *_a, **_k: None)
     monkeypatch.setattr(paired_comparison, "recorded_game_player", lambda *_a, **_k: None)
     monkeypatch.setattr(paired_comparison, "run_comparison_series", run)
@@ -1582,6 +1592,71 @@ def test_compare_decks_releases_its_id_when_the_run_is_refused(
     assert studio_main(_compare_argv(tmp_path)) == 2
     assert "refused: stand-in failure" in capsys.readouterr().err
     assert _reservations(tmp_path) == []
+    # the aligned copy of the variant goes with the refused run
+    assert list((games.games_folder(tmp_path) / "paired_decks").iterdir()) == []
+
+
+def test_compare_decks_writes_only_into_a_new_folder_of_its_own_series_id(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from commander_lab.studio.__main__ import main as studio_main
+
+    runs: list[str] = []
+    _stub_compare(monkeypatch, runs, claimed=False)
+    data = tmp_path / "data"
+    assert studio_main([*_compare_argv(data), "--series-id", "../../../escaped"]) == 2
+    assert "invalid series_id" in capsys.readouterr().err
+    assert not (tmp_path / "escaped").exists()
+    taken = games.games_folder(data) / "paired_decks" / "studio-series"
+    taken.mkdir(parents=True)
+    (taken / "variant-var.json").write_text("mine", encoding="utf-8")
+    assert studio_main([*_compare_argv(data), "--series-id", "studio-series"]) == 2
+    assert "already has recorded decks" in capsys.readouterr().err
+    assert (taken / "variant-var.json").read_text(encoding="utf-8") == "mine"
+    assert runs == []
+
+
+def test_a_run_refused_after_games_keeps_its_decks_and_its_id(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from commander_lab.studio.__main__ import main as studio_main
+
+    runs: list[str] = []
+    _stub_compare(monkeypatch, runs, fail=True, claimed=False, plays=True)
+    argv = [*_compare_argv(tmp_path), "--series-id", "mine"]
+    assert studio_main(argv) == 2
+    decks = games.games_folder(tmp_path) / "paired_decks" / "mine"
+    assert (decks / "variant-var.json").exists()  # the played deck stays beside its game log
+    assert studio_main(argv) == 2 and runs == ["mine"]  # never overwritten by a second run
+    assert "already has recorded games" in capsys.readouterr().err
+
+
+def test_a_non_value_error_cleans_decks_only_before_games_exist(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from commander_lab.studio import paired_comparison
+    from commander_lab.studio.__main__ import main as studio_main
+
+    def fail_before_games(**_kwargs: object) -> dict[str, object]:
+        raise RuntimeError("boom before games")
+
+    _stub_compare(monkeypatch, [], claimed=False)
+    monkeypatch.setattr(paired_comparison, "run_comparison_series", fail_before_games)
+    with pytest.raises(RuntimeError, match="boom before games"):
+        studio_main([*_compare_argv(tmp_path), "--series-id", "clean-me"])
+    assert not (games.games_folder(tmp_path) / "paired_decks" / "clean-me").exists()
+
+    def fail_after_games(**kwargs: object) -> dict[str, object]:
+        execution = kwargs["execution"]
+        assert isinstance(execution, dict)
+        log = Path(str(execution["games_dir"])) / f"{execution['series_id']}-base-s1-t0.jsonl"
+        log.write_text("{}\n", encoding="utf-8")
+        raise RuntimeError("boom after games")
+
+    monkeypatch.setattr(paired_comparison, "run_comparison_series", fail_after_games)
+    with pytest.raises(RuntimeError, match="boom after games"):
+        studio_main([*_compare_argv(tmp_path), "--series-id", "keep-me"])
+    assert (games.games_folder(tmp_path) / "paired_decks" / "keep-me" / "variant-var.json").exists()
 
 
 def test_compare_decks_reports_exhausted_ids_in_german(

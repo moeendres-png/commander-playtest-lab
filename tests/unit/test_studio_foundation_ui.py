@@ -11,13 +11,23 @@ import re
 from pathlib import Path
 
 STATIC = Path(__file__).resolve().parents[2] / "src" / "commander_lab" / "studio" / "static"
-PAGES = ("tisch.html", "index.html", "decks.html", "daten.html", "tierliste.html", "partie.html")
+PAGES = (
+    "tisch.html",
+    "index.html",
+    "decks.html",
+    "daten.html",
+    "tierliste.html",
+    "partie.html",
+    "spielen.html",
+    "simulieren.html",
+)
 NAV = (
     ("tisch.html", "Tisch"),
     ("index.html", "Deckbau"),
     ("tierliste.html", "Tierliste"),
     ("decks.html", "Deck-Browser"),
-    ("partie.html", "Partien"),
+    ("spielen.html", "Spielen"),
+    ("simulieren.html", "Simulieren"),
     ("daten.html", "Daten"),
 )
 HEX = re.compile(r"#[0-9a-fA-F]{3,8}\b")

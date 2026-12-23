@@ -122,7 +122,7 @@ Warnungen des Starters (Wortlaut aus dem Skript, ohne Umlaute geschrieben):
 
 Es gibt zwei Stellen, beide ohne eine Partie zu starten.
 
-**a) „Neue Partie“** (Seite `partie.html`, `static/partie.js`): `GET`-Daten des Tisches enthalten
+**a) „Spielen“** (Seite `spielen.html`, `static/runde.js`; ebenso „Simulieren“): `GET`-Daten des Tisches enthalten
 `engine = launch.engine_state(...)`. Ist `ready` falsch, zeigt die Seite „Die Regel-Engine ist
 auf diesem Rechner noch nicht eingerichtet.“ plus den Grund. Gründe (`launch.engine_state`):
 
@@ -180,7 +180,7 @@ verborgen und nach Spielende aufgedeckt (`docs/STUDIO_GAME_VIEWER.md`), Vorspule
 Dass dies am Owner-PC vollständig und ohne Hänger durchläuft, ist nicht vom PC belegt: ZPAP.
 Die konkreten Prüfpunkte und Felder stehen in `docs/STUDIO_ABNAHME_PROTOKOLL.md` (Blöcke B und C):
 
-- **Preflight grün:** Studio starten, „Neue Partie“ öffnen (kein Hinweis „Die Regel-Engine ... noch
+- **Preflight grün:** Studio starten, „Spielen“ öffnen (kein Hinweis „Die Regel-Engine ... noch
   nicht eingerichtet“); im Deck-Tab „Mit der Engine prüfen“ für die Chulane-Revision zeigt `PASS`.
 - **Drei vollständige Vierer-Partien (AK-1 bis AK-8):** Chulane gegen drei KI-Sitze (Voreinstellungen
   `precon`, `mixed`, `optimized` aus `launch.POD_PRESETS`), ohne Zeitlimit-Abbruch, bis zum von der

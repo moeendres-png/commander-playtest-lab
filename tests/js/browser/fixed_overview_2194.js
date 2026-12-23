@@ -3,7 +3,7 @@
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 const { start } = require("./server");
-const [staticDir] = process.argv.slice(2);
+const [staticDir, only] = process.argv.slice(2);
 const TARGET = "dense-1-49";
 const LONG = "Council of " + "Unanimously Unyielding Councillors ".repeat(9).trim();
 const PRIVATE = "Synthetic face-down name must not be rendered";
@@ -60,7 +60,9 @@ const cardCenterInWell = (el) => {
 
 function anchors(page) {
   return page.evaluate(() => {
-    const rects = [...document.querySelectorAll(".seat-plate .life, .seat-plate .cmd-chip, #hand-dock, #hand .hand-card:first-child, #stack-top")].map(el => {
+    // on a small desktop the damage chips share their line with the turn marks and move beside them
+    const chips = innerWidth >= 1500 ? ".seat-plate .cmd-chip, " : "";
+    const rects = [...document.querySelectorAll(chips + ".seat-plate .life, #hand-dock, #hand .hand-card:first-child, #stack-top")].map(el => {
       const b = el.getBoundingClientRect();
       return [b.x, b.y, b.width, b.height].map(Math.round);
     });
@@ -100,7 +102,7 @@ async function exercise(page, server, url, width, height, screenshotName) {
   assert.equal(a.rootWidth, width);
   assert.equal(a.page, 0);
   assert.equal(a.table, 0);
-  assert.ok(a.rects.length >= 10);
+  assert.ok(a.rects.length >= (width >= 1500 ? 10 : 7));
   for (const [x, y, w, h] of a.rects) assert.ok(w > 0 && h > 0 && x >= 0 && y >= 0 && x + w <= width + 1 && y + h <= height + 1, JSON.stringify({ width, height, x, y, w, h }));
   if (screenshotName && process.env.PLAY_2194_SCREENSHOTS) await page.screenshot({ path: `${process.env.PLAY_2194_SCREENSHOTS}/${screenshotName}.png` });
   const aWell = well(page, 1), bWell = well(page, 2);
@@ -163,18 +165,36 @@ async function exercise(page, server, url, width, height, screenshotName) {
   if (screenshotName && process.env.PLAY_2194_SCREENSHOTS) await page.screenshot({ path: `${process.env.PLAY_2194_SCREENSHOTS}/${screenshotName}-combat.png` });
 
   // Same-width height change keeps geometry docked and focuses only the deliberate Focus mode.
-  await page.setViewportSize({ width, height: Math.max(800, height - 90) });
+  await page.setViewportSize({ width, height: Math.max(720, height - 90) });
   assert.equal(await summary(page).isVisible(), true);
   assert.equal((await anchors(page)).table, 0);
   await page.locator("#table .seat[data-seat='1'] .seat-focus-btn").click();
   assert.equal(await page.locator("#table.focus-mode .seat[data-seat='1'].focused").count(), 1);
-  assert.equal(await well(page, 1).evaluate(el => getComputedStyle(el).overflowY), "visible");
+  // the enlarged seat shows all its cards too: it scrolls on its own, nothing is paged out
+  assert.equal(await well(page, 1).evaluate(el => getComputedStyle(el).overflowY), "auto");
+  assert.equal(await well(page, 1).locator(".paged-out").count(), 0);
   await page.keyboard.press("Escape");
   assert.equal(await well(page, 1).evaluate(el => getComputedStyle(el).overflowY), "auto");
   server.advance();
   await page.waitForFunction(() => document.querySelector("#stack-top .stack-top-name")?.textContent === "Stack not reported");
   assert.equal(await page.locator("#table .seat[data-seat='2'] .life").textContent(), "8");
   assert.equal(await page.locator("#table .seat[data-seat='2'] .life-current").count(), 0);
+}
+
+// The smallest desktop has no stack readout, but the same battlefields: each scrolls on its own.
+async function compact(page, server, url) {
+  await open(page, url);
+  assert.equal(await summary(page).isVisible(), false);
+  assert.equal(await card(page).evaluate(cardCenterInWell), false);
+  assert.equal(await page.locator("#table .row-pill").count(), 0);
+  server.advance();
+  await page.locator("#table .seat[data-seat='2'].active").waitFor();
+  await page.locator("#table .seat[data-seat='1'] .seat-focus-btn").focus();
+  for (let i = 0; i < 100 && !await card(page).evaluate(el => document.activeElement === el); i += 1) await page.keyboard.press("Tab");
+  assert.equal(await card(page).evaluate(cardCenterInWell), true, "the keyboard reaches and shows the offered target");
+  await page.keyboard.press("Enter");
+  await stackName(page).filter({ hasText: "face down" }).waitFor({ state: "attached" });
+  assert.deepEqual(server.posts.map(x => x.selected_option_ids), [[TARGET]]);
 }
 
 async function fallback(page, server, url, pinnedSummary) {
@@ -204,15 +224,17 @@ async function fallback(page, server, url, pinnedSummary) {
   const browser = await chromium.launch();
   const ok = [];
   try {
-    for (const seats of [5, 6]) for (const [width, height] of [[1920, 1080], [2560, 1440], [1536, 864], [1280, 720], [2048, 1152], [1707, 960], [1100, 800]]) {
+    for (const seats of [5, 6]) for (const [width, height] of [[1920, 1080], [2560, 1440], [1536, 864], [1280, 720], [2048, 1152], [1707, 960], [1100, 800], [999, 800]]) {
       const themes = width === 1920 || width === 2560 ? ["light", "dark"] : ["light"];
       for (const colorScheme of themes) {
         const name = `${seats}-seats-${width}x${height}-${colorScheme}`;
+        if (only && !name.includes(only)) continue;
         const server = await start(staticDir, 0, seats, { decisions, pollMs: 180 });
         const page = await browser.newPage({ viewport: { width, height }, colorScheme, reducedMotion: "reduce" });
         try {
           const url = `http://127.0.0.1:${server.address().port}/partie.html`;
-          if (width === 1100 || height < 800) await fallback(page, server, url, width >= 1200);
+          if (width < 1001) await fallback(page, server, url, false);
+          else if (width < 1200) await compact(page, server, url);
           else await exercise(page, server, url, width, height, width >= 1920 ? name : null);
           ok.push(name);
         } catch (problem) {

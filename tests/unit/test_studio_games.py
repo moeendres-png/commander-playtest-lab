@@ -151,6 +151,44 @@ class _Fixed:
         return self.response
 
 
+def test_the_list_counts_frames_without_reading_them_and_leaves_the_bulk_out(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seats = [{**seat, "deck_plan": {"focus": "long"}} for seat in HEADER["seats"]]
+    recorder = games.GameRecorder(tmp_path, "g1", {**HEADER, "seats": seats})
+    for turn in range(1, 4):
+        recorder.record(_decision(turn=turn), {"selected_option_ids": ["o1"]})
+    (running,) = games.list_games(tmp_path)
+    assert (running["frames"], running["running"]) == (3, True)
+    recorder.record(_decision(turn=4), {"selected_option_ids": ["o1"]})
+    (running,) = games.list_games(tmp_path)
+    assert running["frames"] == 4  # a running game is read again every time
+
+    recorder.close({"status": "finished", "winner_seats": [0], "event_log": [{"text": "x"}]})
+    (closed,) = games.list_games(tmp_path)
+    assert (closed["frames"], closed["running"]) == (4, False)
+    assert "event_log" not in closed["result"] and closed["result"]["winner_seats"] == [0]
+    assert all("deck_plan" not in seat for seat in closed["header"]["seats"])
+    opened = games.read_game(tmp_path, "g1")  # the opened game still has both
+    assert opened["result"]["event_log"] and opened["header"]["seats"][0]["deck_plan"]
+
+    # a closed log is read once; a changed one again
+    read: list[str] = []
+    original = games.read_game
+
+    def counting(folder: Path, game_id: str, **kwargs: object) -> dict[str, object]:
+        read.append(game_id)
+        return original(folder, game_id, **kwargs)
+
+    monkeypatch.setattr(games, "read_game", counting)
+    assert games.list_games(tmp_path) == [closed]
+    assert read == []
+    log = tmp_path / "games" / "g1.jsonl.gz"
+    os.utime(log, (1, 1))
+    assert games.list_games(tmp_path) == [closed]
+    assert read == ["g1"]
+
+
 def test_a_half_written_entry_is_not_read_and_a_dead_game_is_not_running(tmp_path: Path) -> None:
     recorder = games.GameRecorder(tmp_path, "live", HEADER)
     recorder.record(_decision(), {"selected_option_ids": ["o1"]})
@@ -1051,3 +1089,54 @@ def test_list_games_forwards_only_allowlisted_unclean_shutdown_summary(tmp_path:
         listed["g-bogus"]["game_reached_engine_end"],
         listed["g-bogus"]["shutdown_disposition"],
     ) == (False, None)
+
+
+def test_games_fast_path_helpers_match_reference_semantics() -> None:
+    samples = [
+        "Forest",
+        "<font color='red'>Bolt</font> &amp;  Spark  ",
+        "Plain   text\twith\nspace",
+        "",
+        None,
+        123,
+    ]
+    for sample in samples:
+        expected = games._plain_str(sample) if isinstance(sample, str) else ""
+        assert games._plain(sample) == expected
+        assert games._plain(sample) == expected  # cache hit
+
+    decision = _decision()
+    decision["pilot_state"]["players"][0]["battlefield"].append(
+        {
+            "name": "Weird",
+            "tapped": False,
+            "power": True,
+            "toughness": 2,
+            "damage": 0,
+            "counters": [
+                {"type": "+1/+1", "count": 0},
+                {"type": "shield", "count": True},
+                {"type": "loyalty", "count": 3},
+                "ignore-me",
+            ],
+        }
+    )
+    decision["pilot_state"]["players"][0]["mana_pool"] = {"green": 2, "blue": 0, "red": True}
+    frame = games.frame_of(1, decision, {"selected_option_ids": ["o1"]})
+    weird = frame["players"][0]["battlefield"][-1]
+    assert "power" not in weird
+    assert weird["toughness"] == 2
+    assert weird["damage"] == 0
+    assert weird["counters"] == {"loyalty": 3}
+    assert frame["players"][0]["mana_pool"] == {"green": 2}
+    # Force cache rollover past _PLAIN_CACHE_LIMIT.
+    saved = dict(games._PLAIN_CACHE)
+    try:
+        games._PLAIN_CACHE.clear()
+        for i in range(games._PLAIN_CACHE_LIMIT):
+            games._PLAIN_CACHE[f"k{i}"] = f"k{i}"
+        assert games._plain("<b>new</b>") == "new"
+        assert len(games._PLAIN_CACHE) == 1
+    finally:
+        games._PLAIN_CACHE.clear()
+        games._PLAIN_CACHE.update(saved)

@@ -1,7 +1,7 @@
 # Architecture — Commander Simulator Next
 
 **Mode:** Brownfield architecture over existing Commander Playtest Lab + candidate-engine repositories  
-**Intent:** [Commander Simulator Next PRD](../commander-simulator-next.prd.md)  
+**Intent:** Commander Simulator Next PRD (removed; Git history)  
 **Architecture status:** PROPOSED / pre-Freeze  
 **Brownfield source baseline:** Lab `main` at `010e58220dd64f8c3ceb3b86149190ce95437d9f` / tree `af287661fbfdb6a68d3442371e518aeffebce49b`  
 **PRD source:** `product/commander-simulator-next-prd-20261005@991d2ed6e74873e1ffdb24cad57305c4c5836cc6`  

@@ -248,7 +248,7 @@ const StudioUI = (() => {
   const texts = () => (pageIsEnglish() && !legacySimulatePane() ? ENGLISH_TEXTS : GERMAN_TEXTS);
 
   const workspacePageEnglish = () => pageIsEnglish() && typeof location !== "undefined" &&
-    /^(?:|tisch\.html|index\.html|tierliste\.html|decks\.html|daten\.html)$/.test(String(location.pathname || "").split("/").pop());
+    /^(?:|tisch\.html|index\.html|tierliste\.html|decks\.html|daten\.html|spielen\.html|simulieren\.html)$/.test(String(location.pathname || "").split("/").pop());
   const workspaceEnglish = () => workspacePageEnglish() && !legacySimulatePane();
   const workspaceText = (english, german) => workspaceEnglish() ? english : german;
   const unknownValue = () => workspaceText("unknown", "unbekannt");
@@ -516,7 +516,8 @@ const StudioUI = (() => {
 
   // ---------- area bar ----------
   function mountBar() {
-    const here = location.pathname.split("/").pop() || "index.html";
+    const page = location.pathname.split("/").pop() || "index.html";
+    const here = page === "partie.html" ? "spielen.html" : page; // the game itself belongs to the area "Play"
     for (const link of document.querySelectorAll("#areas a")) {
       if (link.getAttribute("href") === here) link.setAttribute("aria-current", "page");
     }

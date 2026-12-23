@@ -166,7 +166,7 @@ async function openDeckDetail(item) {
         }
         rememberPendingToast(msg);
         StudioUI.toast(msg);
-        location.href = `partie.html?neu=1&revision=${encodeURIComponent(revisionId)}`;
+        location.href = `spielen.html?revision=${encodeURIComponent(revisionId)}`;
       } catch (error) {
         StudioUI.toast(copy("Could not set up the game: ", "Partie konnte nicht vorbereitet werden: ") + deckBrowserError(error), "error");
       } finally {

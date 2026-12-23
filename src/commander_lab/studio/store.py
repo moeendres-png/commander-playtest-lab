@@ -1206,7 +1206,12 @@ class StudioStore:
     def _prepare(connection: sqlite3.Connection) -> sqlite3.Connection:
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys=ON")
-        connection.executescript(_SCHEMA)
+        try:
+            connection.executescript(f"BEGIN;\n{_SCHEMA}\nCOMMIT;")
+        except Exception:
+            if connection.in_transaction:
+                connection.rollback()
+            raise
         row = connection.execute("SELECT value FROM meta WHERE key='schema_version'").fetchone()
         migrated_from: int | None = None
         if row is None:

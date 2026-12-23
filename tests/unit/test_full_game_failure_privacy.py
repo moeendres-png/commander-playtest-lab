@@ -79,7 +79,9 @@ def _assert_private(text: str) -> None:
 def test_transport_failures_carry_a_code_and_no_raw_text(
     tmp_path: Path, mode: str, code: str
 ) -> None:
-    client = _RawFullGameClient(_fake_bridge(tmp_path, mode), request_timeout_seconds=20)
+    client = _RawFullGameClient(
+        _fake_bridge(tmp_path, mode), request_timeout_seconds=20, shutdown_grace_seconds=0.1
+    )
     try:
         with pytest.raises(FullGameProtocolError) as caught:
             client.request("get_provider_version")

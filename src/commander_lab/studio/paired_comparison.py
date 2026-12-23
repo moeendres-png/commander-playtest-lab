@@ -35,7 +35,6 @@ from commander_lab.bridge_qualification import BRIDGE_AHEAD, BRIDGE_ALIGNED
 from commander_lab.engine.rules.full_game_comparison import (
     cluster_difference_stats,
     pod_decks,
-    sequential_look_alphas,
     sequential_look_seed_counts,
     sign_test_p_value,
     student_t_quantile,
@@ -53,7 +52,20 @@ from .card_outcomes import (
     pilot_identity,
     table_size_of,
 )
+from .decision_aid import decision_aid
 from .games import games_folder
+from .look_design import (
+    EXACT,
+    FUTILITY_MIN_SEEDS,
+    FUTILITY_MIN_SHARE,
+    FUTILITY_POWER,
+    FUTILITY_STOP,
+    LEGACY_DESIGN,
+    LookDesign,
+    design_from,
+    futility_power,
+    look_levels,
+)
 from .simulations import (
     CONSISTENCY_ORIGIN_ENGINE_PILOT_DEPENDENT,
     CONSISTENCY_ORIGIN_ENGINE_PILOT_INDEPENDENT,
@@ -164,6 +176,8 @@ class PairedComparison(TypedDict):
     decision_policies: list[str]
     engine_pin: str
     looks_planned: int
+    #: The stop design of the series (``look_design``): id, futility rule, look counts, levels.
+    look_design: NotRequired[dict[str, object]]
     looks_used: int
     pairs_played: int
     execution: dict[str, object]
@@ -246,6 +260,14 @@ _METHOD_SERIES = (
     "the seat rotations of one seed share one library shuffle, so the seed, not "
     "the pair, is the independent unit. Failed games censor their pair and never "
     "count as a loss."
+)
+_METHOD_SERIES_EXACT = _METHOD_SERIES.replace(
+    "(commander_lab.engine.rules.full_game_comparison.sequential_look_alphas), so "
+    "repeated looking keeps the overall level.",
+    "with exact boundaries from the joint distribution of the looks "
+    "(commander_lab.studio.look_design), so repeated looking keeps the overall level. A look may "
+    "end the series undecided when a decision within the budget has become unlikely "
+    "(non-binding futility rule).",
 )
 
 
@@ -787,6 +809,41 @@ def _receipt_bindings_match(
     return True
 
 
+def _futility_end_matches_plan(
+    raw: Mapping[str, object], result: Mapping[str, object], accepted: int, budget: int
+) -> bool:
+    """A futility stop is a planned end only if the plan names the rule and the series stopped at
+    one of its look counts before the last, with a recorded chance below the rule's bound."""
+    plan = raw.get("seed_plan")
+    recorded = result.get("look_design")
+    every = raw.get("look_every_pairs")
+    if not isinstance(plan, Mapping) or not isinstance(recorded, Mapping):
+        return False
+    try:
+        design = design_from(plan.get("look_design"))
+        if design.futility_effect_pp is None or design_from(recorded) != design:
+            return False
+    except ValueError:
+        return False
+    pairs = result.get("pairs")
+    seeds = (
+        {p["seed"] for p in pairs if isinstance(p, Mapping) and type(p.get("seed")) is int}
+        if isinstance(pairs, list)
+        else set()
+    )
+    power = recorded.get("futility_power")
+    return (
+        type(every) is int
+        and every >= 1
+        and accepted < budget
+        and accepted % every == 0
+        and accepted >= FUTILITY_MIN_SHARE * budget
+        and len(seeds) >= FUTILITY_MIN_SEEDS
+        and isinstance(power, float)
+        and 0.0 <= power <= FUTILITY_POWER
+    )
+
+
 def read_stored_series_identity_acceptance(
     raw: Mapping[str, object], *, counts_as_result: bool
 ) -> dict[str, object]:
@@ -873,8 +930,14 @@ def read_stored_series_identity_acceptance(
         and stop_reason == "BUDGET_EXHAUSTED"
         and accepted == len(units)
     )
+    futile = (
+        status == "NOT_DECIDED"
+        and answer is None
+        and stop_reason == FUTILITY_STOP
+        and _futility_end_matches_plan(raw, result, accepted, len(units))
+    )
     partial = result.get("partial")
-    if not (decided or exhausted) or (partial is not None and partial is not False):
+    if not (decided or exhausted or futile) or (partial is not None and partial is not False):
         problems.append("terminal_result")
     return _downgrade_result_identity(receipt, *problems) if problems else receipt
 
@@ -1809,6 +1872,7 @@ def run_comparison_series(
     series_id: str | None = None,
     identity_legacy: bool = False,
     expected_game_keys: Callable[[str, int, int], str | None] | None = None,
+    look_design: LookDesign = LEGACY_DESIGN,
 ) -> PairedComparison:
     """Play a paired series that stops by itself once the question is answered.
 
@@ -1817,9 +1881,11 @@ def run_comparison_series(
     run seed by seed, seat by seat, base before variant, exactly the pod grouping
     of the engine lane's ``plan_comparison_cases``. Looks sit at fixed cumulative
     pair counts (``sequential_look_seed_counts`` over the budget); the level of a
-    look is its O'Brien-Fleming increment (``sequential_look_alphas``). The series
-    ends at the first deciding look (unless censoring exceeds ``max_censored_share``
-    or is one-sided across arms), else at the budget with ``NOT_DECIDED``.
+    look comes from ``look_design`` (default: the union design of series stored before
+    #2490; new series pass the design their plan names). The series ends at the first
+    deciding look (unless censoring exceeds ``max_censored_share`` or is one-sided across
+    arms), at a look its futility rule ends (``NOT_DECIDED``, stop reason ``FUTILITY``),
+    else at the budget with ``NOT_DECIDED``.
 
     ``on_look`` (optional) receives a ``LookSnapshot`` after every planned look: a deep copy of
     that look's summary, so the observer can neither change the series nor see its live state.
@@ -1860,7 +1926,9 @@ def run_comparison_series(
         )
     units = ordered_plan_units(seeds, tested_seats, budget_pairs)
     look_counts = sequential_look_seed_counts(budget_pairs, look_every_pairs)
-    alphas = sequential_look_alphas(significance_level, look_counts)
+    alphas = look_levels(look_design, significance_level, look_counts)
+    futile = False
+    power_left: float | None = None
 
     pairs: list[PairRecord] = []
     exposures: list[GameExposure] = []
@@ -2032,6 +2100,23 @@ def run_comparison_series(
                 )
             if answer is not None and blocker_reason is None:
                 break
+            if blocker_reason is None:
+                clustered = [(pair["seed"], pair["difference"]) for pair in pairs]
+                power_left = futility_power(
+                    look_design,
+                    difference=(
+                        sum(diff for _, diff in clustered) / len(clustered) if clustered else None
+                    ),
+                    standard_error=cluster_difference_stats(clustered)[2],
+                    threshold=threshold_pp / 100.0,
+                    pairs=attempted,
+                    budget=budget_pairs,
+                    seeds=len({seed for seed, _ in clustered}),
+                    final_level=alphas[-1],
+                )
+                if power_left is not None and power_left < FUTILITY_POWER:
+                    futile = True
+                    break
     result, _ = _summarize(
         pairs,
         base_deck_id=base_deck_id,
@@ -2054,6 +2139,14 @@ def run_comparison_series(
     result["seeds"] = sorted(set(attempted_seeds))
     result["looks_planned"] = len(look_counts)
     result["looks_used"] = looks_used
+    if look_design.design_id == EXACT:
+        result["question"]["method"] = _METHOD_SERIES_EXACT
+        result["look_design"] = {
+            **look_design.to_dict(),
+            "look_counts": list(look_counts),
+            "levels": list(alphas),
+            "futility_power": None if power_left is None else round(power_left, 4),
+        }
     result["pairs_played"] = attempted
     result["consistency_table"] = _build_paired_consistency_table(
         pairs_completed=result["pairs_completed"],
@@ -2091,7 +2184,7 @@ def run_comparison_series(
     elif result["status"] == "DECIDED":
         result["stop_reason"] = "DECIDED_" + str(result["answer"])
     elif result["status"] == "NOT_DECIDED":
-        result["stop_reason"] = "BUDGET_EXHAUSTED"
+        result["stop_reason"] = FUTILITY_STOP if futile else "BUDGET_EXHAUSTED"
     result["plan_units"] = [[seed, seat] for seed, seat in units]
     result["identity_bindings"] = {
         "schema": "paired-bindings-v1",
@@ -2898,7 +2991,7 @@ def parallel_window_player(
     )
 
 
-def format_comparison(result: PairedComparison) -> str:
+def format_comparison(result: PairedComparison, *, purpose: object = None) -> str:
     """Compact text view: the question, the answer, the counts and the provenance."""
     question = result["question"]
     lines = [
@@ -2935,6 +3028,14 @@ def format_comparison(result: PairedComparison) -> str:
             f"{ci95_text}{decision_ci_text}  (discordant {result['variant_only_wins']} : "
             f"{result['baseline_only_wins']}, descriptive pair sign test p {result['sign_test_p_value']})"
         )
+    aid = decision_aid(result, purpose=purpose)
+    lines.append(
+        f"decision aid: chance variant better {aid['chance_variant_better']}, expected loss if "
+        f"adopted {aid['expected_loss_adopt_pp']} pp, if kept {aid['expected_loss_keep_pp']} pp "
+        f"(prior sd {aid['prior_sd_pp']} pp)"
+        if aid["available"]
+        else f"decision aid: unknown ({aid['reason']})"
+    )
     lines.append(
         f"seeds {len(result['seeds_completed'])}  pods {len(result['pods'])}  "
         f"tested seats {result['tested_seats']}  engine "

@@ -22,11 +22,11 @@ import itertools
 import json
 import re
 import time
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from collections.abc import Set as AbstractSet
 from functools import lru_cache
 from pathlib import Path
-from typing import IO, Protocol
+from typing import IO, Protocol, cast
 
 from commander_lab.engine.rules.full_game_pilot.common import (
     FULL_GAME_SHUTDOWN_ALREADY_EXITED,
@@ -96,7 +96,10 @@ def _text(value: object) -> str | None:
     return value if isinstance(value, str) else None
 
 
-@lru_cache(maxsize=4096)
+_PLAIN_CACHE: dict[str, str] = {}
+_PLAIN_CACHE_LIMIT = 8192
+
+
 def _plain_str(text: str) -> str:
     return _SPACE.sub(" ", html.unescape(_TAG.sub(" ", text))).strip()
 
@@ -105,7 +108,14 @@ def _plain(value: object) -> str:
     """Engine texts carry markup for XMage's own client; the log keeps the words only."""
     if not isinstance(value, str):
         return ""
-    return _plain_str(value)
+    cached = _PLAIN_CACHE.get(value)
+    if cached is not None:
+        return cached
+    cleaned = _plain_str(value)
+    if len(_PLAIN_CACHE) >= _PLAIN_CACHE_LIMIT:
+        _PLAIN_CACHE.clear()
+    _PLAIN_CACHE[value] = cleaned
+    return cleaned
 
 
 def _whole(value: object) -> int | None:
@@ -123,44 +133,85 @@ def _card_name(card: Mapping[str, object]) -> str:
 
 
 def _permanent(card: Mapping[str, object]) -> dict[str, object]:
-    row: dict[str, object] = {"name": _card_name(card), "tapped": card.get("tapped") is True}
-    for key in ("power", "toughness", "damage"):
-        number = _whole(card.get(key))
-        if number is not None:
-            row[key] = number
-    counters = {
-        str(entry.get("type")): entry.get("count")
-        for entry in _items(card.get("counters"))
-        if _whole(entry.get("count"))
+    row: dict[str, object] = {
+        "name": "(verdeckt)"
+        if card.get("face_down") is True
+        else (_plain(card.get("name")) or "?"),
+        "tapped": card.get("tapped") is True,
     }
-    if counters:
-        row["counters"] = counters
+    power = card.get("power")
+    if type(power) is int:
+        row["power"] = power
+    toughness = card.get("toughness")
+    if type(toughness) is int:
+        row["toughness"] = toughness
+    damage = card.get("damage")
+    if type(damage) is int:
+        row["damage"] = damage
+    raw_counters = card.get("counters")
+    if isinstance(raw_counters, list) and raw_counters:
+        counters: dict[str, object] = {}
+        for entry in raw_counters:
+            if isinstance(entry, dict):
+                count = entry.get("count")
+                if type(count) is int and count:
+                    counters[str(entry.get("type"))] = count
+        if counters:
+            row["counters"] = counters
     return row
 
 
 def _player(player: Mapping[str, object]) -> dict[str, object]:
-    exile_cards = [_card_name(card) for card in _items(player.get("exile"))]
+    raw_exile = player.get("exile")
+    exile_cards = (
+        [_card_name(card) for card in raw_exile if isinstance(card, dict)]
+        if isinstance(raw_exile, list)
+        else []
+    )
+    raw_battlefield = player.get("battlefield")
+    raw_graveyard = player.get("graveyard")
+    raw_command = player.get("command")
+    poison = player.get("poison_counters")
+    exile_count = player.get("exile_count")
     row: dict[str, object] = {
         "seat": _whole(player.get("seat")),
         "life": _whole(player.get("life")),
-        "poison": _whole(player.get("poison_counters")) or 0,
+        "poison": (poison if type(poison) is int else None) or 0,
         "hand_count": _whole(player.get("hand_count")),
         "library_count": _whole(player.get("library_count")),
         "lost": player.get("has_lost") is True,
         "won": player.get("has_won") is True,
-        "battlefield": [_permanent(card) for card in _items(player.get("battlefield"))],
-        "graveyard": [_card_name(card) for card in _items(player.get("graveyard"))],
-        "command": [_card_name(card) for card in _items(player.get("command"))],
-        "exile_count": _whole(player.get("exile_count")) or len(exile_cards),
+        "battlefield": (
+            [_permanent(card) for card in raw_battlefield if isinstance(card, dict)]
+            if isinstance(raw_battlefield, list)
+            else []
+        ),
+        "graveyard": (
+            [_card_name(card) for card in raw_graveyard if isinstance(card, dict)]
+            if isinstance(raw_graveyard, list)
+            else []
+        ),
+        "command": (
+            [_card_name(card) for card in raw_command if isinstance(card, dict)]
+            if isinstance(raw_command, list)
+            else []
+        ),
+        "exile_count": (exile_count if type(exile_count) is int else None) or len(exile_cards),
         "exile": exile_cards,
     }
-    if isinstance(player.get("in_range"), bool):
-        row["in_range"] = player["in_range"]
+    in_range = player.get("in_range")
+    if isinstance(in_range, bool):
+        row["in_range"] = in_range
     if "hand" in player:
-        row["hand"] = [_card_name(card) for card in _items(player.get("hand"))]
+        raw_hand = player.get("hand")
+        row["hand"] = (
+            [_card_name(card) for card in raw_hand if isinstance(card, dict)]
+            if isinstance(raw_hand, list)
+            else []
+        )
     pool = player.get("mana_pool")
     if isinstance(pool, dict):
-        mana = {color: pool.get(color) for color in _COLORS if _whole(pool.get(color))}
+        mana = {color: val for color in _COLORS if type(val := pool.get(color)) is int and val}
         if mana:
             row["mana_pool"] = mana
     return row
@@ -318,6 +369,8 @@ def _build_frame(
 ) -> dict[str, object]:
     raw_state = decision.get("pilot_state")
     state: Mapping[str, object] = raw_state if isinstance(raw_state, dict) else {}
+    raw_players = state.get("players")
+    raw_stack = state.get("stack")
     dc = _text(decision.get("decision_class")) or "?"
     frame: dict[str, object] = {
         "kind": "frame",
@@ -331,8 +384,16 @@ def _build_frame(
         "prompt": _plain(decision.get("prompt")),
         "options": option_count,
         "chosen": chosen,
-        "players": [_player(player) for player in _items(state.get("players"))],
-        "stack": [_card_name(item) for item in _items(state.get("stack"))],
+        "players": (
+            [_player(player) for player in raw_players if isinstance(player, dict)]
+            if isinstance(raw_players, list)
+            else []
+        ),
+        "stack": (
+            [_card_name(item) for item in raw_stack if isinstance(item, dict)]
+            if isinstance(raw_stack, list)
+            else []
+        ),
     }
     for key in ("numeric_choice", "numeric_choices"):
         if response.get(key) is not None:
@@ -342,8 +403,10 @@ def _build_frame(
         # the game runs (see redact_frame_for_human_seats).
         frame["private_selection"] = True
     source = decision.get("source_object")
-    if isinstance(source, dict) and _plain(source.get("name")):
-        frame["source"] = _card_name(source)
+    if isinstance(source, dict):
+        source_plain = _plain(source.get("name"))
+        if source_plain:
+            frame["source"] = "(verdeckt)" if source.get("face_down") is True else source_plain
     if dc in {"target", "choose_object"} and chosen:
         frame["targets"] = list(chosen)
     if combat is not None:
@@ -682,6 +745,32 @@ def _entries(path: Path) -> Iterator[dict[str, object]]:
     return iter(_packed_entries(path, stat.st_size, stat.st_mtime_ns))
 
 
+def _outline(path: Path) -> tuple[list[dict[str, object]], int]:
+    """The entries of a log that are not frames, and how many frames it holds.
+
+    A frame is counted by the start of its line (``GameRecorder`` writes ``kind`` first) and not
+    parsed: the frames are nearly the whole log, and a list of games needs none of them.
+    """
+    entries: list[dict[str, object]] = []
+    frames = 0
+    opener = gzip.open if path.suffix == ".gz" else open
+    with opener(path, "rt", encoding="utf-8") as handle:
+        for line in handle:
+            if not line.endswith("\n"):
+                break  # a running game: the last entry is still being written
+            if line.startswith('{"kind":"frame",') and line.endswith("}\n"):
+                frames += 1
+                continue
+            entry = json.loads(line)
+            if not isinstance(entry, dict):
+                continue
+            if entry.get("kind") == "frame":
+                frames += 1
+            else:
+                entries.append(entry)
+    return entries, frames
+
+
 def _read_orphaned_out(data_folder: str | Path, game_id: str) -> dict[str, object]:
     if _BATCH_WORKER_ID.fullmatch(game_id):
         raise KeyError(game_id)
@@ -816,7 +905,12 @@ def read_game(
     result: dict[str, object] | None = None
     frames: list[dict[str, object]] = []
     total = 0
-    for entry in _entries(path):
+    entries: Iterable[dict[str, object]]
+    if count > 0:
+        entries = _entries(path)
+    else:
+        entries, total = _outline(path)
+    for entry in entries:
         kind = entry.get("kind")
         if kind == "header":
             header = entry
@@ -914,12 +1008,44 @@ def _unclean_shutdown_summary(result: object) -> tuple[bool, str | None]:
     return reached, disposition
 
 
+#: Closed games of ``list_games`` by log file, with the file state they were read at. A closed log
+#: does not change any more; a changed size or time reads it again.
+_LISTED: dict[str, tuple[tuple[int, int, int], dict[str, object]]] = {}
+_LISTED_MAX = 4096
+
+
+def _file_state(path: Path) -> tuple[int, int, int]:
+    stat = path.stat()
+    out = path.parent / f"{path.name.split('.jsonl', 1)[0]}.out"
+    return stat.st_size, stat.st_mtime_ns, out.stat().st_mtime_ns if out.is_file() else 0
+
+
+def _for_the_list(game: Mapping[str, object]) -> tuple[dict[str, object], object]:
+    """Header and result without their two bulky parts, which only the opened game shows."""
+    header = dict(cast(Mapping[str, object], game["header"]))
+    seats = header.get("seats")
+    if isinstance(seats, list):
+        header["seats"] = [
+            {key: value for key, value in seat.items() if key != "deck_plan"}
+            if isinstance(seat, dict)
+            else seat
+            for seat in seats
+        ]
+    result = game["result"]
+    if isinstance(result, dict):
+        result = {key: value for key, value in result.items() if key != "event_log"}
+    return header, result
+
+
 def list_games(
     data_folder: str | Path,
     *,
     live_game_ids: AbstractSet[str] = frozenset(),
 ) -> list[dict[str, object]]:
-    """Every recorded game, newest first, with its header and (when over) its result."""
+    """Every recorded game, newest first, with its header and (when over) its result.
+
+    Without the deck plans and the event log: those are in ``read_game``.
+    """
     games: list[dict[str, object]] = []
     folder = games_folder(data_folder)
     seen: set[str] = set()
@@ -931,23 +1057,35 @@ def list_games(
             continue
         seen.add(game_id)
         try:
+            log = _log_path(data_folder, game_id)
+            file_state = _file_state(log)
+            known = _LISTED.get(str(log))
+            if known is not None and known[0] == file_state:
+                games.append(dict(known[1]))
+                continue
             game = read_game(data_folder, game_id, count=0, live_game_ids=live_game_ids)
         except (ValueError, KeyError, OSError, json.JSONDecodeError, EOFError):
             continue
         reached_end, shutdown_disposition = _unclean_shutdown_summary(game["result"])
-        games.append(
-            {
-                "game_id": game_id,
-                "header": game["header"],
-                "frames": game["total"],
-                "running": game["running"],
-                "cohort": game["cohort"],
-                "played_seats": game["played_seats"],
-                "result": game["result"],
-                "game_reached_engine_end": reached_end,
-                "shutdown_disposition": shutdown_disposition,
-            }
-        )
+        header, result = _for_the_list(game)
+        listed: dict[str, object] = {
+            "game_id": game_id,
+            "header": header,
+            "frames": game["total"],
+            "running": game["running"],
+            "cohort": game["cohort"],
+            "played_seats": game["played_seats"],
+            "result": result,
+            "game_reached_engine_end": reached_end,
+            "shutdown_disposition": shutdown_disposition,
+        }
+        games.append(listed)
+        # only the closing entry of the log itself carries an end time; "abgebrochen" is this
+        # reader's guess from the clock and may still turn out wrong
+        if isinstance(result, dict) and "ended_at" in result:
+            if len(_LISTED) >= _LISTED_MAX:
+                _LISTED.clear()
+            _LISTED[str(log)] = (file_state, dict(listed))
     for path in folder.iterdir():
         if not path.name.endswith(".out"):
             continue

@@ -309,7 +309,7 @@ def test_decks_builder_and_partie_js_wiring_for_browser_actions() -> None:
         "Start a game with this deck",
         "studio.pendingToast",
         "index.html?commander=",
-        "partie.html?neu=1&revision=",
+        "spielen.html?revision=",
     ):
         assert marker in decks_js
 
@@ -593,7 +593,7 @@ vm.runInNewContext(fs.readFileSync('decks.js', 'utf8'), sandbox);
     assert (
         out["afterCopyHref"] == "index.html?commander=Test%20Commander&deck=kopie-test&branch=main"
     )
-    assert out["afterPlayHref"] == "partie.html?neu=1&revision=kopie-test%401234"
+    assert out["afterPlayHref"] == "spielen.html?revision=kopie-test%401234"
     assert out["toastCount"] == 2
     assert "100/100 cards copied" in out["pendingToast"]
     assert "Check the opponents and seed" in out["pendingToast"]

@@ -58,9 +58,6 @@ jobs:
           git bundle create "$inner/repository-${commit}.bundle" HEAD --branches --tags
           cp -R artifacts/architecture "$inner/architecture-artifacts"
           cp -R artifacts/xmage-full-game "$inner/xmage-full-game-contracts"
-          cp ARCHITECTURE_MIGRATION_REPORT.md "$inner/ARCHITECTURE_MIGRATION_REPORT.md"
-          cp MIGRATION_CLOSEOUT.md "$inner/MIGRATION_CLOSEOUT.md"
-          cp XMAGE_FULL_GAME_MIGRATION_REPORT.md "$inner/XMAGE_FULL_GAME_MIGRATION_REPORT.md"
           cp XMAGE_FULL_GAME_CLOSEOUT.md "$inner/XMAGE_FULL_GAME_CLOSEOUT.md"
           cp docs/architecture/xmage-full-game-external-pilots.md \
             "$inner/xmage-full-game-external-pilots.md"

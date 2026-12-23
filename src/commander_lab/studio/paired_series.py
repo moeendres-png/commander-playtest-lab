@@ -26,6 +26,7 @@ import sys
 import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import NamedTuple, TypedDict, cast
 
@@ -54,6 +55,7 @@ from . import (
     strength_view,
 )
 from .card_outcomes import pilot_identity, wilson_unrounded
+from .decision_aid import decision_aid
 from .decks import RevisionCard, lab_snapshot, list_rows, resolve_repo_baseline_cards
 from .experiment_plan import seed_plan_with_linked_method
 from .games import games_folder
@@ -74,6 +76,7 @@ from .launch import POD_PRESETS as POD_PRESETS  # re-exported for callers and te
 from .launch import (
     bridge_jar_sha256 as command_bridge_jar_sha256,
 )
+from .look_design import LEGACY_DESIGN, LookDesign, design_from, exact_design
 from .play import POLICY_VERSION, header_pilot_fingerprint, snapshot_deck_hash, snapshot_revision_id
 from .series_record import (
     DETERMINISM_VIOLATION,
@@ -455,6 +458,17 @@ def _planned_detectable(pairs: int, seats_per_seed: int, sd: float = PLANNED_PAI
     seeds = max(1, math.ceil(pairs / seats_per_seed))
     t95, t80 = difference_quantiles(max(1, seeds - 1))
     return (t95 + t80) * sd / math.sqrt(pairs)
+
+
+def current_look_design(
+    budget_pairs: int, *, seats_per_seed: int, table_size: int, purpose: str
+) -> LookDesign:
+    """The stop design of a series planned now (#2490): exact look levels, and a futility rule
+    that protects the difference the budget was planned to detect. A control plays its whole
+    budget: its gate reads the interval, so an early stop would weaken the control."""
+    detectable = _planned_detectable(budget_pairs, seats_per_seed, planning_pair_sd(table_size))
+    design = exact_design(100.0 * detectable)
+    return replace(design, futility_effect_pp=None) if purpose == "control" else design
 
 
 def _measured_spread_band(pairs: int, seats: int, table_size: int) -> dict[str, object]:
@@ -1022,7 +1036,7 @@ def _snapshot_file(folder: Path, prefix: str, ref_id: str, snapshot: Mapping[str
     return path
 
 
-def _align_variant_file(
+def align_variant_file(
     base_deck: RulesDeckInput,
     variant_deck: RulesDeckInput,
     variant_snap: Mapping[str, object],
@@ -1213,6 +1227,7 @@ class PairedSeriesJob:
         record_pilot_audit: bool = False,
         reuse_baseline: bool = False,
         identity_legacy: bool = False,
+        look_design: LookDesign = LEGACY_DESIGN,
     ) -> None:
         self.series_id = series_id
         #: The experiment this series plays (B2, #1658): id, plan SHA and table hash.
@@ -1296,6 +1311,10 @@ class PairedSeriesJob:
             "player_count": table_size,
             "starting_seat_rule": "seed % player_count",
         }
+        #: The stop design (#2490). A stored series without one keeps the old union design.
+        self.look_design = look_design
+        if look_design != LEGACY_DESIGN:
+            self.seed_plan["look_design"] = look_design.to_dict()
         #: How the variant's library was lined up with the base's; ``None`` only for a
         #: series written before the alignment existed (its pairs share no shuffle).
         self.slot_alignment: dict[str, object] | None = (
@@ -2005,6 +2024,12 @@ class PairedSeriesJob:
                 if interim_comparison is not None:
                     payload["identity_acceptance"] = interim_comparison["identity_acceptance"]
                 payload["seed_pairs"] = seed_pairs
+                if (
+                    res is not None and status == "completed"
+                ):  # read, never stored: a stored series gets it the same way
+                    payload["decision_aid"] = decision_aid(
+                        res, purpose=self.seed_plan.get("purpose")
+                    )
                 payload["interim"] = self.interim if res is None else None
                 payload["result_partial"] = self.result_partial if res is None else None
                 payload["observed_at"] = now_utc()
@@ -2091,6 +2116,7 @@ class PairedSeriesJob:
                     series_id=self.series_id if self._real_engine_path else None,
                     identity_legacy=bool(self.identity_plan.get("legacy")),
                     expected_game_keys=player.expected_game_key,
+                    look_design=self.look_design,
                     **self._shared_expected_kwargs(),  # type: ignore[arg-type]
                     audit_data_folder=self.data_folder if self.record_pilot_audit else None,
                     on_look=self.on_look,
@@ -2253,6 +2279,7 @@ class PairedSeriesManager:
         table_hash: str | None = None,
         record_pilot_audit: bool = False,
         reuse_baseline: bool = False,
+        look_design: Mapping[str, object] | None = None,
     ) -> PairedSeriesJob:
         """Start a paired series. ``table_size`` (seats, 2 to 6) sizes a pod preset's table:
         the preset's first ``table_size - 1`` opponents sit down, and the series records them
@@ -2380,7 +2407,7 @@ class PairedSeriesManager:
                 )
                 base_deck = load_rules_deck_snapshot(base_path)
                 variant_deck = load_rules_deck_snapshot(variant_path)
-            variant_deck, alignment = _align_variant_file(
+            variant_deck, alignment = align_variant_file(
                 base_deck, variant_deck, variant_snap, variant_path
             )
             opp_paths = _table_opponent_paths(
@@ -2443,6 +2470,16 @@ class PairedSeriesManager:
                 table_hash=table_hash,
                 record_pilot_audit=record_pilot_audit,
                 reuse_baseline=reuse_baseline,
+                look_design=(
+                    design_from(look_design)
+                    if look_design is not None
+                    else current_look_design(
+                        budget_pairs,
+                        seats_per_seed=len(tested_seats),
+                        table_size=table_size,
+                        purpose=purpose,
+                    )
+                ),
             )
             job.reserved_in = claims
             job.persist()
@@ -2724,6 +2761,11 @@ class PairedSeriesManager:
                 pilot_omissions=None,
             )
         out["validity_block"] = vb
+        if res_dict is not None and out.get("status") == "completed":
+            plan = out.get("seed_plan")
+            out["decision_aid"] = decision_aid(
+                res_dict, purpose=plan.get("purpose") if isinstance(plan, dict) else None
+            )
         if res_dict is not None and not isinstance(res_dict.get("validity_block"), dict):
             out["result"] = {**res_dict, "validity_block": vb}
         if (
@@ -3214,6 +3256,7 @@ class PairedSeriesManager:
                 reuse_baseline=bool(exec_meta.get("reuse_baseline", False)),
                 identity_legacy=not isinstance(raw.get("identity_plan"), dict)
                 or bool(cast(dict[str, object], raw["identity_plan"]).get("legacy")),
+                look_design=design_from(seed_plan.get("look_design")),
             )
             job.persist()
             job._write_lock()

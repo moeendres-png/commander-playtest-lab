@@ -1525,11 +1525,12 @@ commander or more than two; the reason is named, e.g. "Das Deck hat 5 statt 100 
 
 ### Play from the builder
 
-The button "Mit diesem Stand eine Partie spielen" opens `partie.html?neu=1&revision=ID` with the
-saved revision preselected in the new-game dialog. It plays the saved revision only: with an
+The button "Mit diesem Stand eine Partie spielen" opens the page "Spielen"
+(`spielen.html?revision=ID`) with the saved revision at seat 1. It plays the saved revision only: with an
 unsaved draft the button reads "Erst als Stand speichern, dann spielen" and a click explains it
-instead of using an older revision. The Partien page has no series start yet; series come with
-issue #1170.
+instead of using an older revision. A revision that is gone is named and never replaced silently.
+A series of one deck starts on the page "Simulieren" (`simulieren.html`), the paired comparison of
+two revisions in the tab "Simulation" of the deck builder.
 
 ### Land advisor ("Länder im Vergleich zu den Farbsymbolen")
 
@@ -2026,8 +2027,8 @@ this; shipping the page inside a wheel is a later step.
   "Teilmenge: N von M Decks"; the chosen cards are "Filterkarte" and not ranked. Only cards of
   the commander's pool can be chosen. Same machinery as the universe `must_contain` filter.
 - Pages show a data-state box (`GET /api/layers`): which data layers exist for the commander
-  and the exact import call for each missing one (`import-all`; `scripts/import_tam_drive.py` for the Tam deck layers). Both pages share one header (Deckbau,
-  Tierliste, Partien, chosen commander, light/dark toggle remembered in the browser).
+  and the exact import call for each missing one (`import-all`; `scripts/import_tam_drive.py` for the Tam deck layers). All pages share one header (Tisch, Deckbau,
+  Tierliste, Deck-Browser, Spielen, Simulieren, Daten, chosen commander, light/dark toggle remembered in the browser).
 - Drafts are kept automatically; a saved state is an immutable revision. Variants are named
   branches of a deck. Export as text list or as deck snapshot for the simulator.
 
@@ -2039,8 +2040,8 @@ Der durchgehende Weg im Studio ohne Handarbeit (Refs #1531):
    (`POST /api/decks/{deck_id}/revisions`). Der Store vergibt eine unveränderliche `revision_id`
    und berechnet den `deck_hash`.
 2. **Partie aus diesem Stand starten:** Im Deck-Tab auf „Mit diesem Stand eine Partie spielen“
-   klicken (`static/app.js`; öffnet die Partie-Seite mit vorgewählter `revision_id`). Dort startet
-   „Partie starten“ `POST /api/games` mit exakt diesem Stand (`deck_hash` identisch zur Revision).
+   klicken (`static/app.js`; öffnet die Seite „Spielen“ mit vorgewählter `revision_id`). Dort startet
+   „Los geht’s“ `POST /api/games` mit exakt diesem Stand (`deck_hash` identisch zur Revision).
    *Nur mit echter Engine prüfbar:* ob die Bridge-JAR am Owner-PC alle Karten lädt und die Partie
    bis zum Ende durchläuft (Protokoll: `docs/STUDIO_ABNAHME_PROTOKOLL.md`, Block F, bis zur
    Ausführung `UNKNOWN`).

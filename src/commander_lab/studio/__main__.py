@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import sqlite3
@@ -755,6 +756,16 @@ def _ids_exhausted_text(error: BaseException) -> str:
     )
 
 
+def _series_id_used(folder: Path, series_id: str) -> bool:
+    """A series record or a recorded game already carries this id."""
+    from .games import games_folder
+    from .series_record import series_folder
+
+    return series_folder(folder, series_id).exists() or any(
+        games_folder(folder).glob(f"{series_id}-*.jsonl*")
+    )
+
+
 def _claim_compare_id(folder: Path, base: str) -> str:
     """A ``cmp-<second>`` id that no game log, series record or other process holds (#1707).
 
@@ -764,19 +775,25 @@ def _claim_compare_id(folder: Path, base: str) -> str:
     """
     from . import series_reservation
     from .games import games_folder
-    from .series_record import series_folder
     from .simulations import free_batch_id
 
     games = games_folder(folder)
     series_reservation.reap_stale(games)
 
     def used(candidate: str) -> bool:
-        return series_folder(folder, candidate).exists() or any(games.glob(f"{candidate}-*.jsonl*"))
+        return _series_id_used(folder, candidate)
 
     def taken(candidate: str) -> bool:
         return used(candidate) or not series_reservation.claim_unless_used(games, candidate, used)
 
     return free_batch_id(base, taken)
+
+
+def _deck_payload(path: Path) -> dict[str, object]:
+    """The deck object of a deck file; an opponent profile wraps its deck in ``deck``."""
+    payload = json.loads(path.read_text("utf-8"))
+    inner = payload.get("deck")
+    return dict(inner if isinstance(inner, dict) else payload)
 
 
 def _compare_decks(args: argparse.Namespace) -> int:
@@ -786,7 +803,7 @@ def _compare_decks(args: argparse.Namespace) -> int:
     from commander_lab.bridge_qualification import bridge_qualification
     from commander_lab.engine.rules.project import load_rules_deck_snapshot
 
-    from . import paired_comparison, series_reservation
+    from . import paired_comparison, paired_series, series_reservation
     from .games import games_folder
     from .launch import bridge_jar_sha256
     from .play import (
@@ -799,7 +816,21 @@ def _compare_decks(args: argparse.Namespace) -> int:
     from .store import studio_data_dir
 
     series_id = ""
+    folder: Path | None = None
     claimed_in: Path | None = None  # the games folder that holds this run's id claim (#1707)
+    aligned_copy: Path | None = None  # the variant as played, removed again if the run is refused
+
+    def _cleanup_aligned_copy() -> None:
+        # the decks of a run that already played games stay beside its game logs
+        if (
+            aligned_copy is not None
+            and folder is not None
+            and not _series_id_used(folder, series_id)
+        ):
+            aligned_copy.unlink(missing_ok=True)
+            with contextlib.suppress(OSError):  # keeps a folder that holds anything else
+                aligned_copy.parent.rmdir()
+
     try:
         opponents_count = len(args.opponent)
         table_size = validate_released_seat_count(
@@ -833,10 +864,32 @@ def _compare_decks(args: argparse.Namespace) -> int:
         needed_seeds = -(-args.pairs // len(tested_seats))
         seeds = [args.base_seed + index for index in range(needed_seeds)]
         if args.series_id:
-            series_id = args.series_id
+            series_id = paired_series.validate_series_id(args.series_id)
+            if _series_id_used(folder, series_id):
+                raise ValueError(f"series id {series_id} already has recorded games")
         else:
             series_id = _claim_compare_id(folder, f"cmp-{int(time.time())}")
             claimed_in = games_folder(folder)
+        # Like a series started in the Studio: the variant is played with its new cards in the
+        # library slots of the cards they replace, else the two games of a pair share no shuffle.
+        # The Owner's own deck file is never rewritten; the aligned copy sits beside the games.
+        aligned_dir = games_folder(folder) / "paired_decks" / series_id
+        try:
+            aligned_dir.mkdir(parents=True)  # exclusive: two runs never share a folder
+        except FileExistsError:
+            raise ValueError(
+                f"series id {series_id} already has recorded decks; choose another"
+            ) from None
+        paths[1] = aligned_copy = aligned_dir / f"variant-{Path(paths[1]).stem}.json"
+        variant, alignment = paired_series.align_variant_file(
+            base, variant, _deck_payload(Path(args.variant_deck)), paths[1]
+        )
+        look_design = paired_series.current_look_design(
+            args.pairs,
+            seats_per_seed=len(tested_seats),
+            table_size=table_size,
+            purpose="unspecified",
+        )
         paths_by_deck_id = dict(zip(deck_ids, paths, strict=True))
         engine = series_engine(folder, used_batch)
         # Plan-bound identity (#2226): the pod rotation and, when the deck files
@@ -929,12 +982,14 @@ def _compare_decks(args: argparse.Namespace) -> int:
                 ),
                 **identity_kwargs,  # type: ignore[arg-type]
                 audit_data_folder=folder if record_audit else None,
+                look_design=look_design,
                 execution={
                     "series_id": series_id,
                     "command": "studio compare-decks",
                     "rotate_seats": args.rotate_seats,
                     "look_every_pairs": args.look_every,
                     "budget_pairs": args.pairs,
+                    "slot_alignment": alignment.model_dump(),
                     "workers": used_workers,
                     "games_per_jvm": engine.games_per_jvm if engine is not None else used_batch,
                     "games_dir": str(games_folder(folder)),
@@ -950,11 +1005,15 @@ def _compare_decks(args: argparse.Namespace) -> int:
             if isinstance(play, paired_comparison.WindowPlayer):
                 play.close()  # ends the worker processes of a pooled series
     except ValueError as error:
+        _cleanup_aligned_copy()
         print(f"refused: {error}", file=sys.stderr)
         return 2
     except BatchIdsExhausted as error:
         print(f"refused: {_ids_exhausted_text(error)}", file=sys.stderr)
         return 2
+    except BaseException:
+        _cleanup_aligned_copy()
+        raise
     finally:
         if claimed_in is not None:
             series_reservation.release(claimed_in, series_id)
