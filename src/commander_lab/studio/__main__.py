@@ -1042,6 +1042,12 @@ def _compare_decks(args: argparse.Namespace) -> int:
                 reuse_summary = play.baseline_reuse_summary()
                 if reuse_summary is not None:
                     result["baseline_reuse"] = reuse_summary
+            # before the pool closes: that waits for games started ahead (#2492)
+            if args.out:
+                Path(args.out).write_text(
+                    json.dumps(result, indent=2, ensure_ascii=False) + "\n", "utf-8"
+                )
+            print(paired_comparison.format_comparison(result), flush=True)
         finally:
             if isinstance(play, paired_comparison.WindowPlayer):
                 play.close()  # ends the worker processes of a pooled series
@@ -1058,9 +1064,6 @@ def _compare_decks(args: argparse.Namespace) -> int:
     finally:
         if claimed_in is not None:
             series_reservation.release(claimed_in, series_id)
-    if args.out:
-        Path(args.out).write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", "utf-8")
-    print(paired_comparison.format_comparison(result))
     return 0
 
 
