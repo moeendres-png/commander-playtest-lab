@@ -407,19 +407,27 @@ class MidgameLaneClient:
             process.kill()
             with contextlib.suppress(subprocess.TimeoutExpired):
                 process.wait(timeout=5)
-        # The direct child is gone (or killed): give the drain a short grace to
-        # reach end of stream, then stop it. A descendant that inherited the pipe
-        # can hold it open forever, so a drain still alive after the grace is
-        # reclaimed instead of pinning its thread for the process life (#580).
+        self._release_read_ends(process)
+
+    def _release_read_ends(self, process: subprocess.Popen[str]) -> None:
+        """End the drain, then close the read ends of a child that is gone or killed.
+
+        Give the drain a short grace to reach end of stream, then stop it. A descendant
+        that inherited the pipe can hold it open forever, so a drain still alive after the
+        grace is reclaimed instead of pinning its thread for the process life (#580).
+
+        A retained drain or an unclosed pipe would hold descriptors for the process life.
+        Never close stderr under a drain that still runs: the drain reads a raw descriptor
+        number, and once that number is reused it takes the next child's output, which is
+        then missing from that child's capture without a mark. Such a capture stays
+        incomplete and the daemon ends with the process.
+        """
         drain = self._stderr_drain
-        self._join_stderr(STDERR_DRAIN_GRACE_S)
-        if drain is not None and drain.draining:
-            drain.stop()
-            self._join_stderr(5.0)
-        # Release the read ends as well: a retained drain or an unclosed pipe
-        # would hold descriptors for the process life. Never close stderr under
-        # a drain that could not be stopped — the blocked read would wait on it;
-        # that capture stays incomplete and the daemon ends with the process.
+        if drain is not None:
+            drain.join(STDERR_DRAIN_GRACE_S)
+            if drain.draining:
+                drain.stop()
+                drain.join(5.0)
         for stream in (process.stdout, process.stderr):
             if stream is None:
                 continue
@@ -558,10 +566,7 @@ class MidgameLaneClient:
             process.kill()
         with contextlib.suppress(OSError, ValueError, subprocess.TimeoutExpired):
             process.wait(timeout=10)
-        for stream in (process.stdout, process.stderr):
-            if stream is not None:
-                with contextlib.suppress(OSError):
-                    stream.close()
+        self._release_read_ends(process)
 
     @property
     def tape(self) -> list[dict[str, Any]]:
