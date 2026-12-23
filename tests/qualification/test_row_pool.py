@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import shutil
 import threading
 from pathlib import Path
 
@@ -58,12 +60,14 @@ def test_two_rows_never_share_a_runtime_directory_and_all_have_the_card_database
 
     row_pool.run_rows(ROWS, run_row, workers=3)
     assert seen[ROWS[0]] == runtime / "xmage"
-    assert {seen[row] for row in ROWS[1:]} == {runtime / f"xmage-{slot}" for slot in (1, 2, 3)}
-    assert bridge_launcher.candidate_runtime_cwd("xmage") == runtime / "xmage"
+    assert {seen[row] for row in ROWS[1:]} == {
+        runtime / f"xmage-{os.getpid()}-{slot}" for slot in (1, 2, 3)
+    }
+    assert [path.name for path in runtime.iterdir()] == ["xmage"], "the copies are removed"
 
 
 def test_an_outdated_database_of_an_earlier_run_is_replaced(runtime: Path) -> None:
-    for name, text in (("xmage", "new"), ("xmage-1", "old"), ("xmage-2", "old")):
+    for name, text in (("xmage", "new"), (f"xmage-{os.getpid()}-1", "old")):
         (runtime / name / "db").mkdir(parents=True)
         (runtime / name / "db" / "cards").write_text(text, encoding="utf-8")
 
@@ -81,6 +85,27 @@ def test_the_first_declared_failure_is_raised() -> None:
 
     with pytest.raises(RuntimeError, match=ROWS[2]):
         row_pool.run_rows(ROWS, run_row, workers=3)
+
+
+def test_a_repeated_row_runs_once() -> None:
+    calls: list[str] = []
+    row_pool.run_rows([*ROWS, *ROWS], calls.append, workers=3)
+    assert sorted(calls) == list(ROWS)
+
+
+def test_a_database_that_cannot_be_copied_stops_the_run_with_its_own_error(
+    runtime: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (runtime / "xmage" / "db").mkdir(parents=True)
+
+    def full_disk(*_args: object, **_kwargs: object) -> None:
+        raise OSError("no space left")
+
+    monkeypatch.setattr(shutil, "copytree", full_disk)
+    calls: list[str] = []
+    with pytest.raises(OSError, match="no space left"):
+        row_pool.run_rows(ROWS, calls.append, workers=3)
+    assert calls == [ROWS[0]]
 
 
 def test_one_worker_stays_on_the_calling_thread() -> None:

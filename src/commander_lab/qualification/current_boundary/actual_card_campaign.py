@@ -2920,7 +2920,6 @@ def execute_and_persist(
     root: Path | None = None,
     measurements_dir: Path | None = None,
     campaign_identity: Mapping[str, Any] | None = None,
-    on_row: Any | None = None,
 ) -> dict[str, Any]:
     """Execute the corpus rows, each on a fresh lane process, and persist receipts.
 
@@ -2948,13 +2947,14 @@ def execute_and_persist(
     for fixture_id in selected:
         (receipts_dir / f"{fixture_id}.json").unlink(missing_ok=True)
 
-    def run_row(fixture_id: str) -> tuple[RowMeasurement, dict[str, Any] | None]:
+    def run_row(
+        fixture_id: str,
+    ) -> tuple[RowMeasurement, dict[str, Any], dict[str, Any] | None]:
+        row = corpus.row(fixture_id)
         artifact: dict[str, Any] | None = None
         try:
             with probe.open_client(workspace) as client:
-                measurement = measure_row(
-                    client, corpus.row(fixture_id), plan_for(fixture_id), seed=seed
-                )
+                measurement = measure_row(client, row, plan_for(fixture_id), seed=seed)
                 if client.engine_artifact:
                     artifact = dict(client.engine_artifact)
         except Exception as exc:  # one row's crash is that row's evidence, not the run's
@@ -2964,15 +2964,6 @@ def execute_and_persist(
                 runtime_error=f"{type(exc).__name__}: {exc}",
                 arrival_detail=f"the lane process raised {type(exc).__name__}: {exc}",
             )
-        return measurement, artifact
-
-    evaluations: dict[str, dict[str, Any]] = {}
-    measurements: dict[str, RowMeasurement] = {}
-    engine_artifact: dict[str, Any] | None = None
-    for fixture_id, (measurement, artifact) in row_pool.run_rows(selected, run_row).items():
-        row = corpus.row(fixture_id)
-        engine_artifact = artifact or engine_artifact
-        measurements[fixture_id] = measurement
         evaluation = evaluate_row(
             row,
             measurement,
@@ -2991,11 +2982,19 @@ def execute_and_persist(
             )
             receipt_mod.persist(receipts_dir / f"{fixture_id}.json", receipt)
             evaluation["receipt_digest"] = receipt["receipt_digest"]
-        evaluations[fixture_id] = evaluation
         if measurements_dir is not None:
             write_measurement(measurements_dir / f"{fixture_id}.json", measurement)
-        if on_row is not None:
-            on_row(row, evaluation)
+        return measurement, evaluation, artifact
+
+    evaluations: dict[str, dict[str, Any]] = {}
+    measurements: dict[str, RowMeasurement] = {}
+    engine_artifact: dict[str, Any] | None = None
+    for fixture_id, (measurement, evaluation, artifact) in row_pool.run_rows(
+        selected, run_row
+    ).items():
+        engine_artifact = artifact or engine_artifact
+        measurements[fixture_id] = measurement
+        evaluations[fixture_id] = evaluation
 
     identity = {
         "execution_mode": EXECUTION_MODE,

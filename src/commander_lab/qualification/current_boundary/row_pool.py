@@ -3,7 +3,9 @@
 Every row already starts a fresh engine process, so a row cannot see another row's game. The
 one thing the processes shared was the runtime directory with the card database: its first
 process owns the file, and the others would lose their connection when that process ends.
-Each worker therefore gets a runtime directory of its own with a copy of the database.
+Each worker therefore gets a runtime directory of its own with a copy of the database (about
+260 MB). Its name carries the process id, so two runs never touch each other's copy, and it is
+removed at the end.
 
 Results come back in the declared order, and an error is raised for the first declared row that
 failed, so the documents do not depend on which row finished first.
@@ -15,7 +17,6 @@ import os
 import shutil
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from itertools import count
 from pathlib import Path
 
 from . import bridge_launcher
@@ -35,39 +36,48 @@ def worker_count() -> int:
     return max(1, min(4, (os.cpu_count() or 1) - 1))
 
 
-def _prepare_slot(slot: int) -> None:
-    """Give this worker thread its runtime directory, with the current card database."""
+def _create_slot(number: int) -> str:
+    """Create one worker's runtime directory with a copy of the current card database."""
     shared = bridge_launcher.candidate_runtime_cwd("xmage")
-    bridge_launcher.RUNTIME_SLOT.set(slot)
-    private = bridge_launcher.candidate_runtime_cwd("xmage")
+    slot = f"{os.getpid()}-{number}"
+    private = bridge_launcher.candidate_runtime_cwd("xmage", slot)
     shutil.rmtree(private / _CARD_DATABASE, ignore_errors=True)
     if (shared / _CARD_DATABASE).is_dir():
         shutil.copytree(shared / _CARD_DATABASE, private / _CARD_DATABASE)
+    return slot
 
 
 def run_rows[T](
     fixture_ids: Sequence[str], run_row: Callable[[str], T], *, workers: int | None = None
 ) -> dict[str, T]:
-    """``{fixture_id: run_row(fixture_id)}`` in the order of ``fixture_ids``.
+    """``{fixture_id: run_row(fixture_id)}`` in the order of ``fixture_ids``; each id runs once.
 
     The first row runs alone: on a new machine it builds the card database the workers copy.
     """
     limit = worker_count() if workers is None else workers
-    if limit <= 1 or len(fixture_ids) <= 2:
-        return {fixture_id: run_row(fixture_id) for fixture_id in fixture_ids}
-    first, rest = fixture_ids[0], fixture_ids[1:]
+    rows = tuple(dict.fromkeys(fixture_ids))
+    if limit <= 1 or len(rows) <= 2:
+        return {fixture_id: run_row(fixture_id) for fixture_id in rows}
+    first, rest = rows[0], rows[1:]
     results = {first: run_row(first)}
-    slots = count(1)
-    with ThreadPoolExecutor(
-        max_workers=min(limit, len(rest)),
-        thread_name_prefix="qualification-row",
-        initializer=lambda: _prepare_slot(next(slots)),
-    ) as pool:
-        futures = {fixture_id: pool.submit(run_row, fixture_id) for fixture_id in rest}
-        try:
-            for fixture_id, future in futures.items():
-                results[fixture_id] = future.result()
-        except BaseException:
-            pool.shutdown(wait=False, cancel_futures=True)
-            raise
+    slots: list[str] = []
+    try:
+        for number in range(1, min(limit, len(rest)) + 1):
+            slots.append(_create_slot(number))
+        free = iter(slots)
+        with ThreadPoolExecutor(
+            max_workers=len(slots),
+            thread_name_prefix="qualification-row",
+            initializer=lambda: bridge_launcher.RUNTIME_SLOT.set(next(free)),
+        ) as pool:
+            futures = {fixture_id: pool.submit(run_row, fixture_id) for fixture_id in rest}
+            try:
+                for fixture_id, future in futures.items():
+                    results[fixture_id] = future.result()
+            except BaseException:
+                pool.shutdown(wait=False, cancel_futures=True)
+                raise
+    finally:
+        for slot in slots:
+            shutil.rmtree(bridge_launcher.candidate_runtime_cwd("xmage", slot), ignore_errors=True)
     return results

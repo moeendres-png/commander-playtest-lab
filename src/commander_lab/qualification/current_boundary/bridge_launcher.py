@@ -100,15 +100,17 @@ def canonical_xmage_engine_pin() -> str:
 
 
 # Set in a worker of ``row_pool``: its engine processes run in a directory of their own.
-RUNTIME_SLOT: ContextVar[int | None] = ContextVar("qualification_runtime_slot", default=None)
+RUNTIME_SLOT: ContextVar[str | None] = ContextVar("qualification_runtime_slot", default=None)
 
 
-def candidate_runtime_cwd(candidate: CandidateId) -> Path:
-    """Return a dedicated mutable runtime directory outside candidate worktrees."""
+def candidate_runtime_cwd(candidate: CandidateId, slot: str | None = None) -> Path:
+    """Return a dedicated mutable runtime directory outside candidate worktrees.
+
+    ``slot`` names a worker's own directory; without it the current thread's slot applies."""
     resolved = resolve_engine_working_directory(None)
     if resolved is None:
         raise BridgeLaunchError("engine runtime directory resolution returned no path")
-    slot = RUNTIME_SLOT.get()
+    slot = slot or RUNTIME_SLOT.get()
     name = candidate if slot is None else f"{candidate}-{slot}"
     target = Path(resolved) / "current-boundary" / name
     try:
