@@ -437,7 +437,7 @@ class _PriorityDecisions(_CombatDecisions):
 
     @staticmethod
     def _worth_doing_now(
-        option: dict[str, Any], state: dict[str, Any], own_stack: frozenset[str]
+        option: dict[str, object], state: dict[str, object], own_stack: frozenset[str]
     ) -> bool:
         if priority_view_fields(option, state, own_stack_names=own_stack)[1] is not None:
             return False
