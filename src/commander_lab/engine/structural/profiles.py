@@ -1205,13 +1205,14 @@ class StructuralProfileCatalog:
         return tuple(sorted(combined.values(), key=lambda profile: profile.oracle_name.casefold()))
 
     def save(self, path: str | Path, *, data_as_of: str, source_hash: str) -> None:
+        profiles = self.profiles
         payload = {
             "schema_version": "0.4.0",
             "estimate_type": "structural_model_estimates",
             "data_as_of": data_as_of,
             "source_hash": source_hash,
-            "profile_count": len(self._profiles),
-            "profiles": [profile.model_dump(mode="json") for profile in self.profiles],
+            "profile_count": len(profiles),
+            "profiles": [profile.model_dump(mode="json") for profile in profiles],
         }
         Path(path).write_text(
             json.dumps(payload, indent=2, ensure_ascii=False),

@@ -239,3 +239,31 @@ def test_large_facts_index_is_cached_and_small_files_are_never_stale(tmp_path: P
     bad_schema.write_text(json.dumps({"schema_version": "wrong", "cards": {}}), encoding="utf-8")
     with pytest.raises(ValueError, match="unsupported card facts schema"):
         check_deck(probe_deck, facts_path=bad_schema)
+
+    invalid_json = tmp_path / "invalid.json"
+    invalid_json.write_text("{not valid json", encoding="utf-8")
+    with pytest.raises(json.JSONDecodeError):
+        check_deck(probe_deck, facts_path=invalid_json)
+
+    # Exact 262_144-byte boundary caches and symlink retarget invalidates immediately.
+    _cached_facts_index.cache_clear()
+    large_a = tmp_path / "large_a.json"
+    large_b = tmp_path / "large_b.json"
+    for path, raw in ((large_a, raw_a), (large_b, raw_b)):
+        pad_len = 262_144 - len(raw.encode("utf-8"))
+        assert pad_len > 0
+        path.write_text(raw + (" " * pad_len), encoding="utf-8")
+        assert path.stat().st_size == 262_144
+    link = tmp_path / "facts_link.json"
+    link.symlink_to(large_a)
+    assert check_deck(probe_deck, facts_path=link).cards[0].status is CardReadinessStatus.OK
+    misses_after_a = _cached_facts_index.cache_info().misses
+    assert misses_after_a == 1
+    assert check_deck(probe_deck, facts_path=link).cards[0].status is CardReadinessStatus.OK
+    assert _cached_facts_index.cache_info().hits == 1
+    link.unlink()
+    link.symlink_to(large_b)
+    assert (
+        check_deck(probe_deck, facts_path=link).cards[0].status is CardReadinessStatus.NO_CARD_FACTS
+    )
+    assert _cached_facts_index.cache_info().misses == 2

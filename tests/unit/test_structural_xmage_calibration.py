@@ -259,7 +259,7 @@ def test_engine_lookup_key_ascii_fast_path_matches_nfkd_reference() -> None:
         assert engine_lookup_key(sample) == ref(sample), repr(sample)
 
 
-def test_structural_profile_catalog_lazy_precedence_and_materialization() -> None:
+def test_structural_profile_catalog_lazy_precedence_and_materialization(tmp_path: Path) -> None:
     def prof(name: str, mv: float) -> StructuralCardProfile:
         return StructuralCardProfile(oracle_name=name, mana_value=mv, roles=frozenset())
 
@@ -304,6 +304,13 @@ def test_structural_profile_catalog_lazy_precedence_and_materialization() -> Non
         ]
     )
     assert catalog.profiles == eager.profiles
+
+    import json
+
+    saved = tmp_path / "saved_profiles.json"
+    catalog.save(saved, data_as_of="2026-12-23", source_hash="abc")
+    payload = json.loads(saved.read_text(encoding="utf-8"))
+    assert payload["profile_count"] == len(payload["profiles"]) == len(eager.profiles)
 
 
 def test_card_facts_catalog_lazy_profile_cache_matches_fact_profiles() -> None:

@@ -116,12 +116,11 @@ def _cached_facts_index(
 
 
 def _facts_index_for(facts_path: Path) -> _FactsIndex:
-    stat = facts_path.stat()
+    resolved = facts_path.resolve()
+    stat = resolved.stat()
     if stat.st_size < _LARGE_FACTS_CACHE_MIN_BYTES:
-        return _parse_facts_index(facts_path)
-    return _cached_facts_index(
-        facts_path.resolve(), stat.st_dev, stat.st_ino, stat.st_mtime_ns, stat.st_size
-    )
+        return _parse_facts_index(resolved)
+    return _cached_facts_index(resolved, stat.st_dev, stat.st_ino, stat.st_mtime_ns, stat.st_size)
 
 
 class _CardData:
