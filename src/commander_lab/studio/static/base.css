@@ -185,7 +185,8 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 #modal{position:fixed;inset:0;background:var(--scrim);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;z-index:30}
 #modal[hidden],#preview[hidden],#toast[hidden]{display:none}
 #modal-box{background:var(--panel);border:1px solid var(--line-strong);border-radius:var(--radius-3);max-width:1060px;width:94vw;max-height:92vh;overflow:auto;padding:var(--sp-4);display:grid;grid-template-columns:300px minmax(0,1fr);gap:var(--sp-5);box-shadow:var(--shadow-3);animation:rise var(--dur-slow) var(--ease)}
-#toast{position:fixed;bottom:var(--sp-4);left:50%;transform:translateX(-50%);background:var(--panel3);border:1px solid var(--line-strong);border-left:4px solid var(--accent);padding:var(--sp-2) var(--sp-4);border-radius:var(--radius-2);z-index:60;max-width:min(640px,92vw);box-shadow:var(--shadow-2);animation:rise var(--dur) var(--ease)}
+/* text only: a message must never take the click of a button it happens to cover */
+#toast{pointer-events:none;position:fixed;bottom:var(--sp-4);left:50%;transform:translateX(-50%);background:var(--panel3);border:1px solid var(--line-strong);border-left:4px solid var(--accent);padding:var(--sp-2) var(--sp-4);border-radius:var(--radius-2);z-index:60;max-width:min(640px,92vw);box-shadow:var(--shadow-2);animation:rise var(--dur) var(--ease)}
 #toast.error{border-left-color:var(--bad)}
 @keyframes rise{from{opacity:0;transform:translateY(6px)}}
 #toast{animation-name:toast-in}
