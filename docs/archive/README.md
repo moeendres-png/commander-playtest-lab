@@ -12,16 +12,18 @@ policy is `AGENTS.md`, `../PROJECT_MISSION.md`, `../CURRENT_EXECUTION_AUTHORITY.
   `rogshai-campaigns/`, `audits-and-hygiene/`, `handoffs-and-reviews/`, `prefreeze-campaigns/`,
   `artifacts-history/`):
   what it was, why it went, and the last commit at which the described code existed.
-- `superseded/`, `optimizer-freeze/` and `J_P3_PROVIDER_DECISION.md`: former Studio scope and
-  plans, frozen evaluation records and an early provider decision. Records of Owner decisions
-  and frozen results are kept in the tree.
+- Records of Owner decisions and frozen results: `superseded/` (former Studio scope and plans),
+  `optimizer-freeze/` with `J_P5_HOLDOUT_CONSUMPTION_RECORD.md`, `J_P3_PROVIDER_DECISION.md`,
+  `coordinator_adjudication_20260930/`, `PROJECT_UPDATE_ROGSHAI_SOLE_ACTIVE_2026-08-11.md` and
+  two authority records under `opencode-foundry/` and `audits-and-hygiene/`.
 - Single documents that a data record or a current document still names.
 
-The other 535 files (dated workstream packets, audits, handoffs, phase reports, generated
+The other 528 files (dated workstream packets, audits, handoffs, phase reports, generated
 outputs) were removed on 2026-12-23. Git history is the archive; the last commit that holds them:
-`git show a2b9b345819c461f099e9870997cd1cb42857b5d:docs/archive/<path>` (tree
-`ec0fdbfe213dfd89f30d93940661b6e3353b8144`). That commit is an ancestor of the protected `main`, which keeps the
-content retrievable (`../RETENTION_AND_LIFECYCLE_POLICY.md` §6).
+`git show a2b9b345819c461f099e9870997cd1cb42857b5d:docs/archive/<path>` (commit tree
+`a9304705ead30e4a2d5a07c116d2490e6b35f8c9`, tree of `docs/archive/`
+`ec0fdbfe213dfd89f30d93940661b6e3353b8144`). That commit is an ancestor of the protected `main`,
+which keeps the content retrievable (`../RETENTION_AND_LIFECYCLE_POLICY.md` §6).
 
 ## What is not here
 
