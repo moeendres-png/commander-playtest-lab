@@ -30,6 +30,7 @@ from __future__ import annotations
 import argparse
 import gzip
 import json
+import math
 import os
 import random
 import subprocess
@@ -371,8 +372,20 @@ def pair_points(games: Sequence[Mapping[str, Any]]) -> tuple[dict[int, float], l
     return points, sorted(dropped)
 
 
+def _sign_test(by_pair: Mapping[float, int]) -> float:
+    """Exact two-sided p value of the pairs one side won, ties left out."""
+    won = sum(count for value, count in by_pair.items() if value > 1)
+    lost = sum(count for value, count in by_pair.items() if value < 1)
+    decided = won + lost
+    tail = sum(math.comb(decided, k) for k in range(max(won, lost), decided + 1))
+    return min(1.0, 2 * tail / 2**decided)
+
+
 def summary(reports: Sequence[Mapping[str, Any]], *, resamples: int = 10_000) -> dict[str, Any]:
-    """Share of the new pilot with a 95 % bootstrap interval over the seed pairs."""
+    """Share of the new pilot with a 95 % bootstrap interval over the seed pairs.
+
+    A side is only called stronger when an exact sign test on the decided pairs agrees.
+    """
     games = [game for report in reports for game in report["games"]]
     points, dropped = pair_points(games)
     values = list(points.values())
@@ -398,6 +411,10 @@ def summary(reports: Sequence[Mapping[str, Any]], *, resamples: int = 10_000) ->
     )
     low, high = shares[int(0.025 * resamples)], shares[int(0.975 * resamples) - 1]
     result["interval_95"] = [round(low, 4), round(high, 4)]
+    # With few decided pairs the bootstrap is too sure of itself: 4 won and 0 lost would pass.
+    result["sign_test_p"] = round(_sign_test(by_pair), 4)
+    if result["sign_test_p"] >= 0.05:
+        return result
     if low > 0.5:
         result["verdict"] = "NEW_STRONGER"
     elif high < 0.5:

@@ -65,6 +65,16 @@ def test_the_share_counts_the_seats_of_the_new_pilot(
     assert (result["new_share"], result["verdict"]) == (share, verdict)
 
 
+@pytest.mark.parametrize(("won", "verdict"), [(4, "UNDECIDED"), (6, "NEW_STRONGER")])
+def test_a_handful_of_won_pairs_is_no_proof(won: int, verdict: str) -> None:
+    # The bootstrap interval of 4 won, 0 lost and 36 equal pairs already lies above one half.
+    games = [row for seed in range(won) for row in _pair(seed, [1], [2])]
+    games += [row for seed in range(won, 40) for row in _pair(seed, [1], [1])]
+    result = duel.summary([{"games": games}])
+    assert result["interval_95"][0] > 0.5
+    assert result["verdict"] == verdict
+
+
 def test_a_draw_is_half_and_an_unfinished_game_drops_its_pair() -> None:
     games = _pair(1, [], []) + _pair(2, [1, 2], [2])
     broken = _pair(3, [1], [1])

@@ -192,3 +192,93 @@ def test_the_policy_passes_instead_of_a_withheld_ability() -> None:
     state = _state("precombat_main", board=board)
     answer = _policy().decide(_request("priority", options, state))
     assert answer["selected_option_ids"] == [_PASS["option_id"]]
+
+
+def _walker(text: str) -> dict[str, Any]:
+    return {**_ability(""), "label": f"Test Walker — {text}"}
+
+
+def test_a_loyalty_ability_is_left_to_the_loyalty_rules() -> None:
+    boost = _walker("-4: Creatures you control get +3/+3 and gain trample until end of turn.")
+    assert ability_withhold_reason(boost, _state("precombat_main")) is None
+
+
+@pytest.mark.parametrize(
+    ("step", "own_turn", "withheld"),
+    [
+        ("precombat_main", True, False),
+        ("postcombat_main", True, True),
+        ("declare_blockers", True, True),
+        ("precombat_main", False, True),
+    ],
+)
+def test_a_sorcery_speed_bonus_is_bought_before_the_own_attack(
+    step: str, own_turn: bool, withheld: bool
+) -> None:
+    gate = _ability(
+        "{2}, {T}: Target creature gets +2/+2 until end of turn. Activate only as a sorcery."
+    )
+    state = _state(step, own_turn=own_turn)
+    assert (ability_withhold_reason(gate, state) is not None) is withheld
+
+
+FETCH = (
+    "{T}, Pay 1 life, Sacrifice {this}: Search your library for a Mountain or Plains card, "
+    "put it onto the battlefield, then shuffle."
+)
+BLAST = "Pay 50 life: {this} deals 50 damage to any target."
+
+
+@pytest.mark.parametrize(("life", "withheld"), [(11, False), (5, False), (2, False), (1, True)])
+def test_a_fetch_land_works_at_low_life(life: int, withheld: bool) -> None:
+    state = _state("precombat_main", life=life)
+    assert (ability_withhold_reason(_ability(FETCH), state) is not None) is withheld
+
+
+def test_life_is_paid_for_a_kill_and_for_an_answer_but_never_all_of_it() -> None:
+    assert ability_withhold_reason(_ability(BLAST), _state("precombat_main", life=55)) is None
+    assert ability_withhold_reason(_ability(BLAST), _state("precombat_main", life=50))
+    healthy = _state("precombat_main", life=55, opponent_life=51)
+    assert ability_withhold_reason(_ability(BLAST), healthy) == "pays_life_it_needs"
+    answer = _state("precombat_main", own_turn=False, life=6, stack=("op-1",))
+    assert ability_withhold_reason(_ability(SHIELD), answer) is None
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Power-up &mdash; {4}{U}: Put a +1/+1 counter on {this}. Draw two cards. <i>(Activate each "
+        "power-up ability only once. Reduce the cost by its mana cost if it entered this turn.)</i>",
+        "{T}: Draw a card. Activate only if an artifact entered the battlefield under your control "
+        "this turn.",
+        "Crew 3 <i>(Tap any number of creatures you control with total power 3 or more: This "
+        "Vehicle becomes an artifact creature until end of turn.)</i>",
+        "{2}, {T}: You may cast spells this turn as though they had flash.",
+    ],
+)
+def test_reminder_text_and_checked_restrictions_do_not_withhold(text: str) -> None:
+    for own_turn in (True, False):
+        state = _state("begin_combat", own_turn=own_turn)
+        assert ability_withhold_reason(_ability(text), state) is None
+
+
+def test_untaps_for_new_creatures_wait_for_one() -> None:
+    haste = _ability("{1}: Each creature that entered this turn gains haste until end of turn.")
+    fresh = _state("precombat_main", board=[_creature("source", summoning_sick=True)])
+    assert ability_withhold_reason(haste, fresh) is None
+    assert ability_withhold_reason(haste, _state("precombat_main")) == "nothing_entered_this_turn"
+
+
+def test_a_payoff_for_combat_damage_waits_for_the_damage() -> None:
+    drain = _ability("{B}: Each player who was dealt combat damage this turn loses 1 life.")
+    waiting = ability_withhold_reason(drain, _state("precombat_main"))
+    assert waiting == "no_combat_damage_yet"
+    assert ability_withhold_reason(drain, _state("postcombat_main")) is None
+
+
+def test_evasion_is_bought_before_attackers_are_declared() -> None:
+    wings = _ability("{1}: Target creature gains flying until end of turn.")
+    assert ability_withhold_reason(wings, _state("begin_combat")) is None
+    for state in (_state("declare_blockers"), _state("precombat_main", own_turn=False)):
+        reason = ability_withhold_reason(wings, state)
+        assert reason == "attack_bonus_outside_the_own_attack"

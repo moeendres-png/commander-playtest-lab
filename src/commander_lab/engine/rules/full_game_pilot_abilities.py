@@ -27,8 +27,13 @@ from .full_game_pilot_views import (
     permanent_owner,
     players,
 )
+from .full_game_pilot_walkers import parse_loyalty_label
 
 _TAG = re.compile(r"<[^>]+>")
+_REMINDER = re.compile(r"\([^()]*\)")
+# The engine has already checked these clauses when it offers the ability.
+_RESTRICTION = re.compile(r"\bactivate (?:this ability )?only [^.]*(?:\.|$)")
+_MAIN_PHASE_ONLY = re.compile(r"\bactivate [^.]*(?:as a sorcery|before attackers)")
 _THIS_TURN = re.compile(r"until end of turn|this turn")
 _BOOST = re.compile(
     r"\bgets? \+|\bgains? (?:your choice of )?(?:first strike|double strike|deathtouch|lifelink|"
@@ -47,12 +52,19 @@ _LASTS = re.compile(
 )
 _ANIMATES = re.compile(r"\bbecomes? (?:a|an) [^.]*\bcreature\b")
 _CAST_PERMISSION = re.compile(r"you may (?:cast|play) [^.]*this turn")
+_FLASH = re.compile(r"as though (?:it|they) had flash")
 _ENTERED = re.compile(r"\bentered (?:the battlefield )?(?:under your control )?this turn")
 _COMBAT_DAMAGE_DONE = re.compile(r"was dealt combat damage[^.]*this turn")
 _LAND_RETURN = re.compile(r"return (?:a|an|two) (?:untapped |basic )?lands? you control")
 _SACRIFICE = re.compile(r"\bsacrifice (?:a|an|another|two|x|one or more) ([a-z ]*)")
 _PAY_LIFE = re.compile(r"\bpay (\d+) life")
 _ONLY_LIFE = re.compile(r"^(?:you )?gain \d+ life\.?$")
+_LAND_SEARCH = re.compile(
+    r"\bsearch your library for [^.]*\b(?:land|plains|island|swamp|mountain|forest)\b"
+)
+_DAMAGE = re.compile(
+    r"\bdeals? (\d+) damage to (?:any target|target (?:player|opponent)|each opponent)"
+)
 _DEATH_PAYOFF = re.compile(r"whenever [^.]*\b(?:dies|die|you sacrifice)\b")
 _MANA_ONLY = re.compile(r"(?:\{[^}]+\}|[ ,])+")
 
@@ -61,8 +73,12 @@ _LIFE_FLOOR = 10
 
 
 def split_ability(label: str) -> tuple[str, str] | None:
-    """(cost, effect) of an activated ability's label in lower case, ``None`` for a keyword."""
+    """(cost, effect) of an activated ability's label in lower case, ``None`` for a keyword.
+
+    Reminder text is left out: "Crew 3 (Tap …: this Vehicle becomes …)" is a keyword.
+    """
     text = html.unescape(_TAG.sub("", label.split(" — ", 1)[-1])).casefold()
+    text = _REMINDER.sub("", text)
     cost, colon, effect = text.partition(": ")
     if not colon:
         return None
@@ -98,6 +114,11 @@ def _bonus_reason(
     step = str(state.get("step") or "").casefold()
     own_turn = str(state.get("active_player_id")) == str(state.get("actor_id"))
     free_of_loss = _MANA_ONLY.fullmatch(cost) is not None
+    if _MAIN_PHASE_ONLY.search(effect):
+        # It cannot wait for blocks, so the main phase before the own attack is its moment.
+        if not own_turn or step not in {"precombat_main", "begin_combat"}:
+            return "attack_bonus_outside_the_own_attack"
+        return "sacrifice_for_a_bonus" if "sacrifice" in cost else None
     if _PROTECTS.search(effect):
         if answers:
             return None
@@ -134,6 +155,30 @@ def _pump_can_finish(
     )
 
 
+def _keeps_enough_life(
+    paid: int,
+    life: int,
+    effect: str,
+    state: Mapping[str, object],
+    actor: Mapping[str, object],
+    *,
+    answers: bool,
+) -> bool:
+    left = life - paid
+    if left >= _LIFE_FLOOR:
+        return True
+    if left < 1:
+        return False
+    if _LAND_SEARCH.search(effect) or (answers and _PROTECTS.search(effect)):
+        return True
+    damage = _DAMAGE.search(effect)
+    return damage is not None and any(
+        isinstance(other := player.get("life"), int) and other <= int(damage.group(1))
+        for player in players(state)
+        if player.get("player_id") != actor.get("player_id") and _alive(player)
+    )
+
+
 def _has_death_payoff(battlefield: Sequence[Mapping[str, object]]) -> bool:
     for item in battlefield:
         facts = card_facts(str(item.get("name") or ""))
@@ -149,12 +194,16 @@ def ability_withhold_reason(
     own_stack_names: frozenset[str] = frozenset(),
 ) -> str | None:
     """Why a player would not activate this now, or ``None`` when nothing speaks against it."""
-    parts = split_ability(str(option.get("label") or ""))
+    label = str(option.get("label") or "")
+    if parse_loyalty_label(label) is not None:
+        return None  # loyalty_option_value judges these; they are never offered during combat
+    parts = split_ability(label)
     actor_id = str(state.get("actor_id") or "")
     actor = next((p for p in players(state) if str(p.get("player_id")) == actor_id), None)
     if parts is None or actor is None:
         return None
     cost, effect = parts
+    result = _RESTRICTION.sub("", effect)
     meta_raw = option.get("metadata")
     meta: Mapping[str, object] = meta_raw if isinstance(meta_raw, dict) else {}
     found = permanent_owner(str(meta.get("source_object_id") or ""), state)
@@ -172,25 +221,29 @@ def ability_withhold_reason(
             return "returns_a_land_it_cannot_replay"
     paid = _PAY_LIFE.search(cost)
     life = actor.get("life")
-    if paid is not None and isinstance(life, int) and life - int(paid.group(1)) < _LIFE_FLOOR:
+    if (
+        paid is not None
+        and isinstance(life, int)
+        and not _keeps_enough_life(int(paid.group(1)), life, effect, state, actor, answers=answers)
+    ):
         return "pays_life_it_needs"
     sacrificed = _SACRIFICE.search(cost)
     if (
         sacrificed is not None
         and "creature" in sacrificed.group(1)
-        and _ONLY_LIFE.match(effect)
+        and _ONLY_LIFE.match(result.strip())
         and not answers
         and not _has_death_payoff(battlefield)
     ):
         return "sacrifices_a_creature_for_life"
-    if _CAST_PERMISSION.search(effect) and not own_main:
+    if _CAST_PERMISSION.search(result) and not _FLASH.search(result) and not own_main:
         return "cast_permission_outside_the_own_main_phase"
-    if _ENTERED.search(effect) and not (
+    if _ENTERED.search(result) and not (
         own_main
         and any(is_creature_entry(i) and i.get("summoning_sick") is True for i in battlefield)
     ):
         return "nothing_entered_this_turn"
-    if _COMBAT_DAMAGE_DONE.search(effect) and step in {
+    if _COMBAT_DAMAGE_DONE.search(result) and step in {
         "upkeep",
         "draw",
         "precombat_main",
@@ -199,9 +252,9 @@ def ability_withhold_reason(
         "declare_blockers",
     }:
         return "no_combat_damage_yet"
-    if not _THIS_TURN.search(effect):
+    if not _THIS_TURN.search(result):
         return None
-    if _ANIMATES.search(effect):
+    if _ANIMATES.search(result):
         own_window = str(state.get("active_player_id")) == actor_id and step in {
             "precombat_main",
             "begin_combat",
@@ -210,7 +263,7 @@ def ability_withhold_reason(
             source.get("tapped") is not True and source.get("summoning_sick") is not True
         )
         return None if own_window and ready else "animates_outside_the_own_attack"
-    if _BOOST.search(effect) and not _LASTS.search(effect):
+    if _BOOST.search(result) and not _LASTS.search(result):
         if "sacrifice" in cost and _has_death_payoff(battlefield):
             return None
         return _bonus_reason(cost, effect, source, state, actor, answers=answers)
