@@ -70,7 +70,7 @@
   "draw": 16,
   "selection": 3,
   "removal": 6,
-  "counter": 4,
+  "counter": 3,
   "protection": 7,
   "wipe": 2,
   "recursion": 0,
@@ -153,7 +153,7 @@
   "political_visibility": 0.0,
   "rebuild_capacity": 0.1,
   "handgesetzt": true,
-  "basis": "MODELED (handgesetzt): Chulane ist die Engine des Decks — ohne ihn sind die Bounce-Kreaturen Kartennachteil. commander_value/engine_development/card_advantage hoch; Interaktion ist duenn (4 Counter-Rollen, Schutz ueber Veil of Summer / Tyvar's Stand / Silence), daher nur +0.1 Reserve."
+  "basis": "MODELED (handgesetzt): Chulane ist die Engine des Decks — ohne ihn sind die Bounce-Kreaturen Kartennachteil. commander_value/engine_development/card_advantage hoch; Interaktion ist duenn (3 Counter-Rollen, Schutz ueber Veil of Summer / Tyvar's Stand / Silence), daher nur +0.1 Reserve."
  },
  "eroeffnung": {
   "wertvolle_fruehe_karten_rollen": [

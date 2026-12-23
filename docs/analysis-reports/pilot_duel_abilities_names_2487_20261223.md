@@ -10,11 +10,12 @@ Stand 2026-12-23. Alle Zahlen sind `SIMULATED_RESULT`, keine Qualifikation. Pin
 | D: Fähigkeiten nur, wo sie sich lohnen | `hash:confirm-d:120` | 120 | 19 / 6 / 95 | 55,4 % [51,7; 59,2] | 0,0146 |
 | D, größerer Umfang | `hash:confirm-d:200` | 199 von 200 | 27 / 9 / 163 | 54,5 % [51,5; 57,3] | 0,0039 |
 | F: Kartennamen ohne Akzent | `hash:names-f:12` | 12 | 2 / 0 / 10 | 58,3 % [50,0; 70,8] | 0,5000 |
-| Paket D und F auf `main` `4be50738b` | `hash:final-df:120` | läuft | läuft | läuft | läuft |
+| Paket D und F, Schlussmessung auf `main` | `hash:final-df:120` | `NOT_RUN` | | | |
 
-**Wie sicher:** D ist belegt, der Effekt ist klein: rund vier bis fünf Prozentpunkte mehr Siege für
-die Hälfte der Sitze, die neu spielt. F ist mit 12 Paaren nur eine Richtung, das Intervall berührt
-50 %. F bleibt, weil es ein Fehler war: 90 Karten waren dem Piloten unbekannt.
+**Wie sicher:** D ist für den gemessenen Stand `a1179a0ea` belegt, der Effekt ist klein: rund vier
+bis fünf Prozentpunkte mehr Siege für die Hälfte der Sitze, die neu spielt. F ist mit 12 Paaren nur
+eine Richtung, das Intervall berührt 50 %. F bleibt, weil es ein Fehler war: 90 Karten waren dem
+Piloten unbekannt.
 
 ## Gemessen wie
 
@@ -27,8 +28,7 @@ eigene Prozesse aus ihrem Stand, die Engine ist dieselbe.
 - F: in einer anderen Sitzung gemessen (alt `bdc05589`, neu `d3c7d766`, JAR-SHA-256 beginnt mit
   `8ee6fc9f`), an Tischen mit betroffenen Karten. Die Bedingung war nur: kein neuer Abbruch, Intervall
   nicht ganz unter 50 %.
-- Schlussmessung: alt `4be50738b`, neu `84c330ec2`, JAR-SHA-256
-  `a64fa28a3c1b7cc3a37df6901bf539cf5937b560697d22b383b4cec4683da479`.
+- Schlussmessung: nicht gespielt. PR #2528 wurde vorher gemergt.
 
 ## Was D ändert
 
@@ -40,8 +40,13 @@ nie nach Kartennamen. Was erlaubt ist, sagt weiter allein die Engine.
 
 ## Einschränkungen
 
+- **Der gemergte Stand ist nicht der gemessene.** Nach der Messung von D kamen rund 90 Zeilen dazu
+  (`d55adff51`, `ec75aeb07`: Erinnerungstext, Loyalität, Hexerei-Zeitpunkt, Fetchländer, Lebensgrenze).
+  Ihr Einzeleffekt ist `UNKNOWN`. Die Restfehler daraus behebt
+  `pilot_leftovers_silence_2487_20261223.md`.
 - **Umfang von D nachträglich erhöht.** Geplant waren 120 Paare. Als die 200 festgelegt wurden, waren
-  108 Paare bekannt. Beide Umfänge stehen oben, beide liegen über 50 %.
+  108 Paare bekannt. Beide Umfänge stehen oben. Die 120 sind die ersten 120 der 200, also keine zweite
+  Bestätigung.
 - **Ein Abbruch bei D** (Seed 457259904, Partie 0). Die Engine kam 75 s lang nicht aus
   `ManaOptions.removeFullyIncludedVariations` heraus, der Fehler aus #2485. Alt gegen Alt läuft auf
   demselben Seed durch, weil die Partie anders verläuft. Als verloren gezählt ergibt sich

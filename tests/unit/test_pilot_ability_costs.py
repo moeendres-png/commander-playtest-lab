@@ -307,3 +307,109 @@ def test_life_for_a_creature_stays_a_bad_trade_with_a_restriction_behind_it() ->
     altar = _ability("{T}, Sacrifice a creature: You gain 1 life. Activate only once each turn.")
     reason = ability_withhold_reason(altar, _state("precombat_main"))
     assert reason == "sacrifices_a_creature_for_life"
+
+
+SHRINKS = [
+    "{B}, Sacrifice X Squirrels: Target creature gets +X/-X until end of turn.",
+    "{R}{R}: Target creature gets +1/-1 until end of turn.",
+]
+
+
+@pytest.mark.parametrize("text", SHRINKS)
+def test_a_removal_with_a_power_bonus_needs_an_opposing_creature(text: str) -> None:
+    for step in ("precombat_main", "end_turn"):
+        state = _state(step)
+        reason = ability_withhold_reason(_ability(text), state)
+        assert reason == "no_opposing_creature_to_shrink"
+        state["players"][1]["battlefield"] = [_creature("theirs")]
+        assert ability_withhold_reason(_ability(text), state) is None
+
+
+def test_the_own_creature_with_less_toughness_is_still_a_combat_bonus() -> None:
+    fire = _ability("{R}: {this} gets +1/-1 until end of turn.")
+    assert ability_withhold_reason(fire, _state("precombat_main")) == "combat_bonus_before_blocks"
+
+
+def _permanent(object_id: str, name: str = "Sol Ring", **extra: Any) -> dict[str, Any]:
+    return {"object_id": object_id, "name": name, "tapped": False, "abilities": [], **extra}
+
+
+def test_an_artifact_made_to_be_sacrificed_is_used_and_a_creature_is_not() -> None:
+    wings = _ability("{W}, Sacrifice {this}: Target creature gains flying until end of turn.")
+    spellbomb = _state("precombat_main", board=[_permanent("source"), _creature("a")])
+    assert ability_withhold_reason(wings, spellbomb) is None
+    assert ability_withhold_reason(wings, _state("precombat_main")) == "sacrifice_for_a_bonus"
+
+
+def _withheld_at_blocks(
+    text: str, board: list[dict[str, Any]], opponent_life: int, *, own_turn: bool = True
+) -> bool:
+    state = _state("declare_blockers", board=board, opponent_life=opponent_life, own_turn=own_turn)
+    return ability_withhold_reason(_ability(text), state) is not None
+
+
+def test_a_lethal_pump_counts_the_right_fodder_and_the_printed_bonus() -> None:
+    atog = "Sacrifice an artifact: {this} gets +2/+2 until end of turn."
+    source = _creature("source", 1, tapped=True)
+    board = [source, _permanent("r1"), _permanent("r2"), _creature("a")]
+    assert not _withheld_at_blocks(atog, board, 5)
+    assert _withheld_at_blocks(atog, board, 6)
+
+
+def test_a_lethal_pump_pays_only_what_the_seat_can_pay() -> None:
+    attacker = _creature("source", 1, tapped=True)
+    tap_once = "{T}, Sacrifice a Swamp: Target creature gets +1/+1 until end of turn."
+    swamps = [_permanent(f"s{index}", "Swamp") for index in range(7)]
+    assert not _withheld_at_blocks(tap_once, [attacker, *swamps], 2)
+    assert _withheld_at_blocks(tap_once, [attacker, *swamps], 3)
+    paid = "{1}, Sacrifice an artifact: Target creature you control gets +2/+0 until end of turn."
+    rings = [_permanent(f"r{index}", tapped=True) for index in range(6)]
+    one_land = [attacker, *rings, _permanent("land", "Swamp")]
+    assert not _withheld_at_blocks(paid, one_land, 3)
+    assert _withheld_at_blocks(paid, one_land, 4)
+
+
+def test_a_lethal_pump_needs_an_own_attack() -> None:
+    pump = "Sacrifice an artifact: Target creature gets +2/+2 until end of turn."
+    rings = [_permanent("r1"), _permanent("r2")]
+    assert _withheld_at_blocks(pump, [_creature("source"), *rings], 3)
+    attacking = [_creature("source", tapped=True), *rings]
+    assert not _withheld_at_blocks(pump, attacking, 3)
+    assert _withheld_at_blocks(pump, attacking, 3, own_turn=False)
+
+
+def test_a_bonus_for_the_own_upkeep_needs_another_creature() -> None:
+    augur = _ability(
+        "Sacrifice {this}: Target creature gets +3/+3 and gains trample until end of turn. "
+        "Activate only during your upkeep."
+    )
+    assert ability_withhold_reason(augur, _state("upkeep"))
+    pair = _state("upkeep", board=[_creature("source"), _creature("a")])
+    assert ability_withhold_reason(augur, pair) is None
+
+
+def test_a_lethal_pump_goes_to_another_attacker_than_the_creature_sacrificed() -> None:
+    grafter = "Sacrifice {this}: Target creature gets +2/+2 until end of turn."
+    source = _creature("source", 2, tapped=True)
+    assert _withheld_at_blocks(grafter, [source], 4)
+    assert not _withheld_at_blocks(grafter, [source, _creature("a", 2, tapped=True)], 4)
+
+
+def test_a_lethal_pump_is_payable_at_least_once_and_no_more_than_the_text_allows() -> None:
+    attacker = _creature("source", 3, tapped=True)
+    board = [attacker, _permanent("ring"), _creature("a"), _creature("b")]
+    paid = "{1}, Sacrifice another creature: {this} gets +2/+2 until end of turn."
+    assert not _withheld_at_blocks(paid, board, 5)
+    once = "Sacrifice another creature: {this} gets +2/+2 until end of turn."
+    assert not _withheld_at_blocks(once, board, 7)
+    once += " Activate only once each turn."
+    assert not _withheld_at_blocks(once, board, 5)
+    assert _withheld_at_blocks(once, board, 6)
+
+
+def test_a_token_can_pay_for_a_lethal_pump() -> None:
+    bairn = "Sacrifice a token: {this} gets +2/+2 until end of turn."
+    tokens = [_permanent(f"t{index}", "Spirit Token") for index in range(2)]
+    attacker = _creature("source", 1, tapped=True)
+    assert not _withheld_at_blocks(bairn, [attacker, *tokens], 5)
+    assert _withheld_at_blocks(bairn, [attacker, *tokens], 6)

@@ -38,6 +38,9 @@ Alle Zahlen sind `SIMULATED_RESULT`. Die Messregeln stehen in `AGENTS.md` §4.
 - `BRIDGE_ERROR` in einem Duell ist geschwärzt. Den Klartext trägt `diagnostics` der Ausnahme in
   `engine/rules/full_game.py`; einmal lokal in einer Kopie des Baums ausgeben. `DECISION_ADVANCE_TIMEOUT`
   mit `ManaOptions` im Stapel ist die Mana-Berechnung aus #2485, kein Pilotfehler.
+- Eine Messung kann einen alten Fehler auslösen, den die Änderung nicht enthält: `ENGINE_FAILURE` mit
+  `XMAGE_ACTION_EXECUTION_FAILED` nach einer begonnenen Kostenzahlung ist meist ein Pilot, der zu wenig
+  auswählt. Die Partie mit `--record` nachspielen und die letzten Entscheidungen lesen.
 - `pool.map` schreibt Teile der Reihe nach. Eine langsame erste Partie sieht wie ein Stillstand aus.
 
 ## Hat geholfen
@@ -49,5 +52,8 @@ Alle Zahlen sind `SIMULATED_RESULT`. Die Messregeln stehen in `AGENTS.md` §4.
 
 - **Angreifer, die zusammen töten, greifen zusammen an** (Paket A): 15 Paare, 14 gleich, 1 verloren,
   46,7 % [40; 50], `UNDECIDED`, zurückgenommen (#2487, 2026-12-22).
-- **Erster Versuch mit Vorausschau:** 16 Entscheidungen Horizont, 12 Suchen und 4 Partien reichten
-  weder für eine Wirkung noch für einen Nachweis. Zweiter Anlauf in #2483.
+- **Vorausschau in der Engine** (#2483): 40 Paare, 48,8 % [37,5; 60,0], rund siebenmal so lange je
+  Partie. Der Vorlauf mit 24 Paaren hatte 58,3 % gezeigt. Ein neuer Anlauf braucht zuerst eine bessere
+  Stellungsbewertung. Code: Commit `2dd21d5f5`.
+- **Deckplan aus der Precon-Anleitung:** 78 Paare, 50,0 % [43,6; 56,4]. Er ändert Partien, ohne den
+  Piloten stärker zu machen, und macht Deckvergleiche damit nur unruhiger (#2487).

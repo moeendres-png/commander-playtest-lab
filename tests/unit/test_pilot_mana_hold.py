@@ -319,3 +319,12 @@ def test_the_hold_reading_is_deterministic() -> None:
     first = _policy()._casts_that_break_the_mana_hold([_AIR_ELEMENTAL], state, 1)
     second = _policy()._casts_that_break_the_mana_hold([_AIR_ELEMENTAL], state, 1)
     assert [option["option_id"] for option in first] == [option["option_id"] for option in second]
+
+
+def test_silence_is_not_held_like_a_counterspell() -> None:
+    """Silence stops spells before they are cast; it answers nothing on the stack (#2487)."""
+    state = _board(2, ["Silence"])
+    assert held_instants(state, state["actor_id"]) == ()
+    with_counter = _board(2, ["Silence", "Counterspell"])
+    held = held_instants(with_counter, with_counter["actor_id"])
+    assert [(item.name, item.kind) for item in held] == [("Counterspell", "counter")]

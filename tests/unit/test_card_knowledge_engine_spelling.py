@@ -18,6 +18,7 @@ CATALOG = Path(__file__).resolve().parents[2] / "data/cards/pilot_card_knowledge
         ("Grima, Saruman's Footman", "Gr\u00edma, Saruman's Footman"),
         ("Anduril, Flame of the West", "And\u00faril, Flame of the West"),
         ("Barad-dur", "Barad-d\u00fbr"),
+        ("Ratonhnhaketon", "Ratonhnhak\u00e9\ua789ton"),
     ],
 )
 def test_the_ascii_name_finds_the_accented_card(engine_name: str, printed_name: str) -> None:
@@ -36,12 +37,10 @@ def test_every_accented_card_is_found_by_its_ascii_name() -> None:
     names = json.loads(CATALOG.read_text(encoding="utf-8"))["cards"]
     accented = [name for name in names if not name.isascii()]
     assert accented
-    missing = [
-        name
-        for name in accented
-        if (ascii_name := name.casefold().translate(folding)).isascii()
-        and card_facts(ascii_name) is None
-    ]
+    folding[0xA789] = None  # a letter XMage leaves out
+    ascii_names = [name.casefold().translate(folding) for name in accented]
+    assert all(name.isascii() for name in ascii_names)
+    missing = [name for name in ascii_names if card_facts(name) is None]
     assert missing == []
 
 
