@@ -110,11 +110,15 @@ _COIN_FLIP = re.compile(r"\bflip a coin\b")
 _LOST_FLIP_SACRIFICES = re.compile(r"\blose the flip\b[^.]*\bsacrifice\b")
 _HOST_DIES = re.compile(r"whenever (?:equipped|enchanted) creature dies")
 # Effects that still do something with X = 0; they stay with the general judgment.
-_USEFUL_AT_X_ZERO = re.compile(r"\bx plus\b|\bplus x\b|\bx ?\+ ?\d|\bx or less\b")
+_USEFUL_AT_X_ZERO = re.compile(
+    r"\bx plus\b|\bplus x\b|\bx ?\+ ?\d|\bx or less\b"
+    r"|\bdestroy [^.]*\bmana value x\b"
+)
 _SETS_OWN_BASE_SIZE = re.compile(
     r"\bcreatures you control (?:have|gain) base power and toughness x/x\b"
 )
-_SIZE_COUNTER = re.compile(r"^([+-]\d+)/([+-]\d+)=(\d+)$")
+_SIZE_COUNTER = re.compile(r"^([+-]\d+)/([+-]\d+)$")
+_HELPFUL = re.compile(r"\bgets? \+|\bgains? (?!control)|\b(?:un)?tap (?:\w+ )*?target")
 
 # Life a seat keeps when it pays life for something that does not win the game.
 _LIFE_FLOOR = 10
@@ -171,12 +175,11 @@ def base_size_would_cost_the_board(label: str, x: int, state: Mapping[str, objec
         if not isinstance(power, int) or not isinstance(toughness, int):
             continue
         new_power = new_toughness = x
-        counters = item.get("counters")
-        for counter in counters if isinstance(counters, list) else []:
-            found = _SIZE_COUNTER.match(str(counter))
-            if found:
-                new_power += int(found.group(1)) * int(found.group(3))
-                new_toughness += int(found.group(2)) * int(found.group(3))
+        for counter in dict_entries(item.get("counters")):
+            found, count = _SIZE_COUNTER.match(str(counter.get("type"))), counter.get("count")
+            if found and isinstance(count, int):
+                new_power += int(found.group(1)) * count
+                new_toughness += int(found.group(2)) * count
         damage = item.get("damage")
         if new_toughness <= (damage if isinstance(damage, int) else 0):
             return True
@@ -199,22 +202,29 @@ def _answers_somebody(state: Mapping[str, object], own_stack_names: frozenset[st
 
 
 def _removes(text: str, kinds: str) -> bool:
-    """Whether a rules text can take a permanent of one of these kinds off the battlefield."""
-    what = rf"\b(?:{kinds})s?\b(?! cards?\b)"
-    one = rf"(?:up to \w+ )?(?:another )?target [^.]*?{what}"
+    """Whether a rules text can take a permanent of one of these kinds away or make it useless."""
+    what = rf"\b(?:{kinds})s?\b(?! (?:cards?|spells?)\b)"
     patterns = [
-        rf"\b(?:destroy|exile|gain control of) {one}",
-        rf"\breturn {one}[^.]*\bto\b",
-        rf"\b(?:destroy|exile|return) (?:all|each) [^.]*?{what}",
+        rf"\b(?:destroy|exile|return|put) (?:all|each) [^.]*?{what}",
         rf"\b(?:each|target) (?:player|opponent) sacrifices [^.]*?{what}",
     ]
     if "creature" in kinds:
         patterns += [
-            r"\bdeals? [^.]*\bdamage\b[^.]*(?:any target|target [^.]*creature|each [^.]*creature)",
+            r"\bdeals? [^.]*\bdamage\b[^.]*each [^.]*creature",
             r"\bcreatures? [^.]*\bgets? -",
-            r"\bfights?\b",
         ]
-    return any(re.search(pattern, text) for pattern in patterns)
+    if any(re.search(pattern, text) for pattern in patterns):
+        return True
+    if re.search(rf"^enchant [^.\n]*?{what}", text, re.MULTILINE) and not _HELPFUL.search(text):
+        return True
+    aimed = rf"\btargets?\b[^.]*?{what}(?! you control\b)"
+    if "creature" in kinds:
+        aimed += r"|\bany target\b|\bany number of targets\b"
+    # Everything aimed at such a permanent counts, except what plainly helps it or only taps it.
+    return any(
+        re.search(aimed, sentence) and not _HELPFUL.search(sentence)
+        for sentence in re.split(r"[.\n]", text)
+    )
 
 
 def _threatened(

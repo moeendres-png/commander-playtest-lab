@@ -8,6 +8,10 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
+
+from commander_lab.agents.card_knowledge import card_facts
+from commander_lab.engine.rules.full_game_pilot_abilities import _removes, mana_x_cost
 from tests.unit.test_full_game_pilot_judgment import _card, _policy, _request, _state
 
 _PASS = {
@@ -100,7 +104,7 @@ def test_base_size_x_ability_that_would_kill_a_creature_is_withheld() -> None:
 def test_base_size_x_ability_keeps_counters_on_top_of_x() -> None:
     board = [
         _card("mirror", "Mirror Entity", 1, 1),
-        _card("ooze", "Ooze Token", 5, 5, counters=["+1/+1=4"]),
+        _card("ooze", "Ooze Token", 5, 5, counters=[{"type": "+1/+1", "count": 4}]),
         *[_card(f"soldier-{i}", "Soldier Token", 1, 1) for i in range(3)],
     ]
     use = _ability("mirror", "Mirror Entity", _MIRROR)
@@ -481,3 +485,56 @@ def test_the_best_card_is_put_back_last_when_the_last_one_is_topmost() -> None:
     )
     assert len(set(plain)) == 3
     assert ordered == plain[::-1]
+    theirs = _put_back(
+        cards,
+        "Select a card ORDER to put on the TOP of Alice's library (last one chosen will be "
+        "topmost)",
+    )
+    assert theirs == plain
+
+
+def test_a_creature_that_its_counters_would_kill_keeps_its_size() -> None:
+    board = [
+        _card("mirror", "Mirror Entity", 1, 1),
+        _card("weak", "Bear Token", 2, 2, counters=[{"type": "-1/-1", "count": 9}]),
+        *[_card(f"soldier-{i}", "Soldier Token", 1, 1) for i in range(5)],
+    ]
+    use = _ability("mirror", "Mirror Entity", _MIRROR)
+    assert _priority(_frame(actor_board=board), use) == "pass"
+
+
+def test_destroying_by_mana_value_is_useful_at_zero() -> None:
+    label = "ability — {X}{X}{1}: Destroy target noncreature artifact with mana value X."
+    assert mana_x_cost(label) is None
+
+
+@pytest.mark.parametrize(
+    ("name", "threat"),
+    [
+        ("Swords to Plowshares", True),
+        ("Chaos Warp", True),
+        ("Condemn", True),
+        ("Unexpectedly Absent", True),
+        ("Oblation", True),
+        ("Terminus", True),
+        ("Darksteel Mutation", True),
+        ("Song of the Dryads", True),
+        ("Control Magic", True),
+        ("Hex", True),
+        ("Ashes to Ashes", True),
+        ("Curse of the Swine", True),
+        ("Fireball", True),
+        ("Comet Storm", True),
+        ("Lightning Bolt", True),
+        ("Giant Growth", False),
+        ("Rancor", False),
+        ("Essence Scatter", False),
+        ("Disentomb", False),
+        ("Divination", False),
+    ],
+)
+def test_which_opposing_spells_threaten_a_creature(name: str, threat: bool) -> None:
+    facts = card_facts(name)
+    if facts is None:
+        pytest.skip(f"{name} is not in the card catalog")
+    assert _removes(facts.oracle_text.casefold(), "creature|permanent") is threat
