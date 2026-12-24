@@ -1,0 +1,123 @@
+{
+  "assertion_class": "BEHAVIOUR_OBSERVED",
+  "assertion_kind": "POSITIVE_BEHAVIOUR",
+  "candidate": "xmage",
+  "candidate_commit": "cd395b6494d25d4dd653df589ec917a55a2a260c",
+  "construction_verdict": "EXACT",
+  "execution_mode": "AF07_ACTUAL_CARD_CURRENT_BOUNDARY",
+  "fixture_id": "CARD_13",
+  "obligation_exercised": {
+    "obligation_digest": "b32b85ea9ff2b789c24a53f5de976bf817206825c7d17026e084b68976dfcdec",
+    "requested_state_digest": "daa83d4be8163eb66111dff94f025c89e0895e79c85b821e90c9943b2e1176d7",
+    "required_events": [
+      "alternative_cost_sacrifice",
+      "copy_spell",
+      "choose_new_target"
+    ],
+    "terminal_checks": [
+      "exactly 0 SPELL_CAST event(s) with source_name=Lightning Bolt",
+      "exactly 1 COPIED_STACKOBJECT event(s) with source_name=Lightning Bolt",
+      "exactly 1 DAMAGED_PLAYER event(s) with source_name=Lightning Bolt, target_player=P3, amount=3",
+      "exactly 1 DAMAGED_PLAYER event(s) with source_object=obj:card13-bolt, target_player=P1",
+      "exactly 1 SPELL_CAST event(s) with any fields",
+      "exactly 1 SPELL_CAST event(s) with source_object=obj:card_13-subject"
+    ],
+    "terminal_postconditions": [
+      "The copy exists on stack/resolution path with P3 target.",
+      "Creating the copy did not create a cast event."
+    ]
+  },
+  "observed_assertion": {
+    "engine_artifact": {
+      "kind": "file",
+      "path": "file:/home/runner/.m2/repository/org/mage/mage/1.4.63/mage-1.4.63.jar",
+      "sha256": "1f18e3bf4bf42f7e86ba911fcd9efd525dedf614238914cf41d4dc9167c16fe8",
+      "size": 7447654
+    },
+    "postcondition_proofs": [
+      {
+        "also": [
+          "exactly 1 DAMAGED_PLAYER event(s) with source_name=Lightning Bolt, target_player=P3, amount=3",
+          "exactly 1 DAMAGED_PLAYER event(s) with source_object=obj:card13-bolt, target_player=P1"
+        ],
+        "check": "exactly 1 COPIED_STACKOBJECT event(s) with source_name=Lightning Bolt",
+        "held": true,
+        "kind": "terminal_check",
+        "postcondition": "The copy exists on stack/resolution path with P3 target."
+      },
+      {
+        "also": [
+          "exactly 1 SPELL_CAST event(s) with source_object=obj:card_13-subject",
+          "exactly 1 SPELL_CAST event(s) with any fields"
+        ],
+        "check": "exactly 0 SPELL_CAST event(s) with source_name=Lightning Bolt",
+        "held": true,
+        "kind": "terminal_check",
+        "postcondition": "Creating the copy did not create a cast event."
+      }
+    ],
+    "terminal_facts": {
+      "exactly 0 SPELL_CAST event(s) with source_name=Lightning Bolt": true,
+      "exactly 1 COPIED_STACKOBJECT event(s) with source_name=Lightning Bolt": true,
+      "exactly 1 DAMAGED_PLAYER event(s) with source_name=Lightning Bolt, target_player=P3, amount=3": true,
+      "exactly 1 DAMAGED_PLAYER event(s) with source_object=obj:card13-bolt, target_player=P1": true,
+      "exactly 1 SPELL_CAST event(s) with any fields": true,
+      "exactly 1 SPELL_CAST event(s) with source_object=obj:card_13-subject": true
+    },
+    "token_evidence": {
+      "alternative_cost_sacrifice": {
+        "binding": [
+          "a scripted choice frame selected an engine offer naming 'Cast with alternative cost'",
+          "exactly 1 SACRIFICED_PERMANENT event(s) with target_object=obj:card13-red-creature"
+        ],
+        "parts": [
+          {
+            "binding": "a scripted choice frame selected an engine offer naming 'Cast with alternative cost'",
+            "decision_frames": [
+              4
+            ]
+          },
+          {
+            "binding": "exactly 1 SACRIFICED_PERMANENT event(s) with target_object=obj:card13-red-creature",
+            "events": [
+              10
+            ]
+          }
+        ]
+      },
+      "choose_new_target": {
+        "binding": [
+          "a scripted choose_use frame selected an engine offer naming 'Yes'",
+          "exactly 1 DAMAGED_PLAYER event(s) with source_name=Lightning Bolt, target_player=P3"
+        ],
+        "parts": [
+          {
+            "binding": "a scripted choose_use frame selected an engine offer naming 'Yes'",
+            "decision_frames": [
+              8
+            ]
+          },
+          {
+            "binding": "exactly 1 DAMAGED_PLAYER event(s) with source_name=Lightning Bolt, target_player=P3",
+            "events": [
+              16
+            ]
+          }
+        ]
+      },
+      "copy_spell": {
+        "binding": "exactly 1 COPIED_STACKOBJECT event(s) with source_name=Lightning Bolt",
+        "events": [
+          13
+        ]
+      }
+    },
+    "typed_refusals": []
+  },
+  "outcome": "PASS",
+  "receipt_digest": "6a13da60af527f07ea281fc8948d0b45905dcf0c293f1c4c062b201815bf7608",
+  "runner_digest": "2781901f0ba5008e0a0369b7d3048e794336df23fcb7fe9ded718630415b05aa",
+  "runtime_receipt_digest": "e415816ab816f5d91113491d3e5570af4baafe094f7ec1c8146075bed483a597",
+  "schema_version": "commander-lab.positive-fixture-receipt/1.0.0",
+  "test_identity": "af07-actual-card-campaign#CARD_13"
+}
