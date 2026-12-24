@@ -411,7 +411,7 @@ const localStorage = {
 const window = { localStorage, addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }), location: { search: '', pathname: '/partie.html' }, innerWidth: 1280 };
 
 const TABLE = {
-  engine: { ready: true, pin: 'cd395b6494' },
+  engine: { ready: true, pin: 'd73c1016a0' },
   decks: [
     { name: 'Chulane', branches: [{ revision_id: 'rev@a/main/1', branch: 'main', cards: 100 }] },
     { name: 'Kinnan', branches: [{ revision_id: 'rev@b/main/1', branch: 'main', cards: 100 }] },
