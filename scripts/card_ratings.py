@@ -46,6 +46,7 @@ class Face(TypedDict, total=False):
     power: str
     toughness: str
     loyalty: str
+    defense: str
 
 
 class Card(Face, total=False):
@@ -130,6 +131,9 @@ def text_key(card: Card) -> str:
                 face.get("loyalty"),
             ]
         )
+        # appended only where printed, so the key of every other card stays what it was
+        if "defense" in face:
+            parts[-1].append(face["defense"])
     return json.dumps(parts)
 
 
@@ -144,6 +148,8 @@ def card_block(card: Card) -> str:
             head += f" | {face['power']}/{face['toughness']}"
         if "loyalty" in face:
             head += f" | Loyalität {face['loyalty']}"
+        if "defense" in face:
+            head += f" | Verteidigung {face['defense']}"
         faces.append(head + "\n" + (face.get("oracle_text") or "(kein Text)"))
     return "\n//\n".join(faces)
 
@@ -177,7 +183,8 @@ def make_packets(
         groups[text_key(cards[oracle_id])].append(oracle_id)
     items: list[list[str]] = [sorted(g) for g in groups.values()]
     rnd.shuffle(items)
-    known = [o for o in sorted(controls(deck, folder)) if o in cards]
+    values = controls(deck, folder)
+    known = [o for o in sorted(values) if o in cards]
     out.mkdir(parents=True, exist_ok=False)
     step = JOB_PACKETS * PACKET_SIZE - CONTROLS
     jobs = []
@@ -202,7 +209,11 @@ def make_packets(
             text.append(f"Paket {out / (name + '.md')} ({len(body)} Karten) nach {out / name}.txt")
         (out / f"auftrag_{number:03d}.md").write_text("\n".join(text) + "\n", encoding="utf-8")
     names = {o: cards[o]["name"] for part in jobs for item in part for o in item["cards"]}
-    key = {"deck": deck, "jobs": jobs, "names": names}
+    # the values the hidden controls are judged against, fixed when the packets are made
+    hidden_values = {
+        o: values[o] for part in jobs for item in part if item.get("control") for o in item["cards"]
+    }
+    key = {"deck": deck, "jobs": jobs, "names": names, "controls": hidden_values}
     (out / "schluessel.json").write_text(json.dumps(key, ensure_ascii=False), encoding="utf-8")
     return len(jobs)
 
@@ -227,7 +238,7 @@ def collect(out: Path, folder: Path) -> tuple[str, list[Row], list[float]]:
     deck: str = key["deck"]
     rows: list[Row] = []
     offsets: list[float] = []
-    known = controls(deck, folder)
+    known: dict[str, int] = key.get("controls", {})
     for number, part in enumerate(key["jobs"]):
         misses: list[int] = []
         for first in range(0, len(part), PACKET_SIZE):
@@ -239,7 +250,13 @@ def collect(out: Path, folder: Path) -> tuple[str, list[Row], list[float]]:
             for i, (line, item) in enumerate(zip(lines, asked, strict=True), 1):
                 answer = parse_answer(line, i)
                 if item.get("control"):
-                    misses.append(answer["h"] - known[item["cards"][0]])
+                    control = item["cards"][0]
+                    if control not in known:
+                        raise ValueError(
+                            f"schluessel.json has no control value for {control} (packets of an "
+                            "older version); make the packets again"
+                        )
+                    misses.append(answer["h"] - known[control])
                     continue
                 for oracle_id in item["cards"]:
                     row: Row = {"oracle_id": oracle_id, "name": key["names"][oracle_id], **answer}
