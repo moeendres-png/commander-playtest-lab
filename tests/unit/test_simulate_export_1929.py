@@ -244,6 +244,32 @@ def test_report_carries_the_stored_run(lab: dict[str, object], run: dict[str, ob
     assert policies["pilot_fingerprint"] == table["pilot_fingerprint"]
 
 
+def test_report_gives_the_copied_games_beside_the_completed_pairs(
+    lab: dict[str, object], run: dict[str, object]
+) -> None:
+    """#2523: a copy is named as not played in the JSON, the conditions line and the HTML."""
+    started, raw = run["started"], run["raw"]
+    assert isinstance(started, dict) and isinstance(raw, dict)
+    client = lab["client"]
+    assert isinstance(client, TestClient)
+    live = client.get(f"/api/simulations/paired/{started['series_id']}", headers=HEADERS)
+    assert live.json()["games_derived"] == 0
+    before = _report(lab, str(started["experiment_id"]))
+    assert before["results"]["pairs_derived"] is None  # type: ignore[index]
+    assert "abgeleitet" not in str(before["conditions_line"])
+    path = Path(str(lab["folder"])) / "games" / f"{started['series_id']}.paired.json"
+    stored = json.loads(path.read_text(encoding="utf-8"))
+    stored["result"]["derived_games"] = {"derived_count": 3, "total_variant_games": 8}
+    path.write_text(json.dumps(stored), encoding="utf-8")
+    report = _report(lab, str(started["experiment_id"]))
+    results = report["results"]
+    assert isinstance(results, dict)
+    assert results["pairs_derived"] == 3
+    assert "3 mit abgeleiteter, nicht gespielter Variante" in str(report["conditions_line"])
+    html_text = simulate_export.render_report_html(report)
+    assert "davon 3 mit abgeleiteter, nicht gespielter Variante" in html_text
+
+
 def test_controls_and_completeness_match_the_stored_state(
     lab: dict[str, object], run: dict[str, object]
 ) -> None:
