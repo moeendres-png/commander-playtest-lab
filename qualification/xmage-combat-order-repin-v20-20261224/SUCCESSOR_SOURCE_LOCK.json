@@ -3,7 +3,7 @@
  "workstream": "xmage-combat-order-repin-v20-20261224",
  "classification": "SUCCESSOR_LIVE_PIN_EPOCH",
  "status": "EVIDENCE_BOUND",
- "status_note": "the pin is the merge commit of Mage PR #87 (moeendres-png/mage) and head of the candidate line claude/xmage-mp-candidate-20260929; its tree equals the tree of the reviewed and tested PR head e915e2cfab. GitHub Actions is disabled on the fork, so the native run is LOCAL_OBSERVED only. The Lab bridge suite is bound once the XMage Full Game Conformance run of the repin branch is finished. The current boundary of this pin is not qualified yet, see current_boundary.",
+ "status_note": "The live pin moved and the bridge suite is bound to its Actions run (lab_runtime_qualification.bridge_suite). The native engine run stays LOCAL_OBSERVED because Actions are disabled on the fork. PB-03 on the Lab main merge commit and the seal for this pin are still to come; current_qualification does not move before that.",
  "not_a": [
   "PRODUCTION_PROVIDER_SELECTION",
   "ARCHITECTURE_FREEZE",
@@ -145,7 +145,7 @@
  "local_observed": {
   "status": "LOCAL_OBSERVED (no CI-level credit)",
   "jar": "mage and mage-sets 1.4.63 built and installed from the worktree at the pin's tree; bridge jar with the unchanged bridge sha256 251f5fc5864a457176a3af29477fd678ad45c0b0f6d3c1fdd894489b61f4fe8d, bridge jar of this change (PRUNE_LIMIT) sha256 e3bfc252c93e85feffb5e44eef920c96d2dfe0ad1b93611cb499e874095a1ddb",
-  "bridge_tests": "the engine change is covered by RequiredBlockerOrderTest in the fork (three tests, red on the v19 pin), no bridge test covers it. The bridge change of the same pull request has two new tests in XmageNestedCopySkipDifferentialTest (signetsAndFilterLandsWithManySources, filterLandWithoutItsColorsStaysUnaffordable), and every test of that class compares the answers with and without pruning",
+  "bridge_tests": "the engine change is covered by RequiredBlockerOrderTest in the fork (three tests, red on the v19 pin), no bridge test covers it. The bridge change of the same pull request has two new tests in XmageNestedCopySkipDifferentialTest (signetsAndFilterLandsWithManySources, filterLandWithoutItsColorsStaysUnaffordable), and seven of the eight tests of that class compare the answers with and without pruning; the assist test does not, and no test crosses the real limit of 1000 options",
   "known_limit": "other hash sets of the engine that could decide an order are not searched exhaustively: UNKNOWN. Whether any of the 36 reference games reaches 1000 mana options, and so the changed branch, was not counted: UNKNOWN. Duel seed 1199976989 reaches it; there only completion and repeatability are shown, not equality with the old bridge, which never finished that game",
   "identity_vs_v19": "36 of 36 real-pod games (scripts/benchmark_xmage_full_games.py, seeds 1-36) with identical semantic hash and identical frame digest: v19 jar b0ae320f4943 against v20 jar 251f5fc5864a (pin only), and 251f5fc5864a against e3bfc252c93e (same pin, bridge change only, declared NEUTRAL). No game failed or missing. Not a speed measurement: the arms ran beside each other and other jobs.",
   "determinism": "pilot duel seed 713101018, second game, four runs each: on the v19 jar two engine failures and two different finished games, on the v20 jar four finished games with one semantic hash (d1376e02adab). The first game is the same in all eight runs.",
