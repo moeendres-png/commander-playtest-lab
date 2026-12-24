@@ -1,0 +1,65 @@
+{
+  "assertion_class": "BEHAVIOUR_OBSERVED",
+  "assertion_kind": "POSITIVE_BEHAVIOUR",
+  "candidate": "xmage",
+  "candidate_commit": "cd395b6494d25d4dd653df589ec917a55a2a260c",
+  "construction_verdict": "EXACT",
+  "declared_substitution_source": null,
+  "execution_mode": "MIDGAME_LANE_PLACEMENT_OBLIGATION",
+  "fixture_id": "WS05-CMD-DMG-SPLIT",
+  "obligation_exercised": {
+    "obligation_digest": "83757741ec0456622067e39629c51ad8ba0b89576fb6176ae8b202e0e41b52aa",
+    "requested_state_digest": "e2dc3ae318347404fed0c82c8e2376c2c3c5f8c70c92c86a3e8eb0deeeb0fbc4",
+    "required_events": [
+      "commander_damage_checked_per_commander"
+    ],
+    "terminal_checks": [],
+    "terminal_postconditions": [
+      "P2 has 21 aggregate commander damage but no single commander has dealt 21; P2 does not lose for commander damage."
+    ]
+  },
+  "observed_assertion": {
+    "terminal_facts": {},
+    "token_evidence": {
+      "commander_damage_checked_per_commander": {
+        "binding": [
+          "the engine's commander combat damage from P1's Rograkh, Son of Rohgahh to P2 is 11",
+          "the engine's commander combat damage from P1's Kediss, Emberclaw Familiar to P2 is 10",
+          "the engine asked exactly 1 priority decision(s) of P1 about ''",
+          "exactly 0 LOST event(s) with any fields",
+          "the engine reports P2 neither lost nor left"
+        ],
+        "parts": [
+          {
+            "binding": "the engine's commander combat damage from P1's Rograkh, Son of Rohgahh to P2 is 11",
+            "observation": "engine terminal observation"
+          },
+          {
+            "binding": "the engine's commander combat damage from P1's Kediss, Emberclaw Familiar to P2 is 10",
+            "observation": "engine terminal observation"
+          },
+          {
+            "binding": "the engine asked exactly 1 priority decision(s) of P1 about ''",
+            "observation": "engine terminal observation"
+          },
+          {
+            "binding": "exactly 0 LOST event(s) with any fields",
+            "events": []
+          },
+          {
+            "binding": "the engine reports P2 neither lost nor left",
+            "observation": "engine terminal observation"
+          }
+        ]
+      }
+    },
+    "typed_refusals": []
+  },
+  "outcome": "PASS",
+  "receipt_digest": "7412794fb0fde1af6f9c72bf0c4b7cbaff93a75776a7bef677152b2e81bc60d6",
+  "runner_digest": "2781901f0ba5008e0a0369b7d3048e794336df23fcb7fe9ded718630415b05aa",
+  "runtime_receipt_digest": "4b7798927ef046f8e574c98596244ddb171a4d624f2ab046a08d6eab97371557",
+  "schema_version": "commander-lab.positive-fixture-receipt/1.0.0",
+  "test_identity": "midgame-lane:placement-obligation#WS05-CMD-DMG-SPLIT",
+  "variance_source": null
+}
