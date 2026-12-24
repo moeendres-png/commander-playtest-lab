@@ -46,6 +46,13 @@ Der gültige Pin steht in `config/rules_engines.json`, `team.py state` zeigt ihn
 - `in_range` in der öffentlichen Ansicht hängt vom Spieler ab, aus dessen Sicht sie gebaut wird. Wer
   die öffentliche Ansicht aus der Ansicht des Entscheiders ableitet, bekommt andere Frames
   (8 statt 36 von 36 gleich). (2026-12-22, #2485)
+- **Lange Manalisten.** Bei rund 30 mehrfarbigen Manaquellen hat die Liste der Manamöglichkeiten
+  Tausende Einträge. Die Engine vergleicht sie paarweise, um sie zu kürzen: bis zu rund 1 s je
+  Berechnung und je Signet noch einmal. Über 1.000 Einträgen lässt die Bridge den Schritt aus
+  (`PRUNE_LIMIT` in `XmageFullGamePlayer`); die Antworten bleiben gleich. Seed 1199976989 lief vorher
+  ins Zeitlimit und endet jetzt nach rund 160 s (typische Partie rund 35 s). Kein Test überschreitet
+  die echte Grenze von 1.000. Die Methode dort spiegelt die Engine: bei jedem Repin neu vergleichen.
+  (2026-12-24, #2560)
 
 ## Hat nicht geholfen
 
