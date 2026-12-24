@@ -780,10 +780,9 @@ def _meld_has_deck_front(name: str, kind: str, layout: str, cost: object) -> boo
 def _catalog_faces(
     row: tuple[object, ...],
 ) -> tuple[str, str, str, str, list[str], list[str], list[str]] | None:
-    oracle_id, name, kind, printed, cost, _, _, layout, paper = row
+    oracle_id, name, kind, printed, cost, _, _, layout, _ = row
     if (
-        paper == 0
-        or not isinstance(layout, str)
+        not isinstance(layout, str)
         or layout in catalog._SKIPPED_LAYOUTS
         or _combined_meld(oracle_id, name, layout, cost)
     ):

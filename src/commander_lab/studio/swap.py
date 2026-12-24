@@ -230,7 +230,7 @@ def swap_candidates(
             "SELECT c.card_id, c.oracle_id, c.oracle_name, c.color_identity, c.mana_value, "
             "c.type_line, c.is_basic_land, i.available_lower_bound, m.excluded "
             "FROM card_fact c "
-            "JOIN inventory i USING (card_id) "
+            f"{'LEFT ' if mode == 'cut' else ''}JOIN inventory i USING (card_id) "
             "LEFT JOIN card_mark m USING (card_id) "
             "WHERE c.commander_legal = 1 "
             "ORDER BY c.oracle_name"

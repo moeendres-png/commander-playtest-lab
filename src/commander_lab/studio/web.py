@@ -2938,8 +2938,12 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         store = open_store()
         try:
             rows = revision_rows(store, revision_id)
+            note = store.connection.execute(
+                "SELECT note FROM deck_revision WHERE revision_id = ?", (revision_id,)
+            ).fetchone()
             return {
                 "revision_id": revision_id,
+                "note": "" if note is None else str(note["note"] or ""),
                 "cards": [
                     {"card_id": r["card_id"], "quantity": r["quantity"], "zone": r["zone"]}
                     for r in rows

@@ -189,13 +189,18 @@ function displayFreqText(card) {
 
 const qty = (id) => state.list.get(id) || 0;
 const deckTotal = () => state.commanderIds.length + [...state.list.values()].reduce((a, b) => a + b, 0);
+// Same reading as decks.copy_limit: basic lands and "any number" cards, "up to N" cards, else one.
+const COPY_WORDS = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+function copyLimit(card) {
+  if (card.basic || /A deck can have any number of cards named/.test(card.text)) return Infinity;
+  const upTo = /A deck can have up to (\w+) cards named/.exec(card.text || "");
+  return (upTo && COPY_WORDS[upTo[1]]) || 1;
+}
 function maxCopies(card) {
   if (state.includeUnowned && typeof StudioWishlist !== "undefined" && StudioWishlist.isUnowned(card)) {
-    if (card.basic || /A deck can have any number of cards named/.test(card.text)) return 99;
-    return 1;
+    return Math.min(99, copyLimit(card));
   }
-  if (card.basic || /A deck can have any number of cards named/.test(card.text)) return Math.max(card.available, 0);
-  return Math.min(1, Math.max(card.available, 0));
+  return Math.min(copyLimit(card), Math.max(card.available, 0));
 }
 
 // ---------- pool ----------
@@ -782,6 +787,10 @@ function renderSaveState() {
       h("span", { class: "pill bad" }, buildCopy("Load failed; nothing was saved by this load. Save revision and Discard draft are locked until a variant loads.", "Laden fehlgeschlagen: Durch diesen Ladevorgang wurde nichts gespeichert. „Als Stand speichern“ und „Entwurf verwerfen“ sind bis zum erfolgreichen Laden gesperrt.")),
       state.needsDraftPut ? buildCopy(" Draft not saved yet. ", " Entwurf noch nicht gesichert. ") : " ",
       h("button", { type: "button", class: "small", onclick: () => retryLoad().catch((error) => fail(error)) }, buildCopy("Retry loading", "Erneut laden")),
+      failedTarget?.brokenDraft ? " " : "",
+      failedTarget?.brokenDraft
+        ? h("button", { type: "button", class: "small", onclick: () => discardBrokenDraft().catch((error) => fail(error)) }, buildCopy("Discard the damaged draft and open the saved revision", "Beschädigten Entwurf verwerfen und gespeicherten Stand öffnen"))
+        : "",
     );
     return;
   }
@@ -844,6 +853,18 @@ function warnUnsavedDraft(event) {
   if (!state.needsDraftPut) return;
   event.preventDefault();
   event.returnValue = true;
+}
+// A module or a compiled list replaces the main cards. The deck keeps its commander: a draft with
+// another one, or with none, could not be loaded again.
+function replaceWorkingList(cards) {
+  const main = (cards || []).filter((card) => !card.is_commander && card.zone !== "commander");
+  if (main.some((card) => !state.byId.has(card.card_id))) {
+    toast(buildCopy("Some cards are outside the loaded pool. Nothing was changed.", "Einige Karten sind nicht im geladenen Pool. Nichts geändert."));
+    return false;
+  }
+  state.list = new Map(main.map((card) => [card.card_id, Number(card.qty ?? card.quantity ?? 1)]));
+  changed();
+  return true;
 }
 function changed() {
   // A refused first load has no editable base. Filter changes can still
@@ -3635,14 +3656,8 @@ function renderModules(body) {
           toast("The compiled list is empty.");
           return;
         }
-        state.list.clear();
-        state.commanderIds = [];
-        for (const c of comp.cards) {
-          if (c.zone === "commander") state.commanderIds.push(c.card_id);
-          else state.list.set(c.card_id, Number(c.quantity || 1));
-        }
+        if (!replaceWorkingList(comp.cards)) return;
         if (state.baseRevision) state.diffBaseRev = state.baseRevision;
-        markDirty();
         state.tab = "diff";
         renderAll();
         toast(`Compiled list (${StudioUI.num(comp.total_cards, 0)} cards) loaded into the variant comparison.`);
@@ -3716,23 +3731,7 @@ function renderModules(body) {
               h("td", { class: "num" }, `${StudioUI.num(m.total_cards, 0)} (${StudioUI.num(m.commander_cards, 0)} Cmd)`),
               h("td", { class: "actions" },
                 h("button", { type: "button", class: "chip", onclick: () => {
-                  state.list.clear();
-                  state.commanderIds = [];
-                  for (const c of m.cards || []) {
-                    if (c.is_commander) state.commanderIds.push(c.card_id);
-                    else state.list.set(c.card_id, c.qty);
-                  }
-                  if (!state.commanderIds.length && state.decks) {
-                    const curDeck = state.decks.find((d) => d.deck_id === state.deckId);
-                    if (curDeck && curDeck.commanders) {
-                      for (const cmdName of curDeck.commanders) {
-                        const found = state.pool.find((p) => p.oracle_name === cmdName);
-                        if (found) state.commanderIds.push(found.card_id);
-                      }
-                    }
-                  }
-                  markDirty();
-                  renderAll();
+                  if (!replaceWorkingList(m.cards)) return;
                   toast(`Module “${m.name}” loaded into the working list.`);
                 } }, "Load into list"),
                 h("button", { type: "button", class: "chip", onclick: async () => {
@@ -5026,10 +5025,47 @@ function useCards(cards) {
   // instead of dropping it silently (#1648).
   if (dropped) toast(`${StudioUI.num(dropped, 0)}${buildCopy(" of ", " von ")}${StudioUI.num(mainEntries, 0)}${buildCopy(" cards are outside the pool (collection or purchase selection) and were not added.", " Karten sind nicht im Pool (Sammlung oder Zukauf-Auswahl) und wurden nicht übernommen.")}`);
 }
+// A planned purchase is stored as scryfall:<oracle id>. Once the card is in the collection the pool
+// offers it under its collection id: the editor then shows that same card.
+function withCollectionIds(cards) {
+  if (!Array.isArray(cards) || !cards.some((card) => card?.card_id?.startsWith?.("scryfall:") && !state.byId.has(card.card_id))) return cards;
+  const owned = new Map();
+  for (const card of state.byId.values()) if (card.oracle_id && card.in_collection !== false) owned.set(card.oracle_id, card.card_id);
+  const merged = new Map();
+  const renamed = new Set();
+  for (const card of cards) {
+    const id = card?.card_id;
+    const mapped = card?.zone === "main" && id?.startsWith?.("scryfall:") && !state.byId.has(id) ? owned.get(id.slice(9)) : null;
+    const row = mapped ? { ...card, card_id: mapped } : card;
+    const key = JSON.stringify([row?.zone, row?.card_id]);
+    const same = merged.get(key);
+    // both keys of one card in the list: one entry, so no copy is lost and the check names it
+    if (mapped) renamed.add(key);
+    if (same && renamed.has(key)) same.quantity += row.quantity;
+    else if (same) merged.set(Symbol(key), row);
+    else merged.set(key, { ...row });
+  }
+  return [...merged.values()];
+}
 let discardingStaleDraft = false;
 function draftDeleteUrl(deckId, branch, expectedUpdatedAt) {
   const base = `/api/decks/${encodeURIComponent(deckId)}/branches/${encodeURIComponent(branch)}/draft`;
   return expectedUpdatedAt ? `${base}?expected_updated_at=${encodeURIComponent(expectedUpdatedAt)}` : base;
+}
+// The way out when the stored draft itself cannot be loaded: only that draft goes, named by its
+// stamp, after a question; the saved revision stays.
+async function discardBrokenDraft() {
+  const broken = failedTarget?.brokenDraft;
+  if (!broken || discardingStaleDraft || committing || branchLoading > 0) return;
+  if (!window.confirm(buildCopy("Discard this draft for good? The saved revision stays.", "Diesen Entwurf endgültig verwerfen? Der gespeicherte Stand bleibt."))) return;
+  discardingStaleDraft = true;
+  try {
+    await api(draftDeleteUrl(broken.deckId, broken.branch, broken.updatedAt), "DELETE");
+    await loadDecks();
+    await loadBranch({ deckId: broken.deckId, branch: broken.branch });
+  } finally {
+    discardingStaleDraft = false;
+  }
 }
 async function discardStaleDraft() {
   if (discardingStaleDraft) return; // one DELETE per click series
@@ -5144,7 +5180,7 @@ async function loadBranch(target = {}) {
     applied = await loadBranchNow(token, deckId, branchName, seqAtStart);
   } catch (error) {
     if (token !== loadSeq) { target.dropReason = "superseded"; return false; } // a later load decides; this failure is not shown
-    loadFailed = true; failedTarget = { deckId, branch: branchName };
+    loadFailed = true; failedTarget = { deckId, branch: branchName, brokenDraft: error?.brokenDraft || null };
     throw error;
   } finally {
     loadEnded(); // the editor may still be the previous variant: its changes go to its draft
@@ -5173,7 +5209,7 @@ async function loadBranchNow(token, deckId, branchName, seqAtStart) {
     api(`/api/decks/${encodeURIComponent(deckId)}/branches/${encodeURIComponent(branch.branch)}/draft`),
   ]);
   if (token !== loadSeq) return false;
-  const cards = draft.draft ? draft.draft.cards : revision.cards;
+  let cards = draft.draft ? draft.draft.cards : revision.cards;
   const missingMain = () => Array.isArray(cards)
     && cards.some((card) => card?.zone === "main" && !state.byId.has(card.card_id));
   // An explicit retry also loads the purchase pool if an earlier load failed
@@ -5182,13 +5218,26 @@ async function loadBranchNow(token, deckId, branchName, seqAtStart) {
   else await ensureUnownedLoadedFor(cards);
   if (token !== loadSeq) return false;
   if (state.changeSeq !== seqAtStart) return false; // edited while loading: those edits are kept
-  requireEditableList(cards, revision.cards, Boolean(draft.draft));
+  const baseCards = withCollectionIds(revision.cards);
+  cards = withCollectionIds(cards);
+  try {
+    requireEditableList(cards, baseCards, Boolean(draft.draft));
+  } catch (error) {
+    // only a draft over a sound revision can be given up without losing the saved deck
+    if (draft.draft?.updated_at) {
+      try {
+        requireEditableList(baseCards, baseCards, false);
+        error.brokenDraft = { deckId, branch: branch.branch, updatedAt: draft.draft.updated_at };
+      } catch { /* the revision does not load either */ }
+    }
+    throw error;
+  }
   // one step: deck, variant, base and list of the new variant together
   if (state.deckId !== deckId) state.pairedPreset = null;
   state.deckId = deckId;
   state.branch = branch.branch;
   state.baseRevision = branch.revision_id;
-  if (typeof StudioDraftReview !== "undefined") StudioDraftReview.bind(state, revision.revision_id, revision.cards);
+  if (typeof StudioDraftReview !== "undefined") StudioDraftReview.bind(state, revision.revision_id, baseCards);
   state.baseStale = false;
   state.diffBaseRev = null;
   state.savedSeq = state.changeSeq; // the list comes from the server: nothing of this tab is unsent
@@ -5202,10 +5251,10 @@ async function loadBranchNow(token, deckId, branchName, seqAtStart) {
       state.baseStale = true;
     }
     state.draftUpdatedAt = draft.draft.updated_at || "";
-    useCards(draft.draft.cards); state.dirty = true;
+    useCards(cards); state.dirty = true;
   } else {
     state.draftUpdatedAt = "";
-    useCards(revision.cards); state.dirty = false; state.issues = revision.issues; state.shape = revision.shape; state.deckRoles = revision.roles || {}; state.combos = revision.combos || null;
+    useCards(cards); state.dirty = false; state.issues = revision.issues; state.shape = revision.shape; state.deckRoles = revision.roles || {}; state.combos = revision.combos || null;
   }
   bindTamAbilityDeck(draft.draft && draft.draft.base_revision_id !== branch.revision_id ? [] : cards);
   if (typeof StudioChulaneDiagnostics !== "undefined") bindChulaneDiagnosticsList(cards);
@@ -5373,6 +5422,9 @@ async function commitRevision(branch = state.branch, note = "") {
         "Stand nicht bestätigt. Diesen Tab offen lassen und erneut versuchen."));
     }
     const hints = [];
+    if (note && confirmed && typeof confirmed.note === "string" && confirmed.note !== note) {
+      hints.push(buildCopy("This exact list was saved before; it keeps its earlier note.", "Genau diese Liste war schon gespeichert; ihre frühere Notiz bleibt."));
+    }
     let keepConflict = false;
     if (result.hinweis) hints.push(buildServerText(result.hinweis));
     if (result.draft_status === "preserved") {

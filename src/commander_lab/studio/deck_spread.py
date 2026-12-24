@@ -17,7 +17,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import asdict
 
 from . import builder
-from .decks import RevisionCard, color_set, list_rows, validate_rows
+from .decks import RevisionCard, color_set, copy_limit, list_rows, validate_rows
 from .german_names import fold_name, load_german_names
 from .images import valid_image_url, web_image_url
 from .store import StudioStore
@@ -212,10 +212,9 @@ def spread_candidates(
         if not color_set(row["color_identity"]) <= identity:
             continue
         text = str(row["oracle_text"] or "")
-        any_number = bool(row["is_basic_land"]) or (
-            "A deck can have any number of cards named" in text
-        )
-        limit_here = int(row["available_lower_bound"]) if any_number else 1
+        free = int(row["available_lower_bound"])
+        copies = copy_limit(row["is_basic_land"], text)
+        limit_here = free if copies is None else min(copies, free)
         if in_deck.get(str(row["card_id"]), 0) >= limit_here:
             continue
         pool += 1

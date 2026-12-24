@@ -370,11 +370,6 @@ def classify_store_pool(
                 "reserved_qty": int(row[8] or 0),
             }
 
-    paper_flags: dict[str, int] = {}
-    if "scryfall_card_paper" in tables:
-        for row in db.execute("SELECT oracle_id, in_paper FROM scryfall_card_paper"):
-            paper_flags[str(row[0])] = int(row[1])
-
     scry_rows: dict[str, dict[str, object]] = {}
     if "scryfall_card" in tables:
         cols = {str(r[1]) for r in db.execute("PRAGMA table_info(scryfall_card)").fetchall()}
@@ -397,8 +392,6 @@ def classify_store_pool(
             if not _canonical_uuid(oid) or oid == commander_oid:
                 continue
             if str(row[9] or "") != "legal":
-                continue
-            if paper_flags.get(oid, 1) == 0:
                 continue
             name = str(row[1] or "")
             type_line = str(row[2] or "")
