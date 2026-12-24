@@ -20,7 +20,12 @@ from commander_lab.models import (
 )
 
 from ..full_game_pilot_lands import choose_lands_to_fetch, lands_on_board
-from ..full_game_pilot_targets import commander_clock_bonus, target_side
+from ..full_game_pilot_targets import (
+    commander_clock_bonus,
+    tap_then_untap_order,
+    taps_then_untaps,
+    target_side,
+)
 from ..full_game_pilot_views import (
     color_choice_rank,
     commander_creature_ids,
@@ -324,6 +329,8 @@ class _ChoiceDecisions(_PaymentDecisions):
         if idle_first:
             # Stable: whatever is no idle token keeps the order it had.
             ranked = sorted(ranked, key=lambda item: idle_first.get(item[2], 2))
+        if outcome == "tap" and taps_then_untaps(state):
+            ranked = self._rank_tap_then_untap(ranked, built, state, request)
 
         if max_selections <= 0:
             return []
@@ -371,6 +378,41 @@ class _ChoiceDecisions(_PaymentDecisions):
             return entry_value(found[1], state) if found is not None else math.inf
 
         return sorted(ranked, key=cost)
+
+    @staticmethod
+    def _rank_tap_then_untap(
+        ranked: list[tuple[float, str, str]],
+        built: list[tuple[dict[str, object], PilotActionView]],
+        state: Mapping[str, object],
+        request: Mapping[str, object],
+    ) -> list[tuple[float, str, str]]:
+        """Tap an untapped opposing permanent, then untap an own tapped one (#2487).
+
+        Stable within each group, so the ranking by value or threat still decides there.
+        """
+        context = request.get("context")
+        description = context.get("target_description") if isinstance(context, dict) else None
+        untap_target = str(description or "").casefold().startswith("another ")
+        order: dict[str, int] = {}
+        for option, action in built:
+            metadata = option.get("metadata")
+            object_id = metadata.get("object_id") if isinstance(metadata, dict) else None
+            found = permanent_owner(str(object_id), state) if object_id else None
+            if found is None:
+                continue
+            owner, item = found
+            abilities = item.get("abilities")
+            order[action.action_id] = tap_then_untap_order(
+                own=owner == state.get("actor_id"),
+                tapped=item.get("tapped") is True,
+                land_or_mana_source=is_land_entry(item)
+                or (
+                    isinstance(abilities, list)
+                    and any(offers_mana_ability(str(rule)) for rule in abilities)
+                ),
+                untap_target=untap_target,
+            )
+        return sorted(ranked, key=lambda item: order.get(item[2], 2))
 
     @staticmethod
     def _idle_tokens_for_tap_cost(

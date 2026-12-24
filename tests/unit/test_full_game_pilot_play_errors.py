@@ -105,3 +105,90 @@ def test_base_size_x_ability_keeps_counters_on_top_of_x() -> None:
     ]
     use = _ability("mirror", "Mirror Entity", _MIRROR)
     assert _priority(_frame(actor_board=board), use) == "use-mirror"
+
+
+_TAP_UNTAP = "stack ability (+1: Tap target permanent, then untap another target permanent.)"
+
+
+def _pick(
+    state: dict[str, Any],
+    ids: list[str],
+    *,
+    outcome: str,
+    description: str,
+    minimum: int = 1,
+    source: str = "Ral Zarek",
+) -> list[str]:
+    """Answer a target ask over the permanents ``ids``; returns the chosen ids."""
+    permanents = {item["object_id"]: item for p in state["players"] for item in p["battlefield"]}
+    options = [
+        {
+            "option_id": object_id,
+            "label": permanents[object_id]["name"],
+            "option_type": "target",
+            "metadata": {
+                "object_id": object_id,
+                "name": permanents[object_id]["name"],
+                "zone": "battlefield",
+                "zone_index": index,
+            },
+        }
+        for index, object_id in enumerate(ids)
+    ]
+    request = _request(
+        "target",
+        options,
+        state,
+        minimum=minimum,
+        context={"outcome": outcome, "targeted": True, "target_description": description},
+    )
+    request["source_object"] = {
+        "source_object_id": "source",
+        "source_name": source,
+        "ability_type": "activated_nonmana",
+    }
+    return list(_policy().decide(request)["selected_option_ids"])
+
+
+def _on_stack(name: str) -> list[dict[str, Any]]:
+    return [{"object_id": "on-stack", "name": name, "controller_id": "actor"}]
+
+
+def _tap_untap_state(text: str = _TAP_UNTAP) -> dict[str, Any]:
+    return _frame(
+        actor_board=[
+            _card("own-land", "Island", tapped=True, abilities=["{T}: Add {U}."]),
+            _card("own-bear", "Bear Token", 2, 2, tapped=True),
+        ],
+        opponent_board=[
+            _card("avatar", "Avatar of Woe", 6, 5, tapped=True),
+            _card("myr", "Iron Myr", 1, 1),
+        ],
+        stack=_on_stack(text),
+    )
+
+
+def test_tap_then_untap_taps_an_untapped_opposing_permanent() -> None:
+    state = _tap_untap_state()
+    chosen = _pick(
+        state, ["avatar", "myr", "own-bear"], outcome="tap", description="target permanent"
+    )
+    assert chosen == ["myr"]
+
+
+def test_tap_then_untap_untaps_an_own_tapped_mana_source() -> None:
+    ids = ["avatar", "own-bear", "own-land", "myr"]
+    second = "another target permanent"
+    assert _pick(_tap_untap_state(), ids, outcome="tap", description=second) == ["own-land"]
+    without_land = ["avatar", "own-bear", "myr"]
+    assert _pick(_tap_untap_state(), without_land, outcome="tap", description=second) == [
+        "own-bear"
+    ]
+
+
+def test_a_plain_tap_effect_still_goes_to_the_opponent() -> None:
+    state = _tap_untap_state("stack ability ({T}: Tap target permanent.)")
+    chosen = _pick(
+        state, ["avatar", "own-bear", "own-land"], outcome="tap", description="target permanent"
+    )
+    assert chosen == ["avatar"]

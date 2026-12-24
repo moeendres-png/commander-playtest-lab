@@ -75,6 +75,10 @@ _SIDE_OVERRIDES: dict[tuple[str, str], Side | None] = {
 # the target is picked by what lies in its graveyard, not by whose side it is on.
 _GRAVEYARD_COUNT = re.compile(r"in target player's graveyard")
 
+# "Tap target permanent, then untap another target permanent" (Ral Zarek): the engine tags both
+# targets ``tap``, so the second one, which is untapped again, must be told apart by the text.
+_TAP_THEN_UNTAP = re.compile(r"\btap target [^.]*?, then untap another target\b")
+
 # Damage and life loss are the outcomes where a total near zero decides the choice; discard,
 # exile and the rest do not care how much life the target has left.
 _LIFE_OUTCOMES = frozenset({"damage", "loselife"})
@@ -114,6 +118,35 @@ def target_side(outcome: str, source_name: str = "") -> Side | None:
 def _counts_graveyard(source_name: str) -> bool:
     facts = card_facts(source_name) if source_name else None
     return facts is not None and _GRAVEYARD_COUNT.search(facts.oracle_text.casefold()) is not None
+
+
+def taps_then_untaps(state: Mapping[str, object]) -> bool:
+    """Whether the object on top of the stack taps one permanent and untaps another."""
+    stack = _items(state.get("stack"))
+    if not stack:
+        return False
+    name = str(stack[0].get("name") or "")
+    facts = card_facts(name)
+    text = facts.oracle_text if facts is not None else name
+    return _TAP_THEN_UNTAP.search(text.casefold()) is not None
+
+
+def tap_then_untap_order(
+    *, own: bool, tapped: bool, land_or_mana_source: bool, untap_target: bool
+) -> int:
+    """Which permanents to take first (lower is better) for a tap or for the following untap.
+
+    Tapping is worth something on an untapped opposing permanent only. Untapping is worth
+    something on an own tapped one, a land or mana source first; on a tapped opposing permanent
+    it helps the opponent.
+    """
+    if not untap_target:
+        if own:
+            return 2
+        return 1 if tapped else 0
+    if own and tapped:
+        return 0 if land_or_mana_source else 1
+    return 3 if not own and tapped else 2
 
 
 def life_clock(life: float) -> float:

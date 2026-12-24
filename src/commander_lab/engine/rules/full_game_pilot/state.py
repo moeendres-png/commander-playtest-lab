@@ -23,6 +23,7 @@ from ..full_game_pilot_targets import (
     commander_damage_dealt,
     has_life_clock,
     life_clock,
+    taps_then_untaps,
     target_side,
 )
 from ..full_game_pilot_views import (
@@ -899,6 +900,9 @@ class _PolicyState:
         """
         if str(context.get("outcome", "")).casefold() != "tap":
             return options
+        description = str(context.get("target_description") or "").casefold()
+        if description.startswith("another ") and taps_then_untaps(pilot_state):
+            return options  # the second target is untapped again: tapped is what it is for
         battlefield = self._actor(pilot_state).get("battlefield")
         if not isinstance(battlefield, list):
             return options
