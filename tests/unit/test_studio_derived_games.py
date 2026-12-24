@@ -650,6 +650,16 @@ def test_an_opponents_unknown_card_choice_is_never_copied(
     assert transcript_if_untouched(log, 0, RULE) is None
 
 
+@pytest.mark.parametrize(("owner", "expected"), [(0, None), (1, "same")])
+def test_an_own_card_face_down_in_exile_is_never_copied(
+    tmp_path: Path, owner: int, expected: str | None
+) -> None:
+    """An opponent's effect exiled our top card face down without any choice in the log."""
+    players = [{"seat": owner, "exile": ["(verdeckt)"]}]
+    log = _write(tmp_path / "g.jsonl.gz", _frame(seat=1, players=players))
+    assert transcript_if_untouched(log, 0, RULE) == expected
+
+
 def test_an_opponents_pick_from_a_public_zone_or_as_a_discard_cost_copies(tmp_path: Path) -> None:
     """The engine places the first pick in a public zone; the second pays from the payer's hand."""
     log = _write(

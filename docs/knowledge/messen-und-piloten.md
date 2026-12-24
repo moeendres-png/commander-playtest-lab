@@ -30,7 +30,7 @@ Alle Zahlen sind `SIMULATED_RESULT`. Die Messregeln stehen in `AGENTS.md` §4.
 - 40 Paare entscheiden nichts über ein Deck.
 - Bei wenigen getauschten Karten übernimmt das Studio Partien, in denen keine davon auftauchte. Auf
   40 gemessenen Protokollen (ein Tausch, dieser Tisch) sind 7 ableitbar, alle gleich der gespielten
-  Partie; das spart 6 von 80 Partien. Abschalten mit
+  Partie; das spart rechnerisch 6 von 80 Partien. Abschalten mit
   `COMMANDER_LAB_STUDIO_DERIVE_GAMES=0`. Bericht: `docs/analysis-reports/derived-games-2523-20261224.md`.
 
 ## Fallen

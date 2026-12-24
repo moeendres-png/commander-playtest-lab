@@ -307,6 +307,16 @@ def _opponent_card_choice_is_unknown(
     return not _is_known_safe_choice(prompt)
 
 
+def _has_face_down_exile(record: Mapping[str, object], seat: int) -> bool:
+    """A card of the tested seat lies face down in exile: it may be a replaced one."""
+    players = record.get("players")
+    return isinstance(players, list) and any(
+        "(verdeckt)" in str(player.get("exile", ""))
+        for player in players
+        if player.get("seat") == seat
+    )
+
+
 def _open_log(path: Path) -> Iterator[str]:
     with gzip.open(path, "rt", encoding="utf-8") as handle:
         yield from handle
@@ -333,6 +343,8 @@ def transcript_if_untouched(log: Path, seat: int, rule: SwapRule) -> str | None:
             if record["kind"] != "frame":
                 result = record
                 continue
+            if _has_face_down_exile(record, seat):
+                return None
             prompt = _OBJECT_TAG.sub("", str(record["prompt"]))
             if record["decision_class"] == "priority":
                 searched = False
