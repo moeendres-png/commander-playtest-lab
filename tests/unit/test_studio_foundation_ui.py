@@ -17,6 +17,7 @@ PAGES = (
     "decks.html",
     "daten.html",
     "tierliste.html",
+    "bewertungen.html",
     "partie.html",
     "spielen.html",
     "simulieren.html",
@@ -24,7 +25,7 @@ PAGES = (
 NAV = (
     ("tisch.html", "Tisch"),
     ("index.html", "Deckbau"),
-    ("tierliste.html", "Tierliste"),
+    ("bewertungen.html", "Tierliste"),
     ("decks.html", "Deck-Browser"),
     ("spielen.html", "Spielen"),
     ("simulieren.html", "Simulieren"),
@@ -57,6 +58,8 @@ def test_every_page_loads_base_css_first_and_mounts_the_one_shell() -> None:
     shell = _text("shell.js")
     for href, label in NAV:
         assert f'"{href}"' in shell and f'"{label}"' in shell, (href, label)
+    # the usage data page belongs to the same area as the tier list
+    assert 'getAttribute("href") === "bewertungen.html"' in _text("tierliste.js")
     for needle in (
         "theme-toggle",
         "commander-select",

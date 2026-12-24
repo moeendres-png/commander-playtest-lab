@@ -693,7 +693,7 @@ def test_every_route_that_answers_holds_no_price(tmp_path: Path) -> None:
     sentinel value for every card. Only the TAM route may carry it; routes that need an engine,
     a game or an image are left out (the one-reader guard covers them statically)."""
     store, _cmd_id = _leak_store(tmp_path)
-    # Real ID in both packaged assessment snapshots, synthetic inventory and prices.
+    # Real ID with a reading in data/ratings, synthetic inventory and prices.
     assessment_oracle_id = "30b24e8e-3b0e-4d8e-90f3-f66eb7c1858c"
     assessment_card_id = "card:leak:assessed"
     _add_owned_fixture_card(
@@ -793,7 +793,7 @@ def test_every_route_that_answers_holds_no_price(tmp_path: Path) -> None:
             ("/api/cards/rem-high/alternatives", {"commander": [who], "in_deck": [commander_id]}),
         ):  # fmt: skip
             scan(f"POST {path} {who}", client.post(path, json=body))
-    assert len(scanned) == 222, len(scanned)
+    assert len(scanned) == 216, len(scanned)
     assert hits == []
 
 

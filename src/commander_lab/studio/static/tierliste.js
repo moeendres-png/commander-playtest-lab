@@ -2389,7 +2389,7 @@ async function init() {
   // A URL-selected commander can differ from the saved one. Preserve the actual
   // context across the menu and the logo without mutating browser preferences.
   for (const link of document.querySelectorAll("#areas a, #brand .logo")) {
-    if (link.getAttribute("href") === "tierliste.html") link.setAttribute("aria-current", "page");
+    if (link.getAttribute("href") === "bewertungen.html") link.setAttribute("aria-current", "page");
     const target = new URL(link.href);
     target.searchParams.set("commander", StudioCommander.current);
     link.href = target.href;

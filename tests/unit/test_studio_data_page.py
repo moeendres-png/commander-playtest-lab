@@ -16,7 +16,7 @@ from commander_lab.studio.web import STATIC, create_app
 AREA_HREFS = (
     "tisch.html",
     "index.html",
-    "tierliste.html",
+    "bewertungen.html",
     "decks.html",
     "spielen.html",
     "simulieren.html",
@@ -78,6 +78,7 @@ def test_data_page_is_linked_in_all_studio_navs_and_served(tmp_path: Path) -> No
         "tisch.html",
         "index.html",
         "tierliste.html",
+        "bewertungen.html",
         "decks.html",
         "partie.html",
         "spielen.html",
