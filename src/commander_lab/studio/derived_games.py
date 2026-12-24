@@ -95,13 +95,18 @@ _KNOWN_CHOICE = re.compile(
 )
 _FOREIGN_LIBRARY_ACTION = re.compile(
     r"\b(?:looks? at|reveals?|search(?:es)?|exiles?|mills?)\b[^.]*?"
-    r"\b(?:(?P<owner>\w+(?:'s)?)\s+librar|(?P<other>(?:each|target|another)\s+(?:opponent|player)))"
+    r"\b(?:(?P<owner>\w+(?:'s)?)\s+librar|(?P<other>(?:each|target|another)\s+(?:opponent|player))\b(?=[^.]*\blibrar))"
     r"|\bputs?\b[^.]*?\b(?P<put_owner>\w+(?:'s)?)\s+librar",
     re.IGNORECASE,
 )
 _FOREIGN_PLAYER_LIBRARY_VERB = re.compile(
     r"\b(?:each|target|another)\s+(?:opponent|player)\b[^.]*"
-    r"(?:\b(?:mills?|exiles?|search(?:es)?)\b|\bputs?\b[^.]*\blibrar)",
+    r"\b(?:mills?\b|(?:exiles?|search(?:es)?)\b[^.]*\blibrar)",
+    re.IGNORECASE,
+)
+_THEIR_BASIC_LAND_SEARCH = re.compile(
+    r"search(?:es)?\s+their\s+library\s+for\s+(?:a|up to (?:one|two))\s+basic\s+land\s+cards?"
+    r"(?=\s*(?:\.|$)|,\s*(?:put|reveal|then)\b)",
     re.IGNORECASE,
 )
 _FACE_DOWN_EXILE = re.compile(r"\bexile\b[^.]*\bface[- ]down\b", re.IGNORECASE)
@@ -244,7 +249,9 @@ def _opponent_frame_may_touch_own_library(
             owner == "their"
             and match.group(0).casefold().startswith("search")
             and rule.lands_untouched
-            and _asks_only_for_lands(prompt)
+            and (
+                _asks_only_for_lands(prompt) or _THEIR_BASIC_LAND_SEARCH.match(shown, match.start())
+            )
         ):
             continue
         return True

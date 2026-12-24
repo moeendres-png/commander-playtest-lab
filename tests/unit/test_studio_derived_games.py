@@ -429,6 +429,44 @@ def test_opponent_library_or_face_down_exile_frames_prevent_copying(
     assert transcript_if_untouched(log, 0, RULE) is None
 
 
+@pytest.mark.parametrize(
+    "frame",
+    [
+        _frame(seat=1, stack=["Exile target player's graveyard."]),
+        _frame(seat=1, stack=["Each player exiles a card from their graveyard."]),
+        _frame(
+            seat=1,
+            prompt="Select up to one nonbasic land",
+            stack=[
+                "Destroy up to one target nonbasic land. Its controller may search their "
+                "library for a basic land card, put it onto the battlefield, then shuffle."
+            ],
+        ),
+    ],
+)
+def test_frames_that_reach_no_nonland_card_of_the_library_still_copy(
+    tmp_path: Path, frame: dict[str, object]
+) -> None:
+    log = _write(tmp_path / "opp.jsonl.gz", frame)
+    assert transcript_if_untouched(log, 0, RULE) == "same"
+
+
+@pytest.mark.parametrize(
+    "stack",
+    [
+        "Exile target player's library.",
+        "Each opponent exiles the top card of their library.",
+        "Its controller may search their library for a card, then shuffle.",
+        "Its controller may search their library for a basic land card or a creature card.",
+    ],
+)
+def test_frames_that_can_reach_the_library_still_prevent_copying(
+    tmp_path: Path, stack: str
+) -> None:
+    log = _write(tmp_path / "opp.jsonl.gz", _frame(seat=1, stack=[stack]))
+    assert transcript_if_untouched(log, 0, RULE) is None
+
+
 def test_multiple_shuffles_on_one_turn_require_multiple_land_searches(tmp_path: Path) -> None:
     one_search = _frame("Select a basic land card", turn=4)
     two_shuffles = (_shuffle(1), _shuffle(4), _shuffle(4))
