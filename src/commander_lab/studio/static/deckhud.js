@@ -95,7 +95,9 @@ const StudioDeckHud = (() => {
   // list. No new figure is invented and no score is computed; what a source does not
   // publish stays "unknown" (a card without any role tag is unknown, never a count of 0).
   const HEALTH_ROLE_KEYS = ["ramp", "card_draw", "removal", "board_wipe"];
-  const HEALTH_ROLE_LABELS = { ramp: "Ramp", card_draw: "Card draw", removal: "Removal", board_wipe: "Board wipe" };
+  const HEALTH_ROLE_LABELS = deckhudGerman
+    ? { ramp: "Ramp", card_draw: "Karten ziehen", removal: "Entfernung", board_wipe: "Massenentfernung" }
+    : { ramp: "Ramp", card_draw: "Card draw", removal: "Removal", board_wipe: "Board wipe" };
   const HEALTH_SOURCE_KEYS = ["W", "U", "B", "R", "G", "C"];
 
   function formatFlex(value) {

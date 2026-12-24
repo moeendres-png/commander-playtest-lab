@@ -382,7 +382,7 @@ function tile(card) {
         h("button", { type: "button", class: "tile-name", title: card.name, onclick: () => openCard(card) }, card.favorite ? h("span", { class: "star", title: buildCopy("Favorite", "Favorit") }, "★ ") : null, card.name),
         h("div", { class: "tile-row" },
           h("span", { class: "freq" + (lowSample ? " low" : ""), title: (activeScope() ? `${activeScope().label}: decks with this card` : state.countedUniverse ? `${countedName()}: decks with this card` : "Decks in this cohort with this card") + subsetTitle + (lowSample ? buildCopy(" · small sample", " · kleine Stichprobe") : "") },
-            f.filter ? buildCopy("Filter card", "Filterkarte") : f.hits === null ? buildCopy("unknown", "unbekannt") : f.total ? `${StudioUI.num(f.hits, 0)}/${StudioUI.num(f.total, 0)}` : "–",
+            f.filter ? buildCopy("Filter card", "Filterkarte") : f.hits === null ? buildCopy("Decks: not counted", "Decks: nicht gezählt") : f.total ? `${StudioUI.num(f.hits, 0)}/${StudioUI.num(f.total, 0)}` : "–",
             lowSample ? h("span", { class: "visually-hidden" }, buildCopy(" (small sample)", " (kleine Stichprobe)")) : null),
           h("span", { class: "tile-actions" },
             h("button", { class: "small", type: "button", title: buildCopy("Remove from deck", "aus dem Deck"), "aria-label": `${buildCopy("Remove ", "")}${card.name}${buildCopy(" from deck", " aus dem Deck")}`, disabled: !count, onclick: () => remove(card) }, "−"),
@@ -390,7 +390,7 @@ function tile(card) {
             h("button", { class: "small", type: "button", title: buildCopy("Add to deck", "ins Deck"), "aria-label": `${buildCopy("Add ", "")}${card.name}${buildCopy(" to deck", " ins Deck")}`, disabled: count >= maxCopies(card), onclick: () => add(card) }, "+"))))),
     unownedBadge
       ? h("div", { class: "own tile-own" }, unownedBadge, ratingMark(card) ? " " : null, ratingMark(card))
-      : h("div", { class: "own tile-own" }, buildCopy("Owned ", "Besitz "), h("b", {}, card.owned), buildCopy(" · available ", " · frei "), h("b", {}, card.available), card.reserved ? `${buildCopy(" · reserved ", " · reserviert ")}${card.reserved}` : "", allocationTileNote(h, card), ratingMark(card) ? " " : null, ratingMark(card)));
+      : h("div", { class: "own tile-own" }, buildCopy("Owned ", "Besitz "), h("b", {}, card.owned), buildCopy(" · available ", " · noch frei "), h("b", { title: buildCopy("Not reserved and not in a saved deck", "Nicht reserviert und in keinem gespeicherten Deck") }, unallocatedCopies(card)), card.reserved ? `${buildCopy(" · reserved ", " · reserviert ")}${card.reserved}` : "", allocationTileNote(h, card), ratingMark(card) ? " " : null, ratingMark(card)));
 }
 const COLUMNS = [
   ["img", buildCopy("Image", "Bild"), null], ["name", buildCopy("Card", "Karte"), "name"], ["mana_cost", buildCopy("Cost", "Kosten"), "mana_value"], ["mana_value", buildCopy("Mana value", "Manawert"), "mana_value"],
@@ -773,6 +773,7 @@ function renderSaveState() {
   recheckTamAbilityScope();
   if (typeof StudioChulaneDiagnostics !== "undefined") clearInexactChulaneDiagnostics();
   const box = $("save-state");
+  box.title = "";
   if (branchLoading > 0) { box.textContent = buildCopy("Loading variant …", "Variante lädt …"); return; }
   // #1727: a failed load blocks saving and discarding until a load succeeds; while a load runs
   // the editor still shows the previous variant, so its notices are hidden
@@ -825,7 +826,9 @@ function renderSaveState() {
     box.textContent = buildCopy("Draft not saved yet", "Entwurf noch nicht gesichert");
     return;
   }
-  box.textContent = state.dirty ? buildCopy("Draft saved, not yet saved as a revision", "Entwurf gesichert, noch nicht als Stand gespeichert") : buildCopy("saved", "gespeichert");
+  // the top bar has room for a short notice; the title keeps what is still missing
+  box.title = state.dirty ? buildCopy("Draft saved, not yet saved as a revision", "Entwurf gesichert, noch nicht als Stand gespeichert") : "";
+  box.textContent = state.dirty ? buildCopy("Draft saved", "Entwurf gesichert") : buildCopy("saved", "gespeichert");
 }
 function confirmCommanderSwitch(event) {
   if (!state.needsDraftPut) return;
@@ -1096,7 +1099,7 @@ function renderHeaderContent() {
   const errors = state.issues.filter((issue) => issue.severity === "error").length;
   const warnings = state.issues.length - errors;
   const pill = $("check-pill");
-  pill.textContent = state.issues.some(issue => issue.checkUnavailable) ? buildCopy("Data check unavailable", "Datenprüfung nicht verfügbar") : errors ? `${errors}${buildCopy(" errors", " Fehler")}` : warnings ? `${warnings}${buildCopy(" notices", " Hinweise")}` : buildCopy("No issues found in the data check", "Keine Auffälligkeiten in der Datenprüfung");
+  pill.textContent = state.issues.some(issue => issue.checkUnavailable) ? buildCopy("Data check unavailable", "Datenprüfung nicht verfügbar") : errors ? `${errors}${buildCopy(errors === 1 ? " error" : " errors", " Fehler")}` : warnings ? `${warnings}${buildCopy(warnings === 1 ? " notice" : " notices", " Hinweise")}` : buildCopy("No issues found in the data check", "Keine Auffälligkeiten in der Datenprüfung");
   pill.className = "pill " + (errors ? "bad" : warnings ? "warn" : "good");
   $("save").disabled = !state.dirty;
   renderPlayButton();
