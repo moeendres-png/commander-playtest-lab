@@ -224,7 +224,7 @@ def test_german_name_of_a_card_outside_the_collection_stays_neutral(store: Studi
     assert isinstance(missing, list)
     assert [(m["name"], m["status"]) for m in missing] == [
         ("Wrath of God", "nicht in deiner Sammlung"),
-        ("Nowhere Card", "nicht in deiner Sammlung"),
+        ("Nowhere Card", "Karte unbekannt"),
     ]
     assert _summary(parsed)["not_in_collection_cards"] == 2
 

@@ -728,3 +728,19 @@ def test_launcher_uses_loaded_variant_and_working_draft(tmp_path: Path) -> None:
             3,
         ],
     ]
+
+
+@pytest.mark.parametrize("typed", ["-3", f"{MINUS}3", "-X: exile", "one-eyed"])
+def test_a_typed_hyphen_finds_the_printed_minus_sign(tmp_path: Path, typed: str) -> None:
+    folder = tmp_path / "store"
+    _import(
+        folder,
+        [
+            _card("One-Eyed", WALKER, "+1: Draw a card."),
+            _card("Other", WALKER, f"{MINUS}3: Draw a card.\n{MINUS}X: Exile."),
+        ],
+    )
+    answer = tam_abilities.search(folder, typed, "", 0)
+    assert answer["match_count"] == 1
+    # the printed text is returned as it is
+    assert answer["rows"][0]["text"][:1] in {"+", MINUS}

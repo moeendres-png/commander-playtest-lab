@@ -101,6 +101,11 @@ def _face_texts(
     return faces if all(oracle.strip() for _, oracle in faces) else None
 
 
+def _searchable(text: str) -> str:
+    """Case-folded, with the printed minus sign as the hyphen a keyboard types."""
+    return text.casefold().replace("\N{MINUS SIGN}", "-")
+
+
 def _find(db: sqlite3.Connection, query: str, prefix: Prefix, offset: int) -> Answer:
     records = db.execute(
         """
@@ -121,7 +126,7 @@ def _find(db: sqlite3.Connection, query: str, prefix: Prefix, offset: int) -> An
         "indexed_lines": 0,
         "scan_limited": False,
     }
-    phrase = query.strip().casefold()
+    phrase = _searchable(query.strip())
     rows: list[Ability] = []
     count = 0
     for index, (oracle_id, name, type_line, layout, legality, oracle, cost) in enumerate(records):
@@ -149,7 +154,7 @@ def _find(db: sqlite3.Connection, query: str, prefix: Prefix, offset: int) -> An
                 category = {"+": "plus", "0": "zero"}.get(match[1][0], "minus")
                 if prefix and prefix != category:
                     continue
-                if phrase not in face.casefold() and phrase not in line.casefold():
+                if phrase not in _searchable(face) and phrase not in _searchable(line):
                     continue
                 if count >= offset and len(rows) < _PAGE_SIZE:
                     rows.append(

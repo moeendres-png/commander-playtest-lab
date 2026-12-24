@@ -64,9 +64,11 @@ const state = {
   data: null,
 };
 
+// Card names contain commas ("Teferi, Time Raveler"): only a semicolon or a line separates them.
+const joinCardList = (names) => names.join("; ");
 function parseCardList(raw) {
   return (raw || "")
-    .split(",")
+    .split(/[;\n]/)
     .map((item) => item.trim())
     .filter(Boolean);
 }
@@ -213,8 +215,8 @@ function renderBrowser() {
     activeFilters.push(copy(`Cohort: ${cohort ? cohort.textContent : state.cohort}`, `Gruppe: ${cohort ? cohort.textContent : state.cohort}`));
   }
   if (state.label) activeFilters.push(copy(`Label/tag: ${state.label}`, `Label/Tag: ${state.label}`));
-  if (state.mustIn.length) activeFilters.push(copy(`Contains: ${state.mustIn.join(", ")}`, `Enthält: ${state.mustIn.join(", ")}`));
-  if (state.mustOut.length) activeFilters.push(copy(`Excludes: ${state.mustOut.join(", ")}`, `Ohne: ${state.mustOut.join(", ")}`));
+  if (state.mustIn.length) activeFilters.push(copy(`Contains: ${joinCardList(state.mustIn)}`, `Enthält: ${joinCardList(state.mustIn)}`));
+  if (state.mustOut.length) activeFilters.push(copy(`Excludes: ${joinCardList(state.mustOut)}`, `Ohne: ${joinCardList(state.mustOut)}`));
 
   $("db-summary").replaceChildren(...kids(
     h("b", {}, copy(`${StudioUI.num(total, 0)} decks match these filters`, `${StudioUI.num(total, 0)} Decks passen zu diesen Filtern`)),
@@ -284,7 +286,7 @@ function renderBrowser() {
               onclick: () => {
                 if (!state.mustIn.includes(row.name)) {
                   state.mustIn.push(row.name);
-                  $("db-must-in").value = state.mustIn.join(", ");
+                  $("db-must-in").value = joinCardList(state.mustIn);
                   loadBrowser();
                 }
               },
@@ -338,9 +340,9 @@ async function start() {
   if (urlParams.get("cohort")) $("db-cohort").value = urlParams.get("cohort");
   if (urlParams.get("label")) $("db-label").value = urlParams.get("label");
   const mustIn = urlParams.getAll("must").concat(urlParams.getAll("must_contain")).filter(Boolean);
-  if (mustIn.length) $("db-must-in").value = mustIn.join(", ");
+  if (mustIn.length) $("db-must-in").value = joinCardList(mustIn);
   const mustOut = urlParams.getAll("must_not").concat(urlParams.getAll("must_not_contain")).filter(Boolean);
-  if (mustOut.length) $("db-must-out").value = mustOut.join(", ");
+  if (mustOut.length) $("db-must-out").value = joinCardList(mustOut);
   if (urlParams.get("include_unowned") === "true" || urlParams.get("unowned") === "1") {
     $("db-unowned").checked = true;
   }

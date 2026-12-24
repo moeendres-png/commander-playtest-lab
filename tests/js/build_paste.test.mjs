@@ -129,3 +129,14 @@ test("commander slots count once each and a changed commander invalidates a prev
   assert.equal(ui.state.list.get("old"), 99);
   assert.match(ui.text(), /Draft changed/);
 });
+
+test("an unknown card is told apart from a card that is not in the collection", async () => {
+  const ui = open(true);
+  ui.parsed.not_in_collection = [
+    {name: "Sol Rnig", quantity: 20, status: "Karte unbekannt"},
+    {name: "Rhystic Study", quantity: 1, status: "nicht in deiner Sammlung"},
+  ];
+  await ui.check();
+  assert.match(ui.text(), /20× Sol Rnig · Karte unbekannt/);
+  assert.doesNotMatch(ui.text(), /Rhystic Study · Karte unbekannt/);
+});
