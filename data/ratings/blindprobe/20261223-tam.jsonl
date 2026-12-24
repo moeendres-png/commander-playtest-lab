@@ -1,0 +1,280 @@
+{"oracle_id":"1c747fe2-289e-492a-a846-aa77707e2dc3","name":"Abrupt Decay","h":60,"h_datensatz":70}
+{"oracle_id":"3ba809ce-3556-415c-9fcc-291cb10a43cd","name":"Ajani, Outland Chaperone","h":60,"h_datensatz":50}
+{"oracle_id":"f0950c95-a297-489d-b166-74bba6af5376","name":"Ancient Cornucopia","h":40,"h_datensatz":45}
+{"oracle_id":"8e1d3722-9bd1-4ab7-b4a5-9265fca3aba9","name":"Ancient Hydra","h":15,"h_datensatz":10}
+{"oracle_id":"ad09b3c3-c8e7-481c-8c45-e7f234935117","name":"Anguished Unmaking","h":70,"h_datensatz":75}
+{"oracle_id":"787e6cc6-d97a-4229-97d1-ec2377d138d3","name":"Animal Attendant","h":60,"h_datensatz":55}
+{"oracle_id":"27ecb717-6251-4066-b57e-7070e9e44bbf","name":"Archon of the Triumvirate","h":10,"h_datensatz":20}
+{"oracle_id":"0fdfe986-0216-468b-aac8-bbcf588fd894","name":"Arcum Dagsson","h":5,"h_datensatz":5}
+{"oracle_id":"c9ed8b01-959a-47d6-891e-0abbdccf6e4f","name":"Armageddon","h":20,"h_datensatz":25}
+{"oracle_id":"0d3a4db2-df79-4946-8f87-b174cf9c293c","name":"Armored Scrapgorger","h":60,"h_datensatz":60}
+{"oracle_id":"a95d29b9-c30b-4e63-afcb-dec7ed522c5a","name":"Arzakon","h":60,"h_datensatz":75}
+{"oracle_id":"13cf3ef7-d88e-4cc7-a4d8-cedc671f356a","name":"Ashiok's Erasure","h":35,"h_datensatz":40}
+{"oracle_id":"ac10d218-f9a6-4058-9cda-a15ca1b0b7b5","name":"Assassin's Trophy","h":70,"h_datensatz":75}
+{"oracle_id":"7e6b9b59-cd68-4e3c-827b-38833c92d6eb","name":"Atraxa, Praetors' Voice","h":80,"h_datensatz":75}
+{"oracle_id":"535f405d-94df-4f45-aedc-b331103720b7","name":"Atsushi, the Blazing Sky","h":25,"h_datensatz":15}
+{"oracle_id":"a01746f3-8e6f-47ce-a95b-e44556d1f73e","name":"Aven Courier","h":15,"h_datensatz":10}
+{"oracle_id":"70e10cb9-ae27-4dba-9a0d-34a78f924774","name":"Aziza, Mage Tower Captain","h":5,"h_datensatz":5}
+{"oracle_id":"13ff3222-91cb-4796-a34e-899ed817694c","name":"Badlands","h":75,"h_datensatz":75}
+{"oracle_id":"f28b21a6-f7ce-437a-8c5b-0423cb55cefb","name":"Banishing Light","h":60,"h_datensatz":60}
+{"oracle_id":"b76d1ae6-ad1d-4bac-b4c3-2e03e0e84d9b","name":"Bayou","h":75,"h_datensatz":75}
+{"oracle_id":"d2d84ba5-0d20-4ce3-8f1f-93cd9ef94f5f","name":"Biogenic Ooze","h":20,"h_datensatz":15}
+{"oracle_id":"d3a0b660-358c-41bd-9cd2-41fbf3491b1a","name":"Birds of Paradise","h":75,"h_datensatz":80}
+{"oracle_id":"8bb51dd2-cc62-48ea-ae8e-52351073a8c9","name":"Blatant Thievery","h":30,"h_datensatz":35}
+{"oracle_id":"2b8144a0-08d2-4c28-9fd7-5d90f90105e4","name":"Bleachbone Verge","h":60,"h_datensatz":55}
+{"oracle_id":"4236851b-5366-43a1-bde4-f525b4fbcbce","name":"Bloodchief's Thirst","h":50,"h_datensatz":65}
+{"oracle_id":"f2a54e85-dd8b-462c-a811-c9553dc349a5","name":"Bloodline Necromancer","h":5,"h_datensatz":5}
+{"oracle_id":"fc0707c7-d504-4ccf-a0d2-3eb6e26e7a57","name":"Bloodstained Mire","h":85,"h_datensatz":85}
+{"oracle_id":"66fa2326-1b5d-41fb-b919-83bf9f383577","name":"Blooming Marsh","h":60,"h_datensatz":55}
+{"oracle_id":"7402d98f-6d58-4ff2-a0db-9eec4417a75f","name":"Bovine Intervention","h":45,"h_datensatz":50}
+{"oracle_id":"20283c4a-f1f0-42f0-bc08-6da87474426b","name":"Breeding Pool","h":75,"h_datensatz":75}
+{"oracle_id":"1c633e02-95ef-445e-b4e0-fbfbc5ed9cc9","name":"Brightclimb Pathway // Grimclimb Pathway","h":55,"h_datensatz":60}
+{"oracle_id":"809edfed-89a9-4327-b7db-1bcec63f3e66","name":"Brokers Ascendancy","h":80,"h_datensatz":80}
+{"oracle_id":"5eb8b497-ec9a-4a89-ad29-1ec3ca82da7c","name":"Brushland","h":60,"h_datensatz":70}
+{"oracle_id":"88cf4c1a-5863-45fc-b76d-7ad33b175b2b","name":"Burgeoning","h":45,"h_datensatz":45}
+{"oracle_id":"f1f0eab3-681b-4c2d-b590-555951920880","name":"Buried in the Garden","h":55,"h_datensatz":70}
+{"oracle_id":"d551fae8-6b40-4118-b9db-29d2f5dff405","name":"Burning-Rune Demon","h":15,"h_datensatz":20}
+{"oracle_id":"d64e96bf-6815-462c-93b4-c9c22dc43eda","name":"By Invitation Only","h":65,"h_datensatz":65}
+{"oracle_id":"e0709843-0a91-4a21-9512-d7481707f3c9","name":"Carth the Lion","h":70,"h_datensatz":80}
+{"oracle_id":"8dfa789d-ae1c-4f18-a55c-f49a363a5e33","name":"Chandra, Legacy of Fire","h":60,"h_datensatz":65}
+{"oracle_id":"12cc800c-c7be-4811-8207-fd01a99cc892","name":"Chandra, Torch of Defiance","h":70,"h_datensatz":75}
+{"oracle_id":"9f50ec9f-78e6-403f-8f41-84d603fee0eb","name":"Charred Foyer // Warped Space","h":35,"h_datensatz":35}
+{"oracle_id":"695ee4fe-356d-47fb-9442-d171b618151c","name":"Chromanticore","h":10,"h_datensatz":10}
+{"oracle_id":"539f5396-d99a-417d-a84c-dff7930b5900","name":"Chromatic Lantern","h":75,"h_datensatz":80}
+{"oracle_id":"d1cd7a93-4b83-4755-90bc-17cb64bfb131","name":"Circle of Confinement","h":40,"h_datensatz":40}
+{"oracle_id":"f25351e3-539b-4bbc-b92d-6480acf4d722","name":"City of Brass","h":90,"h_datensatz":90}
+{"oracle_id":"b9e53414-c21f-4479-b8c1-8b36c3e6e006","name":"Civic Wayfinder","h":25,"h_datensatz":20}
+{"oracle_id":"0895c9b7-ae7d-4bb3-af17-3b75deb50a25","name":"Command Tower","h":100,"h_datensatz":100}
+{"oracle_id":"7e5a7a1d-dcfb-4ab8-b773-f521cb4d3fa6","name":"Commodore Guff","h":75,"h_datensatz":80}
+{"oracle_id":"fbafe993-8118-40cc-9cb7-ee3f62a2c888","name":"Contraband Livestock","h":55,"h_datensatz":55}
+{"oracle_id":"10706fd1-7847-4316-be8d-59b56143ce45","name":"Coral Eel","h":0,"h_datensatz":0}
+{"oracle_id":"cc187110-1148-4090-bbb8-e205694a39f5","name":"Counterspell","h":60,"h_datensatz":60}
+{"oracle_id":"87a82441-9dfb-49bd-8b9e-eaab2c552843","name":"Court of Embereth","h":30,"h_datensatz":30}
+{"oracle_id":"d9353eb6-c7e7-4d85-a0c2-32b1d091881a","name":"Cruel Tutor","h":35,"h_datensatz":45}
+{"oracle_id":"6cf8a502-6620-460f-8fab-b4ede28beb11","name":"Curator Beastie","h":10,"h_datensatz":15}
+{"oracle_id":"1b30210d-10e9-4703-8967-032063bb4f26","name":"Cut Down","h":40,"h_datensatz":45}
+{"oracle_id":"335b5302-2272-405a-b2b8-3943b3df335f","name":"Dakkon, Shadow Slayer","h":60,"h_datensatz":75}
+{"oracle_id":"d57a8f0b-7989-4db5-8756-6f2690097252","name":"Damnation","h":65,"h_datensatz":75}
+{"oracle_id":"d057289d-5e28-43d5-8ff3-4a1bc723477d","name":"Day of Judgment","h":65,"h_datensatz":75}
+{"oracle_id":"debce64a-18bd-42f5-9e85-158c2242e9e9","name":"Deepglow Skate","h":75,"h_datensatz":75}
+{"oracle_id":"01d0156f-c26a-4668-a3a4-15ee0790d1b6","name":"Delete","h":65,"h_datensatz":45}
+{"oracle_id":"ae069ba4-8ca6-4eda-8f5d-fc82072d7d40","name":"Depart the Realm","h":30,"h_datensatz":35}
+{"oracle_id":"e17ea7eb-362e-4c61-97cd-537f3921bced","name":"Deploy the Gatewatch","h":55,"h_datensatz":70}
+{"oracle_id":"d32c6f64-c4b0-4451-8986-a0abc1fc2bb3","name":"Descent of the Dragons","h":10,"h_datensatz":20}
+{"oracle_id":"0a0b376d-7824-4ba5-8bc9-bc0be12800c5","name":"Detention Sphere","h":60,"h_datensatz":75}
+{"oracle_id":"7d881c57-0bd9-4c57-aa4a-b10808b86143","name":"Dimir Signet","h":60,"h_datensatz":55}
+{"oracle_id":"bffa18c3-642c-4239-b425-238599007976","name":"Divine Favor","h":5,"h_datensatz":5}
+{"oracle_id":"67391f99-739a-490a-ba16-7fa1d758ec34","name":"Drana, Kalastria Bloodchief","h":10,"h_datensatz":15}
+{"oracle_id":"ccdf3399-b836-47ab-802d-af5a9c24d759","name":"Draugr Necromancer","h":15,"h_datensatz":20}
+{"oracle_id":"44b83535-fdbf-4307-bf53-ca20470a768d","name":"Drossforge Bridge","h":30,"h_datensatz":30}
+{"oracle_id":"e4912bc3-bee9-4a2f-a13e-3a99018f8a65","name":"Drown in Ichor","h":40,"h_datensatz":65}
+{"oracle_id":"bdbde5d0-f5e4-44da-b27c-b4ad6f374cc9","name":"Dryad of the Ilysian Grove","h":70,"h_datensatz":60}
+{"oracle_id":"9a40614b-50a3-422c-849e-53c8b7d3d204","name":"Earthquake","h":50,"h_datensatz":45}
+{"oracle_id":"b51a852c-ccde-4d23-a3f3-a002f7eacdab","name":"Eccentric Farmer","h":20,"h_datensatz":20}
+{"oracle_id":"8629fdef-dbbe-4a97-a7e1-6b1646f4ca0b","name":"Elemental Eruption","h":20,"h_datensatz":15}
+{"oracle_id":"b9110be0-3f0c-449b-8baf-689e92fdb8f0","name":"Embrace the Paradox","h":30,"h_datensatz":50}
+{"oracle_id":"dc859ce2-a267-481f-80d5-2cc38935baa0","name":"Emergent Sequence","h":50,"h_datensatz":30}
+{"oracle_id":"0eecdfb3-3b05-4051-a660-060ff6df80ef","name":"Emergent Ultimatum","h":30,"h_datensatz":20}
+{"oracle_id":"afbc348a-7b27-4577-8c24-cd6d5b894dc1","name":"Expansion Algorithm","h":50,"h_datensatz":45}
+{"oracle_id":"f74107d5-fb4a-464b-9251-42b84d91775d","name":"Faceless Haven","h":10,"h_datensatz":10}
+{"oracle_id":"48ee9007-2d1c-446f-aee3-795d23028e06","name":"Faerie Slumber Party","h":35,"h_datensatz":30}
+{"oracle_id":"df7500e8-76b4-49b3-a427-9a28ffa14637","name":"Faller's Faithful","h":25,"h_datensatz":30}
+{"oracle_id":"4eb813fd-2d5a-4b02-8193-662681ef4e7d","name":"Farewell","h":80,"h_datensatz":80}
+{"oracle_id":"0ffeec93-89d7-42c2-8abf-802e9f6dc992","name":"Fate of the Sun-Cryst","h":35,"h_datensatz":45}
+{"oracle_id":"72c6174c-fa2c-4ff2-b76e-eb6e890e97c9","name":"Fateful Discovery","h":5,"h_datensatz":5}
+{"oracle_id":"29423b70-7cb7-4617-898c-78a38eb233ad","name":"Field Trip","h":35,"h_datensatz":35}
+{"oracle_id":"d09c9cba-fdd2-479b-ad5d-d05181c3e3f9","name":"Fierce Guardianship","h":70,"h_datensatz":75}
+{"oracle_id":"3c22e031-4804-4c31-bd3c-c3f29d456b34","name":"Fiery Confluence","h":60,"h_datensatz":50}
+{"oracle_id":"026f4a4b-eedd-44e1-9d37-ca4fb8d6db98","name":"Fiery Islet","h":70,"h_datensatz":70}
+{"oracle_id":"26f7e903-2a00-4878-b8b7-d5abe35c9526","name":"Final Frontier","h":45,"h_datensatz":40}
+{"oracle_id":"05678253-a40f-4c11-8ac4-335b3a02532e","name":"Finest Hour","h":5,"h_datensatz":10}
+{"oracle_id":"c87db803-3490-41bc-af7a-78f99bcd77c8","name":"Fire Magic","h":50,"h_datensatz":45}
+{"oracle_id":"2e9289d6-dbc6-456d-88cf-d1f534e731d6","name":"Firebrand Archer","h":15,"h_datensatz":15}
+{"oracle_id":"5cfdfcac-57fb-4507-a97a-cccbac2d1327","name":"Flayer Husk","h":5,"h_datensatz":5}
+{"oracle_id":"990583ef-5bf4-4e14-a8f1-61d32c6a75df","name":"Flick a Coin","h":20,"h_datensatz":25}
+{"oracle_id":"f3c7af78-a77d-4134-82a2-a5ce84285a84","name":"Flooded Strand","h":85,"h_datensatz":85}
+{"oracle_id":"f1e9abfb-c3c8-483e-b446-5c2afc9f6394","name":"Floodfarm Verge","h":60,"h_datensatz":60}
+{"oracle_id":"f21d0319-0509-4ac1-b6e3-10955a26fd7a","name":"Fracture","h":40,"h_datensatz":60}
+{"oracle_id":"7137aae6-260d-41de-8b4e-42a8cf752697","name":"Frostboil Snarl","h":55,"h_datensatz":50}
+{"oracle_id":"82fa14d8-5019-4e1b-a86c-923d9292b87a","name":"Frozen in Ice","h":30,"h_datensatz":35}
+{"oracle_id":"b17ea905-0696-4e58-b564-557e87236e27","name":"Fumigate","h":55,"h_datensatz":60}
+{"oracle_id":"e326b5a1-f8ce-471b-8663-ec1ba649b24f","name":"Game Over","h":60,"h_datensatz":60}
+{"oracle_id":"7340dbcb-4b26-4038-be8c-a89e76294221","name":"Gideon Jura","h":65,"h_datensatz":75}
+{"oracle_id":"92c9aad6-35ec-425d-be7d-393328992820","name":"Glimmerpost","h":10,"h_datensatz":10}
+{"oracle_id":"98d20908-6d68-4d31-b719-207f93c9b402","name":"Goblin-town","h":25,"h_datensatz":25}
+{"oracle_id":"5004b84a-33b7-4f6f-b2c2-7086b9087535","name":"Graven Cairns","h":45,"h_datensatz":35}
+{"oracle_id":"c1d54d0c-53fc-474c-ba89-2aa1be3bf27d","name":"Grim Return","h":15,"h_datensatz":10}
+{"oracle_id":"ace6403d-9fac-4d0f-a6ea-eb2ff3da259d","name":"Guildmages' Forum","h":30,"h_datensatz":30}
+{"oracle_id":"0bb896ba-e15e-43a9-9120-e674d7ba003c","name":"Hall of Oracles","h":15,"h_datensatz":35}
+{"oracle_id":"f1750962-a87c-49f6-b731-02ae971ac6ea","name":"Hallowed Fountain","h":75,"h_datensatz":70}
+{"oracle_id":"9f5277e8-1cbe-478c-a8bc-ac028f13305e","name":"Harbinger of the Tides","h":20,"h_datensatz":25}
+{"oracle_id":"f22665cd-4710-48df-83c1-3c9081097cb5","name":"Hedge Shredder","h":15,"h_datensatz":15}
+{"oracle_id":"38c43f30-0e01-4dcd-88fc-f1de318a5e29","name":"Highly Illogical","h":50,"h_datensatz":45}
+{"oracle_id":"123d2b6e-114e-4767-860d-50790382ca4a","name":"Hornet Nest","h":35,"h_datensatz":25}
+{"oracle_id":"1733c71b-fd28-48dd-8a3d-41afd4b22f0e","name":"Hylda of the Icy Crown","h":5,"h_datensatz":10}
+{"oracle_id":"9fc7aba7-eda2-4134-9c10-31ee35201b72","name":"Ichormoon Gauntlet","h":70,"h_datensatz":80}
+{"oracle_id":"34428f42-03ac-4795-8286-6cbea796df2b","name":"Incubation Druid","h":55,"h_datensatz":60}
+{"oracle_id":"40ec0a47-badf-4074-b0a8-749bb7c17b95","name":"Inexorable Tide","h":65,"h_datensatz":75}
+{"oracle_id":"915b75d1-b5e3-4aca-a54c-beaccef0a2e4","name":"Innkeeper's Talent","h":75,"h_datensatz":75}
+{"oracle_id":"6791ec3c-c397-4087-8c8c-84d3797df415","name":"Innocent Blood","h":40,"h_datensatz":55}
+{"oracle_id":"073169f2-da3a-4a93-8c01-b3fd8558d225","name":"Interplanar Beacon","h":65,"h_datensatz":55}
+{"oracle_id":"fedcc722-ac5f-464a-bac9-c5f1d4de28d0","name":"Iron Lad, Young Avenger","h":45,"h_datensatz":45}
+{"oracle_id":"e0c3c87b-83e3-4cff-b05f-78a192e2bba4","name":"Irrigation Ditch","h":30,"h_datensatz":30}
+{"oracle_id":"6f4861f4-1b3b-4dbc-b55b-196075d0a693","name":"Ishkanah, Grafwidow","h":10,"h_datensatz":5}
+{"oracle_id":"7e5d9efe-48a9-434b-bb09-056e0e09cc9a","name":"Isolated Chapel","h":60,"h_datensatz":60}
+{"oracle_id":"8ebf337d-eac0-40de-978c-3a8fc3bbe03c","name":"Jace's Mindseeker","h":15,"h_datensatz":20}
+{"oracle_id":"3321c134-bf5b-4f63-8035-fca0bbdfa86b","name":"Jace, Multiverse Architect","h":65,"h_datensatz":75}
+{"oracle_id":"7f77a84e-5a4b-4834-aefa-3cecc175ae8e","name":"Jace, the Mind Sculptor","h":75,"h_datensatz":80}
+{"oracle_id":"f5896356-5744-4f7e-a4e5-1cc36dde5958","name":"Jetmir's Garden","h":65,"h_datensatz":60}
+{"oracle_id":"b338d879-189d-4b74-9d63-42920fdb9855","name":"Kaervek, the Spiteful","h":20,"h_datensatz":25}
+{"oracle_id":"5973d8f6-242c-4014-b66e-aa5c78440be7","name":"Kami of Jealous Thirst","h":15,"h_datensatz":10}
+{"oracle_id":"0ca233f4-1b7f-4807-ab6e-2b1f5439b3db","name":"Karn Liberated","h":60,"h_datensatz":75}
+{"oracle_id":"060209fa-4b7d-4e08-bf8b-8759bba5641b","name":"Karn, Scion of Urza","h":60,"h_datensatz":55}
+{"oracle_id":"bd912666-f37f-4767-af6f-9e6d0fcccacf","name":"Karplusan Forest","h":60,"h_datensatz":55}
+{"oracle_id":"b2cefcd6-4b81-479c-86ff-1695b836972c","name":"Kruphix, God of Horizons","h":25,"h_datensatz":15}
+{"oracle_id":"c066f921-e349-45d1-8ec3-0955d10bbf19","name":"Lae'zel, Vlaakith's Champion","h":75,"h_datensatz":80}
+{"oracle_id":"ca60623a-1a98-4153-a0ee-2f34981de5cb","name":"Lazav, Familiar Stranger","h":15,"h_datensatz":10}
+{"oracle_id":"b49642f6-20bd-468d-9dac-e578f9ac3091","name":"Leyline Binding","h":80,"h_datensatz":80}
+{"oracle_id":"9dc65ffe-17fc-4280-b4bd-78073ac7e12b","name":"Leyline of Anticipation","h":30,"h_datensatz":20}
+{"oracle_id":"0540eaca-0e03-4831-955a-192ae2b87d35","name":"Lich's Relic","h":65,"h_datensatz":80}
+{"oracle_id":"4669926b-93f9-4d80-aee3-492fbf8e0a0a","name":"Light Up the Night","h":30,"h_datensatz":30}
+{"oracle_id":"e1b6cc44-41b6-43d0-9fe9-722cebb1c47b","name":"Liliana, Death Wielder","h":25,"h_datensatz":30}
+{"oracle_id":"542be13f-b9c0-4b79-b486-be576c531a82","name":"Loot, the Key to Everything","h":40,"h_datensatz":60}
+{"oracle_id":"d0ee5bdc-2b69-4b73-9a20-ffcc18783b29","name":"Mana Confluence","h":90,"h_datensatz":90}
+{"oracle_id":"114e1d2c-cefc-4e2a-922e-3b2ceed1871d","name":"Maralen, Fae Ascendant","h":15,"h_datensatz":5}
+{"oracle_id":"147eabab-9d93-4cf4-811b-0efa3b84c5b5","name":"Mardu Charm","h":35,"h_datensatz":40}
+{"oracle_id":"dab520d0-20b4-4273-ba6b-eb07f85ea433","name":"Marsh Flats","h":85,"h_datensatz":85}
+{"oracle_id":"2b7c4dab-e432-4b34-b058-3cec5c0d72df","name":"Martial Coup","h":45,"h_datensatz":60}
+{"oracle_id":"5ba73182-30a7-4bad-9cb6-c0feecc2db33","name":"Meekstone","h":40,"h_datensatz":30}
+{"oracle_id":"09dd85aa-47bc-4713-a9b9-8b52ff2285ed","name":"Misty Rainforest","h":85,"h_datensatz":85}
+{"oracle_id":"ba64d3a9-08b4-4b12-b011-e41b00815277","name":"Mole Module","h":5,"h_datensatz":5}
+{"oracle_id":"c48df45c-3513-4d56-aed6-30c2f3a759cd","name":"Monumental Henge","h":40,"h_datensatz":50}
+{"oracle_id":"995c8dac-fd27-468a-abd4-02372cf0c850","name":"Mount Doom","h":65,"h_datensatz":60}
+{"oracle_id":"1e825298-7c99-40cc-81c9-280cc7ed98d3","name":"Mu Yanling, Sky Dancer","h":55,"h_datensatz":55}
+{"oracle_id":"2daa5b89-e772-4a2b-ad52-bbbf148c7b2f","name":"Mutational Advantage","h":50,"h_datensatz":60}
+{"oracle_id":"503094aa-6f8f-42c1-ad5a-9305934e5f0c","name":"Myrel, Shield of Argive","h":25,"h_datensatz":25}
+{"oracle_id":"834b8f71-9a45-42ae-9e99-e749fa6fb45e","name":"Mystic Monastery","h":60,"h_datensatz":60}
+{"oracle_id":"8a52f3c0-2552-4425-b2e3-5496eb2232a7","name":"Mystic Remora","h":45,"h_datensatz":45}
+{"oracle_id":"39bbc4cf-53fe-47dd-8ba3-1a59b1fa7dd1","name":"Nahiri, Heir of the Ancients","h":35,"h_datensatz":45}
+{"oracle_id":"e1de0c94-0ecc-425a-9b92-27c2745d07e7","name":"Narset Transcendent","h":55,"h_datensatz":50}
+{"oracle_id":"f500f4cc-d5ee-4995-b7b5-96a5f63dfb47","name":"Natural State","h":35,"h_datensatz":30}
+{"oracle_id":"1c6f95fd-f8d0-4d22-aa21-29e5c70b2f85","name":"Nemesis Trap","h":10,"h_datensatz":15}
+{"oracle_id":"55e4b27e-5447-4fc2-8cae-a03e344600c6","name":"Nicol Bolas, the Ravager // Nicol Bolas, the Arisen","h":45,"h_datensatz":60}
+{"oracle_id":"15e3e226-0dd1-4c9b-a7ec-af67509cbfc5","name":"Nissa of Shadowed Boughs","h":40,"h_datensatz":60}
+{"oracle_id":"b0f36bf7-bdde-4576-9eca-ec02d41326ab","name":"Nissa, Voice of Zendikar","h":65,"h_datensatz":70}
+{"oracle_id":"dc92b420-8ac7-4478-a287-3d897357be08","name":"Oath of Jace","h":40,"h_datensatz":50}
+{"oracle_id":"c4efdbab-711d-4269-9b24-b05d36f7e5c7","name":"Oath of Nissa","h":75,"h_datensatz":75}
+{"oracle_id":"ea5103f5-27e0-4eb1-902c-7f34652d6bf3","name":"Orcish Bowmasters","h":55,"h_datensatz":45}
+{"oracle_id":"ebb24fc7-dc71-4712-8c2a-b5920f78e55d","name":"Outpost Siege","h":35,"h_datensatz":45}
+{"oracle_id":"4669e8c7-fc37-4b97-9cb7-8d29b43d9176","name":"Overlord of the Hauntwoods","h":65,"h_datensatz":75}
+{"oracle_id":"75ec25b3-ae91-46be-af8b-2649727638f4","name":"Panther Habit","h":5,"h_datensatz":5}
+{"oracle_id":"334e83cd-b513-4bd4-89a2-86875667e6c4","name":"Papalymo Totolymo","h":20,"h_datensatz":30}
+{"oracle_id":"367bb252-41e1-4f98-9d22-442dd332cccf","name":"Parting Gust","h":50,"h_datensatz":65}
+{"oracle_id":"295fe873-ecb5-4d5e-a73c-3af6c478afc5","name":"Perch Protection","h":35,"h_datensatz":30}
+{"oracle_id":"7d075b8a-a606-4590-b52b-b4ef3a9e342f","name":"Perplexing Chimera","h":10,"h_datensatz":15}
+{"oracle_id":"677b8ce7-f922-4ee3-b311-f199da9b352b","name":"Pillar of the Paruns","h":40,"h_datensatz":55}
+{"oracle_id":"01c2b66a-66d1-4282-a078-b1fa737c57f4","name":"Pir's Whim","h":45,"h_datensatz":50}
+{"oracle_id":"bc71ebf6-2056-41f7-be35-b2e5c34afa99","name":"Plains","h":45,"h_datensatz":45}
+{"oracle_id":"1d45f248-5b83-4377-a3ba-4eae48e63ca1","name":"Planetary Annihilation","h":45,"h_datensatz":55}
+{"oracle_id":"c7a15ca4-085f-4d92-8387-c3711c04c8fa","name":"Plateau","h":75,"h_datensatz":80}
+{"oracle_id":"9c3e4bd4-2e1e-4103-adc3-f9ccc259dcdf","name":"Precognition Field","h":10,"h_datensatz":15}
+{"oracle_id":"8c5fe985-69e1-4a03-99fc-a6fd2314a9a7","name":"Professor Dellian Fel","h":70,"h_datensatz":70}
+{"oracle_id":"ecc435e2-deb1-420a-a79f-01dd08747314","name":"Pyroblast","h":35,"h_datensatz":45}
+{"oracle_id":"cab718af-8e6f-4766-856e-3a61ba98f94d","name":"Qo'noS","h":30,"h_datensatz":30}
+{"oracle_id":"04e5e84f-8fd4-43ab-8f9d-5b24646f7ae5","name":"Raucous Theater","h":35,"h_datensatz":35}
+{"oracle_id":"94f6c407-e665-4032-be13-a01e40c1f306","name":"Razorverge Thicket","h":60,"h_datensatz":70}
+{"oracle_id":"67f43ac6-2a58-4b53-b5d7-0330e2a252e2","name":"Reflecting Pool","h":75,"h_datensatz":80}
+{"oracle_id":"e6e4a8bd-5c40-4654-8de1-0da9afed90fd","name":"Regrowth","h":45,"h_datensatz":40}
+{"oracle_id":"24ac7e7e-b60d-4965-91c1-7ea7e6387737","name":"Rending Flame","h":35,"h_datensatz":45}
+{"oracle_id":"d8b5de6d-8654-4550-bccb-79de6cbef4d5","name":"Retro-Mutation","h":30,"h_datensatz":30}
+{"oracle_id":"53236dd7-845a-444c-96d5-f41ed7325d8f","name":"Rhystic Study","h":85,"h_datensatz":90}
+{"oracle_id":"3c86541c-3601-4a38-8872-39705e41303a","name":"Rise of the Witch-king","h":25,"h_datensatz":30}
+{"oracle_id":"73eaf40a-abc6-486a-958d-374ed6111173","name":"Roilmage's Trick","h":15,"h_datensatz":10}
+{"oracle_id":"83f2470e-2114-4cd9-ab1a-21b76e9cdf63","name":"Rumble Arena","h":20,"h_datensatz":35}
+{"oracle_id":"3ceca713-38de-4428-a4f1-2146f6e98393","name":"Rumor Gatherer","h":20,"h_datensatz":10}
+{"oracle_id":"fb69bc57-f05a-41c2-9b7b-9a9761ef0cd3","name":"Sacred Peaks","h":35,"h_datensatz":30}
+{"oracle_id":"e3afc704-220f-498f-9eaa-0821b17dc24c","name":"Sakura-Tribe Elder","h":60,"h_datensatz":60}
+{"oracle_id":"da268892-b190-4eee-9a2b-b0b9bb763033","name":"Sarah Jane Smith","h":20,"h_datensatz":35}
+{"oracle_id":"5b5b9390-bb3a-4f71-809a-cfe2a6566b59","name":"Sarinth Greatwurm","h":10,"h_datensatz":10}
+{"oracle_id":"5268518e-7631-4149-8eea-c2475b9b14df","name":"Savage Twister","h":55,"h_datensatz":65}
+{"oracle_id":"703243f0-8cb3-420f-958f-5fd4bde30293","name":"Savannah","h":75,"h_datensatz":75}
+{"oracle_id":"90edaf33-d0ab-47e0-8f6a-6fba38286e6e","name":"Saw It Coming","h":45,"h_datensatz":50}
+{"oracle_id":"792d4afd-b3de-4be2-b68a-03a5be7b9627","name":"Selesnya Cluestone","h":30,"h_datensatz":30}
+{"oracle_id":"f715f701-a735-42ab-b31a-8e1bd04ac5ff","name":"Serpent's Pass","h":35,"h_datensatz":30}
+{"oracle_id":"8c0520fa-276b-4d21-b4a9-dce1fce59f6b","name":"Shark Typhoon","h":40,"h_datensatz":50}
+{"oracle_id":"65db1ec4-70b9-45f9-a2c2-01f6c8e8fd89","name":"Sicarian Infiltrator","h":30,"h_datensatz":25}
+{"oracle_id":"a6d5d164-a06a-4383-b9d2-a7a33400631d","name":"Silverglade Elemental","h":30,"h_datensatz":30}
+{"oracle_id":"44503105-3e13-408d-a44f-37d503c61d72","name":"Simic Signet","h":60,"h_datensatz":55}
+{"oracle_id":"aee82122-d13e-4175-b499-9dde718e4da9","name":"Siphon Insight","h":20,"h_datensatz":25}
+{"oracle_id":"d90af00a-d322-4265-9954-7b1e80702e18","name":"Skyclave Apparition","h":40,"h_datensatz":65}
+{"oracle_id":"eb44b65d-6b56-4f20-a4fb-c5dd147a54c4","name":"Skyclave Relic","h":55,"h_datensatz":65}
+{"oracle_id":"153376c9-dffd-458c-8ce3-a4c8269bc4e9","name":"Smothering Tithe","h":70,"h_datensatz":80}
+{"oracle_id":"424f3d53-47e7-4212-8267-53279ea8900a","name":"Solar Blaze","h":55,"h_datensatz":40}
+{"oracle_id":"2d73a3bd-f052-4f48-9a72-12db03e27249","name":"Soul of Windgrace","h":20,"h_datensatz":15}
+{"oracle_id":"1b5e6560-ff2e-4475-96cb-63f64c8a86db","name":"Soul-Guide Lantern","h":15,"h_datensatz":15}
+{"oracle_id":"25756e33-25e5-4976-8cce-a39fa2c4b007","name":"Spark Harvest","h":45,"h_datensatz":45}
+{"oracle_id":"45fe016e-1a09-410c-bbe3-4663ba06c5b7","name":"Spire Garden","h":65,"h_datensatz":65}
+{"oracle_id":"852bd598-6e48-43c8-9211-740ae9e0c42e","name":"Spoils of Victory","h":70,"h_datensatz":55}
+{"oracle_id":"6dd7e861-7ae2-49e6-a9ab-8fd761939e22","name":"Spring // Mind","h":35,"h_datensatz":40}
+{"oracle_id":"09071f5f-c9cb-43a9-b41d-faf6caf3beff","name":"Staggering Insight","h":5,"h_datensatz":10}
+{"oracle_id":"d04e0975-f401-41b8-a9db-9bcf9cbbce66","name":"Starting Town","h":80,"h_datensatz":80}
+{"oracle_id":"e7bd3882-a0f2-4706-80e7-1d3ec455801f","name":"Stick, Fearless Mentor","h":10,"h_datensatz":10}
+{"oracle_id":"ce76d17e-d536-46f0-98e2-3e1b1b4f61a4","name":"Stimulus Package","h":35,"h_datensatz":35}
+{"oracle_id":"cf5f4860-e805-46a3-9352-a2c583e33403","name":"Storm of Saruman","h":45,"h_datensatz":35}
+{"oracle_id":"58b0c737-0a84-4f9a-b3b7-300c5de43874","name":"Studious First-Year // Rampant Growth","h":55,"h_datensatz":55}
+{"oracle_id":"a202276b-1f1b-4277-95ee-26877a204f5e","name":"Sunbillow Verge","h":60,"h_datensatz":55}
+{"oracle_id":"0230de18-8d15-4cfa-9d42-7ccddd9f9570","name":"Supreme Verdict","h":70,"h_datensatz":65}
+{"oracle_id":"75325029-e6f1-44af-88b2-53cc2b7233c0","name":"Supreme Will","h":45,"h_datensatz":35}
+{"oracle_id":"f1d826d1-d2da-46ce-b1db-81393c88d865","name":"Susurian Dirgecraft","h":25,"h_datensatz":35}
+{"oracle_id":"b1544f21-7e98-461b-aed5-e748b0168c52","name":"Swords to Plowshares","h":90,"h_datensatz":90}
+{"oracle_id":"bc7c3151-ad07-429a-8af8-e4f24b7d9f6b","name":"Syphon Flesh","h":40,"h_datensatz":45}
+{"oracle_id":"22e3cf1d-3559-4ce1-954c-8dc815342979","name":"Taiga","h":75,"h_datensatz":75}
+{"oracle_id":"60826714-b9fd-4c89-b9f2-1a3c3229686b","name":"Tainted Treats","h":45,"h_datensatz":45}
+{"oracle_id":"f2ccc9e8-8e92-4f8c-8728-8c748630e0dd","name":"Talisman of Impulse","h":60,"h_datensatz":60}
+{"oracle_id":"42b8aa14-10bc-4bd6-88d9-4bb287eadd19","name":"Talisman of Resilience","h":60,"h_datensatz":45}
+{"oracle_id":"9cf99129-f51a-4418-a8cc-8ca2992b17fa","name":"Tamiyo, Field Researcher","h":60,"h_datensatz":65}
+{"oracle_id":"f2f165b6-ef0a-42ad-9352-ba68be8248b0","name":"Teferi, Hero of Dominaria","h":80,"h_datensatz":80}
+{"oracle_id":"e802fb53-7cf5-46bc-8a0b-f99cf5c20f74","name":"Teferi, Master of Time","h":70,"h_datensatz":60}
+{"oracle_id":"07d0b06b-80cb-4518-92c9-84ea87a7e08a","name":"Teferi, Temporal Archmage","h":50,"h_datensatz":75}
+{"oracle_id":"79a1783f-ea7e-4cdf-95f5-53b383d38c66","name":"Tevesh Szat, Doom of Fools","h":60,"h_datensatz":70}
+{"oracle_id":"0dfdf1a1-a3a9-490f-bd9d-dcba088c6785","name":"Teyo, Geometric Tactician","h":60,"h_datensatz":70}
+{"oracle_id":"8110fe69-c66c-4e2c-86ee-dcc8dc9a13d1","name":"The Dross Pits","h":15,"h_datensatz":25}
+{"oracle_id":"20a1671d-e8a4-4cf1-87a7-f2f6319f4b9e","name":"The Eternal Wanderer","h":70,"h_datensatz":70}
+{"oracle_id":"521a63cf-5e83-4649-9800-c62b2fc474d6","name":"The Legend of Yangchen // Avatar Yangchen","h":55,"h_datensatz":60}
+{"oracle_id":"49cb8d81-d8a0-4ae7-9750-6788a3e9c81b","name":"The Sixth Doctor","h":40,"h_datensatz":30}
+{"oracle_id":"008011e2-7b82-4962-af6e-be627112f37f","name":"Theft of Dreams","h":10,"h_datensatz":10}
+{"oracle_id":"926ce6a2-7bdd-4380-ac65-bc902ba0c284","name":"Thran Portal","h":40,"h_datensatz":45}
+{"oracle_id":"d17d4003-e1c9-42be-ac76-3b5500fad485","name":"Three Tree Rootweaver","h":65,"h_datensatz":55}
+{"oracle_id":"1b882a0e-0ede-4d1a-bd1a-9b7cffbcde8e","name":"Three Visits","h":75,"h_datensatz":75}
+{"oracle_id":"9d6ab594-aea9-4f13-8802-f3794ee45425","name":"Torgal, A Fine Hound","h":60,"h_datensatz":45}
+{"oracle_id":"530140f1-e992-4b5e-882c-c15bacc328fa","name":"Trace of Abundance","h":55,"h_datensatz":65}
+{"oracle_id":"e3570ac7-c593-40e3-bbd6-ec3da6d8158d","name":"Training Center","h":65,"h_datensatz":70}
+{"oracle_id":"34161ec4-5d99-45e6-b43c-c8d28958660a","name":"Treasury Thrull","h":10,"h_datensatz":10}
+{"oracle_id":"74b7fe23-5d3a-4092-8d78-7c0eba8f6f73","name":"Tropical Island","h":75,"h_datensatz":80}
+{"oracle_id":"02418479-9455-417f-a6a1-004356faff37","name":"Tundra","h":75,"h_datensatz":75}
+{"oracle_id":"114dd40d-5ad8-4913-a08f-572b9521eb5b","name":"Turbulent Fen","h":55,"h_datensatz":55}
+{"oracle_id":"c13c5f07-dac5-47d0-a088-e24b9fbec3c5","name":"Turbulent Shore","h":55,"h_datensatz":65}
+{"oracle_id":"d95af032-3efd-40c7-8229-ade9d974934f","name":"U.S.S. Enterprise-D, Galaxy-Class","h":10,"h_datensatz":10}
+{"oracle_id":"08d80efc-9542-4ba2-824c-c8615d8d07f2","name":"Undercity Sewers","h":35,"h_datensatz":40}
+{"oracle_id":"4b22be3a-8ce1-47d1-b82e-6c3ccfb0548b","name":"Underground Sea","h":75,"h_datensatz":75}
+{"oracle_id":"3f6f4c98-ed7e-4fb1-8bfe-4210a39f77f2","name":"Unstoppable Plan","h":20,"h_datensatz":10}
+{"oracle_id":"978e0d87-3ff2-4a73-916c-ff0dc0ab2797","name":"Urza's Ruinous Blast","h":70,"h_datensatz":75}
+{"oracle_id":"73a9122c-60d2-4fdc-bc7b-3576bcbca241","name":"Utopia Tree","h":60,"h_datensatz":65}
+{"oracle_id":"24fd1f47-bb15-45c6-a7b1-ba8eb3bb8b1d","name":"Vaan, Street Thief","h":5,"h_datensatz":5}
+{"oracle_id":"93af8f9d-6877-4cb8-a744-c89186db22e1","name":"Vayne's Treachery","h":25,"h_datensatz":20}
+{"oracle_id":"7256b03e-4fd5-4a0a-9b20-7b88870edfec","name":"Vivien, Monsters' Advocate","h":55,"h_datensatz":60}
+{"oracle_id":"5513b150-c08f-4f3e-8e41-fd7b43d00b78","name":"Vivien, Nature's Avenger","h":20,"h_datensatz":25}
+{"oracle_id":"ff8f5a4b-112a-425e-b489-7ee26d1d9fb3","name":"Voracious Hydra","h":25,"h_datensatz":30}
+{"oracle_id":"05d09c55-f551-4cb4-a8d2-4811dccc848d","name":"Vraska, Betrayal's Sting","h":65,"h_datensatz":80}
+{"oracle_id":"86851bdb-9b2f-4407-97a1-a6a9f2e0ef66","name":"Vronos, Masked Inquisitor","h":65,"h_datensatz":65}
+{"oracle_id":"3a21a6ae-b2f2-4f0c-acfd-5f3e8d63fd2f","name":"Wall of Roots","h":55,"h_datensatz":55}
+{"oracle_id":"cb27dc83-85ee-4f54-b032-41cd1806d3ac","name":"Way of the Healer","h":45,"h_datensatz":65}
+{"oracle_id":"10721d62-dc68-43b4-bfa2-dcb8cf8ea980","name":"Way of the Warlord","h":55,"h_datensatz":55}
+{"oracle_id":"499a4715-6776-461b-bee4-22ed172d455e","name":"Winds of Abandon","h":65,"h_datensatz":70}
+{"oracle_id":"39ab72e2-04f2-41cc-ae33-4cc564b1542b","name":"Windswift Slice","h":15,"h_datensatz":15}
+{"oracle_id":"26edbbb8-331e-42a6-a550-acc7e9efb32c","name":"Witch-Maw Nephilim","h":10,"h_datensatz":10}
+{"oracle_id":"6587a463-a108-4854-b6d1-944e89b8c8a4","name":"Wooded Foothills","h":85,"h_datensatz":85}
+{"oracle_id":"e887fb3f-d4c9-4022-8f75-1de6ec94af96","name":"Woodland Stream","h":25,"h_datensatz":30}
+{"oracle_id":"692babfa-9b74-415e-a560-abae4ccb006b","name":"Yahenni's Expertise","h":65,"h_datensatz":60}
+{"oracle_id":"40b36bc6-c185-4bda-99e7-0118953c2c97","name":"Yavimaya Coast","h":60,"h_datensatz":60}
+{"oracle_id":"04ddb495-e9b0-47bf-b892-c7ae7b87c10c","name":"Zariel, Archduke of Avernus","h":45,"h_datensatz":45}

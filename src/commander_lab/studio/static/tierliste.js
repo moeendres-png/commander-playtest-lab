@@ -2201,7 +2201,7 @@ function endInspection(oid) {
   if (oid) return location.replace($("card-assessments").href + "#focus=" + encodeURIComponent(oid));
   // The default commander is fine for ordinary navigation, never for a deck handoff.
   for (const id of ["top", "filters", "tier-bar", "method-panel"]) $(id).style.display = "none";
-  const choose = (name) => h("a", {class:"button", href:"card_assessments.html?" + new URLSearchParams({commander:name})}, name);
+  const choose = (name) => h("a", {class:"button", href:"bewertungen.html?" + new URLSearchParams({commander:name})}, name);
   $("pool-body").replaceChildren(h("section", {id:"inspect-warning", role:"alert", class:"plain"},
     h("h2", {}, tierCopy("Card link could not be verified", "Kartenlink nicht verifizierbar")),
     h("p", {}, tierCopy("No changes made. Choose the commander to reopen the comparison.",
@@ -2245,7 +2245,7 @@ async function inspectDraftSnapshot(deckId, branch) {
 
 async function inspectOwned(target, decks) {
   const {id, deck, oid} = target;
-  const [card] = await Promise.all([api(`/api/card-assessments/${deck}/owned/${oid}`), decks]);
+  const [card] = await Promise.all([api(`/api/ratings/${deck}/owned/${oid}`), decks]);
   if (card.commander !== COMMANDER || card.oracle_id !== oid || card.card_id !== id ||
       !Number.isInteger(card.available) || card.available < 0 || !card.name) return null;
   const ticket = ++state.modalTicket, modal = $("modal"), box = $("modal-box");
@@ -2385,11 +2385,11 @@ async function inspectOwned(target, decks) {
 async function init() {
   installTierLanguageGuard();
   const board = $("card-assessments");
-  if (board) board.href = "card_assessments.html?" + StudioCommander.query;
+  if (board) board.href = "bewertungen.html?" + StudioCommander.query;
   // A URL-selected commander can differ from the saved one. Preserve the actual
   // context across the menu and the logo without mutating browser preferences.
   for (const link of document.querySelectorAll("#areas a, #brand .logo")) {
-    if (link.getAttribute("href") === "tierliste.html") link.setAttribute("aria-current", "page");
+    if (link.getAttribute("href") === "bewertungen.html") link.setAttribute("aria-current", "page");
     const target = new URL(link.href);
     target.searchParams.set("commander", StudioCommander.current);
     link.href = target.href;

@@ -1,6 +1,6 @@
 """Leaf Studio module for relevant card-pool classification and reversible over-budget hiding (#2108).
 
-Kept strictly free of ``decks`` and ``card_assessments`` imports so ``builder.py`` can
+Kept strictly free of ``decks`` imports so ``builder.py`` can
 consume ``relevant_unowned_for_builder`` without growing Studio's module import cycle.
 """
 
@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Final, Literal
 from uuid import UUID
 
-from . import catalog, rating_release_gate
+from . import catalog
 from .images import _parse_keywords, valid_image_url
 from .store import StudioStore
 
@@ -244,7 +244,7 @@ def _iter_jsonl_rows(path: Path) -> Iterable[dict[str, object]]:
 def load_local_pool_overlay(
     data_folder: Path | None, deck: str
 ) -> tuple[dict[str, dict[str, object]], dict[str, object] | None]:
-    """Load non-price pool classification and preserved working status from owner-local JSONL."""
+    """Load the non-price pool classification from the owner-local JSONL."""
     if deck not in COMMANDERS:
         raise ValueError(f"unsupported commander deck: {deck!r}")
     if data_folder is None:
@@ -298,19 +298,6 @@ def load_local_pool_overlay(
                 continue
 
             pool_status = _map_overlay_bucket(row)
-            has_rating = bool(row.get("has_rating"))
-            rating_status = str(row.get("rating_status") or "unrated")
-            raw_h = row.get("h_working")
-            h_working = (
-                int(raw_h)
-                if (type(raw_h) is int and 0 <= raw_h <= 100 and raw_h % 5 == 0)
-                else None
-            )
-            if deck == "chulane" and oid_str == rating_release_gate.CARPET_OF_FLOWERS_OID:
-                h_working = None
-                rating_status = "hold"
-                has_rating = True
-
             existing = records.get(oid_str)
             if existing is not None:
                 if (
@@ -319,14 +306,6 @@ def load_local_pool_overlay(
                 ):
                     existing["pool_status"] = pool_status
                     existing["in_budget"] = _as_opt_bool(row.get("in_budget"))
-                if not existing.get("has_rating") and has_rating:
-                    existing["has_rating"] = True
-                    existing["rating_status"] = rating_status
-                    existing["h_working"] = h_working
-                    existing["rating_role"] = row.get("rating_role") or ""
-                    existing["rating_source"] = row.get("rating_source") or ""
-                    existing["rating_version"] = row.get("rating_version") or ""
-                    existing["rating_limit"] = row.get("rating_limit")
                 continue
 
             records[oid_str] = {
@@ -342,13 +321,6 @@ def load_local_pool_overlay(
                 "reserved_qty": _as_int(row.get("reserved_qty")),
                 "in_budget": _as_opt_bool(row.get("in_budget")),
                 "pool_status": pool_status,
-                "has_rating": has_rating,
-                "rating_status": rating_status,
-                "h_working": h_working,
-                "rating_role": str(row.get("rating_role") or ""),
-                "rating_source": str(row.get("rating_source") or ""),
-                "rating_version": str(row.get("rating_version") or ""),
-                "rating_limit": row.get("rating_limit"),
             }
 
     return records, overlay_summary

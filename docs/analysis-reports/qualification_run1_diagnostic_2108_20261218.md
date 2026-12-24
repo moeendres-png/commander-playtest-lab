@@ -33,7 +33,7 @@ Beide unabhängigen Rater-Antwortpakete waren vollständig und schema-konform (`
    - `SYN-L4-22` (*Tablewatch Citadel*): *"Whenever two or more opponents control an attacking creature during combat"* ist im regulären Free-for-All-Commander (CR 506.2–506.4) mechanisch unmöglich → berechtigtes `HOLD` (`semantics_ok: false`) durch Familie A.
    - `L2-10`: Titel nannte ein *Storage-Counter Dual*, während der Regeltext ein getapptes Mono-Weiß-Opferland definierte.
 3. **Alphabetische Nonland-Auswahlverzerrung (`pool[:4]`):** `_select_commander_nonlands` sortierte Kandidaten alphabetisch nach Kartenname, wodurch Lauf 1 überwiegend Karten mit Anfangsbuchstaben `"A"` / Ziffern auswählte statt einer deterministischen Seeded-Stichprobe über den Pool.
-4. **Fehlender Anti-Bias-Schutz in `adjudicate()`:** [`first_read_2108.py`](../../scripts/analysis/first_read_2108.py) erzwingt `max(higher_a, higher_b) <= 8` je 12er-Panel; diese Prüfung fehlte noch in [`qualification_kit_2108.py`](../../scripts/analysis/qualification_kit_2108.py).
+4. **Fehlender Anti-Bias-Schutz in `adjudicate()`:** `first_read_2108.py` erzwingt `max(higher_a, higher_b) <= 8` je 12er-Panel; diese Prüfung fehlte noch in `qualification_kit_2108.py`.
 
 ---
 

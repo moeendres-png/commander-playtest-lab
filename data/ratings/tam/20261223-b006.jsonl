@@ -1,0 +1,425 @@
+{"oracle_id":"f36d1d8b-8303-44a9-ab56-531931641ea2","name":"Academy Manufactor","h":5,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Kaum Clue, Food oder Schatz-Quellen"}
+{"oracle_id":"12a6cad9-eb42-43bd-9e68-aaf862cd83db","name":"Adrix and Nev, Twincasters","h":35,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Verdoppelt nur Token, keine Loyalität; Walker-Token profitieren"}
+{"oracle_id":"7e7d7f4d-2c22-4803-ba5e-5eb653c25b5e","name":"Aerial Extortionist","h":30,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Vorübergehendes Exil am Flieger, Gegner darf neu wirken"}
+{"oracle_id":"b21d6482-1b3a-47e6-98a5-3067f5f3818b","name":"Aether Gale","h":25,"d4":-5,"d8":5,"role":"bounce","confidence":"m","reason":"Fünf Mana Bounce, gezielt gegen Gegner"}
+{"oracle_id":"2a93236d-f182-4826-8112-4048bb3cbaf9","name":"Ageless Entity","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Lebensgewinn-Synergie fehlt, reiner Körper"}
+{"oracle_id":"49638d96-e83e-4aab-bafb-d6183a6e3ff6","name":"Air Servant","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Fünf Mana Flieger ohne Aufgabe"}
+{"oracle_id":"2f47661e-a107-4d98-8773-0a068a63df49","name":"Ajani's Mantra","h":0,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Ein Leben je Runde, wertlos"}
+{"oracle_id":"95e94dea-5ac0-4d6f-adec-ca147aee861f","name":"Ajani's Pridemate","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Lebensgewinn fehlt, bleibt kleiner Körper"}
+{"oracle_id":"eb448589-28e1-49d4-ba3e-7ddb4341fdc5","name":"Akoum Battlesinger","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Verbündetenstamm und Aggro, hier völlig leer"}
+{"oracle_id":"f8273146-f2e5-40ec-ba96-c0a4192caec8","name":"Alaborn Cavalier","h":10,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Tappt nur beim Angreifen, Aggro passt nicht"}
+{"oracle_id":"8957f7c2-040c-4048-9f21-efa7c97682b7","name":"Ambush Viper","h":15,"d4":0,"d8":0,"role":"koerper","confidence":"m","reason":"Flash-Deathtouch schreckt Angreifer auf Walker ab"}
+{"oracle_id":"234a734b-ba28-4f1b-9d01-3c3e7d516590","name":"An Offer You Can't Refuse","h":55,"d4":5,"d8":-5,"role":"konter","confidence":"s","reason":"Ein Mana Konter gegen Nichtkreaturen, schenkt zwei Schätze"}
+{"oracle_id":"3d0d4ba4-d5aa-4d9f-89ab-46687637fecf","name":"Angel's Feather","h":0,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Kleiner Lebensgewinn, keine Aufgabe"}
+{"oracle_id":"de3ed52e-7cc2-49ea-96d9-4254aac46168","name":"Angel's Tomb","h":5,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Kaum eigene Kreaturen, Engel entsteht selten"}
+{"oracle_id":"8ba36878-0816-44c7-b543-8ebfc28c2ecd","name":"Angelic Destiny","h":5,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Aura für Angriffe, Deck spielt keine Aggro"}
+{"oracle_id":"36de8401-ee4e-413f-91ad-06924e39c857","name":"Angelic Edict","h":20,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Fünf Mana Sorcery für ein Ziel"}
+{"oracle_id":"cf6dc79e-840c-4d47-8f94-c8623528acd2","name":"Angry Rabble","h":5,"d4":-5,"d8":5,"role":"koerper","confidence":"s","reason":"Kleiner Schaden nur bei teuren Zaubern"}
+{"oracle_id":"f74ef5b0-9222-43d0-a919-aaf28dc21b59","name":"Anointer of Champions","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Stärkt Angreifer, keine Aufgabe"}
+{"oracle_id":"b9dee727-8ad8-42e0-93c6-5ef91d3f7309","name":"Aquitect's Defenses","h":10,"d4":0,"d8":0,"role":"schutz","confidence":"s","reason":"Aura für eine Kreatur, schützt keine Planeswalker"}
+{"oracle_id":"f1c26b25-371e-4fbf-a43d-7fd59a364d3a","name":"Arc Trail","h":25,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Kleiner Schaden auf zwei Ziele, Sorcery, eng"}
+{"oracle_id":"ab1cc360-b9de-48d9-9983-4dfe4a7d2a37","name":"Arcane Denial","h":45,"d4":5,"d8":-5,"role":"konter","confidence":"s","reason":"Zwei Mana harter Konter, Kartenausgleich nützt auch dem Gegner"}
+{"oracle_id":"0bc7f093-bef0-4f1a-852c-4b75ebf54838","name":"Arcane Signet","h":90,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Ankerkarte: zwei Mana, jede der fünf Farben"}
+{"oracle_id":"8a7183cc-161c-444d-a889-a17519c8061b","name":"Arcanis the Omnipotent","h":20,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"s","reason":"Dreifach Blau und sechs Mana, fragil"}
+{"oracle_id":"8305d576-21d8-4ce7-8eda-a7cd9793aca5","name":"Archmage Emeritus","h":10,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"s","reason":"Braucht viele Spontanzauber, Deck spielt Walker"}
+{"oracle_id":"f2cf087a-d89a-4145-9394-945ce41c8cca","name":"Archway Angel","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Ohne Gates nur teurer Flieger"}
+{"oracle_id":"d887919a-68d5-455d-977c-4f1f0b4b3141","name":"Argivian Restoration","h":0,"d4":0,"d8":0,"role":"rueckholung","confidence":"s","reason":"Keine Artefakte im Friedhof zu holen"}
+{"oracle_id":"d40fd63b-f55d-49f6-b4e5-a8d00f22e8e1","name":"Ashmouth Hound","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Kleiner Körper ohne Aufgabe"}
+{"oracle_id":"44c5f8e1-d9b8-4067-a60a-1ecc8bd11145","name":"Augury Owl","h":20,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Hellsicht und kleiner Blocker, ohne Kartenvorteil"}
+{"oracle_id":"37ad9318-6690-4a8d-bcea-9fcbca58769d","name":"Aven Fleetwing","h":10,"d4":0,"d8":0,"role":"koerper","confidence":"m","reason":"Fliegender hexproofer Blocker, schützt Walker schwach"}
+{"oracle_id":"e6a35729-edee-4a8c-9aa1-041114d66c69","name":"Ayli, Eternal Pilgrim","h":20,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Exilfähigkeit braucht Opferfutter und viel Leben, beides fehlt"}
+{"oracle_id":"ad1712d8-809f-410c-8b91-ffe6fb8a69a1","name":"Azorius Guildgate","h":25,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt zweifarbig ohne Zusatz"}
+{"oracle_id":"e018773f-95b3-49a3-9674-6f04ddef2092","name":"Azorius Signet","h":60,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Zwei Mana Fixstein für Weiß und Blau"}
+{"oracle_id":"dba3dcc1-2177-4a8c-8cf3-7d4fb83c7a16","name":"Baloth Prime","h":15,"d4":0,"d8":0,"role":"koerper","confidence":"m","reason":"Braucht Landopfer zum Enttappen und für Token"}
+{"oracle_id":"15febce7-8320-4591-9535-ef11c8adecc2","name":"Barbed Bloodletter","h":5,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Kleiner Bonus auf Kreaturen, die das Deck kaum hat"}
+{"oracle_id":"e886756a-298d-4f79-8699-8bfc9345352e","name":"Barony Vampire","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Vanillakörper ohne Aufgabe"}
+{"oracle_id":"d556c71e-ce16-4229-880b-744790f93797","name":"Barrage Ogre","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Artefaktopfer fehlen"}
+{"oracle_id":"326ba371-124c-4949-a048-3a0c8962e567","name":"Barren Moor","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt nur Schwarz, Zyklen kleiner Zusatz"}
+{"oracle_id":"858f53ef-3fec-4aa0-867d-b7f040614b3c","name":"Bastion Protector","h":20,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Stärkt nur Tam als Kreatur, Walker bleiben ungeschützt"}
+{"oracle_id":"21ad7067-3210-42d6-9009-0784b2834227","name":"Bazaar Trader","h":0,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Verschenkt eigene Permanente, passt zu keinem Plan hier"}
+{"oracle_id":"17bd7ef7-8b4b-4a2d-a667-c751e10e2a47","name":"Bennie Bracks, Zoologist","h":20,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Nur mit häufigen Token, Walker liefern wenige"}
+{"oracle_id":"a5cbd257-c836-493e-bb1a-76242619dea2","name":"Big Score","h":30,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Instant Karten plus zwei Farbschätze, vier Mana"}
+{"oracle_id":"4050e5b3-07c2-461c-9852-a2c081c0198d","name":"Binding the Old Gods","h":55,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Entfernt Permanent, rampt nach Wald, zwei Farben"}
+{"oracle_id":"c3172c5d-c745-4422-b651-cd414c8da11b","name":"Birnin Zana Plaza","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt zweifarbig, ein Lebenspunkt ändert wenig"}
+{"oracle_id":"cd3d1e5d-db12-4878-92a2-23eb8d23eaf3","name":"Blazing Torch","h":0,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Ausrüstung für seltene Kreaturen, winziger Schaden"}
+{"oracle_id":"e48ea9ea-64bc-4f1c-a424-592d48569244","name":"Blighted Agent","h":10,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Giftiger Unblockbarer, abseits des Plans"}
+{"oracle_id":"a294968e-9a7f-4d66-bde0-e775ae5f8197","name":"Blighted Blackthorn","h":10,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Fünf Mana, großer Blocker, Karten kosten Zähigkeit"}
+{"oracle_id":"51acd176-e84d-42c2-acb2-cceeb28a9fec","name":"Blink of an Eye","h":45,"d4":0,"d8":0,"role":"bounce","confidence":"m","reason":"Flexibler Instant-Bounce, mit Kicker zieht er Karte"}
+{"oracle_id":"7c683855-f32e-42f9-8681-c3335d5eaf79","name":"Bloodpyre Elemental","h":10,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Fünf Mana Sorcery-Schaden am Körper"}
+{"oracle_id":"45429b2c-be3b-4b2e-9bab-a059ccbda8cd","name":"Blossoming Sands","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt zweifarbig, ein Lebenspunkt ändert wenig"}
+{"oracle_id":"dccd0533-fda0-41ff-b540-c4f1bb32fc95","name":"Blunt the Assault","h":20,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Fog rettet Walker eine Runde, nur einmalig"}
+{"oracle_id":"e1e67a2f-61b6-49c5-8bcf-5d2b3f0df35d","name":"Bog Tatters","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Fünf Mana Sumpftarnung, keine Aufgabe"}
+{"oracle_id":"0109432d-5a2a-456f-ad39-b75cb4c73420","name":"Bogwater Lumaret","h":10,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Lebensgewinn je Kreatur ohne Kreaturenplan irrelevant"}
+{"oracle_id":"d21994f2-75e1-456c-a25a-729c3269df1a","name":"Bold Defense","h":0,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Kreaturenpump ohne Kreaturen"}
+{"oracle_id":"a08f69f9-de48-46d6-8b75-31886159cf45","name":"Boneclub Berserker","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Goblinstamm fehlt"}
+{"oracle_id":"03a9ac3f-f6e4-4ade-9770-cf723434b7e8","name":"Borderland Minotaur","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Vanillakörper ohne Aufgabe im Plan"}
+{"oracle_id":"2679d0dd-ba30-4a1c-b6a0-b3ac6c790496","name":"Boros Charm","h":35,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Unzerstörbarkeit rettet Walker vor Wipes, Schaden greift trotzdem"}
+{"oracle_id":"30a9ad0e-1b23-41ce-bacc-3b27f78ef628","name":"Boulder Dash","h":25,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Kleiner Schaden auf zwei Ziele, Sorcery, eng"}
+{"oracle_id":"2dc94a25-4e35-4277-8eba-b8d0b293ff7b","name":"Bountiful Harvest","h":0,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Fünf Mana nur Lebensgewinn, schützt keine Walker"}
+{"oracle_id":"dfa8de88-9222-435f-a56e-c32e91fd5289","name":"Brain Weevil","h":10,"d4":0,"d8":0,"role":"stoerung","confidence":"s","reason":"Zwei Karten gegen nur einen Gegner"}
+{"oracle_id":"6487fc1b-5c83-4d09-94d3-175725bcb922","name":"Brigid's Command","h":5,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Braucht Kithkin und eigene Kreaturen"}
+{"oracle_id":"60fc89a1-cc6f-4a32-84c3-09abf7a4a1df","name":"Brigid, Clachan's Heart // Brigid, Doun's Mind","h":10,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Manaskalierung braucht viele Kreaturen"}
+{"oracle_id":"81dcb85e-d61f-430b-9540-5a3bb1378d5a","name":"Brimstone Mage","h":10,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Stufenaufstieg zu teuer, kaum Aufgabe"}
+{"oracle_id":"d12e374d-ed09-4d5e-bb7a-6c7d9ea80a1e","name":"Brimstone Volley","h":10,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Drei Schaden für drei Mana, selten fünf"}
+{"oracle_id":"0ec54683-a65c-461d-862e-585b6499d6a5","name":"Burn Down the House","h":25,"d4":0,"d8":0,"role":"massenentfernung","confidence":"m","reason":"Trifft auch eigene Planeswalker, Token als Alternative"}
+{"oracle_id":"65424bea-fd53-4f85-9757-0b91a6d40ba4","name":"Cabaretti Courtyard","h":45,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Sucht Standardland dreier Farben getappt, langsames Suchland"}
+{"oracle_id":"c1a9d60f-a469-48f9-8f1c-3ca5ae86bd64","name":"Campus Crier","h":10,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Später kleiner Jace-Walker aus Friedhof, selten erreicht"}
+{"oracle_id":"2031b17c-0536-446f-a9aa-b46fe79b7ea7","name":"Canyon Slough","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt, fetchbar, Zyklen, nur zwei Farben"}
+{"oracle_id":"937cb494-7dcb-4a40-b1e0-6e6b31f5c8a6","name":"Captured Sunlight","h":30,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Kaskade ab vier Mana kann Walker treffen oder Ramp"}
+{"oracle_id":"af06a811-7a57-4f68-9d87-7903e043f36d","name":"Celestial Crusader","h":5,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Weißer Kreaturenbonus ohne weiße Kreaturen"}
+{"oracle_id":"c549b0fd-1e08-4873-952e-a14dc45a0fd2","name":"Champion of Lambholt","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Kreaturenschwarm fehlt"}
+{"oracle_id":"f4da7a43-e9d5-47ea-b2f0-3cf55a156f4a","name":"Chandra Nalaar","h":55,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Neuer Typ Chandra, Entfernung und Ult per Vermehren, fünf Mana"}
+{"oracle_id":"d3576617-7867-4c3d-aa31-d6742483465b","name":"Chandra's Emberling","h":10,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Aggro-Körper, Walkerzauber lassen ihn langsam wachsen"}
+{"oracle_id":"fd01229f-1c4c-4ad1-bc6f-4023f24d8c71","name":"Cheerful Osteomancer // Raise Dead","h":5,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Friedhofskreatur selten, Körper ohne Aufgabe"}
+{"oracle_id":"8475f55e-473c-4df0-bae2-3cbbbde4ff12","name":"Chrome Steed","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Metalcraft ohne Artefaktthema nie aktiv"}
+{"oracle_id":"dfac0258-e148-4d7d-8ded-fc2466d9caa6","name":"Cinder Glade","h":50,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Zwei Farben per Fetch suchbar, selten ungetappt"}
+{"oracle_id":"68413337-ddb9-46f8-8c8e-f3d2d672c652","name":"Coercion","h":10,"d4":5,"d8":-5,"role":"stoerung","confidence":"s","reason":"Einzelner Abwurf gegen einen von fünf Gegnern"}
+{"oracle_id":"5a1bebe9-c940-4fac-8572-0833808eaa55","name":"Conclave Phalanx","h":5,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Convoke und Lebensgewinn brauchen Kreaturenschwarm, den es nicht gibt"}
+{"oracle_id":"377d31b5-0a48-4d5b-91bd-b5a62d4f7899","name":"Condemn","h":30,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Billig, aber nur gegen Angreifer, auch auf Walker gerichtete"}
+{"oracle_id":"62879f3d-ed6d-4004-8196-f3fd7f614695","name":"Cone of Flame","h":20,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Fünf Mana Sorcery für kleinen verteilten Schaden"}
+{"oracle_id":"861fa80d-99e0-4332-a2b8-5aa959fd41a4","name":"Consume Spirit","h":10,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Braucht viel Schwarzmana, fünffarbig kaum lieferbar"}
+{"oracle_id":"8ffbff60-a59d-4f71-864e-3c16cb61e43b","name":"Copper Carapace","h":0,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Ausrüstung für Kreaturen, die fehlen"}
+{"oracle_id":"c645fab4-51ac-440c-b112-57777c8f4676","name":"Corrupted Conscience","h":5,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Fünf Mana Kreaturenklau als Aura, Infect abseits"}
+{"oracle_id":"6df620b8-1e54-4f63-8556-12c75e5679af","name":"Countersquall","h":55,"d4":5,"d8":-5,"role":"konter","confidence":"s","reason":"Zwei Mana Konter gegen Nichtkreaturen, zwei Farben"}
+{"oracle_id":"f9b7bbea-ea20-400b-a5b7-4d6993d8777b","name":"Creakwood Safewright","h":10,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Elfenfriedhof fehlt, bleibt meist ein kleiner Körper"}
+{"oracle_id":"01294ac9-1a06-4ee8-b3b1-db1f07c9d94e","name":"Cruel Ultimatum","h":5,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Sieben Farbsymbole in fünf Farben kaum bezahlbar"}
+{"oracle_id":"7190debf-708b-4f41-9714-0d0a5bd5a74e","name":"Crumbling Necropolis","h":60,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Dreifarbland getappt"}
+{"oracle_id":"52a0dae4-2a95-487e-acd4-eabdb2d031e2","name":"Crux of Fate","h":50,"d4":0,"d8":0,"role":"massenentfernung","confidence":"s","reason":"Fünf Mana Wipe, Walker bleiben stehen"}
+{"oracle_id":"a9b3ee21-1af1-4e7e-8e48-d7c90d056f5c","name":"Cryotheory Adept","h":5,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Kleiner Körper, späte Stun-Fähigkeit schwach"}
+{"oracle_id":"7971a2a6-f89f-46a5-9008-96cfa49de41a","name":"Curse of Stalked Prey","h":0,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Fördert gegnerische Angreifer"}
+{"oracle_id":"cdc4048a-73ec-4ec1-a179-2b36c397bf1a","name":"Dakmor Salvage","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt einfarbig, Dredge bringt diesem Deck nichts"}
+{"oracle_id":"a3435757-d049-4aaf-a2cb-897dd4940997","name":"Darkness Descends","h":40,"d4":0,"d8":0,"role":"massenentfernung","confidence":"s","reason":"Vier Mana, tötet nur kleine Kreaturen, Walker bleiben"}
+{"oracle_id":"cef11518-ecb2-4250-996c-a03fa9dfb09e","name":"Darkslick Drake","h":10,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Fliegender Blocker, zieht beim Tod"}
+{"oracle_id":"1b09d0cf-403c-4a15-aeee-602a1bdaf0c1","name":"Darksteel Colossus","h":10,"d4":0,"d8":0,"role":"abschluss","confidence":"s","reason":"Elf Mana Koloss, für dieses Deck unspielbar"}
+{"oracle_id":"2a4b77f0-81ac-48a6-961b-bd63e99f74cf","name":"Dead Reckoning","h":0,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Braucht eigene Kreaturkarte im Friedhof mit hoher Stärke"}
+{"oracle_id":"a636b62a-340b-444d-9161-f6d3367b745c","name":"Death Wind","h":30,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Skalierende Instant-Entfernung, fünffarbig teuer"}
+{"oracle_id":"b7ad11dc-c962-4034-b15a-a080c6fff75f","name":"Deathgreeter","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Winziger Körper, Lebensgewinn irrelevant"}
+{"oracle_id":"579cbd92-797f-4cdf-91ed-fca7a523eae5","name":"Deep Analysis","h":25,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Vier Karten über zwei Sorceries, vier Mana"}
+{"oracle_id":"19a2f0a0-9e68-4982-a5f5-b77d805befd7","name":"Demonic Pact","h":15,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Effekte stark, endet aber im Spielverlust"}
+{"oracle_id":"f9e31993-bfe1-46fb-8a32-418e97f9cfe1","name":"Deny Reality","h":30,"d4":0,"d8":0,"role":"bounce","confidence":"m","reason":"Fünf Mana Kaskade plus Bounce, Sorcery"}
+{"oracle_id":"ef75be00-1a88-47a1-a1ae-fe2c9881a798","name":"Desecration Demon","h":20,"d4":0,"d8":0,"role":"koerper","confidence":"m","reason":"Großer Blocker, Gegner tappen ihn mit Opfern"}
+{"oracle_id":"d59488b5-1118-4276-b862-11e860c7c32a","name":"Detained by Legionnaires","h":30,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Zwei Mana stoppt Angreifer, Fähigkeiten bleiben"}
+{"oracle_id":"92f8c8b1-1fd5-4e80-b8a9-51671937aaf2","name":"Devout Decree","h":30,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Billiges Exil auch gegen Walker, aber nur schwarz oder rot"}
+{"oracle_id":"14589b6b-1814-46f9-a364-83cc15dacac2","name":"Diabolic Tutor","h":40,"d4":0,"d8":0,"role":"suche","confidence":"m","reason":"Vier Mana für beliebige Karte, Sorcery eher langsam"}
+{"oracle_id":"98b43c61-4563-4a29-8cf0-fb8b34f337ce","name":"Diary of Dreams","h":5,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"s","reason":"Wenig Spontanzauber, Aktivierung bleibt viel zu teuer"}
+{"oracle_id":"f8b17b89-26ce-4208-874a-9e1d66514640","name":"Dig Through Time","h":15,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Ohne Friedhofsfüllung zu teuer für zwei Karten"}
+{"oracle_id":"56c1a548-c80c-432b-bf92-d4ef6117b298","name":"Dimir Cutpurse","h":10,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Kampfschaden nötig, Aggro passt nicht"}
+{"oracle_id":"52d14717-0cbc-4d7e-b546-54ea91580338","name":"Dimir Guildgate","h":25,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Ankerkarte: getappt, nur zwei Farben, kein Zusatz"}
+{"oracle_id":"9d8fe3f8-5027-4f9e-999e-e277caa96478","name":"Disperse","h":35,"d4":0,"d8":0,"role":"bounce","confidence":"s","reason":"Zwei Mana Instant Bounce, rein temporär"}
+{"oracle_id":"12c78cc4-7fbe-4639-bef7-bf959a0d6d68","name":"Distant Memories","h":15,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"s","reason":"Gegner entscheiden, vier Mana unsicher"}
+{"oracle_id":"84681f12-2978-4f62-ab89-b579033c5192","name":"Divergent Equation","h":5,"d4":0,"d8":0,"role":"rueckholung","confidence":"s","reason":"Kaum Spontanzauber und Sorceries zu holen"}
+{"oracle_id":"d0d2c45b-b6e3-4999-bdab-976e8f0d6617","name":"Dragon Fodder","h":15,"d4":0,"d8":0,"role":"token","confidence":"s","reason":"Zwei kleine Blocker, kaum Schutz"}
+{"oracle_id":"b6fb79c3-cd32-4045-8177-e52841eea65b","name":"Dragonmaster Outcast","h":15,"d4":0,"d8":0,"role":"token","confidence":"s","reason":"Drachen erst ab sechs Ländern, fragiler Körper"}
+{"oracle_id":"a9789ce4-69cf-435c-b99a-78a21609830c","name":"Dread Statuary","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, teure Kreaturenverwandlung ohne Zweck"}
+{"oracle_id":"d569d969-ce39-4314-b5f0-76b45f5c4c7f","name":"Dream Twist","h":0,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Mill hilft diesem Deck nicht"}
+{"oracle_id":"7c179e54-3beb-4761-bddf-41fa98b082db","name":"Driver of the Dead","h":5,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Friedhofsrückkehr für Kleinkreaturen findet in diesem Deck nichts"}
+{"oracle_id":"2ec8c540-73bf-4412-a53a-499e9b9fd213","name":"Dross Hopper","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Kreaturenopfer fehlen, Körper schwach"}
+{"oracle_id":"5cdc4654-b8c5-4599-a1d2-9e9d5f6509cb","name":"Duelist's Heritage","h":0,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Doppelschlag für Angreifer, hilft auch Gegnern"}
+{"oracle_id":"25151d18-8e73-4b0d-a8d2-e5fa291e5729","name":"Eardrum Rattler","h":0,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Unblockbar für kleine Angreifer, Aggro passt nicht"}
+{"oracle_id":"f99f44b4-a88f-403b-bbc8-bf1a45557124","name":"Elder Mastery","h":0,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Aura auf Kreaturen, die das Deck nicht hat"}
+{"oracle_id":"27c84b2e-fc66-45a6-a5ad-d3ef204d5077","name":"Enclave Elite","h":5,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Kickerkörper ohne Aufgabe, Inselgang belanglos"}
+{"oracle_id":"0056fc91-4398-471c-b561-7ff99750ac8a","name":"Escape Tunnel","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Langsames Suchland für jede Standardfarbe"}
+{"oracle_id":"45a8c126-5396-4736-a37e-460a50706a98","name":"Escape to the Wilds","h":40,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Fünf Karten, aber Walker nur begrenzt pro Zug nutzbar"}
+{"oracle_id":"ddf38a32-302a-4658-9eaf-b813ebe275c9","name":"Esior, Wardwing Familiar","h":15,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Schützt nur Tam als Commander, nicht Walker"}
+{"oracle_id":"9d22960b-babc-4cf3-b228-d32e13bc6014","name":"Esix, Fractal Bloom","h":10,"d4":0,"d8":0,"role":"token","confidence":"s","reason":"Kopiert Kreaturen, die kaum vorhanden sind"}
+{"oracle_id":"46665089-aa3d-44c3-964d-6638dfbb5782","name":"Essence Scatter","h":30,"d4":5,"d8":-5,"role":"konter","confidence":"s","reason":"Nur Kreaturenzauber, klar von breiteren Kontern übertroffen"}
+{"oracle_id":"5b6d933e-2830-4f5a-b244-a421aa9615dc","name":"Eumidian Hatchery","h":30,"d4":0,"d8":0,"role":"land","confidence":"m","reason":"Ungetappt Schwarz mit Lebenskosten, Token erst beim Tod"}
+{"oracle_id":"72a570a2-0a22-4680-ac88-a1724faf17de","name":"Eumidian Wastewaker","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Muss angreifen, Aggro-Körper"}
+{"oracle_id":"6c2cf22e-5dbb-4fa9-8ece-17069e6f1d7f","name":"Excommunicate","h":20,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Drei Mana Sorcery, Kreatur kommt wieder"}
+{"oracle_id":"c9cd266c-7ecf-4beb-b9da-69b88f33abd3","name":"Executioner's Capsule","h":30,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Billig, aber vier Mana gesamt und nur nichtschwarz"}
+{"oracle_id":"27b047e3-0d41-45e2-98e9-9391d7923a1e","name":"Exotic Orchard","h":80,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Bei fünf Gegnern fast alle Farben, ungetappt"}
+{"oracle_id":"8a83ecee-092b-456c-803f-a9aaa17c4da9","name":"Exploration Broodship","h":20,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Länder-Zusatz braucht Stationieren, Kreaturen fehlen fast"}
+{"oracle_id":"c7aecca5-2f67-4245-ab2d-e723d8b23a67","name":"Expressive Iteration","h":50,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Zwei Mana Kartenvorteil, verlangt Blau und Rot"}
+{"oracle_id":"903d114b-1899-4e67-bee3-af0673850388","name":"Faebloom Trick","h":20,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Zwei fliegende Blocker als Instant, kurzer Walkerschutz"}
+{"oracle_id":"4f891c68-c959-4210-94e5-94a8e487d5ef","name":"False Summoning","h":30,"d4":5,"d8":-5,"role":"konter","confidence":"s","reason":"Nur Kreaturenzauber, klar von breiteren Kontern übertroffen"}
+{"oracle_id":"4eb813fd-2d5a-4b02-8193-662681ef4e7d","name":"Farewell","h":80,"d4":0,"d8":0,"role":"massenentfernung","confidence":"s","reason":"Ankerkarte: modales Exil, Planeswalker bleiben stehen"}
+{"oracle_id":"fcf796fa-43ae-43d1-a124-776338bc3542","name":"Feisty Spikeling","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Stammeskörper ohne Stamm"}
+{"oracle_id":"5e968bf3-8d83-480b-81a4-98883cafd04f","name":"Feral Ferocity","h":0,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Einmaliger Kampftrick"}
+{"oracle_id":"755bd5d8-67f1-4f24-a4e8-d98edf2f2e03","name":"Finale of Revelation","h":35,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Skalierendes Ziehen, früh teuer, spät stark"}
+{"oracle_id":"343a258e-ea46-4acb-8543-9f869e43bc59","name":"Fire-Field Ogre","h":5,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Aggro-Körper mit teurem Unearth, keine Aufgabe"}
+{"oracle_id":"47bbb630-2bf7-47a2-93bb-266e491803c3","name":"Flanking Troops","h":10,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Tappt nur beim Angreifen, Aggro passt nicht"}
+{"oracle_id":"f586ecb8-310c-4f40-a766-6a7ca46a254d","name":"Flare of Duplication","h":5,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Wenig Instants zum Kopieren, rote Opferkreaturen fehlen"}
+{"oracle_id":"162421d2-8761-437f-bed9-578b61c96f1f","name":"Flickering Hound","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Flackern braucht Kreaturenzauber, hier leer"}
+{"oracle_id":"6b4f1569-2025-46a8-89ba-79859208b04e","name":"Flourishing Grapple","h":20,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Braucht eigene Kreatur und nur rote oder weiße Ziele"}
+{"oracle_id":"e7194bca-0cf4-4a86-8b84-d2f9219a08b3","name":"Flow State","h":35,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Zwei Mana Kartenauswahl, selten zwei Karten"}
+{"oracle_id":"b978bdfe-a73e-4e99-90d7-4f99182c45ee","name":"Formless Genesis","h":0,"d4":0,"d8":0,"role":"token","confidence":"s","reason":"Braucht Länder im Friedhof, hat das Deck kaum"}
+{"oracle_id":"02a8b849-e708-427c-92fe-9a41bb0ec7fe","name":"Friendly Teddy","h":5,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Kleiner Körper, Karten für alle"}
+{"oracle_id":"7137aae6-260d-41de-8b4e-42a8cf752697","name":"Frostboil Snarl","h":50,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Zwei Farben, ungetappt nur mit passendem Land in Hand"}
+{"oracle_id":"3aef097b-711a-4463-a59c-831e4dd5e69a","name":"Full Moon's Rise","h":0,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Werwölfe gibt es im Deck nicht"}
+{"oracle_id":"b17ea905-0696-4e58-b564-557e87236e27","name":"Fumigate","h":60,"d4":0,"d8":0,"role":"massenentfernung","confidence":"s","reason":"Fünf Mana Kreaturenwipe, Walker bleiben, Leben als Zusatz"}
+{"oracle_id":"32fc8fa7-7e0a-4d4e-85cf-2f98b3fc6ecf","name":"Garruk's Companion","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Aggro-Körper ohne Aufgabe, doppelt Grün"}
+{"oracle_id":"386c5895-9713-4c28-9ba8-8ca0caa06c13","name":"Gate Colossus","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Keine Tore, acht Mana"}
+{"oracle_id":"5748ebf1-24e3-499d-ab7c-c2cebd462a24","name":"Giant Growth","h":5,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Ankerkarte: einmaliger Kampftrick"}
+{"oracle_id":"481ede6a-3ac3-45bc-85aa-311b3dbefc40","name":"Giant Mantis","h":10,"d4":0,"d8":0,"role":"koerper","confidence":"m","reason":"Reichweitenblocker, schützt Walker nur begrenzt"}
+{"oracle_id":"e740ce2f-2134-473c-afa1-1b6d2d1e38ef","name":"Giant Spider","h":10,"d4":0,"d8":0,"role":"koerper","confidence":"m","reason":"Reichweitenblocker, schützt Walker nur begrenzt"}
+{"oracle_id":"c4b5567a-f195-4638-94b5-0b933dba1850","name":"Gigantomancer","h":0,"d4":0,"d8":0,"role":"abschluss","confidence":"s","reason":"Acht Mana Aggro-Enabler ohne Kreaturen, völlig leer"}
+{"oracle_id":"e666bae7-dd51-4921-8b89-7e8d423caba0","name":"Gigantosaurus","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Fünffaches Grün in fünf Farben unbezahlbar"}
+{"oracle_id":"4bda947d-493f-47a0-b0d2-516a6ef6b2c0","name":"Gilanra, Caller of Wirewood","h":15,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Nur Grün, Bonus braucht Zauber ab sechs"}
+{"oracle_id":"a7b0d897-38c0-4f90-81e8-3c5b8d31a607","name":"Glamermite","h":10,"d4":0,"d8":0,"role":"stoerung","confidence":"s","reason":"Kleiner Flieger mit einmaligem Tappen"}
+{"oracle_id":"6860cde7-ee8e-4a4d-baed-9dc4a1220e36","name":"Glaze Fiend","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Artefaktdeck fehlt, winziger Körper"}
+{"oracle_id":"1eb9e401-8975-447b-839d-f7cd23897465","name":"Gleaming Barrier","h":20,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Billiger Blocker schützt Walker, hinterlässt beim Tod Farbmana"}
+{"oracle_id":"33c06c11-8d0a-45ce-adea-c9a7a8ac8779","name":"Glidedive Duo","h":10,"d4":-5,"d8":5,"role":"koerper","confidence":"s","reason":"Kleiner Drain ohne Planrolle, fünf Mana"}
+{"oracle_id":"25fb2a67-fd7f-4a06-bd59-118d82c86d6e","name":"Glissa's Courier","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Bergtarnung auf schwachem Körper ohne Aufgabe"}
+{"oracle_id":"a848ea46-347d-49c7-85c8-023cf836d0b3","name":"Gnarlbark Elm","h":5,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Schwacher Körper, teure Schwächung als Sorcery"}
+{"oracle_id":"79824266-bffa-476c-bdd3-976e9d789a42","name":"Goblin Negotiation","h":20,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"X-Schaden mit Sorcery, doppelt Rot, Token nebenbei"}
+{"oracle_id":"79cd09e8-d738-47c0-9473-b6281bec6935","name":"Goblin Surprise","h":10,"d4":0,"d8":0,"role":"token","confidence":"s","reason":"Zwei kleine Token, Pumpmodus nutzlos"}
+{"oracle_id":"79dfe2eb-82b9-4dae-95c8-58fdf9006bc7","name":"Goldmeadow Nomad","h":5,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Kleiner Körper plus Token, kaum Schutzwirkung für Walker"}
+{"oracle_id":"c1624d10-8838-4af8-aea1-a96c0fe6fd6b","name":"Goldvein Pick","h":10,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Ausrüstung braucht angreifende Kreaturen, die fehlen"}
+{"oracle_id":"fa2da325-6859-45bb-b185-35526b01bcc1","name":"Golgari Guildgate","h":25,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt zweifarbig ohne Zusatz"}
+{"oracle_id":"60b36821-0fad-423c-98c4-f64d991719f3","name":"Graypelt Refuge","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt zweifarbig, ein Lebenspunkt ändert wenig"}
+{"oracle_id":"f19f28e5-9cad-4398-b2d4-9e7fefb23cb4","name":"Grazing Gladehart","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Lebensgewinn ohne Aufgabe, kleiner Körper"}
+{"oracle_id":"b193a6df-da22-4e3c-a086-5b02c604089e","name":"Great-Horn Krushok","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Fünf Mana Vanillakörper ohne Aufgabe"}
+{"oracle_id":"387ae7be-1cb5-4ae8-bb63-edf4941945a9","name":"Grixis Charm","h":35,"d4":0,"d8":0,"role":"bounce","confidence":"m","reason":"Flexibel, aber drei Farben für schwache Modi"}
+{"oracle_id":"743f4488-fef1-4f4d-b745-d2de92423e00","name":"Grixis Panorama","h":45,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Langsames Suchland für drei Farben"}
+{"oracle_id":"21f507fd-6a26-455c-879a-f838e0aa2a43","name":"Grixis Sojourners","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Dreifarbiger Körper, Friedhofsexil irrelevant"}
+{"oracle_id":"ddbacb74-1f98-4607-a92e-d14973b9d0ef","name":"Groundswell","h":0,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Einmaliger Kampftrick"}
+{"oracle_id":"44154004-e50e-45d1-bde0-ba6e3354067c","name":"Guardian Zendikon","h":10,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Land wird Blocker, riskiert Land zu verlieren"}
+{"oracle_id":"322c1c8f-ef8a-4a9f-b9ce-927720bad1d6","name":"Gutsplitter Gang","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Blight ohne Kreaturen kostet Leben"}
+{"oracle_id":"b347be2d-9aa1-42a9-b652-8fb032832f09","name":"Halana and Alena, Partners","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Stärkt Kreaturen, die fehlen"}
+{"oracle_id":"6894345f-52a6-46e4-b278-0783087daee1","name":"Hapatra, the Desert Fang","h":5,"d4":-5,"d8":5,"role":"entfernung","confidence":"s","reason":"Braucht Friedhofskarten mit hohem Manawert"}
+{"oracle_id":"681d07e6-234f-4544-a2ea-bfbefe6b0b36","name":"Hateflayer","h":10,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Sieben Mana Schadensmaschine ohne Planbezug"}
+{"oracle_id":"cc9523da-f48e-49ab-9989-a4031dafb426","name":"Heirloom Auntie","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Braucht Kreaturentode, die ausbleiben"}
+{"oracle_id":"633a0919-9ac3-4645-8f0b-3f00c198db79","name":"Hellfire Mongrel","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Schadet nur leeren Händen, kein Plan"}
+{"oracle_id":"c0864adb-e9aa-40b6-91ff-a0646193e887","name":"Helpful Hunter","h":20,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"s","reason":"Körper, der sich ersetzt, schwacher Blocker"}
+{"oracle_id":"158823ed-6015-437a-82b0-8dadb1e9aab2","name":"Hexhaven Battalion","h":30,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Blocker plus Jace-Marken, oder Landcycling für Farben"}
+{"oracle_id":"749683c9-8cc0-4e8e-8d90-adda5e5f4e93","name":"Hidetsugu's Second Rite","h":0,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Fast nie genau zehn Leben"}
+{"oracle_id":"12080ea9-0800-4601-b553-6711dd9f9806","name":"Horizon Spellbomb","h":20,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Holt nur ein Standardland auf Hand, spät Karte"}
+{"oracle_id":"cf8a0782-f545-445e-abac-d9063dad696b","name":"Hunter's Insight","h":0,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"s","reason":"Braucht eigene Kreatur mit Kampfschaden"}
+{"oracle_id":"e37416cc-f343-44cd-8676-4ce4d4068e85","name":"Ice Cage","h":20,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Legt Kreatur still, zerfällt bei jedem Ziel"}
+{"oracle_id":"8462a2fa-944b-4fff-a161-10345690b56f","name":"Ichorclaw Myr","h":10,"d4":0,"d8":0,"role":"koerper","confidence":"m","reason":"Giftmarken vermehrbar, aber winziger Körper"}
+{"oracle_id":"3608f1f7-8dc5-4dd1-ae91-c830e1de9529","name":"Icy Manipulator","h":10,"d4":0,"d8":0,"role":"stoerung","confidence":"s","reason":"Teures wiederholtes Tappen, gegen viele Angreifer zu wenig"}
+{"oracle_id":"612c7807-be70-4e2f-afd2-3d3c03eddbbe","name":"Icy Reception","h":20,"d4":5,"d8":-5,"role":"konter","confidence":"m","reason":"Weicher Konter nur gegen Kreaturen oder Legenden"}
+{"oracle_id":"c232d974-9c65-4bce-b045-e5a7cc0c62e0","name":"Idol of Oblivion","h":10,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Braucht Token je Zug, nur wenige Walker liefern"}
+{"oracle_id":"ee6f1ddb-6749-4394-b2b0-4d293376f1af","name":"Igneous Pouncer","h":10,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Landcycling für Sumpf oder Berg, Körper nutzlos"}
+{"oracle_id":"339a7418-9a29-4eae-a3c2-ea590d175936","name":"Imprisoned in the Moon","h":45,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Drei Mana legt Kreatur, Walker oder Land still"}
+{"oracle_id":"42798e2b-9a5c-4f93-8f77-b7bb7a916d07","name":"Infantry Veteran","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Stärkt Angreifer, keine Aufgabe"}
+{"oracle_id":"94f0a572-e91c-4b56-a5d1-6cbbeabd210d","name":"Infernal Grasp","h":55,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Zwei Mana Instant tötet jede Kreatur"}
+{"oracle_id":"0ce47c8b-1e1f-463f-94f0-35ca00be89e6","name":"Inferno Titan","h":20,"d4":-5,"d8":5,"role":"koerper","confidence":"m","reason":"Sechs Mana Schaden beim Eintritt, keine Kernrolle"}
+{"oracle_id":"78b2b68d-6e27-49f3-8373-6e19faf6f679","name":"Inspiring Statuary","h":0,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Kaum Artefakte für Improvise vorhanden"}
+{"oracle_id":"c2898bbd-82a4-4d26-b6ee-169b0ebe71b4","name":"Into the Roil","h":45,"d4":0,"d8":0,"role":"bounce","confidence":"m","reason":"Flexibler Instant-Bounce, mit Kicker zieht er Karte"}
+{"oracle_id":"abbfbe50-4caf-48d0-b8f1-f2c9212bcd2f","name":"Iona's Judgment","h":20,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Fünf Mana Sorcery für ein Ziel"}
+{"oracle_id":"406eabe2-df62-49e2-bb39-c0227509d875","name":"Irrigated Farmland","h":45,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Zwei Farben, per Fetch suchbar, zyklisch, aber getappt"}
+{"oracle_id":"c065a7c0-272b-4b7e-a41c-7164352cd189","name":"Jedit Ojanen of Efrava","h":15,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Sechs Mana mit dreifach Grün für Kampfkörper und Token"}
+{"oracle_id":"40cc8ac6-114f-439d-816d-f65cd52bbbd2","name":"Jhessian Zombies","h":15,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Landcycling sucht Insel oder Sumpf, sonst schwacher Körper"}
+{"oracle_id":"2bfec482-be0d-4768-84e7-1c2c74ea1373","name":"Journey to Nowhere","h":50,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Zwei Mana Exil gegen Kreatur, Verzauberung aber angreifbar"}
+{"oracle_id":"4ac9116f-36bc-4d71-b696-d6ee064e1d58","name":"Juggernaut","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Muss angreifen, taugt nicht als Blocker"}
+{"oracle_id":"153bb46f-ee8a-4da3-aab4-ae884f6ff403","name":"Kamahl, Pit Fighter","h":20,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Wiederholbarer Schaden, aber sechs Mana und fragiler Körper"}
+{"oracle_id":"bd912666-f37f-4767-af6f-9e6d0fcccacf","name":"Karplusan Forest","h":55,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Ungetappt Rot oder Grün gegen Schaden, sonst farblos"}
+{"oracle_id":"0f8e0b2c-f1a5-40ad-b8d8-7c06a012e909","name":"Kederekt Creeper","h":10,"d4":0,"d8":0,"role":"koerper","confidence":"m","reason":"Dreifarbiger Deathtouch-Blocker, sonst ohne Aufgabe"}
+{"oracle_id":"d9c87cc2-943e-49b6-becc-748857549617","name":"Kediss, Emberclaw Familiar","h":0,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Tam greift nicht an, Kediss leistet nichts"}
+{"oracle_id":"0f30f32f-3c4c-4f73-8b2a-82045a40bda9","name":"Killer Service","h":15,"d4":-5,"d8":5,"role":"token","confidence":"m","reason":"Food je Gegner, Token kosten weiteres Mana"}
+{"oracle_id":"c690f92f-f34f-4df0-9e01-d2ecf3b8f857","name":"Kindercatch","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Sechs Mana Vanillakörper"}
+{"oracle_id":"3faab84f-7055-4554-b948-181928d8d4e2","name":"Kindly Customer","h":20,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"s","reason":"Körper, der sich ersetzt, schwacher Blocker"}
+{"oracle_id":"c2157f2c-a3a4-47aa-b33e-b2c65e11c2e5","name":"Kitesail Apprentice","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Ausrüstung fehlt, winziger Körper"}
+{"oracle_id":"6ba0656f-e0d2-4735-9c66-3a00afa9fc23","name":"Koma, Cosmos Serpent","h":45,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Sieben Mana, Schlangen schützen Walker sehr stark"}
+{"oracle_id":"9ae669dd-7e60-4649-b96e-35da28be641a","name":"Korvold, Fae-Cursed King","h":10,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"s","reason":"Opferzwang trifft eigene Walker oder Länder"}
+{"oracle_id":"9cfe86ae-eebe-44aa-a956-4b3e9e621105","name":"Krenko's Command","h":15,"d4":0,"d8":0,"role":"token","confidence":"s","reason":"Zwei kleine Blocker, kaum Schutz"}
+{"oracle_id":"d18ca75c-3572-4851-9580-27bafe10edd6","name":"Kulrath Zealot","h":20,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Landcycling sucht Standardland, Körper zu teuer"}
+{"oracle_id":"71a80491-eea2-4661-9446-26a87efbf4a8","name":"Kykar, Wind's Fury","h":20,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Spirits durch Walkerzauber, drei Farben, Walker sind Nichtkreaturen"}
+{"oracle_id":"387b6b07-a283-412d-94c3-f7f1dc76e858","name":"Lava Axe","h":0,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Reiner Schaden gegen einen Spieler, kein Deckziel"}
+{"oracle_id":"4fe8316a-9cff-43e9-a1d5-993a0c9daf3a","name":"Lifelink","h":0,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Aura mit Lebensverbindung ohne Kreaturen wertlos"}
+{"oracle_id":"7f31aa43-cf75-4488-b47f-e16e923a2d01","name":"Lightkeeper of Emeria","h":10,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Fliegender Blocker mit Lebensgewinn, Plan bedient nichts"}
+{"oracle_id":"dbc56f3b-83b3-41c8-a8ae-d3774fe6ee01","name":"Linden, the Steadfast Queen","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Dreifach Weiß, Körper für Angriffe ohne Aufgabe"}
+{"oracle_id":"18961e25-3feb-4dba-a77f-240a4d664ecb","name":"Loam Lion","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Kleiner Körper ohne Aufgabe"}
+{"oracle_id":"d799a2c4-628a-45da-b9ca-0337c46e3e14","name":"Lofty Denial","h":20,"d4":5,"d8":-5,"role":"konter","confidence":"s","reason":"Weicher Konter ohne eigene Flieger"}
+{"oracle_id":"765863c8-1be0-4bb1-9e9c-db7701cffde3","name":"Lonely Sandbar","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt nur Blau, Zyklen ist kleiner Zusatz"}
+{"oracle_id":"0ee06ed0-717a-4bfa-b634-d00e013c1f16","name":"Lonis, Cryptozoologist","h":5,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Braucht Nichttoken-Kreaturen für Hinweise"}
+{"oracle_id":"42d8ab49-703a-4fd3-84d0-0a3ac1eafca8","name":"Louisoix's Sacrifice","h":35,"d4":5,"d8":-5,"role":"konter","confidence":"m","reason":"Billiger Konter gegen Fähigkeiten und Nichtkreaturen, Zusatzkosten"}
+{"oracle_id":"041cc2d0-eb67-484e-8da1-e91ddb2b3f70","name":"Lowland Giant","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Vanillakörper ohne Aufgabe im Plan"}
+{"oracle_id":"daebf011-ec85-4cbd-9445-02ac59675c58","name":"Loyal Drake","h":25,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Zieht nur solange Tam im Spiel ist"}
+{"oracle_id":"7e52f151-d1f6-4fcb-9b21-1baecae27da6","name":"Loyal Tutor","h":65,"d4":0,"d8":0,"role":"suche","confidence":"m","reason":"Ein Mana findet passenden Planeswalker, Kartennachteil"}
+{"oracle_id":"9464ddf2-4bcb-44f6-b945-89a132544de6","name":"Maestros Theater","h":45,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Sucht Standardland dreier Farben getappt"}
+{"oracle_id":"fe16f1ab-58b4-4452-abe4-cbd9addd348f","name":"Magma Spray","h":20,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Kleiner Schaden, Exil, nur kleine Kreaturen"}
+{"oracle_id":"f2ce9e55-07c0-4f36-a59e-127693fc0f62","name":"Magnifying Glass","h":10,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Farbloser Manastein für drei, teure Hinweise"}
+{"oracle_id":"d9dfdbbb-75b3-43d3-8ed6-371cb98a0124","name":"Makeshift Mannequin","h":0,"d4":0,"d8":0,"role":"rueckholung","confidence":"s","reason":"Eigene Kreaturen im Friedhof kaum vorhanden"}
+{"oracle_id":"a8dba58b-2956-492e-ae30-49db2ae68e53","name":"Mana Geyser","h":15,"d4":5,"d8":-5,"role":"ramp","confidence":"m","reason":"Nur rotes Einmalmana, für Walker anderer Farben nutzlos"}
+{"oracle_id":"814b87fe-2a75-4ff2-8637-7e69e3fb285b","name":"Marauding Blight-Priest","h":5,"d4":-5,"d8":5,"role":"koerper","confidence":"s","reason":"Kein nennenswerter Lebensgewinn im Deck, daher bloßer Körper"}
+{"oracle_id":"7b2eb6f2-bd13-4eb6-b91a-c0fa8f3d96af","name":"Marsh Threader","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Kleiner Körper mit Sumpftarnung, leer"}
+{"oracle_id":"a50c55a7-4e7e-40f6-b76c-1e32598dc9b6","name":"Mask of Riddles","h":0,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Ausrüstung braucht angreifende Kreaturen"}
+{"oracle_id":"1cb419cc-d8e4-4676-987f-089cebccc374","name":"Masterful Flourish","h":5,"d4":0,"d8":0,"role":"schutz","confidence":"s","reason":"Schützt nur eigene Kreaturen, die kaum existieren"}
+{"oracle_id":"4709f11c-aef8-45ac-b2bf-e640c568dfac","name":"Mayhem Devil","h":10,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Deck opfert kaum, fast nur gegnerische Opfer zählen"}
+{"oracle_id":"590d524f-278d-4cf4-ae3f-efcced4517b1","name":"Merfolk Mesmerist","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Mill hilft dem Plan nicht"}
+{"oracle_id":"d004b481-a1d5-459d-8282-76baa9d13652","name":"Merfolk Spy","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Winziger Körper, zufällige Handeinsicht ist wertlos"}
+{"oracle_id":"d9f11aa1-9219-42a8-85a9-a8f204160706","name":"Meteor Golem","h":20,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Sieben Mana für Einzelentfernung"}
+{"oracle_id":"fc90f74d-11f3-4bd4-b8a1-1cf2ffcd5b73","name":"Mica, Reader of Ruins","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Kopieren braucht Artefakte und Spontanzauber"}
+{"oracle_id":"e8c7566d-7cc0-48af-a986-83223ec7e06c","name":"Midnight Reaper","h":5,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"s","reason":"Braucht sterbende Kreaturen"}
+{"oracle_id":"aa9547b3-e4e4-4557-9dd1-3aa9a7cb9937","name":"Mindseeker Oculus","h":45,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Bringt Jace-Walker: neuer Typ, Surveil, Karte, proliferierbar"}
+{"oracle_id":"542831c6-6279-4977-9b29-0fb9c0ebf04d","name":"Mischievous Mystic","h":15,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Selten zwei Züge ziehen, kleine Faerie-Token kaum Schutz"}
+{"oracle_id":"1499af11-274f-4f8d-b0b6-20e1693ebab7","name":"Mistvein Borderpost","h":35,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Manastein für Blau oder Schwarz, braucht Standardland"}
+{"oracle_id":"a167d593-cded-43e1-b9bb-2287dbd0cbec","name":"Moment of Heroism","h":0,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Einmaliger Kampftrick"}
+{"oracle_id":"9bd62fa0-b99c-4b64-a6f6-608cf01f8ef3","name":"Moriok Reaver","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Vanillakörper ohne Aufgabe"}
+{"oracle_id":"8ca2f668-2a4d-4a1e-abcc-093ccbc29295","name":"Mornsong Aria","h":0,"d4":-5,"d8":5,"role":"stoerung","confidence":"s","reason":"Verbietet eigenes Ziehen und schadet dir selbst"}
+{"oracle_id":"418be12f-b40a-4018-86c1-98c9000a999a","name":"Moroii","h":10,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Flieger kostet Leben, Blocker ohne Aufgabe"}
+{"oracle_id":"61a6317a-6abb-4899-a7e4-36035042f8e4","name":"Muad'Dib, Prophet Foretold","h":5,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Delirium braucht Friedhofspaket, sonst leerer Körper"}
+{"oracle_id":"2549bc57-9ffb-4053-9f10-f2a5f792b845","name":"Myriad Landscape","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Getappt, holt später zwei Länder gleichen Typs"}
+{"oracle_id":"99419378-8a23-44f3-aebe-e62d6e20e877","name":"Mysterio's Phantasm","h":15,"d4":0,"d8":0,"role":"koerper","confidence":"m","reason":"Fliegender Blocker für Walker, sonst ohne Aufgabe"}
+{"oracle_id":"094bc780-3c37-4863-b6ed-e2d16ed94544","name":"Nacatl Hunt-Pride","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Sechs Mana Körper, Aggro-Blocktricks nutzlos"}
+{"oracle_id":"5a73d439-bd78-42e1-90ae-eedd30536881","name":"Nadir Kraken","h":20,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Token bei Kartenzug, braucht Extramana"}
+{"oracle_id":"703215df-dee2-4b82-9f32-256e1410543c","name":"Naya Sojourners","h":10,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Fünf Mana für Körper ohne Aufgabe, Zyklen kaum Ausgleich"}
+{"oracle_id":"c804157e-2911-4973-83bf-f5befc09065d","name":"Nearheath Stalker","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Aggro-Körper mit Undying"}
+{"oracle_id":"3407fe41-fdd3-4119-8f70-4bc4590a379f","name":"Negate","h":55,"d4":5,"d8":-5,"role":"konter","confidence":"s","reason":"Zwei Mana harter Konter gegen Nichtkreaturen, schützt vor Wipes"}
+{"oracle_id":"e60b6b71-eea8-42b3-81e2-c8fb1af5e218","name":"Nested Ghoul","h":5,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Token erst bei Schaden, fünf Mana"}
+{"oracle_id":"05e9b55e-6329-48ec-b7d7-24c6b9692244","name":"Nicol Bolas, Planeswalker","h":55,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Neuer Typ Bolas, stark, aber acht Mana mit Viererfarben"}
+{"oracle_id":"57296ea3-3c0d-49b7-bc08-0d0d8414e9ad","name":"Nightscape Familiar","h":10,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Verbilligt nur blaue und rote Zauber, kleiner Körper"}
+{"oracle_id":"e679ef01-8d12-4246-850a-efed7f4316b2","name":"Nightwing Shade","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Schwarzmana-Pump für Angriffe, keine Aufgabe"}
+{"oracle_id":"d626bd7f-c993-49ff-b05b-262330d8540c","name":"Ogre Resister","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Vanillakörper ohne Aufgabe im Plan"}
+{"oracle_id":"2ce12817-a7b5-475a-87d0-718d77349a6d","name":"Ogre Savant","h":5,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Fünf Mana Bounce-Körper, klar übertroffen"}
+{"oracle_id":"1816eede-c5bd-49df-958f-a3af64cb2932","name":"Omnath, Locus of Rage","h":20,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Sieben Mana, starke Elementare, aber Rot-Grün doppelt"}
+{"oracle_id":"713332c1-5bd8-400f-bfff-c1ca0697a043","name":"Opt","h":30,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"s","reason":"Billiger Kartenfilter ohne echten Vorteil, klar ersetzbar"}
+{"oracle_id":"b6eb56a7-4dfe-4d51-a1df-55f892c1b014","name":"Orchard Spirit","h":5,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Schwer blockbarer Körper, Aggro nicht gewollt"}
+{"oracle_id":"0d058991-3751-4afe-80c9-79f0c6e10282","name":"Orcish Spy","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Anschauen ohne Nutzen, winziger Körper"}
+{"oracle_id":"cbd4e160-9eb1-42de-aee8-6f1d1398f633","name":"Ornery Goblin","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Kleiner Körper ohne Aufgabe"}
+{"oracle_id":"204f9afe-c20b-4933-b5cd-aa572784762a","name":"Overrun","h":0,"d4":0,"d8":0,"role":"abschluss","confidence":"s","reason":"Fünf Mana Aggro-Finisher ohne Kreaturen"}
+{"oracle_id":"5f5e0b10-c8cf-450c-bfd3-bcb0528ec330","name":"Pacifism","h":30,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Zwei Mana stoppt Angreifer, Fähigkeiten bleiben"}
+{"oracle_id":"fbdbea75-7f80-4704-b2cf-920d00dc1273","name":"Painsmith","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Kaum Artefaktzauber im Deck"}
+{"oracle_id":"5c92f375-ae6a-4be5-a499-ab87d6bdc49b","name":"Palace Guard","h":20,"d4":0,"d8":0,"role":"koerper","confidence":"m","reason":"Blockt beliebig viele Angreifer, hält Walker etwas sicher"}
+{"oracle_id":"ab342d57-240a-4c56-aed6-ac3cdc51af8d","name":"Pathbreaker Wurm","h":5,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Sechs Mana Trampel-Körper für Aggro, hier nutzlos"}
+{"oracle_id":"d36075c2-de66-4202-9217-b1102a2bc14b","name":"Pelakka Wurm","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Sieben Mana Trampelkörper ohne Planbezug"}
+{"oracle_id":"d824a319-fa74-42e4-9cbe-dba1576d6bad","name":"Perfected Theory","h":5,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Einmaliger Kampftrick ohne Nutzen für Walker-Plan"}
+{"oracle_id":"05608055-d97a-4c8f-833d-47b3dd1ea255","name":"Perimeter Captain","h":5,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Nur defensiver Blocker, Lebensgewinn nutzlos"}
+{"oracle_id":"138f9daa-19d4-4290-94a7-09e00dbcebb0","name":"Pistus Strike","h":15,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Nur Flieger, gibt nebenbei Giftmarke zum Vermehren"}
+{"oracle_id":"22252186-15d0-468f-8cab-c74db9b71439","name":"Plaguemaw Beast","h":10,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Vermehren braucht Kreaturenopfer, die fehlen"}
+{"oracle_id":"bc71ebf6-2056-41f7-be35-b2e5c34afa99","name":"Plains","h":45,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Standardland Weiß, fetchbar und ungetappt"}
+{"oracle_id":"d1efc4fd-2978-4434-8fdf-ddc05484ebb1","name":"Plated Geopede","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Aggro-Landfall ohne Aufgabe"}
+{"oracle_id":"15d794f4-7789-40e3-9ee0-b09250c0516d","name":"Portent of Betrayal","h":5,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Stehlen auf Zeit nur für Angriffe"}
+{"oracle_id":"250f8642-9754-48fd-8f09-70ed13d7a42c","name":"Preemptive Strike","h":30,"d4":5,"d8":-5,"role":"konter","confidence":"s","reason":"Nur Kreaturenzauber, klar von breiteren Kontern übertroffen"}
+{"oracle_id":"6b2d396f-802d-4b49-8418-5a96b8a12226","name":"Pride Guardian","h":20,"d4":0,"d8":0,"role":"koerper","confidence":"m","reason":"Billiger Blocker hält kleine Angreifer von Walkern fern"}
+{"oracle_id":"793fe31a-2b11-49f8-9851-719469ad1726","name":"Priests of Norn","h":10,"d4":0,"d8":0,"role":"koerper","confidence":"m","reason":"Vigilance-Blocker mit Infect, kaum Planbezug"}
+{"oracle_id":"1c36ed3a-c806-47e5-83f9-e44999c67fe5","name":"Primordial Hydra","h":5,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Wachsende Kreatur abseits des Walkerplans"}
+{"oracle_id":"fa3e28b1-131c-4223-81e0-18dfbab22c26","name":"Prismari Command","h":40,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Flexibel: Schatz, Artefakt zerstören, Looten, kleiner Schaden"}
+{"oracle_id":"27a3aa64-1de7-4b0c-af23-52886e7d258a","name":"Prismatic Undercurrents","h":40,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Zusätzliche Länder und Farbsuche, hängt von Farbzahl ab"}
+{"oracle_id":"6f8fa68e-e961-4ae1-b27d-22d87e90f26b","name":"Procrastinate","h":10,"d4":0,"d8":0,"role":"stoerung","confidence":"s","reason":"Nur ein Ziel tappen, keine Entfernung"}
+{"oracle_id":"6e32b958-70d3-4f3d-b10e-d6c8cb27dd93","name":"Protean Hydra","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Wachsende Kreatur ohne Aufgabe im Walkerplan"}
+{"oracle_id":"63f67baa-3f37-41b8-9ee6-3c37f828917d","name":"Prudent Fateseer // Peer Review","h":15,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Token plus Körper als kleine Blocker, Pumpen belanglos"}
+{"oracle_id":"1bf982e9-5868-46bf-81e3-f29ada33d169","name":"Psychotic Fury","h":10,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"s","reason":"Karte nur mit mehrfarbiger Kreatur als Ziel"}
+{"oracle_id":"ffa23c3a-76a8-414f-aa3b-fc09aabd78c5","name":"Pummeler for Hire","h":10,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Fünf Mana Blocker, Riesen-Lebensgewinn fast nebensächlich"}
+{"oracle_id":"9b271430-f53d-42d6-a547-2f286dd9bcb6","name":"Putrefy","h":55,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Drei Mana Instant gegen Kreatur oder Artefakt, flexibel aber zweifarbig"}
+{"oracle_id":"f76bcbfe-483f-4e63-8425-76feca1abf3e","name":"Pyromancer's Goggles","h":5,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Nur rote Spontanzauber kopieren, fast keine"}
+{"oracle_id":"6ee7b00b-b875-48e2-92f2-889c154b0f82","name":"Quicksilver Geyser","h":20,"d4":0,"d8":0,"role":"bounce","confidence":"s","reason":"Fünf Mana Bounce zweier Permanente, teuer"}
+{"oracle_id":"4db02b34-efec-437c-ab28-aa318b8879ad","name":"Rabid Attack","h":10,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Braucht viele eigene Kreaturen, die das Deck nicht hat"}
+{"oracle_id":"5e62b51d-faec-4aa0-9504-cf2c282d08ea","name":"Rakdos Charm","h":20,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Artefakt oder Friedhof, dritter Modus selten nützlich"}
+{"oracle_id":"3ed41d2d-211b-4013-8562-8c64d54cc43a","name":"Ramos, Dragon Engine","h":20,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Sechs Mana, Walkerzauber füllen Marken nur langsam"}
+{"oracle_id":"669701a5-fd7a-43f8-93f4-da7a8c4dd3dc","name":"Razor Barrier","h":10,"d4":0,"d8":0,"role":"schutz","confidence":"s","reason":"Einmaliger Farbschutz für ein Permanent, eng"}
+{"oracle_id":"70dc830e-d05b-4fc7-88dd-879e140b3fbf","name":"Reality Shift","h":45,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Zwei Mana Instant Exil, hinterlässt 2/2"}
+{"oracle_id":"9dbc3530-b278-4c8d-b2cc-a09dfac9d5e5","name":"Reassembling Skeleton","h":10,"d4":0,"d8":0,"role":"koerper","confidence":"m","reason":"Wiederkehrender Chumpblocker für Walker, mana-intensiv"}
+{"oracle_id":"aa571676-b390-4b8a-baea-4c4cd60c01f6","name":"Regal Caracal","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Katzenstamm und Körper ohne Planaufgabe"}
+{"oracle_id":"5089cd0f-1338-4ecd-bb1b-664d7e72f8fc","name":"Relentless Skaabs","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Braucht Kreaturkarte im Friedhof, oft nicht wirkbar"}
+{"oracle_id":"b13c0f76-fbda-4911-9442-c3d7e97f1aac","name":"Remove Soul","h":30,"d4":5,"d8":-5,"role":"konter","confidence":"s","reason":"Nur Kreaturenzauber, klar von breiteren Kontern übertroffen"}
+{"oracle_id":"163baf58-b35d-4f2b-aa53-8384b8b5800a","name":"Replication Technique","h":25,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Kopiert Planeswalker, doch fünf Mana und Gegner kopiert mit"}
+{"oracle_id":"814e321d-16fd-4f7b-a8d8-2b089be76f2c","name":"Resculpt","h":45,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Zwei Mana Exil, hinterlässt aber 4/4 gegen Walker"}
+{"oracle_id":"eaaed253-9b11-47e2-8624-0340ab2207f6","name":"Resolute Reinforcements","h":10,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Zwei kleine Körper per Flash, kurz Walkerschutz"}
+{"oracle_id":"0d3b6e27-2f8b-42e0-9490-7b134e84bb6b","name":"Retched Wretch","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Körper ohne Aufgabe, Minusmarken fehlen meist"}
+{"oracle_id":"29e3a3d9-4839-44d0-ad48-159c01645a6a","name":"Revenge of the Rats","h":0,"d4":0,"d8":0,"role":"token","confidence":"s","reason":"Braucht Kreaturen im Friedhof, hat das Deck kaum"}
+{"oracle_id":"f6f4c684-2915-4a58-9c4b-487387f7cf73","name":"Rhox","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Sechs Mana Körper ohne Aufgabe"}
+{"oracle_id":"15df3467-c67e-4ae2-9e6f-ffb6ad288a5a","name":"Ricochet Trap","h":10,"d4":0,"d8":0,"role":"schutz","confidence":"s","reason":"Zielumlenkung eng, rote Zusatzkosten"}
+{"oracle_id":"bad84deb-3f2c-46fd-9dcb-4e3ba9732769","name":"Rime Chill","h":10,"d4":0,"d8":0,"role":"stoerung","confidence":"s","reason":"Nur vorübergehendes Stun auf zwei Kreaturen, trotz Rabatt schwach"}
+{"oracle_id":"fb60739e-1dc3-481d-a056-ad72e665c680","name":"Rite of Replication","h":20,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Kopiert nur Kreaturen, die das Deck kaum hat"}
+{"oracle_id":"7080fb43-5d93-41f5-87d3-bc1801805ea0","name":"Rites of Flourishing","h":10,"d4":-5,"d8":5,"role":"ramp","confidence":"m","reason":"Gibt allen Gegnern Karten und Länder, hilft mehr ihnen"}
+{"oracle_id":"6e5fd8b4-d81a-4ed6-b389-21445351bb43","name":"Rotting Legion","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Getappt kommender Vanillakörper"}
+{"oracle_id":"515c522f-51d5-4f6d-b9b1-ea3c7f6a378e","name":"Rousing Refrain","h":10,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Einmaliges rotes Mana, gegnerabhängig"}
+{"oracle_id":"5d1b0eee-3a7a-4f22-a40d-7658a368962a","name":"Ruby, Daring Tracker","h":40,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Zwei Mana Manakreatur, nur Rot oder Grün"}
+{"oracle_id":"53e88e64-6f82-4154-a66e-6aeb0154b368","name":"Rule of Law","h":15,"d4":0,"d8":0,"role":"stoerung","confidence":"s","reason":"Bremst auch eigene Zauber"}
+{"oracle_id":"290faa28-450e-4797-9a8f-642d8af3f82a","name":"Run Away Together","h":10,"d4":0,"d8":0,"role":"bounce","confidence":"s","reason":"Zwei Kreaturen verschiedener Spieler, eher nutzlos ohne eigene"}
+{"oracle_id":"4e5e81e1-ab47-4f08-9c42-dba0adc5cf9a","name":"Runed Servitor","h":5,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Kleiner Körper, Karten für alle"}
+{"oracle_id":"cde68428-0033-4ede-92f1-ab91de0a41fb","name":"Rustic Clachan","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Ohne Kithkin getappt und nur Weiß"}
+{"oracle_id":"dfa459a1-b065-4488-88d3-4da388261b52","name":"Safe Passage","h":15,"d4":0,"d8":0,"role":"schutz","confidence":"s","reason":"Fog für dich und Kreaturen, Walker ungeschützt"}
+{"oracle_id":"a8c44bd9-6470-47d7-934f-77c76a44a984","name":"Sanar, Unfinished Genius // Wild Idea","h":10,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Braucht Spontanzauber für Schätze, Deck hat wenige"}
+{"oracle_id":"ead4c01a-e2ae-49c9-95d9-651d81005907","name":"Satyr Wayfinder","h":15,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Körper sucht Land aus obersten vier"}
+{"oracle_id":"f6758e8f-5462-48a7-96d3-60d07b1563fc","name":"Scarblade Scout","h":5,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Friedhof füllen nützt nichts, kleiner Körper"}
+{"oracle_id":"637c5583-4683-4ae4-8b4e-f5da42a772c7","name":"Scroll Thief","h":15,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"s","reason":"Muss Kampfschaden machen, Aggro passt nicht zum Plan"}
+{"oracle_id":"0232418d-1c52-4573-b488-c62345ca1c8d","name":"Search the Premises","h":20,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Clues bei Angriffen auf Walker, schützt aber nicht"}
+{"oracle_id":"0c7239bf-dc8a-4d79-867e-7a4225568c49","name":"Seasoned Marshal","h":10,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Tappt nur beim Angreifen, Aggro passt nicht"}
+{"oracle_id":"8ad4f2fe-6d98-4279-a331-3817d40ae46d","name":"Seismic Assault","h":0,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Dreifach Rot, Länder abwerfen kein Plan"}
+{"oracle_id":"86bd332f-ba61-49a4-ad31-de4d7e3638c6","name":"Shadow Urchin","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Muss angreifen, Marken-Kreaturen fehlen"}
+{"oracle_id":"84d32e68-72b9-432d-a023-7bc6a26b8ad0","name":"Shatter","h":15,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Zwei Mana nur gegen Artefakte, eng"}
+{"oracle_id":"aa241f75-ce34-49a8-8ffd-785172249bcf","name":"Shatterskull Giant","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Vanillakörper ohne Aufgabe im Plan"}
+{"oracle_id":"52244c23-7680-4bed-8ef8-8d10e289d3f7","name":"Shimmercreep","h":20,"d4":0,"d8":0,"role":"koerper","confidence":"m","reason":"Fünffarbiger Drain, aber fünf Mana für Körper"}
+{"oracle_id":"1b94ee87-a2f4-47f1-9fc7-4a167cad1b3b","name":"Shinestriker","h":20,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Sechs Mana, Kartenzug hängt von Farben der Walker ab"}
+{"oracle_id":"dc3073fc-dc23-426e-b867-fee5dd99fe25","name":"Shipwreck Dowser","h":10,"d4":0,"d8":0,"role":"rueckholung","confidence":"s","reason":"Fünf Mana für Spruchrückholung, wenige passende Ziele"}
+{"oracle_id":"069be6a0-9545-4fdc-ad40-957fe307db7a","name":"Shivan Hellkite","h":15,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Sieben Mana Drache mit kleinem Schaden"}
+{"oracle_id":"717bbb9d-0a5b-4979-a24b-9d54aac7657a","name":"Shriekmaw","h":25,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Flexibel, aber nicht gegen schwarze oder Artefaktkreaturen"}
+{"oracle_id":"b4c404d8-9f2d-4429-ac36-449ae319abb7","name":"Siege Mastodon","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Fünf Mana Vanillakörper ohne Aufgabe"}
+{"oracle_id":"8aed54cb-d1bb-45ad-adbe-38e55d84ff31","name":"Silence","h":15,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Ein Zug ohne Zauber, schützt Walker nicht vor Angriffen"}
+{"oracle_id":"5a7ecb5c-9b22-4d2c-b851-db92c1d3c745","name":"Silverclaw Griffin","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Fünf Mana Flieger ohne Aufgabe"}
+{"oracle_id":"66ce0ae5-7000-4e4a-891f-f571f0e58cd7","name":"Slingbow Trap","h":10,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Nur angreifende Flieger, sehr eng"}
+{"oracle_id":"7d592d5b-95cf-4416-9ade-1c23a8ba01d1","name":"Sliver Construct","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Vanillakörper ohne jede Aufgabe im Plan"}
+{"oracle_id":"390f1b56-264e-4336-83be-dc1fe79bfdcf","name":"Smoldering Marsh","h":50,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Zwei Farben fetchbar, meist getappt ohne Standardländer"}
+{"oracle_id":"21a094d6-de3d-48d4-a35d-b99617da55db","name":"Sneering Shadewriter","h":10,"d4":-5,"d8":5,"role":"koerper","confidence":"s","reason":"Kleiner Drain ohne Planrolle, fünf Mana"}
+{"oracle_id":"aff51c27-fb61-41b3-a7ea-7092cd280c63","name":"Solemn Offering","h":25,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Drei Mana Sorcery nur Artefakt oder Verzauberung"}
+{"oracle_id":"00c0543c-2a1f-4425-8283-4062d74a1637","name":"Solemn Simulacrum","h":50,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Landsuche plus Karte beim Tod, aber vier Mana"}
+{"oracle_id":"c4f58768-35b2-4e17-9129-c9e39b8ed339","name":"Sorcerer's Strongbox","h":10,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"s","reason":"Teuer und zufällig für Karten"}
+{"oracle_id":"338747e8-bed8-4e60-8b19-5c2b80799477","name":"Soul Immolation","h":0,"d4":0,"d8":0,"role":"massenentfernung","confidence":"s","reason":"Braucht hohe Zähigkeit eigener Kreaturen, fehlt"}
+{"oracle_id":"2d73a3bd-f052-4f48-9a72-12db03e27249","name":"Soul of Windgrace","h":15,"d4":0,"d8":0,"role":"koerper","confidence":"m","reason":"Landrückkehr ohne Friedhofspaket selten nützlich"}
+{"oracle_id":"7c709413-dacf-48af-8ac9-8f61b2699bf1","name":"Sphere of the Suns","h":35,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Zwei Mana jede Farbe, nur drei Nutzungen"}
+{"oracle_id":"d4246e4d-390d-4925-a5a8-89cd096a237c","name":"Sphinx of the Final Word","h":10,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Sieben Mana Körper, Konterschutz für Walker nicht enthalten"}
+{"oracle_id":"88e98269-fe0e-42f8-830d-776aa06a58dc","name":"Spin Engine","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Fragiler Artefaktkörper für Aggro"}
+{"oracle_id":"8e4dc1fc-e412-4aa3-8793-5c4abc598521","name":"Stampeding Rhino","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Fünf Mana Trampelkörper ohne Aufgabe"}
+{"oracle_id":"52401cb4-1bce-4191-9220-0d93ea4108b8","name":"Stark Industries","h":25,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt zweifarbig, ein Leben Zusatz"}
+{"oracle_id":"6a83768e-672e-4fec-8931-853f5e96d43d","name":"Stasis Snare","h":55,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Instant Exil auf Verzauberung, doppelt Weiß"}
+{"oracle_id":"cd8ae9f2-edac-473a-8846-c08219e617c3","name":"Steal Artifact","h":5,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Vier Mana nur um ein Artefakt zu stehlen"}
+{"oracle_id":"6e64f1e0-ddd6-4ee7-8797-086e234b02e8","name":"Steel Hellkite","h":20,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Sechs Mana, muss erst Kampfschaden machen"}
+{"oracle_id":"90d2e092-6eb8-4d13-bdad-19e7325a8b36","name":"Steel of the Godhead","h":0,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Aura für Kreaturenangriffe"}
+{"oracle_id":"5c94b616-8edf-465c-b316-4599df95c52a","name":"Stegron the Dinosaur Man","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Aggro-Körper und Pump ohne Aufgabe"}
+{"oracle_id":"3bcf54f8-fcd7-4ec0-b011-92b367411cdb","name":"Stirring Honormancer","h":5,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"s","reason":"Ohne Kreaturen sieht es nur eine Karte, fünf Mana"}
+{"oracle_id":"841b1010-a7d3-415e-b76d-7b50fea909cb","name":"Stonework Puma","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Vanillakörper ohne jede Aufgabe im Plan"}
+{"oracle_id":"55a4b186-c6d4-4b08-bf45-481429693948","name":"Strandwalker","h":5,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Fünf Mana Ausrüstung, nur ein mittlerer Blocker"}
+{"oracle_id":"9eb2912d-2130-49f2-9529-b58fa5a97a15","name":"Stream of Life","h":0,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Nur Lebensgewinn, keine Aufgabe"}
+{"oracle_id":"c85987b4-090e-472e-b9af-1114cce56ffb","name":"Stromkirk Bloodthief","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Vampirstamm fehlt und Deck verursacht kaum Lebensverlust"}
+{"oracle_id":"ba5a2689-3578-4b1a-99d6-6b6d2356330e","name":"Strongbox Raider","h":5,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Raid braucht Angriffe, Deck greift selten an"}
+{"oracle_id":"58b0c737-0a84-4f9a-b3b7-300c5de43874","name":"Studious First-Year // Rampant Growth","h":55,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Ein Mana Körper mit angehängtem Rampant Growth"}
+{"oracle_id":"2bf65e7d-6d31-4ad6-93cd-623612d3175d","name":"Sudden Impact","h":5,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Nur Spielerschaden, kein Planbezug"}
+{"oracle_id":"6a6c5e17-6465-4a1f-9d63-8a3ce2edc522","name":"Sulfur Falls","h":55,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Zwei von fünf Farben, ungetappt nur mit Insel oder Berg"}
+{"oracle_id":"c63a9a3d-13df-4a94-a8e1-18071c351a8d","name":"Summit Prowler","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Vanillakörper ohne Aufgabe im Plan"}
+{"oracle_id":"697b14c6-fe6a-4880-9cf2-b6602a52ca0b","name":"Summoned Dromedary","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Körper mit Rückholung ohne Aufgabe"}
+{"oracle_id":"ef67c170-68aa-4ada-8cee-261a4dbb1b5d","name":"Surly Farrier","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Pumpfähigkeit für Aggro, keine Aufgabe"}
+{"oracle_id":"2f4ad084-2062-44c0-9975-15f100204531","name":"Swiftwater Cliffs","h":25,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt zweifarbig, ein Leben Zusatz"}
+{"oracle_id":"c20635d2-20e9-48f7-88f0-6de0f953bb08","name":"Sylvan Bounty","h":20,"d4":0,"d8":0,"role":"land","confidence":"m","reason":"Landcycling hilft Farben, Lebensgewinn-Modus fast nie"}
+{"oracle_id":"29a90fda-541e-4923-b3ed-e2b35d02c74b","name":"Sylvan Ranger","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Kleiner Körper holt Standardland auf die Hand"}
+{"oracle_id":"5d9a4905-4a26-410e-936c-56de849e9ca3","name":"Syr Alin, the Lion's Claw","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Angriffsbonus für Kreaturen, keine Aufgabe"}
+{"oracle_id":"4139f40a-873b-4842-96a2-b7875de1c20a","name":"TCRI Building","h":25,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt zweifarbig, ein Leben Zusatz"}
+{"oracle_id":"8c34b089-aad1-476e-958a-3077bf1bbb51","name":"Talisman of Curiosity","h":60,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Zwei Mana Beschleuniger, liefert aber nur Grün oder Blau"}
+{"oracle_id":"bf8de96b-0a75-4459-a123-dcf95e1b89f2","name":"Tanufel Rimespeaker","h":20,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Planeswalker ab vier Mana ziehen Karten, Körper selbst schwach"}
+{"oracle_id":"d85ba214-fa05-44ca-a7f9-ab2c5dc07962","name":"Teach by Example","h":5,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Kaum Spontanzauber zum Kopieren"}
+{"oracle_id":"1c9e1f75-73f0-4846-b53f-458a0984b1bb","name":"Teferi's Ageless Insight","h":20,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Verdoppelt nur Zusatzziehen, ohne Ziehquellen wenig"}
+{"oracle_id":"33b9b3bd-33ca-46f3-b8bb-a978bc3d1085","name":"Temple of Deceit","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt zweifarbig mit Hellsicht, nur zwei von fünf Farben"}
+{"oracle_id":"e6e6fce8-0f6a-4b84-865e-d4e4a4182f9f","name":"Temple of Silence","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt zweifarbig mit Hellsicht"}
+{"oracle_id":"2fdc0d17-b683-4263-949e-4f74ec76badf","name":"Temur Battle Rage","h":0,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Einmaliger Kampftrick"}
+{"oracle_id":"91363d71-eef0-48e8-9a68-8f363ff2790e","name":"Tend the Sprigs","h":45,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Drei Mana für ein Standardland, spät selten ein Token"}
+{"oracle_id":"92a0aa44-0ef7-4e6f-8288-7c33067c5fd1","name":"Theorix Metamage // Omit Variables","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Mill und Threshold ohne Friedhofsplan"}
+{"oracle_id":"06ada754-da78-4eda-8be7-3ac4f06115c4","name":"Thoughtcutter Agent","h":5,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Teure Aktivierung für je ein Leben, keine Aufgabe"}
+{"oracle_id":"cf8aef54-3f43-413c-9f3f-d4a1b2090904","name":"Thraben Purebloods","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Fünf Mana Vanillakörper ohne Aufgabe"}
+{"oracle_id":"e3444fcf-70ed-4d6e-aea9-030af15cad56","name":"Throes of Chaos","h":20,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Kaskade ab vier Mana zufällig, Walker können darunter fallen"}
+{"oracle_id":"43b5794a-4ed6-471d-bc45-22fac486895d","name":"Thunderdrum Soloist","h":5,"d4":0,"d8":0,"role":"koerper","confidence":"m","reason":"Wenige Spontanzauber im Deck, Schadensfähigkeit selten"}
+{"oracle_id":"78260893-c443-44c8-ab45-ce86ef347d98","name":"Thunderous Wrath","h":10,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Sechs Mana oder Glück beim Ziehen, unzuverlässig"}
+{"oracle_id":"64f4f0ed-e924-459e-86a4-8202fae6ef3e","name":"Timely Reinforcements","h":20,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Situationsabhängige Blocker und Leben, oft halb aktiv"}
+{"oracle_id":"97dcf9fb-3f2f-4aa6-959a-e3c4889c1673","name":"Tinybones, Pocket Nuisance","h":15,"d4":-5,"d8":5,"role":"stoerung","confidence":"m","reason":"Gegnerabwurf und Schaden, wenig Bezug zum Walkerplan"}
+{"oracle_id":"61e09dd9-7870-48c2-9177-d6abc3162692","name":"Titanic Growth","h":0,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Einmaliger Kampftrick"}
+{"oracle_id":"0cd28580-d718-4d0b-96e3-a836c2911c27","name":"Titanic Ultimatum","h":0,"d4":0,"d8":0,"role":"abschluss","confidence":"s","reason":"Sieben Farbsymbole, Kreaturen fehlen"}
+{"oracle_id":"78bc8b7c-ca94-485c-b7bf-53c3724b7339","name":"Towering Indrik","h":10,"d4":0,"d8":0,"role":"koerper","confidence":"m","reason":"Reichweitenblocker, schützt Walker nur begrenzt"}
+{"oracle_id":"8ec56e2a-380f-4de7-9fb7-52de803008fc","name":"Transformative Commons","h":50,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Ungetappt Grün oder Blau nur mit Planeswalker"}
+{"oracle_id":"17b1c870-ef94-49af-8f9b-a8765f1b54db","name":"Trigon of Mending","h":5,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Langsamer Lebensgewinn, schützt keinen Planeswalker"}
+{"oracle_id":"f088817a-570d-4480-bc59-f2ad6675a71b","name":"Tromell, Seymour's Butler","h":0,"d4":0,"d8":0,"role":"motor","confidence":"s","reason":"Braucht Nichttoken-Kreaturen, die fehlen"}
+{"oracle_id":"be7e220e-272e-45ca-8265-8d78da2cd2a7","name":"Unforgiving Aim","h":25,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Drei Modi, aber jeder eng"}
+{"oracle_id":"e85d957b-35a8-48a9-8d63-90e3c680e0dd","name":"Vampire Noble","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Vanillakörper ohne Aufgabe"}
+{"oracle_id":"660de988-b6fb-4f36-8006-42af3e7f908d","name":"Vampiric Rites","h":10,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"s","reason":"Opfert Kreaturen, die das Deck kaum besitzt"}
+{"oracle_id":"3567c3c8-b3c7-45b7-935b-b1fdbc973720","name":"Vandalblast","h":30,"d4":-5,"d8":5,"role":"entfernung","confidence":"m","reason":"Billige Artefaktentfernung, spät einseitiger Artefaktwipe"}
+{"oracle_id":"1950067a-cc57-42a8-b1ee-f03e1b50591b","name":"Vector Asp","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Winziger Artefaktkörper"}
+{"oracle_id":"03ebc100-68ac-4d53-adc2-d537212f7d31","name":"Venom Connoisseur","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Alliance ohne Kreaturen leer"}
+{"oracle_id":"556dd333-4066-41f7-98f6-41794754de71","name":"Vile Entomber","h":5,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Friedhofsfüllen nützt nichts, Deathtouch-Körper teuer"}
+{"oracle_id":"c7b1aaff-e2c3-427c-8478-1fd053f7ffb2","name":"Village Ironsmith // Ironfang","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Werwolfkörper ohne Aufgabe"}
+{"oracle_id":"c0f69063-9079-4e7a-98dc-c29da8171d33","name":"Violent Outburst","h":35,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Instant-Kaskade für Ramp oder Antwort, Zufall"}
+{"oracle_id":"6bd6d259-1af7-4dff-a79c-48a616d2a36e","name":"Viridescent Bog","h":45,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Filtert zu Schwarzgrün, braucht Fremdmana"}
+{"oracle_id":"46f78c42-85d1-4cd4-9fc3-d5fdec04a4c8","name":"Vivisection","h":0,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"s","reason":"Opferkosten ohne Kreaturen kaum bezahlbar"}
+{"oracle_id":"c57907d1-c5a1-45c7-80a8-38fedf86dd19","name":"Volt Charge","h":40,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Kleiner Schaden plus Vermehren an Loyalität"}
+{"oracle_id":"0d996788-7193-45cd-bc6d-0f470521d1ca","name":"Vulshok Heartstoker","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Kurzer Pump, keine Aufgabe"}
+{"oracle_id":"0409765a-bbb4-465e-99b3-3687bffc3cf9","name":"Vulture, Scheming Scavenger","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Sechs Mana Flieger, Schurkenstamm fehlt"}
+{"oracle_id":"674a269c-61ed-4fb5-ad74-422e581a5a91","name":"Wall of Torches","h":10,"d4":0,"d8":0,"role":"koerper","confidence":"m","reason":"Zwei Mana Blocker, stirbt an jedem Angreifer"}
+{"oracle_id":"17ae652c-b1c7-4dde-ae9e-50b9e286776c","name":"Warpath Ghoul","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Vanillakörper ohne Aufgabe"}
+{"oracle_id":"63eed1f5-442f-433d-989c-397b88543162","name":"Wary Farmer","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Surveil braucht Kreaturen, Körper belanglos"}
+{"oracle_id":"f8c32c80-9693-4ae4-a387-21ec8a3cdd40","name":"Water Servant","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Körper ohne Aufgabe"}
+{"oracle_id":"7060f2c8-fca0-4b7a-bddf-37682f434596","name":"Whirler Rogue","h":20,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Zwei fliegende Token als Walkerschutz, vier Mana"}
+{"oracle_id":"855353e2-b686-482a-b987-c6ae456f088c","name":"Whoosh!","h":45,"d4":0,"d8":0,"role":"bounce","confidence":"m","reason":"Flexibler Instant-Bounce, mit Kicker zieht er Karte"}
+{"oracle_id":"d6ffdaf0-ac08-4de9-bbce-2eab2f86bcca","name":"Wind Drake","h":5,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Kleiner Flieger ohne Aufgabe"}
+{"oracle_id":"254f133a-eee5-48b9-b19f-110555e49300","name":"Winter, Team Player","h":5,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Kreaturenbonus ohne Kreaturen, fünf Mana"}
+{"oracle_id":"220bfa3b-0e17-4350-a967-cfcf05b754ef","name":"Woolly Thoctar","h":0,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Dreifarbiger Vanillakörper ohne Aufgabe"}
+{"oracle_id":"c93c647e-0b9e-4a50-a519-42862d21a0f1","name":"Wrack with Madness","h":30,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Vier Mana Sorcery gegen eine Kreatur, klar übertroffen"}

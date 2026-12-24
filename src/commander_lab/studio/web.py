@@ -35,7 +35,6 @@ from . import (
     build_list,
     builder,
     cache,
-    card_assessments,
     card_duel,
     card_outcomes,
     card_trend,
@@ -55,7 +54,6 @@ from . import (
     deck_spread,
     engine_check,
     experiments,
-    finder_pool_filter,
     games,
     gc_band,
     import_all,
@@ -70,6 +68,8 @@ from . import (
     play,
     postgame,
     queries,
+    rating_board,
+    ratings,
     roles,
     run_modes,
     signals,
@@ -1147,7 +1147,7 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
             )
             if relevant_pool or include_hidden_over_budget or players != 6:
                 cache_key = (*cache_key, relevant_pool, include_hidden_over_budget, players)
-            rated = len(commander) == 1 and commander[0] in finder_pool_filter.COMMANDERS.values()
+            rated = len(commander) == 1 and commander[0] in ratings.DECKS.values()
             if relevant_pool:
                 # The relevant catalog depends on the owner-local budget overlay, not just
                 # SQLite generations. Keep this path fresh as well as the rating projection.
@@ -1157,11 +1157,13 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
                 if not rated:
                     return cached
                 payload = json.loads(bytes(cached.body))
-            # Never keep receipt-backed tier state in the SQLite-generation answer cache.
+            # The ratings live in the repository, not in SQLite: never part of the answer cache.
             if rated:
-                finder_pool_filter.attach_pool_ratings(
-                    payload, commander, players=players, folder=data_folder
-                )
+                try:
+                    rating_board.attach_pool_ratings(payload, commander, players=players)
+                except (OSError, ValueError):
+                    # Missing or broken ratings must not break the deck builder: say so instead.
+                    payload["rating_unavailable"] = True
             return JSONResponse(payload, headers={"Cache-Control": "no-store"})
         except ValueError as error:
             raise HTTPException(422, str(error)) from error
@@ -4283,72 +4285,26 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
     def favicon() -> Response:
         return Response(status_code=204)
 
-    @app.get("/api/card-assessments/{deck}")
-    def assessment_board(deck: Literal["tam", "chulane"], request: Request) -> Response:
-        if request.query_params:
-            raise HTTPException(422, "Only the fixed six-player B3 board is supported.")
+    @app.get("/api/ratings/{deck}")
+    def rating_board_route(
+        deck: Literal["tam", "chulane"], players: int = Query(default=6, ge=4, le=8)
+    ) -> Response:
+        """The tier list of one commander at one table size, straight from ``data/ratings``."""
         try:
-            data = card_assessments.board(deck, data_folder)
-        except (OSError, ValueError) as exc:
-            raise HTTPException(503, "Verified card assessments unavailable.") from exc
+            data = rating_board.board(deck, players, data_folder)
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            raise HTTPException(503, "Card ratings unavailable.") from exc
         return JSONResponse(data, headers={"Cache-Control": "no-store"})
 
-    @app.get("/api/card-assessments/{deck}/owned/{oracle_id}")
-    def assessment_owned(
-        deck: Literal["tam", "chulane"], oracle_id: str, request: Request
-    ) -> Response:
-        if request.query_params:
-            raise HTTPException(422, "Only the fixed collection context is supported.")
+    @app.get("/api/ratings/{deck}/owned/{oracle_id}")
+    def rating_owned_route(deck: Literal["tam", "chulane"], oracle_id: str) -> Response:
         try:
-            item = card_assessments.board(deck, data_folder, inspect=oracle_id)
+            item = rating_board.owned_card(deck, oracle_id, data_folder)
         except KeyError as exc:
             raise HTTPException(404, "Card not in the eligible collection.") from exc
-        except (OSError, ValueError) as exc:
-            raise HTTPException(503, "Verified card context unavailable.") from exc
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            raise HTTPException(503, "Local card context unavailable.") from exc
         return JSONResponse(item, headers={"Cache-Control": "no-store"})
-
-    @app.get("/api/finder-pool/{deck}")
-    def finder_pool_route(
-        deck: Literal["tam", "chulane"],
-        request: Request,
-        players: StrictInt = Query(default=6),
-        include_hidden: bool = Query(default=False),
-    ) -> Response:
-        if set(request.query_params) - {"players", "include_hidden"}:
-            raise HTTPException(
-                422,
-                "Only players (4..8) and include_hidden are supported; bracket scoring removed.",
-            )
-        try:
-            data = finder_pool_filter.finder_pool_board(
-                deck,
-                players,
-                data_folder,
-                include_hidden=include_hidden,
-            )
-        except ValueError as exc:
-            raise HTTPException(422, str(exc)) from exc
-        except OSError as exc:
-            raise HTTPException(503, "Finder pool unavailable.") from exc
-        return JSONResponse(data, headers={"Cache-Control": "no-store"})
-
-    @app.get("/api/rating-release-gate/{deck}")
-    def rating_release_gate_route(
-        deck: Literal["tam", "chulane"],
-        request: Request,
-        players: StrictInt = Query(default=6),
-    ) -> Response:
-        if set(request.query_params) - {"players"}:
-            raise HTTPException(
-                422,
-                "Only players (4..8) is supported; bracket scoring removed.",
-            )
-        try:
-            resolved_dir = Path(data_folder) if data_folder is not None else studio_data_dir()
-            gate, _ = finder_pool_filter.evaluate_studio_release(resolved_dir, deck, players)
-        except ValueError as exc:
-            raise HTTPException(422, str(exc)) from exc
-        return JSONResponse(gate, headers={"Cache-Control": "no-store"})
 
     @app.get("/curated_view/index.html", include_in_schema=False)
     @app.get("/curated_view/", include_in_schema=False)

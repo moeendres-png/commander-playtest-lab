@@ -17,24 +17,10 @@ file limit for `data/research/`.
 
 ## Status
 
-Provisional working state, **not** a qualification. L3 non-land and TAM-land qualification are
-`NOT_RUN`. The judgments never enter the tier list as a weight.
-
-## Rebuild the Studio store
-
-Run from the repository root. `$OUT` is a new, empty folder outside the repository. The importer
-**replaces** the row file of a deck, so always pass the union of both folders.
-
-```bash
-OLD=data/research/cpl_2108_ratings_20261220; NEW=data/research/cpl_2108_ratings_20261223
-IMP=scripts/analysis/provisional_ratings_import_2108.py; mkdir -p "$OUT/in"
-cat $OLD/arbeitsurteile_*.jsonl $NEW/zusatzurteile_*.jsonl > "$OUT/in/rows.jsonl"
-cat $NEW/skalierung_*.jsonl > "$OUT/in/scaling.jsonl"
-cp $NEW/korrekturen_*.jsonl "$OUT/in/corrections.jsonl"
-python $IMP --input "$OUT/in/rows.jsonl" --include-lands --data-folder "$OUT/data"
-python $IMP --scaling-input "$OUT/in/scaling.jsonl" --data-folder "$OUT/data"
-python $IMP --corrections-input "$OUT/in/corrections.jsonl" --data-folder "$OUT/data"
-```
+History. The Studio no longer reads or imports these files: its ratings live in
+`data/ratings/` (see the README there). Never a qualification; L3 non-land and TAM-land
+qualification stayed `NOT_RUN`. The importer and its commands were removed (Refs #2532) and are in
+the Git history; the table below records the check made when the files were stored.
 
 ## Provenance and check
 

@@ -1,20 +1,16 @@
-"""Tests for Studio Finder pool filter, reversible over-budget hiding, and 18-context routes (#2108)."""
+"""Card pool of Chulane and Tam (#2108): budget caps, over-budget hiding, unknown prices,
+data problems, manifest integrity and the builder's relevant pool."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-from commander_lab.studio import (
-    answer_models,
-    builder,
-    finder_pool_filter,
-    rating_release_gate,
-    web,
-)
+from commander_lab.studio import answer_models, builder, finder_pool_core, ratings, web
 from commander_lab.studio.store import DataClass, StudioStore
 
 CHULANE_OID = "ebf7ce9b-9e5e-4557-9e28-76556997f0ee"
@@ -32,6 +28,7 @@ OID_PW_1500 = "10000000-0000-4000-8000-000000000006"
 OID_PW_1501 = "10000000-0000-4000-8000-000000000007"
 OID_UNKNOWN_PRICE = "10000000-0000-4000-8000-000000000008"
 OID_BANNED_OWNED = "4692740f-be90-459f-8d90-c4ae71771595"
+CHULANE_POOL = "/api/pool?commander=Chulane%2C+Teller+of+Tales"
 
 
 def _seed_synthetic_studio(tmp_path: Path) -> Path:
@@ -168,7 +165,7 @@ def _seed_synthetic_studio(tmp_path: Path) -> Path:
                 (oid, src),
             )
 
-        # Sentinel prices stored in local SQLite prove finder_pool_board never reads price tables.
+        # Sentinel prices stored in local SQLite prove the pool never reads price tables.
         for oid, cents in (
             (OID_OWNED_EXPENSIVE, 99999),
             (OID_CREATURE_500, 500),
@@ -189,8 +186,6 @@ def _seed_synthetic_studio(tmp_path: Path) -> Path:
         conn.commit()
     finally:
         store.close()
-
-    import hashlib
 
     overlay_dir = tmp_path / "finder_pool_2108"
     overlay_dir.mkdir(parents=True)
@@ -217,8 +212,6 @@ def _seed_synthetic_studio(tmp_path: Path) -> Path:
             "ownership_status": "nicht_besitz",
             "in_budget": in_budget,
             "filter_bucket": bucket,
-            "has_rating": False,
-            "rating_status": "unrated",
         }
         if problem_type:
             row["problem_type"] = problem_type
@@ -367,743 +360,173 @@ def _seed_synthetic_studio(tmp_path: Path) -> Path:
             ),
         ],
     }
-    manifest_lines: list[str] = []
     for fname, items in overlay_files.items():
         path = overlay_dir / fname
         path.write_text("".join(json.dumps(item) + "\n" for item in items), encoding="utf-8")
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        manifest_lines.append(f"{digest}  {fname}\n")
-    (overlay_dir / "MANIFEST.sha256").write_text("".join(manifest_lines), encoding="utf-8")
+    _write_manifest(overlay_dir)
     return tmp_path
 
 
-def test_budget_caps_owned_preservation_and_unknown_price_never_zero() -> None:
-    assert finder_pool_filter.budget_cap_cents("chulane", "Creature — Elf") == ("Kreatur", 500)
-    assert finder_pool_filter.budget_cap_cents("chulane", "Land Creature — Forest Dryad") == (
-        "Sonstige",
-        200,
-    )
-    assert finder_pool_filter.budget_cap_cents("chulane", "Legendary Planeswalker") == (
-        "Planeswalker",
-        200,
-    )
-    assert finder_pool_filter.budget_cap_cents("tam", "Creature // Planeswalker", "transform") == (
-        "Planeswalker",
-        1500,
-    )
-    assert finder_pool_filter.budget_cap_cents("tam", "Instant") == ("Sonstige", 500)
-
-
-def test_finder_pool_board_reversible_hiding_no_prices_and_4_8p_scaling(tmp_path: Path) -> None:
-    data_dir = _seed_synthetic_studio(tmp_path)
-
-    # Default hidden=False hides over-budget rows (Dryad Arbor @300c, Sol Ring @250c, Carpet @900c, Creature@501, Spell@201)
-    ch_hidden = finder_pool_filter.finder_pool_board("chulane", 6, data_dir, include_hidden=False)
-    assert ch_hidden["release_gate"]["release_status"] == "STOP"  # type: ignore[index]
-    assert ch_hidden["release_gate"]["live_sf_tiers_enabled"] is False  # type: ignore[index]
-    assert ch_hidden["bracket_scoring_removed"] is True
-    assert ch_hidden["evidence_only"] is True
-    assert ch_hidden["h_determines_tier_alone"] is True
-
-    by_oid_hidden = {row["oracle_id"]: row for row in ch_hidden["rows"]}  # type: ignore[attr-defined]
-    assert by_oid_hidden[OID_OWNED_EXPENSIVE]["pool_status"] == finder_pool_filter.POOL_STATUS_OWNED
-    assert OID_BANNED_OWNED not in by_oid_hidden
-    assert CHULANE_OID not in by_oid_hidden
-    assert (
-        by_oid_hidden[OID_CREATURE_500]["pool_status"]
-        == finder_pool_filter.POOL_STATUS_WITHIN_BUDGET
-    )
-    assert (
-        by_oid_hidden[OID_SPELL_200]["pool_status"] == finder_pool_filter.POOL_STATUS_WITHIN_BUDGET
-    )
-    assert OID_CREATURE_501 not in by_oid_hidden
-    assert OID_SPELL_201 not in by_oid_hidden
-    assert SOL_RING_OID not in by_oid_hidden
-    assert CARPET_OID not in by_oid_hidden
-    assert (
-        by_oid_hidden[OID_UNKNOWN_PRICE]["pool_status"]
-        == finder_pool_filter.POOL_STATUS_BUDGET_UNKNOWN
-    )
-    assert by_oid_hidden[OID_UNKNOWN_PRICE]["in_budget"] is None
-    assert ch_hidden["separate_signals"] == [
-        "deck_fit",
-        "usage",
-        "budget",
-        "ownership",
-        "simulation",
+def _write_manifest(overlay_dir: Path) -> None:
+    lines = [
+        f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n"
+        for p in sorted(overlay_dir.glob("*.jsonl"))
     ]
-    for row in ch_hidden["rows"]:  # type: ignore[attr-defined]
-        assert row["tier"] is None
-        assert "price_cents" not in row
-        assert "price_eur" not in row
-
-    # Reversible reveal restores hidden rated cards without losing any judgment (including Carpet HOLD)
-    ch_shown = finder_pool_filter.finder_pool_board("chulane", 6, data_dir, include_hidden=True)
-    by_oid_shown = {row["oracle_id"]: row for row in ch_shown["rows"]}  # type: ignore[attr-defined]
-    assert (
-        by_oid_shown[CARPET_OID]["pool_status"] == finder_pool_filter.POOL_STATUS_OVER_BUDGET_HIDDEN
-    )
-    assert by_oid_shown[CARPET_OID]["status"] == "hold"
-    assert by_oid_shown[CARPET_OID]["h"] is None
-    assert (
-        by_oid_shown[SOL_RING_OID]["pool_status"]
-        == finder_pool_filter.POOL_STATUS_OVER_BUDGET_HIDDEN
-    )
-    assert by_oid_shown[SOL_RING_OID]["h"] is not None
-    assert (
-        ch_hidden["counts"]["over_budget_rated_preserved"]
-        == ch_shown["counts"]["over_budget_rated_preserved"]
-    )  # type: ignore[index]
-    assert ch_shown["counts"]["over_budget_rated_preserved"] >= 3  # type: ignore[index]
-
-    # TAM cap differences: Sol Ring @250c and Dryad Arbor @300c and back-face PW @1500c are within budget!
-    tam_board = finder_pool_filter.finder_pool_board("tam", 6, data_dir, include_hidden=False)
-    tam_by_oid = {row["oracle_id"]: row for row in tam_board["rows"]}  # type: ignore[attr-defined]
-    assert tam_by_oid[SOL_RING_OID]["pool_status"] == finder_pool_filter.POOL_STATUS_WITHIN_BUDGET
-    assert (
-        tam_by_oid[DYRAD_ARBOR_OID]["pool_status"] == finder_pool_filter.POOL_STATUS_WITHIN_BUDGET
-    )
-    assert tam_by_oid[OID_PW_1500]["pool_status"] == finder_pool_filter.POOL_STATUS_WITHIN_BUDGET
-    assert OID_PW_1501 not in tam_by_oid
-    assert CARPET_OID not in tam_by_oid
-
-    # Integrated 4..8P player scaling shifts scaling-affected companion cards across seats
-    ch_4p = finder_pool_filter.finder_pool_board("chulane", 4, data_dir, include_hidden=True)
-    ch_8p = finder_pool_filter.finder_pool_board("chulane", 8, data_dir, include_hidden=True)
-    drum_oid = "03dee43b-6377-4f7b-956b-a384160322e4"
-    drum_4p = {r["oracle_id"]: r for r in ch_4p["rows"]}[drum_oid]  # type: ignore[attr-defined]
-    drum_8p = {r["oracle_id"]: r for r in ch_8p["rows"]}[drum_oid]  # type: ignore[attr-defined]
-    assert drum_4p["h_base"] == 80 and drum_4p["h"] == 75 and drum_4p["scaling_delta"] == -5
-    assert drum_8p["h_base"] == 80 and drum_8p["h"] == 90 and drum_8p["scaling_delta"] == 10
+    (overlay_dir / "MANIFEST.sha256").write_text("".join(lines), encoding="utf-8")
 
 
-def test_http_routes_and_builder_relevant_pool_integration(tmp_path: Path) -> None:
-    import hashlib
-
-    data_dir = _seed_synthetic_studio(tmp_path)
-
-    overlay_dir = data_dir / "finder_pool_2108"
-    extra_oid = "20000000-0000-4000-8000-000000000009"
-    over_budget_path = overlay_dir / "bewertete_karten_ausserhalb_budget_chulane.jsonl"
-    existing_text = over_budget_path.read_text(encoding="utf-8")
-    over_budget_path.write_text(
-        existing_text
-        + json.dumps(
-            {
-                "commander": "chulane",
-                "oracle_id": extra_oid,
-                "name": "Synthetic Wheel Preserved",
-                "type_line": "Enchantment",
-                "layout": "normal",
-                "color_identity": "U",
-                "budget_category": "Sonstige",
-                "ownership_status": "nicht_besitz",
-                "in_budget": False,
-                "filter_bucket": "excluded_over_budget_rated",
-                "has_rating": True,
-                "rating_status": "single",
-                "h_working": 70,
-                "rating_role": "card_advantage",
-                "rating_source": "finder_working_3734",
-                "rating_version": "finder-first-read-20261216",
-                "rating_limit": None,
-            }
-        )
-        + "\n",
-        encoding="utf-8",
-    )
-    manifest_lines = []
-    for p in sorted(overlay_dir.glob("*.jsonl")):
-        manifest_lines.append(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n")
-    (overlay_dir / "MANIFEST.sha256").write_text("".join(manifest_lines), encoding="utf-8")
-
-    with TestClient(web.create_app(data_dir)) as client:
-        # Legacy /api/card-assessments remains unchanged
-        legacy = client.get("/api/card-assessments/chulane")
-        assert legacy.status_code == 200
-        assert len(legacy.json()["scores"]) == 5660
-
-        # Bracket-free /api/finder-pool and /api/rating-release-gate routes (players 4..8)
-        r_ch = client.get("/api/finder-pool/chulane?players=6&include_hidden=true")
-        assert r_ch.status_code == 200
-        payload = r_ch.json()
-        assert payload["bracket_scoring_removed"] is True
-        by_oid = {row["oracle_id"]: row for row in payload["rows"]}
-        assert by_oid[extra_oid]["pool_status"] == finder_pool_filter.POOL_STATUS_OVER_BUDGET_HIDDEN
-        assert by_oid[extra_oid]["h"] == 70
-        assert by_oid[extra_oid]["tier"] is None
-
-        r_4p = client.get("/api/finder-pool/chulane?players=4")
-        assert r_4p.status_code == 200 and r_4p.json()["players"] == 4
-
-        # Unexpected query parameters (including removed bracket param) and out-of-range seats return 422
-        assert client.get("/api/finder-pool/chulane?commander=Chulane").status_code == 422
-        assert client.get("/api/rating-release-gate/chulane?commander=Chulane").status_code == 422
-        assert client.get("/api/finder-pool/tam?players=6&bracket=3").status_code == 422
-        assert client.get("/api/rating-release-gate/tam?players=6&bracket=3").status_code == 422
-        assert client.get("/api/finder-pool/tam?players=3").status_code == 422
-        assert client.get("/api/finder-pool/tam?players=9").status_code == 422
-        assert client.get("/api/rating-release-gate/tam?players=8").status_code == 200
-        assert (
-            client.get("/api/rating-release-gate/tam?players=8").json()["release_status"] == "STOP"
-        )
-
-        # Builder /api/pool opt-in relevant_pool=true&players=8 validates Pydantic PoolAnswer cleanly
-        pool_resp = client.get(
-            "/api/pool?commander=Chulane%2C+Teller+of+Tales&include_unowned=true"
-            "&relevant_pool=true&players=8"
-        )
-        assert pool_resp.status_code == 200
-        pool_json = pool_resp.json()
-        answer_models.PoolAnswer.model_validate(pool_json)
-        assert pool_json["relevant_pool"] is True
-        assert pool_json["rating_players"] == 8
-        assert pool_json["bracket_scoring_removed"] is True
-        pool_oids = {c["oracle_id"] for c in pool_json["cards"] if c.get("oracle_id")}
-        assert OID_OWNED_EXPENSIVE in pool_oids
-        assert OID_CREATURE_500 in pool_oids
-        assert OID_CREATURE_501 not in pool_oids
-
-        # Reversible reveal in /api/pool
-        pool_rev = client.get(
-            "/api/pool?commander=Chulane%2C+Teller+of+Tales&include_unowned=true"
-            "&relevant_pool=true&include_hidden_over_budget=true"
-        )
-        assert pool_rev.status_code == 200
-        rev_oids = {c["oracle_id"] for c in pool_rev.json()["cards"] if c.get("oracle_id")}
-        assert OID_CREATURE_501 in rev_oids
-
+def _classify(data_dir: Path, deck: str) -> dict[str, dict[str, object]]:
+    overlay, _ = finder_pool_core.load_local_pool_overlay(data_dir, deck)
     store = StudioStore.open(data_dir)
     try:
-        try:
-            builder.pool_cards(store, ["Chulane, Teller of Tales"], relevant_pool=True)
-            raise AssertionError("expected ValueError when include_unowned=False")
-        except ValueError:
-            pass
+        return finder_pool_core.classify_store_pool(store.connection, deck, overlay=overlay)
     finally:
         store.close()
 
 
-def test_non_price_data_problem_overlay_rows_never_enter_active_pool(tmp_path: Path) -> None:
-    import hashlib
+def test_budget_caps() -> None:
+    cap = finder_pool_core.budget_cap_cents
+    assert cap("chulane", "Creature — Elf") == ("Kreatur", 500)
+    assert cap("chulane", "Land Creature — Forest Dryad") == ("Sonstige", 200)
+    assert cap("chulane", "Legendary Planeswalker") == ("Planeswalker", 200)
+    assert cap("tam", "Creature // Planeswalker", "transform") == ("Planeswalker", 1500)
+    assert cap("tam", "Instant") == ("Sonstige", 500)
 
+
+def test_pool_status_keeps_owned_and_never_reads_an_unknown_price_as_zero(tmp_path: Path) -> None:
+    data_dir = _seed_synthetic_studio(tmp_path)
+    chulane = _classify(data_dir, "chulane")
+    status = {oid: row["pool_status"] for oid, row in chulane.items()}
+    assert status[OID_OWNED_EXPENSIVE] == finder_pool_core.POOL_STATUS_OWNED
+    assert OID_BANNED_OWNED not in status and CHULANE_OID not in status
+    for oid in (OID_CREATURE_500, OID_SPELL_200):
+        assert status[oid] == finder_pool_core.POOL_STATUS_WITHIN_BUDGET
+    for oid in (OID_CREATURE_501, OID_SPELL_201, SOL_RING_OID, CARPET_OID, DYRAD_ARBOR_OID):
+        assert status[oid] == finder_pool_core.POOL_STATUS_OVER_BUDGET_HIDDEN
+    assert status[OID_UNKNOWN_PRICE] == finder_pool_core.POOL_STATUS_BUDGET_UNKNOWN
+    assert chulane[OID_UNKNOWN_PRICE]["in_budget"] is None
+    assert not any("price" in key or "cents" in key for row in chulane.values() for key in row)
+
+    tam = _classify(data_dir, "tam")
+    for oid in (SOL_RING_OID, DYRAD_ARBOR_OID, OID_PW_1500):
+        assert tam[oid]["pool_status"] == finder_pool_core.POOL_STATUS_WITHIN_BUDGET
+    for oid in (OID_PW_1501, CARPET_OID):
+        assert tam[oid]["pool_status"] == finder_pool_core.POOL_STATUS_OVER_BUDGET_HIDDEN
+
+
+def test_data_problem_rows_never_enter_the_pool(tmp_path: Path) -> None:
     data_dir = _seed_synthetic_studio(tmp_path)
     overlay_dir = data_dir / "finder_pool_2108"
-    banned_overlay_oid = "40000000-0000-4000-8000-000000000099"
-    prob_path = overlay_dir / "datenprobleme_und_ungeklaerte_preise_chulane.jsonl"
-    existing_prob = prob_path.read_text(encoding="utf-8")
-    prob_path.write_text(
-        existing_prob
-        + json.dumps(
-            {
-                "commander": "chulane",
-                "oracle_id": banned_overlay_oid,
-                "name": "Synthetic Banned Owned",
-                "type_line": "Enchantment",
-                "layout": "normal",
-                "color_identity": "W",
-                "ownership_status": "besitz",
-                "problem_type": "nicht_commander_legal",
-                "has_rating": False,
-            }
-        )
-        + "\n",
-        encoding="utf-8",
-    )
-    manifest_lines = [
-        f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n"
-        for p in sorted(overlay_dir.glob("*.jsonl"))
-    ]
-    (overlay_dir / "MANIFEST.sha256").write_text("".join(manifest_lines), encoding="utf-8")
-
-    board = finder_pool_filter.finder_pool_board("chulane", 6, data_dir, include_hidden=True)
-    oids = {row["oracle_id"] for row in board["rows"]}  # type: ignore[attr-defined]
-    assert banned_overlay_oid not in oids
-
-
-@pytest.mark.parametrize("corruption_mode", ["tampered", "missing"])
-def test_tampered_or_missing_qualified_dataset_fails_closed_everywhere(
-    tmp_path: Path,
-    corruption_mode: str,
-) -> None:
-    import hashlib
-
-    data_dir = _seed_synthetic_studio(tmp_path / "studio")
-    import_dir = tmp_path / "import"
-    import_dir.mkdir(parents=True)
-    dataset_bytes = (
-        "\n".join(
-            [
-                json.dumps(
-                    {
-                        "oracle_id": OID_SPELL_200,
-                        "name": "Spell At 200",
-                        "deck": "chulane",
-                        "land": False,
-                        "status": "reviewed",
-                        "h_base": 80,
-                    }
-                ),
-                json.dumps(
-                    {
-                        "oracle_id": SOL_RING_OID,
-                        "name": "Sol Ring",
-                        "deck": "chulane",
-                        "land": False,
-                        "status": "reviewed",
-                        "h_base": 95,
-                    }
-                ),
-                json.dumps(
-                    {
-                        "oracle_id": CARPET_OID,
-                        "name": "Carpet of Flowers",
-                        "deck": "chulane",
-                        "land": False,
-                        "status": "hold",
-                        "h_base": None,
-                    }
-                ),
-            ]
-        )
-        + "\n"
-    ).encode("utf-8")
-    dataset_path = import_dir / "chulane.jsonl"
-    dataset_path.write_bytes(dataset_bytes)
-    receipt_path = import_dir / "chulane_receipt.json"
-    receipt_path.write_text(
-        json.dumps(
-            {
-                "schema": rating_release_gate.RECEIPT_SCHEMA,
-                "deck": "chulane",
-                "bracket_scoring_removed": True,
-                "supported_players": [4, 5, 6, 7, 8],
-                "qualification_scope": rating_release_gate.SCOPE_FULL,
-                "c3_c4_counted_as_fresh": False,
-                "h_only_tier_rule": True,
-                "carpet_of_flowers_chulane_hold_preserved": True,
-                "family_a_id": "family-alpha",
-                "family_b_id": "family-beta",
-                "dataset_sha256": hashlib.sha256(dataset_bytes).hexdigest(),
-                "manifest_sha256": hashlib.sha256(b"manifest").hexdigest(),
-                "custodian_attestation_sha256": hashlib.sha256(b"custodian").hexdigest(),
-                "family_a_attestation_sha256": hashlib.sha256(b"family-a").hexdigest(),
-                "family_b_attestation_sha256": hashlib.sha256(b"family-b").hexdigest(),
-                "gates": {
-                    gate_name: {"status": "PASS", "detail": "synthetic pass"}
-                    for gate_name in rating_release_gate.REQUIRED_GATES
-                },
-            }
-        ),
-        encoding="utf-8",
-    )
-
-    rating_release_gate.production_import_dataset(
-        data_dir,
-        "chulane",
-        6,
-        dataset_path=dataset_path,
-        receipt_path=receipt_path,
-        repo_root=tmp_path / "repo",
-    )
-
-    # Positive baseline before corruption: live S-F tiers enabled only when dataset matches receipt
-    clean_board = finder_pool_filter.finder_pool_board("chulane", 6, data_dir)
-    assert clean_board["evidence_only"] is False
-    assert clean_board["release_gate"]["release_status"] == "PASS"  # type: ignore[index]
-    clean_rows = {row["oracle_id"]: row for row in clean_board["rows"]}  # type: ignore[attr-defined]
-    assert clean_rows[OID_SPELL_200]["tier"] == "A"
-
-    # Corrupt or delete stored qualified dataset while valid receipt remains in place
-    stored_jsonl = data_dir / "qualified_ratings" / "chulane.jsonl"
-    if corruption_mode == "tampered":
-        stored_jsonl.write_bytes(stored_jsonl.read_bytes() + b" ")
-    else:
-        stored_jsonl.unlink()
-
-    board = finder_pool_filter.finder_pool_board("chulane", 6, data_dir)
-    assert board["evidence_only"] is True
-    assert board["context_status"] == "working_evidence_6p_anchor_4_8p_scaling"
-    gate = board["release_gate"]
-    assert gate["release_status"] == "STOP"  # type: ignore[index]
-    assert gate["live_sf_tiers_enabled"] is False  # type: ignore[index]
-    assert gate["nonland_sf_tiers_enabled"] is False  # type: ignore[index]
-    assert gate["land_sf_tiers_enabled"] is False  # type: ignore[index]
-    assert gate["evidence_only"] is True  # type: ignore[index]
-    assert "qualified_dataset_integrity" in gate["blocking_gates"]  # type: ignore[index]
-    assert all(row["tier"] is None for row in board["rows"])  # type: ignore[attr-defined]
-
-    board_hid = finder_pool_filter.finder_pool_board("chulane", 6, data_dir, include_hidden=True)
-    by_oid = {row["oracle_id"]: row for row in board_hid["rows"]}  # type: ignore[attr-defined]
-    assert by_oid[SOL_RING_OID]["status"] == "reviewed"
-    assert by_oid[SOL_RING_OID]["h"] == 95
-    assert by_oid[SOL_RING_OID]["tier"] is None
-    assert all(row["tier"] is None for row in board_hid["rows"])  # type: ignore[attr-defined]
-
-    # Direct attach_pool_ratings call must fail closed as well
-    sample_pool: dict[str, object] = {
-        "cards": [
-            {
-                "oracle_id": SOL_RING_OID,
-                "name": "Sol Ring",
-                "group": "Artifact",
-            }
-        ],
-        "unowned": [
-            {
-                "oracle_id": OID_SPELL_200,
-                "name": "Spell At 200",
-                "group": "Instant",
-            }
-        ],
+    problem_oid = "40000000-0000-4000-8000-000000000099"
+    path = overlay_dir / "datenprobleme_und_ungeklaerte_preise_chulane.jsonl"
+    row = {
+        "commander": "chulane",
+        "oracle_id": problem_oid,
+        "name": "Synthetic Banned Owned",
+        "type_line": "Enchantment",
+        "ownership_status": "besitz",
+        "problem_type": "nicht_commander_legal",
     }
-    attached = finder_pool_filter.attach_pool_ratings(
-        sample_pool,
-        ["Chulane, Teller of Tales"],
-        players=6,
-        folder=data_dir,
-    )
-    assert attached["rating_release_status"] == "STOP"
-    assert attached["rating_live_sf_enabled"] is False
-    assert sample_pool["cards"][0]["rating_tier"] is None  # type: ignore[index]
-    assert sample_pool["unowned"][0]["rating_tier"] is None  # type: ignore[index]
+    path.write_text(path.read_text(encoding="utf-8") + json.dumps(row) + "\n", encoding="utf-8")
+    _write_manifest(overlay_dir)
+    overlay, _ = finder_pool_core.load_local_pool_overlay(data_dir, "chulane")
+    assert OID_UNKNOWN_PRICE in overlay
+    assert problem_oid not in overlay
+    assert problem_oid not in _classify(data_dir, "chulane")
 
-    # End-to-end HTTP checks on /api/finder-pool and /api/pool
+
+def test_a_tampered_overlay_fails_closed(tmp_path: Path) -> None:
+    data_dir = _seed_synthetic_studio(tmp_path)
+    path = data_dir / "finder_pool_2108" / "relevante_karten_chulane.jsonl"
+    path.write_bytes(path.read_bytes() + b"\n")
+    with pytest.raises(ValueError, match="checksum mismatch"):
+        finder_pool_core.load_local_pool_overlay(data_dir, "chulane")
     with TestClient(web.create_app(data_dir)) as client:
-        finder_resp = client.get("/api/finder-pool/chulane?players=6")
-        assert finder_resp.status_code == 200
-        fjson = finder_resp.json()
-        assert fjson["evidence_only"] is True
-        assert fjson["release_gate"]["release_status"] == "STOP"
-        assert fjson["release_gate"]["live_sf_tiers_enabled"] is False
-        assert "qualified_dataset_integrity" in fjson["release_gate"]["blocking_gates"]
-        assert all(row["tier"] is None for row in fjson["rows"])
-
-        pool_resp = client.get(
-            "/api/pool?commander=Chulane%2C+Teller+of+Tales&include_unowned=true"
-            "&relevant_pool=true&players=6"
-        )
-        assert pool_resp.status_code == 200
-        pjson = pool_resp.json()
-        answer_models.PoolAnswer.model_validate(pjson)
-        assert pjson["rating_release_status"] == "STOP"
-        assert pjson["rating_live_sf_enabled"] is False
-        assert len(pjson["cards"]) >= 1
-        assert all(c["rating_tier"] is None for c in pjson["cards"])
-        assert all(c["rating_tier"] is None for c in pjson.get("unowned", []))
+        answer = client.get(f"{CHULANE_POOL}&include_unowned=true&relevant_pool=true")
+        assert answer.status_code == 422
+        assert client.get("/api/ratings/chulane").status_code == 503
 
 
-def _install_synthetic_l3(tmp_path: Path, data_dir: Path) -> None:
-    """Exercise the production parser using test bytes, never real custody or qualification."""
-    import hashlib
-
-    inputs = tmp_path / "synthetic-l3-inputs"
-    inputs.mkdir()
-    rows = [
-        {
-            "oracle_id": OID_OWNED_EXPENSIVE,
-            "name": "Owned Expensive Relic",
-            "deck": "chulane",
-            "land": False,
-            "status": "reviewed",
-            "h_base": 80,
-            "player_scaling": {
-                "direction": "positive",
-                "mechanism": "direct",
-                "deltas": {"4": -10, "5": -5, "6": 0, "7": 5, "8": 10},
-                "note": "Test fixture delta.",
-                "confidence": "qualified",
-                "source": "synthetic_fixture",
-            },
-        },
-        {
-            "oracle_id": OID_SPELL_200,
-            "name": "Spell At 200",
-            "deck": "chulane",
-            "land": False,
-            "status": "reviewed",
-            "h_base": 75,
-        },
-        {
-            "oracle_id": OID_CREATURE_500,
-            "name": "Creature At 500",
-            "deck": "chulane",
-            "land": False,
-            "status": "hold",
-            "h_base": None,
-        },
-        {
-            "oracle_id": DYRAD_ARBOR_OID,
-            "name": "Dryad Arbor",
-            "deck": "chulane",
-            "land": True,
-            "status": "reviewed",
-            "h_base": 85,
-        },
-        {
-            "oracle_id": CARPET_OID,
-            "name": "Carpet of Flowers",
-            "deck": "chulane",
-            "land": False,
-            "status": "hold",
-            "h_base": None,
-        },
-    ]
-    dataset_path = inputs / "synthetic_rows.jsonl"
-    dataset_path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
-    receipt_path = inputs / "synthetic_receipt.json"
-    receipt_path.write_text(
-        json.dumps(
-            {
-                "schema": rating_release_gate.RECEIPT_SCHEMA,
-                "deck": "chulane",
-                "bracket_scoring_removed": True,
-                "supported_players": [4, 5, 6, 7, 8],
-                "qualification_scope": rating_release_gate.SCOPE_NONLAND_L3,
-                "owner_l3_decision_ref": "synthetic_fixture_not_real_custody",
-                "land_lane_hold": True,
-                "c3_c4_counted_as_fresh": False,
-                "h_only_tier_rule": True,
-                "carpet_of_flowers_chulane_hold_preserved": True,
-                "family_a_id": "test-family-a",
-                "family_b_id": "test-family-b",
-                "dataset_sha256": hashlib.sha256(dataset_path.read_bytes()).hexdigest(),
-                "manifest_sha256": "1" * 64,
-                "custodian_attestation_sha256": "2" * 64,
-                "family_a_attestation_sha256": "3" * 64,
-                "family_b_attestation_sha256": "4" * 64,
-                "gates": {
-                    name: {
-                        "status": "NOT_RUN" if name == "fresh_land_panels_qualified" else "PASS",
-                        "detail": "Synthetic regression fixture, no real qualification.",
-                    }
-                    for name in rating_release_gate.REQUIRED_GATES
-                },
-            }
-        ),
-        encoding="utf-8",
-    )
-    rating_release_gate.production_import_dataset(
-        data_dir, "chulane", dataset_path=dataset_path, receipt_path=receipt_path
-    )
-
-
-def test_studio_l3_keeps_working_rows_and_refreshes_same_url_when_dataset_changes(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    data_dir = _seed_synthetic_studio(tmp_path / "synthetic-studio")
-    _install_synthetic_l3(tmp_path, data_dir)
-    original_load = finder_pool_filter._load_working_scores
-
-    def working_scores(*args, **kwargs):
-        rows = original_load(*args, **kwargs)
-        rows[OID_CREATURE_500] = {
-            "name": "Creature At 500",
-            "status": "reviewed",
-            "h_base": 95,
-            "role": "",
-        }
-        rows[DYRAD_ARBOR_OID] = {
-            "name": "Dryad Arbor",
-            "status": "single",
-            "h_base": 40,
-            "land": True,
-            "role": "",
-        }
-        return rows
-
-    monkeypatch.setattr(finder_pool_filter, "_load_working_scores", working_scores)
+def test_builder_relevant_pool_hides_over_budget_and_can_show_it(tmp_path: Path) -> None:
+    data_dir = _seed_synthetic_studio(tmp_path)
     with TestClient(web.create_app(data_dir)) as client:
-        for players, expected_h, tier in [
-            (4, 70, "B"),
-            (5, 75, "A"),
-            (6, 80, "A"),
-            (7, 85, "A"),
-            (8, 90, "S"),
-        ]:
-            base = f"/api/finder-pool/chulane?players={players}"
-            board = client.get(base).json()
-            assert board["context_status"] == "qualified_nonland_l3_land_hold"
-            assert board["release_gate"]["land_sf_tiers_enabled"] is False
-            rows = {r["oracle_id"]: r for r in board["rows"]}
-            assert rows[OID_OWNED_EXPENSIVE]["owned"] is True
-            assert rows[OID_OWNED_EXPENSIVE]["h_base"] == 80
-            assert rows[OID_OWNED_EXPENSIVE]["h"] == expected_h
-            assert rows[OID_OWNED_EXPENSIVE]["tier"] == tier
-            assert rows[OID_CREATURE_500]["h"] == 95
-            assert rows[OID_CREATURE_500]["status"] == "reviewed"
-            assert rows[OID_CREATURE_500]["tier"] is None
-            assert rows[OID_SPELL_200]["tier"] == ("A" if players == 6 else None)
-            assert rows[OID_UNKNOWN_PRICE]["in_budget"] is None
-            assert DYRAD_ARBOR_OID not in rows
-            hidden = {
-                r["oracle_id"]: r for r in client.get(base + "&include_hidden=true").json()["rows"]
-            }
-            assert hidden[DYRAD_ARBOR_OID]["h_base"] == 40
-            assert hidden[DYRAD_ARBOR_OID]["status"] == "single"
-            assert hidden[DYRAD_ARBOR_OID]["tier"] is None
-            assert hidden[CARPET_OID]["h"] is None and hidden[CARPET_OID]["status"] == "hold"
-            assert hidden[SOL_RING_OID]["h"] == 95 and hidden[SOL_RING_OID]["tier"] is None
-
-        requests = [
-            ("/api/pool?commander=Chulane%2C+Teller+of+Tales", 6),
-            ("/api/pool?commander=Chulane%2C+Teller+of+Tales&players=8", 8),
-        ]
-        for url, players in requests:
-            pool = client.get(url).json()
-            assert pool["rating_players"] == players
-            assert pool["rating_release_status"] == "RELEASED_NONLAND_L3_LAND_HOLD"
-            owned = next(row for row in pool["cards"] if row["oracle_id"] == OID_OWNED_EXPENSIVE)
-            assert owned["rating_tier"] == ("A" if players == 6 else "S")
-        status_url = "/api/rating-release-gate/chulane?players=8"
-        assert client.get(status_url).json()["release_status"] == "RELEASED_NONLAND_L3_LAND_HOLD"
-        assert (
-            client.get("/api/rating-release-gate/tam?players=8").json()["release_status"] == "STOP"
+        answer = client.get(f"{CHULANE_POOL}&include_unowned=true&relevant_pool=true&players=8")
+        assert answer.status_code == 200
+        body = answer.json()
+        answer_models.PoolAnswer.model_validate(body)
+        assert body["relevant_pool"] is True and body["rating_players"] == 8
+        cards = {card["oracle_id"]: card for card in body["cards"]}
+        assert cards[OID_OWNED_EXPENSIVE]["pool_status"] == finder_pool_core.POOL_STATUS_OWNED
+        assert cards[OID_CREATURE_500]["pool_status"] == (
+            finder_pool_core.POOL_STATUS_WITHIN_BUDGET
         )
+        assert OID_CREATURE_501 not in cards and OID_SPELL_201 not in cards
+        assert OID_UNKNOWN_PRICE not in cards  # an unknown price is not "within budget"
+        assert body["relevant_pool_summary"]["hidden_omitted"] >= 2
 
-        # No SQLite change and identical URLs: every consumer must withdraw released tiers.
-        (data_dir / "qualified_ratings" / "chulane.jsonl").unlink()
-        gate = client.get(status_url).json()
-        assert gate["release_status"] == "STOP"
-        assert "qualified_dataset_integrity" in gate["blocking_gates"]
-        for url, _ in requests:
-            pool = client.get(url).json()
-            assert pool["rating_release_status"] == "STOP"
-            assert all(row["rating_tier"] is None for row in pool["cards"])
-        board = client.get("/api/finder-pool/chulane?players=8").json()
-        assert board["release_gate"] == gate
+        shown = client.get(
+            f"{CHULANE_POOL}&include_unowned=true&relevant_pool=true&include_hidden_over_budget=true"
+        ).json()
+        over = {card["oracle_id"]: card for card in shown["cards"]}[OID_CREATURE_501]
+        assert over["pool_status"] == finder_pool_core.POOL_STATUS_OVER_BUDGET_HIDDEN
+
+    store = StudioStore.open(data_dir)
+    try:
+        with pytest.raises(ValueError, match="include_unowned"):
+            builder.pool_cards(store, ["Chulane, Teller of Tales"], relevant_pool=True)
+    finally:
+        store.close()
 
 
-def _install_synthetic_full_release(
-    tmp_path: Path, data_dir: Path, rows: list[dict[str, object]]
-) -> None:
-    """Install a fully released synthetic dataset through the production importer."""
-    import hashlib
-
-    inputs = tmp_path / "synthetic-full-inputs"
-    inputs.mkdir()
-    dataset_path = inputs / "synthetic_rows.jsonl"
-    dataset_path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
-    receipt_path = inputs / "synthetic_receipt.json"
-    receipt_path.write_text(
-        json.dumps(
-            {
-                "schema": rating_release_gate.RECEIPT_SCHEMA,
-                "deck": "chulane",
-                "bracket_scoring_removed": True,
-                "supported_players": [4, 5, 6, 7, 8],
-                "qualification_scope": rating_release_gate.SCOPE_FULL,
-                "c3_c4_counted_as_fresh": False,
-                "h_only_tier_rule": True,
-                "carpet_of_flowers_chulane_hold_preserved": True,
-                "family_a_id": "family-alpha",
-                "family_b_id": "family-beta",
-                "dataset_sha256": hashlib.sha256(dataset_path.read_bytes()).hexdigest(),
-                "manifest_sha256": "1" * 64,
-                "custodian_attestation_sha256": "2" * 64,
-                "family_a_attestation_sha256": "3" * 64,
-                "family_b_attestation_sha256": "4" * 64,
-                "gates": {
-                    name: {"status": "PASS", "detail": "Synthetic regression fixture."}
-                    for name in rating_release_gate.REQUIRED_GATES
-                },
-            }
-        ),
-        encoding="utf-8",
+def _broken_ratings(tmp_path: Path, how: str) -> Path:
+    """A ratings folder that the loader must refuse."""
+    folder = tmp_path / "broken-ratings"
+    folder.mkdir()
+    if how == "missing":
+        return folder
+    files = {}
+    for deck in ratings.DECKS:
+        (folder / deck).mkdir()
+        block = folder / deck / "20270101-a.jsonl"
+        block.write_text("{}\n", encoding="utf-8")
+        files[f"{deck}/{block.name}"] = ratings.file_entry(block)
+    manifest = {"files": files}
+    if how == "digest":
+        for entry in files.values():
+            entry["sha256"] = "0" * 64
+    (folder / "manifest.json").write_text(
+        "{}" if how == "no-file-list" else json.dumps(manifest), encoding="utf-8"
     )
-    rating_release_gate.production_import_dataset(
-        data_dir,
-        "chulane",
-        6,
-        dataset_path=dataset_path,
-        receipt_path=receipt_path,
-        repo_root=tmp_path / "repo",
-    )
+    return folder
 
 
-def test_receipt_differing_from_pinned_sha_stops_with_integrity_gate_and_no_tiers(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("how", ["missing", "digest", "no-file-list", "empty-row"])
+@pytest.mark.parametrize("deck", sorted(ratings.DECKS))
+def test_the_builder_works_without_ratings_and_says_so(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, deck: str, how: str
 ) -> None:
     data_dir = _seed_synthetic_studio(tmp_path / "studio")
-    _install_synthetic_full_release(
-        tmp_path,
-        data_dir,
-        [
-            {
-                "oracle_id": OID_SPELL_200,
-                "name": "Spell At 200",
-                "deck": "chulane",
-                "land": False,
-                "status": "reviewed",
-                "h_base": 80,
-            }
-        ],
-    )
-    # Baseline: files are intact and the pin matches, so the row is released with a tier.
-    gate, scores = finder_pool_filter.evaluate_studio_release(data_dir, "chulane", 6)
-    assert gate["live_sf_tiers_enabled"] is True
-    assert OID_SPELL_200 in scores
+    broken = _broken_ratings(tmp_path, how)
+    real_load = ratings.load
+    monkeypatch.setattr(ratings, "load", lambda name, folder=broken: real_load(name, folder))
+    params: dict[str, str | int] = {"commander": ratings.DECKS[deck], "players": 8}
+    with TestClient(web.create_app(data_dir), raise_server_exceptions=False) as client:
+        answer = client.get("/api/pool", params=params)
+        assert answer.status_code == 200, answer.text
+        body = answer.json()
+        answer_models.PoolAnswer.model_validate(body)
+        assert body["rating_unavailable"] is True
+        assert body["cards"]
+        assert not any(key.startswith("rating_") for card in body["cards"] for key in card)
+        assert "rating_players" not in body
 
-    # The gate pinned a different receipt than the one installed now. Every file still verifies
-    # against itself, so only the expected-receipt pin can reject the dataset.
-    real_evaluate = rating_release_gate.evaluate_release_gate
-
-    def evaluate_with_foreign_pin(*args, **kwargs):
-        result = real_evaluate(*args, **kwargs)
-        if "receipt" not in kwargs:
-            result = dict(result)
-            result["receipt_sha256"] = "0" * 64
-        return result
-
-    monkeypatch.setattr(rating_release_gate, "evaluate_release_gate", evaluate_with_foreign_pin)
-    gate, scores = finder_pool_filter.evaluate_studio_release(data_dir, "chulane", 6)
-    assert scores == {}
-    assert gate["release_status"] == "STOP"
-    assert gate["live_sf_tiers_enabled"] is False
-    assert "qualified_dataset_integrity" in gate["blocking_gates"]
-    assert gate["gates"]["qualified_dataset_integrity"]["status"] == "STOP"  # type: ignore[index]
-
-    board = finder_pool_filter.finder_pool_board("chulane", 6, data_dir, include_hidden=True)
-    assert board["evidence_only"] is True
-    assert all(row["tier"] is None for row in board["rows"])  # type: ignore[attr-defined]
+        board = client.get(f"/api/ratings/{deck}")
+        assert board.status_code == 503
+        assert board.json()["detail"] == "Card ratings unavailable."
 
 
-@pytest.mark.parametrize(
-    ("oid", "store_land", "qualified_land"),
-    [(DYRAD_ARBOR_OID, True, False), (SOL_RING_OID, False, True)],
-)
-def test_land_flag_mismatch_between_store_and_qualified_row_withholds_tier(
-    tmp_path: Path, oid: str, store_land: bool, qualified_land: bool
-) -> None:
-    data_dir = _seed_synthetic_studio(tmp_path / "studio")
-    rows: list[dict[str, object]] = [
-        {
-            "oracle_id": OID_SPELL_200,
-            "name": "Spell At 200",
-            "deck": "chulane",
-            "land": False,
-            "status": "reviewed",
-            "h_base": 80,
-        },
-        {
-            "oracle_id": oid,
-            "name": "Mismatch Card",
-            "deck": "chulane",
-            "land": qualified_land,
-            "status": "reviewed",
-            "h_base": 80,
-        },
-    ]
-    _install_synthetic_full_release(tmp_path, data_dir, rows)
-
-    board = finder_pool_filter.finder_pool_board("chulane", 6, data_dir, include_hidden=True)
-    assert board["release_gate"]["land_sf_tiers_enabled"] is True  # type: ignore[index]
-    assert board["release_gate"]["nonland_sf_tiers_enabled"] is True  # type: ignore[index]
-    by_oid = {row["oracle_id"]: row for row in board["rows"]}  # type: ignore[attr-defined]
-    # Control: a row whose land flag agrees with the store keeps its tier under the same release.
-    assert by_oid[OID_SPELL_200]["tier"] == "A"
-    # The store classifies this card by its type line; the qualified row says the opposite lane.
-    assert by_oid[oid]["land"] is store_land
-    assert by_oid[oid]["status"] == "reviewed"
-    assert by_oid[oid]["h"] == 80
-    assert by_oid[oid]["tier"] is None
+def test_an_intact_pool_does_not_report_missing_ratings(tmp_path: Path) -> None:
+    data_dir = _seed_synthetic_studio(tmp_path)
+    with TestClient(web.create_app(data_dir)) as client:
+        body = client.get(CHULANE_POOL).json()
+        assert "rating_unavailable" not in body and body["rating_players"] == 6

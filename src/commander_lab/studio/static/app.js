@@ -253,8 +253,7 @@ function filtered({ includeUnavailable = false } = {}) {
     if (y === null) return -1;
     if (x === y) {
       if (key === "rating_h") {
-        const da = Number.isInteger(a[1].rating_scaling_delta) ? a[1].rating_scaling_delta : -99;
-        const db = Number.isInteger(b[1].rating_scaling_delta) ? b[1].rating_scaling_delta : -99;
+        const da = ratingShift(a[1]), db = ratingShift(b[1]);
         if (db !== da) return (da > db ? 1 : -1) * dir;
       }
       return a[1].name.localeCompare(b[1].name);
@@ -396,7 +395,7 @@ function tile(card) {
 const COLUMNS = [
   ["img", buildCopy("Image", "Bild"), null], ["name", buildCopy("Card", "Karte"), "name"], ["mana_cost", buildCopy("Cost", "Kosten"), "mana_value"], ["mana_value", buildCopy("Mana value", "Manawert"), "mana_value"],
   ["type_line", buildCopy("Type", "Typ"), "type_line"], ["text", "Text", null], ["pt", buildCopy("P/T", "S/W"), null], ["available", buildCopy("Available", "frei"), "available"], ["owned", buildCopy("Owned", "Besitz"), "owned"],
-  ["reserved", buildCopy("Reserved", "reserviert"), "reserved"], ["freq", buildCopy("Source decks", "Quelldecks"), "freq"], ["trend", buildCopy("Trend (recent vs. older)", "Trend (jung vs. alt)"), "trend"], ["edhrec", "EDHREC", "edhrec"], ["edhrec_rank", buildCopy("EDHREC rank", "EDHREC-Rang"), "edhrec_rank"], ["synergy", buildCopy("Synergy", "Synergie"), "synergy"], ["rating_h", buildCopy("Working H", "Arbeitswert H"), "rating_h"], ["strength", buildCopy("Usage index", "Nutzungsindex"), "strength"],
+  ["reserved", buildCopy("Reserved", "reserviert"), "reserved"], ["freq", buildCopy("Source decks", "Quelldecks"), "freq"], ["trend", buildCopy("Trend (recent vs. older)", "Trend (jung vs. alt)"), "trend"], ["edhrec", "EDHREC", "edhrec"], ["edhrec_rank", buildCopy("EDHREC rank", "EDHREC-Rang"), "edhrec_rank"], ["synergy", buildCopy("Synergy", "Synergie"), "synergy"], ["rating_h", buildCopy("Card rating", "Kartenbewertung"), "rating_h"], ["strength", buildCopy("Usage index", "Nutzungsindex"), "strength"],
   ["playgroup", "Playgroup", "playgroup"],
   ["roles", buildCopy("Roles", "Rollen"), null], ["labels", buildCopy("Archetype labels", "Archetyp-Marken"), null], ["produced_mana", buildCopy("Produces mana", "erzeugt Mana"), null], ["sim_status", "Simulator", "sim_status"], ["note", buildCopy("Note", "Notiz"), null],
 ];
@@ -417,55 +416,26 @@ function ratingForCard(card) {
   // Card dialogs can hold objects from older requests across async mark/label saves.
   return state.byId?.get(card.card_id) ?? null;
 }
-// Scaling-only: the H is an older working judgment; only the 4-8P scaling is provisional.
-function provisionalLandTier(card) {
-  // Land marker (#2462): only inside the provisional lane and never next to a qualified tier.
-  if (card.rating_provisional_land !== true || card.rating_provisional !== true || card.rating_tier) return null;
-  if (card.rating_status === "hold") return null;
-  return typeof card.rating_tier_provisional === "string" && /^[SABCDF]$/.test(card.rating_tier_provisional)
-    ? card.rating_tier_provisional
-    : null;
+// Distance of the value at the chosen table size from the six-player reading.
+function ratingShift(card) {
+  return Number.isInteger(card.rating_h) && Number.isInteger(card.rating_h6) ? card.rating_h - card.rating_h6 : 0;
 }
-function provisionalLandMarked(card) {
-  return card.rating_provisional_land === true && card.rating_provisional === true && !card.rating_tier;
-}
-function provisionalWord(card) {
-  const original = card.rating_h_provisional_original;
-  if (card.rating_provisional_corrected === true && Number.isInteger(original) && original >= 0 && original <= 100 && original % 5 === 0) {
-    return buildCopy(`(provisional: corrected from H ${original})`, `(vorläufig: korrigiert von H ${original})`);
-  }
-  if (provisionalLandMarked(card)) {
-    const land = buildCopy("(provisional: land)", "(vorläufig: Land)");
-    // An older land with the scaling supplement keeps the land word and adds the scaling-only note.
-    return card.rating_provisional_scaling_only === true
-      ? `${land} ${buildCopy("(provisional: scaling only)", "(vorläufig: nur Skalierung)")}`
-      : land;
-  }
-  return card.rating_provisional_scaling_only === true
-    ? buildCopy("(provisional: scaling only)", "(vorläufig: nur Skalierung)")
-    : buildCopy("(provisional)", "(vorläufig)");
+function ratingShiftText(shift) {
+  return shift > 0 ? "+" + shift : "−" + Math.abs(shift);
 }
 function ratingSummaryText(card) {
   card = ratingForCard(card);
-  if (!card) return "";
+  if (!card || card.rating_h == null) return "";
   const p = [4, 5, 6, 7, 8].includes(state.ratingPlayers) ? state.ratingPlayers : 6;
-  if (card.rating_status === "hold") return `HOLD (${p}P)`;
-  if (card.rating_h == null) return "";
-  const d = card.rating_scaling_delta;
-  const deltaText = Number.isInteger(d) && d !== 0 ? ` (${p}P Δ${d > 0 ? "+" + d : "−" + Math.abs(d)})` : ` (${p}P)`;
-  const note = card.rating_scaling_note ? ` · ${card.rating_scaling_note}` : "";
-  const provisional = card.rating_provisional === true ? ` ${provisionalWord(card)}` : "";
-  const landTier = provisionalLandTier(card);
-  const star = landTier ? `${landTier}* · ` : "";
-  return `${star}${buildCopy("Working H", "Arbeitswert H")} ${card.rating_h}${deltaText}${provisional}${note}`;
+  const shift = ratingShift(card);
+  const deltaText = shift ? ` (${p}P Δ${ratingShiftText(shift)})` : ` (${p}P)`;
+  return `${buildCopy("Card rating (model judgement)", "Kartenbewertung (Modellurteil)")} ${card.rating_h}${deltaText}`;
 }
 function ratingMark(card) {
   card = ratingForCard(card);
-  if (!card) return null;
-  if (card.rating_h == null && card.rating_status !== "hold") return null;
-  const landTier = provisionalLandTier(card);
-  const label = card.rating_status === "hold" ? "HOLD" : (landTier ? `${landTier}* · ` : "") + `H ${card.rating_h}` + (Number.isInteger(card.rating_scaling_delta) && card.rating_scaling_delta !== 0 ? ` (${card.rating_scaling_delta > 0 ? "+" + card.rating_scaling_delta : "−" + Math.abs(card.rating_scaling_delta)})` : "");
-  return h("span", { class: "pill" }, label + (card.rating_provisional === true && card.rating_status !== "hold" ? ` ${provisionalWord(card)}` : ""));
+  if (!card || card.rating_h == null) return null;
+  const shift = ratingShift(card);
+  return h("span", { class: "pill", title: ratingSummaryText(card) }, `H ${card.rating_h}` + (shift ? ` (${ratingShiftText(shift)})` : ""));
 }
 function tierMark(card, extra = "") {
   if (!state.showTier || !state.strength) return null;
@@ -507,9 +477,7 @@ function cell(card, key) {
   }
   if (key === "rating_h") {
     const rating = ratingForCard(card);
-    if (!rating) return h("td", { class: "num muted" }, "–");
-    if (rating.rating_status === "hold") return h("td", { class: "num muted" }, "HOLD");
-    if (rating.rating_h == null) return h("td", { class: "num muted" }, "–");
+    if (!rating || rating.rating_h == null) return h("td", { class: "num muted" }, "–");
     return h("td", { class: "num", title: ratingSummaryText(card) }, rating.rating_tier ? `${rating.rating_tier} · ${rating.rating_h}` : ratingSummaryText(card));
   }
   if (key === "strength") {
@@ -4662,6 +4630,13 @@ function renderBracketBar() {
 function applyPool(pool) {
   state.confirmedRatingPlayers = pool.rating_players === (state.ratingPlayers || 6)
     ? pool.rating_players : null;
+  const ratingNotice = $("rating-notice");
+  if (ratingNotice) {
+    ratingNotice.hidden = !pool.rating_unavailable;
+    ratingNotice.textContent = pool.rating_unavailable
+      ? buildCopy("Card ratings unavailable: the rating data is missing or damaged. The deck builder works without them.", "Kartenbewertungen nicht verfügbar: Die Daten fehlen oder sind beschädigt. Der Deckbau läuft ohne sie.")
+      : "";
+  }
   const previous = state.byId || new Map();
   const nextById = new Map(pool.cards.map((card) => [card.card_id, card]));
   for (const id of state.list.keys()) {
@@ -5658,7 +5633,7 @@ function setupControls() {
   $("cohort").disabled = Boolean(state.universe) || Boolean(state.gcBand) || (Boolean(state.countedUniverse) && !(state.cohorts.all || 0));
   renderBracketBar();
   renderGcBandBar();
-  const sorts = [["freq:-1", buildCopy("Usage in source decks", "Häufigkeit in Quelldecks")], ["rating_h:-1", buildCopy("Working H (4–8P scaling)", "Arbeitswert H (4–8P-Skalierung)")], ["name:1", "Name"], ["mana_value:1", buildCopy("Mana value", "Manawert")], ["edhrec:-1", buildCopy("EDHREC inclusion", "EDHREC-Anteil")], ["synergy:-1", buildCopy("Synergy", "Synergie")], ["strength:-1", buildCopy("Usage index", "Nutzungsindex")], ["edhrec_rank:1", buildCopy("EDHREC rank", "EDHREC-Rang")], ["available:-1", buildCopy("Available copies", "freie Kopien")]];
+  const sorts = [["freq:-1", buildCopy("Usage in source decks", "Häufigkeit in Quelldecks")], ["rating_h:-1", buildCopy("Card rating (4–8 players)", "Kartenbewertung (4 bis 8 Spieler)")], ["name:1", "Name"], ["mana_value:1", buildCopy("Mana value", "Manawert")], ["edhrec:-1", buildCopy("EDHREC inclusion", "EDHREC-Anteil")], ["synergy:-1", buildCopy("Synergy", "Synergie")], ["strength:-1", buildCopy("Usage index", "Nutzungsindex")], ["edhrec_rank:1", buildCopy("EDHREC rank", "EDHREC-Rang")], ["available:-1", buildCopy("Available copies", "freie Kopien")]];
   $("sort").replaceChildren(...sorts.map(([value, label]) => h("option", { value }, label)), h("option", { value: "" }, buildCopy("Column header", "Spaltenkopf")));
   const savedSort = StudioUI.recall("studio.builder.sort", "");
   if (savedSort && sorts.some((item) => item[0] === savedSort)) { const [key, dir] = savedSort.split(":"); state.sortKey = key; state.sortDir = Number(dir); $("sort").value = savedSort; if (key === "strength") loadStrength(); }

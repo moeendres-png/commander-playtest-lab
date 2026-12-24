@@ -43,12 +43,13 @@ Studio work read `docs/STUDIO_CHARTA_V2.md` (the Owner accepted only its §5) an
 - Four players is the usual game. PLAY runs 2 to 6 seats, SIMULATE 2 to 8 (register E16, E18).
   Seat counts above the qualified range give `SIMULATED_RESULT`, not a qualification.
 - Only objective data with provenance; every count with its denominator; cohorts never added; source
-  data bound to one commander; no guessed tier.
-- The tier list is the usage view with one scale. Simulation results never enter it as a weight;
-  they appear as evidence with maturity R0 to R3, at most R1 while the Studio records no controls,
-  card competence check, pilot audit or Owner acceptance for R2/R3. "Kartenverständnis
-  (Modellurteil)" is the one labelled model judgement: Chulane only, not sortable, no tier, no rank,
-  not part of the index. The Owner's marks are never a rating.
+  data bound to one commander. A card without a reading has no value and no tier, never 0.
+- The tier list shows the card ratings in `data/ratings` (register E25): labelled model readings by one
+  written guide, 0 to 100, for Chulane and Tam, no measure of playing strength and not qualified. The
+  usage data is a separate view. Neither enters the other, and simulation results enter neither: they
+  appear as evidence with maturity R0 to R3, at most R1 while the Studio records no controls, card
+  competence check, pilot audit or Owner acceptance for R2/R3. "Kartenverständnis (Modellurteil)" in
+  the card window stays Chulane only, without tier or rank. The Owner's marks are never a rating.
 - Chulane, Teller of Tales is the only active owner deck for optimization
   (`docs/OWNER_DECK_FOCUS_CURRENT.md`); TAM is the second commander in BUILD (register E14). RogShai
   data is regression data only.
@@ -293,7 +294,7 @@ New repository content names no AI model or vendor, except this file, `CLAUDE.md
 and skill files, dated records and commit trailers.
 
 Deck lists, card data, the Owner's collection, ratings and prices from allowed sources may be
-committed with provenance, timestamp and denominator. Working judgments stay labelled provisional. The
+committed with provenance, timestamp and denominator. Model judgements stay labelled as such. The
 Studio sends no telemetry and automatic session sharing stays off; outward go only fetches of public
 card images and card data, without referrer or credentials, and the price fetches below.
 

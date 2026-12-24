@@ -769,7 +769,6 @@ def test_filter_rules_boundaries_and_preservation(tmp_path: Path) -> None:
         wheel_zip=paths["wheel"],
         tam51_zip=paths["tam51"],
         finder_baseline_path=paths["baseline"],
-        comparison_studio_dir=None,
         v4_path=None,
         public_summary_out=pub_out,
         verify_wheel_sha=False,
@@ -947,7 +946,6 @@ def test_duplicate_ratings_fail_closed(tmp_path: Path) -> None:
         )
     with pytest.raises(ValueError, match="duplicate rating"):
         cpf.load_ratings(
-            comparison_studio_dir=None,
             wheel_zip=wheel_zip,
             tam51_zip=tam51_zip,
             verify_wheel_sha=False,

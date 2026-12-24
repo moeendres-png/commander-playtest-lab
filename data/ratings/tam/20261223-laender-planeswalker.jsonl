@@ -1,0 +1,886 @@
+{"oracle_id":"9575d7ce-f26d-4b90-87a3-6329e9799572","name":"Abandoned Air Temple","h":30,"d4":0,"d8":0,"role":"land","confidence":"m","reason":"Nur Weiß, braucht Standardland, Markenfähigkeit kaum nutzbar"}
+{"oracle_id":"0eec9984-cd11-4a52-9234-469c6a5fb9aa","name":"Abandoned Campground","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Blau-Weiß, ungetappt erst bei angeschlagenem Spieler"}
+{"oracle_id":"5a70ccfa-d12d-4e62-a1a4-f05cda2fd442","name":"Abandoned Outpost","h":20,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Weiß, einmaliger Farbopfer"}
+{"oracle_id":"ca7d093c-0533-493f-9ad3-8af30118fbfc","name":"Abraded Bluffs","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Rot-Weiß, ein Schaden fast egal"}
+{"oracle_id":"d06a8026-1657-4404-8dff-64e44f1a14f8","name":"Abstergo Entertainment","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Farbfilter für Extramana, holt einmal einen Walker zurück"}
+{"oracle_id":"e3eb6f90-ccfc-41e7-bff6-0b378226bc7e","name":"Abundant Countryside","h":25,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Farbmana nur für Kreaturen, die im Deck selten sind"}
+{"oracle_id":"a3da7d5b-2c2b-45fe-b9c5-413b8c8fc0a2","name":"Academy Ruins","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, keine Artefakte zum Zurückholen"}
+{"oracle_id":"ed9cc560-f30b-4b60-a094-ccf93ed656a7","name":"Access Tunnel","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Unblockbarkeit ohne Zweck"}
+{"oracle_id":"48edc348-93f6-4dce-9cc4-7244d76b6f4a","name":"Accursed Duneyard","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, passende Kreaturentypen fehlen"}
+{"oracle_id":"70d35dbd-1d91-4a2a-a643-6870d168f4f5","name":"Adagia, Windswept Bastion","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Weiß, Station ohne Kreaturen"}
+{"oracle_id":"232bd88c-ecdb-43dd-b34a-d381cb3bedf2","name":"Adventurer's Inn","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, zwei Leben nebensächlich"}
+{"oracle_id":"bf29b215-d4f5-4641-97ef-b65d4c463e72","name":"Adventurers' Guildhouse","h":0,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Kein Mana, Banding ohne Nutzen"}
+{"oracle_id":"01ed9139-293d-4477-a145-3c6fe59266c7","name":"Airship Engine Room","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Blau-Rot, spätes Ziehen teuer"}
+{"oracle_id":"dfb5f660-fd8b-4b7b-934c-6a71cd182f15","name":"Ajani Goldmane","h":35,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Ajani-Typ, aber Bonus braucht Kreaturen"}
+{"oracle_id":"0d60c095-4c6c-4618-8ef3-508f3d454efa","name":"Ajani Resolute","h":40,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Sehr billiger Typ für Tam, allein kaum Wirkung"}
+{"oracle_id":"b25bea73-7444-4ee2-8022-611461506117","name":"Ajani, Adversary of Tyrants","h":35,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Neuer Typ, Emblem stellt Katzen als Schutz"}
+{"oracle_id":"1d5ff280-7f4d-4801-aefd-9b6e6b1f2818","name":"Ajani, Caller of the Pride","h":25,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Günstiger Typ, Fähigkeiten brauchen eigene Kreaturen"}
+{"oracle_id":"15474e82-94b4-47e1-b91c-3deaf4dbffd6","name":"Ajani, Inspiring Leader","h":35,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Sechs Mana, exiliert Kreaturen, sonst Kreaturenbuffs"}
+{"oracle_id":"a612bd38-069f-4bdc-9aa6-c172435e3841","name":"Ajani, Mentor of Heroes","h":45,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Sucht wiederholt Walker, Marken brauchen Kreaturen"}
+{"oracle_id":"37714eb9-a39d-4534-a2d3-27908c418f8a","name":"Ajani, Sleeper Agent","h":40,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Neuer Typ, Kartensieb, Fähigkeiten sonst auf Kreaturen gerichtet"}
+{"oracle_id":"c3974ec7-7af0-4b65-baf6-4c1c4fe8a5c4","name":"Ajani, Strength of the Pride","h":45,"d4":-5,"d8":0,"role":"token","confidence":"m","reason":"Vier Mana neuer Typ, Katze als Blocker, Massenexil selten"}
+{"oracle_id":"542423cb-fbfb-4a2f-9f6d-87b273a95e96","name":"Ajani, Valiant Protector","h":20,"d4":0,"d8":0,"role":"planeswalker","confidence":"s","reason":"Sechs Mana für Kreaturen ohne Kreaturenplan"}
+{"oracle_id":"341f198b-beb6-4a44-af91-a64a5989c865","name":"Ajani, Wise Counselor","h":20,"d4":0,"d8":0,"role":"planeswalker","confidence":"s","reason":"Fünf Mana für Effekte auf Kreaturen"}
+{"oracle_id":"f5d9be71-91d0-4166-ba58-cbbf5d490c40","name":"Ajani, the Greathearted","h":70,"d4":0,"d8":0,"role":"motor","confidence":"s","reason":"Gibt allen anderen Planeswalkern Loyalität, eigener Typ"}
+{"oracle_id":"afedce7b-0e18-40ad-a26a-1933fddb560d","name":"Akoum Warrior // Akoum Teeth","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getapptes Rotland oder überteuerter Körper"}
+{"oracle_id":"9d293b69-12b7-4b50-a0a7-c4f493dee30b","name":"Ally Encampment","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farbmana nur für Verbündete"}
+{"oracle_id":"8c281ebe-d9a1-48af-b58b-19c55aa4625b","name":"Alpine Meadow","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getapptes Doppelland mit Standardtypen, für Suchländer leicht nützlich"}
+{"oracle_id":"fe174586-d36b-40f6-babd-1f98e76eec22","name":"Amonkhet Raceway","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Eile ohne Bedeutung"}
+{"oracle_id":"40ae17be-9998-4ee4-9d95-82a08895405f","name":"An-Havva Township","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farben nur gegen Aufpreis, bremst die Fünffarbenbasis"}
+{"oracle_id":"7211221d-d4d8-4bbe-9d2a-b82e005bfe8a","name":"Ancient Amphitheater","h":25,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Ohne Riesen getappt Rot-Weiß"}
+{"oracle_id":"2160849a-184f-4a49-8931-fd021e16f7cb","name":"Ancient Spring","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Blau, einmalig Weiß-Schwarz"}
+{"oracle_id":"0baabe39-72ae-47bd-a095-cbf7eb8a6361","name":"Ancient Ziggurat","h":20,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Mana nur für Kreaturen, davon zu wenige"}
+{"oracle_id":"79134f5e-94db-4a40-ba75-2569b839cf35","name":"Andoria","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Blau-Rot, Leben nebensächlich"}
+{"oracle_id":"de08f5d4-8868-4d0f-8c0e-d0d3a2105581","name":"Angrath, Captain of Chaos","h":35,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Neuer Typ, hohe Loyalität, zweimal kleine Armee"}
+{"oracle_id":"2737a78c-77ed-4bd0-ac0d-39ca2d816e83","name":"Angrath, Minotaur Pirate","h":25,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Sechs Mana, trifft nur eines Gegners Brett schwach"}
+{"oracle_id":"f3c40943-1d7c-4ea2-b34f-8df8b6775701","name":"Animal Sanctuary","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, passende Tiere fehlen"}
+{"oracle_id":"30ac68e6-160a-41f9-9f0f-0e0eef383150","name":"Arcane Lighthouse","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Fluchsicherheit umgehen selten nötig"}
+{"oracle_id":"3bb518ff-399b-4ce7-b9ad-a1d563dd7792","name":"Arch of Orazca","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Ziehen erst sehr spät"}
+{"oracle_id":"cf438848-da86-4db6-b3b8-4dd8570be3b8","name":"Archaeological Dig","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, farbiges Mana nur durch einmaliges Opfern"}
+{"oracle_id":"841f0a1d-6f84-45fb-81cc-f2d99fa9e9a2","name":"Arctic Flats","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Grün-Weiß ohne Zusatz"}
+{"oracle_id":"32fb0096-546c-4633-b6e3-ba3f2d9fa49c","name":"Arctic Treeline","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Grün-Weiß mit Landtypen"}
+{"oracle_id":"12326d23-1fb5-4084-a23a-d6e2c90ea36c","name":"Arena","h":0,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Kein Mana, Kreaturenkampf ohne Kreaturen sinnlos"}
+{"oracle_id":"63dfe794-5f56-41ec-9883-5523b41cc3e0","name":"Arena of Glory","h":30,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Nur Rot, Eile für Kreaturen ohne Bedeutung"}
+{"oracle_id":"62648946-1708-48f4-ba40-c057563ab11b","name":"Argoth, Sanctum of Nature","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Ohne legendäre grüne Kreatur getappt, Bären zu teuer"}
+{"oracle_id":"3be3d7e6-7860-438a-b8c8-ef154c18c163","name":"Arid Archway","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt farbloses Doppelmana, gibt Land zurück"}
+{"oracle_id":"a15b83df-91b7-49f0-9bec-5776a3dac8bd","name":"Arlinn, Voice of the Pack","h":40,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Sechs Mana, hohe Loyalität, mehrere Wölfe als Blocker"}
+{"oracle_id":"7e550295-eaf4-4962-bc52-261d7c2d71ae","name":"Artificial Anomaly","h":20,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Farblos, spät zu Farbland mit kleinem Lebensraub"}
+{"oracle_id":"58257464-278e-45fa-8e0b-bcd9a7500bc1","name":"Ash Barrens","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Standardländer-Zyklus liefert flexibel Farbe, als Land nur farblos"}
+{"oracle_id":"b6f52260-9ad5-4024-acf9-d77f3c08c872","name":"Ashiok, Nightmare Weaver","h":40,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Günstiger neuer Typ, Bibliothek exilieren bringt wenig Vorteil"}
+{"oracle_id":"ce79bbd2-edf0-4d5e-9aaf-717ec3960c48","name":"Ashiok, Sculptor of Fears","h":40,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Sechs Mana, zieht Karten und reanimiert fremde Kreaturen"}
+{"oracle_id":"245469ff-72b6-4846-8a82-a1d29f4d09bb","name":"Auntie's Hovel","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Ohne Goblins immer getappt Schwarz-Rot"}
+{"oracle_id":"c5fc8e7c-a87e-4586-a13c-d30e0a3aafbf","name":"Avengers Tower","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Ohne Helden nur farblos"}
+{"oracle_id":"e2c35551-1ba5-4424-baf9-821b49bbcc8c","name":"Avishkar Raceway","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Kartenziehen erst bei Höchsttempo"}
+{"oracle_id":"bce30fd0-ed1e-495d-9149-6a4c81c45c7b","name":"Axgard Armory","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Weiß, Auren und Ausrüstung fehlen"}
+{"oracle_id":"6ff85e73-bf7a-4a9c-80ef-6ce76656fab7","name":"Aysen Abbey","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Teurer Filter für Weiß, Grün, Blau"}
+{"oracle_id":"c0cbb347-b060-43ce-a9c5-8c835be3cf1b","name":"Azor's Gateway // Sanctum of the Sun","h":20,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Langsames Kartenfiltern, Verwandlung spät und nur einfarbiges Mana"}
+{"oracle_id":"93d7f6e7-b6b0-48f3-891a-73970826af3b","name":"Bajor","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Rot-Weiß, ein Leben nebensächlich"}
+{"oracle_id":"8b84fec5-617c-4088-8250-2ba1f1f9479a","name":"Balamb Garden, SeeD Academy // Balamb Garden, Airborne","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Grün-Blau, Fahrzeug braucht viel Mana und Crew"}
+{"oracle_id":"7647940e-c99c-401c-ad1d-9ec730f66b6f","name":"Balduvian Trading Post","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Verlangt Gebirge als Opfer, nur Rot"}
+{"oracle_id":"cb91e842-9f06-4863-a328-2cabe1bcfe27","name":"Ballroom","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Weiß-Schwarz, spät Hinweise als Zusatz"}
+{"oracle_id":"0a1d817d-dce8-4e83-a380-909f7c9eee46","name":"Bant Panorama","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Sucht Wald, Ebene oder Insel getappt für ein Mana"}
+{"oracle_id":"88159872-d37d-4847-b048-e4a9af6437bd","name":"Barad-dûr","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Nur Schwarz, meist getappt, Armee braucht Todesfall"}
+{"oracle_id":"cc710da0-5a2e-4bc4-8fdd-d90e7bc1f224","name":"Baron, Airship Kingdom","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Blau-Rot ohne Zusatz"}
+{"oracle_id":"41fbf835-baee-4530-9155-e2c1b9045567","name":"Base Camp","h":20,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt, Farbmana nur für bestimmte Kreaturenklassen"}
+{"oracle_id":"8733a4fc-4068-4af4-9598-dc3d895e8556","name":"Basilisk Gate","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, ohne Gates wirkungslos"}
+{"oracle_id":"497d7ab8-07f1-4c8a-a45a-52b9a4d9400f","name":"Basri Ket","h":40,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Billiger Basri-Typ, ohne Kreaturen schwach bis zur Endfähigkeit"}
+{"oracle_id":"1601e553-31c2-4e04-9f0c-bc17e49eeff7","name":"Basri, Devoted Paladin","h":20,"d4":0,"d8":0,"role":"planeswalker","confidence":"s","reason":"Sechs Mana für Kreaturen-Buffs ohne Kreaturendeck"}
+{"oracle_id":"71bc69a5-7cec-4abd-b97d-13f8e1f9afac","name":"Baxter Building","h":20,"d4":0,"d8":0,"role":"land","confidence":"m","reason":"Farblos, Farbfilter erst ab vier zusätzlichem Mana"}
+{"oracle_id":"54022a10-c9f0-458d-a0ed-228843cd9a40","name":"Bazaar of Baghdad","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Kein Mana, Kartenabbau ohne Friedhofsplan"}
+{"oracle_id":"a4fc174e-7fa6-41a8-ae03-255f226840f9","name":"Billiard Room","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Schwarz-Rot, teure Hinweise"}
+{"oracle_id":"dde6bce5-8bbe-4866-b5aa-2c05c7d37241","name":"Black Dragon Gate","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt, Schwarz plus eine gewählte Farbe"}
+{"oracle_id":"34320ebf-da97-44a4-bbeb-a9da06548289","name":"Blackbloom Rogue // Blackbloom Bog","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Schwarz oder schwache Kreatur"}
+{"oracle_id":"9c8007ac-4b3d-4444-93e9-f583185e5d81","name":"Blasted Landscape","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Zyklus als Ausweg"}
+{"oracle_id":"47b6d2ae-d3d7-41eb-9172-2076eb8d028d","name":"Bleeding Woods","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Rot-Grün, früh meist getappt"}
+{"oracle_id":"4d722521-0396-48f9-88b2-08b6249f970d","name":"Blighted Cataract","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Ziehen erst für sechs Mana"}
+{"oracle_id":"b8f3da11-7c8f-4846-98a6-204bfd8d572b","name":"Blighted Fen","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, teures Opfern einer Gegnerkreatur"}
+{"oracle_id":"c2cb0afd-781f-4cfa-b680-ed1edfa81868","name":"Blighted Gorge","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, zwei Schaden für viel Mana"}
+{"oracle_id":"db16a2fb-dc42-4086-9928-52076043097f","name":"Blighted Steppe","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Lebensgewinn braucht Kreaturen"}
+{"oracle_id":"02679a2e-303d-412f-87d8-0a37a8ca259c","name":"Blighted Woodland","h":35,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Farblos, spät zwei Standardländer für Rampe und Farben"}
+{"oracle_id":"e580a229-e800-4746-9d37-c32fcef8de28","name":"Blightstep Pathway // Searstep Pathway","h":50,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Ungetappt Schwarz oder Rot, Wahl ist endgültig"}
+{"oracle_id":"40d45c02-6416-4e19-8fe3-0ddadf5ba627","name":"Blinkmoth Nexus","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Mini-Flieger ohne Aufgabe im Plan"}
+{"oracle_id":"dd3fd7cd-d8a1-48e2-861d-c7c40086dc75","name":"Blinkmoth Well","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Artefakt tappen ist fast wertlos"}
+{"oracle_id":"bce32541-3bc4-4553-ace2-784a58f164aa","name":"Bog Wreckage","h":20,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Schwarz, einmaliger Farbopfer"}
+{"oracle_id":"6caabc45-4644-4941-a2f3-f04ee7b50a89","name":"Boiling Rock Prison","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Schwarz-Rot, spät eine Karte"}
+{"oracle_id":"f33ce38a-34ec-4b65-a0fc-160484a02007","name":"Bonders' Enclave","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, große Kreaturen fehlen"}
+{"oracle_id":"20b549e9-26db-40a5-8bcc-e8de6c559d32","name":"Boreal Shelf","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Weiß-Blau ohne Zusatz"}
+{"oracle_id":"8fa3ac81-3dfe-4565-be99-5554f7597b4b","name":"Boros Garrison","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Karoo Rot-Weiß ohne Landfall, bremst etwas"}
+{"oracle_id":"36937483-30cb-449a-8028-75017a124922","name":"Boseiju, Who Shelters All","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt farblos, Konterschutz betrifft kaum Zauber"}
+{"oracle_id":"19e6ebaf-7148-428f-8c79-1e9e57a4e659","name":"Botanical Plaza","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Grün-Weiß mit spätem Kartenziehen"}
+{"oracle_id":"e43413e4-be17-49af-978a-26210d05f52a","name":"Bottomless Vault","h":15,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappter Speicher nur Schwarz"}
+{"oracle_id":"2eb69a8f-9456-4852-b868-85ae609d3441","name":"Bountiful Landscape","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Holt nur Wald, Insel oder Gebirge, spät umwandelbar"}
+{"oracle_id":"7a30316b-dcd5-4a4b-b959-eecde7ca92e7","name":"Branch of Vitu-Ghazi","h":25,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Farblos, einmaliger Manaschub beim Aufdecken ist aufwendig"}
+{"oracle_id":"c792229b-4a0f-48d5-93e5-60bd4cae9c42","name":"Bretagard Stronghold","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Grün, Buff braucht Kreaturen"}
+{"oracle_id":"9cbc9f83-8979-42a5-a466-a8d89c8e6de8","name":"Bristling Backwoods","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Rot-Grün, Schaden belanglos"}
+{"oracle_id":"bd002797-a545-4bee-88bf-b878436e7cca","name":"Brokers Hideout","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Sucht Wald, Ebene oder Insel, ein Leben"}
+{"oracle_id":"0d3a06d5-5bb9-4733-a55b-9e2c75de6b6e","name":"Brotherhood Headquarters","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Ohne Assassinen nur farblos"}
+{"oracle_id":"8f5902bf-4bc4-4d0c-84ea-a425307a4eb2","name":"Bucolic Ranch","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farbmana nur für Mounts"}
+{"oracle_id":"3644f316-f9a3-46c9-9b1e-747f86cf4ead","name":"Buried Ruin","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, keine Artefakte zum Zurückholen"}
+{"oracle_id":"7358e164-5704-4e78-9b21-6a9bf2a968ce","name":"Cabal Coffers","h":10,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Fünffarbdeck hat zu wenige Sümpfe"}
+{"oracle_id":"92392467-a22f-4dd7-a0eb-393bef956dc0","name":"Cabal Pit","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Schwarz mit Schmerz, Schwelle selten erreicht"}
+{"oracle_id":"066cd584-773c-4623-be53-8f6feda5a26a","name":"Cabal Stronghold","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, braucht viele Standard-Sümpfe"}
+{"oracle_id":"8da29533-f389-4bc2-ab9b-b469f893a362","name":"Cactus Preserve","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt, kopiert vorhandene Farben, keine neuen"}
+{"oracle_id":"2031bc31-81cc-407a-8615-29832f586bbc","name":"Calciform Pools","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farben nur über langsame Speichermarken, früh fast farblos"}
+{"oracle_id":"c737d27b-db14-4bd4-8f16-bcbd4401c47b","name":"Caldera Lake","h":25,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getapptes Schmerzland in Blau-Rot"}
+{"oracle_id":"d9f01177-2237-475e-ad91-114bfae077ce","name":"Calix, Destiny's Hand","h":15,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Braucht eigene Verzauberungen, die das Deck kaum hat"}
+{"oracle_id":"2c96ab90-155b-4bf4-acc9-65a2f0cd3189","name":"Capital City","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Farbfilter mit Zyklus als Ausweg"}
+{"oracle_id":"4c77767a-8133-43bc-b7a5-09a73259d354","name":"Captivating Cave","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Farbfilter für Extramana, Marken nutzlos"}
+{"oracle_id":"aff720b4-b8ef-46ea-9a3d-e101999e6526","name":"Cardassia Prime","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Weiß-Schwarz, ein Leben als kleiner Bonus"}
+{"oracle_id":"d98b4250-3492-4864-9c4c-42db09b3ccd4","name":"Cascading Cataracts","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Alle Farben erst für fünf Mana, dient auch der Tam-Aktivierung kaum"}
+{"oracle_id":"9bd013df-ad75-4099-940b-1765c58faf26","name":"Castle Doom","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farbmana nur für Artefakte, die fehlen"}
+{"oracle_id":"91fbb25b-8521-483f-88b0-77778d25f7fd","name":"Castle Embereth","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Braucht Gebirge, Pumpen ohne Angreifer nutzlos"}
+{"oracle_id":"c7f0251a-9341-4ff2-8b15-31c06eb4f2e7","name":"Castle Sengir","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Filtert nur Schwarz, Blau, Rot mit Zusatzkosten"}
+{"oracle_id":"4b9922b9-c5b5-467e-8a5b-1e45e862194d","name":"Cathedral of Serra","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Erzeugt kein Mana, Banding hilft diesem Deck fast nie"}
+{"oracle_id":"5ff647e4-730a-498f-8f2c-5bd64d5a9780","name":"Cathedral of War","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt farblos, Angriffsbonus gegen den Plan"}
+{"oracle_id":"75540897-53f6-433b-bd70-9851551df6ef","name":"Cave of Temptation","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Farbfilter für Extramana, Marken kaum nutzbar"}
+{"oracle_id":"952ab8fe-f7d3-4673-89de-8c6d3f8a081f","name":"Cavernous Maw","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Höhlen fehlen für Kreaturenmodus"}
+{"oracle_id":"5cf92fd4-7c0b-4d8e-92f1-53dc2e0476fc","name":"Centaur Garden","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Nur Grün mit Schmerz, Schwelle irrelevant"}
+{"oracle_id":"4686f776-2055-470c-bd99-7c4bb32902c0","name":"Chandra, Dressed to Kill","h":35,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Günstiger Typ mit Mana, rote Kartenfähigkeiten fürs Deck eng"}
+{"oracle_id":"2867d539-6a63-4fae-aae2-a7fdd4dd9f28","name":"Chandra, Fire Artisan","h":45,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Neuer Typ, verdeckter Kartenzug, bestraft Angriffe"}
+{"oracle_id":"6f6b8e14-c247-4dfd-8b39-38c7a5f2f354","name":"Chandra, Fire of Kaladesh // Chandra, Roaring Flame","h":30,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Kreatur braucht rote Zauber, Verwandlung selten"}
+{"oracle_id":"7721e800-fba6-4ae7-855e-631b2ecc8d6b","name":"Chandra, Flame's Catalyst","h":35,"d4":-5,"d8":10,"role":"abschluss","confidence":"m","reason":"Sechs Mana, drei Schaden an jeden Gegner je Zug"}
+{"oracle_id":"408966d2-08c0-4531-a3b4-e666840ee95c","name":"Chandra, Flame's Fury","h":35,"d4":-5,"d8":0,"role":"entfernung","confidence":"m","reason":"Sechs Mana, entfernt und schießt, teuer"}
+{"oracle_id":"58ad45fc-b625-4484-8d49-ebc42db9040a","name":"Chandra, Heart of Fire","h":30,"d4":-5,"d8":5,"role":"abschluss","confidence":"m","reason":"Fünf Mana, Handabwurf schadet, roter Schaden mäßig"}
+{"oracle_id":"882619f7-69b4-4ce0-be4e-1e34e608f925","name":"Chandra, Novice Pyromancer","h":40,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Neuer Typ, Manaschub und kleiner Schaden, hohe Loyalität"}
+{"oracle_id":"ae2c89c2-66d6-484a-a176-9ea19e00f445","name":"Chandra, Pyrogenius","h":40,"d4":-5,"d8":10,"role":"abschluss","confidence":"m","reason":"Sechs Mana, pingt alle Gegner, Ultimatum räumt ab"}
+{"oracle_id":"6f8cc374-e76c-4bfa-bf20-28dea0bfefbe","name":"Cinder Marsh","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Schwarz-Rot ungetappt, danach blockiert"}
+{"oracle_id":"15f1fe23-5af4-4fc4-8cde-2e0bf9f9be0c","name":"Citadel Gate","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Weiß plus eine gewählte Farbe"}
+{"oracle_id":"043192d8-6077-46c3-b43f-b7caf6762869","name":"City of Shadows","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Braucht exilierte Kreaturen, die das Deck nicht hat"}
+{"oracle_id":"1999b5ac-21fb-4d99-ad72-58bf507f9a59","name":"Cliffgate","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt, Rot plus eine gewählte Farbe"}
+{"oracle_id":"283f743f-6e79-49de-b7ed-08e6ffb64cc6","name":"Clive's Hideaway","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, vier legendäre Kreaturen unerreichbar"}
+{"oracle_id":"8df14d53-472c-416e-93c6-6c0b7f9b614e","name":"Cloudcrest Lake","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Blau-Weiß ungetappt, danach blockiert"}
+{"oracle_id":"f705c0eb-9c6c-4315-a860-208ed0c5d93e","name":"Cloudpost","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt farblos, ohne weitere Loci nur ein Mana"}
+{"oracle_id":"f0367926-4380-4d22-8cb8-46c2076f102a","name":"Coastal Tower","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getapptes Doppelland ohne Zusatz"}
+{"oracle_id":"7e8c2a18-e404-40ff-a9e0-ec3eeb6d576e","name":"Command Beacon","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Tam ist billig genug ohne Leuchtfeuer"}
+{"oracle_id":"87c8e1ed-258a-4a89-bcc6-211405e49692","name":"Command Bridge","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Alle Farben, getappt und braucht anderes ungetapptes Bleibendes"}
+{"oracle_id":"37f924e1-7c25-4f06-88bb-054693a21e5a","name":"Conduit Pylons","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Farbfilter mit Überwachen, kostet Extramana"}
+{"oracle_id":"88b18901-50cd-461c-b1bc-be900210be8e","name":"Conqueror's Galleon // Conqueror's Foothold","h":10,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Braucht Besatzung mit Stärke vier"}
+{"oracle_id":"8f88b0bf-81bd-4223-9dad-d8c49ff4b87a","name":"Conservatory","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Grün-Weiß, spät Hinweise"}
+{"oracle_id":"c27b771d-b5ec-459a-a101-f078cb8d0184","name":"Contaminated Aquifer","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Blau-Schwarz mit Typen"}
+{"oracle_id":"28196fd9-00c9-4cd0-b603-0eec8511ec79","name":"Contaminated Landscape","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Sucht Ebene, Insel oder Sumpf getappt"}
+{"oracle_id":"b891a683-2ebc-4e9c-b402-5dd9c1b42b69","name":"Contested Cliffs","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, keine Bestien im Deck"}
+{"oracle_id":"ed73de2b-d7f4-48d9-9be2-aa9d111b7aa7","name":"Contested War Zone","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, wandert zu angreifenden Gegnern"}
+{"oracle_id":"3f347ebf-e0d2-4ae0-ad84-df7a460404e0","name":"Coral Atoll","h":30,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Verlangt ungetappte Insel, zwei Mana mit Risiko"}
+{"oracle_id":"35c60b66-8c85-432e-90fe-99c19d21ed15","name":"Cori Mountain Monastery","h":25,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Nur Rot, teures Ziehen"}
+{"oracle_id":"6276a985-7630-476d-a94f-6c6adc88f6c4","name":"Corrupted Crossroads","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farbmana nur für Devoid-Zauber"}
+{"oracle_id":"c5a39f76-dd1b-442c-9f52-08561ecb91ad","name":"Country Roads","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Ohne Fahrzeuge getappt und nur Weiß"}
+{"oracle_id":"36d06c91-5080-4f97-8e4c-ca8ac390e808","name":"Cradle of the Accursed","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, später Zombie als Blocker"}
+{"oracle_id":"c116b787-5f7e-47ef-a694-58709770dd32","name":"Creosote Heath","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Grün-Weiß, ein Schaden belanglos"}
+{"oracle_id":"b26cfeb0-7bbe-4d93-8eed-e832f175a80c","name":"Crossroads Village","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt und nur eine gewählte Farbe"}
+{"oracle_id":"ecfbebc9-7fc7-474e-8c59-8ede800e082e","name":"Crucible of the Spirit Dragon","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Speichermana nur für Drachen, sonst farblos"}
+{"oracle_id":"3c1fe86a-3696-4634-bc26-cd45846529ec","name":"Crumbling Vestige","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Einmal Farbe, danach farblos und getappt"}
+{"oracle_id":"4fe8af73-c84a-44bd-9739-ee5c8b027874","name":"Crypt of Agadeem","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Schwarz, Friedhofsmana fehlt"}
+{"oracle_id":"cc78776b-822b-4f11-8982-0805a25a9d36","name":"Crypt of the Eternals","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Filtert Blau, Schwarz, Rot mit Extramana"}
+{"oracle_id":"6d6a25fb-0432-4c7d-b0e6-e787ddc71218","name":"Cryptic Spires","h":25,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt mit nur zwei festen Farben"}
+{"oracle_id":"f15fb0cc-8e96-4f03-94d0-b51410415afd","name":"Crystal Grotto","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Farbfilter kostet ein Extramana, nur kleines Hellsehen als Bonus"}
+{"oracle_id":"ca68648f-fe3a-4770-9842-a3dc2310f099","name":"Crystal Quarry","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Alle fünf Farben für Tam-Aktivierung, aber sehr teuer"}
+{"oracle_id":"616d6013-24f4-4999-9bf3-5b0764e52fa6","name":"Crystal Vein","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, nur einmaliger Schub"}
+{"oracle_id":"483e0c6c-8131-486c-b482-cc3396c9786b","name":"Daily Bugle Building","h":20,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Farbfilter gegen Mana, Bedrohlichkeit fast nutzlos"}
+{"oracle_id":"33a90122-7280-4481-9b97-5879194cae40","name":"Dalkovan Encampment","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Meist getappt Weiß, Angriffstoken ohne Zweck"}
+{"oracle_id":"ea9f4de3-fc35-435a-8dff-a5657d14a9bd","name":"Daretti, Scrap Savant","h":10,"d4":0,"d8":0,"role":"planeswalker","confidence":"s","reason":"Artefaktplaneswalker ohne Artefakte, nur Loot"}
+{"oracle_id":"19b58ec9-bb88-4193-8ea8-c8f09ceec1ed","name":"Darigaaz's Caldera","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Drei Farben, aber Land zurücknehmen kostet Tempo"}
+{"oracle_id":"c9b82110-7dfd-4617-9399-9510be449043","name":"Dark Depths","h":5,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Liefert kein Mana, ohne Kombo viel zu teuer"}
+{"oracle_id":"40760bfa-a423-487c-ba29-043b2d00c736","name":"Dark Fortress","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Schwarz-Rot nur mit Standardland oder im ersten Zug"}
+{"oracle_id":"2065cada-4078-41c4-9e06-2460d2a2e8ee","name":"Darkmoss Bridge","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Schwarz-Grün, Unzerstörbarkeit selten wichtig"}
+{"oracle_id":"4869a530-757f-4364-8d8e-4dc8001f433c","name":"Darkwater Catacombs","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Blau-Schwarz-Filter, braucht anderes Mana"}
+{"oracle_id":"29f27482-724d-4c15-b177-13337246d007","name":"Daru Encampment","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, keine Soldaten"}
+{"oracle_id":"1bd5e51f-f9a5-4eb7-bda2-957310602c20","name":"Davriel, Rogue Shadowmage","h":35,"d4":-5,"d8":0,"role":"stoerung","confidence":"m","reason":"Günstiger neuer Typ, Abwurf, Schaden bei leerer Hand"}
+{"oracle_id":"d4e0749a-e179-4c19-8536-bf8f1a198549","name":"Dedicated Commons","h":60,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Mit Walker ungetappt Rot oder Weiß, früh oft getappt"}
+{"oracle_id":"195107ad-879d-4b02-a44a-a3ba70fedf88","name":"Desert","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, schreckt nur kleinste Angreifer ab"}
+{"oracle_id":"311f38a6-f68f-4d30-bc4e-62339f1e0d88","name":"Desert of the Fervent","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Rot mit Zyklus"}
+{"oracle_id":"190e664b-9875-4335-af46-353886ed18ff","name":"Desert of the Glorified","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt einfarbig, Zyklus als kleiner Ausgleich"}
+{"oracle_id":"852d4dc3-404d-4565-99e9-1eac8f6eca5e","name":"Desert of the Indomitable","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Grün mit Zyklus"}
+{"oracle_id":"508f9e7e-2ff7-4593-b0a9-0612d7b5d646","name":"Desert of the Mindful","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Blau mit Zyklus"}
+{"oracle_id":"2672e0ca-8d5c-449f-8483-35d0e697fbb2","name":"Desert of the True","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt nur Weiß, Umwandeln als Ausweg"}
+{"oracle_id":"9f12bf9a-6e1a-4377-b4af-e8cabd3ee58a","name":"Deserted Temple","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Enttappen eines Landes bringt hier fast nichts"}
+{"oracle_id":"aa6dbdf2-2379-4ff5-8a6c-70258784dc35","name":"Desolate Lighthouse","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Filtern teuer mit zwei Farben"}
+{"oracle_id":"3edf9201-265f-4cd9-b27b-8073bf1a4cf2","name":"Desolate Mire","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Weiß-Schwarz-Filter, braucht anderes Mana"}
+{"oracle_id":"93695c16-c441-492d-af12-b57df9739846","name":"Detection Tower","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Fluchsicherheit umgehen selten nötig"}
+{"oracle_id":"88e29d50-1680-495d-be84-b92b4c9e636f","name":"Diamond City","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Schildmarke selten übertragbar"}
+{"oracle_id":"84cef34a-c3e1-4059-b4cd-c481938a53a5","name":"Diamond Valley","h":0,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Kein Mana, Kreaturenopfer ohne Kreaturen"}
+{"oracle_id":"378a1d57-e2f1-4b84-9692-1564602e9e99","name":"Dimir Aqueduct","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Karoo Blau-Schwarz ohne Landfall, bremst etwas"}
+{"oracle_id":"0880461e-8943-443b-90e7-ff84eef46550","name":"Dining Room","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Rot-Grün, teures Ermitteln"}
+{"oracle_id":"0c4a2c42-0874-40b4-8d12-47eeadc3e976","name":"Domri Rade","h":20,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Domri-Typ, lebt von Kreaturen, die fehlen"}
+{"oracle_id":"2a5408ed-8b47-4896-97e4-aa102a4b85c9","name":"Domri, Chaos Bringer","h":25,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Domri-Typ, lebt von Kreaturen, die kaum da sind"}
+{"oracle_id":"d8fe9672-0ead-4f47-abd8-e1ee133c5c60","name":"Domri, City Smasher","h":25,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Sechs Mana, Kreaturenboni nutzlos, nur drei Schaden"}
+{"oracle_id":"38ba1956-5505-4a7a-b6af-e75715b1401f","name":"Dormant Volcano","h":25,"d4":0,"d8":0,"role":"land","confidence":"m","reason":"Bounceland nur Rot, braucht ungetappten Berg"}
+{"oracle_id":"5b33bfbf-e4e1-43de-9c96-ccdc2916510a","name":"Dovin Baan","h":55,"d4":0,"d8":5,"role":"schutz","confidence":"m","reason":"Bremst Angreifer, zieht Karten, Emblem per Vermehren sehr stark"}
+{"oracle_id":"a3386efe-d6c5-4853-a4db-61460da3364a","name":"Dovin, Architect of Law","h":40,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Sechs Mana, zieht Karte mit Leben, langsames Ultimatum"}
+{"oracle_id":"596237da-3d51-4052-a8ca-2218efc1afb3","name":"Dovin, Grand Arbiter","h":55,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Billiger Dovin-Typ, fliegende Blocker, spät Kartenvorteil"}
+{"oracle_id":"2f4374f6-c695-4a5d-a6d6-0e41eaa587ca","name":"Dowsing Device // Geode Grotto","h":5,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Artefaktpaket fehlt, verwandelt sich praktisch nie"}
+{"oracle_id":"5be7a4d5-33b7-464b-8851-d4ad35302e62","name":"Dragon-Cursed Halls","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, braucht angreifende Kreaturen"}
+{"oracle_id":"d1f10cca-8dfa-4ea5-b227-4446cd8514a8","name":"Drannith Ruins","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, neue Kreaturen selten"}
+{"oracle_id":"130a8cf5-1354-4d17-91c8-c073642eb3db","name":"Dreadship Reef","h":25,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Speicherland nur Blau-Schwarz, langsam"}
+{"oracle_id":"c6eb2814-0021-4308-ad44-6c8cc59b0d1c","name":"Drifting Meadow","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Weiß mit Zyklus"}
+{"oracle_id":"db19a27a-ee22-4931-ae3c-0ce21f456ea6","name":"Drowner of Truth // Drowned Jungle","h":35,"d4":0,"d8":0,"role":"land","confidence":"m","reason":"Getappt Grün-Blau, spät notfalls großer Körper"}
+{"oracle_id":"c30f9be4-c274-4ad0-b5d7-7d3421aa4277","name":"Drownyard Temple","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Rückkehr hilft kaum der Manabasis"}
+{"oracle_id":"e996cd67-739c-40f4-b276-0042acf26c71","name":"Dryad Arbor","h":15,"d4":0,"d8":0,"role":"land","confidence":"m","reason":"Verwundbares Waldland, nur Grün, anfangs einsatzkrank"}
+{"oracle_id":"c761f71c-785c-4533-a2b7-2da3667688b8","name":"Dunes of the Dead","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Zombie nur beim Verlust des Landes"}
+{"oracle_id":"f086a63c-0c62-4674-bd27-82e7aed12b1a","name":"Dungeon Descent","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt farblos, Gewölbe viel zu teuer"}
+{"oracle_id":"67b2cd0c-ecc8-4129-b1ac-820c9924190c","name":"Duskmantle, House of Shadow","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Mahlen trägt nichts zum Plan bei"}
+{"oracle_id":"4a6625bd-3dd2-45f1-8dc9-034c833fa90c","name":"Dwarven Hold","h":15,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappter Speicher nur Rot, sehr langsam"}
+{"oracle_id":"74ed0bd3-ac31-41a4-8220-d8e7c8c1c437","name":"Dwarven Mine","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Gebirge zu selten, meist getappt nur Rot"}
+{"oracle_id":"cbef6ad5-717f-4b02-9c62-e5deba407ad1","name":"Dwarven Ruins","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt nur Rot, Opferschub unwichtig"}
+{"oracle_id":"ab23a9e4-2d62-4b01-9d52-593de40811b0","name":"Dyfed, the Guiding Hand","h":15,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Artefaktpaket fehlt, Powerstones nur für Aktivierungen"}
+{"oracle_id":"c75d87b0-7de9-4c50-b781-9749d67c1e07","name":"Earth, Sector 001","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Grün-Blau, Leben nebensächlich"}
+{"oracle_id":"4d4b9512-d29d-4b99-9249-d37e1199a1f5","name":"Ebon Stronghold","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt nur Schwarz, Opferschub unwichtig"}
+{"oracle_id":"2ef88214-f46d-473e-a55b-795a647e2f03","name":"Echoing Deeps","h":20,"d4":0,"d8":0,"role":"land","confidence":"m","reason":"Kopie eines Lands im Friedhof, selten verfügbar"}
+{"oracle_id":"5715ed43-395c-4877-99a7-8e28e7bf9dce","name":"Eclipsed Realms","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farbmana nur für fremde Stämme, sonst farblos"}
+{"oracle_id":"6216635f-8e6e-40a3-9659-ef6352ab92ce","name":"Eclipsed Steppe","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Weiß-Schwarz mit Typen, ungetappt nur mit Standardländern"}
+{"oracle_id":"84856b92-5ce8-47f3-9a1c-78d6a3e26aca","name":"Eden, Seat of the Sanctum","h":15,"d4":0,"d8":0,"role":"rueckholung","confidence":"s","reason":"Farblos, Rückholung teuer"}
+{"oracle_id":"4dfd33e8-7e30-493b-8564-f7df5f0257aa","name":"Edgewall Inn","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt eine Farbe, Abenteuer-Rückholung leer"}
+{"oracle_id":"895a0e00-20a9-44f8-9215-66edcdf016b7","name":"Eiganjo Castle","h":35,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Weißes Land, Schutz nur für legendäre Kreaturen"}
+{"oracle_id":"7fab8d65-af51-47d3-8f10-2676bf6e8ba3","name":"Eldrazi Temple","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, keine Eldrazi"}
+{"oracle_id":"9ea747cf-5d04-4aa7-bdc3-8145860cd1ba","name":"Elegant Parlor","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Rot-Weiß mit Typen und Überwachen"}
+{"oracle_id":"8ada7388-fd8b-434c-a17a-bce19cf3e615","name":"Elephant Graveyard","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, keine Elefanten"}
+{"oracle_id":"cade8b94-2998-4d23-87bb-9fbdddd19dea","name":"Elfhame Palace","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Grün-Weiß ohne Zusatz"}
+{"oracle_id":"d0375311-b0ea-4870-bc2c-4894da088dc3","name":"Ellywick Tumblestrum","h":40,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Neuer Typ, Gewölbe bringt Kleinkram, Kreatursuche schwach"}
+{"oracle_id":"3f9a797b-85e7-474e-aefe-7e2ec08fc5b7","name":"Elspeth, Undaunted Hero","h":10,"d4":0,"d8":0,"role":"planeswalker","confidence":"s","reason":"Dreimal Weiß, sechs Mana, keine Kreaturen für Fähigkeiten"}
+{"oracle_id":"97a2cd39-6b54-496b-b3ac-dab9dfed7edc","name":"Elven Passage","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Holt nur ein Standardland, ohne Elfen getappt und langsam"}
+{"oracle_id":"a91e0154-14a9-4681-8236-04db231592a4","name":"Elvenking's Halls","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Grün-Blau, Elfenbonus leer"}
+{"oracle_id":"cc999cf2-c99b-4911-8c52-6cc4a99fcc7b","name":"Emeria, the Sky Ruin","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Weiß, sieben Ebenen unerreichbar"}
+{"oracle_id":"43144f06-079b-4515-a03a-01ea3e90d586","name":"Encroaching Wastes","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, teure Antwort gegen Nichtstandardland"}
+{"oracle_id":"c4033d97-769f-4811-8b11-f85b8817b7a2","name":"Endless Sands","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Kreaturenschutz ohne Kreaturenplan"}
+{"oracle_id":"852c6520-d148-4923-a312-05a9af821f24","name":"Eroded Canyon","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Blau-Rot mit kleinem Schaden"}
+{"oracle_id":"6b9cd3d0-4316-4945-b960-12f51052d260","name":"Esper Panorama","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Sucht Ebene, Insel oder Sumpf getappt"}
+{"oracle_id":"7cf1fa2e-1572-4d9d-8e93-e49016b34458","name":"Estrid, the Masked","h":30,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Estrid-Typ, Maske schützt Tam, sonst wenig"}
+{"oracle_id":"6ccca5c2-66c3-495a-8d9e-1a9805569e52","name":"Etched Cornfield","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Grün-Weiß, ungetappt nur bei angeschlagenem Spieler"}
+{"oracle_id":"83161d59-2520-4741-9328-e2a4a8b5d5bc","name":"Evendo, Waking Haven","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Grün, Station braucht Kreaturen"}
+{"oracle_id":"ef3b8b0c-cea7-4bae-934c-9c65fd64245d","name":"Everglades","h":25,"d4":0,"d8":0,"role":"land","confidence":"m","reason":"Bounceland nur Schwarz, braucht ungetappten Sumpf"}
+{"oracle_id":"10d13ff6-c4d0-4753-8939-a8a90f0e92bb","name":"Eye of Ugin","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Kein Mana, Eldrazi spielen keine Rolle"}
+{"oracle_id":"f74107d5-fb4a-464b-9251-42b84d91775d","name":"Faceless Haven","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Schneeländer fehlen für Kreaturenmodus"}
+{"oracle_id":"0c25f6b1-8fb3-4406-9605-0282d2dbbcec","name":"Faerie Conclave","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Blau, Kreaturenmodus wenig nützlich"}
+{"oracle_id":"2e0753ad-7f76-4d26-8e87-6f201378f333","name":"Ferenginar","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Schwarz-Grün, Leben nebensächlich"}
+{"oracle_id":"7ba580c9-f933-43d9-b03d-a349faa6c641","name":"Fertile Thicket","h":25,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Grün, Standardland sortieren"}
+{"oracle_id":"9d3b60af-3e38-4d36-95fc-11b31c38f955","name":"Festering Gulch","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Schwarz-Grün, Schaden belanglos"}
+{"oracle_id":"32b03b48-06da-4a74-a7ac-e5ae39a4f428","name":"Fetid Pools","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Blau-Schwarz mit Typen und Zyklus"}
+{"oracle_id":"aa959340-c869-4caa-92c7-572bd8d23eef","name":"Field of the Dead","h":55,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Fünffarbenbasis liefert viele Namen, Zombies schützen Planeswalker spät"}
+{"oracle_id":"a32e08fa-bea4-4ba9-a126-9bf0a91f67e2","name":"Fields of Strife","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Rot-Weiß, teures Überwachen"}
+{"oracle_id":"f2000fb8-39c6-4ad6-a020-5245faaa1eba","name":"Fire Nation Palace","h":30,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Nur Rot, Feuerbändigen braucht Angreifer"}
+{"oracle_id":"34a1eb04-08f6-49d8-a1d1-b987a76bd8b1","name":"Flamekin Village","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Ohne Elementare getappt, Eile unwichtig"}
+{"oracle_id":"9043d8d5-b38a-406f-a44c-49f579c644f0","name":"Flood Plain","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Langsames Suchland, findet Duale mit Ebene oder Insel"}
+{"oracle_id":"b56bb8cb-457e-4b85-9bf9-5e891e79f1dd","name":"Foggy Bottom Swamp","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Schwarz-Grün mit spätem Kartenziehen"}
+{"oracle_id":"850bb6f7-48d3-4d65-9220-b0bec5ee6b64","name":"Fogwell's Gym","h":30,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Einfarbig Rot mit Schmerz, Plündern teuer"}
+{"oracle_id":"cabf7953-0fac-4dbb-b3ae-05e85e02b3fc","name":"Forbidding Watchtower","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Weiß, Blockerfunktion teuer"}
+{"oracle_id":"bcfe1653-e602-4d38-abe7-bfcc7f203f9d","name":"Foreboding Landscape","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Sucht nur Sumpf, Wald oder Insel getappt"}
+{"oracle_id":"5c87e2fa-77f1-4978-b25f-f14d227301d1","name":"Foreboding Ruins","h":45,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Schwarz-Rot oft getappt, hängt von Handländern ab"}
+{"oracle_id":"77807103-bcd5-479f-bedd-f5d97aa6d3d2","name":"Forge of Heroes","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, kleiner Loyalitätsbonus nur für Commander, Tam ist Kreatur"}
+{"oracle_id":"394c6de5-7957-4a0b-a6b9-ee0c707cd022","name":"Forgotten Cave","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Rot, billiger Zyklus"}
+{"oracle_id":"71393988-ad6f-43fd-9978-c0de15ae8e87","name":"Forgotten Monument","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, braucht weitere Höhlen"}
+{"oracle_id":"ebb3e2ff-2214-4e11-88fb-e0fa84288cf1","name":"Forlorn Flats","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Weiß-Schwarz, Schaden belanglos"}
+{"oracle_id":"6bb00a28-8b5a-4049-93b7-3db02de88aeb","name":"Forsaken City","h":20,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Alle Farben, aber Enttappen kostet jedes Mal eine Karte"}
+{"oracle_id":"941b0dd1-0df2-48ee-8829-615e9c3177a7","name":"Forsaken Sanctuary","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Weiß-Schwarz ohne Zusatz"}
+{"oracle_id":"387fe395-e4a0-4fb2-8d6c-88a1a21d2ed8","name":"Fortified Beachhead","h":25,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Ohne Soldaten meist getappt, Zusatz tot"}
+{"oracle_id":"56f1a16a-9f41-41fb-b580-c200bca27cd6","name":"Fortified Village","h":45,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Grün-Weiß, ungetappt nur mit passendem Handland"}
+{"oracle_id":"349ea6c7-6b3e-417f-b082-b712e2b1635b","name":"Forum of Amity","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Weiß-Schwarz, teures Überwachen"}
+{"oracle_id":"ad6a2776-801f-4743-8268-6d654122171e","name":"Foul Orchard","h":25,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Schwarz-Grün ohne Zusatz"}
+{"oracle_id":"d4e4c8a5-e97b-4295-a403-d17834f73502","name":"Foul Roads","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Ohne Mount getappt, nur Schwarz"}
+{"oracle_id":"0498ea14-53d9-4655-a616-0ff3cf73de4e","name":"Foundry of the Consuls","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Thopter erst sehr spät"}
+{"oracle_id":"0799df10-b489-4f79-bf98-7a0c500b46a1","name":"Fountain of Cho","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt nur Weiß, Speichern zu langsam"}
+{"oracle_id":"75a49bce-ab48-44d6-906d-6f51a30702ba","name":"Frost Marsh","h":25,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Blau-Schwarz ohne Zusatz"}
+{"oracle_id":"ae4a18ec-70a3-4d21-b9e5-b13ab4901600","name":"Frostwalk Bastion","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Schneeländer fehlen"}
+{"oracle_id":"6f18ea44-3efa-4a45-abc6-86a0627e40f2","name":"Fungal Reaches","h":20,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Langsames Speicherland nur Rot-Grün"}
+{"oracle_id":"651dea9c-2375-4e44-8e65-ba8e40f0c0ef","name":"Furycalm Snarl","h":45,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Rot-Weiß, ungetappt nur mit passendem Handland"}
+{"oracle_id":"26e4b49e-77e7-41d9-94c5-924669a82591","name":"Gallifrey Council Chamber","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farbmana nur für fremde Stämme"}
+{"oracle_id":"963f2848-15bd-441b-a55c-635f53b7b63f","name":"Gargoyle Castle","h":20,"d4":0,"d8":0,"role":"token","confidence":"s","reason":"Farblos, später fliegender Blocker für Walker"}
+{"oracle_id":"ef9a8bdc-3361-440d-89f6-0bf5ff7a09e8","name":"Garruk, Apex Predator","h":35,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Sieben Mana, stark, aber schwer und spät"}
+{"oracle_id":"8e2fbc26-5373-4fd7-8e9e-41af5bb9ff18","name":"Garruk, Caller of Beasts","h":10,"d4":0,"d8":0,"role":"planeswalker","confidence":"s","reason":"Sechs Mana, braucht viele Kreaturen im Deck"}
+{"oracle_id":"fc762e40-84c1-4762-82f7-a0fc4f6fd522","name":"Garruk, Savage Herald","h":15,"d4":0,"d8":0,"role":"planeswalker","confidence":"s","reason":"Sechs Mana, Kreaturensuche trifft in diesem Deck selten"}
+{"oracle_id":"1fb736bf-c9bd-45ab-86ce-7f138f1724b2","name":"Gaseous Anomaly","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, spätes Ziehen sehr teuer"}
+{"oracle_id":"6f85c26e-3c87-4112-ad1a-8a5708555a93","name":"Gates of Istfell","h":25,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Weiß, spätes Ziehen braucht zwei Blau"}
+{"oracle_id":"a6543f71-0326-4e1f-b58f-9ce325d5d036","name":"Gateway Plaza","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Alle Farben, aber getappt und zusätzliches Mana beim Ausspielen"}
+{"oracle_id":"7b9fafe7-d26a-4ed5-b4c4-ce13763770b5","name":"Geier Reach Sanitarium","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, symmetrisches Plündern hilft wenig"}
+{"oracle_id":"c0adbddc-b070-4c5f-afe0-0474c72a9251","name":"Gemstone Caverns","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"u","reason":"Nur aus der Starthand alle Farben, sonst farblos"}
+{"oracle_id":"e3b67368-1dd6-419b-a95d-7131b1dba23f","name":"Geothermal Bog","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Schwarz-Rot mit Landtypen"}
+{"oracle_id":"83f9d84a-a011-4fa9-a3a4-51eb39159c54","name":"Geothermal Crevice","h":20,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Rot, einmaliger Schwarz-Grün-Schub"}
+{"oracle_id":"9cc02c16-8cf9-4ac7-9475-231c27121968","name":"Ghitu Encampment","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Rot, Kreaturenmodus ohne Nutzen"}
+{"oracle_id":"2ec4288e-34c6-4831-a2c0-ba1ca1d9d1dc","name":"Ghost Quarter","h":25,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Farblos, beseitigt störendes Gegnerland"}
+{"oracle_id":"f2c861d3-b302-4e84-b647-099551007269","name":"Ghost Town","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Selbstrückholung ohne Zweck"}
+{"oracle_id":"813c19f5-3580-488d-9eee-c7a563def532","name":"Gideon Blackblade","h":60,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Günstiger Walker, kaum angreifbar im eigenen Zug, Exil-Ultimatum"}
+{"oracle_id":"a9bbaad7-c016-4908-a6a7-2c26112a6bf6","name":"Gideon of the Trials","h":60,"d4":0,"d8":0,"role":"planeswalker","confidence":"s","reason":"Früher Gideon-Typ, legt den gefährlichsten Angreifer still"}
+{"oracle_id":"5843bf12-27db-4e7d-81ee-98874bea72c7","name":"Gideon, Champion of Justice","h":35,"d4":0,"d8":0,"role":"planeswalker","confidence":"u","reason":"Loyalität wächst rasch, Endfähigkeit trifft auch eigene Karten"}
+{"oracle_id":"4cbce730-7b70-41bd-b463-bfec46afe3b0","name":"Gideon, Martial Paragon","h":25,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Fünf Mana, lebt von Kreaturen, die fehlen"}
+{"oracle_id":"19a81aa7-823b-43fa-abc2-b2700a122bc1","name":"Gideon, the Oathsworn","h":30,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Sechs Mana, schützt sich selbst, Endfähigkeit erst mit Vermehren"}
+{"oracle_id":"85573a3d-2993-491a-8f8d-bbdb844fa84e","name":"Gilt-Leaf Palace","h":25,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Ohne Elfen getappt Schwarz-Grün"}
+{"oracle_id":"fa98c367-0312-49c6-abef-72e5ead4cc7d","name":"Gingerbread Cabin","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Nur Grün, braucht viele Wälder"}
+{"oracle_id":"5d3563dd-a2c1-463c-a0ed-5ac22388bdbe","name":"Glacial Floodplain","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt, per Fetchland suchbares Weiß-Blau"}
+{"oracle_id":"3a3e8c9b-e458-4661-980d-0a84a4c2452b","name":"Glasswing Grace // Age-Graced Chapel","h":30,"d4":0,"d8":0,"role":"land","confidence":"m","reason":"Getapptes Weiß-Schwarz, Auraseite kaum brauchbar"}
+{"oracle_id":"92c9aad6-35ec-425d-be7d-393328992820","name":"Glimmerpost","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, ohne weitere Loci nur ein Leben"}
+{"oracle_id":"2e413d18-2c55-49be-9e49-54d170c978a2","name":"Gnottvold Slumbermound","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt nur Rot, Landzerstörung sehr teuer"}
+{"oracle_id":"ad65bb8e-57de-49f3-ba7c-be62cf3fe3df","name":"Goblin Burrows","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, keine Goblins"}
+{"oracle_id":"98d20908-6d68-4d31-b719-207f93c9b402","name":"Goblin-town","h":25,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Schwarz-Rot, Zusatz tot"}
+{"oracle_id":"a66008c9-1ede-4dcf-8d35-6c0ed2390996","name":"Gods' Eye, Gate to the Reikai","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Nur farblos, Spirit beim Sterben bringt hier fast nichts"}
+{"oracle_id":"13fbd525-c9ee-4bd6-b269-94fb264024b6","name":"Gohn, Town of Ruin","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Schwarz-Grün ohne Zusatz"}
+{"oracle_id":"c9b7ea9c-3bcb-4538-aa25-cdb82a52037e","name":"Goldmire Bridge","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Weiß-Schwarz, unzerstörbar als kleiner Bonus"}
+{"oracle_id":"1b301478-b14f-4ef8-94e6-9647d582eabe","name":"Golgari Rot Farm","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Bounceland Schwarz-Grün, nur zwei von fünf Farben"}
+{"oracle_id":"4306938b-c0db-4e63-a4fb-61628e5ff41f","name":"Gond Gate","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Ohne andere Gates nur farblos"}
+{"oracle_id":"ac4e1818-4873-4143-9b99-46f205d006d9","name":"Gongaga, Reactor Town","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Rot-Grün ohne Zusatz"}
+{"oracle_id":"1f3dbc53-4075-40b8-b70d-ce74d3ff5f6d","name":"Grand Master of Flowers","h":45,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Seltener Typ, hält Angreifer ab, Drachenform durch Vermehren"}
+{"oracle_id":"47d16c11-3033-44f3-9a12-2daf3453cc5b","name":"Grasping Dunes","h":10,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Farblos, Minus-Marke als Entfernung zu schwach"}
+{"oracle_id":"522a4b02-24c7-45d2-9097-2803cc9fffad","name":"Grasping Shadows // Shadows' Lair","h":5,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Braucht Alleinangreifer, das Deck greift kaum an"}
+{"oracle_id":"5004b84a-33b7-4f6f-b2c2-7086b9087535","name":"Graven Cairns","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Filter nur für Schwarz-Rot, allein farblos"}
+{"oracle_id":"75d8ef26-b745-448b-94b9-3c64668ce171","name":"Great Hall of Starnheim","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Schwarz, Engel braucht Kreaturenopfer"}
+{"oracle_id":"a8c70dab-1e27-4a9c-bd2d-910d5720d02d","name":"Great Hall of the Biblioplex","h":20,"d4":0,"d8":0,"role":"land","confidence":"m","reason":"Farblos, Farbmana nur für Spontanzauber und Hexereien"}
+{"oracle_id":"ba642c8b-9ade-4501-8393-672fd53d4955","name":"Griffin Canyon","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, keine Greife"}
+{"oracle_id":"f746612a-fbed-44ca-b2cc-5928e10cf4bb","name":"Grove of the Guardian","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, braucht zwei Kreaturen zum Tappen"}
+{"oracle_id":"ea9c459a-6047-43aa-968f-a582be4000e8","name":"Growing Rites of Itlimoc // Itlimoc, Cradle of the Sun","h":10,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Kreaturenpaket fehlt, verwandelt sich praktisch nie"}
+{"oracle_id":"657243dd-e479-4f4b-99d2-09b55d833a35","name":"Gruul Turf","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Bounceland Rot-Grün, nur zwei von fünf Farben"}
+{"oracle_id":"849c97e4-df15-4ecb-bdf8-283bb497d90c","name":"Guadosalam, Farplane Gateway","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getapptes Doppelland ohne Zusatz"}
+{"oracle_id":"ee723c7c-ec9f-4ffb-8f36-cd7637eb1fae","name":"Guildless Commons","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farbloses Karoo ohne Landfall, bremst"}
+{"oracle_id":"ace6403d-9fac-4d0f-a6ea-eb2ff3da259d","name":"Guildmages' Forum","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Farbfilter für ein Extramana"}
+{"oracle_id":"cfb1a656-0bf1-484d-b099-33087914250b","name":"HELIOS One","h":25,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Farblos, späte teure Entfernung über Energie"}
+{"oracle_id":"93b91d18-6acf-42e5-9a31-bc6e01f90c1f","name":"Hadana's Climb // Winged Temple of Orazca","h":30,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Braucht Kreaturen zum Verwandeln, die kaum vorhanden sind"}
+{"oracle_id":"42d121a2-5266-483a-ab16-e0a8073cd6a3","name":"Halimar Depths","h":25,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Blau, Sortieren ist kleiner Bonus"}
+{"oracle_id":"949e455d-6a9e-491a-892f-826cc8be0fd9","name":"Hall","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Rot-Weiß, spätes Ermitteln teuer"}
+{"oracle_id":"dc0a51d4-5b7e-4987-b1fe-349fd118a625","name":"Hall of Echoes","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Kopie einer Kreatur ohne Ziele"}
+{"oracle_id":"2fc070dc-f2f7-4648-8069-31d74790a39c","name":"Hall of Heliod's Generosity","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Verzauberungen zurückholen ohne Zweck"}
+{"oracle_id":"fd809587-773c-47ec-8676-cefef6d1e38f","name":"Hall of Tagsin","h":20,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Farbfilter gegen Mana, sonst farblos"}
+{"oracle_id":"32fe7ac4-86f5-44af-9f73-ee8f6a9ce2ba","name":"Hall of the Bandit Lord","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt farblos, Lebenskosten nur für Kreaturen-Eile"}
+{"oracle_id":"57d7deaf-ee08-49ab-b239-1c77a1f65225","name":"Halls of Mist","h":10,"d4":0,"d8":0,"role":"stoerung","confidence":"s","reason":"Kein Mana, steigende Unterhaltskosten"}
+{"oracle_id":"0e735ba6-7fd1-4d12-b20c-21525dc1e2b5","name":"Hanweir Battlements","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Eile ohne Kreaturenplan"}
+{"oracle_id":"7c6143f3-ad2c-4d7f-9041-aa59f01d8fb7","name":"Haunted Fengraf","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Kreaturenrückholung ohne Zweck"}
+{"oracle_id":"b0b58a03-462c-4964-97c7-42bc777ec23e","name":"Haunted Mire","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Schwarz-Grün mit Typen"}
+{"oracle_id":"acc9c16a-5e72-43bd-87e1-56a16aa892f5","name":"Haven of the Spirit Dragon","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farbmana nur für Drachen"}
+{"oracle_id":"e71ac446-02a4-4468-8d29-f28b21617665","name":"Havengul Laboratory // Havengul Mystery","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Umwandlung praktisch unerreichbar"}
+{"oracle_id":"18cbb47a-85b1-48f6-a024-8c3bbffa0d87","name":"Havenwood Battleground","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Grün, einmaliger Manaschub"}
+{"oracle_id":"35922a30-6b84-44dd-a2f0-306554a1ae90","name":"Heap Gate","h":20,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Farbfilter gegen Mana, Tor-Zusatz meist tot"}
+{"oracle_id":"6c9a854c-0509-4ed4-9d94-c45b823b65e5","name":"Heart of Yavimaya","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Nur Grün und braucht geopferten Wald"}
+{"oracle_id":"c238ef51-4b46-43d5-a70b-40270a96a1fd","name":"Hellion Crucible","h":15,"d4":0,"d8":0,"role":"token","confidence":"s","reason":"Farblos, Hellion nach viel investiertem Mana lohnt kaum"}
+{"oracle_id":"829474df-6413-4323-aef6-f878cb0e797c","name":"Henge of Ramos","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Farbe kostet zwei Mana, sehr ineffizienter Filter"}
+{"oracle_id":"2cc075da-f79b-4050-84eb-2c1b9a30260c","name":"Hexhaven Dueling Arena","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Vorbereiten nutzt diesem Deck nichts"}
+{"oracle_id":"26259c65-8f4e-42a6-b8a7-f65c36d35c4d","name":"Hickory Woodlot","h":15,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Nur zweimal Grün, dann verschwindet das Land"}
+{"oracle_id":"927979d7-9b5c-4448-aef0-baf2907a89f1","name":"Hidden Cataract","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt nur Blau, Entdecken spät und teuer"}
+{"oracle_id":"e19d5071-4ea1-4883-b067-a21e553f96e0","name":"Hidden Courtyard","h":25,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Weiß, später einmal entdecken"}
+{"oracle_id":"382d18a2-438e-4ae7-a83f-1658ef1f9b07","name":"Hidden Grotto","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Farbfilter mit kleinem Überwachen, kostet Extramana"}
+{"oracle_id":"f780ee53-62b0-4c32-b5b7-047651f48e5f","name":"Hidden Necropolis","h":25,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Schwarz, später einmal entdecken"}
+{"oracle_id":"1a26e2d6-6bfc-4cdc-9bd6-8b37a9be2961","name":"Hidden Nursery","h":25,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Grün, später einmal entdecken"}
+{"oracle_id":"a1c7cd7a-0795-4135-b787-effeb981d95b","name":"Hidden Volcano","h":25,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Rot, später einmal entdecken"}
+{"oracle_id":"86fb3749-37d6-48a6-8524-71e996850307","name":"High Market","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, keine Opferkreaturen"}
+{"oracle_id":"35137378-6754-4bb1-a38e-5940890ccab1","name":"Highland Forest","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Rot-Grün, nur durch Landtypen suchbar"}
+{"oracle_id":"c643365a-4255-4d23-adb9-0f8b456f0838","name":"Highland Lake","h":25,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Blau-Rot ohne Zusatz"}
+{"oracle_id":"66d845a2-be4c-41bb-a357-3650461c03ed","name":"Highland Weald","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Rot-Grün ohne Zusatz"}
+{"oracle_id":"7fff5224-c002-4a32-86fe-9a4b18d78b50","name":"Hissing Quagmire","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Schwarz-Grün, Todesberührung-Blocker schützt Planeswalker"}
+{"oracle_id":"17492186-9814-4c41-8111-1f000a96c212","name":"Hobbit Hole","h":45,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Sucht ein beliebiges Standardland, Halbling-Umwandlung tot"}
+{"oracle_id":"e6b77545-de5c-4f4a-b7ea-83498fb33ba8","name":"Holdout Settlement","h":20,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Farbmana braucht Kreaturen, die selten liegen"}
+{"oracle_id":"3348df85-e61c-47b5-857d-c79befb38a8a","name":"Hollow Trees","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt, nur Grün mit langsamen Speichermarken"}
+{"oracle_id":"cb8ec2e4-8223-4172-8f2c-37c918a573fa","name":"Homeward Path","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, gegen Kontrollwechsel nur selten gebraucht"}
+{"oracle_id":"59a82f57-fe2f-4834-a4ee-4b948eef1e12","name":"Horizon of Progress","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Farbe nur über andere Länder, Landdrop und Ziehen"}
+{"oracle_id":"41459587-7509-404e-bd7d-fb8831dee789","name":"Hostile Desert","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Länder im Friedhof selten"}
+{"oracle_id":"1b340f71-502f-48e9-85ed-9af62f356115","name":"Hostile Hostel // Creeping Inn","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Kreaturenopfer passt nicht zum Planeswalker-Deck"}
+{"oracle_id":"463fc699-f4fc-4112-a6b3-6dcb642203e6","name":"Howltooth Hollow","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt nur Schwarz, Bedingung fast nie erfüllt"}
+{"oracle_id":"04aa210a-235f-4e07-87d1-0d28cdf6888b","name":"Huatli, Dinosaur Knight","h":5,"d4":0,"d8":0,"role":"planeswalker","confidence":"s","reason":"Dinosaurier fehlen, Fähigkeiten laufen leer"}
+{"oracle_id":"5ab5b82a-83e1-44d7-b8c3-9cd7accc1ca4","name":"Huatli, Radiant Champion","h":20,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Huatli-Typ, lebt ganz von Kreaturen"}
+{"oracle_id":"3ec889bc-f4d7-492a-91c3-d3691eb90eac","name":"Huatli, Warrior Poet","h":55,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Dinos schützen Planeswalker, flexibler Schaden, aber fünf Mana und zwei Farben"}
+{"oracle_id":"e1a13723-a6b1-4160-8eb5-f7a4860898a3","name":"Huatli, the Sun's Heart","h":30,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Günstig mit viel Loyalität, Fähigkeiten brauchen Kreaturen"}
+{"oracle_id":"87a0e0b9-6c2d-47a4-a3ed-7e0ae62fbffc","name":"Icatian Store","h":15,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappter Speicher nur Weiß, sehr langsam"}
+{"oracle_id":"cfaaead2-09e8-47cb-9e39-8570b8d8de86","name":"Ice Floe","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Kein Mana, tappt nur bodengebundenen Angreifer auf dich"}
+{"oracle_id":"0aea7e5d-40d7-46c7-a8a6-479cb8061e49","name":"Idyllic Beachfront","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Weiß-Blau mit Typen"}
+{"oracle_id":"23d349a0-e441-40b8-b634-13e61440a7c8","name":"Idyllic Grange","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Meist getappt nur Weiß, Marke selten nutzbar"}
+{"oracle_id":"af698bd5-5f56-4d2a-9f02-8c3e781210cd","name":"Ifnir Deadlands","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Nur Schwarz gegen Leben, Marken-Zusatz selten"}
+{"oracle_id":"354a7376-fb4b-424d-8964-93727302dccb","name":"Immersturm Skullcairn","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt nur Schwarz, Schaden kaum relevant"}
+{"oracle_id":"675281ff-b81f-4e5e-9f85-9f8cd202b50b","name":"Inkmoth Nexus","h":25,"d4":0,"d8":0,"role":"sonstiges","confidence":"u","reason":"Farblos, Giftmarken ließen sich durch Tam vermehren"}
+{"oracle_id":"b7140f72-91b6-4be4-8d71-c019e64c2351","name":"Insomnia, Crown City","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Weiß-Schwarz ohne Zusatz"}
+{"oracle_id":"3f17c60e-923a-4392-9da8-87d9ded009b7","name":"Inspiring Vantage","h":55,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Nur früh ungetappt, Rot-Weiß"}
+{"oracle_id":"c17d799f-adc9-4c41-87cf-b243b5ea3be1","name":"Ipnu Rivulet","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Blau mit Schmerz, Mahlen nutzlos"}
+{"oracle_id":"a71e8d07-1a49-47a0-834e-de87d750a200","name":"Iron Hills","h":25,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Rot-Weiß, Zwergenzusatz tot"}
+{"oracle_id":"e0c3c87b-83e3-4cff-b05f-78a192e2bba4","name":"Irrigation Ditch","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Weiß, einmaliger Schub in Grün-Blau"}
+{"oracle_id":"4f4358cb-59df-46d9-be27-69929f5a615c","name":"Ishgard, the Holy See // Faith & Grief","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Weiß, Rückholung von Artefakten fast leer"}
+{"oracle_id":"d427e61d-5b30-4d2a-bad2-2e7f016036ca","name":"Island of Wak-Wak","h":0,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Kein Mana, Effekt gegen Flieger fast wertlos"}
+{"oracle_id":"3893f320-47fd-49ec-a78c-80bfb607a279","name":"Isolated Watchtower","h":15,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Farblos, Landgewinn nur bei deutlichem Rückstand"}
+{"oracle_id":"cc2b6e58-2d6f-495e-95f3-9496105c4cba","name":"Jace Beleren","h":40,"d4":5,"d8":-5,"role":"kartenvorteil","confidence":"m","reason":"Billiger Jace-Typ, Pluseffekt beschenkt aber fünf Gegner"}
+{"oracle_id":"cbd483b5-5554-43ed-a729-535d01b0d5d3","name":"Jace Reawakened","h":35,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Spät erst wirkbar, Filtern und Kopieren mäßig, billiger Typ"}
+{"oracle_id":"4126bab7-6a2a-43b2-ba65-77299f9bb8cf","name":"Jace, Arcane Strategist","h":35,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Sechs Mana nur für eine Karte pro Zug"}
+{"oracle_id":"d2341a16-ffde-42fa-9746-0d8888e812d4","name":"Jace, Cunning Castaway","h":55,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Billiger Jace-Typ, Illusionen decken ihn, Verdoppler macht ihn stark"}
+{"oracle_id":"fe0fcb4e-92fd-4e64-99d1-043092ea21e3","name":"Jace, Ingenious Mind-Mage","h":30,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Sechs Mana für eine Karte, Jace-Typ schwach"}
+{"oracle_id":"4a4dc133-541f-456b-a95f-3d707e1c95e9","name":"Jace, Memory Adept","h":45,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Fünf Mana, zieht oder mahlt, Siegweg über Mahlen"}
+{"oracle_id":"7ca99e2f-faf2-4301-a0ae-7cb880ba965b","name":"Jace, Mirror Mage","h":45,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Billiger Jace-Typ, gekickt doppelt, Ziehen frisst Loyalität"}
+{"oracle_id":"3321c134-bf5b-4f63-8035-fca0bbdfa86b","name":"Jace, Multiverse Architect","h":75,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Starker Kartenfluss, Angriffssteuer schützt Jaces, neuer Typ, vierfarbig"}
+{"oracle_id":"bf0e9e00-fba5-448a-9052-ae730aea4bf8","name":"Jace, Reality Sculptor","h":45,"d4":0,"d8":0,"role":"schutz","confidence":"u","reason":"Angreiferschutz auch für Walker, Loyalität braucht viele Inseln"}
+{"oracle_id":"594f6881-c059-46f8-aa4e-7151d502de73","name":"Jace, Vryn's Prodigy // Jace, Telepath Unbound","h":30,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Braucht Friedhof zum Verwandeln, vorher nur Plündern"}
+{"oracle_id":"5277a68e-1ceb-4b40-8e10-3d0564f5d7be","name":"Jace, Wielder of Mysteries","h":50,"d4":0,"d8":0,"role":"abschluss","confidence":"u","reason":"Dreimal Blau schwer, aber zieht Karten und kann per Vermehren gewinnen"}
+{"oracle_id":"55259de3-561d-4a9e-bb28-63c6a7ac5c68","name":"Jace, the Living Guildpact","h":45,"d4":0,"d8":0,"role":"bounce","confidence":"m","reason":"Jace-Typ, wiederholbar nur Tempo per Zurückschicken, doppelt Blau"}
+{"oracle_id":"03dafab4-841f-41cb-8f2e-8188f5177837","name":"Jace, the Perfected Mind","h":60,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Flexibel günstig, zieht Karten und dämpft Angreifer, neuer Typ"}
+{"oracle_id":"64ee02f1-afdb-474b-a893-31538ad7219a","name":"Jagged Barrens","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Schwarz-Rot, ein Schadenspunkt ist belanglos"}
+{"oracle_id":"f9485c76-122d-4faf-9194-b84ed9c41378","name":"Jared Carthalion","h":60,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Jede Runde 3/3-Schutz, eigener Typ, braucht alle Farben"}
+{"oracle_id":"d9a24444-289f-473f-9985-8df275257555","name":"Jasmine Dragon Tea Shop","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farbmana nur für Verbündete, teure Token"}
+{"oracle_id":"a56c5ca5-70eb-4d5f-8116-2acbe5f5a3cb","name":"Jaya Ballard","h":15,"d4":0,"d8":0,"role":"planeswalker","confidence":"s","reason":"Dreimal Rot schwer, Fähigkeiten brauchen Spontanzauber"}
+{"oracle_id":"10a87c58-2d8b-4658-b7d6-8dcbb44a2d2f","name":"Jaya, Venerated Firemage","h":20,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Fünf Mana, nur zweimal kleiner Schaden"}
+{"oracle_id":"b15c8f43-685d-4901-9cad-47bc6dc6346f","name":"Jiang Yanggu","h":25,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Fünf Mana für einen Hundetoken, Kampfboni nutzlos"}
+{"oracle_id":"04f2c320-dfcc-440a-9e24-3c2083d74e7c","name":"Jiang Yanggu, Wildcrafter","h":30,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Manafähigkeit braucht Kreaturen mit Marken, die fehlen"}
+{"oracle_id":"bd513d9d-5aa2-4860-bd86-8b5d9430f133","name":"Jidoor, Aristocratic Capital // Overture","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Blau, Mahl-Zauber hilft dem Plan nicht"}
+{"oracle_id":"f922f90a-b1a2-4630-9266-40726ca89f74","name":"Jungle Basin","h":30,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Verlangt ungetappten Wald, zwei Mana mit Risiko"}
+{"oracle_id":"2e69537c-c898-4e13-a72d-ce3957a90304","name":"Jungle Shrine","h":55,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt, aber drei Farben für Tams Aktivierung"}
+{"oracle_id":"c470a802-931f-4b63-92fd-ef9cf2e796dd","name":"Junktown","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, spätes Kartenziehen teuer"}
+{"oracle_id":"941a4b14-ea2a-4bd0-8cc2-d609f80df32c","name":"Jwari Disruption // Jwari Ruins","h":35,"d4":5,"d8":-5,"role":"land","confidence":"m","reason":"Land oder schwacher früher Konter, Flexibilität hilft etwas"}
+{"oracle_id":"0ca233f4-1b7f-4807-ab6e-2b1f5439b3db","name":"Karn Liberated","h":75,"d4":0,"d8":-5,"role":"entfernung","confidence":"m","reason":"Teuer, aber neuer Typ, Exil-Entfernung und schnell per Vermehren zum Neustart"}
+{"oracle_id":"9fb8cd81-403a-4988-8f1c-b8eccf8abd9c","name":"Karn's Bastion","h":65,"d4":0,"d8":0,"role":"motor","confidence":"s","reason":"Land, das wiederholt alle Planeswalker vermehrt, aber farblos"}
+{"oracle_id":"d4e875d9-2245-470d-aa2f-1dfe66ce2d15","name":"Karoo","h":25,"d4":0,"d8":0,"role":"land","confidence":"m","reason":"Bounceland nur Weiß, braucht ungetappte Ebene"}
+{"oracle_id":"4fa826ca-d361-4391-ad0d-989ebcfa4a91","name":"Kavaron, Memorial World","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Rot, Station braucht Kreaturen"}
+{"oracle_id":"29d58aa4-9a7e-4052-9b0d-fc282f1be40e","name":"Kaya, Bane of the Dead","h":55,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Sechs Mana, sehr hohe Loyalität, exiliert zweimal Kreaturen"}
+{"oracle_id":"e0edb2fc-2533-407c-85e5-4337f4233f05","name":"Kaya, Geist Hunter","h":30,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Günstiger Typ, Token-Effekte im Deck kaum nutzbar"}
+{"oracle_id":"7dd4a1a1-d5f4-4ac7-a9f6-34af411f070b","name":"Kaya, Orzhov Usurper","h":45,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Neuer Typ, entfernt Kleinstkram und Friedhöfe, begrenzt nützlich"}
+{"oracle_id":"2ac1c95c-2a9d-40bc-9cad-9cadfa3f19f7","name":"Kazandu Mammoth // Kazandu Valley","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Grün oder Kreatur ohne Aufgabe"}
+{"oracle_id":"f8410804-632b-4f18-9a73-6dccc7e4582d","name":"Kazuul's Fury // Kazuul's Cliffs","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Meist getappt Rot, Opferzauber ohne Kreaturen"}
+{"oracle_id":"ec0ea7f7-52ce-40d1-b34c-e36dd4b26120","name":"Keldon Megaliths","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt nur Rot, Schaden braucht leere Hand"}
+{"oracle_id":"ea4d6fcd-21e0-4e9f-b406-a89042998d98","name":"Keldon Necropolis","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, braucht Opferkreaturen"}
+{"oracle_id":"37a55560-6e32-4f54-b9a8-fd157aea6eb5","name":"Khalni Ambush // Khalni Territory","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Grün, Kampf braucht eigene Kreatur"}
+{"oracle_id":"79638767-fbc7-451a-b29f-d93f2ac6f102","name":"Kher Keep","h":20,"d4":0,"d8":0,"role":"token","confidence":"s","reason":"Farblos, Kobolde als billige Blocker für Walker, kostet rotes Mana"}
+{"oracle_id":"58cc2097-f4b4-4695-9076-78666050cdb6","name":"Kiora, the Crashing Wave","h":60,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Neuer Typ, zieht Karte plus Land, neutralisiert Angreifer, Emblem erreichbar"}
+{"oracle_id":"4eb428ab-f5b0-46ca-98dd-b3466a91ef97","name":"Kishla Village","h":30,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Nur Grün, teures Überwachen"}
+{"oracle_id":"47f71408-5509-4651-9121-fd0867adae00","name":"Kitchen","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Grün-Blau, teures Ermitteln"}
+{"oracle_id":"8b370db5-dfb9-4ea0-9017-bae3e767b041","name":"Kjeldoran Outpost","h":20,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Braucht Ebene zum Opfern, nur Weiß, wiederholt Blocker"}
+{"oracle_id":"276cece9-f9f2-46e6-ae76-daddaa2fb9ab","name":"Kor Haven","h":20,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Farblos, verhindert Schaden eines Angreifers auch gegen Walker"}
+{"oracle_id":"184c5a0d-7654-4421-86e4-7f04bcf49494","name":"Koskun Keep","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Filtert nur Rot, Schwarz, Grün mit Zusatzmana"}
+{"oracle_id":"589186e0-3ebe-46a3-a9e7-798b1712fa93","name":"Koth of the Hammer","h":20,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Lebt von Gebirgen, die Fünffarbenbasis hat wenige"}
+{"oracle_id":"da81b78b-89fd-4fc1-9395-b5b01b96be70","name":"Kyoshi Village","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt zweifarbig, spätes Kartenziehen ist teuer"}
+{"oracle_id":"e49d745c-5130-4b54-bcbb-643b08528456","name":"Kytheon, Hero of Akros // Gideon, Battle-Forged","h":10,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Gideon braucht zwei Mitangreifer, das Deck greift nicht an"}
+{"oracle_id":"9ec5a487-d8ed-459a-8f58-56f6e9a2dfe8","name":"Labyrinth of Skophos","h":30,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Farblos, teuer, nimmt aber Angreifer auf Walker raus"}
+{"oracle_id":"717c6beb-81c6-43ed-aab0-aedfc1cbac33","name":"Lake-town","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Weiß-Blau, Menschenbonus irrelevant"}
+{"oracle_id":"c56cd2ec-5907-4282-9162-d93b7dfd63b5","name":"Lakeside Shack","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Nur Grün und Blau, früh meist getappt, später ordentlich"}
+{"oracle_id":"bfec4d0a-3792-4bc3-bae1-e639da5bb9a6","name":"Land Cap","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Weiß-Blau ungetappt, aber nur jeden zweiten Zug"}
+{"oracle_id":"73a39a1b-2fb7-4328-8718-18569ae28e9e","name":"Lantern-Lit Graveyard","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Schwarz-Rot ungetappt, danach blockiert"}
+{"oracle_id":"2ffb2647-60bb-4916-b919-cbcf18e5e424","name":"Lava Tubes","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Schwarz-Rot ungetappt, nur jeden zweiten Zug"}
+{"oracle_id":"340de307-982a-4b26-9dc0-99113dc766cd","name":"Lavaclaw Reaches","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Schwarz-Rot, Kreaturenmodus selten nützlich"}
+{"oracle_id":"d83c86c1-126d-49e9-9b13-9e55784c49c5","name":"Leechridden Swamp","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Nur Schwarz getappt, Lebensverlust braucht schwarze Bleibende"}
+{"oracle_id":"ad225ec2-ff3a-48f6-81a7-dfdd1b75e1f7","name":"Legion Leadership // Legion Stronghold","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Rot-Weiß, Kampftrick nutzlos"}
+{"oracle_id":"f7d8b91b-6541-4d3e-af51-7e000eac69c1","name":"Legion's Landing // Adanto, the First Fort","h":15,"d4":0,"d8":0,"role":"token","confidence":"s","reason":"Ein kleiner Blocker, Verwandlung mit drei Angreifern unrealistisch"}
+{"oracle_id":"33a7d29a-ebc0-4606-91b6-7381e2a16016","name":"Library","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Blau-Rot, teures Ermitteln"}
+{"oracle_id":"a6c05941-2cfb-4dac-a7c0-ab808187eb7c","name":"Liliana Vess","h":35,"d4":0,"d8":0,"role":"suche","confidence":"m","reason":"Fünf Mana für Tutor und Abwurf, neuer billiger Effekt fehlt"}
+{"oracle_id":"92301066-8904-41bc-84bd-4aa286cbab9c","name":"Liliana of the Dark Realms","h":45,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Holt Sumpf-Dualländer als Fixing, doppelt Schwarz, sonst wenig Schutz"}
+{"oracle_id":"0ba134d8-ee7d-48ec-8dc6-57942b8e9261","name":"Liliana of the Veil","h":70,"d4":-5,"d8":5,"role":"entfernung","confidence":"m","reason":"Günstig, zwingt Opfer, Ultimatum schnell, Abwurf trifft auch dich"}
+{"oracle_id":"d654dd73-763d-4dfb-a30f-a058fd7f27a6","name":"Liliana, Death Mage","h":35,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Sechs Mana, Entfernung teuer, Rückholung kaum nutzbar"}
+{"oracle_id":"e1b6cc44-41b6-43d0-9fe9-722cebb1c47b","name":"Liliana, Death Wielder","h":30,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Sieben Mana für langsame Kreaturen-Entfernung zu teuer"}
+{"oracle_id":"b96a8ad2-3d86-459b-a34f-19c9dc07c3c4","name":"Liliana, Heretical Healer // Liliana, Defiant Necromancer","h":30,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Verwandlung braucht sterbende Nichtspielstein-Kreaturen, die kaum vorkommen"}
+{"oracle_id":"4f66489c-5a19-40ad-9126-461fa8231f1b","name":"Liliana, Untouched by Death","h":20,"d4":0,"d8":0,"role":"planeswalker","confidence":"s","reason":"Zombiepaket fehlt, Fähigkeiten laufen weitgehend leer"}
+{"oracle_id":"e0df8e2a-96d2-4e4d-b065-aa2e162abbfe","name":"Liliana, Waker of the Dead","h":35,"d4":-5,"d8":5,"role":"planeswalker","confidence":"m","reason":"Liliana-Typ, Abwurf trifft auch dich, schützt nicht"}
+{"oracle_id":"64a9a6b4-26b5-4d23-be86-85c54e9c4727","name":"Liliana, the Last Hope","h":65,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Günstiger eigener Typ, hält kleine Angreifer klein, Emblem per Vermehren erreichbar"}
+{"oracle_id":"f3ad60a6-05d0-48a1-a804-7900d306d613","name":"Liliana, the Necromancer","h":30,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Fünf Mana, doppelt Schwarz, schützt sich nicht, Reanimation ohne Ziele"}
+{"oracle_id":"5bb06e6f-e3af-4caa-b66d-77248ad46b61","name":"Lilypad Village","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Blaues Mana nur für Kreaturen, Überwachen braucht fremde Stämme"}
+{"oracle_id":"4cc014f3-05e0-442e-9dee-03eab1aa65a3","name":"Lindblum, Industrial Regency // Mage Siege","h":30,"d4":0,"d8":0,"role":"land","confidence":"m","reason":"Getappt Rot, Abenteuer liefert kleinen schwachen Blocker"}
+{"oracle_id":"3b577179-10d0-43f1-ac17-9dd2d12c965d","name":"Littjara Mirrorlake","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt nur Blau, Kopie ohne lohnende Ziele"}
+{"oracle_id":"92acb789-0e42-465c-ac16-40fefec48805","name":"Llanowar Reborn","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt einfarbig, Marke auf Kreaturen kaum wertvoll"}
+{"oracle_id":"36508a8a-d1a4-400e-bfda-09436bc4d5d4","name":"Lonely Arroyo","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Weiß-Blau, Schaden belanglos"}
+{"oracle_id":"7d09b136-525f-49dd-a3a2-dfaca4e8e9a8","name":"Looming Spires","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt nur Rot, Kampfbonus fast egal"}
+{"oracle_id":"38a55562-1e2d-4240-9454-219a4a25d38d","name":"Lord Windgrace","h":50,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Neuer Typ, filtert Karten, holt Länder, starkes Ultimatum"}
+{"oracle_id":"45773715-3f46-4671-b633-bf087e892e26","name":"Lorehold Campus","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Rot-Weiß, spätes Hellsehen minimal"}
+{"oracle_id":"134d5b82-7940-4b33-a922-7f9d1f403e50","name":"Lotus Field","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Dreifachmana, aber opfert zwei Länder"}
+{"oracle_id":"01fc5bb3-ebd7-4ab4-8aef-2ece1e1d9b7c","name":"Lotus Vale","h":25,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Kostet zwei ungetappte Länder, liefert nur eine Farbe, riskant"}
+{"oracle_id":"98a22879-d0b2-441f-bcf6-a67b4552b73c","name":"Lounge","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Schwarz-Grün, spät Hinweise"}
+{"oracle_id":"1ca97394-4e8c-4698-bea1-554f9b10927b","name":"Lukka, Coppercoat Outcast","h":15,"d4":0,"d8":0,"role":"planeswalker","confidence":"s","reason":"Kreaturenkarten selten, Fähigkeiten laufen leer"}
+{"oracle_id":"b6c7c708-5212-4100-b954-b77855b27915","name":"Lupinflower Village","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farbe nur für Kreaturen, Stammessuche tot"}
+{"oracle_id":"b6a965eb-cffb-41c1-925a-7cf3e8e2f248","name":"Lush Oasis","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Grün-Blau, Schaden belanglos"}
+{"oracle_id":"0ee0b090-3f1e-49d6-bcad-91e0cf1d12ae","name":"Madblind Mountain","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt nur Rot, Mischen kaum nützlich"}
+{"oracle_id":"49e9fba7-8465-4bbb-95db-73a7e149f494","name":"Maelstrom of the Spirit Dragon","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Praktisch farblos, keine Drachen im Plan"}
+{"oracle_id":"136596a0-b179-40be-b42d-c0b992621c95","name":"Mage-Ring Network","h":10,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Farblos, langsamer Speicher"}
+{"oracle_id":"4bdffa67-e6b3-4588-b76e-c11db6f043ca","name":"Magosi, the Waterveil","h":5,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Getappt Blau, Extrazug kostet ausgelassenen Zug"}
+{"oracle_id":"342e08f9-d4d0-4408-8621-66e087058616","name":"Makindi Stampede // Makindi Mesas","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Weiß, Hexerei braucht Kreaturen"}
+{"oracle_id":"a731e87b-8d99-4b64-8ee3-8e540d652366","name":"Malakir Rebirth // Malakir Mire","h":30,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Land oder Rettung für Tam, nur Schwarz"}
+{"oracle_id":"f1e03d99-024a-430b-9342-ffd2268bd103","name":"Mariposa Military Base","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, spätes Ziehen nur mit hohen Kosten"}
+{"oracle_id":"38a12bd7-4394-44a8-91a0-6a4ff7fa4f71","name":"Maze of Ith","h":45,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Kein Mana, aber schützt Walker wiederholt vor einem Angreifer"}
+{"oracle_id":"b7b51ab1-403e-4640-8827-b04965aa6760","name":"Maze of Shadows","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Schatten-Angreifer gibt es fast nie"}
+{"oracle_id":"2d9663be-c466-4191-85e2-a69ce0965432","name":"Meandering River","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getapptes Doppelland ohne Zusatz"}
+{"oracle_id":"abc04775-171d-41f3-83ea-4b4eb72723d5","name":"Mech Hangar","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farbmana nur für Fahrzeuge"}
+{"oracle_id":"66208129-20fb-4cb4-8f00-8d4574c9c653","name":"Meditation Pools","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Grün-Blau mit spätem Kartenziehen"}
+{"oracle_id":"2bc38f14-0314-4351-8138-e2b8bf041404","name":"Memorial to Folly","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt nur Schwarz, Kreaturenrückholung kaum nützlich"}
+{"oracle_id":"81763d7d-3897-4be9-bbf6-f6f5dee366ff","name":"Memorial to Genius","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt nur Blau, spät zwei Karten"}
+{"oracle_id":"eb8ec34c-ae07-4a09-940f-ee965146a787","name":"Memorial to Glory","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Weiß, späte Soldaten teuer"}
+{"oracle_id":"a74494ef-aa35-4830-9b4c-47bff5270efc","name":"Memorial to Unity","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt einfarbig, Kreaturensuche passt kaum"}
+{"oracle_id":"f98db69c-b330-4560-ac53-10857674466b","name":"Memorial to War","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt nur Rot, Landzerstörung teuer"}
+{"oracle_id":"b02ab3c7-fe4a-443c-b860-ba971d3301b0","name":"Mercadian Bazaar","h":15,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappter Speicher nur Rot, sehr langsam"}
+{"oracle_id":"ebddf68c-1b22-4313-83e1-13a5c1aec19e","name":"Meteor Crater","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Nur Farben eigener Bleibender, früh eingeschränkt"}
+{"oracle_id":"7fdd471f-ec95-4aa7-8f8a-ad8946de5ab4","name":"Meticulous Commons","h":60,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Mit Walker ungetappt Weiß-Schwarz, früh oft getappt"}
+{"oracle_id":"a4580a1d-141e-449b-9018-e0258130634b","name":"Mikokoro, Center of the Sea","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, gibt Gegnern ebenso Karten"}
+{"oracle_id":"867dbd5a-c3cf-41ce-980b-c9babc6f30f2","name":"Minas Morgul, Dark Fortress","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt nur Schwarz, Schattenmarke selten hilfreich"}
+{"oracle_id":"7b0d7e62-0287-454a-8702-b0bfa7b41245","name":"Minas Tirith","h":35,"d4":0,"d8":0,"role":"land","confidence":"m","reason":"Mit Tam ungetappt, aber nur Weiß, Ziehen selten"}
+{"oracle_id":"583cdebe-0195-45be-bd2e-5765f07cb902","name":"Mines of Moria","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Meist getappt Rot, Schätze brauchen Friedhof"}
+{"oracle_id":"e103f422-85c0-43f8-8a2f-8b7863e503fa","name":"Mirage Mesa","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt und nur eine gewählte Farbe"}
+{"oracle_id":"03fe19bb-8e22-4030-8299-2ddd2d5a7eb2","name":"Miren, the Moaning Well","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, keine Opferkreaturen"}
+{"oracle_id":"cd49aa99-bf84-4edd-aecc-6dae78b73412","name":"Mirkwood","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Schwarz-Grün, Stammesbonus läuft leer"}
+{"oracle_id":"ea53adbe-3f9a-4847-87c7-723ac2789918","name":"Mirrodin's Core","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Farbe nur nach aufgeladenen Marken, langsam"}
+{"oracle_id":"57b86d5c-3269-44bc-a838-3c5439d820d9","name":"Mirrorpool","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt farblos, Kopiereffekte finden kaum Ziele"}
+{"oracle_id":"5963e0ef-e0bc-4611-ad4f-813a4c0eacfb","name":"Mishra's Factory","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Kreaturenmodus ohne Aufgabe"}
+{"oracle_id":"b43e9772-6ad4-49c7-9557-b18ee1e4587d","name":"Mishra's Foundry","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, kleiner Kreaturland-Blocker"}
+{"oracle_id":"ba284fe6-bb29-455c-8321-9714a0cdc05e","name":"Mishra's Workshop","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Mana nur für Artefakte, davon kaum welche"}
+{"oracle_id":"bb5c1817-ac22-4779-9005-251bc354f181","name":"Mistveil Plains","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappte Ebene, nur Weiß, Friedhofseffekt ohne Nutzen"}
+{"oracle_id":"dfd2c57a-4557-4df1-8f6f-da2cbd317f12","name":"Misty Palms Oasis","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Weiß-Schwarz, spät eine Karte"}
+{"oracle_id":"eb2094cf-b4be-4f52-8615-e179ef7c741d","name":"Mobilized District","h":20,"d4":0,"d8":0,"role":"land","confidence":"m","reason":"Farblos, später verbilligter Blocker dank Walkern"}
+{"oracle_id":"1745fd57-467c-45f9-a46e-b9a2af87ec87","name":"Mogg Hollows","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Farbiges Mana bleibt danach getappt, nur Rot-Grün"}
+{"oracle_id":"33587cb2-0fd3-4e4c-bc5e-e7299cc9dab5","name":"Molten Slagheap","h":20,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Langsames Speicherland nur Schwarz-Rot"}
+{"oracle_id":"cf620c66-7db1-4db8-ae56-ee4bc2f77d74","name":"Moonring Island","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt nur Blau, Fähigkeit kaum relevant"}
+{"oracle_id":"5324192b-6687-41e4-8e56-326b21a5dbf3","name":"Moorland Haunt","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Spirits brauchen Friedhofskreaturen, die fehlen"}
+{"oracle_id":"1b3fb20a-e090-4286-9c03-6b71c27c45be","name":"Mortuary Mire","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Schwarz, Friedhofskreaturen fehlen"}
+{"oracle_id":"23bbd091-f6ff-4514-97aa-42c08164b4eb","name":"Mossfire Valley","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Filtert nur zu Rot-Grün, hilft Fünffarben wenig"}
+{"oracle_id":"7cb9e29f-835f-4155-a2a5-4b778866c773","name":"Mosswort Bridge","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Grün, Kreaturenstärke wird kaum erreicht"}
+{"oracle_id":"af147bb6-aa46-4fc9-af96-de3740c19fd5","name":"Mountain Stronghold","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Kein Mana, Banding ohne Nutzen"}
+{"oracle_id":"7c05d239-39fc-4d34-a853-e3d591f4a235","name":"Mouth of Ronom","h":15,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Farblos, braucht Schneequellen"}
+{"oracle_id":"5f39accf-62fd-407a-a147-781210569d33","name":"Mu Yanling, Celestial Wind","h":30,"d4":0,"d8":0,"role":"bounce","confidence":"m","reason":"Sechs Mana, dämpft Angreifer und bounct Kreaturen"}
+{"oracle_id":"1e825298-7c99-40cc-81c9-280cc7ed98d3","name":"Mu Yanling, Sky Dancer","h":55,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Günstiger neuer Typ, erzeugt fliegenden Blocker und dämpft Angreifer"}
+{"oracle_id":"aeeab1df-0b8b-4bc4-a5f9-aac413449bec","name":"Mudflat Village","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Stammeszusatz tot"}
+{"oracle_id":"b5fa5651-d714-44d6-867b-be0e3224b7ed","name":"Muraganda Raceway","h":20,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Farblos, Doppelmana erst bei Höchsttempo und ohne Angriffe spät"}
+{"oracle_id":"c2cdefeb-3176-4faf-be54-a62d31f777a5","name":"Murky Sewer","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Blau-Schwarz, ungetappt erst bei angeschlagenem Spieler"}
+{"oracle_id":"6b3cc59a-7ea5-4eb5-9bf9-5a9c07f80e2b","name":"Mutavault","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Angriffskreatur ohne Aufgabe"}
+{"oracle_id":"58bd67a8-1833-4827-aa33-1c141568f481","name":"Mystifying Maze","h":30,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Farblos, teuer, entfernt Angreifer auf Walker"}
+{"oracle_id":"6332d6d3-1d77-486c-b040-02fc7225f245","name":"Nahiri, Storm of Stone","h":40,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Neuer Typ mit hoher Loyalität, entfernt nur getappte Kreaturen"}
+{"oracle_id":"a554aa2c-d947-4fc6-929d-d5891f467615","name":"Nahiri, the Lithomancer","h":30,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Fünf Mana, pro Zug nur kleiner Soldat, Ausrüstungen fehlen"}
+{"oracle_id":"d71d42e0-cd56-4f53-95ff-ecab7f8c6552","name":"Nahiri, the Unforgiving","h":30,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Neuer Typ, filtert Karten, Rest braucht Friedhofskreaturen"}
+{"oracle_id":"c6de0ee9-785d-4cd8-8a7f-5bb715763131","name":"Nantuko Monastery","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Schwelle wird selten erreicht"}
+{"oracle_id":"e1de0c94-0ecc-425a-9b92-27c2745d07e7","name":"Narset Transcendent","h":50,"d4":0,"d8":5,"role":"motor","confidence":"m","reason":"Sehr hohe Loyalität, wenige Spontanzauber, Emblem sperrt Gegner"}
+{"oracle_id":"71e28800-c42c-48c0-95e5-0296be54a4e8","name":"Naya Panorama","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Sucht nur drei Standardländerarten, kostet Mana"}
+{"oracle_id":"761ee6f9-b0fa-43c9-8d1f-9591ea18e52d","name":"Necroblossom Snarl","h":45,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Oft getappt, ungetappt nur mit Sumpf oder Wald auf der Hand"}
+{"oracle_id":"a9b8d020-4d72-4934-8942-df29ef19fc1d","name":"Needleverge Pathway // Pillarverge Pathway","h":50,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Ungetappt Rot oder Weiß, Wahl ist endgültig"}
+{"oracle_id":"c8c632ab-14ec-44e1-ac00-81d48336320d","name":"Neglected Manor","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Nur Weiß-Schwarz, früh getappt, später ungetappt"}
+{"oracle_id":"3b7e7a11-bf59-413d-8796-640d17c2c1c6","name":"Nephalia Academy","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Abwurfschutz selten relevant"}
+{"oracle_id":"6429b4ed-1845-4643-9a3d-85f7c12f2bba","name":"Nephalia Drownyard","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Mahlen ohne Nutzen"}
+{"oracle_id":"d27bb97d-286b-4947-8d7b-443e4df93319","name":"Nesting Grounds","h":30,"d4":0,"d8":0,"role":"motor","confidence":"u","reason":"Farblos, verschiebt Loyalität zwischen Planeswalkern für frühere Endfähigkeiten"}
+{"oracle_id":"6e743fbf-b5b6-4176-a4f2-6933f521f2fe","name":"New Benalia","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt nur Weiß mit kleinem Hellsehen"}
+{"oracle_id":"45bf09bb-4141-4166-bdae-6dac39e7f316","name":"Ni'Var Science Academy","h":40,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Nur Blau, meist ungetappt, kleiner Überwachen-Nutzen"}
+{"oracle_id":"524b00ea-0372-40f9-a6a1-76a8497a1ea6","name":"Nicol Bolas, the Deceiver","h":45,"d4":-5,"d8":5,"role":"planeswalker","confidence":"m","reason":"Sehr mächtig gegen alle Gegner, aber acht Mana"}
+{"oracle_id":"4cdb9f80-d08f-4986-99c8-573166d66082","name":"Night Market","h":25,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt eine gewählte Farbe, Zyklus als Ausgleich"}
+{"oracle_id":"781162c4-9c0f-436c-b9a5-214e60e009e4","name":"Niko Aris","h":45,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Neuer Typ, Scherben ziehen, Entfernung nur gegen Getappte"}
+{"oracle_id":"113fc13a-6df9-4eed-b9d4-002a85a036a1","name":"Nissa Revane","h":10,"d4":0,"d8":0,"role":"planeswalker","confidence":"s","reason":"Braucht Elfenpaket, Fähigkeiten laufen leer"}
+{"oracle_id":"ac905661-37c4-495a-ac76-96032c23a144","name":"Nissa, Genesis Mage","h":20,"d4":0,"d8":0,"role":"planeswalker","confidence":"s","reason":"Sieben Mana für Kreaturen- und Landeffekte"}
+{"oracle_id":"5e2aff26-c9f0-4e4b-bc5e-b2cb46e04293","name":"Nissa, Nature's Artisan","h":30,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Sechs Mana für wenig Wirkung, nur Nissa-Typ und Länder"}
+{"oracle_id":"fdb96b5c-ecac-4db3-8b9a-24f824149f91","name":"Nissa, Steward of Elements","h":50,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Flexible Größe, Hellsicht, legt Länder ins Spiel"}
+{"oracle_id":"35754a21-9fba-4370-a254-292918a777ba","name":"Nissa, Vastwood Seer // Nissa, Sage Animist","h":35,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Sucht Wald, verwandelt erst spät bei sieben Ländern"}
+{"oracle_id":"b0f36bf7-bdde-4576-9eca-ec02d41326ab","name":"Nissa, Voice of Zendikar","h":70,"d4":0,"d8":0,"role":"planeswalker","confidence":"s","reason":"Billig, jede Runde neuer Blocker, Nissa-Typ, späte Kartenflut"}
+{"oracle_id":"9c482f1d-08b4-4882-918c-448a556d3fbe","name":"Nivix, Aerie of the Firemind","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, zu wenige Spontanzauber für die Fähigkeit"}
+{"oracle_id":"4619de7e-3d6e-4c6b-8e6e-e24db324839d","name":"Nomad Outpost","h":60,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Drei Farben, immer getappt"}
+{"oracle_id":"4034bec6-e3c7-4d3f-81df-7c903977a606","name":"Nomad Stadium","h":30,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Nur Weiß gegen Schaden, Threshold ohne Bedeutung"}
+{"oracle_id":"3fcd1432-66d0-40e1-85ef-b57a6fa94b7c","name":"North Pole Gates","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Weiß-Blau, spät eine Karte"}
+{"oracle_id":"e05f1a43-16ce-4e88-b0ad-2202efb25516","name":"Northampton Farm","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Kreaturenschutz ohne Kreaturen"}
+{"oracle_id":"b3b5137d-0225-4dba-9231-d235ab0f137c","name":"Novijen, Heart of Progress","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Marken nur auf neue Kreaturen"}
+{"oracle_id":"84dc18f0-8225-4b40-a165-b10321e41769","name":"Nykthos, Shrine to Nyx","h":15,"d4":0,"d8":0,"role":"land","confidence":"m","reason":"Farblos, Hingabe im Fünffarbdeck zu gering"}
+{"oracle_id":"177b7fe4-8565-4631-b4d9-8b2b4282f3ac","name":"Oakhollow Village","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Grün nur für Kreaturen, Stämme fehlen"}
+{"oracle_id":"4533ce78-0594-4195-96fb-46cbadd0db69","name":"Oasis","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Erzeugt gar kein Mana"}
+{"oracle_id":"65481ae1-54b2-44d2-91e1-20cd486386da","name":"Ob Nixilis Reignited","h":55,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Fünf Mana, zieht Karten oder zerstört Kreaturen"}
+{"oracle_id":"a6abb6af-7ea2-43f3-8718-2a077ad0c947","name":"Ob Nixilis, the Adversary","h":40,"d4":-5,"d8":5,"role":"motor","confidence":"m","reason":"Neuer Typ, trifft jeden Gegner, Teufel als kleiner Schutz"}
+{"oracle_id":"88cd12e5-ca89-4176-96fd-320fe2ccd087","name":"Ob Nixilis, the Hate-Twisted","h":45,"d4":-5,"d8":5,"role":"planeswalker","confidence":"m","reason":"Bestraft Ziehen der Gegner, Entfernung schenkt Karten, doppelt Schwarz"}
+{"oracle_id":"645fb11b-d684-4bec-8532-8fa97e8f7b28","name":"Oboro, Palace in the Clouds","h":40,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Ungetappt nur Blau, Rückkehr kaum wichtig"}
+{"oracle_id":"486bb9a5-73f1-4cec-b097-fb07ac80b72e","name":"Ojer Taq, Deepest Foundation // Temple of Civilization","h":10,"d4":0,"d8":0,"role":"koerper","confidence":"m","reason":"Sechs Mana Körper, Tokenverdreifachung kaum genutzt"}
+{"oracle_id":"3ad69bfb-2e51-4fe9-8d2f-7d071a4f1c69","name":"Okina, Temple to the Grandfathers","h":40,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Ungetappt nur Grün, Buff selten relevant"}
+{"oracle_id":"a0c956dc-d7de-4f11-b76f-7537fbee1731","name":"Oko, Lorwyn Liege // Oko, Shadowmoor Scion","h":60,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Günstiger Walker, Elche schützen, Kartengewinn auf der Schattenseite"}
+{"oracle_id":"f4bf8bd1-71b0-4eb1-976c-54677238b2a6","name":"Oko, the Trickster","h":25,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Sechs Mana, braucht eigene Kreaturen, die kaum da sind"}
+{"oracle_id":"6f9a4bb2-5959-4a5c-83af-c2729e6673df","name":"Omashu City","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Rot-Grün, spät eine Karte"}
+{"oracle_id":"676141c3-a433-4aba-86fb-729628f96dfa","name":"Ominous Asylum","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Schwarz-Rot, Zusatz kaum relevant"}
+{"oracle_id":"d002391f-1dad-4966-ac36-56cc3ec015b2","name":"Ominous Cemetery","h":10,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Farblos, Entfernung für sechs Mana viel zu teuer"}
+{"oracle_id":"15fc4e74-300e-4c2d-8ed7-004553b2f7c2","name":"Ondu Inversion // Ondu Skyruins","h":30,"d4":0,"d8":0,"role":"land","confidence":"m","reason":"Getappte Ebene oder Brettwischer, der eigene Planeswalker trifft"}
+{"oracle_id":"e88027a6-24cc-4a8b-86db-734f26149ea8","name":"Oran-Rief, the Vastwood","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt nur Grün, Marken ohne Ziele"}
+{"oracle_id":"47e3aa22-8806-408f-b93e-0d0b800866f6","name":"Orion","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Rot-Grün, ein Leben extra"}
+{"oracle_id":"aa00ae0b-7c0f-427e-8102-ce0e2a6af5df","name":"Orzhov Basilica","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Karoo ohne Landfall, Kartenvorteil gegen Tempo und Verwundbarkeit"}
+{"oracle_id":"8551a9cf-c54b-42d4-92d6-550f4890a3d7","name":"Orzhova, the Church of Deals","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, ein Leben kaum Wirkung"}
+{"oracle_id":"b66deeb5-7371-4f06-b10e-d65165bc07b2","name":"Painted Bluffs","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Farbfilter für ein Extramana"}
+{"oracle_id":"cf682012-de36-4ab4-ad94-c3c0fd7bce3f","name":"Paliano, the High City","h":20,"d4":0,"d8":0,"role":"fixing","confidence":"u","reason":"Farben hängen vom Draft ab, außerhalb davon unklar"}
+{"oracle_id":"db9ea3f9-c723-422f-98cc-a3ef7ca2c290","name":"Path of Mettle // Metzali, Tower of Triumph","h":20,"d4":-5,"d8":5,"role":"massenentfernung","confidence":"m","reason":"Kleiner Einmalschaden, trifft kaum gefährliche Kreaturen, Verwandlung selten"}
+{"oracle_id":"a176924c-78fc-4151-b2b5-1547b1114a40","name":"Peat Bog","h":15,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Nur zweimal Schwarz, dann weg"}
+{"oracle_id":"d55f7e20-11c6-44e2-8a21-dca67d3dbc68","name":"Peculiar Lighthouse","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Blau-Rot, früh meist getappt, später ungetappt"}
+{"oracle_id":"b0fd6889-20b4-439b-aa97-2e90aca1675a","name":"Pelakka Predation // Pelakka Caverns","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Schwarz oder einzelner Abwurf"}
+{"oracle_id":"e2b472dd-047d-47eb-9ebb-df6aa4b52dd4","name":"Perilous Landscape","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Sucht nur Insel, Gebirge oder Ebene getappt, spät zyklisierbar"}
+{"oracle_id":"c4bc5bc4-e589-42c5-91fa-2ebc96448e85","name":"Petrified Field","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Landrückholung selten wichtig"}
+{"oracle_id":"78a2972c-14f4-41f3-99f9-167948bdd73a","name":"Petrified Hamlet","h":15,"d4":0,"d8":0,"role":"stoerung","confidence":"m","reason":"Farblos, schaltet ein lästiges Land ab"}
+{"oracle_id":"b6cc062c-eb39-46ee-bd6d-17f1db0ac50d","name":"Phyrexia's Core","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, keine Artefakte zum Opfern"}
+{"oracle_id":"603dc263-270c-4a16-9b75-41f36fd7dfde","name":"Pine Barrens","h":25,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getapptes Schmerzland Schwarz-Grün"}
+{"oracle_id":"d8ef7c7b-0201-4978-ac73-fd376a19830f","name":"Pinecrest Ridge","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Farbiges Mana bleibt danach getappt, nur Rot-Grün"}
+{"oracle_id":"044d2788-6daa-4849-a813-1f577eef9295","name":"Pit of Offerings","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Getappt, Farben hängen von Friedhöfen ab, meist zwei bis drei"}
+{"oracle_id":"26005003-afcb-4c32-a760-be950246ff0f","name":"Planar Nexus","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Farbfilter für ein Extramana, Landtypen hier ohne Nutzen"}
+{"oracle_id":"5ff1d6d8-8cea-4a25-90d9-b575f4c99bc8","name":"Plaza of Harmony","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Ohne Gates nur farblos"}
+{"oracle_id":"9809d975-7ef8-4946-9041-607c4e954b13","name":"Polluted Mire","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Schwarz mit Zyklus"}
+{"oracle_id":"f500a8a4-6135-448c-9116-bd2695a72229","name":"Port of Karfell","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Blau, Reanimation ohne Friedhofskreaturen"}
+{"oracle_id":"64687880-03f9-4f38-985b-1027c797e33f","name":"Power Depot","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt, Farbe nur für Artefakte"}
+{"oracle_id":"37ff5ba6-0763-4c73-85bf-66856e67b8f3","name":"Prahv, Spires of Order","h":10,"d4":0,"d8":0,"role":"schutz","confidence":"s","reason":"Farblos, Schadensverhinderung sechs Mana teuer"}
+{"oracle_id":"8e4d0da0-c7d8-4a20-9bfd-02c1331a7a49","name":"Primal Amulet // Primal Wellspring","h":15,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Zu wenige Spontanzauber und Hexereien im Planeswalker-Deck"}
+{"oracle_id":"541744d9-449d-420a-a5a1-2fffba18450f","name":"Primal Beyond","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Ohne Elementare getappt und praktisch farblos"}
+{"oracle_id":"861eb7d7-7616-4620-a4fd-4b8c3bf00dd1","name":"Promising Vein","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Farblos, holt Standardland für Farbe"}
+{"oracle_id":"de5b995c-9691-4555-9070-66bcbc29f955","name":"Public Thoroughfare","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Alle Farben, kostet aber Tappen eines Landes oder Artefakts"}
+{"oracle_id":"457cf958-8129-4bf6-b4d5-211eb8c58763","name":"Q Continuum","h":40,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Meist ungetappt, aber nur Grün"}
+{"oracle_id":"cab718af-8e6f-4766-856e-3a61ba98f94d","name":"Qo'noS","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Schwarz-Rot, ein Leben extra"}
+{"oracle_id":"172f86b6-9580-4eb2-b7dc-2a44277d978b","name":"Quandrix Campus","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt zweifarbig, teures Hellsehen kaum ein Zusatz"}
+{"oracle_id":"800d0f33-31c9-43da-a649-8860646eca1f","name":"Quark's Bar","h":45,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Meist ungetappt, nur Rot, kleiner Bonus"}
+{"oracle_id":"bd39e333-b0b8-4a85-8645-d77f4a3941db","name":"Rabanastre, Royal City","h":25,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Rot-Weiß ohne Zusatz"}
+{"oracle_id":"7e2eb4d5-22a3-43c1-8cf3-e85723da1b61","name":"Racers' Ring","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Rot-Grün mit spätem Ziehen"}
+{"oracle_id":"6db442e5-fbcc-4456-a4c5-bea1aee3fc8e","name":"Radiant Fountain","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, zwei Leben als kleiner Zusatz"}
+{"oracle_id":"32c91719-f3dd-4cc7-9e32-7d5ccf18f07c","name":"Radiant Grove","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt, aber per Fetchland suchbares Grün-Weiß"}
+{"oracle_id":"5dd0cc44-4647-4857-ad3b-22494099d08a","name":"Radiant Summit","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Rot-Weiß mit Typen, oft getappt"}
+{"oracle_id":"8d38194e-b607-4ff4-9c19-0e8636d463bf","name":"Raging Ravine","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Rot-Grün, Kreaturland hilft höchstens beim Verteidigen"}
+{"oracle_id":"76695b15-d0ba-41eb-85f1-52ba5d14b8ba","name":"Rainbow Vale","h":15,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Alle Farben einmalig, dann gehört es Gegnern"}
+{"oracle_id":"d7b10518-b6dc-4a39-881a-edd346034f28","name":"Ral, Caller of Storms","h":45,"d4":-5,"d8":5,"role":"kartenvorteil","confidence":"m","reason":"Sechs Mana, zieht und schießt, Ultimatum per Vermehren erreichbar"}
+{"oracle_id":"b7da26c9-78a6-41c5-a5ef-6555e8274d7a","name":"Ral, Storm Conduit","h":30,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Neuer Typ, lebt von wenigen Spontanzaubern"}
+{"oracle_id":"e10e84a7-d564-487a-ac64-5a001a45ee90","name":"Rath's Edge","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Länder für einen Schaden opfern"}
+{"oracle_id":"24a97436-ba61-4ebc-a560-a6c027ccfdf3","name":"Raucous Carnival","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Ungetappt erst, wenn jemand angeschlagen ist, sonst getappt"}
+{"oracle_id":"68919931-b995-4aa0-9d2a-e80eae2f335f","name":"Ravaged Highlands","h":20,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Rot, einmaliger Farbopfer"}
+{"oracle_id":"6cb37ac1-dd11-4a8c-bca5-ef44d828059f","name":"Razortide Bridge","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Weiß-Blau, unzerstörbar selten wichtig"}
+{"oracle_id":"8f69bd3a-244e-42d8-bfac-5a426f4b54b4","name":"Razortrap Gorge","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Schwarz-Rot, früh getappt, später ungetappt"}
+{"oracle_id":"bb9ce416-eef1-49e8-89a0-2b6837505070","name":"Realm of Koh","h":30,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Schwarz, meist ungetappt, späte kleine Spirits"}
+{"oracle_id":"32438050-5ae7-4c19-bcaf-5a07a673e0e0","name":"Reef Roads","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Ohne Mount getappt, nur Blau"}
+{"oracle_id":"2c38f4c7-1b3f-42b4-a175-edab7acd6cc6","name":"Remote Farm","h":15,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Nur zweimal Weiß, dann weg"}
+{"oracle_id":"24aebda0-315f-4d2f-8bd9-00bbaf5bd76a","name":"Remote Isle","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Blau mit Zyklus"}
+{"oracle_id":"91320daf-f69c-4350-b0fc-4bb37a6904b1","name":"Restless Anchorage","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Weiß-Blau, gelegentlich fliegender Angreifer"}
+{"oracle_id":"8b3726f1-20b8-42ec-8f9b-b361515c3f05","name":"Restless Fortress","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Weiß-Schwarz, Kreaturform verteidigt notfalls"}
+{"oracle_id":"4c0f4a63-586a-4dde-9621-b0dd9118b2e5","name":"Restless Ridgeline","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Rot-Grün, spät ein Blocker"}
+{"oracle_id":"696e7ddb-bdc7-40ee-bc5c-59e98f4a7401","name":"Restless Vents","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Schwarz-Rot, Plündern bei Angriff"}
+{"oracle_id":"609fbc2c-514a-4feb-aaad-b9e6dcfd335c","name":"Rhystic Cave","h":20,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Gegner können jedes Mana durch Bezahlen verhindern"}
+{"oracle_id":"8d7e05ba-5406-4d5e-bb8f-a4a6f3b0eaa7","name":"Riftstone Portal","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Friedhofseffekt kommt kaum zustande"}
+{"oracle_id":"444d50dd-a44a-42db-bbf6-d0978e3bd6a3","name":"Riptide Laboratory","h":20,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Farblos, kann Tam zur Not auf die Hand retten"}
+{"oracle_id":"365a4644-74f4-4af9-81ab-0d328ca5edce","name":"Risa","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Grün-Weiß, ein Leben extra"}
+{"oracle_id":"f3e8dc56-2810-474e-a6a7-9c3555f94ae9","name":"Rishadan Port","h":15,"d4":0,"d8":0,"role":"stoerung","confidence":"m","reason":"Farblos, Land tappen kostet eigenes Tempo am Mehrspielertisch"}
+{"oracle_id":"e13289e5-370b-435b-a38e-cf57c3078cec","name":"Rith's Grove","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Drei Farben, aber muss ein Land zurückgeben"}
+{"oracle_id":"4c6c064c-da61-4c7a-9607-8fb4490ff9a6","name":"River Delta","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Ungetappt Blau-Schwarz, aber nur jeden zweiten Zug"}
+{"oracle_id":"8a83d284-75a0-4901-b7d9-c4b7586ee327","name":"River of Tears","h":50,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Ungetappt Blau, Schwarz nur nach Landdrop, Timing eingeschränkt"}
+{"oracle_id":"a1bee68d-135b-4e30-8830-48a3315d13a9","name":"Rix Maadi, Dungeon Palace","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Abwurf trifft auch eigene Kartenhand"}
+{"oracle_id":"2fb13687-0518-4ba0-a5ae-dd609464b026","name":"Roadside Reliquary","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, ohne Artefakte oder Verzauberungen kein Ziehen"}
+{"oracle_id":"7e103748-3f76-42ce-a063-d0256b2dce2b","name":"Rockface Village","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Rot nur für Kreaturen, Stämme fehlen"}
+{"oracle_id":"a659c29f-aaca-44c5-8426-cdafcb195f86","name":"Rocky Roads","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Ohne Mount getappt, nur Rot"}
+{"oracle_id":"c6e87760-4cd0-4281-82d4-7a377ea960ad","name":"Roiling Canopy","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt nur Grün, Waldbonus irrelevant"}
+{"oracle_id":"14c4ad24-7f38-409b-8ef0-341f233982da","name":"Romulus","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Blau-Schwarz, Leben nebensächlich"}
+{"oracle_id":"27d5b2eb-94fe-45fb-806c-354044de7ba5","name":"Room of Refuge","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt eine Farbe, Marken teuer"}
+{"oracle_id":"2d28c83a-7415-4eb0-95a6-6245f2169d17","name":"Rootwater Depths","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Farbiges Mana bleibt danach getappt, nur Blau-Schwarz"}
+{"oracle_id":"e191976c-6ab1-4a23-aeb8-8a88bd4bd203","name":"Rowan Kenrith","h":25,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Sechs Mana, Angriffszwang gefährlich für eigene Walker"}
+{"oracle_id":"dd06c11c-c4fd-414e-ac63-5556f31491f5","name":"Rowan, Scholar of Sparks // Will, Scholar of Frost","h":50,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Zwei Seiten und Typen, Will zieht Karten und bremst Angreifer"}
+{"oracle_id":"8e7641e1-e814-4d5a-9cb3-71ad2f4ceee8","name":"Rugged Prairie","h":45,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Rot-Weiß-Filter, ohne Quelle nur farblos"}
+{"oracle_id":"7140f396-1bfa-4b28-ba28-fa15eba74652","name":"Ruins of Oran-Rief","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt farblos, Markenbonus ohne Ziele"}
+{"oracle_id":"ad7b610c-e276-4c71-9b53-1ccb6d2dafd2","name":"Ruins of Trokair","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Weiß, einmaliger Manaschub"}
+{"oracle_id":"ccb2f92e-69c0-415c-81cd-52c384b3b233","name":"Rushwood Grove","h":20,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappter Speicher nur Grün, sehr langsam"}
+{"oracle_id":"a3faf70d-c034-4692-9e92-1922029e3852","name":"Rustvale Bridge","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Rot-Weiß, unzerstörbar selten wichtig"}
+{"oracle_id":"8f7f4061-8998-40e9-b980-c63f27e7a5cd","name":"Safe Haven","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Kein Mana, Kreaturenschutz ohne Kreaturenplan"}
+{"oracle_id":"5f3fe679-aff1-41b3-8d75-c78c2c0636f0","name":"Saheeli Rai","h":45,"d4":-5,"d8":5,"role":"sonstiges","confidence":"m","reason":"Neuer Typ, pingt Gegner, Artefakt-Fähigkeiten laufen hier fast leer"}
+{"oracle_id":"0e084342-31ff-47a5-9fd8-5b385add7a1a","name":"Saheeli, the Gifted","h":45,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Jede Runde Servo-Blocker, eigener Typ, Artefaktteile tot"}
+{"oracle_id":"7a951bd7-4f7d-44ea-9c2f-fe2f6b2f5289","name":"Salt Flats","h":25,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getapptes Schmerzland in nur zwei Farben"}
+{"oracle_id":"6a40823f-130c-4416-a987-75e205d3e1dd","name":"Salt Marsh","h":25,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Blau-Schwarz ohne Zusatz"}
+{"oracle_id":"021e4165-2f02-4bd4-86ca-cb7bf4c9e23d","name":"Saltcrusted Steppe","h":20,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Langsames Speicherland nur Grün-Weiß"}
+{"oracle_id":"80405d7a-f533-44bd-ac85-890476cf2b78","name":"Samut, Tyrant Smasher","h":20,"d4":0,"d8":0,"role":"planeswalker","confidence":"s","reason":"Vier Mana für Eile und Kreaturenbuff"}
+{"oracle_id":"fffdc2ac-bde4-4e4c-a5bd-0e6c6e49ad91","name":"Samut, the Tested","h":50,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Neuer Typ, kleiner Schaden, Endfähigkeit holt Walker ins Spiel"}
+{"oracle_id":"c7d9ff27-f1fc-42e4-a47b-d2e6d68e4035","name":"Sanctum of Eternity","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Tam zurücknehmen selten nötig"}
+{"oracle_id":"72cb5dcd-9b24-435c-921a-3766108374c4","name":"Sanctum of Ugin","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, keine großen farblosen Zauber im Plan"}
+{"oracle_id":"48a830f1-8965-4f97-b3d8-ca98eab1ba33","name":"Sand Silos","h":15,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappter Speicher nur Blau, sehr langsam"}
+{"oracle_id":"544dbabd-cbfc-40da-a5ba-2fea9cddb453","name":"Sandsteppe Citadel","h":60,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Drei Farben, immer getappt"}
+{"oracle_id":"08911e8e-cd67-4960-a927-958c33632469","name":"Sandstone Bridge","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Weiß, Kreaturenbuff belanglos"}
+{"oracle_id":"c8e0a1a5-8188-4677-9d8a-a18eb593343a","name":"Sandstone Needle","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt, nur Rot und kurzlebig"}
+{"oracle_id":"de417a82-8f03-4d7e-aee7-48f7d7eba61a","name":"Sandstorm Verge","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Blockverbot ohne Angreifer nutzlos"}
+{"oracle_id":"f7dda04a-c9c6-4952-9bbc-87e3c7480347","name":"Saprazzan Cove","h":15,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappter Speicher nur Blau"}
+{"oracle_id":"e4e6e796-39ce-4a63-8c61-c7c956d75d78","name":"Saprazzan Skerry","h":10,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Nur zweimal Blau, dann weg"}
+{"oracle_id":"d902074a-2a2b-42b7-a1e5-750862c64fbe","name":"Sarkhan Vol","h":30,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Sarkhan-Typ, ohne Kreaturen erst Endfähigkeit stark"}
+{"oracle_id":"c2c1e44c-2a19-466f-a6d5-4cb71a940b86","name":"Sarkhan, Dragonsoul","h":45,"d4":-5,"d8":10,"role":"massenentfernung","confidence":"m","reason":"Sechs Mana, fegt wiederholt Kleinkreaturen aller Gegner weg"}
+{"oracle_id":"074cbe14-a0c8-4772-955a-b4052333d6ce","name":"Sarkhan, Fireblood","h":30,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Günstiger Typ, Plündern, Drachenmana und Drachen kaum nutzbar"}
+{"oracle_id":"80c26f58-04b0-4db0-b84e-9b136609abe0","name":"Sarkhan, the Dragonspeaker","h":35,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Fünf Mana, entfernt Kreatur, Drache als Angreifer"}
+{"oracle_id":"a3292406-3f49-42d6-a547-e43dd5797f84","name":"Savage Lands","h":55,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt, aber drei Farben für Tams Aktivierung"}
+{"oracle_id":"1af15c1d-a41c-44cc-9614-d72694dd26e8","name":"Savage Mansion","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Rot-Grün, Überwachen teuer"}
+{"oracle_id":"00625242-9348-4ef4-b975-f2ac82fee21d","name":"Savai Triome","h":65,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Dreifarbig mit Typen und Zyklus, nur getappt"}
+{"oracle_id":"2896f01d-003b-4d68-9d0a-64990ba59cbe","name":"Scabland","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Rot-Weiß mit Schmerz"}
+{"oracle_id":"5ece7d03-9ee7-4953-a06e-9d8e41874903","name":"Scavenger Grounds","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Friedhöfe entfernen selten wichtig"}
+{"oracle_id":"5028dfe8-c505-4643-b493-760b1f19d47f","name":"School of the Unseen","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Farbe kostet zwei Mana, sehr ineffizienter Filter"}
+{"oracle_id":"6ee68855-c8c5-422b-88da-163c09a96416","name":"Scorched Ruins","h":20,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Vier farblose Mana, kostet zwei Länder"}
+{"oracle_id":"0f98e055-ab61-4314-aae8-9d3c19f66acf","name":"Scrying Sheets","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, ohne Schnee-Länder völlig ohne Zusatz"}
+{"oracle_id":"91f34686-cb96-49c0-b4a7-49dd1fd076e2","name":"Sea Gate Wreckage","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, leere Hand kommt kaum vor"}
+{"oracle_id":"f71f01bc-caae-426b-a25a-bfbfeb9feb67","name":"Seafarer's Quay","h":0,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Kein Mana, Bündeln ohne jeden Nutzen"}
+{"oracle_id":"eef64810-4187-40c1-8e59-1cb8773ebea3","name":"Seafloor Debris","h":20,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Blau, einmaliger Farbopfer"}
+{"oracle_id":"4adc39dd-8de1-4298-947c-ff666ec3adeb","name":"Seaside Haven","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, keine Vögel im Deck"}
+{"oracle_id":"09f52275-99e6-45e0-b2db-cafe26d5fb91","name":"Secluded Glen","h":25,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Ohne Feen getappt, nur Blau-Schwarz"}
+{"oracle_id":"69f55a7c-6ddf-412e-b63b-b395731a1ff2","name":"Secluded Starforge","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Artefakte fehlen, teurer Roboter"}
+{"oracle_id":"c6a46fc2-fc8f-4dcd-bca7-682abfbf303d","name":"Secret Passage","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Blau-Schwarz, spät Hinweise"}
+{"oracle_id":"632e2979-d88a-482e-9bb8-57b683c5310f","name":"Secret Tunnel","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Unblockbarkeit ohne Kreaturen nutzlos"}
+{"oracle_id":"2d8635bd-ed96-4bb1-8718-6962a0eee3d5","name":"Seething Landscape","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Sucht nur Insel, Sumpf oder Gebirge getappt"}
+{"oracle_id":"d54e4e37-042b-44a5-918d-757308545d4d","name":"Sejiri Shelter // Sejiri Glacier","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Weiß, Kreaturenschutz kaum brauchbar"}
+{"oracle_id":"b6fe779f-b20d-49cc-96dd-54f1ffb312e1","name":"Sequestered Stash","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Artefakt-Rückholung ohne Zweck"}
+{"oracle_id":"0b504dc6-61cc-4a72-907c-145fa4c72466","name":"Seraph Sanctuary","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Engel-Zusatz ohne Bedeutung"}
+{"oracle_id":"34187c71-6033-4058-aadc-2bc266f762be","name":"Serra's Sanctum","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Zu wenige Verzauberungen, meist kein Mana"}
+{"oracle_id":"15687ee3-3cdb-4a8f-a726-46b73bceb792","name":"Shadowblood Ridge","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Schwarz-Rot-Filter, braucht anderes Mana"}
+{"oracle_id":"4725abd4-06bc-464a-bc5b-c9e0f71ec079","name":"Shambling Vent","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Weiß-Schwarz, Kreaturland kann Planeswalker decken"}
+{"oracle_id":"564bdbdd-8392-4ee1-a132-1a17a67b2110","name":"Sharlayan, Nation of Scholars","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Weiß-Blau ohne Zusatz"}
+{"oracle_id":"7fbad3f2-66f6-4e3a-b9e0-1ddbcd94d42a","name":"Shattered Landscape","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Sucht nur Gebirge, Ebene oder Sumpf getappt"}
+{"oracle_id":"8305715e-f711-47d6-8efe-d0efe4ced418","name":"Shefet Dunes","h":30,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Nur Weiß gegen Leben, Pumpen nutzlos"}
+{"oracle_id":"f748b2fb-6c2a-400a-8e96-fa4e4a1dfe80","name":"Shelldock Isle","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt nur Blau, Bedingung kaum erreichbar"}
+{"oracle_id":"cd535fa3-6fd8-4227-97fd-3ef07cb0598d","name":"Sheltered Valley","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Lebensgewinn belanglos"}
+{"oracle_id":"5b932be0-4dac-41b9-9c59-f79e4cecc31a","name":"Sheltering Landscape","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Sucht nur Gebirge, Wald oder Ebene getappt"}
+{"oracle_id":"2ac34f3e-822d-4fde-99ca-a31c4d9503fd","name":"Shimmerdrift Vale","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt und nur eine gewählte Farbe"}
+{"oracle_id":"bae49475-fe01-400b-8959-f0dde959577c","name":"Shimmering Grotto","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Farbfilter für ein Extramana, mäßige Farbhilfe"}
+{"oracle_id":"c9fc13d6-bd10-47bc-b2b6-7f67a1f3371e","name":"Shineshadow Snarl","h":45,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Weiß-Schwarz, ungetappt nur mit passendem Handland"}
+{"oracle_id":"619173f4-0403-49cd-9659-2fedd5028a90","name":"Shire Terrace","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Sucht spät ein Standardland, anfangs nur farblos"}
+{"oracle_id":"e90a1381-c9c1-4f57-928c-5d19dc065274","name":"Shivan Gorge","h":15,"d4":-5,"d8":5,"role":"land","confidence":"m","reason":"Farblos, teures Anpingen aller Gegner nebensächlich"}
+{"oracle_id":"9b64c0f4-b917-4a0d-b033-30ab71aab807","name":"Shivan Oasis","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Rot-Grün ohne Zusatz"}
+{"oracle_id":"b5f50ad0-a9b3-4bfc-aaf4-55199e489265","name":"Shore Leave Planet","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Blau, Kopie ohne Kreaturen nutzlos"}
+{"oracle_id":"8ea46945-d5ab-4209-b473-4769e7b8b962","name":"Shrine of the Forsaken Gods","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Doppelmana für farblose Zauber nutzlos"}
+{"oracle_id":"bd7c328e-0380-46f8-bb85-7bf4e201b7ac","name":"Sidequest: Catch a Fish // Cooking Campsite","h":15,"d4":0,"d8":0,"role":"land","confidence":"m","reason":"Artefakt-Kreaturen-Suche trifft selten, Land nur Weiß"}
+{"oracle_id":"b0182ca0-f353-4012-9121-6f4ac9f7a046","name":"Silundi Vision // Silundi Isle","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getapptes Blauland, Suche findet kaum Spontanzauber"}
+{"oracle_id":"081bfd50-a436-463b-9d2c-5bc8a32b387c","name":"Silverbluff Bridge","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Blau-Rot, Unzerstörbarkeit selten wichtig"}
+{"oracle_id":"2b65eb80-6fb7-429f-81f2-2fe125eba634","name":"Silverquill Campus","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Weiß-Schwarz, spätes Hellsehen minimal"}
+{"oracle_id":"92bac34e-2045-4331-842f-185711c1ac56","name":"Skarrg, the Rage Pits","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Kampfbonus ohne Nutzen"}
+{"oracle_id":"70965b80-c8ad-4718-ae20-12a4d8228898","name":"Skemfar Elderhall","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Grün, späte Spielsteine teuer"}
+{"oracle_id":"46466819-3c8b-4f7e-82c2-93cb0118a6e6","name":"Skybridge Towers","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Weiß-Blau mit spätem Ziehen"}
+{"oracle_id":"da9e3910-9a1c-43a9-9138-ca971b2bccae","name":"Skyclave Cleric // Skyclave Basilica","h":25,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Weiß oder schwacher Körper mit Lebensgewinn"}
+{"oracle_id":"79301ae1-8c9c-4723-be21-dc27e1646f35","name":"Skyline Cascade","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt nur Blau, kurzes Festhalten eines Angreifers"}
+{"oracle_id":"117a5fae-7fc4-4e24-b646-5727ea392fa7","name":"Skyshroud Forest","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Grün-Blau mit Schmerz"}
+{"oracle_id":"e040a8e6-b90c-42d1-a1b1-771d954c61ab","name":"Slagwoods Bridge","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Rot-Grün, unzerstörbar selten wichtig"}
+{"oracle_id":"2de7367b-a5a4-43f4-8f8f-b931ea28150d","name":"Slayers' Stronghold","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Kreaturenbuff braucht Angreifer"}
+{"oracle_id":"58bfd9a1-67ce-41d0-be38-f05addd1dd9e","name":"Slippery Karst","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Grün mit Zyklus"}
+{"oracle_id":"e7286688-ffbe-4d25-ad55-27990f005368","name":"Sliver Hive","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Ohne Remasuri nur farblos"}
+{"oracle_id":"be09e83f-6486-4f42-8d2e-416cb95173f9","name":"Smoldering Crater","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt nur Rot, Umwandeln als Ausweg"}
+{"oracle_id":"46a07b53-ff58-4bd6-80dd-ded2eb0e29a3","name":"Snow-Covered Wastes","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos ohne Zusatz, keine Schneekarten nötig"}
+{"oracle_id":"749c2c8e-9588-4e83-b07f-3c37eb63338b","name":"Snowfield Sinkhole","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt, per Fetchland suchbares Weiß-Schwarz"}
+{"oracle_id":"a37544b6-0048-4213-8e40-76ba8a0b6d1b","name":"Soaring Seacliff","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Blau, Flug-Effekt kaum nutzbar"}
+{"oracle_id":"81b61770-2ed5-4a50-84d0-97790002fc5a","name":"Song-Mad Treachery // Song-Mad Ruins","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Meist nur getapptes Rotland, Hexerei braucht Kreaturenkontext"}
+{"oracle_id":"fee680c6-afe2-4321-9d8a-8f81a612a53b","name":"Sorin, Imperious Bloodlord","h":10,"d4":0,"d8":0,"role":"planeswalker","confidence":"s","reason":"Vampirpaket fehlt, Fähigkeiten weitgehend leer"}
+{"oracle_id":"753dcc18-3697-49c5-80c6-2d8dc8ee8c9a","name":"Sorin, Vampire Lord","h":30,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Sechs Mana für vier Schaden"}
+{"oracle_id":"5419eae0-3c12-4748-9cf8-d927752e527e","name":"Sorrow's Path","h":0,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Kein Mana und schadet eigenen Kreaturen"}
+{"oracle_id":"3c0f99b8-0222-4fac-932a-eb5d77826564","name":"Soulstone Sanctuary","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, spät ein wachsamer Blocker"}
+{"oracle_id":"e579edd7-4f6c-4f22-a72f-0a20d7a698a2","name":"Soured Springs","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Blau-Schwarz, Schaden belanglos"}
+{"oracle_id":"cfca44cb-8ca5-4ebb-bd5c-b621eca41944","name":"Space Beleren","h":45,"d4":-5,"d8":0,"role":"massenentfernung","confidence":"u","reason":"Günstig, räumt später einen Sektor, Kreaturendecks spalten sich"}
+{"oracle_id":"a4f31512-a91c-42e0-9929-5069386c3c71","name":"Spatial Anomaly","h":20,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Farblos, spät zu Farbland mit kleinem Schaden"}
+{"oracle_id":"49e43de3-460b-4562-aef6-da43bd56debc","name":"Spawning Bed","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, späte Spawns als Blocker teuer"}
+{"oracle_id":"f3bf22cf-0a6f-4fb6-ba82-63ce290308d6","name":"Spawning Pool","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt nur Schwarz, Skelett blockt notfalls"}
+{"oracle_id":"81036c9f-fe0a-45a7-bcd5-0d344f31055a","name":"Spikefield Hazard // Spikefield Cave","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Rot, ein Schadenspunkt als Option"}
+{"oracle_id":"690c7f8e-fea2-4920-afa7-02ff120701a1","name":"Spinerock Knoll","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Rot, Schadensbedingung für dieses Deck schwer"}
+{"oracle_id":"9eaadbbc-818b-4c21-9d4b-1bba48504d38","name":"Springjack Pasture","h":20,"d4":0,"d8":0,"role":"land","confidence":"m","reason":"Farblos, teure Ziegen nur gelegentlich als Blocker oder Mana"}
+{"oracle_id":"f3658894-3d3d-4cd4-b0ac-c53e1d08747c","name":"Stalking Stones","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, spätes Belebnen bringt wenig"}
+{"oracle_id":"6a4ee425-b3b8-487d-866c-9e2d73682466","name":"Stardew Valley","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Zusätze teuer und ohne Bezug zum Plan"}
+{"oracle_id":"de8ebef9-fa0e-42df-a1bc-5c4b86d1bdd1","name":"Starfleet Academy","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, keine Kreaturentypen zum Zählen"}
+{"oracle_id":"d16298ac-67bd-4f9d-9979-23c1b7e4b359","name":"Starlit Sanctum","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, keine Kleriker zum Opfern"}
+{"oracle_id":"8220c5fa-28dc-40d0-a38a-d8eefc2795d6","name":"Stensia Bloodhall","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, teurer Schaden fern vom Plan"}
+{"oracle_id":"26e20ae5-4059-4d63-9db5-6e12421d1aba","name":"Stingerquill Annex","h":60,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Mit Walker ungetappt Schwarz-Rot, früh oft getappt"}
+{"oracle_id":"90bccf66-58ec-445d-ac96-c6013054a1b4","name":"Stone Quarry","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Rot-Weiß ohne Zusatz"}
+{"oracle_id":"3a5b3405-a1e3-4aad-ab4e-1b8db2d1f3a8","name":"Strangled Cemetery","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Schwarz-Grün, ungetappt erst bei angeschlagenem Spieler"}
+{"oracle_id":"1a8c996d-ca93-4c17-ace5-66ecd6b99317","name":"Strength of the Harvest // Haven of the Harvest","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Fast nur als getapptes Grün-Weiß-Land, Aura läuft leer"}
+{"oracle_id":"7ffadb3f-0b88-416f-b1a1-876383c22720","name":"Study","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Blau-Weiß, teures Ermitteln"}
+{"oracle_id":"f27d52e6-aab9-4f95-ae46-33d1173bf4fe","name":"Submerged Boneyard","h":25,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Blau-Schwarz ohne Zusatz"}
+{"oracle_id":"1a28a83a-de27-4aaa-b35f-1e7075fc1e43","name":"Subspace Anomaly","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Umwandlung in Allfarbenland sehr teuer"}
+{"oracle_id":"0bbd5a04-c281-4afb-98a1-657b4eca102c","name":"Subterranean Hangar","h":15,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappter Speicher nur Schwarz, sehr langsam"}
+{"oracle_id":"6ef30340-a26d-49aa-bc86-0b8aa5252f87","name":"Suburban Sanctuary","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Grün-Weiß, teures Überwachen ist kaum relevant"}
+{"oracle_id":"bc2906cd-9e0c-4aa8-b656-fb1045d810ac","name":"Sulfur Vent","h":20,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Schwarz, einmaliger Opferschub bringt wenig"}
+{"oracle_id":"77cf536e-246e-4c18-8e04-c904fcad3f40","name":"Sulfurous Mire","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Schwarz-Rot mit Typen"}
+{"oracle_id":"d188a397-c7d9-4f16-bc21-d9e1b5ffc951","name":"Sun-Blessed Peak","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Rot-Weiß mit spätem Ziehen"}
+{"oracle_id":"508189e1-9cef-4f9c-8ff1-078c99a0f603","name":"Sunken Citadel","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt eine Farbe, Zusatzmana nur für Landfähigkeiten"}
+{"oracle_id":"e6415ffb-8b7a-41c3-bedf-0d4112b7b795","name":"Sunken Ruins","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Blau-Schwarz-Filter, braucht anderes Mana"}
+{"oracle_id":"a5e5a259-5fa7-4b01-93cb-a2b4aaf80927","name":"Sunlit Marsh","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt, per Fetchland suchbares Weiß-Schwarz"}
+{"oracle_id":"256b8c23-589e-429d-9e6e-433d55079eb4","name":"Sunscorched Desert","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, ein Schadenspunkt"}
+{"oracle_id":"8d2b2675-19df-4f40-9e8e-196ec097b91c","name":"Sunscorched Divide","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Rot-Weiß-Filter ohne eigenes Mana"}
+{"oracle_id":"b592568b-11b0-4081-90a7-30cfb9c1ba80","name":"Suppression Ray // Orderly Plaza","h":40,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Land oder spät Angreifer tappen und lähmen"}
+{"oracle_id":"965aa666-3919-4053-8584-b773bdd54f0b","name":"Surtland Frostpyre","h":30,"d4":0,"d8":0,"role":"massenentfernung","confidence":"m","reason":"Getappt Rot, spätes kleines Flächenfeuer schont Walker"}
+{"oracle_id":"a3648376-dc8b-409b-b2d1-c29e326a059c","name":"Surveillance Room","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Farbfilter mit kleinem Überwachen, kostet Extramana"}
+{"oracle_id":"152e7e91-4eda-4e72-a9fb-bd5cb2e68239","name":"Survivors' Encampment","h":20,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Farbmana braucht ungetappte Kreaturen, die selten sind"}
+{"oracle_id":"50d6cadc-07e4-479e-90f4-e3a20f769bab","name":"Susur Secundi, Void Altar","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt nur Schwarz, Kreaturenopfer fehlt"}
+{"oracle_id":"a34a70b8-02e5-4e8c-a9e7-b21c5a11dddf","name":"Svogthos, the Restless Tomb","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Friedhofskreatur passt nicht zum Plan"}
+{"oracle_id":"5578cf33-62f5-456c-a58c-f744a25df79b","name":"Svyelunite Temple","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt einfarbig, Opferschub selten wertvoll"}
+{"oracle_id":"4b508087-99da-4eb1-8b12-29162f2ec85d","name":"Swarmyard","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, keine passenden Kreaturen"}
+{"oracle_id":"fa6d05a1-3df4-4751-b1a0-8d9693faec73","name":"Tainted Wood","h":20,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Farbe nur mit Sumpf, sonst farblos"}
+{"oracle_id":"f88be051-36ae-407e-bd5a-2b029c26414e","name":"Tamiyo, the Moon Sage","h":45,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Fünf Mana, hält Bedrohungen getappt, starkes Emblem"}
+{"oracle_id":"4b1f68a2-b606-4c64-bd44-a9714808316d","name":"Tangled Islet","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Grün-Blau mit Typen"}
+{"oracle_id":"b0be3f25-edb1-4299-959c-9aad909730ca","name":"Tarnation Vista","h":25,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Getappt, eine gewählte Farbe, Zusatzmana selten nützlich"}
+{"oracle_id":"a75b02ba-b0c8-47e3-a05c-e9ba221a7578","name":"Tarrian's Journal // The Tomb of Aclazotz","h":10,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Opferpaket und Friedhofskreaturen fehlen dem Deck"}
+{"oracle_id":"ce55657d-d82f-4528-a83e-5cad7de111fd","name":"Teferi's Isle","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt und phasend, liefert selten Mana"}
+{"oracle_id":"761bb894-d3f9-4248-af76-1559c502e342","name":"Teferi, Timebender","h":45,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Sechs Mana für wenig Schutz, Teferi-Typ und Extrazug-Endfähigkeit erst spät"}
+{"oracle_id":"7240037f-ddea-425e-9824-866e2bb0dc84","name":"Teferi, Timeless Voyager","h":40,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Sechs Mana, zieht oder entfernt Kreatur, neuer Typ"}
+{"oracle_id":"6f0d94d9-64bb-4175-83bc-301e8f79f54f","name":"Temple of Triumph","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Rot-Weiß mit kleinem Hellsehen"}
+{"oracle_id":"169a26d2-7bc9-4403-9c92-98d4bd5ca4f3","name":"Temple of the Dragon Queen","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Ohne Drachen getappt, nur eine Farbe"}
+{"oracle_id":"cf0d1859-699e-47d4-bc91-7c5ff61fabe9","name":"Temporal Anomaly","h":20,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Farblos, späte Umwandlung in Farbland zu teuer"}
+{"oracle_id":"58eaaa8b-45c6-439b-bdd1-5f4e77a75a8c","name":"Terminal Moraine","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Farblos, holt später Standardland getappt"}
+{"oracle_id":"cda93cf5-da51-4117-b461-f4448aa2d16c","name":"Teyo, the Shieldmage","h":45,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Günstiger Typ, Mauern schützen Walker, hohe Loyalität"}
+{"oracle_id":"8ab7358e-a0f5-4220-8769-25177237bcdf","name":"Tezzeret, Agent of Bolas","h":10,"d4":0,"d8":0,"role":"planeswalker","confidence":"s","reason":"Artefaktpaket fehlt, Fähigkeiten leer"}
+{"oracle_id":"e5a95145-dc29-4bfc-bb14-b7a269268366","name":"Tezzeret, Cruel Machinist","h":25,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"s","reason":"Sechs Mana für eine Karte, Artefakte fehlen"}
+{"oracle_id":"3fba19a9-44c6-4771-9587-9d2c4009e996","name":"Tezzeret, Master of Metal","h":15,"d4":0,"d8":0,"role":"planeswalker","confidence":"s","reason":"Artefaktplaneswalker ohne Artefakte, sechs Mana"}
+{"oracle_id":"d097991c-41df-47de-a439-57a0693b9581","name":"Tezzeret, Master of the Bridge","h":10,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Artefaktpaket fehlt, Fähigkeiten laufen leer"}
+{"oracle_id":"5a54d6a3-b1d0-42fe-9531-604b34d197f1","name":"Thalakos Lowlands","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Blau-Weiß ungetappt, danach blockiert"}
+{"oracle_id":"c6792d9f-8b74-43c4-814f-ba4adab2fdea","name":"Thawing Glaciers","h":45,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Holt wiederholt Standardländer, aber sehr langsam"}
+{"oracle_id":"483c747a-b602-4747-95bc-72c2c17ed509","name":"The Aetherspark","h":35,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Walker ohne neuen Kreaturennutzen, braucht Träger für Loyalität"}
+{"oracle_id":"e2dd05d5-312e-47f1-873e-c0741ee6ef4a","name":"The Autonomous Furnace","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt nur Rot, spät eine Karte"}
+{"oracle_id":"86ed6073-c35c-4d29-9911-5fe191dd875f","name":"The Biblioplex","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Bedingung und wenige Spontanzauber"}
+{"oracle_id":"8110fe69-c66c-4e2c-86ee-dcc8dc9a13d1","name":"The Dross Pits","h":25,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Schwarz mit spätem Kartenziehen"}
+{"oracle_id":"8618f8e8-fd86-47e3-905d-e6624b599b9b","name":"The Fair Basilica","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt nur Weiß, später eine Karte"}
+{"oracle_id":"93e38650-ce22-4ab9-b79d-cc7b6477c075","name":"The Gold Saucer","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Schätze per Münzwurf unzuverlässig"}
+{"oracle_id":"6b78e417-44f8-4ab6-9d3c-e71704fc648e","name":"The Great Mound","h":25,"d4":0,"d8":0,"role":"land","confidence":"m","reason":"Farblos, spätes Ziehen und Tokenmana teuer"}
+{"oracle_id":"a1a9695e-073b-4a65-b3ec-2cfddc23202a","name":"The Grey Havens","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farbe braucht legendäre Kreaturen im Friedhof"}
+{"oracle_id":"b0ea4975-a944-4585-8711-60f203cffa4a","name":"The Hunter Maze","h":25,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Grün, kann gegen Karte getauscht werden"}
+{"oracle_id":"3678c06f-8a33-4a6d-bf20-5b92d5c05a95","name":"The Lonely Mountain","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Meist getappt ohne Ausrüstung, nur Rot, Zwergfähigkeit viel zu teuer"}
+{"oracle_id":"63e8d282-d038-4a8c-a0cb-f51ddf87d8ea","name":"The Monumental Facade","h":10,"d4":0,"d8":0,"role":"land","confidence":"m","reason":"Farblos, Ölmarken auf Walker nicht möglich"}
+{"oracle_id":"249fdd3e-376c-4ec2-a612-4353e0e61ee2","name":"The Seedcore","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farbmana nur für Phyrexianer"}
+{"oracle_id":"9abf9a0e-8e7d-406b-a01d-d4870b30134e","name":"The Shire","h":35,"d4":0,"d8":0,"role":"land","confidence":"m","reason":"Nur Grün, mit Tam ungetappt, Speisen kaum relevant"}
+{"oracle_id":"db9c155f-b342-41bb-9e1a-50358fb9f40e","name":"The Surgical Bay","h":25,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Blau, kann gegen Karte getauscht werden"}
+{"oracle_id":"c7ea2ce7-f684-44a2-94b2-d4aa7353f6fc","name":"The Unluckiest Planeswalker","h":5,"d4":0,"d8":0,"role":"planeswalker","confidence":"s","reason":"Aurapaket fehlt, nur etwas Mana und Loyalität"}
+{"oracle_id":"4c2196e5-6ed7-4cd2-b8e7-f01aff236569","name":"The Wanderer","h":50,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Exiliert große Angreifer, stoppt Direktschaden, aber kein Typ"}
+{"oracle_id":"37513bd8-7303-4ac6-a7a7-224184faf758","name":"Theorist's Sanctum","h":25,"d4":0,"d8":0,"role":"land","confidence":"u","reason":"Nur Blau, ohne Jace getappt, Zusatz selten"}
+{"oracle_id":"99720c65-be96-4220-8ed4-720660bf6928","name":"Thornglint Bridge","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Grün-Weiß, unzerstörbar selten wichtig"}
+{"oracle_id":"32af5f7b-a970-484a-9aff-226749551d32","name":"Thousand Moons Smithy // Barracks of the Thousand","h":10,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Fünf getappte Kreaturen oder Artefakte fehlen zum Verwandeln"}
+{"oracle_id":"57b4da3f-361a-4cbe-b77f-190ec33eefd8","name":"Thran Quarry","h":25,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Alle Farben, aber ohne Kreaturen wird es geopfert"}
+{"oracle_id":"91fceb34-0f2d-4392-be27-00dcd765637f","name":"Thriving Bluff","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Rot plus eine gewählte Farbe"}
+{"oracle_id":"a8052556-8962-4130-86a8-6fb7b6a324f7","name":"Thriving Grove","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Grün plus eine gewählte Farbe"}
+{"oracle_id":"bff416bb-d193-4c45-b2c1-7c297dbfad08","name":"Thriving Moor","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt, Schwarz plus eine gewählte Farbe"}
+{"oracle_id":"7e8198e9-0f3b-420b-ab09-74f13f4fd548","name":"Throne of Makindi","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farbmana nur für Bonuszauber, sonst farblos"}
+{"oracle_id":"9684447a-5955-4bc7-8ad0-8bb8b316873b","name":"Throne of the High City","h":25,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Farblos, Monarch zieht Karten, braucht Verteidigung"}
+{"oracle_id":"0b768f8f-2213-45b9-bced-8fb1bbb441c3","name":"Tibalt, Rakish Instigator","h":35,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Günstiger neuer Typ, hohe Loyalität, nur zwei kleine Teufel"}
+{"oracle_id":"ee9c57c6-41ef-4328-8417-e5a433eadf17","name":"Tibalt, the Fiend-Blooded","h":30,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Zweimal Rot, Zufallsabwurf, wenig Loyalität, billiger Typ"}
+{"oracle_id":"00b34fab-5a80-4a4d-b6cf-72479197677a","name":"Timber Gorge","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Rot-Grün ohne Zusatz"}
+{"oracle_id":"29c7f059-2eeb-40f9-8f50-03eba2d0d5e0","name":"Timberland Ruins","h":25,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Grün, andere Farben nur einmalig"}
+{"oracle_id":"a597d2b7-484b-4cfd-89a6-d166cb1a3420","name":"Timberline Ridge","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Ungetappt Rot-Grün, aber nur jeden zweiten Zug"}
+{"oracle_id":"af0ad159-8264-4526-9a95-eddd32c0a13f","name":"Tinder Farm","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Grün, einmalig Rot-Weiß"}
+{"oracle_id":"595f0eb5-f521-4174-9c48-b89e85ea907c","name":"Titan's Grave","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Schwarz-Grün, teures Überwachen"}
+{"oracle_id":"a91f93fd-e428-4a36-b1b3-604b47a34287","name":"Tocasia's Dig Site","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, teures Überwachen"}
+{"oracle_id":"9879a4f3-3b9c-45cf-af03-7f2ae4c689b4","name":"Tolaria","h":40,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Ungetappt nur Blau, Zusatz irrelevant"}
+{"oracle_id":"986f510c-e2ec-423e-a443-51a169939558","name":"Tomb Fortress","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Schwarz, Reanimation ohne Kreaturen"}
+{"oracle_id":"f002be6a-e459-49c4-b765-062e30107439","name":"Tomb of Urami","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Nur Schwarz mit Schmerz, Dämon opfert alle Länder"}
+{"oracle_id":"22f6391e-2634-440f-af1b-9581d1bff818","name":"Tomb of the Spirit Dragon","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, keine farblosen Kreaturen"}
+{"oracle_id":"a3ed5d7f-c554-4d46-86e5-7bb8df2693f6","name":"Tournament Grounds","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farbmana nur für Ritter und Ausrüstung"}
+{"oracle_id":"ac08fae8-208c-4602-8d39-9bfd29b53a5e","name":"Tower of the Magistrate","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Schutz vor Artefakten ohne Kreaturenplan fast nutzlos"}
+{"oracle_id":"a5478263-47c9-447f-9c7a-c77ce0752947","name":"Tranquil Expanse","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Grün-Weiß ohne Zusatz"}
+{"oracle_id":"d9dfef08-b824-4d56-a0e9-3dcefb7e4612","name":"Tranquil Garden","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Grün-Weiß ungetappt, aber danach ein Zug blockiert"}
+{"oracle_id":"d4eb65d5-99fd-4daf-b7d3-8ebf99ee9c61","name":"Tranquil Landscape","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Sucht nur Wald, Ebene oder Insel getappt"}
+{"oracle_id":"42f1ccb8-eda0-4828-ac07-82d4e950d7e1","name":"Trenchpost","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Mahlen belanglos"}
+{"oracle_id":"6d5bb714-1bf4-4f75-9ea8-bdbd18b0425b","name":"Treno, Dark City","h":25,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Blau-Schwarz ohne Zusatz"}
+{"oracle_id":"69143645-97b6-4c7c-9fa2-844fb3b99822","name":"Trenzalore Clocktower","h":40,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Nur Blau ungetappt, Zusatz ohne Time Lord tot"}
+{"oracle_id":"74a6597c-13ea-47bd-adb3-45671897b11b","name":"Tresserhorn Sinks","h":25,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Schwarz-Rot ohne Zusatz"}
+{"oracle_id":"e86a0b64-fe4a-4ea8-99e8-35860dbac765","name":"Turbulent Crater","h":60,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Bei vielen Gegnern früh ungetappt, Schwarz-Rot mit Typen"}
+{"oracle_id":"2eb4da30-2600-4a7f-8e6c-6a090faa9a8d","name":"Turbulent Moor","h":65,"d4":-5,"d8":0,"role":"fixing","confidence":"m","reason":"Bei vielen Gegnern früh ungetappt, suchbares Weiß-Schwarz"}
+{"oracle_id":"db444f9d-4dde-4308-b0f2-7acfe6de871a","name":"Turbulent Steppe","h":65,"d4":-5,"d8":0,"role":"fixing","confidence":"m","reason":"Bei vielen Gegnern früh ungetappt, per Fetchland suchbare Doppelfarbe"}
+{"oracle_id":"62934aab-b6fa-41b2-ac05-d3fa0e3c5a79","name":"Turntimber Grove","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Grün, kleiner Buff belanglos"}
+{"oracle_id":"eb002bbc-08df-4bf0-bea3-46494ad261b6","name":"Turtle Lair","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farbmana nur für Ninjas und Turtles"}
+{"oracle_id":"db659cae-2078-423e-a6ed-63898dbab87f","name":"Twisted Landscape","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Sucht nur Sumpf, Gebirge oder Wald getappt"}
+{"oracle_id":"740aa9d9-91a9-431e-8bf9-1344e5273e27","name":"Twists and Turns // Mycoid Maze","h":15,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Kaum Kreaturen zum Erkunden, Verwandlung ohne Gewinn"}
+{"oracle_id":"38c83332-2d21-450c-ae97-34109b565f59","name":"Tyrite Sanctum","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Gottzusatz teuer und wenig relevant"}
+{"oracle_id":"14c8a590-88ec-4982-ad7b-36a219ff6de7","name":"Tyvar Kell","h":10,"d4":0,"d8":0,"role":"planeswalker","confidence":"s","reason":"Elfenpaket fehlt, nur kleine Elfentoken"}
+{"oracle_id":"848c2b8f-8086-4047-8ad0-24b701dc4d0d","name":"Tyvar, Jubilant Brawler","h":20,"d4":0,"d8":0,"role":"planeswalker","confidence":"s","reason":"Kreaturenaktivierungen und kleine Reanimation laufen leer"}
+{"oracle_id":"6bc668f4-8fc7-4aaf-891b-277d8328b376","name":"Umara Wizard // Umara Skyfalls","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Blau oder überteuerter Körper"}
+{"oracle_id":"5a1dfc60-645d-4bc0-8883-e06ed9c80706","name":"Umbral Expanse","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Weiß-Schwarz mit Typen und Zyklus"}
+{"oracle_id":"d23c3613-bc5e-4fc5-939c-62a090c53a79","name":"Uncharted Haven","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt und nur eine gewählte Farbe"}
+{"oracle_id":"584b15f2-6ae9-413a-8b8d-9244dbea4878","name":"Unclaimed Territory","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farbmana nur für einen Kreaturentyp"}
+{"oracle_id":"08d80efc-9542-4ba2-824c-c8615d8d07f2","name":"Undercity Sewers","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Blau-Schwarz, suchbare Typen und kleines Überwachen"}
+{"oracle_id":"76c33d54-ce55-400e-bec5-79d33a5a20fb","name":"Undiscovered Paradise","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Alle Farben, kostet aber jedes Mal den Landdrop"}
+{"oracle_id":"6e5d4bbd-4999-4acd-8775-25e02d901035","name":"Unexplored Territory","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Sucht spät ein Standardland, anfangs nur farblos"}
+{"oracle_id":"d410027b-1c22-461e-939d-06a2c851352e","name":"Unholy Citadel","h":0,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Kein Mana, Banding ohne Nutzen"}
+{"oracle_id":"c28211c6-a5ee-40c3-bb6a-da3e7e73fd95","name":"Unholy Grotto","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, keine Zombies im Deck"}
+{"oracle_id":"98e547de-b963-4ee4-9a08-67bae010734b","name":"University Campus","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Weiß-Blau, teures Überwachen"}
+{"oracle_id":"82c5ec8e-27be-475a-9921-ad61209fd022","name":"Unknown Shores","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Farbfilter für ein Extramana, mäßige Farbhilfe"}
+{"oracle_id":"495214b5-2eab-4fe4-8879-a30a57a67163","name":"Unstable Frontier","h":15,"d4":0,"d8":0,"role":"land","confidence":"m","reason":"Farblos, Farbtrick macht nur ein anderes Land passend"}
+{"oracle_id":"362f25a6-01ff-4c53-be52-c6346a9b0065","name":"Untaidake, the Cloud Keeper","h":30,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Zwei farblose für Planeswalker, getappt, kostet Leben"}
+{"oracle_id":"b6114962-035e-4e7f-9009-4739bf83a05a","name":"Urborg","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Nur Schwarz, Zusatz praktisch irrelevant"}
+{"oracle_id":"4474ecee-0ec3-409b-90df-738d9313fe3c","name":"Urza's Cave","h":25,"d4":0,"d8":0,"role":"suche","confidence":"m","reason":"Farblos, holt später ein beliebiges Land, etwa Fixing"}
+{"oracle_id":"5a620d20-f14e-43d0-8e57-c2a197e2ec51","name":"Urza's Factory","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Tokenerzeugung viel zu teuer"}
+{"oracle_id":"33e85a8a-86df-4cdc-a9cc-8cbabe92c3c0","name":"Urza's Mine","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, ohne Urza-Paket nur ein Mana"}
+{"oracle_id":"e11966cd-2ee3-4df4-b099-abf42dcdf0db","name":"Urza's Power Plant","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Ohne Urza-Teile nur farbloses Mana"}
+{"oracle_id":"4c6a0c30-b547-4eff-8ff4-0ca25803c076","name":"Urza's Saga","h":20,"d4":0,"d8":0,"role":"suche","confidence":"m","reason":"Holt nur billige Artefakte wie Sol Ring, Land verschwindet"}
+{"oracle_id":"32fbb638-ab14-4e8b-a07a-d4c44e3496f2","name":"Urza's Tower","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Ohne Urza-Teile nur farbloses Mana"}
+{"oracle_id":"71099427-e110-488f-ab29-7867241fc7f0","name":"Urza's Workshop","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Artefakt- und Urza-Paket fehlt"}
+{"oracle_id":"df08ac72-010f-42f8-beb3-6d645c638e1e","name":"Uthros, Titanic Godcore","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt nur Blau, Artefakte und Mitarbeiter fehlen"}
+{"oracle_id":"1bc44216-4e06-4f66-89b7-5c327004604e","name":"Valakut, the Molten Pinnacle","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Rot, Bergschwelle unerreichbar"}
+{"oracle_id":"660d44a2-391a-416c-b46c-ddcc3739f527","name":"Valgavoth's Lair","h":20,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt eine Farbe, Fluchsicherheit selten nötig"}
+{"oracle_id":"5e7eca9c-a7b8-4b7b-a0a0-e8937530145a","name":"Vance's Blasting Cannons // Spitfire Bastion","h":20,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Zusätzliche Karte pro Zug, aber nur sofort spielbar"}
+{"oracle_id":"ce148a0c-6c63-49d5-a156-99efae4e367a","name":"Vastwood Fortification // Vastwood Thicket","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Grün, Marke selten sinnvoll"}
+{"oracle_id":"b0a4680f-9707-431c-b5d5-7d4424783602","name":"Vec Townships","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Grün-Weiß ungetappt, aber danach ein Zug blockiert"}
+{"oracle_id":"8dcba63c-4701-4dc9-81f5-ca8e8933a3ba","name":"Vector, Imperial Capital","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Schwarz-Rot ohne Zusatz"}
+{"oracle_id":"10b9bfb3-c478-45c6-b227-9c66b63bc79b","name":"Veldt","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Grün-Weiß ungetappt, nur jeden zweiten Zug"}
+{"oracle_id":"4001b868-ada1-43f4-92e2-27ab0e80c913","name":"Vesuva","h":25,"d4":0,"d8":0,"role":"land","confidence":"m","reason":"Getappte Kopie eines Lands, Nutzen hängt vom Tisch ab"}
+{"oracle_id":"cd2888aa-71f3-47ee-ba33-7bb95d5bc836","name":"Villainous Hideout","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farbmana nur für Schurken"}
+{"oracle_id":"88fb9e82-28b9-4275-a1e2-cb3a9bfda127","name":"Vitu-Ghazi, the City-Tree","h":25,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Farblos, wiederholt kleine Blocker für Walker"}
+{"oracle_id":"d8e2efe0-33a4-4303-9e83-ac42ea5df8cb","name":"Vivid Crag","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt, zweimal alle Farben, dann nur Rot"}
+{"oracle_id":"20b32052-f66f-4eb8-b56e-00d531907f19","name":"Vivid Marsh","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt, zweimal alle Farben, dann nur Schwarz"}
+{"oracle_id":"34fe53c2-8909-4786-b5c0-331de997ff81","name":"Vivien of the Arkbow","h":20,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Sechs Mana, Fähigkeiten brauchen eigene Kreaturen"}
+{"oracle_id":"3e83dec6-e1a0-4137-aaab-308dfd3122e1","name":"Vivien, Arkbow Ranger","h":30,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Dreimal Grün schwer, braucht eigene Kreaturen zum Beißen"}
+{"oracle_id":"5513b150-c08f-4f3e-8e41-fd7b43d00b78","name":"Vivien, Nature's Avenger","h":25,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Sechs Mana für Kreaturen-Buffs, Deck hat kaum Kreaturen"}
+{"oracle_id":"95c44f28-f7fa-4785-83b9-0d81be0db0c8","name":"Volatile Fault","h":30,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Farblos, kann störende Gegnerländer zerstören"}
+{"oracle_id":"96262c15-9130-409c-8242-71f84be719b7","name":"Volatile Fjord","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt, per Fetchland suchbares Blau-Rot"}
+{"oracle_id":"fb0c0426-f1a6-4e52-9242-627786d3119a","name":"Voldaren Estate","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farbmana nur für Vampire"}
+{"oracle_id":"7616e834-4852-40c8-9de6-d89f96119f12","name":"Vraska, Regal Gorgon","h":30,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Sieben Mana für Kreaturenzerstörung zu teuer"}
+{"oracle_id":"83045a9c-57da-411f-80aa-56178d14856b","name":"Vraska, Scheming Gorgon","h":35,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Vraska-Typ mit Entfernung, aber sechs Mana und doppelt Schwarz"}
+{"oracle_id":"cff8b4e9-c60c-42c1-ad2e-74ae9d7f3afb","name":"Vraska, Swarm's Eminence","h":40,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Vier Mana, Assassinen als Abschreckung gegen Angriffe"}
+{"oracle_id":"c7b6bc1f-9161-415e-a097-d9c8cd81d4ae","name":"Vulcan","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Weiß-Blau, Leben nebensächlich"}
+{"oracle_id":"741c51f1-cfbe-4c29-ac8f-ca6bcd2652f9","name":"Wandering Fumarole","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Blau-Rot, Kreaturenmodus selten relevant"}
+{"oracle_id":"c3b46bd6-b3ef-452d-a916-995c44f1da07","name":"Wanderwine Hub","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Ohne Meerfolk immer getappt Weiß-Blau"}
+{"oracle_id":"71c52bf5-2a5d-488e-8b15-7ef290e4b77d","name":"War Room","h":30,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Farblos, Karten ziehen kostet fünf Leben"}
+{"oracle_id":"543e6bb3-a867-43bf-a737-2f5d6d8dc631","name":"Warped Landscape","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Farblos, später getapptes Standardland für Farbe"}
+{"oracle_id":"18b0b583-d17b-4c67-bc67-c4d9aad155c7","name":"Waterfront District","h":35,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Blau-Schwarz mit spätem Kartenziehen"}
+{"oracle_id":"3debfa0d-9945-4a85-a714-7c3d3d74de4e","name":"Waterveil Cavern","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Farbiges Mana bleibt danach getappt, nur Blau-Schwarz"}
+{"oracle_id":"a4b37d16-95b3-4143-a0b2-ad9f2aba91f8","name":"Welcome to . . . // Jurassic Park","h":10,"d4":0,"d8":0,"role":"sonstiges","confidence":"s","reason":"Dinosaurierpaket fehlt, ein Token reicht nicht"}
+{"oracle_id":"2cdbfda3-98fc-4108-b551-c7049168924e","name":"White Lotus Hideout","h":20,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Farbe gegen ein Mana, sonst farblos"}
+{"oracle_id":"36fbc8ba-bb4c-4e5e-9031-78c36e376851","name":"Wild Roads","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Ohne Mount getappt, nur Grün, Piloten nutzlos"}
+{"oracle_id":"3589bcfc-42b0-414a-adce-bc690dc631c8","name":"Windbrisk Heights","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Weiß, drei Angreifer kommen kaum vor"}
+{"oracle_id":"622e2561-48b1-4aca-9abb-9a3c284dcceb","name":"Winding Canyons","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Kreaturen mit Aufblitzen unnötig"}
+{"oracle_id":"e198126a-f280-47f7-8bd0-3dc9f5ff05a0","name":"Windurst, Federation Center","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Grün-Weiß ohne Zusatz"}
+{"oracle_id":"a4a6f95e-856c-4eb5-82ba-b2406be22b23","name":"Wintermoon Mesa","h":15,"d4":0,"d8":0,"role":"stoerung","confidence":"s","reason":"Getappt farblos, einmal zwei Länder tappen"}
+{"oracle_id":"1275653f-de4e-4fe9-aad8-88555fa11680","name":"Wirewood Lodge","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, keine Elfen"}
+{"oracle_id":"05899372-9784-4bdb-9c28-504c71fed906","name":"Witch's Clinic","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Lebensverknüpfung für Tam bedeutungslos"}
+{"oracle_id":"6c8f276e-4e7b-4974-ab02-9356cc0ffb2b","name":"Witch's Cottage","h":20,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Meist getappter Sumpf, nur Schwarz, kaum Kreaturenrückholung"}
+{"oracle_id":"6cd58a88-6434-4c55-bf93-a739b5ed9bc1","name":"Witherbloom Campus","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Schwarz-Grün, teure Hellsicht"}
+{"oracle_id":"51635f96-af1d-4b33-9118-432495aaf07f","name":"Wizards' School","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Teurer Filter für Blau, Weiß, Schwarz"}
+{"oracle_id":"c2ca3e20-23ca-4d2a-88a1-5e98ff884abb","name":"Wooded Ridgeline","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Rot-Grün mit Landtypen"}
+{"oracle_id":"bf5482b6-dd3e-4fb7-bc62-29e23b417a5f","name":"Woodland Chasm","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getappt Schwarz-Grün mit Landtypen"}
+{"oracle_id":"108ae90a-50fa-4cfd-b751-d630e41425fe","name":"Wrenn and Six","h":60,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Zwei Mana neuer Typ, holt Länder, erschießt kleine Angreifer"}
+{"oracle_id":"53d6113d-acdb-4754-9641-f7991a96c7b9","name":"Yavimaya Hollow","h":10,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Regenerieren schützt keine Planeswalker"}
+{"oracle_id":"5f2b3ea8-99ee-47a4-8a1c-4b27478d524c","name":"Zanarkand, Ancient Metropolis // Lasting Fayth","h":30,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Getappt Grün, spät ein großer Blocker"}
+{"oracle_id":"04ddb495-e9b0-47bf-b892-c7ae7b87c10c","name":"Zariel, Archduke of Avernus","h":45,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Neuer Typ, erzeugt jede Runde kleine Teufel als Schutz"}
+{"oracle_id":"13aab4fc-4c89-45e6-8275-b074b00d0ee9","name":"Zhalfirin Void","h":15,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Hellsicht nur ein kleiner Bonus"}
+{"oracle_id":"3763de30-28e1-4689-a71c-07d2fea3a466","name":"Zoetic Cavern","h":5,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Farblos, Verwandlung bringt nichts"}

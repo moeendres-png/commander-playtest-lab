@@ -394,6 +394,11 @@ hinaus“ (B2) gelten für BUILD nicht mehr in dieser Form.
 
 ### E15: Charta v2 (Brownfield 2), Q1 bis Q11 (2026-11-20)
 
+> **In Q1 teilweise überholt durch E25**, nur für die Tierliste: „nur für Chulane“ sowie der Ausschluss
+> von Stufe, Rang und Sortierung für ein Modellurteil samt Wegfall der zweiten S–D-Skala. Die Tierliste
+> zeigt Modellbewertungen mit Stufen, sortierbar, für Chulane und Tam. Alles andere in Q1 bis Q11 bleibt
+> von E25 unberührt.
+
 Owner, 2026-11-20 (Session-Chat, Wortlaut festgehalten in #1612, Kommentar 7031156076): „Go Q1–Q11“,
 auf die Vorlage `docs/STUDIO_CHARTA_V2.md` §5 (Empfehlung jeweils: ja; Abweichungen hat der Owner
 nicht genannt). **Der Go gilt nur für Q1 bis Q11 (§5 der Charta).** Der Paketplan (§4 der Charta)
@@ -822,6 +827,10 @@ gekennzeichnet (Einspruch des Owners jederzeit möglich).
 
 ### E17: Streuung der Kartenbewertung H, Option B (2026-11-22, #1404, #1758)
 
+> **Teilweise überholt durch E25:** die Anzeige in der Tierliste (Nr. 1) und in Nr. 2 die Aussage, die
+> Stufen der Tierliste beruhten auf dem Nutzungsindex. Die Mindeststreuung „±8“ gilt weiter, wo
+> „Kartenverständnis“ gezeigt wird.
+
 Owner, 2026-11-22, Session-Chat; Niederschrift des Co-Leads in #1404, Kommentar 7081544721. Owner-
 Wortlaut (nur der Text in Anführungszeichen): „2a) ja zu 3: B also deine Empfehlung und stell
 einfach sicher dass das rating der karten möglichst gut ist 4: ja“. Alles Weitere ist Auslegung
@@ -931,6 +940,8 @@ Auslegung des Co-Leads (Einspruch des Owners jederzeit möglich).
    der Owner. PLAY und die Partie-Seite bleiben bei 6.
 
 ### E19: Anzeige des gepoolten H, Mittelwert beider Bewertungen (2026-11-22, #1404, #1764)
+
+> **Für die Tierliste überholt durch E25.** Gilt weiter, wo „Kartenverständnis“ gezeigt wird.
 
 Owner, 2026-11-22, Session-Chat; Niederschrift des
 Co-Leads in #1404, Kommentar 7085569723. Frage des Co-Leads (sinngemäß, Wortlaut des Co-Leads, nicht
@@ -1146,6 +1157,18 @@ Owner-Wortlaut aus dem Projekt-Thread vom 2026-12-23:
 gemeinsame Ort ist GitHub, weil andere Konten Speicher und Dateien eines Projekts nicht sehen. Claims
 stehen als `team`-Block in #1167, Geteiltes auf dem Brett #2509, dauerhaftes Wissen unter
 `docs/knowledge/`. Regel in `AGENTS.md` §11, Ablauf in `docs/STUDIO_AGENT_ONBOARDING.md` §2 und §8.
+
+### E25: Ein Maßstab für alle Kartenbewertungen, Tierliste darauf neu (2026-12-22 und 2026-12-23, #2532)
+
+Auftrag des Owners in der Fassung von #2532, **kein Wortlaut**: alle Kartenbewertungen für Chulane und
+Tam nach einem Maßstab, vollständig im Repository, die Tierliste darauf neu aufgebaut.
+
+**Folge (Lesart der ausführenden Sitzung, Einspruch jederzeit möglich):** Die Tierliste zeigt die
+Modell-Lesungen aus `data/ratings` mit Stufen S bis F, sortierbar, für beide Commander. Die Nutzungsdaten
+stehen auf einer eigenen Seite. Überholt sind damit, soweit sie Stufe, Rang und Sortierung einer
+Modellbewertung ausschließen, sie auf Chulane beschränken oder die Stufen dem Nutzungsindex zuordnen:
+E15 Q1, E17 und E19. Unverändert: Simulationen gehen in keine Bewertung ein, Preise auch nicht, und die
+Bewertungen sind weder gemessene Spielstärke noch unabhängig qualifiziert.
 
 ## 3. Was aufgehoben, geändert oder neu ist
 

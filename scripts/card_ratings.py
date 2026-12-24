@@ -1,0 +1,359 @@
+#!/usr/bin/env python3
+"""Rate cards for the tier list: make reading packets, take the readings in, check the data.
+
+    card_ratings.py open    --deck tam --cards oracle-cards.json.gz
+    card_ratings.py packets --deck tam --cards oracle-cards.json.gz --names new.txt --out /tmp/p
+    card_ratings.py collect --out /tmp/p --name 20270115-neue-karten
+    card_ratings.py check
+
+``--cards`` is the public Scryfall bulk file "oracle-cards". ``packets`` hides control cards with a
+known value among the new ones; ``collect`` refuses a packet whose controls are off by more than
+five points on average. The whole procedure: ``data/ratings/README.md``.
+"""
+
+from __future__ import annotations
+
+import argparse
+import gzip
+import json
+import random
+import re
+import statistics
+import sys
+from collections import defaultdict
+from collections.abc import Iterable, Mapping, Sequence
+from pathlib import Path
+from typing import Final, NotRequired, TypedDict
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from commander_lab.studio import ratings
+
+IDENTITY: Final = {"chulane": frozenset("WUG"), "tam": frozenset("WUBRG")}
+PACKET_SIZE: Final = 100
+JOB_PACKETS: Final = 6
+CONTROLS: Final = 12
+MAX_CONTROL_OFFSET: Final = 5
+
+
+class Face(TypedDict, total=False):
+    """The printed fields of one Scryfall card face that a reader sees."""
+
+    name: str
+    mana_cost: str
+    type_line: str
+    oracle_text: str
+    power: str
+    toughness: str
+    loyalty: str
+
+
+class Card(Face, total=False):
+    oracle_id: str
+    layout: str
+    set_type: str
+    color_identity: list[str]
+    legalities: dict[str, str]
+    card_faces: list[Face]
+
+
+class Item(TypedDict):
+    """One line of a reading job: text-identical cards, or one hidden control card."""
+
+    cards: list[str]
+    control: NotRequired[bool]
+
+
+class Answer(TypedDict):
+    h: int
+    d4: int
+    d8: int
+    role: str
+    confidence: str
+    reason: str
+
+
+class Row(Answer):
+    oracle_id: str
+    name: str
+
+
+def read_cards(path: Path) -> dict[str, Card]:
+    opener = gzip.open if path.suffix == ".gz" else open
+    with opener(path, "rt", encoding="utf-8") as handle:
+        text = handle.read()
+    rows = (
+        json.loads(text)
+        if text.lstrip().startswith("[")
+        else [json.loads(line) for line in text.splitlines() if line.strip()]
+    )
+    return {row["oracle_id"]: row for row in rows if "oracle_id" in row}
+
+
+def in_pool(deck: str, card: Card) -> bool:
+    """Legal in Commander, inside the colour identity, a real deck card, not the commander."""
+    line = card["type_line"]
+    odd = (
+        card.get("set_type") in ("memorabilia", "token")
+        or "Sticker" in line
+        or "Attraction" in line
+        or line in ("Card", "")
+        or (card["layout"] == "meld" and not card.get("mana_cost") and "Land" not in line)
+    )
+    return (
+        not odd
+        and card["legalities"]["commander"] == "legal"
+        and set(card["color_identity"]) <= IDENTITY[deck]
+        and card["name"] != ratings.DECKS[deck]
+    )
+
+
+def text_key(card: Card) -> str:
+    """Cards with the same cost, types and rules text are read once and share the value."""
+    parts = []
+    faces: Sequence[Face] = card.get("card_faces") or [card]
+    for face in faces:
+        text = face.get("oracle_text") or ""
+        for name in sorted({face["name"], face["name"].split(",")[0]}, key=len, reverse=True):
+            text = text.replace(name, "~")
+        text = re.sub(r"\s+", " ", re.sub(r"\([^)]*\)", "", text)).strip()
+        line = face.get("type_line", card["type_line"])
+        if "Land" not in line and "Planeswalker" not in line:
+            line = line.split(" — ")[0]
+        parts.append(
+            [
+                face.get("mana_cost", ""),
+                line,
+                text,
+                face.get("power"),
+                face.get("toughness"),
+                face.get("loyalty"),
+            ]
+        )
+    return json.dumps(parts)
+
+
+def card_block(card: Card) -> str:
+    """What the reader sees: name, cost, types, size and text, nothing else."""
+    faces = []
+    sides: Sequence[Face] = card.get("card_faces") or [card]
+    for face in sides:
+        head = f"{face['name']} {face.get('mana_cost', '')} | "
+        head += face.get("type_line", card["type_line"])
+        if "power" in face:
+            head += f" | {face['power']}/{face['toughness']}"
+        if "loyalty" in face:
+            head += f" | Loyalität {face['loyalty']}"
+        faces.append(head + "\n" + (face.get("oracle_text") or "(kein Text)"))
+    return "\n//\n".join(faces)
+
+
+def controls(deck: str, folder: Path) -> dict[str, int]:
+    """Hidden control cards: only those whose control value and current reading agree."""
+    path = folder / "kontrolle" / f"{deck}.jsonl"
+    rows = (json.loads(line) for line in path.read_text(encoding="utf-8").splitlines())
+    read = ratings.load(deck, folder).ratings
+    return {
+        row["oracle_id"]: row["h"]
+        for row in rows
+        if row["oracle_id"] in read and abs(read[row["oracle_id"]].h - row["h"]) <= 5
+    }
+
+
+def open_cards(deck: str, cards: Mapping[str, Card], folder: Path) -> list[str]:
+    known = ratings.load(deck, folder)
+    return sorted(
+        (o for o, c in cards.items() if in_pool(deck, c) and o not in known.ratings),
+        key=lambda o: (o in known.sorted_out, cards[o]["name"], o),
+    )
+
+
+def make_packets(
+    deck: str, cards: Mapping[str, Card], wanted: Iterable[str], out: Path, folder: Path, seed: int
+) -> int:
+    rnd = random.Random(seed)
+    groups: dict[str, list[str]] = defaultdict(list)
+    for oracle_id in sorted(set(wanted)):
+        groups[text_key(cards[oracle_id])].append(oracle_id)
+    items: list[list[str]] = [sorted(g) for g in groups.values()]
+    rnd.shuffle(items)
+    known = [o for o in sorted(controls(deck, folder)) if o in cards]
+    out.mkdir(parents=True, exist_ok=False)
+    step = JOB_PACKETS * PACKET_SIZE - CONTROLS
+    jobs = []
+    for start in range(0, len(items), step):
+        part: list[Item] = [{"cards": g} for g in items[start : start + step]]
+        fresh = {o for g in items[start : start + step] for o in g}
+        hidden = rnd.sample([o for o in known if o not in fresh], CONTROLS)
+        part += [{"cards": [o], "control": True} for o in hidden]
+        rnd.shuffle(part)
+        jobs.append(part)
+    root = folder / "leitfaden"
+    order = (root / "leseauftrag.md").read_text(encoding="utf-8")
+    for number, part in enumerate(jobs):
+        text = [order, f"Leitfaden: {root / (deck + '.md')}"]
+        for first in range(0, len(part), PACKET_SIZE):
+            name = f"{number:03d}_{first // PACKET_SIZE + 1}"
+            body = [
+                f"### K{i:03d}\n{card_block(cards[item['cards'][0]])}\n"
+                for i, item in enumerate(part[first : first + PACKET_SIZE], 1)
+            ]
+            (out / f"{name}.md").write_text("\n".join(body), encoding="utf-8")
+            text.append(f"Paket {out / (name + '.md')} ({len(body)} Karten) nach {out / name}.txt")
+        (out / f"auftrag_{number:03d}.md").write_text("\n".join(text) + "\n", encoding="utf-8")
+    names = {o: cards[o]["name"] for part in jobs for item in part for o in item["cards"]}
+    key = {"deck": deck, "jobs": jobs, "names": names}
+    (out / "schluessel.json").write_text(json.dumps(key, ensure_ascii=False), encoding="utf-8")
+    return len(jobs)
+
+
+def parse_answer(line: str, number: int) -> Answer:
+    fields = line.split("|")
+    if len(fields) != 7 or fields[0] != f"K{number:03d}":
+        raise ValueError(f"line {number} is not 'K{number:03d}|…' with 7 fields: {line[:80]!r}")
+    return {
+        "h": int(fields[1]),
+        "d4": int(fields[2]),
+        "d8": int(fields[3]),
+        "role": fields[4],
+        "confidence": fields[5],
+        "reason": fields[6].strip(),
+    }
+
+
+def collect(out: Path, folder: Path) -> tuple[str, list[Row], list[float]]:
+    """Read all answers; every card must be there and every job's controls must hold."""
+    key = json.loads((out / "schluessel.json").read_text(encoding="utf-8"))
+    deck: str = key["deck"]
+    rows: list[Row] = []
+    offsets: list[float] = []
+    known = controls(deck, folder)
+    for number, part in enumerate(key["jobs"]):
+        misses: list[int] = []
+        for first in range(0, len(part), PACKET_SIZE):
+            path = out / f"{number:03d}_{first // PACKET_SIZE + 1}.txt"
+            lines = [x for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
+            asked = part[first : first + PACKET_SIZE]
+            if len(lines) != len(asked):
+                raise ValueError(f"{path.name}: {len(lines)} lines for {len(asked)} cards")
+            for i, (line, item) in enumerate(zip(lines, asked, strict=True), 1):
+                answer = parse_answer(line, i)
+                if item.get("control"):
+                    misses.append(answer["h"] - known[item["cards"][0]])
+                    continue
+                for oracle_id in item["cards"]:
+                    row: Row = {"oracle_id": oracle_id, "name": key["names"][oracle_id], **answer}
+                    ratings.parse_rating(row)
+                    rows.append(row)
+        offset = statistics.mean(misses)
+        if abs(offset) > MAX_CONTROL_OFFSET:
+            raise ValueError(f"job {number:03d}: controls are off by {offset:+.1f}; read it again")
+        offsets.append(round(offset, 1))
+    return deck, rows, offsets
+
+
+def _halfway(first: int, second: int) -> int:
+    """Mean in steps of five; an even split goes to the second, unselected reading."""
+    total = first + second
+    if total % 10 == 0:
+        return total // 2
+    return (total - 5) // 2 if second < first else (total + 5) // 2
+
+
+def average(rows: Iterable[Row], current: Mapping[str, ratings.Rating]) -> None:
+    """Second reading: replace each value by its mean with the reading the repository has."""
+    for row in rows:
+        first = current[row["oracle_id"]]
+        if abs(first.h - row["h"]) >= 20:
+            row["confidence"] = "u"
+        row["h"] = _halfway(first.h, row["h"])
+        row["d4"] = _halfway(first.d4, row["d4"])
+        row["d8"] = _halfway(first.d8, row["d8"])
+
+
+def write_rows(path: Path, rows: Sequence[Mapping[str, object]]) -> None:
+    ordered = sorted(rows, key=lambda row: (str(row["name"]), str(row["oracle_id"])))
+    body = "".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) + "\n" for r in ordered)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(body, encoding="utf-8", newline="\n")
+
+
+def write_manifest(folder: Path, notes: Mapping[str, Mapping[str, object]] | None = None) -> None:
+    """Refresh counts and digests; ``notes`` adds what is known about new files."""
+    path = folder / ratings.MANIFEST
+    old = json.loads(path.read_text(encoding="utf-8"))["files"] if path.is_file() else {}
+    keep = {"lines", "sha256"}
+    files = {}
+    for file in sorted(folder.glob("*/*.jsonl")):
+        name = f"{file.parent.name}/{file.name}"
+        note = {k: v for k, v in old.get(name, {}).items() if k not in keep}
+        files[name] = {**ratings.file_entry(file), **note, **(notes or {}).get(name, {})}
+    text = json.dumps({"files": files}, ensure_ascii=False, indent=1) + "\n"
+    path.write_text(text, encoding="utf-8", newline="\n")
+
+
+def add_block(
+    folder: Path, deck: str, name: str, rows: Sequence[Mapping[str, object]], **note: object
+) -> Path:
+    path = folder / deck / f"{name}.jsonl"
+    if path.exists():
+        raise ValueError(f"{path.name} exists; a correction is a new block with a later name")
+    ratings.check_new_block(deck, name, folder)
+    write_rows(path, rows)
+    write_manifest(folder, {f"{deck}/{path.name}": note})
+    ratings.load(deck, folder)
+    return path
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
+    parser.add_argument("--data", type=Path, default=ratings.DATA_DIR, help=argparse.SUPPRESS)
+    sub = parser.add_subparsers(dest="command", required=True)
+    for name in ("open", "packets"):
+        cmd = sub.add_parser(name)
+        cmd.add_argument("--deck", choices=sorted(ratings.DECKS), required=True)
+        cmd.add_argument("--cards", type=Path, required=True)
+        if name == "packets":
+            cmd.add_argument("--names", type=Path, help="one card name per line; default: all open")
+            cmd.add_argument("--out", type=Path, required=True, help="new folder")
+            cmd.add_argument("--seed", type=int, default=1)
+    cmd = sub.add_parser("collect")
+    cmd.add_argument("--out", type=Path, required=True)
+    cmd.add_argument("--name", required=True, help="YYYYMMDD-short-name of the new block")
+    cmd.add_argument("--second", action="store_true", help="second reading: store the mean")
+    sub.add_parser("check")
+    args = parser.parse_args(argv)
+    if args.command == "check":
+        for deck in ratings.DECKS:
+            data = ratings.load(deck, args.data)
+            print(f"{deck}: {len(data.ratings)} read, {len(data.sorted_out)} sorted out")
+        return 0
+    if args.command == "collect":
+        deck, rows, offsets = collect(args.out, args.data)
+        if args.second:
+            average(rows, ratings.load(deck, args.data).ratings)
+        path = add_block(
+            args.data, deck, args.name, rows, control_offset=offsets, readings=1 + args.second
+        )
+        print(f"{path.name}: {len(rows)} cards, control offsets {offsets}")
+        return 0
+    cards = read_cards(args.cards)
+    waiting = open_cards(args.deck, cards, args.data)
+    if args.command == "open":
+        print("\n".join(cards[o]["name"] for o in waiting))
+        return 0
+    wanted = waiting
+    if args.names:
+        by_name = {c["name"]: o for o, c in cards.items() if in_pool(args.deck, c)}
+        names = [x.strip() for x in args.names.read_text(encoding="utf-8").splitlines()]
+        missing = [x for x in names if x and x not in by_name]
+        if missing:
+            raise SystemExit(f"not in the pool of this commander: {missing}")
+        wanted = [by_name[x] for x in names if x]
+    count = make_packets(args.deck, cards, wanted, args.out, args.data, args.seed)
+    print(f"{len(wanted)} cards in {count} reading jobs under {args.out}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

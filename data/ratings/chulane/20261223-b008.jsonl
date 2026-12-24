@@ -1,0 +1,398 @@
+{"oracle_id":"fd230ab5-874e-4827-9b5c-6d39d079cee6","name":"A Realm Reborn","h":25,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Sechs Mana Verzauberung, gibt zu spät Mana"}
+{"oracle_id":"cbf09050-39d0-463b-96db-9e22011ae0d8","name":"Aang, Swift Savior // Aang and La, Ocean's Fury","h":60,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Aufblitzen-Kreatur, die Kreaturen schützt oder Zauber stört"}
+{"oracle_id":"cab092f9-b7ff-43b9-935f-310869a4daf8","name":"Abdel Adrian, Gorion's Ward","h":25,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Nur Ergänzung durch Temporär-Exil, riskant und ohne Ertrag"}
+{"oracle_id":"b1a0e129-27f0-4a09-b00d-497e18777306","name":"Abhorrent Oculus","h":10,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Sechs Friedhofskarten fehlen, kaum spielbar"}
+{"oracle_id":"ae4fe5e0-408d-4398-84d7-a901b836df2a","name":"Admiral's Order","h":50,"d4":5,"d8":-5,"role":"konter","confidence":"m","reason":"Drei Mana Konter, Raid selten aktiv"}
+{"oracle_id":"6511f317-bd38-46d0-b800-7125a3f420da","name":"Aesi, Tyrant of Gyre Strait","h":80,"d4":0,"d8":0,"role":"landfall","confidence":"s","reason":"Zusatzland und Karten durch Landfall, Kern des Plans"}
+{"oracle_id":"8c1fda45-09f1-4b58-a487-e11c868e1357","name":"Ainok Strike Leader","h":25,"d4":-5,"d8":5,"role":"token","confidence":"m","reason":"Angriffsabhängige Goblins, Deck greift wenig an"}
+{"oracle_id":"ae61b2ef-2e60-499a-8708-e37b9bd5620e","name":"Aligned Heart","h":15,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Zweitzauber-Auslöser selten, kaum Ertrag"}
+{"oracle_id":"6591f243-f94c-4a83-bb16-1fb838d9eb14","name":"Altanak, the Thrice-Called","h":20,"d4":0,"d8":0,"role":"koerper","confidence":"m","reason":"Sieben Mana Riese, Karten nur durch Gegnerziele"}
+{"oracle_id":"a4280cea-386b-450d-a7e9-29c7aa58ce5a","name":"Amphibian Downpour","h":20,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Aura schwächt nur, Storm selten"}
+{"oracle_id":"dba16032-66c1-4ccb-9d65-d41ac550d182","name":"Amulet of Vigor","h":20,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Nur wenige getappte Eintritte, kein Kernnutzen"}
+{"oracle_id":"60c77b18-c111-4e16-ad19-2ef32582cd9e","name":"Angelic Sell-Sword","h":35,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Fünf Mana Flieger mit kleinen Söldnern"}
+{"oracle_id":"7246d45b-2185-4cdd-981b-5419b7d52bce","name":"Anointed Procession","h":35,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Wenige Tokenquellen im Deck"}
+{"oracle_id":"d18a0815-59d3-4667-b52b-9acda741215e","name":"Arboreal Grazer","h":55,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Ein-Mana Land aus Hand, bouncebar"}
+{"oracle_id":"792f8235-f23b-4858-bdd4-c7a186b7a470","name":"Arcane Proxy","h":20,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Spontanzauber im Friedhof fehlen"}
+{"oracle_id":"3c1ef404-e2c6-486d-a5a2-d5779c71d498","name":"Archdruid's Charm","h":55,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Flexibler Instant, aber GGG schwer in drei Farben"}
+{"oracle_id":"08b13e1f-27ca-40a8-b5ed-88ac933d24bf","name":"Archivist of Oghma","h":20,"d4":-5,"d8":5,"role":"kartenvorteil","confidence":"m","reason":"Gegnerische Suchen zu selten verlässlich"}
+{"oracle_id":"c5acf2a5-40f4-433d-a74d-1cb56c521464","name":"Arid Mesa","h":40,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Holt Ebene samt Zweiländern, Mountain ungenutzt"}
+{"oracle_id":"caeb39ee-f0bb-4305-9e8b-b30ba0a74c78","name":"Arixmethes, Slumbering Isle","h":45,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Doppelmana als Land, später riesiger Körper"}
+{"oracle_id":"162572f2-1757-42e9-bd97-e6bd9a762c0e","name":"Ashaya, Soul of the Wild","h":50,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Kreaturen werden Wälder, löst Landfall, Kreaturenwipe trifft Länder"}
+{"oracle_id":"0a0a051c-59ed-4286-b842-a34da7ef15d5","name":"Asinine Antics","h":35,"d4":-5,"d8":5,"role":"sonstiges","confidence":"m","reason":"Schwächt Gegnerkreaturen auf 1/1 ohne sie zu entfernen"}
+{"oracle_id":"a20e2e1a-90d8-4073-96e9-efce86f0178e","name":"Astral Dragon","h":20,"d4":0,"d8":0,"role":"abschluss","confidence":"m","reason":"Acht Mana, wenig Ziele zum Kopieren"}
+{"oracle_id":"09cc8709-fe10-472a-b05c-e89f3523018d","name":"Austere Command","h":25,"d4":-5,"d8":5,"role":"massenentfernung","confidence":"m","reason":"Flexibel, doch trifft auch eigene Kreaturen"}
+{"oracle_id":"216cb26e-8da9-478b-bfbc-8030f7adee72","name":"Avacyn, Angel of Hope","h":20,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Acht Mana mit WWW, praktisch unbezahlbar"}
+{"oracle_id":"e3431dae-969c-4896-9f9e-a80e7bec4bdf","name":"Avatar's Wrath","h":35,"d4":-5,"d8":5,"role":"massenentfernung","confidence":"m","reason":"Trifft eigenes Feld, Rückwirken erneut, aber hilft Gegnern auch"}
+{"oracle_id":"d31fd12f-b4dd-4bc3-ace4-703dabd0f607","name":"Aven Interrupter","h":55,"d4":0,"d8":0,"role":"stoerung","confidence":"m","reason":"Flash-Kreatur verzögert Zauber, löst Chulane"}
+{"oracle_id":"3cc79d36-1a24-4395-8ad1-915a65db8a60","name":"Awaken the Woods","h":40,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Länder-Token mit X, Manaschub mit Landfall"}
+{"oracle_id":"d2075f58-b0e9-4e85-b7e6-0523a27a1d5b","name":"Bala Ged Recovery // Bala Ged Sanctuary","h":50,"d4":0,"d8":0,"role":"rueckholung","confidence":"s","reason":"Land oder Rückholung, flexibel"}
+{"oracle_id":"8089c3eb-99a8-40ca-882a-c1d4e30075ee","name":"Bane's Contingency","h":50,"d4":5,"d8":-5,"role":"konter","confidence":"m","reason":"Drei Mana Konter, Kommandantenbonus selten"}
+{"oracle_id":"f28b21a6-f7ce-437a-8c5b-0423cb55cefb","name":"Banishing Light","h":50,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Drei Mana flexible Entfernung als Verzauberung"}
+{"oracle_id":"c2bd0c24-3973-48bc-a591-3779e3640c5d","name":"Battle Angels of Tyr","h":35,"d4":-5,"d8":5,"role":"koerper","confidence":"m","reason":"Fliegender Angreifer mit bedingten Belohnungen, ohne Planaufgabe"}
+{"oracle_id":"22c75ad5-237c-4dbd-bbc4-3058a3db408f","name":"Beanstalk Giant // Fertile Footsteps","h":55,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Land-Abenteuer, später Kreatur mit Chulane-Zug"}
+{"oracle_id":"5da7eea8-bb9e-47ce-a554-8a1ee058bd7a","name":"Beast Whisperer","h":75,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"s","reason":"Zweiter Chulane-Karteneffekt auf Körper"}
+{"oracle_id":"3bc46467-323f-4cbf-9d0a-f3d2ae3c3a34","name":"Bender's Waterskin","h":35,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Drei Mana Stein, nur leicht besser mit Gegnerzügen"}
+{"oracle_id":"7a33edc3-e938-463f-8568-7d7a458427c8","name":"Beverly Crusher, Ship's Doctor","h":40,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Zweite Karte je Zug kommt oft, gibt Marken"}
+{"oracle_id":"c96424e7-63c4-4f07-959f-6ad09f91279a","name":"Beyond the Quiet","h":20,"d4":-5,"d8":5,"role":"massenentfernung","confidence":"m","reason":"Exiliert auch eigene Kreaturen"}
+{"oracle_id":"7c06a368-3306-48e0-825e-a8fdc81fa343","name":"Biophagus","h":40,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Manakreatur mit Markenbonus, gleichwertigen Alternativen unterlegen"}
+{"oracle_id":"f8b9dd54-0837-47f4-ad14-7a0322d46d5f","name":"Birthing Pod","h":40,"d4":0,"d8":0,"role":"suche","confidence":"u","reason":"Opfert Kreaturen zum Hochsuchen, Deckaufbau müsste dafür passen"}
+{"oracle_id":"11e637b4-6ce0-4514-98d6-02a2d073f73b","name":"Blue Sun's Twilight","h":30,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Kontrollraub skaliert, ohne Plansynergie"}
+{"oracle_id":"8a0e35ac-6c03-4922-b3b4-e419419fe3d7","name":"Bofur, Reliable Guardian // Concerted Care","h":50,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Kreatur mit Schutzabenteuer, billig"}
+{"oracle_id":"2fcc69ff-8ab5-4e14-afe3-db892049a872","name":"Boreal Druid","h":40,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Ein-Mana-Manakreatur, nur farblos"}
+{"oracle_id":"d72b57e5-1c6e-4f02-968f-7e2dd24f0d3c","name":"Boromir, Warden of the Tower","h":40,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Feldschutz und Stopp kostenloser Zauber"}
+{"oracle_id":"f1ac4e0e-5633-46e4-9a21-d3924e481d13","name":"Borrowed Time","h":50,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Drei Mana flexible Entfernung als Verzauberung"}
+{"oracle_id":"20283c4a-f1f0-42f0-bc08-6da87474426b","name":"Breeding Pool","h":80,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Schockland mit Waldtyp, suchbar und flexibel"}
+{"oracle_id":"1a2ab12a-5778-40df-a2ec-2733a7121cb4","name":"Brenard, Ginger Sculptor","h":40,"d4":0,"d8":0,"role":"motor","confidence":"u","reason":"Tote Kreaturen kommen als Kopie zurück, ohne Opferquellen"}
+{"oracle_id":"9d581188-ce80-494e-bd38-f411e1f4efb5","name":"Bridgeworks Battle // Tanglespan Bridgeworks","h":45,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Kampf oder ungetapptes Waldland"}
+{"oracle_id":"0c7019a7-3cca-481a-9af0-abedb89c15ad","name":"Brightglass Gearhulk","h":40,"d4":0,"d8":0,"role":"suche","confidence":"m","reason":"GGWW schwer, sucht nur Ein-Mana-Karten"}
+{"oracle_id":"d3b2d8a2-d3bc-448c-9cf6-6bead6010c28","name":"Bristly Bill, Spine Sower","h":55,"d4":0,"d8":0,"role":"landfall","confidence":"m","reason":"Billiger Landfall-Ertrag an Marken, Verdopplung spät"}
+{"oracle_id":"5eb8b497-ec9a-4a89-ad29-1ec3ca82da7c","name":"Brushland","h":65,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Ungetappt Grün Weiß gegen Schaden"}
+{"oracle_id":"88cf4c1a-5863-45fc-b76d-7ad33b175b2b","name":"Burgeoning","h":55,"d4":-5,"d8":5,"role":"ramp","confidence":"m","reason":"Starke Landdrops früh, spät schwach, Kartenhand durch Chulane gefüllt"}
+{"oracle_id":"d64e96bf-6815-462c-93b4-c9c22dc43eda","name":"By Invitation Only","h":20,"d4":-5,"d8":5,"role":"massenentfernung","confidence":"m","reason":"Zwingt auch eigene Kreaturen zu Opfern, gegen den Plan"}
+{"oracle_id":"a7b6cd8b-1bed-4742-8c97-8be4edbfc8ee","name":"Captain of the Mists","h":15,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Kaum Menschen, teures Tappen ohne Nutzen"}
+{"oracle_id":"89aa65d9-2502-40b0-90b6-b25a8e9f6155","name":"Capture of Jingzhou","h":30,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Extrazug für fünf Mana blau, ohne Kombo begrenzt"}
+{"oracle_id":"2ffc6372-f63b-4f32-8dd0-2d7938aeb412","name":"Carpet of Flowers","h":25,"d4":-5,"d8":5,"role":"ramp","confidence":"u","reason":"Nur stark, wenn ein Gegner viele Inseln kontrolliert"}
+{"oracle_id":"cc65ac73-5bef-4ecb-ad8e-39199084c027","name":"Cathars' Crusade","h":40,"d4":0,"d8":0,"role":"abschluss","confidence":"m","reason":"Fünf Mana Marken bei Eintritten, stark, aber teuer"}
+{"oracle_id":"96b909ab-55f1-4cde-a675-2504de3da772","name":"Cavalier of Thorns","h":40,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"GGG schwer, großer Körper mit Landfund"}
+{"oracle_id":"14fe4531-96cd-415b-aa4a-b41fd271d902","name":"Cemetery Illuminator","h":35,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Zaubern vom Deckdach nur bei passenden Friedhofstypen"}
+{"oracle_id":"3dcc35f3-74dc-46a8-8aa9-3411189f0547","name":"Charismatic Conqueror","h":40,"d4":-5,"d8":5,"role":"token","confidence":"m","reason":"Token durch Gegnerpermanente, billiger Körper ohne eigenen Plan"}
+{"oracle_id":"6789a170-f2c5-4fc0-8a45-2b2361e67410","name":"Chord of Calling","h":55,"d4":0,"d8":0,"role":"suche","confidence":"m","reason":"Konvoke-Suche als Instant, GGG schwer"}
+{"oracle_id":"1c857fa4-e823-494d-9ea4-7eb9e719c9b6","name":"Circle of Dreams Druid","h":40,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"GGG schwer, viel Mana bei breitem Feld"}
+{"oracle_id":"f25351e3-539b-4bbc-b92d-6480acf4d722","name":"City of Brass","h":75,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Jede Farbe ungetappt gegen Schaden"}
+{"oracle_id":"f161111d-9747-47b3-bb10-3c8bded32e21","name":"City of Traitors","h":20,"d4":0,"d8":0,"role":"land","confidence":"m","reason":"Opfert sich beim nächsten Land, gegen Landplan"}
+{"oracle_id":"42bb7ea9-f6e4-4551-8d93-3b1eae84b865","name":"Clever Concealment","h":60,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Kreaturen als Konvoke, rettet Feld vor Massenentfernung"}
+{"oracle_id":"93df61b5-6abe-4603-9a6e-cba90a834173","name":"Cloud's Limit Break","h":40,"d4":-5,"d8":5,"role":"entfernung","confidence":"m","reason":"Nur getappte Kreaturen, flexibel skalierend"}
+{"oracle_id":"5cd2fd32-4da2-40eb-b003-c0b9a9ec91c1","name":"Cloudstone Curio","h":40,"d4":0,"d8":0,"role":"motor","confidence":"u","reason":"Wertvolle Rücknahmen, aber Kombo-nah und drei Mana Nichtkreatur"}
+{"oracle_id":"008cb342-79f5-4df6-a6b7-0e9e22ed693f","name":"Coalition Relic","h":40,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Drei-Mana-Stein, klar schwächer als Manakreaturen in diesem Deck"}
+{"oracle_id":"bffdfe7b-f17a-41b6-a460-80280fe497d4","name":"Collective Resistance","h":55,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Flexibler Instant gegen Artefakte, Verzauberungen und Schutzmodus"}
+{"oracle_id":"311a449d-dc74-46e6-9a47-6a597931f736","name":"Consecrated Sphinx","h":55,"d4":-10,"d8":10,"role":"kartenvorteil","confidence":"m","reason":"Sechs Mana, massive Karten durch Gegnerzüge"}
+{"oracle_id":"128f7e5a-17e0-4069-a185-c9f874c7d234","name":"Consulate Crackdown","h":35,"d4":-5,"d8":5,"role":"entfernung","confidence":"m","reason":"Fünf Mana Verzauberung, räumt nur Artefakte"}
+{"oracle_id":"ba922414-878f-4261-9bce-500c5c9e9506","name":"Contaminant Grafter","h":25,"d4":0,"d8":0,"role":"koerper","confidence":"m","reason":"Gift kaum erreichbar, nur Körper"}
+{"oracle_id":"80bc56a9-40e0-48da-ae86-190e39c8a4a3","name":"Copy Artifact","h":15,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Kaum Artefakte zum Kopieren"}
+{"oracle_id":"cddccc2a-a76e-48b3-b4dd-dfeab89e1619","name":"Cosmic Intervention","h":45,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Rettet Feld vor Massenentfernung, Flicker löst Eintritte erneut aus"}
+{"oracle_id":"33c722cf-b4bf-431f-aefd-ee96241a7fbf","name":"Crucible of Worlds","h":30,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Ohne viel Friedhofsländer kaum Ertrag, nur Fetchlands zählen"}
+{"oracle_id":"4d8505d3-c8a1-4850-95d4-5ddb8ad49770","name":"Cultivator Colossus","h":55,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Legt alle Länder, zieht viel, sieben Mana"}
+{"oracle_id":"d75b9c82-1b49-4c3e-a1b5-aeef57d6644b","name":"Cyclonic Rift","h":80,"d4":-5,"d8":5,"role":"bounce","confidence":"s","reason":"Instant Bounce, spät einseitiger Feldräumer"}
+{"oracle_id":"c0516c2c-d7c9-4763-9180-980f60205a28","name":"Dauntless Escort","h":35,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Körper mit Feldschutz gegen Zerstörung"}
+{"oracle_id":"b75ca527-4494-4957-b2e3-8c590df42e95","name":"Dauntless Scrapbot","h":30,"d4":0,"d8":0,"role":"stoerung","confidence":"m","reason":"Friedhofshass mit Landmarke, drei Mana"}
+{"oracle_id":"37c06f89-db36-4937-9404-2b07cd22e1a6","name":"Dawn's Truce","h":40,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Hexproof fürs Feld, Unzerstörbar kostet Geschenk"}
+{"oracle_id":"d4e3440d-4e34-40d7-8a42-c673225c0332","name":"Deep Gnome Terramancer","h":35,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Flash, Länder nur bei Gegnerausnahmen"}
+{"oracle_id":"561af57d-d43d-4d98-9ef6-18a0843f22ae","name":"Defend the Rider","h":55,"d4":0,"d8":0,"role":"schutz","confidence":"s","reason":"Billiger Instantschutz mit kleinem Zusatzmodus"}
+{"oracle_id":"e7e1b166-9267-426d-897d-24903327b48d","name":"Defense of the Heart","h":30,"d4":-5,"d8":5,"role":"suche","confidence":"u","reason":"Verzögert und bedingt, Gegner können reagieren"}
+{"oracle_id":"4a83c2fa-f2d2-4b86-8407-4269f127936d","name":"Depopulate","h":20,"d4":-5,"d8":5,"role":"massenentfernung","confidence":"m","reason":"Zerstört eigenes Kreaturenfeld, Kartenzug gleicht nicht aus"}
+{"oracle_id":"9703140f-36ee-4427-a390-c1dbdb9e4ee9","name":"Destined Confrontation","h":15,"d4":-5,"d8":5,"role":"massenentfernung","confidence":"m","reason":"Zwingt eigene Kreaturen zu Opfern"}
+{"oracle_id":"7dd189f8-a23f-4b43-b0ef-fb174a9664ba","name":"Destiny Spinner","h":35,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Schützt vor Konter, Landfähigkeit unnütz"}
+{"oracle_id":"0a0b376d-7824-4ba5-8bc9-bc0be12800c5","name":"Detention Sphere","h":45,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Drei Mana Exil, flexibel"}
+{"oracle_id":"4a0cc2a2-3711-473a-b2c5-b1e52b34e4fb","name":"Dion, Bahamut's Dominant // Bahamut, Warden of Light","h":35,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Vier Mana Kreatur mit Token, Ritter sonst fehlen"}
+{"oracle_id":"2699005b-a471-429f-a9d8-fbf2077ee2fd","name":"Disciple of Freyalise // Garden of Freyalise","h":55,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Land oder sechs Mana Opferkarten, flexibel"}
+{"oracle_id":"25012c1f-c069-43d7-b930-a3a5a7eb1389","name":"Dismantling Wave","h":40,"d4":-5,"d8":5,"role":"entfernung","confidence":"m","reason":"Räumt Artefakte je Gegner, drei Mana"}
+{"oracle_id":"09ef446c-a13d-49d9-a94c-cd5f5a2d440b","name":"Displacer Kitten","h":25,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Nichtkreaturenzauber selten im Deck"}
+{"oracle_id":"a4ae71c8-ea1b-4fa4-9e47-cf00ab60c5ee","name":"Don & Leo, Problem Solvers","h":40,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Fünf Mana Flicker je Endsegment, wirkt spät"}
+{"oracle_id":"d04c6375-25dd-4882-b8b3-a3b0d3081f32","name":"Doppelgang","h":45,"d4":0,"d8":0,"role":"abschluss","confidence":"u","reason":"Skalierender Kopierzauber, stark erst mit viel Mana"}
+{"oracle_id":"cf58e309-00e8-438e-813e-2e1c1002db23","name":"Dour Port-Mage","h":60,"d4":0,"d8":0,"role":"motor","confidence":"s","reason":"Billiger Bounce mit Kartenzug beim Zurücknehmen"}
+{"oracle_id":"dd8538e6-cd5f-4a88-aff5-eb5e76ce8ddb","name":"Dreamroot Cascade","h":70,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Ungetappt ab drittem Land, Grün Blau"}
+{"oracle_id":"bdbde5d0-f5e4-44da-b27c-b4ad6f374cc9","name":"Dryad of the Ilysian Grove","h":70,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Zusatzland und alle Farben, klarer Plan-Kern"}
+{"oracle_id":"50aa7aff-1f01-4224-9a83-01f74d703ec2","name":"Earthcraft","h":30,"d4":0,"d8":0,"role":"ramp","confidence":"u","reason":"Kombo-nah, braucht Standardländer und Kreaturen"}
+{"oracle_id":"cd6250ae-9079-4a62-8a70-0d94fbac21bc","name":"Earthshaker Giant","h":50,"d4":0,"d8":0,"role":"abschluss","confidence":"m","reason":"Sechs Mana Overrun auf Körper, guter Abschluss bei breitem Feld"}
+{"oracle_id":"0634091a-a74c-4cea-b6d1-7324a725554a","name":"Eerie Interlude","h":40,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Flicker rettet Feld, löst Eintritte erneut aus"}
+{"oracle_id":"4acb6612-54e8-428d-acb6-c7259a5ad6a8","name":"Eladamri's Call","h":60,"d4":0,"d8":0,"role":"suche","confidence":"s","reason":"Zwei Mana Instant Kreaturensuche, findet Schlüsselkreaturen"}
+{"oracle_id":"4eafe717-4ba4-4901-8c67-11757230eb54","name":"Elder Deep-Fiend","h":25,"d4":0,"d8":0,"role":"stoerung","confidence":"m","reason":"Acht Mana, Opfer für Tappen"}
+{"oracle_id":"c7ee1b21-d02e-49ef-95d6-d6dbf2f886ae","name":"Eldrazi Monument","h":25,"d4":0,"d8":0,"role":"abschluss","confidence":"m","reason":"Verlangt jede Runde Opfer, schadet Wertkreaturen"}
+{"oracle_id":"4d5df2d9-06bf-4bec-9be0-dabe75a858fb","name":"Elven Chorus","h":65,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Kreaturen vom Deckdach und Manaquellen, starker Chulane-Motor"}
+{"oracle_id":"94f01534-7bb3-4b1e-8f77-e84156408686","name":"Elvish Reclaimer","h":15,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Friedhof kaum gefüllt, Opfer gegen Landplan"}
+{"oracle_id":"d683024d-8fe7-4509-851b-7655fadc1de7","name":"Emerald Medallion","h":30,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Verbilligt nur grüne Zauber, zwei Mana"}
+{"oracle_id":"ea6616e4-db8d-4905-80f8-cb0162906850","name":"Emeria Angel","h":50,"d4":0,"d8":0,"role":"landfall","confidence":"s","reason":"Landfall liefert fliegende Vögel, vier Mana"}
+{"oracle_id":"b11c250c-f191-4c52-ba02-a9176f163447","name":"Emiel the Blessed","h":50,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Flickert Eintritte wiederholt, drei Mana je Aktivierung"}
+{"oracle_id":"69b52907-8aff-4f2a-a391-7d1ab2669b5c","name":"End-Raze Forerunners","h":50,"d4":0,"d8":0,"role":"abschluss","confidence":"m","reason":"Acht Mana Overrun mit Hast, gutes Finale"}
+{"oracle_id":"d65728cf-e9ce-46d8-a890-e1295b18cfbe","name":"Endless Detour","h":50,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Drei Farben, flexibel Zauber oder Permanente"}
+{"oracle_id":"77ccafd9-6d76-4658-81ab-bde0454fcc15","name":"Endless Foot Assault","h":20,"d4":-5,"d8":5,"role":"token","confidence":"m","reason":"Ninja-Angriffe ohne Plan, keine Eintrittskreaturen"}
+{"oracle_id":"c85d824b-c190-4d04-ab99-918ad0e6516c","name":"Endurance","h":45,"d4":0,"d8":0,"role":"koerper","confidence":"m","reason":"Flash-Körper, Friedhofshass selten wichtig"}
+{"oracle_id":"9d2460c3-8eeb-4f35-b6f6-748c478664c7","name":"Enduring Curiosity","h":35,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Karten nur bei Kampfschaden, Deck greift wenig an"}
+{"oracle_id":"3577c47e-76d3-4659-b922-31c4b74be3a0","name":"Enduring Vitality","h":55,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Alle Kreaturen Manaquellen, verbleibt nach Tod"}
+{"oracle_id":"95fd897e-9086-42c4-8e0d-61bb02333c5f","name":"Engineered Explosives","h":30,"d4":-5,"d8":5,"role":"massenentfernung","confidence":"m","reason":"Kostet auch eigene Kreaturen, nur gezielt nutzbar"}
+{"oracle_id":"c5229c17-b7be-4b05-b683-f2277edc4849","name":"Enlightened Tutor","h":25,"d4":0,"d8":0,"role":"suche","confidence":"m","reason":"Wenige Ziele im Kreaturendeck, Karte geht nur aufs Deck"}
+{"oracle_id":"736017e2-bc33-49e8-812d-1639443fdb51","name":"Entish Restoration","h":40,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Opfert Land, mehr Länder bei großen Kreaturen"}
+{"oracle_id":"5968ecb5-5728-429f-9324-0c108820ebe8","name":"Ephara, God of the Polis","h":45,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Vier Mana, Karten nach Kreaturenzügen"}
+{"oracle_id":"cbc052e7-817f-43b0-b8e3-96b1644d798b","name":"Equilibrium","h":65,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Jeder Kreaturenzauber bounct eigene oder fremde Kreaturen wiederholt"}
+{"oracle_id":"30b24e8e-3b0e-4d8e-90f3-f66eb7c1858c","name":"Eternal Witness","h":65,"d4":0,"d8":0,"role":"rueckholung","confidence":"s","reason":"Eintritt holt Karte zurück, mit Bounce wiederholbar"}
+{"oracle_id":"fdd94383-b573-439a-8e1c-925af887c5a6","name":"Evacuation","h":30,"d4":-5,"d8":5,"role":"bounce","confidence":"m","reason":"Fünf Mana alle Kreaturen zurück, eigene Eintritte erneuern"}
+{"oracle_id":"5c30a92b-2e88-4e66-b0a5-fa05304136e7","name":"Extract Power","h":15,"d4":-10,"d8":10,"role":"sonstiges","confidence":"u","reason":"Sechs Mana zufällige Gegnerkarten, unzuverlässig"}
+{"oracle_id":"35bba442-1aec-4d33-b502-4c580d61644b","name":"Fateful Absence","h":60,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Zwei Mana Instant zerstört Kreatur oder Planeswalker"}
+{"oracle_id":"a090be5a-b0f2-4c17-8f7d-e742f9de8f6b","name":"Fecund Greenshell","h":50,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Teurer Körper, bringt Länder bei zähen Kreaturen"}
+{"oracle_id":"aa959340-c869-4caa-92c7-572bd8d23eef","name":"Field of the Dead","h":40,"d4":0,"d8":0,"role":"land","confidence":"u","reason":"Zombies nur bei sieben verschiedenen Namen"}
+{"oracle_id":"69872a9a-fe54-4e58-940c-89395af71acd","name":"Finale of Devastation","h":60,"d4":0,"d8":0,"role":"suche","confidence":"m","reason":"Skalierende Suche, später Abschluss mit Overrun"}
+{"oracle_id":"44ba2aa5-2bf5-4267-ae82-f0daf8f5e3e8","name":"Fisher's Talent","h":55,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Zieht jede Runde eine Karte und baut Token, ausbaufähig"}
+{"oracle_id":"f73979bb-91a5-4388-b70b-0cd7a4e14291","name":"Flagstones of Trokair","h":40,"d4":0,"d8":0,"role":"land","confidence":"m","reason":"Weiße Quelle, Ebenen-Ersatz selten"}
+{"oracle_id":"1766f1f4-0924-4436-8379-94030adcccc5","name":"Flare of Cultivation","h":55,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Drei Mana Ramp, oft gratis durch Kreaturenopfer"}
+{"oracle_id":"f3c7af78-a77d-4134-82a2-a5ce84285a84","name":"Flooded Strand","h":80,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Fetchland für Ebenen und Inseln"}
+{"oracle_id":"3be6e78f-f9ec-4bf4-b70f-40ba677aaa48","name":"Fresh Meat","h":20,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Nur nach eigenem Sterben, selten"}
+{"oracle_id":"659dfdbf-5e9d-4828-a967-348cb3bcf05a","name":"Freyalise, Llanowar's Fury","h":45,"d4":0,"d8":0,"role":"planeswalker","confidence":"m","reason":"Mana-Token und Artefaktentfernung, fünf Mana"}
+{"oracle_id":"5b865275-4114-44d0-9832-ae5d3b4efba4","name":"Frog Butler","h":50,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Manakreatur mit Deathtouch, zwei Mana"}
+{"oracle_id":"4cfaa5cf-cc3d-49a7-9544-38a8bb7e9ec1","name":"Frontier Siege","h":35,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Vier Mana, spätes Mana ohne Kreatur"}
+{"oracle_id":"faf44683-339d-4fc0-8029-1e867c69de0e","name":"Galadriel, Light of Valinor","h":55,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Fünf Mana, Kreaturen lösen Mana, Marken, Karten"}
+{"oracle_id":"d8379d8f-df17-4473-938d-7ac198d17980","name":"Galecaster Colossus","h":15,"d4":0,"d8":0,"role":"bounce","confidence":"m","reason":"Zauberer fehlen"}
+{"oracle_id":"6760d7d1-098e-4131-8824-53e5427d047b","name":"Gandalf, Shadow's Foe","h":45,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Sieben Mana Landfall-Karten, sehr spät"}
+{"oracle_id":"184d4672-05a9-4182-8b3f-3561fb33ed62","name":"Garruk, Curse Breaker","h":45,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Fünf Mana Planeswalker, Länder enttappen und Karten"}
+{"oracle_id":"36b58705-c5a5-4547-8d8b-a7c35e1f69ae","name":"Gathering Place","h":55,"d4":0,"d8":0,"role":"land","confidence":"m","reason":"Weiß oder Grün mit Standardland, kein Blau"}
+{"oracle_id":"3dfb0c0a-b68f-43b9-8475-28d0192fc4ed","name":"Gemrazer","h":30,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Mutate braucht Nicht-Menschen, löst Chulane, aber keinen Eintrittstrigger"}
+{"oracle_id":"c0adbddc-b070-4c5f-afe0-0474c72a9251","name":"Gemstone Caverns","h":40,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Nur in Starthand stark, sonst farblos"}
+{"oracle_id":"80e72437-0c17-44c0-b0a7-eab075a64569","name":"Genesis Storm","h":15,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Sechs Mana für eine zufällige Permanente, viel zu unzuverlässig"}
+{"oracle_id":"a62e6cf4-1adb-4c28-b24b-91287bb23e96","name":"Geralf, the Fleshwright","h":25,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Zweitzauber je Zug selten genug, Zombies nebensächlich"}
+{"oracle_id":"c8d22139-7b25-4bb1-b0d9-d4c622401edf","name":"Germination Practicum","h":35,"d4":0,"d8":0,"role":"abschluss","confidence":"m","reason":"Fünf Mana, wiederholte Marken, ohne Kreaturenauslöser"}
+{"oracle_id":"522dd417-364b-44ab-8ca9-fb55db5f26a6","name":"Get Lost","h":65,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Zwei Mana Instant, breit gegen Kreaturen und Verzauberungen"}
+{"oracle_id":"b8f16311-be5a-4648-b024-849a61dff0bc","name":"Ghalta, Stampede Tyrant","h":40,"d4":0,"d8":0,"role":"abschluss","confidence":"m","reason":"Acht Mana, legt ganze Hand ab"}
+{"oracle_id":"5ea93956-085d-409b-bd95-dd669fa69eeb","name":"Ginger, Queen of Sweets","h":25,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Sechs Mana Monarch, spät"}
+{"oracle_id":"4ec85850-f274-4c0c-9a03-0488267caa14","name":"Giver of Runes","h":50,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Billiger Schutz für Chulane, löst Zieh-Effekt aus"}
+{"oracle_id":"5f3f68b5-8c6a-4181-bb8a-9c73967d198a","name":"Glen Elendra Archmage","h":40,"d4":0,"d8":0,"role":"konter","confidence":"m","reason":"Persistenter Konter auf Kreatur, vier Mana"}
+{"oracle_id":"5fae52ed-1b84-406e-951d-b0d329dc48a7","name":"Glimpse of Nature","h":40,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Ein Mana Karten für Folgekreaturen in einem Zug"}
+{"oracle_id":"3b03358d-f87e-4939-afc9-5ee3f044146a","name":"God-Eternal Oketra","h":45,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Fünf Mana, Kreaturenzauber geben 4/4 Token"}
+{"oracle_id":"2b62543f-a475-457a-a96b-b5d070383d3c","name":"Goldvein Hydra","h":35,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Skalierender Körper ohne Eintrittsnutzen"}
+{"oracle_id":"1f8d4d5f-e82f-45f3-823e-1bb6b536eb18","name":"Grand Arbiter Augustin IV","h":50,"d4":0,"d8":5,"role":"motor","confidence":"m","reason":"Verbilligt viele weiße und blaue Zauber, grüne Kreaturen profitieren kaum"}
+{"oracle_id":"dc600c06-8239-409e-b53d-20f813a3f5e7","name":"Grand Crescendo","h":50,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Schützt Feld, gibt Token, skaliert"}
+{"oracle_id":"1b26a54f-6c27-4940-b77e-2a66175c5eff","name":"Grasp of Fate","h":70,"d4":-10,"d8":10,"role":"entfernung","confidence":"s","reason":"Drei Mana, exiliert je Gegner eine Permanente"}
+{"oracle_id":"0221330a-3e7a-40aa-9c78-85c88a4c1a53","name":"Green Sun's Twilight","h":40,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Skalierend Kreatur und Land, ohne Chulane-Auslöser"}
+{"oracle_id":"0d96b60b-a060-48ee-bb83-93f1c4a10669","name":"Green Sun's Zenith","h":55,"d4":0,"d8":0,"role":"suche","confidence":"s","reason":"Skalierende Kreatursuche, nur grün"}
+{"oracle_id":"ea9c459a-6047-43aa-968f-a582be4000e8","name":"Growing Rites of Itlimoc // Itlimoc, Cradle of the Sun","h":55,"d4":0,"d8":0,"role":"suche","confidence":"m","reason":"Früh Kreatursuche, später großes Mana mit breitem Feld"}
+{"oracle_id":"4f9e07ae-6341-4b46-9f77-f17ab659d266","name":"Guardian Project","h":70,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"s","reason":"Jede neue Kreatur zieht zusätzlich Karte"}
+{"oracle_id":"7d95e72a-461e-4993-a190-847466a4b17c","name":"Gwenna, Eyes of Gaea","h":70,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Drei-Mana-Kreatur mit zwei Kreaturenmana, passt perfekt"}
+{"oracle_id":"393ff8c5-4da0-4290-b498-222cc0244026","name":"H.E.R.B.I.E. Scout Unit","h":40,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"s","reason":"Eintritt mit Karte und Land, aber vier Mana farblos"}
+{"oracle_id":"de3a469a-e38b-456b-994d-abec1b010e42","name":"Hakoda, Selfless Commander","h":15,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Ally-Zauber fehlen, nur Opferschutz bleibt"}
+{"oracle_id":"f1750962-a87c-49f6-b731-02ae971ac6ea","name":"Hallowed Fountain","h":80,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Schockland mit Standardtypen, suchbar"}
+{"oracle_id":"97e260c9-3e78-402b-8d97-af4b515b278b","name":"Hammers of Moradin","h":20,"d4":-5,"d8":5,"role":"koerper","confidence":"m","reason":"Angriffsabhängiges Tappen, ohne Planaufgabe"}
+{"oracle_id":"ee6a9bac-cf5b-4edd-8cb2-874d8dd0e62a","name":"Haytham Kenway","h":40,"d4":-10,"d8":10,"role":"entfernung","confidence":"m","reason":"Eintritt exiliert je Gegner, aber nur vorübergehend, Ritter fehlen"}
+{"oracle_id":"f22665cd-4710-48df-83c1-3c9081097cb5","name":"Hedge Shredder","h":30,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Vehikel braucht Angriffe, Mühlen holt Länder unzuverlässig"}
+{"oracle_id":"e7564d66-767c-4cd9-a5f0-0f2488a4a74b","name":"Heliod's Intervention","h":40,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Skalierendes Zerstören von Artefakten und Verzauberungen"}
+{"oracle_id":"461b3f2f-fcee-4160-abfa-061f8b6a784f","name":"Hengegate Pathway // Mistgate Pathway","h":75,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Ungetappt wahlweise Weiß oder Blau, nach Wahl fest"}
+{"oracle_id":"78b6dd40-c182-4037-a4d3-9fd012b2c584","name":"Herd Heirloom","h":35,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Kreaturenmana, Zusatzfähigkeit selten"}
+{"oracle_id":"3289539e-51eb-4915-bd77-3ac362136f2a","name":"Hidden Herbalists","h":30,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Mana nur bei vorherigem Abgang, etwa Bounce"}
+{"oracle_id":"28c1a4a0-f58c-4d07-a918-51ff8a74f050","name":"High Fae Trickster","h":40,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Kreaturen mit Flash, vier Mana"}
+{"oracle_id":"fb5a3403-7f0b-406c-8c4f-d693be010ca6","name":"Hinterland Harbor","h":70,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Ungetappt mit Wald oder Insel, Grün Blau"}
+{"oracle_id":"59a82f57-fe2f-4834-a4ee-4b948eef1e12","name":"Horizon of Progress","h":55,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Alle Farben gegen Leben, Zusatzmodi für Länder und Karten"}
+{"oracle_id":"cce328b9-6100-417e-9ddf-808bbe3e3bc5","name":"Hushwood Verge","h":65,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Grün immer, Weiß mit Wald oder Ebene"}
+{"oracle_id":"f4b1bbd1-f1b2-4c7d-bafd-9d2857f92a89","name":"Ice-Fang Coatl","h":60,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"s","reason":"Zwei Mana Kreatur zieht, Bounce wiederholbar"}
+{"oracle_id":"9be1d4b1-064d-4051-aafc-ca48def28e3b","name":"Impossible Man","h":25,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Teure Kopien, Flieger sonst ohne Nutzen"}
+{"oracle_id":"83409a22-10de-4d51-90a3-e0579ca8cbea","name":"Insight Engine","h":30,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Teures wiederholtes Ziehen, kein Kreaturenauslöser"}
+{"oracle_id":"c96d67fb-359c-4439-aa1b-598d9bca2880","name":"Invisible Force Field","h":50,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Zwei Mana Schutz mit Rebound gegen Wipes"}
+{"oracle_id":"4a75ef46-c5ae-4b1a-a681-d439b01f6731","name":"It's Clobberin' Time!","h":45,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Hexerei zerstört Artefakt oder kämpft, Rebound"}
+{"oracle_id":"67601646-f906-4824-9269-3cf89766d25f","name":"Jadzia Dax, Living Legacy","h":40,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Wachsende grüne Manaquelle, zwei Mana"}
+{"oracle_id":"f5daadc1-98ff-480a-82bb-fe7bfaa7b60e","name":"Jin-Gitaxias, Progress Tyrant","h":25,"d4":-5,"d8":5,"role":"stoerung","confidence":"m","reason":"Sieben Mana, Deck hat kaum Spontanzauber zum Kopieren"}
+{"oracle_id":"b1a6d794-0e48-4bbe-b3a3-d9957ed1bfbf","name":"Join the Collective","h":20,"d4":-5,"d8":5,"role":"massenentfernung","confidence":"m","reason":"Zerstört eigenes Feld, sieben Mana"}
+{"oracle_id":"a011aefe-5853-4435-b686-179e931ba897","name":"Joraga Treespeaker","h":40,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Ramp-Kreatur, Levelkosten zusätzlich"}
+{"oracle_id":"714dcaf0-442b-4849-917a-7e6af2ea0210","name":"Kes, Evolving Telepath","h":40,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Fünf Mana, wachsendes Ziehen, langsam"}
+{"oracle_id":"d7407920-7596-497a-a135-b9343909a0cb","name":"Kessig Cagebreakers","h":10,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Friedhofskreaturen fehlen"}
+{"oracle_id":"fe00278d-4385-4e3f-919c-12a794fd86f5","name":"King T'Challa // Black Panther, Hope Enduring","h":45,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Aufblitzen-Kreatur zieht bei zweiten Karten"}
+{"oracle_id":"cb1afab6-b9c8-4b9c-840b-24106523a783","name":"Kodama of the East Tree","h":40,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Sechs Mana, dann kostenlose Permanenten aus der Hand"}
+{"oracle_id":"8b21062e-97b0-4967-96df-30e8309f4fba","name":"Kogla, the Titan Ape","h":45,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Sechs Mana Kampf-Eintritt, starker Körper"}
+{"oracle_id":"1ebf2142-f171-40cd-8143-15f50084b707","name":"Koma, World-Eater","h":35,"d4":0,"d8":0,"role":"abschluss","confidence":"m","reason":"Sieben Mana, starker Körper aber kein Nutzen beim Eintritt"}
+{"oracle_id":"7b8528b0-71eb-4c9e-bed9-aa2d2e84038f","name":"Kozilek, Butcher of Truth","h":10,"d4":0,"d8":0,"role":"abschluss","confidence":"s","reason":"Zehn Mana, kaum je spielbar"}
+{"oracle_id":"3e39224c-72ce-4ecc-aa17-12c071ea1f3e","name":"Krosan Grip","h":50,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Unaufhaltsame Artefaktantwort, ohne Kreaturenauslöser"}
+{"oracle_id":"3efe6ac8-f92e-4108-913b-077e41c0a841","name":"Lae'zel's Acrobatics","h":40,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Rettet Feld und flickert Eintritte, vier Mana"}
+{"oracle_id":"6a98b586-5187-48a1-bde3-f6141f3e9cb1","name":"Lagrella, the Magpie","h":60,"d4":-5,"d8":5,"role":"entfernung","confidence":"m","reason":"Kreatur mit Eintrittsentfernung je Gegner, mit Chulane-Bounce wiederholbar"}
+{"oracle_id":"126e9140-2c05-4c00-8b01-5653456c736a","name":"Lair of the Hydra","h":50,"d4":0,"d8":0,"role":"land","confidence":"s","reason":"Einfarbiges Land mit Kreaturenmodus"}
+{"oracle_id":"d2d9ecea-7925-420e-98b9-2f87f41f387c","name":"Land Tax","h":40,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Holt Länder wenn hintenliegend, Deck rampt meist selbst"}
+{"oracle_id":"bec686dd-a9ea-4db5-bc20-8e40420b9a9b","name":"Leader, Super-Genius","h":35,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Connive für vier Mana, langsam"}
+{"oracle_id":"1e9679e8-bef1-495c-8251-0d87d971e32a","name":"Leatherhead, Iron Gator","h":35,"d4":0,"d8":0,"role":"abschluss","confidence":"m","reason":"Sieben Mana Angreifer mit Marken, sehr spät"}
+{"oracle_id":"e98c2af9-1393-487d-b8e9-f49a67bb7296","name":"Leonardo's Technique","h":20,"d4":0,"d8":0,"role":"rueckholung","confidence":"m","reason":"Kleine Friedhofsrückholung ohne Plan"}
+{"oracle_id":"51df0203-578d-47e1-a9f7-a13445f597d7","name":"Lessons from Life","h":55,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"s","reason":"Drei Karten und Land, ohne Chulane-Auslöser"}
+{"oracle_id":"565cfa73-8c6b-4296-bcb8-388de8c960ff","name":"Lieutenant Hikaru Sulu","h":25,"d4":0,"d8":0,"role":"koerper","confidence":"m","reason":"Explore beim Tappen, ohne Eintritt und Plan"}
+{"oracle_id":"d55f0074-2772-48b1-8d60-ca2da52d4c9d","name":"Lieutenant Nyota Uhura","h":10,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Kaum Spontanzauber im Ziel"}
+{"oracle_id":"88dadc31-dfac-41b3-bf2a-65fa89e3c16d","name":"Linvala, Keeper of Silence","h":40,"d4":0,"d8":0,"role":"stoerung","confidence":"m","reason":"Stoppt gegnerische Fähigkeiten, vier Mana Störung"}
+{"oracle_id":"afd8ff3e-1d57-4fc5-91dc-1a8400c98787","name":"Linvala, Shield of Sea Gate","h":20,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Volle Gruppe kaum erreichbar, Opferschutz allein zu schwach"}
+{"oracle_id":"c112852f-61d5-4b94-b864-c7d0b5333b29","name":"Loki, God of Mischief","h":30,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Zieht nur bei Zielfähigkeit, Chulane-Bounce kostet Mana"}
+{"oracle_id":"15fbb7b1-c62d-4f82-9f35-2c10299779f4","name":"Lurking Predators","h":40,"d4":-10,"d8":10,"role":"motor","confidence":"u","reason":"Sechs Mana, zufällige Kreaturen bei Gegnerzaubern"}
+{"oracle_id":"a3a8a044-283d-443e-bc40-c2f826d70c22","name":"Mana Reflection","h":30,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Sechs Mana Verdopplung, zu spät"}
+{"oracle_id":"35e2f82e-7ca3-4a92-9134-b7999eef5337","name":"Mana Sculpt","h":45,"d4":5,"d8":-5,"role":"konter","confidence":"m","reason":"Drei Mana Konter, Zauberer selten"}
+{"oracle_id":"736892cb-a34b-4bb9-b56c-e26e3db207a2","name":"Mana Vault","h":30,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Schnelles Mana, aber farblos und Schaden"}
+{"oracle_id":"cbcb6d9a-6ae5-4bcd-8013-2b657553764a","name":"Mangara, the Diplomat","h":40,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Karten durch Gegneraktionen, ohne Plansynergie"}
+{"oracle_id":"9c793037-6ba8-400a-b24d-6032141e8dae","name":"Manifold Insights","h":35,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Gegnerauswahl, ohne Chulane-Auslöser"}
+{"oracle_id":"a04696c4-4138-47e2-8da4-81d61748519f","name":"March of the World Ooze","h":20,"d4":0,"d8":0,"role":"abschluss","confidence":"m","reason":"Sechs Mana Grundwerte, Spätphase"}
+{"oracle_id":"70616a8c-9b6c-408e-8f3e-2c348ec136d8","name":"Memory Trap","h":50,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Drei Mana flexible Entfernung als Verzauberung"}
+{"oracle_id":"42f12942-9ac1-497e-a8b7-9f66a5afd0ae","name":"Michelangelo's Technique","h":45,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Legt zwei Kreaturen direkt, kein Zauber für Chulane"}
+{"oracle_id":"529178e8-425e-4d59-948c-ca7d0663f6ff","name":"Mikey & Don, Party Planners","h":45,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Länder vom Deckdach, Mutanten-Zauber fehlen"}
+{"oracle_id":"7f89c0ee-b914-406c-8a3f-98424a52ae14","name":"Mirri's Guile","h":25,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Nur Kartenfilter ohne Vorteil, Chulane zieht ohnehin"}
+{"oracle_id":"17e905ca-c0bd-473d-95a7-e180ba5fea43","name":"Mirror Entity","h":45,"d4":0,"d8":0,"role":"abschluss","confidence":"m","reason":"Aktivierbarer Overrun-Finisher bei viel Mana"}
+{"oracle_id":"339f5334-b65a-445a-a016-20e997e0b4bb","name":"Mistrise Village","h":55,"d4":0,"d8":0,"role":"land","confidence":"m","reason":"Blaue Quelle, Konterschutz für wichtige Zauber"}
+{"oracle_id":"34994475-b914-44f6-8ca1-c2747b6d5956","name":"Mole Man, Moloid Master","h":45,"d4":0,"d8":0,"role":"landfall","confidence":"m","reason":"Länder aus Friedhof und Token, mittelmäßig"}
+{"oracle_id":"9a39ca64-e1a9-42ef-8efd-6aa3edde3d93","name":"Molt Tender","h":30,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Manakreatur, die Friedhof braucht"}
+{"oracle_id":"6be0bf15-fdcb-4425-9bd8-3c39039cab7d","name":"Mordenkainen","h":30,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Sechs Mana Planeswalker, ohne Kreaturenauslöser"}
+{"oracle_id":"60433b48-d27f-413c-905c-43839b1943f1","name":"Mother of Runes","h":55,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Ein-Mana-Schutz, für Chulane nützlich"}
+{"oracle_id":"f3c5978a-70fa-431f-933b-b954bd0db0ea","name":"Mox Diamond","h":35,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Mana gegen Landkarte, kostet Landfall-Drop"}
+{"oracle_id":"24d0f5e7-0d9e-4b76-900e-a7274e80312d","name":"Mulldrifter","h":65,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"s","reason":"Eintritt zwei Karten, Evoke billig, bouncebar"}
+{"oracle_id":"17770eeb-ecbf-4510-af2d-acececfbe146","name":"Multiversal Passage","h":60,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Wählbarer Grundtyp, ungetappt für Leben"}
+{"oracle_id":"503094aa-6f8f-42c1-ad5a-9305934e5f0c","name":"Myrel, Shield of Argive","h":40,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Schützt eigene Züge, Soldaten-Token unbedeutend"}
+{"oracle_id":"161b6d06-e6a7-488e-9f9c-d266c1402a3a","name":"Mystic Snake","h":55,"d4":5,"d8":-5,"role":"konter","confidence":"m","reason":"Konter als Kreatur löst Chulane, teure Farben"}
+{"oracle_id":"fb81f95c-70f8-4eb7-8d15-15d0ae23ec03","name":"Mystical Tutor","h":10,"d4":0,"d8":0,"role":"suche","confidence":"m","reason":"Kaum Spontanzauber oder Hexereien zum Suchen"}
+{"oracle_id":"0259f063-3e3f-4e07-9066-f748d4819829","name":"Nature's Rhythm","h":55,"d4":0,"d8":0,"role":"suche","confidence":"m","reason":"Skalierende Kreatursuche direkt ins Feld, Harmonize später"}
+{"oracle_id":"07142ee9-dc2c-4b33-ad20-2f5285225e86","name":"Nexus of Becoming","h":40,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Sechs Mana Karten und Kopien, langsam"}
+{"oracle_id":"9c8845d6-fa65-4731-b348-dc724fc2d285","name":"Nissa, Ascended Animist","h":40,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Sieben Mana Planeswalker, starke Token, aber sehr spät"}
+{"oracle_id":"c1fc5923-c3cd-448a-98d1-c154661c2812","name":"Nissa, Resurgent Animist","h":60,"d4":0,"d8":0,"role":"landfall","confidence":"m","reason":"Landfall-Mana, Karten beim zweiten Land"}
+{"oracle_id":"468f9b8e-4423-4131-8611-d34b0aa3d96f","name":"Nissa, Worldwaker","h":40,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Untappt Wälder, teuer und wenig Verteidigung"}
+{"oracle_id":"98aa9424-5912-4bd6-9300-b3972a31d8af","name":"Noble Hierarch","h":75,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Ein-Mana-Manakreatur mit allen drei Farben"}
+{"oracle_id":"ef8d9c3a-5860-45bf-8205-14e2df9a6fc8","name":"Nulldrifter","h":40,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Evoke zwei Karten, Vollkosten selten"}
+{"oracle_id":"8b610f8f-c8dd-4eeb-bc6e-3bc706d5f63e","name":"Nyxbloom Ancient","h":25,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Sieben Mana Verdreifachung, viel zu spät"}
+{"oracle_id":"3a49b518-61c8-4dea-8008-c5edf8384581","name":"Ob Nixilis, the Ascended","h":40,"d4":-5,"d8":5,"role":"massenentfernung","confidence":"m","reason":"Sieben Mana, trifft nur getappte Gegnerkreaturen, dann Engeltoken"}
+{"oracle_id":"0c729806-3a23-491e-847f-23a394d27291","name":"Observed Stasis","h":25,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Aura ohne Chulane, nur eine Kreatur gestoppt"}
+{"oracle_id":"0370afa0-07d3-4787-8a5b-10272cb3a486","name":"Oketra's Monument","h":45,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Weiße Kreaturen günstiger und Token, drei Mana"}
+{"oracle_id":"8b067e44-2001-4b49-aa4a-2c86f8929751","name":"Omenpath Journey","h":40,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Zufällige Länder je Runde, löst Landfall, aber langsam"}
+{"oracle_id":"e07297c7-83bc-4162-bbb1-362bc737efe0","name":"Open the Way","h":45,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Spät viele Länder, begrenzt durch Spielerzahl"}
+{"oracle_id":"e29bfd62-286f-4982-813f-7086573c333b","name":"Ossification","h":55,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Zwei Mana Exil als Verzauberung, braucht Standardland"}
+{"oracle_id":"e9b6a394-691c-425a-9307-76d8edc7375e","name":"Otawara, Soaring City","h":65,"d4":0,"d8":0,"role":"land","confidence":"m","reason":"Blaues Land mit Bounce-Modus als Antwort"}
+{"oracle_id":"50d6fd91-23d3-4d32-804f-6233e4386904","name":"Ouroboroid","h":40,"d4":0,"d8":0,"role":"abschluss","confidence":"m","reason":"Wachsende Marken, stark bei breitem Feld, vier Mana"}
+{"oracle_id":"9545f126-062f-4410-a362-e16255a128d6","name":"Outland Liberator // Frenzied Trapbreaker","h":45,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Billige Kreatur als Artefakt-Antwort, flexibel"}
+{"oracle_id":"709d2f10-1585-48c3-9058-ddd5f62f0452","name":"Overgrown Farmland","h":70,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Ungetappt nach Frühphase, Grün und Weiß"}
+{"oracle_id":"5146b291-1170-481f-a4b9-709dd5c4b09c","name":"Overgrown Zealot","h":35,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Zwei Mana Manakreatur, Zusatz fürs Aufdecken nutzlos"}
+{"oracle_id":"4669e8c7-fc37-4b97-9cb7-8d29b43d9176","name":"Overlord of the Hauntwoods","h":60,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Frühes Fixing-Land, später Körper mit erneutem Land"}
+{"oracle_id":"7e64b1dc-a238-4bff-98ff-2bea44340568","name":"Overlord of the Mistmoors","h":55,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Frühe fliegende Token, aber ohne Chulane-Auslöser bei Impending"}
+{"oracle_id":"76678885-3674-443d-b9a2-2a460cf6aac0","name":"Panharmonicon","h":60,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Verdoppelt alle Eintrittstrigger, vier Mana Artefakt"}
+{"oracle_id":"95aae5ba-7634-4cad-a0be-496c3398fa3c","name":"Permission Denied","h":45,"d4":5,"d8":-5,"role":"konter","confidence":"m","reason":"Nur Nichtkreaturen, stoppt Zug danach"}
+{"oracle_id":"340bbe8b-e987-4c3e-ab4e-9dee63e57d4f","name":"Phyrexian Metamorph","h":50,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Kopiert beste Kreatur oder Artefakt, mit Bounce"}
+{"oracle_id":"b368121b-9984-4a01-8d35-d1e4a8a87539","name":"Planar Genesis","h":50,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Billiger Instant für Land oder Karte, ohne Chulane-Auslöser"}
+{"oracle_id":"05849bd6-8f38-4031-be2b-e2aa03beb8cc","name":"Pongify","h":55,"d4":5,"d8":-5,"role":"entfernung","confidence":"m","reason":"Ein Mana Kreaturentod, hinterlässt aber Affen"}
+{"oracle_id":"301d1d8e-d3fc-4010-8b29-4724fa0b31cd","name":"Portal to Phyrexia","h":25,"d4":-5,"d8":5,"role":"entfernung","confidence":"m","reason":"Neun Mana, unbezahlbar"}
+{"oracle_id":"3cbdf37b-7fe3-4791-b33c-8591158b0ce5","name":"Primal Growth","h":35,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Gekickt opfert eigene Kreatur, sonst nur schwaches Rampant Growth"}
+{"oracle_id":"65fb0e20-61f8-4c61-bc08-7f6f718ee9ee","name":"Primo, the Unbounded","h":35,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Skalierende Kreatur, Token nur durch Null-Basis"}
+{"oracle_id":"b1412eda-e3a4-41b2-932e-795a0ba0f7f8","name":"PuPu UFO","h":40,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Legt Länder aus der Hand beim Tappen, nach Zugverzögerung"}
+{"oracle_id":"10821e37-8a83-4d8e-a12f-249a10933a22","name":"Qasali Pridemage","h":50,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Kleine Kreatur, flexible Artefaktantwort"}
+{"oracle_id":"3ecaefc8-ead2-47a3-a7ea-b030faab65a7","name":"Quirion Ranger","h":55,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Entkräftet Manakreatur, Wald zurück für erneuten Landfall"}
+{"oracle_id":"9d612686-2d7f-49a3-b9c4-1e99a30134f6","name":"Rally the Ancestors","h":10,"d4":0,"d8":0,"role":"rueckholung","confidence":"m","reason":"Friedhofsrückkehr nur temporär, ohne Plan"}
+{"oracle_id":"b5f5d6e3-e72e-40a5-a5c7-410617b6f933","name":"Rampant Rejuvenator","h":35,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Länder erst nach Tod"}
+{"oracle_id":"01a79429-7d57-4a51-9815-a20905ed4707","name":"Rashmi, Eternities Crafter","h":45,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Vier Mana, erster Zauber je Zug belohnt"}
+{"oracle_id":"4696decb-7bff-4c6b-8a7b-9ec324faefde","name":"Ravenous Slime","h":25,"d4":-5,"d8":5,"role":"koerper","confidence":"m","reason":"Friedhofsschutz und Wachstum, Körper ohne Planaufgabe"}
+{"oracle_id":"d521a329-a53a-4962-810a-2abed80df260","name":"Recruiter of the Guard","h":70,"d4":0,"d8":0,"role":"suche","confidence":"s","reason":"Eintritt sucht kleine Schlüsselkreaturen, bouncebar"}
+{"oracle_id":"c6815bbb-24a5-4c9f-bf30-6190bc766d05","name":"Recurring Insight","h":35,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Sechs Mana Hexerei, Ziehen abhängig vom Gegner"}
+{"oracle_id":"90c62b27-027a-44a3-8d21-3c62701b18a8","name":"Redemption Choir","h":40,"d4":0,"d8":0,"role":"rueckholung","confidence":"m","reason":"Rückholung braucht verschiedene Stärken"}
+{"oracle_id":"51f55021-04e0-49bf-8f1f-de2a578c95fc","name":"Reed Richards, Smartest Man","h":30,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Sechs Mana, zieht extra erst mit zusätzlichen Zugzuwächsen"}
+{"oracle_id":"cf3165bf-1d59-4e63-8650-bbda119e6335","name":"Restore","h":15,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Wenige Länder im Friedhof"}
+{"oracle_id":"ad5ff61f-79d6-4dd9-b4fe-17f7a0055c44","name":"Reunion of the House","h":15,"d4":0,"d8":0,"role":"rueckholung","confidence":"m","reason":"Sieben Mana Friedhofsrückholung ohne Friedhofsplan"}
+{"oracle_id":"1be13ede-98f8-497e-800c-03e5802932b3","name":"Reveillark","h":25,"d4":0,"d8":0,"role":"rueckholung","confidence":"m","reason":"Friedhofsrückholung kleiner Kreaturen braucht Aufbau"}
+{"oracle_id":"53236dd7-845a-444c-96d5-f41ed7325d8f","name":"Rhystic Study","h":80,"d4":-5,"d8":5,"role":"kartenvorteil","confidence":"s","reason":"Dauerhafte Karten durch Gegnerzauber, billig"}
+{"oracle_id":"761021ce-4559-464e-aa03-85c2fe78e267","name":"Rishkar, Peema Renegade","h":55,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Kreatur mit Eintritt, macht zwei Körper zu Manaquellen"}
+{"oracle_id":"ef5c93ae-91e0-4edb-b8a3-1171a3694bb8","name":"River Kelpie","h":20,"d4":0,"d8":0,"role":"koerper","confidence":"m","reason":"Friedhofspaket fehlt, nur zäher Fünfmana-Körper"}
+{"oracle_id":"d32345c1-ed20-4bfc-a5fa-6ac7b99542ec","name":"Rod of Absorption","h":15,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Kaum Spontanzauber im Deck"}
+{"oracle_id":"7e0d2965-bbcd-4214-b1b6-c0d2601ce078","name":"Roil Elemental","h":25,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Sechs Mana UUU, Stehlen erst bei Landfall"}
+{"oracle_id":"ef919269-043f-45ab-a5da-403cdaa4da23","name":"Rok-Tahk, Budding Scientist","h":40,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Sechs Mana für Mana-Überfluss, zu spät für Beschleunigung"}
+{"oracle_id":"d6f36172-d3ef-49e9-a55f-ce2983bb2439","name":"Royal Talon Fighter Jet","h":35,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Vehikel mit Token, teuer und Crew nötig"}
+{"oracle_id":"8ecdaf4b-4442-42da-9714-4257a83faf50","name":"Sakashima of a Thousand Faces","h":40,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Kopie einer Eintrittskreatur, vier Mana"}
+{"oracle_id":"a7243d25-22a2-4df5-adaf-1f40f5330ec1","name":"Sakashima the Impostor","h":40,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Kopiert beste Kreatur, selbst rücknehmbar"}
+{"oracle_id":"2c3c3bec-00f0-4de2-b929-73f1c9276ec4","name":"Sakashima's Will","h":25,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Kommandantenmodi, Stehlen mittelmäßig"}
+{"oracle_id":"703243f0-8cb3-420f-958f-5fd4bde30293","name":"Savannah","h":80,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Ungetapptes Zweiland mit Waldtyp, suchbar für Fetches"}
+{"oracle_id":"cb027150-848c-4a66-88ad-e20222304dd8","name":"Scalding Tarn","h":20,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Holt nur Inseln, Mountain fehlt, Waldtyp nicht"}
+{"oracle_id":"2fd025ef-14f5-4621-831d-dd12b7c604dd","name":"Scale Up","h":20,"d4":0,"d8":0,"role":"abschluss","confidence":"m","reason":"Kampftrick, nur selten Abschluss"}
+{"oracle_id":"aee0388f-544e-4c28-a34f-29cc0a97d424","name":"Sculpted Sunburst","h":35,"d4":-5,"d8":5,"role":"massenentfernung","confidence":"m","reason":"Lässt nur wenige, eigene Kreaturen fallen weg"}
+{"oracle_id":"dfd5939e-a71a-4e16-9b93-752162be4ccd","name":"Seam Rip","h":45,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Ein Mana Exil für kleine Permanente"}
+{"oracle_id":"3ea060d8-449c-4a5e-8883-b45bd7707b5b","name":"Season of Gathering","h":30,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Sechs Mana Hexerei, ohne Eintritt"}
+{"oracle_id":"8e013e51-1684-4f58-8fe1-3588b6fbb5b5","name":"Season of the Burrow","h":35,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Fünf Mana flexibel, aber teuer und ohne Eintritt"}
+{"oracle_id":"463865bc-087e-477b-9e86-84e77f1ad931","name":"Seedborn Muse","h":50,"d4":-5,"d8":5,"role":"motor","confidence":"m","reason":"Enttappt alles in Gegnerzügen, Bounce mehrfach"}
+{"oracle_id":"71d785a9-ddc8-472e-a778-a551b444a4bd","name":"Selfless Spirit","h":45,"d4":0,"d8":0,"role":"schutz","confidence":"s","reason":"Billiger Flieger mit Wipe-Schutz"}
+{"oracle_id":"ca405696-8c30-4c01-bf90-11cdf8837942","name":"Shaman of Forgotten Ways","h":40,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Kreaturenmana, Endfähigkeit fast nie erreichbar"}
+{"oracle_id":"2afbaa9a-c171-4a8b-90f3-5250d8498356","name":"Shardless Agent","h":55,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Cascade bringt Gratiszauber, löst Chulane bei Kreatur"}
+{"oracle_id":"5fe07a76-f261-4f16-8a15-571bed707261","name":"Sigarda, Font of Blessings","h":55,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Hexproof fürs Feld, Menschen vom Deckdach selten"}
+{"oracle_id":"50477dc8-9a2a-41eb-984d-c9e1e78e08a2","name":"Silk, Web Weaver","h":55,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Kreaturenzauber erzeugen Bürger, Web-slinging mit Bounce"}
+{"oracle_id":"b1a0ae56-77aa-43ad-9aa8-dc1ab779e9d9","name":"Silverback Elder","h":50,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Jede Kreatur wählt Nutzen, GGG schwer"}
+{"oracle_id":"59c7496b-19a2-478b-b28f-6f153c2458ae","name":"Siren Stormtamer","h":50,"d4":5,"d8":-5,"role":"schutz","confidence":"m","reason":"Billiger Flieger, schützt per Konter"}
+{"oracle_id":"d90af00a-d322-4265-9954-7b1e80702e18","name":"Skyclave Apparition","h":70,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Eintrittsentfernung als Kreatur, mit Bounce wiederholbar"}
+{"oracle_id":"dcb9c2a7-ae54-4ddc-a567-640bf4bf4366","name":"Solitude","h":65,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Kreaturenexil als Eintritt, Flash, bouncebar"}
+{"oracle_id":"7c3944fa-7c86-4979-85a9-86196aa94594","name":"Song of the Dryads","h":45,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Verwandelt jede Bedrohung in Land, drei Mana"}
+{"oracle_id":"5881aac2-4f31-45cb-bdb5-64a29ec23316","name":"Sower of Temptation","h":45,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Stehlen per Eintritt, mit Bounce neues Ziel"}
+{"oracle_id":"5c63a244-75d7-4372-baf4-7a3526f240c8","name":"Spaceshift","h":40,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Flicker als Schutz und erneuter Eintritt"}
+{"oracle_id":"8dcb35e5-ae44-455f-86e3-4a77d496ff34","name":"Spark Double","h":50,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Kopiert Eintrittskreatur oder Chulane, vier Mana"}
+{"oracle_id":"e0aa6ce0-ca31-433b-ac6c-32b8675cdb71","name":"Spellskite","h":20,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Umlenken teils, kaum Nutzen ohne Plan"}
+{"oracle_id":"ebf8d006-2997-431b-b4cb-9692741b45ca","name":"Spider-UK","h":40,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Web-slinging nimmt Kreaturen zurück, Zusatzkarte bei zwei Eintritten"}
+{"oracle_id":"852bd598-6e48-43c8-9211-740ae9e0c42e","name":"Spoils of Victory","h":45,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Holt auch Zweiländer, aber reine Hexerei ohne Chulane-Zug"}
+{"oracle_id":"ed58a617-cf86-4c2e-8044-1af37b1a1465","name":"Sporocyst","h":50,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Skalierende Länder mit Kreatur, löst Chulane"}
+{"oracle_id":"dba55309-cb21-42db-8968-8da07227a1be","name":"Stable Wormhole","h":30,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Nur beim Angreifen neue Länder, getappt und angriffsabhängig"}
+{"oracle_id":"4add809e-9caa-45ae-bb0d-4760a360b8e2","name":"Starfield Vocalist","h":55,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Verdoppelt Eintritts- und Landfall-Trigger, Warp erlaubt billigen frühen Einsatz"}
+{"oracle_id":"9b627fa4-af4c-482b-b1cf-2ad15938602c","name":"Starship Enterprise","h":30,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Station braucht viel, fünf Mana langsam"}
+{"oracle_id":"d04e0975-f401-41b8-a9db-9bcf9cbbce66","name":"Starting Town","h":55,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Früh alle Farben, später getappt"}
+{"oracle_id":"2251e34e-4ce8-4452-9dc6-d8cce8583996","name":"Stock Up","h":40,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Drei Mana zwei Karten ohne Auslöser"}
+{"oracle_id":"4ad9c550-5605-4ffe-8e27-e9f2d9ada000","name":"Stormplain Detainment","h":50,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Drei Mana flexible Entfernung als Verzauberung"}
+{"oracle_id":"10389ff7-2ea4-4413-90cc-0e3ca268c64d","name":"Striding Shotcaller // Run the Play","h":35,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Kampfschaden nötig, dann Marken und Karte"}
+{"oracle_id":"e6973668-4ea7-4920-82a5-73abfc1c9fd5","name":"Subcommander T'Pol","h":40,"d4":0,"d8":0,"role":"stoerung","confidence":"m","reason":"Flash-Eintritt kontert Fähigkeit oder tappt, bouncebar"}
+{"oracle_id":"56148ae7-a9df-4771-8d53-d9ffb815c884","name":"Sublime Epiphany","h":45,"d4":0,"d8":0,"role":"konter","confidence":"m","reason":"Sechs Mana flexibel, zu teuer"}
+{"oracle_id":"fe9f6825-597b-4d80-ab7c-f4ee4e824b6f","name":"Summon: Bahamut","h":30,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Neun Mana, als Abschluss viel zu teuer"}
+{"oracle_id":"3509171e-8d7d-4e9e-97a1-58e6c7d225ed","name":"Summon: Fenrir","h":45,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Holt Land und Karte, löst bei Zaubern Chulane aus"}
+{"oracle_id":"66ce0c60-f406-4ece-915f-675da4e8b16d","name":"Summon: Titan","h":40,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Saga holt Länder zurück, im Deck kaum gefüllter Friedhof"}
+{"oracle_id":"67d29e56-9ca8-46bc-9ee0-20184e867ce4","name":"Summon: Valefor","h":35,"d4":-5,"d8":5,"role":"bounce","confidence":"m","reason":"Fünf Mana Sammelbounce der Gegner, danach Tappen"}
+{"oracle_id":"402ec768-76fb-474e-ae74-babc90d833c4","name":"Sunpetal Grove","h":70,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Meist ungetappt, Grün oder Weiß"}
+{"oracle_id":"0230de18-8d15-4cfa-9d42-7ccddd9f9570","name":"Supreme Verdict","h":20,"d4":-5,"d8":5,"role":"massenentfernung","confidence":"s","reason":"Vernichtet eigenes Kreaturenfeld"}
+{"oracle_id":"9633730d-c41f-4597-b806-55ce2dd848e9","name":"Surveyor's Scope","h":25,"d4":-5,"d8":5,"role":"ramp","confidence":"m","reason":"Nur wenn Gegner mehr Länder haben"}
+{"oracle_id":"d0901053-6de0-46d0-9ee3-8d40510236c1","name":"Sword of Feast and Famine","h":25,"d4":0,"d8":0,"role":"abschluss","confidence":"m","reason":"Schwert verlangt Angriffe, Deck greift wenig an"}
+{"oracle_id":"913e6182-706a-4872-8c8a-e146b0ae0738","name":"Sword of Hearth and Home","h":20,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Ausrüstung braucht Kampfschaden, wenig Angriff"}
+{"oracle_id":"92eed395-62ca-4293-882b-8565c40daab5","name":"Sylvan Library","h":45,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Auswahl und Extrakarten gegen Leben, billig"}
+{"oracle_id":"bddf8f4a-3149-4dd6-a9e5-7747e7e45a1c","name":"Sylvan Safekeeper","h":40,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Billiger Schutz, opfert aber Länder gegen Landfallplan"}
+{"oracle_id":"2f32de5c-4d85-42bc-b1bf-f762a46e5efc","name":"Syndicate Liquidators","h":20,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Fünf Mana nur für Marken, kaum Ertrag"}
+{"oracle_id":"8c45bf9d-a017-43bf-9e32-67810a8a217b","name":"Talon Gates of Madara","h":40,"d4":0,"d8":0,"role":"land","confidence":"m","reason":"Phasing-Schutz beim Eintritt, farblos mit Filterkosten"}
+{"oracle_id":"bb2b324c-970a-4920-884e-c92ba49669f0","name":"Tamiyo's Safekeeping","h":65,"d4":0,"d8":0,"role":"schutz","confidence":"s","reason":"Ein-Mana-Schutz für Chulane oder Schlüsselpermanente"}
+{"oracle_id":"75d56a0a-2f64-4e80-b83e-85942d3e6dd7","name":"Tamiyo, Collector of Tales","h":40,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Vier Mana Planeswalker ohne verlässliche Karten"}
+{"oracle_id":"021b4745-4a15-462c-a6b0-2dee1dc9d196","name":"Tamiyo, Compleated Sage","h":40,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Teurer Planeswalker, Friedhof wenig genutzt"}
+{"oracle_id":"6b6ac99a-7548-4cad-9fe5-ea611618ab9e","name":"Temporal Manipulation","h":30,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Extrazug für fünf Mana blau, ohne Kombo begrenzt"}
+{"oracle_id":"912d6e44-b479-4e07-88a8-9ab5132163f4","name":"Temporal Tribulation","h":35,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Zwei Flicker für Eintrittseffekte, Karte allein"}
+{"oracle_id":"4baa6145-216e-476b-b178-aaaa1e633701","name":"Tempt with Discovery","h":45,"d4":-5,"d8":5,"role":"ramp","confidence":"m","reason":"Holt Sonderländer, Ertrag hängt von Gegnern ab"}
+{"oracle_id":"74868bc0-6081-4f46-a2c6-9521cd5465aa","name":"Tender Wildguide","h":45,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Manakreatur, optional zwei Körper"}
+{"oracle_id":"a336c10a-b5bd-47ff-ba2d-31e27af1e15a","name":"Tendershoot Dryad","h":40,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Fünf Mana, je Aufwärtsphase Saproling"}
+{"oracle_id":"9e006a4b-8dde-4416-8cb4-8401562d0fd5","name":"Tendo Ice Bridge","h":30,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Nur eine Farbnutzung, danach farblos"}
+{"oracle_id":"17a34f8d-a80f-4331-8be5-06cbb9d10d7b","name":"Terramorph","h":45,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Zweimal Land über zwei Runden, ohne Chulane-Auslöser"}
+{"oracle_id":"13be47e4-9da2-4f9e-baf0-db96f7777ccb","name":"Thalia, Heretic Cathar","h":50,"d4":0,"d8":0,"role":"stoerung","confidence":"s","reason":"Gegner kommen getappt, Körper mit Erstschlag"}
+{"oracle_id":"497e9c7c-a16d-43e5-a7ec-04153aa2566a","name":"The Blue Spirit","h":50,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Aufblitzen für erste Kreatur, Karten nur bei Kampfeintritt"}
+{"oracle_id":"20a1671d-e8a4-4cf1-87a7-f2f6319f4b9e","name":"The Eternal Wanderer","h":40,"d4":-5,"d8":5,"role":"planeswalker","confidence":"m","reason":"Sechs Mana, Schutz und Token, Auswahl kostet Gegner Kreaturen"}
+{"oracle_id":"b175e826-09e8-4fae-9f2e-b902f95b282d","name":"The Mind Stone","h":40,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Zwei Mana weißes Mana, Flicker spät und teuer"}
+{"oracle_id":"984e0426-10ba-4c17-b26e-ce21100ec398","name":"The Needs of the Many","h":30,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Kreaturenopfer für Schutz, teurer Zusatzpreis"}
+{"oracle_id":"3aa83ed2-f48b-4ce6-a614-2c54ddf50538","name":"The One Ring","h":75,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Starke Karten und Schutzzug, kostet allmählich Leben"}
+{"oracle_id":"751f22bc-bcea-4213-a37b-b5f72448a4c4","name":"The Reality Chip","h":55,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Länder vom Deckdach, billig und bouncebar"}
+{"oracle_id":"af7d7da5-aff5-48e1-901a-f81257a85f71","name":"The Walls of Ba Sing Se","h":15,"d4":0,"d8":0,"role":"schutz","confidence":"s","reason":"Acht Mana Mauer, viel zu teuer"}
+{"oracle_id":"5ad8963b-8091-4787-9147-20a1fe7bf0fb","name":"The Wondrous Wasp","h":40,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Flash-Tappen plus Fähigkeitsverlust, nur eine Kreatur"}
+{"oracle_id":"d7337b13-5459-434a-aa56-e1547b875594","name":"Thorn Mammoth","h":40,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Sieben Mana Kampfentfernung, zu teuer"}
+{"oracle_id":"ddf8d3d2-b0f9-43bc-9c9e-cb08fdedcc72","name":"Thoughtweft Gambit","h":20,"d4":0,"d8":0,"role":"abschluss","confidence":"m","reason":"Sechs Mana einmaliger Kampftrick"}
+{"oracle_id":"7eccd10d-f224-4467-af25-f2b768993f9f","name":"Thraben Charm","h":50,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Flexibel, Schaden skaliert mit Kreaturenzahl"}
+{"oracle_id":"7bef91cd-df65-4135-86a6-d17b71470452","name":"Thranduil the Strategist","h":40,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Fünf Mana, Landfall-Elfen als Mana, braucht längeres Spiel"}
+{"oracle_id":"3d867016-2601-4a37-a73d-308898d3bd37","name":"Thrasios, Triton Hero","h":55,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Billige Kreatur, spätes Mana zu Karten"}
+{"oracle_id":"5d8acafe-c13e-43ca-a89e-0cfd12d95662","name":"Titan of Industry","h":45,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Sieben Mana Eintritt, wählt zwei Effekte"}
+{"oracle_id":"46c3a69a-4984-40b0-905f-4b0762c7ad72","name":"Titania, Nature's Force","h":30,"d4":0,"d8":0,"role":"token","confidence":"m","reason":"Nur Wälder im Friedhof, sechs Mana"}
+{"oracle_id":"25c983e0-a8c9-4784-91a4-8fe04c6df882","name":"Tocasia's Welcome","h":55,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"s","reason":"Kleine Kreaturen ziehen einmal je Zug zusätzlich"}
+{"oracle_id":"e87a4461-f3d1-443f-ad4c-dba91a993809","name":"Tranquil Frillback","h":55,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Eintrittsantwort mit Modi, bouncebar"}
+{"oracle_id":"2e5675d3-3fb0-43b5-a65c-95aacbe48bf9","name":"Traveling Chocobo","h":60,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Länder vom Deckdach, doppelte Landfall-Trigger"}
+{"oracle_id":"72deedab-7c17-4505-aeca-4bc8596d80a5","name":"Tribute to the World Tree","h":60,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Jede Kreatur zieht oder wächst, GGG schwer"}
+{"oracle_id":"3ded0c0c-40ce-4d14-a9a6-b023bc19ee0e","name":"Triumph of the Hordes","h":30,"d4":-5,"d8":5,"role":"abschluss","confidence":"m","reason":"Gift-Abschluss nur bei breitem Feld"}
+{"oracle_id":"f349f58b-8cc8-45e4-9565-2b46fdf976c9","name":"Trouble in Pairs","h":40,"d4":-10,"d8":10,"role":"kartenvorteil","confidence":"m","reason":"Karten durch Gegneraktionen, vier Mana"}
+{"oracle_id":"02418479-9455-417f-a6a1-004356faff37","name":"Tundra","h":80,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Ungetapptes Zweiland für Weiß Blau, per Fetch suchbar"}
+{"oracle_id":"bd8adca6-4f16-45f8-994a-fe55bd573bd0","name":"Turbulent Wilderness","h":70,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Waldtyp Zweiland, bei sechs Spielern meist ungetappt"}
+{"oracle_id":"105aea98-8eb9-4fb2-a0cb-7c7513317c5b","name":"Twining Twins // Swift Spiral","h":40,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Flicker-Abenteuer plus Flieger, aber teure Kreaturenseite"}
+{"oracle_id":"fd6e1967-237a-41f6-bbf4-2c869f9447c8","name":"Twitching Doll","h":40,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Zweimana-Manakreatur mit spätem Tokenmodus"}
+{"oracle_id":"33a45c4a-1481-4c7e-b823-435cb84231e8","name":"Tyranid Invasion","h":25,"d4":-10,"d8":10,"role":"token","confidence":"m","reason":"Vier Mana für Token ohne Auslöser"}
+{"oracle_id":"3b2e3deb-1f21-4311-b8a9-4153089ac5ff","name":"U.S.S. Farragut, Bold Explorer","h":35,"d4":0,"d8":0,"role":"motor","confidence":"u","reason":"Sechs Mana, Landfall-Kreaturen verschwinden wieder, Station bindet Körper"}
+{"oracle_id":"33e8904a-9285-4031-900c-0a5c8f0bf6c0","name":"U.S.S. Voyager, Lone Wanderer","h":40,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Vier Mana zwei Länder getappt, Station selten"}
+{"oracle_id":"5d5c4a17-fa04-4889-819e-408fc2ff112e","name":"Uhura, Xenolinguist","h":25,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Fünf Mana, Bezahlung pro Kreatur teuer"}
+{"oracle_id":"5a8e7e35-e9ea-4808-8aa7-7580a23b9d9d","name":"Ultimecia, Temporal Threat","h":30,"d4":-5,"d8":5,"role":"abschluss","confidence":"m","reason":"Sechs Mana Tappen und Kampfkarten, kein direkter Sieg"}
+{"oracle_id":"511fa8a3-0a65-47fc-9f3b-57eaef2698cd","name":"Undergrowth Leopard","h":40,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Kleine Kreatur als Artefakt-Antwort"}
+{"oracle_id":"2e5e0abd-38a6-46ca-b922-556db52f1332","name":"Undermountain Adventurer","h":40,"d4":0,"d8":0,"role":"ramp","confidence":"u","reason":"Initiative bringt Länder, vier Mana"}
+{"oracle_id":"71faaee5-70ff-449c-85c8-560eb189a0a7","name":"Unexplained Absence","h":40,"d4":-10,"d8":10,"role":"entfernung","confidence":"m","reason":"Exiliert je Spieler, hinterlässt aber Morph-Körper"}
+{"oracle_id":"ee302659-59ed-4eef-babe-451b9ccf7f14","name":"Uro, Titan of Nature's Wrath","h":45,"d4":0,"d8":0,"role":"ramp","confidence":"m","reason":"Dreimana Karte und Land, Escape braucht gefüllten Friedhof"}
+{"oracle_id":"4c6a0c30-b547-4eff-8ff4-0ca25803c076","name":"Urza's Saga","h":30,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Kaum billige Artefakte, Konstrukte schwach"}
+{"oracle_id":"cd2791e8-0b61-49b8-8b72-ff2737df1049","name":"Vanishing","h":20,"d4":0,"d8":0,"role":"schutz","confidence":"m","reason":"Aura ohne Auslöser, teurer Schutz für eine Kreatur"}
+{"oracle_id":"a332e80a-dc51-4dc6-bc85-e114a1c6fdb8","name":"Vanquish the Horde","h":20,"d4":-5,"d8":5,"role":"massenentfernung","confidence":"m","reason":"Zerstört eigenes Feld vollständig"}
+{"oracle_id":"1eb22223-edd4-42bf-a127-e16191cbd1c1","name":"Vault 87: Forced Evolution","h":30,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Vorübergehendes Stehlen, Mutanten fehlen sonst"}
+{"oracle_id":"e8d0accc-b320-4c07-8a71-a09db860351e","name":"Vaultborn Tyrant","h":50,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Teurer Körper mit Karten bei großen Kreaturen, die selten sind"}
+{"oracle_id":"f0bbcabf-29e7-4c7e-893f-86b64d3620a9","name":"Virtue of Knowledge // Vantress Visions","h":45,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Fünf Mana Triggerverdoppler, Instant-Kopie selten wichtig"}
+{"oracle_id":"146eb8c8-93d5-4dd5-af7a-46d5acd4a89d","name":"Vivien, Champion of the Wilds","h":45,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Kreaturen als Flash, Karten auswählen"}
+{"oracle_id":"7256b03e-4fd5-4a0a-9b20-7b88870edfec","name":"Vivien, Monsters' Advocate","h":70,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Kreaturen vom Deckdach lösen Chulane, erzeugt stetig Körper"}
+{"oracle_id":"55bceb83-bbba-477f-98ce-6e0a80b91080","name":"Vizier of Many Faces","h":45,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Kopiert beste Kreatur, mit Bounce neu wählbar"}
+{"oracle_id":"dcc323d6-ddae-4fd9-9c9e-466b07895d73","name":"Voracious Bibliophile","h":20,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Zielzauber sind hier selten, Karten kaum"}
+{"oracle_id":"bd785a7e-df65-48e6-843b-7831f3c1e5d3","name":"Voracious Varmint","h":40,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Kleine Kreatur als Artefakt-Antwort"}
+{"oracle_id":"dbf0ad03-ab31-49d2-89b1-05b45948a61f","name":"Vorinclex, Voice of Hunger","h":35,"d4":-5,"d8":5,"role":"ramp","confidence":"m","reason":"Acht Mana, zu teuer, bringt selten noch Entscheidendes"}
+{"oracle_id":"6927bd2e-cb05-487a-af86-89ede6e8dabd","name":"Wan Shi Tong, All-Knowing","h":50,"d4":-5,"d8":5,"role":"entfernung","confidence":"m","reason":"Eintritt räumt Permanente ins Deck und macht Spirit-Token"}
+{"oracle_id":"2bace3ea-7d28-4a1c-857a-d3c3a1c11b59","name":"Wan Shi Tong, Librarian","h":60,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"m","reason":"Skalierende Flash-Kreatur mit Karten"}
+{"oracle_id":"13bf8103-3db3-4ee6-a6bb-441aabfd9e41","name":"Warden of the Grove","h":50,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Wachsende Kreatur gibt Neuankömmlingen Marken oder Token"}
+{"oracle_id":"9b9b086c-d201-4574-a1e9-0d6f8de53d7d","name":"Web Up","h":50,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Drei Mana flexible Entfernung als Verzauberung"}
+{"oracle_id":"d5ee2ced-29f4-430f-962e-2f930b92624c","name":"Werefox Bodyguard","h":55,"d4":0,"d8":0,"role":"entfernung","confidence":"s","reason":"Flash-Exil beim Eintritt, mit Bounce wiederholbar"}
+{"oracle_id":"51f091a7-9b0b-4362-8e9c-c174752f369b","name":"White Plume Adventurer","h":40,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Initiative und Enttappen, drei Mana"}
+{"oracle_id":"706ae742-1807-44b7-a4fa-f2e26f61519a","name":"Wild Growth","h":50,"d4":0,"d8":0,"role":"ramp","confidence":"s","reason":"Ein-Mana-Beschleuniger, ohne Kreaturenauslöser"}
+{"oracle_id":"622e2561-48b1-4aca-9abb-9a3c284dcceb","name":"Winding Canyons","h":45,"d4":0,"d8":0,"role":"land","confidence":"m","reason":"Gibt Kreaturen Aufblitzen, farbloses Mana bei drei Farben lästig"}
+{"oracle_id":"29737a60-3ebd-40d9-b935-c4f54b90d45d","name":"Windswept Heath","h":80,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Fetchland holt Wälder oder Ebenen samt Zweiländern"}
+{"oracle_id":"e5e8fce4-c97a-4ae4-9583-003c565e3bd6","name":"Wistfulness","h":60,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Evoke billig, Entfernung oder Karten, bouncebar"}
+{"oracle_id":"0355249a-8e4e-41db-9cea-1b901faffbe6","name":"Witch Enchanter // Witch-Blessed Meadow","h":55,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Kreatur zerstört Artefakt, sonst ungetapptes Land"}
+{"oracle_id":"e4383685-04e2-4516-b089-863c8d309250","name":"Wolfcaller's Howl","h":20,"d4":-10,"d8":10,"role":"token","confidence":"u","reason":"Hängt von gefüllten Gegnerhänden ab"}
+{"oracle_id":"5859fd59-8732-414a-8932-007980af495d","name":"Woodland Bellower","h":55,"d4":0,"d8":0,"role":"suche","confidence":"m","reason":"Sechs Mana, holt grüne Kreatur mit Eintritt direkt"}
+{"oracle_id":"21efa6f2-3e7c-4576-b5a3-0b75b2843442","name":"Wrath of the Skies","h":30,"d4":-5,"d8":5,"role":"massenentfernung","confidence":"m","reason":"Räumt auch eigene Manakreaturen ab, nur teils gezielt dosierbar"}
+{"oracle_id":"d1a60f44-7696-49ee-91fb-cab5b3102962","name":"Wurmcoil Engine","h":30,"d4":0,"d8":0,"role":"koerper","confidence":"s","reason":"Sechs Mana Körper ohne Planaufgabe"}
+{"oracle_id":"8dd5f5af-d2d8-4356-8617-8381081b930c","name":"Yavimaya, Cradle of Growth","h":45,"d4":0,"d8":0,"role":"fixing","confidence":"m","reason":"Macht Länder zu Wäldern, liefert grünes Mana"}
+{"oracle_id":"e15504a7-2b67-4185-b916-172145f10b19","name":"Yorion, Sky Nomad","h":55,"d4":0,"d8":0,"role":"motor","confidence":"m","reason":"Flackert viele Eintrittseffekte auf einmal, fünf Mana"}

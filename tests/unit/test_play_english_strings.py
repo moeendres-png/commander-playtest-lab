@@ -284,7 +284,7 @@ def test_partie_html_declares_english_language() -> None:
 
 def test_the_four_workspace_pages_also_default_to_english() -> None:
     # Refs #2124; the SIMULATE pane stays independently scoped inside index.html.
-    for name in ("index.html", "tierliste.html", "decks.html", "daten.html"):
+    for name in ("index.html", "tierliste.html", "bewertungen.html", "decks.html", "daten.html"):
         html = (STATIC / name).read_text(encoding="utf-8")
         assert '<html lang="en">' in html, f"{name} must default to English"
 

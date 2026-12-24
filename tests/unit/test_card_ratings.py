@@ -1,0 +1,236 @@
+from __future__ import annotations
+
+import gzip
+import json
+import sqlite3
+import sys
+from pathlib import Path
+from uuid import UUID
+
+import pytest
+from fastapi.testclient import TestClient
+
+from commander_lab.studio import rating_board, ratings
+from commander_lab.studio.web import create_app
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+
+import card_ratings
+
+
+def _id(number: int) -> str:
+    return str(UUID(int=number))
+
+
+def _row(number: int, h: int = 60, **extra: object) -> dict[str, object]:
+    row: dict[str, object] = {
+        "oracle_id": _id(number),
+        "name": f"Card {number}",
+        "h": h,
+        "d4": -10,
+        "d8": 10,
+        "role": "ramp",
+        "confidence": "s",
+        "reason": "why",
+    }
+    return {**row, **extra}
+
+
+def test_repository_ratings_are_whole_and_one_yardstick() -> None:
+    for deck in ratings.DECKS:
+        data = ratings.load(deck)
+        assert data.ratings
+        assert not set(data.ratings) & set(data.sorted_out)
+        assert all(rating.date for rating in data.ratings.values())
+    assert len(ratings.load("chulane").ratings) >= 2074
+    assert len(ratings.load("tam").ratings) >= 11667
+
+
+def test_tiers_and_player_counts() -> None:
+    assert [ratings.tier_of(v) for v in (100, 90, 89, 75, 60, 45, 25, 24, 0)] == list("SSAABCDFF")
+    rating = ratings.parse_rating(_row(1, 95))
+    assert [ratings.value_at(rating, p) for p in ratings.PLAYERS] == [85, 90, 95, 100, 100]
+    with pytest.raises(ValueError, match="players"):
+        ratings.value_at(rating, 3)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [{"h": 62}, {"h": None}, {"d4": 20}, {"role": "x"}, {"reason": " "}, {"extra": 1}],
+)
+def test_a_broken_line_is_refused(change: dict[str, object]) -> None:
+    with pytest.raises(ValueError):
+        ratings.parse_rating(_row(1) | change)
+
+
+def _folder(tmp_path: Path) -> Path:
+    folder = tmp_path / "ratings"
+    for deck in ratings.DECKS:
+        card_ratings.write_rows(folder / deck / "20270101-a.jsonl", [_row(1), _row(2, 30)])
+    card_ratings.write_manifest(folder)
+    return folder
+
+
+def test_a_later_block_replaces_and_a_changed_file_fails_closed(tmp_path: Path) -> None:
+    folder = _folder(tmp_path)
+    card_ratings.add_block(folder, "tam", "20270201-b", [_row(2, 75)])
+    assert ratings.load("tam", folder).ratings[_id(2)].h == 75
+    with pytest.raises(ValueError, match="exists"):
+        card_ratings.add_block(folder, "tam", "20270201-b", [_row(2)])
+    with (folder / "tam" / "20270101-a.jsonl").open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(_row(3)) + "\n")
+    with pytest.raises(ValueError, match="manifest"):
+        ratings.load("tam", folder)
+
+
+def test_second_reading_is_averaged() -> None:
+    first = {_id(1): ratings.parse_rating(_row(1, 60))}
+    rows = [_row(1, 40)]
+    card_ratings.average(rows, first)
+    assert (rows[0]["h"], rows[0]["confidence"]) == (50, "u")
+    for second, mean in ((55, 55), (65, 65), (50, 55)):
+        rows = [_row(1, second)]
+        card_ratings.average(rows, first)
+        assert rows[0]["h"] == mean
+
+
+def _cards(tmp_path: Path, count: int) -> Path:
+    path = tmp_path / "cards.jsonl.gz"
+    with gzip.open(path, "wt", encoding="utf-8") as handle:
+        for number in range(1, count + 1):
+            card = {
+                "oracle_id": _id(number),
+                "name": f"Card {number}",
+                "type_line": "Artifact",
+                "layout": "normal",
+                "color_identity": [],
+                "legalities": {"commander": "legal"},
+                "mana_cost": "{1}",
+                "oracle_text": f"Add {number} mana.",
+            }
+            handle.write(json.dumps(card) + "\n")
+    return path
+
+
+def test_packets_hide_controls_and_collect_refuses_a_drifting_reader(tmp_path: Path) -> None:
+    folder = _folder(tmp_path)
+    numbers = range(10, 30)
+    known = [_row(n, 50) for n in numbers]
+    card_ratings.add_block(folder, "tam", "20270102-k", known)
+    card_ratings.write_rows(folder / "kontrolle" / "tam.jsonl", known)
+    (folder / "leitfaden").mkdir()
+    (folder / "leitfaden" / "leseauftrag.md").write_text("order", encoding="utf-8")
+    cards = card_ratings.read_cards(_cards(tmp_path, 40))
+    out = tmp_path / "packets"
+    card_ratings.make_packets("tam", cards, [_id(35), _id(36)], out, folder, seed=1)
+    key = json.loads((out / "schluessel.json").read_text(encoding="utf-8"))
+    part = key["jobs"][0]
+    assert sum(bool(item.get("control")) for item in part) == card_ratings.CONTROLS
+    assert "Card 35" in (out / "000_1.md").read_text(encoding="utf-8")
+
+    def answer(value: int) -> None:
+        lines = [f"K{i:03d}|{value}|0|0|ramp|s|why" for i in range(1, len(part) + 1)]
+        (out / "000_1.txt").write_text("\n".join(lines), encoding="utf-8")
+
+    answer(80)
+    with pytest.raises(ValueError, match="controls are off"):
+        card_ratings.collect(out, folder)
+    answer(50)
+    deck, rows, offsets = card_ratings.collect(out, folder)
+    assert (deck, offsets) == ("tam", [0])
+    assert sorted(row["name"] for row in rows) == ["Card 35", "Card 36"]
+
+
+def test_fresh_studio_shows_the_repository_ratings(tmp_path: Path) -> None:
+    client = TestClient(create_app(tmp_path / "studio"))
+    for deck, known in ((d, ratings.load(d)) for d in ratings.DECKS):
+        body = client.get(f"/api/ratings/{deck}", params={"players": 8}).json()
+        assert body["counts"]["rated"] == len(known.ratings)
+        assert body["counts"]["sorted_out"] == len(known.sorted_out)
+        assert body["collection_available"] is False
+        first = next(card for card in body["cards"] if card["status"] == "rated")
+        assert first["tier"] == ratings.tier_of(first["h"]) and first["date"]
+    assert client.get("/api/ratings/tam", params={"players": 9}).status_code == 422
+    assert client.get(f"/api/ratings/tam/owned/{_id(1)}").status_code == 404
+
+
+def test_cards_without_a_reading_have_neither_value_nor_tier() -> None:
+    for sorted_out, status in ((True, "sorted_out"), (False, "open")):
+        fields = rating_board.rating_fields(None, sorted_out, 6)
+        assert (fields["status"], fields["h"], fields["tier"]) == (status, None, None)
+
+
+def test_pool_fields_only_for_the_two_commanders() -> None:
+    oracle_id, rating = next(iter(ratings.load("tam").ratings.items()))
+    payload: dict[str, object] = {"cards": [{"oracle_id": oracle_id}]}
+    rating_board.attach_pool_ratings(payload, ["Somebody Else"])
+    assert payload == {"cards": [{"oracle_id": oracle_id}]}
+    rating_board.attach_pool_ratings(payload, [ratings.DECKS["tam"]], players=4)
+    assert payload["rating_players"] == 4
+    assert payload["cards"][0]["rating_h"] == ratings.value_at(rating, 4)  # type: ignore[index]
+
+
+def test_owned_card_needs_exactly_one_owned_copy_row(tmp_path: Path) -> None:
+    db = sqlite3.connect(tmp_path / "studio.sqlite3")
+    db.close()
+    with pytest.raises((KeyError, sqlite3.Error)):
+        rating_board.owned_card("tam", _id(1), tmp_path)
+
+
+@pytest.mark.parametrize("name", ["neue-karten", "20270115_Neu", "20270101-0", "../20270301-x"])
+def test_a_wrong_block_name_is_refused_and_nothing_is_written(tmp_path: Path, name: str) -> None:
+    folder = _folder(tmp_path)
+
+    def files() -> dict[str, bytes]:
+        return {str(p): p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
+
+    before = files()
+    with pytest.raises(ValueError, match="block name"):
+        card_ratings.add_block(folder, "tam", name, [_row(2, 75)])
+    assert files() == before
+
+
+def test_collect_refuses_a_name_that_would_not_replace_anything(tmp_path: Path) -> None:
+    folder = _folder(tmp_path)
+    out = tmp_path / "packets"
+    out.mkdir()
+    key = {"deck": "tam", "jobs": [], "names": {}}
+    (out / "schluessel.json").write_text(json.dumps(key), encoding="utf-8")
+    card_ratings.write_rows(folder / "kontrolle" / "tam.jsonl", [_row(1)])
+    before = (folder / "manifest.json").read_bytes()
+    with pytest.raises(ValueError, match="block name"):
+        card_ratings.main(
+            ["--data", str(folder), "collect", "--out", str(out), "--name", "neue-karten"]
+        )
+    assert (folder / "manifest.json").read_bytes() == before
+    assert sorted(p.name for p in (folder / "tam").iterdir()) == ["20270101-a.jsonl"]
+
+
+def test_a_broken_local_store_is_503_not_500(tmp_path: Path) -> None:
+    data_dir = tmp_path / "studio"
+    client = TestClient(create_app(data_dir), raise_server_exceptions=False)
+    data_dir.mkdir(exist_ok=True)
+    (data_dir / "studio.sqlite3").write_bytes(b"not a database " * 100)
+    assert client.get("/api/ratings/tam").status_code == 503
+
+
+def test_without_card_data_no_card_type_is_guessed(tmp_path: Path) -> None:
+    board = rating_board.board("chulane", 6, tmp_path)
+    cards = board["cards"]
+    assert isinstance(cards, list)
+    assert any(card["role"] == "fixing" for card in cards)
+    assert {card["land"] for card in cards} == {None}
+
+
+def test_pages_say_what_was_read_and_label_the_model_judgement() -> None:
+    static = Path(rating_board.__file__).parent / "static"
+    page = (static / "bewertungen.html").read_text(encoding="utf-8")
+    assert "Every card was read" not in page and "Every card with a value was read" in page
+    assert "Jede Karte wurde" not in page and "Jede Karte mit Wert wurde" in page
+    board = (static / "bewertungen.js").read_text(encoding="utf-8")
+    assert "far too low" not in board and "weit unter jeder" not in board
+    assert "at most 55" in board and "höchstens 55" in board
+    assert "Model judgement, not a measured win rate." in board
+    assert "Modellurteil, keine gemessene Siegrate." in board
+    usage = (static / "tierliste.html").read_text(encoding="utf-8")
+    assert "Card judgments &amp; comparison" not in usage

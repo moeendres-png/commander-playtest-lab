@@ -1,0 +1,6 @@
+{"oracle_id":"1cb9d94a-3039-4f2e-8fcc-6996f9a45f74","name":"Izzet Boilerworks","h":45,"d4":0,"d8":0,"role":"fixing","confidence":"s","reason":"Getapptes Bounceland mit zwei Farben, kein Landfall-Plan vorhanden"}
+{"oracle_id":"a9368972-4697-4a10-97e3-324149a26fba","name":"Make It So","h":35,"d4":0,"d8":0,"role":"kartenvorteil","confidence":"u","reason":"Vier Mana für zwei Karten; Enttappen erlaubt keine zweite Loyalitätsaktivierung"}
+{"oracle_id":"bbfb3e4a-b389-4391-8141-13b68c0ef2e0","name":"Memory Lapse","h":45,"d4":5,"d8":-5,"role":"konter","confidence":"m","reason":"Billiger Konter, verzögert nur um einen Zug, Gegner zieht erneut"}
+{"oracle_id":"0dc76b7f-6405-44a1-8c55-31fa480ff70b","name":"Ral Zarek, Guest Lecturer","h":40,"d4":-5,"d8":5,"role":"planeswalker","confidence":"m","reason":"Eigener Typ Ral, billig; Wiederbelebung und Surveil nutzen hier kaum, BB"}
+{"oracle_id":"4baa6145-216e-476b-b178-aaaa1e633701","name":"Tempt with Discovery","h":45,"d4":-5,"d8":5,"role":"ramp","confidence":"m","reason":"Holt beliebiges Land; mehr nur, wenn Gegner sich ebenfalls beschleunigen"}
+{"oracle_id":"d9ae08cf-eef0-407a-ad2c-08b4c89f99f0","name":"Unbounded Potential","h":40,"d4":0,"d8":0,"role":"sonstiges","confidence":"m","reason":"Einmaliges Proliferate für Loyalität, mit Entwine teuer und flach"}
