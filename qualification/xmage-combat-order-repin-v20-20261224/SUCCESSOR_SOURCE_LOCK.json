@@ -145,8 +145,8 @@
  "local_observed": {
   "status": "LOCAL_OBSERVED (no CI-level credit)",
   "jar": "mage and mage-sets 1.4.63 built and installed from the worktree at the pin's tree; bridge jar with the unchanged bridge sha256 251f5fc5864a457176a3af29477fd678ad45c0b0f6d3c1fdd894489b61f4fe8d, bridge jar of this change (PRUNE_LIMIT) sha256 e3bfc252c93e85feffb5e44eef920c96d2dfe0ad1b93611cb499e874095a1ddb",
-  "bridge_tests": "no bridge test is new: the change is covered by RequiredBlockerOrderTest in the fork (three tests, red on the v19 pin)",
-  "known_limit": "other hash sets of the engine that could decide an order are not searched exhaustively: UNKNOWN",
+  "bridge_tests": "the engine change is covered by RequiredBlockerOrderTest in the fork (three tests, red on the v19 pin), no bridge test covers it. The bridge change of the same pull request has two new tests in XmageNestedCopySkipDifferentialTest (signetsAndFilterLandsWithManySources, filterLandWithoutItsColorsStaysUnaffordable), and every test of that class compares the answers with and without pruning",
+  "known_limit": "other hash sets of the engine that could decide an order are not searched exhaustively: UNKNOWN. Whether any of the 36 reference games reaches 1000 mana options, and so the changed branch, was not counted: UNKNOWN. Duel seed 1199976989 reaches it; there only completion and repeatability are shown, not equality with the old bridge, which never finished that game",
   "identity_vs_v19": "36 of 36 real-pod games (scripts/benchmark_xmage_full_games.py, seeds 1-36) with identical semantic hash and identical frame digest: v19 jar b0ae320f4943 against v20 jar 251f5fc5864a (pin only), and 251f5fc5864a against e3bfc252c93e (same pin, bridge change only, declared NEUTRAL). No game failed or missing. Not a speed measurement: the arms ran beside each other and other jobs.",
   "determinism": "pilot duel seed 713101018, second game, four runs each: on the v19 jar two engine failures and two different finished games, on the v20 jar four finished games with one semantic hash (d1376e02adab). The first game is the same in all eight runs.",
   "bridge_change": "XmageFullGamePlayer.manaAvailableInPlayableCalcCopy skips removeFullyIncludedVariations above 1000 options. Duel seed 1199976989 ran into the time limit in both games on the v19 jar and finishes on the new jar (3083 decisions, same hash twice, about 160 s per game)."
@@ -159,7 +159,7 @@
    "status": "PENDING",
    "command": "XMage Full Game Conformance pull_request run on the repin branch (XMAGE_COMMIT=d73c1016a0f5ab6eb70922ff788ceaeb776be016): engine-bridge mvn verify"
   },
-  "engine_identity": "XmageProvider.ENGINE_COMMIT == new_live_pin.commit and ENGINE_VERSION == 1.4.63. XmageMirroredEngineMethodPinTest: PlayerImpl is unchanged between cd395b6494 and d73c1016a0, so manaAvailableInPlayableCalcCopy needs no change and only the pin hash moved."
+  "engine_identity": "XmageProvider.ENGINE_COMMIT == new_live_pin.commit and ENGINE_VERSION == 1.4.63. XmageMirroredEngineMethodPinTest: PlayerImpl is unchanged between cd395b6494 and d73c1016a0, so the mirrored engine code needs no change for this pin and only the pin hash moved. Separately from the pin, this pull request puts PRUNE_LIMIT around removeFullyIncludedVariations in manaAvailableInPlayableCalcCopy, see local_observed.bridge_change."
  },
  "architecture_freeze_binding": {
   "status": "UNCHANGED_BY_THIS_REPIN",

@@ -424,8 +424,10 @@ final class XmageFullGamePlayer extends PlayerImpl {
 
     /*
      * removeFullyIncludedVariations drops every mana option that another one includes, by comparing
-     * all pairs. Every reader of the result only asks whether some option pays a cost, and an including
-     * option pays whatever the included one pays, so the step only shortens the list. With thirty
+     * all pairs. The readers ask whether some option pays a cost (canPlay, the affordability guard) or
+     * how much the largest option has (assist). An including option pays whatever the included one
+     * pays and is never smaller, so the step only shortens the list. This holds for options without
+     * generic mana, which the comparison ignores; no known source adds any. With thirty
      * sources of several colors the list has thousands of options: the step then took up to a second,
      * for getPlayable and once more for each Signet at every priority, and the game ran into its time
      * limit. Above this size reading the longer list is the cheaper way to the same answer.

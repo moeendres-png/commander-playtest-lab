@@ -211,17 +211,34 @@ class XmageNestedCopySkipDifferentialTest {
         assertBothWays("(b) Zendikar Resurgent + Signet", s.session.restorationGame(), bridge(s, P1));
     }
 
-    /** Colors that fund one filter land and Signets, with and without a source that includes others. */
+    /** Many options, most included in others; Castle Garenbrig ({2}{G}{G}) has no green source to pay it. */
     @Test
     void signetsAndFilterLandsWithManySources() {
         XmageMultiplayerScenario s = scenario("many-sources", List.of(
                 on(P1, "Izzet Signet", 0), on(P1, "Rakdos Signet", 1), on(P1, "Mystic Gate", 2),
-                on(P1, "Fetid Heath", 3), on(P1, "City of Brass", 4), on(P1, "Sulfur Falls", 5),
-                on(P1, "Talisman of Progress", 6), on(P1, "Forest", 7), on(P2, "Forest", 0),
-                inHand(P1, "Grizzly Bears", 0)));
+                on(P1, "Fetid Heath", 3), on(P1, "Castle Garenbrig", 4), on(P1, "Sulfur Falls", 5),
+                on(P1, "Talisman of Progress", 6), on(P1, "Isolated Chapel", 7), on(P2, "Forest", 0),
+                inHand(P1, "Izzet Signet", 0)));
         Game game = s.session.restorationGame();
-        assertBothWays("(d1) many sources", game, bridge(s, P1));
-        assertTrue(affordable(bridge(s, P1), game).stream().allMatch(line -> line.endsWith("|true")));
+        XmageFullGamePlayer player = bridge(s, P1);
+        assertBothWays("(d1) many sources", game, player);
+        for (String line : affordable(player, game)) {
+            assertEquals(!line.startsWith("Castle Garenbrig"), line.endsWith("|true"), line);
+        }
+        int pruned = optionCount(player, game, Integer.MAX_VALUE);
+        int unpruned = optionCount(player, game, pruned);
+        assertTrue(unpruned > pruned, "precondition: the limit decides here: " + unpruned + " > " + pruned);
+    }
+
+    private static int optionCount(XmageFullGamePlayer player, Game game, int limit) {
+        int before = XmageFullGamePlayer.pruneLimit;
+        XmageFullGamePlayer.pruneLimit = limit;
+        try {
+            Game copy = game.createSimulationForPlayableCalc();
+            return ((XmageFullGamePlayer) copy.getPlayer(player.getId())).manaAvailableMirroredForTest(copy).size();
+        } finally {
+            XmageFullGamePlayer.pruneLimit = before;
+        }
     }
 
     @Test
