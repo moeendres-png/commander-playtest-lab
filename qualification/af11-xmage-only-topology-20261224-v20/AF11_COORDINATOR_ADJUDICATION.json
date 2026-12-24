@@ -98,7 +98,7 @@
  "supersedes": {
   "record": "qualification/af11-xmage-only-topology-20261224-v19/AF11_COORDINATOR_ADJUDICATION.json",
   "engine_commit": "cd395b6494d25d4dd653df589ec917a55a2a260c",
-  "why": "repin v20 moved the XMage pin to d73c1016a0 (Mage PR #87: blocks and combat groups in a fixed order, engine version 1.4.63 unchanged). The prior record's condition 'a change to the provider classpath jar set or to the XMage engine pin invalidates this adjudication' applies for the pin; the jar set is unchanged. The prior record stays the adjudication of every epoch run on cd395b6494 (including sealed epochs 7d2ea654d7a4-99ce383be3d1 and b175eacd849a-4025ab20d059)."
+  "why": "repin v20 moved the XMage pin to d73c1016a0 (Mage PR #87: blocks and combat groups in a fixed order, a creature that has left no longer ends the forced-block check early (CR 509.1c), engine version 1.4.63 unchanged). The prior record's condition 'a change to the provider classpath jar set or to the XMage engine pin invalidates this adjudication' applies for the pin; the jar set is unchanged. The prior record stays the adjudication of every epoch run on cd395b6494 (including sealed epochs 7d2ea654d7a4-99ce383be3d1 and b175eacd849a-4025ab20d059)."
  },
  "pin_delta": {
   "from": "cd395b6494d25d4dd653df589ec917a55a2a260c",

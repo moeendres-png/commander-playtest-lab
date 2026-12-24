@@ -14,7 +14,7 @@ Repin v20 moved the pin to `d73c1016a0` (moeendres-png/mage, Mage PR #87, Lab #2
 
 ## What changed
 
-- **Engine pin:** `git diff --shortstat cd395b6494 d73c1016a0` is 6 files changed, 165 insertions, 38 deletions: combat and event collections keep a fixed order, plus one test. The engine version stays `1.4.63`.
+- **Engine pin:** `git diff --shortstat cd395b6494 d73c1016a0` is 6 files changed, 165 insertions, 38 deletions: combat and event collections keep a fixed order, a creature that has left no longer ends the forced-block check early (CR 509.1c), plus one test. The engine version stays `1.4.63`.
 - **Licences and data:** no `LICENSE`, `NOTICE` or `COPYING` file, no `pom.xml` and no bundled data set changed. XMage stays MIT; the attribution duty for the 33 `CC BY 4.0` rating CSVs (17Lands.com) continues.
 - **Provider classpath:** the same 28 jar names as on `cd395b6494`, compared in `MIDGAME_REPLAY_TWIN_EXECUTIONS.json` of run `51668431326` and of the sealed v19 epoch. The assembler compares the inventory with the run's classpath on each run.
 
