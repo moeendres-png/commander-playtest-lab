@@ -402,9 +402,9 @@ final class XmageFullGamePlayer extends PlayerImpl {
      * the game was copied twice per calculation. When the game passed in is already such
      * a throw-away copy, the same computation runs on it directly.
      *
-     * The body is PlayerImpl.getManaAvailable at the pinned XMage commit, verbatim, minus
-     * its first line (the copy). A repin must re-compare it with the engine method
-     * (docs/claude/REPIN_RUNBOOK.md). Switch off with -Dcommanderlab.nestedCopySkip=false.
+     * The body is PlayerImpl.getManaAvailable at the pinned XMage commit, minus its first line
+     * (the copy) and with PRUNE_LIMIT (below); re-compare it at every repin (docs/claude/
+     * REPIN_RUNBOOK.md). Switch off with -Dcommanderlab.nestedCopySkip=false.
      */
     private static final boolean NESTED_COPY_SKIP =
             !"false".equals(System.getProperty("commanderlab.nestedCopySkip"));
@@ -421,6 +421,21 @@ final class XmageFullGamePlayer extends PlayerImpl {
     ManaOptions manaAvailableMirroredForTest(Game playableCalcCopy) {
         return manaAvailableInPlayableCalcCopy(playableCalcCopy);
     }
+
+    /*
+     * removeFullyIncludedVariations drops every mana option that another one includes, by comparing
+     * all pairs. The readers ask whether some option pays a cost (canPlay, the affordability guard) or
+     * how much the largest option has (assist). An including option pays whatever the included one
+     * pays and is never smaller, so the step only shortens the list. This holds for options without
+     * generic mana, which the comparison ignores; no known source adds any. With thirty
+     * sources of several colors the list has thousands of options: the step then took up to a second,
+     * for getPlayable and once more for each Signet at every priority, and the game ran into its time
+     * limit. Above this size reading the longer list is the cheaper way to the same answer.
+     */
+    private static final int PRUNE_LIMIT = 1_000;
+
+    /** The live limit; tests change it to compare both paths in one JVM. */
+    static volatile int pruneLimit = PRUNE_LIMIT;
 
     private ManaOptions manaAvailableInPlayableCalcCopy(Game game) {
         ManaOptions availableMana = new ManaOptions();
@@ -520,7 +535,9 @@ final class XmageFullGamePlayer extends PlayerImpl {
             }
         }
 
-        availableMana.removeFullyIncludedVariations();
+        if (availableMana.size() <= pruneLimit) {
+            availableMana.removeFullyIncludedVariations();
+        }
         availableMana.remove(new Mana());
         return availableMana.copy();
     }

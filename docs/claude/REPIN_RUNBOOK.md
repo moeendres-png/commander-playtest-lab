@@ -60,7 +60,8 @@ Build the fork jar and add the Lab bridge classes of `main` (`engine-bridge/` bu
    (`test_ws_a1d_docker_pin_authority.py`, `test_ws_a1r_pin_authority.py`,
    `test_ws_arclose_d1_authority_drift.py`, `test_current_pin_fanout_ratchet.py`).
    The bridge carries one copy of engine code: `XmageFullGamePlayer.manaAvailableInPlayableCalcCopy`
-   is `PlayerImpl.getManaAvailable` of the pinned commit without its first line (#1298).
+   is `PlayerImpl.getManaAvailable` of the pinned commit without its first line (#1298) and with
+   `PRUNE_LIMIT` around `removeFullyIncludedVariations`.
    Compare the two bodies at the new pin and take over every change; if the engine method
    can no longer be mirrored, delete the override (the engine method then runs, slower).
 2. Add the new lock `SUCCESSOR_SOURCE_LOCK.json` in state `PIN_MOVED_LAB_EVIDENCE_PENDING`
