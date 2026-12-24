@@ -75,6 +75,30 @@ class BlockRound:
     last_place: int = -1
     # The re-ask at which the first blocker ran out of answers of its own.
     joint_from: int | None = None
+    # blocker id -> attackers its latest answer blocks, and the single blocks its ladder named.
+    answered: dict[str, frozenset[str]] = field(default_factory=dict)
+    climbed: dict[str, list[str]] = field(default_factory=dict)
+    # blocker id -> the re-ask at which the engine last asked it.
+    asked_at: dict[str, int] = field(default_factory=dict)
+
+    def next_single(self, blocker_id: str, attacker_ids: Sequence[str]) -> str | None:
+        """The next attacker this blocker tries alone, ``None`` once none is left to try.
+
+        ``attacker_ids`` come best first. Only one that no other blocker holds counts: blockers
+        that climb in step would meet on the same attacker each time, and an engine that wants
+        exactly one creature there rejects that every time.
+        """
+        climbed = self.climbed.setdefault(blocker_id, [])
+        left = [attacker for attacker in attacker_ids if attacker not in climbed]
+        if not left:
+            return None
+        held = {a for other, on in self.answered.items() if other != blocker_id for a in on}
+        chosen = next((attacker for attacker in left if attacker not in held), None)
+        if chosen is None:
+            # Joining a block that stands would only take it down; the joint list gangs up.
+            return None
+        climbed.append(chosen)
+        return chosen
 
     def note_ask(self, blocker_id: str, attacker_ids: Sequence[str]) -> None:
         """Count this ask. The engine keeps one order, so going back in it is a new round."""
@@ -83,6 +107,22 @@ class BlockRound:
         if place <= self.last_place:
             self.reasks += 1
         self.last_place = place
+        self.asked_at[blocker_id] = self.reasks
+
+    def _taken_now(self, blocker_id: str) -> set[str]:
+        """Attackers another blocker probably holds: a preference, no statement about the board.
+
+        It answered earlier in this round, or the engine left it out of the last one, which it
+        does while a block stands. A block that was just taken off still counts until its
+        creature is asked again.
+        """
+        return {
+            attacker
+            for other, on in self.answered.items()
+            if other != blocker_id
+            and (self.asked_at[other] == self.reasks or self.asked_at[other] < self.reasks - 1)
+            for attacker in on
+        }
 
     def joint_block(self, blocker_id: str) -> tuple[bool, str | None]:
         """This blocker's part of a declaration in which the blockers act together.
@@ -99,7 +139,10 @@ class BlockRound:
         own = self.offers[blocker_id]
         widest = max(len(offer) for offer in self.offers.values())
         if step < widest:
-            return True, own[(list(self.offers).index(blocker_id) + step) % len(own)]
+            start = (list(self.offers).index(blocker_id) + step) % len(own)
+            taken = self._taken_now(blocker_id)
+            turned = own[start:] + own[:start]
+            return True, next((a for a in turned if a not in taken), turned[0])
         step -= widest
         attackers = list(dict.fromkeys(a for offer in self.offers.values() for a in offer))
         if step < len(attackers):
@@ -527,12 +570,15 @@ def record_blocks(
     blocker = permanent_owner(blocker_id, state)
     toughness = float(creature_toughness_left(blocker[1])) if blocker is not None else 0.0
     taken: dict[str, float] = {}
+    blocked: set[str] = set()
     for option in picked:
         metadata = option.get("metadata")
         meta = metadata if isinstance(metadata, dict) else {}
         attacker_id = str(meta.get("attacker_id") or "")
+        blocked.add(attacker_id)
         damage = round_.damage.get(attacker_id)
         if damage is None:
             continue
         taken[attacker_id] = min(damage, toughness) if attacker_id in round_.trample else damage
     round_.prevented[blocker_id] = taken
+    round_.answered[blocker_id] = frozenset(blocked)
