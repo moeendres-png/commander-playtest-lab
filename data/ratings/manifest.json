@@ -51,6 +51,23 @@
    ],
    "readings": 2
   },
+  "chulane/20261224-nachlese.jsonl": {
+   "lines": 3240,
+   "sha256": "70af932636b353e7464901097aed3824cdcf22666742f790eb7e1b1c0a1870d0",
+   "control_offset": [
+    -0.4,
+    4.2,
+    0.8,
+    3.8,
+    -0.8,
+    -4.6
+   ],
+   "readings": 1
+  },
+  "chulane/aussortiert.jsonl": {
+   "lines": 13367,
+   "sha256": "2ca084125489724d1fc361664f82c8aa6da5df7e65406a7b5fae5ed472e5877a"
+  },
   "kontrolle/chulane.jsonl": {
    "lines": 548,
    "sha256": "b8c9bb9c899f9621f1fe557d6194e068ecdda13d6d7d3b734ae62aeed532af86"
@@ -262,6 +279,15 @@
     0.4
    ],
    "readings": 2
+  },
+  "tam/20261224-kontrolle-b031-b035.jsonl": {
+   "lines": 738,
+   "sha256": "6613710dd0614f6c849245d534cb0a5dee8ebb7a5ebd80766bd83ec0d96e2440",
+   "control_offset": [
+    1.7,
+    4.6
+   ],
+   "readings": 1
   },
   "tam/aussortiert.jsonl": {
    "lines": 20909,
