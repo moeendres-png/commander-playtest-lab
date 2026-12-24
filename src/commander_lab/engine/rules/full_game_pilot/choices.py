@@ -832,7 +832,7 @@ class _ChoiceDecisions(_PaymentDecisions):
     def _judged_boolean(
         self,
         runtime: _RuntimePilot,
-        state: dict[str, Any],
+        state: dict[str, object],
         prompt: str,
         source_object: object,
         ordered: tuple[str, tuple[str, ...]] | None,
@@ -854,7 +854,7 @@ class _ChoiceDecisions(_PaymentDecisions):
         return None
 
     def _all_poor_cards(
-        self, runtime: _RuntimePilot, state: dict[str, Any], names: tuple[str, ...]
+        self, runtime: _RuntimePilot, state: dict[str, object], names: tuple[str, ...]
     ) -> bool:
         """Whether the pilot's hand valuation puts every card below a plain spell.
 
@@ -880,14 +880,14 @@ class _ChoiceDecisions(_PaymentDecisions):
                 return False
         return bool(names)
 
-    def _payable_modes(
+    def _payable_modes[Option: Mapping[str, object]](
         self,
         runtime: _RuntimePilot,
-        state: dict[str, Any],
-        options: list[dict[str, Any]],
+        state: dict[str, object],
+        options: list[Option],
         prompt: str,
         source_object: object,
-    ) -> list[dict[str, Any]]:
+    ) -> list[Option]:
         """The modes whose printed cost on top of the spell's own fits the visible mana (#2487).
 
         All modes stay when the prompt prints no costs or none would be left.
