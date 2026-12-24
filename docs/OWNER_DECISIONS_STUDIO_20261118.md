@@ -623,7 +623,7 @@ Umfang und Grenzen (Co-Lead, umgesetzt in PR zu #1637, WP-10b):
 - **Nicht erlaubt:** Umgehung von Zugangsschutz (kein Stealth-Browser, kein Lösen oder Umgehen
   einer Bot-Prüfung, keine Proxys oder IP-Wechsel, keine vorgetäuschte Browser-Kennung), das Lesen
   von Cardmarket-Seiten durch das Studio, Hintergrund- oder Massenabrufe, andere Quellen als
-  Cardmarket und Preise außerhalb der TAM-Zukaufansicht. Die übrigen Grenzen von „Preise für TAM“
+  Cardmarket und Preise außerhalb der Zukaufansicht (TAM; Chulane nach E26). Die übrigen Grenzen von „Preise für TAM“
   gelten unverändert (nur nicht besessene Karten, nur Summe/Sortierung/Budgetfilter, nie in
   Wertung, Tierliste, Ranking, Vorschläge, Kürzen/Tauschen, Evidenz, Simulation oder
   Kartenverständnis; Chulane nie [für die Zukaufansicht überholt durch E26]; Preisdaten nur im lokalen Studio-Store, nie committet; Tests nur
@@ -1177,7 +1177,9 @@ Wortlaut: „Für Chulane-Zukäufe: Kreaturen max. 5 €, alles andere max. 2 �
 vom Preis nutzbar. Preise datiert und nach Druck/Finish getrennt, unbekannt ≠ kostenlos, keine
 Auto-Swaps/Käufe.“ Gebaut mit #2433.
 
-Folge: Das frühere „Chulane nie“ aus „Preise für TAM“ gilt für die Zukaufansicht nicht mehr. Alle
+Folge (Einordnung, nicht Wortlaut): Die Preise kommen aus demselben lokal abgelegten Preisführer und
+Scryfall-Stand wie bei TAM; die Quelle nennt die Cardmarket-Ausnahme vom 2026-11-22 nicht, und E26
+erlaubt keinen zusätzlichen Abruf. Das frühere „Chulane nie“ aus „Preise für TAM“ gilt für die Zukaufansicht nicht mehr. Alle
 übrigen Grenzen gelten auch hier: nur nicht besessene Karten, nur Richtwert mit Quelle und Datum,
 nie in Wertung, Tierliste, Ranking, Vorschlägen, Kürzen/Tauschen, Evidenz oder Simulation. Am
 2026-12-24 nachgetragen und dem Owner genannt; ein Einspruch nimmt die Ansicht zurück.
@@ -1197,7 +1199,7 @@ nie in Wertung, Tierliste, Ranking, Vorschlägen, Kürzen/Tauschen, Evidenz oder
 | Weg in die Tierliste: „nach G-SIM eigenes Design“ | Stufen 0 / 1 / 2; Gewicht größer 0 erst in Stufe 2 | E7, C3 |
 | Review eines MATERIAL-PR aus frischem Kontext | zusätzlich Kreuz-Review durch den jeweils anderen Agenten, soweit zwei parallel arbeiten | E7, C7 |
 | Owner-Entscheidung 2026-10-15 (`owner_decision_20261015_batch_games_per_jvm`): jedes Ergebnis ruht auf dem sauberen Herunterfahren des Prozesses | gilt nur für `run_batch` und die Konformanz-Evidenz; für Studio-Serien ruht das Ergebnis auf dem bestätigten `shutdown_game` je Partie in eigenem Ergebnistyp (E9) | Owner 2026-11-19, #1612 |
-| „Keine Preise, kein Kaufmodus“ (B1) und „kein Multi-Commander über den Chulane-Fokus hinaus“ (B2), soweit BUILD betroffen | Zukauf-Modus im BUILD ohne Preise und TAM als zweiter Commander im BUILD erlaubt; Preise bleiben Owner-Vorbehalt, Chulane bleibt Standard (E14); für TAM überholt durch „Preise für TAM (2026-11-21)“ | Owner 2026-11-19, #1187 |
+| „Keine Preise, kein Kaufmodus“ (B1) und „kein Multi-Commander über den Chulane-Fokus hinaus“ (B2), soweit BUILD betroffen | Zukauf-Modus im BUILD ohne Preise und TAM als zweiter Commander im BUILD erlaubt; Preise bleiben Owner-Vorbehalt, Chulane bleibt Standard (E14); für TAM überholt durch „Preise für TAM (2026-11-21)“, für Chulane-Zukäufe durch E26 | Owner 2026-11-19, #1187 |
 | Preise und Preisdaten für Zukäufe bleiben Owner-Vorbehalt (E14, T3; `AGENTS.md` §8, §12) | Preisanzeige für noch nicht besessene Karten in der TAM-Zukaufansicht erlaubt (vor allem Planeswalker und Schlüsselkarten), Planungsfunktionen abschließend Summe, Sortierung und Budgetfilter der TAM-Zukauf-Liste und Kennzeichnung als Richtwert (Umfang vom Co-Lead); mit Quelle aus dem Quellregister und Zeitstempel, fehlend „unbekannt“; Schnappschüsse nur im lokalen Studio-Store; Preise nie in Vorschläge, Kürzen/Tauschen, Evidenz/Reife, Rating, Tierliste, Ranking oder Simulationszahlen; keine Kaufabwicklung, keine Bezahldienste, kein Scraping; Chulane bleibt „nur Sammlung“ ohne Preise; andere Preise bleiben Owner-Vorbehalt („Preise für TAM (2026-11-21)“) | Owner 2026-11-21, #1656 |
 | E6 (Gesamtrating mit Rubrik und Tierlisten-Gewichte), B11/E2 (Gewicht `simulation` 0 bis G-SIM), A4 („nur objektive Daten“), E7/C7 (jeder MATERIAL-PR mit Kreuz-Review), Rundenlimit nur nach Owner-Entscheid (`STUDIO_SCOPE.md` am Commit `aef76b8e`, Zeilen 101–102 und 269), 5/6 Sitze (E15 Q5), Datei-Schnitt Schema 21 → 22 | beschlossen; wirksam sind schon Gesamtrating v1, Layers, Rubrik v1, Turnier-Signal und Gewicht `simulation` entfernt (#1684, #1686, #1691, #1696), die zweite Tierlisten-Skala ist mit #1701 entfernt (#1680), die Evidenz R0–R3 ist mit #1717 als Paket 1 im Serien-Verlauf gebaut (höchstens R1 erreichbar; Erfassung für R2/R3 sowie Evidenz im Diff und in der Kürzen-/Tauschen-Spalte offen, Q1-c, #1666) (Q1), Vorschläge als eigene Klasse (Q2), MATERIAL in A/B (Q10, umgesetzt in `AGENTS.md` §10 mit dem Doku-Wahrheits-Pass #1697), rundenbegrenzte Frühphasen-Serie als Experiment-Typ nach Messversuch (Q4: gilt als Owner-Entscheid für dieses Rundenlimit, weiterhin mit vollen Piloten, kein Goldfish-/Passiv-Modus, `STUDIO_SCOPE.md` am Commit `aef76b8e`, Zeilen 268–269), Qualifikation 5/6 (Q5, Sperre bleibt), Gegner aus Studio-Deck-Ständen (Q6), Pilot-Regeln (Q8), drei Dateien (Q9), Ältere Lanes bleiben (Q11) | Owner 2026-11-20 (E15) |
 | 5/6-Freigabe: Owner-Wunsch „wenn es problemlos geht“; Vorab-Ermächtigung verneint (Option B, #1167, Kommentar 7038409631, Punkt 2; Beleg-Zusammenfassung mit der Ein-Seiten-Evidenz #1661, Kommentar 7043142024 vorgelegt) | Option A = warten (neue Liste A/B/C): frühestens nach #1715 (mit 4-Sitz-Vergleichsmessung n/N), F5 (die acht Regelpunkte aus Plan §2 als gezielte Szenarien) und Replay-Tape mindestens für 5 Sitze und Owner-Entscheid zu F1, dann finales Ja und Freigabe-PR mit Review; `launch.MAX_RELEASED_SEATS = 4` bleibt; PLAY 5/6 bleibt getrennt (nicht Teil des SIMULATE-Freigabe-PR), Q5 „gilt dann für SIMULATE und PLAY“ ist insoweit eingeschränkt und offen; ob #1692 Voraussetzung bleibt, ist offen (Entscheide 2026-11-20/21, Nr. 1 und 3). **Historischer Stand vor E16, überholt durch das bedingte Go vom 2026-11-22 (E16).** | Owner 2026-11-20 (#1661) |
@@ -1214,7 +1216,7 @@ nie in Wertung, Tierliste, Ranking, Vorschlägen, Kürzen/Tauschen, Evidenz oder
 
 - XMage ist die alleinige Regelautorität (`AGENTS.md` §2, A2).
 - Keine Erste-, Zufalls- oder Standard-Option in produktionserreichbaren Pfaden (`AGENTS.md` §2).
-- Keine Preise und keine Kaufabwicklung (B1, `AGENTS.md` §12); ein Zukauf-Modus im BUILD ohne Preise ist seit 2026-11-19 erlaubt (E14), Preisanzeige für den TAM-Zukauf seit 2026-11-21 („Preise für TAM“); Kaufabwicklung bleibt ausgeschlossen.
+- Keine Preise und keine Kaufabwicklung (B1, `AGENTS.md` §12); ein Zukauf-Modus im BUILD ohne Preise ist seit 2026-11-19 erlaubt (E14), Preisanzeige für den TAM-Zukauf seit 2026-11-21 („Preise für TAM“), für Chulane-Zukäufe nach E26; Kaufabwicklung bleibt ausgeschlossen.
 - Jede Zahl mit n/N und Herkunft; „unbekannt“ statt 0 (A4, A5).
 - Kohorten werden nie gemischt oder addiert (A5, B3).
 - Chulane ist das Standard-Owner-Deck und der Fokus (`docs/OWNER_DECK_FOCUS_CURRENT.md`); TAM kommt im BUILD als zweiter Commander dazu (E14).
@@ -1243,7 +1245,7 @@ Nicht durch die Anweisung, nach den Empfehlungen zu arbeiten, oder das GO abgede
 - Freigabe von 7 und 8 Sitzen für PLAY (nicht beauftragt; SIMULATE 7/8 seit E18, Zurücksetzen auf 6 jederzeit fail-closed erlaubt).
 - Freigabe von 5 und 6 Sitzen (erteilt als bedingtes Go am 2026-11-22, E16; Zurücksetzen der Sperren auf 4 ist nach der Auslegung des Co-Leads (E16 Nr. 3) jederzeit fail-closed erlaubt, eine erneute Freigabe oder geänderte Bedingungen sind Owner-Sache).
 - Sichtbarkeit der Repositorys und #1108.
-- Bezahldienste, Preisdaten und Kaufabwicklung (T3 aus E14); ausgenommen ist die Preisanzeige für den TAM-Zukauf (2026-11-21, „Preise für TAM“).
+- Bezahldienste, Preisdaten und Kaufabwicklung (T3 aus E14); ausgenommen ist die Preisanzeige für den TAM-Zukauf (2026-11-21, „Preise für TAM“) und für Chulane-Zukäufe (E26).
 
 ## 6. Aus Scope, Plan und Roadmap übernommene Regeln (Owner-Antwort 8a, 2026-11-21)
 

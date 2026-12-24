@@ -99,3 +99,24 @@ def test_primer_export_splits_lines_like_the_parser(store: StudioStore, separato
     primer = decks.format_primer_comments(f"Plan{separator}1 Counterspell")
     assert primer == ["// Primer:", "// Plan", "// 1 Counterspell", ""]
     assert _read(store, "\n".join([*primer, "1 Forest"])) == (["Forest"], 0, [])
+
+
+@pytest.mark.parametrize(
+    ("text", "names", "skipped"),
+    [
+        ("1x Forest (cmm) 1 [Tokens]\n1x Sol Ring (cmm) 3 [Ramp,Tokens]\n", 2, 0),
+        ('Quantity,Name,Categories\n1,Forest,"Land,Tokens"\n1,Sol Ring,Cuts\n', 2, 0),
+        ("1x Forest [Land]\n1x Sol Ring [Ideas{noDeck}]\n", 1, 1),
+        ("Ramp (1)\n1 Sol Ring\nTokens (1)\n1 Counterspell\nLands (1)\n1 Forest\n", 3, 0),
+        ("Companion (1)\n1 Counterspell\nArtifacts (1)\n1 Sol Ring\nLands\n1 Forest\n", 2, 1),
+        ("Companion\n1 Counterspell\n\n1 Sol Ring\n1 Forest\n", 2, 1),
+        ("Maybeboard (1)\n1 Counterspell\nRamp (1)\n1 Sol Ring\nLands (1)\n1 Forest\n", 2, 1),
+        ("Deck\n1 Forest\n\nSideboard\n1 Sol Ring\n\n1 Counterspell\n", 1, 2),
+        ("1 Forest\nSideboard (1 card)\n1 Sol Ring\n# Sideboard\n1 Counterspell\n", 1, 2),
+    ],
+)
+def test_no_main_deck_card_is_lost_to_a_side_section(
+    store: StudioStore, text: str, names: int, skipped: int
+) -> None:
+    found, side, unknown = _read(store, text)
+    assert (len(found), side, unknown) == (names, skipped, [])

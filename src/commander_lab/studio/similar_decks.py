@@ -560,14 +560,10 @@ def browse_decks(
     owners = universe.spelling_owners(store)
     basics = _basic_oracle_names(store)
 
-    must_in = {
-        _canonical_or_raw(owners, name).casefold()
-        for name in _filter_names(db, owners, must_contain)
-    }
-    must_out = {
-        _canonical_or_raw(owners, name).casefold()
-        for name in _filter_names(db, owners, must_not_contain)
-    }
+    wanted = _filter_names(db, owners, must_contain)
+    unwanted = _filter_names(db, owners, must_not_contain)
+    must_in = {_canonical_or_raw(owners, name).casefold() for name in wanted}
+    must_out = {_canonical_or_raw(owners, name).casefold() for name in unwanted}
     q_cf = q.strip().casefold()
     label_cf = label.strip().casefold()
     cmd_filter = commander.strip()
@@ -783,6 +779,9 @@ def browse_decks(
             "label": label,
             "must_contain": list(must_contain),
             "must_not_contain": list(must_not_contain),
+            "unknown_cards": [
+                name for name in [*wanted, *unwanted] if not _is_card_name(db, owners, name)
+            ],
             "include_unowned": include_unowned,
         },
         "decks": displayed,

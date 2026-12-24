@@ -302,8 +302,8 @@ card images and card data, without referrer or credentials, and the price fetche
 in the purchase view, with sum, sorting, budget filter and the marking as a guide value
 (Richtwert). Each has source and timestamp; a missing price is unknown, never 0 €. Prices never feed
 suggestions, cut/swap, evidence or maturity, ratings, the tier list, rankings or simulation figures.
-Chulane has the same view for cards not yet owned, with the Owner's caps of 5 € for creatures and 2 €
-for everything else (register E26). No purchase handling, no paid service. A source must be listed in
+Chulane purchases show the same guide values under caps of 5 € for creatures and 2 € for everything
+else (register E26: recorded in the scope reconciliation, not verbatim). No purchase handling, no paid service. A source must be listed in
 `src/commander_lab/studio/sources.py` with access status `ok` or `ok_with_conditions`. One Owner
 exception of 2026-11-22: Cardmarket's published price guide and singles product list may be downloaded
 although their status is `unclear`, on the Owner's command only, once per file and day, with an honest

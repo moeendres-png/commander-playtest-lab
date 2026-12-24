@@ -65,3 +65,12 @@ def test_card_filter_splits_only_an_unambiguous_old_list(
 def test_excluded_cards_read_an_old_list_too(store: StudioStore, excluded: str, left: int) -> None:
     answer = similar_decks.browse_decks(store, origin="saved", must_not_contain=[excluded])
     assert answer["total_decks"] == left
+
+
+def test_a_filter_name_that_is_no_known_card_is_reported(store: StudioStore) -> None:
+    answer = similar_decks.browse_decks(
+        store, origin="saved", must_contain=["Sol Ring"], must_not_contain=["Sol Ring,No Such Card"]
+    )
+    filters = answer["filters"]
+    assert isinstance(filters, dict)
+    assert filters["unknown_cards"] == ["Sol Ring,No Such Card"]

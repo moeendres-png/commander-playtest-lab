@@ -632,8 +632,10 @@ _SECTION_HEADERS = frozenset(
 )
 # A companion starts outside the 100 cards.
 _SKIPPED_SECTIONS = frozenset(
-    {"sideboard", "maybe", "maybeboard", "companion", "cuts", "tokens", "considering"}
+    {"sideboard", "maybe", "maybeboard", "companion", "cuts", "considering"}
 )
+# Categories are freely named: "Tokens" or "Cuts" there is a role of a main-deck card.
+_SIDE_CATEGORIES = frozenset({"sideboard", "maybe", "maybeboard"})
 _SIDEBOARD_ANNOTATION = "Sideboard-Zeile übersprungen (nicht im Deck)"
 _ACTIVE_SECTIONS = frozenset({"commander", "commanders", "deck", "main", "mainboard", "maindeck"})
 _TYPE_HEADERS = frozenset(
@@ -654,9 +656,11 @@ _TYPE_HEADERS = frozenset(
         "battles",
         "land",
         "lands",
+        "token",
+        "tokens",
     ]
 )
-_HEADER_COUNT_RE = re.compile(r"\(\s*\d{1,4}\s*\)$")
+_HEADER_COUNT_RE = re.compile(r"\(\s*\d{1,4}(?:\s+cards?)?\s*\)$", re.IGNORECASE)
 _CATEGORY_RE = re.compile(r"\[([^\[\]]*)\]")
 _PRIMER_COMMENT = "// Primer:"
 _CSV_QTY_COLS = ("count", "quantity", "qty", "tradelist count")
@@ -666,7 +670,7 @@ _CSV_SECTION_COLS = ("section", "board", "zone", "category", "categories")
 
 def _section_name(line: str) -> str:
     """``//Sideboard``, ``[Sideboard]``, ``Sideboard (1)`` and ``Sideboard:`` as ``sideboard``."""
-    name = line.strip().removeprefix("//").strip()
+    name = line.strip().removeprefix("//").lstrip("#").strip()
     if name.startswith("[") and name.endswith("]"):
         name = name[1:-1].strip()
     name = _HEADER_COUNT_RE.sub("", name.rstrip(":").strip())
@@ -676,7 +680,8 @@ def _section_name(line: str) -> str:
 def _names_side_section(categories: str) -> bool:
     """Whether a category list (``Maybeboard{noDeck}{noPrice},Removal``) names a side section."""
     return any(
-        part.split("{")[0].strip(" \t[]").casefold() in _SKIPPED_SECTIONS
+        "{nodeck}" in part.casefold()
+        or part.split("{")[0].strip(" \t[]").casefold() in _SIDE_CATEGORIES
         for part in categories.split(",")
     )
 
@@ -974,7 +979,7 @@ def parse_decklist_text(
     unrecognized_lines: list[dict[str, object]] = []
     not_in_collection_qty = 0
     outside_qty = 0
-    skipped_section = False
+    skipped_section = companion = False
     sideboard_skipped = 0
 
     def _note_sideboard(lineno: int) -> None:
@@ -1148,16 +1153,22 @@ def parse_decklist_text(
             comment = line.startswith("//")
             # The exported primer block is free text: none of its lines is a section header.
             in_primer = comment and (in_primer or line == _PRIMER_COMMENT)
-            if in_primer or not line or line.startswith("#"):
+            if in_primer:
+                continue
+            if not line:
+                # Arena sets the companion apart by a blank line; a sideboard may contain one.
+                skipped_section = skipped_section and not companion
                 continue
             header = _section_name(line) if len(line) <= _MAX_LINE_CHARS else ""
             if header in _SKIPPED_SECTIONS:
-                skipped_section = True
+                skipped_section, companion = True, header == "companion"
                 continue
-            if header in _ACTIVE_SECTIONS:
+            # "Lands (36)" or "Ramp (9)": a group of the main deck, also below a side section.
+            group = not line[0].isdigit() and _HEADER_COUNT_RE.search(line) is not None
+            if group or header in _ACTIVE_SECTIONS | _TYPE_HEADERS:
                 skipped_section = False
                 continue
-            if comment or header in _SECTION_HEADERS or header in _TYPE_HEADERS:
+            if comment or line.startswith("#") or header in _SECTION_HEADERS:
                 continue
             if len(line) > _MAX_LINE_CHARS:
                 unrecognized_lines.append(_too_long(lineno, line))

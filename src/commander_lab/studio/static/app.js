@@ -3606,12 +3606,17 @@ function renderPrimer(body) {
       },
     }, shown);
     const metaSpan = h("span", { class: "muted" }, res.updated_at ? `${buildCopy("Last saved: ", "Zuletzt gespeichert: ")}${res.updated_at}` : buildCopy("Not saved yet", "Noch nicht gespeichert"));
+    const draftNote = draft === undefined ? null
+      : h("p", { class: "note" }, buildCopy("Unsaved text is shown.", "Ungespeicherter Text wird angezeigt."));
     const saveBtn = h("button", { type: "button", class: "primary", onclick: async () => {
       try {
         const sent = area.value;
         const saved = await api(`/api/decks/${encodeURIComponent(deckId)}/primer`, "PUT", { content: sent });
         const content = saved.content || "";
-        if (state.primerDrafts.get(deckId) === sent) state.primerDrafts.delete(deckId);
+        if (state.primerDrafts.get(deckId) === sent) {
+          state.primerDrafts.delete(deckId);
+          draftNote?.remove();
+        }
         if (state.deckId === deckId) state.primerText = content;
         metaSpan.textContent = `${buildCopy("Last saved: ", "Zuletzt gespeichert: ")}${saved.updated_at} (${buildNum(content.length, 0)} ${buildCopy("characters", "Zeichen")})`;
         toast(buildCopy("Primer saved.", "Primer gespeichert."));
@@ -3621,7 +3626,7 @@ function renderPrimer(body) {
       h("h3", {}, buildCopy("Deck primer (game plan and notes)", "Deck-Primer (Spielplan und Notizen)")),
       h("p", { class: "muted" }, buildCopy("The primer belongs to the deck and is shared by all revisions and variants. It does not affect the Tier list or usage index. You can include it at the top of an export as a // comment block.", "Der Primer gehört zum Deck und gilt für alle Stände und Varianten. Er beeinflusst weder die Tierliste noch den Nutzungsindex. Beim Export kannst du ihn als //-Kommentar voranstellen.")),
       area,
-      draft === undefined ? null : h("p", { class: "note" }, buildCopy("Unsaved text is shown.", "Ungespeicherter Text wird angezeigt.")),
+      draftNote,
       h("div", { class: "actions" }, saveBtn, metaSpan),
       h("h4", {}, buildCopy("Preview (Markdown)", "Vorschau (Markdown)")),
       previewBox

@@ -217,6 +217,8 @@ function renderBrowser() {
   if (state.label) activeFilters.push(copy(`Label/tag: ${state.label}`, `Label/Tag: ${state.label}`));
   if (state.mustIn.length) activeFilters.push(copy(`Contains: ${joinCardList(state.mustIn)}`, `Enthält: ${joinCardList(state.mustIn)}`));
   if (state.mustOut.length) activeFilters.push(copy(`Excludes: ${joinCardList(state.mustOut)}`, `Ohne: ${joinCardList(state.mustOut)}`));
+  const unknown = data.filters?.unknown_cards || [];
+  if (unknown.length) activeFilters.push(copy(`Card not recognized: ${joinCardList(unknown)}`, `Karte nicht erkannt: ${joinCardList(unknown)}`));
 
   $("db-summary").replaceChildren(...kids(
     h("b", {}, copy(`${StudioUI.num(total, 0)} decks match these filters`, `${StudioUI.num(total, 0)} Decks passen zu diesen Filtern`)),

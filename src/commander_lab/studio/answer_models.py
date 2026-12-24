@@ -373,6 +373,7 @@ class DeckBrowserFilters(_Shape):
     label: str
     must_contain: list[str]
     must_not_contain: list[str]
+    unknown_cards: list[str]
     include_unowned: bool
 
 
