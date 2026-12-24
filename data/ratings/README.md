@@ -34,26 +34,25 @@ mit der halben Verschiebung dazwischen. Der Wert bleibt in 0 bis 100.
 
 | | Chulane | Tam |
 |---|---|---|
-| Karten mit Wert | 2.074 | 11.667 |
-| davon mit zweitem Lesen im Block `zweitlesung*` | 448 von 2.074 | 919 von 11.667 |
-| Zeilen in den Blöcken (mit ersetzten Lesungen) | 2.522 | 12.626 |
-| aussortiert, ohne Wert | 0 | 20.909 |
-| S / A / B | 5 / 57 / 200 | 7 / 61 / 298 |
-| C / D / F | 336 / 709 / 767 | 885 / 3.245 / 7.171 |
+| Karten mit Wert | 5.314 | 11.667 |
+| davon mit zweitem Lesen im Block `zweitlesung*` | 726 von 5.314 | 925 von 11.667 |
+| Zeilen in den Blöcken (mit ersetzten Lesungen) | 6.040 | 13.370 |
+| aussortiert, ohne Wert | 13.367 | 20.909 |
+| S / A / B | 5 / 73 / 307 | 7 / 61 / 298 |
+| C / D / F | 715 / 2.469 / 1.745 | 871 / 3.243 / 7.187 |
 
-- **Chulane ist nicht vollständig gelesen.** Von 18.680 Karten mit älterem Arbeitsurteil haben
-  16.607 noch keine neue Lesung, davon 3.240 mit einem Altwert ab 60. Sie heißen „noch nicht
-  bewertet“. Das sagt nichts darüber, wie gut sie sind.
-- Alle Karten ab 50 Punkten wurden zweimal gelesen (Chulane 402 von 402, Tam 725 von 725).
+- Alle Karten ab 50 Punkten wurden zweimal gelesen (Chulane 626 von 626, Tam 725 von 725).
 - Die Blindprobe liest Karten ein weiteres Mal. Mittlerer Abstand zum heutigen Wert: Chulane 5,5
-  Punkte (273 Karten, 9 davon ab 20 Punkten), Tam 4,9 Punkte (280 Karten, 6 ab 20 Punkten).
+  Punkte (273 Karten, 9 davon ab 20 Punkten), Tam 5,0 Punkte (280 Karten, 8 ab 20 Punkten).
+- Die Blindprobe entstand vor den Blöcken vom 24.12. und deckt sie nicht ab. Diese stützen sich auf die
+  Kontrollkarten (Versatz je Auftrag in `manifest.json`, höchstens 4,6) und die Zweitlesung.
 
 ## Dateien und Spalten
 
 | Datei | Spalten | Inhalt |
 |---|---|---|
 | `chulane/`, `tam/`: `JJJJMMTT-name.jsonl` | `oracle_id`, `name`, `h`, `d4`, `d8`, `role`, `confidence`, `reason` | Lesungen; `h` ist der Wert bei sechs Spielern |
-| `tam/aussortiert.jsonl` | `oracle_id`, `name` | nicht neu gelesen, kein Wert und keine Null |
+| `chulane/`, `tam/`: `aussortiert.jsonl` | `oracle_id`, `name` | nicht neu gelesen, kein Wert und keine Null |
 | `kontrolle/<deck>.jsonl` | `oracle_id`, `name`, `h`, `reason` | Referenzlesung (548 Chulane, 549 Tam) für die verdeckten Kontrollkarten |
 | `blindprobe/…jsonl` | `oracle_id`, `name`, `h`, `h_datensatz` | erneute Lesung und der damalige Wert im Datensatz |
 | `manifest.json` | je Datei `lines`, `sha256`, teils `control_offset`, `readings`, `note` | Prüfsummen |
@@ -64,13 +63,13 @@ mit der halben Verschiebung dazwischen. Der Wert bleibt in 0 bis 100.
   bleiben als Vorversion stehen.
 - Zweitlesung: gespeichert wird das Mittel beider Lesungen in Fünferschritten (liegt es genau
   dazwischen, zählt die zweite); ab 20 Punkten Abstand steht `confidence` auf `u`.
-- Aussortiert sind nur Tam-Karten, deren älteres Arbeitsurteil höchstens 55 Punkte betrug. Die alten
-  Urteile lagen in der Blindstichprobe im Mittel 28 Punkte über der Referenz (#2532). Ein Teil der
-  Karten mit so niedrigem Altwert wurde trotzdem gelesen, unter anderem Länder, Planeswalker und
-  Grenzfälle.
-- Die Blöcke `tam/20261223-b031` und `-b035` wurden trotz eines Kontrollversatzes über 5 Punkten
-  angenommen. Laut Vermerk in `manifest.json` sind sie das Mittel zweier Lesungen, und der Versatz
-  kommt von Kontrollkarten, deren Bezugswert selbst danebenlag. Nachprüfbar ist das im Repository nicht.
+- Aussortiert sind Karten, deren älteres Arbeitsurteil höchstens 55 Punkte betrug. Die alten Urteile
+  lagen in der Blindstichprobe im Mittel 22 (Chulane) und 28 Punkte (Tam) über der Referenz (#2532). Ein
+  Teil der Karten mit so niedrigem Altwert wurde trotzdem gelesen, unter anderem Länder, Planeswalker
+  und Grenzfälle. Von den gelesenen Karten mit Altwert bis 55 kamen wenige auf 45 oder mehr, keine auf 60.
+- `tam/20261224-kontrolle-b031-b035` ersetzt zwei Blöcke, deren Kontrollversatz über 5 Punkten lag. Auch
+  dabei wurde ein Auftrag abgewiesen (Versatz 5,4) und neu gelesen (4,6). Zu den ersetzten Werten beträgt
+  der mittlere Abstand rund 5 Punkte.
 
 ## Neue Karten bewerten
 

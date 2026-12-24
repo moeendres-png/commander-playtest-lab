@@ -64,6 +64,14 @@
    ],
    "readings": 1
   },
+  "chulane/20261224-zweitlesung.jsonl": {
+   "lines": 278,
+   "sha256": "a92979b4120d6de6e6062f04a4f411a11ef772e778d15b1321b0a9c7b828c9fb",
+   "control_offset": [
+    -1.7
+   ],
+   "readings": 2
+  },
   "chulane/aussortiert.jsonl": {
    "lines": 13367,
    "sha256": "2ca084125489724d1fc361664f82c8aa6da5df7e65406a7b5fae5ed472e5877a"
@@ -288,6 +296,14 @@
     4.6
    ],
    "readings": 1
+  },
+  "tam/20261224-zweitlesung.jsonl": {
+   "lines": 6,
+   "sha256": "3925d74663ffeb6b95f584b3ed33b540ef1715adf0553e892b689094ea5e9a0e",
+   "control_offset": [
+    2.1
+   ],
+   "readings": 2
   },
   "tam/aussortiert.jsonl": {
    "lines": 20909,
