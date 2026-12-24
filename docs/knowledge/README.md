@@ -7,7 +7,7 @@ Thema, damit niemand alles lesen muss.
 |---|---|
 | [engine-und-bridge.md](engine-und-bridge.md) | Bauen im Container, Repin, Fork, Fallen in der Bridge |
 | [messen-und-piloten.md](messen-und-piloten.md) | Laufzeiten, Streuung, Duell-Messung, was geholfen hat und was nicht |
-| [bewertungen.md](bewertungen.md) | Stand der Kartenbewertung, Daten, Importregeln, offene Qualifikation |
+| [bewertungen.md](bewertungen.md) | Stand der Kartenbewertung, Daten, neue Karten, offene Qualifikation |
 | [studio.md](studio.md) | Seiten, Browser-Tests, Owner-PC, Entscheidungen zur Oberfläche |
 
 **Regeln für diese Seiten**
