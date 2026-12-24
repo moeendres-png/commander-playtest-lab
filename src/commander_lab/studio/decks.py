@@ -979,7 +979,7 @@ def parse_decklist_text(
     unrecognized_lines: list[dict[str, object]] = []
     not_in_collection_qty = 0
     outside_qty = 0
-    skipped_section = companion = False
+    skipped_section = companion = companion_read = False
     sideboard_skipped = 0
 
     def _note_sideboard(lineno: int) -> None:
@@ -1098,6 +1098,14 @@ def parse_decklist_text(
             }
         )
 
+    def _is_group(line: str) -> bool:
+        """Whether a line without a quantity names a counted group and no card."""
+        name = _HEADER_COUNT_RE.sub("", line).strip()
+        if name == line or not name[:1].isalpha() or name.casefold().startswith("sb:"):
+            return False
+        name = re.sub(r"\s+[xX]\d+$", "", name)
+        return not (_hit(coll, name) or _hit(public, name) or german.oracle_ids(name))
+
     if detected_format == "csv":
         reader = csv.reader(io.StringIO(text))
         headers: list[str] = []
@@ -1157,15 +1165,14 @@ def parse_decklist_text(
                 continue
             if not line:
                 # Arena sets the companion apart by a blank line; a sideboard may contain one.
-                skipped_section = skipped_section and not companion
+                skipped_section = skipped_section and not companion_read
                 continue
             header = _section_name(line) if len(line) <= _MAX_LINE_CHARS else ""
             if header in _SKIPPED_SECTIONS:
-                skipped_section, companion = True, header == "companion"
+                skipped_section, companion, companion_read = True, header == "companion", False
                 continue
             # "Lands (36)" or "Ramp (9)": a group of the main deck, also below a side section.
-            group = not line[0].isdigit() and _HEADER_COUNT_RE.search(line) is not None
-            if group or header in _ACTIVE_SECTIONS | _TYPE_HEADERS:
+            if _is_group(line) or header in _ACTIVE_SECTIONS | _TYPE_HEADERS:
                 skipped_section = False
                 continue
             if comment or line.startswith("#") or header in _SECTION_HEADERS:
@@ -1177,6 +1184,7 @@ def parse_decklist_text(
                 _note_sideboard(lineno)
                 continue
             if skipped_section:
+                companion_read = companion
                 _note_sideboard(lineno)
                 continue
             m = line_re.match(line)

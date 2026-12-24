@@ -725,7 +725,7 @@ QUALIFIED_SOURCES: tuple[EvidenceSource, ...] = (
         has_exact_numerator_denominator=False,
         game_context={
             "format": "Commander",
-            "commander": "Tam, the Possibility (purchase list only; Chulane never)",
+            "commander": "Tam, the Possibility and Chulane, Teller of Tales (purchase views only)",
         },
         double_counting_risk="One price row per Cardmarket product; cards fold to oracle_id by minimum.",
         license_terms=(

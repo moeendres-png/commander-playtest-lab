@@ -457,7 +457,7 @@
       "has_exact_numerator_denominator": false,
       "game_context": {
         "format": "Commander",
-        "commander": "Tam, the Possibility (purchase list only; Chulane never)"
+        "commander": "Tam, the Possibility and Chulane, Teller of Tales (purchase views only)"
       },
       "double_counting_risk": "One price row per Cardmarket product; cards fold to oracle_id by minimum.",
       "license_terms": "Terms for automated retrieval not read (UNBELEGT); the files are published for download by Cardmarket; robots.txt carries a reservation of rights (EU 2019/790). Owner exception 2026-11-22: the risk (e.g. a block) lies with the Owner.",
