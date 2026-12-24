@@ -3617,7 +3617,7 @@ function renderPrimer(body) {
         toast(buildCopy("Primer saved.", "Primer gespeichert."));
       } catch (err) { fail(err); }
     } }, buildCopy("Save primer", "Primer speichern"));
-    wrap.replaceChildren(
+    wrap.replaceChildren(...kids(
       h("h3", {}, buildCopy("Deck primer (game plan and notes)", "Deck-Primer (Spielplan und Notizen)")),
       h("p", { class: "muted" }, buildCopy("The primer belongs to the deck and is shared by all revisions and variants. It does not affect the Tier list or usage index. You can include it at the top of an export as a // comment block.", "Der Primer gehört zum Deck und gilt für alle Stände und Varianten. Er beeinflusst weder die Tierliste noch den Nutzungsindex. Beim Export kannst du ihn als //-Kommentar voranstellen.")),
       area,
@@ -3625,7 +3625,7 @@ function renderPrimer(body) {
       h("div", { class: "actions" }, saveBtn, metaSpan),
       h("h4", {}, buildCopy("Preview (Markdown)", "Vorschau (Markdown)")),
       previewBox
-    );
+    ));
   }).catch((err) => {
     wrap.replaceChildren(h("p", { class: "bad" }, StudioUI.englishError(err)));
   });

@@ -16,7 +16,8 @@ function fixture() {
   const h = (tag, props, ...children) => {
     const node = {tag, props: props || {}, children: children.flat().filter(Boolean),
       append(...added) { node.children.push(...added); },
-      replaceChildren(...added) { node.children = added.filter(Boolean); }};
+      // like the DOM: a null argument shows up as text
+      replaceChildren(...added) { node.children = added.map(child => child ?? "null"); }};
     if (tag === "textarea") node.value = node.children.join("");
     return node;
   };
@@ -37,7 +38,7 @@ function fixture() {
     part("function hasUncommittedWorkspaceEdit", "if (typeof StudioLocale"),
     "({renderPrimer, hasUncommittedWorkspaceEdit})",
   ].join("\n"), {
-    state, h, api, Map, COMMANDER: "Commander", StudioCommander: {shortName: name => name},
+    state, h, api, Map, COMMANDER: "Commander", kids: (...nodes) => nodes.filter(Boolean), StudioCommander: {shortName: name => name},
     StudioUI: {englishError: String, loading: () => h("p", {})},
     buildCopy: en => en, buildNum: String, toast() {}, fail: error => { throw error; },
     renderMarkdownSafe: value => [value],
@@ -76,7 +77,7 @@ test("saving or restoring the stored text ends the draft", async () => {
   assert.equal(ui.saved.a, "draft A");
   assert.equal(ui.state.primerDrafts.size, 0);
   assert.equal(ui.pending(), false);
-  assert.doesNotMatch((await ui.open("a")).text(), /Unsaved text/);
+  assert.doesNotMatch((await ui.open("a")).text(), /Unsaved text|null/);
   const again = await ui.open("a");
   again.type("changed");
   again.type("draft A");
