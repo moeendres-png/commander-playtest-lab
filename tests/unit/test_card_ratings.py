@@ -214,17 +214,6 @@ def test_a_broken_local_store_is_503_not_500(tmp_path: Path) -> None:
     assert client.get("/api/ratings/tam").status_code == 503
 
 
-def test_the_board_is_sent_compressed(tmp_path: Path) -> None:
-    client = TestClient(create_app(tmp_path / "studio"))
-    packed = client.get("/api/ratings/tam", headers={"Accept-Encoding": "gzip"})
-    assert packed.headers["content-encoding"] == "gzip"
-    assert packed.headers["vary"] == "Accept-Encoding"
-    assert int(packed.headers["content-length"]) < 2_000_000
-    plain = client.get("/api/ratings/tam", headers={"Accept-Encoding": "identity"})
-    assert "content-encoding" not in plain.headers
-    assert plain.json() == packed.json()
-
-
 def test_without_card_data_no_card_type_is_guessed(tmp_path: Path) -> None:
     board = rating_board.board("chulane", 6, tmp_path)
     cards = board["cards"]

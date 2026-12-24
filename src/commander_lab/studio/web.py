@@ -10,7 +10,6 @@ binding check for play.
 from __future__ import annotations
 
 import copy
-import gzip
 import json
 import re
 import sqlite3
@@ -4288,30 +4287,14 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
 
     @app.get("/api/ratings/{deck}")
     def rating_board_route(
-        request: Request,
-        deck: Literal["tam", "chulane"],
-        players: int = Query(default=6, ge=4, le=8),
+        deck: Literal["tam", "chulane"], players: int = Query(default=6, ge=4, le=8)
     ) -> Response:
         """The tier list of one commander at one table size, straight from ``data/ratings``."""
         try:
             data = rating_board.board(deck, players, data_folder)
         except (OSError, ValueError, sqlite3.Error) as exc:
             raise HTTPException(503, "Card ratings unavailable.") from exc
-        answer = JSONResponse(
-            data, headers={"Cache-Control": "no-store", "Vary": "Accept-Encoding"}
-        )
-        if "gzip" not in request.headers.get("accept-encoding", ""):
-            return answer
-        # The whole pool is several megabytes of repetitive JSON; it is re-read per table size.
-        return Response(
-            gzip.compress(bytes(answer.body), compresslevel=5),
-            media_type="application/json",
-            headers={
-                "Cache-Control": "no-store",
-                "Vary": "Accept-Encoding",
-                "Content-Encoding": "gzip",
-            },
-        )
+        return JSONResponse(data, headers={"Cache-Control": "no-store"})
 
     @app.get("/api/ratings/{deck}/owned/{oracle_id}")
     def rating_owned_route(deck: Literal["tam", "chulane"], oracle_id: str) -> Response:
