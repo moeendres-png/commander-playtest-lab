@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import re
+import sqlite3
 import statistics
 from collections.abc import Mapping, Sequence
 from typing import TypedDict
@@ -104,6 +105,39 @@ def _canonical_or_raw(owners: Mapping[str, list[str]], raw_name: str) -> str:
     spelling still matches only itself, no card is guessed)."""
     found = _canonical_name(owners, raw_name)
     return raw_name if found is None else found
+
+
+def _is_card_name(db: sqlite3.Connection, owners: Mapping[str, list[str]], name: str) -> bool:
+    if name.casefold() in owners:
+        return True
+    row = db.execute(
+        "SELECT 1 FROM scryfall_card WHERE name = :name COLLATE NOCASE "
+        "OR front_name = :name COLLATE NOCASE "
+        "UNION ALL SELECT 1 FROM corpus_deck_card WHERE card_name = :name COLLATE NOCASE LIMIT 1",
+        {"name": name},
+    ).fetchone()
+    return row is not None
+
+
+def _filter_names(
+    db: sqlite3.Connection, owners: Mapping[str, list[str]], values: Sequence[str]
+) -> list[str]:
+    """The card names of a filter. An old link lists several in one value (``A,B``): it is
+    split only when the value is no card name and every part is one, so a name with a comma
+    stays whole and nothing is guessed."""
+    names: list[str] = []
+    for value in values:
+        name = value.strip()
+        parts = [part.strip() for part in name.split(",") if part.strip()]
+        if (
+            len(parts) > 1
+            and not _is_card_name(db, owners, name)
+            and all(_is_card_name(db, owners, part) for part in parts)
+        ):
+            names.extend(parts)
+        elif name:
+            names.append(name)
+    return names
 
 
 def _basic_oracle_names(store: StudioStore) -> frozenset[str]:
@@ -527,14 +561,12 @@ def browse_decks(
     basics = _basic_oracle_names(store)
 
     must_in = {
-        _canonical_or_raw(owners, name.strip()).casefold()
-        for name in must_contain
-        if name and name.strip()
+        _canonical_or_raw(owners, name).casefold()
+        for name in _filter_names(db, owners, must_contain)
     }
     must_out = {
-        _canonical_or_raw(owners, name.strip()).casefold()
-        for name in must_not_contain
-        if name and name.strip()
+        _canonical_or_raw(owners, name).casefold()
+        for name in _filter_names(db, owners, must_not_contain)
     }
     q_cf = q.strip().casefold()
     label_cf = label.strip().casefold()
