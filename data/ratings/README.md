@@ -66,7 +66,8 @@ mit der halben Verschiebung dazwischen. Der Wert bleibt in 0 bis 100.
 - Aussortiert sind Karten, deren älteres Arbeitsurteil höchstens 55 Punkte betrug. Die alten Urteile
   lagen in der Blindstichprobe im Mittel 22 (Chulane) und 28 Punkte (Tam) über der Referenz (#2532). Ein
   Teil der Karten mit so niedrigem Altwert wurde trotzdem gelesen, unter anderem Länder, Planeswalker
-  und Grenzfälle. Von den gelesenen Karten mit Altwert bis 55 kamen wenige auf 45 oder mehr, keine auf 60.
+  und Grenzfälle. Von diesen kamen bei Chulane 4 von 719 und bei Tam 15 von 3.576 auf 60 oder mehr.
+  Unter den aussortierten können also einzelne gute Karten stecken; wie viele, ist unbekannt.
 - `tam/20261224-kontrolle-b031-b035` ersetzt zwei Blöcke, deren Kontrollversatz über 5 Punkten lag. Auch
   dabei wurde ein Auftrag abgewiesen (Versatz 5,4) und neu gelesen (4,6). Zu den ersetzten Werten beträgt
   der mittlere Abstand rund 5 Punkte.
