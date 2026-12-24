@@ -396,7 +396,9 @@ function pairedPaceEta(job) {
   const done = Number(job.games_played) - Number(job.games_played_at_run_start);
   if (!Number.isFinite(seconds) || seconds < 10 || !(done >= 1)) return none;
   const perSecond = done / seconds;
-  const left = Math.max(0, Number(job.games_planned_max) - Number(job.games_played));
+  // Copied variant games (#2523) are done without being played.
+  const copied = known(job.games_derived) ? Number(job.games_derived) : 0;
+  const left = Math.max(0, Number(job.games_planned_max) - Number(job.games_played) - copied);
   return { perHour: perSecond * 3600, etaSeconds: left / perSecond, done, seconds };
 }
 
@@ -510,7 +512,22 @@ function pairedLookCountsText(view) {
   const budget = pairedNum(view.pairs_budget);
   const attempted = pairedNum(view.pairs_attempted);
   const censored = pairedNum(view.pairs_censored);
-  return `Paare: ${n}/${budget} ausgewertet · zensiert: ${censored} von ${attempted} gespielten Paaren (ein zensiertes Paar zählt nie als Niederlage).`;
+  const tried = pairedDerivedCount(view) ? "Paaren" : "gespielten Paaren";
+  return `Paare: ${n}/${budget} ausgewertet · zensiert: ${censored} von ${attempted} ${tried} (ein zensiertes Paar zählt nie als Niederlage).`;
+}
+
+// Pairs of a look or partial result whose variant game was copied from the base game (#2523).
+function pairedDerivedCount(view) {
+  const count = view && view.derived_games ? view.derived_games.derived_count : null;
+  return pairedKnown(count) ? Number(count) : 0;
+}
+
+function pairedDerivedText(view, english) {
+  const count = pairedDerivedCount(view);
+  if (!count) return null;
+  return english
+    ? `Copied games: in ${StudioUI.num(count, 0)} of these pairs the variant game was copied from the base game, not played (the swapped cards did not come up).`
+    : `Abgeleitet: In ${StudioUI.num(count, 0)} dieser Paare ist die Partie der Variante aus der Grunddeck-Partie übernommen, nicht gespielt (die getauschten Karten kamen nicht vor).`;
 }
 
 function pairedLookSignText(view) {
@@ -630,6 +647,8 @@ function pairedSeedPairCounts(rows, ctx) {
 
 function pairedSeedPairSummaryText(rows, shown, ctx) {
   const c = pairedSeedPairCounts(rows, ctx);
+  const copies = rows.some((row) => row.variant_source === "derived") || Boolean(ctx?.derived_game_ids?.length);
+  const tried = copies ? "Paaren" : "gespielten Paaren";
   const more = rows.length - shown;
   const window = more > 0
     ? `${StudioUI.num(shown, 0)} von ${StudioUI.num(rows.length, 0)} Paaren angezeigt, ${StudioUI.num(more, 0)} weitere nicht`
@@ -637,11 +656,11 @@ function pairedSeedPairSummaryText(rows, shown, ctx) {
   const censored = c.censored === null
     ? "zensiert: unbekannt (zensierte Paare stehen nicht in der Tabelle)"
     : c.censoredRows === 0 && c.censored > 0
-      ? `zensiert ${StudioUI.num(c.censored, 0)} von ${StudioUI.num(c.attempted, 0)} gespielten Paaren (zensierte Paare haben keine Differenz und stehen nicht in der Tabelle)`
-      : `zensiert ${StudioUI.num(c.censored, 0)} von ${StudioUI.num(c.attempted, 0)} gespielten Paaren`;
+      ? `zensiert ${StudioUI.num(c.censored, 0)} von ${StudioUI.num(c.attempted, 0)} ${tried} (zensierte Paare haben keine Differenz und stehen nicht in der Tabelle)`
+      : `zensiert ${StudioUI.num(c.censored, 0)} von ${StudioUI.num(c.attempted, 0)} ${tried}`;
   return {
     summary: `Seed-Paartabelle (${window} · Einzelspiel-Drilldown ins Replay)`,
-    counts: `Differenz bekannt in ${StudioUI.num(c.withDiff, 0)}/${StudioUI.num(c.attempted, 0)} gespielten Paaren: B besser ${StudioUI.num(c.bBetter, 0)}, A besser ${StudioUI.num(c.aBetter, 0)}, gleich ${StudioUI.num(c.same, 0)}; ${censored}; offen ${StudioUI.num(c.open, 0)}.`,
+    counts: `Differenz bekannt in ${StudioUI.num(c.withDiff, 0)}/${StudioUI.num(c.attempted, 0)} ${tried}: B besser ${StudioUI.num(c.bBetter, 0)}, A besser ${StudioUI.num(c.aBetter, 0)}, gleich ${StudioUI.num(c.same, 0)}; ${censored}; offen ${StudioUI.num(c.open, 0)}.`,
     more: more > 0 ? `${StudioUI.num(more, 0)} weitere Paare nicht angezeigt (angezeigt ${StudioUI.num(shown, 0)}/${StudioUI.num(rows.length, 0)}).` : null,
   };
 }
@@ -910,6 +929,10 @@ function renderPairedSeedPairs(h, rows, ctx, replayView = null, token = null) {
   if (!Array.isArray(rows) || !rows.length) return null;
   const browsable = Boolean(replayView);
   if (browsable) rows = normalizedPairedReplayRows(rows);
+  const derived = new Set([
+    ...(ctx?.derived_game_ids || []),
+    ...rows.filter((row) => row.variant_source === "derived").map((row) => row.variant_game_id),
+  ]);
   const gameLink = (gid, label) => gid && (!browsable || (typeof gid === "string" && gid.trim()))
     ? h("a", { href: `partie.html?partie=${encodeURIComponent(gid)}` }, `${label} →`)
     : h("span", { class: "muted" }, "–");
@@ -917,6 +940,7 @@ function renderPairedSeedPairs(h, rows, ctx, replayView = null, token = null) {
     if (err) return h("span", { class: "muted" }, `Fehler (${err})`);
     if (credit === null || credit === undefined) return h("span", { class: "muted" }, "läuft / offen");
     const label = credit >= 1 ? "Sieg" : credit > 0 ? `Split (${StudioUI.num(credit, 2)})` : "Niederlage";
+    if (derived.has(gid)) return h("span", { title: "Die getauschten Karten kamen im Spiel A nicht vor; das Ergebnis ist von dort übernommen." }, `${label} · abgeleitet, nicht gespielt`);
     return h("span", {}, `${label} · `, gameLink(gid, `Replay ${sideLabel}`));
   };
   const fmtDelta = (row) => {
@@ -977,6 +1001,9 @@ function renderPairedLookCard(h, view, kind, extraLines, seedRows, descriptive =
       ? `Delta (B − A): ${pairedPpText(view.difference_pp)} · 95% CI ${fmtCiPp(view.difference_ci95_pp)}`
       : pairedLookDeltaText(view)),
     h("p", { class: "note note-compact", id: "paired-look-counts" }, pairedLookCountsText(view)),
+    pairedDerivedCount(view)
+      ? h("p", { class: "note note-compact", id: "paired-look-derived" }, pairedDerivedText(view, descriptive))
+      : null,
     descriptive ? null : h("p", { class: "note note-compact", id: "paired-look-sign" }, pairedLookSignText(view)),
     descriptive ? null : h("p", { class: "note note-compact", id: "paired-look-rule" }, pairedLookRuleText(view, stopped)),
     descriptive ? null : h("p", { class: "note note-compact", id: "paired-chance-line" }, pairedChanceLine(null, kind)),
@@ -1103,7 +1130,7 @@ function renderPairedMonitor(h, job, deps) {
     const laterText = later === null
       ? "Wie viele Paare nach diesem Look noch gespielt wurden: unbekannt."
       : later > 0
-        ? `Nach diesem Look wurden noch ${StudioUI.num(later, 0)} Paare gespielt; sie sind in diesem Teilergebnis nicht eingerechnet.`
+        ? `Nach diesem Look wurden noch ${StudioUI.num(later, 0)} Paare ${job.games_derived ? "abgeschlossen (gespielt oder abgeleitet)" : "gespielt"}; sie sind in diesem Teilergebnis nicht eingerechnet.`
         : "Nach diesem Look wurde kein weiteres Paar abgeschlossen.";
     monitor.append(renderPairedLookCard(h, partial, "partial", [laterText], pairedPairRows(partial.pairs), descriptiveMethod));
   } else if (look) {
@@ -1203,6 +1230,27 @@ function renderPairedMonitor(h, job, deps) {
         res.baseline_reuse && res.baseline_reuse.reused_count > 0
           ? h("div", {}, h("span", { class: "muted" }, "Basis-Wiederverwendung (#1589): "), h("b", {}, `${StudioUI.num(res.baseline_reuse.reused_count, 0)} / ${StudioUI.num(res.baseline_reuse.total_base_games, 0)} übernommen · Gegenprobe ${StudioUI.num(res.baseline_reuse.spot_checks_verified, 0)} / ${StudioUI.num(res.baseline_reuse.spot_checks_planned ?? res.baseline_reuse.spot_checks_verified, 0)} identisch`))
           : null,
+        res.derived_games && (res.derived_games.derived_count > 0 || res.derived_games.spot_checks_failed > 0)
+          ? (() => {
+            const dg = res.derived_games;
+            const total = dg.total_variant_games;
+            const derived = dg.derived_count;
+            const played = total !== null && total !== undefined && derived !== null && derived !== undefined
+              ? StudioUI.num(total - derived, 0) : "–";
+            const derivedText = derived !== null && derived !== undefined ? StudioUI.num(derived, 0) : "–";
+            if (dg.spot_checks_failed > 0) {
+              const why = dg.refuted_reason === "missing_log" ? "nicht prüfbar" : "abwich";
+              return h("div", {}, h("span", { class: "muted" }, "Abgeleitete Partien: "),
+                h("b", {}, `verworfen (${StudioUI.num(dg.spot_checks_failed, 0)} Stichprobe ${why}), alle Partien gespielt`));
+            }
+            const verified = dg.spot_checks_verified;
+            const checkText = verified !== null && verified !== undefined && verified >= 1
+              ? `Stichprobe ${StudioUI.num(verified, 0)} nachgespielt, alle gleich`
+              : "Stichprobe noch nicht belegt";
+            return h("div", {}, h("span", { class: "muted" }, "Partien der Variante gespielt / abgeleitet: "),
+              h("b", {}, `${played} / ${derivedText} · ${checkText}`));
+          })()
+          : null,
         h("div", { title: "Paarung spart Partien nur, wenn der gemessene Anteil deutlich unter dem Wert unabhängiger Partien liegt." }, h("span", { class: "muted" }, "Diskordante Paare (gemessen / unabhängig erwartet): "), h("b", {}, `${pairedNum(pairedKnown(res.variant_only_wins) && pairedKnown(res.baseline_only_wins) ? Number(res.variant_only_wins) + Number(res.baseline_only_wins) : null)}/${pairedNum(res.pairs_completed)} = ${fmtShare(res.discordant_share)} / ${fmtShare(res.discordant_share_if_independent)}`)),
         h("div", {}, h("span", { class: "muted" }, "Bibliotheksplätze: "), h("b", {}, pairedAlignmentText(job.slot_alignment))),
         h("div", {}, h("span", { class: "muted" }, "Seeds: "), h("b", {}, job.seed_plan && job.seed_plan.first_seed !== null && job.seed_plan.first_seed !== undefined ? `${job.seed_plan.first_seed} bis ${job.seed_plan.last_seed} (fortlaufend)` : "unbekannt")),
@@ -1214,7 +1262,8 @@ function renderPairedMonitor(h, job, deps) {
       renderValidityBlock(h, res.validity_block || job.validity_block),
       renderConsistencyTable(h, res.consistency_table || job.consistency_table),
       renderPairedSeedPairs(h, Array.isArray(job.seed_pairs) ? job.seed_pairs : pairedPairRows(res.pairs),
-        { pairs_censored: res.pairs_censored, pairs_attempted: res.pairs_played }, replayView, deps.token?.()),
+        { pairs_censored: res.pairs_censored, pairs_attempted: res.pairs_played,
+          derived_game_ids: (res.pairs || []).filter((p) => p.variant_source === "derived").map((p) => p.variant_game_id) }, replayView, deps.token?.()),
       h("p", { class: "note note-compact" }, "SIMULATED_RESULT: gleiche Seeds, Sitze und Gegner-Tisch. Simulationsergebnisse fließen nie in die Tierliste ein (Gewicht 0)."));
     monitor.append(sumBox);
   }

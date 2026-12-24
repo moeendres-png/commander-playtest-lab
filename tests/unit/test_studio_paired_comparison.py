@@ -1306,6 +1306,7 @@ def _pool_player(
         "workers": 4,
         "games_per_jvm": 6,
         "pool": pool,
+        "derive_games": False,
         "command": ("java", "-jar", str(jar), "full-game"),
     }
     options.update(overrides)
@@ -1621,6 +1622,7 @@ def test_a_pool_series_takes_the_wall_limit_of_its_seat_count(
     jar.write_bytes(b"jar")
     player = paired_comparison.parallel_window_player(
         tmp_path,
+        derive_games=False,
         series_id="wl",
         base_deck=SimpleNamespace(deck_id=BASE),  # type: ignore[arg-type]
         variant_deck=SimpleNamespace(deck_id=VARIANT),  # type: ignore[arg-type]
@@ -1677,6 +1679,7 @@ def test_the_pool_switch_turns_it_off_and_on(
         "workers": 3,
         "games_per_jvm": 6,
         "command": ("java", "-jar", "b.jar", "full-game"),
+        "derive_games": False,
     }
     off = paired_comparison.parallel_window_player(tmp_path, **options)  # type: ignore[arg-type]
     assert off.pool_summary() is None and created == []
@@ -2646,7 +2649,7 @@ def test_measured_spread_band_keeps_conservative_plan_and_reports_per_table_size
             n_base += 1
         return det, math.ceil(n_base * deff)
 
-    # 4 seats: conservative 0.63 planning stays identical; measured band covers 3 samples
+    # 4 seats: conservative 0.63 planning stays identical; measured band covers 6 samples
     plan4 = paired_series.planned_detectable_difference_pp(40, 4, 4)
     assert (plan4["detectable_pp_low"], plan4["detectable_pp_high"]) == (31.3, 41.5)
     assert (plan4["pairs_needed_low"], plan4["pairs_needed_high"]) == (1254, 2195)

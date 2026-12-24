@@ -53,6 +53,16 @@ from .card_outcomes import (
     table_size_of,
 )
 from .decision_aid import decision_aid
+from .derived_games import (
+    SPOT_CHECK_EVERY,
+    DerivationRefuted,
+    SwapRule,
+    derivation_enabled,
+    derived_exposure,
+    played_transcript,
+    swap_rule,
+    transcript_if_untouched,
+)
 from .games import games_folder
 from .look_design import (
     EXACT,
@@ -107,6 +117,8 @@ class PairRecord(TypedDict):
     base_credit: float
     variant_credit: float
     difference: float
+    #: ``"derived"``: the variant game was copied from the base game, not played (#2523).
+    variant_source: NotRequired[Literal["derived"]]
 
 
 class PodPairs(TypedDict):
@@ -185,6 +197,8 @@ class PairedComparison(TypedDict):
     consistency_table: dict[str, object]
     identity_bindings: NotRequired[dict[str, object]]
     baseline_reuse: NotRequired[dict[str, object] | None]
+    #: Variant games copied from the base game instead of played, and their repeats (#2523).
+    derived_games: NotRequired[dict[str, object] | None]
     #: The exact budget-bound ordered plan units ``[[seed, seat], ...]`` (#2226);
     #: empty only for the plan-less legacy logs comparison.
     plan_units: NotRequired[list[list[int]]]
@@ -224,7 +238,7 @@ class PlayedGame(TypedDict):
 
     exposure: GameExposure | None
     failure_class: str | None
-    source: NotRequired[Literal["played", "reused"]]
+    source: NotRequired[Literal["played", "reused", "derived"]]
     reused_from_series_id: NotRequired[str]
     reused_from_game_id: NotRequired[str]
     game_key: NotRequired[str]
@@ -365,12 +379,15 @@ def identity_evidence(
     """
     missing: list[str] = []
     mismatched: list[str] = []
+    if played.get("source") == "derived":
+        missing.append("played_game")  # a copied result is a model: nothing verifies it as played
     exposure = played.get("exposure")
     if not isinstance(exposure, Mapping):
+        missing.append("exposure")
         return {
             "status": "UNKNOWN",
             "eligible_for_qualified_acceptance": False,
-            "missing": ["exposure"],
+            "missing": missing,
             "mismatched": [],
         }
     rows = exposure.get("seats")
@@ -1873,6 +1890,7 @@ def run_comparison_series(
     identity_legacy: bool = False,
     expected_game_keys: Callable[[str, int, int], str | None] | None = None,
     look_design: LookDesign = LEGACY_DESIGN,
+    on_reset_look: Callable[[], None] | None = None,
 ) -> PairedComparison:
     """Play a paired series that stops by itself once the question is answered.
 
@@ -1898,7 +1916,11 @@ def run_comparison_series(
     the opponent seats must be exactly the planned rotation; omitting
     ``opponent_ids`` is the documented legacy path for callers that never
     recorded the pod, where opponents are bound only cross-arm.
+
+    When the player finds that a copied game was wrong (``DerivationRefuted``, #2523), the
+    series is counted again from its first pair; the player then plays every game.
     """
+    arguments = dict(locals())
     if base_deck_id == variant_deck_id:
         raise ValueError("base and variant must be two different decks")
     if budget_pairs < MIN_BUDGET_PAIRS:
@@ -1949,7 +1971,12 @@ def run_comparison_series(
         played: dict[str, PlayedGame] = {}
         credits: dict[str, float | None] = {}
         for arm, deck_id in (("base", base_deck_id), ("variant", variant_deck_id)):
-            game = play(arm, seed, seat)
+            try:
+                game = play(arm, seed, seat)
+            except DerivationRefuted:
+                if on_reset_look is not None:
+                    on_reset_look()
+                return run_comparison_series(**arguments)
             played[arm] = game
             expected_game_id = f"{series_id}-{arm}-s{seed}-t{seat}" if series_id else None
             expected_game_key = (
@@ -2038,22 +2065,23 @@ def run_comparison_series(
                             "game_key": played["base"].get("game_key"),
                         }
                     )
-                pairs.append(
-                    {
-                        "seed": seed,
-                        "seat": seat,
-                        "opponents": [
-                            row["deck_id"]
-                            for row in sorted(base_exposure["seats"], key=lambda r: r["seat"])
-                            if row["seat"] != seat
-                        ],
-                        "base_game_id": base_exposure["game_id"],
-                        "variant_game_id": variant_exposure["game_id"],
-                        "base_credit": credits["base"],
-                        "variant_credit": credits["variant"],
-                        "difference": credits["variant"] - credits["base"],
-                    }
-                )
+                pair: PairRecord = {
+                    "seed": seed,
+                    "seat": seat,
+                    "opponents": [
+                        row["deck_id"]
+                        for row in sorted(base_exposure["seats"], key=lambda r: r["seat"])
+                        if row["seat"] != seat
+                    ],
+                    "base_game_id": base_exposure["game_id"],
+                    "variant_game_id": variant_exposure["game_id"],
+                    "base_credit": credits["base"],
+                    "variant_credit": credits["variant"],
+                    "difference": credits["variant"] - credits["base"],
+                }
+                if played["variant"].get("source") == "derived":
+                    pair["variant_source"] = "derived"
+                pairs.append(pair)
         attempted = index + 1
         if attempted in look_counts:
             looks_used += 1
@@ -2085,6 +2113,7 @@ def run_comparison_series(
                 result_blockers=result_blockers,
             )
             if on_look is not None:
+                _label_derived_games(look_summary, play, pairs)
                 _notify_look(
                     on_look,
                     look_summary,
@@ -2185,6 +2214,7 @@ def run_comparison_series(
         result["stop_reason"] = "DECIDED_" + str(result["answer"])
     elif result["status"] == "NOT_DECIDED":
         result["stop_reason"] = FUTILITY_STOP if futile else "BUDGET_EXHAUSTED"
+    _label_derived_games(result, play, pairs)
     result["plan_units"] = [[seed, seat] for seed, seat in units]
     result["identity_bindings"] = {
         "schema": "paired-bindings-v1",
@@ -2221,6 +2251,18 @@ def run_comparison_series(
         **dict(execution or {}),
     }
     return result
+
+
+def _label_derived_games(
+    summary: PairedComparison, play: PairPlayer, pairs: Sequence[PairRecord]
+) -> None:
+    """Say how many of ``pairs`` have a copied variant game, in figures and in words (#2523)."""
+    if not isinstance(play, WindowPlayer):
+        return
+    summary["derived_games"] = play.derived_games_summary(pairs)
+    note = derived_games_note(summary["derived_games"])
+    if note is not None:
+        summary["warnings"].append(note)
 
 
 def _notify_look(
@@ -2350,6 +2392,90 @@ def plan_look_window_chunks(
 _AHEAD = 4
 
 
+class _Derivation:
+    """Which variant games of a series are copied from the base game, and the repeats (#2523).
+
+    Nothing of it is stored: a resumed series finds the same answers in its logs again.
+    """
+
+    def __init__(self, rule: SwapRule | str) -> None:
+        self.rule = rule
+        self.refuted_by: str | None = None
+        self.refuted_reason: str | None = None
+        self.checked = 0
+        self.failed = 0
+        self.copied = 0
+        #: Copies standing in for a game right now; refuted ones are played and leave the count.
+        self.given = 0
+        self._transcripts: dict[str, str | None] = {}
+
+    @property
+    def active(self) -> bool:
+        return isinstance(self.rule, SwapRule) and self.refuted_by is None
+
+    def transcript(self, games_dir: Path, base: PlayedGame, seat: int) -> str | None:
+        """The transcript hash of a base game whose variant game may be copied, else ``None``."""
+        exposure = base.get("exposure")
+        if exposure is None or not isinstance(self.rule, SwapRule):
+            return None
+        game_id = exposure["game_id"]
+        if game_id not in self._transcripts:
+            log = games_dir / f"{game_id}.jsonl.gz"
+            self._transcripts[game_id] = transcript_if_untouched(log, seat, self.rule)
+        return self._transcripts[game_id]
+
+    def wants_repeat(self) -> bool:
+        """The first and then every tenth game that could be copied is played instead."""
+        return (self.checked + self.copied) % SPOT_CHECK_EVERY == 0
+
+    def compare(self, games_dir: Path, expected: str, variant_game_id: str) -> None:
+        """Compare a variant game that was played although it could have been copied."""
+        actual = played_transcript(games_dir / f"{variant_game_id}.jsonl.gz")
+        if actual != expected:
+            self.failed += 1
+            if self.refuted_by is None:
+                self.refuted_by = variant_game_id
+                self.refuted_reason = "missing_log" if actual is None else "hash_mismatch"
+
+    def summary(self, pairs: Sequence[PairRecord]) -> dict[str, object]:
+        return {
+            "enabled": isinstance(self.rule, SwapRule),
+            "disabled_reason": self.rule if isinstance(self.rule, str) else None,
+            "derived_count": sum(pair.get("variant_source") == "derived" for pair in pairs),
+            "total_variant_games": len(pairs),
+            "spot_check_every": SPOT_CHECK_EVERY,
+            "spot_checks_verified": self.checked - self.failed,
+            "spot_checks_failed": self.failed,
+            "refuted_by_game_id": self.refuted_by,
+            "refuted_reason": self.refuted_reason,
+        }
+
+
+def derived_games_note(summary: Mapping[str, object] | None) -> str | None:
+    """The sentence a result with copied games, or with a failed repeat, carries."""
+    if summary is None:
+        return None
+    if summary["spot_checks_failed"]:
+        if summary.get("refuted_reason") == "missing_log":
+            return (
+                f"Abgeleitete Partien verworfen: {summary['refuted_by_game_id']} konnte beim "
+                "Nachspielen nicht geprüft werden (Protokoll fehlt oder Partie unvollständig); "
+                "alle Partien der Serie sind gespielt (#2523)"
+            )
+        return (
+            f"Abgeleitete Partien verworfen: {summary['refuted_by_game_id']} lief beim Nachspielen "
+            "anders als vorhergesagt; alle Partien der Serie sind gespielt (#2523)"
+        )
+    if summary["derived_count"]:
+        return (
+            f"{summary['derived_count']} von {summary['total_variant_games']} Partien der Variante "
+            "sind abgeleitet, nicht gespielt: Die getauschten Karten kamen im Grunddeck-Spiel nicht "
+            f"vor. {summary['spot_checks_verified']} solche Partien wurden nachgespielt, alle gleich"
+            " (#2523)"
+        )
+    return None
+
+
 class WindowPlayer:
     """The :data:`PairPlayer` of ``parallel_window_player``, with the pool it owns.
 
@@ -2364,7 +2490,9 @@ class WindowPlayer:
         *,
         reuse_summary_fn: Callable[[], dict[str, object] | None] | None = None,
         expected_game_key_fn: Callable[[str, int, int], str | None] | None = None,
+        derivation: _Derivation | None = None,
     ) -> None:
+        self._derivation = derivation
         self._play = play
         self._pool_holder = pool_holder
         self._reuse_summary_fn = reuse_summary_fn
@@ -2390,6 +2518,15 @@ class WindowPlayer:
     def baseline_reuse_summary(self) -> dict[str, object] | None:
         """Baseline game reuse provenance and spot-check counts (#1589), or ``None`` if off."""
         return self._reuse_summary_fn() if self._reuse_summary_fn is not None else None
+
+    def games_derived(self) -> int:
+        """Variant games copied so far, which therefore will not be played (#2523)."""
+        return 0 if self._derivation is None else self._derivation.given
+
+    def derived_games_summary(self, pairs: Sequence[PairRecord]) -> dict[str, object] | None:
+        """How many of ``pairs`` were copied and what the repeats showed (#2523), ``None`` if
+        copying was not asked for."""
+        return None if self._derivation is None else self._derivation.summary(pairs)
 
     def close(self) -> None:
         for pool in self._pool_holder:
@@ -2425,6 +2562,7 @@ def parallel_window_player(
     record_pilot_audit: bool = False,
     reuse_baseline: bool = False,
     reuse_spot_check_every: int = 10,
+    derive_games: bool | None = None,
     expected_revision_ids: Mapping[str, str | None] | None = None,
     expected_deck_hashes: Mapping[str, str | None] | None = None,
     expected_opponent_revision_ids: Mapping[str, str | None] | None = None,
@@ -2447,6 +2585,11 @@ def parallel_window_player(
     any table, and the games of a window are the same games with the same seeds, decks and ids as
     on the chunked path. The window is still a barrier: the next one starts when all games of this
     one have a result, so the looks see exactly what they saw before.
+
+    ``derive_games`` (default: on, unless ``COMMANDER_LAB_STUDIO_DERIVE_GAMES`` turns it off)
+    lets a pool series copy the variant game from a base game in which no replaced card came up
+    (#2523, ``derived_games``). Copies are marked, are never reported to ``on_game_result`` and
+    are given out only after the repeats of their window agree.
     """
     from .game_pool import GamePool as _GamePool
     from .game_pool import (
@@ -2495,6 +2638,12 @@ def parallel_window_player(
         # any game is written, not in the middle of planning. No limit is guessed.
         game_wall_limit_seconds(len(opponents) + 1)
     pool_holder: list[GamePool] = [pool] if pool is not None else []
+    games_dir = games_folder(data_folder)
+    derivation = (
+        _Derivation(swap_rule(base_deck, variant_deck))
+        if use_pool and (derive_games if derive_games is not None else derivation_enabled())
+        else None
+    )
 
     lock = threading.Lock()
     # Preloaded (resumed) games enter the cache only as planned units whose recorded
@@ -2548,6 +2697,8 @@ def parallel_window_player(
         for seed, seat in planned_units
         if ("base", seed, seat) in seen_games and ("variant", seed, seat) in seen_games
     }
+
+    resumed_pairs = [unit for unit in planned_units if unit in completed_pairs]
 
     def _raise_if_cancelled() -> None:
         if is_cancelled is not None and is_cancelled():
@@ -2800,19 +2951,128 @@ def parallel_window_player(
                     game_wall_limit_seconds=game_wall_limit_seconds(len(opponents) + 1),
                 )
             )
-        tasks: list[GameTask] = []
-        keys: dict[str, tuple[str, int, int]] = {}
+        units = planned_units[max(unit_index[unit] for unit in missing_units) + 1 :]
+        later = units[: _AHEAD * used_workers] if used_workers > 1 else []
+        if derivation is None or not derivation.active:
+            # With baseline reuse only variant games are sure to be played at all.
+            arms = ("variant",) if reuse_baseline else ARMS
+            _play_on_pool(
+                [(arm, *unit) for unit in missing_units for arm in ARMS],
+                ahead=[(arm, *unit) for unit in later for arm in arms],
+            )
+            return
+        _compare_resumed_pairs()
+        if not derivation.active:
+            _run_window_on_pool(missing_units)
+            return
+        # The base games come first: they show which variant games are the same game (#2523).
+        next_bases = [] if reuse_baseline else [("base", *unit) for unit in later]
+        # Base games played ahead are in the journal already. The variant games they do not
+        # spare keep the workers busy that would wait for the last base games.
+        journaled = record_holder[0].results()
+        ready = [
+            unit for unit in missing_units if planned_tasks[("base", *unit)].game_id in journaled
+        ]
+        _play_on_pool([("base", *unit) for unit in ready], ahead=[])
         with lock:
-            wanted = [
-                (arm, seed, seat)
-                for seed, seat in missing_units
-                for arm in ARMS
-                if (arm, seed, seat) not in cache
-            ]
-        for arm, seed, seat in wanted:
-            task = planned_tasks[(arm, seed, seat)]
-            keys[task.task_id] = (arm, seed, seat)
-            tasks.append(task)
+            bases = {unit: cache[("base", *unit)] for unit in ready}
+        needed = [
+            ("variant", *unit)
+            for unit, base_game in bases.items()
+            if used_workers > 1 and derivation.transcript(games_dir, base_game, unit[1]) is None
+        ]
+        _play_on_pool([("base", *unit) for unit in missing_units], ahead=[*needed, *next_bases])
+        copies: list[tuple[int, int]] = []
+        repeats: dict[tuple[int, int], str] = {}
+        to_play: list[tuple[str, int, int]] = []
+        for seed, seat in missing_units:
+            with lock:
+                base_game = cache[("base", seed, seat)]
+                if ("variant", seed, seat) in cache:
+                    continue
+            expected = derivation.transcript(games_dir, base_game, seat)
+            if expected is not None and not derivation.wants_repeat():
+                derivation.copied += 1
+                copies.append((seed, seat))
+                continue
+            to_play.append(("variant", seed, seat))
+            if expected is not None:
+                repeats[(seed, seat)] = expected
+                derivation.checked += 1
+        try:
+            _play_on_pool(to_play, ahead=next_bases)
+        finally:
+            # Also after a cancel: a repeat that was played and differs discards the copies.
+            with lock:
+                played = [unit for unit in repeats if ("variant", *unit) in cache]
+            for seed, seat in played:
+                game_id = planned_tasks[("variant", seed, seat)].game_id
+                derivation.compare(games_dir, repeats[(seed, seat)], game_id)
+            if not derivation.active:
+                _drop_copies()
+        if not derivation.active:
+            _play_on_pool([("variant", *unit) for unit in copies], ahead=[])
+            return
+        for seed, seat in copies:
+            _copy_base_game(seed, seat)
+
+    def _drop_copies() -> None:
+        """Remove every copy given out; with one there, the series is counted again (#2523)."""
+        with lock:
+            stale = [key for key, game in cache.items() if game.get("source") == "derived"]
+            for key in stale:
+                del cache[key]
+        if derivation is None or not stale:
+            return
+        derivation.given = 0
+        raise DerivationRefuted(derivation.refuted_by)
+
+    def _compare_resumed_pairs() -> None:
+        """Every resumed pair played in both arms that could have been copied is a repeat too."""
+        if derivation is None:
+            return
+        while resumed_pairs:
+            seed, seat = resumed_pairs.pop(0)
+            expected = derivation.transcript(games_dir, cache[("base", seed, seat)], seat)
+            if expected is not None:
+                derivation.checked += 1
+                derivation.compare(
+                    games_dir, expected, planned_tasks[("variant", seed, seat)].game_id
+                )
+
+    def _copy_base_game(seed: int, seat: int) -> None:
+        with lock:
+            base_exposure = cache[("base", seed, seat)]["exposure"]
+        if base_exposure is None:
+            raise RuntimeError(f"no base game to copy for seed {seed}, seat {seat}")
+        played: PlayedGame = {
+            "exposure": derived_exposure(
+                base_exposure,
+                seat=seat,
+                game_id=planned_tasks[("variant", seed, seat)].game_id,
+                deck_id=variant_deck.deck_id,
+                deck_hash=(expected_deck_hashes or {}).get("variant") or variant_deck.deck_hash,
+                revision_id=(expected_revision_ids or {}).get("variant"),
+            ),
+            "failure_class": None,
+            "source": "derived",
+        }
+        with lock:
+            cache[("variant", seed, seat)] = played
+        if derivation is not None:
+            derivation.given += 1
+        _mark_game_done("variant", seed, seat)
+
+    def _play_on_pool(
+        games: Sequence[tuple[str, int, int]], *, ahead: Sequence[tuple[str, int, int]]
+    ) -> None:
+        """Play the uncached ones of ``games``; free workers may start on ``ahead`` (#2492)."""
+        with lock:
+            wanted = [key for key in games if key not in cache]
+            offered = [planned_tasks[key] for key in ahead if key not in cache]
+        if not wanted:
+            return
+        keys = {planned_tasks[key].task_id: key for key in wanted}
 
         def _on_played(task: GameTask) -> None:
             if on_game_played is not None:
@@ -2828,19 +3088,10 @@ def parallel_window_player(
                 cache[(arm, seed, seat)] = played
             _mark_game_done(arm, seed, seat)
 
-        # The window is a barrier, but no worker waits at it: free ones start games of the next
-        # windows (#2492). With baseline reuse only variant games are sure to be played at all.
-        first_later = max(unit_index[unit] for unit in missing_units) + 1
-        with lock:
-            ahead = [
-                planned_tasks[(arm, seed, seat)]
-                for seed, seat in planned_units[first_later : first_later + _AHEAD * used_workers]
-                for arm in (("variant",) if reuse_baseline else ARMS)
-                if (arm, seed, seat) not in cache
-            ]
+        # A window is a barrier, but no worker waits at it: free ones start games of the next.
         pool_holder[0].run(
-            tasks,
-            ahead=ahead[: _AHEAD * used_workers] if used_workers > 1 else (),
+            [planned_tasks[key] for key in wanted],
+            ahead=offered[: _AHEAD * used_workers],
             on_played=_on_played,
             on_done=_on_done,
             should_cancel=is_cancelled,
@@ -3003,6 +3254,7 @@ def parallel_window_player(
         pool_holder,
         reuse_summary_fn=_baseline_reuse_summary if reuse_baseline else None,
         expected_game_key_fn=_expected_game_key,
+        derivation=derivation,
     )
 
 
