@@ -509,7 +509,7 @@ def test_two_tokens_carry_a_declaration_every_valuable_declines() -> None:
     }
 
 
-@pytest.mark.parametrize("required", [4, 5, 7])
+@pytest.mark.parametrize("required", [3, 4, 5, 7])
 @pytest.mark.parametrize("blockers", [2, 3, 4])
 @pytest.mark.parametrize("order", range(8))
 def test_blockers_spread_over_attackers_that_each_need_exactly_one(
@@ -547,7 +547,23 @@ def test_blockers_spread_over_attackers_that_each_need_exactly_one(
             standing = {b: a for b, a in standing.items() if a not in crowded}
             continue
         idle = [name for name in names if standing.get(name) not in prides]
-        if not idle:
+        if not idle or set(prides) <= set(standing.values()):
             return
         standing.pop(engine.choice(idle), None)
     raise AssertionError("the pilot never spread its blockers")
+
+
+@pytest.mark.parametrize("attackers", [2, 3, 5])
+def test_spreading_still_reaches_a_menace_attacker_that_must_be_blocked(attackers: int) -> None:
+    """The other side of the spread: here two blockers have to meet on one attacker."""
+    names = [f"menace-{index}" for index in range(attackers)]
+    state = _state(
+        actor_board=_myrs(2),
+        opponent_board=[_card(name, "Fixture Brute", 3, 3, abilities=["Menace"]) for name in names],
+    )
+    policy = _policy()
+    for offset in range(1, 65):
+        answers = _declare(policy, state, {"myr-0": names, "myr-1": names}, offset=offset)
+        if answers["myr-0"] == answers["myr-1"] == [names[-1]]:
+            return
+    raise AssertionError("the two blockers never met on the attacker that must be blocked")
