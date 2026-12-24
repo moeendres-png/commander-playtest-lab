@@ -519,16 +519,24 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--apply", action="store_true", help="git mv archivable entries, fix links")
     ap.add_argument("--inventory", metavar="FILE", help="write the per-document TSV")
     ns = ap.parse_args(argv)
-    if ns.check:
-        problems = check()
-        for p in problems:
-            print(p)
-        print(f"classify_docs --check: {'FAIL' if problems else 'OK'} ({len(problems)} problems)")
-        return 1 if problems else 0
-    if ns.links:
-        for b in broken_links(_git_files()):
-            print(b)
-        return 0
+    if ns.check or ns.links:
+        status = 0
+        if ns.check:
+            problems = check()
+            for p in problems:
+                print(p)
+            print(
+                f"classify_docs --check: {'FAIL' if problems else 'OK'} ({len(problems)} problems)"
+            )
+            if problems:
+                status = 1
+        if ns.links:
+            broken = broken_links(_git_files())
+            for b in broken:
+                print(b)
+            if ns.check and broken:
+                status = 1
+        return status
     if ns.inventory:
         return inventory(ns.inventory)
     plan = classify()
