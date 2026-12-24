@@ -11,6 +11,8 @@ from .common import (
 )
 from .priority import _PriorityDecisions
 
+# Ponder and the like: the looked-at cards are put back one at a time.
+_TOP_ORDER_PROMPT = re.compile(r"put on the TOP of your library")
 # Mizzix's Mastery (overload) asks for one copied card at a time and removes it
 # only when one was chosen; see ``_decide_boolean`` for the matching guard.
 _COPY_CAST_PROMPT = re.compile(r"Select up to one copied card to cast")
@@ -131,6 +133,18 @@ class ExternalPilotDecisionPolicy(_PriorityDecisions):
             self._selection_ended.discard(seat)
             self._selection_reopened.discard(seat)
         options = self._legal_options(request)
+        if decision_class == "choose_object" and _TOP_ORDER_PROMPT.search(
+            str(request.get("prompt", ""))
+        ):
+            # The first ask of one ordering offers every card of it.
+            source_id = self._source_id(request.get("source_object"))
+            if self._ordered_top.get(seat, ("", ()))[0] != source_id:
+                self._ordered_top[seat] = (
+                    source_id,
+                    tuple(str(option.get("label", "")) for option in options),
+                )
+        elif decision_class != "choose_use":
+            self._ordered_top.pop(seat, None)
         context = dict(request.get("context") or {})
         min_selections = int(request.get("minimum_selections", request.get("min_selections", 0)))
         max_selections = int(request.get("maximum_selections", request.get("max_selections", 0)))

@@ -339,3 +339,73 @@ def test_an_optional_harmful_target_is_not_spent_on_an_own_permanent() -> None:
     assert _destroy(["elena", "myr"]) == ["myr"]
     # A target the engine requires is still named.
     assert _destroy(["elena"], minimum=1) == ["elena"]
+
+
+_YES_NO = [
+    {"option_id": "yes", "label": "Yes", "option_type": "boolean", "metadata": {"value": True}},
+    {"option_id": "no", "label": "No", "option_type": "boolean", "metadata": {"value": False}},
+]
+_PONDER = {"source_object_id": "ponder", "source_name": "Ponder", "ability_type": "spell"}
+
+
+def _yes_no(prompt: str) -> str:
+    request = _request(
+        "choose_use", _YES_NO, _frame(), context={"outcome": "benefit"}, prompt=prompt
+    )
+    return str(_policy().decide(request)["selected_option_ids"][0])
+
+
+def test_a_commander_is_not_moved_to_the_command_zone_instead_of_the_hand() -> None:
+    name = "<font color='#DAA520' object_id='x'>Rin and Seri, Inseparable</font> [426]"
+    assert _yes_no(f"Move {name} to command zone instead of your hand?") == "no"
+    for zone in ("graveyard", "exile", "library"):
+        assert _yes_no(f"Move {name} to command zone instead of {zone}?") == "yes"
+
+
+def _shuffle_after(cards: list[str], *, lands: int = 1, interrupted: bool = False) -> str:
+    """Order the looked-at cards, then answer "Shuffle your library?" with the same policy."""
+    state = _frame()
+    state["players"][0]["battlefield"] = [
+        _card(f"island-{i}", "Island", abilities=["{T}: Add {U}."]) for i in range(lands)
+    ]
+    policy = _policy()
+    ordering = _request(
+        "choose_object",
+        [
+            {
+                "option_id": f"card-{i}",
+                "label": name,
+                "option_type": "target",
+                "metadata": {"object_id": f"card-{i}", "name": name},
+            }
+            for i, name in enumerate(cards)
+        ],
+        state,
+        context={"outcome": "neutral", "targeted": False},
+        prompt="Select a card ORDER to put on the TOP of your library (last one chosen will be "
+        "topmost)",
+    )
+    ordering["source_object"] = _PONDER
+    policy.decide(ordering)
+    if interrupted:
+        policy.decide(_request("priority", [_PASS], state, offset=2))
+    shuffle = _request(
+        "choose_use",
+        _YES_NO,
+        state,
+        context={"outcome": "benefit"},
+        prompt="Shuffle your library?",
+        offset=3,
+    )
+    shuffle["source_object"] = _PONDER
+    return str(policy.decide(shuffle)["selected_option_ids"][0])
+
+
+def test_the_library_is_not_shuffled_after_ordering_useful_cards() -> None:
+    assert _shuffle_after(["Niv-Mizzet, Parun", "Inventors' Fair", "Chaos Warp"]) == "no"
+    assert _shuffle_after(["Some Unknown Card", "Niv-Mizzet, Parun"]) == "no"
+    # Six lands out already: two more lands and a six-drop are not worth keeping.
+    assert _shuffle_after(["Island", "Island", "Niv-Mizzet, Parun"], lands=6) == "yes"
+    # Without the ordering right before it, the question is answered as before.
+    assert _yes_no("Shuffle your library?") == "yes"
+    assert _shuffle_after(["Chaos Warp"], interrupted=True) == "yes"

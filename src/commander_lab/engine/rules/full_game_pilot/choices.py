@@ -91,6 +91,9 @@ _RETARGET_PROMPT = re.compile(r"\AChange this \d+ of \d+ targets?: ")
 _RETARGET_TURN_CAP = 4
 _CONTINUE_SELECTION_LABEL = "continue the selection"
 
+# A commander returned to hand costs no tax; the command zone is for the other destinations.
+_COMMAND_INSTEAD_OF_HAND = re.compile(r"to (?:the )?command zone instead of your hand\?")
+_SHUFFLE_PROMPT = re.compile(r"\AShuffle your library\?\Z")
 # A modal spell that prints a cost per mode (Tiered): "• Name — {3}{W} — effect".
 _MODE_COST_LINE = re.compile(r"[\u2014\u2013-]\s*((?:\{[^{}]*\})+)\s*[\u2014\u2013-]\s*(.+)")
 # "Choose a counter to remove from <name>": the pick among the counter types of a permanent that
@@ -820,6 +823,63 @@ class _ChoiceDecisions(_PaymentDecisions):
                 return self._required_text(candidates[priced.index(best_value)], "option_id")
         return self._decide_semantic_option(runtime, state, candidates, rng)
 
+    @staticmethod
+    def _source_id(source_object: object) -> str:
+        if not isinstance(source_object, dict):
+            return ""
+        return str(source_object.get("source_object_id") or "")
+
+    def _judged_boolean(
+        self,
+        runtime: _RuntimePilot,
+        state: dict[str, Any],
+        prompt: str,
+        source_object: object,
+        ordered: tuple[str, tuple[str, ...]] | None,
+    ) -> bool | None:
+        """The answer to a may-question whose sense the prompt settles, else ``None`` (#2487).
+
+        The engine tags both questions "benefit", so Yes was said to each: a commander went to
+        the command zone instead of the hand, and the cards just put in order were shuffled away.
+        """
+        text = re.sub(r"<[^>]+>", "", prompt)
+        if _COMMAND_INSTEAD_OF_HAND.search(text):
+            return False
+        if (
+            _SHUFFLE_PROMPT.match(text)
+            and ordered is not None
+            and ordered[0] == self._source_id(source_object)
+        ):
+            return self._all_poor_cards(runtime, state, ordered[1])
+        return None
+
+    def _all_poor_cards(
+        self, runtime: _RuntimePilot, state: dict[str, Any], names: tuple[str, ...]
+    ) -> bool:
+        """Whether the pilot's hand valuation puts every card below a plain spell.
+
+        A card the catalog does not know has no value and so is not called poor.
+        """
+        actor = self._actor(state)
+        hand = actor.get("hand")
+        lands = lands_on_board(actor) + sum(
+            1
+            for card in (hand if isinstance(hand, list) else [])
+            if isinstance(card, dict)
+            and (facts := card_facts(str(card.get("name") or ""))) is not None
+            and facts.is_land
+        )
+        for name in names:
+            if card_facts(name) is None:
+                return False
+            view = self._hand_action({"object_id": name, "name": name})
+            value = runtime.pilot.opening_card_value(
+                view, runtime.binding.commander_names, land_count=lands + 1
+            )
+            if value >= view.floor_value + view.immediate_impact:
+                return False
+        return bool(names)
+
     def _payable_modes(
         self,
         runtime: _RuntimePilot,
@@ -876,6 +936,14 @@ class _ChoiceDecisions(_PaymentDecisions):
             if not isinstance(value, bool):
                 raise FullGameProtocolError("boolean option is missing explicit boolean value")
             values[self._required_text(option, "option_id")] = value
+        ordered = self._ordered_top.pop(runtime.binding.seat, None)
+        judged = self._judged_boolean(runtime, state, prompt, source_object, ordered)
+        if judged is not None:
+            self._selection_reopened.discard(runtime.binding.seat)
+            self._boolean_repeat.pop(runtime.binding.seat, None)
+            wanted = next((raw for raw, value in values.items() if value is judged), None)
+            if wanted is not None:
+                return self._require_offered(wanted, offered, "boolean decision")
         # Multikicker-chain guard (liveness only, no may-semantics). Only the
         # engine's multikicker offer repeats: its own affordability check
         # covers one payment, so KickerAbility re-asks "Pay N times ..." with

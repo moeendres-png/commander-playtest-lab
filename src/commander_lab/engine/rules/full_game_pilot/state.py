@@ -156,6 +156,9 @@ class _PolicyState:
         self._free_cast_last_yes: dict[int, str | None] = {}
         self._free_cast_refused: dict[int, object] = {}
         self._exiled_play_attempt: dict[int, tuple[str, str, str, int, str, str]] = {}
+        # Per seat, the cards just put back on top of the library in the pilot's own order and
+        # the source that asked, kept only until the seat's next decision.
+        self._ordered_top: dict[int, tuple[str, tuple[str, ...]]] = {}
         # Seats whose last "copied card to cast" choice (Mizzix's Mastery) picked nothing.
         self._copy_cast_declined: set[int] = set()
         # Slaughter the Strong asks for one creature at a time and toggles a creature that is
