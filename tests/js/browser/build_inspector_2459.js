@@ -55,6 +55,10 @@ async function run(browser, [width, height]) {
     assert.equal(await page.locator("#build-inspector").isHidden(), true, name + ": no docked inspector on a narrow window");
   }
 
+  const selectSize = await page.evaluate(() => parseFloat(getComputedStyle(document.getElementById("deck-select")).fontSize));
+  assert.ok(selectSize >= 10, name + ": the chosen deck is readable (" + selectSize + "px)");
+  assert.equal(await page.locator("#sort").inputValue(), "rating_h:-1", name + ": the pool starts with the best rated cards");
+
   // 2. Selecting a card opens the inspector without changing the deck.
   const before = await page.locator("#counter").textContent();
   await first.focus();

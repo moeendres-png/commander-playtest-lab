@@ -116,6 +116,7 @@
       media.append(picture);
       picture.src = cardImageUrl(card, side);
     }
+    const rating = h("p", { class: "inspector-type inspector-rating" });
     const count = h("span", { class: "inspector-count", role: "status" });
     const available = h("span", { class: "muted" });
     const current = () => state.byId.get(selected);
@@ -146,13 +147,17 @@
       available.textContent = entry?.in_collection !== false && Number.isInteger(entry?.available)
         ? buildCopy(`${entry.available} available`, `${entry.available} frei`)
         : buildCopy("Availability unknown", "Verfügbarkeit unbekannt");
+      const rated = entry && ratingForCard(entry);
+      const summary = rated ? ratingSummaryText(rated) : "";
+      rating.hidden = !summary;
+      rating.replaceChildren(h("strong", {}, summary ? `${rated.rating_tier} · ${summary}` : ""), summary && rated.rating_reason ? ` – ${rated.rating_reason}` : "");
       minus.disabled = !editable(entry) || qty(entry.card_id) < 1;
       plus.disabled = !editable(entry) || qty(entry.card_id) >= maxCopies(entry);
       more.disabled = !entry;
     };
     content.replaceChildren(
       h("div", { class: "inspector-card-heading" }, h("h3", {}, card.name), type, mana(card.mana_cost)),
-      media, flip, text,
+      rating, media, flip, text,
       h("div", { class: "inspector-inventory" }, count, available),
       h("div", { class: "inspector-actions" }, minus, plus), more
     );

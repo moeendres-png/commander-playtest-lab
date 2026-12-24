@@ -131,6 +131,8 @@ function build() {
     branchLoading: false, loadFailed: false, FILTER_OPEN_KEY: "k", setFiltersOpen() {},
     StudioWorkbench: { applyDeckWidth() { calls.applyDeckWidth += 1; } },
     StudioUI: { recall: () => "" },
+    ratingForCard: card => cards.get(card.card_id) ?? null,
+    ratingSummaryText: card => card.rating_h == null ? "" : `Card rating (model judgement) ${card.rating_h}`,
     qty: id => counts.get(id) ?? 0,
     maxCopies: entry => entry.max ?? 1,
     add: entry => { calls.add.push(entry.card_id); counts.set(entry.card_id, (counts.get(entry.card_id) ?? 0) + 1); },
@@ -185,6 +187,18 @@ test("a click on a pool tile inspects the exact registry card without touching t
   assert.match(textOf(t.sidebar), /Alpha/);
   assert.equal(t.dialog.open, false);
   assert.equal(t.ctx.document.activeElement.id, "inspector-heading");
+});
+
+test("the inspector shows a rating with its reason, and nothing for a card without a value", async () => {
+  const t = build();
+  Object.assign(t.cards.get("a"), { rating_h: 80, rating_tier: "A", rating_reason: "Flexible removal" });
+  t.fire(t.tile(t.cards.get("a"), t.poolBody), "click");
+  await tick();
+  assert.match(textOf(t.sidebar), /A · Card rating \(model judgement\) 80 – Flexible removal/);
+  t.cards.get("b").rating_h = null;
+  t.fire(t.tile(t.cards.get("b"), t.poolBody), "click");
+  await tick();
+  assert.doesNotMatch(textOf(t.sidebar), /rating|null|undefined/);
 });
 
 test("a narrow layout shows the same inspector in the dialog and focuses Close", () => {

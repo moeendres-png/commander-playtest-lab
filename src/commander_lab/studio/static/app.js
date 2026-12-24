@@ -40,7 +40,7 @@ const state = {
   list: new Map(), dirty: false, draftUpdatedAt: "", draftConflict: false, baseStale: false, needsDraftPut: false, issues: [], shape: null, deckRoles: {}, combos: null, roles: [], shapes: [],
   simulations: [], diffBaseRev: null, diffData: null, deckFacts: null, castability: null, activeBatch: null, batchPollTimer: null, batchTableSize: 4,
   activePaired: null, pairedPollTimer: null, pairedHistory: [], pairedPreset: null, readinessAudit: null,
-  view: "grid", tab: "list", shown: 120, sortKey: "freq", sortDir: -1, cohort: "all",
+  view: "grid", tab: "list", shown: 120, sortKey: "rating_h", sortDir: -1, cohort: "all",
   subset: null, subsetNames: [], subsetWanted: null, strength: null, showTier: true, modalCardId: null, changeSeq: 0, savedSeq: 0, layers: null, diffDefault: null,
   includeUnowned: false, relevantPool: false, ratingPlayers: 6, confirmedRatingPlayers: null, unownedSelection: null, superfriendsFilter: "", autoDeck: null,
   cardTrend: null, cardTrendDays: 180, cardTrendBracket: "", cardTrendSource: "edhrec", cardTrendReq: null,
@@ -435,7 +435,7 @@ function ratingMark(card) {
   card = ratingForCard(card);
   if (!card || card.rating_h == null) return null;
   const shift = ratingShift(card);
-  return h("span", { class: "pill", title: ratingSummaryText(card) }, `H ${card.rating_h}` + (shift ? ` (${ratingShiftText(shift)})` : ""));
+  return h("span", { class: "pill", title: ratingSummaryText(card) }, `${card.rating_tier} ${card.rating_h}` + (shift ? ` (${ratingShiftText(shift)})` : ""));
 }
 function tierMark(card, extra = "") {
   if (!state.showTier || !state.strength) return null;
@@ -5633,7 +5633,7 @@ function setupControls() {
   $("cohort").disabled = Boolean(state.universe) || Boolean(state.gcBand) || (Boolean(state.countedUniverse) && !(state.cohorts.all || 0));
   renderBracketBar();
   renderGcBandBar();
-  const sorts = [["freq:-1", buildCopy("Usage in source decks", "Häufigkeit in Quelldecks")], ["rating_h:-1", buildCopy("Card rating (4–8 players)", "Kartenbewertung (4 bis 8 Spieler)")], ["name:1", "Name"], ["mana_value:1", buildCopy("Mana value", "Manawert")], ["edhrec:-1", buildCopy("EDHREC inclusion", "EDHREC-Anteil")], ["synergy:-1", buildCopy("Synergy", "Synergie")], ["strength:-1", buildCopy("Usage index", "Nutzungsindex")], ["edhrec_rank:1", buildCopy("EDHREC rank", "EDHREC-Rang")], ["available:-1", buildCopy("Available copies", "freie Kopien")]];
+  const sorts = [["rating_h:-1", buildCopy("Card rating (4–8 players)", "Kartenbewertung (4 bis 8 Spieler)")], ["freq:-1", buildCopy("Usage in source decks", "Häufigkeit in Quelldecks")], ["name:1", "Name"], ["mana_value:1", buildCopy("Mana value", "Manawert")], ["edhrec:-1", buildCopy("EDHREC inclusion", "EDHREC-Anteil")], ["synergy:-1", buildCopy("Synergy", "Synergie")], ["strength:-1", buildCopy("Usage index", "Nutzungsindex")], ["edhrec_rank:1", buildCopy("EDHREC rank", "EDHREC-Rang")], ["available:-1", buildCopy("Available copies", "freie Kopien")]];
   $("sort").replaceChildren(...sorts.map(([value, label]) => h("option", { value }, label)), h("option", { value: "" }, buildCopy("Column header", "Spaltenkopf")));
   const savedSort = StudioUI.recall("studio.builder.sort", "");
   if (savedSort && sorts.some((item) => item[0] === savedSort)) { const [key, dir] = savedSort.split(":"); state.sortKey = key; state.sortDir = Number(dir); $("sort").value = savedSort; if (key === "strength") loadStrength(); }

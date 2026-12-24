@@ -1680,6 +1680,7 @@ body.build-studio #wb-tools-dialog .wb-tool-icon {
   body.build-studio #top #wb-identity { display: none; }
   body.build-studio .top-deck { flex: 0 1 auto; }
   body.build-studio .top-deck label { flex: 0 1 auto; min-width: 0; font-size: 0; }
+  body.build-studio .top-deck label select { font-size: var(--fs-base); }
   body.build-studio #top #deck-select { width: 190px; min-width: 0; }
   body.build-studio #top #branch-select { width: 112px; min-width: 0; }
   body.build-studio .top-status { flex: 0 1 auto; min-width: 0; }
