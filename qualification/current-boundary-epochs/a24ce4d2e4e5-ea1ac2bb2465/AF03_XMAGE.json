@@ -1,0 +1,142 @@
+{
+ "authority": "ENGINE_ONLY",
+ "candidate": "xmage",
+ "gate": "AF03",
+ "harness_role": "constructs deliberately illegal decks and requires refusal",
+ "legal_control": {
+  "purpose": "an unmodified legal deck must import, so a refusal is evidence about the mutation and not about the deck format",
+  "response": {
+   "engine_event_offset": 0,
+   "payload": {
+    "deck_handle": {
+     "accepted_cards": 100,
+     "backend": "xmage",
+     "commander_names": [
+      "Isamaru, Hound of Konda"
+     ],
+     "deck_hash": "c5d09e25793f500a28c81d9eef45f1db149b8265157f6cbcaf1875e0e4ab2446",
+     "deck_id": "af03-control",
+     "handle_id": "xmage-deck-54c28801-c405-4389-8124-7efb91897db4",
+     "rejected_cards": [],
+     "warnings": []
+    }
+   },
+   "protocol_version": "2.0.0",
+   "request_id": "983aeee6-b8a9-4882-8b50-d9b0bed00943",
+   "status": "ok",
+   "success": true
+  }
+ },
+ "name": "RULES_AUTHORITY",
+ "nonblocking_limitations": [
+  "proves the engine refuses these specific illegality classes at the import boundary; it is not an exhaustive proof of deck legality"
+ ],
+ "probes": [
+  {
+   "detail": "the engine refused the mutated deck at the import boundary",
+   "engine_response": {
+    "engine_event_offset": 0,
+    "errors": [
+     {
+      "code": "deck_import_failed",
+      "message": "UNKNOWN_CARD_NAME: Definitely Not A Real Card Name",
+      "retryable": false
+     }
+    ],
+    "protocol_version": "2.0.0",
+    "request_id": "eb3cac8b-5b26-4d17-851e-e61eece2408a",
+    "status": "error",
+    "success": false
+   },
+   "invariant": "deck_import_rejects_unknown_card",
+   "obligation": "a mainboard entry naming a card neither candidate knows",
+   "probe": "unknown_card_name",
+   "verdict": "PASS"
+  },
+  {
+   "detail": "the engine refused the mutated deck at the import boundary",
+   "engine_response": {
+    "engine_event_offset": 0,
+    "errors": [
+     {
+      "code": "deck_import_failed",
+      "message": "COMMANDER_VALIDATION_FAILED: type=PRIMARY,group=Hill Giant,card=Hill Giant,message=Commander invalid (Hill Giant)",
+      "retryable": false
+     }
+    ],
+    "protocol_version": "2.0.0",
+    "request_id": "8fd17914-8d9d-466b-a7b3-397ce8450786",
+    "status": "error",
+    "success": false
+   },
+   "invariant": "deck_import_rejects_non_commander",
+   "obligation": "the commander is a real card but is not a legal Commander",
+   "probe": "commander_not_in_pool",
+   "verdict": "PASS"
+  },
+  {
+   "detail": "the engine refused the mutated deck at the import boundary",
+   "engine_response": {
+    "engine_event_offset": 0,
+    "errors": [
+     {
+      "code": "deck_import_failed",
+      "message": "COMMANDER_VALIDATION_FAILED: type=OTHER,group=Shivan Reef,card=Shivan Reef,message=Too many: 99",
+      "retryable": false
+     }
+    ],
+    "protocol_version": "2.0.0",
+    "request_id": "b0c24e86-f85e-4e9a-ac99-3d0db246782f",
+    "status": "error",
+    "success": false
+   },
+   "invariant": "deck_import_rejects_colour_identity_violation",
+   "obligation": "the deck's colour identity does not match the commander's, which CR 2.3 and the Commander format require",
+   "probe": "colour_identity_violation",
+   "verdict": "PASS"
+  },
+  {
+   "detail": "the engine refused the mutated deck at the import boundary",
+   "engine_response": {
+    "engine_event_offset": 0,
+    "errors": [
+     {
+      "code": "deck_import_failed",
+      "message": "INVALID_DECK_SIZE: Commander deck must contain exactly 100 cards; observed 51",
+      "retryable": false
+     }
+    ],
+    "protocol_version": "2.0.0",
+    "request_id": "6bdd32ee-ed23-4cb6-b12d-f718f4b08411",
+    "status": "error",
+    "success": false
+   },
+   "invariant": "deck_import_rejects_wrong_deck_size",
+   "obligation": "a Commander deck with fewer than 100 cards in the mainboard",
+   "probe": "mainboard_short_of_one_hundred",
+   "verdict": "PASS"
+  },
+  {
+   "detail": "the engine refused the mutated deck at the import boundary",
+   "engine_response": {
+    "engine_event_offset": 0,
+    "errors": [
+     {
+      "code": "deck_import_failed",
+      "message": "INVALID_DECK_SIZE: Commander deck must contain exactly 100 cards; observed 1",
+      "retryable": false
+     }
+    ],
+    "protocol_version": "2.0.0",
+    "request_id": "41840992-11f6-4adf-9426-c8b040363d3c",
+    "status": "error",
+    "success": false
+   },
+   "invariant": "deck_import_rejects_empty_mainboard",
+   "obligation": "a Commander deck with an empty mainboard",
+   "probe": "empty_mainboard",
+   "verdict": "PASS"
+  }
+ ],
+ "verdict": "PASS"
+}
