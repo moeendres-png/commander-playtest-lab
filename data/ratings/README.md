@@ -60,6 +60,9 @@ Heutiger Wert minus Referenz (`kontrolle/`), für alle Referenzkarten mit Wert, 
 
 - Die Referenzkarten sind keine Zufallsstichprobe aus dem Kartenpool: je alter Quelle wurden 50 Karten
   gleichmäßig über deren Rangfolge gezogen (#2532). Die Zahlen gelten nur für diese Karten.
+- Die −4,6 bei Chulane liegen außerhalb der 2 Punkte je Commander, die #2532 als Grenze für das
+  Umrechnen alter Werte gesetzt hatte. Umgerechnet wurde nichts; die Grenze zeigt aber, dass Chulane
+  eher zu niedrig steht.
 - `controls()` in `scripts/card_ratings.py` nimmt als verdeckte Kontrollkarten nur solche, bei denen
   heutiger Wert und Referenz schon auf 5 Punkte übereinstimmen (127 von 548 bei Chulane, 205 von 549
   bei Tam). Die so gemessenen Versätze je Auftrag sehen deshalb besser aus als eine unabhängige
@@ -92,8 +95,10 @@ Heutiger Wert minus Referenz (`kontrolle/`), für alle Referenzkarten mit Wert, 
   dabei wurde ein Auftrag abgewiesen (Versatz 5,4) und neu gelesen (4,6). Zu den ersetzten Werten beträgt
   der mittlere Abstand rund 5 Punkte.
 - 49 Karten aus b031 und b035 stehen nicht im Ersatzblock. Ihr Wert stammt aus der Zweitlesung vom
-  23.12. und ist damit das Mittel aus dieser und der abgewiesenen Lesung. Ein
-  neues Lesen dieser 49 am 24.12. wurde zweimal abgewiesen (Versatz 7,9 und 7,5) und nicht übernommen.
+  23.12. und ist damit das Mittel aus dieser und der abgewiesenen Lesung. Sie
+  liegen im Schnitt 3,1 Punkte unter den abgewiesenen Werten und sind wohl noch etwas zu hoch
+  (1 A, 12 B, 32 C, 4 D). Ein neues Lesen dieser 49 am 24.12. wurde zweimal abgewiesen (Versatz 7,9 und
+  7,5) und nicht übernommen.
 
 ## Neue Karten bewerten
 

@@ -394,9 +394,10 @@ hinaus“ (B2) gelten für BUILD nicht mehr in dieser Form.
 
 ### E15: Charta v2 (Brownfield 2), Q1 bis Q11 (2026-11-20)
 
-> **In Q1 teilweise überholt durch E25:** nur „Kartenverständnis (Modellurteil) nur für Chulane“,
-> soweit es die Tierliste betrifft; sie zeigt Modellbewertungen mit Stufen für Chulane und Tam. Alles
-> andere in Q1 bis Q11 bleibt von E25 unberührt.
+> **In Q1 teilweise überholt durch E25**, nur für die Tierliste: „nur für Chulane“ sowie der Ausschluss
+> von Stufe, Rang und Sortierung für ein Modellurteil samt Wegfall der zweiten S–D-Skala. Die Tierliste
+> zeigt Modellbewertungen mit Stufen, sortierbar, für Chulane und Tam. Alles andere in Q1 bis Q11 bleibt
+> von E25 unberührt.
 
 Owner, 2026-11-20 (Session-Chat, Wortlaut festgehalten in #1612, Kommentar 7031156076): „Go Q1–Q11“,
 auf die Vorlage `docs/STUDIO_CHARTA_V2.md` §5 (Empfehlung jeweils: ja; Abweichungen hat der Owner
