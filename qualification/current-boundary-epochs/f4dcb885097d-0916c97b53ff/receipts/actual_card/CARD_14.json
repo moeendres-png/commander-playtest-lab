@@ -1,0 +1,91 @@
+{
+  "assertion_class": "BEHAVIOUR_OBSERVED",
+  "assertion_kind": "POSITIVE_BEHAVIOUR",
+  "candidate": "xmage",
+  "candidate_commit": "d73c1016a0f5ab6eb70922ff788ceaeb776be016",
+  "construction_verdict": "EXACT",
+  "execution_mode": "AF07_ACTUAL_CARD_CURRENT_BOUNDARY",
+  "fixture_id": "CARD_14",
+  "obligation_exercised": {
+    "obligation_digest": "f6f1202d7297dcdebc4c8e806560e5021b1b26ea06f55386d9c015fd5f9442fb",
+    "requested_state_digest": "2a5e2739f569e8512f81fdd7d1d7dbb543eadae7d83dbf61683340484b67d9d8",
+    "required_events": [
+      "overload_cast",
+      "destroy_each_opponent_artifact"
+    ],
+    "terminal_checks": [
+      "Sol Ring is on P1's battlefield",
+      "no Sol Ring is on P2's battlefield",
+      "no Sol Ring is on P3's battlefield",
+      "no Sol Ring is on P4's battlefield",
+      "the engine asked no target decision"
+    ],
+    "terminal_postconditions": [
+      "P2/P3/P4 artifacts are destroyed.",
+      "P1 Sol Ring remains.",
+      "The overloaded spell has no targets."
+    ]
+  },
+  "observed_assertion": {
+    "engine_artifact": {
+      "kind": "file",
+      "path": "file:/home/runner/.m2/repository/org/mage/mage/1.4.63/mage-1.4.63.jar",
+      "sha256": "f1eb4062dd9e3a4c924c5e5b031c4ba171462b32496ca067fdb74267f9747190",
+      "size": 7447626
+    },
+    "postcondition_proofs": [
+      {
+        "also": [
+          "no Sol Ring is on P3's battlefield",
+          "no Sol Ring is on P4's battlefield"
+        ],
+        "check": "no Sol Ring is on P2's battlefield",
+        "held": true,
+        "kind": "terminal_check",
+        "postcondition": "P2/P3/P4 artifacts are destroyed."
+      },
+      {
+        "check": "Sol Ring is on P1's battlefield",
+        "held": true,
+        "kind": "terminal_check",
+        "postcondition": "P1 Sol Ring remains."
+      },
+      {
+        "check": "the engine asked no target decision",
+        "held": true,
+        "kind": "terminal_check",
+        "postcondition": "The overloaded spell has no targets."
+      }
+    ],
+    "terminal_facts": {
+      "Sol Ring is on P1's battlefield": true,
+      "no Sol Ring is on P2's battlefield": true,
+      "no Sol Ring is on P3's battlefield": true,
+      "no Sol Ring is on P4's battlefield": true,
+      "the engine asked no target decision": true
+    },
+    "token_evidence": {
+      "destroy_each_opponent_artifact": {
+        "binding": "exactly 3 DESTROYED_PERMANENT event(s) with source_object=obj:card_14-subject",
+        "events": [
+          9,
+          10,
+          11
+        ]
+      },
+      "overload_cast": {
+        "binding": "a scripted priority frame selected an engine offer naming 'with overload'",
+        "decision_frames": [
+          0
+        ]
+      }
+    },
+    "typed_refusals": []
+  },
+  "outcome": "PASS",
+  "receipt_digest": "b3729973c9fec5442b4ce099af6d21ee61fe110db03d41c9776e01f0c0ca8df6",
+  "runner_digest": "68a5817ecbc87bbacc6ae3dcc093e6c784b097ed77c1f050da48d1b742ed87a1",
+  "runtime_receipt_digest": "c1f9f606b2e72ae61a54ae68a68ab3f9f26879dddb61ca1f22bd09005fa36d2d",
+  "schema_version": "commander-lab.positive-fixture-receipt/1.0.0",
+  "test_identity": "af07-actual-card-campaign#CARD_14"
+}

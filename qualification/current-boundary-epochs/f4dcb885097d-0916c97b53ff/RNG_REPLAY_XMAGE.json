@@ -1,0 +1,227 @@
+{
+ "boundary": "FRESH_CURRENT_BOUNDARY_EXECUTION",
+ "candidate": "xmage",
+ "event_log": {
+  "engine_game_id": "a64ea811-b6b2-4421-ada7-5e8c5778a66a",
+  "event_log_source": "xmage_bridge_external_control",
+  "game_id": "wsr22-xmage-4p-020df431",
+  "latest_event_offset": 7,
+  "log": {
+   "backend": "xmage",
+   "events": [
+    {
+     "actor_id": null,
+     "event_id": "b6cf7ebcb7cdc844cb42c1d2c4e783d4beca2bfdb9768273e3c58098cd6905e9",
+     "event_type": "game_created",
+     "game_id": "wsr22-xmage-4p-020df431",
+     "payload": {
+      "action_id": null,
+      "decision_id": null,
+      "engine_game_id": "a64ea811-b6b2-4421-ada7-5e8c5778a66a",
+      "external_control": true,
+      "player_count": 4,
+      "seed_controlled": true,
+      "starting_player_seat": 0
+     },
+     "post_state_hash": null,
+     "pre_state_hash": null,
+     "sequence": 1
+    },
+    {
+     "actor_id": "5b17f6ae-fb5e-4151-aa8f-1e4e8d6b1e2d",
+     "event_id": "c2dd12cbcfab62b48461d2b0156a008c6b9a909d02e2614b12f61353680e6708",
+     "event_type": "game_started",
+     "game_id": "wsr22-xmage-4p-020df431",
+     "payload": {
+      "action_id": null,
+      "decision_id": "726560b1df59249e6fbcdf8a3ddda41dc88badce8370a6c12060a163f6807fcf",
+      "engine_game_id": "a64ea811-b6b2-4421-ada7-5e8c5778a66a",
+      "external_control": true,
+      "initial_decision_kind": "mulligan",
+      "seed_controlled": true,
+      "starting_player_chooser_id": "5b17f6ae-fb5e-4151-aa8f-1e4e8d6b1e2d",
+      "starting_player_chosen_id": "5b17f6ae-fb5e-4151-aa8f-1e4e8d6b1e2d",
+      "starting_player_id": "5b17f6ae-fb5e-4151-aa8f-1e4e8d6b1e2d",
+      "turn_number": 1
+     },
+     "post_state_hash": null,
+     "pre_state_hash": null,
+     "sequence": 2
+    },
+    {
+     "actor_id": "5b17f6ae-fb5e-4151-aa8f-1e4e8d6b1e2d",
+     "event_id": "6d968ac48727e596d6afd09d1af823295f4823efab376bffc279ffc45b6e3d21",
+     "event_type": "action_submitted",
+     "game_id": "wsr22-xmage-4p-020df431",
+     "payload": {
+      "action_id": "faa5b2c09d580600fa60664565c489d4549b8c64e249d41ff613251de2e782db",
+      "action_type": "mulligan",
+      "bounded_submission": true,
+      "decision_id": "726560b1df59249e6fbcdf8a3ddda41dc88badce8370a6c12060a163f6807fcf",
+      "engine_game_id": "a64ea811-b6b2-4421-ada7-5e8c5778a66a",
+      "source_name": "keep",
+      "source_object_id": null
+     },
+     "post_state_hash": null,
+     "pre_state_hash": null,
+     "sequence": 3
+    },
+    {
+     "actor_id": "adbed25d-f44e-4e6b-b361-b3eb1cd77522",
+     "event_id": "da543a5e47a47f5c521a580761d73c630e80cb4ac4e72c2c22f3afd136f07539",
+     "event_type": "action_submitted",
+     "game_id": "wsr22-xmage-4p-020df431",
+     "payload": {
+      "action_id": "e77554ada63c1372f342883b2a3e378ef8ad1ab0fba0febc2c9317993e841ee9",
+      "action_type": "mulligan",
+      "bounded_submission": true,
+      "decision_id": "b5411720c52ee97f4abce47dbc6b1f549b3460af44ef852e48e2bed570636b1e",
+      "engine_game_id": "a64ea811-b6b2-4421-ada7-5e8c5778a66a",
+      "source_name": "keep",
+      "source_object_id": null
+     },
+     "post_state_hash": null,
+     "pre_state_hash": null,
+     "sequence": 4
+    },
+    {
+     "actor_id": "e621b794-9e7c-4ed3-9102-46dda1e84600",
+     "event_id": "b6ed760a91c6f450ffcda4bfe9d9c2fd7bda06741ddb4bef710ee8c42206337c",
+     "event_type": "action_submitted",
+     "game_id": "wsr22-xmage-4p-020df431",
+     "payload": {
+      "action_id": "163a98abb6550caf49d54b2a7808d624e7a4cf13c1b831b7238fb7dfe4936bce",
+      "action_type": "mulligan",
+      "bounded_submission": true,
+      "decision_id": "93224cd9da85d5e672df2fa1a73b3ab6c2858d0ff61e36e121f909eafb52fbda",
+      "engine_game_id": "a64ea811-b6b2-4421-ada7-5e8c5778a66a",
+      "source_name": "keep",
+      "source_object_id": null
+     },
+     "post_state_hash": null,
+     "pre_state_hash": null,
+     "sequence": 5
+    },
+    {
+     "actor_id": "3c79b1a3-4fb0-41ed-a9b4-39c9b8e99d74",
+     "event_id": "f4ec5fa03363f1aa6d6eae6cb9c06546aea5da708ee8aba40cf545227578f9e0",
+     "event_type": "action_submitted",
+     "game_id": "wsr22-xmage-4p-020df431",
+     "payload": {
+      "action_id": "4426dbd21fe335d9a355b3f0c8336f408ec1ea7166db92e5f6a66f1c0411660f",
+      "action_type": "mulligan",
+      "bounded_submission": true,
+      "decision_id": "37a791e12a38b77b11261628e60b6e2c18035bb43a8c18354a405cf876dcbd63",
+      "engine_game_id": "a64ea811-b6b2-4421-ada7-5e8c5778a66a",
+      "source_name": "keep",
+      "source_object_id": null
+     },
+     "post_state_hash": "49bd989976312ca22c0cf8ccf3e53394b6509074df3993420847d9cee8892df9",
+     "pre_state_hash": null,
+     "sequence": 6
+    },
+    {
+     "actor_id": "5b17f6ae-fb5e-4151-aa8f-1e4e8d6b1e2d",
+     "event_id": "b957482220ad8391a3e1828f13df52aed541b1620139f4671b0db17e856aa3c7",
+     "event_type": "priority_passed",
+     "game_id": "wsr22-xmage-4p-020df431",
+     "payload": {
+      "action_id": "dcae3e91f0fe22535aa8a0f058a7430ad711790993464978f9540fc2a453a356",
+      "action_type": "pass_priority",
+      "bounded_submission": true,
+      "decision_id": "19881a6e4faefc252dfe76fce0886873d671d1cc7f56750d740e679bd3e6d836",
+      "engine_game_id": "a64ea811-b6b2-4421-ada7-5e8c5778a66a",
+      "source_name": null,
+      "source_object_id": null
+     },
+     "post_state_hash": "339e38cc9af8843bda107d3ee3bd1d8af48ed44c80570bf2e1afc8255939f9d6",
+     "pre_state_hash": "49bd989976312ca22c0cf8ccf3e53394b6509074df3993420847d9cee8892df9",
+     "sequence": 7
+    }
+   ],
+   "log_sha256": "fa41c598bfd3c2c511cfe301c713086df75a8780964ede0363bb3ecf9ca36245",
+   "raw_lines": [],
+   "session_id": "wsr22-xmage-4p-020df431"
+  },
+  "raw_internal_xmage_gameevent_exhaustive": false,
+  "returned_event_count": 7
+ },
+ "harness_injected_outcomes": false,
+ "rules_rng_binding": {
+  "acknowledged_seed": 424242,
+  "acknowledgement_source": "create_commander_game_response",
+  "classification": "ACKNOWLEDGED_ENGINE_SEED",
+  "controlled": true,
+  "requested_seed": 424242,
+  "rng_credit": true,
+  "schema_version": "commander-lab.seed-binding/1.0.0"
+ },
+ "runtime_identity": {
+  "adapter": "engine-bridge/src/main/java/org/commanderlab/xmage",
+  "adapter_commit": "f4dcb885097dd7b747c69cf664ccbf3ca46a8bd3",
+  "capabilities_provider_reported": {
+   "action_submission_supported": false,
+   "commander_damage_visible": false,
+   "commander_supported": true,
+   "commander_tax_visible": false,
+   "concede_supported": false,
+   "constructed_state_scope": "orchestration_keyed_digests_refused_without_launch_key",
+   "constructed_state_supported": true,
+   "deck_import_supported": true,
+   "engine_shutdown_supported": true,
+   "event_log_supported": true,
+   "game_shutdown_supported": true,
+   "headless_supported": true,
+   "healthcheck_supported": true,
+   "legal_actions_supported": false,
+   "max_players": 5,
+   "mode_selection_supported": false,
+   "mulligan_supported": false,
+   "multiplayer_supported": true,
+   "notes": [
+    "B4-D real XMage bridge audit event log is externally exportable with monotonic sequence, action/decision identity and pre/post state hashes; it covers bridge lifecycle and externally controlled action boundaries and is not an exhaustive raw internal XMage GameEvent tap",
+    "B4-D explicit per-game XMage end/cleanup and deck-handle release are implemented for repeated games in one bridge process",
+    "B4-C bounded current-priority action control remains validated; global legal-action and action-submission completeness remain unavailable",
+    "An explicit create-game seed is bound to the native per-game Rules RNG (setRulesSeed + requireExplicitSeed before start) and acknowledged from engine readback; unseeded games report seed_controlled=false and the seed value never appears in principal-scoped state",
+    "NO_PROVIDER_READY remains in force"
+   ],
+   "partner_supported": true,
+   "priority_visible": true,
+   "replay_supported": false,
+   "runtime_kind": "external_rules_engine",
+   "scenario_injection_supported": false,
+   "seed_supported": true,
+   "stack_visible": true,
+   "starting_state_injection_supported": false,
+   "target_selection_supported": false,
+   "trigger_order_supported": false
+  },
+  "engine_candidate_commit": "d73c1016a0f5ab6eb70922ff788ceaeb776be016",
+  "evidence_epoch": {
+   "epoch_id": "f4dcb885097d-0916c97b53ff",
+   "epoch_root": "qualification/current-boundary-epochs/f4dcb885097d-0916c97b53ff",
+   "predecessor_epoch": "qualification/final-current-boundary-20260927",
+   "predecessor_is_read_only": true,
+   "writes_historical_epoch": false
+  },
+  "lab_runtime_authority": "593326713faeddb8c90df2fdc5e5bafbe1fccf1b",
+  "lane": "generic protocol-2 compatibility lane",
+  "qualification_boundary": "commander-lab.pre-freeze-qualification/2.0.0",
+  "runner_commit": "f4dcb885097dd7b747c69cf664ccbf3ca46a8bd3",
+  "runner_tree": "0916c97b53ff7016e0a17ecef2daeea0868d3d93",
+  "scenario_injection_supported": false,
+  "seed_supported": true,
+  "starting_state_injection_supported": false
+ },
+ "same_seed_twin": "see comparison packet; twin runs are executed per candidate",
+ "schema_version": "wsr22.rng-replay/1.0.0",
+ "semantic_replay": {
+  "error": [
+   {
+    "code": "unsupported_message",
+    "message": "Current XMage bridge does not support message type: export_replay",
+    "retryable": false
+   }
+  ]
+ }
+}

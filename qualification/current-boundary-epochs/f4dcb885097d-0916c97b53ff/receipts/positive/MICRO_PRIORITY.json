@@ -1,0 +1,164 @@
+{
+  "assertion_class": "BEHAVIOUR_OBSERVED",
+  "assertion_kind": "POSITIVE_BEHAVIOUR",
+  "candidate": "xmage",
+  "candidate_commit": "d73c1016a0f5ab6eb70922ff788ceaeb776be016",
+  "causal_reconstruction": {
+    "declared_transport": [
+      {
+        "actor": "P1",
+        "decision_id": "41625f634048ccf4db91e680ab469d0df9825b31178cfe29a4217c33cd0c015e",
+        "kind": "mana_tap",
+        "scope": "declared_fuel[0]",
+        "tag": "MICRO_PRIORITY-causal-obj:micro-bolt-mana"
+      },
+      {
+        "actor": "P1",
+        "decision_id": "f7e7d4b2c788b56697ccedb3802df111a12a4d289f40b5e1ba92fbf921cb27d4",
+        "kind": "pool_spend",
+        "scope": "single_advancing_spend",
+        "tag": "MICRO_PRIORITY-causal-obj:micro-bolt-mana"
+      }
+    ],
+    "entry_mode": "causal_stack",
+    "frames_bottom_to_top": [
+      "obj:micro-bolt"
+    ],
+    "fuel": [
+      "obj:fuel-mountain-p1"
+    ],
+    "verdict": {
+      "causal_match": true,
+      "frames_requested": 1,
+      "frames_verified": 1,
+      "mismatches": [],
+      "stack_order_top_to_bottom": [
+        "obj:micro-bolt"
+      ]
+    }
+  },
+  "construction_verdict": "EXACT",
+  "declared_substitution_source": null,
+  "execution_mode": "MIDGAME_LANE_PLACEMENT_OBLIGATION",
+  "fixture_id": "MICRO_PRIORITY",
+  "obligation_exercised": {
+    "obligation_digest": "19b389f44ac320ca20245559207185647eb63bab4af9de0e532a9c6874ca4bf5",
+    "requested_state_digest": "5d400bf883c9abeb3a073e877e94cf6f1c0831023d63d81ad87b2d598f90fccd",
+    "required_events": [
+      "priority:P2",
+      "spell_cast:Giant_Growth",
+      "stack_push:Giant_Growth",
+      "resolve:Giant_Growth",
+      "resolve:Lightning_Bolt"
+    ],
+    "terminal_checks": [
+      "exactly 0 ZONE_CHANGE event(s) with target_object=obj:micro-target, from=BATTLEFIELD"
+    ],
+    "terminal_postconditions": [
+      "Grizzly Bears survives Lightning Bolt because Giant Growth resolves first.",
+      "Stack is empty after both spells resolve."
+    ]
+  },
+  "observed_assertion": {
+    "terminal_facts": {
+      "exactly 0 ZONE_CHANGE event(s) with target_object=obj:micro-target, from=BATTLEFIELD": true
+    },
+    "token_evidence": {
+      "priority:P2": {
+        "binding": [
+          "a scripted priority frame selected an engine offer naming 'Giant Growth'",
+          "exactly 1 SPELL_CAST event(s) with source_object=obj:micro-growth, player_player=P2"
+        ],
+        "parts": [
+          {
+            "binding": "a scripted priority frame selected an engine offer naming 'Giant Growth'",
+            "decision_frames": [
+              1
+            ]
+          },
+          {
+            "binding": "exactly 1 SPELL_CAST event(s) with source_object=obj:micro-growth, player_player=P2",
+            "events": [
+              10
+            ]
+          }
+        ]
+      },
+      "resolve:Giant_Growth": {
+        "binding": [
+          "exactly 1 ZONE_CHANGE event(s) with target_object=obj:micro-growth, from=STACK, to=GRAVEYARD",
+          "every ZONE_CHANGE event with target_object=obj:micro-growth, from=STACK, to=GRAVEYARD precedes the first DAMAGED_PERMANENT event with source_object=obj:micro-bolt, target_object=obj:micro-target, amount=3"
+        ],
+        "parts": [
+          {
+            "binding": "exactly 1 ZONE_CHANGE event(s) with target_object=obj:micro-growth, from=STACK, to=GRAVEYARD",
+            "events": [
+              11
+            ]
+          },
+          {
+            "binding": "every ZONE_CHANGE event with target_object=obj:micro-growth, from=STACK, to=GRAVEYARD precedes the first DAMAGED_PERMANENT event with source_object=obj:micro-bolt, target_object=obj:micro-target, amount=3",
+            "observation": "engine terminal observation"
+          }
+        ]
+      },
+      "resolve:Lightning_Bolt": {
+        "binding": [
+          "exactly 1 DAMAGED_PERMANENT event(s) with source_object=obj:micro-bolt, target_object=obj:micro-target, amount=3",
+          "exactly 1 ZONE_CHANGE event(s) with target_object=obj:micro-bolt, from=STACK, to=GRAVEYARD",
+          "every ZONE_CHANGE event with target_object=obj:micro-growth, from=STACK, to=GRAVEYARD precedes the first ZONE_CHANGE event with target_object=obj:micro-bolt, from=STACK, to=GRAVEYARD"
+        ],
+        "parts": [
+          {
+            "binding": "exactly 1 DAMAGED_PERMANENT event(s) with source_object=obj:micro-bolt, target_object=obj:micro-target, amount=3",
+            "events": [
+              12
+            ]
+          },
+          {
+            "binding": "exactly 1 ZONE_CHANGE event(s) with target_object=obj:micro-bolt, from=STACK, to=GRAVEYARD",
+            "events": [
+              13
+            ]
+          },
+          {
+            "binding": "every ZONE_CHANGE event with target_object=obj:micro-growth, from=STACK, to=GRAVEYARD precedes the first ZONE_CHANGE event with target_object=obj:micro-bolt, from=STACK, to=GRAVEYARD",
+            "observation": "engine terminal observation"
+          }
+        ]
+      },
+      "spell_cast:Giant_Growth": {
+        "binding": "exactly 1 SPELL_CAST event(s) with source_object=obj:micro-growth, player_player=P2",
+        "events": [
+          10
+        ]
+      },
+      "stack_push:Giant_Growth": {
+        "binding": [
+          "exactly 1 ZONE_CHANGE event(s) with target_object=obj:micro-growth, from=HAND, to=STACK",
+          "every ZONE_CHANGE event with target_object=obj:micro-growth, from=HAND, to=STACK precedes the first SPELL_CAST event with source_object=obj:micro-growth, player_player=P2"
+        ],
+        "parts": [
+          {
+            "binding": "exactly 1 ZONE_CHANGE event(s) with target_object=obj:micro-growth, from=HAND, to=STACK",
+            "events": [
+              9
+            ]
+          },
+          {
+            "binding": "every ZONE_CHANGE event with target_object=obj:micro-growth, from=HAND, to=STACK precedes the first SPELL_CAST event with source_object=obj:micro-growth, player_player=P2",
+            "observation": "engine terminal observation"
+          }
+        ]
+      }
+    },
+    "typed_refusals": []
+  },
+  "outcome": "PASS",
+  "receipt_digest": "ae62cd0e12d94da899d4f648b35159366d44818bfba35ff3782562a9aa009f7b",
+  "runner_digest": "68a5817ecbc87bbacc6ae3dcc093e6c784b097ed77c1f050da48d1b742ed87a1",
+  "runtime_receipt_digest": "b81d8144a29bda547e86d4c94141859f10f092ca158e9080f35ea8aac8b2974a",
+  "schema_version": "commander-lab.positive-fixture-receipt/1.0.0",
+  "test_identity": "midgame-lane:placement-obligation#MICRO_PRIORITY",
+  "variance_source": null
+}
