@@ -69,3 +69,32 @@ def test_exported_primer_comments_are_not_section_headers(store: StudioStore) ->
     primer = decks.format_primer_comments("Plan\n\nSideboard:\n[Maybeboard]\n//Cuts")
     text = "\n".join([*primer, "1 Forest", "1 Sol Ring"])
     assert _read(store, text) == (["Forest", "Sol Ring"], 0, [])
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "1 Sol Ring (SLD) 1011★ *F*",
+        "1 Sol Ring (CMM) 1 #Card Draw",
+        "1 Sol Ring (CMM) 1 #Card Draw #Big Mana *F*",
+        "1 Sol Ring #Card Draw",
+        "1 Sol Ring (PLST) CMM-12† #Ramp",
+    ],
+)
+def test_collector_number_marks_and_tags_with_spaces(store: StudioStore, line: str) -> None:
+    assert _read(store, line) == (["Sol Ring"], 0, [])
+
+
+def test_missing_and_unknown_cards_have_their_own_status(store: StudioStore) -> None:
+    missing = _read(store, "1 Rhystic Study\n2 Lightning Bolt/Foo\n")[2]
+    assert missing == [
+        {"name": "Rhystic Study", "quantity": 1, "status": "nicht in deiner Sammlung"},
+        {"name": "Lightning Bolt/Foo", "quantity": 2, "status": "Karte unbekannt"},
+    ]
+
+
+@pytest.mark.parametrize("separator", ["\u2028", "\u2029", "\x0b", "\x0c", "\x85", "\r"])
+def test_primer_export_splits_lines_like_the_parser(store: StudioStore, separator: str) -> None:
+    primer = decks.format_primer_comments(f"Plan{separator}1 Counterspell")
+    assert primer == ["// Primer:", "// Plan", "// 1 Counterspell", ""]
+    assert _read(store, "\n".join([*primer, "1 Forest"])) == (["Forest"], 0, [])

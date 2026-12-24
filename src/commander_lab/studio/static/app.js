@@ -4903,7 +4903,8 @@ function openImportDecklistModal() {
           h("ul", {}, illegal.map(m => h("li", {}, `${num(m.quantity)}× ${m.name}${m.reason ? " · " + importIssueReason(m.reason) : ""}`)))) : null,
         missing.length ? h("details", {},
           h("summary", {}, buildCopy("No match in your collection", "Kein Treffer in der Sammlung"), ` (${num(missing.length)})`),
-          h("ul", {}, missing.map(m => h("li", {}, `${num(m.quantity)}× ${m.name}`)))) : null,
+          h("ul", {}, missing.map(m => h("li", {}, `${num(m.quantity)}× ${m.name}`
+            + (m.status === "Karte unbekannt" ? buildCopy(" · unknown card", " · Karte unbekannt") : ""))))) : null,
         unclear.length ? h("details", {},
           h("summary", {}, buildCopy("Ambiguous names", "Mehrdeutige Namen"), ` (${num(unclear.length)})`),
           h("ul", {}, unclear.map(m => h("li", {}, `${line(m.line)}: ${num(m.quantity)}× ${m.name} · ${m.candidates.map(c => c.name).join(" / ")}`)))) : null,

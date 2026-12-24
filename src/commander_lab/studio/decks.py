@@ -378,11 +378,12 @@ def set_deck_primer(store: StudioStore, deck_id: str, content: str) -> dict[str,
 
 def format_primer_comments(primer: str) -> list[str]:
     """Format a Markdown primer as ``//``-prefixed comment lines for decklist text export."""
-    clean = primer.replace("\r\n", "\n").replace("\r", "\n").strip()
+    clean = primer.strip()
     if not clean:
         return []
     out = ["// Primer:"]
-    for line in clean.split("\n"):
+    # the parser's own line splitting: a U+2028 must not start an uncommented line
+    for line in clean.splitlines():
         stripped = line.rstrip()
         out.append(f"// {stripped}" if stripped else "//")
     out.append("")
@@ -835,8 +836,8 @@ _DECORATOR_RES = (
     re.compile(r"\s*\[[^\]]*\]\s*$"),
     re.compile(r"\s*\{[^}]*\}\s*$"),
     re.compile(r"\s*\^[^^]*\^\s*$"),
-    re.compile(r"\s+#\S+\s*$"),
-    re.compile(r"\s+\([A-Za-z0-9]{2,6}\)(?:\s+[A-Za-z0-9-]+)?\s*$"),
+    re.compile(r"\s+#[^#]*$"),
+    re.compile(r"\s+\([A-Za-z0-9]{2,6}\)(?:\s+[\w\u2605\u2020-]+)?\s*$"),
 )
 
 
@@ -1084,7 +1085,8 @@ def parse_decklist_text(
             {
                 "name": name,
                 "quantity": qty,
-                "status": "nicht in deiner Sammlung",
+                # Without public card data nothing can be called unknown.
+                "status": "Karte unbekannt" if public else "nicht in deiner Sammlung",
             }
         )
 
