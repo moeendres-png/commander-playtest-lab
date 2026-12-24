@@ -1,0 +1,84 @@
+{
+  "assertion_class": "BEHAVIOUR_OBSERVED",
+  "assertion_kind": "POSITIVE_BEHAVIOUR",
+  "candidate": "xmage",
+  "candidate_commit": "cd395b6494d25d4dd653df589ec917a55a2a260c",
+  "construction_verdict": "EXACT",
+  "execution_mode": "AF07_ACTUAL_CARD_CURRENT_BOUNDARY",
+  "fixture_id": "CARD_20",
+  "obligation_exercised": {
+    "obligation_digest": "151a00be1e6fd8c818c757a04c73888a4a16be5bd1f442e46f33dd8af6012c7c",
+    "requested_state_digest": "b333ef9623a718b4f70e31740379d5c7186fec8c119c49cf5d5fa4a9bccccb73",
+    "required_events": [
+      "discard:P2:1",
+      "discard:P3:1",
+      "discard:P4:1",
+      "draw:P1:3"
+    ],
+    "terminal_checks": [
+      "exactly 3 ZONE_CHANGE event(s) with source_object=obj:card_20-subject, from=HAND, to=GRAVEYARD",
+      "exactly 3 ZONE_CHANGE event(s) with source_object=obj:card_20-subject, player_player=P1, from=LIBRARY, to=HAND"
+    ],
+    "terminal_postconditions": [
+      "Exactly three cards were discarded this way and P1 drew exactly three cards."
+    ]
+  },
+  "observed_assertion": {
+    "engine_artifact": {
+      "kind": "file",
+      "path": "file:/home/runner/.m2/repository/org/mage/mage/1.4.63/mage-1.4.63.jar",
+      "sha256": "ba1344b38adf04d8bdd17e171a67bf9e574dbccb631bc753812726d81505d72f",
+      "size": 7447654
+    },
+    "postcondition_proofs": [
+      {
+        "also": [
+          "exactly 3 ZONE_CHANGE event(s) with source_object=obj:card_20-subject, player_player=P1, from=LIBRARY, to=HAND"
+        ],
+        "check": "exactly 3 ZONE_CHANGE event(s) with source_object=obj:card_20-subject, from=HAND, to=GRAVEYARD",
+        "held": true,
+        "kind": "terminal_check",
+        "postcondition": "Exactly three cards were discarded this way and P1 drew exactly three cards."
+      }
+    ],
+    "terminal_facts": {
+      "exactly 3 ZONE_CHANGE event(s) with source_object=obj:card_20-subject, from=HAND, to=GRAVEYARD": true,
+      "exactly 3 ZONE_CHANGE event(s) with source_object=obj:card_20-subject, player_player=P1, from=LIBRARY, to=HAND": true
+    },
+    "token_evidence": {
+      "discard:P2:1": {
+        "binding": "exactly 1 ZONE_CHANGE event(s) with source_object=obj:card_20-subject, player_player=P2, from=HAND, to=GRAVEYARD",
+        "events": [
+          9
+        ]
+      },
+      "discard:P3:1": {
+        "binding": "exactly 1 ZONE_CHANGE event(s) with source_object=obj:card_20-subject, player_player=P3, from=HAND, to=GRAVEYARD",
+        "events": [
+          10
+        ]
+      },
+      "discard:P4:1": {
+        "binding": "exactly 1 ZONE_CHANGE event(s) with source_object=obj:card_20-subject, player_player=P4, from=HAND, to=GRAVEYARD",
+        "events": [
+          11
+        ]
+      },
+      "draw:P1:3": {
+        "binding": "exactly 3 ZONE_CHANGE event(s) with source_object=obj:card_20-subject, player_player=P1, from=LIBRARY, to=HAND",
+        "events": [
+          12,
+          13,
+          14
+        ]
+      }
+    },
+    "typed_refusals": []
+  },
+  "outcome": "PASS",
+  "receipt_digest": "ddd2d48aac86244fcc8a510e4aa34ac4fc3288e6428e1c0cf2f603f0ae2e41cb",
+  "runner_digest": "aabfa58a012082c631da014e2ad6138dbf06788eea5e7370dfe8d0b2d9111bf4",
+  "runtime_receipt_digest": "de4cfe0b062a512f29585f2eb790946fb6bf0b922d7d226c90ea0e9ae8c3cb1c",
+  "schema_version": "commander-lab.positive-fixture-receipt/1.0.0",
+  "test_identity": "af07-actual-card-campaign#CARD_20"
+}

@@ -1,0 +1,96 @@
+{
+  "assertion_class": "BEHAVIOUR_OBSERVED",
+  "assertion_kind": "POSITIVE_BEHAVIOUR",
+  "candidate": "xmage",
+  "candidate_commit": "cd395b6494d25d4dd653df589ec917a55a2a260c",
+  "construction_verdict": "EXACT",
+  "execution_mode": "AF07_ACTUAL_CARD_CURRENT_BOUNDARY",
+  "fixture_id": "CARD_28",
+  "obligation_exercised": {
+    "obligation_digest": "b4a6af8d2df4cd939b16da3c0ec34df0e4273468516d9c9e3bc8e395bd20a75d",
+    "requested_state_digest": "1abad8b60dc2112e3e248eef6aba247dc0bbbfddf49628b59217420fdff7849a",
+    "required_events": [
+      "cast_split_half:Finality",
+      "put_+1/+1_counters:2",
+      "continuous_-4/-4_all_creatures",
+      "state_based_actions"
+    ],
+    "terminal_checks": [
+      "every Grizzly Bears on P1's battlefield is 1/1",
+      "exactly 0 DAMAGED_PERMANENT event(s) with target_object=obj:card28-p2-creature",
+      "exactly 0 DESTROYED_PERMANENT event(s) with target_object=obj:card28-p2-creature",
+      "exactly 1 ZONE_CHANGE event(s) with target_object=obj:card28-p2-creature, from=BATTLEFIELD, to=GRAVEYARD",
+      "no Hill Giant is on P2's battlefield"
+    ],
+    "terminal_postconditions": [
+      "P1 creature is 1/1 for remainder of turn absent other effects.",
+      "P2 4/4 becomes 0/0 and is put into graveyard as SBA."
+    ]
+  },
+  "observed_assertion": {
+    "engine_artifact": {
+      "kind": "file",
+      "path": "file:/home/runner/.m2/repository/org/mage/mage/1.4.63/mage-1.4.63.jar",
+      "sha256": "ba1344b38adf04d8bdd17e171a67bf9e574dbccb631bc753812726d81505d72f",
+      "size": 7447654
+    },
+    "postcondition_proofs": [
+      {
+        "check": "every Grizzly Bears on P1's battlefield is 1/1",
+        "held": true,
+        "kind": "terminal_check",
+        "postcondition": "P1 creature is 1/1 for remainder of turn absent other effects."
+      },
+      {
+        "also": [
+          "exactly 0 DESTROYED_PERMANENT event(s) with target_object=obj:card28-p2-creature",
+          "exactly 0 DAMAGED_PERMANENT event(s) with target_object=obj:card28-p2-creature",
+          "no Hill Giant is on P2's battlefield"
+        ],
+        "check": "exactly 1 ZONE_CHANGE event(s) with target_object=obj:card28-p2-creature, from=BATTLEFIELD, to=GRAVEYARD",
+        "held": true,
+        "kind": "terminal_check",
+        "postcondition": "P2 4/4 becomes 0/0 and is put into graveyard as SBA."
+      }
+    ],
+    "terminal_facts": {
+      "every Grizzly Bears on P1's battlefield is 1/1": true,
+      "exactly 0 DAMAGED_PERMANENT event(s) with target_object=obj:card28-p2-creature": true,
+      "exactly 0 DESTROYED_PERMANENT event(s) with target_object=obj:card28-p2-creature": true,
+      "exactly 1 ZONE_CHANGE event(s) with target_object=obj:card28-p2-creature, from=BATTLEFIELD, to=GRAVEYARD": true,
+      "no Hill Giant is on P2's battlefield": true
+    },
+    "token_evidence": {
+      "cast_split_half:Finality": {
+        "binding": "a scripted priority frame selected an engine offer naming 'Cast Finality'",
+        "decision_frames": [
+          0
+        ]
+      },
+      "continuous_-4/-4_all_creatures": {
+        "binding": "every Grizzly Bears on P1's battlefield is 1/1",
+        "observation": "engine terminal observation"
+      },
+      "put_+1/+1_counters:2": {
+        "binding": "exactly 2 COUNTER_ADDED event(s) with target_object=obj:card28-p1-creature, data=+1/+1",
+        "events": [
+          9,
+          10
+        ]
+      },
+      "state_based_actions": {
+        "binding": "at least one ZONE_CHANGE event(s) with target_object=obj:card28-p2-creature, from=BATTLEFIELD, to=GRAVEYARD",
+        "events": [
+          12
+        ]
+      }
+    },
+    "typed_refusals": []
+  },
+  "outcome": "PASS",
+  "receipt_digest": "07a006155b87a0c1e90878c6aa3cb05d5846f61a612adde27ff664bb5965437d",
+  "runner_digest": "aabfa58a012082c631da014e2ad6138dbf06788eea5e7370dfe8d0b2d9111bf4",
+  "runtime_receipt_digest": "d2d3a890969dbc056daa5bf84024fb3296283b9b81c5380e665492873bd1bae3",
+  "schema_version": "commander-lab.positive-fixture-receipt/1.0.0",
+  "test_identity": "af07-actual-card-campaign#CARD_28"
+}

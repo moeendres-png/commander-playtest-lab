@@ -1,0 +1,80 @@
+{
+  "assertion_class": "TYPED_FAIL_CLOSED_REFUSAL",
+  "assertion_kind": "POSITIVE_BEHAVIOUR",
+  "candidate": "xmage",
+  "candidate_commit": "cd395b6494d25d4dd653df589ec917a55a2a260c",
+  "construction_verdict": "EXACT",
+  "declared_substitution_source": null,
+  "execution_mode": "MIDGAME_LANE_PLACEMENT_OBLIGATION",
+  "fixture_id": "NEGATIVE_PARENT_CLASS_FALLBACK",
+  "obligation_exercised": {
+    "obligation_digest": "bf42a01771a1e9d4b999f209229e009692f2e4e8ac6bfd9b059a6144b51609a9",
+    "requested_state_digest": "0b29fb7790fbbec3f906c688f03cfe4afcdd9394d8d958dc3600249c56e06b70",
+    "required_events": [
+      "decision_frame:choose_object",
+      "fail_closed:UNSUPPORTED_DISCRETIONARY_DECISION"
+    ],
+    "terminal_checks": [],
+    "terminal_postconditions": [
+      "No parent_class_fallback behavior selected an option.",
+      "Session/fixture terminates with typed unsupported discretionary-decision failure."
+    ]
+  },
+  "observed_assertion": {
+    "terminal_facts": {},
+    "token_evidence": {
+      "decision_frame:choose_object": {
+        "decision_frames": [
+          0
+        ]
+      },
+      "fail_closed:UNSUPPORTED_DISCRETIONARY_DECISION": {
+        "decision_frames": [
+          5
+        ],
+        "refusal_frame_digests": [
+          "e3515c809508db534cca3d09646715b57039d0044f9837ec464d7e97b1535605"
+        ]
+      }
+    },
+    "typed_refusals": [
+      {
+        "actor_id": "5b8cc2a0-4bd8-44a1-afbb-b95496d01b7c",
+        "decision_class": "target",
+        "decision_id": "ab0e6fed26f60a64e1dea78d18b8fdb632a227c2ddb95f1e01b630f2464e9b41",
+        "decision_id_after": "ab0e6fed26f60a64e1dea78d18b8fdb632a227c2ddb95f1e01b630f2464e9b41",
+        "detail": "typed refusal UNSUPPORTED_DISCRETIONARY_DECISION of target (actor 5b8cc2a0-4bd8-44a1-afbb-b95496d01b7c, revision/decision ab0e6fed26f60a64e1dea78d18b8fdb632a227c2ddb95f1e01b630f2464e9b41): no action submitted; the same frame is still pending and the public event offset is unchanged",
+        "event_offset_after": 9,
+        "event_offset_before": 9,
+        "frame_digest": "e3515c809508db534cca3d09646715b57039d0044f9837ec464d7e97b1535605",
+        "kind": "UNSUPPORTED_DISCRETIONARY_DECISION",
+        "offered_option_ids": [
+          "ab0e6fed26f60a64e1dea78d18b8fdb632a227c2ddb95f1e01b630f2464e9b41:cd491a73-c8ae-4920-8540-87b4cf1fca71",
+          "ab0e6fed26f60a64e1dea78d18b8fdb632a227c2ddb95f1e01b630f2464e9b41:2d216970-2f6c-4825-84d7-853c51c7d5f8",
+          "ab0e6fed26f60a64e1dea78d18b8fdb632a227c2ddb95f1e01b630f2464e9b41:b2f7253e-fe78-4769-819f-4b76401254df",
+          "ab0e6fed26f60a64e1dea78d18b8fdb632a227c2ddb95f1e01b630f2464e9b41:2a249a53-7f62-44b8-bf88-8fd6170068c3",
+          "ab0e6fed26f60a64e1dea78d18b8fdb632a227c2ddb95f1e01b630f2464e9b41:ffaa949c-006e-4890-b698-ff99eecb8a60",
+          "ab0e6fed26f60a64e1dea78d18b8fdb632a227c2ddb95f1e01b630f2464e9b41:279da594-2dd1-4265-8d02-22c8d252b2b3",
+          "ab0e6fed26f60a64e1dea78d18b8fdb632a227c2ddb95f1e01b630f2464e9b41:2266cc4a-75a4-4cd2-a814-72f699af6718",
+          "ab0e6fed26f60a64e1dea78d18b8fdb632a227c2ddb95f1e01b630f2464e9b41:b9e5d21a-b71a-40ca-96bb-0977fd85dbe9",
+          "ab0e6fed26f60a64e1dea78d18b8fdb632a227c2ddb95f1e01b630f2464e9b41:6b1d7596-48b3-46f0-8e57-d48bddc70bb6"
+        ],
+        "schema_version": "commander-lab.typed-decision-refusal/1.0.0",
+        "state_mutated": false,
+        "submissions_in_window": [],
+        "transport_window": [
+          "get_midgame_decision",
+          "get_midgame_events"
+        ],
+        "well_formed": true
+      }
+    ]
+  },
+  "outcome": "PASS",
+  "receipt_digest": "8a3af25d4abf67ecc0f2443e68133f9204740c5f0f92532e43a967c48e7a3fd7",
+  "runner_digest": "aabfa58a012082c631da014e2ad6138dbf06788eea5e7370dfe8d0b2d9111bf4",
+  "runtime_receipt_digest": "838f32e45d88e3514f384c104ba613426470aa9e32c6310f468f1762f074ae3a",
+  "schema_version": "commander-lab.positive-fixture-receipt/1.0.0",
+  "test_identity": "midgame-lane:placement-obligation#NEGATIVE_PARENT_CLASS_FALLBACK",
+  "variance_source": null
+}
