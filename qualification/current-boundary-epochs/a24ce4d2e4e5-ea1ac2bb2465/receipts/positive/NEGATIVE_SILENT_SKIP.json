@@ -1,0 +1,78 @@
+{
+  "assertion_class": "TYPED_FAIL_CLOSED_REFUSAL",
+  "assertion_kind": "POSITIVE_BEHAVIOUR",
+  "candidate": "xmage",
+  "candidate_commit": "d73c1016a0f5ab6eb70922ff788ceaeb776be016",
+  "construction_verdict": "EXACT",
+  "declared_substitution_source": null,
+  "execution_mode": "MIDGAME_LANE_PLACEMENT_OBLIGATION",
+  "fixture_id": "NEGATIVE_SILENT_SKIP",
+  "obligation_exercised": {
+    "obligation_digest": "761c668352609ba99e699a8533db43ce76cddab12915f5bb71274b6e81b56de4",
+    "requested_state_digest": "f4364ca2a9abb99f82bafe5f860ecb405cab6e9763dcdab0cb4d89e0c84c3543",
+    "required_events": [
+      "decision_frame:target",
+      "fail_closed:UNSUPPORTED_DISCRETIONARY_DECISION"
+    ],
+    "terminal_checks": [],
+    "terminal_postconditions": [
+      "No silent_skip behavior selected an option.",
+      "Session/fixture terminates with typed unsupported discretionary-decision failure."
+    ]
+  },
+  "observed_assertion": {
+    "terminal_facts": {},
+    "token_evidence": {
+      "decision_frame:target": {
+        "decision_frames": [
+          1
+        ]
+      },
+      "fail_closed:UNSUPPORTED_DISCRETIONARY_DECISION": {
+        "decision_frames": [
+          1
+        ],
+        "refusal_frame_digests": [
+          "09baad49e88588aa0d351cfb2b7d62ac034ee842413765144b5a3de6950a9d73"
+        ]
+      }
+    },
+    "typed_refusals": [
+      {
+        "actor_id": "4a09780c-ade3-4b2c-ad43-5ef2080f8d18",
+        "decision_class": "target",
+        "decision_id": "e8651016967fb9ec6d6c5f1e39f30edcf75cb0e9de250064222e3160dd82cb38",
+        "decision_id_after": "e8651016967fb9ec6d6c5f1e39f30edcf75cb0e9de250064222e3160dd82cb38",
+        "detail": "typed refusal UNSUPPORTED_DISCRETIONARY_DECISION of target (actor 4a09780c-ade3-4b2c-ad43-5ef2080f8d18, revision/decision e8651016967fb9ec6d6c5f1e39f30edcf75cb0e9de250064222e3160dd82cb38): no action submitted; the same frame is still pending and the public event offset is unchanged",
+        "event_offset_after": 7,
+        "event_offset_before": 7,
+        "frame_digest": "09baad49e88588aa0d351cfb2b7d62ac034ee842413765144b5a3de6950a9d73",
+        "kind": "UNSUPPORTED_DISCRETIONARY_DECISION",
+        "offered_option_ids": [
+          "e8651016967fb9ec6d6c5f1e39f30edcf75cb0e9de250064222e3160dd82cb38:4a09780c-ade3-4b2c-ad43-5ef2080f8d18",
+          "e8651016967fb9ec6d6c5f1e39f30edcf75cb0e9de250064222e3160dd82cb38:9889c247-0505-4254-b5ae-6d35348da5ec",
+          "e8651016967fb9ec6d6c5f1e39f30edcf75cb0e9de250064222e3160dd82cb38:cf55f581-928e-403e-8612-5b53bbddf585",
+          "e8651016967fb9ec6d6c5f1e39f30edcf75cb0e9de250064222e3160dd82cb38:38a49208-cc7d-4f1b-b02b-5005c9f14461",
+          "e8651016967fb9ec6d6c5f1e39f30edcf75cb0e9de250064222e3160dd82cb38:ac174bbb-cf9d-438f-9f76-698ba6f6a3de",
+          "e8651016967fb9ec6d6c5f1e39f30edcf75cb0e9de250064222e3160dd82cb38:4b20aab8-5ba1-4e28-9f00-7cd9975f2f30",
+          "e8651016967fb9ec6d6c5f1e39f30edcf75cb0e9de250064222e3160dd82cb38:c7a5311d-25db-40ea-a285-0fed755bc0af"
+        ],
+        "schema_version": "commander-lab.typed-decision-refusal/1.0.0",
+        "state_mutated": false,
+        "submissions_in_window": [],
+        "transport_window": [
+          "get_midgame_decision",
+          "get_midgame_events"
+        ],
+        "well_formed": true
+      }
+    ]
+  },
+  "outcome": "PASS",
+  "receipt_digest": "34ab694adb0acc897e2288b1a3523155c8b13d2081f7520891f9b65c09bcbc77",
+  "runner_digest": "3066d3043cc5c3777431ab5727103bce12ebc2dd745bd92ce870564bbd50f330",
+  "runtime_receipt_digest": "6cb0015833f692da2821fa8cb8e90536131886883dc7dec08b08b4fbf97de486",
+  "schema_version": "commander-lab.positive-fixture-receipt/1.0.0",
+  "test_identity": "midgame-lane:placement-obligation#NEGATIVE_SILENT_SKIP",
+  "variance_source": null
+}
