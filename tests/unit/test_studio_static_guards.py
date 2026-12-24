@@ -1958,7 +1958,7 @@ console.log(JSON.stringify({
     load = app_js[
         app_js.index("async function loadBranchNow(") : app_js.index("// The saved state of")
     ]
-    assert "const cards = draft.draft ? draft.draft.cards : revision.cards;" in load
+    assert "let cards = draft.draft ? draft.draft.cards : revision.cards;" in load
     assert load.index("await ensureUnownedLoadedFor(cards)") < load.index("useCards(")
     # #1738: app.js stores pool.unowned_selection and shows selected_by with English labels,
     # strictly via h() / textContent (no innerHTML).

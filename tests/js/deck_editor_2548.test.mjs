@@ -14,7 +14,7 @@ function editor(cards) {
     saved: 0, toasts: [], buildCopy: (en) => en,
   };
   runInNewContext(`${part("function replaceWorkingList(", "function changed()")}
-    ${part("function withCollectionIds(", "let discardingStaleDraft")}
+    ${part("function withCollectionIds(", 'document.addEventListener("visibilitychange"')}
     ${part("const COPY_WORDS", "function maxCopies(")}
     function changed() { saved += 1; } function toast(text) { toasts.push(text); }
     Object.assign(globalThis, { replaceWorkingList, withCollectionIds, copyLimit });`, context);

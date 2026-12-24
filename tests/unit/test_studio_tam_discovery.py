@@ -273,8 +273,8 @@ def test_catalog_media_availability_is_source_bound_and_uses_same_admission(db):
     rows = _query(db, SCOPE, group="catalog")["rows"]
     assert {row["oracle_id"]: row["paper"] for row in rows} == {
         paper: "verified",
-        # Legal in Commander, so it exists on paper: a source with one printing per card names
-        # an online set for it. Shown as unproven, never dropped (#2548).
+        # A source with one printing per card names an online set for paper cards too: a card
+        # legal in Commander is shown as unproven, never dropped (#2548).
         digital: "unknown",
         unknown: "unknown",
     }

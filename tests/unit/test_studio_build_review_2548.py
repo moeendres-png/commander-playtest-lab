@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from commander_lab.studio import swap
+from commander_lab.studio import deck_diff, swap
 from commander_lab.studio.decks import RevisionCard, copy_limit, list_rows, validate_rows
 from commander_lab.studio.store import StudioStore
 from commander_lab.studio.web import create_app
@@ -67,6 +67,17 @@ def test_one_card_under_its_purchase_id_and_its_collection_id_is_two_copies(
     both = [RevisionCard(row["card_id"]), RevisionCard(f"scryfall:{row['oracle_id']}")]
     assert not _singleton(studio, both[0])
     assert len(_singleton(studio, *both)) == 1
+
+
+def test_a_purchase_that_joined_the_collection_is_no_change(studio: StudioStore) -> None:
+    row = studio.connection.execute(
+        "SELECT c.card_id, c.oracle_id FROM card c JOIN inventory i USING (card_id) "
+        "JOIN scryfall_card s ON s.oracle_id = c.oracle_id WHERE c.is_basic_land = 0"
+    ).fetchone()
+    result = deck_diff.diff_impact(
+        studio, [RevisionCard(f"scryfall:{row['oracle_id']}")], [RevisionCard(row["card_id"])]
+    )
+    assert (result["added"], result["removed"], result["changed"]) == ([], [], [])
 
 
 def test_a_card_outside_the_collection_is_a_cut_candidate(tmp_path: Path) -> None:

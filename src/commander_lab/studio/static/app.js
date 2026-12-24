@@ -1014,7 +1014,7 @@ async function adoptForeignDraft() {
   try {
     const found = await api(`/api/decks/${encodeURIComponent(deckId)}/branches/${encodeURIComponent(branch)}/draft`);
     if (!found.draft || !current()) return;
-    const cards = found.draft.cards;
+    const cards = withCollectionIds(found.draft.cards);
     const updatedAt = found.draft.updated_at;
     // An opening purchase read must not follow a draft adopted from another page.
     if (state.tamPurchaseIntent && updatedAt !== state.draftUpdatedAt) state.tamPurchaseIntent += 1;
@@ -1106,6 +1106,28 @@ async function adoptForeignDraft() {
   finally {
     if (state.foreignDraftPending === read) state.foreignDraftPending = null;
   }
+}
+// A planned purchase is stored as scryfall:<oracle id>. Once the card is in the collection the pool
+// offers it under its collection id: the editor then shows that same card.
+function withCollectionIds(cards) {
+  if (!Array.isArray(cards) || !cards.some((card) => card?.card_id?.startsWith?.("scryfall:") && !state.byId.has(card.card_id))) return cards;
+  const owned = new Map();
+  for (const card of state.byId.values()) if (card.oracle_id && card.in_collection !== false) owned.set(card.oracle_id, card.card_id);
+  const merged = new Map();
+  const renamed = new Set();
+  for (const card of cards) {
+    const id = card?.card_id;
+    const mapped = card?.zone === "main" && id?.startsWith?.("scryfall:") && !state.byId.has(id) ? owned.get(id.slice(9)) : null;
+    const row = mapped ? { ...card, card_id: mapped } : card;
+    const key = JSON.stringify([row?.zone, row?.card_id]);
+    const same = merged.get(key);
+    // both keys of one card in the list: one entry, so no copy is lost and the check names it
+    if (mapped) renamed.add(key);
+    if (same && renamed.has(key)) same.quantity += row.quantity;
+    else if (same) merged.set(Symbol(key), row);
+    else merged.set(key, { ...row });
+  }
+  return [...merged.values()];
 }
 document.addEventListener("visibilitychange", adoptForeignDraft);
 window.addEventListener("focus", adoptForeignDraft);
@@ -5025,28 +5047,6 @@ function useCards(cards) {
   // instead of dropping it silently (#1648).
   if (dropped) toast(`${StudioUI.num(dropped, 0)}${buildCopy(" of ", " von ")}${StudioUI.num(mainEntries, 0)}${buildCopy(" cards are outside the pool (collection or purchase selection) and were not added.", " Karten sind nicht im Pool (Sammlung oder Zukauf-Auswahl) und wurden nicht übernommen.")}`);
 }
-// A planned purchase is stored as scryfall:<oracle id>. Once the card is in the collection the pool
-// offers it under its collection id: the editor then shows that same card.
-function withCollectionIds(cards) {
-  if (!Array.isArray(cards) || !cards.some((card) => card?.card_id?.startsWith?.("scryfall:") && !state.byId.has(card.card_id))) return cards;
-  const owned = new Map();
-  for (const card of state.byId.values()) if (card.oracle_id && card.in_collection !== false) owned.set(card.oracle_id, card.card_id);
-  const merged = new Map();
-  const renamed = new Set();
-  for (const card of cards) {
-    const id = card?.card_id;
-    const mapped = card?.zone === "main" && id?.startsWith?.("scryfall:") && !state.byId.has(id) ? owned.get(id.slice(9)) : null;
-    const row = mapped ? { ...card, card_id: mapped } : card;
-    const key = JSON.stringify([row?.zone, row?.card_id]);
-    const same = merged.get(key);
-    // both keys of one card in the list: one entry, so no copy is lost and the check names it
-    if (mapped) renamed.add(key);
-    if (same && renamed.has(key)) same.quantity += row.quantity;
-    else if (same) merged.set(Symbol(key), row);
-    else merged.set(key, { ...row });
-  }
-  return [...merged.values()];
-}
 let discardingStaleDraft = false;
 function draftDeleteUrl(deckId, branch, expectedUpdatedAt) {
   const base = `/api/decks/${encodeURIComponent(deckId)}/branches/${encodeURIComponent(branch)}/draft`;
@@ -5223,8 +5223,9 @@ async function loadBranchNow(token, deckId, branchName, seqAtStart) {
   try {
     requireEditableList(cards, baseCards, Boolean(draft.draft));
   } catch (error) {
-    // only a draft over a sound revision can be given up without losing the saved deck
-    if (draft.draft?.updated_at) {
+    // Only a draft that can never load, over a sound revision, may be given up. A card that is
+    // merely missing from the loaded pool may be back with the next read: that draft stays.
+    if (error.unreadable && draft.draft?.updated_at) {
       try {
         requireEditableList(baseCards, baseCards, false);
         error.brokenDraft = { deckId, branch: branch.branch, updatedAt: draft.draft.updated_at };
@@ -5280,13 +5281,13 @@ function requireEditableList(cards, baseCards, isDraft) {
     && Number.isSafeInteger(card.quantity) && card.quantity > 0)
     && new Set(cards.map((card) => JSON.stringify([card.zone, card.card_id]))).size === cards.length;
   const editorCommanders = state.commanderIds.map((card_id) => ({ card_id, zone: "commander", quantity: 1 }));
-  if (!valid || !editorCommanders.length || cards.some(card => card.zone === "main" && !state.byId.has(card.card_id))
-      || cardsKey(commanderRows(cards)) !== cardsKey(commanderRows(baseCards))
+  const unreadable = !valid || cardsKey(commanderRows(cards)) !== cardsKey(commanderRows(baseCards));
+  if (unreadable || !editorCommanders.length || cards.some(card => card.zone === "main" && !state.byId.has(card.card_id))
       || cardsKey(commanderRows(cards)) !== cardsKey(editorCommanders)) {
     const detail = isDraft
       ? buildCopy("The saved draft cannot be loaded without losing cards. Nothing changed in the editor or in the saved draft.", "Der gespeicherte Entwurf lässt sich nicht ohne Kartenverlust laden. Im Editor und im gespeicherten Entwurf wurde nichts geändert.")
       : buildCopy("This revision cannot load without losing cards or changing the commander. Check the card pool and commander, then retry or select another variant. The revision was not changed.", "Dieser Stand lässt sich nicht ohne Kartenverlust oder Commander-Wechsel laden. Prüfe Kartenpool und Commander und lade erneut oder wähle eine andere Variante. Der Stand blieb unverändert.");
-    throw Object.assign(new Error(detail), { detail, unsafeList: true });
+    throw Object.assign(new Error(detail), { detail, unsafeList: true, unreadable });
   }
 }
 // The saved state of `branch` now, from the server; null when the branch does not exist yet.
@@ -5533,9 +5534,10 @@ async function showHistory() {
       if (state.includeUnowned && missing) await loadPool();
       else await ensureUnownedLoadedFor(revision.cards);
       if (!allowed()) return stale();
-      requireEditableList(revision.cards, revision.cards, false);
-      bindTamAbilityDeck(revision.cards);
-      useCards(revision.cards);
+      const cards = withCollectionIds(revision.cards);
+      requireEditableList(cards, cards, false);
+      bindTamAbilityDeck(cards);
+      useCards(cards);
       closeModal();
       changed();
       toast(buildCopy("Earlier revision loaded. Save it to make it the current revision.", "Alter Stand geladen. Er wird erst mit Speichern zum aktuellen Stand."));

@@ -298,8 +298,8 @@ def compile_modules(
 ) -> dict[str, object]:
     """Compile selected modules (`1 core` + `>=1 package`) into a 100-card deck revision.
 
-    Never silently merges cross-module duplicates of singleton cards: any card that is not
-    ``copy_limit`` and appears in more than one selected module produces an explicit
+    Never silently merges cross-module duplicates of singleton cards: any card whose
+    ``copy_limit`` is 1 and appears in more than one selected module produces an explicit
     ``DeckIssue("duplicate_across_modules", "error", ...)``.
     """
     deck_name = _require_deck(store, deck_id)
