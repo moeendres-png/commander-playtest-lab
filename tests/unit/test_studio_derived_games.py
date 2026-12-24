@@ -637,8 +637,9 @@ def test_a_logged_library_search_explains_its_own_shuffle(
     "frame",
     [
         _frame("Select a card", seat=1, stack=["Cruel Fate"], decision_class="choose_object"),
-        _frame("Select a creature card", seat=1, stack=["Some Spell"]),
-        _frame("Select a card to exile", seat=1, decision_class="choose_object"),
+        _frame("Select a creature card", seat=1, stack=["Some Spell"], private_selection=True),
+        _frame("Select a card to exile", seat=1, decision_class="choose_object", chosen=[]),
+        _frame("Select a card (discard cost) or a revealed card", seat=1, private_selection=True),
         _frame("Put it onto the battlefield? (revealed card)", seat=1, decision_class="choose_use"),
     ],
 )
@@ -647,6 +648,18 @@ def test_an_opponents_unknown_card_choice_is_never_copied(
 ) -> None:
     log = _write(tmp_path / "opp.jsonl.gz", frame)
     assert transcript_if_untouched(log, 0, RULE) is None
+
+
+def test_an_opponents_pick_from_a_public_zone_or_as_a_discard_cost_copies(tmp_path: Path) -> None:
+    """The engine places the first pick in a public zone; the second pays from the payer's hand."""
+    log = _write(
+        tmp_path / "opp.jsonl.gz",
+        _frame(
+            "Select a creature card", seat=1, chosen=["Sun Titan"], stack=["Quintorius, Loremaster"]
+        ),
+        _frame("Select a card (discard cost)", seat=1, private_selection=True),
+    )
+    assert transcript_if_untouched(log, 0, RULE) == "same"
 
 
 @pytest.mark.parametrize(
@@ -659,7 +672,7 @@ def test_an_opponents_unknown_card_choice_is_never_copied(
     ],
 )
 def test_an_opponents_known_safe_card_choice_still_copies(tmp_path: Path, prompt: str) -> None:
-    log = _write(tmp_path / "opp.jsonl.gz", _frame(prompt, seat=1))
+    log = _write(tmp_path / "opp.jsonl.gz", _frame(prompt, seat=1, private_selection=True))
     assert transcript_if_untouched(log, 0, RULE) == "same"
     # with a swapped land the lands-only choice is no longer safe
     if "land" in prompt:

@@ -8,9 +8,9 @@ copying for the whole series (Owner decision of 2026-12-23).
 
 This module decides no Magic rule. It reads the log the engine wrote and refuses whenever the log
 leaves open whether a replaced card could have mattered: every library search other than for lands,
-every choice among revealed cards and every card selection it does not know, of the tested seat or of
-an opponent, means "play the game". So does a shuffle of the tested library that no logged search for
-lands explains. What a log cannot show (cards looked at and put back without a decision, including Scry/Surveil
+every choice among revealed cards and every card selection it does not know means "play the game".
+Of an opponent's picks that holds for those from a hidden zone. A shuffle of the tested library that
+no logged search for lands explains means the same. What a log cannot show (cards looked at and put back without a decision, including Scry/Surveil
 cards kept on top) is what the repeated games are for.
 """
 
@@ -47,6 +47,8 @@ SPOT_CHECK_EVERY = 10
 
 #: Plan fields the pilot does not read: the arm's own id and prose built from card counts.
 _PLAN_TEXT = ("deck_id", "win_condition", "win_axes", "provenance")
+#: Decisions that pick objects; only for these the log marks picks from a hidden zone.
+_CARD_PICKS = frozenset({"choose_object", "target"})
 #: Decisions whose prompt names a card in play or being paid for, never one from a library.
 _NO_CARD_CHOICE = frozenset(
     {
@@ -236,10 +238,19 @@ def _is_known_safe_choice(prompt: str) -> bool:
     return _KNOWN_CHOICE.search(prompt) is not None
 
 
+def _rules_text(entry: object) -> str:
+    """The log lists a spell on the stack by its name and an ability by its text. Only an instant
+    or sorcery carries out its text there; an ability of a permanent comes as its own entry."""
+    facts = card_facts(str(entry))
+    if facts is None or not re.search(r"\b(?:instant|sorcery)\b", facts.type_line, re.IGNORECASE):
+        return str(entry)
+    return f"{entry} {facts.oracle_text}"
+
+
 def _opponent_frame_may_touch_own_library(
     prompt: str, source: object, stack: object, rule: SwapRule
 ) -> bool:
-    stack_text = " ".join(map(str, stack)) if isinstance(stack, list) else str(stack or "")
+    stack_text = " ".join(map(_rules_text, stack if isinstance(stack, list) else [stack or ""]))
     shown = f"{prompt} {source or ''} {stack_text}"
     if _FACE_DOWN_EXILE.search(shown) or _FOREIGN_PLAYER_LIBRARY_VERB.search(shown):
         return True
@@ -271,17 +282,25 @@ def _is_library_search(prompt: str, decision_class: object, stack: object) -> bo
     """
     if decision_class != "target" or _OTHER_ZONE.search(prompt) or not isinstance(stack, list):
         return False
-    for entry in map(str, stack):
-        facts = card_facts(entry)  # a spell is listed by its name, an ability by its text
-        if _SEARCHES_A_LIBRARY.search(entry if facts is None else facts.oracle_text):
-            return True
-    return False
+    return any(_SEARCHES_A_LIBRARY.search(_rules_text(entry)) for entry in stack)
 
 
-def _opponent_card_choice_is_unknown(prompt: str, decision_class: object, rule: SwapRule) -> bool:
-    """A card choice of an opponent may come from our library unless its prompt says otherwise:
-    the log names a spell without its text, so it does not show where the cards are from."""
-    if decision_class in _NO_CARD_CHOICE or not _CARD_WORD.search(prompt):
+def _opponent_card_choice_is_unknown(
+    prompt: str, record: Mapping[str, object], rule: SwapRule
+) -> bool:
+    """A pick of an opponent may be from our library unless the log says otherwise.
+
+    The engine names the zone of picked cards: without ``private_selection`` all of them lay in a
+    public zone. An empty pick names no zone. A discard is paid from the payer's own hand. A yes or
+    no about a revealed card counts as a pick.
+    """
+    if record["decision_class"] == "choose_use":
+        return re.search(r"\brevealed\b", prompt, re.IGNORECASE) is not None
+    if record["decision_class"] not in _CARD_PICKS or not _CARD_WORD.search(prompt):
+        return False
+    if record["chosen"] and not record.get("private_selection"):
+        return False
+    if prompt.endswith("(discard cost)"):
         return False
     if rule.lands_untouched and _asks_only_for_lands(prompt):
         return False
@@ -319,7 +338,7 @@ def transcript_if_untouched(log: Path, seat: int, rule: SwapRule) -> str | None:
                 searched = False
             if record["seat"] != seat:
                 if _opponent_card_choice_is_unknown(
-                    prompt, record["decision_class"], rule
+                    prompt, record, rule
                 ) or _opponent_frame_may_touch_own_library(
                     prompt, record.get("source"), record.get("stack"), rule
                 ):
