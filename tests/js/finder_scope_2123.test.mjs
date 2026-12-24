@@ -89,8 +89,8 @@ test("a current error rolls back the purchase request and is reported", async ()
 });
 
 test("Builder ignores stale card objects held by asynchronous dialogs", () => {
-  const eight = {card_id: "one", rating_h: 85, rating_scaling_delta: 10, rating_tier: "A"};
-  const six = {card_id: "one", rating_h: 75, rating_scaling_delta: 0, rating_tier: "A"};
+  const eight = {card_id: "one", rating_h: 85, rating_h6: 75, rating_tier: "A"};
+  const six = {card_id: "one", rating_h: 75, rating_h6: 75, rating_tier: "A"};
   const state = {ratingPlayers: 8, confirmedRatingPlayers: 8, byId: new Map([["one", eight]])};
   const get = runInNewContext([
     part("function ratingForCard(", "function ratingMark("),
