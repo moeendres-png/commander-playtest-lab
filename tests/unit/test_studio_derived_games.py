@@ -503,7 +503,10 @@ def test_plan_comparison_normalizes_dfc_and_short_id_suffixes(
 
     keys = {"x/base": ["Delver of Secrets [abc]", "Filler 01"], "x/var": [IN, "Filler 01"]}
     monkeypatch.setattr(derived_games, "derive_deck_plan", lambda d: _Plan(d, keys[d.deck_id]))
-    assert isinstance(swap_rule(base, variant), SwapRule)
+    rule = swap_rule(base, variant)
+    assert isinstance(rule, SwapRule), rule
+    assert rule.removed == ("Delver of Secrets // Insectile Aberration",)
+    assert rule.added == (IN,)
 
 
 def test_missing_repeat_log_reports_missing_log_reason_and_preserves_played_game(
