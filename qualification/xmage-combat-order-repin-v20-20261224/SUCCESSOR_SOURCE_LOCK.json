@@ -1,0 +1,189 @@
+{
+ "schema_version": "commander-lab.xmage-successor-source-lock/1.0.0",
+ "workstream": "xmage-combat-order-repin-v20-20261224",
+ "classification": "SUCCESSOR_LIVE_PIN_EPOCH",
+ "status": "EVIDENCE_BOUND",
+ "status_note": "the pin is the merge commit of Mage PR #87 (moeendres-png/mage) and head of the candidate line claude/xmage-mp-candidate-20260929; its tree equals the tree of the reviewed and tested PR head e915e2cfab. GitHub Actions is disabled on the fork, so the native run is LOCAL_OBSERVED only. The Lab bridge suite is bound to its Actions run (lab_runtime_qualification.bridge_suite). The current boundary of this pin is not qualified yet, see current_boundary.",
+ "not_a": [
+  "PRODUCTION_PROVIDER_SELECTION",
+  "ARCHITECTURE_FREEZE",
+  "ARCHITECTURE_FREEZE_REBIND",
+  "DENOMINATOR_CHANGE"
+ ],
+ "rules_authority": {
+  "effective_date": "2026-09-25",
+  "official_txt_sha256": "8d860e451f20f38865b725b42d82feb714c725373dd8f3b32b8652b3eeb070ca"
+ },
+ "owner_go": {
+  "decision": "Owner, 2026-12-24, in the session: \"Hier mein Go für: Gleicher Seed, andere Partie: Lehnt die Engine Blöcke ab, kann derselbe Seed verschieden enden. Das lässt sich nur im XMage-Fork beheben, und dafür brauche ich ein neues Go von dir. Ich bereite es vor.\"; the text after \"Go für:\" is quoted by the Owner from the session's report",
+  "scope": "reading of the session, told to the Owner in the same session: merge of Mage PR #87 (head e915e2cfab) into the candidate line, repin of config/rules_engines.json to the merge commit d73c1016a0, this lock, PB-03 and the seals that follow; only this correction, no history rewrite, no change of the Owner-signed Architecture Freeze, no Production Provider selection"
+ },
+ "prior_live_pin": {
+  "commit": "cd395b6494d25d4dd653df589ec917a55a2a260c",
+  "tree": "0e4e102cb2952a8b9b377821867171c3aa958353",
+  "role": "prior live XMage pin (repin v19, six Commander cards); stays historical and is the engine of the current_qualification epoch b175eacd849a-4025ab20d059 until this repin is requalified",
+  "successor_locks": [
+   "qualification/xmage-six-commander-cards-repin-v19-20261224/SUCCESSOR_SOURCE_LOCK.json"
+  ]
+ },
+ "lineage": {
+  "prior_pin": {
+   "commit": "cd395b6494d25d4dd653df589ec917a55a2a260c",
+   "tree": "0e4e102cb2952a8b9b377821867171c3aa958353"
+  },
+  "final_integrated_candidate": {
+   "commit": "d73c1016a0f5ab6eb70922ff788ceaeb776be016",
+   "tree": "0f52578c1c8c68e4f7bd76c6c0cc416d69c0259f",
+   "content": "v19 pin plus the two commits of Mage PR #87, merged by a normal merge commit"
+  },
+  "identity_rule": "the pin is the merge commit of Mage PR #87; its first parent is the v19 pin, its second parent the PR head"
+ },
+ "new_live_pin": {
+  "repository": "https://github.com/moeendres-png/mage.git",
+  "branch": "claude/xmage-mp-candidate-20260929",
+  "commit": "d73c1016a0f5ab6eb70922ff788ceaeb776be016",
+  "tree": "0f52578c1c8c68e4f7bd76c6c0cc416d69c0259f",
+  "parents": [
+   "cd395b6494d25d4dd653df589ec917a55a2a260c",
+   "e915e2cfab0c62b58ff39ca3f413260946d9a1eb"
+  ],
+  "committed_at": "2026-12-24T19:40:15+01:00",
+  "source_archive": "https://github.com/moeendres-png/mage/archive/d73c1016a0f5ab6eb70922ff788ceaeb776be016.tar.gz",
+  "fork_ref_note": "the commit is the head of claude/xmage-mp-candidate-20260929"
+ },
+ "donors": [
+  {
+   "finding": "LAB-2487",
+   "branch": "claude/inspiring-feynman-ok05fl (moeendres-png/mage), Mage PR #87",
+   "head": "e915e2cfab0c62b58ff39ca3f413260946d9a1eb",
+   "observation": "the same seed could end differently after the engine rejected blocks: Combat picked the forced blocker and the creatures to release out of hash sets of random UUIDs",
+   "fix": "insertion-ordered sets and maps in Combat, CombatGroup, DefenderAttackedEvent, BatchEvent and ContinuousEffectsList; a creature that left no longer ends the loop over the remaining forced blockers (CR 509.1c, no own test)"
+  }
+ ],
+ "engine_delta": {
+  "method": "git diff --shortstat cd395b6494 d73c1016a0 in moeendres-png/mage; blob ids from git rev-parse d73c1016a0:path",
+  "commits": [
+   {
+    "commit": "fdf944e617c3504cb07ce031cc22ab1b068aeec4",
+    "title": "Combat: keep the order of the battlefield in every set and map"
+   },
+   {
+    "commit": "e915e2cfab0c62b58ff39ca3f413260946d9a1eb",
+    "title": "Combat damage and batch events: keep their order; forced blocks survive a creature that left"
+   },
+   {
+    "commit": "d73c1016a0f5ab6eb70922ff788ceaeb776be016",
+    "title": "Merge pull request #87 from moeendres-png/claude/inspiring-feynman-ok05fl"
+   }
+  ],
+  "commit_count": 3,
+  "files_changed": 6,
+  "insertions": 165,
+  "deletions": 38,
+  "post_pin_edits": [
+   {
+    "path": "Mage.Tests/src/test/java/org/mage/test/combat/RequiredBlockerOrderTest.java",
+    "blob": "8a8cdd798bc4b9f81dfdac075ba215fc9ff7af1d"
+   },
+   {
+    "path": "Mage/src/main/java/mage/abilities/effects/ContinuousEffectsList.java",
+    "blob": "28836d8c8b990122da8951b1488a4cffc2cc1d32"
+   },
+   {
+    "path": "Mage/src/main/java/mage/game/combat/Combat.java",
+    "blob": "a35224effd24b5281cb616725a0d8516323f5c1c"
+   },
+   {
+    "path": "Mage/src/main/java/mage/game/combat/CombatGroup.java",
+    "blob": "b443ab6d0535a46c7617e329cbf2fca1afa0df71"
+   },
+   {
+    "path": "Mage/src/main/java/mage/game/events/BatchEvent.java",
+    "blob": "16786908bf8a60245343538302319553fe9357a5"
+   },
+   {
+    "path": "Mage/src/main/java/mage/game/events/DefenderAttackedEvent.java",
+    "blob": "820503cdbb7fc428899c5c20b080df70e03a5016"
+   }
+  ],
+  "engine_classes_changed": true,
+  "engine_classes_note": "five classes under Mage/: Combat, CombatGroup, BatchEvent, DefenderAttackedEvent, ContinuousEffectsList. Collections keep insertion order; the only change of control flow is continue instead of break for a forced blocker that is no longer on the battlefield",
+  "dependency_change": false,
+  "build_files_changed": [],
+  "version_change": {
+   "from": "1.4.63",
+   "to": "1.4.63",
+   "note": "unchanged"
+  },
+  "card_pool_note": "no card added, removed or changed"
+ },
+ "not_in_pin": [
+  "Equinox and Secret of Bloodbending (missing core mechanisms), Magical Hack and Sleight of Mind (text change): not built",
+  "upstream commits after 1c23f486b8"
+ ],
+ "native_qualification": {
+  "full_mage_tests": {
+   "command": "all Mage.Tests classes, split into two parallel surefire runs, in a worktree at e915e2cfab (tree equal to the pin)",
+   "commit": "d73c1016a0f5ab6eb70922ff788ceaeb776be016",
+   "run": 10047,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 148,
+   "status": "LOCAL_OBSERVED",
+   "note": "No CI credit: Actions is disabled for the fork. v19 ran 10044 tests (148 skipped); the three more are RequiredBlockerOrderTest. An earlier attempt with three shards was killed for lack of memory (exit 137) and does not count."
+  },
+  "mage_verify": {
+   "result": "0 failures, 8 skipped",
+   "status": "LOCAL_OBSERVED",
+   "run": 28,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 8,
+   "detail": "with LC_ALL=C.UTF-8. Without a UTF-8 locale test_checkSampleDecks fails on six deck files with non-ASCII names, as on the v19 pin. The other modules ran 287 tests, 0 failures, 12 skipped."
+  }
+ },
+ "local_observed": {
+  "status": "LOCAL_OBSERVED (no CI-level credit)",
+  "jar": "mage and mage-sets 1.4.63 built and installed from the worktree at the pin's tree; bridge jar with the unchanged bridge sha256 251f5fc5864a457176a3af29477fd678ad45c0b0f6d3c1fdd894489b61f4fe8d, bridge jar of this change (PRUNE_LIMIT) sha256 e3bfc252c93e85feffb5e44eef920c96d2dfe0ad1b93611cb499e874095a1ddb",
+  "bridge_tests": "the engine change is covered by RequiredBlockerOrderTest in the fork (three tests, red on the v19 pin), no bridge test covers it. The bridge change of the same pull request has two new tests in XmageNestedCopySkipDifferentialTest (signetsAndFilterLandsWithManySources, filterLandWithoutItsColorsStaysUnaffordable), and seven of the eight tests of that class compare the answers with and without pruning; the assist test does not, and no test crosses the real limit of 1000 options",
+  "known_limit": "other hash sets of the engine that could decide an order are not searched exhaustively: UNKNOWN. Whether any of the 36 reference games reaches 1000 mana options, and so the changed branch, was not counted: UNKNOWN. Duel seed 1199976989 reaches it; there only completion and repeatability are shown, not equality with the old bridge, which never finished that game",
+  "identity_vs_v19": "36 of 36 real-pod games (scripts/benchmark_xmage_full_games.py, seeds 1-36) with identical semantic hash and identical frame digest: v19 jar b0ae320f4943 against v20 jar 251f5fc5864a (pin only), and 251f5fc5864a against e3bfc252c93e (same pin, bridge change only, declared NEUTRAL). No game failed or missing. Not a speed measurement: the arms ran beside each other and other jobs.",
+  "determinism": "pilot duel seed 713101018, second game, four runs each: on the v19 jar two engine failures and two different finished games, on the v20 jar four finished games with one semantic hash (d1376e02adab). The first game is the same in all eight runs.",
+  "bridge_change": "XmageFullGamePlayer.manaAvailableInPlayableCalcCopy skips removeFullyIncludedVariations above 1000 options. Duel seed 1199976989 ran into the time limit in both games on the v19 jar and finishes on the new jar (3083 decisions, same hash twice, about 160 s per game)."
+ },
+ "lab_runtime_qualification": {
+  "isolated_maven_repository": "the durable runtime evidence is the Actions run bound under bridge_suite. It restored the XMage build of d73c1016a0 from the cache whose key names that commit; run 51662169443 (job 159693823528) of the same pull request printed the same two sha256 for the installed jars",
+  "installed_artifacts_commit": "d73c1016a0f5ab6eb70922ff788ceaeb776be016",
+  "installed_artifacts": {
+   "org.mage:mage:1.4.63": "sha256 3a129fa62373c10efa4e0dddd2504a8b68639724b653ef54850b909062859817",
+   "org.mage:mage-sets:1.4.63": "sha256 68646166ca8a554d4a53d6b24a70b9e9893f45007c6464754315195f0b963d38"
+  },
+  "bridge_suite": {
+   "command": "XMage Full Game Conformance pull_request run on repin branch head bf8685425f96e822c415d0b6c1974ceddd6c8dc1 (XMAGE_COMMIT=d73c1016a0f5ab6eb70922ff788ceaeb776be016, checked in the job): engine-bridge mvn verify. The later commit of the branch changes only this lock and the digests that cover it",
+   "failures": 0,
+   "errors": 0,
+   "skipped": 1,
+   "status": "COMPLETE",
+   "actions_run": 51662948506,
+   "job": 159696531044,
+   "artifact": {
+    "id": 17800745055,
+    "zip_sha256": "ff7ef0a92e3fc035d4048ed0b0fb9c75588fac8c158ec26d95676d58518d0857"
+   },
+   "tests_run": 1287,
+   "skipped_is": "superseded START-2 v1.0.5 provenance test (XmageFullGameStart2ExecutionTest)"
+  },
+  "engine_identity": "XmageProvider.ENGINE_COMMIT == new_live_pin.commit and ENGINE_VERSION == 1.4.63. XmageMirroredEngineMethodPinTest: PlayerImpl is unchanged between cd395b6494 and d73c1016a0, so the mirrored engine code needs no change for this pin and only the pin hash moved. Separately from the pin, this pull request puts PRUNE_LIMIT around removeFullyIncludedVariations in manaAvailableInPlayableCalcCopy, see local_observed.bridge_change."
+ },
+ "architecture_freeze_binding": {
+  "status": "UNCHANGED_BY_THIS_REPIN",
+  "engine_commit": "b479fe74fd1eaf899ff16c6a9203e74a91c0f339",
+  "engine_artifact_sha256": "ebcb7006e4e90237e82a5e27eca5dd260dfc4e9f1cf7aa851de9356740c02f2d",
+  "evidence_epoch": "qualification/current-boundary-epochs/f881d56fb33f-aef9f7f660b4",
+  "why": "the Owner-signed Architecture Freeze (2026-10-10) is bound to the epoch it was signed against; a pin move is not a re-signing. architecture_freeze.current_qualification stays on the epoch it names (b175eacd849a-4025ab20d059, engine cd395b6494) until PB-03 runs on the Lab main merge commit of this repin, AF11 is re-adjudicated for this pin and the epoch is sealed."
+ },
+ "current_boundary": {
+  "status": "REQUALIFICATION_REQUIRED",
+  "how": "Repin-time record; the status field keeps the value the repin was merged with. Sealed epoch of the v19 pin: qualification/current-boundary-epochs/b175eacd849a-4025ab20d059. The next steps are PB-03 on the Lab main merge commit of this repin, the AF11 adjudication for d73c1016a0 and the seals."
+ }
+}

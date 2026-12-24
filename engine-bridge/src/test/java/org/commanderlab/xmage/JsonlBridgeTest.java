@@ -74,7 +74,7 @@ class JsonlBridgeTest {
                 payload.get("engine_version").getAsString()
         );
         assertEquals(
-                "cd395b6494d25d4dd653df589ec917a55a2a260c",
+                "d73c1016a0f5ab6eb70922ff788ceaeb776be016",
                 payload.get("engine_commit").getAsString()
         );
         assertTrue(payload.has("xmage_code_source"));

@@ -20,7 +20,7 @@ from pathlib import Path
 # Live pin: multiplayer candidate after the deterministic commander-zone ask order
 # (mage#57), the card-scanner bulk lookup (mage#58) and the precon card coverage
 # (mage#59) and the lazy playable-calculation card copy (mage#60), repin v7.
-CANONICAL_XMAGE_PIN = "cd395b6494d25d4dd653df589ec917a55a2a260c"
+CANONICAL_XMAGE_PIN = "d73c1016a0f5ab6eb70922ff788ceaeb776be016"
 STALE_XMAGE_PIN = "06d166b098ad36b277edef01116472203d5a047e"
 STALE_FORGE_PIN = "852066bf4f761b302ed17cb011999d8a8fe08ad6"
 

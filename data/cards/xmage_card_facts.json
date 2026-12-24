@@ -622686,14 +622686,14 @@
  ],
  "missing": [],
  "provenance": {
-  "database_sha256": "da41f29aab090f186097be1848c99a93920427f76850dbeba0546a8bd22336f5",
-  "declared_engine_commit": "cd395b6494d25d4dd653df589ec917a55a2a260c",
+  "database_sha256": "a7a8869c50efdc9cc3bf87f7241277353c393f1e17756e8733192eee7d0be61d",
+  "declared_engine_commit": "d73c1016a0f5ab6eb70922ff788ceaeb776be016",
   "declared_engine_source_url": "https://github.com/moeendres-png/mage",
-  "exported_at": "2026-12-24T14:36:00Z"
+  "exported_at": "2026-12-24T18:44:23Z"
  },
  "retained_catalog": {
   "card_count": 7231,
-  "sha256": "2d6ac56684a315e515772800658f6a029c9f9e2be20466c39d1c7d5c85d55f14"
+  "sha256": "e97c47f4b2fa259f27b39e597295143f163aadc82b250f570c94049e0a79dafc"
  },
  "retained_lookup": {
   "a little chat": "A Little Chat",
