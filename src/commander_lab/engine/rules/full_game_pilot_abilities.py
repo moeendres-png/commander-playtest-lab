@@ -215,6 +215,7 @@ def _removes(text: str, kinds: str) -> bool:
         patterns += [
             r"\bdeals? [^.]*\bdamage\b[^.]*each [^.]*creature",
             r"\bcreatures? [^.]*\bgets? -",
+            r"\bfights?\b",
         ]
     if any(re.search(pattern, text) for pattern in patterns):
         return True

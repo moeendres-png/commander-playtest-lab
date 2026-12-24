@@ -527,6 +527,7 @@ def test_destroying_by_mana_value_is_useful_at_zero() -> None:
         ("Comet Storm", True),
         ("Lightning Bolt", True),
         ("Lightning Helix", True),
+        ("Mutant's Prey", True),
         ("Consume Spirit", True),
         ("Burst of Strength", False),
         ("Giant Growth", False),
