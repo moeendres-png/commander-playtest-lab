@@ -10,6 +10,7 @@ binding check for play.
 from __future__ import annotations
 
 import copy
+import gzip
 import json
 import re
 import sqlite3
@@ -1159,7 +1160,11 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
                 payload = json.loads(bytes(cached.body))
             # The ratings live in the repository, not in SQLite: never part of the answer cache.
             if rated:
-                rating_board.attach_pool_ratings(payload, commander, players=players)
+                try:
+                    rating_board.attach_pool_ratings(payload, commander, players=players)
+                except (OSError, ValueError):
+                    # Missing or broken ratings must not break the deck builder: say so instead.
+                    payload["rating_unavailable"] = True
             return JSONResponse(payload, headers={"Cache-Control": "no-store"})
         except ValueError as error:
             raise HTTPException(422, str(error)) from error
@@ -4283,14 +4288,30 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
 
     @app.get("/api/ratings/{deck}")
     def rating_board_route(
-        deck: Literal["tam", "chulane"], players: int = Query(default=6, ge=4, le=8)
+        request: Request,
+        deck: Literal["tam", "chulane"],
+        players: int = Query(default=6, ge=4, le=8),
     ) -> Response:
         """The tier list of one commander at one table size, straight from ``data/ratings``."""
         try:
             data = rating_board.board(deck, players, data_folder)
-        except (OSError, ValueError) as exc:
+        except (OSError, ValueError, sqlite3.Error) as exc:
             raise HTTPException(503, "Card ratings unavailable.") from exc
-        return JSONResponse(data, headers={"Cache-Control": "no-store"})
+        answer = JSONResponse(
+            data, headers={"Cache-Control": "no-store", "Vary": "Accept-Encoding"}
+        )
+        if "gzip" not in request.headers.get("accept-encoding", ""):
+            return answer
+        # The whole pool is several megabytes of repetitive JSON; it is re-read per table size.
+        return Response(
+            gzip.compress(bytes(answer.body), compresslevel=5),
+            media_type="application/json",
+            headers={
+                "Cache-Control": "no-store",
+                "Vary": "Accept-Encoding",
+                "Content-Encoding": "gzip",
+            },
+        )
 
     @app.get("/api/ratings/{deck}/owned/{oracle_id}")
     def rating_owned_route(deck: Literal["tam", "chulane"], oracle_id: str) -> Response:

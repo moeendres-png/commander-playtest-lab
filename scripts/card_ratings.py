@@ -23,7 +23,7 @@ import sys
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
-from typing import Any, Final
+from typing import Final, NotRequired, TypedDict
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
@@ -34,7 +34,48 @@ PACKET_SIZE: Final = 100
 JOB_PACKETS: Final = 6
 CONTROLS: Final = 12
 MAX_CONTROL_OFFSET: Final = 5
-Card = dict[str, Any]
+
+
+class Face(TypedDict, total=False):
+    """The printed fields of one Scryfall card face that a reader sees."""
+
+    name: str
+    mana_cost: str
+    type_line: str
+    oracle_text: str
+    power: str
+    toughness: str
+    loyalty: str
+
+
+class Card(Face, total=False):
+    oracle_id: str
+    layout: str
+    set_type: str
+    color_identity: list[str]
+    legalities: dict[str, str]
+    card_faces: list[Face]
+
+
+class Item(TypedDict):
+    """One line of a reading job: text-identical cards, or one hidden control card."""
+
+    cards: list[str]
+    control: NotRequired[bool]
+
+
+class Answer(TypedDict):
+    h: int
+    d4: int
+    d8: int
+    role: str
+    confidence: str
+    reason: str
+
+
+class Row(Answer):
+    oracle_id: str
+    name: str
 
 
 def read_cards(path: Path) -> dict[str, Card]:
@@ -70,7 +111,8 @@ def in_pool(deck: str, card: Card) -> bool:
 def text_key(card: Card) -> str:
     """Cards with the same cost, types and rules text are read once and share the value."""
     parts = []
-    for face in card.get("card_faces") or [card]:
+    faces: Sequence[Face] = card.get("card_faces") or [card]
+    for face in faces:
         text = face.get("oracle_text") or ""
         for name in sorted({face["name"], face["name"].split(",")[0]}, key=len, reverse=True):
             text = text.replace(name, "~")
@@ -83,7 +125,9 @@ def text_key(card: Card) -> str:
                 face.get("mana_cost", ""),
                 line,
                 text,
-                *(face.get(k) for k in ("power", "toughness", "loyalty")),
+                face.get("power"),
+                face.get("toughness"),
+                face.get("loyalty"),
             ]
         )
     return json.dumps(parts)
@@ -92,7 +136,8 @@ def text_key(card: Card) -> str:
 def card_block(card: Card) -> str:
     """What the reader sees: name, cost, types, size and text, nothing else."""
     faces = []
-    for face in card.get("card_faces") or [card]:
+    sides: Sequence[Face] = card.get("card_faces") or [card]
+    for face in sides:
         head = f"{face['name']} {face.get('mana_cost', '')} | "
         head += face.get("type_line", card["type_line"])
         if "power" in face:
@@ -137,7 +182,7 @@ def make_packets(
     step = JOB_PACKETS * PACKET_SIZE - CONTROLS
     jobs = []
     for start in range(0, len(items), step):
-        part = [{"cards": g} for g in items[start : start + step]]
+        part: list[Item] = [{"cards": g} for g in items[start : start + step]]
         fresh = {o for g in items[start : start + step] for o in g}
         hidden = rnd.sample([o for o in known if o not in fresh], CONTROLS)
         part += [{"cards": [o], "control": True} for o in hidden]
@@ -162,7 +207,7 @@ def make_packets(
     return len(jobs)
 
 
-def parse_answer(line: str, number: int) -> dict[str, Any]:
+def parse_answer(line: str, number: int) -> Answer:
     fields = line.split("|")
     if len(fields) != 7 or fields[0] != f"K{number:03d}":
         raise ValueError(f"line {number} is not 'K{number:03d}|…' with 7 fields: {line[:80]!r}")
@@ -176,13 +221,15 @@ def parse_answer(line: str, number: int) -> dict[str, Any]:
     }
 
 
-def collect(out: Path, folder: Path) -> tuple[str, list[dict[str, Any]], list[float]]:
+def collect(out: Path, folder: Path) -> tuple[str, list[Row], list[float]]:
     """Read all answers; every card must be there and every job's controls must hold."""
     key = json.loads((out / "schluessel.json").read_text(encoding="utf-8"))
-    deck, rows, offsets = key["deck"], [], []
+    deck: str = key["deck"]
+    rows: list[Row] = []
+    offsets: list[float] = []
     known = controls(deck, folder)
     for number, part in enumerate(key["jobs"]):
-        misses = []
+        misses: list[int] = []
         for first in range(0, len(part), PACKET_SIZE):
             path = out / f"{number:03d}_{first // PACKET_SIZE + 1}.txt"
             lines = [x for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
@@ -195,7 +242,7 @@ def collect(out: Path, folder: Path) -> tuple[str, list[dict[str, Any]], list[fl
                     misses.append(answer["h"] - known[item["cards"][0]])
                     continue
                 for oracle_id in item["cards"]:
-                    row = {"oracle_id": oracle_id, "name": key["names"][oracle_id], **answer}
+                    row: Row = {"oracle_id": oracle_id, "name": key["names"][oracle_id], **answer}
                     ratings.parse_rating(row)
                     rows.append(row)
         offset = statistics.mean(misses)
@@ -213,24 +260,25 @@ def _halfway(first: int, second: int) -> int:
     return (total - 5) // 2 if second < first else (total + 5) // 2
 
 
-def average(rows: Iterable[dict[str, Any]], current: Mapping[str, ratings.Rating]) -> None:
+def average(rows: Iterable[Row], current: Mapping[str, ratings.Rating]) -> None:
     """Second reading: replace each value by its mean with the reading the repository has."""
     for row in rows:
         first = current[row["oracle_id"]]
         if abs(first.h - row["h"]) >= 20:
             row["confidence"] = "u"
-        for field in ("h", "d4", "d8"):
-            row[field] = _halfway(getattr(first, field), row[field])
+        row["h"] = _halfway(first.h, row["h"])
+        row["d4"] = _halfway(first.d4, row["d4"])
+        row["d8"] = _halfway(first.d8, row["d8"])
 
 
-def write_rows(path: Path, rows: Sequence[Mapping[str, Any]]) -> None:
-    ordered = sorted(rows, key=lambda row: (row["name"], row["oracle_id"]))
+def write_rows(path: Path, rows: Sequence[Mapping[str, object]]) -> None:
+    ordered = sorted(rows, key=lambda row: (str(row["name"]), str(row["oracle_id"])))
     body = "".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) + "\n" for r in ordered)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(body, encoding="utf-8", newline="\n")
 
 
-def write_manifest(folder: Path, notes: Mapping[str, Mapping[str, Any]] | None = None) -> None:
+def write_manifest(folder: Path, notes: Mapping[str, Mapping[str, object]] | None = None) -> None:
     """Refresh counts and digests; ``notes`` adds what is known about new files."""
     path = folder / ratings.MANIFEST
     old = json.loads(path.read_text(encoding="utf-8"))["files"] if path.is_file() else {}
@@ -244,10 +292,13 @@ def write_manifest(folder: Path, notes: Mapping[str, Mapping[str, Any]] | None =
     path.write_text(text, encoding="utf-8", newline="\n")
 
 
-def add_block(folder: Path, deck: str, name: str, rows: list[dict[str, Any]], **note: Any) -> Path:
+def add_block(
+    folder: Path, deck: str, name: str, rows: Sequence[Mapping[str, object]], **note: object
+) -> Path:
     path = folder / deck / f"{name}.jsonl"
     if path.exists():
         raise ValueError(f"{path.name} exists; a correction is a new block with a later name")
+    ratings.check_new_block(deck, name, folder)
     write_rows(path, rows)
     write_manifest(folder, {f"{deck}/{path.name}": note})
     ratings.load(deck, folder)

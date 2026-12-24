@@ -175,3 +175,73 @@ def test_owned_card_needs_exactly_one_owned_copy_row(tmp_path: Path) -> None:
     db.close()
     with pytest.raises((KeyError, sqlite3.Error)):
         rating_board.owned_card("tam", _id(1), tmp_path)
+
+
+@pytest.mark.parametrize("name", ["neue-karten", "20270115_Neu", "20270101-0", "../20270301-x"])
+def test_a_wrong_block_name_is_refused_and_nothing_is_written(tmp_path: Path, name: str) -> None:
+    folder = _folder(tmp_path)
+
+    def files() -> dict[str, bytes]:
+        return {str(p): p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
+
+    before = files()
+    with pytest.raises(ValueError, match="block name"):
+        card_ratings.add_block(folder, "tam", name, [_row(2, 75)])
+    assert files() == before
+
+
+def test_collect_refuses_a_name_that_would_not_replace_anything(tmp_path: Path) -> None:
+    folder = _folder(tmp_path)
+    out = tmp_path / "packets"
+    out.mkdir()
+    key = {"deck": "tam", "jobs": [], "names": {}}
+    (out / "schluessel.json").write_text(json.dumps(key), encoding="utf-8")
+    card_ratings.write_rows(folder / "kontrolle" / "tam.jsonl", [_row(1)])
+    before = (folder / "manifest.json").read_bytes()
+    with pytest.raises(ValueError, match="block name"):
+        card_ratings.main(
+            ["--data", str(folder), "collect", "--out", str(out), "--name", "neue-karten"]
+        )
+    assert (folder / "manifest.json").read_bytes() == before
+    assert sorted(p.name for p in (folder / "tam").iterdir()) == ["20270101-a.jsonl"]
+
+
+def test_a_broken_local_store_is_503_not_500(tmp_path: Path) -> None:
+    data_dir = tmp_path / "studio"
+    client = TestClient(create_app(data_dir), raise_server_exceptions=False)
+    data_dir.mkdir(exist_ok=True)
+    (data_dir / "studio.sqlite3").write_bytes(b"not a database " * 100)
+    assert client.get("/api/ratings/tam").status_code == 503
+
+
+def test_the_board_is_sent_compressed(tmp_path: Path) -> None:
+    client = TestClient(create_app(tmp_path / "studio"))
+    packed = client.get("/api/ratings/tam", headers={"Accept-Encoding": "gzip"})
+    assert packed.headers["content-encoding"] == "gzip"
+    assert packed.headers["vary"] == "Accept-Encoding"
+    assert int(packed.headers["content-length"]) < 2_000_000
+    plain = client.get("/api/ratings/tam", headers={"Accept-Encoding": "identity"})
+    assert "content-encoding" not in plain.headers
+    assert plain.json() == packed.json()
+
+
+def test_without_card_data_no_card_type_is_guessed(tmp_path: Path) -> None:
+    board = rating_board.board("chulane", 6, tmp_path)
+    cards = board["cards"]
+    assert isinstance(cards, list)
+    assert any(card["role"] == "fixing" for card in cards)
+    assert {card["land"] for card in cards} == {None}
+
+
+def test_pages_say_what_was_read_and_label_the_model_judgement() -> None:
+    static = Path(rating_board.__file__).parent / "static"
+    page = (static / "bewertungen.html").read_text(encoding="utf-8")
+    assert "Every card was read" not in page and "Every card with a value was read" in page
+    assert "Jede Karte wurde" not in page and "Jede Karte mit Wert wurde" in page
+    board = (static / "bewertungen.js").read_text(encoding="utf-8")
+    assert "far too low" not in board and "weit unter jeder" not in board
+    assert "at most 55" in board and "höchstens 55" in board
+    assert "Model judgement, not a measured win rate." in board
+    assert "Modellurteil, keine gemessene Siegrate." in board
+    usage = (static / "tierliste.html").read_text(encoding="utf-8")
+    assert "Card judgments &amp; comparison" not in usage

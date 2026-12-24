@@ -29,3 +29,8 @@ test("a studio without own rated cards starts with all cards, not with an empty 
   assert.equal(T.firstOwner({ collection_available: true, counts: { owned_rated: 0 } }), "");
   assert.equal(T.firstOwner({ collection_available: true, counts: { owned_rated: 3 } }), "mine");
 });
+
+test("without card data the type filter is off instead of guessing", () => {
+  assert.equal(T.hasTypes([card("A", { type_line: "", land: null })]), false);
+  assert.equal(T.hasTypes([card("A", { type_line: "", land: null }), card("Forest", { type_line: "Basic Land", land: true })]), true);
+});

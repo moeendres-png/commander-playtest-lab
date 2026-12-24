@@ -189,11 +189,8 @@ def board(
                 "card_id": card.get("card_id"),
                 "type_line": type_line,
                 "mana_cost": card.get("mana_cost") or "",
-                "land": (
-                    bool(card["land"])
-                    if card
-                    else bool(rating and rating.role in ("land", "fixing"))
-                ),
+                # Without card data the type is unknown: a role such as "fixing" is not a type.
+                "land": bool(card["land"]) if card else None,
                 "pool_status": card.get("pool_status") or POOL_STATUS_UNCLASSIFIED,
                 "owned": bool(card.get("owned")),
                 "free": card.get("free") or 0,

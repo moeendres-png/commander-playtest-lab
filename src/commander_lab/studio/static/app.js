@@ -429,13 +429,13 @@ function ratingSummaryText(card) {
   const p = [4, 5, 6, 7, 8].includes(state.ratingPlayers) ? state.ratingPlayers : 6;
   const shift = ratingShift(card);
   const deltaText = shift ? ` (${p}P Δ${ratingShiftText(shift)})` : ` (${p}P)`;
-  return `${buildCopy("Card rating", "Kartenbewertung")} ${card.rating_h}${deltaText}`;
+  return `${buildCopy("Card rating (model judgement)", "Kartenbewertung (Modellurteil)")} ${card.rating_h}${deltaText}`;
 }
 function ratingMark(card) {
   card = ratingForCard(card);
   if (!card || card.rating_h == null) return null;
   const shift = ratingShift(card);
-  return h("span", { class: "pill" }, `H ${card.rating_h}` + (shift ? ` (${ratingShiftText(shift)})` : ""));
+  return h("span", { class: "pill", title: ratingSummaryText(card) }, `H ${card.rating_h}` + (shift ? ` (${ratingShiftText(shift)})` : ""));
 }
 function tierMark(card, extra = "") {
   if (!state.showTier || !state.strength) return null;
@@ -4630,6 +4630,13 @@ function renderBracketBar() {
 function applyPool(pool) {
   state.confirmedRatingPlayers = pool.rating_players === (state.ratingPlayers || 6)
     ? pool.rating_players : null;
+  const ratingNotice = $("rating-notice");
+  if (ratingNotice) {
+    ratingNotice.hidden = !pool.rating_unavailable;
+    ratingNotice.textContent = pool.rating_unavailable
+      ? buildCopy("Card ratings unavailable: the rating data is missing or damaged. The deck builder works without them.", "Kartenbewertungen nicht verfügbar: Die Daten fehlen oder sind beschädigt. Der Deckbau läuft ohne sie.")
+      : "";
+  }
   const previous = state.byId || new Map();
   const nextById = new Map(pool.cards.map((card) => [card.card_id, card]));
   for (const id of state.list.keys()) {

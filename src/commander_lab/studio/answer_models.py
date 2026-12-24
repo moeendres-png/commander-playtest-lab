@@ -173,6 +173,8 @@ class PoolAnswer(_Shape):
     relevant_pool_summary: dict[str, int] | None = None
     rating_deck: str | None = None
     rating_players: int | None = None
+    # only for Chulane or TAM, when data/ratings is missing or broken
+    rating_unavailable: bool | None = None
     # only when a counted universe was chosen, or with a profile / gc_band
     counted_universe: dict[str, object] | None = None
     universe: dict[str, object] | None = None

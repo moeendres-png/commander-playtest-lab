@@ -33,9 +33,11 @@ const TierBoard = (() => {
     return tiers;
   }
   const unrated = (cards, status) => cards.filter((card) => card.status === status);
+  // Without imported card data no card has a type, and the type filter would only hide cards.
+  const hasTypes = (cards) => cards.some((card) => card.type_line);
   // Start with the own cards, but never with an empty board: a new studio has no collection yet.
   const firstOwner = (data) => (data.counts.owned_rated ? "mine" : "");
-  return { TIERS, KINDS, filter, firstOwner, group, unrated };
+  return { TIERS, KINDS, filter, firstOwner, group, hasTypes, unrated };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = TierBoard;
 
@@ -90,6 +92,8 @@ if (typeof document !== "undefined") (() => {
     ]);
     options($("kind"), [["", text("All types", "Alle Typen")], ["Land", text("Lands", "Länder")],
       ...TierBoard.KINDS.map((kind) => [kind, text(kind + "s", KIND_DE[kind])])]);
+    $("kind").disabled = !TierBoard.hasTypes(data.cards);
+    $("kind").title = $("kind").disabled ? text("Card types need imported card data", "Kartentypen brauchen importierte Kartendaten") : "";
     options($("role"), [["", text("All roles", "Alle Aufgaben")], ...Object.keys(data.roles).map((key) => [key, role(key)])]);
   }
 
@@ -121,7 +125,7 @@ if (typeof document !== "undefined") (() => {
   function withoutValue(cards) {
     const rows = [
       ["sorted_out", text("Sorted out without a new reading", "Ohne neues Lesen aussortiert"),
-        text("An older, generous rating was already far too low, so these cards were not read again. They have no value.", "Schon eine ältere, großzügige Bewertung lag weit unter jeder brauchbaren Karte. Sie wurden deshalb nicht neu gelesen und haben keinen Wert.")],
+        text("An older working value was at most 55, so these cards were not read again. Single good cards may be among them. They have no value.", "Ein älteres Arbeitsurteil lag bei höchstens 55 Punkten, deshalb wurden sie nicht neu gelesen. Einzelne gute Karten können darunter sein. Sie haben keinen Wert.")],
       ["open", text("Not rated yet", "Noch nicht bewertet"),
         text("No reading by the current guide. That says nothing about how good a card is.", "Noch nicht nach dem heutigen Leitfaden gelesen. Das sagt nichts darüber, wie gut eine Karte ist.")],
     ];
@@ -161,6 +165,7 @@ if (typeof document !== "undefined") (() => {
       h("h2", {}, card.name),
       h("p", { class: "muted" }, [card.mana_cost, card.type_line].filter(Boolean).join(" · ")),
       h("p", { class: "value" }, h("b", {}, `${card.tier} · ${card.h}`), ` ${text("at", "bei")} ${players} ${text("players", "Spielern")}`),
+      h("p", { class: "muted" }, text("Model judgement, not a measured win rate.", "Modellurteil, keine gemessene Siegrate.")),
       h("p", {}, card.reason),
       h("dl", {},
         h("dt", {}, text("Role", "Aufgabe")), h("dd", {}, role(card.role)),

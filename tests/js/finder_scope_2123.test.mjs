@@ -96,7 +96,7 @@ test("Builder ignores stale card objects held by asynchronous dialogs", () => {
     part("function ratingForCard(", "function ratingMark("),
     "({ratingForCard, ratingSummaryText})",
   ].join("\n"), {state, buildCopy: text => text});
-  assert.match(get.ratingSummaryText(eight), /85 \(8P Δ\+10\)/);
+  assert.match(get.ratingSummaryText(eight), /^Card rating \(model judgement\) 85 \(8P Δ\+10\)/);
   state.ratingPlayers = 6;
   assert.equal(get.ratingSummaryText(eight), "");
   state.confirmedRatingPlayers = 6;
@@ -105,4 +105,23 @@ test("Builder ignores stale card objects held by asynchronous dialogs", () => {
   assert.match(get.ratingSummaryText(eight), /75 \(6P\)/);
   state.byId.delete("one");
   assert.equal(get.ratingSummaryText(eight), "");
+});
+
+test("Builder says visibly when the card ratings are unavailable", () => {
+  const state = {ratingPlayers: 6, list: new Map(), byId: new Map()};
+  const note = {hidden: true, textContent: ""};
+  const noop = () => {};
+  const apply = runInNewContext([part("function applyPool(", "// Archetype labels"), "applyPool"].join("\n"), {
+    state, $: id => (id === "rating-notice" ? note : null), buildCopy: text => text,
+    roleName: role => role, renderUniverseInfo: noop, renderBracketBar: noop, renderGcBandBar: noop,
+    renderSimReadiness: noop, renderUnownedSelection: noop, renderLabelFilter: noop,
+  });
+  apply({cards: [], rating_unavailable: true});
+  assert.equal(note.hidden, false);
+  assert.match(note.textContent, /Card ratings unavailable/);
+  apply({cards: [], rating_players: 6});
+  assert.equal(note.hidden, true);
+  assert.equal(note.textContent, "");
+  assert.match(readFileSync(new URL("../../src/commander_lab/studio/static/index.html", import.meta.url), "utf8"),
+    /id="rating-notice"[^>]*role="status"[^>]*hidden/);
 });

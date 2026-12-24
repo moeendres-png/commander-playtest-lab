@@ -5,9 +5,9 @@ One reading per card and commander, all by the same written guide (``data/rating
 at four and eight players. A later block replaces an earlier reading of the same card; the earlier
 line stays in its file as the previous version.
 
-A card without a reading is either sorted out (``aussortiert.jsonl``: an older working value far
-below every usable card, see ``data/ratings/README.md``) or simply not read yet. Neither has a
-value and neither is a zero. Nothing here knows prices, ownership, usage or simulation results.
+A card without a reading is either sorted out (``aussortiert.jsonl``: an older working value of at
+most 55, so single good cards may be among them, see ``data/ratings/README.md``) or simply not read
+yet. Neither has a value and neither is a zero. Nothing here knows prices, ownership, usage or simulation results.
 """
 
 from __future__ import annotations
@@ -163,6 +163,16 @@ def block_files(deck: str, folder: Path = DATA_DIR) -> list[Path]:
     return files
 
 
+def check_new_block(deck: str, name: str, folder: Path = DATA_DIR) -> None:
+    """Refuse a new block that the loader would reject or would not let replace older readings."""
+    file_name = f"{name}.jsonl"
+    if not _BLOCK_NAME.fullmatch(file_name):
+        raise ValueError(f"invalid block name (YYYYMMDD-short-name, lower case): {name!r}")
+    newer = [path.stem for path in block_files(deck, folder) if path.name >= file_name]
+    if newer:
+        raise ValueError(f"block name {name!r} must sort after every block; last is {newer[-1]!r}")
+
+
 def file_entry(path: Path) -> dict[str, object]:
     """Manifest entry of one data file (line endings normalized, so checkouts agree)."""
     content = path.read_bytes().replace(b"\r\n", b"\n")
@@ -204,9 +214,14 @@ def _load(deck: str, folder: Path, _stamp: tuple[tuple[str, int, int], ...]) -> 
 
 
 def load(deck: str, folder: Path = DATA_DIR) -> RatingSet:
-    """Ratings of one commander; cached until a file changes, fail closed on broken data."""
+    """Ratings of one commander; cached until a file changes, fail closed on broken data.
+
+    Raises OSError for a missing file and ValueError for changed or malformed data."""
     if deck not in DECKS:
         raise ValueError(f"unsupported commander: {deck!r}")
     paths = [folder / MANIFEST, *sorted((folder / deck).glob("*.jsonl"))]
     stamp = tuple((str(p), p.stat().st_mtime_ns, p.stat().st_size) for p in paths)
-    return _load(deck, folder, stamp)
+    try:
+        return _load(deck, folder, stamp)
+    except (AttributeError, KeyError, TypeError) as error:
+        raise ValueError(f"malformed rating data: {error!r}") from error
