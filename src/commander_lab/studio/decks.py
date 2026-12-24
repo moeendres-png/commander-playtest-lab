@@ -633,8 +633,24 @@ _SKIPPED_SECTIONS = frozenset({"sideboard", "maybe", "maybeboard", "cuts", "toke
 _SIDEBOARD_ANNOTATION = "Sideboard-Zeile übersprungen (nicht im Deck)"
 _ACTIVE_SECTIONS = frozenset({"commander", "commanders", "deck", "main", "mainboard", "maindeck"})
 _TYPE_HEADERS = frozenset(
-    "creature creatures instant instants sorcery sorceries artifact artifacts enchantment "
-    "enchantments planeswalker planeswalkers battle battles land lands".split()
+    [
+        "creature",
+        "creatures",
+        "instant",
+        "instants",
+        "sorcery",
+        "sorceries",
+        "artifact",
+        "artifacts",
+        "enchantment",
+        "enchantments",
+        "planeswalker",
+        "planeswalkers",
+        "battle",
+        "battles",
+        "land",
+        "lands",
+    ]
 )
 _HEADER_COUNT_RE = re.compile(r"\(\s*\d{1,4}\s*\)$")
 _CATEGORY_RE = re.compile(r"\[([^\[\]]*)\]")

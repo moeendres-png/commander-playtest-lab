@@ -5,9 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from tests.unit.test_studio_db_a_1404 import _seed_store
 
 from commander_lab.studio import StudioStore, decks
+from tests.unit.test_studio_db_a_1404 import _seed_store
 
 CMD = ["Chulane, Teller of Tales"]
 
