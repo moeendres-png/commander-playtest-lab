@@ -33,7 +33,9 @@ const TierBoard = (() => {
     return tiers;
   }
   const unrated = (cards, status) => cards.filter((card) => card.status === status);
-  return { TIERS, KINDS, filter, group, unrated };
+  // Start with the own cards, but never with an empty board: a new studio has no collection yet.
+  const firstOwner = (data) => (data.counts.owned_rated ? "mine" : "");
+  return { TIERS, KINDS, filter, firstOwner, group, unrated };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = TierBoard;
 
@@ -180,7 +182,7 @@ if (typeof document !== "undefined") (() => {
       const first = data === null;
       data = answer;
       filterOptions();
-      if (first) $("owner").value = data.collection_available ? "mine" : "";
+      if (first) $("owner").value = TierBoard.firstOwner(data);
       $("loading").textContent = "";
       const c = data.counts;
       $("coverage").textContent = text(

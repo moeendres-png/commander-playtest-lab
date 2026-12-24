@@ -24,3 +24,8 @@ test("filters by ownership, type, role and text without inventing values", () =>
   assert.deepEqual(names({ role: "konter", query: "KONT" }), ["Cheap"]);
   assert.deepEqual(T.unrated([card("X", { status: "sorted_out" })], "sorted_out").length, 1);
 });
+
+test("a studio without own rated cards starts with all cards, not with an empty board", () => {
+  assert.equal(T.firstOwner({ collection_available: true, counts: { owned_rated: 0 } }), "");
+  assert.equal(T.firstOwner({ collection_available: true, counts: { owned_rated: 3 } }), "mine");
+});
