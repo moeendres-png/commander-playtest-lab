@@ -2,7 +2,7 @@
  "schema_version": "commander-lab.xmage-successor-source-lock/1.0.0",
  "workstream": "xmage-combat-order-repin-v20-20261224",
  "classification": "SUCCESSOR_LIVE_PIN_EPOCH",
- "status": "PIN_MOVED_LAB_EVIDENCE_PENDING",
+ "status": "EVIDENCE_BOUND",
  "status_note": "the pin is the merge commit of Mage PR #87 (moeendres-png/mage) and head of the candidate line claude/xmage-mp-candidate-20260929; its tree equals the tree of the reviewed and tested PR head e915e2cfab. GitHub Actions is disabled on the fork, so the native run is LOCAL_OBSERVED only. The Lab bridge suite is bound once the XMage Full Game Conformance run of the repin branch is finished. The current boundary of this pin is not qualified yet, see current_boundary.",
  "not_a": [
   "PRODUCTION_PROVIDER_SELECTION",
@@ -152,12 +152,26 @@
   "bridge_change": "XmageFullGamePlayer.manaAvailableInPlayableCalcCopy skips removeFullyIncludedVariations above 1000 options. Duel seed 1199976989 ran into the time limit in both games on the v19 jar and finishes on the new jar (3083 decisions, same hash twice, about 160 s per game)."
  },
  "lab_runtime_qualification": {
-  "isolated_maven_repository": "the durable runtime evidence is the Actions run bound under bridge_suite; until that run is finished only the local build under local_observed exists",
-  "installed_artifacts_commit": null,
-  "installed_artifacts": {},
+  "isolated_maven_repository": "the durable runtime evidence is the Actions run bound under bridge_suite. It restored the XMage build of d73c1016a0 from the cache whose key names that commit; run 51662169443 (job 159693823528) of the same pull request printed the same two sha256 for the installed jars",
+  "installed_artifacts_commit": "d73c1016a0f5ab6eb70922ff788ceaeb776be016",
+  "installed_artifacts": {
+   "org.mage:mage:1.4.63": "sha256 3a129fa62373c10efa4e0dddd2504a8b68639724b653ef54850b909062859817",
+   "org.mage:mage-sets:1.4.63": "sha256 68646166ca8a554d4a53d6b24a70b9e9893f45007c6464754315195f0b963d38"
+  },
   "bridge_suite": {
-   "status": "PENDING",
-   "command": "XMage Full Game Conformance pull_request run on the repin branch (XMAGE_COMMIT=d73c1016a0f5ab6eb70922ff788ceaeb776be016): engine-bridge mvn verify"
+   "command": "XMage Full Game Conformance pull_request run on repin branch head bf8685425f96e822c415d0b6c1974ceddd6c8dc1 (XMAGE_COMMIT=d73c1016a0f5ab6eb70922ff788ceaeb776be016, checked in the job): engine-bridge mvn verify. The later commit of the branch changes only this lock and the digests that cover it",
+   "failures": 0,
+   "errors": 0,
+   "skipped": 1,
+   "status": "COMPLETE",
+   "actions_run": 51662948506,
+   "job": 159696531044,
+   "artifact": {
+    "id": 17800745055,
+    "zip_sha256": "ff7ef0a92e3fc035d4048ed0b0fb9c75588fac8c158ec26d95676d58518d0857"
+   },
+   "tests_run": 1287,
+   "skipped_is": "superseded START-2 v1.0.5 provenance test (XmageFullGameStart2ExecutionTest)"
   },
   "engine_identity": "XmageProvider.ENGINE_COMMIT == new_live_pin.commit and ENGINE_VERSION == 1.4.63. XmageMirroredEngineMethodPinTest: PlayerImpl is unchanged between cd395b6494 and d73c1016a0, so the mirrored engine code needs no change for this pin and only the pin hash moved. Separately from the pin, this pull request puts PRUNE_LIMIT around removeFullyIncludedVariations in manaAvailableInPlayableCalcCopy, see local_observed.bridge_change."
  },
