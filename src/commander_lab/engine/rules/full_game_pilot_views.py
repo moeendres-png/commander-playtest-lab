@@ -1020,16 +1020,16 @@ def _timing_withhold_reason(facts: CardFacts, state: Mapping[str, object]) -> st
     return None
 
 
-_GENERIC_SYMBOL = re.compile(r"\{(\d+)\}")
-_COLOR_SYMBOL = re.compile(r"\{[wubrgc](?:/[^}]+)?\}")
+_GENERIC_MANA_SYMBOL = re.compile(r"\{(\d+)\}")
+_COLORED_MANA_SYMBOL = re.compile(r"\{[wubrgc](?:/[^}]+)?\}")
 _MARKUP_OR_REMINDER = re.compile(r"<[^>]+>|\([^()]*\)")
 _TIMED_BY_THE_CARD = re.compile(r"\bactivate (?:this ability )?only during\b")
 
 
 def mana_symbols(cost: str) -> int:
     """Mana value of the mana symbols in a lower-case cost text; {X} counts as nothing."""
-    generic = sum(int(value) for value in _GENERIC_SYMBOL.findall(cost))
-    return generic + len(_COLOR_SYMBOL.findall(cost))
+    generic = sum(int(value) for value in _GENERIC_MANA_SYMBOL.findall(cost))
+    return generic + len(_COLORED_MANA_SYMBOL.findall(cost))
 
 
 def _label_mana_cost(label: str) -> int:
