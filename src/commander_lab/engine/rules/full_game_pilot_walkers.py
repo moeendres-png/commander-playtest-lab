@@ -21,6 +21,7 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
+from .full_game_pilot_entries import actor_entry, dict_entries
 from .full_game_pilot_views import entry_value, is_creature_entry, is_land_entry
 
 # XMage writes the label as "<card> <em dash> <cost>: <text>" and spells a minus cost with a hyphen
@@ -82,29 +83,17 @@ def parse_loyalty_label(label: str) -> Loyalty | None:
     return Loyalty(-magnitude if negative else magnitude, is_x, match.group("text"))
 
 
-def _entries(value: object) -> list[Mapping[str, object]]:
-    return [item for item in value if isinstance(item, dict)] if isinstance(value, list) else []
-
-
 def _loyalty_of(item: Mapping[str, object]) -> int | None:
-    for counter in _entries(item.get("counters")):
+    for counter in dict_entries(item.get("counters")):
         if str(counter.get("type", "")).casefold() == "loyalty":
             count = counter.get("count")
             return count if isinstance(count, int) else None
     return None
 
 
-def _actor(state: Mapping[str, object]) -> Mapping[str, object] | None:
-    actor_id = str(state.get("actor_id", ""))
-    for player in _entries(state.get("players")):
-        if player.get("is_actor") is True or str(player.get("player_id", "")) == actor_id:
-            return player
-    return None
-
-
 def _attackers(actor: Mapping[str, object]) -> int:
     count = 0
-    for item in _entries(actor.get("battlefield")):
+    for item in dict_entries(actor.get("battlefield")):
         power = item.get("power")
         if (
             is_creature_entry(item)
@@ -118,12 +107,12 @@ def _attackers(actor: Mapping[str, object]) -> int:
 
 def _opposing_creatures(state: Mapping[str, object], actor_id: str) -> list[Mapping[str, object]]:
     found: list[Mapping[str, object]] = []
-    for player in _entries(state.get("players")):
+    for player in dict_entries(state.get("players")):
         if str(player.get("player_id", "")) == actor_id or player.get("has_lost") is True:
             continue
         found.extend(
             item
-            for item in _entries(player.get("battlefield"))
+            for item in dict_entries(player.get("battlefield"))
             if is_creature_entry(item) and not is_land_entry(item)
         )
     return found
@@ -158,7 +147,7 @@ def _within_reach(
 def ability_effect(text: str, state: Mapping[str, object], source_name: str) -> float:
     """What the ability does for the actor right now, about -0.6 (nothing to act on) to 2.0."""
     lowered = text.casefold().replace(source_name.casefold(), "this")
-    actor = _actor(state)
+    actor = actor_entry(state)
     actor_id = str(state.get("actor_id", ""))
     opposing = _opposing_creatures(state, actor_id)
     attackers = _attackers(actor) if actor is not None else 0
@@ -168,7 +157,9 @@ def ability_effect(text: str, state: Mapping[str, object], source_name: str) -> 
     if _SWEEP.search(lowered):
         own = 0
         if actor is not None:
-            own = sum(1 for item in _entries(actor.get("battlefield")) if is_creature_entry(item))
+            own = sum(
+                1 for item in dict_entries(actor.get("battlefield")) if is_creature_entry(item)
+            )
         return 0.9 if len(opposing) >= max(3, own + 2) else -0.3
     if _REMOVAL.search(lowered):
         targets = _within_reach(opposing, lowered)
@@ -220,10 +211,10 @@ def _source_of(
 ) -> Mapping[str, object] | None:
     meta = option.get("metadata")
     source_id = str(meta.get("source_object_id", "")) if isinstance(meta, dict) else ""
-    actor = _actor(state)
+    actor = actor_entry(state)
     if actor is None or not source_id:
         return None
-    for item in _entries(actor.get("battlefield")):
+    for item in dict_entries(actor.get("battlefield")):
         if str(item.get("object_id", "")) == source_id:
             return item
     return None

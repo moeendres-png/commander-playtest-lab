@@ -253,13 +253,22 @@ def test_life_is_paid_for_a_kill_and_for_an_answer_but_never_all_of_it() -> None
         "this turn.",
         "Crew 3 <i>(Tap any number of creatures you control with total power 3 or more: This "
         "Vehicle becomes an artifact creature until end of turn.)</i>",
-        "{2}, {T}: You may cast spells this turn as though they had flash.",
     ],
 )
 def test_reminder_text_and_checked_restrictions_do_not_withhold(text: str) -> None:
     for own_turn in (True, False):
         state = _state("begin_combat", own_turn=own_turn)
         assert ability_withhold_reason(_ability(text), state) is None
+
+
+def test_a_flash_permission_waits_for_another_players_turn() -> None:
+    """It is no cast permission for the own main phase: it is bought on another turn (#2487)."""
+    refuge = _ability("{2}, {T}: You may cast spells this turn as though they had flash.")
+    lands = [{"object_id": f"forest-{i}", "name": "Forest", "tapped": False} for i in range(3)]
+    elsewhere = _state("begin_combat", own_turn=False, board=lands, hand=("Sol Ring",))
+    assert ability_withhold_reason(refuge, elsewhere) is None
+    own = _state("precombat_main", board=lands, hand=("Sol Ring",))
+    assert ability_withhold_reason(refuge, own) == "flash_permission_on_the_own_turn"
 
 
 def test_untaps_for_new_creatures_wait_for_one() -> None:

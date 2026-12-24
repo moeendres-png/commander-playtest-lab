@@ -26,6 +26,8 @@ from dataclasses import dataclass
 
 from commander_lab.agents.card_knowledge import CardFacts, card_facts
 
+from .full_game_pilot_entries import actor_entry, dict_entries
+
 _COLORS = "WUBRG"
 _BASIC_COLOR = {"plains": "W", "island": "U", "swamp": "B", "mountain": "R", "forest": "G"}
 _MAX_DEMAND_CARDS = 12
@@ -44,23 +46,11 @@ _CONDITIONAL_MANA = re.compile(r"activate only|spend this mana only|only if you 
 _FETCH_COLORS = re.compile(r"\b(plains|island|swamp|mountain|forest)\b")
 
 
-def _entries(value: object) -> list[Mapping[str, object]]:
-    return [item for item in value if isinstance(item, dict)] if isinstance(value, list) else []
-
-
-def _actor(state: Mapping[str, object]) -> Mapping[str, object] | None:
-    actor_id = str(state.get("actor_id", ""))
-    for player in _entries(state.get("players")):
-        if player.get("is_actor") is True or str(player.get("player_id", "")) == actor_id:
-            return player
-    return None
-
-
 def commander_identity(state: Mapping[str, object]) -> frozenset[str]:
     """The colours the actor's commanders allow; empty when the table does not say."""
     actor_id = str(state.get("actor_id", ""))
     colors: set[str] = set()
-    for entry in _entries(state.get("commander_status")):
+    for entry in dict_entries(state.get("commander_status")):
         if str(entry.get("owner_id", "")) == actor_id:
             facts = card_facts(str(entry.get("name", "")))
             if facts is not None:
@@ -121,17 +111,19 @@ def _source(item: Mapping[str, object], identity: frozenset[str]) -> _Source | N
 
 
 def board_sources(state: Mapping[str, object], identity: frozenset[str]) -> list[_Source]:
-    actor = _actor(state)
+    actor = actor_entry(state)
     if actor is None:
         return []
-    found = (_source(item, identity) for item in _entries(actor.get("battlefield")))
+    found = (_source(item, identity) for item in dict_entries(actor.get("battlefield")))
     return [source for source in found if source is not None]
 
 
 def lands_on_board(actor: Mapping[str, object] | None) -> int:
     if actor is None:
         return 0
-    found = (card_facts(str(item.get("name") or "")) for item in _entries(actor.get("battlefield")))
+    found = (
+        card_facts(str(item.get("name") or "")) for item in dict_entries(actor.get("battlefield"))
+    )
     return sum(1 for facts in found if facts is not None and facts.is_land)
 
 
@@ -153,11 +145,11 @@ def _plan_cards(
     state: Mapping[str, object], identity: frozenset[str], lands_on_board: int
 ) -> list[_Plan]:
     """What the actor wants to cast: nonland cards in hand and commanders in the command zone."""
-    actor = _actor(state)
+    actor = actor_entry(state)
     if actor is None:
         return []
-    names = [str(item.get("name") or "") for item in _entries(actor.get("hand"))]
-    commanders = [str(item.get("name") or "") for item in _entries(actor.get("command"))]
+    names = [str(item.get("name") or "") for item in dict_entries(actor.get("hand"))]
+    commanders = [str(item.get("name") or "") for item in dict_entries(actor.get("command"))]
     plan: list[_Plan] = []
     for name, in_command_zone in [(n, False) for n in names] + [(n, True) for n in commanders]:
         facts = card_facts(name)
@@ -228,7 +220,7 @@ def _land_subtypes(facts: CardFacts) -> frozenset[str]:
 
 
 def _hand_lands(actor: Mapping[str, object]) -> list[CardFacts]:
-    found = (card_facts(str(item.get("name") or "")) for item in _entries(actor.get("hand")))
+    found = (card_facts(str(item.get("name") or "")) for item in dict_entries(actor.get("hand")))
     return [facts for facts in found if facts is not None and facts.is_land]
 
 
@@ -241,11 +233,11 @@ def enters_tapped(facts: CardFacts, state: Mapping[str, object]) -> bool:
     text = facts.oracle_text.casefold()
     if _ENTERS_TAPPED.search(text) is None:
         return False
-    actor = _actor(state)
+    actor = actor_entry(state)
     if actor is None:
         return True
     battlefield = [
-        card_facts(str(item.get("name") or "")) for item in _entries(actor.get("battlefield"))
+        card_facts(str(item.get("name") or "")) for item in dict_entries(actor.get("battlefield"))
     ]
     own_lands = [item for item in battlefield if item is not None and item.is_land]
     other_lands = len(own_lands)
@@ -326,7 +318,7 @@ def land_verdicts(
 ) -> list[tuple[str, tuple[float, ...]]]:
     """Each distinct land of a hand with the key a player would rank it by (higher is better)."""
     identity = commander_identity(state)
-    actor = _actor(state)
+    actor = actor_entry(state)
     sources = board_sources(state, identity)
     have = _colour_totals(sources)
     plan = _plan_cards(state, identity, lands_on_board(actor))
@@ -390,7 +382,7 @@ def choose_lands_to_fetch(
     the commander allows, then plainly the basic over a land with a drawback.
     """
     identity = commander_identity(state)
-    actor = _actor(state)
+    actor = actor_entry(state)
     have = _colour_totals(board_sources(state, identity))
     demand = _demand(_plan_cards(state, identity, lands_on_board(actor)))
     remaining = list(names)
