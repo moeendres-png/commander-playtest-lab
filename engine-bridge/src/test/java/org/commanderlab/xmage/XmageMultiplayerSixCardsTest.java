@@ -95,6 +95,9 @@ class XmageMultiplayerSixCardsTest {
                 .getCounters(started.session().restorationGame()).getCount(CounterType.LOYALTY));
         for (String opponent : List.of("P2", "P3", "P4")) {
             assertEquals(0, named(started, opponent, BEARS).size(), opponent);
+            assertEquals(1, started.seats().get(opponent).getHand()
+                    .getCards(started.session().restorationGame()).stream()
+                    .filter(card -> BEARS.equals(card.getName())).count(), "in the owner's hand");
         }
     }
 

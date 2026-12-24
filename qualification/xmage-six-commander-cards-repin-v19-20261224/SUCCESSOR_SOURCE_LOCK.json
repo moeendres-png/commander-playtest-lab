@@ -2,8 +2,8 @@
  "schema_version": "commander-lab.xmage-successor-source-lock/1.0.0",
  "workstream": "xmage-six-commander-cards-repin-v19-20261224",
  "classification": "SUCCESSOR_LIVE_PIN_EPOCH",
- "status": "PIN_MOVED_LAB_EVIDENCE_PENDING",
- "status_note": "the pin is the merge commit of Mage PR #86 (moeendres-png/mage) and head of the candidate line claude/xmage-mp-candidate-20260929; its tree equals the tree of the reviewed and tested PR head ac906d0d1b. GitHub Actions is disabled on the fork, so the native run is LOCAL_OBSERVED only. The Lab bridge suite is pending until the XMage Full Game Conformance run of the repin head is bound below.",
+ "status": "EVIDENCE_BOUND",
+ "status_note": "the pin is the merge commit of Mage PR #86 (moeendres-png/mage) and head of the candidate line claude/xmage-mp-candidate-20260929; its tree equals the tree of the reviewed and tested PR head ac906d0d1b. GitHub Actions is disabled on the fork, so the native run is LOCAL_OBSERVED only. The Lab bridge suite is bound to the XMage Full Game Conformance run on the repin branch (Lab #2553). The current boundary of this pin is not qualified yet, see current_boundary.",
  "not_a": [
   "PRODUCTION_PROVIDER_SELECTION",
   "ARCHITECTURE_FREEZE",
@@ -207,7 +207,7 @@
    }
   ],
   "engine_classes_changed": true,
-  "engine_classes_note": "Mage/ files changed: PlayerImpl (canPlay asks an activated ability that implements AlternateManaPaymentAbility for its own payment; only Heirloom Epic does), AlternateManaPaymentAbility (comment), SubType, CounterType (one value each), new LordOfThePitToken, tokens-database.txt",
+  "engine_classes_note": "Mage/ files changed: PlayerImpl (findActivatedAbilityFromPlayable asks an activated ability that implements AlternateManaPaymentAbility for its own payment; only Heirloom Epic does), AlternateManaPaymentAbility (comment), SubType, CounterType (one value each), new LordOfThePitToken, tokens-database.txt",
   "dependency_change": false,
   "build_files_changed": [],
   "version_change": {
@@ -245,19 +245,34 @@
  "local_observed": {
   "status": "LOCAL_OBSERVED (no CI-level credit)",
   "jar": "mage and mage-sets 1.4.63 built and installed from the worktree at ac906d0d1b; bridge jar sha256 b0ae320f49438d3a73f267057d08bbf1469e664c61e04684fd0ccd6c1290587f",
-  "bridge_tests": "XmageMultiplayerSixCardsTest 4/4 (new, four seats on the full-game lane)",
+  "bridge_tests": "XmageMultiplayerSixCardsTest 4/4 (new, four seats on the full-game lane): Heirloom Epic, Venser, Visionary Traveler and Peace in Our Time. Jadzia Dax, Thomil and Extrapolate the Impossible have no Lab-lane test, only their native fork tests",
+  "known_limit": "HeirloomEpic.java documents cases where the ability is offered but the payment can then not be completed and is rolled back (for example Phyrexian Altar, Springleaf Drum, creatures whose mana ability costs mana). How the full-game lane handles that rollback is not tested: UNKNOWN",
   "card_facts": "data/cards/xmage_card_facts.json re-exported: 32963 names, exactly the six new cards more, no other card changed",
-  "identity_vs_v18": "PENDING: 36 real-pod seeds, v18 jar against v19 jar"
+  "identity_vs_v18": "36 of 36 real-pod games (scripts/run_real_4p_full_game_smoke.py pod, seeds 1-36) with identical semantic hash and identical frame digest, v18 jar 80baf034af20 against v19 jar b0ae320f4943; no game failed or missing. Not a speed measurement: both arms ran beside other jobs."
  },
  "lab_runtime_qualification": {
-  "isolated_maven_repository": "pending the Actions run bound under bridge_suite",
-  "installed_artifacts_commit": null,
-  "installed_artifacts": {},
-  "bridge_suite": {
-   "command": "pending: XMage Full Game Conformance pull_request run on the repin branch head",
-   "status": "PENDING"
+  "isolated_maven_repository": "the durable runtime evidence is the Actions run bound under bridge_suite (XMage cd395b6494 built from source at the exact commit in that job, cache miss; the job printed the sha256 of the installed jars)",
+  "installed_artifacts_commit": "cd395b6494d25d4dd653df589ec917a55a2a260c",
+  "installed_artifacts": {
+   "org.mage:mage:1.4.63": "sha256 ee05414a98edf9827eebe07a9a5c8e1b4204f723ec15207c62e3439a38406fbd",
+   "org.mage:mage-sets:1.4.63": "sha256 c145aa0045047e8129db97335da594f5cbb126ead58af2af7ab262e15e4ceea5"
   },
-  "engine_identity": "XmageProvider.ENGINE_COMMIT == new_live_pin.commit and ENGINE_VERSION == 1.4.63. XmageMirroredEngineMethodPinTest: PlayerImpl.getManaAvailable is unchanged between 3010ad6d28 and cd395b6494 (the only PlayerImpl hunk is in canPlay), so manaAvailableInPlayableCalcCopy needs no change and only the pin hash moved."
+  "bridge_suite": {
+   "command": "XMage Full Game Conformance pull_request run on repin branch head 7c6115f7664e9e8c15cc803ecbc0e3bd6d0b17db (XMAGE_COMMIT=cd395b6494d25d4dd653df589ec917a55a2a260c, checked in the job): engine-bridge mvn verify. Later commits of the branch change this lock, one document line and one stricter assertion in XmageMultiplayerSixCardsTest, no bridge main code",
+   "failures": 0,
+   "errors": 0,
+   "skipped": 1,
+   "status": "COMPLETE",
+   "actions_run": 51606604220,
+   "job": 159508181188,
+   "artifact": {
+    "id": 17777456927,
+    "zip_sha256": "6cb3e759f552cf908b0eeee0ff2c7213966736ff96593e9e3c8dd6d335bfea5f"
+   },
+   "tests_run": 1285,
+   "skipped_is": "superseded START-2 v1.0.5 provenance test (XmageFullGameStart2ExecutionTest)"
+  },
+  "engine_identity": "XmageProvider.ENGINE_COMMIT == new_live_pin.commit and ENGINE_VERSION == 1.4.63. XmageMirroredEngineMethodPinTest: PlayerImpl.getManaAvailable is unchanged between 3010ad6d28 and cd395b6494 (the only PlayerImpl hunk is in findActivatedAbilityFromPlayable), so manaAvailableInPlayableCalcCopy needs no change and only the pin hash moved."
  },
  "architecture_freeze_binding": {
   "status": "UNCHANGED_BY_THIS_REPIN",

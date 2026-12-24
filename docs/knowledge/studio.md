@@ -17,6 +17,6 @@
 ## Owner-PC (Windows)
 
 - Eingerichtet am 2026-12-21: Java 17, Engine zum damaligen Pin, ein KI-Testspiel mit vier Sitzen
-  beendet. Seit dem Pin `3010ad6d` (2026-12-23) ist dort ein neuer Engine-Bau nötig.
+  beendet. Seit dem Pin `cd395b64` (2026-12-24) ist dort ein neuer Engine-Bau nötig.
 - `NOT_RUN`: Start der neuen Seiten über „Studio starten.cmd“ auf diesem PC.
 - Die Schnellstart-Datei (`.jsa`) war dort einmal schreibgeschützt; behoben mit PR #2474.
