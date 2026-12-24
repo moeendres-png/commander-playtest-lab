@@ -437,7 +437,7 @@ QUALIFIED_SOURCES: tuple[EvidenceSource, ...] = (
             "2018-09-07) both prohibit automated retrieval (register status prohibited); stock "
             "usable per Owner decision #1557 (point 1: keep using the EDHREC stock, no new "
             "automated retrievals without written permission; point 2: no Archidekt scraping). "
-            "Purchase/price signals excluded for Chulane (AGENTS.md §12)."
+            "Purchase/price signals of this stock are not used (AGENTS.md §12)."
         ),
         allowed_retrieval_method=(
             "NO_NEW_HARVEST (origin sources prohibit automated retrieval, #1557). Stock is read "
@@ -717,15 +717,15 @@ QUALIFIED_SOURCES: tuple[EvidenceSource, ...] = (
         schema_format="JSON (priceGuides: idProduct, avg, low, trend and -foil fields)",
         card_identifier="idProduct = cardmarket_id of the Scryfall printing",
         coverage_scope=(
-            "Only the TAM purchase list (#1637, register entry 'Preise für TAM'): lowest low and "
-            "trend per card over its playable printings; never evidence, rating, tier list, "
+            "Only the purchase views of TAM and Chulane (#1637, register entries 'Preise für "
+            "TAM' and E26): lowest low and trend per card over its playable printings; never evidence, rating, tier list, "
             "ranking, suggestion or simulation input"
         ),
         evidence_layer="EXTERNAL_OPINION",
         has_exact_numerator_denominator=False,
         game_context={
             "format": "Commander",
-            "commander": "Tam, the Possibility (purchase list only; Chulane never)",
+            "commander": "Tam, the Possibility and Chulane, Teller of Tales (purchase views only)",
         },
         double_counting_risk="One price row per Cardmarket product; cards fold to oracle_id by minimum.",
         license_terms=(

@@ -5,7 +5,8 @@ Owner decision 2026-11-21 (register ``docs/OWNER_DECISIONS_STUDIO_20261118.md``,
 owned, only in the TAM purchase view (Zukauf); the planning functions are only the sum, the
 sorting and the budget filter of the TAM purchase list and the marking as a guide value. Prices
 never feed suggestions, cut/swap, evidence or maturity, ratings, the tier list, rankings,
-simulation figures or the card understanding; Chulane never gets a price.
+simulation figures or the card understanding. Chulane has its own purchase view with the Owner's
+caps of 5 € for creatures and 2 € for everything else (register E26, 2026-12-14).
 
 Three kinds of value, shown in this order of precedence and always labelled:
 
@@ -157,6 +158,87 @@ def _cents(value: object) -> int | None:
     return cents if cents > 0 else None
 
 
+class _PrintKey(NamedTuple):
+    """One printing as the price guide saw it: any change makes it another printing."""
+
+    product: int
+    oracle_id: str
+    set_code: str
+    number: str
+    scryfall_id: str | None
+
+
+class _GuideMark(NamedTuple):
+    sha256: str | None
+    nonfoil: int | None
+    foil: int | None
+
+
+def _guide_marks(db: sqlite3.Connection) -> dict[_PrintKey, _GuideMark]:
+    """Every known printing with what the last price guide import noted on it."""
+    return {
+        _PrintKey(int(row[0]), str(row[1]), str(row[2] or ""), str(row[3] or ""), row[4]): (
+            _GuideMark(row[5], row[6], row[7])
+        )
+        for row in db.execute(
+            "SELECT p.cardmarket_id, p.oracle_id, p.set_code, p.collector_number, g.scryfall_id, "
+            "g.guide_sha256, g.nonfoil_cents, g.foil_cents FROM tam_price_print p "
+            "LEFT JOIN tam_cardmarket_guide_print g ON p.cardmarket_id = g.product_id"
+        )
+    }
+
+
+def _carry_guide(db: sqlite3.Connection, before: dict[_PrintKey, _GuideMark]) -> None:
+    """Put the guide's notes back on unchanged printings after the printing list was rebuilt.
+
+    A printing that is gone takes its own values with it: what cannot be rebuilt from the
+    remaining printings becomes unknown, and the snapshot counts are corrected."""
+    after = _guide_marks(db)
+    db.executemany(
+        "UPDATE tam_cardmarket_guide_print SET guide_sha256=?, nonfoil_cents=?, foil_cents=? "
+        "WHERE product_id=?",
+        [(*before[key], key.product) for key in before.keys() & after.keys()],
+    )
+    snapshot = db.execute(
+        "SELECT file_sha256, name_check FROM tam_cardmarket_guide_snapshot"
+    ).fetchone()
+    if snapshot is None:
+        return
+    digest, name_check = str(snapshot[0]), int(snapshot[1])
+    gone = before.keys() - after.keys()
+    for oracle_id in {key.oracle_id for key in gone}:
+        row = _guide_row(db, oracle_id)
+        if row is None:
+            continue
+        low, finish, set_code, number, trend = row
+        lost = {(key.set_code, key.number) for key in gone if key.oracle_id == oracle_id}
+        if (str(set_code or ""), str(number or "")) in lost:
+            low = finish = set_code = number = None
+        # Only a name-checked guide notes the trend of each printing.
+        trends = [
+            cents
+            for key, mark in before.items()
+            if key in after and key.oracle_id == oracle_id and mark.sha256 == digest
+            for cents in (mark.nonfoil, mark.foil)
+            if cents is not None
+        ]
+        trend = min(trends) if name_check and trends else None
+        if not any(key.oracle_id == oracle_id for key in after) or (low is None and trend is None):
+            db.execute("DELETE FROM tam_cardmarket_guide WHERE oracle_id=?", (oracle_id,))
+        else:
+            db.execute(
+                "UPDATE tam_cardmarket_guide SET low_cents=?, low_finish=?, low_set_code=?, "
+                "low_collector_number=?, trend_cents=? WHERE oracle_id=?",
+                (low, finish, set_code, number, trend, oracle_id),
+            )
+    db.execute(
+        "UPDATE tam_cardmarket_guide_snapshot SET printings_known=?, "
+        "printings_matched=MAX(printings_matched - ?, 0), "
+        "cards_with_value=(SELECT COUNT(*) FROM tam_cardmarket_guide)",
+        (len(after), sum(before[key].sha256 == digest for key in gone)),
+    )
+
+
 def import_scryfall_prices(
     store: StudioStore, bulk_path: str | Path, *, bulk_date: str | None = None
 ) -> dict[str, object]:
@@ -224,6 +306,9 @@ def import_scryfall_prices(
     for product_id in ambiguous_products:
         del prints[product_id]
     with store.connection as db:
+        if not db.in_transaction:
+            db.execute("BEGIN IMMEDIATE")
+        guide_marks = _guide_marks(db)
         db.execute("DELETE FROM tam_price_eur")
         db.executemany(
             "INSERT INTO tam_price_eur(oracle_id, eur_cents, scryfall_id, finish, set_code, "
@@ -253,6 +338,7 @@ def import_scryfall_prices(
                 and catalog._canonical_uuid(printing_id)
             ],
         )
+        _carry_guide(db, guide_marks)
         db.execute("DELETE FROM tam_price_snapshot")
         db.execute(
             "INSERT INTO tam_price_snapshot(snapshot_id, file_name, file_sha256, bulk_date, "
@@ -404,10 +490,9 @@ def import_cardmarket_priceguide(
             cents = values_by_field.get(field_name)
             if cents is not None and (oracle_id not in trend or cents < trend[oracle_id]):
                 trend[oracle_id] = cents
-        if names is not None:
-            verified_prints.append(
-                (digest, values_by_field.get("trend"), values_by_field.get("trend-foil"), product)
-            )
+        # Every matched printing is noted; its trend values count only after a name check.
+        checked = values_by_field if names is not None else {}
+        verified_prints.append((digest, checked.get("trend"), checked.get("trend-foil"), product))
     cards = sorted(low.keys() | trend.keys())
     with store.connection as db:
         if not db.in_transaction:

@@ -234,3 +234,58 @@ def test_pages_say_what_was_read_and_label_the_model_judgement() -> None:
     assert "Modellurteil, keine gemessene Siegrate." in board
     usage = (static / "tierliste.html").read_text(encoding="utf-8")
     assert "Card judgments &amp; comparison" not in usage
+
+
+def _battle(defense: str) -> card_ratings.Card:
+    return {
+        "oracle_id": _id(90),
+        "name": "Invasion of X // Y",
+        "layout": "transform",
+        "type_line": "Battle — Siege // Creature",
+        "card_faces": [
+            {
+                "name": "Invasion of X",
+                "mana_cost": "{2}{G}",
+                "type_line": "Battle — Siege",
+                "oracle_text": "When it enters.",
+                "defense": defense,
+            },
+            {"name": "Y", "type_line": "Creature", "power": "3", "toughness": "3"},
+        ],
+    }
+
+
+def test_a_battle_shows_its_defense_and_is_keyed_by_it() -> None:
+    assert "Invasion of X {2}{G} | Battle — Siege | Verteidigung 5" in card_ratings.card_block(
+        _battle("5")
+    )
+    assert card_ratings.text_key(_battle("5")) != card_ratings.text_key(_battle("1"))
+
+
+def test_a_card_without_defense_keeps_its_text_key() -> None:
+    card: card_ratings.Card = {
+        "name": "Bear",
+        "mana_cost": "{1}{G}",
+        "type_line": "Creature — Bear",
+        "oracle_text": "",
+        "power": "2",
+        "toughness": "2",
+    }
+    assert card_ratings.text_key(card) == '[["{1}{G}", "Creature", "", "2", "2", null]]'
+
+
+def test_collect_reads_the_control_values_the_packets_were_made_with(tmp_path: Path) -> None:
+    folder = _folder(tmp_path)
+    card_ratings.write_rows(folder / "kontrolle" / "tam.jsonl", [_row(1)])
+    out = tmp_path / "packets"
+    out.mkdir()
+    job = [{"cards": [_id(2)], "control": True}]
+    key = {"deck": "tam", "jobs": [job], "names": {}, "controls": {_id(2): 50}}
+    (out / "schluessel.json").write_text(json.dumps(key), encoding="utf-8")
+    (out / "000_1.txt").write_text("K001|50|0|0|ramp|s|why", encoding="utf-8")
+    # the card is no control any more (its current reading moved); the packet still knows it
+    assert card_ratings.collect(out, folder) == ("tam", [], [0])
+    del key["controls"]
+    (out / "schluessel.json").write_text(json.dumps(key), encoding="utf-8")
+    with pytest.raises(ValueError, match=r"no control value.*make the packets again"):
+        card_ratings.collect(out, folder)

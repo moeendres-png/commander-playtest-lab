@@ -30,7 +30,7 @@ comes from a stored Scryfall Oracle bulk file (`--bulk`, read locally and
 offline), which stays fastest and deterministic for batch runs. `--online` asks
 Scryfall `cards/collection` over HTTPS instead (also permitted for Owner decks
 and collections since the `AGENTS.md` §12 relaxation of 2026-11-15; card prices
-and purchase signals remain excluded for Chulane). `--dry-run` prints what
+and purchase signals are not used here; guide prices appear only in the purchase views, register E26). `--dry-run` prints what
 would be added and writes nothing:
 
 ```bash

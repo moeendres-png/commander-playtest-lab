@@ -14,7 +14,7 @@ Oracle data from Scryfall. Nothing is imported in bulk and a card the catalog al
 ``--bulk`` reads the Oracle data deterministically offline from a stored Scryfall Oracle bulk
 file on disk. ``--online`` asks Scryfall ``cards/collection`` over HTTPS instead (also
 permitted for Owner decks and collections under the 2026-11-15 relaxation in AGENTS.md
-section 12; purchase and price workflows remain excluded for Chulane).
+section 12; purchase and price data are not read here).
 
 Importing a card does not make it playable: the engine facts (``xmage_card_facts.json``) and
 the fork decide that, see ``scripts/deck_readiness.py``.
