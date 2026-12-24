@@ -760,9 +760,7 @@ def test_every_route_that_answers_holds_no_price(tmp_path: Path) -> None:
                 body = response.json()
                 assert body["commander"] == who
                 if path == _SWEEP_BOARD:
-                    card = next(
-                        c for c in body["cards"] if c["oracle_id"] == assessment_oracle_id
-                    )
+                    card = next(c for c in body["cards"] if c["oracle_id"] == assessment_oracle_id)
                     assert card["owned"] is True
                 else:
                     assert body["card_id"] == assessment_card_id
