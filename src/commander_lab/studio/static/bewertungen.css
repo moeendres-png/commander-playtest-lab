@@ -1,0 +1,49 @@
+/* The tier list: one row per tier, card pictures as tiles, the chosen card beside them. The tier is
+   always written as a letter; the tint of the letter only repeats it. */
+#board{width:min(97%,150rem);margin-inline:auto;padding:var(--sp-3) 0 var(--sp-5)}
+#board [hidden]{display:none}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-2)}
+#decks,#seats{display:flex;flex-wrap:wrap;gap:var(--sp-1)}
+#decks a{text-decoration:none;font-weight:600}
+#decks a,#seats button{padding:var(--sp-1) var(--sp-3)}
+#decks a[aria-current=page],#seats button[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--text)}
+#usage{margin-left:auto}
+.filters input[type=search]{flex:1 1 16rem;max-width:30rem}
+.how{margin-bottom:var(--sp-3);color:var(--muted)}
+.how p{max-width:90ch;margin:var(--sp-2) 0}
+#layout{display:flex;align-items:flex-start;gap:var(--sp-3)}
+#tiers{flex:1;min-width:0;display:grid;gap:var(--sp-2)}
+.tier{display:grid;grid-template-columns:4rem minmax(0,1fr);background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-2);overflow:hidden}
+.tier h2{margin:0;display:grid;align-content:center;justify-items:center;font:700 2rem/1.1 var(--font-display);background:color-mix(in srgb,var(--accent) var(--tint,0%),var(--panel2));border-right:1px solid var(--line)}
+.tier h2 small{font:var(--fs-s) var(--font-body);color:var(--muted)}
+.tier[data-tier=S]{--tint:50%}.tier[data-tier=A]{--tint:38%}.tier[data-tier=B]{--tint:27%}.tier[data-tier=C]{--tint:17%}.tier[data-tier=D]{--tint:8%}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.6rem,1fr));gap:var(--sp-2);padding:var(--sp-2);align-items:start}
+.tiles>.muted{grid-column:1/-1;align-self:center}
+.tile{display:grid;padding:3px;gap:3px;background:transparent;border-color:transparent;border-radius:var(--radius-2);text-align:left;align-content:start}
+.tile[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
+.tile img,.noimage{width:100%;aspect-ratio:488/680;border-radius:5%/3.6%;background:var(--panel3)}
+.noimage{display:grid;place-items:center;padding:var(--sp-2);text-align:center;font-weight:600;overflow-wrap:anywhere;overflow:hidden}
+.meta{display:flex;align-items:baseline;gap:var(--sp-1);font-size:var(--fs-s);min-width:0}
+.meta .role{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.mine{color:var(--good);font-weight:700}.unsure{color:var(--warn);font-weight:700}
+.more{min-height:3rem;align-self:center}
+.unrated{padding:var(--sp-2) var(--sp-3);background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-2)}
+#detail{position:sticky;top:var(--sp-2);flex:0 0 21rem;max-height:calc(100dvh - var(--sp-4));overflow:auto;padding:var(--sp-3);background:var(--panel);border:1px solid var(--line-strong);border-radius:var(--radius-3)}
+#detail .close{float:right}
+#detail .faces{display:flex;gap:var(--sp-2);clear:both}
+#detail .faces>*{flex:1;min-width:0;max-width:16rem;margin-inline:auto}
+#detail h2{font-size:1.3rem;margin:var(--sp-2) 0 0}
+#detail p{margin:var(--sp-2) 0}
+#detail .value b{font-size:1.5rem}
+#detail dl{display:grid;grid-template-columns:auto 1fr;gap:var(--sp-1) var(--sp-3);margin:var(--sp-2) 0}
+#detail dt{color:var(--muted)}#detail dd{margin:0}
+@media(max-width:900px){
+  #layout{display:block}
+  #detail{position:fixed;inset:auto 0 0;z-index:20;max-height:75dvh;border-radius:var(--radius-3) var(--radius-3) 0 0;box-shadow:var(--shadow)}
+  #detail .faces>*{max-width:9rem}
+  .tier{grid-template-columns:2.6rem minmax(0,1fr)}
+  .tier h2{font-size:1.4rem}
+  .tiles{grid-template-columns:repeat(auto-fill,minmax(5.4rem,1fr))}
+  .meta .role{display:none}
+  #usage{margin-left:0}
+}

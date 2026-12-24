@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title data-de-text="Commander Studio: Tierliste">Commander Studio: Tier list</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="bewertungen.css">
+<script src="workspace_locale.js"></script>
+<script src="ui.js"></script>
+<script src="commander.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#tiers" data-de-text="Zur Tierliste">Skip to the tier list</a>
+<header id="brand" class="app-shell" data-title="Tier list" data-de-data-title="Tierliste" data-select="none"></header>
+<script src="shell.js"></script>
+<main id="board">
+  <div class="bar">
+    <nav id="decks" aria-label="Commander"></nav>
+    <div id="seats" role="group" aria-label="Players at the table" data-de-aria-label="Spieler am Tisch"></div>
+    <a id="usage" href="tierliste.html" data-de-text="Nutzungsdaten →">Usage data →</a>
+  </div>
+  <div class="bar filters">
+    <input id="find" type="search" autocomplete="off" placeholder="Search name, type or reason" data-de-placeholder="Name, Typ oder Begründung suchen" aria-label="Search cards" data-de-aria-label="Karten suchen">
+    <select id="owner" aria-label="Ownership" data-de-aria-label="Besitz"></select>
+    <select id="kind" aria-label="Card type" data-de-aria-label="Kartentyp"></select>
+    <select id="role" aria-label="Role" data-de-aria-label="Aufgabe"></select>
+    <button id="reset" type="button" data-de-text="Filter löschen">Clear filters</button>
+    <span id="count" class="muted" role="status" aria-live="polite"></span>
+  </div>
+  <details class="how">
+    <summary data-de-text="Wie die Liste entsteht">How this list is made</summary>
+    <p data-de-text="Jede Karte wurde für diesen Commander nach demselben Leitfaden gelesen und bekam einen Wert von 0 bis 100 an einem Tisch mit sechs Spielern. Karten ab 50 Punkten wurden zweimal gelesen, gezählt wird das Mittel. S ab 90, A ab 75, B ab 60, C ab 45, D ab 25, sonst F.">Every card was read for this commander by the same guide and got a value from 0 to 100 at a six-player table. Cards from 50 points were read twice; the mean counts. S from 90, A from 75, B from 60, C from 45, D from 25, otherwise F.</p>
+    <p data-de-text="Bei 4 und 8 Spielern verschiebt sich der Wert, wenn die Karte mit der Zahl der Gegner stärker oder schwächer wird. 5 und 7 liegen in der Mitte. Ein Wert schwankt beim erneuten Lesen im Mittel um 5 bis 7 Punkte, die Nachbarstufe ist also oft genauso richtig.">At 4 and 8 players the value moves when a card gets stronger or weaker with the number of opponents. 5 and 7 lie in between. Read again, a value moves by 5 to 7 points on average, so the neighbouring tier is often just as right.</p>
+    <p data-de-text="Das ist ein Modellurteil, keine gemessene Siegrate. Besitz, Preise, Nutzung und Simulationen ändern es nicht.">This is a model judgement, not a measured win rate. Ownership, prices, usage and simulations never change it.</p>
+    <p id="coverage"></p>
+  </details>
+  <div id="loading" role="status"></div>
+  <div id="layout">
+    <div id="tiers" tabindex="-1"></div>
+    <aside id="detail" aria-label="Card details" data-de-aria-label="Kartendetails" tabindex="-1" hidden></aside>
+  </div>
+</main>
+<script src="bewertungen.js"></script>
+</body>
+</html>

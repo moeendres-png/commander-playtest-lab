@@ -34,7 +34,7 @@
   };
   // ---- end English texts ----
   const T = document.documentElement && document.documentElement.lang === "en" ? ENGLISH_TEXTS : GERMAN_TEXTS;
-  const AREA_HREFS = ["tisch.html", "index.html", "tierliste.html", "decks.html", "spielen.html", "simulieren.html", "daten.html"];
+  const AREA_HREFS = ["tisch.html", "index.html", "bewertungen.html", "decks.html", "spielen.html", "simulieren.html", "daten.html"];
   // One line icon per area, in the order of AREA_HREFS: a fanned hand, a curve of columns, ranked rows,
   // a pile of decks, two crossed blades, a field of games, a drum of data. They only repeat the label next to them.
   const AREA_ICONS = [

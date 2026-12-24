@@ -25,7 +25,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any, Literal
 
-from commander_lab.studio import card_assessments, catalog, tam_prices
+from commander_lab.studio import catalog, tam_prices
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CHULANE_ORACLE_ID = "ebf7ce9b-9e5e-4557-9e28-76556997f0ee"
@@ -703,7 +703,6 @@ def load_collection(
 
 def load_ratings(
     *,
-    comparison_studio_dir: Path | None = None,
     wheel_zip: Path | None = None,
     tam51_zip: Path | None = None,
     v4_path: Path | None = None,
@@ -713,31 +712,6 @@ def load_ratings(
     source_counts: dict[str, dict[str, int]] = {"chulane": {}, "tam": {}}
     tam_controls: dict[str, dict[str, object]] = {}
     v4_hist: dict[str, dict[str, object]] = {}
-
-    if comparison_studio_dir is not None:
-        for deck in ("chulane", "tam"):
-            snap = card_assessments.snapshot(deck, comparison_studio_dir)
-            source_counts[deck]["comparison_jsonl_gz"] = len(snap)
-            for oid, row in snap.items():
-                by_deck[deck][oid] = RatingRecord(
-                    deck=deck,
-                    oracle_id=oid,
-                    name=row["name"],
-                    source_dataset=f"comparison_{row['version']}",
-                    review_status=row["status"],  # type: ignore[arg-type]
-                    h_working=row["h"],
-                    role=row["role"],
-                    version=row["version"],
-                    land_lane=bool(row["land"]),
-                    limit_or_condition=row["limit"],
-                    reason_summary=row["reason"],
-                )
-        try:
-            controls = card_assessments.land_controls("tam", comparison_studio_dir)
-            for oid, ctrl in controls.items():
-                tam_controls[oid] = dict(ctrl)
-        except (OSError, ValueError):
-            pass
 
     if wheel_zip is not None:
         with zipfile.ZipFile(wheel_zip) as outer:
@@ -1807,7 +1781,6 @@ def run_pipeline(
     wheel_zip: Path | None = None,
     tam51_zip: Path | None = None,
     finder_baseline_path: Path | None = None,
-    comparison_studio_dir: Path | None = None,
     v4_path: Path | None = None,
     public_summary_out: Path | None = None,
     verify_wheel_sha: bool = True,
@@ -1821,7 +1794,6 @@ def run_pipeline(
     )
     collection = load_collection(collection_dir, oracle_cards)
     ratings = load_ratings(
-        comparison_studio_dir=comparison_studio_dir,
         wheel_zip=wheel_zip,
         tam51_zip=tam51_zip,
         v4_path=v4_path,
@@ -1923,11 +1895,6 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("--tam51-zip", type=Path, default=None)
     p.add_argument("--finder-baseline", type=Path, default=None)
     p.add_argument(
-        "--studio-dir",
-        type=Path,
-        default=REPO_ROOT / "src/commander_lab/studio",
-    )
-    p.add_argument(
         "--v4-path",
         type=Path,
         default=REPO_ROOT / "data/card_understanding/card_understanding_v4.jsonl",
@@ -1949,7 +1916,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         wheel_zip=args.wheel_zip,
         tam51_zip=args.tam51_zip,
         finder_baseline_path=args.finder_baseline,
-        comparison_studio_dir=args.studio_dir,
         v4_path=args.v4_path,
         public_summary_out=args.public_summary_out,
     )

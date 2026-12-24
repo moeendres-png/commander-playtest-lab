@@ -136,24 +136,17 @@ class PoolCard(_Shape):
     selected_by: list[str] | None = None
     # only with relevant_pool (#2108) or non-anchor players (4..8)
     pool_status: str | None = None
+    # card rating at the asked table size, Chulane and TAM only
     rating_status: str | None = None
-    rating_h_base: int | None = None
     rating_h: int | None = None
-    rating_scaling_delta: int | None = None
-    rating_scaling_direction: str | None = None
-    rating_scaling_note: str | None = None
-    rating_scaling_status: str | None = None
-    rating_scaling_affected: bool | None = None
+    rating_h6: int | None = None
+    rating_d4: int | None = None
+    rating_d8: int | None = None
     rating_tier: str | None = None
-    rating_provisional: bool | None = None
-    rating_provisional_scaling_only: bool | None = None
-    rating_provisional_companion_scaling: bool | None = None
-    rating_provisional_corrected: bool | None = None
-    # Land in the provisional lane (#2462): marker plus a provisional S-F label, never the
-    # qualified ``rating_tier``.
-    rating_provisional_land: bool | None = None
-    rating_tier_provisional: str | None = None
-    rating_h_provisional_original: int | None = None
+    rating_role: str | None = None
+    rating_confidence: str | None = None
+    rating_reason: str | None = None
+    rating_date: str | None = None
     # only with a counted universe or a universe profile / game-changer band
     counted: CountedFigure | None = None
     universe: UniverseFigure | None = None
@@ -180,9 +173,6 @@ class PoolAnswer(_Shape):
     relevant_pool_summary: dict[str, int] | None = None
     rating_deck: str | None = None
     rating_players: int | None = None
-    rating_release_status: str | None = None
-    rating_live_sf_enabled: bool | None = None
-    bracket_scoring_removed: bool | None = None
     # only when a counted universe was chosen, or with a profile / gc_band
     counted_universe: dict[str, object] | None = None
     universe: dict[str, object] | None = None

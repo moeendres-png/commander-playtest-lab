@@ -1,0 +1,549 @@
+{"oracle_id":"bd269d87-5f72-4559-bf2b-270e2ebe6154","name":"A.I.M. Bot","h":10,"reason":"Kleiner Flieger ohne Aufgabe."}
+{"oracle_id":"9575d7ce-f26d-4b90-87a3-6329e9799572","name":"Abandoned Air Temple","h":20,"reason":"Einfarbiges Land, oft getappt, Pumpfähigkeit für dieses Deck leer"}
+{"oracle_id":"2b211adb-de44-4468-b65d-907a09aa7e9d","name":"Abattoir Ghoul","h":5,"reason":"Mittelmäßige Kreatur ohne Aufgabe"}
+{"oracle_id":"62e3f285-886c-414e-b4ff-403a7c01c23a","name":"Abbey Matron","h":5,"reason":"Defensivkörper, zu schwach und ohne Aufgabe"}
+{"oracle_id":"d06a8026-1657-4404-8dff-64e44f1a14f8","name":"Abstergo Entertainment","h":45,"reason":"Farbfilter gegen Aufpreis, seltene Rückholung, farblos"}
+{"oracle_id":"3d02ee2f-b7bd-40b0-b9be-2420991b2be0","name":"Abzan Devotee","h":15,"reason":"Kleinkörper mit teurem Manafilter"}
+{"oracle_id":"c12b8e31-5702-4d3c-80c9-56c87e50679d","name":"Act of Authority","h":40,"reason":"Wiederholbare Entfernung, wandert aber zu Gegnern"}
+{"oracle_id":"38515f89-348b-4cf3-b7bd-1f6fe4ce2fba","name":"Adeline, Resplendent Cathar","h":15,"reason":"Angriffstoken als Blocker nach Angriff, Aggroausrichtung"}
+{"oracle_id":"0cf78877-bf08-413c-8ecb-8c3265ac1c4a","name":"Aegis of the Meek","h":0,"reason":"Buff für 1/1, funktionslos"}
+{"oracle_id":"61c89b11-65c9-4fda-bbcd-d84de25df801","name":"Aether Hub","h":40,"reason":"Einmal jede Farbe, danach meist nur farblos."}
+{"oracle_id":"f0c533a2-751a-4c5a-8cec-b83da3c8c62f","name":"Afterthought Sentry","h":5,"reason":"Schwache Artefaktkreatur ohne Aufgabe"}
+{"oracle_id":"3686fd97-49ff-4a92-9cb2-7d8e9438d945","name":"Agency Coroner","h":5,"reason":"Opfermotor ohne Kreaturen"}
+{"oracle_id":"9597c974-6120-43a7-9ad3-7e4fddc8c9f5","name":"Aid from the Cowl","h":10,"reason":"Revolt feuert selten, Ertrag zufällig, fünf Mana"}
+{"oracle_id":"c169929a-850b-4d46-9f14-a922f4465d85","name":"Aim High","h":5,"reason":"Einmaliger Kampftrick ohne Bezug zum Plan."}
+{"oracle_id":"71620e92-45a4-49cb-94d5-348013ecf886","name":"Ajani Unrelenting","h":60,"reason":"Wischt Kreaturen, Tokenschutz, eigener Typ, teuer"}
+{"oracle_id":"15b86440-2040-47ae-ab4e-8445b3e24462","name":"Ajani's Comrade","h":5,"reason":"Ajani-Bedingung selten, Körper ohne Aufgabe"}
+{"oracle_id":"17ce2c17-b69b-4ebf-9c3c-c64e771af101","name":"Alesha, Who Laughs at Fate","h":10,"reason":"Angriffs- und Friedhofspaket, das dem Deck fehlt."}
+{"oracle_id":"8bed1349-4d0a-4544-ba66-c38e72cd2863","name":"Alpha Tyrranax","h":5,"reason":"Teurer leerer Körper"}
+{"oracle_id":"c3aafcdd-c890-4971-b8a9-5bfcad794c0b","name":"Altar of the Brood","h":5,"reason":"Mill ohne passende Strategie."}
+{"oracle_id":"454ed336-362d-46d9-96d5-8fcaa8a1c543","name":"Ambush Party","h":5,"reason":"Aggrokreatur ohne Aufgabe."}
+{"oracle_id":"4c9a38f8-8fcb-45f9-8b70-e54298c7b485","name":"Ancient Animus","h":5,"reason":"Kampfzauber braucht eigene Kreaturen"}
+{"oracle_id":"939556c8-e363-4453-a624-ca52b151467e","name":"Ancient Silver Dragon","h":10,"reason":"Neun weniger eins: acht Mana für Kampfkreatur"}
+{"oracle_id":"14a555eb-9720-45b4-9eb5-77b739e1045c","name":"Angelic Quartermaster","h":10,"reason":"Teurer Flieger, Marken brauchen Kreaturen"}
+{"oracle_id":"858067f9-eb1f-4569-9831-30441cba5f90","name":"Annie Flash, the Veteran","h":25,"reason":"Dreifarbige Kreatur, Rückholung und Karten nebensächlich"}
+{"oracle_id":"b8a3440a-03c5-444c-a1de-252524c3db82","name":"Aragorn and Arwen, Wed","h":5,"reason":"Kreaturenpaket nötig, teuer und zweifarbig"}
+{"oracle_id":"7d7cf15c-06b9-4062-a1eb-32614c458a3b","name":"Arcane Sanctum","h":60,"reason":"Getapptes Dreifarbenland, hilft der Fünffarbenbasis solide."}
+{"oracle_id":"0e3ac581-3d78-4879-9afb-3db69c5c47a5","name":"Archon of Absolution","h":50,"reason":"Besteuert Angriffe auf Planeswalker, fliegender Blocker"}
+{"oracle_id":"841f0a1d-6f84-45fb-81cc-f2d99fa9e9a2","name":"Arctic Flats","h":25,"reason":"Zweifarbig getappt ohne Zusatz"}
+{"oracle_id":"898f0824-cf4c-4e34-8407-9a32fdae6dcb","name":"Arctic Foxes","h":0,"reason":"Schneeländer-Bedingung, Körper ohne jede Aufgabe"}
+{"oracle_id":"12326d23-1fb5-4084-a23a-d6e2c90ea36c","name":"Arena","h":5,"reason":"Land ohne Manafähigkeit, teurer Kampf ohne passende Kreaturen."}
+{"oracle_id":"c5acf2a5-40f4-433d-a74d-1cb56c521464","name":"Arid Mesa","h":80,"reason":"Ungetapptes Fetchland für fast alle Farben"}
+{"oracle_id":"69858691-1190-4454-af0a-87c2ac4ab6ec","name":"Arisen Gorgon","h":5,"reason":"Todesberührung nur mit Liliana, sonst Vanillakörper."}
+{"oracle_id":"445bb343-9758-459b-970f-47f1705f1e55","name":"Armored Cancrix","h":0,"reason":"Leerer teurer Körper"}
+{"oracle_id":"e0965cd1-18fa-4ccc-8c5f-1414c6567d67","name":"Armored Wolf-Rider","h":5,"reason":"Vanillakreatur ohne Aufgabe."}
+{"oracle_id":"ea734863-5793-49d6-b10e-109432aec0a3","name":"Artist's Talent","h":20,"reason":"Kartenfilter und Verbilligung, langsam, Schadensstufe nutzlos"}
+{"oracle_id":"5ffbbce1-fe38-40dc-a7c3-2055ae86c6c5","name":"Arwen Undómiel","h":5,"reason":"Scry-Paket fehlt, leerer Körper"}
+{"oracle_id":"22677153-bd87-4ff8-af92-ced4da2aac6c","name":"Atraxa's Fall","h":40,"reason":"Billige flexible Antwort, aber keine normalen Bodenkreaturen"}
+{"oracle_id":"8d03d050-391c-4311-8c42-4ee632d40fdc","name":"Aura Shards","h":30,"reason":"Starker Effekt, aber das Deck spielt wenige Kreaturen."}
+{"oracle_id":"633fd158-19d0-4d97-a076-2ad897bbed19","name":"Auriok Champion","h":10,"reason":"Kleiner Lebensgewinn und Blocker, schützt wenig"}
+{"oracle_id":"09cc8709-fe10-472a-b05c-e89f3523018d","name":"Austere Command","h":60,"reason":"Flexible Massenentfernung, verschont Planeswalker, sechs Mana"}
+{"oracle_id":"730be0d6-2612-44d6-9d36-e1fc6510c6bd","name":"Avabruck Caretaker // Hollowhenge Huntmaster","h":10,"reason":"Braucht Kreaturen, teuer, Nachtzustand unsicher"}
+{"oracle_id":"bbf9fd47-10e1-4749-b06f-4fe72200afc7","name":"Azure Mage","h":10,"reason":"Teures Kartenziehen auf schwachem Körper."}
+{"oracle_id":"6c2c8bf3-9bf8-4a86-89d3-3bb36260dc51","name":"Azusa, Lost but Seeking","h":20,"reason":"Mehr Landdrops ohne Länderhand selten nutzbar"}
+{"oracle_id":"03ad624e-71f6-4f72-8ce0-7700e83458d9","name":"Barbtooth Wurm","h":0,"reason":"Teurer leerer Körper"}
+{"oracle_id":"e886756a-298d-4f79-8699-8bfc9345352e","name":"Barony Vampire","h":0,"reason":"Leerer Körper"}
+{"oracle_id":"74c0164c-130f-4572-9066-626c77f6e2ff","name":"Barrowgoyf","h":5,"reason":"Friedhofsabhängige Kreatur ohne Aufgabe"}
+{"oracle_id":"6b8cf2a0-b045-4d91-9d91-c602d40c6237","name":"Basalt Monolith","h":35,"reason":"Farbloser Manaschub, hilft Farben nicht, bleibt getappt"}
+{"oracle_id":"6b75b94e-83b7-457e-ac41-7ca90b5a59aa","name":"Battlefield Forge","h":70,"reason":"Ungetapptes Dual mit kleinem Schmerz, deckt aber nur zwei Farben."}
+{"oracle_id":"71bc69a5-7cec-4abd-b97d-13f8e1f9afac","name":"Baxter Building","h":30,"reason":"Farblos, teure Farbkorrektur, Ziehen selten aktiv"}
+{"oracle_id":"2f24637d-8d8e-49de-b229-4cdb97595ed7","name":"Beatrix, Loyal General","h":0,"reason":"Ausrüstungen fehlen"}
+{"oracle_id":"6fa27f8a-bade-460f-853a-abc1c05c946a","name":"Behold the Sinister Six!","h":5,"reason":"Friedhofskreaturen fehlen, funktionslos"}
+{"oracle_id":"2cc439e8-d112-44e6-bc5a-6e99333c519a","name":"Benalish Marshal","h":5,"reason":"Kreaturenbonus ohne Aufgabe, schwere Farbkosten"}
+{"oracle_id":"f1416577-97d0-4d6c-afd2-455798556d4c","name":"Benjamin Sisko, Besieged","h":5,"reason":"Spielt nur Länder und Kreaturen von oben"}
+{"oracle_id":"9e8a2d53-3145-421a-aad1-8f2b2f6eaec8","name":"Berserkers of Blood Ridge","h":5,"reason":"Angriffszwang, keine Aufgabe"}
+{"oracle_id":"b395925b-2456-454e-9262-3b55c9f2799a","name":"Biomechan Engineer","h":25,"reason":"Körper mit Lander beschleunigt leicht, spätes Ziehen"}
+{"oracle_id":"fb81e4d3-1d8c-4779-be62-87cf49277e51","name":"Birgi, God of Storytelling // Harnfel, Horn of Bounty","h":15,"reason":"Mana je Zauber nur rot, Rückseite zufällig"}
+{"oracle_id":"fb868840-09fa-49b1-85cb-b08ad065e972","name":"Bitterblossom","h":55,"reason":"Billiger ständiger Nachschub fliegender Blocker schützt Planeswalker, kostet Leben"}
+{"oracle_id":"48deff27-b421-430b-a484-55b4a593010a","name":"Black Panther, Wakandan King","h":10,"reason":"Landmarken-Kreatur ohne Planbezug"}
+{"oracle_id":"4d722521-0396-48f9-88b2-08b6249f970d","name":"Blighted Cataract","h":20,"reason":"Farblos, teurer später Kartenersatz"}
+{"oracle_id":"c924e240-02a0-46b5-b004-d5c42db277ec","name":"Blinding Drone","h":5,"reason":"Braucht farbloses Mana für bloßes Tappen"}
+{"oracle_id":"fc401d42-80fa-4a17-937a-c230e9317543","name":"Blood Feud","h":15,"reason":"Sechs Mana für Kampf, braucht passende Kreaturen."}
+{"oracle_id":"b59da333-e658-447e-a8bd-8c0124d8b905","name":"Bloodthorn Taunter","h":5,"reason":"Winziger Körper, Eile für große Kreaturen nutzlos."}
+{"oracle_id":"5e1bf23b-7fb0-45ff-8544-fce9fa3eba00","name":"Blossoming Tortoise","h":30,"reason":"Land aus Friedhof beschleunigt wenig zuverlässig, Kreaturenkörper"}
+{"oracle_id":"67953edb-9681-4339-a5d2-917082925c24","name":"Bogardan Lancer","h":0,"reason":"Aggrokörper ohne Aufgabe"}
+{"oracle_id":"727f3201-1cfc-4ab2-9dfe-be4f7251f42f","name":"Boggart Trawler // Boggart Bog","h":30,"reason":"Flexibles Land, getappt oder drei Leben, Friedhofshass"}
+{"oracle_id":"ab31b652-ddf2-480f-a955-e8b5c87728f9","name":"Bohn, Beguiling Balladeer","h":25,"reason":"Foretell-Rabatt umständlich, Körper ohne Schutzwert"}
+{"oracle_id":"eab096fd-a7e2-4b96-99ec-1039d3a552f3","name":"Bolg, Erebor's Reckoning","h":30,"reason":"Schwächt gegnerische Angreifer, aber teuer und Kreatur"}
+{"oracle_id":"3984e5f6-8643-4104-aa9c-18d474e07801","name":"Bone Miser","h":5,"reason":"Abwurfmotor, den das Deck nicht bedient"}
+{"oracle_id":"7ef45067-74bd-4df8-9f95-621761a0b4a0","name":"Bone Sabres","h":0,"reason":"Ausrüstung für Angriffe, funktionslos"}
+{"oracle_id":"31be5bf4-9950-456c-8365-74b48e132ef5","name":"Bone to Ash","h":35,"reason":"Gegenzauber nur gegen Kreaturen, ersetzt sich"}
+{"oracle_id":"28caeed4-c175-469f-8d8e-f45bc0a51a1c","name":"Butcher Ghoul","h":5,"reason":"Zäher Kleinkörper ohne Aufgabe"}
+{"oracle_id":"8da29533-f389-4bc2-ab9b-b469f893a362","name":"Cactus Preserve","h":55,"reason":"Getappt, liefert vorhandene Farben flexibel"}
+{"oracle_id":"7cea5b12-9483-4142-9efa-735305581e73","name":"Caduceus, Staff of Hermes","h":5,"reason":"Ausrüstung ohne Kreaturenplan"}
+{"oracle_id":"93d20859-249f-47ae-8f6d-095228e7b6e9","name":"Calming Licid","h":10,"reason":"Langsame Einzelkreaturbremse"}
+{"oracle_id":"81a98b14-e827-4241-a401-64890def51af","name":"Cao Cao, Lord of Wei","h":10,"reason":"Fünf Mana für Abwurf, Kreatur ohne Planaufgabe"}
+{"oracle_id":"99cbc054-2757-4c07-ad04-9ac67dad4abc","name":"Cao Ren, Wei Commander","h":10,"reason":"Schwer blockbarer Körper mit Lebensverlust"}
+{"oracle_id":"984adc49-421b-488f-b316-ed7323c5735b","name":"Captain Rex Nebula","h":5,"reason":"Fahrzeugspielerei ohne sinnvolle Ziele"}
+{"oracle_id":"c7f0251a-9341-4ff2-8b15-31c06eb4f2e7","name":"Castle Sengir","h":25,"reason":"Farblos, Filter für drei Farben mit Aufpreis"}
+{"oracle_id":"27c2b8ce-17b9-4f6c-8444-3bdc636dd413","name":"Cavalier of Night","h":10,"reason":"Drei schwarze Symbole, Opfer fehlt"}
+{"oracle_id":"1e4146d2-cfa0-4f5e-9761-3c83519b90c3","name":"Cave of the Frost Dragon","h":15,"reason":"Nur Weiß, späte Kreaturenfunktion"}
+{"oracle_id":"89ca686a-7c72-4d8f-9290-e89635624a83","name":"Cavern of Souls","h":15,"reason":"Für Planeswalker fast nur farbloses Mana"}
+{"oracle_id":"3835cb81-b6e4-4be8-9d49-8307ddc2e1a2","name":"Chained Brute","h":0,"reason":"Untappt nicht, Opfer fehlt, gegen Plan"}
+{"oracle_id":"1ce239f2-79ad-4a30-8e8f-f985045f78dc","name":"Chameleon, Master of Disguise","h":10,"reason":"Kopiert eigene Kreaturen, kaum vorhanden"}
+{"oracle_id":"c549b0fd-1e08-4873-952e-a14dc45a0fd2","name":"Champion of Lambholt","h":5,"reason":"Kreaturenpumpe für Aggro, passt nicht zum Plan"}
+{"oracle_id":"4686f776-2055-470c-bd99-7c4bb32902c0","name":"Chandra, Dressed to Kill","h":55,"reason":"Billiger Planeswalker neuen Typs mit Mana und Kleinschaden"}
+{"oracle_id":"0c2a9131-f3d7-4f71-8bcc-3c169574b2e3","name":"Chandra, Flamecaller","h":65,"reason":"Einseitig für Planeswalker wischend, Token, Kartenfilter, sechs Mana"}
+{"oracle_id":"58ad45fc-b625-4484-8d49-ebc42db9040a","name":"Chandra, Heart of Fire","h":30,"reason":"Neuer Typ, aber Handabwurf schadet, nur kleiner Schaden"}
+{"oracle_id":"c650a7bc-e350-44a0-a698-d4a233d66156","name":"Child of Night","h":10,"reason":"Kleiner Lifelink-Körper ohne Aufgabe"}
+{"oracle_id":"f6552921-f949-4f3c-b75d-718c106d712b","name":"Chira, All In","h":0,"reason":"Zufallsabwurf fehlt, praktisch leer"}
+{"oracle_id":"506714a8-b9c2-443a-a9e8-ef9130e674ba","name":"Choice of Damnations","h":15,"reason":"Sechs Mana für unberechenbaren Effekt gegen nur einen Gegner."}
+{"oracle_id":"534eb5bd-1eb0-4a12-8e98-e964495aa7e9","name":"Chromescale Drake","h":0,"reason":"Neun Mana ohne Artefakte, Effekt läuft völlig ins Leere."}
+{"oracle_id":"a83f25e3-4d84-4c9b-ab12-19b8d326e459","name":"City in a Bottle","h":0,"reason":"Wirkt praktisch gegen keine Karte"}
+{"oracle_id":"d7faa3c8-46cf-46b2-bfa4-89000307cf18","name":"Clifftop Retreat","h":50,"reason":"Zweifarbig, oft getappt ohne passende Ländertypen"}
+{"oracle_id":"e7c67480-1816-4071-9eab-a1d1b535a344","name":"Comet, Stellar Pup","h":45,"reason":"Zufällige Effekte, Token und Entfernung, eigener Typ"}
+{"oracle_id":"e921839f-9d91-41a9-bc89-016af3c757aa","name":"Consult the Star Charts","h":40,"reason":"Spontaner Kartenvorteil, gut im Spätspiel"}
+{"oracle_id":"931d3dcb-4bbb-4f1a-95e2-7e315faf4158","name":"Conversion Apparatus","h":25,"reason":"Langsame, umständliche Farbkorrektur über Energie"}
+{"oracle_id":"d78654fc-7d90-40ce-9c36-a211424d1a88","name":"Cover of Darkness","h":0,"reason":"Stammeseffekt für Angriff, ohne Nutzen"}
+{"oracle_id":"67419470-3418-466f-b3c1-4ded1d0ee34b","name":"Cowl Prowler","h":0,"reason":"Leerer teurer Körper"}
+{"oracle_id":"d25284b9-50e4-4dcb-9aaf-6f6478c4a90a","name":"Craftwork Crusher","h":15,"reason":"Sieben Mana für flexible, aber kleine Effekte an großem Körper"}
+{"oracle_id":"e2375f13-fd45-4087-abd1-c884acc6c736","name":"Creeping Renaissance","h":15,"reason":"Friedhofsrückholung, meist zu wenig darin"}
+{"oracle_id":"3c1fe86a-3696-4634-bc26-cd45846529ec","name":"Crumbling Vestige","h":15,"reason":"Getappt, danach nur farblos"}
+{"oracle_id":"865715e9-6759-4e01-803d-702c959e386e","name":"Cryoshatter","h":25,"reason":"Billig, neutralisiert kleine Angreifer, Ziel muss tappen"}
+{"oracle_id":"a3c8d817-7949-4dae-b9f5-f9d952479270","name":"Crypt Ghast","h":15,"reason":"Lebensentzug und Sumpfmana, Deck bedient beides schwach"}
+{"oracle_id":"28c0fd21-a88a-4a40-853f-2c1810517bc3","name":"Cryptic Trilobite","h":10,"reason":"Farbloses Mana hilft Tams Farbkosten nicht"}
+{"oracle_id":"5ea3e672-ae14-49a4-badb-f713497dd126","name":"Crystalline Crawler","h":45,"reason":"Fünffarbiges Mana in Raten, Vermehren lädt Marken"}
+{"oracle_id":"bdc2a72a-f1c0-4e67-8e86-1121a4000537","name":"Cultist of the Absolute","h":0,"reason":"Commander wird zum Angreifer mit Opferzwang"}
+{"oracle_id":"a59a23f2-158f-4dea-8593-75fe7b31b726","name":"Cursecatcher","h":10,"reason":"Schwacher Einmalschutz, früh begrenzt"}
+{"oracle_id":"cdc4048a-73ec-4ec1-a179-2b36c397bf1a","name":"Dakmor Salvage","h":10,"reason":"Getapptes einfarbiges Land, Ausgraben ohne Nutzen."}
+{"oracle_id":"63f05280-74de-4fe3-a507-07fb125685c0","name":"Dakra Mystic","h":5,"reason":"Symmetrischer Kartenfilter ohne Planwert"}
+{"oracle_id":"fdfac093-a5c0-47b4-9052-e0af517d83cf","name":"Dance of the Manse","h":5,"reason":"Friedhofs- und Artefaktpaket fehlt"}
+{"oracle_id":"7465d02f-3eee-483c-8de3-404381aa21eb","name":"Dancer's Chakrams","h":5,"reason":"Ausrüstung mit Commander-Bonus, planfremd"}
+{"oracle_id":"c64c0cb5-5a8c-4a2f-a0fc-8b080aaf90bb","name":"Darba","h":0,"reason":"Körper mit Unterhaltskosten, keine Aufgabe"}
+{"oracle_id":"73010421-374f-458e-aa88-248ef8ae4f8b","name":"Darksteel Gargoyle","h":5,"reason":"Sehr teurer kleiner Flieger"}
+{"oracle_id":"b5b4cf54-ed5e-42d0-9d98-5fec76b0b0b8","name":"Darksteel Plate","h":0,"reason":"Schützt nur Kreaturen, ohne Aufgabe"}
+{"oracle_id":"010630c6-5d7b-43e0-90a9-3e3cef9a4e6b","name":"Data, New Life","h":5,"reason":"Wachsende Kreatur ohne Planaufgabe"}
+{"oracle_id":"ed7a2ee0-289d-4e5f-92e0-1539395baf33","name":"Dawnhart Geist","h":5,"reason":"Verzauberungen selten, Körper schwach"}
+{"oracle_id":"579cbd92-797f-4cdf-91ed-fca7a523eae5","name":"Deep Analysis","h":25,"reason":"Schlichtes Ziehen, teuer, Rückblende als Bonus"}
+{"oracle_id":"812df594-75af-494f-be09-5f9633aca46a","name":"Deepway Navigator","h":5,"reason":"Merfolk-Stammeskarte ohne Funktion"}
+{"oracle_id":"ae120613-97d6-4393-b39d-c3e6c076f5d6","name":"Deflecting Swat","h":55,"reason":"Mit Commander gratis, lenkt Removal von Planeswalkern um, sonst situativ."}
+{"oracle_id":"8d57dadb-c689-4691-b331-aba15daf46ff","name":"Delina, Wild Mage","h":0,"reason":"Aggro-Kopierer ohne Kreaturenziele"}
+{"oracle_id":"9e73f938-0aa4-4639-a97a-f7e68f645623","name":"Deliver Unto Evil","h":10,"reason":"Friedhofskarten nötig, Gegner wählt"}
+{"oracle_id":"049777d0-910d-46d2-9ca1-10277b2fb845","name":"Demonlord of Ashmouth","h":5,"reason":"Opferbedingung, Deck hat kaum Kreaturen"}
+{"oracle_id":"c333eb79-300e-4dc0-9126-8dca1bac6ef2","name":"Demotion","h":10,"reason":"Stoppt keine Angreifer, nur Blocken und Aktivieren"}
+{"oracle_id":"08de884f-1930-43d6-8c23-04353a136b4e","name":"Devil Dinosaur","h":10,"reason":"Großer Körper, Dinosaurierbonus ungenutzt"}
+{"oracle_id":"9a440122-a015-4af2-b270-37f019884458","name":"Diamond Mare","h":10,"reason":"Kleiner Körper, minimaler Lebensgewinn"}
+{"oracle_id":"84cef34a-c3e1-4059-b4cd-c481938a53a5","name":"Diamond Valley","h":0,"reason":"Erzeugt kein Mana, Kreaturenopfer planfremd"}
+{"oracle_id":"d5e5cf55-eb9e-4f01-9056-791215411b27","name":"Dionus, Elvish Archdruid","h":0,"reason":"Elfen-Stammeskarte, im Deck ohne Funktion"}
+{"oracle_id":"7aa34ef4-5e11-491b-8dbe-6ef80e0ad26c","name":"Disorienting Choice","h":50,"reason":"Gegen fünf Gegner Entfernung oder Landbeschleunigung, für vier Mana"}
+{"oracle_id":"bc0daba2-c51c-44b0-a4a3-806f2acd9aa6","name":"Displaced Dinosaurs","h":5,"reason":"Macht eigene Planeswalker zu angreifbaren Kreaturen, sieben Mana."}
+{"oracle_id":"0123b162-0413-4022-acc0-e5bd061d3fb4","name":"Divergent Growth","h":15,"reason":"Einmalige Farbkorrektur ohne Kartenersatz"}
+{"oracle_id":"0158a440-6573-4f12-958b-a5f0cf190d5b","name":"Divine Intervention","h":0,"reason":"Beendet das Spiel unentschieden, gegen den eigenen Gewinnplan."}
+{"oracle_id":"3ca32660-bf5f-4398-bef6-a0ec8bc767cf","name":"Doc Aurlock, Grizzled Genius","h":10,"reason":"Friedhofs- und Exilrabatt ohne Bedienung"}
+{"oracle_id":"a481f910-59a8-48b0-a8e4-c24675e1a67d","name":"Domri's Ambush","h":20,"reason":"Braucht eigene Kreaturen, die dem Deck weitgehend fehlen"}
+{"oracle_id":"afc2269c-d3b5-487d-9445-800c7a8e526b","name":"Domri, Anarch of Bolas","h":50,"reason":"Günstiger Planeswalker eigenen Typs, Mana und Kampf ohne Kreaturenbasis schwach."}
+{"oracle_id":"95bbe04c-bcea-461d-9946-6c1a35dfbeb1","name":"Dovin, Hand of Control","h":70,"reason":"Billiger Planeswalker, neuer Typ, legt wiederholt Angreifer lahm"}
+{"oracle_id":"93e40d56-18fd-42e1-a598-636aab79b836","name":"Dragon Throne of Tarkir","h":0,"reason":"Ausrüstung für Kreaturenheere, funktionslos"}
+{"oracle_id":"daff70a4-a990-47c9-b6ef-2c379272c8a3","name":"Dragonlord Atarka","h":25,"reason":"Sieben Mana Drache mit Entfernung, für den Plan zu teuer"}
+{"oracle_id":"77acdc13-e1b5-4a6c-9be1-b987e8256f10","name":"Drawn from Dreams","h":40,"reason":"Gute Kartenauswahl, Sorcery für vier Mana"}
+{"oracle_id":"e65fa865-3f60-41f2-8b14-b0333c897b93","name":"Dreadbringer Lampads","h":5,"reason":"Kreatur mit Einschüchtern-Effekt, keine Aufgabe im Planeswalker-Plan"}
+{"oracle_id":"4ec84bb3-796a-4074-ac9a-1bd277158896","name":"Dream Eater","h":25,"reason":"Sechs Mana für Tempo-Rückgabe, kein Planeswalker-Bezug"}
+{"oracle_id":"c7e4bc5d-e1d9-4fbc-8d53-0cec73086828","name":"Dream Seizer","h":10,"reason":"Fliegender Körper, Abwurf kostet eigene Marke"}
+{"oracle_id":"fdea1945-0bb6-4a83-8cb1-5ba6a4dc39bd","name":"Drifting Djinn","h":10,"reason":"Teurer Flieger mit Unterhalt, meist nur Cycling"}
+{"oracle_id":"383e9005-5869-4d1d-917d-30e5f214fbd9","name":"Drop of Honey","h":20,"reason":"Räumt kleine Angreifer langsam, trifft auch eigene Token"}
+{"oracle_id":"953a1a07-1bf2-480e-81a3-f2d5f19f6df5","name":"Dungeon Shade","h":10,"reason":"Schwacher Manaschlucker-Flieger, braucht viel Schwarz."}
+{"oracle_id":"4a6625bd-3dd2-45f1-8dc9-034c833fa90c","name":"Dwarven Hold","h":10,"reason":"Einfarbiges getapptes Speicherland, sehr langsam"}
+{"oracle_id":"cbef6ad5-717f-4b02-9c62-e5deba407ad1","name":"Dwarven Ruins","h":10,"reason":"Getappt, nur Rot, einmaliger Schub"}
+{"oracle_id":"48a8fce6-b493-4b1d-8ac8-2a4f4b4781b5","name":"Dwindle","h":10,"reason":"Auraentfernung schwach, Ziel kann einfach nicht blocken"}
+{"oracle_id":"59f56dd9-cc82-4f0d-a522-0d8ed274fa40","name":"Dynavolt Tower","h":5,"reason":"Wenige Spontanzauber, Energie lädt kaum auf"}
+{"oracle_id":"84702796-389a-4d7b-804b-de6ebd80a883","name":"Dáin of the Ancient Halls","h":5,"reason":"Zwergenstamm-Angreifer ohne Aufgabe"}
+{"oracle_id":"2b87bcac-ec64-4012-9e75-f459d3640eb3","name":"Earth's Mightiest Heroes","h":10,"reason":"Kreaturenzauber, Deck hat kaum Ziele"}
+{"oracle_id":"6216635f-8e6e-40a3-9659-ef6352ab92ce","name":"Eclipsed Steppe","h":40,"reason":"Ländertypen, ungetappt nur mit zwei Standardländern"}
+{"oracle_id":"b2fe6d17-d045-45c6-9ca2-21e73d2e38d2","name":"Edward Kenway","h":5,"reason":"Stammes- und Fahrzeugpaket fehlt völlig."}
+{"oracle_id":"895a0e00-20a9-44f8-9215-66edcdf016b7","name":"Eiganjo Castle","h":20,"reason":"Fast Standardland, nur weiß, Kreaturenschutz unwichtig"}
+{"oracle_id":"650ed75c-20b0-45b8-a4d4-813e0369aaf1","name":"Elesh Norn // The Argent Etchings","h":35,"reason":"Bestraft Angriffe auch auf Planeswalker, Rückseite unerreichbar"}
+{"oracle_id":"5ade11c0-41dd-4b6a-9f5b-c5903a3a0d7f","name":"Elesh Norn, Mother of Machines","h":40,"reason":"Starker Körper und Gegner-ETB-Sperre, verdoppelt für Planeswalker wenig"}
+{"oracle_id":"d0375311-b0ea-4870-bc2c-4894da088dc3","name":"Ellywick Tumblestrum","h":45,"reason":"Verbilligter eigener Typ, aber wenig Nutzen ohne Kreaturenpaket."}
+{"oracle_id":"56773795-bd8b-4ac4-8f2c-a9d6275989bb","name":"Elminster","h":55,"reason":"Kartenzug und eigener Typ, fünf Mana"}
+{"oracle_id":"40c88392-2aa7-4e12-86a4-8d680219e670","name":"Elspeth Conquers Death","h":65,"reason":"Entfernt Bedrohung, bremst Gegner und holt Planeswalker zurück"}
+{"oracle_id":"a2373025-20c1-4416-91f7-e51f68dbd146","name":"Elven Ambush","h":0,"reason":"Elfenpaket fehlt völlig"}
+{"oracle_id":"d683024d-8fe7-4509-851b-7655fadc1de7","name":"Emerald Medallion","h":15,"reason":"Beschleunigt nur grüne Zauber"}
+{"oracle_id":"b11c250c-f191-4c52-ba02-a9176f163447","name":"Emiel the Blessed","h":5,"reason":"Kreaturenfokus, kein Beitrag zum Plan"}
+{"oracle_id":"bdacd7a4-3d14-45eb-85a6-33ee711b34af","name":"Emissary of Soulfire","h":10,"reason":"Exalted-Angriffsplan passt nicht zum Deck"}
+{"oracle_id":"f1409c9e-f0d9-49e1-b02e-d0f04a658331","name":"Emrakul's Messenger","h":5,"reason":"Kleiner Flieger ohne verlässlichen Auslöser"}
+{"oracle_id":"4e7a8817-1a66-45c3-ade9-eac79b40b89f","name":"Emrakul, the Promised End","h":5,"reason":"Kaum bezahlbar ohne Friedhofspaket"}
+{"oracle_id":"736017e2-bc33-49e8-812d-1639443fdb51","name":"Entish Restoration","h":30,"reason":"Netto ein Land Beschleunigung, Spontanzauber, Verlustrisiko"}
+{"oracle_id":"1cfc7b12-a595-492d-81ee-bd100ba7de6a","name":"Erebos, God of the Dead","h":35,"reason":"Kartenmotor gegen Leben, stützt den Planeswalkerplan kaum."}
+{"oracle_id":"5def9f38-0a0b-4e8d-9f9d-29dcb46520b4","name":"Esper Sentinel","h":40,"reason":"Früher Kartenvorteil, fragiler Einzelkörper"}
+{"oracle_id":"7cf1fa2e-1572-4d9d-8e93-e49016b34458","name":"Estrid, the Masked","h":20,"reason":"Auren fehlen; Maske schützt wenig, Typ erhöht X"}
+{"oracle_id":"6ccca5c2-66c3-495a-8d9e-1a9805569e52","name":"Etched Cornfield","h":30,"reason":"Zweifarbig, früh meist getappt"}
+{"oracle_id":"a2b6faca-3321-45d2-a027-ff3a8ae61f10","name":"Ether Well","h":20,"reason":"Teure Einzelzielantwort, nur gegen Kreaturen"}
+{"oracle_id":"72a570a2-0a22-4680-ac88-a1724faf17de","name":"Eumidian Wastewaker","h":15,"reason":"Angriffskreatur mit Tauscheffekt, planfremd"}
+{"oracle_id":"c6639b52-b51d-46e7-a83c-c4621b1cecaa","name":"Ever-Watching Threshold","h":50,"reason":"Kartenvorteil bei Angriffen vieler Gegner, schützt nicht"}
+{"oracle_id":"a69265b2-0e37-4d86-866e-e4a923233b4d","name":"Expropriate","h":40,"reason":"Sehr mächtig, aber neun Mana und Doppelblau"}
+{"oracle_id":"1f47c869-f4a9-43b0-aec0-8da4e3a3fec5","name":"Extrapolate the Impossible","h":20,"reason":"Wunschkarte mit Gegnerwahl, Nutzen unsicher"}
+{"oracle_id":"b057c8ff-f169-41cd-a594-026f1a6cb0f9","name":"Fabrication Module","h":0,"reason":"Energiepaket fehlt, Karte nahezu funktionslos"}
+{"oracle_id":"16437a83-be52-44cd-a768-a767c9347eb2","name":"Fatal Push","h":55,"reason":"Sehr billige Antwort, aber nur gegen kleine Kreaturen."}
+{"oracle_id":"d35876a3-e891-43d3-a50c-69e8469497e0","name":"Fatehold Annex","h":65,"reason":"Mit Planeswalkern oft ungetappt, aber zweifarbig"}
+{"oracle_id":"fbfa19ca-98bb-4c7d-a04e-920a8aafb031","name":"Felling Blow","h":20,"reason":"Entfernung nur mit eigener Kreatur"}
+{"oracle_id":"62c15af0-40e1-407d-b056-7a3d909e3fdb","name":"Ferrous Lake","h":40,"reason":"Filter zu Blau Rot, ohne Eingangsmana nutzlos"}
+{"oracle_id":"bdb9b2ce-342c-4935-8943-d0c3971b1e38","name":"Festering Thicket","h":35,"reason":"Getappt zweifarbig mit Typen und Zyklus"}
+{"oracle_id":"cbc93912-2c36-4554-9b42-1dcca059fbb5","name":"Feywild Visitor","h":5,"reason":"Kreaturenschaden-Belohnung, die das Deck nicht nutzt"}
+{"oracle_id":"a32e08fa-bea4-4ba9-a126-9bf0a91f67e2","name":"Fields of Strife","h":25,"reason":"Getappt zweifarbig, Surveil kaum relevant"}
+{"oracle_id":"43b8456a-3333-4936-a09c-324327619c36","name":"Fiend Artisan","h":5,"reason":"Kreaturensuche mit Opferbedarf, funktionslos"}
+{"oracle_id":"3912d21e-1ebc-4a81-9dc9-f404248d564a","name":"Fire Elemental","h":0,"reason":"Teurer leerer Körper"}
+{"oracle_id":"399fba23-fc13-440b-ab67-192eede6ecab","name":"Fire Nation Attacks","h":20,"reason":"Zwei kleine Blocker spontan, teuer"}
+{"oracle_id":"d6afb1a9-c9ed-4a56-ba7d-700ab71f2e0d","name":"Fires of Victory","h":35,"reason":"Skalierende Entfernung mit Karte, abhängig von Handgröße, teuer gekickt"}
+{"oracle_id":"5554db95-9676-4c24-b82a-8173513d7927","name":"Fisk Tower","h":30,"reason":"Getappt zweifarbig, ein Leben"}
+{"oracle_id":"f536a518-160e-4267-89da-3d34accc6d2c","name":"Flash Thompson, Spider-Fan","h":5,"reason":"Kleiner Blitzkörper mit Tapp-Trick ohne Planaufgabe"}
+{"oracle_id":"ac2173f9-f223-440a-9231-fd98762bdc6f","name":"Force of Negation","h":55,"reason":"Kostenlose Abwehr gegen Nichtkreaturenzauber, kostet Karte"}
+{"oracle_id":"b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6","name":"Forest","h":55,"reason":"Ungetapptes holbares Standardland, liefert nur eine Farbe."}
+{"oracle_id":"77807103-bcd5-479f-bedd-f5d97aa6d3d2","name":"Forge of Heroes","h":10,"reason":"Farblos, Loyalitätsbonus nur für Commander-Planeswalker"}
+{"oracle_id":"3e51c060-1e86-4a0e-8fee-8b7273161468","name":"Formidable Commons","h":45,"reason":"Zweifarbig, früh meist getappt, später ungetappt."}
+{"oracle_id":"a55202a9-bddb-40df-b93f-06678ae1e0ea","name":"Fortified Rampart","h":15,"reason":"Billiger Blocker schützt Planeswalker etwas"}
+{"oracle_id":"f025c1da-734e-4cbb-99d8-9d700d6edbde","name":"Fragmentize","h":30,"reason":"Billig, aber eng auf kleine Artefakte und Verzauberungen"}
+{"oracle_id":"466cf331-2d9c-4ebc-84f6-30c890e1b637","name":"Frontier Seeker","h":5,"reason":"Sucht Reittiere oder Ebenen, kaum nutzbar"}
+{"oracle_id":"36a3c910-95b8-45a2-9f84-5681336d868c","name":"Frontline Medic","h":10,"reason":"Battalion braucht Angreifer, Gegenzauber sehr eng"}
+{"oracle_id":"5cf069cf-3a10-4427-a02b-5405429b5652","name":"Frostveil Ambush","h":10,"reason":"Teures vorübergehendes Tappen, nur Cycling rettet"}
+{"oracle_id":"65e64c50-4757-4e8e-8043-bc61a5f21750","name":"Full Steam Ahead","h":5,"reason":"Kreaturenangriffspumpe ohne Kreaturen"}
+{"oracle_id":"68715465-6cf9-4006-87e9-31f227fe9ed3","name":"Furnace of Rath","h":5,"reason":"Verdoppelt Schaden gegen eigene Planeswalker"}
+{"oracle_id":"78d9faff-2ad9-4cf9-a239-27c50435d007","name":"Futurist Sentinel","h":0,"reason":"Fahrzeug ohne Mannschaft"}
+{"oracle_id":"a54f0869-94c8-42af-9080-166efb9486a4","name":"Gamble","h":40,"reason":"Billiger Tutor, Zufallsabwurf riskant"}
+{"oracle_id":"ef9a8bdc-3361-440d-89f6-0bf5ff7a09e8","name":"Garruk, Apex Predator","h":55,"reason":"Mächtig, Entfernung und Token, aber sieben Mana"}
+{"oracle_id":"298a7e1a-b254-442e-bc1d-2a3e5296d849","name":"Garruk, Primal Hunter","h":45,"reason":"Blocker je Zug, aber drei grüne Symbole schwer"}
+{"oracle_id":"32ea6b1c-d48e-4663-ad5c-d7f4a85450af","name":"Garruk, Unleashed","h":55,"reason":"Günstiger Planeswalker, Blocker-Token, eigener Typ"}
+{"oracle_id":"1fb736bf-c9bd-45ab-86ce-7f138f1724b2","name":"Gaseous Anomaly","h":20,"reason":"Farblos, später teurer Kartennachschub"}
+{"oracle_id":"7116da4a-96c1-4183-b123-29c6b70ef543","name":"Geist Trappers","h":5,"reason":"Teure Kreatur, Soulbond ohne Partner"}
+{"oracle_id":"935bcf49-ec8b-4ad6-b12d-77dc7cccf1d4","name":"Geometric Nexus","h":5,"reason":"Langsam, sehr teure Aktivierung"}
+{"oracle_id":"e1105d84-86b5-44ef-9efc-d994ee1c35cc","name":"Geyadrone Dihada","h":65,"reason":"Billiger Planeswalker neuen Typs, verlässlicher Lebensentzug und Diebstahl"}
+{"oracle_id":"c8b49b28-d364-4cf0-a2a5-56f6f7dc1b22","name":"Giant Cockroach","h":0,"reason":"Leerer Körper ohne jede Funktion"}
+{"oracle_id":"7afa530f-ea51-4bee-af3b-59b83ea5cb25","name":"Gideon the Oathless","h":25,"reason":"Bestraft gegnerische Kreaturen und Loyalität, bringt wenig Schutz"}
+{"oracle_id":"71c5718f-580d-4993-8492-81b7a557d10c","name":"Gideon's Resolve","h":5,"reason":"Kreaturenpumpe und namensgebundene Suche, funktionslos"}
+{"oracle_id":"4cbce730-7b70-41bd-b463-bfec46afe3b0","name":"Gideon, Martial Paragon","h":30,"reason":"Planeswalker ohne Kreaturen wenig Wert, nur Typ"}
+{"oracle_id":"a382165d-d715-4836-b1ce-9e5d8dc56fb4","name":"Gilded Sentinel","h":0,"reason":"Teure Kreatur ohne Text"}
+{"oracle_id":"9c298c7b-9c63-4a66-a0fc-977491b623c7","name":"Gisa's Favorite Shovel","h":5,"reason":"Ausrüstung braucht Angreifer, Deck hat keine"}
+{"oracle_id":"5d3563dd-a2c1-463c-a0ed-5ac22388bdbe","name":"Glacial Floodplain","h":35,"reason":"Getapptes Zweifarbenland, immerhin mit holbaren Landtypen."}
+{"oracle_id":"24e48968-bfeb-4965-9e06-8b04397fcb53","name":"Glass Golem","h":0,"reason":"Leerer teurer Körper"}
+{"oracle_id":"c178953c-3888-4edd-9d0c-265bd82b1d24","name":"Glasspool Mimic // Glasspool Shore","h":15,"reason":"Einfarbiges getapptes Land oder wertlose Kopie"}
+{"oracle_id":"645a4dee-a4e0-4850-a781-522aa718827f","name":"Glistening Oil","h":0,"reason":"Infect-Aura ohne Verwendung"}
+{"oracle_id":"ac4277d7-d78a-4d6e-8d6d-11f9e56f8ae7","name":"Glorious Decay","h":30,"reason":"Billige, aber enge Antwort mit Kartenersatz"}
+{"oracle_id":"1ae339fd-8e64-4e3a-8e27-e4993932ba62","name":"Gnarlback Rhino","h":10,"reason":"Kreatur ohne Aufgabe, Zielen-Bonus kaum bedient"}
+{"oracle_id":"10bc98b0-3fdc-46d1-8d3b-6d160e9dd62f","name":"Goblin Balloon Brigade","h":5,"reason":"Winziger Angreifer ohne Aufgabe"}
+{"oracle_id":"50608184-90d3-43d2-a221-deb186c78323","name":"Goblin Piker","h":5,"reason":"Kreatur ohne Text"}
+{"oracle_id":"61586052-7d69-489c-84c4-0359228d131b","name":"Gogo, Master of Mimicry","h":60,"reason":"Kopiert Loyalitäts- und Vermehrenfähigkeiten, kostet zusätzliches Mana"}
+{"oracle_id":"753cb2b2-24ce-484f-a2d0-be6fd2c67ebd","name":"Grafdigger's Cage","h":15,"reason":"Enger Hasser gegen Friedhof und Bibliothek"}
+{"oracle_id":"e4fb97b5-0d4a-4c9a-bd51-42ff723b5854","name":"Grafted Identity","h":5,"reason":"Muss eigene Kreatur opfern, Deck hat keine"}
+{"oracle_id":"1cea9b82-d2e9-4758-8ec8-729fcf4bb7d7","name":"Grand Coliseum","h":55,"reason":"Getappt, jede Farbe, gelegentlich ein Schadenspunkt."}
+{"oracle_id":"0efb0d7e-dea0-4817-a243-15066e9ef333","name":"Grist, the Hunger Tide","h":70,"reason":"Zweifarbiger Planeswalker, Token schützen, Entfernung, eigener Typ"}
+{"oracle_id":"34bcc217-dd91-45a0-90d7-a94d02f1f317","name":"Growth Spiral","h":60,"reason":"Billige Beschleunigung mit Karte, jederzeit spielbar."}
+{"oracle_id":"a1b87d5d-9493-4001-8c7e-553f40de61ea","name":"Guan Yu's 1,000-Li March","h":20,"reason":"Teurer bedingter Wischer, trifft Angreifer erst spät"}
+{"oracle_id":"16d8ee99-8ec8-429f-9ba7-818a74b6f910","name":"Gush","h":15,"reason":"Fünf Mana für zwei Karten, Alternativkosten selten"}
+{"oracle_id":"1e775053-ab50-4cf7-8eef-e19a6eb79e1b","name":"Gutter Skulk","h":0,"reason":"Leerer Körper"}
+{"oracle_id":"32fe7ac4-86f5-44af-9f73-ee8f6a9ce2ba","name":"Hall of the Bandit Lord","h":5,"reason":"Farbloses getapptes Land mit Lebenskosten"}
+{"oracle_id":"dcaaddee-00b1-495c-9161-40c91c900aac","name":"Hallowed Burial","h":65,"reason":"Kräftiger Massenwischer, verschont Planeswalker vollständig"}
+{"oracle_id":"7830f600-c7c7-48f8-8020-3493c5745eed","name":"Hammerhead Tyrant","h":15,"reason":"Teurer Flieger, Rückschicken nur bei Zaubern"}
+{"oracle_id":"feb65f2e-6f71-4f29-bf31-b210c85f3ab3","name":"Hand of Honor","h":5,"reason":"Aggrokörper ohne Planaufgabe"}
+{"oracle_id":"705509e9-a034-4a5a-9c65-66f58748b8a2","name":"Harrow","h":50,"reason":"Spontane Beschleunigung um ein Land, Farbkorrektur"}
+{"oracle_id":"2c6934b6-67c4-457a-ae8f-59914fd8f256","name":"Hazoret the Fervent","h":10,"reason":"Aggrokreatur mit teurem Direktschaden"}
+{"oracle_id":"5bb4961f-0a24-40f8-bfba-8618a9375c93","name":"Headless Horseman","h":5,"reason":"Kreatur ohne Text, keine Aufgabe"}
+{"oracle_id":"fafdba94-51cd-413c-82f3-eb294825c6ca","name":"Heaven's Gate","h":0,"reason":"Farbwechsel ohne Zweck"}
+{"oracle_id":"12aba1d4-477f-4d36-96bb-c3c7bbd51b75","name":"Hellkite Igniter","h":5,"reason":"Teurer Angreifer, Artefaktbonus leer"}
+{"oracle_id":"9ef24a79-fade-4c38-b63c-22983206b4ad","name":"Herald of the Pantheon","h":5,"reason":"Verzauberungsrabatt ohne passendes Paket"}
+{"oracle_id":"158823ed-6015-437a-82b0-8dadb1e9aab2","name":"Hexhaven Battalion","h":35,"reason":"Teure Blocker plus Jace, flexibel durch Landcycling"}
+{"oracle_id":"12d617b1-c95b-4b1c-a586-ccfdf5898b03","name":"Hexhaven Invigorator","h":5,"reason":"Vierfach Grün in fünf Farben kaum bezahlbar"}
+{"oracle_id":"96c2d71e-0fc9-42aa-bc6b-6d0ae3f66f8b","name":"Hexing Squelcher","h":15,"reason":"Kontraschutz für Planeswalker nett, Körper bedeutungslos"}
+{"oracle_id":"8287306b-47d3-4e95-aa39-551f949d687c","name":"Hinterland Hermit // Hinterland Scourge","h":5,"reason":"Kleiner Werwolf ohne Aufgabe"}
+{"oracle_id":"b6578a36-c43c-4474-81bd-5711cc4f626e","name":"Hulking Devil","h":5,"reason":"Kreatur ohne Text"}
+{"oracle_id":"e294d85f-caf2-4939-99d3-7ca5bba2b8d1","name":"Hustle // Bustle","h":0,"reason":"Aggroeffekte ohne Kreaturen"}
+{"oracle_id":"573151f0-00d4-4a8a-8a09-745c5f376532","name":"Hydroelectric Specimen // Hydroelectric Laboratory","h":30,"reason":"Flexibles Land mit situativem Umlenkkörper"}
+{"oracle_id":"4dbf8c43-d7c5-4037-875e-6accd87aaf6f","name":"Identity Echo","h":5,"reason":"Teure Tauschfunktion mit wenig Nutzen"}
+{"oracle_id":"30ec73ad-c7a1-4527-8dc6-44bdd65b9ba6","name":"Imp's Mischief","h":30,"reason":"Billiges Umlenken, aber eng und Lebensverlust nach Manawert."}
+{"oracle_id":"e10e8d56-bba6-412d-970e-c24969f32b5b","name":"Indestructible Aura","h":5,"reason":"Einmaliger Schutztrick für Kreaturen"}
+{"oracle_id":"2cf5ce1f-d5f6-44cd-96e5-87d990d7e770","name":"Infernal Medusa","h":10,"reason":"Defensivkreatur, fünf Mana für schwachen Schutz"}
+{"oracle_id":"bf69dc2a-9aec-4181-bbe9-70875055ec03","name":"Infestation Expert // Infested Werewolf","h":10,"reason":"Teurer Körper mit kleinen Token"}
+{"oracle_id":"5d520476-740a-4005-801e-472b24fa6497","name":"Ink-Eyes, Servant of Oni","h":5,"reason":"Ninja-Angriffsplan passt nicht"}
+{"oracle_id":"b7140f72-91b6-4be4-8d71-c019e64c2351","name":"Insomnia, Crown City","h":25,"reason":"Getappt zweifarbig ohne Zusatz"}
+{"oracle_id":"96cf2810-35b8-437e-b609-f9765604b8cf","name":"Inspiring Roar","h":5,"reason":"Pumpt nur Kreaturen, keine Planeswalker"}
+{"oracle_id":"0d3e843e-eeb4-421e-b55d-ceb21f51a080","name":"Insubordination","h":5,"reason":"Aura mit langsamem Schaden"}
+{"oracle_id":"7f7c204f-be1a-47e4-91c6-ba6f906d9012","name":"Insurrection","h":10,"reason":"Acht Mana Alles-oder-nichts-Angriff"}
+{"oracle_id":"3018c0ef-876a-4254-9513-42f351e1da3e","name":"Intimidation Bolt","h":30,"reason":"Drei Schaden plus einmaliger Angriffsstopp, begrenzt und zweifarbig"}
+{"oracle_id":"58c131f3-c623-4324-b061-9535018676b6","name":"Into the Night","h":10,"reason":"Kartentausch für vier Mana, kein Vorteil"}
+{"oracle_id":"4f4358cb-59df-46d9-be27-69929f5a615c","name":"Ishgard, the Holy See // Faith & Grief","h":10,"reason":"Getappt Weiß, Rückholung nicht bedient"}
+{"oracle_id":"b2c6aa39-2d2a-459c-a555-fb48ba993373","name":"Island","h":35,"reason":"Ungetapptes Standardland, nur eine Farbe"}
+{"oracle_id":"7ca99e2f-faf2-4301-a0ae-7cb880ba965b","name":"Jace, Mirror Mage","h":60,"reason":"Billiger Planeswalker mit eigenem Typ und Kartenvorteil, wenig Wirkung."}
+{"oracle_id":"ac29873e-28c3-4933-b427-61d34ff0afcd","name":"Jace, Unraveler of Secrets","h":65,"reason":"Planeswalker neuen Typs mit Kartenziehen und Rückgabe"}
+{"oracle_id":"03dafab4-841f-41cb-8f2e-8188f5177837","name":"Jace, the Perfected Mind","h":50,"reason":"Günstiger eigener Typ, hohe Loyalität, schwacher Schutz"}
+{"oracle_id":"cddf2e46-79dc-4d6f-bb67-db55d966e8e2","name":"Jeweled Spirit","h":5,"reason":"Teurer Flieger, Länderopfer gegen Plan"}
+{"oracle_id":"ad3f4ec9-9905-421b-98ed-78bb6fc9b450","name":"Jhoira of the Ghitu","h":30,"reason":"Suspendiert Planeswalker billig, aber langsam und dreifarbig"}
+{"oracle_id":"9cda6cb8-c254-413a-babd-0e24e7b89cc4","name":"Jibbirik Omnivore","h":5,"reason":"Kreatur ohne Text"}
+{"oracle_id":"eb226c0d-a71b-4f9c-9fce-47d61dcfa8f8","name":"Judgment of Alexander","h":5,"reason":"Schützt nur dich, Planeswalker ungeschützt"}
+{"oracle_id":"6c728edd-ab67-44ce-b19d-aa98dfce68bb","name":"Katilda, Dawnhart Prime","h":5,"reason":"Menschenpaket fehlt"}
+{"oracle_id":"6ddc1256-a166-464f-8136-bd111cba6327","name":"Keepers of the Faith","h":5,"reason":"Kreatur ohne Text, keine Aufgabe"}
+{"oracle_id":"a492a323-df8a-40fd-bff0-50091baa7700","name":"Kenrith's Transformation","h":45,"reason":"Billige flexible Kreaturenantwort mit Karte, Gegner behält Körper"}
+{"oracle_id":"eaa2ad31-065d-4aa3-a39c-5e491dd59022","name":"Kitchen Imp","h":5,"reason":"Madness ohne Abwurfpaket, schwacher Flieger"}
+{"oracle_id":"1dbadf75-28cd-4525-8f51-9c53049b9b54","name":"Kitsune Ace","h":0,"reason":"Fahrzeugpaket fehlt, leerer Kleinkörper"}
+{"oracle_id":"920cc1a7-ac6b-44c0-ade7-347f05bba0f2","name":"Knight Errant","h":0,"reason":"Leerer Körper"}
+{"oracle_id":"5839bc83-868e-402a-9233-ad3d2871ac6d","name":"Kobold Overlord","h":0,"reason":"Kobold-Stamm ohne Funktion"}
+{"oracle_id":"0237cccc-3161-4d91-8e69-e3d315dcb246","name":"Kopala, Warden of Waves","h":0,"reason":"Meerfolkpaket fehlt"}
+{"oracle_id":"276cece9-f9f2-46e6-ae76-daddaa2fb9ab","name":"Kor Haven","h":45,"reason":"Schützt auch Planeswalker vor Angreifern, farblos"}
+{"oracle_id":"da81b78b-89fd-4fc1-9395-b5b01b96be70","name":"Kyoshi Village","h":30,"reason":"Zweifarbig getappt, spätes Kartenziehen als kleiner Bonus"}
+{"oracle_id":"56035e66-e730-436d-8de2-4ded7fd1b51e","name":"Lashwhip Predator","h":10,"reason":"Großer Blocker mit Reichweite, sonst nichts"}
+{"oracle_id":"340de307-982a-4b26-9dc0-99113dc766cd","name":"Lavaclaw Reaches","h":25,"reason":"Zweifarbig getappt, Kreaturenland nebensächlich"}
+{"oracle_id":"a107fb84-6874-4964-a729-4425dad98330","name":"Lavaleaper","h":20,"reason":"Manaverdopplung hilft auch Gegnern, Tempo für Angreifer"}
+{"oracle_id":"a9367efe-82f2-43e4-9692-205567be6a0c","name":"Leave No Trace","h":20,"reason":"Enge Verzauberungsentfernung, trifft womöglich auch eigene."}
+{"oracle_id":"6b2e6a51-b9e6-4848-b7d7-98f02f2b897f","name":"Leyline of the Guildpact","h":60,"reason":"Perfekte Farben, stark aus Starthand, sonst vier Mana"}
+{"oracle_id":"a85b845c-a196-43db-b740-6ce191345097","name":"Liege of the Tangle","h":10,"reason":"Acht Mana Kreatur, spät und planfremd"}
+{"oracle_id":"5b6f655b-1518-4ab1-8765-3f549819ef3b","name":"Light of Hope","h":20,"reason":"Billige Modalkarte, nur Verzauberungszerstörung gelegentlich nützlich"}
+{"oracle_id":"ca204b66-8d0c-431a-8d34-282f7c2d17da","name":"Lightning Greaves","h":5,"reason":"Schützt nur Kreaturen, die kaum vorkommen"}
+{"oracle_id":"5e958212-6a5b-4288-8d31-f1572619d7dc","name":"Liliana, Dreadhorde General","h":70,"reason":"Starker Planeswalker neuen Typs mit Massenopfer und Blockern"}
+{"oracle_id":"0f71416c-e244-48b4-acbe-2a8ef540db0f","name":"Llanowar Empath","h":5,"reason":"Zieht nur Kreaturen, keine Aufgabe"}
+{"oracle_id":"92acb789-0e42-465c-ac16-40fefec48805","name":"Llanowar Reborn","h":15,"reason":"Getapptes einfarbiges Land mit nutzloser Graft"}
+{"oracle_id":"19a3c505-b180-47cc-bef3-9e807a8a4a3d","name":"Lore Seeker","h":0,"reason":"Draft-Effekt, im Spiel funktionslos"}
+{"oracle_id":"d0a80814-c69c-457c-ba19-4e1ba3fbd485","name":"Loxodon Convert","h":5,"reason":"Kreatur ohne Text"}
+{"oracle_id":"28c7c816-07e7-42fb-923c-bf149ba28b38","name":"Luminous Broodmoth","h":5,"reason":"Kreaturenrückholung ohne Kreaturendeck"}
+{"oracle_id":"b6a965eb-cffb-41c1-925a-7cf3e8e2f248","name":"Lush Oasis","h":25,"reason":"Getappt zweifarbig, ein Schaden belanglos"}
+{"oracle_id":"2f9263d7-916f-4535-95d2-888ab73cf339","name":"Luxior, Giada's Gift","h":30,"reason":"Macht Planeswalker angreifbar für Kreaturenentfernung, nur Sonderfälle"}
+{"oracle_id":"3f3439e1-75ce-482d-881f-836492dca6e9","name":"Lys Alana Huntmaster","h":0,"reason":"Elfenpaket fehlt, Kreatur ohne Aufgabe"}
+{"oracle_id":"da38bfdf-b4c8-4ffe-ad53-b42c317cae5f","name":"Magmasaur","h":25,"reason":"Wischt Bodenkreaturen verzögert, trifft keine Planeswalker"}
+{"oracle_id":"15039c85-31e2-4a2b-82f8-2f8270ff9a00","name":"Majestic Genesis","h":30,"reason":"Acht Mana, Commander-Wert nur drei Karten"}
+{"oracle_id":"591edddc-3736-44cf-9719-117c24ff3980","name":"Make an Example","h":55,"reason":"Einseitige Massenopferung gegen alle Gegner, verschont Planeswalker"}
+{"oracle_id":"74d3277a-38e5-4732-afed-084a56148f20","name":"Mana Drain","h":70,"reason":"Starker Konter mit Manabonus, doppelt Blau erschwert"}
+{"oracle_id":"f82c628c-c01a-4a1c-af9a-e296ba50f12f","name":"Marshaling the Troops","h":0,"reason":"Nur Lebenspunkte, braucht viele Kreaturen"}
+{"oracle_id":"6e638587-30b3-4c4b-b463-fb415ea048f7","name":"Mayor of Avabruck // Howlpack Alpha","h":5,"reason":"Menschen- und Werwolfstamm ohne Funktion"}
+{"oracle_id":"1fdcdb1c-a140-40ee-b711-5ea539eb1084","name":"Melkotian Adjudicator","h":5,"reason":"Kleiner Flieger, Dilemma-Auslöser kaum relevant"}
+{"oracle_id":"f98db69c-b330-4560-ac53-10857674466b","name":"Memorial to War","h":10,"reason":"Einfarbig getappt, teure Landzerstörung"}
+{"oracle_id":"2e1b5ae6-a29d-4f37-a380-eebee6cdcbd2","name":"Merciless Repurposing","h":25,"reason":"Sechs Mana für einfache Kreaturenentfernung"}
+{"oracle_id":"82f3faa8-39fa-450b-843f-d60a4c36d8f7","name":"Mikaeus, the Lunarch","h":5,"reason":"Kreaturenbonus ohne Heer"}
+{"oracle_id":"ee524e82-35c4-4cae-b65e-3e147eac2927","name":"Mila, Crafty Companion // Lukka, Wayward Bonder","h":55,"reason":"Schützt Planeswalker durch Loyalität, Rückseite wenig nützlich"}
+{"oracle_id":"cf5103c1-2590-4aed-b3ae-8a570f797738","name":"Mind Funeral","h":5,"reason":"Mill ohne Nutzen für den Plan"}
+{"oracle_id":"63fd2a57-7a47-4e07-947c-f4e9da7ee538","name":"Mind's Eye","h":35,"reason":"Fünf Mana und weiteres Mana für Karten"}
+{"oracle_id":"c39e5fb0-6de3-4105-ad3c-0ecb8951a1d5","name":"Misdirection","h":20,"reason":"Enge Umlenkung, selten entscheidend, Kartennachteil"}
+{"oracle_id":"de58fa4b-eeeb-4dc8-aab9-6521b15678cc","name":"Mm'menon, the Right Hand","h":10,"reason":"Artefaktpaket, das das Deck nicht bedient"}
+{"oracle_id":"1745fd57-467c-45f9-a46e-b9a2af87ec87","name":"Mogg Hollows","h":10,"reason":"Farblos oder verzögert Rot-Grün"}
+{"oracle_id":"6d4e7943-1fdf-4085-8af0-658badbd0cb8","name":"Monster Manual // Zoological Study","h":5,"reason":"Kreaturen kaum vorhanden, Manual leistet fast nichts"}
+{"oracle_id":"19f233b2-8be6-4172-abf9-b132fc3393d9","name":"Morphling","h":5,"reason":"Manaintensive Kreatur ohne Aufgabe"}
+{"oracle_id":"17770eeb-ecbf-4510-af2d-acececfbe146","name":"Multiversal Passage","h":35,"reason":"Ein Ländertyp nach Wahl, kostet Leben"}
+{"oracle_id":"ebcd864a-b7dd-4330-89e1-80576a9437ec","name":"Mycosynth Golem","h":0,"reason":"Elf Mana Artefaktpaket, unspielbar"}
+{"oracle_id":"e9f5feb2-2c1a-46ce-885a-4f378d7d10af","name":"Mystic Gate","h":50,"reason":"Filterland für Weiß und Blau, braucht Eingangsmana"}
+{"oracle_id":"850fe8ad-f6b8-4d01-a94b-2b69adc3d8f0","name":"Mystic Melting","h":25,"reason":"Teure enge Entfernung mit verzögerter Karte"}
+{"oracle_id":"0b72fdeb-80b2-4691-93b9-8df5307b4641","name":"Mythos of Vadrok","h":35,"reason":"Flexibler Schaden auch gegen Planeswalker, vier Mana"}
+{"oracle_id":"c6de0ee9-785d-4cd8-8a7f-5bb715763131","name":"Nantuko Monastery","h":10,"reason":"Farblos, Schwelle kaum erreichbar"}
+{"oracle_id":"d92725de-ead0-4a6c-83db-55ec3acc7184","name":"Narset, Enlightened Exile","h":20,"reason":"Dreifarbige Angreiferin, Prowess und Friedhofskopie helfen dem Plan kaum"}
+{"oracle_id":"8c1fe337-375a-4add-93b6-0ac39ed72b4f","name":"Natural Order","h":10,"reason":"Opfert grüne Kreatur, Deck hat kaum Ziele"}
+{"oracle_id":"78826359-fe63-44ad-adc4-a17ffcd710e4","name":"Nature's Lore","h":80,"reason":"Zwei Mana Beschleunigung, holt ungetappt mehrfarbige Waldländer"}
+{"oracle_id":"703215df-dee2-4b82-9f32-256e1410543c","name":"Naya Sojourners","h":10,"reason":"Teure Kreatur, Zyklus als Notlösung"}
+{"oracle_id":"1ea3ba2d-e88f-4879-92f2-681637094b45","name":"Nazgûl Battle-Mace","h":5,"reason":"Teure Ausrüstung für Aggro, Deck hat kaum Träger."}
+{"oracle_id":"e7bb8160-0a4b-4e46-b196-7a19fb388d8e","name":"Needle Spires","h":30,"reason":"Getappt zweifarbig mit unwichtiger Kreaturenfunktion"}
+{"oracle_id":"ed8e9a2e-5fb8-4f39-b954-dbcbc96d909f","name":"Neheb, Dreadhorde Champion","h":10,"reason":"Aggrokreatur, rote Manaschübe ohne Verwendung"}
+{"oracle_id":"e71e7a68-d96e-4ebb-8d4f-9c45ff8b8b66","name":"Neverwinter Hydra","h":10,"reason":"Skalierende Kreatur, keine Planaufgabe"}
+{"oracle_id":"468f9b8e-4423-4131-8611-d34b0aa3d96f","name":"Nissa, Worldwaker","h":65,"reason":"Ramp und Blocker, zusätzlicher Typ, mäßiger Kartenwert"}
+{"oracle_id":"d9f1dc61-831e-4244-a2da-aa9da6fd5b50","name":"Niv-Mizzet, Visionary","h":10,"reason":"Teure Kreatur, kaum Nichtkampfschaden"}
+{"oracle_id":"9c482f1d-08b4-4882-918c-448a556d3fbe","name":"Nivix, Aerie of the Firemind","h":25,"reason":"Farblos, teure Zusatzfähigkeit für wenige Spontanzauber"}
+{"oracle_id":"ead1ee6a-e0da-46d5-89e8-31e8c0270bc2","name":"No More Lies","h":45,"reason":"Billiger flexibler Gegenzauber mit Zahlausweg"}
+{"oracle_id":"92c43ee1-0f7d-4993-8d3a-689cc87d7480","name":"Norn's Decree","h":30,"reason":"Bremst Angriffe kaum, Planeswalker nicht geschützt"}
+{"oracle_id":"3fcd1432-66d0-40e1-85ef-b57a6fa94b7c","name":"North Pole Gates","h":30,"reason":"Getappt zweifarbig, später Kartenersatz"}
+{"oracle_id":"e05f1a43-16ce-4e88-b0ad-2202efb25516","name":"Northampton Farm","h":10,"reason":"Farbloses Land mit nutzlosem Kreaturenschutz"}
+{"oracle_id":"ec7699e3-ce56-46e4-9e4d-5ed2bd5fca83","name":"Null Elemental Blast","h":25,"reason":"Farbloses Mana nötig und nur gegen Mehrfarbiges."}
+{"oracle_id":"1b01dcff-0639-4ed0-bd9e-f28429cb803d","name":"Nurgle's Rot","h":5,"reason":"Aura für Opferwert ohne Bedeutung im Plan"}
+{"oracle_id":"84dc18f0-8225-4b40-a165-b10321e41769","name":"Nykthos, Shrine to Nyx","h":15,"reason":"Devotion in fünf Farben gering, meist nur farblos"}
+{"oracle_id":"cfb8cdde-11f6-441a-942b-32d8c191fc90","name":"Nyx Lotus","h":15,"reason":"Getappt, Devotion im Fünffarbendeck gering"}
+{"oracle_id":"a9b345ea-3e34-48cf-8ab8-887c2b67df9c","name":"Nyxborn Courser","h":10,"reason":"Vanillablocker ohne weitere Aufgabe."}
+{"oracle_id":"65481ae1-54b2-44d2-91e1-20cd486386da","name":"Ob Nixilis Reignited","h":65,"reason":"Kartenziehen plus Entfernung, verlässlicher eigener Typ"}
+{"oracle_id":"220e3298-1663-4731-b50f-247076e1328b","name":"Oracle's Vault","h":15,"reason":"Teurer, langsamer Kartenvorteil über ein Artefakt"}
+{"oracle_id":"57b37df5-fee4-4720-931f-f0cb0a8b338c","name":"Orzhov Guildgate","h":25,"reason":"Getappt zweifarbig ohne Zusatz"}
+{"oracle_id":"975ec9a3-6f20-4177-8211-82526e092538","name":"Overgrown Tomb","h":75,"reason":"Schockland mit zwei Ländertypen, gut holbar"}
+{"oracle_id":"9ba89c25-5302-414f-a2ec-436b8981999d","name":"Overwhelming Instinct","h":0,"reason":"Braucht drei Angreifer"}
+{"oracle_id":"435df16b-3dd4-446e-a643-f9478aaa47c0","name":"Pain Distributor","h":10,"reason":"Körper, der auch Gegnern Schätze schenkt"}
+{"oracle_id":"f340018d-8b68-45d5-a72e-a922be68365d","name":"Paladin of the Bloodstained","h":10,"reason":"Zwei kleine Körper für vier Mana, planarm"}
+{"oracle_id":"e119869d-1f66-402b-8251-d351965cf0d3","name":"Paradise Druid","h":65,"reason":"Früher Fünffarben-Manabringer mit Schutz, gute Beschleunigung."}
+{"oracle_id":"52714c3c-6821-44dd-88ba-813554df9914","name":"Path of Discovery","h":5,"reason":"Kreaturen fehlen, Explore feuert selten"}
+{"oracle_id":"4b8856f8-3cd1-450c-a71b-eb0026e8e179","name":"Pattern of Rebirth","h":0,"reason":"Aura ohne Kreaturenpaket"}
+{"oracle_id":"4b8736e2-fc41-4a25-bb6c-7351afc40981","name":"Pensive Professor","h":15,"reason":"Kartenziehen nur bei teuren Zaubern, fragiler Körper"}
+{"oracle_id":"958628af-243c-4eb0-8620-5d483b6da768","name":"Phyresis","h":5,"reason":"Aura-Aggro ohne jede Funktion für den Plan."}
+{"oracle_id":"28b1ed69-784c-4642-86c7-104792d5afc2","name":"Phyrexian Devourer","h":0,"reason":"Kombokreatur ohne Zweck im Deck"}
+{"oracle_id":"cda786aa-1259-45e8-a834-21c7ad0259a6","name":"Picard, Steadfast Captain","h":5,"reason":"Teure Kreatur, Marken brauchen andere Kreaturen"}
+{"oracle_id":"09ea5508-78fd-4bbc-8395-38ec13202d9a","name":"Pirated Copy","h":10,"reason":"Teurer Klon, meist fremde Kreaturen"}
+{"oracle_id":"044d2788-6daa-4849-a813-1f577eef9295","name":"Pit of Offerings","h":20,"reason":"Getapptes Land, Farben abhängig von Friedhöfen"}
+{"oracle_id":"853c6cc0-ed2b-4d65-add1-2449ade8cf68","name":"Planar Bridge","h":20,"reason":"Vierzehn Mana bis zum ersten Effekt"}
+{"oracle_id":"ef86989d-ce80-4e55-aece-7d11710eeffa","name":"Polluted Delta","h":80,"reason":"Ungetapptes Fetchland für fast alle Farben"}
+{"oracle_id":"6021f2e3-f915-428c-8289-2aa675b5bc78","name":"Polygoyf","h":5,"reason":"Friedhofsabhängiger Angreifer ohne Aufgabe"}
+{"oracle_id":"ac641490-ca14-48d7-8cc4-b69ce984befa","name":"Preordain","h":40,"reason":"Billige Kartenauswahl, glättet Farben, aber kein echter Vorteil"}
+{"oracle_id":"a11c6601-7e91-4def-bfea-bb34023ef3c6","name":"Primeval Spawn","h":10,"reason":"Zehn Mana Kreatur, spielt am Plan vorbei"}
+{"oracle_id":"d90882ae-6572-4214-8d9c-0bdfb75f9be2","name":"Prismatic Omen","h":75,"reason":"Zwei Mana: alle Farben mit jedem Land"}
+{"oracle_id":"a40de3b1-b24b-4da4-b550-9ac9838aecba","name":"Prosperous Partnership","h":35,"reason":"Zwei Blocker für Planeswalker, Schätze kaum erreichbar"}
+{"oracle_id":"012c665c-24b1-49d6-b575-2b4ee1c3a833","name":"Puresight Merrow","h":5,"reason":"Umständliche Kreatur ohne Aufgabe"}
+{"oracle_id":"4fdbbec2-e921-4b63-958d-f9ba1e417197","name":"Purphoros, God of the Forge","h":5,"reason":"Braucht Kreaturen und rote Hingabe"}
+{"oracle_id":"fa70903d-3c8b-49f7-8817-f708b5ba250f","name":"Pyrophobia","h":15,"reason":"Drei Schaden an Kreaturen, teurer als bessere Antworten"}
+{"oracle_id":"457cf958-8129-4bf6-b4d5-211eb8c58763","name":"Q Continuum","h":15,"reason":"Nur grünes Mana, Zusatz belanglos"}
+{"oracle_id":"2cbccc46-bdef-4dfb-90a4-0278c5c8488a","name":"Quandrix, the Proof","h":30,"reason":"Starker Körper, Kaskade für wenige Spontanzauber, teuer"}
+{"oracle_id":"434807c5-5948-4181-a46c-2c834d0a2f0b","name":"Quest for Ula's Temple","h":0,"reason":"Seeungeheuerpaket fehlt"}
+{"oracle_id":"e8025c63-80b4-4cce-bf2d-df294450070d","name":"Quinjet Technician","h":5,"reason":"Mana nur Rot, kein Nutzen für den Plan"}
+{"oracle_id":"0f2504b0-bd5a-4b61-b8bb-c8b20aa1e26e","name":"Rabid Rats","h":0,"reason":"Winzling mit nutzloser Fähigkeit"}
+{"oracle_id":"3c970f43-17da-4187-a084-efd53b579067","name":"Ral, Crackling Wit","h":65,"reason":"Token schützen, Loyalität wächst, Kartenfilter, eigener Typ"}
+{"oracle_id":"68919931-b995-4aa0-9d2a-e80eae2f335f","name":"Ravaged Highlands","h":20,"reason":"Getappt, Farbfilter nur durch Opfern"}
+{"oracle_id":"45bee121-0beb-4901-9473-20e4704ba6dc","name":"Reckless Charge","h":0,"reason":"Aggrotrick ohne Kartenwert"}
+{"oracle_id":"bb329a5c-b9f9-4973-a53f-090024146325","name":"Red Elemental Blast","h":30,"reason":"Sehr billig, nur gegen Blau nutzbar"}
+{"oracle_id":"1b78aa71-b554-45dc-a737-52cd74c3e7f1","name":"Redcap Melee","h":40,"reason":"Ein Mana für vier Schaden, Landopfer schmerzt bei Nichtrot."}
+{"oracle_id":"db8e3c05-12d6-41f6-8cc7-e64c863fca58","name":"Regicide","h":0,"reason":"Ohne Draft keine gewählten Farben, Karte zerstört nichts."}
+{"oracle_id":"d1620449-930a-4895-a143-fd2a0a3c8b17","name":"Rejuvenating Springs","h":70,"reason":"Bei sechs Spielern ungetappt, nur zweifarbig"}
+{"oracle_id":"162dcfa0-36e4-41cd-8322-08e810ff04d4","name":"Reluctant Dounguard","h":5,"reason":"Kreatur ohne Aufgabe, bleibt klein"}
+{"oracle_id":"24aebda0-315f-4d2f-8bd9-00bbaf5bd76a","name":"Remote Isle","h":15,"reason":"Einfarbiges getapptes Land, Cycling als kleiner Trost"}
+{"oracle_id":"f6069a4f-744e-43e8-9f8b-7c13b8b0187f","name":"Repercussion","h":0,"reason":"Kreaturenschaden-Strafe ohne Planbezug"}
+{"oracle_id":"1ff00f5b-4bf9-4724-8bb5-6b9a9eb0ec7f","name":"Replicating Ring","h":40,"reason":"Langsamer Dreimana-Stein für jede Farbe, Bonus kommt sehr spät."}
+{"oracle_id":"d70ad04a-b940-4bb1-bcdc-408166e91723","name":"Rescue Leopard","h":10,"reason":"Kreatur ohne Aufgabe, Filter nur beim Tappen"}
+{"oracle_id":"0ca4e80e-c19c-4b74-b531-c5a4dc5a8ba9","name":"Restless Spire","h":30,"reason":"Getappt zweifarbig, Kreaturenfunktion nebensächlich"}
+{"oracle_id":"42565432-3a17-4274-87fc-016ab900e313","name":"Rewrite Regrets","h":25,"reason":"Friedhofsziel nötig, Jace-Token als Trostpreis"}
+{"oracle_id":"5c05c350-1b11-4dda-9de6-01c7e0f07ffc","name":"Rhox War Monk","h":25,"reason":"Ordentlicher Blocker für Planeswalker, sonst ohne Aufgabe."}
+{"oracle_id":"f7252190-ad24-4ba3-a644-2790dd1d680d","name":"Rhys the Redeemed","h":10,"reason":"Token-Verdopplung ohne Tokenplan"}
+{"oracle_id":"ef5ad351-6167-4e3a-a9cd-3ae22ec8d638","name":"River Kaijin","h":0,"reason":"Leerer Körper"}
+{"oracle_id":"416f49e2-feb1-43e7-befc-b0e02181b202","name":"Robe of Stars","h":0,"reason":"Ausrüstung für Kreaturen, ohne Nutzen"}
+{"oracle_id":"13958d6f-25f9-4a6c-a16c-e7a20e1b9117","name":"Rockslide Ambush","h":15,"reason":"Wenige Berge, schwacher Kreaturenschaden"}
+{"oracle_id":"c6e87760-4cd0-4281-82d4-7a377ea960ad","name":"Roiling Canopy","h":5,"reason":"Getappt, nur Grün, Zusatz unerreichbar"}
+{"oracle_id":"27d5b2eb-94fe-45fb-806c-354044de7ba5","name":"Room of Refuge","h":20,"reason":"Getappt, nur eine feste Farbe"}
+{"oracle_id":"348c67ef-9ccc-4651-9038-efdf1ad1b36a","name":"Rootha, Mastering the Moment","h":10,"reason":"Spontanzauber-Paket fehlt in diesem Deck."}
+{"oracle_id":"69c54156-255b-40d9-9c63-4cb9099aa859","name":"Rot-Tide Gargantua","h":10,"reason":"Opferedikt braucht eigene Kreaturen, die fehlen"}
+{"oracle_id":"515c522f-51d5-4f6d-b9b1-ea3c7f6a378e","name":"Rousing Refrain","h":10,"reason":"Unzuverlässiger roter Manaschub mit Verzögerung"}
+{"oracle_id":"0c367958-729e-416d-988b-098e90e7a1fd","name":"Ruby Medallion","h":5,"reason":"Rabatt nur für rote Zauber"}
+{"oracle_id":"95dc1f55-9dad-4a35-ac5e-abc53d442ffb","name":"Runadi, Behemoth Caller","h":20,"reason":"Manakreatur nur für Grün, Kreaturenbonus weitgehend leer."}
+{"oracle_id":"6ed13a89-4284-4c01-8099-75e2d68c8c63","name":"Ruric Thar, the Unbowed","h":0,"reason":"Schadet dir bei jedem Planeswalker-Zauber"}
+{"oracle_id":"cde68428-0033-4ede-92f1-ab91de0a41fb","name":"Rustic Clachan","h":10,"reason":"Kithkin-Land, praktisch getappt und einfarbig"}
+{"oracle_id":"9e1fe5ec-1669-4587-8e42-b189fd6d39e0","name":"Sadistic Skymarcher","h":5,"reason":"Vampirkreatur ohne Aufgabe im Plan"}
+{"oracle_id":"0f68ae67-1671-4281-8b6b-3e52fdd4915f","name":"Salvation Swan","h":5,"reason":"Vogel-Flackern ohne Kreaturenbasis"}
+{"oracle_id":"a8c44bd9-6470-47d7-934f-77c76a44a984","name":"Sanar, Unfinished Genius // Wild Idea","h":10,"reason":"Sucht Spontanzauber, die kaum vorhanden sind"}
+{"oracle_id":"7e0cdba8-45e0-4fe5-b440-2d8fcf4d6b2b","name":"Sanctum Prelate","h":15,"reason":"Sperrt Manawerte, auch eigene, kleiner Körper"}
+{"oracle_id":"bd1e93da-7524-4bdd-9738-accd76bda7f7","name":"Sarcomancy","h":10,"reason":"Einzelner Token mit Nachteil bei Verlust"}
+{"oracle_id":"d902074a-2a2b-42b7-a1e5-750862c64fbe","name":"Sarkhan Vol","h":30,"reason":"Vier Mana Typ, Fähigkeiten brauchen Kreaturen"}
+{"oracle_id":"9f8f29ba-7e64-455d-be05-ec7973f2bd0a","name":"Sauron, the Dark Lord","h":35,"reason":"Starke Bedrohung mit Armee-Blockern, teuer, schwere Farben"}
+{"oracle_id":"a3292406-3f49-42d6-a547-e43dd5797f84","name":"Savage Lands","h":60,"reason":"Getappt, aber drei Deckfarben"}
+{"oracle_id":"f45716dc-c613-4b14-865d-419395fb02f6","name":"Scarecrone","h":0,"reason":"Vogelscheuchenpaket fehlt"}
+{"oracle_id":"ce08aff3-efe6-4186-9557-274e00a7ca38","name":"Sceptre of Eternal Glory","h":30,"reason":"Vier Mana für ein beliebiges Mana"}
+{"oracle_id":"3c7ea603-c985-4107-806b-a467b5fcca36","name":"Scholar of New Horizons","h":20,"reason":"Holt Plains mit Markenkosten, gefährdet Loyalität"}
+{"oracle_id":"fcb7c93c-46ab-49b5-a6e0-35d73f3be8f0","name":"Screaming Nemesis","h":20,"reason":"Abschreckender Blocker, sonst ohne Planaufgabe"}
+{"oracle_id":"eef64810-4187-40c1-8e59-1cb8773ebea3","name":"Seafloor Debris","h":20,"reason":"Getapptes Blauland mit einmaligem Farbfix"}
+{"oracle_id":"c8abde48-a07a-42a0-a43b-c357e6d9cad4","name":"Secret Arcade // Dusty Parlor","h":5,"reason":"Verzauberungspaket fehlt"}
+{"oracle_id":"2d8635bd-ed96-4bb1-8718-6962a0eee3d5","name":"Seething Landscape","h":35,"reason":"Holt nur drei Basistypen getappt, Cycling selten"}
+{"oracle_id":"75b235d3-595a-4859-be45-9559d8445db5","name":"Selesnya Guildgate","h":25,"reason":"Getappt zweifarbig ohne Zusatz"}
+{"oracle_id":"b628a39b-c923-473d-900a-1617f47ecb76","name":"Selvala, Explorer Returned","h":40,"reason":"Mana und Karten, hilft auch Gegnern, Kreatur"}
+{"oracle_id":"6cef0548-6010-4781-8e83-431d014dd1da","name":"Serene Offering","h":15,"reason":"Enge Verzauberungsentfernung"}
+{"oracle_id":"2482f98a-eadf-450d-9e73-fc441b572862","name":"Sewers of Estark","h":0,"reason":"Enger Kampftrick ohne Kartenwert"}
+{"oracle_id":"7a1e4880-9abb-4018-84bd-91b5ec702c51","name":"Shacklegeist","h":10,"reason":"Geister-Stamm unbedient, nur schwacher Flieger."}
+{"oracle_id":"46ddc2e1-386f-4aaf-b37b-37b1708e0d9c","name":"Shadow Sliver","h":0,"reason":"Sliverpaket fehlt"}
+{"oracle_id":"c736935a-e006-4a67-b942-e8ccf1cd9abb","name":"Sharae of Numbing Depths","h":25,"reason":"Einmal Tappen mit Betäubung, Ziehen selten"}
+{"oracle_id":"5b932be0-4dac-41b9-9c59-f79e4cecc31a","name":"Sheltering Landscape","h":40,"reason":"Holt Standardland, aber anfangs farblos"}
+{"oracle_id":"9218b56d-aaec-482f-99e9-d95d227bfe25","name":"Sheoldred, Whispering One","h":30,"reason":"Starke Opferwirkung, aber sieben Mana und doppelt Schwarz"}
+{"oracle_id":"34f34409-326d-4994-a0ea-1a69aa278f03","name":"Sheoldred, the Apocalypse","h":45,"reason":"Starker Abschrecker und Lebensentzug, Deck zieht Karten"}
+{"oracle_id":"52244c23-7680-4bed-8ef8-8d10e289d3f7","name":"Shimmercreep","h":20,"reason":"Lebensentzug je Farbe, sonst schwacher Körper"}
+{"oracle_id":"5f42b67f-87fd-4f98-a0e8-0c8313f4bbc8","name":"Shipwreck Marsh","h":60,"reason":"Meist ungetappt, aber nur zwei Farben"}
+{"oracle_id":"bc01d36b-dea3-47d4-afdf-0dbbba7ca7b2","name":"Shivan Raptor","h":5,"reason":"Aggrokreatur mit Echo"}
+{"oracle_id":"4288ba56-ddd0-4bd9-ba61-daf03e9f2d7f","name":"Shore Lurker","h":5,"reason":"Mittelmäßiger Flieger ohne Aufgabe"}
+{"oracle_id":"6c8f4d50-c8a6-4ee7-bef2-d91fb595c384","name":"Shorecomber Crab","h":10,"reason":"Nur ein billiger Blocker ohne weiteren Nutzen"}
+{"oracle_id":"e2962883-6daf-4a84-af73-917afc73092c","name":"Shorikai, Genesis Engine","h":35,"reason":"Kartenfilter und Token, zweifarbig, Fahrzeug kaum aktiv"}
+{"oracle_id":"4d7ff9d5-dc06-4a70-a9c8-d6f88f02fd67","name":"Shu Foot Soldiers","h":5,"reason":"Kreatur ohne Text"}
+{"oracle_id":"1cdf30de-d88c-421a-80df-4917bbd2f09e","name":"Silent Arbiter","h":55,"reason":"Bremst Angriffe auf Planeswalker stark, farblos vier Mana"}
+{"oracle_id":"dc858fc1-d97a-4cc5-af31-2c33d9639e1b","name":"Silhana Wayfinder","h":5,"reason":"Schwache Suchkreatur ohne Planaufgabe"}
+{"oracle_id":"72350461-8231-4737-a57f-f20fb5d179a3","name":"Skarrg Goliath","h":5,"reason":"Riesiger teurer Körper oder Kampftrick"}
+{"oracle_id":"78d5ce34-f160-4925-a4ce-25a3546d97c7","name":"Skirk Shaman","h":5,"reason":"Kreatur mit Ausweichfähigkeit ohne Aufgabe"}
+{"oracle_id":"c40e8d52-d4cc-4502-8b51-a5612dbe1ada","name":"Skorpekh Lord","h":5,"reason":"Artefaktkreaturen-Stamm ohne Bedienung"}
+{"oracle_id":"aadcff6f-9207-4d90-a12d-4913c96867e2","name":"Skyhunter Patrol","h":10,"reason":"Guter Blocker, aber keine Aufgabe darüber hinaus"}
+{"oracle_id":"376c9d3f-21d3-4251-bb6a-026fa9e1b0e1","name":"Skyshroud Claim","h":55,"reason":"Zwei Forest-Länder ungetappt, gut mit Mehrfarbenwäldern"}
+{"oracle_id":"2de7367b-a5a4-43f4-8f8f-b931ea28150d","name":"Slayers' Stronghold","h":10,"reason":"Farblos, Nutzen nur für Angreifer"}
+{"oracle_id":"5a8bd4a4-8b10-4eef-8341-28be2afa2c00","name":"Sleep Paralysis","h":15,"reason":"Teure Aura, nur schwache Ruhigstellung einer Kreatur."}
+{"oracle_id":"99dba614-40d3-41c1-a3b2-edc8777b010f","name":"Sleight of Mind","h":0,"reason":"Farbwort-Änderung praktisch funktionslos"}
+{"oracle_id":"cfa3288d-e521-4a13-bcb3-7950a94e1746","name":"Smoldering Spires","h":10,"reason":"Getappt, nur Rot, winziger Effekt"}
+{"oracle_id":"11b12954-dd1b-4c50-8433-15d8c1a15e29","name":"Somberwald Alpha","h":5,"reason":"Kreaturenangriffs-Unterstützung ohne Aufgabe im Plan"}
+{"oracle_id":"7c13d0ad-1235-41f7-8f9a-f39d7c544b74","name":"Spectrum Sentinel","h":5,"reason":"Kleiner Artefaktkörper mit Nischenschutz"}
+{"oracle_id":"24ddcf3c-a4f3-4373-9483-5ce6e50d6150","name":"Spitting Spider","h":5,"reason":"Teure Kreatur, Länderopfer gegen Plan"}
+{"oracle_id":"095f8dac-15b8-4c28-ae33-6dc71152bcc7","name":"Squee's Embrace","h":0,"reason":"Kreaturenaura ohne Zweck"}
+{"oracle_id":"6a4ee425-b3b8-487d-866c-9e2d73682466","name":"Stardew Valley","h":15,"reason":"Farblos, Nutzen braucht Kreaturen oder Geschenke"}
+{"oracle_id":"5c94b616-8edf-465c-b316-4599df95c52a","name":"Stegron the Dinosaur Man","h":5,"reason":"Aggrokreatur mit Stammesbezug, ohne Aufgabe im Plan."}
+{"oracle_id":"301a59c1-e372-4c31-a2a8-88c5ba7d822a","name":"Stone Calendar","h":10,"reason":"Fünf Mana für kleinen Rabatt"}
+{"oracle_id":"c55909d3-1f67-4a4a-9d53-8513d6cf96d8","name":"Stromkirk Noble","h":5,"reason":"Aggrokreatur ohne Aufgabe"}
+{"oracle_id":"eb7b1284-0b2c-4b6a-a389-b2b932838083","name":"Stump Stomp // Burnwillow Clearing","h":40,"reason":"Flexibles Land, Entfernung braucht eigene Kreatur"}
+{"oracle_id":"b6b22bac-853a-45a8-a74d-9904ec2b34fd","name":"Summon: G.F. Cerberus","h":10,"reason":"Kopiert Spontanzauber, die kaum vorhanden sind"}
+{"oracle_id":"1729c6f2-2452-4fbc-a1bc-3e625f2ad8e1","name":"Sun-Blessed Healer","h":10,"reason":"Schwacher Körper, Friedhofsrückholung kaum bedient"}
+{"oracle_id":"10d482fd-e034-4187-b148-51fe15885360","name":"Sunbird's Invocation","h":20,"reason":"Sechs Mana, Zufallszauber ohne sofortigen Effekt"}
+{"oracle_id":"c49db060-2d4b-4dc8-8e54-7606e079c9fe","name":"Sunspear Shikari","h":5,"reason":"Ohne Ausrüstung leerer Körper"}
+{"oracle_id":"944a91ab-c217-4c1d-b920-2e5503c34546","name":"Sunstar Expansionist","h":20,"reason":"Kleiner Körper, gelegentlich ein Land, wenig Planwert"}
+{"oracle_id":"a8d31e2f-7b2e-4135-8074-9e6ef778bd80","name":"Suntail Hawk","h":5,"reason":"Fliegender Winzling ohne Aufgabe"}
+{"oracle_id":"5bbc9d7d-91bd-4a58-8d19-f7be650720b7","name":"Sureshot Sower","h":15,"reason":"Schwacher Körper, sehr enge und teure Fliegerentfernung."}
+{"oracle_id":"c8b143ad-43ec-4e0d-a440-e348daa31391","name":"Swiftfoot Boots","h":55,"reason":"Schützt Tam und gibt Eile für die Aktivierung, hilft Planeswalkern nicht."}
+{"oracle_id":"ba310102-8272-4d64-a00b-9e7346cb5f46","name":"Sylvan Messenger","h":5,"reason":"Elfenkarten fehlen, fast nur schwacher Körper"}
+{"oracle_id":"abc37d6c-6300-47b5-a679-9db5b83eb54f","name":"Syphon Mind","h":40,"reason":"Vier Mana, bei sechs Spielern viele Karten"}
+{"oracle_id":"b2bae7fc-0668-4b34-9cd6-0d80aea52275","name":"Tainted Peak","h":30,"reason":"Zweifarbig nur mit Sumpf, sonst farblos"}
+{"oracle_id":"fa6d05a1-3df4-4751-b1a0-8d9693faec73","name":"Tainted Wood","h":30,"reason":"Zweifarbig nur mit Sumpf, sonst farblos"}
+{"oracle_id":"00e35322-1a9a-41e3-9ce1-359c8eaa3bc7","name":"Talisman of Progress","h":65,"reason":"Billiger Manastein für Weiß und Blau"}
+{"oracle_id":"8c45bf9d-a017-43bf-9e32-67810a8a217b","name":"Talon Gates of Madara","h":45,"reason":"Jede Farbe gegen Aufpreis, etwas Schutz durch Phasing"}
+{"oracle_id":"096a878e-cff0-430a-90b5-031ecb9bfe1b","name":"Tam, Mindful First-Year","h":5,"reason":"Schützt Kreaturen, die das Deck kaum hat"}
+{"oracle_id":"66ae2562-68e9-4c77-ba0a-57f8ff37f656","name":"Tarnished Citadel","h":65,"reason":"Jede Farbe ungetappt, aber drei Schaden sind spürbar teuer."}
+{"oracle_id":"4716ab91-30e6-4c63-8389-a9db8f9414d8","name":"Tekuthal, Inquiry Dominus","h":80,"reason":"Verdoppelt Vermehren, fliegender Blocker schützt Planeswalker"}
+{"oracle_id":"c786a0aa-d86f-42c3-a7ea-5cb6ab72b5ec","name":"Teleportation Circle","h":10,"reason":"Flackert keine Planeswalker, kaum Ziele im Deck"}
+{"oracle_id":"f413a83d-a40d-434c-b20a-4c707c0527fa","name":"Temple Garden","h":80,"reason":"Zweifarbiges Waldland, ungetappt für Leben, gut suchbar"}
+{"oracle_id":"e6e6fce8-0f6a-4b84-865e-d4e4a4182f9f","name":"Temple of Silence","h":30,"reason":"Zweifarbig getappt mit kleinem Scry"}
+{"oracle_id":"b07bf08b-d9ec-429f-be6d-a7afa27c60c4","name":"Tenacious Tomeseeker","h":10,"reason":"Körper mit seltener Zauberrückholung, Deck liefert kaum Opfer"}
+{"oracle_id":"3a9b9fe0-1846-41fc-b7c3-ed9abef27a6a","name":"Terrain Elemental","h":5,"reason":"Leerer Kleinkörper"}
+{"oracle_id":"ffdad8fb-69ee-40d3-b2eb-b0aee0a5becc","name":"Test of Endurance","h":0,"reason":"Lebensbedingung praktisch unerreichbar"}
+{"oracle_id":"b4f89885-eeb9-46c7-9820-9758b624ca24","name":"Tethermage's Advantage","h":0,"reason":"Einmaliger Kampftrick"}
+{"oracle_id":"e5a95145-dc29-4bfc-bb14-b7a269268366","name":"Tezzeret, Cruel Machinist","h":30,"reason":"Teurer Planeswalker mit neuem Typ, nur Ziehen nützlich"}
+{"oracle_id":"55ef129e-698e-424f-be3c-3fbba6c2cc3e","name":"Thalia, the Survivor","h":25,"reason":"Leichte Zaubersteuer, Körper schützt kaum"}
+{"oracle_id":"7e0062fb-aff8-4c41-96eb-1af656d8b195","name":"The Animus","h":5,"reason":"Friedhofs- und Legendenkreaturen-Paket, das dieses Deck nicht bedient."}
+{"oracle_id":"40eb9904-dea3-47cf-963a-04821f98ba64","name":"The Black Gate","h":20,"reason":"Nur Schwarz, Lebenskosten, Zusatz kaum nützlich"}
+{"oracle_id":"a4faed58-4b1b-4cab-8a12-4fcd20b320ab","name":"The Blackstaff of Waterdeep","h":0,"reason":"Artefaktpaket fehlt, funktionslos"}
+{"oracle_id":"06c25d71-f3f4-4089-b9bc-de96fbad73a5","name":"The Cyber-Controller","h":20,"reason":"Teure X-Kreatur, Mill und Körper planfern"}
+{"oracle_id":"5e7ef7fe-968b-4ada-9fe4-6fda0541aafc","name":"The Earth Crystal","h":20,"reason":"Kreaturenmarken irrelevant, nur grüne Verbilligung zählt."}
+{"oracle_id":"0afcf1eb-ac2c-4bb0-8823-9fe45968c2d9","name":"The Fourteenth Doctor","h":5,"reason":"Doctor-Paket fehlt, teurer Körper"}
+{"oracle_id":"c19fdee3-5fbc-4e2d-ac23-85b46eacafdc","name":"The Fourth Doctor","h":55,"reason":"Spielt Planeswalker von oben, solider Körper und Kartenvorteil"}
+{"oracle_id":"6b78e417-44f8-4ab6-9d3c-e71704fc648e","name":"The Great Mound","h":20,"reason":"Farblos, sehr teure Zusatzfähigkeiten"}
+{"oracle_id":"03f5c566-825c-4c46-9c01-a2f9b1e70a13","name":"The Mycosynth Gardens","h":25,"reason":"Farbfilter gegen Aufpreis, Kopierfunktion kaum nutzbar"}
+{"oracle_id":"a6bcec1f-f515-4e63-9e84-8eb04cc582ff","name":"The Seriema","h":10,"reason":"Sucht legendäre Kreatur, Raumschiff kaum aktivierbar"}
+{"oracle_id":"69b409b3-fa16-4c79-8b46-215a7036ed46","name":"The Tabernacle at Pendrell Vale","h":45,"reason":"Belastet fremde Kreaturenheere stark, erzeugt kein Mana"}
+{"oracle_id":"00ad5200-5179-4d1b-8bb3-a09e1b31be58","name":"Theorix Annex","h":40,"reason":"Zweifarbiges Land, früh getappt, mit Planeswalker ungetappt"}
+{"oracle_id":"d2bcff58-7a8a-46ef-b6b3-39501d4c8e6e","name":"Thundering Falls","h":35,"reason":"Getappt zweifarbig mit Ländertypen und Surveil"}
+{"oracle_id":"ee9c57c6-41ef-4328-8417-e5a433eadf17","name":"Tibalt, the Fiend-Blooded","h":15,"reason":"Zufälliger Abwurf, fragil, Endfähigkeit kaum nützlich"}
+{"oracle_id":"e75e40a5-a9ae-4789-96c1-0e19d1ce59c5","name":"Tidecaller Mentor","h":10,"reason":"Friedhofsschwelle wird selten erreicht"}
+{"oracle_id":"a597d2b7-484b-4cfd-89a6-d166cb1a3420","name":"Timberline Ridge","h":15,"reason":"Zweifarbig, nur jeden zweiten Zug nutzbar"}
+{"oracle_id":"fec77e0a-433e-4d32-9260-e26a37f6ad23","name":"Timeless Lotus","h":60,"reason":"Liefert alle fünf Farben, aber teuer und getappt"}
+{"oracle_id":"479dd04b-0048-446a-9202-a4dc9472e5c3","name":"Tishana, Voice of Thunder","h":10,"reason":"Sieben Mana, Ziehen braucht Kreaturen, die fehlen"}
+{"oracle_id":"0cd28580-d718-4d0b-96e3-a836c2911c27","name":"Titanic Ultimatum","h":0,"reason":"Sieben Farbsymbole für Aggro-Effekt"}
+{"oracle_id":"b68cf4e6-205e-40b6-b28b-f4b7d8af7017","name":"Tomakul Honor Guard","h":5,"reason":"Kleiner Körper mit Ward ohne Aufgabe"}
+{"oracle_id":"0171861e-98d5-4e58-834f-899d8ad7acea","name":"Topography Tracker","h":10,"reason":"Explore-Paket fehlt, kleiner Körper ohne Aufgabe."}
+{"oracle_id":"4f5f0988-0b1f-4f4b-bcee-cc76fa484d9e","name":"Tormentor's Helm","h":0,"reason":"Ausrüstung für Aggro, völlig planfremd"}
+{"oracle_id":"99c70f4e-de8a-426d-99aa-17b2f87625ba","name":"Training Compound","h":30,"reason":"Zweifarbig Rot Grün nur bedingt"}
+{"oracle_id":"d4eb65d5-99fd-4daf-b7d3-8ebf99ee9c61","name":"Tranquil Landscape","h":40,"reason":"Holt Standardland, aber anfangs farblos"}
+{"oracle_id":"9fb7e7ca-ad2f-4677-859c-7a9adf8fb5fd","name":"Transforming Flourish","h":35,"reason":"Drei Mana Entfernung, Gegner erhält Ersatzkarte"}
+{"oracle_id":"f0031ef3-d5f5-4114-97aa-4beabd11ff8d","name":"Trepanation Blade","h":0,"reason":"Ausrüstung ohne Träger"}
+{"oracle_id":"81622cf6-3021-4ad4-933d-a7e3d8ac817f","name":"Tribute to Horobi // Echo of Death's Wail","h":15,"reason":"Token für Gegner, langsame Kreaturenwerte ohne Planbeitrag"}
+{"oracle_id":"6f8a4998-35c7-4e30-a9e7-7d4ec933238a","name":"Triumph of Saint Katherine","h":20,"reason":"Großer Körper, Miracle unzuverlässig, kein Planbeitrag"}
+{"oracle_id":"51af8662-07e6-4771-8ff2-c54364987698","name":"Trokin High Guard","h":5,"reason":"Vanillakreatur ohne Aufgabe."}
+{"oracle_id":"d2c68c15-761e-4aea-89d8-f7fe8f44905c","name":"Trophy Hunter","h":5,"reason":"Kreatur gegen Flieger, sehr eng"}
+{"oracle_id":"8f878efc-850f-43d2-a6fe-5ea8d1dd5afb","name":"Twincast","h":5,"reason":"Zauberkopie ohne passende Ziele"}
+{"oracle_id":"d19ebe9f-c24d-405c-b8e8-a602274076c3","name":"U.S.S. Prometheus, Prototype","h":10,"reason":"Braucht Kreaturen zum Stationieren, kaum erreichbar"}
+{"oracle_id":"33b1379f-b329-42cd-92ed-4811d44ed8dd","name":"Undercover Skrull","h":45,"reason":"Früher Farbbeschleuniger, als Kreatur anfällig"}
+{"oracle_id":"82c5ec8e-27be-475a-9921-ad61209fd022","name":"Unknown Shores","h":20,"reason":"Farbfilter gegen Aufpreis, sonst farblos"}
+{"oracle_id":"2c49d24a-98a4-43c2-bb59-1ef13d4214c2","name":"Untimely Malfunction","h":30,"reason":"Flexibler Spontanzauber, Ziele begrenzt"}
+{"oracle_id":"f5c30dec-072c-4f02-b5d8-5eccfd1cffcf","name":"Urza's Command","h":25,"reason":"Modale Spielerei, schwacher Schutz, wenig Ertrag für vier Mana"}
+{"oracle_id":"b380c04b-0bce-4328-8f0a-1425e48bee72","name":"Urza's Incubator","h":5,"reason":"Stammesrabatt ohne Stamm"}
+{"oracle_id":"5401439c-4068-4490-8d53-8ffd0026dd7d","name":"Valgavoth, Harrower of Souls","h":20,"reason":"Wertkreatur abhängig von Lebensverlust, schützt nur als Körper"}
+{"oracle_id":"907ae517-22d5-4ac7-bc3a-3f4d5eaeeb57","name":"Valki, God of Lies // Tibalt, Cosmic Impostor","h":55,"reason":"Spät flexibler Planeswalker mit Exil, eigener Typ"}
+{"oracle_id":"993bc179-4e24-4161-866f-5e146cbdd2f5","name":"Vampire Charmseeker","h":5,"reason":"Acht Mana für kleine Rückholung"}
+{"oracle_id":"480967df-a967-4093-a999-b71f6ee70688","name":"Vault 112: Sadistic Simulation","h":20,"reason":"Vier Mana für Tappen und unsicheren späten Zauber."}
+{"oracle_id":"ebc5ac83-08d4-4d6b-b840-0c4ba71a38ab","name":"Vault of Champions","h":70,"reason":"Bei sechs Spielern ungetappt, aber nur zwei Farben"}
+{"oracle_id":"6731d861-cc52-4a2e-8c33-154681fd50e4","name":"Venom, Evil Unleashed","h":10,"reason":"Teurer Blocker, Friedhofsfähigkeit braucht Kreaturen"}
+{"oracle_id":"3eab4c00-a8ae-4912-bee1-68376de700a3","name":"Vigean Hydropon","h":5,"reason":"Markentransfer ohne Kreaturen"}
+{"oracle_id":"fd4a1f4b-674d-41f3-a9a6-c2b65bf5c1ab","name":"Vivi's Persistence","h":5,"reason":"Winziger Token, Rückholung kaum lohnend"}
+{"oracle_id":"70ac902e-1eb5-4f83-a5a6-00ac89cfe50f","name":"Void Winnower","h":15,"reason":"Neun Mana Sperre, praktisch kaum erreichbar"}
+{"oracle_id":"cad63b31-667b-4518-bc49-be4ffb82bc63","name":"Vraska, Soul of Stone","h":55,"reason":"Planeswalkerzauber erzeugen Blocker, die zugleich Farbmana liefern"}
+{"oracle_id":"cff8b4e9-c60c-42c1-ad2e-74ae9d7f3afb","name":"Vraska, Swarm's Eminence","h":45,"reason":"Wenige Todesberührungs-Token schützen, keine Pluslinie"}
+{"oracle_id":"e7c5a568-3855-4a20-9edf-01a8a6a4ba97","name":"Vraska, the Silencer","h":35,"reason":"Blocker mit Beuteeffekt und Manabonus, nur nebenbei nützlich."}
+{"oracle_id":"c5b0d98b-9743-488e-a3be-07043d6ad78a","name":"Vulshok Factory","h":5,"reason":"Langsamer Golem, kein Planbeitrag, nur rotes Mana"}
+{"oracle_id":"1374ac18-01bd-452f-af72-a5f96285ed69","name":"Wall of Essence","h":20,"reason":"Billige Mauer hält nur einen Angreifer"}
+{"oracle_id":"543e6bb3-a867-43bf-a737-2f5d6d8dc631","name":"Warped Landscape","h":30,"reason":"Farblos, holt Standardland zur Farbkorrektur"}
+{"oracle_id":"00fdcc19-88ed-46c3-91f0-095806228105","name":"Waste Not","h":5,"reason":"Braucht gegnerischen Abwurf, den das Deck nicht erzwingt"}
+{"oracle_id":"70fa2eba-565e-4fed-adc9-7f5d9fcbf1fa","name":"Waterlogged Grove","h":65,"reason":"Ungetappt zweifarbig, später Kartenersatz"}
+{"oracle_id":"e6ad1be9-f13d-4590-b3db-e2d0fff46f03","name":"Waterlogged Teachings // Inundated Archive","h":40,"reason":"Flexibles Land, enge Suche nach Spontanzaubern"}
+{"oracle_id":"ce924285-f4c5-44e6-909b-f5f7d302ebaf","name":"Way of the Mentor","h":60,"reason":"Billiger zusätzlicher Planeswalkertyp Jace mit Kartenziehen"}
+{"oracle_id":"8a50b8f7-1af8-4e00-9734-66a87e05cc6f","name":"Wetland Sambar","h":0,"reason":"Winzige Vanillakreatur."}
+{"oracle_id":"1f27aa69-d17e-4f1f-9aba-cee205036f93","name":"When We Were Young","h":0,"reason":"Kampftrick ohne Wert"}
+{"oracle_id":"53987a39-c18c-4c13-b1ea-fd1b2a369f9e","name":"Whip of Erebos","h":0,"reason":"Kreaturenpaket fehlt, funktionslos"}
+{"oracle_id":"f82da236-e567-4221-a0bc-439a0c7e2b03","name":"Whirler Virtuoso","h":10,"reason":"Wenige Thopter-Blocker, kaum weitere Energie"}
+{"oracle_id":"1ae29791-aa7c-4050-bf72-dd0f739b11b8","name":"Will of the Abzan","h":30,"reason":"Kann mehrere Angreifer opfern lassen, Rückholung nebensächlich"}
+{"oracle_id":"0355249a-8e4e-41db-9cea-1b901faffbe6","name":"Witch Enchanter // Witch-Blessed Meadow","h":50,"reason":"Flexibel als Land oder Artefakt-/Verzauberungsentfernung"}
+{"oracle_id":"fbb04a21-e513-4317-aac8-fa6df91c3438","name":"Witherbloom, the Balancer","h":10,"reason":"Affinität für Kreaturen unbedient, viel zu teuer."}
+{"oracle_id":"36f68aa3-9955-46f1-bc87-497f16ef5222","name":"Wizard Class","h":20,"reason":"Kartenziehen ineffizient, dritte Stufe ohne Kreaturen"}
+{"oracle_id":"51635f96-af1d-4b33-9118-432495aaf07f","name":"Wizards' School","h":25,"reason":"Farbfilter nur drei Farben mit Aufpreis"}
+{"oracle_id":"2f8872fe-84dc-4cda-a253-e7503a5c96a3","name":"Wolfbriar Elemental","h":10,"reason":"Kreaturenarmee ohne Planaufgabe"}
+{"oracle_id":"f1fad5ab-d087-4912-b1b9-42733fa34707","name":"Words of Worship","h":0,"reason":"Tauscht Kartenziehen gegen Leben, gegen den eigenen Plan"}
+{"oracle_id":"17c2a962-994a-49f1-8c4e-ebcc43c3c92a","name":"Wrathful Red Dragon","h":10,"reason":"Teurer Drache, Schadensbonus selten"}
+{"oracle_id":"c735077a-fae8-4c5f-a5bf-35969696460c","name":"You Meet in a Tavern","h":10,"reason":"Kreaturenmodi ohne Grundlage im Deck"}
+{"oracle_id":"fdd46004-eaba-4024-8687-39b23dc6a58c","name":"Zagoth Triome","h":65,"reason":"Dreifarbig mit Landtypen und Zyklus, nur getappt."}
+{"oracle_id":"5ea4d1d7-219b-4842-99ea-291842baca0d","name":"Zodiac Rat","h":5,"reason":"Winzige Kreatur ohne Aufgabe"}
+{"oracle_id":"cfc5dc9c-6f26-460b-a624-3681b8584eb3","name":"Zur, Eternal Schemer","h":10,"reason":"Verzauberungspaket fehlt, Körper schwach"}

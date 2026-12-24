@@ -665,10 +665,8 @@ def test_no_answer_holds_a_price_field_or_value(tmp_path: Path) -> None:
 
 
 # Fixed-scope routes take a deck slug and no legacy commander/include_unowned query.
-_SWEEP_BOARD = "/api/card-assessments/{deck}"
-_SWEEP_OWNED_ASSESSMENT = "/api/card-assessments/{deck}/owned/{oracle_id}"
-_SWEEP_FINDER_POOL = "/api/finder-pool/{deck}"
-_SWEEP_RELEASE_GATE = "/api/rating-release-gate/{deck}"
+_SWEEP_BOARD = "/api/ratings/{deck}"
+_SWEEP_OWNED_ASSESSMENT = "/api/ratings/{deck}/owned/{oracle_id}"
 _SWEEP_SKIP = ("/engine", "/games", "/play", "/img", "/table", "/outcomes", "/tam/")
 # GET routes that legitimately return non-200 in the sweep because their specific resource or
 # required extra query parameter is not seeded (never silently skipped: exact status checked).
@@ -762,26 +760,12 @@ def test_every_route_that_answers_holds_no_price(tmp_path: Path) -> None:
                 body = response.json()
                 assert body["commander"] == who
                 if path == _SWEEP_BOARD:
-                    assert body["scores"][assessment_oracle_id]["name"] == "Eternal Witness"
-                    assert body["context"]["inventory"][assessment_oracle_id]["owned"] is True
+                    card = next(
+                        c for c in body["cards"] if c["oracle_id"] == assessment_oracle_id
+                    )
+                    assert card["owned"] is True
                 else:
-                    assert body["oracle_id"] == assessment_oracle_id
                     assert body["card_id"] == assessment_card_id
-                assert client.get(url, params={"commander": who}).status_code == 422
-                continue
-            if path in {_SWEEP_FINDER_POOL, _SWEEP_RELEASE_GATE}:
-                response = client.get(url)
-                scan(f"GET {path} {who}", response)
-                body = response.json()
-                if path == _SWEEP_FINDER_POOL:
-                    assert body["commander"] == who
-                    assert body["release_gate"]["release_status"] == "STOP"
-                    hidden_resp = client.get(url, params={"include_hidden": True})
-                    scan(f"GET {path} {who} hidden", hidden_resp)
-                else:
-                    assert body["deck"] == slug
-                    assert body["release_status"] == "STOP"
-                assert client.get(url, params={"commander": who}).status_code == 422
                 continue
             expected = _SWEEP_EXPECTED_NON_200.get(path, 200)
             for params in ({"commander": who}, {"commander": who, "include_unowned": True}):
