@@ -849,6 +849,11 @@ function confirmCommanderSwitch(event) {
   // The switch was explicitly confirmed. Do not ask again at beforeunload.
   window.removeEventListener("beforeunload", warnUnsavedDraft);
 }
+function warnUnsavedPrimer(event) {
+  if (state.primerDrafts.size === 0) return;
+  event.preventDefault();
+  event.returnValue = true;
+}
 function warnUnsavedDraft(event) {
   if (!state.needsDraftPut) return;
   event.preventDefault();
@@ -3602,6 +3607,7 @@ function renderPrimer(body) {
       oninput: () => {
         if (area.value === state.primerText) state.primerDrafts.delete(deckId);
         else state.primerDrafts.set(deckId, area.value);
+        window.addEventListener("beforeunload", warnUnsavedPrimer);
         previewBox.replaceChildren(...renderMarkdownSafe(area.value));
       },
     }, shown);
@@ -4789,6 +4795,7 @@ function importIssueReason(reason) {
   if (reason === "ungültige Anzahl") return "invalid quantity";
   if (reason === "leerer Kartenname") return "empty card name";
   if (reason === "Format nicht erkannt") return "unrecognized format";
+  if (reason === "als Gruppe gelesen, Anzahl passt nicht") return "read as a group, but the count does not fit";
   const length = /^zu lang \(über (\d+) Zeichen\)$/.exec(reason);
   if (length) return `too long (over ${length[1]} characters)`;
   const quantity = /^ungültige Anzahl \(erlaubt: 1 bis (\d+)\)$/.exec(reason);

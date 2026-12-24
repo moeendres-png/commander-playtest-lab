@@ -128,3 +128,21 @@ def test_no_main_deck_card_is_lost_to_a_side_section(
 def test_a_card_line_with_a_number_is_reported_not_dropped(store: StudioStore, line: str) -> None:
     names, _side, unknown = _read(store, f"{line}\n1 Forest\n")
     assert names == ["Forest"] and isinstance(unknown, list) and len(unknown) == 1
+
+
+@pytest.mark.parametrize(
+    ("text", "reported"),
+    [
+        ("Sol Rign (1)\n1 Forest\n1 Counterspell\n", [1]),
+        ("1 Forest\nSol Rign (3)\n", [2]),
+        ("Ramp (1)\n1 Sol Ring\n\nMana Base (7)\n7 Forest\nTricks (1)\n1 Counterspell\n", []),
+        ("Mana Base (1)\n7 Forest\n", []),
+        ("Ramp (1)\nSol Ring\nLands (1)\n1 Forest\nMaybeboard (1)\n1 Counterspell\n", []),
+    ],
+)
+def test_a_group_whose_count_does_not_fit_is_reported(
+    store: StudioStore, text: str, reported: list[int]
+) -> None:
+    lines = decks.parse_decklist_text(store, CMD, text)["unrecognized_lines"]
+    assert isinstance(lines, list)
+    assert [entry["line"] for entry in lines] == reported
