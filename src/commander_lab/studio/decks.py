@@ -632,9 +632,33 @@ _SECTION_HEADERS = frozenset(
 _SKIPPED_SECTIONS = frozenset({"sideboard", "maybe", "maybeboard", "cuts", "tokens", "considering"})
 _SIDEBOARD_ANNOTATION = "Sideboard-Zeile übersprungen (nicht im Deck)"
 _ACTIVE_SECTIONS = frozenset({"commander", "commanders", "deck", "main", "mainboard", "maindeck"})
+_TYPE_HEADERS = frozenset(
+    "creature creatures instant instants sorcery sorceries artifact artifacts enchantment "
+    "enchantments planeswalker planeswalkers battle battles land lands".split()
+)
+_HEADER_COUNT_RE = re.compile(r"\(\s*\d{1,4}\s*\)$")
+_CATEGORY_RE = re.compile(r"\[([^\[\]]*)\]")
+_PRIMER_COMMENT = "// Primer:"
 _CSV_QTY_COLS = ("count", "quantity", "qty", "tradelist count")
 _CSV_NAME_COLS = ("name", "card name", "card")
 _CSV_SECTION_COLS = ("section", "board", "zone", "category", "categories")
+
+
+def _section_name(line: str) -> str:
+    """``//Sideboard``, ``[Sideboard]``, ``Sideboard (1)`` and ``Sideboard:`` as ``sideboard``."""
+    name = line.strip().removeprefix("//").strip()
+    if name.startswith("[") and name.endswith("]"):
+        name = name[1:-1].strip()
+    name = _HEADER_COUNT_RE.sub("", name.rstrip(":").strip())
+    return name.strip().rstrip(":").strip().casefold()
+
+
+def _names_side_section(categories: str) -> bool:
+    """Whether a category list (``Maybeboard{noDeck}{noPrice},Removal``) names a side section."""
+    return any(
+        part.split("{")[0].strip(" \t[]").casefold() in _SKIPPED_SECTIONS
+        for part in categories.split(",")
+    )
 
 
 def repo_deck_file_for_commander(
@@ -1053,7 +1077,7 @@ def parse_decklist_text(
         headers: list[str] = []
         qty_idx: int | None = None
         name_idx: int | None = None
-        section_idx: int | None = None
+        section_columns: list[int] = []
         for lineno, row in enumerate(reader, 1):
             if not row or all(not cell.strip() for cell in row):
                 continue
@@ -1064,16 +1088,14 @@ def parse_decklist_text(
                         name_idx = i
                     elif qty_idx is None and h in _CSV_QTY_COLS:
                         qty_idx = i
-                    elif section_idx is None and h in _CSV_SECTION_COLS:
-                        section_idx = i
+                    elif h in _CSV_SECTION_COLS:
+                        section_columns.append(i)
                 if name_idx is None:
                     name_idx = 1 if len(headers) > 1 else 0
                 continue
-            if section_idx is not None and section_idx < len(row):
-                sec = row[section_idx].strip().casefold()
-                if sec in _SKIPPED_SECTIONS:
-                    _note_sideboard(lineno)
-                    continue
+            if any(_names_side_section(row[i]) for i in section_columns if i < len(row)):
+                _note_sideboard(lineno)
+                continue
             raw_qty = row[qty_idx].strip() if qty_idx is not None and qty_idx < len(row) else "1"
             raw_name = row[name_idx].strip() if name_idx is not None and name_idx < len(row) else ""
             # Only the quantity and name cells are ever judged or echoed, never the whole row.
@@ -1099,22 +1121,28 @@ def parse_decklist_text(
             _classify_entry(qty, raw_name, lineno, joined)
     else:
         line_re = re.compile(r"^(?:([-+]?\d+)\s*[xX]?\s+)?(.+?)$")
+        in_primer = False
         for lineno, raw_line in enumerate(lines, 1):
             line = raw_line.strip()
-            if not line or line.startswith("#") or line.startswith("//"):
+            comment = line.startswith("//")
+            # The exported primer block is free text: none of its lines is a section header.
+            in_primer = comment and (in_primer or line == _PRIMER_COMMENT)
+            if in_primer or not line or line.startswith("#"):
+                continue
+            header = _section_name(line) if len(line) <= _MAX_LINE_CHARS else ""
+            if header in _SKIPPED_SECTIONS:
+                skipped_section = True
+                continue
+            if header in _ACTIVE_SECTIONS:
+                skipped_section = False
+                continue
+            if comment or header in _SECTION_HEADERS or header in _TYPE_HEADERS:
                 continue
             if len(line) > _MAX_LINE_CHARS:
                 unrecognized_lines.append(_too_long(lineno, line))
                 continue
             if line.lower().startswith("sb:"):
                 _note_sideboard(lineno)
-                continue
-            lower = line.casefold().rstrip(":")
-            if lower in _SKIPPED_SECTIONS:
-                skipped_section = True
-                continue
-            if lower in _ACTIVE_SECTIONS:
-                skipped_section = False
                 continue
             if skipped_section:
                 _note_sideboard(lineno)
@@ -1139,6 +1167,9 @@ def parse_decklist_text(
                 continue
             raw_name = m.group(2).strip()
             if raw_name.casefold() in _SECTION_HEADERS:
+                continue
+            if any(_names_side_section(tag) for tag in _CATEGORY_RE.findall(raw_name)):
+                _note_sideboard(lineno)
                 continue
             _classify_entry(qty, raw_name, lineno, raw_line)
 
