@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import html
 import itertools
 import json
 import math
@@ -20,7 +21,13 @@ from commander_lab.models import (
 )
 
 from ..full_game_pilot_lands import choose_lands_to_fetch, lands_on_board
-from ..full_game_pilot_targets import commander_clock_bonus, target_side
+from ..full_game_pilot_targets import (
+    commander_clock_bonus,
+    harms_an_own_target,
+    tap_then_untap_order,
+    taps_then_untaps,
+    target_side,
+)
 from ..full_game_pilot_views import (
     color_choice_rank,
     commander_creature_ids,
@@ -29,6 +36,7 @@ from ..full_game_pilot_views import (
     is_creature_entry,
     is_land_entry,
     is_unsuspendable_target,
+    mana_symbols,
     mode_board_value,
     named_choice_rank,
     named_counter_piles,
@@ -83,6 +91,12 @@ _RETARGET_PROMPT = re.compile(r"\AChange this \d+ of \d+ targets?: ")
 _RETARGET_TURN_CAP = 4
 _CONTINUE_SELECTION_LABEL = "continue the selection"
 
+# A commander returned to hand costs no tax; the command zone is for the other destinations.
+_COMMAND_INSTEAD_OF_HAND = re.compile(r"to (?:the )?command zone instead of your hand\?")
+_LAST_IS_TOPMOST = re.compile(r"\b(?:your|of) library \(last (?:one )?chosen will be topmost\)")
+_SHUFFLE_PROMPT = re.compile(r"\AShuffle your library\?\Z")
+# A modal spell that prints a cost per mode (Tiered): "• Name — {3}{W} — effect".
+_MODE_COST_LINE = re.compile(r"[\u2014\u2013-]\s*((?:\{[^{}]*\})+)\s*[\u2014\u2013-]\s*(.+)")
 # "Choose a counter to remove from <name>": the pick among the counter types of a permanent that
 # pays a "remove N counters" cost.
 _COUNTER_KIND_PROMPT = re.compile(r"Remove an? .+ counter from an? permanent you control or ")
@@ -324,13 +338,23 @@ class _ChoiceDecisions(_PaymentDecisions):
         if idle_first:
             # Stable: whatever is no idle token keeps the order it had.
             ranked = sorted(ranked, key=lambda item: idle_first.get(item[2], 2))
+        if outcome == "tap" and taps_then_untaps(state):
+            ranked = self._rank_tap_then_untap(ranked, built, state, request)
+
+        if min_selections == max_selections == 1 and _LAST_IS_TOPMOST.search(
+            str(request.get("prompt", ""))
+        ):
+            # Asked card by card, and each one goes on top of the last: the best card comes last.
+            # On an opponent's library the plain order already buries it.
+            ranked = ranked[::-1]
 
         if max_selections <= 0:
             return []
         if outcome in {"benefit", "benefit_to_controller"} | _FREE_PLAY_OUTCOMES:
             take = max_selections
         elif min_selections == 0:
-            take = 0 if all(score < 0.0 for score, _label, _oid in ranked) else 1
+            spare_own = self._only_own_targets_left_to_harm(built, state, request, outcome)
+            take = 0 if spare_own or all(score < 0.0 for score, _label, _oid in ranked) else 1
         else:
             take = min_selections
         take = max(min_selections, min(max_selections, take))
@@ -371,6 +395,78 @@ class _ChoiceDecisions(_PaymentDecisions):
             return entry_value(found[1], state) if found is not None else math.inf
 
         return sorted(ranked, key=cost)
+
+    @staticmethod
+    def _only_own_targets_left_to_harm(
+        built: list[tuple[dict[str, object], PilotActionView]],
+        state: Mapping[str, object],
+        request: Mapping[str, object],
+        outcome: str,
+    ) -> bool:
+        """Whether an optional harmful target could only go on the actor's own side (#2487).
+
+        Only a true target ask: a cost or a choice among own objects is another matter.
+        """
+        context = request.get("context")
+        source = request.get("source_object")
+        if (
+            request.get("decision_class") != "target"
+            or not isinstance(context, dict)
+            or context.get("targeted") is not True
+            or not harms_an_own_target(
+                outcome,
+                str(source.get("source_name") or "") if isinstance(source, dict) else "",
+                str(context.get("target_description") or ""),
+            )
+        ):
+            return False
+        actor_id = state.get("actor_id")
+        for option, action in built:
+            if action.metadata.get("target_is_player") is True:
+                if action.target_player_id != actor_id:
+                    return False
+                continue
+            metadata = option.get("metadata")
+            object_id = metadata.get("object_id") if isinstance(metadata, dict) else None
+            found = permanent_owner(str(object_id), state) if object_id else None
+            if found is None or found[0] != actor_id:
+                return False
+        return True
+
+    @staticmethod
+    def _rank_tap_then_untap(
+        ranked: list[tuple[float, str, str]],
+        built: list[tuple[dict[str, object], PilotActionView]],
+        state: Mapping[str, object],
+        request: Mapping[str, object],
+    ) -> list[tuple[float, str, str]]:
+        """Tap an untapped opposing permanent, then untap an own tapped one (#2487).
+
+        Stable within each group, so the ranking by value or threat still decides there.
+        """
+        context = request.get("context")
+        description = context.get("target_description") if isinstance(context, dict) else None
+        untap_target = str(description or "").casefold().startswith("another ")
+        order: dict[str, int] = {}
+        for option, action in built:
+            metadata = option.get("metadata")
+            object_id = metadata.get("object_id") if isinstance(metadata, dict) else None
+            found = permanent_owner(str(object_id), state) if object_id else None
+            if found is None:
+                continue
+            owner, item = found
+            abilities = item.get("abilities")
+            order[action.action_id] = tap_then_untap_order(
+                own=owner == state.get("actor_id"),
+                tapped=item.get("tapped") is True,
+                land_or_mana_source=is_land_entry(item)
+                or (
+                    isinstance(abilities, list)
+                    and any(offers_mana_ability(str(rule)) for rule in abilities)
+                ),
+                untap_target=untap_target,
+            )
+        return sorted(ranked, key=lambda item: order.get(item[2], 2))
 
     @staticmethod
     def _idle_tokens_for_tap_cost(
@@ -678,6 +774,9 @@ class _ChoiceDecisions(_PaymentDecisions):
         options: list[dict[str, Any]],
         rng: random.Random,
         min_selections: int = 1,
+        *,
+        prompt: str = "",
+        source_object: object = None,
     ) -> str | None:
         """Modal choice with native target-availability ranking.
 
@@ -703,7 +802,7 @@ class _ChoiceDecisions(_PaymentDecisions):
         # the actor and stop (an empty answer, offered once the minimum is
         # met) when none is left. Any mode that is not such a sweep keeps the
         # pilot's own choice.
-        candidates = viable or options
+        candidates = self._payable_modes(runtime, state, viable or options, prompt, source_object)
         actor_id = str(state.get("actor_id") or "")
         nets = [
             sweep_mode_net(str(option.get("label", "")), state, actor_id) for option in candidates
@@ -732,6 +831,97 @@ class _ChoiceDecisions(_PaymentDecisions):
                 return self._required_text(candidates[priced.index(best_value)], "option_id")
         return self._decide_semantic_option(runtime, state, candidates, rng)
 
+    @staticmethod
+    def _source_id(source_object: object) -> str:
+        if not isinstance(source_object, dict):
+            return ""
+        return str(source_object.get("source_object_id") or "")
+
+    def _judged_boolean(
+        self,
+        runtime: _RuntimePilot,
+        state: dict[str, object],
+        prompt: str,
+        source_object: object,
+        ordered: tuple[str, tuple[str, ...]] | None,
+    ) -> bool | None:
+        """The answer to a may-question whose sense the prompt settles, else ``None`` (#2487).
+
+        The engine tags both questions "benefit", so Yes was said to each: a commander went to
+        the command zone instead of the hand, and the cards just put in order were shuffled away.
+        """
+        text = re.sub(r"<[^>]+>", "", prompt)
+        if _COMMAND_INSTEAD_OF_HAND.search(text):
+            return False
+        if (
+            _SHUFFLE_PROMPT.match(text)
+            and ordered is not None
+            and ordered[0] == self._source_id(source_object)
+        ):
+            return self._all_poor_cards(runtime, state, ordered[1])
+        return None
+
+    def _all_poor_cards(
+        self, runtime: _RuntimePilot, state: dict[str, object], names: tuple[str, ...]
+    ) -> bool:
+        """Whether the pilot's hand valuation puts every card below a plain spell.
+
+        A card the catalog does not know has no value and so is not called poor.
+        """
+        actor = self._actor(state)
+        hand = actor.get("hand")
+        lands = lands_on_board(actor) + sum(
+            1
+            for card in (hand if isinstance(hand, list) else [])
+            if isinstance(card, dict)
+            and (facts := card_facts(str(card.get("name") or ""))) is not None
+            and facts.is_land
+        )
+        for name in names:
+            if card_facts(name) is None:
+                return False
+            view = self._hand_action({"object_id": name, "name": name})
+            value = runtime.pilot.opening_card_value(
+                view, runtime.binding.commander_names, land_count=lands + 1
+            )
+            if value >= view.floor_value + view.immediate_impact:
+                return False
+        return bool(names)
+
+    def _payable_modes[Option: Mapping[str, object]](
+        self,
+        runtime: _RuntimePilot,
+        state: dict[str, object],
+        options: list[Option],
+        prompt: str,
+        source_object: object,
+    ) -> list[Option]:
+        """The modes whose printed cost on top of the spell's own fits the visible mana (#2487).
+
+        All modes stay when the prompt prints no costs or none would be left.
+        """
+        costs: dict[str, int] = {}
+        for line in re.split(r"<br\s*/?>", prompt):
+            found = _MODE_COST_LINE.search(html.unescape(re.sub(r"<[^>]+>", "", line)))
+            if found:
+                text = found.group(2).strip().casefold().rstrip(".")
+                costs[text] = mana_symbols(found.group(1).casefold())
+        if not costs or not isinstance(source_object, dict):
+            return options
+        # The engine's own cost of the cast (tax included) where the pilot still knows it.
+        source = str(source_object.get("source_object_id") or "")
+        reported = self._priority_cost_facts.get(runtime.binding.seat, {}).get(source)
+        base = self._spell_base_cost(source_object) if reported is None else reported
+        budget = self._mana_budget(state)
+        kept = [
+            option
+            for option in options
+            if (cost := costs.get(str(option.get("label", "")).strip().casefold().rstrip(".")))
+            is None
+            or base + cost <= budget
+        ]
+        return kept or options
+
     def _decide_boolean(
         self,
         runtime: _RuntimePilot,
@@ -754,6 +944,14 @@ class _ChoiceDecisions(_PaymentDecisions):
             if not isinstance(value, bool):
                 raise FullGameProtocolError("boolean option is missing explicit boolean value")
             values[self._required_text(option, "option_id")] = value
+        ordered = self._ordered_top.pop(runtime.binding.seat, None)
+        judged = self._judged_boolean(runtime, state, prompt, source_object, ordered)
+        if judged is not None:
+            self._selection_reopened.discard(runtime.binding.seat)
+            self._boolean_repeat.pop(runtime.binding.seat, None)
+            wanted = next((raw for raw, value in values.items() if value is judged), None)
+            if wanted is not None:
+                return self._require_offered(wanted, offered, "boolean decision")
         # Multikicker-chain guard (liveness only, no may-semantics). Only the
         # engine's multikicker offer repeats: its own affordability check
         # covers one payment, so KickerAbility re-asks "Pay N times ..." with
