@@ -222,35 +222,46 @@ class _CombatDecisions(_ChoiceDecisions):
         # declaration that blocks that attacker, and the maximal declaration
         # of a one-block frame names only the best-ranked one (Seed 21 pod 010:
         # the Reiver Demon was offered, the Kaalia the requirement named never).
-        tried = [judged_pick, maximal_pick]
-        ladder: list[list[str]] = [[]] if min_selections == 0 else []
-        if min_selections <= 1 <= max_selections:
-            for _score, stable_id in ranked:
-                single = [raw_by_stable_id[stable_id]]
-                if single not in tried and single not in ladder:
-                    ladder.append(single)
-        # Alike blockers climb this ladder in step and always declare the same block, which never
-        # answers "must be blocked if able" on an attacker only one creature may block. So once
-        # one of several blockers is at its end, all of them act together.
-        if len(round_.offers) > 1 and (round_.joint_from is not None or asks - 3 >= len(ladder)):
+        # Alike blockers climb this ladder in step, so each prefers an attacker that no other one
+        # holds: attackers that each want exactly one blocker (Nacatl War-Pride and its copies)
+        # are met only when the blockers spread.
+        if asks == 3 and min_selections == 0:
+            return self._remember_blocks(round_, blocker_id, options, [], state)
+        by_attacker = dict(
+            zip(
+                offered_ids,
+                (self._required_text(option, "option_id") for option in options),
+                strict=True,
+            )
+        )
+        if min_selections <= 1 <= max_selections and round_.joint_from is None:
+            attacker_of = {option_id: attacker for attacker, option_id in by_attacker.items()}
+            rungs = [
+                attacker_of[raw_by_stable_id[stable_id]]
+                for _score, stable_id in ranked
+                if [raw_by_stable_id[stable_id]] not in (judged_pick, maximal_pick)
+            ]
+            single = round_.next_single(blocker_id, rungs)
+            if single is not None:
+                return self._remember_blocks(
+                    round_, blocker_id, options, [by_attacker[single]], state
+                )
+        # That still never answers "must be blocked if able" on an attacker only one creature may
+        # block when only that attacker is offered. So once one of several blockers is at its
+        # end, all of them act together.
+        if len(round_.offers) > 1:
             going_on, attacker_id = round_.joint_block(blocker_id)
             if going_on:
-                joint = [
-                    self._required_text(option, "option_id")
-                    for option, offered in zip(options, offered_ids, strict=True)
-                    if offered == attacker_id
-                ]
+                joint = [by_attacker[attacker_id]] if attacker_id in by_attacker else []
                 if not joint and min_selections > 0:
                     joint = maximal_pick
                 return self._remember_blocks(round_, blocker_id, options, joint, state)
-        if asks - 3 >= len(ladder):
-            raise FullGameProtocolError(
-                "engine rejected every block declaration the pilot can make: "
-                f"seat={runtime.binding.seat} turn={state.get('turn_number')} "
-                f"frames={len(options)}",
-                code="BLOCK_DECLARATION_REJECTED",
-            )
-        return self._remember_blocks(round_, blocker_id, options, ladder[asks - 3], state)
+        raise FullGameProtocolError(
+            "engine rejected every block declaration the pilot can make: "
+            f"seat={runtime.binding.seat} turn={state.get('turn_number')} "
+            f"frames={len(options)}",
+            code="BLOCK_DECLARATION_REJECTED",
+        )
 
     @staticmethod
     def _block_blocker_id(options: list[dict[str, object]]) -> str:

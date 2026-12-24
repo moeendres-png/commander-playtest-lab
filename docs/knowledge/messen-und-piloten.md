@@ -45,6 +45,17 @@ Alle Zahlen sind `SIMULATED_RESULT`. Die Messregeln stehen in `AGENTS.md` §4.
 - Eine Messung kann einen alten Fehler auslösen, den die Änderung nicht enthält: `ENGINE_FAILURE` mit
   `XMAGE_ACTION_EXECUTION_FAILED` nach einer begonnenen Kostenzahlung ist meist ein Pilot, der zu wenig
   auswählt. Die Partie mit `--record` nachspielen und die letzten Entscheidungen lesen.
+- `BLOCKER_REASK_LIMIT` heißt: Die Engine hat die Blockerklärung 64-mal abgelehnt. Fall Seed 713101018:
+  Nacatl War-Pride und ihre Kopien brauchen je genau einen Blocker, die Blocker liefen aber im
+  Gleichschritt auf denselben Angreifer (#2487). Behoben im Piloten, Test
+  `test_blockers_spread_over_attackers_that_each_need_exactly_one`.
+- **Gleicher Seed ist nicht immer dieselbe Partie.** Lehnt die Engine Blöcke ab, wählt `Combat.java`
+  den Blocker, den sie zurücknimmt, aus einem `HashSet` über zufällige IDs. Vier Läufe von Seed
+  713101018 ergaben eine beendete Partie und drei Abbrüche. Ein Abbruch, der einzeln nicht
+  wiederkehrt, ist deshalb nicht erledigt: mehrfach mit `--record` spielen. Die Ursache liegt im Fork.
+- Vor einer Tempomessung in beiden Bäumen dieselbe fertige Kartendatenbank unter
+  `.runtime/engine/db/` ablegen und `PYTHONPATH` auf den gemessenen Baum setzen. Sonst misst man den
+  Aufbau der Datenbank oder den falschen Piloten.
 - `pool.map` schreibt Teile der Reihe nach. Eine langsame erste Partie sieht wie ein Stillstand aus.
 
 ## Hat geholfen
@@ -61,3 +72,6 @@ Alle Zahlen sind `SIMULATED_RESULT`. Die Messregeln stehen in `AGENTS.md` §4.
   Stellungsbewertung. Code: Commit `2dd21d5f5`.
 - **Deckplan aus der Precon-Anleitung:** 78 Paare, 50,0 % [43,6; 56,4]. Er ändert Partien, ohne den
   Piloten stärker zu machen, und macht Deckvergleiche damit nur unruhiger (#2487).
+- **Abwerfen nach Kartenwert** (Paket E): 200 Paare, 49,4 % [46,5; 52,1], nicht übernommen (#2487).
+- **Gefahreneinschätzung** (Paket T): Entwicklungslauf 30 Paare 60,0 % [48,3; 70,0], Bestätigung 199 Paare 49,1 % [45,5; 52,9],
+  nicht übernommen (#2487, 2026-12-24). Wieder täuschte der kleine Vorlauf.

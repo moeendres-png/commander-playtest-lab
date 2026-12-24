@@ -11,7 +11,10 @@ table the old rule got wrong and has a control that shows the rule changes nothi
 
 from __future__ import annotations
 
+import random
 from typing import Any
+
+import pytest
 
 from commander_lab.engine.rules.full_game import ExternalPilotDecisionPolicy
 from commander_lab.engine.rules.full_game_pilot_blocks import (
@@ -504,3 +507,47 @@ def test_two_tokens_carry_a_declaration_every_valuable_declines() -> None:
         "myr-0": ["a8"],
         "myr-1": ["a7"],
     }
+
+
+@pytest.mark.parametrize("required", [4, 5, 7])
+@pytest.mark.parametrize("blockers", [2, 3, 4])
+@pytest.mark.parametrize("order", range(8))
+def test_blockers_spread_over_attackers_that_each_need_exactly_one(
+    required: int, blockers: int, order: int
+) -> None:
+    """Pilot-duel seed 713101018: a real game ended in BLOCKER_REASK_LIMIT.
+
+    Nacatl War-Pride "must be blocked by exactly one creature if able" and attacks with a copy per
+    creature of the defender. The declaration the engine takes puts every blocker on a War-Pride of
+    its own, but the blockers climbed their ladders in step and always met on the same one. The
+    model below follows the engine's checks: a War-Pride with two blockers loses both, then one
+    blocker at a time that serves no requirement is taken off, and what stands is not asked again.
+    Which one the engine names first follows no order the pilot can see, hence the shuffles.
+    """
+    prides = [f"pride-{index}" for index in range(required)]
+    others = ["lion", "leonin", "fractal"]
+    state = _state(
+        actor_board=_myrs(blockers),
+        opponent_board=[
+            *[_card(name, "Nacatl War-Pride", 3, 3) for name in prides],
+            *[_brute(name, 2) for name in others],
+        ],
+    )
+    names = [f"myr-{index}" for index in range(blockers)]
+    policy = _policy()
+    standing: dict[str, str] = {}
+    engine = random.Random(order)
+    for offset in range(1, 65):  # the bridge stops a game at 64 rounds
+        free = {name: others + prides for name in names if name not in standing}
+        for blocker, picked in _declare(policy, state, free, offset=offset).items():
+            if picked:
+                standing[blocker] = picked[0]
+        crowded = [a for a in prides if list(standing.values()).count(a) > 1]
+        if crowded:
+            standing = {b: a for b, a in standing.items() if a not in crowded}
+            continue
+        idle = [name for name in names if standing.get(name) not in prides]
+        if not idle:
+            return
+        standing.pop(engine.choice(idle), None)
+    raise AssertionError("the pilot never spread its blockers")
