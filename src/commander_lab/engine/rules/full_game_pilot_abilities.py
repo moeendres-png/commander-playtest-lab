@@ -118,7 +118,10 @@ _SETS_OWN_BASE_SIZE = re.compile(
     r"\bcreatures you control (?:have|gain) base power and toughness x/x\b"
 )
 _SIZE_COUNTER = re.compile(r"^([+-]\d+)/([+-]\d+)$")
-_HELPFUL = re.compile(r"\bgets? \+|\bgains? (?!control)|\b(?:un)?tap (?:\w+ )*?target")
+_HELPFUL = re.compile(
+    r"\bgets? \+|\bgains? (?!control|[^.]*\blife\b)|\b(?:un)?tap (?:\w+ )*?target"
+    r"|\bprevent\b|\+1/\+1 counter"
+)
 
 # Life a seat keeps when it pays life for something that does not win the game.
 _LIFE_FLOOR = 10
