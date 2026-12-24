@@ -33,11 +33,19 @@ function fixture() {
     }
     return {content: saved[deck], updated_at: "2026-12-24"};
   };
+  const listeners = new Map();
+  const leave = () => {
+    const event = {asked: false, preventDefault() { event.asked = true; }};
+    listeners.get("beforeunload")?.(event);
+    return event.asked;
+  };
   const scope = runInNewContext([
+    part("function warnUnsavedPrimer(event)", "function warnUnsavedDraft"),
     part("function renderPrimer(body)", "function renderModules(body)"),
     part("function hasUncommittedWorkspaceEdit", "if (typeof StudioLocale"),
     "({renderPrimer, hasUncommittedWorkspaceEdit})",
   ].join("\n"), {
+    window: {addEventListener: (name, run) => listeners.set(name, run)},
     state, h, api, Map, COMMANDER: "Commander", kids: (...nodes) => nodes.filter(Boolean), StudioCommander: {shortName: name => name},
     StudioUI: {englishError: String, loading: () => h("p", {})},
     buildCopy: en => en, buildNum: String, toast() {}, fail: error => { throw error; },
@@ -54,7 +62,7 @@ function fixture() {
     return {area, type, body, save: () => find(body, "button").props.onclick(), text: () => text(body)};
   };
   const hold = () => { let release; held = new Promise(resolve => { release = resolve; }); return release; };
-  return {state, saved, open, hold, pending: () => scope.hasUncommittedWorkspaceEdit(state, null, null, false, false)};
+  return {state, saved, open, hold, leave, pending: () => scope.hasUncommittedWorkspaceEdit(state, null, null, false, false)};
 }
 
 test("unsaved primer text survives a re-render and a deck change, per deck", async () => {
@@ -97,4 +105,14 @@ test("text typed while a save is running stays a draft of its own deck", async (
   assert.equal(ui.saved.a, "first");
   assert.equal(ui.state.primerText, "stored B");
   assert.equal((await ui.open("a")).area.value, "first and more");
+});
+
+test("the browser asks before unsaved primer text is lost, and only then", async () => {
+  const ui = fixture();
+  const page = await ui.open("a");
+  assert.equal(ui.leave(), false);
+  page.type("draft A");
+  assert.equal(ui.leave(), true);
+  await page.save();
+  assert.equal(ui.leave(), false);
 });

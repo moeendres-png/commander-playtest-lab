@@ -1156,6 +1156,9 @@ def parse_decklist_text(
     else:
         line_re = re.compile(r"^(?:([-+]?\d+)\s*[xX]?\s+)?(.+?)$")
         in_primer = False
+        # Every group read as "Ramp (9)": line number, line, lines below it, cards below it.
+        groups: list[tuple[int, str, list[int]]] = []
+        below: list[int] = []
         for lineno, raw_line in enumerate(lines, 1):
             line = raw_line.strip()
             comment = line.startswith("//")
@@ -1170,10 +1173,14 @@ def parse_decklist_text(
             header = _section_name(line) if len(line) <= _MAX_LINE_CHARS else ""
             if header in _SKIPPED_SECTIONS:
                 skipped_section, companion, companion_read = True, header == "companion", False
+                below = []
                 continue
             # "Lands (36)" or "Ramp (9)": a group of the main deck, also below a side section.
             if _is_group(line) or header in _ACTIVE_SECTIONS | _TYPE_HEADERS:
                 skipped_section = False
+                below = []
+                if header not in _ACTIVE_SECTIONS | _TYPE_HEADERS:
+                    groups.append((lineno, line, below))
                 continue
             if comment or line.startswith("#") or header in _SECTION_HEADERS:
                 continue
@@ -1188,6 +1195,7 @@ def parse_decklist_text(
                 _note_sideboard(lineno)
                 continue
             m = line_re.match(line)
+            below.append(int(m.group(1) or "1") if m and len(m.group(1) or "") <= 8 else 1)
             if not m:
                 unrecognized_lines.append(
                     {
@@ -1212,6 +1220,20 @@ def parse_decklist_text(
                 _note_sideboard(lineno)
                 continue
             _classify_entry(qty, raw_name, lineno, raw_line)
+
+        # A count that fits neither the lines nor the cards below it may be a misspelt card.
+        for lineno, line, quantities in groups:
+            count = int(re.findall(r"\d+", line)[-1])
+            if count not in (len(quantities), sum(quantities)):
+                unrecognized_lines.append(
+                    {
+                        "line": lineno,
+                        "raw": _clean_raw(line),
+                        "status": "unreadable",
+                        "reason": "als Gruppe gelesen, Anzahl passt nicht",
+                    }
+                )
+        unrecognized_lines.sort(key=lambda entry: int(str(entry["line"])))
 
     # Return point: no returned text field may carry an amount, whatever path produced it.
     for entry in not_in_collection:
