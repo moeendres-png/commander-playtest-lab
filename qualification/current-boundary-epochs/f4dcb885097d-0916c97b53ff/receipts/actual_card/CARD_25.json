@@ -1,0 +1,106 @@
+{
+  "assertion_class": "BEHAVIOUR_OBSERVED",
+  "assertion_kind": "POSITIVE_BEHAVIOUR",
+  "candidate": "xmage",
+  "candidate_commit": "d73c1016a0f5ab6eb70922ff788ceaeb776be016",
+  "construction_verdict": "EXACT",
+  "execution_mode": "AF07_ACTUAL_CARD_CURRENT_BOUNDARY",
+  "fixture_id": "CARD_25",
+  "obligation_exercised": {
+    "obligation_digest": "497c6797a1c14b54952c2b214e1fd01fb343bedf82d18ae3b74b9082cf34747a",
+    "requested_state_digest": "202e97eed60277dd4d081c8f245521c83c1354f6794c1348df6f955f00ee9376",
+    "required_events": [
+      "combat_damage:1_to_blocker",
+      "combat_damage:5_to_attacker",
+      "lifelink_gain:P1:1",
+      "deathtouch_SBA"
+    ],
+    "terminal_checks": [
+      "Basilisk Collar is on P1's battlefield",
+      "Colossal Dreadmaw is in P2's graveyard",
+      "Eager Cadet is in P1's graveyard",
+      "P1 is at 21 life",
+      "exactly 1 DESTROYED_PERMANENT event(s) with target_object=obj:card25-blocker",
+      "exactly 1 GAINED_LIFE event(s) with player_player=P1, amount=1",
+      "no Colossal Dreadmaw is on P2's battlefield",
+      "no Eager Cadet is on P1's battlefield"
+    ],
+    "terminal_postconditions": [
+      "P1 is at 21 life.",
+      "P2 5/5 is destroyed by deathtouch SBA; P1 1/1 also dies absent other effects."
+    ]
+  },
+  "observed_assertion": {
+    "engine_artifact": {
+      "kind": "file",
+      "path": "file:/home/runner/.m2/repository/org/mage/mage/1.4.63/mage-1.4.63.jar",
+      "sha256": "f1eb4062dd9e3a4c924c5e5b031c4ba171462b32496ca067fdb74267f9747190",
+      "size": 7447626
+    },
+    "postcondition_proofs": [
+      {
+        "also": [
+          "exactly 1 GAINED_LIFE event(s) with player_player=P1, amount=1"
+        ],
+        "check": "P1 is at 21 life",
+        "held": true,
+        "kind": "terminal_check",
+        "postcondition": "P1 is at 21 life."
+      },
+      {
+        "also": [
+          "Colossal Dreadmaw is in P2's graveyard",
+          "no Colossal Dreadmaw is on P2's battlefield",
+          "Eager Cadet is in P1's graveyard",
+          "no Eager Cadet is on P1's battlefield",
+          "Basilisk Collar is on P1's battlefield"
+        ],
+        "check": "exactly 1 DESTROYED_PERMANENT event(s) with target_object=obj:card25-blocker",
+        "held": true,
+        "kind": "terminal_check",
+        "postcondition": "P2 5/5 is destroyed by deathtouch SBA; P1 1/1 also dies absent other effects."
+      }
+    ],
+    "terminal_facts": {
+      "Basilisk Collar is on P1's battlefield": true,
+      "Colossal Dreadmaw is in P2's graveyard": true,
+      "Eager Cadet is in P1's graveyard": true,
+      "P1 is at 21 life": true,
+      "exactly 1 DESTROYED_PERMANENT event(s) with target_object=obj:card25-blocker": true,
+      "exactly 1 GAINED_LIFE event(s) with player_player=P1, amount=1": true,
+      "no Colossal Dreadmaw is on P2's battlefield": true,
+      "no Eager Cadet is on P1's battlefield": true
+    },
+    "token_evidence": {
+      "combat_damage:1_to_blocker": {
+        "binding": "exactly 1 DAMAGED_PERMANENT event(s) with target_object=obj:card25-blocker, source_object=obj:card25-attacker, amount=1",
+        "events": [
+          10
+        ]
+      },
+      "combat_damage:5_to_attacker": {
+        "binding": "exactly 1 DAMAGED_PERMANENT event(s) with target_object=obj:card25-attacker, source_object=obj:card25-blocker, amount=5",
+        "events": [
+          9
+        ]
+      },
+      "deathtouch_SBA": {
+        "binding": "every DAMAGED_PERMANENT event with target_object=obj:card25-blocker precedes the first DESTROYED_PERMANENT event with target_object=obj:card25-blocker",
+        "observation": "engine terminal observation"
+      },
+      "lifelink_gain:P1:1": {
+        "binding": "exactly 1 GAINED_LIFE event(s) with player_player=P1, amount=1",
+        "events": [
+          11
+        ]
+      }
+    },
+    "typed_refusals": []
+  },
+  "outcome": "PASS",
+  "receipt_digest": "92fa23a1d7d9ab3a8867d24ab8061137f89aeec0f8829016a87281eb7d961d9b",
+  "runner_digest": "68a5817ecbc87bbacc6ae3dcc093e6c784b097ed77c1f050da48d1b742ed87a1",
+  "runtime_receipt_digest": "f9f77167dfb6e6431d3c550b2dd4b77e8c9134568da29a51458f5cc8c5c68d41",
+  "schema_version": "commander-lab.positive-fixture-receipt/1.0.0",
+  "test_identity": "af07-actual-card-campaign#CARD_25"
+}
