@@ -735,7 +735,7 @@
   "Garbage Elemental",
   "Syndicate Enforcer"
  ],
- "card_count": 32957,
+ "card_count": 32963,
  "cards": {
   "\"Ach! Hans, Run!\"": {
    "engine_name": "\"Ach! Hans, Run!\"",
@@ -171274,6 +171274,22 @@
     "ARTIFACT"
    ]
   },
+  "Extrapolate the Impossible": {
+   "engine_name": "Extrapolate the Impossible",
+   "loyalty": null,
+   "mana_cost": "{1}{B}",
+   "mana_value": 2.0,
+   "power": null,
+   "rules": [
+    "You may reveal exactly two cards you own with different names from outside the game. An opponent chooses one of them. You put that card into your hand."
+   ],
+   "subtypes": [],
+   "supertypes": [],
+   "toughness": null,
+   "types": [
+    "SORCERY"
+   ]
+  },
   "Extravagant Replication": {
    "engine_name": "Extravagant Replication",
    "loyalty": null,
@@ -240854,6 +240870,24 @@
     "ARTIFACT"
    ]
   },
+  "Heirloom Epic": {
+   "engine_name": "Heirloom Epic",
+   "loyalty": null,
+   "mana_cost": "{1}",
+   "mana_value": 1.0,
+   "power": null,
+   "rules": [
+    "{4}, {T}: Draw a card. For each mana in this ability's activation cost, you may tap an untapped creature you control rather than pay that mana. Activate only as a sorcery."
+   ],
+   "subtypes": [
+    "Book"
+   ],
+   "supertypes": [],
+   "toughness": null,
+   "types": [
+    "ARTIFACT"
+   ]
+  },
   "Heirloom Mirror": {
    "engine_name": "Heirloom Mirror",
    "loyalty": null,
@@ -272520,6 +272554,28 @@
     "LEGENDARY"
    ],
    "toughness": 4.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
+  "Jadzia Dax, Living Legacy": {
+   "engine_name": "Jadzia Dax, Living Legacy",
+   "loyalty": null,
+   "mana_cost": "{1}{G}",
+   "mana_value": 2.0,
+   "power": 0.0,
+   "rules": [
+    "At the beginning of your first main phase, put a +1/+1 counter on {this}, then add an amount of {G} equal to the number of counters on her.",
+    "<i>Transfer Symbiont</i> &mdash; {2}{G}, Discard this card: Put two +1/+1 counters on target creature."
+   ],
+   "subtypes": [
+    "Trill",
+    "Scientist"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 1.0,
    "types": [
     "CREATURE"
    ]
@@ -383515,6 +383571,23 @@
    "toughness": null,
    "types": [
     "INSTANT"
+   ]
+  },
+  "Peace in Our Time": {
+   "engine_name": "Peace in Our Time",
+   "loyalty": null,
+   "mana_cost": "{3}{W}",
+   "mana_value": 4.0,
+   "power": null,
+   "rules": [
+    "At the beginning of combat on each player's turn, that player may draw a card. If they do, they can't attack this turn and you put a peace counter on {this}.",
+    "At the beginning of your upkeep, if there are twelve or more peace counters on {this}, you win the game."
+   ],
+   "subtypes": [],
+   "supertypes": [],
+   "toughness": null,
+   "types": [
+    "ENCHANTMENT"
    ]
   },
   "Peace of Mind": {
@@ -545544,6 +545617,29 @@
     "CREATURE"
    ]
   },
+  "Thomil, the Destroyer": {
+   "engine_name": "Thomil, the Destroyer",
+   "loyalty": 4.0,
+   "mana_cost": "{3}{B}{B}",
+   "mana_value": 5.0,
+   "power": null,
+   "rules": [
+    "+2: Create a 2/2 black Zombie creature token.",
+    "0: You may sacrifice a creature. If you do, add {B}{B}{B}.",
+    "-5: Create a Lord of the Pit token.",
+    "{this} can be your commander."
+   ],
+   "subtypes": [
+    "Thomil"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": null,
+   "types": [
+    "PLANESWALKER"
+   ]
+  },
   "Thopter Architect": {
    "engine_name": "Thopter Architect",
    "loyalty": null,
@@ -582563,6 +582659,29 @@
    "toughness": 2.0,
    "types": [
     "CREATURE"
+   ]
+  },
+  "Venser, Visionary Traveler": {
+   "engine_name": "Venser, Visionary Traveler",
+   "loyalty": 4.0,
+   "mana_cost": "{3}{W}{U}",
+   "mana_value": 5.0,
+   "power": null,
+   "rules": [
+    "Each nontoken creature you control that wasn't cast from your hand enters with two additional +1/+1 counters on it.",
+    "+1: Exile up to one target other permanent you control. Return that card to the battlefield under its owner's control at the beginning of the next end step.",
+    "-2: For each opponent, return up to one target nonland permanent that player controls to its owner's hand.",
+    "{this} can be your commander."
+   ],
+   "subtypes": [
+    "Venser"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": null,
+   "types": [
+    "PLANESWALKER"
    ]
   },
   "Venser, the Sojourner": {
@@ -622567,14 +622686,14 @@
  ],
  "missing": [],
  "provenance": {
-  "database_sha256": "212d8153d77aa285f1c84082d86ab7682abb852094bd426ca6fd0f2245a7bb7a",
-  "declared_engine_commit": "3010ad6d28bd0449e2c07eac9e53bec8a77dbf9f",
+  "database_sha256": "da41f29aab090f186097be1848c99a93920427f76850dbeba0546a8bd22336f5",
+  "declared_engine_commit": "cd395b6494d25d4dd653df589ec917a55a2a260c",
   "declared_engine_source_url": "https://github.com/moeendres-png/mage",
-  "exported_at": "2026-12-23T12:01:06Z"
+  "exported_at": "2026-12-24T14:36:00Z"
  },
  "retained_catalog": {
   "card_count": 7231,
-  "sha256": "a964649420c6e36c21cb7aaef32667040bfce2455078bfb9680de62ceeee9e02"
+  "sha256": "2d6ac56684a315e515772800658f6a029c9f9e2be20466c39d1c7d5c85d55f14"
  },
  "retained_lookup": {
   "a little chat": "A Little Chat",

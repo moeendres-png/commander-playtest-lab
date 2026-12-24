@@ -34,7 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class XmageCandidateEngineFingerprintTest {
 
-    static final String CANDIDATE = "3010ad6d28bd0449e2c07eac9e53bec8a77dbf9f";
+    static final String CANDIDATE = "cd395b6494d25d4dd653df589ec917a55a2a260c";
 
     @Test
     void declaredEngineCommitIsTheCandidate() {

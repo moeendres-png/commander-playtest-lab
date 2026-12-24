@@ -1,0 +1,288 @@
+{
+ "schema_version": "commander-lab.xmage-successor-source-lock/1.0.0",
+ "workstream": "xmage-six-commander-cards-repin-v19-20261224",
+ "classification": "SUCCESSOR_LIVE_PIN_EPOCH",
+ "status": "EVIDENCE_BOUND",
+ "status_note": "the pin is the merge commit of Mage PR #86 (moeendres-png/mage) and head of the candidate line claude/xmage-mp-candidate-20260929; its tree equals the tree of the reviewed and tested PR head ac906d0d1b. GitHub Actions is disabled on the fork, so the native run is LOCAL_OBSERVED only. The Lab bridge suite is bound to the XMage Full Game Conformance run on the repin branch (Lab #2553). The current boundary of this pin is not qualified yet, see current_boundary.",
+ "not_a": [
+  "PRODUCTION_PROVIDER_SELECTION",
+  "ARCHITECTURE_FREEZE",
+  "ARCHITECTURE_FREEZE_REBIND",
+  "DENOMINATOR_CHANGE"
+ ],
+ "rules_authority": {
+  "effective_date": "2026-09-25",
+  "official_txt_sha256": "8d860e451f20f38865b725b42d82feb714c725373dd8f3b32b8652b3eeb070ca"
+ },
+ "owner_go": {
+  "decision": "Owner, 2026-12-24, in the session, answering the question whether mage#86 shall be merged into the engine branch claude/xmage-mp-candidate-20260929 and the Studio moved to that engine version: \"Übernimm bitte alles außer build ja, also hier mein go für den merge und das umstellen\"",
+  "scope": "merge of Mage PR #86 (head ac906d0d1b) into the candidate line, repin of config/rules_engines.json to the merge commit cd395b6494, this lock, PB-03 and the seals that follow; no history rewrite, no change of the Owner-signed Architecture Freeze, no Production Provider selection"
+ },
+ "prior_live_pin": {
+  "commit": "3010ad6d28bd0449e2c07eac9e53bec8a77dbf9f",
+  "tree": "e4bfc6247e07a53d7fa0869dfacb7270dfd8688d",
+  "role": "prior live XMage pin (repin v18, upstream merge 1.4.63); stays historical and is the engine of the current_qualification epoch 7147f09f9300-ad90aada64bc until this repin is requalified",
+  "successor_locks": [
+   "qualification/xmage-upstream-1463-repin-v18-20261223/SUCCESSOR_SOURCE_LOCK.json"
+  ]
+ },
+ "lineage": {
+  "prior_pin": {
+   "commit": "3010ad6d28bd0449e2c07eac9e53bec8a77dbf9f",
+   "tree": "e4bfc6247e07a53d7fa0869dfacb7270dfd8688d"
+  },
+  "final_integrated_candidate": {
+   "commit": "cd395b6494d25d4dd653df589ec917a55a2a260c",
+   "tree": "0e4e102cb2952a8b9b377821867171c3aa958353",
+   "content": "v18 pin plus the nine commits of Mage PR #86, merged by a normal merge commit"
+  },
+  "identity_rule": "the pin is the merge commit of Mage PR #86; its first parent is the v18 pin, its second parent the PR head"
+ },
+ "new_live_pin": {
+  "repository": "https://github.com/moeendres-png/mage.git",
+  "branch": "claude/xmage-mp-candidate-20260929",
+  "commit": "cd395b6494d25d4dd653df589ec917a55a2a260c",
+  "tree": "0e4e102cb2952a8b9b377821867171c3aa958353",
+  "parents": [
+   "3010ad6d28bd0449e2c07eac9e53bec8a77dbf9f",
+   "ac906d0d1b64da559734b11738c0302b0fcc3cb7"
+  ],
+  "committed_at": "2026-12-24T15:31:57+01:00",
+  "source_archive": "https://github.com/moeendres-png/mage/archive/cd395b6494d25d4dd653df589ec917a55a2a260c.tar.gz",
+  "fork_ref_note": "the commit is the head of claude/xmage-mp-candidate-20260929"
+ },
+ "donors": [
+  {
+   "finding": "LAB-2488",
+   "branch": "claude/inspiring-feynman-ok05fl (moeendres-png/mage), Mage PR #86",
+   "head": "ac906d0d1b64da559734b11738c0302b0fcc3cb7",
+   "observation": "six Commander cards that neither the v18 pin nor upstream had",
+   "fix": "implemented with their own tests, 66 of 66 pass: Jadzia Dax, Living Legacy; Peace in Our Time; Thomil, the Destroyer; Venser, Visionary Traveler; Heirloom Epic; Extrapolate the Impossible"
+  }
+ ],
+ "engine_delta": {
+  "method": "git diff --shortstat 3010ad6d28 cd395b6494 in moeendres-png/mage; blob ids from git rev-parse cd395b6494:path",
+  "commits": [
+   {
+    "commit": "e79b8c676908de768400d396a307cde0da285b17",
+    "title": "[TRK] Implement Jadzia Dax, Living Legacy"
+   },
+   {
+    "commit": "26c2c8b0b45984de2447c25a8ffe63411245eee4",
+    "title": "[TRK] Implement Peace in Our Time"
+   },
+   {
+    "commit": "e6ee9a3d68c4eacd44da54aa87846b17d63caa8b",
+    "title": "[MBC] Implement Thomil, the Destroyer"
+   },
+   {
+    "commit": "866b7028e1ad7c15c00d2ee5f85e76308f043a69",
+    "title": "[MBC] Implement Venser, Visionary Traveler"
+   },
+   {
+    "commit": "c267b8435212f4bce2efefdecb7ac572e3f16266",
+    "title": "[BLB] Implement Heirloom Epic"
+   },
+   {
+    "commit": "4a2785581886f91369aee5db1289523cf0707c86",
+    "title": "[FRA] Implement Extrapolate the Impossible"
+   },
+   {
+    "commit": "577c721bc01c90b8011c683354ee85c95d124c23",
+    "title": "[BLB] Heirloom Epic: count a mana creature once when looking for playable abilities"
+   },
+   {
+    "commit": "e2d005cfe41ad648b861f82144bad38c36c10cb2",
+    "title": "[BLB] Heirloom Epic: count a creature with several restricted mana abilities once; [FRA] second printing of Extrapolate the Impossible"
+   },
+   {
+    "commit": "ac906d0d1b64da559734b11738c0302b0fcc3cb7",
+    "title": "[BLB] Heirloom Epic: only {T} mana abilities compete for the creature"
+   },
+   {
+    "commit": "cd395b6494d25d4dd653df589ec917a55a2a260c",
+    "title": "Merge pull request #86 from moeendres-png/claude/inspiring-feynman-ok05fl"
+   }
+  ],
+  "commit_count": 10,
+  "files_changed": 24,
+  "insertions": 2326,
+  "deletions": 1,
+  "post_pin_edits": [
+   {
+    "path": "Mage.Sets/src/mage/cards/e/ExtrapolateTheImpossible.java",
+    "blob": "02795e86e063642208399fd2e7461e86a389c0c5"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/h/HeirloomEpic.java",
+    "blob": "7af493ec00bf0e6c95b832a8aa09a8bf895b857e"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/j/JadziaDaxLivingLegacy.java",
+    "blob": "e8eaa68ecbb80068402a88b476fa96d5b3a4333f"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/p/PeaceInOurTime.java",
+    "blob": "5ad508a10ee957f163653580037d2e26b06d4095"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/t/ThomilTheDestroyer.java",
+    "blob": "710d7434b054cc414d7c916d6bf36c1ee2cf7956"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/v/VenserVisionaryTraveler.java",
+    "blob": "102876c995721972dd78a5a9f3c46ccbfd9884f7"
+   },
+   {
+    "path": "Mage.Sets/src/mage/sets/Bloomburrow.java",
+    "blob": "c8bbbd714f79305e303f9b93f7f578b3829d0339"
+   },
+   {
+    "path": "Mage.Sets/src/mage/sets/MysteryBoosterCommanderEdition.java",
+    "blob": "7dd0d52674aad6a4a5568d74682008b14dafef6d"
+   },
+   {
+    "path": "Mage.Sets/src/mage/sets/RealityFracture.java",
+    "blob": "75a380c20120b7291cf9e6f55df25809a4a21e99"
+   },
+   {
+    "path": "Mage.Sets/src/mage/sets/StarTrek.java",
+    "blob": "9d30fe2b3c60f09230c5685dd5ad34d9b6ab1483"
+   },
+   {
+    "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/blb/HeirloomEpicTest.java",
+    "blob": "6bc8c97da3f083894d0e7ab679b356542d090bbc"
+   },
+   {
+    "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/fra/ExtrapolateTheImpossibleMultiplayerTest.java",
+    "blob": "8cc2987c126524c3c0d1c15cb4b4d6f24c85f2fb"
+   },
+   {
+    "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/fra/ExtrapolateTheImpossibleTest.java",
+    "blob": "43b2108614804273912e7613ff37fbdccfe106eb"
+   },
+   {
+    "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/mbc/ThomilTheDestroyerTest.java",
+    "blob": "59f1b06a9211b12542f2062bb70c6500a9287fc3"
+   },
+   {
+    "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/mbc/VenserVisionaryTravelerMultiplayerTest.java",
+    "blob": "8d6731f54e5690e64bf92c6a7a22d20b97adeeb2"
+   },
+   {
+    "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/mbc/VenserVisionaryTravelerTest.java",
+    "blob": "ae89e346e7f95b917644373a5d052804ed42cae2"
+   },
+   {
+    "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/JadziaDaxLivingLegacyTest.java",
+    "blob": "f3632df8962a00e866a42bf25a98ea3aa48db35a"
+   },
+   {
+    "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/PeaceInOurTimeTest.java",
+    "blob": "cb2dbb3802440d752c757d80d3c64089415c5e3d"
+   },
+   {
+    "path": "Mage/src/main/java/mage/abilities/costs/mana/AlternateManaPaymentAbility.java",
+    "blob": "586e3d296f48018b3ca19fbb08dcc73ba559fb58"
+   },
+   {
+    "path": "Mage/src/main/java/mage/constants/SubType.java",
+    "blob": "266631115aa57fc746c6cad9cc8f4607914b03f5"
+   },
+   {
+    "path": "Mage/src/main/java/mage/counters/CounterType.java",
+    "blob": "fa942752cd3450c0dacc3b1c5ab5c12257f4e0b3"
+   },
+   {
+    "path": "Mage/src/main/java/mage/game/permanent/token/LordOfThePitToken.java",
+    "blob": "d41fcf31a4e660300b3c35ed54b387f910a1a8cb"
+   },
+   {
+    "path": "Mage/src/main/java/mage/players/PlayerImpl.java",
+    "blob": "0b64e728c5c91beedeee08660924d38d0127b799"
+   },
+   {
+    "path": "Mage/src/main/resources/tokens-database.txt",
+    "blob": "c452087452c876617309a28280127bb958e1412b"
+   }
+  ],
+  "engine_classes_changed": true,
+  "engine_classes_note": "Mage/ files changed: PlayerImpl (findActivatedAbilityFromPlayable asks an activated ability that implements AlternateManaPaymentAbility for its own payment; only Heirloom Epic does), AlternateManaPaymentAbility (comment), SubType, CounterType (one value each), new LordOfThePitToken, tokens-database.txt",
+  "dependency_change": false,
+  "build_files_changed": [],
+  "version_change": {
+   "from": "1.4.63",
+   "to": "1.4.63",
+   "note": "unchanged"
+  },
+  "card_pool_note": "the card pool grows by six names, so an option list that offers every card name is longer than on the v18 pin; games that reach such a choice may differ"
+ },
+ "not_in_pin": [
+  "Equinox and Secret of Bloodbending (missing core mechanisms), Magical Hack and Sleight of Mind (text change): not built",
+  "upstream commits after 1c23f486b8"
+ ],
+ "native_qualification": {
+  "full_mage_tests": {
+   "command": "all Mage.Tests classes, split into three parallel surefire runs, in a worktree at ac906d0d1b (tree equal to the pin)",
+   "commit": "cd395b6494d25d4dd653df589ec917a55a2a260c",
+   "run": 10044,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 148,
+   "status": "LOCAL_OBSERVED",
+   "note": "No CI credit: Actions is disabled for the fork. v18 ran 9978 tests (148 skipped); the 66 more are the tests of the six cards."
+  },
+  "mage_verify": {
+   "result": "0 failures, 8 skipped",
+   "status": "LOCAL_OBSERVED",
+   "run": 28,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 8,
+   "detail": "with LC_ALL=C.UTF-8. A first run without a UTF-8 locale failed test_checkSampleDecks on six deck files with non-ASCII names. The other modules ran 287 tests, 0 failures, 12 skipped."
+  }
+ },
+ "local_observed": {
+  "status": "LOCAL_OBSERVED (no CI-level credit)",
+  "jar": "mage and mage-sets 1.4.63 built and installed from the worktree at ac906d0d1b; bridge jar sha256 b0ae320f49438d3a73f267057d08bbf1469e664c61e04684fd0ccd6c1290587f",
+  "bridge_tests": "XmageMultiplayerSixCardsTest 4/4 (new, four seats on the full-game lane): Heirloom Epic, Venser, Visionary Traveler and Peace in Our Time. Jadzia Dax, Thomil and Extrapolate the Impossible have no Lab-lane test, only their native fork tests",
+  "known_limit": "HeirloomEpic.java documents cases where the ability is offered but the payment can then not be completed and is rolled back (for example Phyrexian Altar, Springleaf Drum, creatures whose mana ability costs mana). How the full-game lane handles that rollback is not tested: UNKNOWN",
+  "card_facts": "data/cards/xmage_card_facts.json re-exported: 32963 names, exactly the six new cards more, no other card changed",
+  "identity_vs_v18": "36 of 36 real-pod games (scripts/run_real_4p_full_game_smoke.py pod, seeds 1-36) with identical semantic hash and identical frame digest, v18 jar 80baf034af20 against v19 jar b0ae320f4943; no game failed or missing. Not a speed measurement: both arms ran beside other jobs."
+ },
+ "lab_runtime_qualification": {
+  "isolated_maven_repository": "the durable runtime evidence is the Actions run bound under bridge_suite (XMage cd395b6494 built from source at the exact commit in that job, cache miss; the job printed the sha256 of the installed jars)",
+  "installed_artifacts_commit": "cd395b6494d25d4dd653df589ec917a55a2a260c",
+  "installed_artifacts": {
+   "org.mage:mage:1.4.63": "sha256 ee05414a98edf9827eebe07a9a5c8e1b4204f723ec15207c62e3439a38406fbd",
+   "org.mage:mage-sets:1.4.63": "sha256 c145aa0045047e8129db97335da594f5cbb126ead58af2af7ab262e15e4ceea5"
+  },
+  "bridge_suite": {
+   "command": "XMage Full Game Conformance pull_request run on repin branch head 7c6115f7664e9e8c15cc803ecbc0e3bd6d0b17db (XMAGE_COMMIT=cd395b6494d25d4dd653df589ec917a55a2a260c, checked in the job): engine-bridge mvn verify. Later commits of the branch change this lock, one document line and one stricter assertion in XmageMultiplayerSixCardsTest, no bridge main code",
+   "failures": 0,
+   "errors": 0,
+   "skipped": 1,
+   "status": "COMPLETE",
+   "actions_run": 51606604220,
+   "job": 159508181188,
+   "artifact": {
+    "id": 17777456927,
+    "zip_sha256": "6cb3e759f552cf908b0eeee0ff2c7213966736ff96593e9e3c8dd6d335bfea5f"
+   },
+   "tests_run": 1285,
+   "skipped_is": "superseded START-2 v1.0.5 provenance test (XmageFullGameStart2ExecutionTest)"
+  },
+  "engine_identity": "XmageProvider.ENGINE_COMMIT == new_live_pin.commit and ENGINE_VERSION == 1.4.63. XmageMirroredEngineMethodPinTest: PlayerImpl.getManaAvailable is unchanged between 3010ad6d28 and cd395b6494 (the only PlayerImpl hunk is in findActivatedAbilityFromPlayable), so manaAvailableInPlayableCalcCopy needs no change and only the pin hash moved."
+ },
+ "architecture_freeze_binding": {
+  "status": "UNCHANGED_BY_THIS_REPIN",
+  "engine_commit": "b479fe74fd1eaf899ff16c6a9203e74a91c0f339",
+  "engine_artifact_sha256": "ebcb7006e4e90237e82a5e27eca5dd260dfc4e9f1cf7aa851de9356740c02f2d",
+  "evidence_epoch": "qualification/current-boundary-epochs/f881d56fb33f-aef9f7f660b4",
+  "why": "the Owner-signed Architecture Freeze (2026-10-10) is bound to the epoch it was signed against; a pin move is not a re-signing. architecture_freeze.current_qualification stays on the epoch it names (7147f09f9300-ad90aada64bc, engine 3010ad6d28) until PB-03 runs on the Lab main merge commit of this repin, AF11 is re-adjudicated for this pin and the epoch is sealed."
+ },
+ "current_boundary": {
+  "status": "REQUALIFICATION_REQUIRED",
+  "how": "Repin-time record; the status field keeps the value the repin was merged with. Sealed epoch of the v18 pin: qualification/current-boundary-epochs/7147f09f9300-ad90aada64bc. The next steps are PB-03 on the Lab main merge commit of this repin, the AF11 adjudication for cd395b6494 and the seals."
+ }
+}
