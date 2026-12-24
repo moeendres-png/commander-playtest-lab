@@ -92,7 +92,8 @@ Heutiger Wert minus Referenz (`kontrolle/`), für alle Referenzkarten mit Wert, 
   dabei wurde ein Auftrag abgewiesen (Versatz 5,4) und neu gelesen (4,6). Zu den ersetzten Werten beträgt
   der mittlere Abstand rund 5 Punkte.
 - 49 Karten aus b031 und b035 stehen nicht im Ersatzblock. Ihr Wert stammt aus der Zweitlesung vom
-  23.12. und ist damit das Mittel aus dieser und der abgewiesenen Lesung.
+  23.12. und ist damit das Mittel aus dieser und der abgewiesenen Lesung. Ein
+  neues Lesen dieser 49 am 24.12. wurde zweimal abgewiesen (Versatz 7,9 und 7,5) und nicht übernommen.
 
 ## Neue Karten bewerten
 
