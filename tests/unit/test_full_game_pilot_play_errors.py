@@ -443,3 +443,41 @@ def test_protection_that_also_leaves_something_lasting_is_judged_as_before() -> 
         "counter on it."
     )
     assert _zack_priority(text=lasting) == "use-zack"
+
+
+def _put_back(cards: list[str], prompt: str) -> list[str]:
+    """The order in which the pilot picks ``cards``, asked one card at a time."""
+    policy, left, order = _policy(), list(cards), []
+    for offset in range(1, len(cards) + 1):
+        options = [
+            {
+                "option_id": f"card-{name}",
+                "label": name,
+                "option_type": "target",
+                "metadata": {"object_id": f"card-{name}", "name": name},
+            }
+            for name in left
+        ]
+        request = _request(
+            "choose_object",
+            options,
+            _frame(),
+            context={"outcome": "neutral", "targeted": False},
+            prompt=prompt,
+            offset=offset,
+        )
+        picked = str(policy.decide(request)["selected_option_ids"][0]).removeprefix("card-")
+        order.append(picked)
+        left.remove(picked)
+    return order
+
+
+def test_the_best_card_is_put_back_last_when_the_last_one_is_topmost() -> None:
+    cards = ["Island", "Niv-Mizzet, Parun", "Chaos Warp"]
+    plain = _put_back(cards, "Select a card")
+    ordered = _put_back(
+        cards,
+        "Select a card ORDER to put on the TOP of your library (last one chosen will be topmost)",
+    )
+    assert len(set(plain)) == 3
+    assert ordered == plain[::-1]

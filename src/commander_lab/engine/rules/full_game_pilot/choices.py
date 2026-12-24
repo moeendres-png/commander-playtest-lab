@@ -93,6 +93,7 @@ _CONTINUE_SELECTION_LABEL = "continue the selection"
 
 # A commander returned to hand costs no tax; the command zone is for the other destinations.
 _COMMAND_INSTEAD_OF_HAND = re.compile(r"to (?:the )?command zone instead of your hand\?")
+_LAST_IS_TOPMOST = re.compile(r"\blibrary \(last (?:one )?chosen will be topmost\)")
 _SHUFFLE_PROMPT = re.compile(r"\AShuffle your library\?\Z")
 # A modal spell that prints a cost per mode (Tiered): "• Name — {3}{W} — effect".
 _MODE_COST_LINE = re.compile(r"[\u2014\u2013-]\s*((?:\{[^{}]*\})+)\s*[\u2014\u2013-]\s*(.+)")
@@ -339,6 +340,12 @@ class _ChoiceDecisions(_PaymentDecisions):
             ranked = sorted(ranked, key=lambda item: idle_first.get(item[2], 2))
         if outcome == "tap" and taps_then_untaps(state):
             ranked = self._rank_tap_then_untap(ranked, built, state, request)
+
+        if min_selections == max_selections == 1 and _LAST_IS_TOPMOST.search(
+            str(request.get("prompt", ""))
+        ):
+            # Asked card by card, and each one goes on top of the last: the best card comes last.
+            ranked = ranked[::-1]
 
         if max_selections <= 0:
             return []
