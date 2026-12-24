@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 from commander_lab.models import RulesDeckInput
-from commander_lab.studio import derived_games, paired_comparison
+from commander_lab.studio import derived_games, paired_comparison, paired_series
 from commander_lab.studio.derived_games import SwapRule, swap_rule, transcript_if_untouched
 from commander_lab.studio.games import games_folder
 
@@ -22,6 +22,7 @@ OUT = "Angel of Finality"
 IN = "Mulldrifter"
 FILL = tuple(f"Filler {n:02d}" for n in range(98))
 RULE = SwapRule((OUT,), (IN,), True)
+SEARCH = ["stack ability (Search your library for a basic land card, then shuffle.)"]
 
 
 def _deck(deck_id: str, *cards: str) -> RulesDeckInput:
@@ -121,7 +122,7 @@ def test_the_replaced_card_in_the_event_log_alone_is_enough_to_play(tmp_path: Pa
 
 
 def test_an_own_shuffle_needs_a_logged_search_for_lands(tmp_path: Path) -> None:
-    search = _frame("Select a basic land card", turn=5)
+    search = _frame("Select a basic land card", turn=5, stack=SEARCH)
     log = tmp_path / "g.jsonl.gz"
     shuffles = (_shuffle(1), _shuffle(5), _shuffle(6, "P2"))
     _write(log, search, events=shuffles)
@@ -258,6 +259,7 @@ def _series(
     *,
     odd: Callable[[int], bool] = lambda seed: False,
     look: int = 8,
+    looks: list[paired_comparison.LookSnapshot] | None = None,
     **changes: object,
 ) -> tuple[paired_comparison.PairedComparison, _Pool, dict[tuple[str, int, int], object]]:
     tmp_path.mkdir(exist_ok=True)
@@ -280,6 +282,8 @@ def _series(
     result = paired_comparison.run_comparison_series(
         base_deck_id="x/base", variant_deck_id="x/var", opponent_ids=["x/o1"], series_id="d",
         look_every_pairs=look, play=player, **plan,  # type: ignore[arg-type]
+        on_look=None if looks is None else looks.append,
+        on_reset_look=None if looks is None else looks.clear,
     )  # fmt: skip
     return result, pool, stored
 
@@ -468,14 +472,12 @@ def test_frames_that_can_reach_the_library_still_prevent_copying(
 
 
 def test_multiple_shuffles_on_one_turn_require_multiple_land_searches(tmp_path: Path) -> None:
-    one_search = _frame("Select a basic land card", turn=4)
+    one_search = _frame("Select a basic land card", turn=4, stack=SEARCH)
     two_shuffles = (_shuffle(1), _shuffle(4), _shuffle(4))
     log = _write(tmp_path / "shuf.jsonl.gz", one_search, events=two_shuffles)
     assert transcript_if_untouched(log, 0, RULE) is None
-    two_searches = (
-        _frame("Select a basic land card", turn=4),
-        _frame("Select a basic land card", turn=4),
-    )
+    # two resolutions: priority passes between them
+    two_searches = (one_search, _frame(turn=4), one_search)
     log2 = _write(tmp_path / "shuf2.jsonl.gz", *two_searches, events=two_shuffles)
     assert transcript_if_untouched(log2, 0, RULE) == "same"
 
@@ -567,3 +569,178 @@ def test_multi_seat_series_and_reuse_baseline_work_with_derivation(tmp_path: Pat
     assert result["derived_games"] is not None
     assert result["derived_games"]["total_variant_games"] == 12
     assert result["derived_games"]["spot_checks_verified"] >= 1  # type: ignore[operator]
+
+
+# --- independent review of #2550 ----------------------------------------------------------
+
+
+def _land(prompt: str, **changes: object) -> dict[str, object]:
+    return _frame(prompt, turn=4, **({"stack": SEARCH} | changes))
+
+
+@pytest.mark.parametrize(
+    ("shuffles", "frames"),
+    [
+        # a land put from hand is no search: Chulane, its yes/no question and its follow-up
+        (1, [_land("Put a land card from your hand onto the battlefield?", decision_class="choose_use")]),
+        (1, [_land("Select a land card", decision_class="choose_object")]),
+        (1, [_land("Select a land card from your graveyard")]),
+        # a land picked from revealed cards, under an object that searches nothing
+        (1, [_land("Select a land card", stack=["Growth Spiral"])]),
+        # the yes/no question of a search is not a second search
+        (
+            2,
+            [
+                _land("Search your library for a basic land card?", decision_class="choose_use"),
+                _land("Select a basic land card"),
+            ],
+        ),
+        # one search that picks two lands shuffles once
+        (
+            2,
+            [
+                _land("Select basic land card (selected 0 of 2)"),
+                _land("Select basic land card (selected 1 of 2)"),
+            ],
+        ),
+    ],
+)  # fmt: skip
+def test_an_unexplained_shuffle_is_not_masked_by_land_prompts(
+    tmp_path: Path, shuffles: int, frames: list[dict[str, object]]
+) -> None:
+    """One shuffle more on the turn than searches the log shows: the game is played."""
+    events = (_shuffle(1), *[_shuffle(4)] * shuffles)
+    log = _write(tmp_path / "g.jsonl.gz", *frames, events=events)
+    assert transcript_if_untouched(log, 0, RULE) is None
+
+
+@pytest.mark.parametrize(
+    "frames",
+    [
+        [_land("Select a basic land card")],
+        [_land("Select a Forest card", stack=["Nature's Lore"])],
+        [_land("Select a land card", stack=["Crop Rotation", "Chulane, Teller of Tales"])],
+        [
+            _land("Select basic land card (selected 0 of 2)"),
+            _land("Select basic land card (selected 1 of 2)"),
+        ],
+    ],
+)
+def test_a_logged_library_search_explains_its_own_shuffle(
+    tmp_path: Path, frames: list[dict[str, object]]
+) -> None:
+    log = _write(tmp_path / "g.jsonl.gz", *frames, events=(_shuffle(1), _shuffle(4)))
+    assert transcript_if_untouched(log, 0, RULE) == "same"
+
+
+@pytest.mark.parametrize(
+    "frame",
+    [
+        _frame("Select a card", seat=1, stack=["Cruel Fate"], decision_class="choose_object"),
+        _frame("Select a creature card", seat=1, stack=["Some Spell"]),
+        _frame("Select a card to exile", seat=1, decision_class="choose_object"),
+        _frame("Put it onto the battlefield? (revealed card)", seat=1, decision_class="choose_use"),
+    ],
+)
+def test_an_opponents_unknown_card_choice_is_never_copied(
+    tmp_path: Path, frame: dict[str, object]
+) -> None:
+    log = _write(tmp_path / "opp.jsonl.gz", frame)
+    assert transcript_if_untouched(log, 0, RULE) is None
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        "Select a card to discard",
+        "Select a card from your graveyard",
+        "Select a basic land card",
+        "Select a card (1 more) to put on the bottom of your library",
+    ],
+)
+def test_an_opponents_known_safe_card_choice_still_copies(tmp_path: Path, prompt: str) -> None:
+    log = _write(tmp_path / "opp.jsonl.gz", _frame(prompt, seat=1))
+    assert transcript_if_untouched(log, 0, RULE) == "same"
+    # with a swapped land the lands-only choice is no longer safe
+    if "land" in prompt:
+        assert transcript_if_untouched(log, 0, SwapRule((OUT,), ("Forest",), False)) is None
+
+
+@pytest.mark.parametrize("moment", ["compared", "repeat_played"])
+def test_a_cancel_around_the_refutation_keeps_no_copied_pair(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, moment: str
+) -> None:
+    """Seed 13's repeat differs in window 2, after window 1 already counted copies; the user
+    cancels before the window's games are through."""
+    cancel = {"now": False}
+    original_compare = paired_comparison._Derivation.compare
+    original_play = _Pool._play
+
+    def compare(self, games_dir, expected, game_id):  # type: ignore[no-untyped-def]
+        original_compare(self, games_dir, expected, game_id)
+        cancel["now"] = cancel["now"] or (moment == "compared" and self.refuted_by is not None)
+
+    def play(self, task, record):  # type: ignore[no-untyped-def]
+        summary = original_play(self, task, record)
+        cancel["now"] = cancel["now"] or (
+            moment == "repeat_played" and task.task_id == "variant:13:0"
+        )
+        return summary
+
+    monkeypatch.setattr(paired_comparison._Derivation, "compare", compare)
+    monkeypatch.setattr(_Pool, "_play", play)
+    looks: list[paired_comparison.LookSnapshot] = []
+    with pytest.raises(RuntimeError, match="abgebrochen"):
+        _series(
+            tmp_path,
+            odd=lambda seed: seed in {13, 2, 3},
+            looks=looks,
+            is_cancelled=lambda: cancel["now"],
+        )
+    assert cancel["now"]
+    assert [p["seed"] for look in looks for p in look["pairs"] if p.get("variant_source")] == []
+
+
+def test_every_look_says_how_many_of_its_pairs_are_copies(tmp_path: Path) -> None:
+    looks: list[paired_comparison.LookSnapshot] = []
+    result, _, _ = _series(tmp_path, looks=looks)
+    assert looks
+    for look in looks:
+        copied = sum(p.get("variant_source") == "derived" for p in look["pairs"])
+        summary = look["derived_games"]
+        assert summary is not None and summary["derived_count"] == copied > 0
+        assert any(f"{copied} von" in text and "abgeleitet" in text for text in look["warnings"])
+        view = paired_series.look_interim_view(look, budget_pairs=24, observed_at="t")
+        assert view["derived_games"] == summary
+        assert "abgeleitet" in str(view["derived_games_note"])
+    assert result["derived_games"] is not None
+
+
+def test_stored_and_live_pair_rows_keep_the_copy_mark() -> None:
+    pair = {"seed": 1, "seat": 0, "base_game_id": "b", "variant_game_id": "v", "difference": 0.0}
+    pairs = [pair | {"variant_source": "derived"}, pair]
+    job = object.__new__(paired_series.PairedSeriesJob)
+    job.result = {"pairs": pairs}
+    _, live = job._build_live_paired_views()
+    stored = paired_series.PairedSeriesManager._normalize_disk_series(
+        {"status": "completed", "result": {"pairs": pairs}}
+    )["seed_pairs"]
+    for rows in (live, stored):
+        assert [row.get("variant_source") for row in rows] == ["derived", None]  # type: ignore[union-attr]
+
+
+@pytest.mark.parametrize(("odd_seed", "copies"), [(None, 19), (13, 0)])
+def test_the_player_counts_the_copies_it_gave_out(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, odd_seed: int | None, copies: int
+) -> None:
+    """The remaining time must not expect a copy to be played; refuted copies are played."""
+    players: list[paired_comparison.WindowPlayer] = []
+    original = paired_comparison.parallel_window_player
+
+    def keep(*args, **kwargs):  # type: ignore[no-untyped-def]
+        players.append(original(*args, **kwargs))
+        return players[-1]
+
+    monkeypatch.setattr(paired_comparison, "parallel_window_player", keep)
+    _series(tmp_path, odd=lambda seed: seed == odd_seed)
+    assert players[0].games_derived() == copies

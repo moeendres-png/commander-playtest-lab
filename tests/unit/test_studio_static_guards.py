@@ -4380,6 +4380,44 @@ def test_a_copied_variant_game_is_named_and_offers_no_replay() -> None:
     assert text.count("abgeleitet, nicht gespielt") == 1
 
 
+def test_look_and_partial_cards_label_copied_games() -> None:
+    """#2523: a copy is never called a played game, in either language of the card."""
+    rows = [
+        {"seed": 1, "seat": 0, "base_credit": 1, "variant_credit": 1, "difference": 0,
+         "base_game_id": f"b{n}", "variant_game_id": f"v{n}"}
+        for n in (1, 2)
+    ]  # fmt: skip
+    rows[1]["variant_source"] = "derived"
+    view = _LOOK | {"derived_games": {"derived_count": 1}, "pairs": rows}
+    german, english, german_card, english_card, plain = _paired_js(
+        f"[pairedLookCountsText({json.dumps(view)}), pairedDerivedText({json.dumps(view)}, true),"
+        f" renderPairedLookCard(h, {json.dumps(view)}, 'partial', [],"
+        f" pairedPairRows({json.dumps(rows)})).textContent,"
+        f" renderPairedLookCard(h, {json.dumps(view)}, 'interim', [], null, true).textContent,"
+        f" pairedDerivedText({json.dumps(_LOOK)}, false)]"
+    )
+    assert "gespielten" not in german and "von 22 Paaren" in german
+    assert "copied from the base game" in english and "not played" in english
+    assert "abgeleitet, nicht gespielt" in german_card and "gespielten" not in german_card
+    assert german_card.count("Replay B") == 1 and german_card.count("Replay A") == 2
+    assert "copied from the base game" in english_card
+    assert plain is None
+
+
+def test_the_remaining_time_does_not_count_copies_as_games_to_play() -> None:
+    job = {
+        "run_started_at": "2026-12-24T10:00:00Z",
+        "observed_at": "2026-12-24T10:01:40Z",
+        "games_played": 10,
+        "games_played_at_run_start": 0,
+        "games_planned_max": 40,
+    }
+    without, copies = _paired_js(
+        f"[pairedPaceEta({json.dumps(job)}), pairedPaceEta({json.dumps(job | {'games_derived': 10})})]"
+    )
+    assert without["etaSeconds"] == 300 and copies["etaSeconds"] == 200
+
+
 def test_paired_interim_unknown_figures_stay_text_never_zero_or_a_fake_interval() -> None:
     out = _paired_js(
         "[pairedLookTitle({}), pairedPartialTitle({}), pairedLookDeltaText({pairs_completed: 0}),"

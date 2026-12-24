@@ -79,7 +79,8 @@ const PAIRED_JOB = {
              difference_pp: 4.2, difference_ci95_pp: [0.5, 7.9],
              decision_level_pct: 97.5, decision_ci_pp: [1.0, 7.4],
              variant_only_wins: 7, baseline_only_wins: 3, tied_pairs: 2,
-             sign_test_p_value: 0.34, seed_sign_test: null, data_class: "SIMULATED_RESULT", partial: true,
+             sign_test_p_value: 0.34, seed_sign_test: null, derived_games: null, derived_games_note: null,
+             data_class: "SIMULATED_RESULT", partial: true,
              pairs_budget: 40, threshold_pp: 5, observed_at: "2026-11-26T22:10:00Z" },
   interim_comparison: null
 };

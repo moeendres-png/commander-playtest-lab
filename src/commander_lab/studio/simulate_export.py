@@ -138,6 +138,7 @@ def build_run_report(
         "results": {
             "pairs_planned": entry["pairs_planned"],
             "pairs_completed": entry["pairs_completed"],
+            "pairs_derived": _pairs_derived(entry),
             "pairs_attempted": entry["pairs_attempted"],
             "pairs_censored": entry["pairs_censored"],
             "difference_pp": entry["difference_pp"],
@@ -533,7 +534,21 @@ def _build_conditions_line(
         if isinstance(reused_count, (int, float)) and int(reused_count) > 0
         else "frisch"
     )
-    return f"{seats} Sitze (Pod) · Policy: {policy} · Pilot: {pilot} · Modus: {mode} · Seeds: {seed_origin}"
+    line = f"{seats} Sitze (Pod) · Policy: {policy} · Pilot: {pilot} · Modus: {mode} · Seeds: {seed_origin}"
+    derived = _pairs_derived(entry)
+    if derived:
+        line += (
+            f" · Paare: {_val(entry.get('pairs_completed'))} ausgewertet, davon {derived} "
+            "mit abgeleiteter, nicht gespielter Variante"
+        )
+    return line
+
+
+def _pairs_derived(entry: Mapping[str, object]) -> int | None:
+    """Completed pairs whose variant game was copied (#2523); ``None`` when the run says nothing."""
+    summary = entry.get("derived_games")
+    count = summary.get("derived_count") if isinstance(summary, Mapping) else None
+    return count if type(count) is int else None
 
 
 def _esc(value: object) -> str:
@@ -671,6 +686,10 @@ def render_report_html(report: Mapping[str, object]) -> str:
         if isinstance(completed, int) and isinstance(planned, int)
         else _val(completed)
     )
+    if results.get("pairs_derived"):
+        pairs_text += (
+            f", davon {_num(results['pairs_derived'])} mit abgeleiteter, nicht gespielter Variante"
+        )
     consistency = report.get("consistency_table")
     consistency_html = (
         f"<section><h2>Konsistenz-Tafel</h2><pre>{_esc(json.dumps(consistency, indent=2, ensure_ascii=False))}</pre></section>"

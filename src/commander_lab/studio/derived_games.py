@@ -8,8 +8,9 @@ copying for the whole series (Owner decision of 2026-12-23).
 
 This module decides no Magic rule. It reads the log the engine wrote and refuses whenever the log
 leaves open whether a replaced card could have mattered: every library search other than for lands,
-every choice among revealed cards and every card selection it does not know means "play the game".
-What a log cannot show (cards looked at and put back without a decision, including Scry/Surveil
+every choice among revealed cards and every card selection it does not know, of the tested seat or of
+an opponent, means "play the game". So does a shuffle of the tested library that no logged search for
+lands explains. What a log cannot show (cards looked at and put back without a decision, including Scry/Surveil
 cards kept on top) is what the repeated games are for.
 """
 
@@ -111,6 +112,9 @@ _THEIR_BASIC_LAND_SEARCH = re.compile(
 )
 _FACE_DOWN_EXILE = re.compile(r"\bexile\b[^.]*\bface[- ]down\b", re.IGNORECASE)
 _OBJECT_TAG = re.compile(r"\[[0-9a-f]{3}\]")
+#: A selection from these zones is no library search and explains no shuffle.
+_OTHER_ZONE = re.compile(r"\b(?:hand|graveyard)\b", re.IGNORECASE)
+_SEARCHES_A_LIBRARY = re.compile(r"\bsearch(?:es)?\s+(?:your|their)\s+library\b", re.IGNORECASE)
 
 
 def derivation_enabled() -> bool:
@@ -258,6 +262,32 @@ def _opponent_frame_may_touch_own_library(
     return False
 
 
+def _is_library_search(prompt: str, decision_class: object, stack: object) -> bool:
+    """A selection of lands out of the own library, which ends in one shuffle of it.
+
+    The yes/no question before a search is none, nor is a pick from hand or graveyard. The log
+    names the stack in no order, so one object on it has to search a library. When unsure it is
+    none, and the shuffle stays unexplained.
+    """
+    if decision_class != "target" or _OTHER_ZONE.search(prompt) or not isinstance(stack, list):
+        return False
+    for entry in map(str, stack):
+        facts = card_facts(entry)  # a spell is listed by its name, an ability by its text
+        if _SEARCHES_A_LIBRARY.search(entry if facts is None else facts.oracle_text):
+            return True
+    return False
+
+
+def _opponent_card_choice_is_unknown(prompt: str, decision_class: object, rule: SwapRule) -> bool:
+    """A card choice of an opponent may come from our library unless its prompt says otherwise:
+    the log names a spell without its text, so it does not show where the cards are from."""
+    if decision_class in _NO_CARD_CHOICE or not _CARD_WORD.search(prompt):
+        return False
+    if rule.lands_untouched and _asks_only_for_lands(prompt):
+        return False
+    return not _is_known_safe_choice(prompt)
+
+
 def _open_log(path: Path) -> Iterator[str]:
     with gzip.open(path, "rt", encoding="utf-8") as handle:
         yield from handle
@@ -273,6 +303,7 @@ def transcript_if_untouched(log: Path, seat: int, rule: SwapRule) -> str | None:
         next(lines)  # the header names decks, not cards in play
         markers = rule.markers
         land_turns: Counter[int] = Counter()
+        searched = False  # since priority last passed: one search of lands may ask several times
         own_shuffles_before_play = 1
         result: Mapping[str, object] | None = None
         for line in lines:
@@ -284,8 +315,12 @@ def transcript_if_untouched(log: Path, seat: int, rule: SwapRule) -> str | None:
                 result = record
                 continue
             prompt = _OBJECT_TAG.sub("", str(record["prompt"]))
+            if record["decision_class"] == "priority":
+                searched = False
             if record["seat"] != seat:
-                if _opponent_frame_may_touch_own_library(
+                if _opponent_card_choice_is_unknown(
+                    prompt, record["decision_class"], rule
+                ) or _opponent_frame_may_touch_own_library(
                     prompt, record.get("source"), record.get("stack"), rule
                 ):
                     return None
@@ -297,7 +332,11 @@ def transcript_if_untouched(log: Path, seat: int, rule: SwapRule) -> str | None:
             if _asks_only_for_lands(prompt):
                 if not rule.lands_untouched:
                     return None
-                land_turns[record["turn"]] += 1
+                if not searched and _is_library_search(
+                    prompt, record["decision_class"], record.get("stack")
+                ):
+                    land_turns[record["turn"]] += 1
+                    searched = True
             elif not _is_known_safe_choice(prompt):
                 return None
         if result is None or result.get("status") != "finished":

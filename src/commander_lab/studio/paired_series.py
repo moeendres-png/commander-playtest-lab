@@ -464,14 +464,24 @@ def look_interim_view(
         "tied_pairs",
         "sign_test_p_value",
         "seed_sign_test",
+        "derived_games",
     )
     view: dict[str, object] = {key: snapshot.get(key) for key in keys}
+    derived = snapshot.get("derived_games")
+    view["derived_games_note"] = paired_comparison.derived_games_note(
+        derived if isinstance(derived, Mapping) else None
+    )
     view["data_class"] = DataClass.SIMULATED_RESULT.value
     view["partial"] = True
     view["pairs_budget"] = budget_pairs
     view["threshold_pp"] = question.get("threshold_pp") if isinstance(question, Mapping) else None
     view["observed_at"] = observed_at
     return view
+
+
+def _copy_mark(pair: Mapping[str, object]) -> dict[str, object]:
+    """``variant_source`` of a pair whose variant game was copied, not played (#2523)."""
+    return {"variant_source": pair["variant_source"]} if pair.get("variant_source") else {}
 
 
 def validate_series_id(series_id: str) -> str:
@@ -1483,6 +1493,8 @@ class PairedSeriesJob:
         #: After a cancel: the last look as a partial result ("unplanned stop, descriptive only").
         #: Live view only like ``interim``; a series that did not end ``completed`` has no result.
         self.result_partial: dict[str, object] | None = None
+        #: Variant games the running series copied instead of playing them (#2523).
+        self._games_derived: Callable[[], int] = lambda: 0
         self._last_look: paired_comparison.LookSnapshot | None = None
         self._cancel_requested = False
         #: Games the engine has played to their end: the ones taken over from disk plus those
@@ -1745,6 +1757,7 @@ class PairedSeriesJob:
                         "variant_credit": p.get("variant_credit"),
                         "difference": p.get("difference"),
                         "status": "paired",
+                        **_copy_mark(p),
                     }
                 )
             return None, rows
@@ -2080,6 +2093,7 @@ class PairedSeriesJob:
                 payload["interim"] = self.interim if res is None else None
                 payload["result_partial"] = self.result_partial if res is None else None
                 payload["observed_at"] = now_utc()
+                payload["games_derived"] = self._games_derived()
                 payload["run_started_at"] = self.run_started_at
                 payload["games_played_at_run_start"] = (
                     self._played_at_run_start if self.run_started_at is not None else None
@@ -2140,6 +2154,7 @@ class PairedSeriesJob:
                 **self._shared_expected_kwargs(),  # type: ignore[arg-type]
             )
             self._expected_game_key_fn = player.expected_game_key
+            self._games_derived = player.games_derived
 
             final_status = "failed"
             final_result: paired_comparison.PairedComparison | None = None
@@ -2844,6 +2859,7 @@ class PairedSeriesManager:
                     "variant_credit": p.get("variant_credit"),
                     "difference": p.get("difference"),
                     "status": "paired",
+                    **_copy_mark(p),
                 }
                 for p in res_dict["pairs"]
                 if isinstance(p, Mapping)

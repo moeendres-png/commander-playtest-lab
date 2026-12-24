@@ -2113,6 +2113,7 @@ def run_comparison_series(
                 result_blockers=result_blockers,
             )
             if on_look is not None:
+                _label_derived_games(look_summary, play, pairs)
                 _notify_look(
                     on_look,
                     look_summary,
@@ -2213,11 +2214,7 @@ def run_comparison_series(
         result["stop_reason"] = "DECIDED_" + str(result["answer"])
     elif result["status"] == "NOT_DECIDED":
         result["stop_reason"] = FUTILITY_STOP if futile else "BUDGET_EXHAUSTED"
-    if isinstance(play, WindowPlayer):
-        result["derived_games"] = play.derived_games_summary(pairs)
-        note = derived_games_note(result["derived_games"])
-        if note is not None:
-            result["warnings"].append(note)
+    _label_derived_games(result, play, pairs)
     result["plan_units"] = [[seed, seat] for seed, seat in units]
     result["identity_bindings"] = {
         "schema": "paired-bindings-v1",
@@ -2254,6 +2251,18 @@ def run_comparison_series(
         **dict(execution or {}),
     }
     return result
+
+
+def _label_derived_games(
+    summary: PairedComparison, play: PairPlayer, pairs: Sequence[PairRecord]
+) -> None:
+    """Say how many of ``pairs`` have a copied variant game, in figures and in words (#2523)."""
+    if not isinstance(play, WindowPlayer):
+        return
+    summary["derived_games"] = play.derived_games_summary(pairs)
+    note = derived_games_note(summary["derived_games"])
+    if note is not None:
+        summary["warnings"].append(note)
 
 
 def _notify_look(
@@ -2396,6 +2405,8 @@ class _Derivation:
         self.checked = 0
         self.failed = 0
         self.copied = 0
+        #: Copies standing in for a game right now; refuted ones are played and leave the count.
+        self.given = 0
         self._transcripts: dict[str, str | None] = {}
 
     @property
@@ -2507,6 +2518,10 @@ class WindowPlayer:
     def baseline_reuse_summary(self) -> dict[str, object] | None:
         """Baseline game reuse provenance and spot-check counts (#1589), or ``None`` if off."""
         return self._reuse_summary_fn() if self._reuse_summary_fn is not None else None
+
+    def games_derived(self) -> int:
+        """Variant games copied so far, which therefore will not be played (#2523)."""
+        return 0 if self._derivation is None else self._derivation.given
 
     def derived_games_summary(self, pairs: Sequence[PairRecord]) -> dict[str, object] | None:
         """How many of ``pairs`` were copied and what the repeats showed (#2523), ``None`` if
@@ -2984,20 +2999,33 @@ def parallel_window_player(
             if expected is not None:
                 repeats[(seed, seat)] = expected
                 derivation.checked += 1
-        _play_on_pool(to_play, ahead=next_bases)
-        for (seed, seat), expected in repeats.items():
-            derivation.compare(games_dir, expected, planned_tasks[("variant", seed, seat)].game_id)
+        try:
+            _play_on_pool(to_play, ahead=next_bases)
+        finally:
+            # Also after a cancel: a repeat that was played and differs discards the copies.
+            with lock:
+                played = [unit for unit in repeats if ("variant", *unit) in cache]
+            for seed, seat in played:
+                game_id = planned_tasks[("variant", seed, seat)].game_id
+                derivation.compare(games_dir, repeats[(seed, seat)], game_id)
+            if not derivation.active:
+                _drop_copies()
         if not derivation.active:
             _play_on_pool([("variant", *unit) for unit in copies], ahead=[])
-            with lock:
-                stale = [key for key, game in cache.items() if game.get("source") == "derived"]
-                for key in stale:
-                    del cache[key]
-            if stale:
-                raise DerivationRefuted(derivation.refuted_by)
             return
         for seed, seat in copies:
             _copy_base_game(seed, seat)
+
+    def _drop_copies() -> None:
+        """Remove every copy given out; with one there, the series is counted again (#2523)."""
+        with lock:
+            stale = [key for key, game in cache.items() if game.get("source") == "derived"]
+            for key in stale:
+                del cache[key]
+        if derivation is None or not stale:
+            return
+        derivation.given = 0
+        raise DerivationRefuted(derivation.refuted_by)
 
     def _compare_resumed_pairs() -> None:
         """Every resumed pair played in both arms that could have been copied is a repeat too."""
@@ -3031,6 +3059,8 @@ def parallel_window_player(
         }
         with lock:
             cache[("variant", seed, seat)] = played
+        if derivation is not None:
+            derivation.given += 1
         _mark_game_done("variant", seed, seat)
 
     def _play_on_pool(

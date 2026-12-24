@@ -28,8 +28,10 @@ Alle Zahlen sind `SIMULATED_RESULT`. Die Messregeln stehen in `AGENTS.md` §4.
 - Bei gepaarten Deck-Vergleichen bringen identische Partien keine Information: 14 von 40 bei einer
   getauschten Karte, 0 von 40 bei neun (#2492).
 - 40 Paare entscheiden nichts über ein Deck.
-- Bei wenigen getauschten Karten übernimmt das Studio Partien, in denen keine davon auftauchte: 13 von 40
-  bei einer Karte, alle gleich der gespielten Partie. Abschalten mit
+- Bei wenigen getauschten Karten übernimmt das Studio Partien, in denen keine davon auftauchte. Die
+  strengere Regel nach dem Review lässt auf den gemessenen Protokollen (ein Tausch, dieser Tisch) 0 von 40
+  ableiten; die erste Fassung übernahm 13 von 40, alle gleich der gespielten Partie. Ersparnis dort
+  jetzt: keine Partie. Abschalten mit
   `COMMANDER_LAB_STUDIO_DERIVE_GAMES=0`. Bericht: `docs/analysis-reports/derived-games-2523-20261224.md`.
 
 ## Fallen
