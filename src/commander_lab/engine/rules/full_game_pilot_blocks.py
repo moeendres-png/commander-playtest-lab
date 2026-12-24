@@ -82,9 +82,9 @@ class BlockRound:
     asked_at: dict[str, int] = field(default_factory=dict)
 
     def next_single(self, blocker_id: str, attacker_ids: Sequence[str]) -> str | None:
-        """The next attacker this blocker tries alone, ``None`` once it has tried them all.
+        """The next attacker this blocker tries alone, ``None`` once none is left to try.
 
-        ``attacker_ids`` come best first. One that no other blocker holds goes first: blockers
+        ``attacker_ids`` come best first. Only one that no other blocker holds counts: blockers
         that climb in step would meet on the same attacker each time, and an engine that wants
         exactly one creature there rejects that every time.
         """
@@ -93,7 +93,10 @@ class BlockRound:
         if not left:
             return None
         held = {a for other, on in self.answered.items() if other != blocker_id for a in on}
-        chosen = next((attacker for attacker in left if attacker not in held), left[0])
+        chosen = next((attacker for attacker in left if attacker not in held), None)
+        if chosen is None:
+            # Joining a block that stands would only take it down; the joint list gangs up.
+            return None
         climbed.append(chosen)
         return chosen
 
@@ -107,10 +110,11 @@ class BlockRound:
         self.asked_at[blocker_id] = self.reasks
 
     def _taken_now(self, blocker_id: str) -> set[str]:
-        """Attackers another blocker holds for certain.
+        """Attackers another blocker probably holds: a preference, no statement about the board.
 
-        It answered earlier in this round, or the engine left it out of the last one: only a
-        block that stands is not asked for again.
+        It answered earlier in this round, or the engine left it out of the last one, which it
+        does while a block stands. A block that was just taken off still counts until its
+        creature is asked again.
         """
         return {
             attacker

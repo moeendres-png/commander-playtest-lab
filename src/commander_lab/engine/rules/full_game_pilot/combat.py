@@ -224,7 +224,8 @@ class _CombatDecisions(_ChoiceDecisions):
         # the Reiver Demon was offered, the Kaalia the requirement named never).
         # Alike blockers climb this ladder in step, so each prefers an attacker that no other one
         # holds: attackers that each want exactly one blocker (Nacatl War-Pride and its copies)
-        # are met only when the blockers spread.
+        # are met only when the blockers spread. A blocker the engine frees late gives its empty
+        # answer here even while the others already act together.
         if asks == 3 and min_selections == 0:
             return self._remember_blocks(round_, blocker_id, options, [], state)
         by_attacker = dict(
