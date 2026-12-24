@@ -44,7 +44,7 @@ const state = {
   subset: null, subsetNames: [], subsetWanted: null, strength: null, showTier: true, modalCardId: null, changeSeq: 0, savedSeq: 0, layers: null, diffDefault: null,
   includeUnowned: false, relevantPool: false, ratingPlayers: 6, confirmedRatingPlayers: null, unownedSelection: null, superfriendsFilter: "", autoDeck: null,
   cardTrend: null, cardTrendDays: 180, cardTrendBracket: "", cardTrendSource: "edhrec", cardTrendReq: null,
-  playNotes: [], replaceCardHint: null,
+  playNotes: [], replaceCardHint: null, primerDrafts: new Map(),
   colors: new Set(), columns: new Set(["img", "name", "mana_cost", "type_line", "available", "freq", "edhrec"]),
 };
 
@@ -3582,29 +3582,38 @@ function renderPrimer(body) {
     body.append(h("p", { class: "muted" }, buildCopy("Choose or create a deck before editing its primer.", "Wähle oder erstelle zuerst ein Deck, um den Primer zu bearbeiten.")));
     return;
   }
-  const tok = state.renderToken;
+  const tok = state.renderToken, deckId = state.deckId;
   const wrap = h("div", { class: "section" });
   body.append(wrap);
   wrap.replaceChildren(h("h3", {}, buildCopy("Deck primer (game plan and notes)", "Deck-Primer (Spielplan und Notizen)")), StudioUI.loading(buildCopy("Loading primer …", "Primer lädt …")));
-  api(`/api/decks/${encodeURIComponent(state.deckId)}/primer`).then((res) => {
+  api(`/api/decks/${encodeURIComponent(deckId)}/primer`).then((res) => {
     if (tok !== state.renderToken || state.tab !== "primer") return;
     state.primerText = res.content || "";
-    const previewBox = h("div", { class: "card-box" }, ...renderMarkdownSafe(state.primerText));
+    if (state.primerDrafts.get(deckId) === state.primerText) state.primerDrafts.delete(deckId);
+    // Unsaved text of this deck wins over the stored text until it is saved.
+    const draft = state.primerDrafts.get(deckId);
+    const shown = draft ?? state.primerText;
+    const previewBox = h("div", { class: "card-box" }, ...renderMarkdownSafe(shown));
     const area = h("textarea", {
       id: "primer-editor",
       rows: 10,
       placeholder: `# Game plan\n- Develop mana early\n- ${StudioCommander.shortName(COMMANDER)}: protect and keep cards flowing`,
       "aria-label": buildCopy("Deck primer (Markdown)", "Deck-Primer (Markdown)"),
       oninput: () => {
+        if (area.value === state.primerText) state.primerDrafts.delete(deckId);
+        else state.primerDrafts.set(deckId, area.value);
         previewBox.replaceChildren(...renderMarkdownSafe(area.value));
       },
-    }, state.primerText);
+    }, shown);
     const metaSpan = h("span", { class: "muted" }, res.updated_at ? `${buildCopy("Last saved: ", "Zuletzt gespeichert: ")}${res.updated_at}` : buildCopy("Not saved yet", "Noch nicht gespeichert"));
     const saveBtn = h("button", { type: "button", class: "primary", onclick: async () => {
       try {
-        const saved = await api(`/api/decks/${encodeURIComponent(state.deckId)}/primer`, "PUT", { content: area.value });
-        state.primerText = saved.content || "";
-        metaSpan.textContent = `${buildCopy("Last saved: ", "Zuletzt gespeichert: ")}${saved.updated_at} (${buildNum(state.primerText.length, 0)} ${buildCopy("characters", "Zeichen")})`;
+        const sent = area.value;
+        const saved = await api(`/api/decks/${encodeURIComponent(deckId)}/primer`, "PUT", { content: sent });
+        const content = saved.content || "";
+        if (state.primerDrafts.get(deckId) === sent) state.primerDrafts.delete(deckId);
+        if (state.deckId === deckId) state.primerText = content;
+        metaSpan.textContent = `${buildCopy("Last saved: ", "Zuletzt gespeichert: ")}${saved.updated_at} (${buildNum(content.length, 0)} ${buildCopy("characters", "Zeichen")})`;
         toast(buildCopy("Primer saved.", "Primer gespeichert."));
       } catch (err) { fail(err); }
     } }, buildCopy("Save primer", "Primer speichern"));
@@ -3612,6 +3621,7 @@ function renderPrimer(body) {
       h("h3", {}, buildCopy("Deck primer (game plan and notes)", "Deck-Primer (Spielplan und Notizen)")),
       h("p", { class: "muted" }, buildCopy("The primer belongs to the deck and is shared by all revisions and variants. It does not affect the Tier list or usage index. You can include it at the top of an export as a // comment block.", "Der Primer gehört zum Deck und gilt für alle Stände und Varianten. Er beeinflusst weder die Tierliste noch den Nutzungsindex. Beim Export kannst du ihn als //-Kommentar voranstellen.")),
       area,
+      draft === undefined ? null : h("p", { class: "note" }, buildCopy("Unsaved text is shown.", "Ungespeicherter Text wird angezeigt.")),
       h("div", { class: "actions" }, saveBtn, metaSpan),
       h("h4", {}, buildCopy("Preview (Markdown)", "Vorschau (Markdown)")),
       previewBox
@@ -6100,7 +6110,7 @@ function hasUncommittedWorkspaceEdit(current, modal, primer, branchIsLoading, sa
   const savedPrimer = (current.primerText || "").replace(/\r\n?/g, "\n");
   return Boolean(current.dirty || current.draftConflict || current.needsDraftPut ||
     branchIsLoading || saving || (modal && !modal.hidden) ||
-    (primer && primer.value !== savedPrimer));
+    current.primerDrafts?.size > 0 || (primer && primer.value !== savedPrimer));
 }
 
 if (typeof StudioLocale !== "undefined") {
