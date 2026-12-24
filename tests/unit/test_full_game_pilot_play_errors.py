@@ -192,3 +192,39 @@ def test_a_plain_tap_effect_still_goes_to_the_opponent() -> None:
         state, ["avatar", "own-bear", "own-land"], outcome="tap", description="target permanent"
     )
     assert chosen == ["avatar"]
+
+
+_FLIP = (
+    "{0}: If this permanent is on the battlefield, flip a coin. If you win the flip, exile this "
+    "permanent and return it to the battlefield under its owner's control at the beginning of "
+    "the next end step. If you lose the flip, sacrifice it."
+)
+
+
+def _flip_priority(*stack: tuple[str, str]) -> str:
+    state = _frame(
+        actor_board=[_card("sliver", "Frenetic Sliver", 2, 2)],
+        stack=[
+            {"object_id": f"stack-{i}", "name": name, "controller_id": controller}
+            for i, (name, controller) in enumerate(stack)
+        ],
+    )
+    return _priority(state, _ability("sliver", "Frenetic Sliver", _FLIP))
+
+
+def test_a_coin_flip_for_the_permanent_is_not_taken_without_a_threat() -> None:
+    assert _flip_priority() == "pass"
+    assert _flip_priority(("stack ability (Equip {0})", "opponent-1")) == "pass"
+    assert _flip_priority(("Lightning Greaves", "opponent-1")) == "pass"
+
+
+def test_a_coin_flip_escapes_removal_on_the_stack() -> None:
+    assert _flip_priority(("Swords to Plowshares", "opponent-1")) == "use-sliver"
+    assert _flip_priority(("Wrath of God", "opponent-1")) == "use-sliver"
+    trigger = "stack ability (When {this} enters, destroy target nonland permanent.)"
+    assert _flip_priority((trigger, "opponent-1")) == "use-sliver"
+
+
+def test_a_coin_flip_is_not_repeated_while_one_is_waiting() -> None:
+    stack = [(f"stack ability ({_FLIP})", "actor"), ("Swords to Plowshares", "opponent-1")]
+    assert _flip_priority(*stack) == "pass"

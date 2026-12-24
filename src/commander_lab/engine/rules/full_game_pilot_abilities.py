@@ -98,6 +98,9 @@ _DAMAGE = re.compile(
     r"\bdeals? (\d+) damage to (?:any target|target (?:player|opponent)|each opponent)"
 )
 _DEATH_PAYOFF = re.compile(r"whenever [^.]*\b(?:dies|die|you sacrifice)\b")
+# A coin flip that sacrifices the permanent when lost: worth it only to get away from a threat.
+_COIN_FLIP = re.compile(r"\bflip a coin\b")
+_LOST_FLIP_SACRIFICES = re.compile(r"\blose the flip\b[^.]*\bsacrifice\b")
 # Effects that still do something with X = 0; they stay with the general judgment.
 _USEFUL_AT_X_ZERO = re.compile(r"\bx plus\b|\bplus x\b|\bx ?\+ ?\d|\bx or less\b")
 _SETS_OWN_BASE_SIZE = re.compile(
@@ -191,6 +194,47 @@ def _answers_somebody(state: Mapping[str, object], own_stack_names: frozenset[st
     return any(
         not is_own_stack_item(item, state, own_stack_names) for item in _items(state.get("stack"))
     )
+
+
+def _removes(text: str, kinds: str) -> bool:
+    """Whether a rules text can take a permanent of one of these kinds off the battlefield."""
+    what = rf"\b(?:{kinds})s?\b(?! cards?\b)"
+    one = rf"(?:up to \w+ )?(?:another )?target [^.]*?{what}"
+    patterns = [
+        rf"\b(?:destroy|exile|gain control of) {one}",
+        rf"\breturn {one}[^.]*\bto\b",
+        rf"\b(?:destroy|exile|return) (?:all|each) [^.]*?{what}",
+        rf"\b(?:each|target) (?:player|opponent) sacrifices [^.]*?{what}",
+    ]
+    if "creature" in kinds:
+        patterns += [
+            r"\bdeals? [^.]*\bdamage\b[^.]*(?:any target|target [^.]*creature|each [^.]*creature)",
+            r"\bcreatures? [^.]*\bgets? -",
+            r"\bfights?\b",
+        ]
+    return any(re.search(pattern, text) for pattern in patterns)
+
+
+def _threatened(
+    source: Mapping[str, object] | None,
+    state: Mapping[str, object],
+    own_stack_names: frozenset[str],
+) -> bool:
+    """Whether an opposing stack object could remove the source.
+
+    The view names no targets of a stack object, so its text decides: the ability text the
+    stack shows, or the printed text of the spell.
+    """
+    creature = source is None or is_creature_entry(source)
+    kinds = "creature|permanent" if creature else "artifact|enchantment|permanent"
+    for item in _items(state.get("stack")):
+        if is_own_stack_item(item, state, own_stack_names):
+            continue
+        name = str(item.get("name") or "")
+        facts = card_facts(name)
+        if _removes((facts.oracle_text if facts else name).casefold(), kinds):
+            return True
+    return False
 
 
 def _bonus_reason(
@@ -379,6 +423,14 @@ def ability_withhold_reason(
     own_main = str(state.get("active_player_id")) == actor_id and step.endswith("main")
     answers = _answers_somebody(state, own_stack_names)
 
+    if _COIN_FLIP.search(effect) and _LOST_FLIP_SACRIFICES.search(effect):
+        if any(
+            is_own_stack_item(item, state, own_stack_names)
+            and _COIN_FLIP.search(str(item.get("name") or "").casefold())
+            for item in _items(state.get("stack"))
+        ):
+            return "coin_flip_already_waiting"
+        return None if _threatened(source, state, own_stack_names) else "risks_it_for_nothing"
     if _LAND_RETURN.search(cost):
         # The land comes back only as this turn's land drop, so there must be one to spare.
         lands_in_hand = any(is_land_entry(card) for card in _items(actor.get("hand")))
