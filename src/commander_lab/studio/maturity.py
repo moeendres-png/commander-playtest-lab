@@ -634,6 +634,55 @@ def _one(
                 "Holm-Bonferroni bleibt ohne Unabhängigkeitsannahme gültig, "
                 "Vergleiche derselben Familie sind positiv korreliert"
             )
+    derived_raw = entry.get("derived_games")
+    derived_condition: list[dict[str, object]] = []
+    derived_note: str | None = None
+    derived_reason: str | None = None
+    if derived_raw is not None:
+        if not isinstance(derived_raw, Mapping):
+            derived_text = "Abgeleitete Partien nicht lesbar"
+            derived_condition.append(
+                _condition(R0, "Abgeleitete Partien durch Stichprobe belegt", False, derived_text)
+            )
+            derived_reason = derived_text
+        else:
+            derived_n = _int(derived_raw.get("derived_count"))
+            repeats = _int(derived_raw.get("spot_checks_verified"))
+            repeats_failed = _int(derived_raw.get("spot_checks_failed"))
+            total_variant = _int(derived_raw.get("total_variant_games"))
+            if derived_n == 0 and (repeats_failed is None or repeats_failed == 0):
+                pass
+            elif derived_n == 0 and repeats_failed is not None and repeats_failed > 0:
+                derived_note = (
+                    f"Kopie verworfen (#2523): Stichprobe {repeats_failed} abweichend; "
+                    "alle Partien der Serie gespielt"
+                )
+            else:
+                derived_ok = (
+                    derived_n is not None
+                    and derived_n >= 1
+                    and repeats is not None
+                    and repeats >= 1
+                    and repeats_failed == 0
+                )
+                derived_text = "Abgeleitete Partien ohne bestandene Stichprobe"
+                derived_condition.append(
+                    _condition(
+                        R0,
+                        "Abgeleitete Partien durch Stichprobe belegt",
+                        derived_ok,
+                        derived_text,
+                    )
+                )
+                if not derived_ok:
+                    derived_reason = derived_text
+                total_text = "?" if total_variant is None else str(total_variant)
+                derived_note = (
+                    f"{'?' if derived_n is None else derived_n} / {total_text} Partien der Variante "
+                    "abgeleitet, nicht gespielt (#2523): die getauschten Karten kamen im "
+                    f"Grunddeck-Spiel nicht vor; Stichprobe {repeats or 0} nachgespielt, "
+                    f"{repeats_failed or 0} abweichend"
+                )
     conditions = [
         _condition(R0, "Serie zählt als Ergebnis", counted, "Serie zählt nicht als Ergebnis"),
         # #1661 review: a plan the played games contradict, cannot show or have not yet shown
@@ -651,6 +700,7 @@ def _one(
             else []
         ),
         *reuse_condition,
+        *derived_condition,
         _condition(R0, "Ergebnis auswertbar", verdict != NOT_EVALUABLE, verdict_text),
         _condition(
             R1,
@@ -715,6 +765,8 @@ def _one(
         reasons.append(TAM_LOCK)
     if reuse_reason is not None:
         reasons.append(reuse_reason)
+    if derived_reason is not None:
+        reasons.append(derived_reason)
     notes = []
     if holm_entry is not None:
         notes.append(
@@ -730,6 +782,8 @@ def _one(
             )
     if reuse_note is not None:
         notes.append(reuse_note)
+    if derived_note is not None:
+        notes.append(derived_note)
     if entry.get("experiment") is None:
         notes.append("Alt-Serie ohne Plan: höchstens R0")
     effective_p = None if shown is None else shown.effective_p_value

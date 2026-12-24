@@ -333,6 +333,9 @@ def _entry(
         "baseline_reuse": res.get("baseline_reuse")
         if isinstance(res.get("baseline_reuse"), dict)
         else None,
+        "derived_games": res.get("derived_games")
+        if isinstance(res.get("derived_games"), dict)
+        else None,
     }
 
 
