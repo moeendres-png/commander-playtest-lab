@@ -3330,8 +3330,3 @@ def format_comparison(result: PairedComparison, *, purpose: object = None) -> st
 
 def _fmt_rate(rate: float | None) -> str:
     return "-" if rate is None else f"{rate:.3f}"
-
-
-def comparison_games_folder(data_folder: str | Path) -> Path:
-    """The folder the recorded games of a comparison series land in."""
-    return games_folder(data_folder)
