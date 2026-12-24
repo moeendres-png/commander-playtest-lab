@@ -630,7 +630,10 @@ _SECTION_HEADERS = frozenset(
         "cuts:",
     }
 )
-_SKIPPED_SECTIONS = frozenset({"sideboard", "maybe", "maybeboard", "cuts", "tokens", "considering"})
+# A companion starts outside the 100 cards.
+_SKIPPED_SECTIONS = frozenset(
+    {"sideboard", "maybe", "maybeboard", "companion", "cuts", "tokens", "considering"}
+)
 _SIDEBOARD_ANNOTATION = "Sideboard-Zeile übersprungen (nicht im Deck)"
 _ACTIVE_SECTIONS = frozenset({"commander", "commanders", "deck", "main", "mainboard", "maindeck"})
 _TYPE_HEADERS = frozenset(

@@ -5,7 +5,8 @@ Owner decision 2026-11-21 (register ``docs/OWNER_DECISIONS_STUDIO_20261118.md``,
 owned, only in the TAM purchase view (Zukauf); the planning functions are only the sum, the
 sorting and the budget filter of the TAM purchase list and the marking as a guide value. Prices
 never feed suggestions, cut/swap, evidence or maturity, ratings, the tier list, rankings,
-simulation figures or the card understanding; Chulane never gets a price.
+simulation figures or the card understanding. Chulane has its own purchase view with the Owner's
+caps of 5 € for creatures and 2 € for everything else (register E26, 2026-12-14).
 
 Three kinds of value, shown in this order of precedence and always labelled:
 

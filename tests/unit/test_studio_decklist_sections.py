@@ -38,8 +38,9 @@ def _read(store: StudioStore, text: str) -> tuple[list[str], int, object]:
         "[Main]\n1 Forest\n[Sideboard]\n1 Counterspell\n[Maybeboard]\n1 Sol Ring\n",
         "Deck (1)\n1 Forest\nSideboard (1)\n1 Counterspell\nMaybeboard (1)\n1 Sol Ring\n",
         "Deck:\n1 Forest\nSideboard:\n1 Counterspell\nMaybeboard:\n1 Sol Ring\n",
+        "Deck\n1 Forest\nCompanion\n1 Counterspell\nSideboard\n1 Sol Ring\n",
     ],
-    ids=["comment", "comment-spaced", "bracket", "counted", "colon"],
+    ids=["comment", "comment-spaced", "bracket", "counted", "colon", "companion"],
 )
 def test_section_header_spellings(store: StudioStore, text: str) -> None:
     assert _read(store, text) == (["Forest"], 2, [])

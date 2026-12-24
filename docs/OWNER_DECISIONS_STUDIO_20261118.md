@@ -626,7 +626,7 @@ Umfang und Grenzen (Co-Lead, umgesetzt in PR zu #1637, WP-10b):
   Cardmarket und Preise außerhalb der TAM-Zukaufansicht. Die übrigen Grenzen von „Preise für TAM“
   gelten unverändert (nur nicht besessene Karten, nur Summe/Sortierung/Budgetfilter, nie in
   Wertung, Tierliste, Ranking, Vorschläge, Kürzen/Tauschen, Evidenz, Simulation oder
-  Kartenverständnis; Chulane nie; Preisdaten nur im lokalen Studio-Store, nie committet; Tests nur
+  Kartenverständnis; Chulane nie [für die Zukaufansicht überholt durch E26]; Preisdaten nur im lokalen Studio-Store, nie committet; Tests nur
   synthetisch).
 - **AGB-Lage:** Die Nutzungsbedingungen zu automatisiertem Abruf sind UNBELEGT (nicht gelesen);
   `robots.txt` trägt einen Rechtevorbehalt (EU-Richtlinie 2019/790). Das Risiko (etwa eine Sperre)
@@ -1169,6 +1169,18 @@ stehen auf einer eigenen Seite. Überholt sind damit, soweit sie Stufe, Rang und
 Modellbewertung ausschließen, sie auf Chulane beschränken oder die Stufen dem Nutzungsindex zuordnen:
 E15 Q1, E17 und E19. Unverändert: Simulationen gehen in keine Bewertung ein, Preise auch nicht, und die
 Bewertungen sind weder gemessene Spielstärke noch unabhängig qualifiziert.
+
+### E26: Preisgrenzen für Zukäufe zu Chulane (2026-12-14, #2239, #2123)
+
+Festgehalten im Scope-Abgleich nach dem Owner-Verlauf (#2239, Kommentar 7709403247), nicht im
+Wortlaut: „Für Chulane-Zukäufe: Kreaturen max. 5 €, alles andere max. 2 €; Besitzkarten unabhängig
+vom Preis nutzbar. Preise datiert und nach Druck/Finish getrennt, unbekannt ≠ kostenlos, keine
+Auto-Swaps/Käufe.“ Gebaut mit #2433.
+
+Folge: Das frühere „Chulane nie“ aus „Preise für TAM“ gilt für die Zukaufansicht nicht mehr. Alle
+übrigen Grenzen gelten auch hier: nur nicht besessene Karten, nur Richtwert mit Quelle und Datum,
+nie in Wertung, Tierliste, Ranking, Vorschlägen, Kürzen/Tauschen, Evidenz oder Simulation. Am
+2026-12-24 nachgetragen und dem Owner genannt; ein Einspruch nimmt die Ansicht zurück.
 
 ## 3. Was aufgehoben, geändert oder neu ist
 
