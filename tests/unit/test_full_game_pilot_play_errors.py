@@ -409,3 +409,49 @@ def test_the_library_is_not_shuffled_after_ordering_useful_cards() -> None:
     # Without the ordering right before it, the question is answered as before.
     assert _yes_no("Shuffle your library?") == "yes"
     assert _shuffle_after(["Chaos Warp"], interrupted=True) == "yes"
+
+
+_ZACK = (
+    "{1}, Sacrifice {this}: Target creature you control gains indestructible until end of turn. "
+    "Put {this}'s counters on that creature and attach an Equipment that was attached to {this} "
+    "to that creature."
+)
+
+
+def _zack_priority(
+    *opposing: str, step: str = "precombat_main", text: str = _ZACK, equipped: bool = False
+) -> str:
+    clamp = _card("clamp", "Skullclamp", abilities=["Whenever equipped creature dies, draw two."])
+    zack = _card("zack", "Zack Fair", 1, 2, attachments=["clamp"] if equipped else [])
+    state = _frame(
+        actor_board=[zack, clamp, _card("bear", "Bear Token", 2, 2)],
+        stack=[
+            {"object_id": f"stack-{i}", "name": name, "controller_id": "opponent-1"}
+            for i, name in enumerate(opposing)
+        ],
+    )
+    state["step"] = step
+    return _priority(state, _ability("zack", "Zack Fair", text, mana_cost_generic=1))
+
+
+def test_a_creature_is_not_sacrificed_for_protection_without_a_threat() -> None:
+    assert _zack_priority() == "pass"
+    assert _zack_priority("stack ability (Equip {0})") == "pass"
+
+
+def test_an_equipment_that_draws_on_death_still_counts_on_the_sacrificed_creature() -> None:
+    assert _zack_priority(equipped=True) == "use-zack"
+
+
+def test_a_creature_is_sacrificed_for_protection_against_a_threat_or_in_combat() -> None:
+    assert _zack_priority("Wrath of God") == "use-zack"
+    assert _zack_priority("Swords to Plowshares") == "use-zack"
+    assert _zack_priority(step="declare_blockers") == "use-zack"
+
+
+def test_protection_that_also_leaves_something_lasting_is_judged_as_before() -> None:
+    lasting = (
+        "Sacrifice a creature: {this} gains indestructible until end of turn. Put a +1/+1 "
+        "counter on it."
+    )
+    assert _zack_priority(text=lasting) == "use-zack"

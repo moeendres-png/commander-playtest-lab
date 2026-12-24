@@ -52,6 +52,8 @@ _LASTS = re.compile(
     r"\bcounters?\b|\bdraws?\b|\bdestroy|\bexile|\bcreates?\b|\bdeals?\b|\bgets? -|\bgoad|"
     r"\bsearch|\breturn|\btap target|\bfights?\b|\bscry|\bsurveil|\badd \{|\bmill|\buntap"
 )
+# Counters the sacrificed creature takes with it (Zack Fair): moved along, not gained.
+_MOVED_COUNTERS = re.compile(r"(?:\{this\}'s|its) counters")
 # "Target creature gets +X/-X" kills; "{this} gets +1/-1" stays a bonus.
 _SHRINKS_FOR_POWER = re.compile(r"\btarget [^.]*\bgets? \+\w+/-\w+")
 _ANIMATES = re.compile(r"\bbecomes? (?:a|an) [^.]*\bcreature\b")
@@ -105,6 +107,7 @@ _DEATH_PAYOFF = re.compile(r"whenever [^.]*\b(?:dies|die|you sacrifice)\b")
 # A coin flip that sacrifices the permanent when lost: worth it only to get away from a threat.
 _COIN_FLIP = re.compile(r"\bflip a coin\b")
 _LOST_FLIP_SACRIFICES = re.compile(r"\blose the flip\b[^.]*\bsacrifice\b")
+_HOST_DIES = re.compile(r"whenever (?:equipped|enchanted) creature dies")
 # Effects that still do something with X = 0; they stay with the general judgment.
 _USEFUL_AT_X_ZERO = re.compile(r"\bx plus\b|\bplus x\b|\bx ?\+ ?\d|\bx or less\b")
 _SETS_OWN_BASE_SIZE = re.compile(
@@ -424,6 +427,23 @@ def _has_death_payoff(battlefield: Sequence[Mapping[str, object]]) -> bool:
     return False
 
 
+def _payoffs_for(
+    source: Mapping[str, object] | None, battlefield: Sequence[Mapping[str, object]]
+) -> list[Mapping[str, object]]:
+    """The permanents whose death trigger this creature could set off: an equipment or aura that
+    watches the creature it is on counts only while it is on this one."""
+    attached = source.get("attachments") if source is not None else None
+    ids = {str(value) for value in attached} if isinstance(attached, list) else set()
+    kept: list[Mapping[str, object]] = []
+    for item in battlefield:
+        facts = card_facts(str(item.get("name") or ""))
+        texts = [facts.oracle_text.casefold() if facts else "", *_rules_text(item)]
+        watches_its_host = any(_HOST_DIES.search(text) for text in texts)
+        if not watches_its_host or str(item.get("object_id")) in ids:
+            kept.append(item)
+    return kept
+
+
 def ability_withhold_reason(
     option: Mapping[str, object],
     state: Mapping[str, object],
@@ -526,6 +546,22 @@ def ability_withhold_reason(
             source.get("tapped") is not True and source.get("summoning_sick") is not True
         )
         return None if own_window and ready else "animates_outside_the_own_attack"
+    sacrifices_a_creature = (sacrificed is not None and "creature" in sacrificed.group(1)) or (
+        _SACRIFICES_ITSELF.search(cost) is not None
+        and source is not None
+        and is_creature_entry(source)
+    )
+    stays = _MOVED_COUNTERS.sub("", result)
+    if sacrifices_a_creature and _PROTECTS.search(result) and not _LASTS.search(stays):
+        if _has_death_payoff(_payoffs_for(source, battlefield)) or _threatened(
+            None, state, own_stack_names
+        ):
+            return None
+        if step != "declare_blockers":
+            return "protection_with_nothing_to_answer"
+        if stays != result:
+            return None
+        return _bonus_reason(cost, effect, source, state, actor, answers=False)
     if _BOOST.search(result) and not _LASTS.search(result):
         if "sacrifice" in cost and _has_death_payoff(battlefield):
             return None
