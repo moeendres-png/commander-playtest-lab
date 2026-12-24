@@ -28,7 +28,7 @@ from commander_lab.deck_readiness import (
 
 from . import cache, tam_shortlist_store
 from .answer_cache import ContentStamp, content_stamp
-from .decks import RevisionCard, color_set, list_rows
+from .decks import RevisionCard, color_set, copy_limit, list_rows
 from .german_names import load_german_names
 from .store import BINDING_KINDS, StudioStore, ensure_scryfall_cards, now_utc
 from .tam_shortlist import ShortlistRefused, VariantView
@@ -2515,13 +2515,11 @@ def _change_draft_card(
                 f"{name} passt nicht in die Farbidentität des Commanders dieses Decks."
             )
         free = max(int(card["available_lower_bound"] or 0), 0)
-        any_number = bool(card["is_basic_land"]) or (
-            "A deck can have any number of cards named" in str(card["oracle_text"] or "")
-        )
-        if current >= (free if any_number else min(1, free)):
+        limit = copy_limit(card["is_basic_land"], card["oracle_text"])
+        if current >= (free if limit is None else min(limit, free)):
             if free < 1:
                 raise DraftChangeRefused(f"Für {name} ist keine freie Kopie in der Sammlung.")
-            if any_number:
+            if limit is None or (limit > 1 and current >= free):
                 raise DraftChangeRefused(f"Alle freien Kopien von {name} sind schon im Deck.")
             raise DraftChangeRefused(f"{name} ist schon im Deck (nur eine Kopie erlaubt).")
     elif current < 1:

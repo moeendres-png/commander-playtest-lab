@@ -273,15 +273,14 @@ def test_catalog_media_availability_is_source_bound_and_uses_same_admission(db):
     rows = _query(db, SCOPE, group="catalog")["rows"]
     assert {row["oracle_id"]: row["paper"] for row in rows} == {
         paper: "verified",
+        # A source with one printing per card names an online set for paper cards too: a card
+        # legal in Commander is shown as unproven, never dropped (#2548).
+        digital: "unknown",
         unknown: "unknown",
     }
     assert _query(db, SCOPE, oracle_id=paper)["paper"] == "verified"
     assert _query(db, SCOPE, oracle_id=unknown)["paper"] == "unknown"
-    assert _query(db, SCOPE)["rows"] == []
-    with pytest.raises(evidence.ScopeError):
-        _query(db, SCOPE, oracle_id=digital)
-    with pytest.raises(ShortlistRefused, match="card_unavailable"):
-        tam_shortlist_store._confirmed_card(db, digital)
+    assert _query(db, SCOPE, oracle_id=digital)["paper"] == "unknown"
 
 
 def test_catalog_rejects_invalid_rows_and_scope_before_work(db):

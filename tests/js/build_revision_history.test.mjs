@@ -10,6 +10,7 @@ const part = (from, to) => {
   return src.slice(pos, end);
 };
 const code = [
+  part("function withCollectionIds(", 'document.addEventListener("visibilitychange"'),
   part("function requireEditableList(", "// The saved state"),
   part("const cardsKey = ", "const DRAFT_CHANGED_TEXT"),
   part("async function showHistory()", "// B2b"),

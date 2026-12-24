@@ -22,7 +22,7 @@ from .decks import (
     DeckIssue,
     ExpectedParent,
     RevisionCard,
-    _any_number_allowed,
+    copy_limit,
     create_revision,
     export_text,
     list_rows,
@@ -298,8 +298,8 @@ def compile_modules(
 ) -> dict[str, object]:
     """Compile selected modules (`1 core` + `>=1 package`) into a 100-card deck revision.
 
-    Never silently merges cross-module duplicates of singleton cards: any card that is not
-    ``_any_number_allowed`` and appears in more than one selected module produces an explicit
+    Never silently merges cross-module duplicates of singleton cards: any card whose
+    ``copy_limit`` is 1 and appears in more than one selected module produces an explicit
     ``DeckIssue("duplicate_across_modules", "error", ...)``.
     """
     deck_name = _require_deck(store, deck_id)
@@ -364,7 +364,11 @@ def compile_modules(
         oracle_name = str(row["oracle_name"]) if row is not None else cid
         zones_used = {z for _, _, _, z in occs}
         mod_labels = ", ".join(f"{mname} ({qty}x)" for _, mname, qty, _ in occs)
-        if len(zones_used) > 1 or row is None or not _any_number_allowed(row):
+        if (
+            len(zones_used) > 1
+            or row is None
+            or copy_limit(row["is_basic_land"], row["oracle_text"]) == 1
+        ):
             collision_card_ids.add(cid)
             issues.append(
                 DeckIssue(

@@ -977,9 +977,10 @@ function session(options = {}) {
   const noop = () => {};
   const closeModal = noop;
   // A successful pool load makes each projected card addressable by ID.
-  const ensureUnownedLoadedFor = async (rows) => {
+  let ensure = async (rows) => {
     for (const {card_id} of rows) if (!state.byId.has(card_id)) state.byId.set(card_id, {card_id, name:"Test "+card_id, owned:0, in_collection:false});
   };
+  const ensureUnownedLoadedFor = rows => ensure(rows);
   const loadPool = () => ensureUnownedLoadedFor(testCards('card-X'));
   const renderSaveState = noop, renderHeader = noop, renderDeck = noop, renderDeckSelects = noop;
   const renderAll = noop, rememberVariant = noop, bindTamAbilityDeck = noop;
@@ -1006,6 +1007,13 @@ function session(options = {}) {
     state, box, shell, notice, reads, load, adopt,
     open: () => open({missingCards: deckCards.slice(1).map(row => ({...row, missing: row.quantity}))}),
     currentCard: () => deckCards[1].card_id,
+    bought: () => {
+      state.byId.set('card-A', {card_id: 'card-A', oracle_id: 'oA', owned: 1});
+      draft = {updated_at: 'bought', base_revision_id: 'same-main', cards: testCards('scryfall:oA')};
+    },
+    brokenDraft: () => {draft = {updated_at: 'broken', base_revision_id: 'same-main', cards: testCards('card-B').slice(1)};},
+    noPool: () => {state.includeUnowned = false; ensure = async () => {};},
+    target: () => failedTarget,
     foreignDraft: () => {draft = {updated_at: 'foreign-stamp', base_revision_id: 'same-main', cards: testCards('card-B')};},
   };
 }
@@ -1035,7 +1043,16 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   const conflicted = session({write: 'conflict'});
   const unsaved = conflicted.open(); await tick();
   conflicted.reads[0]?.resolve('not persisted'); await unsaved;
-  console.log(JSON.stringify({switched, epoch, adopted, staleHidden,
+  // a planned purchase that is owned by now: opening it and coming back to the tab is no conflict
+  const bought = session(); bought.bought();
+  await bought.load(); await bought.adopt();
+  const purchase = [bought.currentCard(), Boolean(bought.state.draftConflict)];
+  // only a draft that can never load is offered for discarding, not one missing from the pool
+  const refusal = async page => { try { await page.load(); return 'loaded'; } catch { return Boolean(page.target().brokenDraft); } };
+  const broken = session(); broken.brokenDraft();
+  const missing = session(); missing.noPool(); missing.foreignDraft();
+  const discardable = [await refusal(broken), await refusal(missing)];
+  console.log(JSON.stringify({purchase, discardable, switched, epoch, adopted, staleHidden,
     own: [own.reads.length, own.box.firstElementChild?.answer, own.state.draftUpdatedAt, own.state.needsDraftPut],
     blocked: [conflicted.reads.length, conflicted.shell.hidden, conflicted.state.draftConflict, conflicted.notice.length],
   }));
@@ -1043,6 +1060,8 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
 """
     )
     assert result == {
+        "purchase": ["card-A", False],
+        "discardable": [True, False],
         "switched": ["other", "card-X"],
         "epoch": [True, "same-main", 11, ""],
         "adopted": [["card-A"], ["card-B"], "card-B", ["card-B"], 11],

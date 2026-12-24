@@ -15,7 +15,6 @@ const TierBoard = (() => {
   function isOwner(card, owner) {
     if (owner === "mine") return card.owned;
     if (owner === "free") return card.owned && card.free > 0;
-    if (owner === "budget") return card.owned || card.pool_status === "relevant_within_budget";
     if (owner === "missing") return !card.owned;
     return true;
   }
@@ -86,7 +85,6 @@ if (typeof document !== "undefined") (() => {
     options($("owner"), [
       ["mine", text("My collection", "Meine Sammlung")],
       ["free", text("My collection, available", "Meine Sammlung, frei")],
-      ["budget", text("Mine or within budget", "Meine und im Budget")],
       ["missing", text("Not owned", "Nicht in der Sammlung")],
       ["", text("All cards", "Alle Karten")],
     ]);

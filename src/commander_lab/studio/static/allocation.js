@@ -19,6 +19,12 @@ function allocationOf(cardId) {
   return StudioAllocation.data && StudioAllocation.data.cards ? StudioAllocation.data.cards[cardId] || null : null;
 }
 
+// Copies left for one more deck: free for own decks minus those in saved decks, never below 0.
+function unallocatedCopies(card) {
+  const entry = allocationOf(card.card_id);
+  return entry && entry.available !== null ? Math.max(0, entry.available - entry.bound) : card.available;
+}
+
 function allocationTileNote(h, card) {
   const entry = allocationOf(card.card_id);
   if (!entry || !entry.decks.length) return "";

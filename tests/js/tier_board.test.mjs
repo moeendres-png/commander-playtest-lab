@@ -14,11 +14,10 @@ test("groups by tier, best first, then by name", () => {
 
 test("filters by ownership, type, role and text without inventing values", () => {
   const cards = [card("Mine", { owned: true, free: 0 }), card("Forest", { land: true, type_line: "Basic Land" }),
-    card("Cheap", { pool_status: "relevant_within_budget", role: "konter", reason: "Konter" })];
+    card("Cheap", { role: "konter", reason: "Konter" })];
   const names = (options) => T.filter(cards, options).map((c) => c.name);
   assert.deepEqual(names({ owner: "mine" }), ["Mine"]);
   assert.deepEqual(names({ owner: "free" }), []);
-  assert.deepEqual(names({ owner: "budget" }), ["Mine", "Cheap"]);
   assert.deepEqual(names({ kind: "Land" }), ["Forest"]);
   assert.deepEqual(names({ kind: "Creature" }), ["Mine", "Cheap"]);
   assert.deepEqual(names({ role: "konter", query: "KONT" }), ["Cheap"]);

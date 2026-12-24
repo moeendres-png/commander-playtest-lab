@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 
 from . import builder, castability, combos
 from .decks import RevisionCard, list_rows
@@ -30,6 +31,19 @@ from .land_advisor import deck_profile
 from .store import StudioStore
 
 SCHEMA = "studio-deck-diff-1"
+
+
+def _collection_ids(store: StudioStore, cards: Sequence[RevisionCard]) -> list[RevisionCard]:
+    """A planned purchase (``scryfall:<oracle id>``) under its collection id once it is owned, as
+    the editor shows it: the same card on both sides is not a change."""
+    owned = {
+        f"scryfall:{row[0]}": str(row[1])
+        for row in store.connection.execute(
+            "SELECT c.oracle_id, MIN(c.card_id) FROM card c JOIN inventory i USING (card_id) "
+            "WHERE c.oracle_id IS NOT NULL GROUP BY c.oracle_id"
+        )
+    }
+    return [replace(card, card_id=owned.get(card.card_id, card.card_id)) for card in cards]
 
 
 def _slots(cards: Sequence[RevisionCard]) -> dict[str, int]:
@@ -247,6 +261,8 @@ def diff_impact(
     cohort: str = builder.ALL_DECKS,
 ) -> dict[str, object]:
     """``builder.diff_lists`` plus the counted deltas of the module text."""
+    base_cards = _collection_ids(store, base_cards)
+    target_cards = _collection_ids(store, target_cards)
     result = builder.diff_lists(store, base_cards, target_cards)
     base_rows = list_rows(store, base_cards)
     target_rows = list_rows(store, target_cards)

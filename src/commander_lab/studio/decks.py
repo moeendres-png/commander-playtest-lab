@@ -459,9 +459,21 @@ def list_rows(store: StudioStore, cards: Iterable[RevisionCard]) -> list[sqlite3
     ).fetchall()
 
 
-def _any_number_allowed(row: sqlite3.Row) -> bool:
-    text = str(row["oracle_text"] or "")
-    return bool(row["is_basic_land"]) or "A deck can have any number of cards named" in text
+_COPY_WORDS = {
+    word: number
+    for number, word in enumerate(
+        ("two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"), start=2
+    )
+}
+
+
+def copy_limit(is_basic_land: object, oracle_text: object) -> int | None:
+    """Copies one deck may hold by the card's own text; ``None`` is any number."""
+    text = str(oracle_text or "")
+    if is_basic_land or "A deck can have any number of cards named" in text:
+        return None
+    up_to = re.search(r"A deck can have up to (\w+) cards named", text)
+    return 1 if up_to is None else _COPY_WORDS.get(up_to.group(1), 1)
 
 
 def validate_revision(
@@ -497,8 +509,12 @@ def validate_rows(rows: Sequence[sqlite3.Row], *, owned_only: bool = True) -> li
                 )
             )
     per_card: dict[str, int] = {}
+    per_name: dict[str, int] = {}
     for row in rows:
         per_card[row["card_id"]] = per_card.get(row["card_id"], 0) + int(row["quantity"])
+        # a planned purchase and its later collection entry are one card under two ids
+        named = str(row["oracle_name"])
+        per_name[named] = per_name.get(named, 0) + int(row["quantity"])
     seen: set[str] = set()
     for row in rows:
         card_id = str(row["card_id"])
@@ -516,9 +532,11 @@ def validate_rows(rows: Sequence[sqlite3.Row], *, owned_only: bool = True) -> li
                     card_id,
                 )
             )
-        if quantity > 1 and not _any_number_allowed(row):
+        limit = copy_limit(row["is_basic_land"], row["oracle_text"])
+        copies = per_name.pop(name, 0)  # named once, also with two ids
+        if limit is not None and copies > limit:
             issues.append(
-                DeckIssue("singleton", "error", f"{name}: {quantity} Kopien im Deck", card_id)
+                DeckIssue("singleton", "error", f"{name}: {copies} Kopien im Deck", card_id)
             )
         legal = row["commander_legal"]
         if legal is None:
