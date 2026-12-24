@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import html
 import itertools
 import json
 import math
@@ -34,6 +35,7 @@ from ..full_game_pilot_views import (
     is_creature_entry,
     is_land_entry,
     is_unsuspendable_target,
+    mana_symbols,
     mode_board_value,
     named_choice_rank,
     named_counter_piles,
@@ -88,6 +90,8 @@ _RETARGET_PROMPT = re.compile(r"\AChange this \d+ of \d+ targets?: ")
 _RETARGET_TURN_CAP = 4
 _CONTINUE_SELECTION_LABEL = "continue the selection"
 
+# A modal spell that prints a cost per mode (Tiered): "• Name — {3}{W} — effect".
+_MODE_COST_LINE = re.compile(r"[\u2014\u2013-]\s*((?:\{[^{}]*\})+)\s*[\u2014\u2013-]\s*(.+)")
 # "Choose a counter to remove from <name>": the pick among the counter types of a permanent that
 # pays a "remove N counters" cost.
 _COUNTER_KIND_PROMPT = re.compile(r"Remove an? .+ counter from an? permanent you control or ")
@@ -720,6 +724,9 @@ class _ChoiceDecisions(_PaymentDecisions):
         options: list[dict[str, Any]],
         rng: random.Random,
         min_selections: int = 1,
+        *,
+        prompt: str = "",
+        source_object: object = None,
     ) -> str | None:
         """Modal choice with native target-availability ranking.
 
@@ -745,7 +752,7 @@ class _ChoiceDecisions(_PaymentDecisions):
         # the actor and stop (an empty answer, offered once the minimum is
         # met) when none is left. Any mode that is not such a sweep keeps the
         # pilot's own choice.
-        candidates = viable or options
+        candidates = self._payable_modes(runtime, state, viable or options, prompt, source_object)
         actor_id = str(state.get("actor_id") or "")
         nets = [
             sweep_mode_net(str(option.get("label", "")), state, actor_id) for option in candidates
@@ -773,6 +780,40 @@ class _ChoiceDecisions(_PaymentDecisions):
             if priced.count(best_value) == 1:
                 return self._required_text(candidates[priced.index(best_value)], "option_id")
         return self._decide_semantic_option(runtime, state, candidates, rng)
+
+    def _payable_modes(
+        self,
+        runtime: _RuntimePilot,
+        state: dict[str, Any],
+        options: list[dict[str, Any]],
+        prompt: str,
+        source_object: object,
+    ) -> list[dict[str, Any]]:
+        """The modes whose printed cost on top of the spell's own fits the visible mana (#2487).
+
+        All modes stay when the prompt prints no costs or none would be left.
+        """
+        costs: dict[str, int] = {}
+        for line in re.split(r"<br\s*/?>", prompt):
+            found = _MODE_COST_LINE.search(html.unescape(re.sub(r"<[^>]+>", "", line)))
+            if found:
+                text = found.group(2).strip().casefold().rstrip(".")
+                costs[text] = mana_symbols(found.group(1).casefold())
+        if not costs or not isinstance(source_object, dict):
+            return options
+        # The engine's own cost of the cast (tax included) where the pilot still knows it.
+        source = str(source_object.get("source_object_id") or "")
+        reported = self._priority_cost_facts.get(runtime.binding.seat, {}).get(source)
+        base = self._spell_base_cost(source_object) if reported is None else reported
+        budget = self._mana_budget(state)
+        kept = [
+            option
+            for option in options
+            if (cost := costs.get(str(option.get("label", "")).strip().casefold().rstrip(".")))
+            is None
+            or base + cost <= budget
+        ]
+        return kept or options
 
     def _decide_boolean(
         self,

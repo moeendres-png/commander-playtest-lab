@@ -268,3 +268,52 @@ def test_label_mana_counts_when_the_engine_reports_no_cost() -> None:
     only_now = _ability("relic", "Relic", "{G}{U}: Draw a card. Activate only during your upkeep.")
     upkeep = _timed(_frame(actor_board=[relic]), "upkeep", own=True)
     assert _priority(upkeep, only_now) == "use-relic"
+
+
+_TIERED = (
+    "Tiered <i>(Choose one additional cost.)</i><br>&bull <i>Cross-Slash</i> &mdash; {0} &mdash; "
+    "Destroy target tapped creature.<br>&bull <i>Omnislash</i> &mdash; {3}{W} &mdash; "
+    "Destroy all tapped creatures.<br>"
+)
+
+
+def _tiered_modes(lands: int) -> set[str]:
+    """The modes chosen over twenty decisions: modes that score alike are drawn by the rng."""
+    state = _frame(
+        opponent_board=[
+            _card("avatar", "Avatar of Woe", 6, 5, tapped=True),
+            _card("myr", "Iron Myr", 1, 1, tapped=True),
+        ]
+    )
+    state["players"][0]["battlefield"] = [
+        _card(f"plains-{i}", "Plains", abilities=["{T}: Add {W}."]) for i in range(lands)
+    ]
+    modes = {
+        "cross": "destroy target tapped creature.",
+        "omni": "destroy all tapped creatures.",
+    }
+    options = [
+        {
+            "option_id": key,
+            "label": text,
+            "option_type": "mode",
+            "metadata": {"mode_targets_available": True},
+        }
+        for key, text in modes.items()
+    ]
+    chosen: set[str] = set()
+    for offset in range(1, 21):
+        request = _request("mode", options, state, prompt=_TIERED, offset=offset)
+        request["source_object"] = {
+            "source_object_id": "limit-break",
+            "source_name": "Cloud's Limit Break",
+            "ability_type": "spell",
+        }
+        chosen.add(str(_policy().decide(request)["selected_option_ids"][0]))
+    return chosen
+
+
+def test_a_tiered_mode_that_cannot_be_paid_is_not_chosen() -> None:
+    # {1}{W} plus {3}{W} is six mana.
+    assert _tiered_modes(5) == {"cross"}
+    assert "omni" in _tiered_modes(6)

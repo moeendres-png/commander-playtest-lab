@@ -210,7 +210,15 @@ class ExternalPilotDecisionPolicy(_PriorityDecisions):
         elif decision_class in {"replacement_effect", "trigger_order"}:
             selected = [self._decide_semantic_option(runtime, pilot_state, options, rng)]
         elif decision_class == "mode":
-            mode = self._decide_mode(runtime, pilot_state, options, rng, min_selections)
+            mode = self._decide_mode(
+                runtime,
+                pilot_state,
+                options,
+                rng,
+                min_selections,
+                prompt=prompt,
+                source_object=request.get("source_object"),
+            )
             selected = [] if mode is None else [mode]
         elif decision_class == "priority":
             # #700: this seat's remembered cost describes the action it chose
