@@ -3673,7 +3673,7 @@ def execute_and_persist(
         if starting_seat_index is not None:
             request["starting_player_seat"] = starting_seat_index
         capture = Capture()
-        client: Any = None
+        client: ml.MidgameLaneClient | None = None
         try:
             with probe.open_client(workspace) as client:
                 client.request("get_provider_version", None)
