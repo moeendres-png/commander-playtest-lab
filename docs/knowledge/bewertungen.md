@@ -7,8 +7,8 @@
 - Die Tierliste (`bewertungen.html`, `/api/ratings`) und der Deckbau lesen direkt von dort. Ein
   frisches Studio zeigt alle Werte ohne Import; Bilder, Typen und Besitz brauchen weiter den Store.
 - `tierliste.html` zeigt nur noch die Nutzungsdaten.
-- Chulane ist erst teilweise gelesen (2.074 Karten), Tam vollständig (11.667 gelesen, 20.909
-  aussortiert). Offene Karten haben keinen Wert.
+- Beide Commander sind durchgelesen: Chulane 5.314 gelesen und 13.367 aussortiert, Tam 11.667 gelesen und
+  20.909 aussortiert. Aussortierte Karten hatten ein altes Urteil bis 55 und haben keinen Wert.
 - Release-Gate, vorläufige Spur mit Importer, Finder-Board und Qualifikationsskripte sind entfernt
   (Git-Verlauf).
 - Die älteren Urteile unter `data/research/` (`tam-chulane-judgments-20261213`,

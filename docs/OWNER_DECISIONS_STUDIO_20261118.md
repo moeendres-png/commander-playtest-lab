@@ -932,6 +932,8 @@ Auslegung des Co-Leads (Einspruch des Owners jederzeit möglich).
 
 ### E19: Anzeige des gepoolten H, Mittelwert beider Bewertungen (2026-11-22, #1404, #1764)
 
+> **Für die Tierliste überholt durch E25.** Gilt weiter für „Kartenverständnis“ im Kartenfenster.
+
 Owner, 2026-11-22, Session-Chat; Niederschrift des
 Co-Leads in #1404, Kommentar 7085569723. Frage des Co-Leads (sinngemäß, Wortlaut des Co-Leads, nicht
 des Owners): Soll die Tierliste künftig den Mittelwert beider Bewertungen (H_pooled) anzeigen? Dazu
@@ -1146,6 +1148,18 @@ Owner-Wortlaut aus dem Projekt-Thread vom 2026-12-23:
 gemeinsame Ort ist GitHub, weil andere Konten Speicher und Dateien eines Projekts nicht sehen. Claims
 stehen als `team`-Block in #1167, Geteiltes auf dem Brett #2509, dauerhaftes Wissen unter
 `docs/knowledge/`. Regel in `AGENTS.md` §11, Ablauf in `docs/STUDIO_AGENT_ONBOARDING.md` §2 und §8.
+
+### E25: Ein Maßstab für alle Kartenbewertungen, Tierliste darauf neu (2026-12-22 und 2026-12-23, #2532)
+
+Auftrag des Owners in der Fassung von #2532, **kein Wortlaut**: alle Kartenbewertungen für Chulane und
+Tam nach einem Maßstab, vollständig im Repository, die Tierliste darauf neu aufgebaut.
+
+**Folge (Lesart der ausführenden Sitzung, Einspruch jederzeit möglich):** Die Tierliste zeigt die
+Modell-Lesungen aus `data/ratings` mit Stufen S bis F, sortierbar, für beide Commander. Die Nutzungsdaten
+stehen auf einer eigenen Seite. Überholt sind damit, soweit sie Stufe, Rang und Sortierung einer
+Modellbewertung ausschließen, sie auf Chulane beschränken oder die Stufen dem Nutzungsindex zuordnen:
+E15 Q1, E18 und E19. Unverändert: Simulationen gehen in keine Bewertung ein, Preise auch nicht, und die
+Bewertungen sind weder gemessene Spielstärke noch unabhängig qualifiziert.
 
 ## 3. Was aufgehoben, geändert oder neu ist
 
