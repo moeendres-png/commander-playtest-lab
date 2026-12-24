@@ -3,7 +3,7 @@
  "workstream": "xmage-combat-order-repin-v20-20261224",
  "classification": "SUCCESSOR_LIVE_PIN_EPOCH",
  "status": "EVIDENCE_BOUND",
- "status_note": "The live pin moved and the bridge suite is bound to its Actions run (lab_runtime_qualification.bridge_suite). The native engine run stays LOCAL_OBSERVED because Actions are disabled on the fork. PB-03 on the Lab main merge commit and the seal for this pin are still to come; current_qualification does not move before that.",
+ "status_note": "the pin is the merge commit of Mage PR #87 (moeendres-png/mage) and head of the candidate line claude/xmage-mp-candidate-20260929; its tree equals the tree of the reviewed and tested PR head e915e2cfab. GitHub Actions is disabled on the fork, so the native run is LOCAL_OBSERVED only. The Lab bridge suite is bound to its Actions run (lab_runtime_qualification.bridge_suite). The current boundary of this pin is not qualified yet, see current_boundary.",
  "not_a": [
   "PRODUCTION_PROVIDER_SELECTION",
   "ARCHITECTURE_FREEZE",
