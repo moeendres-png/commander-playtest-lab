@@ -1020,6 +1020,27 @@ def _timing_withhold_reason(facts: CardFacts, state: Mapping[str, object]) -> st
     return None
 
 
+_GENERIC_SYMBOL = re.compile(r"\{(\d+)\}")
+_COLOR_SYMBOL = re.compile(r"\{[wubrgc](?:/[^}]+)?\}")
+_MARKUP_OR_REMINDER = re.compile(r"<[^>]+>|\([^()]*\)")
+_TIMED_BY_THE_CARD = re.compile(r"\bactivate (?:this ability )?only during\b")
+
+
+def mana_symbols(cost: str) -> int:
+    """Mana value of the mana symbols in a lower-case cost text; {X} counts as nothing."""
+    generic = sum(int(value) for value in _GENERIC_SYMBOL.findall(cost))
+    return generic + len(_COLOR_SYMBOL.findall(cost))
+
+
+def _label_mana_cost(label: str) -> int:
+    """Mana in the cost printed on an activated ability's lower-case label, 0 for a keyword."""
+    text = _MARKUP_OR_REMINDER.sub("", label.split(" — ", 1)[-1])
+    cost, colon, effect = text.partition(": ")
+    if not colon or _TIMED_BY_THE_CARD.search(effect):
+        return 0
+    return mana_symbols(cost)
+
+
 def _ability_timing_withhold_reason(
     engine_cost: float | None,
     state: Mapping[str, object],
@@ -1267,7 +1288,10 @@ def priority_view_fields(
             _alive(player) for player in players(state) if str(player.get("player_id")) != actor_id
         ):
             return {**fields, "metadata": extra}, "encore_with_departed_opponent"
-        too_early = _ability_timing_withhold_reason(engine_cost, state, own_stack_names)
+        # The engine reports no cost for some abilities that do cost mana ({G}{U}).
+        too_early = _ability_timing_withhold_reason(
+            engine_cost or _label_mana_cost(label), state, own_stack_names
+        )
         if too_early is not None:
             return {**fields, "metadata": extra}, too_early
         if _SELF_DOUBLING_COUNTERS.search(label):

@@ -24,6 +24,7 @@ from .full_game_pilot_views import (
     is_creature_entry,
     is_land_entry,
     is_own_stack_item,
+    mana_symbols,
     permanent_owner,
     players,
     untapped_mana_estimate,
@@ -56,6 +57,11 @@ _SHRINKS_FOR_POWER = re.compile(r"\btarget [^.]*\bgets? \+\w+/-\w+")
 _ANIMATES = re.compile(r"\bbecomes? (?:a|an) [^.]*\bcreature\b")
 _CAST_PERMISSION = re.compile(r"you may (?:cast|play) [^.]*this turn")
 _FLASH = re.compile(r"as though (?:it|they) had flash")
+# The whole effect is the permission: nothing else is bought with the activation.
+_ONLY_FLASH = re.compile(
+    r"(?:until end of turn, )?you may cast [^.]*\bas though (?:it|they) had flash"
+    r"(?: this turn| until end of turn)?\.?"
+)
 _ENTERED = re.compile(r"\bentered (?:the battlefield )?(?:under your control )?this turn")
 _COMBAT_DAMAGE_DONE = re.compile(r"was dealt combat damage[^.]*this turn")
 _LAND_RETURN = re.compile(r"return (?:a|an|two) (?:untapped |basic )?lands? you control")
@@ -63,8 +69,6 @@ _UPKEEP_ONLY = re.compile(r"\bactivate only during your upkeep")
 _ONCE_A_TURN = re.compile(r"\bonly once each turn")
 _SACRIFICE = re.compile(r"\bsacrifice (?:a|an|another|two|x|one or more) ([a-z ]*)")
 _SACRIFICES_ITSELF = re.compile(r"\bsacrifice \{this\}")
-_GENERIC_MANA = re.compile(r"\{(\d+)\}")
-_COLOR_MANA = re.compile(r"\{[wubrgc](?:/[^}]+)?\}")
 _FILLER = frozenset(
     [
         "a",
@@ -139,10 +143,7 @@ def mana_x_cost(label: str) -> tuple[int, int] | None:
     symbols = cost.count("{x}")
     if not symbols or _USEFUL_AT_X_ZERO.search(effect):
         return None
-    other = sum(int(value) for value in _GENERIC_MANA.findall(cost)) + len(
-        _COLOR_MANA.findall(cost)
-    )
-    return other, symbols
+    return mana_symbols(cost), symbols
 
 
 def base_size_would_cost_the_board(label: str, x: int, state: Mapping[str, object]) -> bool:
@@ -237,6 +238,37 @@ def _threatened(
     return False
 
 
+def _has_a_card_for_flash(
+    cost: str, source: Mapping[str, object] | None, state: Mapping[str, object], actor_id: str
+) -> bool:
+    """Whether flash would let the seat cast something now that it could not cast anyway.
+
+    A card the catalog does not know counts, so only known cards speak against the activation.
+    """
+    actor = next((p for p in players(state) if str(p.get("player_id")) == actor_id), None)
+    if actor is None:
+        return True
+    mana = untapped_mana_estimate(state) + sum(
+        not is_land_entry(item)
+        and item.get("tapped") is not True
+        and any(": add " in text for text in _rules_text(item))
+        for item in _items(actor.get("battlefield"))
+    )
+    if "{t}" in cost and source is not None and source.get("tapped") is not True:
+        mana -= 1
+    mana -= mana_symbols(cost)
+    for card in [*_items(actor.get("hand")), *_items(actor.get("command"))]:
+        facts = card_facts(str(card.get("name") or ""))
+        if facts is None or (
+            not facts.is_land
+            and "instant" not in facts.type_line.casefold()
+            and not facts.has_keyword("Flash")
+            and facts.mana_value <= mana
+        ):
+            return True
+    return False
+
+
 def _bonus_reason(
     cost: str,
     effect: str,
@@ -319,7 +351,7 @@ def _payable_times(cost: str, effect: str, state: Mapping[str, object]) -> int:
     """
     if "{t}" in cost or _ONCE_A_TURN.search(effect):
         return 1
-    mana = sum(int(value) for value in _GENERIC_MANA.findall(cost)) + len(_COLOR_MANA.findall(cost))
+    mana = mana_symbols(cost)
     return max(1, int(untapped_mana_estimate(state) // mana)) if mana else 99
 
 
@@ -456,6 +488,11 @@ def ability_withhold_reason(
         return "sacrifices_a_creature_for_life"
     if _CAST_PERMISSION.search(result) and not _FLASH.search(result) and not own_main:
         return "cast_permission_outside_the_own_main_phase"
+    if _ONLY_FLASH.fullmatch(result.strip()):
+        if str(state.get("active_player_id")) == actor_id:
+            return "flash_permission_on_the_own_turn"
+        if not _has_a_card_for_flash(cost, source, state, actor_id):
+            return "flash_permission_with_nothing_to_cast"
     if _ENTERED.search(result) and not (
         own_main
         and any(is_creature_entry(i) and i.get("summoning_sick") is True for i in battlefield)

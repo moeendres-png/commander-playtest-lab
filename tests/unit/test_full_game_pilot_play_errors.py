@@ -228,3 +228,43 @@ def test_a_coin_flip_escapes_removal_on_the_stack() -> None:
 def test_a_coin_flip_is_not_repeated_while_one_is_waiting() -> None:
     stack = [(f"stack ability ({_FLIP})", "actor"), ("Swords to Plowshares", "opponent-1")]
     assert _flip_priority(*stack) == "pass"
+
+
+_FLASH = "{G}{U}, {T}: You may cast spells this turn as though they had flash."
+
+
+def _timed(state: dict[str, Any], step: str, *, own: bool) -> dict[str, Any]:
+    state["step"] = state["phase"] = step
+    state["active_player_id"] = "actor" if own else "opponent-1"
+    return state
+
+
+def _refuge_priority(step: str, *, own: bool, hand: list[str]) -> str:
+    refuge = _card("refuge", "Alchemist's Refuge", abilities=["{T}: Add {C}."])
+    state = _timed(_frame(actor_board=[refuge], hand=hand), step, own=own)
+    return _priority(state, _ability("refuge", "Alchemist's Refuge", _FLASH))
+
+
+def test_a_flash_permission_is_not_bought_on_the_own_turn() -> None:
+    for step in ("upkeep", "precombat_main", "end_turn"):
+        assert _refuge_priority(step, own=True, hand=["Claim Jumper"]) == "pass"
+
+
+def test_a_flash_permission_needs_a_card_that_could_use_it() -> None:
+    assert _refuge_priority("end_turn", own=False, hand=[]) == "pass"
+    assert _refuge_priority("end_turn", own=False, hand=["Counterspell", "Island"]) == "pass"
+    # Two mana go into the permission: nothing is left for a six-drop.
+    assert _refuge_priority("end_turn", own=False, hand=["Niv-Mizzet, Parun"]) == "pass"
+    assert _refuge_priority("end_turn", own=False, hand=["Sol Ring"]) == "use-refuge"
+
+
+def test_label_mana_counts_when_the_engine_reports_no_cost() -> None:
+    use = _ability("relic", "Relic", "{G}{U}: Draw a card.")
+    relic = _card("relic", "Relic")
+    upkeep = _timed(_frame(actor_board=[relic]), "upkeep", own=True)
+    assert _priority(upkeep, use) == "pass"
+    main = _frame(actor_board=[relic])
+    assert _priority(main, use) == "use-relic"
+    only_now = _ability("relic", "Relic", "{G}{U}: Draw a card. Activate only during your upkeep.")
+    upkeep = _timed(_frame(actor_board=[relic]), "upkeep", own=True)
+    assert _priority(upkeep, only_now) == "use-relic"
