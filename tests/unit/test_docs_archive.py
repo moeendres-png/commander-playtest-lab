@@ -183,3 +183,39 @@ def test_partial_basename_does_not_anchor_and_check_flags_archive_refs(
     )
     assert "code references docs/archive/: src/bad.py" in problems
     assert all("README.md" not in p for p in problems)
+
+
+def test_check_and_links_runs_both_and_fails_on_either(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    module = _load_classifier()
+    monkeypatch.setattr(module, "_git_files", lambda: ["README.md"])
+
+    monkeypatch.setattr(module, "check", lambda: [])
+    monkeypatch.setattr(module, "broken_links", lambda _files: ["README.md -> docs/missing.md"])
+    assert module.main(["--check", "--links"]) == 1
+    out = capsys.readouterr().out
+    assert "classify_docs --check: OK (0 problems)" in out
+    assert "README.md -> docs/missing.md" in out
+
+    monkeypatch.setattr(module, "check", lambda: ["some check problem"])
+    monkeypatch.setattr(module, "broken_links", lambda _files: ["README.md -> docs/missing.md"])
+    assert module.main(["--check", "--links"]) == 1
+    out = capsys.readouterr().out
+    assert "some check problem" in out
+    assert "README.md -> docs/missing.md" in out
+
+    monkeypatch.setattr(module, "check", lambda: ["some check problem"])
+    monkeypatch.setattr(module, "broken_links", lambda _files: [])
+    assert module.main(["--check", "--links"]) == 1
+    assert "some check problem" in capsys.readouterr().out
+
+    monkeypatch.setattr(module, "check", lambda: [])
+    monkeypatch.setattr(module, "broken_links", lambda _files: [])
+    assert module.main(["--check", "--links"]) == 0
+    assert "classify_docs --check: OK (0 problems)" in capsys.readouterr().out
+
+    monkeypatch.setattr(module, "check", lambda: [])
+    monkeypatch.setattr(module, "broken_links", lambda _files: ["README.md -> docs/missing.md"])
+    assert module.main(["--links"]) == 0
+    assert "README.md -> docs/missing.md" in capsys.readouterr().out
