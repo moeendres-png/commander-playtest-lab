@@ -23,6 +23,7 @@ from ..full_game_pilot_targets import (
     commander_damage_dealt,
     has_life_clock,
     life_clock,
+    taps_then_untaps,
     target_side,
 )
 from ..full_game_pilot_views import (
@@ -155,6 +156,9 @@ class _PolicyState:
         self._free_cast_last_yes: dict[int, str | None] = {}
         self._free_cast_refused: dict[int, object] = {}
         self._exiled_play_attempt: dict[int, tuple[str, str, str, int, str, str]] = {}
+        # Per seat, the cards just put back on top of the library in the pilot's own order and
+        # the source that asked, kept only until the seat's next decision.
+        self._ordered_top: dict[int, tuple[str, tuple[str, ...]]] = {}
         # Seats whose last "copied card to cast" choice (Mizzix's Mastery) picked nothing.
         self._copy_cast_declined: set[int] = set()
         # Slaughter the Strong asks for one creature at a time and toggles a creature that is
@@ -899,6 +903,9 @@ class _PolicyState:
         """
         if str(context.get("outcome", "")).casefold() != "tap":
             return options
+        description = str(context.get("target_description") or "").casefold()
+        if description.startswith("another ") and taps_then_untaps(pilot_state):
+            return options  # the second target is untapped again: tapped is what it is for
         battlefield = self._actor(pilot_state).get("battlefield")
         if not isinstance(battlefield, list):
             return options

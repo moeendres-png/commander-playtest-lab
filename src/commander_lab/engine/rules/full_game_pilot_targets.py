@@ -19,6 +19,8 @@ from typing import Literal
 
 from commander_lab.agents.card_knowledge import card_facts
 
+from .full_game_pilot_entries import dict_entries
+
 Side = Literal["own", "opponent"]
 
 # The outcomes whose engine flag says what the target gets. ``Outcome.isGood`` in the pinned
@@ -61,6 +63,21 @@ _OPPONENT_SIDE = frozenset(
     }
 )
 
+# Outcomes that are bad for the permanent or player they land on, whoever controls it. ``tap`` is
+# left out: a cost carries it too.
+_HARM_OUTCOMES = frozenset(
+    {
+        "damage",
+        "destroypermanent",
+        "detriment",
+        "exile",
+        "loseability",
+        "loselife",
+        "removal",
+        "unboostcreature",
+    }
+)
+
 # Cards whose outcome label does not describe what the target gets, by (card, outcome). Collective
 # Effort's "put a +1/+1 counter on each creature target player controls" is tagged with the
 # ``unboostcreature`` of its first mode (its destroy modes are tagged right); Terastodon gives
@@ -74,6 +91,10 @@ _SIDE_OVERRIDES: dict[tuple[str, str], Side | None] = {
 # "You draw X cards, where X is the creature cards in target player's graveyard" (Corpse Augur):
 # the target is picked by what lies in its graveyard, not by whose side it is on.
 _GRAVEYARD_COUNT = re.compile(r"in target player's graveyard")
+
+# "Tap target permanent, then untap another target permanent" (Ral Zarek): the engine tags both
+# targets ``tap``, so the second one, which is untapped again, must be told apart by the text.
+_TAP_THEN_UNTAP = re.compile(r"\btap target [^.]*?, then untap another target\b")
 
 # Damage and life loss are the outcomes where a total near zero decides the choice; discard,
 # exile and the rest do not care how much life the target has left.
@@ -116,6 +137,52 @@ def _counts_graveyard(source_name: str) -> bool:
     return facts is not None and _GRAVEYARD_COUNT.search(facts.oracle_text.casefold()) is not None
 
 
+def taps_then_untaps(state: Mapping[str, object]) -> bool:
+    """Whether the object on top of the stack taps one permanent and untaps another."""
+    stack = dict_entries(state.get("stack"))
+    if not stack:
+        return False
+    name = str(stack[0].get("name") or "")
+    facts = card_facts(name)
+    text = facts.oracle_text if facts is not None else name
+    return _TAP_THEN_UNTAP.search(text.casefold()) is not None
+
+
+def tap_then_untap_order(
+    *, own: bool, tapped: bool, land_or_mana_source: bool, untap_target: bool
+) -> int:
+    """Which permanents to take first (lower is better) for a tap or for the following untap.
+
+    Tapping is worth something on an untapped opposing permanent only. Untapping is worth
+    something on an own tapped one, a land or mana source first; on a tapped opposing permanent
+    it helps the opponent.
+    """
+    if not untap_target:
+        if own:
+            return 2
+        return 1 if tapped else 0
+    if own and tapped:
+        return 0 if land_or_mana_source else 1
+    return 3 if not own and tapped else 2
+
+
+def harms_an_own_target(outcome: str, source_name: str, target_description: str) -> bool:
+    """Whether an optional target of this effect should be left empty rather than be one's own.
+
+    Not where the effect asks for an own permanent, and not where the card gives it back
+    (a flicker).
+    """
+    if outcome not in _HARM_OUTCOMES or target_side(outcome, source_name) != "opponent":
+        return False
+    if re.search(r"(?<!n't )\byou control\b", target_description.casefold()):
+        return False
+    if outcome != "exile":
+        return True
+    facts = card_facts(source_name) if source_name else None
+    text = facts.oracle_text.casefold() if facts is not None else ""
+    return re.search(r"\breturns?\b", text) is None
+
+
 def life_clock(life: float) -> float:
     """How close a life total is to dead, growing faster the lower it falls."""
     below = max(0.0, _CLOCK_START - max(0.0, life)) / _CLOCK_START
@@ -127,17 +194,13 @@ def has_life_clock(outcome: str) -> bool:
     return outcome in _LIFE_OUTCOMES
 
 
-def _items(value: object) -> list[dict[str, object]]:
-    return [item for item in value if isinstance(item, dict)] if isinstance(value, list) else []
-
-
 def commander_damage_taken(state: Mapping[str, object], actor_id: str, owner_id: str) -> float:
     """The most commander damage one commander of ``owner_id`` has dealt to the actor."""
     taken = 0.0
-    for entry in _items(state.get("commander_status")):
+    for entry in dict_entries(state.get("commander_status")):
         if str(entry.get("owner_id")) != owner_id:
             continue
-        for row in _items(entry.get("commander_damage_to_player")):
+        for row in dict_entries(entry.get("commander_damage_to_player")):
             total = row.get("total")
             if (
                 str(row.get("player_id")) == actor_id
@@ -153,10 +216,10 @@ def commander_damage_dealt(
 ) -> dict[str, float]:
     """Commander damage the actor's commanders have dealt to one player, by commander name."""
     dealt: dict[str, float] = {}
-    for entry in _items(state.get("commander_status")):
+    for entry in dict_entries(state.get("commander_status")):
         if str(entry.get("owner_id")) != actor_id:
             continue
-        for row in _items(entry.get("commander_damage_to_player")):
+        for row in dict_entries(entry.get("commander_damage_to_player")):
             total = row.get("total")
             if (
                 str(row.get("player_id")) == player_id
@@ -187,7 +250,7 @@ def commander_clock_bonus(
     owns = any(
         str(entry.get("owner_id")) == controller_id
         and str(entry.get("name") or "").casefold() == name
-        for entry in _items(state.get("commander_status"))
+        for entry in dict_entries(state.get("commander_status"))
     )
     taken = commander_damage_taken(state, actor_id, controller_id) if owns else 0.0
     if taken <= 0.0:
