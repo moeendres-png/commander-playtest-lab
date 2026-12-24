@@ -61,6 +61,21 @@ _OPPONENT_SIDE = frozenset(
     }
 )
 
+# Outcomes that are bad for the permanent or player they land on, whoever controls it.
+_HARM_OUTCOMES = frozenset(
+    {
+        "damage",
+        "destroypermanent",
+        "detriment",
+        "exile",
+        "loseability",
+        "loselife",
+        "removal",
+        "tap",
+        "unboostcreature",
+    }
+)
+
 # Cards whose outcome label does not describe what the target gets, by (card, outcome). Collective
 # Effort's "put a +1/+1 counter on each creature target player controls" is tagged with the
 # ``unboostcreature`` of its first mode (its destroy modes are tagged right); Terastodon gives
@@ -147,6 +162,23 @@ def tap_then_untap_order(
     if own and tapped:
         return 0 if land_or_mana_source else 1
     return 3 if not own and tapped else 2
+
+
+def harms_an_own_target(outcome: str, source_name: str, target_description: str) -> bool:
+    """Whether an optional target of this effect should be left empty rather than be one's own.
+
+    Not where the effect asks for an own permanent, and not where the card gives it back
+    (a flicker) or may untap it.
+    """
+    if outcome not in _HARM_OUTCOMES or target_side(outcome, source_name) != "opponent":
+        return False
+    if re.search(r"(?<!n't )\byou control\b", target_description.casefold()):
+        return False
+    facts = card_facts(source_name) if source_name else None
+    text = facts.oracle_text.casefold() if facts is not None else ""
+    if outcome == "exile":
+        return re.search(r"\breturns?\b", text) is None
+    return outcome != "tap" or "untap" not in text
 
 
 def life_clock(life: float) -> float:

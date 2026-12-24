@@ -317,3 +317,25 @@ def test_a_tiered_mode_that_cannot_be_paid_is_not_chosen() -> None:
     # {1}{W} plus {3}{W} is six mana.
     assert _tiered_modes(5) == {"cross"}
     assert "omni" in _tiered_modes(6)
+
+
+def _destroy(ids: list[str], minimum: int = 0) -> list[str]:
+    state = _frame(
+        actor_board=[_card("elena", "Elena, Turk Recruit", 3, 4, tapped=True)],
+        opponent_board=[_card("myr", "Iron Myr", 1, 1, tapped=True)],
+    )
+    return _pick(
+        state,
+        ids,
+        outcome="destroypermanent",
+        description="any number of target tapped creatures with different controllers",
+        minimum=minimum,
+        source="Cloud's Limit Break",
+    )
+
+
+def test_an_optional_harmful_target_is_not_spent_on_an_own_permanent() -> None:
+    assert _destroy(["elena"]) == []
+    assert _destroy(["elena", "myr"]) == ["myr"]
+    # A target the engine requires is still named.
+    assert _destroy(["elena"], minimum=1) == ["elena"]

@@ -23,6 +23,7 @@ from commander_lab.models import (
 from ..full_game_pilot_lands import choose_lands_to_fetch, lands_on_board
 from ..full_game_pilot_targets import (
     commander_clock_bonus,
+    harms_an_own_target,
     tap_then_untap_order,
     taps_then_untaps,
     target_side,
@@ -341,7 +342,8 @@ class _ChoiceDecisions(_PaymentDecisions):
         if outcome in {"benefit", "benefit_to_controller"} | _FREE_PLAY_OUTCOMES:
             take = max_selections
         elif min_selections == 0:
-            take = 0 if all(score < 0.0 for score, _label, _oid in ranked) else 1
+            spare_own = self._only_own_targets_left_to_harm(built, state, request, outcome)
+            take = 0 if spare_own or all(score < 0.0 for score, _label, _oid in ranked) else 1
         else:
             take = min_selections
         take = max(min_selections, min(max_selections, take))
@@ -382,6 +384,43 @@ class _ChoiceDecisions(_PaymentDecisions):
             return entry_value(found[1], state) if found is not None else math.inf
 
         return sorted(ranked, key=cost)
+
+    @staticmethod
+    def _only_own_targets_left_to_harm(
+        built: list[tuple[dict[str, object], PilotActionView]],
+        state: Mapping[str, object],
+        request: Mapping[str, object],
+        outcome: str,
+    ) -> bool:
+        """Whether an optional harmful target could only go on the actor's own side (#2487).
+
+        Only a true target ask: a cost or a choice among own objects is another matter.
+        """
+        context = request.get("context")
+        source = request.get("source_object")
+        if (
+            request.get("decision_class") != "target"
+            or not isinstance(context, dict)
+            or context.get("targeted") is not True
+            or not harms_an_own_target(
+                outcome,
+                str(source.get("source_name") or "") if isinstance(source, dict) else "",
+                str(context.get("target_description") or ""),
+            )
+        ):
+            return False
+        actor_id = state.get("actor_id")
+        for option, action in built:
+            if action.metadata.get("target_is_player") is True:
+                if action.target_player_id != actor_id:
+                    return False
+                continue
+            metadata = option.get("metadata")
+            object_id = metadata.get("object_id") if isinstance(metadata, dict) else None
+            found = permanent_owner(str(object_id), state) if object_id else None
+            if found is None or found[0] != actor_id:
+                return False
+        return True
 
     @staticmethod
     def _rank_tap_then_untap(
