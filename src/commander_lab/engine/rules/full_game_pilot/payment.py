@@ -14,6 +14,7 @@ from commander_lab.models import (
     PilotActionView,
 )
 
+from ..full_game_pilot_abilities import base_size_would_cost_the_board, mana_x_cost, split_ability
 from ..full_game_pilot_additional_cost import additional_mana_cost, reveal_alternative_in_hand
 from ..full_game_pilot_mana_hold import (
     HOLD_TURNS_IN_A_ROW,
@@ -1807,6 +1808,27 @@ class _PaymentDecisions(_PolicyState):
         if symbols < 1 or non_x is None:
             return False
         return (self._mana_budget(state) - non_x) // symbols < 1
+
+    def _x_ability_without_x(self, option: dict[str, object], state: dict[str, object]) -> bool:
+        """True for an {X} ability for which the visible mana leaves no useful X (#2487).
+
+        The engine reports no mana cost for these, so the general affordability check passes
+        them and X = 0 is announced: the activation is spent for nothing. A base-size effect
+        also needs an X that does not shrink or kill the own creatures.
+        """
+        metadata = option.get("metadata")
+        if not isinstance(metadata, dict) or metadata.get("ability_type") == "spell":
+            return False
+        label = str(option.get("label") or "")
+        cost = mana_x_cost(label)
+        if cost is None:
+            return False
+        other, symbols = cost
+        ability_cost = (split_ability(label) or ("", ""))[0]
+        spends_source = "{t}" in ability_cost or "sacrifice {this}" in ability_cost
+        source = str(metadata.get("source_object_id") or "") if spends_source else ""
+        x = (self._mana_budget(state, excluded_source_id=source) - other) // symbols
+        return x < 1 or base_size_would_cost_the_board(label, x, state)
 
     def _mana_budget(self, state: dict[str, Any], *, excluded_source_id: str = "") -> int:
         """Mana the actor can see it could produce right now.

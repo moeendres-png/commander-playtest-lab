@@ -189,9 +189,13 @@ class _PriorityDecisions(_CombatDecisions):
                 unreachable,
             )
         # An X spell whose visible mana leaves nothing for X would be cast for X = 0 and lost.
-        no_x = [option for option in affordable if self._x_spell_without_x(option, state)]
+        no_x = [
+            option
+            for option in affordable
+            if self._x_spell_without_x(option, state) or self._x_ability_without_x(option, state)
+        ]
         if no_x:
-            _LOG.info("withheld %d X spell(s) with no mana left for X", len(no_x))
+            _LOG.info("withheld %d X spell(s) or ability(ies) with no useful X", len(no_x))
             no_x_ids = {id(option) for option in no_x}
             affordable = [o for o in affordable if id(o) not in no_x_ids]
         # #989 phase 5c: a spell offered for its target discount (Bitter Downfall) is not cast

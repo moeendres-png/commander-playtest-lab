@@ -98,6 +98,12 @@ _DAMAGE = re.compile(
     r"\bdeals? (\d+) damage to (?:any target|target (?:player|opponent)|each opponent)"
 )
 _DEATH_PAYOFF = re.compile(r"whenever [^.]*\b(?:dies|die|you sacrifice)\b")
+# Effects that still do something with X = 0; they stay with the general judgment.
+_USEFUL_AT_X_ZERO = re.compile(r"\bx plus\b|\bplus x\b|\bx ?\+ ?\d|\bx or less\b")
+_SETS_OWN_BASE_SIZE = re.compile(
+    r"\bcreatures you control (?:have|gain) base power and toughness x/x\b"
+)
+_SIZE_COUNTER = re.compile(r"^([+-]\d+)/([+-]\d+)=(\d+)$")
 
 # Life a seat keeps when it pays life for something that does not win the game.
 _LIFE_FLOOR = 10
@@ -119,6 +125,56 @@ def split_ability(label: str) -> tuple[str, str] | None:
     if not colon:
         return None
     return cost.rsplit("—", 1)[-1].strip(), effect.strip()
+
+
+def mana_x_cost(label: str) -> tuple[int, int] | None:
+    """(other mana, number of {X}) of an ability whose mana cost has {X} and nothing at X = 0."""
+    parts = split_ability(label)
+    if parts is None:
+        return None
+    cost, effect = parts
+    symbols = cost.count("{x}")
+    if not symbols or _USEFUL_AT_X_ZERO.search(effect):
+        return None
+    other = sum(int(value) for value in _GENERIC_MANA.findall(cost)) + len(
+        _COLOR_MANA.findall(cost)
+    )
+    return other, symbols
+
+
+def base_size_would_cost_the_board(label: str, x: int, state: Mapping[str, object]) -> bool:
+    """Whether setting the own creatures' base size to X/X loses size or a creature.
+
+    Only counters are known to apply on top of the new base size, so other bonuses are left
+    out: the estimate errs towards keeping the creatures as they are.
+    """
+    parts = split_ability(label)
+    if parts is None or not _SETS_OWN_BASE_SIZE.search(parts[1]):
+        return False
+    actor_id = str(state.get("actor_id") or "")
+    actor = next((p for p in players(state) if str(p.get("player_id")) == actor_id), None)
+    if actor is None:
+        return False
+    before = after = 0
+    for item in _items(actor.get("battlefield")):
+        if not is_creature_entry(item):
+            continue
+        power, toughness = item.get("power"), item.get("toughness")
+        if not isinstance(power, int) or not isinstance(toughness, int):
+            continue
+        new_power = new_toughness = x
+        counters = item.get("counters")
+        for counter in counters if isinstance(counters, list) else []:
+            found = _SIZE_COUNTER.match(str(counter))
+            if found:
+                new_power += int(found.group(1)) * int(found.group(3))
+                new_toughness += int(found.group(2)) * int(found.group(3))
+        damage = item.get("damage")
+        if new_toughness <= (damage if isinstance(damage, int) else 0):
+            return True
+        before += power + toughness
+        after += new_power + new_toughness
+    return after < before
 
 
 def _items(value: object) -> list[dict[str, object]]:
