@@ -3673,7 +3673,7 @@ def execute_and_persist(
         if starting_seat_index is not None:
             request["starting_player_seat"] = starting_seat_index
         capture = Capture()
-        engine_commit: str | None = None
+        client: Any = None
         try:
             with probe.open_client(workspace) as client:
                 client.request("get_provider_version", None)
@@ -3684,14 +3684,18 @@ def execute_and_persist(
                     capture = capture_row(client, record, viewer=viewer)
                 else:
                     capture.failure = f"creation refused: {_error_code(created)}"
-                engine_commit = client.engine_commit
+        except ml.MidgameLaneError as exc:
+            capture.failure = f"lane failed closed: {exc}"
+        engine_commit: str | None = None
+        if client is not None:
+            # Read on every path: a lane that failed closed still names its engine
+            # and keeps the log that explains the failure (#2538).
+            engine_commit = client.engine_commit
             capture.tape = list(client.tape)
             stderr_capture = client.stderr_capture()
             capture.log = stderr_capture.text
             capture.log_complete = stderr_capture.complete
             capture.log_truncated = stderr_capture.truncated
-        except ml.MidgameLaneError as exc:
-            capture.failure = f"lane failed closed: {exc}"
         verdict = verify(record, capture, viewer=viewer)
         document = verdict.document()
         document["engine_commit"] = engine_commit
@@ -3704,6 +3708,8 @@ def execute_and_persist(
             document["detail"] = (
                 f"engine reported {engine_commit}, not the candidate {candidate_commit}"
             )
+            if capture.failure is not None:
+                document["detail"] += f"; {capture.failure}"
         elif verdict.verified:
             receipt = positive_receipt(
                 verdict,

@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import copy
 from collections.abc import Callable
+from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -1945,3 +1947,56 @@ def test_an_orchestration_channel_refused_for_another_reason_is_a_leak(
     checks = {check.name: check for check in kp._no_omniscient_api(capture)}
     assert not any(checks[name].holds for name in disabled)
     assert all(checks[name].kind == "LEAK" for name in disabled)
+
+
+class _FailingLane:
+    """A lane client whose game creation fails closed after ``engine`` was reported."""
+
+    def __init__(self, engine: str | None) -> None:
+        self.engine_commit = engine
+        self.tape = [{"message_type": "create_midgame_game"}]
+
+    def __enter__(self) -> _FailingLane:
+        return self
+
+    def __exit__(self, *_exc: object) -> None:
+        return None
+
+    def read_dimension_manifest(self) -> None:
+        return None
+
+    def request(self, message_type: str, _payload: Any) -> dict[str, Any]:
+        if message_type == "create_midgame_game":
+            raise kp.ml.MidgameLaneError("no response within 120 s")
+        return {"success": True}
+
+    def stderr_capture(self) -> kp.ml.StderrCapture:
+        return kp.ml.StderrCapture(text="engine log", complete=True, truncated=False)
+
+
+@pytest.mark.parametrize("engine", ["candidate", None, "another"])
+def test_a_lane_that_fails_closed_keeps_its_cause_engine_and_log(
+    records: dict[str, dict[str, Any]],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    engine: str | None,
+) -> None:
+    """The cause used to be replaced by "engine reported None" (#2538)."""
+    probe = SimpleNamespace(SEED=1, open_client=lambda _workspace: _FailingLane(engine))
+    monkeypatch.setattr(kp.midgame_rows_mod, "probe_module", lambda: probe)
+    result = kp.execute_and_persist(
+        workspace=tmp_path,
+        records=records,
+        candidate_commit="candidate",
+        runner_digest="digest",
+        out_dir=tmp_path / "out",
+        fixtures=("HIDDEN_04",),
+    )
+    document = result["rows"]["HIDDEN_04"]
+    assert document["classification"] == kp.UNVERIFIED
+    assert document["verified"] is False
+    assert "lane failed closed: no response within 120 s" in document["detail"]
+    assert document["engine_commit"] == engine
+    assert document["log_chars"] == len("engine log")
+    assert (f"engine reported {engine}" in document["detail"]) is (engine != "candidate")
+    assert list((tmp_path / "out").iterdir()) == []
