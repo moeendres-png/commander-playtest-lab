@@ -12,12 +12,27 @@ Der gültige Pin steht in `config/rules_engines.json`, `team.py state` zeigt ihn
 - Bridge-Tests nicht mit `mvn -o` starten: Ohne surefire im lokalen Bestand bricht Maven vor dem
   ersten Test ab. (2026-12-22, #2485)
 - Tempo nur mit sauber gebauter Kartendatenbank messen (`.runtime/engine/db`, rund 45 MB).
+- `tests/qualification` lokal mit ihrer eigenen Gewichtstabelle teilen, sonst läuft alles in einem
+  Prozess und länger als 10 Minuten:
+  `python -m pytest -q --shards=4 --shard-weights=tests/pytest_shard_weights_qualification.json
+  tests/qualification`. Auf vier Kernen 115 s (`388cf91c7`: 1.930 bestanden, 97 übersprungen und
+  damit `NOT_RUN`). (2026-12-23, lokale Messung zu PR #2544)
 
 ## Repin
 
 - Bei neuen Karten `data/cards/xmage_card_facts.json` neu exportieren und den Hash in
   `data/research/chulane_rubric_v3_20261123/facts_v2_manifest.json` nachziehen. (2026-12-22, #2479)
-- Actions ist im Fork ausgeschaltet. Die native Suite läuft nur lokal.
+- Actions ist im Fork ausgeschaltet. Die native Suite läuft nur lokal, und `master` des Forks lässt
+  sich nicht mergen (Pflichtcheck `Mage.Tests`). `master` ist nicht der Pin. Aufgeräumt ist nur die
+  Pin-Linie; [mage#85](https://github.com/moeendres-png/mage/pull/85) ist geschlossen. Wird Actions
+  wieder eingeschaltet, laufen auf `master` wieder zwei Workflows, die bei Kommentaren starten: #85
+  entfernt `mtg-fetch-cards.yml` (dann neu öffnen und mergen). `opencode-zai.yml` bleibt auch mit
+  #85, der Owner hat ihn eingerichtet; ob er bleiben soll, ist seine Entscheidung. (2026-12-23)
+- Beim Repin die Lizenzen im JAR-Delta mitprüfen. v18 brachte 33 Datensätze von 17Lands.com unter
+  CC BY 4.0 mit, die eine Namensnennung verlangen (`AF11_COORDINATOR_ADJUDICATION.md` der
+  v18-Epoche). (2026-12-23, #2539)
+- SHAs in Adjudication-Dateien gegen den echten Pin vergleichen. Bei v18 stand ein SHA-Tippfehler
+  darin, den erst ein Qualifikationstest vor dem Merge fing. (2026-12-23, #2539)
 - `XmageMirroredEngineMethodPinTest` schlägt nach einem Pin-Wechsel erwartungsgemäß fehl, bis der
   Digest geprüft und neu gesetzt ist.
 - Auf dem Owner-PC braucht ein neuer Pin nach dem Pull einen neuen Engine-Bau, die alte Bridge passt
