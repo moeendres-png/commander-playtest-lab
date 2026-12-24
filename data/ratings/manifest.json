@@ -210,7 +210,7 @@
     7.5,
     6.2
    ],
-   "note": "Mittel aus zwei unabhängigen Lesungen (Versatz untereinander -0.3). Der Kontrollversatz kommt von einzelnen Kontrollkarten, deren Bezugswert selbst danebenlag; siehe README."
+   "note": "Mittel aus zwei Lesungen (Versatz untereinander -0.3). Ersetzt durch 20261224-kontrolle-b031-b035, weil der Kontrollversatz über 5 Punkten lag; siehe README."
   },
   "tam/20261223-b032.jsonl": {
    "lines": 392,
@@ -240,7 +240,7 @@
     8.1,
     6.9
    ],
-   "note": "Mittel aus zwei unabhängigen Lesungen (Versatz untereinander -1.5). Der Kontrollversatz kommt von einzelnen Kontrollkarten, deren Bezugswert selbst danebenlag; siehe README."
+   "note": "Mittel aus zwei Lesungen (Versatz untereinander -1.5). Ersetzt durch 20261224-kontrolle-b031-b035, weil der Kontrollversatz über 5 Punkten lag; siehe README."
   },
   "tam/20261223-b036.jsonl": {
    "lines": 396,

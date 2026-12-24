@@ -47,6 +47,24 @@ mit der halben Verschiebung dazwischen. Der Wert bleibt in 0 bis 100.
 - Die Blindprobe entstand vor den Blöcken vom 24.12. und deckt sie nicht ab. Diese stützen sich auf die
   Kontrollkarten (Versatz je Auftrag in `manifest.json`, höchstens 4,6) und die Zweitlesung.
 
+## Abstand zur Referenzlesung
+
+Heutiger Wert minus Referenz (`kontrolle/`), für alle Referenzkarten mit Wert, Stand 24.12.2026:
+
+| | Chulane | Tam |
+|---|---|---|
+| Karten | 211 | 312 |
+| Versatz im Mittel | -4,6 | -1,1 |
+| mittlerer Abstand | 7,7 | 7,1 |
+| ab 20 Punkten Abstand | 23 | 25 |
+
+- Die Referenzkarten sind keine Zufallsstichprobe aus dem Kartenpool: je alter Quelle wurden 50 Karten
+  gleichmäßig über deren Rangfolge gezogen (#2532). Die Zahlen gelten nur für diese Karten.
+- `controls()` in `scripts/card_ratings.py` nimmt als verdeckte Kontrollkarten nur solche, bei denen
+  heutiger Wert und Referenz schon auf 5 Punkte übereinstimmen (127 von 548 bei Chulane, 205 von 549
+  bei Tam). Die so gemessenen Versätze je Auftrag sehen deshalb besser aus als eine unabhängige
+  Prüfung.
+
 ## Dateien und Spalten
 
 | Datei | Spalten | Inhalt |
@@ -68,9 +86,13 @@ mit der halben Verschiebung dazwischen. Der Wert bleibt in 0 bis 100.
   Teil der Karten mit so niedrigem Altwert wurde trotzdem gelesen, unter anderem Länder, Planeswalker
   und Grenzfälle. Von diesen kamen bei Chulane 4 von 719 und bei Tam 15 von 3.576 auf 60 oder mehr.
   Unter den aussortierten können also einzelne gute Karten stecken; wie viele, ist unbekannt.
+- Von den aussortierten Karten stehen 337 (Chulane) und 237 (Tam) in der Referenzlesung. Dort haben
+  10 von 337 und 0 von 237 einen Wert ab 45, keine einen Wert ab 60.
 - `tam/20261224-kontrolle-b031-b035` ersetzt zwei Blöcke, deren Kontrollversatz über 5 Punkten lag. Auch
   dabei wurde ein Auftrag abgewiesen (Versatz 5,4) und neu gelesen (4,6). Zu den ersetzten Werten beträgt
   der mittlere Abstand rund 5 Punkte.
+- 49 Karten aus b031 und b035 stehen nicht im Ersatzblock. Ihr Wert stammt aus der Zweitlesung vom
+  23.12. und ist damit das Mittel aus dieser und der abgewiesenen Lesung.
 
 ## Neue Karten bewerten
 
@@ -89,4 +111,5 @@ python scripts/card_ratings.py check
   liegt ihr Mittel um mehr als 5 Punkte daneben, weist `collect` ab und der Auftrag wird neu gelesen.
 - Ein zweites Lesen vorhandener Karten: `collect --second`.
 - `collect` legt einen neuen Block an und schreibt `manifest.json`. Vorhandene Blöcke werden nie
-  überschrieben. Der neue Name muss nach allen Blöcken sortieren, die er ersetzt.
+  überschrieben. Der neue Name hat die Form `JJJJMMTT-name` (Kleinbuchstaben, Ziffern, Bindestrich)
+  und muss nach allen Blöcken des Commanders sortieren, sonst wird nichts geschrieben.

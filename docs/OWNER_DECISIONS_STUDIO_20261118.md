@@ -394,6 +394,10 @@ hinaus“ (B2) gelten für BUILD nicht mehr in dieser Form.
 
 ### E15: Charta v2 (Brownfield 2), Q1 bis Q11 (2026-11-20)
 
+> **In Q1 teilweise überholt durch E25:** nur „Kartenverständnis (Modellurteil) nur für Chulane“,
+> soweit es die Tierliste betrifft; sie zeigt Modellbewertungen mit Stufen für Chulane und Tam. Alles
+> andere in Q1 bis Q11 bleibt von E25 unberührt.
+
 Owner, 2026-11-20 (Session-Chat, Wortlaut festgehalten in #1612, Kommentar 7031156076): „Go Q1–Q11“,
 auf die Vorlage `docs/STUDIO_CHARTA_V2.md` §5 (Empfehlung jeweils: ja; Abweichungen hat der Owner
 nicht genannt). **Der Go gilt nur für Q1 bis Q11 (§5 der Charta).** Der Paketplan (§4 der Charta)
@@ -822,6 +826,10 @@ gekennzeichnet (Einspruch des Owners jederzeit möglich).
 
 ### E17: Streuung der Kartenbewertung H, Option B (2026-11-22, #1404, #1758)
 
+> **Teilweise überholt durch E25:** die Anzeige in der Tierliste (Nr. 1) und in Nr. 2 die Aussage, die
+> Stufen der Tierliste beruhten auf dem Nutzungsindex. Die Mindeststreuung „±8“ gilt weiter, wo
+> „Kartenverständnis“ gezeigt wird.
+
 Owner, 2026-11-22, Session-Chat; Niederschrift des Co-Leads in #1404, Kommentar 7081544721. Owner-
 Wortlaut (nur der Text in Anführungszeichen): „2a) ja zu 3: B also deine Empfehlung und stell
 einfach sicher dass das rating der karten möglichst gut ist 4: ja“. Alles Weitere ist Auslegung
@@ -932,7 +940,7 @@ Auslegung des Co-Leads (Einspruch des Owners jederzeit möglich).
 
 ### E19: Anzeige des gepoolten H, Mittelwert beider Bewertungen (2026-11-22, #1404, #1764)
 
-> **Für die Tierliste überholt durch E25.** Gilt weiter für „Kartenverständnis“ im Kartenfenster.
+> **Für die Tierliste überholt durch E25.** Gilt weiter, wo „Kartenverständnis“ gezeigt wird.
 
 Owner, 2026-11-22, Session-Chat; Niederschrift des
 Co-Leads in #1404, Kommentar 7085569723. Frage des Co-Leads (sinngemäß, Wortlaut des Co-Leads, nicht
@@ -1158,7 +1166,7 @@ Tam nach einem Maßstab, vollständig im Repository, die Tierliste darauf neu au
 Modell-Lesungen aus `data/ratings` mit Stufen S bis F, sortierbar, für beide Commander. Die Nutzungsdaten
 stehen auf einer eigenen Seite. Überholt sind damit, soweit sie Stufe, Rang und Sortierung einer
 Modellbewertung ausschließen, sie auf Chulane beschränken oder die Stufen dem Nutzungsindex zuordnen:
-E15 Q1, E18 und E19. Unverändert: Simulationen gehen in keine Bewertung ein, Preise auch nicht, und die
+E15 Q1, E17 und E19. Unverändert: Simulationen gehen in keine Bewertung ein, Preise auch nicht, und die
 Bewertungen sind weder gemessene Spielstärke noch unabhängig qualifiziert.
 
 ## 3. Was aufgehoben, geändert oder neu ist

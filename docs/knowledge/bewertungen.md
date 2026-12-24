@@ -7,8 +7,11 @@
 - Die Tierliste (`bewertungen.html`, `/api/ratings`) und der Deckbau lesen direkt von dort. Ein
   frisches Studio zeigt alle Werte ohne Import; Bilder, Typen und Besitz brauchen weiter den Store.
 - `tierliste.html` zeigt nur noch die Nutzungsdaten.
-- Beide Commander sind durchgelesen: Chulane 5.314 gelesen und 13.367 aussortiert, Tam 11.667 gelesen und
-  20.909 aussortiert. Aussortierte Karten hatten ein altes Urteil bis 55 und haben keinen Wert.
+- Nicht jede Karte wurde gelesen. Chulane: 5.314 von 18.681 gelesen, 13.367 aussortiert. Tam: 11.667
+  von 32.576 gelesen, 20.909 aussortiert. Aussortierte Karten hatten ein altes Arbeitsurteil bis 55,
+  wurden nicht gelesen und haben keinen Wert; einzelne gute Karten können darunter sein.
+- Abstand der heutigen Werte zur Referenzlesung und die Grenzen der Kontrollkarten:
+  `data/ratings/README.md`.
 - Release-Gate, vorläufige Spur mit Importer, Finder-Board und Qualifikationsskripte sind entfernt
   (Git-Verlauf).
 - Die älteren Urteile unter `data/research/` (`tam-chulane-judgments-20261213`,
@@ -35,9 +38,11 @@ Die Werte sind Modell-Lesungen. Der letzte Anlauf (#2467) ist gesperrt. Ein neue
   `docs/analysis-reports/rating_second_opinion_sample_48_20261222.md` (2026-12-22).
 - Blindstichprobe gegen eine Referenzlesung nach einem Leitfaden: die alten Urteile lagen im Mittel
   21,8 Punkte (Chulane, 548 Karten) und 28,4 Punkte (Tam, 549) zu hoch. Die Referenz wiederholte sich
-  auf 2,3 und 3,0 Punkte (je 100 Karten). (#2532, 2026-12-23)
+  auf 2,3 und 3,0 Punkte (je 100 Karten). Ein Teil der Wiederholungen lief beim selben Leser, diese
+  Wiederholgenauigkeit ist deshalb wahrscheinlich zu günstig. (#2532, 2026-12-23)
 - Ein Leitfaden mit festen Ankerkarten und verdeckten Kontrollkarten je Auftrag hält den Maßstab;
-  drei Tam-Blöcke wurden an den Kontrollkarten abgewiesen und neu gelesen (#2532, 2026-12-23).
+  zwei Tam-Blöcke (b031, b035) lagen an den Kontrollkarten über 5 Punkten und wurden neu gelesen,
+  dabei wurde ein weiterer Auftrag abgewiesen (#2532, 2026-12-24).
 
 ## Hat nicht geholfen
 
