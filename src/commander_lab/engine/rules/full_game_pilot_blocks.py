@@ -34,6 +34,7 @@ from dataclasses import dataclass, field
 
 from commander_lab.agents.card_knowledge import card_facts, evasion
 
+from .full_game_pilot_entries import dict_entries
 from .full_game_pilot_views import (
     block_score,
     creature_power,
@@ -157,12 +158,8 @@ def fresh_round(stored: BlockRound | None, turn: object) -> BlockRound:
     return BlockRound(turn=turn)
 
 
-def _items(value: object) -> list[dict[str, object]]:
-    return [item for item in value if isinstance(item, dict)] if isinstance(value, list) else []
-
-
 def _life(state: Mapping[str, object], player_id: str) -> float | None:
-    for player in _items(state.get("players")):
+    for player in dict_entries(state.get("players")):
         if str(player.get("player_id")) == player_id:
             life = player.get("life")
             if isinstance(life, int | float) and not isinstance(life, bool):
@@ -175,10 +172,10 @@ def _commander_damage_taken_from(
 ) -> float:
     """Damage the named commander of ``owner_id`` has dealt to the actor, 0 for anything else."""
     taken = 0.0
-    for entry in _items(state.get("commander_status")):
+    for entry in dict_entries(state.get("commander_status")):
         if str(entry.get("owner_id")) != owner_id or str(entry.get("name") or "") != name:
             continue
-        for row in _items(entry.get("commander_damage_to_player")):
+        for row in dict_entries(entry.get("commander_damage_to_player")):
             total = row.get("total")
             if (
                 str(row.get("player_id")) == actor_id
@@ -259,7 +256,7 @@ def _is_chump(option: Mapping[str, object], state: Mapping[str, object]) -> bool
 def _actor(state: Mapping[str, object]) -> Mapping[str, object] | None:
     actor_id = str(state.get("actor_id") or "")
     return next(
-        (p for p in _items(state.get("players")) if str(p.get("player_id")) == actor_id),
+        (p for p in dict_entries(state.get("players")) if str(p.get("player_id")) == actor_id),
         None,
     )
 
@@ -288,7 +285,7 @@ def _max_removable(
     actor = _actor(state)
     if actor is None:
         return 0.0
-    for item in _items(actor.get("battlefield")):
+    for item in dict_entries(actor.get("battlefield")):
         facts = card_facts(str(item.get("name") or ""))
         if facts is not None and _MULTI_BLOCK.search((facts.oracle_text or "").casefold()):
             return None
@@ -304,7 +301,7 @@ def _max_removable(
             continue
         total = max(total, _taken_off(round_, attacker_id, left, toughness))
     asked = set(round_.prevented) | {blocker_id}
-    for item in _items(actor.get("battlefield")):
+    for item in dict_entries(actor.get("battlefield")):
         if not is_creature_entry(item) or item.get("tapped") is True:
             continue
         object_id = str(item.get("object_id") or "")
@@ -364,7 +361,7 @@ def _unasked_creatures(
     asked = set(round_.prevented) | {blocker_id}
     return [
         item
-        for item in _items(actor.get("battlefield"))
+        for item in dict_entries(actor.get("battlefield"))
         if is_creature_entry(item)
         and item.get("tapped") is not True
         and str(item.get("object_id") or "") not in asked

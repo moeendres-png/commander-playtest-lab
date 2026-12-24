@@ -19,6 +19,8 @@ from typing import Literal
 
 from commander_lab.agents.card_knowledge import card_facts
 
+from .full_game_pilot_entries import dict_entries
+
 Side = Literal["own", "opponent"]
 
 # The outcomes whose engine flag says what the target gets. ``Outcome.isGood`` in the pinned
@@ -137,7 +139,7 @@ def _counts_graveyard(source_name: str) -> bool:
 
 def taps_then_untaps(state: Mapping[str, object]) -> bool:
     """Whether the object on top of the stack taps one permanent and untaps another."""
-    stack = _items(state.get("stack"))
+    stack = dict_entries(state.get("stack"))
     if not stack:
         return False
     name = str(stack[0].get("name") or "")
@@ -192,17 +194,13 @@ def has_life_clock(outcome: str) -> bool:
     return outcome in _LIFE_OUTCOMES
 
 
-def _items(value: object) -> list[dict[str, object]]:
-    return [item for item in value if isinstance(item, dict)] if isinstance(value, list) else []
-
-
 def commander_damage_taken(state: Mapping[str, object], actor_id: str, owner_id: str) -> float:
     """The most commander damage one commander of ``owner_id`` has dealt to the actor."""
     taken = 0.0
-    for entry in _items(state.get("commander_status")):
+    for entry in dict_entries(state.get("commander_status")):
         if str(entry.get("owner_id")) != owner_id:
             continue
-        for row in _items(entry.get("commander_damage_to_player")):
+        for row in dict_entries(entry.get("commander_damage_to_player")):
             total = row.get("total")
             if (
                 str(row.get("player_id")) == actor_id
@@ -218,10 +216,10 @@ def commander_damage_dealt(
 ) -> dict[str, float]:
     """Commander damage the actor's commanders have dealt to one player, by commander name."""
     dealt: dict[str, float] = {}
-    for entry in _items(state.get("commander_status")):
+    for entry in dict_entries(state.get("commander_status")):
         if str(entry.get("owner_id")) != actor_id:
             continue
-        for row in _items(entry.get("commander_damage_to_player")):
+        for row in dict_entries(entry.get("commander_damage_to_player")):
             total = row.get("total")
             if (
                 str(row.get("player_id")) == player_id
@@ -252,7 +250,7 @@ def commander_clock_bonus(
     owns = any(
         str(entry.get("owner_id")) == controller_id
         and str(entry.get("name") or "").casefold() == name
-        for entry in _items(state.get("commander_status"))
+        for entry in dict_entries(state.get("commander_status"))
     )
     taken = commander_damage_taken(state, actor_id, controller_id) if owns else 0.0
     if taken <= 0.0:

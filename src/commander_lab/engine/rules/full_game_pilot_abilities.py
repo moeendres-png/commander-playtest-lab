@@ -18,6 +18,7 @@ from collections.abc import Mapping, Sequence
 
 from commander_lab.agents.card_knowledge import card_facts
 
+from .full_game_pilot_entries import dict_entries
 from .full_game_pilot_views import (
     _alive,
     creature_power,
@@ -163,7 +164,7 @@ def base_size_would_cost_the_board(label: str, x: int, state: Mapping[str, objec
     if actor is None:
         return False
     before = after = 0
-    for item in _items(actor.get("battlefield")):
+    for item in dict_entries(actor.get("battlefield")):
         if not is_creature_entry(item):
             continue
         power, toughness = item.get("power"), item.get("toughness")
@@ -184,10 +185,6 @@ def base_size_would_cost_the_board(label: str, x: int, state: Mapping[str, objec
     return after < before
 
 
-def _items(value: object) -> list[dict[str, object]]:
-    return [item for item in value if isinstance(item, dict)] if isinstance(value, list) else []
-
-
 def _rules_text(item: Mapping[str, object]) -> list[str]:
     abilities = item.get("abilities")
     return [str(text).casefold() for text in abilities] if isinstance(abilities, list) else []
@@ -196,7 +193,8 @@ def _rules_text(item: Mapping[str, object]) -> list[str]:
 def _answers_somebody(state: Mapping[str, object], own_stack_names: frozenset[str]) -> bool:
     """Whether the stack holds something this seat did not put there."""
     return any(
-        not is_own_stack_item(item, state, own_stack_names) for item in _items(state.get("stack"))
+        not is_own_stack_item(item, state, own_stack_names)
+        for item in dict_entries(state.get("stack"))
     )
 
 
@@ -231,7 +229,7 @@ def _threatened(
     """
     creature = source is None or is_creature_entry(source)
     kinds = "creature|permanent" if creature else "artifact|enchantment|permanent"
-    for item in _items(state.get("stack")):
+    for item in dict_entries(state.get("stack")):
         if is_own_stack_item(item, state, own_stack_names):
             continue
         name = str(item.get("name") or "")
@@ -255,12 +253,12 @@ def _has_a_card_for_flash(
         not is_land_entry(item)
         and item.get("tapped") is not True
         and any(": add " in text for text in _rules_text(item))
-        for item in _items(actor.get("battlefield"))
+        for item in dict_entries(actor.get("battlefield"))
     )
     if "{t}" in cost and source is not None and source.get("tapped") is not True:
         mana -= 1
     mana -= mana_symbols(cost)
-    for card in [*_items(actor.get("hand")), *_items(actor.get("command"))]:
+    for card in [*dict_entries(actor.get("hand")), *dict_entries(actor.get("command"))]:
         facts = card_facts(str(card.get("name") or ""))
         if facts is None or (
             not facts.is_land
@@ -296,7 +294,7 @@ def _bonus_reason(
         # The bonus lasts until the own attack, for a creature other than the one sacrificed.
         attackers = any(
             is_creature_entry(item) and item.get("tapped") is not True and item is not source
-            for item in _items(actor.get("battlefield"))
+            for item in dict_entries(actor.get("battlefield"))
         )
         return None if own_turn and attackers else "attack_bonus_outside_the_own_attack"
     costs_a_body = "sacrifice" in cost and not _spends_only_itself(cost, source)
@@ -368,7 +366,7 @@ def _pump_can_finish(
     """Whether paying the cost as often as possible could kill an opponent in the own attack."""
     if source is None or str(state.get("active_player_id")) != str(state.get("actor_id")):
         return False
-    battlefield = _items(actor.get("battlefield"))
+    battlefield = dict_entries(actor.get("battlefield"))
     attackers = [
         item
         for item in ([source] if "{this}" in effect else battlefield)
@@ -470,7 +468,7 @@ def ability_withhold_reason(
     meta: Mapping[str, object] = meta_raw if isinstance(meta_raw, dict) else {}
     found = permanent_owner(str(meta.get("source_object_id") or ""), state)
     source = found[1] if found is not None else None
-    battlefield = _items(actor.get("battlefield"))
+    battlefield = dict_entries(actor.get("battlefield"))
     step = str(state.get("step") or "").casefold()
     own_main = str(state.get("active_player_id")) == actor_id and step.endswith("main")
     answers = _answers_somebody(state, own_stack_names)
@@ -479,13 +477,13 @@ def ability_withhold_reason(
         if any(
             is_own_stack_item(item, state, own_stack_names)
             and _COIN_FLIP.search(str(item.get("name") or "").casefold())
-            for item in _items(state.get("stack"))
+            for item in dict_entries(state.get("stack"))
         ):
             return "coin_flip_already_waiting"
         return None if _threatened(source, state, own_stack_names) else "risks_it_for_nothing"
     if _LAND_RETURN.search(cost):
         # The land comes back only as this turn's land drop, so there must be one to spare.
-        lands_in_hand = any(is_land_entry(card) for card in _items(actor.get("hand")))
+        lands_in_hand = any(is_land_entry(card) for card in dict_entries(actor.get("hand")))
         drops = actor.get("land_plays_remaining")
         if not own_main or lands_in_hand or not isinstance(drops, int) or drops < 1:
             return "returns_a_land_it_cannot_replay"
@@ -534,7 +532,7 @@ def ability_withhold_reason(
             is_creature_entry(item)
             for player in players(state)
             if player.get("player_id") != actor_id and _alive(player)
-            for item in _items(player.get("battlefield"))
+            for item in dict_entries(player.get("battlefield"))
         )
         return None if opposing else "no_opposing_creature_to_shrink"
     if _ANIMATES.search(result):
