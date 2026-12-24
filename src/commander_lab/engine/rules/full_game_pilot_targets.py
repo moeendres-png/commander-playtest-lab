@@ -63,7 +63,8 @@ _OPPONENT_SIDE = frozenset(
     }
 )
 
-# Outcomes that are bad for the permanent or player they land on, whoever controls it.
+# Outcomes that are bad for the permanent or player they land on, whoever controls it. ``tap`` is
+# left out: a cost carries it too.
 _HARM_OUTCOMES = frozenset(
     {
         "damage",
@@ -73,7 +74,6 @@ _HARM_OUTCOMES = frozenset(
         "loseability",
         "loselife",
         "removal",
-        "tap",
         "unboostcreature",
     }
 )
@@ -170,17 +170,17 @@ def harms_an_own_target(outcome: str, source_name: str, target_description: str)
     """Whether an optional target of this effect should be left empty rather than be one's own.
 
     Not where the effect asks for an own permanent, and not where the card gives it back
-    (a flicker) or may untap it.
+    (a flicker).
     """
     if outcome not in _HARM_OUTCOMES or target_side(outcome, source_name) != "opponent":
         return False
     if re.search(r"(?<!n't )\byou control\b", target_description.casefold()):
         return False
+    if outcome != "exile":
+        return True
     facts = card_facts(source_name) if source_name else None
     text = facts.oracle_text.casefold() if facts is not None else ""
-    if outcome == "exile":
-        return re.search(r"\breturns?\b", text) is None
-    return outcome != "tap" or "untap" not in text
+    return re.search(r"\breturns?\b", text) is None
 
 
 def life_clock(life: float) -> float:

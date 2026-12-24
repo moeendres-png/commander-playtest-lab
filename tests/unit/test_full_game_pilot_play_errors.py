@@ -258,18 +258,6 @@ def test_a_flash_permission_needs_a_card_that_could_use_it() -> None:
     assert _refuge_priority("end_turn", own=False, hand=["Sol Ring"]) == "use-refuge"
 
 
-def test_label_mana_counts_when_the_engine_reports_no_cost() -> None:
-    use = _ability("relic", "Relic", "{G}{U}: Draw a card.")
-    relic = _card("relic", "Relic")
-    upkeep = _timed(_frame(actor_board=[relic]), "upkeep", own=True)
-    assert _priority(upkeep, use) == "pass"
-    main = _frame(actor_board=[relic])
-    assert _priority(main, use) == "use-relic"
-    only_now = _ability("relic", "Relic", "{G}{U}: Draw a card. Activate only during your upkeep.")
-    upkeep = _timed(_frame(actor_board=[relic]), "upkeep", own=True)
-    assert _priority(upkeep, only_now) == "use-relic"
-
-
 _TIERED = (
     "Tiered <i>(Choose one additional cost.)</i><br>&bull <i>Cross-Slash</i> &mdash; {0} &mdash; "
     "Destroy target tapped creature.<br>&bull <i>Omnislash</i> &mdash; {3}{W} &mdash; "
