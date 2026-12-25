@@ -3,6 +3,8 @@
 import pytest
 from scripts import prepare_studio_card_repository as prepare
 
+from tests.unit.card_repository_fixture import DATABASE, write_card_repository
+
 
 @pytest.fixture
 def inputs(tmp_path):
@@ -18,8 +20,7 @@ def test_prepare_uses_isolated_runtime_and_explicit_jar(inputs, monkeypatch, cap
         assert tuple(command) == ("java", "-Xmx3g", "-jar", str(jar), "full-game")
         assert cwd == runtime and not list(runtime.iterdir())
         assert deck is not None
-        (runtime / "db").mkdir()
-        (runtime / "db" / prepare.XMAGE_CARD_REPOSITORY_FILE).write_bytes(b"synthetic")
+        write_card_repository(runtime / "db")
         return True
 
     monkeypatch.setattr(prepare, "ensure_shared_card_repository", initialize)
@@ -27,17 +28,18 @@ def test_prepare_uses_isolated_runtime_and_explicit_jar(inputs, monkeypatch, cap
     assert "PREPARED" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("outcome", ["absent", "empty", "error", "reused"])
+@pytest.mark.parametrize("outcome", ["absent", "empty", "unverified", "error", "reused"])
 def test_no_success_without_new_database(inputs, monkeypatch, capsys, outcome):
     jar, runtime = inputs
 
     def initialize(*args, **kwargs):
         if outcome == "error":
             raise OSError("private diagnostic")
-        if outcome != "absent":
+        if outcome == "empty":
             (runtime / "db").mkdir()
-            db = runtime / "db" / prepare.XMAGE_CARD_REPOSITORY_FILE
-            db.write_bytes(b"old" if outcome == "reused" else b"")
+            (runtime / "db" / DATABASE).write_bytes(b"")
+        elif outcome != "absent":
+            write_card_repository(runtime / "db", ready=outcome != "unverified")
         return outcome != "reused"
 
     monkeypatch.setattr(prepare, "ensure_shared_card_repository", initialize)

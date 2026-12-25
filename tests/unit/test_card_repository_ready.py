@@ -1,0 +1,256 @@
+"""A card repository counts as ready only when an engine verified it (Refs #2568).
+
+The engine is a small fake bridge process; no real XMage runs here.
+"""
+
+from __future__ import annotations
+
+import errno
+import os
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from commander_lab.engine.rules.full_game import (
+    FULL_GAME_LANE,
+    FULL_GAME_SHUTDOWN_GRACEFUL,
+    FullGameProtocolError,
+    _RawFullGameClient,
+    ensure_shared_card_repository,
+)
+from commander_lab.models import RulesDeckInput
+from tests.unit.card_repository_fixture import (
+    DATABASE,
+    H2_HEADER,
+    MARKER,
+    write_card_repository,
+)
+
+_BUILT = H2_HEADER + b"built-by-engine"
+
+
+def _deck() -> RulesDeckInput:
+    from commander_lab.studio.play import _with_hash
+
+    return _with_hash(
+        RulesDeckInput(
+            deck_id="ready-deck",
+            name="Ready Deck",
+            commander_names=("Chulane, Teller of Tales",),
+            mainboard=("Forest",) * 99,
+            sideboard=(),
+        )
+    )
+
+
+def _bridge(tmp_path: Path, *, on_import: str = "ok", name: str = "bridge") -> tuple[str, ...]:
+    """A fake bridge. On import it notes what its ``db`` held and then writes its own.
+
+    ``on_import``: ``ok``, ``refuse`` (error answer, clean shutdown) or ``crash``.
+    """
+    seen = tmp_path / f"{name}.seen"
+    script = f"""
+import json, os, pathlib, sys
+for line in sys.stdin:
+    req = json.loads(line)
+    mt = req["message_type"]
+    ok, errors, payload = True, [], {{}}
+    if mt == "start_engine":
+        payload = {{"lane": "{FULL_GAME_LANE}"}}
+    elif mt == "import_deck":
+        db = pathlib.Path("db") / "{DATABASE}"
+        with open({str(seen)!r}, "a") as log:
+            log.write((db.read_bytes().hex() if db.is_file() else "none") + "\\n")
+        db.parent.mkdir(exist_ok=True)
+        db.write_bytes({_BUILT!r})
+        if {on_import!r} == "crash":
+            os._exit(2)
+        if {on_import!r} == "refuse":
+            ok, errors = False, [{{"code": "deck_import_failed", "message": "no"}}]
+    resp = {{"protocol_version": req["protocol_version"], "request_id": req["request_id"],
+            "success": ok, "status": "ok" if ok else "error", "payload": payload,
+            "errors": errors}}
+    sys.stdout.write(json.dumps(resp) + "\\n")
+    sys.stdout.flush()
+    if mt == "shutdown_engine":
+        break
+"""
+    path = tmp_path / f"{name}.py"
+    path.write_text(script, encoding="utf-8")
+    return (sys.executable, str(path), "full-game")
+
+
+def _seen(tmp_path: Path, name: str = "bridge") -> list[str]:
+    log = tmp_path / f"{name}.seen"
+    return log.read_text().split() if log.is_file() else []
+
+
+def _warm(command: tuple[str, ...], shared: Path) -> bool:
+    return ensure_shared_card_repository(command, deck=_deck(), cwd=shared, timeout_seconds=30.0)
+
+
+def _client(shared: Path, command: tuple[str, ...] = ("java", "full-game")) -> _RawFullGameClient:
+    return _RawFullGameClient(command, cwd=shared, private_card_repository=True)
+
+
+def _play(client: _RawFullGameClient) -> None:
+    with client:
+        client.request("start_engine")
+        client.request("import_deck", {})
+
+
+def _empty(db: Path) -> None:
+    db.mkdir(parents=True)
+    (db / DATABASE).write_bytes(b"")
+
+
+def _empty_with_marker(db: Path) -> None:
+    _empty(db)
+    stat = (db / DATABASE).stat()
+    (db / MARKER).write_text(f"{stat.st_size}:{stat.st_mtime_ns}", encoding="utf-8")
+
+
+def _not_h2(db: Path) -> None:
+    write_card_repository(db).write_bytes(b"garbage")
+
+
+def _truncated(db: Path) -> None:
+    write_card_repository(db, b"x" * 100).write_bytes(H2_HEADER)
+
+
+def _no_marker(db: Path) -> None:
+    write_card_repository(db, ready=False)
+
+
+@pytest.mark.parametrize("state", [_empty, _empty_with_marker, _not_h2, _truncated, _no_marker])
+def test_an_unverified_shared_repository_is_rebuilt_once(tmp_path: Path, state: Any) -> None:
+    shared = tmp_path / "engine"
+    state(shared / "db")
+    command = _bridge(tmp_path)
+
+    assert _warm(command, shared) is True
+    assert (shared / "db" / DATABASE).read_bytes() == _BUILT
+    assert _seen(tmp_path) == ["none"], "the warm-up builds from nothing, never from a suspect file"
+    assert _warm(command, shared) is False, "one extra warm-up, not an endless one"
+    assert len(_seen(tmp_path)) == 1
+
+
+@pytest.mark.parametrize("on_import", ["refuse", "crash"])
+def test_a_failed_warm_up_keeps_the_old_repository(tmp_path: Path, on_import: str) -> None:
+    shared = tmp_path / "engine"
+    old = write_card_repository(shared / "db", b"old-good", ready=False).read_bytes()
+
+    with pytest.raises(FullGameProtocolError):
+        _warm(_bridge(tmp_path, on_import=on_import), shared)
+
+    assert (shared / "db" / DATABASE).read_bytes() == old
+    assert not (shared / "db" / MARKER).exists()
+
+
+def test_a_slot_never_copies_an_empty_repository(tmp_path: Path) -> None:
+    shared = tmp_path / "engine"
+    _empty(shared / "db")
+
+    _play(_client(shared, _bridge(tmp_path)))
+
+    assert _seen(tmp_path) == ["none"]
+    assert (shared / "db" / DATABASE).read_bytes() == _BUILT, "the built one replaces the empty"
+    _play(_client(shared, _bridge(tmp_path)))
+    assert _seen(tmp_path)[-1] == _BUILT.hex()
+
+
+def test_an_unverified_repository_is_copied_but_not_taken_as_current(tmp_path: Path) -> None:
+    """Parallel paths without a warm-up must not all scan from nothing on an existing install."""
+    shared = tmp_path / "engine"
+    old = write_card_repository(shared / "db", b"old-good", ready=False).read_bytes()
+    client = _client(shared)
+
+    slot = Path(str(client._prepare_private_directory()))
+
+    assert (slot / "db" / DATABASE).read_bytes() == old
+    assert not (slot / "db.source").exists()
+    client._release_private_directory(FULL_GAME_SHUTDOWN_GRACEFUL)
+    assert (shared / "db" / DATABASE).read_bytes() == old, "nothing was verified, nothing moves"
+
+
+def test_a_game_in_the_shared_directory_keeps_the_repository_ready(tmp_path: Path) -> None:
+    """H2 rewrites its file when a game closes it; the marker follows a verified run."""
+    shared = tmp_path / "engine"
+    write_card_repository(shared / "db", b"before-the-game")
+    command = _bridge(tmp_path)
+
+    _play(_RawFullGameClient(command, cwd=shared))
+
+    assert _warm(command, shared) is False
+    assert len(_seen(tmp_path)) == 1
+
+
+def test_a_refused_import_does_not_publish_the_slot_repository(tmp_path: Path) -> None:
+    shared = tmp_path / "engine"
+    with pytest.raises(FullGameProtocolError):
+        _play(_client(shared, _bridge(tmp_path, on_import="refuse")))
+
+    assert not (shared / "db" / DATABASE).exists()
+
+
+def test_a_repository_held_open_on_windows_is_replaced_later(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    shared = tmp_path / "engine"
+    old = write_card_repository(shared / "db", b"old-good", ready=False).read_bytes()
+    command = _bridge(tmp_path)
+    real_replace = os.replace
+    target = (shared / "db" / DATABASE).resolve()
+
+    def held(source: Any, destination: Any) -> None:
+        if Path(destination).resolve() == target:
+            raise PermissionError(errno.EACCES, "file is in use")
+        real_replace(source, destination)
+
+    monkeypatch.setattr(os, "replace", held)
+    assert _warm(command, shared) is False
+    assert (shared / "db" / DATABASE).read_bytes() == old
+
+    monkeypatch.setattr(os, "replace", real_replace)
+    assert _warm(command, shared) is True
+    assert (shared / "db" / DATABASE).read_bytes() == _BUILT
+    assert _seen(tmp_path) == ["none", _BUILT.hex()], "the slot kept what it had built"
+
+
+def test_a_verified_repository_locked_by_a_running_engine_stays_ready(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    shared = tmp_path / "engine"
+    write_card_repository(shared / "db")
+    real_open = Path.open
+
+    def locked(self: Path, *args: Any, **kwargs: Any) -> Any:
+        if self.name == DATABASE:
+            raise PermissionError(errno.EACCES, "locked")
+        return real_open(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", locked)
+
+    assert _warm(("java", "full-game"), shared) is False
+
+
+def test_an_unreadable_marker_is_not_taken_for_a_locked_repository(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    shared = tmp_path / "engine"
+    write_card_repository(shared / "db", ready=False)
+    real_read = Path.read_text
+
+    def refused(self: Path, *args: Any, **kwargs: Any) -> str:
+        if self == shared.resolve() / "db" / MARKER:
+            raise PermissionError(errno.EACCES, "denied")
+        return real_read(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", refused)
+
+    _warm(_bridge(tmp_path), shared)
+
+    assert _seen(tmp_path) == ["none"], "an unreadable marker vouches for nothing"
+    assert (shared / "db" / DATABASE).read_bytes() == _BUILT
