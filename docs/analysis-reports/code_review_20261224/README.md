@@ -10,7 +10,8 @@ Geprüfter Stand: Lab `19b4f191c`, Engine-Pin `d73c1016a0` (v20). Plan, Status j
   4. Spielfehler der Piloten: R6-01 bis R6-06, R6-09, je mit Test und Duell.
   5. Übrige P2, R10-01, dann P3 und Ballast (R9: 66 Skripte ohne Nutzer).
 - **Fork (R11):** Push und Pin-Wechsel nur mit Go des Owners.
-- **Nicht gelesen:** steht am Ende jedes Berichts unter `NOT_READ`. Die Tests (Python, Oberfläche, Java, rund 365.000 Zeilen) sind als eigenes Paket noch nicht geprüft.
+- **Belege:** Verweise auf `find/tmp-…` meinen Prüfskripte der Sitzung, die nicht im Repository liegen; den Befund mit einem eigenen Test nachstellen. R7 und R11 sind durchgehend nur `TRACED`, dort lief nichts (`NOT_RUN`).
+- **Nicht gelesen:** steht in jedem Bericht unter `NOT_READ`. Die Tests (Python, Oberfläche, Java, rund 365.000 Zeilen) sind als eigenes Paket noch nicht geprüft.
 
 | Paket | Fläche | P1 | P2 | P3 |
 |---|---|---|---|---|

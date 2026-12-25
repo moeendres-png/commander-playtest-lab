@@ -100,3 +100,6 @@ One-off research analysis (#1368); no route or CLI; callers: that script and tes
 
 ### R3a-build-28 P3 DUP card_understanding_v4.py / understanding_field_v4.py / land_advisor.py
 v4 repeats the v2.1 loader helpers; `_oracle_ids` is identical in understanding_field and _v4; land_advisor._span repeats builder._span/_percentile_sorted. TRACED. ~60 lines. MATERIAL no.
+
+## NOT_READ
+No listed file skipped. Module docstrings and import headers were skipped in several files. `tests/`, `web.py` and the static JS were only searched or spot-read to trace callers.

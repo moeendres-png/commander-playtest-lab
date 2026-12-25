@@ -185,3 +185,8 @@ If loading a clicked series fails while another one is drawn (state.drawn set), 
 retried every 6 s for ever (also a 404/500), the old series stays on screen: the click looks dead.
 TRACED. Fix: retry only when id equals the drawn id and the error is transient, else fail(error).
 MATERIAL no.
+
+## NOT_READ
+- CSS files were not read line by line, only scanned by script for unused selectors and overridden declarations.
+- `attach_ux.js` was read only in part (the whole file is unused).
+- Long lines, mostly UI strings, were cut at 200 to 300 characters in several JS and HTML files.

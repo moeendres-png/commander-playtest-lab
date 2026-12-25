@@ -9,4 +9,4 @@ Ergebnis: **nicht übernommen.** `SIMULATED_RESULT`, vier Sitze, Lab `a24ce4d2e`
 
 **Lehre:** Vor weiterem Lernen zuerst die belegten Spielfehler beheben (`../code_review_20261224/R6-engine-pilots.md`, Nr. 01 bis 06 und 09).
 
-Dateien: `hooks.patch.txt` (Eingriff in Piloten und Duellskript), `rl_log.py.txt`, `rl_fit.py.txt`, `theta.py.txt` (Kandidat), `fit.json` (Schätzung). Rohdaten der Partien sind nicht im Repository.
+Dateien: `hooks.patch.txt` (Eingriff in Piloten und Duellskript), `rl_log.py.txt`, `rl_fit.py.txt`, `theta.py.txt` (berechnet den Kandidaten, Schrittweite 3), `candidate.json` (seine Werte), `fit.json` (Schätzung). Rohdaten der Partien sind nicht im Repository.
