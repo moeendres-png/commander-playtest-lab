@@ -5998,8 +5998,7 @@ function directorTailTarget() {
 }
 // The short summary after the human's own elimination, only from published values: the frames
 // (elimination turn, life start to 0) and the one flow fact the page knows itself (a concede).
-// Commander damage only where a frame actually publishes it (frame.commanders, folded in from
-// the live decision's commander_status): stored frames carry none, so it stays "unknown".
+// Commander damage is not computed here and stays "unknown".
 function directorSummaryLines(seat) {
   const lines = [];
   const conceded = (Array.isArray(state.concededSeats) ? state.concededSeats : []).includes(seat);

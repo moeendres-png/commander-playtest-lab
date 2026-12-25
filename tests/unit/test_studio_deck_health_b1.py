@@ -104,7 +104,7 @@ const H = require('./deckhud.js');
 const cards = [
   { card_id: 'dfc', name: 'Modal DFC', group: 'Sorcery', mana_value: 2,
     mana_cost: '{G/U}{W/P} // {3}{B}{B}', produced_mana: '', roles: [] },
-  { card_id: 'land_cost', name: 'Dryad Arbor', group: 'Land', mana_value: 0,
+  { card_id: 'land_cost', name: 'Synthetic Land', group: 'Land', mana_value: 0,
     mana_cost: '{G}', produced_mana: 'G', roles: [] },
 ];
 const plain = H.summarize(cards, () => 1);
