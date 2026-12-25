@@ -1492,28 +1492,6 @@ def _guide_snapshot_meta(guide_snap: _GuideSnapshotRow, day: calendar_date) -> d
     }
 
 
-def _effective_fresh_cents(
-    item: dict[str, object], *, snap_stale: bool, guide_stale: bool
-) -> int | None:
-    """Resolve the active fresh guide value in cents, or None when stale/missing (never 0)."""
-    guide = item.get("guide")
-    if isinstance(guide, dict) and not guide_stale:
-        trend_winner = guide.get("trend_winner")
-        trend = guide.get("trend_cents")
-        low = guide.get("low_cents")
-        if trend_winner and isinstance(trend, int) and trend > 0:
-            return trend
-        if isinstance(low, int) and low > 0:
-            return low
-        if isinstance(trend, int) and trend > 0:
-            return trend
-    if item.get("status") == "value" and not snap_stale:
-        eur_cents = item.get("eur_cents")
-        if isinstance(eur_cents, int) and eur_cents > 0:
-            return eur_cents
-    return None
-
-
 def chulane_purchase_guide_values(
     store: StudioStore,
     deck_id: str,
@@ -1525,11 +1503,10 @@ def chulane_purchase_guide_values(
 ) -> dict[str, object]:
     """Budget-capped guide values for the purchase list of a stored Chulane deck.
 
-    Enforces the Owner's Chulane purchase caps: creatures <= 5.00 EUR (500 cents),
-    all other card types <= 2.00 EUR (200 cents). Owned cards always return
-    ``status="owned"`` without a price (usable regardless of price). Missing, stale
-    (> 14 days or future-dated), zero, or unknown-type cards yield ``within_budget=None``
-    (unknown is never free).
+    Each card carries the Owner's Chulane purchase cap (``budget_cap_cents``: creatures
+    5.00 EUR, all other card types 2.00 EUR, ``None`` for an unknown type). Owned cards
+    always return ``status="owned"`` without a price (usable regardless of price). The
+    page compares price and cap; a stale or missing price is unknown, never free.
     """
     requested = list(dict.fromkeys(str(card_id) for card_id in card_ids if card_id))
     if len(requested) > MAX_CARD_IDS:
@@ -1544,8 +1521,6 @@ def chulane_purchase_guide_values(
     guide_snap = _guide_snapshot_row(store.connection)
     snap_meta = _snapshot_meta(snap, day) if snap is not None else None
     guide_meta = _guide_snapshot_meta(guide_snap, day) if guide_snap is not None else None
-    snap_stale = bool(snap_meta["stale"]) if snap_meta is not None else True
-    guide_stale = bool(guide_meta["stale"]) if guide_meta is not None else True
     cards: list[dict[str, object]] = []
     for card_id in ids:
         oracle_id = _oracle_of(store, card_id)
@@ -1553,12 +1528,11 @@ def chulane_purchase_guide_values(
             cards.append({"card_id": card_id, "status": "owned"})
             continue
         type_line = _card_type_line(store, card_id) or ""
-        cap_cents = chulane_budget_cap_cents(type_line)
         item: dict[str, object] = {
             "card_id": card_id,
             "name": _card_name(store, card_id) or "",
             "type_line": type_line,
-            "budget_cap_cents": cap_cents,
+            "budget_cap_cents": chulane_budget_cap_cents(type_line),
         }
         row = (
             store.connection.execute(
@@ -1584,10 +1558,6 @@ def chulane_purchase_guide_values(
             guide = _guide(store, oracle_id)
             if guide is not None:
                 item["guide"] = guide
-        effective = _effective_fresh_cents(item, snap_stale=snap_stale, guide_stale=guide_stale)
-        item["within_budget"] = (
-            None if effective is None or cap_cents is None else effective <= cap_cents
-        )
         cards.append(item)
     return {
         "commander": CHULANE_COMMANDER_NAME,
@@ -1602,10 +1572,6 @@ def chulane_purchase_guide_values(
         "guide_notice": GUIDE_NOTICE,
         "stale_days": STALE_DAYS,
         "today": day.isoformat(),
-        "budget_caps": {
-            "creature_cents": CHULANE_CREATURE_CAP_CENTS,
-            "other_cents": CHULANE_OTHER_CAP_CENTS,
-        },
         "snapshot": snap_meta,
         "guide_snapshot": guide_meta,
         "cards": cards,
