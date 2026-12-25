@@ -389,12 +389,7 @@ function outcomesCardTable(h, cards, deps, caption) {
 // in the table's own order. A card without a measured difference gets no point and no
 // whisker, only its "zu wenig Daten" note — never a point at zero.
 function outcomesForestRows(cards) {
-  const list = (Array.isArray(cards) ? cards : []).filter((c) => c && typeof c === "object");
-  const sorted = list.slice().sort((a, b) => {
-    const oa = OUTCOMES_CARD_ORDER[a.status] ?? 9;
-    const ob = OUTCOMES_CARD_ORDER[b.status] ?? 9;
-    return oa !== ob ? oa - ob : String(a.card).localeCompare(String(b.card));
-  });
+  const sorted = outcomesSortCards((Array.isArray(cards) ? cards : []).filter((c) => c && typeof c === "object"));
   let domain = 5;
   const rows = sorted.map((c) => {
     const ci = Array.isArray(c.difference_ci95_pp) && c.difference_ci95_pp.length === 2
@@ -482,6 +477,19 @@ function outcomesStandSection(h, stand, deps) {
       : h("p", { class: "muted" }, "Keine Partien mit Starthand-Daten (zu wenig Daten, nicht 0)."));
 }
 
+// #2567: replays of an identical game are counted once; the rest is named with its denominator.
+function outcomesRepeatText(data) {
+  const parts = [];
+  const of = (count) => `${outcomesInt(count)} of ${outcomesInt(data.games_recorded)}`;
+  if (data.games_repeated > 0) {
+    parts.push(`Repeats of the same seed not counted: ${of(data.games_repeated)} recorded games`);
+  }
+  if (data.games_repeat_unchecked > 0 && data.games_recorded > 1) {
+    parts.push(`Recorded games not checkable for repeats (counted): ${of(data.games_repeat_unchecked)}`);
+  }
+  return parts.join(" · ");
+}
+
 function outcomesMetadataNodes(h, data, queryLabel, options = {}) {
   // a fingerprint ("fp:<sha256>", #1658) by its short hash; a version string of an older log as it is
   const pilots = Array.isArray(data.pilots) && data.pilots.length
@@ -513,6 +521,9 @@ function outcomesMetadataNodes(h, data, queryLabel, options = {}) {
       `Piloten: ${pilots} · Policies: ${policies} · Pods: ${pods} · Engine: ${engines} · Bridge-JAR: ${jars} · Qualifizierung: ${qual} · Siegel-Epoche: ${sealed}`),
     h("p", { class: "muted" }, `Schätzgröße (Estimand): ${data.estimand || "unbekannt"}`),
   ];
+
+  const repeatText = outcomesRepeatText(data);
+  if (repeatText) nodes.push(h("p", { class: "muted" }, repeatText));
 
   if (Array.isArray(data.warnings) && data.warnings.length) {
     nodes.push(h("ul", { class: "note note-compact" }, data.warnings.map((w) => h("li", {}, w))));
@@ -629,6 +640,7 @@ if (typeof module !== "undefined" && module.exports) {
     outcomesSortCards,
     outcomesCardRow,
     outcomesCardTable,
+    outcomesRepeatText,
     renderCardOutcomes,
   };
 }
