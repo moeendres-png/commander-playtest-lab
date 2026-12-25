@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 from collections.abc import Iterator, Sequence
@@ -356,5 +357,71 @@ def test_a_record_without_a_style_never_claims_one(tmp_path: Path) -> None:
         )
         assert resumed.style is None
         assert "style" not in _record(tmp_path, first.batch_id)
+    finally:
+        store.close()
+
+
+def _rows(store: StudioStore) -> list[tuple[object, ...]]:
+    return [
+        tuple(row)
+        for row in store.connection.execute(
+            "SELECT run_id, games_completed, engine_pin FROM simulation_run"
+        )
+    ]
+
+
+@pytest.mark.parametrize("restart", [False, True])
+def test_a_series_whose_store_save_failed_is_saved_by_a_resume(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, restart: bool
+) -> None:
+    """R2-04: every game is played; the resume still runs the finish step, once."""
+    real_save = simulations.save_batch_to_store
+
+    def locked(*_args: object) -> str:
+        raise sqlite3.OperationalError("database is locked")
+
+    manager = SimulationBatchManager()
+    played: list[int] = []
+    store = StudioStore.open(tmp_path)
+    try:
+        monkeypatch.setattr(simulations, "save_batch_to_store", locked)
+        first = _settled(_start(manager, store, tmp_path, game_executor=_logging_executor(played)))
+        assert first.status == "failed" and _rows(store) == []
+        assert _record(tmp_path, first.batch_id)["status"] == "failed"
+
+        monkeypatch.setattr(simulations, "save_batch_to_store", real_save)
+        if restart:
+            manager = SimulationBatchManager()
+        played.clear()
+        resumed = _settled(
+            manager.resume_batch(
+                store, tmp_path, first.batch_id, game_executor=_logging_executor(played)
+            )
+        )
+        assert played == []
+        assert (resumed.status, resumed.error) == ("completed", None)
+        assert resumed.run_id == f"batch-{first.batch_id}"
+        assert [row[:2] for row in _rows(store)] == [(resumed.run_id, 4)]
+        record = _record(tmp_path, first.batch_id)
+        assert (record["status"], record["error"], record["run_id"]) == (
+            "completed",
+            None,
+            resumed.run_id,
+        )
+
+        # a second resume of the saved series writes neither a row nor the record again
+        def forbidden(*_args: object) -> str:
+            raise AssertionError("already saved")
+
+        monkeypatch.setattr(simulations, "save_batch_to_store", forbidden)
+        before = _record(tmp_path, first.batch_id)
+        again = _settled(
+            SimulationBatchManager().resume_batch(
+                store, tmp_path, first.batch_id, game_executor=_logging_executor(played)
+            )
+        )
+        assert (again.status, again.run_id) == ("completed", resumed.run_id)
+        assert _record(tmp_path, first.batch_id) == before
+        assert len(_rows(store)) == 1
     finally:
         store.close()

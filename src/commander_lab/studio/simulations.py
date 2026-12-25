@@ -1688,6 +1688,14 @@ def save_batch_to_store(
     return run_id
 
 
+def _run_row_holds(store: StudioStore, batch_id: str, games_completed: int) -> bool:
+    """True when the store already holds the series with this many finished games."""
+    row = store.connection.execute(
+        "SELECT games_completed FROM simulation_run WHERE run_id = ?", (f"batch-{batch_id}",)
+    ).fetchone()
+    return row is not None and int(row[0]) == games_completed
+
+
 #: How a chunk of games is played: the seeds in, one summary per game out as each finishes.
 ChunkRunner = Callable[[Sequence[int]], Iterator[GameSummary]]
 
@@ -1795,6 +1803,8 @@ class BatchSimulation:
         #: Rows of a loaded record that were not finished and that the load did not carry over
         #: (``from_saved_series``): a resume adds them to the replay history, see ``resume_batch``.
         self.record_dropped: list[tuple[str, str | None, bool]] = []
+        #: The status the loaded record names (None: not loaded from a record)
+        self.record_status: str | None = None
         completed_seeds = {g.seed for g in self._games if g.status == "finished"}
         remaining_seeds = [s for s in self.seeds if s not in completed_seeds]
         self.chunks = plan_chunks(remaining_seeds, self.workers, self.games_per_jvm)
@@ -2046,6 +2056,7 @@ class BatchSimulation:
                 "ended_at": self.ended_at,
                 "error": self.error,
                 "run_id": self.run_id,
+                "deck_hash": self.deck_hash,
                 "bridge_jar_sha256": self.bridge_jar_sha256,
                 "bridge_qualification": dict(self.bridge_qualification),
                 "covered_by_sealed_epoch": covered,
@@ -2226,6 +2237,9 @@ class BatchSimulation:
         )
         batch.record_dropped = record_dropped
         batch.style_known = "style" in raw
+        batch.record_status = str(raw.get("status") or "")
+        saved_hash = raw.get("deck_hash")
+        batch.deck_hash = saved_hash if isinstance(saved_hash, str) and saved_hash else None
         return batch
 
     def run_worker(
@@ -2908,68 +2922,91 @@ class SimulationBatchManager:
                 raise RuntimeError(f"Batch {batch_id} is already active (status={existing.status})")
 
         used_workers, used_games_per_jvm = checked_series_settings(workers, games_per_jvm)
-        engine: SeriesEngine | None = None
-        if game_executor is None and chunk_runner is None:
-            engine = series_engine(data_path, used_games_per_jvm)
-        qual = bridge_qualification()
-        jar_sha = (
-            command_bridge_jar_sha256(data_path, engine.command) if engine is not None else None
-        )
-
-        if existing is not None:
-            completed_games = [g for g in existing._games if g.status == "finished"]
-            completed_seeds = {g.seed for g in completed_games}
-            remaining_seeds = [s for s in existing.seeds if s not in completed_seeds]
-            with existing._lock:
-                # The old rows of a replayed game are dropped below; their trace stays (#1857).
-                # Only rows that exist are counted: a game never started has none.
-                existing._note_replayed_locked(
-                    [
-                        (g.game_id, g.failure_class, _is_cancelled(g))
-                        for g in latest_row_per_game(existing._games)
-                        if g.status != "finished"
-                    ]
-                )
-                existing._games = completed_games
-                existing._played = {g.game_id for g in completed_games}
-                existing.chunks = plan_chunks(remaining_seeds, used_workers, used_games_per_jvm)
-                existing.workers = used_workers
-                existing.games_per_jvm = used_games_per_jvm
-                existing.engine = engine
-                existing.bridge_qualification = dict(qual)
-                if jar_sha is not None:
-                    existing.bridge_jar_sha256 = jar_sha
-                existing._cancel_requested = False
-                existing._finalizing = False
-            batch = existing
-        else:
+        if existing is None:
             batch = BatchSimulation.from_saved_series(
                 data_path,
                 batch_id,
                 workers=used_workers,
                 games_per_jvm=used_games_per_jvm,
-                engine=engine,
                 chunk_runner=chunk_runner,
                 game_executor=game_executor,
-                bridge_jar_sha256=jar_sha,
-                qualification=qual,
             )
-            # the failed and stopped rows of the record are played again: keep their trace
-            batch.note_replayed(batch.record_dropped)
+            dropped = batch.record_dropped
+            status_before = batch.record_status
+        else:
+            batch = existing
+            dropped = [
+                (g.game_id, g.failure_class, _is_cancelled(g))
+                for g in latest_row_per_game(batch._games)
+                if g.status != "finished"
+            ]
+            status_before = batch.status
+
+        completed_games = [g for g in batch._games if g.status == "finished"]
+        completed_seeds = {g.seed for g in completed_games}
+        remaining_seeds = [s for s in batch.seeds if s not in completed_seeds]
+
+        engine: SeriesEngine | None = None
+        if remaining_seeds:
+            if game_executor is None and chunk_runner is None:
+                engine = series_engine(data_path, used_games_per_jvm)
+            qual = bridge_qualification()
+            jar_sha = (
+                command_bridge_jar_sha256(data_path, engine.command) if engine is not None else None
+            )
+
+        with batch._lock:
+            # The old rows of a replayed game are dropped below; their trace stays (#1857).
+            # Only rows that exist are counted: a game never started has none.
+            batch._note_replayed_locked(dropped)
             batch.record_dropped = []
+            batch._games = completed_games
+            batch._played = {g.game_id for g in completed_games}
+            batch.chunks = plan_chunks(remaining_seeds, used_workers, used_games_per_jvm)
+            batch._cancel_requested = False
+            batch._finalizing = False
+            if remaining_seeds:
+                batch.workers = used_workers
+                batch.games_per_jvm = (
+                    engine.games_per_jvm if engine is not None else used_games_per_jvm
+                )
+                batch.engine = engine
+                batch.bridge_qualification = dict(qual)
+                if jar_sha is not None:
+                    batch.bridge_jar_sha256 = jar_sha
 
         with self._lock:
             self._batches[batch_id] = batch
 
-        if not batch.chunks:
-            batch.status = "completed"
-            batch.worker_done.set()
-            return batch
+        def _open_store() -> StudioStore:
+            if store.path is not None:
+                return StudioStore.open(store.path.parent)
+            return StudioStore.open(data_path)
 
-        # Locate or snapshot candidate deck
         safe_rev = batch.revision_id.replace("@", "-").replace("/", "-")
         deck_folder = games_folder(data_path) / "decks"
         own_deck_path = deck_folder / f"{safe_rev}.json"
+
+        if not remaining_seeds:
+            saved = _run_row_holds(store, batch_id, len(completed_games))
+            if saved:
+                batch.run_id = f"batch-{batch_id}"
+            if saved and status_before == "completed":
+                batch.status = "completed"
+                batch.error = None
+                batch.worker_done.set()
+                return batch
+            # Every game is played but the series was not finished (R2-04): run the finish
+            # step here, with the recorded jar and pin, and save only what is not saved yet.
+            batch.run_worker(
+                store_factory=None if saved else _open_store,
+                own_deck_path=own_deck_path
+                if batch.deck_hash is None and own_deck_path.is_file()
+                else None,
+            )
+            return batch
+
+        # Locate or snapshot candidate deck
         if not own_deck_path.is_file():
             snapshot = lab_snapshot(store, batch.revision_id)
             deck_folder.mkdir(parents=True, exist_ok=True)
@@ -2977,11 +3014,7 @@ class SimulationBatchManager:
                 json.dumps(snapshot, indent=1, ensure_ascii=False) + "\n", encoding="utf-8"
             )
 
-        def _open_store() -> StudioStore:
-            if store.path is not None:
-                return StudioStore.open(store.path.parent)
-            return StudioStore.open(data_path)
-
+        batch.status = "pending"
         thread = threading.Thread(
             target=batch.run_worker,
             kwargs={"store_factory": _open_store, "own_deck_path": own_deck_path},
