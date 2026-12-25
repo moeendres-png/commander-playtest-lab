@@ -520,3 +520,22 @@ def test_a_resume_that_is_refused_gives_its_claim_back(tmp_path: Path) -> None:
         assert not list(games_folder(tmp_path).glob("*.reserve"))
     finally:
         store.close()
+
+
+def test_a_resume_without_a_ready_engine_is_refused_and_changes_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """R2-08: the same check and message as for a new series."""
+    store, batch_id = _killed_series(tmp_path, [])
+    monkeypatch.setattr(simulations, "series_engine", lambda *_a: None)
+    monkeypatch.setattr(simulations, "engine_state", lambda _d: {"reason": "Engine is missing"})
+    before = _record(tmp_path, batch_id)
+    try:
+        manager = SimulationBatchManager()
+        with pytest.raises(RuntimeError, match="Engine is missing"):
+            manager.resume_batch(store, tmp_path, batch_id)
+        assert _record(tmp_path, batch_id) == before
+        assert manager.get_batch(batch_id) is None
+        assert not list(games_folder(tmp_path).glob("*.reserve"))
+    finally:
+        store.close()
