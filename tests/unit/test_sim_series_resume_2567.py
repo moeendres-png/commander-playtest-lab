@@ -10,7 +10,6 @@ from collections.abc import Iterator, Sequence
 from pathlib import Path
 
 import pytest
-from tests.unit.test_studio_simulations import _seed_test_deck
 
 from commander_lab.studio import simulations
 from commander_lab.studio.games import games_folder
@@ -21,6 +20,7 @@ from commander_lab.studio.simulations import (
     aggregate_batch_results,
 )
 from commander_lab.studio.store import StudioStore
+from tests.unit.test_studio_simulations import _seed_test_deck
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -197,9 +197,7 @@ def test_a_record_that_cannot_be_written_fails_the_series_with_the_reason(
     store = StudioStore.open(tmp_path)
     try:
         batch = _settled(
-            _start(
-                SimulationBatchManager(), store, tmp_path, game_executor=_logging_executor([])
-            )
+            _start(SimulationBatchManager(), store, tmp_path, game_executor=_logging_executor([]))
         )
         assert batch.status == "failed"
         assert batch.error is not None and "No space left" in batch.error
