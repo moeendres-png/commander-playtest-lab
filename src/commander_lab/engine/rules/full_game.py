@@ -625,12 +625,15 @@ def card_repository_ready(db_dir: Path) -> bool:
         recorded = (db_dir / _CARD_REPOSITORY_READY_MARKER).read_text(encoding="utf-8")
         if not database.is_file() or recorded != _database_version(database):
             return False
+    except (OSError, ValueError):
+        return False
+    try:
         return _has_h2_header(database)
     except PermissionError:
         # Windows locks the file of a running engine against reading. The marker matched it,
         # and it is only written for a database whose header was read.
-        return database.is_file()
-    except (OSError, ValueError):
+        return True
+    except OSError:
         return False
 
 

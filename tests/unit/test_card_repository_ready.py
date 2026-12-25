@@ -234,3 +234,20 @@ def test_a_verified_repository_locked_by_a_running_engine_stays_ready(
     monkeypatch.setattr(Path, "open", locked)
 
     assert _warm(("java", "full-game"), shared) is False
+
+
+def test_an_unreadable_marker_is_not_taken_for_a_locked_repository(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    shared = tmp_path / "engine"
+    write_card_repository(shared / "db", ready=False)
+    real_read = Path.read_text
+
+    def refused(self: Path, *args: Any, **kwargs: Any) -> str:
+        if self == shared.resolve() / "db" / MARKER:
+            raise PermissionError(errno.EACCES, "denied")
+        return real_read(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", refused)
+
+    assert _warm(_bridge(tmp_path), shared) is True
