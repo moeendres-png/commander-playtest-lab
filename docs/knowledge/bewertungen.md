@@ -10,6 +10,9 @@
 - Nicht jede Karte wurde gelesen. Chulane: 5.314 von 18.681 gelesen, 13.367 aussortiert. Tam: 11.667
   von 32.576 gelesen, 20.909 aussortiert. Aussortierte Karten hatten ein altes Arbeitsurteil bis 55,
   wurden nicht gelesen und haben keinen Wert; einzelne gute Karten können darunter sein.
+- Auch `Assembly-Worker` und „Name Sticker“ Goblin haben für Tam keinen Wert: Zwei Lesungen lagen an
+  den Kontrollkarten 11,7 und 10,4 Punkte zu hoch (erlaubt 5) und wurden abgewiesen (#2561,
+  2026-12-24).
 - Abstand der heutigen Werte zur Referenzlesung und die Grenzen der Kontrollkarten:
   `data/ratings/README.md`.
 - Release-Gate, vorläufige Spur mit Importer, Finder-Board und Qualifikationsskripte sind entfernt
