@@ -10,12 +10,15 @@ const StudioDragTargetUX = (() => {
     if (!atLiveTail || submitting || ffOn || !pending || !info) {
       return { draggable: false };
     }
-    if (!info.playableNow || !info.primaryOptionId) {
+    const choose = Array.isArray(info.optionIds) && info.optionIds.length > 1;
+    if (!info.playableNow || (!choose && !info.primaryOptionId)) {
       return { draggable: false };
     }
     let arrowKind = "action";
     let dropHint = "⚡ Release: run action";
-    if (info.actionKind === "play_land") {
+    if (choose) {
+      dropHint = "⚡ Release: choose action";
+    } else if (info.actionKind === "play_land") {
       arrowKind = "land";
       dropHint = "🌱 Release: play land onto the battlefield";
     } else if (info.actionKind === "cast_spell") {
@@ -30,7 +33,7 @@ const StudioDragTargetUX = (() => {
       objectId: info.objectId || null,
       name: info.name || "Card",
       actionKind: info.actionKind || "activated_ability",
-      primaryOptionId: String(info.primaryOptionId),
+      primaryOptionId: choose ? null : String(info.primaryOptionId),
       dropMode: "board",
       arrowKind,
       dropHint,
