@@ -623,6 +623,8 @@ def _long_frames() -> list[dict[str, object]]:
                     active=seat,
                 )
             )
+            # a second decision with the same cards: nothing new, so it may be skipped (#2567)
+            frames.append(dict(frames[-1], n=len(frames) + 1))
     frames.append(_frame(99, 0, "mulligan", hand=["Late"], chosen=["Take mulligan"], turn=9))
     return frames
 
@@ -1325,7 +1327,7 @@ def test_cache_entry_of_before_table_sizes_is_read_again(tmp_path: Path) -> None
     assert table["strata"] == 1 and table["table_size"] == 3
     assert table["unknown_strata"] == []
     stored = json.loads(card_outcomes._cache_file(path).read_text(encoding="utf-8"))
-    assert stored["version"] == card_outcomes.CACHE_VERSION == 6
+    assert stored["version"] == card_outcomes.CACHE_VERSION == 7
     assert stored["exposure"]["table_size"] == 3
 
 
