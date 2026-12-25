@@ -2342,7 +2342,7 @@ class BatchSimulation:
         """Give the id claim of ``start_batch`` back (#1707); safe to call twice."""
         folder, self.reserved_in = self.reserved_in, None
         if folder is not None:
-            series_reservation.release(folder, self.batch_id)
+            _release_claim(folder, self.batch_id)
 
     def _write_record(self, status: str | None = None) -> None:
         """Write the series record next to the game logs, atomically: results and the execution
@@ -2680,6 +2680,51 @@ def _played_game(line: str) -> str | None:
 
 BATCH_ID_ATTEMPTS = 1000
 
+#: The id claims (folder, id) this process holds. A claim file with this process's PID that is
+#: not listed here is the leftover of an earlier process that had the same PID.
+_OWN_CLAIMS: set[tuple[str, str]] = set()
+
+
+def _release_claim(folder: Path, batch_id: str) -> None:
+    _OWN_CLAIMS.discard((str(folder), batch_id))
+    series_reservation.release(folder, batch_id)
+
+
+def _claim_abandoned(folder: Path, batch_id: str) -> bool:
+    """True when the claim's process is gone; an unreadable claim counts as held."""
+    try:
+        raw = json.loads(
+            series_reservation.reservation_path(folder, batch_id).read_text(encoding="utf-8")
+        )
+    except (OSError, ValueError):
+        return False
+    pid = raw.get("pid") if isinstance(raw, dict) else None
+    if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
+        return False
+    if pid == os.getpid():
+        return (str(folder), batch_id) not in _OWN_CLAIMS
+    return not _is_other_live_process(pid)
+
+
+def _claim_for_resume(folder: Path, batch_id: str) -> bool:
+    """Claim the id of a saved series, taking over the claim of a killed process (R2-07)."""
+    if not series_reservation.try_reserve(folder, batch_id):
+        # one taker at a time: check and replace of a dead claim must not interleave
+        guard = f"{batch_id}.takeover"
+        if not series_reservation.try_reserve(folder, guard):
+            return False
+        try:
+            if not _claim_abandoned(folder, batch_id):
+                return False
+            series_reservation.release(folder, batch_id)
+            if not series_reservation.try_reserve(folder, batch_id):
+                return False
+        finally:
+            series_reservation.release(folder, guard)
+    _OWN_CLAIMS.add((str(folder), batch_id))
+    return True
+
+
 # A batch id becomes part of file names and glob patterns (``<id>.series.json``,
 # ``batch-<id>-s*.jsonl*``). Generated ids always match; anything else (path separators, glob
 # metacharacters, ``..``) is refused before it reaches the file system.
@@ -2737,6 +2782,8 @@ class SimulationBatchManager:
 
     def __init__(self) -> None:
         self._batches: dict[str, BatchSimulation] = {}
+        #: Ids a resume is preparing right now (under ``_lock``)
+        self._resuming: set[str] = set()
         self._lock = threading.Lock()
 
     def start_batch(
@@ -2876,6 +2923,7 @@ class SimulationBatchManager:
             except BaseException:
                 series_reservation.release(claims, batch_id)  # no series, no claim
                 raise
+            _OWN_CLAIMS.add((str(claims), batch_id))
             batch.reserved_in = claims
             self._batches[batch_id] = batch
 
@@ -2916,11 +2964,54 @@ class SimulationBatchManager:
     ) -> BatchSimulation:
         """Resume an incomplete or interrupted batch simulation."""
         data_path = Path(data_folder).resolve()
+        if not is_safe_batch_id(batch_id):
+            raise KeyError(f"no series record found for batch_id {batch_id!r}")
+        claims = games_folder(data_path)
         with self._lock:
             existing = self._batches.get(batch_id)
-            if existing is not None and existing.status in ("pending", "running"):
-                raise RuntimeError(f"Batch {batch_id} is already active (status={existing.status})")
+            if batch_id in self._resuming or (
+                existing is not None and existing.status in ("pending", "running")
+            ):
+                status = existing.status if existing is not None else "pending"
+                raise RuntimeError(f"Batch {batch_id} is already active (status={status})")
+            self._resuming.add(batch_id)
+        try:
+            if existing is not None and existing.reserved_in is not None:
+                existing.worker_done.wait(10)  # the status flips before the claim is given back
+            series_reservation.reap_stale(claims)
+            if not _claim_for_resume(claims, batch_id):
+                raise RuntimeError(f"Batch {batch_id} is already active in another Studio process")
+            try:
+                return self._resume_claimed(
+                    store,
+                    data_path,
+                    batch_id,
+                    existing,
+                    workers=workers,
+                    games_per_jvm=games_per_jvm,
+                    chunk_runner=chunk_runner,
+                    game_executor=game_executor,
+                )
+            except BaseException:
+                _release_claim(claims, batch_id)
+                raise
+        finally:
+            with self._lock:
+                self._resuming.discard(batch_id)
 
+    def _resume_claimed(
+        self,
+        store: StudioStore,
+        data_path: Path,
+        batch_id: str,
+        existing: BatchSimulation | None,
+        *,
+        workers: int | None,
+        games_per_jvm: int | None,
+        chunk_runner: ChunkRunner | None,
+        game_executor: Callable[..., dict[str, object]] | None,
+    ) -> BatchSimulation:
+        """``resume_batch`` with the id claimed; the claim goes to the returned series."""
         used_workers, used_games_per_jvm = checked_series_settings(workers, games_per_jvm)
         if existing is None:
             batch = BatchSimulation.from_saved_series(
@@ -2965,6 +3056,7 @@ class SimulationBatchManager:
             batch.chunks = plan_chunks(remaining_seeds, used_workers, used_games_per_jvm)
             batch._cancel_requested = False
             batch._finalizing = False
+            batch.reserved_in = games_folder(data_path)
             if remaining_seeds:
                 batch.workers = used_workers
                 batch.games_per_jvm = (
@@ -2994,6 +3086,7 @@ class SimulationBatchManager:
             if saved and status_before == "completed":
                 batch.status = "completed"
                 batch.error = None
+                batch.release_reservation()
                 batch.worker_done.set()
                 return batch
             # Every game is played but the series was not finished (R2-04): run the finish
