@@ -51,6 +51,7 @@ from .launch import (
 from .launch import (
     bridge_jar_sha256 as command_bridge_jar_sha256,
 )
+from .run_manifest import _atomic_write_json
 from .store import DataClass, StudioStore, now_utc
 
 # What ``save_batch_to_store`` writes (``cache.write``): the series tables, its source row and
@@ -1691,6 +1692,7 @@ def save_batch_to_store(
 ChunkRunner = Callable[[Sequence[int]], Iterator[GameSummary]]
 
 CHUNK_SECONDS_PER_GAME = 300.0
+RECORD_WRITE_ATTEMPTS = 5
 
 
 def plan_chunks(seeds: Sequence[int], workers: int, games_per_jvm: int) -> list[list[int]]:
@@ -1820,6 +1822,12 @@ class BatchSimulation:
         #: before the result: the log is closed after the engine process ends).
         self._played: set[str] = set()
         self._processes: set[subprocess.Popen[str]] = set()
+        #: Seeds a chunk timeout left unstarted: not played (a resume plays them), never failed
+        self._never_started: set[int] = set()
+        #: One writer of the series record at a time, so an older snapshot never replaces a newer one
+        self._record_lock = threading.Lock()
+        #: The message of the last failed record write, while the record on disk is behind
+        self._record_error: str | None = None
         self._summary: dict[str, object] | None = (
             self._aggregate_games(self._games) if not remaining_seeds else None
         )
@@ -2221,6 +2229,8 @@ class BatchSimulation:
             # a resumed series shows no stale final result next to its interim while it runs
             self._summary = None
             self._finalizing = False
+            self._never_started = set()
+            self.error = None
         self.status = "running"
 
         try:
@@ -2228,6 +2238,8 @@ class BatchSimulation:
                 from .play import snapshot_deck_hash
 
                 self.deck_hash = snapshot_deck_hash(own_deck_path)
+            # the record exists from the start on: a killed Studio still lists the series (R2-03)
+            self._write_record()
             if self.chunks:
                 if (
                     self.chunk_runner is None
@@ -2274,16 +2286,26 @@ class BatchSimulation:
                 finally:
                     store.close()
 
+            # "completed" is published only once the record that says so is on disk (R2-25)
+            if cancelled:
+                final = "cancelled"
+            else:
+                final = "interrupted" if self._never_started else "completed"
+            self._write_record(status=final)
             with self._lock:
-                if not cancelled:
-                    self.status = "completed"
-            self._write_record()
+                self.status = final
+                self.error = None
 
         except Exception as exc:
             with self._lock:
                 self.status = "failed"
                 self.error = str(exc)
                 self.ended_at = now_utc()
+            try:
+                self._write_record()
+            except OSError as write_error:
+                with self._lock:
+                    self.error = f"{exc}; the series record could not be written: {write_error}"
         finally:
             # the run row and the record are written by now: the saved series holds the id itself
             self.release_reservation()
@@ -2295,14 +2317,26 @@ class BatchSimulation:
         if folder is not None:
             series_reservation.release(folder, self.batch_id)
 
-    def _write_record(self) -> None:
-        """The series record next to the game logs: results and the execution that made them."""
-        folder = games_folder(self.data_folder)
-        with contextlib.suppress(OSError):
-            (folder / f"{self.batch_id}.series.json").write_text(
-                json.dumps(self.to_dict(live=False), indent=1, ensure_ascii=False) + "\n",
-                encoding="utf-8",
-            )
+    def _write_record(self, status: str | None = None) -> None:
+        """Write the series record next to the game logs, atomically: results and the execution
+        that made them. ``status`` is a final status that is not published yet. Raises ``OSError``.
+        """
+        path = games_folder(self.data_folder) / f"{self.batch_id}.series.json"
+        with self._record_lock:
+            record = self.to_dict(live=False)
+            if status is not None:
+                record["status"] = status
+            if record["status"] in ("pending", "running"):
+                record["owner_pid"] = os.getpid()
+            for attempt in range(1, RECORD_WRITE_ATTEMPTS + 1):
+                try:
+                    _atomic_write_json(path, record)
+                    return
+                except PermissionError:
+                    # Windows refuses the replace while a reader holds the old record open
+                    if attempt == RECORD_WRITE_ATTEMPTS:
+                        raise
+                    time.sleep(0.1)
 
     def _warm_shared_card_repository(self, own_deck_path: Path) -> None:
         """Materialize XMage's shared card repository once before parallel chunks launch (Refs #2100).
@@ -2361,7 +2395,7 @@ class BatchSimulation:
                     reported.add(seed)
                     self._add_game(self._failed(seed, type(exc).__name__, str(exc)))
         for seed in seeds:
-            if seed in reported:
+            if seed in reported or seed in self._never_started:
                 continue
             if self.is_cancelled and not self._log_exists(self.game_id_of(seed)):
                 continue  # never started
@@ -2375,6 +2409,17 @@ class BatchSimulation:
             self._games.append(summary)
             self.current_index = len(self._games)
             self.current_game_id = summary.game_id
+        try:
+            self._write_record()
+        except OSError as exc:
+            # the games go on (their logs are the results); the final write decides the status
+            with self._lock:
+                self._record_error = f"The series record could not be written: {exc}"
+                self.error = self._record_error
+        else:
+            with self._lock:
+                if self.error is not None and self.error == self._record_error:
+                    self.error = None
 
     def _failed(self, seed: int, failure_class: str, message: str) -> GameSummary:
         return GameSummary(
@@ -2551,6 +2596,10 @@ class BatchSimulation:
             if game_id in done:
                 continue
             if timed_out.is_set():
+                if not self._log_exists(game_id):
+                    with self._lock:
+                        self._never_started.add(seed)  # not played, resumable
+                    continue
                 limit = int(CHUNK_SECONDS_PER_GAME * len(seeds))
                 yield self._failed(seed, "TimeoutExpired", f"Chunk timed out after {limit}s")
             elif self.is_cancelled:
@@ -2993,12 +3042,22 @@ def normalize_disk_batch(raw: Mapping[str, object]) -> dict[str, object]:
 
     If no active worker in this process owns the batch, a persisted ``running`` or ``pending``
     status belongs to an earlier process that exited before completion and is surfaced as
-    ``interrupted`` rather than phantom-running.
+    ``interrupted`` rather than phantom-running. A record of another process that still lives
+    (a CLI ``simulate`` next to the server) keeps its status.
     """
     out = dict(raw)
-    if out.get("status") in {"running", "pending"}:
+    owner = out.pop("owner_pid", None)
+    if out.get("status") in {"running", "pending"} and not _is_other_live_process(owner):
         out["status"] = "interrupted"
     return out
+
+
+def _is_other_live_process(pid: object) -> bool:
+    if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0 or pid == os.getpid():
+        return False
+    from .paired_series import PairedSeriesManager
+
+    return PairedSeriesManager._is_pid_alive(pid)
 
 
 # Global manager singleton for web runtime

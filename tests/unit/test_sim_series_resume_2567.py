@@ -2,7 +2,27 @@
 
 from __future__ import annotations
 
-from commander_lab.studio.simulations import GameSummary, aggregate_batch_results
+import json
+import os
+import subprocess
+import sys
+from collections.abc import Iterator, Sequence
+from pathlib import Path
+
+import pytest
+from tests.unit.test_studio_simulations import _seed_test_deck
+
+from commander_lab.studio import simulations
+from commander_lab.studio.games import games_folder
+from commander_lab.studio.simulations import (
+    BatchSimulation,
+    GameSummary,
+    SimulationBatchManager,
+    aggregate_batch_results,
+)
+from commander_lab.studio.store import StudioStore
+
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def _game(seed: int, *, offered: bool, cast: bool) -> GameSummary:
@@ -37,3 +57,231 @@ def test_cast_after_offer_never_exceeds_the_offered_games() -> None:
     card = cards[0]
     assert (card["games_cast_after_offer"], card["games_offered"]) == (1, 1)
     assert card["games_rotted"] == 0
+
+
+def _write_log(data: Path, game_id: str, seed: int, **header: object) -> None:
+    entries = [
+        {
+            "kind": "header",
+            "schema": "studio-game-log-1",
+            "game_id": game_id,
+            "seed": seed,
+            **header,
+        },
+        {"kind": "frame", "turn": 3, "seat": 0, "players": [{"hand": []}]},
+        {"kind": "result", "status": "finished", "winner_seats": [0], "decision_count": 1},
+    ]
+    (games_folder(data) / f"{game_id}.jsonl").write_text(
+        "\n".join(json.dumps(entry) for entry in entries) + "\n", encoding="utf-8"
+    )
+
+
+def _logging_executor(played: list[int]):  # type: ignore[no-untyped-def]
+    def execute(
+        *, data_folder: Path, seed: int, game_id: str, **_kwargs: object
+    ) -> dict[str, object]:
+        played.append(seed)
+        _write_log(data_folder, game_id, seed)
+        return {"status": "finished", "winner_seats": [0]}
+
+    return execute
+
+
+def _start(
+    manager: SimulationBatchManager, store: StudioStore, data: Path, **kwargs: object
+) -> BatchSimulation:
+    options: dict[str, object] = {"games_count": 4, "base_seed": 10, "workers": 1}
+    options.update(kwargs)
+    return manager.start_batch(
+        store,
+        data,
+        revision_id=_seed_test_deck(store),
+        **options,  # type: ignore[arg-type]
+    )
+
+
+def _record(data: Path, batch_id: str) -> dict[str, object]:
+    raw = json.loads((games_folder(data) / f"{batch_id}.series.json").read_text("utf-8"))
+    assert isinstance(raw, dict)
+    return raw
+
+
+def _settled(batch: BatchSimulation) -> BatchSimulation:
+    assert batch.worker_done.wait(20), batch.status
+    return batch
+
+
+_CRASHING_STUDIO = """
+import os, sys
+sys.path[:0] = [sys.argv[2] + "/src", sys.argv[2]]
+from pathlib import Path
+from tests.unit.test_sim_series_resume_2567 import _logging_executor, _start
+from commander_lab.studio.simulations import SimulationBatchManager
+from commander_lab.studio.store import StudioStore
+
+data = Path(sys.argv[1])
+play = _logging_executor([])
+
+def execute(**kwargs):
+    if kwargs["seed"] == 12:
+        os._exit(9)  # the Studio is killed while the third game runs
+    return play(**kwargs)
+
+batch = _start(SimulationBatchManager(), StudioStore.open(data), data, game_executor=execute)
+batch.worker_done.wait(30)
+"""
+
+
+def test_a_series_killed_mid_way_is_listed_as_interrupted_and_resumes_the_missing_seeds(
+    tmp_path: Path,
+) -> None:
+    """R2-03: the record is written at the start and after each game."""
+    data = tmp_path / "studio"
+    child = subprocess.run(
+        [sys.executable, "-c", _CRASHING_STUDIO, str(data), str(ROOT)],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert child.returncode == 9, child.stderr
+
+    manager = SimulationBatchManager()
+    rows = manager.list_batches(data)
+    assert [row["status"] for row in rows] == ["interrupted"]
+    batch_id = str(rows[0]["batch_id"])
+    assert rows[0]["seeds"] == [10, 11, 12, 13]
+    assert rows[0]["games_completed"] == 2  # written after each game, not only at the end
+
+    played: list[int] = []
+    store = StudioStore.open(data)
+    try:
+        batch = _settled(
+            manager.resume_batch(store, data, batch_id, game_executor=_logging_executor(played))
+        )
+        assert played == [12, 13]
+        assert batch.status == "completed", batch.error
+        assert _record(data, batch_id)["games_completed"] == 4
+        assert not list(games_folder(data).glob("*.tmp*"))
+    finally:
+        store.close()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="uses the parent pid as a live process")
+def test_a_record_of_a_series_running_in_another_process_is_not_called_interrupted(
+    tmp_path: Path,
+) -> None:
+    dead = subprocess.Popen([sys.executable, "-c", "pass"])
+    dead.wait()
+    folder = games_folder(tmp_path)
+    for batch_id, pid in (("batch-1-live", os.getppid()), ("batch-1-dead", dead.pid)):
+        (folder / f"{batch_id}.series.json").write_text(
+            json.dumps({"batch_id": batch_id, "status": "running", "owner_pid": pid}),
+            encoding="utf-8",
+        )
+    rows = SimulationBatchManager().list_batches(tmp_path)
+    assert {row["batch_id"]: row["status"] for row in rows} == {
+        "batch-1-live": "running",
+        "batch-1-dead": "interrupted",
+    }
+
+
+def test_a_record_that_cannot_be_written_fails_the_series_with_the_reason(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """R2-25: a full disk is shown, and the series is never reported completed."""
+
+    def full_disk(_path: Path, _payload: object) -> Path:
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(simulations, "_atomic_write_json", full_disk)
+    store = StudioStore.open(tmp_path)
+    try:
+        batch = _settled(
+            _start(
+                SimulationBatchManager(), store, tmp_path, game_executor=_logging_executor([])
+            )
+        )
+        assert batch.status == "failed"
+        assert batch.error is not None and "No space left" in batch.error
+    finally:
+        store.close()
+
+
+class _HungProcess:
+    """A play-batch process that reports one game and then hangs until the watchdog kills it."""
+
+    def __init__(self, lines: Sequence[str]) -> None:
+        self.stdout: Iterator[str] = iter(lines)
+
+    def wait(self) -> int:
+        return -9
+
+    def poll(self) -> int:
+        return -9
+
+    def kill(self) -> None:
+        pass
+
+    def terminate(self) -> None:
+        pass
+
+
+class _ExpiredTimer:
+    def __init__(self, _seconds: float, expire) -> None:  # type: ignore[no-untyped-def]
+        self.expire = expire
+        self.daemon = True
+
+    def start(self) -> None:
+        self.expire()
+
+    def cancel(self) -> None:
+        pass
+
+
+def test_seeds_never_started_before_a_chunk_timeout_are_not_played_and_not_failed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """R2-25: they stay resumable; only a game that had started counts as a timeout."""
+    batch = BatchSimulation(
+        "t1", tmp_path, "chulane", "rev", "precon", [], [1, 2, 3], workers=1, games_per_jvm=3
+    )
+    _write_log(tmp_path, "batch-t1-s1", 1)
+    (games_folder(tmp_path) / "batch-t1-s2.jsonl").write_text(
+        json.dumps({"kind": "header", "game_id": "batch-t1-s2", "seed": 2}) + "\n", "utf-8"
+    )
+    lines = [json.dumps({"game_id": "batch-t1-s1", "status": "finished"})]
+    monkeypatch.setattr(simulations.subprocess, "Popen", lambda *_a, **_k: _HungProcess(lines))
+    monkeypatch.setattr(simulations.threading, "Timer", _ExpiredTimer)
+    batch.run_worker(own_deck_path=tmp_path / "deck.json")
+
+    data = batch.to_dict()
+    assert data["status"] == "interrupted"
+    assert data["games_completed"] == 1
+    assert data["games_failed"] == 1
+    assert [(g["seed"], g["failure_class"]) for g in data["games"]] == [  # type: ignore[attr-defined]
+        (1, None),
+        (2, "TimeoutExpired"),
+    ]
+    assert _record(tmp_path, "t1")["status"] == "interrupted"
+
+
+def test_a_failed_write_after_a_game_is_shown_while_the_series_runs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real = simulations._atomic_write_json
+    full = True
+
+    def flaky(path: Path, payload: dict[str, object]) -> Path:
+        if full and payload["games"]:
+            raise OSError(28, "No space left on device")
+        return real(path, payload)
+
+    monkeypatch.setattr(simulations, "_atomic_write_json", flaky)
+    batch = BatchSimulation(
+        "t2", tmp_path, "chulane", "rev", "precon", [], [1], game_executor=_logging_executor([])
+    )
+    batch._add_game(_game(1, offered=False, cast=False))
+    assert batch.to_dict()["error"] is not None
+    full = False
+    batch._add_game(_game(1, offered=False, cast=False))
+    assert batch.to_dict()["error"] is None  # the record on disk is whole again
