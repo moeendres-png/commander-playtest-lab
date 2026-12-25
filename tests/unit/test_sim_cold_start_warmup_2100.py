@@ -28,6 +28,7 @@ from commander_lab.engine.rules.full_game import (
 )
 from commander_lab.models import RulesDeckInput
 from commander_lab.studio.simulations import BatchSimulation, SeriesEngine
+from tests.unit.card_repository_fixture import H2_HEADER, write_card_repository
 
 
 class _FakeClient:
@@ -222,9 +223,7 @@ def test_ensure_shared_card_repository_skips_when_db_present(
 ) -> None:
     _FakeClient.instances = []
     monkeypatch.setattr(full_game, "_RawFullGameClient", _FakeClient)
-    db_file = tmp_path / "db" / XMAGE_CARD_REPOSITORY_FILE
-    db_file.parent.mkdir(parents=True)
-    db_file.write_bytes(b"h2")
+    write_card_repository(tmp_path / "db")
 
     built = ensure_shared_card_repository(
         ("java", "-jar", "x.jar", "full-game"), deck=_valid_deck(), cwd=tmp_path
@@ -241,9 +240,7 @@ def test_ensure_shared_card_repository_runs_once_when_missing(
         def __exit__(self, *_args: object) -> None:
             super().__exit__(*_args)
             if any(m == "import_deck" for m, _ in self.requests):
-                db_file = Path(self.kwargs["cwd"]) / "db" / XMAGE_CARD_REPOSITORY_FILE
-                db_file.parent.mkdir(parents=True, exist_ok=True)
-                db_file.write_bytes(b"h2")
+                write_card_repository(Path(self.kwargs["cwd"]) / "db")
 
     _FakeClient.instances = []
     monkeypatch.setattr(full_game, "_RawFullGameClient", _CreatingClient)
@@ -280,7 +277,7 @@ for line in sys.stdin:
     elif mt == "import_deck":
         db = pathlib.Path.cwd() / "db" / "{XMAGE_CARD_REPOSITORY_FILE}"
         db.parent.mkdir(parents=True, exist_ok=True)
-        db.write_bytes(b"h2-from-slot")
+        db.write_bytes({H2_HEADER + b"from-slot"!r})
         if {crash_on_import!r}:
             os._exit(2)
         payload = {{"deck_handle": "d1"}}
@@ -316,7 +313,7 @@ def test_ensure_shared_card_repository_promotes_only_on_graceful_shutdown(tmp_pa
         timeout_seconds=15.0,
     )
     assert built is True
-    assert (good_dir / "db" / XMAGE_CARD_REPOSITORY_FILE).read_bytes() == b"h2-from-slot"
+    assert (good_dir / "db" / XMAGE_CARD_REPOSITORY_FILE).read_bytes() == H2_HEADER + b"from-slot"
 
     # Negative control: a warm-up bridge that writes a partial DB and dies mid-import
     # must NEVER publish shared/db/cards.h2.mv.db and must clean up its private slot DB.
@@ -364,9 +361,7 @@ def test_ensure_shared_card_repository_lock_contention_waits_for_promotion(
         time.sleep(0.35)
         assert thread.is_alive(), "waiter must stay blocked while warm-up lock is held"
         assert _FakeClient.instances == []
-        db_file = tmp_path / "db" / XMAGE_CARD_REPOSITORY_FILE
-        db_file.parent.mkdir(parents=True, exist_ok=True)
-        db_file.write_bytes(b"h2-promoted")
+        write_card_repository(tmp_path / "db")
     finally:
         _unlock_slot(fd)
         os.close(fd)

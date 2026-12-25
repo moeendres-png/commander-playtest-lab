@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from commander_lab.engine.rules.full_game import (  # noqa: E402
-    XMAGE_CARD_REPOSITORY_FILE,
+    card_repository_ready,
     ensure_shared_card_repository,
 )
 from commander_lab.engine.rules.project import load_rules_deck_snapshot  # noqa: E402
@@ -50,8 +50,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         command = ("java", "-Xmx3g", "-jar", str(args.jar.resolve(strict=True)), "full-game")
         deck = load_rules_deck_snapshot(ROOT / "data/decks/deckbau/chulane_current.json")
         created = ensure_shared_card_repository(command, deck=_with_hash(deck), cwd=runtime)
-        database = runtime / "db" / XMAGE_CARD_REPOSITORY_FILE
-        if not created or not database.is_file() or not database.stat().st_size:
+        if not created or not card_repository_ready(runtime / "db"):
             print("No new card database. Stop before comparison.", file=sys.stderr)
             return 1
     except FileExistsError:
