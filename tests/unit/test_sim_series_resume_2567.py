@@ -7,6 +7,8 @@ import os
 import sqlite3
 import subprocess
 import sys
+import threading
+import time
 from collections.abc import Iterator, Sequence
 from pathlib import Path
 
@@ -423,5 +425,98 @@ def test_a_series_whose_store_save_failed_is_saved_by_a_resume(
         assert (again.status, again.run_id) == ("completed", resumed.run_id)
         assert _record(tmp_path, first.batch_id) == before
         assert len(_rows(store)) == 1
+    finally:
+        store.close()
+
+
+@pytest.mark.parametrize("restart", [False, True])
+def test_two_quick_resumes_start_the_series_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, restart: bool
+) -> None:
+    """R2-07: the second resume is refused while the first is still preparing."""
+    played: list[int] = []
+    store, batch_id = _killed_series(tmp_path, played)
+    manager = SimulationBatchManager()
+    if not restart:  # the series is still in memory, as after a stop
+        stopped = BatchSimulation.from_saved_series(tmp_path, batch_id)
+        stopped.status = "cancelled"
+        stopped.game_executor = _logging_executor(played)
+        manager._batches[batch_id] = stopped
+
+    entered, release = threading.Event(), threading.Event()
+    real = simulations.bridge_qualification
+
+    def slow() -> dict[str, object]:
+        entered.set()
+        release.wait(5)
+        return real()
+
+    monkeypatch.setattr(simulations, "bridge_qualification", slow)
+    first: list[BatchSimulation] = []
+
+    def resume() -> BatchSimulation:
+        own = StudioStore.open(tmp_path)
+        try:
+            return manager.resume_batch(
+                own, tmp_path, batch_id, game_executor=_logging_executor(played)
+            )
+        finally:
+            own.close()
+
+    thread = threading.Thread(target=lambda: first.append(resume()))
+    try:
+        thread.start()
+        assert entered.wait(5)
+        with pytest.raises(RuntimeError, match="already active"):
+            release_later = threading.Timer(1.0, release.set)
+            release_later.start()
+            resume()
+        release.set()
+        thread.join(10)
+        _settled(first[0])
+        assert sorted(played) == [11, 12, 13]
+        assert not list(games_folder(tmp_path).glob("*.reserve"))
+    finally:
+        release.set()
+        store.close()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="uses the parent pid as a live process")
+def test_a_resume_respects_the_claim_of_a_live_process_and_takes_over_a_dead_one(
+    tmp_path: Path,
+) -> None:
+    played: list[int] = []
+    store, batch_id = _killed_series(tmp_path, played)
+    claim = games_folder(tmp_path) / f"{batch_id}.reserve"
+    try:
+        claim.write_text(json.dumps({"pid": os.getppid(), "created_epoch": time.time()}))
+        with pytest.raises(RuntimeError, match="already active"):
+            SimulationBatchManager().resume_batch(
+                store, tmp_path, batch_id, game_executor=_logging_executor(played)
+            )
+        assert played == [] and claim.is_file()
+
+        dead = subprocess.Popen([sys.executable, "-c", "pass"])
+        dead.wait()
+        claim.write_text(json.dumps({"pid": dead.pid, "created_epoch": time.time()}))
+        _settled(
+            SimulationBatchManager().resume_batch(
+                store, tmp_path, batch_id, game_executor=_logging_executor(played)
+            )
+        )
+        assert sorted(played) == [11, 12, 13]
+        assert not claim.exists()
+    finally:
+        store.close()
+
+
+def test_a_resume_that_is_refused_gives_its_claim_back(tmp_path: Path) -> None:
+    store = StudioStore.open(tmp_path)
+    try:
+        with pytest.raises(KeyError):
+            SimulationBatchManager().resume_batch(store, tmp_path, "batch-1-none")
+        with pytest.raises(KeyError):
+            SimulationBatchManager().resume_batch(store, tmp_path, "../escape")
+        assert not list(games_folder(tmp_path).glob("*.reserve"))
     finally:
         store.close()
