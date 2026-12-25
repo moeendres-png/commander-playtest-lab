@@ -1,12 +1,14 @@
 "use strict";
 
 // Mana payment V1 (Refs #2278): one explicit hypothetical scenario, three
-// outcomes, witness allocation. Build analysis only -- not a rules engine,
-// no probability, no simulation, no freely entered costs. Mirrors
-// tam_payability.py; additive unknown modes never disprove an independent
-// witness, but a not-proven-additive (replacing) type change such as
-// Blood Moon's single-colour one downgrades positives to unknown too,
-// and casting Tam while she is on the board is invalid_input.
+// outcomes, witness allocation. Build analysis only -- not a rules engine
+// (XMage stays the sole rules authority), no probability, no simulation, no
+// freely entered costs. payable needs a witness; not_payable only when every
+// selected resource is fully modelled; otherwise unknown. Additive unknown
+// modes never disprove an independent witness, but a not-proven-additive
+// (replacing) type change such as Blood Moon's single-colour one downgrades
+// positives to unknown too, and casting Tam while she is on the board is
+// invalid_input.
 const StudioTamPayability = (() => {
   const COLORS = "WUBRG";
   const TAM_COST = "{1}{G}{U}";
@@ -151,7 +153,7 @@ const StudioTamPayability = (() => {
     for (const mode of resource.modes || []) {
       // A colour list must be a list of colours and the restriction
       // a known target: invalid input is unknown, never widened or
-      // narrowed into a proven mode (Python mirror parity).
+      // narrowed into a proven mode.
       const stated = statedColors(mode.colors);
       const colors = stated ? [...COLORS].filter(c => stated.has(c)) : [];
       const restriction = mode.restriction ?? null;
@@ -287,8 +289,7 @@ const StudioTamPayability = (() => {
   }
 
   function scenarioPayments({goal, walkerCost, walkerLegendary, commanderTax, tamState}) {
-    // Goal/tax/Tam-state validation mirrors the Python solver: an
-    // unknown goal or Tam state, or a non-integer tax, is unmodelled.
+    // An unknown goal or Tam state, or a non-integer tax, is unmodelled.
     if (!["command_zone", "on_board", "on_board_unable"].includes(tamState)) return null;
     if (goal === "cast_tam" && tamState !== "command_zone") return null;
     if (!Number.isSafeInteger(commanderTax) || commanderTax < 0

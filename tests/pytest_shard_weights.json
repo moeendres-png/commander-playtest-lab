@@ -551,7 +551,6 @@
   "tests/unit/test_tam_evidence_order_2254.py": 0.1,
   "tests/unit/test_tam_finder_guide_2241.py": 10.6,
   "tests/unit/test_tam_land_calibration_2413.py": 0.2,
-  "tests/unit/test_tam_payability_2278.py": 0.2,
   "tests/unit/test_tam_reference_admission.py": 1.4,
   "tests/unit/test_tam_ruling_source_2186.py": 0.2,
   "tests/unit/test_tam_shortlist_2240.py": 0.1,
