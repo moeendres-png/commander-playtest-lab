@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import contextlib
+import errno
 import hashlib
 import io
 import json
@@ -568,8 +569,9 @@ def kill_live_bridge_processes() -> int:
 
 
 # A worker slot is held with an exclusive, non-blocking lock on its lock file,
-# so other threads, batches and processes skip it. Both raise OSError when the
-# slot is taken.
+# so other threads, batches and processes skip it. Both raise OSError, with one
+# of these error numbers when the slot is taken.
+_LOCK_TAKEN_ERRNOS = frozenset({errno.EACCES, errno.EAGAIN, errno.EWOULDBLOCK})
 if sys.platform == "win32":
     import msvcrt
 
@@ -781,49 +783,72 @@ class _RawFullGameClient:
             )
         self._deck_imported = False
         try:
-            process_cwd = self._prepare_private_directory() or self.cwd
-            self._process = subprocess.Popen(
-                self.command,
-                cwd=process_cwd,
-                stdin=subprocess.PIPE,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                text=True,
-                # The bridge reads stdin and writes stdout as UTF-8 (Main.java),
-                # whatever the platform charset; the protocol stays strict.
-                encoding="utf-8",
-                errors="strict",
-                bufsize=1,
+            try:
+                process_cwd = self._prepare_private_directory() or self.cwd
+                self._process = subprocess.Popen(
+                    self.command,
+                    cwd=process_cwd,
+                    stdin=subprocess.PIPE,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    text=True,
+                    # The bridge reads stdin and writes stdout as UTF-8 (Main.java),
+                    # whatever the platform charset; the protocol stays strict.
+                    encoding="utf-8",
+                    errors="strict",
+                    bufsize=1,
+                )
+                # The JVM writes stderr in its platform charset (windows-1252 on a
+                # German Windows, #1815). stderr is diagnostics only: undecodable
+                # bytes are kept visibly escaped instead of killing the pump.
+                if isinstance(self._process.stderr, io.TextIOWrapper):
+                    self._process.stderr.reconfigure(errors="backslashreplace")
+            except OSError as exc:
+                raise FullGameProtocolError(
+                    redacted_summary("BRIDGE_START_FAILED", (str(exc),)),
+                    code="BRIDGE_START_FAILED",
+                    diagnostics=(str(exc),),
+                ) from None
+            if self._process.stdout is None or self._process.stderr is None:
+                raise FullGameProtocolError(
+                    "full-game bridge pipes unavailable", code="BRIDGE_START_FAILED"
+                )
+            self._stdout_thread = threading.Thread(
+                target=self._pump_stdout,
+                args=(self._process.stdout,),
+                daemon=True,
             )
-            # The JVM writes stderr in its platform charset (windows-1252 on a
-            # German Windows, #1815). stderr is diagnostics only: undecodable
-            # bytes are kept visibly escaped instead of killing the pump.
-            if isinstance(self._process.stderr, io.TextIOWrapper):
-                self._process.stderr.reconfigure(errors="backslashreplace")
-        except OSError as exc:
-            raise FullGameProtocolError(
-                redacted_summary("BRIDGE_START_FAILED", (str(exc),)),
-                code="BRIDGE_START_FAILED",
-                diagnostics=(str(exc),),
-            ) from None
-        if self._process.stdout is None or self._process.stderr is None:
-            raise FullGameProtocolError(
-                "full-game bridge pipes unavailable", code="BRIDGE_START_FAILED"
+            self._stderr_thread = threading.Thread(
+                target=self._pump_stderr,
+                args=(self._process.stderr,),
+                daemon=True,
             )
-        self._stdout_thread = threading.Thread(
-            target=self._pump_stdout,
-            args=(self._process.stdout,),
-            daemon=True,
-        )
-        self._stderr_thread = threading.Thread(
-            target=self._pump_stderr,
-            args=(self._process.stderr,),
-            daemon=True,
-        )
-        self._stdout_thread.start()
-        self._stderr_thread.start()
-        with _LIVE_CLIENTS_LOCK:
-            _LIVE_CLIENTS.add(self)
+            self._stdout_thread.start()
+            self._stderr_thread.start()
+            with _LIVE_CLIENTS_LOCK:
+                _LIVE_CLIENTS.add(self)
+        except BaseException:
+            self._abandon_start()
+            raise
+
+    def _abandon_start(self) -> None:
+        """A start that failed: nothing else closes this client, so free the worker slot."""
+        process = self._process
+        if process is None:
+            # no JVM ran, so the slot's repository is as copied and stays
+            self._private_directory = None
+            self._release_slot_lock()
+            return
+        self._process = None
+        with contextlib.suppress(OSError):
+            process.kill()
+        with contextlib.suppress(OSError, subprocess.TimeoutExpired):
+            process.wait(timeout=5)
+        for stream in (process.stdin, process.stdout, process.stderr):
+            if stream is not None:
+                with contextlib.suppress(OSError):
+                    stream.close()
+        self._release_private_directory(FULL_GAME_SHUTDOWN_FORCED_KILL)
 
     @public_full_game_errors
     def request(self, message_type: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -935,8 +960,10 @@ class _RawFullGameClient:
             descriptor = os.open(root / f"slot-{slot}.lock", os.O_RDWR | os.O_CREAT, 0o600)
             try:
                 _lock_slot(descriptor)
-            except OSError:
+            except OSError as exc:
                 os.close(descriptor)
+                if exc.errno not in _LOCK_TAKEN_ERRNOS:
+                    raise  # no locks on this file system: no other slot would do better
                 slot += 1
                 continue
             break
@@ -1235,7 +1262,9 @@ def ensure_shared_card_repository(
                 _lock_slot(descriptor)
                 locked = True
                 break
-            except OSError:
+            except OSError as exc:
+                if exc.errno not in _LOCK_TAKEN_ERRNOS:
+                    raise
                 if card_repository_ready(repository):
                     return False
                 if time.monotonic() >= deadline:
