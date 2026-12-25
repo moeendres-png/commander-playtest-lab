@@ -1,0 +1,8 @@
+"""Candidate preferences from the fit: shrink each effect by its noise, then take a step of fixed size."""
+import json, sys, numpy as np, importlib.util, os
+S="SCRATCH"
+sp=importlib.util.spec_from_file_location("rl_log",S+"/rl/src/commander_lab/agents/rl_log.py"); rl=importlib.util.module_from_spec(sp); sp.loader.exec_module(rl)
+f=json.load(open(S+"/rldata/c-fit.json")); c,se=np.array(f["coef"]),np.array(f["se"])
+tau2=max(0.0,float(np.mean(c**2-se**2))); b=c*tau2/(tau2+se**2); k=float(sys.argv[1])
+u=b/np.linalg.norm(b)*k; th={n:round(float(x*rl.SIGMA[n]),3) for n,x in zip(f["names"],u)}
+print("expected gain per round %.4f"%float(b@u)); print(json.dumps(th))

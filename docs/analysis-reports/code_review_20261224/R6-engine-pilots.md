@@ -13,16 +13,16 @@ Fix: compute `attacker_first = {first,double strike} & attacker_keywords`, `bloc
 `_decide_mulligan` passes `free_first=True` for every table, but the engine gives a free mulligan only above two seats (`XmageFullGameSession.java:232-234`: `sessionsPlayers > 2 ? 1 : 0`). In a two-seat game (PLAY 2 seats, SIMULATE 2) the pilot sends back hands it should keep, because it believes the first mulligan costs nothing. Constructed hand Forest, Forest, Craterhoof Behemoth, Avenger of Zendikar, Hornet Queen, Woodfall Primus, Llanowar Elves: score -1.58; free_first=True -> mulligan, free_first=False -> keep. VERIFIED (v2.py) + Java read.
 Fix: `free_first=self._player_count > 2` (the `free_mulligans` override needs the same value handed to the policy). MATERIAL yes.
 
-### R6-engine-pilots-04 P2 BUG src/commander_lab/engine/rules/full_game_pilot/state.py:630
+### R6-engine-pilots-04 P2 BUG src/commander_lab/engine/rules/full_game_pilot_views.py:1681 (`target_object_bonus`; caller full_game_pilot/state.py:630)
 A counterspell with several opposing spells to choose from picks at random. `_target_action` finds no owner for a stack object, so `target_threat`, `threat_score` are 0 for all of them, `target_object_bonus` returns 0.0 for every opposing stack item, and `_equal_scores_by_rng` draws. Constructed: opponent's Damnation and Ponder both on the stack, 200 decision offsets: Damnation 107, Ponder 93. `counter_target_worth` (views:1490) already prices the spell, but only for the decision to cast. VERIFIED (v2.py).
 Fix: in `target_object_bonus` give an opposing stack item its mana value/role worth (shared helper with `counter_target_worth`). ~5 lines. MATERIAL yes.
 
-### R6-engine-pilots-05 P2 BUG src/commander_lab/engine/rules/full_game_pilot/payment.py (`_decide_numeric`)
-Every plain number question ("amount") is answered with the MAXIMUM, because a missing outcome defaults to "benefit" and the bridge never sends an outcome for it (`XmageFullGamePlayer.chooseNumber` line 3875-3900 adds only numeric_min/max). For "How much life do you pay?" with bounds 0..20 at 20 life the pilot answers 20 and loses the game. XMage asks exactly this with `getAmount(0, controller.getLife(), ...)` (e.g. PhyrexianProcessor.java). VERIFIED (v2.py: `numeric_choice` 20 at life 20) + Java read.
+### R6-engine-pilots-05 P2 BUG src/commander_lab/engine/rules/full_game_pilot/payment.py:1535 (`_decide_numeric`)
+Every plain number question ("amount") is answered with the MAXIMUM, because a missing outcome defaults to "benefit" and the bridge never sends an outcome for it (`XmageFullGamePlayer.chooseNumber` line 3875-3900 adds only numeric_min/max). For "How much life do you pay?" with bounds 0..20 at 20 life the pilot answers 20 and loses the game. XMage asks exactly this with `getAmount(0, controller.getLife(), ...)` (e.g. PhyrexianProcessor.java). VERIFIED (v2.py, v6.py with the real source names and prompts: Necrodominance "Pay any amount of life" at 38 life -> 38; Phyrexian Processor at 20 -> 20; Vizkopa Confessor at 30 -> 30) + Java read. Five XMage cards pass `getLife()` as the upper bound: Necrodominance, PhyrexianProcessor, VizkopaConfessor, MinionOfTheWastes, PlagueOfVermin. The engine's reaction was not run.
 Fix: when no outcome is given and the prompt names life (or source text "pay any amount of life"), cap at life minus a reserve; send the outcome where XMage knows it. MATERIAL yes.
 
-### R6-engine-pilots-06 P2 BUG src/commander_lab/engine/rules/full_game_pilot/choices.py (`_decide_boolean`)
-Default Yes: any outcome that is neither in the benefit nor in the harm set gives both answers the same score, and the tie is broken by the action id, where "boolean:True" sorts above "boolean:False". Asked with outcome neutral, losslife, loselife, sacrifice, discard, damage, destroypermanent or aidontuseit the pilot answers Yes in every case. `AIDontUseIt` is XMage's own marker for "an automatic player must not take this". AGENTS.md section 2 forbids default yes/no answers in production-reachable paths. VERIFIED (v2.py).
+### R6-engine-pilots-06 P2 BUG src/commander_lab/engine/rules/full_game_pilot/choices.py:925 (`_decide_boolean`)
+Default Yes: any outcome that is neither in the benefit nor in the harm set gives both answers the same score, and the tie is broken by the action id, where "boolean:True" sorts above "boolean:False". Asked with outcome neutral, losslife, loselife, sacrifice, discard, damage, destroypermanent or aidontuseit the pilot answers Yes in every case. `_judged_boolean` (line 840) covers only the commander-to-hand and shuffle questions before that. Verified also with source names: Desecration Demon, Clackbridge Troll and Hakbal (aidontuseit), "Pay 5 life?" (loselife), "Sacrifice a creature?" (sacrifice). In the pinned source, literal `chooseUse(Outcome.X` calls: Neutral 72, Damage 19, AIDontUseIt 17, Sacrifice 14, LoseLife 8, Discard 4. `AIDontUseIt` is XMage's own marker for "an automatic player must not take this". AGENTS.md section 2 forbids default yes/no answers in production-reachable paths. VERIFIED (v2.py, v6.py). For some of these cards Yes can be the right answer; the defect is that nothing is weighed.
 Fix: map cost outcomes to the harm side for the own seat, `aidontuseit` to No, and let a real tie go through the seeded rng with an `UNDECIDED_OUTCOME` reason, not through the id. MATERIAL yes.
 
 ### R6-engine-pilots-07 P2 BUG src/commander_lab/engine/rules/full_game.py:849,857,902,1120,1134,1142,1156
@@ -67,14 +67,17 @@ The structural simulator is gone (simulator.py is one constant), its helpers sta
 (a) `_STARTUP_RETRY_CODES/_ATTEMPTS/_BACKOFF_SECONDS` and `_is_startup_collision` repeat `full_game.is_startup_collision` and `FULL_GAME_STARTUP_*`; scripts/qualify_game_batching.py imports the private copy. (b) `_games_per_jvm_permitted` alias and static `_failed` (no caller). (c) `_run_parallel` and `_run_parallel_chunks` are the same executor code; a single case is a chunk of one apart from the submitted function. TRACED. Removable about 55. MATERIAL yes (sealed-lane runner).
 
 ### R6-engine-pilots-19 P3 DEAD small
-`full_game.py:122 ClaimEvidenceStatus` (6), public wrapper `full_game.py:1716 validate_handshake` (8), aliases `_public_error`, `_is_startup_collision`, `_STARTUP_ATTEMPTS`; `process_manager.py:318 stop_process_from_state` (27); `frame_digest.py:190 normalize_frame` (test only, 3); `style.style_weights(base_strength)` is accepted and ignored (style.py:89). VERIFIED (dead.py + git grep). Removable about 48.
+`full_game.py:122 ClaimEvidenceStatus` (6), public wrapper `full_game.py:1716 validate_handshake` (8), aliases `_public_error`, `_is_startup_collision`, `_STARTUP_ATTEMPTS`; `process_manager.py:318 stop_process_from_state` (27); `style.style_weights(base_strength)` is accepted and ignored (style.py:89). VERIFIED (dead.py + git grep). Removable about 46. (`frame_digest.normalize_frame` has test callers only but is the direct test entry of a live normaliser: keep.)
 
 ## Checked and refuted
 - Pilot takes only one of "up to three" targets: XMage's `TargetImpl.chooseTarget` loop asks again until the pilot declines.
 - Held-back joint lethal attack: holding was right in the constructed case (counter-attack lethal).
-- Per-decision cost: 0.1 ms priority (7 hand cards, 37 own / 30 opposing permanents, no castable card found), 0.7 ms attack. No finding.
+- Per-decision cost: 0.7 ms attack with 37 own / 30 opposing permanents. The priority sample (0.1 ms) passed early without scoring every card, so the priority cost with many castable cards is UNKNOWN; no finding claimed.
 - Shared runner audit state across batch threads: `_parallel_runner` copies the runner per case.
-- `BLOCKED`: reaction of the real engine to 05 and 06 was not run (no engine allowed); NOT_RUN.
+- NOT_RUN: no real engine game; 01-06 and 09 are verified on constructed observations through the production policy class. Effect on win rates UNKNOWN.
 
 ## NOT_READ
 None. Comments and docstrings of the later files (from full_game_pilot_lands.py on) were stripped before reading; code was read in full.
+
+## Totals
+19 findings: P1 0, P2 10, P3 9; BUG 12, DEAD 6, DUP 1. Removable source lines about 3280 (13: 1786, 14: 524, 15: 24, 16: 700, 17: 144, 18: 55, 19: 46), plus about 750 test lines with 13.

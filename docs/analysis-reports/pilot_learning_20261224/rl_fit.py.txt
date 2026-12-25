@@ -1,0 +1,97 @@
+"""Critic (who wins from this board) and actor (which kind of choice improves it). Local experiment."""
+import warnings; warnings.filterwarnings("ignore")
+import collections, glob, gzip, json, os, re, sys
+import numpy as np
+D = sys.argv[1]
+win = {}
+for f in glob.glob(D + "*.json"):
+    for g in json.load(open(f)).get("games", []):
+        if g["status"] != "failed" and g.get("winners"):
+            win[(g["seed"], g["leg"])] = g["winners"]
+def lines(path):
+    with gzip.open(path, "rt") as fh:
+        try:
+            for l in fh:
+                yield json.loads(l)
+        except (EOFError, json.JSONDecodeError):
+            return
+games = collections.defaultdict(list)
+for f in glob.glob(D + "*/*.gz"):
+    a = os.path.basename(f)[:-3].split("-")
+    games[(int(a[0]), int(a[1]))].append(f)
+def feats(p, seat):
+    alive = [q for q in p if not q[5]]
+    me = next((q for q in p if q[0] == seat), None)
+    if me is None: return None
+    opp = [q for q in alive if q[0] != seat]
+    def v(q): return np.array([min(q[1], 80) / 10, min(q[2], 10), min(q[6], 12), q[7], q[8], q[10], q[11], q[12], np.log1p(q[8]), (q[1] <= 10) * 1.0, (q[4]) / 10], float)
+    m = v(me); o = [v(q) for q in opp] or [m * 0]
+    return np.concatenate([m, np.mean(o, 0), np.max(o, 0), [len(opp) == 1, len(opp) == 2, len(opp) == 3]])
+if __name__ == "__main__":
+    print(len(win), "games with result", len(games), "logged")
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.preprocessing import StandardScaler
+    from sklearn.pipeline import make_pipeline
+    from sklearn.metrics import log_loss, roc_auc_score
+    from sklearn.model_selection import GroupKFold
+    # one position per seat and turn: the seat's first own-visible snapshot of that turn
+    snaps, dec = {}, []
+    for key, files in games.items():
+        if key not in win: continue
+        for f in files:
+            cur = None
+            for r in lines(f):
+                if r["k"] == "s":
+                    k = (key, r["seat"], r["t"])
+                    if k not in snaps:
+                        snaps[k] = r["p"]
+                else:
+                    dec.append((key, r))
+    X, y, g, ks = [], [], [], []
+    for (key, seat, t), p in snaps.items():
+        f = feats(p, seat)
+        if f is None: continue
+        w = win[key]
+        X.append(np.concatenate([f, [min(t, 60) / 20], f * min(t, 60) / 20])); y.append(int(seat + 1 in w)); g.append(key[0]); ks.append((key, seat, t))
+    X, y, g = np.array(X), np.array(y), np.array(g)
+    print("positions", X.shape, "win rate", y.mean())
+    P = np.zeros(len(y))
+    for tr, te in GroupKFold(5).split(X, y, g):
+        m = make_pipeline(StandardScaler(), LogisticRegression(C=0.01, max_iter=2000)).fit(X[tr], y[tr])
+        P[te] = m.predict_proba(X[te])[:, 1]
+    T = np.array([k[2] for k in ks])
+    for lo, hi in ((1, 8), (9, 16), (17, 24), (25, 40), (41, 999)):
+        s = (T >= lo) & (T <= hi)
+        if s.sum() > 50 and 0 < y[s].mean() < 1: print("turn", lo, hi, s.sum(), "AUC %.3f" % roc_auc_score(y[s], P[s]), "logloss %.3f vs base %.3f" % (log_loss(y[s], P[s]), log_loss(y[s], np.full(s.sum(), y[s].mean()))))
+    V = {k: p for k, p in zip(ks, P)}
+    turns = collections.defaultdict(list)
+    for k, s, t in V: turns[(k, s)].append(t)
+    for v in turns.values(): v.sort()
+    import bisect
+    sys.path.insert(0, os.environ["RLSRC"])
+    import importlib.util
+    sp = importlib.util.spec_from_file_location("rl_log", os.environ["RLSRC"] + "/commander_lab/agents/rl_log.py"); rl = importlib.util.module_from_spec(sp); sp.loader.exec_module(rl)
+    eps = collections.defaultdict(list)
+    for key, r in dec: eps[(key, r["seat"])].append((r["t"], r["v"]))
+    A, B, G, Tt, Wn = [], [], [], [], []
+    for (key, seat), v in eps.items():
+        v.sort(key=lambda q: q[0])
+        final = float(seat + 1 in win[key])
+        for j, (t, vec) in enumerate(v):
+            now = V.get((key, seat, t))
+            if now is None: continue
+            nxt = V.get((key, seat, v[j + 1][0])) if j + 1 < len(v) else final
+            if nxt is None: continue
+            A.append(vec); B.append(nxt - now); G.append(key[0]); Tt.append(t); Wn.append(final)
+    A, B, G, Tt = np.array(A), np.array(B), np.array(G), np.array(Tt)
+    # the position itself explains part of the gain: take it out (it is independent of the draw)
+    print("rounds", len(B), "sd of gain %.3f" % B.std())
+    B = B - B.mean()
+    c = np.linalg.lstsq(A, B, rcond=None)[0]
+    ug = np.unique(G); rng = np.random.default_rng(0); byg = {u: np.where(G == u)[0] for u in ug}; bs = []
+    for _ in range(200):
+        idx = np.concatenate([byg[u] for u in rng.choice(ug, len(ug))]); bs.append(np.linalg.lstsq(A[idx], B[idx], rcond=None)[0])
+    se = np.std(bs, 0); chi = float(((c / se) ** 2).sum())
+    for n, x, e in sorted(zip(rl.NAMES, c, se), key=lambda q: -abs(q[1] / q[2])): print("%-20s gain per sigma %+.4f  se %.4f  t %+.1f" % (n, x, e, x / e))
+    print("chi2 %.1f for %d preferences (pure chance: about %d)" % (chi, len(c), len(c)))
+    json.dump({"names": rl.NAMES, "coef": c.tolist(), "se": se.tolist()}, open(D + "-fit.json", "w"))

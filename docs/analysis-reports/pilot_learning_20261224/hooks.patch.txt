@@ -1,0 +1,46 @@
+diff --git a/scripts/pilot_duel.py b/scripts/pilot_duel.py
+index 88c9fac48..b9cdcc925 100644
+--- a/scripts/pilot_duel.py
++++ b/scripts/pilot_duel.py
+@@ -136,7 +136,10 @@ def serve() -> int:
+                 scenario, decks, pilots = setups[table]
+                 scenario = scenario.model_copy(update={"seed": message["seed"]})
+                 policy = runner.decision_policy(scenario, decks, pilots)
++                from commander_lab.agents import rl_log
++                rl_log.open_game(message["seed"], message["decks"])
+             elif kind == "decide":
++                rl_log.note(message["request"])
+                 reply["answer"] = policy.decide(message["request"])
+             elif kind == "attack_elsewhere":
+                 # The policy forgets old block rounds whenever any seat declares an attacker;
+@@ -151,6 +154,8 @@ def serve() -> int:
+             reply["error"] = f"{type(exc).__name__}: {exc}"[:400]
+         out.write(json.dumps(reply) + "\n")
+         out.flush()
++    from commander_lab.agents import rl_log
++    rl_log.close()
+     return 0
+ 
+ 
+@@ -158,7 +163,7 @@ class PilotProcess:
+     """The policy of one source tree, reached over pipes."""
+ 
+     def __init__(self, tree: Path) -> None:
+-        env = dict(os.environ, PYTHONPATH=str(tree / "src"))
++        env = dict(os.environ, PYTHONPATH=str(tree / "src"), RL_ARM=str(len(_PROCESSES)))
+         self._process = subprocess.Popen(
+             [sys.executable, str(Path(__file__).resolve()), "serve"],
+             stdin=subprocess.PIPE,
+diff --git a/src/commander_lab/agents/pilots.py b/src/commander_lab/agents/pilots.py
+index 160da70ef..a181a2a20 100644
+--- a/src/commander_lab/agents/pilots.py
++++ b/src/commander_lab/agents/pilots.py
+@@ -728,6 +728,8 @@ class BasePilot:
+         specialist_bonus = self.specialist_bonus(state, action, components)
+         weighted = sum(components[name] * weight for name, weight in self.weights.as_dict().items())
+         total = weighted + specialist_bonus
++        from commander_lab.agents import rl_log
++        total += rl_log.nudge(state, action, components)
+         return PilotUtilityBreakdown(
+             **components,
+             specialist_bonus=specialist_bonus,

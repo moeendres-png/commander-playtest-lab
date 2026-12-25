@@ -1,0 +1,104 @@
+"""Local experiment only: exploration and logging."""
+import gzip, json, os, random
+ACTIVE = None
+OUT = os.environ.get("RL_OUT")
+P = float(os.environ.get("RL_P", "0.2"))
+RNG = random.Random(0)
+COUNT = {}
+CTX = {}
+
+def open_game(seed, decks):
+    global ACTIVE
+    close()
+    EPS.clear(); COUNT.pop("last", None); COUNT.pop("lt", None)
+    if not OUT:
+        return
+    n = COUNT[seed] = COUNT.get(seed, 0) + 1
+    arm = os.environ.get("RL_ARM", "x")
+    RNG.seed(f"{seed}:{n}:{arm}")
+    ACTIVE = gzip.open(f"{OUT}/{seed}-{n - 1}-{arm}-{os.getpid()}.gz", "wt", compresslevel=3)
+
+def close():
+    global ACTIVE
+    if ACTIVE is not None:
+        ACTIVE.close()
+        ACTIVE = None
+
+def summary(state):
+    out = []
+    for p in state.get("players") or []:
+        b = [x for x in (p.get("battlefield") or []) if isinstance(x, dict)]
+        def t(x):
+            from commander_lab.agents.card_knowledge import card_facts
+            f = card_facts(str(x.get("name") or ""))
+            base = str(getattr(f, "type_line", "") if f else "").casefold()
+            tough = x.get("toughness")
+            return base.replace("creature", "") + (" creature" if tough not in (None, 0, "0", "") else "")
+        cr = [x for x in b if "creature" in t(x)]
+        num = lambda v: float(v) if str(v).lstrip("-").isdigit() else 0.0
+        out.append([p.get("seat"), p.get("life"), p.get("hand_count"), p.get("library_count"), p.get("graveyard_count"),
+            int(bool(p.get("has_lost"))), sum("land" in t(x) for x in b), len(cr), sum(max(0.0, num(x.get("power"))) for x in cr),
+            sum(max(0.0, num(x.get("toughness"))) for x in cr),
+            sum("artifact" in t(x) and "creature" not in t(x) for x in b), sum("enchantment" in t(x) and "creature" not in t(x) for x in b),
+            sum("planeswalker" in t(x) for x in b), len(b), len(p.get("command") or [])])
+    return out
+
+def note(request):
+    global CTX
+    if ACTIVE is None:
+        return
+    s = request["pilot_state"]
+    key = (s.get("turn_number"), s.get("step"), request.get("seat"))
+    CTX = {"t": s.get("turn_number"), "st": s.get("step"), "seat": s.get("seat"), "c": request.get("decision_class")}
+    if CTX["c"] in ("priority", "declare_attacker") and key != COUNT.get("last"):
+        COUNT["last"] = key
+        active = next((p.get("seat") for p in s["players"] if p.get("player_id") == s.get("active_player_id") or (p.get("is_actor") and s.get("active_player_id") == s.get("actor_id"))), None)
+        resample(s, s.get("seat"), active)
+        if COUNT.get("lt") == (s.get("turn_number"), s.get("seat")):
+            return
+        COUNT["lt"] = (s.get("turn_number"), s.get("seat"))
+        ACTIVE.write(json.dumps({"k": "s", **CTX, "a": active, "p": summary(s)}) + "\n")
+
+WEIGHTS = ["survival","mana_efficiency","card_advantage","tempo","engine_development","interaction_reserve","commander_value","threat_reduction","win_progress","political_visibility","rebuild_capacity"]
+ROLES = ["ramp","draw","removal","wipe","engine","recursion","finisher","token_source","combat_payoff","selection"]
+EXTRA = ["pass", "commander", "ability", "land", "cost", "power", "creature_like", "atk_hold", "atk_life", "atk_leader"]
+NAMES = WEIGHTS + ["r_" + r for r in ROLES] + EXTRA
+SIGMA = {**{n: 0.5 for n in WEIGHTS}, **{"r_" + r: 0.8 for r in ROLES}, "pass": 0.8, "commander": 1.0, "ability": 0.8, "land": 0.8, "cost": 0.2, "power": 0.2, "creature_like": 0.8, "atk_hold": 1.5, "atk_life": 0.05, "atk_leader": 1.0}
+FIXED = json.loads(os.environ.get("RL_THETA", "{}"))
+EPS = {}      # seat -> (round key, vector)
+
+def features(state, action, c):
+    a = action
+    if a.action_kind == "combat_target" or CTX.get("c") == "declare_attacker":
+        hold = a.action_kind != "combat_target"
+        return {"atk_hold": 1.0 if hold else 0.0, "atk_life": 0.0 if hold else -float(a.metadata.get("target_life", 40.0)) + 40.0,
+                "atk_leader": float((not hold) and a.target_player_id is not None and a.target_player_id == state.archenemy_player_id)}
+    f = {n: c.get(n, 0.0) for n in WEIGHTS}
+    for r, v in a.role_strengths.items():
+        f["r_" + r.value] = v
+    ot = str(a.metadata.get("xmage_option_type"))
+    f["pass"] = float(a.action_kind == "pass"); f["commander"] = float(a.action_kind == "commander")
+    f["ability"] = float(ot == "activated_ability"); f["land"] = float("land" in ot)
+    f["cost"] = a.mana_cost; f["power"] = min(10.0, a.base_power); f["creature_like"] = float(a.base_power > 0)
+    return f
+
+def nudge(state, action, c):
+    if CTX.get("c") not in ("priority", "declare_attacker"):
+        return 0.0
+    seat = CTX.get("seat")
+    vec = EPS.get(seat, (None, None))[1] or {}
+    if not vec and not FIXED:
+        return 0.0
+    f = features(state, action, c)
+    return sum((SIGMA[n] * vec.get(n, 0.0) + FIXED.get(n, 0.0)) * v for n, v in f.items() if n in SIGMA)
+
+def resample(s, seat, active):
+    """New preferences at the start of the seat's own turn; they hold for one trip round the table."""
+    if P <= 0:
+        return
+    t = s.get("turn_number")
+    old = EPS.get(seat)
+    if active == seat and (old is None or old[0] != t):
+        vec = {n: round(RNG.gauss(0, 1), 3) for n in NAMES}
+        EPS[seat] = (t, vec)
+        ACTIVE.write(json.dumps({"k": "e", "t": t, "seat": seat, "v": [vec[n] for n in NAMES]}) + "\n")

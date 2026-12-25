@@ -88,3 +88,5 @@ Alle Zahlen sind `SIMULATED_RESULT`. Die Messregeln stehen in `AGENTS.md` §4.
   2026-12-24).
 - **Gefahreneinschätzung** (Paket T): Entwicklungslauf 30 Paare 60,0 % [48,3; 70,0], Bestätigung 199 Paare 49,1 % [45,5; 52,9],
   nicht übernommen (#2487, 2026-12-24). Wieder täuschte der kleine Vorlauf.
+- **Gelernte Vorlieben** (319 Lernpartien): Entwicklungslauf 117 von 120 Paaren, 51,7 % [46,6; 56,8], Hürde 52,5 %,
+  nicht übernommen (#2487, 2026-12-25). Verfahren, Lücke und Dateien: `docs/analysis-reports/pilot_learning_20261224/`.
