@@ -461,22 +461,33 @@ const StudioHandUX = (() => {
       if (engineEvaluatedHere) {
         const matched = matchOptionsForHandCard(name, objectId, effectiveOptions);
         if (matched.length > 0) {
+          const multiple = matched.length > 1;
           const primary = matched[0];
-          const isLandPlay = primary.kind === "play_land";
-          const isCast = primary.kind === "cast_spell";
+          const isLandPlay = !multiple && primary.kind === "play_land";
+          const isCast = !multiple && primary.kind === "cast_spell";
           const preview = buildManaPreview(name, fact, playerState, pending, facts);
           return {
             name,
             objectId,
             status: isStaged ? "staged" : "playable",
-            actionKind: primary.kind,
+            actionKind: multiple ? "multiple" : primary.kind,
             optionIds: matched.map((m) => String(m.opt.option_id)),
-            primaryOptionId: String(primary.opt.option_id),
+            primaryOptionId: multiple ? null : String(primary.opt.option_id),
             badgeIcon: isStaged ? "💠" : isLandPlay ? "⛰" : isCast ? "✦" : "⚡",
-            badgeLabel: isStaged ? "Staged" : isLandPlay ? "Play land" : isCast ? "Playable" : "Ability",
+            badgeLabel: isStaged
+              ? "Staged"
+              : multiple
+                ? `${matched.length} actions`
+                : isLandPlay
+                  ? "Play land"
+                  : isCast
+                    ? "Playable"
+                    : "Ability",
             reasonClass: null,
             reasonText: hasLiveOwnPriority
-              ? "Offered as legal by the rules engine right now."
+              ? (multiple
+                  ? `${matched.length} legal actions offered by the rules engine — click to choose.`
+                  : "Offered as legal by the rules engine right now.")
               : "Playable in the current main-phase window according to the last engine priority.",
             playableNow: hasLiveOwnPriority,
             manaPreview: preview
@@ -660,7 +671,10 @@ const StudioHandUX = (() => {
         const entry = commandById.get(sourceId);
         if (!entry) continue;
         entry.optionIds.push(String(opt.option_id));
-        if (!entry.primaryOptionId) {
+        if (entry.optionIds.length > 1) {
+          entry.primaryOptionId = null;
+          entry.actionKind = "multiple";
+        } else if (!entry.primaryOptionId) {
           entry.primaryOptionId = String(opt.option_id);
           entry.actionKind = resolveOptionKind(opt);
         }
@@ -682,7 +696,10 @@ const StudioHandUX = (() => {
         castables.push(entry);
       }
       entry.optionIds.push(String(opt.option_id));
-      if (!entry.primaryOptionId) {
+      if (entry.optionIds.length > 1) {
+        entry.primaryOptionId = null;
+        entry.actionKind = "multiple";
+      } else if (!entry.primaryOptionId) {
         entry.primaryOptionId = String(opt.option_id);
         entry.actionKind = resolveOptionKind(opt);
       }

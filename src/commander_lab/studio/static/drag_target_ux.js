@@ -10,8 +10,25 @@ const StudioDragTargetUX = (() => {
     if (!atLiveTail || submitting || ffOn || !pending || !info) {
       return { draggable: false };
     }
-    if (!info.playableNow || !info.primaryOptionId) {
+    const optionIds = Array.isArray(info.optionIds) && info.optionIds.length
+      ? info.optionIds.map(String)
+      : (info.primaryOptionId ? [String(info.primaryOptionId)] : []);
+    if (!info.playableNow || optionIds.length === 0) {
       return { draggable: false };
+    }
+    if (optionIds.length > 1) {
+      return {
+        draggable: true,
+        kind: "hand",
+        objectId: info.objectId || null,
+        name: info.name || "Card",
+        actionKind: "multiple",
+        primaryOptionId: null,
+        optionIds,
+        dropMode: "board",
+        arrowKind: "action",
+        dropHint: "⚡ Release: choose action",
+      };
     }
     let arrowKind = "action";
     let dropHint = "⚡ Release: run action";
@@ -30,7 +47,8 @@ const StudioDragTargetUX = (() => {
       objectId: info.objectId || null,
       name: info.name || "Card",
       actionKind: info.actionKind || "activated_ability",
-      primaryOptionId: String(info.primaryOptionId),
+      primaryOptionId: optionIds[0],
+      optionIds,
       dropMode: "board",
       arrowKind,
       dropHint,

@@ -472,7 +472,12 @@ def test_postgame_handles_running_and_draw_and_empty_note_error(tmp_path: Path) 
             gzipped=False,
         )
         with TestClient(create_app(studio_dir)) as client:
-            running = client.get("/api/games/running-1/postgame").json()
+            live_stub = type("_LiveStub", (), {"is_running": True})()
+            client.app.state.play_manager._sessions["running-1"] = live_stub  # type: ignore[attr-defined]
+            try:
+                running = client.get("/api/games/running-1/postgame").json()
+            finally:
+                client.app.state.play_manager._sessions.pop("running-1", None)  # type: ignore[attr-defined]
             assert running["finished"] is False
             assert running["status"] == "running"
             assert running["outcome"] == "incomplete"

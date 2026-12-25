@@ -210,7 +210,7 @@ const StudioTurnBar = (() => {
       };
     });
 
-    const activeStepLabel = STEP_LABELS[rawStep] || (activeIdx >= 0 ? PHASES[activeIdx].label : "Spielbeginn");
+    const activeStepLabel = STEP_LABELS[rawStep] || (activeIdx >= 0 ? PHASES[activeIdx].label : "Game start");
     return {
       turn: frame && Number.isInteger(frame.turn) ? frame.turn : null,
       phaseKey: activePhaseKey,

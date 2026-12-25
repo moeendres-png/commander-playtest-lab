@@ -347,6 +347,19 @@ function adoptPendingDecision(nextDecision) {
 function toggleBoardOption(optionId) {
   if (boardDecision()) toggleOption(optionId);
 }
+function menuOptionsForIds(optionIds) {
+  const seen = new Set();
+  const options = [];
+  for (const rawId of Array.isArray(optionIds) ? optionIds : []) {
+    const id = String(rawId);
+    if (seen.has(id)) continue;
+    const opt = offeredOption(id);
+    if (!opt) continue;
+    seen.add(id);
+    options.push({ optionId: String(opt.option_id), label: opt.label || String(opt.option_id) });
+  }
+  return options;
+}
 function sendBoardOption(optionId) {
   const pending = boardDecision();
   if (!pending || state.submitting) return;
@@ -376,7 +389,7 @@ function boardClick(target, anchor) {
   if (Date.now() < state.suppressNextClickUntil || !boardDecision()) return;
   dispatchBoardTarget(target, anchor);
 }
-function openBoardMenu(anchor, result, key, title) {
+function openBoardMenu(anchor, result, key, title, onPick) {
   const box = $("board-menu");
   box.textContent = "";
   box.setAttribute("aria-label", `Options for ${title}`);
@@ -389,7 +402,8 @@ function openBoardMenu(anchor, result, key, title) {
       class: `board-menu-item${picked ? " picked" : ""}`,
       onclick: () => {
         closeBoardMenu(false);
-        if (result.mode === "immediate") sendBoardOption(option.optionId);
+        if (typeof onPick === "function") onPick(option.optionId);
+        else if (result.mode === "immediate") sendBoardOption(option.optionId);
         else { toggleBoardOption(option.optionId); focusClickKey(key); }
       }
     }, ...(typeof StudioPrompts !== "undefined"
@@ -693,14 +707,19 @@ function bindPointerDrag(el, configFn) {
         }
         if (dragSnapshot.kind === "hand") {
           const info = dragSnapshot.info;
-          if (!info || !offeredOption(dragSnapshot.primaryOptionId)) {
+          const offered = info && (
+            (Array.isArray(info.optionIds) && info.optionIds.some((id) => Boolean(offeredOption(id)))) ||
+            (dragSnapshot.primaryOptionId && Boolean(offeredOption(dragSnapshot.primaryOptionId)))
+          );
+          if (!offered) {
             toast("This action is no longer available in the current decision.");
             return;
           }
-          if (dragSnapshot.actionKind === "cast_spell" && state.stagedHand && state.stagedHand.objectId === dragSnapshot.objectId) {
+          const singleOption = !Array.isArray(info.optionIds) || info.optionIds.length <= 1;
+          if (dragSnapshot.actionKind === "cast_spell" && singleOption && state.stagedHand && state.stagedHand.objectId === dragSnapshot.objectId) {
             startStagedCast(info, true);
           } else {
-            onHandCardActivate(info, isAtLiveTail());
+            onHandCardActivate(info, isAtLiveTail(), dragSnapshot.sourceEl);
           }
           return;
         }
@@ -1041,15 +1060,15 @@ function showCardZoom(name, meta) {
     actions.append(h("button", {
       type: "button",
       class: "primary",
-      onclick: () => { $("modal").hidden = true; meta.onPlay(); }
+      onclick: (event) => { event.stopPropagation(); $("modal").hidden = true; meta.onPlay(); }
     }, meta.playLabel || "Choose action"));
   }
-  actions.append(h("button", { type: "button", onclick: () => { $("modal").hidden = true; } }, "Close (Esc)"));
+  const closeBtn = h("button", { type: "button", onclick: () => { $("modal").hidden = true; } }, "Close (Esc)");
+  actions.append(closeBtn);
   details.append(actions);
   box.append(art, details);
   $("modal").hidden = false;
-  const closeBtn = actions.querySelector("button");
-  if (closeBtn) closeBtn.focus();
+  closeBtn.focus();
 }
 const zoomMetaRegistry = new WeakMap();
 function bindCardZoom(el, name, getMeta) {
@@ -1120,7 +1139,8 @@ function cardTile(name, options = {}) {
     !entry && !fanOpener && clickDimmed(options.objectId) && "dimmed",
     !entry && !fanOpener && groupDimmed && "dimmed"
   ].filter(Boolean).join(" ");
-  const props = { class: classes, title: permDragCfg.draggable ? `${options.title || name} — drag: ${permDragCfg.dropHint}` : (options.title || name) };
+  const visibleName = name === "(verdeckt)" ? "Face-down" : name;
+  const props = { class: classes, title: permDragCfg.draggable ? `${options.title || visibleName} — drag: ${permDragCfg.dropHint}` : (options.title || visibleName) };
   if (options.objectId) props["data-object-id"] = options.objectId;
   // a group tile (#1935) names its member copies; it carries no data-object-id itself, so it is
   // neither a click target nor something the motion pipeline moves (the badge grammar of #1938
@@ -1288,19 +1308,34 @@ function permanentTile({ card, count, objectIds }, frame) {
   let targeted = false;
   let combatBadge = null;
   if (frame) {
+    const tileIds = new Set(
+      [card.object_id, ...(Array.isArray(objectIds) ? objectIds : [])].filter(
+        (id) => typeof id === "string" && id
+      )
+    );
+    const hasSeatContext = Number.isInteger(frame.active_seat) && Number.isInteger(card.controller_seat);
     if (frame.combat) {
-      const atk = (frame.combat.attacks || []).find((a) => a.attacker === card.name);
+      const atk = (frame.combat.attacks || []).find((a) => {
+        if (a.attacker_id) return tileIds.has(a.attacker_id);
+        return a.attacker === card.name && (!hasSeatContext || card.controller_seat === frame.active_seat);
+      });
       if (atk) {
         attacking = true;
         combatBadge = `⚔️ ${atk.target}`;
       }
-      const blk = (frame.combat.blocks || []).find((b) => b.blocker === card.name);
+      const blk = (frame.combat.blocks || []).find((b) => {
+        if (b.blocker_id) return tileIds.has(b.blocker_id);
+        return b.blocker === card.name && (!hasSeatContext || card.controller_seat !== frame.active_seat);
+      });
       if (blk) {
         blocking = true;
         combatBadge = `🛡️ ${blk.attacker}`;
       }
     }
-    if (frame.targets && frame.targets.includes(card.name)) {
+    const targetedById = Array.isArray(frame.target_ids) && frame.target_ids.length
+      ? frame.target_ids.some((id) => tileIds.has(id))
+      : Boolean(frame.targets && frame.targets.includes(card.name));
+    if (targetedById) {
       targeted = true;
       combatBadge = "🎯 Target";
     }
@@ -2411,19 +2446,22 @@ async function submitHumanChoice(payload, opts) {
     state.orderList = [];
     if (typeof clearPrecommitArm === "function") clearPrecommitArm(); else state.precommitArm = null;
     await loadMore({ prefetched: reply && reply.state });
-    go(Math.max(0, state.frames.length - 1));
+    state.index = Math.max(0, state.frames.length - 1);
+    if (typeof clearDirectorHaltOffFrame === "function") clearDirectorHaltOffFrame();
   } catch (error) {
     // A click or button that arrives after the decision moved on (or that the engine refuses) is
     // never silent: say what happened, then show the table as the engine has it now.
-    const stale = error.status === 422 || error.status === 409;
-    toast(stale
+    const refused = error.status === 422 || error.status === 409;
+    toast(refused
       ? `The engine did not accept this answer (${error.message}). The decision has probably changed in the meantime; the table is being reloaded, please choose again.`
-      : `Decision rejected: ${error.message}`, 8000);
-    endFastForward(`the engine did not accept the answer (${error.message})`);
+      : `No answer from the Studio yet (${formatPlayError(error)}). Reloading the current table state …`, 8000);
+    endFastForward(refused
+      ? `the engine did not accept the answer (${error.message})`
+      : `no answer from the Studio yet (${formatPlayError(error)})`);
     rejected("error");
     state.selectedOptions = [];
     if (typeof clearPrecommitArm === "function") clearPrecommitArm(); else state.precommitArm = null;
-    if (stale) { try { await loadMore(); } catch (reloadError) { /* the next poll tries again */ } }
+    try { await loadMore(); } catch (reloadError) { /* the next poll tries again */ }
   } finally {
     state.submitting = false;
     render();
@@ -2820,23 +2858,41 @@ function renderHumanDecision() {
   const totalMin = hasJointNumeric ? Number(ctx.numeric_total_min ?? 0) : 0;
   const totalMax = hasJointNumeric ? Number(ctx.numeric_total_max ?? 999) : 0;
 
+  const parseStrictInt = (raw) => {
+    const text = String(raw ?? "").trim();
+    if (!/^-?\d+$/.test(text)) return null;
+    const val = Number(text);
+    return Number.isSafeInteger(val) ? val : null;
+  };
+
   const isJointValid = () => {
     if (!hasJointNumeric) return true;
     let sum = 0;
     for (const entry of legEntries) {
-      const val = Number(entry.input.value);
-      if (!Number.isInteger(val) || val < entry.min || val > entry.max) return false;
+      const val = parseStrictInt(entry.input.value);
+      if (val === null || val < entry.min || val > entry.max) return false;
       sum += val;
     }
     return sum >= totalMin && sum <= totalMax;
+  };
+
+  let scalarMin = 0;
+  let scalarMax = 99;
+  const isScalarValid = () => {
+    if (!hasScalarNumeric || !numericInput) return true;
+    const val = parseStrictInt(numericInput.value);
+    return val !== null && val >= scalarMin && val <= scalarMax;
   };
 
   if (hasJointNumeric) {
     const legsBox = h("div", { class: "human-options" });
     totalStatusEl = h("div", { class: "human-counter" }, "");
     const updateJointState = () => {
-      const sum = legEntries.reduce((acc, item) => acc + (Number(item.input.value) || 0), 0);
-      totalStatusEl.textContent = `Sum: ${sum} (allowed: ${totalMin}..${totalMax})`;
+      const hasInvalid = legEntries.some((item) => parseStrictInt(item.input.value) === null);
+      const sum = legEntries.reduce((acc, item) => acc + (parseStrictInt(item.input.value) ?? 0), 0);
+      totalStatusEl.textContent = hasInvalid
+        ? `Sum: invalid (allowed: ${totalMin}..${totalMax})`
+        : `Sum: ${sum} (allowed: ${totalMin}..${totalMax})`;
       if (confirmButton) {
         const chosenCount = state.selectedOptions.length;
         const validSel = chosenCount >= minSel && chosenCount <= maxSel;
@@ -2870,11 +2926,19 @@ function renderHumanDecision() {
     panel.append(totalStatusEl, legsBox);
     updateJointState();
   } else if (hasScalarNumeric) {
-    const nMin = ctx.numeric_min !== undefined ? Number(ctx.numeric_min) : 0;
-    const nMax = ctx.numeric_max !== undefined ? Number(ctx.numeric_max) : 99;
-    numericInput = h("input", { type: "number", min: String(nMin), max: String(nMax), value: String(nMin), "aria-label": "Choose a number" });
+    scalarMin = ctx.numeric_min !== undefined ? Number(ctx.numeric_min) : 0;
+    scalarMax = ctx.numeric_max !== undefined ? Number(ctx.numeric_max) : 99;
+    numericInput = h("input", { type: "number", min: String(scalarMin), max: String(scalarMax), value: String(scalarMin), "aria-label": "Choose a number" });
+    const updateScalarState = () => {
+      if (confirmButton) {
+        const chosenCount = state.selectedOptions.length;
+        const validSel = chosenCount >= minSel && chosenCount <= maxSel;
+        confirmButton.disabled = state.submitting || !validSel || !isScalarValid();
+      }
+    };
+    numericInput.addEventListener("input", updateScalarState);
     panel.append(h("div", { class: "human-numeric" },
-      h("label", null, `Value (${nMin}..${nMax}) `, numericInput)));
+      h("label", null, `Value (${scalarMin}..${scalarMax}) `, numericInput)));
   }
 
   if (isSingleImmediate && dc === "priority") {
@@ -2983,7 +3047,7 @@ function renderHumanDecision() {
   }
   if (options.length) panel.append(listEl);
 
-  const validCount = chosenCount >= minSel && chosenCount <= maxSel && isJointValid();
+  const validCount = chosenCount >= minSel && chosenCount <= maxSel && isJointValid() && isScalarValid();
   const confirmLabel = !hasNumeric && minSel === 0 && chosenCount === 0
     ? (dc === "declare_attacker" ? "Do not attack" : dc === "declare_blocker" ? "Do not block" : "Confirm (0 chosen)")
     : "Confirm selection";
@@ -2994,9 +3058,12 @@ function renderHumanDecision() {
     onclick: () => {
       const body = { decision_id: pending.decision_id, selected_option_ids: [...state.selectedOptions], ordering: [] };
       if (hasJointNumeric) {
-        body.numeric_choices = legEntries.map((entry) => Number(entry.input.value));
+        const parsed = legEntries.map((entry) => parseStrictInt(entry.input.value));
+        if (parsed.some((val) => val === null) || !isJointValid()) return;
+        body.numeric_choices = parsed;
       } else if (numericInput) {
-        const val = Number(numericInput.value);
+        const val = parseStrictInt(numericInput.value);
+        if (val === null || !isScalarValid()) return;
         if (dc === "multi_amount") body.numeric_choices = [val];
         else body.numeric_choice = val;
       }
@@ -3331,33 +3398,38 @@ function handCardTile(name, index, info, atLiveTail) {
   const playability = info ? info.status : "waiting";
   const isPlayableNow = Boolean(atLiveTail && info && info.playableNow && !state.submitting && !state.ff.on);
   const badgeCls = `hand-play-badge ${playability}`;
+  const visibleName = name === "(verdeckt)" ? "Face-down" : name;
+  const hasMultipleOptions = Boolean(info && Array.isArray(info.optionIds) && info.optionIds.length > 1);
+  const handPlayLabel = hasMultipleOptions
+    ? "Choose action"
+    : (info && info.actionKind === "play_land" ? "Play land" : "To mana preview / cast");
   const zoomBtn = h("button", {
     type: "button",
     class: "hand-zoom-btn",
-    title: `Enlarge ${name} (right-click / Z)`,
-    "aria-label": `Enlarge ${name}`,
+    title: `Enlarge ${visibleName} (right-click / Z)`,
+    "aria-label": `Enlarge ${visibleName}`,
     onclick: (event) => {
       event.preventDefault();
       event.stopPropagation();
       showCardZoom(name, {
         handInfo: info,
         zoneLabel: "Hand",
-        onPlay: isPlayableNow ? () => onHandCardActivate(info, true) : null,
-        playLabel: info && info.actionKind === "play_land" ? "Play land" : "To mana preview / cast"
+        onPlay: isPlayableNow ? () => onHandCardActivate(info, true, zoomBtn) : null,
+        playLabel: handPlayLabel
       });
     }
   }, "🔍");
   const artFace = state.noImage.has(name) || name === "(verdeckt)"
-    ? h("div", { class: "nocard" }, name)
+    ? h("div", { class: "nocard" }, visibleName)
     : (() => {
-        const img = h("img", { alt: name, loading: "eager", draggable: false, referrerpolicy: "no-referrer", src: `/img-name?name=${encodeURIComponent(name)}` });
-        img.addEventListener("error", () => { state.noImage.add(name); img.replaceWith(h("div", { class: "nocard" }, name)); });
+        const img = h("img", { alt: visibleName, loading: "eager", draggable: false, referrerpolicy: "no-referrer", src: `/img-name?name=${encodeURIComponent(name)}` });
+        img.addEventListener("error", () => { state.noImage.add(name); img.replaceWith(h("div", { class: "nocard" }, visibleName)); });
         return img;
       })();
   const art = h("div", { class: "hand-card-art" }, artFace);
   const body = h("div", { class: "hand-card-body" },
     h("div", { class: "hand-card-head" },
-      h("span", { class: "hand-card-name" }, name),
+      h("span", { class: "hand-card-name" }, visibleName),
       costNodes.length ? h("span", { class: "hand-card-cost" }, ...costNodes) : null),
     typeText ? h("div", { class: "hand-card-type" }, typeText) : null,
     h("div", { class: "hand-card-state" },
@@ -3370,8 +3442,8 @@ function handCardTile(name, index, info, atLiveTail) {
     type: "button",
     class: "hand-card-main",
     draggable: false,
-    "aria-label": `${name} — ${info ? `${info.badgeLabel}: ${info.reasonText}` : "Hand card"}`,
-    title: handDragCfg.draggable ? `${name}: ${info.reasonText} (or drag onto the battlefield)` : (info ? `${name}: ${info.reasonText}` : name),
+    "aria-label": `${visibleName} — ${info ? `${info.badgeLabel}: ${info.reasonText}` : "Hand card"}`,
+    title: handDragCfg.draggable ? `${visibleName}: ${info.reasonText} (or drag onto the battlefield)` : (info ? `${visibleName}: ${info.reasonText}` : visibleName),
     onclick: (event) => {
       if (event.shiftKey || Date.now() < state.suppressNextClickUntil) return;
       onHandCardActivate(info, atLiveTail);
@@ -3394,18 +3466,49 @@ function handCardTile(name, index, info, atLiveTail) {
   const getZoomMeta = () => ({
     handInfo: info,
     zoneLabel: "Hand",
-    onPlay: isPlayableNow ? () => onHandCardActivate(info, true) : null,
-    playLabel: info && info.actionKind === "play_land" ? "Play land" : "To mana preview / cast"
+    onPlay: isPlayableNow ? () => onHandCardActivate(info, true, cardEl) : null,
+    playLabel: handPlayLabel
   });
   bindCardZoom(mainBtn, name, getZoomMeta);
   bindCardZoom(cardEl, name, getZoomMeta);
   return cardEl;
 }
-function onHandCardActivate(info, atLiveTail) {
+function onHandCardActivate(info, atLiveTail, anchor) {
   if (!info) return;
-  if (atLiveTail && info.playableNow && info.primaryOptionId && offeredOption(info.primaryOptionId)) {
+  const rawIds = Array.isArray(info.optionIds) && info.optionIds.length
+    ? info.optionIds
+    : (info.primaryOptionId ? [info.primaryOptionId] : []);
+  const offeredIds = [...new Set(rawIds.map(String))].filter((id) => Boolean(offeredOption(id)));
+  if (atLiveTail && info.playableNow && offeredIds.length > 1) {
+    let anchorEl = anchor || null;
+    if (!anchorEl && info.objectId && typeof document !== "undefined" && document.querySelectorAll) {
+      for (const el of document.querySelectorAll("#hand .hand-card[data-object-id]")) {
+        if (el.dataset && el.dataset.objectId === info.objectId) {
+          anchorEl = el;
+          break;
+        }
+      }
+    }
+    const pendingDecisionId = state.pendingDecision.decision_id;
+    openBoardMenu(
+      anchorEl,
+      { mode: "immediate", options: menuOptionsForIds(offeredIds) },
+      info.objectId ? `hand:${info.objectId}` : null,
+      info.name || "Card",
+      (optionId) => {
+        if (!state.pendingDecision || state.pendingDecision.decision_id !== pendingDecisionId || state.submitting || !offeredOption(optionId)) {
+          toast("The engine does not offer this option right now.");
+          return;
+        }
+        submitHumanChoice({ decision_id: pendingDecisionId, selected_option_ids: [optionId], ordering: [] });
+      }
+    );
+    return;
+  }
+  if (atLiveTail && info.playableNow && offeredIds.length === 1) {
+    const singleId = offeredIds[0];
     if (info.actionKind === "play_land") {
-      submitHumanChoice({ decision_id: state.pendingDecision.decision_id, selected_option_ids: [info.primaryOptionId], ordering: [] });
+      submitHumanChoice({ decision_id: state.pendingDecision.decision_id, selected_option_ids: [singleId], ordering: [] });
       return;
     }
     const preview = info.manaPreview;
@@ -3413,7 +3516,7 @@ function onHandCardActivate(info, atLiveTail) {
       state.stagedHand = {
         name: info.name,
         objectId: info.objectId,
-        optionIds: info.optionIds,
+        optionIds: offeredIds,
         sourceObjectIds: preview.sourceObjectIds || [],
         manaCost: preview.manaCost || "",
         plannedNames: (preview.plannedSources || []).map((s) => s.name),
@@ -3422,7 +3525,7 @@ function onHandCardActivate(info, atLiveTail) {
       render();
       return;
     }
-    submitHumanChoice({ decision_id: state.pendingDecision.decision_id, selected_option_ids: [info.primaryOptionId], ordering: [] });
+    submitHumanChoice({ decision_id: state.pendingDecision.decision_id, selected_option_ids: [singleId], ordering: [] });
     return;
   }
   toast(`${info.name}: ${info.reasonText}`);
@@ -3479,9 +3582,29 @@ function renderNearHandDock(handOwner, handSeat, frame, atLiveTail) {
           "data-object-id": entry.objectId,
           "data-zone": entry.zone,
           title: `${entry.name || "?"} — playable from ${entry.zoneLabel.toLowerCase()}, as offered by the engine`,
-          onclick: () => {
-            if (pending && entry.primaryOptionId && offeredOption(entry.primaryOptionId)) {
-              submitHumanChoice({ decision_id: pending.decision_id, selected_option_ids: [entry.primaryOptionId], ordering: [] });
+          onclick: (event) => {
+            if (!pending) return;
+            const rawIds = Array.isArray(entry.optionIds) && entry.optionIds.length
+              ? entry.optionIds
+              : (entry.primaryOptionId ? [entry.primaryOptionId] : []);
+            const offered = [...new Set(rawIds.map(String))].filter((id) => Boolean(offeredOption(id)));
+            if (offered.length > 1) {
+              const pendingDecisionId = pending.decision_id;
+              openBoardMenu(
+                event.currentTarget,
+                { mode: "immediate", options: menuOptionsForIds(offered) },
+                null,
+                entry.name || "Card",
+                (optionId) => {
+                  if (!state.pendingDecision || state.pendingDecision.decision_id !== pendingDecisionId || state.submitting || !offeredOption(optionId)) {
+                    toast("The engine does not offer this option right now.");
+                    return;
+                  }
+                  submitHumanChoice({ decision_id: pendingDecisionId, selected_option_ids: [optionId], ordering: [] });
+                }
+              );
+            } else if (offered.length === 1) {
+              submitHumanChoice({ decision_id: pending.decision_id, selected_option_ids: [offered[0]], ordering: [] });
             }
           }
         },
@@ -3885,7 +4008,7 @@ function renderStackRail(frame, atLiveTail) {
       : (item.controllerLabel ? { label: item.controllerLabel, seatClass: Number.isInteger(item.controllerSeat) ? `s${item.controllerSeat}` : "muted" } : null);
     const body = h("div", { class: "stack-item-body" },
       h("div", { class: "stack-item-head" },
-        item.orderLabel ? h("span", { class: "stack-order-badge" }, item.orderLabel) : (item.isTop && h("span", { class: "pill warn" }, "oben")),
+        item.orderLabel ? h("span", { class: "stack-order-badge" }, item.orderLabel) : (item.isTop && h("span", { class: "pill warn" }, "Top")),
         item.kindLabel ? h("span", { class: "pill" }, item.kindLabel) : null,
         ctrlChip ? h("span", { class: `stack-controller-chip ${ctrlChip.seatClass}`, title: `Controller: ${ctrlChip.label}` }, ctrlChip.label) : null,
         h("span", { class: "stack-item-name" }, item.displayName),
@@ -4282,7 +4405,8 @@ function renderMatchReport(postgame, gameId) {
     }, "Rematch"),
     h("a", {
       class: "match-export",
-      href: `/api/games/${encodeURIComponent(gameId)}?start=0&count=1000`,
+      href: `/api/games/${encodeURIComponent(gameId)}/export`,
+      download: `${gameId}.json`,
     }, "Export game record (JSON)"),
     h("button", {
       type: "button",
@@ -4748,7 +4872,7 @@ function renderView() {
   const rawAskPrompt = typeof StudioPrompts !== "undefined" && StudioPrompts.localizePrompt
     ? StudioPrompts.localizePrompt(frame.prompt, frame.decision_class)
     : frame.prompt;
-  const askSummary = [CLASSES[frame.decision_class] || frame.decision_class, rawAskPrompt, frame.source ? `Source: ${frame.source}` : null, `${frame.options} options`].filter(Boolean).join(" · ");
+  const askSummary = [CLASSES[frame.decision_class] || frame.decision_class, rawAskPrompt, frame.source ? `Source: ${frame.source}` : null, typeof frame.options === "number" ? `${frame.options} options` : null].filter(Boolean).join(" · ");
   const askNodes = typeof StudioPrompts !== "undefined" && StudioPrompts.renderRichGameText
     ? StudioPrompts.renderRichGameText(h, askSummary)
     : [askSummary];
@@ -5467,8 +5591,14 @@ function tick() {
 async function ensureCardFacts(names) {
   const missing = [...new Set(names)].filter((name) => name && name !== "(verdeckt)" && !(name in state.facts));
   if (!missing.length) return;
-  try { Object.assign(state.facts, await api("/api/public-cards", "POST", { names: missing.slice(0, 2000) })); } catch (error) { /* without card data the board is shown unsorted */ }
-  for (const name of missing) if (!(name in state.facts)) state.facts[name] = null;
+  const batch = missing.slice(0, 2000);
+  try {
+    Object.assign(state.facts, await api("/api/public-cards", "POST", { names: batch }));
+  } catch (error) {
+    /* keep facts absent so a later request retries */
+    return;
+  }
+  for (const name of batch) if (!(name in state.facts)) state.facts[name] = null;
 }
 function collectPilotStateCardNames(ps) {
   const names = [];
@@ -5614,6 +5744,9 @@ async function loadMoreOnce(hold, prefetched) {
       state.forcedPasses = null;
     }
     if (state.interactive) {
+      if (page.running && typeof page.ai_delay_ms === "number" && Number.isFinite(page.ai_delay_ms)) {
+        lastServerAiDelay = page.ai_delay_ms;
+      }
       state.humanSeats = Array.isArray(page.human_seats) ? page.human_seats : [];
       const prevDecisionId = state.pendingDecision ? state.pendingDecision.decision_id : null;
       adoptPendingDecision(page.pending_decision || null);
@@ -5662,9 +5795,11 @@ async function loadMoreOnce(hold, prefetched) {
   $("position").max = String(Math.max(0, state.frames.length - 1));
   return added;
 }
+let lastServerAiDelay = null;
 async function openGame(gameId) {
   if (typeof syncEngineStartBusy === "function") syncEngineStartBusy(false);
   setPlaying(false); clearTimeout(state.poll); abortHeldRequest(); state.followGen += 1;
+  lastServerAiDelay = null;
   if (typeof disarmAudioLive === "function") disarmAudioLive();
   const listed = state.games.find((entry) => entry.game_id === gameId);
   const listedInteractive = Boolean(listed && listed.header && Array.isArray(listed.header.human_seats) && listed.header.human_seats.length);
@@ -5676,22 +5811,42 @@ async function openGame(gameId) {
   if ($("table-mode-bar")) $("table-mode-bar").hidden = true;
   ffStatus(""); showConnectionLost(0, ""); renderCohortPill();
   $("log").textContent = ""; $("table").textContent = ""; delete $("table").dataset.banner;
-  await loadMore();
-  const header = state.header || {};
-  const jarShort = header.bridge_jar_sha256 ? String(header.bridge_jar_sha256).slice(0, 12) : "–";
-  const epochLabel = header.covered_by_sealed_epoch ? "sealed" : (header.bridge_qualification_state || "unknown");
-  // The same reading as the pill (the server's cohort), so the two statements never differ.
-  const cohort = StudioCohort.cohortOf(state.cohortRecord);
-  const modeLabel = cohort === StudioCohort.PLAYED ? "Human vs. AI" : cohort === StudioCohort.SIMULATED ? `AI: ${header.pilot || "?"}` : "Origin unknown";
-  const seedLabel = header.seed !== undefined && header.seed !== null ? `Seed ${header.seed}` : "Seed unknown";
-  $("game-info").textContent = `${seedLabel} · Rules: XMage ${String(header.engine_commit || "").slice(0, 10) || "–"} · Bridge JAR: ${jarShort} · Epoch: ${epochLabel} · ${modeLabel} · started ${header.started_at || "–"}`;
-  $("game-info").title = $("game-info").textContent;
-  $("table").classList.toggle("one", (header.seats || []).length <= 1);
-  if (state.interactive && state.frames.length) state.index = state.frames.length - 1;
-  render();
-  follow();
-  // The session takes the speed control value when the game opens.
-  if (state.interactive && state.running) setAiDelay(Number($("speed").value));
+  try {
+    await loadMore();
+    if (state.gameId !== gameId) return;
+    const header = state.header || {};
+    const jarShort = header.bridge_jar_sha256 ? String(header.bridge_jar_sha256).slice(0, 12) : "–";
+    const epochLabel = header.covered_by_sealed_epoch ? "sealed" : (header.bridge_qualification_state || "unknown");
+    // The same reading as the pill (the server's cohort), so the two statements never differ.
+    const cohort = StudioCohort.cohortOf(state.cohortRecord);
+    const modeLabel = cohort === StudioCohort.PLAYED ? "Human vs. AI" : cohort === StudioCohort.SIMULATED ? `AI: ${header.pilot || "?"}` : "Origin unknown";
+    const seedLabel = header.seed !== undefined && header.seed !== null ? `Seed ${header.seed}` : "Seed unknown";
+    $("game-info").textContent = `${seedLabel} · Rules: XMage ${String(header.engine_commit || "").slice(0, 10) || "–"} · Bridge JAR: ${jarShort} · Epoch: ${epochLabel} · ${modeLabel} · started ${header.started_at || "–"}`;
+    $("game-info").title = $("game-info").textContent;
+    $("table").classList.toggle("one", (header.seats || []).length <= 1);
+    if (state.interactive && state.frames.length) state.index = state.frames.length - 1;
+    const speedEl = $("speed");
+    if (state.interactive && lastServerAiDelay !== null && speedEl) {
+      const value = String(lastServerAiDelay);
+      const hasOption = speedEl.options && [...speedEl.options].some((opt) => String(opt.value) === value);
+      if (!speedEl.options || hasOption) speedEl.value = value;
+    }
+    render();
+    follow();
+  } catch (error) {
+    if (state.gameId !== gameId) return;
+    const detail = formatPlayError(error);
+    state.running = false;
+    state.result = { status: "failed", failure_class: "load_failed", failure_message: detail };
+    if ($("game-info")) {
+      $("game-info").textContent = `Could not open game: ${detail}`;
+      $("game-info").title = $("game-info").textContent;
+    }
+    if ($("table")) {
+      $("table").replaceChildren(buildResultErrorCard(state.result));
+    }
+    toast(`Game could not be opened: ${detail}`, 8000);
+  }
 }
 const POLL_FAILURES_BEFORE_BANNER = 2;
 function showConnectionLost(failures, detail) {
@@ -6335,7 +6490,7 @@ async function start() {
   $("turn-jump").addEventListener("change", () => { if (!StudioReplay.isReplayAvailable(state)) return; setPlaying(false); go(StudioReplay.jumpToTurn(state.frames, Number($("turn-jump").value))); });
   $("play").addEventListener("click", () => { if (!StudioReplay.isReplayAvailable(state)) return; setPlaying(!state.playing); });
   $("position").addEventListener("input", () => { if (!StudioReplay.isReplayAvailable(state)) return; setPlaying(false); go(Number($("position").value)); });
-  $("game-select").addEventListener("change", () => openGame($("game-select").value));
+  $("game-select").addEventListener("change", () => { void openGame($("game-select").value); });
   $("modal").addEventListener("click", (event) => { if (event.target === $("modal")) closeActiveModal(false); });
   // Hold-to-Confirm from the DOM on startup (soft-reload safe).
   if ($("hold-confirm-toggle")) state.holdToConfirm = Boolean($("hold-confirm-toggle").checked);
@@ -6525,7 +6680,7 @@ async function start() {
     if (event.target.closest("#human-decision, #decision-bar, #board-bar, #board-menu, .clickable, .hand-card, .seat-pick")) endFastForward("you clicked a decision control");
   }, true);
   document.addEventListener("click", (event) => {
-    if (!$("board-menu").hidden && !event.target.closest("#board-menu, .clickable, .seat-pick")) closeBoardMenu(false);
+    if (!$("board-menu").hidden && Date.now() >= state.suppressNextClickUntil && !event.target.closest("#board-menu, .clickable, .seat-pick, .hand-card-main, .castable-card")) closeBoardMenu(false);
   });
   $("table").addEventListener("scroll", (event) => {
     // A redraw can restore a local scroll offset; do not close a newly opened menu for that.
