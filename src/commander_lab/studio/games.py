@@ -275,6 +275,8 @@ def _is_private_selection(decision: Mapping[str, object], response: Mapping[str,
     }
     for option_id in picked:
         metadata = by_id.get(option_id, {}).get("metadata")
+        if isinstance(metadata, Mapping) and metadata.get("face_down") is True:
+            return True
         zone = metadata.get("zone") if isinstance(metadata, Mapping) else None
         if not (isinstance(zone, str) and zone in _PUBLIC_ZONES):
             return True
@@ -844,10 +846,14 @@ def redact_frame_for_human_seats(
     Used only while a game runs. Owner decision 2026-11-17: once the game has ended its closing
     result exists and the hands of the AI seats are shown (``read_game``, ``play``); a running
     game never shows them. A hidden pick of an AI seat (``private_selection``: cards it put on
-    the bottom of its library) loses its card names as well.
+    the bottom of its library) loses its card names as well, and an AI seat's legal option count
+    is hidden so it cannot reveal whether the seat can respond from its hand.
     """
     copy_frame = dict(frame)
-    if frame.get("private_selection") is True and _whole(frame.get("seat")) not in human_seats:
+    acting_seat = _whole(frame.get("seat"))
+    if acting_seat not in human_seats:
+        copy_frame["options"] = None
+    if frame.get("private_selection") is True and acting_seat not in human_seats:
         copy_frame["chosen"] = []
         copy_frame.pop("targets", None)
     raw_players = frame.get("players")
@@ -893,10 +899,10 @@ def read_game(
     game_id: str,
     *,
     start: int = 0,
-    count: int = 200,
-    live_game_ids: AbstractSet[str] = frozenset(),
+    count: int | None = 200,
+    live_game_ids: AbstractSet[str] | None = None,
 ) -> dict[str, object]:
-    """Header, the frames ``start .. start+count`` and, when the game is over, its result."""
+    """Header, the frames ``start .. start+count`` (or all if ``count is None``) and result."""
     try:
         path = _log_path(data_folder, game_id)
     except KeyError:
@@ -906,7 +912,7 @@ def read_game(
     frames: list[dict[str, object]] = []
     total = 0
     entries: Iterable[dict[str, object]]
-    if count > 0:
+    if count is None or count > 0:
         entries = _entries(path)
     else:
         entries, total = _outline(path)
@@ -917,7 +923,10 @@ def read_game(
         elif kind == "result":
             result = entry
         elif kind == "frame":
-            if start <= total < start + count:
+            if count is None:
+                if total >= start:
+                    frames.append(entry)
+            elif start <= total < start + count:
                 frames.append(entry)
             total += 1
     if header.get("schema") != LOG_SCHEMA:
@@ -938,9 +947,11 @@ def read_game(
     raw_timeout = header.get("decision_timeout_seconds")
     if type(raw_timeout) is int and raw_timeout > 0:
         stale_after = max(STALE_SECONDS, float(raw_timeout) + 120.0)
-    is_live = game_id in live_game_ids
-    if result is None and not is_live and time.time() - path.stat().st_mtime > stale_after:
-        # no closing entry and no new entry for a long time: the game process is gone
+    is_live = live_game_ids is not None and game_id in live_game_ids
+    abandoned_human = bool(human_seats) and live_game_ids is not None and not is_live
+    timed_out = not is_live and time.time() - path.stat().st_mtime > stale_after
+    if result is None and (abandoned_human or timed_out):
+        # no closing entry and either an abandoned human session or no new entry for a long time
         failure_msg = "abgebrochen"
         if out_content:
             tail = "\n".join(out_content.splitlines()[-10:])
@@ -1040,7 +1051,7 @@ def _for_the_list(game: Mapping[str, object]) -> tuple[dict[str, object], object
 def list_games(
     data_folder: str | Path,
     *,
-    live_game_ids: AbstractSet[str] = frozenset(),
+    live_game_ids: AbstractSet[str] | None = None,
 ) -> list[dict[str, object]]:
     """Every recorded game, newest first, with its header and (when over) its result.
 

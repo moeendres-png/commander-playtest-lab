@@ -45,6 +45,14 @@ const StudioDeckHud = (() => {
     return counts;
   }
 
+  function knownManaValue(card) {
+    if (!card || card.mana_value === null || card.mana_value === undefined || card.mana_value === "") {
+      return null;
+    }
+    const mv = Number(card.mana_value);
+    return Number.isFinite(mv) && mv >= 0 ? mv : null;
+  }
+
   function summarize(cards, qtyOf) {
     const curve = [0, 0, 0, 0, 0, 0, 0, 0];
     const types = {};
@@ -53,6 +61,8 @@ const StudioDeckHud = (() => {
     let lands = 0;
     let nonLands = 0;
     let mvSum = 0;
+    let knownMvCards = 0;
+    let unknownMv = 0;
 
     for (const card of cards || []) {
       if (!card) continue;
@@ -65,10 +75,15 @@ const StudioDeckHud = (() => {
         lands += q;
       } else {
         nonLands += q;
-        const mv = Number.isFinite(Number(card.mana_value)) ? Math.max(0, Number(card.mana_value)) : 0;
-        mvSum += mv * q;
-        const bucket = Math.min(7, Math.floor(mv));
-        curve[bucket] += q;
+        const mv = knownManaValue(card);
+        if (mv === null) {
+          unknownMv += q;
+        } else {
+          knownMvCards += q;
+          mvSum += mv * q;
+          const bucket = Math.min(7, Math.floor(mv));
+          curve[bucket] += q;
+        }
       }
       const cardPips = parsePips(card.mana_cost);
       for (const k of PIP_KEYS) {
@@ -81,7 +96,8 @@ const StudioDeckHud = (() => {
       lands,
       nonLands,
       curve,
-      avgMv: nonLands > 0 ? mvSum / nonLands : null,
+      avgMv: knownMvCards > 0 ? mvSum / knownMvCards : null,
+      unknownMv,
       types,
       pips,
     };
@@ -120,6 +136,8 @@ const StudioDeckHud = (() => {
     let lands = 0;
     let nonLands = 0;
     let mvSum = 0;
+    let knownMvCards = 0;
+    let unknownMv = 0;
     let rolesTagged = 0;
     let gcCount = 0;
     let gcUnknown = 0;
@@ -152,9 +170,14 @@ const StudioDeckHud = (() => {
         continue;
       }
       nonLands += q;
-      const mv = Number.isFinite(Number(card.mana_value)) ? Math.max(0, Number(card.mana_value)) : 0;
-      mvSum += mv * q;
-      curve[Math.min(7, Math.floor(mv))] += q;
+      const mv = knownManaValue(card);
+      if (mv === null) {
+        unknownMv += q;
+      } else {
+        knownMvCards += q;
+        mvSum += mv * q;
+        curve[Math.min(7, Math.floor(mv))] += q;
+      }
       const front = String(card.mana_cost || "").split(" // ")[0];
       const symbols = front.match(/\{([^}]+)\}/g) || [];
       for (const token of symbols) {
@@ -172,7 +195,8 @@ const StudioDeckHud = (() => {
       lands,
       nonLands,
       curve,
-      avgMv: nonLands > 0 ? mvSum / nonLands : null,
+      avgMv: knownMvCards > 0 ? mvSum / knownMvCards : null,
+      unknownMv,
       pips,
       sources,
       roles,
@@ -781,15 +805,20 @@ const StudioDeckHud = (() => {
         ["5", "MV 5", []],
         ["6", "MV 6", []],
         ["7+", "MV 7+", []],
+        ["unknown", (deckhudGerman ? "Unbekannt" : "Unknown"), []],
         ["land", (deckhudGerman ? "Länder" : "Lands"), []],
       ];
       for (const card of cards) {
         if (card.group === "Land") {
-          buckets[8][2].push(card);
+          buckets[9][2].push(card);
         } else {
-          const mv = Number.isFinite(Number(card.mana_value)) ? Math.max(0, Number(card.mana_value)) : 0;
-          const idx = Math.min(7, Math.floor(mv));
-          buckets[idx][2].push(card);
+          const mv = knownManaValue(card);
+          if (mv === null) {
+            buckets[8][2].push(card);
+          } else {
+            const idx = Math.min(7, Math.floor(mv));
+            buckets[idx][2].push(card);
+          }
         }
       }
       for (const [key, label, items] of buckets) {
@@ -801,7 +830,7 @@ const StudioDeckHud = (() => {
       for (const group of GROUPS) {
         const items = cards
           .filter((card) => card.group === group)
-          .sort((a, b) => a.mana_value - b.mana_value || a.name.localeCompare(b.name));
+          .sort((a, b) => (knownManaValue(a) ?? Infinity) - (knownManaValue(b) ?? Infinity) || a.name.localeCompare(b.name));
         if (!items.length) continue;
         columns.push({ key: group, label: GROUP_NAMES[group] || group, items });
       }
@@ -906,7 +935,7 @@ const StudioDeckHud = (() => {
     paletteList = h("div", {
       id: "quick-add-list",
       role: "listbox",
-      "aria-label": "Suchergebnisse",
+      "aria-label": (deckhudGerman ? "Suchergebnisse" : "Search results"),
     });
     const panel = h(
       "div",

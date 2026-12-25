@@ -721,12 +721,12 @@ def test_play_route_redacts_disk_log_without_closing_result_and_stale_abgebroche
 
         assert app.state.play_manager.get(game_id) is None
 
-        # Fresh unclosed disk log: running, hands_revealed=False, AI secrets redacted.
+        # Fresh unclosed disk log with no live session: aborted immediately (R4-03), still redacted.
         fresh_resp = client.get(f"/api/play/{game_id}")
         assert fresh_resp.status_code == 200
         fresh = fresh_resp.json()
-        assert fresh["running"] is True
-        assert fresh["result"] is None
+        assert fresh["running"] is False
+        assert fresh["result"]["failure_class"] == "abgebrochen"
         assert fresh["hands_revealed"] is False
         assert fresh["human_seats"] == [0]
         fresh_blob = json.dumps(fresh)
@@ -810,6 +810,7 @@ def test_play_manager_snapshot_redacts_unrevealed_frames_defense_in_depth(
         *,
         start: int = 0,
         count: int = 200,
+        live_game_ids: object = None,
     ) -> dict[str, object]:
         return {
             "header": {

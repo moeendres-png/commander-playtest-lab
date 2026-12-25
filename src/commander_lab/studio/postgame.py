@@ -376,7 +376,7 @@ def summarize_game_for_postgame(
     game_id: str,
     *,
     seat: int | None = None,
-    live_game_ids: AbstractSet[str] = frozenset(),
+    live_game_ids: AbstractSet[str] | None = None,
 ) -> dict[str, object]:
     """Build the postgame summary for one recorded game from its log."""
     game = games.read_game(

@@ -4075,6 +4075,24 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         except (KeyError, ValueError) as error:
             raise HTTPException(404, "unknown game") from error
 
+    @app.get("/api/games/{game_id}/export")
+    def export_game(game_id: str) -> JSONResponse:
+        try:
+            safe_id = games._checked_id(game_id)
+            payload = games.read_game(
+                games_home(),
+                safe_id,
+                start=0,
+                count=None,
+                live_game_ids=play_manager.live_ids(),
+            )
+        except (KeyError, ValueError) as error:
+            raise HTTPException(404, "unknown game") from error
+        return JSONResponse(
+            content=payload,
+            headers={"Content-Disposition": f'attachment; filename="{safe_id}.json"'},
+        )
+
     @app.get("/api/games/{game_id}/postgame")
     def game_postgame(
         game_id: str,

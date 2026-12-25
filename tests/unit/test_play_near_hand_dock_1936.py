@@ -97,10 +97,10 @@ console.log(JSON.stringify(dock));
     assert by_id["ex1"]["zone"] == "exile"
     assert by_id["ex1"]["zoneLabel"] == "Exile"
     assert by_id["ex1"]["name"] == "Exile One"
-    # Both options of the same source are grouped on one tray entry, first is primary.
+    # Both options of the same source are grouped on one tray entry; never pre-pick the first (R4-01).
     assert by_id["ex1"]["optionIds"] == ["o_ex1", "o_ex1_alt"]
-    assert by_id["ex1"]["primaryOptionId"] == "o_ex1"
-    assert by_id["ex1"]["actionKind"] == "cast_spell"
+    assert by_id["ex1"]["primaryOptionId"] is None
+    assert by_id["ex1"]["actionKind"] == "multiple"
     # Metadata zone and label are ignored: the frame join decides (Graveyard).
     assert by_id["gy1"]["zone"] == "graveyard"
     assert by_id["gy1"]["zoneLabel"] == "Graveyard"

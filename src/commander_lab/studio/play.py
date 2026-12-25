@@ -723,6 +723,7 @@ class InteractiveGameSession:
         max_decisions: int = 50_000,
         command: Sequence[str] | None = None,
         client_factory: Callable[..., FullGameBridgeClient] | None = None,
+        on_finished: Callable[[str], None] | None = None,
     ) -> None:
         self.data_folder = Path(data_folder)
         self.prepared = prepared
@@ -737,6 +738,7 @@ class InteractiveGameSession:
         self.max_decisions = max_decisions
         self._command = tuple(command) if command is not None else None
         self._client_factory = client_factory
+        self._on_finished = on_finished
         self._recorder = GameRecorder(data_folder, self.game_id, prepared.header)
         self._lock = threading.Lock()
         # Wakes held state requests (#1593); shares the state lock, so a revision is only ever
@@ -1258,9 +1260,13 @@ class InteractiveGameSession:
                     self._running = False
                     if closed is not None:
                         self._result = closed
+                    on_finished = self._on_finished
                 self._drain_commands()
                 self._notify_change()
                 self._ready.set()
+                if on_finished is not None:
+                    with contextlib.suppress(Exception):
+                        on_finished(self.game_id)
 
     def wait_for_change(self, since: int, wait_seconds: float) -> None:
         """Holds the caller until the state moved past revision ``since`` (#1593).
@@ -1501,6 +1507,7 @@ class InteractivePlayManager:
             command=cmd,
             client_factory=client_factory,
         )
+        session._on_finished = lambda gid, s=session: self._release_finished(gid, s)
         with self._lock:
             self._sessions[resolved_id] = session
         session.start()
@@ -1510,6 +1517,11 @@ class InteractivePlayManager:
             "human_seats": sorted(session.human_seats),
             "decision_timeout_seconds": session.decision_timeout_seconds,
         }
+
+    def _release_finished(self, game_id: str, session: InteractiveGameSession) -> None:
+        with self._lock:
+            if self._sessions.get(game_id) is session:
+                self._sessions.pop(game_id, None)
 
     def get(self, game_id: str) -> InteractiveGameSession | None:
         with self._lock:
@@ -1532,7 +1544,13 @@ class InteractivePlayManager:
             )
         from .games import read_game
 
-        recorded = read_game(data_folder, game_id, start=start, count=count)
+        recorded = read_game(
+            data_folder,
+            game_id,
+            start=start,
+            count=count,
+            live_game_ids=self.live_ids(),
+        )
         header = recorded.get("header")
         human_list = (
             [int(s) for s in header.get("human_seats", []) if type(s) is int]
