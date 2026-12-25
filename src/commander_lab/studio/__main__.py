@@ -1296,7 +1296,10 @@ def _run(args: argparse.Namespace, store: StudioStore) -> object:
         except ValueError as error:
             raise SystemExit(f"import-signals: {error}") from None
     elif args.command == "import-tam-prices":
-        result = tam_prices.import_scryfall_prices(store, args.path, bulk_date=args.bulk_date)
+        try:
+            result = tam_prices.import_scryfall_prices(store, args.path, bulk_date=args.bulk_date)
+        except (OSError, EOFError, ValueError) as error:
+            raise SystemExit(f"import-tam-prices: {error}") from None
     elif args.command == "import-cardmarket-priceguide":
         if args.products and not args.file:
             raise SystemExit(
@@ -1318,14 +1321,14 @@ def _run(args: argparse.Namespace, store: StudioStore) -> object:
             )
             if not args.file:
                 result["files"] = fetched
-        except (tam_cardmarket.DownloadFailed, ValueError) as error:
+        except (tam_cardmarket.DownloadFailed, OSError, EOFError, ValueError) as error:
             raise SystemExit(f"import-cardmarket-priceguide: {error}") from None
     elif args.command == "import-tam-cardmarket-csv":
         try:
             result = tam_prices.import_cardmarket_csv(
                 store, args.deck_id, args.path, branch=args.branch, filters=args.filters
             )
-        except (KeyError, ValueError) as error:
+        except (OSError, KeyError, ValueError) as error:
             raise SystemExit(f"import-tam-cardmarket-csv: {error}") from None
     elif args.command == "import-scryfall":
         if args.append_missing:
