@@ -38,10 +38,10 @@ Alle Zahlen sind `SIMULATED_RESULT`. Die Messregeln stehen in `AGENTS.md` §4.
 - XMage schreibt Kartennamen ohne Akzente. 90 Karten des Katalogs (zum Beispiel Andúril) waren
   dadurch für den Piloten unbekannt (#2487).
 - Vor einer langen Messung im Claim nennen, welche Seeds laufen, damit sie niemand doppelt startet.
-
 - `BRIDGE_ERROR` in einem Duell ist geschwärzt. Den Klartext trägt `diagnostics` der Ausnahme in
   `engine/rules/full_game.py`; einmal lokal in einer Kopie des Baums ausgeben. `DECISION_ADVANCE_TIMEOUT`
-  mit `ManaOptions` im Stapel ist die Mana-Berechnung aus #2485, kein Pilotfehler.
+  mit `ManaOptions` im Stapel ist die Mana-Berechnung der Engine, kein Pilotfehler
+  (`engine-und-bridge.md`, „Lange Manalisten“).
 - Eine Messung kann einen alten Fehler auslösen, den die Änderung nicht enthält: `ENGINE_FAILURE` mit
   `XMAGE_ACTION_EXECUTION_FAILED` nach einer begonnenen Kostenzahlung ist meist ein Pilot, der zu wenig
   auswählt. Die Partie mit `--record` nachspielen und die letzten Entscheidungen lesen.
@@ -49,14 +49,22 @@ Alle Zahlen sind `SIMULATED_RESULT`. Die Messregeln stehen in `AGENTS.md` §4.
   Nacatl War-Pride und ihre Kopien brauchen je genau einen Blocker, die Blocker liefen aber im
   Gleichschritt auf denselben Angreifer (#2487). Behoben im Piloten, Test
   `test_blockers_spread_over_attackers_that_each_need_exactly_one`.
-- **Gleicher Seed ist nicht immer dieselbe Partie.** Lehnt die Engine Blöcke ab, wählt `Combat.java`
-  den Blocker, den sie zurücknimmt, aus einem `HashSet` über zufällige IDs. Vier Läufe von Seed
-  713101018 ergaben eine beendete Partie und drei Abbrüche. Ein Abbruch, der einzeln nicht
-  wiederkehrt, ist deshalb nicht erledigt: mehrfach mit `--record` spielen. Die Ursache liegt im Fork.
+- **Gleicher Seed, gleiche Partie: beim Blocken seit Pin v20** (`d73c1016`, mage#87, #2560). Lehnte
+  die Engine Blöcke ab, wählte sie vorher aus ungeordneten Mengen. Jetzt haben die Kampfmengen eine
+  feste Reihenfolge. Seed 713101018, je vier Läufe: alt zwei Abbrüche und zwei verschiedene Partien,
+  neu viermal dieselbe. Andere ungeordnete Mengen der Engine sind nicht vollständig durchsucht:
+  `UNKNOWN`. Kehrt ein Abbruch einzeln nicht wieder, mehrfach mit `--record` spielen.
 - Vor einer Tempomessung in beiden Bäumen dieselbe fertige Kartendatenbank unter
   `.runtime/engine/db/` ablegen und `PYTHONPATH` auf den gemessenen Baum setzen. Sonst misst man den
   Aufbau der Datenbank oder den falschen Piloten.
-- `pool.map` schreibt Teile der Reihe nach. Eine langsame erste Partie sieht wie ein Stillstand aus.
+- `pilot_duel.py` braucht für beide Arme git-Stände (`git worktree add`), denn der Bericht liest
+  Commit und Status mit git. Der Pin des JARs muss zur `config/rules_engines.json` des Baums passen,
+  aus dem das Skript läuft, sonst `XMage commit mismatch`.
+- Ein Teil (`--seeds-per-jvm`) liefert erst, wenn seine letzte Partie fertig ist, und `pool.map`
+  schreibt der Reihe nach. Eine sehr langsame Partie hält den ganzen Teil fest und sieht wie ein
+  Stillstand aus, und am Ende stehen Kerne leer. Das Skript hat kein Zeitlimit je Teil. Lange Läufe
+  deshalb in kleine, unabhängige Läufe mit eigener Ausgabedatei und `timeout` teilen;
+  `report` fasst die Dateien zusammen.
 
 ## Hat geholfen
 
@@ -73,5 +81,12 @@ Alle Zahlen sind `SIMULATED_RESULT`. Die Messregeln stehen in `AGENTS.md` §4.
 - **Deckplan aus der Precon-Anleitung:** 78 Paare, 50,0 % [43,6; 56,4]. Er ändert Partien, ohne den
   Piloten stärker zu machen, und macht Deckvergleiche damit nur unruhiger (#2487).
 - **Abwerfen nach Kartenwert** (Paket E): 200 Paare, 49,4 % [46,5; 52,1], nicht übernommen (#2487).
+- **Neun belegte Spielfehler** (Paket S, #2559): 119 von 120 Seeds gewertet, 50,8 % [48,3; 53,4],
+  p = 0,75. Kein Stärkegewinn gezeigt, kein neuer Abbruch. Übernommen, weil es Fehlerkorrekturen sind
+  und das Kriterium vorab feststand
+  ([Ergebnis in #2487](https://github.com/moeendres-png/commander-playtest-lab/issues/2487#issuecomment-8044565330),
+  2026-12-24).
 - **Gefahreneinschätzung** (Paket T): Entwicklungslauf 30 Paare 60,0 % [48,3; 70,0], Bestätigung 199 Paare 49,1 % [45,5; 52,9],
   nicht übernommen (#2487, 2026-12-24). Wieder täuschte der kleine Vorlauf.
+- **Gelernte Vorlieben** (319 Lernpartien): Entwicklungslauf 117 von 120 Paaren, 51,7 % [46,6; 56,8], Hürde 52,5 %,
+  nicht übernommen (#2487, 2026-12-25). Verfahren, Lücke und Dateien: `docs/analysis-reports/pilot_learning_20261224/`.
