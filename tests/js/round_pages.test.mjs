@@ -111,10 +111,20 @@ test("a rate needs decided games, no game is no zero", () => {
 });
 
 test("a series that was cut off can go on", () => {
-  for (const status of ["cancelled", "interrupted"]) assert.equal(Series.resumable({ status }), true, status);
+  for (const status of ["cancelled", "interrupted", "failed"]) assert.equal(Series.resumable({ status, games_failed: 0 }), true, status);
   assert.equal(Series.resumable({ status: "completed", games_failed: 1 }), true);
   assert.equal(Series.resumable({ status: "completed", games_failed: 0 }), false);
   assert.equal(Series.resumable({ status: "running", games_failed: 1 }), false);
+  assert.equal(Series.unverifiedNote({ resume_unverified: [] }, false), "");
+  assert.equal(Series.unverifiedNote({}, true), "");
+  assert.equal(
+    Series.unverifiedNote({ resume_unverified: ["bridge_jar_sha256", "engine_pin", "pilot_fingerprint", "custom_field"] }, false),
+    "Fortgesetzt ohne Prüfung gegen den ersten Teil: Bridge-JAR, Engine-Pin, Pilot-Fingerabdruck, custom_field.",
+  );
+  assert.equal(
+    Series.unverifiedNote({ resume_unverified: ["engine_pin"] }, true),
+    "Resumed without verifying against the first part: engine pin.",
+  );
 });
 
 test("a preset keeps its name only as long as the table is that preset", () => {
