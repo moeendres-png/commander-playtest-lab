@@ -235,7 +235,10 @@ def load_notes(
     guide_card_names = Counter(_text(_record(row).get("oracle_name")) for row in cards)
     guides = _record(root.get("guide_sources"))
     mechanics_sources = _record(root.get("mechanics_sources"))
-    target_name = evidence._exact_observation_name(db, oracle_id) if oracle_id else None
+    split_names = evidence._split_names(db)
+    target_name = (
+        evidence._exact_observation_name(db, oracle_id, split_names) if oracle_id else None
+    )
     if oracle_id is not None and target_name is None:
         return ()
     result: list[GuideNote] = []
@@ -247,7 +250,7 @@ def load_notes(
         ):
             continue
         if (oracle_id is not None and canonical_id != oracle_id) or (
-            evidence._exact_observation_name(db, canonical_id) != name
+            evidence._exact_observation_name(db, canonical_id, split_names) != name
         ):
             continue
         # Legacy entries bind by unique canonical name; newer records carry a pinned ID too.

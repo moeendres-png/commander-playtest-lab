@@ -337,7 +337,17 @@ def _decklists(db: sqlite3.Connection, oracle_id: str, tam_id: str) -> tuple[lis
     return result, False
 
 
-def _exact_observation_name(db: sqlite3.Connection, oracle_id: str) -> str | None:
+def _split_names(db: sqlite3.Connection) -> list[tuple[str, str]]:
+    """Every multi-face name, padded for the face test below; one scan, read once per request."""
+    return db.execute(
+        "SELECT oracle_id, ' // ' || name || ' // ' FROM scryfall_card "
+        "WHERE instr(name, ' // ') > 0"
+    ).fetchall()
+
+
+def _exact_observation_name(
+    db: sqlite3.Connection, oracle_id: str, split_names: list[tuple[str, str]]
+) -> str | None:
     found = db.execute(
         "SELECT name FROM scryfall_card WHERE oracle_id = ?", (oracle_id,)
     ).fetchone()
@@ -350,10 +360,10 @@ def _exact_observation_name(db: sqlite3.Connection, oracle_id: str) -> str | Non
     # Full public Oracle names alone qualify. If that name can also denote another
     # Oracle card's face, or a local exact-name mapping conflicts, do not attribute a count.
     if (
-        db.execute(
-            "SELECT 1 FROM scryfall_card WHERE oracle_id != ? AND "
-            "(front_name = ? OR instr(' // ' || name || ' // ', ?) > 0) LIMIT 1",
-            (oracle_id, name, f" // {name} // "),
+        any(other != oracle_id and f" // {name} // " in faces for other, faces in split_names)
+        or db.execute(
+            "SELECT 1 FROM scryfall_card WHERE oracle_id != ? AND front_name = ? LIMIT 1",
+            (oracle_id, name),
         ).fetchone()
         or db.execute(
             "SELECT 1 FROM card WHERE oracle_name = ? AND oracle_id IS NOT NULL "
@@ -399,7 +409,7 @@ def _cohort_classification(cohort: str) -> str:
 
 
 def _observations(db: sqlite3.Connection, oracle_id: str) -> tuple[list[Inclusion], bool]:
-    name = _exact_observation_name(db, oracle_id)
+    name = _exact_observation_name(db, oracle_id, _split_names(db))
     if name is None:
         return [], False
     guessed_link = _legacy_front_link(db, name)
