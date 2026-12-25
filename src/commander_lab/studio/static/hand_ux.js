@@ -461,22 +461,26 @@ const StudioHandUX = (() => {
       if (engineEvaluatedHere) {
         const matched = matchOptionsForHandCard(name, objectId, effectiveOptions);
         if (matched.length > 0) {
-          const primary = matched[0];
-          const isLandPlay = primary.kind === "play_land";
-          const isCast = primary.kind === "cast_spell";
+          // Only a single engine option may be sent without asking; several are the player's
+          // choice (AGENTS.md §2: the page never takes the first one).
+          const single = matched.length === 1 ? matched[0] : null;
+          const isLandPlay = Boolean(single && single.kind === "play_land");
+          const isCast = Boolean(single && single.kind === "cast_spell");
           const preview = buildManaPreview(name, fact, playerState, pending, facts);
           return {
             name,
             objectId,
             status: isStaged ? "staged" : "playable",
-            actionKind: primary.kind,
+            actionKind: single ? single.kind : "choose",
             optionIds: matched.map((m) => String(m.opt.option_id)),
-            primaryOptionId: String(primary.opt.option_id),
+            primaryOptionId: single ? String(single.opt.option_id) : null,
             badgeIcon: isStaged ? "💠" : isLandPlay ? "⛰" : isCast ? "✦" : "⚡",
-            badgeLabel: isStaged ? "Staged" : isLandPlay ? "Play land" : isCast ? "Playable" : "Ability",
+            badgeLabel: isStaged ? "Staged" : !single ? "Choose action" : isLandPlay ? "Play land" : isCast ? "Playable" : "Ability",
             reasonClass: null,
             reasonText: hasLiveOwnPriority
-              ? "Offered as legal by the rules engine right now."
+              ? (single
+                ? "Offered as legal by the rules engine right now."
+                : `The rules engine offers ${matched.length} actions for this card: choose one.`)
               : "Playable in the current main-phase window according to the last engine priority.",
             playableNow: hasLiveOwnPriority,
             manaPreview: preview
@@ -607,6 +611,14 @@ const StudioHandUX = (() => {
     return index;
   }
 
+  // A dock entry names a primary option only while it is the only one; several are a choice.
+  function addEntryOption(entry, opt) {
+    entry.optionIds.push(String(opt.option_id));
+    const single = entry.optionIds.length === 1;
+    entry.primaryOptionId = single ? String(opt.option_id) : null;
+    if (single) entry.actionKind = resolveOptionKind(opt);
+  }
+
   // Builds the near-hand dock model for one seat.
   //   player:      the frame row of the hand owner (zone arrays + parallel id arrays, or
   //                pilot_state card objects).
@@ -659,11 +671,7 @@ const StudioHandUX = (() => {
       if (joined.zone === "command") {
         const entry = commandById.get(sourceId);
         if (!entry) continue;
-        entry.optionIds.push(String(opt.option_id));
-        if (!entry.primaryOptionId) {
-          entry.primaryOptionId = String(opt.option_id);
-          entry.actionKind = resolveOptionKind(opt);
-        }
+        addEntryOption(entry, opt);
         continue;
       }
       if (!(joined.zone in TRAY_ZONE_LABELS)) continue;
@@ -681,11 +689,7 @@ const StudioHandUX = (() => {
         castableById.set(sourceId, entry);
         castables.push(entry);
       }
-      entry.optionIds.push(String(opt.option_id));
-      if (!entry.primaryOptionId) {
-        entry.primaryOptionId = String(opt.option_id);
-        entry.actionKind = resolveOptionKind(opt);
-      }
+      addEntryOption(entry, opt);
     }
     return { command, castables };
   }
@@ -1166,6 +1170,7 @@ const StudioHandUX = (() => {
     buildManaPreview,
     findCancelManaOption,
     nextAutoPayOptionId,
+    resolveOptionKind,
     classifyHandCards,
     buildZoneIndex,
     buildNearHandDock,

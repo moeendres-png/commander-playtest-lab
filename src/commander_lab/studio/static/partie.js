@@ -389,7 +389,8 @@ function openBoardMenu(anchor, result, key, title) {
       class: `board-menu-item${picked ? " picked" : ""}`,
       onclick: () => {
         closeBoardMenu(false);
-        if (result.mode === "immediate") sendBoardOption(option.optionId);
+        if (result.choose) result.choose(option.optionId);
+        else if (result.mode === "immediate") sendBoardOption(option.optionId);
         else { toggleBoardOption(option.optionId); focusClickKey(key); }
       }
     }, ...(typeof StudioPrompts !== "undefined"
@@ -693,7 +694,7 @@ function bindPointerDrag(el, configFn) {
         }
         if (dragSnapshot.kind === "hand") {
           const info = dragSnapshot.info;
-          if (!info || !offeredOption(dragSnapshot.primaryOptionId)) {
+          if (!info || !(info.optionIds || [dragSnapshot.primaryOptionId]).every((id) => offeredOption(id))) {
             toast("This action is no longer available in the current decision.");
             return;
           }
@@ -1041,7 +1042,8 @@ function showCardZoom(name, meta) {
     actions.append(h("button", {
       type: "button",
       class: "primary",
-      onclick: () => { $("modal").hidden = true; meta.onPlay(); }
+      // a play action that opens the option menu keeps this click from closing it again
+      onclick: (event) => { $("modal").hidden = true; if (meta.onPlay() === "menu") event.stopPropagation(); }
     }, meta.playLabel || "Choose action"));
   }
   actions.append(h("button", { type: "button", onclick: () => { $("modal").hidden = true; } }, "Close (Esc)"));
@@ -3171,10 +3173,10 @@ function clearStagedHand() {
   state.keepStageOnCancel = false;
   render();
 }
-function startStagedCast(info, useAutoPay) {
+function startStagedCast(info, useAutoPay, chosenOptionId) {
   const pending = state.pendingDecision;
   if (!pending || state.submitting) return;
-  const optId = info && info.primaryOptionId;
+  const optId = chosenOptionId || (info && info.primaryOptionId);
   if (!optId || !offeredOption(optId)) {
     toast("This card is not offered as a legal option in the current decision.");
     return;
@@ -3185,6 +3187,8 @@ function startStagedCast(info, useAutoPay) {
   state.stagedHand = {
     name: info.name,
     objectId: info.objectId,
+    optionId: optId,
+    choiceLabel: state.stagedHand && state.stagedHand.optionId === optId ? state.stagedHand.choiceLabel : null,
     optionIds: info.optionIds || [optId],
     sourceObjectIds,
     manaCost: info.manaPreview ? info.manaPreview.manaCost : "",
@@ -3256,9 +3260,11 @@ function renderManaStageBar(frame, atLiveTail) {
   const titleText = staged ? staged.name : (pendingSrcName || "Pay mana");
   bar.dataset.mode = inManaPay ? "pay" : "stage"; // the board bar offers the cancellation of a payment, too
   const costText = staged && staged.manaCost ? ` ${staged.manaCost}` : "";
+  // a chosen option is named as the engine words it: the card's printed cost may belong to another one
+  const stageTitle = staged && staged.choiceLabel ? localizeActionText(staged.choiceLabel) : `${titleText}${costText}`;
   const titleNodes = typeof StudioPrompts !== "undefined" && StudioPrompts.renderRichGameText
-    ? StudioPrompts.renderRichGameText(h, `${titleText}${costText}`)
-    : [`${titleText}${costText}`];
+    ? StudioPrompts.renderRichGameText(h, stageTitle)
+    : [stageTitle];
   let sourceSummary = "Choose a payment offered by the engine, or cancel cleanly.";
   if (staged && staged.cancelNote && !inManaPay) {
     sourceSummary = staged.cancelNote;
@@ -3293,19 +3299,21 @@ function renderManaStageBar(frame, atLiveTail) {
       }, cancelBtnLabel), h("span", { class: "muted" }, "Key Z"));
     }
   } else if (staged && pending && pending.decision_class === "priority" && state.humanSeats.includes(pending.seat)) {
-    const liveInfo = (snapshotStore().annotation(frame, "handClassified") || []).find((c) => (staged.objectId && c.objectId === staged.objectId) || c.name === staged.name);
-    if (liveInfo && liveInfo.primaryOptionId && offeredOption(liveInfo.primaryOptionId)) {
+    const hand = snapshotStore().annotation(frame, "handClassified") || [];
+    const liveInfo = hand.find((c) => staged.objectId && c.objectId === staged.objectId) || hand.find((c) => c.name === staged.name);
+    const stagedOptionId = staged.optionId || (liveInfo && liveInfo.primaryOptionId);
+    if (liveInfo && stagedOptionId && offeredOption(stagedOptionId)) {
       actions.append(
         h("button", {
           type: "button",
           class: "primary",
           disabled: state.submitting,
-          onclick: () => startStagedCast(liveInfo, true)
+          onclick: () => startStagedCast(liveInfo, true, stagedOptionId)
         }, "Cast spell (auto-mana)"),
         h("button", {
           type: "button",
           disabled: state.submitting,
-          onclick: () => startStagedCast(liveInfo, false)
+          onclick: () => startStagedCast(liveInfo, false, stagedOptionId)
         }, "Pay manually")
       );
     }
@@ -3343,7 +3351,7 @@ function handCardTile(name, index, info, atLiveTail) {
         handInfo: info,
         zoneLabel: "Hand",
         onPlay: isPlayableNow ? () => onHandCardActivate(info, true) : null,
-        playLabel: info && info.actionKind === "play_land" ? "Play land" : "To mana preview / cast"
+        playLabel: handPlayLabel(info)
       });
     }
   }, "🔍");
@@ -3370,11 +3378,12 @@ function handCardTile(name, index, info, atLiveTail) {
     type: "button",
     class: "hand-card-main",
     draggable: false,
+    "data-click-key": info && info.objectId ? `hand:${info.objectId}` : null,
     "aria-label": `${name} — ${info ? `${info.badgeLabel}: ${info.reasonText}` : "Hand card"}`,
     title: handDragCfg.draggable ? `${name}: ${info.reasonText} (or drag onto the battlefield)` : (info ? `${name}: ${info.reasonText}` : name),
     onclick: (event) => {
       if (event.shiftKey || Date.now() < state.suppressNextClickUntil) return;
-      onHandCardActivate(info, atLiveTail);
+      if (onHandCardActivate(info, atLiveTail) === "menu") event.stopPropagation();
     }
   }, art, body);
   const cardEl = h("div", {
@@ -3395,37 +3404,77 @@ function handCardTile(name, index, info, atLiveTail) {
     handInfo: info,
     zoneLabel: "Hand",
     onPlay: isPlayableNow ? () => onHandCardActivate(info, true) : null,
-    playLabel: info && info.actionKind === "play_land" ? "Play land" : "To mana preview / cast"
+    playLabel: handPlayLabel(info)
   });
   bindCardZoom(mainBtn, name, getZoomMeta);
   bindCardZoom(cardEl, name, getZoomMeta);
   return cardEl;
 }
-function onHandCardActivate(info, atLiveTail) {
-  if (!info) return;
-  if (atLiveTail && info.playableNow && info.primaryOptionId && offeredOption(info.primaryOptionId)) {
-    if (info.actionKind === "play_land") {
-      submitHumanChoice({ decision_id: state.pendingDecision.decision_id, selected_option_ids: [info.primaryOptionId], ordering: [] });
-      return;
+function handPlayLabel(info) {
+  if (info && info.actionKind === "choose") return "Choose action";
+  return info && info.actionKind === "play_land" ? "Play land" : "To mana preview / cast";
+}
+// Several engine options for one card: the player picks, in the engine's order and wording
+// (AGENTS.md §2: the page never takes the first one). Returns "menu" when the menu is open.
+function openCardActionMenu(anchor, title, optionIds, choose) {
+  const pending = state.pendingDecision;
+  if (!pending || state.submitting) return null;
+  const offered = optionIds.map((id) => offeredOption(id)).filter(Boolean);
+  if (offered.length !== optionIds.length) { toast("The engine does not offer this selection right now."); return null; }
+  const decisionId = pending.decision_id;
+  if (typeof StudioHandUX !== "undefined") StudioHandUX.hideHandPortal();
+  openBoardMenu(anchor, {
+    options: offered.map((option) => ({ optionId: String(option.option_id), label: String(option.label || option.option_id) })),
+    choose: (optionId) => {
+      const option = offeredOption(optionId);
+      // an answer belongs to the decision the menu was opened for
+      if (!option || state.submitting || state.pendingDecision.decision_id !== decisionId) {
+        toast("The engine does not offer this option right now.");
+        return;
+      }
+      choose(option);
     }
-    const preview = info.manaPreview;
-    if (info.actionKind === "cast_spell" && preview && preview.hasCost) {
-      state.stagedHand = {
-        name: info.name,
-        objectId: info.objectId,
-        optionIds: info.optionIds,
-        sourceObjectIds: preview.sourceObjectIds || [],
-        manaCost: preview.manaCost || "",
-        plannedNames: (preview.plannedSources || []).map((s) => s.name),
-        cancelNote: null
-      };
-      render();
-      return;
-    }
-    submitHumanChoice({ decision_id: state.pendingDecision.decision_id, selected_option_ids: [info.primaryOptionId], ordering: [] });
+  }, anchor && anchor.dataset ? anchor.dataset.clickKey : null, title);
+  return "menu";
+}
+// The menu opens at the card in the hand, whether it was clicked, dropped or zoomed.
+function handAnchor(info) {
+  const tile = info.objectId ? document.querySelector(`#hand [data-object-id="${info.objectId}"] .hand-card-main`) : null;
+  return tile || $("hand");
+}
+// Carries out one offered option of a hand card: a spell with a cost is staged first.
+function chooseHandOption(info, option) {
+  const optionId = String(option.option_id);
+  const kind = typeof StudioHandUX !== "undefined" ? StudioHandUX.resolveOptionKind(option) : info.actionKind;
+  const preview = info.manaPreview;
+  if (kind === "cast_spell" && preview && preview.hasCost) {
+    state.stagedHand = {
+      name: info.name,
+      objectId: info.objectId,
+      optionId,
+      choiceLabel: (info.optionIds || []).length > 1 ? String(option.label || "") : null,
+      optionIds: info.optionIds,
+      sourceObjectIds: preview.sourceObjectIds || [],
+      manaCost: preview.manaCost || "",
+      plannedNames: (preview.plannedSources || []).map((s) => s.name),
+      cancelNote: null
+    };
+    render();
     return;
   }
+  submitHumanChoice({ decision_id: state.pendingDecision.decision_id, selected_option_ids: [optionId], ordering: [] });
+}
+function onHandCardActivate(info, atLiveTail) {
+  if (!info) return null;
+  if (atLiveTail && info.playableNow) {
+    if ((info.optionIds || []).length > 1) {
+      return openCardActionMenu(handAnchor(info), info.name, info.optionIds, (option) => chooseHandOption(info, option));
+    }
+    const option = info.primaryOptionId && offeredOption(info.primaryOptionId);
+    if (option) { chooseHandOption(info, option); return null; }
+  }
   toast(`${info.name}: ${info.reasonText}`);
+  return null;
 }
 // Near-hand dock (#1936, MP-06 partial form): the command zone stays fixed on the left of the
 // hand fan and the castable tray on its right; both live OUTSIDE the scrolling #hand element, so
@@ -3473,20 +3522,30 @@ function renderNearHandDock(handOwner, handSeat, frame, atLiveTail) {
     if (dockData.castables.length) {
       trayEl.append(h("div", { class: "zone-title" }, "Playable from exile / graveyard"));
       for (const entry of dockData.castables) {
+        const choose = entry.optionIds.length > 1;
+        const what = `${entry.name || "?"} — playable from ${entry.zoneLabel.toLowerCase()}, as offered by the engine${choose ? ": choose action" : ""}`;
+        const send = (optionId) => submitHumanChoice({ decision_id: pending.decision_id, selected_option_ids: [optionId], ordering: [] });
         const btn = h("button", {
           type: "button",
           class: "castable-card",
           "data-object-id": entry.objectId,
+          "data-click-key": `tray:${entry.objectId}`,
           "data-zone": entry.zone,
-          title: `${entry.name || "?"} — playable from ${entry.zoneLabel.toLowerCase()}, as offered by the engine`,
-          onclick: () => {
-            if (pending && entry.primaryOptionId && offeredOption(entry.primaryOptionId)) {
-              submitHumanChoice({ decision_id: pending.decision_id, selected_option_ids: [entry.primaryOptionId], ordering: [] });
+          title: what,
+          "aria-label": what,
+          onclick: (event) => {
+            if (!pending) return;
+            if (choose) {
+              const menu = openCardActionMenu(event.currentTarget, entry.name || "?", entry.optionIds, (option) => send(String(option.option_id)));
+              if (menu === "menu") event.stopPropagation();
+            } else if (entry.primaryOptionId && offeredOption(entry.primaryOptionId)) {
+              send(entry.primaryOptionId);
             }
           }
         },
           h("span", { class: "pill castable-zone-pill", "data-zone": entry.zone }, entry.zoneLabel),
-          h("span", { class: "castable-name" }, entry.name || "?"));
+          h("span", { class: "castable-name" }, entry.name || "?"),
+          choose ? h("span", { class: "castable-choose" }, "Choose action") : null);
         trayEl.append(btn);
       }
     }
@@ -6525,6 +6584,8 @@ async function start() {
     if (event.target.closest("#human-decision, #decision-bar, #board-bar, #board-menu, .clickable, .hand-card, .seat-pick")) endFastForward("you clicked a decision control");
   }, true);
   document.addEventListener("click", (event) => {
+    // the click a browser fires right after a drop is not a click "elsewhere": the drop may have opened the menu
+    if (Date.now() < state.suppressNextClickUntil) return;
     if (!$("board-menu").hidden && !event.target.closest("#board-menu, .clickable, .seat-pick")) closeBoardMenu(false);
   });
   $("table").addEventListener("scroll", (event) => {
