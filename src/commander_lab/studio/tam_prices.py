@@ -906,7 +906,7 @@ class SelectedGuideValue(TypedDict):
     currency: Literal["EUR"]
     source: Literal["cardmarket_guide"]
     as_of: str
-    basis: Literal["low", "trend"]
+    basis: Literal["trend"]
     finish: Literal["nonfoil", "foil"] | None
     printing: NotRequired[GuidePrinting]
 
@@ -1080,9 +1080,10 @@ def selected_guide_value(
     authorized_oracle_id: str | None,
     ownership: Literal["owned", "not_owned", "unknown"],
     today: calendar_date | None = None,
-    trend_only: bool = False,
 ) -> SelectedGuideValue | None:
-    """One local guide value, or unknown; never a purchase-list or deck mutation.
+    """One local guide trend, or unknown; never a purchase-list or deck mutation.
+
+    The trend needs a source-dated guide file, not just an entered date.
 
     The caller must independently verify a selected, eligible card and current
     TAM variant, and compute ownership in this same read transaction. No value
@@ -1092,30 +1093,22 @@ def selected_guide_value(
         return None
     try:
         snapshot = _guide_snapshot_row(db)
-        if snapshot is None or (as_of := _verified_guide_day(snapshot, _today(today))) is None:
+        if (
+            snapshot is None
+            or snapshot.date_basis != "createdAt"
+            or (as_of := _verified_guide_day(snapshot, _today(today))) is None
+        ):
             return None
-        if trend_only and snapshot.date_basis != "createdAt":
-            return None  # The Finder trend needs a source-dated file, not just an entered date.
-        if trend_only:
-            trends, has_crosswalk = _verified_trends(db, oracle_id, snapshot, as_of)
-            if has_crosswalk:
-                return trends[0] if trends else None
+        trends, has_crosswalk = _verified_trends(db, oracle_id, snapshot, as_of)
+        if has_crosswalk:
+            return trends[0] if trends else None
         guide = _guide_row(db, oracle_id)
     except sqlite3.Error:
         # The optional guide may be absent in an older read-only store.
         return None
     if guide is None:
         return None
-    if trend_only or guide.low is None:
-        cents: object = guide.trend
-        basis: Literal["low", "trend"] = "trend"
-        finish: Literal["nonfoil", "foil"] | None = None
-    else:
-        cents = guide.low
-        basis = "low"
-        finish = guide.finish
-        if finish not in ("nonfoil", "foil"):
-            return None
+    cents: object = guide.trend
     if type(cents) is not int or not 1 <= cents <= _MAX_GUIDE_CENTS:
         return None
     return {
@@ -1123,8 +1116,8 @@ def selected_guide_value(
         "currency": "EUR",
         "source": "cardmarket_guide",
         "as_of": as_of,
-        "basis": basis,
-        "finish": finish,
+        "basis": "trend",
+        "finish": None,
     }
 
 
@@ -1240,7 +1233,6 @@ def selected_finder_price(
         authorized_oracle_id=authorized_oracle_id,
         ownership=ownership,
         today=instant.date(),
-        trend_only=True,
     )
     if first_party is not None:
         return first_party

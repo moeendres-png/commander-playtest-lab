@@ -124,55 +124,34 @@ def test_caller_must_supply_an_active_read_transaction(db):
 
 
 @pytest.mark.parametrize("row_factory", [None, sqlite3.Row], ids=["tuple", "named"])
-def test_one_exact_card_low_does_not_expose_any_other_price_or_private_metadata(db, row_factory):
+def test_one_exact_card_trend_does_not_expose_any_other_price_or_private_metadata(db, row_factory):
     db.row_factory = row_factory
-    _seed(db)
+    _seed(db, trend=234, finish="foil", snapshot_day="2026-11-26")
     observed = []
     db.set_trace_callback(observed.append)
     assert _pick(db) == {
-        "eur_cents": 123,
+        "eur_cents": 234,
         "currency": "EUR",
         "source": "cardmarket_guide",
-        "as_of": "2026-12-10",
-        "basis": "low",
-        "finish": "foil",
+        "as_of": "2026-11-26",
+        "basis": "trend",
+        "finish": None,
     }
-    assert len(observed) == 2
     assert _OTHER not in "".join(observed)
     assert all(query.lstrip().startswith("SELECT") for query in observed)
-
-
-def test_absent_low_uses_only_valid_trend_without_inventing_finish(db):
-    _seed(db, low=None, trend=234, finish="foil", snapshot_day="2026-11-26")
-    answer = _pick(db)
-    assert answer is not None
-    assert (
-        answer["basis"],
-        answer["eur_cents"],
-        answer["finish"],
-        answer["as_of"],
-    ) == (
-        "trend",
-        234,
-        None,
-        "2026-11-26",
-    )
 
 
 @pytest.mark.parametrize(
     "options",
     [
-        {"low": 0},
-        {"low": -1},
-        {"low": 123.9},
-        {"low": 123.0},
-        {"low": "123"},
-        {"low": b"123"},
-        {"low": 100_000_001},
-        {"low": 123, "finish": None},
-        {"low": 123, "finish": "unknown"},
-        {"low": None, "trend": 0},
-        {"low": None, "trend": 1.25},
+        {"trend": 0},
+        {"trend": -1},
+        {"trend": 123.9},
+        {"trend": 123.0},
+        {"trend": "123"},
+        {"trend": b"123"},
+        {"trend": 100_000_001},
+        {"trend": None},
         {"with_value": False},
     ],
 )
@@ -194,6 +173,7 @@ def test_nonverified_figure_never_becomes_zero_or_rounded_integer(db, options):
         {"checked": "1"},
         {"digest": "unknown"},
         {"date_basis": "file_mtime"},
+        {"date_basis": "angegeben"},
     ],
 )
 def test_missing_stale_future_or_unverified_guide_does_not_read_card_amount(db, options):

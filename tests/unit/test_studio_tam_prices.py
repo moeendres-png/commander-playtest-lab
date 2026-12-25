@@ -1674,7 +1674,6 @@ def test_exact_guide_trend_identifies_its_own_product_and_printing(tmp_path: Pat
         authorized_oracle_id=oid,
         ownership="not_owned",
         today=datetime(2026, 11, 20).date(),
-        trend_only=True,
     )
     assert selected is not None
     assert selected["eur_cents"] == 75 and selected["finish"] == "foil"
@@ -1691,7 +1690,6 @@ def test_exact_guide_trend_identifies_its_own_product_and_printing(tmp_path: Pat
             authorized_oracle_id=oid,
             ownership="not_owned",
             today=datetime(2027, 11, 20).date(),
-            trend_only=True,
         )
         is None
     )
@@ -1748,7 +1746,6 @@ def test_unverified_product_trend_has_no_claimed_printing(tmp_path: Path, damage
         authorized_oracle_id=oid,
         ownership="not_owned",
         today=datetime(2026, 11, 20).date(),
-        trend_only=True,
     )
     assert selected is None or selected.get("printing") is None
     store.connection.rollback()
