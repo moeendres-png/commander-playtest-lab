@@ -976,3 +976,15 @@ def test_forest_tutor_notes_admit_the_exact_pair_without_a_guide_vote(route_stor
         alt = _budget(client, visits).json()["alternative"]
         assert (alt["oracle_id"], alt["kind"], alt["eur_cents"]) == (lore, "cheaper", 125)
         assert _budget(client, lore).json()["alternative"] is None
+
+
+@pytest.mark.parametrize("route", ["/api/tam/discovery", "/api/tam/planeswalker-evidence"])
+def test_a_locked_store_is_reported_as_unavailable_not_as_the_wrong_deck(route_store, route):
+    folder, path, _ = route_store
+    params = _VIEW if route.endswith("discovery") else {**_VIEW, "oracle_id": ZERO}
+    with TestClient(create_app(folder)) as client, closing(sqlite3.connect(path)) as writer:
+        assert client.get(route, params=params, headers=_HEADERS).status_code == 200
+        writer.execute("PRAGMA locking_mode=EXCLUSIVE")
+        writer.execute("BEGIN EXCLUSIVE")
+        response = client.get(route, params=params, headers=_HEADERS)
+    assert (response.status_code, response.json()["detail"]) == (503, "store_unavailable")

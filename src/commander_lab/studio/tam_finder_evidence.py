@@ -17,6 +17,7 @@ from urllib.parse import urlsplit
 from . import tam_abilities, tam_evidence_order
 from .store import DATABASE_NAME, studio_data_dir
 from .tam_import import OBSERVED_THEME_DATA_CLASS, TAM_COMMANDER_NAME
+from .tam_shortlist import ShortlistRefused
 
 _MAX_DECKS = 2048
 _MAX_EVIDENCE_ROWS = 96
@@ -571,4 +572,4 @@ def read(
                     answer["evidence"] = view
             return answer
     except (sqlite3.Error, OSError, RuntimeError) as error:
-        raise ScopeError from error
+        raise ShortlistRefused("store_unavailable") from error

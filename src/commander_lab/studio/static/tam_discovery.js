@@ -2,6 +2,7 @@
 // Optional native panel. The existing Tam dialog supplies scope, lifecycle and actions.
 const StudioTamDiscovery = (() => {
   const copy = (en, de) => typeof StudioLocale === "undefined" ? en : StudioLocale.text(en, de);
+  const busy = () => copy("The Studio store is busy. Try again.", "Der Studio-Speicher ist beschäftigt. Versuche es erneut.");
   const groups = [
     ["planeswalkers", "Planeswalkers", "Planeswalker"],
     ["lands", "Lands", "Länder"],
@@ -484,9 +485,9 @@ const StudioTamDiscovery = (() => {
         if (!selectedIsCurrent()) return;
         if (item?.oracle_id !== id) throw new Error();
         showDetail(item, selectedIsCurrent, trigger, document.activeElement === trigger, listedEvidence);
-      } catch {
+      } catch (error) {
         if (current(before, request) && selection === itemRequest) {
-          selected.replaceChildren(h("p", {role: "status"},
+          selected.replaceChildren(h("p", {role: "status"}, error?.status === 503 ? busy() :
             copy("Card unavailable for this variant.", "Karte für diese Variante nicht verfügbar.")));
         }
       }
@@ -588,9 +589,10 @@ const StudioTamDiscovery = (() => {
         if (answer.limited) status.textContent += " " + copy("Coverage is limited.", "Die Abdeckung ist begrenzt.");
         prev.disabled = offset === 0;
         next.disabled = nextOffset === null;
-      } catch {
+      } catch (error) {
         if (current(before, request)) {
-          status.textContent = copy("Discovery is unavailable for this variant.", "Kartensuche für diese Variante nicht verfügbar.");
+          status.textContent = error?.status === 503 ? busy() :
+            copy("Discovery is unavailable for this variant.", "Kartensuche für diese Variante nicht verfügbar.");
         }
       }
     }

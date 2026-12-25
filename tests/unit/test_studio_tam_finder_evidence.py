@@ -387,7 +387,7 @@ def test_missing_store_and_bounded_corpus_do_not_invent_zero(
 ) -> None:
     missing = tmp_path / "missing"
     with TestClient(create_app(missing), headers={"X-Studio": "1"}) as client:
-        assert client.get(ROOT + "evidence", params={**MAIN, "oracle_id": DFC}).status_code == 403
+        assert client.get(ROOT + "evidence", params={**MAIN, "oracle_id": DFC}).status_code == 503
     assert not missing.exists()
     monkeypatch.setattr(tam_finder_evidence, "_MAX_DECKS", 1)
     with TestClient(create_app(local[0]), headers={"X-Studio": "1"}) as client:

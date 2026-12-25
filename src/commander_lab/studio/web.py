@@ -3221,6 +3221,8 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
             )
         except tam_finder_evidence.ScopeError as error:
             raise HTTPException(403, "TAM Discovery is not available for this variant") from error
+        except ShortlistRefused as error:
+            raise _shortlist_error(error) from error
         except ValueError as error:
             raise HTTPException(422, "invalid_discovery_query") from error
 
@@ -3262,6 +3264,8 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
             raise HTTPException(
                 403, "TAM Finder evidence is not available for this variant"
             ) from error
+        except ShortlistRefused as error:
+            raise _shortlist_error(error) from error
 
     @app.get("/api/tam/shortlist", response_model=None)
     def tam_shortlist_view_route(
