@@ -283,3 +283,78 @@ def test_a_failed_write_after_a_game_is_shown_while_the_series_runs(
     full = False
     batch._add_game(_game(1, offered=False, cast=False))
     assert batch.to_dict()["error"] is None  # the record on disk is whole again
+
+
+def _killed_series(data: Path, played: list[int], **header: object) -> tuple[StudioStore, str]:
+    """A series of which seed 10 is finished (log with ``header``) and the rest is missing."""
+    store = StudioStore.open(data)
+    batch = _settled(
+        _start(SimulationBatchManager(), store, data, game_executor=_logging_executor(played))
+    )
+    played.clear()
+    for seed in (11, 12, 13):
+        (games_folder(data) / f"batch-{batch.batch_id}-s{seed}.jsonl").unlink()
+    _write_log(data, f"batch-{batch.batch_id}-s10", 10, **header)
+    return store, batch.batch_id
+
+
+def _edit_record(data: Path, batch_id: str, **changes: object) -> None:
+    """Set keys of the saved record; ``...`` (Ellipsis) removes one."""
+    record = _record(data, batch_id)
+    for key, value in changes.items():
+        if value is ...:
+            record.pop(key, None)
+        else:
+            record[key] = value
+    path = games_folder(data) / f"{batch_id}.series.json"
+    path.write_text(json.dumps(record), encoding="utf-8")
+
+
+def test_the_pilot_style_survives_a_restart(tmp_path: Path) -> None:
+    """R2-05: the rest of a series is played with the style the series started with."""
+    styles: list[object] = []
+
+    def execute(**kwargs: object) -> dict[str, object]:
+        styles.append(kwargs["style"])
+        return {"status": "finished", "winner_seats": [0]}
+
+    store = StudioStore.open(tmp_path)
+    try:
+        first = _settled(
+            _start(SimulationBatchManager(), store, tmp_path, style=0.7, game_executor=execute)
+        )
+        assert _record(tmp_path, first.batch_id)["style"] == 0.7
+        styles.clear()
+        resumed = _settled(
+            SimulationBatchManager().resume_batch(
+                store, tmp_path, first.batch_id, game_executor=execute
+            )
+        )
+        assert styles == [0.7] * 4  # no logs: every seed is played again
+        assert resumed.pilot_fingerprint == first.pilot_fingerprint
+        assert _record(tmp_path, first.batch_id)["style"] == 0.7
+    finally:
+        store.close()
+
+
+def test_a_record_without_a_style_never_claims_one(tmp_path: Path) -> None:
+    store = StudioStore.open(tmp_path)
+    try:
+        played: list[int] = []
+        first = _settled(
+            _start(
+                SimulationBatchManager(), store, tmp_path, game_executor=_logging_executor(played)
+            )
+        )
+        _edit_record(tmp_path, first.batch_id, style=...)
+        for seed in first.seeds:
+            (games_folder(tmp_path) / f"batch-{first.batch_id}-s{seed}.jsonl").unlink()
+        resumed = _settled(
+            SimulationBatchManager().resume_batch(
+                store, tmp_path, first.batch_id, game_executor=_logging_executor(played)
+            )
+        )
+        assert resumed.style is None
+        assert "style" not in _record(tmp_path, first.batch_id)
+    finally:
+        store.close()
