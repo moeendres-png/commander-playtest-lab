@@ -276,3 +276,75 @@ console.log(JSON.stringify({ ids: both.map((c) => c.optionIds) }));
 """
     )
     assert out["ids"] == [["o_land", "o_cycling"], ["o_land_2"]]
+
+
+# --- R4-play-02: the "now" box prints an option count only when it has one -------------------------
+
+
+@pytest.mark.parametrize(("options", "shown"), [(None, False), (2, True)])
+def test_the_now_box_names_the_option_count_only_when_known(
+    options: int | None, shown: bool
+) -> None:
+    out = run_page(
+        f"""
+await start();
+const frame = {{ n: 1, turn: 2, phase: "precombat_main", step: "precombat_main", active_seat: 1,
+  seat: 1, decision_class: "priority", prompt: "Choose priority action", options: {json.dumps(options)},
+  chosen: ["Cast Shock"], stack: [], players: [{{ seat: 0, life: 40, battlefield: [], graveyard: [],
+  exile: [] }}, {{ seat: 1, life: 40, battlefield: [], graveyard: [], exile: [] }}] }};
+Object.assign(state, {{ gameId: "g1", interactive: false, running: false, header: {{ seats: [] }},
+  frames: [frame], index: 0 }});
+render();
+console.log(JSON.stringify({{ text: $("now").textContent }}));
+"""
+    )
+    assert ("options" in out["text"]) is shown, out["text"]
+    assert "null" not in out["text"]
+
+
+# --- R4-play-02: the ended game is numbered over every frame; the page reloads it from the start ---
+
+
+@pytest.mark.parametrize(
+    ("viewed", "shown"), [(3, 5), (1, 2), (0, 1)], ids=["at-end", "second", "first"]
+)
+def test_the_end_of_a_watched_game_reloads_every_frame_and_keeps_the_viewed_decision(
+    viewed: int, shown: int
+) -> None:
+    """While the game runs the server leaves the AI passes out and numbers the rest anew."""
+    out = run_page(
+        f"""
+const frame = (seat, chosen) => ({{ turn: 2, phase: "precombat_main", step: "precombat_main",
+  active_seat: 0, seat, decision_class: "priority", prompt: "Act", options: 2, chosen: [chosen],
+  stack: [], players: [{{ seat: 0, life: 40, battlefield: [], graveyard: [], exile: [] }},
+  {{ seat: 1, life: 40, battlefield: [], graveyard: [], exile: [] }}] }});
+const full = [frame(1, "Pass priority"), frame(0, "Pass priority"), frame(1, "Cast Shock"),
+  frame(1, "Pass priority"), frame(0, "Play Island"), frame(0, "Pass priority")]
+  .map((f, i) => ({{ ...f, n: i + 1 }}));
+const reduced = full.filter((f) => !(f.seat === 1 && f.chosen[0] === "Pass priority"))
+  .map((f, i) => ({{ ...f, n: i + 1 }}));
+await start();
+let over = false;
+const asked = [];
+routes = (path) => {{
+  if (!path.startsWith("/api/play/g1?")) return {{}};
+  const from = Number(new URL(path, "http://studio").searchParams.get("start"));
+  asked.push(from);
+  const all = over ? full : reduced;
+  return {{ game_id: "g1", interactive: true, running: !over, hands_revealed: over,
+    header: {{ human_seats: [0], seats: [] }}, human_seats: [0], pending_decision: null,
+    frames: all.slice(from), start: from, total: all.length, result: null }};
+}};
+Object.assign(state, {{ gameId: "g1", interactive: true, running: true, humanSeats: [0],
+  frames: [], index: 0, handsRevealed: false, pendingDecision: null, revision: null }});
+await loadMore();
+go({viewed});
+over = true;
+asked.length = 0;
+await loadMore();
+console.log(JSON.stringify({{ asked, numbers: state.frames.map((f) => f.n), index: state.index }}));
+"""
+    )
+    assert out["asked"] == [4, 0], "the reduced list is never continued with a full-log slice"
+    assert out["numbers"] == [1, 2, 3, 4, 5, 6]
+    assert out["index"] == shown

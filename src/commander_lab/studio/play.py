@@ -63,6 +63,7 @@ from .games import (
     RecordingPolicy,
     cohort_fields,
     free_game_id,
+    is_hidden_ai_pass,
     redact_frame_for_human_seats,
     redact_pilot_state_for_human_seats,
 )
@@ -743,6 +744,8 @@ class InteractiveGameSession:
         # read together with the state it describes.
         self._changed = threading.Condition(self._lock)
         self._revision = 0
+        # what of the last published status a page can see (see ``_publish_status``)
+        self._published_view: tuple[object, ...] | None = None
         self._ready = threading.Event()
         self._commands: queue.Queue[_InteractiveCommand] = queue.Queue()
         self._frames: list[dict[str, object]] = []
@@ -884,7 +887,18 @@ class InteractiveGameSession:
             else:
                 self._pending_decision = None
                 self._pending_raw_decision = None
-        self._notify_change()
+            # A new revision only for a visible change: a bump for a hidden AI pass would
+            # count what that seat could do, like the frame itself.
+            pending = self._pending_decision
+            view = (
+                None if pending is None else pending.get("decision_id"),
+                any(self._can_concede_by_seat.get(seat, False) for seat in self.human_seats),
+                tuple(sorted(self._conceded_seats)),
+                tuple(sorted(self._eliminated_seats)),
+            )
+            changed, self._published_view = view != self._published_view, view
+        if changed:
+            self._notify_change()
         self._ready.set()
 
     def _record_decision(
@@ -892,12 +906,17 @@ class InteractiveGameSession:
     ) -> None:
         frame = self._recorder.record(decision, response)
         redacted = redact_frame_for_human_seats(frame, self.human_seats)
+        hidden = is_hidden_ai_pass(frame, self.human_seats)
         with self._lock:
-            self._frames.append(redacted)
+            if not hidden:
+                redacted["n"] = len(self._frames) + 1
+                self._frames.append(redacted)
             self._raw_frames.append(frame)
+            answered = self._pending_decision is not None
             self._pending_decision = None
             self._pending_raw_decision = None
-        self._notify_change()
+        if answered or not hidden:
+            self._notify_change()
 
     def _run_concede_command(
         self, match: FullGameMatch, cmd: _InteractiveCommand, current_status: dict[str, object]
@@ -1331,9 +1350,12 @@ class InteractiveGameSession:
                 "pending_decision": pending,
                 "frames": sliced,
                 "start": start,
-                "total": len(self._frames),
+                "total": len(source),
                 "hands_revealed": revealed,
-                "forced_passes_answered_by_engine": self._forced_passes_answered,
+                # counts the AI passes that had no alternative: unknown while the game runs
+                "forced_passes_answered_by_engine": (
+                    self._forced_passes_answered if revealed else None
+                ),
                 "result": self._result,
             }
 

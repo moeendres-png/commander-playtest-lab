@@ -4807,7 +4807,7 @@ function renderView() {
   const rawAskPrompt = typeof StudioPrompts !== "undefined" && StudioPrompts.localizePrompt
     ? StudioPrompts.localizePrompt(frame.prompt, frame.decision_class)
     : frame.prompt;
-  const askSummary = [CLASSES[frame.decision_class] || frame.decision_class, rawAskPrompt, frame.source ? `Source: ${frame.source}` : null, `${frame.options} options`].filter(Boolean).join(" · ");
+  const askSummary = [CLASSES[frame.decision_class] || frame.decision_class, rawAskPrompt, frame.source ? `Source: ${frame.source}` : null, typeof frame.options === "number" ? `${frame.options} options` : null].filter(Boolean).join(" · ");
   const askNodes = typeof StudioPrompts !== "undefined" && StudioPrompts.renderRichGameText
     ? StudioPrompts.renderRichGameText(h, askSummary)
     : [askSummary];
@@ -5648,7 +5648,10 @@ async function loadMoreOnce(hold, prefetched) {
     if (state.interactive && page.hands_revealed && !state.handsRevealed && state.frames.length) {
       // The game ended while this page watched it: the frames held so far were served without the
       // AI hands. Load them again from the start, once, now that the server reveals them.
+      // That list also holds the AI passes the running game left out, so it is numbered anew:
+      // remember the viewed decision, not its position (#2566).
       state.handsRevealed = true;
+      state.reanchor = { gameId, shown: state.index, atEnd: state.index >= state.frames.length - 1 };
       resetFrames();
       added = true;
       continue;
@@ -5717,6 +5720,19 @@ async function loadMoreOnce(hold, prefetched) {
     if (state.frames.length >= page.total) break;
   }
   if (typeof armAudioLive === "function") armAudioLive(); // initial catch-up finished: frames arriving from now on are live
+  const anchor = state.reanchor;
+  if (anchor && anchor.gameId === gameId && state.frames.length) {
+    state.reanchor = null;
+    let left = anchor.atEnd ? -1 : anchor.shown;
+    // the same rule as games.is_hidden_ai_pass: these frames were not in the list viewed before
+    const at = state.frames.findIndex((frame) => {
+      if (frame.decision_class === "priority" && !state.humanSeats.includes(frame.seat)
+        && frame.chosen.length === 1 && frame.chosen[0] === "Pass priority") return false;
+      left -= 1;
+      return left === -1;
+    });
+    state.index = at < 0 ? state.frames.length - 1 : at;
+  }
   state.index = Math.max(0, Math.min(state.index, state.frames.length - 1));
   $("position").max = String(Math.max(0, state.frames.length - 1));
   return added;

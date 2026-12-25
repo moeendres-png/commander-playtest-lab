@@ -436,7 +436,7 @@ def test_read_game_redacts_opponent_hands_while_running_for_human_seat(tmp_path:
             "seat": 1,
             "decision_class": "priority",
             "prompt": "Act",
-            "legal_options": [{"option_id": "p", "label": "Pass priority"}],
+            "legal_options": [{"option_id": "p", "label": "Play Island"}],
             "pilot_state": _pilot_state(
                 seat=1, turn=1, active_player_id="p1", secret_opp_card="Secret Opponent Card"
             ),
@@ -631,7 +631,7 @@ def test_interactive_session_routes_redaction_validation_speed_and_concede(
         assert accepted.status_code == 200
         snap2 = _wait_for_pending(client, "interactive-1", "dec-h-2")
         assert _FakeInteractiveClient.SECRET_CARD not in json.dumps(snap2)
-        assert snap2["total"] == 2
+        assert snap2["total"] == 1  # the AI pass is not shown while the game runs (#2566)
         games_snap = client.get("/api/games/interactive-1").json()
         assert games_snap["running"] is True
         assert _FakeInteractiveClient.SECRET_CARD not in json.dumps(games_snap)
@@ -1050,12 +1050,12 @@ def test_interactive_record_decision_keeps_cumulative_combat(tmp_path: Path) -> 
         }
         session._record_decision(atk_decision, {"selected_option_ids": ["atk-1"]})
         followup = {
-            "seat": 1,
+            "seat": 0,
             "decision_class": "priority",
             "prompt": "Act",
             "legal_options": [{"option_id": "pass", "label": "Pass priority"}],
             "pilot_state": _pilot_state(
-                seat=1, turn=3, active_player_id="p0", secret_opp_card="Hidden"
+                seat=0, turn=3, active_player_id="p0", secret_opp_card="Hidden"
             )
             | {"phase": "combat", "step": "declare_attackers"},
         }
@@ -1308,8 +1308,11 @@ def test_snapshot_names_the_forced_ai_passes_the_engine_answered_or_unknown(
         session._publish_status({"forced_decisions_skipped": bad}, object())
         assert session.snapshot()["forced_passes_answered_by_engine"] is None
     session._publish_status({"forced_decisions_skipped": 7}, object())
-    assert session.snapshot()["forced_passes_answered_by_engine"] == 7
+    # not while the game runs: the count says which AI seats had nothing to do (#2566)
+    assert session.snapshot()["forced_passes_answered_by_engine"] is None
     session._publish_status({"terminal": False, "decision": None}, object())
+    with session._lock:
+        session._running, session._result = False, {"status": "finished"}
     assert session.snapshot()["forced_passes_answered_by_engine"] == 7
 
 
@@ -4665,9 +4668,11 @@ def _snapshot_as_before(
             "pending_decision": pending,
             "frames": [copy.deepcopy(f) for f in source[start : start + count]],
             "start": start,
-            "total": len(session._frames),
+            "total": len(source),
             "hands_revealed": revealed,
-            "forced_passes_answered_by_engine": session._forced_passes_answered,
+            "forced_passes_answered_by_engine": (
+                session._forced_passes_answered if revealed else None
+            ),
             "result": copy.deepcopy(session._result),
         }
 
@@ -4749,9 +4754,10 @@ def test_snapshot_taken_earlier_stays_as_it_was_when_the_game_moves_on(tmp_path:
         )
         assert answered.status_code == 200
         deadline = time.monotonic() + 5.0
-        while session.snapshot()["total"] < 3 and time.monotonic() < deadline:
+        # two answers of the human; the AI pass between them is not shown while running (#2566)
+        while session.snapshot()["total"] < 2 and time.monotonic() < deadline:
             time.sleep(0.02)
-        assert session.snapshot()["total"] == 3
+        assert session.snapshot()["total"] == 2
         assert _dump(mid) == mid_text and _dump(early) == early_text
         assert client.post("/api/play/snap-2/concede", json={}).status_code == 200
         done = _wait_finished(client, "snap-2")
@@ -4820,7 +4826,7 @@ def test_post_decision_with_start_carries_the_get_state_and_no_hidden_card(tmp_p
         assert _FakeInteractiveClient.SECRET_CARD not in json.dumps(first)
         parked = _wait_for_pending(client, "post-1", "dec-h-2")
         held = int(parked["total"])  # type: ignore[call-overload]
-        assert held == 2
+        assert held == 1  # the AI pass is not shown while the game runs (#2566)
 
         # The game waits for the human again after this answer (the fake offers dec-h-2 once
         # more), so the state sent with the answer and a GET right after must be byte-equal.
@@ -4829,7 +4835,7 @@ def test_post_decision_with_start_carries_the_get_state_and_no_hidden_card(tmp_p
         assert _dump(second["state"]) == _dump(get)
         sent = second["state"]
         assert isinstance(sent, dict)
-        assert sent["start"] == held and sent["total"] == 3 and len(sent["frames"]) == 1
+        assert sent["start"] == held and sent["total"] == 2 and len(sent["frames"]) == 1
         assert sent["revision"] > state["revision"]
         assert _FakeInteractiveClient.SECRET_CARD not in json.dumps(second)
         pending = sent["pending_decision"]
@@ -5740,3 +5746,126 @@ console.log(JSON.stringify(rows(ps)['0'].commanders));
         {"name": "D", "casts": 2},
         {"name": "E", "casts": 2},
     ]
+
+
+# ---- #2566 R4-play-02: nothing a running human game shows says what an AI seat could do -----------
+
+_AI_PASS = {"option_id": "pass-ai", "label": "Pass priority", "option_type": "pass_priority"}
+_AI_CAST = {"option_id": "cast-ai", "label": "Counterspell — Cast Counterspell"}
+
+
+def _priority(seat: int, *options: dict[str, str]) -> dict[str, object]:
+    return {
+        "seat": seat,
+        "decision_id": f"d-{seat}",
+        "decision_class": "priority",
+        "prompt": "Choose priority action",
+        "legal_options": list(options),
+        "pilot_state": _pilot_state(
+            seat=seat, turn=2, active_player_id="p0", secret_opp_card="Counterspell"
+        ),
+    }
+
+
+def _chose(option_id: str) -> dict[str, object]:
+    return {"selected_option_ids": [option_id]}
+
+
+def _human_session(tmp_path: Path, game_id: str) -> play.InteractiveGameSession:
+    decks = (
+        _make_deck("own", "Chulane, Teller of Tales"),
+        _make_deck("opp", "Kinnan, Bonder Prodigy"),
+    )
+    prepared = play.prepare_game(
+        decks, seed=5, game_id=game_id, human_seats=[0], decision_timeout_seconds=0
+    )
+    return play.InteractiveGameSession(
+        tmp_path, prepared, human_seats=[0], decision_timeout_seconds=0, command=("fake-bridge",)
+    )
+
+
+def test_redaction_drops_an_ai_seats_option_count_and_keeps_the_humans(tmp_path: Path) -> None:
+    recorder = games.GameRecorder(tmp_path, "g-count", {"human_seats": [0]})
+    try:
+        with_card = recorder.record(_priority(1, _AI_PASS, _AI_CAST), _chose("pass-ai"))
+        without = recorder.record(_priority(1, _AI_PASS), _chose("pass-ai"))
+        own = recorder.record(_priority(0, _AI_PASS, _AI_CAST), _chose("pass-ai"))
+    finally:
+        recorder.discard()
+    assert (with_card["options"], without["options"]) == (2, 1)
+    shown = [games.redact_frame_for_human_seats(f, {0}) for f in (with_card, without)]
+    assert {**shown[0], "n": 0} == {**shown[1], "n": 0}
+    assert shown[0]["options"] is None
+    assert games.redact_frame_for_human_seats(own, {0})["options"] == 2
+
+
+def test_a_running_human_game_does_not_show_whether_an_ai_seat_had_more_than_pass(
+    tmp_path: Path,
+) -> None:
+    """With the forced passes answered by the engine (#1591), an AI pass reaches Python only when
+    the seat had something else to do. Neither its frame, the frame numbers, the totals, the
+    revision nor the forced-pass count may say which of the two happened."""
+    views = []
+    for had_something in (True, False):
+        session = _human_session(tmp_path, f"g-pass-{int(had_something)}")
+        try:
+            session._record_decision(_priority(0, _AI_PASS, _AI_CAST), _chose("pass-ai"))
+            session._publish_status({"forced_decisions_skipped": 0}, object())
+            if had_something:
+                session._record_decision(_priority(1, _AI_PASS, _AI_CAST), _chose("pass-ai"))
+                session._publish_status({"forced_decisions_skipped": 0}, object())
+            else:
+                session._publish_status({"forced_decisions_skipped": 1}, object())
+            session._record_decision(_priority(1, _AI_PASS, _AI_CAST), _chose("cast-ai"))
+            session._publish_status({"forced_decisions_skipped": int(not had_something)}, object())
+            snap = session.snapshot()
+            views.append({k: snap[k] for k in ("frames", "total", "revision")})
+            assert snap["forced_passes_answered_by_engine"] is None
+            assert [f["n"] for f in snap["frames"]] == [1, 2]  # type: ignore[attr-defined]
+            assert [f["options"] for f in snap["frames"]] == [2, None]  # type: ignore[attr-defined]
+        finally:
+            session._recorder.discard()
+    assert views[0] == views[1]
+
+
+def test_the_finished_human_game_shows_every_frame_and_count(tmp_path: Path) -> None:
+    session = _human_session(tmp_path, "g-pass-over")
+    try:
+        session._record_decision(_priority(1, _AI_PASS, _AI_CAST), _chose("pass-ai"))
+        session._record_decision(_priority(1, _AI_PASS, _AI_CAST), _chose("cast-ai"))
+        session._publish_status({"forced_decisions_skipped": 3}, object())
+        with session._lock:
+            session._running = False
+            session._result = {"status": "finished"}
+        snap = session.snapshot()
+        assert snap["total"] == 2 == len(snap["frames"])  # type: ignore[arg-type]
+        assert [f["options"] for f in snap["frames"]] == [2, 2]  # type: ignore[attr-defined]
+        assert snap["forced_passes_answered_by_engine"] == 3
+    finally:
+        session._recorder.discard()
+
+
+def test_the_log_of_a_running_human_game_hides_ai_passes_in_frames_and_counts(
+    tmp_path: Path,
+) -> None:
+    session = _human_session(tmp_path, "g-pass-log")
+    recorder = session._recorder
+    recorder.record(_priority(0, _AI_PASS, _AI_CAST), _chose("pass-ai"))
+    recorder.record(_priority(1, _AI_PASS, _AI_CAST), _chose("pass-ai"))
+    recorder.record(_priority(1, _AI_PASS, _AI_CAST), _chose("cast-ai"))
+    live = frozenset({"g-pass-log"})
+    try:
+        page = games.read_game(tmp_path, "g-pass-log", live_game_ids=live)
+        assert page["total"] == 2
+        assert [f["n"] for f in page["frames"]] == [1, 2]  # type: ignore[attr-defined]
+        assert [f["options"] for f in page["frames"]] == [2, None]  # type: ignore[attr-defined]
+        second = games.read_game(tmp_path, "g-pass-log", start=1, count=5, live_game_ids=live)
+        assert [f["n"] for f in second["frames"]] == [2]  # type: ignore[attr-defined]
+        assert games.read_game(tmp_path, "g-pass-log", count=0, live_game_ids=live)["total"] == 2
+        listed = games.list_games(tmp_path, live_game_ids=live)
+        assert [g["frames"] for g in listed] == [2]
+    finally:
+        recorder.close({"status": "finished"})
+    done = games.read_game(tmp_path, "g-pass-log")
+    assert done["total"] == 3
+    assert [f["options"] for f in done["frames"]] == [2, 2, 2]  # type: ignore[attr-defined]

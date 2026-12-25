@@ -835,6 +835,19 @@ def _human_seat_set(raw: object) -> frozenset[int]:
     return frozenset(item for item in raw if type(item) is int)
 
 
+def is_hidden_ai_pass(frame: Mapping[str, object], human_seats: frozenset[int] | set[int]) -> bool:
+    """A priority pass of an AI seat, left out of everything a running human game shows.
+
+    The engine answers a pass with no alternative itself (#1591), so such a frame exists only when
+    the seat had something else to do: its existence says what its option count would say.
+    """
+    return (
+        frame.get("decision_class") == "priority"
+        and _whole(frame.get("seat")) not in human_seats
+        and frame.get("chosen") == ["Pass priority"]
+    )
+
+
 def redact_frame_for_human_seats(
     frame: Mapping[str, object],
     human_seats: frozenset[int] | set[int],
@@ -844,12 +857,16 @@ def redact_frame_for_human_seats(
     Used only while a game runs. Owner decision 2026-11-17: once the game has ended its closing
     result exists and the hands of the AI seats are shown (``read_game``, ``play``); a running
     game never shows them. A hidden pick of an AI seat (``private_selection``: cards it put on
-    the bottom of its library) loses its card names as well.
+    the bottom of its library) loses its card names as well. The number of options of an AI
+    seat's decision counts what it could do, cards of its hidden hand included: unknown (None).
+    Callers also leave out ``is_hidden_ai_pass`` frames and number the shown frames anew.
     """
     copy_frame = dict(frame)
-    if frame.get("private_selection") is True and _whole(frame.get("seat")) not in human_seats:
-        copy_frame["chosen"] = []
-        copy_frame.pop("targets", None)
+    if _whole(frame.get("seat")) not in human_seats:
+        copy_frame["options"] = None
+        if frame.get("private_selection") is True:
+            copy_frame["chosen"] = []
+            copy_frame.pop("targets", None)
     raw_players = frame.get("players")
     if isinstance(raw_players, list):
         redacted_players: list[dict[str, object]] = []
@@ -905,6 +922,10 @@ def read_game(
     result: dict[str, object] | None = None
     frames: list[dict[str, object]] = []
     total = 0
+    # the same page as a running human game shows it: its own count and numbering
+    shown: list[dict[str, object]] = []
+    shown_total = 0
+    human_seats: frozenset[int] = frozenset()
     entries: Iterable[dict[str, object]]
     if count > 0:
         entries = _entries(path)
@@ -914,20 +935,30 @@ def read_game(
         kind = entry.get("kind")
         if kind == "header":
             header = entry
+            human_seats = _human_seat_set(header.get("human_seats"))
         elif kind == "result":
             result = entry
         elif kind == "frame":
             if start <= total < start + count:
                 frames.append(entry)
             total += 1
+            if human_seats and not is_hidden_ai_pass(entry, human_seats):
+                if start <= shown_total < start + count:
+                    redacted = redact_frame_for_human_seats(entry, human_seats)
+                    shown.append({**redacted, "n": shown_total + 1})
+                shown_total += 1
     if header.get("schema") != LOG_SCHEMA:
         raise ValueError(f"{game_id}: not a game log of this version")
-    human_seats = _human_seat_set(header.get("human_seats"))
     # Owner decision 2026-11-17: the hands of the AI seats are hidden while the game runs and
     # shown after it ended (the closing entry exists). Never revealed before that.
     hands_hidden = result is None and bool(human_seats)
     if hands_hidden:
-        frames = [redact_frame_for_human_seats(frame, human_seats) for frame in frames]
+        if count <= 0:  # the outline counts every frame: read them to count the shown ones
+            shown_total = sum(
+                entry.get("kind") == "frame" and not is_hidden_ai_pass(entry, human_seats)
+                for entry in _entries(path)
+            )
+        frames, total = shown, shown_total
     out_path = path.parent / f"{_checked_id(game_id)}.out"
     out_content: str | None = None
     if out_path.is_file():
