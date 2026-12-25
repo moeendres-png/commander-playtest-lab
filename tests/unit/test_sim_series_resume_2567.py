@@ -468,10 +468,13 @@ def test_two_quick_resumes_start_the_series_once(
     try:
         thread.start()
         assert entered.wait(5)
-        with pytest.raises(RuntimeError, match="already active"):
-            release_later = threading.Timer(1.0, release.set)
-            release_later.start()
-            resume()
+        release_later = threading.Timer(1.0, release.set)
+        release_later.start()
+        try:
+            with pytest.raises(RuntimeError, match="already active"):
+                resume()
+        finally:
+            release_later.cancel()
         release.set()
         thread.join(10)
         _settled(first[0])
@@ -583,17 +586,31 @@ def test_a_resume_never_mixes_jars_engine_pins_or_pilots(
         store.close()
 
 
-def test_a_resume_marks_what_it_cannot_compare_and_never_claims_it(tmp_path: Path) -> None:
-    """An old record without jar and pin, logs without them: allowed, marked, pin unknown."""
+def test_a_resume_marks_what_it_cannot_compare_and_never_claims_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An old record without jar and pin, logs without them: allowed, marked, values unknown."""
     played: list[int] = []
     store, batch_id = _killed_series(tmp_path, played)
     _edit_record(tmp_path, batch_id, engine_pin=..., pilot_fingerprint=...)
-    try:
-        batch = _settled(
-            SimulationBatchManager().resume_batch(
-                store, tmp_path, batch_id, game_executor=_logging_executor(played)
+    _fake_engine(monkeypatch, "e" * 64)
+
+    def _fake_chunk(
+        self: BatchSimulation, seeds: Sequence[int], _own_deck_path: Path | None
+    ) -> list[simulations.GameSummary]:
+        out = []
+        for seed in seeds:
+            played.append(seed)
+            gid = self.game_id_of(seed)
+            _write_log(tmp_path, gid, seed)
+            out.append(
+                simulations.GameSummary(game_id=gid, seed=seed, status="finished", winner_seats=[0])
             )
-        )
+        return out
+
+    monkeypatch.setattr(BatchSimulation, "_process_chunk", _fake_chunk)
+    try:
+        batch = _settled(SimulationBatchManager().resume_batch(store, tmp_path, batch_id))
         assert batch.status == "completed", batch.error
         record = _record(tmp_path, batch_id)
         assert record["resume_unverified"] == [
@@ -602,7 +619,45 @@ def test_a_resume_marks_what_it_cannot_compare_and_never_claims_it(tmp_path: Pat
             "pilot_fingerprint",
         ]
         assert record["engine_pin"] is None
-        assert [row[2] for row in _rows(store)] == ["unknown"]
+        assert record["pilot_fingerprint"] is None
+        assert record["bridge_jar_sha256"] is None
+        assert _rows(store) == [(f"batch-{batch_id}", 4, "unknown")]
+        stored = [
+            tuple(row)
+            for row in store.connection.execute(
+                "SELECT pilot_fingerprint, bridge_jar_sha256 FROM simulation_run"
+            ).fetchall()
+        ]
+        assert stored == [(None, None)]
+    finally:
+        store.close()
+
+
+def test_failed_thread_start_during_resume_rolls_back_batch_state(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """P2-2: a thread.start() failure restores status, drops reservation, and allows retry."""
+    played: list[int] = []
+    store, batch_id = _killed_series(tmp_path, played)
+    manager = SimulationBatchManager()
+    real_start = threading.Thread.start
+
+    def _boom(self: threading.Thread) -> None:
+        raise RuntimeError("cannot start thread")
+
+    try:
+        monkeypatch.setattr(threading.Thread, "start", _boom)
+        with pytest.raises(RuntimeError, match="cannot start thread"):
+            manager.resume_batch(store, tmp_path, batch_id, game_executor=_logging_executor(played))
+        assert manager.get_batch(batch_id) is None
+        assert not list(games_folder(tmp_path).glob("*.reserve"))
+
+        monkeypatch.setattr(threading.Thread, "start", real_start)
+        batch = _settled(
+            manager.resume_batch(store, tmp_path, batch_id, game_executor=_logging_executor(played))
+        )
+        assert batch.status == "completed", batch.error
+        assert sorted(played) == [11, 12, 13]
     finally:
         store.close()
 

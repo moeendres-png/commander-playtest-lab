@@ -2307,7 +2307,10 @@ class BatchSimulation:
             replayed_failures=replayed_failures_from_record(raw.get("replayed_failures")),
         )
         batch.record_dropped = record_dropped
-        batch.style_known = "style" in raw
+        batch.style_known = "style" in raw and (
+            saved_style is None
+            or (isinstance(saved_style, int | float) and not isinstance(saved_style, bool))
+        )
         batch.record_status = str(raw.get("status") or "")
         saved_hash = raw.get("deck_hash")
         batch.deck_hash = saved_hash if isinstance(saved_hash, str) and saved_hash else None
@@ -2373,6 +2376,7 @@ class BatchSimulation:
             # later one is ignored by ``cancel``, so the series ends as completed (#1852).
             with self._lock:
                 cancelled = self._cancel_requested
+                never_started = bool(self._never_started)
                 if cancelled:
                     self.status = "cancelled"
                 else:
@@ -2383,6 +2387,7 @@ class BatchSimulation:
             # Persist into StudioStore if available
             if (
                 not cancelled
+                and not never_started
                 and store_factory is not None
                 and _as_int(self._summary.get("games_completed"), 0) > 0
             ):
@@ -2395,10 +2400,7 @@ class BatchSimulation:
                     store.close()
 
             # "completed" is published only once the record that says so is on disk (R2-25)
-            if cancelled:
-                final = "cancelled"
-            else:
-                final = "interrupted" if self._never_started else "completed"
+            final = "cancelled" if cancelled else "interrupted" if never_started else "completed"
             self._write_record(status=final)
             with self._lock:
                 self.status = final
@@ -2421,9 +2423,12 @@ class BatchSimulation:
 
     def release_reservation(self) -> None:
         """Give the id claim of ``start_batch`` back (#1707); safe to call twice."""
-        folder, self.reserved_in = self.reserved_in, None
+        folder = self.reserved_in
         if folder is not None:
-            _release_claim(folder, self.batch_id)
+            try:
+                _release_claim(folder, self.batch_id)
+            finally:
+                self.reserved_in = None
 
     def _write_record(self, status: str | None = None) -> None:
         """Write the series record next to the game logs, atomically: results and the execution
@@ -2502,8 +2507,10 @@ class BatchSimulation:
                 if seed not in reported:
                     reported.add(seed)
                     self._add_game(self._failed(seed, type(exc).__name__, str(exc)))
+        with self._lock:
+            never_started = set(self._never_started)
         for seed in seeds:
-            if seed in reported or seed in self._never_started:
+            if seed in reported or seed in never_started:
                 continue
             if self.is_cancelled and not self._log_exists(self.game_id_of(seed)):
                 continue  # never started
@@ -2528,6 +2535,7 @@ class BatchSimulation:
             with self._lock:
                 if self.error is not None and self.error == self._record_error:
                     self.error = None
+                    self._record_error = None
 
     def _failed(self, seed: int, failure_class: str, message: str) -> GameSummary:
         return GameSummary(
@@ -3160,10 +3168,11 @@ class SimulationBatchManager:
                     engine.games_per_jvm if engine is not None else used_games_per_jvm
                 )
                 batch.engine = engine
-                batch.pilot_fingerprint = _derive_pilot_fingerprint(batch.style)
+                if "pilot_fingerprint" not in unverified:
+                    batch.pilot_fingerprint = _derive_pilot_fingerprint(batch.style)
                 batch.resume_unverified = sorted({*batch.resume_unverified, *unverified})
                 batch.bridge_qualification = dict(qual)
-                if jar_sha is not None:
+                if jar_sha is not None and "bridge_jar_sha256" not in unverified:
                     batch.bridge_jar_sha256 = jar_sha
 
         with self._lock:
@@ -3194,13 +3203,23 @@ class SimulationBatchManager:
             )
             return batch
 
-        batch.status = "pending"
-        thread = threading.Thread(
-            target=batch.run_worker,
-            kwargs={"store_factory": _open_store, "own_deck_path": own_deck_path},
-            daemon=True,
-        )
-        thread.start()
+        prev_status = batch.status
+        try:
+            batch.status = "pending"
+            thread = threading.Thread(
+                target=batch.run_worker,
+                kwargs={"store_factory": _open_store, "own_deck_path": own_deck_path},
+                daemon=True,
+            )
+            thread.start()
+        except BaseException:
+            with batch._lock:
+                batch.status = prev_status
+                batch.reserved_in = None
+            if existing is None:
+                with self._lock:
+                    self._batches.pop(batch_id, None)
+            raise
         return batch
 
     def cancel_batch(self, batch_id: str) -> bool:

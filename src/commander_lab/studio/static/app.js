@@ -3018,7 +3018,7 @@ function renderBatchSimulations(body) {
     const classes = batchResultClasses(b);
     const failedCount = classes.failed || 0;
     const classLines = batchClassLines(b);
-    const allFailed = !isRunning && b.status !== "cancelled" && completed === 0 && (failedCount > 0 || b.status === "failed");
+    const allFailed = !isRunning && b.status !== "cancelled" && b.status !== "interrupted" && completed === 0 && (failedCount > 0 || b.status === "failed");
     const statusText = isRunning
       ? "Läuft..."
       : allFailed
@@ -3028,7 +3028,9 @@ function renderBatchSimulations(body) {
           : b.status === "cancelled"
             ? (completed > 0 ? "Gestoppt (Teilergebnis)" : "Abgebrochen")
             : b.status === "interrupted"
-              ? buildCopy("Interrupted (partial result)", "Unterbrochen (Teilergebnis)")
+              ? (completed > 0
+                ? buildCopy("Interrupted (partial result)", "Unterbrochen (Teilergebnis)")
+                : buildCopy("Interrupted", "Unterbrochen"))
               : "Fehlgeschlagen";
     const badgeCls = isRunning ? "warn" : (b.status === "completed" && !allFailed) ? ((batchReplayInfo(b) || {}).failed > 0 ? "warn" : "good") : b.status === "cancelled" || b.status === "interrupted" ? "warn" : "bad";
     const pct = b.games_planned > 0 ? Math.round((b.games_completed / b.games_planned) * 100) : 0;

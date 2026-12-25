@@ -156,6 +156,7 @@ const StudioSeries = (() => {
     const qualification = batch.bridge_qualification || {};
     const even = 100 / seats;
     const without = [figure.drawn ? `${num(figure.drawn)} ${t("drawn", "unentschieden")}` : "", figure.failed ? `${num(figure.failed)} ${t("failed", "fehlgeschlagen")}` : "", figure.cancelled ? `${num(figure.cancelled)} ${t("stopped", "abgebrochen")}` : ""].filter(Boolean).join(", ");
+    const unverified = unverifiedNote(batch, StudioUI.workspaceEnglish());
     return el("div", { class: "series" },
       el("div", { class: "series-head" },
         el("h2", {}, `${nameOf(batch, 0)} ${t("against", "gegen")} ${(batch.opponent_ids || []).map((_, index) => nameOf(batch, index + 1)).join(", ")}`),
@@ -190,7 +191,7 @@ const StudioSeries = (() => {
         }))),
       el("div", { class: "series-notes" },
         without ? el("p", {}, t(`Without a winner: ${without}.${figure.exact ? " They are not in the win rate." : ""}`, `Ohne Sieger: ${without}.${figure.exact ? " Sie zählen nicht in die Siegrate." : ""}`)) : null,
-        unverifiedNote(batch, StudioUI.workspaceEnglish()) ? el("p", {}, unverifiedNote(batch, StudioUI.workspaceEnglish())) : null,
+        unverified ? el("p", {}, unverified) : null,
         figure.rounds === null ? null : el("p", {}, t(`On average ${num(figure.rounds, 1)} rounds.`, `Im Schnitt ${num(figure.rounds, 1)} Runden.`)),
         live ? el("p", {}, t("Interim state, descriptive only: stopping because of it is not a planned stop.", "Zwischenstand, nur beschreibend: Wer deswegen anhält, hat keine Stoppregel vorab festgelegt.")) : null,
         el("p", {}, t("It holds for these AI pilots, this table and this engine version. It says nothing about games between people and never counts for the tier list.", "Gilt für diese KI-Piloten, diesen Tisch und diesen Engine-Stand. Es sagt nichts über Partien zwischen Menschen und zählt nie für die Tierliste.")),
