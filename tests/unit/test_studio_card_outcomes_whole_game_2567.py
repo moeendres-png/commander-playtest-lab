@@ -422,7 +422,48 @@ def test_page_names_repeated_games_with_their_denominator() -> None:
         "]));"
     )
     assert out == [
-        "Repeats of the same seed not counted: 4 of 6 recorded games",
-        "Recorded games not checkable for repeats (counted): 2 of 2",
+        "Wiederholungen identischer Partien nicht gezählt: 4 von 6 aufgezeichneten Partien",
+        "Aufgezeichnete Partien ohne Wiederholungsprüfung (gezählt): 2 von 2",
         "",
     ]
+
+
+def test_event_cards_and_replay_key_edge_cases(tmp_path: Path) -> None:
+    played, from_hand = card_outcomes._event_cards(
+        [
+            {
+                "type": "SPELL_CAST",
+                "player_player": "P1",
+                "public_identity": False,
+                "source_name": "Hidden Spell",
+            },
+            {
+                "type": "ZONE_CHANGE",
+                "player_player": "P1",
+                "public_identity": False,
+                "from": "HAND",
+                "to": "BATTLEFIELD",
+                "target_name": "Hidden Permanent",
+            },
+        ],
+        0,
+    )
+    assert played == set() and from_hand == set()
+
+    header = _header()
+    header["seats"] = [{**dict(header["seats"][0]), "style": None}, *header["seats"][1:]]  # type: ignore[index,dict-item]
+    _log(tmp_path, "n1", _own_turns_to(2), header=header)
+    _log(tmp_path, "n2", _own_turns_to(2), header=header)
+    table = _table(tmp_path)
+    assert (table["games_total"], table["games_repeated"]) == (2, 0)
+    assert table["games_repeat_unchecked"] == 2
+
+    non_list_log = _log(tmp_path, "non-list", _own_turns_to(5))
+    raw_lines = gzip.decompress(non_list_log.read_bytes()).decode("utf-8").splitlines()
+    last = json.loads(raw_lines[-1])
+    last["event_log"] = "unexpected"
+    raw_lines[-1] = json.dumps(last)
+    non_list_log.write_bytes(gzip.compress(("\n".join(raw_lines) + "\n").encode("utf-8")))
+    assert card_outcomes._read(non_list_log, fast=True) == card_outcomes._read(
+        non_list_log, fast=False
+    )

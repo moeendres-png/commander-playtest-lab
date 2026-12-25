@@ -480,12 +480,12 @@ function outcomesStandSection(h, stand, deps) {
 // #2567: replays of an identical game are counted once; the rest is named with its denominator.
 function outcomesRepeatText(data) {
   const parts = [];
-  const of = (count) => `${outcomesInt(count)} of ${outcomesInt(data.games_recorded)}`;
+  const of = (count) => `${outcomesInt(count)} von ${outcomesInt(data.games_recorded)}`;
   if (data.games_repeated > 0) {
-    parts.push(`Repeats of the same seed not counted: ${of(data.games_repeated)} recorded games`);
+    parts.push(`Wiederholungen identischer Partien nicht gezählt: ${of(data.games_repeated)} aufgezeichneten Partien`);
   }
   if (data.games_repeat_unchecked > 0 && data.games_recorded > 1) {
-    parts.push(`Recorded games not checkable for repeats (counted): ${of(data.games_repeat_unchecked)}`);
+    parts.push(`Aufgezeichnete Partien ohne Wiederholungsprüfung (gezählt): ${of(data.games_repeat_unchecked)}`);
   }
   return parts.join(" · ");
 }

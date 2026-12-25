@@ -16,10 +16,10 @@ hand at any decision after the mulligans (opening cards, draws, tutors and cards
 hand alike), or a public event shows it leaving the own hand. Played: the seat's own priority
 answer casts it or plays it as a land, or a public event shows the seat casting it or putting it
 onto the battlefield from anywhere but outside the game (so no token); a card is never played
-because it is in a graveyard or in exile. Both count only cards shown to be the deck's own. A log
-records the hand only at decisions and names no drawn card, so "drawn" is a lower bound. A log
-without an event list counts as played only the own answers and cards moved from hand to the own
-battlefield.
+because it is in a graveyard or in exile. Both filter by card names observed in the stand's own
+hand or graveyard, because game logs carry no card owner IDs. A log records the hand only at
+decisions and names no drawn card, so "drawn" is a lower bound. A log without an event list counts
+as played only the own answers and cards moved from hand to the own battlefield.
 
 A replayed game counts once (#2567): games with the same transcript hash (or, in a log without
 one, the same seed and complete setup) at the same decks, engine, bridge jar and pilot are one
@@ -414,7 +414,11 @@ def _event_cards(events: Sequence[object], seat: int) -> tuple[set[str], set[str
     played: set[str] = set()
     from_hand: set[str] = set()
     for event in events:
-        if not isinstance(event, dict) or event.get("player_player") != player:
+        if (
+            not isinstance(event, dict)
+            or event.get("player_player") != player
+            or event.get("public_identity") is False
+        ):
             continue
         if event.get("type") == "SPELL_CAST" and event.get("source_hidden") is not True:
             if name := _str(event.get("source_name")):
@@ -590,7 +594,11 @@ def _scan(
     shown: dict[int, list[bytes]] = {}
     raw = _unpacked(path)
     result, stop = _result_line(raw)
-    with_events = result is not None and bool(result.get("event_log"))
+    with_events = (
+        result is not None
+        and isinstance(result.get("event_log"), list)
+        and bool(result.get("event_log"))
+    )
     pos = 0
     while pos < stop:
         end = raw.find(b"\n", pos)
@@ -672,7 +680,9 @@ def _replay_key(
             and strategy is not None
             and _table_size(header.get("seats")) is not None
             and all(value is not None for value in setup)
-            and all(_deck_hash(row.get("deck_hash")) and "style" in row for row in rows)
+            and all(
+                _deck_hash(row.get("deck_hash")) and row.get("style") is not None for row in rows
+            )
         )
         if not complete:
             return None
