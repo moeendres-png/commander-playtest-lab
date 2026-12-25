@@ -31,6 +31,7 @@ from commander_lab.engine.rules.full_game_batch import (
     XmageFullGameBatchRunner,
     execution_identity_of,
 )
+from tests.unit.card_repository_fixture import H2_HEADER, write_card_repository
 
 _RECORD_CWD = (
     "import json, os, sys; "
@@ -44,7 +45,7 @@ def _shared(tmp_path: Path, *, built: bool) -> Path:
     shared = tmp_path / "engine"
     (shared / "db").mkdir(parents=True)
     if built:
-        (shared / "db" / XMAGE_CARD_REPOSITORY_FILE).write_bytes(b"shared-repository")
+        write_card_repository(shared / "db", b"shared-repository")
     return shared
 
 
@@ -73,7 +74,9 @@ def test_sequential_clients_reuse_one_private_slot(tmp_path: Path) -> None:
         assert seen["repository"] is True, "the shared repository was copied in"
         assert cwd.name == "slot-0", "a finished game frees its slot for the next one"
     assert first["cwd"] == second["cwd"]
-    assert (shared / "db" / XMAGE_CARD_REPOSITORY_FILE).read_bytes() == b"shared-repository"
+    assert (
+        shared / "db" / XMAGE_CARD_REPOSITORY_FILE
+    ).read_bytes() == H2_HEADER + b"shared-repository"
 
 
 def test_default_client_keeps_the_shared_directory(tmp_path: Path) -> None:
@@ -94,12 +97,11 @@ def test_a_gracefully_built_private_repository_becomes_the_shared_one(tmp_path: 
     shared = _shared(tmp_path, built=False)
     client, private = _private_client(shared)
     assert not (private / "db").exists(), "no shared repository to copy yet"
-    (private / "db").mkdir()
-    (private / "db" / XMAGE_CARD_REPOSITORY_FILE).write_bytes(b"built")
+    write_card_repository(private / "db", b"built")
 
     client._release_private_directory(FULL_GAME_SHUTDOWN_GRACEFUL)
 
-    assert (shared / "db" / XMAGE_CARD_REPOSITORY_FILE).read_bytes() == b"built"
+    assert (shared / "db" / XMAGE_CARD_REPOSITORY_FILE).read_bytes() == H2_HEADER + b"built"
     assert not (private / "db").exists(), "the promoted repository left the slot"
 
 
@@ -122,7 +124,9 @@ def test_an_existing_shared_repository_is_never_replaced(tmp_path: Path) -> None
 
     client._release_private_directory(FULL_GAME_SHUTDOWN_GRACEFUL)
 
-    assert (shared / "db" / XMAGE_CARD_REPOSITORY_FILE).read_bytes() == b"shared-repository"
+    assert (
+        shared / "db" / XMAGE_CARD_REPOSITORY_FILE
+    ).read_bytes() == H2_HEADER + b"shared-repository"
 
 
 def test_parallel_batch_games_use_private_repositories_without_new_identity(
@@ -189,23 +193,23 @@ def test_a_slot_is_copied_again_only_when_missing_or_the_shared_repository_chang
     client._release_private_directory(FULL_GAME_SHUTDOWN_GRACEFUL)
 
     # H2 rewrites its file when the game closes it: the slot stays in use.
-    slot_file.write_bytes(b"closed by the engine")
+    slot_file.write_bytes(H2_HEADER + b"closed by the engine")
     client = _slot_client(shared)
     client._prepare_private_directory()
-    assert slot_file.read_bytes() == b"closed by the engine"
+    assert slot_file.read_bytes() == H2_HEADER + b"closed by the engine"
     client._release_private_directory(FULL_GAME_SHUTDOWN_GRACEFUL)
 
     # A new shared repository replaces the slot's copy.
-    (shared / "db" / XMAGE_CARD_REPOSITORY_FILE).write_bytes(b"rebuilt-repository")
+    write_card_repository(shared / "db", b"rebuilt-repository")
     client = _slot_client(shared)
     client._prepare_private_directory()
-    assert slot_file.read_bytes() == b"rebuilt-repository"
+    assert slot_file.read_bytes() == H2_HEADER + b"rebuilt-repository"
     client._release_private_directory(FULL_GAME_SHUTDOWN_GRACEFUL)
 
     slot_file.unlink()
     client = _slot_client(shared)
     client._prepare_private_directory()
-    assert slot_file.read_bytes() == b"rebuilt-repository"
+    assert slot_file.read_bytes() == H2_HEADER + b"rebuilt-repository"
     client._release_private_directory(FULL_GAME_SHUTDOWN_GRACEFUL)
 
 
