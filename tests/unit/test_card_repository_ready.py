@@ -250,4 +250,7 @@ def test_an_unreadable_marker_is_not_taken_for_a_locked_repository(
 
     monkeypatch.setattr(Path, "read_text", refused)
 
-    assert _warm(_bridge(tmp_path), shared) is True
+    _warm(_bridge(tmp_path), shared)
+
+    assert _seen(tmp_path) == ["none"], "an unreadable marker vouches for nothing"
+    assert (shared / "db" / DATABASE).read_bytes() == _BUILT
