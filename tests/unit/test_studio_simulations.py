@@ -3017,10 +3017,13 @@ def test_a_running_series_shows_the_interim_of_its_finished_games(tmp_path: Path
         assert seats[0]["label"] == "chulane"
         # key figures only: no card table, no audit, no consistency table, no validity block
         assert not {"cards", "validity_block", "consistency_table", "plan_summary"} & set(interim)
-        # it is not stored anywhere while the series runs
+        # no run row while the series runs; its record exists so a killed Studio keeps it (#2567),
+        # and it never holds an interim figure
         assert _runs_in_store(store) == 0
         assert batch.run_id is None
-        assert not list((tmp_path).rglob("*.series.json"))
+        record = json.loads(next(tmp_path.rglob("*.series.json")).read_text(encoding="utf-8"))
+        assert record["status"] == "running" and record["summary"] is None
+        assert "interim_summary" not in record and "summary_partial" not in record
         release.set()
         _wait(batch)
     finally:

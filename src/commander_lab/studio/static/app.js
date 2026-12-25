@@ -2679,7 +2679,7 @@ function pollBatch(batchId) {
       const batch = await api("/api/simulations/batch/" + encodeURIComponent(batchId));
       state.activeBatch = batch;
       if (state.activeBatch && state.activeBatch.batch_id === batchId) delete state.activeBatch.pollError;
-      if (batch.status === "completed" || batch.status === "cancelled" || batch.status === "failed") {
+      if (batch.status === "completed" || batch.status === "cancelled" || batch.status === "failed" || batch.status === "interrupted") {
         const [sims, recordedGames] = await Promise.all([
           api("/api/simulations?" + StudioCommander.query).catch(() => []),
           api("/api/games").catch(() => []),
@@ -3027,8 +3027,10 @@ function renderBatchSimulations(body) {
           ? batchCompletedStatus(b, classes)
           : b.status === "cancelled"
             ? (completed > 0 ? "Gestoppt (Teilergebnis)" : "Abgebrochen")
-            : "Fehlgeschlagen";
-    const badgeCls = isRunning ? "warn" : (b.status === "completed" && !allFailed) ? ((batchReplayInfo(b) || {}).failed > 0 ? "warn" : "good") : b.status === "cancelled" ? "warn" : "bad";
+            : b.status === "interrupted"
+              ? buildCopy("Interrupted (partial result)", "Unterbrochen (Teilergebnis)")
+              : "Fehlgeschlagen";
+    const badgeCls = isRunning ? "warn" : (b.status === "completed" && !allFailed) ? ((batchReplayInfo(b) || {}).failed > 0 ? "warn" : "good") : b.status === "cancelled" || b.status === "interrupted" ? "warn" : "bad";
     const pct = b.games_planned > 0 ? Math.round((b.games_completed / b.games_planned) * 100) : 0;
 
     const monitor = h("div", { class: "sim-monitor" },
