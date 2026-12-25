@@ -477,6 +477,19 @@ function outcomesStandSection(h, stand, deps) {
       : h("p", { class: "muted" }, "Keine Partien mit Starthand-Daten (zu wenig Daten, nicht 0)."));
 }
 
+// #2567: replays of an identical game are counted once; the rest is named with its denominator.
+function outcomesRepeatText(data) {
+  const parts = [];
+  const of = (count) => `${outcomesInt(count)} of ${outcomesInt(data.games_recorded)}`;
+  if (data.games_repeated > 0) {
+    parts.push(`Repeats of the same seed not counted: ${of(data.games_repeated)} recorded games`);
+  }
+  if (data.games_repeat_unchecked > 0 && data.games_recorded > 1) {
+    parts.push(`Recorded games not checkable for repeats (counted): ${of(data.games_repeat_unchecked)}`);
+  }
+  return parts.join(" · ");
+}
+
 function outcomesMetadataNodes(h, data, queryLabel, options = {}) {
   // a fingerprint ("fp:<sha256>", #1658) by its short hash; a version string of an older log as it is
   const pilots = Array.isArray(data.pilots) && data.pilots.length
@@ -508,6 +521,9 @@ function outcomesMetadataNodes(h, data, queryLabel, options = {}) {
       `Piloten: ${pilots} · Policies: ${policies} · Pods: ${pods} · Engine: ${engines} · Bridge-JAR: ${jars} · Qualifizierung: ${qual} · Siegel-Epoche: ${sealed}`),
     h("p", { class: "muted" }, `Schätzgröße (Estimand): ${data.estimand || "unbekannt"}`),
   ];
+
+  const repeatText = outcomesRepeatText(data);
+  if (repeatText) nodes.push(h("p", { class: "muted" }, repeatText));
 
   if (Array.isArray(data.warnings) && data.warnings.length) {
     nodes.push(h("ul", { class: "note note-compact" }, data.warnings.map((w) => h("li", {}, w))));
@@ -624,6 +640,7 @@ if (typeof module !== "undefined" && module.exports) {
     outcomesSortCards,
     outcomesCardRow,
     outcomesCardTable,
+    outcomesRepeatText,
     renderCardOutcomes,
   };
 }
