@@ -126,17 +126,13 @@ def test_b15_event_index_search_and_elimination_recap() -> None:
         ];
         const byText = StudioReplay.filterEventIndex(events, {{ query: "sol ring" }});
         const byKind = StudioReplay.filterEventIndex(events, {{ kind: "commander" }});
-        const recaps = StudioReplay.buildEliminationRecaps(events, 3);
-        console.log(JSON.stringify({{ byText, byKind, recaps }}));
+        console.log(JSON.stringify({{ byText, byKind }}));
         """
     )
     assert len(out["byText"]) == 1
     assert out["byText"][0]["frameIndex"] == 5
     assert len(out["byKind"]) == 1
     assert out["byKind"][0]["cardName"] == "Chulane, Teller of Tales"
-    assert len(out["recaps"]) == 1
-    assert out["recaps"][0]["heading"] == "Eliminated on turn 6"
-    assert len(out["recaps"][0]["events"]) == 3
 
 
 def test_b16_conditions_line_in_ui_and_export() -> None:

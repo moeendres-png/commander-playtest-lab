@@ -76,8 +76,6 @@ const StudioPrompts = (() => {
     { key: "hand", label: "Hand", insteadPhrase: "instead of your hand" },
     { key: "library", label: "Library", insteadPhrase: "instead of the library" },
   ];
-  const COMMAND_ZONE_PRESET_VALUES = ["ask", "command_zone", "destination"];
-  const COMMAND_ZONE_PRESET_STORAGE_KEY = "studio.play.commandZonePresets";
 
   function commandZoneDestination(key) {
     return COMMAND_ZONE_DESTINATIONS.find((zone) => zone.key === key) || null;
@@ -163,52 +161,6 @@ const StudioPrompts = (() => {
       ? `Tax sequence: cast from the command zone ${info.casts}× so far, each further cast costs +{2} more.`
       : "Tax sequence: each further cast from the command zone costs +{2} more.";
     return `${question} ${tax}`;
-  }
-
-  // Per-destination-zone return presets (MTGO pattern): for each zone a commander would be put
-  // into, the player may preset "ask" (default — always show the prompt), "command_zone" or
-  // "destination". Stored like every other view setting of the Studio (localStorage, failure
-  // means no memory, never an error). Reading a preset answers nothing: the caller decides what
-  // a preset means for its submission path; this layer only keeps the player's stated choice.
-  function loadCommandZonePresets() {
-    const presets = {};
-    for (const zone of COMMAND_ZONE_DESTINATIONS) presets[zone.key] = "ask";
-    let raw = null;
-    try { raw = localStorage.getItem(COMMAND_ZONE_PRESET_STORAGE_KEY); } catch (error) { /* view setting only */ }
-    if (!raw) return presets;
-    try {
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === "object") {
-        for (const zone of COMMAND_ZONE_DESTINATIONS) {
-          if (COMMAND_ZONE_PRESET_VALUES.includes(parsed[zone.key])) presets[zone.key] = parsed[zone.key];
-        }
-      }
-    } catch (error) { /* corrupt setting falls back to always asking */ }
-    return presets;
-  }
-
-  function commandZonePreset(zoneKey) {
-    if (!commandZoneDestination(zoneKey)) return "ask";
-    return loadCommandZonePresets()[zoneKey] || "ask";
-  }
-
-  function setCommandZonePreset(zoneKey, value) {
-    if (!commandZoneDestination(zoneKey) || !COMMAND_ZONE_PRESET_VALUES.includes(value)) return false;
-    const presets = loadCommandZonePresets();
-    presets[zoneKey] = value;
-    try {
-      localStorage.setItem(COMMAND_ZONE_PRESET_STORAGE_KEY, JSON.stringify(presets));
-    } catch (error) { /* view setting only */ }
-    return true;
-  }
-
-  // The preset that applies to one concrete command-zone question, or null when the player
-  // wants to be asked (or the text is not a command-zone question / names no destination zone).
-  function commandZonePresetChoice(pendingOrText) {
-    const info = commandZoneReturnInfo(pendingOrText);
-    if (!info || !info.replacedZone) return null;
-    const preset = commandZonePreset(info.replacedZone);
-    return preset === "ask" ? null : preset;
   }
 
   function translateSentenceBody(clean, decisionClass, ctx) {
@@ -516,16 +468,11 @@ const StudioPrompts = (() => {
   return {
     POOL_ORDER,
     COMMAND_ZONE_DESTINATIONS,
-    COMMAND_ZONE_PRESET_VALUES,
     stripHtmlAndNormalize,
     localizePrompt,
     localizeOptionLabel,
     renderRichGameText,
     renderManaPoolPips,
     commandZoneReturnInfo,
-    commandZonePreset,
-    setCommandZonePreset,
-    loadCommandZonePresets,
-    commandZonePresetChoice,
   };
 })();

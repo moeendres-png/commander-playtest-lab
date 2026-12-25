@@ -45,11 +45,6 @@ from commander_lab.engine.rules.full_game import (
     FullGameProtocolError,
     XmageFullGameRunner,
 )
-from commander_lab.engine.rules.full_game_pilot.common import (
-    FULL_GAME_SHUTDOWN_ALREADY_EXITED,
-    FULL_GAME_SHUTDOWN_FORCED_KILL,
-    FULL_GAME_SHUTDOWN_UNACKED_EXIT,
-)
 from commander_lab.engine.rules.full_game_series import FullGameSeriesResult
 from commander_lab.engine.rules.project import load_rules_deck_snapshot
 from commander_lab.models import PilotConfig, PilotDecisionMode, PilotStrength, RulesDeckInput
@@ -59,6 +54,7 @@ from commander_lab.storage import sha256_value
 from .games import (
     COHORT_UNKNOWN,
     HUMAN_PILOT_LABEL,
+    UNCLEAN_SHUTDOWN_DISPOSITIONS,
     GameRecorder,
     RecordingPolicy,
     cohort_fields,
@@ -73,17 +69,6 @@ PILOT_IDENTITY = "GenericCommanderPilot"
 PILOT_VERSION = "1.0.0"
 POLICY_VERSION = "xmage-full-game-policy-1.0.0"
 BRIDGE_VERSION = "xmage-engine-bridge-0.1.0-SNAPSHOT"
-
-# Observed non-graceful bridge exits after the engine reached game end (#1734):
-# status remains strictly "failed" and no result is credited; only these three
-# audited dispositions may carry uncredited end-of-game context for the UI.
-UNCLEAN_SHUTDOWN_DISPOSITIONS: frozenset[str] = frozenset(
-    {
-        FULL_GAME_SHUTDOWN_FORCED_KILL,
-        FULL_GAME_SHUTDOWN_UNACKED_EXIT,
-        FULL_GAME_SHUTDOWN_ALREADY_EXITED,
-    }
-)
 
 # Owner decision 2026-11-17: in PLAY a human waits without limit; no timeout ends the game. Every
 # start path with a human seat therefore hands the bridge the explicit value 0 (unlimited); the
@@ -668,16 +653,13 @@ def play_recorded_game(
     )
     runner.recorder = recorder
     try:
-        if prepared.free_mulligans is not None or prepared.range_of_influence is not None:
-            result = runner.run(
-                scenario=prepared.scenario,
-                decks=decks,
-                pilots=prepared.pilots,
-                free_mulligans=prepared.free_mulligans,
-                range_of_influence=prepared.range_of_influence,
-            )
-        else:
-            result = runner.run(scenario=prepared.scenario, decks=decks, pilots=prepared.pilots)
+        result = runner.run(
+            scenario=prepared.scenario,
+            decks=decks,
+            pilots=prepared.pilots,
+            free_mulligans=prepared.free_mulligans,
+            range_of_influence=prepared.range_of_influence,
+        )
     except Exception as error:
         return close_recorded_game(recorder, error)
     return close_recorded_game(recorder, result)
@@ -1193,29 +1175,16 @@ class InteractiveGameSession:
             raw_result = None
             with bridge:
                 try:
-                    if (
-                        self.prepared.free_mulligans is not None
-                        or self.prepared.range_of_influence is not None
-                    ):
-                        match = bridge.create_game(
-                            self.prepared.scenario,
-                            self.prepared.decks,
-                            policy,
-                            human_seats=sorted(self.human_seats),
-                            decision_timeout_seconds=self.decision_timeout_seconds,
-                            should_stop=self._shutdown_event.is_set,
-                            free_mulligans=self.prepared.free_mulligans,
-                            range_of_influence=self.prepared.range_of_influence,
-                        )
-                    else:
-                        match = bridge.create_game(
-                            self.prepared.scenario,
-                            self.prepared.decks,
-                            policy,
-                            human_seats=sorted(self.human_seats),
-                            decision_timeout_seconds=self.decision_timeout_seconds,
-                            should_stop=self._shutdown_event.is_set,
-                        )
+                    match = bridge.create_game(
+                        self.prepared.scenario,
+                        self.prepared.decks,
+                        policy,
+                        human_seats=sorted(self.human_seats),
+                        decision_timeout_seconds=self.decision_timeout_seconds,
+                        should_stop=self._shutdown_event.is_set,
+                        free_mulligans=self.prepared.free_mulligans,
+                        range_of_influence=self.prepared.range_of_influence,
+                    )
                 except FullGameCancelled:
                     match = None
                 if match is not None and not self._play(bridge, match, policy):

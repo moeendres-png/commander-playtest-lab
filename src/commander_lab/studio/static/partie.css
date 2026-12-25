@@ -26,8 +26,6 @@
 .badge.targeted{border-color:var(--combat-target);color:var(--err-hi)}
 #now .hint{font-size:var(--fs-xs);color:var(--muted);margin-top:var(--sp-2);border-top:1px dashed var(--line);padding-top:var(--sp-1)}
 pre.error-out{background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius-1);padding:var(--sp-2);font-size:var(--fs-xs);max-height:180px;overflow:auto;white-space:pre-wrap;color:var(--err-text)}
-.seat-head{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;margin-bottom:var(--sp-2)}
-.seat-head b{font-size:var(--fs-base)}
 .life{font-size:var(--fs-xl);font-weight:700;font-variant-numeric:tabular-nums;min-width:38px;text-align:center;border-radius:var(--radius-2);background:var(--panel2);padding:0 var(--sp-2)}
 .life.low{color:var(--lethal)}
 .stat{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -46,7 +44,6 @@ pre.error-out{background:var(--panel2);border:1px solid var(--line);border-radiu
 .badge.pt{right:2px;bottom:2px}
 .badge.count{left:2px;top:2px;background:var(--accent);color:var(--accent-fg)}
 .badge.counter{left:2px;bottom:2px;background:var(--good);color:var(--good-fg)}
-.badge.hurt{color:var(--err-text)}
 #side{border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0;overflow-y:auto;padding:var(--sp-3);gap:var(--sp-1)}
 #side h3{margin:var(--sp-2) 0 var(--sp-0);font-size:var(--fs-m);color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:var(--sp-0)}
 #now{background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius-2);padding:var(--sp-2);min-height:72px}
@@ -68,18 +65,12 @@ pre.error-out{background:var(--panel2);border:1px solid var(--line);border-radiu
 .banner{grid-column:1/-1;background:var(--panel2);border:1px solid var(--line-strong);border-radius:var(--radius-2);padding:var(--sp-2) var(--sp-3);font-weight:700}
 @media (max-width:1000px){#game{grid-template-columns:1fr}#table{grid-template-columns:1fr}#side{border-left:0;border-top:1px solid var(--line)}}
 .form{display:flex;flex-direction:column;gap:var(--sp-2);align-items:flex-start;margin:var(--sp-3) 0}
-.form label,.seat-picks label{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center}
-.seat-picks{display:flex;flex-direction:column;gap:var(--sp-2)}
+.form label{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center}
 .form select{max-width:560px}
-.form select.style-pick{max-width:180px}
-.form select.table-option-pick{max-width:260px}
 .out-of-range-badge{border-color:var(--warn);color:var(--warn)}
 .postgame-meta{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-3);font-size:var(--fs-s);color:var(--muted);margin:var(--sp-2) 0}
 .plan-details{display:flex;flex-direction:column;gap:0.5rem;margin:1rem 0;font-size:0.9rem;line-height:1.4}
-.pill.inline-warn{display:inline-block;margin:var(--sp-1) 0}
 .form input[type=number]{width:130px}
-.seat-picks label{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
-.seat-picks select.opp-deck{flex:1 1 240px;min-width:0}
 .bridge-status{padding:var(--sp-2) var(--s4);background:var(--notice-bg);color:var(--notice-fg);border-bottom:1px solid var(--warn);font-size:var(--fs-s);font-weight:600}
 .seat.human-turn{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
 .human-decision{background:var(--panel2);border:2px solid var(--accent);border-radius:var(--radius-2);padding:var(--sp-3);display:flex;flex-direction:column;gap:var(--sp-2);margin-bottom:var(--sp-1)}
@@ -283,7 +274,6 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;color:var(--muted)}
 .hand-card-pt{font-size:var(--fs-xs);font-weight:800;font-variant-numeric:tabular-nums;color:var(--text)}
 .hand-zoom-btn{position:absolute;top:4px;right:4px;z-index:4;min-height:22px;height:22px;width:24px;padding:0;border-radius:var(--radius-1);border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 84%,transparent);color:var(--text);font-size:var(--fs-xs);line-height:1;opacity:.82}
 .hand-card:hover .hand-zoom-btn,.hand-zoom-btn:focus-visible{opacity:1;border-color:var(--accent)}
-.hand-hover-tip{display:none}
 .hand-scroll-controls{display:inline-flex;align-items:center;gap:var(--sp-1);font-size:var(--fs-xs);font-variant-numeric:tabular-nums}
 .hand-scroll-controls[hidden]{display:none}
 .hand-scroll-btn{min-width:30px;min-height:26px;padding:1px var(--sp-2);border:1px solid var(--line);border-radius:var(--radius-1);background:var(--panel2);color:var(--text);cursor:pointer}

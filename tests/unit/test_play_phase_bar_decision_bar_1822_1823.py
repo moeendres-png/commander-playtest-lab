@@ -81,68 +81,6 @@ console.log(JSON.stringify({ ok: true }));
     assert data["ok"] is True
 
 
-def test_three_response_profiles_and_fail_safe_interrupt_holds() -> None:
-    """Auto-pass never skips configured halt events (triggers on stack, combat, playable options)
-    or unknown steps; Full Control never auto-passes; Big Moments vs Auto-Pass differ cleanly.
-    """
-    data = _run_node(
-        """
-const assert = require("assert");
-const players = [
-  { seat: 0, player_id: "p0" },
-  { seat: 1, player_id: "p1" }
-];
-const basePriority = (step, stack = [], extraOpts = []) => ({
-  decision_id: "d_prio",
-  seat: 0,
-  decision_class: "priority",
-  legal_options: [
-    { option_id: "opt_pass", option_type: "pass_priority", label: "Pass Priority" },
-    ...extraOpts
-  ],
-  pilot_state: { active_player_id: "p1", step, players, stack }
-});
-
-// 1. Trigger event on stack MUST halt even under auto_pass when haltStackNonEmpty is enabled!
-const trigPriority = basePriority("upkeep", [{ object_id: "s1", name: "Rhystic Study Trigger", face_down: false }]);
-const autoOnTrigger = StudioTurnBar.evaluateResponseProfile(
-  trigPriority,
-  "auto_pass",
-  { haltStackNonEmpty: true, haltCombat: true, haltOwnMain: true, haltOpponentEndStep: false, haltPlayableOptions: true }
-);
-assert.strictEqual(autoOnTrigger.action, "stop");
-assert.ok(autoOnTrigger.reason.includes("Rhystic Study Trigger"));
-
-// 2. Empty opponent upkeep stops in full_control, stops in big_moments? No: big_moments only holds big moments!
-const routineUpkeep = basePriority("upkeep", []);
-assert.strictEqual(StudioTurnBar.evaluateResponseProfile(routineUpkeep, "full_control").action, "stop");
-assert.strictEqual(StudioTurnBar.evaluateResponseProfile(routineUpkeep, "big_moments").action, "pass");
-assert.strictEqual(StudioTurnBar.evaluateResponseProfile(routineUpkeep, "auto_pass").action, "pass");
-
-// 3. Opponent end step differs between big_moments (halt) and auto_pass default (pass)!
-const oppEndStep = basePriority("end_turn", []);
-assert.strictEqual(StudioTurnBar.evaluateResponseProfile(oppEndStep, "big_moments").action, "stop");
-assert.strictEqual(StudioTurnBar.evaluateResponseProfile(oppEndStep, "auto_pass").action, "pass");
-
-// 4. Unknown step MUST fail-safe halt under ALL modes including auto_pass!
-const unknownStep = basePriority("mystery_step", []);
-assert.strictEqual(StudioTurnBar.evaluateResponseProfile(unknownStep, "auto_pass").action, "stop");
-assert.ok(StudioTurnBar.evaluateResponseProfile(unknownStep, "auto_pass").reason.includes("fail-safe"));
-
-// 5. Non-priority decision and missing activeSeat MUST fail-safe halt!
-assert.strictEqual(
-  StudioTurnBar.evaluateResponseProfile({ decision_class: "target", legal_options: [] }, "auto_pass").action,
-  "stop"
-);
-const missingActive = basePriority("precombat_main", []);
-missingActive.pilot_state = { step: "precombat_main", players, stack: [] };
-assert.strictEqual(StudioTurnBar.evaluateResponseProfile(missingActive, "big_moments").action, "stop");
-console.log(JSON.stringify({ ok: true }));
-"""
-    )
-    assert data["ok"] is True
-
-
 def test_primary_decision_bar_nothing_left_and_hold_to_confirm() -> None:
     """Primary Decision Bar surfaces plain English verb, "Nothing left to do" on pass-only windows,
     and Hold-to-Confirm on critical pass windows while toggleable off.

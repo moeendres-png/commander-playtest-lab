@@ -254,50 +254,7 @@ assert.strictEqual(
   "Choose a legal target for this spell or ability."
 );
 assert.strictEqual(StudioPrompts.commandZoneReturnInfo("Do you want to draw a card?"), null);
-assert.strictEqual(StudioPrompts.commandZonePresetChoice("Do you want to draw a card?"), null);
 console.log(JSON.stringify({ ok: true }));
 """
     )
     assert data["ok"] is True
-
-
-def test_presets_default_to_ask_and_roundtrip_per_zone() -> None:
-    data = _run_node(
-        """
-const assert = require("assert");
-const store = new Map();
-global.localStorage = {
-  getItem: (k) => (store.has(k) ? store.get(k) : null),
-  setItem: (k, v) => { store.set(k, String(v)); },
-};
-const graveyardPrompt = "Move Koma, Cosmos Serpent to command zone instead of your graveyard?";
-const handPrompt = "Move Koma, Cosmos Serpent to command zone instead of your hand?";
-// default: always ask, for every destination zone
-assert.deepStrictEqual(StudioPrompts.loadCommandZonePresets(), {
-  graveyard: "ask", exile: "ask", hand: "ask", library: "ask",
-});
-assert.strictEqual(StudioPrompts.commandZonePresetChoice(graveyardPrompt), null);
-// presets are per destination zone and survive a reload of the stored value
-assert.strictEqual(StudioPrompts.setCommandZonePreset("graveyard", "command_zone"), true);
-assert.strictEqual(StudioPrompts.setCommandZonePreset("hand", "destination"), true);
-assert.strictEqual(StudioPrompts.commandZonePreset("graveyard"), "command_zone");
-assert.strictEqual(StudioPrompts.commandZonePreset("exile"), "ask");
-assert.strictEqual(StudioPrompts.commandZonePresetChoice(graveyardPrompt), "command_zone");
-assert.strictEqual(StudioPrompts.commandZonePresetChoice(handPrompt), "destination");
-// invalid zone or value is rejected and changes nothing
-assert.strictEqual(StudioPrompts.setCommandZonePreset("battlefield", "command_zone"), false);
-assert.strictEqual(StudioPrompts.setCommandZonePreset("graveyard", "always"), false);
-assert.strictEqual(StudioPrompts.commandZonePreset("graveyard"), "command_zone");
-assert.strictEqual(StudioPrompts.commandZonePreset("nowhere"), "ask");
-// a prompt without a named destination zone never resolves to a preset
-assert.strictEqual(
-  StudioPrompts.commandZonePresetChoice("Put commander into the command zone?"),
-  null
-);
-// a corrupt stored value falls back to always asking instead of breaking the prompt
-store.set("studio.play.commandZonePresets", "{not json");
-assert.strictEqual(StudioPrompts.commandZonePreset("graveyard"), "ask");
-console.log(JSON.stringify({ stored: store.get("studio.play.commandZonePresets") || null }));
-"""
-    )
-    assert data["stored"] == "{not json"  # the corrupt write stands; reads fall back to "ask"

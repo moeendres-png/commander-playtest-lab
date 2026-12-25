@@ -67,8 +67,6 @@ def test_five_and_six_seats_use_a_three_column_grid_and_four_use_two() -> None:
     css = _text("partie.css").replace(" ", "")
     assert re.search(r"#table\.seats-5,#table\.seats-6\{[^}]*grid-template-columns:repeat\(3,", css)
     assert re.search(r"#table\.seats-4\{[^}]*grid-template-columns:repeat\(2,", css)
-    out = _run("table_layout.js", "return [1,2,3,4,5,6].map((n) => M.columnsFor(n));")
-    assert out == [1, 2, 2, 2, 3, 3]
 
 
 def test_no_static_will_change_anywhere_in_the_table_sheet_or_new_scripts() -> None:

@@ -82,6 +82,7 @@ console.log(JSON.stringify({ hs, plain }));
     # Demand pips: non-lands, front cost only (the DFC back face {B} never counts),
     # a hybrid symbol counts for each of its colours, {2} counts nothing.
     assert hs["pips"] == {"W": 1, "U": 2, "B": 0, "R": 4, "G": 5}
+    assert {k: data["plain"]["pips"][k] for k in hs["pips"]} == hs["pips"]
     # Sources: every main card (lands and other producers), filtered to the commander
     # identity GU; the red producer is out of identity, colourless always counts.
     assert hs["sources"] == {"W": 0, "U": 0, "B": 0, "R": 0, "G": 14, "C": 1}
@@ -94,6 +95,26 @@ console.log(JSON.stringify({ hs, plain }));
     # Game Changers include the commander; a null flag (the payload form of a card
     # the public data does not mark) is unknown, never "no".
     assert hs["gameChangers"] == {"count": 2, "unknown": 1, "of": 20}
+
+
+def test_summarize_and_health_summary_agree_on_dfc_front_face_and_land_pips() -> None:
+    """R4-20: summarize and healthSummary share one pip calculation (front face only, non-lands)."""
+    script = """
+const H = require('./deckhud.js');
+const cards = [
+  { card_id: 'dfc', name: 'Modal DFC', group: 'Sorcery', mana_value: 2,
+    mana_cost: '{G/U}{W/P} // {3}{B}{B}', produced_mana: '', roles: [] },
+  { card_id: 'land_cost', name: 'Synthetic Land', group: 'Land', mana_value: 0,
+    mana_cost: '{G}', produced_mana: 'G', roles: [] },
+];
+const plain = H.summarize(cards, () => 1);
+const hs = H.healthSummary(cards, () => 1, ['W', 'U', 'G'], []);
+console.log(JSON.stringify({ plainPips: plain.pips, healthPips: hs.pips }));
+"""
+    data = _node_json(script)
+    assert isinstance(data, dict)
+    assert data["healthPips"] == {"W": 1, "U": 1, "B": 0, "R": 0, "G": 1}
+    assert data["plainPips"] == {"W": 1, "U": 1, "B": 0, "R": 0, "G": 1, "C": 0}
 
 
 def test_health_game_changer_payload_forms() -> None:

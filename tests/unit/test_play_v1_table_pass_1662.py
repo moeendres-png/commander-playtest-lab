@@ -162,6 +162,8 @@ def test_post_api_games_starts_two_own_revisions_and_rejects_unknown_or_over_loc
             game_id: str,
             style: float | None = None,
             seat_styles: dict[int, float] | None = None,
+            free_mulligans: int | None = None,
+            range_of_influence: str | None = None,
         ) -> dict[str, object]:
             play_calls.append(
                 {

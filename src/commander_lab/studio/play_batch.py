@@ -202,23 +202,6 @@ RunnerFactory = Callable[
 ]
 
 
-def _real_runner(
-    data_folder: Path | str,
-    headers: Mapping[str, tuple[str, dict[str, object]]],
-    max_decisions: int,
-    request_timeout_seconds: float,
-    private_card_repository: bool,
-) -> BatchRecordingRunner:
-    return BatchRecordingRunner(
-        data_folder,
-        headers,
-        command=engine_command(data_folder),
-        max_decisions=max_decisions,
-        request_timeout_seconds=request_timeout_seconds,
-        private_card_repository=private_card_repository,
-    )
-
-
 def play_recorded_games(
     data_folder: str | Path,
     deck_paths: list[Path],
@@ -233,7 +216,7 @@ def play_recorded_games(
     command: tuple[str, ...] | None = None,
     on_game: Callable[[dict[str, object]], None] | None = None,
     on_played: Callable[[str], None] | None = None,
-    runner_factory: RunnerFactory = _real_runner,
+    runner_factory: RunnerFactory | None = None,
     record_pilot_audit: bool = False,
 ) -> list[dict[str, object]]:
     """Play ``games`` (seed and log id each) on the configured engine, several per JVM.
@@ -265,7 +248,7 @@ def play_recorded_games(
         for game in games
     ]
     headers = {item.scenario.scenario_id: (item.game_id, item.header) for item in prepared}
-    if runner_factory is _real_runner:
+    if runner_factory is None:
         runner = BatchRecordingRunner(
             data_folder,
             headers,
