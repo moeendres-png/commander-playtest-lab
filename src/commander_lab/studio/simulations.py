@@ -1239,7 +1239,13 @@ def aggregate_batch_results(
         offered_games = sum(
             1 for g in successful if g.observed_cards.get(c_name, {}).get("offered")
         )
-        cast_games = sum(1 for g in successful if g.observed_cards.get(c_name, {}).get("cast"))
+        # counted per game, never as a difference of totals: a card cast without ever being seen
+        # in hand (from library or graveyard) is neither offered nor "cast after offer"
+        offered_and_cast = sum(
+            1
+            for g in successful
+            if (seen := g.observed_cards.get(c_name, {})).get("offered") and seen.get("cast")
+        )
         total_casts = sum(
             _as_int(g.observed_cards.get(c_name, {}).get("cast_count"), 0) for g in successful
         )
@@ -1249,7 +1255,7 @@ def aggregate_batch_results(
             if (r := g.observed_cards.get(c_name, {}).get("first_cast_round")) is not None
         ]
         mean_first_round = round(sum(first_rounds) / len(first_rounds), 2) if first_rounds else None
-        rotted_games = max(0, offered_games - cast_games)
+        rotted_games = offered_games - offered_and_cast
         reached_games = len(first_rounds)
         not_reached_games = completed_count - reached_games
         quartiles = censored_round_quartiles(first_rounds, completed_count)
@@ -1260,7 +1266,7 @@ def aggregate_batch_results(
                 "origin_class": CONSISTENCY_ORIGIN_ENGINE_PILOT_DEPENDENT,
                 "games_completed": completed_count,
                 "games_offered": offered_games,
-                "games_cast_after_offer": cast_games,
+                "games_cast_after_offer": offered_and_cast,
                 "games_rotted": rotted_games,
                 "offered_castable": offered_games,
                 "cast_count": total_casts,
