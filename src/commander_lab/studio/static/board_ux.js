@@ -857,11 +857,6 @@ const StudioBoardUX = (() => {
     };
   }
 
-  function formatSeatName(seat, seatNameFn) {
-    if (typeof seatNameFn === "function") return seatNameFn(seat);
-    return Number.isInteger(seat) ? `Seat ${seat + 1}` : "?";
-  }
-
   // ---- MP-26 (#1951): clash recap from snapshot differences --------------------------------
   // After a big clash the right rail shows one recap chip per clash, once the stack stands
   // empty: net permanents and life deltas per seat between the snapshot before the clash and
@@ -1096,33 +1091,6 @@ const StudioBoardUX = (() => {
     const turn = recap.turnEnd !== null && recap.turnEnd !== undefined ? recap.turnEnd : recap.turnStart;
     const title = turn !== null && turn !== undefined ? `Clash recap · Turn ${turn}` : "Clash recap";
     return { title, lines };
-  }
-
-  function detectConflictRecap(events) {
-    const list = Array.isArray(events) ? events : [];
-    let totalDamage = 0;
-    let wipeCount = 0;
-    let stackSpells = 0;
-    let elimination = null;
-    for (const ev of list) {
-      if (!ev || typeof ev !== "object") continue;
-      if (Number.isFinite(Number(ev.damage))) totalDamage += Number(ev.damage);
-      if (ev.kind === "wipe" || ev.wipeCount) wipeCount += Number(ev.wipeCount || 1);
-      if (ev.kind === "cast" || ev.onStack) stackSpells += 1;
-      if (ev.kind === "death" || ev.eliminated) elimination = ev;
-    }
-    if (elimination) return { trigger: "elimination", headline: `Elimination recap (Seat ${(elimination.seat ?? 0) + 1})`, totalDamage, wipeCount, stackSpells };
-    if (totalDamage >= RECAP_COMBAT_DAMAGE_MIN) return { trigger: "combat", headline: `Combat clash: ${totalDamage} damage`, totalDamage, wipeCount, stackSpells };
-    if (wipeCount >= RECAP_WIPE_DROP_MIN) return { trigger: "wipe", headline: `Board wipe: ${wipeCount} permanents`, totalDamage, wipeCount, stackSpells };
-    if (stackSpells >= RECAP_STACK_WAR_MIN) return { trigger: "stack_war", headline: `Stack war: ${stackSpells} spells`, totalDamage, wipeCount, stackSpells };
-    return null;
-  }
-
-  function renderConflictRecap(h, recap) {
-    if (!recap) return null;
-    return h("div", { class: "fight-recap-card", "data-recap-trigger": recap.trigger },
-      h("strong", {}, recap.headline),
-      h("span", { class: "muted" }, `Damage ${recap.totalDamage} · Cleared ${recap.wipeCount} · Stack ${recap.stackSpells}`));
   }
 
   // ---- MP-18 (#1943): broadcast ticker classification + lethal tension framing ------------------
@@ -2027,158 +1995,6 @@ const StudioBoardUX = (() => {
     };
   }
 
-  function createTriggerAutoOrder() {
-    const rules = new Map();
-    return {
-      setRule(name, position) {
-        if (typeof name === "string" && name.trim() && (position === "first" || position === "last")) {
-          rules.set(name.trim(), position);
-        }
-      },
-      getRule(name) {
-        return rules.get(name) || null;
-      },
-      sortTriggers(triggers) {
-        const list = Array.isArray(triggers) ? triggers.slice() : [];
-        return list.sort((a, b) => {
-          const na = (a && a.name) || String(a || "");
-          const nb = (b && b.name) || String(b || "");
-          const ra = rules.get(na) || "mid";
-          const rb = rules.get(nb) || "mid";
-          const rank = { first: 0, mid: 1, last: 2 };
-          return (rank[ra] ?? 1) - (rank[rb] ?? 1);
-        });
-      },
-    };
-  }
-
-  function classifyStructuredLogEvent(ev) {
-    const e = ev || {};
-    const text = String(e.label || e.text || e.summary || "");
-    const low = text.toLowerCase();
-    let kind = e.kind || "other";
-    if (!e.kind) {
-      if (low.includes("cast") || low.includes("play")) kind = "cast";
-      else if (low.includes("attack") || low.includes("block") || low.includes("combat")) kind = "combat";
-      else if (low.includes("trigger")) kind = "trigger";
-      else if (low.includes("damage")) kind = "damage";
-      else if (low.includes("eliminat") || low.includes("lost")) kind = "death";
-    }
-    return {
-      kind,
-      turn: Number.isInteger(e.turn) ? e.turn : null,
-      seat: Number.isInteger(e.seat) ? e.seat : null,
-      summary: text,
-    };
-  }
-
-  function directorChairState(frame, humanSeat, speed = 1) {
-    const f = frame || {};
-    const players = Array.isArray(f.players) ? f.players : [];
-    const seatObj = players.find((p) => p && p.seat === humanSeat) || null;
-    const eliminated = Boolean(seatObj && seatObj.lost);
-    const aliveCount = players.filter((p) => p && !p.lost).length;
-    const lostCount = players.filter((p) => p && p.lost).length;
-    // alive + 1 is the viewer's place only while nobody else has lost: later losses move
-    // aliveCount while the viewer's place stays, and the engine publishes no loss order, so with
-    // two or more lost seats the placement is unknown (null), never a guess.
-    return {
-      eliminated,
-      placement: eliminated && lostCount === 1 ? aliveCount + 1 : null,
-      lossReason: (seatObj && seatObj.loss_reason) || "eliminated",
-      autoContinueAi: eliminated,
-      speed: Number.isFinite(Number(speed)) ? Number(speed) : 1,
-    };
-  }
-
-  function renderDirectorChairPanel(h, chairState, opts) {
-    const s = chairState || {};
-    const cfg = opts || {};
-    const speeds = [0.5, 1, 2, 4];
-    return h("div", { class: "director-chair-panel" },
-      h("h4", { class: "mt-0" }, `Placement #${s.placement ?? "?"} (${s.lossReason || "eliminated"})`),
-      h("div", { class: "director-chair-actions" },
-        h("button", { type: "button", class: "btn-sm", onclick: () => { if (typeof cfg.onNewGame === "function") cfg.onNewGame(); } }, "New game"),
-        h("button", { type: "button", class: "btn-sm", onclick: () => { if (typeof cfg.onWatchAi === "function") cfg.onWatchAi(); } }, "Director mode")),
-      h("div", { class: "director-chair-speeds" }, speeds.map((sp) => h("button", {
-        type: "button",
-        class: `btn-sm${s.speed === sp ? " active" : ""}`,
-        "data-speed": String(sp),
-        onclick: () => { if (typeof cfg.onSpeed === "function") cfg.onSpeed(sp); },
-      }, `${sp}x`))));
-  }
-
-  function selectPlayOfTheGameKeyframes(frames, maxFrames = 500) {
-    const list = Array.isArray(frames) ? frames : [];
-    const cap = Math.max(1, Math.min(500, Number(maxFrames) || 500));
-    const bounded = list.slice(-cap);
-    const scored = [];
-    for (let i = 0; i < bounded.length; i += 1) {
-      const f = bounded[i];
-      if (!f || typeof f !== "object") continue;
-      let score = 0;
-      const players = Array.isArray(f.players) ? f.players : [];
-      const prev = i > 0 ? bounded[i - 1] : null;
-      const prevPlayers = prev && Array.isArray(prev.players) ? prev.players : [];
-      for (const p of players) {
-        if (!p) continue;
-        const old = prevPlayers.find((op) => op && op.seat === p.seat);
-        if (p.lost && old && !old.lost) score += 100;
-        if (old && Number.isFinite(old.life) && Number.isFinite(p.life)) {
-          const drop = old.life - p.life;
-          if (drop >= 10) score += drop * 2;
-        }
-      }
-      if (f.decision_class === "commander" || (f.stack && f.stack.length >= 3)) score += 25;
-      if (score > 0) scored.push({ index: i, turn: f.turn ?? null, score });
-    }
-    return scored.sort((a, b) => b.score - a.score || a.index - b.index).slice(0, 10);
-  }
-
-  function formatPostGameSummary(frame, opts) {
-    const f = frame || {};
-    const o = opts || {};
-    const players = Array.isArray(f.players) ? f.players : [];
-    const reasonLabels = {
-      life: "Life <= 0",
-      poison: "Poison >= 10",
-      decked: "Empty deck",
-      empty_library: "Empty deck",
-      commander_damage: "Commander damage 21",
-      effect_or_concede: "Conceded or effect",
-    };
-    // The bridge stamps every lost seat with "alive + 1" of the frame it builds, so with two or more
-    // lost seats the numbers repeat and do not give the finishing order. They count only when
-    // they are all numbers and pairwise different; otherwise a lost seat's placement is null
-    // ("order unknown", sorted after the winner by seat), never a guessed rank.
-    const lostNumbers = players.filter((p) => p.has_lost).map((p) => p.placement);
-    const placementsTrusted = lostNumbers.every((n) => typeof n === "number")
-      && new Set(lostNumbers).size === lostNumbers.length;
-    const rows = players.map((p, idx) => {
-      const seat = typeof p.seat === "number" ? p.seat : idx;
-      const lost = Boolean(p.has_lost);
-      const placement = lost ? (placementsTrusted ? p.placement : null) : 1;
-      const rawReason = p.loss_reason ? String(p.loss_reason) : null;
-      const lossLabel = lost ? (reasonLabels[rawReason] || "Eliminated") : "Winner";
-      return {
-        seat,
-        playerId: p.player_id || `seat-${seat}`,
-        placement,
-        hasLost: lost,
-        lossReason: rawReason,
-        lossLabel,
-      };
-    });
-    rows.sort((a, b) => (a.placement ?? Infinity) - (b.placement ?? Infinity) || a.seat - b.seat);
-    const winner = rows.find((r) => !r.hasLost) || rows[0] || null;
-    const winnerSeat = o.winnerSeat !== undefined ? o.winnerSeat : (winner ? winner.seat : null);
-    return {
-      turn: Number.isFinite(Number(f.turn)) ? Number(f.turn) : 0,
-      winnerSeat,
-      placements: rows,
-    };
-  }
-
   return {
     TRIGGER_COLLAPSE_THRESHOLD,
     THREAT_DIMENSIONS,
@@ -2237,14 +2053,6 @@ const StudioBoardUX = (() => {
     playmatArtName,
     commanderDamageDealtBySeat,
     seatStyleTags,
-    createTriggerAutoOrder,
-    classifyStructuredLogEvent,
-    detectConflictRecap,
-    renderConflictRecap,
-    directorChairState,
-    renderDirectorChairPanel,
-    selectPlayOfTheGameKeyframes,
-    formatPostGameSummary,
   };
 })();
 if (typeof module !== "undefined") module.exports = StudioBoardUX;

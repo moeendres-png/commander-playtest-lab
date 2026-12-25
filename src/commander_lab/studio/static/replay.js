@@ -282,64 +282,6 @@ const StudioReplay = (() => {
     });
   }
 
-  function buildEliminationRecaps(events, limit = 10) {
-    const list = Array.isArray(events) ? events : [];
-    const maxItems = Math.max(1, Number(limit) || 10);
-    const recaps = [];
-    for (let i = 0; i < list.length; i += 1) {
-      const ev = list[i];
-      if (!ev || ev.kind !== "death") continue;
-      const start = Math.max(0, i - maxItems + 1);
-      const turnLabel = ev.turn !== null && ev.turn !== undefined ? ev.turn : "?";
-      recaps.push({
-        seat: ev.seat,
-        turn: ev.turn,
-        frameIndex: ev.frameIndex,
-        heading: `Eliminated on turn ${turnLabel}`,
-        events: list.slice(start, i + 1),
-      });
-    }
-    return recaps;
-  }
-
-  function renderEventIndex(h, events, opts) {
-    const cfg = opts || {};
-    const filtered = filterEventIndex(events, { kind: cfg.kind || "all", query: cfg.query || "" });
-    const shown = filtered.slice(0, EVENT_INDEX_RENDER_LIMIT);
-    const recaps = buildEliminationRecaps(events, cfg.elimLimit || 10);
-    return h("div", { class: "event-index-box" },
-      h("div", { class: "event-index-controls" },
-        h("input", {
-          type: "search",
-          class: "event-index-search",
-          placeholder: "Search event or card…",
-          value: cfg.query || "",
-          oninput: (ev) => {
-            if (typeof cfg.onQueryChange === "function") cfg.onQueryChange(ev && ev.target ? ev.target.value : "");
-          },
-        }),
-        h("div", { class: "event-index-filters" }, EVENT_INDEX_FILTERS.map((f) => h("button", {
-          type: "button",
-          class: `btn-sm${(cfg.kind || "all") === f.id ? " active" : ""}`,
-          "data-event-kind": f.id,
-          onclick: () => {
-            if (typeof cfg.onKindChange === "function") cfg.onKindChange(f.id);
-          },
-        }, f.label)))),
-      h("ul", { class: "event-index-list" }, shown.map((ev) => h("li", {
-        class: "event-index-row",
-        "data-frame-index": ev.frameIndex,
-        onclick: () => {
-          if (typeof cfg.onJump === "function") cfg.onJump(ev);
-        },
-      }, `T${ev.turn ?? "?"} · Seat ${ev.seat ?? "?"} · ${ev.label || ev.kind}`))),
-      recaps.length
-        ? h("div", { class: "elim-recap-box" }, recaps.map((recap) => h("div", { class: "elim-recap-item" },
-          h("strong", {}, `${recap.heading} (Seat ${recap.seat ?? "?"})`),
-          h("ul", {}, recap.events.map((re) => h("li", {}, `T${re.turn ?? "?"} · ${re.label || re.kind}`))))))
-        : null);
-  }
-
   // The event one step from the view's current frame within the (filtered) stream: Down takes
   // the first event on a later frame, Up the last event on an earlier frame; at the ends the
   // walk stays on the first/last event instead of leaving the stream. Null only when the
@@ -376,8 +318,6 @@ const StudioReplay = (() => {
     buildLifeChangeIndex,
     buildEventIndex,
     filterEventIndex,
-    buildEliminationRecaps,
-    renderEventIndex,
     stepEvent,
   };
 })();

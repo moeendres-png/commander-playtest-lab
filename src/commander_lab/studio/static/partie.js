@@ -6011,15 +6011,7 @@ function directorSummaryLines(seat) {
   lines.push("Placement: unknown — the engine does not publish placements");
   if (info && info.turn !== null && !conceded) lines.push(`Eliminated in turn ${info.turn}`);
   if (info && info.startLife !== null) lines.push(`Life: ${info.startLife} → 0`);
-  let commanderText = "unknown";
-  const frame = state.frames[state.frames.length - 1];
-  const matrix = typeof StudioBoardUX !== "undefined" && StudioBoardUX.buildCommanderMatrix && frame
-    ? StudioBoardUX.buildCommanderMatrix(frame, seat, seatName)
-    : null;
-  if (matrix && matrix.rows.length) {
-    commanderText = matrix.rows.map((row) => `${row.total} from ${row.seatLabel}`).join(" · ");
-  }
-  lines.push(`Commander damage taken: ${commanderText}`);
+  lines.push("Commander damage taken: unknown");
   return lines;
 }
 function directorLifeChart() {

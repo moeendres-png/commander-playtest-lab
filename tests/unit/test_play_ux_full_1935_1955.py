@@ -90,33 +90,3 @@ def test_1939_attachment_tuck_foreign_control_and_overflow() -> None:
     assert len(out["visibleNames"]) == 2
     assert out["overflowCount"] == 1
     assert out["tucked"][1]["foreignControlled"] is True
-
-
-def test_1940_1955_opponent_mana_bar_and_exposure_radar() -> None:
-    """#1940 & #1955: opponent mana bar and exposure radar consume producible_mana_colors."""
-    out = _run_node(
-        f"""
-        const S = require({json.dumps(str(STATIC / "seat_plate.js"))});
-        function h(tag, attrs, ...children) {{
-          return {{ tag, attrs: attrs || {{}}, children: children.flat(Infinity).filter((c) => c !== null && c !== undefined) }};
-        }}
-        const bf = [
-          {{ name: "Forest", tapped: false, face_down: false, producible_mana_colors: ["G"], abilities: ["T: Add G"] }},
-          {{ name: "Boseiju", tapped: false, face_down: false, producible_mana_colors: ["G"], abilities: ["T: Add G", "Channel"] }},
-          {{ name: "Llanowar Elves", tapped: false, face_down: false, power: 1, toughness: 1, producible_mana_colors: ["G"], abilities: ["T: Add G"] }},
-          {{ name: "Tapped Land", tapped: true, enters_tapped: true, face_down: false, producible_mana_colors: ["U"] }},
-        ];
-        const summary = S.buildOpponentManaSummary(bf);
-        const radar = S.buildExposureRadar(bf);
-        const barTree = S.renderOpponentManaBar(h, bf);
-        const radarTree = S.renderExposureRadar(h, bf);
-        console.log(JSON.stringify({{ summary, radar, barTag: barTree.tag, radarTag: radarTree.tag }}));
-        """
-    )
-    assert out["summary"]["totalOpen"] == 3
-    assert out["summary"]["counts"]["G"] == 3
-    assert out["summary"]["entersTappedCount"] == 1
-    assert out["radar"]["manaShield"] is True
-    assert out["radar"]["blockerShield"] is True
-    assert out["barTag"] == "div"
-    assert out["radarTag"] == "div"

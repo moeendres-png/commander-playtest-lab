@@ -11,13 +11,6 @@ const StudioTableLayout = (() => {
   const PILL_WIDTH = 46;
   const offsets = new Map();
 
-  // 1 seat: one column; 2-4 seats: 2x2; 5-6 seats: the 3-column survey grid (3+2 or 3+3)
-  function columnsFor(seatCount) {
-    const n = Math.trunc(Number(seatCount));
-    if (!Number.isFinite(n) || n <= 1) return 1;
-    return n >= 5 ? 3 : 2;
-  }
-
   // Which tiles of a row show. widths: the width of each tile; avail: the row width; offset: first
   // tile shown. A row that fits whole shows no pills; otherwise both pill slots are reserved so the
   // window does not jump, and at least one tile always shows.
@@ -200,7 +193,7 @@ const StudioTableLayout = (() => {
     }
   }
 
-  return { GAP, PILL_WIDTH, columnsFor, windowFor, pillLabels, pillAlert, alertLabel, fitRows, observe, scrollWellsEnabled, overflowingWellFor, replaceSeatKeepingWell };
+  return { GAP, PILL_WIDTH, windowFor, pillLabels, pillAlert, alertLabel, fitRows, observe, scrollWellsEnabled, overflowingWellFor, replaceSeatKeepingWell };
 
 })();
 if (typeof globalThis !== "undefined") globalThis.StudioTableLayout = StudioTableLayout;

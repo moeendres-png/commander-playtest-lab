@@ -33,13 +33,13 @@ const StudioDeckHud = (() => {
   function parsePips(manaCost) {
     const counts = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
     if (!manaCost) return counts;
-    const matches = String(manaCost).match(/\{([^}]+)\}/g);
+    const front = String(manaCost).split(" // ")[0];
+    const matches = front.match(/\{([^}]+)\}/g);
     if (!matches) return counts;
     for (const token of matches) {
-      const inner = token.slice(1, -1).toUpperCase();
-      const parts = inner.split("/");
-      for (const part of parts) {
-        if (part in counts) counts[part] += 1;
+      const parts = token.slice(1, -1).toUpperCase().split("/");
+      for (const letter of PIP_KEYS) {
+        if (parts.includes(letter)) counts[letter] += 1;
       }
     }
     return counts;
@@ -88,10 +88,10 @@ const StudioDeckHud = (() => {
           const bucket = Math.min(7, Math.floor(mv));
           curve[bucket] += q;
         }
-      }
-      const cardPips = parsePips(card.mana_cost);
-      for (const k of PIP_KEYS) {
-        pips[k] += cardPips[k] * q;
+        const cardPips = parsePips(card.mana_cost);
+        for (const k of PIP_KEYS) {
+          pips[k] += cardPips[k] * q;
+        }
       }
     }
 
@@ -131,17 +131,10 @@ const StudioDeckHud = (() => {
   // builder.shape. commanderCards count only toward the Game Changer line, whose published
   // count includes the commander (deck_facts: "Commander eingeschlossen").
   function healthSummary(cards, qtyOf, identityLetters, commanderCards) {
+    const base = summarize(cards, qtyOf);
     const identity = new Set((identityLetters || []).filter((letter) => "WUBRG".includes(letter)));
-    const pips = { W: 0, U: 0, B: 0, R: 0, G: 0 };
     const sources = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
     const roles = {};
-    const curve = [0, 0, 0, 0, 0, 0, 0, 0];
-    let total = 0;
-    let lands = 0;
-    let nonLands = 0;
-    let mvSum = 0;
-    let knownMvCards = 0;
-    let unknownMv = 0;
     let rolesTagged = 0;
     let gcCount = 0;
     let gcUnknown = 0;
@@ -158,7 +151,6 @@ const StudioDeckHud = (() => {
       if (!card) continue;
       const q = typeof qtyOf === "function" ? Number(qtyOf(card.card_id)) || 0 : 1;
       if (q <= 0) continue;
-      total += q;
       countGameChanger(card, q);
       const produced = String(card.produced_mana || "");
       for (const letter of produced) {
@@ -169,39 +161,18 @@ const StudioDeckHud = (() => {
       for (const role of card.roles || []) {
         roles[role] = (roles[role] || 0) + q;
       }
-      if ((card.group || "Other") === "Land") {
-        lands += q;
-        continue;
-      }
-      nonLands += q;
-      const mv = knownManaValue(card);
-      if (mv === null) {
-        unknownMv += q;
-      } else {
-        knownMvCards += q;
-        mvSum += mv * q;
-        curve[Math.min(7, Math.floor(mv))] += q;
-      }
-      const front = String(card.mana_cost || "").split(" // ")[0];
-      const symbols = front.match(/\{([^}]+)\}/g) || [];
-      for (const token of symbols) {
-        const parts = token.slice(1, -1).toUpperCase().split("/");
-        for (const letter of ["W", "U", "B", "R", "G"]) {
-          if (parts.includes(letter)) pips[letter] += q;
-        }
-      }
     }
     for (const card of commanderCards || []) {
       if (card) countGameChanger(card, 1);
     }
     return {
-      total,
-      lands,
-      nonLands,
-      curve,
-      avgMv: knownMvCards > 0 ? mvSum / knownMvCards : null,
-      unknownMv,
-      pips,
+      total: base.total,
+      lands: base.lands,
+      nonLands: base.nonLands,
+      curve: base.curve,
+      avgMv: base.avgMv,
+      unknownMv: base.unknownMv,
+      pips: { W: base.pips.W, U: base.pips.U, B: base.pips.B, R: base.pips.R, G: base.pips.G },
       sources,
       roles,
       rolesTagged,
