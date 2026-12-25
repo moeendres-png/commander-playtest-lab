@@ -5693,6 +5693,8 @@ async function loadMoreOnce(hold, prefetched) {
   const gameId = state.gameId;
   let holdThis = Boolean(hold) && state.foreground === 0;
   let ready = prefetched || null;
+  let loadedTotal = null;
+  let sawGap = false;
   for (;;) {
     const requestedStart = state.frames.length;
     let page;
@@ -5780,7 +5782,8 @@ async function loadMoreOnce(hold, prefetched) {
       start: page.start,
       revision: state.interactive ? StudioFollow.parseRevision(page) : null
     });
-    if (verdict.gap) break; // the packet does not continue the held frames: ask again later
+    if (typeof page.total === "number") loadedTotal = page.total;
+    if (verdict.gap) { sawGap = true; break; } // the packet does not continue the held frames: ask again later
     if (verdict.accepted.length) {
       const from = state.frames.length;
       state.frames.push(...verdict.accepted);
@@ -5795,7 +5798,8 @@ async function loadMoreOnce(hold, prefetched) {
   }
   if (typeof armAudioLive === "function") armAudioLive(); // initial catch-up finished: frames arriving from now on are live
   const anchor = state.reanchor;
-  if (anchor && anchor.gameId === gameId && state.frames.length) {
+  if (anchor && anchor.gameId === gameId && state.frames.length
+    && !sawGap && (loadedTotal === null || state.frames.length >= loadedTotal)) {
     state.reanchor = null;
     let left = anchor.atEnd ? -1 : anchor.shown;
     // the same rule as games.is_hidden_ai_pass: these frames were not in the list viewed before

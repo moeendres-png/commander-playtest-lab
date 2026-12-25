@@ -948,7 +948,10 @@ def read_game(
                 frames.append(entry)
             total += 1
             if human_seats and not is_hidden_ai_pass(entry, human_seats):
-                if count is None or start <= shown_total < start + count:
+                in_slice = (
+                    shown_total >= start if count is None else start <= shown_total < start + count
+                )
+                if in_slice:
                     redacted = redact_frame_for_human_seats(entry, human_seats)
                     shown.append({**redacted, "n": shown_total + 1})
                 shown_total += 1

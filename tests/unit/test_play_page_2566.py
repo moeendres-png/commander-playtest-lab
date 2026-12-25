@@ -155,3 +155,63 @@ console.log(JSON.stringify({ asked, numbers: state.frames.map((f) => f.n), index
     assert out["asked"] == [0]
     assert out["numbers"] == [1, 2, 3, 4]
     assert out["index"] == 2
+
+
+def test_reanchor_survives_mid_reload_gap_until_all_frames_load() -> None:
+    """If a multi-page reload after hands_revealed breaks on a gap, reanchor stays armed."""
+    out = run_page(
+        """
+const frame = (seat, chosen) => ({ turn: 2, phase: "precombat_main", step: "precombat_main",
+  active_seat: 0, seat, decision_class: "priority", prompt: "Act", options: 2, chosen: [chosen],
+  stack: [], players: [{ seat: 0, life: 40, battlefield: [], graveyard: [], exile: [] },
+  { seat: 1, life: 40, battlefield: [], graveyard: [], exile: [] }] });
+const full = [frame(1, "Pass priority"), frame(0, "Pass priority"), frame(1, "Cast Shock"),
+  frame(0, "Pass priority")].map((f, i) => ({ ...f, n: i + 1 }));
+const reduced = full.filter((f) => !(f.seat === 1 && f.chosen[0] === "Pass priority"))
+  .map((f, i) => ({ ...f, n: i + 1 }));
+await start();
+let calls = 0;
+routes = (path) => {
+  if (!path.startsWith("/api/play/g1?")) return {};
+  const from = Number(new URL(path, "http://studio").searchParams.get("start"));
+  calls += 1;
+  if (calls === 1) {
+    return { game_id: "g1", interactive: true, running: false, hands_revealed: true, revision: 5,
+      header: { human_seats: [0], seats: [] }, human_seats: [0], pending_decision: null,
+      frames: full.slice(0, 2), start: 0, total: full.length, result: { status: "finished" } };
+  }
+  if (calls === 2) {
+    return { game_id: "g1", interactive: true, running: false, hands_revealed: true, revision: 5,
+      header: { human_seats: [0], seats: [] }, human_seats: [0], pending_decision: null,
+      frames: full.slice(2), start: 2, total: full.length, result: { status: "finished" } };
+  }
+  return { game_id: "g1", interactive: true, running: false, hands_revealed: true, revision: 5,
+    header: { human_seats: [0], seats: [] }, human_seats: [0], pending_decision: null,
+    frames: full.slice(from), start: from, total: full.length, result: { status: "finished" } };
+};
+Object.assign(state, { gameId: "g1", interactive: true, running: true, humanSeats: [0],
+  frames: reduced.slice(0, 3), index: 1, handsRevealed: false, pendingDecision: null, revision: 4 });
+const prefetched = {
+  game_id: "g1", interactive: true, running: false, hands_revealed: true, revision: 5,
+  header: { human_seats: [0], seats: [] }, human_seats: [0], pending_decision: null,
+  frames: full.slice(3), start: 3, total: full.length, result: { status: "finished" }
+};
+const origReset = resetSnapshotStore;
+resetSnapshotStore = () => {
+  origReset();
+  const realStore = snapshotStore();
+  const origAdmit = realStore.admit.bind(realStore);
+  let forceGap = true;
+  realStore.admit = (packet) => {
+    if (forceGap && packet.start === 2) { forceGap = false; return { accepted: [], gap: true }; }
+    return origAdmit(packet);
+  };
+};
+await loadMore({ prefetched });
+const mid = { reanchor: state.reanchor, len: state.frames.length, index: state.index };
+await loadMore();
+console.log(JSON.stringify({ mid, reanchorAfter: state.reanchor, len: state.frames.length, index: state.index }));
+"""
+    )
+    assert out["mid"]["len"] == 2 and out["mid"]["reanchor"] is not None
+    assert out["reanchorAfter"] is None and out["len"] == 4 and out["index"] == 2

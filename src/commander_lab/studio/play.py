@@ -729,7 +729,7 @@ class InteractiveGameSession:
         self._changed = threading.Condition(self._lock)
         self._revision = 0
         # what of the last published status a page can see (see ``_publish_status``)
-        self._published_view: tuple[object, ...] | None = None
+        self._published_view: tuple[object, ...] = (None, False, (), ())
         self._ready = threading.Event()
         self._commands: queue.Queue[_InteractiveCommand] = queue.Queue()
         self._frames: list[dict[str, object]] = []
@@ -874,9 +874,14 @@ class InteractiveGameSession:
             # A new revision only for a visible change: a bump for a hidden AI pass would
             # count what that seat could do, like the frame itself.
             pending = self._pending_decision
+            pending_key = None if pending is None else (True, pending.get("decision_id"))
+            can_concede = any(
+                self._can_concede_by_seat.get(seat, False) and seat not in self._conceded_seats
+                for seat in self.human_seats
+            )
             view = (
-                None if pending is None else pending.get("decision_id"),
-                any(self._can_concede_by_seat.get(seat, False) for seat in self.human_seats),
+                pending_key,
+                can_concede if pending_key is not None else False,
                 tuple(sorted(self._conceded_seats)),
                 tuple(sorted(self._eliminated_seats)),
             )
@@ -899,6 +904,8 @@ class InteractiveGameSession:
             answered = self._pending_decision is not None
             self._pending_decision = None
             self._pending_raw_decision = None
+            if answered:
+                self._published_view = (None, False, *self._published_view[2:])
         if answered or not hidden:
             self._notify_change()
 

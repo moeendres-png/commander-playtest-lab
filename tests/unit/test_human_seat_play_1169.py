@@ -5862,6 +5862,8 @@ def test_the_log_of_a_running_human_game_hides_ai_passes_in_frames_and_counts(
         assert [f["options"] for f in page["frames"]] == [2, None]  # type: ignore[attr-defined]
         second = games.read_game(tmp_path, "g-pass-log", start=1, count=5, live_game_ids=live)
         assert [f["n"] for f in second["frames"]] == [2]  # type: ignore[attr-defined]
+        tail = games.read_game(tmp_path, "g-pass-log", start=1, count=None, live_game_ids=live)
+        assert [f["n"] for f in tail["frames"]] == [2]  # type: ignore[attr-defined]
         assert games.read_game(tmp_path, "g-pass-log", count=0, live_game_ids=live)["total"] == 2
         listed = games.list_games(tmp_path, live_game_ids=live)
         assert [g["frames"] for g in listed] == [2]
@@ -5870,3 +5872,95 @@ def test_the_log_of_a_running_human_game_hides_ai_passes_in_frames_and_counts(
     done = games.read_game(tmp_path, "g-pass-log")
     assert done["total"] == 3
     assert [f["options"] for f in done["frames"]] == [2, 2, 2]  # type: ignore[attr-defined]
+
+
+def test_revision_trajectory_hides_non_forced_ai_passes_across_game(tmp_path: Path) -> None:
+    """Neither at game start, between human decisions, nor before game end may a non-forced AI
+    priority pass add a revision bump or wake long-polls with pending_decision=None."""
+    outcomes = [{"seat": 0, "player_id": "p0", "can_concede": True}]
+
+    def _human_dec(decision_id: str) -> dict[str, object]:
+        dec = _priority(0, _AI_PASS, _AI_CAST)
+        dec["decision_id"] = decision_id
+        dec["actor_id"] = "p0"
+        return dec
+
+    def _ai_pass_dec(decision_id: str) -> dict[str, object]:
+        dec = _priority(1, _AI_PASS, _AI_CAST)
+        dec["decision_id"] = decision_id
+        dec["actor_id"] = "p1"
+        return dec
+
+    trajectories: dict[bool, list[tuple[int, str | None, int, bool]]] = {}
+    for with_ai_passes in (True, False):
+        session = _human_session(tmp_path, f"g-rev-pass-{int(with_ai_passes)}")
+        seen: list[tuple[int, str | None, int, bool]] = []
+        last_rev = -1
+
+        def _capture(
+            _s: play.InteractiveGameSession = session,
+            _seen: list[tuple[int, str | None, int, bool]] = seen,
+        ) -> None:
+            nonlocal last_rev
+            snap = _s.snapshot()
+            rev = int(snap["revision"])  # type: ignore[arg-type]
+            if rev != last_rev:
+                pending = snap["pending_decision"]
+                pid = str(pending["decision_id"]) if isinstance(pending, dict) else None
+                _seen.append((rev, pid, int(snap["total"]), bool(snap["running"])))  # type: ignore[arg-type]
+                last_rev = rev
+
+        try:
+            _capture()
+            if with_ai_passes:
+                d0 = _ai_pass_dec("dec-ai-0")
+                session._publish_status({"outcomes": outcomes, "decision": d0}, object())
+                _capture()
+                session._record_decision(d0, _chose("pass-ai"))
+                _capture()
+            h1 = _human_dec("dec-h-1")
+            session._publish_status({"outcomes": outcomes, "decision": h1}, object())
+            _capture()
+            session._record_decision(h1, _chose("pass-ai"))
+            _capture()
+            if with_ai_passes:
+                d1 = _ai_pass_dec("dec-ai-1")
+                session._publish_status({"outcomes": outcomes, "decision": d1}, object())
+                _capture()
+                session._record_decision(d1, _chose("pass-ai"))
+                _capture()
+            h2 = _human_dec("dec-h-2")
+            session._publish_status({"outcomes": outcomes, "decision": h2}, object())
+            _capture()
+            session._record_decision(h2, _chose("pass-ai"))
+            _capture()
+            if with_ai_passes:
+                d2 = _ai_pass_dec("dec-ai-2")
+                session._publish_status({"outcomes": outcomes, "decision": d2}, object())
+                _capture()
+                session._record_decision(d2, _chose("pass-ai"))
+                _capture()
+            session._publish_status({"outcomes": outcomes, "terminal": True}, object())
+            _capture()
+            with session._lock:
+                session._running = False
+                session._result = {"status": "finished"}
+            session._notify_change()
+            _capture()
+            trajectories[with_ai_passes] = seen
+        finally:
+            session._recorder.discard()
+
+    assert trajectories[True][:-1] == trajectories[False][:-1]
+    assert [row[1] for row in trajectories[True]] == [
+        None,
+        "dec-h-1",
+        None,
+        "dec-h-2",
+        None,
+        None,
+    ]
+    assert [row[0] for row in trajectories[True]] == [0, 1, 2, 3, 4, 5]
+    assert [row[2] for row in trajectories[True][:-1]] == [0, 0, 1, 1, 2]
+    assert trajectories[True][-1] == (5, None, 5, False)
+    assert trajectories[False][-1] == (5, None, 2, False)
