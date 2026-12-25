@@ -16,6 +16,7 @@ import pytest
 
 from commander_lab.studio import simulations
 from commander_lab.studio.games import games_folder
+from commander_lab.studio.launch import SeriesEngine
 from commander_lab.studio.simulations import (
     BatchSimulation,
     GameSummary,
@@ -537,5 +538,92 @@ def test_a_resume_without_a_ready_engine_is_refused_and_changes_nothing(
         assert _record(tmp_path, batch_id) == before
         assert manager.get_batch(batch_id) is None
         assert not list(games_folder(tmp_path).glob("*.reserve"))
+    finally:
+        store.close()
+
+
+def _fake_engine(monkeypatch: pytest.MonkeyPatch, jar_sha: str) -> None:
+    engine = SeriesEngine(("java", "-jar", "bridge.jar"), (), 4, serial_gc=False, appcds=False)
+    monkeypatch.setattr(simulations, "series_engine", lambda *_a: engine)
+    monkeypatch.setattr(simulations, "command_bridge_jar_sha256", lambda *_a: jar_sha)
+
+
+@pytest.mark.parametrize(
+    ("header", "record", "match"),
+    [
+        ({"bridge_jar_sha256": "a" * 64}, {}, "Bridge JAR SHA"),
+        ({}, {"bridge_jar_sha256": "a" * 64}, "Bridge JAR SHA"),
+        ({"engine_commit": "0" * 40}, {"engine_pin": ...}, "Engine pin"),
+        ({}, {"engine_pin": "0" * 40}, "Engine pin"),
+        ({"pilot_fingerprint": "c" * 64}, {}, "Pilot fingerprint"),
+        ({}, {"pilot_fingerprint": "c" * 64}, "Pilot fingerprint"),
+    ],
+)
+def test_a_resume_never_mixes_jars_engine_pins_or_pilots(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    header: dict[str, object],
+    record: dict[str, object],
+    match: str,
+) -> None:
+    """R2-06: a difference from the first part refuses the resume, as in a paired series."""
+    played: list[int] = []
+    store, batch_id = _killed_series(tmp_path, played, **header)
+    _edit_record(tmp_path, batch_id, **record)
+    _fake_engine(monkeypatch, "b" * 64)
+    before = _record(tmp_path, batch_id)
+    manager = SimulationBatchManager()
+    try:
+        with pytest.raises(ValueError, match=match):
+            manager.resume_batch(store, tmp_path, batch_id)
+        assert _record(tmp_path, batch_id) == before
+        assert manager.get_batch(batch_id) is None
+        assert not list(games_folder(tmp_path).glob("*.reserve"))
+    finally:
+        store.close()
+
+
+def test_a_resume_marks_what_it_cannot_compare_and_never_claims_it(tmp_path: Path) -> None:
+    """An old record without jar and pin, logs without them: allowed, marked, pin unknown."""
+    played: list[int] = []
+    store, batch_id = _killed_series(tmp_path, played)
+    _edit_record(tmp_path, batch_id, engine_pin=..., pilot_fingerprint=...)
+    try:
+        batch = _settled(
+            SimulationBatchManager().resume_batch(
+                store, tmp_path, batch_id, game_executor=_logging_executor(played)
+            )
+        )
+        assert batch.status == "completed", batch.error
+        record = _record(tmp_path, batch_id)
+        assert record["resume_unverified"] == [
+            "bridge_jar_sha256",
+            "engine_pin",
+            "pilot_fingerprint",
+        ]
+        assert record["engine_pin"] is None
+        assert [row[2] for row in _rows(store)] == ["unknown"]
+    finally:
+        store.close()
+
+
+def test_the_store_stamps_the_engine_pin_of_the_games_not_todays(tmp_path: Path) -> None:
+    store = StudioStore.open(tmp_path)
+    try:
+        batch = _settled(
+            _start(SimulationBatchManager(), store, tmp_path, game_executor=_logging_executor([]))
+        )
+        for seed in batch.seeds:
+            game_id = f"batch-{batch.batch_id}-s{seed}"
+            _write_log(tmp_path, game_id, seed, engine_commit="0" * 40)
+        store.connection.execute("DELETE FROM simulation_card")
+        store.connection.execute("DELETE FROM simulation_run")
+        store.connection.commit()
+        _settled(
+            SimulationBatchManager().resume_batch(
+                store, tmp_path, batch.batch_id, game_executor=_logging_executor([])
+            )
+        )
+        assert [row[2] for row in _rows(store)] == ["0" * 40]
     finally:
         store.close()

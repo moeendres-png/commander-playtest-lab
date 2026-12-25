@@ -637,6 +637,7 @@ class GameSummary:
     table_size: int | None = None
     starting_player_seat: int | None = None
     pilot_fingerprint: str | None = None
+    engine_pin: str | None = None
     observed_cards: dict[str, dict[str, object]] = field(default_factory=dict)
     plan_telemetry: dict[str, object] = field(default_factory=dict)
     seat_placements: dict[int, int] = field(default_factory=dict)
@@ -663,6 +664,8 @@ class GameSummary:
             payload["starting_player_seat"] = self.starting_player_seat
         if self.pilot_fingerprint is not None:
             payload["pilot_fingerprint"] = self.pilot_fingerprint
+        if self.engine_pin is not None:
+            payload["engine_pin"] = self.engine_pin
         if self.plan_telemetry:
             payload["plan_telemetry"] = self.plan_telemetry
         if self.seat_placements:
@@ -918,6 +921,8 @@ def extract_game_log_telemetry(
     pilot_fp = (
         str(raw_fp_hdr).strip() if isinstance(raw_fp_hdr, str) and raw_fp_hdr.strip() else None
     )
+    raw_pin_hdr = hdr.get("engine_commit")
+    engine_pin = raw_pin_hdr if isinstance(raw_pin_hdr, str) and raw_pin_hdr else None
     seat_placements = (
         _derive_seat_placements(frames, winner_seats, table_size) if status == "finished" else {}
     )
@@ -939,6 +944,7 @@ def extract_game_log_telemetry(
         table_size=table_size,
         starting_player_seat=starting_player_seat,
         pilot_fingerprint=pilot_fp,
+        engine_pin=engine_pin,
         observed_cards=card_telemetry,
         plan_telemetry=plan_telemetry,
         seat_placements=seat_placements,
@@ -1513,7 +1519,8 @@ def save_batch_to_store(
 ) -> str:
     """Save an aggregated batch simulation into simulation_run and simulation_card."""
     run_id = f"batch-{batch.batch_id}"
-    engine_pin = canonical_xmage_engine_pin()
+    # the pin of the games as their logs name it, never today's (R2-06)
+    engine_pin = batch.engine_pin_label(latest_row_per_game(batch._games)) or "unknown"
 
     shas_raw = summary.get("bridge_jar_sha256s")
     summary_shas = (
@@ -1792,6 +1799,10 @@ class BatchSimulation:
         self.deck_hash: str | None = None
         # Real pilot code/data fingerprint (#1527); None when pilot data is unavailable.
         self.pilot_fingerprint: str | None = _derive_pilot_fingerprint(self.style)
+        #: The engine pin the series started on (None: an old record that does not say)
+        self.engine_pin: str | None = canonical_xmage_engine_pin()
+        #: What a resume could not compare with the first part (R2-06)
+        self.resume_unverified: list[str] = []
 
         # Track completed vs remaining seeds for resumable execution
         self._games: list[GameSummary] = list(initial_games or [])
@@ -1860,6 +1871,63 @@ class BatchSimulation:
             labels += [ids[i] if i < len(ids) else None for i in range(table_size - 1)]
         return labels
 
+    def engine_pin_label(self, games: Sequence[GameSummary]) -> str | None:
+        """The engine pins of the finished games as their logs name them, a game without one
+        under the series' own pin; None when nothing is known (never today's pin, R2-06)."""
+        pins = sorted(
+            {g.engine_pin or self.engine_pin or "unknown" for g in games if g.status == "finished"}
+        )
+        if not pins:
+            return self.engine_pin
+        return None if pins == ["unknown"] else ", ".join(pins)
+
+    def check_first_part(self, finished: Sequence[GameSummary], jar_sha: str | None) -> list[str]:
+        """Refuse a resume whose bridge jar, engine pin or pilot differ from the first part,
+        as a paired series does (R2-06). Returns the names of what cannot be compared."""
+        fields = (
+            (
+                "bridge_jar_sha256",
+                "Bridge JAR SHA",
+                [([self.bridge_jar_sha256, *(g.bridge_jar_sha256 for g in finished)], jar_sha)],
+            ),
+            (
+                "engine_pin",
+                "Engine pin",
+                [
+                    (
+                        [self.engine_pin, *(g.engine_pin for g in finished)],
+                        canonical_xmage_engine_pin(),
+                    )
+                ],
+            ),
+            # the record names the pilot with its style, a game log the table's pilot
+            (
+                "pilot_fingerprint",
+                "Pilot fingerprint",
+                [
+                    ([self.pilot_fingerprint], _derive_pilot_fingerprint(self.style)),
+                    ([g.pilot_fingerprint for g in finished], _derive_pilot_fingerprint(None)),
+                ],
+            ),
+        )
+        unverified: list[str] = []
+        for name, label, comparisons in fields:
+            compared = False
+            for values, current in comparisons:
+                for value in values:
+                    if not value or current is None:
+                        continue
+                    if value != current:
+                        raise ValueError(
+                            f"{label} differs from the first part of this series "
+                            f"({value[:12]} != {current[:12]}): it cannot be resumed; "
+                            "please start a new series."
+                        )
+                    compared = True
+            if finished and not compared:
+                unverified.append(name)
+        return unverified
+
     def _aggregate_games(self, games: Sequence[GameSummary]) -> dict[str, object]:
         omissions: Mapping[str, object] | None = None
         if self.record_pilot_audit:
@@ -1875,7 +1943,7 @@ class BatchSimulation:
             seat_labels=self._seat_labels(table_size),
             pilot_fingerprint=self.pilot_fingerprint,
             pod_name=self.pod_name,
-            engine_version=canonical_xmage_engine_pin(),
+            engine_version=self.engine_pin_label(games),
             pilot_omissions=omissions,
         )
 
@@ -2024,7 +2092,7 @@ class BatchSimulation:
                     ),
                     pilot_fingerprint=self.pilot_fingerprint,
                     pods=self.pod_name,
-                    engine_version=canonical_xmage_engine_pin(),
+                    engine_version=self.engine_pin_label(games),
                 )
             )
             consistency_table = (
@@ -2041,6 +2109,7 @@ class BatchSimulation:
                 "opponent_ids": self.opponent_ids,
                 "table_size": self._resolved_table_size(),
                 "pilot_fingerprint": self.pilot_fingerprint,
+                "engine_pin": self.engine_pin,
                 "status": self.status,
                 "games_planned": len(self.seeds),
                 "games_completed": sum(1 for g in games if g.status == "finished"),
@@ -2072,6 +2141,8 @@ class BatchSimulation:
             }
             if self.style_known:
                 payload["style"] = self.style
+            if self.resume_unverified:
+                payload["resume_unverified"] = list(self.resume_unverified)
             if live:
                 # #1828: an interim of the games finished so far; ``summary`` stays the final one.
                 # ``summary_partial``: what the figures show is not the whole series (running, or
@@ -2240,6 +2311,16 @@ class BatchSimulation:
         batch.record_status = str(raw.get("status") or "")
         saved_hash = raw.get("deck_hash")
         batch.deck_hash = saved_hash if isinstance(saved_hash, str) and saved_hash else None
+        # what the first part ran on, never today's values (R2-06)
+        saved_pin = raw.get("engine_pin")
+        batch.engine_pin = saved_pin if isinstance(saved_pin, str) and saved_pin else None
+        saved_pilot = raw.get("pilot_fingerprint")
+        batch.pilot_fingerprint = (
+            saved_pilot if isinstance(saved_pilot, str) and saved_pilot else None
+        )
+        saved_unverified = raw.get("resume_unverified")
+        if isinstance(saved_unverified, list):
+            batch.resume_unverified = [str(item) for item in saved_unverified]
         return batch
 
     def run_worker(
@@ -3049,6 +3130,7 @@ class SimulationBatchManager:
             jar_sha = (
                 command_bridge_jar_sha256(data_path, engine.command) if engine is not None else None
             )
+            unverified = batch.check_first_part(completed_games, jar_sha)
 
         with batch._lock:
             # The old rows of a replayed game are dropped below; their trace stays (#1857).
@@ -3067,6 +3149,8 @@ class SimulationBatchManager:
                     engine.games_per_jvm if engine is not None else used_games_per_jvm
                 )
                 batch.engine = engine
+                batch.pilot_fingerprint = _derive_pilot_fingerprint(batch.style)
+                batch.resume_unverified = sorted({*batch.resume_unverified, *unverified})
                 batch.bridge_qualification = dict(qual)
                 if jar_sha is not None:
                     batch.bridge_jar_sha256 = jar_sha
