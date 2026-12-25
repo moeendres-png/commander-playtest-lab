@@ -3039,8 +3039,12 @@ class SimulationBatchManager:
 
         engine: SeriesEngine | None = None
         if remaining_seeds:
-            if game_executor is None and chunk_runner is None:
+            stand_ins = (game_executor, chunk_runner, batch.game_executor, batch.chunk_runner)
+            if all(runner is None for runner in stand_ins):
                 engine = series_engine(data_path, used_games_per_jvm)
+                if engine is None:
+                    state = engine_state(data_path)
+                    raise RuntimeError(str(state.get("reason") or "Engine is not ready"))
             qual = bridge_qualification()
             jar_sha = (
                 command_bridge_jar_sha256(data_path, engine.command) if engine is not None else None
