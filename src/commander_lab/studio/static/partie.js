@@ -3496,7 +3496,10 @@ function onHandCardActivate(info, atLiveTail, anchor) {
       info.objectId ? `hand:${info.objectId}` : null,
       info.name || "Card",
       (optionId) => {
-        if (!offeredOption(optionId)) { toast("The engine does not offer this option right now."); return; }
+        if (!state.pendingDecision || state.pendingDecision.decision_id !== pendingDecisionId || state.submitting || !offeredOption(optionId)) {
+          toast("The engine does not offer this option right now.");
+          return;
+        }
         submitHumanChoice({ decision_id: pendingDecisionId, selected_option_ids: [optionId], ordering: [] });
       }
     );
@@ -3593,7 +3596,10 @@ function renderNearHandDock(handOwner, handSeat, frame, atLiveTail) {
                 null,
                 entry.name || "Card",
                 (optionId) => {
-                  if (!offeredOption(optionId)) { toast("The engine does not offer this option right now."); return; }
+                  if (!state.pendingDecision || state.pendingDecision.decision_id !== pendingDecisionId || state.submitting || !offeredOption(optionId)) {
+                    toast("The engine does not offer this option right now.");
+                    return;
+                  }
                   submitHumanChoice({ decision_id: pendingDecisionId, selected_option_ids: [optionId], ordering: [] });
                 }
               );
@@ -5738,7 +5744,7 @@ async function loadMoreOnce(hold, prefetched) {
       state.forcedPasses = null;
     }
     if (state.interactive) {
-      if (typeof page.ai_delay_ms === "number" && Number.isFinite(page.ai_delay_ms)) {
+      if (page.running && typeof page.ai_delay_ms === "number" && Number.isFinite(page.ai_delay_ms)) {
         lastServerAiDelay = page.ai_delay_ms;
       }
       state.humanSeats = Array.isArray(page.human_seats) ? page.human_seats : [];
@@ -6674,7 +6680,7 @@ async function start() {
     if (event.target.closest("#human-decision, #decision-bar, #board-bar, #board-menu, .clickable, .hand-card, .seat-pick")) endFastForward("you clicked a decision control");
   }, true);
   document.addEventListener("click", (event) => {
-    if (!$("board-menu").hidden && !event.target.closest("#board-menu, .clickable, .seat-pick, .hand-card-main, .castable-card")) closeBoardMenu(false);
+    if (!$("board-menu").hidden && Date.now() >= state.suppressNextClickUntil && !event.target.closest("#board-menu, .clickable, .seat-pick, .hand-card-main, .castable-card")) closeBoardMenu(false);
   });
   $("table").addEventListener("scroll", (event) => {
     // A redraw can restore a local scroll offset; do not close a newly opened menu for that.

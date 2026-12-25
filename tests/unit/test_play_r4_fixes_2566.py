@@ -104,6 +104,18 @@ for (const order of [
     JSON.stringify(calls.menus[0].result.options.map((o) => o.optionId)),
     JSON.stringify(order.map((o) => o.option_id))
   );
+  // Capture onPick and ensure stale decision_id or submitting=true cannot submit.
+  let capturedPick = null;
+  ctx.openBoardMenu = (_a, _r, _k, _t, onPick) => { capturedPick = onPick; };
+  ctx.onHandCardActivate(info, true, null);
+  assert.strictEqual(typeof capturedPick, "function");
+  ctx.state.submitting = true;
+  capturedPick(order[0].option_id);
+  assert.strictEqual(calls.submits.length, 0);
+  ctx.state.submitting = false;
+  ctx.state.pendingDecision = { ...pending, decision_id: "dec-2" };
+  capturedPick(order[0].option_id);
+  assert.strictEqual(calls.submits.length, 0);
 }
 
 // Castable tray with 2 options clears primaryOptionId too.
@@ -402,6 +414,15 @@ function makeCtx(apiImpl) {
   await okCtx.openGame("live-g1");
   assert.strictEqual(okCtx.els.speed.value, "1000");
   assert.deepStrictEqual(okCtx.posts, []);
+
+  // Finished interactive game (evicted disk fallback returns ai_delay_ms: 0) must not reset #speed.
+  const doneCtx = makeCtx(async () => ({
+    interactive: true, running: false, revision: 1, ai_delay_ms: 0,
+    header: { human_seats: [0], seats: [] }, human_seats: [0],
+    frames: [], start: 0, total: 0, result: { status: "finished" }, pending_decision: null,
+  }));
+  await doneCtx.openGame("done-g1");
+  assert.strictEqual(doneCtx.els.speed.value, "250");
   console.log(JSON.stringify({ ok: true }));
 })().catch((err) => { console.error(err); process.exit(1); });
 """
@@ -469,18 +490,26 @@ const cards = [
   { card_id: "c3", name: "Three Drop", group: "Creature", mana_value: 3, mana_cost: "{2}{G}", roles: [] },
   { card_id: "cn", name: "Null MV", group: "Instant", mana_value: null, mana_cost: "", roles: [] },
   { card_id: "ce", name: "Empty MV", group: "Sorcery", mana_value: "", mana_cost: "", roles: [] },
+  { card_id: "cs", name: "Spaces MV", group: "Artifact", mana_value: "   ", mana_cost: "", roles: [] },
+  { card_id: "ct", name: "True MV", group: "Enchantment", mana_value: true, mana_cost: "", roles: [] },
+  { card_id: "cf", name: "False MV", group: "Artifact", mana_value: false, mana_cost: "", roles: [] },
 ];
 const sum = HUD.summarize(cards, () => 1);
 assert.strictEqual(sum.avgMv, 3);
 assert.strictEqual(sum.curve[0], 0);
 assert.strictEqual(sum.curve[3], 1);
-assert.strictEqual(sum.unknownMv, 2);
+assert.strictEqual(sum.unknownMv, 5);
 
 const health = HUD.healthSummary(cards, () => 1, ["G"], []);
 assert.strictEqual(health.avgMv, 3);
 assert.strictEqual(health.curve[0], 0);
 assert.strictEqual(health.curve[3], 1);
-assert.strictEqual(health.unknownMv, 2);
+assert.strictEqual(health.unknownMv, 5);
+
+const fs = require("fs");
+const hudSrc = fs.readFileSync(path.join(STATIC, "deckhud.js"), "utf8");
+assert.ok(hudSrc.includes("hs.unknownMv > 0"));
+assert.ok(hudSrc.includes("summary.unknownMv > 0"));
 
 const cols = [];
 const h = (tag, props, ...children) => ({ tag, props: props || {}, children: children.flat().filter(Boolean) });
@@ -558,6 +587,18 @@ def test_r4_10_finished_interactive_session_is_evicted_and_readable_from_disk(
         assert from_disk["running"] is False
         assert from_disk["hands_revealed"] is True
         assert from_disk["result"] is not None
+        # Also verify evicted disk-fallback preserves forced_passes_answered_by_engine (#1591).
+        rec = games.GameRecorder(tmp_path, "evict-skipped", prepared.header)
+        rec.close(
+            {
+                "status": "finished",
+                "winner_seats": [0],
+                "decision_count": 5,
+                "forced_decisions_skipped": 282,
+            }
+        )
+        skipped_snap = client.get("/api/play/evict-skipped").json()
+        assert skipped_snap["forced_passes_answered_by_engine"] == 282
     finally:
         app.state.play_manager.shutdown_all()
 

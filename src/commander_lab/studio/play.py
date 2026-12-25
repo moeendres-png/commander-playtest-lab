@@ -1570,6 +1570,11 @@ class InteractivePlayManager:
             ]
         else:
             frames = [dict(f) for f in frame_items if isinstance(f, Mapping)]
+        raw_result = recorded.get("result")
+        raw_skipped = (
+            raw_result.get("forced_decisions_skipped") if isinstance(raw_result, Mapping) else None
+        )
+        forced_passes = raw_skipped if type(raw_skipped) is int and raw_skipped >= 0 else None
         return {
             "game_id": game_id,
             "interactive": bool(human_set),
@@ -1589,11 +1594,12 @@ class InteractivePlayManager:
             "ai_delay_ms": 0,
             "can_concede": False,
             "hands_revealed": revealed,
+            "forced_passes_answered_by_engine": forced_passes,
             "pending_decision": None,
             "frames": frames,
             "start": recorded.get("start", start),
             "total": recorded.get("total", 0),
-            "result": recorded.get("result"),
+            "result": raw_result,
         }
 
     def shutdown_game(self, game_id: str, *, discard: bool = False) -> None:

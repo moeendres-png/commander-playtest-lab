@@ -46,10 +46,14 @@ const StudioDeckHud = (() => {
   }
 
   function knownManaValue(card) {
-    if (!card || card.mana_value === null || card.mana_value === undefined || card.mana_value === "") {
+    const raw = card && card.mana_value;
+    if (raw === null || raw === undefined || typeof raw === "boolean") {
       return null;
     }
-    const mv = Number(card.mana_value);
+    if (typeof raw === "string" && raw.trim() === "") {
+      return null;
+    }
+    const mv = Number(raw);
     return Number.isFinite(mv) && mv >= 0 ? mv : null;
   }
 
@@ -312,7 +316,11 @@ const StudioDeckHud = (() => {
       { class: "hud-health-cell" },
       h("span", { class: "hud-health-label" }, "Mana curve"),
       spark,
-      h("span", {}, `Avg. MV ${hs.avgMv === null ? "–" : formatNum(hs.avgMv, 2)} · ${formatNum(hs.nonLands, 0)} non-lands`)
+      h(
+        "span",
+        {},
+        `Avg. MV ${hs.avgMv === null ? "–" : formatNum(hs.avgMv, 2)} · ${formatNum(hs.nonLands, 0)} non-lands${hs.unknownMv > 0 ? ` (${formatNum(hs.unknownMv, 0)} unknown MV)` : ""}`
+      )
     );
 
     const pipRows = HEALTH_SOURCE_KEYS.filter((key) => hs.pips[key] || hs.sources[key]).map((key) =>
@@ -576,7 +584,13 @@ const StudioDeckHud = (() => {
       h(
         "div",
         { class: "hud-curve-head" },
-        h("span", {}, (deckhudGerman ? `Manakurve · ${formatNum(summary.nonLands, 0)} Nicht-Länder` : `Mana curve · ${formatNum(summary.nonLands, 0)} nonland cards`))
+        h(
+          "span",
+          {},
+          (deckhudGerman
+            ? `Manakurve · ${formatNum(summary.nonLands, 0)} Nicht-Länder${summary.unknownMv > 0 ? ` (${formatNum(summary.unknownMv, 0)} unbekannter Manawert)` : ""}`
+            : `Mana curve · ${formatNum(summary.nonLands, 0)} nonland cards${summary.unknownMv > 0 ? ` (${formatNum(summary.unknownMv, 0)} unknown MV)` : ""}`)
+        )
       ),
       h(
         "div",
@@ -636,7 +650,9 @@ const StudioDeckHud = (() => {
       h(
         "span",
         { class: "pill", title: (deckhudGerman ? "Durchschnittlicher Manawert der Nicht-Länder" : "Average mana value of nonland cards") },
-        (deckhudGerman ? `Ø Manawert ${summary.avgMv === null ? "–" : formatNum(summary.avgMv, 1)}` : `Avg. mana value ${summary.avgMv === null ? "–" : formatNum(summary.avgMv, 1)}`)
+        (deckhudGerman
+          ? `Ø Manawert ${summary.avgMv === null ? "–" : formatNum(summary.avgMv, 1)}${summary.unknownMv > 0 ? ` (${formatNum(summary.unknownMv, 0)} unbek.)` : ""}`
+          : `Avg. mana value ${summary.avgMv === null ? "–" : formatNum(summary.avgMv, 1)}${summary.unknownMv > 0 ? ` (${formatNum(summary.unknownMv, 0)} unknown)` : ""}`)
       )
     );
 
