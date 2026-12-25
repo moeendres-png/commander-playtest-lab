@@ -3118,6 +3118,11 @@ class SimulationBatchManager:
         completed_seeds = {g.seed for g in completed_games}
         remaining_seeds = [s for s in batch.seeds if s not in completed_seeds]
 
+        safe_rev = batch.revision_id.replace("@", "-").replace("/", "-")
+        deck_folder = games_folder(data_path) / "decks"
+        own_deck_path = deck_folder / f"{safe_rev}.json"
+
+        # Everything that can refuse the resume comes before the series changes or is listed
         engine: SeriesEngine | None = None
         if remaining_seeds:
             stand_ins = (game_executor, chunk_runner, batch.game_executor, batch.chunk_runner)
@@ -3131,6 +3136,12 @@ class SimulationBatchManager:
                 command_bridge_jar_sha256(data_path, engine.command) if engine is not None else None
             )
             unverified = batch.check_first_part(completed_games, jar_sha)
+            if not own_deck_path.is_file():
+                snapshot = lab_snapshot(store, batch.revision_id)
+                deck_folder.mkdir(parents=True, exist_ok=True)
+                own_deck_path.write_text(
+                    json.dumps(snapshot, indent=1, ensure_ascii=False) + "\n", encoding="utf-8"
+                )
 
         with batch._lock:
             # The old rows of a replayed game are dropped below; their trace stays (#1857).
@@ -3163,10 +3174,6 @@ class SimulationBatchManager:
                 return StudioStore.open(store.path.parent)
             return StudioStore.open(data_path)
 
-        safe_rev = batch.revision_id.replace("@", "-").replace("/", "-")
-        deck_folder = games_folder(data_path) / "decks"
-        own_deck_path = deck_folder / f"{safe_rev}.json"
-
         if not remaining_seeds:
             saved = _run_row_holds(store, batch_id, len(completed_games))
             if saved:
@@ -3186,14 +3193,6 @@ class SimulationBatchManager:
                 else None,
             )
             return batch
-
-        # Locate or snapshot candidate deck
-        if not own_deck_path.is_file():
-            snapshot = lab_snapshot(store, batch.revision_id)
-            deck_folder.mkdir(parents=True, exist_ok=True)
-            own_deck_path.write_text(
-                json.dumps(snapshot, indent=1, ensure_ascii=False) + "\n", encoding="utf-8"
-            )
 
         batch.status = "pending"
         thread = threading.Thread(

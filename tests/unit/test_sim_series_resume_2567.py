@@ -627,3 +627,29 @@ def test_the_store_stamps_the_engine_pin_of_the_games_not_todays(tmp_path: Path)
         assert [row[2] for row in _rows(store)] == ["0" * 40]
     finally:
         store.close()
+
+
+def test_a_resume_that_fails_while_preparing_does_not_leave_the_series_active(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    played: list[int] = []
+    store, batch_id = _killed_series(tmp_path, played)
+    for snapshot in (games_folder(tmp_path) / "decks").glob("*.json"):
+        snapshot.unlink()
+    real = simulations.lab_snapshot
+
+    def missing(*_args: object) -> dict[str, object]:
+        raise KeyError("unknown deck revision")
+
+    manager = SimulationBatchManager()
+    try:
+        monkeypatch.setattr(simulations, "lab_snapshot", missing)
+        with pytest.raises(KeyError, match="unknown deck revision"):
+            manager.resume_batch(store, tmp_path, batch_id, game_executor=_logging_executor(played))
+        monkeypatch.setattr(simulations, "lab_snapshot", real)
+        _settled(
+            manager.resume_batch(store, tmp_path, batch_id, game_executor=_logging_executor(played))
+        )
+        assert sorted(played) == [11, 12, 13]
+    finally:
+        store.close()
