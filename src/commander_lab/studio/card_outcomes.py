@@ -11,6 +11,21 @@ value arrives late.
 Cards seen by the end of the seat's third own turn are reported as a secondary count only:
 effect draws and mulligan bottoms depend on play, so that set is NOT randomised.
 
+The splits "drawn" and "played" (#2567) cover the whole game. Drawn: the card was in the own
+hand at any decision after the mulligans (opening cards, draws, tutors and cards returned to the
+hand alike), or a public event shows it leaving the own hand. Played: the seat's own priority
+answer casts it or plays it as a land, or a public event shows the seat casting it or putting it
+onto the battlefield from anywhere but outside the game (so no token); a card is never played
+because it is in a graveyard or in exile. Both filter by card names observed in the stand's own
+hand or graveyard, because game logs carry no card owner IDs. A log records the hand only at
+decisions and names no drawn card, so "drawn" is a lower bound. A log without an event list counts
+as played only the own answers and cards moved from hand to the own battlefield.
+
+A replayed game counts once (#2567): games with the same transcript hash (or, in a log without
+one, the same seed and complete setup) at the same decks, engine, bridge jar and pilot are one
+game; ``games_repeated`` of ``games_recorded`` names the rest. A log with too little data to
+tell is counted as a game of its own and named in ``games_repeat_unchecked``.
+
 Games are counted per deck state (#1657): a seat is grouped by (``deck_id``, ``deck_hash``) of
 the log header. Logs written before the header carried a hash form the visible stand "Stand
 unbekannt" with its own n/N and are never added to a known stand. Several known stands of one
@@ -47,6 +62,7 @@ cannot be read is counted in neither cohort (fail-closed) and named apart as wel
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
@@ -85,6 +101,7 @@ EXPOSURE_BIAS_WARNING = (
 )
 MULLIGAN_CLASS = "mulligan"
 TAKE_MULLIGAN_LABEL = "Take mulligan"
+PRIORITY_CLASS = "priority"
 OWN_TURNS_SECONDARY = 3
 # A typical card is in the first seven of a 99-card library about 7 % of the time.
 EXPECTED_EXPOSURE = 7 / 99
@@ -96,7 +113,9 @@ CACHE_DIR = ".outcomes-cache"
 # pilot fingerprint the entry has carried since version 4, so the cached structure is unchanged.
 # 6 since #1662: an entry names its cohort (``data_class``) and only simulated games are cached;
 # a version-5 entry may hold the exposure of a game with a human seat and is read again.
-CACHE_VERSION = 6
+# 7 since #2567: drawn and played cover the whole game, a game carries its replay key; older
+# entries know neither. An entry lacking any field of the exposure is a miss as well.
+CACHE_VERSION = 7
 PARALLEL_MIN_LOGS = 8  # cold logs before a process pool pays for itself
 MAX_WORKERS = 4
 CHANCE_RATE = 0.05
@@ -107,6 +126,14 @@ _FRAME_HEAD = re.compile(
     rb'[^{}\[\]]{0,300}?"active_seat"\s*:\s*(-?\d+|null)\s*,\s*"seat"\s*:\s*(-?\d+|null)\s*,'
     rb'\s*"decision_class"\s*:\s*"([^"\\]*)"'
 )
+# A list of JSON strings as the value of a key; quotes inside a text are escaped, so a key
+# pattern never matches inside one.
+_STRINGS = rb'\s*:\s*\[(?:\s*"[^"\\]*(?:\\.[^"\\]*)*"\s*,?)*\s*\]'
+_OWN_CARD_LISTS = re.compile(rb'"(?:hand|graveyard)"' + _STRINGS)
+_CHOSEN = re.compile(rb'"chosen"' + _STRINGS)
+# Only permanents carry a "name" key in a frame line.
+_PERMANENT_NAMES = re.compile(rb'"name"\s*:\s*"[^"\\]*(?:\\.[^"\\]*)*"')
+_PLAYER_ROW = re.compile(rb'\{\s*"seat"\s*:\s*(\d+)\s*,')
 
 Result = Literal["win", "loss", "draw"]
 CardStatus = Literal["MEASURED", "INSUFFICIENT_SAMPLE"]
@@ -124,9 +151,13 @@ class SeatExposure(TypedDict):
     # The deck state of the seat (#1657); missing or None in a log without one.
     deck_hash: NotRequired[str | None]
     revision_id: NotRequired[str | None]
-    # Exposure splits (#1923): cards drawn/seen in hand and cards played/seen on board/graveyard.
+    # Exposure splits (#1923, whole game since #2567): cards seen in the own hand, cards cast or
+    # played, and the evidence :func:`aggregate` needs to keep only the deck's own cards: names
+    # proven own (hand, mulligans included, and graveyard) and names events show leaving the hand.
     drawn_cards: NotRequired[list[str]]
     played_cards: NotRequired[list[str]]
+    owned_cards: NotRequired[list[str]]
+    from_hand_cards: NotRequired[list[str]]
 
 
 class GameExposure(TypedDict):
@@ -143,6 +174,8 @@ class GameExposure(TypedDict):
     # complete seat list ("Tischgröße unbekannt").
     table_size: NotRequired[int | None]
     decision_policy: str | None
+    # Equal for two logs of one identical game (#2567); None when the log cannot tell.
+    replay_key: NotRequired[str | None]
     winner_seats: list[int]
     seats: list[SeatExposure]
 
@@ -224,6 +257,11 @@ class CardOutcomeTable(TypedDict):
     estimand: str
     min_exposed: int
     games_total: int
+    # #2567: finished games of this table before repeats were taken out (the denominator), the
+    # repeats taken out, and the games that could not be checked (counted as games of their own).
+    games_recorded: int
+    games_repeated: int
+    games_repeat_unchecked: int
     games_skipped: int
     games_skipped_unreadable: int
     seats_without_opening_hand: int
@@ -363,6 +401,47 @@ def _table_size(seat_rows: object) -> int | None:
     return len(seats) if sorted(seats) == list(range(len(seats))) else None
 
 
+def _own_play(label: str) -> str | None:
+    """The card a priority answer casts or plays as a land ("<card> — Cast <card>"), else None."""
+    name, found, rule = label.partition(" \u2014 ")
+    return name if found and rule.startswith(("Cast ", "Play ")) else None
+
+
+def _event_cards(events: Sequence[object], seat: int) -> tuple[set[str], set[str]]:
+    """What the public events show of ``seat``: cards cast or put onto the battlefield, and cards
+    moved out of its hand. A token enters from outside the game and is neither."""
+    player = f"P{seat + 1}"
+    played: set[str] = set()
+    from_hand: set[str] = set()
+    for event in events:
+        if (
+            not isinstance(event, dict)
+            or event.get("player_player") != player
+            or event.get("public_identity") is False
+        ):
+            continue
+        if event.get("type") == "SPELL_CAST" and event.get("source_hidden") is not True:
+            if name := _str(event.get("source_name")):
+                played.add(name)
+        elif event.get("type") == "ZONE_CHANGE" and event.get("target_hidden") is not True:
+            origin, name = _str(event.get("from")), _str(event.get("target_name"))
+            if origin is None or name is None:
+                continue  # an unknown origin is never guessed
+            if origin == "HAND":
+                from_hand.add(name)
+            if event.get("to") == "BATTLEFIELD" and origin != "OUTSIDE":
+                played.add(name)
+    return played, from_hand
+
+
+def _zone_names(row: dict[str, object], zone: str) -> list[str]:
+    items = row.get(zone)
+    if not isinstance(items, list):
+        return []
+    names = (item.get("name") if isinstance(item, dict) else item for item in items)
+    return [name for name in names if isinstance(name, str) and name]
+
+
 def _seat_exposure(
     seat: int,
     deck_id: str,
@@ -370,14 +449,17 @@ def _seat_exposure(
     frames: Sequence[dict[str, object]],
     winners: Sequence[int],
     *,
+    events: Sequence[object],
     deck_hash: str | None = None,
     revision_id: str | None = None,
 ) -> SeatExposure:
+    """One seat's exposure. ``events`` is the public event list of the result, empty if none."""
     first: list[str] | None = None
     taken = 0
     seen: set[str] = set()
     drawn: set[str] = set()
-    played: set[str] = set()
+    owned: set[str] = set()
+    played, from_hand = _event_cards(events, seat)
     own_turns: set[int] = set()
     for frame in frames:
         turn = _int(frame.get("turn"))
@@ -386,29 +468,28 @@ def _seat_exposure(
         if _int(frame.get("seat")) != seat:
             continue  # only the deciding seat's own hand is visible
         hand = _hand_of(frame, seat)
+        owned.update(hand or ())
         if frame.get("decision_class") == MULLIGAN_CLASS:
             chosen = _names(frame.get("chosen")) or []
             if TAKE_MULLIGAN_LABEL in chosen:
                 taken += 1
             if first is None and hand:
                 first = list(hand)
-        elif len(own_turns) <= OWN_TURNS_SECONDARY:
-            if hand:
-                drawn.update(hand)
-            if frame.get("decision_class") in ("cast_spell", "play_land", "play_card"):
-                chosen = _names(frame.get("chosen")) or []
-                played.update(chosen)
+        else:
+            drawn.update(hand or ())
+            if frame.get("decision_class") == PRIORITY_CLASS:
+                for label in _names(frame.get("chosen")) or []:
+                    if name := _own_play(label):
+                        played.add(name)
             for p in _player_rows(frame):
                 if _int(p.get("seat")) != seat:
                     continue
-                for zone_key in ("battlefield", "graveyard"):
-                    z_items = p.get(zone_key)
-                    if isinstance(z_items, list):
-                        for item in z_items:
-                            if isinstance(item, dict) and isinstance(item.get("name"), str):
-                                played.add(item["name"])
-                            elif isinstance(item, str) and item:
-                                played.add(item)
+                owned.update(_zone_names(p, "graveyard"))
+                if not events:
+                    # Without events a token cannot be told apart: only a card that was in the
+                    # own hand and no longer is counts as put onto the battlefield.
+                    moved = set(_zone_names(p, "battlefield")) & drawn
+                    played.update(moved.difference(hand or ()))
         if hand and len(own_turns) <= OWN_TURNS_SECONDARY:
             seen.update(hand)
     result, credit = _credit(seat, winners)
@@ -421,6 +502,8 @@ def _seat_exposure(
         "seen_by_own_turn_3": sorted(seen),
         "drawn_cards": sorted(drawn),
         "played_cards": sorted(played),
+        "owned_cards": sorted(owned),
+        "from_hand_cards": sorted(from_hand),
         "result": result,
         "win_credit": credit,
         "deck_hash": deck_hash,
@@ -464,40 +547,83 @@ def _unpacked(path: Path) -> bytes:
     return b"".join(parts)
 
 
+def _result_line(raw: bytes) -> tuple[dict[str, object] | None, int]:
+    """The result record when it is the last complete line, and where that line starts."""
+    end = raw.rfind(b"\n")
+    start = raw.rfind(b"\n", 0, max(end, 0)) + 1
+    if end < 0 or b'"result"' not in raw[start : start + 200]:
+        return None, len(raw)
+    entry = json.loads(raw[start:end])
+    if not isinstance(entry, dict) or entry.get("kind") != "result":
+        return None, len(raw)
+    return entry, start
+
+
+def _own_cards(
+    raw: bytes, start: int, end: int, seat: int, *, permanents: bool
+) -> list[bytes] | None:
+    """The hand and graveyard (and permanent names) of ``seat``'s row in a frame line, unparsed;
+    None when the line has no such row."""
+    for row in _PLAYER_ROW.finditer(raw, start, end):
+        if int(row.group(1)) == seat:
+            following = _PLAYER_ROW.search(raw, row.end(), end)
+            stop = end if following is None else following.start()
+            found = _OWN_CARD_LISTS.findall(raw, row.end(), stop)
+            if permanents:
+                found += _PERMANENT_NAMES.findall(raw, row.end(), stop)
+            return found
+    return None
+
+
 def _scan(
     path: Path, *, fast: bool
 ) -> tuple[dict[str, object] | None, dict[str, object] | None, list[dict[str, object]]]:
     """Header, last result record and the frames that can matter, from one line stream.
 
     ``fast`` skips ``json.loads`` for a frame line whose head (turn, active seat, deciding
-    seat, decision class) is read by pattern when the frame is not a mulligan decision and the
-    deciding seat is already past its ``OWN_TURNS_SECONDARY``-th own turn: such a frame can only
-    add an own turn, which is kept as a stub. Once every seat is past that turn, such frames
-    are dropped. A line whose head does not match is always parsed.
+    seat, decision class) is read by pattern when the frame is not a mulligan decision, the
+    deciding seat is already past its ``OWN_TURNS_SECONDARY``-th own turn and the line shows
+    nothing new: no answer that casts or plays a card, and the same own hand and graveyard (in
+    a log without events also the same own permanents) as the last such line of this seat. Such
+    a frame can only add an own turn, which is kept as a stub. A line whose head does not match
+    is always parsed.
     """
     header: dict[str, object] | None = None
-    result: dict[str, object] | None = None
     frames: list[dict[str, object]] = []
     own_turns: dict[int, set[int]] = {}
+    shown: dict[int, list[bytes]] = {}
     raw = _unpacked(path)
-    settled = False  # every seat is past its OWN_TURNS_SECONDARY-th own turn
+    result, stop = _result_line(raw)
+    with_events = (
+        result is not None
+        and isinstance(result.get("event_log"), list)
+        and bool(result.get("event_log"))
+    )
     pos = 0
-    while True:
+    while pos < stop:
         end = raw.find(b"\n", pos)
         if end < 0:
             break  # after the last newline: nothing, or an entry still being written
         start, pos = pos, end + 1
         match = _FRAME_HEAD.match(raw, start, end) if fast and own_turns else None
         if match is not None and match.group(4) != MULLIGAN_CLASS.encode():
-            if settled:
-                continue  # no hand or turn after this point can change the result
             turn, active, deciding = (_opt_int(g) for g in match.groups()[:3])
             new_turn = False
             if active in own_turns and turn is not None and turn not in own_turns[active]:
                 own_turns[active].add(turn)
                 new_turn = True
-                settled = all(len(t) > OWN_TURNS_SECONDARY for t in own_turns.values())
-            if deciding not in own_turns or len(own_turns[deciding]) > OWN_TURNS_SECONDARY:
+            needed = deciding is not None and deciding in own_turns
+            if needed and deciding is not None and len(own_turns[deciding]) > OWN_TURNS_SECONDARY:
+                cards = _own_cards(raw, start, end, deciding, permanents=not with_events)
+                needed = cards is None or shown.get(deciding) != cards
+                if cards is not None:
+                    shown[deciding] = cards
+                if not needed and match.group(4) == PRIORITY_CLASS.encode():
+                    answer = _CHOSEN.search(raw, start, end)
+                    needed = answer is None or any(
+                        word in answer.group() for word in (b"Cast ", b"Play ")
+                    )
+            if not needed:
                 if new_turn:
                     frames.append({"kind": "frame", "turn": turn, "active_seat": active})
                 continue
@@ -520,8 +646,56 @@ def _scan(
             turn, active = _int(entry.get("turn")), _int(entry.get("active_seat"))
             if active in own_turns and turn is not None:
                 own_turns[active].add(turn)
-                settled = all(len(t) > OWN_TURNS_SECONDARY for t in own_turns.values())
     return header, result, frames
+
+
+def _replay_key(
+    header: dict[str, object],
+    result: dict[str, object],
+    seat_rows: Sequence[dict[str, object]],
+    bridge_sha: str | None,
+) -> str | None:
+    """What two logs of one identical game share (#2567), or None when the log cannot tell.
+
+    Decks, engine, bridge jar and pilot are always part of it. With a transcript hash that hash
+    names the game; without one, seed and the whole table setup must be recorded, and a log
+    that lacks a part of it is never merged with another.
+    """
+    rows = sorted(seat_rows, key=lambda row: _int(row.get("seat")) or 0)
+    setup = [
+        _str(header.get("engine_commit")),
+        bridge_sha,
+        _str(header.get("pilot_fingerprint")),
+        _str(header.get("decision_policy")),
+        [_deck_hash(row.get("deck_hash")) for row in rows],
+    ]
+    transcript = _str(result.get("semantic_transcript_sha256"))
+    if transcript is not None:
+        identity: list[object] = ["transcript", transcript, *setup]
+    else:
+        seed = _int(header.get("seed"))
+        strategy = _str(header.get("strategy"))
+        complete = (
+            seed is not None
+            and strategy is not None
+            and _table_size(header.get("seats")) is not None
+            and all(value is not None for value in setup)
+            and all(
+                _deck_hash(row.get("deck_hash")) and row.get("style") is not None for row in rows
+            )
+        )
+        if not complete:
+            return None
+        identity = [
+            "setup",
+            seed,
+            [[row.get(k) for k in ("seat", "deck_id", "pilot", "style")] for row in rows],
+            strategy,
+            header.get("free_mulligans"),
+            header.get("range_of_influence"),
+            *setup,
+        ]
+    return hashlib.sha256(json.dumps(identity, sort_keys=True).encode("utf-8")).hexdigest()
 
 
 # One read log: its exposure (or None), the deck ids its header names, its cohort (#1662) and,
@@ -559,6 +733,8 @@ def _read_log(path: Path, *, fast: bool = True) -> Read:
         if isinstance(winners_raw, list)
         else []
     )
+    raw_events = result.get("event_log")
+    events = raw_events if isinstance(raw_events, list) else []
     seats: list[SeatExposure] = []
     for row in seat_rows:
         seat, deck_id = _int(row.get("seat")), _str(row.get("deck_id"))
@@ -571,6 +747,7 @@ def _read_log(path: Path, *, fast: bool = True) -> Read:
                 _names(row.get("commanders")) or [],
                 frames,
                 winners,
+                events=events,
                 deck_hash=_deck_hash(row.get("deck_hash")),
                 revision_id=_str(row.get("studio_revision_id")),
             )
@@ -596,6 +773,7 @@ def _read_log(path: Path, *, fast: bool = True) -> Read:
             "pilot_fingerprint": _deck_hash(header.get("pilot_fingerprint")),
             "table_size": _table_size(seats_raw),
             "decision_policy": _str(header.get("decision_policy")),
+            "replay_key": _replay_key(header, result, seat_rows, bridge_sha),
             "winner_seats": winners,
             "seats": seats,
         },
@@ -611,7 +789,8 @@ def _cache_file(path: Path) -> Path:
 
 def _valid_seat(row: object) -> bool:
     """One cached seat entry, field by field: ``aggregate`` reads every one of these."""
-    if not isinstance(row, dict):
+    # Every field _read_log writes must be there: a missing one would read as "nothing".
+    if not isinstance(row, dict) or not row.keys() >= SeatExposure.__annotations__.keys():
         return False
     hand = row.get("first_dealt_hand")
     credit = row.get("win_credit")
@@ -624,16 +803,22 @@ def _valid_seat(row: object) -> bool:
         and all(isinstance(name, str) for name in row["commanders"])
         and (hand is None or (isinstance(hand, list) and all(isinstance(c, str) for c in hand)))
         and type(row.get("mulligans_taken")) is int
-        and isinstance(row.get("seen_by_own_turn_3"), list)
-        and all(isinstance(c, str) for c in row["seen_by_own_turn_3"])
+        and all(
+            isinstance(row[key], list) and all(isinstance(c, str) for c in row[key])
+            for key in (
+                "seen_by_own_turn_3",
+                "drawn_cards",
+                "played_cards",
+                "owned_cards",
+                "from_hand_cards",
+            )
+        )
         and row.get("result") in ("win", "loss", "draw")
         and isinstance(credit, (int, float))
         and not isinstance(credit, bool)
         # A NaN or infinite credit parses as a float and would sail through the
         # type check, then poison every rate of the table; it is a miss instead.
         and math.isfinite(credit)
-        # A missing key reads as "Stand unbekannt"; only CACHE_VERSION keeps an entry written
-        # before #1657 from passing as such (it is read again from its log).
         and (deck_hash is None or _deck_hash(deck_hash) is not None)
         and (revision_id is None or isinstance(revision_id, str))
     )
@@ -649,6 +834,8 @@ def _valid_exposure(exposure: object) -> bool:
     rebuilt from the log instead (#1267, robustness from the #1245 review).
     """
     if not isinstance(exposure, dict):
+        return False
+    if not exposure.keys() >= GameExposure.__annotations__.keys():
         return False
     winners = exposure.get("winner_seats")
     seats = exposure.get("seats")
@@ -666,11 +853,10 @@ def _valid_exposure(exposure: object) -> bool:
                 "pilot",
                 "pilot_fingerprint",
                 "decision_policy",
+                "replay_key",
             )
         )
         and (covered is None or isinstance(covered, bool))
-        # A missing key reads as "Tischgröße unbekannt"; only CACHE_VERSION keeps an entry
-        # written before #1683 from passing as such (it is read again from its log).
         and (size is None or (type(size) is int and size >= 1))
         and isinstance(winners, list)
         and all(type(w) is int for w in winners)
@@ -724,31 +910,35 @@ def _store(
         temp.unlink(missing_ok=True)  # a cache that cannot be written is only slower
 
 
-def _is_cached(path: Path) -> bool:
+def _lookup(path: Path) -> Read | None:
+    """The cached read of a packed log, or None when it has to be read again."""
     try:
         stat = path.stat()
     except OSError:
-        return False
-    return _cached(_cache_file(path), stat.st_size, stat.st_mtime_ns) is not None
+        return None
+    hit = _cached(_cache_file(path), stat.st_size, stat.st_mtime_ns)
+    return None if hit is None else (hit[0], hit[1], COHORT_SIMULATED, None)
+
+
+def _read_and_cache(path: Path) -> Read:
+    """Read a packed log and keep its exposure (finished simulated games only)."""
+    try:
+        stat = path.stat()
+    except OSError:
+        return None, [], COHORT_UNKNOWN, None
+    read = _read_log(path, fast=True)
+    exposure, deck_ids, cohort, _ident = read
+    if exposure is not None and cohort == COHORT_SIMULATED:
+        _store(_cache_file(path), stat.st_size, stat.st_mtime_ns, exposure, deck_ids)
+    return read
 
 
 def _read(path: Path, *, fast: bool = True) -> Read:
     """``_read_log`` through the per-log cache (finished packed simulated logs only)."""
     if not fast or path.suffix != ".gz":
         return _read_log(path, fast=fast)
-    try:
-        stat = path.stat()
-    except OSError:
-        return None, [], COHORT_UNKNOWN, None
-    cache = _cache_file(path)
-    hit = _cached(cache, stat.st_size, stat.st_mtime_ns)
-    if hit is not None:
-        return hit[0], hit[1], COHORT_SIMULATED, None
-    read = _read_log(path, fast=True)
-    exposure, deck_ids, cohort, _ident = read
-    if exposure is not None and cohort == COHORT_SIMULATED:
-        _store(cache, stat.st_size, stat.st_mtime_ns, exposure, deck_ids)
-    return read
+    hit = _lookup(path)
+    return _read_and_cache(path) if hit is None else hit
 
 
 def game_exposures(log_path: str | Path) -> GameExposure | None:
@@ -852,24 +1042,36 @@ def load_exposures(games_dir: str | Path) -> LoadReport:
             skipped_determinism_violation += 1
             continue
         to_read.append((key, path))
-    cold = [path for _, path in to_read if path.suffix == ".gz" and not _is_cached(path)]
+    # Every cache entry is read once: the hits are kept, the rest is read from its log.
     warmed: dict[Path, Read] = {}
+    cold: list[Path] = []
+    for _, path in to_read:
+        if path.suffix == ".gz":
+            hit = _lookup(path)
+            if hit is None:
+                cold.append(path)
+            else:
+                warmed[path] = hit
     pool_fallback = False
     if len(cold) >= PARALLEL_MIN_LOGS:
         try:
             with ProcessPoolExecutor(max_workers=min(MAX_WORKERS, os.cpu_count() or 1)) as pool:
-                warmed = dict(zip(cold, pool.map(_read, cold, chunksize=4), strict=True))
+                warmed.update(zip(cold, pool.map(_read_and_cache, cold, chunksize=4), strict=True))
         except Exception:
             # A pool that cannot start (restricted sandbox, no semaphore, interpreter
             # shutdown) must not lose the whole folder: the same reads run serially in
             # the loop below, only slower (#1267, robustness from the #1245 review).
-            warmed = {}
             pool_fallback = True
     # game id -> (deck ids, ended) per cohort counted apart; one game under several file names
     # counts once, as an ended game when any of its logs ended (#1662).
     apart: dict[str, dict[str, tuple[set[str], bool]]] = {COHORT_PLAYED: {}, COHORT_UNKNOWN: {}}
     for key, path in to_read:
-        exposure, deck_ids, cohort, ident = warmed[path] if path in warmed else _read(path)
+        if path in warmed:
+            exposure, deck_ids, cohort, ident = warmed[path]
+        elif path.suffix == ".gz":
+            exposure, deck_ids, cohort, ident = _read_and_cache(path)
+        else:
+            exposure, deck_ids, cohort, ident = _read_log(path)
         header_gid = (
             exposure["game_id"]
             if exposure is not None
@@ -1127,6 +1329,9 @@ def empty_table(deck_id: str, *, min_exposed: int = DEFAULT_MIN_EXPOSED) -> Card
         "estimand": ESTIMAND,
         "min_exposed": min_exposed,
         "games_total": 0,
+        "games_recorded": 0,
+        "games_repeated": 0,
+        "games_repeat_unchecked": 0,
         "games_skipped": 0,
         "games_skipped_unreadable": 0,
         "seats_without_opening_hand": 0,
@@ -1152,6 +1357,25 @@ def empty_table(deck_id: str, *, min_exposed: int = DEFAULT_MIN_EXPOSED) -> Card
     }
 
 
+def split_repeats(games: Iterable[GameExposure]) -> tuple[list[GameExposure], int, int]:
+    """The games without replays of an identical one (#2567): ``(games, repeats taken out,
+    games that could not be checked)``. The first log of a game is the one kept."""
+    kept: list[GameExposure] = []
+    seen: set[str] = set()
+    repeats = unchecked = 0
+    for game in games:
+        key = game.get("replay_key")
+        if key is None:
+            unchecked += 1
+        elif key in seen:
+            repeats += 1
+            continue
+        else:
+            seen.add(key)
+        kept.append(game)
+    return kept, repeats, unchecked
+
+
 def aggregate(
     exposures: Iterable[GameExposure],
     *,
@@ -1167,13 +1391,17 @@ def aggregate(
     table["games_skipped"] = games_skipped
     table["games_skipped_unreadable"] = games_skipped_unreadable
     table["duplicate_logs_ignored"] = duplicate_logs_ignored
+    recorded = [g for g in exposures if own_seat(g, deck_id) is not None]
+    games, repeated, unchecked = split_repeats(recorded)
+    table["games_recorded"] = len(recorded)
+    table["games_repeated"] = repeated
+    table["games_repeat_unchecked"] = unchecked
     units: list[tuple[GameExposure, SeatExposure]] = []
     multi_seat = 0
-    for game in exposures:
+    for game in games:
         own = sorted((s for s in game["seats"] if s["deck_id"] == deck_id), key=lambda s: s["seat"])
-        if own:
-            units.append((game, own[0]))  # one seat per deck and game: the lowest
-            multi_seat += len(own) > 1
+        units.append((game, own[0]))  # one seat per deck and game: the lowest
+        multi_seat += len(own) > 1
     if not units:
         return table
     commits = _distinct(g["engine_commit"] for g, _ in units)
@@ -1223,6 +1451,12 @@ def aggregate(
     played_n: Counter[str] = Counter()
     played_w: defaultdict[str, float] = defaultdict(float)
     pods: Counter[tuple[str, ...]] = Counter()
+    # The deck's own cards as any of these games shows them: a card cast from someone else's
+    # deck is neither drawn nor played.
+    deck_cards: set[str] = set()
+    for _, seat in units:
+        deck_cards.update(seat.get("owned_cards", []), seat.get("drawn_cards", []))
+        deck_cards.update(seat["first_dealt_hand"] or [], seat["seen_by_own_turn_3"])
     for game, seat in usable:
         hand = set(seat["first_dealt_hand"] or []) - commander_set
         for card in hand:
@@ -1232,15 +1466,15 @@ def aggregate(
             seen_n[card] += 1
             seen_w[card] += seat["win_credit"]
         drawn_src = seat.get("drawn_cards")
-        drawn_set = (
-            set(drawn_src) if drawn_src is not None else set(seat["seen_by_own_turn_3"])
-        ) - commander_set
+        drawn_set = set(drawn_src if drawn_src is not None else seat["seen_by_own_turn_3"])
+        drawn_set |= deck_cards.intersection(seat.get("from_hand_cards", []))
+        drawn_set -= commander_set
         for card in drawn_set:
             drawn_n[card] += 1
             drawn_w[card] += seat["win_credit"]
         played_src = seat.get("played_cards")
         if played_src is not None:
-            for card in set(played_src) - commander_set:
+            for card in (set(played_src) & deck_cards) - commander_set:
                 played_n[card] += 1
                 played_w[card] += seat["win_credit"]
         pods[tuple(sorted(o["deck_id"] for o in game["seats"] if o["seat"] != seat["seat"]))] += 1
@@ -1270,6 +1504,16 @@ def aggregate(
     if duplicate_logs_ignored:
         warnings.append(
             f"{duplicate_logs_ignored} duplicate log(s) with an already counted game_id ignored"
+        )
+    if repeated:
+        warnings.append(
+            f"{repeated} of {len(recorded)} recorded games repeat an identical replay "
+            "(same seed, decks, engine and pilot): not counted"
+        )
+    if unchecked and len(recorded) > 1:
+        warnings.append(
+            f"{unchecked} game(s) carry too little data and could not be checked for repeats: "
+            "counted as separate games"
         )
     if no_hand:
         warnings.append(f"{no_hand} seat(s) without a recorded opening hand were left out")
@@ -1753,9 +1997,10 @@ def stand_tables(
         seat = own_seat(game, deck_id)
         if seat is not None:
             groups.setdefault(stratum_of(game, seat), []).append(game)
+    counted = {key: split_repeats(games)[0] for key, games in groups.items()}
     known = sorted(
         (key for key in groups if all(v is not None for v in key)),
-        key=lambda k: (-len(groups[k]), _stratum_order(k)),
+        key=lambda k: (-len(counted[k]), _stratum_order(k)),
     )
     apart = sorted((key for key in groups if key not in known), key=_stratum_order)
 
@@ -1768,7 +2013,7 @@ def stand_tables(
     stands = [tables[key] for key in known]
     unknown = [table_of(key) for key in apart]
     top = _combined(
-        [groups[key] for key in known], stands, deck_id=deck_id, min_exposed=min_exposed
+        [counted[key] for key in known], stands, deck_id=deck_id, min_exposed=min_exposed
     )
     by_cohort: dict[StratumKey, list[StratumKey]] = {}
     for key in known:
@@ -1779,7 +2024,7 @@ def stand_tables(
             keys = by_cohort[cohort]
             cohorts.append(
                 _combined(
-                    [groups[key] for key in keys],
+                    [counted[key] for key in keys],
                     [tables[key] for key in keys],
                     deck_id=deck_id,
                     min_exposed=min_exposed,
@@ -1866,6 +2111,9 @@ def _pooled_table(
     total = sum(stand["games_total"] for stand in stands)
     table["status"] = "OK" if total else "NO_GAMES"
     table["games_total"] = total
+    table["games_recorded"] = sum(t["games_recorded"] for t in stands)
+    table["games_repeated"] = sum(t["games_repeated"] for t in stands)
+    table["games_repeat_unchecked"] = sum(t["games_repeat_unchecked"] for t in stands)
     table["seats_without_opening_hand"] = sum(t["seats_without_opening_hand"] for t in stands)
     table["draw_games"] = sum(t["draw_games"] for t in stands)
     table["mulligans_taken"] = sum(t["mulligans_taken"] for t in stands)

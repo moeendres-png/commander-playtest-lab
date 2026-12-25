@@ -208,3 +208,24 @@ console.log(JSON.stringify({{
     assert any("Gezogen" in h for h in out["headers"])
     assert any("Gespielt" in h for h in out["headers"])
     assert out["dimCount"] >= 4
+
+
+def test_forest_plot_uses_the_order_of_the_table() -> None:
+    cards = [
+        {
+            "card": name,
+            "status": "MEASURED",
+            "difference_pp": low + 5,
+            "difference_ci95_pp": [low, low + 10],
+        }
+        for name, low in (("Alpha", -20.0), ("Bravo", 5.0), ("Charlie", -3.0))
+    ]
+    script = (
+        f"const KA = require({json.dumps(str(STATIC_DIR / 'kartenauswertung.js'))});\n"
+        f"const cards = {json.dumps(cards)};\n"
+        "console.log(JSON.stringify({table: KA.outcomesSortCards(cards).map((c) => c.card),"
+        " plot: KA.outcomesForestRows(cards).rows.map((r) => r.card)}));"
+    )
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    order = ["Bravo", "Charlie", "Alpha"]
+    assert json.loads(proc.stdout) == {"table": order, "plot": order}
