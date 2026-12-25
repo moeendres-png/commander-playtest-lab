@@ -42,7 +42,7 @@ import os
 import re
 import sqlite3
 import stat
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime, timedelta
 from datetime import date as calendar_date
 from decimal import Decimal, InvalidOperation
@@ -597,12 +597,6 @@ def _draft_cards(store: StudioStore, deck_id: str, branch: str) -> list[tuple[st
     ]
 
 
-def _is_tam_only(store: StudioStore, cards: list[tuple[str, str]]) -> bool:
-    """Exactly one commander, a known card, and it is TAM; an unknown commander card refuses."""
-    names = [_card_name(store, cid) for cid, zone in cards if zone == "commander"]
-    return names == [TAM_COMMANDER_NAME]
-
-
 def _card_name(store: StudioStore, card_id: str) -> str | None:
     row = store.connection.execute(
         "SELECT oracle_name FROM card WHERE card_id = ?", (card_id,)
@@ -615,27 +609,39 @@ def _card_name(store: StudioStore, card_id: str) -> str | None:
     return str(row[0]) if row is not None and row[0] else None
 
 
-def _tam_working_list(
-    store: StudioStore, deck_id: str, branch: str, commander: str | None
+def _working_list(
+    store: StudioStore,
+    deck_id: str,
+    branch: str,
+    commander: str | None,
+    required: str,
+    refusal: ValueError,
 ) -> set[str]:
-    """The card ids (main and commander zone) of the working list of a stored TAM deck.
+    """The card ids (main and commander zone) of the working list of a stored deck of ``required``.
 
     The commander is the one stored for the deck, never a name the caller sends: the saved
-    revision the branch points to must exist (else ``KeyError``) and have exactly TAM as its
-    one commander, and so must the working draft when there is one; otherwise
-    :class:`NotTamError` (Chulane and every other commander get no price; a draft alone never
-    turns a deck into a TAM deck). A ``commander`` the caller names must match. Every reader and
-    writer of this module goes through here."""
+    revision the branch points to must exist (else ``KeyError``) and have exactly ``required``
+    as its one commander, and so must the working draft when there is one; otherwise
+    ``refusal`` is raised (an unknown commander card refuses; a draft alone never turns a deck
+    into a deck of ``required``). A ``commander`` the caller names must match."""
     saved = _saved_cards(store, deck_id, branch)
     draft = _draft_cards(store, deck_id, branch)
     deck = saved if draft is None else draft
-    if (
-        not _is_tam_only(store, saved)
-        or not _is_tam_only(store, deck)
-        or commander not in (None, TAM_COMMANDER_NAME)
-    ):
-        raise NotTamError(f"Preise nur für ein Deck mit dem Commander TAM ({TAM_COMMANDER_NAME})")
+    for cards in (saved, deck):
+        if [_card_name(store, cid) for cid, zone in cards if zone == "commander"] != [required]:
+            raise refusal
+    if commander not in (None, required):
+        raise refusal
     return {cid for cid, zone in deck if zone in ("main", "commander")}
+
+
+def _tam_working_list(
+    store: StudioStore, deck_id: str, branch: str, commander: str | None
+) -> set[str]:
+    """:func:`_working_list` of a TAM deck: Chulane and every other commander get no price.
+    Every TAM reader and writer of this module goes through here."""
+    refusal = NotTamError(f"Preise nur für ein Deck mit dem Commander TAM ({TAM_COMMANDER_NAME})")
+    return _working_list(store, deck_id, branch, commander, TAM_COMMANDER_NAME, refusal)
 
 
 def _card_type_line(store: StudioStore, card_id: str) -> str | None:
@@ -1377,29 +1383,21 @@ def selected_finder_alternative(
     }
 
 
-def purchase_guide_values(
+def _purchase_answer(
     store: StudioStore,
     deck_id: str,
     branch: str,
     card_ids: Sequence[str],
-    *,
-    commander: str | None = None,
-    today: calendar_date | None = None,
+    today: calendar_date | None,
+    working_list: Callable[[], set[str]],
+    extra: Callable[[str, str | None, calendar_date], dict[str, object]],
 ) -> dict[str, object]:
-    """Prices of the purchase list of a stored TAM deck (gate: :func:`_tam_working_list`).
-
-    Only cards of the working list (draft, else saved revision; main and commander zone) are
-    answered; other ids are left out and counted (``not_in_deck``). A card owned in any printing
-    gets ``status="owned"`` and nothing else. For the others: ``status`` says whether the
-    Scryfall approximation has a value (``"value"`` with ``eur_cents``, finish and printing) or
-    not (``"unknown"``); ``guide`` holds the Cardmarket price guide values (low and trend, with
-    finish and printing of the low) when the guide has the card; ``entered`` the price the Owner
-    entered, with date, filters and a ``stale`` flag (older than 14 days). Without an imported
-    snapshot the corresponding ``snapshot`` / ``guide_snapshot`` is ``None``."""
+    """The purchase list answer both commanders share; ``working_list`` is the commander gate
+    and ``extra`` adds that commander's own fields to each card that is not owned."""
     requested = list(dict.fromkeys(str(card_id) for card_id in card_ids if card_id))
     if len(requested) > MAX_CARD_IDS:
         raise ValueError(f"at most {MAX_CARD_IDS} cards")
-    listed = _tam_working_list(store, deck_id, branch, commander)
+    listed = working_list()
     day = _today(today)
     ids = [card_id for card_id in requested if card_id in listed]
     snap = store.connection.execute(
@@ -1413,7 +1411,11 @@ def purchase_guide_values(
         if _owned(store, card_id, oracle_id) > 0:
             cards.append({"card_id": card_id, "status": "owned"})
             continue
-        item: dict[str, object] = {"card_id": card_id, "name": _card_name(store, card_id) or ""}
+        item: dict[str, object] = {
+            "card_id": card_id,
+            "name": _card_name(store, card_id) or "",
+            **extra(card_id, oracle_id, day),
+        }
         row = (
             store.connection.execute(
                 "SELECT eur_cents, finish, set_code, collector_number FROM tam_price_eur "
@@ -1434,16 +1436,12 @@ def purchase_guide_values(
                 for part in (str(row["set_code"] or "").upper(), str(row["collector_number"] or ""))
                 if part
             )
-        if oracle_id is not None:
-            guide = _guide(store, oracle_id) if guide_snap is not None else None
+        if oracle_id is not None and guide_snap is not None:
+            guide = _guide(store, oracle_id)
             if guide is not None:
                 item["guide"] = guide
-            entered = _entered(store, oracle_id, day)
-            if entered is not None:
-                item["entered"] = entered
         cards.append(item)
     return {
-        "commander": TAM_COMMANDER_NAME,
         "deck_id": deck_id,
         "branch": branch,
         "not_in_deck": len(requested) - len(ids),
@@ -1451,8 +1449,6 @@ def purchase_guide_values(
         "source": SOURCE_LABEL,
         "rule": VALUE_RULE,
         "notice": NOTICE,
-        "cardmarket_label": CARDMARKET_LABEL,
-        "cardmarket_notice": CARDMARKET_NOTICE,
         "guide_label": GUIDE_LABEL,
         "guide_notice": GUIDE_NOTICE,
         "stale_days": STALE_DAYS,
@@ -1462,6 +1458,46 @@ def purchase_guide_values(
             _guide_snapshot_meta(guide_snap, day) if guide_snap is not None else None
         ),
         "cards": cards,
+    }
+
+
+def purchase_guide_values(
+    store: StudioStore,
+    deck_id: str,
+    branch: str,
+    card_ids: Sequence[str],
+    *,
+    commander: str | None = None,
+    today: calendar_date | None = None,
+) -> dict[str, object]:
+    """Prices of the purchase list of a stored TAM deck (gate: :func:`_tam_working_list`).
+
+    Only cards of the working list (draft, else saved revision; main and commander zone) are
+    answered; other ids are left out and counted (``not_in_deck``). A card owned in any printing
+    gets ``status="owned"`` and nothing else. For the others: ``status`` says whether the
+    Scryfall approximation has a value (``"value"`` with ``eur_cents``, finish and printing) or
+    not (``"unknown"``); ``guide`` holds the Cardmarket price guide values (low and trend, with
+    finish and printing of the low) when the guide has the card; ``entered`` the price the Owner
+    entered, with date, filters and a ``stale`` flag (older than 14 days). Without an imported
+    snapshot the corresponding ``snapshot`` / ``guide_snapshot`` is ``None``."""
+
+    def entered(_card_id: str, oracle_id: str | None, day: calendar_date) -> dict[str, object]:
+        price = _entered(store, oracle_id, day) if oracle_id is not None else None
+        return {} if price is None else {"entered": price}
+
+    answer = _purchase_answer(
+        store,
+        deck_id,
+        branch,
+        card_ids,
+        today,
+        lambda: _tam_working_list(store, deck_id, branch, commander),
+        entered,
+    )
+    return answer | {
+        "commander": TAM_COMMANDER_NAME,
+        "cardmarket_label": CARDMARKET_LABEL,
+        "cardmarket_notice": CARDMARKET_NOTICE,
     }
 
 
@@ -1508,71 +1544,21 @@ def chulane_purchase_guide_values(
     always return ``status="owned"`` without a price (usable regardless of price). The
     page compares price and cap; a stale or missing price is unknown, never free.
     """
-    requested = list(dict.fromkeys(str(card_id) for card_id in card_ids if card_id))
-    if len(requested) > MAX_CARD_IDS:
-        raise ValueError(f"at most {MAX_CARD_IDS} cards")
-    listed = _chulane_working_list(store, deck_id, branch, commander)
-    day = _today(today)
-    ids = [card_id for card_id in requested if card_id in listed]
-    snap = store.connection.execute(
-        "SELECT bulk_date, date_basis, imported_at, file_sha256 FROM tam_price_snapshot "
-        "WHERE snapshot_id = 1"
-    ).fetchone()
-    guide_snap = _guide_snapshot_row(store.connection)
-    snap_meta = _snapshot_meta(snap, day) if snap is not None else None
-    guide_meta = _guide_snapshot_meta(guide_snap, day) if guide_snap is not None else None
-    cards: list[dict[str, object]] = []
-    for card_id in ids:
-        oracle_id = _oracle_of(store, card_id)
-        if _owned(store, card_id, oracle_id) > 0:
-            cards.append({"card_id": card_id, "status": "owned"})
-            continue
+
+    def capped(card_id: str, _oracle_id: str | None, _day: calendar_date) -> dict[str, object]:
         type_line = _card_type_line(store, card_id) or ""
-        item: dict[str, object] = {
-            "card_id": card_id,
-            "name": _card_name(store, card_id) or "",
-            "type_line": type_line,
-            "budget_cap_cents": chulane_budget_cap_cents(type_line),
-        }
-        row = (
-            store.connection.execute(
-                "SELECT eur_cents, finish, set_code, collector_number FROM tam_price_eur "
-                "WHERE oracle_id = ?",
-                (oracle_id,),
-            ).fetchone()
-            if snap is not None and oracle_id is not None
-            else None
-        )
-        if row is None or int(row["eur_cents"]) <= 0:
-            item["status"] = "unknown"
-        else:
-            item["status"] = "value"
-            item["eur_cents"] = int(row["eur_cents"])
-            item["finish"] = str(row["finish"] or "")
-            item["printing"] = " ".join(
-                part
-                for part in (str(row["set_code"] or "").upper(), str(row["collector_number"] or ""))
-                if part
-            )
-        if oracle_id is not None and guide_snap is not None:
-            guide = _guide(store, oracle_id)
-            if guide is not None:
-                item["guide"] = guide
-        cards.append(item)
-    return {
-        "commander": CHULANE_COMMANDER_NAME,
-        "deck_id": deck_id,
-        "branch": branch,
-        "not_in_deck": len(requested) - len(ids),
-        "kind": VALUE_KIND,
-        "source": SOURCE_LABEL,
-        "rule": VALUE_RULE,
-        "notice": NOTICE,
-        "guide_label": GUIDE_LABEL,
-        "guide_notice": GUIDE_NOTICE,
-        "stale_days": STALE_DAYS,
-        "today": day.isoformat(),
-        "snapshot": snap_meta,
-        "guide_snapshot": guide_meta,
-        "cards": cards,
-    }
+        return {"type_line": type_line, "budget_cap_cents": chulane_budget_cap_cents(type_line)}
+
+    refusal = NotChulaneError(
+        f"Budget-Richtwerte nur für ein Deck mit dem Commander {CHULANE_COMMANDER_NAME}"
+    )
+    answer = _purchase_answer(
+        store,
+        deck_id,
+        branch,
+        card_ids,
+        today,
+        lambda: _working_list(store, deck_id, branch, commander, CHULANE_COMMANDER_NAME, refusal),
+        capped,
+    )
+    return answer | {"commander": CHULANE_COMMANDER_NAME}
