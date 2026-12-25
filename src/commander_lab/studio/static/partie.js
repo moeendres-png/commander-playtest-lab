@@ -5719,7 +5719,10 @@ async function loadMoreOnce(hold, prefetched) {
     if (state.interactive && page.hands_revealed && !state.handsRevealed && state.frames.length) {
       // The game ended while this page watched it: the frames held so far were served without the
       // AI hands. Load them again from the start, once, now that the server reveals them.
+      // That list also holds the AI passes the running game left out, so it is numbered anew:
+      // remember the viewed decision, not its position (#2566).
       state.handsRevealed = true;
+      state.reanchor = { gameId, shown: state.index, atEnd: state.index >= state.frames.length - 1 };
       resetFrames();
       added = true;
       continue;
@@ -5791,6 +5794,19 @@ async function loadMoreOnce(hold, prefetched) {
     if (state.frames.length >= page.total) break;
   }
   if (typeof armAudioLive === "function") armAudioLive(); // initial catch-up finished: frames arriving from now on are live
+  const anchor = state.reanchor;
+  if (anchor && anchor.gameId === gameId && state.frames.length) {
+    state.reanchor = null;
+    let left = anchor.atEnd ? -1 : anchor.shown;
+    // the same rule as games.is_hidden_ai_pass: these frames were not in the list viewed before
+    const at = state.frames.findIndex((frame) => {
+      if (frame.decision_class === "priority" && !state.humanSeats.includes(frame.seat)
+        && Array.isArray(frame.chosen) && frame.chosen.length === 1 && frame.chosen[0] === "Pass priority") return false;
+      left -= 1;
+      return left === -1;
+    });
+    state.index = at < 0 ? state.frames.length - 1 : at;
+  }
   state.index = Math.max(0, Math.min(state.index, state.frames.length - 1));
   $("position").max = String(Math.max(0, state.frames.length - 1));
   return added;
@@ -5800,6 +5816,7 @@ async function openGame(gameId) {
   if (typeof syncEngineStartBusy === "function") syncEngineStartBusy(false);
   setPlaying(false); clearTimeout(state.poll); abortHeldRequest(); state.followGen += 1;
   lastServerAiDelay = null;
+  state.reanchor = null;
   if (typeof disarmAudioLive === "function") disarmAudioLive();
   const listed = state.games.find((entry) => entry.game_id === gameId);
   const listedInteractive = Boolean(listed && listed.header && Array.isArray(listed.header.human_seats) && listed.header.human_seats.length);
