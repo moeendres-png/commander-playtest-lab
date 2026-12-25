@@ -1757,6 +1757,9 @@ class BatchSimulation:
         self.opponent_paths = opponent_paths
         self.seeds = list(seeds)
         self.style = style
+        #: False only for a series loaded from a record that predates the stored style: it plays
+        #: the default, and no record claims that this was its style
+        self.style_known = True
         self.game_executor = game_executor
         self.chunk_runner = chunk_runner
         self.engine = engine
@@ -2056,6 +2059,8 @@ class BatchSimulation:
                 # figures above count only the latest row of a game, this is the trace of the rest
                 "replayed_failures": self._replayed_in_order(),
             }
+            if self.style_known:
+                payload["style"] = self.style
             if live:
                 # #1828: an interim of the games finished so far; ``summary`` stays the final one.
                 # ``summary_partial``: what the figures show is not the whole series (running, or
@@ -2185,6 +2190,12 @@ class BatchSimulation:
             if bridge_jar_sha256 is not None
             else (str(saved_sha) if isinstance(saved_sha, str) and saved_sha else None)
         )
+        saved_style = raw.get("style")
+        style = (
+            float(saved_style)
+            if isinstance(saved_style, int | float) and not isinstance(saved_style, bool)
+            else None
+        )
         saved_qual = raw.get("bridge_qualification")
         resolved_qual: Mapping[str, object] | None = (
             qualification
@@ -2201,6 +2212,7 @@ class BatchSimulation:
             opponent_paths=opp_paths,
             opponent_ids=stored_ids,
             seeds=planned_seeds,
+            style=style,
             game_executor=game_executor,
             workers=workers if workers is not None else saved_workers,
             games_per_jvm=games_per_jvm if games_per_jvm is not None else saved_batch,
@@ -2213,6 +2225,7 @@ class BatchSimulation:
             replayed_failures=replayed_failures_from_record(raw.get("replayed_failures")),
         )
         batch.record_dropped = record_dropped
+        batch.style_known = "style" in raw
         return batch
 
     def run_worker(
