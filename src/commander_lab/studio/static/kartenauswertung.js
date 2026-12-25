@@ -389,12 +389,7 @@ function outcomesCardTable(h, cards, deps, caption) {
 // in the table's own order. A card without a measured difference gets no point and no
 // whisker, only its "zu wenig Daten" note — never a point at zero.
 function outcomesForestRows(cards) {
-  const list = (Array.isArray(cards) ? cards : []).filter((c) => c && typeof c === "object");
-  const sorted = list.slice().sort((a, b) => {
-    const oa = OUTCOMES_CARD_ORDER[a.status] ?? 9;
-    const ob = OUTCOMES_CARD_ORDER[b.status] ?? 9;
-    return oa !== ob ? oa - ob : String(a.card).localeCompare(String(b.card));
-  });
+  const sorted = outcomesSortCards((Array.isArray(cards) ? cards : []).filter((c) => c && typeof c === "object"));
   let domain = 5;
   const rows = sorted.map((c) => {
     const ci = Array.isArray(c.difference_ci95_pp) && c.difference_ci95_pp.length === 2
