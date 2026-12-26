@@ -1175,14 +1175,17 @@ def compare_reports(
     paired, unpaired = pair_games(report_a, report_b)
     metrics: dict[str, dict[str, Any]] = {}
     deltas_of: dict[str, list[float]] = {}
+    without: dict[int, list[str]] = {}
     for key in _COMPARE_METRICS:
-        deltas = [
-            float(game_b.get(key, 0)) - float(game_a.get(key, 0)) for _, game_a, game_b in paired
-        ]
+        # A row without the figure (batched games, older reports) is unknown, never 0.
+        recorded = [(a, b) for _, a, b in paired if key in a and key in b]
+        if len(recorded) < len(paired):
+            without.setdefault(len(paired) - len(recorded), []).append(key)
+        deltas = [float(game_b[key]) - float(game_a[key]) for game_a, game_b in recorded]
         if not deltas:
             continue
-        before = sum(float(game_a.get(key, 0)) for _, game_a, _ in paired) / len(paired)
-        after = sum(float(game_b.get(key, 0)) for _, _, game_b in paired) / len(paired)
+        before = sum(float(game_a[key]) for game_a, _ in recorded) / len(recorded)
+        after = sum(float(game_b[key]) for _, game_b in recorded) / len(recorded)
         mean_delta = sum(deltas) / len(deltas)
         ci_lo, ci_hi = bootstrap_mean_ci(deltas, resamples=resamples)
         deltas_of[key] = deltas
@@ -1221,6 +1224,11 @@ def compare_reports(
         f"(fewer than {_MIN_PAIRED_SEEDS_PER_POD}); treat differences as noise"
         for pod, count in sorted(seeds_per_pod.items())
         if count < _MIN_PAIRED_SEEDS_PER_POD
+    ]
+    warnings += [
+        f"WARNING: {count} of {len(paired)} paired games have no figure for "
+        f"{', '.join(keys)}; left out of those metrics"
+        for count, keys in sorted(without.items())
     ]
     # Per-card figures are never compared across different per_card_version
     # values: version 2 changed which windows count as offers/casts for
