@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import json
 from pathlib import Path
 
@@ -184,3 +185,24 @@ def test_a_land_without_card_text_is_reported_as_tapped_unknown() -> None:
     changed = deck.model_copy(update={"cards": type(deck.cards)(cards)})
     assert analyzer.unknown_tapped_lands(changed) == ("Unowned Test Land",)
     assert analyzer.unknown_tapped_lands(deck) == ()
+
+
+def test_a_package_step_with_a_role_without_span_is_not_in_span(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    spans = itertools.cycle([{"p25": 0, "p75": 999}, None])
+    monkeypatch.setattr(packages, "_format_span", lambda _raw: next(spans))
+    store = pool._build_fixture_store(tmp_path)
+    try:
+        plan = packages.build_plan(
+            store, [pool.COMMANDER], pool._sample_deck_entries(), cohort="tuned"
+        )
+        partly_known = 0
+        for step in plan["steps"]:  # type: ignore[attr-defined]
+            roles = [m for m in step["metrics"] if m.get("role")]
+            if len({m["span"] is None for m in roles}) == 2:
+                partly_known += 1
+                assert step["status"] == "CHECK", step
+        assert partly_known
+    finally:
+        store.close()

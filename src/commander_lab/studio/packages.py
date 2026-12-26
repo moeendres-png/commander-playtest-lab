@@ -609,14 +609,11 @@ def build_plan(
         else:
             metrics = []
             in_span_count = 0
-            known_spans = 0
             for role in step_roles:
                 d_cnt = int(deck_roles.get(role, 0))
                 r_span = _format_span(ref_roles.get(role))
-                if r_span is not None:
-                    known_spans += 1
-                    if r_span["p25"] <= d_cnt <= r_span["p75"]:
-                        in_span_count += 1
+                if r_span is not None and r_span["p25"] <= d_cnt <= r_span["p75"]:
+                    in_span_count += 1
                 metrics.append(
                     {
                         "role": role,
@@ -627,7 +624,7 @@ def build_plan(
                     }
                 )
             cands = _top_pool_for_roles(step_roles, lands_only=False)
-            status = "IN_SPAN" if known_spans > 0 and in_span_count == known_spans else "CHECK"
+            status = "IN_SPAN" if in_span_count == len(step_roles) else "CHECK"
 
         steps_out.append(
             {
