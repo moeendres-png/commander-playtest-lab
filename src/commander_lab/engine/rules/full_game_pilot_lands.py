@@ -252,7 +252,15 @@ def enters_tapped(facts: CardFacts, state: Mapping[str, object]) -> bool:
         have_count = basics if counted.group(3) == "basic " else other_lands
         return have_count < limit if counted.group(2) == "more" else have_count > limit
     if "two or more opponents" in text:
-        return False
+        opponents = [
+            player
+            for player in dict_entries(state.get("players"))
+            if player is not actor
+            and player.get("has_lost") is not True
+            and player.get("in_game") is not False
+            and not (isinstance(life := player.get("life"), int | float) and life <= 0)
+        ]
+        return len(opponents) < 2
     unless = _UNLESS_CONTROL.search(text)
     if unless is not None:
         wanted = _types_named(unless.group(1)) - {"or", "an", "a", "the", "and"}

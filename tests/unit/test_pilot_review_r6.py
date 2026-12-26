@@ -9,6 +9,7 @@ import pytest
 
 from commander_lab.agents.card_knowledge import card_facts, evasion
 from commander_lab.engine.rules.full_game import FullGameBridgeSession
+from commander_lab.engine.rules.full_game_pilot_lands import enters_tapped
 from commander_lab.engine.rules.full_game_pilot_views import block_score
 from commander_lab.studio.games import RecordingPolicy
 from tests.unit.test_full_game_pilot_judgment import (
@@ -289,3 +290,13 @@ def test_the_printed_own_name_is_read_for_unblockable() -> None:
     assert "unblockable" not in evasion(facts, ())
     assert "unblockable" in evasion(card_facts("Slither Blade"), ())
     assert "unblockable" in evasion(facts, ["Tetsuko Umezawa, Fugitive can't be blocked."])
+
+
+@pytest.mark.parametrize(("alive", "tapped"), [(0, True), (1, True), (2, False), (3, False)])
+def test_a_two_opponent_land_counts_the_living_opponents(alive: int, tapped: bool) -> None:
+    facts = card_facts("Sea of Clouds")
+    assert facts is not None
+    state = _state()
+    for index, opponent in enumerate(state["players"][1:]):
+        opponent["has_lost"] = index >= alive
+    assert enters_tapped(facts, state) is tapped
