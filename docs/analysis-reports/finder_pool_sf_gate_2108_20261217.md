@@ -54,9 +54,9 @@ Note: `builder.pool_cards` on `/api/pool?relevant_pool=true` returns `17,112` ro
 ## Evidence
 
 Real-catalog 1920x1080 headless Chromium screenshots captured against the live local Studio DB (`studio_live_2108`):
-- [Chulane 6P finder pool](finder_pool_sf_gate_2108_20261217/chulane_6p_finder_pool.png)
-- [Chulane 8P scaling sorted (`Drumbellower` `H 90`, `6P base 80`, `Δ +10`)](finder_pool_sf_gate_2108_20261217/chulane_8p_scaling_sorted.png)
-- [Chulane hidden over-budget cards & `Carpet of Flowers` `HOLD`](finder_pool_sf_gate_2108_20261217/chulane_hidden_over_budget_hold.png)
-- [TAM 6P finder pool](finder_pool_sf_gate_2108_20261217/tam_6p_finder_pool.png)
-- [TAM 8P four-card comparison (`Oath of Liliana` `Δ +5`, `Baird` `Δ -5`)](finder_pool_sf_gate_2108_20261217/tam_8p_compare_4_cards.png)
-- [Deckbuilder `/api/pool` with `4–8P` scaling & relevant-pool filter](finder_pool_sf_gate_2108_20261217/deckbuilder_4_8p_scaling.png)
+- Chulane 6P finder pool (entfernt, #2570)
+- Chulane 8P scaling sorted (`Drumbellower` `H 90`, `6P base 80`, `Δ +10`) (entfernt, #2570)
+- Chulane hidden over-budget cards & `Carpet of Flowers` `HOLD` (entfernt, #2570)
+- TAM 6P finder pool (entfernt, #2570)
+- TAM 8P four-card comparison (`Oath of Liliana` `Δ +5`, `Baird` `Δ -5`) (entfernt, #2570)
+- Deckbuilder `/api/pool` with `4–8P` scaling & relevant-pool filter (entfernt, #2570)
