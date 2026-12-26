@@ -5764,8 +5764,9 @@ async function loadMoreOnce(hold, prefetched) {
         if (state.gameId !== gameId) return false;
       }
       state.canConcede = Boolean(page.can_concede);
-      state.concededSeats = Array.isArray(page.conceded_seats) ? page.conceded_seats : [];
-      state.eliminatedSeats = Array.isArray(page.eliminated_seats) ? page.eliminated_seats : [];
+      // absent: an older log read from disk; openGame has cleared both for another game
+      if (Array.isArray(page.conceded_seats)) state.concededSeats = page.conceded_seats;
+      if (Array.isArray(page.eliminated_seats)) state.eliminatedSeats = page.eliminated_seats;
       state.concedePendingDecision = Boolean(page.concede_pending_decision);
       state.handsRevealed = Boolean(page.hands_revealed);
     } else {

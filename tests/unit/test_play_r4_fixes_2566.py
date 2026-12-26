@@ -16,6 +16,7 @@ from tests.unit.test_human_seat_play_1169 import (
     _FakeInteractiveClient,
     _make_deck,
     _pilot_state,
+    _start_fake_session,
     _wait_finished,
     _wait_for_pending,
 )
@@ -768,3 +769,49 @@ assert.ok(deckhud.includes('deckhudGerman ? "Suchergebnisse" : "Search results"'
 console.log(JSON.stringify({ ok: true }));
 """
     assert _node_json(script)["ok"] is True
+
+
+def test_conceded_seats_survive_the_end_of_the_live_session(tmp_path: Path) -> None:
+    app, client = _start_fake_session(tmp_path, "p2-concede", _FakeInteractiveClient())
+    manager = app.state.play_manager  # type: ignore[attr-defined]
+    try:
+        _wait_for_pending(client, "p2-concede", "dec-h-1")
+        session = manager.get("p2-concede")
+        assert client.post("/api/play/p2-concede/concede", json={}).status_code == 200
+        session._thread.join(timeout=10.0)
+        manager._release_finished("p2-concede", session)  # the page now reads the log from disk
+        page = manager.snapshot(tmp_path, "p2-concede")
+        assert page["conceded_seats"] == [0]
+        assert page["eliminated_seats"] == [0]
+    finally:
+        manager.shutdown_all()
+
+
+def test_a_log_without_the_lists_does_not_claim_nobody_conceded(tmp_path: Path) -> None:
+    recorder = games.GameRecorder(tmp_path, "p2-old", {"human_seats": [0]})
+    recorder.close({"status": "finished", "winner_seats": [1]})
+    page = play.InteractivePlayManager().snapshot(tmp_path, "p2-old")
+    assert "conceded_seats" not in page
+    assert "eliminated_seats" not in page
+
+
+def test_the_page_keeps_conceded_seats_when_the_answer_names_none() -> None:
+    script = r"""
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+const src = fs.readFileSync(path.join(STATIC, "partie.js"), "utf8");
+const code = src.slice(src.indexOf("async function loadMoreOnce("), src.indexOf("let lastServerAiDelay"));
+const state = { gameId: "g", interactive: true, foreground: 0, frames: [], index: 0, revision: null,
+  handsRevealed: true, humanSeats: [0], concededSeats: [0], eliminatedSeats: [0] };
+const ctx = { state, lastServerAiDelay: null,
+  StudioFollow: require(path.join(STATIC, "follow.js")),
+  api: async () => ({ interactive: true, running: false, frames: [], start: 0, total: 0, human_seats: [0] }),
+  snapshotStore: () => ({ revision: () => null, admit: () => ({ accepted: [] }) }),
+  renderCohortPill() {}, adoptPendingDecision() {}, $: () => ({}) };
+vm.createContext(ctx);
+vm.runInContext(code, ctx);
+ctx.loadMoreOnce(false).then(() =>
+  console.log(JSON.stringify({ conceded: state.concededSeats, eliminated: state.eliminatedSeats })));
+"""
+    assert _node_json(script) == {"conceded": [0], "eliminated": [0]}
