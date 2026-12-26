@@ -14,7 +14,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from commander_lab.studio import StudioStore, create_revision, games, launch
-from commander_lab.studio.images import cached_image_by_name, public_card, web_image_url_by_name
+from commander_lab.studio.images import public_card, web_image_url_by_name
 from commander_lab.studio.web import create_app
 from tests.unit.test_studio_builder import _deck, _fill
 
@@ -234,7 +234,6 @@ def test_public_card_by_name_and_image_cache(studio_folder: Path) -> None:
         # the engine names a two-faced card by its front face
         assert public_card(store, "Filler 00")["name"] == "Filler 00 // Hidden Back"
         assert public_card(store, "No Such Card") is None
-        assert cached_image_by_name(store, "Forest", fetch=False) is None
         assert (
             web_image_url_by_name(store, "Forest")
             == "https://cards.scryfall.io/normal/front/a/b/forest.jpg"

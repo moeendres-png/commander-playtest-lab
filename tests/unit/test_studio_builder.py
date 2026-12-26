@@ -32,7 +32,7 @@ from commander_lab.studio.decks import (
     validate_rows,
 )
 from commander_lab.studio.gc_band import GC_BAND_0
-from commander_lab.studio.images import cached_image, image_address
+from commander_lab.studio.images import image_address
 from commander_lab.studio.store import SCHEMA_VERSION
 from commander_lab.studio.web import create_app
 from tests.unit.test_studio_store import (
@@ -263,7 +263,6 @@ def test_images_come_from_the_cache_and_only_from_the_image_host(
         IMAGE.format("forest"),
     )
     assert image_address(studio, "card:project:0002", "back") is None
-    assert cached_image(studio, "card:project:0002", fetch=False) is None
     assert studio.path is not None
     assert not (studio.path.parent / "images").exists()
     studio.connection.execute(
@@ -271,7 +270,6 @@ def test_images_come_from_the_cache_and_only_from_the_image_host(
         "WHERE oracle_id = 'oracle-swarm-rat'"
     )
     assert image_address(studio, "card:project:0007") is None  # foreign host is rejected
-    assert cached_image(studio, "card:project:0007") is None
 
 
 def test_web_application_round_trip(studio: StudioStore) -> None:

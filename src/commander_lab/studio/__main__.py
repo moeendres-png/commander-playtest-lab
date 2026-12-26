@@ -28,7 +28,6 @@ from . import (
 from .builder import list_commanders
 from .data_report import data_report
 from .decks import lab_snapshot, validate_revision
-from .images import fetch_images
 from .launch import (
     APPCDS_TRAINING_DECISIONS,
     DEFAULT_GAMES_PER_JVM,
@@ -303,8 +302,6 @@ def _parser() -> argparse.ArgumentParser:
     cohort = commands.add_parser("import-cohort")
     cohort.add_argument("path")
     cohort.add_argument("--name", required=True)
-    images = commands.add_parser("fetch-images")
-    images.add_argument("--commander", action="append", required=True)
     marks = commands.add_parser("import-marks")
     marks.add_argument("path")
     pg_atlas = commands.add_parser(
@@ -1359,8 +1356,6 @@ def _run(args: argparse.Namespace, store: StudioStore) -> object:
         )
     elif args.command == "import-cohort":
         result = catalog.import_cohort(store, args.path, cohort=args.name)
-    elif args.command == "fetch-images":
-        result = fetch_images(store)
     elif args.command == "fetch-roles":
         result = roles.import_roles(
             store,

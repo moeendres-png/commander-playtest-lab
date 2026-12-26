@@ -31,7 +31,7 @@ the bundled Archivo typeface, shell) is in `static/base.css`; the typeface licen
 
 Everything lives in one SQLite store in the Studio data folder
 (`COMMANDER_LAB_STUDIO_DATA`, or `studio/` below `COMMANDER_LAB_OWNER_DATA`). The store refuses
-a location inside this repository. Card images are cached next to it in `images/`.
+a location inside this repository. Card images are not cached locally.
 
 | Command (`python -m commander_lab.studio ...`) | Reads | Data class |
 |---|---|---|
@@ -55,7 +55,6 @@ a location inside this repository. Card images are cached next to it in `images/
 | `import-roles FILE.json [--replace-scope]` | a role file (format below) as claims | original, normalized or derived, by the file's origin |
 | `import-rulings FILE.jsonl [FILE.jsonl ...]` | official card rulings (Scryfall rulings bulk, one ruling per line: `oracle_id`, `source`, `published_at`, `comment`) into `card_ruling`; the rulings of each file replace the ones stored from a file of the same name, and a ruling stays as long as one imported file still lists it (per-file provenance in `card_ruling_source`); a card that is not in the table has no ruling published, an empty table means never imported | normalized (public) |
 | `check-role-labels FILE` | compares the role query slugs with a list of official tagger labels (JSON list or one label per line) and names every slug that is not a label | none (report) |
-| `fetch-images --commander NAME` | card images of the legal pool into the local cache | public images |
 | `data-report` | counts-only report: what the store has, lacks and does not know (collection coverage, public card data age, roles per origin, corpus, observations with unknown times and small denominators, marks, simulation runs) plus hashes of the role tables | none (report) |
 | `ranking-check --commander NAME [--profile NAME \| --preset NAME] [--json]` | objective quality check of the strength-index ranking (`ranking_check.py`): Spearman correlation against counted deck lists, marginal cards at top, staples at bottom, thin coverage at top, tier and land distribution, leave-one-out stability, counter-checks against bracket 5 and EDHTop16, redundancy matrix, log-scale sensitivity | none (report) |
 | `import-owner-marks FILE.json` | the Owner's own favorites, exclusions and notes (format below) merged into `card_mark`; the report holds counts only | the Owner's own marks, never a rating |
@@ -1370,14 +1369,8 @@ the **default-cards** bulk file (all printings). The oracle-cards file carries o
 preselected printing per oracle, so with it every card is `SCRYFALL_DEFAULT` unless
 it matches an owned printing.
 
-The image cache is bound to the chosen printing by an address stamp: next to each
-cached file (`images/<oracle_id>-<face>.jpg`) lies a `<oracle_id>-<face>.stamp` file
-holding the exact address the picture was downloaded from. A cached file whose stamp
-names another address is replaced on the next fetch; a file without a stamp (cached
-before the stamp existed) counts as valid and is stamped in place. `fetch-images`
-is stricter: there an unstamped or differently stamped file is fetched and stamped
-once, so after `import-printings` changes any picture, one `fetch-images` run brings
-the whole cache onto the new printings.
+Card images are not cached locally (#1382): the browser loads them from
+`https://cards.scryfall.io`.
 
 ### Pasting a deck list
 

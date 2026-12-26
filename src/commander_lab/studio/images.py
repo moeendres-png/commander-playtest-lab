@@ -14,7 +14,6 @@ from __future__ import annotations
 import json
 import sqlite3
 from contextlib import suppress
-from pathlib import Path
 from urllib.parse import urlsplit
 
 from .store import StudioStore
@@ -30,13 +29,6 @@ def valid_image_url(address: object) -> str | None:
     if parts.scheme != "https" or parts.hostname != IMAGE_HOST or not parts.path:
         return None
     return address
-
-
-def image_folder(store: StudioStore) -> Path:
-    """Path where the legacy image cache lived (never created automatically)."""
-    if store.path is None:
-        raise RuntimeError("an in-memory store has no image folder")
-    return store.path.parent / "images"
 
 
 def image_cache_status(store: StudioStore) -> dict[str, object]:
@@ -242,36 +234,3 @@ def web_image_url_by_name(store: StudioStore, name: str) -> str | None:
             if owned_url is not None:
                 return owned_url
     return valid_image_url(card["image_front"])
-
-
-def cached_image(
-    store: StudioStore,
-    card_id: str,
-    face: str = "front",
-    *,
-    fetch: bool = False,
-    require_stamp: bool = False,
-) -> Path | None:
-    """Deprecated (#1382): local image cache is disabled; never writes to ``images/``."""
-    del store, card_id, face, fetch, require_stamp
-    return None
-
-
-def cached_image_by_name(store: StudioStore, name: str, *, fetch: bool = False) -> Path | None:
-    """Deprecated (#1382): local image cache is disabled; never writes to ``images/``."""
-    del store, name, fetch
-    return None
-
-
-def fetch_images(
-    store: StudioStore, card_ids: list[str] | None = None, *, pause: float = 0.0
-) -> dict[str, object]:
-    """Deprecated (#1382): local image cache is disabled; reports any existing ``images/`` folder."""
-    del card_ids, pause
-    return {
-        "deprecated": True,
-        "cached": 0,
-        "fetched": 0,
-        "missing": 0,
-        **image_cache_status(store),
-    }

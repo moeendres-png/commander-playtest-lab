@@ -15,12 +15,8 @@ import pytest
 
 from commander_lab.studio import catalog
 from commander_lab.studio.images import (
-    cached_image,
-    cached_image_by_name,
-    fetch_images,
     image_address,
     image_cache_status,
-    image_folder,
     valid_image_url,
     web_image_url,
     web_image_url_by_name,
@@ -245,10 +241,9 @@ def test_local_image_cache_is_disabled_and_never_writes_files(
     _no_network(monkeypatch)
     store = _face_store(tmp_path)
     try:
-        folder = image_folder(store)
-        assert not folder.exists()
-        assert cached_image(store, "card:project:0002") is None
-        assert cached_image_by_name(store, "Forest") is None
+        assert store.path is not None
+        folder = store.path.parent / "images"
+        assert web_image_url(store, "card:project:0002") == FRONT
         assert not folder.exists()
 
         status_empty = image_cache_status(store)
@@ -259,8 +254,7 @@ def test_local_image_cache_is_disabled_and_never_writes_files(
         # Pre-existing legacy images/ folder is reported with size, never deleted automatically
         folder.mkdir(parents=True)
         (folder / "oracle-forest-front.jpg").write_bytes(b"x" * 2048)
-        report = fetch_images(store, ["card:project:0002"])
-        assert report["deprecated"] is True
+        report = image_cache_status(store)
         assert report["cache_enabled"] is False
         assert report["exists"] is True
         assert report["files"] == 1
@@ -317,7 +311,8 @@ def test_by_name_serves_the_collection_printing_url(
         assert web_image_url_by_name(store, "Forest") == FRONT
         _owned(store, "card:project:0002", "1", scryfall_id="print-owned", image_front=PRINT_FRONT)
         assert web_image_url_by_name(store, "Forest") == PRINT_FRONT
-        assert not image_folder(store).exists()
+        assert store.path is not None
+        assert not (store.path.parent / "images").exists()
     finally:
         store.close()
 
