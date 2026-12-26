@@ -707,11 +707,10 @@ def _write_deck_csv(
 @pytest.fixture
 def _fresh_answers() -> Iterator[None]:
     """Module-level memories must not leak from one test into the next."""
-    from commander_lab.studio import answer_cache, sources
+    from commander_lab.studio import sources
 
     def clear() -> None:
         cache.invalidate()
-        answer_cache.clear()
         with sources._combo_cards_lock:
             sources._combo_cards.clear()
 
@@ -964,11 +963,12 @@ def test_a_rewrite_with_the_same_size_and_time_is_seen_by_the_remembered_answer(
     os.utime(combo_file, ns=(seen.st_atime_ns, seen.st_mtime_ns + 1_000))
     assert ask() == first and len(calls) == 1
     # same size, same modification time, other content
-    stamp_before = answer_cache.file_stamp(combo_file)
+    size_and_time = (seen.st_size, seen.st_mtime_ns + 1_000)
     content_before = answer_cache.content_stamp(combo_file)
     combo_file.write_text('{"combos": ["bbbb"]}', encoding="utf-8")
     os.utime(combo_file, ns=(seen.st_atime_ns, seen.st_mtime_ns + 1_000))
-    assert answer_cache.file_stamp(combo_file) == stamp_before  # what the old key could not see
+    after = combo_file.stat()  # what a size-and-time key could not see
+    assert (after.st_size, after.st_mtime_ns) == size_and_time
     assert answer_cache.content_stamp(combo_file) != content_before
     changed = ask()
     assert changed != first and len(calls) == 2
@@ -976,38 +976,6 @@ def test_a_rewrite_with_the_same_size_and_time_is_seen_by_the_remembered_answer(
     # an absent file is a stamp of its own
     combo_file.unlink()
     assert answer_cache.content_stamp(combo_file) == (str(combo_file), None, None)
-
-
-def test_an_answer_kept_per_file_state_is_recomputed_when_a_file_changes(
-    tmp_path: Path, _fresh_answers: None
-) -> None:
-    """``file_answer`` keeps an answer per folder state: a new file in the folder makes the
-    next call recompute. Its only route (``/api/tournament-conversion``) left with Q1-b1
-    (#1676), so the helper is checked directly here."""
-    from commander_lab.studio import answer_cache
-
-    topdeck = tmp_path / "topdeck"
-    topdeck.mkdir()
-    calls: list[int] = []
-
-    def ask() -> bytes:
-        def compute() -> dict[str, object]:
-            calls.append(1)
-            files = sorted(path.name for path in topdeck.iterdir())
-            return {"files": files}
-
-        stamps = answer_cache.folder_stamp(topdeck)
-        return bytes(answer_cache.file_answer("files", ("x",), stamps, compute).body)
-
-    empty = ask()
-    assert ask() == empty and len(calls) == 1
-    _write_deck_csv(
-        topdeck / "topdeck_test_decks.csv",
-        [{"tournament": "T1", "date": "2026-01-01", "player": "P1", "cards": ["Sol Ring"]}],
-    )
-    filled = ask()
-    assert filled != empty and len(calls) == 2
-    assert json.loads(filled) == {"files": ["topdeck_test_decks.csv"]}
 
 
 def test_the_status_route_reads_the_bridge_state_on_every_call(
