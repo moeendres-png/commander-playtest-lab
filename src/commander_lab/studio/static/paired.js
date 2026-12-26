@@ -1048,6 +1048,7 @@ function renderPairedMonitor(h, job, deps) {
       h("b", {}, `Paar-Serie „${job.pod}“ (${job.series_id}): ${pairedNum(donePairs)} / ${pairedNum(maxPairs)} Paare versucht (${pairedNum(pct)} %)`),
       h("span", { class: "pill " + (isRunning || isInterrupted ? "warn" : job.status === "completed" ? "good" : "bad") }, statusText)),
     h("progress", pct === null ? {} : { value: donePairs, max: maxPairs }),
+    job.pollError ? h("p", { class: "note warn", id: "paired-monitor-poll-error" }, "Verbindung unterbrochen: der Stand ist veraltet, das Studio fragt weiter nach.") : null,
     h("p", { class: "note note-compact" }, seriesPlayedText(job.games_played, job.games_planned_max, null, true, isRunning)),
     h("p", { class: "note note-compact" }, `Basis (A): ${job.base_ref} · Variante (B): ${job.variant_ref}`),
     h("p", { class: "note note-compact", id: "paired-monitor-table" }, pairedMonitorTableText(job)),

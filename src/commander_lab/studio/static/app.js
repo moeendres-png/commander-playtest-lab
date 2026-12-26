@@ -2741,7 +2741,7 @@ function pairedDeps() {
 }
 function pollPaired(seriesId) {
   if (state.pairedPollTimer) clearTimeout(state.pairedPollTimer);
-  state.pairedPollTimer = setTimeout(async () => {
+  const timer = state.pairedPollTimer = setTimeout(async () => {
     try {
       const job = await api("/api/simulations/paired/" + encodeURIComponent(seriesId));
       state.activePaired = job;
@@ -2771,6 +2771,11 @@ function pollPaired(seriesId) {
       }
     } catch (err) {
       console.warn("Poll paired error:", err);
+      // try again, unless a newer poll is armed or the series no longer exists
+      if (state.pairedPollTimer !== timer || err?.status === 404 || state.activePaired?.series_id !== seriesId) return;
+      state.activePaired.pollError = true;
+      pollPaired(seriesId);
+      if (state.tab === "sim") refreshPairedSlots(pairedDeps());
     }
   }, 1200);
 }

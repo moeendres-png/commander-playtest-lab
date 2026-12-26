@@ -147,3 +147,19 @@ test("a list replaced without an edit gets fresh figures (R5-build-ui-04)", asyn
   assert.match(read("overview.js"), /const cacheKey = .*deps\.changeSeq\}\|\$\{deps\.listGen \|\| 0\}\|/);
   assert.match(app, /changeSeq: state\.changeSeq,\s+listGen: state\.listGen,/);
 });
+
+test("a lost connection keeps the paired monitor polling and says so (R5-build-ui-06)", async () => {
+  const timers = [];
+  let fails = 1;
+  const state = { activePaired: { series_id: "s", status: "running" }, tab: "list" };
+  const poll = runInNewContext(`${cut(app, "pollPaired")}pollPaired`, { state, console: { warn() {} }, clearTimeout() {},
+    setTimeout: (run) => timers.push(run),
+    api: async () => { if (fails-- > 0) throw new Error("Failed to fetch"); return { series_id: "s", status: "running" }; } });
+  poll("s");
+  await timers[0]();
+  assert.equal(timers.length, 2, "the next poll is armed");
+  assert.equal(state.activePaired.pollError, true);
+  await timers[1]();
+  assert.equal(state.activePaired.pollError, undefined);
+  assert.match(read("paired.js"), /job\.pollError \? h\("p", \{ class: "note warn", id: "paired-monitor-poll-error" \}/);
+});
