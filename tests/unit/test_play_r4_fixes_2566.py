@@ -987,3 +987,27 @@ def test_board_ids_are_logged_only_for_a_game_with_a_human_seat(
     text = json.dumps(frames)
     for name in ("object_id", "controller_seat", "attacker_id", "target_ids", "bear-1"):
         assert (name in text) is written, name
+
+
+def test_neutral_amount_prompts_and_no_doubled_class_label() -> None:
+    for decision_class, wording in (
+        ("amount", "Choose an amount"),
+        ("multi_amount", "Assign amounts"),
+    ):
+        frame = _ai_frame(decision_class, [], prompt="Life to pay for a hidden card?")
+        assert games.redact_frame_for_human_seats(frame, {0})["prompt"] == wording
+
+    script = r"""
+const fs = require("fs");
+const path = require("path");
+const src = fs.readFileSync(path.join(STATIC, "partie.js"), "utf8");
+const line = src.slice(src.indexOf("const rawAskPrompt"), src.indexOf("const askNodes"));
+const summary = new Function("frame", "CLASSES", line + "return askSummary;");
+const CLASSES = { target: "Choose target" };
+const ask = (prompt) => summary({ decision_class: "target", prompt }, CLASSES);
+console.log(JSON.stringify({ same: ask("Choose target"), other: ask("Choose a creature") }));
+"""
+    assert _node_json(script) == {
+        "same": "Choose target",
+        "other": "Choose target \u00b7 Choose a creature",
+    }

@@ -4872,7 +4872,8 @@ function renderView() {
   const rawAskPrompt = typeof StudioPrompts !== "undefined" && StudioPrompts.localizePrompt
     ? StudioPrompts.localizePrompt(frame.prompt, frame.decision_class)
     : frame.prompt;
-  const askSummary = [CLASSES[frame.decision_class] || frame.decision_class, rawAskPrompt, frame.source ? `Source: ${frame.source}` : null, typeof frame.options === "number" ? `${frame.options} options` : null].filter(Boolean).join(" · ");
+  const askLabel = CLASSES[frame.decision_class] || frame.decision_class;
+  const askSummary = [askLabel, rawAskPrompt === askLabel ? null : rawAskPrompt, frame.source ? `Source: ${frame.source}` : null, typeof frame.options === "number" ? `${frame.options} options` : null].filter(Boolean).join(" · ");
   const askNodes = typeof StudioPrompts !== "undefined" && StudioPrompts.renderRichGameText
     ? StudioPrompts.renderRichGameText(h, askSummary)
     : [askSummary];

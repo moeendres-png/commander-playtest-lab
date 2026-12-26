@@ -930,6 +930,8 @@ _NEUTRAL_PROMPTS = {
     "target": "Choose target",
     "choose_object": "Choose cards",
     "target_amount": "Divide an amount",
+    "amount": "Choose an amount",
+    "multi_amount": "Assign amounts",
     "declare_attacker": "Declare attackers",
     "declare_blocker": "Declare blockers",
     "mana_payment": "Choose mana",
