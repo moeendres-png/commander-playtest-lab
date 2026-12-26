@@ -1461,7 +1461,8 @@ async function openCard(card) {
     }
   } catch (error) {
     if (ticket !== state.modalTicket || modal.hidden) return;
-    content.append(h("p", {}, tierCopy(`Error: ${tierError(error)}`, `Fehler: ${tierError(error)}`)));
+    content.replaceChildren(h("h2", { id: "modal-title" }, card.name), h("p", { role: "alert" }, tierCopy(`Error: ${tierError(error)}`, `Fehler: ${tierError(error)}`)),
+      h("div", { class: "actions" }, h("button", { type: "button", onclick: closeModal }, tierCopy("Close", "Schließen"))));
   }
 }
 

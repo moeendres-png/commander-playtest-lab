@@ -263,3 +263,17 @@ test("a failed history or series request is reported (R5-build-ui-10)", async ()
   assert.deepEqual(failures, ["no"]);
   assert.match(app, /\$\("history"\)\.addEventListener\("click", \(\) => showHistory\(\)\.catch\(fail\)\);/);
 });
+
+test("a card panel that could not load can be closed (R5-build-ui-16)", async () => {
+  let shown = [], closed = 0;
+  const content = { replaceChildren(...nodes) { shown = nodes; }, append(node) { shown.push(node); }, contains: () => true, focus() {} };
+  const modal = { hidden: true };
+  const open = runInNewContext(`${cut(read("tierliste.js"), "openCard")}openCard`, { state: { modalTicket: 0, view: "global" }, COMMANDER: "c", closeModal: () => closed++, hideRowPreview() {},
+    $: (id) => ({ modal, "modal-box": content }[id] || null), document: { activeElement: null, body: { classList: { add() {} } } },
+    h: (tag, props, ...children) => ({ tag, props, children }), tierCopy: (en) => en, tierError: (error) => error.message,
+    api: async () => { throw new Error("no"); } });
+  await open({ card_id: "x", name: "X" });
+  assert.doesNotMatch(JSON.stringify(shown), /Loading/);
+  shown.flatMap((n) => [n, ...n.children]).find((n) => n?.tag === "button").props.onclick();
+  assert.equal(closed, 1);
+});
