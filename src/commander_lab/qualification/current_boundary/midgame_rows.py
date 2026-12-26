@@ -5655,7 +5655,7 @@ def execute_and_persist(
         if stale.is_file():
             stale.unlink()
 
-    def run_row(fixture_id: str) -> dict[str, Any]:
+    def drive_row(fixture_id: str) -> dict[str, Any]:
         record = records[fixture_id]
         # The starting seat comes from the record's own starting-seat
         # declaration (``starting_player`` step/field; a turn-1 checkpoint's
@@ -5736,6 +5736,20 @@ def execute_and_persist(
             receipt_mod.persist(out_dir / f"{fixture_id}.json", receipt)
             document["receipt_digest"] = receipt["receipt_digest"]
         return document
+
+    def run_row(fixture_id: str) -> dict[str, Any]:
+        # A dead or silent lane also fails the requests made after it (the
+        # final events read): that is this row's result, never the run's.
+        try:
+            return drive_row(fixture_id)
+        except ml.MidgameLaneError as exc:
+            return {
+                "verified": False,
+                "detail": f"the lane failed closed: {type(exc).__name__}: {exc}",
+                "missing_tokens": list(
+                    (records[fixture_id].get("expected_events") or {}).get("required_events") or ()
+                ),
+            }
 
     executions = row_pool.run_rows(selected, run_row)
     return {

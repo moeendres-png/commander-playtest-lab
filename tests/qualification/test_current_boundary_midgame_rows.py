@@ -349,6 +349,57 @@ def test_execute_and_persist_clears_its_own_stale_receipts_only(
     assert summary["rows"]["PILOT_PRIORITY"]["verified"] is False
 
 
+@pytest.mark.parametrize("fails_at", ["create", "execute"])
+def test_a_lane_timeout_fails_its_row_and_not_the_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fails_at: str
+) -> None:
+    """The child is gone after a timeout, so the request that follows raises too.
+    That is this row's result; the other rows still run."""
+    timeout = mr.ml.MidgameLaneTimeout("the lane did not answer")
+
+    class _Lane(_RefusingLane):
+        def __init__(self, dead: bool) -> None:
+            self.dead = dead
+
+        def request(self, message_type: str, payload: object) -> dict[str, Any]:
+            if self.dead and fails_at == "create":
+                raise timeout
+            if self.dead:
+                return {"success": True, "payload": {}}
+            return super().request(message_type, payload)
+
+    lanes = iter([_Lane(True), _Lane(False)])
+
+    class _Probe:
+        SEED = 424242
+
+        @staticmethod
+        def open_client(workspace: Path) -> _RefusingLane:
+            return next(lanes)
+
+    def _events_after_the_timeout(*args: object, **kwargs: object) -> mr.RowExecution:
+        raise timeout
+
+    monkeypatch.setattr(mr, "_PROBE", _Probe())
+    monkeypatch.setattr(mr, "execute_row", _events_after_the_timeout)
+    record = {"starting_player": "P1", "expected_events": {"required_events": ["x"]}}
+    fixtures = ("PILOT_PRIORITY", "PILOT_TARGET")
+    monkeypatch.setattr(mr, "midgame_starting_seat", lambda _record: ("P1", "declared"))
+    summary = mr.execute_and_persist(
+        workspace=tmp_path,
+        records={name: {**record, "fixture_id": name} for name in fixtures},
+        candidate_commit=COMMIT,
+        runner_digest=RUNNER,
+        out_dir=tmp_path / R.POSITIVE_RECEIPT_SUBDIR,
+        fixtures=fixtures,
+    )
+    failed = summary["rows"]["PILOT_PRIORITY"]
+    assert failed["verified"] is False
+    assert "the lane did not answer" in failed["detail"]
+    assert summary["rows"]["PILOT_TARGET"]["detail"].startswith("creation refused")
+    assert summary["rows_verified"] == 0
+
+
 def test_decision_families_map_to_the_engine_decision_class() -> None:
     trace = [mr.Frame("mode", "P1", ["a", "b"], "b", scripted=True, selected_key="create_devils")]
     assert mr.verify_token("choose_mode_frame:P1", [], trace, set()) is not None
