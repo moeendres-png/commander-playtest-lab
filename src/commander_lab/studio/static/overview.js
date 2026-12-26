@@ -357,7 +357,7 @@ async function renderDeckOverview(body, deps) {
     modal.hidden = false;
   };
 
-  const cacheKey = `${deps.deckId || ""}|${deps.branch || ""}|${deps.changeSeq}|${deps.cohort}`;
+  const cacheKey = `${deps.deckId || ""}|${deps.branch || ""}|${deps.changeSeq}|${deps.listGen || 0}|${deps.cohort}`;
   const getCached = (slot) => (slot && slot.key === cacheKey ? slot.data : null);
 
   let landData = getCached(deps.getLandAdvisor());

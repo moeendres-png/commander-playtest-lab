@@ -127,3 +127,23 @@ for (const [loader, extra, cache] of [["loadSimilarDecks", "similarCacheKey", "s
     assert.equal(answers.length, 3, "a slot overwritten elsewhere is loaded again");
   });
 }
+
+test("a list replaced without an edit gets fresh figures (R5-build-ui-04)", async () => {
+  const answers = [];
+  const state = { changeSeq: 0, cohort: "all", list: new Map(), byId: new Map([["a", {}]]) };
+  const page = runInNewContext(`${cut(app, "useCards")}${cut(app, "similarCacheKey")}${cut(app, "loadLandAdvisor")}({ useCards, loadLandAdvisor, similarCacheKey })`, {
+    state, entries: () => [], toast() {}, renderDeck() {}, fail() {}, $: () => null,
+    api: () => { const answer = later(); answers.push(answer); return answer.promise; } });
+  page.loadLandAdvisor();
+  answers[0].resolve("old list");
+  await tick();
+  const before = page.similarCacheKey();
+  page.useCards([{ card_id: "a", quantity: 1, zone: "main" }]); // adoption, undo, another tab's draft
+  assert.equal(state.changeSeq, 0, "nothing is unsent");
+  page.loadLandAdvisor();
+  assert.equal(answers.length, 2);
+  assert.notEqual(page.similarCacheKey(), before);
+  // the one-page overview shares these slots and must build the same kind of key
+  assert.match(read("overview.js"), /const cacheKey = .*deps\.changeSeq\}\|\$\{deps\.listGen \|\| 0\}\|/);
+  assert.match(app, /changeSeq: state\.changeSeq,\s+listGen: state\.listGen,/);
+});

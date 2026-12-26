@@ -1569,7 +1569,7 @@ function sourceDecks() {
   return state.cohorts[state.cohort] || 0;
 }
 function similarCacheKey() {
-  return `${state.deckId || ""}|${state.branch || ""}|${state.changeSeq}|${state.cohort}|${Boolean(state.similarIncludeUnowned)}`;
+  return `${state.deckId || ""}|${state.branch || ""}|${state.changeSeq}|${state.listGen || 0}|${state.cohort}|${Boolean(state.similarIncludeUnowned)}`;
 }
 function loadSimilarDecks() {
   const incUnowned = Boolean(state.similarIncludeUnowned);
@@ -1823,7 +1823,7 @@ function renderNumbers(body) {
 // Land advisor: an observation of the mana base against the coloured symbols, next to the
 // figures of the chosen comparison group. It never says what to add or cut.
 function loadLandAdvisor() {
-  const key = `${state.deckId || ""}|${state.branch || ""}|${state.changeSeq}|${state.cohort}`;
+  const key = `${state.deckId || ""}|${state.branch || ""}|${state.changeSeq}|${state.listGen || 0}|${state.cohort}`;
   if (state.landAdvisor && state.landAdvisor.key === key) return;
   if (state.landAdvisorBusy === key) return;
   state.landAdvisorBusy = key;
@@ -1843,7 +1843,7 @@ function loadLandAdvisor() {
 function renderLandAdvisor(body) {
   body.append(h("h3", {}, buildCopy("Lands compared with color symbols", "Länder im Vergleich zu den Farbsymbolen")));
   loadLandAdvisor();
-  const key = `${state.deckId || ""}|${state.branch || ""}|${state.changeSeq}|${state.cohort}`;
+  const key = `${state.deckId || ""}|${state.branch || ""}|${state.changeSeq}|${state.listGen || 0}|${state.cohort}`;
   const found = state.landAdvisor && state.landAdvisor.key === key ? state.landAdvisor : null;
   if (!found) {
     body.append(StudioUI.createBusyView({
@@ -2189,13 +2189,13 @@ function buildIssueText(issue) {
 
 const ENGINE_STATUS = { PASS: ["good", buildCopy("passed", "bestanden")], FAIL: ["bad", buildCopy("failed", "nicht bestanden")], UNKNOWN: ["warn", buildCopy("not checked", "nicht geprüft")] };
 async function runEngineCheck() {
-  const seq = state.changeSeq;
+  const seq = state.changeSeq, gen = state.listGen;
   const busy = state.engineCheck = { busy: true };
   renderDeck();
   try {
     const result = await api("/api/engine-check", "POST", { cards: entries(), owned_only: true });
     if (state.engineCheck !== busy) return; // another variant was loaded meanwhile
-    state.engineCheck = { result, seq };
+    state.engineCheck = { result, seq, gen };
   } catch (error) { if (state.engineCheck !== busy) return; state.engineCheck = null; fail(error); }
   renderDeck();
 }
@@ -2211,7 +2211,7 @@ function renderEngineCheck(body) {
   const result = check.result;
   const [tone, word] = ENGINE_STATUS[result.status] || ["warn", buildCopy("not checked", "nicht geprüft")];
   box.append(h("p", { class: "pill " + tone, id: "engine-check-status" }, result.status === "UNKNOWN" ? buildServerText(result.headline) : `${word}: ${buildServerText(result.headline)}`));
-  if (check.seq !== state.changeSeq) box.append(h("p", { class: "note", id: "engine-check-stale" }, buildCopy("The deck changed after this check. Run it again.", "Das Deck wurde seit dieser Prüfung geändert. Bitte noch einmal prüfen.")));
+  if (check.seq !== state.changeSeq || check.gen !== state.listGen) box.append(h("p", { class: "note", id: "engine-check-stale" }, buildCopy("The deck changed after this check. Run it again.", "Das Deck wurde seit dieser Prüfung geändert. Bitte noch einmal prüfen.")));
   if (!result.engine_ready) box.append(h("p", { class: "note" }, `The engine is not set up on this computer. A deck without reported issues has not been verified. ${buildServerText(result.engine_reason)}`));
   const construction = result.construction;
   if (result.precondition_failures.length) box.append(h("div", { class: "issue error", id: "engine-check-preconditions" }, h("b", {}, "Prerequisite not met"), h("div", {}, result.precondition_failures.map(buildServerText).join(" ")), h("div", {}, "The game launcher cannot check this deck until this is resolved.")));
@@ -3899,6 +3899,7 @@ function renderOverview(body) {
     deckId: state.deckId,
     branch: state.branch,
     changeSeq: state.changeSeq,
+    listGen: state.listGen,
     commander: COMMANDER,
     getLandAdvisor: () => state.landAdvisor,
     setLandAdvisor: (v) => { state.landAdvisor = v; },
@@ -5072,6 +5073,7 @@ async function ensureUnownedLoadedFor(cards) {
   await loadPool();
 }
 function useCards(cards) {
+  state.listGen = (state.listGen || 0) + 1; // a new list, with or without an edit: figures are read again
   state.list = new Map();
   let mainEntries = 0;
   let dropped = 0;
