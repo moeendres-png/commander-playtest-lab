@@ -32,6 +32,7 @@ from ..full_game_pilot_views import (
     color_choice_rank,
     commander_creature_ids,
     counter_cost_kinds,
+    creature_power,
     entry_value,
     is_creature_entry,
     is_land_entry,
@@ -145,9 +146,7 @@ _GOOD_BOOLEAN_OUTCOMES = frozenset(
     }
 )
 # Outcomes that cost the seat something when the question offers nothing in return.
-_COST_BOOLEAN_OUTCOMES = frozenset(
-    {"damage", "destroypermanent", "discard", "loselife", "losslife", "sacrifice"}
-)
+_COST_BOOLEAN_OUTCOMES = frozenset({"damage", "discard", "loselife", "losslife", "sacrifice"})
 # Kicker, buyback, squad and replicate: XMage tags these offers "aidontuseit" too.
 _OPTIONAL_COST_OFFER = re.compile(r"\A(?:pay (?!(?:\d+ )?life\b)(?!.* and )|kicker\b)")
 _TWO_COSTS_PROMPT = re.compile(
@@ -155,7 +154,8 @@ _TWO_COSTS_PROMPT = re.compile(
 )
 # Something comes back for the cost, or the harm lands on somebody else.
 _BENEFIT_CUE = re.compile(
-    r"\A(?:pay (?!(?:\d+ )?life\b)|kicker\b)|\btarget\b|\beach opponent\b|\bif you do\b"
+    r"\A(?:pay (?!(?:\d+ )?life\b)|kicker\b)|\btarget\b|\bif you do\b|\bmill\b"
+    r"|\b(?:that|defending|each) (?:player|opponent)\b"
     r"|\bwhen you do\b|\band\b|\binstead\b|\bprevent\b|\bto (?:do|delay)\b"
     r"|\bdamage to (?!you\b)|\bassign\b|\bdeal combat damage\b"
 )
@@ -166,16 +166,71 @@ _NEUTRAL_GAIN = re.compile(
 )
 
 
-def _may_answer(outcome: str, prompt: str) -> bool | None:
-    """Yes, no, or None where neither the outcome nor the prompt settles a may-question."""
+# Do it or lose the permanent: Mox Diamond's land, or Glint Hawk's returned artifact.
+_KEEP_OR_LOSE = re.compile(r"\botherwise\b.*\bgoes to (?:\w+ ){0,2}graveyard\b")
+_RETURN_TO_KEEP = re.compile(r"\Areturn (?:an?|another) .* to (?:its|their) owner's hand\?")
+_SELF_MILL = re.compile(r"(?:\A|\byou may )mill\b")
+_NEARLY_EMPTY_LIBRARY = 10
+# Optional casting costs that take nothing the seat still needs: cards already in the
+# graveyard, a reveal, or mana the engine has found payable.
+_SPARE_COST = re.compile(r"\A(?:collect evidence \d|behold an? |waterbend \{)")
+# Optional casting costs that take a permanent: only a token counts as a spare one.
+_TOKEN_COST = re.compile(
+    r"\A(?:bargain\?|blight \d|sacrifice a creature with power (?P<power>\d+) or greater\?)"
+)
+
+
+def _destroys_own(prompt: str, source_name: str) -> bool:
+    facts = card_facts(source_name)
+    text = f"{prompt}\n{facts.oracle_text if facts else ''}".casefold()
+    own = r"\bdestroy (?:[\w-]+ ){0,4}?(?:creature|permanent|artifact|land|enchantment)s? you control\b"
+    return re.search(rf"{own}|\bdestroy (?:this\b|\{{this\}})", text) is not None
+
+
+def _has_spare_token(text: str, needed: str | None, actor: Mapping[str, object]) -> bool:
+    board = actor.get("battlefield")
+    tokens = [
+        item
+        for item in (board if isinstance(board, list) else [])
+        if isinstance(item, dict) and item.get("is_token") is True
+    ]
+    if text.startswith("bargain"):
+        return bool(tokens)
+    return any(
+        is_creature_entry(token) and creature_power(token) >= int(needed or 0) for token in tokens
+    )
+
+
+def _may_answer(
+    outcome: str, prompt: str, actor: Mapping[str, object], source_name: str
+) -> bool | None:
+    """Yes, no, or None where neither the outcome nor the prompt settles a may-question.
+
+    None is a real tie: the decision's seeded rng then chooses among the answers the engine
+    offered, never any other.
+    """
     text = re.sub(r"<[^>]*>", "", prompt).strip().casefold()
     if outcome in DECLINE_ALIGNED_BOOLEAN_OUTCOMES:
+        return False
+    library = actor.get("library_count")
+    if _SELF_MILL.search(text) and isinstance(library, int) and library < _NEARLY_EMPTY_LIBRARY:
         return False
     if outcome in _GOOD_BOOLEAN_OUTCOMES:
         return True
     if outcome == "aidontuseit":
         # XMage's own "an automatic player must not take this".
         return _OPTIONAL_COST_OFFER.match(text) is not None
+    if _KEEP_OR_LOSE.search(text) or (
+        outcome in {"sacrifice", "returntohand"} and _RETURN_TO_KEEP.match(text)
+    ):
+        return True
+    if outcome == "destroypermanent":
+        return not _destroys_own(text, source_name)
+    if _SPARE_COST.match(text):
+        return True
+    token_cost = _TOKEN_COST.match(text)
+    if token_cost is not None:
+        return _has_spare_token(text, token_cost["power"], actor)
     if _TWO_COSTS_PROMPT.search(text):
         return None
     if _BENEFIT_CUE.search(text):
@@ -1319,7 +1374,14 @@ class _ChoiceDecisions(_PaymentDecisions):
             or saturated
             or progress_draw
             or exiled_play_stalled
-            else _may_answer(outcome, prompt)
+            else _may_answer(
+                outcome,
+                prompt,
+                self._actor(state),
+                str(source_object.get("source_name") or "")
+                if isinstance(source_object, dict)
+                else "",
+            )
         )
         for option in options:
             value = values[self._required_text(option, "option_id")]

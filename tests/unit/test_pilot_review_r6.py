@@ -183,7 +183,15 @@ def test_another_number_question_still_takes_the_maximum() -> None:
     assert _amount("Pay any amount of {E}", life=38, maximum=30) == 30
 
 
-def _may(outcome: str, prompt: str, offset: int = 1) -> str:
+def _may(
+    outcome: str,
+    prompt: str,
+    offset: int = 1,
+    *,
+    source: str = "",
+    board: list[dict[str, Any]] | None = None,
+    library: int = 90,
+) -> str:
     options = [
         {
             "option_id": word,
@@ -196,11 +204,14 @@ def _may(outcome: str, prompt: str, offset: int = 1) -> str:
     request = _request(
         "choose_use",
         options,
-        _state(),
+        _state(actor_board=board),
         prompt=prompt,
         context={"outcome": outcome},
         offset=offset,
     )
+    request["pilot_state"]["players"][0]["library_count"] = library
+    if source:
+        request["source_object"] = {"source_name": source}
     return _policy().decide(request)["selected_option_ids"][0]
 
 
@@ -211,7 +222,6 @@ def _may(outcome: str, prompt: str, offset: int = 1) -> str:
         ("sacrifice", "Sacrifice a creature?"),
         ("discard", "Discard a nonland card?"),
         ("damage", "Use the ability?"),
-        ("destroypermanent", "Destroy creature?"),
         ("loselife", "Make Test Demon deal 4 damage to you?"),
         ("aidontuseit", "Sacrifice a creature?"),
     ],
@@ -236,6 +246,69 @@ def test_a_cost_with_a_benefit_and_a_plain_benefit_are_still_taken(
     outcome: str, prompt: str
 ) -> None:
     assert _may(outcome, prompt) == "yes"
+
+
+_TOKEN = _card("t", "Zombie Token", 2, 2, is_token=True)
+_WEAK_TOKEN = _card("t", "Saproling Token", 1, 1, is_token=True)
+_TREASURE = _card("t", "Treasure Token", is_token=True)
+_BARGAIN = "Bargain? (To Bargain, sacrifice an artifact, enchantment, or token)"
+_CASUALTY = "Sacrifice a creature with power 2 or greater?"
+_SUTURE = "Whenever a creature an opponent controls enters, you may have that player lose 1 life."
+
+
+@pytest.mark.parametrize(
+    ("outcome", "prompt", "source", "board", "answer"),
+    [
+        # The pilot's own removal, asked again once its target is chosen.
+        ("destroypermanent", "Destroy creature?", "Noxious Gearhulk", None, "yes"),
+        ("destroypermanent", "Destroy creature?", "Desolation Giant", None, "no"),
+        # Do it or lose the permanent.
+        (
+            "exile",
+            "Discard land? (Otherwise Mox Diamond goes to graveyard)",
+            "Mox Diamond",
+            None,
+            "yes",
+        ),
+        ("sacrifice", "Return an artifact you control to its owner's hand?", "", None, "yes"),
+        ("sacrifice", "Return an enchantment to its owner's hand?", "", None, "yes"),
+        (
+            "returntohand",
+            "Return another creature you control to its owner's hand?",
+            "",
+            None,
+            "yes",
+        ),
+        ("aidontuseit", "Return a land you control to its owner's hand?", "", None, "no"),
+        # Harm to somebody else.
+        ("damage", _SUTURE, "Suture Priest", None, "yes"),
+        ("discard", "You may have defending player discard a card.", "", None, "yes"),
+        ("discard", "You may mill two cards.", "", None, "yes"),
+        # Optional casting costs: paid with a spare object.
+        ("sacrifice", _BARGAIN, "", [_TREASURE], "yes"),
+        ("sacrifice", _BARGAIN, "", None, "no"),
+        ("sacrifice", _CASUALTY, "", [_TOKEN], "yes"),
+        ("sacrifice", _CASUALTY, "", [_WEAK_TOKEN], "no"),
+        ("exile", "Blight 1?", "", [_TOKEN], "yes"),
+        ("exile", "Blight 1?", "", [_TREASURE], "no"),
+        ("exile", "Collect evidence 6?", "", None, "yes"),
+        ("exile", "Behold a Dragon?", "", None, "yes"),
+        ("exile", "Waterbend {4}?", "", None, "yes"),
+    ],
+)
+def test_a_real_engine_may_question_is_judged(
+    outcome: str,
+    prompt: str,
+    source: str,
+    board: list[dict[str, Any]] | None,
+    answer: str,
+) -> None:
+    answers = {_may(outcome, prompt, offset, source=source, board=board) for offset in range(1, 9)}
+    assert answers == {answer}
+
+
+def test_self_mill_stops_when_the_library_runs_out() -> None:
+    assert _may("discard", "You may mill two cards.", library=6) == "no"
 
 
 @pytest.mark.parametrize(
