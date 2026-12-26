@@ -798,152 +798,6 @@ class PairedVariantResult(_StrictModel):
 VerdictLiteral = Literal["VARIANT_BETTER", "BASELINE_BETTER", "NO_CLEAR_DIFFERENCE", "INSUFFICIENT"]
 
 
-class ClusterReanalysisResult(_StrictModel):
-    """Comparison of a paired result under old (z) vs. new (t, df=G-1) cluster quantiles (#1043)."""
-
-    variant_deck_id: str
-    baseline_deck_id: str
-    pairs_completed: int = Field(ge=0)
-    seed_clusters_completed: int = Field(ge=0)
-    win_share_difference: float | None
-    cluster_se: float | None = Field(default=None, ge=0.0)
-    iid_interval_95: DifferenceInterval | None = None
-    iid_detectable_80pct_power: float | None = None
-    z_cluster_interval_95: DifferenceInterval | None = None
-    z_cluster_detectable_80pct_power: float | None = None
-    t_cluster_interval_95: DifferenceInterval | None = None
-    t_cluster_detectable_80pct_power: float | None = None
-    old_verdict: VerdictLiteral
-    new_verdict: VerdictLiteral
-    verdict_changed: bool
-    old_interval_excludes_zero: bool
-    new_interval_excludes_zero: bool
-    interval_zero_crossing_changed: bool
-    old_underpowered: bool
-    new_underpowered: bool
-    underpowered_changed: bool
-
-
-def _interval_excludes_zero(interval: DifferenceInterval | None) -> bool:
-    if interval is None:
-        return False
-    return interval.low > 0.0 or interval.high < 0.0
-
-
-def reanalyze_paired_variant(
-    paired: PairedVariantResult,
-    *,
-    clustered_differences: Sequence[tuple[int, float]] | None = None,
-    seed_clusters: int | None = None,
-    source_quantiles: Literal["z", "t"] = "z",
-) -> ClusterReanalysisResult:
-    """Re-evaluate a PairedVariantResult with old (z) and new (t, df=G-1) cluster quantiles (#1043).
-
-    Accepts either raw ``clustered_differences`` or an already-aggregated
-    :class:`PairedVariantResult` (where ``cluster_se`` is recovered from
-    ``cluster_difference_interval_95`` according to ``source_quantiles``).
-    """
-    g = (
-        len({seed for seed, _ in clustered_differences})
-        if clustered_differences is not None
-        else (seed_clusters if seed_clusters is not None else paired.seed_clusters_completed)
-    )
-    n = len(clustered_differences) if clustered_differences is not None else paired.pairs_completed
-    mean = paired.win_share_difference
-    se_cluster: float | None = None
-
-    if clustered_differences is not None:
-        _, _, se_cluster = cluster_difference_stats(clustered_differences)
-        if n > 0 and mean is None:
-            mean = sum(diff for _, diff in clustered_differences) / n
-    elif paired.cluster_difference_interval_95 is not None and mean is not None and g >= 2:
-        half = 0.5 * (
-            paired.cluster_difference_interval_95.high - paired.cluster_difference_interval_95.low
-        )
-        if source_quantiles == "z":
-            se_cluster = half / DIFFERENCE_Z95
-        else:
-            se_cluster = half / student_t_quantile(0.975, g - 1)
-
-    z_interval: DifferenceInterval | None = None
-    z_detectable: float | None = None
-    t_interval: DifferenceInterval | None = None
-    t_detectable: float | None = None
-
-    if se_cluster is not None and se_cluster > 0.0 and mean is not None and g >= 2:
-        z_half = DIFFERENCE_Z95 * se_cluster
-        z_interval = DifferenceInterval(low=mean - z_half, high=mean + z_half)
-        z_detectable = (DIFFERENCE_Z95 + DIFFERENCE_Z80) * se_cluster
-        t_q95, t_q80 = difference_quantiles(g - 1)
-        t_half = t_q95 * se_cluster
-        t_interval = DifferenceInterval(low=mean - t_half, high=mean + t_half)
-        t_detectable = (t_q95 + t_q80) * se_cluster
-
-    old_verdict = paired.verdict
-    new_verdict = paired.verdict
-    old_excludes_zero = _interval_excludes_zero(z_interval)
-    new_excludes_zero = _interval_excludes_zero(t_interval)
-    old_underpowered = paired.underpowered
-    new_underpowered = (
-        new_verdict in ("NO_CLEAR_DIFFERENCE", "INSUFFICIENT")
-        and t_detectable is not None
-        and t_detectable > UNDERPOWERED_ABOVE
-    )
-    return ClusterReanalysisResult(
-        variant_deck_id=paired.variant_deck_id,
-        baseline_deck_id=paired.baseline_deck_id,
-        pairs_completed=n,
-        seed_clusters_completed=g,
-        win_share_difference=mean,
-        cluster_se=se_cluster,
-        iid_interval_95=paired.win_share_difference_interval_95,
-        iid_detectable_80pct_power=paired.detectable_difference_80pct_power,
-        z_cluster_interval_95=z_interval,
-        z_cluster_detectable_80pct_power=z_detectable,
-        t_cluster_interval_95=t_interval,
-        t_cluster_detectable_80pct_power=t_detectable,
-        old_verdict=old_verdict,
-        new_verdict=new_verdict,
-        verdict_changed=(old_verdict != new_verdict),
-        old_interval_excludes_zero=old_excludes_zero,
-        new_interval_excludes_zero=new_excludes_zero,
-        interval_zero_crossing_changed=(old_excludes_zero != new_excludes_zero),
-        old_underpowered=old_underpowered,
-        new_underpowered=new_underpowered,
-        underpowered_changed=(old_underpowered != new_underpowered),
-    )
-
-
-def format_reanalysis_summary(result: ClusterReanalysisResult) -> str:
-    """Format a human-readable comparison of old (z) vs. new (t) cluster metrics (#1043)."""
-    diff_txt = (
-        f"{result.win_share_difference:+.3f}" if result.win_share_difference is not None else "n/a"
-    )
-    z_txt = (
-        f"[{result.z_cluster_interval_95.low:+.3f}, {result.z_cluster_interval_95.high:+.3f}] "
-        f"(det={result.z_cluster_detectable_80pct_power:.3f})"
-        if result.z_cluster_interval_95 is not None
-        and result.z_cluster_detectable_80pct_power is not None
-        else "n/a"
-    )
-    t_txt = (
-        f"[{result.t_cluster_interval_95.low:+.3f}, {result.t_cluster_interval_95.high:+.3f}] "
-        f"(det={result.t_cluster_detectable_80pct_power:.3f})"
-        if result.t_cluster_interval_95 is not None
-        and result.t_cluster_detectable_80pct_power is not None
-        else "n/a"
-    )
-    return (
-        f"{result.variant_deck_id} vs {result.baseline_deck_id} "
-        f"(pairs={result.pairs_completed}, clusters={result.seed_clusters_completed}, "
-        f"diff={diff_txt}): z-cluster={z_txt} -> t-cluster={t_txt}; "
-        f"verdict={result.old_verdict}->{result.new_verdict} "
-        f"(verdict_changed={result.verdict_changed}, "
-        f"zero_crossing_changed={result.interval_zero_crossing_changed}, "
-        f"underpowered_changed={result.underpowered_changed})"
-    )
-
-
 class DeckComparisonReport(_StrictModel):
     schema_version: Literal["xmage-full-game-deck-comparison-1.0.0"] = COMPARISON_SCHEMA_VERSION
     comparison_id: str
@@ -1321,7 +1175,6 @@ __all__ = [
     "DIFFERENCE_Z80",
     "DIFFERENCE_Z95",
     "UNDERPOWERED_ABOVE",
-    "ClusterReanalysisResult",
     "ContenderSummary",
     "DeckComparisonReport",
     "DeckComparisonSpec",
@@ -1341,13 +1194,11 @@ __all__ = [
     "difference_quantiles",
     "effective_p_value",
     "finishing_scores",
-    "format_reanalysis_summary",
     "pairs_needed",
     "parse_swaps",
     "plan_comparison_cases",
     "pod_decks",
     "power_table",
-    "reanalyze_paired_variant",
     "sequential_look_alphas",
     "sequential_look_decided",
     "sequential_look_seed_counts",
