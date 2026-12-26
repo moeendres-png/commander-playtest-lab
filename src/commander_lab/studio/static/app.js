@@ -4121,6 +4121,12 @@ async function renderSwapBox(into, card, initialMode = null) {
 }
 
 // ---------- card window ----------
+function closeModal() {
+  if (keepTypedNote()) return;
+  state.tamPurchaseIntent = (state.tamPurchaseIntent || 0) + 1;
+  state.modalCardId = null; $("modal").hidden = true;
+  if (typeof StudioTamAbilities !== "undefined") StudioTamAbilities.closed();
+}
 // True when the card window holds a typed note that should stay: ask before it is thrown away.
 function keepTypedNote(nextId) {
   const open = state.cardFields;
@@ -4128,12 +4134,6 @@ function keepTypedNote(nextId) {
   if (!window.confirm(buildCopy("The note is not saved. Discard it?", "Die Notiz ist nicht gespeichert. Verwerfen?"))) return true;
   state.cardFields = null;
   return false;
-}
-function closeModal() {
-  if (keepTypedNote()) return;
-  state.tamPurchaseIntent = (state.tamPurchaseIntent || 0) + 1;
-  state.modalCardId = null; $("modal").hidden = true;
-  if (typeof StudioTamAbilities !== "undefined") StudioTamAbilities.closed();
 }
 // Do not round a small reported measurement to an observed zero.
 function usageValue(value, digits = 1) {
