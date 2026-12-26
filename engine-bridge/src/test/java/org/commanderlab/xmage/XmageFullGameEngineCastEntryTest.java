@@ -17,6 +17,7 @@ import java.util.Map;
 import static org.commanderlab.xmage.XmageFullGameUnchoosableCostTest.Answers;
 import static org.commanderlab.xmage.XmageFullGameUnchoosableCostTest.drive;
 import static org.commanderlab.xmage.XmageFullGameUnchoosableCostTest.onBattlefield;
+import static org.commanderlab.xmage.XmageFullGameUnchoosableCostTest.optionLabelled;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -192,24 +193,93 @@ class XmageFullGameEngineCastEntryTest {
     /** Abstract Performance: an opponent chooses between a face-down and a face-up pile. */
     @Test
     void aPileChoiceDoesNotNameAFaceDownCard() {
+        List<String> top = List.of(MEMNITE, "Goblin Piker", BEARS, "Raging Goblin", ORNITHOPTER);
         List<XmageNativeStateRestoration.RequestedObject> objects = new ArrayList<>();
-        objects.add(XmageMultiplayerScenario.obj("P1", MEMNITE, 0, Zone.GRAVEYARD));
-        objects.add(XmageMultiplayerScenario.obj("P1", ORNITHOPTER, 0, Zone.GRAVEYARD));
+        objects.add(XmageMultiplayerScenario.obj("P1", "Abstract Performance", 0, Zone.HAND));
+        for (String name : top) {
+            objects.add(XmageMultiplayerScenario.obj("P1", name, 0, Zone.GRAVEYARD));
+        }
+        for (int i = 0; i < 6; i++) {
+            objects.add(XmageMultiplayerScenario.obj("P1", "Island", i, Zone.BATTLEFIELD));
+        }
         XmageMultiplayerScenario s = XmageMultiplayerScenario.start("r7-06-pile", 2, "P1", objects);
         Game game = s.session.restorationGame();
         List<Card> graveyard = new ArrayList<>(s.seats.get("P1").getGraveyard().getCards(game));
-        assertEquals(2, graveyard.size());
-        for (Card card : graveyard) {
-            card.moveToExile(null, "", null, game);
+        for (int i = top.size() - 1; i >= 0; i--) {
+            String name = top.get(i);
+            graveyard.stream().filter(c -> name.equals(c.getName())).findFirst().orElseThrow()
+                    .moveToZone(Zone.LIBRARY, null, game, true);
         }
-        Card hidden = graveyard.stream().filter(c -> MEMNITE.equals(c.getName())).findFirst().orElseThrow();
-        hidden.setFaceDown(true, game);
 
-        XmageFullGamePlayer opponent = (XmageFullGamePlayer) s.seats.get("P2");
-        String shown = opponent.pileMetadata(graveyard, game).toString();
-        assertFalse(shown.contains(MEMNITE), shown);
-        assertTrue(shown.contains("face_down"), shown);
-        assertTrue(shown.contains(ORNITHOPTER), "a face-up card stays named: " + shown);
+        s.submit(cast(s, "Abstract Performance"));
+        drive(s, new Answers().pay("Island"));
+        assertFalse(game.getStack().isEmpty(), "the spell is on the stack");
+        pass(s, "P1");
+        pass(s, "P2");
+
+        assertEquals("pile", s.decisionClass(), s.prompt());
+        assertEquals("P2", s.actor());
+        String options = pending(s).getAsJsonArray("legal_options").toString();
+        assertFalse(options.contains(MEMNITE) || options.contains(BEARS), options);
+        assertTrue(options.contains("face_down"), options);
+        assertTrue(options.contains(ORNITHOPTER), "a face-up card stays named: " + options);
+    }
+
+    /** Barrin's Spite: two creatures of one controller. A pair that cannot be completed is taken back. */
+    @Test
+    void picksThatCannotBeCompletedTakeTheCastBack() {
+        List<XmageNativeStateRestoration.RequestedObject> objects = new ArrayList<>();
+        objects.add(XmageMultiplayerScenario.obj("P1", "Barrin's Spite", 0, Zone.HAND));
+        objects.add(XmageMultiplayerScenario.obj("P1", MEMNITE, 0, Zone.BATTLEFIELD));
+        objects.add(XmageMultiplayerScenario.obj("P2", ORNITHOPTER, 0, Zone.BATTLEFIELD));
+        objects.add(XmageMultiplayerScenario.obj("P2", BEARS, 0, Zone.BATTLEFIELD));
+        for (int i = 0; i < 2; i++) {
+            objects.add(XmageMultiplayerScenario.obj("P1", "Island", i, Zone.BATTLEFIELD));
+            objects.add(XmageMultiplayerScenario.obj("P1", "Swamp", i, Zone.BATTLEFIELD));
+        }
+        XmageMultiplayerScenario s = XmageMultiplayerScenario.start("r7-03-short", 2, "P1", objects);
+
+        s.submit(cast(s, "Barrin's Spite"));
+        assertEquals("target", s.decisionClass());
+        List<String> mixed = new ArrayList<>(optionIds(s, MEMNITE));
+        mixed.addAll(optionIds(s, ORNITHOPTER));
+        answer(s, mixed);
+
+        assertTakenBack(s, "Barrin's Spite");
+        s.submit(cast(s, "Barrin's Spite"));
+        List<String> pair = new ArrayList<>(optionIds(s, BEARS));
+        pair.addAll(optionIds(s, ORNITHOPTER));
+        answer(s, pair);
+        assertEquals("mana_payment", s.decisionClass(), "a legal pair goes on: " + s.prompt());
+    }
+
+    /** Patron of the Akki with a spell on the stack: castable only by offering a Goblin. */
+    @Test
+    void aCastRefusedAfterAnAnswerReturnsPriority() {
+        List<XmageNativeStateRestoration.RequestedObject> objects = new ArrayList<>();
+        objects.add(XmageMultiplayerScenario.obj("P1", "Patron of the Akki", 0, Zone.HAND));
+        objects.add(XmageMultiplayerScenario.obj("P1", MEMNITE, 0, Zone.HAND));
+        objects.add(XmageMultiplayerScenario.obj("P1", "Raging Goblin", 0, Zone.BATTLEFIELD));
+        for (int i = 0; i < 6; i++) {
+            objects.add(XmageMultiplayerScenario.obj("P1", "Mountain", i, Zone.BATTLEFIELD));
+        }
+        XmageMultiplayerScenario s = XmageMultiplayerScenario.start("cast-refused", 2, "P1", objects);
+        s.submit(cast(s, MEMNITE));
+        drive(s, new Answers());
+
+        s.submit(cast(s, "Patron of the Akki"));
+        assertEquals("choose_use", s.decisionClass(), s.prompt());
+        s.submit(optionLabelled(s, "No"));
+        assertTakenBack(s, "Patron of the Akki");
+    }
+
+    private static void assertTakenBack(XmageMultiplayerScenario s, String card) {
+        assertTrue(s.session.pendingDecisionPayload().get("failure").isJsonNull(),
+                s.session.pendingDecisionPayload().get("failure").toString());
+        assertEquals("priority", s.decisionClass());
+        assertEquals("P1", s.actor());
+        assertTrue(s.seats.get("P1").getHand().getCards(s.session.restorationGame()).stream()
+                .anyMatch(c -> card.equals(c.getName())), card + " is back in hand");
     }
 
     /** CR 708.4: a spell cast face down is a nameless 2/2 to everyone else. */

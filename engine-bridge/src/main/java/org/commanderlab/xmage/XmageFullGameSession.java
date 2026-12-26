@@ -68,8 +68,7 @@ final class XmageFullGameSession {
 
     private Thread engineThread;
     private boolean started;
-    /** #662: set once by {@link #shutdownGame()}; every later decision request is refused. */
-    /** Set when the shutdown is requested: from then on no decision is taken in. */
+    /** #662: set once when {@link #shutdownGame()} is requested; every later decision request is refused. */
     private volatile boolean shutdownRequested;
     /** Set only when the engine thread has really ended; the next game may start then. */
     private volatile boolean shutDown;

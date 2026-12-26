@@ -3,6 +3,7 @@ package org.commanderlab.xmage;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
+import mage.ApprovingObject;
 import mage.MageItem;
 import mage.MageObject;
 import mage.Mana;
@@ -125,9 +126,19 @@ final class XmageFullGamePlayer extends PlayerImpl {
      * ({@code Choice.isRequired()} is false, or an "up to" division with nothing
      * chosen). Declining the permission or the alternative cost of a spell makes
      * the engine take the cast back. Reset on every priority entry; {@link
-     * #reversedDeclinedChoice} also requires the rewind to be proven.
+     * #reversedByTheAnswers} also requires the rewind to be proven.
      */
     private boolean optionalChoiceDeclined;
+
+    /**
+     * Set when a pick was refused because of an earlier pick and nothing legal is
+     * left to reach the target's minimum: the picks so far cannot be completed, so
+     * the engine takes the action back (CR 601.2e). Reset on every priority entry.
+     */
+    private boolean picksCannotBeCompleted;
+
+    /** The engine began to cast the chosen spell, i.e. it passed its own timing check. */
+    private boolean castStarted;
 
     /**
      * Set only when XMage's native concede signal retires an in-progress
@@ -831,6 +842,8 @@ final class XmageFullGamePlayer extends PlayerImpl {
         emptyRequiredTarget = false;
         noViableMode = false;
         optionalChoiceDeclined = false;
+        picksCannotBeCompleted = false;
+        castStarted = false;
         concessionInterruptedAction = false;
         xAnnouncedAbility = null;
         paidSpellAbility = null;
@@ -922,7 +935,8 @@ final class XmageFullGamePlayer extends PlayerImpl {
                 if (paymentCancelled
                         || emptyRequiredTarget
                         || noViableMode
-                        || reversedDeclinedChoice(game, stateBefore)
+                        || reversedByTheAnswers(game, stateBefore)
+                        || refusedBeforeTheCast(game, stateBefore, decisionsBefore)
                         || concessionInterruptedAction
                         || leftMidAction()
                         || reversedRequiredXTarget(game)
@@ -1003,7 +1017,7 @@ final class XmageFullGamePlayer extends PlayerImpl {
             if (paymentCancelled
                     || emptyRequiredTarget
                     || noViableMode
-                    || reversedDeclinedChoice(game, stateBefore)
+                    || reversedByTheAnswers(game, stateBefore)
                     || concessionInterruptedAction
                     || leftMidAction()
                     || reversedRequiredXTarget(game)
@@ -1037,13 +1051,34 @@ final class XmageFullGamePlayer extends PlayerImpl {
     }
 
     /**
-     * The player declined an optional choice of this action and the engine took the
-     * action back: the game is exactly where it was when the action was chosen.
+     * The player declined an optional choice of this action, or picked objects that
+     * cannot be completed to a legal set, and the engine took the action back: the
+     * game is exactly where it was when the action was chosen.
      */
-    private boolean reversedDeclinedChoice(Game game, String stateBefore) {
-        return optionalChoiceDeclined
-                && stateBefore != null
-                && stateBefore.equals(XmageStateFingerprint.ofOrNull(game));
+    private boolean reversedByTheAnswers(Game game, String stateBefore) {
+        return (optionalChoiceDeclined || picksCannotBeCompleted) && unchangedSince(game, stateBefore);
+    }
+
+    /**
+     * The engine asked something while it checked whether the spell may be cast now
+     * (Offering: "Offer a Goblin to cast ...?"), and the answer made the check fail:
+     * the cast never began. A refusal without a question stays a failure, because the
+     * engine then offered a spell it does not let the player cast.
+     */
+    private boolean refusedBeforeTheCast(Game game, String stateBefore, long decisionsBefore) {
+        return !castStarted
+                && decisionController.decisionCount() > decisionsBefore
+                && unchangedSince(game, stateBefore);
+    }
+
+    private static boolean unchangedSince(Game game, String stateBefore) {
+        return stateBefore != null && stateBefore.equals(XmageStateFingerprint.ofOrNull(game));
+    }
+
+    @Override
+    public boolean cast(SpellAbility ability, Game game, boolean noMana, ApprovingObject approvingObject) {
+        castStarted = true;
+        return super.cast(ability, game, noMana, approvingObject);
     }
 
     /**
@@ -2191,7 +2226,8 @@ final class XmageFullGamePlayer extends PlayerImpl {
         boolean keyed = choice.isKeyChoice() && !choice.getKeyChoices().isEmpty();
         // The permission menu numbers its entries in the order of a hash set, so its
         // keys mean nothing across processes: it is ordered by its text, and the
-        // position is shown instead of the key.
+        // position is shown instead of the key. Two permitting objects with the same text
+        // stay in the engine's order; nothing in the choice tells them apart.
         boolean unstableKeys = keyed && "Choose the permitting object".equals(choice.getMessage());
         List<String> values = new ArrayList<>(
                 keyed ? choice.getKeyChoices().keySet() : choice.getChoices());
@@ -2218,8 +2254,9 @@ final class XmageFullGamePlayer extends PlayerImpl {
         if (options.isEmpty()) {
             return false;
         }
-        // The engine lets its player cancel a choice that is not required.
-        int minimum = choice.isRequired() ? 1 : 0;
+        // The engine lets its player cancel a choice that is not required. The colour of
+        // mana is never optional: the source is already tapped for it.
+        int minimum = choice.isRequired() || choice.isManaColorChoice() ? 1 : 0;
         List<String> selected;
         try {
             selected = request(
@@ -3793,6 +3830,8 @@ final class XmageFullGamePlayer extends PlayerImpl {
         // what is legal now. Every round adds at least one pick, so this ends.
         if (!offeredTargets(target, source, game, restrictedIds).isEmpty()) {
             chooseTargetInternal(outcome, targeted, target, source, game, restrictedCards, suppliedContext);
+        } else if (target.getSize() < target.getMinNumberOfTargets()) {
+            picksCannotBeCompleted = true;
         }
         return true;
     }
@@ -4445,7 +4484,7 @@ final class XmageFullGamePlayer extends PlayerImpl {
         }
     }
 
-    JsonObject pileMetadata(List<? extends Card> pile, Game game) {
+    private JsonObject pileMetadata(List<? extends Card> pile, Game game) {
         JsonObject metadata = new JsonObject();
         JsonArray cards = new JsonArray();
         if (pile != null) {
