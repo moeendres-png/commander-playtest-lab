@@ -849,15 +849,6 @@ def last_shuffle_digest(results: Sequence[Mapping[str, Any]], seat: int) -> str 
     return None
 
 
-def first_shuffle_digest(results: Sequence[Mapping[str, Any]], seat: int) -> str | None:
-    """The result digest of the first library shuffle of ``seat``, if any."""
-    for entry in results:
-        if entry.get("operation") == "LIBRARY_SHUFFLE" and entry.get("seat") == seat:
-            digest = entry.get("result_digest")
-            return str(digest) if digest else None
-    return None
-
-
 def row_properties(
     fixture_id: str,
     record_run: ProcessRun,

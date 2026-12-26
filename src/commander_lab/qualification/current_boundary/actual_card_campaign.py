@@ -93,14 +93,6 @@ BLOCKER_PROVIDER_ADAPTER_DEFECT = "PROVIDER_ADAPTER_DEFECT"
 BLOCKER_ENGINE_DEFECT = "ENGINE_DEFECT"
 BLOCKER_UNKNOWN = "UNKNOWN"
 
-BLOCKER_CLASSES = (
-    BLOCKER_DEPENDENCY_WAITING,
-    BLOCKER_FIXTURE_DEFECT,
-    BLOCKER_HARNESS_DEFECT,
-    BLOCKER_PROVIDER_ADAPTER_DEFECT,
-    BLOCKER_ENGINE_DEFECT,
-    BLOCKER_UNKNOWN,
-)
 
 OUTCOME_DIRECT_PASS = "DIRECT_PASS"
 OUTCOME_BLOCKED = "BLOCKED"
@@ -156,14 +148,6 @@ QUALIFIED_TEMPORAL_POINTS = frozenset(
         ("postcombat_main", "main"),
     }
 )
-
-# The generic production executor's supported scripted action kinds. Derived by
-# reading the executor's own dispatch (``midgame_rows._scripted_priority_action``
-# and ``_scripted_answer``): this is a capability statement about the executor,
-# not a rules statement, and it is re-derived in ``executor_requirements`` from
-# the record so a drifted executor shows up as a measurement mismatch.
-EXECUTOR_SUPPORTED_PRIORITY_ACTIONS = frozenset({"cast", "cast_commander"})
-EXECUTOR_UNSUPPORTED_SELECTOR_PREFIX = "selector:"
 
 
 class ActualCardCampaignError(RuntimeError):

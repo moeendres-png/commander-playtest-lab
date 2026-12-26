@@ -455,30 +455,6 @@ _MVN_SUMMARY = re.compile(
 )
 
 
-def verify_candidate_identity(
-    *, recorded_commit: str, actual_commit: str, recorded_label: str
-) -> None:
-    """Fail closed when the recorded candidate identity is not the executing one.
-
-    The WSR22 evidence recorded one candidate commit while the bound native
-    suites actually executed at a descendant of it. A
-    receipt that named the recorded value would therefore attribute a suite's
-    result to an engine head that never ran. This is the same class of defect as
-    PB-09, in the Lab's own harness, and it is the reason candidate identity is
-    resolved live from the executing checkout rather than asserted.
-
-    Ancestry is deliberately *not* accepted as identity: a descendant is a
-    different tree, and the difference may include Rules-Core changes.
-    """
-    if recorded_commit != actual_commit:
-        raise ReceiptError(
-            f"CANDIDATE_IDENTITY_DIVERGENCE: {recorded_label} records "
-            f"{recorded_commit[:12]} but the executing checkout is at "
-            f"{actual_commit[:12]}. No credit: the recorded identity is not the "
-            "engine that ran."
-        )
-
-
 def parse_maven_summary(text: str) -> dict[str, int]:
     """Parse the terminal Maven/JUnit summary. No summary means no credit."""
     matches = list(_MVN_SUMMARY.finditer(text))
@@ -1083,7 +1059,6 @@ __all__ = [
     "persist",
     "positive_fixture_credit",
     "require_clean_runner",
-    "verify_candidate_identity",
     "verify_runner_unchanged",
 ]
 
