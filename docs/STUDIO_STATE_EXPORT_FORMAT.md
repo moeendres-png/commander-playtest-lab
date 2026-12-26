@@ -1,8 +1,8 @@
-# Studio: Export-Format des Nutzerzustands `studio-user-state-2`
+# Studio: Export-Format des Nutzerzustands `studio-user-state-3`
 
 Stand: 2026-11-24, Refs #1668 (K-2a), #1703 (K-2a2), #1656, #1167. Grundlage: Owner-Entscheid
-E15 Q9 und Charta v2 §3.2 E-A2/E-A6. Diese Seite beschreibt das Format `studio-user-state-2`
-(abwärtskompatibel beim Lesen/Importieren von `studio-user-state-1`), die Befehle und das
+E15 Q9 und Charta v2 §3.2 E-A2/E-A6. Diese Seite beschreibt das Format `studio-user-state-3`
+(abwärtskompatibel beim Lesen/Importieren von `studio-user-state-1` und `-2`), die Befehle und das
 Prüfmittel. Die Migration selbst (Dateischnitt, Schema 22, K-2c bis K-2e) ist ein eigenes Paket.
 
 ## 1. Zweck
@@ -26,7 +26,7 @@ gzip-komprimiertes JSON, UTF-8, ein Objekt:
 
 | Feld | Inhalt |
 |---|---|
-| `format` | `studio-user-state-2` (Import und `--verify` akzeptieren zusätzlich `studio-user-state-1`; andere Werte lehnt der Import ab) |
+| `format` | `studio-user-state-3` (Import und `--verify` akzeptieren zusätzlich `studio-user-state-1` und `-2`; andere Werte lehnt der Import ab) |
 | `source_schema_version` | Schema des Stores, aus dem exportiert wurde (heute 21) |
 | `created_at` | UTC-Zeit des Exports; nicht Teil des SHA |
 | `content_sha256` | SHA-256 über die kanonische Form von `content` (unten) |
@@ -54,6 +54,8 @@ Jede Tabelle ist eine Liste von Zeilen, Schlüssel = Spaltennamen des Schemas (a
 | `card_mark`, `card_label` | Markierungen und Karten-Labels |
 | `strength_profile`, `universe_profile` | gespeicherte Profile |
 | `tam_cardmarket_price` | ab `studio-user-state-2` (#1703 K-2a2): manuell erfasste TAM-Richtwerte je `oracle_id` (Schlüssel direkt `oracle_id`; Test-Fixtures strikt synthetisch, `AGENTS.md` §12) |
+| `play_session`, `play_note` | ab `studio-user-state-3` (#2568): gespielte Partien und die eigenen Notizen dazu |
+| `tam_shortlist_marker_event` | ab `studio-user-state-3` (#2568): Markierungen der TAM-Merkliste |
 
 **Kartenidentität**: jede Zeile mit einem Kartenverweis trägt `card_id` (Schlüssel des Stores, für
 den Rundlauf in Schema 21), `oracle_id` (Scryfall, der Schlüssel des Zielmodells E-A3) und `name`
@@ -184,7 +186,7 @@ die Zahl nicht abbildbarer Karten); Windows (siehe 5); Größe der Datei am Owne
 
 ## 7. Versionierung
 
-`studio-user-state-2` ist eine eigene Version neben dem Schema des Stores (E-A6), mit
-Abwärtskompatibilität für `studio-user-state-1`-Importe. Ändert sich das Format, steigt die Zahl
+`studio-user-state-3` ist eine eigene Version neben dem Schema des Stores (E-A6), mit
+Abwärtskompatibilität für Importe von `studio-user-state-1` und `-2`. Ändert sich das Format, steigt die Zahl
 und der Rundlauf wird gegen Fixtures jeder früheren Version gefahren. Kein `SCHEMA_VERSION`-Bump
 in K-2a2.

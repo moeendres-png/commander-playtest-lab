@@ -248,6 +248,9 @@ def test_export_content_shape_and_card_identity(tmp_path: Path) -> None:
         "deck_module_card",
         "card_mark",
         "card_label",
+        "play_session",
+        "play_note",
+        "tam_shortlist_marker_event",
         "strength_profile",
         "universe_profile",
         "tam_cardmarket_price",
@@ -1032,3 +1035,52 @@ def test_an_older_store_with_tier_snapshot_rows_opens_exports_and_imports_unchan
     target.close()
     assert _snapshot_rows(reopened.connection) == kept  # the old rows are untouched
     reopened.close()
+
+
+def test_notes_play_sessions_and_shortlist_marks_survive_the_round_trip(tmp_path: Path) -> None:
+    """R3a-build-17: what the user typed or marked is part of the export."""
+    store = _seed(tmp_path / "src")
+    db = store.connection
+    deck_id, branch = db.execute("SELECT deck_id, branch FROM deck_branch LIMIT 1").fetchone()
+    db.execute(
+        "INSERT INTO play_session(game_id, deck_id, data_class, created_at) "
+        "VALUES ('g1', ?, 'MODELED', '2026-12-01T00:00:00Z')",
+        (deck_id,),
+    )
+    db.execute(
+        "INSERT INTO play_note(game_id, deck_id, note_text, created_at) "
+        "VALUES ('g1', ?, 'synthetic note', '2026-12-01T00:00:00Z')",
+        (deck_id,),
+    )
+    db.execute(
+        "INSERT INTO tam_shortlist_marker_event VALUES (?, ?, 'o-1', 'test', 1, 1)",
+        (deck_id, branch),
+    )
+    db.commit()
+    export_state(store, tmp_path / "x.json.gz")
+    target = StudioStore.open(tmp_path / "dst")
+    try:
+        import_state(target, tmp_path / "x.json.gz")
+        for table in ("play_session", "play_note", "tam_shortlist_marker_event"):
+            query = f"SELECT * FROM {table}"
+            assert [tuple(r) for r in target.connection.execute(query)] == [
+                tuple(r) for r in db.execute(query)
+            ], table
+    finally:
+        target.close()
+
+
+def test_every_table_is_exported_left_out_by_name_or_imported(tmp_path: Path) -> None:
+    store = StudioStore.open(tmp_path / "data")
+    try:
+        tables = {
+            str(row[0])
+            for row in store.connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+            )
+        }
+    finally:
+        store.close()
+    named = state_export._TABLE_NAMES | set(state_export.NOT_EXPORTED)
+    imported = {t for t, group in cache.TABLE_GROUP.items() if group is cache.Group.IMPORT}
+    assert tables - named - imported == {"meta", "tier_snapshot"}

@@ -678,7 +678,7 @@ def _parser() -> argparse.ArgumentParser:
     migrate_cmd.add_argument("--json", action="store_true", help="print the report as JSON")
     export_state_cmd = commands.add_parser(
         "export-state",
-        help="write the user state (decks, revisions, marks, profiles, TAM prices) as studio-user-state-2",
+        help="write the user state (decks, revisions, marks, profiles, TAM prices, play notes) as studio-user-state-3",
     )
     export_state_cmd.add_argument(
         "--to", help="file or folder (outside the repository); default: <data>/state-exports/"
