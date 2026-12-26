@@ -575,7 +575,7 @@ class XmageFullGameUnchoosableCostTest {
         throw new AssertionError("no option in " + s.decisionClass() + ": " + s.prompt());
     }
 
-    private static JsonObject optionLabelled(XmageMultiplayerScenario s, String fragment) {
+    static JsonObject optionLabelled(XmageMultiplayerScenario s, String fragment) {
         JsonObject match = null;
         for (JsonElement element : s.session.legalActionsPayload().getAsJsonArray("actions")) {
             JsonObject candidate = element.getAsJsonObject();

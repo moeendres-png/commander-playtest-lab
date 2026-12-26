@@ -5,6 +5,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -41,6 +43,23 @@ class XmageFullGameGamesPerJvmTest {
         ok(bridge, "shutdown_game");
         playAndShutDown(bridge, "batch-2");
         assertRefused(create(bridge, "batch-3"));
+    }
+
+    /** R7-10: a table setting the bridge does not know is refused, never replaced by a default. */
+    @ParameterizedTest
+    @CsvSource({"range_of_influence, NONE", "range_of_influence, ''", "free_mulligans, -1"})
+    void anUnknownTableSettingIsRefused(String setting, String value) {
+        XmageFullGameJsonlBridge bridge = engine();
+        JsonArray handles = importDecks(bridge, "bad-setting");
+        JsonObject create = new JsonObject();
+        if ("free_mulligans".equals(setting)) {
+            create.addProperty(setting, Integer.parseInt(value));
+        } else {
+            create.addProperty(setting, value);
+        }
+        JsonObject refused = createWith(bridge, "bad-setting", handles, create);
+        assertFalse(refused.get("success").getAsBoolean(), refused.toString());
+        assertTrue(refused.toString().contains(setting), refused.toString());
     }
 
     @Test
@@ -156,7 +175,11 @@ class XmageFullGameGamesPerJvmTest {
 
     private static JsonObject createWith(
             XmageFullGameJsonlBridge bridge, String gameId, JsonArray handles) {
-        JsonObject create = new JsonObject();
+        return createWith(bridge, gameId, handles, new JsonObject());
+    }
+
+    private static JsonObject createWith(
+            XmageFullGameJsonlBridge bridge, String gameId, JsonArray handles, JsonObject create) {
         create.addProperty("game_id", gameId);
         create.add("deck_handles", handles);
         create.addProperty("seed", 6620L);

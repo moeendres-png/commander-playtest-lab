@@ -81,8 +81,8 @@ The set of `docs/performance/XMAGE_EFFICIENCY_OFFENSIVE_2026-10-21.md`, R1: the 
 four-player pod of `scripts/run_real_4p_full_game_smoke.py`, seeds 1 to 36.
 
 ```bash
-python scripts/benchmark_xmage_full_games.py run --jar BEFORE.jar --out before.json --seeds 1-36 --workers 4 --games-per-jvm 9 --fast
-python scripts/benchmark_xmage_full_games.py run --jar AFTER.jar  --out after.json  --seeds 1-36 --workers 4 --games-per-jvm 9 --fast
+python scripts/benchmark_xmage_full_games.py run --jar BEFORE.jar --out before.json --seeds 1-36 --workers 4 --games-per-jvm 9 --fast --private-card-repository
+python scripts/benchmark_xmage_full_games.py run --jar AFTER.jar  --out after.json  --seeds 1-36 --workers 4 --games-per-jvm 9 --fast --private-card-repository
 python scripts/benchmark_xmage_full_games.py compare before.json after.json --expect-games 36 --require-different-jars
 ```
 

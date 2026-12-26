@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import mage.constants.RangeOfInfluence;
 
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
@@ -76,7 +77,12 @@ final class XmageFullGameReplayVerifier {
                 export.get("starting_player_seat").getAsInt(),
                 export.get("starting_life").getAsInt(),
                 export.get("seed").getAsLong(),
-                importer);
+                importer,
+                null,
+                null,
+                List.of(),
+                export.get("free_mulligans").getAsInt(),
+                RangeOfInfluence.valueOf(text(export, "range_of_influence")));
         JsonObject verdict;
         try {
             session.start();
