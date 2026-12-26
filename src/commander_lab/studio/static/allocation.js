@@ -5,13 +5,15 @@ const allocationGerman = typeof StudioLocale !== "undefined" && StudioLocale.lan
 // Display only; nothing is locked. Loaded by app.js (loadAllocation) and shown on the pool
 // tiles (allocationTileNote) and in the card window (allocationDetail).
 
-const StudioAllocation = { data: null };
+const StudioAllocation = { data: null, failed: false };
 
 async function loadAllocation(api) {
   try {
     StudioAllocation.data = await api("/api/allocation");
+    StudioAllocation.failed = false;
   } catch (error) {
-    StudioAllocation.data = null; // the tiles simply show no binding then
+    StudioAllocation.data = null;
+    StudioAllocation.failed = true; // bound copies are unknown then, never counted as free
   }
 }
 
@@ -21,6 +23,7 @@ function allocationOf(cardId) {
 
 // Copies left for one more deck: free for own decks minus those in saved decks, never below 0.
 function unallocatedCopies(card) {
+  if (StudioAllocation.failed) return allocationGerman ? "unbekannt" : "unknown";
   const entry = allocationOf(card.card_id);
   return entry && entry.available !== null ? Math.max(0, entry.available - entry.bound) : card.available;
 }
@@ -36,6 +39,7 @@ function allocationTileNote(h, card) {
 
 function allocationDetail(h, card) {
   const data = StudioAllocation.data;
+  if (StudioAllocation.failed) return h("p", { class: "note", id: "allocation-unknown" }, (allocationGerman ? "Die Belegung ist unbekannt: sie konnte nicht gelesen werden." : "Copy allocation is unknown: it could not be read."));
   if (!data) return "";
   const entry = allocationOf(card.card_id);
   const parts = [h("h3", {}, (allocationGerman ? "Belegung" : "Copy allocation"))];

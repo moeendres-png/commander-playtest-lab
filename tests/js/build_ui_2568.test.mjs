@@ -319,3 +319,14 @@ test("a late build list leaves another window alone (R5-build-ui-29)", async () 
   await done;
   assert.deepEqual(box.shown, ["card window"]);
 });
+
+test("an unreadable allocation is unknown, not free (R5-build-ui-30)", async () => {
+  const h = (tag, props, ...children) => ({ tag, props, children });
+  const context = { StudioUI: { num: String } };
+  const page = runInNewContext(`${read("allocation.js")}\n({ loadAllocation, unallocatedCopies, allocationDetail })`, context);
+  await page.loadAllocation(async () => { throw new Error("no"); });
+  assert.equal(page.unallocatedCopies({ card_id: "x", available: 3 }), "unknown");
+  assert.match(JSON.stringify(page.allocationDetail(h, { card_id: "x", available: 3 })), /Copy allocation is unknown/);
+  await page.loadAllocation(async () => ({ cards: {} }));
+  assert.equal(page.unallocatedCopies({ card_id: "x", available: 3 }), 3);
+});
