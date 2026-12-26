@@ -30,7 +30,9 @@ Optionale Dateien neben der JAR (vom Provisionierungsskript oder aus dem Release
 läuft bei jedem Push auf `main` und `release/**` sowie manuell (`workflow_dispatch`) und lädt
 das Artefakt `commander-playtest-lab-release-<version>-<sha>` hoch (`retention-days: 30`, also
 nach 30 Tagen verfallen). Darin liegen `xmage-engine-bridge.jar`, `ENGINE_PIN.txt`,
-`xmage-engine-bridge.jar.sha256` und `PLAYTEST_LAB_SHA256SUMS.txt`. Ob der Download und die
+`xmage-engine-bridge.jar.sha256` und `PLAYTEST_LAB_SHA256SUMS.txt`. Dieselben vier Dateien
+liegen auch allein im kleinen Artefakt `commander-playtest-lab-release-engine-<version>-<sha>`;
+der Ein-Klick-Start lädt dieses. Ob der Download und die
 Prüfung am Owner-PC klappen: ZPAP.
 
 ## 2. Umgebungsvariablen

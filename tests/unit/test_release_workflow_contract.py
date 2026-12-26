@@ -146,3 +146,18 @@ def test_the_bridge_build_survives_a_throttled_maven_central(name: str) -> None:
         "-Daether.connector.http.retryHandler.count=8",
         "-Daether.connector.http.retryHandler.interval=10000",
     ]
+
+
+def test_the_engine_files_are_published_as_their_own_small_artifact() -> None:
+    workflow = yaml.safe_load(_release_workflow())
+    steps = [step for job in workflow["jobs"].values() for step in job["steps"]]
+    uploads = {
+        step["with"]["path"]: step["with"]["name"]
+        for step in steps
+        if "actions/upload-artifact@" in step.get("uses", "")
+    }
+    assert uploads["engine-release/"].startswith("commander-playtest-lab-release-engine-")
+    assert uploads["engine-release/"].endswith("-${{ github.sha }}")
+    [collect] = [s for s in steps if "mkdir -p engine-release" in s.get("run", "")]
+    for name in ("xmage-engine-bridge.jar", "ENGINE_PIN.txt", "PLAYTEST_LAB_SHA256SUMS.txt"):
+        assert name in collect["run"]
