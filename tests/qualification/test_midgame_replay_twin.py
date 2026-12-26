@@ -460,6 +460,22 @@ def test_a_native_id_on_the_event_tape_fails_the_event_row() -> None:
     assert properties["event_tape_free_of_native_ids"] is False
 
 
+@pytest.mark.parametrize("nested", [[NATIVE_A], {"id": NATIVE_A}, [{"ids": [NATIVE_A]}]])
+def test_a_nested_native_id_on_the_event_tape_fails_the_event_row(nested: Any) -> None:
+    record, replay = _runs()
+    record.twin.semantic_events.append({"type": "TAPPED", "objects": nested})
+    properties = mrt.row_properties("REPLAY_EVENT_TAPE", record, replay, True)
+    assert properties["event_tape_free_of_native_ids"] is False
+
+
+def test_canonical_events_replace_nested_native_ids_too() -> None:
+    record = [{"type": "BLOCKED", "object": NATIVE_A, "by": [{"ids": [NATIVE_B, NATIVE_A]}]}]
+    replay = [{"type": "BLOCKED", "object": NATIVE_C, "by": [{"ids": [NATIVE_A, NATIVE_C]}]}]
+    canonical = mrt.canonical_events(record)
+    assert canonical == mrt.canonical_events(replay)
+    assert NATIVE_A not in str(canonical) and NATIVE_B not in str(canonical)
+
+
 def test_an_untaped_random_operation_leaves_the_tape_incomplete() -> None:
     record, replay = _runs()
     record.twin.rules_rng["rules_random_calls_total"] = 101
