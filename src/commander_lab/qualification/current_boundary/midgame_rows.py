@@ -248,6 +248,17 @@ class TerminalCheck:
                 f"every {self.event_type} event with {earlier} precedes the first "
                 f"{later_type} event with {later}"
             )
+        if self.kind == "unoffered_answer":
+            return "an answered frame selected a label the engine did not offer"
+        if self.kind == "foreign_blocker_offer":
+            return (
+                f"a block frame of {self.principal} offered an attacker not attacking "
+                f"{self.principal}"
+            )
+        if self.kind == "refused_frame_answered":
+            return "the refused decision received a selection or a submission"
+        if self.kind == "continued_after_refusal":
+            return "the game moved past the refused decision"
         if self.kind == "in_graveyard":
             return f"{self.card_identity} is in {self.principal}'s graveyard"
         if self.kind == "selected_frame":
@@ -480,6 +491,9 @@ class RowSpec:
     # record without them must show each keyword a ``keyword_absent`` check
     # names; without that the absence shows nothing.
     keyword_control_without: tuple[str, ...] = ()
+    # Each of the record's forbidden events, bound to the check that would see
+    # it (``forbidden_observed``). An unbound one leaves the row unverified.
+    forbidden_bindings: tuple[tuple[str, TerminalCheck], ...] = ()
 
 
 # The record's decision family and the engine's decision class name the same
@@ -947,6 +961,14 @@ def _ring_after_loss(victim: str, ring: tuple[str, ...]) -> tuple[TerminalCheck,
     )
 
 
+def _negative(fallback: str) -> tuple[tuple[str, TerminalCheck], ...]:
+    """The forbidden events of a typed-refusal row."""
+    return (
+        (f"fallback_used:{fallback}", TerminalCheck("refused_frame_answered")),
+        ("game_continued_after_unsupported_decision", TerminalCheck("continued_after_refusal")),
+    )
+
+
 # CARD_02: the commander's own move from the stack to the battlefield is both its
 # spell resolving (a countered spell never gets there, CR 608.3) and the
 # creature entering. The engine names no record object for it, so the card name
@@ -977,7 +999,10 @@ ROWS: dict[str, RowSpec] = {
             _life("P2", 38),
         ),
     ),
-    "PILOT_PRIORITY": RowSpec(mana_sources=("obj:pilot-mountain",)),
+    "PILOT_PRIORITY": RowSpec(
+        mana_sources=("obj:pilot-mountain",),
+        forbidden_bindings=(("adapter_synthesized_action", TerminalCheck("unoffered_answer")),),
+    ),
     "PILOT_TARGET": RowSpec(mana_sources=("obj:pilot-mountain",)),
     "MICRO_TARGETS": RowSpec(mana_sources=("obj:pilot-mountain",)),
     "WS05-MP-COMBAT-4": RowSpec(),
@@ -1100,12 +1125,12 @@ ROWS: dict[str, RowSpec] = {
     # engine never asks them for mana, so they carry no mana sources and their
     # records declare no payment (contract 1.0.30 MANA_NOT_REACHED). A mana
     # frame on one of them is undeclared and fails closed.
-    "NEGATIVE_FIRST_OPTION": RowSpec(),
-    "NEGATIVE_GUI_DEFAULT": RowSpec(),
-    "NEGATIVE_RANDOM_OPTION": RowSpec(),
-    "NEGATIVE_SILENT_SKIP": RowSpec(),
+    "NEGATIVE_FIRST_OPTION": RowSpec(forbidden_bindings=_negative("first_option")),
+    "NEGATIVE_GUI_DEFAULT": RowSpec(forbidden_bindings=_negative("gui_default")),
+    "NEGATIVE_RANDOM_OPTION": RowSpec(forbidden_bindings=_negative("random_option")),
+    "NEGATIVE_SILENT_SKIP": RowSpec(forbidden_bindings=_negative("silent_skip")),
     # The sibling refusal on the engine's own attack declaration frame.
-    "NEGATIVE_INTERNAL_AI": RowSpec(),
+    "NEGATIVE_INTERNAL_AI": RowSpec(forbidden_bindings=_negative("internal_ai")),
     # PILOT_CHOOSE_USE (contract 1.0.21 E1): P1 casts Keldon Marauders with
     # Path of Ancestry's mana; it shares a creature type with P1's commander,
     # so Path scries 1, and P1 keeps the known top card (the record's
@@ -1188,6 +1213,7 @@ ROWS: dict[str, RowSpec] = {
     # engine asks "you may draw a card" on its own yes/no frame, which the
     # probe refuses explicitly.
     "NEGATIVE_DEFAULT_YES_NO": RowSpec(
+        forbidden_bindings=_negative("default_yes_no"),
         mana_sources=tuple(f"obj:neg-forest-{index}" for index in range(3)),
     ),
     # The parent-class sibling: the record declares its own
@@ -1196,7 +1222,9 @@ ROWS: dict[str, RowSpec] = {
     # the executor refuses the engine's own frame from that declaration. The
     # obligation is the typed fail-closed refusal of the discard decision, with
     # no option selected and no state mutation.
-    "NEGATIVE_PARENT_CLASS_FALLBACK": RowSpec(),
+    "NEGATIVE_PARENT_CLASS_FALLBACK": RowSpec(
+        forbidden_bindings=_negative("parent_class_fallback")
+    ),
     # PILOT_CHOICE: P1's Utopia Sprawl (rebuilt on the stack through the declared
     # causal route) resolves onto the Forest and the engine asks P1 its
     # as-enters color on its own choice frame; the record's key names the
@@ -1776,6 +1804,20 @@ ROWS: dict[str, RowSpec] = {
     # 707.10), keeps the copied target (the scripted choice), and resolves as a
     # distinct object before the original Bolt (CR 405.5).
     "MICRO_COPY": RowSpec(
+        forbidden_bindings=(
+            (
+                "cast_event_for_copy",
+                # The original was cast before the record's checkpoint, so any
+                # cast of that name in the window is the copy's. Readable only
+                # once the engine copied it.
+                TerminalCheck(
+                    "events",
+                    event_type="SPELL_CAST",
+                    where=(("source_name", "Lightning Bolt"),),
+                    after=_named("COPIED_STACKOBJECT", "source_name", "Lightning Bolt"),
+                ),
+            ),
+        ),
         token_bindings=(
             (
                 "copy_spell:Lightning_Bolt",
@@ -1891,6 +1933,16 @@ ROWS: dict[str, RowSpec] = {
     # WS05-MP-BLOCK-4: P1 attacks P2 (obj:mp-a2) and P3 (obj:mp-a3); every
     # block the engine offers P2 names only the attacker attacking P2.
     "WS05-MP-BLOCK-4": RowSpec(
+        forbidden_bindings=(
+            (
+                "option:P2_blocks_attacker_to_P3",
+                TerminalCheck(
+                    "foreign_blocker_offer",
+                    principal="P2",
+                    value=(("obj:mp-a2",), ("obj:mp-a3",)),
+                ),
+            ),
+        ),
         token_bindings=(
             (
                 "legal_blocker_partition:P2",
@@ -2121,6 +2173,7 @@ class RowExecution:
     # declares one, recorded even beside an engine variance so neither source
     # overwrites the other. None when no substitution is declared.
     declared_substitution_source: str | None = None
+    forbidden_evidence: dict[str, Any] = field(default_factory=dict)
 
     def document(self) -> dict[str, Any]:
         document = self._base_document()
@@ -2144,6 +2197,7 @@ class RowExecution:
             "decision_trace": self.decision_trace,
             "tape": self.tape,
             "refusals": self.refusals,
+            "forbidden_evidence": self.forbidden_evidence,
         }
 
 
@@ -3372,6 +3426,106 @@ def bound_token_evidence(
     else:
         evidence["observation"] = "engine terminal observation"
     return evidence
+
+
+# --------------------------------------------------------------------------- #
+# Forbidden events
+# --------------------------------------------------------------------------- #
+
+
+def _answered(frame: Frame) -> bool:
+    return bool(
+        frame.selected_label is not None
+        or frame.selected_option_ids
+        or frame.selected_key is not None
+        or frame.numeric is not None
+    )
+
+
+def forbidden_observed(
+    check: TerminalCheck,
+    *,
+    tape: list[dict[str, Any]],
+    trace: list[Frame],
+    refusals: list[dict[str, Any]],
+    pending_after: str | None,
+) -> bool | None:
+    """Whether the forbidden fact ``check`` describes happened; None when this
+    run had nothing on which it could have been seen.
+
+    ``pending_after`` is the decision the engine still holds after the run.
+    """
+    if check.kind == "events":
+        if check.after is None or not matching_events(check.after, tape):
+            return None
+        return bool(matching_events(check, tape))
+    if check.kind == "unoffered_answer":
+        answered = [frame for frame in trace if frame.selected_label is not None]
+        if not answered:
+            return None
+        return any(frame.selected_label not in frame.offered_labels for frame in answered)
+    if check.kind == "foreign_blocker_offer":
+        own, others = check.value
+        offers = [
+            frame.offered_attackers
+            for frame in trace
+            if frame.decision_class == "declare_blocker" and frame.principal == check.principal
+        ]
+        if not others or not offers or not all(offers):
+            return None
+        return any(attacker not in own for offer in offers for attacker in offer)
+    refused = [index for index, frame in enumerate(trace) if frame.refused]
+    proofs = [proof for proof in refusals if proof.get("well_formed") is True]
+    if not refused or not proofs:
+        return None
+    frame = trace[refused[0]]
+    later = trace[refused[0] + 1 :]
+    if check.kind == "refused_frame_answered":
+        return any(proof.get("submissions_in_window") for proof in proofs) or any(
+            _answered(item) for item in (frame, *later) if item.decision_id == frame.decision_id
+        )
+    if check.kind == "continued_after_refusal":
+        last = int(tape[-1]["sequence"]) if tape else None
+        return (
+            pending_after != frame.decision_id
+            or last != frame.tape_sequence
+            or any(proof.get("state_mutated") is not False for proof in proofs)
+            or any(item.decision_id != frame.decision_id or _answered(item) for item in later)
+        )
+    return None
+
+
+def forbidden_evidence(
+    record: Mapping[str, Any],
+    spec: RowSpec,
+    tape: list[dict[str, Any]],
+    trace: list[Frame],
+    refusals: list[dict[str, Any]],
+    pending_after: str | None,
+) -> dict[str, Any]:
+    """Every forbidden event of the record with its binding and what was seen."""
+    bindings = dict(spec.forbidden_bindings)
+    evidence: dict[str, Any] = {}
+    for token in (record.get("expected_events") or {}).get("forbidden_events") or ():
+        check = bindings.get(token)
+        evidence[str(token)] = {
+            "binding": None if check is None else check.describe(),
+            "observed": None
+            if check is None
+            else forbidden_observed(
+                check,
+                tape=tape,
+                trace=trace,
+                refusals=refusals,
+                pending_after=pending_after,
+            ),
+        }
+    return evidence
+
+
+def forbidden_held(evidence: Mapping[str, Any]) -> bool:
+    """Every forbidden event could have been seen and was not."""
+    return all(item["observed"] is False for item in evidence.values())
 
 
 # --------------------------------------------------------------------------- #
@@ -5564,10 +5718,12 @@ def execute_row(
     readback_needed = any(needs_observation(check) for check in spec.terminal_checks) or any(
         needs_observation(bindings[token]) for token in required if token in bindings
     )
+    pending_after: str | None = None
     try:
         # The final readback is a pure query of a parked engine: wait until the
         # engine has parked on its next decision (or ended) before asking.
-        client.pending_decision(attempts=5)
+        parked = client.pending_decision(attempts=5)
+        pending_after = str((parked or {}).get("decision_id") or "") or None
         observation = _readback(client, control)
     except ml.MidgameLaneError as exc:
         if not readback_needed:
@@ -5617,8 +5773,10 @@ def execute_row(
         terminal[REQUESTED_COMBAT_FACT] = bool(declared["holds"])
     for channel, used in declared_shuffle_channels(record, tape).items():
         terminal[f"rules_randomness channel {channel} used"] = used
+    forbidden = forbidden_evidence(record, spec, tape, trace, refusals, pending_after)
     verified = (
         detail == "obligation observed"
+        and forbidden_held(forbidden)
         and position >= len(script)
         and not missing
         and all(terminal.values())
@@ -5631,6 +5789,7 @@ def execute_row(
         token_evidence=evidence,
         missing_tokens=missing,
         terminal_facts=terminal,
+        forbidden_evidence=forbidden,
         decision_trace=[frame.__dict__ for frame in trace],
         tape=tape,
         refusals=refusals,
@@ -5671,6 +5830,9 @@ def positive_receipt(
         "obligation_exercised": {
             "required_events": required,
             "terminal_postconditions": list(record.get("terminal_postconditions") or ()),
+            "forbidden_events": list(
+                (record.get("expected_events") or {}).get("forbidden_events") or ()
+            ),
             "terminal_checks": sorted(execution.terminal_facts),
             "requested_state_digest": record.get("requested_state_digest"),
             "obligation_digest": record.get("obligation_digest"),
@@ -5678,6 +5840,8 @@ def positive_receipt(
         "observed_assertion": {
             "token_evidence": execution.token_evidence,
             "terminal_facts": execution.terminal_facts,
+            # Each forbidden event: what would have shown it, and that it did not.
+            "forbidden_events": execution.forbidden_evidence,
             # For a fail-closed obligation the observed assertion is the typed
             # refusal itself, with its no-mutation proof. It is a positive
             # observation of the required behaviour, not an absent one, and it

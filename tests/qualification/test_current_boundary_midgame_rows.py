@@ -1123,3 +1123,109 @@ def test_assignment_terminal_checks_read_the_engine_frames() -> None:
     # The engine's own remaining total overrides a self-consistent record total.
     disagreeing = [_assigned("P2", 1, "decision-1", context={"amount_remaining": 4})]
     assert not mr.check_terminal(mr.TerminalCheck("assignment_total", value=1), {}, [], disagreeing)
+
+
+def _records() -> dict[str, Any]:
+    from commander_lab.qualification.current_boundary.materialization import (
+        load_effective_materialization,
+    )
+
+    materialization = load_effective_materialization(Path(__file__).resolve().parents[2])
+    return {r["fixture_id"]: r for r in materialization.denominator_records()}
+
+
+def test_every_forbidden_event_of_every_row_is_bound() -> None:
+    records = _records()
+    bound_somewhere = 0
+    for fixture_id, spec in mr.ROWS.items():
+        forbidden = records[fixture_id]["expected_events"].get("forbidden_events") or []
+        assert [token for token, _ in spec.forbidden_bindings] == forbidden, fixture_id
+        bound_somewhere += len(forbidden)
+    assert bound_somewhere == 17
+
+
+def _forbidden(fixture_id: str, token: str, **seen: Any) -> bool | None:
+    check = dict(mr.ROWS[fixture_id].forbidden_bindings)[token]
+    facts: dict[str, Any] = {"tape": [], "trace": [], "refusals": [], "pending_after": None}
+    return mr.forbidden_observed(check, **{**facts, **seen})
+
+
+def _refused_frame(decision_id: str = "d1", selected: str | None = None) -> mr.Frame:
+    frame = mr.Frame("mode", "P1", ["a mode"], selected, decision_id=decision_id)
+    frame.refused = selected is None
+    return frame
+
+
+PROOF = {"well_formed": True, "submissions_in_window": [], "state_mutated": False}
+
+
+@pytest.mark.parametrize(
+    ("after", "pending", "used", "continued"),
+    [
+        ([], "d1", False, False),
+        # the same frame was answered after the refusal
+        ([_refused_frame("d1", "a mode")], "d2", True, True),
+        # the game went on to another decision
+        ([mr.Frame("priority", "P2", [], decision_id="d2")], "d2", False, True),
+        ([], None, False, True),
+    ],
+)
+def test_a_refusal_row_sees_a_fallback_and_a_continued_game(
+    after: list[mr.Frame], pending: str | None, used: bool, continued: bool
+) -> None:
+    facts = {"trace": [_refused_frame(), *after], "refusals": [PROOF], "pending_after": pending}
+    row = "NEGATIVE_FIRST_OPTION"
+    assert _forbidden(row, "fallback_used:first_option", **facts) is used
+    assert _forbidden(row, "game_continued_after_unsupported_decision", **facts) is continued
+
+
+def test_without_a_refusal_a_forbidden_event_is_unobserved_not_absent() -> None:
+    for fixture_id, spec in mr.ROWS.items():
+        for token, _ in spec.forbidden_bindings:
+            assert _forbidden(fixture_id, token) is None, (fixture_id, token)
+
+
+def test_an_unoffered_answer_a_cast_copy_and_a_foreign_block_are_seen() -> None:
+    def priority(label: str) -> mr.Frame:
+        return mr.Frame("priority", "P1", ["Cast Bolt"], label, scripted=True)
+
+    token = "adapter_synthesized_action"
+    assert _forbidden("PILOT_PRIORITY", token, trace=[priority("Cast Bolt")]) is False
+    assert _forbidden("PILOT_PRIORITY", token, trace=[priority("Cast Ball")]) is True
+
+    copied = {"sequence": 1, "type": "COPIED_STACKOBJECT", "source_name": "Lightning Bolt"}
+    cast = {"sequence": 2, "type": "SPELL_CAST", "source_name": "Lightning Bolt"}
+    assert _forbidden("MICRO_COPY", "cast_event_for_copy", tape=[copied]) is False
+    assert _forbidden("MICRO_COPY", "cast_event_for_copy", tape=[copied, cast]) is True
+
+    def block(*attackers: str | None) -> mr.Frame:
+        frame = mr.Frame("declare_blocker", "P2", ["block"])
+        frame.offered_attackers = attackers
+        return frame
+
+    token = "option:P2_blocks_attacker_to_P3"
+    assert _forbidden("WS05-MP-BLOCK-4", token, trace=[block("obj:mp-a2")]) is False
+    assert _forbidden("WS05-MP-BLOCK-4", token, trace=[block("obj:mp-a2", "obj:mp-a3")]) is True
+
+
+def test_an_unbound_forbidden_event_leaves_the_row_unverified() -> None:
+    assert not mr.forbidden_held({"x:y": {"binding": None, "observed": None}})
+    assert not mr.forbidden_held({"x:y": {"binding": "b", "observed": None}})
+    assert not mr.forbidden_held({"x:y": {"binding": "b", "observed": True}})
+    assert mr.forbidden_held({"x:y": {"binding": "b", "observed": False}})
+    assert mr.forbidden_held({})
+    record = _record(["damage:P2:2"])
+    record["expected_events"]["forbidden_events"] = ["nobody_binds_this"]
+    assert mr.forbidden_evidence(record, mr.RowSpec(), [], [], [], None) == {
+        "nobody_binds_this": {"binding": None, "observed": None}
+    }
+
+
+def test_the_receipt_lists_the_forbidden_events_and_what_was_seen() -> None:
+    execution = _verified()
+    execution.forbidden_evidence = {"x:y": {"binding": "b", "observed": False}}
+    record = _record(["damage:P2:2"])
+    record["expected_events"]["forbidden_events"] = ["x:y"]
+    receipt = mr.positive_receipt(execution, record, candidate_commit=COMMIT, runner_digest=RUNNER)
+    assert receipt["obligation_exercised"]["forbidden_events"] == ["x:y"]
+    assert receipt["observed_assertion"]["forbidden_events"] == execution.forbidden_evidence

@@ -196,7 +196,9 @@ def test_the_payment_is_made_only_from_the_records_islands() -> None:
 
 
 def test_the_attack_refusal_is_verified_by_the_records_vocabulary_alone() -> None:
-    assert mr.ROWS["NEGATIVE_INTERNAL_AI"] == mr.RowSpec()
+    spec = mr.ROWS["NEGATIVE_INTERNAL_AI"]
+    # Nothing but the record's forbidden events is declared beside the vocabulary.
+    assert spec == mr.RowSpec(forbidden_bindings=spec.forbidden_bindings)
 
 
 def test_the_yes_no_refusal_runs_only_on_its_reachable_scenario() -> None:
@@ -453,7 +455,8 @@ def _history_frames() -> list[dict[str, Any]]:
 
 def test_the_parent_class_record_declares_its_omitted_handler() -> None:
     record = _parent_class_record()
-    assert mr.ROWS[PARENT_CLASS] == mr.RowSpec()
+    spec = mr.ROWS[PARENT_CLASS]
+    assert spec == mr.RowSpec(forbidden_bindings=spec.forbidden_bindings)
     assert mr.declared_omission_probe(record) == ("choose_object", "P1")
     # The probe is record-driven: without the expected actor it must not fire.
     stripped = {**record, "native_procedure": []}
