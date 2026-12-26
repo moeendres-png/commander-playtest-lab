@@ -43,13 +43,11 @@ The campaign never implements a Rules engine and never reconstructs legality:
 Blocker vocabulary (exactly one per non-PASS row)
 -------------------------------------------------
 
-``DEPENDENCY_WAITING``    the first blocker is on a surface currently owned by
-                          another writer; not edited.
 ``FIXTURE_DEFECT``        the frozen record itself cannot yield the declared
                           obligation (e.g. an obligation with no executable
                           event vocabulary at all).
 ``HARNESS_DEFECT``        the Lab qualification harness/executor cannot yet
-                          express the obligation, and the surface is free now.
+                          express the obligation.
 ``PROVIDER_ADAPTER_DEFECT`` the Lab-owned XMage bridge restoration cannot
                           construct a dimension the record requires.
 ``ENGINE_DEFECT``         the pinned engine violated a rules obligation that the
@@ -57,8 +55,7 @@ Blocker vocabulary (exactly one per non-PASS row)
 ``UNKNOWN``               the evidence is insufficient to attribute the blocker;
                           never upgraded.
 
-The ``blocker_surface`` and ``blocker_owner`` fields carry the exact path and
-owner so a newer source lock can re-adjudicate without re-running the campaign.
+The ``blocker_surface`` field carries the exact path a fix would have to change.
 """
 
 from __future__ import annotations
@@ -86,7 +83,6 @@ SEED = 424242
 
 CORPUS_COUNT = 29
 
-BLOCKER_DEPENDENCY_WAITING = "DEPENDENCY_WAITING"
 BLOCKER_FIXTURE_DEFECT = "FIXTURE_DEFECT"
 BLOCKER_HARNESS_DEFECT = "HARNESS_DEFECT"
 BLOCKER_PROVIDER_ADAPTER_DEFECT = "PROVIDER_ADAPTER_DEFECT"
@@ -99,17 +95,6 @@ OUTCOME_BLOCKED = "BLOCKED"
 OUTCOME_MEASURED = "MEASURED"
 OUTCOME_FAIL = "FAIL"
 OUTCOME_UNKNOWN = "UNKNOWN"
-
-# Surfaces that currently belong to another active writer. A blocker whose fix
-# would have to change one of these is DEPENDENCY_WAITING instead of a free
-# HARNESS_DEFECT. The mapping is campaign data, not a statement about the
-# repository forever: Phase 2 (after both PRs are terminal and their bytes are
-# impact-adjudicated) rebuilds it from live ownership.
-# #450 (midgame executor and probe) and #452/#460/#462 (successor contract)
-# are merged: no surface this campaign depends on has a foreign writer any
-# more, so an executor gap is a harness defect and a missing script step a
-# fixture defect, both for this campaign to correct.
-DEFAULT_FOREIGN_OWNED_SURFACES: Mapping[str, str] = {}
 
 SURFACE_CAMPAIGN = "src/commander_lab/qualification/current_boundary/actual_card_campaign.py"
 SURFACE_MIDGAME_ROWS = "src/commander_lab/qualification/current_boundary/midgame_rows.py"
@@ -2339,7 +2324,6 @@ def classify(
     measurement: RowMeasurement,
     *,
     expected_engine_commit: str | None,
-    foreign_owned_surfaces: Mapping[str, str] | None = None,
     causal_entry_rows: Collection[str] = (),
 ) -> dict[str, Any]:
     """Deterministic classification of one measured row.
@@ -2348,18 +2332,8 @@ def classify(
     class with the exact surface and owner. No branch here can produce
     ``DIRECT_PASS``; that is decided only by :func:`evaluate_row`.
     """
-    surfaces = dict(foreign_owned_surfaces or {})
 
-    def dependency(surface: str, detail: str) -> dict[str, Any]:
-        owner = surfaces.get(surface)
-        if owner:
-            return {
-                "outcome": OUTCOME_BLOCKED,
-                "blocker_class": BLOCKER_DEPENDENCY_WAITING,
-                "blocker_surface": surface,
-                "blocker_owner": owner,
-                "blocker_detail": detail,
-            }
+    def harness_defect(surface: str, detail: str) -> dict[str, Any]:
         return {
             "outcome": OUTCOME_BLOCKED,
             "blocker_class": BLOCKER_HARNESS_DEFECT,
@@ -2390,7 +2364,7 @@ def classify(
                 # production probe declares a causal entry for this row and can
                 # reach the position; the causal driver is where the remaining
                 # work lives.
-                return dependency(
+                return harness_defect(
                     SURFACE_MIDGAME_PROBE,
                     "the direct native state load refuses the record's stack object "
                     f"({engine_token}); the current production probe declares a causal-entry "
@@ -2503,7 +2477,7 @@ def classify(
             ),
         }
     if "is not executed by this lane" in detail:
-        return dependency(
+        return harness_defect(
             SURFACE_MIDGAME_ROWS,
             f"the generic production executor cannot express the record's scripted step: {detail}",
         )
@@ -2523,7 +2497,7 @@ def classify(
             or frame_class in EXECUTOR_SURFACE_DECISION_CLASSES
             or frame_class is None
         ):
-            return dependency(
+            return harness_defect(
                 SURFACE_MIDGAME_ROWS,
                 "the engine offered a decision the generic production executor cannot answer "
                 f"from the record's declared script: {detail}",
@@ -2533,22 +2507,20 @@ def classify(
             f"script ({frame_class!r}; the record scripts {sorted(scripted_classes)}); recorded "
             "by the engine as: " + detail
         )
-        if not surfaces.get(SURFACE_SUCCESSOR_CONTRACT):
-            return {
-                "outcome": OUTCOME_BLOCKED,
-                "blocker_class": BLOCKER_FIXTURE_DEFECT,
-                "blocker_surface": SURFACE_SUCCESSOR_CONTRACT,
-                "blocker_owner": None,
-                "blocker_detail": missing_step,
-            }
-        return dependency(SURFACE_SUCCESSOR_CONTRACT, missing_step)
+        return {
+            "outcome": OUTCOME_BLOCKED,
+            "blocker_class": BLOCKER_FIXTURE_DEFECT,
+            "blocker_surface": SURFACE_SUCCESSOR_CONTRACT,
+            "blocker_owner": None,
+            "blocker_detail": missing_step,
+        }
     if detail.startswith("arrival failed closed"):
-        return dependency(
+        return harness_defect(
             SURFACE_MIDGAME_PROBE,
             f"the record-aware arrival driver refused the row: {detail}",
         )
     if detail.startswith("the engine did not reach the record's checkpoint"):
-        return dependency(
+        return harness_defect(
             SURFACE_MIDGAME_PROBE,
             f"the arrival driver never reached the record's temporal checkpoint: {detail}",
         )
@@ -2563,7 +2535,7 @@ def classify(
             ),
         }
     if detail.startswith("a declared mana source was not placed"):
-        return dependency(
+        return harness_defect(
             SURFACE_MIDGAME_ROWS,
             f"the record's declared mana sources are not in the constructed state: {detail}",
         )
@@ -2616,7 +2588,6 @@ def evaluate_row(
     measurement: RowMeasurement,
     *,
     expected_engine_commit: str | None,
-    foreign_owned_surfaces: Mapping[str, str] | None = None,
     causal_entry_rows: Collection[str] = (),
 ) -> dict[str, Any]:
     """The row's verdict. ``DIRECT_PASS`` requires complete, bound evidence."""
@@ -2627,7 +2598,6 @@ def evaluate_row(
         row,
         measurement,
         expected_engine_commit=expected_engine_commit,
-        foreign_owned_surfaces=foreign_owned_surfaces,
         causal_entry_rows=causal_entry_rows,
     )
     proofs = plan_proof_status(row, execution) if plan is not None else []
@@ -2980,7 +2950,6 @@ def execute_and_persist(
             row,
             measurement,
             expected_engine_commit=candidate_commit,
-            foreign_owned_surfaces=DEFAULT_FOREIGN_OWNED_SURFACES,
             causal_entry_rows=causal_entry_rows,
         )
         if evaluation.get("outcome") == OUTCOME_DIRECT_PASS:
