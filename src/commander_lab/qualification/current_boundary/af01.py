@@ -528,7 +528,7 @@ def run_af01(
     # The verdict comes from the alias response itself. A lost transport is no
     # answer at all, so it proves nothing about the alias.
     alias_evidence: dict[str, Any] = {}
-    legacy: dict[str, Any] | None = None
+    legacy = None
     try:
         legacy = proc.request("engine_hello", {})
         alias_evidence["engine_hello"] = legacy

@@ -73,14 +73,14 @@ _EXPECTED_REFUSAL: dict[str, tuple[str, str]] = {
 }
 
 
-def _expected_refusal(response: dict[str, Any], probe: str) -> bool:
+def _expected_refusal(errors: object, probe: str) -> bool:
     start, reason = _EXPECTED_REFUSAL[probe]
     return any(
         isinstance(error, dict)
         and error.get("code") == _REFUSAL_CODE
         and str(error.get("message") or "").startswith(start)
         and reason in str(error.get("message") or "")
-        for error in response.get("errors") or []
+        for error in (errors if isinstance(errors, list) else [])
     )
 
 
@@ -231,7 +231,7 @@ def run_af03(
         elif response.get("success") is not False:
             verdict = "UNKNOWN"
             detail = f"unrecognised refusal shape: {response!r}"
-        elif _expected_refusal(response, probe_name):
+        elif _expected_refusal(response.get("errors"), probe_name):
             verdict = "PASS"
             detail = "the engine refused the mutated deck at the import boundary"
         else:
