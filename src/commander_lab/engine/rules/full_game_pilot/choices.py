@@ -156,7 +156,7 @@ _TWO_COSTS_PROMPT = re.compile(
 _BENEFIT_CUE = re.compile(
     r"\A(?:pay (?!(?:\d+ )?life\b)|kicker\b)|\btarget\b|\bif you do\b|\bmill\b"
     r"|\b(?:that|defending|each) (?:player|opponent)\b"
-    r"|\bwhen you do\b|\band\b|\binstead\b|\bprevent\b|\bto (?:do|delay)\b"
+    r"|\bwhen you do\b|\bthen draw\b|\band\b|\binstead\b|\bprevent\b|\bto (?:do|delay)\b"
     r"|\bdamage to (?!you\b)|\bassign\b|\bdeal combat damage\b"
 )
 # A neutral question that gets the seat a card, a permanent or a better aim.
@@ -172,11 +172,12 @@ _RETURN_TO_KEEP = re.compile(r"\Areturn (?:an?|another) .* to (?:its|their) owne
 _SELF_MILL = re.compile(r"(?:\A|\byou may )mill\b")
 _NEARLY_EMPTY_LIBRARY = 10
 # Optional casting costs that take nothing the seat still needs: cards already in the
-# graveyard, a reveal, or mana the engine has found payable.
+# graveyard, a reveal, or tapping for mana (the engine asks for waterbend before it knows that
+# the seat can pay; a cast it cannot pay is taken back).
 _SPARE_COST = re.compile(r"\A(?:collect evidence \d|behold an? |waterbend \{)")
 # Optional casting costs that take a permanent: only a token counts as a spare one.
 _TOKEN_COST = re.compile(
-    r"\A(?:bargain\?|blight \d|sacrifice a creature with power (?P<power>\d+) or greater\?)"
+    r"\A(?:bargain\?|blight \d+\?|sacrifice a creature with power (?P<power>\d+) or greater\?)"
 )
 
 

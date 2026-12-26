@@ -284,6 +284,8 @@ _SUTURE = "Whenever a creature an opponent controls enters, you may have that pl
         ("damage", _SUTURE, "Suture Priest", None, "yes"),
         ("discard", "You may have defending player discard a card.", "", None, "yes"),
         ("discard", "You may mill two cards.", "", None, "yes"),
+        ("discard", "You may discard your hand, then draw three cards.", "", None, "yes"),
+        ("damage", "Blight 1 and it deals 2 damage to any target?", "", None, "yes"),
         # Optional casting costs: paid with a spare object.
         ("sacrifice", _BARGAIN, "", [_TREASURE], "yes"),
         ("sacrifice", _BARGAIN, "", None, "no"),
@@ -296,7 +298,7 @@ _SUTURE = "Whenever a creature an opponent controls enters, you may have that pl
         ("exile", "Waterbend {4}?", "", None, "yes"),
     ],
 )
-def test_a_real_engine_may_question_is_judged(
+def test_a_may_question_is_judged(
     outcome: str,
     prompt: str,
     source: str,
