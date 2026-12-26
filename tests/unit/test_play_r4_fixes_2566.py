@@ -711,46 +711,87 @@ console.log(JSON.stringify({ ok: true }));
 
 
 def test_r4_14_combat_and_target_marks_match_by_object_id() -> None:
-    script = r"""
+    def elf(object_id: str, seat: int, **extra: object) -> dict[str, object]:
+        row = {"object_id": object_id, "controller_seat": seat, "name": "Llanowar Elves"}
+        return {**row, **extra}
+
+    rows = [[elf("e1", 0), elf("e2", 0), elf("f1", 0, face_down=True)], [elf("e3", 1)]]
+    state = {
+        "turn_number": 3,
+        "phase": "combat",
+        "active_player_id": "p0",
+        "players": [
+            {"seat": n, "player_id": f"p{n}", "battlefield": row} for n, row in enumerate(rows)
+        ],
+    }
+
+    def frame(decision_class: str, **options: tuple[str, dict[str, str]]) -> dict[str, object]:
+        decision = {
+            "seat": 0,
+            "decision_class": decision_class,
+            "pilot_state": state,
+            "legal_options": [
+                {"option_id": oid, "label": label, "metadata": metadata}
+                for oid, (label, metadata) in options.items()
+            ],
+        }
+        return games.frame_of(1, decision, {"selected_option_ids": list(options)})
+
+    attack = frame(
+        "declare_attacker",
+        a=("Llanowar Elves attacks Seat 2", {"object_id": "e1"}),
+        f=("Face-down creature attacks Seat 2", {"object_id": "f1"}),
+    )
+    block = frame(
+        "declare_blocker",
+        b=("Llanowar Elves blocks Bear", {"blocker_id": "e3", "attacker_id": "gone"}),
+    )
+    target = frame(
+        "target",
+        t=("Llanowar Elves", {"object_id": "e2", "zone": "battlefield"}),
+        p=("Seat 2", {"object_id": "p1"}),
+    )
+    # no id names the face-down permanent, neither on its tile nor in combat or targets
+    assert "f1" not in json.dumps([attack, block, target])
+    assert target["target_ids"] == ["e2"]
+    # the player in the same pick makes it private: the running game shows no target of the AI
+    assert "target_ids" not in games.redact_frame_for_human_seats(target, {1})
+
+    shown = {
+        **target,
+        "combat": {**attack["combat"], **block["combat"]},  # type: ignore[dict-item]
+    }
+    tiles = [row for player in attack["players"] for row in player["battlefield"]]  # type: ignore[attr-defined]
+    script = (
+        r"""
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
-const assert = require("assert");
 const src = fs.readFileSync(path.join(STATIC, "partie.js"), "utf8");
-const fnStart = src.indexOf("function permanentTile(");
-const fnEnd = src.indexOf("function seatPanel(");
-const calls = [];
+const code = src.slice(src.indexOf("function permanentTile("), src.indexOf("function seatPanel("));
+const marks = [];
 const ctx = {
   state: { facts: {} },
   isCreature: () => true,
   printedKeywordNames: () => null,
-  cardTile: (name, opts) => { calls.push({ name, opts }); return { classList: { add() {} } }; },
-  StudioPermanentState: { tileModel: () => ({ pt: "1/1", damage: null, counters: [], faceDown: false, ownerMarker: null }) },
+  cardTile: (name, o) => { marks.push([o.attacking, o.blocking, o.targeted]); return { classList: { add() {} } }; },
+  StudioPermanentState: { tileModel: () => ({ pt: null, damage: null, counters: [], faceDown: false, ownerMarker: null }) },
 };
 vm.createContext(ctx);
-vm.runInContext(src.slice(fnStart, fnEnd), ctx);
-const frame = {
-  active_seat: 0,
-  combat: {
-    attacks: [{ attacker_id: "e1", attacker: "Llanowar Elves", target: "Seat 2" }],
-    blocks: [{ blocker_id: "e3", blocker: "Llanowar Elves", attacker: "Bear" }],
-  },
-  target_ids: ["e1"],
-  targets: ["Llanowar Elves"],
-};
-ctx.permanentTile({ card: { object_id: "e1", name: "Llanowar Elves", controller_seat: 0 }, count: 1, objectIds: ["e1"] }, frame);
-ctx.permanentTile({ card: { object_id: "e2", name: "Llanowar Elves", controller_seat: 0 }, count: 1, objectIds: ["e2"] }, frame);
-ctx.permanentTile({ card: { object_id: "e3", name: "Llanowar Elves", controller_seat: 1 }, count: 1, objectIds: ["e3"] }, frame);
-ctx.permanentTile({ card: { object_id: "e4", name: "Llanowar Elves", controller_seat: 1 }, count: 1, objectIds: ["e4"] }, frame);
-assert.strictEqual(calls[0].opts.attacking, true);
-assert.strictEqual(calls[0].opts.targeted, true);
-assert.strictEqual(calls[1].opts.attacking, false);
-assert.strictEqual(calls[1].opts.targeted, false);
-assert.strictEqual(calls[2].opts.blocking, true);
-assert.strictEqual(calls[3].opts.blocking, false);
-console.log(JSON.stringify({ ok: true }));
+vm.runInContext(code, ctx);
 """
-    assert _node_json(script)["ok"] is True
+        + f"const frame = {json.dumps(shown)};\nconst tiles = {json.dumps(tiles)};\n"
+        + r"""
+for (const card of tiles) ctx.permanentTile({ card, count: 1, objectIds: [card.object_id || null] }, frame);
+console.log(JSON.stringify({ marks }));
+"""
+    )
+    assert _node_json(script)["marks"] == [
+        [True, False, False],  # e1 attacks
+        [False, False, True],  # e2, the same name, is only the target
+        [False, False, False],  # face down
+        [False, True, False],  # e3 of the other seat blocks
+    ]
 
 
 def test_r4_15_english_play_strings() -> None:

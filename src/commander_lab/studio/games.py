@@ -139,6 +139,13 @@ def _permanent(card: Mapping[str, object]) -> dict[str, object]:
         else (_plain(card.get("name")) or "?"),
         "tapped": card.get("tapped") is True,
     }
+    controller_seat = card.get("controller_seat")
+    if type(controller_seat) is int:
+        row["controller_seat"] = controller_seat
+    # no id for a face-down permanent: it would link it to the card seen face up before
+    object_id = _text(card.get("object_id"))
+    if object_id and card.get("face_down") is not True:
+        row["object_id"] = object_id
     power = card.get("power")
     if type(power) is int:
         row["power"] = power
@@ -225,22 +232,54 @@ def _active_seat(state: Mapping[str, object]) -> int | None:
     return None
 
 
+def _picked_ids(
+    decision: Mapping[str, object], response: Mapping[str, object]
+) -> list[dict[str, str]]:
+    """Per chosen option, the ids of face-up permanents its metadata names (public objects)."""
+    raw_state = decision.get("pilot_state")
+    state: Mapping[str, object] = raw_state if isinstance(raw_state, Mapping) else {}
+    face_up = {
+        str(card.get("object_id"))
+        for player in _items(state.get("players"))
+        for card in _items(player.get("battlefield"))
+        if card.get("object_id") and card.get("face_down") is not True
+    }
+    by_id = {
+        str(option.get("option_id")): option for option in _items(decision.get("legal_options"))
+    }
+    picked: list[dict[str, str]] = []
+    for key in ("selected_option_ids", "ordering"):
+        raw = response.get(key)
+        for option_id in raw if isinstance(raw, list) else []:
+            metadata = by_id.get(str(option_id), {}).get("metadata")
+            facts = metadata if isinstance(metadata, Mapping) else {}
+            picked.append(
+                {
+                    name: str(facts[name])
+                    for name in ("object_id", "blocker_id", "attacker_id")
+                    if str(facts.get(name)) in face_up
+                }
+            )
+    return picked
+
+
 def _parse_combat_declaration(
-    decision_class: str, chosen: list[str]
+    decision_class: str, chosen: list[str], picked: Sequence[Mapping[str, str]]
 ) -> dict[str, list[dict[str, str]]]:
     attacks: list[dict[str, str]] = []
     blocks: list[dict[str, str]] = []
-    for text in chosen:
+    for text, ids in zip(chosen, picked, strict=True):
         if decision_class == "declare_attacker" and " attacks " in text:
             parts = text.split(" attacks ", 1)
             attacker = parts[0].split(" — ")[-1].strip()
             target = parts[1].strip()
-            attacks.append({"attacker": attacker, "target": target})
+            own = {"attacker_id": ids["object_id"]} if "object_id" in ids else {}
+            attacks.append({"attacker": attacker, "target": target, **own})
         elif decision_class == "declare_blocker" and " blocks " in text:
             parts = text.split(" blocks ", 1)
             blocker = parts[0].split(" — ")[-1].strip()
             attacker = parts[1].strip()
-            blocks.append({"blocker": blocker, "attacker": attacker})
+            blocks.append({"blocker": blocker, "attacker": attacker, **ids})
     result: dict[str, list[dict[str, str]]] = {}
     if attacks:
         result["attacks"] = attacks
@@ -411,10 +450,13 @@ def _build_frame(
             frame["source"] = "(verdeckt)" if source.get("face_down") is True else source_plain
     if dc in {"target", "choose_object"} and chosen:
         frame["targets"] = list(chosen)
+        ids = [row["object_id"] for row in _picked_ids(decision, response) if "object_id" in row]
+        if ids:
+            frame["target_ids"] = ids
     if combat is not None:
         frame["combat"] = dict(combat)
     else:
-        immediate = _parse_combat_declaration(dc, chosen)
+        immediate = _parse_combat_declaration(dc, chosen, _picked_ids(decision, response))
         if immediate:
             frame["combat"] = immediate
     return frame
@@ -597,7 +639,7 @@ class GameRecorder:
         option_count, chosen = _resolve_options(decision, response)
         dc = str(decision.get("decision_class"))
         if dc in {"declare_attacker", "declare_blocker"}:
-            parsed = _parse_combat_declaration(dc, chosen)
+            parsed = _parse_combat_declaration(dc, chosen, _picked_ids(decision, response))
             if "attacks" in parsed:
                 self._combat_attacks.extend(parsed["attacks"])
             if "blocks" in parsed:
@@ -931,6 +973,7 @@ def _redact_hidden_words(frame: dict[str, object]) -> None:
         frame["chosen"] = []
         frame["private_selection"] = True  # the page says "chooses in secret"
         frame.pop("targets", None)
+        frame.pop("target_ids", None)
 
 
 def redact_frame_for_human_seats(
