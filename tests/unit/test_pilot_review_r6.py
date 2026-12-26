@@ -179,3 +179,75 @@ def test_the_source_text_names_a_life_payment_the_prompt_does_not() -> None:
 def test_another_number_question_still_takes_the_maximum() -> None:
     assert _amount("How many counters?", life=38, maximum=5) == 5
     assert _amount("Pay any amount of {E}", life=38, maximum=30) == 30
+
+
+def _may(outcome: str, prompt: str, offset: int = 1) -> str:
+    options = [
+        {
+            "option_id": word,
+            "label": word,
+            "option_type": "boolean",
+            "metadata": {"value": word == "yes"},
+        }
+        for word in ("yes", "no")
+    ]
+    request = _request(
+        "choose_use",
+        options,
+        _state(),
+        prompt=prompt,
+        context={"outcome": outcome},
+        offset=offset,
+    )
+    return _policy().decide(request)["selected_option_ids"][0]
+
+
+@pytest.mark.parametrize(
+    ("outcome", "prompt"),
+    [
+        ("loselife", "Pay 5 life?"),
+        ("sacrifice", "Sacrifice a creature?"),
+        ("discard", "Discard a nonland card?"),
+        ("damage", "Use the ability?"),
+        ("destroypermanent", "Destroy creature?"),
+        ("loselife", "Make Test Demon deal 4 damage to you?"),
+        ("aidontuseit", "Sacrifice a creature?"),
+    ],
+)
+def test_a_bare_cost_is_declined(outcome: str, prompt: str) -> None:
+    assert _may(outcome, prompt) == "no"
+
+
+@pytest.mark.parametrize(
+    ("outcome", "prompt"),
+    [
+        ("sacrifice", "Sacrifice a creature and draw two cards?"),
+        ("damage", "You may have Test Imp deal 2 damage to any target"),
+        ("damage", "Pay {2}{R} to do the damage?"),
+        ("destroypermanent", "You may destroy target artifact"),
+        ("neutral", "Search your library?"),
+        ("drawcard", "Use the ability?"),
+        ("aidontuseit", "Pay Kicker {2} ?"),
+    ],
+)
+def test_a_cost_with_a_benefit_and_a_plain_benefit_are_still_taken(
+    outcome: str, prompt: str
+) -> None:
+    assert _may(outcome, prompt) == "yes"
+
+
+@pytest.mark.parametrize(
+    ("outcome", "prompt"),
+    [
+        ("neutral", "Use the ability?"),
+        ("sacrifice", "Sacrifice a nontoken creature or lose 4 life?"),
+    ],
+)
+def test_a_real_tie_goes_to_the_seeded_rng(
+    outcome: str, prompt: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level("INFO")
+    answers = [_may(outcome, prompt, offset) for offset in range(1, 31)]
+    assert set(answers) == {"yes", "no"}
+    assert answers == [_may(outcome, prompt, offset) for offset in range(1, 31)]
+    assert "UNDECIDED_OUTCOME" in caplog.text

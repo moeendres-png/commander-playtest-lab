@@ -117,6 +117,74 @@ def _targets_own_spell(option: Mapping[str, object], own_ids: set[str]) -> bool:
     return bool({str(meta.get("object_id") or ""), str(meta.get("source_card_id") or "")} & own_ids)
 
 
+# The outcomes XMage calls good, neutral aside: such a may-question is taken.
+_GOOD_BOOLEAN_OUTCOMES = frozenset(
+    {
+        "addability",
+        "becomecreature",
+        "benefit",
+        "benefit_to_controller",
+        "boostcreature",
+        "copy",
+        "drawcard",
+        "extraturn",
+        "gainlife",
+        "playforfree",
+        "preventdamage",
+        "protect",
+        "putcardinplay",
+        "putcreatureinplay",
+        "putlandinplay",
+        "putmanainpool",
+        "redirectdamage",
+        "regenerate",
+        "transform",
+        "untap",
+        "vote",
+        "win",
+    }
+)
+# Outcomes that cost the seat something when the question offers nothing in return.
+_COST_BOOLEAN_OUTCOMES = frozenset(
+    {"damage", "destroypermanent", "discard", "loselife", "losslife", "sacrifice"}
+)
+# Kicker, buyback, squad and replicate: XMage tags these offers "aidontuseit" too.
+_OPTIONAL_COST_OFFER = re.compile(r"\A(?:pay (?!(?:\d+ )?life\b)(?!.* and )|kicker\b)")
+_TWO_COSTS_PROMPT = re.compile(
+    r"\botherwise\b|\bif you don't\b|\bor (?:lose|discard|sacrifice|pay)\b|\(no ="
+)
+# Something comes back for the cost, or the harm lands on somebody else.
+_BENEFIT_CUE = re.compile(
+    r"\A(?:pay (?!(?:\d+ )?life\b)|kicker\b)|\btarget\b|\beach opponent\b|\bif you do\b"
+    r"|\bwhen you do\b|\band\b|\binstead\b|\bprevent\b|\bto (?:do|delay)\b"
+    r"|\bdamage to (?!you\b)|\bassign\b|\bdeal combat damage\b"
+)
+# A neutral question that gets the seat a card, a permanent or a better aim.
+_NEUTRAL_GAIN = re.compile(
+    r"\bsearch (?:your|their) (?:library|graveyard|hand)\b|\b(?:on)?to the battlefield\b"
+    r"|\bin(?:to)? play\b|\bcast\b|\bnew targets?\b|\battach\b|\byou may\b"
+)
+
+
+def _may_answer(outcome: str, prompt: str) -> bool | None:
+    """Yes, no, or None where neither the outcome nor the prompt settles a may-question."""
+    text = re.sub(r"<[^>]*>", "", prompt).strip().casefold()
+    if outcome in DECLINE_ALIGNED_BOOLEAN_OUTCOMES:
+        return False
+    if outcome in _GOOD_BOOLEAN_OUTCOMES:
+        return True
+    if outcome == "aidontuseit":
+        # XMage's own "an automatic player must not take this".
+        return _OPTIONAL_COST_OFFER.match(text) is not None
+    if _TWO_COSTS_PROMPT.search(text):
+        return None
+    if _BENEFIT_CUE.search(text):
+        return True
+    if outcome in _COST_BOOLEAN_OUTCOMES:
+        return False
+    return True if _NEUTRAL_GAIN.search(text) else None
+
+
 class _ChoiceDecisions(_PaymentDecisions):
     def _decide_mulligan(
         self,
@@ -1244,19 +1312,18 @@ class _ChoiceDecisions(_PaymentDecisions):
         saturated = False in values.values() and saturated_self_counter(
             state, source_object, prompt
         )
+        wanted_answer = (
+            False
+            if paid_cast_shortfall
+            or native_cost_shortfall
+            or saturated
+            or progress_draw
+            or exiled_play_stalled
+            else _may_answer(outcome, prompt)
+        )
         for option in options:
             value = values[self._required_text(option, "option_id")]
-            aligned = (value and outcome in {"benefit", "benefit_to_controller"}) or (
-                not value and outcome in DECLINE_ALIGNED_BOOLEAN_OUTCOMES
-            )
-            if (
-                paid_cast_shortfall
-                or native_cost_shortfall
-                or saturated
-                or progress_draw
-                or exiled_play_stalled
-            ):
-                aligned = not value
+            aligned = value is wanted_answer
             # Twin-stable: boolean value words are Rules-visible content.
             stable_id = f"boolean:{value}"
             raw_by_stable_id[stable_id] = self._required_text(option, "option_id")
@@ -1270,11 +1337,18 @@ class _ChoiceDecisions(_PaymentDecisions):
                     metadata={"boolean_value": value, "decision_outcome": outcome},
                 )
             )
-        decision = runtime.pilot.choose_action(self._pilot_state(runtime, state), actions, rng)
-        if decision.selected_action_id is None:
+        if wanted_answer is None and len(actions) > 1:
+            # A real tie: the decision's seeded rng answers, not the order of the action ids.
+            selected_id: str | None = rng.choice(sorted(raw_by_stable_id))
+            _LOG.info("UNDECIDED_OUTCOME: %s for %r; the seeded rng answers", outcome, prompt)
+        else:
+            selected_id = runtime.pilot.choose_action(
+                self._pilot_state(runtime, state), actions, rng
+            ).selected_action_id
+        if selected_id is None:
             raise FullGameProtocolError("Commander Lab pilot returned no boolean decision")
         try:
-            raw_id = raw_by_stable_id[decision.selected_action_id]
+            raw_id = raw_by_stable_id[selected_id]
         except KeyError:
             raise FullGameProtocolError("pilot returned unknown stable boolean option") from None
         if (
