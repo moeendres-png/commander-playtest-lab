@@ -8,6 +8,7 @@ Architecture Freeze decision.
 from __future__ import annotations
 
 import hashlib
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -39,7 +40,6 @@ FULL107_FROZEN_SOURCE = "5a2e4f462fd45bba25f2271153212aab9faf09f5"
 # face-down exiled card that outlives its source), HIDDEN_15 and HIDDEN_16 (a
 # ward trigger of a cloaked permanent as a hidden source and ability). The
 # 1.0.8 schema added the lossless record shapes; 1.0.16 keeps that shape.
-FULL107_SUCCESSOR_CONTRACT = "1.0.16-successor"
 FULL107_MATERIALIZATION_SCHEMA = "commander-lab.semantic-fixture-materialization/1.0.16-successor"
 
 XMAGE_CANDIDATE_COMMIT = "b19596980f2734496ea1896504253e1bdd2756dd"
@@ -82,6 +82,22 @@ def contract_blob_digest(root: Path, relative: str) -> str:
     return hashlib.sha256((root / relative).read_bytes()).hexdigest()
 
 
+@lru_cache(maxsize=4)
+def full107_successor_contract(root: Path | None = None) -> str:
+    """Label of the FULL107 contract the current authority names.
+
+    Read through the materialization loader, which raises when the authority or
+    its contract cannot be read or disagree: there is no fallback label.
+    """
+    from .materialization import load_effective_materialization  # imports this module
+
+    contract_id = load_effective_materialization(root).bundle["contract_id"]
+    label = str(contract_id or "").rpartition("/")[2]
+    if not label:
+        raise RuntimeError(f"the current FULL107 contract has no usable id: {contract_id!r}")
+    return label
+
+
 def boundary_receipt(root: Path | None = None) -> dict[str, Any]:
     """Machine-readable identity receipt bound to the current boundary."""
     resolved_root = root or repo_root()
@@ -98,7 +114,7 @@ def boundary_receipt(root: Path | None = None) -> dict[str, Any]:
         "transport_protocol": CURRENT_TRANSPORT_PROTOCOL,
         "superseded_rules_service_boundary": SUPERSEDED_RULES_SERVICE_BOUNDARY,
         "full107_frozen_source": FULL107_FROZEN_SOURCE,
-        "full107_successor_contract": FULL107_SUCCESSOR_CONTRACT,
+        "full107_successor_contract": full107_successor_contract(resolved_root),
         "full107_materialization_schema": FULL107_MATERIALIZATION_SCHEMA,
         "rules_authority": {
             "effective_date": CURRENT_RULES_AUTHORITY_EFFECTIVE_DATE,

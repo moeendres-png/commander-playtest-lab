@@ -16,6 +16,7 @@ from typing import Any
 
 import pytest
 
+from commander_lab.qualification.current_boundary import actual_card_campaign as acc
 from commander_lab.qualification.current_boundary import midgame_rows as mr
 from commander_lab.qualification.current_boundary import receipts as R
 
@@ -84,18 +85,14 @@ TRACE = [
 @pytest.mark.parametrize(
     "token",
     [
-        "creature_enters",
         "creature_enters:obj:bears",
-        "creature_entered",
         "trigger:Warstorm_Surge",
         "Warstorm_trigger",
         "damage:P2:2",
-        "entering_creature_damage:P2:2",
         "noncombat_damage:P2:2",
         "spell_cast:obj:bears",
         "attacker_declared:obj:mp-attacker-0->P2",
         "commander_cast_from_command",
-        "spell_resolved",
         "priority_decision_frame:P1",
         "target_decision_frame:P1",
         "target_selected:P2",
@@ -125,6 +122,108 @@ def test_an_observed_token_has_positive_evidence(token: str) -> None:
     ],
 )
 def test_an_unobserved_or_unknown_token_is_never_assumed(token: str) -> None:
+    assert mr.verify_token(token, TAPE, TRACE, set()) is None
+
+
+def _move(source: str, origin: str, to: str, obj: str | None = None) -> dict[str, Any]:
+    return {
+        "sequence": 9,
+        "type": "ZONE_CHANGE",
+        "from": origin,
+        "to": to,
+        "target_name": source,
+        "target_object": obj,
+        "player_player": "P1",
+    }
+
+
+def _hit(sequence: int, source: str) -> dict[str, Any]:
+    return {
+        "sequence": sequence,
+        "type": "DAMAGED_PLAYER",
+        "source_object": source,
+        "target_player": "P2",
+        "amount": 2,
+        "combat": False,
+    }
+
+
+ROGRAKH = "Rograkh, Son of Rohgahh"
+ENTER = "obj:card24-enter"
+ENTERS = _move("Grizzly Bears", "STACK", "BATTLEFIELD", ENTER)
+
+
+def _as_the_executor_reads(spec_bindings: Any, token: str, tape: list[dict[str, Any]]) -> Any:
+    bound = dict(spec_bindings).get(token)
+    if bound is None:
+        return mr.verify_token(token, tape, [], set())
+    return mr.bound_token_evidence(bound, {}, tape, [])
+
+
+def _card_bindings(fixture_id: str) -> list[Any]:
+    plan = acc.plan_for(fixture_id)
+    assert plan is not None
+    specs = [plan.token_bindings]
+    if fixture_id in mr.ROWS:
+        specs.append(mr.ROWS[fixture_id].token_bindings)
+    return specs
+
+
+@pytest.mark.parametrize(
+    ("fixture_id", "token", "good", "wrong"),
+    [
+        (
+            "CARD_02",
+            "creature_entered",
+            [_move(ROGRAKH, "STACK", "BATTLEFIELD")],
+            [_move("Forest", "HAND", "BATTLEFIELD")],
+        ),
+        (
+            "CARD_02",
+            "spell_resolved",
+            [_move(ROGRAKH, "STACK", "BATTLEFIELD")],
+            [_move(ROGRAKH, "STACK", "GRAVEYARD")],
+        ),
+        (
+            "CARD_24",
+            "creature_enters",
+            [ENTERS],
+            [_move("Forest", "HAND", "BATTLEFIELD", "obj:forest")],
+        ),
+        (
+            "CARD_24",
+            "entering_creature_damage:P2:2",
+            [ENTERS, _hit(12, ENTER)],
+            [ENTERS, _hit(12, "obj:lightning-bolt")],
+        ),
+        (
+            "CARD_24",
+            "entering_creature_damage:P2:2",
+            [ENTERS, _hit(12, ENTER)],
+            [_hit(8, ENTER), ENTERS],
+        ),
+    ],
+)
+def test_a_card_token_is_bound_to_the_object_it_names(
+    fixture_id: str, token: str, good: list[dict[str, Any]], wrong: list[dict[str, Any]]
+) -> None:
+    card_bindings = list(_card_bindings(fixture_id))
+    assert card_bindings
+    for bindings in card_bindings:
+        assert _as_the_executor_reads(bindings, token, good) is not None
+        assert _as_the_executor_reads(bindings, token, wrong) is None
+
+
+@pytest.mark.parametrize(
+    "token",
+    [
+        "creature_enters",
+        "creature_entered",
+        "spell_resolved",
+        "entering_creature_damage:P2:2",
+    ],
+)
+def test_an_object_token_without_a_binding_is_never_assumed(token: str) -> None:
     assert mr.verify_token(token, TAPE, TRACE, set()) is None
 
 
@@ -347,6 +446,57 @@ def test_execute_and_persist_clears_its_own_stale_receipts_only(
     assert foreign.exists()
     assert summary["rows_verified"] == 0
     assert summary["rows"]["PILOT_PRIORITY"]["verified"] is False
+
+
+@pytest.mark.parametrize("fails_at", ["create", "execute"])
+def test_a_lane_timeout_fails_its_row_and_not_the_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fails_at: str
+) -> None:
+    """The child is gone after a timeout, so the request that follows raises too.
+    That is this row's result; the other rows still run."""
+    timeout = mr.ml.MidgameLaneTimeout("the lane did not answer")
+
+    class _Lane(_RefusingLane):
+        def __init__(self, dead: bool) -> None:
+            self.dead = dead
+
+        def request(self, message_type: str, payload: object) -> dict[str, Any]:
+            if self.dead and fails_at == "create":
+                raise timeout
+            if self.dead:
+                return {"success": True, "payload": {}}
+            return super().request(message_type, payload)
+
+    lanes = iter([_Lane(True), _Lane(False)])
+
+    class _Probe:
+        SEED = 424242
+
+        @staticmethod
+        def open_client(workspace: Path) -> _RefusingLane:
+            return next(lanes)
+
+    def _events_after_the_timeout(*args: object, **kwargs: object) -> mr.RowExecution:
+        raise timeout
+
+    monkeypatch.setattr(mr, "_PROBE", _Probe())
+    monkeypatch.setattr(mr, "execute_row", _events_after_the_timeout)
+    record = {"starting_player": "P1", "expected_events": {"required_events": ["x"]}}
+    fixtures = ("PILOT_PRIORITY", "PILOT_TARGET")
+    monkeypatch.setattr(mr, "midgame_starting_seat", lambda _record: ("p1", "declared"))
+    summary = mr.execute_and_persist(
+        workspace=tmp_path,
+        records={name: {**record, "fixture_id": name} for name in fixtures},
+        candidate_commit=COMMIT,
+        runner_digest=RUNNER,
+        out_dir=tmp_path / R.POSITIVE_RECEIPT_SUBDIR,
+        fixtures=fixtures,
+    )
+    failed = summary["rows"]["PILOT_PRIORITY"]
+    assert failed["verified"] is False
+    assert "the lane did not answer" in failed["detail"]
+    assert summary["rows"]["PILOT_TARGET"]["detail"].startswith("creation refused")
+    assert summary["rows_verified"] == 0
 
 
 def test_decision_families_map_to_the_engine_decision_class() -> None:
@@ -975,3 +1125,110 @@ def test_assignment_terminal_checks_read_the_engine_frames() -> None:
     # The engine's own remaining total overrides a self-consistent record total.
     disagreeing = [_assigned("P2", 1, "decision-1", context={"amount_remaining": 4})]
     assert not mr.check_terminal(mr.TerminalCheck("assignment_total", value=1), {}, [], disagreeing)
+
+
+def _records() -> dict[str, Any]:
+    from commander_lab.qualification.current_boundary.materialization import (
+        load_effective_materialization,
+    )
+
+    materialization = load_effective_materialization(Path(__file__).resolve().parents[2])
+    return {r["fixture_id"]: r for r in materialization.denominator_records()}
+
+
+def test_every_forbidden_event_of_every_row_is_bound() -> None:
+    records = _records()
+    bound_somewhere = 0
+    for fixture_id, spec in mr.ROWS.items():
+        forbidden = records[fixture_id]["expected_events"].get("forbidden_events") or []
+        assert [token for token, _ in spec.forbidden_bindings] == forbidden, fixture_id
+        bound_somewhere += len(forbidden)
+    assert bound_somewhere == 17
+
+
+def _forbidden(fixture_id: str, token: str, **seen: Any) -> bool | None:
+    check = dict(mr.ROWS[fixture_id].forbidden_bindings)[token]
+    facts: dict[str, Any] = {"tape": [], "trace": [], "refusals": [], "pending_after": None}
+    return mr.forbidden_observed(check, **{**facts, **seen})
+
+
+def _refused_frame(decision_id: str = "d1", selected: str | None = None) -> mr.Frame:
+    frame = mr.Frame("mode", "P1", ["a mode"], selected, decision_id=decision_id)
+    frame.refused = selected is None
+    return frame
+
+
+PROOF = {"well_formed": True, "submissions_in_window": [], "state_mutated": False}
+
+
+@pytest.mark.parametrize(
+    ("after", "pending", "used", "continued"),
+    [
+        ([], "d1", False, False),
+        # the same frame was answered after the refusal
+        ([_refused_frame("d1", "a mode")], "d2", True, True),
+        # the game went on to another decision
+        ([mr.Frame("priority", "P2", [], decision_id="d2")], "d2", False, True),
+        ([], None, False, True),
+    ],
+)
+def test_a_refusal_row_sees_a_fallback_and_a_continued_game(
+    after: list[mr.Frame], pending: str | None, used: bool, continued: bool
+) -> None:
+    facts = {"trace": [_refused_frame(), *after], "refusals": [PROOF], "pending_after": pending}
+    row = "NEGATIVE_FIRST_OPTION"
+    assert _forbidden(row, "fallback_used:first_option", **facts) is used
+    assert _forbidden(row, "game_continued_after_unsupported_decision", **facts) is continued
+
+
+def test_without_a_refusal_a_forbidden_event_is_unobserved_not_absent() -> None:
+    bound = [(row, token) for row, spec in mr.ROWS.items() for token, _ in spec.forbidden_bindings]
+    assert bound
+    for fixture_id, token in bound:
+        assert _forbidden(fixture_id, token) is None, (fixture_id, token)
+
+
+def test_an_unoffered_answer_a_cast_copy_and_a_foreign_block_are_seen() -> None:
+    def priority(label: str) -> mr.Frame:
+        return mr.Frame("priority", "P1", ["Cast Bolt"], label, scripted=True)
+
+    token = "adapter_synthesized_action"
+    assert _forbidden("PILOT_PRIORITY", token, trace=[priority("Cast Bolt")]) is False
+    assert _forbidden("PILOT_PRIORITY", token, trace=[priority("Cast Ball")]) is True
+
+    copied = {"sequence": 1, "type": "COPIED_STACKOBJECT", "source_name": "Lightning Bolt"}
+    cast = {"sequence": 2, "type": "SPELL_CAST", "source_name": "Lightning Bolt"}
+    assert _forbidden("MICRO_COPY", "cast_event_for_copy", tape=[copied]) is False
+    assert _forbidden("MICRO_COPY", "cast_event_for_copy", tape=[copied, cast]) is True
+
+    def block(*attackers: str | None) -> mr.Frame:
+        frame = mr.Frame("declare_blocker", "P2", ["block"])
+        frame.offered_attackers = attackers
+        return frame
+
+    token = "option:P2_blocks_attacker_to_P3"
+    assert _forbidden("WS05-MP-BLOCK-4", token, trace=[block("obj:mp-a2")]) is False
+    assert _forbidden("WS05-MP-BLOCK-4", token, trace=[block("obj:mp-a2", "obj:mp-a3")]) is True
+
+
+def test_an_unbound_forbidden_event_leaves_the_row_unverified() -> None:
+    assert not mr.forbidden_held({"x:y": {"binding": None, "observed": None}})
+    assert not mr.forbidden_held({"x:y": {"binding": "b", "observed": None}})
+    assert not mr.forbidden_held({"x:y": {"binding": "b", "observed": True}})
+    assert mr.forbidden_held({"x:y": {"binding": "b", "observed": False}})
+    assert mr.forbidden_held({})
+    record = _record(["damage:P2:2"])
+    record["expected_events"]["forbidden_events"] = ["nobody_binds_this"]
+    assert mr.forbidden_evidence(record, mr.RowSpec(), [], [], [], None) == {
+        "nobody_binds_this": {"binding": None, "observed": None}
+    }
+
+
+def test_the_receipt_lists_the_forbidden_events_and_what_was_seen() -> None:
+    execution = _verified()
+    execution.forbidden_evidence = {"x:y": {"binding": "b", "observed": False}}
+    record = _record(["damage:P2:2"])
+    record["expected_events"]["forbidden_events"] = ["x:y"]
+    receipt = mr.positive_receipt(execution, record, candidate_commit=COMMIT, runner_digest=RUNNER)
+    assert receipt["obligation_exercised"]["forbidden_events"] == ["x:y"]
+    assert receipt["observed_assertion"]["forbidden_events"] == execution.forbidden_evidence

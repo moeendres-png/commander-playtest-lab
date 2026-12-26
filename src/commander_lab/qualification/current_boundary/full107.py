@@ -40,7 +40,7 @@ from .source_lock import (
     CURRENT_QUALIFICATION_BOUNDARY,
     CURRENT_RULES_AUTHORITY_EFFECTIVE_DATE,
     CURRENT_TRANSPORT_PROTOCOL,
-    FULL107_SUCCESSOR_CONTRACT,
+    full107_successor_contract,
 )
 from .starting_player import record_starting_seat
 
@@ -154,7 +154,7 @@ class RowResult:
             "effective_obligation_digest": record.get("obligation_digest"),
             "effective_requested_state_digest": record.get("requested_state_digest"),
             "qualification_boundary": CURRENT_QUALIFICATION_BOUNDARY,
-            "full107_successor_contract": FULL107_SUCCESSOR_CONTRACT,
+            "full107_successor_contract": full107_successor_contract(),
             "rules_authority_effective_date": CURRENT_RULES_AUTHORITY_EFFECTIVE_DATE,
             "transport_protocol": CURRENT_TRANSPORT_PROTOCOL,
             "fixture_family": record.get("fixture_family"),

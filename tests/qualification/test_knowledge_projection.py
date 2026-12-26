@@ -2007,3 +2007,19 @@ def test_a_lane_that_fails_closed_keeps_its_cause_engine_and_log(
     assert document["log_chars"] == len("engine log")
     assert (f"engine reported {engine}" in document["detail"]) is (engine != "candidate")
     assert list((tmp_path / "out").iterdir()) == []
+
+
+def test_a_frame_for_an_unknown_actor_is_scanned_for_every_principal() -> None:
+    frame = {"decision_id": "d1", "actor_id": "n-unknown", "prompt": "SECRET"}
+    tape = [
+        {
+            "message_type": "get_midgame_decision",
+            "request": {"payload": {}},
+            "response": {"success": True, "payload": {"decision": frame}},
+        }
+    ]
+    natives = {"P1": "n-1", "P2": "n-2"}
+    assert [
+        any("SECRET" in str(item.document) for item in kp.principal_documents(tape, name, natives))
+        for name in natives
+    ] == [True, True]

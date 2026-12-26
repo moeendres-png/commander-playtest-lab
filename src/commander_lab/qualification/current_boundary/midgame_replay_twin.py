@@ -384,7 +384,8 @@ def canonical_events(events: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]
     """The engine's public event tape without process-local identity.
 
     Placed objects already carry their record semantic id. An object the engine
-    created (a token) carries a native id, which is replaced by its order of
+    created (a token) carries a native id, which is replaced, however deeply it
+    is nested, by its order of
     first appearance: the same engine history yields the same labels in every
     process, a different history does not.
     """
@@ -393,7 +394,7 @@ def canonical_events(events: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]
     for event in events:
         out.append(
             {
-                str(key): _canonical_value(value, names)
+                str(key): _strip_ids(value, names)
                 for key, value in sorted(event.items())
                 if key != "sequence"
             }
@@ -898,11 +899,7 @@ def row_properties(
                 1 for event in events if event.get("type") == "CREATED_TOKEN"
             )
             == 3,
-            "event_tape_free_of_native_ids": not any(
-                isinstance(value, str) and _NATIVE_ID.match(value)
-                for event in events
-                for value in event.values()
-            ),
+            "event_tape_free_of_native_ids": not any(_native_ids(event) for event in events),
         }
     elif fixture_id == "REPLAY_STATE_HASHES":
         record_ids = set(record_run.native_object_ids.values())
