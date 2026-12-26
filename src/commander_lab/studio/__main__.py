@@ -141,7 +141,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     sim = commands.add_parser("import-simulation")
     sim.add_argument("path")
-    sim.add_argument("--engine-pin", default="d73c1016a0")
+    sim.add_argument("--engine-pin", default=None)
     sim.add_argument("--pilot-policy", default="tuned")
     lab_deck = commands.add_parser("import-lab-deck")
     lab_deck.add_argument("path")

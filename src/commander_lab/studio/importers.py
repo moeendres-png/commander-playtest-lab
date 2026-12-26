@@ -87,7 +87,10 @@ def _flag(value: object) -> int | None:
         return None
     if isinstance(value, bool):
         return int(value)
-    return int(str(value).strip().casefold() in {"true", "1", "yes", "ja"})
+    text = str(value).strip().casefold()
+    if text in {"unknown", "unbekannt"}:
+        return None
+    return int(text in {"true", "1", "yes", "ja"})
 
 
 def _integer(value: object, *, field: str, card: str) -> int:
@@ -948,7 +951,10 @@ def import_hub_corpus(store: StudioStore, folder: str | Path) -> dict[str, int]:
                 ),
             )
         if merged_cards:
-            db.execute("DELETE FROM corpus_deck_card")
+            db.executemany(
+                "DELETE FROM corpus_deck_card WHERE deck_id = ?",
+                [(deck_id,) for deck_id in sorted({key[0] for key in merged_cards})],
+            )
             db.executemany(
                 "INSERT INTO corpus_deck_card(deck_id, card_name, section, oracle_id, quantity, "
                 "normalization_status) VALUES (?, ?, ?, ?, ?, ?)",
@@ -1213,6 +1219,13 @@ def _import_one_simulation_file(
     summary = payload.get("summary")
     if not isinstance(summary, dict):
         raise ValueError(f"{file_path.name}: missing summary")
+    missing = [key for key in ("games_planned",) if plan.get(key) is None] + [
+        key
+        for key in ("games_completed", "games_failed", "wins_fractional")
+        if summary.get(key) is None
+    ]
+    if missing:
+        raise ValueError(f"{file_path.name}: missing {', '.join(missing)}; unknown is never 0")
     source_id = store.register_source(
         data_class=DataClass.SIMULATED_RESULT,
         title=file_path.name,
@@ -1237,10 +1250,10 @@ def _import_one_simulation_file(
     )
     if bridge_qualification_state == "ALIGNED_WITH_SEALED_EPOCH" and not bridge_jar_sha256:
         bridge_qualification_state = "UNKNOWN"
-    games_planned = int(plan.get("games_planned") or 0)
-    games_completed = int(summary.get("games_completed") or 0)
-    games_failed = int(summary.get("games_failed") or 0)
-    wins_fractional = float(summary.get("wins_fractional") or 0.0)
+    games_planned = int(plan["games_planned"])
+    games_completed = int(summary["games_completed"])
+    games_failed = int(summary["games_failed"])
+    wins_fractional = float(summary["wins_fractional"])
     win_rate = _real(summary.get("win_rate_completed_games"))
     mean_rounds = _real(summary.get("mean_rounds"))
     hrt = summary.get("hand_residence_turns")
@@ -1339,10 +1352,11 @@ def import_simulation_report(
     store: StudioStore,
     path: str | Path,
     *,
-    engine_pin: str = "d73c1016a0",
+    engine_pin: str | None = None,
     pilot_policy: str = "tuned",
 ) -> dict[str, object]:
     """Import one ``deckbau_eval.py`` JSON report or a folder of ``chulane_*_seeds*.json`` reports."""
+    engine_pin = engine_pin or "UNKNOWN"  # the report itself names no engine commit
     target = Path(path)
     if target.is_dir():
         files = sorted(
@@ -1401,33 +1415,34 @@ def import_card_marks(store: StudioStore, path: str | Path) -> dict[str, int]:
             if not card_id:
                 continue
 
-            fav_raw: object = (
-                row_dict.get("favorite") if "favorite" in row_dict else row_dict.get("fav", 0)
-            )
-            excl_raw: object = (
-                row_dict.get("excluded") if "excluded" in row_dict else row_dict.get("excl", 0)
-            )
-            note_raw = str(row_dict.get("note") or row_dict.get("notes") or "")
+            if not db.execute("SELECT 1 FROM card WHERE card_id = ?", (card_id,)).fetchone():
+                raise ValueError(f"{marks_path.name}: unknown card_id {card_id}; nothing imported")
+            values: dict[str, object] = {"favorite": 0, "excluded": 0, "note": ""}
+            given: list[str] = []
+            for column, keys in (
+                ("favorite", ("favorite", "fav")),
+                ("excluded", ("excluded", "excl")),
+                ("note", ("note", "notes")),
+            ):
+                key = next((key for key in keys if key in row_dict), None)
+                if key is None:
+                    continue
+                given.append(column)
+                raw = row_dict[key]
+                if column == "note":
+                    values[column] = str(raw or "")
+                    continue
+                try:
+                    values[column] = 1 if int(str(raw)) else 0
+                except (ValueError, TypeError):
+                    values[column] = 1 if str(raw).lower() in ("true", "1", "yes") else 0
 
-            try:
-                fav = 1 if int(str(fav_raw)) else 0
-            except (ValueError, TypeError):
-                fav = 1 if str(fav_raw).lower() in ("true", "1", "yes") else 0
-
-            try:
-                excl = 1 if int(str(excl_raw)) else 0
-            except (ValueError, TypeError):
-                excl = 1 if str(excl_raw).lower() in ("true", "1", "yes") else 0
-
+            # Only the columns the row has are overwritten on an existing mark.
+            changes = ", ".join(f"{column} = excluded.{column}" for column in [*given, "updated_at"])
             db.execute(
                 "INSERT INTO card_mark(card_id, favorite, excluded, note, updated_at) "
-                "VALUES (?, ?, ?, ?, ?) "
-                "ON CONFLICT(card_id) DO UPDATE SET "
-                "favorite = excluded.favorite, "
-                "excluded = excluded.excluded, "
-                "note = excluded.note, "
-                "updated_at = excluded.updated_at",
-                (card_id, fav, excl, note_raw, updated_at),
+                f"VALUES (?, ?, ?, ?, ?) ON CONFLICT(card_id) DO UPDATE SET {changes}",
+                (card_id, values["favorite"], values["excluded"], values["note"], updated_at),
             )
             count += 1
     return {"marks_imported": count}
