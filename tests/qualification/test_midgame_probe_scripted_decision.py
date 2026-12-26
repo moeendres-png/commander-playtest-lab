@@ -468,7 +468,7 @@ def test_a_checkpoint_priority_without_a_scripted_wanted_step_still_fails_closed
         )
 
 
-def test_the_probe_runs_the_records_of_the_current_contract() -> None:
+def test_the_probe_runs_the_records_of_the_current_contract(probe: Any) -> None:
     """Records of an older contract script no mulligan keep, so no probe left the pregame."""
     records = probe.effective_materialization()
     probed = sorted({*probe.PROBE_ROWS, *probe.CAUSAL_ROWS})
