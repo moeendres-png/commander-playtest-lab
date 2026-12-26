@@ -80,10 +80,13 @@ function cardWindow(api) {
     unownedReasonsText: () => "", allocationDetail: () => null, maxCopies: () => 1, add: noop, closeModal: noop, COMMANDER: "c",
     activeScope: () => null, renderSwapBox: noop, renderDuelBox: noop, renderCardTrendBox: noop, showStrengthBreakdown: noop,
     StudioKartenverstaendnis: { fill: noop, fillV4: noop }, StudioCommander: { query: "" } };
-  const open = runInNewContext(`${app.includes("\nlet markQueue") ? app.match(/^let markQueue.*$/m)[0] : ""}\n${cut(app, "openCard")}openCard`, context);
+  const asked = [], reply = { discard: true };
+  context.window = { confirm: (text) => { asked.push(text); return reply.discard; } };
+  const extra = ["keepTypedNote", "closeModal"].filter((name) => app.includes(`\nfunction ${name}(`)).map((name) => cut(app, name)).join("");
+  const [open, close] = runInNewContext(`${app.match(/^let markQueue.*$/m)[0]}\n${extra}${cut(app, "openCard")}[openCard, closeModal]`, context);
   const fields = () => ({ note: made.findLast((n) => n.tag === "textarea"), labels: made.findLast((n) => n.props.id === "card-labels") });
   const press = (label) => made.findLast((n) => n.tag === "button" && n.children.includes(label)).props.onclick();
-  return { open, fields, press, modal, failures };
+  return { open, close, fields, press, modal, failures, state, asked, reply };
 }
 const sample = () => ({ card_id: "x", name: "X", note: "old", labels: [], favorite: false, excluded: false, basic: true, roles: [] });
 const stored = (path, method, body) => (path.includes("?") ? new Promise(() => {}) : Promise.resolve(path.endsWith("/labels") ? { labels: body.labels } : {}));
@@ -349,3 +352,30 @@ test("a clicked series that cannot be loaded says so (R5-build-ui-31)", async ()
   assert.equal(failures.length, 1, "a passing fault of the shown series is retried silently");
   assert.equal(timers.length, 2);
 });
+
+for (const [button, what] of [["☆ Favorite", "mark"], ["Save labels", "labels"]]) {
+  test(`a late ${what} answer does not reopen or replace the card window (R5-build-ui-07)`, async () => {
+    const saves = [];
+    const page = cardWindow((path, method, body) => {
+      if (method !== "PUT") return new Promise(() => {});
+      const answer = later(); saves.push(() => answer.resolve({ labels: body.labels })); return answer.promise;
+    });
+    const b = { ...sample(), card_id: "y", name: "Y" };
+    page.open(sample());
+    page.press(button);
+    await tick();
+    page.open(b);
+    page.fields().note.value = "typed on Y";
+    saves[0]();
+    await tick();
+    assert.equal(page.state.modalCardId, "y", "card window Y stays");
+    assert.equal(page.fields().note.value, "typed on Y");
+    page.press(button);
+    await tick();
+    page.reply.discard = true;
+    page.close();
+    saves[1]();
+    await tick();
+    assert.equal(page.modal.hidden, true, "a closed window stays closed");
+  });
+}

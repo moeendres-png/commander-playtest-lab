@@ -4193,14 +4193,14 @@ async function openCard(card) {
   const note = h("textarea", { placeholder: buildCopy("Your note for this card", "Deine Notiz zur Karte") }); note.value = card.note;
   const saveMark = (change) => markQueue = markQueue.then(async () => {
     const mark = { favorite: card.favorite, excluded: card.excluded, note: card.note, ...change };
-    try { await api(`/api/cards/${encodeURIComponent(card.card_id)}/mark`, "PUT", mark); Object.assign(card, mark); renderPool(); openCard(card, initialSwapMode); }
+    try { await api(`/api/cards/${encodeURIComponent(card.card_id)}/mark`, "PUT", mark); Object.assign(card, mark); renderPool(); if (state.modalCardId === card.card_id) openCard(card, initialSwapMode); }
     catch (error) { StudioUI.fail(buildError(error)); }
   });
   const labelInput = h("input", { type: "text", id: "card-labels", placeholder: buildCopy("Archetype labels, separated by commas", "Archetyp-Marken, mit Komma getrennt"), maxlength: "400" }); labelInput.value = card.labels.join(", ");
   const saveLabels = async () => {
     try {
       const done = await api(`/api/cards/${encodeURIComponent(card.card_id)}/labels`, "PUT", { labels: labelList(labelInput.value) });
-      card.labels = done.labels; labelInput.value = done.labels.join(", "); renderLabelFilter(); renderPool(); openCard(card, initialSwapMode);
+      card.labels = done.labels; labelInput.value = done.labels.join(", "); renderLabelFilter(); renderPool(); if (state.modalCardId === card.card_id) openCard(card, initialSwapMode);
     } catch (error) { StudioUI.fail(buildError(error)); }
   };
   if (kept && kept.note.value !== kept.noteWas) note.value = kept.note.value;
