@@ -1268,6 +1268,20 @@ def test_full107_rows_carry_the_contract_the_current_authority_names() -> None:
     assert boundary_receipt(REPO)["full107_successor_contract"] == expected
 
 
+def test_boundary_receipt_binds_the_contract_files_the_current_authority_names() -> None:
+    authority = json.loads((REPO / "qualification/CURRENT_PRE_FREEZE_CONTRACT.json").read_text())
+    current = authority["full107"]["successor_contract"]
+    contract = json.loads((REPO / current).read_text())
+    receipt = boundary_receipt(REPO)
+    blobs = {name: blob["path"] for name, blob in receipt["contract_blobs"].items()}
+    assert blobs["full107_successor_contract"] == current
+    assert blobs["full107_successor_contract_predecessor"] == contract["predecessor"]["path"]
+    schema = json.loads((REPO / blobs["materialization_schema"]).read_text())
+    version = contract["effective_materialization_version"]
+    assert schema["properties"]["schema_version"]["const"] == version
+    assert receipt["full107_materialization_schema"] == version
+
+
 def test_an_unreadable_contract_authority_gives_no_label(tmp_path: Path) -> None:
     resolver = tmp_path / "scripts" / "resolve_pre_freeze_contract.py"
     resolver.parent.mkdir()

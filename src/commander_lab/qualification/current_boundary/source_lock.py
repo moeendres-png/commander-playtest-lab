@@ -8,6 +8,7 @@ Architecture Freeze decision.
 from __future__ import annotations
 
 import hashlib
+import json
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -23,25 +24,6 @@ CURRENT_RULES_TXT_SHA256 = "8d860e451f20f38865b725b42d82feb714c725373dd8f3b32b86
 CURRENT_RULES_TXT_URL = "https://media.wizards.com/2026/downloads/MagicCompRules%2020260925.txt"
 
 FULL107_FROZEN_SOURCE = "5a2e4f462fd45bba25f2271153212aab9faf09f5"
-# 1.0.16 re-applies every current overlay to the same 1.0.5 historical base:
-# START-2 (CR 103.8a), the fixture-script errata for the rows whose script began
-# inside a cast (#255/441 section C1), the MICRO_COSTS CR 307.1 fixture
-# correction (C2), and the SLOT-04 lossless hidden-state errata for the six
-# construct-and-project HIDDEN rows (typed face-down state, complete checkpoint
-# library and hands), and the SLOT-04 event-scenario errata for HIDDEN_07,
-# HIDDEN_08, HIDDEN_09, HIDDEN_14, HIDDEN_17 and HIDDEN_18 (a real reveal, look,
-# search, hidden target, copy of a hidden permanent and private look), and the
-# SLOT-04 lossless-library errata for the AF07 rows CARD_09, 12, 15, 27 and 29
-# (outside the provider denominator), and the AF07 decision-script errata for
-# CARD_01, 04, 05, 08, 09, 11, 15, 18, 21, 23, 26 and 27 (the discretionary
-# decisions the Rules Core asks that their scripts did not answer; also outside
-# the denominator), and the SLOT-04 event-scenario errata for HIDDEN_10 (a scry)
-# and HIDDEN_13 (a pile split), and (1.0.16) for HIDDEN_05 (a look at a
-# face-down exiled card that outlives its source), HIDDEN_15 and HIDDEN_16 (a
-# ward trigger of a cloaked permanent as a hidden source and ability). The
-# 1.0.8 schema added the lossless record shapes; 1.0.16 keeps that shape.
-FULL107_MATERIALIZATION_SCHEMA = "commander-lab.semantic-fixture-materialization/1.0.16-successor"
-
 XMAGE_CANDIDATE_COMMIT = "b19596980f2734496ea1896504253e1bdd2756dd"
 XMAGE_LAB_RUNTIME_AUTHORITY = "593326713faeddb8c90df2fdc5e5bafbe1fccf1b"
 XMAGE_PROVIDER = "xmage"
@@ -50,12 +32,6 @@ XMAGE_LICENSE = "MIT"
 # Contract blob paths inside the Lab repository.
 CONTRACT_PATHS = {
     "current_pre_freeze_contract": "qualification/CURRENT_PRE_FREEZE_CONTRACT.json",
-    "full107_successor_contract": "qualification/pre-freeze-successor/"
-    "FULL107_SUCCESSOR_CONTRACT_v1_0_16.json",
-    "full107_successor_contract_predecessor": "qualification/pre-freeze-successor/"
-    "FULL107_SUCCESSOR_CONTRACT_v1_0_15.json",
-    "materialization_schema": "qualification/pre-freeze-successor/"
-    "SEMANTIC_FIXTURE_SCHEMA_v1_0_16_SUCCESSOR.json",
     "af01_boundary": "qualification/pre-freeze-successor/AF01_QUALIFICATION_BOUNDARY_V2.json",
     "freeze_gate_catalog": "qualification/pre-freeze-successor/"
     "architecture_freeze_gate_catalog_v2.json",
@@ -98,15 +74,33 @@ def full107_successor_contract(root: Path | None = None) -> str:
     return label
 
 
+def _current_contract_paths(root: Path, label: str) -> dict[str, str]:
+    """The contract files the current authority names; no pinned version here."""
+    authority = json.loads((root / CONTRACT_PATHS["current_pre_freeze_contract"]).read_bytes())
+    current = authority["full107"]["successor_contract"]
+    predecessor = json.loads((root / current).read_bytes())["predecessor"]["path"]
+    version = label.removesuffix("-successor").replace(".", "_")
+    return {
+        "full107_successor_contract": current,
+        "full107_successor_contract_predecessor": predecessor,
+        "materialization_schema": "qualification/pre-freeze-successor/"
+        f"SEMANTIC_FIXTURE_SCHEMA_v{version}_SUCCESSOR.json",
+    }
+
+
 def boundary_receipt(root: Path | None = None) -> dict[str, Any]:
     """Machine-readable identity receipt bound to the current boundary."""
     resolved_root = root or repo_root()
+    label = full107_successor_contract(resolved_root)
     blobs = {
         name: {
             "path": relative,
             "sha256": contract_blob_digest(resolved_root, relative),
         }
-        for name, relative in CONTRACT_PATHS.items()
+        for name, relative in {
+            **CONTRACT_PATHS,
+            **_current_contract_paths(resolved_root, label),
+        }.items()
     }
     return {
         "schema_version": "commander-lab.current-boundary-receipt/1.0.0",
@@ -114,8 +108,8 @@ def boundary_receipt(root: Path | None = None) -> dict[str, Any]:
         "transport_protocol": CURRENT_TRANSPORT_PROTOCOL,
         "superseded_rules_service_boundary": SUPERSEDED_RULES_SERVICE_BOUNDARY,
         "full107_frozen_source": FULL107_FROZEN_SOURCE,
-        "full107_successor_contract": full107_successor_contract(resolved_root),
-        "full107_materialization_schema": FULL107_MATERIALIZATION_SCHEMA,
+        "full107_successor_contract": label,
+        "full107_materialization_schema": f"commander-lab.semantic-fixture-materialization/{label}",
         "rules_authority": {
             "effective_date": CURRENT_RULES_AUTHORITY_EFFECTIVE_DATE,
             "official_txt_url": CURRENT_RULES_TXT_URL,
