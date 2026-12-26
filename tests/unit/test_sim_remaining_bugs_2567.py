@@ -256,6 +256,21 @@ def test_protection_regexes_match_granted_forms_only() -> None:
     ):
         assert indestructible.search(text), text
 
+    for keyword, pattern in (("hexproof", hexproof), ("indestructible", indestructible)):
+        for form in (
+            "Creature tokens you control have {}.",
+            "Creatures you control with flying have {}.",
+            "Each creature you control with a +1/+1 counter on it has {}.",
+            "Up to two target creatures you control each gain {} until end of turn.",
+            "That creature gains {} until end of turn.",
+        ):
+            assert pattern.search(form.format(keyword)), form.format(keyword)
+        for form in (
+            "If that creature has {}, draw a card.",
+            "Sacrifice a creature you control with flying: This creature gains {}.",
+        ):
+            assert not pattern.search(form.format(keyword)), form.format(keyword)
+
     # Must NOT match self-only keywords or "loses"
     for text in (
         "Hexproof\n{T}: Add one mana of any color.",

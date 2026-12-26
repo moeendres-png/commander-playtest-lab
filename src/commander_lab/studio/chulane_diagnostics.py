@@ -787,14 +787,18 @@ def _grant_pattern(keyword: str) -> str:
     """Regex matching granted ``keyword`` forms without self-only keywords or ``loses``."""
     target = (
         r"target (?:(?:artifact|enchantment|planeswalker|nonland|land) )?"
-        r"(?:or )?(?:creature|permanent)"
+        r"(?:or )?(?:creatures?|permanents?)"
     )
     tail = rf"(?:also )?(?:have|has|gains?)\s+(?:(?:(?!\bloses?\b)[^\n.;]){{0,60}}?(?:,\s*|\band\s+))?{keyword}\b"
+    group = r"(?:other |commander )?(?:(?:creature )?tokens|creatures?|permanents?) you control"
+    qualifier = r"(?: with [^\n.;,:]{1,40}?)?"  # "with flying", "with a +1/+1 counter on it"
     return (
-        rf"\b(?:other |commander )?(?:creatures?|permanents?) you control (?:get [^\n.;]{{0,30}}?\band )?{tail}"
-        rf"|\b{target}(?: you control)? (?:gets [^\n.;]{{0,30}}?\band )?{tail}"
+        rf"\b{group}{qualifier} (?:get [^\n.;]{{0,30}}?\band )?{tail}"
+        rf"|\b{target}(?: you control)? (?:each )?(?:gets? [^\n.;]{{0,30}}?\band )?{tail}"
         rf"|\b(?:equipped|enchanted) (?:creature|permanent) (?:gets [^\n.;]{{0,30}}?\band )?{tail}"
         rf"|\b{target}[^\n.]*\.\s*it {tail}"
+        # "gains" only: "if that creature has ..." is a condition, not a grant
+        rf"|\bthat creature (?:gets [^\n.;]{{0,30}}?\band )?(?=(?:also )?gains){tail}"
     )
 
 
