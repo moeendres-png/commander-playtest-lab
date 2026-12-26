@@ -780,8 +780,8 @@ def _extra_turn_spec() -> RowSpec:
             ("P3 extra, then P2 extra, ", ("next_turn:P3", "next_turn:P2")),
             (
                 "then normal turn order resumes.",
-                "the record scripts no decision past P2's extra turn; the engine's pending "
-                "extra-turn queue reads empty once that turn has begun",
+                "the record scripts no decision for P2's extra turn, so the row stops in it; the "
+                "engine's pending extra-turn queue reads empty once that turn has begun",
             ),
         ),
         mana_sources=(
@@ -1037,9 +1037,10 @@ _CONTROL_READBACK = TerminalCheck(
 _ELIM5_RING = _ring_after_loss("P3", ("P1", "P2", "P4", "P5"))
 
 # FULL107 denominator rows, onboarded one at a time, each with its record's own
-# mana sources. Rows with ``postconditions`` bind their prose part by part;
-# the receipt of every other row says that it does not. (CARD_24 verifies too, but the actual-card corpus is AF07's obligation,
-# not a denominator row, so it earns no FULL107 credit here.)
+# mana sources. Rows with ``postconditions`` bind their prose part by part; the
+# receipt of every other row says that it does not. (CARD_24 verifies too, but the
+# actual-card corpus is AF07's obligation, not a denominator row, so it earns no
+# FULL107 credit here.)
 ROWS: dict[str, RowSpec] = {
     "MICRO_TRIGGERS": RowSpec(
         mana_sources=("obj:trigger-forest-1", "obj:trigger-forest-2"),

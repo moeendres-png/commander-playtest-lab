@@ -103,7 +103,7 @@ def test_the_resumed_turn_order_is_recorded_as_unobserved(fixture_id: str) -> No
     receipt = _receipt(_verified(fixture_id), RECORDS[fixture_id])
     unobserved = json.dumps(receipt["obligation_exercised"])
     assert "then normal turn order resumes." in unobserved
-    assert "scripts no decision past P2's extra turn" in unobserved
+    assert "scripts no decision for P2's extra turn" in unobserved
 
 
 def test_the_controlled_bears_are_still_owned_by_p2_and_controlled_by_p1() -> None:
