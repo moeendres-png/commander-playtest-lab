@@ -868,13 +868,17 @@ def test_a_declined_ai_offer_is_not_shown_while_the_game_runs(tmp_path: Path) ->
         session = manager.get(game_id)
         state = _pilot_state(seat=1, turn=1, active_player_id="p1", secret_opp_card="Hidden")
 
+        taken = {"Yes", "To battlefield"}
+
         def record(seat: int, answer: str) -> None:
             session._record_decision(
                 {
                     "seat": seat,
                     "decision_class": "choose_use",
                     "prompt": "Put Leyline of Sanctity onto the battlefield?",
-                    "legal_options": [{"option_id": "a", "label": answer}],
+                    "legal_options": [
+                        {"option_id": "a", "label": answer, "metadata": {"value": answer in taken}}
+                    ],
                     "pilot_state": state,
                 },
                 {"selected_option_ids": ["a"]},
@@ -889,8 +893,10 @@ def test_a_declined_ai_offer_is_not_shown_while_the_game_runs(tmp_path: Path) ->
         before = client.get(f"/api/play/{game_id}").json()
         record(1, "No")
         hidden = client.get(f"/api/play/{game_id}").json()
+        record(1, "To hand")  # a declined land drop (Risen Reef) proves the hidden card is a land
+        hidden_too = client.get(f"/api/play/{game_id}").json()
         for key in ("revision", "total", "frames"):
-            assert hidden[key] == before[key], key
+            assert hidden[key] == hidden_too[key] == before[key], key
         record(1, "Yes")
         record(0, "No")
         live = client.get(f"/api/play/{game_id}").json()
@@ -904,7 +910,13 @@ def test_a_declined_ai_offer_is_not_shown_while_the_game_runs(tmp_path: Path) ->
         assert client.post(f"/api/play/{game_id}/concede", json={}).status_code == 200
         session._thread.join(timeout=10.0)
         for page in (session.snapshot(), games.read_game(tmp_path, game_id)):
-            assert offers(page) == [(0, ["Yes"]), (1, ["No"]), (1, ["Yes"]), (0, ["No"])]
+            assert offers(page) == [
+                (0, ["Yes"]),
+                (1, ["No"]),
+                (1, ["To hand"]),
+                (1, ["Yes"]),
+                (0, ["No"]),
+            ]
     finally:
         manager.shutdown_all()
 

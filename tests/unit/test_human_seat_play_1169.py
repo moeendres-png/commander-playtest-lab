@@ -6031,23 +6031,24 @@ def test_a_running_game_names_no_hidden_card_of_an_ai_seat(
     assert after["chosen"] == [labels[0]]
 
 
-def test_a_running_game_keeps_public_names_and_fixed_wording_of_an_ai_seat(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("decision_class", "prompt", "source", "label"),
+    [
+        ("choose_use", "Put a card on top?", "Sylvan Library", "Yes"),
+        ("declare_attacker", "Choose attack for Grizzly Bears", None, "x attacks y"),
+        ("priority", "Choose priority action", None, "Lightning Bolt — Cast Lightning Bolt"),
+        ("mulligan", "Keep or mulligan", None, "Keep opening hand"),
+    ],
+)
+def test_a_running_game_keeps_public_names_and_fixed_wording_of_an_ai_seat(
+    tmp_path: Path, decision_class: str, prompt: str, source: str | None, label: str
+) -> None:
     recorder = games.GameRecorder(tmp_path, "g-public", {"human_seats": [0]})
-    cases = [
-        ("choose_use", "Put a card on top?", "Sylvan Library", ("Yes",)),
-        ("declare_attacker", "Choose attack for Grizzly Bears", None, ("x attacks y",)),
-        ("priority", "Choose priority action", None, ("Lightning Bolt — Cast Lightning Bolt",)),
-        ("mulligan", "Keep or mulligan", None, ("Keep opening hand",)),
-    ]
     try:
-        for decision_class, prompt, source, labels in cases:
-            frame = recorder.record(
-                _ai_decision(decision_class, prompt, source, *labels), _chose("o0")
-            )
-            shown = games.redact_frame_for_human_seats(frame, {0})
-            assert shown["chosen"] == list(labels)
-            assert shown.get("source") == source
-            if decision_class != "choose_use":
-                assert shown["prompt"] == prompt
+        frame = recorder.record(_ai_decision(decision_class, prompt, source, label), _chose("o0"))
     finally:
         recorder.discard()
+    shown = games.redact_frame_for_human_seats(frame, {0})
+    assert shown["chosen"] == [label]
+    assert shown.get("source") == source
+    assert (shown["prompt"] == prompt) is (decision_class != "choose_use")

@@ -87,11 +87,11 @@ const frame = (seat, chosen, cls = "priority") => ({{ turn: 2, phase: "precombat
   active_seat: 0, seat, decision_class: cls, prompt: "Act", options: 2, chosen: [chosen],
   stack: [], players: [{{ seat: 0, life: 40, battlefield: [], graveyard: [], exile: [] }},
   {{ seat: 1, life: 40, battlefield: [], graveyard: [], exile: [] }}] }});
-const full = [frame(1, "Pass priority"), frame(0, "Pass priority"), frame(1, "No", "choose_use"),
+const full = [frame(1, "Pass priority"), frame(0, "Pass priority"), {{ ...frame(1, "To hand", "choose_use"), declined: true }},
   frame(1, "Cast Shock"),
   frame(1, "Pass priority"), frame(0, "Play Island"), frame(0, "Pass priority")]
   .map((f, i) => ({{ ...f, n: i + 1 }}));
-const reduced = full.filter((f) => !(f.seat === 1 && ["Pass priority", "No"].includes(f.chosen[0])))
+const reduced = full.filter((f) => !(f.seat === 1 && ["Pass priority", "To hand"].includes(f.chosen[0])))
   .map((f, i) => ({{ ...f, n: i + 1 }}));
 await start();
 let over = false;

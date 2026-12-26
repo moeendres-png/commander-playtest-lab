@@ -407,6 +407,16 @@ def _resolve_options(
     return len(by_id), chosen
 
 
+def _declined(decision: Mapping[str, object], response: Mapping[str, object]) -> bool:
+    """The engine's own "no" of a yes/no question, whatever its label says ("To hand")."""
+    picked = response.get("selected_option_ids")
+    for option in _items(decision.get("legal_options")):
+        if isinstance(picked, list) and option.get("option_id") in picked:
+            metadata = option.get("metadata")
+            return isinstance(metadata, dict) and metadata.get("value") is False
+    return False
+
+
 def _build_frame(
     number: int,
     decision: Mapping[str, object],
@@ -452,6 +462,8 @@ def _build_frame(
         # A pick of the deciding seat's own hand cards stays hidden from the other seats while
         # the game runs (see redact_frame_for_human_seats).
         frame["private_selection"] = True
+    if ids and dc == "choose_use" and _declined(decision, response):
+        frame["declined"] = True
     source = decision.get("source_object")
     if isinstance(source, dict):
         source_plain = _plain(source.get("name"))
@@ -483,8 +495,8 @@ def frame_of(
 ) -> dict[str, object]:
     """One log entry: the published board at a decision and what the pilot answered.
 
-    ``ids`` adds the public board ids the play page marks combat and targets with; only a game
-    with a human seat logs them (they would grow every simulation log).
+    ``ids`` adds what only the play page needs: the public board ids it marks combat and targets
+    with, and whether an offer was declined. Only a game with a human seat logs them (they would grow every simulation log).
     """
     option_count, chosen = _resolve_options(decision, response)
     return _build_frame(
@@ -910,14 +922,15 @@ def is_hidden_ai_pass(frame: Mapping[str, object], human_seats: frozenset[int] |
     The engine answers a pass with no alternative itself (#1591), so such a frame exists only when
     the seat had something else to do: its existence says what its option count would say. A "No"
     to an optional effect likewise proves the card that offered it (a Leyline in the opening hand,
-    a miracle draw).
+    a miracle draw, a land put into the hand). ``declined`` is the engine's own value; the label
+    "No" decides for logs without it.
     """
+    if _whole(frame.get("seat")) in human_seats:
+        return False
+    if frame.get("declined") is True:
+        return True
     answer = {"priority": "Pass priority", "choose_use": "No"}.get(str(frame.get("decision_class")))
-    return (
-        answer is not None
-        and frame.get("chosen") == [answer]
-        and _whole(frame.get("seat")) not in human_seats
-    )
+    return answer is not None and frame.get("chosen") == [answer]
 
 
 # While a human game runs, the engine's own words may name a hidden card of an AI seat ("Pay 4
