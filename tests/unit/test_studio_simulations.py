@@ -4465,3 +4465,35 @@ def test_cli_simulate_passes_table_size_and_rejects_invalid_size(
     bad_out = capsys.readouterr()
     assert bad_rc == 2
     assert "1 to 7 opponents" in bad_out.err and "Traceback" not in bad_out.err
+
+
+def test_a_resume_whose_run_row_check_fails_is_not_listed_as_completed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = StudioStore.open(tmp_path)
+    try:
+        first = _start(SimulationBatchManager(), store, tmp_path, _seed_test_deck(store), 10)
+        _wait(first)
+        assert first.worker_done.wait(5)
+
+        for seed in first.seeds:  # every game of the series has a finished log
+            (games.games_folder(tmp_path) / f"batch-{first.batch_id}-s{seed}.jsonl").write_text(
+                "{}"
+            )
+
+        def finished(_folder: Path, game_id: str, **_kwargs: object) -> GameSummary:
+            seed = int(game_id.rsplit("-s", 1)[1])
+            return GameSummary(game_id=game_id, seed=seed, status="finished")
+
+        def locked(*_args: object) -> bool:
+            raise sqlite3.OperationalError("database is locked")
+
+        monkeypatch.setattr(simulations_module, "extract_game_log_telemetry", finished)
+        monkeypatch.setattr(simulations_module, "_run_row_holds", locked)
+        manager = SimulationBatchManager()
+        with pytest.raises(sqlite3.OperationalError):
+            manager.resume_batch(store, tmp_path, first.batch_id, workers=1)
+        assert manager.get_batch(first.batch_id) is None
+        assert _reservations(tmp_path) == []
+    finally:
+        store.close()
