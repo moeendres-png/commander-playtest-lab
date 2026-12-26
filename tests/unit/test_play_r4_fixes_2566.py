@@ -907,3 +907,30 @@ def test_a_declined_ai_offer_is_not_shown_while_the_game_runs(tmp_path: Path) ->
             assert offers(page) == [(0, ["Yes"]), (1, ["No"]), (1, ["Yes"]), (0, ["No"])]
     finally:
         manager.shutdown_all()
+
+
+def _ai_frame(decision_class: str, chosen: list[str], **extra: object) -> dict[str, object]:
+    """A recorded frame of an AI seat, with a public copy of Exalted Angel in its graveyard."""
+    player = {"seat": 1, "battlefield": [], "graveyard": ["Exalted Angel"], "exile": []}
+    return {
+        "seat": 1,
+        "decision_class": decision_class,
+        "chosen": chosen,
+        "players": [player],
+        "stack": [],
+        **extra,
+    }
+
+
+@pytest.mark.parametrize("decision_class", ["choice", "priority", "target", "choose_object"])
+def test_a_face_down_action_of_an_ai_seat_names_nothing(decision_class: str) -> None:
+    frame = _ai_frame(
+        decision_class,
+        ["Exalted Angel \u2014 Cast Exalted Angel using Morph"],
+        prompt="Choose how to cast Exalted Angel",
+        source="Exalted Angel",
+    )
+    shown = games.redact_frame_for_human_seats(frame, {0})
+    assert shown["chosen"] == [] and shown["private_selection"] is True
+    assert "source" not in shown
+    assert "Exalted Angel" not in str(shown["prompt"])

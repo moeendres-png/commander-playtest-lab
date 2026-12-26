@@ -954,18 +954,22 @@ def _redact_hidden_words(frame: dict[str, object]) -> None:
     """Keep prompt, source and answer of an AI seat only where they are provably public."""
     names = _public_names(frame)
     decision_class = str(frame.get("decision_class"))
+    chosen = frame.get("chosen")
+    texts = [str(text) for text in chosen] if isinstance(chosen, list) else []
+    # checked first for every class: a public copy of the name says nothing about this one
+    face_down = any(_FACE_DOWN_ACTION.search(text) for text in texts)
     source = frame.get("source")
     public_source = source in names or source == "(verdeckt)"
-    if not public_source:
+    if face_down or not public_source:
         frame.pop("source", None)
     prompt = str(frame.get("prompt") or "")
     named = _NAMING_PROMPT.fullmatch(prompt)
-    if not (_FIXED_PROMPT.fullmatch(prompt) or (named and named[1] in names)):
+    if face_down or not (_FIXED_PROMPT.fullmatch(prompt) or (named and named[1] in names)):
         frame["prompt"] = _NEUTRAL_PROMPTS.get(decision_class, "Decision")
-    chosen = frame.get("chosen")
-    texts = [str(text) for text in chosen] if isinstance(chosen, list) else []
-    if decision_class in _ANNOUNCED_CLASSES:
-        public = not any(_FACE_DOWN_ACTION.search(text) for text in texts)
+    if face_down:
+        public = False
+    elif decision_class in _ANNOUNCED_CLASSES:
+        public = True
     elif decision_class in _ZONE_CHECKED_CLASSES:
         public = frame.get("private_selection") is not True
     else:
