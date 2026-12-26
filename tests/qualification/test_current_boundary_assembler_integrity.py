@@ -20,6 +20,11 @@ from types import SimpleNamespace
 import pytest
 
 from commander_lab.qualification.current_boundary import receipts as R
+from commander_lab.qualification.current_boundary.full107 import RowResult
+from commander_lab.qualification.current_boundary.source_lock import (
+    boundary_receipt,
+    full107_successor_contract,
+)
 
 REPO = Path(__file__).resolve().parents[2]
 ASSEMBLER = REPO / "scripts" / "assemble_current_boundary_evidence.py"
@@ -1252,3 +1257,20 @@ def test_runner_refuses_code_edited_during_the_run(
     with pytest.raises(R.ReceiptError, match="RUNNER_MUTATED"):
         runner.main()
     assert never_written not in ran
+
+
+def test_full107_rows_carry_the_contract_the_current_authority_names() -> None:
+    authority = json.loads((REPO / "qualification/CURRENT_PRE_FREEZE_CONTRACT.json").read_text())
+    contract = json.loads((REPO / authority["full107"]["successor_contract"]).read_text())
+    expected = contract["contract_id"].rpartition("/")[2]
+    row = RowResult("F", "xmage", "UNKNOWN", "NOT_RUN", "reason").to_document({})
+    assert row["full107_successor_contract"] == expected
+    assert boundary_receipt(REPO)["full107_successor_contract"] == expected
+
+
+def test_an_unreadable_contract_authority_gives_no_label(tmp_path: Path) -> None:
+    resolver = tmp_path / "scripts" / "resolve_pre_freeze_contract.py"
+    resolver.parent.mkdir()
+    resolver.write_text(_source(REPO / "scripts/resolve_pre_freeze_contract.py"), encoding="utf-8")
+    with pytest.raises(FileNotFoundError, match="CURRENT_PRE_FREEZE_CONTRACT"):
+        full107_successor_contract(tmp_path)
