@@ -7,7 +7,6 @@ The archive is an estimate, never a native Cardmarket Price Guide or a seller qu
 
 from __future__ import annotations
 
-import hashlib
 import json
 import re
 from collections.abc import Collection, Mapping
@@ -46,22 +45,22 @@ _COLLECTOR = re.compile(r"[0-9A-Za-z\u2605\u2020.-]{1,16}")
 class FinderEstimate:
     eur_cents: int
     finish: Literal["nonfoil", "foil_fallback"]
+    # The printing takes part in equality: rows of one Oracle ID that name different
+    # printings are a conflict, so that card stays unknown.
     archive_set_code: str
     archive_collector_number: str
 
 
 @dataclass(frozen=True, slots=True)
 class FinderPriceSnapshot:
-    """One exact input hash and as-of; no raw names, quantities or purchase data."""
+    """One as-of; no raw names, quantities or purchase data."""
 
     as_of: datetime
-    file_sha256: str
-    candidate_count: int
     _estimates: Mapping[str, FinderEstimate]
 
     def _freshness(self, now: datetime) -> Literal["current", "stale", "future"]:
         if now.tzinfo is None or now.utcoffset() is None:
-            raise ValueError("coverage requires timezone-aware current time")
+            raise ValueError("an estimate requires timezone-aware current time")
         if now < self.as_of:
             return "future"
         return "stale" if now - self.as_of > timedelta(days=14) else "current"
@@ -81,10 +80,6 @@ class FinderPriceSnapshot:
             and reference.finish == alternative.finish == "nonfoil"
             and alternative.eur_cents < reference.eur_cents
         )
-
-    def coverage(self, *, now: datetime) -> tuple[int, int, Literal["current", "stale", "future"]]:
-        state = self._freshness(now)
-        return len(self._estimates) if state == "current" else 0, self.candidate_count, state
 
 
 def _unique_fields(pairs: list[tuple[str, object]]) -> dict[str, object]:
@@ -211,6 +206,4 @@ def parse_finder_price_snapshot(
         for oracle_id, estimate in resolved.items()
         if estimate is not None and oracle_id not in conflicts
     }
-    return FinderPriceSnapshot(
-        as_of, hashlib.sha256(data).hexdigest(), len(scope), MappingProxyType(estimates)
-    )
+    return FinderPriceSnapshot(as_of, MappingProxyType(estimates))

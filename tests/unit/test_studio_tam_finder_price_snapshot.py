@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import unittest
 from datetime import UTC, datetime, timedelta
@@ -64,8 +63,6 @@ class FinderSnapshotTests(unittest.TestCase):
             },
         )
         parsed = parse_finder_price_snapshot(data, eligible_oracle_ids=[A, A, B, D])
-        self.assertEqual(parsed.coverage(now=NOW), (2, 3, "current"))
-        self.assertEqual(parsed.file_sha256, hashlib.sha256(data).hexdigest())
         self.assertEqual(parsed.as_of, datetime.fromisoformat(STAMP))
         a = parsed.estimate(A, now=NOW)
         b = parsed.estimate(B, now=NOW)
@@ -96,7 +93,7 @@ class FinderSnapshotTests(unittest.TestCase):
         estimate = parsed.estimate(A, now=NOW)
         assert estimate is not None
         self.assertEqual((estimate.eur_cents, estimate.archive_set_code), (124, "syn1"))
-        self.assertEqual(parsed.coverage(now=NOW), (1, 2, "current"))
+        self.assertIsNotNone(parsed.estimate(A, now=NOW))
         self.assertIsNone(parsed.estimate(B, now=NOW))
 
     def test_mixed_case_aliases_share_a_quote_but_different_sets_do_not(self) -> None:
@@ -113,7 +110,6 @@ class FinderSnapshotTests(unittest.TestCase):
         assert estimate is not None
         self.assertEqual(estimate.archive_set_code, "syn")
         self.assertIsNone(parsed.estimate(B, now=NOW))
-        self.assertEqual(parsed.coverage(now=NOW), (1, 2, "current"))
 
     def test_set_validation_stays_ascii_alphanumeric_and_does_not_trim(self) -> None:
         for invalid in ("S\u212aN", "s\u0130n", "SYN ", " SY", "S-Y"):
@@ -123,7 +119,7 @@ class FinderSnapshotTests(unittest.TestCase):
                     eligible_oracle_ids=[A, B],
                 )
                 self.assertIsNone(parsed.estimate(A, now=NOW))
-                self.assertEqual(parsed.coverage(now=NOW), (1, 2, "current"))
+                self.assertIsNotNone(parsed.estimate(B, now=NOW))
 
     def test_same_id_exact_duplicate_keeps_one_conflicting_oracle_quarantines_all(self) -> None:
         data = _snapshot(
@@ -134,7 +130,7 @@ class FinderSnapshotTests(unittest.TestCase):
             _card(B, eur_preis=2),
         )
         parsed = parse_finder_price_snapshot(data, eligible_oracle_ids=[A, B])
-        self.assertEqual(parsed.coverage(now=NOW), (1, 2, "current"))
+        self.assertIsNotNone(parsed.estimate(A, now=NOW))
         self.assertIsNone(parsed.estimate(B, now=NOW))
 
     def test_unknown_not_filled_by_median_other_finish_or_missing_status(self) -> None:
@@ -156,7 +152,6 @@ class FinderSnapshotTests(unittest.TestCase):
                     _snapshot(_card(A, **edits)), eligible_oracle_ids=[A]
                 )
                 self.assertIsNone(parsed.estimate(A, now=NOW))
-                self.assertEqual(parsed.coverage(now=NOW), (0, 1, "current"))
 
     def test_bounded_numeric_lexemes_ensure_exact_cents_without_large_coefficient(self) -> None:
         data = _snapshot(_card(A))
@@ -212,7 +207,8 @@ class FinderSnapshotTests(unittest.TestCase):
         )
         parsed = parse_finder_price_snapshot(data, eligible_oracle_ids=[A, B, C])
         self.assertEqual(parsed.as_of, datetime(2026, 12, 11, 10, 6, 20, 230000, tzinfo=UTC))
-        self.assertEqual(parsed.coverage(now=NOW), (3, 3, "current"))
+        for oracle in (A, B, C):
+            self.assertIsNotNone(parsed.estimate(oracle, now=NOW))
         no_fraction = parse_finder_price_snapshot(
             _snapshot(_card(A, bulk_stand="2026-12-11T10:06:20Z")), eligible_oracle_ids=[A]
         )
@@ -269,15 +265,14 @@ class FinderSnapshotTests(unittest.TestCase):
 
     def test_bulk_time_controls_freshness_not_download(self) -> None:
         parsed = parse_finder_price_snapshot(_snapshot(_card(A)), eligible_oracle_ids=[A])
-        self.assertEqual(parsed.coverage(now=parsed.as_of), (1, 1, "current"))
+        self.assertIsNotNone(parsed.estimate(A, now=parsed.as_of))
         cutoff = parsed.as_of + timedelta(days=14)
-        self.assertEqual(parsed.coverage(now=cutoff), (1, 1, "current"))
+        self.assertIsNotNone(parsed.estimate(A, now=cutoff))
         later, earlier = cutoff + timedelta(microseconds=1), parsed.as_of - timedelta(seconds=1)
-        self.assertEqual(parsed.coverage(now=later), (0, 1, "stale"))
-        self.assertEqual(parsed.coverage(now=earlier), (0, 1, "future"))
-        self.assertIsNone(parsed.estimate(A, now=later))
+        self.assertIsNone(parsed.estimate(A, now=later))  # stale
+        self.assertIsNone(parsed.estimate(A, now=earlier))  # from the future
         with self.assertRaisesRegex(ValueError, "timezone"):
-            parsed.coverage(now=datetime(2026, 12, 12))
+            parsed.estimate(A, now=datetime(2026, 12, 12))
 
     def test_mixed_source_or_clock_or_wrong_shape_refused(self) -> None:
         for data in (

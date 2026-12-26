@@ -125,13 +125,13 @@ class BudgetPairTests(unittest.TestCase):
             with self.subTest(members=members):
                 self.assertEqual(
                     alternatives(WILDS, members=members, comparison=comparator, now=NOW),
-                    BudgetAlternatives("tapped_basic_fetch_land"),
+                    BudgetAlternatives(),
                 )
         self.assertEqual(
             alternatives(
                 WILDS, members=scope(), comparison=comparator, now=NOW.replace(tzinfo=None)
             ),
-            BudgetAlternatives("tapped_basic_fetch_land"),
+            BudgetAlternatives(),
         )
         comparator.lower_nonfoil_estimate.assert_not_called()
 
@@ -139,11 +139,11 @@ class BudgetPairTests(unittest.TestCase):
         comparison = snapshot(witness(WILDS, 2.01), witness(EXPANSE, 2))
         self.assertEqual(
             alternatives(WILDS, members=scope(), comparison=comparison, now=NOW),
-            BudgetAlternatives("tapped_basic_fetch_land", cheaper=Alternative(EXPANSE, False)),
+            BudgetAlternatives(cheaper=Alternative(EXPANSE, False)),
         )
         self.assertEqual(
             alternatives(EXPANSE, members=scope(), comparison=comparison, now=NOW),
-            BudgetAlternatives("tapped_basic_fetch_land"),
+            BudgetAlternatives(),
         )
         forest_comparison = snapshot(
             witness(LORE, 1.99), witness(VISITS, 3.40), eligible=(LORE, VISITS)
@@ -155,7 +155,7 @@ class BudgetPairTests(unittest.TestCase):
                 comparison=forest_comparison,
                 now=NOW,
             ),
-            BudgetAlternatives("typed_forest_ramp", cheaper=Alternative(LORE, False)),
+            BudgetAlternatives(cheaper=Alternative(LORE, False)),
         )
 
     def test_equal_foil_missing_stale_future_ambiguous_never_means_cheaper(self):
@@ -186,11 +186,11 @@ class BudgetPairTests(unittest.TestCase):
             with self.subTest(label=label):
                 self.assertEqual(
                     alternatives(WILDS, members=scope(), comparison=snapshot(*rows), now=NOW),
-                    BudgetAlternatives("tapped_basic_fetch_land"),
+                    BudgetAlternatives(),
                 )
         self.assertEqual(
             alternatives(WILDS, members=scope(), comparison=None, now=NOW),
-            BudgetAlternatives("tapped_basic_fetch_land"),
+            BudgetAlternatives(),
         )
 
     def test_mixed_timestamp_or_source_never_constructs_comparison(self):
@@ -205,5 +205,5 @@ class BudgetPairTests(unittest.TestCase):
         for comparison in (snapshot(witness(WILDS, 5)), snapshot(witness(EXPANSE, 1))):
             self.assertEqual(
                 alternatives(WILDS, members=scope(), comparison=comparison, now=NOW),
-                BudgetAlternatives("tapped_basic_fetch_land"),
+                BudgetAlternatives(),
             )
