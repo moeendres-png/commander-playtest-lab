@@ -4066,7 +4066,7 @@ async function renderSwapBox(into, card, initialMode = null) {
           let actionBtn = null;
           if (mode === "replace" && other) {
             if (inDeck && maxCopies(other) > 0) {
-              actionBtn = h("button", { type: "button", class: "small", onclick: () => { remove(card); add(other); openCard(other, "replace"); } }, "Swap");
+              actionBtn = h("button", { type: "button", class: "small", onclick: () => { if (keepTypedNote(other.card_id)) return; remove(card); add(other); openCard(other, "replace"); } }, "Swap");
             } else if (!inDeck && maxCopies(other) > 0) {
               actionBtn = h("button", { type: "button", class: "small", onclick: () => { add(other); openCard(card, mode); } }, "+");
             }
@@ -4121,7 +4121,16 @@ async function renderSwapBox(into, card, initialMode = null) {
 }
 
 // ---------- card window ----------
+// True when the card window holds a typed note that should stay: ask before it is thrown away.
+function keepTypedNote(nextId) {
+  const open = state.cardFields;
+  if (!open || open.id === nextId || $("modal").hidden || !open.note.isConnected || open.note.value === open.noteWas) return false;
+  if (!window.confirm(buildCopy("The note is not saved. Discard it?", "Die Notiz ist nicht gespeichert. Verwerfen?"))) return true;
+  state.cardFields = null;
+  return false;
+}
 function closeModal() {
+  if (keepTypedNote()) return;
   state.tamPurchaseIntent = (state.tamPurchaseIntent || 0) + 1;
   state.modalCardId = null; $("modal").hidden = true;
   if (typeof StudioTamAbilities !== "undefined") StudioTamAbilities.closed();
@@ -4182,6 +4191,7 @@ function usageObservations(observations) {
 }
 let markQueue = Promise.resolve(); // one mark after the other: each sends what the store holds
 async function openCard(card) {
+  if (keepTypedNote(card.card_id)) return;
   state.modalCardId = card.card_id;
   const initialSwapMode = arguments.length > 1 ? arguments[1] : null;
   // a re-render of the open card keeps what was typed and not saved

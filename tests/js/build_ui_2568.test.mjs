@@ -379,3 +379,29 @@ for (const [button, what] of [["☆ Favorite", "mark"], ["Save labels", "labels"
     assert.equal(page.modal.hidden, true, "a closed window stays closed");
   });
 }
+
+test("an unsaved note is only discarded after a question (R5-build-ui-07)", () => {
+  const page = cardWindow(stored), b = { ...sample(), card_id: "y", name: "Y" };
+  page.open(sample());
+  page.close();
+  page.open(sample());
+  page.open(b);
+  assert.equal(page.asked.length, 0, "nothing typed, nothing to ask");
+  page.fields().note.value = "typed, not saved";
+  page.reply.discard = false;
+  page.close();
+  assert.equal(page.modal.hidden, false);
+  page.open(sample());
+  assert.equal(page.state.modalCardId, "y");
+  assert.equal(page.fields().note.value, "typed, not saved");
+  page.open(b); // the same card again keeps the text without a question
+  assert.equal(page.asked.length, 2);
+  page.reply.discard = true;
+  page.open(sample());
+  assert.equal(page.state.modalCardId, "x");
+  page.fields().note.value = "typed again";
+  page.close();
+  assert.equal(page.modal.hidden, true);
+  page.close(); // already closed (Escape): no second question
+  assert.equal(page.asked.length, 4);
+});
