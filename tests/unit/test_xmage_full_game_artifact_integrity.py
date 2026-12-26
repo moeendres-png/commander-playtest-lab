@@ -109,3 +109,17 @@ def test_workflow_uses_fail_closed_integrity_seal_and_preserves_forensic_upload(
 
     upload = text[end:]
     assert "if: always()" in upload
+
+
+def test_a_nested_file_named_like_the_manifest_is_hashed_too(
+    integrity: Any, tmp_path: Path
+) -> None:
+    root = _complete_root(integrity, tmp_path)
+    nested = root / "nested" / integrity.MANIFEST_NAME
+    nested.write_text("first\n", encoding="utf-8")
+    manifest = integrity.seal(root)
+    assert f"  ./nested/{integrity.MANIFEST_NAME}" in manifest.read_text(encoding="utf-8")
+    nested.write_text("tampered\n", encoding="utf-8")
+
+    with pytest.raises(integrity.ArtifactIntegrityError, match="checksum mismatch"):
+        integrity.verify_manifest(root)
