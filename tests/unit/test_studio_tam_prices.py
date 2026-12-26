@@ -1054,7 +1054,7 @@ def test_guide_values_have_one_reader_in_src() -> None:
 
 # Only the price guide download talks HTTP to Cardmarket: no other file of src pairs an HTTP
 # call with a Cardmarket host, and the one module asks only downloads.s3.cardmarket.com (the
-# card page address is built for the Owner's browser, never requested).
+# card page address is built by the page for the Owner's browser, never requested).
 _HTTP_CALL = re.compile(
     r"\b(?:requests|httpx|aiohttp|urllib\.request|urlopen|http\.client|socket\.create_connection)\b"
     r"|\bfetch\(|XMLHttpRequest|sendBeacon"
@@ -1092,7 +1092,7 @@ def test_no_http_request_to_cardmarket_outside_the_price_guide_download() -> Non
     module = (src / "commander_lab/studio/tam_cardmarket.py").read_text(encoding="utf-8")
     hosts = set(re.findall(r"https://([a-z0-9.]+)", module))
     assert hosts == {"downloads.s3.cardmarket.com"}
-    assert 'HOST = "www.cardmarket.com"' in module  # only for the link of the Owner's browser
+    assert "www.cardmarket.com/de" not in module  # the card page link is built by the page only
     download = module[module.index("def http_get(") :]
     # the one request goes to the download base only (checked again at run time in download())
     assert "urllib.request.Request(" in download
@@ -1118,8 +1118,13 @@ def test_an_entered_price_is_stored_dated_and_shown_first(tmp_path: Path) -> Non
     assert saved.status_code == 200, saved.text
     assert saved.json() == {
         "card_id": ids["priced"], "status": "value", "eur_cents": 123450,
-        "price_date": today.isoformat(), "filter_code": "DE/EX/EN+DE", "link_kind": "karte",
+        "price_date": today.isoformat(), "filter_code": "DE/EX/EN+DE",
     }  # fmt: skip
+    # the server builds and stores no link: the page builds the one the Owner clicks
+    store = StudioStore.open(tmp_path / "studio")
+    stored = store.connection.execute("SELECT source_url FROM tam_cardmarket_price").fetchone()
+    store.close()
+    assert stored["source_url"] is None
     answer = _ask(client, ids["tam_deck"], [ids["priced"]]).json()
     entered = answer["cards"][0]["entered"]
     assert entered == {

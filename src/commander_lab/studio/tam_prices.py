@@ -686,18 +686,17 @@ def _chulane_working_list(
 
 def _purchase_card(
     store: StudioStore, deck_id: str, branch: str, card_id: str, commander: str | None
-) -> tuple[str, str]:
-    """(oracle_id, name) of a card of the TAM working list that is not owned; else
+) -> str:
+    """The Oracle ID of a card of the TAM working list that is not owned; else
     :class:`NotTamError`, ``KeyError`` or ``ValueError``."""
     if card_id not in _tam_working_list(store, deck_id, branch, commander):
         raise ValueError("die Karte steht nicht in der Deckliste dieser Variante")
     oracle_id = _oracle_of(store, card_id)
-    name = _card_name(store, card_id)
-    if oracle_id is None or name is None:
+    if oracle_id is None or _card_name(store, card_id) is None:
         raise ValueError("unbekannte Karte")
     if _owned(store, card_id, oracle_id) > 0:
         raise ValueError("die Karte ist im Besitz: kein Preis")
-    return oracle_id, name
+    return oracle_id
 
 
 def _filters(filters: Filters | str | None) -> Filters:
@@ -758,7 +757,6 @@ def _store_entry(
     cents: int | None,
     price_date: str,
     filters: Filters,
-    source_url: str | None,
 ) -> None:
     with store.connection as db:
         if cents is None:
@@ -766,8 +764,8 @@ def _store_entry(
             return
         db.execute(
             "INSERT OR REPLACE INTO tam_cardmarket_price(oracle_id, eur_cents, price_date, "
-            "recorded_at, filter_code, source_url) VALUES (?, ?, ?, ?, ?, ?)",
-            (oracle_id, cents, price_date, now_utc(), filters.code, source_url),
+            "recorded_at, filter_code) VALUES (?, ?, ?, ?, ?)",
+            (oracle_id, cents, price_date, now_utc(), filters.code),
         )
 
 
@@ -788,22 +786,20 @@ def save_cardmarket_price(
     filters name what the price was read under. Any other text that is not a price (``12,5o``,
     ``-5``, too high) is a :class:`ValueError` and leaves a stored entry untouched."""
     chosen = _filters(filters)
-    oracle_id, name = _purchase_card(store, deck_id, branch, card_id, commander)
+    oracle_id = _purchase_card(store, deck_id, branch, card_id, commander)
     day = _entry_date(price_date, _today(today))
     cents = parse_eur_input(price_text)
     if cents is None and not _empty_or_zero(price_text):
         raise ValueError(
             f"Preis nicht lesbar: {price_text!r} (etwa 12,50; leer oder 0 löscht den Eintrag)"
         )
-    url, kind = tam_cardmarket.card_link(name, chosen)
-    _store_entry(store, oracle_id, cents, day, chosen, url)
+    _store_entry(store, oracle_id, cents, day, chosen)
     return {
         "card_id": card_id,
         "status": "value" if cents is not None else "unknown",
         "eur_cents": cents,
         "price_date": day,
         "filter_code": chosen.code,
-        "link_kind": kind,
     }
 
 
@@ -863,8 +859,7 @@ def import_cardmarket_csv(
 
 def _entered(store: StudioStore, oracle_id: str, today: calendar_date) -> dict[str, object] | None:
     row = store.connection.execute(
-        "SELECT eur_cents, price_date, filter_code, source_url FROM tam_cardmarket_price "
-        "WHERE oracle_id = ?",
+        "SELECT eur_cents, price_date, filter_code FROM tam_cardmarket_price WHERE oracle_id = ?",
         (oracle_id,),
     ).fetchone()
     if row is None or int(row["eur_cents"]) <= 0:
