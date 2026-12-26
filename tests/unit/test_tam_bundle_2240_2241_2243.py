@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -15,6 +16,7 @@ from fastapi.testclient import TestClient
 
 from commander_lab.studio import StudioStore, catalog, tam_discovery
 from commander_lab.studio import tam_evidence_projection as projection
+from commander_lab.studio import tam_finder_evidence as finder_evidence
 from commander_lab.studio import tam_walker_fit as fit
 from commander_lab.studio.tam_import import OBSERVED_THEME_DATA_CLASS, TAM_COMMANDER_NAME
 from commander_lab.studio.web import create_app
@@ -461,9 +463,20 @@ def test_frozen_public_b4_import_reaches_real_scoped_read_only_route(bundle, tmp
     assert spec.digest not in repr(view) and path.read_bytes() == before
 
 
-def test_reviewed_walker_fit_seal_is_fail_closed(monkeypatch):
-    entries = fit._verified()
-    assert len(entries) == 13
+def test_reviewed_walker_fit_records_are_complete():
+    entries = fit._BY_ID
+    assert len(entries) == len(fit._RECORDS) == 13
+    for oid, entry in entries.items():
+        assert finder_evidence._ORACLE_ID.fullmatch(oid)
+        assert re.fullmatch(r"[0-9a-f]{64}", entry.oracle_sha256)
+        assert entry.fit["source_kind"] in ("positive", "conditional", "contextual", "reuse")
+        checked = entry.fit["source_checked_on"]
+        assert finder_evidence._date(checked) == checked
+        assert finder_evidence._https(entry.fit["source_url"])
+        assert finder_evidence._https(entry.fit["mechanics_url"])
+        assert entry.name and all(
+            value for key, value in entry.fit.items() if key != "first_compare"
+        )
     assert len(fit.priority_ids()) == 6
     assert sum(entry.fit["source_kind"] == "positive" for entry in entries.values()) == 4
     torch = next(
@@ -487,16 +500,13 @@ def test_reviewed_walker_fit_seal_is_fail_closed(monkeypatch):
         entry.fit for entry in entries.values() if entry.name == "Teferi, Hero of Dominaria"
     )
     assert hero["mechanics_url"] == "https://scryfall.com/card/dom/207/teferi-hero-of-dominaria"
-    unsealed = fit._verified.__wrapped__
-    monkeypatch.setattr(fit, "_PACKET", fit._PACKET.replace("Gris", "Wris", 1))
-    assert unsealed() == {}
 
 
 def test_reviewed_walker_fit_exact_route_is_display_only(bundle, monkeypatch):
     folder, path, *_ = bundle
     primary = "0efb0d7e-dea0-4817-a243-15066e9ef333"
     role = "51eae7ff-fed9-4afe-8053-7690379449dd"
-    good, other = fit._verified()[primary], fit._verified()[role]
+    good, other = fit._BY_ID[primary], fit._BY_ID[role]
     # Exercise the real local route using an exact synthetic Oracle revision.
     # The static seal and the production fingerprints are checked separately.
     printed = "+1: Create a token."
@@ -520,7 +530,7 @@ def test_reviewed_walker_fit_exact_route_is_display_only(bundle, monkeypatch):
                     "UPDATE scryfall_card SET oracle_id=? WHERE oracle_id=?", (oracle_id, seeded)
                 )
     before = path.read_bytes()
-    monkeypatch.setattr(fit, "_verified", lambda: mocked)
+    monkeypatch.setattr(fit, "_BY_ID", mocked)
     with TestClient(create_app(folder)) as client:
         catalog = _get(client, DISCOVERY, group="planeswalkers", facet="all").json()
         assert catalog["fit_shortlist"] == [{"oracle_id": primary, "name": good.name}]
@@ -552,13 +562,13 @@ def test_reviewed_walker_fit_exact_route_is_display_only(bundle, monkeypatch):
             row["oracle_id"] for row in catalog["rows"] if row["name"] == "Unreviewed Walker"
         )
         assert "walker_fit" not in _get(client, DISCOVERY, oracle_id=unknown).json()
-        monkeypatch.setattr(fit, "_verified", lambda: {})
+        monkeypatch.setattr(fit, "_BY_ID", {})
         unchanged = _get(client, DISCOVERY, group="planeswalkers", facet="all").json()
         assert unchanged == {key: value for key, value in catalog.items() if key != "fit_shortlist"}
     assert path.read_bytes() == before
 
     # Exact Oracle ID alone is not a match for a renamed or revised local card.
-    monkeypatch.setattr(fit, "_verified", lambda: mocked)
+    monkeypatch.setattr(fit, "_BY_ID", mocked)
     with closing(StudioStore.open(folder)) as store, store.connection as db:
         db.execute(
             "UPDATE scryfall_card SET oracle_text=? WHERE oracle_id=?", ("New rules.", primary)
