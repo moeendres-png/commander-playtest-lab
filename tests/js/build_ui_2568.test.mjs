@@ -105,3 +105,25 @@ test("a typed note survives the re-render after another button (R5-build-ui-07)"
   page.open(card);
   assert.equal(page.fields().note.value, "old");
 });
+
+for (const [loader, extra, cache] of [["loadSimilarDecks", "similarCacheKey", "similarDecks"], ["loadLandAdvisor", null, "landAdvisor"]]) {
+  test(`${loader}: an older answer never replaces the newer one (R5-build-ui-02)`, async () => {
+    const answers = [];
+    const state = { changeSeq: 0, cohort: "all", list: new Map() };
+    const load = runInNewContext(`${extra ? cut(app, extra) : ""}${cut(app, loader)}${loader}`, { state, COMMANDER: "c", entries: () => [],
+      api: () => { const answer = later(); answers.push(answer); return answer.promise; }, renderDeck() {}, fail() {}, $: () => null });
+    load();
+    state.changeSeq = 1;
+    load();
+    answers[1].resolve("new");
+    await tick();
+    answers[0].resolve("old");
+    await tick();
+    assert.equal(state[cache].data, "new");
+    load();
+    assert.equal(answers.length, 2, "the current figures are not asked for again");
+    state[cache] = { key: "other view", data: "x" }; // the one-page overview fills the same slot
+    load();
+    assert.equal(answers.length, 3, "a slot overwritten elsewhere is loaded again");
+  });
+}

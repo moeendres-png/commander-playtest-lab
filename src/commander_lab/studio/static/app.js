@@ -1584,9 +1584,11 @@ function loadSimilarDecks() {
     n: 20,
     include_unowned: incUnowned,
   }).then((data) => {
+    if (state.similarDecksBusy !== key) return; // a newer request is out
+    state.similarDecksBusy = null;
     state.similarDecks = { key, data };
     if (state.tab === "similar" || state.tab === "numbers") renderDeck();
-  }, (error) => { state.similarDecksBusy = null; fail(error); });
+  }, (error) => { if (state.similarDecksBusy !== key) return; state.similarDecksBusy = null; fail(error); });
 }
 function renderDeckStatusBox(body) {
   loadSimilarDecks();
@@ -1826,9 +1828,12 @@ function loadLandAdvisor() {
   if (state.landAdvisorBusy === key) return;
   state.landAdvisorBusy = key;
   api("/api/land-advisor", "POST", { cards: entries(), owned_only: true, cohort: state.cohort, min_share: 0.20 }).then((data) => {
+    if (state.landAdvisorBusy !== key) return; // a newer request is out
+    state.landAdvisorBusy = null;
     state.landAdvisor = { key, seq: state.changeSeq, cohort: state.cohort, data };
     if (state.tab === "numbers") renderDeck();
   }, (error) => {
+    if (state.landAdvisorBusy !== key) return;
     state.landAdvisorBusy = null;
     const waitEl = $("land-advisor-wait");
     if (waitEl) waitEl.replaceWith(h("p", { class: "warn", id: "land-advisor-wait" }, buildCopy("Could not load land comparison.", "Ländervergleich konnte nicht geladen werden.")));
