@@ -228,6 +228,16 @@ class TerminalCheck:
                 f"the first priority frame after the first {self.event_type} event with "
                 f"{constraints} shows an empty stack"
             )
+        if self.kind == "no_priority_between":
+            return (
+                f"no player receives priority from the first {_window_name(self.after)} to "
+                f"the first {_window_name(self.before)}"
+            )
+        if self.kind == "controlled_by":
+            return (
+                f"every {self.card_identity} {self.principal} owns on the battlefield is "
+                f"controlled by {self.value}"
+            )
         if self.kind == "events":
             constraints = ", ".join(f"{key}={value}" for key, value in self.where)
             amount = "at least one" if self.value is None else f"exactly {self.value}"
@@ -494,6 +504,15 @@ class RowSpec:
     # Each of the record's forbidden events, bound to the check that would see
     # it (``forbidden_observed``). An unbound one leaves the row unverified.
     forbidden_bindings: tuple[tuple[str, TerminalCheck], ...] = ()
+    # The record's terminal postcondition prose cut into consecutive parts that
+    # join back to it exactly. Each part names what observes it (terminal checks
+    # of this spec, required tokens) or says why the engine does not show it.
+    # Empty: the prose is not bound part by part, and the receipt says so.
+    postconditions: tuple[tuple[str, tuple[TerminalCheck | str, ...] | str], ...] = ()
+    # Decisions past the record's script that the row must see answered to
+    # observe its postcondition. They are the Lab's declaration, named as such
+    # in the receipt, and only ever select an engine-offered option.
+    continuation: tuple[dict[str, Any], ...] = ()
 
 
 # The record's decision family and the engine's decision class name the same
@@ -693,6 +712,11 @@ def _before(earlier: TerminalCheck, later: TerminalCheck) -> TerminalCheck:
     )
 
 
+def _no_priority_between(first: TerminalCheck, last: TerminalCheck) -> TerminalCheck:
+    """No player receives priority between the two events (CR 704.3)."""
+    return TerminalCheck("no_priority_between", after=first, before=last)
+
+
 def _commander_damage(owner: str, commander: str, damaged: str, amount: int) -> TerminalCheck:
     return TerminalCheck(
         "commander_damage", principal=owner, card_identity=commander, value=(damaged, amount)
@@ -740,6 +764,15 @@ def _exactly(check: TerminalCheck, count: int) -> TerminalCheck:
     return TerminalCheck("events", value=count, event_type=check.event_type, where=check.where)
 
 
+def _declared_step(actor: str, family: str, selector: str, value: Any) -> dict[str, Any]:
+    """One Lab-declared decision in the record script's own step shape."""
+    return {
+        "actor": actor,
+        "decision_family": family,
+        "selection": {"selector_kind": selector, "semantic_value": value},
+    }
+
+
 def _extra_turn_spec() -> RowSpec:
     """WS05-MP-TURN-3/5: two extra turns, the later-created one taken first."""
     time_warp = _event("SPELL_CAST", ("source_object", "obj:mp-time-warp"), ("player_player", "P1"))
@@ -751,14 +784,32 @@ def _extra_turn_spec() -> RowSpec:
     nexus_resolved = _event("ZONE_CHANGE", ("target_object", "obj:mp-nexus"), ("from", "STACK"))
     p3_turn = _event("BEGIN_TURN", ("player_player", "P3"))
     p2_turn = _event("BEGIN_TURN", ("player_player", "P2"))
+    # P1 created the extra turns, so after them P2 takes the next normal turn
+    # (CR 500.7): the three turns that begin are P3's, P2's and P2's.
+    resumed = TerminalCheck(
+        "event_order", event_type="BEGIN_TURN", value=("player_player", ("P3", "P2", "P2"))
+    )
     return RowSpec(
+        terminal_checks=(resumed,),
+        continuation=(
+            _declared_step("P2", "declare_attacker", "attacker_assignment", {}),
+            _declared_step("P2", "choose_object", "card_identity_multiset", {"Mountain": 1}),
+        ),
+        postconditions=(
+            (
+                "Most recently created extra turn is taken first: ",
+                ("extra_turn_created:P2", "extra_turn_created:P3"),
+            ),
+            ("P3 extra, then P2 extra, ", ("next_turn:P3", "next_turn:P2")),
+            ("then normal turn order resumes.", (resumed,)),
+        ),
         mana_sources=(
             *(f"obj:turn-p1-island-{i}" for i in range(5)),
             *(f"obj:turn-p3-island-{i}" for i in range(7)),
         ),
         # The obligation passes through the rest of P1's turn, all of P3's and
-        # into P2's, where the engine consumes P2's queued extra turn.
-        max_decisions=320,
+        # P2's extra turn, into P2's normal turn.
+        max_decisions=420,
         token_bindings=(
             # XMage creates an extra turn as a pending turn modification and
             # announces nothing (its EXTRA_TURN event is only offered to
@@ -991,6 +1042,22 @@ CARD_02_TOKEN_BINDINGS = (
 # mana sources and an explicit check for every terminal postcondition its prose
 # states. (CARD_24 verifies too, but the actual-card corpus is AF07's obligation,
 # not a denominator row, so it earns no FULL107 credit here.)
+# Memnite's entry, its state-based move and no priority between them.
+_SBA_IN_GRAVEYARD = TerminalCheck("in_graveyard", principal="P1", card_identity="Memnite")
+_SBA_BEFORE_PRIORITY = _no_priority_between(
+    _event("ZONE_CHANGE", ("target_object", "obj:micro-zero"), ("to", "BATTLEFIELD")),
+    _event("ZONE_CHANGE", ("target_object", "obj:micro-zero"), ("to", "GRAVEYARD")),
+)
+# The lethal commander damage, the loss and the leave-game move in one window.
+_ELIM4_ONE_STATE = _no_priority_between(
+    _combat_damage_to_player("obj:elim-isamaru", "P2", 2),
+    _event("ZONE_CHANGE", ("target_object", "obj:p2-owned"), ("to", "OUTSIDE")),
+)
+_CONTROL_READBACK = TerminalCheck(
+    "controlled_by", principal="P2", card_identity="Grizzly Bears", value="P1"
+)
+_ELIM5_RING = _ring_after_loss("P3", ("P1", "P2", "P4", "P5"))
+
 ROWS: dict[str, RowSpec] = {
     "MICRO_TRIGGERS": RowSpec(
         mana_sources=("obj:trigger-forest-1", "obj:trigger-forest-2"),
@@ -1399,7 +1466,15 @@ ROWS: dict[str, RowSpec] = {
     # WS05-CMD-ELIM-4: the same commander-damage loss, then the multiplayer
     # cleanup (CR 800.4a): every object P2 owns leaves the game after the loss.
     "WS05-CMD-ELIM-4": RowSpec(
-        terminal_checks=(_life("P2", 38),),
+        terminal_checks=(_life("P2", 38), _ELIM4_ONE_STATE),
+        postconditions=(
+            ("Commander-damage loss ", ("commander_damage_total:P2:21", "player_loses:P2")),
+            (
+                "and multiplayer leave-game cleanup ",
+                ("multiplayer_cleanup:CR800.4", "object_leaves_game:obj:p2-owned"),
+            ),
+            ("are integrated in one stable state before priority.", (_ELIM4_ONE_STATE,)),
+        ),
         token_bindings=(
             *_commander_damage_loss("obj:elim-isamaru", "P1", "Isamaru, Hound of Konda", "P2"),
             (
@@ -1465,6 +1540,18 @@ ROWS: dict[str, RowSpec] = {
     # destroys it and nothing damages it. The engine reports Memnite's
     # last-known 0/0 on that move.
     "MICRO_STATE_BASED_ACTIONS": RowSpec(
+        terminal_checks=(_SBA_IN_GRAVEYARD, _SBA_BEFORE_PRIORITY),
+        postconditions=(
+            (
+                "The 0/0 creature is in its owner graveyard ",
+                (
+                    "continuous_pt:obj:micro-zero:0/0",
+                    "move_to_graveyard:obj:micro-zero",
+                    _SBA_IN_GRAVEYARD,
+                ),
+            ),
+            ("before any player receives priority.", (_SBA_BEFORE_PRIORITY,)),
+        ),
         token_bindings=(
             (
                 # The engine's own last-known 0/0 of Memnite as it left the
@@ -1740,6 +1827,17 @@ ROWS: dict[str, RowSpec] = {
     # the Bears to P1 (CR 613.1b), its owner unchanged.
     "MICRO_CONTROL": RowSpec(
         mana_sources=tuple(f"obj:control-island-{index}" for index in range(4)),
+        terminal_checks=(_CONTROL_READBACK,),
+        postconditions=(
+            (
+                "Grizzly Bears owner remains P2 while controller is P1; ",
+                ("control_effect_applied:P2->P1", _CONTROL_READBACK),
+            ),
+            (
+                "if Control Magic leaves, control reverts according to rules.",
+                "Control Magic never leaves the battlefield in this row",
+            ),
+        ),
         token_bindings=(
             (
                 "control_effect_applied:P2->P1",
@@ -2041,7 +2139,20 @@ ROWS: dict[str, RowSpec] = {
     ),
     "WS05-MP-ELIM-5": RowSpec(
         token_bindings=_player_leaves("P3"),
-        terminal_checks=_ring_after_loss("P3", ("P1", "P2", "P4", "P5")),
+        terminal_checks=_ELIM5_RING,
+        postconditions=(
+            (
+                "Live-player ring recomputes from P1,P2,P4,P5; ",
+                ("player_leaves:P3", _ELIM5_RING[0]),
+            ),
+            ("eliminated P3 is absent from turn, ", "the row observes no turn after the loss"),
+            ("priority, ", (_ELIM5_RING[1],)),
+            (
+                "opponent and APNAP sets.",
+                "the engine shows no opponent or target choice and no simultaneous "
+                "triggers after the loss",
+            ),
+        ),
     ),
     # WS05-MP-ELIM-TURN-3: the victim is the active player. The turn continues
     # without an active player and the next turn is the next live player's
@@ -2825,6 +2936,27 @@ def check_terminal(
     seat = seats.get(check.principal or "") or {}
     if check.kind == "life":
         return bool(seat.get("life") == check.value)
+    if check.kind == "no_priority_between":
+        opened = _first_sequence(check.after, tape)
+        closed = _first_sequence(check.before, tape)
+        priority_at = [f.tape_sequence for f in trace if f.decision_class == "priority"]
+        # A frame's tape_sequence is the last event before it was asked, so one
+        # asked right after the opening event already lies between the two.
+        return (
+            opened is not None
+            and closed is not None
+            and opened < closed
+            and bool(priority_at)
+            and not any(at is not None and opened <= at < closed for at in priority_at)
+        )
+    if check.kind == "controlled_by":
+        # The readback groups permanents by owner and names each controller.
+        cards = [
+            card
+            for card in seat.get("battlefield") or ()
+            if card.get("card_identity") == check.card_identity
+        ]
+        return bool(cards) and all(card.get("controller") == check.value for card in cards)
     if check.kind == "blocker_partition":
         # CR 802.4a: a defending player's creature may block only a creature
         # attacking that player. ``value`` is the record's requested combat split
@@ -4772,6 +4904,7 @@ OBSERVATION_KINDS = frozenset(
         "player_left",
         "player_in_game",
         "pending_extra_turns",
+        "controlled_by",
     }
 )
 
@@ -4922,7 +5055,7 @@ def execute_row(
     # arrival (a turn-1 cleanup discard, CR 514.1) is answered there and is
     # consumed here, so the obligation loop starts at the first step the
     # arrival did not answer.
-    script = list(record.get("decision_script") or ())
+    script = [*(record.get("decision_script") or ()), *spec.continuation]
     arrival_consumed = [0]
 
     def answer_scripted_arrival(
@@ -5773,6 +5906,8 @@ def execute_row(
         terminal[REQUESTED_COMBAT_FACT] = bool(declared["holds"])
     for channel, used in declared_shuffle_channels(record, tape).items():
         terminal[f"rules_randomness channel {channel} used"] = used
+    if stale_postconditions(spec, record):
+        terminal["postcondition parts equal the record's prose"] = False
     forbidden = forbidden_evidence(record, spec, tape, trace, refusals, pending_after)
     verified = (
         detail == "obligation observed"
@@ -5796,6 +5931,44 @@ def execute_row(
         causal_reconstruction=reconstruction,
         script_consumed=position >= len(script),
     )
+
+
+def stale_postconditions(spec: RowSpec, record: dict[str, Any]) -> bool:
+    """Whether the row's bound parts no longer join to the record's exact prose."""
+    prose = " ".join(record.get("terminal_postconditions") or ())
+    return bool(spec.postconditions) and "".join(p for p, _ in spec.postconditions) != prose
+
+
+def _claimed_postconditions(execution: RowExecution, record: dict[str, Any]) -> dict[str, Any]:
+    """What the receipt may claim of the record's terminal postcondition prose."""
+    spec = ROWS.get(execution.fixture_id)
+    if spec is None or not spec.postconditions:
+        return {
+            "postcondition_binding": "NOT_BOUND_INDIVIDUALLY",
+            "terminal_postconditions": list(record.get("terminal_postconditions") or ()),
+        }
+    if stale_postconditions(spec, record):
+        raise ValueError(f"{execution.fixture_id}: the bound parts are not the record's prose")
+    held: list[str] = []
+    unobserved: list[dict[str, str]] = []
+    for part, proofs in spec.postconditions:
+        if isinstance(proofs, str):
+            unobserved.append({"part": part.strip(), "reason": proofs})
+            continue
+        for proof in proofs:
+            observed = (
+                proof in execution.token_evidence
+                if isinstance(proof, str)
+                else execution.terminal_facts.get(proof.describe()) is True
+            )
+            if not observed:
+                raise ValueError(f"{execution.fixture_id}: {part.strip()!r} was not observed")
+        held.append(part.strip())
+    return {
+        "postcondition_binding": "BOUND_PER_PART",
+        "terminal_postconditions": held,
+        "unobserved_postconditions": unobserved,
+    }
 
 
 def positive_receipt(
@@ -5829,7 +6002,7 @@ def positive_receipt(
         "declared_substitution_source": execution.declared_substitution_source,
         "obligation_exercised": {
             "required_events": required,
-            "terminal_postconditions": list(record.get("terminal_postconditions") or ()),
+            **_claimed_postconditions(execution, record),
             "forbidden_events": list(
                 (record.get("expected_events") or {}).get("forbidden_events") or ()
             ),
@@ -5865,6 +6038,9 @@ def positive_receipt(
         "outcome": "PASS",
         "runtime_receipt_digest": receipt_mod._digest(execution.document()),
     }
+    spec = ROWS.get(execution.fixture_id)
+    if spec is not None and spec.continuation:
+        document["obligation_exercised"]["lab_declared_continuation"] = list(spec.continuation)
     if execution.causal_reconstruction is not None:
         # The engine's own verdict that the causal route rebuilt exactly the
         # requested stack before the record's script ran.
