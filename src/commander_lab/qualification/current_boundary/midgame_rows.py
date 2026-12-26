@@ -26,8 +26,7 @@ The executor is not a Rules engine and chooses nothing on its own:
   the decision trace, and every terminal check must hold. A token kind this module
   cannot evaluate leaves the row unverified; nothing is inferred.
 
-Causal-route rows (a stack spell or an elimination that must be caused) are not
-executed here: their deviation from the record is a Coordinator question.
+Some causal-route rows run here too (PILOT_CHOICE, the CMD-ZONE and MP-ELIM rows).
 """
 
 from __future__ import annotations
@@ -69,8 +68,8 @@ ASSERTION_LAB_DECLARED_CAUSAL_SUBSTITUTION = "BEHAVIOUR_OBSERVED_LAB_DECLARED_CA
 #: recorded starting life openly and reaches the recorded value only through
 #: the engine's own damage; the plan publishes the substitution verbatim.
 DECLARED_CAUSAL_SUBSTITUTION_VARIANCE_SOURCE = (
-    "declared causal elimination (run_midgame_capability_probe.CAUSAL_ROWS, shared "
-    "with Forge): the victim's recorded life is the state-based-action-pending "
+    "declared causal elimination (run_midgame_capability_probe.CAUSAL_ROWS): "
+    "the victim's recorded life is the state-based-action-pending "
     "instant (CR 704.3), placed openly as its starting life and reached only by "
     "the engine dealing the declared instruments' damage"
 )
@@ -158,8 +157,7 @@ def construction_with_declared_substitution(
 
     The overlay applies only to an engine verdict of ``EXACT``: an otherwise
     exact construction with a real, fully declared victim substitution becomes
-    ``ALLOWED_VARIANCE`` with the Lab's own source and assertion class, exactly
-    as the Forge scenario lane labels the same disposition. An engine
+    ``ALLOWED_VARIANCE`` with the Lab's own source and assertion class. An engine
     ``ALLOWED_VARIANCE`` is the engine's own disposition (the declaration-step
     priority allowance, for example): it keeps its own ``variance_source`` and
     assertion class, and a Lab substitution the same plan declares is recorded
@@ -222,6 +220,7 @@ class TerminalCheck:
     before: TerminalCheck | None = None
 
     def describe(self) -> str:
+        # "on P's battlefield" means owned by P: the readback groups by owner.
         if self.kind == "stack_empty_after":
             constraints = ", ".join(f"{key}={value}" for key, value in self.where)
             return (
@@ -6022,7 +6021,7 @@ def positive_receipt(
         "assertion_kind": "POSITIVE_BEHAVIOUR",
         # A typed refusal is its own class. Otherwise the Lab's declared causal
         # life substitution names itself only when it is the verdict's own
-        # source, exactly as the Forge scenario lane labels that disposition. An
+        # source. An
         # engine ALLOWED_VARIANCE keeps its own class even beside a Lab
         # declaration, which the separate ``declared_substitution_source``
         # still records.

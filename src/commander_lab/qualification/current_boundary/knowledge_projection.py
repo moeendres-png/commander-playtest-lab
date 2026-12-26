@@ -469,7 +469,6 @@ class Capture:
     scoped_arrival: dict[str, Any] = field(default_factory=dict)
     projections: dict[str, dict[str, Any]] = field(default_factory=dict)
     natives: dict[str, str] = field(default_factory=dict)
-    viewer_state: dict[str, Any] = field(default_factory=dict)
     events: dict[str, Any] = field(default_factory=dict)
     capabilities: dict[str, Any] = field(default_factory=dict)
     attempts: list[dict[str, Any]] = field(default_factory=list)
@@ -599,9 +598,8 @@ def capture_row(client: ml.MidgameLaneClient, record: dict[str, Any], *, viewer:
     if viewer not in capture.natives:
         capture.failure = "the viewer's projection named no principal"
         return capture
-    capture.viewer_state = _payload(
-        client.request("get_midgame_state", {"actor_id": capture.natives[viewer]})
-    )
+    # The answer is scanned from the tape; only the request is needed here.
+    client.request("get_midgame_state", {"actor_id": capture.natives[viewer]})
     capture.events = _payload(client.request("get_midgame_events", {"after_offset": 0}))
     for message_type, payload in OMNISCIENCE_ATTEMPTS:
         response = client.request(message_type, payload)
@@ -959,8 +957,6 @@ def advance_to_controlled_decision(
                 f"{decision.get('decision_class')}"
             )
         passed = _unique_option_of_type(decision, "pass_priority")
-        if not passed:
-            raise ml.MidgameLaneError("the engine offered no pass while advancing turns")
         client.submit_options(decision, [passed])
     raise ml.MidgameLaneError("the controlled-player authority frame was not reached")
 

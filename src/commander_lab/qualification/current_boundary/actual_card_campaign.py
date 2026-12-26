@@ -44,7 +44,7 @@ Blocker vocabulary (exactly one per non-PASS row)
 -------------------------------------------------
 
 ``DEPENDENCY_WAITING``    the first blocker is on a surface currently owned by
-                          another active writer (PR #450 / PR #452); not edited.
+                          another writer; not edited.
 ``FIXTURE_DEFECT``        the frozen record itself cannot yield the declared
                           obligation (e.g. an obligation with no executable
                           event vocabulary at all).
@@ -124,7 +124,7 @@ SURFACE_SUCCESSOR_CONTRACT = "qualification/pre-freeze-successor/"
 # Decision classes whose answering machinery belongs to the generic production
 # executor surface: priority passes, mana payment from declared sources, and the
 # two combat declaration classes (attackers are driven by the record's own
-# assignment steps; blockers are not answered by the executor at all). A frame
+# assignment steps; blockers by `_blocker_answer`). A frame
 # in this set is an executor gap, never a fixture-contract gap.
 EXECUTOR_SURFACE_DECISION_CLASSES = frozenset(
     {"priority", "mana_payment", "declare_attacker", "declare_blocker"}
@@ -586,10 +586,6 @@ class ObligationPlan:
         }
 
 
-def _life(principal: str, value: int) -> Any:
-    return midgame_rows_mod.TerminalCheck("life", principal=principal, value=value)
-
-
 def _commander_prior_casts(principal: str, value: int) -> Any:
     return midgame_rows_mod.TerminalCheck("commander_prior_casts", principal=principal, value=value)
 
@@ -606,14 +602,9 @@ def _not_on_battlefield(principal: str, identity: str) -> Any:
     )
 
 
-def _events(event_type: str, *where: tuple[str, Any], count: int | None = None) -> Any:
-    """Engine tape events of one type meeting every field constraint.
-
-    ``count=None`` needs at least one; an integer needs exactly that many.
-    """
-    return midgame_rows_mod.TerminalCheck(
-        "events", value=count, event_type=event_type, where=tuple(where)
-    )
+_life = midgame_rows_mod._life
+_events = midgame_rows_mod._event
+_precede = midgame_rows_mod._before
 
 
 def _selected(decision_class: str, label: str) -> Any:
@@ -628,16 +619,6 @@ def _permanent(kind: str, principal: str, identity: str, value: Any) -> Any:
 
 def _tapped(principal: str, identity: str) -> Any:
     return _permanent("tapped", principal, identity, True)
-
-
-def _precede(earlier: Any, later: Any) -> Any:
-    """Every event of ``earlier``'s pattern precedes the first of ``later``'s."""
-    return midgame_rows_mod.TerminalCheck(
-        "events_precede",
-        event_type=earlier.event_type,
-        where=earlier.where,
-        value=(later.event_type, later.where),
-    )
 
 
 def _in_graveyard(principal: str, identity: str) -> Any:
@@ -1358,7 +1339,7 @@ PLANS: dict[str, ObligationPlan] = {
     # the stack with the Crawler on the battlefield. Divination resolves and
     # P1 draws two cards; each draw triggers the Crawler and each opponent
     # loses 1 life per trigger. The Crawler's power and toughness are P1's hand
-    # size, so 5/5 is the hand of exactly five cards.
+    # size, so 13/13 is the hand of exactly thirteen cards.
     "CARD_16": ObligationPlan(
         fixture_id="CARD_16",
         proofs=(
@@ -2069,8 +2050,8 @@ def derive_row_spec(record: Mapping[str, Any], plan: ObligationPlan | None) -> A
     Mana sources are the record's own declared explicit payment sources, in the
     record's order; the executor taps only what the charged cost needs. Terminal
     checks and mode bindings come from the obligation plan. A row with no plan
-    gets a spec with no terminal checks, so it can never verify: measurement
-    output is diagnostic, not credit.
+    cannot verify (``evaluate_row`` requires one): measurement output is
+    diagnostic, not credit.
     """
     sources: list[str] = []
     for cost in record.get("action_cost_state") or ():
