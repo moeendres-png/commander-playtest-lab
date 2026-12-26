@@ -264,10 +264,8 @@ _BATCH_CALLERS = {
     "scripts/pilot_duel.py",  # measurement (#2487): two pilots at one table, straight on run_batch
     "scripts/benchmark_xmage_full_games.py",  # speed benchmark and its pod sweep, on run_batch
     "scripts/precon_pod_sweep.py",  # pod sweep, plays chunks through the benchmark's batch
-    "scripts/check_batch_failure_isolation.py",  # measurement check of a failing batch game
     "scripts/qualify_game_batching.py",  # the qualification of batched play itself
     "scripts/rank_sensitivity.py",  # measurement (S-1); one game per JVM unless asked
-    "scripts/measure_throughput_steady_state.py",  # throughput measurement (#1279), straight on run_batch
     "src/commander_lab/engine/rules/full_game_batch.py",
     "src/commander_lab/engine/rules/full_game.py",
     # Commander Studio series (Owner-reviewed widening, #1170): simulation series, not evidence

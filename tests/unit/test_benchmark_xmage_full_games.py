@@ -278,21 +278,6 @@ def test_fast_options_use_the_jars_cds_archive_only_when_it_exists(
     assert options[2:4] == ["-Xlog:disable", "-Xlog:all=warning:stderr"]
 
 
-def test_failure_isolation_check_reads_only_ok_games_of_a_reference(tmp_path: Path) -> None:
-    spec = importlib.util.spec_from_file_location(
-        "check_batch_failure_isolation", ROOT / "scripts/check_batch_failure_isolation.py"
-    )
-    assert spec is not None and spec.loader is not None
-    check = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(check)
-    report = _report(tmp_path / "ref.json", [("real", 1, "ok", "s1"), ("real", 2, "failed", None)])
-    assert check.reference_hashes(report) == {1: "s1"}
-    # the broken game of each plan is a different seed from the good ones it sits between
-    for plan in check.PLANS.values():
-        assert len({seed for seed, _ in plan}) == len(plan)
-        assert any(bad for _, bad in plan) and not all(bad for _, bad in plan)
-
-
 def test_parse_reference_metadata_reads_commit_and_pin() -> None:
     module = _module()
     meta = module.parse_reference_metadata(module.REFERENCE_DOC)
