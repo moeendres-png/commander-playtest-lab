@@ -1567,15 +1567,17 @@ class PairedSeriesJob:
 
     def _write_lock(self) -> None:
         path = self.lock_file()
-        _write_json_atomic(
-            path,
-            {
-                "series_id": self.series_id,
-                "pid": os.getpid(),
-                "started_at": now_utc(),
-                "heartbeat": time.time(),
-            },
-        )
+        pid = os.getpid()
+        payload: dict[str, object] = {
+            "series_id": self.series_id,
+            "pid": pid,
+            "started_at": now_utc(),
+            "heartbeat": time.time(),
+        }
+        start_time = series_reservation.process_start_time(pid)
+        if start_time is not None:
+            payload["pid_start_time"] = start_time
+        _write_json_atomic(path, payload)
 
     def _release_lock(self) -> None:
         with contextlib.suppress(OSError):
@@ -2594,10 +2596,7 @@ class PairedSeriesManager:
             return False
         if not isinstance(data, dict):
             return False
-        pid = data.get("pid")
-        if type(pid) is not int or pid <= 0:
-            return False
-        return cls._is_pid_alive(pid)
+        return series_reservation.is_lock_data_alive(data)
 
     @classmethod
     def _is_disk_resumable(cls, raw: dict[str, object], target_folder: Path | None = None) -> bool:

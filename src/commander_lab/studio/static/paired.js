@@ -1178,19 +1178,10 @@ function renderPairedMonitor(h, job, deps) {
           descriptive: descriptiveMethod,
         })
         : null,
-      formatConditionsLine(job.conditions || {
-        seats: job.table_size,
-        policy: job.mulligan_policy,
-        pilot: job.pilot,
-        mode: pairedMethodLabel(mode),
-        seedOrigin: job.seed_origin,
-      }) ? h("p", { class: "note note-compact conditions-line", id: "paired-interim-conditions" }, formatConditionsLine(job.conditions || {
-        seats: job.table_size,
-        policy: job.mulligan_policy,
-        pilot: job.pilot,
-        mode: pairedMethodLabel(mode),
-        seedOrigin: job.seed_origin,
-      })) : null,
+      formatConditionsLine(job.conditions || pairedConditionsMeta(job, null, mode))
+        ? h("p", { class: "note note-compact conditions-line", id: "paired-interim-conditions" },
+          formatConditionsLine(job.conditions || pairedConditionsMeta(job, null, mode)))
+        : null,
       partial ? null : renderPairedSeedPairs(h, job.seed_pairs, { pairs_censored: interim.pairs_censored }),
       renderPairedWorkerHealth(h, job.worker_health),
       h("p", { class: "note note-compact" }, "SIMULATED_RESULT (Teilstand): kein Entscheid vor Erreichen der geplanten Looks. Simulationsergebnisse fließen nie in die Tierliste ein (Gewicht 0)."));
@@ -1212,13 +1203,8 @@ function renderPairedMonitor(h, job, deps) {
       descriptiveMethod ? null : h("p", { class: "note", id: "paired-chance-line" }, pairedChanceLine(res, "final")),
       !descriptiveMethod && res.stop_reason === "BUDGET_EXHAUSTED" ? h("p", { class: "note", id: "paired-not-decided" }, notDecidedText(res)) : null,
       renderDecisionAid(h, job.decision_aid),
-      h("p", { class: "note note-compact conditions-line", id: "paired-result-conditions" }, formatConditionsLine(res.conditions || job.conditions || {
-        seats: job.table_size,
-        policy: job.mulligan_policy,
-        pilot: job.pilot,
-        mode: pairedMethodLabel(mode),
-        seedOrigin: job.seed_origin,
-      })),
+      h("p", { class: "note note-compact conditions-line", id: "paired-result-conditions" },
+        formatConditionsLine(res.conditions || job.conditions || pairedConditionsMeta(job, res, mode))),
       h("div", { class: "sim-grid" },
         h("div", {}, h("span", { class: "muted" }, "Basis-Siegrate (A): "), h("b", {}, fmtRatePct(res.base_rate))),
         h("div", {}, h("span", { class: "muted" }, "Varianten-Siegrate (B): "), h("b", {}, fmtRatePct(res.variant_rate))),
@@ -1779,14 +1765,42 @@ function formatStopAndNotDecidedSummary(summary) {
   };
 }
 
+function pairedConditionsMeta(job, res, mode) {
+  const j = job || {};
+  const r = res || null;
+  const seats = j.table_size !== undefined && j.table_size !== null
+    ? j.table_size
+    : (j.table && Array.isArray(j.table.opponents) ? j.table.opponents.length + 1
+      : (Array.isArray(j.opponent_deck_ids) && j.opponent_deck_ids.length ? j.opponent_deck_ids.length + 1
+        : (Array.isArray(j.opponent_ids) && j.opponent_ids.length ? j.opponent_ids.length + 1 : null)));
+  const policy = typeof j.mulligan_policy === "string" && j.mulligan_policy.trim() ? j.mulligan_policy.trim() : null;
+  const pilot = (r && r.validity_block && r.validity_block.pilot_fingerprint)
+    || (j.validity_block && j.validity_block.pilot_fingerprint)
+    || (j.table && j.table.pilot && j.table.pilot.strength)
+    || j.pilot
+    || null;
+  const reuse = (r && r.baseline_reuse) || j.baseline_reuse;
+  let seedOrigin = j.seed_origin || null;
+  if (reuse && typeof reuse === "object" && typeof reuse.reused_count === "number" && Number.isFinite(reuse.reused_count)) {
+    seedOrigin = reuse.reused_count > 0 ? "wiederverwendet" : "frisch";
+  }
+  return {
+    seats,
+    policy,
+    pilot,
+    mode: pairedMethodLabel(mode),
+    seedOrigin,
+  };
+}
+
 function formatConditionsLine(meta) {
   const m = meta || {};
   const seats = m.seats !== undefined && m.seats !== null ? `${m.seats} Sitze (Pod)` : "Sitze: unbekannt";
-  const policy = `Policy: ${m.policy || "unbekannt"}`;
+  const policy = typeof m.policy === "string" && m.policy.trim() ? `Policy: ${m.policy.trim()}` : null;
   const pilot = `Pilot: ${m.pilot || "unbekannt"}`;
   const mode = `Modus: ${m.mode || "unbekannt"}`;
-  const seeds = `Seeds: ${m.seedOrigin || m.seed_origin || "frisch"}`;
-  return `${seats} · ${policy} · ${pilot} · ${mode} · ${seeds}`;
+  const seeds = `Seeds: ${m.seedOrigin || m.seed_origin || "unbekannt"}`;
+  return [seats, policy, pilot, mode, seeds].filter(Boolean).join(" · ");
 }
 
 const MULLIGAN_POLICY_PROFILES = Object.freeze({
@@ -1819,6 +1833,7 @@ if (typeof module !== "undefined") {
     renderPairedProgressCurve,
     progressStateLabel,
     formatStopAndNotDecidedSummary,
+    pairedConditionsMeta,
     formatConditionsLine,
     MULLIGAN_POLICY_PROFILES,
     normalizeMulliganPolicy,

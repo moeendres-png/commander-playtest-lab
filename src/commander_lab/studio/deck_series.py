@@ -21,7 +21,7 @@ import sqlite3
 from collections.abc import Mapping
 from pathlib import Path
 
-from . import paired_comparison
+from . import paired_comparison, series_reservation
 from .experiment_plan import (
     EXPERIMENT_ID_PATTERN as EXPERIMENT_ID_PATTERN,
 )
@@ -43,7 +43,6 @@ from .launch import MAX_SEATS, MIN_SEATS
 from .look_design import FUTILITY_STOP
 from .paired_series import (
     SCHEMA_PAIRED_JOB,
-    PairedSeriesManager,
     observed_table_sizes,
     paired_series_manager,
     validate_series_id,
@@ -398,7 +397,7 @@ def _lock_active_or_unreadable(lock_path: Path) -> bool:
     pid = raw.get("pid")
     if type(pid) is not int or pid <= 0:
         return True
-    return PairedSeriesManager._is_pid_alive(pid)
+    return series_reservation.is_lock_data_alive(raw)
 
 
 def _nonempty_or_unreadable(path: Path) -> bool:

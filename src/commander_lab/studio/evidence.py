@@ -258,6 +258,10 @@ def _sim_zahl(group: dict[str, object], key: _SimKey) -> dict[str, object] | Non
         hinweise.append("Deck-Stand unbekannt oder mehrere Deck-Stände in dieser Gruppe.")
     if offered == 0:
         hinweise.append("Karte in keiner Partie angeboten: Anteil unbekannt.")
+    repeated_ids = group.pop("_repeated_ids", None)
+    repeated_runs = len(repeated_ids) if isinstance(repeated_ids, set) else 0
+    if repeated_runs > 0:
+        hinweise.append(f"{repeated_runs} identisch wiederholte Serienläufe nicht doppelt gezählt.")
     hash_key, size = key
     suffix = (hash_key or "unbekannt")[:16] + ("" if size is None else f".t{size}")
     try:
@@ -282,17 +286,56 @@ def _sim_zahl(group: dict[str, object], key: _SimKey) -> dict[str, object] | Non
         return None
 
 
+def _sim_run_key(
+    row: sqlite3.Row, set_hash: str | None, size: int | None
+) -> tuple[object, ...] | None:
+    """Exact replay identity for a ``simulation_run`` row, or None when incomplete."""
+    raw_seeds = row["seeds"]
+    if not isinstance(raw_seeds, str):
+        return None
+    try:
+        parsed = json.loads(raw_seeds)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(parsed, list) or not parsed or not all(type(s) is int for s in parsed):
+        return None
+    deck_hash = row["deck_hash"]
+    engine_pin = row["engine_pin"]
+    jar_sha = row["bridge_jar_sha256"]
+    pilot_fp = row["pilot_fingerprint"]
+    pilot_policy = row["pilot_policy"]
+    if any(
+        not isinstance(val, str) or not val
+        for val in (deck_hash, set_hash, engine_pin, jar_sha, pilot_fp, pilot_policy)
+    ):
+        return None
+    if size is None:
+        return None
+    return (
+        tuple(sorted(parsed)),
+        deck_hash,
+        set_hash,
+        size,
+        engine_pin,
+        jar_sha,
+        pilot_fp,
+        pilot_policy,
+    )
+
+
 def _simulations(
     db: sqlite3.Connection, name_to_id: dict[str, str], commander_names: Sequence[str]
 ) -> dict[str, list[dict[str, object]]]:
     """Cast counts per card over the simulation runs bound to the commander, one group per
     opponent set and table size (#1688): never one total over different tables."""
     by_card: dict[str, dict[_SimKey, dict[str, object]]] = {}
+    seen_run_keys: dict[tuple[str, _SimKey], dict[tuple[object, ...], str]] = {}
     bound, bound_args = bound_to("simulation_run", "sc.run_id", commander_names)
     for row in db.execute(
         "SELECT sc.card_id, sc.card_name, sc.run_id, sc.games_offered, "
         "sc.games_cast_after_offer, sc.cast_count, r.opponent_ids, r.opponent_set_hash, "
-        "r.table_size, r.deck_hash FROM simulation_card sc "
+        "r.table_size, r.deck_hash, r.seeds, r.engine_pin, r.bridge_jar_sha256, "
+        "r.pilot_fingerprint, r.pilot_policy FROM simulation_card sc "
         f"JOIN simulation_run r ON r.run_id = sc.run_id WHERE 1{bound} ORDER BY sc.run_id",
         bound_args,
     ):
@@ -315,11 +358,25 @@ def _simulations(
                 "table_size": size,
                 "label": _sim_label(opponents, size),
                 "runs": 0,
+                "repeated_runs": 0,
                 "games_offered": 0,
                 "games_cast_after_offer": 0,
                 "cast_count": 0,
                 "_stands": set(),
+                "_repeated_ids": set(),
             }
+        run_id = str(row["run_id"])
+        replay_key = _sim_run_key(row, set_hash, size)
+        if replay_key is not None:
+            seen = seen_run_keys.setdefault((str(card_id), key), {})
+            first_run = seen.get(replay_key)
+            if first_run is not None and first_run != run_id:
+                repeated_ids = group["_repeated_ids"]
+                if isinstance(repeated_ids, set) and run_id not in repeated_ids:
+                    repeated_ids.add(run_id)
+                    group["repeated_runs"] = len(repeated_ids)
+                continue
+            seen.setdefault(replay_key, run_id)
         group["runs"] = int(str(group["runs"])) + 1
         group["games_offered"] = int(str(group["games_offered"])) + int(row["games_offered"])
         group["games_cast_after_offer"] = int(str(group["games_cast_after_offer"])) + int(

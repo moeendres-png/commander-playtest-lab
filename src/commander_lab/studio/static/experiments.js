@@ -593,7 +593,7 @@ function experimentVerification(h, detail, ctx) {
       btn.disabled = true;
       msg.textContent = " prüft …";
       try {
-        const res = await ctx.api(`/api/experiments/${encodeURIComponent(detail.experiment_id)}/verify-replay`, { method: "POST", body: JSON.stringify({}) });
+        const res = await ctx.api(`/api/experiments/${encodeURIComponent(detail.experiment_id)}/verify-replay`, "POST", {});
         statusBox.textContent = res.label || "geprüft";
         statusBox.className = res.status === "ABWEICHUNG" ? "verify-badge verify-mismatch" : (res.status === "REPRODUZIERT" ? "verify-badge verify-ok" : "muted");
         msg.textContent = Array.isArray(res.mismatched_seeds) && res.mismatched_seeds.length ? ` Abweichende Seeds: ${res.mismatched_seeds.join(", ")}` : "";
@@ -650,5 +650,5 @@ async function renderExperiments(slot, historyRows, deps) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { renderExperiments, experimentDetailView, experimentListTable, experimentLegacyNote, experimentConsequences, experimentPairs, experimentOpen, experimentTableText, experimentEntryTable, experimentStory, experimentDecideBlock, experimentExport, experimentExportHref, experimentExportLinks };
+  module.exports = { renderExperiments, experimentDetailView, experimentListTable, experimentLegacyNote, experimentConsequences, experimentPairs, experimentOpen, experimentTableText, experimentEntryTable, experimentStory, experimentDecideBlock, experimentExport, experimentExportHref, experimentExportLinks, experimentVerification };
 }

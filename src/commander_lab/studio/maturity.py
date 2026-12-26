@@ -902,8 +902,8 @@ def _explorations(db: sqlite3.Connection, deck_id: str) -> list[tuple[int, int]]
     return [
         (int(r[0]), int(r[1]))
         for r in db.execute(
-            "SELECT first_seed, last_seed FROM experiment WHERE deck_id = ? AND purpose = "
-            "'exploration' AND COALESCE(status, 'active') != 'withdrawn' "
+            "SELECT first_seed, last_seed FROM experiment WHERE deck_id = ? AND "
+            "COALESCE(purpose, '') != 'confirmation' AND COALESCE(status, 'active') != 'withdrawn' "
             "AND first_seed IS NOT NULL AND last_seed IS NOT NULL",
             (deck_id,),
         )
@@ -921,7 +921,13 @@ def _plan_fingerprint(record: Mapping[str, object] | None) -> str | None:
         strength = STRENGTH  # a plan without a pilot block ran the default pilot
     if not isinstance(strength, str):
         return None
-    return pilot_fingerprint(policy_version=POLICY_VERSION, strength=strength)
+    raw_style = pilot.get("style") if isinstance(pilot, dict) else None
+    style = (
+        float(raw_style)
+        if isinstance(raw_style, int | float) and not isinstance(raw_style, bool)
+        else None
+    )
+    return pilot_fingerprint(policy_version=POLICY_VERSION, strength=strength, style=style)
 
 
 def deck_maturity(

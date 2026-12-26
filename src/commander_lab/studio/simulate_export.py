@@ -235,7 +235,16 @@ def _controls(
     """
     controls: list[dict[str, object]] = []
     plan_state = detail.get("plan_state")
-    if plan_state == "intact":
+    if entry.get("status") == "plan_mismatch":
+        controls.append(
+            {
+                "key": "plan_integrity",
+                "label": "Plan-Integrität (Plan-SHA stimmt mit Plan und Serie überein)",
+                "status": "FAIL",
+                "detail": "entry.status=plan_mismatch: Serie und Plan stimmen nicht überein (das Ergebnis zählt nicht für diesen Plan)",
+            }
+        )
+    elif plan_state == "intact":
         controls.append(
             {
                 "key": "plan_integrity",
@@ -522,19 +531,29 @@ def _build_conditions_line(
     entry: Mapping[str, object],
     validity_block: Mapping[str, object] | None,
 ) -> str:
-    """Build a compact single-line conditions label (seats, policy, pilot, mode, seeds)."""
-    seats = entry.get("table_size") or "unbekannt"
-    policy = detail.get("mulligan_policy") or "standard"
+    """Build a compact single-line conditions label (seats, optional policy, pilot, mode, seeds)."""
+    raw_seats = entry.get("table_size")
+    seats = (
+        f"{raw_seats} Sitze (Pod)"
+        if type(raw_seats) is int and raw_seats > 0
+        else "Sitze: unbekannt"
+    )
+    raw_policy = detail.get("mulligan_policy")
+    policy = (
+        f"Policy: {raw_policy.strip()}"
+        if isinstance(raw_policy, str) and raw_policy.strip()
+        else None
+    )
     pilot = (validity_block or {}).get("pilot_fingerprint") or "unbekannt"
     mode = detail.get("run_mode") or "Unknown"
     reused = entry.get("baseline_reuse")
     reused_count = reused.get("reused_count") if isinstance(reused, Mapping) else None
-    seed_origin = (
-        "wiederverwendet"
-        if isinstance(reused_count, (int, float)) and int(reused_count) > 0
-        else "frisch"
-    )
-    line = f"{seats} Sitze (Pod) · Policy: {policy} · Pilot: {pilot} · Modus: {mode} · Seeds: {seed_origin}"
+    if isinstance(reused_count, int | float) and not isinstance(reused_count, bool):
+        seed_origin = "wiederverwendet" if int(reused_count) > 0 else "frisch"
+    else:
+        seed_origin = "unbekannt"
+    parts = [seats, policy, f"Pilot: {pilot}", f"Modus: {mode}", f"Seeds: {seed_origin}"]
+    line = " · ".join(part for part in parts if part is not None)
     derived = _pairs_derived(entry)
     if derived:
         line += (

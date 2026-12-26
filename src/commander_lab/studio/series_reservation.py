@@ -20,13 +20,16 @@ import json
 import os
 import sys
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import Final
 
 RESERVATION_SUFFIX = ".reserve"
 #: A reservation older than this is a leftover of a killed process. The id it names holds a start
 #: second that is long past, so no new series can ask for it again; reaping only tidies the folder.
 STALE_AFTER_SECONDS = 24 * 3600.0
+#: A running.lock heartbeat older than this is stale even if its PID was reused.
+LOCK_HEARTBEAT_STALE_SECONDS: Final = STALE_AFTER_SECONDS
 
 
 def reservation_path(folder: Path, series_id: str) -> Path:
@@ -140,3 +143,78 @@ def is_pid_alive(pid: int) -> bool:
     except OSError:
         return False
     return True
+
+
+def process_start_time(pid: int) -> int | None:
+    """Return an OS process creation timestamp token for PID-reuse detection, or None."""
+    if pid <= 0:
+        return None
+    if sys.platform == "win32":
+        import ctypes
+
+        win_dll = getattr(ctypes, "WinDLL", None)
+        if win_dll is None:
+            return None
+        k32 = win_dll("kernel32", use_last_error=True)
+        if getattr(k32, "GetProcessTimes", None) is None:
+            return None
+        k32.OpenProcess.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_uint32]
+        k32.OpenProcess.restype = ctypes.c_void_p
+        k32.CloseHandle.argtypes = [ctypes.c_void_p]
+        k32.CloseHandle.restype = ctypes.c_int
+
+        class _FileTime(ctypes.Structure):
+            _fields_ = [("low", ctypes.c_uint32), ("high", ctypes.c_uint32)]
+
+        handle = k32.OpenProcess(0x1000, 0, pid)
+        if not handle:
+            return None
+        try:
+            creation = _FileTime()
+            exit_t = _FileTime()
+            kernel_t = _FileTime()
+            user_t = _FileTime()
+            ok = k32.GetProcessTimes(
+                handle,
+                ctypes.byref(creation),
+                ctypes.byref(exit_t),
+                ctypes.byref(kernel_t),
+                ctypes.byref(user_t),
+            )
+            if not ok:
+                return None
+            return (int(creation.high) << 32) | int(creation.low)
+        finally:
+            k32.CloseHandle(handle)
+    try:
+        text = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8")
+        rparen = text.rfind(")")
+        if rparen < 0:
+            return None
+        fields = text[rparen + 2 :].split()
+        return int(fields[19])
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def is_lock_data_alive(
+    data: Mapping[str, object],
+    *,
+    clock: Callable[[], float] = time.time,
+    max_heartbeat_age: float = LOCK_HEARTBEAT_STALE_SECONDS,
+) -> bool:
+    """True when a lock payload names a live process with matching start time and fresh heartbeat."""
+    pid = data.get("pid")
+    if type(pid) is not int or pid <= 0 or not is_pid_alive(pid):
+        return False
+    recorded_start = data.get("pid_start_time")
+    if type(recorded_start) is int:
+        current_start = process_start_time(pid)
+        if current_start is not None and current_start != recorded_start:
+            return False
+    heartbeat = data.get("heartbeat")
+    return not (
+        isinstance(heartbeat, int | float)
+        and not isinstance(heartbeat, bool)
+        and clock() - float(heartbeat) > max_heartbeat_age
+    )

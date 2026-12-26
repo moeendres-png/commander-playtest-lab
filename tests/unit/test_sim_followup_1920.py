@@ -177,6 +177,7 @@ def test_b16_conditions_line_in_ui_and_export() -> None:
         "bridge_jar_sha256s": ["abc"],
         "bridge_qualification_states": ["sealed"],
         "covered_by_sealed_epoch": True,
+        "baseline_reuse": {"reused_count": 0},
     }
     validity_block = {"pilot_fingerprint": "full_game_pilot"}
     cond_line = _build_conditions_line(
@@ -207,3 +208,34 @@ def test_b16_conditions_line_in_ui_and_export() -> None:
     )
     assert 'class="conditions-line"' in html
     assert "Policy: london" in html
+
+    # R2-simulate-15: never fabricate Policy: standard or Seeds: frisch when absent
+    sparse = _build_conditions_line(
+        {"run_mode": "Erkundung"},
+        {**entry, "table_size": None, "baseline_reuse": None},
+        {},
+    )
+    assert sparse == "Sitze: unbekannt · Pilot: unbekannt · Modus: Erkundung · Seeds: unbekannt"
+    ui_sparse = _run_node(
+        f"""
+        globalThis.StudioUI = {{ num: (v, d) => Number(v).toFixed(d || 0), numFlex: (v) => String(v) }};
+        const {{ formatConditionsLine, pairedConditionsMeta }} = require({json.dumps(str(PAIRED_JS))});
+        const meta = pairedConditionsMeta(
+          {{ table: {{ opponents: ["a", "b", "c"], pilot: {{ strength: "strong" }} }} }},
+          {{ validity_block: {{ pilot_fingerprint: "fp:abc" }}, baseline_reuse: {{ reused_count: 2 }} }},
+          "exploration"
+        );
+        console.log(JSON.stringify({{
+          empty: formatConditionsLine({{ mode: "Erkundung" }}),
+          derived: formatConditionsLine(meta),
+        }}));
+        """
+    )
+    assert (
+        ui_sparse["empty"]
+        == "Sitze: unbekannt · Pilot: unbekannt · Modus: Erkundung · Seeds: unbekannt"
+    )
+    assert "4 Sitze (Pod)" in ui_sparse["derived"]
+    assert "Policy:" not in ui_sparse["derived"]
+    assert "Pilot: fp:abc" in ui_sparse["derived"]
+    assert "Seeds: wiederverwendet" in ui_sparse["derived"]
