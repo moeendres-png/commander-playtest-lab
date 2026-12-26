@@ -7,6 +7,7 @@ from typing import Any
 
 import pytest
 
+from commander_lab.agents.card_knowledge import card_facts, evasion
 from commander_lab.engine.rules.full_game import FullGameBridgeSession
 from commander_lab.engine.rules.full_game_pilot_views import block_score
 from commander_lab.studio.games import RecordingPolicy
@@ -251,3 +252,40 @@ def test_a_real_tie_goes_to_the_seeded_rng(
     assert set(answers) == {"yes", "no"}
     assert answers == [_may(outcome, prompt, offset) for offset in range(1, 31)]
     assert "UNDECIDED_OUTCOME" in caplog.text
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["Amphin Pathmage", "Aboshan, Cephalid Emperor"],
+)
+def test_an_attacker_that_only_mentions_evasion_is_held_like_any_other(name: str) -> None:
+    facts = card_facts(name)
+    assert facts is not None
+    rules = facts.oracle_text.split("\n")
+    attacker = _card("a", name, 2, 2, abilities=rules)
+    assert _attacks(attacker, _fighter("b", 9, 9)) == ["hold"]
+
+
+@pytest.mark.parametrize(
+    ("abilities", "expected"),
+    [
+        (["Flying <i>(It can't be blocked except by creatures with flying.)</i>"], {"flying"}),
+        (["flying, first strike"], {"flying", "first strike"}),
+        (["{this} can't be blocked."], {"unblockable"}),
+        (["Flying, protection from white and from black"], {"flying"}),
+        (["{this} can't be blocked by creatures with power 2 or less."], set()),
+        (["Creatures you control have flying and can't be blocked."], set()),
+        (["{2}{U}: Target creature can't be blocked this turn."], set()),
+        (["As long as you control an artifact, {this} has deathtouch."], set()),
+    ],
+)
+def test_a_keyword_needs_a_keyword_line(abilities: list[str], expected: set[str]) -> None:
+    assert evasion(None, abilities) == expected
+
+
+def test_the_printed_own_name_is_read_for_unblockable() -> None:
+    facts = card_facts("Tetsuko Umezawa, Fugitive")
+    assert facts is not None
+    assert "unblockable" not in evasion(facts, ())
+    assert "unblockable" in evasion(card_facts("Slither Blade"), ())
+    assert "unblockable" in evasion(facts, ["Tetsuko Umezawa, Fugitive can't be blocked."])

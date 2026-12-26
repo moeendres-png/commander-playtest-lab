@@ -450,12 +450,8 @@ def permanent_value(
     return value
 
 
-def evasion(facts: CardFacts | None, abilities: list[str] | tuple[str, ...] = ()) -> set[str]:
-    """Evasion and combat keywords, from printed facts and live ability text."""
-    found: set[str] = set()
-    words = {word.casefold() for word in (facts.keywords if facts else ())}
-    text = " ".join(str(rule).casefold() for rule in abilities)
-    for keyword in (
+_EVASION_KEYWORDS = frozenset(
+    {
         "flying",
         "reach",
         "menace",
@@ -466,15 +462,59 @@ def evasion(facts: CardFacts | None, abilities: list[str] | tuple[str, ...] = ()
         "indestructible",
         "vigilance",
         "lifelink",
-    ):
-        if keyword in words or keyword in text:
-            found.add(keyword)
-    if "can't be blocked" in text or "can't be blocked" in (
-        facts.oracle_text.casefold() if facts else ""
-    ):
-        found.add("unblockable")
-    if "defender" in words or text.startswith("defender"):
-        found.add("defender")
+        "defender",
+    }
+)
+# What may stand beside them on a keyword line ("flying, ward {2}").
+_OTHER_KEYWORD = re.compile(
+    r"(?:haste|hexproof|shroud|flash|prowess|infect|wither|fear|intimidate|shadow|skulk"
+    r"|horsemanship|changeling|devoid|partner|persist|undying|flanking|exalted|convoke|delve"
+    r"|decayed|(?:toxic|annihilator|afflict) \d+|ward\b.*|(?:hexproof|protection) from .*"
+    r"|(?:and )?from .*)\Z"
+)
+_REMINDER_OR_TAG = re.compile(r"<[^>]*>|\([^)]*\)")
+
+
+def _rule_lines(texts: list[str] | tuple[str, ...]) -> list[str]:
+    """The lines of these rules texts in lower case, without markup and reminder text."""
+    return [
+        _REMINDER_OR_TAG.sub("", line).strip()
+        for text in texts
+        for line in re.split(r"\n|<br\s*/?>", str(text).casefold())
+    ]
+
+
+def _keywords_of_line(line: str) -> set[str]:
+    """The evasion and combat keywords of a line that consists of keywords, else none."""
+    parts = [part.strip().rstrip(".") for part in re.split(r"[,;]", line)]
+    parts = [part for part in parts if part]
+    if all(part in _EVASION_KEYWORDS or _OTHER_KEYWORD.match(part) for part in parts):
+        return set(_EVASION_KEYWORDS.intersection(parts))
+    return set()
+
+
+def evasion(facts: CardFacts | None, abilities: list[str] | tuple[str, ...] = ()) -> set[str]:
+    """Evasion and combat keywords, from printed facts and live ability text.
+
+    A card that only mentions a keyword does not have it.
+    """
+    words = {word.casefold() for word in (facts.keywords if facts else ())}
+    found = set(_EVASION_KEYWORDS & words)
+    live = _rule_lines(abilities)
+    for line in live:
+        found |= _keywords_of_line(line)
+    names = ["this creature", "{this}"]
+    if facts is not None:
+        front = facts.name.casefold().split(" // ")[0]
+        names += [front, front.split(",")[0]]
+    subject = "|".join(map(re.escape, names))
+    unblockable = re.compile(
+        rf"(?:{subject}) (?:can't block and )?can't be blocked(?: and can't block)?"
+    )
+    printed = _rule_lines((facts.oracle_text,)) if facts else []
+    for line in (*live, *printed):
+        if any(unblockable.fullmatch(part.strip()) for part in line.split(".")):
+            found.add("unblockable")
     return found
 
 
