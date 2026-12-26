@@ -2447,6 +2447,7 @@ class BatchSimulation:
                 record["status"] = status
             if record["status"] in ("pending", "running"):
                 record["owner_pid"] = os.getpid()
+                record["pid_start_time"] = series_reservation.process_start_time(os.getpid())
             for attempt in range(1, RECORD_WRITE_ATTEMPTS + 1):
                 try:
                     _atomic_write_json(path, record)
@@ -2799,7 +2800,7 @@ def _claim_abandoned(folder: Path, batch_id: str) -> bool:
         return False
     if pid == os.getpid():
         return (str(folder), batch_id) not in _OWN_CLAIMS
-    return not _is_other_live_process(pid)
+    return not series_reservation.is_lock_data_alive(raw)
 
 
 def _claim_for_resume(folder: Path, batch_id: str) -> bool:
@@ -3272,7 +3273,7 @@ class SimulationBatchManager:
                         or path.name != f"{bid}.series.json"
                     ):
                         continue
-                    by_id[bid] = normalize_disk_batch(raw)
+                    by_id[bid] = normalize_disk_batch(raw, written_epoch=path.stat().st_mtime)
         with self._lock:
             for bid, batch in self._batches.items():
                 if Path(batch.data_folder).resolve() == target_folder:
@@ -3289,25 +3290,33 @@ class SimulationBatchManager:
         return items[:limit]
 
 
-def normalize_disk_batch(raw: Mapping[str, object]) -> dict[str, object]:
+def normalize_disk_batch(
+    raw: Mapping[str, object], *, written_epoch: float | None = None
+) -> dict[str, object]:
     """Normalize a disk-only ``<batch_id>.series.json`` snapshot (fail-closed).
 
     If no active worker in this process owns the batch, a persisted ``running`` or ``pending``
     status belongs to an earlier process that exited before completion and is surfaced as
     ``interrupted`` rather than phantom-running. A record of another process that still lives
-    (a CLI ``simulate`` next to the server) keeps its status.
+    (a CLI ``simulate`` next to the server) keeps its status. ``written_epoch`` (the file time)
+    exposes a reused PID for a record without ``pid_start_time``.
     """
     out = dict(raw)
     owner = out.pop("owner_pid", None)
-    if out.get("status") in {"running", "pending"} and not _is_other_live_process(owner):
+    start = out.pop("pid_start_time", None)
+    if out.get("status") in {"running", "pending"} and not _is_other_live_process(
+        owner, start, written_epoch
+    ):
         out["status"] = "interrupted"
     return out
 
 
-def _is_other_live_process(pid: object) -> bool:
+def _is_other_live_process(pid: object, start_time: object, written_epoch: float | None) -> bool:
     if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0 or pid == os.getpid():
         return False
-    return series_reservation.is_pid_alive(pid)
+    return series_reservation.is_lock_data_alive(
+        {"pid": pid, "pid_start_time": start_time, "created_epoch": written_epoch}
+    )
 
 
 # Global manager singleton for web runtime

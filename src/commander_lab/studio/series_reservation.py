@@ -31,6 +31,8 @@ RESERVATION_SUFFIX = ".reserve"
 STALE_AFTER_SECONDS = 24 * 3600.0
 #: A running.lock heartbeat older than this is stale even if its PID was reused.
 LOCK_HEARTBEAT_STALE_SECONDS: Final = STALE_AFTER_SECONDS
+#: Slack between a process start and a file time for clock steps and rounding.
+START_TIME_TOLERANCE_SECONDS: Final = 60.0
 
 
 def reservation_path(folder: Path, series_id: str) -> Path:
@@ -54,7 +56,15 @@ def try_reserve(folder: Path, series_id: str, *, clock: Callable[[], float] = ti
                 raise
         else:
             with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
-                json.dump({"pid": os.getpid(), "created_epoch": clock()}, handle)
+                pid = os.getpid()
+                json.dump(
+                    {
+                        "pid": pid,
+                        "pid_start_time": process_start_time(pid),
+                        "created_epoch": clock(),
+                    },
+                    handle,
+                )
             return True
     return False  # unreachable: the second attempt returns or raises
 
@@ -207,13 +217,33 @@ def process_start_time(pid: int) -> int | None:
         return None
 
 
+def process_started_epoch(pid: int) -> float | None:
+    """Wall-clock second at which process ``pid`` started, or None where the OS does not say."""
+    token = process_start_time(pid)
+    if token is None:
+        return None
+    if sys.platform == "win32":
+        return token / 1e7 - 11_644_473_600.0  # FILETIME: 100 ns steps since 1601
+    try:
+        for line in Path("/proc/stat").read_text(encoding="utf-8").splitlines():
+            if line.startswith("btime "):
+                return int(line.split()[1]) + token / os.sysconf("SC_CLK_TCK")
+    except (OSError, ValueError, IndexError):
+        return None
+    return None
+
+
 def is_lock_data_alive(
     data: Mapping[str, object],
     *,
     clock: Callable[[], float] = time.time,
     max_heartbeat_age: float = LOCK_HEARTBEAT_STALE_SECONDS,
 ) -> bool:
-    """True when a lock payload names a live process with matching start time and fresh heartbeat."""
+    """True when a lock payload names a live process with matching start time and fresh heartbeat.
+
+    A payload without ``pid_start_time`` but with ``created_epoch`` (when it was written) is dead
+    when the process holding that PID now started later: the PID was reused.
+    """
     pid = data.get("pid")
     if type(pid) is not int or pid <= 0 or not is_pid_alive(pid):
         return False
@@ -224,6 +254,12 @@ def is_lock_data_alive(
         current_start = process_start_time(pid)
         if current_start is not None and current_start != recorded_start:
             return False
+    else:
+        written = data.get("created_epoch")
+        if isinstance(written, int | float) and not isinstance(written, bool):
+            started = process_started_epoch(pid)
+            if started is not None and started > written + START_TIME_TOLERANCE_SECONDS:
+                return False
     if "heartbeat" in data and data["heartbeat"] is not None:
         heartbeat = data["heartbeat"]
         if (

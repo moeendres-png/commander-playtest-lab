@@ -20,6 +20,7 @@ from commander_lab.studio import (
     pilot_audit,
     series_reservation,
     simulate_export,
+    simulations,
 )
 from commander_lab.studio.games import games_folder
 from commander_lab.studio.paired_series import PairedSeriesManager
@@ -446,3 +447,37 @@ def test_evidence_simulations_count_games_of_overlapping_seed_ranges_once(tmp_pa
         assert "vollständig" in hints and "teilweise gleichen Seeds" in hints
     finally:
         store.close()
+
+
+def test_a_reused_pid_does_not_keep_a_dead_series_running(tmp_path: Path) -> None:
+    other = subprocess.Popen(["sleep", "60"] if os.name != "nt" else ["timeout", "60"])
+    try:
+        start = series_reservation.process_start_time(other.pid)
+        if start is None:
+            pytest.skip("this OS gives no process start time")
+        claim = series_reservation.reservation_path(tmp_path, "batch-1-x")
+        own = {"pid": other.pid, "status": "running"}
+        cases = (
+            # recorded start time of the dead owner differs: the PID was reused
+            ({"pid_start_time": start + 1}, None, False),
+            ({"pid_start_time": start}, None, True),
+            # old files without it: the process is younger than what was written
+            ({}, time.time() - 3600, False),
+            ({}, time.time(), True),
+            ({}, None, True),
+        )
+        for extra, written, alive in cases:
+            stamp = {} if written is None else {"created_epoch": written}
+            claim.write_text(json.dumps({**own, **extra, **stamp}), encoding="utf-8")
+            assert simulations._claim_abandoned(tmp_path, "batch-1-x") is not alive
+            record = {"owner_pid": other.pid, "status": "running", **extra}
+            shown = simulations.normalize_disk_batch(record, written_epoch=written)
+            assert shown["status"] == ("running" if alive else "interrupted"), (extra, written)
+            assert "pid_start_time" not in shown
+    finally:
+        other.kill()
+        other.wait()
+    claim.unlink()
+    assert series_reservation.try_reserve(tmp_path, "batch-1-x")
+    held = json.loads(claim.read_text(encoding="utf-8"))
+    assert held["pid_start_time"] == series_reservation.process_start_time(os.getpid())
