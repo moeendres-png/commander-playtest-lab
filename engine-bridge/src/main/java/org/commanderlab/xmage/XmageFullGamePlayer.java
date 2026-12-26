@@ -2254,9 +2254,7 @@ final class XmageFullGamePlayer extends PlayerImpl {
         if (options.isEmpty()) {
             return false;
         }
-        // The engine lets its player cancel a choice that is not required. The colour of
-        // mana is never optional: the source is already tapped for it.
-        int minimum = choice.isRequired() || choice.isManaColorChoice() ? 1 : 0;
+        int minimum = minimumFor(choice);
         List<String> selected;
         try {
             selected = request(
@@ -2290,6 +2288,14 @@ final class XmageFullGamePlayer extends PlayerImpl {
         // #689: the key or value handed to XMage is the selected option's.
         recordNativeReturn(answeredDecisionOffset(), keyed, value);
         return true;
+    }
+
+    /**
+     * The engine lets its player cancel a choice that is not required. The colour of
+     * mana is never optional: the source is already tapped for it.
+     */
+    static int minimumFor(Choice choice) {
+        return choice.isRequired() || choice.isManaColorChoice() ? 1 : 0;
     }
 
     private static final java.util.regex.Pattern CHOICE_SHORT_ID =
@@ -3830,7 +3836,10 @@ final class XmageFullGamePlayer extends PlayerImpl {
         // what is legal now. Every round adds at least one pick, so this ends.
         if (!offeredTargets(target, source, game, restrictedIds).isEmpty()) {
             chooseTargetInternal(outcome, targeted, target, source, game, restrictedCards, suppliedContext);
-        } else if (target.getSize() < target.getMinNumberOfTargets()) {
+        }
+        // Read after the further questions too: their answers may still fall short.
+        if (target.getSize() < target.getMinNumberOfTargets()
+                && offeredTargets(target, source, game, restrictedIds).isEmpty()) {
             picksCannotBeCompleted = true;
         }
         return true;

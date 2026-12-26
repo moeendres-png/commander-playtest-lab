@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import mage.cards.Card;
+import mage.choices.ChoiceImpl;
 import mage.constants.Zone;
 import mage.game.Game;
 import mage.game.permanent.Permanent;
@@ -253,6 +254,44 @@ class XmageFullGameEngineCastEntryTest {
         assertEquals("mana_payment", s.decisionClass(), "a legal pair goes on: " + s.prompt());
     }
 
+    /** Pulsemage Advocate: three cards of one graveyard. The second question can still fall short. */
+    @Test
+    void picksThatStayTooFewAfterAskingAgainTakeTheActionBack() {
+        List<XmageNativeStateRestoration.RequestedObject> objects = new ArrayList<>();
+        objects.add(XmageMultiplayerScenario.obj("P1", "Pulsemage Advocate", 0, Zone.BATTLEFIELD));
+        objects.add(XmageMultiplayerScenario.obj("P1", MEMNITE, 0, Zone.GRAVEYARD));
+        for (String name : List.of("Goblin Piker", "Raging Goblin")) {
+            objects.add(XmageMultiplayerScenario.obj("P2", name, 0, Zone.GRAVEYARD));
+        }
+        for (String name : List.of(BEARS, ORNITHOPTER, "Mogg Fanatic")) {
+            objects.add(XmageMultiplayerScenario.obj("P3", name, 0, Zone.GRAVEYARD));
+        }
+        XmageMultiplayerScenario s = XmageMultiplayerScenario.start("r7-03-three", 3, "P1", objects);
+
+        s.submit(s.action("activate_ability", "Pulsemage Advocate"));
+        assertEquals("target", s.decisionClass());
+        answer(s, List.of(optionIds(s, "Goblin Piker").get(0), optionIds(s, BEARS).get(0),
+                optionIds(s, ORNITHOPTER).get(0)));
+        assertEquals("target", s.decisionClass(), "asked again: " + s.prompt());
+        answer(s, optionIds(s, "Raging Goblin"));
+        drive(s, new Answers());
+
+        assertNoFailure(s);
+        assertEquals("priority", s.decisionClass());
+        assertEquals("P1", s.actor());
+        assertNotNull(s.action("activate_ability", "Pulsemage Advocate"), "still untapped and on offer");
+    }
+
+    /** Command Tower: the source is tapped for the mana, so its colour is not optional. */
+    @Test
+    void theColourOfManaIsNotOptional() {
+        assertEquals(0, XmageFullGamePlayer.minimumFor(new ChoiceImpl(false)));
+        assertEquals(1, XmageFullGamePlayer.minimumFor(new ChoiceImpl(true)));
+        ChoiceImpl colour = new ChoiceImpl(false);
+        colour.setManaColorChoice(true);
+        assertEquals(1, XmageFullGamePlayer.minimumFor(colour));
+    }
+
     /** Patron of the Akki with a spell on the stack: castable only by offering a Goblin. */
     @Test
     void aCastRefusedAfterAnAnswerReturnsPriority() {
@@ -273,9 +312,13 @@ class XmageFullGameEngineCastEntryTest {
         assertTakenBack(s, "Patron of the Akki");
     }
 
-    private static void assertTakenBack(XmageMultiplayerScenario s, String card) {
+    private static void assertNoFailure(XmageMultiplayerScenario s) {
         assertTrue(s.session.pendingDecisionPayload().get("failure").isJsonNull(),
                 s.session.pendingDecisionPayload().get("failure").toString());
+    }
+
+    private static void assertTakenBack(XmageMultiplayerScenario s, String card) {
+        assertNoFailure(s);
         assertEquals("priority", s.decisionClass());
         assertEquals("P1", s.actor());
         assertTrue(s.seats.get("P1").getHand().getCards(s.session.restorationGame()).stream()
