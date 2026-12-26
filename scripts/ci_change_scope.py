@@ -60,8 +60,6 @@ PACKAGING_FILES = frozenset(
     }
 )
 PACKAGING_PREFIXES = ("requirements/",)
-PACKAGE_INIT = re.compile(r"^src/commander_lab/(?:.+/)?__init__\.py$")
-SOURCE_PYTHON = re.compile(r"^src/.+\.py$")
 
 
 def is_docs_path(path: str) -> bool:
@@ -100,7 +98,7 @@ def packaging_reason(
     for _status, path in changes:
         if path in PACKAGING_FILES or path.startswith(PACKAGING_PREFIXES):
             return path
-        if path.startswith("src/") or PACKAGE_INIT.match(path) or path in targets:
+        if path.startswith("src/") or path in targets:
             return path
     return None
 
