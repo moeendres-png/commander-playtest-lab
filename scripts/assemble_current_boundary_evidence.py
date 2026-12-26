@@ -86,54 +86,6 @@ def write(name: str, payload: Any) -> None:
 
 
 CURRENT_AUTHORITY_PATH = REPO / "qualification/CURRENT_PRE_FREEZE_CONTRACT.json"
-CARRIED_VERDICT_NOT_TRANSFERRED = "CARRIED_FORWARD_HISTORICAL_VERDICT_NOT_TRANSFERRED"
-
-
-def refuse_changed_fixture_carried_passes(
-    rows: dict[str, dict[str, Any]], full107_authority: dict[str, Any]
-) -> list[str]:
-    """A carried-forward PASS on a fixture the current contract changed is no PASS.
-
-    A carried column is matched to the current denominator by fixture id only,
-    and a historical row names no requested-state or obligation digest, so it
-    cannot show it ran the current record. When the current authority states
-    that a fixture's evidence needs requalification, its historical PASS does
-    not transfer (changed fixture bytes are a new evidence identity): the row
-    becomes UNKNOWN and keeps the carried verdict as history. A fixture in the
-    authority's ``changed_fixture_ids`` is refused whatever its survival entry
-    says, and every changed id must have a survival entry, or nothing is
-    assembled. Returns the refused fixture ids.
-    """
-    changed = set(full107_authority.get("changed_fixture_ids") or ())
-    evidence_survival = full107_authority.get("evidence_survival") or {}
-    missing = sorted(changed - set(evidence_survival))
-    if missing:
-        raise RuntimeError(
-            f"the current authority lists changed fixtures with no evidence_survival: {missing}"
-        )
-    refused: list[str] = []
-    for fixture, row in rows.items():
-        survival = str(evidence_survival.get(fixture) or "")
-        # #573's historical demotion runs first and keeps the carried verdict in
-        # historical_exit_state; a row that has not been demoted yet still
-        # carries it in exit_state. Both shapes name a carried PASS.
-        carried_state = row.get("historical_exit_state", row.get("exit_state"))
-        if carried_state != "PASS" or not (
-            fixture in changed or survival.startswith("REQUALIFICATION_REQUIRED")
-        ):
-            continue
-        row["carried_exit_state"] = "PASS"
-        row["carried_reason"] = row.get("historical_reason", row.get("reason"))
-        row["exit_state"] = "UNKNOWN"
-        row["failure_reason"] = (
-            "the carried-forward PASS ran a predecessor of this fixture; the current "
-            f"contract changed it ({survival or 'changed_fixture_ids'}), so the historical "
-            "verdict does not transfer"
-        )
-        row["reason"] = row["failure_reason"]
-        row["evidence_class"] = CARRIED_VERDICT_NOT_TRANSFERRED
-        refused.append(fixture)
-    return refused
 
 
 def live_runner_digest() -> str:
@@ -355,65 +307,6 @@ def af10_gate(candidate: str, counts: dict[str, int], native: dict[str, Any]) ->
         "blocking_rows": [],
         "nonblocking_limitations": [],
     }
-
-
-def _annotate_carried_gates(
-    matrix: list[dict[str, Any]], column_provenance: dict[str, Any]
-) -> None:
-    """State on every gate that a carried-forward column is historical.
-
-    Every gate in a carried-forward column is assembled from the historical
-    record, not from an execution in this epoch. Saying so per gate stops the
-    per-gate verdicts from being read as current observations.
-    """
-    if column_provenance.get("class") == "FRESH_CURRENT_BOUNDARY_EXECUTION":
-        return
-    note = (
-        "This gate was assembled from the historical record carried forward into this epoch "
-        f"({column_provenance.get('source_epoch', 'unknown')}); it records what that run "
-        "observed, not a fresh execution."
-    )
-    for gate in matrix:
-        gate["nonblocking_limitations"] = [*gate.get("nonblocking_limitations", []), note]
-        # #572: historical results are provenance only (automatic_carry_forward:
-        # false). A carried PASS keeps its verdict in its own field, which is
-        # never credit; its current verdict is UNKNOWN. Non-PASS verdicts stay.
-        if gate.get("verdict") == "PASS":
-            gate["historical_verdict"] = "PASS"
-            gate["verdict"] = "UNKNOWN"
-
-
-def _demote_carried_rows(rows: dict[str, dict[str, Any]]) -> dict[str, int]:
-    """Mark every carried-forward row historical; return the historical counts.
-
-    The current authority's evidence migration sets ``automatic_carry_forward:
-    false``: a historical result is provenance pending a current-boundary
-    execution, never a current PASS (#572). Every row keeps its historical state
-    in ``historical_exit_state``; a PASS becomes UNKNOWN and loses its receipt
-    fields, while non-PASS states stay (they earn nothing). The returned counts
-    are a separate record that no count, gate or comparison reads as credit.
-    Idempotent: a re-assembly of the same epoch counts the original states.
-    """
-    historical: dict[str, int] = {}
-    for row in rows.values():
-        state = str(row.get("historical_exit_state", row["exit_state"]))
-        historical[state] = historical.get(state, 0) + 1
-        row.setdefault("historical_exit_state", state)
-        if state != "PASS":
-            continue
-        row.setdefault("historical_reason", row.get("reason"))
-        if "positive_receipt_identities" in row:
-            row["historical_positive_receipt_identities"] = row.pop("positive_receipt_identities")
-        facts = row.get("terminal_facts")
-        if isinstance(facts, dict) and "positive_receipts" in facts:
-            row["historical_positive_receipts"] = facts.pop("positive_receipts")
-        row["exit_state"] = "UNKNOWN"
-        row["failure_reason"] = (
-            "historical result carried forward from an earlier epoch: provenance only, "
-            "pending a current-boundary execution (automatic_carry_forward: false)"
-        )
-        row["reason"] = row["failure_reason"]
-    return historical
 
 
 def source_lock_verdict(af01: dict[str, Any], expected_commit: str) -> str:
@@ -1060,6 +953,14 @@ def actual_card_campaign_credit(
     )
 
 
+def refuse_carried_forward(results: dict[str, Any]) -> None:
+    """Only this epoch's own executions are assembled; a carried column is refused."""
+    if results.get("carried_forward"):
+        raise RuntimeError(
+            "the FULL107 results carry a historical column forward; nothing is assembled"
+        )
+
+
 def assemble() -> None:
     # Only an epoch whose recorded producing source is the source assembling
     # right now may be credited. An absent identity means no run produced this
@@ -1080,18 +981,7 @@ def assemble() -> None:
     for candidate in CANDIDATES:
         results = load(OUT / f"FULL107_{candidate.upper()}_RESULTS.json")
         rows = {row["fixture_id"]: dict(row) for row in results["rows"]}
-        carried_forward = bool(results.get("carried_forward"))
-        # #573 first: every carried-forward PASS is historical, never current
-        # credit, and its current receipt fields are stripped.
-        historical_counts = _demote_carried_rows(rows) if carried_forward else None
-        if carried_forward:
-            # Then this branch's changed-fixture refusal, which #573 does not
-            # replace: it names the fixtures the current contract changed, gives
-            # them their own evidence class, and fails closed when the authority
-            # lists a changed fixture with no evidence_survival entry.
-            results["carried_forward_refused_changed_fixture_passes"] = (
-                refuse_changed_fixture_carried_passes(rows, load(CURRENT_AUTHORITY_PATH)["full107"])
-            )
+        refuse_carried_forward(results)
         promoted = 0
         demoted_without_receipt = 0
         receipt_backed_existing_pass = 0
@@ -1100,7 +990,7 @@ def assemble() -> None:
         # a FAIL with its findings, never an UNKNOWN. Only a document bound to
         # this column's candidate and the assembling runner demonstrates anything.
         demonstrated: dict[str, dict[str, Any]] = {}
-        if candidate == "xmage" and not carried_forward:
+        if candidate == "xmage":
             executions_path = OUT / "KNOWLEDGE_PROJECTION_EXECUTIONS.json"
             demonstrated = knowledge_projection_mod.demonstrated_failures(
                 load(executions_path) if executions_path.is_file() else None,
@@ -1111,7 +1001,7 @@ def assemble() -> None:
             )
         # AF09: a replay twin that demonstrated a violation (the engine answered
         # the same inputs and seed differently) is a FAIL, never an UNKNOWN.
-        if candidate == "xmage" and not carried_forward:
+        if candidate == "xmage":
             twin_path = OUT / "MIDGAME_REPLAY_TWIN_EXECUTIONS.json"
             replay_failures = midgame_replay_twin_mod.demonstrated_failures(
                 load(twin_path) if twin_path.is_file() else None,
@@ -1155,36 +1045,31 @@ def assemble() -> None:
         # the runner directly classified PASS still earns zero FULL107 credit
         # unless the admitted producer persisted an exact, current
         # candidate/runner/obligation-bound positive receipt.
-        if not carried_forward:
-            for fixture, row in rows.items():
-                if row["exit_state"] != "PASS":
-                    continue
-                receipt_ids = bindings.get(fixture, {}).get(candidate) or []
-                if receipt_ids:
-                    row["positive_receipt_identities"] = receipt_ids
-                    row.setdefault("terminal_facts", {})
-                    row["terminal_facts"]["positive_receipts"] = receipt_ids
-                    receipt_backed_existing_pass += 1
-                    continue
-                row["pre_r4_receipt_exit_state"] = "PASS"
-                row["pre_r4_receipt_reason"] = row.get("reason")
-                row["exit_state"] = "UNKNOWN"
-                row["failure_reason"] = (
-                    "R-4 direct-credit gate: the row executed as PASS but no valid "
-                    "positive fixture receipt matched the current candidate, runner, "
-                    "requested-state digest and obligation digest"
-                )
-                row["reason"] = row["failure_reason"]
-                row["evidence_class"] = "DIRECT_EXECUTION_UNCREDITED_NO_R4_RECEIPT"
-                demoted_without_receipt += 1
+        for fixture, row in rows.items():
+            if row["exit_state"] != "PASS":
+                continue
+            receipt_ids = bindings.get(fixture, {}).get(candidate) or []
+            if receipt_ids:
+                row["positive_receipt_identities"] = receipt_ids
+                row.setdefault("terminal_facts", {})
+                row["terminal_facts"]["positive_receipts"] = receipt_ids
+                receipt_backed_existing_pass += 1
+                continue
+            row["pre_r4_receipt_exit_state"] = "PASS"
+            row["pre_r4_receipt_reason"] = row.get("reason")
+            row["exit_state"] = "UNKNOWN"
+            row["failure_reason"] = (
+                "R-4 direct-credit gate: the row executed as PASS but no valid "
+                "positive fixture receipt matched the current candidate, runner, "
+                "requested-state digest and obligation digest"
+            )
+            row["reason"] = row["failure_reason"]
+            row["evidence_class"] = "DIRECT_EXECUTION_UNCREDITED_NO_R4_RECEIPT"
+            demoted_without_receipt += 1
 
         for fixture, per in bindings.items():
             receipt_ids = per.get(candidate)
             if not receipt_ids or fixture not in rows:
-                continue
-            if carried_forward:
-                # A carried-forward column has no executions in this epoch, so a
-                # current receipt may never relabel it as fresh.
                 continue
             row = rows[fixture]
             if row["exit_state"] == "PASS":
@@ -1263,8 +1148,6 @@ def assemble() -> None:
         assert sum(counts.values()) == 107, counts
         results["rows"] = [rows[row["fixture_id"]] for row in results["rows"]]
         results["counts"] = counts
-        if historical_counts is not None:
-            results["historical_counts_not_credit"] = historical_counts
         # Kept as a backwards-compatible field only: R-4 forbids native-suite
         # execution from promoting FULL107 rows, so it is now always zero.
         results["native_promotions"] = 0
@@ -1290,17 +1173,8 @@ def assemble() -> None:
             # Bound here so the AF matrix can never read another candidate's
             # identity through a leaked loop variable.
             "results_runtime_identity": results["runtime_identity"],
-            # Whether this column executed in this epoch or is the historical
-            # record carried forward for the comparison. A carried-forward
-            # column must never be presented as a fresh execution.
-            "column_provenance": {
-                "class": (
-                    "CARRIED_FORWARD_FROM_HISTORICAL_EPOCH"
-                    if results.get("carried_forward")
-                    else "FRESH_CURRENT_BOUNDARY_EXECUTION"
-                ),
-                **(results.get("carried_forward") or {}),
-            },
+            # Always fresh: a carried column is refused above.
+            "column_provenance": {"class": "FRESH_CURRENT_BOUNDARY_EXECUTION"},
         }
 
     # ---- PB-03 admission x runtime ledger ---------------------------------
@@ -1556,8 +1430,6 @@ def assemble() -> None:
                 "nonblocking_limitations": af11_by_candidate[candidate]["limitations"],
             },
         ]
-        if data["column_provenance"]["class"] != "FRESH_CURRENT_BOUNDARY_EXECUTION":
-            _annotate_carried_gates(matrix, data["column_provenance"])
         write(
             f"AF00_AF11_{candidate.upper()}.json",
             {
