@@ -1487,22 +1487,25 @@ def best_removal_target_value(
     return max(values, default=0.0)
 
 
+def _spell_worth(name: str, commanders: frozenset[str]) -> float | None:
+    """Worth of one opposing spell, or None for a card the catalog does not know."""
+    if name.casefold() in commanders:
+        return 10.0
+    facts = card_facts(name)
+    if facts is None:
+        return None
+    if card_roles(facts).keys() & {CardRole.WIPE, CardRole.FINISHER, CardRole.REMOVAL}:
+        return max(_COUNTER_WORTH, facts.mana_value)
+    return facts.mana_value
+
+
 def counter_target_worth(state: Mapping[str, Any], own_stack_names: frozenset[str]) -> float | None:
     """Worth of the opponents' top spell on the stack, or None when unknown."""
     commanders = commander_names(state)
     for item in reversed(_items(state.get("stack"))):
-        name = str(item.get("name") or "")
         if is_own_stack_item(item, state, own_stack_names):
             continue
-        if name.casefold() in commanders:
-            return 10.0
-        facts = card_facts(name)
-        if facts is None:
-            return None
-        roles = card_roles(facts)
-        if roles.keys() & {CardRole.WIPE, CardRole.FINISHER, CardRole.REMOVAL}:
-            return max(_COUNTER_WORTH, facts.mana_value)
-        return facts.mana_value
+        return _spell_worth(str(item.get("name") or ""), commanders)
     return None
 
 
@@ -1719,7 +1722,12 @@ def target_object_bonus(
             else name in own_stack_names
         )
         if meta.get("zone") == "stack" or stack_item is not None or own_object:
-            return -6.0 if (own_object and not beneficial) else 0.0
+            if own_object or beneficial:
+                return -6.0 if (own_object and not beneficial) else 0.0
+            # Among opposing spells the worthier one is the one to stop.
+            spell = str((stack_item or {}).get("name") or meta.get("name") or option.get("label"))
+            worth = _spell_worth(spell, commander_names(state))
+            return 0.0 if worth is None else min(12.0, worth) * 0.5
         return 0.0
     controller, item = found
     value = min(12.0, entry_value(item, state))

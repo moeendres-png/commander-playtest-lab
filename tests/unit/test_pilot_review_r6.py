@@ -119,3 +119,25 @@ def test_a_created_game_tells_the_wrapped_pilots_its_mulligan_override() -> None
         free_mulligans=2,
     )
     assert policy.free_mulligans == 2
+
+
+def test_a_counterspell_takes_the_worthier_of_two_opposing_spells() -> None:
+    stack = [
+        {"object_id": "wrath", "name": "Damnation", "controller_id": "opponent-1"},
+        {"object_id": "cantrip", "name": "Ponder", "controller_id": "opponent-1"},
+    ]
+    options = [
+        {
+            "option_id": item["object_id"],
+            "label": item["name"],
+            "option_type": "target",
+            "metadata": {"object_id": item["object_id"], "zone": "stack", "name": item["name"]},
+        }
+        for item in stack
+    ]
+    state = _state(stack=stack)
+    for offset in range(1, 21):
+        request = _request(
+            "target", options, state, context={"outcome": "detriment"}, offset=offset
+        )
+        assert _policy().decide(request)["selected_option_ids"] == ["wrath"]
