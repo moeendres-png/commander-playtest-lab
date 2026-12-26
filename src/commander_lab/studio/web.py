@@ -1793,7 +1793,9 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
                     normalize_disk_batch,
                 )
 
-                result_payload = normalize_disk_batch(cast(dict[str, object], payload))
+                result_payload = normalize_disk_batch(
+                    cast(dict[str, object], payload), written_epoch=series_file.stat().st_mtime
+                )
                 raw_summary = result_payload.get("summary")
                 summary_dict = raw_summary if isinstance(raw_summary, dict) else None
                 raw_vb = (

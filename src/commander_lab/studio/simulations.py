@@ -2447,6 +2447,7 @@ class BatchSimulation:
                 record["status"] = status
             if record["status"] in ("pending", "running"):
                 record["owner_pid"] = os.getpid()
+                record["pid_start_time"] = series_reservation.process_start_time(os.getpid())
             for attempt in range(1, RECORD_WRITE_ATTEMPTS + 1):
                 try:
                     _atomic_write_json(path, record)
@@ -2775,6 +2776,9 @@ def _played_game(line: str) -> str | None:
 
 
 BATCH_ID_ATTEMPTS = 1000
+#: A claim that names no process is taken over once it is this old; it is written right after
+#: it is created, so only a killed writer leaves it empty.
+UNREADABLE_CLAIM_GRACE_SECONDS = 60.0
 
 #: The id claims (folder, id) this process holds. A claim file with this process's PID that is
 #: not listed here is the leftover of an earlier process that had the same PID.
@@ -2787,36 +2791,38 @@ def _release_claim(folder: Path, batch_id: str) -> None:
 
 
 def _claim_abandoned(folder: Path, batch_id: str) -> bool:
-    """True when the claim's process is gone; an unreadable claim counts as held."""
+    """True when the claim's process is gone; a fresh unreadable claim counts as held."""
+    path = series_reservation.reservation_path(folder, batch_id)
     try:
-        raw = json.loads(
-            series_reservation.reservation_path(folder, batch_id).read_text(encoding="utf-8")
-        )
-    except (OSError, ValueError):
+        try:
+            raw = json.loads(path.read_text(encoding="utf-8"))
+        except ValueError:
+            raw = None
+        # after the read, so that a claim recreated in between counts as fresh
+        age = time.time() - path.stat().st_mtime
+    except OSError:
         return False
     pid = raw.get("pid") if isinstance(raw, dict) else None
     if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
-        return False
+        return age > UNREADABLE_CLAIM_GRACE_SECONDS
     if pid == os.getpid():
         return (str(folder), batch_id) not in _OWN_CLAIMS
-    return not _is_other_live_process(pid)
+    return not series_reservation.is_lock_data_alive(raw)
 
 
 def _claim_for_resume(folder: Path, batch_id: str) -> bool:
     """Claim the id of a saved series, taking over the claim of a killed process (R2-07)."""
     if not series_reservation.try_reserve(folder, batch_id):
         # one taker at a time: check and replace of a dead claim must not interleave
-        guard = f"{batch_id}.takeover"
-        if not series_reservation.try_reserve(folder, guard):
-            return False
         try:
-            if not _claim_abandoned(folder, batch_id):
-                return False
-            series_reservation.release(folder, batch_id)
-            if not series_reservation.try_reserve(folder, batch_id):
-                return False
-        finally:
-            series_reservation.release(folder, guard)
+            with series_reservation.takeover_lock(folder):
+                if not _claim_abandoned(folder, batch_id):
+                    return False
+                series_reservation.release(folder, batch_id)
+                if not series_reservation.try_reserve(folder, batch_id):
+                    return False
+        except OSError:
+            return False  # no lock (read-only folder, Windows lock timeout): treat as held
     _OWN_CLAIMS.add((str(folder), batch_id))
     return True
 
@@ -3158,6 +3164,9 @@ class SimulationBatchManager:
                     json.dumps(snapshot, indent=1, ensure_ascii=False) + "\n", encoding="utf-8"
                 )
 
+        # this check can raise (locked database): before the series changes or is listed
+        saved = not remaining_seeds and _run_row_holds(store, batch_id, len(completed_games))
+
         with batch._lock:
             # The old rows of a replayed game are dropped below; their trace stays (#1857).
             # Only rows that exist are counted: a game never started has none.
@@ -3191,7 +3200,6 @@ class SimulationBatchManager:
             return StudioStore.open(data_path)
 
         if not remaining_seeds:
-            saved = _run_row_holds(store, batch_id, len(completed_games))
             if saved:
                 batch.run_id = f"batch-{batch_id}"
             if saved and status_before == "completed":
@@ -3272,7 +3280,7 @@ class SimulationBatchManager:
                         or path.name != f"{bid}.series.json"
                     ):
                         continue
-                    by_id[bid] = normalize_disk_batch(raw)
+                    by_id[bid] = normalize_disk_batch(raw, written_epoch=path.stat().st_mtime)
         with self._lock:
             for bid, batch in self._batches.items():
                 if Path(batch.data_folder).resolve() == target_folder:
@@ -3289,25 +3297,33 @@ class SimulationBatchManager:
         return items[:limit]
 
 
-def normalize_disk_batch(raw: Mapping[str, object]) -> dict[str, object]:
+def normalize_disk_batch(
+    raw: Mapping[str, object], *, written_epoch: float | None = None
+) -> dict[str, object]:
     """Normalize a disk-only ``<batch_id>.series.json`` snapshot (fail-closed).
 
     If no active worker in this process owns the batch, a persisted ``running`` or ``pending``
     status belongs to an earlier process that exited before completion and is surfaced as
     ``interrupted`` rather than phantom-running. A record of another process that still lives
-    (a CLI ``simulate`` next to the server) keeps its status.
+    (a CLI ``simulate`` next to the server) keeps its status. ``written_epoch`` (the file time)
+    exposes a reused PID for a record without ``pid_start_time``.
     """
     out = dict(raw)
     owner = out.pop("owner_pid", None)
-    if out.get("status") in {"running", "pending"} and not _is_other_live_process(owner):
+    start = out.pop("pid_start_time", None)
+    if out.get("status") in {"running", "pending"} and not _is_other_live_process(
+        owner, start, written_epoch
+    ):
         out["status"] = "interrupted"
     return out
 
 
-def _is_other_live_process(pid: object) -> bool:
+def _is_other_live_process(pid: object, start_time: object, written_epoch: float | None) -> bool:
     if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0 or pid == os.getpid():
         return False
-    return series_reservation.is_pid_alive(pid)
+    return series_reservation.is_lock_data_alive(
+        {"pid": pid, "pid_start_time": start_time, "created_epoch": written_epoch}
+    )
 
 
 # Global manager singleton for web runtime
