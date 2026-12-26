@@ -41,3 +41,26 @@ test("an engine check belongs to the variant it was run for (R5-build-ui-03)", a
   await second;
   assert.equal(state.engineCheck, null, "a late answer for another variant is dropped");
 });
+
+test("a tier list that cannot load says so and offers a retry (R5-build-ui-01)", () => {
+  const tier = read("tierliste.js");
+  const body = { replaceChildren(...children) { this.children = children; } };
+  const toasts = [];
+  let reloads = 0;
+  const context = { state: {}, $: () => body, h: (tag, props, ...children) => ({ tag, props, children }),
+    tierCopy: (en) => en, tierError: (error) => error.detail, fail: (error) => toasts.push(error), closeModal() {},
+    COMMANDER: "Chulane", location: { reload: () => reloads++ } };
+  const failed = runInNewContext(`${cut(tier, "tierInitFailed")}tierInitFailed`, context);
+  failed({ status: 404, detail: "commander not in the collection: Chulane" });
+  assert.equal(body.children.length, 1, "the busy card must be replaced");
+  const card = body.children[0];
+  assert.match(JSON.stringify(card), /collection import/);
+  card.children.find((item) => item?.tag === "button").props.onclick();
+  assert.equal(reloads, 1);
+  assert.equal(toasts.length, 1);
+  body.children = null;
+  context.state.data = { cards: [] };
+  failed({ status: 500, detail: "boom" });
+  assert.equal(body.children, null, "a loaded table stays on screen");
+  assert.match(tier, /init\(\)\.catch\(tierInitFailed\)\.finally\(endTierInitBusy\)/);
+});
