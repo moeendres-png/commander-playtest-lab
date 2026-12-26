@@ -106,9 +106,7 @@ class BudgetPairTests(unittest.TestCase):
                         comparison=comparator,
                         now=NOW,
                     ),
-                    BudgetAlternatives(
-                        "tapped_basic_fetch_land", owned=Alternative(EXPANSE, draft)
-                    ),
+                    BudgetAlternatives(owned=Alternative(EXPANSE, draft)),
                 )
         comparator.lower_nonfoil_estimate.assert_not_called()
 
