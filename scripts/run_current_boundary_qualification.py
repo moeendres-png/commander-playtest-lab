@@ -14,7 +14,6 @@ options, binds seeds the engines expose, observes principal-scoped output and
 classifies evidence. It never reconstructs legality or computes outcomes.
 
 Usage:
-  python3 scripts/run_current_boundary_qualification.py --candidate all
   python3 scripts/run_current_boundary_qualification.py --candidate xmage
 """
 
@@ -1032,19 +1031,15 @@ def execute_candidate(candidate: str, materialization) -> dict[str, Any]:
             "decisions_observed": len(af01_live.decision_tape),
             "binding": "LIVE_GAME_REQUIRED_FOR_DECISION_TIME_INVARIANTS",
         }
-        if candidate == "xmage":
-            # #662 SLOT-06 §(b): AF01 credit and the record's capability set come
-            # from the production (full-game) lane. This compatibility-lane run
-            # stays as supporting evidence under its own name, and its declared
-            # capabilities keep feeding the compatibility-lane probes below.
-            write("AF01_XMAGE_COMPATIBILITY_SUPPORT.json", af01_doc)
-            production_af01 = run_production_lane_af01(identity)
-            write("AF01_XMAGE.json", production_af01)
-            probes["af01_verdict"] = production_af01["verdict"]
-            probes["af01_lane"] = production_af01.get("lane")
-        else:
-            write(f"AF01_{candidate.upper()}.json", af01_doc)
-            probes["af01_verdict"] = af01.verdict
+        # #662 SLOT-06 §(b): AF01 credit and the record's capability set come
+        # from the production (full-game) lane. This compatibility-lane run
+        # stays as supporting evidence under its own name, and its declared
+        # capabilities keep feeding the compatibility-lane probes below.
+        write("AF01_XMAGE_COMPATIBILITY_SUPPORT.json", af01_doc)
+        production_af01 = run_production_lane_af01(identity)
+        write("AF01_XMAGE.json", production_af01)
+        probes["af01_verdict"] = production_af01["verdict"]
+        probes["af01_lane"] = production_af01.get("lane")
         # Carry the provider's DECLARED capabilities into the run identity. Block
         # attribution must consult what this candidate says it supports, not a
         # hard-coded statement about one candidate applied to all of them.
