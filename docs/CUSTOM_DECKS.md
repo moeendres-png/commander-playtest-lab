@@ -55,9 +55,8 @@ python scripts/import_deck.py \
 
 ## Karten-Abdeckung
 
-Am Pin `043579bb` importieren 182 von 195 Precons; 13 Decks scheitern an 31 verschiedenen Kartennamen, die die
-Engine nicht kennt. Import ist nicht Spielbarkeit. Gemessener Stand, Liste der fehlenden Karten und
-Reproduktion: `docs/PRECON_VALIDATION.md`.
+Seit Repin v14 (Pin `2ec507b721`) importieren alle 173 Precons. Import ist nicht Spielbarkeit.
+Gemessener Stand und Reproduktion: `docs/PRECON_VALIDATION.md`.
 
 ## Import prüfen und Spiele simulieren
 

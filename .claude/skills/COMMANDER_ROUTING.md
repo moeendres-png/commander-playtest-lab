@@ -27,9 +27,7 @@ independent verification requires it.
 
 ## Current project mode
 
-The overall end product is greenfield, but the current engineering environment is
-**brownfield qualification/integration work** across an existing Lab repository and
-existing engine repositories. For current work:
+For current work:
 
 1. `prime-codebase` — orient on the actual current repository/source lock.
 2. `plan-architecture` in **brownfield mode** — decide how a new capability lands
@@ -54,7 +52,7 @@ existing engine repositories. For current work:
 `plan-create-prd` is upstream greenfield-first. It is useful here only for the
 **product-level intent of Commander Simulator Next or a genuinely new product/epic
 boundary**. Do not use it to replace the existing mission, Source Truth, Rules
-Authority, or current #479 issue contracts. Current brownfield implementation work
+Authority, or the active issue contracts. Current brownfield implementation work
 should normally start from the existing mission/epic/issue plus `plan-architecture`.
 
 ## Imported skills intentionally not treated as authority

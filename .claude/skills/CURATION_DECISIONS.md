@@ -14,7 +14,7 @@ Decision vocabulary:
 | ablate-ai-layer | DEFER / ADAPT | Empirical AI-layer pruning is interesting later, but this project currently depends on unusually strong safety/evidence instructions. Do not ablate them while core qualification architecture is still moving. |
 | agent-browser | SKIP | Browser/Electron automation is not a core Commander-simulator engineering need. |
 | ast-grep | IMPORT | Structural Java/Python search is valuable for finding decision fallbacks, API patterns, tests, and systemic source debt beyond regex/grep. |
-| build-dark-factory | DEFER / ADAPT | The concept may become useful later, but an autonomous production factory is premature before Provider Selection and Architecture Freeze and could conflict with the no-Production-Repository gate. |
+| build-dark-factory | DEFER / ADAPT | The concept may become useful later, but an autonomous production factory is premature here, and no Production Repository is created (`AGENTS.md` §1). |
 | drive-screen | SKIP | Desktop GUI driving is not needed for the repository-first engineering workflow. |
 | hooks-create | DEFER / ADAPT | Deterministic enforcement is useful, but project-critical guarantees should be cross-tool/repository enforcement rather than Claude-only hooks unless a concrete gap justifies one. |
 | opportunity-scan | IMPORT | Useful for turning observed agent/process failures into targeted rules, skills, hooks or automation instead of adding speculative instructions. |
@@ -47,38 +47,6 @@ Decision vocabulary:
 | system-execution-report | IMPORT | Provides structured implementation retrospectives that can feed system-evolution-review. |
 | worktree-create | DEFER / ADAPT | Parallel isolation is important, but this project's workstream bootstrap, live writer locks, Bubblewrap and owned-write semantics are stricter than the generic skill. |
 | worktree-merge | DEFER / ADAPT | Generic multi-branch integration is too permissive for the project's source-lock, ownership, no-rebase, exact-head evidence and merge-gate model. |
-
-## Recommended planning sequence now
-
-There is **no upstream skill named `brownfield`**. Brownfield is a mode of work,
-especially in `plan-architecture` (and, for projects without an AI layer,
-`rules-create-global`).
-
-Commander Simulator Next currently has a useful duality:
-
-- the **current Lab + Mage + Forge engineering environment is brownfield**;
-- the eventual production simulator is still a **greenfield product/repository boundary**,
-  and the Production Repository may not be created before Architecture Freeze.
-
-Therefore the recommended sequence is:
-
-1. **Brownfield rebaseline** — run `prime-codebase` against the current canonical Lab
-   state and consume current roadmap/issues/engine repositories as evidence.
-2. **Product PRD** — use `plan-create-prd` for the eventual Commander Simulator Next
-   product-level WHAT/WHY, treating existing mission/research as evidence rather than
-   silently inventing requirements. Preserve `PRODUCTION_PROVIDER = NOT_SELECTED` and
-   `ARCHITECTURE_FREEZE = NOT_CLAIMED`.
-3. **Brownfield architecture** — run `plan-architecture` against the PRD plus current
-   repositories/evidence to decide HOW the eventual system should reuse/wrap/port existing
-   qualified assets. Architecture remains a proposal until project freeze gates are met.
-4. **Slice the epic** — use `piv-slice-epic` only after the product intent and relevant
-   architecture decisions are stable enough to produce dependency-aware workstreams.
-5. Each implementation slice then uses the issue/PIV investigation → plan → implement →
-   validate → review → PR loop.
-
-This gives the project a clean separation between product intent, current brownfield
-technical truth, architecture decisions, and executable work packets without prematurely
-creating the Production Repository or selecting a provider.
 
 ## Project-written skills
 

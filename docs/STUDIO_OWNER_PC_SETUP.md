@@ -231,9 +231,9 @@ des Owners R1 oder eine Studio-Serie (`POST /api/simulations/batch`, `base_seed`
   „x von n“, am Ende Status und Ergebnis `SIMULATED_RESULT` (`games\<batch_id>.series.json`).
 - **Gepaarte Serien (SIMULATE A1, PR #1516):** `python -m commander_lab.studio compare-decks` bzw.
   die gepaarte Serien-Ansicht in der Oberfläche nutzen Slot-Ausrichtung, MDE-Planung und Seed-Plan.
-  Die 5/6-Sitz-Sperre in den Serien-Routen und `compare-decks` ist als eigenes Paket (#1520) noch
-  offen. Identitätsnachweis und Pilotblock am Owner-PC folgen mit Paket #1521 (Platzhalter in
-  `docs/STUDIO_ABNAHME_PROTOKOLL.md`, Blöcke D und E).
+  Die Sitz-Sperren sind gelöst (Serien und `compare-decks` bis 8 Sitze, Partien mit Mensch bis 6,
+  `studio/launch.py`). Für Identitätsnachweis und Pilotblock am Owner-PC sind noch keine
+  Messbefehle eingetragen (`docs/STUDIO_ABNAHME_PROTOKOLL.md`, Blöcke D und E).
 - **Einordnung:** Laufzeit und Ausfälle sind Messwerte, keine Qualifikation
   (`scripts/benchmark_xmage_full_games.py`: „Local timings are measurements, not qualification
   evidence“). Alle Ergebnisse sind `SIMULATED_RESULT`.

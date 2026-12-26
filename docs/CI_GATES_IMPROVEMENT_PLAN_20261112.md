@@ -88,7 +88,8 @@ caught by the `packaging` job of the push to `main`, not before the merge.
 | 2 | Shadow check neutral for added tests | done in package B, as an aid for reviewers (not a gate): `PASS` only for a new test module that cannot reach other tests, an existing module that only gains outside imports and plain new `def test_*` functions, or a shard weight table; every other change is review-required (rule in `AGENTS.md` §10, CI checks) |
 | 3 | Documents-only fast path | done: `scripts/ci_change_scope.py`, one `tests` slot with the docs tests |
 | 4, 5 | Cheap checks first, split the suite | done: parallel `lint` and four `tests` slots; `infrastructure` runs four in-job shards (about 110 s instead of about 280 s) |
-| 6, 7, 9 | JVM marker, `check_fast.sh`, packaging smoke independent of the local environment | open (no gate decision needed) |
+| 7 | `check_fast.sh` | done: `scripts/check_fast.sh`, documented in `AGENTS.md` |
+| 6, 9 | JVM marker, packaging smoke independent of the local environment | open (no gate decision needed) |
 | 8 | Comment-triggered workflows | gone: no workflow in `.github/workflows` listens to comments any more |
 | 10 | Pull-request template lines | open |
 
@@ -107,7 +108,7 @@ timeouts are about three times the observed durations. The table of which check 
 
 ## Open points
 
-1. Recommendations 6, 7, 9 and 10 above.
+1. Recommendations 6, 9 and 10 above.
 2. A PR that edits an existing `src/` module without touching a packaging input is checked by the
    `packaging` job only on the push to `main`.
 3. PB-03 and H4 no longer start for general lab code; sealing dispatches PB-03, and `quality` plus
