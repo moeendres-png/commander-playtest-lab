@@ -424,3 +424,25 @@ def test_evidence_simulations_keep_conflicting_complete_runs_with_caveat(tmp_pat
         assert any("abweichenden Zahlen" in str(h) for h in zahl["hinweise"])  # type: ignore[union-attr]
     finally:
         store.close()
+
+
+def test_evidence_simulations_count_games_of_overlapping_seed_ranges_once(tmp_path: Path) -> None:
+    store = StudioStore.open(tmp_path / "studio")
+    try:
+        _fill(store, tmp_path)
+        _add_complete_run(store, "r-1-small", seeds=list(range(1000, 1010)), offered=5, cast=3)
+        _add_complete_run(store, "r-2-large", seeds=list(range(1000, 1020)), offered=9, cast=6)
+        _add_complete_run(store, "r-3-across", seeds=list(range(1015, 1025)), offered=4, cast=4)
+        _add_complete_run(
+            store, "r-4-partial", seeds=[1001, 1002], offered=1, cast=1, completed=1, failed=1
+        )
+        sim = _layer(_cards(store)["Forest"], "simulated_result")
+        (group,) = sim["groups"]  # type: ignore[misc]
+        assert (group["runs"], group["repeated_runs"]) == (1, 2)
+        assert (group["games_offered"], group["games_cast_after_offer"]) == (9, 6)
+        zahl = group["zahl"]
+        assert isinstance(zahl, dict) and number_contract.check(zahl) == []
+        hints = " ".join(str(h) for h in zahl["hinweise"])  # type: ignore[union-attr]
+        assert "vollständig" in hints and "teilweise gleichen Seeds" in hints
+    finally:
+        store.close()

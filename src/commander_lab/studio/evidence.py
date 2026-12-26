@@ -264,6 +264,18 @@ def _sim_zahl(group: dict[str, object], key: _SimKey) -> dict[str, object] | Non
         hinweise.append("1 identisch wiederholter Serienlauf nicht doppelt gezählt.")
     elif repeated_runs > 1:
         hinweise.append(f"{repeated_runs} identisch wiederholte Serienläufe nicht doppelt gezählt.")
+    contained_ids = group.pop("_contained_ids", None)
+    if isinstance(contained_ids, set) and contained_ids:
+        hinweise.append(
+            f"Nicht doppelt gezählt: {len(contained_ids)} Lauf/Läufe, deren Seeds vollständig in "
+            "einem größeren Lauf enthalten sind."
+        )
+    overlap_ids = group.pop("_overlap_ids", None)
+    if isinstance(overlap_ids, set) and overlap_ids:
+        hinweise.append(
+            f"Nicht gezählt: {len(overlap_ids)} Lauf/Läufe mit teilweise gleichen Seeds wie ein "
+            "mindestens so großer Lauf; auch ihre übrigen Partien fehlen in dieser Zahl."
+        )
     conflicting_ids = group.pop("_conflicting_ids", None)
     conflicting_runs = len(conflicting_ids) if isinstance(conflicting_ids, set) else 0
     if conflicting_runs == 1:
@@ -302,8 +314,8 @@ def _sim_zahl(group: dict[str, object], key: _SimKey) -> dict[str, object] | Non
 
 def _sim_run_key(
     row: sqlite3.Row, set_hash: str | None, size: int | None
-) -> tuple[object, ...] | None:
-    """Exact replay identity for a ``simulation_run`` row, or None when incomplete."""
+) -> tuple[frozenset[int], tuple[object, ...]] | None:
+    """Replay identity of a ``simulation_run`` row as (seeds, the rest), or None if incomplete."""
     raw_seeds = row["seeds"]
     if not isinstance(raw_seeds, str):
         return None
@@ -325,16 +337,8 @@ def _sim_run_key(
         return None
     if size is None:
         return None
-    return (
-        tuple(sorted(parsed)),
-        deck_hash,
-        set_hash,
-        size,
-        engine_pin,
-        jar_sha,
-        pilot_fp,
-        pilot_policy,
-    )
+    rest = (deck_hash, set_hash, size, engine_pin, jar_sha, pilot_fp, pilot_policy)
+    return frozenset(parsed), rest
 
 
 def _simulations(
@@ -343,8 +347,10 @@ def _simulations(
     """Cast counts per card over the simulation runs bound to the commander, one group per
     opponent set and table size (#1688): never one total over different tables."""
     by_card: dict[str, dict[_SimKey, dict[str, object]]] = {}
+    # per card, group and replay identity without the seeds: (seeds, counts, run) already counted
     seen_complete: dict[
-        tuple[str, _SimKey], dict[tuple[object, ...], dict[tuple[int, int, int], str]]
+        tuple[str, _SimKey, tuple[object, ...]],
+        list[tuple[frozenset[int], tuple[int, int, int], str]],
     ] = {}
     bound, bound_args = bound_to("simulation_run", "sc.run_id", commander_names)
     for row in db.execute(
@@ -355,7 +361,9 @@ def _simulations(
         "r.games_failed FROM simulation_card sc "
         f"JOIN simulation_run r ON r.run_id = sc.run_id WHERE 1{bound} "
         "ORDER BY CASE WHEN r.games_planned > 0 AND r.games_completed = r.games_planned "
-        "AND COALESCE(r.games_failed, 0) = 0 THEN 0 ELSE 1 END, sc.run_id",
+        "AND COALESCE(r.games_failed, 0) = 0 THEN 0 ELSE 1 END, "
+        # the larger run first, so a run inside or across it is the one left out
+        "CASE WHEN json_valid(r.seeds) THEN json_array_length(r.seeds) ELSE 0 END DESC, sc.run_id",
         bound_args,
     ):
         card_id = row["card_id"] or name_to_id.get(str(row["card_name"]))
@@ -383,6 +391,8 @@ def _simulations(
                 "cast_count": 0,
                 "_stands": set(),
                 "_repeated_ids": set(),
+                "_contained_ids": set(),
+                "_overlap_ids": set(),
                 "_conflicting_ids": set(),
             }
         run_id = str(row["run_id"])
@@ -400,27 +410,32 @@ def _simulations(
         )
         replay_key = _sim_run_key(row, set_hash, size)
         if replay_key is not None:
-            seen = seen_complete.setdefault((str(card_id), key), {})
-            existing = seen.get(replay_key)
+            seeds, rest = replay_key
+            seen = seen_complete.setdefault((str(card_id), key, rest), [])
             counts = (offered, cast_after_offer, cast_count)
             if is_complete:
-                if existing is not None:
-                    first_run = existing.get(counts)
-                    if first_run is not None and first_run != run_id:
-                        repeated_ids = group["_repeated_ids"]
-                        if isinstance(repeated_ids, set) and run_id not in repeated_ids:
-                            repeated_ids.add(run_id)
-                            group["repeated_runs"] = len(repeated_ids)
-                        continue
+                same = [(c, rid) for other, c, rid in seen if other == seeds and rid != run_id]
+                left_out: str | None = None
+                if any(c == counts for c, _ in same):
+                    left_out = "_repeated_ids"
+                elif same:
                     conflicting_ids = group["_conflicting_ids"]
                     if isinstance(conflicting_ids, set):
                         conflicting_ids.add(run_id)
-                    existing.setdefault(counts, run_id)
-                else:
-                    seen[replay_key] = {counts: run_id}
-            elif existing is not None:
-                # Prefer the complete run over a partial run sharing the same replay key
-                # without claiming the partial row was an identical repeat.
+                elif any(seeds < other for other, _, _ in seen):
+                    left_out = "_contained_ids"
+                elif any(seeds != other and seeds & other for other, _, _ in seen):
+                    left_out = "_overlap_ids"
+                if left_out is not None:
+                    ids = group[left_out]
+                    if isinstance(ids, set) and run_id not in ids:
+                        ids.add(run_id)
+                        group["repeated_runs"] = int(str(group["repeated_runs"])) + 1
+                    continue
+                seen.append((seeds, counts, run_id))
+            elif any(seeds <= other for other, _, _ in seen):
+                # Its games are all inside a complete run: prefer that one without claiming
+                # the partial row was an identical repeat.
                 continue
         group["runs"] = int(str(group["runs"])) + 1
         group["games_offered"] = int(str(group["games_offered"])) + offered
