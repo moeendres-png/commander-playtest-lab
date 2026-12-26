@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .bridge_launcher import BridgeProcess
+from .bridge_launcher import BridgeLaunchError, BridgeProcess
 from .game_driver import (
     DECISION_IDENTITY_SHAPES,
     FULL_GAME_LANE,
@@ -200,6 +200,10 @@ class AF01Report:
                 "AF01 PASS does not select a provider or claim Architecture Freeze",
             ],
         }
+
+
+# How the bridge refuses a message type it does not know (recorded from the real bridge).
+_ALIAS_REFUSAL_CODE = "unsupported_message"
 
 
 def _status(response: dict[str, Any]) -> str:
@@ -521,31 +525,32 @@ def run_af01(
         )
 
     # --- legacy alias handshake must not satisfy AF01 -------------------
+    # The verdict comes from the alias response itself. A lost transport is no
+    # answer at all, so it proves nothing about the alias.
     alias_evidence: dict[str, Any] = {}
-    legacy_used = False
+    legacy = None
     try:
         legacy = proc.request("engine_hello", {})
         alias_evidence["engine_hello"] = legacy
-        legacy_used = legacy.get("success") is True
-    except Exception as exc:
+    except BridgeLaunchError as exc:
         alias_evidence["engine_hello_error"] = str(exc)
-    # This used to be an unconditional PASS asserting AF01's own accounting.
-    # It is now derived from the data actually used: credit-bearing payloads are
-    # the canonical protocol-2 responses, so the invariant holds only if the
-    # legacy alias response is absent from them and the probe actually ran.
-    alias_in_credit = "engine_hello" in payloads
-    alias_probed = "engine_hello" in alias_evidence or "engine_hello_error" in alias_evidence
-    if not alias_probed:
+    legacy_used = legacy is not None and legacy.get("success") is True
+    if legacy is None:
         alias_verdict = "UNKNOWN"
-        alias_detail = "the legacy alias was never probed, so its exclusion is unproven"
-    elif alias_in_credit:
+        alias_detail = "the legacy alias probe got no response, so its exclusion is unproven"
+    elif legacy_used:
         alias_verdict = "FAIL"
-        alias_detail = "a legacy alias response reached the credit-bearing payload set"
-    else:
+        alias_detail = "the provider accepted the legacy alias handshake"
+    elif legacy.get("success") is False and _ALIAS_REFUSAL_CODE in {
+        error.get("code") for error in legacy.get("errors") or [] if isinstance(error, dict)
+    }:
         alias_verdict = "PASS"
+        alias_detail = "the provider refused the legacy alias handshake as an unsupported message"
+    else:
+        alias_verdict = "UNKNOWN"
         alias_detail = (
-            "the legacy alias handshake was probed and its response recorded, and the "
-            "credit-bearing payload set contains only the canonical protocol-2 responses"
+            "the legacy alias handshake failed, but not as an unsupported message: "
+            f"{legacy.get('errors')!r}"
         )
     add(
         "legacy_alias_handshake_not_accepted",
@@ -553,7 +558,6 @@ def run_af01(
         alias_detail,
         {
             "legacy_alias_responded": legacy_used,
-            "legacy_alias_in_credit_set": alias_in_credit,
             "credit_bearing_messages": sorted(payloads),
             **alias_evidence,
         },
@@ -730,6 +734,9 @@ def run_af01(
         for item in illegal.get("payload", {}).get("legal_options", [])
         if isinstance(item, dict)
     ]
+    live_probe_demonstrated = (
+        bool(illegal) and not _rejected_as_malformed(illegal) and _fails_closed(illegal)
+    )
     if illegal_invariants:
         add(
             "rules_core_sole_legality_authority",
@@ -737,7 +744,7 @@ def run_af01(
             "an out-of-scope submission produced fabricated legal options",
             {"fabricated_options": len(illegal_invariants)},
         )
-    elif not illegal or _rejected_as_malformed(illegal) or not _fails_closed(illegal):
+    elif not live_probe_demonstrated:
         add(
             "rules_core_sole_legality_authority",
             "UNKNOWN",
@@ -764,13 +771,8 @@ def run_af01(
             "cannot be excluded from evidence",
             {"runner_commit": runner_commit, "runner_tree": runner_tree},
         )
-        add(
-            "no_fabricated_legal_options",
-            "UNKNOWN",
-            "no bound runner source was supplied, so synthesis of legal options "
-            "cannot be excluded from evidence",
-            {"probe": "illegal action probe returned no options"},
-        )
+        scan = None
+        verdict = "UNKNOWN"
     else:
         scan = observe_no_legality_reconstruction(runner_root)
         hits = scan["hits"]
@@ -801,17 +803,28 @@ def run_af01(
                 "scan": scan,
             },
         )
-        add(
-            "no_fabricated_legal_options",
-            verdict,
-            "the same bound-source scan is the evidence; option sets are only ever "
-            "read from provider payloads, and the live illegal-action probe returned "
-            + ("no options" if not illegal_invariants else "options, which is a FAIL"),
-            {
-                "fabricated_options": len(illegal_invariants),
-                "scan": scan,
-            },
-        )
+    # Needs both the source scan and the live probe: options handed back by the
+    # probe fail it, and an unproven half leaves it unknown.
+    if illegal_invariants or verdict == "FAIL":
+        options_verdict = "FAIL"
+    elif verdict == "PASS" and live_probe_demonstrated:
+        options_verdict = "PASS"
+    else:
+        options_verdict = "UNKNOWN"
+    add(
+        "no_fabricated_legal_options",
+        options_verdict,
+        f"bound-source scan: {verdict if scan else 'not run, no runner source was supplied'}; "
+        "live illegal-action probe: "
+        + (
+            "returned legal options, which is a FAIL"
+            if illegal_invariants
+            else "refused with no options"
+            if live_probe_demonstrated
+            else "not demonstrated"
+        ),
+        {"fabricated_options": len(illegal_invariants), "scan": scan},
+    )
 
     seed_supported = capabilities.get("seed_supported")
     seed_payload = capabilities_payload.get("rules_seed_binding")

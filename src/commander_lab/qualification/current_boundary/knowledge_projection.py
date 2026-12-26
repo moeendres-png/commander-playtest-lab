@@ -1364,9 +1364,11 @@ def addressed_documents(
     labels_by_native = {native: label for label, native in natives.items()}
 
     def label_of(principal: Any) -> str | None:
-        if not isinstance(principal, str) or not principal:
+        # An actor the lane does not know is nobody's: public, so that every
+        # leak scan reads it.
+        if not isinstance(principal, str):
             return None
-        return labels_by_native.get(principal, principal)
+        return principal if principal in natives else labels_by_native.get(principal)
 
     out: list[AddressedDocument] = []
     for index, entry in enumerate(tape, start=start):

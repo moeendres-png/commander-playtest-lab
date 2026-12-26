@@ -1671,10 +1671,34 @@ def execute_xmage_native_phases(
     )
 
 
+def require_unchanged_runner(runner: receipt_mod.RunnerIdentity) -> None:
+    """Refuse when the code, HEAD or the tree's cleanliness changed since ``runner``."""
+    receipt_mod.verify_runner_unchanged(REPO_ROOT, runner)
+    receipt_mod.require_clean_runner(receipt_mod.capture_runner_identity(REPO_ROOT))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--candidate", default="xmage", choices=["xmage"])
     args = parser.parse_args()
+    # The executing qualification code must be the committed code, or the
+    # receipts below would name a provenance the bytes do not have. Bound before
+    # the long run and compared again after it.
+    runner = receipt_mod.capture_runner_identity(REPO_ROOT)
+    receipt_mod.require_clean_runner(runner)
+    print(
+        "runner bound:",
+        json.dumps(
+            {
+                "commit": runner.commit,
+                "tree": runner.tree,
+                "dirty": runner.dirty,
+                "inputs": len(runner.input_digests),
+                "digest": runner.digest(),
+            },
+            indent=1,
+        ),
+    )
     # Bind the evidence epoch before the first artifact is written. The identity is
     # the producing source; an epoch that another source produced is never
     # overwritten, and the historical WSR22 epoch cannot be selected at all.
@@ -1768,27 +1792,11 @@ def main() -> int:
             json.dumps(probes, indent=1, sort_keys=True, default=str) + "\n", encoding="utf-8"
         )
 
-    # The executing qualification code must be the committed code, or the
-    # receipts below would name a provenance the bytes do not have.
     phase("runner identity and direct receipts")
-    runner = receipt_mod.capture_runner_identity(REPO_ROOT)
-    receipt_mod.require_clean_runner(runner)
-    print(
-        "runner bound:",
-        json.dumps(
-            {
-                "commit": runner.commit,
-                "tree": runner.tree,
-                "dirty": runner.dirty,
-                "inputs": len(runner.input_digests),
-                "digest": runner.digest(),
-            },
-            indent=1,
-        ),
-    )
-    # R-4 receipt seam for candidate-neutral direct row families. This happens
-    # only after the clean committed runner identity has been captured, so the
-    # assembler can reject stale adapter/runner executions.
+    require_unchanged_runner(runner)
+    # R-4 receipt seam for candidate-neutral direct row families. The receipts
+    # carry the runner identity captured at the start, so the assembler can reject
+    # stale adapter/runner executions.
     write(
         "DIRECT_ROW_RECEIPTS.json",
         persist_direct_positive_receipts(
@@ -1821,6 +1829,7 @@ def main() -> int:
             else None
         ),
     )
+    require_unchanged_runner(runner)
     write(
         "NATIVE_SUITE_RECEIPTS.json",
         {
