@@ -3300,9 +3300,7 @@ def normalize_disk_batch(raw: Mapping[str, object]) -> dict[str, object]:
 def _is_other_live_process(pid: object) -> bool:
     if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0 or pid == os.getpid():
         return False
-    from .paired_series import PairedSeriesManager
-
-    return PairedSeriesManager._is_pid_alive(pid)
+    return series_reservation.is_pid_alive(pid)
 
 
 # Global manager singleton for web runtime
