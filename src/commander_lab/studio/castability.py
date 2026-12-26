@@ -91,6 +91,21 @@ def requirement(mana_cost: str) -> tuple[dict[str, int], bool]:
     return dict(need), skipped
 
 
+def _fewest_lands(mana_cost: str) -> int | None:
+    """Fewest lands that pay a cost with a Phyrexian (life) or ``{2/x}`` symbol (one land, one
+    mana); ``None`` for every other cost, which needs as many lands as its mana value."""
+    symbols = [s.split("/") for s in _SYMBOL.findall(mana_cost.split(" // ")[0])]
+    if not any(len(parts) > 1 and ("P" in parts or "2" in parts) for parts in symbols):
+        return None
+    fewest = 0
+    for parts in symbols:
+        if len(parts) == 1 and parts[0].isdigit():
+            fewest += int(parts[0])
+        elif "P" not in parts and parts[0] not in ("X", "Y", "Z"):
+            fewest += 1
+    return fewest
+
+
 def land_colours(row: Mapping[str, object]) -> frozenset[str] | None:
     """Colours a land produces; ``None`` when the card data says nothing (unknown)."""
     front_type = _text(row, "type_line").split(" // ")[0]
@@ -1155,6 +1170,7 @@ def draw_sample_hand(
     clamped_mulligans = max(0, min(int(mulligans), OPENING_HAND))
     clamped_draws = max(0, min(int(draw_steps), 10))
     keyed_cards: list[tuple[str, int, dict[str, object]]] = []
+    open_lands: set[str] = set()  # their colours are not known: they may pay any pip
     for row in rows:
         if _text(row, "zone") == "commander":
             continue
@@ -1165,6 +1181,8 @@ def draw_sample_hand(
         mv = float(str(raw_mv)) if raw_mv is not None else None
         need_map, hybrid = requirement(_text(row, "mana_cost")) if not is_land else ({}, False)
         cid = _text(row, "card_id")
+        if is_land and classify_land(row)["class"] in (LAND_SEARCH, LAND_UNKNOWN):
+            open_lands.add(cid)
         base_card: dict[str, object] = {
             "card_id": cid,
             "name": _text(row, "oracle_name") or cid,
@@ -1192,26 +1210,40 @@ def draw_sample_hand(
     valid_bottom = sorted({int(i) for i in bottom_indices if 0 <= int(i) < len(hand_slice)})
     bottom_set = set(valid_bottom)
 
-    kept_lands: list[tuple[frozenset[str], int]] = [
-        (frozenset(card["produced_colours"]), 1)  # type: ignore[call-overload]
-        for idx, card in enumerate(hand_slice)
-        if idx not in bottom_set and card["is_land"]
+    kept_lands = [
+        card for idx, card in enumerate(hand_slice) if idx not in bottom_set and card["is_land"]
     ]
 
-    def _can_cast(
-        card: Mapping[str, object], lands: Sequence[tuple[frozenset[str], int]]
-    ) -> bool | None:
-        if card["is_land"] or card["mana_value"] is None:
+    def _groups(
+        lands: Sequence[Mapping[str, object]], open_pays: bool
+    ) -> list[tuple[frozenset[str], int]]:
+        return [
+            (
+                frozenset(COLOURS)
+                if open_pays and land["card_id"] in open_lands
+                else frozenset(land["produced_colours"]),  # type: ignore[call-overload]
+                1,
+            )
+            for land in lands
+        ]
+
+    def _can_cast(card: Mapping[str, object], lands: Sequence[Mapping[str, object]]) -> bool | None:
+        if card["is_land"] or card["mana_value"] is None or not card["mana_cost"]:
             return None
         need_dict = card["need"]
         if not isinstance(need_dict, Mapping):
             return False
         # "All lands drawn": the joint count is 1 only if each pip gets its own land (#1751).
         min_lands = int(float(str(card["mana_value"])))
-        if not _joint(lands, 0, len(lands), min_lands, need_dict)[2]:
-            return False
-        # Hybrid and Phyrexian symbols are not in the requirement: payable is unknown.
-        return None if card["hybrid"] else True
+        if _joint(_groups(lands, False), 0, len(lands), min_lands, need_dict)[2]:
+            # Hybrid and Phyrexian symbols are not in the requirement: payable is unknown.
+            return None if card["hybrid"] else True
+        # Life, generic mana or a land of unknown colours may still pay: unknown, not unpayable.
+        fewest = _fewest_lands(str(card["mana_cost"]))
+        if fewest is not None:
+            min_lands = fewest
+        may_pay = _joint(_groups(lands, True), 0, len(lands), min_lands, need_dict)[2]
+        return None if may_pay else False
 
     hand_out: list[dict[str, object]] = []
     kept_out: list[dict[str, object]] = []
@@ -1242,7 +1274,7 @@ def draw_sample_hand(
     extra_out: list[dict[str, object]] = []
     for step_idx, card in enumerate(extra_slice, start=1):
         if card["is_land"]:
-            running_lands.append((frozenset(card["produced_colours"]), 1))  # type: ignore[call-overload]
+            running_lands.append(card)
         extra_out.append(
             {
                 **card,
@@ -1265,12 +1297,14 @@ def draw_sample_hand(
         "extra_draws": extra_out,
         "summary": {
             "kept_cards": len(kept_out),
-            "lands_in_kept": kept_lands,
+            "lands_in_kept": len(kept_lands),
             "nonlands_in_kept": nonland_kept,
             "early_actions_in_kept": early_kept,
             "castable_nonlands_in_kept": castable_kept,
             "unknown_nonlands_in_kept": unknown_kept,
-            "kept_land_sources": {c: sum(c in own for own, _ in kept_lands) for c in COLOURS},
+            "kept_land_sources": {
+                c: sum(c in own for own, _ in _groups(kept_lands, False)) for c in COLOURS
+            },
         },
         "assumption": (
             "Deterministische Beispielhand (London-Mulligan mit freiem erstem Commander-Mulligan; "

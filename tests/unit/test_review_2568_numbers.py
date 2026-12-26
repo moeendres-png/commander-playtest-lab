@@ -88,6 +88,60 @@ def test_the_sample_hand_does_not_pay_two_colours_with_one_land() -> None:
     assert castable["Hybrid"] is None
     summary = castability.draw_sample_hand(rows)["summary"]
     assert summary["unknown_nonlands_in_kept"] == 1  # type: ignore[index]
+    assert summary["lands_in_kept"] == 2  # type: ignore[index]
+
+
+def _castable(*rows: dict[str, object]) -> dict[str, object]:
+    hand = castability.draw_sample_hand(rows)["hand"]
+    return {
+        str(card["name"]): card["castable_from_kept_lands"]
+        for card in hand  # type: ignore[attr-defined]
+        if not card["is_land"]
+    }
+
+
+def _spell(cost: str, value: int) -> dict[str, object]:
+    return _row(cost, mana_cost=cost, mana_value=value)
+
+
+def test_life_or_generic_payment_is_unknown_and_not_unpayable() -> None:
+    spells = [_spell("{U/P}", 1), _spell("{2/W}", 2), _spell("{G}{U/P}", 2), _spell("{3}{U/P}", 4)]
+    assert _castable(*spells) == {
+        "{U/P}": None,
+        "{2/W}": False,
+        "{G}{U/P}": False,
+        "{3}{U/P}": False,
+    }
+    plains = _row("Plains", type_line="Basic Land — Plains", produced_mana="W")
+    assert _castable(plains, *spells) == {
+        "{U/P}": None,
+        "{2/W}": None,
+        "{G}{U/P}": False,
+        "{3}{U/P}": False,
+    }
+
+
+@pytest.mark.parametrize(
+    "land",
+    [
+        _row("Mystery Land", type_line="Land", produced_mana=None),
+        _row(
+            "Evolving Wilds",
+            type_line="Land",
+            oracle_text="{T}, Sacrifice this land: Search your library for a basic land card, "
+            "put it onto the battlefield tapped, then shuffle.",
+        ),
+    ],
+)
+def test_a_land_of_unknown_colours_leaves_a_colour_failure_unknown(
+    land: dict[str, object],
+) -> None:
+    assert _castable(land, _spell("{U}", 1), _spell("{1}{U}", 2)) == {"{U}": None, "{1}{U}": False}
+
+
+def test_a_spell_without_a_known_cost_is_not_payable() -> None:
+    plains = _row("Plains", type_line="Basic Land — Plains", produced_mana="W", quantity=2)
+    assert _castable(plains, _row("No Cost", mana_value=2)) == {"No Cost": None}
 
 
 def test_a_package_step_is_in_span_only_if_every_role_is(
