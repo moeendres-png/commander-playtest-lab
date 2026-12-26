@@ -125,6 +125,9 @@ def test_vanished_ignored_and_unselected_files_are_left_out(tmp_path: Path) -> N
     )
     chosen = shards.selected_files(shards.load_weights(root / "weights.json"), root, selection)
     assert sorted(chosen) == [
+        "tests/suite/a/test_one.py",
+        "tests/suite/a/test_two.py",
+        "tests/suite/b/test_three.py",
     ]
     assert shards.load_weights(root / "missing.json") == {}
 
@@ -397,6 +400,9 @@ def test_matrix_files_plan_matrix_and_complete_weights(tmp_path: Path) -> None:
     _write(tmp_path / "tests/qualification/test_q.py")
     discovered = shards.discover_test_files(tmp_path)
     assert discovered == [
+        "tests/unit/test_a.py",
+        "tests/unit/test_b.py",
+        "tests/unit/test_c.py",
         shards.PACKAGING_TEST,
     ]
     completed = shards.complete_weights(
@@ -413,6 +419,9 @@ def test_matrix_files_plan_matrix_and_complete_weights(tmp_path: Path) -> None:
         for idx in (1, 2)
     ]
     assert sorted(slots[0] + slots[1]) == [
+        "tests/unit/test_a.py",
+        "tests/unit/test_b.py",
+        "tests/unit/test_c.py",
     ]
     docs_slot = shards.matrix_files(
         tmp_path,
