@@ -62,6 +62,38 @@ def _steps(document: dict) -> list[dict]:
     return steps
 
 
+_HEREDOC = re.compile(r"<<-?\s*'?(\w+)'?.*?^\s*\1$", re.DOTALL | re.MULTILINE)
+_QUOTED = re.compile(r"'[^']*'|\"(?:\\.|[^\"\\$])*\"")
+_PIPE = re.compile(r"(?<![|>])\|(?![|&])")
+
+
+def _pipes_without_pipefail(document: dict) -> list[str]:
+    """Run steps with a pipeline whose shell would ignore the left side's exit code.
+
+    The default shell of a step is ``bash -e`` WITHOUT pipefail; ``shell: bash``
+    and ``set -o pipefail`` switch it on.
+    """
+    default = ((document.get("defaults") or {}).get("run") or {}).get("shell")
+    jobs = document.get("jobs") or {"action": document.get("runs") or {}}
+    found = []
+    for job in jobs.values():
+        job_shell = ((job.get("defaults") or {}).get("run") or {}).get("shell") or default
+        for step in job.get("steps") or []:
+            run = step.get("run") or ""
+            code = _QUOTED.sub("''", _HEREDOC.sub("", run))
+            code = "\n".join(x for x in code.splitlines() if not x.strip().startswith("#"))
+            if not _PIPE.search(code) or (step.get("shell") or job_shell) == "bash":
+                continue
+            if not re.search(r"^\s*set -[a-z]*o pipefail", run, re.MULTILINE):
+                found.append(step.get("name", run))
+    return found
+
+
+@pytest.mark.parametrize("path", [*WORKFLOWS, *ACTIONS], ids=lambda p: p.parent.name + "/" + p.name)
+def test_no_pipeline_hides_a_failing_command(path: Path) -> None:
+    assert _pipes_without_pipefail(_load(path)) == []
+
+
 def test_workflows_are_discovered() -> None:
     assert len(WORKFLOWS) >= 10
     assert (ROOT / ".github/workflows/ci.yml") in WORKFLOWS

@@ -93,6 +93,8 @@ jobs:
             --jar engine-bridge/target/xmage-engine-bridge-0.1.0-SNAPSHOT.jar \
             --out twin_b.json --seeds "$SEEDS" --workers 2
       - name: Compare the twin runs (fails when any seed differs)
+        # "bash" runs with pipefail; the default shell would report tee's exit 0.
+        shell: bash
         run: python scripts/benchmark_xmage_full_games.py compare twin_a.json twin_b.json | tee compare.txt
       - name: Upload twin run evidence
         if: ${{ always() }}
