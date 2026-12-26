@@ -2900,13 +2900,13 @@ def test_paired_comparison_and_deck_series_include_validity_block_and_consistenc
         store.close()
 
 
-def test_paired_seat_curve_turn_order_legacy_disk_fallback_and_compare_logs_failures(
+def test_paired_seat_curve_turn_order_legacy_disk_fallback_and_consistency_failures(
     tmp_path: Path,
 ) -> None:
     """P1-1, P2-2, P2-3 (#1527):
     - paired_comparison aggregates seat curve by turn-order position (winner - seed % 4) % 4
     - PairedSeriesManager.get_series()/list_series() attach fallback validity_block to legacy files
-    - compare_logs() rebuilds consistency_table after recording failed base/variant games.
+    - load_exposures() + _build_paired_consistency_table() reflect failed base/variant games.
     """
     from commander_lab.studio.games import games_folder
 
@@ -2975,7 +2975,7 @@ def test_paired_seat_curve_turn_order_legacy_disk_fallback_and_compare_logs_fail
         for item in listed
     )
 
-    # P2-3: compare_logs() with a failed base game reflects Fehler A: 1 in consistency_table
+    # P2-3: load_exposures() + _build_paired_consistency_table() reflect Fehler A: 1
     logs_dir = tmp_path / "compare_logs_case"
     logs_dir.mkdir(parents=True, exist_ok=True)
     for seed in (10, 11):

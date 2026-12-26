@@ -62,13 +62,6 @@ def _pair_logs(
         result["warnings"].append(
             f"{seedless} game(s) of the two decks carry no seed and cannot pair"
         )
-    if report["skipped_foreign"]:
-        result["warnings"].append(f"{report['skipped_foreign']} foreign log(s) excluded")
-    if report["skipped_determinism_violation"]:
-        result["warnings"].append(
-            f"{report['skipped_determinism_violation']} log(s) from series with "
-            "DETERMINISM_VIOLATION excluded"
-        )
     result["unpaired_base"] = unpaired_base
     result["unpaired_variant"] = unpaired_variant
     return result, report
@@ -240,7 +233,7 @@ def test_paired_statistics_match_hand_computed_values(tmp_path: Path) -> None:
     ci = result["difference_ci95_pp"]
     assert ci is not None and ci[0] < 0.0 < ci[1]
     assert result["detectable_difference_pp"] is not None
-    assert result["status"] == "NOT_DECIDED"
+    assert result["status"] == "NOT_DECIDED" and result["stop_reason"] == "SINGLE_LOOK"
     assert result["pods"] == [{"opponents": [OPP1, OPP2], "pairs": 10}]
 
 
@@ -2373,7 +2366,7 @@ def test_start_experiment_forwards_table_and_table_hash_to_start_series(
     assert seen_settings[0]["table_hash"] == resolved_hash
 
 
-def test_compare_logs_excludes_foreign_and_violated_series_logs(tmp_path: Path) -> None:
+def test_load_exposures_excludes_foreign_and_violated_series_logs(tmp_path: Path) -> None:
     """S1 (#1660): load_exposures excludes foreign logs in a series dir and violated series in games/."""
     # 1. Series dir with manifest.json: foreign pair is excluded with warning
     sdir = tmp_path / "series_dir"
@@ -2394,9 +2387,9 @@ def test_compare_logs_excludes_foreign_and_violated_series_logs(tmp_path: Path) 
         ],
     }
     (sdir / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
-    res, _ = _pair_logs(sdir, base_deck_id=BASE, variant_deck_id=VARIANT)
+    res, report = _pair_logs(sdir, base_deck_id=BASE, variant_deck_id=VARIANT)
     assert res["pairs_completed"] == 1
-    assert any("foreign log(s)" in w for w in res["warnings"])
+    assert report["skipped_foreign"] == 2
 
     # 2. Games dir with series/s-viol having DETERMINISM_VIOLATION: pair excluded with warning
     gdir = tmp_path / "games_dir"
@@ -2443,10 +2436,10 @@ def test_compare_logs_excludes_foreign_and_violated_series_logs(tmp_path: Path) 
         + "\n",
         encoding="utf-8",
     )
-    viol_res, _ = _pair_logs(gdir, base_deck_id=BASE, variant_deck_id=VARIANT)
+    viol_res, viol_report = _pair_logs(gdir, base_deck_id=BASE, variant_deck_id=VARIANT)
     assert viol_res["status"] == "NO_PAIRS"
     assert viol_res["pairs_completed"] == 0
-    assert any("DETERMINISM_VIOLATION" in w for w in viol_res["warnings"])
+    assert viol_report["skipped_determinism_violation"] == 2
 
 
 # --- the planned looks as a read-only observer (#1828 Paket 3) -----------------------------

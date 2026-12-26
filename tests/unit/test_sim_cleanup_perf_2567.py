@@ -20,11 +20,16 @@ pytestmark = pytest.mark.usefixtures("fixed_bridge_jar_for_the_experiment_start_
 def test_wilson_unrounded_delegates_to_shared_implementation() -> None:
     assert simulations.wilson_interval_unrounded(0, 0) == (0.0, 0.0)
     assert card_outcomes.wilson_unrounded(0, 0) == (0.0, 0.0)
-    for wins, total in ((0, 10), (3, 10), (10, 10), (7.5, 25)):
+    for wins, total in ((-3, 10), (0, 10), (3, 10), (10, 10), (15, 10), (7.5, 25)):
         unrounded = simulations.wilson_interval_unrounded(wins, total)
         assert card_outcomes.wilson_unrounded(wins, total) == unrounded
         rounded = simulations.wilson_score_interval(wins, total)
         assert rounded == (round(unrounded[0], 4), round(unrounded[1], 4))
+    unrounded_99 = simulations.wilson_interval_unrounded(3, 10, confidence=0.99)
+    assert simulations.wilson_score_interval(3, 10, confidence=0.99) == (
+        round(unrounded_99[0], 4),
+        round(unrounded_99[1], 4),
+    )
 
 
 def test_control_campaign_loads_exposures_once_per_gate_evaluation(
@@ -94,5 +99,20 @@ def test_deck_series_reads_plan_record_once_per_entry_and_detail(
         detail = deck_series.experiment_detail(store_obj, tmp_path, "exp-cache")
         assert detail is not None
         assert calls == 1
+
+        # Missing plan (plan_record -> None) must still be read only once (_UNSET vs None)
+        missing_calls = 0
+
+        def missing_plan_record(_folder: str | Path, _exp_id: str) -> None:
+            nonlocal missing_calls
+            missing_calls += 1
+            return None
+
+        monkeypatch.setattr(deck_series, "plan_record", missing_plan_record)
+        assert deck_series.entry_for_experiment(tmp_path, row, store=store_obj) is not None
+        assert missing_calls == 1
+        missing_calls = 0
+        assert deck_series.experiment_detail(store_obj, tmp_path, "exp-cache") is not None
+        assert missing_calls == 1
     finally:
         store_obj.close()

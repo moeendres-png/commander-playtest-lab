@@ -583,14 +583,19 @@ def _hands_from_exposures(
             revision = refs[arm]
             if revision is None:
                 continue
-            game = games.get(str(pair.get(key)))
+            game_id = pair.get(key)
+            game = games.get(game_id) if isinstance(game_id, str) else None
             hand: tuple[str, ...] | None = None
             if game is not None:
                 for row in _list(game.get("seats")):
                     seat_row = _dict(row)
                     first_hand = seat_row.get("first_dealt_hand")
-                    if seat_row.get("seat") == seat and isinstance(first_hand, list):
-                        hand = tuple(str(card) for card in first_hand)
+                    if (
+                        seat_row.get("seat") == seat
+                        and isinstance(first_hand, list)
+                        and all(isinstance(card, str) for card in first_hand)
+                    ):
+                        hand = tuple(first_hand)
             out.append(HandSample(seed, seat, revision, hand))
     return out
 
@@ -599,7 +604,7 @@ def default_hand_reader(data_folder: Path, raw: Mapping[str, object]) -> list[Ha
     """First dealt hands of the tested seat for every pair of a stored paired series, read from
     the game logs by game id; a game without a log or a hand gives ``hand=None``."""
     report = card_outcomes.load_exposures(games_folder(data_folder))
-    games = {g["game_id"]: g for g in report["exposures"]}
+    games = {g["game_id"]: g for g in report["exposures"] if isinstance(g.get("game_id"), str)}
     return _hands_from_exposures(games, raw)
 
 
@@ -938,7 +943,9 @@ def evaluate_gate(
         nonlocal cached_games
         if cached_games is None:
             report = card_outcomes.load_exposures(games_folder(folder))
-            cached_games = {str(g["game_id"]): g for g in report["exposures"]}
+            cached_games = {
+                g["game_id"]: g for g in report["exposures"] if isinstance(g.get("game_id"), str)
+            }
         return _hands_from_exposures(cached_games, raw)
 
     active_hand_reader = hand_reader or _cached_hand_reader
