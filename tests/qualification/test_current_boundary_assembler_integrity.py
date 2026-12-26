@@ -10,8 +10,12 @@ promoting code paths are gone and that the credit functions are receipt-only.
 from __future__ import annotations
 
 import ast
+import importlib.util
 import json
+import subprocess
+import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -1145,3 +1149,106 @@ def test_the_assembler_credits_af07_only_from_bound_campaign_receipts() -> None:
     call = source.index("gate_derivations_mod.af07_actual_card(")
     assert "actual_card_campaign_credit(" in source[call : call + 600]
     assert "assembly_runner_digest" in source[call : call + 600]
+
+
+class _RunStarted(Exception):
+    """The long candidate run was reached."""
+
+
+def _stubbed_runner(
+    root: Path, monkeypatch: pytest.MonkeyPatch, *, during: str | None = None
+) -> tuple[object, list[str]]:
+    """The runner over a small committed repository, with every engine phase stubbed.
+
+    ``during`` names the phase that edits a bound input while the run is going.
+    """
+    bound = root / "config" / "rules_engines.json"
+    bound.parent.mkdir(parents=True)
+    bound.write_text("{}\n", encoding="utf-8")
+    # A tracked file, so the run's own output shows up under its real prefix.
+    epochs = root / "qualification" / "current-boundary-epochs"
+    epochs.mkdir(parents=True)
+    (epochs / "README").write_text("epochs\n", encoding="utf-8")
+    identity = ["-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+    for args in (["init", "-q"], ["add", "-A"], [*identity, "commit", "-qm", "base"]):
+        subprocess.run(["git", *args], cwd=root, check=True, env=R.clean_git_environment())
+
+    spec = importlib.util.spec_from_file_location("runner_under_test", RUNNER)
+    assert spec is not None and spec.loader is not None
+    runner = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, spec.name, runner)
+    spec.loader.exec_module(runner)
+    ran: list[str] = []
+
+    def stage(name: str) -> None:
+        ran.append(name)
+        if during == name:
+            bound.write_text('{"edited": true}\n', encoding="utf-8")
+
+    class Row:
+        fixture_id = "F"
+
+        def to_document(self, record: object) -> dict[str, str]:
+            return {}
+
+    materialization = SimpleNamespace(
+        bundle={}, receipt=dict, denominator_records=lambda: [{"fixture_id": "F"}]
+    )
+
+    def candidate_run(candidate: str, _: object) -> dict[str, object]:
+        stage("candidate")
+        return {"identity": {}, "rows": [], "probes": {}}
+
+    stubs = {
+        "REPO_ROOT": root,
+        "OUT_DIR": root / "qualification" / "current-boundary-epochs" / "t",
+        "bootstrap_evidence_epoch": lambda: {
+            "epoch_root": "t",
+            "producing_source": {"commit": "a" * 40},
+        },
+        "load_effective_materialization": lambda _: materialization,
+        "write": lambda name, document: ran.append(name),
+        "build_xmage_pb03_admission": lambda _: {"provider_identity": {}},
+        "execute_candidate": candidate_run,
+        "classify_remaining": lambda *a, **k: [Row() for _ in range(107)],
+        "summarize": lambda rows: {},
+        "persist_direct_positive_receipts": lambda *a, **k: {},
+        "run_native_suites_and_phases": lambda *a, **k: stage("native") or [],
+        "boundary_receipt": lambda _: {"contract_blobs": {}},
+    }
+    for name, value in stubs.items():
+        monkeypatch.setattr(runner, name, value)
+    (epochs / "t").mkdir()
+    monkeypatch.setattr(sys, "argv", ["runner"])
+    return runner, ran
+
+
+def test_runner_refuses_a_dirty_tree_before_the_long_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    runner, ran = _stubbed_runner(tmp_path, monkeypatch)
+    (tmp_path / "config" / "rules_engines.json").write_text('{"dirty": 1}\n', encoding="utf-8")
+    with pytest.raises(R.ReceiptError, match="RUNNER_DIRTY"):
+        runner.main()
+    assert ran == []
+
+
+def test_runner_completes_on_an_unchanged_tree(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    runner, ran = _stubbed_runner(tmp_path, monkeypatch)
+    assert runner.main() == 0
+    assert "NATIVE_SUITE_RECEIPTS.json" in ran
+
+
+@pytest.mark.parametrize(
+    ("during", "never_written"),
+    [("candidate", "DIRECT_ROW_RECEIPTS.json"), ("native", "NATIVE_SUITE_RECEIPTS.json")],
+)
+def test_runner_refuses_code_edited_during_the_run(
+    during: str, never_written: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    runner, ran = _stubbed_runner(tmp_path, monkeypatch, during=during)
+    with pytest.raises(R.ReceiptError, match="RUNNER_MUTATED"):
+        runner.main()
+    assert never_written not in ran
