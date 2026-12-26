@@ -850,6 +850,89 @@ def is_hidden_ai_pass(frame: Mapping[str, object], human_seats: frozenset[int] |
     )
 
 
+# While a human game runs, the engine's own words may name a hidden card of an AI seat ("Pay 4
+# life for <card>?"). Only provably public text is shown (#2566); everything else is replaced.
+_NEUTRAL_PROMPTS = {
+    "priority": "Choose priority action",
+    "mulligan": "Keep or mulligan",
+    "choose_use": "Optional effect",
+    "choice": "Make a choice",
+    "target": "Choose a target",
+    "choose_object": "Choose cards",
+    "target_amount": "Divide an amount",
+    "declare_attacker": "Choose an attack",
+    "declare_blocker": "Choose blocks",
+    "mana_payment": "Pay a cost",
+    "pile": "Choose a pile",
+    "mode": "Choose a mode",
+    "replacement_effect": "Choose replacement effect",
+    "trigger_order": "Choose next triggered ability",
+}
+_FIXED_PROMPT = re.compile(
+    r"Choose priority action|Keep or mulligan|Choose replacement effect"
+    r"|Choose next triggered ability|Choose option|(?:Pay )?(?:\{[^{}]*\})+"
+)
+_NAMING_PROMPT = re.compile(
+    r"(?:Choose attack for|Choose creatures blocked by|Choose how to cast"
+    r"|Choose land or spell ability for) (.+)"
+)
+_FIXED_CHOICES = frozenset(
+    {"Yes", "No", "Pass priority", "Keep opening hand", "Take mulligan"}
+    | {"White", "Blue", "Black", "Red", "Green", "Colorless"}
+)
+# announced by the rules themselves: casting, activating, paying, dividing among targets, combat
+# and the mulligan
+_ANNOUNCED_CLASSES = frozenset(
+    {"priority", "mana_payment", "target_amount", "declare_attacker", "declare_blocker", "mulligan"}
+)
+# picks of these classes out of a hidden zone are marked ``private_selection`` when recorded
+_ZONE_CHECKED_CLASSES = frozenset({"target", "choose_object"})
+# actions that put a card face down, which names it to nobody (CR 708, 702.143)
+_FACE_DOWN_ACTION = re.compile(r"\b(?:Morph|Megamorph|Disguise|Foretell)\b")
+
+
+def _public_names(frame: Mapping[str, object]) -> set[str]:
+    """The card names this frame itself shows in a public zone."""
+    zones = [frame.get("stack")]
+    for player in _items(frame.get("players")):
+        zones += [player.get(z) for z in ("battlefield", "graveyard", "command", "exile")]
+    names: set[str] = set()
+    for zone in zones:
+        for card in zone if isinstance(zone, list) else []:
+            name = card.get("name") if isinstance(card, Mapping) else card
+            if isinstance(name, str):
+                names.add(name)
+    return names - {"?"}
+
+
+def _redact_hidden_words(frame: dict[str, object]) -> None:
+    """Keep prompt, source and answer of an AI seat only where they are provably public."""
+    names = _public_names(frame)
+    decision_class = str(frame.get("decision_class"))
+    source = frame.get("source")
+    public_source = source in names or source == "(verdeckt)"
+    if not public_source:
+        frame.pop("source", None)
+    prompt = str(frame.get("prompt") or "")
+    named = _NAMING_PROMPT.fullmatch(prompt)
+    if not (_FIXED_PROMPT.fullmatch(prompt) or (named and named[1] in names)):
+        frame["prompt"] = _NEUTRAL_PROMPTS.get(decision_class, "Decision")
+    chosen = frame.get("chosen")
+    texts = [str(text) for text in chosen] if isinstance(chosen, list) else []
+    if decision_class in _ANNOUNCED_CLASSES:
+        public = not any(_FACE_DOWN_ACTION.search(text) for text in texts)
+    elif decision_class in _ZONE_CHECKED_CLASSES:
+        public = frame.get("private_selection") is not True
+    else:
+        public = (decision_class == "mode" and public_source) or all(
+            text in _FIXED_CHOICES or text.split(" \u2014 ")[0] in names for text in texts
+        )
+    if texts and (not public or frame.get("private_selection") is True):
+        frame["chosen"] = []
+        frame["private_selection"] = True  # the page says "chooses in secret"
+        frame.pop("targets", None)
+
+
 def redact_frame_for_human_seats(
     frame: Mapping[str, object],
     human_seats: frozenset[int] | set[int],
@@ -859,16 +942,15 @@ def redact_frame_for_human_seats(
     Used only while a game runs. Owner decision 2026-11-17: once the game has ended its closing
     result exists and the hands of the AI seats are shown (``read_game``, ``play``); a running
     game never shows them. A hidden pick of an AI seat (``private_selection``: cards it put on
-    the bottom of its library) loses its card names as well. The number of options of an AI
+    the bottom of its library) loses its card names as well, and so does every prompt, source and
+    answer of an AI seat that is not provably public (#2566). The number of options of an AI
     seat's decision counts what it could do, cards of its hidden hand included: unknown (None).
     Callers also leave out ``is_hidden_ai_pass`` frames and number the shown frames anew.
     """
     copy_frame = dict(frame)
     if _whole(frame.get("seat")) not in human_seats:
         copy_frame["options"] = None
-        if frame.get("private_selection") is True:
-            copy_frame["chosen"] = []
-            copy_frame.pop("targets", None)
+        _redact_hidden_words(copy_frame)
     raw_players = frame.get("players")
     if isinstance(raw_players, list):
         redacted_players: list[dict[str, object]] = []
