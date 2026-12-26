@@ -880,15 +880,18 @@ def _human_seat_set(raw: object) -> frozenset[int]:
 
 
 def is_hidden_ai_pass(frame: Mapping[str, object], human_seats: frozenset[int] | set[int]) -> bool:
-    """A priority pass of an AI seat, left out of everything a running human game shows.
+    """A pass or a declined offer of an AI seat, left out of everything a running human game shows.
 
     The engine answers a pass with no alternative itself (#1591), so such a frame exists only when
-    the seat had something else to do: its existence says what its option count would say.
+    the seat had something else to do: its existence says what its option count would say. A "No"
+    to an optional effect likewise proves the card that offered it (a Leyline in the opening hand,
+    a miracle draw).
     """
+    answer = {"priority": "Pass priority", "choose_use": "No"}.get(str(frame.get("decision_class")))
     return (
-        frame.get("decision_class") == "priority"
+        answer is not None
+        and frame.get("chosen") == [answer]
         and _whole(frame.get("seat")) not in human_seats
-        and frame.get("chosen") == ["Pass priority"]
     )
 
 

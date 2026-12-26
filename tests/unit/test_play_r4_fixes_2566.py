@@ -856,3 +856,54 @@ ctx.loadMoreOnce(false).then(() =>
   console.log(JSON.stringify({ conceded: state.concededSeats, eliminated: state.eliminatedSeats })));
 """
     assert _node_json(script) == {"conceded": [0], "eliminated": [0]}
+
+
+def test_a_declined_ai_offer_is_not_shown_while_the_game_runs(tmp_path: Path) -> None:
+    """A "No" to an optional effect proves the hidden card that offered it (Leyline, miracle)."""
+    game_id = "declined"
+    app, client = _start_fake_session(tmp_path, game_id, _FakeInteractiveClient())
+    manager = app.state.play_manager  # type: ignore[attr-defined]
+    try:
+        _wait_for_pending(client, game_id, "dec-h-1")
+        session = manager.get(game_id)
+        state = _pilot_state(seat=1, turn=1, active_player_id="p1", secret_opp_card="Hidden")
+
+        def record(seat: int, answer: str) -> None:
+            session._record_decision(
+                {
+                    "seat": seat,
+                    "decision_class": "choose_use",
+                    "prompt": "Put Leyline of Sanctity onto the battlefield?",
+                    "legal_options": [{"option_id": "a", "label": answer}],
+                    "pilot_state": state,
+                },
+                {"selected_option_ids": ["a"]},
+            )
+
+        def offers(page: dict[str, object]) -> list[tuple[object, object]]:
+            frames = page["frames"]
+            assert isinstance(frames, list)
+            return [(f["seat"], f["chosen"]) for f in frames if f["decision_class"] == "choose_use"]
+
+        record(0, "Yes")  # closes the open human decision: the session now waits
+        before = client.get(f"/api/play/{game_id}").json()
+        record(1, "No")
+        hidden = client.get(f"/api/play/{game_id}").json()
+        for key in ("revision", "total", "frames"):
+            assert hidden[key] == before[key], key
+        record(1, "Yes")
+        record(0, "No")
+        live = client.get(f"/api/play/{game_id}").json()
+        logged = games.read_game(tmp_path, game_id, live_game_ids={game_id})
+        for page in (live, logged):
+            assert page["total"] == before["total"] + 2
+            assert [f["n"] for f in page["frames"]] == list(range(1, before["total"] + 3))
+            assert offers(page) == [(0, ["Yes"]), (1, ["Yes"]), (0, ["No"])]
+        assert games.read_game(tmp_path, game_id, count=0)["total"] == before["total"] + 2
+
+        assert client.post(f"/api/play/{game_id}/concede", json={}).status_code == 200
+        session._thread.join(timeout=10.0)
+        for page in (session.snapshot(), games.read_game(tmp_path, game_id)):
+            assert offers(page) == [(0, ["Yes"]), (1, ["No"]), (1, ["Yes"]), (0, ["No"])]
+    finally:
+        manager.shutdown_all()

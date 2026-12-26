@@ -5805,8 +5805,9 @@ async function loadMoreOnce(hold, prefetched) {
     let left = anchor.atEnd ? -1 : anchor.shown;
     // the same rule as games.is_hidden_ai_pass: these frames were not in the list viewed before
     const at = state.frames.findIndex((frame) => {
-      if (frame.decision_class === "priority" && !state.humanSeats.includes(frame.seat)
-        && Array.isArray(frame.chosen) && frame.chosen.length === 1 && frame.chosen[0] === "Pass priority") return false;
+      const passed = { priority: "Pass priority", choose_use: "No" }[frame.decision_class];
+      if (passed && !state.humanSeats.includes(frame.seat)
+        && Array.isArray(frame.chosen) && frame.chosen.length === 1 && frame.chosen[0] === passed) return false;
       left -= 1;
       return left === -1;
     });

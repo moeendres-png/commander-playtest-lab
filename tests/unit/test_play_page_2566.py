@@ -75,22 +75,23 @@ console.log(JSON.stringify({{ text: $("now").textContent }}));
 
 
 @pytest.mark.parametrize(
-    ("viewed", "shown"), [(3, 5), (1, 2), (0, 1)], ids=["at-end", "second", "first"]
+    ("viewed", "shown"), [(3, 6), (1, 3), (0, 1)], ids=["at-end", "second", "first"]
 )
 def test_the_end_of_a_watched_game_reloads_every_frame_and_keeps_the_viewed_decision(
     viewed: int, shown: int
 ) -> None:
-    """While the game runs the server leaves the AI passes out and numbers the rest anew."""
+    """While the game runs the server leaves the AI passes and declined offers out and numbers the rest anew."""
     out = run_page(
         f"""
-const frame = (seat, chosen) => ({{ turn: 2, phase: "precombat_main", step: "precombat_main",
-  active_seat: 0, seat, decision_class: "priority", prompt: "Act", options: 2, chosen: [chosen],
+const frame = (seat, chosen, cls = "priority") => ({{ turn: 2, phase: "precombat_main", step: "precombat_main",
+  active_seat: 0, seat, decision_class: cls, prompt: "Act", options: 2, chosen: [chosen],
   stack: [], players: [{{ seat: 0, life: 40, battlefield: [], graveyard: [], exile: [] }},
   {{ seat: 1, life: 40, battlefield: [], graveyard: [], exile: [] }}] }});
-const full = [frame(1, "Pass priority"), frame(0, "Pass priority"), frame(1, "Cast Shock"),
+const full = [frame(1, "Pass priority"), frame(0, "Pass priority"), frame(1, "No", "choose_use"),
+  frame(1, "Cast Shock"),
   frame(1, "Pass priority"), frame(0, "Play Island"), frame(0, "Pass priority")]
   .map((f, i) => ({{ ...f, n: i + 1 }}));
-const reduced = full.filter((f) => !(f.seat === 1 && f.chosen[0] === "Pass priority"))
+const reduced = full.filter((f) => !(f.seat === 1 && ["Pass priority", "No"].includes(f.chosen[0])))
   .map((f, i) => ({{ ...f, n: i + 1 }}));
 await start();
 let over = false;
@@ -115,7 +116,7 @@ console.log(JSON.stringify({{ asked, numbers: state.frames.map((f) => f.n), inde
 """
     )
     assert out["asked"] == [4, 0], "the reduced list is never continued with a full-log slice"
-    assert out["numbers"] == [1, 2, 3, 4, 5, 6]
+    assert out["numbers"] == [1, 2, 3, 4, 5, 6, 7]
     assert out["index"] == shown
 
 
