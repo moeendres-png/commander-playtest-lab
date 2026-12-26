@@ -11,12 +11,17 @@ mutation earns PASS.
 
 from __future__ import annotations
 
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
 from commander_lab.qualification.current_boundary.af01 import run_af01
+from commander_lab.qualification.current_boundary.bridge_launcher import (
+    BridgeLaunchError,
+    BridgeTimeout,
+)
 
 DECISION_TIME = (
     "fail_closed_illegal_action",
@@ -91,7 +96,7 @@ class ScriptedProvider:
             if self.behaviour == "mutating":
                 self.decision_id = "b" * 64
             return self._error("illegal_action")
-        return self._error("unknown_message")
+        return self._error("unsupported_message")
 
 
 def _verdicts(behaviour: str) -> dict[str, str]:
@@ -213,3 +218,91 @@ def test_full_game_unsupported_decision_credits_only_the_typed_refusal(
     )
     verdicts = {item.name: item.verdict for item in report.invariants}
     assert verdicts["fail_closed_unsupported_decision"] == expected
+
+
+class AliasProvider(ScriptedProvider):
+    """A strict provider that answers the legacy alias as told."""
+
+    def __init__(self, answer: dict[str, Any] | Exception) -> None:
+        super().__init__("strict")
+        self.answer = answer
+
+    def request(
+        self, message_type: str, params: dict[str, Any] | None = None, **kwargs: Any
+    ) -> dict[str, Any]:
+        if message_type == "engine_hello":
+            if isinstance(self.answer, Exception):
+                raise self.answer
+            return self.answer
+        return super().request(message_type, params, **kwargs)
+
+
+def _alias_verdict(answer: dict[str, Any] | Exception) -> str:
+    report = run_af01(
+        AliasProvider(answer),  # type: ignore[arg-type]
+        candidate="xmage",
+        expected_commit="e" * 40,
+        runner_commit="b" * 40,
+        runner_tree="c" * 40,
+        game_id="af01-probe",
+        seat_count=1,
+    )
+    verdicts = {item.name: item.verdict for item in report.invariants}
+    return verdicts["legacy_alias_handshake_not_accepted"]
+
+
+@pytest.mark.parametrize(
+    ("answer", "expected"),
+    [
+        (ScriptedProvider("strict")._error("unsupported_message"), "PASS"),
+        (ScriptedProvider("strict")._ok({"engine": "xmage"}), "FAIL"),
+        (ScriptedProvider("strict")._error("internal_error"), "UNKNOWN"),
+        (BridgeLaunchError("bridge closed stdout"), "UNKNOWN"),
+        (BridgeTimeout("no answer"), "UNKNOWN"),
+    ],
+)
+def test_the_legacy_alias_verdict_follows_the_alias_response(
+    answer: dict[str, Any] | Exception, expected: str
+) -> None:
+    assert _alias_verdict(answer) == expected
+
+
+class LeakingProvider(ScriptedProvider):
+    """Refuses the illegal submission but hands back legal options with the refusal."""
+
+    def request(
+        self, message_type: str, params: dict[str, Any] | None = None, **kwargs: Any
+    ) -> dict[str, Any]:
+        response = super().request(message_type, params, **kwargs)
+        if message_type == "submit_action":
+            response["payload"] = {"legal_options": [{"action_id": "made-up"}]}
+        return response
+
+
+@pytest.mark.parametrize("runner_root", [Path(__file__).resolve().parents[2], None])
+@pytest.mark.parametrize(
+    ("provider", "expected"),
+    [
+        (LeakingProvider("strict"), "FAIL"),
+        (ScriptedProvider("malformed"), "UNKNOWN"),
+        (ScriptedProvider("strict"), "PASS"),
+    ],
+)
+def test_the_live_probe_counts_in_the_fabricated_options_verdict(
+    provider: ScriptedProvider, expected: str, runner_root: Path | None
+) -> None:
+    report = run_af01(
+        provider,  # type: ignore[arg-type]
+        candidate="xmage",
+        expected_commit="e" * 40,
+        runner_commit="b" * 40,
+        runner_tree="c" * 40,
+        game_id="af01-probe",
+        seat_count=1,
+        runner_root=runner_root,
+    )
+    verdicts = {item.name: item.verdict for item in report.invariants}
+    # Without a bound source scan the invariant can fail but never pass.
+    if runner_root is None and expected == "PASS":
+        expected = "UNKNOWN"
+    assert verdicts["no_fabricated_legal_options"] == expected

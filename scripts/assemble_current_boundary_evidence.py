@@ -13,8 +13,10 @@ executed inside this workstream at the recorded runtime identity.
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
 import sys
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -277,6 +279,81 @@ def native_credit_provenance(
             "errors": credit["errors"],
             "receipt_digests": credit["receipt_digests"],
         },
+    }
+
+
+@cache
+def declared_native_groups(candidate: str) -> tuple[str, ...]:
+    """The native suite groups the runner's binding declares for ``candidate``."""
+    name = "current_boundary_runner_binding"
+    spec = importlib.util.spec_from_file_location(
+        name, REPO / "scripts/run_current_boundary_qualification.py"
+    )
+    if spec is None or spec.loader is None:
+        raise SystemExit("the runner's native suite binding cannot be loaded")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return tuple(module.NATIVE_SUITE_BINDING[candidate]["classes"])
+
+
+def _native_receipt_is_red(candidate: str, group: str) -> bool:
+    """True when the group's receipt records a failed suite. Such a receipt earns no
+    credit, so AF10 has to look at it to tell a red suite from one that never ran."""
+    try:
+        document = json.loads(
+            (RECEIPT_DIR / f"native-{candidate}-{group}.json").read_text(encoding="utf-8")
+        )
+    except (OSError, ValueError):
+        return False
+    return isinstance(document, dict) and any(
+        document.get(key) for key in ("returncode", "failed", "errors")
+    )
+
+
+def af10_gate(candidate: str, counts: dict[str, int], native: dict[str, Any]) -> dict[str, Any]:
+    """AF10: no broken row, and every declared native suite group credited green."""
+    declared = declared_native_groups(candidate)
+    credited = [group for group in declared if group in native]
+    red = [
+        group
+        for group in declared
+        if (
+            any(native[group][key] for key in ("returncode", "failed", "errors"))
+            if group in native
+            else _native_receipt_is_red(candidate, group)
+        )
+    ]
+    absent = [group for group in declared if group not in native and group not in red]
+    broken = {key: counts[key] for key in ("CRASH", "TIMEOUT", "PROTOCOL_FAILURE")}
+    totals = {
+        key: sum(int(native[group][key]) for group in credited)
+        for key in ("tests", "passed", "failed", "errors")
+    }
+    if red or any(broken.values()):
+        verdict = "FAIL"
+    elif absent or not declared:
+        verdict = "UNKNOWN"
+    else:
+        verdict = "PASS"
+    evidence = [
+        f"denominator accounting complete: {sum(counts.values())} explicit outcomes for 107 rows",
+        ", ".join(f"{key}={value}" for key, value in broken.items()),
+        f"native suites: {len(credited)}/{len(declared)} declared groups credited, "
+        f"{totals['tests']} tests, {totals['passed']} passed, {totals['failed']} failed, "
+        f"{totals['errors']} errors",
+    ]
+    if red:
+        evidence.append(f"native suite groups red: {', '.join(red)}")
+    if absent:
+        evidence.append(f"native suite groups without creditable receipt: {', '.join(absent)}")
+    return {
+        "gate": "AF10",
+        "name": "RUNTIME_EVIDENCE_RELIABILITY",
+        "verdict": verdict,
+        "evidence": evidence,
+        "blocking_rows": [],
+        "nonblocking_limitations": [],
     }
 
 
@@ -1414,18 +1491,6 @@ def assemble() -> None:
             ),
             "absent",
         )
-        # Receipt-derived, never the retired NATIVE_RUNS literal. The summary
-        # counts only what a verified receipt observed, and it is empty when no
-        # receipt exists, so the gate cannot inherit a historical count.
-        native = data["native_runs"]
-        native_summary = data["native_runs_provenance"].get("summary", {})
-        native_groups = list(native)
-        native_tests = int(native_summary.get("tests", 0))
-        native_green = (
-            bool(native_groups)
-            and not native_summary.get("failed")
-            and not native_summary.get("errors")
-        )
         cardinality = load(OUT / f"PLAYER_CARDINALITY_{candidate.upper()}.json")
         # All-or-nothing. This previously counted any run with a non-empty
         # steps_completed list, so a lifecycle that only imported decks and
@@ -1511,26 +1576,8 @@ def assemble() -> None:
                 described=replay_by_candidate[candidate],
                 midgame_twin=midgame_twin_by_candidate[candidate],
             ),
-            {
-                "gate": "AF10",
-                "name": "RUNTIME_EVIDENCE_RELIABILITY",
-                "verdict": "PASS"
-                if (
-                    counts["CRASH"] == 0
-                    and counts["TIMEOUT"] == 0
-                    and counts["PROTOCOL_FAILURE"] == 0
-                    and native_green
-                )
-                else "FAIL",
-                "evidence": [
-                    f"denominator accounting complete: "
-                    f"{sum(counts.values())} explicit outcomes for 107 rows",
-                    "zero CRASH/TIMEOUT/PROTOCOL_FAILURE",
-                    f"native suites: {native_tests} tests, all green",
-                ],
-                "blocking_rows": [],
-                "nonblocking_limitations": [],
-            },
+            # Receipt-derived: only what verified receipts observed.
+            af10_gate(candidate, counts, data["native_runs"]),
             {
                 "gate": "AF11",
                 "name": "INTEROP_LICENSE_TOPOLOGY",
@@ -1554,7 +1601,7 @@ def assemble() -> None:
                 "gate_catalog": "architecture_freeze_gate_catalog_v2.json (AF00-AF11, all required)",
                 "boundary": data["column_provenance"]["class"],
                 "column_provenance": data["column_provenance"],
-                "native_runs": native,
+                "native_runs": data["native_runs"],
                 "full107_counts": counts,
                 "gates": matrix,
             },

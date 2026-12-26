@@ -444,6 +444,7 @@ def test_matrix_files_plan_matrix_and_complete_weights(tmp_path: Path) -> None:
 DOCS_SCAN_EXEMPT = {
     # ".claude" is the directory of a skill script that is loaded as code, not a document.
     "tests/unit/test_gh_ops_brief.py",
+    "tests/unit/test_lab_ops_pb03_seal.py",
     "tests/unit/test_team_state.py",
     "tests/unit/test_bridge_qualification_and_studio_1401.py",
     # Synthetic ".md" filenames live solely under tmp_path; the test reads no repository documents.

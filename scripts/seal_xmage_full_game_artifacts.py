@@ -56,7 +56,7 @@ def _sha256(path: Path) -> str:
 
 def _payload_files(root: Path) -> list[Path]:
     return sorted(
-        (path for path in root.rglob("*") if path.is_file() and path.name != MANIFEST_NAME),
+        (path for path in root.rglob("*") if path.is_file() and path != root / MANIFEST_NAME),
         key=lambda path: path.relative_to(root).as_posix(),
     )
 
