@@ -3253,11 +3253,9 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         try:
             return tam_finder_evidence.read(
                 data_folder,
-                deck_id,
-                branch,
-                revision_id,
-                draft_stamp,
+                VariantView(deck_id, branch, revision_id, draft_stamp),
                 oracle_id,
+                authorize=tam_shortlist_store.discovery_authority,
                 project=tam_discovery.project_evidence,
             )
         except tam_finder_evidence.ScopeError as error:

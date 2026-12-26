@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import json
 import re
+import sqlite3
 from contextlib import closing
 from pathlib import Path
 from uuid import UUID
@@ -19,6 +20,8 @@ from commander_lab.studio.tam_import import (
     import_tam_91,
     import_tam_edhrec_views,
 )
+from commander_lab.studio.tam_shortlist import VariantView
+from commander_lab.studio.tam_shortlist_store import discovery_authority
 from commander_lab.studio.web import create_app
 
 ROOT = "/api/tam/planeswalker-"
@@ -40,6 +43,7 @@ SHARED_NAME = "Unrelated Front // Distinct Walker"
 UNOWNED_NAME = "Unowned Exact Walker"
 AMBIGUOUS_NAME = "Ambiguous Planeswalker"
 MAIN = {"deck_id": "tam", "branch": "main", "revision_id": "tam-r1"}
+_STAMP = "2026-12-10T10:00:00Z"
 
 
 def _facts(folder: Path) -> Path:
@@ -323,13 +327,13 @@ def test_outside_confirmed_tam_and_finder_scope_denied(
 @pytest.mark.parametrize(
     ("quantity", "commander", "base", "stamp", "result"),
     [
-        (1, "tam-c", "tam-r1", "now", 200),
-        (1, "tam-c", "tam-r1", "old", 403),
+        (1, "tam-c", "tam-r1", _STAMP, 200),
+        (1, "tam-c", "tam-r1", "2026-12-09T10:00:00Z", 403),
         (1, "tam-c", "tam-r1", "", 403),
-        (1, "other-c", "tam-r1", "now", 403),
-        (2, "tam-c", "tam-r1", "now", 403),
-        (True, "tam-c", "tam-r1", "now", 403),
-        (1, "tam-c", "chulane-r1", "now", 403),
+        (1, "other-c", "tam-r1", _STAMP, 403),
+        (2, "tam-c", "tam-r1", _STAMP, 403),
+        (True, "tam-c", "tam-r1", _STAMP, 403),
+        (1, "tam-c", "chulane-r1", _STAMP, 403),
     ],
 )
 def test_server_draft_exact_scope_even_for_incomplete_tam(
@@ -340,10 +344,11 @@ def test_server_draft_exact_scope_even_for_incomplete_tam(
     try:
         with store.connection as db:
             db.execute(
-                "INSERT INTO deck_draft VALUES ('tam', 'main', ?, ?, 'now')",
+                "INSERT INTO deck_draft VALUES ('tam', 'main', ?, ?, ?)",
                 (
                     json.dumps([{"zone": "commander", "card_id": commander, "quantity": quantity}]),
                     base,
+                    _STAMP,
                 ),
             )
     finally:
@@ -355,6 +360,68 @@ def test_server_draft_exact_scope_even_for_incomplete_tam(
         assert found.status_code == result
 
 
+_COMMANDER_ROW = '{"zone":"commander","card_id":"tam-c","quantity":1}'
+
+
+def _save_draft(folder: Path, cards: str, stamp: str = _STAMP) -> None:
+    store = StudioStore.open(folder)
+    try:
+        with store.connection as db:
+            db.execute(
+                "INSERT INTO deck_draft VALUES ('tam', 'main', ?, 'tam-r1', ?)", (cards, stamp)
+            )
+    finally:
+        store.close()
+
+
+@pytest.mark.parametrize(
+    ("cards", "stamp", "status"),
+    [
+        (f"[{_COMMANDER_ROW}]", _STAMP, 200),
+        # a duplicate JSON key: the last value alone would look like a valid sole Tam
+        ('[{"zone":"commander","card_id":"tam-c","quantity":2,"quantity":1}]', _STAMP, 403),
+        (f'[{_COMMANDER_ROW},{{"zone":"main","card_id":"","quantity":1}}]', _STAMP, 403),
+        (f'[{_COMMANDER_ROW},{{"zone":"main","card_id":"x","quantity":0}}]', _STAMP, 403),
+        (f'[{_COMMANDER_ROW},{{"zone":"sideboard","card_id":"x","quantity":1}}]', _STAMP, 403),
+        (f"[{_COMMANDER_ROW}]", "not-a-timestamp", 403),
+    ],
+)
+def test_the_evidence_route_uses_the_strict_variant_authority(
+    local: tuple[Path, Path], cards: str, stamp: str, status: int
+) -> None:
+    _save_draft(local[0], cards, stamp)
+    with TestClient(create_app(local[0]), headers={"X-Studio": "1"}) as client:
+        for route, params in (
+            (ROOT + "evidence", {"oracle_id": DFC}),
+            ("/api/tam/discovery", {}),
+        ):
+            found = client.get(route, params={**MAIN, "draft_stamp": stamp, **params})
+            assert found.status_code == status, route
+
+
+def test_each_route_keeps_its_status_for_a_wrong_deck_and_for_a_broken_store(
+    local: tuple[Path, Path],
+) -> None:
+    folder, path = local
+    view = {**MAIN, "draft_stamp": ""}
+    wrong = {**view, "deck_id": "chulane", "revision_id": "chulane-r1"}
+    stale = {**view, "revision_id": "old"}
+    routes: list[tuple[str, dict[str, str], int]] = [
+        (ROOT + "evidence", {"oracle_id": DFC}, 403),
+        ("/api/tam/discovery", {}, 403),
+        ("/api/tam/shortlist", {"oracle_id": DFC, "selection": "detail"}, 409),
+    ]
+    with TestClient(create_app(folder), headers={"X-Studio": "1"}) as client:
+        for route, params, stale_status in routes:
+            assert client.get(route, params={**wrong, **params}).status_code == 403, route
+            assert client.get(route, params={**stale, **params}).status_code == stale_status, route
+        with closing(sqlite3.connect(path)) as db, db:
+            db.execute("DROP TABLE deck_draft")
+        for route, params, _ in routes:
+            found = client.get(route, params={**view, **params})
+            assert (found.status_code, found.json()["detail"]) == (503, "store_unavailable"), route
+
+
 @pytest.mark.parametrize("with_draft", [False, True])
 def test_saved_branch_revision_must_belong_to_same_deck(
     local: tuple[Path, Path], with_draft: bool
@@ -362,14 +429,18 @@ def test_saved_branch_revision_must_belong_to_same_deck(
     store = StudioStore.open(local[0])
     try:
         db = store.connection
-        stamp = "now" if with_draft else ""
+        stamp = _STAMP if with_draft else ""
         with db:
             if with_draft:
                 db.execute(
-                    "INSERT INTO deck_draft VALUES ('tam', 'main', ?, 'tam-r1', 'now')",
-                    (json.dumps([{"zone": "commander", "card_id": "tam-c", "quantity": 1}]),),
+                    "INSERT INTO deck_draft VALUES ('tam', 'main', ?, 'tam-r1', ?)",
+                    (
+                        json.dumps([{"zone": "commander", "card_id": "tam-c", "quantity": 1}]),
+                        _STAMP,
+                    ),
                 )
-        assert tam_finder_evidence._authorize(db, "tam", "main", "tam-r1", stamp) == TAM
+        view = VariantView("tam", "main", "tam-r1", stamp)
+        assert discovery_authority(db, view) == TAM
 
         # The schema checks the two foreign keys independently, not same-deck membership.
         with db:
@@ -377,7 +448,7 @@ def test_saved_branch_revision_must_belong_to_same_deck(
         assert db.execute("PRAGMA foreign_keys").fetchone()[0] == 1
         assert not db.execute("PRAGMA foreign_key_check").fetchall()
         with pytest.raises(tam_finder_evidence.ScopeError):
-            tam_finder_evidence._authorize(db, "tam", "main", "tam-r1", stamp)
+            discovery_authority(db, view)
     finally:
         store.close()
 
