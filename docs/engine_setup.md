@@ -142,7 +142,6 @@ or placed below `vendor/engine-source/<provider>` and
 
 ```bash
 ./scripts/verify_engine.sh       # start, handshake and stop once
-./scripts/collect_engine_logs.sh
 # The start_engine.sh / stop_engine.sh supervisor scripts and the engine-status command were removed.
 ```
 

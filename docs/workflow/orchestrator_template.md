@@ -21,15 +21,10 @@
 - Commits and pull request bodies say Refs #N, never Closes #N.
 - No force push in any spelling. No direct push to or commit on main.
 - Required checks: quality, security, infrastructure. Nothing else is a gate.
-- High-risk path classes (bridge, schema/migrations, simulation/statistics
-  harness, CI/closing scripts) additionally trigger the one-pass blind
-  cross-model review in scripts/cross_review.py; it shuts itself off when
-  its recorded true-positive precision falls below the threshold stored in
-  that script.
 - Lane results count as evidence only after review and CI gates, whoever
   produced them.
-- Handovers are evidence packets (docs/workflow/evidence_packet.schema.json)
-  plus a disk HANDOFF.json (docs/workflow/handoff.schema.json), never prose.
+- Handovers state head SHA, files, tests with counts, verdicts and findings,
+  never narrative prose.
 <!-- STATIC-PREFIX-END -->
 
 <!-- VOLATILE-STATE-BEGIN -->
