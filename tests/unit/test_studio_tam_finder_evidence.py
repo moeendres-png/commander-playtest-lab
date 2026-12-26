@@ -406,20 +406,22 @@ def test_each_route_keeps_its_status_for_a_wrong_deck_and_for_a_broken_store(
     view = {**MAIN, "draft_stamp": ""}
     wrong = {**view, "deck_id": "chulane", "revision_id": "chulane-r1"}
     stale = {**view, "revision_id": "old"}
-    routes: list[tuple[str, dict[str, str], int]] = [
-        (ROOT + "evidence", {"oracle_id": DFC}, 403),
-        ("/api/tam/discovery", {}, 403),
-        ("/api/tam/shortlist", {"oracle_id": DFC, "selection": "detail"}, 409),
+    routes = [
+        (ROOT + "evidence", {"oracle_id": DFC}),
+        ("/api/tam/discovery", {}),
+        ("/api/tam/shortlist", {"oracle_id": DFC, "selection": "detail"}),
     ]
     with TestClient(create_app(folder), headers={"X-Studio": "1"}) as client:
-        for route, params, stale_status in routes:
-            assert client.get(route, params={**wrong, **params}).status_code == 403, route
-            assert client.get(route, params={**stale, **params}).status_code == stale_status, route
+
+        def ask(scope: dict[str, str]) -> list[tuple[int, object]]:
+            found = [client.get(route, params={**scope, **params}) for route, params in routes]
+            return [(answer.status_code, answer.json()["detail"]) for answer in found]
+
+        assert [status for status, _ in ask(wrong)] == [403, 403, 403]
+        assert [status for status, _ in ask(stale)] == [403, 403, 409]
         with closing(sqlite3.connect(path)) as db, db:
             db.execute("DROP TABLE deck_draft")
-        for route, params, _ in routes:
-            found = client.get(route, params={**view, **params})
-            assert (found.status_code, found.json()["detail"]) == (503, "store_unavailable"), route
+        assert ask(view) == [(503, "store_unavailable")] * 3
 
 
 @pytest.mark.parametrize("with_draft", [False, True])
