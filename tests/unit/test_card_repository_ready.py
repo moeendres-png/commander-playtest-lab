@@ -225,6 +225,7 @@ def test_a_verified_repository_locked_by_a_running_engine_stays_ready(
 ) -> None:
     shared = tmp_path / "engine"
     write_card_repository(shared / "db")
+    write_card_repository(shared / "private" / "seed" / "db")  # slots have a source
     real_open = Path.open
 
     def locked(self: Path, *args: Any, **kwargs: Any) -> Any:
@@ -237,6 +238,7 @@ def test_a_verified_repository_locked_by_a_running_engine_stays_ready(
     monkeypatch.setattr(full_game.sys, "platform", "win32")
     monkeypatch.setattr(Path, "open", locked)
 
+    assert full_game.card_repository_ready(shared / "db") is True
     assert _warm(("java", "full-game"), shared) is False
 
 
@@ -357,3 +359,46 @@ def test_a_read_locked_repository_on_windows_keeps_its_marker_and_is_not_copied(
     assert full_game.card_repository_ready(shared / "db") is False
     full_game._promote_card_repository(built, shared / "db")
     assert (shared / "db" / MARKER).is_file()
+
+
+def _engine_holds(monkeypatch: pytest.MonkeyPatch, database: Path) -> None:
+    """A running engine locks ``database`` (Windows): its header cannot be read."""
+    real_state = full_game._h2_header_state
+    monkeypatch.setattr(
+        full_game,
+        "_h2_header_state",
+        lambda path: None if path == database else real_state(path),
+    )
+
+
+def test_a_locked_repository_is_warmed_up_and_the_other_slots_start_from_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    shared = (tmp_path / "engine").resolve()
+    _engine_holds(monkeypatch, write_card_repository(shared / "db"))
+    command = _bridge(tmp_path)
+
+    assert _warm(command, shared) is True
+    assert _seen(tmp_path) == ["none"]
+    assert _warm(command, shared) is False, "one warm-up while the lock lasts"
+
+    first, second = _client(shared), _client(shared)
+    slots = [Path(str(c._prepare_private_directory())) for c in (first, second)]
+    assert [(slot / "db" / DATABASE).read_bytes() for slot in slots] == [_BUILT, _BUILT]
+    for client in (first, second):
+        client._release_private_directory(FULL_GAME_SHUTDOWN_GRACEFUL)
+
+
+def test_a_cut_off_slot_copy_is_removed_while_the_repository_is_locked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    shared = (tmp_path / "engine").resolve()
+    _engine_holds(monkeypatch, write_card_repository(shared / "db"))
+    partial = write_card_repository(shared / "private" / "slot-0" / "db", ready=False)
+    partial.write_bytes(H2_HEADER)
+    client = _client(shared)
+
+    slot = Path(str(client._prepare_private_directory()))
+
+    assert not (slot / "db").exists()
+    client._release_private_directory(FULL_GAME_SHUTDOWN_GRACEFUL)

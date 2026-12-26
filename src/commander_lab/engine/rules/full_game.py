@@ -536,6 +536,8 @@ _ORPHAN_PRIVATE_DIRECTORY = re.compile(r"[0-9a-f]{32}")
 _ORPHAN_PRIVATE_DIRECTORY_AGE_SECONDS = 24 * 3600
 # In a slot: the size and mtime of the shared repository the slot copied.
 _SLOT_SOURCE_MARKER = "db.source"
+#: ``private/seed/db``: no engine runs in it, so slots can copy it while the shared one is locked.
+_SEED_DIRECTORY = "seed"
 
 # Bridge stderr kept in memory for diagnostics. Only the last 80 lines are
 # ever reported (``stderr_tail``); the pump trims to this bound so a chatty
@@ -1034,12 +1036,19 @@ class _RawFullGameClient:
                     and marker.is_file()
                     and marker.read_text(encoding="utf-8") == version
                 )
-                # a locked shared repository is not copied; the slot keeps what it has
                 if not current and _h2_header_state(source_file) is not None:
                     marker.unlink(missing_ok=True)
                     shutil.rmtree(private / "db", ignore_errors=True)
                     _copy_card_repository(shared / "db", private / "db")
                     marker.write_text(version, encoding="utf-8")
+                elif not current and not card_repository_ready(private / "db"):
+                    # a locked shared repository cannot be copied: drop a cut-off copy and
+                    # start from the warm-up's seed, if there is one
+                    marker.unlink(missing_ok=True)
+                    shutil.rmtree(private / "db", ignore_errors=True)
+                    seed = root / _SEED_DIRECTORY / "db"
+                    if card_repository_ready(seed):
+                        _copy_card_repository(seed, private / "db")
             # Note: a ready slot DB is kept across restarts so a Windows sharing violation
             # on os.replace promotes later without re-scanning; operators clearing subtle
             # corruption from shared/db should clear private/ as well.
@@ -1295,14 +1304,26 @@ def ensure_shared_card_repository(
     ``private/slot-N/db`` to ``shared/db`` only after an answered import and a graceful shutdown
     (discarding any half-written DB on timeout or crash), so every subsequent worker slot copies
     the completed repository in milliseconds. An old repository that was never verified stays
-    until the new one replaces it.
+    until the new one replaces it. A ready repository that a running engine locks cannot be
+    copied: the pass then builds in a slot and keeps a copy as ``private/seed/db``.
 
     Returns ``True`` when this call left a ready repository, ``False`` when one already existed
     (or the new one could not be put in place yet).
     """
     shared = Path(resolve_engine_working_directory(cwd) or ".")
     repository = shared / "db"
-    if card_repository_ready(repository):
+    seed = shared / PRIVATE_ENGINE_DIRECTORY / _SEED_DIRECTORY / "db"
+
+    def locked_by_an_engine() -> bool:
+        return (
+            card_repository_ready(repository)
+            and _h2_header_state(repository / XMAGE_CARD_REPOSITORY_FILE) is None
+        )
+
+    def nothing_to_warm() -> bool:
+        return card_repository_ready(seed if locked_by_an_engine() else repository)
+
+    if nothing_to_warm():
         return False
     shared.mkdir(parents=True, exist_ok=True)
     lock_path = shared / _CARD_REPO_WARMUP_LOCK_FILE
@@ -1318,7 +1339,7 @@ def ensure_shared_card_repository(
             except OSError as exc:
                 if not _is_lock_taken(exc):
                     raise
-                if card_repository_ready(repository):
+                if nothing_to_warm():
                     return False
                 if time.monotonic() >= deadline:
                     raise FullGameProtocolError(
@@ -1326,7 +1347,7 @@ def ensure_shared_card_repository(
                         code="BRIDGE_TIMEOUT",
                     ) from None
                 time.sleep(0.25)
-        if card_repository_ready(repository):
+        if nothing_to_warm():
             return False
         payload = XmageFullGameRunner._deck_payload(deck)
         client = _RawFullGameClient(
@@ -1341,6 +1362,10 @@ def ensure_shared_card_repository(
             if started.get("lane") != FULL_GAME_LANE:
                 raise FullGameConformanceError("bridge did not enter explicit full-game lane")
             client.request("import_deck", {"deck": payload})
+            slot = client._private_directory if locked_by_an_engine() else None
+        if slot is not None and card_repository_ready(slot / "db"):
+            shutil.rmtree(seed, ignore_errors=True)
+            _copy_card_repository(slot / "db", seed)
         return card_repository_ready(repository)
     finally:
         if locked:
