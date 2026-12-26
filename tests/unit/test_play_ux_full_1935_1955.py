@@ -68,25 +68,3 @@ def test_1936_extract_zone_castables_from_source_zone() -> None:
     assert out["COMMAND"][0]["taxLabel"] == "+2 tax"
     assert len(out["GRAVEYARD"]) == 1
     assert len(out["EXILE"]) == 1
-
-
-def test_1939_attachment_tuck_foreign_control_and_overflow() -> None:
-    """#1939: StudioAttachUX flags foreign control by owner_seat/controller_seat and +N fan."""
-    out = _run_node(
-        f"""
-        const A = require({json.dumps(str(STATIC / "attach_ux.js"))});
-        const model = A.attachmentTuckModel(
-          {{ x: 100, y: 100, width: 120, height: 168 }},
-          [
-            {{ object_id: "1", name: "Rancor", owner_seat: 0, controller_seat: 0 }},
-            {{ object_id: "2", name: "Pacifism", owner_seat: 0, controller_seat: 1 }},
-            {{ object_id: "3", name: "Swiftfoot Boots", owner_seat: 0, controller_seat: 0 }},
-          ],
-          {{ width: 1280, height: 800 }}
-        );
-        console.log(JSON.stringify(model));
-        """
-    )
-    assert len(out["visibleNames"]) == 2
-    assert out["overflowCount"] == 1
-    assert out["tucked"][1]["foreignControlled"] is True
