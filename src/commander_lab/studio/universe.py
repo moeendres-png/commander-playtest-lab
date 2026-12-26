@@ -160,17 +160,6 @@ class CooccurrenceRow(TypedDict):
     decks_together: int
 
 
-class CooccurrenceResult(TypedDict):
-    card_name: str
-    profile: str | None
-    denominator: int
-    denominator_by_platform: dict[str, int]
-    denominator_by_bracket: dict[str, int]
-    decks_with_card: int
-    pairs: list[CooccurrenceRow]
-    data_class: str
-
-
 def _string_list(spec: Mapping[str, object], key: str) -> list[str]:
     values = spec.get(key) or []
     if isinstance(values, str) or not isinstance(values, (list, tuple)):
@@ -1024,37 +1013,6 @@ def cooccurrence_pairs(
     return pairs if limit is None else pairs[:limit]
 
 
-def cooccurrence(
-    store: StudioStore,
-    card_name: str,
-    *,
-    profile: str | None = None,
-    spec: Mapping[str, object] | None = None,
-    limit: int | None = 25,
-    commander_names: Sequence[str] | None,
-) -> CooccurrenceResult:
-    """How many universe decks contain ``card_name`` together with each other card.
-
-    Counted raw-name-wise through ``deck_sets`` (the same primitive the card-level views
-    use). ``limit`` caps the pair list (``None`` = all pairs); it must be at least 1."""
-    if limit is not None and limit < 1:
-        raise ValueError("limit must be at least 1 (or None for no limit)")
-    deck_ids = resolve_universe(store, _universe_spec(store, profile, spec, commander_names))
-    by_platform, by_bracket = _composition(store, deck_ids)
-    sets = deck_sets(store, deck_ids)
-    pairs = cooccurrence_pairs(sets, card_name, limit)
-    return {
-        "card_name": card_name,
-        "profile": profile,
-        "denominator": len(deck_ids),
-        "denominator_by_platform": by_platform,
-        "denominator_by_bracket": by_bracket,
-        "decks_with_card": len(sets.get(card_name, set())),
-        "pairs": pairs,
-        "data_class": "DERIVED_DESCRIPTIVE",
-    }
-
-
 class UniverseDecks(TypedDict):
     """One resolved universe with the deck ids behind every raw card name (and per oracle id)."""
 
@@ -1199,7 +1157,6 @@ def _snapshot_of(store: StudioStore, cleaned: UniverseSpec, deck_ids: list[str])
 __all__ = [
     "COUNTED_SECTIONS",
     "EMPTY_REASONS",
-    "CooccurrenceResult",
     "InclusionResult",
     "OptionValue",
     "Profile",
@@ -1210,7 +1167,6 @@ __all__ = [
     "bound_commander_sets",
     "cohort_families",
     "cohort_family",
-    "cooccurrence",
     "cooccurrence_pairs",
     "deck_sets",
     "empty_reason",
