@@ -781,3 +781,26 @@ def test_the_player_counts_the_copies_it_gave_out(
 def test_a_game_that_dug_through_the_library_is_never_copied(tmp_path: Path, text: str) -> None:
     log = _write(tmp_path / "g.jsonl.gz", _frame(stack=[text]))
     assert transcript_if_untouched(log, 0, RULE) is None
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        "Daring Discovery",
+        "Open the Way",
+        "Hurl into History",
+        "Kaboom!",
+        "Treasure Hunt",
+        "Demonic Consultation",
+        "ability (Reveal cards until two nonland cards are revealed.)",
+    ],
+)
+def test_a_digging_spell_named_on_the_stack_is_never_copied(tmp_path: Path, entry: str) -> None:
+    log = _write(tmp_path / "g.jsonl.gz", _frame(stack=[entry]))
+    assert transcript_if_untouched(log, 0, RULE) is None
+
+
+def test_a_card_name_with_cascade_on_the_battlefield_does_not_refuse(tmp_path: Path) -> None:
+    board = [{"seat": 0, "battlefield": ["Cascade Bluffs", "Dreamroot Cascade"]}]
+    log = _write(tmp_path / "g.jsonl.gz", _frame(players=board))
+    assert transcript_if_untouched(log, 0, RULE) == "same"
