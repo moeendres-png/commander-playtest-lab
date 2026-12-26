@@ -46,10 +46,10 @@ _ADD_MANA = re.compile(r"\badd\b[^.\n]*\{", re.IGNORECASE)
 _FOREIGN_ETB = re.compile(
     r"\bwhenever\s+(?:another|a|an|one or more)\s+(?:(?:other|nontoken|token|face-down)\s+)*"
     r"(?:creature|creatures|permanent|permanents|artifact|enchantment|land|opponent)"
-    r"[^.\n]*\benters\b",
+    r"[^.\n]*\benters?\b",
     re.IGNORECASE,
 )
-_ANY_ETB = re.compile(r"\b(?:when|whenever)\b[^.\n]*\benters\b", re.IGNORECASE)
+_ANY_ETB = re.compile(r"\b(?:when|whenever)\b[^.\n]*\benters?\b", re.IGNORECASE)
 
 
 class TextfitMatch(TypedDict):

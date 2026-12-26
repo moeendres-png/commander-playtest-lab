@@ -85,14 +85,19 @@ def main(argv: list[str] | None = None) -> int:
     analyzer = ManaAnalyzer(ROOT)
     result = analyzer.commander_castability(profile, trials=args.trials)
 
+    unknown = analyzer.unknown_tapped_lands(profile)
     if args.json:
         payload = _json_payload(deck, profile, source, result, trials=args.trials)
+        if unknown:
+            payload["tapped_unknown_lands_counted_untapped"] = list(unknown)
         print(json.dumps(payload, indent=2, sort_keys=True))
         return 0
 
     print(f"Deck: {deck.deck_id} — {deck.name}")
     print(f"Structural profile: {source}")
     print(f"Trials: {args.trials}, seed: {DEFAULT_CASTABILITY_SEED}")
+    if unknown:
+        print(f"Enters tapped unknown (counted as untapped): {', '.join(unknown)}")
     print()
     for name in profile.commander_names:
         print(f"Commander: {_commander_line(profile, name)}")

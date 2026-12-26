@@ -1319,10 +1319,12 @@ def export_deck_dossier(
     total_cards = sum(int(r["quantity"]) for r in rows)
     lands_count = sum(q for _, q in lands)
     nonlands_count = sum(q for _, q, _ in spells)
-    avg_mv = shape.get("average_mana_value")
+    avg_mv = shape.get("mana_value_known")
     avg_mv_str = (
         f"{float(str(avg_mv)):.2f}".replace(".", ",") if avg_mv is not None else "unbekannt"
     )
+    if avg_mv is not None and shape.get("mana_value_unknown"):
+        avg_mv_str += f" (ohne {shape['mana_value_unknown']} mit unbekanntem Wert)"
     lines = [
         f"# Deck-Dossier: {rev_meta['name']} ({rev_meta['deck_id']})",
         "",
@@ -1379,9 +1381,10 @@ def export_deck_dossier(
             pass
 
     lines.extend(["", "## 3. Rollenabdeckung (Tagger, Mehrfachzählung möglich)"])
+    main_count = sum(int(r["quantity"]) for r in rows if r["zone"] == "main")
     if roles_info:
         for role_key, cnt in sorted(roles_info.items()):
-            lines.append(f"- **{role_key}:** {cnt} / {nonlands_count} Nichtländer")
+            lines.append(f"- **{role_key}:** {cnt} / {main_count} Karten")
     else:
         lines.append("- Keine Rollendaten hinterlegt.")
 

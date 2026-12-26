@@ -73,6 +73,7 @@ SCRYFALL_FOLDER = "kartendaten"
 SCRYFALL_PATTERN = re.compile(r"^oracle-cards.*\.jsonl(?:\.gz)?$")
 STATE_FOLDER = "einrichten"
 IMPORT_MARKER = "erstimport-fertig.json"
+IMPORT_OPEN = "erstimport-offen"  # present from the start of an import until it succeeds
 SHORTCUT_STATE = "verknuepfung.json"
 PACKAGES_MARKER = "studio-pakete.sha256"
 WINGET_JAVA = ("winget", "install", "--id", "EclipseAdoptium.Temurin.17.JDK", "-e")
@@ -1169,8 +1170,9 @@ def finde_scryfall(data: Path, given: Path | None) -> Path | None:
 
 def erstimport(u: Umgebung, bericht: Bericht, scryfall: Path | None, *, nur_pruefen: bool) -> None:
     marker = u.data / STATE_FOLDER / IMPORT_MARKER
+    offen = u.data / STATE_FOLDER / IMPORT_OPEN
     zustand = store_zustand(u.data)
-    if zustand == "voll":
+    if zustand == "voll" and not offen.is_file():
         u.sagen("  Die Studio-Daten sind schon da.")
         bericht.add("Daten", GRUEN, "Sammlung und Kartendaten sind importiert.")
         return
@@ -1206,6 +1208,8 @@ def erstimport(u: Umgebung, bericht: Bericht, scryfall: Path | None, *, nur_prue
         bericht.add("Daten", GELB, "Die Sammlung ist noch nicht importiert.")
         return
     u.sagen(f"  Ich importiere die Sammlung und die Repo-Daten für {COMMANDER}.")
+    offen.parent.mkdir(parents=True, exist_ok=True)
+    offen.write_text(found.name + "\n", encoding="utf-8")
     done = u.run(
         [
             str(venv_python(u.repo, u.windows)),
@@ -1232,7 +1236,7 @@ def erstimport(u: Umgebung, bericht: Bericht, scryfall: Path | None, *, nur_prue
             "Die Meldungen oben lesen; beim nächsten Start versucht der Starter es erneut.",
         )
         return
-    marker.parent.mkdir(parents=True, exist_ok=True)
+    offen.unlink()
     marker.write_text(
         json.dumps({"commander": COMMANDER, "scryfall": found.name}) + "\n", encoding="utf-8"
     )

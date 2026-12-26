@@ -161,7 +161,7 @@ def test_actual_sqlite_marker_rows_preserve_decks_and_each_others_flags(store):
     assert _read(store).enabled == frozenset({"interesting", "consider_buying"})
     assert _count(store) == 4  # The clear is appended, not silently deleted or rewritten.
     assert _snapshot(store) == before
-    assert TABLE not in state_export._TABLE_NAMES
+    assert TABLE in state_export._TABLE_NAMES
 
 
 def test_baseline_idempotence_and_stale_assignment_are_distinct(store):
@@ -421,7 +421,7 @@ def test_durable_rows_and_single_transaction_block_a_competing_actual_sqlite_wri
         assert _read(reopened).enabled == frozenset({"test"}) and _count(reopened) == 1
 
 
-def test_additive_preparation_at_existing_version_does_not_change_export(tmp_path):
+def test_additive_preparation_at_existing_version_keeps_the_export_table(tmp_path):
     with closing(StudioStore.open(tmp_path)) as initial:
         _seed(initial, install=False)
         before = _snapshot(initial)
@@ -439,7 +439,7 @@ def test_additive_preparation_at_existing_version_does_not_change_export(tmp_pat
             == version
         )
         assert not _read(reopened).enabled
-        assert TABLE not in state_export._TABLE_NAMES
+        assert TABLE in state_export._TABLE_NAMES
 
 
 def test_reopen_only_shows_active_current_eligible_parents_for_variant(store):
@@ -598,7 +598,7 @@ def test_cache_reset_and_physical_backup_restore_keep_variant_local_markers(tmp_
             envelope = json.loads(gzip.decompress(portable.read_bytes()))
             assert envelope["format"] == state_export.FORMAT
             assert envelope["content"]["tables"]["deck"]
-            assert TABLE not in envelope["content"]["tables"]
-            assert TABLE not in header["rows"]
+            assert envelope["content"]["tables"][TABLE]
+            assert header["rows"][TABLE]
     finally:
         cache.invalidate()

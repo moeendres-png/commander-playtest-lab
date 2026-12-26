@@ -424,3 +424,18 @@ def test_evidence_simulations_keep_conflicting_complete_runs_with_caveat(tmp_pat
         assert any("abweichenden Zahlen" in str(h) for h in zahl["hinweise"])  # type: ignore[union-attr]
     finally:
         store.close()
+
+
+def test_evidence_simulations_never_call_runs_on_an_unknown_engine_a_repeat(tmp_path: Path) -> None:
+    store = StudioStore.open(tmp_path / "studio")
+    try:
+        _fill(store, tmp_path)
+        _add_complete_run(store, "r-1", seeds=[30, 31], offered=4, cast=2, engine_pin="UNKNOWN")
+        _add_complete_run(store, "r-2", seeds=[30, 31], offered=4, cast=2, engine_pin="UNKNOWN")
+        sim = _layer(_cards(store)["Forest"], "simulated_result")
+        (group,) = sim["groups"]  # type: ignore[misc]
+        assert group["runs"] == 2
+        assert group["repeated_runs"] == 0
+        assert group["games_offered"] == 8
+    finally:
+        store.close()
