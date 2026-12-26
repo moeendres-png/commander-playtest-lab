@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .bridge_launcher import BridgeProcess
+from .bridge_launcher import BridgeLaunchError, BridgeProcess
 from .game_driver import (
     DECISION_IDENTITY_SHAPES,
     FULL_GAME_LANE,
@@ -200,6 +200,10 @@ class AF01Report:
                 "AF01 PASS does not select a provider or claim Architecture Freeze",
             ],
         }
+
+
+# How the bridge refuses a message type it does not know (recorded from the real bridge).
+_ALIAS_REFUSAL_CODE = "unsupported_message"
 
 
 def _status(response: dict[str, Any]) -> str:
@@ -521,31 +525,32 @@ def run_af01(
         )
 
     # --- legacy alias handshake must not satisfy AF01 -------------------
+    # The verdict comes from the alias response itself. A lost transport is no
+    # answer at all, so it proves nothing about the alias.
     alias_evidence: dict[str, Any] = {}
-    legacy_used = False
+    legacy: dict[str, Any] | None = None
     try:
         legacy = proc.request("engine_hello", {})
         alias_evidence["engine_hello"] = legacy
-        legacy_used = legacy.get("success") is True
-    except Exception as exc:
+    except BridgeLaunchError as exc:
         alias_evidence["engine_hello_error"] = str(exc)
-    # This used to be an unconditional PASS asserting AF01's own accounting.
-    # It is now derived from the data actually used: credit-bearing payloads are
-    # the canonical protocol-2 responses, so the invariant holds only if the
-    # legacy alias response is absent from them and the probe actually ran.
-    alias_in_credit = "engine_hello" in payloads
-    alias_probed = "engine_hello" in alias_evidence or "engine_hello_error" in alias_evidence
-    if not alias_probed:
+    legacy_used = legacy is not None and legacy.get("success") is True
+    if legacy is None:
         alias_verdict = "UNKNOWN"
-        alias_detail = "the legacy alias was never probed, so its exclusion is unproven"
-    elif alias_in_credit:
+        alias_detail = "the legacy alias probe got no response, so its exclusion is unproven"
+    elif legacy_used:
         alias_verdict = "FAIL"
-        alias_detail = "a legacy alias response reached the credit-bearing payload set"
-    else:
+        alias_detail = "the provider accepted the legacy alias handshake"
+    elif legacy.get("success") is False and _ALIAS_REFUSAL_CODE in {
+        error.get("code") for error in legacy.get("errors") or [] if isinstance(error, dict)
+    }:
         alias_verdict = "PASS"
+        alias_detail = "the provider refused the legacy alias handshake as an unsupported message"
+    else:
+        alias_verdict = "UNKNOWN"
         alias_detail = (
-            "the legacy alias handshake was probed and its response recorded, and the "
-            "credit-bearing payload set contains only the canonical protocol-2 responses"
+            "the legacy alias handshake failed, but not as an unsupported message: "
+            f"{legacy.get('errors')!r}"
         )
     add(
         "legacy_alias_handshake_not_accepted",
@@ -553,7 +558,6 @@ def run_af01(
         alias_detail,
         {
             "legacy_alias_responded": legacy_used,
-            "legacy_alias_in_credit_set": alias_in_credit,
             "credit_bearing_messages": sorted(payloads),
             **alias_evidence,
         },
