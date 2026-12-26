@@ -2185,12 +2185,13 @@ function buildIssueText(issue) {
 const ENGINE_STATUS = { PASS: ["good", buildCopy("passed", "bestanden")], FAIL: ["bad", buildCopy("failed", "nicht bestanden")], UNKNOWN: ["warn", buildCopy("not checked", "nicht geprüft")] };
 async function runEngineCheck() {
   const seq = state.changeSeq;
-  state.engineCheck = { busy: true };
+  const busy = state.engineCheck = { busy: true };
   renderDeck();
   try {
     const result = await api("/api/engine-check", "POST", { cards: entries(), owned_only: true });
+    if (state.engineCheck !== busy) return; // another variant was loaded meanwhile
     state.engineCheck = { result, seq };
-  } catch (error) { state.engineCheck = null; fail(error); }
+  } catch (error) { if (state.engineCheck !== busy) return; state.engineCheck = null; fail(error); }
   renderDeck();
 }
 function renderEngineCheck(body) {
@@ -5264,6 +5265,7 @@ async function loadBranchNow(token, deckId, branchName, seqAtStart) {
   if (state.deckId !== deckId) state.pairedPreset = null;
   state.deckId = deckId;
   state.branch = branch.branch;
+  state.engineCheck = null; // a check holds for the list it was run on, never for the one loaded now
   state.baseRevision = branch.revision_id;
   if (typeof StudioDraftReview !== "undefined") StudioDraftReview.bind(state, revision.revision_id, baseCards);
   state.baseStale = false;
