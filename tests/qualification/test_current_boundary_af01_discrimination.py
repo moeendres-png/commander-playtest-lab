@@ -11,6 +11,7 @@ mutation earns PASS.
 
 from __future__ import annotations
 
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -264,3 +265,44 @@ def test_the_legacy_alias_verdict_follows_the_alias_response(
     answer: dict[str, Any] | Exception, expected: str
 ) -> None:
     assert _alias_verdict(answer) == expected
+
+
+class LeakingProvider(ScriptedProvider):
+    """Refuses the illegal submission but hands back legal options with the refusal."""
+
+    def request(
+        self, message_type: str, params: dict[str, Any] | None = None, **kwargs: Any
+    ) -> dict[str, Any]:
+        response = super().request(message_type, params, **kwargs)
+        if message_type == "submit_action":
+            response["payload"] = {"legal_options": [{"action_id": "made-up"}]}
+        return response
+
+
+@pytest.mark.parametrize("runner_root", [Path(__file__).resolve().parents[2], None])
+@pytest.mark.parametrize(
+    ("provider", "expected"),
+    [
+        (LeakingProvider("strict"), "FAIL"),
+        (ScriptedProvider("malformed"), "UNKNOWN"),
+        (ScriptedProvider("strict"), "PASS"),
+    ],
+)
+def test_the_live_probe_counts_in_the_fabricated_options_verdict(
+    provider: ScriptedProvider, expected: str, runner_root: Path | None
+) -> None:
+    report = run_af01(
+        provider,  # type: ignore[arg-type]
+        candidate="xmage",
+        expected_commit="e" * 40,
+        runner_commit="b" * 40,
+        runner_tree="c" * 40,
+        game_id="af01-probe",
+        seat_count=1,
+        runner_root=runner_root,
+    )
+    verdicts = {item.name: item.verdict for item in report.invariants}
+    # Without a bound source scan the invariant can fail but never pass.
+    if runner_root is None and expected == "PASS":
+        expected = "UNKNOWN"
+    assert verdicts["no_fabricated_legal_options"] == expected

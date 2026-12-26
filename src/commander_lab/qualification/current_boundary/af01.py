@@ -734,6 +734,9 @@ def run_af01(
         for item in illegal.get("payload", {}).get("legal_options", [])
         if isinstance(item, dict)
     ]
+    live_probe_demonstrated = (
+        bool(illegal) and not _rejected_as_malformed(illegal) and _fails_closed(illegal)
+    )
     if illegal_invariants:
         add(
             "rules_core_sole_legality_authority",
@@ -741,7 +744,7 @@ def run_af01(
             "an out-of-scope submission produced fabricated legal options",
             {"fabricated_options": len(illegal_invariants)},
         )
-    elif not illegal or _rejected_as_malformed(illegal) or not _fails_closed(illegal):
+    elif not live_probe_demonstrated:
         add(
             "rules_core_sole_legality_authority",
             "UNKNOWN",
@@ -768,13 +771,8 @@ def run_af01(
             "cannot be excluded from evidence",
             {"runner_commit": runner_commit, "runner_tree": runner_tree},
         )
-        add(
-            "no_fabricated_legal_options",
-            "UNKNOWN",
-            "no bound runner source was supplied, so synthesis of legal options "
-            "cannot be excluded from evidence",
-            {"probe": "illegal action probe returned no options"},
-        )
+        scan = None
+        verdict = "UNKNOWN"
     else:
         scan = observe_no_legality_reconstruction(runner_root)
         hits = scan["hits"]
@@ -805,17 +803,28 @@ def run_af01(
                 "scan": scan,
             },
         )
-        add(
-            "no_fabricated_legal_options",
-            verdict,
-            "the same bound-source scan is the evidence; option sets are only ever "
-            "read from provider payloads, and the live illegal-action probe returned "
-            + ("no options" if not illegal_invariants else "options, which is a FAIL"),
-            {
-                "fabricated_options": len(illegal_invariants),
-                "scan": scan,
-            },
-        )
+    # Needs both the source scan and the live probe: options handed back by the
+    # probe fail it, and an unproven half leaves it unknown.
+    if illegal_invariants or verdict == "FAIL":
+        options_verdict = "FAIL"
+    elif verdict == "PASS" and live_probe_demonstrated:
+        options_verdict = "PASS"
+    else:
+        options_verdict = "UNKNOWN"
+    add(
+        "no_fabricated_legal_options",
+        options_verdict,
+        f"bound-source scan: {verdict if scan else 'not run, no runner source was supplied'}; "
+        "live illegal-action probe: "
+        + (
+            "returned legal options, which is a FAIL"
+            if illegal_invariants
+            else "refused with no options"
+            if live_probe_demonstrated
+            else "not demonstrated"
+        ),
+        {"fabricated_options": len(illegal_invariants), "scan": scan},
+    )
 
     seed_supported = capabilities.get("seed_supported")
     seed_payload = capabilities_payload.get("rules_seed_binding")
