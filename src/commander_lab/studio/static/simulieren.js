@@ -54,9 +54,23 @@ const StudioSeries = (() => {
     return found ? found[0] : "custom";
   }
   const SEATS = 8; // the released table size of a series; the server holds the lock (guard test)
-  // A series that was cut off, by the user or by the end of the Studio, or that lacks failed games can go on.
-  const resumable = (batch) => !running(batch) && (["cancelled", "interrupted"].includes(batch.status) || Number(batch.games_failed) > 0);
-  const pure = { resumable, gameClass, field, figures, podName, running, SEATS };
+  // A series that was cut off, by the user or by the end of the Studio, or that failed/lacks failed games can go on.
+  const resumable = (batch) => !running(batch) && (["cancelled", "interrupted", "failed"].includes(batch.status) || Number(batch.games_failed) > 0);
+  function unverifiedNote(batch, english) {
+    const raw = batch && Array.isArray(batch.resume_unverified) ? batch.resume_unverified : [];
+    const labels = {
+      bridge_jar_sha256: english ? "Bridge JAR" : "Bridge-JAR",
+      engine_pin: english ? "engine pin" : "Engine-Pin",
+      pilot_fingerprint: english ? "pilot fingerprint" : "Pilot-Fingerabdruck",
+    };
+    const fields = raw.filter((item) => typeof item === "string" && item.trim()).map((item) => labels[item] || item);
+    if (!fields.length) return "";
+    const list = fields.join(", ");
+    return english
+      ? `Resumed without verifying against the first part: ${list}.`
+      : `Fortgesetzt ohne Prüfung gegen den ersten Teil: ${list}.`;
+  }
+  const pure = { resumable, unverifiedNote, gameClass, field, figures, podName, running, SEATS };
   if (typeof document === "undefined" || typeof StudioUI === "undefined" || !document.getElementById("series-list")) return pure;
 
   // ---------- page ----------
@@ -142,6 +156,7 @@ const StudioSeries = (() => {
     const qualification = batch.bridge_qualification || {};
     const even = 100 / seats;
     const without = [figure.drawn ? `${num(figure.drawn)} ${t("drawn", "unentschieden")}` : "", figure.failed ? `${num(figure.failed)} ${t("failed", "fehlgeschlagen")}` : "", figure.cancelled ? `${num(figure.cancelled)} ${t("stopped", "abgebrochen")}` : ""].filter(Boolean).join(", ");
+    const unverified = unverifiedNote(batch, StudioUI.workspaceEnglish());
     return el("div", { class: "series" },
       el("div", { class: "series-head" },
         el("h2", {}, `${nameOf(batch, 0)} ${t("against", "gegen")} ${(batch.opponent_ids || []).map((_, index) => nameOf(batch, index + 1)).join(", ")}`),
@@ -176,6 +191,7 @@ const StudioSeries = (() => {
         }))),
       el("div", { class: "series-notes" },
         without ? el("p", {}, t(`Without a winner: ${without}.${figure.exact ? " They are not in the win rate." : ""}`, `Ohne Sieger: ${without}.${figure.exact ? " Sie zählen nicht in die Siegrate." : ""}`)) : null,
+        unverified ? el("p", {}, unverified) : null,
         figure.rounds === null ? null : el("p", {}, t(`On average ${num(figure.rounds, 1)} rounds.`, `Im Schnitt ${num(figure.rounds, 1)} Runden.`)),
         live ? el("p", {}, t("Interim state, descriptive only: stopping because of it is not a planned stop.", "Zwischenstand, nur beschreibend: Wer deswegen anhält, hat keine Stoppregel vorab festgelegt.")) : null,
         el("p", {}, t("It holds for these AI pilots, this table and this engine version. It says nothing about games between people and never counts for the tier list.", "Gilt für diese KI-Piloten, diesen Tisch und diesen Engine-Stand. Es sagt nichts über Partien zwischen Menschen und zählt nie für die Tierliste.")),
@@ -192,7 +208,7 @@ const StudioSeries = (() => {
       return;
     }
     if (state.shown !== id) return;
-    const key = JSON.stringify([id, batch.status, batch.games_played, (batch.games || []).length, batch.games_failed, Boolean(batch.summary)]);
+    const key = JSON.stringify([id, batch.status, batch.games_played, (batch.games || []).length, batch.games_failed, Boolean(batch.summary), batch.resume_unverified || []]);
     if (key !== state.drawn) { // redraw only when something changed, so a focused cell keeps the focus
       const wasRunning = state.drawn && running(state.batch) && !running(batch);
       state.drawn = key; state.batch = batch;

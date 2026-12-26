@@ -51,6 +51,7 @@ from .launch import (
 from .launch import (
     bridge_jar_sha256 as command_bridge_jar_sha256,
 )
+from .run_manifest import _atomic_write_json
 from .store import DataClass, StudioStore, now_utc
 
 # What ``save_batch_to_store`` writes (``cache.write``): the series tables, its source row and
@@ -636,6 +637,7 @@ class GameSummary:
     table_size: int | None = None
     starting_player_seat: int | None = None
     pilot_fingerprint: str | None = None
+    engine_pin: str | None = None
     observed_cards: dict[str, dict[str, object]] = field(default_factory=dict)
     plan_telemetry: dict[str, object] = field(default_factory=dict)
     seat_placements: dict[int, int] = field(default_factory=dict)
@@ -662,6 +664,8 @@ class GameSummary:
             payload["starting_player_seat"] = self.starting_player_seat
         if self.pilot_fingerprint is not None:
             payload["pilot_fingerprint"] = self.pilot_fingerprint
+        if self.engine_pin is not None:
+            payload["engine_pin"] = self.engine_pin
         if self.plan_telemetry:
             payload["plan_telemetry"] = self.plan_telemetry
         if self.seat_placements:
@@ -917,6 +921,8 @@ def extract_game_log_telemetry(
     pilot_fp = (
         str(raw_fp_hdr).strip() if isinstance(raw_fp_hdr, str) and raw_fp_hdr.strip() else None
     )
+    raw_pin_hdr = hdr.get("engine_commit")
+    engine_pin = raw_pin_hdr if isinstance(raw_pin_hdr, str) and raw_pin_hdr else None
     seat_placements = (
         _derive_seat_placements(frames, winner_seats, table_size) if status == "finished" else {}
     )
@@ -938,6 +944,7 @@ def extract_game_log_telemetry(
         table_size=table_size,
         starting_player_seat=starting_player_seat,
         pilot_fingerprint=pilot_fp,
+        engine_pin=engine_pin,
         observed_cards=card_telemetry,
         plan_telemetry=plan_telemetry,
         seat_placements=seat_placements,
@@ -1239,7 +1246,13 @@ def aggregate_batch_results(
         offered_games = sum(
             1 for g in successful if g.observed_cards.get(c_name, {}).get("offered")
         )
-        cast_games = sum(1 for g in successful if g.observed_cards.get(c_name, {}).get("cast"))
+        # counted per game, never as a difference of totals: a card cast without ever being seen
+        # in hand (from library or graveyard) is neither offered nor "cast after offer"
+        offered_and_cast = sum(
+            1
+            for g in successful
+            if (seen := g.observed_cards.get(c_name, {})).get("offered") and seen.get("cast")
+        )
         total_casts = sum(
             _as_int(g.observed_cards.get(c_name, {}).get("cast_count"), 0) for g in successful
         )
@@ -1249,7 +1262,7 @@ def aggregate_batch_results(
             if (r := g.observed_cards.get(c_name, {}).get("first_cast_round")) is not None
         ]
         mean_first_round = round(sum(first_rounds) / len(first_rounds), 2) if first_rounds else None
-        rotted_games = max(0, offered_games - cast_games)
+        rotted_games = offered_games - offered_and_cast
         reached_games = len(first_rounds)
         not_reached_games = completed_count - reached_games
         quartiles = censored_round_quartiles(first_rounds, completed_count)
@@ -1260,7 +1273,7 @@ def aggregate_batch_results(
                 "origin_class": CONSISTENCY_ORIGIN_ENGINE_PILOT_DEPENDENT,
                 "games_completed": completed_count,
                 "games_offered": offered_games,
-                "games_cast_after_offer": cast_games,
+                "games_cast_after_offer": offered_and_cast,
                 "games_rotted": rotted_games,
                 "offered_castable": offered_games,
                 "cast_count": total_casts,
@@ -1506,7 +1519,8 @@ def save_batch_to_store(
 ) -> str:
     """Save an aggregated batch simulation into simulation_run and simulation_card."""
     run_id = f"batch-{batch.batch_id}"
-    engine_pin = canonical_xmage_engine_pin()
+    # the pin of the games as their logs name it, never today's (R2-06)
+    engine_pin = batch.engine_pin_label(latest_row_per_game(batch._games)) or "unknown"
 
     shas_raw = summary.get("bridge_jar_sha256s")
     summary_shas = (
@@ -1681,10 +1695,19 @@ def save_batch_to_store(
     return run_id
 
 
+def _run_row_holds(store: StudioStore, batch_id: str, games_completed: int) -> bool:
+    """True when the store already holds the series with this many finished games."""
+    row = store.connection.execute(
+        "SELECT games_completed FROM simulation_run WHERE run_id = ?", (f"batch-{batch_id}",)
+    ).fetchone()
+    return row is not None and int(row[0]) == games_completed
+
+
 #: How a chunk of games is played: the seeds in, one summary per game out as each finishes.
 ChunkRunner = Callable[[Sequence[int]], Iterator[GameSummary]]
 
 CHUNK_SECONDS_PER_GAME = 300.0
+RECORD_WRITE_ATTEMPTS = 5
 
 
 def plan_chunks(seeds: Sequence[int], workers: int, games_per_jvm: int) -> list[list[int]]:
@@ -1749,6 +1772,9 @@ class BatchSimulation:
         self.opponent_paths = opponent_paths
         self.seeds = list(seeds)
         self.style = style
+        #: False only for a series loaded from a record that predates the stored style: it plays
+        #: the default, and no record claims that this was its style
+        self.style_known = True
         self.game_executor = game_executor
         self.chunk_runner = chunk_runner
         self.engine = engine
@@ -1773,6 +1799,10 @@ class BatchSimulation:
         self.deck_hash: str | None = None
         # Real pilot code/data fingerprint (#1527); None when pilot data is unavailable.
         self.pilot_fingerprint: str | None = _derive_pilot_fingerprint(self.style)
+        #: The engine pin the series started on (None: an old record that does not say)
+        self.engine_pin: str | None = canonical_xmage_engine_pin()
+        #: What a resume could not compare with the first part (R2-06)
+        self.resume_unverified: list[str] = []
 
         # Track completed vs remaining seeds for resumable execution
         self._games: list[GameSummary] = list(initial_games or [])
@@ -1784,6 +1814,8 @@ class BatchSimulation:
         #: Rows of a loaded record that were not finished and that the load did not carry over
         #: (``from_saved_series``): a resume adds them to the replay history, see ``resume_batch``.
         self.record_dropped: list[tuple[str, str | None, bool]] = []
+        #: The status the loaded record names (None: not loaded from a record)
+        self.record_status: str | None = None
         completed_seeds = {g.seed for g in self._games if g.status == "finished"}
         remaining_seeds = [s for s in self.seeds if s not in completed_seeds]
         self.chunks = plan_chunks(remaining_seeds, self.workers, self.games_per_jvm)
@@ -1814,6 +1846,12 @@ class BatchSimulation:
         #: before the result: the log is closed after the engine process ends).
         self._played: set[str] = set()
         self._processes: set[subprocess.Popen[str]] = set()
+        #: Seeds a chunk timeout left unstarted: not played (a resume plays them), never failed
+        self._never_started: set[int] = set()
+        #: One writer of the series record at a time, so an older snapshot never replaces a newer one
+        self._record_lock = threading.Lock()
+        #: The message of the last failed record write, while the record on disk is behind
+        self._record_error: str | None = None
         self._summary: dict[str, object] | None = (
             self._aggregate_games(self._games) if not remaining_seeds else None
         )
@@ -1833,6 +1871,63 @@ class BatchSimulation:
             labels += [ids[i] if i < len(ids) else None for i in range(table_size - 1)]
         return labels
 
+    def engine_pin_label(self, games: Sequence[GameSummary]) -> str | None:
+        """The engine pins of the finished games as their logs name them, a game without one
+        under the series' own pin; None when nothing is known (never today's pin, R2-06)."""
+        pins = sorted(
+            {g.engine_pin or self.engine_pin or "unknown" for g in games if g.status == "finished"}
+        )
+        if not pins:
+            return self.engine_pin
+        return None if pins == ["unknown"] else ", ".join(pins)
+
+    def check_first_part(self, finished: Sequence[GameSummary], jar_sha: str | None) -> list[str]:
+        """Refuse a resume whose bridge jar, engine pin or pilot differ from the first part,
+        as a paired series does (R2-06). Returns the names of what cannot be compared."""
+        fields = (
+            (
+                "bridge_jar_sha256",
+                "Bridge JAR SHA",
+                [([self.bridge_jar_sha256, *(g.bridge_jar_sha256 for g in finished)], jar_sha)],
+            ),
+            (
+                "engine_pin",
+                "Engine pin",
+                [
+                    (
+                        [self.engine_pin, *(g.engine_pin for g in finished)],
+                        canonical_xmage_engine_pin(),
+                    )
+                ],
+            ),
+            # the record names the pilot with its style, a game log the table's pilot
+            (
+                "pilot_fingerprint",
+                "Pilot fingerprint",
+                [
+                    ([self.pilot_fingerprint], _derive_pilot_fingerprint(self.style)),
+                    ([g.pilot_fingerprint for g in finished], _derive_pilot_fingerprint(None)),
+                ],
+            ),
+        )
+        unverified: list[str] = []
+        for name, label, comparisons in fields:
+            compared = False
+            for values, current in comparisons:
+                for value in values:
+                    if not value or current is None:
+                        continue
+                    if value != current:
+                        raise ValueError(
+                            f"{label} differs from the first part of this series "
+                            f"({value[:12]} != {current[:12]}): it cannot be resumed; "
+                            "please start a new series."
+                        )
+                    compared = True
+            if finished and not compared:
+                unverified.append(name)
+        return unverified
+
     def _aggregate_games(self, games: Sequence[GameSummary]) -> dict[str, object]:
         omissions: Mapping[str, object] | None = None
         if self.record_pilot_audit:
@@ -1848,7 +1943,7 @@ class BatchSimulation:
             seat_labels=self._seat_labels(table_size),
             pilot_fingerprint=self.pilot_fingerprint,
             pod_name=self.pod_name,
-            engine_version=canonical_xmage_engine_pin(),
+            engine_version=self.engine_pin_label(games),
             pilot_omissions=omissions,
         )
 
@@ -1997,7 +2092,7 @@ class BatchSimulation:
                     ),
                     pilot_fingerprint=self.pilot_fingerprint,
                     pods=self.pod_name,
-                    engine_version=canonical_xmage_engine_pin(),
+                    engine_version=self.engine_pin_label(games),
                 )
             )
             consistency_table = (
@@ -2014,6 +2109,7 @@ class BatchSimulation:
                 "opponent_ids": self.opponent_ids,
                 "table_size": self._resolved_table_size(),
                 "pilot_fingerprint": self.pilot_fingerprint,
+                "engine_pin": self.engine_pin,
                 "status": self.status,
                 "games_planned": len(self.seeds),
                 "games_completed": sum(1 for g in games if g.status == "finished"),
@@ -2029,6 +2125,7 @@ class BatchSimulation:
                 "ended_at": self.ended_at,
                 "error": self.error,
                 "run_id": self.run_id,
+                "deck_hash": self.deck_hash,
                 "bridge_jar_sha256": self.bridge_jar_sha256,
                 "bridge_qualification": dict(self.bridge_qualification),
                 "covered_by_sealed_epoch": covered,
@@ -2042,6 +2139,10 @@ class BatchSimulation:
                 # figures above count only the latest row of a game, this is the trace of the rest
                 "replayed_failures": self._replayed_in_order(),
             }
+            if self.style_known:
+                payload["style"] = self.style
+            if self.resume_unverified:
+                payload["resume_unverified"] = list(self.resume_unverified)
             if live:
                 # #1828: an interim of the games finished so far; ``summary`` stays the final one.
                 # ``summary_partial``: what the figures show is not the whole series (running, or
@@ -2171,6 +2272,12 @@ class BatchSimulation:
             if bridge_jar_sha256 is not None
             else (str(saved_sha) if isinstance(saved_sha, str) and saved_sha else None)
         )
+        saved_style = raw.get("style")
+        style = (
+            float(saved_style)
+            if isinstance(saved_style, int | float) and not isinstance(saved_style, bool)
+            else None
+        )
         saved_qual = raw.get("bridge_qualification")
         resolved_qual: Mapping[str, object] | None = (
             qualification
@@ -2187,6 +2294,7 @@ class BatchSimulation:
             opponent_paths=opp_paths,
             opponent_ids=stored_ids,
             seeds=planned_seeds,
+            style=style,
             game_executor=game_executor,
             workers=workers if workers is not None else saved_workers,
             games_per_jvm=games_per_jvm if games_per_jvm is not None else saved_batch,
@@ -2199,6 +2307,23 @@ class BatchSimulation:
             replayed_failures=replayed_failures_from_record(raw.get("replayed_failures")),
         )
         batch.record_dropped = record_dropped
+        batch.style_known = "style" in raw and (
+            saved_style is None
+            or (isinstance(saved_style, int | float) and not isinstance(saved_style, bool))
+        )
+        batch.record_status = str(raw.get("status") or "")
+        saved_hash = raw.get("deck_hash")
+        batch.deck_hash = saved_hash if isinstance(saved_hash, str) and saved_hash else None
+        # what the first part ran on, never today's values (R2-06)
+        saved_pin = raw.get("engine_pin")
+        batch.engine_pin = saved_pin if isinstance(saved_pin, str) and saved_pin else None
+        saved_pilot = raw.get("pilot_fingerprint")
+        batch.pilot_fingerprint = (
+            saved_pilot if isinstance(saved_pilot, str) and saved_pilot else None
+        )
+        saved_unverified = raw.get("resume_unverified")
+        if isinstance(saved_unverified, list):
+            batch.resume_unverified = [str(item) for item in saved_unverified]
         return batch
 
     def run_worker(
@@ -2215,6 +2340,8 @@ class BatchSimulation:
             # a resumed series shows no stale final result next to its interim while it runs
             self._summary = None
             self._finalizing = False
+            self._never_started = set()
+            self.error = None
         self.status = "running"
 
         try:
@@ -2222,6 +2349,8 @@ class BatchSimulation:
                 from .play import snapshot_deck_hash
 
                 self.deck_hash = snapshot_deck_hash(own_deck_path)
+            # the record exists from the start on: a killed Studio still lists the series (R2-03)
+            self._write_record()
             if self.chunks:
                 if (
                     self.chunk_runner is None
@@ -2247,6 +2376,7 @@ class BatchSimulation:
             # later one is ignored by ``cancel``, so the series ends as completed (#1852).
             with self._lock:
                 cancelled = self._cancel_requested
+                never_started = bool(self._never_started)
                 if cancelled:
                     self.status = "cancelled"
                 else:
@@ -2257,6 +2387,7 @@ class BatchSimulation:
             # Persist into StudioStore if available
             if (
                 not cancelled
+                and not never_started
                 and store_factory is not None
                 and _as_int(self._summary.get("games_completed"), 0) > 0
             ):
@@ -2268,16 +2399,23 @@ class BatchSimulation:
                 finally:
                     store.close()
 
+            # "completed" is published only once the record that says so is on disk (R2-25)
+            final = "cancelled" if cancelled else "interrupted" if never_started else "completed"
+            self._write_record(status=final)
             with self._lock:
-                if not cancelled:
-                    self.status = "completed"
-            self._write_record()
+                self.status = final
+                self.error = None
 
         except Exception as exc:
             with self._lock:
                 self.status = "failed"
                 self.error = str(exc)
                 self.ended_at = now_utc()
+            try:
+                self._write_record()
+            except OSError as write_error:
+                with self._lock:
+                    self.error = f"{exc}; the series record could not be written: {write_error}"
         finally:
             # the run row and the record are written by now: the saved series holds the id itself
             self.release_reservation()
@@ -2285,18 +2423,33 @@ class BatchSimulation:
 
     def release_reservation(self) -> None:
         """Give the id claim of ``start_batch`` back (#1707); safe to call twice."""
-        folder, self.reserved_in = self.reserved_in, None
+        folder = self.reserved_in
         if folder is not None:
-            series_reservation.release(folder, self.batch_id)
+            try:
+                _release_claim(folder, self.batch_id)
+            finally:
+                self.reserved_in = None
 
-    def _write_record(self) -> None:
-        """The series record next to the game logs: results and the execution that made them."""
-        folder = games_folder(self.data_folder)
-        with contextlib.suppress(OSError):
-            (folder / f"{self.batch_id}.series.json").write_text(
-                json.dumps(self.to_dict(live=False), indent=1, ensure_ascii=False) + "\n",
-                encoding="utf-8",
-            )
+    def _write_record(self, status: str | None = None) -> None:
+        """Write the series record next to the game logs, atomically: results and the execution
+        that made them. ``status`` is a final status that is not published yet. Raises ``OSError``.
+        """
+        path = games_folder(self.data_folder) / f"{self.batch_id}.series.json"
+        with self._record_lock:
+            record = self.to_dict(live=False)
+            if status is not None:
+                record["status"] = status
+            if record["status"] in ("pending", "running"):
+                record["owner_pid"] = os.getpid()
+            for attempt in range(1, RECORD_WRITE_ATTEMPTS + 1):
+                try:
+                    _atomic_write_json(path, record)
+                    return
+                except PermissionError:
+                    # Windows refuses the replace while a reader holds the old record open
+                    if attempt == RECORD_WRITE_ATTEMPTS:
+                        raise
+                    time.sleep(0.1)
 
     def _warm_shared_card_repository(self, own_deck_path: Path) -> None:
         """Materialize XMage's shared card repository once before parallel chunks launch (Refs #2100).
@@ -2354,8 +2507,10 @@ class BatchSimulation:
                 if seed not in reported:
                     reported.add(seed)
                     self._add_game(self._failed(seed, type(exc).__name__, str(exc)))
+        with self._lock:
+            never_started = set(self._never_started)
         for seed in seeds:
-            if seed in reported:
+            if seed in reported or seed in never_started:
                 continue
             if self.is_cancelled and not self._log_exists(self.game_id_of(seed)):
                 continue  # never started
@@ -2369,6 +2524,18 @@ class BatchSimulation:
             self._games.append(summary)
             self.current_index = len(self._games)
             self.current_game_id = summary.game_id
+        try:
+            self._write_record()
+        except OSError as exc:
+            # the games go on (their logs are the results); the final write decides the status
+            with self._lock:
+                self._record_error = f"The series record could not be written: {exc}"
+                self.error = self._record_error
+        else:
+            with self._lock:
+                if self.error is not None and self.error == self._record_error:
+                    self.error = None
+                    self._record_error = None
 
     def _failed(self, seed: int, failure_class: str, message: str) -> GameSummary:
         return GameSummary(
@@ -2545,6 +2712,10 @@ class BatchSimulation:
             if game_id in done:
                 continue
             if timed_out.is_set():
+                if not self._log_exists(game_id):
+                    with self._lock:
+                        self._never_started.add(seed)  # not played, resumable
+                    continue
                 limit = int(CHUNK_SECONDS_PER_GAME * len(seeds))
                 yield self._failed(seed, "TimeoutExpired", f"Chunk timed out after {limit}s")
             elif self.is_cancelled:
@@ -2597,6 +2768,51 @@ def _played_game(line: str) -> str | None:
 
 
 BATCH_ID_ATTEMPTS = 1000
+
+#: The id claims (folder, id) this process holds. A claim file with this process's PID that is
+#: not listed here is the leftover of an earlier process that had the same PID.
+_OWN_CLAIMS: set[tuple[str, str]] = set()
+
+
+def _release_claim(folder: Path, batch_id: str) -> None:
+    _OWN_CLAIMS.discard((str(folder), batch_id))
+    series_reservation.release(folder, batch_id)
+
+
+def _claim_abandoned(folder: Path, batch_id: str) -> bool:
+    """True when the claim's process is gone; an unreadable claim counts as held."""
+    try:
+        raw = json.loads(
+            series_reservation.reservation_path(folder, batch_id).read_text(encoding="utf-8")
+        )
+    except (OSError, ValueError):
+        return False
+    pid = raw.get("pid") if isinstance(raw, dict) else None
+    if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
+        return False
+    if pid == os.getpid():
+        return (str(folder), batch_id) not in _OWN_CLAIMS
+    return not _is_other_live_process(pid)
+
+
+def _claim_for_resume(folder: Path, batch_id: str) -> bool:
+    """Claim the id of a saved series, taking over the claim of a killed process (R2-07)."""
+    if not series_reservation.try_reserve(folder, batch_id):
+        # one taker at a time: check and replace of a dead claim must not interleave
+        guard = f"{batch_id}.takeover"
+        if not series_reservation.try_reserve(folder, guard):
+            return False
+        try:
+            if not _claim_abandoned(folder, batch_id):
+                return False
+            series_reservation.release(folder, batch_id)
+            if not series_reservation.try_reserve(folder, batch_id):
+                return False
+        finally:
+            series_reservation.release(folder, guard)
+    _OWN_CLAIMS.add((str(folder), batch_id))
+    return True
+
 
 # A batch id becomes part of file names and glob patterns (``<id>.series.json``,
 # ``batch-<id>-s*.jsonl*``). Generated ids always match; anything else (path separators, glob
@@ -2655,6 +2871,8 @@ class SimulationBatchManager:
 
     def __init__(self) -> None:
         self._batches: dict[str, BatchSimulation] = {}
+        #: Ids a resume is preparing right now (under ``_lock``)
+        self._resuming: set[str] = set()
         self._lock = threading.Lock()
 
     def start_batch(
@@ -2794,6 +3012,7 @@ class SimulationBatchManager:
             except BaseException:
                 series_reservation.release(claims, batch_id)  # no series, no claim
                 raise
+            _OWN_CLAIMS.add((str(claims), batch_id))
             batch.reserved_in = claims
             self._batches[batch_id] = batch
 
@@ -2834,92 +3053,173 @@ class SimulationBatchManager:
     ) -> BatchSimulation:
         """Resume an incomplete or interrupted batch simulation."""
         data_path = Path(data_folder).resolve()
+        if not is_safe_batch_id(batch_id):
+            raise KeyError(f"no series record found for batch_id {batch_id!r}")
+        claims = games_folder(data_path)
         with self._lock:
             existing = self._batches.get(batch_id)
-            if existing is not None and existing.status in ("pending", "running"):
-                raise RuntimeError(f"Batch {batch_id} is already active (status={existing.status})")
-
-        used_workers, used_games_per_jvm = checked_series_settings(workers, games_per_jvm)
-        engine: SeriesEngine | None = None
-        if game_executor is None and chunk_runner is None:
-            engine = series_engine(data_path, used_games_per_jvm)
-        qual = bridge_qualification()
-        jar_sha = (
-            command_bridge_jar_sha256(data_path, engine.command) if engine is not None else None
-        )
-
-        if existing is not None:
-            completed_games = [g for g in existing._games if g.status == "finished"]
-            completed_seeds = {g.seed for g in completed_games}
-            remaining_seeds = [s for s in existing.seeds if s not in completed_seeds]
-            with existing._lock:
-                # The old rows of a replayed game are dropped below; their trace stays (#1857).
-                # Only rows that exist are counted: a game never started has none.
-                existing._note_replayed_locked(
-                    [
-                        (g.game_id, g.failure_class, _is_cancelled(g))
-                        for g in latest_row_per_game(existing._games)
-                        if g.status != "finished"
-                    ]
+            if batch_id in self._resuming or (
+                existing is not None and existing.status in ("pending", "running")
+            ):
+                status = existing.status if existing is not None else "pending"
+                raise RuntimeError(f"Batch {batch_id} is already active (status={status})")
+            self._resuming.add(batch_id)
+        try:
+            if existing is not None and existing.reserved_in is not None:
+                existing.worker_done.wait(10)  # the status flips before the claim is given back
+            series_reservation.reap_stale(claims)
+            if not _claim_for_resume(claims, batch_id):
+                raise RuntimeError(f"Batch {batch_id} is already active in another Studio process")
+            try:
+                return self._resume_claimed(
+                    store,
+                    data_path,
+                    batch_id,
+                    existing,
+                    workers=workers,
+                    games_per_jvm=games_per_jvm,
+                    chunk_runner=chunk_runner,
+                    game_executor=game_executor,
                 )
-                existing._games = completed_games
-                existing._played = {g.game_id for g in completed_games}
-                existing.chunks = plan_chunks(remaining_seeds, used_workers, used_games_per_jvm)
-                existing.workers = used_workers
-                existing.games_per_jvm = used_games_per_jvm
-                existing.engine = engine
-                existing.bridge_qualification = dict(qual)
-                if jar_sha is not None:
-                    existing.bridge_jar_sha256 = jar_sha
-                existing._cancel_requested = False
-                existing._finalizing = False
-            batch = existing
-        else:
+            except BaseException:
+                _release_claim(claims, batch_id)
+                raise
+        finally:
+            with self._lock:
+                self._resuming.discard(batch_id)
+
+    def _resume_claimed(
+        self,
+        store: StudioStore,
+        data_path: Path,
+        batch_id: str,
+        existing: BatchSimulation | None,
+        *,
+        workers: int | None,
+        games_per_jvm: int | None,
+        chunk_runner: ChunkRunner | None,
+        game_executor: Callable[..., dict[str, object]] | None,
+    ) -> BatchSimulation:
+        """``resume_batch`` with the id claimed; the claim goes to the returned series."""
+        used_workers, used_games_per_jvm = checked_series_settings(workers, games_per_jvm)
+        if existing is None:
             batch = BatchSimulation.from_saved_series(
                 data_path,
                 batch_id,
                 workers=used_workers,
                 games_per_jvm=used_games_per_jvm,
-                engine=engine,
                 chunk_runner=chunk_runner,
                 game_executor=game_executor,
-                bridge_jar_sha256=jar_sha,
-                qualification=qual,
             )
-            # the failed and stopped rows of the record are played again: keep their trace
-            batch.note_replayed(batch.record_dropped)
-            batch.record_dropped = []
+            dropped = batch.record_dropped
+            status_before = batch.record_status
+        else:
+            batch = existing
+            dropped = [
+                (g.game_id, g.failure_class, _is_cancelled(g))
+                for g in latest_row_per_game(batch._games)
+                if g.status != "finished"
+            ]
+            status_before = batch.status
 
-        with self._lock:
-            self._batches[batch_id] = batch
+        completed_games = [g for g in batch._games if g.status == "finished"]
+        completed_seeds = {g.seed for g in completed_games}
+        remaining_seeds = [s for s in batch.seeds if s not in completed_seeds]
 
-        if not batch.chunks:
-            batch.status = "completed"
-            batch.worker_done.set()
-            return batch
-
-        # Locate or snapshot candidate deck
         safe_rev = batch.revision_id.replace("@", "-").replace("/", "-")
         deck_folder = games_folder(data_path) / "decks"
         own_deck_path = deck_folder / f"{safe_rev}.json"
-        if not own_deck_path.is_file():
-            snapshot = lab_snapshot(store, batch.revision_id)
-            deck_folder.mkdir(parents=True, exist_ok=True)
-            own_deck_path.write_text(
-                json.dumps(snapshot, indent=1, ensure_ascii=False) + "\n", encoding="utf-8"
+
+        # Everything that can refuse the resume comes before the series changes or is listed
+        engine: SeriesEngine | None = None
+        if remaining_seeds:
+            stand_ins = (game_executor, chunk_runner, batch.game_executor, batch.chunk_runner)
+            if all(runner is None for runner in stand_ins):
+                engine = series_engine(data_path, used_games_per_jvm)
+                if engine is None:
+                    state = engine_state(data_path)
+                    raise RuntimeError(str(state.get("reason") or "Engine is not ready"))
+            qual = bridge_qualification()
+            jar_sha = (
+                command_bridge_jar_sha256(data_path, engine.command) if engine is not None else None
             )
+            unverified = batch.check_first_part(completed_games, jar_sha)
+            if not own_deck_path.is_file():
+                snapshot = lab_snapshot(store, batch.revision_id)
+                deck_folder.mkdir(parents=True, exist_ok=True)
+                own_deck_path.write_text(
+                    json.dumps(snapshot, indent=1, ensure_ascii=False) + "\n", encoding="utf-8"
+                )
+
+        with batch._lock:
+            # The old rows of a replayed game are dropped below; their trace stays (#1857).
+            # Only rows that exist are counted: a game never started has none.
+            batch._note_replayed_locked(dropped)
+            batch.record_dropped = []
+            batch._games = completed_games
+            batch._played = {g.game_id for g in completed_games}
+            batch.chunks = plan_chunks(remaining_seeds, used_workers, used_games_per_jvm)
+            batch._cancel_requested = False
+            batch._finalizing = False
+            batch.reserved_in = games_folder(data_path)
+            if remaining_seeds:
+                batch.workers = used_workers
+                batch.games_per_jvm = (
+                    engine.games_per_jvm if engine is not None else used_games_per_jvm
+                )
+                batch.engine = engine
+                if "pilot_fingerprint" not in unverified:
+                    batch.pilot_fingerprint = _derive_pilot_fingerprint(batch.style)
+                batch.resume_unverified = sorted({*batch.resume_unverified, *unverified})
+                batch.bridge_qualification = dict(qual)
+                if jar_sha is not None and "bridge_jar_sha256" not in unverified:
+                    batch.bridge_jar_sha256 = jar_sha
+
+        with self._lock:
+            self._batches[batch_id] = batch
 
         def _open_store() -> StudioStore:
             if store.path is not None:
                 return StudioStore.open(store.path.parent)
             return StudioStore.open(data_path)
 
-        thread = threading.Thread(
-            target=batch.run_worker,
-            kwargs={"store_factory": _open_store, "own_deck_path": own_deck_path},
-            daemon=True,
-        )
-        thread.start()
+        if not remaining_seeds:
+            saved = _run_row_holds(store, batch_id, len(completed_games))
+            if saved:
+                batch.run_id = f"batch-{batch_id}"
+            if saved and status_before == "completed":
+                batch.status = "completed"
+                batch.error = None
+                batch.release_reservation()
+                batch.worker_done.set()
+                return batch
+            # Every game is played but the series was not finished (R2-04): run the finish
+            # step here, with the recorded jar and pin, and save only what is not saved yet.
+            batch.run_worker(
+                store_factory=None if saved else _open_store,
+                own_deck_path=own_deck_path
+                if batch.deck_hash is None and own_deck_path.is_file()
+                else None,
+            )
+            return batch
+
+        prev_status = batch.status
+        try:
+            batch.status = "pending"
+            thread = threading.Thread(
+                target=batch.run_worker,
+                kwargs={"store_factory": _open_store, "own_deck_path": own_deck_path},
+                daemon=True,
+            )
+            thread.start()
+        except BaseException:
+            with batch._lock:
+                batch.status = prev_status
+                batch.reserved_in = None
+            if existing is None:
+                with self._lock:
+                    self._batches.pop(batch_id, None)
+            raise
         return batch
 
     def cancel_batch(self, batch_id: str) -> bool:
@@ -2987,12 +3287,20 @@ def normalize_disk_batch(raw: Mapping[str, object]) -> dict[str, object]:
 
     If no active worker in this process owns the batch, a persisted ``running`` or ``pending``
     status belongs to an earlier process that exited before completion and is surfaced as
-    ``interrupted`` rather than phantom-running.
+    ``interrupted`` rather than phantom-running. A record of another process that still lives
+    (a CLI ``simulate`` next to the server) keeps its status.
     """
     out = dict(raw)
-    if out.get("status") in {"running", "pending"}:
+    owner = out.pop("owner_pid", None)
+    if out.get("status") in {"running", "pending"} and not _is_other_live_process(owner):
         out["status"] = "interrupted"
     return out
+
+
+def _is_other_live_process(pid: object) -> bool:
+    if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0 or pid == os.getpid():
+        return False
+    return series_reservation.is_pid_alive(pid)
 
 
 # Global manager singleton for web runtime

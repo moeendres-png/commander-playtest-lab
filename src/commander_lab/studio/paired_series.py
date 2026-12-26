@@ -22,7 +22,6 @@ import math
 import os
 import re
 import shutil
-import sys
 import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -2583,37 +2582,7 @@ class PairedSeriesManager:
 
     @staticmethod
     def _is_pid_alive(pid: int) -> bool:
-        if sys.platform == "win32":
-            import ctypes
-
-            win_dll = getattr(ctypes, "WinDLL", None)
-            if win_dll is None:
-                return False
-            k32 = win_dll("kernel32", use_last_error=True)
-            k32.OpenProcess.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_uint32]
-            k32.OpenProcess.restype = ctypes.c_void_p
-            k32.GetExitCodeProcess.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint32)]
-            k32.GetExitCodeProcess.restype = ctypes.c_int
-            k32.CloseHandle.argtypes = [ctypes.c_void_p]
-            k32.CloseHandle.restype = ctypes.c_int
-            process_query_limited_info = 0x1000
-            still_active = 259
-            handle = k32.OpenProcess(process_query_limited_info, 0, pid)
-            if not handle:
-                return ctypes.get_last_error() == 5
-            try:
-                exit_code = ctypes.c_uint32()
-                ok = k32.GetExitCodeProcess(handle, ctypes.byref(exit_code))
-                return bool(ok) and exit_code.value == still_active
-            finally:
-                k32.CloseHandle(handle)
-        try:
-            os.kill(pid, 0)
-        except PermissionError:
-            return True
-        except OSError:
-            return False
-        return True
+        return series_reservation.is_pid_alive(pid)
 
     @classmethod
     def _is_lock_alive(cls, lock_path: Path) -> bool:
