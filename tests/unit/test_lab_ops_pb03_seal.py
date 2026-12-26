@@ -112,3 +112,92 @@ def test_a_packet_its_checksums_do_not_cover_is_never_copied(tmp_path: Path, cas
     done = _fetch(tmp_path, _stub(tmp_path, files, sums))
     assert done.returncode == 1, done.stdout
     assert not (tmp_path / "lab").exists()
+
+
+def _git(lab: Path, *args: str) -> str:
+    done = subprocess.run(["git", *args], cwd=lab, capture_output=True, text=True, check=True)
+    return done.stdout
+
+
+def _lab(tmp_path: Path, rules_engines: str = "{}") -> Path:
+    lab = tmp_path / "lab"
+    for name, text in {
+        f"{EPOCHS}/{OLD}/EPOCH_IDENTITY.json": "{}",
+        "config/rules_engines.json": rules_engines,
+        "WS17_SHA256SUMS": "",
+        "scripts/regenerate_hash_manifests.py": "",
+        "scripts/run_broad_secret_scan.py": "print('broad secret scan: PASS')",
+    }.items():
+        path = lab / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    _git(lab, "init", "-q")
+    _git(lab, "add", "-A")
+    _git(lab, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "base")
+    return lab
+
+
+def _seal(tmp_path: Path, env: dict[str, str], *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS / "seal.py"),
+            "1",
+            "--lab",
+            str(tmp_path / "lab"),
+            "--scratch",
+            str(tmp_path / "scratch"),
+            *args,
+        ],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def test_a_verified_packet_replaces_the_unsealed_epoch(tmp_path: Path) -> None:
+    lab = _lab(tmp_path)
+    done = _seal(tmp_path, _stub(tmp_path, _good(), _sums(_good())), "--replace", OLD)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert not (lab / EPOCHS / OLD).exists()
+    assert f"{ROOT_NEW}/receipts/a.json" in _git(lab, "ls-files")
+
+
+def test_a_rerun_of_the_same_source_replaces_its_own_epoch(tmp_path: Path) -> None:
+    lab = _lab(tmp_path)
+    (lab / EPOCHS / OLD / "stale.json").write_text("{}", encoding="utf-8")
+    _git(lab, "add", "-A")
+    _git(lab, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "stale")
+    files = {"EPOCH_IDENTITY.json": _identity(OLD)}
+    env = _stub(tmp_path, files, _sums(files, f"{EPOCHS}/{OLD}/"))
+    done = _seal(tmp_path, env, "--replace", OLD)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert not (lab / EPOCHS / OLD / "stale.json").exists()
+    assert (lab / EPOCHS / OLD / "EPOCH_IDENTITY.json").read_bytes() == _identity(OLD)
+
+
+def test_a_bad_packet_leaves_the_old_epoch_alone(tmp_path: Path) -> None:
+    lab = _lab(tmp_path)
+    done = _seal(tmp_path, _stub(tmp_path, _good(), ""), "--replace", OLD)
+    assert done.returncode != 0
+    assert (lab / EPOCHS / OLD / "EPOCH_IDENTITY.json").is_file()
+    assert _git(lab, "status", "--porcelain") == ""
+
+
+@pytest.mark.parametrize("replace", [OLD, ".", ".."])
+def test_an_epoch_the_engine_config_names_is_never_removed(tmp_path: Path, replace: str) -> None:
+    lab = _lab(tmp_path, json.dumps({"evidence_epoch": f"{EPOCHS}/{OLD}"}))
+    done = _seal(tmp_path, _stub(tmp_path, _good(), _sums(_good())), "--replace", replace)
+    assert done.returncode != 0
+    assert (lab / EPOCHS / OLD / "EPOCH_IDENTITY.json").is_file()
+    assert _git(lab, "status", "--porcelain") == ""
+
+
+def test_a_failed_git_add_stops_before_the_secret_scan(tmp_path: Path) -> None:
+    lab = _lab(tmp_path)
+    (lab / ".git" / "index.lock").write_text("", encoding="utf-8")
+    done = _seal(tmp_path, _stub(tmp_path, _good(), _sums(_good())))
+    assert done.returncode != 0
+    assert "git add" in done.stderr
+    assert "secret scan" not in done.stdout
