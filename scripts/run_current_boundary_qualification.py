@@ -965,7 +965,6 @@ def build_xmage_pb03_admission(materialization) -> dict[str, Any]:
             f"30-row boundary: {document['counts']}"
         )
     write("PB03_DIMENSION_ADMISSION.json", document)
-    write("PB03_ADMISSION_MATRIX.json", document)
     return document
 
 
