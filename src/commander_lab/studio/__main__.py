@@ -1083,8 +1083,9 @@ def _games(args: argparse.Namespace) -> int:
         if args.seat_style:
             for item in args.seat_style:
                 parts = item.split(":", 1)
-                if len(parts) == 2:
-                    seat_styles[int(parts[0])] = float(parts[1])
+                if len(parts) != 2:
+                    _parser().error(f"--seat-style: expected SEAT:STYLE, got {item!r}")
+                seat_styles[int(parts[0])] = float(parts[1])
 
         result = play_recorded_game(
             folder,

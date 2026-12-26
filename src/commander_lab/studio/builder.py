@@ -467,7 +467,22 @@ def pool_members(store: StudioStore, commander_names: Sequence[str]) -> list[sql
     ]
 
 
-def _edhrec_entry(widest: sqlite3.Row | None, signal: object) -> dict[str, object] | None:
+def _inclusion_snapshots(db: sqlite3.Connection, commanders: Sequence[str]) -> dict[str, str]:
+    """When each stored commander inclusion signal was captured, by casefolded card name."""
+    if len(commanders) != 1:
+        return {}
+    rows = db.execute(
+        "SELECT c.card_name, s.snapshot_date FROM card_signal c JOIN source s USING (source_id) "
+        "WHERE c.commander_name = ? AND c.signal = 'edhrec_commander_inclusion' "
+        "AND s.snapshot_date IS NOT NULL",
+        (commanders[0],),
+    )
+    return {str(name).casefold(): str(day) for name, day in rows}
+
+
+def _edhrec_entry(
+    widest: sqlite3.Row | None, signal: object, captured: str | None = None
+) -> dict[str, object] | None:
     """The EDHREC figure of a card: the older table row when it has a value, else the
     commander's stored inclusion signal (a share, shown as percent), else None (unknown)."""
     if widest is not None and widest["value"] is not None:
@@ -485,6 +500,7 @@ def _edhrec_entry(widest: sqlite3.Row | None, signal: object) -> dict[str, objec
             "numerator": signal.get("numerator"),
             "denominator": signal.get("denominator"),
             "origin": "signal",
+            "snapshot": captured,
         }
     if widest is not None:
         return {
@@ -761,6 +777,7 @@ def _unowned_pool_cards(
         elif obs["card_id"] is None:
             edhrec_by_name.setdefault(obs["card_name"], obs)
     signals_by_name = _signals_by_name(db, commander_names)
+    snapshots = _inclusion_snapshots(db, commander_names)
     saved_ids = _saved_deck_card_ids(db, commander_ids)
     card_labels_map = _card_labels(store)
 
@@ -903,7 +920,11 @@ def _unowned_pool_cards(
             "roles": roles.get(oracle_id, []),
             "decks": card_hits or {},
             "decks_known": card_hits is not None,
-            "edhrec": _edhrec_entry(widest, shown_signals.get("inclusion")),
+            "edhrec": _edhrec_entry(
+                widest,
+                shown_signals.get("inclusion"),
+                snapshots.get(name_cf) or snapshots.get(front_cf),
+            ),
             "signals": shown_signals,
             "playgroup": playgroup_entry(pg),
         }
@@ -994,6 +1015,7 @@ def pool_cards(
     roles = role_names(db)
     playgroup = playgroup_rows(db)
     signal_values: dict[str, dict[str, object]] = {}
+    captured = _inclusion_snapshots(store.connection, commander_names)
     if with_signals and len(commander_names) == 1:
         # Imported here: strength_view imports this module.
         from . import strength_view
@@ -1094,7 +1116,12 @@ def pool_cards(
                 # readers); True: ``decks`` holds real counts per group, 0 included.
                 "decks": hits.get(str(row["oracle_name"]), {}),
                 "decks_known": str(row["oracle_name"]) in hits,
-                "edhrec": _edhrec_entry(widest, signal_values.get(card_id, {}).get("inclusion")),
+                "edhrec": _edhrec_entry(
+                    widest,
+                    signal_values.get(card_id, {}).get("inclusion"),
+                    captured.get(str(row["oracle_name"]).casefold())
+                    or captured.get(str(row["oracle_name"]).split(" // ")[0].casefold()),
+                ),
                 "signals": signal_values.get(card_id, {}),
                 "playgroup": playgroup_entry(pg),
             }

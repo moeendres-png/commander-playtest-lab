@@ -1272,7 +1272,7 @@ async function alternativesBox(card) {
   box.append(table([tierCopy("Card", "Karte"), tierCopy("Mana value", "Manawert"), tierCopy("Difference", "Unterschied"), tierCopy("Roles in common", "Gemeinsame Rollen"), tierCopy("Missing roles", "Fehlt gegenüber dieser Karte"), tierCopy("Additional roles", "Zusätzlich"), tierCopy("Source decks", "Quelldecks"), tierCopy("Live games", "Echte Spiele")], shown.map((item) => [
     h("span", { class: "name", onclick: () => openCard(item.card) }, (state.marks.get(item.card.card_id) || {}).favorite ? h("span", { class: "star" }, "★ ") : null, item.card.name),
     StudioUI.numFlex(item.card.mana_value, 2),
-    item.mana_value_delta === 0 ? tierCopy("Same", "gleich") : `${item.mana_value_delta > 0 ? "+" : ""}${StudioUI.numFlex(item.mana_value_delta, 2)}`,
+    item.mana_value_delta === null ? tierCopy("unknown", "unbekannt") : item.mana_value_delta === 0 ? tierCopy("Same", "gleich") : `${item.mana_value_delta > 0 ? "+" : ""}${StudioUI.numFlex(item.mana_value_delta, 2)}`,
     item.shared_roles.map(roleName).join(", "),
     item.missing_roles.map(roleName).join(", ") || tierCopy("None", "nichts"),
     item.only_candidate_roles.map(roleName).join(", ") || tierCopy("None", "nichts"),

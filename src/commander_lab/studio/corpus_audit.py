@@ -34,7 +34,7 @@ from .decklist_import import COMMANDER_NAME
 from .decks import color_set
 
 AUDIT_SCHEMA = "studio-corpus-audit-1"
-DECK_SECTIONS = ("commander", "main")
+DECK_SECTIONS = ("commander", "main", "mainboard")
 REASONS = ("card_count_not_100", "commander_not_chulane", "card_not_legal", "outside_identity")
 DIMENSIONS = ("source", "bracket", "variant")
 UNKNOWN = "unbekannt"

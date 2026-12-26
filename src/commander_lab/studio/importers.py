@@ -1879,12 +1879,14 @@ def import_playgroup_atlas(
     records_imported = 0
     top_commanders_imported = 0
     final_zones_imported = 0
+    rows_skipped = broken_lists = 0
 
     with db:
         for row in records:
             card_name = _text(row.get("card_name") or row.get("name")) or ""
             identity = _atlas_identity(db, row, card_name)
             if identity is None:
+                rows_skipped += 1
                 continue
             oracle_id, card_id = identity
             slug = _text(row.get("slug")) or to_playgroup_slug(card_name)
@@ -2056,16 +2058,20 @@ def import_playgroup_atlas(
 
             # Top commanders
             # Children belong to this snapshot only, even when the new field is absent.
-            db.execute(
-                "DELETE FROM playgroup_top_commander WHERE oracle_id = ? AND format_mode = ?",
-                (oracle_id, format_mode),
-            )
             top_commanders = row.get("top_commanders")
+            broken = False
             if isinstance(top_commanders, str) and top_commanders.startswith("["):
                 try:
                     top_commanders = json.loads(top_commanders)
-                except Exception:
-                    top_commanders = []
+                except json.JSONDecodeError:
+                    broken = True
+            if broken:
+                broken_lists += 1  # unreadable: the old rows stay
+            else:
+                db.execute(
+                    "DELETE FROM playgroup_top_commander WHERE oracle_id = ? AND format_mode = ?",
+                    (oracle_id, format_mode),
+                )
             if isinstance(top_commanders, list | tuple):
                 for tc in top_commanders:
                     if isinstance(tc, dict):
@@ -2104,16 +2110,20 @@ def import_playgroup_atlas(
 
             # Final zones
             # Children belong to this snapshot only, even when the new field is absent.
-            db.execute(
-                "DELETE FROM playgroup_final_zone WHERE oracle_id = ? AND format_mode = ?",
-                (oracle_id, format_mode),
-            )
             final_zones = row.get("final_zones")
+            broken = False
             if isinstance(final_zones, str) and final_zones.startswith("["):
                 try:
                     final_zones = json.loads(final_zones)
-                except Exception:
-                    final_zones = []
+                except json.JSONDecodeError:
+                    broken = True
+            if broken:
+                broken_lists += 1  # unreadable: the old rows stay
+            else:
+                db.execute(
+                    "DELETE FROM playgroup_final_zone WHERE oracle_id = ? AND format_mode = ?",
+                    (oracle_id, format_mode),
+                )
             if isinstance(final_zones, list | tuple):
                 for fz in final_zones:
                     if isinstance(fz, dict):
@@ -2135,4 +2145,6 @@ def import_playgroup_atlas(
         "records_imported": records_imported,
         "top_commanders_imported": top_commanders_imported,
         "final_zones_imported": final_zones_imported,
+        "rows_skipped": rows_skipped,
+        "broken_lists": broken_lists,
     }
