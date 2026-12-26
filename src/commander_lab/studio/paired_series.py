@@ -918,10 +918,6 @@ def estimate_series_duration(
     return payload
 
 
-#: One resolver for every surface (batch, series, experiment): unknown is an error.
-_resolve_opponent_paths = resolve_opponent_paths
-
-
 def is_revision_ref(ref: str) -> bool:
     """A Studio deck state (``<deck>@<hash>`` or ``repo:<stem>``), not a repository precon."""
     return "@" in ref or ref.startswith("repo:")
@@ -2425,9 +2421,7 @@ class PairedSeriesManager:
 
         if opponent_ids is None or not any(is_revision_ref(str(o)) for o in opponent_ids):
             # precons only: checked before anything is written
-            _resolve_opponent_paths(
-                pod, opponent_ids, allow_unreleased_seats=allow_unreleased_seats
-            )
+            resolve_opponent_paths(pod, opponent_ids, allow_unreleased_seats=allow_unreleased_seats)
 
         claims = games_folder(data_path)
         series_id: str | None = None

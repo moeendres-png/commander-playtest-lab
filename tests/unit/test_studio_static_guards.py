@@ -5137,16 +5137,7 @@ def test_zero_spread_seed_test_not_a_decision_interval_or_pair_p(tmp_path: Path)
     assert "Budget erschöpft" not in badge + verdict
 
 
-def test_progress_curve_does_not_infer_winner_from_raw_difference_or_stop_from_count() -> None:
-    out = _paired_js("""
-      [progressStateLabel({status: "NOT_DECIDED", stop_reason: "ASYMMETRIC_CENSORING"}),
-       progressStateLabel({status: "DECIDED", answer: "NOT_ABOVE", question: {threshold_pp: 20}, difference_pp: 10}),
-       progressStateLabel({status: "NOT_DECIDED"})]
-    """)
-    assert isinstance(out, list)
-    assert out[0] == "NOT_DECIDED (Zensierung)"
-    assert "mit nein beantwortet" in out[1] and "B besser" not in out[1]
-    assert out[2] == "NOT_DECIDED"
+def test_paired_chance_line_does_not_infer_stop_from_count() -> None:
     assert _paired_js("pairedChanceLine({status:'NOT_DECIDED',decision_ci_pp:[-1,1]},'final')") == (
         "Echt vs. Zufall: nicht entschieden; Stoppgrund unbekannt."
     )

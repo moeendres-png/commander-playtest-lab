@@ -79,7 +79,7 @@ from commander_lab.bridge_qualification import BRIDGE_AHEAD, BRIDGE_ALIGNED
 
 from . import series_record
 from .games import COHORT_PLAYED, COHORT_SIMULATED, COHORT_UNKNOWN, LOG_SCHEMA, game_cohort
-from .simulations import wilson_score_interval
+from .simulations import wilson_interval_unrounded, wilson_score_interval
 
 # 3 since #1683: strata of deck state and table size; ``unknown_strata`` replaces ``unknown_stand``.
 # 4 since #1694: ``cohorts`` holds one combined table per table size.
@@ -1149,16 +1149,7 @@ def newcombe_difference(
 
 def wilson_unrounded(wins: float, total: int) -> tuple[float, float]:
     """The Wilson 95 % bounds of ``simulations.wilson_score_interval`` without rounding."""
-    if total <= 0:
-        return (0.0, 0.0)
-    p = max(0.0, min(1.0, wins / total))
-    z = 1.95996
-    denom = 1.0 + (z * z) / total
-    center = (p + (z * z) / (2.0 * total)) / denom
-    spread = (
-        z * math.sqrt(max(0.0, (p * (1.0 - p)) / total + (z * z) / (4.0 * total * total)))
-    ) / denom
-    return (max(0.0, center - spread), min(1.0, center + spread))
+    return wilson_interval_unrounded(wins, total)
 
 
 def _pp(value: float) -> float:

@@ -215,8 +215,7 @@ deck states of that table size are combined stratified by the same rules: never 
 of engine, bridge jar, pilot, decision policy or pod set, and only above `min_exposed`. A single
 stratum of another table size therefore no longer takes the stratified view away from the
 others. The page shows one section per table size, and every stratum appears once in it with its
-own n/N and provenance. `compare_logs` (paired comparison over a logs folder) refuses pairs of
-two table sizes in one answer unless `--allow-mixed` is given.
+own n/N and provenance.
 
 What it does not say: how strong the pilots are or how a human would play the card (the pilot
 decides how the card is used); anything outside the pods that were simulated (the opponents

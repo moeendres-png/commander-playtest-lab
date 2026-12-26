@@ -24,12 +24,55 @@ from commander_lab.qualification.current_boundary.bridge_launcher import (
 )
 from commander_lab.studio import __main__ as studio_cli
 from commander_lab.studio import paired_comparison
-from commander_lab.studio.card_outcomes import game_exposures
+from commander_lab.studio.card_outcomes import game_exposures, load_exposures
 from commander_lab.studio.paired_comparison import (
+    DEFAULT_SIGNIFICANCE_LEVEL,
+    DEFAULT_THRESHOLD_PP,
     PlayedGame,
-    compare_logs,
+    _summarize,
+    pair_exposures,
     run_comparison_series,
 )
+
+
+def _pair_logs(
+    games_dir: Path,
+    *,
+    base_deck_id: str,
+    variant_deck_id: str,
+    allow_mixed: bool = False,
+) -> tuple[dict[str, object], dict[str, object]]:
+    """Exercise the live exposure loader, pairer, and summarizer directly in tests."""
+    report = load_exposures(games_dir)
+    pairs, unpaired_base, unpaired_variant, seedless = pair_exposures(
+        report["exposures"], base_deck_id=base_deck_id, variant_deck_id=variant_deck_id
+    )
+    result, _ = _summarize(
+        pairs,
+        base_deck_id=base_deck_id,
+        variant_deck_id=variant_deck_id,
+        threshold_pp=DEFAULT_THRESHOLD_PP,
+        significance_level=DEFAULT_SIGNIFICANCE_LEVEL,
+        alpha=DEFAULT_SIGNIFICANCE_LEVEL,
+        exposures=report["exposures"],
+        allow_mixed=allow_mixed,
+        series=False,
+    )
+    if seedless:
+        result["warnings"].append(
+            f"{seedless} game(s) of the two decks carry no seed and cannot pair"
+        )
+    if report["skipped_foreign"]:
+        result["warnings"].append(f"{report['skipped_foreign']} foreign log(s) excluded")
+    if report["skipped_determinism_violation"]:
+        result["warnings"].append(
+            f"{report['skipped_determinism_violation']} log(s) from series with "
+            "DETERMINISM_VIOLATION excluded"
+        )
+    result["unpaired_base"] = unpaired_base
+    result["unpaired_variant"] = unpaired_variant
+    return result, report
+
 
 pytestmark = pytest.mark.usefixtures("fixed_bridge_jar_for_the_experiment_start_gate")
 
@@ -135,7 +178,7 @@ def test_pairing_needs_same_seed_seat_and_table(tmp_path: Path) -> None:
     _write_log(tmp_path, "v8", decks=[VARIANT, OPP1, OPP2], winners=[0], seed=8)
     _write_log(tmp_path, "b9", decks=[BASE, OPP1, "deck/opp3"], winners=[0], seed=9)
     _write_log(tmp_path, "v9", decks=[VARIANT, OPP1, OPP2], winners=[0], seed=9)
-    result = compare_logs(tmp_path, base_deck_id=BASE, variant_deck_id=VARIANT)
+    result, _ = _pair_logs(tmp_path, base_deck_id=BASE, variant_deck_id=VARIANT)
     assert result["pairs_completed"] == 1
     pair = result["pairs"][0]
     assert (pair["seed"], pair["seat"]) == (7, 0)
@@ -149,7 +192,7 @@ def test_duplicate_keys_pair_off_in_game_id_order(tmp_path: Path) -> None:
     _write_log(tmp_path, "b2", decks=[BASE, OPP1, OPP2], winners=[0], seed=5)
     _write_log(tmp_path, "b1", decks=[BASE, OPP1, OPP2], winners=[1], seed=5)
     _write_log(tmp_path, "v1", decks=[VARIANT, OPP1, OPP2], winners=[0], seed=5)
-    result = compare_logs(tmp_path, base_deck_id=BASE, variant_deck_id=VARIANT)
+    result, _ = _pair_logs(tmp_path, base_deck_id=BASE, variant_deck_id=VARIANT)
     assert result["pairs_completed"] == 1
     assert result["pairs"][0]["base_game_id"] == "b1"
     assert result["unpaired_base"] == 1
@@ -157,7 +200,7 @@ def test_duplicate_keys_pair_off_in_game_id_order(tmp_path: Path) -> None:
 
 def test_no_pairs_is_reported_not_scored(tmp_path: Path) -> None:
     _write_log(tmp_path, "b1", decks=[BASE, OPP1, OPP2], winners=[0], seed=1)
-    result = compare_logs(tmp_path, base_deck_id=BASE, variant_deck_id=VARIANT)
+    result, _ = _pair_logs(tmp_path, base_deck_id=BASE, variant_deck_id=VARIANT)
     assert result["status"] == "NO_PAIRS" and result["stop_reason"] == "NO_PAIRS"
     assert result["difference_pp"] is None and result["sign_test_p_value"] is None
     assert result["discordant_share"] is None
@@ -183,7 +226,7 @@ def test_paired_statistics_match_hand_computed_values(tmp_path: Path) -> None:
             winners=[0] if variant_won else [1],
             seed=seed,
         )
-    result = compare_logs(tmp_path, base_deck_id=BASE, variant_deck_id=VARIANT)
+    result, _ = _pair_logs(tmp_path, base_deck_id=BASE, variant_deck_id=VARIANT)
     assert result["pairs_completed"] == 10
     assert result["base_rate"] == 0.3 and result["variant_rate"] == 0.7
     assert result["difference_pp"] == 40.0
@@ -197,7 +240,7 @@ def test_paired_statistics_match_hand_computed_values(tmp_path: Path) -> None:
     ci = result["difference_ci95_pp"]
     assert ci is not None and ci[0] < 0.0 < ci[1]
     assert result["detectable_difference_pp"] is not None
-    assert result["status"] == "NOT_DECIDED" and result["stop_reason"] == "SINGLE_LOOK"
+    assert result["status"] == "NOT_DECIDED"
     assert result["pods"] == [{"opponents": [OPP1, OPP2], "pairs": 10}]
 
 
@@ -220,7 +263,7 @@ def test_discordant_share_counts_tied_pairs_in_the_denominator(tmp_path: Path) -
             winners=[0] if variant_won else [1],
             seed=seed,
         )
-    result = compare_logs(tmp_path, base_deck_id=BASE, variant_deck_id=VARIANT)
+    result, _ = _pair_logs(tmp_path, base_deck_id=BASE, variant_deck_id=VARIANT)
     assert result["base_rate"] == 0.2 and result["variant_rate"] == 0.4
     assert result["tied_pairs"] == 6
     # 4 discordant of 10 pairs (not of the 4 discordant ones)
@@ -233,8 +276,8 @@ def test_mixed_engine_commits_are_refused_unless_allowed(tmp_path: Path) -> None
     _write_log(tmp_path, "b1", decks=[BASE, OPP1, OPP2], winners=[0], seed=1)
     _write_log(tmp_path, "v1", decks=[VARIANT, OPP1, OPP2], winners=[0], seed=1, commit="b" * 40)
     with pytest.raises(ValueError, match="mixed engine commits"):
-        compare_logs(tmp_path, base_deck_id=BASE, variant_deck_id=VARIANT)
-    pooled = compare_logs(tmp_path, base_deck_id=BASE, variant_deck_id=VARIANT, allow_mixed=True)
+        _pair_logs(tmp_path, base_deck_id=BASE, variant_deck_id=VARIANT)
+    pooled, _ = _pair_logs(tmp_path, base_deck_id=BASE, variant_deck_id=VARIANT, allow_mixed=True)
     assert len(pooled["engine_commits"]) == 2
     assert any("mixed engine commits" in w for w in pooled["warnings"])
 
@@ -247,14 +290,14 @@ def test_pairs_of_two_table_sizes_are_never_averaged_unless_allowed(tmp_path: Pa
     _write_log(tmp_path, "b2", decks=[BASE, OPP1], winners=[1], seed=2)
     _write_log(tmp_path, "v2", decks=[VARIANT, OPP1], winners=[0], seed=2)
     with pytest.raises(ValueError, match="mixed table sizes in one comparison: 2, 3"):
-        compare_logs(tmp_path, base_deck_id=BASE, variant_deck_id=VARIANT)
-    pooled = compare_logs(tmp_path, base_deck_id=BASE, variant_deck_id=VARIANT, allow_mixed=True)
+        _pair_logs(tmp_path, base_deck_id=BASE, variant_deck_id=VARIANT)
+    pooled, _ = _pair_logs(tmp_path, base_deck_id=BASE, variant_deck_id=VARIANT, allow_mixed=True)
     assert pooled["pairs_completed"] == 2
     assert "mixed table sizes pooled: 2, 3" in pooled["warnings"]
     # one table size only: no refusal, no warning
     (tmp_path / "b2.jsonl").unlink()
     (tmp_path / "v2.jsonl").unlink()
-    single = compare_logs(tmp_path, base_deck_id=BASE, variant_deck_id=VARIANT)
+    single, _ = _pair_logs(tmp_path, base_deck_id=BASE, variant_deck_id=VARIANT)
     assert single["pairs_completed"] == 1
     assert not any("table sizes" in w for w in single["warnings"])
 
@@ -425,30 +468,11 @@ def test_result_names_provenance_and_execution(tmp_path: Path) -> None:
 # --- regression tests from the #1296 review ----------------------------------------------
 
 
-def test_logs_mode_reports_failed_games_seeds_and_pin(tmp_path: Path) -> None:
-    _write_log(tmp_path, "b1", decks=[BASE, OPP1, OPP2], winners=[0], seed=7)
-    _write_log(tmp_path, "v1", decks=[VARIANT, OPP1, OPP2], winners=[0], seed=7)
-    # a base game that never finished: no result record, so the loader skips
-    # it — but it names the base deck and must not vanish from the result
-    _write_log(tmp_path, "b-failed", decks=[BASE, OPP1, OPP2], winners=[0], seed=8, status=None)
-    result = compare_logs(tmp_path, base_deck_id=BASE, variant_deck_id=VARIANT)
-    assert result["pairs_completed"] == 1
-    assert result["games_failed_base"] == 1 and result["games_failed_variant"] == 0
-    # in logs mode the failed game belongs to no pair: censored stays 0 and a
-    # warning says why, instead of the counters claiming a clean zero
-    assert result["pairs_censored"] == 0
-    assert any("failed or unfinished" in w for w in result["warnings"])
-    # seeds names the completed seeds in logs mode; engine_pin is the current
-    # canonical pin, and a warning keeps it from posing as the games' own pin
-    assert result["seeds"] == [7] and result["seeds_completed"] == [7]
-    assert any("engine_pin" in w for w in result["warnings"])
-
-
 def test_seedless_games_warn_and_never_pair(tmp_path: Path) -> None:
     _write_log(tmp_path, "b7", decks=[BASE, OPP1, OPP2], winners=[0], seed=7)
     _write_log(tmp_path, "v7", decks=[VARIANT, OPP1, OPP2], winners=[0], seed=7)
     _write_log(tmp_path, "b-noseed", decks=[BASE, OPP1, OPP2], winners=[0], seed=None)
-    result = compare_logs(tmp_path, base_deck_id=BASE, variant_deck_id=VARIANT)
+    result, _ = _pair_logs(tmp_path, base_deck_id=BASE, variant_deck_id=VARIANT)
     assert result["pairs_completed"] == 1
     assert any("carry no seed" in w for w in result["warnings"])
 
@@ -2081,7 +2105,7 @@ def test_a_series_recorded_with_the_old_key_version_is_not_resumable_and_not_a_v
     assert manager.get_job("oldkey") is None and journal.read_bytes() == before
 
 
-# --- S1 (#1660): table/table_hash forwarding + compare_logs violation/foreign filtering -------
+# --- S1 (#1660): table/table_hash forwarding + load_exposures violation/foreign filtering -------
 
 
 def test_parallel_window_player_forwards_table_and_table_hash_to_tasks_and_manifest(
@@ -2350,7 +2374,7 @@ def test_start_experiment_forwards_table_and_table_hash_to_start_series(
 
 
 def test_compare_logs_excludes_foreign_and_violated_series_logs(tmp_path: Path) -> None:
-    """S1 (#1660): compare_logs excludes foreign logs in a series dir and violated series in games/."""
+    """S1 (#1660): load_exposures excludes foreign logs in a series dir and violated series in games/."""
     # 1. Series dir with manifest.json: foreign pair is excluded with warning
     sdir = tmp_path / "series_dir"
     sdir.mkdir()
@@ -2370,7 +2394,7 @@ def test_compare_logs_excludes_foreign_and_violated_series_logs(tmp_path: Path) 
         ],
     }
     (sdir / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
-    res = paired_comparison.compare_logs(sdir, base_deck_id=BASE, variant_deck_id=VARIANT)
+    res, _ = _pair_logs(sdir, base_deck_id=BASE, variant_deck_id=VARIANT)
     assert res["pairs_completed"] == 1
     assert any("foreign log(s)" in w for w in res["warnings"])
 
@@ -2419,7 +2443,7 @@ def test_compare_logs_excludes_foreign_and_violated_series_logs(tmp_path: Path) 
         + "\n",
         encoding="utf-8",
     )
-    viol_res = paired_comparison.compare_logs(gdir, base_deck_id=BASE, variant_deck_id=VARIANT)
+    viol_res, _ = _pair_logs(gdir, base_deck_id=BASE, variant_deck_id=VARIANT)
     assert viol_res["status"] == "NO_PAIRS"
     assert viol_res["pairs_completed"] == 0
     assert any("DETERMINISM_VIOLATION" in w for w in viol_res["warnings"])

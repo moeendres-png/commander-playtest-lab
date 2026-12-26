@@ -46,9 +46,7 @@ from commander_lab.qualification.current_boundary.bridge_launcher import (
 
 from .card_outcomes import (
     GameExposure,
-    LoadReport,
     game_exposures,
-    load_exposures,
     pilot_identity,
     table_size_of,
 )
@@ -1744,120 +1742,6 @@ def _summarize(
         "pairs": list(pairs),
     }
     return result, answer
-
-
-def compare_logs(
-    games_dir: str | Path,
-    *,
-    base_deck_id: str,
-    variant_deck_id: str,
-    threshold_pp: float = DEFAULT_THRESHOLD_PP,
-    significance_level: float = DEFAULT_SIGNIFICANCE_LEVEL,
-    allow_mixed: bool = False,
-) -> PairedComparison:
-    """Pair the finished games of two decks in a logs folder and answer the question.
-
-    One look at the full significance level; for a series that stops by itself use
-    :func:`run_comparison_series`.
-
-    Provenance in this mode: ``games_failed_base``/``games_failed_variant`` count
-    the failed or unfinished games naming each deck (the load report's
-    ``skipped_with_deck``). Such a game belongs to no pair, so ``pairs_censored``
-    stays 0 here and a warning names the skipped games instead of letting the
-    counters claim a false zero. ``seeds`` names the completed seeds (attempted
-    seeds are a series concept), and ``engine_pin`` is the current canonical
-    pin — the recorded provenance of the paired games themselves is in
-    ``engine_commits``.
-
-    Fail-closed series filtering (S1, #1660): delegated to :func:`card_outcomes.load_exposures`.
-    When ``games_dir`` contains a ``manifest.json``, logs whose ``game_id`` is not listed in that
-    manifest are excluded (``skipped_foreign``). When ``games_dir`` itself or any subdirectory of
-    ``games_dir / "series"`` has a ``DETERMINISM_VIOLATION`` or an unreadable/corrupt manifest or
-    journal, the affected games (or all games when a manifest itself cannot be read) are excluded
-    fail-closed (``skipped_determinism_violation``) and reported in ``warnings``.
-    """
-    if base_deck_id == variant_deck_id:
-        raise ValueError("base and variant must be two different decks")
-    if not 0.0 < significance_level < 1.0:
-        raise ValueError("significance_level must be within (0, 1)")
-    report: LoadReport = load_exposures(games_dir)
-    pairs, unpaired_base, unpaired_variant, seedless = pair_exposures(
-        report["exposures"], base_deck_id=base_deck_id, variant_deck_id=variant_deck_id
-    )
-    result, answer = _summarize(
-        pairs,
-        base_deck_id=base_deck_id,
-        variant_deck_id=variant_deck_id,
-        threshold_pp=threshold_pp,
-        significance_level=significance_level,
-        alpha=significance_level,
-        exposures=report["exposures"],
-        allow_mixed=allow_mixed,
-        series=False,
-    )
-    if seedless:
-        result["warnings"].append(
-            f"{seedless} game(s) of the two decks carry no seed and cannot pair"
-        )
-    failed_base = report["skipped_with_deck"].get(base_deck_id, 0)
-    failed_variant = report["skipped_with_deck"].get(variant_deck_id, 0)
-    result["games_failed_base"] = failed_base
-    result["games_failed_variant"] = failed_variant
-    if failed_base or failed_variant:
-        result["warnings"].append(
-            f"{failed_base} failed or unfinished game(s) name the base deck and "
-            f"{failed_variant} the variant deck; in logs mode they belong to no "
-            "pair, so pairs_censored stays 0 — a skipped game is never scored"
-        )
-    if report["skipped_foreign"]:
-        result["warnings"].append(
-            f"{report['skipped_foreign']} foreign log(s) not listed in the series manifest "
-            "were excluded"
-        )
-    if report["skipped_determinism_violation"]:
-        result["warnings"].append(
-            f"{report['skipped_determinism_violation']} log(s) from series with "
-            "DETERMINISM_VIOLATION or unreadable manifest/journal were excluded"
-        )
-    if pairs:
-        result["warnings"].append(
-            "engine_pin names the current canonical pin; the paired games were "
-            "recorded under the engine commits listed in engine_commits"
-        )
-    result["seeds"] = list(result["seeds_completed"])
-    result["unpaired_base"] = unpaired_base
-    result["unpaired_variant"] = unpaired_variant
-    result["consistency_table"] = _build_paired_consistency_table(
-        pairs_completed=result["pairs_completed"],
-        pairs_censored=result["pairs_censored"],
-        games_failed_base=failed_base,
-        games_failed_variant=failed_variant,
-        seeds_completed_count=len(result["seeds_completed"]),
-        seeds_attempted_count=len(result["seeds"]),
-        base_wins=sum(pair["base_credit"] for pair in pairs),
-        variant_wins=sum(pair["variant_credit"] for pair in pairs),
-        base_rate=result["base_rate"],
-        variant_rate=result["variant_rate"],
-        variant_only_wins=result["variant_only_wins"],
-        baseline_only_wins=result["baseline_only_wins"],
-        discordant_share=result["discordant_share"],
-        tested_seats=sorted({pair["seat"] for pair in pairs}),
-    )
-    if result["status"] == "DECIDED":
-        result["stop_reason"] = "DECIDED_" + str(answer)
-    elif result["status"] == "NOT_DECIDED":
-        result["stop_reason"] = "SINGLE_LOOK"
-    result["execution"] = {"mode": "logs", "executor": "studio-paired-comparison-1"}
-    # Legacy logs have no plan to bind identity against: readable and
-    # exploratory, never qualified exact-revision acceptance (#2226 S3).
-    result["plan_units"] = []
-    result["identity_acceptance"] = summarize_identity_evidence(
-        [], legacy=True, legacy_reason="logs comparison without a paired plan"
-    )
-    result["warnings"].append(
-        "identity acceptance UNKNOWN (legacy logs comparison, no plan-bound identity)"
-    )
-    return result
 
 
 def run_comparison_series(

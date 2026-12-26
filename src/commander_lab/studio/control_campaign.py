@@ -568,12 +568,10 @@ HandReader = Callable[[Path, Mapping[str, object]], list[HandSample]]
 LandCounter = Callable[[StudioStore, str], ArmLands | None]
 
 
-def default_hand_reader(data_folder: Path, raw: Mapping[str, object]) -> list[HandSample]:
-    """First dealt hands of the tested seat for every pair of a stored paired series, read from
-    the game logs by game id; a game without a log or a hand gives ``hand=None``."""
+def _hands_from_exposures(
+    games: Mapping[str, Mapping[str, object]], raw: Mapping[str, object]
+) -> list[HandSample]:
     result = _dict(raw.get("result"))
-    report = card_outcomes.load_exposures(games_folder(data_folder))
-    games = {g["game_id"]: g for g in report["exposures"]}
     refs = {"base": _text(raw.get("base_ref")), "variant": _text(raw.get("variant_ref"))}
     out: list[HandSample] = []
     for item in _list(result.get("pairs")):
@@ -588,11 +586,21 @@ def default_hand_reader(data_folder: Path, raw: Mapping[str, object]) -> list[Ha
             game = games.get(str(pair.get(key)))
             hand: tuple[str, ...] | None = None
             if game is not None:
-                for row in game["seats"]:
-                    if row["seat"] == seat and row["first_dealt_hand"] is not None:
-                        hand = tuple(row["first_dealt_hand"])
+                for row in _list(game.get("seats")):
+                    seat_row = _dict(row)
+                    first_hand = seat_row.get("first_dealt_hand")
+                    if seat_row.get("seat") == seat and isinstance(first_hand, list):
+                        hand = tuple(str(card) for card in first_hand)
             out.append(HandSample(seed, seat, revision, hand))
     return out
+
+
+def default_hand_reader(data_folder: Path, raw: Mapping[str, object]) -> list[HandSample]:
+    """First dealt hands of the tested seat for every pair of a stored paired series, read from
+    the game logs by game id; a game without a log or a hand gives ``hand=None``."""
+    report = card_outcomes.load_exposures(games_folder(data_folder))
+    games = {g["game_id"]: g for g in report["exposures"]}
+    return _hands_from_exposures(games, raw)
 
 
 def default_land_counter(store: StudioStore, revision_id: str) -> ArmLands | None:
@@ -924,6 +932,16 @@ def evaluate_gate(
         experiments.current_bridge_sha(data_path),
     )
     engines = {b.block_id: _engine_control(ctx, b) for b in engine_controls(plan)}
+    cached_games: dict[str, Mapping[str, object]] | None = None
+
+    def _cached_hand_reader(folder: Path, raw: Mapping[str, object]) -> list[HandSample]:
+        nonlocal cached_games
+        if cached_games is None:
+            report = card_outcomes.load_exposures(games_folder(folder))
+            cached_games = {str(g["game_id"]): g for g in report["exposures"]}
+        return _hands_from_exposures(cached_games, raw)
+
+    active_hand_reader = hand_reader or _cached_hand_reader
     views: list[dict[str, object]] = []
     for block in plan.controls:
         if block.type == "analytic":
@@ -932,7 +950,7 @@ def evaluate_gate(
                     ctx,
                     block,
                     engines,
-                    hand_reader or default_hand_reader,
+                    active_hand_reader,
                     land_counter or default_land_counter,
                 )
             )

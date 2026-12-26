@@ -470,8 +470,25 @@ def _series_activity_reasons(data_path: Path, series_id: object, *, prefix: str 
     return reasons
 
 
+_UNSET = object()
+
+
+def _resolve_plan(
+    data_folder: str | Path,
+    experiment_id: str,
+    plan: Mapping[str, object] | object | None,
+) -> Mapping[str, object] | None:
+    if plan is _UNSET:
+        return plan_record(data_folder, experiment_id)
+    return plan if isinstance(plan, Mapping) else None
+
+
 def withdraw_blocked_reasons(
-    store: StudioStore, data_folder: str | Path, row: sqlite3.Row
+    store: StudioStore,
+    data_folder: str | Path,
+    row: sqlite3.Row,
+    *,
+    plan: Mapping[str, object] | object | None = _UNSET,
 ) -> list[str]:
     """Fail-closed reasons why an experiment plan cannot be withdrawn (Owner 5a, #1658).
     An empty list means withdrawal is allowed."""
@@ -487,7 +504,7 @@ def withdraw_blocked_reasons(
     if row["decision"] != "open":
         reasons.append(f"Experiment ist bereits entschieden ({row['decision']})")
     own_id = str(row["experiment_id"])
-    state = _plan_state(plan_record(data_path, own_id), row["plan_sha"])
+    state = _plan_state(_resolve_plan(data_path, own_id, plan), row["plan_sha"])
     if state != "intact":
         reasons.append(f"Plan-Datei ist nicht intakt ({state})")
     reasons.extend(_series_activity_reasons(data_path, row["series_id"]))
@@ -535,6 +552,7 @@ def experiment_view(
     *,
     store: StudioStore | None = None,
     data_folder: str | Path | None = None,
+    plan: Mapping[str, object] | object | None = _UNSET,
 ) -> dict[str, object] | None:
     """What the history shows about an experiment; None for a legacy series (no plan)."""
     if row["plan_sha"] is None:
@@ -546,16 +564,17 @@ def experiment_view(
         text = "übernommen (ungetestet)"
     exp_status = row_status(row)
     exp_status_text = _EXPERIMENT_STATUS_TEXT.get(exp_status, "unbekannt")
+    loaded_plan = (
+        _resolve_plan(data_folder, str(row["experiment_id"]), plan)
+        if data_folder is not None
+        else None
+    )
     blocked = (
-        withdraw_blocked_reasons(store, data_folder, row)
+        withdraw_blocked_reasons(store, data_folder, row, plan=loaded_plan)
         if store is not None and data_folder is not None
         else ["Prüfung nicht verfügbar (fail-closed)"]
     )
-    deviation = (
-        recorded_deviation(plan_record(data_folder, str(row["experiment_id"])))
-        if data_folder is not None
-        else []
-    )
+    deviation = recorded_deviation(loaded_plan) if data_folder is not None else []
     return {
         "experiment_id": str(row["experiment_id"]),
         "question": str(row["question"]),
@@ -593,7 +612,11 @@ def entry_for_experiment(
 
 
 def _stored_experiment_entry(
-    data_folder: str | Path, row: sqlite3.Row, *, store: StudioStore | None
+    data_folder: str | Path,
+    row: sqlite3.Row,
+    *,
+    store: StudioStore | None,
+    plan: Mapping[str, object] | object | None = _UNSET,
 ) -> tuple[dict[str, object], Mapping[str, object], Mapping[str, object] | None]:
     """Return the history entry and exactly the stored inputs used to build it."""
     folder = games_folder(Path(data_folder).resolve())
@@ -608,9 +631,9 @@ def _stored_experiment_entry(
         status = STATUS_INCOMPLETE
     else:
         status = series_status(raw)
-    experiment = experiment_view(row, store=store, data_folder=data_folder)
     own_id = str(row["experiment_id"])
-    record = plan_record(data_folder, own_id) if experiment is not None else None
+    record = _resolve_plan(data_folder, own_id, plan) if row["plan_sha"] is not None else None
+    experiment = experiment_view(row, store=store, data_folder=data_folder, plan=record)
     if experiment is not None and not plan_intact(record, raw):
         status = STATUS_PLAN_MISMATCH
     entry = _entry(raw, status, data_folder)
@@ -848,10 +871,12 @@ def experiment_detail(
     )
     exp_status = row_status(row)
     exp_status_text = _EXPERIMENT_STATUS_TEXT.get(exp_status, "unbekannt")
-    blocked = withdraw_blocked_reasons(store, data_folder, row)
+    blocked = withdraw_blocked_reasons(store, data_folder, row, plan=record)
     from . import run_manifest, run_modes
 
-    entry, stored_series, series_plan = _stored_experiment_entry(data_folder, row, store=store)
+    entry, stored_series, series_plan = _stored_experiment_entry(
+        data_folder, row, store=store, plan=record
+    )
     recorded_policies = _recorded_decision_policies(
         row, stored_series, series_plan, counted=entry["counts_as_result"] is True
     )
@@ -891,7 +916,7 @@ def experiment_detail(
             "pilot_fingerprint": row["pilot_fingerprint"],
             "recorded_decision_policies": recorded_policies,
         },
-        "experiment": experiment_view(row, store=store, data_folder=data_folder),
+        "experiment": experiment_view(row, store=store, data_folder=data_folder, plan=record),
         "fingerprint_deviation": recorded_deviation(record),
         "campaign": recorded_campaign(record),
         "current_main_revision_id": None if main is None else str(main[0]),

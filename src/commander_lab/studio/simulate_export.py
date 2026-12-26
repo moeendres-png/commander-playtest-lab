@@ -221,6 +221,10 @@ def _manifest_summary(data_folder: str | Path, series_id: str) -> dict[str, obje
     }
 
 
+def _control_row(key: str, label: str, status: str, detail: str) -> dict[str, object]:
+    return {"key": key, "label": label, "status": status, "detail": detail}
+
+
 def _controls(
     detail: Mapping[str, object],
     entry: Mapping[str, object],
@@ -234,52 +238,47 @@ def _controls(
     ``NOT_SEALED``, never PASS either.
     """
     controls: list[dict[str, object]] = []
+    plan_label = "Plan-Integrität (Plan-SHA stimmt mit Plan und Serie überein)"
     plan_state = detail.get("plan_state")
     if entry.get("status") == "plan_mismatch":
         controls.append(
-            {
-                "key": "plan_integrity",
-                "label": "Plan-Integrität (Plan-SHA stimmt mit Plan und Serie überein)",
-                "status": "FAIL",
-                "detail": "entry.status=plan_mismatch: Serie und Plan stimmen nicht überein (das Ergebnis zählt nicht für diesen Plan)",
-            }
+            _control_row(
+                "plan_integrity",
+                plan_label,
+                "FAIL",
+                "entry.status=plan_mismatch: Serie und Plan stimmen nicht überein (das Ergebnis zählt nicht für diesen Plan)",
+            )
         )
     elif plan_state == "intact":
-        controls.append(
-            {
-                "key": "plan_integrity",
-                "label": "Plan-Integrität (Plan-SHA stimmt mit Plan und Serie überein)",
-                "status": "PASS",
-                "detail": "plan_state=intact",
-            }
-        )
+        controls.append(_control_row("plan_integrity", plan_label, "PASS", "plan_state=intact"))
     elif plan_state == "mismatch":
         controls.append(
-            {
-                "key": "plan_integrity",
-                "label": "Plan-Integrität (Plan-SHA stimmt mit Plan und Serie überein)",
-                "status": "FAIL",
-                "detail": "plan_state=mismatch: das Ergebnis zählt nicht für diesen Plan",
-            }
+            _control_row(
+                "plan_integrity",
+                plan_label,
+                "FAIL",
+                "plan_state=mismatch: das Ergebnis zählt nicht für diesen Plan",
+            )
         )
     elif plan_state == "legacy":
         controls.append(
-            {
-                "key": "plan_integrity",
-                "label": "Plan-Integrität (Plan-SHA stimmt mit Plan und Serie überein)",
-                "status": "UNKNOWN",
-                "detail": "Alt-Serie ohne Plan (vor #1658): keine Plan-SHA gespeichert",
-            }
+            _control_row(
+                "plan_integrity",
+                plan_label,
+                "UNKNOWN",
+                "Alt-Serie ohne Plan (vor #1658): keine Plan-SHA gespeichert",
+            )
         )
     else:
         controls.append(
-            {
-                "key": "plan_integrity",
-                "label": "Plan-Integrität (Plan-SHA stimmt mit Plan und Serie überein)",
-                "status": "UNKNOWN",
-                "detail": f"plan_state={plan_state}: Plan-Datei fehlt oder unlesbar",
-            }
+            _control_row(
+                "plan_integrity",
+                plan_label,
+                "UNKNOWN",
+                f"plan_state={plan_state}: Plan-Datei fehlt oder unlesbar",
+            )
         )
+    guard_label = "Determinismus-Wächter (gleicher Spielschlüssel, gleiches Transkript)"
     guard: dict[str, object] | None = None
     guard_error: str | None = None
     try:
@@ -289,81 +288,75 @@ def _controls(
         guard_error = type(error).__name__
     if guard_error is not None:
         controls.append(
-            {
-                "key": "determinism_guard",
-                "label": "Determinismus-Wächter (gleicher Spielschlüssel, gleiches Transkript)",
-                "status": "UNKNOWN",
-                "detail": f"Journal/Manifest nicht prüfbar ({guard_error})",
-            }
+            _control_row(
+                "determinism_guard",
+                guard_label,
+                "UNKNOWN",
+                f"Journal/Manifest nicht prüfbar ({guard_error})",
+            )
         )
     elif guard is None:
         controls.append(
-            {
-                "key": "determinism_guard",
-                "label": "Determinismus-Wächter (gleicher Spielschlüssel, gleiches Transkript)",
-                "status": "UNKNOWN",
-                "detail": "kein Journal gespeichert (nichts gespielt oder Chunk-Pfad)",
-            }
+            _control_row(
+                "determinism_guard",
+                guard_label,
+                "UNKNOWN",
+                "kein Journal gespeichert (nichts gespielt oder Chunk-Pfad)",
+            )
         )
     elif guard["violation"]:
         controls.append(
-            {
-                "key": "determinism_guard",
-                "label": "Determinismus-Wächter (gleicher Spielschlüssel, gleiches Transkript)",
-                "status": "FAIL",
-                "detail": "DETERMINISM_VIOLATION im Journal",
-            }
+            _control_row(
+                "determinism_guard", guard_label, "FAIL", "DETERMINISM_VIOLATION im Journal"
+            )
         )
     elif guard["unguarded"] is None:
         controls.append(
-            {
-                "key": "determinism_guard",
-                "label": "Determinismus-Wächter (gleicher Spielschlüssel, gleiches Transkript)",
-                "status": "UNKNOWN",
-                "detail": "kein abgeschlossenes Spiel im Journal: nichts vergleichbar",
-            }
+            _control_row(
+                "determinism_guard",
+                guard_label,
+                "UNKNOWN",
+                "kein abgeschlossenes Spiel im Journal: nichts vergleichbar",
+            )
         )
     else:
         controls.append(
-            {
-                "key": "determinism_guard",
-                "label": "Determinismus-Wächter (gleicher Spielschlüssel, gleiches Transkript)",
-                "status": "PASS",
-                "detail": (
+            _control_row(
+                "determinism_guard",
+                guard_label,
+                "PASS",
+                (
                     f"keine Verletzung; unbewacht {guard['unguarded']} von "
                     f"{guard['finished']} abgeschlossenen Spielen; "
                     f"vergleichbare Schlüssel: {guard['comparable_keys']}"
                 ),
-            }
+            )
         )
+    table_label = "Tischgröße (Plan gegen gespielte Partien geprüft)"
     table_check = entry.get("table_size_check")
     if table_check == "consistent":
         controls.append(
-            {
-                "key": "table_size_check",
-                "label": "Tischgröße (Plan gegen gespielte Partien geprüft)",
-                "status": "PASS",
-                "detail": f"Tischgröße {entry.get('table_size')} ({entry.get('table_size_source')})",
-            }
+            _control_row(
+                "table_size_check",
+                table_label,
+                "PASS",
+                f"Tischgröße {entry.get('table_size')} ({entry.get('table_size_source')})",
+            )
         )
     elif table_check == "mismatch":
         controls.append(
-            {
-                "key": "table_size_check",
-                "label": "Tischgröße (Plan gegen gespielte Partien geprüft)",
-                "status": "FAIL",
-                "detail": "gespielte Partien zeigen eine andere oder mehrere Tischgrößen",
-            }
+            _control_row(
+                "table_size_check",
+                table_label,
+                "FAIL",
+                "gespielte Partien zeigen eine andere oder mehrere Tischgrößen",
+            )
         )
     else:
         controls.append(
-            {
-                "key": "table_size_check",
-                "label": "Tischgröße (Plan gegen gespielte Partien geprüft)",
-                "status": "UNKNOWN",
-                "detail": f"Prüfung: {table_check}",
-            }
+            _control_row("table_size_check", table_label, "UNKNOWN", f"Prüfung: {table_check}")
         )
+    id_label = "Identitäts-Acceptance (erwartete Revision/Hash/Engine/Bridge/Pilot geprüft)"
     acceptance = paired_comparison.read_result_identity_acceptance(
         entry,
         counts_as_result=(
@@ -374,64 +367,65 @@ def _controls(
     )
     if acceptance.get("status") == "VERIFIED":
         controls.append(
-            {
-                "key": "identity_acceptance",
-                "label": "Identitäts-Acceptance (erwartete Revision/Hash/Engine/Bridge/Pilot geprüft)",
-                "status": "PASS",
-                "detail": f"VERIFIED, {acceptance.get('games_checked')} Partien geprüft",
-            }
+            _control_row(
+                "identity_acceptance",
+                id_label,
+                "PASS",
+                f"VERIFIED, {acceptance.get('games_checked')} Partien geprüft",
+            )
         )
     elif acceptance.get("status") == "MISMATCH":
         controls.append(
-            {
-                "key": "identity_acceptance",
-                "label": "Identitäts-Acceptance (erwartete Revision/Hash/Engine/Bridge/Pilot geprüft)",
-                "status": "FAIL",
-                "detail": f"MISMATCH: {acceptance.get('mismatched')}",
-            }
+            _control_row(
+                "identity_acceptance",
+                id_label,
+                "FAIL",
+                f"MISMATCH: {acceptance.get('mismatched')}",
+            )
         )
     else:
         controls.append(
-            {
-                "key": "identity_acceptance",
-                "label": "Identitäts-Acceptance (erwartete Revision/Hash/Engine/Bridge/Pilot geprüft)",
-                "status": "UNKNOWN",
-                "detail": (
+            _control_row(
+                "identity_acceptance",
+                id_label,
+                "UNKNOWN",
+                (
                     "UNKNOWN/legacy: keine qualifizierte Exact-Revision-Acceptance "
                     f"(fehlend: {acceptance.get('missing')}; "
                     f"abgelehnt: {acceptance.get('result_blockers') or '-'})"
                 ),
-            }
+            )
         )
+    bridge_label = "Bridge durch die versiegelte Qualifikations-Epoche gedeckt"
     covered = entry.get("covered_by_sealed_epoch")
     states = entry.get("bridge_qualification_states")
     states_text = ", ".join(str(s) for s in states) if isinstance(states, list) and states else None
     if covered is True:
         controls.append(
-            {
-                "key": "bridge_qualification",
-                "label": "Bridge durch die versiegelte Qualifikations-Epoche gedeckt",
-                "status": "PASS",
-                "detail": states_text or "covered_by_sealed_epoch=true",
-            }
+            _control_row(
+                "bridge_qualification",
+                bridge_label,
+                "PASS",
+                states_text or "covered_by_sealed_epoch=true",
+            )
         )
     elif covered is False:
         controls.append(
-            {
-                "key": "bridge_qualification",
-                "label": "Bridge durch die versiegelte Qualifikations-Epoche gedeckt",
-                "status": "NOT_SEALED",
-                "detail": states_text or "BRIDGE_AHEAD_OF_QUALIFICATION",
-            }
+            _control_row(
+                "bridge_qualification",
+                bridge_label,
+                "NOT_SEALED",
+                states_text or "BRIDGE_AHEAD_OF_QUALIFICATION",
+            )
         )
     else:
         controls.append(
-            {
-                "key": "bridge_qualification",
-                "label": "Bridge durch die versiegelte Qualifikations-Epoche gedeckt",
-                "status": "UNKNOWN",
-                "detail": "kein Qualifikations-Stand gespeichert",
-            }
+            _control_row(
+                "bridge_qualification",
+                bridge_label,
+                "UNKNOWN",
+                "kein Qualifikations-Stand gespeichert",
+            )
         )
     return controls
 
