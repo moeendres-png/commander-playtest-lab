@@ -974,7 +974,8 @@ def _redact_hidden_words(frame: dict[str, object]) -> None:
     elif decision_class in _ZONE_CHECKED_CLASSES:
         public = frame.get("private_selection") is not True
     else:
-        public = all(text in _FIXED_CHOICES or text.split(" \u2014 ")[0] in names for text in texts)
+        # never by name: a public copy of a card says nothing about the one that was picked
+        public = all(text in _FIXED_CHOICES for text in texts)
     if texts and (not public or frame.get("private_selection") is True):
         frame["chosen"] = []
         frame["private_selection"] = True  # the page says "chooses in secret"

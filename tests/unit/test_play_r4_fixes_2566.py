@@ -956,3 +956,10 @@ def test_a_mode_of_an_ai_seat_is_announced_with_the_bridge_source_shape() -> Non
     assert shown["chosen"] == ["Draw two cards and lose 2 life."]
     assert "private_selection" not in shown
     assert shown["prompt"] == "Choose a mode"
+
+
+def test_a_choice_answer_of_an_ai_seat_is_shown_only_from_the_fixed_list() -> None:
+    named = games.redact_frame_for_human_seats(_ai_frame("choice", ["Exalted Angel"]), {0})
+    assert named["chosen"] == [] and named["private_selection"] is True
+    fixed = games.redact_frame_for_human_seats(_ai_frame("choice", ["Blue"]), {0})
+    assert fixed["chosen"] == ["Blue"]
