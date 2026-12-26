@@ -523,7 +523,7 @@ const StudioTable = (() => {
     const need = answer.bottom_required - answer.bottom_indices.length, lands = answer.summary.lands_in_kept, kept = answer.summary.kept_cards;
     $("hand-line").textContent = need > 0
       ? t(`Mulligan ${hand.mulligans}: choose ${need} more ${need === 1 ? "card" : "cards"} for the bottom.`, `Mulligan ${hand.mulligans}: Wähle noch ${need} ${need === 1 ? "Karte" : "Karten"} für unten.`)
-      : t(`${lands} of ${kept} cards are lands. ${answer.summary.castable_nonlands_in_kept} of ${answer.summary.nonlands_in_kept} spells can be paid with these lands alone.`, `${lands} von ${kept} Karten sind Länder. ${answer.summary.castable_nonlands_in_kept} von ${answer.summary.nonlands_in_kept} Zaubern sind allein mit diesen Ländern bezahlbar.`);
+      : t(`${lands} of ${kept} cards are lands. ${answer.summary.castable_nonlands_in_kept} of ${answer.summary.nonlands_in_kept} spells can be paid with these lands alone.${answer.summary.unknown_nonlands_in_kept ? ` Unknown: ${answer.summary.unknown_nonlands_in_kept}.` : ""}`, `${lands} von ${kept} Karten sind Länder. ${answer.summary.castable_nonlands_in_kept} von ${answer.summary.nonlands_in_kept} Zaubern sind allein mit diesen Ländern bezahlbar.${answer.summary.unknown_nonlands_in_kept ? ` Unbekannt: ${answer.summary.unknown_nonlands_in_kept}.` : ""}`);
     const all = [...answer.hand, ...answer.extra_draws], middle = (all.length - 1) / 2, animate = !next || !next.keep;
     $("hand-cards").replaceChildren(...all.map((item, index) => {
       const card = cardById(item.card_id) || { ...item, colors: "", image: null };

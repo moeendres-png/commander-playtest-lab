@@ -9,11 +9,12 @@ from pathlib import Path
 import pytest
 
 from commander_lab.mana_analysis import ManaAnalyzer
-from commander_lab.studio import StudioStore, catalog, packages, postgame, tokens
+from commander_lab.studio import StudioStore, castability, catalog, packages, postgame, tokens
 from commander_lab.studio.decks import RevisionCard, create_revision, export_deck_dossier
 from tests.unit import test_studio_db_b_1404_1417 as pool
 from tests.unit.test_mana_analysis import ROOT, _rogshai_deck
 from tests.unit.test_studio_builder import _fill
+from tests.unit.test_studio_castability import _row
 from tests.unit.test_studio_db_d_overview_visual import _insert_card
 
 
@@ -72,6 +73,21 @@ def test_the_dossier_names_the_mana_value_and_counts_roles_over_all_cards(tmp_pa
     md = _dossier(tmp_path)
     assert "Ø Manawert ohne Länder: 3,00" in md
     assert "**ramp:** 3 / 4 Karten" in md
+
+
+def test_the_sample_hand_does_not_pay_two_colours_with_one_land() -> None:
+    rows = [
+        _row("Tundra", type_line="Land — Plains Island", produced_mana="WU"),
+        _row("Forest", type_line="Basic Land — Forest", produced_mana="G"),
+        _row("Azorius", mana_cost="{W}{U}", mana_value=2),
+        _row("Hybrid", mana_cost="{B/R}{B/R}", mana_value=2),
+    ]
+    hand = castability.draw_sample_hand(rows)["hand"]
+    castable = {card["name"]: card["castable_from_kept_lands"] for card in hand}  # type: ignore[attr-defined]
+    assert castable["Azorius"] is False
+    assert castable["Hybrid"] is None
+    summary = castability.draw_sample_hand(rows)["summary"]
+    assert summary["unknown_nonlands_in_kept"] == 1  # type: ignore[index]
 
 
 def test_a_package_step_is_in_span_only_if_every_role_is(
