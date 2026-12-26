@@ -5648,7 +5648,8 @@ async function afterExperimentDecision(decision) {
   toast(done);
 }
 async function openSeriesFromHistory(seriesId) {
-  state.activePaired = await api(`/api/simulations/paired/${encodeURIComponent(seriesId)}`);
+  try { state.activePaired = await api(`/api/simulations/paired/${encodeURIComponent(seriesId)}`); }
+  catch (error) { fail(error); return; }
   state.tab = "sim"; closeModal(); renderDeck();
 }
 function _draftExportText() {
@@ -6013,7 +6014,7 @@ function setupControls() {
     location.href = playAddress(state.baseRevision);
   });
   $("save").addEventListener("click", () => saveRevision());
-  $("history").addEventListener("click", showHistory);
+  $("history").addEventListener("click", () => showHistory().catch(fail));
   $("export").addEventListener("click", showExport);
   $("deck-labels").addEventListener("click", editDeckLabels);
   if ($("new-deck")) $("new-deck").addEventListener("click", openNewDeckModal);

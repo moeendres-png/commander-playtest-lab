@@ -254,3 +254,12 @@ test("an older card trend never replaces the newer one (R5-build-ui-09)", async 
   await first;
   assert.equal(state.cardTrend.tag, "new");
 });
+
+test("a failed history or series request is reported (R5-build-ui-10)", async () => {
+  const failures = [];
+  const open = runInNewContext(`${cut(app, "openSeriesFromHistory")}openSeriesFromHistory`, { state: {}, closeModal() {}, renderDeck() {},
+    api: async () => { throw new Error("no"); }, fail: (error) => failures.push(error.message) });
+  await open("s");
+  assert.deepEqual(failures, ["no"]);
+  assert.match(app, /\$\("history"\)\.addEventListener\("click", \(\) => showHistory\(\)\.catch\(fail\)\);/);
+});
