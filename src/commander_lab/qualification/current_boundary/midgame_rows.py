@@ -48,7 +48,6 @@ REPO_ROOT = Path(__file__).resolve().parents[4]
 PROBE_SCRIPT = REPO_ROOT / "scripts" / "run_midgame_capability_probe.py"
 EXECUTION_MODE = "MIDGAME_LANE_PLACEMENT_OBLIGATION"
 TEST_IDENTITY_PREFIX = "midgame-lane:placement-obligation#"
-POSITIVE_FIXTURE_RECEIPT_SCHEMA = receipt_mod.POSITIVE_FIXTURE_RECEIPT_SCHEMA
 ACCEPTED_CONSTRUCTION = {"EXACT", "ALLOWED_VARIANCE"}
 REQUESTED_COMBAT_FACT = (
     "the engine's declared attacks (and blocks, when requested) are exactly the record's "
@@ -5979,14 +5978,7 @@ def positive_receipt(
     if not execution.verified:
         raise ValueError(f"{execution.fixture_id} is not verified; no positive receipt")
     required = list((record.get("expected_events") or {}).get("required_events") or ())
-    document: dict[str, Any] = {
-        "schema_version": POSITIVE_FIXTURE_RECEIPT_SCHEMA,
-        "candidate": "xmage",
-        "candidate_commit": candidate_commit,
-        "runner_digest": runner_digest,
-        "fixture_id": execution.fixture_id,
-        "test_identity": TEST_IDENTITY_PREFIX + execution.fixture_id,
-        "execution_mode": EXECUTION_MODE,
+    extra: dict[str, object] = {
         "construction_verdict": execution.construction_verdict,
         # The source of a non-exact verdict: the engine's own declaration-step
         # priority allowance, or the Lab's own declared causal life
@@ -5997,28 +5989,6 @@ def positive_receipt(
         # plan declares one, recorded even beside an engine variance so the
         # engine's own disposition is never overwritten.
         "declared_substitution_source": execution.declared_substitution_source,
-        "obligation_exercised": {
-            "required_events": required,
-            **_claimed_postconditions(execution, record),
-            "forbidden_events": list(
-                (record.get("expected_events") or {}).get("forbidden_events") or ()
-            ),
-            "terminal_checks": sorted(execution.terminal_facts),
-            "requested_state_digest": record.get("requested_state_digest"),
-            "obligation_digest": record.get("obligation_digest"),
-        },
-        "observed_assertion": {
-            "token_evidence": execution.token_evidence,
-            "terminal_facts": execution.terminal_facts,
-            # Each forbidden event: what would have shown it, and that it did not.
-            "forbidden_events": execution.forbidden_evidence,
-            # For a fail-closed obligation the observed assertion is the typed
-            # refusal itself, with its no-mutation proof. It is a positive
-            # observation of the required behaviour, not an absent one, and it
-            # is never derived from a timeout.
-            "typed_refusals": execution.refusals,
-        },
-        "assertion_kind": "POSITIVE_BEHAVIOUR",
         # A typed refusal is its own class. Otherwise the Lab's declared causal
         # life substitution names itself only when it is the verdict's own
         # source. An
@@ -6032,15 +6002,42 @@ def positive_receipt(
             if execution.variance_source == DECLARED_CAUSAL_SUBSTITUTION_VARIANCE_SOURCE
             else "BEHAVIOUR_OBSERVED"
         ),
-        "outcome": "PASS",
-        "runtime_receipt_digest": receipt_mod._digest(execution.document()),
     }
     if execution.causal_reconstruction is not None:
         # The engine's own verdict that the causal route rebuilt exactly the
         # requested stack before the record's script ran.
-        document["causal_reconstruction"] = execution.causal_reconstruction
-    document["receipt_digest"] = receipt_mod._digest(document)
-    return document
+        extra["causal_reconstruction"] = execution.causal_reconstruction
+    return receipt_mod.positive_fixture_receipt(
+        candidate="xmage",
+        candidate_commit=candidate_commit,
+        runner_digest=runner_digest,
+        fixture_id=execution.fixture_id,
+        test_identity=TEST_IDENTITY_PREFIX + execution.fixture_id,
+        execution_mode=EXECUTION_MODE,
+        obligation_exercised={
+            "required_events": required,
+            **_claimed_postconditions(execution, record),
+            "forbidden_events": list(
+                (record.get("expected_events") or {}).get("forbidden_events") or ()
+            ),
+            "terminal_checks": sorted(execution.terminal_facts),
+            "requested_state_digest": record.get("requested_state_digest"),
+            "obligation_digest": record.get("obligation_digest"),
+        },
+        observed_assertion={
+            "token_evidence": execution.token_evidence,
+            "terminal_facts": execution.terminal_facts,
+            # Each forbidden event: what would have shown it, and that it did not.
+            "forbidden_events": execution.forbidden_evidence,
+            # For a fail-closed obligation the observed assertion is the typed
+            # refusal itself, with its no-mutation proof. It is a positive
+            # observation of the required behaviour, not an absent one, and it
+            # is never derived from a timeout.
+            "typed_refusals": execution.refusals,
+        },
+        runtime_receipt_digest=receipt_mod.document_digest(execution.document()),
+        extra=extra,
+    )
 
 
 def causal_stack_entry(fixture_id: str) -> dict[str, Any] | None:

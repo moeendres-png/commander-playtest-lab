@@ -704,16 +704,15 @@ def _direct_positive_receipt(
         "requested_state_digest": record.get("requested_state_digest"),
         "obligation_digest": record.get("obligation_digest"),
     }
-    document: dict[str, Any] = {
-        "schema_version": receipt_mod.POSITIVE_FIXTURE_RECEIPT_SCHEMA,
-        "candidate": row.candidate,
-        "candidate_commit": candidate_commit,
-        "runner_digest": runner_digest,
-        "fixture_id": row.fixture_id,
-        "test_identity": (f"{DIRECT_RECEIPT_IDENTITY_PREFIX}{row.execution_mode}#{row.fixture_id}"),
-        "execution_mode": row.execution_mode,
-        "obligation_exercised": obligation,
-        "observed_assertion": {
+    return receipt_mod.positive_fixture_receipt(
+        candidate=row.candidate,
+        candidate_commit=candidate_commit,
+        runner_digest=runner_digest,
+        fixture_id=row.fixture_id,
+        test_identity=f"{DIRECT_RECEIPT_IDENTITY_PREFIX}{row.execution_mode}#{row.fixture_id}",
+        execution_mode=row.execution_mode,
+        obligation_exercised=obligation,
+        observed_assertion={
             "row_document_sha256": observation_digest,
             "semantic_events_sha256": receipt_mod.document_digest(
                 {"semantic_events": row.evidence.get("semantic_events", [])}
@@ -723,12 +722,9 @@ def _direct_positive_receipt(
             ),
             "principal_observation_scope": row.evidence.get("principal_observation_scope"),
         },
-        "assertion_kind": "POSITIVE_BEHAVIOUR",
-        "outcome": "PASS",
-        "runtime_receipt_digest": observation_digest,
-    }
-    document["receipt_digest"] = receipt_mod.document_digest(document)
-    return document
+        runtime_receipt_digest=observation_digest,
+        extra={},
+    )
 
 
 def persist_direct_positive_receipts(

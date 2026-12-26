@@ -2697,38 +2697,35 @@ def positive_receipt(
             f"{row.fixture_id} is not directly proven; no positive receipt"
         )
     execution = measurement.execution or {}
-    document: dict[str, Any] = {
-        "schema_version": receipt_mod.POSITIVE_FIXTURE_RECEIPT_SCHEMA,
-        "candidate": candidate,
-        "candidate_commit": candidate_commit,
-        "runner_digest": runner_digest,
-        "fixture_id": row.fixture_id,
-        "test_identity": TEST_IDENTITY_PREFIX + row.fixture_id,
-        "execution_mode": EXECUTION_MODE,
-        "construction_verdict": evaluation.get("construction_verdict"),
-        "obligation_exercised": {
+    return receipt_mod.positive_fixture_receipt(
+        candidate=candidate,
+        candidate_commit=candidate_commit,
+        runner_digest=runner_digest,
+        fixture_id=row.fixture_id,
+        test_identity=TEST_IDENTITY_PREFIX + row.fixture_id,
+        execution_mode=EXECUTION_MODE,
+        obligation_exercised={
             "required_events": list(row.required_events),
             "terminal_postconditions": list(row.terminal_postconditions),
             "terminal_checks": sorted(execution.get("terminal_facts") or {}),
             "requested_state_digest": row.requested_state_digest,
             "obligation_digest": row.obligation_digest,
         },
-        "observed_assertion": {
+        observed_assertion={
             "token_evidence": execution.get("token_evidence") or {},
             "terminal_facts": execution.get("terminal_facts") or {},
             "typed_refusals": execution.get("refusals") or [],
             "postcondition_proofs": evaluation.get("postcondition_proofs") or [],
             "engine_artifact": measurement.engine_artifact,
         },
-        "assertion_kind": "POSITIVE_BEHAVIOUR",
-        "assertion_class": (
-            "TYPED_FAIL_CLOSED_REFUSAL" if execution.get("refusals") else "BEHAVIOUR_OBSERVED"
-        ),
-        "outcome": "PASS",
-        "runtime_receipt_digest": receipt_mod.document_digest(dict(execution)),
-    }
-    document["receipt_digest"] = receipt_mod.document_digest(document)
-    return document
+        runtime_receipt_digest=receipt_mod.document_digest(dict(execution)),
+        extra={
+            "construction_verdict": evaluation.get("construction_verdict"),
+            "assertion_class": (
+                "TYPED_FAIL_CLOSED_REFUSAL" if execution.get("refusals") else "BEHAVIOUR_OBSERVED"
+            ),
+        },
+    )
 
 
 # --------------------------------------------------------------------------- #

@@ -37,6 +37,7 @@ import re
 import shlex
 import subprocess
 import sys
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path, PurePath
@@ -142,6 +143,43 @@ def document_digest(document: dict[str, Any]) -> str:
     between producers.
     """
     return _digest(dict(document))
+
+
+def positive_fixture_receipt(
+    *,
+    candidate: str,
+    candidate_commit: str,
+    runner_digest: str,
+    fixture_id: str,
+    test_identity: str,
+    execution_mode: str,
+    obligation_exercised: Mapping[str, object],
+    observed_assertion: Mapping[str, object],
+    runtime_receipt_digest: str,
+    extra: Mapping[str, object],
+) -> dict[str, object]:
+    """The one envelope of a runner-bound positive fixture receipt.
+
+    ``extra`` carries the fields only one producing route names (its
+    construction verdict, assertion class or variance source).
+    """
+    document: dict[str, object] = {
+        "schema_version": POSITIVE_FIXTURE_RECEIPT_SCHEMA,
+        "candidate": candidate,
+        "candidate_commit": candidate_commit,
+        "runner_digest": runner_digest,
+        "fixture_id": fixture_id,
+        "test_identity": test_identity,
+        "execution_mode": execution_mode,
+        "obligation_exercised": dict(obligation_exercised),
+        "observed_assertion": dict(observed_assertion),
+        "assertion_kind": "POSITIVE_BEHAVIOUR",
+        "outcome": "PASS",
+        "runtime_receipt_digest": runtime_receipt_digest,
+        **extra,
+    }
+    document["receipt_digest"] = document_digest(document)
+    return document
 
 
 _GIT_TIMEOUT_SECONDS = 60

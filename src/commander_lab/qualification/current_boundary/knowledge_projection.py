@@ -43,7 +43,6 @@ EXECUTION_MODE = "MIDGAME_LANE_KNOWLEDGE_PROJECTION"
 TEST_IDENTITY_PREFIX = "midgame-lane:knowledge-projection#"
 RECEIPT_FILE_PREFIX = "knowledge-projection-xmage--"
 EXECUTIONS_SCHEMA = "commander-lab.knowledge-projection-executions/1.0.0"
-POSITIVE_FIXTURE_RECEIPT_SCHEMA = receipt_mod.POSITIVE_FIXTURE_RECEIPT_SCHEMA
 
 VERIFIED = "VERIFIED"
 UNVERIFIED = "UNVERIFIED"
@@ -3598,16 +3597,14 @@ def positive_receipt(
     """The runner-bound positive fixture receipt for a verified row."""
     if not verdict.verified:
         raise ValueError(f"{verdict.fixture_id} is not verified; no positive receipt")
-    document: dict[str, Any] = {
-        "schema_version": POSITIVE_FIXTURE_RECEIPT_SCHEMA,
-        "candidate": "xmage",
-        "candidate_commit": candidate_commit,
-        "runner_digest": runner_digest,
-        "fixture_id": verdict.fixture_id,
-        "test_identity": TEST_IDENTITY_PREFIX + verdict.fixture_id,
-        "execution_mode": EXECUTION_MODE,
-        "construction_verdict": "EXACT",
-        "obligation_exercised": {
+    return receipt_mod.positive_fixture_receipt(
+        candidate="xmage",
+        candidate_commit=candidate_commit,
+        runner_digest=runner_digest,
+        fixture_id=verdict.fixture_id,
+        test_identity=TEST_IDENTITY_PREFIX + verdict.fixture_id,
+        execution_mode=EXECUTION_MODE,
+        obligation_exercised={
             "required_events": list(
                 (record.get("expected_events") or {}).get("required_events") or ()
             ),
@@ -3619,20 +3616,19 @@ def positive_receipt(
             "requested_state_digest": record.get("requested_state_digest"),
             "obligation_digest": record.get("obligation_digest"),
         },
-        "observed_assertion": {
+        observed_assertion={
             "viewer": verdict.viewer,
             "token_evidence": verdict.token_evidence,
             "forbidden_evidence": verdict.forbidden_evidence,
             "channel_coverage": verdict.channel_coverage,
             "checks": [check.__dict__ for check in verdict.checks],
         },
-        "assertion_kind": "POSITIVE_BEHAVIOUR",
-        "assertion_class": "KNOWLEDGE_BOUNDARY_OBSERVED",
-        "outcome": "PASS",
-        "runtime_receipt_digest": receipt_mod.document_digest(execution_document),
-    }
-    document["receipt_digest"] = receipt_mod.document_digest(document)
-    return document
+        runtime_receipt_digest=receipt_mod.document_digest(execution_document),
+        extra={
+            "construction_verdict": "EXACT",
+            "assertion_class": "KNOWLEDGE_BOUNDARY_OBSERVED",
+        },
+    )
 
 
 def execute_and_persist(
