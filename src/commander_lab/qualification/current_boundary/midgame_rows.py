@@ -34,7 +34,7 @@ from __future__ import annotations
 
 import importlib.util
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -304,7 +304,8 @@ class TerminalCheck:
             return f"every {self.card_identity} on {self.principal}'s battlefield has {self.value}"
         if self.kind == "keyword_absent":
             return (
-                f"every {self.card_identity} on {self.principal}'s battlefield lacks {self.value}"
+                f"every {self.card_identity} on {self.principal}'s battlefield lacks {self.value}, "
+                "which the control game's readback shows it having"
             )
         if self.kind == "triggered_ability":
             trigger, effect = self.value
@@ -475,6 +476,10 @@ class RowSpec:
     # 0..1 card selection on its target frame. The value is the looked-at
     # library object; false is the empty selection, true that one card.
     scry_binding: str | None = None
+    # Record objects whose effect removes abilities. A control game of the same
+    # record without them must show each keyword a ``keyword_absent`` check
+    # names; without that the absence shows nothing.
+    keyword_control_without: tuple[str, ...] = ()
 
 
 # The record's decision family and the engine's decision class name the same
@@ -1552,6 +1557,7 @@ ROWS: dict[str, RowSpec] = {
     # 7b without 7c. Humility ignored reads a 4/4 flier and 3/3 Bears; Anthem
     # ignored reads 1/1 Bears.
     "MICRO_LAYERS": RowSpec(
+        keyword_control_without=("obj:micro-humility",),
         token_bindings=(
             (
                 "layer6_remove_abilities",
@@ -3054,10 +3060,14 @@ def check_terminal(
     if check.kind == "keyword":
         return bool(cards) and all(check.value in (card.get("keywords") or ()) for card in cards)
     if check.kind == "keyword_absent":
-        # The engine reports a permanent's evergreen keywords only when present,
-        # so absence is read from the same readback that reports presence.
-        return bool(cards) and all(
-            check.value not in (card.get("keywords") or ()) for card in cards
+        # The engine reports a permanent's keywords only when it has any, so an
+        # absence counts only beside the control readback that shows them.
+        shown = _control_cards(check, observation)
+        return (
+            bool(cards)
+            and len(shown) == len(cards)
+            and all(check.value in (card.get("keywords") or ()) for card in shown)
+            and all(check.value not in (card.get("keywords") or ()) for card in cards)
         )
     if check.kind == "token_count":
         # Every permanent of the identity counts, and each must be an engine
@@ -3083,6 +3093,18 @@ def check_terminal(
             sorted(card.get("colors") or ()) == sorted(check.value) for card in cards
         )
     return False
+
+
+def _control_cards(check: TerminalCheck, observation: dict[str, Any]) -> list[dict[str, Any]]:
+    """The checked permanents as the control game's readback shows them."""
+    control = observation.get("keyword_control") or {}
+    return [
+        card
+        for seat in control.get("seats") or ()
+        if str(seat.get("player_id")) == check.principal
+        for card in seat.get("battlefield") or ()
+        if card.get("card_identity") == check.card_identity
+    ]
 
 
 def _following_events(check: TerminalCheck, tape: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -3342,6 +3364,11 @@ def bound_token_evidence(
         evidence["decision_frames"] = _extra_turn_frames(check, trace, tape)
     elif check.kind == "pending_extra_turns_between":
         evidence["decision_frames"] = _pending_between_frames(check, trace, tape)
+    elif check.kind == "keyword_absent":
+        evidence["observation"] = "engine terminal observation"
+        evidence["control_keywords"] = [
+            sorted(card.get("keywords") or ()) for card in _control_cards(check, observation)
+        ]
     else:
         evidence["observation"] = "engine terminal observation"
     return evidence
@@ -4604,13 +4631,70 @@ def needs_observation(check: Any) -> bool:
     return bool(getattr(check, "kind", None) in OBSERVATION_KINDS)
 
 
+def _readback(client: ml.MidgameLaneClient, control: dict[str, Any] | None) -> dict[str, Any]:
+    """The engine's observation, beside the row's control readback if it has one."""
+    observation = client.complete_arrival().get("observation") or {}
+    return observation if control is None else {**observation, "keyword_control": control}
+
+
+def keyword_control_readback(
+    open_control: Callable[[], Any],
+    record: dict[str, Any],
+    removed: tuple[str, ...],
+    engine_commit: str | None,
+) -> dict[str, Any]:
+    """The engine's readback of the record's position without ``removed``.
+
+    It is a separate game on its own lane process, arrived through the record's
+    own declared history. It is only a control: no token or check reads it
+    except to show that the readback can report a keyword on that permanent.
+    """
+    probe = probe_module()
+    objects = list(record.get("semantic_objects") or ())
+    kept = [o for o in objects if str(o.get("semantic_id")) not in removed]
+    if len(objects) - len(kept) != len(removed):
+        raise ml.MidgameLaneError(f"the record does not hold the control's objects {removed}")
+    control = {**record, "semantic_objects": kept}
+    starting_seat, _source = midgame_starting_seat(control)
+    if starting_seat is None:
+        raise ml.MidgameLaneError("the record declares no starting seat for the control game")
+    with open_control() as client:
+        client.request("get_provider_version", None)
+        client.read_dimension_manifest()
+        created = client.request(
+            "create_midgame_game",
+            {
+                "game_id": f"control-{record['fixture_id']}",
+                "plan_id": f"control-{record['fixture_id']}",
+                "seed": probe.SEED,
+                "starting_player_seat": SEATS.index(starting_seat),
+                "requested_starting_state": control,
+            },
+        )
+        if not created.get("success"):
+            raise ml.MidgameLaneError(f"creation refused: {created.get('errors')}")
+        client.request("start_midgame_game", None)
+        if probe.drive_arrival(client, control, require_history=True) is None:
+            raise ml.MidgameLaneError("the control game did not reach the checkpoint")
+        observation = client.complete_arrival().get("observation") or {}
+        if client.engine_commit != engine_commit:
+            raise ml.MidgameLaneError(
+                f"the control game ran on {client.engine_commit}, not {engine_commit}"
+            )
+    return observation
+
+
 def _terminal_holds(
-    client: ml.MidgameLaneClient, spec: RowSpec, tape: list[dict[str, Any]], trace: list[Frame]
+    client: ml.MidgameLaneClient,
+    spec: RowSpec,
+    tape: list[dict[str, Any]],
+    trace: list[Frame],
+    control: dict[str, Any] | None = None,
 ) -> bool:
     if not spec.terminal_checks:
         return True
     observation = (
-        client.complete_arrival().get("observation") or {}
+        _readback(client, control)
         if any(needs_observation(check) for check in spec.terminal_checks)
         else {}
     )
@@ -4623,6 +4707,7 @@ def execute_row(
     created: dict[str, Any],
     spec: RowSpec,
     causal: dict[str, Any] | None = None,
+    open_control: Callable[[], Any] | None = None,
 ) -> RowExecution:
     """Arrive, execute the scripted obligation and verify it. Never raises for a
     lane-level refusal: an unverifiable row is returned unverified with the reason.
@@ -4654,6 +4739,17 @@ def execute_row(
         return row_execution(
             fixture_id, False, None, "the obligation names no required event and no terminal check"
         )
+    control: dict[str, Any] | None = None
+    if spec.keyword_control_without:
+        try:
+            control = keyword_control_readback(
+                open_control or (lambda: probe.open_client(REPO_ROOT / "engine-bridge")),
+                record,
+                spec.keyword_control_without,
+                client.engine_commit,
+            )
+        except ml.MidgameLaneError as exc:
+            return row_execution(fixture_id, False, None, f"keyword control failed closed: {exc}")
     placed = {str(k): str(v) for k, v in (created.get("placed_objects") or {}).items()}
     causal_plan = created.get("causal_plan") or created.get("elimination_plan") or {}
     if causal is not None:
@@ -5040,11 +5136,7 @@ def execute_row(
             return None if evidence is None else {"binding": check.describe(), **evidence}
         if check is not None:
             if observation is None:
-                observation = (
-                    client.complete_arrival().get("observation") or {}
-                    if needs_observation(check)
-                    else {}
-                )
+                observation = _readback(client, control) if needs_observation(check) else {}
             return bound_token_evidence(check, observation, tape, trace)
         return verify_token(
             token,
@@ -5058,7 +5150,7 @@ def execute_row(
 
     def observed_all(tape: list[dict[str, Any]]) -> bool:
         observation = (
-            client.complete_arrival().get("observation") or {}
+            _readback(client, control)
             if any(token in bindings and needs_observation(bindings[token]) for token in required)
             else None
         )
@@ -5083,7 +5175,7 @@ def execute_row(
             if (
                 position >= len(script)
                 and observed_all(tape)
-                and _terminal_holds(client, spec, tape, trace)
+                and _terminal_holds(client, spec, tape, trace, control)
             ):
                 detail = "obligation observed"
                 break
@@ -5476,7 +5568,7 @@ def execute_row(
         # The final readback is a pure query of a parked engine: wait until the
         # engine has parked on its next decision (or ended) before asking.
         client.pending_decision(attempts=5)
-        observation = client.complete_arrival().get("observation") or {}
+        observation = _readback(client, control)
     except ml.MidgameLaneError as exc:
         if not readback_needed:
             # Nothing this row verifies reads the readback: the tape and the
@@ -5735,7 +5827,12 @@ def execute_and_persist(
                 }
             client.request("start_midgame_game", None)
             execution = execute_row(
-                client, record, created.get("payload") or {}, ROWS[fixture_id], causal=causal
+                client,
+                record,
+                created.get("payload") or {},
+                ROWS[fixture_id],
+                causal=causal,
+                open_control=lambda: probe.open_client(workspace),
             )
         document = execution.document()
         if client.engine_commit != candidate_commit:
