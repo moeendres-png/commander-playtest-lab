@@ -307,3 +307,15 @@ test("an older sample hand never replaces the newer one (R5-build-ui-23)", async
   await first;
   assert.deepEqual(shown, ["new"]);
 });
+
+test("a late build list leaves another window alone (R5-build-ui-29)", async () => {
+  const box = { shown: [], replaceChildren(...nodes) { for (const n of this.shown) n.isConnected = false; this.shown = nodes; } };
+  const modal = { hidden: true };
+  const answer = later();
+  const show = runInNewContext(`${cut(read("buildlist.js"), "showBuildList")}showBuildList`, { buildlistGerman: false, document: { getElementById: (id) => (id === "modal" ? modal : box) } });
+  const done = show({ h: (tag, props, ...children) => ({ tag, props, children, isConnected: true }), api: () => answer.promise, entries: () => [], state: {}, fail() {} });
+  box.replaceChildren("card window");
+  answer.reject(new Error("no"));
+  await done;
+  assert.deepEqual(box.shown, ["card window"]);
+});

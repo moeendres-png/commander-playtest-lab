@@ -96,16 +96,19 @@ async function showBuildList(deps) {
   const { h, $ } = { h: deps.h, $: (id) => document.getElementById(id) };
   const box = $("modal-box");
   box.className = "plain wide buildlist";
-  box.replaceChildren(h("h2", {}, (buildlistGerman ? "Bauliste nach Standort" : "Build list by location")), h("p", { class: "muted" }, (buildlistGerman ? "Wird berechnet …" : "Preparing build list …")));
+  const heading = h("h2", {}, (buildlistGerman ? "Bauliste nach Standort" : "Build list by location")); // gone once another window took the box
+  box.replaceChildren(heading, h("p", { class: "muted" }, (buildlistGerman ? "Wird berechnet …" : "Preparing build list …")));
   $("modal").hidden = false;
   let data;
   try {
     data = await deps.api("/api/build-list", "POST", { cards: deps.entries(), owned_only: true, deck_id: deps.state.deckId || null });
   } catch (error) {
+    if (!heading.isConnected || $("modal").hidden) return;
     box.replaceChildren(h("h2", {}, (buildlistGerman ? "Bauliste nach Standort" : "Build list by location")), h("p", { class: "warn" }, (buildlistGerman ? "Die Bauliste konnte nicht berechnet werden." : "Could not prepare the build list.")), h("div", { class: "actions" }, h("button", { type: "button", onclick: deps.closeModal }, (buildlistGerman ? "Schließen" : "Close"))));
     deps.fail(error);
     return;
   }
+  if (!heading.isConnected || $("modal").hidden) return;
   const key = buildListKey(deps);
   const ticks = buildListLoadTicks(key);
   const deck = deps.state.decks.find((item) => item.deck_id === deps.state.deckId);
