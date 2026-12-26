@@ -4130,8 +4130,11 @@ function closeModal() {
 // True when the card window holds a typed note that should stay: ask before it is thrown away.
 function keepTypedNote(nextId) {
   const open = state.cardFields;
-  if (!open || open.id === nextId || $("modal").hidden || !open.note.isConnected || open.note.value === open.noteWas) return false;
-  if (!window.confirm(buildCopy("The note is not saved. Discard it?", "Die Notiz ist nicht gespeichert. Verwerfen?"))) return true;
+  if (!open || open.id === nextId || $("modal").hidden || !open.note.isConnected) return false;
+  // typed text that is neither stored nor on its way there
+  const unsaved = (field, was, pending) => field.value !== was && field.value !== pending;
+  if (!unsaved(open.note, open.noteWas, open.card.noteSaving) && !unsaved(open.labelInput, open.labelsWas, open.card.labelsSaving)) return false;
+  if (!window.confirm(buildCopy("The note or labels are not saved. Discard them?", "Notiz oder Marken sind nicht gespeichert. Verwerfen?"))) return true;
   state.cardFields = null;
   return false;
 }
@@ -4205,17 +4208,21 @@ async function openCard(card) {
     const mark = { favorite: card.favorite, excluded: card.excluded, note: card.note, ...change };
     try { await api(`/api/cards/${encodeURIComponent(card.card_id)}/mark`, "PUT", mark); Object.assign(card, mark); renderPool(); if (state.modalCardId === card.card_id) openCard(card, initialSwapMode); }
     catch (error) { StudioUI.fail(buildError(error)); }
+    finally { if (card.noteSaving === change.note) delete card.noteSaving; }
   });
+  const saveNote = () => { card.noteSaving = note.value; saveMark({ note: note.value }); };
   const labelInput = h("input", { type: "text", id: "card-labels", placeholder: buildCopy("Archetype labels, separated by commas", "Archetyp-Marken, mit Komma getrennt"), maxlength: "400" }); labelInput.value = card.labels.join(", ");
   const saveLabels = async () => {
+    const typed = card.labelsSaving = labelInput.value;
     try {
       const done = await api(`/api/cards/${encodeURIComponent(card.card_id)}/labels`, "PUT", { labels: labelList(labelInput.value) });
       card.labels = done.labels; labelInput.value = done.labels.join(", "); renderLabelFilter(); renderPool(); if (state.modalCardId === card.card_id) openCard(card, initialSwapMode);
     } catch (error) { StudioUI.fail(buildError(error)); }
+    finally { if (card.labelsSaving === typed) delete card.labelsSaving; }
   };
   if (kept && kept.note.value !== kept.noteWas) note.value = kept.note.value;
   if (kept && kept.labelInput.value !== kept.labelsWas) labelInput.value = kept.labelInput.value;
-  state.cardFields = { id: card.card_id, note, noteWas: card.note, labelInput, labelsWas: card.labels.join(", ") };
+  state.cardFields = { id: card.card_id, card, note, noteWas: card.note, labelInput, labelsWas: card.labels.join(", ") };
   const count = qty(card.card_id);
   const frequencies = h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, buildCopy("Source decks", "Quelldecks")), h("th", { class: "num" }, buildCopy("with card", "mit Karte")), h("th", { class: "num" }, "Decks"), h("th", { class: "num" }, buildCopy("Share", "Anteil")))),
     h("tbody", {}, visibleCohortEntries(state.cohorts).map(([key]) => { const f = freq(card, key); return h("tr", { class: f.total < state.small ? "low" : "" }, h("td", {}, cohortName(key)), h("td", { class: "num" }, f.hits === null ? buildCopy("unknown", "unbekannt") : buildNum(f.hits, 0)), h("td", { class: "num" }, buildNum(f.total, 0)), h("td", { class: "num" }, f.hits !== null && f.total ? buildPct(f.share, 1) : buildCopy("unknown", "unbekannt"))); }))));
@@ -4241,7 +4248,7 @@ async function openCard(card) {
       h("button", { type: "button", onclick: () => saveMark({ favorite: !card.favorite }) }, card.favorite ? buildCopy("★ Favorite", "★ Favorit") : buildCopy("☆ Favorite", "☆ Favorit")),
       h("button", { type: "button", onclick: () => saveMark({ excluded: !card.excluded }) }, card.excluded ? buildCopy("Remove exclusion", "Ausschluss aufheben") : buildCopy("Exclude", "Ausschließen")),
       h("button", { type: "button", onclick: closeModal }, buildCopy("Close", "Schließen"))),
-    note, h("div", { class: "actions" }, h("button", { type: "button", onclick: () => saveMark({ note: note.value }) }, buildCopy("Save note", "Notiz speichern"))),
+    note, h("div", { class: "actions" }, h("button", { type: "button", onclick: saveNote }, buildCopy("Save note", "Notiz speichern"))),
     swapBox,
     duelBox,
     h("h3", {}, buildCopy("Archetype labels", "Archetyp-Marken")),

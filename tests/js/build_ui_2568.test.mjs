@@ -405,3 +405,30 @@ test("an unsaved note is only discarded after a question (R5-build-ui-07)", () =
   page.close(); // already closed (Escape): no second question
   assert.equal(page.asked.length, 4);
 });
+
+for (const [button, field] of [["Save note", "note"], ["Save labels", "labels"]]) {
+  test(`closing while the typed ${field} is being saved asks nothing (R5-build-ui-07)`, async () => {
+    const saves = [];
+    const page = cardWindow((path, method) => {
+      if (method !== "PUT") return new Promise(() => {});
+      const answer = later(); saves.push(answer); return answer.promise;
+    });
+    page.open(sample());
+    page.fields()[field].value = "typed";
+    page.press(button);
+    await tick();
+    page.press("Add to deck"); // redraws the window while the save is running
+    page.close();
+    assert.equal(page.asked.length, 0, "exactly this text is being saved");
+    page.open(sample());
+    page.fields()[field].value = "typed more";
+    page.close();
+    assert.equal(page.asked.length, 1, "other text is not saved by that request");
+    saves[0].reject(new Error("no"));
+    await tick();
+    page.open(sample());
+    page.fields()[field].value = "typed";
+    page.close();
+    assert.equal(page.asked.length, 2, "a failed save is no longer pending");
+  });
+}
