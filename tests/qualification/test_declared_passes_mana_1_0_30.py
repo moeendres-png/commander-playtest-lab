@@ -321,7 +321,7 @@ def test_every_arrival_using_lane_record_declares_history_and_obligation_passes(
     declares the arrival history and the obligation pass-through."""
     lanes = _arrival_using_lane_records()
     all_ids = list(dict.fromkeys(fixture for ids in lanes.values() for fixture in ids))
-    assert sum(len(ids) for ids in lanes.values()) == 150
+    assert sum(len(ids) for ids in lanes.values()) == 149
     assert len(all_ids) == 105, {k: len(v) for k, v in lanes.items()}
     causal = _causal_fixture_ids()
     records = _effective_records()

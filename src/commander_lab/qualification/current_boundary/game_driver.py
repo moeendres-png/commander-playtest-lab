@@ -839,7 +839,7 @@ def drive_commander_game(
     seed: int,
     scripted_starting_seat: str | None = None,
     starting_seat_source: str | None = None,
-    drive_to: Literal["priority", "full_turn", "first_turn_draw_skip"] = "priority",
+    drive_to: Literal["priority", "first_turn_draw_skip"] = "priority",
     max_steps: int = 400,
     mulligan_plan: tuple[tuple[str, bool], ...] | None = None,
     london_bottom_plan: tuple[tuple[str, tuple[str, ...]], ...] | None = None,
@@ -1094,32 +1094,6 @@ def drive_commander_game(
             offered = [
                 str(action.get("action_id")) for action in actions if action.get("action_id")
             ]
-
-            if "DRAW" in kind:
-                draw_step_frames.append(
-                    {
-                        "kind": kind,
-                        "actor": actor,
-                        "step": decision.get("step"),
-                        "phase": decision.get("phase"),
-                        "turn": decision.get("turn_number"),
-                    }
-                )
-                result.semantic_events.append(f"draw_step_exposed:{actor}")
-                chosen = self_choice_pass(actions, actor, revision)
-                result.decision_tape.append(
-                    DecisionTapeEntry(
-                        "draw_step",
-                        kind,
-                        actor,
-                        revision,
-                        "pass_when_offered",
-                        chosen,
-                        offered,
-                        "a draw-step decision was exposed by the engine",
-                    )
-                )
-                continue
 
             if (
                 kind in {"MULLIGAN", "KEEP_OR_MULLIGAN"}
@@ -1650,15 +1624,6 @@ def drive_commander_game(
             else "ENGINE_RUNTIME_ERROR"
         )
     return result
-
-
-def self_choice_pass(actions: list[dict[str, Any]], actor: str, revision: Any) -> str | None:
-    """Return the pass option id when the engine offers one, else ``None``."""
-    for action in actions:
-        if action.get("action_type") in {"pass_priority", "pass"}:
-            value = action.get("action_id")
-            return str(value) if value else None
-    return None
 
 
 # ---- XMage full-game production lane (#662, SLOT-06 §(b)) -----------------------
