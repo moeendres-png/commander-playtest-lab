@@ -35,7 +35,6 @@ from .store import (
 )
 
 TAM_COMMANDER_NAME = "Tam, the Possibility"
-TAM_IDENTITY = frozenset({"W", "U", "B", "R", "G"})
 
 COHORT_TAM_91 = "tam:active_91"
 COHORT_TAM_381_B2_4 = "tam:curated_b2_4"

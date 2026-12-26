@@ -116,7 +116,6 @@ _TABLE_NAMES_V1 = frozenset(table.name for table in _TABLES_V1)
 _TABLE_NAMES = frozenset(table.name for table in _TABLES)
 _USER_ONLY = tuple(table for table in _TABLES if not table.source)
 _CARD_KEYS = ("oracle_id", "name")
-_DEFAULT_DRAFT_KEYS = ("card_id", "quantity", "zone")
 
 
 # -- canonical form ----------------------------------------------------------------------------

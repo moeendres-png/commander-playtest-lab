@@ -618,19 +618,6 @@ def _german_alias_names(oracle_id: object, oracle_name: str) -> list[str] | None
     return [name for name in names if name.casefold() != oracle_name.casefold()]
 
 
-def _as_int(value: object, default: int = 0) -> int:
-    if isinstance(value, bool):
-        return int(value)
-    if isinstance(value, (int, float)):
-        return int(value)
-    if isinstance(value, str):
-        try:
-            return int(value)
-        except ValueError:
-            return default
-    return default
-
-
 def _saved_deck_card_ids(db: sqlite3.Connection, commander_ids: Sequence[str]) -> set[str]:
     """Card ids in a deck draft or in the head revision of a deck branch (not the history) of
     a deck under exactly these commanders: cards the Owner already chose for this commander,
@@ -1830,10 +1817,6 @@ def card_detail(
         "simulations": card_simulations(store, card_id, commander_names),
         "playgroup": playgroup_detail,
     }
-
-
-def _percentile(values: list[float], share: float) -> float:
-    return _percentile_sorted(sorted(values), share)
 
 
 def _percentile_sorted(ordered: Sequence[float], share: float) -> float:

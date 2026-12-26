@@ -109,8 +109,6 @@ GAP_REASONS = {
     "no_edhrec": "keine EDHREC-Beobachtung für den Commander",
     "thin_in_cohort": "dünn belegt (Karte in weniger als 30 Quelldecks der Gruppe)",
 }
-# A note about the sample size, not a missing datum: it does not count as a gap.
-NOTE_REASONS = frozenset({"thin_in_cohort"})
 THIN_BELOW = 30
 THIN_COHORTS = ("tuned", "all")
 # What data/research/edhrec_observations_chulane/edhrec_chulane_threshold_audit.json (snapshot
