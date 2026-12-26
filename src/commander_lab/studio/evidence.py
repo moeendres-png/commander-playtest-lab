@@ -323,7 +323,7 @@ def _sim_run_key(
         for val in (deck_hash, set_hash, engine_pin, jar_sha, pilot_fp, pilot_policy)
     ):
         return None
-    if size is None:
+    if size is None or engine_pin == "UNKNOWN":
         return None
     return (
         tuple(sorted(parsed)),
