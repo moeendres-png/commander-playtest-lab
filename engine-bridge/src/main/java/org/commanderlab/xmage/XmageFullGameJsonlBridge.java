@@ -239,17 +239,17 @@ final class XmageFullGameJsonlBridge {
             List<Integer> humanSeats = optionalIntArray(payload, "human_seats");
             Integer freeMulligansOverride = payload.has("free_mulligans")
                     && !payload.get("free_mulligans").isJsonNull()
-                    ? payload.get("free_mulligans").getAsInt() : null;
+                    ? requiredInt(payload, "free_mulligans") : null;
             mage.constants.RangeOfInfluence rangeOverride = null;
             if (payload.has("range_of_influence") && !payload.get("range_of_influence").isJsonNull()) {
-                String rawRoi = payload.get("range_of_influence").getAsString().trim().toUpperCase();
-                if ("ONE".equals(rawRoi)) {
-                    rangeOverride = mage.constants.RangeOfInfluence.ONE;
-                } else if ("TWO".equals(rawRoi)) {
-                    rangeOverride = mage.constants.RangeOfInfluence.TWO;
-                } else if ("ALL".equals(rawRoi)) {
-                    rangeOverride = mage.constants.RangeOfInfluence.ALL;
-                }
+                rangeOverride = switch (payload.get("range_of_influence").getAsString()
+                        .trim().toUpperCase(java.util.Locale.ROOT)) {
+                    case "ONE" -> mage.constants.RangeOfInfluence.ONE;
+                    case "TWO" -> mage.constants.RangeOfInfluence.TWO;
+                    case "ALL" -> mage.constants.RangeOfInfluence.ALL;
+                    default -> throw new IllegalArgumentException(
+                            "range_of_influence must be one of ALL, ONE, TWO");
+                };
             }
 
             if (gamesCreated > 0) {

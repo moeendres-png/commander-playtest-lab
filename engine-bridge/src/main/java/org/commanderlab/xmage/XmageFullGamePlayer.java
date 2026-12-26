@@ -121,6 +121,15 @@ final class XmageFullGamePlayer extends PlayerImpl {
     private boolean noViableMode;
 
     /**
+     * Set when the player declined a choice the engine marks as optional
+     * ({@code Choice.isRequired()} is false, or an "up to" division with nothing
+     * chosen). Declining the permission or the alternative cost of a spell makes
+     * the engine take the cast back. Reset on every priority entry; {@link
+     * #reversedDeclinedChoice} also requires the rewind to be proven.
+     */
+    private boolean optionalChoiceDeclined;
+
+    /**
      * Set only when XMage's native concede signal retires an in-progress
      * target/payment callback. This is engine cancellation, not a pilot
      * choice; the surrounding cast/activation then unwinds without creating
@@ -821,6 +830,7 @@ final class XmageFullGamePlayer extends PlayerImpl {
         paymentCancelled = false;
         emptyRequiredTarget = false;
         noViableMode = false;
+        optionalChoiceDeclined = false;
         concessionInterruptedAction = false;
         xAnnouncedAbility = null;
         paidSpellAbility = null;
@@ -903,13 +913,16 @@ final class XmageFullGamePlayer extends PlayerImpl {
                     : game.getState().getZone(castCard.getMainCard().getId());
             int stackBefore = game.getStack().size();
             long decisionsBefore = decisionController.decisionCount();
-            boolean cast = cast(
-                    (SpellAbility) ability, game, false,
-                    new mage.ApprovingObject(ability, game));
+            // Through the engine's own entry, not cast(): it names the effect
+            // that permits the cast, so a "once each turn" permission is used up
+            // (Karador, Muldrotha), and it clears every player's "passed" mark,
+            // so everyone receives priority again (CR 117.3c, 117.4).
+            boolean cast = activateAbility(ability, game);
             if (!cast) {
                 if (paymentCancelled
                         || emptyRequiredTarget
                         || noViableMode
+                        || reversedDeclinedChoice(game, stateBefore)
                         || concessionInterruptedAction
                         || leftMidAction()
                         || reversedRequiredXTarget(game)
@@ -990,6 +1003,7 @@ final class XmageFullGamePlayer extends PlayerImpl {
             if (paymentCancelled
                     || emptyRequiredTarget
                     || noViableMode
+                    || reversedDeclinedChoice(game, stateBefore)
                     || concessionInterruptedAction
                     || leftMidAction()
                     || reversedRequiredXTarget(game)
@@ -1020,6 +1034,16 @@ final class XmageFullGamePlayer extends PlayerImpl {
             fail("XMAGE_ACTION_EXECUTION_FAILED", "priority activation failed: " + selected);
         }
         return true;
+    }
+
+    /**
+     * The player declined an optional choice of this action and the engine took the
+     * action back: the game is exactly where it was when the action was chosen.
+     */
+    private boolean reversedDeclinedChoice(Game game, String stateBefore) {
+        return optionalChoiceDeclined
+                && stateBefore != null
+                && stateBefore.equals(XmageStateFingerprint.ofOrNull(game));
     }
 
     /**
@@ -2006,6 +2030,9 @@ final class XmageFullGamePlayer extends PlayerImpl {
         int maxTargets = target.getMaxNumberOfTargets();
         boolean lastTarget = sorted.size() == 1
                 || (maxTargets > 0 && maxTargets - target.getSize() == 1);
+        // "Up to" and "any number of" divisions may choose no target at all; once one
+        // is chosen the whole amount has to be divided (TargetAmount.isChosen).
+        int minimum = target.getSize() == 0 && target.getMinNumberOfTargets() == 0 ? 0 : 1;
         context.addProperty("numeric_min", lastTarget ? Math.max(1, remaining) : 1);
         context.addProperty("numeric_max", Math.max(1, remaining));
         context.addProperty("amount_remaining", remaining);
@@ -2017,7 +2044,7 @@ final class XmageFullGamePlayer extends PlayerImpl {
                     game,
                     "target_amount",
                     target.getMessage(game),
-                    1,
+                    minimum,
                     1,
                     options,
                     context,
@@ -2026,6 +2053,11 @@ final class XmageFullGamePlayer extends PlayerImpl {
         } catch (XmageFullGameDecisionController.DecisionCancelledException cancelled) {
             // F-42: the caster left mid-cast; XMage's own player chooses no
             // target once it cannot respond, which abandons the cast.
+            return false;
+        }
+        if (minimum == 0 && response.selectedOptionIds().isEmpty()) {
+            optionalChoiceDeclined = true;
+            recordNativeReturn(answeredDecisionOffset(), null, 0);
             return false;
         }
         String selected = requireSingle(response);
@@ -2156,86 +2188,70 @@ final class XmageFullGamePlayer extends PlayerImpl {
         // cancel the cast. Project key -> engine text and record the pick by
         // key. The engine alone supplies the eligible set; the adapter never
         // computes legality.
-        if (choice.isKeyChoice() && !choice.getKeyChoices().isEmpty()) {
-            List<String> keys = new ArrayList<>(choice.getKeyChoices().keySet());
-            keys.sort(String::compareTo);
-            JsonArray options = new JsonArray();
-            Map<String, String> byOption = new HashMap<>();
-            for (String key : keys) {
-                String text = choiceText(choice.getKeyChoices().get(key));
-                String optionId = optionId("choice-key", key);
-                JsonObject metadata = new JsonObject();
-                metadata.addProperty("choice_key", key);
-                metadata.addProperty("choice", text == null ? key : text);
-                options.add(XmageFullGameDecisionController.option(
-                        optionId, text == null ? key : text, "choice", metadata));
-                byOption.put(optionId, key);
-            }
-            String selected;
-            try {
-                selected = requireSingle(request(
-                        game,
-                        "choice",
-                        choicePrompt(choice),
-                        1,
-                        1,
-                        options,
-                        outcomeContext(outcome),
-                        null
-                ));
-            } catch (XmageFullGameDecisionController.DecisionCancelledException cancelled) {
-                // F-42: the chooser left; XMage's own player returns false.
-                return false;
-            }
-            String key = byOption.get(selected);
-            if (key == null) {
-                fail("ILLEGAL_ACTION", "choice option disappeared: " + selected);
-            }
-            choice.setChoiceByKey(key, false);
-            // #689: the key handed to XMage is the selected option's.
-            recordNativeReturn(answeredDecisionOffset(), true, key);
-            return true;
-        }
-        List<String> values = new ArrayList<>(choice.getChoices());
+        boolean keyed = choice.isKeyChoice() && !choice.getKeyChoices().isEmpty();
+        // The permission menu numbers its entries in the order of a hash set, so its
+        // keys mean nothing across processes: it is ordered by its text, and the
+        // position is shown instead of the key.
+        boolean unstableKeys = keyed && "Choose the permitting object".equals(choice.getMessage());
+        List<String> values = new ArrayList<>(
+                keyed ? choice.getKeyChoices().keySet() : choice.getChoices());
         values.sort(String::compareTo);
+        if (unstableKeys) {
+            values.sort(Comparator.comparing(key -> choiceText(choice.getKeyChoices().get(key))));
+        }
         JsonArray options = new JsonArray();
-        Map<String, String> choices = new HashMap<>();
-        for (String raw : values) {
-            String value = choiceText(raw);
-            String optionId = optionId("choice", value);
+        Map<String, String> byOption = new HashMap<>();
+        for (int index = 0; index < values.size(); index++) {
+            String value = values.get(index);
+            String shown = unstableKeys ? Integer.toString(index) : value;
+            String text = choiceText(keyed ? choice.getKeyChoices().get(value) : value);
+            String optionId = keyed ? optionId("choice-key", shown) : optionId("choice", text);
             JsonObject metadata = new JsonObject();
-            metadata.addProperty("choice", value);
-            options.add(XmageFullGameDecisionController.option(
-                    optionId, value, "choice", metadata
-            ));
-            choices.put(optionId, value);
+            if (keyed) {
+                metadata.addProperty("choice_key", shown);
+            }
+            String label = text == null ? shown : text;
+            metadata.addProperty("choice", label);
+            options.add(XmageFullGameDecisionController.option(optionId, label, "choice", metadata));
+            byOption.put(optionId, value);
         }
         if (options.isEmpty()) {
             return false;
         }
-        String selected;
+        // The engine lets its player cancel a choice that is not required.
+        int minimum = choice.isRequired() ? 1 : 0;
+        List<String> selected;
         try {
-            selected = requireSingle(request(
+            selected = request(
                     game,
                     "choice",
                     choicePrompt(choice),
-                    1,
+                    minimum,
                     1,
                     options,
                     outcomeContext(outcome),
                     null
-            ));
+            ).selectedOptionIds();
         } catch (XmageFullGameDecisionController.DecisionCancelledException cancelled) {
             // F-42: the chooser left; XMage's own player returns false.
             return false;
         }
-        String value = choices.get(selected);
+        if (selected.isEmpty()) {
+            optionalChoiceDeclined = true;
+            recordNativeReturn(answeredDecisionOffset(), keyed, null);
+            return false;
+        }
+        String value = byOption.get(selected.get(0));
         if (value == null) {
             fail("ILLEGAL_ACTION", "choice option disappeared: " + selected);
         }
-        choice.setChoice(value);
-        // #689: the value handed to XMage is the selected option's.
-        recordNativeReturn(answeredDecisionOffset(), false, value);
+        if (keyed) {
+            choice.setChoiceByKey(value, false);
+        } else {
+            choice.setChoice(value);
+        }
+        // #689: the key or value handed to XMage is the selected option's.
+        recordNativeReturn(answeredDecisionOffset(), keyed, value);
         return true;
     }
 
@@ -2284,10 +2300,10 @@ final class XmageFullGamePlayer extends PlayerImpl {
         String first = optionId("pile", "1");
         String second = optionId("pile", "2");
         options.add(XmageFullGameDecisionController.option(
-                first, "Pile 1", "pile", pileMetadata(pile1)
+                first, "Pile 1", "pile", pileMetadata(pile1, game)
         ));
         options.add(XmageFullGameDecisionController.option(
-                second, "Pile 2", "pile", pileMetadata(pile2)
+                second, "Pile 2", "pile", pileMetadata(pile2, game)
         ));
         String selected;
         try {
@@ -3630,15 +3646,11 @@ final class XmageFullGamePlayer extends PlayerImpl {
         targetChoiceRequested = true;
         recordTargetCallback(source, target);
         witness("target", target, source, restrictedCards);
-        Set<UUID> possible;
-        if (restrictedCards == null) {
-            possible = offeredTargets(target, source, game, null);
-        } else {
-            Set<UUID> cardIds = restrictedCards.getCards(game).stream()
-                    .map(MageItem::getId)
-                    .collect(java.util.stream.Collectors.toSet());
-            possible = offeredTargets(target, source, game, cardIds);
-        }
+        Set<UUID> restrictedIds = restrictedCards == null ? null
+                : restrictedCards.getCards(game).stream()
+                        .map(MageItem::getId)
+                        .collect(java.util.stream.Collectors.toSet());
+        Set<UUID> possible = offeredTargets(target, source, game, restrictedIds);
         List<UUID> sorted = possible.stream()
                 .sorted(XmageStableOrder.objects(game))
                 .toList();
@@ -3704,6 +3716,7 @@ final class XmageFullGamePlayer extends PlayerImpl {
         // or outcome is computed or altered here.
         Player lookOwner = lookOwnerFor(restrictedCards, game);
         boolean lookGranted = false;
+        boolean refusedByEarlierPick = false;
         if (lookOwner != null) {
             XmageFullGameStateRedactor.beginZoneFullLook(this, lookOwner, game, restrictedCards);
             lookGranted = true;
@@ -3743,6 +3756,14 @@ final class XmageFullGamePlayer extends PlayerImpl {
             List<UUID> beforeAdd = List.copyOf(target.getTargets());
             for (String selected : response.selectedOptionIds()) {
                 UUID id = UUID.fromString(selected);
+                // A pick can depend on the picks before it (total mana value,
+                // different names, same controller). The engine's own player asks
+                // for one object at a time against a fresh legal set.
+                if (target.getSize() > beforeAdd.size()
+                        && !offeredTargets(target, source, game, restrictedIds).contains(id)) {
+                    refusedByEarlierPick = true;
+                    break;
+                }
                 if (targeted) {
                     target.addTarget(id, source, game);
                 } else {
@@ -3760,12 +3781,20 @@ final class XmageFullGamePlayer extends PlayerImpl {
                     applied,
                     (Boolean) !response.selectedOptionIds().isEmpty()
             );
-            return !response.selectedOptionIds().isEmpty();
+            if (!refusedByEarlierPick) {
+                return !response.selectedOptionIds().isEmpty();
+            }
         } finally {
             if (lookGranted) {
                 XmageFullGameStateRedactor.endZoneFullLook(this, lookOwner);
             }
         }
+        // The legal picks before the refused one stand; the player chooses again from
+        // what is legal now. Every round adds at least one pick, so this ends.
+        if (!offeredTargets(target, source, game, restrictedIds).isEmpty()) {
+            chooseTargetInternal(outcome, targeted, target, source, game, restrictedCards, suppliedContext);
+        }
+        return true;
     }
 
     /**
@@ -4416,14 +4445,19 @@ final class XmageFullGamePlayer extends PlayerImpl {
         }
     }
 
-    private static JsonObject pileMetadata(List<? extends Card> pile) {
+    JsonObject pileMetadata(List<? extends Card> pile, Game game) {
         JsonObject metadata = new JsonObject();
         JsonArray cards = new JsonArray();
         if (pile != null) {
             for (Card card : pile) {
                 JsonObject item = new JsonObject();
                 item.addProperty("object_id", card.getId().toString());
-                item.addProperty("name", card.getName());
+                boolean faceDown = card.isFaceDown(game)
+                        && !XmageFullGameStateRedactor.mayLookAtFaceDown(game, this, card);
+                item.addProperty("name", faceDown ? "Face-down card" : card.getName());
+                if (faceDown) {
+                    item.addProperty("face_down", true);
+                }
                 cards.add(item);
             }
         }

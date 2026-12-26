@@ -11,6 +11,7 @@ import mage.game.events.DamagedEvent;
 import mage.game.events.GameEvent;
 import mage.game.events.ZoneChangeEvent;
 import mage.game.permanent.Permanent;
+import mage.game.stack.Spell;
 import mage.watchers.Watcher;
 
 import java.util.ArrayList;
@@ -250,11 +251,19 @@ final class XmagePublicEventWatcher extends Watcher {
         if (permanent != null && permanent.isFaceDown(game)) {
             return true;
         }
+        if (faceDownSpell(game.getObject(id), game)) {
+            return true;
+        }
         Zone zone = game.getState().getZone(id);
         if (faceDownInExile(id, zone, game)) {
             return true;
         }
         return zone != null && !PUBLIC_ZONES.contains(zone);
+    }
+
+    /** The stack is public, but not what a spell cast face down is (CR 708.4). */
+    private static boolean faceDownSpell(MageObject object, Game game) {
+        return object instanceof Spell spell && spell.isFaceDown(game);
     }
 
     /** Exile is a public zone, but a card exiled face down is not public (CR 406.3). */
@@ -283,7 +292,8 @@ final class XmagePublicEventWatcher extends Watcher {
             Permanent permanent = game.getPermanentOrLKIBattlefield(id);
             object = permanent;
         }
-        if (object != null && !(object instanceof Permanent permanent && permanent.isFaceDown(game))) {
+        if (object != null && !faceDownSpell(object, game)
+                && !(object instanceof Permanent permanent && permanent.isFaceDown(game))) {
             record.addProperty(key, object.getName());
         }
     }
