@@ -144,7 +144,8 @@ class _FakeClient:
 
 def test_red_control_the_obligation_declaration_never_extends_the_row() -> None:
     client = _FakeClient()
-    execution = mr.execute_row(client, _record(), {}, mr.RowSpec())
+    spec = mr.RowSpec(forbidden_bindings=mr.ROWS[BASE_FIXTURE].forbidden_bindings)
+    execution = mr.execute_row(client, _record(), {}, spec)
     assert execution.verified, execution.detail
     assert execution.detail == "obligation observed"
     assert not client.attacker_fetched, (
