@@ -1106,14 +1106,6 @@ final class XmageFullGameStateRedactor {
     }
 
     @SuppressWarnings("unused")
-    private static JsonArray ids(Collection<? extends MageItem> items) {
-        JsonArray result = new JsonArray();
-        for (MageItem item : items) {
-            result.add(item.getId().toString());
-        }
-        return result;
-    }
-
     private static void replacePrincipalId(
             JsonObject object,
             String property,
@@ -1128,14 +1120,6 @@ final class XmageFullGameStateRedactor {
                 && value.getAsJsonPrimitive().isString()
                 && rawId.equals(value.getAsString())) {
             object.addProperty(property, replacement);
-        }
-    }
-
-    private static void addUuid(JsonObject object, String property, UUID value) {
-        if (value == null) {
-            object.add(property, JsonNull.INSTANCE);
-        } else {
-            object.addProperty(property, value.toString());
         }
     }
 }
