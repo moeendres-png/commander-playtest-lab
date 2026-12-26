@@ -311,6 +311,13 @@ def test_self_mill_stops_when_the_library_runs_out() -> None:
     assert _may("discard", "You may mill two cards.", library=6) == "no"
 
 
+def test_the_unblockable_pattern_is_built_once_per_card() -> None:
+    from commander_lab.agents.card_knowledge import _unblockable_pattern
+
+    assert _unblockable_pattern("slither blade") is _unblockable_pattern("slither blade")
+    assert _unblockable_pattern.cache_info().maxsize is not None
+
+
 @pytest.mark.parametrize(
     ("outcome", "prompt"),
     [

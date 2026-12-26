@@ -493,6 +493,16 @@ def _keywords_of_line(line: str) -> set[str]:
     return set()
 
 
+@lru_cache(maxsize=8192)
+def _unblockable_pattern(front: str) -> re.Pattern[str]:
+    """The line that makes one card unblockable; ``front`` is its casefolded name or empty."""
+    names = ["this creature", "{this}"]
+    if front:
+        names += [front, front.split(",")[0]]
+    subject = "|".join(map(re.escape, names))
+    return re.compile(rf"(?:{subject}) (?:can't block and )?can't be blocked(?: and can't block)?")
+
+
 def evasion(facts: CardFacts | None, abilities: list[str] | tuple[str, ...] = ()) -> set[str]:
     """Evasion and combat keywords, from printed facts and live ability text.
 
@@ -503,14 +513,8 @@ def evasion(facts: CardFacts | None, abilities: list[str] | tuple[str, ...] = ()
     live = _rule_lines(abilities)
     for line in live:
         found |= _keywords_of_line(line)
-    names = ["this creature", "{this}"]
-    if facts is not None:
-        front = facts.name.casefold().split(" // ")[0]
-        names += [front, front.split(",")[0]]
-    subject = "|".join(map(re.escape, names))
-    unblockable = re.compile(
-        rf"(?:{subject}) (?:can't block and )?can't be blocked(?: and can't block)?"
-    )
+    front = facts.name.casefold().split(" // ")[0] if facts is not None else ""
+    unblockable = _unblockable_pattern(front)
     printed = _rule_lines((facts.oracle_text,)) if facts else []
     for line in (*live, *printed):
         if any(unblockable.fullmatch(part.strip()) for part in line.split(".")):
