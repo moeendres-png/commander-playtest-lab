@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -98,28 +99,11 @@ def test_no_player_receives_priority_before_the_death_or_loss(fixture_id: str) -
 
 
 @pytest.mark.parametrize("fixture_id", ["WS05-MP-TURN-3", "WS05-MP-TURN-5"])
-def test_normal_turn_order_resumes_after_the_extra_turns(fixture_id: str) -> None:
-    (check,) = _checks(fixture_id, "event_order")
-
-    def turns(*players: str) -> list[dict[str, Any]]:
-        return [
-            {"sequence": i, "type": "BEGIN_TURN", "player_player": p} for i, p in enumerate(players)
-        ]
-
-    # P1 created the extras, so the turn after them is P2's normal turn.
-    assert mr.check_terminal(check, {}, turns("P3", "P2", "P2"), [])
-    assert not mr.check_terminal(check, {}, turns("P3", "P2"), [])
-    assert not mr.check_terminal(check, {}, turns("P3", "P2", "P3"), [])
-    assert not mr.check_terminal(check, {}, turns("P3", "P2", "P1"), [])
-    # P2 declares no attackers and discards in its extra turn, declared by the
-    # Lab so the row can reach the normal turn.
-    continuation = mr.ROWS[fixture_id].continuation
-    assert [(s["actor"], s["decision_family"]) for s in continuation] == [
-        ("P2", "declare_attacker"),
-        ("P2", "choose_object"),
-    ]
+def test_the_resumed_turn_order_is_recorded_as_unobserved(fixture_id: str) -> None:
     receipt = _receipt(_verified(fixture_id), RECORDS[fixture_id])
-    assert receipt["obligation_exercised"]["lab_declared_continuation"] == list(continuation)
+    unobserved = json.dumps(receipt["obligation_exercised"])
+    assert "then normal turn order resumes." in unobserved
+    assert "scripts no decision past P2's extra turn" in unobserved
 
 
 def test_the_controlled_bears_are_still_owned_by_p2_and_controlled_by_p1() -> None:

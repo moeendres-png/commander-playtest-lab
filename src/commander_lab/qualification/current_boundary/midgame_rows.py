@@ -509,10 +509,6 @@ class RowSpec:
     # of this spec, required tokens) or says why the engine does not show it.
     # Empty: the prose is not bound part by part, and the receipt says so.
     postconditions: tuple[tuple[str, tuple[TerminalCheck | str, ...] | str], ...] = ()
-    # Decisions past the record's script that the row must see answered to
-    # observe its postcondition. They are the Lab's declaration, named as such
-    # in the receipt, and only ever select an engine-offered option.
-    continuation: tuple[dict[str, object], ...] = ()
 
 
 # The record's decision family and the engine's decision class name the same
@@ -764,15 +760,6 @@ def _exactly(check: TerminalCheck, count: int) -> TerminalCheck:
     return TerminalCheck("events", value=count, event_type=check.event_type, where=check.where)
 
 
-def _declared_step(actor: str, family: str, selector: str, value: Any) -> dict[str, Any]:
-    """One Lab-declared decision in the record script's own step shape."""
-    return {
-        "actor": actor,
-        "decision_family": family,
-        "selection": {"selector_kind": selector, "semantic_value": value},
-    }
-
-
 def _extra_turn_spec() -> RowSpec:
     """WS05-MP-TURN-3/5: two extra turns, the later-created one taken first."""
     time_warp = _event("SPELL_CAST", ("source_object", "obj:mp-time-warp"), ("player_player", "P1"))
@@ -784,32 +771,26 @@ def _extra_turn_spec() -> RowSpec:
     nexus_resolved = _event("ZONE_CHANGE", ("target_object", "obj:mp-nexus"), ("from", "STACK"))
     p3_turn = _event("BEGIN_TURN", ("player_player", "P3"))
     p2_turn = _event("BEGIN_TURN", ("player_player", "P2"))
-    # P1 created the extra turns, so after them P2 takes the next normal turn
-    # (CR 500.7): the three turns that begin are P3's, P2's and P2's.
-    resumed = TerminalCheck(
-        "event_order", event_type="BEGIN_TURN", value=("player_player", ("P3", "P2", "P2"))
-    )
     return RowSpec(
-        terminal_checks=(resumed,),
-        continuation=(
-            _declared_step("P2", "declare_attacker", "attacker_assignment", {}),
-            _declared_step("P2", "choose_object", "card_identity_multiset", {"Mountain": 1}),
-        ),
         postconditions=(
             (
                 "Most recently created extra turn is taken first: ",
                 ("extra_turn_created:P2", "extra_turn_created:P3"),
             ),
             ("P3 extra, then P2 extra, ", ("next_turn:P3", "next_turn:P2")),
-            ("then normal turn order resumes.", (resumed,)),
+            (
+                "then normal turn order resumes.",
+                "the record scripts no decision past P2's extra turn; the engine's pending "
+                "extra-turn queue reads empty once that turn has begun",
+            ),
         ),
         mana_sources=(
             *(f"obj:turn-p1-island-{i}" for i in range(5)),
             *(f"obj:turn-p3-island-{i}" for i in range(7)),
         ),
         # The obligation passes through the rest of P1's turn, all of P3's and
-        # P2's extra turn, into P2's normal turn.
-        max_decisions=420,
+        # into P2's, where the engine consumes P2's queued extra turn.
+        max_decisions=320,
         token_bindings=(
             # XMage creates an extra turn as a pending turn modification and
             # announces nothing (its EXTRA_TURN event is only offered to
@@ -1038,10 +1019,6 @@ CARD_02_TOKEN_BINDINGS = (
 )
 
 
-# FULL107 denominator rows, onboarded one at a time, each with its record's own
-# mana sources and an explicit check for every terminal postcondition its prose
-# states. (CARD_24 verifies too, but the actual-card corpus is AF07's obligation,
-# not a denominator row, so it earns no FULL107 credit here.)
 # Memnite's entry, its state-based move and no priority between them.
 _SBA_IN_GRAVEYARD = TerminalCheck("in_graveyard", principal="P1", card_identity="Memnite")
 _SBA_BEFORE_PRIORITY = _no_priority_between(
@@ -1059,6 +1036,10 @@ _CONTROL_READBACK = TerminalCheck(
 )
 _ELIM5_RING = _ring_after_loss("P3", ("P1", "P2", "P4", "P5"))
 
+# FULL107 denominator rows, onboarded one at a time, each with its record's own
+# mana sources. Rows with ``postconditions`` bind their prose part by part;
+# the receipt of every other row says that it does not. (CARD_24 verifies too, but the actual-card corpus is AF07's obligation,
+# not a denominator row, so it earns no FULL107 credit here.)
 ROWS: dict[str, RowSpec] = {
     "MICRO_TRIGGERS": RowSpec(
         mana_sources=("obj:trigger-forest-1", "obj:trigger-forest-2"),
@@ -5065,7 +5046,7 @@ def execute_row(
     # arrival (a turn-1 cleanup discard, CR 514.1) is answered there and is
     # consumed here, so the obligation loop starts at the first step the
     # arrival did not answer.
-    script = [*(record.get("decision_script") or ()), *spec.continuation]
+    script = list(record.get("decision_script") or ())
     arrival_consumed = [0]
 
     def answer_scripted_arrival(
@@ -6054,9 +6035,6 @@ def positive_receipt(
         "outcome": "PASS",
         "runtime_receipt_digest": receipt_mod._digest(execution.document()),
     }
-    spec = ROWS.get(execution.fixture_id)
-    if spec is not None and spec.continuation:
-        document["obligation_exercised"]["lab_declared_continuation"] = list(spec.continuation)
     if execution.causal_reconstruction is not None:
         # The engine's own verdict that the causal route rebuilt exactly the
         # requested stack before the record's script ran.
