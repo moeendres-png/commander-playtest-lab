@@ -239,3 +239,18 @@ test("a mark that could not be saved is not shown as saved (R5-build-ui-08)", as
   await tick();
   assert.deepEqual([card.favorite, card.excluded, sent.at(-1).favorite], [true, true, true]);
 });
+
+test("an older card trend never replaces the newer one (R5-build-ui-09)", async () => {
+  const answers = [];
+  const state = { cardTrendDays: 30, cardTrendSource: "a" };
+  const load = runInNewContext(`${cut(app, "loadCardTrend")}loadCardTrend`, { state, StudioCommander: { query: "" }, StudioUI: {}, $: () => null, renderPool() {},
+    api: () => { const answer = later(); answers.push(answer); return answer.promise; } });
+  const first = load();
+  state.cardTrendReq = null; // the settings changed
+  const second = load();
+  answers[1].resolve({ tag: "new" });
+  await second;
+  answers[0].resolve({ tag: "old" });
+  await first;
+  assert.equal(state.cardTrend.tag, "new");
+});

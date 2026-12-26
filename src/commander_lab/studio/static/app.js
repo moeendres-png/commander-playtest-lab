@@ -4525,15 +4525,19 @@ async function loadCardTrend() {
     + `&source=${encodeURIComponent(state.cardTrendSource)}`
     + (state.cardTrendBracket ? `&bracket=${encodeURIComponent(state.cardTrendBracket)}` : "");
   if (typeof StudioUI.setControlsBusy === "function") StudioUI.setControlsBusy([$("sort")], true);
+  const ticket = state.cardTrendTicket = (state.cardTrendTicket || 0) + 1;
   state.cardTrendReq = (async () => {
     try {
       const result = await api("/api/card-trend?" + query);
+      if (ticket !== state.cardTrendTicket) return state.cardTrendReq || state.cardTrend; // newer settings
       state.cardTrend = { ...result, map: new Map((result.cards || []).map((item) => [item.card_id, item])) };
       renderPool();
       return state.cardTrend;
     } finally {
-      state.cardTrendReq = null;
-      if (typeof StudioUI.setControlsBusy === "function") StudioUI.setControlsBusy([$("sort")], false);
+      if (ticket === state.cardTrendTicket) {
+        state.cardTrendReq = null;
+        if (typeof StudioUI.setControlsBusy === "function") StudioUI.setControlsBusy([$("sort")], false);
+      }
     }
   })();
   return state.cardTrendReq;
