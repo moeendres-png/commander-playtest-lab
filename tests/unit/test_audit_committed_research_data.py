@@ -202,6 +202,7 @@ def test_rating_v3_plan_and_scripts_contain_no_model_or_vendor_names() -> None:
         path for directory in v3_data_dirs for path in _iter_committed_files(directory)
     ]
     assert len(v3_docs) >= 1
+    assert len(v3_scripts) >= 1
     assert len(v3_data_files) >= 1
     assert _find_model_vendor_mentions([*v3_docs, *v3_scripts, *v3_data_files]) == []
 
