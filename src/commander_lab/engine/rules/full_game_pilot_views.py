@@ -1751,9 +1751,9 @@ _STRIKES_FIRST = frozenset({"first strike", "double strike"})
 
 
 def _combat_deaths(
-    attacker: Mapping[str, Any],
+    attacker: Mapping[str, object],
     attacker_keywords: set[str],
-    blocker: Mapping[str, Any],
+    blocker: Mapping[str, object],
     blocker_keywords: set[str],
 ) -> tuple[bool, bool]:
     """(attacker dies, blocker dies) for one attacker against one blocker.
