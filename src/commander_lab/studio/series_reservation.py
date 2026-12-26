@@ -9,8 +9,9 @@ system lets exactly one creator win, on POSIX and on Windows alike (no ``fcntl``
 
 The file is removed when the series ends, however it ends. A process that is killed leaves it
 behind; that blocks only this one id (never an unrelated one: ids carry their start second, so a
-later series gets another id) and the file is reaped once it is older than
-``STALE_AFTER_SECONDS``. A reservation is never overwritten: a taken id means ``False``.
+later series gets another id). The file is reaped once it is older than ``STALE_AFTER_SECONDS``
+and its process is gone. A reservation is never overwritten: a taken id means ``False``. Removing
+another process's claim is serialized with an OS lock (:func:`takeover_lock`).
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ import math
 import os
 import sys
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path
 from typing import Final
 
@@ -31,6 +32,8 @@ RESERVATION_SUFFIX = ".reserve"
 STALE_AFTER_SECONDS = 24 * 3600.0
 #: A running.lock heartbeat older than this is stale even if its PID was reused.
 LOCK_HEARTBEAT_STALE_SECONDS: Final = STALE_AFTER_SECONDS
+#: Held while a claim of another process is judged and removed; the file itself stays.
+TAKEOVER_LOCK_NAME: Final = "takeover.lock"
 #: Slack between a process start and a file time for clock steps and rounding.
 START_TIME_TOLERANCE_SECONDS: Final = 60.0
 
@@ -96,13 +99,46 @@ def release(folder: Path, series_id: str) -> None:
         reservation_path(folder, series_id).unlink()
 
 
+@contextlib.contextmanager
+def takeover_lock(folder: Path) -> Iterator[None]:
+    """One process at a time removes claims; the OS frees the lock of a killed one."""
+    descriptor = os.open(folder / TAKEOVER_LOCK_NAME, os.O_RDWR | os.O_CREAT, 0o644)
+    try:
+        if sys.platform == "win32":
+            import msvcrt
+
+            msvcrt.locking(descriptor, msvcrt.LK_LOCK, 1)
+            try:
+                yield
+            finally:
+                msvcrt.locking(descriptor, msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(descriptor, fcntl.LOCK_EX)
+            yield
+    finally:
+        os.close(descriptor)
+
+
+def _claim_holder_lives(path: Path) -> bool:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return isinstance(data, dict) and is_lock_data_alive(data)
+
+
 def reap_stale(
     folder: Path,
     *,
     clock: Callable[[], float] = time.time,
     stale_after: float = STALE_AFTER_SECONDS,
 ) -> list[str]:
-    """Remove reservations older than ``stale_after`` seconds; the ids that were reaped."""
+    """Remove reservations older than ``stale_after`` seconds whose process is gone.
+
+    Returns the ids that were reaped.
+    """
     reaped: list[str] = []
     for path in folder.glob(f"*{RESERVATION_SUFFIX}"):
         try:
@@ -111,10 +147,13 @@ def reap_stale(
             continue
         if age <= stale_after:
             continue
-        try:
-            path.unlink()
-        except OSError:
-            continue
+        with takeover_lock(folder):
+            if _claim_holder_lives(path):
+                continue
+            try:
+                path.unlink()
+            except OSError:
+                continue
         reaped.append(path.name[: -len(RESERVATION_SUFFIX)])
     return sorted(reaped)
 

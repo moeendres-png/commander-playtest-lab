@@ -2776,6 +2776,9 @@ def _played_game(line: str) -> str | None:
 
 
 BATCH_ID_ATTEMPTS = 1000
+#: A claim that names no process is taken over once it is this old; it is written right after
+#: it is created, so only a killed writer leaves it empty.
+UNREADABLE_CLAIM_GRACE_SECONDS = 60.0
 
 #: The id claims (folder, id) this process holds. A claim file with this process's PID that is
 #: not listed here is the leftover of an earlier process that had the same PID.
@@ -2788,16 +2791,18 @@ def _release_claim(folder: Path, batch_id: str) -> None:
 
 
 def _claim_abandoned(folder: Path, batch_id: str) -> bool:
-    """True when the claim's process is gone; an unreadable claim counts as held."""
+    """True when the claim's process is gone; a fresh unreadable claim counts as held."""
+    path = series_reservation.reservation_path(folder, batch_id)
     try:
-        raw = json.loads(
-            series_reservation.reservation_path(folder, batch_id).read_text(encoding="utf-8")
-        )
-    except (OSError, ValueError):
+        age = time.time() - path.stat().st_mtime
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except OSError:
         return False
+    except ValueError:
+        raw = None
     pid = raw.get("pid") if isinstance(raw, dict) else None
     if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
-        return False
+        return age > UNREADABLE_CLAIM_GRACE_SECONDS
     if pid == os.getpid():
         return (str(folder), batch_id) not in _OWN_CLAIMS
     return not series_reservation.is_lock_data_alive(raw)
@@ -2807,17 +2812,12 @@ def _claim_for_resume(folder: Path, batch_id: str) -> bool:
     """Claim the id of a saved series, taking over the claim of a killed process (R2-07)."""
     if not series_reservation.try_reserve(folder, batch_id):
         # one taker at a time: check and replace of a dead claim must not interleave
-        guard = f"{batch_id}.takeover"
-        if not series_reservation.try_reserve(folder, guard):
-            return False
-        try:
+        with series_reservation.takeover_lock(folder):
             if not _claim_abandoned(folder, batch_id):
                 return False
             series_reservation.release(folder, batch_id)
             if not series_reservation.try_reserve(folder, batch_id):
                 return False
-        finally:
-            series_reservation.release(folder, guard)
     _OWN_CLAIMS.add((str(folder), batch_id))
     return True
 

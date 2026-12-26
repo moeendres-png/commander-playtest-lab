@@ -481,3 +481,20 @@ def test_a_reused_pid_does_not_keep_a_dead_series_running(tmp_path: Path) -> Non
     assert series_reservation.try_reserve(tmp_path, "batch-1-x")
     held = json.loads(claim.read_text(encoding="utf-8"))
     assert held["pid_start_time"] == series_reservation.process_start_time(os.getpid())
+
+
+def test_claims_are_removed_only_when_their_process_is_gone(tmp_path: Path) -> None:
+    old = time.time() - 2 * series_reservation.STALE_AFTER_SECONDS
+    assert series_reservation.try_reserve(tmp_path, "mine")  # a live series running for days
+    os.utime(series_reservation.reservation_path(tmp_path, "mine"), (old, old))
+    assert series_reservation.reap_stale(tmp_path) == []
+
+    # killed between create and write, and a guard of a killed takeover: neither blocks a day
+    claim = series_reservation.reservation_path(tmp_path, "batch-1-x")
+    claim.write_text("", encoding="utf-8")
+    assert simulations._claim_for_resume(tmp_path, "batch-1-x") is False, "may still be written"
+    (tmp_path / "batch-1-x.takeover.reserve").write_text("", encoding="utf-8")
+    grace = time.time() - 2 * simulations.UNREADABLE_CLAIM_GRACE_SECONDS
+    os.utime(claim, (grace, grace))
+    assert simulations._claim_for_resume(tmp_path, "batch-1-x") is True
+    simulations._release_claim(tmp_path, "batch-1-x")
