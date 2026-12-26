@@ -330,3 +330,22 @@ test("an unreadable allocation is unknown, not free (R5-build-ui-30)", async () 
   await page.loadAllocation(async () => ({ cards: {} }));
   assert.equal(page.unallocatedCopies({ card_id: "x", available: 3 }), 3);
 });
+
+test("a clicked series that cannot be loaded says so (R5-build-ui-31)", async () => {
+  const sim = read("simulieren.js");
+  const at = sim.indexOf("  async function show(id");
+  const source = `${sim.slice(at, sim.indexOf("\n    if (state.shown !== id) return;\n    const key", at))}\n  }\n`;
+  const failures = [], timers = [];
+  let status = 404;
+  const state = { drawn: "key of a", batch: { batch_id: "a", status: "running" } };
+  const show = runInNewContext(`${source}show`, { state, running: (batch) => batch.status === "running", fail: (error) => failures.push(error.status),
+    clearTimeout() {}, setTimeout: (run) => timers.push(run), api: async () => { throw Object.assign(new Error("no"), { status }); } });
+  await show("b");
+  assert.deepEqual(failures, [404]);
+  assert.equal(state.shown, "a", "the running series on screen keeps refreshing");
+  assert.equal(timers.length, 1);
+  status = 503;
+  await show("a");
+  assert.equal(failures.length, 1, "a passing fault of the shown series is retried silently");
+  assert.equal(timers.length, 2);
+});
