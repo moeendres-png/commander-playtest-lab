@@ -356,7 +356,12 @@ def transcript_if_untouched(log: Path, seat: int, rule: SwapRule) -> str | None:
             # rules text only: a permanent's name ("Cascade Bluffs") digs nothing
             stack = record.get("stack")
             entries = map(_rules_text, stack) if isinstance(stack, list) else [stack]
-            shown = (record.get("source"), record["prompt"], *entries)
+            source = card_facts(str(record.get("source")))
+            shown = (
+                source.oracle_text if source else record.get("source"),
+                record["prompt"],
+                *entries,
+            )
             if any(_DIGS_THE_LIBRARY.search(str(text).casefold()) for text in shown):
                 return None
             prompt = _OBJECT_TAG.sub("", str(record["prompt"]))

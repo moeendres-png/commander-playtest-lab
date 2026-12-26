@@ -804,3 +804,10 @@ def test_a_card_name_with_cascade_on_the_battlefield_does_not_refuse(tmp_path: P
     board = [{"seat": 0, "battlefield": ["Cascade Bluffs", "Dreamroot Cascade"]}]
     log = _write(tmp_path / "g.jsonl.gz", _frame(players=board))
     assert transcript_if_untouched(log, 0, RULE) == "same"
+
+
+def test_a_source_is_judged_by_its_rules_text_not_by_its_name(tmp_path: Path) -> None:
+    log = _write(tmp_path / "g.jsonl.gz", _frame(source="Cascade Bluffs"))
+    assert transcript_if_untouched(log, 0, RULE) == "same"
+    log = _write(tmp_path / "h.jsonl.gz", _frame(source="Bloodbraid Elf"))
+    assert transcript_if_untouched(log, 0, RULE) is None
