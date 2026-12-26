@@ -37,6 +37,10 @@ function _buildOverviewNodes(data, deps, options = {}) {
     shape, reference, deckCards, commanderCards, deckRoles, pool, small, cohort,
     combos, issues, dirty, landData, castData, factsData, layersData, deckTotal, qty, bars,
   } = data;
+  // a request that failed is named as such, with a retry; it is not "still loading"
+  const failed = data.failed || {};
+  const failedNote = () => h("p", { class: "muted" }, (overviewGerman ? "Nicht verfügbar: die Abfrage ist fehlgeschlagen. " : "Not available: the request failed. "),
+    h("button", { type: "button", class: "small", onclick: () => deps.rerender() }, (overviewGerman ? "Erneut versuchen" : "Try again")));
 
   const isWide = Boolean(options.wide);
   const unknown = overviewGerman ? "unbekannt" : "unknown";
@@ -115,9 +119,10 @@ function _buildOverviewNodes(data, deps, options = {}) {
       manaChildren.push(h("p", { class: "note" }, (overviewGerman ? `${StudioUI.num(landData.deck.lands_unknown_colours, 0)} Länder ohne Farbdaten (unbekannt, nie als 0 gezählt).` : `${StudioUI.num(landData.deck.lands_unknown_colours, 0)} lands without color data (unknown, never counted as zero).`)));
     }
   } else {
-    manaChildren.push(h("p", { class: "muted" }, (overviewGerman ? "Land-Analyse wird geladen oder ist nicht verfügbar …" : "Land analysis is loading or unavailable …")));
+    manaChildren.push(failed.land ? failedNote() : h("p", { class: "muted" }, (overviewGerman ? "Land-Analyse wird geladen oder ist nicht verfügbar …" : "Land analysis is loading or unavailable …")));
   }
 
+  if (failed.cast) manaChildren.push(failedNote());
   if (castData && castData.opening_hand) {
     const hand = castData.opening_hand;
     manaChildren.push(h("p", { class: "note" }, `Keepable opening hand (${typeof castHandRuleText === "function" ? castHandRuleText(hand.rule) : hand.rule}): ${_ovPct(hand.p_keepable)} (${StudioUI.num(hand.lands, 0)} lands, ${StudioUI.num(hand.early_actions, 0)} early plays).`));
@@ -231,7 +236,7 @@ function _buildOverviewNodes(data, deps, options = {}) {
               h("td", {}, (two.combos || []).map((c) => (c.cards || []).join(" + ")).join(" · ") || "–"))))),
       h("p", { class: "chips mt-2" }, ...limitBadges));
   } else {
-    bracketChildren.push(h("p", { class: "muted" }, (overviewGerman ? "Bracket-Fakten werden geladen …" : "Loading bracket facts …")));
+    bracketChildren.push(failed.facts ? failedNote() : h("p", { class: "muted" }, (overviewGerman ? "Bracket-Fakten werden geladen …" : "Loading bracket facts …")));
   }
   if (combos && combos.listed) {
     bracketChildren.push(h("p", { class: "note" },
@@ -258,7 +263,7 @@ function _buildOverviewNodes(data, deps, options = {}) {
           h("tbody", {}, nonzeroReasons.map(([key, val]) => h("tr", {}, h("td", {}, typeof deckFactsGapLabel === "function" ? deckFactsGapLabel(key, labels) : labels[key] || key), h("td", { class: "num" }, `${StudioUI.num(val.count, 0)} / ${StudioUI.num(val.of, 0)}`)))))));
     }
   } else {
-    gapsChildren.push(h("p", { class: "muted" }, (overviewGerman ? "Datenlücken werden geladen …" : "Loading data gaps …")));
+    gapsChildren.push(failed.facts ? failedNote() : h("p", { class: "muted" }, (overviewGerman ? "Datenlücken werden geladen …" : "Loading data gaps …")));
   }
 
   const simPillClass = simUnknown.length === 0 && simUnknownExplicit.length === 0 ? "pill good" : "pill warn";
@@ -297,7 +302,7 @@ function _buildOverviewNodes(data, deps, options = {}) {
   const doctorData = data.doctorData;
   const docChildren = [h("h4", {}, h("span", {}, (overviewGerman ? "6. Lücken-Ausgleich (p25–p75)" : "6. Addressing gaps (p25–p75)")), h("span", { class: "muted" }, (overviewGerman ? "Freier Pool · n/N" : "Available pool · n/N")))];
   if (!doctorData) {
-    docChildren.push(h("p", { class: "muted" }, (overviewGerman ? "Abweichungen werden geprüft …" : "Checking for differences …")));
+    docChildren.push(failed.doctor ? failedNote() : h("p", { class: "muted" }, (overviewGerman ? "Abweichungen werden geprüft …" : "Checking for differences …")));
   } else if (!doctorData.remedies || !doctorData.remedies.length) {
     docChildren.push(h("p", { class: "note" }, (overviewGerman ? "Keine geprüfte Kennzahl liegt unter p25 oder über p75 der Vergleichsgruppe." : "No checked metric falls below the comparison group's p25 or above its p75.")));
   } else {
@@ -345,13 +350,16 @@ async function renderDeckOverview(body, deps) {
   const root = h("div", { id: "deck-overview" });
   body.append(root);
 
+  let wideNode = null; // the expanded view is redrawn when the answers arrive
   const openModalWide = (snapshotData) => {
     const modalBox = document.getElementById("modal-box");
     const modal = document.getElementById("modal");
     if (!modalBox || !modal) return;
     modalBox.className = "plain wide";
+    const nodes = _buildOverviewNodes(snapshotData, deps, { wide: true });
+    wideNode = nodes[0];
     modalBox.replaceChildren(
-      ..._buildOverviewNodes(snapshotData, deps, { wide: true }),
+      ...nodes,
       h("div", { class: "actions" }, h("button", { type: "button", onclick: () => { modal.hidden = true; } }, (overviewGerman ? "Schließen" : "Close")))
     );
     modal.hidden = false;
@@ -365,6 +373,7 @@ async function renderDeckOverview(body, deps) {
   let factsData = getCached(deps.getDeckFacts());
   let doctorData = deps.getDeckDoctor ? getCached(deps.getDeckDoctor()) : null;
   let layersData = deps.getLayers();
+  const failed = {};
 
   const buildSnapshot = () => ({
     shape: deps.shape,
@@ -386,6 +395,7 @@ async function renderDeckOverview(body, deps) {
     factsData,
     doctorData,
     layersData,
+    failed,
   });
 
   const paint = () => {
@@ -401,28 +411,28 @@ async function renderDeckOverview(body, deps) {
     tasks.push(
       api("/api/land-advisor", "POST", { cards: payload.cards, owned_only: true, cohort: deps.cohort, min_share: 0.20 })
         .then((res) => { landData = res; deps.setLandAdvisor({ key: cacheKey, seq: deps.changeSeq, cohort: deps.cohort, data: res }); })
-        .catch(() => null)
+        .catch(() => { failed.land = true; })
     );
   }
   if (!castData) {
     tasks.push(
       api("/api/castability", "POST", payload)
         .then((res) => { castData = res; deps.setCastability({ key: cacheKey, data: res }); })
-        .catch(() => null)
+        .catch(() => { failed.cast = true; })
     );
   }
   if (!factsData) {
     tasks.push(
       api("/api/deck-facts", "POST", payload)
         .then((res) => { factsData = res; deps.setDeckFacts({ key: cacheKey, data: res }); })
-        .catch((err) => { fail(err); return null; })
+        .catch((err) => { failed.facts = true; fail(err); })
     );
   }
   if (!doctorData) {
     tasks.push(
       api("/api/deck-doctor", "POST", { commander: deps.commander, cards: payload.cards, cohort: deps.cohort, limit: 5 })
         .then((res) => { doctorData = res; if (deps.setDeckDoctor) deps.setDeckDoctor({ key: cacheKey, data: res }); })
-        .catch(() => null)
+        .catch(() => { failed.doctor = true; })
     );
   }
   if (!layersData && deps.commander) {
@@ -435,5 +445,6 @@ async function renderDeckOverview(body, deps) {
   if (tasks.length) {
     await Promise.all(tasks);
     paint();
+    if (isCurrent(myToken) && wideNode?.isConnected && !document.getElementById("modal").hidden) openModalWide(buildSnapshot());
   }
 }

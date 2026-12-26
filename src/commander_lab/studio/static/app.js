@@ -3918,6 +3918,7 @@ function renderOverview(body) {
     setLayers: (v) => { state.layers = v; },
     token: () => state.renderToken,
     isCurrent: (tok) => tok === state.renderToken && state.tab === "state",
+    rerender: () => renderDeck(),
   });
   // Chulane diagnostics (Refs #2310): Overview mount only, exact scope, no new tab.
   if (isChulaneDiagnosticsOverview() && state.deckId) {

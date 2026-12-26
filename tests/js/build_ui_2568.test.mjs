@@ -163,3 +163,35 @@ test("a lost connection keeps the paired monitor polling and says so (R5-build-u
   assert.equal(state.activePaired.pollError, undefined);
   assert.match(read("paired.js"), /job\.pollError \? h\("p", \{ class: "note warn", id: "paired-monitor-poll-error" \}/);
 });
+
+test("a failed overview request is named as failed, not as still loading (R5-build-ui-05)", async () => {
+  let fails = true, renders = 0;
+  const made = [];
+  const h = (tag, props, ...children) => { const node = { tag, props: props || {}, children: children.flat(9), isConnected: true }; node.append = () => {}; node.replaceChildren = (...next) => { node.children = next; }; made.push(node); return node; };
+  const boxes = { "modal-box": h("div"), modal: { hidden: true } };
+  const context = { StudioUI: { num: String, numFlex: String, pct: String }, document: { getElementById: (id) => boxes[id] }, window: {} };
+  const render = runInNewContext(`${read("overview.js")}\nrenderDeckOverview`, context);
+  const api = async () => { if (fails) throw new Error("boom"); return { bracket: null, remedies: [], layers: [] }; };
+  const deps = { h, api, entries: () => [], fail() {}, token: () => 1, isCurrent: () => true, cohortName: String, roleName: String, openCard() {},
+    shape: null, reference: {}, deckCards: () => [], commanderCards: () => [], deckRoles: {}, pool: [], small: 30, cohort: "all", combos: null,
+    issues: [], dirty: false, deckTotal: () => 0, qty: () => 0, bars: () => h("div"), commander: "c", rerender: () => renders++,
+    getLandAdvisor: () => null, setLandAdvisor() {}, getCastability: () => null, setCastability() {}, getDeckFacts: () => null, setDeckFacts() {},
+    getDeckDoctor: () => null, setDeckDoctor() {}, getLayers: () => null, setLayers() {} };
+  const body = h("div");
+  let root;
+  body.append = (node) => { root = node; };
+  await render(body, deps);
+  const shown = JSON.stringify(root);
+  assert.doesNotMatch(shown, /Loading bracket|Loading data gaps|Checking for differences|loading or unavailable/);
+  assert.equal(shown.match(/Not available: the request failed\./g).length, 5);
+  made.findLast((n) => n.tag === "button" && n.children.includes("Try again")).props.onclick();
+  assert.equal(renders, 1);
+
+  // the expanded view opened while loading is filled when the answers arrive
+  fails = false;
+  const done = render(body, deps);
+  made.findLast((n) => n.tag === "button" && n.children.includes("Expand view")).props.onclick();
+  await done;
+  assert.match(JSON.stringify(boxes["modal-box"].children), /Addressing gaps/);
+  assert.doesNotMatch(JSON.stringify(boxes["modal-box"].children), /Checking for differences/);
+});
