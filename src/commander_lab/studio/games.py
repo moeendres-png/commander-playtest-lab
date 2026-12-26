@@ -132,7 +132,7 @@ def _card_name(card: Mapping[str, object]) -> str:
     return _plain(card.get("name")) or "?"
 
 
-def _permanent(card: Mapping[str, object]) -> dict[str, object]:
+def _permanent(card: Mapping[str, object], ids: bool) -> dict[str, object]:
     row: dict[str, object] = {
         "name": "(verdeckt)"
         if card.get("face_down") is True
@@ -140,11 +140,11 @@ def _permanent(card: Mapping[str, object]) -> dict[str, object]:
         "tapped": card.get("tapped") is True,
     }
     controller_seat = card.get("controller_seat")
-    if type(controller_seat) is int:
+    if ids and type(controller_seat) is int:
         row["controller_seat"] = controller_seat
     # no id for a face-down permanent: it would link it to the card seen face up before
     object_id = _text(card.get("object_id"))
-    if object_id and card.get("face_down") is not True:
+    if ids and object_id and card.get("face_down") is not True:
         row["object_id"] = object_id
     power = card.get("power")
     if type(power) is int:
@@ -168,7 +168,7 @@ def _permanent(card: Mapping[str, object]) -> dict[str, object]:
     return row
 
 
-def _player(player: Mapping[str, object]) -> dict[str, object]:
+def _player(player: Mapping[str, object], ids: bool = False) -> dict[str, object]:
     raw_exile = player.get("exile")
     exile_cards = (
         [_card_name(card) for card in raw_exile if isinstance(card, dict)]
@@ -189,7 +189,7 @@ def _player(player: Mapping[str, object]) -> dict[str, object]:
         "lost": player.get("has_lost") is True,
         "won": player.get("has_won") is True,
         "battlefield": (
-            [_permanent(card) for card in raw_battlefield if isinstance(card, dict)]
+            [_permanent(card, ids) for card in raw_battlefield if isinstance(card, dict)]
             if isinstance(raw_battlefield, list)
             else []
         ),
@@ -263,6 +263,13 @@ def _picked_ids(
     return picked
 
 
+def _combat_ids(
+    decision: Mapping[str, object], response: Mapping[str, object], chosen: list[str], ids: bool
+) -> list[dict[str, str]]:
+    """``_picked_ids`` for a game that logs ids (a human seat), else none per chosen option."""
+    return _picked_ids(decision, response) if ids else [{} for _ in chosen]
+
+
 def _parse_combat_declaration(
     decision_class: str, chosen: list[str], picked: Sequence[Mapping[str, str]]
 ) -> dict[str, list[dict[str, str]]]:
@@ -288,6 +295,7 @@ def _parse_combat_declaration(
     return result
 
 
+_COMBAT_CLASSES = frozenset({"declare_attacker", "declare_blocker"})
 _PUBLIC_ZONES = frozenset({"battlefield", "graveyard", "exiled", "stack", "command"})
 
 
@@ -407,6 +415,7 @@ def _build_frame(
     option_count: int,
     chosen: list[str],
     combat: Mapping[str, object] | None = None,
+    ids: bool,
 ) -> dict[str, object]:
     raw_state = decision.get("pilot_state")
     state: Mapping[str, object] = raw_state if isinstance(raw_state, dict) else {}
@@ -426,7 +435,7 @@ def _build_frame(
         "options": option_count,
         "chosen": chosen,
         "players": (
-            [_player(player) for player in raw_players if isinstance(player, dict)]
+            [_player(player, ids) for player in raw_players if isinstance(player, dict)]
             if isinstance(raw_players, list)
             else []
         ),
@@ -450,13 +459,15 @@ def _build_frame(
             frame["source"] = "(verdeckt)" if source.get("face_down") is True else source_plain
     if dc in {"target", "choose_object"} and chosen:
         frame["targets"] = list(chosen)
-        ids = [row["object_id"] for row in _picked_ids(decision, response) if "object_id" in row]
-        if ids:
-            frame["target_ids"] = ids
+        picked = _combat_ids(decision, response, chosen, ids)
+        target_ids = [row["object_id"] for row in picked if "object_id" in row]
+        if target_ids:
+            frame["target_ids"] = target_ids
     if combat is not None:
         frame["combat"] = dict(combat)
-    else:
-        immediate = _parse_combat_declaration(dc, chosen, _picked_ids(decision, response))
+    elif dc in _COMBAT_CLASSES:
+        picked = _combat_ids(decision, response, chosen, ids)
+        immediate = _parse_combat_declaration(dc, chosen, picked)
         if immediate:
             frame["combat"] = immediate
     return frame
@@ -468,11 +479,22 @@ def frame_of(
     response: Mapping[str, object],
     *,
     combat: Mapping[str, object] | None = None,
+    ids: bool = False,
 ) -> dict[str, object]:
-    """One log entry: the published board at a decision and what the pilot answered."""
+    """One log entry: the published board at a decision and what the pilot answered.
+
+    ``ids`` adds the public board ids the play page marks combat and targets with; only a game
+    with a human seat logs them (they would grow every simulation log).
+    """
     option_count, chosen = _resolve_options(decision, response)
     return _build_frame(
-        number, decision, response, option_count=option_count, chosen=chosen, combat=combat
+        number,
+        decision,
+        response,
+        option_count=option_count,
+        chosen=chosen,
+        combat=combat,
+        ids=ids,
     )
 
 
@@ -594,6 +616,7 @@ class GameRecorder:
         self.path = games_folder(data_folder) / f"{self.game_id}.jsonl"
         self.frames = 0
         self.header: dict[str, object] = dict(header)
+        self._ids = bool(_human_seat_set(self.header.get("human_seats")))
         self.flush_each_frame = bool(flush_each_frame)
         self.gzip_compresslevel = gzip_compresslevel
         self._current_turn: int | None = None
@@ -638,8 +661,9 @@ class GameRecorder:
 
         option_count, chosen = _resolve_options(decision, response)
         dc = str(decision.get("decision_class"))
-        if dc in {"declare_attacker", "declare_blocker"}:
-            parsed = _parse_combat_declaration(dc, chosen, _picked_ids(decision, response))
+        if dc in _COMBAT_CLASSES:
+            picked = _combat_ids(decision, response, chosen, self._ids)
+            parsed = _parse_combat_declaration(dc, chosen, picked)
             if "attacks" in parsed:
                 self._combat_attacks.extend(parsed["attacks"])
             if "blocks" in parsed:
@@ -661,6 +685,7 @@ class GameRecorder:
             option_count=option_count,
             chosen=chosen,
             combat=combat_data,
+            ids=self._ids,
         )
         self._write(frame)
         return frame

@@ -735,7 +735,7 @@ def test_r4_14_combat_and_target_marks_match_by_object_id() -> None:
                 for oid, (label, metadata) in options.items()
             ],
         }
-        return games.frame_of(1, decision, {"selected_option_ids": list(options)})
+        return games.frame_of(1, decision, {"selected_option_ids": list(options)}, ids=True)
 
     attack = frame(
         "declare_attacker",
@@ -963,3 +963,27 @@ def test_a_choice_answer_of_an_ai_seat_is_shown_only_from_the_fixed_list() -> No
     assert named["chosen"] == [] and named["private_selection"] is True
     fixed = games.redact_frame_for_human_seats(_ai_frame("choice", ["Blue"]), {0})
     assert fixed["chosen"] == ["Blue"]
+
+
+@pytest.mark.parametrize(("header", "written"), [({}, False), ({"human_seats": [0]}, True)])
+def test_board_ids_are_logged_only_for_a_game_with_a_human_seat(
+    tmp_path: Path, header: dict[str, object], written: bool
+) -> None:
+    bear = {"object_id": "bear-1", "controller_seat": 0, "name": "Bear"}
+    state = {"phase": "combat", "players": [{"seat": 0, "battlefield": [bear]}]}
+    recorder = games.GameRecorder(tmp_path, "g-ids", header)
+    frames = []
+    for decision_class, label in (("declare_attacker", "Bear attacks Seat 2"), ("target", "Bear")):
+        option = {
+            "option_id": "a",
+            "label": label,
+            "metadata": {"object_id": "bear-1", "zone": "battlefield"},
+        }
+        decision = {"seat": 0, "decision_class": decision_class, "pilot_state": state}
+        frames.append(
+            recorder.record({**decision, "legal_options": [option]}, {"selected_option_ids": ["a"]})
+        )
+    recorder.discard()
+    text = json.dumps(frames)
+    for name in ("object_id", "controller_seat", "attacker_id", "target_ids", "bear-1"):
+        assert (name in text) is written, name
