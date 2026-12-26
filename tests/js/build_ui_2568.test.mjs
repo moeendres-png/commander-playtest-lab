@@ -432,3 +432,14 @@ for (const [button, field] of [["Save note", "note"], ["Save labels", "labels"]]
     assert.equal(page.asked.length, 2, "a failed save is no longer pending");
   });
 }
+
+test("a drawn land without known colours reads like the hand rows (R3a-build-03)", () => {
+  const cast = read("castability.js");
+  const at = cast.indexOf("  function renderSampleHandUI(");
+  const h = (tag, props, ...children) => ({ tag, props, children: children.flat(9) });
+  let shown;
+  const render = runInNewContext(`${cast.slice(at, cast.indexOf("\n  }\n", at) + 4)}renderSampleHandUI`, { h, st: {}, castabilityGerman: true, StudioUI: { num: String }, deps: {},
+    handSection: { replaceChildren(...nodes) { shown = nodes; } } });
+  render({ extra_draws: [{ is_land: true, produced_colours: [], turn_drawn: 1, name: "L" }] });
+  assert.match(JSON.stringify(shown), /Land \(farblos\/unbekannt\)/);
+});

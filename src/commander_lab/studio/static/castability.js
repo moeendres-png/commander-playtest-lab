@@ -286,7 +286,7 @@ async function renderCastability(body, deps) {
     const extraRows = (res.extra_draws || []).map((c) => h("tr", {},
       h("td", {}, (castabilityGerman ? `Zug ${StudioUI.num(c.turn_drawn, 0)}: ` : `Turn ${StudioUI.num(c.turn_drawn, 0)}: `), h("a", { href: "#", class: "nm", onclick: (e) => { e.preventDefault(); deps.open(c.card_id); } }, c.name)),
       h("td", { class: "note" }, c.mana_cost || "—"), h("td", { class: "note" }, c.type_line || "—"),
-      h("td", { class: "note" }, c.is_land ? (castabilityGerman ? `Land (${(c.produced_colours || []).join("") || "farblos"})` : `Land (${(c.produced_colours || []).join("") || "colorless"})`) : (c.castable_by_turn_drawn === true ? (castabilityGerman ? "wirfbar mit gezogenen Ländern" : "castable with drawn lands") : (c.castable_by_turn_drawn === false ? (castabilityGerman ? "Quelle/Land fehlt noch" : "still missing a source or land") : (castabilityGerman ? "unbekannt" : "unknown")))),
+      h("td", { class: "note" }, c.is_land ? (castabilityGerman ? `Land (${(c.produced_colours || []).join("") || "farblos/unbekannt"})` : `Land (${(c.produced_colours || []).join("") || "colorless / unknown"})`) : (c.castable_by_turn_drawn === true ? (castabilityGerman ? "wirfbar mit gezogenen Ländern" : "castable with drawn lands") : (c.castable_by_turn_drawn === false ? (castabilityGerman ? "Quelle/Land fehlt noch" : "still missing a source or land") : (castabilityGerman ? "unbekannt" : "unknown")))),
       h("td", { class: "note" }, (castabilityGerman ? "gezogen" : "drawn"))));
     handSection.replaceChildren(
       h("h3", {}, (castabilityGerman ? "Starthand- & London-Mulligan-Simulator (Modellrechnung)" : "Opening hand and London mulligan (calculation model)")),
