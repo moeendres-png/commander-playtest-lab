@@ -504,6 +504,11 @@ class PilotAuditRecorder:
             "w", encoding="utf-8", buffering=SERIES_BUFFER_BYTES
         )
         try:
+            self.gz_path.unlink(missing_ok=True)
+        except OSError:
+            self.discard()
+            raise
+        try:
             self._write_line(
                 {
                     "kind": "header",

@@ -344,25 +344,136 @@ def start_gate_view(
     return {**gate, "rows": start_gate.readiness_rows(gate)}
 
 
+def _legacy_series_seed_overlap(
+    raw: Mapping[str, object], first: int, last: int
+) -> tuple[int, int] | None:
+    """Return ``(min_overlap, max_overlap)`` against ``[first, last]`` without materializing ranges."""
+    overlap_low: int | None = None
+    overlap_high: int | None = None
+
+    def record(seed: int) -> None:
+        nonlocal overlap_low, overlap_high
+        if first <= seed <= last:
+            overlap_low = seed if overlap_low is None else min(overlap_low, seed)
+            overlap_high = seed if overlap_high is None else max(overlap_high, seed)
+
+    def record_list(values: object) -> None:
+        if isinstance(values, list):
+            for s in values:
+                if type(s) is int:
+                    record(s)
+
+    plan_units = raw.get("plan_units")
+    if isinstance(plan_units, list):
+        for unit in plan_units:
+            if isinstance(unit, list) and unit and type(unit[0]) is int:
+                record(unit[0])
+    record_list(raw.get("seeds"))
+    result = raw.get("result")
+    if isinstance(result, Mapping):
+        record_list(result.get("seeds"))
+    seed_plan = raw.get("seed_plan")
+    if isinstance(seed_plan, Mapping):
+        record_list(seed_plan.get("seeds"))
+        first_s = seed_plan.get("first")
+        last_s = seed_plan.get("last")
+        if type(first_s) is int and type(last_s) is int and first_s <= last_s:
+            lo = max(first_s, first)
+            hi = min(last_s, last)
+            if lo <= hi:
+                record(lo)
+                record(hi)
+    if overlap_low is None or overlap_high is None:
+        return None
+    return (overlap_low, overlap_high)
+
+
+def _read_legacy_series_json(path: Path) -> Mapping[str, object]:
+    """Read an unindexed ``paired-*.paired.json`` safely with size bounds; raise SeedOverlap on failure."""
+    sid = path.name.removesuffix(".paired.json")
+    try:
+        if not path.is_file():
+            raise SeedOverlap(
+                f"Alt-Serie {sid} kann nicht sicher geprüft werden (keine reguläre Datei); "
+                "Bestätigung wird vorsichtshalber blockiert"
+            )
+        with path.open("rb") as handle:
+            data = handle.read(MAX_FILE_BYTES + 1)
+        if len(data) > MAX_FILE_BYTES:
+            raise SeedOverlap(
+                f"Alt-Serie {sid} überschreitet das Dateigrößenlimit ({MAX_FILE_BYTES} Bytes); "
+                "Bestätigung wird vorsichtshalber blockiert"
+            )
+        raw = json.loads(data.decode("utf-8"))
+    except SeedOverlap:
+        raise
+    except (OSError, ValueError, RecursionError, MemoryError) as exc:
+        raise SeedOverlap(
+            f"Alt-Serie {sid} ist unlesbar oder beschädigt ({type(exc).__name__}); "
+            "Bestätigung wird vorsichtshalber blockiert"
+        ) from exc
+    if not isinstance(raw, dict):
+        raise SeedOverlap(
+            f"Alt-Serie {sid} hat ein ungültiges JSON-Format; "
+            "Bestätigung wird vorsichtshalber blockiert"
+        )
+    return raw
+
+
 def check_seed_register(
-    store: StudioStore, deck_id: str, purpose: str, first: int, last: int
+    store: StudioStore,
+    deck_id: str,
+    purpose: str,
+    first: int,
+    last: int,
+    *,
+    data_folder: str | Path | None = None,
 ) -> None:
-    """A confirmation never runs on seeds an exploration of the same deck used (M3)."""
+    """A confirmation never runs on seeds used by any non-confirmation series of the deck (M3)."""
     if purpose != "confirmation":
         return
     row = store.connection.execute(
-        "SELECT experiment_id, first_seed, last_seed FROM experiment WHERE deck_id = ? "
-        "AND purpose = 'exploration' AND COALESCE(status, 'active') != 'withdrawn' "
+        "SELECT experiment_id, purpose, first_seed, last_seed FROM experiment WHERE deck_id = ? "
+        "AND COALESCE(purpose, '') != 'confirmation' AND COALESCE(status, 'active') != 'withdrawn' "
         "AND first_seed IS NOT NULL AND last_seed IS NOT NULL "
         "AND first_seed <= ? AND last_seed >= ? ORDER BY first_seed LIMIT 1",
         (deck_id, last, first),
     ).fetchone()
     if row is not None:
+        raw_purpose = str(row["purpose"] or "legacy")
+        label = {
+            "exploration": "Erkundung",
+            "control": "Kontrolle",
+        }.get(raw_purpose, "Alt-Serie")
         raise SeedOverlap(
-            f"Bestätigung auf Seeds {first} bis {last} überschneidet die Erkundung "
+            f"Bestätigung auf Seeds {first} bis {last} überschneidet die {label} "
             f"{row['experiment_id']} (Seeds {row['first_seed']} bis {row['last_seed']}); "
             "eine Bestätigung braucht neue Seeds"
         )
+    if data_folder is None:
+        return
+    indexed_series = {
+        str(r[0])
+        for r in store.connection.execute(
+            "SELECT series_id FROM experiment WHERE series_id IS NOT NULL "
+            "AND (purpose = 'confirmation' OR (first_seed IS NOT NULL AND last_seed IS NOT NULL))"
+        )
+    }
+    folder = games_folder(Path(data_folder).resolve())
+    for path in sorted(folder.glob("paired-*.paired.json")):
+        sid = path.name.removesuffix(".paired.json")
+        if sid in indexed_series:
+            continue
+        raw = _read_legacy_series_json(path)
+        if raw.get("base_deck_id") != deck_id and raw.get("variant_deck_id") != deck_id:
+            continue
+        overlap = _legacy_series_seed_overlap(raw, first, last)
+        if overlap is not None:
+            raise SeedOverlap(
+                f"Bestätigung auf Seeds {first} bis {last} überschneidet die Alt-Serie "
+                f"{sid} (Seeds {overlap[0]} bis {overlap[1]}); "
+                "eine Bestätigung braucht neue Seeds"
+            )
 
 
 def _insert(
@@ -494,7 +605,12 @@ def start_experiment(
     )
     seeds = cast(dict[str, object], resolved["seeds"])
     check_seed_register(
-        store, plan.deck_id, plan.purpose, int(str(seeds["first"])), int(str(seeds["last"]))
+        store,
+        plan.deck_id,
+        plan.purpose,
+        int(str(seeds["first"])),
+        int(str(seeds["last"])),
+        data_folder=data_path,
     )
     sha = plan_sha(raw_plan, resolved)
     jar_sha = current_bridge_sha(data_path)

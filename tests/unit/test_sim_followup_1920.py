@@ -177,6 +177,7 @@ def test_b16_conditions_line_in_ui_and_export() -> None:
         "bridge_jar_sha256s": ["abc"],
         "bridge_qualification_states": ["sealed"],
         "covered_by_sealed_epoch": True,
+        "baseline_reuse": {"reused_count": 0},
     }
     validity_block = {"pilot_fingerprint": "full_game_pilot"}
     cond_line = _build_conditions_line(
@@ -207,3 +208,62 @@ def test_b16_conditions_line_in_ui_and_export() -> None:
     )
     assert 'class="conditions-line"' in html
     assert "Policy: london" in html
+
+    # R2-simulate-15: never fabricate Policy: standard or Seeds: frisch when absent
+    sparse = _build_conditions_line(
+        {"run_mode": "Erkundung"},
+        {**entry, "table_size": None, "baseline_reuse": None},
+        {},
+    )
+    assert sparse == "Sitze: unbekannt · Pilot: unbekannt · Modus: Erkundung · Seeds: unbekannt"
+    for bad_reuse in (-1, 0.5, float("nan"), float("inf"), True):
+        bad_line = _build_conditions_line(
+            {"run_mode": "Erkundung"},
+            {**entry, "table_size": 1, "baseline_reuse": {"reused_count": bad_reuse}},
+            {},
+        )
+        assert bad_line == sparse, bad_reuse
+    ui_sparse = _run_node(
+        f"""
+        globalThis.StudioUI = {{ num: (v, d) => Number(v).toFixed(d || 0), numFlex: (v) => String(v) }};
+        const {{ formatConditionsLine, pairedConditionsMeta }} = require({json.dumps(str(PAIRED_JS))});
+        const meta = pairedConditionsMeta(
+          {{ table: {{ opponents: ["a", "b", "c"], pilot: {{ strength: "strong" }} }} }},
+          {{ validity_block: {{ pilot_fingerprint: "fp:abc" }}, baseline_reuse: {{ reused_count: 2 }} }},
+          "exploration"
+        );
+        const badSeats = [true, false, -2, 0, 1, "abc", "", 4.5].map((table_size) =>
+          formatConditionsLine(pairedConditionsMeta({{ table_size }}, null, "explore"))
+        );
+        const emptyOpps = formatConditionsLine(pairedConditionsMeta({{ table: {{ opponents: [] }} }}, null, "explore"));
+        const tableSeats = formatConditionsLine(pairedConditionsMeta({{ table: {{ seats: 5 }} }}, null, "explore"));
+        const badReuse = [-1, 0.5, NaN, Infinity, true].map((reused_count) =>
+          formatConditionsLine(pairedConditionsMeta({{ baseline_reuse: {{ reused_count }}, pilot: "   " }}, null, "explore"))
+        );
+        const strengthOnly = formatConditionsLine(pairedConditionsMeta({{ table: {{ pilot: {{ strength: "strong" }} }} }}, null, "explore"));
+        console.log(JSON.stringify({{
+          empty: formatConditionsLine({{ mode: "Erkundung" }}),
+          derived: formatConditionsLine(meta),
+          badSeats,
+          emptyOpps,
+          tableSeats,
+          badReuse,
+          strengthOnly,
+        }}));
+        """
+    )
+    assert (
+        ui_sparse["empty"]
+        == "Sitze: unbekannt · Pilot: unbekannt · Modus: Erkundung · Seeds: unbekannt"
+    )
+    assert "4 Sitze (Pod)" in ui_sparse["derived"]
+    assert "Policy:" not in ui_sparse["derived"]
+    assert "Pilot: fp:abc" in ui_sparse["derived"]
+    assert "Seeds: wiederverwendet" in ui_sparse["derived"]
+    assert all(line.startswith("Sitze: unbekannt") for line in ui_sparse["badSeats"])
+    assert ui_sparse["emptyOpps"].startswith("Sitze: unbekannt")
+    assert ui_sparse["tableSeats"].startswith("5 Sitze (Pod)")
+    assert all(
+        "Pilot: unbekannt" in line and "Seeds: unbekannt" in line for line in ui_sparse["badReuse"]
+    )
+    assert "Pilot: unbekannt" in ui_sparse["strengthOnly"]

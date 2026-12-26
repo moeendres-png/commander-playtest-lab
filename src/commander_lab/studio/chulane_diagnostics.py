@@ -783,14 +783,28 @@ def _prot(
     )
 
 
+def _grant_pattern(keyword: str) -> str:
+    """Regex matching granted ``keyword`` forms without self-only keywords or ``loses``."""
+    target = (
+        r"target (?:(?:artifact|enchantment|planeswalker|nonland|land) )?"
+        r"(?:or )?(?:creature|permanent)"
+    )
+    tail = rf"(?:also )?(?:have|has|gains?)\s+(?:(?:(?!\bloses?\b)[^\n.;]){{0,60}}?(?:,\s*|\band\s+))?{keyword}\b"
+    return (
+        rf"\b(?:other |commander )?(?:creatures?|permanents?) you control (?:get [^\n.;]{{0,30}}?\band )?{tail}"
+        rf"|\b{target}(?: you control)? (?:gets [^\n.;]{{0,30}}?\band )?{tail}"
+        rf"|\b(?:equipped|enchanted) (?:creature|permanent) (?:gets [^\n.;]{{0,30}}?\band )?{tail}"
+        rf"|\b{target}[^\n.]*\.\s*it {tail}"
+    )
+
+
 PROTECTION: tuple[Protection, ...] = (
     _prot(
         "hexproof",
         "creatures/permanents you control",
         "Kreaturen/Permanents unter deiner Kontrolle",
         "as_printed",
-        r"\b(?:creatures?|permanents?) you control (?:have|gain) hexproof\b"
-        r"|\bhexproof\b",
+        _grant_pattern("hexproof"),
         "Targeted removal and targeted bounce/exile by opponents",
         "Gezieltes Removal und gezielter Bounce/Exil durch Gegner",
         "Hexproof does not stop a non-targeted board wipe, sacrifice effects or "
@@ -803,8 +817,7 @@ PROTECTION: tuple[Protection, ...] = (
         "creatures/permanents you control",
         "Kreaturen/Permanents unter deiner Kontrolle",
         "as_printed",
-        r"\b(?:creatures?|permanents?) you control (?:have|gain) indestructible\b"
-        r"|\bindestructible\b",
+        _grant_pattern("indestructible"),
         "Destroy effects and lethal damage, including destroy-based wipes",
         "Zerstörungs-Effekte und tödlichen Schaden, auch zerstörungsbasierte Wipes",
         "Indestructible does not stop exile, sacrifice, bounce or -X/-X.",

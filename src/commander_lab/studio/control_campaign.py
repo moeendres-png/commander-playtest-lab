@@ -489,6 +489,7 @@ def register_campaign(
             else "control",
             int(str(seeds["first"])),
             int(str(seeds["last"])),
+            data_folder=data_path,
         )
     _check_seed_blocks(registered)
     body: dict[str, object] = {
