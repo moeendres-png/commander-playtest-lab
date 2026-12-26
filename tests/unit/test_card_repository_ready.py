@@ -13,6 +13,7 @@ from typing import Any
 
 import pytest
 
+from commander_lab.engine.rules import full_game
 from commander_lab.engine.rules.full_game import (
     FULL_GAME_LANE,
     FULL_GAME_SHUTDOWN_GRACEFUL,
@@ -228,12 +229,63 @@ def test_a_verified_repository_locked_by_a_running_engine_stays_ready(
 
     def locked(self: Path, *args: Any, **kwargs: Any) -> Any:
         if self.name == DATABASE:
-            raise PermissionError(errno.EACCES, "locked")
+            exc = PermissionError(errno.EACCES, "locked")
+            exc.winerror = 32  # type: ignore[attr-defined]
+            raise exc
         return real_open(self, *args, **kwargs)
 
+    monkeypatch.setattr(full_game.sys, "platform", "win32")
     monkeypatch.setattr(Path, "open", locked)
 
     assert _warm(("java", "full-game"), shared) is False
+
+
+def test_unreadable_repository_is_not_ready_on_posix_or_windows_access_denied(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # POSIX EACCES on reading DB must never count as ready
+    shared_posix = tmp_path / "posix_engine"
+    write_card_repository(shared_posix / "db")
+    real_open = Path.open
+
+    def posix_denied(self: Path, *args: Any, **kwargs: Any) -> Any:
+        if self.name == DATABASE and self.parent == shared_posix / "db":
+            raise PermissionError(errno.EACCES, "permission denied")
+        return real_open(self, *args, **kwargs)
+
+    monkeypatch.setattr(full_game.sys, "platform", "linux")
+    monkeypatch.setattr(Path, "open", posix_denied)
+    assert full_game.card_repository_ready(shared_posix / "db") is False
+
+    # Windows ERROR_ACCESS_DENIED (winerror=5) must also return False
+    shared_win = tmp_path / "win_engine"
+    write_card_repository(shared_win / "db")
+
+    def win_denied(self: Path, *args: Any, **kwargs: Any) -> Any:
+        if self.name == DATABASE and self.parent == shared_win / "db":
+            exc = PermissionError(errno.EACCES, "access denied")
+            exc.winerror = 5  # type: ignore[attr-defined]
+            raise exc
+        return real_open(self, *args, **kwargs)
+
+    monkeypatch.setattr(full_game.sys, "platform", "win32")
+    monkeypatch.setattr(Path, "open", win_denied)
+    assert full_game.card_repository_ready(shared_win / "db") is False
+
+    # Restore real open for short-header and oversized-marker checks
+    monkeypatch.setattr(Path, "open", real_open)
+    short_db = tmp_path / "short_engine" / "db"
+    short_db.mkdir(parents=True, exist_ok=True)
+    short_file = short_db / DATABASE
+    short_file.write_bytes(b"H:2")
+    st = short_file.stat()
+    (short_db / MARKER).write_text(f"{st.st_size}:{st.st_mtime_ns}", encoding="utf-8")
+    assert full_game.card_repository_ready(short_db) is False
+
+    big_marker_db = tmp_path / "big_marker_engine" / "db"
+    write_card_repository(big_marker_db)
+    (big_marker_db / MARKER).write_bytes(b"0" * 200)
+    assert full_game.card_repository_ready(big_marker_db) is False
 
 
 def test_an_unreadable_marker_is_not_taken_for_a_locked_repository(
@@ -241,14 +293,14 @@ def test_an_unreadable_marker_is_not_taken_for_a_locked_repository(
 ) -> None:
     shared = tmp_path / "engine"
     write_card_repository(shared / "db", ready=False)
-    real_read = Path.read_text
+    real_open = Path.open
 
-    def refused(self: Path, *args: Any, **kwargs: Any) -> str:
+    def refused(self: Path, *args: Any, **kwargs: Any) -> Any:
         if self == shared.resolve() / "db" / MARKER:
             raise PermissionError(errno.EACCES, "denied")
-        return real_read(self, *args, **kwargs)
+        return real_open(self, *args, **kwargs)
 
-    monkeypatch.setattr(Path, "read_text", refused)
+    monkeypatch.setattr(Path, "open", refused)
 
     _warm(_bridge(tmp_path), shared)
 

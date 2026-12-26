@@ -2460,9 +2460,10 @@ class BatchSimulation:
     def _warm_shared_card_repository(self, own_deck_path: Path) -> None:
         """Materialize XMage's shared card repository once before parallel chunks launch (Refs #2100).
 
-        When the shared ``cards.h2.mv.db`` already exists this is a fast stat check; on a cold
-        runtime directory it avoids N parallel JVMs simultaneously building N copies of the H2
-        card database and hitting the 120 s request timeout on every chunk's first game. Any
+        When the shared ``cards.h2.mv.db`` is already verified (H2 header and matching
+        ``cards.ready`` marker) this returns quickly; on a cold or unverified runtime directory
+        it avoids N parallel JVMs simultaneously building N copies of the H2 card database and
+        hitting the 120 s request timeout on every chunk's first game. Any
         engine startup error is logged to stderr so the chunk runners still record the explicit
         per-game public failure class rather than aborting before recording.
         """

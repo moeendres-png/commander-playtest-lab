@@ -527,7 +527,9 @@ XMAGE_CARD_REPOSITORY_FILE = "cards.h2.mv.db"
 # Beside the repository: ``size:mtime_ns`` of the database an engine imported a deck with and
 # then closed cleanly, so its card scan finished.
 _CARD_REPOSITORY_READY_MARKER = "cards.ready"
-_H2_FILE_HEADER = b"H:2"
+_H2_FILE_HEADER = b"H:2,"
+_CARD_REPOSITORY_READY_MAX_BYTES = 128
+_WINDOWS_LOCK_WINERRORS = frozenset({32, 33})
 # Old layout: one ``private/<uuid32>`` directory per game. Orphans of it
 # (a crashed Lab never removed them) are swept once they are this old.
 _ORPHAN_PRIVATE_DIRECTORY = re.compile(r"[0-9a-f]{32}")
@@ -572,6 +574,12 @@ def kill_live_bridge_processes() -> int:
 # so other threads, batches and processes skip it. Both raise OSError, with one
 # of these error numbers when the slot is taken.
 _LOCK_TAKEN_ERRNOS = frozenset({errno.EACCES, errno.EAGAIN, errno.EWOULDBLOCK})
+
+
+def _is_lock_taken(exc: OSError) -> bool:
+    return isinstance(exc, BlockingIOError) or exc.errno in _LOCK_TAKEN_ERRNOS
+
+
 if sys.platform == "win32":
     import msvcrt
 
@@ -621,18 +629,25 @@ def card_repository_ready(db_dir: Path) -> bool:
     A file that merely exists may be empty, cut off or left by a killed card scan.
     """
     database = db_dir / XMAGE_CARD_REPOSITORY_FILE
+    marker = db_dir / _CARD_REPOSITORY_READY_MARKER
     try:
-        recorded = (db_dir / _CARD_REPOSITORY_READY_MARKER).read_text(encoding="utf-8")
-        if not database.is_file() or recorded != _database_version(database):
+        if not marker.is_file() or not database.is_file():
+            return False
+        with marker.open("rb") as stream:
+            raw_marker = stream.read(_CARD_REPOSITORY_READY_MAX_BYTES + 1)
+        if len(raw_marker) > _CARD_REPOSITORY_READY_MAX_BYTES:
+            return False
+        recorded = raw_marker.decode("utf-8")
+        if recorded != _database_version(database):
             return False
     except (OSError, ValueError):
         return False
     try:
         return _has_h2_header(database)
-    except PermissionError:
-        # Windows locks the file of a running engine against reading. The marker matched it,
-        # and it is only written for a database whose header was read.
-        return True
+    except PermissionError as exc:
+        # Only Windows sharing/lock violations (32/33) indicate a running engine holding the file.
+        # POSIX EACCES/EPERM and Windows ERROR_ACCESS_DENIED (5) mean unreadable, not ready.
+        return sys.platform == "win32" and getattr(exc, "winerror", None) in _WINDOWS_LOCK_WINERRORS
     except OSError:
         return False
 
@@ -646,7 +661,10 @@ def _mark_card_repository_ready(db_dir: Path) -> None:
     temporary = db_dir.parent / f".{_CARD_REPOSITORY_READY_MARKER}.{uuid.uuid4().hex}"
     with contextlib.suppress(OSError):
         try:
-            temporary.write_text(_database_version(database), encoding="utf-8")
+            with temporary.open("wb") as stream:
+                stream.write(_database_version(database).encode("utf-8"))
+                stream.flush()
+                os.fsync(stream.fileno())
             os.replace(temporary, db_dir / _CARD_REPOSITORY_READY_MARKER)
         finally:
             temporary.unlink(missing_ok=True)
@@ -659,14 +677,20 @@ def _promote_card_repository(built: Path, shared: Path) -> None:
     mtime it records), so no step leaves a marker on a database it does not describe. Windows
     refuses to replace a file that is open: the private repository then stays for a later game.
     """
-    descriptor = os.open(
-        shared.parent / _CARD_REPO_PROMOTION_LOCK_FILE, os.O_RDWR | os.O_CREAT, 0o600
-    )
+    try:
+        descriptor = os.open(
+            shared.parent / _CARD_REPO_PROMOTION_LOCK_FILE, os.O_RDWR | os.O_CREAT, 0o600
+        )
+    except OSError:
+        return
     try:
         _lock_slot(descriptor)
-    except OSError:
-        os.close(descriptor)
-        return  # another process is promoting right now
+    except OSError as exc:
+        with contextlib.suppress(OSError):
+            os.close(descriptor)
+        if _is_lock_taken(exc):
+            return  # another process is promoting right now
+        return
     try:
         if card_repository_ready(shared):
             return
@@ -842,16 +866,27 @@ class _RawFullGameClient:
             self._private_directory = None
             self._release_slot_lock()
             return
+        stdout_thread = self._stdout_thread
+        stderr_thread = self._stderr_thread
+        self._stdout_thread = None
+        self._stderr_thread = None
         self._process = None
-        with contextlib.suppress(OSError):
-            process.kill()
-        with contextlib.suppress(OSError, subprocess.TimeoutExpired):
-            process.wait(timeout=5)
-        for stream in (process.stdin, process.stdout, process.stderr):
-            if stream is not None:
-                with contextlib.suppress(OSError):
-                    stream.close()
-        self._release_private_directory(FULL_GAME_SHUTDOWN_FORCED_KILL)
+        try:
+            with contextlib.suppress(OSError):
+                process.kill()
+            with contextlib.suppress(OSError, subprocess.TimeoutExpired):
+                process.wait(timeout=5)
+            for stream in (process.stdin, process.stdout, process.stderr):
+                if stream is not None and not stream.closed:
+                    with contextlib.suppress(OSError, ValueError):
+                        stream.close()
+            for thread in (stdout_thread, stderr_thread):
+                join = getattr(thread, "join", None)
+                if callable(join):
+                    with contextlib.suppress(RuntimeError):
+                        join(timeout=2)
+        finally:
+            self._release_private_directory(FULL_GAME_SHUTDOWN_FORCED_KILL)
 
     @public_full_game_errors
     def request(self, message_type: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -965,7 +1000,7 @@ class _RawFullGameClient:
                 _lock_slot(descriptor)
             except OSError as exc:
                 os.close(descriptor)
-                if exc.errno not in _LOCK_TAKEN_ERRNOS:
+                if not _is_lock_taken(exc):
                     raise  # no locks on this file system: no other slot would do better
                 slot += 1
                 continue
@@ -993,6 +1028,9 @@ class _RawFullGameClient:
                     shutil.rmtree(private / "db", ignore_errors=True)
                     _copy_card_repository(shared / "db", private / "db")
                     marker.write_text(version, encoding="utf-8")
+            # Note: a ready slot DB is kept across restarts so a Windows sharing violation
+            # on os.replace promotes later without re-scanning; operators clearing subtle
+            # corruption from shared/db should clear private/ as well.
             elif not card_repository_ready(private / "db"):
                 marker.unlink(missing_ok=True)
                 shutil.rmtree(private / "db", ignore_errors=True)
@@ -1266,7 +1304,7 @@ def ensure_shared_card_repository(
                 locked = True
                 break
             except OSError as exc:
-                if exc.errno not in _LOCK_TAKEN_ERRNOS:
+                if not _is_lock_taken(exc):
                     raise
                 if card_repository_ready(repository):
                     return False

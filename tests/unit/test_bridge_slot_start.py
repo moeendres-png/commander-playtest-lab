@@ -122,6 +122,13 @@ def test_a_file_system_without_locks_fails_the_start(
 
     assert len(calls) == 1
 
+    calls.clear()
+    with pytest.raises(full_game.FullGameProtocolError) as exc_info:
+        client.start()
+    assert exc_info.value.code == "BRIDGE_START_FAILED"
+    assert len(calls) == 1
+    assert full_game._is_lock_taken(BlockingIOError()) is True
+
 
 def test_a_file_system_without_locks_fails_the_warm_up(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
