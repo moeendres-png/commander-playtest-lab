@@ -237,7 +237,7 @@ def audit_actor_scoped_frame(decision: dict[str, Any]) -> tuple[int, int, list[s
             visible += 1
             continue
         seat = player.get("seat")
-        public_seat = seat if type(seat) is int and 0 <= seat <= 5 else "invalid"
+        public_seat = seat if type(seat) is int and 0 <= seat <= 7 else "invalid"
         for key in _PRIVATE_ROW_KEYS:
             if key in player:
                 violations.append(f"seat {public_seat} exposes {key} to another principal")
