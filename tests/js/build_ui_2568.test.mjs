@@ -292,3 +292,18 @@ test("an older role audit never replaces the newer one (R5-build-ui-18)", async 
   await first;
   assert.equal(state.roleAudit, "new");
 });
+
+test("an older sample hand never replaces the newer one (R5-build-ui-23)", async () => {
+  const cast = read("castability.js");
+  const at = cast.indexOf("  async function loadSampleHand()");
+  const source = `${cast.match(/^ *let handTicket.*$/m)?.[0] || ""}\n${cast.slice(at, cast.indexOf("\n  }\n", at) + 4)}`;
+  const answers = [], shown = [];
+  const load = runInNewContext(`${source}loadSampleHand`, { st: {}, token: 1, handSection: { replaceChildren() {} }, renderSampleHandUI: (hand) => shown.push(hand),
+    deps: { entries: () => [], isCurrent: () => true, api: () => { const answer = later(); answers.push(answer); return answer.promise; } } });
+  const first = load(), second = load();
+  answers[1].resolve("new");
+  await second;
+  answers[0].resolve("old");
+  await first;
+  assert.deepEqual(shown, ["new"]);
+});

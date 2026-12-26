@@ -262,12 +262,14 @@ async function renderCastability(body, deps) {
     if (busy) busy.stop();
   }
   const st = { seed: 1, mulligans: 0, drawSteps: 0, bottom: [] };
+  let handTicket = 0; // quick clicks: only the newest hand is shown
   async function loadSampleHand() {
+    const mine = ++handTicket;
     try {
       const res = await deps.api("/api/sample-hand", "POST", { cards: deps.entries(), seed: st.seed, mulligans: st.mulligans, draw_steps: st.drawSteps, bottom_indices: st.bottom });
-      if (deps.isCurrent(token)) renderSampleHandUI(res);
+      if (mine === handTicket && deps.isCurrent(token)) renderSampleHandUI(res);
     } catch (_) {
-      if (deps.isCurrent(token)) handSection.replaceChildren(h("p", { class: "warn" }, (castabilityGerman ? "Beispielhand konnte nicht gezogen werden." : "Could not draw a sample hand.")));
+      if (mine === handTicket && deps.isCurrent(token)) handSection.replaceChildren(h("p", { class: "warn" }, (castabilityGerman ? "Beispielhand konnte nicht gezogen werden." : "Could not draw a sample hand.")));
     }
   }
   function renderSampleHandUI(res) {
