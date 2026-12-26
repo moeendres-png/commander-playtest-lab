@@ -25,7 +25,7 @@ import java.util.Map;
  */
 final class XmageFullGameReplay {
 
-    static final String SCHEMA_VERSION = "xmage-full-game-replay/1.1.0";
+    static final String SCHEMA_VERSION = "xmage-full-game-replay/1.2.0";
 
     private XmageFullGameReplay() {
     }

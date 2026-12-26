@@ -68,6 +68,24 @@ class XmageFullGameReplayExportTest {
         assertTrue(verdict.get("shutdown_clean").getAsBoolean(), "the verifier ended its own game: " + verdict);
     }
 
+    /** R7-09: the table settings are part of the recipe, so the replay plays the same table. */
+    @Test
+    void theTableSettingsTravelWithTheExport() throws Exception {
+        XmageFullGameSession session = FullGameTestPilot.realDeckSession(
+                "replay-table-settings", 4, 6671L, 3, mage.constants.RangeOfInfluence.ONE);
+        FullGameTestPilot.play(session, DECISIONS);
+        JsonObject export = session.replayExportPayload();
+        assertEquals(3, export.get("free_mulligans").getAsInt());
+        assertEquals("ONE", export.get("range_of_influence").getAsString());
+
+        JsonObject verdict = replayInFreshJvm(export);
+        assertEquals("REPLAY_MATCH", verdict.get("verdict").getAsString(), verdict.toString());
+
+        // Non-vacuous: on another table the same tape does not match.
+        export.addProperty("range_of_influence", "ALL");
+        assertEquals("DIVERGED", replayInFreshJvm(export).get("verdict").getAsString());
+    }
+
     @Test
     void tamperedChoiceSeedTruncationAndDigestDiverge() throws Exception {
         JsonObject export = recordedExport(2, 6662L);

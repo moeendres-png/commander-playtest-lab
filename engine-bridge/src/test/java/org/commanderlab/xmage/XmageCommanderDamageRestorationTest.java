@@ -211,6 +211,7 @@ class XmageCommanderDamageRestorationTest {
         assertFalse(p2.hasLost(), "20 commander damage does not lose");
         assertTrue(arrived.seats().get("P3").hasLost(), "21 does");
         p2.getLibrary().clear();
+        p2.getLibrary().drawFromTop(arrived.game());
         p2.lost(arrived.game());
         assertTrue(p2.hasLost());
 

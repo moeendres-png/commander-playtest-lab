@@ -652,6 +652,8 @@ def af09_rng_replay(
             "artifact does not carry the required twin evidence "
             f"({', '.join(twin_missing)})"
         )
+    if not replay_states:
+        limitations.append("no REPLAY_/RNG_ rows: an empty denominator proves nothing")
     if residuals:
         limitations.append(
             f"{len(residuals)} replay/RNG obligations are not PASS: " + ", ".join(residuals)

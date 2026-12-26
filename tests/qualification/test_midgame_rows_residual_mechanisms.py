@@ -1077,8 +1077,17 @@ def _layers_observation(angel: dict, p1_bears: tuple[int, int], p3_bears: tuple[
     }
 
 
-def _layer_tokens_hold(observation: dict) -> dict[str, bool]:
+def _without_humility(*keywords: str) -> dict:
+    """The control readback: the same Serra Angel with Humility left out."""
+    angel = {"power": 5, "toughness": 5, "keywords": list(keywords)}
+    return _layers_observation(angel, (3, 3), (2, 2))
+
+
+def _layer_tokens_hold(observation: dict, control: dict | None = None) -> dict[str, bool]:
     spec = mr.ROWS["MICRO_LAYERS"]
+    if control is None:
+        control = _without_humility("flying", "vigilance")
+    observation = {**observation, "keyword_control": control}
     result = {}
     for token, binding in spec.token_bindings:
         checks = binding if isinstance(binding, tuple) else (binding,)
@@ -1116,3 +1125,59 @@ def test_a_keyword_absent_check_needs_the_permanent() -> None:
     assert not mr.check_terminal(
         check, {"players": [{"player_id": "P2", "battlefield": []}]}, [], []
     )
+
+
+@pytest.mark.parametrize(
+    "control",
+    [{}, _without_humility(), _without_humility("flying")],
+)
+def test_an_absent_keyword_needs_a_control_that_shows_it(control: dict) -> None:
+    """The bridge omits ``keywords`` when a permanent has none, so a readback
+    that could never show them looks like one where Humility removed them."""
+    applied = _layers_observation({"power": 1, "toughness": 1}, (2, 2), (1, 1))
+    assert _layer_tokens_hold(applied, control)["layer6_remove_abilities"] is False
+
+
+def test_the_keyword_control_is_the_same_record_without_humility() -> None:
+    assert mr.ROWS["MICRO_LAYERS"].keyword_control_without == ("obj:micro-humility",)
+    for fixture_id, spec in mr.ROWS.items():
+        absent = [
+            check
+            for _, binding in spec.token_bindings
+            for check in (binding if isinstance(binding, tuple) else (binding,))
+            if getattr(check, "kind", None) == "keyword_absent"
+        ]
+        assert not absent or spec.keyword_control_without, fixture_id
+
+
+def test_a_control_game_that_cannot_run_leaves_the_row_unverified() -> None:
+    class _Refusing:
+        engine_commit = "c" * 40
+
+        def __enter__(self) -> _Refusing:
+            return self
+
+        def __exit__(self, *exc: object) -> None:
+            return None
+
+        def request(self, message_type: str, payload: object) -> dict:
+            return {"success": False, "errors": ["refused"]}
+
+        def read_dimension_manifest(self) -> None:
+            return None
+
+    record = {
+        "fixture_id": "MICRO_LAYERS",
+        "starting_player": "P1",
+        "semantic_objects": [{"semantic_id": "obj:micro-humility"}],
+        "expected_events": {"required_events": ["layer6_remove_abilities"]},
+    }
+    execution = mr.execute_row(
+        _Refusing(),  # type: ignore[arg-type]
+        record,
+        {},
+        mr.ROWS["MICRO_LAYERS"],
+        open_control=_Refusing,
+    )
+    assert not execution.verified
+    assert execution.detail.startswith("keyword control failed closed")

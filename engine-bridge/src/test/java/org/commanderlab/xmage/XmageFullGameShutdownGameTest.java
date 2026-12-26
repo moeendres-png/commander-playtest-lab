@@ -4,6 +4,9 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Field;
+import java.util.concurrent.CountDownLatch;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -46,6 +49,41 @@ class XmageFullGameShutdownGameTest {
         }
         // The result and the public log stay readable after the shutdown.
         assertTrue(session.eventLogPayload(0).get("latest_offset").getAsInt() > 0);
+    }
+
+    /** R7-11: a shutdown that timed out has not ended the game, so the next one must not start. */
+    @Test
+    void aTimedOutShutdownIsNotReportedAsShutDown() throws Exception {
+        XmageFullGameSession session = FullGameTestPilot.realDeckSession("shutdown-timeout", 2, 6651L);
+        FullGameTestPilot.play(session, 5);
+        Field engineThread = XmageFullGameSession.class.getDeclaredField("engineThread");
+        engineThread.setAccessible(true);
+        Thread real = (Thread) engineThread.get(session);
+        CountDownLatch release = new CountDownLatch(1);
+        Thread stuck = new Thread(() -> {
+            try {
+                release.await();
+            } catch (InterruptedException exc) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        stuck.setDaemon(true);
+        stuck.start();
+        engineThread.set(session, stuck);
+        try {
+            // The pending interrupt ends the join at once instead of after the full timeout.
+            Thread.currentThread().interrupt();
+            XmageFullGameDecisionController.DecisionException failure = assertThrows(
+                    XmageFullGameDecisionController.DecisionException.class, session::shutdownGame);
+            assertTrue(Thread.interrupted(), "the interrupt is kept for the caller");
+            assertTrue(failure.getMessage().startsWith("FULL_GAME_SHUTDOWN_TIMEOUT"), failure.getMessage());
+            assertFalse(session.isShutDown(), "the engine thread still runs");
+            assertThrows(XmageFullGameDecisionController.DecisionException.class,
+                    session::legalActionsPayload, "no decision is taken in after the request");
+        } finally {
+            release.countDown();
+            real.join(10_000);
+        }
     }
 
     @Test

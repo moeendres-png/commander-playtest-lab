@@ -1912,6 +1912,9 @@ def _play_native_game(
         client.app.state.play_manager.shutdown_all()  # type: ignore[attr-defined]
     result = state.get("result")
     assert isinstance(result, dict)
+    # A finished game is read back from its log file, whose closing line names no path.
+    (log,) = tmp_path.rglob(f"{game_id}*.gz")
+    result = {**result, "log": str(log)}
     return {
         "result": result,
         "answered": answered,

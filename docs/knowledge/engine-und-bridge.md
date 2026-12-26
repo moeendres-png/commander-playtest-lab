@@ -53,6 +53,16 @@ Der gültige Pin steht in `config/rules_engines.json`, `team.py state` zeigt ihn
   ins Zeitlimit und endet jetzt nach rund 160 s (typische Partie rund 35 s). Kein Test überschreitet
   die echte Grenze von 1.000. Die Methode dort spiegelt die Engine: bei jedem Repin neu vergleichen.
   (2026-12-24, #2560)
+- **Zauber über `activateAbility` wirken, nie direkt über `cast()`.** Nur der Einstieg der Engine merkt
+  sich, welche Erlaubnis benutzt wurde (Karador, Serra Paragon: einmal je Zug), und lässt nach jedem
+  Zauber alle Spieler neu passen. (2026-12-26, #2569)
+- **Eine Antwort, die die Engine ablehnt, darf die Partie nicht beenden.** Mehrere Ziele werden auf
+  einmal gewählt, spätere hängen aber von früheren ab (Barrin's Spite). Die Bridge prüft jede weitere
+  Wahl neu und gibt bei bewiesenem Zurücknehmen (`XmageStateFingerprint`) die Priorität zurück.
+  (2026-12-26, #2569)
+- **Mehrere Bridge-Prozesse nur mit `--private-card-repository`.** Sonst sperren sie sich gegenseitig
+  die Kartendatenbank (`XMAGE_CARD_REPOSITORY_INIT_FAILED`), und einzelne Partien fallen zufällig aus.
+  (2026-12-26, #2569)
 
 ## Hat nicht geholfen
 

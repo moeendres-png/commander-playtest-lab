@@ -10,12 +10,21 @@ promoting code paths are gone and that the credit functions are receipt-only.
 from __future__ import annotations
 
 import ast
+import importlib.util
 import json
+import subprocess
+import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from commander_lab.qualification.current_boundary import receipts as R
+from commander_lab.qualification.current_boundary.full107 import RowResult
+from commander_lab.qualification.current_boundary.source_lock import (
+    boundary_receipt,
+    full107_successor_contract,
+)
 
 REPO = Path(__file__).resolve().parents[2]
 ASSEMBLER = REPO / "scripts" / "assemble_current_boundary_evidence.py"
@@ -1145,3 +1154,186 @@ def test_the_assembler_credits_af07_only_from_bound_campaign_receipts() -> None:
     call = source.index("gate_derivations_mod.af07_actual_card(")
     assert "actual_card_campaign_credit(" in source[call : call + 600]
     assert "assembly_runner_digest" in source[call : call + 600]
+
+
+class _RunStarted(Exception):
+    """The long candidate run was reached."""
+
+
+def _stubbed_runner(
+    root: Path, monkeypatch: pytest.MonkeyPatch, *, during: str | None = None
+) -> tuple[object, list[str]]:
+    """The runner over a small committed repository, with every engine phase stubbed.
+
+    ``during`` names the phase that edits a bound input while the run is going.
+    """
+    bound = root / "config" / "rules_engines.json"
+    bound.parent.mkdir(parents=True)
+    bound.write_text("{}\n", encoding="utf-8")
+    # A tracked file, so the run's own output shows up under its real prefix.
+    epochs = root / "qualification" / "current-boundary-epochs"
+    epochs.mkdir(parents=True)
+    (epochs / "README").write_text("epochs\n", encoding="utf-8")
+    identity = ["-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+    for args in (["init", "-q"], ["add", "-A"], [*identity, "commit", "-qm", "base"]):
+        subprocess.run(["git", *args], cwd=root, check=True, env=R.clean_git_environment())
+
+    spec = importlib.util.spec_from_file_location("runner_under_test", RUNNER)
+    assert spec is not None and spec.loader is not None
+    runner = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, spec.name, runner)
+    spec.loader.exec_module(runner)
+    ran: list[str] = []
+
+    def stage(name: str) -> None:
+        ran.append(name)
+        if during == name:
+            bound.write_text('{"edited": true}\n', encoding="utf-8")
+
+    class Row:
+        fixture_id = "F"
+
+        def to_document(self, record: object) -> dict[str, str]:
+            return {}
+
+    materialization = SimpleNamespace(
+        bundle={}, receipt=dict, denominator_records=lambda: [{"fixture_id": "F"}]
+    )
+
+    def candidate_run(candidate: str, _: object) -> dict[str, object]:
+        stage("candidate")
+        return {"identity": {}, "rows": [], "probes": {}}
+
+    stubs = {
+        "REPO_ROOT": root,
+        "OUT_DIR": root / "qualification" / "current-boundary-epochs" / "t",
+        "bootstrap_evidence_epoch": lambda: {
+            "epoch_root": "t",
+            "producing_source": {"commit": "a" * 40},
+        },
+        "load_effective_materialization": lambda _: materialization,
+        "write": lambda name, document: ran.append(name),
+        "build_xmage_pb03_admission": lambda _: {"provider_identity": {}},
+        "execute_candidate": candidate_run,
+        "classify_remaining": lambda *a, **k: [Row() for _ in range(107)],
+        "summarize": lambda rows: {},
+        "persist_direct_positive_receipts": lambda *a, **k: {},
+        "run_native_suites_and_phases": lambda *a, **k: stage("native") or [],
+        "boundary_receipt": lambda _: {"contract_blobs": {}},
+    }
+    for name, value in stubs.items():
+        monkeypatch.setattr(runner, name, value)
+    (epochs / "t").mkdir()
+    monkeypatch.setattr(sys, "argv", ["runner"])
+    return runner, ran
+
+
+def test_runner_refuses_a_dirty_tree_before_the_long_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    runner, ran = _stubbed_runner(tmp_path, monkeypatch)
+    (tmp_path / "config" / "rules_engines.json").write_text('{"dirty": 1}\n', encoding="utf-8")
+    with pytest.raises(R.ReceiptError, match="RUNNER_DIRTY"):
+        runner.main()
+    assert ran == []
+
+
+def test_runner_completes_on_an_unchanged_tree(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    runner, ran = _stubbed_runner(tmp_path, monkeypatch)
+    assert runner.main() == 0
+    assert "NATIVE_SUITE_RECEIPTS.json" in ran
+
+
+@pytest.mark.parametrize(
+    ("during", "never_written"),
+    [("candidate", "DIRECT_ROW_RECEIPTS.json"), ("native", "NATIVE_SUITE_RECEIPTS.json")],
+)
+def test_runner_refuses_code_edited_during_the_run(
+    during: str, never_written: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    runner, ran = _stubbed_runner(tmp_path, monkeypatch, during=during)
+    with pytest.raises(R.ReceiptError, match="RUNNER_MUTATED"):
+        runner.main()
+    assert never_written not in ran
+
+
+def test_full107_rows_carry_the_contract_the_current_authority_names() -> None:
+    authority = json.loads((REPO / "qualification/CURRENT_PRE_FREEZE_CONTRACT.json").read_text())
+    contract = json.loads((REPO / authority["full107"]["successor_contract"]).read_text())
+    expected = contract["contract_id"].rpartition("/")[2]
+    row = RowResult("F", "xmage", "UNKNOWN", "NOT_RUN", "reason").to_document({})
+    assert row["full107_successor_contract"] == expected
+    assert boundary_receipt(REPO)["full107_successor_contract"] == expected
+
+
+def test_an_unreadable_contract_authority_gives_no_label(tmp_path: Path) -> None:
+    resolver = tmp_path / "scripts" / "resolve_pre_freeze_contract.py"
+    resolver.parent.mkdir()
+    resolver.write_text(_source(REPO / "scripts/resolve_pre_freeze_contract.py"), encoding="utf-8")
+    with pytest.raises(FileNotFoundError, match="CURRENT_PRE_FREEZE_CONTRACT"):
+        full107_successor_contract(tmp_path)
+
+
+# --------------------------------------------------------------------------- #
+# AF10: every declared native suite group, green
+# --------------------------------------------------------------------------- #
+
+SEALED_RECEIPTS = REPO / "qualification/current-boundary-epochs/f4dcb885097d-0916c97b53ff/receipts"
+NO_BROKEN_ROWS = {"CRASH": 0, "TIMEOUT": 0, "PROTOCOL_FAILURE": 0}
+
+
+def _af10(tmp_path: Path, *, red: str | None = None, absent: str | None = None) -> dict:
+    """AF10 over copies of the sealed epoch's real native receipts."""
+    for group in ("direct", "mechanism"):
+        if group == absent:
+            continue
+        name = f"native-xmage-{group}.json"
+        document = json.loads((SEALED_RECEIPTS / name).read_text(encoding="utf-8"))
+        if group == red:
+            document.pop("receipt_digest")
+            document["returncode"] = 1
+            document["receipt_digest"] = R._digest(document)
+        (tmp_path / name).write_text(json.dumps(document), encoding="utf-8")
+    sealed = json.loads((SEALED_RECEIPTS / "native-xmage-direct.json").read_text(encoding="utf-8"))
+    identity = json.loads((SEALED_RECEIPTS.parent / "NATIVE_SUITE_RECEIPTS.json").read_text())
+    runner = R.RunnerIdentity(
+        **{k: v for k, v in identity["runner"].items() if k != "schema_version"}
+    )
+    asm = _assembler_module()
+    asm.RECEIPT_DIR = tmp_path
+    native = asm.native_credit("xmage", sealed["candidate_commit"], runner.digest())
+    return asm.af10_gate("xmage", dict(NO_BROKEN_ROWS), native)
+
+
+def test_af10_passes_on_the_sealed_receipts(tmp_path: Path) -> None:
+    gate = _af10(tmp_path)
+    assert gate["verdict"] == "PASS", gate["evidence"]
+    assert "2/2 declared groups credited, 303 tests, 303 passed" in " ".join(gate["evidence"])
+
+
+@pytest.mark.parametrize("group", ["direct", "mechanism"])
+def test_af10_fails_on_one_red_group(group: str, tmp_path: Path) -> None:
+    gate = _af10(tmp_path, red=group)
+    assert gate["verdict"] == "FAIL"
+    assert f"groups red: {group}" in " ".join(gate["evidence"])
+    assert "all green" not in " ".join(gate["evidence"])
+
+
+@pytest.mark.parametrize("group", ["direct", "mechanism"])
+def test_af10_is_unknown_with_one_absent_group(group: str, tmp_path: Path) -> None:
+    gate = _af10(tmp_path, absent=group)
+    assert gate["verdict"] == "UNKNOWN"
+    assert f"without creditable receipt: {group}" in " ".join(gate["evidence"])
+
+
+@pytest.mark.parametrize("outcome", ["CRASH", "TIMEOUT", "PROTOCOL_FAILURE"])
+def test_af10_fails_on_a_broken_row(outcome: str) -> None:
+    asm = _assembler_module()
+    green = {"tests": 1, "passed": 1, "failed": 0, "errors": 0, "returncode": 0}
+    gate = asm.af10_gate(
+        "xmage", {**NO_BROKEN_ROWS, outcome: 1}, {"direct": green, "mechanism": green}
+    )
+    assert gate["verdict"] == "FAIL"
+    assert f"{outcome}=1" in " ".join(gate["evidence"])

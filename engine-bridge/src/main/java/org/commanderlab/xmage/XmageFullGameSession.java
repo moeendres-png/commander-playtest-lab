@@ -68,9 +68,13 @@ final class XmageFullGameSession {
 
     private Thread engineThread;
     private boolean started;
-    /** #662: set once by {@link #shutdownGame()}; every later decision request is refused. */
+    /** #662: set once when {@link #shutdownGame()} is requested; every later decision request is refused. */
+    private volatile boolean shutdownRequested;
+    /** Set only when the engine thread has really ended; the next game may start then. */
     private volatile boolean shutDown;
     private final int startingLife;
+    private final int freeMulligans;
+    private final RangeOfInfluence effectiveRangeOfInfluence;
     /** #662 replay export: per seat, the exact deck import request. */
     private final JsonArray replayDecks = new JsonArray();
 
@@ -229,10 +233,13 @@ final class XmageFullGameSession {
         // multiplayer = more than two players), so 2P London bottoms one
         // card while 3..6P keep the free first mulligan. A blanket grant
         // would silently zero the 2P bottom count the fixtures require.
-        int freeMulligans = freeMulligansOverride != null
-                ? Math.max(0, freeMulligansOverride)
+        if (freeMulligansOverride != null && freeMulligansOverride < 0) {
+            throw new IllegalArgumentException("free_mulligans must not be negative");
+        }
+        this.freeMulligans = freeMulligansOverride != null
+                ? freeMulligansOverride
                 : (sessionsPlayers > 2 ? 1 : 0);
-        RangeOfInfluence effectiveRangeOfInfluence = rangeOfInfluenceOverride != null
+        this.effectiveRangeOfInfluence = rangeOfInfluenceOverride != null
                 ? rangeOfInfluenceOverride
                 : RangeOfInfluence.ALL;
         // Two-player tables use the engine's own two-player Commander type so
@@ -316,7 +323,7 @@ final class XmageFullGameSession {
     // ---- #662 SLOT-06: event log, game shutdown, replay export -----------------
 
     private void ensureNotShutDown() {
-        if (shutDown) {
+        if (shutdownRequested) {
             throw new XmageFullGameDecisionController.DecisionException(
                     "FULL_GAME_SHUT_DOWN: the game was shut down; no further decision is accepted");
         }
@@ -334,11 +341,11 @@ final class XmageFullGameSession {
     JsonObject shutdownGame() {
         ensureStarted();
         synchronized (this) {
-            if (shutDown) {
+            if (shutdownRequested) {
                 throw new XmageFullGameDecisionController.DecisionException(
                         "FULL_GAME_SHUT_DOWN: the game was already shut down");
             }
-            shutDown = true;
+            shutdownRequested = true;
         }
         game.end();
         controller.shutDown();
@@ -354,6 +361,7 @@ final class XmageFullGameSession {
             throw new XmageFullGameDecisionController.DecisionException(
                     "FULL_GAME_SHUTDOWN_TIMEOUT: the engine thread did not end");
         }
+        shutDown = true;
         JsonObject payload = new JsonObject();
         payload.addProperty("game_id", protocolGameId);
         payload.addProperty("shut_down", true);
@@ -444,6 +452,8 @@ final class XmageFullGameSession {
         export.addProperty("player_count", playerCount);
         export.addProperty("starting_player_seat", startingPlayerSeat);
         export.addProperty("starting_life", startingLife);
+        export.addProperty("free_mulligans", freeMulligans);
+        export.addProperty("range_of_influence", effectiveRangeOfInfluence.name());
         export.add("decks", replayDecks.deepCopy());
         export.addProperty("decision_count", decisions.size());
         export.add("decisions", decisions);
@@ -1314,7 +1324,7 @@ final class XmageFullGameSession {
                 );
             }
         } catch (Throwable exc) {
-            if (shutDown) {
+            if (shutdownRequested) {
                 // #662: an orchestrator-ordered shutdown unwinds the engine thread
                 // through the refused decision; that is the requested end, not a
                 // Rules failure. The unwind is still recorded for the result.
@@ -1400,7 +1410,7 @@ final class XmageFullGameSession {
         for (Player player : XmageSeating.playersInSeatOrder(game)) {
             JsonObject item = new JsonObject();
             item.addProperty("seat", XmageSeating.seat(game, player.getId()));
-            // Actor-safe: a game result must not enumerate opponents' real ids.
+            // The orchestration-only result carries each player's own id; it is no pilot frame.
             item.addProperty("player_id", ActorSafeIdentity.forSeat(game, player, player));
             item.addProperty("life", player.getLife());
             item.addProperty("won", player.hasWon());

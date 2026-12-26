@@ -34,6 +34,13 @@ final class FullGameTestPilot {
     }
 
     static XmageFullGameSession realDeckSession(String gameId, int players, long seed) throws IOException {
+        return realDeckSession(gameId, players, seed, null, null);
+    }
+
+    /** As above, with the table settings (null keeps the default). */
+    static XmageFullGameSession realDeckSession(
+            String gameId, int players, long seed,
+            Integer freeMulligans, mage.constants.RangeOfInfluence rangeOfInfluence) throws IOException {
         XmageDeckImporter importer = new XmageDeckImporter();
         List<String> handles = new ArrayList<>();
         for (int seat = 0; seat < players; seat++) {
@@ -55,7 +62,8 @@ final class FullGameTestPilot {
             handles.add(importer.importCommanderDeck(
                     "pilot-deck-" + seat, "0".repeat(64), main, commanders).deckHandle());
         }
-        XmageFullGameSession session = new XmageFullGameSession(gameId, handles, 0, 40, seed, importer);
+        XmageFullGameSession session = new XmageFullGameSession(
+                gameId, handles, 0, 40, seed, importer, null, null, List.of(), freeMulligans, rangeOfInfluence);
         session.start();
         return session;
     }

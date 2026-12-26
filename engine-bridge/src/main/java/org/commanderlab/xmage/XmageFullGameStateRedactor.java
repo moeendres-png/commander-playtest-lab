@@ -640,7 +640,9 @@ final class XmageFullGameStateRedactor {
         if (lostToCommanderDamage(game, player)) {
             return "commander_damage";
         }
-        if (player.getLibrary().size() == 0) {
+        // The fact the engine loses a player for (CR 704.5b). An empty library proves
+        // nothing: PlayerImpl.leave() empties it for whoever leaves the game.
+        if (player.getLibrary().isEmptyDraw()) {
             return "empty_library";
         }
         return "effect_or_concede";
@@ -949,7 +951,7 @@ final class XmageFullGameStateRedactor {
     }
 
     /** The engine lets the viewer, or a player whose turn it controls (CR 723.4), look at the card. */
-    private static boolean mayLookAtFaceDown(Game game, Player viewer, Card card) {
+    static boolean mayLookAtFaceDown(Game game, Player viewer, Card card) {
         if (viewer == null) {
             return false;
         }

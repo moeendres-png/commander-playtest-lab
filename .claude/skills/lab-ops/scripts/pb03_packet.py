@@ -5,7 +5,8 @@
 
 Downloads the run's ``current-boundary-*`` packet artifact to OUT_DIR,
 prints the epoch identity, verifies CURRENT_BOUNDARY_SHA256SUMS against the
-packet, and prints the FULL107 counts and every AF00-AF11 gate verdict per
+packet (it must list every other file and nothing else, or the exit code is 1
+and nothing is copied), and prints the FULL107 counts and every AF00-AF11 gate verdict per
 candidate with its blocking rows. With --into, the packet is also copied to
 LAB_ROOT/<epoch_root> (the sealing layout); run
 ``python scripts/regenerate_hash_manifests.py`` afterwards.
@@ -23,12 +24,37 @@ import sys
 import zipfile
 from pathlib import Path
 
+SUMS = "CURRENT_BOUNDARY_SHA256SUMS"
+
 
 def gh(path: str) -> bytes:
     out = subprocess.run(["gh", "api", path], capture_output=True, check=False)
     if out.returncode != 0:
         raise SystemExit(f"gh api {path}: {out.stderr.decode().strip()}")
     return out.stdout
+
+
+def check_sums(packet: Path, epoch_root: str) -> None:
+    """Exit unless a non-empty checksum list covers the packet exactly and matches it."""
+    listing = packet / SUMS
+    lines = listing.read_text().splitlines() if listing.is_file() else []
+    prefix = epoch_root.rstrip("/") + "/"
+    files = {p.relative_to(packet).as_posix() for p in packet.rglob("*") if p.is_file()}
+    files.discard(SUMS)
+    listed: set[str] = set()
+    good = 0
+    for line in lines:
+        digest, name = line.split(None, 1)
+        name = name.strip().removeprefix(prefix).removeprefix("./")
+        if name in files and name not in listed:
+            good += hashlib.sha256((packet / name).read_bytes()).hexdigest() == digest
+        listed.add(name)
+    print(f"sha256sums: {good}/{len(lines)} verified")
+    unlisted = sorted(files - listed)
+    if not lines or good != len(lines) or unlisted:
+        for name in unlisted[:10]:
+            print(f"not listed: {name}")
+        raise SystemExit(f"{SUMS} does not cover this packet exactly; nothing was copied")
 
 
 def main() -> None:
@@ -66,15 +92,7 @@ def main() -> None:
         f"source={source['branch']}@{source['commit'][:12]} tree={source['tree'][:12]}"
     )
 
-    prefix = identity["epoch_root"].rstrip("/") + "/"
-    bad = 0
-    sums = (a.out_dir / "CURRENT_BOUNDARY_SHA256SUMS").read_text().splitlines()
-    for line in sums:
-        digest, name = line.split(None, 1)
-        local = a.out_dir / name.strip().removeprefix(prefix)
-        if not local.is_file() or hashlib.sha256(local.read_bytes()).hexdigest() != digest:
-            bad += 1
-    print(f"sha256sums: {len(sums) - bad}/{len(sums)} verified")
+    check_sums(a.out_dir, identity["epoch_root"])
 
     for cand in ("XMAGE",):
         path = a.out_dir / f"AF00_AF11_{cand}.json"

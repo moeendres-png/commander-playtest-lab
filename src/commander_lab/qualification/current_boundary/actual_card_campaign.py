@@ -693,6 +693,34 @@ _QUICK_STUDY_RESOLVED = _events(
 )
 
 
+# CARD_24: the record's Grizzly Bears entering, and the damage it then deals.
+_CARD_24_ENTERS = _events(
+    "ZONE_CHANGE",
+    ("target_object", "obj:card24-enter"),
+    ("from", "STACK"),
+    ("to", "BATTLEFIELD"),
+    count=1,
+)
+_CARD_24_DAMAGE = _events(
+    "DAMAGED_PLAYER",
+    ("source_object", "obj:card24-enter"),
+    ("target_player", "P2"),
+    ("amount", 2),
+    ("combat", False),
+    count=1,
+)
+
+
+# CARD_17: Kaervek's own 4 damage to P2.
+_CARD_17_DAMAGE = _events(
+    "DAMAGED_PLAYER",
+    ("source_object", "obj:card_17-subject"),
+    ("target_player", "P2"),
+    ("amount", 4),
+    count=1,
+)
+
+
 # Plans are onboarded fixture by fixture. Each one covers the effective
 # record's own postconditions exactly; ``stale_reasons`` fails the plan closed
 # the moment the record's postconditions or required events change. A row with
@@ -718,6 +746,7 @@ PLANS: dict[str, ObligationPlan] = {
                 terminal_check=midgame_rows_mod.TerminalCheck("no_mana_payment"),
             ),
         ),
+        token_bindings=midgame_rows_mod.CARD_02_TOKEN_BINDINGS,
     ),
     # Warstorm Surge's trigger is the required event ``entering_creature_damage:P2:2``
     # (a DAMAGED_PLAYER tape event), and the postcondition is the resulting life
@@ -730,18 +759,36 @@ PLANS: dict[str, ObligationPlan] = {
                 terminal_check=_life("P2", 18),
             ),
         ),
+        token_bindings=(
+            ("creature_enters", _CARD_24_ENTERS),
+            # The damage's source is the creature that entered, not the
+            # enchantment and not any other source.
+            (
+                "entering_creature_damage:P2:2",
+                (_CARD_24_DAMAGE, _precede(_CARD_24_ENTERS, _CARD_24_DAMAGE)),
+            ),
+        ),
     ),
-    # Kaervek's obligation is the triggered damage itself; the record's required
-    # event ``damage:P2:4`` is the exact obligated fact, so the proof binds to
-    # the tape rather than to an arithmetic total the record never states. The
-    # opponent's spell is P2's own cast on the tape.
+    # Kaervek's obligation is its own triggered damage, dealt before the
+    # triggering spell leaves the stack: read from the tape by source, target,
+    # amount and order. The opponent's spell is P2's own cast on the tape.
     "CARD_17": ObligationPlan(
         fixture_id="CARD_17",
         proofs=(
             PostconditionProof(
                 "P2 is dealt 4 damage by Kaervek before the triggering spell resolves "
                 "if no responses intervene.",
-                event_token="damage:P2:4",
+                terminal_check=_CARD_17_DAMAGE,
+                also=(
+                    _precede(
+                        _CARD_17_DAMAGE,
+                        _events(
+                            "ZONE_CHANGE",
+                            ("target_object", "obj:card17-spell"),
+                            ("from", "STACK"),
+                        ),
+                    ),
+                ),
             ),
         ),
         token_bindings=(("opponent_spell_cast", _events("SPELL_CAST", ("player_player", "P2"))),),
