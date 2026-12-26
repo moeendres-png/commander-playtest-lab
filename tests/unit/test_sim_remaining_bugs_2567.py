@@ -266,11 +266,16 @@ def test_protection_regexes_match_granted_forms_only() -> None:
             "Each creature you control with a +1/+1 counter on it has {}.",
             "Up to two target creatures you control each gain {} until end of turn.",
             "That creature gains {} until end of turn.",
+            "As long as it's your turn, creatures you control have {}.",
         ):
             assert pattern.search(form.format(keyword)), form.format(keyword)
         for form in (
             "If that creature has {}, draw a card.",
             "Sacrifice a creature you control with flying: This creature gains {}.",
+            "Sacrifice a creature you control with flying this creature gains {}.",
+            "Sacrifice a creature you control with flying it gains {}.",
+            "As long as a creature you control with flying has {}, draw a card.",
+            "As long as another creature you control has {}, draw a card.",
         ):
             assert not pattern.search(form.format(keyword)), form.format(keyword)
 

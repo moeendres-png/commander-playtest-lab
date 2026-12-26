@@ -791,11 +791,16 @@ def _grant_pattern(keyword: str) -> str:
     )
     tail = rf"(?:also )?(?:have|has|gains?)\s+(?:(?:(?!\bloses?\b)[^\n.;]){{0,60}}?(?:,\s*|\band\s+))?{keyword}\b"
     group = r"(?:other |commander )?(?:(?:creature )?tokens|creatures?|permanents?) you control"
-    qualifier = r"(?: with [^\n.;,:]{1,40}?)?"  # "with flying", "with a +1/+1 counter on it"
+    # "with flying", "with a +1/+1 counter on it"; "this ..." or "it ..." starts the next clause
+    qualifier = r"(?: with (?:(?!\bthis\b|(?<!\bon )\bit\b)[^\n.;,:]){1,40}?)?"
+    # "as long as a creature you control has ..." is a condition, not a grant
+    stated = "".join(
+        rf"(?<!\bas long as {word})" for word in ("", "a ", "an ", "another ", "a commander ")
+    )
     return (
-        rf"\b{group}{qualifier} (?:get [^\n.;]{{0,30}}?\band )?{tail}"
+        rf"\b{stated}{group}{qualifier} (?:get [^\n.;]{{0,30}}?\band )?{tail}"
         rf"|\b{target}(?: you control)? (?:each )?(?:gets? [^\n.;]{{0,30}}?\band )?{tail}"
-        rf"|\b(?:equipped|enchanted) (?:creature|permanent) (?:gets [^\n.;]{{0,30}}?\band )?{tail}"
+        rf"|\b{stated}(?:equipped|enchanted) (?:creature|permanent) (?:gets [^\n.;]{{0,30}}?\band )?{tail}"
         rf"|\b{target}[^\n.]*\.\s*it {tail}"
         # "gains" only: "if that creature has ..." is a condition, not a grant
         rf"|\bthat creature (?:gets [^\n.;]{{0,30}}?\band )?(?=(?:also )?gains){tail}"
