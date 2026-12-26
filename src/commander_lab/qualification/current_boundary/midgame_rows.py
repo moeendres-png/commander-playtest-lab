@@ -37,7 +37,7 @@ import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from . import midgame_lane as ml
 from . import receipts as receipt_mod
@@ -512,7 +512,7 @@ class RowSpec:
     # Decisions past the record's script that the row must see answered to
     # observe its postcondition. They are the Lab's declaration, named as such
     # in the receipt, and only ever select an engine-offered option.
-    continuation: tuple[dict[str, Any], ...] = ()
+    continuation: tuple[dict[str, object], ...] = ()
 
 
 # The record's decision family and the engine's decision class name the same
@@ -2285,7 +2285,7 @@ class RowExecution:
     # declares one, recorded even beside an engine variance so neither source
     # overwrites the other. None when no substitution is declared.
     declared_substitution_source: str | None = None
-    forbidden_evidence: dict[str, Any] = field(default_factory=dict)
+    forbidden_evidence: dict[str, object] = field(default_factory=dict)
 
     def document(self) -> dict[str, Any]:
         document = self._base_document()
@@ -3254,7 +3254,7 @@ def check_terminal(
         return (
             bool(cards)
             and len(shown) == len(cards)
-            and all(check.value in (card.get("keywords") or ()) for card in shown)
+            and all(check.value in _keywords(card) for card in shown)
             and all(check.value not in (card.get("keywords") or ()) for card in cards)
         )
     if check.kind == "token_count":
@@ -3283,9 +3283,16 @@ def check_terminal(
     return False
 
 
-def _control_cards(check: TerminalCheck, observation: dict[str, Any]) -> list[dict[str, Any]]:
+def _keywords(card: Mapping[str, object]) -> list[str]:
+    return cast("list[str]", card.get("keywords") or [])
+
+
+def _control_cards(check: TerminalCheck, observation: dict[str, object]) -> list[dict[str, object]]:
     """The checked permanents as the control game's readback shows them."""
-    control = observation.get("keyword_control") or {}
+    control = cast(
+        "dict[str, list[dict[str, list[dict[str, object]]]]]",
+        observation.get("keyword_control") or {},
+    )
     return [
         card
         for seat in control.get("seats") or ()
@@ -3555,7 +3562,7 @@ def bound_token_evidence(
     elif check.kind == "keyword_absent":
         evidence["observation"] = "engine terminal observation"
         evidence["control_keywords"] = [
-            sorted(card.get("keywords") or ()) for card in _control_cards(check, observation)
+            sorted(_keywords(card)) for card in _control_cards(check, observation)
         ]
     else:
         evidence["observation"] = "engine terminal observation"
@@ -3579,9 +3586,9 @@ def _answered(frame: Frame) -> bool:
 def forbidden_observed(
     check: TerminalCheck,
     *,
-    tape: list[dict[str, Any]],
+    tape: list[dict[str, object]],
     trace: list[Frame],
-    refusals: list[dict[str, Any]],
+    refusals: list[dict[str, object]],
     pending_after: str | None,
 ) -> bool | None:
     """Whether the forbidden fact ``check`` describes happened; None when this
@@ -3619,7 +3626,7 @@ def forbidden_observed(
             _answered(item) for item in (frame, *later) if item.decision_id == frame.decision_id
         )
     if check.kind == "continued_after_refusal":
-        last = int(tape[-1]["sequence"]) if tape else None
+        last = int(str(tape[-1]["sequence"])) if tape else None
         return (
             pending_after != frame.decision_id
             or last != frame.tape_sequence
@@ -3630,17 +3637,18 @@ def forbidden_observed(
 
 
 def forbidden_evidence(
-    record: Mapping[str, Any],
+    record: Mapping[str, object],
     spec: RowSpec,
-    tape: list[dict[str, Any]],
+    tape: list[dict[str, object]],
     trace: list[Frame],
-    refusals: list[dict[str, Any]],
+    refusals: list[dict[str, object]],
     pending_after: str | None,
-) -> dict[str, Any]:
+) -> dict[str, dict[str, object]]:
     """Every forbidden event of the record with its binding and what was seen."""
     bindings = dict(spec.forbidden_bindings)
-    evidence: dict[str, Any] = {}
-    for token in (record.get("expected_events") or {}).get("forbidden_events") or ():
+    evidence: dict[str, dict[str, object]] = {}
+    expected = cast("dict[str, list[str]]", record.get("expected_events") or {})
+    for token in expected.get("forbidden_events") or ():
         check = bindings.get(token)
         evidence[str(token)] = {
             "binding": None if check is None else check.describe(),
@@ -3657,7 +3665,7 @@ def forbidden_evidence(
     return evidence
 
 
-def forbidden_held(evidence: Mapping[str, Any]) -> bool:
+def forbidden_held(evidence: Mapping[str, Mapping[str, object]]) -> bool:
     """Every forbidden event could have been seen and was not."""
     return all(item["observed"] is False for item in evidence.values())
 
@@ -4920,18 +4928,18 @@ def needs_observation(check: Any) -> bool:
     return bool(getattr(check, "kind", None) in OBSERVATION_KINDS)
 
 
-def _readback(client: ml.MidgameLaneClient, control: dict[str, Any] | None) -> dict[str, Any]:
+def _readback(client: ml.MidgameLaneClient, control: dict[str, object] | None) -> dict[str, object]:
     """The engine's observation, beside the row's control readback if it has one."""
     observation = client.complete_arrival().get("observation") or {}
     return observation if control is None else {**observation, "keyword_control": control}
 
 
 def keyword_control_readback(
-    open_control: Callable[[], Any],
-    record: dict[str, Any],
+    open_control: Callable[[], ml.MidgameLaneClient],
+    record: dict[str, object],
     removed: tuple[str, ...],
     engine_commit: str | None,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """The engine's readback of the record's position without ``removed``.
 
     It is a separate game on its own lane process, arrived through the record's
@@ -4939,7 +4947,7 @@ def keyword_control_readback(
     except to show that the readback can report a keyword on that permanent.
     """
     probe = probe_module()
-    objects = list(record.get("semantic_objects") or ())
+    objects = cast("list[dict[str, object]]", record.get("semantic_objects") or [])
     kept = [o for o in objects if str(o.get("semantic_id")) not in removed]
     if len(objects) - len(kept) != len(removed):
         raise ml.MidgameLaneError(f"the record does not hold the control's objects {removed}")
@@ -4976,9 +4984,9 @@ def keyword_control_readback(
 def _terminal_holds(
     client: ml.MidgameLaneClient,
     spec: RowSpec,
-    tape: list[dict[str, Any]],
+    tape: list[dict[str, object]],
     trace: list[Frame],
-    control: dict[str, Any] | None = None,
+    control: dict[str, object] | None = None,
 ) -> bool:
     if not spec.terminal_checks:
         return True
@@ -4996,7 +5004,7 @@ def execute_row(
     created: dict[str, Any],
     spec: RowSpec,
     causal: dict[str, Any] | None = None,
-    open_control: Callable[[], Any] | None = None,
+    open_control: Callable[[], ml.MidgameLaneClient] | None = None,
 ) -> RowExecution:
     """Arrive, execute the scripted obligation and verify it. Never raises for a
     lane-level refusal: an unverifiable row is returned unverified with the reason.
@@ -5028,7 +5036,7 @@ def execute_row(
         return row_execution(
             fixture_id, False, None, "the obligation names no required event and no terminal check"
         )
-    control: dict[str, Any] | None = None
+    control: dict[str, object] | None = None
     if spec.keyword_control_without:
         try:
             control = keyword_control_readback(
@@ -5935,19 +5943,25 @@ def execute_row(
     )
 
 
-def stale_postconditions(spec: RowSpec, record: dict[str, Any]) -> bool:
+def _prose(record: Mapping[str, object]) -> list[str]:
+    return list(cast("list[str]", record.get("terminal_postconditions") or []))
+
+
+def stale_postconditions(spec: RowSpec, record: dict[str, object]) -> bool:
     """Whether the row's bound parts no longer join to the record's exact prose."""
-    prose = " ".join(record.get("terminal_postconditions") or ())
+    prose = " ".join(_prose(record))
     return bool(spec.postconditions) and "".join(p for p, _ in spec.postconditions) != prose
 
 
-def _claimed_postconditions(execution: RowExecution, record: dict[str, Any]) -> dict[str, Any]:
+def _claimed_postconditions(
+    execution: RowExecution, record: dict[str, object]
+) -> dict[str, object]:
     """What the receipt may claim of the record's terminal postcondition prose."""
     spec = ROWS.get(execution.fixture_id)
     if spec is None or not spec.postconditions:
         return {
             "postcondition_binding": "NOT_BOUND_INDIVIDUALLY",
-            "terminal_postconditions": list(record.get("terminal_postconditions") or ()),
+            "terminal_postconditions": _prose(record),
         }
     if stale_postconditions(spec, record):
         raise ValueError(f"{execution.fixture_id}: the bound parts are not the record's prose")
@@ -6103,7 +6117,7 @@ def execute_and_persist(
         if stale.is_file():
             stale.unlink()
 
-    def drive_row(fixture_id: str) -> dict[str, Any]:
+    def drive_row(fixture_id: str) -> dict[str, object]:
         record = records[fixture_id]
         # The starting seat comes from the record's own starting-seat
         # declaration (``starting_player`` step/field; a turn-1 checkpoint's
@@ -6190,7 +6204,7 @@ def execute_and_persist(
             document["receipt_digest"] = receipt["receipt_digest"]
         return document
 
-    def run_row(fixture_id: str) -> dict[str, Any]:
+    def run_row(fixture_id: str) -> dict[str, object]:
         # A dead or silent lane also fails the requests made after it (the
         # final events read): that is this row's result, never the run's.
         try:
