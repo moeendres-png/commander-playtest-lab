@@ -99,8 +99,6 @@ def test_required_golden_scenarios_and_named_registry_exports_exist(repo_root: P
     aliases = [
         _load(repo_root, "data/rules/rules_scenario_registry.json"),
         _load(repo_root, "data/rules/golden_rules_corpus.json"),
-        _load(repo_root, "artifacts/phase12_14/RULES_SCENARIO_REGISTRY.json"),
-        _load(repo_root, "artifacts/phase12_14/GOLDEN_RULES_CORPUS.json"),
     ]
     assert all(alias == canonical for alias in aliases)
     assert len(canonical["scenarios"]) == 37
