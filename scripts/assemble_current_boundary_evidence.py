@@ -416,22 +416,6 @@ def _demote_carried_rows(rows: dict[str, dict[str, Any]]) -> dict[str, int]:
     return historical
 
 
-def _load_fullgame_lane_auxiliary(candidate: str) -> dict[str, Any] | None:
-    """The xmage full-game-lane auxiliary, only when this epoch carries one.
-
-    The artifact is produced by an earlier boundary epoch, not by the runner, so
-    a runtime epoch normally does not contain it. Absence is therefore normal
-    and must not crash the assembly; when it is present it is still epoch-checked
-    before any citation.
-    """
-    if candidate != "xmage":
-        return None
-    path = OUT / "AF01_XMAGE_FULLGAME_LANE.json"
-    if not path.is_file():
-        return None
-    return load(path)
-
-
 def source_lock_verdict(af01: dict[str, Any], expected_commit: str) -> str:
     """AF00 derived from the reported engine identity, not asserted.
 
@@ -1466,22 +1450,6 @@ def assemble() -> None:
     for candidate, data in per_candidate.items():
         counts = data["counts"]
         af01 = load(OUT / f"AF01_{candidate.upper()}.json")
-        extra = _load_fullgame_lane_auxiliary(candidate)
-        extra_note: str | None = None
-        if extra is not None:
-            # An auxiliary artifact produced by an earlier boundary epoch must
-            # never be quoted as current evidence. It is dropped from the gate
-            # and its exclusion is recorded instead of silently inherited.
-            expected_engine = str(
-                data["results_runtime_identity"].get("engine_candidate_commit", "")
-            )
-            if str(extra.get("engine_commit_reported") or "") != expected_engine:
-                extra_note = (
-                    "the auxiliary full-game-lane AF01 artifact is bound to a different "
-                    f"engine epoch ({str(extra.get('engine_commit_reported') or 'unknown')[:12]}) "
-                    "than this assembly; its verdict is not cited as current evidence"
-                )
-                extra = None
         seed_supported = (af01.get("capabilities_provider_reported") or {}).get("seed_supported")
         rng_clause = next(
             (
@@ -1519,9 +1487,7 @@ def assemble() -> None:
                     ]
                     if candidate == "xmage"
                     else []
-                )
-                + ([f"full-game lane AF01 verdict: {extra['verdict']}"] if extra else [])
-                + ([extra_note] if extra_note else []),
+                ),
             },
             {
                 "gate": "AF02",
