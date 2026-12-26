@@ -19,7 +19,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: determinism-multiseed-${{ github.event_name == 'pull_request' && github.head_ref || github.sha }}
+  # The label is part of the group: adding another label must not cancel a running twin run.
+  group: determinism-multiseed-${{ github.event_name == 'pull_request' && format('{0}-{1}', github.head_ref, github.event.label.name) || github.sha }}
   cancel-in-progress: true
 
 env:

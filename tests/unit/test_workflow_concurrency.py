@@ -117,3 +117,16 @@ def test_h4_obsolete_pull_request_runs_cancel_but_manual_runs_remain_commit_scop
     assert "github.sha" in concurrency.get("group", "")
     cancel = str(concurrency.get("cancel-in-progress", ""))
     assert "github.event_name" in cancel and "pull_request" in cancel
+
+
+@pytest.mark.parametrize("path", WORKFLOWS, ids=lambda p: p.name)
+def test_an_unrelated_label_never_cancels_a_label_started_run(path: Path) -> None:
+    """The job-level ``if`` is read after concurrency: the group must name the label."""
+    workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
+    on = workflow.get(True, workflow.get("on"))
+    pull_request = (on.get("pull_request") or {}) if isinstance(on, dict) else {}
+    concurrency = workflow.get("concurrency")
+    if pull_request.get("types") != ["labeled"] or not isinstance(concurrency, dict):
+        return
+    if concurrency.get("cancel-in-progress"):
+        assert "github.event.label.name" in concurrency["group"], path.name
