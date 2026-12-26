@@ -25,6 +25,7 @@ import sys
 import time
 import uuid
 from collections.abc import Callable
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -37,14 +38,21 @@ from commander_lab.qualification.current_boundary import (  # noqa: E402
 )
 from commander_lab.qualification.current_boundary import midgame_lane as ml  # noqa: E402
 from commander_lab.qualification.current_boundary import receipts as receipt_mod  # noqa: E402
+from commander_lab.qualification.current_boundary.materialization import (  # noqa: E402
+    EffectiveMaterialization,
+    load_effective_materialization,
+)
 from commander_lab.qualification.current_boundary.starting_player import (  # noqa: E402
     SEATS,
     midgame_starting_seat,
 )
 
-MATERIALIZATION = (
-    REPO_ROOT / "qualification" / "ws47" / "SEMANTIC_FIXTURE_MATERIALIZATION_v1_0_5.json"
-)
+
+@lru_cache(maxsize=1)
+def effective_materialization() -> EffectiveMaterialization:
+    """The records of the current contract, the same ones the FULL107 rows run."""
+    return load_effective_materialization(REPO_ROOT)
+
 
 # Rows chosen to span the mechanism classes the current-boundary XMage column
 # fails closed on one coarse capability bit. Each is a real frozen record with
@@ -1487,7 +1495,7 @@ def _checkpoint_follows(current_step: str, target_step: str) -> bool:
 
 
 def probe_row(workspace: Path, fixture_id: str) -> dict[str, Any]:
-    record = ml.frozen_record(MATERIALIZATION, fixture_id)
+    record = effective_materialization().record(fixture_id)
     game_id = f"probe-{fixture_id}"
     request = {
         "game_id": game_id,
@@ -2457,7 +2465,7 @@ def probe_causal_row(
     fixture_id: str,
     spec: dict[str, object],
 ) -> dict[str, Any]:
-    record = ml.frozen_record(MATERIALIZATION, fixture_id)
+    record = effective_materialization().record(fixture_id)
     game_id = f"probe-causal-{fixture_id}"
     entry_mode = str(spec["entry_mode"])
     started = time.time()
@@ -3163,10 +3171,7 @@ def main() -> int:
         "runner_tree": runner.tree,
         "runner_digest": runner.digest(),
         "runner": runner.to_document(),
-        "materialization": {
-            "path": str(MATERIALIZATION.relative_to(REPO_ROOT)),
-            "version": "commander-lab.semantic-fixture-materialization/1.0.5",
-        },
+        "materialization": effective_materialization().receipt(),
         "starting_state_dimensions_manifest": manifest_payload,
         "counts": {
             "probed": len(rows),
@@ -3197,8 +3202,10 @@ def main() -> int:
             "plus the row's terminal obligation observed. CAUSAL_ROUTE_MEASURED_BLOCKED means "
             "the causal route executed but the terminal obligation did not appear; nothing is "
             "promoted.",
-            "ENGINE_STATE_ACCEPTED means the engine accepted the explicit starting state and this "
-            "probe did not execute the row's own scripted obligation. It is not a row-level pass.",
+            "ENGINE_STATE_ACCEPTED means the engine accepted the request for the explicit starting "
+            "state and this probe did not execute the row's own scripted obligation. A row without "
+            "a construction_verdict stopped before the state was constructed. It is not a "
+            "row-level pass.",
             "Engine-rejected rows are reported with the engine's own code and stay fail closed.",
             "UNRECOGNIZED_CONSTRUCTION_VERDICT means the engine's construction verdict could not "
             "be interpreted (a negative verdict with a missing, empty or unrecognized mismatch "
