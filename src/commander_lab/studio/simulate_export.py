@@ -535,7 +535,7 @@ def _build_conditions_line(
     raw_seats = entry.get("table_size")
     seats = (
         f"{raw_seats} Sitze (Pod)"
-        if type(raw_seats) is int and raw_seats > 0
+        if type(raw_seats) is int and raw_seats >= 2
         else "Sitze: unbekannt"
     )
     raw_policy = detail.get("mulligan_policy")
@@ -548,8 +548,8 @@ def _build_conditions_line(
     mode = detail.get("run_mode") or "Unknown"
     reused = entry.get("baseline_reuse")
     reused_count = reused.get("reused_count") if isinstance(reused, Mapping) else None
-    if isinstance(reused_count, int | float) and not isinstance(reused_count, bool):
-        seed_origin = "wiederverwendet" if int(reused_count) > 0 else "frisch"
+    if type(reused_count) is int and reused_count >= 0:
+        seed_origin = "wiederverwendet" if reused_count > 0 else "frisch"
     else:
         seed_origin = "unbekannt"
     parts = [seats, policy, f"Pilot: {pilot}", f"Modus: {mode}", f"Seeds: {seed_origin}"]

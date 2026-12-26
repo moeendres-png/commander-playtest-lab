@@ -500,10 +500,14 @@ class PilotAuditRecorder:
         folder = pilot_audit_folder(self.data_folder, create=True)
         self.plain_path = folder / f"{self.game_id}.audit.jsonl"
         self.gz_path = folder / f"{self.game_id}.audit.jsonl.gz"
-        self.gz_path.unlink(missing_ok=True)
         self._handle: IO[str] | None = self.plain_path.open(
             "w", encoding="utf-8", buffering=SERIES_BUFFER_BYTES
         )
+        try:
+            self.gz_path.unlink(missing_ok=True)
+        except OSError:
+            self.discard()
+            raise
         try:
             self._write_line(
                 {

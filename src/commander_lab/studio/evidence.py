@@ -260,8 +260,22 @@ def _sim_zahl(group: dict[str, object], key: _SimKey) -> dict[str, object] | Non
         hinweise.append("Karte in keiner Partie angeboten: Anteil unbekannt.")
     repeated_ids = group.pop("_repeated_ids", None)
     repeated_runs = len(repeated_ids) if isinstance(repeated_ids, set) else 0
-    if repeated_runs > 0:
+    if repeated_runs == 1:
+        hinweise.append("1 identisch wiederholter Serienlauf nicht doppelt gezählt.")
+    elif repeated_runs > 1:
         hinweise.append(f"{repeated_runs} identisch wiederholte Serienläufe nicht doppelt gezählt.")
+    conflicting_ids = group.pop("_conflicting_ids", None)
+    conflicting_runs = len(conflicting_ids) if isinstance(conflicting_ids, set) else 0
+    if conflicting_runs == 1:
+        hinweise.append(
+            "1 Lauf mit demselben Schlüssel aber abweichenden Zahlen wurde nicht als identische "
+            "Wiederholung entfernt."
+        )
+    elif conflicting_runs > 1:
+        hinweise.append(
+            f"{conflicting_runs} Läufe mit demselben Schlüssel aber abweichenden Zahlen wurden "
+            "nicht als identische Wiederholung entfernt."
+        )
     hash_key, size = key
     suffix = (hash_key or "unbekannt")[:16] + ("" if size is None else f".t{size}")
     try:
@@ -329,14 +343,19 @@ def _simulations(
     """Cast counts per card over the simulation runs bound to the commander, one group per
     opponent set and table size (#1688): never one total over different tables."""
     by_card: dict[str, dict[_SimKey, dict[str, object]]] = {}
-    seen_run_keys: dict[tuple[str, _SimKey], dict[tuple[object, ...], str]] = {}
+    seen_complete: dict[
+        tuple[str, _SimKey], dict[tuple[object, ...], dict[tuple[int, int, int], str]]
+    ] = {}
     bound, bound_args = bound_to("simulation_run", "sc.run_id", commander_names)
     for row in db.execute(
         "SELECT sc.card_id, sc.card_name, sc.run_id, sc.games_offered, "
         "sc.games_cast_after_offer, sc.cast_count, r.opponent_ids, r.opponent_set_hash, "
         "r.table_size, r.deck_hash, r.seeds, r.engine_pin, r.bridge_jar_sha256, "
-        "r.pilot_fingerprint, r.pilot_policy FROM simulation_card sc "
-        f"JOIN simulation_run r ON r.run_id = sc.run_id WHERE 1{bound} ORDER BY sc.run_id",
+        "r.pilot_fingerprint, r.pilot_policy, r.games_planned, r.games_completed, "
+        "r.games_failed FROM simulation_card sc "
+        f"JOIN simulation_run r ON r.run_id = sc.run_id WHERE 1{bound} "
+        "ORDER BY CASE WHEN r.games_planned > 0 AND r.games_completed = r.games_planned "
+        "AND COALESCE(r.games_failed, 0) = 0 THEN 0 ELSE 1 END, sc.run_id",
         bound_args,
     ):
         card_id = row["card_id"] or name_to_id.get(str(row["card_name"]))
@@ -364,25 +383,51 @@ def _simulations(
                 "cast_count": 0,
                 "_stands": set(),
                 "_repeated_ids": set(),
+                "_conflicting_ids": set(),
             }
         run_id = str(row["run_id"])
+        offered = int(row["games_offered"])
+        cast_after_offer = int(row["games_cast_after_offer"])
+        cast_count = int(row["cast_count"])
+        planned = row["games_planned"]
+        completed = row["games_completed"]
+        failed = row["games_failed"]
+        is_complete = (
+            type(planned) is int
+            and planned > 0
+            and completed == planned
+            and (failed is None or failed == 0)
+        )
         replay_key = _sim_run_key(row, set_hash, size)
         if replay_key is not None:
-            seen = seen_run_keys.setdefault((str(card_id), key), {})
-            first_run = seen.get(replay_key)
-            if first_run is not None and first_run != run_id:
-                repeated_ids = group["_repeated_ids"]
-                if isinstance(repeated_ids, set) and run_id not in repeated_ids:
-                    repeated_ids.add(run_id)
-                    group["repeated_runs"] = len(repeated_ids)
+            seen = seen_complete.setdefault((str(card_id), key), {})
+            existing = seen.get(replay_key)
+            counts = (offered, cast_after_offer, cast_count)
+            if is_complete:
+                if existing is not None:
+                    first_run = existing.get(counts)
+                    if first_run is not None and first_run != run_id:
+                        repeated_ids = group["_repeated_ids"]
+                        if isinstance(repeated_ids, set) and run_id not in repeated_ids:
+                            repeated_ids.add(run_id)
+                            group["repeated_runs"] = len(repeated_ids)
+                        continue
+                    conflicting_ids = group["_conflicting_ids"]
+                    if isinstance(conflicting_ids, set):
+                        conflicting_ids.add(run_id)
+                    existing.setdefault(counts, run_id)
+                else:
+                    seen[replay_key] = {counts: run_id}
+            elif existing is not None:
+                # Prefer the complete run over a partial run sharing the same replay key
+                # without claiming the partial row was an identical repeat.
                 continue
-            seen.setdefault(replay_key, run_id)
         group["runs"] = int(str(group["runs"])) + 1
-        group["games_offered"] = int(str(group["games_offered"])) + int(row["games_offered"])
-        group["games_cast_after_offer"] = int(str(group["games_cast_after_offer"])) + int(
-            row["games_cast_after_offer"]
+        group["games_offered"] = int(str(group["games_offered"])) + offered
+        group["games_cast_after_offer"] = (
+            int(str(group["games_cast_after_offer"])) + cast_after_offer
         )
-        group["cast_count"] = int(str(group["cast_count"])) + int(row["cast_count"])
+        group["cast_count"] = int(str(group["cast_count"])) + cast_count
         stands = group["_stands"]
         if isinstance(stands, set):
             stands.add(row["deck_hash"])

@@ -1768,20 +1768,24 @@ function formatStopAndNotDecidedSummary(summary) {
 function pairedConditionsMeta(job, res, mode) {
   const j = job || {};
   const r = res || null;
-  const seats = j.table_size !== undefined && j.table_size !== null
-    ? j.table_size
-    : (j.table && Array.isArray(j.table.opponents) ? j.table.opponents.length + 1
-      : (Array.isArray(j.opponent_deck_ids) && j.opponent_deck_ids.length ? j.opponent_deck_ids.length + 1
-        : (Array.isArray(j.opponent_ids) && j.opponent_ids.length ? j.opponent_ids.length + 1 : null)));
+  const validSeats = (v) => (Number.isInteger(v) && v >= 2 ? v : null);
+  const seatsFromList = (list) => (Array.isArray(list) && list.length >= 1 ? list.length + 1 : null);
+  const seats = validSeats(j.table_size)
+    ?? validSeats(j.table && j.table.seats)
+    ?? validSeats(j.table && j.table.table_size)
+    ?? seatsFromList(j.table && j.table.opponents)
+    ?? seatsFromList(j.opponent_deck_ids)
+    ?? seatsFromList(j.opponent_ids)
+    ?? null;
   const policy = typeof j.mulligan_policy === "string" && j.mulligan_policy.trim() ? j.mulligan_policy.trim() : null;
-  const pilot = (r && r.validity_block && r.validity_block.pilot_fingerprint)
+  const rawPilot = (r && r.validity_block && r.validity_block.pilot_fingerprint)
     || (j.validity_block && j.validity_block.pilot_fingerprint)
-    || (j.table && j.table.pilot && j.table.pilot.strength)
     || j.pilot
     || null;
+  const pilot = typeof rawPilot === "string" && rawPilot.trim() ? rawPilot.trim() : null;
   const reuse = (r && r.baseline_reuse) || j.baseline_reuse;
-  let seedOrigin = j.seed_origin || null;
-  if (reuse && typeof reuse === "object" && typeof reuse.reused_count === "number" && Number.isFinite(reuse.reused_count)) {
+  let seedOrigin = typeof j.seed_origin === "string" && j.seed_origin.trim() ? j.seed_origin.trim() : null;
+  if (reuse && typeof reuse === "object" && Number.isInteger(reuse.reused_count) && reuse.reused_count >= 0) {
     seedOrigin = reuse.reused_count > 0 ? "wiederverwendet" : "frisch";
   }
   return {
@@ -1795,9 +1799,10 @@ function pairedConditionsMeta(job, res, mode) {
 
 function formatConditionsLine(meta) {
   const m = meta || {};
-  const seats = m.seats !== undefined && m.seats !== null ? `${m.seats} Sitze (Pod)` : "Sitze: unbekannt";
+  const seats = Number.isInteger(m.seats) && m.seats >= 2 ? `${m.seats} Sitze (Pod)` : "Sitze: unbekannt";
   const policy = typeof m.policy === "string" && m.policy.trim() ? `Policy: ${m.policy.trim()}` : null;
-  const pilot = `Pilot: ${m.pilot || "unbekannt"}`;
+  const pilotText = typeof m.pilot === "string" && m.pilot.trim() ? m.pilot.trim() : "unbekannt";
+  const pilot = `Pilot: ${pilotText}`;
   const mode = `Modus: ${m.mode || "unbekannt"}`;
   const seeds = `Seeds: ${m.seedOrigin || m.seed_origin || "unbekannt"}`;
   return [seats, policy, pilot, mode, seeds].filter(Boolean).join(" · ");

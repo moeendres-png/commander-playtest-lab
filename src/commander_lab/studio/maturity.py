@@ -52,6 +52,7 @@ with EDHREC, Playgroup or tournament figures; nothing is added across states or 
 from __future__ import annotations
 
 import itertools
+import math
 import sqlite3
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -924,7 +925,9 @@ def _plan_fingerprint(record: Mapping[str, object] | None) -> str | None:
     raw_style = pilot.get("style") if isinstance(pilot, dict) else None
     style = (
         float(raw_style)
-        if isinstance(raw_style, int | float) and not isinstance(raw_style, bool)
+        if isinstance(raw_style, int | float)
+        and not isinstance(raw_style, bool)
+        and math.isfinite(float(raw_style))
         else None
     )
     return pilot_fingerprint(policy_version=POLICY_VERSION, strength=strength, style=style)

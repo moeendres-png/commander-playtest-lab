@@ -216,6 +216,13 @@ def test_b16_conditions_line_in_ui_and_export() -> None:
         {},
     )
     assert sparse == "Sitze: unbekannt · Pilot: unbekannt · Modus: Erkundung · Seeds: unbekannt"
+    for bad_reuse in (-1, 0.5, float("nan"), float("inf"), True):
+        bad_line = _build_conditions_line(
+            {"run_mode": "Erkundung"},
+            {**entry, "table_size": 1, "baseline_reuse": {"reused_count": bad_reuse}},
+            {},
+        )
+        assert bad_line == sparse, bad_reuse
     ui_sparse = _run_node(
         f"""
         globalThis.StudioUI = {{ num: (v, d) => Number(v).toFixed(d || 0), numFlex: (v) => String(v) }};
@@ -225,9 +232,23 @@ def test_b16_conditions_line_in_ui_and_export() -> None:
           {{ validity_block: {{ pilot_fingerprint: "fp:abc" }}, baseline_reuse: {{ reused_count: 2 }} }},
           "exploration"
         );
+        const badSeats = [true, false, -2, 0, 1, "abc", "", 4.5].map((table_size) =>
+          formatConditionsLine(pairedConditionsMeta({{ table_size }}, null, "explore"))
+        );
+        const emptyOpps = formatConditionsLine(pairedConditionsMeta({{ table: {{ opponents: [] }} }}, null, "explore"));
+        const tableSeats = formatConditionsLine(pairedConditionsMeta({{ table: {{ seats: 5 }} }}, null, "explore"));
+        const badReuse = [-1, 0.5, NaN, Infinity, true].map((reused_count) =>
+          formatConditionsLine(pairedConditionsMeta({{ baseline_reuse: {{ reused_count }}, pilot: "   " }}, null, "explore"))
+        );
+        const strengthOnly = formatConditionsLine(pairedConditionsMeta({{ table: {{ pilot: {{ strength: "strong" }} }} }}, null, "explore"));
         console.log(JSON.stringify({{
           empty: formatConditionsLine({{ mode: "Erkundung" }}),
           derived: formatConditionsLine(meta),
+          badSeats,
+          emptyOpps,
+          tableSeats,
+          badReuse,
+          strengthOnly,
         }}));
         """
     )
@@ -239,3 +260,10 @@ def test_b16_conditions_line_in_ui_and_export() -> None:
     assert "Policy:" not in ui_sparse["derived"]
     assert "Pilot: fp:abc" in ui_sparse["derived"]
     assert "Seeds: wiederverwendet" in ui_sparse["derived"]
+    assert all(line.startswith("Sitze: unbekannt") for line in ui_sparse["badSeats"])
+    assert ui_sparse["emptyOpps"].startswith("Sitze: unbekannt")
+    assert ui_sparse["tableSeats"].startswith("5 Sitze (Pod)")
+    assert all(
+        "Pilot: unbekannt" in line and "Seeds: unbekannt" in line for line in ui_sparse["badReuse"]
+    )
+    assert "Pilot: unbekannt" in ui_sparse["strengthOnly"]

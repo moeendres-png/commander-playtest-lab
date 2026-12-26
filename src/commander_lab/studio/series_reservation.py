@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import math
 import os
 import sys
 import time
@@ -166,6 +167,15 @@ def process_start_time(pid: int) -> int | None:
         class _FileTime(ctypes.Structure):
             _fields_ = [("low", ctypes.c_uint32), ("high", ctypes.c_uint32)]
 
+        k32.GetProcessTimes.argtypes = [
+            ctypes.c_void_p,
+            ctypes.POINTER(_FileTime),
+            ctypes.POINTER(_FileTime),
+            ctypes.POINTER(_FileTime),
+            ctypes.POINTER(_FileTime),
+        ]
+        k32.GetProcessTimes.restype = ctypes.c_int
+
         handle = k32.OpenProcess(0x1000, 0, pid)
         if not handle:
             return None
@@ -207,14 +217,22 @@ def is_lock_data_alive(
     pid = data.get("pid")
     if type(pid) is not int or pid <= 0 or not is_pid_alive(pid):
         return False
-    recorded_start = data.get("pid_start_time")
-    if type(recorded_start) is int:
+    if "pid_start_time" in data and data["pid_start_time"] is not None:
+        recorded_start = data["pid_start_time"]
+        if type(recorded_start) is not int or recorded_start <= 0:
+            return False
         current_start = process_start_time(pid)
         if current_start is not None and current_start != recorded_start:
             return False
-    heartbeat = data.get("heartbeat")
-    return not (
-        isinstance(heartbeat, int | float)
-        and not isinstance(heartbeat, bool)
-        and clock() - float(heartbeat) > max_heartbeat_age
-    )
+    if "heartbeat" in data and data["heartbeat"] is not None:
+        heartbeat = data["heartbeat"]
+        if (
+            not isinstance(heartbeat, int | float)
+            or isinstance(heartbeat, bool)
+            or not math.isfinite(float(heartbeat))
+        ):
+            return False
+        age = clock() - float(heartbeat)
+        if age > max_heartbeat_age or age < -60.0:
+            return False
+    return True
