@@ -2387,6 +2387,17 @@ async function inspectOwned(target, decks) {
   return {ticket, expanded, oid};
 }
 
+// A failed first load must not leave the loading card turning: say why, and offer to try again.
+function tierInitFailed(error) {
+  if (state.finishInspect) closeModal();
+  fail(error);
+  if (state.data) return;
+  const absent = error?.status === 404 && /^commander not in the collection\b/i.test(error.detail || "");
+  $("pool-body").replaceChildren(h("div", { class: "empty", id: "tier-load-error" },
+    h("p", { role: "alert" }, h("b", {}, tierCopy("The tier list could not be loaded: ", "Die Tierliste konnte nicht geladen werden: ") + tierError(error))),
+    absent ? h("p", { class: "muted" }, tierCopy(`Selected commander: ${COMMANDER}. Choose a commander in your collection or check the collection import.`, `Ausgewählter Commander: ${COMMANDER}. Wähle einen Commander aus deiner Sammlung oder prüfe den Sammlungsimport.`)) : null,
+    h("button", { type: "button", class: "primary", onclick: () => location.reload() }, tierCopy("Try again", "Erneut versuchen"))));
+}
 async function init() {
   installTierLanguageGuard();
   const board = $("card-assessments");
@@ -2521,16 +2532,5 @@ async function init() {
       toast(tierCopy("Card no longer in this pool. No changes made.", "Karte nicht mehr im Pool. Keine Änderung."));
     }
   }
-}
-// A failed first load must not leave the loading card turning: say why, and offer to try again.
-function tierInitFailed(error) {
-  if (state.finishInspect) closeModal();
-  fail(error);
-  if (state.data) return;
-  const absent = error?.status === 404 && /^commander not in the collection\b/i.test(error.detail || "");
-  $("pool-body").replaceChildren(h("div", { class: "empty", id: "tier-load-error" },
-    h("p", { role: "alert" }, h("b", {}, tierCopy("The tier list could not be loaded: ", "Die Tierliste konnte nicht geladen werden: ") + tierError(error))),
-    absent ? h("p", { class: "muted" }, tierCopy(`Selected commander: ${COMMANDER}. Choose a commander in your collection or check the collection import.`, `Ausgewählter Commander: ${COMMANDER}. Wähle einen Commander aus deiner Sammlung oder prüfe den Sammlungsimport.`)) : null,
-    h("button", { type: "button", class: "primary", onclick: () => location.reload() }, tierCopy("Try again", "Erneut versuchen"))));
 }
 init().catch(tierInitFailed).finally(endTierInitBusy);
