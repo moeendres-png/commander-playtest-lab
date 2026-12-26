@@ -1283,7 +1283,7 @@ def test_import_proof_must_come_from_the_project_wheel(built_wheel, work_dir, tm
     wheel_dir = tmp_path / "dist"
     wheel_dir.mkdir()
     (wheel_dir / wheel.name).write_bytes(wheel.read_bytes())
-    completed, document = _smoke(wheel_dir, work_dir, extra=("--import-module", "yaml"))
+    completed, document = _smoke(wheel_dir, work_dir, extra=("--import-module", "openpyxl"))
     assert completed.returncode == EXIT_FAIL, completed.stdout + completed.stderr
     assert document["overall_classification"] == "FAIL"
     assert any(
