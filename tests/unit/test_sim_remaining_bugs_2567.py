@@ -570,3 +570,43 @@ def test_a_takeover_lock_that_cannot_be_opened_raises_nothing(tmp_path: Path) ->
     assert series_reservation.reap_stale(tmp_path) == []
     assert simulations._claim_for_resume(tmp_path, "batch-1-x") is False
     assert claim.exists()
+
+
+def _sim_group(store: StudioStore) -> tuple[dict[str, object], str]:
+    sim = _layer(_cards(store)["Forest"], "simulated_result")
+    (group,) = sim["groups"]  # type: ignore[misc]
+    zahl = group["zahl"]
+    assert isinstance(zahl, dict) and number_contract.check(zahl) == []
+    return group, " ".join(str(h) for h in zahl["hinweise"])  # type: ignore[union-attr]
+
+
+def test_evidence_simulations_count_games_of_incomplete_runs_once(tmp_path: Path) -> None:
+    store = StudioStore.open(tmp_path / "studio")
+    try:
+        _fill(store, tmp_path)
+        _add_complete_run(store, "r-1", seeds=list(range(10)), offered=5, cast=3)
+        _add_complete_run(
+            store, "r-2", seeds=list(range(100)), offered=40, cast=20, completed=99, failed=1
+        )
+        _add_complete_run(
+            store, "r-3", seeds=list(range(95, 105)), offered=4, cast=2, completed=9, failed=1
+        )
+        group, hints = _sim_group(store)
+        assert (group["runs"], group["games_offered"], group["repeated_runs"]) == (1, 40, 2)
+        assert "vollständig" in hints and "teilweise gleichen Seeds" in hints
+        assert "widersprechen" not in hints
+    finally:
+        store.close()
+
+
+def test_evidence_simulations_name_a_contained_run_that_contradicts(tmp_path: Path) -> None:
+    store = StudioStore.open(tmp_path / "studio")
+    try:
+        _fill(store, tmp_path)
+        _add_complete_run(store, "r-1-large", seeds=list(range(20)), offered=9, cast=6)
+        _add_complete_run(store, "r-2-small", seeds=list(range(10)), offered=10, cast=6)
+        group, hints = _sim_group(store)
+        assert (group["runs"], group["games_offered"], group["repeated_runs"]) == (1, 9, 1)
+        assert "widersprechen" in hints
+    finally:
+        store.close()

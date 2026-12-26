@@ -276,6 +276,12 @@ def _sim_zahl(group: dict[str, object], key: _SimKey) -> dict[str, object] | Non
             f"Nicht gezählt: {len(overlap_ids)} Lauf/Läufe mit teilweise gleichen Seeds wie ein "
             "mindestens so großer Lauf; auch ihre übrigen Partien fehlen in dieser Zahl."
         )
+    contradicting_ids = group.pop("_contradicting_ids", None)
+    if isinstance(contradicting_ids, set) and contradicting_ids:
+        hinweise.append(
+            f"Nicht addiert: {len(contradicting_ids)} Lauf/Läufe, deren Zahlen dem größeren Lauf "
+            "mit denselben Seeds widersprechen (mehr Angebote oder Würfe als dort)."
+        )
     conflicting_ids = group.pop("_conflicting_ids", None)
     conflicting_runs = len(conflicting_ids) if isinstance(conflicting_ids, set) else 0
     if conflicting_runs == 1:
@@ -347,10 +353,11 @@ def _simulations(
     """Cast counts per card over the simulation runs bound to the commander, one group per
     opponent set and table size (#1688): never one total over different tables."""
     by_card: dict[str, dict[_SimKey, dict[str, object]]] = {}
-    # per card, group and replay identity without the seeds: (seeds, counts, run) already counted
-    seen_complete: dict[
+    # per card, group and replay identity without the seeds: the runs already counted, as
+    # (seeds, counts, run, complete)
+    seen_runs: dict[
         tuple[str, _SimKey, tuple[object, ...]],
-        list[tuple[frozenset[int], tuple[int, int, int], str]],
+        list[tuple[frozenset[int], tuple[int, int, int], str, bool]],
     ] = {}
     bound, bound_args = bound_to("simulation_run", "sc.run_id", commander_names)
     for row in db.execute(
@@ -360,9 +367,10 @@ def _simulations(
         "r.pilot_fingerprint, r.pilot_policy, r.games_planned, r.games_completed, "
         "r.games_failed FROM simulation_card sc "
         f"JOIN simulation_run r ON r.run_id = sc.run_id WHERE 1{bound} "
-        "ORDER BY CASE WHEN r.games_planned > 0 AND r.games_completed = r.games_planned "
+        # the run with more games first, so a run inside or across it is the one left out
+        "ORDER BY r.games_completed DESC, "
+        "CASE WHEN r.games_planned > 0 AND r.games_completed = r.games_planned "
         "AND COALESCE(r.games_failed, 0) = 0 THEN 0 ELSE 1 END, "
-        # the larger run first, so a run inside or across it is the one left out
         "CASE WHEN json_valid(r.seeds) THEN json_array_length(r.seeds) ELSE 0 END DESC, sc.run_id",
         bound_args,
     ):
@@ -393,6 +401,7 @@ def _simulations(
                 "_repeated_ids": set(),
                 "_contained_ids": set(),
                 "_overlap_ids": set(),
+                "_contradicting_ids": set(),
                 "_conflicting_ids": set(),
             }
         run_id = str(row["run_id"])
@@ -411,32 +420,37 @@ def _simulations(
         replay_key = _sim_run_key(row, set_hash, size)
         if replay_key is not None:
             seeds, rest = replay_key
-            seen = seen_complete.setdefault((str(card_id), key, rest), [])
+            seen = seen_runs.setdefault((str(card_id), key, rest), [])
             counts = (offered, cast_after_offer, cast_count)
-            if is_complete:
-                same = [(c, rid) for other, c, rid in seen if other == seeds and rid != run_id]
-                left_out: str | None = None
-                if any(c == counts for c, _ in same):
-                    left_out = "_repeated_ids"
-                elif same:
-                    conflicting_ids = group["_conflicting_ids"]
-                    if isinstance(conflicting_ids, set):
-                        conflicting_ids.add(run_id)
-                elif any(seeds < other for other, _, _ in seen):
-                    left_out = "_contained_ids"
-                elif any(seeds != other and seeds & other for other, _, _ in seen):
-                    left_out = "_overlap_ids"
-                if left_out is not None:
-                    ids = group[left_out]
-                    if isinstance(ids, set) and run_id not in ids:
-                        ids.add(run_id)
-                        group["repeated_runs"] = int(str(group["repeated_runs"])) + 1
-                    continue
-                seen.append((seeds, counts, run_id))
-            elif any(seeds <= other for other, _, _ in seen):
+            others = [entry for entry in seen if entry[2] != run_id]
+            complete = [(other, c) for other, c, _, done in others if done]
+            same = [c for other, c in complete if other == seeds]
+            # counts of the complete runs that hold every game of this one
+            inside = [c for other, c in complete if seeds <= other]
+            left_out: str | None = None
+            if is_complete and counts in same:
+                left_out = "_repeated_ids"
+            elif is_complete and same:
+                conflicting_ids = group["_conflicting_ids"]
+                if isinstance(conflicting_ids, set):
+                    conflicting_ids.add(run_id)
+            elif any(n > most for c in inside for n, most in zip(counts, c, strict=True)):
+                left_out = "_contradicting_ids"
+            elif inside and not is_complete:
                 # Its games are all inside a complete run: prefer that one without claiming
                 # the partial row was an identical repeat.
                 continue
+            elif any(seeds <= other for other, *_ in others):
+                left_out = "_contained_ids"
+            elif any(seeds & other for other, *_ in others):
+                left_out = "_overlap_ids"
+            if left_out is not None:
+                ids = group[left_out]
+                if isinstance(ids, set) and run_id not in ids:
+                    ids.add(run_id)
+                    group["repeated_runs"] = int(str(group["repeated_runs"])) + 1
+                continue
+            seen.append((seeds, counts, run_id, is_complete))
         group["runs"] = int(str(group["runs"])) + 1
         group["games_offered"] = int(str(group["games_offered"])) + offered
         group["games_cast_after_offer"] = (
