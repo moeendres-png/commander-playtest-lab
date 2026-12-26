@@ -1274,3 +1274,66 @@ def test_an_unreadable_contract_authority_gives_no_label(tmp_path: Path) -> None
     resolver.write_text(_source(REPO / "scripts/resolve_pre_freeze_contract.py"), encoding="utf-8")
     with pytest.raises(FileNotFoundError, match="CURRENT_PRE_FREEZE_CONTRACT"):
         full107_successor_contract(tmp_path)
+
+
+# --------------------------------------------------------------------------- #
+# AF10: every declared native suite group, green
+# --------------------------------------------------------------------------- #
+
+SEALED_RECEIPTS = REPO / "qualification/current-boundary-epochs/f4dcb885097d-0916c97b53ff/receipts"
+NO_BROKEN_ROWS = {"CRASH": 0, "TIMEOUT": 0, "PROTOCOL_FAILURE": 0}
+
+
+def _af10(tmp_path: Path, *, red: str | None = None, absent: str | None = None) -> dict:
+    """AF10 over copies of the sealed epoch's real native receipts."""
+    for group in ("direct", "mechanism"):
+        if group == absent:
+            continue
+        name = f"native-xmage-{group}.json"
+        document = json.loads((SEALED_RECEIPTS / name).read_text(encoding="utf-8"))
+        if group == red:
+            document.pop("receipt_digest")
+            document["returncode"] = 1
+            document["receipt_digest"] = R._digest(document)
+        (tmp_path / name).write_text(json.dumps(document), encoding="utf-8")
+    sealed = json.loads((SEALED_RECEIPTS / "native-xmage-direct.json").read_text(encoding="utf-8"))
+    identity = json.loads((SEALED_RECEIPTS.parent / "NATIVE_SUITE_RECEIPTS.json").read_text())
+    runner = R.RunnerIdentity(
+        **{k: v for k, v in identity["runner"].items() if k != "schema_version"}
+    )
+    asm = _assembler_module()
+    asm.RECEIPT_DIR = tmp_path
+    native = asm.native_credit("xmage", sealed["candidate_commit"], runner.digest())
+    return asm.af10_gate("xmage", dict(NO_BROKEN_ROWS), native)
+
+
+def test_af10_passes_on_the_sealed_receipts(tmp_path: Path) -> None:
+    gate = _af10(tmp_path)
+    assert gate["verdict"] == "PASS", gate["evidence"]
+    assert "2/2 declared groups credited, 303 tests, 303 passed" in " ".join(gate["evidence"])
+
+
+@pytest.mark.parametrize("group", ["direct", "mechanism"])
+def test_af10_fails_on_one_red_group(group: str, tmp_path: Path) -> None:
+    gate = _af10(tmp_path, red=group)
+    assert gate["verdict"] == "FAIL"
+    assert f"groups red: {group}" in " ".join(gate["evidence"])
+    assert "all green" not in " ".join(gate["evidence"])
+
+
+@pytest.mark.parametrize("group", ["direct", "mechanism"])
+def test_af10_is_unknown_with_one_absent_group(group: str, tmp_path: Path) -> None:
+    gate = _af10(tmp_path, absent=group)
+    assert gate["verdict"] == "UNKNOWN"
+    assert f"without creditable receipt: {group}" in " ".join(gate["evidence"])
+
+
+@pytest.mark.parametrize("outcome", ["CRASH", "TIMEOUT", "PROTOCOL_FAILURE"])
+def test_af10_fails_on_a_broken_row(outcome: str) -> None:
+    asm = _assembler_module()
+    green = {"tests": 1, "passed": 1, "failed": 0, "errors": 0, "returncode": 0}
+    gate = asm.af10_gate(
+        "xmage", {**NO_BROKEN_ROWS, outcome: 1}, {"direct": green, "mechanism": green}
+    )
+    assert gate["verdict"] == "FAIL"
+    assert f"{outcome}=1" in " ".join(gate["evidence"])
