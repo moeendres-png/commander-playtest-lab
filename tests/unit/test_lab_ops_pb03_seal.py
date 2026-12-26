@@ -114,6 +114,24 @@ def test_a_packet_its_checksums_do_not_cover_is_never_copied(tmp_path: Path, cas
     assert not (tmp_path / "lab").exists()
 
 
+def test_a_directory_that_is_no_packet_is_never_deleted(tmp_path: Path) -> None:
+    keep = tmp_path / "out" / "uncommitted.txt"
+    keep.parent.mkdir()
+    keep.write_text("work", encoding="utf-8")
+    done = _fetch(tmp_path, _stub(tmp_path, _good(), _sums(_good())))
+    assert done.returncode != 0
+    assert keep.read_text(encoding="utf-8") == "work"
+    assert not (tmp_path / "lab").exists()
+
+
+def test_an_earlier_packet_survives_a_failed_download(tmp_path: Path) -> None:
+    env = _stub(tmp_path, _good(), _sums(_good()))
+    assert _fetch(tmp_path, env).returncode == 0
+    (tmp_path / "packet.zip").unlink()
+    assert _fetch(tmp_path, env).returncode != 0
+    assert (tmp_path / "out" / "receipts" / "a.json").is_file()
+
+
 def _git(lab: Path, *args: str) -> str:
     done = subprocess.run(["git", *args], cwd=lab, capture_output=True, text=True, check=True)
     return done.stdout
