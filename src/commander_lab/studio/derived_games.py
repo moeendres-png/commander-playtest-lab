@@ -317,6 +317,11 @@ def _has_face_down_exile(record: Mapping[str, object], seat: int) -> bool:
     )
 
 
+# Cascade, discover and "reveal/exile until" put unnamed, unshuffled cards on the bottom of a
+# library: a replaced card among them changes the hit, and no frame shows it.
+_DIGS_THE_LIBRARY = re.compile(r"cascade|\bdiscover\b|until (?:you|they) (?:reveal|exile)")
+
+
 def _open_log(path: Path) -> Iterator[str]:
     with gzip.open(path, "rt", encoding="utf-8") as handle:
         yield from handle
@@ -337,7 +342,7 @@ def transcript_if_untouched(log: Path, seat: int, rule: SwapRule) -> str | None:
         result: Mapping[str, object] | None = None
         for line in lines:
             folded = line.casefold()
-            if any(marker in folded for marker in markers):
+            if any(marker in folded for marker in markers) or _DIGS_THE_LIBRARY.search(folded):
                 return None
             record = json.loads(line)
             if record["kind"] != "frame":

@@ -767,3 +767,17 @@ def test_the_player_counts_the_copies_it_gave_out(
     monkeypatch.setattr(paired_comparison, "parallel_window_player", keep)
     _series(tmp_path, odd=lambda seed: seed == odd_seed)
     assert players[0].games_derived() == copies
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "ability (Cascade)",
+        "ability (Discover 4)",
+        "ability (Exile cards from the top of your library until you exile a nonland card.)",
+        "ability (Reveal cards from the top of your library until you reveal a creature card.)",
+    ],
+)
+def test_a_game_that_dug_through_the_library_is_never_copied(tmp_path: Path, text: str) -> None:
+    log = _write(tmp_path / "g.jsonl.gz", _frame(stack=[text]))
+    assert transcript_if_untouched(log, 0, RULE) is None
