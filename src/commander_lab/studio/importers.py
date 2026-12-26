@@ -2145,6 +2145,6 @@ def import_playgroup_atlas(
         "records_imported": records_imported,
         "top_commanders_imported": top_commanders_imported,
         "final_zones_imported": final_zones_imported,
-        "rows_skipped": rows_skipped,
-        "broken_lists": broken_lists,
+        **({"rows_skipped": rows_skipped} if rows_skipped else {}),
+        **({"broken_lists": broken_lists} if broken_lists else {}),
     }

@@ -1163,7 +1163,7 @@ def draw_sample_hand(
         colours_set = land_colours(row) if is_land else frozenset()
         raw_mv = row.get("mana_value")
         mv = float(str(raw_mv)) if raw_mv is not None else None
-        need_map, hybrid = requirement(_text(row, "mana_cost")) if not is_land else ({}, False)
+        need_map, _ = requirement(_text(row, "mana_cost")) if not is_land else ({}, False)
         cid = _text(row, "card_id")
         base_card: dict[str, object] = {
             "card_id": cid,
@@ -1174,7 +1174,6 @@ def draw_sample_hand(
             "is_land": is_land,
             "produced_colours": sorted(colours_set) if colours_set else [],
             "need": dict(sorted(need_map.items())),
-            "hybrid": hybrid,
         }
         for copy_idx in range(quantity):
             keyed_cards.append((cid, copy_idx, dict(base_card)))
@@ -1192,33 +1191,32 @@ def draw_sample_hand(
     valid_bottom = sorted({int(i) for i in bottom_indices if 0 <= int(i) < len(hand_slice)})
     bottom_set = set(valid_bottom)
 
-    kept_lands: list[tuple[frozenset[str], int]] = [
-        (frozenset(card["produced_colours"]), 1)  # type: ignore[arg-type]
-        for idx, card in enumerate(hand_slice)
-        if idx not in bottom_set and card["is_land"]
-    ]
+    kept_lands = 0
+    kept_sources: Counter[str] = Counter()
+    for idx, card in enumerate(hand_slice):
+        if idx not in bottom_set and card["is_land"]:
+            kept_lands += 1
+            for c in card["produced_colours"]:  # type: ignore[attr-defined]
+                kept_sources[str(c)] += 1
 
     def _can_cast(
-        card: Mapping[str, object], lands: Sequence[tuple[frozenset[str], int]]
+        card: Mapping[str, object], lands_avail: int, sources_avail: Mapping[str, int]
     ) -> bool | None:
         if card["is_land"] or card["mana_value"] is None:
             return None
+        if lands_avail < int(float(str(card["mana_value"]))):
+            return False
         need_dict = card["need"]
-        if not isinstance(need_dict, Mapping):
-            return False
-        # "All lands drawn": the joint count is 1 only if each pip gets its own land (#1751).
-        min_lands = int(float(str(card["mana_value"])))
-        if not _joint(lands, 0, len(lands), min_lands, need_dict)[2]:
-            return False
-        # Hybrid and Phyrexian symbols are not in the requirement: payable is unknown.
-        return None if card["hybrid"] else True
+        return isinstance(need_dict, Mapping) and all(
+            int(sources_avail.get(str(col), 0)) >= int(cnt) for col, cnt in need_dict.items()
+        )
 
     hand_out: list[dict[str, object]] = []
     kept_out: list[dict[str, object]] = []
     early_kept = castable_kept = nonland_kept = 0
     for idx, card in enumerate(hand_slice):
         bottomed = idx in bottom_set
-        castable = _can_cast(card, kept_lands)
+        castable = _can_cast(card, kept_lands, kept_sources)
         item = {
             **card,
             "index": idx,
@@ -1236,16 +1234,19 @@ def draw_sample_hand(
                 if castable is True:
                     castable_kept += 1
 
-    running_lands = list(kept_lands)
+    running_lands = kept_lands
+    running_sources: Counter[str] = Counter(kept_sources)
     extra_out: list[dict[str, object]] = []
     for step_idx, card in enumerate(extra_slice, start=1):
         if card["is_land"]:
-            running_lands.append((frozenset(card["produced_colours"]), 1))  # type: ignore[arg-type]
+            running_lands += 1
+            for c in card["produced_colours"]:  # type: ignore[attr-defined]
+                running_sources[str(c)] += 1
         extra_out.append(
             {
                 **card,
                 "turn_drawn": step_idx,
-                "castable_by_turn_drawn": _can_cast(card, running_lands),
+                "castable_by_turn_drawn": _can_cast(card, running_lands, running_sources),
             }
         )
 
@@ -1267,7 +1268,7 @@ def draw_sample_hand(
             "nonlands_in_kept": nonland_kept,
             "early_actions_in_kept": early_kept,
             "castable_nonlands_in_kept": castable_kept,
-            "kept_land_sources": {c: sum(c in own for own, _ in kept_lands) for c in COLOURS},
+            "kept_land_sources": {c: int(kept_sources.get(c, 0)) for c in COLOURS},
         },
         "assumption": (
             "Deterministische Beispielhand (London-Mulligan mit freiem erstem Commander-Mulligan; "

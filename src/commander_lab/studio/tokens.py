@@ -98,8 +98,8 @@ def deck_tokens(store: StudioStore, cards: Sequence[RevisionCard]) -> dict[str, 
                 f"ORDER BY scryfall_id",
                 missing_names,
             ).fetchall():
-                key = (str(trow["name"]), str(trow["type_line"] or ""))
-                fallback_by_name.setdefault(key, []).append(dict(trow))
+                named = (str(trow["name"]), str(trow["type_line"] or ""))
+                fallback_by_name.setdefault(named, []).append(dict(trow))
 
         for r in link_rows:
             oid = str(r["oracle_id"])
