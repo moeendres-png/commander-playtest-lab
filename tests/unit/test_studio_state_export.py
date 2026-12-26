@@ -1084,3 +1084,13 @@ def test_every_table_is_exported_left_out_by_name_or_imported(tmp_path: Path) ->
     named = state_export._TABLE_NAMES | set(state_export.NOT_EXPORTED)
     imported = {t for t, group in cache.TABLE_GROUP.items() if group is cache.Group.IMPORT}
     assert tables - named - imported == {"meta", "tier_snapshot"}
+
+
+def test_the_help_texts_name_every_readable_state_format(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with pytest.raises(SystemExit):
+        studio_cli.main(["--help"])
+    assert "studio-user-state-1/2/3" in "".join(capsys.readouterr().out.split())
+    script = Path(__file__).resolve().parents[2] / "scripts" / "migrate_schema22_split.py"
+    assert "``-3``" in script.read_text(encoding="utf-8")

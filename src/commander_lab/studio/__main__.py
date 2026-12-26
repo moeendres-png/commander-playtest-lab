@@ -688,7 +688,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     export_state_cmd.add_argument("--json", action="store_true", help="print the header as JSON")
     import_state_cmd = commands.add_parser(
-        "import-state", help="read a studio-user-state-1/2 file into a fresh data folder"
+        "import-state", help="read a studio-user-state-1/2/3 file into a fresh data folder"
     )
     import_state_cmd.add_argument("file")
     import_state_cmd.add_argument(
