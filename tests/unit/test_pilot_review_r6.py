@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 from typing import Any
 
+import pytest
+
+from commander_lab.engine.rules.full_game import FullGameBridgeSession
 from commander_lab.engine.rules.full_game_pilot_views import block_score
+from commander_lab.studio.games import RecordingPolicy
 from tests.unit.test_full_game_pilot_judgment import (
     _attack_options,
     _block_option,
@@ -66,3 +71,51 @@ def test_indestructible_blocker_survives_deathtouch() -> None:
         _fighter("mine", 2, 2, "Indestructible"), _fighter("theirs", 1, 1, "Deathtouch")
     )
     assert facts == {"block_survives": True, "block_kills": True}
+
+
+_EXPENSIVE_HAND = [
+    "Forest",
+    "Forest",
+    "Craterhoof Behemoth",
+    "Avenger of Zendikar",
+    "Hornet Queen",
+    "Llanowar Elves",
+    "Cultivate",
+]
+
+
+def _mulligan(players: int, override: int | None = None) -> list[str]:
+    policy = _policy(players)
+    policy.free_mulligans = override
+    options = [
+        {"option_id": kind, "label": kind, "option_type": kind, "metadata": {}}
+        for kind in ("keep", "mulligan")
+    ]
+    request = _request("mulligan", options, _state(hand=_EXPENSIVE_HAND))
+    return policy.decide(request)["selected_option_ids"]
+
+
+def test_a_two_seat_table_has_no_free_mulligan() -> None:
+    assert _mulligan(2) == ["keep"]
+    assert _mulligan(4) == ["mulligan"]
+
+
+@pytest.mark.parametrize(("players", "override", "expected"), [(2, 1, "mulligan"), (4, 0, "keep")])
+def test_the_free_mulligan_override_of_the_table_counts(
+    players: int, override: int, expected: str
+) -> None:
+    assert _mulligan(players, override) == [expected]
+
+
+def test_a_created_game_tells_the_wrapped_pilots_its_mulligan_override() -> None:
+    policy = _policy(2)
+    runner = SimpleNamespace(_open_game=lambda *_args, **_kwargs: {})
+    session = SimpleNamespace(runner=runner, client=None)
+    FullGameBridgeSession.create_game(
+        session,  # type: ignore[arg-type]
+        SimpleNamespace(seed=1, scenario_id="s", candidate_id="c"),  # type: ignore[arg-type]
+        (),
+        RecordingPolicy(policy, None),  # type: ignore[arg-type]
+        free_mulligans=2,
+    )
+    assert policy.free_mulligans == 2

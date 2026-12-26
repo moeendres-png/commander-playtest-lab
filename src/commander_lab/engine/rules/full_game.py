@@ -1523,6 +1523,14 @@ FullGameBridgeClient = _RawFullGameClient
 validate_deck_construction = _validate_deck_construction
 
 
+def _note_free_mulligans(policy: object, free_mulligans: int | None) -> None:
+    """Tell the pilots behind ``policy`` (wrappers included) the table's mulligan override."""
+    while policy is not None and not isinstance(policy, ExternalPilotDecisionPolicy):
+        policy = getattr(policy, "_inner", None)
+    if policy is not None:
+        policy.free_mulligans = free_mulligans
+
+
 class FullGameDecisionPolicy(Protocol):
     """Structural contract of a full-game decision policy (pilots or a recording wrapper)."""
 
@@ -1596,6 +1604,7 @@ class XmageFullGameRunner:
             )
         norm_free, norm_roi = normalize_table_options(free_mulligans, range_of_influence)
         policy = self.decision_policy(scenario, decks, pilots)
+        _note_free_mulligans(policy, norm_free)
         audit = FullGameHiddenInformationAudit()
         self._hidden_audit = audit
 
@@ -2706,6 +2715,7 @@ class FullGameBridgeSession:
         when given. ``should_stop`` is asked between the deck imports; ``True`` raises
         ``FullGameCancelled`` before the game exists."""
         norm_free, norm_roi = normalize_table_options(free_mulligans, range_of_influence)
+        _note_free_mulligans(policy, norm_free)
         if norm_free is not None or norm_roi is not None:
             provider = self.runner._open_game(
                 self.client,

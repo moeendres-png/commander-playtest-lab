@@ -131,10 +131,14 @@ class _ChoiceDecisions(_PaymentDecisions):
         if not isinstance(hand, list):
             raise FullGameProtocolError("mulligan requires actor hand visibility")
         cards = tuple(self._hand_action(card) for card in hand if isinstance(card, dict))
+        # XMage gives one free mulligan above two seats unless the table overrides it.
+        free = self.free_mulligans
+        if free is None:
+            free = 1 if self._player_count > 2 else 0
         keep, _score = runtime.pilot.should_keep_opening_hand(
             cards,
             mulligans=self._mulligan_count[seat],
-            free_first=True,
+            free_first=free > 0,
             commander_names=runtime.binding.commander_names,
             rng=rng,
         )
