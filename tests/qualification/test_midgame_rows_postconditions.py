@@ -123,17 +123,20 @@ def test_normal_turn_order_resumes_after_the_extra_turns(fixture_id: str) -> Non
 
 
 def test_the_controlled_bears_are_still_owned_by_p2_and_controlled_by_p1() -> None:
-    (check,) = _checks("MICRO_CONTROL", "controlled_by")
+    (check,) = _checks("MICRO_CONTROL", "controllers")
     assert mr.needs_observation(check)
 
-    def seats(owner: str, **card: Any) -> dict[str, Any]:
-        bears = {"card_identity": "Grizzly Bears", **card}
-        return {"seats": [{"player_id": owner, "battlefield": [bears]}]}
+    def seats(owner: str, *controllers: str | None) -> dict[str, Any]:
+        bears = [{"card_identity": "Grizzly Bears", "controller": c} for c in controllers]
+        return {"seats": [{"player_id": owner, "battlefield": bears}]}
 
-    assert mr.check_terminal(check, seats("P2", controller="P1"), [], [])
-    assert not mr.check_terminal(check, seats("P2", controller="P2"), [], [])
-    assert not mr.check_terminal(check, seats("P2"), [], [])
-    assert not mr.check_terminal(check, seats("P1", controller="P1"), [], [])
+    # P2 owns its own Bears and the controlled one.
+    assert mr.check_terminal(check, seats("P2", "P2", "P1"), [], [])
+    assert not mr.check_terminal(check, seats("P2", "P2", "P2"), [], [])
+    assert not mr.check_terminal(check, seats("P2", "P2", None), [], [])
+    # Ownership moved with control: P2 no longer owns the second one.
+    assert not mr.check_terminal(check, seats("P2", "P2"), [], [])
+    assert not mr.check_terminal(check, seats("P1", "P2", "P1"), [], [])
     assert not mr.check_terminal(check, {}, [], [])
 
 

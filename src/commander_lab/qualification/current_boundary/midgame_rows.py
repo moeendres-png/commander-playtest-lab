@@ -233,10 +233,10 @@ class TerminalCheck:
                 f"no player receives priority from the first {_window_name(self.after)} to "
                 f"the first {_window_name(self.before)}"
             )
-        if self.kind == "controlled_by":
+        if self.kind == "controllers":
             return (
-                f"every {self.card_identity} {self.principal} owns on the battlefield is "
-                f"controlled by {self.value}"
+                f"the {self.card_identity} permanents {self.principal} owns are controlled by "
+                f"{list(self.value)}, one each"
             )
         if self.kind == "events":
             constraints = ", ".join(f"{key}={value}" for key, value in self.where)
@@ -1053,8 +1053,9 @@ _ELIM4_ONE_STATE = _no_priority_between(
     _combat_damage_to_player("obj:elim-isamaru", "P2", 2),
     _event("ZONE_CHANGE", ("target_object", "obj:p2-owned"), ("to", "OUTSIDE")),
 )
+# P2 owns two Grizzly Bears: its own, and the one the event shows P1 gaining.
 _CONTROL_READBACK = TerminalCheck(
-    "controlled_by", principal="P2", card_identity="Grizzly Bears", value="P1"
+    "controllers", principal="P2", card_identity="Grizzly Bears", value=("P1", "P2")
 )
 _ELIM5_RING = _ring_after_loss("P3", ("P1", "P2", "P4", "P5"))
 
@@ -2949,14 +2950,15 @@ def check_terminal(
             and bool(priority_at)
             and not any(at is not None and opened <= at < closed for at in priority_at)
         )
-    if check.kind == "controlled_by":
-        # The readback groups permanents by owner and names each controller.
-        cards = [
-            card
+    if check.kind == "controllers":
+        # The readback groups permanents by owner and names each controller, not
+        # which object it is: ``value`` lists one controller per owned permanent.
+        controllers = [
+            str(card.get("controller"))
             for card in seat.get("battlefield") or ()
             if card.get("card_identity") == check.card_identity
         ]
-        return bool(cards) and all(card.get("controller") == check.value for card in cards)
+        return sorted(controllers) == sorted(check.value)
     if check.kind == "blocker_partition":
         # CR 802.4a: a defending player's creature may block only a creature
         # attacking that player. ``value`` is the record's requested combat split
@@ -4904,7 +4906,7 @@ OBSERVATION_KINDS = frozenset(
         "player_left",
         "player_in_game",
         "pending_extra_turns",
-        "controlled_by",
+        "controllers",
     }
 )
 
