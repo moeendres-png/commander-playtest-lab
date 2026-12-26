@@ -384,7 +384,7 @@ def test_a_lane_timeout_fails_its_row_and_not_the_run(
     monkeypatch.setattr(mr, "execute_row", _events_after_the_timeout)
     record = {"starting_player": "P1", "expected_events": {"required_events": ["x"]}}
     fixtures = ("PILOT_PRIORITY", "PILOT_TARGET")
-    monkeypatch.setattr(mr, "midgame_starting_seat", lambda _record: ("P1", "declared"))
+    monkeypatch.setattr(mr, "midgame_starting_seat", lambda _record: ("p1", "declared"))
     summary = mr.execute_and_persist(
         workspace=tmp_path,
         records={name: {**record, "fixture_id": name} for name in fixtures},
