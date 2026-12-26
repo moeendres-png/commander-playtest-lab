@@ -54,6 +54,22 @@ ILLEGAL_DECK_PROBES: tuple[tuple[str, str, str], ...] = (
 )
 
 
+# The reason a refusal must give, where another rule could refuse the same deck.
+_REQUIRED_REASON: dict[str, str] = {
+    "colour_identity_violation": "card=Shivan Reef,message=Invalid color identity",
+}
+
+
+def _has_reason(response: dict[str, Any], probe: str) -> bool:
+    reason = _REQUIRED_REASON.get(probe)
+    if reason is None:
+        return True
+    return any(
+        isinstance(error, dict) and reason in str(error.get("message") or "")
+        for error in response.get("errors") or []
+    )
+
+
 def _mutate(base: dict[str, Any], probe: str) -> dict[str, Any]:
     """Return a copy of ``base`` made illegal in exactly one documented way."""
     deck = copy.deepcopy(base)
@@ -62,15 +78,11 @@ def _mutate(base: dict[str, Any], probe: str) -> dict[str, Any]:
     elif probe == "commander_not_in_pool":
         deck["commander_names"] = ["Hill Giant"]
     elif probe == "colour_identity_violation":
-        # Isamaru is {W}{W}. A non-basic black land makes the deck violate the
-        # commander's colour identity while changing nothing else, so the engine
-        # must refuse it for THAT reason.
-        #
-        # The earlier mutation used 99 Black Lotuses, which the engine correctly
-        # refused, but as a legendary copy-limit violation rather than a colour
-        # identity one. The probe would have passed for the wrong reason. A
-        # non-legendary, non-basic card isolates the rule actually under test.
-        deck["mainboard"] = ["Shivan Reef"] * len(deck["mainboard"])
+        # Isamaru is mono-white. Swap one basic for one off-colour card: size and
+        # the singleton rule stay legal, so only colour identity can refuse it.
+        mainboard = list(deck["mainboard"])
+        mainboard[mainboard.index("Plains")] = "Shivan Reef"
+        deck["mainboard"] = mainboard
     elif probe == "mainboard_short_of_one_hundred":
         deck["mainboard"] = deck["mainboard"][:50]
     elif probe == "empty_mainboard":
@@ -203,8 +215,12 @@ def run_af03(
             verdict = "FAIL"
             detail = "the engine ACCEPTED a deck made illegal by this mutation, so the boundary did not enforce the Rules"
         elif response.get("success") is False or "error" in response or "status" in response:
-            verdict = "PASS"
-            detail = "the engine refused the mutated deck at the import boundary"
+            if _has_reason(response, probe_name):
+                verdict = "PASS"
+                detail = "the engine refused the mutated deck at the import boundary"
+            else:
+                verdict = "UNKNOWN"
+                detail = f"refused, but not for the reason under test: {response.get('errors')!r}"
         else:
             verdict = "UNKNOWN"
             detail = f"unrecognised refusal shape: {response!r}"

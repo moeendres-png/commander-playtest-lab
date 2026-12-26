@@ -27,6 +27,25 @@ ASSEMBLER = REPO / "scripts/assemble_current_boundary_evidence.py"
 RUNNER = REPO / "scripts/run_current_boundary_qualification.py"
 
 
+# Refusal messages recorded from the real bridge for exactly these probe decks.
+REAL_REFUSALS = {
+    "unknown_card_name": "UNKNOWN_CARD_NAME: Definitely Not A Real Card Name",
+    "commander_not_in_pool": "COMMANDER_VALIDATION_FAILED: type=PRIMARY,group=Hill Giant,"
+    "card=Hill Giant,message=Commander invalid (Hill Giant)",
+    "colour_identity_violation": "COMMANDER_VALIDATION_FAILED: type=OTHER,group=Shivan Reef,"
+    "card=Shivan Reef,message=Invalid color identity (includes {U}{R}, but your "
+    "commander(s) allow only {W})",
+    "mainboard_short_of_one_hundred": "INVALID_DECK_SIZE: Commander deck must contain "
+    "exactly 100 cards; observed 51",
+    "empty_mainboard": "INVALID_DECK_SIZE: Commander deck must contain exactly 100 cards; "
+    "observed 1",
+}
+
+
+def _refusal(message: str, code: str = "deck_import_failed") -> dict:
+    return {"success": False, "status": "error", "errors": [{"code": code, "message": message}]}
+
+
 class FakeProc:
     """A bridge that answers import_deck according to a caller-supplied rule."""
 
@@ -42,7 +61,8 @@ class FakeProc:
         deck = payload["deck"]
         if message == "import_deck":
             if deck["deck_id"] not in self.accept:
-                return {"success": False, "error": "DECK_IMPORT_REJECTED"}
+                probe = deck["deck_id"].removeprefix("af03-probe-")
+                return _refusal(REAL_REFUSALS.get(probe, "refused"))
             return {"success": True, "payload": {"handle": "h-" + deck["deck_id"]}}
         raise AssertionError(message)
 
@@ -129,17 +149,37 @@ def test_each_mutation_actually_breaks_the_deck(probe: str) -> None:
     elif probe == "commander_not_in_pool":
         assert bad["commander_names"] == ["Hill Giant"]
     elif probe == "colour_identity_violation":
-        # A non-legendary, non-basic black land isolates the colour-identity
-        # rule. Black Lotus is legendary, so the engine refused 99 of them as a
-        # copy-limit violation and the probe would have passed for the wrong
-        # reason.
-        assert set(bad["mainboard"]) == {"Shivan Reef"}
-        assert "Black Lotus" not in bad["mainboard"]
+        # One basic swapped for one off-colour card: size and the singleton rule
+        # stay legal, so only colour identity can refuse the deck.
+        changed = [
+            (before, after)
+            for before, after in zip(base["mainboard"], bad["mainboard"], strict=True)
+            if before != after
+        ]
+        assert changed == [("Plains", "Shivan Reef")]
+        assert bad["commander_names"] == base["commander_names"]
     assert bad["deck_id"] != base["deck_id"], "a probe must be a distinct deck"
     # The original deck must be untouched.
     assert (
         base["mainboard"] != bad["mainboard"] or base["commander_names"] != bad["commander_names"]
     )
+
+
+def test_colour_identity_probe_refused_for_the_singleton_rule_is_not_pass() -> None:
+    class Singleton(FakeProc):
+        def request(self, message: str, payload: dict, **kwargs: object) -> dict:
+            if payload["deck"]["deck_id"] == "af03-probe-colour_identity_violation":
+                return _refusal(
+                    "COMMANDER_VALIDATION_FAILED: type=OTHER,group=Shivan Reef,"
+                    "card=Shivan Reef,message=Too many: 99"
+                )
+            return super().request(message, payload, **kwargs)
+
+    report = run_af03(Singleton(accept={"af03-control"}), candidate="xmage", legal_deck=_legal())
+    colour = next(p for p in report.probes if p.probe == "colour_identity_violation")
+    assert colour.verdict == "UNKNOWN"
+    assert "Too many" in colour.detail
+    assert report.verdict == "UNKNOWN"
 
 
 def test_mutation_does_not_alias_the_control_deck() -> None:
