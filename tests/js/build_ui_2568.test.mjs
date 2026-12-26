@@ -277,3 +277,18 @@ test("a card panel that could not load can be closed (R5-build-ui-16)", async ()
   shown.flatMap((n) => [n, ...n.children]).find((n) => n?.tag === "button").props.onclick();
   assert.equal(closed, 1);
 });
+
+test("an older role audit never replaces the newer one (R5-build-ui-18)", async () => {
+  const answers = [];
+  const state = { view: "global" };
+  const load = runInNewContext(`${cut(read("tierliste.js"), "loadRoleAudit")}loadRoleAudit`, { state, COMMANDER: "c", renderRoleAuditPanel() {},
+    api: () => { const answer = later(); answers.push(answer); return answer.promise; } });
+  const first = load();
+  state.view = "commander";
+  const second = load();
+  answers[1].resolve("new");
+  await second;
+  answers[0].resolve("old");
+  await first;
+  assert.equal(state.roleAudit, "new");
+});

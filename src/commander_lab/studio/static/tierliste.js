@@ -2048,11 +2048,15 @@ async function loadRoleAudit() {
   const url = state.view === "global"
     ? "/api/roles/audit"
     : `/api/roles/audit?commander=${encodeURIComponent(COMMANDER)}`;
+  const ticket = state.auditTicket = (state.auditTicket || 0) + 1;
+  let audit = null;
   try {
-    state.roleAudit = await api(url);
+    audit = await api(url);
   } catch (error) {
-    state.roleAudit = null;
+    audit = null;
   }
+  if (ticket !== state.auditTicket) return; // another view was chosen meanwhile
+  state.roleAudit = audit;
   renderRoleAuditPanel();
 }
 
