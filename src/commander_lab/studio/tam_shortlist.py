@@ -11,7 +11,7 @@ and back to the same persisted view cannot be detected from storage alone.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal, TypeGuard
 
@@ -54,12 +54,6 @@ class ShortlistKey:
     deck_id: str
     branch: str
     oracle_id: str  # Canonical parent, not a printing, name, or face.
-
-
-@dataclass(frozen=True, slots=True)
-class ShortlistEntry:
-    key: ShortlistKey
-    markers: frozenset[Marker] = frozenset()
 
 
 @dataclass(frozen=True, slots=True)
@@ -152,17 +146,3 @@ def plan_change(
     return ShortlistChange(
         ShortlistKey(current.deck_id, current.branch, oracle_id), marker, enabled
     )
-
-
-def apply_change(entry: ShortlistEntry, change: ShortlistChange) -> ShortlistEntry:
-    """Apply one idempotent flag assignment without replacing unrelated flags."""
-    if entry.key != change.key:
-        raise ShortlistRefused("foreign_entry")
-    if type(entry.markers) is not frozenset or not entry.markers <= _MARKERS:
-        raise ShortlistRefused("invalid_markers")
-    if not _valid_marker(change.marker):
-        raise ShortlistRefused("invalid_marker")
-    if type(change.enabled) is not bool:
-        raise ShortlistRefused("invalid_marker_value")
-    flags = entry.markers | {change.marker} if change.enabled else entry.markers - {change.marker}
-    return entry if flags == entry.markers else replace(entry, markers=flags)
