@@ -379,12 +379,9 @@ def test_snapshot_changes_when_a_decks_cards_change(store: StudioStore, tmp_path
     assert universe.snapshot_id(store, commander_names=None) != before
 
 
-def test_tier_params_keep_an_explicitly_empty_cut_list() -> None:
-    params = tiers.TierParams.from_dict({"cuts": [], "min_universe": 5})
-    assert params.cuts == ()
+def test_tier_params_with_an_empty_cut_list_count_below_every_cut() -> None:
+    params = tiers.TierParams(cuts=(), min_universe=5)
     assert tiers.spread_reason(0.9, 10, params) == "BELOW_LOWEST_CUT"
-    defaulted = tiers.TierParams.from_dict({"min_universe": 5})
-    assert defaulted.cuts == tiers.TierParams().cuts
 
 
 def test_spread_reasons_are_pure_counts_without_a_level(store: StudioStore, tmp_path: Path) -> None:
@@ -489,10 +486,6 @@ def test_tier_params_are_validated() -> None:
         tiers.TierParams(cuts=(("S", 0.5), ("S", 0.2)))
     with pytest.raises(ValueError):
         tiers.TierParams(fallback_tier="")
-    with pytest.raises(ValueError):
-        tiers.TierParams.from_dict({"cuts": [["C", 0.1], ["S", 0.5]]})
-    with pytest.raises(ValueError):
-        tiers.TierParams.from_dict({"min_universe": -5})
 
 
 def test_pooled_universe_reports_its_composition(store: StudioStore, tmp_path: Path) -> None:

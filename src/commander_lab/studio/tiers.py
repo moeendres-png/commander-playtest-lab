@@ -13,12 +13,9 @@ owner-set value a universe profile carries is ``min_universe``.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from dataclasses import dataclass, field
 from itertools import pairwise
 from typing import TypedDict
-
-from ._coerce import iterate, to_float, to_int
 
 #: Version of the counted-spread model: the cut set and fallback of ``TierParams``.
 #: Bump it whenever the cuts change; views cite it next to the thresholds they show.
@@ -66,24 +63,6 @@ class TierParams:
             "cuts": [[tier, cut] for tier, cut in self.cuts],
             "fallback_tier": self.fallback_tier,
         }
-
-    @classmethod
-    def from_dict(cls, raw: Mapping[str, object]) -> TierParams:
-        # An explicitly empty cuts list is an owner setting (every counted card lands
-        # in the fallback tier), not a missing value: only an absent key defaults.
-        cuts = tuple(_cut(item) for item in iterate(raw["cuts"])) if "cuts" in raw else cls().cuts
-        return cls(
-            min_universe=to_int(raw.get("min_universe", 30)),
-            cuts=cuts,
-            fallback_tier=str(raw.get("fallback_tier", "D")),
-        )
-
-
-def _cut(item: object) -> tuple[str, float]:
-    pair = list(iterate(item))
-    if len(pair) != 2:
-        raise ValueError(f"a tier cut must be a (tier, share) pair, got {len(pair)} values")
-    return str(pair[0]), to_float(pair[1])
 
 
 def spread_reason(share: float | None, denominator: int, params: TierParams) -> str:
