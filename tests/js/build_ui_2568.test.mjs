@@ -64,3 +64,44 @@ test("a tier list that cannot load says so and offers a retry (R5-build-ui-01)",
   assert.equal(body.children, null, "a loaded table stays on screen");
   assert.match(tier, /init\(\)\.catch\(tierInitFailed\)\.finally\(endTierInitBusy\)/);
 });
+
+// The card window with stand-in nodes: enough to type, click a button and look at the fields again.
+function cardWindow(api) {
+  const made = [], failures = [];
+  const h = (tag, props, ...children) => { const node = { tag, props: props || {}, children: children.flat(9), value: "", isConnected: true }; made.push(node); return node; };
+  const box = { replaceChildren() { for (const node of made) node.isConnected = false; }, append() {} };
+  const modal = { hidden: true };
+  const noop = () => {};
+  const state = { cohorts: [], commanderIds: [], universe: null, subset: null };
+  const context = { state, h, api, $: (id) => (id === "modal" ? modal : box), image: () => h("img"), cardImageUrl: () => "",
+    buildCopy: (en) => en, buildNum: String, buildError: (e) => e.message, StudioUI: { fail: (e) => failures.push(e) }, renderPool: noop,
+    renderLabelFilter: noop, labelList: (text) => text.split(",").map((s) => s.trim()).filter(Boolean), qty: () => 0, visibleCohortEntries: () => [],
+    mana: () => "", tierMark: () => "", collectionNote: () => "", buildSimStatus: () => "", ratingSummaryText: () => "",
+    unownedReasonsText: () => "", allocationDetail: () => null, maxCopies: () => 1, add: noop, closeModal: noop, COMMANDER: "c",
+    activeScope: () => null, renderSwapBox: noop, renderDuelBox: noop, renderCardTrendBox: noop, showStrengthBreakdown: noop,
+    StudioKartenverstaendnis: { fill: noop, fillV4: noop }, StudioCommander: { query: "" } };
+  const open = runInNewContext(`${app.includes("\nlet markQueue") ? app.match(/^let markQueue.*$/m)[0] : ""}\n${cut(app, "openCard")}openCard`, context);
+  const fields = () => ({ note: made.findLast((n) => n.tag === "textarea"), labels: made.findLast((n) => n.props.id === "card-labels") });
+  const press = (label) => made.findLast((n) => n.tag === "button" && n.children.includes(label)).props.onclick();
+  return { open, fields, press, modal, failures };
+}
+const sample = () => ({ card_id: "x", name: "X", note: "old", labels: [], favorite: false, excluded: false, basic: true, roles: [] });
+const stored = (path, method, body) => (path.includes("?") ? new Promise(() => {}) : Promise.resolve(path.endsWith("/labels") ? { labels: body.labels } : {}));
+
+test("a typed note survives the re-render after another button (R5-build-ui-07)", async () => {
+  const page = cardWindow(stored), card = sample();
+  page.open(card);
+  page.fields().note.value = "typed, not saved";
+  page.fields().labels.value = "ramp ,draw";
+  page.press("☆ Favorite");
+  await tick();
+  assert.equal(page.fields().note.value, "typed, not saved");
+  assert.equal(page.fields().labels.value, "ramp ,draw");
+  page.press("Save labels");
+  await tick();
+  assert.equal(page.fields().note.value, "typed, not saved", "saving the labels keeps the note");
+  assert.equal(page.fields().labels.value, "ramp, draw", "saved labels read as stored");
+  page.modal.hidden = true; // closed: the unsaved text is given up
+  page.open(card);
+  assert.equal(page.fields().note.value, "old");
+});

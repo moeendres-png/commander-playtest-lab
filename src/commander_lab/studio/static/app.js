@@ -4171,6 +4171,8 @@ function usageObservations(observations) {
 async function openCard(card) {
   state.modalCardId = card.card_id;
   const initialSwapMode = arguments.length > 1 ? arguments[1] : null;
+  // a re-render of the open card keeps what was typed and not saved
+  const kept = state.cardFields?.id === card.card_id && state.cardFields.note.isConnected && !$("modal").hidden ? state.cardFields : null;
   const box = $("modal-box"); box.className = ""; box.replaceChildren();
   let face = "front";
   const picture = card.has_image ? image(card, "big") : h("div", { class: "muted" }, buildCopy("No image in the card data.", "Kein Bild in den Kartendaten."));
@@ -4185,9 +4187,12 @@ async function openCard(card) {
   const saveLabels = async () => {
     try {
       const done = await api(`/api/cards/${encodeURIComponent(card.card_id)}/labels`, "PUT", { labels: labelList(labelInput.value) });
-      card.labels = done.labels; renderLabelFilter(); renderPool(); openCard(card, initialSwapMode);
+      card.labels = done.labels; labelInput.value = done.labels.join(", "); renderLabelFilter(); renderPool(); openCard(card, initialSwapMode);
     } catch (error) { StudioUI.fail(buildError(error)); }
   };
+  if (kept && kept.note.value !== kept.noteWas) note.value = kept.note.value;
+  if (kept && kept.labelInput.value !== kept.labelsWas) labelInput.value = kept.labelInput.value;
+  state.cardFields = { id: card.card_id, note, noteWas: card.note, labelInput, labelsWas: card.labels.join(", ") };
   const count = qty(card.card_id);
   const frequencies = h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, buildCopy("Source decks", "Quelldecks")), h("th", { class: "num" }, buildCopy("with card", "mit Karte")), h("th", { class: "num" }, "Decks"), h("th", { class: "num" }, buildCopy("Share", "Anteil")))),
     h("tbody", {}, visibleCohortEntries(state.cohorts).map(([key]) => { const f = freq(card, key); return h("tr", { class: f.total < state.small ? "low" : "" }, h("td", {}, cohortName(key)), h("td", { class: "num" }, f.hits === null ? buildCopy("unknown", "unbekannt") : buildNum(f.hits, 0)), h("td", { class: "num" }, buildNum(f.total, 0)), h("td", { class: "num" }, f.hits !== null && f.total ? buildPct(f.share, 1) : buildCopy("unknown", "unbekannt"))); }))));
