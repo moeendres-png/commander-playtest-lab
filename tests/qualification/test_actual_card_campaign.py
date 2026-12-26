@@ -1017,3 +1017,54 @@ def test_an_absence_of_evidence_is_never_fail(variant: str) -> None:
         row, measurement, expected_engine_commit=PIN, foreign_owned_surfaces={}
     )
     assert evaluation["outcome"] != campaign.OUTCOME_FAIL
+
+
+def _kaervek_tape(*events: tuple[int, str, dict[str, Any]]) -> list[dict[str, Any]]:
+    return [{"sequence": sequence, "type": kind, **fields} for sequence, kind, fields in events]
+
+
+_KAERVEK_HIT = {
+    "source_object": "obj:card_17-subject",
+    "target_player": "P2",
+    "amount": 4,
+    "combat": False,
+}
+_WRATH_LEAVES = {"target_object": "obj:card17-spell", "from": "STACK", "to": "GRAVEYARD"}
+
+
+def _card_17_holds(tape: list[dict[str, Any]]) -> bool:
+    plan = campaign.plan_for("CARD_17")
+    assert plan is not None
+    assert [proof.event_token for proof in plan.proofs] == [None]
+    return all(
+        midgame_rows_mod.check_terminal(check, {}, tape, []) for check in plan.terminal_checks
+    )
+
+
+def test_card_17_needs_kaerveks_damage_before_the_spell_leaves_the_stack() -> None:
+    good = _kaervek_tape((11, "DAMAGED_PLAYER", _KAERVEK_HIT), (14, "ZONE_CHANGE", _WRATH_LEAVES))
+    assert _card_17_holds(good)
+
+
+@pytest.mark.parametrize(
+    "tape",
+    [
+        # another source, after the spell left the stack
+        _kaervek_tape(
+            (11, "ZONE_CHANGE", _WRATH_LEAVES),
+            (14, "DAMAGED_PLAYER", {**_KAERVEK_HIT, "source_object": "obj:other", "combat": True}),
+        ),
+        # Kaervek, but too late
+        _kaervek_tape((11, "ZONE_CHANGE", _WRATH_LEAVES), (14, "DAMAGED_PLAYER", _KAERVEK_HIT)),
+        # the order was never observed
+        _kaervek_tape((11, "DAMAGED_PLAYER", _KAERVEK_HIT)),
+        # dealt twice
+        _kaervek_tape(
+            (11, "DAMAGED_PLAYER", _KAERVEK_HIT),
+            (12, "DAMAGED_PLAYER", _KAERVEK_HIT),
+            (14, "ZONE_CHANGE", _WRATH_LEAVES),
+        ),
+    ],
+)
+def test_card_17_is_not_shown_by_other_damage_or_order(tape: list[dict[str, Any]]) -> None:
+    assert not _card_17_holds(tape)
