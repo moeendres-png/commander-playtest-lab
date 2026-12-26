@@ -1193,7 +1193,7 @@ def draw_sample_hand(
     bottom_set = set(valid_bottom)
 
     kept_lands: list[tuple[frozenset[str], int]] = [
-        (frozenset(card["produced_colours"]), 1)  # type: ignore[arg-type]
+        (frozenset(card["produced_colours"]), 1)  # type: ignore[call-overload]
         for idx, card in enumerate(hand_slice)
         if idx not in bottom_set and card["is_land"]
     ]
@@ -1242,7 +1242,7 @@ def draw_sample_hand(
     extra_out: list[dict[str, object]] = []
     for step_idx, card in enumerate(extra_slice, start=1):
         if card["is_land"]:
-            running_lands.append((frozenset(card["produced_colours"]), 1))  # type: ignore[arg-type]
+            running_lands.append((frozenset(card["produced_colours"]), 1))  # type: ignore[call-overload]
         extra_out.append(
             {
                 **card,
