@@ -110,6 +110,8 @@ _TABLES: tuple[_Table, ...] = (
     _Table("play_note"),
     _Table("tam_shortlist_marker_event"),
 )
+# Added without a schema bump: a store not yet opened by this code lacks them, so it has no rows.
+_ADDITIVE = frozenset({"play_session", "play_note", "tam_shortlist_marker_event"})
 _TABLE_NAMES_V1 = frozenset(table.name for table in _TABLES_V1)
 _TABLE_NAMES = frozenset(table.name for table in _TABLES)
 _USER_ONLY = tuple(table for table in _TABLES if not table.source)
@@ -176,6 +178,8 @@ def _sort_key(row: dict[str, object], keys: list[str]) -> str:
 
 def _fetch_rows(db: sqlite3.Connection, table: _Table) -> tuple[list[dict[str, object]], list[str]]:
     names, keys = _columns(db, table.name)
+    if not names and table.name in _ADDITIVE:
+        return [], []
     if table.source:
         query = (
             "SELECT * FROM source WHERE source_id IN "
