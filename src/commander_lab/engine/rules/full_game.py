@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import contextlib
+import errno
 import hashlib
 import io
 import json
@@ -523,6 +524,12 @@ class FullGameReplayGate(_StrictModel):
 # working directory, each with a copy of XMage's card repository.
 PRIVATE_ENGINE_DIRECTORY = "private"
 XMAGE_CARD_REPOSITORY_FILE = "cards.h2.mv.db"
+# Beside the repository: ``size:mtime_ns`` of the database an engine imported a deck with and
+# then closed cleanly, so its card scan finished.
+_CARD_REPOSITORY_READY_MARKER = "cards.ready"
+_H2_FILE_HEADER = b"H:2,"
+_CARD_REPOSITORY_READY_MAX_BYTES = 128
+_WINDOWS_LOCK_WINERRORS = frozenset({32, 33})
 # Old layout: one ``private/<uuid32>`` directory per game. Orphans of it
 # (a crashed Lab never removed them) are swept once they are this old.
 _ORPHAN_PRIVATE_DIRECTORY = re.compile(r"[0-9a-f]{32}")
@@ -564,8 +571,15 @@ def kill_live_bridge_processes() -> int:
 
 
 # A worker slot is held with an exclusive, non-blocking lock on its lock file,
-# so other threads, batches and processes skip it. Both raise OSError when the
-# slot is taken.
+# so other threads, batches and processes skip it. Both raise OSError, with one
+# of these error numbers when the slot is taken.
+_LOCK_TAKEN_ERRNOS = frozenset({errno.EACCES, errno.EAGAIN, errno.EWOULDBLOCK})
+
+
+def _is_lock_taken(exc: OSError) -> bool:
+    return isinstance(exc, BlockingIOError) or exc.errno in _LOCK_TAKEN_ERRNOS
+
+
 if sys.platform == "win32":
     import msvcrt
 
@@ -591,6 +605,110 @@ def _copy_card_repository(source: Path, destination: Path) -> None:
     shutil.copytree(source, destination)
 
 
+def _database_version(database: Path) -> str:
+    status = database.stat()
+    return f"{status.st_size}:{status.st_mtime_ns}"
+
+
+def _has_h2_header(database: Path) -> bool:
+    with database.open("rb") as stream:
+        return stream.read(len(_H2_FILE_HEADER)) == _H2_FILE_HEADER
+
+
+def _is_card_database(database: Path) -> bool:
+    """A readable file that starts like an H2 store; says nothing about its cards."""
+    try:
+        return database.is_file() and _has_h2_header(database)
+    except OSError:
+        return False
+
+
+def card_repository_ready(db_dir: Path) -> bool:
+    """True when ``db_dir`` holds a card repository an engine verified and nothing changed since.
+
+    A file that merely exists may be empty, cut off or left by a killed card scan.
+    """
+    database = db_dir / XMAGE_CARD_REPOSITORY_FILE
+    marker = db_dir / _CARD_REPOSITORY_READY_MARKER
+    try:
+        if not marker.is_file() or not database.is_file():
+            return False
+        with marker.open("rb") as stream:
+            raw_marker = stream.read(_CARD_REPOSITORY_READY_MAX_BYTES + 1)
+        if len(raw_marker) > _CARD_REPOSITORY_READY_MAX_BYTES:
+            return False
+        recorded = raw_marker.decode("utf-8")
+        if recorded != _database_version(database):
+            return False
+    except (OSError, ValueError):
+        return False
+    try:
+        return _has_h2_header(database)
+    except PermissionError as exc:
+        # Only Windows sharing/lock violations (32/33) indicate a running engine holding the file.
+        # POSIX EACCES/EPERM and Windows ERROR_ACCESS_DENIED (5) mean unreadable, not ready.
+        return sys.platform == "win32" and getattr(exc, "winerror", None) in _WINDOWS_LOCK_WINERRORS
+    except OSError:
+        return False
+
+
+def _mark_card_repository_ready(db_dir: Path) -> None:
+    """Record the repository of ``db_dir`` as verified, atomically; without a database, nothing."""
+    database = db_dir / XMAGE_CARD_REPOSITORY_FILE
+    if not _is_card_database(database):
+        return
+    # written outside ``db_dir``, so a concurrent copy of the repository never sees it
+    temporary = db_dir.parent / f".{_CARD_REPOSITORY_READY_MARKER}.{uuid.uuid4().hex}"
+    with contextlib.suppress(OSError):
+        try:
+            with temporary.open("wb") as stream:
+                stream.write(_database_version(database).encode("utf-8"))
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary, db_dir / _CARD_REPOSITORY_READY_MARKER)
+        finally:
+            temporary.unlink(missing_ok=True)
+
+
+def _promote_card_repository(built: Path, shared: Path) -> None:
+    """Make a verified private repository the shared one, unless the shared one is ready.
+
+    Order: drop the old marker, replace the database, move its marker (``os.replace`` keeps the
+    mtime it records), so no step leaves a marker on a database it does not describe. Windows
+    refuses to replace a file that is open: the private repository then stays for a later game.
+    """
+    try:
+        descriptor = os.open(
+            shared.parent / _CARD_REPO_PROMOTION_LOCK_FILE, os.O_RDWR | os.O_CREAT, 0o600
+        )
+    except OSError:
+        return
+    try:
+        _lock_slot(descriptor)
+    except OSError as exc:
+        with contextlib.suppress(OSError):
+            os.close(descriptor)
+        if _is_lock_taken(exc):
+            return  # another process is promoting right now
+        return
+    try:
+        if card_repository_ready(shared):
+            return
+        with contextlib.suppress(OSError):
+            shared.mkdir(exist_ok=True)
+            (shared / _CARD_REPOSITORY_READY_MARKER).unlink(missing_ok=True)
+            os.replace(built / XMAGE_CARD_REPOSITORY_FILE, shared / XMAGE_CARD_REPOSITORY_FILE)
+            os.replace(
+                built / _CARD_REPOSITORY_READY_MARKER, shared / _CARD_REPOSITORY_READY_MARKER
+            )
+            shutil.rmtree(built, ignore_errors=True)
+    finally:
+        with contextlib.suppress(OSError):
+            _unlock_slot(descriptor)
+        with contextlib.suppress(OSError):
+            os.close(descriptor)
+
+
 def _remove_orphan_private_directories(root: Path) -> None:
     """Remove old-style ``private/<uuid32>`` directories older than 24 hours."""
     cutoff = time.time() - _ORPHAN_PRIVATE_DIRECTORY_AGE_SECONDS
@@ -614,6 +732,7 @@ class _RawFullGameClient:
         request_timeout_seconds: float = 120.0,
         private_card_repository: bool = False,
         shutdown_grace_seconds: float = 5.0,
+        copy_unverified_repository: bool = True,
     ) -> None:
         if not command:
             raise ValueError("full-game bridge command must not be empty")
@@ -644,6 +763,9 @@ class _RawFullGameClient:
         self._transport_failure: str | None = None
         self.shutdown_disposition: str | None = None
         self.private_card_repository = private_card_repository
+        # False for the warm-up, which must build a repository it can vouch for.
+        self.copy_unverified_repository = copy_unverified_repository
+        self._deck_imported = False
         self._private_directory: Path | None = None
         self._slot_lock: int | None = None
 
@@ -686,50 +808,85 @@ class _RawFullGameClient:
                 f"full-game bridge already exited with code {self._process.returncode}",
                 code="BRIDGE_EXITED",
             )
+        self._deck_imported = False
         try:
-            process_cwd = self._prepare_private_directory() or self.cwd
-            self._process = subprocess.Popen(
-                self.command,
-                cwd=process_cwd,
-                stdin=subprocess.PIPE,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                text=True,
-                # The bridge reads stdin and writes stdout as UTF-8 (Main.java),
-                # whatever the platform charset; the protocol stays strict.
-                encoding="utf-8",
-                errors="strict",
-                bufsize=1,
+            try:
+                process_cwd = self._prepare_private_directory() or self.cwd
+                self._process = subprocess.Popen(
+                    self.command,
+                    cwd=process_cwd,
+                    stdin=subprocess.PIPE,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    text=True,
+                    # The bridge reads stdin and writes stdout as UTF-8 (Main.java),
+                    # whatever the platform charset; the protocol stays strict.
+                    encoding="utf-8",
+                    errors="strict",
+                    bufsize=1,
+                )
+                # The JVM writes stderr in its platform charset (windows-1252 on a
+                # German Windows, #1815). stderr is diagnostics only: undecodable
+                # bytes are kept visibly escaped instead of killing the pump.
+                if isinstance(self._process.stderr, io.TextIOWrapper):
+                    self._process.stderr.reconfigure(errors="backslashreplace")
+            except OSError as exc:
+                raise FullGameProtocolError(
+                    redacted_summary("BRIDGE_START_FAILED", (str(exc),)),
+                    code="BRIDGE_START_FAILED",
+                    diagnostics=(str(exc),),
+                ) from None
+            if self._process.stdout is None or self._process.stderr is None:
+                raise FullGameProtocolError(
+                    "full-game bridge pipes unavailable", code="BRIDGE_START_FAILED"
+                )
+            self._stdout_thread = threading.Thread(
+                target=self._pump_stdout,
+                args=(self._process.stdout,),
+                daemon=True,
             )
-            # The JVM writes stderr in its platform charset (windows-1252 on a
-            # German Windows, #1815). stderr is diagnostics only: undecodable
-            # bytes are kept visibly escaped instead of killing the pump.
-            if isinstance(self._process.stderr, io.TextIOWrapper):
-                self._process.stderr.reconfigure(errors="backslashreplace")
-        except OSError as exc:
-            raise FullGameProtocolError(
-                redacted_summary("BRIDGE_START_FAILED", (str(exc),)),
-                code="BRIDGE_START_FAILED",
-                diagnostics=(str(exc),),
-            ) from None
-        if self._process.stdout is None or self._process.stderr is None:
-            raise FullGameProtocolError(
-                "full-game bridge pipes unavailable", code="BRIDGE_START_FAILED"
+            self._stderr_thread = threading.Thread(
+                target=self._pump_stderr,
+                args=(self._process.stderr,),
+                daemon=True,
             )
-        self._stdout_thread = threading.Thread(
-            target=self._pump_stdout,
-            args=(self._process.stdout,),
-            daemon=True,
-        )
-        self._stderr_thread = threading.Thread(
-            target=self._pump_stderr,
-            args=(self._process.stderr,),
-            daemon=True,
-        )
-        self._stdout_thread.start()
-        self._stderr_thread.start()
-        with _LIVE_CLIENTS_LOCK:
-            _LIVE_CLIENTS.add(self)
+            self._stdout_thread.start()
+            self._stderr_thread.start()
+            with _LIVE_CLIENTS_LOCK:
+                _LIVE_CLIENTS.add(self)
+        except BaseException:
+            self._abandon_start()
+            raise
+
+    def _abandon_start(self) -> None:
+        """A start that failed: nothing else closes this client, so free the worker slot."""
+        process = self._process
+        if process is None:
+            # no JVM ran, so the slot's repository is as copied and stays
+            self._private_directory = None
+            self._release_slot_lock()
+            return
+        stdout_thread = self._stdout_thread
+        stderr_thread = self._stderr_thread
+        self._stdout_thread = None
+        self._stderr_thread = None
+        self._process = None
+        try:
+            with contextlib.suppress(OSError):
+                process.kill()
+            with contextlib.suppress(OSError, subprocess.TimeoutExpired):
+                process.wait(timeout=5)
+            for stream in (process.stdin, process.stdout, process.stderr):
+                if stream is not None and not stream.closed:
+                    with contextlib.suppress(OSError, ValueError):
+                        stream.close()
+            for thread in (stdout_thread, stderr_thread):
+                join = getattr(thread, "join", None)
+                if callable(join):
+                    with contextlib.suppress(RuntimeError):
+                        join(timeout=2)
+        finally:
+            self._release_private_directory(FULL_GAME_SHUTDOWN_FORCED_KILL)
 
     @public_full_game_errors
     def request(self, message_type: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -804,6 +961,8 @@ class _RawFullGameClient:
                 code="BRIDGE_ERROR",
                 diagnostics=raw,
             )
+        if message_type == "import_deck":
+            self._deck_imported = True
         return response.payload
 
     def _prepare_private_directory(self) -> str | None:
@@ -822,6 +981,11 @@ class _RawFullGameClient:
         so other threads, batches and processes skip it). The repository is
         copied into a slot once and reused by the games that follow, and
         copied again when the slot's file is missing or the shared one changed.
+
+        A shared repository that is not ready (:func:`card_repository_ready`) never counts as
+        the slot's source version. A slot with a ready repository of its own keeps it;
+        otherwise the slot starts from an H2 file of the shared one, whose missing cards the
+        JVM adds, or from nothing.
         """
         if not self.private_card_repository:
             return None
@@ -834,8 +998,10 @@ class _RawFullGameClient:
             descriptor = os.open(root / f"slot-{slot}.lock", os.O_RDWR | os.O_CREAT, 0o600)
             try:
                 _lock_slot(descriptor)
-            except OSError:
+            except OSError as exc:
                 os.close(descriptor)
+                if not _is_lock_taken(exc):
+                    raise  # no locks on this file system: no other slot would do better
                 slot += 1
                 continue
             break
@@ -846,15 +1012,14 @@ class _RawFullGameClient:
             self._private_directory = private
             source_file = shared / "db" / XMAGE_CARD_REPOSITORY_FILE
             slot_file = private / "db" / XMAGE_CARD_REPOSITORY_FILE
-            if source_file.is_file():
+            marker = private / _SLOT_SOURCE_MARKER
+            if card_repository_ready(shared / "db"):
                 # H2 rewrites its file when a game closes it, so the slot's
                 # own size says nothing; a marker records which source
                 # version the slot copied.
-                source_stat = source_file.stat()
-                version = f"{source_stat.st_size}:{source_stat.st_mtime_ns}"
-                marker = private / _SLOT_SOURCE_MARKER
+                version = _database_version(source_file)
                 current = (
-                    slot_file.is_file()
+                    _is_card_database(slot_file)
                     and marker.is_file()
                     and marker.read_text(encoding="utf-8") == version
                 )
@@ -863,6 +1028,14 @@ class _RawFullGameClient:
                     shutil.rmtree(private / "db", ignore_errors=True)
                     _copy_card_repository(shared / "db", private / "db")
                     marker.write_text(version, encoding="utf-8")
+            # Note: a ready slot DB is kept across restarts so a Windows sharing violation
+            # on os.replace promotes later without re-scanning; operators clearing subtle
+            # corruption from shared/db should clear private/ as well.
+            elif not card_repository_ready(private / "db"):
+                marker.unlink(missing_ok=True)
+                shutil.rmtree(private / "db", ignore_errors=True)
+                if self.copy_unverified_repository and _is_card_database(source_file):
+                    _copy_card_repository(shared / "db", private / "db")
         except BaseException:
             self._release_slot_lock()
             self._private_directory = None
@@ -882,10 +1055,9 @@ class _RawFullGameClient:
         """Free the worker slot; promote a freshly built repository.
 
         The slot directory stays for the next game. Only a gracefully shut
-        down JVM has closed its H2 files, so only then does a repository it
-        built become the shared one, and only when no shared repository
-        appeared meanwhile (``os.rename`` refuses a non-empty target, so
-        concurrent promotions cannot mix files). A promoted or killed JVM's
+        down JVM has closed its H2 files, so only then can a ready repository
+        of the slot become the shared one, and only when the shared one is not
+        ready (:func:`_promote_card_repository`). A promoted or killed JVM's
         repository leaves the slot empty or is dropped, so the next game
         starts from a clean copy.
         """
@@ -896,22 +1068,20 @@ class _RawFullGameClient:
         shared = private.parent.parent / "db"
         built = private / "db"
         try:
-            if (
-                disposition == FULL_GAME_SHUTDOWN_GRACEFUL
-                and (built / XMAGE_CARD_REPOSITORY_FILE).is_file()
-                and not (shared / XMAGE_CARD_REPOSITORY_FILE).is_file()
-            ):
-                with contextlib.suppress(OSError):
-                    os.rename(built, shared)
             if disposition != FULL_GAME_SHUTDOWN_GRACEFUL:
                 # A killed JVM may have left half-written H2 files.
                 shutil.rmtree(built, ignore_errors=True)
+            elif card_repository_ready(built) and not card_repository_ready(shared):
+                _promote_card_repository(built, shared)
         finally:
             self._release_slot_lock()
 
     def close(self) -> str:
         """Shut the bridge process down and release a private directory."""
         disposition = self._close_process()
+        if disposition == FULL_GAME_SHUTDOWN_GRACEFUL and self._deck_imported:
+            directory = self._private_directory or Path(self.cwd or ".")
+            _mark_card_repository_ready(directory / "db")
         self._release_private_directory(disposition)
         return disposition
 
@@ -1078,6 +1248,7 @@ COLD_START_RETRY_ATTEMPTS = 2
 COLD_START_RETRY_BACKOFF_SECONDS = 2.0
 CARD_REPOSITORY_WARMUP_TIMEOUT_SECONDS = 300.0
 _CARD_REPO_WARMUP_LOCK_FILE = "card_repository_warmup.lock"
+_CARD_REPO_PROMOTION_LOCK_FILE = "card_repository_promotion.lock"
 
 
 def is_startup_collision(exc: Exception) -> bool:
@@ -1105,19 +1276,21 @@ def ensure_shared_card_repository(
 ) -> bool:
     """Initialize XMage's shared H2 card repository once before parallel workers start (Refs #2100).
 
-    When ``workers > 1`` chunks start on a cold runtime directory without ``db/cards.h2.mv.db``,
-    each worker otherwise builds its own 260 MB H2 database concurrently and hits the 120 s
+    When ``workers > 1`` chunks start on a cold runtime directory without a ready repository
+    (:func:`card_repository_ready`), each worker otherwise builds its own 260 MB H2 database concurrently and hits the 120 s
     request timeout on its chunk-start game. Running one serialized ``start_engine`` +
-    ``import_deck`` pass in an isolated private slot first lets ``_RawFullGameClient`` atomically
-    promote ``private/slot-N/db`` to ``shared/db`` only after a graceful shutdown (discarding any
-    half-written DB on timeout or crash), so concurrent callers never copy an in-progress DB and
-    every subsequent worker slot copies the completed repository in milliseconds.
+    ``import_deck`` pass in an isolated private slot first lets ``_RawFullGameClient`` promote
+    ``private/slot-N/db`` to ``shared/db`` only after an answered import and a graceful shutdown
+    (discarding any half-written DB on timeout or crash), so every subsequent worker slot copies
+    the completed repository in milliseconds. An old repository that was never verified stays
+    until the new one replaces it.
 
-    Returns ``True`` when this call built the repository, ``False`` when it already existed.
+    Returns ``True`` when this call left a ready repository, ``False`` when one already existed
+    (or the new one could not be put in place yet).
     """
     shared = Path(resolve_engine_working_directory(cwd) or ".")
-    shared_db = shared / "db" / XMAGE_CARD_REPOSITORY_FILE
-    if shared_db.is_file():
+    repository = shared / "db"
+    if card_repository_ready(repository):
         return False
     shared.mkdir(parents=True, exist_ok=True)
     lock_path = shared / _CARD_REPO_WARMUP_LOCK_FILE
@@ -1130,8 +1303,10 @@ def ensure_shared_card_repository(
                 _lock_slot(descriptor)
                 locked = True
                 break
-            except OSError:
-                if shared_db.is_file():
+            except OSError as exc:
+                if not _is_lock_taken(exc):
+                    raise
+                if card_repository_ready(repository):
                     return False
                 if time.monotonic() >= deadline:
                     raise FullGameProtocolError(
@@ -1139,7 +1314,7 @@ def ensure_shared_card_repository(
                         code="BRIDGE_TIMEOUT",
                     ) from None
                 time.sleep(0.25)
-        if shared_db.is_file():
+        if card_repository_ready(repository):
             return False
         payload = XmageFullGameRunner._deck_payload(deck)
         client = _RawFullGameClient(
@@ -1147,13 +1322,14 @@ def ensure_shared_card_repository(
             cwd=shared,
             request_timeout_seconds=timeout_seconds,
             private_card_repository=True,
+            copy_unverified_repository=False,
         )
         with client:
             started = cast(StartEngineWire, client.request("start_engine"))
             if started.get("lane") != FULL_GAME_LANE:
                 raise FullGameConformanceError("bridge did not enter explicit full-game lane")
             client.request("import_deck", {"deck": payload})
-        return shared_db.is_file()
+        return card_repository_ready(repository)
     finally:
         if locked:
             with contextlib.suppress(OSError):
