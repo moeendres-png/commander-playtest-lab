@@ -1438,7 +1438,9 @@ def import_card_marks(store: StudioStore, path: str | Path) -> dict[str, int]:
                     values[column] = 1 if str(raw).lower() in ("true", "1", "yes") else 0
 
             # Only the columns the row has are overwritten on an existing mark.
-            changes = ", ".join(f"{column} = excluded.{column}" for column in [*given, "updated_at"])
+            changes = ", ".join(
+                f"{column} = excluded.{column}" for column in [*given, "updated_at"]
+            )
             db.execute(
                 "INSERT INTO card_mark(card_id, favorite, excluded, note, updated_at) "
                 f"VALUES (?, ?, ?, ?, ?) ON CONFLICT(card_id) DO UPDATE SET {changes}",

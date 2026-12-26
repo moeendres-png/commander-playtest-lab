@@ -259,6 +259,15 @@ def compare_variant(
         castability=castability,
         commander_changed=commander_changed,
     )
+    changed = {name for name, _ in (*added, *removed)}
+    unknown = changed.intersection(
+        analyzer.unknown_tapped_lands(baseline_profile),
+    ) | changed.intersection(analyzer.unknown_tapped_lands(variant_profile))
+    if unknown and verdict != VERDICT_BLOCKED:
+        verdict = "WARN"
+        reason = (
+            f"enters tapped unknown, counted as untapped: {', '.join(sorted(unknown))}. {reason}"
+        )
 
     return VariantComparison(
         baseline_deck_id=baseline.deck_id,

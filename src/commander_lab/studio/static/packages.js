@@ -228,7 +228,7 @@ async function renderPackagesUpgradeTab(body, deps) {
         const cutCard = poolCardById(cut.card_id);
         const altCard = poolCardById(alt.card_id);
         const mvDelta = Number(alt.mv_delta);
-        const mvDeltaStr = mvDelta > 0 ? `+${StudioUI.numFlex(mvDelta, 2)}` : StudioUI.numFlex(mvDelta, 2);
+        const mvDeltaStr = alt.mv_delta === null ? (packagesGerman ? "unbekannt" : "unknown") : mvDelta > 0 ? `+${StudioUI.numFlex(mvDelta, 2)}` : StudioUI.numFlex(mvDelta, 2);
         return h("tr", {},
           h("td", { class: cutCard ? "name" : "", onclick: () => { if (cutCard) openCard(cutCard); } }, cut.name),
           h("td", { class: "num" }, `${StudioUI.num(cut.decks, 0)}/${StudioUI.num(cut.of, 0)} (${StudioUI.num(100 * cut.share, 0)} %)`),
