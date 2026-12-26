@@ -457,6 +457,13 @@ def test_af09_every_named_twin_element_is_required(missing: str) -> None:
     assert g.af09_rng_replay("forge", ALL_PASS_ROWS, document)["verdict"] == "UNKNOWN"
 
 
+@pytest.mark.parametrize("rows", [{}, _rows({"PLAYER_COUNT_2P": "PASS"})])
+def test_af09_without_any_replay_or_rng_row_is_unknown(rows: dict) -> None:
+    gate = g.af09_rng_replay("forge", rows, {**ACK_SEED, **TWIN})
+    assert gate["verdict"] == "UNKNOWN"
+    assert any("empty denominator" in item for item in gate["nonblocking_limitations"])
+
+
 REFUSED_EXPORT = {
     "rules_rng_binding": {"classification": "UNCONTROLLED_ENGINE_RNG"},
     "semantic_replay": {"error": [{"code": "unsupported_message"}]},
