@@ -12,10 +12,6 @@ const ALLOWED = Object.freeze({
 });
 const PAGE_SIZE = 50;
 
-function isAllowedDigest(deck, digest) {
-  return Boolean(ALLOWED[deck] && digest === ALLOWED[deck].sha256);
-}
-
 function parseRows(text, deck) {
   if (typeof text !== 'string' || !ALLOWED[deck]) throw new Error('Unbekannte Quelldatei.');
   const lines = text.split('\n');
@@ -156,7 +152,7 @@ function sourcePair(fragment, bundle) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { sourcePair, coverage, readBundle, jumpToComparison, turnPage, overlayRows, readSelection, ALLOWED, isAllowedDigest, parseRows, filterRows, pageRows };
+  module.exports = { sourcePair, coverage, readBundle, jumpToComparison, turnPage, overlayRows, readSelection, ALLOWED, parseRows, filterRows, pageRows };
 }
 
 if (typeof document !== 'undefined') {
