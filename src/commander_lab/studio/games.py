@@ -925,10 +925,11 @@ _FIXED_CHOICES = frozenset(
     {"Yes", "No", "Pass priority", "Keep opening hand", "Take mulligan"}
     | {"White", "Blue", "Black", "Red", "Green", "Colorless"}
 )
-# announced by the rules themselves: casting, activating, paying, dividing among targets, combat
-# and the mulligan
+# announced by the rules themselves: casting, activating, choosing modes, paying, dividing among
+# targets, combat and the mulligan
 _ANNOUNCED_CLASSES = frozenset(
-    {"priority", "mana_payment", "target_amount", "declare_attacker", "declare_blocker", "mulligan"}
+    {"priority", "mode", "mana_payment", "target_amount"}
+    | {"declare_attacker", "declare_blocker", "mulligan"}
 )
 # picks of these classes out of a hidden zone are marked ``private_selection`` when recorded
 _ZONE_CHECKED_CLASSES = frozenset({"target", "choose_object"})
@@ -973,9 +974,7 @@ def _redact_hidden_words(frame: dict[str, object]) -> None:
     elif decision_class in _ZONE_CHECKED_CLASSES:
         public = frame.get("private_selection") is not True
     else:
-        public = (decision_class == "mode" and public_source) or all(
-            text in _FIXED_CHOICES or text.split(" \u2014 ")[0] in names for text in texts
-        )
+        public = all(text in _FIXED_CHOICES or text.split(" \u2014 ")[0] in names for text in texts)
     if texts and (not public or frame.get("private_selection") is True):
         frame["chosen"] = []
         frame["private_selection"] = True  # the page says "chooses in secret"

@@ -934,3 +934,25 @@ def test_a_face_down_action_of_an_ai_seat_names_nothing(decision_class: str) -> 
     assert shown["chosen"] == [] and shown["private_selection"] is True
     assert "source" not in shown
     assert "Exalted Angel" not in str(shown["prompt"])
+
+
+def test_a_mode_of_an_ai_seat_is_announced_with_the_bridge_source_shape() -> None:
+    decision = {
+        "seat": 1,
+        "decision_class": "mode",
+        "prompt": "Choose one",
+        # XmageFullGamePlayer.sourceMetadata: ``source_name``, never ``name``
+        "source_object": {
+            "source_object_id": "18438a5f-c0ac-4273-8880-1230323475d0",
+            "ability_original_id": "d668eec9-c087-446b-baa0-4449a6d73bd0",
+            "ability_type": "spell",
+            "source_name": "Abzan Charm",
+        },
+        "legal_options": [{"option_id": "m", "label": "Draw two cards and lose 2 life."}],
+        "pilot_state": {"players": []},
+    }
+    frame = games.frame_of(1, decision, {"selected_option_ids": ["m"]})
+    shown = games.redact_frame_for_human_seats(frame, {0})
+    assert shown["chosen"] == ["Draw two cards and lose 2 life."]
+    assert "private_selection" not in shown
+    assert shown["prompt"] == "Choose a mode"
