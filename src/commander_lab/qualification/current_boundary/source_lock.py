@@ -74,17 +74,16 @@ def full107_successor_contract(root: Path | None = None) -> str:
     return label
 
 
-def _current_contract_paths(root: Path, label: str) -> dict[str, str]:
+def _current_contract_paths(root: Path) -> dict[str, str]:
     """The contract files the current authority names; no pinned version here."""
     authority = json.loads((root / CONTRACT_PATHS["current_pre_freeze_contract"]).read_bytes())
-    current = authority["full107"]["successor_contract"]
+    full107 = authority["full107"]
+    current = full107["successor_contract"]
     predecessor = json.loads((root / current).read_bytes())["predecessor"]["path"]
-    version = label.removesuffix("-successor").replace(".", "_")
     return {
         "full107_successor_contract": current,
         "full107_successor_contract_predecessor": predecessor,
-        "materialization_schema": "qualification/pre-freeze-successor/"
-        f"SEMANTIC_FIXTURE_SCHEMA_v{version}_SUCCESSOR.json",
+        "materialization_schema": full107["effective_materialization_schema"],
     }
 
 
@@ -99,7 +98,7 @@ def boundary_receipt(root: Path | None = None) -> dict[str, Any]:
         }
         for name, relative in {
             **CONTRACT_PATHS,
-            **_current_contract_paths(resolved_root, label),
+            **_current_contract_paths(resolved_root),
         }.items()
     }
     return {
