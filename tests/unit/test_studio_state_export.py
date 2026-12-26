@@ -1092,5 +1092,3 @@ def test_the_help_texts_name_every_readable_state_format(
     with pytest.raises(SystemExit):
         studio_cli.main(["--help"])
     assert "studio-user-state-1/2/3" in "".join(capsys.readouterr().out.split())
-    script = Path(__file__).resolve().parents[2] / "scripts" / "migrate_schema22_split.py"
-    assert "``-3``" in script.read_text(encoding="utf-8")

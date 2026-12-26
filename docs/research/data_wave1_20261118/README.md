@@ -1,5 +1,9 @@
 # Datensammlung Welle 1 (2026-11-18): Ergebnis, Wiederholbarkeit, offene Punkte
 
+> Stand 2026-12-26 (#2570): die Sammel- und Prüfskripte dieser Welle wurden als ungenutzt entfernt
+> (Stand davor in der Git-Historie). Geblieben ist nur `scripts/data_wave1/_common.py`, dessen
+> Preis-Wächter das Entscheidungsregister nennt. RUNBOOK und Tabelle unten beschreiben den alten Stand.
+
 Zu den Issues #1554 (Scryfall-Bulk, S1), #1555 (Commander-Spellbook-Bulk, S2) und #1556
 (Playgroup-Commander-Statistik, S3). Die Daten selbst stehen **nicht** im Repository (groß, die
 Lizenz ist je Quelle ungeklärt, und der Studio-Store liegt am Owner-PC). Das Repository enthält, was
