@@ -3221,6 +3221,8 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
             )
         except tam_finder_evidence.ScopeError as error:
             raise HTTPException(403, "TAM Discovery is not available for this variant") from error
+        except ShortlistRefused as error:
+            raise _shortlist_error(error) from error
         except ValueError as error:
             raise HTTPException(422, "invalid_discovery_query") from error
 
@@ -3251,17 +3253,17 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         try:
             return tam_finder_evidence.read(
                 data_folder,
-                deck_id,
-                branch,
-                revision_id,
-                draft_stamp,
+                VariantView(deck_id, branch, revision_id, draft_stamp),
                 oracle_id,
+                authorize=tam_shortlist_store.discovery_authority,
                 project=tam_discovery.project_evidence,
             )
         except tam_finder_evidence.ScopeError as error:
             raise HTTPException(
                 403, "TAM Finder evidence is not available for this variant"
             ) from error
+        except ShortlistRefused as error:
+            raise _shortlist_error(error) from error
 
     @app.get("/api/tam/shortlist", response_model=None)
     def tam_shortlist_view_route(
@@ -3387,8 +3389,6 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         try:
             result = tam_draft_roles.read_local(data_folder, scope)
         except ShortlistRefused as error:
-            if error.code == "invalid_role_profile":
-                raise HTTPException(503, "store_unavailable") from error
             raise _shortlist_error(error) from error
         return {
             "scope": scope,

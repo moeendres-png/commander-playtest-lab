@@ -210,7 +210,10 @@ def _authority(db: sqlite3.Connection, expected: VariantView) -> VariantAuthorit
 
 
 def discovery_authority(db: sqlite3.Connection, expected: VariantView) -> str:
-    """Return sole Tam's ID under the identical strict shortlist variant authority."""
+    """Sole Tam's ID under the shortlist's strict variant authority, else ``ScopeError``.
+
+    Discovery and the Finder evidence route authorise through this one check.
+    """
     try:
         return _verified_variant(db, expected)[1]
     except ShortlistRefused as error:

@@ -113,3 +113,21 @@ test("chulanePurchaseView formats trend_winner printing object cleanly without [
   assert.ok(rendered.includes("nonfoil"), rendered);
   assert.ok(!rendered.includes("[object Object]"), rendered);
 });
+
+test("chulanePurchaseView marks a price left out for age as stale, not just unknown", () => {
+  const h = (tag, props = {}, ...children) => ({
+    children: children.flat(),
+    replaceChildren(...next) { this.children = next.flat(); },
+  });
+  const textOf = (node) => (node && typeof node === "object"
+    ? (node.children || []).map(textOf).join(" ")
+    : typeof node === "string" ? node : "");
+  const missing = [{ card_id: "s", name: "Synthetic", missing: 1 }];
+  const render = (snapshot, card) => textOf(StudioWishlist.chulanePurchaseView(
+    h, { snapshot, guide_snapshot: null, cards: [{ card_id: "s", ...card }] }, missing, { capOnly: false },
+  ));
+  const old = { bulk_date: "2026-11-01", stale: true };
+  const stale = /unknown \(stale\)|unbekannt \(veraltet\)/;
+  assert.match(render(old, { status: "value", eur_cents: 100 }), stale);
+  assert.doesNotMatch(render(old, { status: "unknown" }), stale);
+});

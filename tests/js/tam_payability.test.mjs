@@ -277,7 +277,7 @@ test("free without amount, tapped statics, goal/tax/string validation", () => {
     modes: [{kind: "substitution", colors: [..."WUBRG"], restriction: "planeswalker"}]};
   assert.equal(check({resources: [oath, basic("Forest", "G"), basic("Forest", "G", {n: 2})],
     goal: "activation", tamState: "on_board"}).outcome, "not_payable");
-  // Goal/tax/Tam-state validation mirrors Python.
+  // Goal, tax and Tam state are validated.
   for (const args of [{goal: "bogus"}, {goal: "cast_tam", commanderTax: 1.5},
     {goal: "cast_tam", commanderTax: true}, {goal: "cast_tam", commanderTax: "2"},
     {goal: "cast_tam", commanderTax: 21}, {goal: "activation", tamState: "bogus"}])
@@ -432,4 +432,104 @@ test("confirmed scenarios distinguish commander state and input limits from miss
     cards = [cards[0], cards[0]];
     assert.match(result(), de ? /doppelt/ : /appears twice/);
   }
+});
+
+const mode = (kind, colors = [], restriction = null, extra = {}) =>
+  ({kind, colors: [...colors], restriction, ...extra});
+const card = (name, modes, extra = {}) => ({id: name, name, modes, ...extra});
+const onBoard = (resources, goal = "activation", walkerCost = null, extra = {}) =>
+  check({resources, goal, walkerCost, tamState: "on_board", ...extra}).outcome;
+const walker = (resources, cost, extra = {}) => onBoard(resources, "cast_walker", cost, extra);
+const forests = count => Array.from({length: count}, (_, i) => basic("Forest", "G", {n: i + 1}));
+
+test("restricted and paid modes never pay what they may not", () => {
+  const halfling = card("Delighted Halfling",
+    [mode("colorless", "", null, {amount: 1}), mode("cast_only", "WUBRG", "legendary")]);
+  assert.equal(check({resources: [halfling, basic("Island", "U"), solRing],
+    goal: "cast_tam"}).outcome, "payable");
+  assert.equal(onBoard([halfling, ...BASICS.slice(0, 4)]), "not_payable");
+  assert.equal(check({resources: [basic("Forest", "G"), basic("Island", "U"), solRing],
+    goal: "activation", tamState: "on_board"}).outcome, "not_payable");
+  const beacon = card("Interplanar Beacon", [mode("paid", "WUBRG", "planeswalker")]);
+  assert.equal(walker([beacon, solRing], "{W}{W}"), "not_payable");
+  assert.equal(onBoard([beacon, solRing]), "not_payable");
+  const drone = card("Cultivator Drone",
+    [mode("colorless", "", "other_spell", {amount: 1})]);
+  assert.equal(walker([beacon, drone, solRing], "{W}{U}"), "payable");
+  const cataracts = card("Cascading Cataracts", [mode("paid", "WUBRG")]);
+  assert.equal(onBoard([cataracts, ...forests(5)]), "payable");
+  assert.equal(onBoard([cataracts, ...forests(4)]), "not_payable");
+});
+
+test("Oath, untapped or tapped, never pays the activation; tax and non-greedy assignment", () => {
+  const oath = card("Oath of Nissa", [mode("substitution", "WUBRG", "planeswalker")]);
+  assert.equal(walker(forests(2), "{1}{U}{U}"), "not_payable");
+  assert.equal(onBoard([oath, ...BASICS.slice(0, 4), basic("Forest", "G", {n: 9})]), "payable");
+  assert.equal(onBoard([oath, ...forests(2)]), "not_payable");
+  const orrery = card("Chromatic Orrery",
+    [mode("substitution", "WUBRG"), mode("colorless", "", null, {amount: 5})], {tapped: true});
+  assert.equal(onBoard([orrery, ...forests(5)]), "payable");
+  const tower = card("Command Tower", [mode("conditional")]);
+  assert.equal(walker([tower, basic("Plains", "W")], "{W}{U}"), "payable");
+  assert.equal(check({resources: [basic("Forest", "G"), basic("Forest", "G")],
+    goal: "cast_tam"}).reason, "duplicate_resource");
+  const tam = [basic("Forest", "G"), basic("Island", "U"), solRing];
+  assert.equal(check({resources: tam, goal: "cast_tam", commanderTax: 1}).outcome, "payable");
+  assert.equal(check({resources: tam, goal: "cast_tam", commanderTax: 2}).outcome, "not_payable");
+  for (const args of [{goal: "cast_tam", commanderTax: -1}, {goal: "cast_walker", walkerCost: 123}])
+    assert.equal(check({resources: tam, ...args}).outcome, "unknown");
+  assert.equal(walker(BASICS, "{W}"), "payable");
+});
+
+test("unmodelled printed modes and quantities stay unknown", () => {
+  const granted = card("Cryptolith Rite", [mode("granted", "WUBRG")]);
+  assert.equal(onBoard(BASICS, "activation", null, {unknownEffects: true}), "unknown");
+  assert.equal(onBoard([...BASICS, granted]), "payable");
+  const lotus = card("Gilded Lotus", [mode("free", "WUBRG")]);
+  assert.equal(walker([lotus], "{G}{G}{G}"), "payable");
+  assert.equal(onBoard([lotus]), "not_payable");
+  const nykthos = card("Nykthos, Shrine to Nyx", [mode("conditional")]);
+  assert.equal(onBoard([nykthos]), "unknown");
+  const lattice = card("Mycosynth Lattice", [mode("substitution", "WUBRG")]);
+  assert.equal(onBoard([lattice, ...BASICS.slice(0, 4)]), "unknown");
+  const hint = card("Unverified Rock", [mode("free", "WUBRG")]);
+  assert.equal(check({resources: [hint], goal: "cast_tam"}).outcome, "unknown");
+  const huge = card("Huge Rock", [mode("colorless", "", null, {amount: 999})]);
+  assert.equal(check({resources: [huge], goal: "cast_tam"}).outcome, "unknown");
+  const pillar = extra => card("Pillar of the Paruns",
+    [mode("cast_only", "WUBRG", "other_spell", extra)]);
+  assert.equal(onBoard([pillar({})]), "unknown");
+  assert.equal(onBoard([pillar({amount: 1})]), "not_payable");
+  const chosen = chosenColor => card("Chosen Land",
+    [mode("chosen_on_entry", "WUBRG")], {chosenColor});
+  assert.equal(walker([chosen("G")], "{G}{G}"), "unknown");
+  assert.equal(walker([chosen("")], "{C}"), "unknown");
+  const dryad = card("Dryad of the Ilysian Grove",
+    [mode("type_change", "WUBRG")], {tapped: true});
+  assert.equal(onBoard([...BASICS.slice(0, 4), dryad]), "unknown");
+  assert.equal(onBoard([...BASICS.slice(0, 4), basic("Forest", "G", {tapped: true})]),
+    "not_payable");
+});
+
+test("board and legendary colours: stated, unstated, empty and dirty", () => {
+  const conditional = (name, extra = {}) => card(name, [mode("conditional")], extra);
+  assert.equal(onBoard([conditional("Bloom Tender", {boardColors: ["G", "U"]})]), "not_payable");
+  assert.equal(onBoard([conditional("Bloom Tender")]), "unknown");
+  const sick = conditional("Bloom Tender", {boardColors: [..."WUBRG"], unableToTap: true});
+  assert.equal(onBoard([sick]), "not_payable");
+  assert.equal(walker([conditional("Bloom Tender", {boardColors: []})], "{W}"), "not_payable");
+  assert.equal(walker([conditional("Bloom Tender", {boardColors: ["G", "X"]})], "{W}"),
+    "unknown");
+  assert.equal(check({resources: [conditional("Bloom Tender")], goal: "cast_walker",
+    walkerCost: "{G}"}).outcome, "payable");
+  assert.equal(walker([conditional("Plaza of Heroes")], "{W}", {walkerLegendary: true}),
+    "payable");
+  const basics = [basic("Plains", "W"), basic("Swamp", "B"),
+    basic("Mountain", "R"), basic("Forest", "G")];
+  const empty = conditional("Plaza of Heroes", {legendaryColors: []});
+  assert.equal(onBoard([empty, ...basics]), "payable");
+  assert.equal(check({resources: [empty, ...basics], goal: "cast_walker",
+    walkerCost: "{U}"}).outcome, "not_payable");
+  const red = conditional("Plaza of Heroes", {legendaryColors: ["R"]});
+  assert.equal(walker([red, basics[0], basics[1], basics[3]], "{W}{B}{G}{U}"), "payable");
 });

@@ -1,11 +1,11 @@
-"""Cardmarket links and the official price guide download for the TAM purchase list (#1637).
+"""Cardmarket filter codes and the official price guide download for the TAM purchase list (#1637).
 
 Register ``docs/OWNER_DECISIONS_STUDIO_20261118.md``, entry "Preise für TAM", and the Owner
 exception of 2026-11-22. Two things only:
 
-* :func:`card_link` builds the address of the Cardmarket card page with the Owner's filters
-  (seller country, languages, minimum condition) for the Owner's own browser; the Studio never
-  requests that page. A name whose address is not certain gets the search page instead.
+* :class:`Filters` names the Owner's Cardmarket filters (seller country, languages, minimum
+  condition) an entered price was read under. The link to the card page is built by the page
+  (``static/wishlist.js``) for the Owner's own browser; the Studio never requests it.
 * :func:`download` fetches the two files Cardmarket publishes for download (price guide and
   singles product list, ``downloads.s3.cardmarket.com``) on the Owner's command, once per file,
   with an honest User-Agent, no cookies, no account, no key, no proxy and no redirect; a copy
@@ -25,15 +25,11 @@ import json
 import re
 import time
 import urllib.error
-import urllib.parse
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-HOST = "www.cardmarket.com"
-CARD_BASE = f"https://{HOST}/de/Magic/Cards/"
-SEARCH_BASE = f"https://{HOST}/de/Magic/Products/Search?searchString="
 DOWNLOAD_BASE = "https://downloads.s3.cardmarket.com/productCatalog/"
 PRICE_GUIDE_FILE = "price_guide_1.json"
 PRODUCT_LIST_FILE = "products_singles_1.json"
@@ -46,27 +42,15 @@ CACHE_SECONDS = 24 * 3600
 TIMEOUT_SECONDS = 120
 MAX_BYTES = 200_000_000
 
-# Filter values of the Owner's example link (sellerCountry=7 Deutschland, language=1,3
-# Englisch/Deutsch, minCondition=3 Excellent). The other condition numbers follow Cardmarket's
-# condition order (Mint 1 ... Played 6) and are not checked against a live page (UNKNOWN).
-COUNTRIES: dict[str, tuple[str | None, str]] = {
-    "DE": ("7", "Deutschland"),
-    "alle": (None, "alle Länder"),
-}
-LANGUAGES: dict[str, tuple[str, str]] = {"EN": ("1", "Englisch"), "DE": ("3", "Deutsch")}
-CONDITIONS: dict[str, tuple[str, str]] = {
-    "MT": ("1", "Mint"),
-    "NM": ("2", "Near Mint"),
-    "EX": ("3", "Excellent"),
-    "GD": ("4", "Good"),
-    "LP": ("5", "Light Played"),
-    "PL": ("6", "Played"),
-}
+# The filter codes of an entry; the page maps them to the numbers of Cardmarket's address.
+COUNTRIES = ("DE", "alle")
+LANGUAGES = ("EN", "DE")
+CONDITIONS = ("MT", "NM", "EX", "GD", "LP", "PL")
 
 
 @dataclass(frozen=True, slots=True)
 class Filters:
-    """The Cardmarket filters of a link: seller country, languages (empty: all), minimum
+    """The Cardmarket filters of an entry: seller country, languages (empty: all), minimum
     condition. Only the values above are accepted."""
 
     country: str = "DE"
@@ -93,17 +77,6 @@ class Filters:
         languages = "+".join(self.ordered_languages) or "alle"
         return f"{self.country}/{self.condition}/{languages}"
 
-    @property
-    def query(self) -> str:
-        parts = []
-        country = COUNTRIES[self.country][0]
-        if country is not None:
-            parts.append(f"sellerCountry={country}")
-        if self.languages:
-            parts.append("language=" + ",".join(LANGUAGES[c][0] for c in self.ordered_languages))
-        parts.append(f"minCondition={CONDITIONS[self.condition][0]}")
-        return "&".join(parts)
-
 
 _FILTER_CODE = re.compile(r"(DE|alle)/(MT|NM|EX|GD|LP|PL)/(EN\+DE|EN|DE|alle)", re.ASCII)
 
@@ -114,29 +87,6 @@ def filters_from_code(code: str) -> Filters:
         raise ValueError(f"unknown filter code: {code!r}")
     languages = () if match.group(3) == "alle" else tuple(match.group(3).split("+"))
     return Filters(country=match.group(1), languages=languages, condition=match.group(2))
-
-
-# A card name whose Cardmarket address is known for sure: ASCII words joined by a space, ", " or
-# a straight apostrophe ("Rograkh, Son of Rohgahh" -> Rograkh-Son-of-Rohgahh, "Urza's Saga" ->
-# Urzas-Saga). Everything else (//, colon, hyphen, digits, dots, umlauts, Æ, curly quotes, !)
-# gets the Cardmarket search page instead of a guessed address.
-_SAFE_NAME = re.compile(r"[A-Za-z]+(?:(?:, | |')[A-Za-z]+)*", re.ASCII)
-
-
-def card_slug(name: str) -> str | None:
-    """The Cardmarket address part of a card name, or ``None`` when it is not certain."""
-    if not _SAFE_NAME.fullmatch(name):
-        return None
-    return name.replace(",", "").replace("'", "").replace(" ", "-")
-
-
-def card_link(name: str, filters: Filters) -> tuple[str, str]:
-    """(url, kind): the filtered card page (``karte``) or, when the address is not certain, the
-    search page (``suche``; the filters are chosen there)."""
-    slug = card_slug(name)
-    if slug is None:
-        return SEARCH_BASE + urllib.parse.quote(name, safe=""), "suche"
-    return f"{CARD_BASE}{slug}?{filters.query}", "karte"
 
 
 # --- official download ------------------------------------------------------------------------

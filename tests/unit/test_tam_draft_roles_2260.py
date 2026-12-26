@@ -108,36 +108,23 @@ def row(answer: roles.Coverage, role: roles.Role) -> roles.RoleCoverage:
 def test_typed_roles_and_overlap_use_physical_copies() -> None:
     forest = card(1, "Forest", "Basic Land — Forest")
     walker = card(2, "Two Types", "Legendary Planeswalker — Jace Chandra", "+1: Draw a card.")
-    profile = roles.Profile(
-        roles.digest(walker),
-        (
-            roles.RoleFact("card_draw", "direct"),
-            roles.RoleFact("loyalty_support", "conditional"),
-            roles.RoleFact("finite_finisher", "assessed_absent"),
-        ),
-    )
     answer = roles.assess(
         [
             roles.Slot("forest", 4, forest),
             roles.Slot("walker", 1, walker),
             roles.Slot("another-printing", 1, walker),
             roles.Slot("unresolved", 2),
-        ],
-        {walker.oracle_id: profile},
+        ]
     )
     assert answer.main_copies == 8
-    assert answer.role_overlap_copies == 6
+    assert answer.role_overlap_copies == 4
     assert row(answer, "land").direct == 4
     assert row(answer, "tam_color_source").direct == 4
     assert row(answer, "color_fixing").direct == 0
     assert row(answer, "ramp").unassessed == 8
-    assert row(answer, "card_draw").direct == 2
-    assert {item.source for item in row(answer, "card_draw").cards} == {"reviewed_profile", None}
+    assert row(answer, "planeswalker").direct == 2
+    assert row(answer, "card_draw").unassessed == 8  # no printed-type, mana or protection fact
     assert {item.source for item in row(answer, "land").cards} == {"catalogue_type", None}
-    assert row(answer, "loyalty_support").conditional == 2
-    finishers = row(answer, "finite_finisher")
-    assert finishers.assessed_absent == 2
-    assert finishers.unassessed == 6
     assert answer.fixed_walker_subtypes == ("Chandra", "Jace")
     for item in answer.roles:
         assert item.direct + item.conditional + item.assessed_absent + item.unassessed == 8
@@ -165,18 +152,6 @@ def test_faces_are_options_not_extra_physical_slots_or_guaranteed_types() -> Non
     assert row(answer, "planeswalker").direct == 2
     assert answer.fixed_walker_subtypes == ("Chandra",)
     assert answer.face_dependent_walker_subtypes == ("Jace", "Nissa")
-
-
-def test_only_exact_card_and_text_get_curated_role() -> None:
-    verified = card(1, "Lookalike", "Creature", "Original")
-    lookalike = card(2, "Lookalike", "Creature", "Original")
-    changed = replace(verified, oracle_text="Revised")
-    profile = roles.Profile(roles.digest(verified), (roles.RoleFact("card_draw", "direct"),))
-    for unverified in (lookalike, changed, replace(verified, type_line=None)):
-        answer = roles.assess([roles.Slot("card", 1, unverified)], {verified.oracle_id: profile})
-        assert row(answer, "card_draw").unassessed == 1
-    wrong_oid = roles.assess([roles.Slot("card", 1, verified)], {lookalike.oracle_id: profile})
-    assert row(wrong_oid, "card_draw").unassessed == 1
 
 
 def test_existing_scoped_protection_distinguishes_unknown_and_explicit_negative() -> None:
@@ -224,16 +199,9 @@ def test_bad_physical_quantities_fail_closed(quantity: int) -> None:
         roles.assess([roles.Slot("card", quantity)])
 
 
-def test_duplicate_rows_and_conflicting_curated_role_fail_closed() -> None:
+def test_duplicate_rows_fail_closed() -> None:
     with pytest.raises(ShortlistRefused, match="variant_unavailable"):
         roles.assess([roles.Slot("repeated", 1), roles.Slot("repeated", 1)])
-    exact = card(1, "Exact", "Artifact")
-    profile = roles.Profile(
-        roles.digest(exact),
-        (roles.RoleFact("ramp", "direct"), roles.RoleFact("ramp", "conditional")),
-    )
-    with pytest.raises(ShortlistRefused, match="invalid_role_profile"):
-        roles.assess([roles.Slot("exact", 1, exact)], {exact.oracle_id: profile})
 
 
 def test_actual_store_draft_reads_only_current_scoped_exact_id(tmp_path: Path) -> None:
@@ -242,7 +210,7 @@ def test_actual_store_draft_reads_only_current_scoped_exact_id(tmp_path: Path) -
     main = VariantView("tam", "main", "tam-r1", "")
     with closing(StudioStore.open(folder)) as store:
         db = store.connection
-        assert roles.read(store, main).main_copies == 0
+        assert roles.read_local(folder, main).main_copies == 0
         with db:
             db.execute("INSERT INTO deck_branch VALUES ('tam', 'sibling', 'tam-r1')")
             db.execute(
@@ -260,7 +228,7 @@ def test_actual_store_draft_reads_only_current_scoped_exact_id(tmp_path: Path) -
                 (json.dumps(state), STAMP),
             )
         before = list(db.iterdump())
-        answer = roles.read(store, replace(main, draft_stamp=STAMP))
+        answer = roles.read_local(folder, replace(main, draft_stamp=STAMP))
         assert list(db.iterdump()) == before
         assert answer.main_copies == 4
         walkers = row(answer, "planeswalker")
@@ -270,11 +238,11 @@ def test_actual_store_draft_reads_only_current_scoped_exact_id(tmp_path: Path) -
         assert walkers.unassessed == 1
         assert {slot.oracle_id for slot in walkers.cards} == {DFC, LOOKALIKE, None}
         assert answer.face_dependent_walker_subtypes == ("Jace",)
-        assert roles.read(store, replace(main, branch="sibling")).main_copies == 0
+        assert roles.read_local(folder, replace(main, branch="sibling")).main_copies == 0
         with pytest.raises(ShortlistRefused, match="stale_variant"):
-            roles.read(store, main)
+            roles.read_local(folder, main)
         with pytest.raises(ShortlistRefused, match="variant_unavailable"):
-            roles.read(store, VariantView("chulane", "main", "chulane-r1", ""))
+            roles.read_local(folder, VariantView("chulane", "main", "chulane-r1", ""))
 
 
 def test_scoped_registry_does_not_promote_player_only_or_stale_matches() -> None:
@@ -316,7 +284,7 @@ def test_reject_ambiguous_prefixed_identity_without_stealing_catalogue_roles(
                 "INSERT INTO deck_draft VALUES ('tam', 'main', ?, 'tam-r1', ?)",
                 (json.dumps(state), STAMP),
             )
-        answer = roles.read(store, main)
+        answer = roles.read_local(folder, main)
         assert answer.main_copies == 2
         facts = row(answer, "planeswalker")
         assert facts.direct == facts.conditional == facts.assessed_absent == 0

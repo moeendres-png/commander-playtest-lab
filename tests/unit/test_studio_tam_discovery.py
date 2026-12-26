@@ -369,21 +369,31 @@ def test_packaged_guides_use_exact_catalog_ids_and_do_not_read_on_rejected_scope
     assert load_notes(db) == ()
 
 
+def test_packaged_guides_skip_a_name_another_card_carries_as_a_face(db):
+    _card(db, 2, "Command Tower", "Land", "{T}: Add one mana of any color.")
+    _card(db, 3, "Dusk // Command Tower", "Sorcery // Sorcery", "Draw.\n//\nDraw.")
+    assert load_notes(db) == ()
+
+
+def test_packaged_guides_read_the_catalog_faces_once_per_call(db):
+    _card(db, 2, "Command Tower", "Land", "{T}: Add one mana of any color.")
+    _card(db, 3, "Onakke Oathkeeper", "Creature", "Vigilance.")
+    statements: list[str] = []
+    db.set_trace_callback(statements.append)
+    assert len(load_notes(db)) == 2
+    db.set_trace_callback(None)
+    assert sum("instr(" in statement for statement in statements) == 1
+
+
 def test_packaged_bytes_and_five_attributed_tips():
-    import json
     from hashlib import sha256
 
     from commander_lab.studio._tam_guide import JSON_TEXT
     from commander_lab.studio.tam_guides import load_tips
 
     assert sha256(JSON_TEXT.encode("utf-8")).hexdigest() == (
-        "842aff54a51c9b08fbd7988a1599c0353c838634d953b41e1152d639a926cf7b"
+        "1ff83286428c1d44f081d98dcf3454cb69cb64a5e00118d7e42138a79035c43c"
     )
-    assert {row["group"] for row in json.loads(JSON_TEXT)["cards"]} == {
-        "planeswalker",
-        "land",
-        "support",
-    }
     tips = load_tips()
     assert len(tips) == 5
     assert tips[0]["title_en"] == "Cast Tam, then pay for Tam"
@@ -410,10 +420,10 @@ def test_forest_tutors_only_extend_the_existing_bounded_pack():
     ):
         assert document["cards"].pop()["oracle_name"] == name
         assert document["mechanics_sources"].pop(source)["url"].startswith("https://")
-    # Compact whitespace is allowed; no previously known value, source, or card-order changed.
+    # Compact whitespace is allowed; no value the loader reads, source, or card-order changed.
     original = json.dumps(document, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     assert sha256(original.encode("utf-8")).hexdigest() == (
-        "81320d11a7faa41ada9afc63f28c153d8482036413da3149eb46589795519f09"
+        "9406b42ba59c7c01841945809d39905a248f0c79fb3e437b62b2ed55d47bc45b"
     )
 
 

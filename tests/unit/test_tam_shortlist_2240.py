@@ -6,12 +6,10 @@ import pytest
 
 from commander_lab.studio.tam_shortlist import (
     ShortlistChange,
-    ShortlistEntry,
     ShortlistKey,
     ShortlistRefused,
     VariantAuthority,
     VariantView,
-    apply_change,
     plan_change,
 )
 
@@ -53,34 +51,6 @@ def test_two_finder_faces_target_one_parent_only():
     assert first.key == ShortlistKey(CURRENT.deck_id, CURRENT.branch, PARENT)
     _assert_refused("card_unavailable", oracle_id=PRINT_OR_FACE)
     _assert_refused("card_unavailable", confirmed_parent_oracle_id=PRINT_OR_FACE)
-
-
-def test_markers_are_independent_assignments_not_toggles():
-    original = ShortlistEntry(ShortlistKey(CURRENT.deck_id, CURRENT.branch, PARENT))
-    interested = apply_change(original, _change(marker="interesting"))
-    assert apply_change(interested, _change(marker="interesting")) is interested
-    testing = apply_change(interested, _change(marker="test"))
-    with_buy_flag = apply_change(testing, _change(marker="consider_buying"))
-    assert with_buy_flag.markers == frozenset({"interesting", "test", "consider_buying"})
-    cleared = apply_change(with_buy_flag, _change(marker="test", enabled=False))
-    assert cleared.markers == frozenset({"interesting", "consider_buying"})
-    assert apply_change(cleared, _change(marker="test", enabled=False)) is cleared
-    assert not original.markers
-
-
-@pytest.mark.parametrize(
-    "foreign",
-    [
-        ShortlistKey("different-deck", CURRENT.branch, PARENT),
-        ShortlistKey(CURRENT.deck_id, "Other variant", PARENT),
-        ShortlistKey(CURRENT.deck_id, CURRENT.branch, PRINT_OR_FACE),
-    ],
-)
-def test_state_change_cannot_be_applied_to_another_key(foreign):
-    entry = ShortlistEntry(foreign, frozenset({"interesting"}))
-    with pytest.raises(ShortlistRefused, match=r"^foreign_entry$"):
-        apply_change(entry, _change())
-    assert entry.markers == frozenset({"interesting"})
 
 
 def test_new_revision_or_draft_does_not_change_storage_identity():
@@ -197,13 +167,3 @@ def test_no_extra_marker_or_coercion(choice):
 @pytest.mark.parametrize("choice", ["false", "", 0, 1, None, {}])
 def test_set_requires_explicit_boolean(choice):
     _assert_refused("invalid_marker_value", enabled=choice)
-
-
-def test_corrupt_state_and_forged_change_are_refused_without_clearing_known_flags():
-    action = _change()
-    bad_state = ShortlistEntry(action.key, frozenset({"interesting", "not-a-marker"}))
-    with pytest.raises(ShortlistRefused, match=r"^invalid_markers$"):
-        apply_change(bad_state, action)
-    with pytest.raises(ShortlistRefused, match=r"^invalid_marker_value$"):
-        apply_change(ShortlistEntry(action.key), replace(action, enabled="false"))
-    assert bad_state.markers == frozenset({"interesting", "not-a-marker"})

@@ -760,25 +760,16 @@ const StudioWishlist = (() => {
 
   function chulanePurchaseRows(missingCards, answer) {
     const base = tamPurchaseRows(missingCards, answer);
-    const snapStale = answer?.snapshot?.stale !== false;
     const byId = new Map((answer?.cards || []).map((item) => [item.card_id, item]));
     return base.map((row) => {
       const item = byId.get(row.card_id);
       const typeLine = String(item?.type_line || "").trim();
       const serverCap = validCents(item?.budget_cap_cents);
       const capCents = serverCap !== null ? serverCap : chulaneBudgetCapCents(typeLine);
-      let cents = row.cents;
-      let basis = row.basis;
-      let staleApprox = false;
-      if (basis === "naeherung" && snapStale) {
-        cents = null;
-        basis = null;
-        staleApprox = true;
-      }
       const withinBudget = row.status === "owned" || row.status === "absent"
         ? null
-        : (cents !== null && capCents !== null ? cents <= capCents : null);
-      return { ...row, typeLine, capCents, cents, basis, staleApprox, withinBudget };
+        : (row.cents !== null && capCents !== null ? row.cents <= capCents : null);
+      return { ...row, typeLine, capCents, withinBudget };
     });
   }
 
@@ -829,7 +820,7 @@ const StudioWishlist = (() => {
       if (row.status === "owned") return copy("owned (no price)", "im Besitz (kein Preis)");
       if (row.status === "absent") return copy("not in saved deck", "nicht im gespeicherten Deck");
       if (row.cents === null) {
-        return row.staleApprox || (Boolean(row.guide) && guideStale)
+        return (row.approx && row.approxStale) || (row.guide && guideStale)
           ? copy("unknown (stale)", "unbekannt (veraltet)")
           : copy("unknown", UNKNOWN);
       }

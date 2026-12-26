@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import threading
 import time
+import urllib.parse
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -63,33 +64,11 @@ NAMES: tuple[tuple[str, str | None], ...] = (
 )
 
 
-def test_card_slug_follows_the_cardmarket_convention_or_falls_back() -> None:
-    assert len(NAMES) >= 20
-    for name, slug in NAMES:
-        assert tam_cardmarket.card_slug(name) == slug, name
-
-
-def test_the_owner_example_link_and_the_search_fallback() -> None:
-    url, kind = tam_cardmarket.card_link("Rograkh, Son of Rohgahh", Filters())
-    assert (url, kind) == (OWNER_EXAMPLE, "karte")
-    url, kind = tam_cardmarket.card_link("Fire // Ice", Filters())
-    assert kind == "suche"
-    assert url == (
-        "https://www.cardmarket.com/de/Magic/Products/Search?searchString=Fire%20%2F%2F%20Ice"
-    )
-    url, _kind = tam_cardmarket.card_link("Jötun Grunt", Filters())
-    assert url.endswith("searchString=J%C3%B6tun%20Grunt")
-    url, _kind = tam_cardmarket.card_link("Lim-Dûl's Vault", Filters())
-    assert url.endswith("searchString=Lim-D%C3%BBl%27s%20Vault")
-
-
 def test_filters_only_take_known_values_and_name_their_code() -> None:
     assert Filters().code == "DE/EX/EN+DE"
-    assert Filters().query == "sellerCountry=7&language=1,3&minCondition=3"
     other = Filters(country="alle", languages=("DE",), condition="NM")
-    assert other.code == "alle/NM/DE" and other.query == "language=3&minCondition=2"
-    none = Filters(languages=())
-    assert none.code == "DE/EX/alle" and none.query == "sellerCountry=7&minCondition=3"
+    assert other.code == "alle/NM/DE"
+    assert Filters(languages=()).code == "DE/EX/alle"
     # the order of the languages never changes the code
     assert Filters(languages=("DE", "EN")).code == "DE/EX/EN+DE"
     for code in ("DE/EX/EN+DE", "alle/NM/DE", "DE/PL/alle", "alle/MT/EN"):
@@ -113,12 +92,19 @@ def _node(script: str) -> object:
     return json.loads(done.stdout)
 
 
-def test_the_page_builds_the_same_links_as_the_server() -> None:
+def test_the_page_builds_the_card_page_link_or_the_search_fallback() -> None:
+    """The page alone builds the link the Owner clicks; the server builds none."""
     names = [name for name, _slug in NAMES]
+    assert len(names) >= 20
     filters = [
         {"country": "DE", "languages": ["EN", "DE"], "condition": "EX"},
         {"country": "alle", "languages": ["DE"], "condition": "NM"},
         {"country": "DE", "languages": [], "condition": "PL"},
+    ]
+    queries = [
+        "sellerCountry=7&language=1,3&minCondition=3",
+        "language=3&minCondition=2",
+        "sellerCountry=7&minCondition=6",
     ]
     script = f"""
 const W = require('./wishlist.js');
@@ -137,16 +123,20 @@ console.log(JSON.stringify({{
     result = _node(script)
     assert isinstance(result, dict)
     assert result["slugs"] == [slug for _name, slug in NAMES]
-    for raw, links in zip(filters, result["links"], strict=True):
-        chosen = Filters(
-            country=str(raw["country"]),
-            languages=tuple(raw["languages"]),  # type: ignore[arg-type]
-            condition=str(raw["condition"]),
-        )
+    cards = "https://www.cardmarket.com/de/Magic/Cards/"
+    search = "https://www.cardmarket.com/de/Magic/Products/Search?searchString="
+    for query, links in zip(queries, result["links"], strict=True):
         assert [[link["url"], link["kind"]] for link in links] == [
-            list(tam_cardmarket.card_link(name, chosen)) for name in names
+            [search + urllib.parse.quote(name, safe=""), "suche"]
+            if slug is None
+            else [f"{cards}{slug}?{query}", "karte"]
+            for name, slug in NAMES
         ]
     assert result["links"][0][0]["url"] == OWNER_EXAMPLE
+    urls = {name: link["url"] for name, link in zip(names, result["links"][0], strict=True)}
+    assert urls["Fire // Ice"] == search + "Fire%20%2F%2F%20Ice"
+    assert urls["J\u00f6tun Grunt"] == search + "J%C3%B6tun%20Grunt"
+    assert urls["Lim-D\u00fbl's Vault"] == search + "Lim-D%C3%BBl%27s%20Vault"
     assert result["codes"] == ["DE/EX/EN+DE", "alle/NM/DE", "DE/PL/alle"]
     assert (
         result["text"]

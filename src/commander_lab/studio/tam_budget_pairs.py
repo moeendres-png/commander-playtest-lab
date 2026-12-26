@@ -12,7 +12,6 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal, Protocol
 
-BudgetJob = Literal["tapped_basic_fetch_land", "typed_forest_ramp"]
 Ownership = Literal["owned", "not_owned", "unknown"]
 
 
@@ -41,7 +40,6 @@ class Alternative:
 
 @dataclass(frozen=True, slots=True)
 class BudgetAlternatives:
-    job: BudgetJob
     owned: Alternative | None = None
     cheaper: Alternative | None = None
 
@@ -54,18 +52,19 @@ _WILDS = "a75445d3-1303-4bb5-89ad-26ea93fecd48"
 _EXPANSE = "1bd3e453-aa21-4ee6-95c2-d6d920ee8e7a"
 _LORE = "78826359-fe63-44ad-adc4-a17ffcd710e4"
 _VISITS = "1b882a0e-0ede-4d1a-bd1a-9b7cffbcde8e"
-_PAIR: dict[str, tuple[BudgetJob, str]] = {
-    _WILDS: ("tapped_basic_fetch_land", _EXPANSE),
-    _EXPANSE: ("tapped_basic_fetch_land", _WILDS),
-    _LORE: ("typed_forest_ramp", _VISITS),
-    _VISITS: ("typed_forest_ramp", _LORE),
+_PAIR = {
+    # the same job: a basic land, fetched tapped
+    _WILDS: _EXPANSE,
+    _EXPANSE: _WILDS,
+    # the same job: ramp to a land with the Forest subtype
+    _LORE: _VISITS,
+    _VISITS: _LORE,
 }
 
 
 def candidate_id(reference_id: str) -> str | None:
     """The one mechanically comparable peer to re-authorize; grants no access itself."""
-    pair = _PAIR.get(reference_id)
-    return pair[1] if pair is not None else None
+    return _PAIR.get(reference_id)
 
 
 def alternatives(
@@ -83,10 +82,9 @@ def alternatives(
     display with an unspecified finish is not a comparable snapshot. A result with
     no peer merely means no owned or cheaper alternative is established.
     """
-    pair = _PAIR.get(reference_id)
-    if pair is None:
+    other_id = _PAIR.get(reference_id)
+    if other_id is None:
         return None
-    job, other_id = pair
     reference = members.get(reference_id)
     peer = members.get(other_id)
     if (
@@ -97,7 +95,7 @@ def alternatives(
     ):
         return None
     if peer.ownership == "owned":
-        return BudgetAlternatives(job, owned=Alternative(other_id, peer.in_draft))
+        return BudgetAlternatives(owned=Alternative(other_id, peer.in_draft))
     # Do not suggest purchasing a card already in the current draft or where draft
     # coverage is unknown. An owned peer can still be shown as already included.
     if (
@@ -108,5 +106,5 @@ def alternatives(
         and now.utcoffset() is not None
         and comparison.lower_nonfoil_estimate(reference_id, other_id, now=now)
     ):
-        return BudgetAlternatives(job, cheaper=Alternative(other_id, False))
-    return BudgetAlternatives(job)
+        return BudgetAlternatives(cheaper=Alternative(other_id, False))
+    return BudgetAlternatives()

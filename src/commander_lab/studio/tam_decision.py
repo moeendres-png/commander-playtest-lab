@@ -12,7 +12,7 @@ possible colours) or an authored job does.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Sequence
 from typing import Literal, NotRequired, TypedDict
 
 ManaStatus = Literal[
@@ -291,65 +291,6 @@ def subtypes_are_alternative(type_line: str) -> bool:
     ) or len(
         {tuple(planeswalker_subtypes(face)) for face in faces if planeswalker_subtypes(face)}
     ) > 1
-
-
-def board_subtypes(type_lines: Iterable[str]) -> list[str]:
-    """Deduped subtypes for a hypothetical board; not a guarantee display."""
-    seen: list[str] = []
-    for line in type_lines:
-        for subtype in planeswalker_subtypes(line):
-            if subtype not in seen:
-                seen.append(subtype)
-    return seen
-
-
-def guide_coverage(
-    rows: Iterable[Mapping[str, object]], pack_names: Iterable[str]
-) -> dict[str, object]:
-    """Descriptive guide-evidence coverage; missing cards are a gap, not a cut.
-
-    Raw names, resolved Oracle identities and unresolved names are counted
-    separately; a row without a name is malformed and never counted as a
-    card called "None".
-    """
-    recommended = [
-        row
-        for row in rows
-        if row.get("kind") == "recommended"
-        and isinstance(row.get("card"), str)
-        and str(row["card"]).strip()
-    ]
-    raw_names = {str(row["card"]) for row in recommended}
-    # A resolved identity needs an Oracle ID; a canonical name alone
-    # (or an alias without an ID) stays unresolved/unknown.
-    resolved_ids = {
-        str(row["oracle_id"])
-        for row in recommended
-        if isinstance(row.get("oracle_id"), str) and str(row["oracle_id"]).strip()
-    }
-    resolved_names = {
-        str(row["canonical"])
-        for row in recommended
-        if isinstance(row.get("oracle_id"), str)
-        and str(row["oracle_id"]).strip()
-        and isinstance(row.get("canonical"), str)
-        and str(row["canonical"]).strip()
-    }
-    unresolved = {
-        str(row["card"])
-        for row in recommended
-        if not (isinstance(row.get("oracle_id"), str) and str(row["oracle_id"]).strip())
-    }
-    pack = set(pack_names)
-    return {
-        "recommended_rows": len(recommended),
-        "recommended_cards": len(raw_names),
-        "resolved_identities": len(resolved_ids),
-        "unresolved_names": len(unresolved),
-        "in_finder_pack": len(resolved_names & pack),
-        "pack_size": len(pack),
-        "missing_from_pack": sorted(resolved_names - pack),
-    }
 
 
 def decision_projection(

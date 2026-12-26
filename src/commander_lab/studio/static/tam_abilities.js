@@ -1176,7 +1176,7 @@ const StudioTamAbilities = (() => {
     const day = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
       Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
     if (typeof answer.current_complete !== "boolean" || !Array.isArray(answer.rows) ||
-        !day(answer.catalog_date) || !day(answer.captured_on) ||
+        !day(answer.captured_on) ||
         ![null, 1, 2, 3, 4, 5].includes(answer.source_reported_bracket) ||
         answer.source_url !== "https://proxyscriptorium.com/blogs/deck-guides/how-to-play-tam-the-possibility-in-commander" ||
         typeof answer.canonical_sha256 !== "string" || !/^[a-f0-9]{64}$/.test(answer.canonical_sha256)) return null;
@@ -1188,6 +1188,7 @@ const StudioTamAbilities = (() => {
       if (typeof row?.name !== "string" || !row.name.trim() ||
           typeof row.oracle_id !== "string" || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(row.oracle_id) ||
           ids.has(row.oracle_id) || !Number.isSafeInteger(row.quantity) || row.quantity < 1 ||
+          !["ok", "changed", "missing", "not_legal"].includes(row.catalog) ||
           !(current === null && !answer.current_complete || Number.isSafeInteger(current) && current >= 0)) return null;
       ids.add(row.oracle_id);
       if (row.zone === "commander") {
@@ -1206,7 +1207,7 @@ const StudioTamAbilities = (() => {
     if (!commander || total !== 99 || (answer.current_complete && known > 99)) return null;
     // The complete current main has 99 resolved copies, including those not
     // named in this response. Do not fetch or expose those other identities.
-    return {shared, main};
+    return {shared, commander, main};
   }
 
   function referenceExplorer({h, api, scope}) {
@@ -1220,8 +1221,8 @@ const StudioTamAbilities = (() => {
     const current = ticket => active === ticket && details.open && details.isConnected &&
       matches(ticket, scope()) && ticket.epoch === scope()?.epoch;
     const clear = () => { active = null; status.textContent = ""; body.replaceChildren(); };
-    const unavailable = () => copy("The attested reference is unavailable for this catalog or list.",
-      "Die attestierte Referenz ist für diesen Katalog oder Listenstand nicht verfügbar.");
+    const unavailable = () => copy("The attested reference is unavailable for this list.",
+      "Die attestierte Referenz ist für diesen Listenstand nicht verfügbar.");
     details.addEventListener("toggle", async () => {
       if (!details.open) { clear(); return; }
       clear();
@@ -1229,18 +1230,22 @@ const StudioTamAbilities = (() => {
       if (!before) { status.textContent = unavailable(); return; }
       const ticket = {...before};
       active = ticket;
-      status.textContent = copy("Checking the reference and local catalog…", "Referenz und lokaler Katalog werden geprüft …");
+      status.textContent = copy("Checking the reference and card catalog…", "Referenz und Kartenkatalog werden geprüft …");
       try {
         const answer = await api("/api/tam/reference?" + new URLSearchParams(fields.map(key => [key, ticket[key]])));
         if (!current(ticket)) return;
         const overlap = matches(ticket, answer.scope) && referenceOverlap(answer);
         if (!overlap) { status.textContent = unavailable(); return; }
-        const {shared, main} = overlap;
+        const {shared, commander, main} = overlap;
         const complete = answer.current_complete;
         const bracket = answer.source_reported_bracket == null ? copy("Bracket unknown", "Bracket unbekannt") : copy(
           `Source-reported Bracket ${answer.source_reported_bracket}`, `Bracket ${answer.source_reported_bracket} laut Quelle`);
-        status.textContent = copy(`Catalog ${answer.catalog_date} · Captured ${answer.captured_on}`,
-          `Katalog ${answer.catalog_date} · Erfasst ${answer.captured_on}`) + " · " + bracket;
+        status.textContent = copy(`Captured ${answer.captured_on}`, `Erfasst ${answer.captured_on}`) + " · " + bracket;
+        const flag = row => row.catalog === "ok" ? "" : " · " + {
+          changed: copy("changed in your card catalog", "im Kartenkatalog geändert"),
+          missing: copy("not in your card catalog", "nicht im Kartenkatalog"),
+          not_legal: copy("not Commander legal in your card catalog", "laut Kartenkatalog nicht Commander-legal"),
+        }[row.catalog];
         const summary = complete ? copy(
           `Shared: ${shared}/99 · Current only: ${99 - shared} · Reference only: ${99 - shared}`,
           `Gemeinsam: ${shared}/99 · Nur aktuell: ${99 - shared} · Nur in der Referenz: ${99 - shared}`)
@@ -1253,7 +1258,7 @@ const StudioTamAbilities = (() => {
             "Proxy Scriptorium"), " · ", copy("No measurement for 6–8 players", "Keine Messung für 6–8 Spieler")),
           h("p", {class: "note"}, copy("Canonical list", "Kanonische Liste"), " · ",
             h("code", {title: answer.canonical_sha256}, answer.canonical_sha256.slice(0, 12))),
-          h("p", {}, "Commander: " + TAM + " · 1/1"),
+          h("p", {}, "Commander: " + TAM + " · 1/1" + flag(commander)),
           h("p", {}, summary),
           h("div", {class: "table-wrap"}, h("table", {},
             h("caption", {}, copy("Reference cards · main deck copies", "Referenzkarten · Kopien im Hauptdeck")),
@@ -1262,22 +1267,19 @@ const StudioTamAbilities = (() => {
               h("th", {scope: "col"}, copy("Current", "Aktuell")),
               ...(complete ? [h("th", {scope: "col"}, copy("Current − reference", "Aktuell − Referenz"))] : []))),
             h("tbody", {}, ...main.map(row => h("tr", {"data-oracle-id": row.oracle_id},
-              h("th", {scope: "row"}, row.name), h("td", {}, String(row.quantity)),
+              h("th", {scope: "row"}, row.name + flag(row)), h("td", {}, String(row.quantity)),
               h("td", {}, count(row.current_quantity)),
               ...(complete ? [h("td", {}, delta(row.current_quantity - row.quantity))] : [])))))));
       } catch (error) {
         if (!current(ticket)) return;
-        if (error?.status === 503 && [
-          "invalid_catalog_printing_id", "catalog_printing_conflict", "catalog_snapshot_mismatch",
-          "catalog_snapshot_incomplete", "catalog_projection_mismatch",
-        ].includes(error.detail)) {
-          status.textContent = copy(
-            "Reference unavailable. The local catalog could not be verified. Check the full Oracle snapshot (2026-12-07), then reopen this section. Your deck was not changed.",
-            "Referenz nicht verfügbar. Der lokale Katalog konnte nicht bestätigt werden. Prüfe den vollständigen Oracle-Katalog (2026-12-07) und öffne diesen Abschnitt erneut. Dein Deck wurde nicht geändert.");
-        } else if (error?.status === 409) {
+        if (error?.status === 409) {
           status.textContent = copy(
             "Reference unavailable for this revision. Check the current deck revision, then reopen this section.",
             "Referenz für diese Version nicht verfügbar. Prüfe die aktuelle Deckversion und öffne diesen Abschnitt erneut.");
+        } else if (error?.status === 503) {
+          status.textContent = copy(
+            "Reference not readable right now. Reopen this section to try again.",
+            "Referenz gerade nicht lesbar. Öffne diesen Abschnitt erneut, um es noch einmal zu versuchen.");
         } else status.textContent = unavailable();
       }
     });

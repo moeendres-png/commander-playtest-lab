@@ -1,39 +1,12 @@
 """Reviewed bilingual Tam guide pack, as exact UTF-8 bytes for packaged Studio.
 
-SHA-256 (JSON payload): 842aff54a51c9b08fbd7988a1599c0353c838634d953b41e1152d639a926cf7b.
+SHA-256 (JSON payload): 1ff83286428c1d44f081d98dcf3454cb69cb64a5e00118d7e42138a79035c43c.
 """
 
 JSON_TEXT = (
     "{\n"
     '  "schema": "studio-tam-guide-starter-1",\n'
-    '  "observed_on": "2026-12-11",\n'
     '  "commander_oracle_name": "Tam, the Possibility",\n'
-    '  "labels": {\n'
-    '    "oracle_fact": {\n'
-    '      "en": "Printed effect",\n'
-    '      "de": "Gedruckter Effekt"\n'
-    "    },\n"
-    '    "original_guide": {\n'
-    '      "en": "Discussed in a guide",\n'
-    '      "de": "Im Guide erl\xe4utert"\n'
-    "    },\n"
-    '    "listed_in_example": {\n'
-    '      "en": "In an example deck",\n'
-    '      "de": "In einer Beispielliste"\n'
-    "    },\n"
-    '    "oracle_explicit": {\n'
-    '      "en": "Multiplayer effect",\n'
-    '      "de": "Mehrspielereffekt"\n'
-    "    },\n"
-    '    "oracle_condition": {\n'
-    '      "en": "Table-dependent",\n'
-    '      "de": "Tischabh\xe4ngig"\n'
-    "    },\n"
-    '    "transfer_hypothesis": {\n'
-    '      "en": "For larger pods \xb7 untested",\n'
-    '      "de": "F\xfcr gro\xdfe Tische \xb7 ungetestet"\n'
-    "    }\n"
-    "  },\n"
     '  "guide_sources": {\n'
     '    "foiltilt": {\n'
     '      "label": "FoilTilt \xb7 Treaty Violation",\n'
@@ -222,7 +195,6 @@ JSON_TEXT = (
     '  "cards": [\n'
     "    {\n"
     '      "oracle_name": "Tomik, Orzhov Lawmage",\n'
-    '      "group": "support",\n'
     '      "roles": [\n'
     '        "combat_protection"\n'
     "      ],\n"
@@ -266,7 +238,6 @@ JSON_TEXT = (
     "    },\n"
     "    {\n"
     '      "oracle_name": "Onakke Oathkeeper",\n'
-    '      "group": "support",\n'
     '      "roles": [\n'
     '        "combat_protection",\n'
     '        "graveyard_recovery"\n'
@@ -310,7 +281,6 @@ JSON_TEXT = (
     "    },\n"
     "    {\n"
     '      "oracle_name": "Ripples of Potential",\n'
-    '      "group": "support",\n'
     '      "roles": [\n'
     '        "wipe_response",\n'
     '        "loyalty_growth"\n'
@@ -348,7 +318,6 @@ JSON_TEXT = (
     "    },\n"
     "    {\n"
     '      "oracle_name": "Elspeth, Sun\'s Champion",\n'
-    '      "group": "planeswalker",\n'
     '      "roles": [\n'
     '        "blockers",\n'
     '        "creature_board_control"\n'
@@ -394,7 +363,6 @@ JSON_TEXT = (
     "    },\n"
     "    {\n"
     '      "oracle_name": "Carth the Lion",\n'
-    '      "group": "support",\n'
     '      "roles": [\n'
     '        "refill",\n'
     '        "loyalty_cost"\n'
@@ -429,7 +397,6 @@ JSON_TEXT = (
     "    },\n"
     "    {\n"
     '      "oracle_name": "The Theorist, Jace Beleren",\n'
-    '      "group": "planeswalker",\n'
     '      "roles": [\n'
     '        "opponent_turns",\n'
     '        "card_draw",\n'
@@ -456,19 +423,10 @@ JSON_TEXT = (
     '          "locator": "Bracket 3 overview: opposing draw steps"\n'
     "        }\n"
     "      ],\n"
-    '      "table_effect": {\n'
-    '        "basis": "oracle_explicit",\n'
-    '        "mode": "per_opponent_draw_step_and_targets",\n'
-    '        "qualification": {\n'
-    '          "en": "More opposing draw steps mean more possible triggers. The bounce still needs legal targets for each opponent you choose to affect.",\n'
-    '          "de": "Mehr gegnerische Ziehsegmente bieten mehr m\xf6gliche Ausl\xf6ser. Zum Zur\xfcckgeben brauchst du bei jedem betroffenen Gegner ein g\xfcltiges Ziel."\n'
-    "        }\n"
-    "      },\n"
     '      "job_profile": {"oracle_id":"89a6e876-0b00-4671-9652-766fd7ef9bf2","jobs":["blocker_now","opponent_turns"]}\n'
     "    },\n"
     "    {\n"
     '      "oracle_name": "Teferi, Master of Time",\n'
-    '      "group": "planeswalker",\n'
     '      "roles": [\n'
     '        "opponent_turns",\n'
     '        "card_selection",\n'
@@ -494,19 +452,10 @@ JSON_TEXT = (
     '          "locator": "Sample lists: Brackets 3 and 4"\n'
     "        }\n"
     "      ],\n"
-    '      "table_effect": {\n'
-    '        "basis": "oracle_explicit",\n'
-    '        "mode": "any_player_turn_window",\n'
-    '        "qualification": {\n'
-    '          "en": "More turns mean more possible activations if he survives. This does not unlock other walkers or turn +1 into net card draw.",\n'
-    '          "de": "Mehr Z\xfcge er\xf6ffnen mehr Aktivierungen, falls er bleibt. Andere Walker erhalten das Timing nicht; +1 erh\xf6ht die Kartenanzahl auf der Hand nicht."\n'
-    "        }\n"
-    "      },\n"
     '      "job_profile": {"oracle_id":"e802fb53-7cf5-46bc-8a0b-f99cf5c20f74","jobs":["opponent_turns"]}\n'
     "    },\n"
     "    {\n"
     '      "oracle_name": "Commodore Guff",\n'
-    '      "group": "planeswalker",\n'
     '      "roles": [\n'
     '        "table_pressure",\n'
     '        "card_draw",\n'
@@ -541,19 +490,10 @@ JSON_TEXT = (
     '          "relationship": "listed_in_example",\n'
     '          "locator": "Sample lists: Brackets 2, 3 and 4"\n'
     "        }\n"
-    "      ],\n"
-    '      "table_effect": {\n'
-    '        "basis": "oracle_explicit",\n'
-    '        "mode": "each_opponent_damage",\n'
-    '        "qualification": {\n'
-    '          "en": "More opponents can be hit; damage per opponent and cards drawn do not rise just because the table is larger.",\n'
-    '          "de": "Mehr Gegner k\xf6nnen getroffen werden. Schaden pro Gegner und Kartenziehen steigen nicht allein durch einen gr\xf6\xdferen Tisch."\n'
-    "        }\n"
-    "      }\n"
+    "      ]\n"
     "    },\n"
     "    {\n"
     '      "oracle_name": "Chandra, Legacy of Fire",\n'
-    '      "group": "planeswalker",\n'
     '      "roles": [\n'
     '        "table_pressure",\n'
     '        "red_mana"\n'
@@ -577,19 +517,10 @@ JSON_TEXT = (
     '          "relationship": "listed_in_example",\n'
     '          "locator": "Sample lists: Brackets 2, 3 and 4"\n'
     "        }\n"
-    "      ],\n"
-    '      "table_effect": {\n'
-    '        "basis": "oracle_explicit",\n'
-    '        "mode": "each_opponent_damage",\n'
-    '        "qualification": {\n'
-    '          "en": "This can pressure all opponents repeatedly without spending loyalty on the damage trigger. A wider table does not raise damage per opponent.",\n'
-    '          "de": "Der Ausl\xf6ser kann wiederholt alle Gegner treffen, ohne Loyalit\xe4t auszugeben. Mehr Gegner erh\xf6hen nicht den Schaden pro Person."\n'
-    "        }\n"
-    "      }\n"
+    "      ]\n"
     "    },\n"
     "    {\n"
     '      "oracle_name": "Command Tower",\n'
-    '      "group": "land",\n'
     '      "roles": [\n'
     '        "unrestricted_fixing"\n'
     "      ],\n"
@@ -613,15 +544,10 @@ JSON_TEXT = (
     '          "locator": "Sample deck: Lands"\n'
     "        }\n"
     "      ],\n"
-    '      "land_facts": {\n'
-    '        "entry": "no_printed_tapped_condition",\n'
-    '        "profile": "commander_identity_unrestricted"\n'
-    "      },\n"
     '      "job_profile": {"oracle_id":"0895c9b7-ae7d-4bb3-af17-3b75deb50a25","jobs":["tam_symbol"]}\n'
     "    },\n"
     "    {\n"
     '      "oracle_name": "Exotic Orchard",\n'
-    '      "group": "land",\n'
     '      "roles": [\n'
     '        "opponent_dependent_fixing"\n'
     "      ],\n"
@@ -645,23 +571,10 @@ JSON_TEXT = (
     '          "locator": "Sample deck: Lands"\n'
     "        }\n"
     "      ],\n"
-    '      "land_facts": {\n'
-    '        "entry": "no_printed_tapped_condition",\n'
-    '        "profile": "opponents_lands_unrestricted"\n'
-    "      },\n"
-    '      "table_effect": {\n'
-    '        "basis": "oracle_condition",\n'
-    '        "mode": "opponent_lands",\n'
-    '        "qualification": {\n'
-    '          "en": "More opponents may give more color options, not more mana or guaranteed green/blue.",\n'
-    '          "de": "Mehr Gegner k\xf6nnen die Farbauswahl erweitern, liefern aber nicht mehr Mana und garantieren weder Gr\xfcn noch Blau."\n'
-    "        }\n"
-    "      },\n"
     '      "job_profile": {"oracle_id":"27b047e3-0d41-45e2-98e9-9391d7923a1e","jobs":["conditional_symbol"]}\n'
     "    },\n"
     "    {\n"
     '      "oracle_name": "Plaza of Heroes",\n'
-    '      "group": "land",\n'
     '      "roles": [\n'
     '        "legendary_spell_fixing",\n'
     '        "conditional_unrestricted_fixing",\n'
@@ -687,10 +600,6 @@ JSON_TEXT = (
     '          "locator": "Bracket 3: changing the mana base"\n'
     "        }\n"
     "      ],\n"
-    '      "land_facts": {\n'
-    '        "entry": "no_printed_tapped_condition",\n'
-    '        "profile": "legendary_spell_or_permanent_color"\n'
-    "      },\n"
     '      "transfer": {\n'
     '        "basis": "transfer_hypothesis",\n'
     '        "text": {\n'
@@ -702,7 +611,6 @@ JSON_TEXT = (
     "    },\n"
     "    {\n"
     '      "oracle_name": "Interplanar Beacon",\n'
-    '      "group": "land",\n'
     '      "roles": [\n'
     '        "planeswalker_only_fixing",\n'
     '        "colorless_mana"\n'
@@ -722,15 +630,10 @@ JSON_TEXT = (
     '          "locator": "Sample lists: Brackets 2, 3 and 4"\n'
     "        }\n"
     "      ],\n"
-    '      "land_facts": {\n'
-    '        "entry": "no_printed_tapped_condition",\n'
-    '        "profile": "colorless_or_walker_spell_filter"\n'
-    "      },\n"
     '      "job_profile": {"oracle_id":"073169f2-da3a-4a93-8c01-b3fd8558d225","jobs":["walker_cast_only"]}\n'
     "    },\n"
     "    {\n"
     '      "oracle_name": "Transformative Commons",\n'
-    '      "group": "land",\n'
     '      "roles": [\n'
     '        "green_blue_fixing",\n'
     '        "conditional_entry"\n'
@@ -749,15 +652,10 @@ JSON_TEXT = (
     '          "relationship": "listed_in_example",\n'
     '          "locator": "Bracket 2 sample list; Commons/Annex mana-base discussion"\n'
     "        }\n"
-    "      ],\n"
-    '      "land_facts": {\n'
-    '        "entry": "tapped_without_walker",\n'
-    '        "profile": "green_blue_unrestricted"\n'
-    "      }\n"
+    "      ]\n"
     "    },\n"
     "    {\n"
     '      "oracle_name": "Karn\'s Bastion",\n'
-    '      "group": "land",\n'
     '      "roles": [\n'
     '        "colorless_mana",\n'
     '        "loyalty_growth"\n'
@@ -790,15 +688,10 @@ JSON_TEXT = (
     '          "relationship": "discussed",\n'
     '          "locator": "Proliferate engine and mana plan"\n'
     "        }\n"
-    "      ],\n"
-    '      "land_facts": {\n'
-    '        "entry": "no_printed_tapped_condition",\n'
-    '        "profile": "colorless_with_proliferate"\n'
-    "      }\n"
+    "      ]\n"
     "    },\n"
     "    {\n"
     '      "oracle_name": "Oath of Nissa",\n'
-    '      "group": "support",\n'
     '      "roles": [\n'
     '        "planeswalker_only_fixing",\n'
     '        "card_selection"\n'
@@ -853,7 +746,6 @@ JSON_TEXT = (
     "    },\n"
     "    {\n"
     '      "oracle_name": "Bloom Tender",\n'
-    '      "group": "support",\n'
     '      "roles": [\n'
     '        "mana_development",\n'
     '        "permanent_color_fixing"\n'
@@ -896,7 +788,6 @@ JSON_TEXT = (
     "    },\n"
     "    {\n"
     '      "oracle_name": "Oath of Teferi",\n'
-    '      "group": "support",\n'
     '      "roles": [\n'
     '        "extra_loyalty_activation",\n'
     '        "blink"\n'
@@ -933,7 +824,6 @@ JSON_TEXT = (
     "    },\n"
     "    {\n"
     '      "oracle_name": "Vronos, Masked Inquisitor",\n'
-    '      "group": "planeswalker",\n'
     '      "roles": [\n'
     '        "combat_protection",\n'
     '        "table_interaction"\n'
@@ -972,7 +862,6 @@ JSON_TEXT = (
     "    },\n"
     "    {\n"
     '      "oracle_name": "Evolving Wilds",\n'
-    '      "group": "land",\n'
     '      "roles": [\n'
     '        "land_search_fixing"\n'
     "      ],\n"
@@ -1003,7 +892,6 @@ JSON_TEXT = (
     "    },\n"
     "    {\n"
     '      "oracle_name": "Arcane Signet",\n'
-    '      "group": "support",\n'
     '      "roles": [\n'
     '        "unrestricted_fixing"\n'
     "      ],\n"
@@ -1034,7 +922,6 @@ JSON_TEXT = (
     "    },\n"
     "    {\n"
     '      "oracle_name": "Farseek",\n'
-    '      "group": "support",\n'
     '      "roles": [\n'
     '        "land_search_fixing"\n'
     "      ],\n"
@@ -1065,7 +952,6 @@ JSON_TEXT = (
     "    {\n"
     '      "oracle_name": "Gideon\'s Memorial",\n'
     '      "oracle_id": "c8f08704-7330-4fa9-b456-2e96aa252a2c",\n'
-    '      "group": "support",\n'
     '      "roles": [\n'
     '        "planeswalker_only_fixing"\n'
     "      ],\n"
@@ -1089,7 +975,6 @@ JSON_TEXT = (
     "    {\n"
     '      "oracle_name": "Chromatic Lantern",\n'
     '      "oracle_id": "539f5396-d99a-417d-a84c-dff7930b5900",\n'
-    '      "group": "support",\n'
     '      "roles": [\n'
     '        "unrestricted_fixing"\n'
     "      ],\n"
@@ -1122,7 +1007,6 @@ JSON_TEXT = (
     "    {\n"
     '      "oracle_name": "Terramorphic Expanse",\n'
     '      "oracle_id": "1bd3e453-aa21-4ee6-95c2-d6d920ee8e7a",\n'
-    '      "group": "land",\n'
     '      "roles": [\n'
     '        "land_search_fixing"\n'
     "      ],\n"
@@ -1155,7 +1039,6 @@ JSON_TEXT = (
     "    {\n"
     '      "oracle_name": "The Eternal Wanderer",\n'
     '      "oracle_id": "20a1671d-e8a4-4cf1-87a7-f2f6319f4b9e",\n'
-    '      "group": "planeswalker",\n'
     '      "roles": [\n'
     '        "blockers",\n'
     '        "creature_board_control"\n'
@@ -1180,7 +1063,6 @@ JSON_TEXT = (
     "    {\n"
     '      "oracle_name": "Saheeli, Sublime Artificer",\n'
     '      "oracle_id": "ab655810-f67e-4576-9174-35b16f5e3235",\n'
-    '      "group": "planeswalker",\n'
     '      "roles": [\n'
     '        "blockers"\n'
     "      ],\n"
@@ -1204,7 +1086,6 @@ JSON_TEXT = (
     "    {\n"
     '      "oracle_name": "Blasphemous Act",\n'
     '      "oracle_id": "7a2484a9-04fd-41a0-8224-610c1c07ed10",\n'
-    '      "group": "support",\n'
     '      "roles": [\n'
     '        "creature_board_control"\n'
     "      ],\n"
@@ -1228,7 +1109,6 @@ JSON_TEXT = (
     "    {\n"
     '      "oracle_name": "Birds of Paradise",\n'
     '      "oracle_id": "d3a0b660-358c-41bd-9cd2-41fbf3491b1a",\n'
-    '      "group": "support",\n'
     '      "roles": [\n'
     '        "unrestricted_fixing"\n'
     "      ],\n"
@@ -1261,7 +1141,6 @@ JSON_TEXT = (
     "    {\n"
     '      "oracle_name": "Teferi\'s Protection",\n'
     '      "oracle_id": "0d4ecdb1-ec90-497f-a7a4-1c68092b8757",\n'
-    '      "group": "support",\n'
     '      "roles": [\n'
     '        "wipe_response"\n'
     "      ],\n"
@@ -1285,7 +1164,6 @@ JSON_TEXT = (
     "    {\n"
     '      "oracle_name": "Delighted Halfling",\n'
     '      "oracle_id": "f9d3b046-0b95-4103-a630-4b3fb88bb60b",\n'
-    '      "group": "support",\n'
     '      "roles": [\n'
     '        "legendary_spell_fixing",\n'
     '        "colorless_mana"\n'
@@ -1310,7 +1188,6 @@ JSON_TEXT = (
     "    {\n"
     '      "oracle_name": "Wrenn and Realmbreaker",\n'
     '      "oracle_id": "4566fb92-448e-4b3f-9045-9d74323c35d1",\n'
-    '      "group": "planeswalker",\n'
     '      "roles": [\n'
     '        "unrestricted_fixing",\n'
     '        "graveyard_recovery"\n'
@@ -1341,21 +1218,15 @@ JSON_TEXT = (
     "        }\n"
     "      ]\n"
     "    },\n"
-    '    {"oracle_name":"Nature\'s Lore","oracle_id":"78826359-fe63-44ad-adc4-a17ffcd710e4","group":"support","roles":["land_search_fixing"],"guide":[{"source":"shielded_lotus","relationship":"discussed","locator":"Early Game (C. K.; Landtypen / land types)"}],"mechanics":{"source":"natures_lore_print","text":{"en":"Can fetch nonbasic Forests too. The spell does not force tapped entry; the land\'s own rules still apply.","de":"Findet auch Nichtstandardl\xe4nder vom Typ Wald. Der Spruch erzwingt keinen getappten Eintritt; eigene Regeln des Lands gelten."}}},\n'
-    '    {"oracle_name":"Three Visits","oracle_id":"1b882a0e-0ede-4d1a-bd1a-9b7cffbcde8e","group":"support","roles":["land_search_fixing"],"guide":[{"source":"shielded_lotus","relationship":"discussed","locator":"Early Game (C. K.; Landtypen / land types)"}],"mechanics":{"source":"three_visits_print","text":{"en":"Can fetch nonbasic Forests too. The spell does not force tapped entry; the land\'s own rules still apply.","de":"Findet auch Nichtstandardl\xe4nder vom Typ Wald. Der Spruch erzwingt keinen getappten Eintritt; eigene Regeln des Lands gelten."}}}\n'
+    '    {"oracle_name":"Nature\'s Lore","oracle_id":"78826359-fe63-44ad-adc4-a17ffcd710e4","roles":["land_search_fixing"],"guide":[{"source":"shielded_lotus","relationship":"discussed","locator":"Early Game (C. K.; Landtypen / land types)"}],"mechanics":{"source":"natures_lore_print","text":{"en":"Can fetch nonbasic Forests too. The spell does not force tapped entry; the land\'s own rules still apply.","de":"Findet auch Nichtstandardl\xe4nder vom Typ Wald. Der Spruch erzwingt keinen getappten Eintritt; eigene Regeln des Lands gelten."}}},\n'
+    '    {"oracle_name":"Three Visits","oracle_id":"1b882a0e-0ede-4d1a-bd1a-9b7cffbcde8e","roles":["land_search_fixing"],"guide":[{"source":"shielded_lotus","relationship":"discussed","locator":"Early Game (C. K.; Landtypen / land types)"}],"mechanics":{"source":"three_visits_print","text":{"en":"Can fetch nonbasic Forests too. The spell does not force tapped entry; the land\'s own rules still apply.","de":"Findet auch Nichtstandardl\xe4nder vom Typ Wald. Der Spruch erzwingt keinen getappten Eintritt; eigene Regeln des Lands gelten."}}}\n'
     "  ],\n"
     '  "strategy_cards": [\n'
-    '    {"id":"two_mana_jobs","basis":"transfer_hypothesis","title":{"en":"Cast Tam, then pay for Tam","de":"Tam wirken, dann Tam bezahlen"},"advice":{"en":"Check early green and blue separately from a later full WUBRG activation. Her discount saves generic mana only. Keep real color sources ahead of land slots that just filter for walkers or enter tapped before the first walker.","de":"Pr\xfcfe fr\xfches Gr\xfcn und Blau getrennt von einer sp\xe4teren WUBRG-Aktivierung. Tam spart nur generisches Mana. Plane echte Farbquellen ein, bevor du L\xe4nder nur f\xfcr Walker oder mit sp\xe4terem ungetappten Eintritt z\xe4hlst."},"examples":["Command Tower","Interplanar Beacon","Transformative Commons","Bloom Tender"],"guide":["foiltilt","gametyrant","nerd_leagues","possibility_engine"],"mechanics":["reality_fracture","foundations","war_of_the_spark","double_masters"]},\n'
-    '    {"id":"board_first","basis":"transfer_hypothesis","title":{"en":"Give the first walker a job","de":"Der erste Walker braucht eine Aufgabe"},"advice":{"en":"At a 6\u20138-player table, start with blockers, removal or a real draw effect before planning for an ultimate. A combat cap or tax helps protect the board but can still leave it open to spells and repeated combats.","de":"Am Tisch mit 6\u20138 Spielern zuerst Blocker, Entferner oder echtes Kartenziehen einplanen, erst dann ein Ultimate. Angriffsgrenzen und Zusatzkosten helfen im Kampf, aber nicht gegen Zauber oder jeden weiteren Kampf."},"examples":["Elspeth, Sun\'s Champion","Tomik, Orzhov Lawmage","Onakke Oathkeeper"],"guide":["gametyrant","draftsim","nerd_leagues"],"mechanics":["reality_fracture","commander_masters","elspeth_print"]},\n'
-    '    {"id":"plan_for_resets","basis":"transfer_hypothesis","title":{"en":"Protect once, rebuild once","de":"Einmal sch\xfctzen, einmal neu aufbauen"},"advice":{"en":"Pick one way to survive a reset and a separate way to get the next walker. Ripples needs counters; Onakke needs a walker in the graveyard; Carth finds another walker instead. Don\u2019t expose every payoff to one reset.","de":"Plane einen Schutz vor dem Abr\xe4umen und getrennt davon einen Weg zum n\xe4chsten Walker. Ripples braucht Marken, Onakke einen Walker im Friedhof, Carth findet einen anderen. Setze nicht alles demselben Abr\xe4umen aus."},"examples":["Ripples of Potential","Onakke Oathkeeper","Carth the Lion"],"guide":["gametyrant","shielded_lotus","possibility_engine"],"mechanics":["lost_caverns","commander_masters","modern_horizons_2"]},\n'
-    '    {"id":"use_opponent_turns","basis":"transfer_hypothesis","title":{"en":"Use the turns between yours","de":"Nutze die Z\xfcge der anderen"},"advice":{"en":"Distinguish a trigger that uses each opponent\u2019s draw step from one walker gaining extra timing. They gain windows at bigger tables, not guaranteed value. Check whether you need more cards, better cards or one attacker out of combat.","de":"Unterscheide einen Ausl\xf6ser pro gegnerischem Ziehsegment von einem einzelnen Walker, der neue Zeitfenster bekommt. Ein gr\xf6\xdferer Tisch bietet mehr M\xf6glichkeiten, keinen garantierten Ertrag. Brauchst du mehr Karten, bessere Karten oder einen Angreifer weniger?"},"examples":["The Theorist, Jace Beleren","Teferi, Master of Time"],"guide":["foiltilt","nerd_leagues","draftsim"],"mechanics":["reality_fracture","core_2021"]},\n'
-    '    {"id":"finish_across_table","basis":"transfer_hypothesis","title":{"en":"Give loyalty a way to end the game","de":"Mit Loyalit\xe4t die Partie beenden"},"advice":{"en":"Pick a payoff that can reach the table. Tam counts distinct walker types at resolution; Guff and Chandra count your walkers. Diversity fuels Tam, while a board that survives can turn into damage to every opponent.","de":"W\xe4hle einen Effekt, der den ganzen Tisch erreicht. Tam z\xe4hlt beim Verrechnen unterschiedliche Planeswalker-Typen, Guff und Chandra z\xe4hlen deine Walker. Vielfalt hilft Tam; ein \xfcberlebendes Feld kann alle Gegner treffen."},"examples":["Commodore Guff","Chandra, Legacy of Fire","Oath of Teferi"],"guide":["gametyrant","draftsim","foiltilt"],"mechanics":["reality_fracture","commander_masters","dominaria"]}\n'
-    "  ],\n"
-    '  "limits": {\n'
-    '    "identity": "Require a unique exact canonical Oracle name in the local catalog. Pinned records and reviewed job profiles also require their exact Oracle ID. Missing or ambiguous does not mean absent.",\n'
-    '    "source_scope": "Seven directly authored guide/primer families used here, not a coverage claim. A role recommendation is a cited author\'s advice for their build, never a rating. Discussion and listed examples do not qualify. An observed date is not a publication date.",\n'
-    '    "performance": "No verified 6\u20138-player test, no ratings, tiers, ranks, inclusion or outcomes. Printed scaling is not improved performance; contextual advice is a transfer hypothesis.",\n'
-    '    "ui": "Use existing local data for images/Oracle detail, selection, and actual ownership. Source URLs are attribution links only; no auto-loading or importing. No price inference, inventory or deck edits."\n'
-    "  }\n"
+    '    {"basis":"transfer_hypothesis","title":{"en":"Cast Tam, then pay for Tam","de":"Tam wirken, dann Tam bezahlen"},"advice":{"en":"Check early green and blue separately from a later full WUBRG activation. Her discount saves generic mana only. Keep real color sources ahead of land slots that just filter for walkers or enter tapped before the first walker.","de":"Pr\xfcfe fr\xfches Gr\xfcn und Blau getrennt von einer sp\xe4teren WUBRG-Aktivierung. Tam spart nur generisches Mana. Plane echte Farbquellen ein, bevor du L\xe4nder nur f\xfcr Walker oder mit sp\xe4terem ungetappten Eintritt z\xe4hlst."},"guide":["foiltilt","gametyrant","nerd_leagues","possibility_engine"]},\n'
+    '    {"basis":"transfer_hypothesis","title":{"en":"Give the first walker a job","de":"Der erste Walker braucht eine Aufgabe"},"advice":{"en":"At a 6\u20138-player table, start with blockers, removal or a real draw effect before planning for an ultimate. A combat cap or tax helps protect the board but can still leave it open to spells and repeated combats.","de":"Am Tisch mit 6\u20138 Spielern zuerst Blocker, Entferner oder echtes Kartenziehen einplanen, erst dann ein Ultimate. Angriffsgrenzen und Zusatzkosten helfen im Kampf, aber nicht gegen Zauber oder jeden weiteren Kampf."},"guide":["gametyrant","draftsim","nerd_leagues"]},\n'
+    '    {"basis":"transfer_hypothesis","title":{"en":"Protect once, rebuild once","de":"Einmal sch\xfctzen, einmal neu aufbauen"},"advice":{"en":"Pick one way to survive a reset and a separate way to get the next walker. Ripples needs counters; Onakke needs a walker in the graveyard; Carth finds another walker instead. Don\u2019t expose every payoff to one reset.","de":"Plane einen Schutz vor dem Abr\xe4umen und getrennt davon einen Weg zum n\xe4chsten Walker. Ripples braucht Marken, Onakke einen Walker im Friedhof, Carth findet einen anderen. Setze nicht alles demselben Abr\xe4umen aus."},"guide":["gametyrant","shielded_lotus","possibility_engine"]},\n'
+    '    {"basis":"transfer_hypothesis","title":{"en":"Use the turns between yours","de":"Nutze die Z\xfcge der anderen"},"advice":{"en":"Distinguish a trigger that uses each opponent\u2019s draw step from one walker gaining extra timing. They gain windows at bigger tables, not guaranteed value. Check whether you need more cards, better cards or one attacker out of combat.","de":"Unterscheide einen Ausl\xf6ser pro gegnerischem Ziehsegment von einem einzelnen Walker, der neue Zeitfenster bekommt. Ein gr\xf6\xdferer Tisch bietet mehr M\xf6glichkeiten, keinen garantierten Ertrag. Brauchst du mehr Karten, bessere Karten oder einen Angreifer weniger?"},"guide":["foiltilt","nerd_leagues","draftsim"]},\n'
+    '    {"basis":"transfer_hypothesis","title":{"en":"Give loyalty a way to end the game","de":"Mit Loyalit\xe4t die Partie beenden"},"advice":{"en":"Pick a payoff that can reach the table. Tam counts distinct walker types at resolution; Guff and Chandra count your walkers. Diversity fuels Tam, while a board that survives can turn into damage to every opponent.","de":"W\xe4hle einen Effekt, der den ganzen Tisch erreicht. Tam z\xe4hlt beim Verrechnen unterschiedliche Planeswalker-Typen, Guff und Chandra z\xe4hlen deine Walker. Vielfalt hilft Tam; ein \xfcberlebendes Feld kann alle Gegner treffen."},"guide":["gametyrant","draftsim","foiltilt"]}\n'
+    "  ]\n"
     "}\n"
 )

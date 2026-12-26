@@ -6,10 +6,9 @@ gameplay, or normative role quotas. No Guide, price or usage data feed them.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import sqlite3
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final, Literal
@@ -22,7 +21,6 @@ from . import (
     tam_protection,
     tam_shortlist_store,
 )
-from .store import StudioStore
 from .tam_shortlist import ShortlistRefused, VariantView, _valid_key, _valid_oracle
 
 Role = Literal[
@@ -65,7 +63,7 @@ ROLES: Final[tuple[Role, ...]] = (
 )
 Assessment = Literal["direct", "conditional", "assessed_absent", "unassessed"]
 Assessed = Literal["direct", "conditional", "assessed_absent"]
-FactSource = Literal["catalogue_type", "oracle_mana", "oracle_protection", "reviewed_profile"]
+FactSource = Literal["catalogue_type", "oracle_mana", "oracle_protection"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,25 +81,6 @@ class Slot:
     card_id: str
     quantity: int
     card: Card | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class RoleFact:
-    role: Role
-    assessment: Assessed
-
-
-@dataclass(frozen=True, slots=True)
-class Profile:
-    """Optional server-owned, independently reviewed facts for one Oracle snapshot."""
-
-    card_digest: str
-    facts: tuple[RoleFact, ...]
-
-
-def digest(card: Card) -> str:
-    fields = (card.oracle_id, card.name, card.type_line, card.oracle_text)
-    return hashlib.sha256(json.dumps(fields, ensure_ascii=True).encode()).hexdigest()
 
 
 @dataclass(frozen=True, slots=True)
@@ -212,12 +191,12 @@ def _protection(card: Card) -> dict[Role, Assessed]:
     return facts
 
 
-def assess(slots: Sequence[Slot], profiles: Mapping[str, Profile] | None = None) -> Coverage:
+def assess(slots: Sequence[Slot]) -> Coverage:
     """Pure counts over main slots only; no role targets, rankings, or board estimates.
 
-    A missed profile is not a negative finding. Printed-type, scope-specific protection,
-    and parsed mana facts come from the canonical card; only digest-bound reviewed
-    profiles may add other facts. Duplicate local rows are refused, not counted twice.
+    A missing fact is not a negative finding. Printed-type, scope-specific protection
+    and parsed mana facts come from the canonical card; every other role stays
+    unassessed. Duplicate local rows are refused, not counted twice.
     Multiple different local IDs for the same Oracle parent retain physical counts.
     """
     seen: set[str] = set()
@@ -252,22 +231,6 @@ def assess(slots: Sequence[Slot], profiles: Mapping[str, Profile] | None = None)
             protection = _protection(card)
             facts.update(protection)
             sources.update(dict.fromkeys(protection, "oracle_protection"))
-            profile = profiles.get(oid) if profiles is not None else None
-            if profile is not None and profile.card_digest == digest(card):
-                profile_facts = {fact.role: fact.assessment for fact in profile.facts}
-                if (
-                    len(profile_facts) != len(profile.facts)
-                    or any(role not in ROLES for role in profile_facts)
-                    or any(
-                        value not in {"direct", "conditional", "assessed_absent"}
-                        for value in profile_facts.values()
-                    )
-                ):
-                    raise ShortlistRefused("invalid_role_profile")
-                for role, assessment in profile_facts.items():
-                    if role not in facts:
-                        facts[role] = assessment
-                        sources[role] = "reviewed_profile"
         if sum(value in ("direct", "conditional") for value in facts.values()) > 1:
             overlap += slot.quantity
         for role, entries in by_role.items():
@@ -356,20 +319,7 @@ def _scoped_slots(db: sqlite3.Connection, expected: VariantView) -> list[Slot]:
     return slots
 
 
-def read(
-    store: StudioStore, expected: VariantView, profiles: Mapping[str, Profile] | None = None
-) -> Coverage:
-    """Read the exact variant atomically from an already-open Studio store."""
-    with tam_shortlist_store._transaction(store, write=False) as db:
-        slots = _scoped_slots(db, expected)
-    return assess(slots, profiles)
-
-
-def read_local(
-    directory: Path | str | None,
-    expected: VariantView,
-    profiles: Mapping[str, Profile] | None = None,
-) -> Coverage:
+def read_local(directory: Path | str | None, expected: VariantView) -> Coverage:
     """Open an existing local store read-only; never create or migrate a database."""
     try:
         # The existing Finder reader sets query_only and already opens a transaction.
@@ -377,4 +327,4 @@ def read_local(
             slots = _scoped_slots(db, expected)
     except (sqlite3.Error, OSError, RuntimeError):
         raise ShortlistRefused("store_unavailable") from None
-    return assess(slots, profiles)
+    return assess(slots)

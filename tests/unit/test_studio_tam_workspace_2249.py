@@ -58,14 +58,14 @@ def test_workspace_shortcuts_read_only_with_honest_empty_and_stale_states() -> N
           name:"Synthetic option", ownership:"unknown", type_line:"Planeswalker",
           guide_notes:[], sample:null};
         let answer = {rows:[fixture],next_offset:null};
-        let resolve;
+        let resolve, reject;
         const api = (...args) => {
           assert.equal(args.length,1,"navigation sends only GET");
           const url = new URL(args[0],"http://localhost");
           calls.push(Object.fromEntries(url.searchParams));
           assert.equal(url.pathname,"/api/tam/discovery");
-          if (url.searchParams.has("oracle_id")) return new Promise(done=>{resolve=done;});
-          return Promise.resolve(answer);
+          if (url.searchParams.has("oracle_id")) return new Promise((done,fail)=>{resolve=done;reject=fail;});
+          return answer ? Promise.resolve(answer) : Promise.reject({status:503,detail:"store_unavailable"});
         };
         const ui = picker.mount({h,api,scope:()=>scope,live:()=>true});
         const nodes = pred => [...walk(ui.panel)].filter(pred);
@@ -191,6 +191,16 @@ def test_workspace_shortcuts_read_only_with_honest_empty_and_stale_states() -> N
           resolve({...fixture,oracle_id:"wrong"});
           await flush();
           assert.equal(hasText(ui.panel,"Card unavailable for this variant."),true);
+          const busy="The Studio store is busy. Try again.";
+          press(fixture.name);
+          reject({status:503,detail:"store_unavailable"});
+          await flush();
+          assert.equal(hasText(ui.panel,busy),true,"a busy store is not a wrong deck (card)");
+          answer=null;
+          press("Table support");
+          await flush();
+          assert.equal(nodes(n=>n.textContent===busy).length>0,true,"a busy store is not a wrong deck (list)");
+          assert.equal(hasText(ui.panel,"Discovery is unavailable for this variant."),false);
           console.log(JSON.stringify([
             "quick filters","guide sort opt-in and bracket disclosure","empty recovery","guide and no-guide details","stale and wrong card rejection",
           ]));

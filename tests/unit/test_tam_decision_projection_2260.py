@@ -1,9 +1,7 @@
 """TAM decision projection tests (Refs #2260)."""
 
 from commander_lab.studio.tam_decision import (
-    board_subtypes,
     decision_projection,
-    guide_coverage,
     mana_purposes,
     planeswalker_subtypes,
     subtypes_are_alternative,
@@ -211,38 +209,11 @@ def test_subtypes_dedupe_and_face_dependence() -> None:
     assert planeswalker_subtypes("Legendary Planeswalker — Chandra") == ["Chandra"]
     assert planeswalker_subtypes("Legendary Creature — Human Wizard") == []
     assert planeswalker_subtypes("Legendary Creature — Planeswalker Horror") == []
-    board = board_subtypes(
-        [
-            "Legendary Planeswalker — Chandra",
-            "Legendary Planeswalker — Chandra",
-            "Legendary Planeswalker — Tam",
-        ]
-    )
-    assert board == ["Chandra", "Tam"]
     assert not subtypes_are_alternative("Legendary Planeswalker — Chandra")
     assert subtypes_are_alternative("Legendary Creature — Human // Legendary Planeswalker — Bolas")
     assert subtypes_are_alternative(
         "Legendary Planeswalker — Chandra // Legendary Planeswalker — Tam"
     )
-
-
-def test_guide_coverage_counts_raw_resolved_unresolved_separately() -> None:
-    rows = [
-        {"kind": "recommended", "card": "A", "canonical": "A", "oracle_id": "id-a"},
-        {"kind": "recommended", "card": "B", "canonical": "B", "oracle_id": "id-b"},
-        {"kind": "recommended", "card": "Shalai, Silent Arbiter", "canonical": None},
-        {"kind": "recommended", "canonical": "Nameless"},
-        {"kind": "mention", "card": "C", "canonical": "C"},
-        {"kind": "conditional", "card": "D", "canonical": "D"},
-    ]
-    coverage = guide_coverage(rows, ["A", "X"])
-    assert coverage["recommended_rows"] == 3
-    assert coverage["recommended_cards"] == 3
-    assert coverage["resolved_identities"] == 2
-    assert coverage["unresolved_names"] == 1
-    assert coverage["in_finder_pack"] == 1
-    assert coverage["pack_size"] == 2
-    assert coverage["missing_from_pack"] == ["B"]
 
 
 def test_projection_labels_guide_evidence_and_function_provenance() -> None:
@@ -263,6 +234,20 @@ def test_projection_labels_guide_evidence_and_function_provenance() -> None:
     assert decision["guide_coverage"]["unresolved_names"] == 0
 
 
+def _recount(rows: list[dict[str, object]], pack_names: list[str]) -> dict[str, int]:
+    """Raw names, resolved Oracle identities and unresolved names are counted separately."""
+    named = [r for r in rows if r.get("kind") == "recommended" and str(r.get("card") or "").strip()]
+    resolved = [r for r in named if str(r.get("oracle_id") or "").strip()]
+    return {
+        "recommended_rows": len(named),
+        "recommended_cards": len({r["card"] for r in named}),
+        "resolved_identities": len({r["oracle_id"] for r in resolved}),
+        "unresolved_names": len({r["card"] for r in named if r not in resolved}),
+        "in_finder_pack": len({r.get("canonical") for r in resolved} & set(pack_names)),
+        "pack_size": len(set(pack_names)),
+    }
+
+
 def test_guide_coverage_constant_matches_dataset() -> None:
     """Drift guard: GUIDE_COVERAGE must equal a recount of the merged data."""
     import json
@@ -280,16 +265,8 @@ def test_guide_coverage_constant_matches_dataset() -> None:
         retrieved.add(payload["retrieved_at"])
     pack = _pack(None)
     pack_names = [str(card["oracle_name"]) for card in pack["cards"]]  # type: ignore[index]
-    recount = guide_coverage(rows, pack_names)
-    for key in (
-        "recommended_rows",
-        "recommended_cards",
-        "resolved_identities",
-        "unresolved_names",
-        "in_finder_pack",
-        "pack_size",
-    ):
-        assert recount[key] == GUIDE_COVERAGE[key], key
+    for key, value in _recount(rows, pack_names).items():
+        assert GUIDE_COVERAGE[key] == value, key
     assert retrieved == {GUIDE_COVERAGE["retrieved_at"]}
 
 
@@ -361,20 +338,6 @@ def test_mixed_modes_all_preserved_in_projection() -> None:
     kinds = [(m["kind"], m["restriction"]) for m in decision["mana_modes"]]
     assert ("free", None) in kinds
     assert ("cast_only", "legendary") in kinds
-
-
-def test_guide_coverage_canonical_name_without_oracle_id_is_unresolved() -> None:
-    rows = [
-        {"kind": "recommended", "card": "A", "canonical": "A"},
-        {"kind": "recommended", "card": "Alias", "canonical": "B", "oracle_id": "id-b"},
-        {"kind": "recommended", "card": "B", "canonical": "B", "oracle_id": "id-b"},
-        {"kind": "recommended", "card": "C", "canonical": "C", "oracle_id": "id-c1"},
-        {"kind": "recommended", "card": "C", "canonical": "C", "oracle_id": "id-c2"},
-    ]
-    coverage = guide_coverage(rows, ["B"])
-    assert coverage["resolved_identities"] == 3
-    assert coverage["unresolved_names"] == 1
-    assert coverage["in_finder_pack"] == 1
 
 
 def test_granted_abilities_wrenn_and_jiang_are_not_own_production() -> None:

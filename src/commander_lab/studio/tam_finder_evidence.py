@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import re
 import sqlite3
 from collections import defaultdict
@@ -17,6 +16,7 @@ from urllib.parse import urlsplit
 from . import tam_abilities, tam_evidence_order
 from .store import DATABASE_NAME, studio_data_dir
 from .tam_import import OBSERVED_THEME_DATA_CLASS, TAM_COMMANDER_NAME
+from .tam_shortlist import ShortlistRefused, VariantView
 
 _MAX_DECKS = 2048
 _MAX_EVIDENCE_ROWS = 96
@@ -58,77 +58,6 @@ def _unique_canonical(db: sqlite3.Connection, name: str) -> str | None:
         return None
     value = rows[0][0]
     return value if isinstance(value, str) and _ORACLE_ID.fullmatch(value) else None
-
-
-def _is_tam(db: sqlite3.Connection, rows: list[tuple[object, object]], tam_id: str) -> bool:
-    if len(rows) != 1:
-        return False
-    card_id, quantity = rows[0]
-    if not isinstance(card_id, str) or type(quantity) is not int or quantity != 1:
-        return False
-    stored = db.execute("SELECT oracle_id FROM card WHERE card_id = ?", (card_id,)).fetchone()
-    return stored[0] == tam_id if stored is not None else card_id == f"scryfall:{tam_id}"
-
-
-def _authorize(
-    db: sqlite3.Connection, deck_id: str, branch: str, revision_id: str, draft_stamp: str
-) -> str:
-    tam_id = _unique_canonical(db, TAM_COMMANDER_NAME)
-    if tam_id is None:
-        raise ScopeError
-    # The branch's two foreign keys do not require its revision to belong to the same deck.
-    head = db.execute(
-        "SELECT b.revision_id FROM deck_branch b JOIN deck_revision r "
-        "ON r.revision_id = b.revision_id AND r.deck_id = b.deck_id "
-        "WHERE b.deck_id = ? AND b.branch = ?",
-        (deck_id, branch),
-    ).fetchone()
-    if (
-        head is None
-        or head[0] != revision_id
-        or not _is_tam(
-            db,
-            db.execute(
-                "SELECT card_id, quantity FROM deck_revision_card WHERE revision_id = ? "
-                "AND zone = 'commander' LIMIT 2",
-                (revision_id,),
-            ).fetchall(),
-            tam_id,
-        )
-    ):
-        raise ScopeError
-    draft = db.execute(
-        "SELECT CASE WHEN length(cards) <= 200000 THEN cards END, base_revision_id, updated_at "
-        "FROM deck_draft WHERE deck_id = ? AND branch = ?",
-        (deck_id, branch),
-    ).fetchone()
-    if draft is None:
-        if draft_stamp:
-            raise ScopeError
-        return tam_id
-    cards, base, current_stamp = draft
-    if base != revision_id or not draft_stamp or current_stamp != draft_stamp:
-        raise ScopeError
-    try:
-        raw = json.loads(cards)
-    except (ValueError, TypeError, RecursionError):
-        raise ScopeError from None
-    if (
-        not isinstance(raw, list)
-        or len(raw) > 512
-        or any(not isinstance(item, dict) for item in raw)
-        or not _is_tam(
-            db,
-            [
-                (item.get("card_id"), item.get("quantity"))
-                for item in raw
-                if item.get("zone") == "commander"
-            ],
-            tam_id,
-        )
-    ):
-        raise ScopeError
-    return tam_id
 
 
 def _finder_card(db: sqlite3.Connection, oracle_id: str) -> bool:
@@ -337,7 +266,17 @@ def _decklists(db: sqlite3.Connection, oracle_id: str, tam_id: str) -> tuple[lis
     return result, False
 
 
-def _exact_observation_name(db: sqlite3.Connection, oracle_id: str) -> str | None:
+def _split_names(db: sqlite3.Connection) -> list[tuple[str, str]]:
+    """Every multi-face name, padded for the face test below; one scan, read once per request."""
+    return db.execute(
+        "SELECT oracle_id, ' // ' || name || ' // ' FROM scryfall_card "
+        "WHERE instr(name, ' // ') > 0"
+    ).fetchall()
+
+
+def _exact_observation_name(
+    db: sqlite3.Connection, oracle_id: str, split_names: list[tuple[str, str]]
+) -> str | None:
     found = db.execute(
         "SELECT name FROM scryfall_card WHERE oracle_id = ?", (oracle_id,)
     ).fetchone()
@@ -350,10 +289,10 @@ def _exact_observation_name(db: sqlite3.Connection, oracle_id: str) -> str | Non
     # Full public Oracle names alone qualify. If that name can also denote another
     # Oracle card's face, or a local exact-name mapping conflicts, do not attribute a count.
     if (
-        db.execute(
-            "SELECT 1 FROM scryfall_card WHERE oracle_id != ? AND "
-            "(front_name = ? OR instr(' // ' || name || ' // ', ?) > 0) LIMIT 1",
-            (oracle_id, name, f" // {name} // "),
+        any(other != oracle_id and f" // {name} // " in faces for other, faces in split_names)
+        or db.execute(
+            "SELECT 1 FROM scryfall_card WHERE oracle_id != ? AND front_name = ? LIMIT 1",
+            (oracle_id, name),
         ).fetchone()
         or db.execute(
             "SELECT 1 FROM card WHERE oracle_name = ? AND oracle_id IS NOT NULL "
@@ -399,7 +338,7 @@ def _cohort_classification(cohort: str) -> str:
 
 
 def _observations(db: sqlite3.Connection, oracle_id: str) -> tuple[list[Inclusion], bool]:
-    name = _exact_observation_name(db, oracle_id)
+    name = _exact_observation_name(db, oracle_id, _split_names(db))
     if name is None:
         return [], False
     guessed_link = _legacy_front_link(db, name)
@@ -534,17 +473,15 @@ def read_snapshot(directory: str | Path | None) -> Iterator[sqlite3.Connection]:
 
 def read(
     directory: str | Path | None,
-    deck_id: str,
-    branch: str,
-    revision_id: str,
-    draft_stamp: str,
+    scope: VariantView,
     oracle_id: str,
     *,
+    authorize: Callable[[sqlite3.Connection, VariantView], str],
     project: Callable[[sqlite3.Connection, str], object] | None = None,
 ) -> Evidence:
     try:
         with read_snapshot(directory) as db:
-            tam_id = _authorize(db, deck_id, branch, revision_id, draft_stamp)
+            tam_id = authorize(db, scope)
             if not _finder_card(db, oracle_id):
                 raise ScopeError
             cohorts, corpus_limited = _decklists(db, oracle_id, tam_id)
@@ -561,4 +498,4 @@ def read(
                     answer["evidence"] = view
             return answer
     except (sqlite3.Error, OSError, RuntimeError) as error:
-        raise ScopeError from error
+        raise ShortlistRefused("store_unavailable") from error
