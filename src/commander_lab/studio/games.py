@@ -132,13 +132,20 @@ def _card_name(card: Mapping[str, object]) -> str:
     return _plain(card.get("name")) or "?"
 
 
-def _permanent(card: Mapping[str, object]) -> dict[str, object]:
+def _permanent(card: Mapping[str, object], ids: bool) -> dict[str, object]:
     row: dict[str, object] = {
         "name": "(verdeckt)"
         if card.get("face_down") is True
         else (_plain(card.get("name")) or "?"),
         "tapped": card.get("tapped") is True,
     }
+    controller_seat = card.get("controller_seat")
+    if ids and type(controller_seat) is int:
+        row["controller_seat"] = controller_seat
+    # no id for a face-down permanent: it would link it to the card seen face up before
+    object_id = _text(card.get("object_id"))
+    if ids and object_id and card.get("face_down") is not True:
+        row["object_id"] = object_id
     power = card.get("power")
     if type(power) is int:
         row["power"] = power
@@ -161,7 +168,7 @@ def _permanent(card: Mapping[str, object]) -> dict[str, object]:
     return row
 
 
-def _player(player: Mapping[str, object]) -> dict[str, object]:
+def _player(player: Mapping[str, object], ids: bool = False) -> dict[str, object]:
     raw_exile = player.get("exile")
     exile_cards = (
         [_card_name(card) for card in raw_exile if isinstance(card, dict)]
@@ -182,7 +189,7 @@ def _player(player: Mapping[str, object]) -> dict[str, object]:
         "lost": player.get("has_lost") is True,
         "won": player.get("has_won") is True,
         "battlefield": (
-            [_permanent(card) for card in raw_battlefield if isinstance(card, dict)]
+            [_permanent(card, ids) for card in raw_battlefield if isinstance(card, dict)]
             if isinstance(raw_battlefield, list)
             else []
         ),
@@ -225,22 +232,61 @@ def _active_seat(state: Mapping[str, object]) -> int | None:
     return None
 
 
+def _picked_ids(
+    decision: Mapping[str, object], response: Mapping[str, object]
+) -> list[dict[str, str]]:
+    """Per chosen option, the ids of face-up permanents its metadata names (public objects)."""
+    raw_state = decision.get("pilot_state")
+    state: Mapping[str, object] = raw_state if isinstance(raw_state, Mapping) else {}
+    face_up = {
+        str(card.get("object_id"))
+        for player in _items(state.get("players"))
+        for card in _items(player.get("battlefield"))
+        if card.get("object_id") and card.get("face_down") is not True
+    }
+    by_id = {
+        str(option.get("option_id")): option for option in _items(decision.get("legal_options"))
+    }
+    picked: list[dict[str, str]] = []
+    for key in ("selected_option_ids", "ordering"):
+        raw = response.get(key)
+        for option_id in raw if isinstance(raw, list) else []:
+            metadata = by_id.get(str(option_id), {}).get("metadata")
+            facts = metadata if isinstance(metadata, Mapping) else {}
+            picked.append(
+                {
+                    name: str(facts[name])
+                    for name in ("object_id", "blocker_id", "attacker_id")
+                    if str(facts.get(name)) in face_up
+                }
+            )
+    return picked
+
+
+def _combat_ids(
+    decision: Mapping[str, object], response: Mapping[str, object], chosen: list[str], ids: bool
+) -> list[dict[str, str]]:
+    """``_picked_ids`` for a game that logs ids (a human seat), else none per chosen option."""
+    return _picked_ids(decision, response) if ids else [{} for _ in chosen]
+
+
 def _parse_combat_declaration(
-    decision_class: str, chosen: list[str]
+    decision_class: str, chosen: list[str], picked: Sequence[Mapping[str, str]]
 ) -> dict[str, list[dict[str, str]]]:
     attacks: list[dict[str, str]] = []
     blocks: list[dict[str, str]] = []
-    for text in chosen:
+    for text, ids in zip(chosen, picked, strict=True):
         if decision_class == "declare_attacker" and " attacks " in text:
             parts = text.split(" attacks ", 1)
             attacker = parts[0].split(" — ")[-1].strip()
             target = parts[1].strip()
-            attacks.append({"attacker": attacker, "target": target})
+            own = {"attacker_id": ids["object_id"]} if "object_id" in ids else {}
+            attacks.append({"attacker": attacker, "target": target, **own})
         elif decision_class == "declare_blocker" and " blocks " in text:
             parts = text.split(" blocks ", 1)
             blocker = parts[0].split(" — ")[-1].strip()
             attacker = parts[1].strip()
-            blocks.append({"blocker": blocker, "attacker": attacker})
+            blocks.append({"blocker": blocker, "attacker": attacker, **ids})
     result: dict[str, list[dict[str, str]]] = {}
     if attacks:
         result["attacks"] = attacks
@@ -249,6 +295,7 @@ def _parse_combat_declaration(
     return result
 
 
+_COMBAT_CLASSES = frozenset({"declare_attacker", "declare_blocker"})
 _PUBLIC_ZONES = frozenset({"battlefield", "graveyard", "exiled", "stack", "command"})
 
 
@@ -368,6 +415,7 @@ def _build_frame(
     option_count: int,
     chosen: list[str],
     combat: Mapping[str, object] | None = None,
+    ids: bool,
 ) -> dict[str, object]:
     raw_state = decision.get("pilot_state")
     state: Mapping[str, object] = raw_state if isinstance(raw_state, dict) else {}
@@ -387,7 +435,7 @@ def _build_frame(
         "options": option_count,
         "chosen": chosen,
         "players": (
-            [_player(player) for player in raw_players if isinstance(player, dict)]
+            [_player(player, ids) for player in raw_players if isinstance(player, dict)]
             if isinstance(raw_players, list)
             else []
         ),
@@ -411,10 +459,15 @@ def _build_frame(
             frame["source"] = "(verdeckt)" if source.get("face_down") is True else source_plain
     if dc in {"target", "choose_object"} and chosen:
         frame["targets"] = list(chosen)
+        picked = _combat_ids(decision, response, chosen, ids)
+        target_ids = [row["object_id"] for row in picked if "object_id" in row]
+        if target_ids:
+            frame["target_ids"] = target_ids
     if combat is not None:
         frame["combat"] = dict(combat)
-    else:
-        immediate = _parse_combat_declaration(dc, chosen)
+    elif dc in _COMBAT_CLASSES:
+        picked = _combat_ids(decision, response, chosen, ids)
+        immediate = _parse_combat_declaration(dc, chosen, picked)
         if immediate:
             frame["combat"] = immediate
     return frame
@@ -426,11 +479,22 @@ def frame_of(
     response: Mapping[str, object],
     *,
     combat: Mapping[str, object] | None = None,
+    ids: bool = False,
 ) -> dict[str, object]:
-    """One log entry: the published board at a decision and what the pilot answered."""
+    """One log entry: the published board at a decision and what the pilot answered.
+
+    ``ids`` adds the public board ids the play page marks combat and targets with; only a game
+    with a human seat logs them (they would grow every simulation log).
+    """
     option_count, chosen = _resolve_options(decision, response)
     return _build_frame(
-        number, decision, response, option_count=option_count, chosen=chosen, combat=combat
+        number,
+        decision,
+        response,
+        option_count=option_count,
+        chosen=chosen,
+        combat=combat,
+        ids=ids,
     )
 
 
@@ -552,6 +616,7 @@ class GameRecorder:
         self.path = games_folder(data_folder) / f"{self.game_id}.jsonl"
         self.frames = 0
         self.header: dict[str, object] = dict(header)
+        self._ids = bool(_human_seat_set(self.header.get("human_seats")))
         self.flush_each_frame = bool(flush_each_frame)
         self.gzip_compresslevel = gzip_compresslevel
         self._current_turn: int | None = None
@@ -596,8 +661,9 @@ class GameRecorder:
 
         option_count, chosen = _resolve_options(decision, response)
         dc = str(decision.get("decision_class"))
-        if dc in {"declare_attacker", "declare_blocker"}:
-            parsed = _parse_combat_declaration(dc, chosen)
+        if dc in _COMBAT_CLASSES:
+            picked = _combat_ids(decision, response, chosen, self._ids)
+            parsed = _parse_combat_declaration(dc, chosen, picked)
             if "attacks" in parsed:
                 self._combat_attacks.extend(parsed["attacks"])
             if "blocks" in parsed:
@@ -619,6 +685,7 @@ class GameRecorder:
             option_count=option_count,
             chosen=chosen,
             combat=combat_data,
+            ids=self._ids,
         )
         self._write(frame)
         return frame
@@ -838,16 +905,109 @@ def _human_seat_set(raw: object) -> frozenset[int]:
 
 
 def is_hidden_ai_pass(frame: Mapping[str, object], human_seats: frozenset[int] | set[int]) -> bool:
-    """A priority pass of an AI seat, left out of everything a running human game shows.
+    """A pass or a declined offer of an AI seat, left out of everything a running human game shows.
 
     The engine answers a pass with no alternative itself (#1591), so such a frame exists only when
-    the seat had something else to do: its existence says what its option count would say.
+    the seat had something else to do: its existence says what its option count would say. A "No"
+    to an optional effect likewise proves the card that offered it (a Leyline in the opening hand,
+    a miracle draw).
     """
+    answer = {"priority": "Pass priority", "choose_use": "No"}.get(str(frame.get("decision_class")))
     return (
-        frame.get("decision_class") == "priority"
+        answer is not None
+        and frame.get("chosen") == [answer]
         and _whole(frame.get("seat")) not in human_seats
-        and frame.get("chosen") == ["Pass priority"]
     )
+
+
+# While a human game runs, the engine's own words may name a hidden card of an AI seat ("Pay 4
+# life for <card>?"). Only provably public text is shown (#2566); everything else is replaced.
+_NEUTRAL_PROMPTS = {
+    "priority": "Choose priority action",
+    "mulligan": "Keep or mulligan",
+    "choose_use": "Optional effect",
+    "choice": "Make a choice",
+    "target": "Choose target",
+    "choose_object": "Choose cards",
+    "target_amount": "Divide an amount",
+    "amount": "Choose an amount",
+    "multi_amount": "Assign amounts",
+    "declare_attacker": "Declare attackers",
+    "declare_blocker": "Declare blockers",
+    "mana_payment": "Choose mana",
+    "pile": "Choose a pile",
+    "mode": "Choose a mode",
+    "replacement_effect": "Choose replacement effect",
+    "trigger_order": "Choose next triggered ability",
+}
+_FIXED_PROMPT = re.compile(
+    r"Choose priority action|Keep or mulligan|Choose replacement effect"
+    r"|Choose next triggered ability|Choose option|(?:Pay )?(?:\{[^{}]*\})+"
+)
+_NAMING_PROMPT = re.compile(
+    r"(?:Choose attack for|Choose creatures blocked by|Choose how to cast"
+    r"|Choose land or spell ability for) (.+)"
+)
+_FIXED_CHOICES = frozenset(
+    {"Yes", "No", "Pass priority", "Keep opening hand", "Take mulligan"}
+    | {"White", "Blue", "Black", "Red", "Green", "Colorless"}
+)
+# announced by the rules themselves: casting, activating, choosing modes, paying, dividing among
+# targets, combat and the mulligan
+_ANNOUNCED_CLASSES = frozenset(
+    {"priority", "mode", "mana_payment", "target_amount"}
+    | {"declare_attacker", "declare_blocker", "mulligan"}
+)
+# picks of these classes out of a hidden zone are marked ``private_selection`` when recorded
+_ZONE_CHECKED_CLASSES = frozenset({"target", "choose_object"})
+# actions that put a card face down, which names it to nobody (CR 708, 702.143)
+_FACE_DOWN_ACTION = re.compile(r"\b(?:Morph|Megamorph|Disguise|Foretell)\b")
+
+
+def _public_names(frame: Mapping[str, object]) -> set[str]:
+    """The card names this frame itself shows in a public zone."""
+    zones = [frame.get("stack")]
+    for player in _items(frame.get("players")):
+        zones += [player.get(z) for z in ("battlefield", "graveyard", "command", "exile")]
+    names: set[str] = set()
+    for zone in zones:
+        for card in zone if isinstance(zone, list) else []:
+            name = card.get("name") if isinstance(card, Mapping) else card
+            if isinstance(name, str):
+                names.add(name)
+    return names - {"?"}
+
+
+def _redact_hidden_words(frame: dict[str, object]) -> None:
+    """Keep prompt, source and answer of an AI seat only where they are provably public."""
+    names = _public_names(frame)
+    decision_class = str(frame.get("decision_class"))
+    chosen = frame.get("chosen")
+    texts = [str(text) for text in chosen] if isinstance(chosen, list) else []
+    # checked first for every class: a public copy of the name says nothing about this one
+    face_down = any(_FACE_DOWN_ACTION.search(text) for text in texts)
+    source = frame.get("source")
+    public_source = source in names or source == "(verdeckt)"
+    if face_down or not public_source:
+        frame.pop("source", None)
+    prompt = str(frame.get("prompt") or "")
+    named = _NAMING_PROMPT.fullmatch(prompt)
+    if face_down or not (_FIXED_PROMPT.fullmatch(prompt) or (named and named[1] in names)):
+        frame["prompt"] = _NEUTRAL_PROMPTS.get(decision_class, "Decision")
+    if face_down:
+        public = False
+    elif decision_class in _ANNOUNCED_CLASSES:
+        public = True
+    elif decision_class in _ZONE_CHECKED_CLASSES:
+        public = frame.get("private_selection") is not True
+    else:
+        # never by name: a public copy of a card says nothing about the one that was picked
+        public = all(text in _FIXED_CHOICES for text in texts)
+    if texts and (not public or frame.get("private_selection") is True):
+        frame["chosen"] = []
+        frame["private_selection"] = True  # the page says "chooses in secret"
+        frame.pop("targets", None)
+        frame.pop("target_ids", None)
 
 
 def redact_frame_for_human_seats(
@@ -859,16 +1019,15 @@ def redact_frame_for_human_seats(
     Used only while a game runs. Owner decision 2026-11-17: once the game has ended its closing
     result exists and the hands of the AI seats are shown (``read_game``, ``play``); a running
     game never shows them. A hidden pick of an AI seat (``private_selection``: cards it put on
-    the bottom of its library) loses its card names as well. The number of options of an AI
+    the bottom of its library) loses its card names as well, and so does every prompt, source and
+    answer of an AI seat that is not provably public (#2566). The number of options of an AI
     seat's decision counts what it could do, cards of its hidden hand included: unknown (None).
     Callers also leave out ``is_hidden_ai_pass`` frames and number the shown frames anew.
     """
     copy_frame = dict(frame)
     if _whole(frame.get("seat")) not in human_seats:
         copy_frame["options"] = None
-        if frame.get("private_selection") is True:
-            copy_frame["chosen"] = []
-            copy_frame.pop("targets", None)
+        _redact_hidden_words(copy_frame)
     raw_players = frame.get("players")
     if isinstance(raw_players, list):
         redacted_players: list[dict[str, object]] = []

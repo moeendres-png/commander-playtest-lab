@@ -16,6 +16,7 @@ from tests.unit.test_human_seat_play_1169 import (
     _FakeInteractiveClient,
     _make_deck,
     _pilot_state,
+    _start_fake_session,
     _wait_finished,
     _wait_for_pending,
 )
@@ -710,46 +711,87 @@ console.log(JSON.stringify({ ok: true }));
 
 
 def test_r4_14_combat_and_target_marks_match_by_object_id() -> None:
-    script = r"""
+    def elf(object_id: str, seat: int, **extra: object) -> dict[str, object]:
+        row = {"object_id": object_id, "controller_seat": seat, "name": "Llanowar Elves"}
+        return {**row, **extra}
+
+    rows = [[elf("e1", 0), elf("e2", 0), elf("f1", 0, face_down=True)], [elf("e3", 1)]]
+    state = {
+        "turn_number": 3,
+        "phase": "combat",
+        "active_player_id": "p0",
+        "players": [
+            {"seat": n, "player_id": f"p{n}", "battlefield": row} for n, row in enumerate(rows)
+        ],
+    }
+
+    def frame(decision_class: str, **options: tuple[str, dict[str, str]]) -> dict[str, object]:
+        decision = {
+            "seat": 0,
+            "decision_class": decision_class,
+            "pilot_state": state,
+            "legal_options": [
+                {"option_id": oid, "label": label, "metadata": metadata}
+                for oid, (label, metadata) in options.items()
+            ],
+        }
+        return games.frame_of(1, decision, {"selected_option_ids": list(options)}, ids=True)
+
+    attack = frame(
+        "declare_attacker",
+        a=("Llanowar Elves attacks Seat 2", {"object_id": "e1"}),
+        f=("Face-down creature attacks Seat 2", {"object_id": "f1"}),
+    )
+    block = frame(
+        "declare_blocker",
+        b=("Llanowar Elves blocks Bear", {"blocker_id": "e3", "attacker_id": "gone"}),
+    )
+    target = frame(
+        "target",
+        t=("Llanowar Elves", {"object_id": "e2", "zone": "battlefield"}),
+        p=("Seat 2", {"object_id": "p1"}),
+    )
+    # no id names the face-down permanent, neither on its tile nor in combat or targets
+    assert "f1" not in json.dumps([attack, block, target])
+    assert target["target_ids"] == ["e2"]
+    # the player in the same pick makes it private: the running game shows no target of the AI
+    assert "target_ids" not in games.redact_frame_for_human_seats(target, {1})
+
+    shown = {
+        **target,
+        "combat": {**attack["combat"], **block["combat"]},  # type: ignore[dict-item]
+    }
+    tiles = [row for player in attack["players"] for row in player["battlefield"]]  # type: ignore[attr-defined]
+    script = (
+        r"""
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
-const assert = require("assert");
 const src = fs.readFileSync(path.join(STATIC, "partie.js"), "utf8");
-const fnStart = src.indexOf("function permanentTile(");
-const fnEnd = src.indexOf("function seatPanel(");
-const calls = [];
+const code = src.slice(src.indexOf("function permanentTile("), src.indexOf("function seatPanel("));
+const marks = [];
 const ctx = {
   state: { facts: {} },
   isCreature: () => true,
   printedKeywordNames: () => null,
-  cardTile: (name, opts) => { calls.push({ name, opts }); return { classList: { add() {} } }; },
-  StudioPermanentState: { tileModel: () => ({ pt: "1/1", damage: null, counters: [], faceDown: false, ownerMarker: null }) },
+  cardTile: (name, o) => { marks.push([o.attacking, o.blocking, o.targeted]); return { classList: { add() {} } }; },
+  StudioPermanentState: { tileModel: () => ({ pt: null, damage: null, counters: [], faceDown: false, ownerMarker: null }) },
 };
 vm.createContext(ctx);
-vm.runInContext(src.slice(fnStart, fnEnd), ctx);
-const frame = {
-  active_seat: 0,
-  combat: {
-    attacks: [{ attacker_id: "e1", attacker: "Llanowar Elves", target: "Seat 2" }],
-    blocks: [{ blocker_id: "e3", blocker: "Llanowar Elves", attacker: "Bear" }],
-  },
-  target_ids: ["e1"],
-  targets: ["Llanowar Elves"],
-};
-ctx.permanentTile({ card: { object_id: "e1", name: "Llanowar Elves", controller_seat: 0 }, count: 1, objectIds: ["e1"] }, frame);
-ctx.permanentTile({ card: { object_id: "e2", name: "Llanowar Elves", controller_seat: 0 }, count: 1, objectIds: ["e2"] }, frame);
-ctx.permanentTile({ card: { object_id: "e3", name: "Llanowar Elves", controller_seat: 1 }, count: 1, objectIds: ["e3"] }, frame);
-ctx.permanentTile({ card: { object_id: "e4", name: "Llanowar Elves", controller_seat: 1 }, count: 1, objectIds: ["e4"] }, frame);
-assert.strictEqual(calls[0].opts.attacking, true);
-assert.strictEqual(calls[0].opts.targeted, true);
-assert.strictEqual(calls[1].opts.attacking, false);
-assert.strictEqual(calls[1].opts.targeted, false);
-assert.strictEqual(calls[2].opts.blocking, true);
-assert.strictEqual(calls[3].opts.blocking, false);
-console.log(JSON.stringify({ ok: true }));
+vm.runInContext(code, ctx);
 """
-    assert _node_json(script)["ok"] is True
+        + f"const frame = {json.dumps(shown)};\nconst tiles = {json.dumps(tiles)};\n"
+        + r"""
+for (const card of tiles) ctx.permanentTile({ card, count: 1, objectIds: [card.object_id || null] }, frame);
+console.log(JSON.stringify({ marks }));
+"""
+    )
+    assert _node_json(script)["marks"] == [
+        [True, False, False],  # e1 attacks
+        [False, False, True],  # e2, the same name, is only the target
+        [False, False, False],  # face down
+        [False, True, False],  # e3 of the other seat blocks
+    ]
 
 
 def test_r4_15_english_play_strings() -> None:
@@ -768,3 +810,204 @@ assert.ok(deckhud.includes('deckhudGerman ? "Suchergebnisse" : "Search results"'
 console.log(JSON.stringify({ ok: true }));
 """
     assert _node_json(script)["ok"] is True
+
+
+def test_conceded_seats_survive_the_end_of_the_live_session(tmp_path: Path) -> None:
+    app, client = _start_fake_session(tmp_path, "p2-concede", _FakeInteractiveClient())
+    manager = app.state.play_manager  # type: ignore[attr-defined]
+    try:
+        _wait_for_pending(client, "p2-concede", "dec-h-1")
+        session = manager.get("p2-concede")
+        assert client.post("/api/play/p2-concede/concede", json={}).status_code == 200
+        session._thread.join(timeout=10.0)
+        manager._release_finished("p2-concede", session)  # the page now reads the log from disk
+        page = manager.snapshot(tmp_path, "p2-concede")
+        assert page["conceded_seats"] == [0]
+        assert page["eliminated_seats"] == [0]
+    finally:
+        manager.shutdown_all()
+
+
+def test_a_log_without_the_lists_does_not_claim_nobody_conceded(tmp_path: Path) -> None:
+    recorder = games.GameRecorder(tmp_path, "p2-old", {"human_seats": [0]})
+    recorder.close({"status": "finished", "winner_seats": [1]})
+    page = play.InteractivePlayManager().snapshot(tmp_path, "p2-old")
+    assert "conceded_seats" not in page
+    assert "eliminated_seats" not in page
+
+
+def test_the_page_keeps_conceded_seats_when_the_answer_names_none() -> None:
+    script = r"""
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+const src = fs.readFileSync(path.join(STATIC, "partie.js"), "utf8");
+const code = src.slice(src.indexOf("async function loadMoreOnce("), src.indexOf("let lastServerAiDelay"));
+const state = { gameId: "g", interactive: true, foreground: 0, frames: [], index: 0, revision: null,
+  handsRevealed: true, humanSeats: [0], concededSeats: [0], eliminatedSeats: [0] };
+const ctx = { state, lastServerAiDelay: null,
+  StudioFollow: require(path.join(STATIC, "follow.js")),
+  api: async () => ({ interactive: true, running: false, frames: [], start: 0, total: 0, human_seats: [0] }),
+  snapshotStore: () => ({ revision: () => null, admit: () => ({ accepted: [] }) }),
+  renderCohortPill() {}, adoptPendingDecision() {}, $: () => ({}) };
+vm.createContext(ctx);
+vm.runInContext(code, ctx);
+ctx.loadMoreOnce(false).then(() =>
+  console.log(JSON.stringify({ conceded: state.concededSeats, eliminated: state.eliminatedSeats })));
+"""
+    assert _node_json(script) == {"conceded": [0], "eliminated": [0]}
+
+
+def test_a_declined_ai_offer_is_not_shown_while_the_game_runs(tmp_path: Path) -> None:
+    """A "No" to an optional effect proves the hidden card that offered it (Leyline, miracle)."""
+    game_id = "declined"
+    app, client = _start_fake_session(tmp_path, game_id, _FakeInteractiveClient())
+    manager = app.state.play_manager  # type: ignore[attr-defined]
+    try:
+        _wait_for_pending(client, game_id, "dec-h-1")
+        session = manager.get(game_id)
+        state = _pilot_state(seat=1, turn=1, active_player_id="p1", secret_opp_card="Hidden")
+
+        def record(seat: int, answer: str) -> None:
+            session._record_decision(
+                {
+                    "seat": seat,
+                    "decision_class": "choose_use",
+                    "prompt": "Put Leyline of Sanctity onto the battlefield?",
+                    "legal_options": [{"option_id": "a", "label": answer}],
+                    "pilot_state": state,
+                },
+                {"selected_option_ids": ["a"]},
+            )
+
+        def offers(page: dict[str, object]) -> list[tuple[object, object]]:
+            frames = page["frames"]
+            assert isinstance(frames, list)
+            return [(f["seat"], f["chosen"]) for f in frames if f["decision_class"] == "choose_use"]
+
+        record(0, "Yes")  # closes the open human decision: the session now waits
+        before = client.get(f"/api/play/{game_id}").json()
+        record(1, "No")
+        hidden = client.get(f"/api/play/{game_id}").json()
+        for key in ("revision", "total", "frames"):
+            assert hidden[key] == before[key], key
+        record(1, "Yes")
+        record(0, "No")
+        live = client.get(f"/api/play/{game_id}").json()
+        logged = games.read_game(tmp_path, game_id, live_game_ids={game_id})
+        for page in (live, logged):
+            assert page["total"] == before["total"] + 2
+            assert [f["n"] for f in page["frames"]] == list(range(1, before["total"] + 3))
+            assert offers(page) == [(0, ["Yes"]), (1, ["Yes"]), (0, ["No"])]
+        assert games.read_game(tmp_path, game_id, count=0)["total"] == before["total"] + 2
+
+        assert client.post(f"/api/play/{game_id}/concede", json={}).status_code == 200
+        session._thread.join(timeout=10.0)
+        for page in (session.snapshot(), games.read_game(tmp_path, game_id)):
+            assert offers(page) == [(0, ["Yes"]), (1, ["No"]), (1, ["Yes"]), (0, ["No"])]
+    finally:
+        manager.shutdown_all()
+
+
+def _ai_frame(decision_class: str, chosen: list[str], **extra: object) -> dict[str, object]:
+    """A recorded frame of an AI seat, with a public copy of Exalted Angel in its graveyard."""
+    player = {"seat": 1, "battlefield": [], "graveyard": ["Exalted Angel"], "exile": []}
+    return {
+        "seat": 1,
+        "decision_class": decision_class,
+        "chosen": chosen,
+        "players": [player],
+        "stack": [],
+        **extra,
+    }
+
+
+@pytest.mark.parametrize("decision_class", ["choice", "priority", "target", "choose_object"])
+def test_a_face_down_action_of_an_ai_seat_names_nothing(decision_class: str) -> None:
+    frame = _ai_frame(
+        decision_class,
+        ["Exalted Angel \u2014 Cast Exalted Angel using Morph"],
+        prompt="Choose how to cast Exalted Angel",
+        source="Exalted Angel",
+    )
+    shown = games.redact_frame_for_human_seats(frame, {0})
+    assert shown["chosen"] == [] and shown["private_selection"] is True
+    assert "source" not in shown
+    assert "Exalted Angel" not in str(shown["prompt"])
+
+
+def test_a_mode_of_an_ai_seat_is_announced_with_the_bridge_source_shape() -> None:
+    decision = {
+        "seat": 1,
+        "decision_class": "mode",
+        "prompt": "Choose one",
+        # XmageFullGamePlayer.sourceMetadata: ``source_name``, never ``name``
+        "source_object": {
+            "source_object_id": "18438a5f-c0ac-4273-8880-1230323475d0",
+            "ability_original_id": "d668eec9-c087-446b-baa0-4449a6d73bd0",
+            "ability_type": "spell",
+            "source_name": "Abzan Charm",
+        },
+        "legal_options": [{"option_id": "m", "label": "Draw two cards and lose 2 life."}],
+        "pilot_state": {"players": []},
+    }
+    frame = games.frame_of(1, decision, {"selected_option_ids": ["m"]})
+    shown = games.redact_frame_for_human_seats(frame, {0})
+    assert shown["chosen"] == ["Draw two cards and lose 2 life."]
+    assert "private_selection" not in shown
+    assert shown["prompt"] == "Choose a mode"
+
+
+def test_a_choice_answer_of_an_ai_seat_is_shown_only_from_the_fixed_list() -> None:
+    named = games.redact_frame_for_human_seats(_ai_frame("choice", ["Exalted Angel"]), {0})
+    assert named["chosen"] == [] and named["private_selection"] is True
+    fixed = games.redact_frame_for_human_seats(_ai_frame("choice", ["Blue"]), {0})
+    assert fixed["chosen"] == ["Blue"]
+
+
+@pytest.mark.parametrize(("header", "written"), [({}, False), ({"human_seats": [0]}, True)])
+def test_board_ids_are_logged_only_for_a_game_with_a_human_seat(
+    tmp_path: Path, header: dict[str, object], written: bool
+) -> None:
+    bear = {"object_id": "bear-1", "controller_seat": 0, "name": "Bear"}
+    state = {"phase": "combat", "players": [{"seat": 0, "battlefield": [bear]}]}
+    recorder = games.GameRecorder(tmp_path, "g-ids", header)
+    frames = []
+    for decision_class, label in (("declare_attacker", "Bear attacks Seat 2"), ("target", "Bear")):
+        option = {
+            "option_id": "a",
+            "label": label,
+            "metadata": {"object_id": "bear-1", "zone": "battlefield"},
+        }
+        decision = {"seat": 0, "decision_class": decision_class, "pilot_state": state}
+        frames.append(
+            recorder.record({**decision, "legal_options": [option]}, {"selected_option_ids": ["a"]})
+        )
+    recorder.discard()
+    text = json.dumps(frames)
+    for name in ("object_id", "controller_seat", "attacker_id", "target_ids", "bear-1"):
+        assert (name in text) is written, name
+
+
+def test_neutral_amount_prompts_and_no_doubled_class_label() -> None:
+    for decision_class, wording in (
+        ("amount", "Choose an amount"),
+        ("multi_amount", "Assign amounts"),
+    ):
+        frame = _ai_frame(decision_class, [], prompt="Life to pay for a hidden card?")
+        assert games.redact_frame_for_human_seats(frame, {0})["prompt"] == wording
+
+    script = r"""
+const fs = require("fs");
+const path = require("path");
+const src = fs.readFileSync(path.join(STATIC, "partie.js"), "utf8");
+const line = src.slice(src.indexOf("const rawAskPrompt"), src.indexOf("const askNodes"));
+const summary = new Function("frame", "CLASSES", line + "return askSummary;");
+const CLASSES = { target: "Choose target" };
+const ask = (prompt) => summary({ decision_class: "target", prompt }, CLASSES);
+console.log(JSON.stringify({ same: ask("Choose target"), other: ask("Choose a creature") }));
+"""
+    assert _node_json(script) == {
+        "same": "Choose target",
+        "other": "Choose target \u00b7 Choose a creature",
+    }

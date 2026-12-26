@@ -5967,3 +5967,87 @@ def test_revision_trajectory_hides_non_forced_ai_passes_across_game(tmp_path: Pa
     assert [row[2] for row in trajectories[True][:-1]] == [0, 0, 1, 1, 2]
     assert trajectories[True][-1] == (5, None, 5, False)
     assert trajectories[False][-1] == (5, None, 2, False)
+
+
+# --- #2566: names of hidden cards in prompt, source and answer of an AI seat -----------------------
+
+_SECRET = "Secret Tech Card"
+
+
+def _ai_decision(
+    decision_class: str, prompt: str, source: str | None, *labels: str
+) -> dict[str, object]:
+    state = _pilot_state(seat=1, turn=2, active_player_id="p1", secret_opp_card=_SECRET)
+    seats = state["players"]
+    assert isinstance(seats, list)
+    seats[1]["battlefield"] = [{"name": "Sylvan Library"}, {"name": "Grizzly Bears"}]
+    decision: dict[str, object] = {
+        "seat": 1,
+        "decision_id": "d-ai",
+        "decision_class": decision_class,
+        "prompt": prompt,
+        "legal_options": [{"option_id": f"o{n}", "label": label} for n, label in enumerate(labels)],
+        "pilot_state": state,
+    }
+    if source is not None:
+        decision["source_object"] = {"name": source}
+    return decision
+
+
+_HIDDEN_NAME_CASES = [
+    ("choose_use", f"Pay 4 life for {_SECRET}?", "Sylvan Library", ("Yes", "No")),
+    ("choose_use", f"Put {_SECRET} on the battlefield?", _SECRET, ("Yes", "No")),
+    ("choice", f"Choose how to cast {_SECRET}", _SECRET, (f"{_SECRET} — Cast {_SECRET}",)),
+    ("choice", "Choose a card", None, (_SECRET,)),
+    ("priority", "Choose priority action", None, (f"{_SECRET} — Cast {_SECRET} using Morph",)),
+    ("priority", "Choose priority action", None, (f"{_SECRET} — Foretell {{1}}{{U}}",)),
+]
+
+
+@pytest.mark.parametrize(("decision_class", "prompt", "source", "labels"), _HIDDEN_NAME_CASES)
+def test_a_running_game_names_no_hidden_card_of_an_ai_seat(
+    tmp_path: Path,
+    decision_class: str,
+    prompt: str,
+    source: str | None,
+    labels: tuple[str, ...],
+) -> None:
+    session = _human_session(tmp_path, "g-hidden")
+    session._record_decision(_ai_decision(decision_class, prompt, source, *labels), _chose("o0"))
+    live = session.snapshot()
+    logged = games.read_game(tmp_path, "g-hidden", live_game_ids={"g-hidden"})
+    for view in (live, logged):
+        assert view["total"] == 1
+        assert _SECRET not in json.dumps(view["frames"])
+    # read a second time (the disk fallback of the live page): nothing changes
+    shown = logged["frames"][0]  # type: ignore[index]
+    again = games.redact_frame_for_human_seats(shown, {0})
+    assert {**again, "n": 1} == shown
+
+    session._recorder.close({"status": "finished", "winner_seats": [0]})
+    after = games.read_game(tmp_path, "g-hidden")["frames"][0]  # type: ignore[index]
+    assert after["prompt"] == prompt
+    assert after.get("source") == source
+    assert after["chosen"] == [labels[0]]
+
+
+def test_a_running_game_keeps_public_names_and_fixed_wording_of_an_ai_seat(tmp_path: Path) -> None:
+    recorder = games.GameRecorder(tmp_path, "g-public", {"human_seats": [0]})
+    cases = [
+        ("choose_use", "Put a card on top?", "Sylvan Library", ("Yes",)),
+        ("declare_attacker", "Choose attack for Grizzly Bears", None, ("x attacks y",)),
+        ("priority", "Choose priority action", None, ("Lightning Bolt — Cast Lightning Bolt",)),
+        ("mulligan", "Keep or mulligan", None, ("Keep opening hand",)),
+    ]
+    try:
+        for decision_class, prompt, source, labels in cases:
+            frame = recorder.record(
+                _ai_decision(decision_class, prompt, source, *labels), _chose("o0")
+            )
+            shown = games.redact_frame_for_human_seats(frame, {0})
+            assert shown["chosen"] == list(labels)
+            assert shown.get("source") == source
+            if decision_class != "choose_use":
+                assert shown["prompt"] == prompt
+    finally:
+        recorder.discard()

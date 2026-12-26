@@ -513,8 +513,13 @@ def close_recorded_game(
     outcome: FullGameConformanceResult | FullGameSeriesResult | Exception,
     *,
     unclean_shutdown_context: Mapping[str, object] | None = None,
+    seats_out: Mapping[str, list[int]] | None = None,
 ) -> dict[str, object]:
-    """Write the closing entry of a game log from its outcome and return the short summary."""
+    """Write the closing entry of a game log from its outcome and return the short summary.
+
+    ``seats_out`` (``conceded_seats``, ``eliminated_seats`` of a human game) goes into the log
+    only: the page reads them from there once the live session is gone (#2566).
+    """
     header = getattr(recorder, "header", {})
     bridge_sha = header.get("bridge_jar_sha256")
     qual_state = header.get("bridge_qualification_state")
@@ -555,7 +560,7 @@ def close_recorded_game(
                 failure["result_credited"] = False
                 failure["uncredited_winner_seats"] = uncredited_winners
                 failure["uncredited_decision_count"] = uncredited_decisions
-        path = recorder.close(failure)
+        path = recorder.close({**failure, **(seats_out or {})})
         return {
             "game_id": recorder.game_id,
             **failure,
@@ -592,7 +597,7 @@ def close_recorded_game(
             "position_in_jvm": outcome.position_in_jvm,
         }
     closing.update(series_basis)
-    path = recorder.close(closing)
+    path = recorder.close({**closing, **(seats_out or {})})
     return {
         "game_id": recorder.game_id,
         "status": "finished",
@@ -1243,10 +1248,16 @@ class InteractiveGameSession:
                 else:
                     if outcome is None:
                         outcome = FullGameConformanceError("full game ended without outcome")
+                    with self._lock:
+                        seats_out = {
+                            "conceded_seats": sorted(self._conceded_seats),
+                            "eliminated_seats": sorted(self._eliminated_seats),
+                        }
                     closed = close_recorded_game(
                         self._recorder,
                         outcome,
                         unclean_shutdown_context=unclean_shutdown_context,
+                        seats_out=seats_out,
                     )
             finally:
                 with self._lock:
@@ -1575,7 +1586,14 @@ class InteractivePlayManager:
         forced_passes = (
             raw_skipped if revealed and type(raw_skipped) is int and raw_skipped >= 0 else None
         )
+        # logs written before #2566 name no such lists: then the page keeps what it knows
+        seats_out = {
+            key: raw_result[key]
+            for key in ("conceded_seats", "eliminated_seats")
+            if isinstance(raw_result, Mapping) and isinstance(raw_result.get(key), list)
+        }
         return {
+            **seats_out,
             "game_id": game_id,
             "interactive": bool(human_set),
             "running": recorded.get("running", False),

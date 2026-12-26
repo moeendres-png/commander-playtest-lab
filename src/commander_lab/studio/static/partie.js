@@ -4872,7 +4872,8 @@ function renderView() {
   const rawAskPrompt = typeof StudioPrompts !== "undefined" && StudioPrompts.localizePrompt
     ? StudioPrompts.localizePrompt(frame.prompt, frame.decision_class)
     : frame.prompt;
-  const askSummary = [CLASSES[frame.decision_class] || frame.decision_class, rawAskPrompt, frame.source ? `Source: ${frame.source}` : null, typeof frame.options === "number" ? `${frame.options} options` : null].filter(Boolean).join(" · ");
+  const askLabel = CLASSES[frame.decision_class] || frame.decision_class;
+  const askSummary = [askLabel, rawAskPrompt === askLabel ? null : rawAskPrompt, frame.source ? `Source: ${frame.source}` : null, typeof frame.options === "number" ? `${frame.options} options` : null].filter(Boolean).join(" · ");
   const askNodes = typeof StudioPrompts !== "undefined" && StudioPrompts.renderRichGameText
     ? StudioPrompts.renderRichGameText(h, askSummary)
     : [askSummary];
@@ -5764,8 +5765,9 @@ async function loadMoreOnce(hold, prefetched) {
         if (state.gameId !== gameId) return false;
       }
       state.canConcede = Boolean(page.can_concede);
-      state.concededSeats = Array.isArray(page.conceded_seats) ? page.conceded_seats : [];
-      state.eliminatedSeats = Array.isArray(page.eliminated_seats) ? page.eliminated_seats : [];
+      // absent: an older log read from disk; openGame has cleared both for another game
+      if (Array.isArray(page.conceded_seats)) state.concededSeats = page.conceded_seats;
+      if (Array.isArray(page.eliminated_seats)) state.eliminatedSeats = page.eliminated_seats;
       state.concedePendingDecision = Boolean(page.concede_pending_decision);
       state.handsRevealed = Boolean(page.hands_revealed);
     } else {
@@ -5804,8 +5806,9 @@ async function loadMoreOnce(hold, prefetched) {
     let left = anchor.atEnd ? -1 : anchor.shown;
     // the same rule as games.is_hidden_ai_pass: these frames were not in the list viewed before
     const at = state.frames.findIndex((frame) => {
-      if (frame.decision_class === "priority" && !state.humanSeats.includes(frame.seat)
-        && Array.isArray(frame.chosen) && frame.chosen.length === 1 && frame.chosen[0] === "Pass priority") return false;
+      const passed = { priority: "Pass priority", choose_use: "No" }[frame.decision_class];
+      if (passed && !state.humanSeats.includes(frame.seat)
+        && Array.isArray(frame.chosen) && frame.chosen.length === 1 && frame.chosen[0] === passed) return false;
       left -= 1;
       return left === -1;
     });
