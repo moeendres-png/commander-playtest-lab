@@ -209,7 +209,7 @@ def test_discovery_refuses_foreign_stale_and_noneligible_across_all_routes(bundl
 
 def test_discovery_does_not_prepare_missing_store(tmp_path):
     missing = tmp_path / "not-present"
-    assert _get(TestClient(create_app(missing)), DISCOVERY, group="lands").status_code == 403
+    assert _get(TestClient(create_app(missing)), DISCOVERY, group="lands").status_code == 503
     assert not missing.exists()
 
 

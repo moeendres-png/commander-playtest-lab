@@ -20,11 +20,11 @@ function fixture() {
     change(value) { current = value; ui.recheck(); }};
 }
 const row = (n, name, quantity, current_quantity) => ({
-  zone: n === 0 ? "commander" : "main", name, quantity, current_quantity,
+  zone: n === 0 ? "commander" : "main", name, quantity, current_quantity, catalog: "ok",
   oracle_id: n === 0 ? "c92c7744-0c92-4a36-9ada-4ffca812009e" : "00000000-0000-0000-0000-" + String(n).padStart(12, "0")
 });
 const answer = () => ({scope, source_url: "https://proxyscriptorium.com/blogs/deck-guides/how-to-play-tam-the-possibility-in-commander",
-  source_reported_bracket: 3, catalog_date: "2026-12-07", captured_on: "2026-12-11",
+  source_reported_bracket: 3, captured_on: "2026-12-11",
   canonical_sha256: "a".repeat(64), current_complete: true,
   rows: [row(0, "Tam, the Possibility", 1, 1), row(1, "Forest", 1, 3), row(2, "Island", 98, 96)]});
 
@@ -64,7 +64,8 @@ test("invalid or stale payload cannot produce a comparison", async () => {
     p => p.rows[1].oracle_id = p.rows[2].oracle_id, p => p.current_complete = "false",
     p => p.source_url = "https://example.invalid", p => p.scope = {...scope, revision_id:"old"},
     p => p.canonical_sha256 = "", p => p.rows[2].name = " ",
-    p => p.source_reported_bracket = true, p => p.catalog_date = "2026-02-31", p => delete p.captured_on
+    p => p.source_reported_bracket = true, p => p.captured_on = "2026-02-31", p => delete p.captured_on,
+    p => delete p.rows[1].catalog, p => p.rows[1].catalog = "fine"
   ]) {
     const f = fixture(), p = answer(), pending = f.toggle(true);
     change(p);
@@ -100,22 +101,17 @@ test("copies outside the reference still contribute to current-only, with no ide
   assert.equal(f.calls.length, 1);
 });
 
-test("catalog refusal gives recovery guidance, never a diff or an automatic retry", async () => {
-  for (const detail of ["invalid_catalog_printing_id", "catalog_printing_conflict",
-    "catalog_snapshot_mismatch", "catalog_snapshot_incomplete", "catalog_projection_mismatch"]) {
-    const f = fixture(), pending = f.toggle(true);
-    f.calls[0].reject({status: 503, detail});
-    await pending;
-    assert.match(f.read(), /catalog could not be verified.*2026-12-07.*reopen/);
-    assert.doesNotMatch(f.read(), /Shared|Forest/);
-    assert.equal(f.calls.length, 1);
-    await f.toggle(false);
-    const retry = f.toggle(true);
-    f.calls[1].resolve(answer());
-    await retry;
-    assert.match(f.read(), /Shared: 97\/99/);
-    assert.doesNotMatch(f.read(), /unavailable/);
-  }
+test("a card the local catalog no longer matches is flagged on its own row only", async () => {
+  const f = fixture(), p = answer(), pending = f.toggle(true);
+  p.rows[0].catalog = "changed";
+  p.rows[1].catalog = "missing";
+  p.rows[2].catalog = "not_legal";
+  f.calls[0].resolve(p);
+  await pending;
+  assert.match(f.read(), /Commander: Tam, the Possibility · 1\/1 · changed in your card catalog/);
+  assert.match(f.read(), /Forest · not in your card catalog 1 3 \+2/);
+  assert.match(f.read(), /Island · not Commander legal in your card catalog 98 96/);
+  assert.match(f.read(), /Shared: 97\/99/);
 });
 
 test("revision, unknown and late errors cannot falsely blame the catalog or leak details", async () => {
@@ -124,11 +120,11 @@ test("revision, unknown and late errors cannot falsely blame the catalog or leak
     f.calls[0].reject({status, detail: "private-message"});
     await pending;
     assert.match(f.read(), status === 409 ? /current deck revision/ : /unavailable/);
-    assert.doesNotMatch(f.read(), /2026-12-07|private-message|Shared/);
+    assert.doesNotMatch(f.read(), /private-message|Shared/);
   }
   const f = fixture(), pending = f.toggle(true);
   f.change({...scope, epoch: 1});
-  f.calls[0].reject({status: 503, detail: "invalid_catalog_printing_id"});
+  f.calls[0].reject({status: 503, detail: "reference_unavailable"});
   await pending;
-  assert.doesNotMatch(f.read(), /unavailable|2026-12-07/);
+  assert.doesNotMatch(f.read(), /unavailable/);
 });

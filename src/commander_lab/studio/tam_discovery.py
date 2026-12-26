@@ -18,6 +18,7 @@ from . import tam_evidence_projection as projection
 from . import tam_finder_evidence as evidence
 from . import tam_walker_fit as walker_fit
 from .tam_import import OBSERVED_THEME_DATA_CLASS
+from .tam_shortlist import ShortlistRefused
 from .tam_shortlist import VariantView as Scope
 
 Group = Literal["planeswalkers", "lands", "support", "catalog"]
@@ -1371,4 +1372,4 @@ def read(
                 tip_loader=tip_loader,
             )
     except (OSError, RuntimeError, sqlite3.Error) as error:
-        raise evidence.ScopeError from error
+        raise ShortlistRefused("store_unavailable") from error

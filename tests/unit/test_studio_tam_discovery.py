@@ -369,6 +369,22 @@ def test_packaged_guides_use_exact_catalog_ids_and_do_not_read_on_rejected_scope
     assert load_notes(db) == ()
 
 
+def test_packaged_guides_skip_a_name_another_card_carries_as_a_face(db):
+    _card(db, 2, "Command Tower", "Land", "{T}: Add one mana of any color.")
+    _card(db, 3, "Dusk // Command Tower", "Sorcery // Sorcery", "Draw.\n//\nDraw.")
+    assert load_notes(db) == ()
+
+
+def test_packaged_guides_read_the_catalog_faces_once_per_call(db):
+    _card(db, 2, "Command Tower", "Land", "{T}: Add one mana of any color.")
+    _card(db, 3, "Onakke Oathkeeper", "Creature", "Vigilance.")
+    statements: list[str] = []
+    db.set_trace_callback(statements.append)
+    assert len(load_notes(db)) == 2
+    db.set_trace_callback(None)
+    assert sum("instr(" in statement for statement in statements) == 1
+
+
 def test_packaged_bytes_and_five_attributed_tips():
     import json
     from hashlib import sha256

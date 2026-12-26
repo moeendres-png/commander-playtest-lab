@@ -1674,7 +1674,6 @@ def test_exact_guide_trend_identifies_its_own_product_and_printing(tmp_path: Pat
         authorized_oracle_id=oid,
         ownership="not_owned",
         today=datetime(2026, 11, 20).date(),
-        trend_only=True,
     )
     assert selected is not None
     assert selected["eur_cents"] == 75 and selected["finish"] == "foil"
@@ -1691,7 +1690,6 @@ def test_exact_guide_trend_identifies_its_own_product_and_printing(tmp_path: Pat
             authorized_oracle_id=oid,
             ownership="not_owned",
             today=datetime(2027, 11, 20).date(),
-            trend_only=True,
         )
         is None
     )
@@ -1748,7 +1746,6 @@ def test_unverified_product_trend_has_no_claimed_printing(tmp_path: Path, damage
         authorized_oracle_id=oid,
         ownership="not_owned",
         today=datetime(2026, 11, 20).date(),
-        trend_only=True,
     )
     assert selected is None or selected.get("printing") is None
     store.connection.rollback()
@@ -1843,3 +1840,27 @@ def test_owned_collection_trend_prefers_exact_printing_or_labels_approximation(
     assert tam_prices.selected_collection_trend(db, oid, today=day) is None
     db.rollback()
     store.close()
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        ["import-tam-prices", "missing-2026-11-18.json"],
+        ["import-tam-prices", "undated.json"],
+        ["import-cardmarket-priceguide", "--file", "missing.json"],
+        ["import-tam-cardmarket-csv", "DECK", "missing.csv"],
+    ],
+)
+def test_a_bad_price_file_ends_with_a_message_not_a_traceback(
+    tmp_path: Path, command: list[str]
+) -> None:
+    from commander_lab.studio.__main__ import main as studio_main
+
+    _, ids = _tam_store(tmp_path)
+    (tmp_path / "undated.json").write_text("[]", encoding="utf-8")
+    argv = [
+        ids["tam_deck"] if part == "DECK" else str(tmp_path / part) if "." in part else part
+        for part in command
+    ]
+    with pytest.raises(SystemExit, match=f"^{command[0]}: "):
+        studio_main(["--data", str(tmp_path / "studio"), *argv])

@@ -177,32 +177,20 @@ def test_chulane_purchase_guide_values_caps_and_owned_exclusion(tmp_path: Path) 
         )
     finally:
         store.close()
-    assert answer["budget_caps"] == {"creature_cents": 500, "other_cents": 200}
     assert answer["snapshot"]["stale"] is False
     assert answer["snapshot"]["age_days"] == 4
     by_id = {c["card_id"]: c for c in answer["cards"]}
     assert by_id[ids["owned"]] == {"card_id": ids["owned"], "status": "owned"}
-    assert (by_id[ids["c_ok"]]["budget_cap_cents"], by_id[ids["c_ok"]]["within_budget"]) == (
-        500,
-        True,
-    )
-    assert (by_id[ids["c_over"]]["budget_cap_cents"], by_id[ids["c_over"]]["within_budget"]) == (
-        500,
-        False,
-    )
-    assert (by_id[ids["s_ok"]]["budget_cap_cents"], by_id[ids["s_ok"]]["within_budget"]) == (
+    assert {key: by_id[ids[key]]["budget_cap_cents"] for key in ids if key.startswith("c_")} == {
+        "c_ok": 500,
+        "c_over": 500,
+    }
+    assert [by_id[ids[key]]["budget_cap_cents"] for key in ("s_ok", "s_over", "notype")] == [
         200,
-        True,
-    )
-    assert (by_id[ids["s_over"]]["budget_cap_cents"], by_id[ids["s_over"]]["within_budget"]) == (
         200,
-        False,
-    )
-    assert by_id[ids["unknown"]]["within_budget"] is None
-    assert (by_id[ids["notype"]]["budget_cap_cents"], by_id[ids["notype"]]["within_budget"]) == (
         None,
-        None,
-    )
+    ]
+    assert by_id[ids["unknown"]]["status"] == "unknown"
 
 
 def test_chulane_purchase_route_enforces_commander_gate_and_staleness(tmp_path: Path) -> None:
@@ -218,7 +206,7 @@ def test_chulane_purchase_route_enforces_commander_gate_and_staleness(tmp_path: 
         },
     )
     assert forbidden.status_code == 403
-    # Stale snapshot (> 14 days) marks within_budget as None (unknown, never free)
+    # A snapshot older than 14 days, or dated in the future, is marked stale
     store = StudioStore.open(tmp_path)
     try:
         stale_ans = tam_prices.chulane_purchase_guide_values(
@@ -229,7 +217,6 @@ def test_chulane_purchase_route_enforces_commander_gate_and_staleness(tmp_path: 
             commander="Chulane, Teller of Tales",
             today=calendar_date(2026, 12, 14),
         )
-        # Future-dated snapshot is also marked stale
         future_ans = tam_prices.chulane_purchase_guide_values(
             store,
             ids["chulane_deck"],
@@ -241,9 +228,7 @@ def test_chulane_purchase_route_enforces_commander_gate_and_staleness(tmp_path: 
     finally:
         store.close()
     assert stale_ans["snapshot"]["stale"] is True
-    assert all(c["within_budget"] is None for c in stale_ans["cards"])
     assert future_ans["snapshot"]["stale"] is True
-    assert future_ans["cards"][0]["within_budget"] is None
     # TAM route still rejects Chulane decks (existing gate preserved)
     with pytest.raises(tam_prices.NotTamError):
         store = StudioStore.open(tmp_path)

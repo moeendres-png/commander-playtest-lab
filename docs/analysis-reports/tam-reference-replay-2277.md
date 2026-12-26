@@ -14,13 +14,13 @@ The original catalog was available locally. No new pin or external data fetch wa
    `oracle-cards-2026-12-07.jsonl.gz`. The catalog importer parses the date from
    the filename. Use `catalog.import_scryfall_oracle` in a fresh StudioStore.
    Keep the original data folder and existing stores untouched.
-3. Set the connection to query-only and run `tam_reference_admission._admit_release`
-   on the bundled public `tam_other_sources.json`. The 35,420-row catalog passed
-   the pinned projection and printing checks. The resulting 100-slot receipt was
+3. The reference reader accepts the bundled public `tam_other_sources.json` by its
+   bytes and checks each referenced card in this catalog on its own row. The
+   100-slot list hash is
    `76bfb61cc47a706208461a8b45dd9442258e93af9fa47210a6985694e1361964`.
-   Appending one space to the capture bytes produced `capture_hash_mismatch`.
+   Appending one space to the capture bytes produces `capture_hash_mismatch`.
 4. Reopen the disposable store. Use `decks.create_revision` with one RevisionCard
-   per receipt slot, preserving quantity and zone, and the card ID prefix
+   per reference row, preserving quantity and zone, and the card ID prefix
    `scryfall:` followed by the Oracle ID. Use deck ID `tam-test`, branch `main`.
    Serve this store locally. Open
    `index.html?commander=Tam%2C%20the%20Possibility&deck=tam-test` and choose
@@ -43,5 +43,5 @@ Protection showed 2/98 assessed copies for attacks, 3/98 for removal and
 1/98 for recovery in each draft view. The respective unassessed counts were
 96, 95 and 97. These rows can overlap. They do not measure effectiveness.
 
-This verifies one reference under the exact catalog. It does not attest a
+This verified one reference under that catalog. It does not attest a
 different local store, additional decks, owner revisions or full BUILD acceptance.
