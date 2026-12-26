@@ -3159,6 +3159,9 @@ class SimulationBatchManager:
                     json.dumps(snapshot, indent=1, ensure_ascii=False) + "\n", encoding="utf-8"
                 )
 
+        # this check can raise (locked database): before the series changes or is listed
+        saved = not remaining_seeds and _run_row_holds(store, batch_id, len(completed_games))
+
         with batch._lock:
             # The old rows of a replayed game are dropped below; their trace stays (#1857).
             # Only rows that exist are counted: a game never started has none.
@@ -3192,7 +3195,6 @@ class SimulationBatchManager:
             return StudioStore.open(data_path)
 
         if not remaining_seeds:
-            saved = _run_row_holds(store, batch_id, len(completed_games))
             if saved:
                 batch.run_id = f"batch-{batch_id}"
             if saved and status_before == "completed":
