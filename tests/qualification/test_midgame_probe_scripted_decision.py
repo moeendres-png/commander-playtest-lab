@@ -466,3 +466,16 @@ def test_a_checkpoint_priority_without_a_scripted_wanted_step_still_fails_closed
         probe.drive_arrival(
             engine, _prevention_record(scripted_wanted_step=False), lambda decision, cls: False
         )
+
+
+def test_the_probe_runs_the_records_of_the_current_contract(probe: Any) -> None:
+    """Records of an older contract script no mulligan keep, so no probe left the pregame."""
+    records = probe.effective_materialization()
+    probed = sorted({*probe.PROBE_ROWS, *probe.CAUSAL_ROWS})
+    without_keep = [
+        fixture_id
+        for fixture_id in probed
+        if probe._scripted_mulligan_keep(records.record(fixture_id), "P1") is None
+    ]
+    assert len(probed) > 30
+    assert without_keep == []
