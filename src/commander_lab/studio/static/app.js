@@ -4180,6 +4180,7 @@ function usageObservations(observations) {
       h("th", { class: "num" }, buildCopy("Reported value", "Gemeldeter Wert")))),
     h("tbody", {}, rows.map(render))));
 }
+let markQueue = Promise.resolve(); // one mark after the other: each sends what the store holds
 async function openCard(card) {
   state.modalCardId = card.card_id;
   const initialSwapMode = arguments.length > 1 ? arguments[1] : null;
@@ -4190,11 +4191,11 @@ async function openCard(card) {
   const picture = card.has_image ? image(card, "big") : h("div", { class: "muted" }, buildCopy("No image in the card data.", "Kein Bild in den Kartendaten."));
   const left = h("div", {}, picture, card.has_back ? h("div", { class: "actions" }, h("button", { type: "button", onclick: () => { face = face === "front" ? "back" : "front"; picture.src = cardImageUrl(card, face); } }, buildCopy("Back / front", "Rückseite / Vorderseite"))) : null);
   const note = h("textarea", { placeholder: buildCopy("Your note for this card", "Deine Notiz zur Karte") }); note.value = card.note;
-  const saveMark = async (change) => {
-    Object.assign(card, change);
-    try { await api(`/api/cards/${encodeURIComponent(card.card_id)}/mark`, "PUT", { favorite: card.favorite, excluded: card.excluded, note: card.note }); renderPool(); openCard(card, initialSwapMode); }
+  const saveMark = (change) => markQueue = markQueue.then(async () => {
+    const mark = { favorite: card.favorite, excluded: card.excluded, note: card.note, ...change };
+    try { await api(`/api/cards/${encodeURIComponent(card.card_id)}/mark`, "PUT", mark); Object.assign(card, mark); renderPool(); openCard(card, initialSwapMode); }
     catch (error) { StudioUI.fail(buildError(error)); }
-  };
+  });
   const labelInput = h("input", { type: "text", id: "card-labels", placeholder: buildCopy("Archetype labels, separated by commas", "Archetyp-Marken, mit Komma getrennt"), maxlength: "400" }); labelInput.value = card.labels.join(", ");
   const saveLabels = async () => {
     try {

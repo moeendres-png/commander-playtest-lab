@@ -222,3 +222,20 @@ test("the deck browser keeps the newest answer (R5-build-ui-26)", async () => {
   assert.deepEqual(rendered, ["new"]);
   assert.match(cut(decks, "openDeckDetail"), /api\(`\/api\/deck-browser\/[^\n]*\n\s*if \(mine !== detailTicket\) return;/);
 });
+
+test("a mark that could not be saved is not shown as saved (R5-build-ui-08)", async () => {
+  const sent = [];
+  let fails = true;
+  const page = cardWindow((path, method, body) => { if (path.includes("?")) return new Promise(() => {}); sent.push(body); return fails ? Promise.reject(new Error("no")) : Promise.resolve({}); });
+  const card = sample();
+  page.open(card);
+  page.press("☆ Favorite");
+  await tick();
+  assert.equal(card.favorite, false);
+  assert.equal(page.failures.length, 1);
+  fails = false;
+  page.press("☆ Favorite");
+  page.press("Exclude"); // before the first answer: must not undo the favorite
+  await tick();
+  assert.deepEqual([card.favorite, card.excluded, sent.at(-1).favorite], [true, true, true]);
+});
