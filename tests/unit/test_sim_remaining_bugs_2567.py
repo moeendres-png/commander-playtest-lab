@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import shutil
 import subprocess
 import time
+from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -20,6 +23,7 @@ from commander_lab.studio import (
     pilot_audit,
     series_reservation,
     simulate_export,
+    simulations,
 )
 from commander_lab.studio.games import games_folder
 from commander_lab.studio.paired_series import PairedSeriesManager
@@ -255,6 +259,26 @@ def test_protection_regexes_match_granted_forms_only() -> None:
     ):
         assert indestructible.search(text), text
 
+    for keyword, pattern in (("hexproof", hexproof), ("indestructible", indestructible)):
+        for form in (
+            "Creature tokens you control have {}.",
+            "Creatures you control with flying have {}.",
+            "Each creature you control with a +1/+1 counter on it has {}.",
+            "Up to two target creatures you control each gain {} until end of turn.",
+            "That creature gains {} until end of turn.",
+            "As long as it's your turn, creatures you control have {}.",
+        ):
+            assert pattern.search(form.format(keyword)), form.format(keyword)
+        for form in (
+            "If that creature has {}, draw a card.",
+            "Sacrifice a creature you control with flying: This creature gains {}.",
+            "Sacrifice a creature you control with flying this creature gains {}.",
+            "Sacrifice a creature you control with flying it gains {}.",
+            "As long as a creature you control with flying has {}, draw a card.",
+            "As long as another creature you control has {}, draw a card.",
+        ):
+            assert not pattern.search(form.format(keyword)), form.format(keyword)
+
     # Must NOT match self-only keywords or "loses"
     for text in (
         "Hexproof\n{T}: Add one mana of any color.",
@@ -437,5 +461,172 @@ def test_evidence_simulations_never_call_runs_on_an_unknown_engine_a_repeat(tmp_
         assert group["runs"] == 2
         assert group["repeated_runs"] == 0
         assert group["games_offered"] == 8
+    finally:
+        store.close()
+
+
+def test_evidence_simulations_count_games_of_overlapping_seed_ranges_once(tmp_path: Path) -> None:
+    store = StudioStore.open(tmp_path / "studio")
+    try:
+        _fill(store, tmp_path)
+        _add_complete_run(store, "r-1-small", seeds=list(range(1000, 1010)), offered=5, cast=3)
+        _add_complete_run(store, "r-2-large", seeds=list(range(1000, 1020)), offered=9, cast=6)
+        _add_complete_run(store, "r-3-across", seeds=list(range(1015, 1025)), offered=4, cast=4)
+        _add_complete_run(
+            store, "r-4-partial", seeds=[1001, 1002], offered=1, cast=1, completed=1, failed=1
+        )
+        sim = _layer(_cards(store)["Forest"], "simulated_result")
+        (group,) = sim["groups"]  # type: ignore[misc]
+        assert (group["runs"], group["repeated_runs"]) == (1, 2)
+        assert (group["games_offered"], group["games_cast_after_offer"]) == (9, 6)
+        zahl = group["zahl"]
+        assert isinstance(zahl, dict) and number_contract.check(zahl) == []
+        hints = " ".join(str(h) for h in zahl["hinweise"])  # type: ignore[union-attr]
+        assert "vollständig" in hints and "teilweise gleichen Seeds" in hints
+    finally:
+        store.close()
+
+
+def test_a_reused_pid_does_not_keep_a_dead_series_running(tmp_path: Path) -> None:
+    other = subprocess.Popen(["sleep", "60"] if os.name != "nt" else ["timeout", "60"])
+    try:
+        start = series_reservation.process_start_time(other.pid)
+        if start is None:
+            pytest.skip("this OS gives no process start time")
+        claim = series_reservation.reservation_path(tmp_path, "batch-1-x")
+        own = {"pid": other.pid, "status": "running"}
+        cases = (
+            # recorded start time of the dead owner differs: the PID was reused
+            ({"pid_start_time": start + 1}, None, False),
+            ({"pid_start_time": start}, None, True),
+            # old files without it: the process is younger than what was written
+            ({}, time.time() - 3600, False),
+            ({}, time.time(), True),
+            ({}, None, True),
+        )
+        for extra, written, alive in cases:
+            stamp = {} if written is None else {"created_epoch": written}
+            claim.write_text(json.dumps({**own, **extra, **stamp}), encoding="utf-8")
+            assert simulations._claim_abandoned(tmp_path, "batch-1-x") is not alive
+            record = {"owner_pid": other.pid, "status": "running", **extra}
+            shown = simulations.normalize_disk_batch(record, written_epoch=written)
+            assert shown["status"] == ("running" if alive else "interrupted"), (extra, written)
+            assert "pid_start_time" not in shown
+    finally:
+        other.kill()
+        other.wait()
+    claim.unlink()
+    assert series_reservation.try_reserve(tmp_path, "batch-1-x")
+    held = json.loads(claim.read_text(encoding="utf-8"))
+    assert held["pid_start_time"] == series_reservation.process_start_time(os.getpid())
+
+
+def test_claims_are_removed_only_when_their_process_is_gone(tmp_path: Path) -> None:
+    old = time.time() - 2 * series_reservation.STALE_AFTER_SECONDS
+    assert series_reservation.try_reserve(tmp_path, "mine")  # a live series running for days
+    os.utime(series_reservation.reservation_path(tmp_path, "mine"), (old, old))
+    assert series_reservation.reap_stale(tmp_path) == []
+
+    # killed between create and write, and a guard of a killed takeover: neither blocks a day
+    claim = series_reservation.reservation_path(tmp_path, "batch-1-x")
+    claim.write_text("", encoding="utf-8")
+    assert simulations._claim_for_resume(tmp_path, "batch-1-x") is False, "may still be written"
+    (tmp_path / "batch-1-x.takeover.reserve").write_text("", encoding="utf-8")
+    grace = time.time() - 2 * simulations.UNREADABLE_CLAIM_GRACE_SECONDS
+    os.utime(claim, (grace, grace))
+    assert simulations._claim_for_resume(tmp_path, "batch-1-x") is True
+    simulations._release_claim(tmp_path, "batch-1-x")
+
+
+def test_reap_stale_keeps_a_claim_recreated_before_the_lock(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    claim = series_reservation.reservation_path(tmp_path, "batch-1-x")
+    claim.write_text("", encoding="utf-8")
+    old = time.time() - 2 * series_reservation.STALE_AFTER_SECONDS
+    os.utime(claim, (old, old))
+    real_lock = series_reservation.takeover_lock
+
+    @contextlib.contextmanager
+    def late_lock(folder: Path) -> Iterator[None]:
+        claim.unlink()  # another process reaped it and a third one claimed the id anew
+        claim.write_text("", encoding="utf-8")  # not yet written
+        with real_lock(folder):
+            yield
+
+    monkeypatch.setattr(series_reservation, "takeover_lock", late_lock)
+
+    assert series_reservation.reap_stale(tmp_path) == []
+    assert claim.exists()
+
+
+def test_a_claim_recreated_while_it_is_judged_counts_as_held(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    claim = series_reservation.reservation_path(tmp_path, "batch-1-x")
+    claim.write_text("", encoding="utf-8")
+    old = time.time() - 2 * simulations.UNREADABLE_CLAIM_GRACE_SECONDS
+    os.utime(claim, (old, old))
+    real_read = Path.read_text
+
+    def recreated(self: Path, *args: Any, **kwargs: Any) -> str:
+        if self == claim:
+            claim.unlink()
+            claim.write_text("", encoding="utf-8")
+        return real_read(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", recreated)
+
+    assert simulations._claim_abandoned(tmp_path, "batch-1-x") is False
+
+
+def test_a_takeover_lock_that_cannot_be_opened_raises_nothing(tmp_path: Path) -> None:
+    (tmp_path / series_reservation.TAKEOVER_LOCK_NAME).mkdir()  # open() now fails with OSError
+    claim = series_reservation.reservation_path(tmp_path, "batch-1-x")
+    claim.write_text("", encoding="utf-8")
+    old = time.time() - 2 * series_reservation.STALE_AFTER_SECONDS
+    os.utime(claim, (old, old))
+
+    assert series_reservation.reap_stale(tmp_path) == []
+    assert simulations._claim_for_resume(tmp_path, "batch-1-x") is False
+    assert claim.exists()
+
+
+def _sim_group(store: StudioStore) -> tuple[dict[str, object], str]:
+    sim = _layer(_cards(store)["Forest"], "simulated_result")
+    (group,) = sim["groups"]  # type: ignore[misc]
+    zahl = group["zahl"]
+    assert isinstance(zahl, dict) and number_contract.check(zahl) == []
+    return group, " ".join(str(h) for h in zahl["hinweise"])  # type: ignore[union-attr]
+
+
+def test_evidence_simulations_count_games_of_incomplete_runs_once(tmp_path: Path) -> None:
+    store = StudioStore.open(tmp_path / "studio")
+    try:
+        _fill(store, tmp_path)
+        _add_complete_run(store, "r-1", seeds=list(range(10)), offered=5, cast=3)
+        _add_complete_run(
+            store, "r-2", seeds=list(range(100)), offered=40, cast=20, completed=99, failed=1
+        )
+        _add_complete_run(
+            store, "r-3", seeds=list(range(95, 105)), offered=4, cast=2, completed=9, failed=1
+        )
+        group, hints = _sim_group(store)
+        assert (group["runs"], group["games_offered"], group["repeated_runs"]) == (1, 40, 2)
+        assert "vollständig" in hints and "teilweise gleichen Seeds" in hints
+        assert "widersprechen" not in hints
+    finally:
+        store.close()
+
+
+def test_evidence_simulations_name_a_contained_run_that_contradicts(tmp_path: Path) -> None:
+    store = StudioStore.open(tmp_path / "studio")
+    try:
+        _fill(store, tmp_path)
+        _add_complete_run(store, "r-1-large", seeds=list(range(20)), offered=9, cast=6)
+        _add_complete_run(store, "r-2-small", seeds=list(range(10)), offered=10, cast=6)
+        group, hints = _sim_group(store)
+        assert (group["runs"], group["games_offered"], group["repeated_runs"]) == (1, 9, 1)
+        assert "widersprechen" in hints
     finally:
         store.close()
