@@ -119,7 +119,7 @@ test("revision, unknown and late errors cannot falsely blame the catalog or leak
     const f = fixture(), pending = f.toggle(true);
     f.calls[0].reject({status, detail: "private-message"});
     await pending;
-    assert.match(f.read(), status === 409 ? /current deck revision/ : /unavailable/);
+    assert.match(f.read(), status === 409 ? /current deck revision/ : status === 503 ? /try again/ : /unavailable/);
     assert.doesNotMatch(f.read(), /private-message|Shared/);
   }
   const f = fixture(), pending = f.toggle(true);

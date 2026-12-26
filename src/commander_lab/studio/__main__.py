@@ -8,6 +8,7 @@ import json
 import os
 import sqlite3
 import sys
+import zlib
 from collections import Counter
 from pathlib import Path
 
@@ -1298,7 +1299,7 @@ def _run(args: argparse.Namespace, store: StudioStore) -> object:
     elif args.command == "import-tam-prices":
         try:
             result = tam_prices.import_scryfall_prices(store, args.path, bulk_date=args.bulk_date)
-        except (OSError, EOFError, ValueError) as error:
+        except (OSError, EOFError, zlib.error, ValueError) as error:
             raise SystemExit(f"import-tam-prices: {error}") from None
     elif args.command == "import-cardmarket-priceguide":
         if args.products and not args.file:
@@ -1321,7 +1322,7 @@ def _run(args: argparse.Namespace, store: StudioStore) -> object:
             )
             if not args.file:
                 result["files"] = fetched
-        except (tam_cardmarket.DownloadFailed, OSError, EOFError, ValueError) as error:
+        except (tam_cardmarket.DownloadFailed, OSError, EOFError, zlib.error, ValueError) as error:
             raise SystemExit(f"import-cardmarket-priceguide: {error}") from None
     elif args.command == "import-tam-cardmarket-csv":
         try:
@@ -1334,7 +1335,7 @@ def _run(args: argparse.Namespace, store: StudioStore) -> object:
         if args.append_missing:
             try:
                 result = catalog.import_scryfall_oracle(store, args.path, append_missing=True)
-            except (OSError, EOFError, ValueError) as error:
+            except (OSError, EOFError, zlib.error, ValueError) as error:
                 raise SystemExit(f"import-scryfall: {error}") from None
         else:
             result = catalog.import_scryfall_oracle(

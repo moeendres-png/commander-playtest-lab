@@ -1852,6 +1852,7 @@ def test_owned_collection_trend_prefers_exact_printing_or_labels_approximation(
     [
         ["import-tam-prices", "missing-2026-11-18.json"],
         ["import-tam-prices", "undated.json"],
+        ["import-tam-prices", "damaged-2026-11-18.json.gz"],
         ["import-cardmarket-priceguide", "--file", "missing.json"],
         ["import-tam-cardmarket-csv", "DECK", "missing.csv"],
     ],
@@ -1863,6 +1864,8 @@ def test_a_bad_price_file_ends_with_a_message_not_a_traceback(
 
     _, ids = _tam_store(tmp_path)
     (tmp_path / "undated.json").write_text("[]", encoding="utf-8")
+    packed = gzip.compress(b"[]")
+    (tmp_path / "damaged-2026-11-18.json.gz").write_bytes(packed[:10] + b"\xff" * 20)
     argv = [
         ids["tam_deck"] if part == "DECK" else str(tmp_path / part) if "." in part else part
         for part in command

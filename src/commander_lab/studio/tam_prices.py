@@ -656,34 +656,6 @@ def _card_type_line(store: StudioStore, card_id: str) -> str | None:
     return str(row[0]) if row is not None and row[0] else None
 
 
-def _is_chulane_only(store: StudioStore, cards: list[tuple[str, str]]) -> bool:
-    """Exactly one commander, a known card, and it is Chulane; unknown commander refuses."""
-    names = [_card_name(store, cid) for cid, zone in cards if zone == "commander"]
-    return names == [CHULANE_COMMANDER_NAME]
-
-
-def _chulane_working_list(
-    store: StudioStore, deck_id: str, branch: str, commander: str | None
-) -> set[str]:
-    """The card ids (main and commander zone) of the working list of a stored Chulane deck.
-
-    Applies the same stored-commander gate as :func:`_tam_working_list`: both saved revision
-    and draft (when present) must have strictly Chulane as their sole commander.
-    """
-    saved = _saved_cards(store, deck_id, branch)
-    draft = _draft_cards(store, deck_id, branch)
-    deck = saved if draft is None else draft
-    if (
-        not _is_chulane_only(store, saved)
-        or not _is_chulane_only(store, deck)
-        or commander not in (None, CHULANE_COMMANDER_NAME)
-    ):
-        raise NotChulaneError(
-            f"Budget-Richtwerte nur für ein Deck mit dem Commander {CHULANE_COMMANDER_NAME}"
-        )
-    return {cid for cid, zone in deck if zone in ("main", "commander")}
-
-
 def _purchase_card(
     store: StudioStore, deck_id: str, branch: str, card_id: str, commander: str | None
 ) -> str:

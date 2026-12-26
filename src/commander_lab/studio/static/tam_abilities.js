@@ -1276,6 +1276,10 @@ const StudioTamAbilities = (() => {
           status.textContent = copy(
             "Reference unavailable for this revision. Check the current deck revision, then reopen this section.",
             "Referenz für diese Version nicht verfügbar. Prüfe die aktuelle Deckversion und öffne diesen Abschnitt erneut.");
+        } else if (error?.status === 503) {
+          status.textContent = copy(
+            "Reference not readable right now. Reopen this section to try again.",
+            "Referenz gerade nicht lesbar. Öffne diesen Abschnitt erneut, um es noch einmal zu versuchen.");
         } else status.textContent = unavailable();
       }
     });
