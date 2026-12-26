@@ -141,20 +141,16 @@ def reap_stale(
     """
     reaped: list[str] = []
     for path in folder.glob(f"*{RESERVATION_SUFFIX}"):
-        try:
-            age = clock() - path.stat().st_mtime
-        except OSError:
-            continue
-        if age <= stale_after:
-            continue
-        with takeover_lock(folder):
-            if _claim_holder_lives(path):
+        # an OSError (claim gone, lock not to be had) leaves the claim for a later call
+        with contextlib.suppress(OSError):
+            if clock() - path.stat().st_mtime <= stale_after:
                 continue
-            try:
+            with takeover_lock(folder):
+                # again: the claim may have been replaced while this call waited for the lock
+                if clock() - path.stat().st_mtime <= stale_after or _claim_holder_lives(path):
+                    continue
                 path.unlink()
-            except OSError:
-                continue
-        reaped.append(path.name[: -len(RESERVATION_SUFFIX)])
+            reaped.append(path.name[: -len(RESERVATION_SUFFIX)])
     return sorted(reaped)
 
 

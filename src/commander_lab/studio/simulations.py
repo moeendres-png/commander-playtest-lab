@@ -2794,12 +2794,14 @@ def _claim_abandoned(folder: Path, batch_id: str) -> bool:
     """True when the claim's process is gone; a fresh unreadable claim counts as held."""
     path = series_reservation.reservation_path(folder, batch_id)
     try:
+        try:
+            raw = json.loads(path.read_text(encoding="utf-8"))
+        except ValueError:
+            raw = None
+        # after the read, so that a claim recreated in between counts as fresh
         age = time.time() - path.stat().st_mtime
-        raw = json.loads(path.read_text(encoding="utf-8"))
     except OSError:
         return False
-    except ValueError:
-        raw = None
     pid = raw.get("pid") if isinstance(raw, dict) else None
     if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
         return age > UNREADABLE_CLAIM_GRACE_SECONDS
@@ -2812,12 +2814,15 @@ def _claim_for_resume(folder: Path, batch_id: str) -> bool:
     """Claim the id of a saved series, taking over the claim of a killed process (R2-07)."""
     if not series_reservation.try_reserve(folder, batch_id):
         # one taker at a time: check and replace of a dead claim must not interleave
-        with series_reservation.takeover_lock(folder):
-            if not _claim_abandoned(folder, batch_id):
-                return False
-            series_reservation.release(folder, batch_id)
-            if not series_reservation.try_reserve(folder, batch_id):
-                return False
+        try:
+            with series_reservation.takeover_lock(folder):
+                if not _claim_abandoned(folder, batch_id):
+                    return False
+                series_reservation.release(folder, batch_id)
+                if not series_reservation.try_reserve(folder, batch_id):
+                    return False
+        except OSError:
+            return False  # no lock (read-only folder, Windows lock timeout): treat as held
     _OWN_CLAIMS.add((str(folder), batch_id))
     return True
 

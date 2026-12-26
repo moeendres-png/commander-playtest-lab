@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import shutil
 import subprocess
 import time
+from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -513,3 +516,57 @@ def test_claims_are_removed_only_when_their_process_is_gone(tmp_path: Path) -> N
     os.utime(claim, (grace, grace))
     assert simulations._claim_for_resume(tmp_path, "batch-1-x") is True
     simulations._release_claim(tmp_path, "batch-1-x")
+
+
+def test_reap_stale_keeps_a_claim_recreated_before_the_lock(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    claim = series_reservation.reservation_path(tmp_path, "batch-1-x")
+    claim.write_text("", encoding="utf-8")
+    old = time.time() - 2 * series_reservation.STALE_AFTER_SECONDS
+    os.utime(claim, (old, old))
+    real_lock = series_reservation.takeover_lock
+
+    @contextlib.contextmanager
+    def late_lock(folder: Path) -> Iterator[None]:
+        claim.unlink()  # another process reaped it and a third one claimed the id anew
+        claim.write_text("", encoding="utf-8")  # not yet written
+        with real_lock(folder):
+            yield
+
+    monkeypatch.setattr(series_reservation, "takeover_lock", late_lock)
+
+    assert series_reservation.reap_stale(tmp_path) == []
+    assert claim.exists()
+
+
+def test_a_claim_recreated_while_it_is_judged_counts_as_held(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    claim = series_reservation.reservation_path(tmp_path, "batch-1-x")
+    claim.write_text("", encoding="utf-8")
+    old = time.time() - 2 * simulations.UNREADABLE_CLAIM_GRACE_SECONDS
+    os.utime(claim, (old, old))
+    real_read = Path.read_text
+
+    def recreated(self: Path, *args: Any, **kwargs: Any) -> str:
+        if self == claim:
+            claim.unlink()
+            claim.write_text("", encoding="utf-8")
+        return real_read(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", recreated)
+
+    assert simulations._claim_abandoned(tmp_path, "batch-1-x") is False
+
+
+def test_a_takeover_lock_that_cannot_be_opened_raises_nothing(tmp_path: Path) -> None:
+    (tmp_path / series_reservation.TAKEOVER_LOCK_NAME).mkdir()  # open() now fails with OSError
+    claim = series_reservation.reservation_path(tmp_path, "batch-1-x")
+    claim.write_text("", encoding="utf-8")
+    old = time.time() - 2 * series_reservation.STALE_AFTER_SECONDS
+    os.utime(claim, (old, old))
+
+    assert series_reservation.reap_stale(tmp_path) == []
+    assert simulations._claim_for_resume(tmp_path, "batch-1-x") is False
+    assert claim.exists()
