@@ -66,8 +66,9 @@ Alle Schritte sind aus den Skripten abgeleitet; keiner wurde auf dem Owner-PC au
      sie sich von der dortigen Kopie unterscheidet (`studio_start.ps1`);
    - oder per Skript (Aufruf aus dem Repo-Ordner, mit gesetztem `PYTHONPATH=src` bzw. aktivierter
      `.venv`, da das Skript `commander_lab` importiert):
-     `python scripts/provision_engine_bridge.py --source <Pfad zur JAR>` kopiert, prüft die
-     Prüfsumme und schreibt `.sha256` und `ENGINE_PIN.txt`; ohne `--source` meldet
+     `python scripts/provision_engine_bridge.py --source <Pfad zur JAR>` fragt die JAR nach
+     ihrem Pin (braucht Java), bricht bei einem anderen oder unbekannten Pin ab, kopiert, prüft
+     die Prüfsumme und schreibt `.sha256` und `ENGINE_PIN.txt`; ohne `--source` meldet
      `--status` den Zustand als JSON und liefert Exit-Code 1, wenn die Engine nicht bereit ist
      (`scripts/provision_engine_bridge.py`).
 5. Systemprüfung ausführen:
