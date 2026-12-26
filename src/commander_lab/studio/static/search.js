@@ -325,7 +325,8 @@ const StudioSearch = (() => {
 
     // Field + operator expression: [-]<field>(:|!=|<=|>=|=|<|> value)
     const opMatch = t.match(/^(-)?([a-zA-Z_äöüÄÖÜ]+)(:|!=|<=|>=|=|<|>)(.*)$/);
-    if (opMatch) {
+    // "Summon:" is part of a card name, not a field: an unknown word that ends in ":" is searched as text
+    if (opMatch && !(opMatch[3] === ":" && !opMatch[4] && !Object.prototype.hasOwnProperty.call(FIELD_ALIASES, fold(opMatch[2])))) {
       let negated = Boolean(opMatch[1]);
       const fieldNameRaw = opMatch[2];
       const fieldKey = fold(fieldNameRaw);

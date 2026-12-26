@@ -195,3 +195,30 @@ test("a failed overview request is named as failed, not as still loading (R5-bui
   assert.match(JSON.stringify(boxes["modal-box"].children), /Addressing gaps/);
   assert.doesNotMatch(JSON.stringify(boxes["modal-box"].children), /Checking for differences/);
 });
+
+test("a card name with a colon is a plain search, not an unknown field (R5-build-ui-19)", () => {
+  const context = { module: { exports: {} } };
+  context.window = context;
+  const search = runInNewContext(`${read("search.js")}\nStudioSearch`, context);
+  const card = { name: "Summon: Bahamut", type_line: "Creature", text: "" };
+  assert.notEqual(search.rank(card, "Summon: Bahamut"), null);
+  assert.equal(search.rank({ name: "Sol Ring", type_line: "Artifact", text: "" }, "Summon: Bahamut"), null);
+  assert.equal(search.rank(card, "foo:bar"), null, "a field with a value is still refused");
+});
+
+test("the deck browser keeps the newest answer (R5-build-ui-26)", async () => {
+  const decks = read("decks.js");
+  const answers = [], rendered = [];
+  const node = { value: "", checked: false, replaceChildren() {} };
+  const state = {};
+  const context = { state, $: () => node, StudioUI: { loading: () => "" }, copy: (en) => en, parseCardList: () => [], URLSearchParams,
+    api: () => { const answer = later(); answers.push(answer); return answer.promise; }, renderBrowser: () => rendered.push(state.data), h: () => ({}), deckBrowserError: String };
+  const load = runInNewContext(`${decks.match(/^let browserTicket.*$/m)?.[0] || ""}\n${cut(decks, "loadBrowser")}loadBrowser`, context);
+  const first = load(), second = load();
+  answers[1].resolve("new");
+  await second;
+  answers[0].resolve("old");
+  await first;
+  assert.deepEqual(rendered, ["new"]);
+  assert.match(cut(decks, "openDeckDetail"), /api\(`\/api\/deck-browser\/[^\n]*\n\s*if \(mine !== detailTicket\) return;/);
+});
