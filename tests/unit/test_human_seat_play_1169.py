@@ -5995,8 +5995,8 @@ def _ai_decision(
 
 
 _HIDDEN_NAME_CASES = [
-    ("choose_use", f"Pay 4 life for {_SECRET}?", "Sylvan Library", ("No", "Yes")),
-    ("choose_use", f"Put {_SECRET} on the battlefield?", _SECRET, ("No", "Yes")),
+    ("choose_use", f"Pay 4 life for {_SECRET}?", "Sylvan Library", ("Yes", "No")),
+    ("choose_use", f"Put {_SECRET} on the battlefield?", _SECRET, ("Yes", "No")),
     ("choice", f"Choose how to cast {_SECRET}", _SECRET, (f"{_SECRET} — Cast {_SECRET}",)),
     ("choice", "Choose a card", None, (_SECRET,)),
     ("priority", "Choose priority action", None, (f"{_SECRET} — Cast {_SECRET} using Morph",)),
