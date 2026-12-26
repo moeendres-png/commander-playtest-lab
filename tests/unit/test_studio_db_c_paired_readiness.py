@@ -21,6 +21,7 @@ from commander_lab.qualification.current_boundary.bridge_launcher import (
 from commander_lab.studio import (
     StudioStore,
     builder,
+    card_outcomes,
     launch,
     paired_comparison,
     paired_series,
@@ -644,23 +645,23 @@ def test_paired_series_plays_the_variant_in_the_baseline_library_slots(
 
 def test_opponent_resolution_all_pods_and_fail_closed() -> None:
     for pod_name, expected_ids in launch.POD_PRESETS.items():
-        paths = paired_series._resolve_opponent_paths(pod_name, None)
+        paths = paired_series.resolve_opponent_paths(pod_name, None)
         assert len(paths) == len(expected_ids) == 3
         assert all(p.is_file() for p in paths)
 
     with pytest.raises(ValueError, match="Unbekannter Gegnertisch"):
-        paired_series._resolve_opponent_paths("nonexistent-pod", None)
+        paired_series.resolve_opponent_paths("nonexistent-pod", None)
 
     with pytest.raises(ValueError, match="Unbekanntes Gegner-Deck"):
-        paired_series._resolve_opponent_paths("precon", ["missing/deck-id"])
+        paired_series.resolve_opponent_paths("precon", ["missing/deck-id"])
 
     with pytest.raises(ValueError, match="doppelt"):
-        paired_series._resolve_opponent_paths("precon", ["kaervek/current", "kaervek/current"])
+        paired_series.resolve_opponent_paths("precon", ["kaervek/current", "kaervek/current"])
 
     with pytest.raises(ValueError, match="zwischen 1 und 7"):  # 2..8 seats since #1672
-        paired_series._resolve_opponent_paths("precon", [])
+        paired_series.resolve_opponent_paths("precon", [])
     with pytest.raises(ValueError, match="zwischen 1 und 7"):
-        paired_series._resolve_opponent_paths("precon", [f"precon/x{i}" for i in range(8)])
+        paired_series.resolve_opponent_paths("precon", [f"precon/x{i}" for i in range(8)])
 
 
 def test_simulator_readiness_audit_fail_closed_gaps_and_real_chulane(
@@ -1023,14 +1024,7 @@ def test_paired_js_renders_the_backend_plan_and_honest_sentences() -> None:
         "short: [pairedAlignmentShort(null), pairedAlignmentShort({appended: 0, dropped: 1}),"
         " pairedAlignmentShort({appended: 0, dropped: 0})],"
         "est: estimatePairedText(40, 4), est8: estimatePairedText(40, 8),"
-        f"single: planPairedLines({single}, 0),"
-        "loaded: await loadPairedPlanLines(async (url) => ({budget_pairs: 77,"
-        " detectable_pp_low: 12.3, detectable_pp_high: 45.6, reference_effect_pp: 5,"
-        " pairs_needed_low: 11, pairs_needed_high: 22, assumptions: {pair_sd: 0.63,"
-        " pair_sd_independent_exact: 0.6124, degrees_of_freedom: 3, seats_per_seed: 2,"
-        " design_effect: 1.25, block_correlation_assumed: 0.25}, url}), 77, 2, 0),"
-        "url: await (async () => { let seen = ''; await loadPairedPlanLines("
-        "async (u) => { seen = u; return {assumptions: {}}; }, 60, 4, 0); return seen; })()}"
+        f"single: planPairedLines({single}, 0)}}"
     )
     assert isinstance(out, dict)
     zero, above = out["zero"], out["above"]
@@ -1062,12 +1056,6 @@ def test_paired_js_renders_the_backend_plan_and_honest_sentences() -> None:
     assert "keine sichere Untergrenze" in out["est8"]
     # one seed: no detectable difference can be planned (unknown, as in the evaluation)
     assert "unbekannt (nur ein Seed" in out["single"][0]
-    # the plan box shows what the API returned, not numbers of its own
-    loaded = out["loaded"]
-    assert "ab etwa 12,3 bis 45,6 Prozentpunkten" in loaded[0]
-    assert "etwa 11 bis 22 Paare" in loaded[1]
-    assert "Student-t mit 3 Freiheitsgraden" in loaded[2]
-    assert out["url"] == "/api/simulations/paired-plan?budget_pairs=60&seats_per_seed=4"
     paired_js = (STATIC_DIR / "paired.js").read_text(encoding="utf-8")
     assert "/api/simulations/paired-plan?" in paired_js
     assert 'res.stop_reason === "BUDGET_EXHAUSTED"' in paired_js
@@ -2912,13 +2900,13 @@ def test_paired_comparison_and_deck_series_include_validity_block_and_consistenc
         store.close()
 
 
-def test_paired_seat_curve_turn_order_legacy_disk_fallback_and_compare_logs_failures(
+def test_paired_seat_curve_turn_order_legacy_disk_fallback_and_consistency_failures(
     tmp_path: Path,
 ) -> None:
     """P1-1, P2-2, P2-3 (#1527):
     - paired_comparison aggregates seat curve by turn-order position (winner - seed % 4) % 4
     - PairedSeriesManager.get_series()/list_series() attach fallback validity_block to legacy files
-    - compare_logs() rebuilds consistency_table after recording failed base/variant games.
+    - load_exposures() + _build_paired_consistency_table() reflect failed base/variant games.
     """
     from commander_lab.studio.games import games_folder
 
@@ -2987,7 +2975,7 @@ def test_paired_seat_curve_turn_order_legacy_disk_fallback_and_compare_logs_fail
         for item in listed
     )
 
-    # P2-3: compare_logs() with a failed base game reflects Fehler A: 1 in consistency_table
+    # P2-3: load_exposures() + _build_paired_consistency_table() reflect Fehler A: 1
     logs_dir = tmp_path / "compare_logs_case"
     logs_dir.mkdir(parents=True, exist_ok=True)
     for seed in (10, 11):
@@ -3037,8 +3025,39 @@ def test_paired_seat_curve_turn_order_legacy_disk_fallback_and_compare_logs_fail
         json.dumps(failed_header) + "\n" + json.dumps(failed_result) + "\n",
         encoding="utf-8",
     )
-    compared = paired_comparison.compare_logs(
-        logs_dir, base_deck_id="deck-a", variant_deck_id="deck-b"
+    report = card_outcomes.load_exposures(logs_dir)
+    pairs, _, _, _ = paired_comparison.pair_exposures(
+        report["exposures"], base_deck_id="deck-a", variant_deck_id="deck-b"
+    )
+    compared, _ = paired_comparison._summarize(
+        pairs,
+        base_deck_id="deck-a",
+        variant_deck_id="deck-b",
+        threshold_pp=paired_comparison.DEFAULT_THRESHOLD_PP,
+        significance_level=paired_comparison.DEFAULT_SIGNIFICANCE_LEVEL,
+        alpha=paired_comparison.DEFAULT_SIGNIFICANCE_LEVEL,
+        exposures=report["exposures"],
+        allow_mixed=False,
+        series=False,
+    )
+    failed_base = report["skipped_with_deck"].get("deck-a", 0)
+    failed_variant = report["skipped_with_deck"].get("deck-b", 0)
+    compared["games_failed_base"] = failed_base
+    compared["consistency_table"] = paired_comparison._build_paired_consistency_table(
+        pairs_completed=compared["pairs_completed"],
+        pairs_censored=compared["pairs_censored"],
+        games_failed_base=failed_base,
+        games_failed_variant=failed_variant,
+        seeds_completed_count=len(compared["seeds_completed"]),
+        seeds_attempted_count=len(compared["seeds_completed"]),
+        base_wins=sum(pair["base_credit"] for pair in pairs),
+        variant_wins=sum(pair["variant_credit"] for pair in pairs),
+        base_rate=compared["base_rate"],
+        variant_rate=compared["variant_rate"],
+        variant_only_wins=compared["variant_only_wins"],
+        baseline_only_wins=compared["baseline_only_wins"],
+        discordant_share=compared["discordant_share"],
+        tested_seats=sorted({pair["seat"] for pair in pairs}),
     )
     assert compared["games_failed_base"] == 1
     pair_row = next(

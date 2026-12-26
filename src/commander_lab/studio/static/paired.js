@@ -204,12 +204,6 @@ function pairedTargetQuery(raw) {
   return value === 5 ? undefined : value;
 }
 
-// Ask the backend for the plan and format it; the dialog only shows what this returns.
-async function loadPairedPlanLines(api, budgetPairs, seatsPerSeed, thresholdPp) {
-  const plan = await api(`/api/simulations/paired-plan?budget_pairs=${encodeURIComponent(budgetPairs)}&seats_per_seed=${encodeURIComponent(seatsPerSeed)}`);
-  return planPairedLines(plan, thresholdPp);
-}
-
 function notDecidedText(res) {
   const n = StudioUI.num(res.pairs_completed ?? 0, 0);
   const mde = res.detectable_difference_pp;
@@ -1169,15 +1163,6 @@ function renderPairedMonitor(h, job, deps) {
         h("div", { title: "Ein Intervall zu 95 %, das mit jedem Paar schmaler wird: ein Blick bei jedem Paar beweist nichts (Peeking). Das Intervall zum Look-Niveau steht im Block „Zwischenstand (Look k von K)“." }, h("span", { class: "muted" }, "95 %-Cluster-CI (Delta, unadjustiert, nur beschreibend): "), h("b", {}, fmtCiPp(interim.difference_ci95_pp))),
         h("div", {}, h("span", { class: "muted" }, "Diskordante Paare: "), h("b", {}, `${pairedNum(interim.variant_only_wins)}B : ${pairedNum(interim.baseline_only_wins)}A · ${pairedNum(interim.tied_pairs)} gleich (${pairedNum(interim.pairs_censored)} zensiert)`))),
       h("p", { class: "note note-compact", id: "paired-interim-pace" }, tempoText),
-      Array.isArray(job.progress_points) && job.progress_points.length
-        ? renderPairedProgressCurve(h, job.progress_points, {
-          pairsDone,
-          pairsBudget,
-          thresholdPp: Number(job.threshold_pp) || 0,
-          result: job.result || interim,
-          descriptive: descriptiveMethod,
-        })
-        : null,
       formatConditionsLine(job.conditions || pairedConditionsMeta(job, null, mode))
         ? h("p", { class: "note note-compact conditions-line", id: "paired-interim-conditions" },
           formatConditionsLine(job.conditions || pairedConditionsMeta(job, null, mode)))
@@ -1646,125 +1631,6 @@ function renderPairedComparisonSection(body, deps) {
   }).catch(() => {});
 }
 
-function renderControlArmsBuilder(h, opts) {
-  const cfg = opts || {};
-  const blocks = [
-    { id: "negative", label: "Negativ (identisch)", desc: "Identische Deck-Kopie, muss ~0 pp liefern." },
-    { id: "positive", label: "Positiv (bekannter Kontrast)", desc: "Bekannter Kontrast, prüft Nachweisgrenze vorab." },
-    { id: "analytic", label: "Analytisch (Hypergeometrie-Gegenprobe)", desc: "Exakte Gegenprobe ohne Engine-Partien." },
-  ];
-  const enabled = new Set(Array.isArray(cfg.enabledTypes) ? cfg.enabledTypes : ["negative", "analytic"]);
-  const contrastPp = typeof cfg.contrastPp === "number" ? cfg.contrastPp : 10;
-  const detectablePp = typeof cfg.detectablePp === "number" ? cfg.detectablePp : 16;
-  const underpowered = enabled.has("positive") && contrastPp < detectablePp;
-  const gateReq = cfg.gateRequired !== false;
-  return h("div", { class: "control-arms-box", id: "paired-control-arms" },
-    h("h5", { class: "mt-1" }, "Kontroll-Arme (Bausteine)"),
-    h("div", { class: "control-arms-list" }, blocks.map((b) => h("label", { class: "compare-axis-chip" },
-      h("input", {
-        type: "checkbox",
-        checked: enabled.has(b.id),
-        "data-control-type": b.id,
-        onchange: (ev) => {
-          if (typeof cfg.onToggle === "function") cfg.onToggle(b.id, Boolean(ev && ev.target && ev.target.checked));
-        },
-      }),
-      ` ${b.label}`))),
-    h("label", { class: "compare-axis-chip" },
-      h("input", {
-        type: "checkbox",
-        checked: gateReq,
-        "data-control-gate": "1",
-        onchange: (ev) => {
-          if (typeof cfg.onGateChange === "function") cfg.onGateChange(Boolean(ev && ev.target && ev.target.checked));
-        },
-      }),
-      " Hauptarme erst nach Kontroll-PASS starten (FAIL_CLOSED)"),
-    underpowered
-      ? h("p", { class: "note control-gate-warn" }, `Warnung: Positiv-Kontrast (${contrastPp} pp) liegt unter der Nachweisgrenze (${detectablePp} pp).`)
-      : null);
-}
-
-function progressStateLabel(res) {
-  const r = res || {};
-  if (PAIRED_BLOCKER_WORDS[r.stop_reason]) return "NOT_DECIDED (Zensierung)";
-  if (r.status === "DECIDED") {
-    if (r.answer === "ABOVE" && pairedThresholdPp(r) === 0) return "beantwortet: B besser";
-    return pairedVerdictInfo(r, "decide")[1];
-  }
-  if (r.stop_reason === "BUDGET_EXHAUSTED") {
-    return "NOT_DECIDED (Budget erreicht)";
-  }
-  if (r.stop_reason === "FUTILITY") return "NOT_DECIDED (vorzeitig beendet)";
-  return r.status === "NOT_DECIDED" ? "NOT_DECIDED" : "offen";
-}
-
-function renderPairedProgressCurve(h, points, opts) {
-  const cfg = opts || {};
-  const pts = Array.isArray(points) ? points.filter((p) => p && typeof p.pair === "number" && typeof p.difference_pp === "number") : [];
-  const budget = Math.max(1, Number(cfg.pairsBudget) || (pts.length ? pts[pts.length - 1].pair : 1));
-  const done = Number.isFinite(Number(cfg.pairsDone)) ? Number(cfg.pairsDone) : (pts.length ? pts[pts.length - 1].pair : 0);
-  const stateLabel = cfg.descriptive ? "Descriptive" : progressStateLabel(cfg.result);
-  const threshold = Number(cfg.thresholdPp) || 0;
-  const w = 360;
-  const height = 110;
-  const pad = 12;
-  const maxY = pts.reduce((acc, p) => {
-    const hi = Array.isArray(p.ci95_pp) ? Math.max(Math.abs(p.ci95_pp[0] || 0), Math.abs(p.ci95_pp[1] || 0)) : Math.abs(p.difference_pp);
-    return Math.max(acc, hi, Math.abs(threshold) + 2);
-  }, 10);
-  const xOf = (pair) => Math.round(pad + ((Math.min(pair, budget) / budget) * (w - 2 * pad)));
-  const yOf = (val) => Math.round((height / 2) - ((val / maxY) * ((height / 2) - pad)));
-  const lineD = pts.map((p, idx) => `${idx === 0 ? "M" : "L"}${xOf(p.pair)},${yOf(p.difference_pp)}`).join(" ");
-  const upper = pts.map((p) => `${xOf(p.pair)},${yOf(Array.isArray(p.ci95_pp) ? p.ci95_pp[1] : p.difference_pp)}`);
-  const lower = pts.slice().reverse().map((p) => `${xOf(p.pair)},${yOf(Array.isArray(p.ci95_pp) ? p.ci95_pp[0] : p.difference_pp)}`);
-  const bandD = pts.length ? `M${upper.concat(lower).join(" L")} Z` : "";
-  const zeroY = yOf(0);
-  const threshY = yOf(threshold);
-  return h("div", { class: "paired-curve-box", id: "paired-progress-curve" },
-    h("div", { class: "sim-monitor-head" },
-      h("strong", {}, `Verlauf (n = ${done} / ${budget} Paare)`),
-      h("span", { class: "pill", "data-curve-state": stateLabel }, stateLabel)),
-    pts.length
-      ? h("svg", { class: "paired-curve-svg", viewBox: `0 0 ${w} ${height}`, role: "img", "aria-label": "Verlaufskurve Differenz und 95 %-CI" },
-        bandD ? h("path", { class: "paired-curve-band", d: bandD }) : null,
-        h("line", { class: "paired-curve-thresh", x1: pad, y1: zeroY, x2: w - pad, y2: zeroY }),
-        threshold !== 0 ? h("line", { class: "paired-curve-thresh", x1: pad, y1: threshY, x2: w - pad, y2: threshY }) : null,
-        h("path", { class: "paired-curve-line", d: lineD }))
-      : h("p", { class: "note note-compact" }, "Noch keine abgeschlossenen Paare für die Verlaufskurve."));
-}
-
-function formatStopAndNotDecidedSummary(summary) {
-  const s = summary || {};
-  const n = Number.isFinite(Number(s.pairs_completed)) ? Number(s.pairs_completed) : 0;
-  const budget = Number.isFinite(Number(s.pairs_planned)) ? Number(s.pairs_planned) : n;
-  const censored = Number.isFinite(Number(s.pairs_censored)) ? Number(s.pairs_censored) : 0;
-  const mde = s.detectable_difference_pp;
-  const mdeStr = mde !== null && mde !== undefined ? `${StudioUI.num(Number(mde), 1)} pp` : "unbekannter Differenz";
-  if (s.stopped || s.partial || s.status === "STOPPED") {
-    return {
-      title: "Gestoppt — Teilergebnis",
-      note: "keine Entscheidung nach Plan-Regel",
-      historyBadge: "Teilergebnis",
-      countsText: `${n} / ${budget} Paare (${censored} zensiert)`,
-      ciText: Array.isArray(s.difference_ci95_pp) && s.difference_ci95_pp.length === 2
-        ? `[${StudioUI.num(s.difference_ci95_pp[0], 1)} pp; ${StudioUI.num(s.difference_ci95_pp[1], 1)} pp]`
-        : "unbekannt",
-    };
-  }
-  return {
-    title: progressStateLabel(s),
-    note: PAIRED_BLOCKER_WORDS[s.stop_reason] || (s.stop_reason === "BUDGET_EXHAUSTED"
-      ? `Effekte unter ${mdeStr} waren mit diesem Budget nicht nachweisbar`
-      : s.stop_reason === "FUTILITY" ? "vorzeitig beendet: ein Entscheid im Budget war unwahrscheinlich" : "Stoppgrund unbekannt"),
-    historyBadge: "NOT_DECIDED",
-    countsText: `${n} / ${budget} Paare (${censored} zensiert)`,
-    ciText: Array.isArray(s.difference_ci95_pp) && s.difference_ci95_pp.length === 2
-      ? `[${StudioUI.num(s.difference_ci95_pp[0], 1)} pp; ${StudioUI.num(s.difference_ci95_pp[1], 1)} pp]`
-      : "unbekannt",
-  };
-}
-
 function pairedConditionsMeta(job, res, mode) {
   const j = job || {};
   const r = res || null;
@@ -1808,39 +1674,10 @@ function formatConditionsLine(meta) {
   return [seats, policy, pilot, mode, seeds].filter(Boolean).join(" · ");
 }
 
-const MULLIGAN_POLICY_PROFILES = Object.freeze({
-  london_casual: { id: "london_casual", label: "London (1 Free)", freeMulligans: 1, maxMulligans: 3 },
-  london_competitive: { id: "london_competitive", label: "London (0 Free)", freeMulligans: 0, maxMulligans: 3 },
-  no_mulligan: { id: "no_mulligan", label: "Keep First 7", freeMulligans: 0, maxMulligans: 0 },
-});
-
-function normalizeMulliganPolicy(profile) {
-  if (typeof profile === "string" && MULLIGAN_POLICY_PROFILES[profile]) {
-    return { ...MULLIGAN_POLICY_PROFILES[profile] };
-  }
-  if (profile && typeof profile === "object") {
-    const id = String(profile.id || "custom");
-    if (MULLIGAN_POLICY_PROFILES[id]) return { ...MULLIGAN_POLICY_PROFILES[id] };
-    return {
-      id,
-      label: String(profile.label || id),
-      freeMulligans: Math.max(0, Math.floor(Number(profile.freeMulligans || 0))),
-      maxMulligans: Math.max(0, Math.floor(Number(profile.maxMulligans ?? 3))),
-    };
-  }
-  return { ...MULLIGAN_POLICY_PROFILES.london_casual };
-}
-
 if (typeof module !== "undefined") {
   module.exports = {
     renderPairedWorkerHealth,
-    renderControlArmsBuilder,
-    renderPairedProgressCurve,
-    progressStateLabel,
-    formatStopAndNotDecidedSummary,
     pairedConditionsMeta,
     formatConditionsLine,
-    MULLIGAN_POLICY_PROFILES,
-    normalizeMulliganPolicy,
   };
 }

@@ -83,12 +83,10 @@ def _as_float(value: object, default: float = 0.0) -> float:
     return default
 
 
-def wilson_score_interval(wins: float, total: int, confidence: float = 0.95) -> tuple[float, float]:
-    """Wilson score confidence interval for a binomial proportion.
-
-    Guarantees no false certainty or fabricated claims: for 0 or small denominators,
-    the interval explicitly reflects the large uncertainty.
-    """
+def wilson_interval_unrounded(
+    wins: float, total: int, confidence: float = 0.95
+) -> tuple[float, float]:
+    """Unrounded Wilson score confidence interval for a binomial proportion."""
     if total <= 0:
         return (0.0, 0.0)
     p = max(0.0, min(1.0, wins / total))
@@ -97,8 +95,16 @@ def wilson_score_interval(wins: float, total: int, confidence: float = 0.95) -> 
     center = (p + (z * z) / (2.0 * total)) / denom
     variance_term = (p * (1.0 - p)) / total + (z * z) / (4.0 * total * total)
     spread = (z * math.sqrt(max(0.0, variance_term))) / denom
-    lower = max(0.0, center - spread)
-    upper = min(1.0, center + spread)
+    return (max(0.0, center - spread), min(1.0, center + spread))
+
+
+def wilson_score_interval(wins: float, total: int, confidence: float = 0.95) -> tuple[float, float]:
+    """Wilson score confidence interval for a binomial proportion.
+
+    Guarantees no false certainty or fabricated claims: for 0 or small denominators,
+    the interval explicitly reflects the large uncertainty.
+    """
+    lower, upper = wilson_interval_unrounded(wins, total, confidence)
     return (round(lower, 4), round(upper, 4))
 
 

@@ -56,30 +56,3 @@ console.log(JSON.stringify({{ defOpts, twoPOpts, customOpts, outBadge, inBadge }
     }
     assert out["outBadge"] is not None
     assert out["inBadge"] is None
-
-
-def test_paired_mulligan_policy_profiles_and_normalization() -> None:
-    paired_path = json.dumps(str(STATIC / "paired.js"))
-    out = _run_node(f"""
-globalThis.StudioUI = {{ esc: (s) => String(s ?? ""), num: (n) => String(n ?? 0) }};
-const P = require({paired_path});
-console.log(JSON.stringify({{
-  profiles: P.MULLIGAN_POLICY_PROFILES,
-  casual: P.normalizeMulliganPolicy("london_casual"),
-  comp: P.normalizeMulliganPolicy("london_competitive"),
-  none: P.normalizeMulliganPolicy("no_mulligan"),
-  custom: P.normalizeMulliganPolicy({{ id: "house", label: "House", freeMulligans: 2, maxMulligans: 4 }}),
-  fallback: P.normalizeMulliganPolicy(null),
-}}));
-""")
-    assert "london_casual" in out["profiles"]
-    assert out["casual"]["freeMulligans"] == 1
-    assert out["comp"]["freeMulligans"] == 0
-    assert out["none"]["maxMulligans"] == 0
-    assert out["custom"] == {
-        "id": "house",
-        "label": "House",
-        "freeMulligans": 2,
-        "maxMulligans": 4,
-    }
-    assert out["fallback"]["id"] == "london_casual"

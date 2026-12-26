@@ -536,8 +536,22 @@ def test_outcomes_and_paired_comparison_reject_mixed_bridge_jars_and_flag_ahead(
         qual_state=BRIDGE_AHEAD,
         covered=False,
     )
+    mixed_report = card_outcomes.load_exposures(tmp_path)
+    mixed_pairs, _, _, _ = paired_comparison.pair_exposures(
+        mixed_report["exposures"], base_deck_id="base", variant_deck_id="var"
+    )
     with pytest.raises(ValueError, match="mixed bridge jar hashes"):
-        paired_comparison.compare_logs(tmp_path, base_deck_id="base", variant_deck_id="var")
+        paired_comparison._summarize(
+            mixed_pairs,
+            base_deck_id="base",
+            variant_deck_id="var",
+            threshold_pp=paired_comparison.DEFAULT_THRESHOLD_PP,
+            significance_level=paired_comparison.DEFAULT_SIGNIFICANCE_LEVEL,
+            alpha=paired_comparison.DEFAULT_SIGNIFICANCE_LEVEL,
+            exposures=mixed_report["exposures"],
+            allow_mixed=False,
+            series=False,
+        )
 
     # Ahead comparison on matching bridge SHA is not sealed
     ahead_dir = tmp_path / "ahead"
@@ -559,8 +573,20 @@ def test_outcomes_and_paired_comparison_reject_mixed_bridge_jars_and_flag_ahead(
             qual_state=BRIDGE_AHEAD,
             covered=False,
         )
-    ahead_cmp = paired_comparison.compare_logs(
-        ahead_dir, base_deck_id="base", variant_deck_id="var"
+    ahead_report = card_outcomes.load_exposures(ahead_dir)
+    ahead_pairs, _, _, _ = paired_comparison.pair_exposures(
+        ahead_report["exposures"], base_deck_id="base", variant_deck_id="var"
+    )
+    ahead_cmp, _ = paired_comparison._summarize(
+        ahead_pairs,
+        base_deck_id="base",
+        variant_deck_id="var",
+        threshold_pp=paired_comparison.DEFAULT_THRESHOLD_PP,
+        significance_level=paired_comparison.DEFAULT_SIGNIFICANCE_LEVEL,
+        alpha=paired_comparison.DEFAULT_SIGNIFICANCE_LEVEL,
+        exposures=ahead_report["exposures"],
+        allow_mixed=False,
+        series=False,
     )
     assert ahead_cmp["bridge_jar_sha256s"] == [sha_b]
     assert ahead_cmp["bridge_qualification_states"] == [BRIDGE_AHEAD]
