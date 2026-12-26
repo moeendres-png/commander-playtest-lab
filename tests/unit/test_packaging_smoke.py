@@ -204,7 +204,6 @@ def _write_source_proxy_wheel(
             "Requires-Python: >=3.12\n"
             "Requires-Dist: pydantic<3,>=2.10\n"
             "Requires-Dist: openpyxl<4,>=3.1\n"
-            "Requires-Dist: PyYAML<7,>=6.0\n"
             "Requires-Dist: typer<1,>=0.15\n"
             "\n",
         )
