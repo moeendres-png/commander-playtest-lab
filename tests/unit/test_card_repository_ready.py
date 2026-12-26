@@ -306,3 +306,54 @@ def test_an_unreadable_marker_is_not_taken_for_a_locked_repository(
 
     assert _seen(tmp_path) == ["none"], "an unreadable marker vouches for nothing"
     assert (shared / "db" / DATABASE).read_bytes() == _BUILT
+
+
+class _LockedRead:
+    """A Windows byte-range lock: open() succeeds, read() fails with ``winerror`` None."""
+
+    def __enter__(self) -> _LockedRead:
+        return self
+
+    def __exit__(self, *args: object) -> None:
+        return None
+
+    def read(self, size: int = -1) -> bytes:
+        raise PermissionError(errno.EACCES, "Permission denied")
+
+
+def test_a_read_locked_repository_on_windows_keeps_its_marker_and_is_not_copied(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    shared = (tmp_path / "engine").resolve()
+    database = write_card_repository(shared / "db")
+    built = write_card_repository(tmp_path / "built" / "db", _BUILT).parent
+    real_open = Path.open
+
+    def locked(self: Path, *args: Any, **kwargs: Any) -> Any:
+        return _LockedRead() if self == database else real_open(self, *args, **kwargs)
+
+    monkeypatch.setattr(full_game.sys, "platform", "win32")
+    monkeypatch.setattr(Path, "open", locked)
+
+    assert full_game.card_repository_ready(shared / "db") is True
+    full_game._promote_card_repository(built, shared / "db")
+    assert (shared / "db" / MARKER).is_file()
+    client = _client(shared)
+    slot = Path(str(client._prepare_private_directory()))
+    assert not (slot / "db").exists(), "a locked repository cannot be copied"
+    client._release_private_directory(FULL_GAME_SHUTDOWN_GRACEFUL)
+
+    # a denial of open() is no lock; a failing replace then leaves the matching marker alone
+    def denied(self: Path, *args: Any, **kwargs: Any) -> Any:
+        if self == database:
+            raise PermissionError(errno.EACCES, "denied")
+        return real_open(self, *args, **kwargs)
+
+    def held(source: Any, destination: Any) -> None:
+        raise PermissionError(errno.EACCES, "file is in use")
+
+    monkeypatch.setattr(Path, "open", denied)
+    monkeypatch.setattr(os, "replace", held)
+    assert full_game.card_repository_ready(shared / "db") is False
+    full_game._promote_card_repository(built, shared / "db")
+    assert (shared / "db" / MARKER).is_file()

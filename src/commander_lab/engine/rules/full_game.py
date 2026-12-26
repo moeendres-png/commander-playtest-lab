@@ -610,15 +610,31 @@ def _database_version(database: Path) -> str:
     return f"{status.st_size}:{status.st_mtime_ns}"
 
 
-def _has_h2_header(database: Path) -> bool:
-    with database.open("rb") as stream:
-        return stream.read(len(_H2_FILE_HEADER)) == _H2_FILE_HEADER
+def _h2_header_state(database: Path) -> bool | None:
+    """Whether ``database`` starts like an H2 store; None while an engine locks it (Windows).
+
+    H2 locks byte ranges: ``open`` succeeds and ``read`` raises with ``winerror`` None. A
+    denial of ``open`` itself means a lock only as sharing or lock violation (32/33).
+    """
+    try:
+        stream = database.open("rb")
+    except PermissionError as exc:
+        if sys.platform == "win32" and getattr(exc, "winerror", None) in _WINDOWS_LOCK_WINERRORS:
+            return None
+        raise
+    with stream:
+        try:
+            return stream.read(len(_H2_FILE_HEADER)) == _H2_FILE_HEADER
+        except PermissionError:
+            if sys.platform == "win32":
+                return None
+            raise
 
 
 def _is_card_database(database: Path) -> bool:
     """A readable file that starts like an H2 store; says nothing about its cards."""
     try:
-        return database.is_file() and _has_h2_header(database)
+        return database.is_file() and _h2_header_state(database) is True
     except OSError:
         return False
 
@@ -643,11 +659,7 @@ def card_repository_ready(db_dir: Path) -> bool:
     except (OSError, ValueError):
         return False
     try:
-        return _has_h2_header(database)
-    except PermissionError as exc:
-        # Only Windows sharing/lock violations (32/33) indicate a running engine holding the file.
-        # POSIX EACCES/EPERM and Windows ERROR_ACCESS_DENIED (5) mean unreadable, not ready.
-        return sys.platform == "win32" and getattr(exc, "winerror", None) in _WINDOWS_LOCK_WINERRORS
+        return _h2_header_state(database) is not False  # locked by a running engine: ready
     except OSError:
         return False
 
@@ -673,9 +685,9 @@ def _mark_card_repository_ready(db_dir: Path) -> None:
 def _promote_card_repository(built: Path, shared: Path) -> None:
     """Make a verified private repository the shared one, unless the shared one is ready.
 
-    Order: drop the old marker, replace the database, move its marker (``os.replace`` keeps the
-    mtime it records), so no step leaves a marker on a database it does not describe. Windows
-    refuses to replace a file that is open: the private repository then stays for a later game.
+    Order: replace the database, then its marker (``os.replace`` keeps the mtime it records);
+    an old marker does not match the new database. Windows refuses to replace a file that is
+    open: the old repository and its marker then stay, the private one waits for a later game.
     """
     try:
         descriptor = os.open(
@@ -696,7 +708,6 @@ def _promote_card_repository(built: Path, shared: Path) -> None:
             return
         with contextlib.suppress(OSError):
             shared.mkdir(exist_ok=True)
-            (shared / _CARD_REPOSITORY_READY_MARKER).unlink(missing_ok=True)
             os.replace(built / XMAGE_CARD_REPOSITORY_FILE, shared / XMAGE_CARD_REPOSITORY_FILE)
             os.replace(
                 built / _CARD_REPOSITORY_READY_MARKER, shared / _CARD_REPOSITORY_READY_MARKER
@@ -1023,7 +1034,8 @@ class _RawFullGameClient:
                     and marker.is_file()
                     and marker.read_text(encoding="utf-8") == version
                 )
-                if not current:
+                # a locked shared repository is not copied; the slot keeps what it has
+                if not current and _h2_header_state(source_file) is not None:
                     marker.unlink(missing_ok=True)
                     shutil.rmtree(private / "db", ignore_errors=True)
                     _copy_card_repository(shared / "db", private / "db")
