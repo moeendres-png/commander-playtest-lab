@@ -3389,8 +3389,6 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         try:
             result = tam_draft_roles.read_local(data_folder, scope)
         except ShortlistRefused as error:
-            if error.code == "invalid_role_profile":
-                raise HTTPException(503, "store_unavailable") from error
             raise _shortlist_error(error) from error
         return {
             "scope": scope,
