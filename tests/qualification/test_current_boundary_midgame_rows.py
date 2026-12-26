@@ -207,7 +207,9 @@ def _card_bindings(fixture_id: str) -> list[Any]:
 def test_a_card_token_is_bound_to_the_object_it_names(
     fixture_id: str, token: str, good: list[dict[str, Any]], wrong: list[dict[str, Any]]
 ) -> None:
-    for bindings in _card_bindings(fixture_id):
+    card_bindings = list(_card_bindings(fixture_id))
+    assert card_bindings
+    for bindings in card_bindings:
         assert _as_the_executor_reads(bindings, token, good) is not None
         assert _as_the_executor_reads(bindings, token, wrong) is None
 
@@ -1180,9 +1182,10 @@ def test_a_refusal_row_sees_a_fallback_and_a_continued_game(
 
 
 def test_without_a_refusal_a_forbidden_event_is_unobserved_not_absent() -> None:
-    for fixture_id, spec in mr.ROWS.items():
-        for token, _ in spec.forbidden_bindings:
-            assert _forbidden(fixture_id, token) is None, (fixture_id, token)
+    bound = [(row, token) for row, spec in mr.ROWS.items() for token, _ in spec.forbidden_bindings]
+    assert bound
+    for fixture_id, token in bound:
+        assert _forbidden(fixture_id, token) is None, (fixture_id, token)
 
 
 def test_an_unoffered_answer_a_cast_copy_and_a_foreign_block_are_seen() -> None:

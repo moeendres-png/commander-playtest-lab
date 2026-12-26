@@ -2019,6 +2019,7 @@ def test_a_frame_for_an_unknown_actor_is_scanned_for_every_principal() -> None:
         }
     ]
     natives = {"P1": "n-1", "P2": "n-2"}
-    for principal in natives:
-        seen = kp.principal_documents(tape, principal, natives)
-        assert any("SECRET" in str(item.document) for item in seen), principal
+    assert [
+        any("SECRET" in str(item.document) for item in kp.principal_documents(tape, name, natives))
+        for name in natives
+    ] == [True, True]
