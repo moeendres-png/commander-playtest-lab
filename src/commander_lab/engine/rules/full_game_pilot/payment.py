@@ -14,7 +14,12 @@ from commander_lab.models import (
     PilotActionView,
 )
 
-from ..full_game_pilot_abilities import base_size_would_cost_the_board, mana_x_cost, split_ability
+from ..full_game_pilot_abilities import (
+    _LIFE_FLOOR,
+    base_size_would_cost_the_board,
+    mana_x_cost,
+    split_ability,
+)
 from ..full_game_pilot_additional_cost import additional_mana_cost, reveal_alternative_in_hand
 from ..full_game_pilot_mana_hold import (
     HOLD_TURNS_IN_A_ROW,
@@ -98,6 +103,23 @@ _COUNTERS_TO_REMOVE_PROMPT = re.compile(r"\((?P<kind>[^()]+?) counters? to remov
 # payment, the whole payment reverses and nothing was paid, so a seat that asks for the ceiling
 # never paid anything.
 _PAY_ANY_AMOUNT_PROMPT = re.compile(r"\AChoose how much mana to pay\Z")
+# A number question that spends life: "Pay any amount of life", "How much life do you pay?",
+# "Choose amount of life to bid". The engine sends no outcome with a number, so the text says it.
+_LIFE_AMOUNT_PROMPT = re.compile(
+    r"\bpay\b[^.?]*\blife\b|\blife\b[^.?]*\b(?:pay|bid)\b", re.IGNORECASE
+)
+_LIFE_AMOUNT_TEXT = "pay any amount of life"
+
+
+def _spends_life(prompt: str, source_object: object) -> bool:
+    if _LIFE_AMOUNT_PROMPT.search(prompt):
+        return True
+    if "{" in prompt or not isinstance(source_object, dict):
+        return False
+    facts = card_facts(str(source_object.get("source_name") or ""))
+    return facts is not None and _LIFE_AMOUNT_TEXT in facts.oracle_text.casefold()
+
+
 # Spells that do something at X = 0, so a cast with nothing left for X is a real play: Chalice of
 # the Void (counters {0} spells), Engineered Explosives (destroys tokens and {0} permanents).
 _ZERO_X_SPELLS = frozenset({"chalice of the void", "engineered explosives"})
@@ -1553,6 +1575,15 @@ class _PaymentDecisions(_PolicyState):
                 affordable_max = self._mana_budget(state)
             if affordable_max is not None:
                 domain["affordable_max"] = affordable_max
+        elif (
+            decision_class == "amount"
+            and "outcome" not in context
+            and _spends_life(prompt, source_object)
+        ):
+            # "Benefit" alone would pay every point of life; the reserve stays.
+            life = self._actor(state).get("life")
+            if isinstance(life, int):
+                domain["affordable_max"] = life - _LIFE_FLOOR
         if self._declines_unsupported_energy_payment(decision_class, prompt, source_object):
             return minimum
         if (

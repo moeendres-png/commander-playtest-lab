@@ -141,3 +141,41 @@ def test_a_counterspell_takes_the_worthier_of_two_opposing_spells() -> None:
             "target", options, state, context={"outcome": "detriment"}, offset=offset
         )
         assert _policy().decide(request)["selected_option_ids"] == ["wrath"]
+
+
+def _amount(prompt: str, *, life: int, source: str = "", maximum: int | None = None) -> int:
+    request = _request(
+        "amount",
+        [],
+        _state(actor_life=life),
+        minimum=0,
+        maximum=0,
+        prompt=prompt,
+        context={"numeric_min": 0, "numeric_max": life if maximum is None else maximum},
+    )
+    if source:
+        request["source_object"] = {"source_name": source}
+    return _policy().decide(request)["numeric_choice"]
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        "Pay any amount of life",
+        "Pay how many life?",
+        "How much life do you pay?",
+        "Choose amount of life to bid",
+    ],
+)
+def test_paying_life_keeps_a_reserve(prompt: str) -> None:
+    assert _amount(prompt, life=38) == 28
+    assert _amount(prompt, life=7) == 0
+
+
+def test_the_source_text_names_a_life_payment_the_prompt_does_not() -> None:
+    assert _amount("amount", life=30, source="Necrodominance") == 20
+
+
+def test_another_number_question_still_takes_the_maximum() -> None:
+    assert _amount("How many counters?", life=38, maximum=5) == 5
+    assert _amount("Pay any amount of {E}", life=38, maximum=30) == 30
