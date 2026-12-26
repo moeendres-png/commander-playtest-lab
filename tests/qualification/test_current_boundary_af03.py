@@ -130,6 +130,34 @@ def test_unrecognised_refusal_shape_is_unknown() -> None:
     assert all("unrecognised refusal shape" in probe.detail for probe in report.probes)
 
 
+@pytest.mark.parametrize("probe", [p for p, _, _ in ILLEGAL_DECK_PROBES])
+@pytest.mark.parametrize(
+    ("code", "message"),
+    [
+        ("internal_error", "java.lang.NullPointerException"),
+        ("invalid_request", "deck is missing"),
+        ("deck_import_failed", "XMAGE_DECK_LOAD_FAILED: database is closed"),
+        # The expected words under another error code are not the expected refusal.
+        ("internal_error", "expected-message"),
+    ],
+)
+def test_any_other_error_is_unknown_not_pass(probe: str, code: str, message: str) -> None:
+    text = REAL_REFUSALS[probe] if message == "expected-message" else message
+
+    class Other(FakeProc):
+        def request(self, message: str, payload: dict, **kwargs: object) -> dict:
+            if payload["deck"]["deck_id"] == f"af03-probe-{probe}":
+                return _refusal(text, code)
+            return super().request(message, payload, **kwargs)
+
+    report = run_af03(Other(accept={"af03-control"}), candidate="xmage", legal_deck=_legal())
+    verdicts = {p.probe: p.verdict for p in report.probes}
+    assert verdicts.pop(probe) == "UNKNOWN"
+    assert set(verdicts.values()) == {"PASS"}
+    assert report.verdict == "UNKNOWN"
+    assert text in next(p.detail for p in report.probes if p.probe == probe)
+
+
 def test_empty_report_is_unknown() -> None:
     assert AF03Report(candidate="xmage").verdict == "UNKNOWN"
 

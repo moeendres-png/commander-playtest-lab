@@ -54,18 +54,32 @@ ILLEGAL_DECK_PROBES: tuple[tuple[str, str, str], ...] = (
 )
 
 
-# The reason a refusal must give, where another rule could refuse the same deck.
-_REQUIRED_REASON: dict[str, str] = {
-    "colour_identity_violation": "card=Shivan Reef,message=Invalid color identity",
+# The refusal each probe must get, as recorded from the real bridge: the message
+# start and the words naming the broken rule. Any other error proves nothing.
+_REFUSAL_CODE = "deck_import_failed"
+_DECK_SIZE = "INVALID_DECK_SIZE: Commander deck must contain exactly 100 cards;"
+_EXPECTED_REFUSAL: dict[str, tuple[str, str]] = {
+    "unknown_card_name": ("UNKNOWN_CARD_NAME:", "Definitely Not A Real Card Name"),
+    "commander_not_in_pool": (
+        "COMMANDER_VALIDATION_FAILED:",
+        "card=Hill Giant,message=Commander invalid (Hill Giant)",
+    ),
+    "colour_identity_violation": (
+        "COMMANDER_VALIDATION_FAILED:",
+        "card=Shivan Reef,message=Invalid color identity",
+    ),
+    "mainboard_short_of_one_hundred": (_DECK_SIZE, "observed"),
+    "empty_mainboard": (_DECK_SIZE, "observed"),
 }
 
 
-def _has_reason(response: dict[str, Any], probe: str) -> bool:
-    reason = _REQUIRED_REASON.get(probe)
-    if reason is None:
-        return True
+def _expected_refusal(response: dict[str, Any], probe: str) -> bool:
+    start, reason = _EXPECTED_REFUSAL[probe]
     return any(
-        isinstance(error, dict) and reason in str(error.get("message") or "")
+        isinstance(error, dict)
+        and error.get("code") == _REFUSAL_CODE
+        and str(error.get("message") or "").startswith(start)
+        and reason in str(error.get("message") or "")
         for error in response.get("errors") or []
     )
 
@@ -214,16 +228,15 @@ def run_af03(
         if _accepted(response):
             verdict = "FAIL"
             detail = "the engine ACCEPTED a deck made illegal by this mutation, so the boundary did not enforce the Rules"
-        elif response.get("success") is False or "error" in response or "status" in response:
-            if _has_reason(response, probe_name):
-                verdict = "PASS"
-                detail = "the engine refused the mutated deck at the import boundary"
-            else:
-                verdict = "UNKNOWN"
-                detail = f"refused, but not for the reason under test: {response.get('errors')!r}"
-        else:
+        elif response.get("success") is not False:
             verdict = "UNKNOWN"
             detail = f"unrecognised refusal shape: {response!r}"
+        elif _expected_refusal(response, probe_name):
+            verdict = "PASS"
+            detail = "the engine refused the mutated deck at the import boundary"
+        else:
+            verdict = "UNKNOWN"
+            detail = f"refused, but not for the reason under test: {response.get('errors')!r}"
         report.probes.append(
             AF03Probe(probe_name, invariant, obligation, response, verdict, detail)
         )
