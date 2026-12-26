@@ -942,6 +942,24 @@ def _ring_after_loss(victim: str, ring: tuple[str, ...]) -> tuple[TerminalCheck,
     )
 
 
+# CARD_02: the commander's own move from the stack to the battlefield is both its
+# spell resolving (a countered spell never gets there, CR 608.3) and the
+# creature entering. The engine names no record object for it, so the card name
+# and the caster bind it.
+_ROGRAKH_ENTERS = _event(
+    "ZONE_CHANGE",
+    ("target_name", "Rograkh, Son of Rohgahh"),
+    ("player_player", "P1"),
+    ("from", "STACK"),
+    ("to", "BATTLEFIELD"),
+    count=1,
+)
+CARD_02_TOKEN_BINDINGS = (
+    ("spell_resolved", _ROGRAKH_ENTERS),
+    ("creature_entered", _ROGRAKH_ENTERS),
+)
+
+
 # FULL107 denominator rows, onboarded one at a time, each with its record's own
 # mana sources and an explicit check for every terminal postcondition its prose
 # states. (CARD_24 verifies too, but the actual-card corpus is AF07's obligation,
@@ -970,6 +988,7 @@ ROWS: dict[str, RowSpec] = {
         commander_printed_mana_value=0,
     ),
     "CARD_02": RowSpec(
+        token_bindings=CARD_02_TOKEN_BINDINGS,
         terminal_checks=(
             TerminalCheck(
                 "on_battlefield", principal="P1", card_identity="Rograkh, Son of Rohgahh"
@@ -2166,14 +2185,16 @@ def verify_token(
     Returns the observed evidence (event sequences or decision frames). A token
     this function does not understand returns None: unverified, never assumed.
     """
-    if match := re.fullmatch(r"creature_enters(?::(obj:.+))?|creature_entered", token):
-        wanted = match.group(1) if match.group(1) else None
+    # A token that does not name its object (creature_enters, creature_entered,
+    # spell_resolved, entering_creature_damage) has no generic reading: only a
+    # row binding can say which object it means.
+    if match := re.fullmatch(r"creature_enters:(obj:.+)", token):
         hits = [
             e
             for e in _events(tape, "ZONE_CHANGE")
             if e.get("to") == "BATTLEFIELD"
             and e.get("from") in {"STACK", "HAND"}
-            and (wanted is None or e.get("target_object") == wanted)
+            and e.get("target_object") == match.group(1)
         ]
         return {"events": [e["sequence"] for e in hits]} if hits else None
     if match := re.fullmatch(r"trigger:(.+)|([A-Za-z]+)_trigger", token):
@@ -2182,7 +2203,7 @@ def verify_token(
             e for e in _events(tape, "TRIGGERED_ABILITY") if _name_matches(e, "source_name", name)
         ]
         return {"events": [e["sequence"] for e in hits]} if hits else None
-    if match := re.fullmatch(r"(?:entering_creature_|noncombat_)?damage:(P\d+):(\d+)", token):
+    if match := re.fullmatch(r"(?:noncombat_)?damage:(P\d+):(\d+)", token):
         principal, amount = match.group(1), int(match.group(2))
         noncombat = token.startswith("noncombat_")
         hits = [
@@ -2229,13 +2250,6 @@ def verify_token(
             e
             for e in _events(tape, "ZONE_CHANGE")
             if e.get("from") == "COMMAND" and e.get("to") == "STACK" and e.get("public_identity")
-        ]
-        return {"events": [e["sequence"] for e in hits]} if hits else None
-    if token == "spell_resolved":
-        hits = [
-            e
-            for e in _events(tape, "ZONE_CHANGE")
-            if e.get("from") == "STACK" and e.get("to") in {"BATTLEFIELD", "GRAVEYARD"}
         ]
         return {"events": [e["sequence"] for e in hits]} if hits else None
     if match := re.fullmatch(r"choose_ability_frame:(P\d+)", token):

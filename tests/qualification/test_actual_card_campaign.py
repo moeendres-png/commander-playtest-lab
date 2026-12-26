@@ -41,6 +41,9 @@ FOREIGN_450 = {
 }
 
 
+CARD_24_EVENTS = ("creature_enters", "Warstorm_trigger", "entering_creature_damage:P2:2")
+
+
 def _record(
     fixture_id: str = "CARD_02",
     identity: str = "Rograkh, Son of Rohgahh",
@@ -328,6 +331,7 @@ def _complete_direct_pass(
         fixture_id,
         "Warstorm Surge",
         postconditions=("P2 is at 18 life after trigger resolves.",),
+        required_events=CARD_24_EVENTS,
     )
     row = _row(record)
     measurement = _measurement(
@@ -663,7 +667,7 @@ def _receipt_row() -> campaign.CardRow:
         "CARD_24",
         "Warstorm Surge",
         postconditions=("P2 is at 18 life after trigger resolves.",),
-        required_events=("entering_creature_damage:P2:2",),
+        required_events=CARD_24_EVENTS,
     )
     return _row(record)
 

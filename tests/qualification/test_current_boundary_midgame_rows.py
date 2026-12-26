@@ -16,6 +16,7 @@ from typing import Any
 
 import pytest
 
+from commander_lab.qualification.current_boundary import actual_card_campaign as acc
 from commander_lab.qualification.current_boundary import midgame_rows as mr
 from commander_lab.qualification.current_boundary import receipts as R
 
@@ -84,18 +85,14 @@ TRACE = [
 @pytest.mark.parametrize(
     "token",
     [
-        "creature_enters",
         "creature_enters:obj:bears",
-        "creature_entered",
         "trigger:Warstorm_Surge",
         "Warstorm_trigger",
         "damage:P2:2",
-        "entering_creature_damage:P2:2",
         "noncombat_damage:P2:2",
         "spell_cast:obj:bears",
         "attacker_declared:obj:mp-attacker-0->P2",
         "commander_cast_from_command",
-        "spell_resolved",
         "priority_decision_frame:P1",
         "target_decision_frame:P1",
         "target_selected:P2",
@@ -125,6 +122,106 @@ def test_an_observed_token_has_positive_evidence(token: str) -> None:
     ],
 )
 def test_an_unobserved_or_unknown_token_is_never_assumed(token: str) -> None:
+    assert mr.verify_token(token, TAPE, TRACE, set()) is None
+
+
+def _move(source: str, origin: str, to: str, obj: str | None = None) -> dict[str, Any]:
+    return {
+        "sequence": 9,
+        "type": "ZONE_CHANGE",
+        "from": origin,
+        "to": to,
+        "target_name": source,
+        "target_object": obj,
+        "player_player": "P1",
+    }
+
+
+def _hit(sequence: int, source: str) -> dict[str, Any]:
+    return {
+        "sequence": sequence,
+        "type": "DAMAGED_PLAYER",
+        "source_object": source,
+        "target_player": "P2",
+        "amount": 2,
+        "combat": False,
+    }
+
+
+ROGRAKH = "Rograkh, Son of Rohgahh"
+ENTER = "obj:card24-enter"
+ENTERS = _move("Grizzly Bears", "STACK", "BATTLEFIELD", ENTER)
+
+
+def _as_the_executor_reads(spec_bindings: Any, token: str, tape: list[dict[str, Any]]) -> Any:
+    bound = dict(spec_bindings).get(token)
+    if bound is None:
+        return mr.verify_token(token, tape, [], set())
+    return mr.bound_token_evidence(bound, {}, tape, [])
+
+
+def _card_bindings(fixture_id: str) -> list[Any]:
+    plan = acc.plan_for(fixture_id)
+    assert plan is not None
+    specs = [plan.token_bindings]
+    if fixture_id in mr.ROWS:
+        specs.append(mr.ROWS[fixture_id].token_bindings)
+    return specs
+
+
+@pytest.mark.parametrize(
+    ("fixture_id", "token", "good", "wrong"),
+    [
+        (
+            "CARD_02",
+            "creature_entered",
+            [_move(ROGRAKH, "STACK", "BATTLEFIELD")],
+            [_move("Forest", "HAND", "BATTLEFIELD")],
+        ),
+        (
+            "CARD_02",
+            "spell_resolved",
+            [_move(ROGRAKH, "STACK", "BATTLEFIELD")],
+            [_move(ROGRAKH, "STACK", "GRAVEYARD")],
+        ),
+        (
+            "CARD_24",
+            "creature_enters",
+            [ENTERS],
+            [_move("Forest", "HAND", "BATTLEFIELD", "obj:forest")],
+        ),
+        (
+            "CARD_24",
+            "entering_creature_damage:P2:2",
+            [ENTERS, _hit(12, ENTER)],
+            [ENTERS, _hit(12, "obj:lightning-bolt")],
+        ),
+        (
+            "CARD_24",
+            "entering_creature_damage:P2:2",
+            [ENTERS, _hit(12, ENTER)],
+            [_hit(8, ENTER), ENTERS],
+        ),
+    ],
+)
+def test_a_card_token_is_bound_to_the_object_it_names(
+    fixture_id: str, token: str, good: list[dict[str, Any]], wrong: list[dict[str, Any]]
+) -> None:
+    for bindings in _card_bindings(fixture_id):
+        assert _as_the_executor_reads(bindings, token, good) is not None
+        assert _as_the_executor_reads(bindings, token, wrong) is None
+
+
+@pytest.mark.parametrize(
+    "token",
+    [
+        "creature_enters",
+        "creature_entered",
+        "spell_resolved",
+        "entering_creature_damage:P2:2",
+    ],
+)
+def test_an_object_token_without_a_binding_is_never_assumed(token: str) -> None:
     assert mr.verify_token(token, TAPE, TRACE, set()) is None
 
 
