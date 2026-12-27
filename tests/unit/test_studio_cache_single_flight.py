@@ -225,3 +225,64 @@ def test_the_long_data_report_does_not_hold_up_a_small_figure(tmp_path: Path) ->
     small.join(timeout=20)
     assert before_release == ["small"]
     assert results == ["small", "report"]
+
+
+def test_a_figure_that_never_takes_the_turn_is_refused_inside_another(tmp_path: Path) -> None:
+    """It would wait for the turn while holding its own key lock: a possible deadlock."""
+    store = _store(tmp_path)
+
+    def outer() -> str:
+        return cache.cached(store, ("data_report", "day"), lambda: "report")
+
+    with pytest.raises(RuntimeError, match="must not be asked for"):
+        cache.cached(store, ("outer",), outer)
+    assert outer() == "report"
+
+
+def test_callers_queued_before_a_write_share_the_figure_of_the_new_state(tmp_path: Path) -> None:
+    store = _store(tmp_path)
+    started, release = threading.Event(), threading.Event()
+    calls: list[int] = []
+
+    def long() -> str:
+        started.set()
+        assert release.wait(timeout=20)
+        return "long"
+
+    def figure() -> int:
+        calls.append(1)
+        return 7
+
+    holder = threading.Thread(target=lambda: cache.cached(store, ("holder",), long))
+    holder.start()
+    assert started.wait(timeout=5)
+    results: list[int] = []
+
+    def ask() -> None:
+        results.append(cache.cached(store, ("queued",), figure))
+
+    def queue_up(expected: int) -> None:
+        for _ in range(3):
+            thread = threading.Thread(target=ask)
+            thread.start()
+            waiting.append(thread)
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            with cache._lock:
+                users = sum(f.users for k, f in cache._flights.items() if "queued" in k)
+            if users == expected:
+                return
+            time.sleep(0.01)
+        raise AssertionError("the callers did not queue up")
+
+    waiting: list[threading.Thread] = []
+    queue_up(3)
+    store.connection.execute("INSERT INTO meta(key, value) VALUES ('queued-test', 'x')")
+    store.connection.commit()
+    queue_up(6)
+    release.set()
+    for thread in [holder, *waiting]:
+        thread.join(timeout=20)
+    assert results == [7] * 6
+    assert len(calls) == 1
+    assert cache._flights == {}
