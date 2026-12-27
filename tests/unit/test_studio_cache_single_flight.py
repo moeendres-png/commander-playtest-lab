@@ -162,3 +162,66 @@ def test_entries_of_an_older_state_are_dropped_when_a_new_one_is_stored(tmp_path
     store.connection.commit()
     assert cache.cached(store, ("old-state", 1), lambda: "c") == "c"
     assert dict(cache.snapshot(store)) == {("old-state", 1): "c"}
+
+
+def test_different_keys_are_computed_one_after_the_other(tmp_path: Path) -> None:
+    """Side by side they are slower than in turn (#2601); a nested key must still go through."""
+    store = _store(tmp_path)
+    cache.cached(store, ("turn-hit",), lambda: 1)
+    running: list[str] = []
+    overlaps: list[list[str]] = []
+    hits: list[int] = []
+
+    def figure(name: str) -> str:
+        running.append(name)
+        time.sleep(0.05)
+        inner = cache.cached(store, (f"{name}-inner",), lambda: name)
+        overlaps.append([other for other in running if other != name])
+        # a remembered figure is served to others while this one is computed
+        reader = threading.Thread(
+            target=lambda: hits.append(cache.cached(store, ("turn-hit",), lambda: 2))
+        )
+        reader.start()
+        reader.join(timeout=5)
+        running.remove(name)
+        return inner
+
+    names = iter(["turn-a", "turn-b", "turn-c", "turn-d"])
+    lock = threading.Lock()
+
+    def work() -> str:
+        with lock:
+            name = next(names)
+        return cache.cached(store, (name,), lambda: figure(name))
+
+    assert sorted(_run_threads(4, work)) == ["turn-a", "turn-b", "turn-c", "turn-d"]  # type: ignore[type-var]
+    assert overlaps == [[], [], [], []]
+    assert hits == [1, 1, 1, 1]
+
+
+def test_the_long_data_report_does_not_hold_up_a_small_figure(tmp_path: Path) -> None:
+    store = _store(tmp_path)
+    started, release = threading.Event(), threading.Event()
+
+    def report() -> str:
+        started.set()
+        assert release.wait(timeout=20)
+        return cache.cached(store, ("report-inner",), lambda: "report")
+
+    results: list[str] = []
+    long = threading.Thread(
+        target=lambda: results.append(cache.cached(store, ("data_report", "day"), report))
+    )
+    long.start()
+    assert started.wait(timeout=5)
+    small = threading.Thread(
+        target=lambda: results.append(cache.cached(store, ("small",), lambda: "small"))
+    )
+    small.start()
+    small.join(timeout=5)
+    before_release = list(results)
+    release.set()
+    long.join(timeout=20)
+    small.join(timeout=20)
+    assert before_release == ["small"]
+    assert results == ["small", "report"]

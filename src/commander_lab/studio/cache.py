@@ -66,7 +66,7 @@ import sqlite3
 import threading
 from collections import Counter, OrderedDict
 from collections.abc import Callable, Collection, Hashable, Iterator, Mapping
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType
@@ -420,6 +420,16 @@ def _hit_locked(full: tuple[Hashable, ...], entry: _Entry) -> object:
     return entry.value
 
 
+# One thread computes at a time (#2601). The figures are pure Python over SQLite rows, so threads
+# that compute side by side only trade the interpreter lock at every row: a cold BUILD page took
+# about 44 s instead of 17 s. Re-entrant, because a computation asks for lower keys; taken before
+# any key lock, so nobody waits for a turn while holding a key. Hits never wait here.
+_compute_turn = threading.RLock()
+# Kinds that compute without the turn: the data report takes about 26 s, and every small figure
+# would wait for it. Its own lower keys still take the turn, so no other figure may ask for it.
+_WITHOUT_TURN: Final = frozenset({"data_report"})
+
+
 def cached[T](store: StudioStore, key: tuple[Hashable, ...], compute: Callable[[], T]) -> T:
     """``compute()``, remembered per store file, ``key`` and the generations of the groups the
     key's kind reads. The caller must treat the returned value as read-only (or copy it, see
@@ -430,7 +440,9 @@ def cached[T](store: StudioStore, key: tuple[Hashable, ...], compute: Callable[[
     back by those (no callback to a higher level), so the key locks form a strict hierarchy and
     two calls cannot wait for each other. Today: ``strength``/``layer_overview``/package sets
     call ``corpus_hits``/``corpus_deck_sets``/``cohort_shapes``, never the other way round. A
-    write window never asks for a key (I5), so the window lock never waits for a key lock."""
+    write window never asks for a key (I5), so the window lock never waits for a key lock.
+    ``_compute_turn`` comes before every key lock; a kind in ``_WITHOUT_TURN`` holds its own key
+    lock when it asks for lower keys, which is safe only while no other figure asks for it."""
     name = kind_name(key)
     writing = getattr(_local, "writing", None)
     if writing and store.path is not None and str(store.path) in writing:
@@ -462,7 +474,8 @@ def cached[T](store: StudioStore, key: tuple[Hashable, ...], compute: Callable[[
             flight = _flights[flight_key] = _KeyLock()
         flight.users += 1
     try:
-        with flight.lock:
+        turn = nullcontext() if name in _WITHOUT_TURN else _compute_turn
+        with turn, flight.lock:
             with _lock:
                 entry = _entries.get(full)
                 if entry is not None and entry.gens == gens:  # the caller we waited for
