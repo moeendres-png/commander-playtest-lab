@@ -315,7 +315,6 @@ class MidgameLaneClient:
         self._engine_artifact: dict[str, Any] | None = None
         self._tape: list[dict[str, Any]] = []
         self.manifest: DimensionManifest | None = None
-        self._last_timeout_s: float | None = None
         # The child's stderr, drained continuously by the shared bounded
         # non-blocking drain (#580): an undrained pipe would block a child that
         # writes more than the pipe buffer, and the knowledge boundary scans the
@@ -522,7 +521,6 @@ class MidgameLaneClient:
         process = self._process
         if process is None or process.stdout is None:
             raise MidgameLaneTransportError("the mid-game lane process is not running")
-        self._last_timeout_s = timeout_s
         result: list[str] = []
         finished = threading.Event()
 

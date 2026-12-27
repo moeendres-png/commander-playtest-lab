@@ -34,13 +34,8 @@ HIDDEN_PREFIX = "HIDDEN_"
 REPLAY_PREFIXES = ("REPLAY_", "RNG_")
 CARD_PREFIX = "CARD_"
 WS05_PREFIX = "WS05-"
-CARDINALITY_PREFIX = "PLAYER_COUNT_"
 
 _FAIL_STATES = {"FAIL", "CRASH", "TIMEOUT", "PROTOCOL_FAILURE"}
-
-
-def _by_id(rows: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    return rows
 
 
 def _states(rows: dict[str, dict[str, Any]], predicate: Any) -> dict[str, str]:

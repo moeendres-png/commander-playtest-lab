@@ -20,7 +20,6 @@ import subprocess
 import threading
 import time
 import uuid
-from collections.abc import Iterator
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -375,9 +374,6 @@ class BridgeProcess:
         if self._stderr_drain is not None:
             self._stderr_drain.join(timeout_s)
 
-    def _stderr_draining(self) -> bool:
-        return self._stderr_drain is not None and self._stderr_drain.draining
-
     def stderr_capture(self) -> StderrCapture:
         """What has been read from the bridge's stderr so far."""
         if self._stderr_drain is None:
@@ -466,7 +462,6 @@ class BridgeProcess:
         """
         if self.popen.stdout is None:
             raise RuntimeError("invariant violated: self.popen.stdout is not None")
-        self._last_timeout_s = timeout_s
         result: list[str] = []
         finished = threading.Event()
 
@@ -668,12 +663,3 @@ def launch(plan: LaunchPlan, *, timeout_s: float = 60.0) -> BridgeProcess:
     except OSError as exc:
         raise BridgeLaunchError(f"cannot launch {plan.candidate}: {exc}") from exc
     return BridgeProcess(plan=plan, popen=popen)
-
-
-def iter_responses(proc: BridgeProcess) -> Iterator[dict[str, Any]]:  # pragma: no cover
-    """Yield responses from a live bridge (diagnostic helper)."""
-    if proc.popen.stdout is None:
-        raise RuntimeError("invariant violated: proc.popen.stdout is not None")
-    for line in proc.popen.stdout:
-        if line.strip():
-            yield json.loads(line)

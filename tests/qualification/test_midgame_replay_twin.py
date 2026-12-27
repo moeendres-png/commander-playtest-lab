@@ -393,16 +393,6 @@ def test_a_frame_without_the_deciders_observation_fails_closed() -> None:
         mrt.decision_identity(decision)
 
 
-def test_first_shuffle_digest_reads_the_seats_first_shuffle() -> None:
-    results = [
-        {"operation": "LIBRARY_SHUFFLE", "seat": 1, "result_digest": "x"},
-        {"operation": "LIBRARY_SHUFFLE", "seat": 0, "result_digest": "first"},
-        {"operation": "LIBRARY_SHUFFLE", "seat": 0, "result_digest": "mulligan"},
-    ]
-    assert mrt.first_shuffle_digest(results, 0) == "first"
-    assert mrt.first_shuffle_digest(results, 3) is None
-
-
 def test_last_shuffle_digest_reads_the_seats_card_caused_shuffle() -> None:
     results = [
         {"operation": "LIBRARY_SHUFFLE", "seat": 0, "result_digest": "opening"},

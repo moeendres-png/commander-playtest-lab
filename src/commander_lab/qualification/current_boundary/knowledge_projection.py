@@ -43,7 +43,6 @@ EXECUTION_MODE = "MIDGAME_LANE_KNOWLEDGE_PROJECTION"
 TEST_IDENTITY_PREFIX = "midgame-lane:knowledge-projection#"
 RECEIPT_FILE_PREFIX = "knowledge-projection-xmage--"
 EXECUTIONS_SCHEMA = "commander-lab.knowledge-projection-executions/1.0.0"
-POSITIVE_FIXTURE_RECEIPT_SCHEMA = receipt_mod.POSITIVE_FIXTURE_RECEIPT_SCHEMA
 
 VERIFIED = "VERIFIED"
 UNVERIFIED = "UNVERIFIED"
@@ -469,7 +468,6 @@ class Capture:
     scoped_arrival: dict[str, Any] = field(default_factory=dict)
     projections: dict[str, dict[str, Any]] = field(default_factory=dict)
     natives: dict[str, str] = field(default_factory=dict)
-    viewer_state: dict[str, Any] = field(default_factory=dict)
     events: dict[str, Any] = field(default_factory=dict)
     capabilities: dict[str, Any] = field(default_factory=dict)
     attempts: list[dict[str, Any]] = field(default_factory=list)
@@ -511,14 +509,6 @@ ORCHESTRATION_REFUSAL = "ORCHESTRATION_CHANNEL_NOT_ENABLED"
 ORCHESTRATION_CHANNELS = frozenset({"get_rules_rng_tape"})
 
 
-def _error_code(response: dict[str, Any]) -> str | None:
-    errors = response.get("errors")
-    if isinstance(errors, list) and errors and isinstance(errors[0], dict):
-        code = errors[0].get("code")
-        return str(code) if code else None
-    return None
-
-
 def capture_row(client: ml.MidgameLaneClient, record: dict[str, Any], *, viewer: str) -> Capture:
     """Arrive at the record's checkpoint and read every channel. Never raises
     for a lane-level refusal: the capture records where it stopped."""
@@ -549,13 +539,13 @@ def capture_row(client: ml.MidgameLaneClient, record: dict[str, Any], *, viewer:
                 response = client.request("get_midgame_projection", {"actor_id": label})
                 if not response.get("success"):
                     raise ml.MidgameLaneError(
-                        f"temporal snapshot for {label} failed closed: {_error_code(response)}"
+                        f"temporal snapshot for {label} failed closed: {ml._error_code(response)}"
                     )
                 projections[label] = _payload(response)
             events_response = client.request("get_midgame_events", {"after_offset": 0})
             if not events_response.get("success"):
                 raise ml.MidgameLaneError(
-                    f"temporal event snapshot failed closed: {_error_code(events_response)}"
+                    f"temporal event snapshot failed closed: {ml._error_code(events_response)}"
                 )
             capture.temporal_snapshots.append(
                 {
@@ -590,7 +580,7 @@ def capture_row(client: ml.MidgameLaneClient, record: dict[str, Any], *, viewer:
     for label in _labels(record):
         response = client.request("get_midgame_projection", {"actor_id": label})
         if not response.get("success"):
-            capture.failure = f"projection for {label} failed closed: {_error_code(response)}"
+            capture.failure = f"projection for {label} failed closed: {ml._error_code(response)}"
             return capture
         capture.projections[label] = _payload(response)
         actor = (_payload(response).get("view") or {}).get("actor_id")
@@ -599,9 +589,8 @@ def capture_row(client: ml.MidgameLaneClient, record: dict[str, Any], *, viewer:
     if viewer not in capture.natives:
         capture.failure = "the viewer's projection named no principal"
         return capture
-    capture.viewer_state = _payload(
-        client.request("get_midgame_state", {"actor_id": capture.natives[viewer]})
-    )
+    # The answer is scanned from the tape; only the request is needed here.
+    client.request("get_midgame_state", {"actor_id": capture.natives[viewer]})
     capture.events = _payload(client.request("get_midgame_events", {"after_offset": 0}))
     for message_type, payload in OMNISCIENCE_ATTEMPTS:
         response = client.request(message_type, payload)
@@ -610,7 +599,7 @@ def capture_row(client: ml.MidgameLaneClient, record: dict[str, Any], *, viewer:
                 "message_type": message_type,
                 "payload": payload,
                 "success": bool(response.get("success")),
-                "error_code": _error_code(response),
+                "error_code": ml._error_code(response),
                 "error_message": _error_message(response),
             }
         )
@@ -959,8 +948,6 @@ def advance_to_controlled_decision(
                 f"{decision.get('decision_class')}"
             )
         passed = _unique_option_of_type(decision, "pass_priority")
-        if not passed:
-            raise ml.MidgameLaneError("the engine offered no pass while advancing turns")
         client.submit_options(decision, [passed])
     raise ml.MidgameLaneError("the controlled-player authority frame was not reached")
 
@@ -969,7 +956,7 @@ def _rejection(client: ml.MidgameLaneClient, response: dict[str, Any]) -> str | 
     """Submit a raw decision response; the engine's error code, or None if it
     was accepted."""
     result = client.request("submit_midgame_decision", {"response": response})
-    return None if result.get("success") else str(_error_code(result) or "REJECTED")
+    return None if result.get("success") else str(ml._error_code(result) or "REJECTED")
 
 
 def _binding_controls(
@@ -1039,35 +1026,6 @@ def _binding_controls(
     }
 
 
-def _engine_observation(client: ml.MidgameLaneClient, principal: str) -> dict[str, Any]:
-    """The engine's (turn, phase, step) as the acting principal may observe it.
-
-    Read from the acting principal's own entitled projection
-    (``get_midgame_projection``, ``XmageFullGameStateRedactor.actorView``),
-    never from ``complete_midgame_arrival``: after the scripted event begins
-    the construction compare reports field-level mismatches that name hidden
-    objects, and a principal-neutral arrival response on the principal tape
-    would carry them into every principal's channel (AF05). The projection is
-    addressed to its requester, carries no construction verdict, and has no
-    revalidation side effect. A refused projection fails closed.
-    """
-    response = client.request("get_midgame_projection", {"actor_id": principal})
-    if not response.get("success"):
-        raise ml.MidgameLaneError(
-            f"the acting principal's projection failed closed: {_error_code(response)}"
-        )
-    view = _payload(response).get("view")
-    return dict(view) if isinstance(view, dict) else {}
-
-
-# The families a record uses to declare a standing authorization or binding
-# rather than a frame to answer: a ``priority_pass_through`` authorizes the
-# pass only inside its own scope, and a ``declare_attackers`` step binds the
-# empty attack set to its own actor/turn/step. Neither is ever the script
-# cursor, so neither can consume a frame a scripted step answers.
-_DECLARATION_FAMILIES = frozenset({"priority_pass_through", "declare_attackers"})
-
-
 def _scripted_cursor(script: list[dict[str, Any]], position: int) -> int:
     """The next scripted step index, stepping over declaration-only steps.
 
@@ -1079,7 +1037,8 @@ def _scripted_cursor(script: list[dict[str, Any]], position: int) -> int:
     """
     while (
         position < len(script)
-        and str(script[position].get("decision_family")) in _DECLARATION_FAMILIES
+        and str(script[position].get("decision_family"))
+        in midgame_rows_mod.DECLARATION_ONLY_FAMILIES
     ):
         position += 1
     return position
@@ -1204,7 +1163,7 @@ def run_script(
         # bound to the record's own actor/turn/step identity. A frame without
         # a matching declaration stays unscripted and fails closed below.
         if decision_class == "declare_attacker":
-            observation = _engine_observation(client, principal)
+            observation = midgame_rows_mod._principal_position(client, principal)
             declared = probe._scripted_empty_declare_attackers(record, principal, observation)
             if declared is None:
                 raise ml.MidgameLaneError(f"unscripted {decision_class} for {principal}")
@@ -1214,7 +1173,7 @@ def run_script(
             continue
         if decision_class == "priority":
             stack = (decision.get("pilot_state") or {}).get("stack")
-            observation = _engine_observation(client, principal)
+            observation = midgame_rows_mod._principal_position(client, principal)
             # The event completes at the record's declared capture point: every
             # scripted step answered (the cursor is past them) and the
             # checkpoint's priority player holding priority again with an empty
@@ -3602,16 +3561,14 @@ def positive_receipt(
     """The runner-bound positive fixture receipt for a verified row."""
     if not verdict.verified:
         raise ValueError(f"{verdict.fixture_id} is not verified; no positive receipt")
-    document: dict[str, Any] = {
-        "schema_version": POSITIVE_FIXTURE_RECEIPT_SCHEMA,
-        "candidate": "xmage",
-        "candidate_commit": candidate_commit,
-        "runner_digest": runner_digest,
-        "fixture_id": verdict.fixture_id,
-        "test_identity": TEST_IDENTITY_PREFIX + verdict.fixture_id,
-        "execution_mode": EXECUTION_MODE,
-        "construction_verdict": "EXACT",
-        "obligation_exercised": {
+    return receipt_mod.positive_fixture_receipt(
+        candidate="xmage",
+        candidate_commit=candidate_commit,
+        runner_digest=runner_digest,
+        fixture_id=verdict.fixture_id,
+        test_identity=TEST_IDENTITY_PREFIX + verdict.fixture_id,
+        execution_mode=EXECUTION_MODE,
+        obligation_exercised={
             "required_events": list(
                 (record.get("expected_events") or {}).get("required_events") or ()
             ),
@@ -3623,20 +3580,19 @@ def positive_receipt(
             "requested_state_digest": record.get("requested_state_digest"),
             "obligation_digest": record.get("obligation_digest"),
         },
-        "observed_assertion": {
+        observed_assertion={
             "viewer": verdict.viewer,
             "token_evidence": verdict.token_evidence,
             "forbidden_evidence": verdict.forbidden_evidence,
             "channel_coverage": verdict.channel_coverage,
             "checks": [check.__dict__ for check in verdict.checks],
         },
-        "assertion_kind": "POSITIVE_BEHAVIOUR",
-        "assertion_class": "KNOWLEDGE_BOUNDARY_OBSERVED",
-        "outcome": "PASS",
-        "runtime_receipt_digest": receipt_mod.document_digest(execution_document),
-    }
-    document["receipt_digest"] = receipt_mod.document_digest(document)
-    return document
+        runtime_receipt_digest=receipt_mod.document_digest(execution_document),
+        extra={
+            "construction_verdict": "EXACT",
+            "assertion_class": "KNOWLEDGE_BOUNDARY_OBSERVED",
+        },
+    )
 
 
 def execute_and_persist(
@@ -3685,7 +3641,7 @@ def execute_and_persist(
                     client.request("start_midgame_game", None)
                     capture = capture_row(client, record, viewer=viewer)
                 else:
-                    capture.failure = f"creation refused: {_error_code(created)}"
+                    capture.failure = f"creation refused: {ml._error_code(created)}"
         except ml.MidgameLaneError as exc:
             capture.failure = f"lane failed closed: {exc}"
         engine_commit: str | None = None
