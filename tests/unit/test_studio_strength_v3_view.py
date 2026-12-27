@@ -435,9 +435,6 @@ def test_index_and_tiers_stay_identical_to_the_frozen_reference() -> None:
     ):
         result = _compute(_store(), **kwargs)
         assert {card["name"]: (card["index"], card["tier"]) for card in result["cards"]} == expected
-        for card in result["cards"]:
-            if card["tier"] in ("U", "N"):  # only ranked cards get stability
-                assert card["tier_stability"] is None and card["unscharf"] is False
 
 
 def test_the_tournament_row_shows_its_two_cohorts_with_their_own_n_of_n() -> None:
@@ -471,33 +468,14 @@ def _parts_add_up(cards: dict[str, strength_view.StrengthCard]) -> int:
     return checked
 
 
-def test_the_payload_carries_stability_and_no_relative_tier() -> None:
+def test_the_payload_carries_no_relative_tier() -> None:
     result = _compute(_store())
-    cards = _cards(result)
-    info = result["stability"]
-    assert info["variants"] == info["single_weight_variants"] + info["random_variants"] >= 30
     ranked = [card for card in result["cards"] if card["tier"] in strength.TIERS]
     assert len(ranked) == 9
     for card in ranked:
-        assert card["tier_stability"] == pytest.approx(
-            (card["tier_stability_kept"] or 0) / (card["tier_stability_variants"] or 1), abs=1e-4
-        )
-        assert card["tier_stability_variants"] == info["variants"]
-        assert card["unscharf"] == (card["tier_stability"] < strength.STABILITY_UNSHARP_BELOW)
         # one tier scale (Q1-b5, #1680): no relative tier S to F next to the strength tier
         assert "relative_tier" not in card and "relative_rank" not in card
         assert card["confidence_basis"] in ("gezaehlte_null", "zaehler")
-        assert card["tier_stability"] is not None
-        if card["tier_stability"] == 1.0:
-            assert card["tier_alternatives"] == []
-        else:
-            assert sum(item["variants"] for item in card["tier_alternatives"]) == (
-                info["variants"] - (card["tier_stability_kept"] or 0)
-            )
-    unranked = cards[CMD]
-    assert unranked["tier"] == "N"
-    assert unranked["tier_stability"] is None and unranked["unscharf"] is False
-    assert unranked["tier_alternatives"] == []
     assert "relative_tier_info" not in result
     assert result["schema"] == strength.SCHEMA == "studio-strength-2"
-    assert cards["Card 00"]["zero_count_thin"] == []
+    assert _cards(result)["Card 00"]["zero_count_thin"] == []

@@ -781,21 +781,6 @@ the answer under `tier-snapshot-2` is gone since #1703, E15 Q1/E4: `/api/strengt
 the per-store-state cache and carries no `snapshot` field; where the lines below say "snapshot" or
 `STALE`, that is history.)
 
-- **Stability of the tier (D6).** Per ranked card `tier_stability` (0..1) is the share of weight
-  variants that keep its tier, `tier_stability_kept` of `tier_stability_variants` ("in x von N
-  Varianten"), `tier_alternatives` lists the other tiers the variants gave, most frequent first
-  (`[{tier, variants}]`), and `unscharf` is true below 0.8 (`strength.STABILITY_UNSHARP_BELOW`). The
-  variants run on the effective weights of the request (the preset Ausgewogen by default) and move
-  only weights above 0: every such weight alone by x0.8 and x1.2, plus 64 variants in which all of
-  them move at once by a factor drawn uniformly from 0.8 to 1.2 with the fixed seed 20261117 (80
-  variants for the default eight weights). The ranks of the components do not depend on the
-  weights, so a variant re-aggregates the stored component ranks of each card with the same sums,
-  rounding, cuts and coverage rule as `score_pool`; a test compares it with a full re-score. The
-  header block `stability` names the variants, seed, base and the count of `unscharf` cards. Cards
-  without a tier (U, N) have `null` / `[]` / `false`. Measured on the QA store: 29 of 922 cards
-  (3.2 %) are `unscharf`, 853 keep their tier in all 80 variants. Computing time: 0.06 s on top of
-  `score_pool` (0.07 s) and the 12 s cold `prepare`; it runs inside `compute`, so it is part of the
-  snapshot and of the per-store-state cache of `/api/strength`.
 - **Relative tiers (removed).** The relative tiers S to F (percentile rank inside the pool) and
   their header block `relative_tier_info` fell with Q1-b5 (#1680, decision E2): the tier list has
   one scale, the strength index S to D. The comparison "Gleiche Funktion" (`rank_group`

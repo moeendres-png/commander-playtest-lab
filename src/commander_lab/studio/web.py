@@ -736,7 +736,7 @@ def _project_strength_summary(
     """Slim projection of a cached strength answer for the Builder list (#1565).
 
     Every included card figure is copied verbatim from the full answer; no components,
-    chulane_textfit, role_ranks, tier_alternatives or heavy top-level blocks are emitted.
+    chulane_textfit, role_ranks or heavy top-level blocks are emitted.
     """
     raw_cards = answer.get("cards")
     cards = [

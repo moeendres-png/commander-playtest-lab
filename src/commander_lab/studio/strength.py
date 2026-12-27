@@ -75,8 +75,7 @@ The Owner's marks (favorite, excluded, note) are never an input.
 from __future__ import annotations
 
 import math
-import random
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field, replace
 from itertools import pairwise
 from typing import TypedDict
@@ -1769,140 +1768,6 @@ def _mixed_cohorts_note(observation: Observation | None, status: str) -> str | N
     return MIXED_COHORTS_NOTE
 
 
-# ---------- stability of the tier against the weights (D6) ----------
-
-# The tier of a card is re-derived under weight variants and the share of variants that keep it
-# is reported. Variants (all on the weights of the request, only weights above 0 move): every such
-# weight alone x0.8 and x1.2, plus ``STABILITY_RANDOM_VARIANTS`` variants in which all of them
-# move at once by a factor drawn uniformly from 0.8..1.2 with the fixed seed ``STABILITY_SEED``.
-# The ranking of the components does not depend on the weights, so a variant re-aggregates the
-# stored component ranks of each card exactly as ``score_pool`` does (same sums, same rounding,
-# same cuts, same coverage rule); the test suite compares the unchanged variant with the tiers
-# of ``score_pool``. A card whose share of kept tiers is below ``STABILITY_UNSHARP_BELOW`` is
-# "unscharf" (its tier is not robust against plausible weights).
-STABILITY_FACTOR = 0.2
-STABILITY_RANDOM_VARIANTS = 64
-STABILITY_SEED = 20261117
-STABILITY_UNSHARP_BELOW = 0.8
-
-
-@dataclass(frozen=True)
-class TierInputs:
-    """What the aggregation of one card needs again for a weight variant: the ranked weighted
-    components it has (component, rank 0..1 in the order of ``score_pool``), the weighted
-    components it could have (the coverage denominator) and the minimum number of signals."""
-
-    present: tuple[tuple[str, float], ...]
-    possible: tuple[str, ...]
-    needed: int
-
-
-class TierAlternative(TypedDict):
-    tier: str
-    variants: int
-
-
-class TierStability(TypedDict):
-    stability: float
-    kept: int
-    variants: int
-    alternatives: list[TierAlternative]
-
-
-def stability_factor_sets(names: Collection[str]) -> list[dict[str, float]]:
-    """The weight factor sets of the variants, in a fixed order: for every name (sorted) x0.8
-    and x1.2 alone, then the seeded random sets. Names are the weights above 0 that move."""
-    ordered = sorted(names)
-    sets: list[dict[str, float]] = []
-    for name in ordered:
-        for factor in (1.0 - STABILITY_FACTOR, 1.0 + STABILITY_FACTOR):
-            sets.append({other: (factor if other == name else 1.0) for other in ordered})
-    rng = random.Random(STABILITY_SEED)
-    for _ in range(STABILITY_RANDOM_VARIANTS):
-        sets.append(
-            {name: rng.uniform(1.0 - STABILITY_FACTOR, 1.0 + STABILITY_FACTOR) for name in ordered}
-        )
-    return sets
-
-
-def _variant_tier(
-    settings: StrengthSettings,
-    inputs: TierInputs,
-    weights: Mapping[str, float],
-    possible_weight: float,
-) -> str:
-    present_weight = 0.0
-    weighted = 0.0
-    for component, percentile in inputs.present:
-        weight = weights[component]
-        present_weight += weight
-        weighted += weight * percentile
-    coverage = present_weight / possible_weight if possible_weight > 0 else 0.0
-    index = round(100.0 * weighted / present_weight, 1) if present_weight > 0 else None
-    present = len(inputs.present)
-    enough = present > 0 and coverage >= settings.min_coverage and present >= inputs.needed
-    return _tier(index, settings, enough)
-
-
-def tier_stability(
-    settings: StrengthSettings,
-    inputs: Mapping[str, TierInputs],
-    tiers: Mapping[str, str],
-    factor_sets: Sequence[Mapping[str, float]] | None = None,
-) -> dict[str, TierStability]:
-    """Per card of ``inputs`` (the ranked cards with a tier): the share of weight variants that
-    keep the card's tier in ``tiers``, the number of variants and the other tiers the variants
-    gave (most frequent first). ``factor_sets`` overrides the variants (tests); the default are
-    ``stability_factor_sets`` over the components that carry a weight above 0."""
-    names: set[str] = set()
-    for item in inputs.values():
-        names.update(name for name, _rank in item.present)
-        names.update(item.possible)
-    sets = list(factor_sets) if factor_sets is not None else stability_factor_sets(names)
-    base = {name: settings.effective_weight(name) for name in names}
-    variant_weights = [
-        {name: base[name] * factors.get(name, 1.0) for name in names} for factors in sets
-    ]
-    totals: dict[tuple[str, ...], list[float]] = {}
-    answers: dict[tuple[object, ...], tuple[int, dict[str, int]]] = {}
-    result: dict[str, TierStability] = {}
-    for card, item in inputs.items():
-        tier = tiers[card]
-        key = (item.present, item.possible, item.needed, tier)
-        found = answers.get(key)
-        if found is None:
-            possible_totals = totals.get(item.possible)
-            if possible_totals is None:
-                possible_totals = [
-                    sum(weights[name] for name in item.possible) for weights in variant_weights
-                ]
-                totals[item.possible] = possible_totals
-            other: dict[str, int] = {}
-            kept = 0
-            for weights, possible_weight in zip(variant_weights, possible_totals, strict=True):
-                variant = _variant_tier(settings, item, weights, possible_weight)
-                if variant == tier:
-                    kept += 1
-                else:
-                    other[variant] = other.get(variant, 0) + 1
-            found = (kept, other)
-            answers[key] = found
-        kept, other = found
-        order = (*TIERS, TIER_UNKNOWN)
-        result[card] = {
-            "stability": round(kept / len(sets), 4) if sets else 1.0,
-            "kept": kept,
-            "variants": len(sets),
-            "alternatives": [
-                {"tier": name, "variants": count}
-                for name, count in sorted(
-                    other.items(), key=lambda entry: (-entry[1], order.index(entry[0]))
-                )
-            ],
-        }
-    return result
-
-
 def score_pool(
     settings: StrengthSettings,
     observations: Mapping[str, Mapping[str, Observation]],
@@ -1966,17 +1831,12 @@ def score_pool(
             for name, ranking in rankings.items()
             if ranking.prior is not None and settings.effective_weight(name) > 0
         }
-    tier_inputs: dict[str, TierInputs] | None = None
-    if diagnostics is not None:
-        tier_inputs = {}
-        diagnostics["tier_inputs"] = tier_inputs
     result: dict[str, CardStrength] = {}
     for card, per_card in observations.items():
         components: list[ComponentResult] = []
         present_weight = 0.0
         weighted = 0.0
         present = 0
-        present_rows: list[tuple[str, float]] = []
         specific = False
         specific_positive = False
         not_ranked = unranked.get(card)
@@ -2029,7 +1889,6 @@ def score_pool(
                 present_weight += weight
                 weighted += weight * percentile
                 present += 1
-                present_rows.append((component, percentile))
             note = _component_note(reason, ranking, observation) if reason else ""
             if status == PRESENT and card in ranking.shrunk and ranking.prior is not None:
                 note = (
@@ -2152,8 +2011,6 @@ def score_pool(
         borderline, cut_tier, cut_gap = borderline_info(
             index if tier in TIERS else None, settings.tier_cuts, settings.borderline_distance
         )
-        if tier_inputs is not None and tier in TIERS:
-            tier_inputs[card] = TierInputs(tuple(present_rows), tuple(possible), needed)
         result[card] = {
             "index": index,
             "coverage": round(coverage, 4),
