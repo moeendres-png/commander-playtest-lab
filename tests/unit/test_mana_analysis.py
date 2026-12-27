@@ -19,16 +19,14 @@ from commander_lab.models import (
     StructuralCardProfile,
     StructuralDeckProfile,
 )
-from commander_lab.repositories.candidates import load_candidate_profiles
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def _candidate_by_name(name: str):
-    for candidate in load_candidate_profiles(ROOT).values():
-        if candidate.card.oracle_name == name:
-            return candidate.card
-    raise AssertionError(f"missing candidate fixture: {name}")
+def _land(name: str) -> StructuralCardProfile:
+    return StructuralCardProfile(
+        oracle_name=name, roles=frozenset({CardRole.MANA_SOURCE}), is_land=True
+    )
 
 
 def _rogshai_deck() -> StructuralDeckProfile:
@@ -41,8 +39,8 @@ def _rogshai_deck() -> StructuralDeckProfile:
 
 def test_tapped_land_classifier_distinguishes_definite_and_conditional() -> None:
     analyzer = ManaAnalyzer(ROOT)
-    temple = analyzer.classify_source(_candidate_by_name("Temple of Epiphany"))
-    fortress = analyzer.classify_source(_candidate_by_name("Glacial Fortress"))
+    temple = analyzer.classify_source(_land("Temple of Epiphany"))
+    fortress = analyzer.classify_source(_land("Glacial Fortress"))
     assert temple.definitely_enters_tapped is True
     assert temple.conditionally_enters_tapped is False
     assert fortress.definitely_enters_tapped is False

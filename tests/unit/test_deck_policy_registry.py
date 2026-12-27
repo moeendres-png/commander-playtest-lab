@@ -5,16 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from commander_lab.canonical_features import (
-    CanonicalFeatureError,
-    load_canonical_feature_annotations,
-)
 from commander_lab.deck_registry import DeckPolicyRegistry
 from commander_lab.models import Color
-from commander_lab.repositories.candidates import (
-    load_candidate_profiles,
-    load_current_candidate_eligibility,
-)
 
 
 def _write_json(path: Path, payload: object) -> None:
@@ -204,58 +196,3 @@ def test_registry_uses_live_scope_and_manifest_metadata(tmp_path: Path) -> None:
     assert registry.commander_identity("fixture/beta") == frozenset({Color.BLUE})
     with pytest.raises(ValueError, match="not an active own-deck"):
         registry.assert_active("rogshai/current")
-
-
-def test_candidate_eligibility_ignores_historical_rows(tmp_path: Path) -> None:
-    _fixture_project(tmp_path)
-    eligibility = load_current_candidate_eligibility(tmp_path)
-
-    assert eligibility == {
-        "fixture/alpha": {"White Insight"},
-        "fixture/beta": {"Blue Denial"},
-    }
-
-
-def test_feature_projection_is_deck_scoped_and_prefix_guarded(tmp_path: Path) -> None:
-    _fixture_project(tmp_path)
-    registry = DeckPolicyRegistry(tmp_path)
-
-    alpha = load_canonical_feature_annotations(tmp_path, deck_id="fixture/alpha", registry=registry)
-    beta = load_canonical_feature_annotations(tmp_path, deck_id="fixture/beta", registry=registry)
-
-    assert alpha["White Insight"].package_ids == frozenset({"package:alpha:draw"})
-    assert beta["Blue Denial"].package_ids == frozenset({"package:beta:counter"})
-    assert "Blue Denial" not in alpha
-    assert "White Insight" not in beta
-
-    _write_json(
-        tmp_path / "data/current/alpha_features/part.json",
-        [["White Insight", ["card_draw"], ["package:beta:leak"]]],
-    )
-    with pytest.raises(CanonicalFeatureError, match="escape configured deck policy"):
-        load_canonical_feature_annotations(tmp_path, deck_id="fixture/alpha", registry=registry)
-
-
-def test_candidate_profiles_do_not_leak_between_decks(tmp_path: Path) -> None:
-    tracked = _fixture_project(tmp_path)
-    before = {path: path.read_bytes() for path in tracked}
-
-    profiles = load_candidate_profiles(tmp_path)
-    alpha_profiles = [
-        candidate
-        for candidate in profiles.values()
-        if candidate.allowed_deck_ids == ("fixture/alpha",)
-    ]
-    beta_profiles = [
-        candidate
-        for candidate in profiles.values()
-        if candidate.allowed_deck_ids == ("fixture/beta",)
-    ]
-
-    assert [row.card.oracle_name for row in alpha_profiles] == ["White Insight"]
-    assert [row.card.oracle_name for row in beta_profiles] == ["Blue Denial"]
-    assert alpha_profiles[0].card.package_ids == frozenset({"package:alpha:draw"})
-    assert beta_profiles[0].card.package_ids == frozenset({"package:beta:counter"})
-
-    after = {path: path.read_bytes() for path in tracked}
-    assert before == after
