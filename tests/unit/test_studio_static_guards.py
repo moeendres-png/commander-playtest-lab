@@ -848,12 +848,12 @@ def test_tierliste_ux_batch_1_contract() -> None:
         assert forbidden not in js and forbidden not in html, forbidden
 
 
-def test_why_box_has_no_index_split_left() -> None:
-    """The why box shows counted n/N only: no index split into points/percentages."""
+def test_usage_box_has_no_index_split_left() -> None:
+    """The usage box shows counted n/N only: no index split into points/percentages."""
     source = (STATIC / "tierliste.js").read_text(encoding="utf-8")
     for token in ("indexShares", "percentOrUnder", "Contribution to the index"):
         assert token not in source, token
-    assert "function whyBox(card" in source and "usageCounts(item)" in source
+    assert "function usageBox(card" in source and "usageCounts(item)" in source
 
 
 def _ui_helpers_prelude() -> str:

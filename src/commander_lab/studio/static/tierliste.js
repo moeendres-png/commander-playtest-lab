@@ -1263,18 +1263,6 @@ async function universeBox(card, expected) {
   return box;
 }
 // "Warum hier?": plain sentences from counted numbers only (n of N, source/date or unknown).
-function whyBox(card, heading = tierCopy("Counted usage", "Gezählte Nutzung")) {
-  const item = strengthItem(card);
-  const box = h("div", { class: "layer why", id: "why-box" }, h("h3", {}, heading));
-  if (state.view === "global") { box.append(h("p", {}, tierCopy("Commander-specific usage is unknown in the global view. Select ", "Commander-spezifische Nutzung ist in der globalen Ansicht unbekannt. Wähle die Ansicht ") + VIEW_NAMES.commander + ".")); return box; }
-  if (!item) { box.append(h("p", {}, state.strength.status === "loading" ? tierCopy("Loading counted usage …", "Gezählte Nutzung wird geladen …") : tierCopy("Counted usage unknown for this card.", "Gezählte Nutzung für diese Karte unbekannt."))); return box; }
-  const counts = usageCounts(item);
-  const lines = [counts
-    ? tierCopy(`${nf(counts.n)} of ${nf(counts.N)} source decks for ${VIEW_NAMES.commander} contain the card (${StudioUI.pct(counts.n / counts.N, 1)}). ${usageSourceText()}`, `${nf(counts.n)} von ${nf(counts.N)} Quelldecks für ${VIEW_NAMES.commander} enthalten die Karte (${StudioUI.pct(counts.n / counts.N, 1)}). ${usageSourceText()}`)
-    : tierCopy(`Decklist universe: counted usage unknown. ${usageSourceText()} Missing evidence is not zero.`, `Decklisten-Universum: gezählte Nutzung unbekannt. ${usageSourceText()} Fehlende Belege sind nicht null.`)];
-  box.append(h("ul", { class: "why-list" }, lines.map((line) => h("li", {}, line))), h("p", { class: "rule" }, tierCopy("Frequency is descriptive only, not gameplay strength, a tier or a rank.", "Häufigkeit ist nur deskriptiv, keine Spielstärke, Stufe oder Rangfolge.")));
-  return box;
-}
 // Evidence window as a dialog: focus moves in and returns to the card that opened it, Tab stays inside,
 // the table behind does not scroll (class modal-open), Escape and "Schließen" close it.
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -1370,7 +1358,6 @@ async function openCard(card) {
       h("h2", { id: "modal-title" }, full.name),
       h("p", { class: "muted" }, full.type_line),
       h("div", { class: "modal-oracle", id: "modal-oracle" }, full.text ? full.text : tierCopy("No rules text.", "Kein Regeltext.")),
-      whyBox(card),
       picBox,
       h("div", { class: "policy" }, h("b", {}, `${OUTCOME_HEADING}. `), tierCopy("There is no validated model based on game outcomes. A missing observation is unknown, never zero. Favorites, exclusions, and notes are not used.", "Es gibt kein validiertes Modell auf Basis von Spielergebnissen. Eine fehlende Beobachtung ist unbekannt, nie null. Favoriten, Ausschlüsse und Notizen werden nicht verwendet.")),
       strengthSection,
