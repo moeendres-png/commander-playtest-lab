@@ -462,7 +462,7 @@ def test_bulk_lookup_takes_the_exact_name_and_skips_art_and_token_rows(tmp_path:
         {"name": "Beta", "layout": "normal", "id": "beta"},
     ]
     bulk = tmp_path / "bulk.jsonl"
-    bulk.write_text("".join(json.dumps(row) + "\\n" for row in rows), encoding="utf-8")
+    bulk.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
     found, missing = imp.cards_from_bulk(bulk, ["Alpha", "Beta"])
     assert {name: card["id"] for name, card in found.items()} == {"Alpha": "alpha", "Beta": "beta"}
     assert missing == []
