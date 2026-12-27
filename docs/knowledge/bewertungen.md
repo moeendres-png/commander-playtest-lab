@@ -1,18 +1,16 @@
 # Kartenbewertungen (Chulane und Tam)
 
-## Stand (2026-12-24, #2532)
+## Stand (2026-12-27, #2532, #2603)
 
 - Alle gültigen Bewertungen liegen in `data/ratings/`. Skala, Spalten, Zählungen und das Vorgehen für
   neue Karten stehen in `data/ratings/README.md`.
 - Die Tierliste (`bewertungen.html`, `/api/ratings`) und der Deckbau lesen direkt von dort. Ein
   frisches Studio zeigt alle Werte ohne Import; Bilder, Typen und Besitz brauchen weiter den Store.
 - `tierliste.html` zeigt nur noch die Nutzungsdaten.
-- Nicht jede Karte wurde gelesen. Chulane: 5.314 von 18.681 gelesen, 13.367 aussortiert. Tam: 11.667
-  von 32.576 gelesen, 20.909 aussortiert. Aussortierte Karten hatten ein altes Arbeitsurteil bis 55,
-  wurden nicht gelesen und haben keinen Wert; einzelne gute Karten können darunter sein.
-- Auch `Assembly-Worker` und „Name Sticker“ Goblin haben für Tam keinen Wert: Zwei Lesungen lagen an
-  den Kontrollkarten 11,7 und 10,4 Punkte zu hoch (erlaubt 5) und wurden abgewiesen (#2561,
-  2026-12-24).
+- Nicht jede Karte wurde gelesen. Chulane: 6.892 von 18.681 gelesen, 11.789 aussortiert. Tam: 13.224
+  von 32.576 gelesen, 19.352 aussortiert. Aussortierte Karten hatten ein altes Arbeitsurteil bis 55,
+  wurden nicht gelesen und haben keinen Wert. Gelesen ist alles, was der Owner besitzt oder was in Decks
+  oft vorkommt; die genauen Grenzen stehen in `data/ratings/README.md`.
 - Abstand der heutigen Werte zur Referenzlesung und die Grenzen der Kontrollkarten:
   `data/ratings/README.md`.
 - Release-Gate, vorläufige Spur mit Importer, Finder-Board und Qualifikationsskripte sind entfernt
@@ -47,7 +45,23 @@ Die Werte sind Modell-Lesungen. Der letzte Anlauf (#2467) ist gesperrt. Ein neue
   zwei Tam-Blöcke (b031, b035) lagen an den Kontrollkarten über 5 Punkten und wurden neu gelesen,
   dabei wurde ein weiterer Auftrag abgewiesen (#2532, 2026-12-24).
 
+- Leser sind je nach Tag anders streng: In den vier großen Läufen vom 27.12. lagen
+  sie im Mittel 6 Punkte über der Referenz, je Auftrag über alle Läufe zwischen −0,1 und +11,0.
+  `collect` gleicht deshalb jeden Auftrag an 15 oder mehr Referenzkarten an und prüft das an
+  zurückgehaltenen Karten (#2603, 2026-12-27).
+- Kontrollkarten müssen aus der ganzen Referenz kommen. Bis zum 24.12. kamen nur Karten infrage, bei
+  denen Wert und Referenz schon übereinstimmten; so blieb ein Block mit −15,5 Punkten unbemerkt (#2603).
+- Wer nur hohe Erstwerte zweimal liest, drückt den Durchschnitt: Zu hohe werden gemittelt, zu niedrige
+  bleiben stehen. Grenzfälle unter der Schwelle gehören auch in die zweite Lesung (#2603).
+- Von den aussortierten Karten lohnt sich das Nachlesen dort, wo der Commander selbst sie spielt: In
+  mindestens 53 von 10.551 Chulane-Decks: 13 von 345 auf 60 oder mehr. In weniger als 25 Decks: 1 von
+  681 (#2603).
+
 ## Hat nicht geholfen
+
+- Eichkarten allein: Mit rund 40 Referenzkarten samt Wert vor dem Lesen blieben die Leser zu mild (Tam
+  +5,3 statt +7,8, Chulane +6,7 statt +4,6 Punkte). Sie bleiben im Auftrag, ersetzen aber die
+  Angleichung nicht (#2603, 2026-12-27).
 
 - Alte Quellen auf einen Maßstab umrechnen: alle 22 Quellen wichen um 11,6 bis 39,1 Punkte ab, 16
   ordneten die Karten schlechter als Spearman 0,70. Deshalb wurde neu gelesen (#2532, 2026-12-23).
