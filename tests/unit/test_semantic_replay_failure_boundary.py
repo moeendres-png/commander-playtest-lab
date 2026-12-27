@@ -400,3 +400,50 @@ def test_failure_on_final_result_is_never_sealed_or_passed(
     install_transport(monkeypatch, setup, stage="result")
     with pytest.raises(ReplayDivergence, match="EARLY_TERMINATION"):
         consumer.replay_tape(path, command=("synthetic-transport",))
+
+
+@pytest.mark.parametrize(
+    ("field", "divergence"),
+    [
+        ("terminal_turn", "TERMINAL_OUTCOME_MISMATCH"),
+        ("terminal_calls", "RULES_RNG_CALL_DRIFT"),
+        ("tape_id", "MALFORMED_TAPE"),
+        ("concede_digest", "EVENT_DIGEST_MISMATCH"),
+    ],
+)
+def test_replay_compares_every_recorded_terminal_and_identity_value(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    setup: tuple[Any, Any, Any],
+    field: str,
+    divergence: str,
+) -> None:
+    path = tmp_path / "record.json"
+    install_transport(monkeypatch, setup)
+    record(setup, path, drain=True)
+    install_transport(monkeypatch, setup)
+    assert consumer.replay_tape(path, command=("synthetic-transport",))["pass"] is True
+    payload = json.loads(path.read_text())
+    if field == "terminal_turn":
+        payload["terminal_checkpoint"]["turn_number"] += 1
+    elif field == "terminal_calls":
+        payload["terminal_checkpoint"]["rules_random_calls"] += 1
+    elif field == "tape_id":
+        payload["tape_id"] = "f" * 64
+    else:
+        step = next(s for s in payload["steps"] if s["step_kind"] == "lifecycle_concede")
+        step["event_digest"] = "f" * 64
+    path.write_text(json.dumps(payload))
+    with pytest.raises(ReplayDivergence, match=divergence):
+        consumer.replay_tape(path, command=("synthetic-transport",))
+
+
+def test_replay_checks_the_starting_life_the_engine_reports(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, setup: tuple[Any, Any, Any]
+) -> None:
+    path = tmp_path / "record.json"
+    install_transport(monkeypatch, setup)
+    record(setup, path)
+    install_transport(monkeypatch, setup, stage="created-life")
+    with pytest.raises(ReplayDivergence, match="DOMAIN_LOCK_MISMATCH"):
+        consumer.replay_tape(path, command=("synthetic-transport",))
