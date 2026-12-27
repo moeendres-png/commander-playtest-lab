@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import mage.cards.Card;
+import mage.constants.Zone;
 import mage.game.Game;
 import mage.players.Player;
 import org.junit.jupiter.api.Test;
@@ -459,28 +460,11 @@ class XmageMidgameReviewRemediationTest {
     @Test
     void theLiveArrivalMismatchListCarriesNoForeignHandIdentity() throws Exception {
         Lane lane = newLane();
-        JsonObject record = frozenRecord(PRIVACY_FIXTURE).deepCopy();
         String card = "Runeclaw Bear";
-        JsonObject hidden = new JsonObject();
-        hidden.addProperty("semantic_id", "obj:hidden-p2");
-        hidden.addProperty("card_identity", card);
-        hidden.addProperty("owner", "P2");
-        hidden.addProperty("controller", "P2");
-        hidden.addProperty("zone", "hand");
-        hidden.addProperty("tapped", false);
-        hidden.add("counters", new JsonObject());
-        record.getAsJsonArray("semantic_objects").add(hidden);
-        JsonObject create = createRequest("remediation-hand-mismatch", PRIVACY_FIXTURE, SEED);
-        create.add("requested_starting_state", record);
-        JsonObject arrived = driveToArrivalCheckpoint(
-                lane, PRIVACY_FIXTURE, create, actorPayload("P1"));
-        assertEquals(0, arrived.getAsJsonArray("mismatches").size(),
-                "the planted state verifies before it is disturbed: " + arrived);
+        arriveWithPlantedP2Card(lane, card);
 
         // Force a real mismatch: the injected card leaves P2's live hand.
-        Field sessionField = XmageMidgameJsonlBridge.class.getDeclaredField("session");
-        sessionField.setAccessible(true);
-        Game game = ((XmageFullGameSession) sessionField.get(lane.bridge())).restorationGame();
+        Game game = liveGame(lane);
         int removed = 0;
         for (Player player : game.getPlayers().values()) {
             for (Card held : new ArrayList<>(player.getHand().getCards(game))) {
@@ -503,6 +487,90 @@ class XmageMidgameReviewRemediationTest {
                 "the live comparison reports the missing hand card: " + reported);
         assertTrue(reported.contains("hand injected object missing: P2"),
                 "the live comparison reports the missing injected object: " + reported);
+    }
+
+    @Test
+    void aFaceDownExiledCardNeverAppearsInTheNeutralObservation() throws Exception {
+        Lane lane = newLane();
+        String hidden = "Runeclaw Bear";
+        String shown = "Serra Angel";
+        arriveWithPlantedP2Card(lane, hidden, shown);
+        Game game = liveGame(lane);
+        for (Player player : game.getPlayers().values()) {
+            for (Card held : new ArrayList<>(player.getHand().getCards(game))) {
+                if (!hidden.equals(held.getName()) && !shown.equals(held.getName())) {
+                    continue;
+                }
+                player.getHand().remove(held.getId());
+                game.getExile().add(held);
+                game.setZone(held.getId(), Zone.EXILED);
+                held.setFaceDown(hidden.equals(held.getName()), game);
+            }
+        }
+
+        JsonObject answer = lane.ok("complete_midgame_arrival", new JsonObject());
+        String observation = answer.getAsJsonObject("observation").toString();
+        assertTrue(observation.contains(shown),
+                "a face-up exiled card is public: " + observation);
+        assertFalse(answer.toString().contains(hidden),
+                "a face-down exiled card has no public name: " + answer);
+    }
+
+    @Test
+    void requestedDimensionsTheReadbackDoesNotCompareAreNamed() {
+        assertEquals(new JsonArray(),
+                driveToArrivalCheckpoint(newLane(), PRIVACY_FIXTURE, new JsonObject())
+                        .getAsJsonArray("not_compared"),
+                "a record that requests neither has nothing to declare");
+
+        JsonObject record = frozenRecord(PRIVACY_FIXTURE).deepCopy();
+        JsonObject edge = new JsonObject();
+        edge.addProperty("combat_damage", 7);
+        edge.addProperty("damaged_player", "P2");
+        edge.addProperty("source_commander_id", "cmd:P1-A");
+        record.getAsJsonObject("commander_state")
+                .getAsJsonArray("commander_damage_matrix").add(edge);
+        JsonObject combat = new JsonObject();
+        JsonArray eligible = new JsonArray();
+        eligible.add("obj:any");
+        combat.add("eligible_attackers", eligible);
+        record.add("combat_state", combat);
+        JsonObject create = createRequest("remediation-not-compared", PRIVACY_FIXTURE, SEED);
+        create.add("requested_starting_state", record);
+
+        JsonArray named = driveToArrivalCheckpoint(
+                newLane(), PRIVACY_FIXTURE, create, new JsonObject())
+                .getAsJsonArray("not_compared");
+        assertEquals("[\"commander_state.commander_damage_matrix\",\"combat_state\"]",
+                named.toString());
+    }
+
+    /** Arrives on the privacy fixture with the named cards added to P2's hand. */
+    private static void arriveWithPlantedP2Card(Lane lane, String... cards) {
+        JsonObject record = frozenRecord(PRIVACY_FIXTURE).deepCopy();
+        for (int index = 0; index < cards.length; index++) {
+            JsonObject object = new JsonObject();
+            object.addProperty("semantic_id", "obj:hidden-p2-" + index);
+            object.addProperty("card_identity", cards[index]);
+            object.addProperty("owner", "P2");
+            object.addProperty("controller", "P2");
+            object.addProperty("zone", "hand");
+            object.addProperty("tapped", false);
+            object.add("counters", new JsonObject());
+            record.getAsJsonArray("semantic_objects").add(object);
+        }
+        JsonObject create = createRequest("remediation-planted-hand", PRIVACY_FIXTURE, SEED);
+        create.add("requested_starting_state", record);
+        JsonObject arrived = driveToArrivalCheckpoint(
+                lane, PRIVACY_FIXTURE, create, actorPayload("P1"));
+        assertEquals(0, arrived.getAsJsonArray("mismatches").size(),
+                "the planted state verifies before it is disturbed: " + arrived);
+    }
+
+    private static Game liveGame(Lane lane) throws ReflectiveOperationException {
+        Field sessionField = XmageMidgameJsonlBridge.class.getDeclaredField("session");
+        sessionField.setAccessible(true);
+        return ((XmageFullGameSession) sessionField.get(lane.bridge())).restorationGame();
     }
 
     // ------------------------------------------------------------------

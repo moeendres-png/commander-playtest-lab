@@ -68,6 +68,8 @@ final class XmageMidgameJsonlBridge {
     private XmageFullGameSession session;
     private XmageNativeStateRestoration restoration;
     private String planId;
+    /** Requested dimensions the construction readback does not compare. */
+    private List<String> notCompared = List.of();
     /** The composed entry: a causal stack whose controller is then eliminated causally. */
     static final String CAUSAL_STACK_ELIMINATION = "causal_stack_elimination";
 
@@ -429,6 +431,7 @@ final class XmageMidgameJsonlBridge {
             int startingLife,
             String resolvedEntryMode,
             JsonObject payload) {
+        this.notCompared = XmageNativeStateRestoration.notCompared(requestedState);
         try {
             if ("causal_stack".equals(resolvedEntryMode)) {
                 return success(requestId, createCausalStack(
@@ -935,6 +938,10 @@ final class XmageMidgameJsonlBridge {
                 mismatches.add(redactNativeIds(redactMismatch(mismatch, requesterPrincipal)));
             }
             response.add("mismatches", mismatches);
+            // Requested, but no part of the verdict above either way.
+            JsonArray unread = new JsonArray();
+            notCompared.forEach(unread::add);
+            response.add("not_compared", unread);
             // How many SLOT-04 lossless checks of each kind ran, so a consumer
             // can tell a passed check from one that never ran. Counts only: a
             // check names the player or object whose library order or face-down
