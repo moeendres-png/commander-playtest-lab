@@ -134,55 +134,6 @@ def test_omniscient_policy_is_rejected() -> None:
         PilotInformationPolicy(exact_future_draws=True)
 
 
-def test_korvold_profiles_diverge_on_sacrifice_and_rebuild() -> None:
-    state = _state(strategy="korvold", graveyard=10)
-    outlet = _action(
-        "outlet", "Free Outlet", roles=(CardRole.SACRIFICE_OUTLET,), metadata={"sacrifice_value": 3}
-    )
-    value = _action("value", "Draw Engine", roles=(CardRole.DRAW, CardRole.ENGINE))
-    rebuild = _action(
-        "rebuild",
-        "Aftermath Analyst",
-        roles=(CardRole.RECURSION, CardRole.LAND_SYNERGY),
-        metadata={"rebuild_line": True},
-    )
-    sacrifice = build_pilot(
-        PilotConfig(pilot_name="KorvoldSacrificePilot", strength=PilotStrength.STRONG),
-        strategy="korvold",
-    )
-    land = build_pilot(
-        PilotConfig(pilot_name="KorvoldLandRebuildPilot", strength=PilotStrength.STRONG),
-        strategy="korvold",
-    )
-    assert (
-        sacrifice.evaluate_action(state, outlet).total_utility
-        > sacrifice.evaluate_action(state, value).total_utility
-    )
-    assert (
-        land.evaluate_action(state, rebuild).total_utility
-        > land.evaluate_action(state, value).total_utility
-    )
-
-
-def test_land_rebuild_pilot_avoids_visible_graveyard_hate() -> None:
-    state = _state(strategy="korvold", graveyard=12)
-    exposed = _action(
-        "grave",
-        "Graveyard Line",
-        roles=(CardRole.RECURSION, CardRole.LAND_SYNERGY),
-        metadata={"graveyard_hate_exposed": True},
-    )
-    safe = _action("safe", "Safe Engine", roles=(CardRole.ENGINE,))
-    pilot = build_pilot(
-        PilotConfig(pilot_name="KorvoldLandRebuildPilot", strength=PilotStrength.STRONG),
-        strategy="korvold",
-    )
-    assert (
-        pilot.evaluate_action(state, safe).total_utility
-        > pilot.evaluate_action(state, exposed).total_utility
-    )
-
-
 def test_rogshai_control_spends_counter_only_on_real_threat() -> None:
     state = _state(strategy="rogshai", roles={CardRole.COUNTER: 1})
     harmless = _action(

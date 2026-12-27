@@ -9,16 +9,6 @@ from .pilots import build_pilot as _legacy_build_pilot
 _ROGSHAI_STRATEGIES = frozenset({"rogshai", "ishai_rograkh"})
 _KAERVEK_STRATEGIES = frozenset({"kaervek", "punisher_control_reanimation"})
 _GENERIC_ARCHETYPES = frozenset({"aggro", "control", "engine", "graveyard", "artifact"})
-_RETIRED_KORVOLD_PILOTS = frozenset(
-    {
-        "korvoldpilot",
-        "korvoldvaluepilot",
-        "korvoldsacrificepilot",
-        "korvoldlandrebuildpilot",
-        "korvoldaggressivepilot",
-        "korvoldconservativepilot",
-    }
-)
 _ROGSHAI_PILOTS = frozenset(
     {
         "rogshaipilot",
@@ -56,8 +46,6 @@ def strategy_family(strategy: str) -> str:
 
 def pilot_family(pilot_name: str) -> str:
     normalized = pilot_name.casefold().strip()
-    if normalized in _RETIRED_KORVOLD_PILOTS:
-        return "retired_korvold"
     if normalized in _ROGSHAI_PILOTS:
         return "rogshai"
     if normalized == "kaervekopponentpilot":
@@ -78,8 +66,7 @@ def pilot_family(pilot_name: str) -> str:
 def auto_pilot_name(strategy: str) -> str:
     """Return the live automatic pilot for a structural strategy.
 
-    Unknown strategies, including the retired former-own-deck Korvold strategy,
-    resolve to the neutral GenericCommanderPilot instead of inheriting RogShai.
+    Unknown strategies resolve to the neutral GenericCommanderPilot instead of inheriting RogShai.
     """
 
     family = strategy_family(strategy)
@@ -95,11 +82,6 @@ def auto_pilot_name(strategy: str) -> str:
 def _validate_family(strategy: str, pilot_name: str) -> None:
     expected = strategy_family(strategy)
     actual = pilot_family(pilot_name)
-
-    if actual == "retired_korvold":
-        raise ValueError(
-            f"retired former-own-deck pilot is not available for live routing: {pilot_name}"
-        )
 
     if expected in {"rogshai", "kaervek", "generic"} and actual != expected:
         raise ValueError(
