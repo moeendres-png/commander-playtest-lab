@@ -119,6 +119,7 @@ async function start(message) {
   });
   folder = await (await navigator.storage.getDirectory()).getDirectoryHandle("studio", { create: true });
   state = await readPointer(folder);
+  if (state && state.recovered) state = await writePointer(folder, state, state);
   const fresh = !state;
   const version = config.database.version;
   let known = message.known && state && message.known.database === state.database ? message.known : null;

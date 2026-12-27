@@ -25,7 +25,7 @@ function parsed(text) {
   } catch { return null; }
 }
 
-/** The pointer, or null on a device without a store. */
+/** The pointer, or null on a device without a store. ``recovered``: found without a valid pointer. */
 export async function readPointer(folder) {
   let best = null;
   let spoiled = false;
@@ -36,19 +36,22 @@ export async function readPointer(folder) {
     if (!found) spoiled = true;
     else if (!best || found.number > best.number) best = found;
   }
-  if (best || !spoiled) return best;
-  // A pointer was written once, so a filled slot is a whole store. Its data state is unknown.
+  if (!best && !spoiled) return null;
+  // Once a pointer was written, a filled slot is a whole store. A pointer to an empty slot beside a
+  // filled one is out of date: the newest one was lost.
   const filled = [];
   for (const slot of SLOTS) {
     const file = await existing(folder, `${slot}-${DATABASE}`);
     if (file && file.size) filled.push(slot);
   }
+  if (!filled.length) return null;
+  if (best && filled.includes(best.slot)) return best;
   if (filled.length > 1) throw new Error("Es ist unklar, welcher der zwei Speicherplätze der aktuelle ist. Es wurde nichts verändert.");
-  return filled.length ? { number: 0, slot: filled[0], database: "unbekannt" } : null;
+  return { number: best ? best.number : 0, slot: filled[0], database: "unbekannt", recovered: true };
 }
 
 export async function writePointer(folder, previous, next) {
-  const pointer = { ...next, number: (previous ? previous.number : 0) + 1 };
+  const pointer = { slot: next.slot, database: next.database, number: (previous ? previous.number : 0) + 1 };
   const access = await (await folder.getFileHandle(pointerFile(pointer.number), { create: true })).createSyncAccessHandle();
   try {
     const bytes = new TextEncoder().encode(JSON.stringify(pointer));
@@ -93,6 +96,8 @@ export async function moveOver(folder, previous, next, { enter, leave, carry }) 
     } catch (second) { throw Object.assign(second, { fatal: true }); }
   }
   try {
+    // The old pointer goes before its slot is emptied: it must never be the only readable one.
+    if (previous.number) await folder.removeEntry(pointerFile(previous.number));
     const old = await openSlot(folder, previous.slot);
     try { for (const access of Object.values(old)) access.truncate(0); } finally { closeSlot(old); }
   } catch (error) { console.warn("studio-web: alter Speicherplatz bleibt belegt", error); }

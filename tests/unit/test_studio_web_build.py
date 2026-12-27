@@ -127,13 +127,16 @@ def test_pages_carry_the_shim_first_and_play_and_simulate_stay_home(tmp_path: Pa
     assert not (tmp_path / "simulieren.js").exists()
 
 
-def test_files_that_merely_lie_in_the_repository_are_not_packed() -> None:
-    stray = ROOT / "data" / "ratings" / "ungetrackt.tmp"
-    stray.write_text("privat", encoding="utf-8")
-    try:
-        assert "data/ratings/ungetrackt.tmp" not in build.data_files()
-    finally:
-        stray.unlink()
+def test_files_that_merely_lie_in_the_repository_are_not_packed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(build, "ROOT", tmp_path)
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "fest.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "data" / "privat.json").write_text("{}", encoding="utf-8")
+    build.git("init", "-q")
+    build.git("add", "data/fest.json")
+    assert build.tracked("data") == [tmp_path / "data" / "fest.json"]
 
 
 def test_the_repository_data_named_by_the_build_exists() -> None:

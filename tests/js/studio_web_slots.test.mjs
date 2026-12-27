@@ -59,6 +59,8 @@ test("an untouched device has no pointer, also after a cut-off first download", 
 test("the pointer of the first published version is still read", async () => {
   const folder = memoryFolder();
   folder.put("state.json", '{"slot":"b","database":"v0"}');
+  folder.put(slotDatabase("b"), "decks");
+  folder.put(slotDatabase("a"), "new");
   const old = await readPointer(folder);
   assert.deepEqual(old, { number: 0, slot: "b", database: "v0" });
   await writePointer(folder, old, { slot: "a", database: "v1" });
@@ -70,13 +72,14 @@ test("a spoiled pointer never makes a used device look empty", async () => {
   const folder = memoryFolder();
   folder.put("state.json", "");
   folder.put(slotDatabase("b"), "decks");
-  assert.deepEqual(await readPointer(folder), { number: 0, slot: "b", database: "unbekannt" });
+  assert.deepEqual(await readPointer(folder), { number: 0, slot: "b", database: "unbekannt", recovered: true });
   folder.put(slotDatabase("a"), "also");
   await assert.rejects(readPointer(folder), /nichts verändert/);
 });
 
 test("a cut-off pointer write leaves the one before", async () => {
   const { folder, pointer } = await used();
+  folder.put(slotDatabase("b"), "decks in b");
   const second = await writePointer(folder, pointer, { slot: "b", database: "v2" });
   assert.equal((await readPointer(folder)).slot, "b");
   folder.put("state-1.json", '{"slot":"a","da');
@@ -91,6 +94,29 @@ test("the move ends in the new slot and empties the old one", async () => {
   assert.deepEqual(await readPointer(folder), moved.pointer);
   assert.equal(moved.pointer.slot, "b");
   assert.equal(folder.files.get(slotDatabase("a")).length, 0);
+});
+
+for (const spoil of ["", null]) {
+  test(`a newest pointer that is ${spoil === null ? "missing" : "spoiled"} after a move still leads to the decks`, async () => {
+    const { folder, pointer } = await used();
+    await moveOver(folder, pointer, { slot: "b", database: "v2" }, steps(folder));
+    folder.put("state-2.json", JSON.stringify(pointer)); // even if the old pointer had stayed
+    if (spoil === null) folder.files.delete("state-1.json"); else folder.put("state-1.json", spoil);
+    const found = await readPointer(folder);
+    assert.equal(found.slot, "b");
+    assert.equal(found.recovered, true);
+    // Written back, a later cut-off download into the free slot does not make it unclear again.
+    const again = await writePointer(folder, found, found);
+    folder.put(slotDatabase("a"), "half");
+    assert.deepEqual(await readPointer(folder), again);
+    assert.equal(again.recovered, undefined);
+  });
+}
+
+test("the old pointer is gone before its slot is emptied", async () => {
+  const { folder, pointer } = await used();
+  await moveOver(folder, pointer, { slot: "b", database: "v2" }, steps(folder));
+  assert.equal(folder.files.has("state-2.json"), false);
 });
 
 for (const fail of ["enter b", "carry"]) {
