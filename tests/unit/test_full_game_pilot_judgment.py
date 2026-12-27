@@ -551,9 +551,18 @@ def test_engine_reask_declares_every_offered_block() -> None:
         ]
         for turn in range(len(frames))
     ]
+    # Last one creature per attacker, held long enough for standing blocks to be taken down.
+    for n in range(20, 21 + len(frames)):
+        answered = [
+            policy.decide(_request("declare_blocker", [frame], state, minimum=0, offset=n))[
+                "selected_option_ids"
+            ]
+            for frame in frames
+        ]
+        assert answered == [["block-token"], *[[]] * 5]
     # A frame the engine still rejects has no legal declaration left.
     with pytest.raises(FullGameProtocolError) as rejected:
-        policy.decide(_request("declare_blocker", [frames[0]], state, minimum=0, offset=20))
+        policy.decide(_request("declare_blocker", [frames[0]], state, minimum=0, offset=40))
     assert rejected.value.code == "BLOCK_DECLARATION_REJECTED"
     assert rejected.value.public_message.startswith(
         "engine rejected every block declaration: BLOCK_DECLARATION_REJECTED"
@@ -654,6 +663,39 @@ def test_twin_blockers_spread_over_two_attackers_that_must_be_blocked() -> None:
         lambda blocks: sorted(attacker for _blocker, attacker in blocks) == ["one", "two"],
     )
     assert len(declared) == 2
+
+
+def test_six_blockers_reach_one_creature_on_each_of_three_attackers() -> None:
+    """Pilot-duel seed 420879142: three Nacatl War-Prides, each "must be blocked by exactly one
+    creature if able". The engine took down only the block with too many creatures and asked those
+    creatures again; the pilot ran out of answers and the game ended in BLOCK_DECLARATION_REJECTED.
+    """
+    attackers = ("pride-1", "pride-2", "pride-3")
+    blockers = [f"dino-{n}" for n in range(1, 7)]
+    state = _state(
+        actor_board=[_card(blocker, f"Dinosaur {blocker}", 5, 5) for blocker in blockers],
+        opponent_board=[_card(attacker, "Nacatl War-Pride", 3, 3) for attacker in attackers],
+    )
+    policy = _policy()
+    standing: dict[str, str] = {}
+    for offset in range(1, 64):  # the bridge stops a game at 64 rounds
+        for blocker in blockers:
+            if blocker in standing:
+                continue
+            frame = [
+                {**_block_option(blocker, attacker), "option_id": f"{blocker}>{attacker}"}
+                for attacker in attackers
+            ]
+            picked = policy.decide(
+                _request("declare_blocker", frame, state, minimum=0, offset=offset)
+            )["selected_option_ids"]
+            if picked:
+                standing[blocker] = picked[0].partition(">")[2]
+        held = list(standing.values())
+        if sorted(held) == sorted(attackers):
+            return
+        standing = {b: a for b, a in standing.items() if held.count(a) == 1}
+    raise AssertionError("the ladder never ended")
 
 
 def test_blockers_with_unequal_offers_still_gang_up_on_one_attacker() -> None:

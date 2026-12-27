@@ -130,8 +130,8 @@ class BlockRound:
 
         Used once the engine has rejected everything a blocker can answer on its own. All
         blockers read the same list, one entry per re-ask: they spread over the attackers, then
-        gang up on one attacker, then one creature blocks alone. Only offered blocks are named
-        and the engine still accepts or rejects each declaration. The first value is ``False``
+        gang up on one attacker, then one creature blocks alone, then each attacker gets one
+        creature. Only offered blocks are named and the engine still accepts or rejects each declaration. The first value is ``False``
         when the list is used up, the second is the attacker to block, if any.
         """
         if self.joint_from is None:
@@ -152,7 +152,31 @@ class BlockRound:
         alone = [(blocker, a) for blocker, offer in self.offers.items() for a in offer]
         if step < len(alone):
             return True, alone[step][1] if alone[step][0] == blocker_id else None
+        step -= len(alone)
+        # Last, one fixed plan with one creature per attacker, held for several re-asks: the engine
+        # frees only the creatures of a rejected block, so a standing block outside the plan is
+        # taken down first and its creature then follows the plan too.
+        if step < len(self.offers) + 1:
+            return True, self._one_blocker_each().get(blocker_id)
         return False, None
+
+    def _one_blocker_each(self) -> dict[str, str]:
+        """blocker id -> attacker id, for as many different attackers as the offers allow."""
+        blocker_of: dict[str, str] = {}
+
+        def place(blocker: str, tried: set[str]) -> bool:
+            for attacker in self.offers[blocker]:
+                if attacker in tried:
+                    continue
+                tried.add(attacker)
+                if attacker not in blocker_of or place(blocker_of[attacker], tried):
+                    blocker_of[attacker] = blocker
+                    return True
+            return False
+
+        for blocker in self.offers:
+            place(blocker, set())
+        return {blocker: attacker for attacker, blocker in blocker_of.items()}
 
 
 def fresh_round(stored: BlockRound | None, turn: object) -> BlockRound:
