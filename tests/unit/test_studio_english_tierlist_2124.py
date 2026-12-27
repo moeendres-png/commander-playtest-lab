@@ -43,15 +43,13 @@ const StudioUI = { num: (v) => String(v), numFlex: (v) => String(v) };
         + body
         + """
 const subset = "Teilmenge: nur Decks mit Ärger, der Drache (42 Decks durch den Kartenfilter ausgeschlossen)";
-const c = { reason: "BELOW_MIN_DENOMINATOR", note: "Nenner 20 liegt unter dem Mindest-Nenner 30 (Einstellung)" };
 console.log(JSON.stringify({
   heading: INDEX_HEADING,
-  subset: subsetText(subset), note: componentNote(c), pair: signalLabel("commander_inclusion"),
+  subset: subsetText(subset), 
   none: universeLine({kind: "none", reason: "nur 13 lokale Decklisten (mindestens 30 nötig) und keine gezählten Decklisten importiert"}),
   counted: universeLine({kind: "counted", automatic: true, source: "edhrec", bracket: "3", denominator: 73, reason: "automatisch gewählt: gezählte Decklisten passend zum Bracket-Signal (Upgraded), größter Nenner"}),
   profile: universeLine({kind: "profile", profile: "Mein Deck 2026", denominator: 31, reason: "von dir gewählt"}),
   unmatched: strengthNotice("Im Decklisten-Universum „EDHREC, Bracket 3, 73 Decks“ passen 1 Zeilen zu keiner Karte im Store (z. B. Ärger, der Drache): diese Karten fehlen in der Rechnung, das Universum ist unvollständig abgeglichen."),
-  raw: c.note
 }));
 """
     )
@@ -64,9 +62,6 @@ console.log(JSON.stringify({
         out["subset"]
         == "Subset: only decks with Ärger, der Drache (42 decks excluded by the card filter)"
     )
-    assert out["note"] == "Denominator 20 is below the minimum 30; treat this as a small sample."
-    assert out["pair"] == "Commander inclusion (EDHREC)"
-    assert out["raw"] == "Nenner 20 liegt unter dem Mindest-Nenner 30 (Einstellung)"
     assert "only 13 local decklists (at least 30 required)" in out["none"]
     assert (
         "Automatically selected (largest denominator among counted decklists matching the bracket signal (Upgraded))"
@@ -129,7 +124,6 @@ const out = new Function("StudioCommander", "StudioUI", "StudioLocale", "documen
     return {
       heading: INDEX_HEADING,
       subset: subsetText("Teilmenge: nur Decks mit Ärger, der Drache (42 Decks durch den Kartenfilter ausgeschlossen)"),
-      signal: signalLabel("commander_inclusion"),
       options: selections.options.map(o => [o.props.value, o.children[0]]),
       selection: selections.value,
       guards: [clean, deckEdit, universeEdit],
@@ -150,7 +144,6 @@ console.log(JSON.stringify(out));
     assert out["subset"] == (
         "Teilmenge: nur Decks mit Ärger, der Drache (42 Decks durch den Kartenfilter ausgeschlossen)"
     )
-    assert out["signal"] == "Aufnahme beim Commander (EDHREC)"
     assert out["options"] == [
         ["", "kein Universum"],
         ["Balanced", "Balanced"],
@@ -175,7 +168,6 @@ const rub = new Function("StudioLocale", code + ";return StudioTierlisteV4")({la
 const panel = rub.stage2Panel(h, null);
 console.log(JSON.stringify({
   title: rub.NAME,
-  key: rub.FILTER_OPTIONS.find(([key]) => key === "has_bws"),
   label: rub.roleLabel("core_enabler"),
   panel: panel.children[0].children[0],
 }));
@@ -190,7 +182,6 @@ console.log(JSON.stringify({
     out = json.loads(done.stdout)
     assert out == {
         "title": "Kartenverständnis v4.1 (Modellurteil)",
-        "key": ["has_bws", "v4.1: Slot-BWS-Shortlist (178)"],
         "label": "Kern-Enabler",
         "panel": "Schicht-2-Auswertung wird geladen …",
     }

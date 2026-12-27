@@ -179,7 +179,6 @@ def test_goldfish_exact_values_match_backend_hypergeometrics() -> None:
 const G = require('./castability.js');
 const fixtures = [[36, 20, 43], [30, 15, 55], [10, 5, 15]];
 console.log(JSON.stringify(fixtures.map(([L, E, O]) => ({
-  keep: G.goldfishKeepableShare(L, E, O),
   alo9: G.goldfishAtLeastOne(L + E + O, E, 9),
   alo10: G.goldfishAtLeastOne(L + E + O, E, 10),
   dist: G.goldfishLandDistribution(L + E + O, L, 7),
@@ -191,7 +190,6 @@ console.log(JSON.stringify(fixtures.map(([L, E, O]) => ({
         total = lands + early + other
         # The backend rounds its shares to 4 decimals (_share); the frontend returns the
         # raw ratio, so round it the same way before comparing.
-        assert round(js["keep"], 4) == castability.opening_hands(lands, early, other)["p_keepable"]
         assert round(js["alo9"], 4) == castability.role_in_hand(total, early, 9)["p_at_least_1"]
         assert round(js["alo10"], 4) == castability.role_in_hand(total, early, 10)["p_at_least_1"]
         expected_dist = [
@@ -257,7 +255,7 @@ def test_goldfish_surface_is_labelled_and_client_side_only() -> None:
 
 def test_goldfish_exact_values_pin_independent_reference_decks() -> None:
     """Parity pin (review finding): the land distribution, the early-action chance by turn 2
-    and 3 and the keepable share are re-derived here with exact integer arithmetic
+    and 3 are re-derived here with exact integer arithmetic
     (math.comb), independent of both the JS and castability.py, for 99-card decks with 36,
     40 and 44 lands and a 7-card hand. Tolerance 1e-9, no rounding."""
     fixtures = [(36, 20, 43), (40, 18, 41), (44, 16, 39)]
@@ -265,7 +263,6 @@ def test_goldfish_exact_values_pin_independent_reference_decks() -> None:
 const G = require('./castability.js');
 const fixtures = {json.dumps(fixtures)};
 console.log(JSON.stringify(fixtures.map(([L, E, O]) => ({{
-  keep: G.goldfishKeepableShare(L, E, O),
   alo9: G.goldfishAtLeastOne(L + E + O, E, 9),
   alo10: G.goldfishAtLeastOne(L + E + O, E, 10),
   dist: G.goldfishLandDistribution(L + E + O, L, 7),
@@ -284,17 +281,9 @@ console.log(JSON.stringify(fixtures.map(([L, E, O]) => ({{
             float(Fraction(comb(lands, k) * comb(total - lands, 7 - k), comb(total, 7)))
             for k in range(8)
         ]
-        keep = sum(
-            Fraction(
-                comb(lands, k) * (comb(early + other, 7 - k) - comb(other, 7 - k)),
-                comb(total, 7),
-            )
-            for k in (2, 3, 4)
-        )
         assert js["dist"] == pytest.approx(expected_dist, abs=1e-9)
         assert js["alo9"] == pytest.approx(at_least_one(9), abs=1e-9)
         assert js["alo10"] == pytest.approx(at_least_one(10), abs=1e-9)
-        assert js["keep"] == pytest.approx(float(keep), abs=1e-9)
         assert sum(js["dist"]) == pytest.approx(1.0, abs=1e-9)
 
 

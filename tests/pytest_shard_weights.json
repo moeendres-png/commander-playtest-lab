@@ -251,7 +251,6 @@
   "tests/unit/test_play_threat_board_1949.py": 0.2,
   "tests/unit/test_play_ticker_1943.py": 0.2,
   "tests/unit/test_play_ux_followups_1896_1898_1902.py": 0.1,
-  "tests/unit/test_play_ux_full_1935_1955.py": 0.1,
   "tests/unit/test_play_v1_postgame_1662.py": 2.5,
   "tests/unit/test_play_v1_postgame_ui_1662.py": 0.8,
   "tests/unit/test_play_v1_table_pass_1662.py": 2.6,

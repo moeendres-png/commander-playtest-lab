@@ -62,19 +62,6 @@ const StudioTierlisteV4 = (() => {
     if (/nur für Chulane/i.test(reason)) return tierV4Copy("Available only for Chulane", "Nur für Chulane verfügbar");
     return reason;
   }
-  const FILTER_OPTIONS = [
-    ["", tierV4Copy("v4.1 context: all", "v4.1-Kontext: alle")],
-    ["standalone", "v4.1: Standalone"],
-    ["paket_abhaengig", tierV4Copy("v4.1: Package-dependent", "v4.1: Sub-Paket-abhängig")],
-    ["has_context_addon", tierV4Copy("v4.1: Clue / token add-on (23)", "v4.1: Clue-/Token-Add-on (23)")],
-    ["has_bws", tierV4Copy("v4.1: Slot BWS shortlist (178)", "v4.1: Slot-BWS-Shortlist (178)")],
-    ["bws_bench", tierV4Copy("v4.1: Slot BWS bench (not in deck)", "v4.1: Slot-BWS Bank (nicht im Deck)")],
-    ["board_wipe", tierV4Copy("v4.1: Board wipes (separate)", "v4.1: Massenremoval (getrennt)")],
-    ["land", tierV4Copy("v4.1: Land scale", "v4.1: Länder-Skala")],
-    ["high_risk", tierV4Copy("v4.1: High risk (N_risk ≥ 50)", "v4.1: Risiko hoch (N_risk >= 50)")],
-    ["divergent", tierV4Copy("v4.1: Divergence |H_hol − G_ref| > 12", "v4.1: Divergenz |H_hol − G_ref| > 12")],
-    ["flagged", tierV4Copy("v4.1: Arbitration or rules claim flag", "v4.1: Schiedslauf / Claim-Hinweis")],
-  ];
 
   const nf = (v, d = 0) => (typeof StudioUI !== "undefined" ? StudioUI.num(v, d) : String(v));
   const flex = (v, d = 1) => (typeof StudioUI !== "undefined" ? StudioUI.numFlex(v, d) : String(v));
@@ -313,22 +300,6 @@ const StudioTierlisteV4 = (() => {
         modeSwitch || bwsJump ? h("div", { class: "v4-hint-actions" }, modeSwitch, bwsJump) : null))];
   }
 
-  function matchesFilter(card, meta, filterValue, inTargetDeck) {
-    if (!filterValue) return true;
-    if (!meta) return false;
-    if (filterValue === "standalone") return meta.context_mode === "standalone";
-    if (filterValue === "paket_abhaengig") return meta.context_mode === "paket_abhaengig";
-    if (filterValue === "board_wipe") return meta.context_mode === "board_wipe";
-    if (filterValue === "land") return meta.context_mode === "land";
-    if (filterValue === "has_context_addon") return Boolean(meta.context_addon);
-    if (filterValue === "has_bws") return Boolean(meta.stage2_bws);
-    if (filterValue === "bws_bench") return Boolean(meta.stage2_bws) && !inTargetDeck;
-    if (filterValue === "high_risk") return typeof meta.N_risk === "number" && meta.N_risk >= 50;
-    if (filterValue === "divergent") return meta.konsistenz_flag_gt12 === true;
-    if (filterValue === "flagged") return Boolean(meta.arbitration_decision) || (meta.n_claim_audit_flags || 0) > 0;
-    return true;
-  }
-
   function previewLine(h, card, field) {
     if (!field || field.verfuegbar !== true || !field.karten) return null;
     const meta = field.karten[card.card_id];
@@ -562,7 +533,6 @@ const StudioTierlisteV4 = (() => {
     ID_PREFIX,
     BUCKET_LABELS,
     PACKAGE_ROLE_LABELS,
-    FILTER_OPTIONS,
     bucketLabel,
     roleLabel,
     cellPrimary,
@@ -570,7 +540,6 @@ const StudioTierlisteV4 = (() => {
     cellStage2,
     columns,
     hintBanner,
-    matchesFilter,
     previewLine,
     stage2Panel,
   };
