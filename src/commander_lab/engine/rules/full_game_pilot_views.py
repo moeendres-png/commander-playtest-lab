@@ -1487,22 +1487,25 @@ def best_removal_target_value(
     return max(values, default=0.0)
 
 
+def _spell_worth(name: str, commanders: frozenset[str]) -> float | None:
+    """Worth of one opposing spell, or None for a card the catalog does not know."""
+    if name.casefold() in commanders:
+        return 10.0
+    facts = card_facts(name)
+    if facts is None:
+        return None
+    if card_roles(facts).keys() & {CardRole.WIPE, CardRole.FINISHER, CardRole.REMOVAL}:
+        return max(_COUNTER_WORTH, facts.mana_value)
+    return facts.mana_value
+
+
 def counter_target_worth(state: Mapping[str, Any], own_stack_names: frozenset[str]) -> float | None:
     """Worth of the opponents' top spell on the stack, or None when unknown."""
     commanders = commander_names(state)
     for item in reversed(_items(state.get("stack"))):
-        name = str(item.get("name") or "")
         if is_own_stack_item(item, state, own_stack_names):
             continue
-        if name.casefold() in commanders:
-            return 10.0
-        facts = card_facts(name)
-        if facts is None:
-            return None
-        roles = card_roles(facts)
-        if roles.keys() & {CardRole.WIPE, CardRole.FINISHER, CardRole.REMOVAL}:
-            return max(_COUNTER_WORTH, facts.mana_value)
-        return facts.mana_value
+        return _spell_worth(str(item.get("name") or ""), commanders)
     return None
 
 
@@ -1719,7 +1722,12 @@ def target_object_bonus(
             else name in own_stack_names
         )
         if meta.get("zone") == "stack" or stack_item is not None or own_object:
-            return -6.0 if (own_object and not beneficial) else 0.0
+            if own_object or beneficial:
+                return -6.0 if (own_object and not beneficial) else 0.0
+            # Among opposing spells the worthier one is the one to stop.
+            spell = str((stack_item or {}).get("name") or meta.get("name") or option.get("label"))
+            worth = _spell_worth(spell, commander_names(state))
+            return 0.0 if worth is None else min(12.0, worth) * 0.5
         return 0.0
     controller, item = found
     value = min(12.0, entry_value(item, state))
@@ -1737,6 +1745,46 @@ def _blockers_of(player: Mapping[str, Any]) -> list[dict[str, Any]]:
         for item in _items(player.get("battlefield"))
         if is_creature_entry(item) and item.get("tapped") is not True
     ]
+
+
+_STRIKES_FIRST = frozenset({"first strike", "double strike"})
+
+
+def _combat_deaths(
+    attacker: Mapping[str, object],
+    attacker_keywords: set[str],
+    blocker: Mapping[str, object],
+    blocker_keywords: set[str],
+) -> tuple[bool, bool]:
+    """(attacker dies, blocker dies) for one attacker against one blocker.
+
+    Two damage steps (CR 510.4, 702.4, 702.7): first and double strikers deal damage first,
+    then whoever is still there without first strike, and double strikers again. Any damage
+    from deathtouch is lethal; indestructible never dies.
+    """
+    powers = (creature_power(attacker), creature_power(blocker))
+    left = [creature_toughness_left(attacker), creature_toughness_left(blocker)]
+    keywords = (attacker_keywords, blocker_keywords)
+    dead = [False, False]
+    for first_step in (True, False):
+        strikes = [
+            not dead[side]
+            and (
+                bool(keywords[side] & _STRIKES_FIRST)
+                if first_step
+                else "double strike" in keywords[side] or "first strike" not in keywords[side]
+            )
+            for side in (0, 1)
+        ]
+        for side, other in ((0, 1), (1, 0)):
+            if not strikes[side] or powers[side] <= 0:
+                continue
+            left[other] -= powers[side]
+            if "indestructible" not in keywords[other] and (
+                left[other] <= 0 or "deathtouch" in keywords[side]
+            ):
+                dead[other] = True
+    return dead[0], dead[1]
 
 
 def focus_defender(state: Mapping[str, Any]) -> str | None:
@@ -1804,21 +1852,21 @@ def attack_score(
         able.append(blocker)
     if "menace" in keywords and len(able) < 2:
         able = []
-    killers = [
-        blocker
-        for blocker in able
-        if creature_power(blocker) >= toughness
-        or "deathtouch"
-        in evasion(
-            card_facts(str(blocker.get("name") or "")), tuple(blocker.get("abilities") or ())
+    fights = [
+        _combat_deaths(
+            attacker,
+            keywords,
+            blocker,
+            evasion(
+                card_facts(str(blocker.get("name") or "")), tuple(blocker.get("abilities") or ())
+            ),
         )
+        for blocker in able
     ]
-    if "indestructible" in keywords:
-        killers = []
-    if killers and not (keywords & {"first strike", "double strike"}):
-        # A blocker that kills us and survives our damage is a losing attack.
-        bad = [b for b in killers if creature_toughness_left(b) > power]
-        if bad:
+    killed_by = [blocker_dies for attacker_dies, blocker_dies in fights if attacker_dies]
+    if killed_by:
+        # A blocker that kills us and survives the combat is a losing attack.
+        if not all(killed_by):
             return -0.8, {"attack_power": power, "attack_risk": "loses_to_blocker"}
         score = 0.15  # an even trade at best
     else:
@@ -1912,15 +1960,11 @@ def block_score(
     )
     if "double strike" in attacker_keywords:
         attacker_power *= 2
-    blocker_survives = (
-        creature_toughness_left(blocker) > attacker_power or "indestructible" in blocker_keywords
-    ) and "deathtouch" not in attacker_keywords
-    kills_attacker = (
-        creature_power(blocker) >= creature_toughness_left(attacker)
-        or "deathtouch" in blocker_keywords
-    ) and "indestructible" not in attacker_keywords
-    if "first strike" in attacker_keywords and not blocker_survives:
-        kills_attacker = False
+    attacker_dies, blocker_dies = _combat_deaths(
+        attacker, attacker_keywords, blocker, blocker_keywords
+    )
+    blocker_survives = not blocker_dies
+    kills_attacker = attacker_dies
     actor = next(
         (p for p in players(state) if str(p.get("player_id")) == str(state.get("actor_id"))), {}
     )
