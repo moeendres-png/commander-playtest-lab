@@ -93,7 +93,7 @@ Massenentfernung: -5 und +5, stark: -10 und +10) oder schrumpft (ein Ziel bei ge
 ## Ankerkarten: Teilnoten und Wert
 
 Planeswalker:
-Vraska, Betrayal's Sting 4/3/4/4/2 = 85 · Oko, Thief of Crowns 3/4/4/2/4 = 85 · Teferi, Hero of Dominaria 3/2/4/3/2
+Vraska, Betrayal's Sting 4/3/4/4/2 = 85 · Oko, Thief of Crowns 3/4/4/2/4 = 80 · Teferi, Hero of Dominaria 3/2/4/3/2
 = 80 · Teferi, Time Raveler 3/2/3/1/4 = 80 · Elspeth, Sun's Champion 3/4/4/3/1 = 80 · Jace, the Mind Sculptor
 3/3/4/2/3 = 75 · Vivien Reid 3/3/3/3/2 = 75 · Nicol Bolas, Dragon-God 3/3/4/4/0 = 75 · Narset, Parter of Veils
 3/2/2/3/4 = 70 · Chandra, Torch of Defiance 3/2/3/3/3 = 70 · Garruk Wildspeaker 3/2/3/2/3 = 65 · Tamiyo, Field
@@ -105,7 +105,7 @@ Motor:
 Doubling Season 4/3/2/4/2 = 90 · Oath of Teferi 4/4/3/4/2 = 85 · Ichormoon Gauntlet 4/4/3/4/4 = 85 · The Chain Veil
 4/4/2/4/2 = 80 · Atraxa, Praetors' Voice 3/4/3/2/2 = 80 · Deepglow Skate 4/3/4/1/1 = 75 · Evolution Sage 3/4/2/2/3 =
 70 · Spark Double 3/3/3/2/2 = 65 · Flux Channeler 3/3/1/2/3 = 60 · Carth the Lion 2/3/2/2/2 = 60 · Inexorable Tide
-3/3/1/4/1 = 50 · Contagion Engine 2/3/2/3/0 = 45 · Thrummingbird 2/2/0/1/4 = 35
+3/3/1/4/1 = 55 · Contagion Engine 2/3/2/3/0 = 45 · Thrummingbird 1/2/0/1/4 = 30
 
 Schutz, Massenentfernung, Entfernung, Konter:
 Farewell 4/4/4/4/1 = 80 · Toxic Deluge 4/4/4/2/4 = 75 · Damnation 4/3/4/1/2 = 70 · Teferi's Protection 4/4/1/4/3 =
@@ -116,7 +116,7 @@ Murder 1/4/2/0/2 = 40 · Naturalize 2/4/2/0/4 = 35 · Cancel 4/4/3/0/1 = 25 · S
 
 Farben, Beschleunigung, Länder:
 Command Tower 4/4/4/1/4 = 100 · Sol Ring 0/4/3/4/4 = 95 · Arcane Signet 4/4/3/1/4 = 90 · City of Brass 4/4/4/1/3 =
-90 · Three Visits 2/4/4/2/4 = 80 · Interplanar Beacon 4/3/4/2/3 = 75 · Chromatic Lantern 4/3/3/3/2 = 75 · Birds of
+90 · Three Visits 2/4/4/2/4 = 80 · Interplanar Beacon 3/3/4/2/3 = 65 · Chromatic Lantern 4/3/3/3/2 = 75 · Birds of
 Paradise 4/4/1/1/4 = 70 · Cultivate 2/3/4/3/3 = 70 · Rampant Growth 1/4/4/1/4 = 60 · Evolving Wilds 1/2/4/1/3 = 45 ·
 Mind Stone 0/4/3/2/4 = 45 · Dimir Guildgate 1/1/4/0/2 = 25 · Manalith 4/2/3/0/1 = 40
 
