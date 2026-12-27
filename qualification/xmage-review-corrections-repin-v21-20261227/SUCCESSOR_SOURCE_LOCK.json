@@ -2,8 +2,8 @@
  "schema_version": "commander-lab.xmage-successor-source-lock/1.0.0",
  "workstream": "xmage-review-corrections-repin-v21-20261227",
  "classification": "SUCCESSOR_LIVE_PIN_EPOCH",
- "status": "PIN_MOVED_LAB_EVIDENCE_PENDING",
- "status_note": "the pin is the merge commit of Mage PR #88 (moeendres-png/mage) and head of the candidate line claude/xmage-mp-candidate-20260929; its tree equals the tree of the reviewed and tested PR head b07329bc0e. GitHub Actions is disabled on the fork, so the native run is LOCAL_OBSERVED only. The current boundary of this pin is not qualified yet, see current_boundary.",
+ "status": "EVIDENCE_BOUND",
+ "status_note": "the pin is the merge commit of Mage PR #88 (moeendres-png/mage) and head of the candidate line claude/xmage-mp-candidate-20260929; its tree equals the tree of the reviewed and tested PR head b07329bc0e. GitHub Actions is disabled on the fork, so the native run is LOCAL_OBSERVED only. The Lab bridge suite is bound to its Actions run (lab_runtime_qualification.bridge_suite). The current boundary of this pin is not qualified yet, see current_boundary.",
  "not_a": [
   "PRODUCTION_PROVIDER_SELECTION",
   "ARCHITECTURE_FREEZE",
@@ -459,7 +459,7 @@
    }
   ],
   "engine_classes_changed": true,
-  "engine_classes_note": "32 files under Mage/. Behaviour: Combat and CombatGroup (block requirements, CR 509.1c; division of combat damage, CR 510.1c-d), GameImpl (monarch and initiative when a player leaves, CR 726.4 and 727.4), order of commanders and cards. The conditions and dynamic values that asked getOpponentsInGame ask getOpponents again, as upstream",
+  "engine_classes_note": "32 files under Mage/. Behaviour: Combat and CombatGroup (block requirements, CR 509.1c; division of combat damage, CR 510.1c-d), GameImpl (monarch and initiative when a player leaves, CR 725.4 and 726.4; the titles of 6702f0495e and d02e33455a and the comments in the fork name 726.4 and 727.4, which is wrong), order of commanders and cards. The conditions and dynamic values that asked getOpponentsInGame ask getOpponents again, as upstream",
   "dependency_change": false,
   "build_files_changed": [],
   "version_change": {
@@ -486,6 +486,7 @@
    "note": "No CI credit: Actions is disabled for the fork. JUnitCore leaves ignored tests out of its count; v20 ran 10047 with 148 skipped, that is 9899 executed, and the 59 more are the new tests of this pin. Ten further entries of the run were helper classes without tests (initializationError), they are not test failures."
   },
   "mage_verify": {
+   "commit": "b07329bc0eb03640a418e4c48061a61a1e40af1b",
    "result": "OK (20 tests), ignored tests not counted by JUnitCore",
    "status": "LOCAL_OBSERVED",
    "run": 20,
@@ -497,19 +498,31 @@
  },
  "local_observed": {
   "status": "LOCAL_OBSERVED (no CI-level credit)",
-  "jar": "PENDING",
-  "identity_vs_v20": "PENDING"
+  "jar": "mage and mage-sets 1.4.63 built from the pin into a separate Maven repository; bridge jar with the same bridge code on the v20 pin sha256 2f367654af6892351cd0c92bfa025926e090839b411defa084819ab48299cecf, on this pin sha256 38c7b18d93f9055ff2063e8f945ea94dcb66792568084ca81336809e68a409b0",
+  "identity_vs_v20": "36 of 36 real-pod games (scripts/benchmark_xmage_full_games.py, seeds 1-36) with identical semantic hash and identical frame digest. Precon pods (scripts/precon_pod_sweep.py, plan seed 1, game seed 1): 44 pods, all finished on both pins, 43 with identical semantic hash.",
+  "known_limit": "pod-043 differs, and scripts/determinism_probe.py locate gives the same two games on the v20 pin and on this pin: Semester's End returns several exiled cards out of a HashSet (Lab #2604). The order is older than this pin and not corrected in it. Not a speed measurement: the arms ran beside other jobs. The bridge path for picks that stay too few after a second question is no longer reached by a card known to the tests (UNKNOWN whether another card reaches it), because the engine offers only graveyards with enough cards."
  },
  "lab_runtime_qualification": {
-  "isolated_maven_repository": "PENDING",
-  "installed_artifacts_commit": null,
-  "installed_artifacts": {},
+  "isolated_maven_repository": "the durable runtime evidence is the Actions run bound under bridge_suite; the job checked the commit of the XMage source it installed and printed the two sha256",
+  "installed_artifacts_commit": "7f869c9bc684f1d9f3a772f6b8a69e50c193ff49",
+  "installed_artifacts": {
+   "org.mage:mage:1.4.63": "sha256 09572b865237875596d6e623cc21013df14fb241f207088985665a787a37da4a",
+   "org.mage:mage-sets:1.4.63": "sha256 fd171cc9321c50e249aa60b0d03c830d3dfdf3f02a1084b94d62eede9ea64ae6"
+  },
   "bridge_suite": {
-   "command": "PENDING: XMage Full Game Conformance on the repin pull request",
-   "status": "PENDING",
-   "failures": null,
-   "errors": null,
-   "skipped": null
+   "command": "XMage Full Game Conformance pull_request run on repin branch head 4c7290ef382ec5e7ec274f5d39b9076f019ba71a (XMAGE_COMMIT=7f869c9bc684f1d9f3a772f6b8a69e50c193ff49, checked in the job): engine-bridge mvn verify. The later commit of the branch changes only this lock, its guard test, two lines of docs/knowledge and the digests",
+   "failures": 0,
+   "errors": 0,
+   "skipped": 1,
+   "status": "COMPLETE",
+   "actions_run": 52106348076,
+   "job": 161118910427,
+   "artifact": {
+    "id": 17974589629,
+    "zip_sha256": "d5939814101771d5993a2154ec4e55557bf5dadb5a208501e4fbdea78da095a0"
+   },
+   "tests_run": 1313,
+   "skipped_is": "superseded START-2 v1.0.5 provenance test (XmageFullGameStart2ExecutionTest)"
   },
   "engine_identity": "XmageProvider.ENGINE_COMMIT == new_live_pin.commit and ENGINE_VERSION == 1.4.63. XmageMirroredEngineMethodPinTest: PlayerImpl.getManaAvailable is unchanged between d73c1016a0 and 7f869c9bc6, so the mirrored engine code needs no change for this pin and only the pin hash moved."
  },

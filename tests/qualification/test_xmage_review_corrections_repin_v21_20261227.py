@@ -39,8 +39,41 @@ ENGINE_VERSION = "1.4.63"
 SUCCESSOR_LOCK = (
     "qualification/xmage-review-corrections-repin-v21-20261227/SUCCESSOR_SOURCE_LOCK.json"
 )
-# Files the pin changes in the engine core (Mage/); the rest is cards and tests.
-CORE_EDITS = 32
+# Everything the pin changes in the engine core; the rest is cards and tests.
+CORE_EDITS = {
+    "Mage/src/main/java/mage/abilities/condition/common/CardsInOpponentGraveyardCondition.java",
+    "Mage/src/main/java/mage/abilities/condition/common/ControlsPermanentsComparedToOpponentsCondition.java",
+    "Mage/src/main/java/mage/abilities/condition/common/CorruptedCondition.java",
+    "Mage/src/main/java/mage/abilities/condition/common/CreatureCountCondition.java",
+    "Mage/src/main/java/mage/abilities/condition/common/LifeCompareCondition.java",
+    "Mage/src/main/java/mage/abilities/condition/common/MoreCardsInHandThanOpponentsCondition.java",
+    "Mage/src/main/java/mage/abilities/condition/common/OpponentControlsMoreCondition.java",
+    "Mage/src/main/java/mage/abilities/condition/common/OpponentControlsPermanentCondition.java",
+    "Mage/src/main/java/mage/abilities/condition/common/OpponentHasMoreCardsInHandCondition.java",
+    "Mage/src/main/java/mage/abilities/condition/common/OpponentHasMoreLifeCondition.java",
+    "Mage/src/main/java/mage/abilities/condition/common/OpponentHasNoCardsInHandCondition.java",
+    "Mage/src/main/java/mage/abilities/condition/common/TwoOrMoreOpponentsCondition.java",
+    "Mage/src/main/java/mage/abilities/dynamicvalue/common/CardTypesInGraveyardCount.java",
+    "Mage/src/main/java/mage/abilities/dynamicvalue/common/CardsInExileCount.java",
+    "Mage/src/main/java/mage/abilities/dynamicvalue/common/OpponentsCount.java",
+    "Mage/src/main/java/mage/abilities/dynamicvalue/common/OpponentsPoisonCountersCount.java",
+    "Mage/src/main/java/mage/abilities/dynamicvalue/common/PermanentsYouOwnThatOpponentsControlCount.java",
+    "Mage/src/main/java/mage/abilities/effects/ReplacementEffectImpl.java",
+    "Mage/src/main/java/mage/abilities/effects/common/PhaseOutHeldBySourceEffect.java",
+    "Mage/src/main/java/mage/abilities/keyword/TributeAbility.java",
+    "Mage/src/main/java/mage/cards/repository/CardRepository.java",
+    "Mage/src/main/java/mage/game/Game.java",
+    "Mage/src/main/java/mage/game/GameImpl.java",
+    "Mage/src/main/java/mage/game/combat/Combat.java",
+    "Mage/src/main/java/mage/game/combat/CombatGroup.java",
+    "Mage/src/main/java/mage/game/match/Match.java",
+    "Mage/src/main/java/mage/game/match/MatchImpl.java",
+    "Mage/src/main/java/mage/game/permanent/PermanentImpl.java",
+    "Mage/src/main/java/mage/players/PlayerImpl.java",
+    "Mage/src/main/java/mage/target/common/TargetCardInASingleGraveyard.java",
+    "Mage/src/main/java/mage/util/GameRandom.java",
+    "Mage/src/main/java/mage/watchers/common/CommanderPlaysCountWatcher.java",
+}
 
 # Consumers that cannot read the manifest (Java constants) or are the deliberate
 # pin-authority guards. A repin edits only these. The four engine workflows left
@@ -131,8 +164,8 @@ def test_engine_delta_names_its_commits_and_no_dependency_change() -> None:
     assert delta["commit_count"] == len(commits) == 22
     paths = {item["path"] for item in delta["post_pin_edits"]}
     assert len(paths) == delta["files_changed"]
-    assert sum(path.startswith("Mage/") for path in paths) == CORE_EDITS
-    assert all(item.get("deleted") or len(item["blob"]) == 40 for item in delta["post_pin_edits"])
+    assert {path for path in paths if path.startswith("Mage/")} == CORE_EDITS
+    assert all(len(item["blob"]) == 40 for item in delta["post_pin_edits"])
     assert delta["engine_classes_changed"] is True
     assert delta["dependency_change"] is False
     assert delta["build_files_changed"] == []
