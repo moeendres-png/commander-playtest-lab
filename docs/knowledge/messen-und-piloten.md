@@ -48,7 +48,10 @@ Alle Zahlen sind `SIMULATED_RESULT`. Die Messregeln stehen in `AGENTS.md` §4.
 - `BLOCKER_REASK_LIMIT` heißt: Die Engine hat die Blockerklärung 64-mal abgelehnt. Fall Seed 713101018:
   Nacatl War-Pride und ihre Kopien brauchen je genau einen Blocker, die Blocker liefen aber im
   Gleichschritt auf denselben Angreifer (#2487). Behoben im Piloten, Test
-  `test_blockers_spread_over_attackers_that_each_need_exactly_one`.
+  `test_blockers_spread_over_attackers_that_each_need_exactly_one`. Seed 420879142 zeigte denselben
+  Fall mit sechs Blockern als `BLOCK_DECLARATION_REJECTED`; dafür gibt es eine letzte Stufe mit einem
+  festen Blocker je Angreifer. Grenze: Ab etwa 8 Blockern und 6 Angreifern (Modellrechnung) kommt das
+  Limit von 64 Ablehnungen vor dieser Stufe, die Partie bricht dann weiter ab.
 - **Gleicher Seed, gleiche Partie: beim Blocken seit Pin v20** (`d73c1016`, mage#87, #2560). Lehnte
   die Engine Blöcke ab, wählte sie vorher aus ungeordneten Mengen. Jetzt haben die Kampfmengen eine
   feste Reihenfolge. Seed 713101018, je vier Läufe: alt zwei Abbrüche und zwei verschiedene Partien,
@@ -72,6 +75,10 @@ Alle Zahlen sind `SIMULATED_RESULT`. Die Messregeln stehen in `AGENTS.md` §4.
 - **Kartennamen ohne Akzente** (Paket F): 12 Paare, 58,3 % [50,0; 70,8], eine Richtung, kein Nachweis.
 
 ## Hat nicht geholfen
+
+- **Fehler aus dem Code-Review** (R6-01 bis R6-06, R6-09, R6-10): 119 von 120 Paaren, 49,8 %
+  [46,0; 53,6]. Die Regelfehler sind behoben, eine höhere Spielstärke ist nicht belegt.
+  Bericht: `docs/analysis-reports/pilot_duel_review_fixes_2487_20261227.md`.
 
 - **Angreifer, die zusammen töten, greifen zusammen an** (Paket A): 15 Paare, 14 gleich, 1 verloren,
   46,7 % [40; 50], `UNDECIDED`, zurückgenommen (#2487, 2026-12-22).

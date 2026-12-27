@@ -131,8 +131,9 @@ class BlockRound:
         Used once the engine has rejected everything a blocker can answer on its own. All
         blockers read the same list, one entry per re-ask: they spread over the attackers, then
         gang up on one attacker, then one creature blocks alone, then each attacker gets one
-        creature. Only offered blocks are named and the engine still accepts or rejects each declaration. The first value is ``False``
-        when the list is used up, the second is the attacker to block, if any.
+        creature. Only offered blocks are named and the engine still accepts or rejects each
+        declaration. The first value is ``False`` when the list is used up, the second is the
+        attacker to block, if any.
         """
         if self.joint_from is None:
             self.joint_from = self.reasks
