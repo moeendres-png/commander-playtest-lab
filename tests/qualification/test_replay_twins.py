@@ -167,7 +167,7 @@ def test_a_process_document_names_no_local_directory() -> None:
     command = (
         "/opt/jdk/bin/java",
         "-cp",
-        "/home/a/x.jar:/home/a/y.jar",
+        "/home/a b/x.jar:/home/a/y.jar",
         "-Dd=/home/a/db",
         "m.Main",
     )

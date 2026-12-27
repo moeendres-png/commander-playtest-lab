@@ -374,8 +374,8 @@ def verdict(reports: Sequence[FileReport]) -> str:
     reached = sum(len(r.reached) for r in reports)
     if not reports:
         return "NO_PILOT_CHANGE"
-    if total == 0 and any(r.removed > r.changed for r in reports):
-        # A deleted instruction leaves no line the replay could reach: not measured, never a pass.
+    if total == 0 and any(r.removed for r in reports):
+        # A deleted or commented-out instruction leaves no line to reach: not measured, no pass.
         return "REMOVAL_NOT_MEASURED"
     if total == 0:
         return "NOTHING_EXECUTABLE"

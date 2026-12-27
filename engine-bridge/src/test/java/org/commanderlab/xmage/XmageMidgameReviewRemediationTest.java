@@ -518,10 +518,10 @@ class XmageMidgameReviewRemediationTest {
 
     @Test
     void requestedDimensionsTheReadbackDoesNotCompareAreNamed() {
-        assertEquals(new JsonArray(),
+        assertEquals("[\"action_cost_state\"]",
                 driveToArrivalCheckpoint(newLane(), PRIVACY_FIXTURE, new JsonObject())
-                        .getAsJsonArray("not_compared"),
-                "a record that requests neither has nothing to declare");
+                        .getAsJsonArray("not_compared").toString(),
+                "the frozen record requests action costs, but neither damage nor combat");
 
         JsonObject record = frozenRecord(PRIVACY_FIXTURE).deepCopy();
         JsonObject edge = new JsonObject();
@@ -535,9 +535,6 @@ class XmageMidgameReviewRemediationTest {
         eligible.add("obj:any");
         combat.add("eligible_attackers", eligible);
         record.add("combat_state", combat);
-        JsonObject costs = new JsonObject();
-        costs.addProperty("cost_modification", "none");
-        record.add("action_cost_state", costs);
         JsonObject create = createRequest("remediation-not-compared", PRIVACY_FIXTURE, SEED);
         create.add("requested_starting_state", record);
 

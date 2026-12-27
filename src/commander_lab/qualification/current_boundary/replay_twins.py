@@ -165,7 +165,7 @@ def without_directories(command: Sequence[str]) -> list[str]:
 
     ``command_sha256`` stays the digest of the unshortened command.
     """
-    return [re.sub(r"[^=:;,\s]*[/\\]", "", str(part)) for part in command]
+    return [re.sub(r"[^=:;,]*[/\\]", "", str(part)) for part in command]
 
 
 @dataclass(frozen=True)
