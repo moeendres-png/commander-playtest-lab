@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import shutil
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -200,13 +198,3 @@ def test_the_table_page_holds_no_inline_code_price_or_unsafe_markup() -> None:
     assert '<html lang="en">' in html and "prefers-reduced-motion" in (
         css + (STATIC / "base.css").read_text(encoding="utf-8")
     )
-
-
-def test_stacks_and_layout_of_the_table() -> None:
-    """Runs tests/js/table_page.test.mjs. No node: skipped, which is NOT_RUN, not a pass."""
-    node = shutil.which("node")
-    if node is None:
-        pytest.skip("NOT_RUN: node is not installed")
-    suite = Path(__file__).resolve().parents[1] / "js" / "table_page.test.mjs"
-    done = subprocess.run([node, "--test", str(suite)], capture_output=True, text=True, check=False)
-    assert done.returncode == 0, done.stdout[-3000:]

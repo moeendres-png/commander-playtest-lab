@@ -6,7 +6,7 @@ and maps each requirement to its automated verification.
 ## Automated Coverage (CI-Enforced Today)
 
 All checks below run automatically via [`tests/js/accessibility.test.mjs`](../tests/js/accessibility.test.mjs)
-and [`tests/unit/test_play_accessibility_1917.py`](../tests/unit/test_play_accessibility_1917.py):
+and [`tests/unit/test_js_suites.py`](../tests/unit/test_js_suites.py):
 
 | Requirement | Contract | Automated Verification |
 |---|---|---|

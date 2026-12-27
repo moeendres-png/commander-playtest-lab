@@ -2299,7 +2299,10 @@ final class XmageNativeStateRestoration {
             }
             JsonArray exile = new JsonArray();
             for (Card card : game.getExile().getCardsOwned(game, player.getId())) {
-                exile.add(card.getName());
+                // The readback has no viewer: a face-down card has no public name.
+                if (!card.isFaceDown(game)) {
+                    exile.add(card.getName());
+                }
             }
             sortStrings(exile);
             seat.add("exile", exile);
@@ -2325,6 +2328,30 @@ final class XmageNativeStateRestoration {
             root.add("stack", stack);
         }
         return root;
+    }
+
+    /**
+     * The requested record dimensions {@link #compare} does not check, so a
+     * verdict is never read as covering them.
+     */
+    static List<String> notCompared(JsonObject record) {
+        List<String> names = new ArrayList<>();
+        if (record.has("commander_state") && record.get("commander_state").isJsonObject()) {
+            JsonElement damage = record.getAsJsonObject("commander_state")
+                    .get("commander_damage_matrix");
+            if (damage != null && damage.isJsonArray() && !damage.getAsJsonArray().isEmpty()) {
+                names.add("commander_state.commander_damage_matrix");
+            }
+        }
+        if (record.has("combat_state") && record.get("combat_state").isJsonObject()
+                && record.getAsJsonObject("combat_state").size() > 0) {
+            names.add("combat_state");
+        }
+        if (record.has("action_cost_state") && record.get("action_cost_state").isJsonArray()
+                && !record.getAsJsonArray("action_cost_state").isEmpty()) {
+            names.add("action_cost_state");
+        }
+        return List.copyOf(names);
     }
 
     /**

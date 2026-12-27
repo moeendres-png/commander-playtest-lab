@@ -3,9 +3,7 @@
 from __future__ import annotations
 
 import json
-import shutil
 import sqlite3
-import subprocess
 from contextlib import closing
 from dataclasses import replace
 from pathlib import Path
@@ -443,21 +441,6 @@ def test_roles_http_returns_503_without_creating_a_store(
         assert empty.status_code == 503
         assert empty.json() == {"detail": "store_unavailable"}
         assert list(folder.iterdir()) == []
-
-
-def test_tam_roles_node_contract() -> None:
-    node = shutil.which("node")
-    if node is None:
-        pytest.skip("NOT_RUN: Node is not installed")
-    run = subprocess.run(
-        [node, "--test", "tests/js/tam_draft_roles.test.mjs"],
-        cwd=Path(__file__).resolve().parents[2],
-        capture_output=True,
-        text=True,
-        timeout=30,
-        check=False,
-    )
-    assert run.returncode == 0, run.stdout + run.stderr
 
 
 def test_legacy_meld_result_is_unresolved_but_front_and_dfc_keep_their_roles(

@@ -247,6 +247,17 @@ def test_a_change_the_replay_enters_is_reached_with_its_decision_class(tmp_path:
     assert reports[0].classes[live] == ["priority"]
 
 
+def test_a_change_that_only_deletes_lines_is_not_measured(tmp_path: Path) -> None:
+    """The replay cannot reach a line that is gone, so a pure deletion never exits as fine."""
+    path = tmp_path / "reach_toy_removed.py"
+    path.write_text(SOURCE, encoding="utf-8")
+    reports = reach.build(
+        {path.name: set()}, {path.name: 2}, [reach.Source("toy", 1, 0)], cwd=tmp_path
+    )
+    assert reach.verdict(reports) == "REMOVAL_NOT_MEASURED"
+    assert reach.exit_code(reports) == 1
+
+
 def test_changes_that_hold_no_instruction_are_not_a_pass_or_a_failure(tmp_path: Path) -> None:
     comment, constant = _line("# a comment"), _line("LIMIT = 3")
     reports = _report(tmp_path, "", {comment, constant})

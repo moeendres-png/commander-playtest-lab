@@ -44,6 +44,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shlex
 import sys
 import tempfile
@@ -478,7 +479,7 @@ def jar_identity(jar: Path | None) -> dict[str, Any]:
         for chunk in iter(lambda: handle.read(1 << 20), b""):
             digest.update(chunk)
             size += len(chunk)
-    return {"status": "HASHED", "path": str(jar), "sha256": digest.hexdigest(), "size_bytes": size}
+    return {"status": "HASHED", "path": jar.name, "sha256": digest.hexdigest(), "size_bytes": size}
 
 
 _JAVA_LAUNCHERS = ("java", "javaw", "java.exe")
@@ -505,6 +506,20 @@ _JVM_OPTION_PREFIXES = (
 )
 _REFUSED_OPTION_PREFIXES = ("-Xbootclasspath", "-Xpatch")
 _TOOL_OPTION_ENVS = ("JAVA_TOOL_OPTIONS", "JDK_JAVA_OPTIONS")
+
+
+def _without_dirs(text: str) -> str:
+    """``text`` with every path cut to its basename: reports carry no private directories."""
+    return re.sub(r"[^=:,\s]*[/\\]", "", text)
+
+
+def _reportable_token(token: str) -> str:
+    """One command token for a report: no directories, no value of a ``-D`` property.
+
+    A property value is free text of the machine and can be a credential.
+    """
+    name, has_value, _ = token.partition("=")
+    return f"{name}=SET" if token.startswith("-D") and has_value else _without_dirs(token)
 
 
 def bridge_command_for_jar(jar: Path) -> tuple[str, ...]:
@@ -826,14 +841,20 @@ def _prepare(args: argparse.Namespace) -> tuple[GateOptions, dict[str, Any]] | i
                     f"the effective bridge command ({XMAGE_JVM_FLAGS_ENV} included) "
                     f"does not start --jar {jar_path}: {reason}"
                 )
-            jar["command"] = list(effective)
-            jar["jvm_flags_env"] = os.environ.get(XMAGE_JVM_FLAGS_ENV) or None
+            jar["command"] = [_reportable_token(token) for token in effective]
+            flags = os.environ.get(XMAGE_JVM_FLAGS_ENV)
+            jar["jvm_flags_env"] = "SET" if flags else None
+            if flags:
+                jar["jvm_flags_env_sha256"] = hashlib.sha256(flags.encode()).hexdigest()
             # the JVM inherits these (the runner starts it without its own environment)
             for name in _TOOL_OPTION_ENVS:
                 value = os.environ.get(name, "")
                 if "-javaagent" in value.lower():
-                    raise GateConfigError(f"{name} carries a -javaagent: {value!r}")
-                jar[name.lower()] = value or "NOT_SET"
+                    raise GateConfigError(f"{name} carries a -javaagent")
+                # free text of the machine: it can hold paths and credentials
+                jar[name.lower()] = "SET" if value else "NOT_SET"
+                if value:
+                    jar[f"{name.lower()}_sha256"] = hashlib.sha256(value.encode()).hexdigest()
         return options, jar
     except GateConfigError as exc:
         return _config_error(exc)

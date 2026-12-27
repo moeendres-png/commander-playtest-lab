@@ -58,6 +58,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -159,6 +160,14 @@ def sha256_json(value: Any) -> str:
 # --------------------------------------------------------------------------- #
 
 
+def without_directories(command: Sequence[str]) -> list[str]:
+    """``command`` with every path cut to its basename, for documents that get committed.
+
+    ``command_sha256`` stays the digest of the unshortened command.
+    """
+    return [re.sub(r"[^=:;,]*[/\\]", "", str(part)) for part in command]
+
+
 @dataclass(frozen=True)
 class ProcessIdentity:
     """One engine OS process identity, observed rather than asserted.
@@ -200,7 +209,7 @@ class ProcessIdentity:
             "start_ticks": self.start_ticks,
             "boot_id": self.boot_id,
             "command_sha256": self.command_sha256,
-            "command": list(self.command),
+            "command": without_directories(self.command),
             "observation": self.observation,
             "observed": self.observed,
         }
@@ -1325,7 +1334,7 @@ def run_xmage_tape_twin(
         "provider_probe_process": (
             probe_identity.to_document() if probe_identity is not None else None
         ),
-        "command": [str(part) for part in command],
+        "command": without_directories(command),
         "command_sha256": sha256_json([str(part) for part in command]),
     }
     lab_source = _lab_source_identity()

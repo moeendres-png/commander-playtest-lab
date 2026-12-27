@@ -1,10 +1,10 @@
 {
- "jar": "/tmp/claude-0/-home-user/7ef55158-e2e9-5806-a01b-37b321effa8a/scratchpad/bridge_v14.jar",
+ "jar": "<scratch>/bridge_v14.jar",
  "jvm_options": [
   "-XX:+UseSerialGC",
   "-Xlog:disable",
   "-Xlog:all=warning:stderr",
-  "-XX:SharedArchiveFile=/tmp/claude-0/-home-user/7ef55158-e2e9-5806-a01b-37b321effa8a/scratchpad/bridge_v14.jsa",
+  "-XX:SharedArchiveFile=<scratch>/bridge_v14.jsa",
   "-Dcommanderlab.fullGame.gamesPerJvm=9"
  ],
  "games_per_jvm": 9,

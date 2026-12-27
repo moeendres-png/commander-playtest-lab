@@ -266,3 +266,9 @@ def test_an_unusable_report_exits_two_with_no_stdout(
     captured = capsys.readouterr()
     assert captured.out == ""
     assert len(captured.err.splitlines()) == 1
+
+
+def test_two_empty_reports_are_unusable_not_identical(tmp_path: Path) -> None:
+    empty = tmp_path / "empty.json"
+    empty.write_text('{"rows": []}', encoding="utf-8")
+    assert _module().main([str(empty), str(empty)]) == 2

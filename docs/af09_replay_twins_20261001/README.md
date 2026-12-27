@@ -117,6 +117,8 @@ python scripts/run_replay_twin_campaign.py \
 ```
 
 Evidence documents are written to `docs/af09_replay_twins_20261001/evidence/`.
+Local directories in them are shortened to `<scratch>`; `command_sha256` is the digest of the
+unshortened command, so it does not match the text shown.
 A candidate whose lane cannot expose a required channel is written as UNKNOWN
 with the exact missing capability; the campaign never patches bridge production
 code and never invents a harness-side state model.

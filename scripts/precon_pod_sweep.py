@@ -35,6 +35,7 @@ rest of the chunk continues in a fresh one. Wall time and CPU of a batched pod a
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import random
 import re
@@ -148,6 +149,7 @@ def run(args: argparse.Namespace) -> int:
     if args.games_per_jvm > 1:
         jvm_options.append(f"-D{bench.GAMES_PER_JVM_PROPERTY}={args.games_per_jvm}")
     command = bench.bridge_command(args.jar, jvm_options)
+    jar_sha256 = hashlib.sha256(args.jar.read_bytes()).hexdigest() if args.jar.is_file() else None
     setups = [
         bench._setup(tuple(deck_files[name].relative_to(ROOT) for name in decks)) for decks in pods
     ]
@@ -167,8 +169,10 @@ def run(args: argparse.Namespace) -> int:
         with lock:
             rows.extend(played)
             report = {
-                "jar": str(args.jar),
-                "jvm_options": jvm_options,
+                # basenames and a digest only: reports carry no private directories
+                "jar": args.jar.name,
+                "jar_sha256": jar_sha256,
+                "jvm_options": [re.sub(r"[^=:,\s]*[/\\]", "", option) for option in jvm_options],
                 "games_per_jvm": args.games_per_jvm,
                 "game_seed": args.game_seed,
                 "plan_seed": args.plan_seed,

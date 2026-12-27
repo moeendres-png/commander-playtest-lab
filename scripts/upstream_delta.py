@@ -405,7 +405,7 @@ def evaluate_triggers(
 ) -> dict[str, dict[str, str]]:
     """The roadmap's repin triggers T1-T6 as far as a script can read them.
 
-    ``MET`` and ``NOT_MET`` are measured; ``REVIEW`` means the listed items need a human read;
+    ``MET`` and ``NOT_MET`` are measured; ``UNKNOWN`` had no input to measure; ``REVIEW`` means the listed items need a human read;
     ``OWNER`` is not in the repository (T4, the fork's own need). A repin still needs the
     Owner's go whatever this says.
     """
@@ -436,11 +436,15 @@ def evaluate_triggers(
             "are in precon decks; read the commits against the deck lists",
         },
         "T2 release 1.4.64 or POM above 1.4.63": {
-            "status": "MET" if version > RELEASE_VERSION_FLOOR else "NOT_MET",
+            "status": ("MET" if version > RELEASE_VERSION_FLOOR else "NOT_MET")
+            if version
+            else "UNKNOWN",
             "detail": f"upstream POM {'.'.join(map(str, version)) or 'unreadable'}",
         },
         f"T3 at least {UNBLOCKED_DECKS_THRESHOLD} blocked decks become importable": {
-            "status": "MET" if len(unblocked) >= UNBLOCKED_DECKS_THRESHOLD else "NOT_MET",
+            "status": "UNKNOWN"
+            if not report["precon_decks_read"]
+            else ("MET" if len(unblocked) >= UNBLOCKED_DECKS_THRESHOLD else "NOT_MET"),
             "detail": f"{len(decks_with_gaps)} decks lack a card at the pin, "
             f"{len(unblocked)} would be complete with upstream's registrations",
         },
@@ -552,6 +556,8 @@ def build_report(
         },
         "changed_cards": changed_cards,
         "changed_cards_in_precons": [c for c in changed_cards if c["precon_decks"]],
+        # an import report brings its own decks; without one the deck folder is the input
+        "precon_decks_read": bool(import_report) or bool(held),
         "changed_cards_in_collection": in_collection,
         "hazards": scan["hazards"],
         "hazards_in_precons": [h for h in scan["hazards"] if h["precon_decks"]],

@@ -550,27 +550,6 @@ const page = make(document, window, window.location, { replaceState() {} }, fetc
     assert out == {"ok": True}
 
 
-def test_vorspulen_node_test_file_runs() -> None:
-    """Runs tests/js/vorspulen.test.mjs (node:test). No node: skipped, which is NOT_RUN, not a pass."""
-    import shutil
-    import subprocess
-
-    node = shutil.which("node")
-    if node is None:
-        pytest.skip("NOT_RUN: node is not installed, tests/js/vorspulen.test.mjs did not run")
-    repo = Path(__file__).resolve().parents[2]
-    result = subprocess.run(
-        [node, "--test", "--test-reporter=tap", str(repo / "tests" / "js" / "vorspulen.test.mjs")],
-        capture_output=True,
-        text=True,
-        cwd=repo,
-        timeout=120,
-    )
-    assert result.returncode == 0, result.stdout + result.stderr
-    # TAP reporter regardless of TTY (the default reporter differs between a terminal and CI)
-    assert "# fail 0" in result.stdout and "# pass 0" not in result.stdout
-
-
 def test_pass_element_replaces_the_old_controls_and_speed_has_three_steps() -> None:
     import re
 

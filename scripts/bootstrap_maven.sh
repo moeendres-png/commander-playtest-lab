@@ -13,5 +13,6 @@ curl --fail --location --retry 3 "$BASE/$ARCHIVE.sha512" -o "$TMP/$ARCHIVE.sha51
 EXPECTED="$(awk '{print $1}' "$TMP/$ARCHIVE.sha512")"
 ACTUAL="$(sha512sum "$TMP/$ARCHIVE" | awk '{print $1}')"
 [[ "$EXPECTED" == "$ACTUAL" ]] || { echo "ERROR: Maven SHA-512 mismatch" >&2; exit 3; }
+mkdir -p "$ROOT/.tools"
 tar -xzf "$TMP/$ARCHIVE" -C "$ROOT/.tools"
 "$DEST/bin/mvn" -version

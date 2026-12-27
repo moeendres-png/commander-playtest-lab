@@ -113,3 +113,30 @@ def test_refit_on_173_pool_documents_r2_and_paired_12_seed_comparison(
     assert abs(statistics.fmean(refit_spells) - statistics.fmean(current_spells)) < 0.25
     assert abs(statistics.fmean(refit_mulls) - statistics.fmean(current_mulls)) < 0.25
     assert abs(statistics.fmean(refit_missed) - statistics.fmean(current_missed)) < 0.25
+
+
+def test_london_bottomed_cards_go_to_the_bottom_of_the_library(
+    ruler, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    deck = [f"Card {index}" for index in range(10)]
+    seen: list[list[str]] = []
+    monkeypatch.setattr(ruler, "_play_turns", lambda hand, library, *_: seen.append(library[:]))
+
+    class Unshuffled:
+        def shuffle(self, cards: list[str]) -> None:
+            pass
+
+    class BottomsTheFirstCard:
+        def choose_bottom_cards(self, views, count, **_) -> list[str]:
+            return ["card-0"]
+
+    # Two mulligans with the first one free: exactly one card goes to the bottom.
+    ruler._one_hand(
+        deck,
+        (),
+        lambda views, mulligans, names: mulligans == 2,
+        BottomsTheFirstCard(),
+        Unshuffled(),
+    )
+    draws = list(reversed(seen[0]))  # _play_turns draws with pop()
+    assert draws == ["Card 7", "Card 8", "Card 9", "Card 0"]

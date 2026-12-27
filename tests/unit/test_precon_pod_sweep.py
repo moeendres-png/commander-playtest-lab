@@ -6,8 +6,11 @@ that before a JVM starts, so it recorded 195 identical failures and played no ga
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
+import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -134,3 +137,25 @@ def test_the_committed_precons_are_read_as_real() -> None:
     real = {p.stem: p for p in sorted(module.PRECON_DIR.glob("*.json"))}
     assert len(real) == 173
     assert set(module.provenance_by_path(real).values()) == {"REAL"}
+
+
+def test_the_report_names_the_jar_by_basename_and_digest_only(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    jar = tmp_path / "bridge.jar"
+    jar.write_bytes(b"synthetic jar bytes")
+    bench = types.SimpleNamespace(
+        fast_jvm_options=lambda jar: [f"-XX:SharedArchiveFile={jar.with_suffix('.jsa')}"],
+        bridge_command=lambda jar, options: ["java"],
+        _setup=lambda decks: decks,
+        _play=lambda command, name, setup, seed, quiet: {"pod": name, "status": "ok"},
+    )
+    monkeypatch.setitem(sys.modules, "benchmark_xmage_full_games", bench)
+    out = tmp_path / "sweep.json"
+    assert _module().main(["--jar", str(jar), "--out", str(out), "--fast", "--limit", "1"]) == 0
+    text = out.read_text(encoding="utf-8")
+    report = json.loads(text)
+    assert report["jar"] == "bridge.jar"
+    assert report["jar_sha256"] == hashlib.sha256(b"synthetic jar bytes").hexdigest()
+    assert report["jvm_options"] == ["-XX:SharedArchiveFile=bridge.jsa"]
+    assert str(tmp_path) not in text

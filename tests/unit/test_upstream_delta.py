@@ -459,7 +459,7 @@ def test_triggers_are_measured_where_a_script_can_and_flagged_where_it_cannot(
     )
     rows = {name.split()[0]: row for name, row in report["triggers"].items()}
     assert rows["T1"]["status"] == "REVIEW"
-    assert rows["T2"] == {"status": "NOT_MET", "detail": "upstream POM unreadable"}
+    assert rows["T2"] == {"status": "UNKNOWN", "detail": "upstream POM unreadable"}
     # demo needs New Card, which upstream registers: one deck, below the threshold of two.
     assert rows["T3"]["status"] == "NOT_MET"
     assert "1 would be complete" in rows["T3"]["detail"]
@@ -534,3 +534,17 @@ def test_t3_counts_only_cards_upstream_gained_not_ones_the_pin_already_registers
     t3 = next(row for name, row in report["triggers"].items() if name.startswith("T3"))
     assert "0 would be complete" in t3["detail"]
     assert [c["name"] for c in report["missing_precon_cards_now_implemented"]] == ["New Card"]
+
+
+def test_trigger_t3_is_unknown_when_no_deck_was_read(repo: dict[str, Any], tmp_path: Path) -> None:
+    empty = tmp_path / "no-decks"
+    empty.mkdir()
+    report = delta.build_report(
+        repo["root"],
+        repo["pin"],
+        repo["upstream"],
+        precon_dir=empty,
+        collection_file=tmp_path / "absent.txt",
+    )
+    rows = {name.split()[0]: row for name, row in report["triggers"].items()}
+    assert rows["T3"]["status"] == "UNKNOWN"
