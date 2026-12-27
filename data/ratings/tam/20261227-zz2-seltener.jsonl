@@ -1,0 +1,3 @@
+{"oracle_id":"67183256-23cc-4af5-991e-d7148e942c63","name":"Bring to Light","h":45,"d4":0,"d8":0,"role":"suche","confidence":"m","reason":"Findet mit fünf Farben Massenentfernung oder Kreatur bis fünf, aber keine Planeswalker"}
+{"oracle_id":"e6c41473-2398-4888-9f0c-467dce7c39a4","name":"Emeritus of Truce // Swords to Plowshares","h":50,"d4":0,"d8":0,"role":"entfernung","confidence":"m","reason":"Körper, fliegender Blocker und am großen Tisch meist Schwerter dazu, doppeltes Weiß stört"}
+{"oracle_id":"b19ce6f2-7778-4779-8173-973eb7ee0b02","name":"Peace in Our Time","h":45,"d4":-5,"d8":5,"role":"schutz","confidence":"m","reason":"Wer zieht, greift Planeswalker nicht an; Vermehren beschleunigt den Sieg, Gegner erhalten aber Karten"}

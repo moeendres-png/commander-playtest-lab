@@ -4,6 +4,7 @@ import gzip
 import json
 import sqlite3
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from uuid import UUID
 
@@ -112,33 +113,162 @@ def _cards(tmp_path: Path, count: int) -> Path:
     return path
 
 
-def test_packets_hide_controls_and_collect_refuses_a_drifting_reader(tmp_path: Path) -> None:
+def test_packets_hide_reference_cards_and_collect_aligns_or_refuses(tmp_path: Path) -> None:
     folder = _folder(tmp_path)
-    numbers = range(10, 30)
-    known = [_row(n, 50) for n in numbers]
-    card_ratings.add_block(folder, "tam", "20270102-k", known)
-    card_ratings.write_rows(folder / "kontrolle" / "tam.jsonl", known)
+    known = {n: (n % 17) * 5 for n in range(10, 60)}
+    card_ratings.write_rows(
+        folder / "kontrolle" / "tam.jsonl", [_row(n, h) for n, h in known.items()]
+    )
     (folder / "leitfaden").mkdir()
     (folder / "leitfaden" / "leseauftrag.md").write_text("order", encoding="utf-8")
-    cards = card_ratings.read_cards(_cards(tmp_path, 40))
+    cards = card_ratings.read_cards(_cards(tmp_path, 70))
     out = tmp_path / "packets"
-    card_ratings.make_packets("tam", cards, [_id(35), _id(36)], out, folder, seed=1)
+    card_ratings.make_packets("tam", cards, [_id(65), _id(66)], out, folder, seed=1)
     key = json.loads((out / "schluessel.json").read_text(encoding="utf-8"))
     part = key["jobs"][0]
     assert sum(bool(item.get("control")) for item in part) == card_ratings.CONTROLS
-    assert "Card 35" in (out / "000_1.md").read_text(encoding="utf-8")
+    assert "Card 65" in (out / "000_1.md").read_text(encoding="utf-8")
+    # the reader sees reference cards with their value, but never one it is asked about
+    shown = (out / "eichkarten.md").read_text(encoding="utf-8")
+    assert "### Wert 50\nCard " in shown and "Begründung: why" in shown
+    assert str(out / "eichkarten.md") in (out / "auftrag_000.md").read_text(encoding="utf-8")
+    names = {key["names"][o] for item in part for o in item["cards"]}
+    assert not names & {line.split(" {")[0] for line in shown.splitlines()}
 
-    def answer(value: int) -> None:
-        lines = [f"K{i:03d}|{value}|0|0|ramp|s|why" for i in range(1, len(part) + 1)]
+    def answer(value: Callable[[int], int]) -> None:
+        numbers = [UUID(item["cards"][0]).int for item in part]
+        lines = [f"K{i:03d}|{value(n)}|0|0|ramp|s|why" for i, n in enumerate(numbers, 1)]
         (out / "000_1.txt").write_text("\n".join(lines), encoding="utf-8")
 
-    answer(80)
-    with pytest.raises(ValueError, match="controls are off"):
+    answer(lambda n: 80 - known.get(n, 0))
+    with pytest.raises(ValueError, match="do not follow the reference"):
         card_ratings.collect(out, folder)
-    answer(50)
-    deck, rows, offsets = card_ratings.collect(out, folder)
-    assert (deck, offsets) == ("tam", [0])
-    assert sorted(row["name"] for row in rows) == ["Card 35", "Card 36"]
+    answer(lambda n: 50)
+    with pytest.raises(ValueError, match="do not follow the reference"):
+        card_ratings.collect(out, folder)
+    # a reader ten points too mild from 30 upwards is brought back to the reference
+    answer(lambda n: known[n] + (10 if known[n] >= 30 else 0) if n in known else 60)
+    deck, rows, note = card_ratings.collect(out, folder)
+    assert deck == "tam" and note["shift"] == [pytest.approx(10, abs=2)]
+    assert {row["name"]: row["h"] for row in rows} == {"Card 65": 50, "Card 66": 50}
+
+
+def test_alignment_keeps_both_ends_and_the_order() -> None:
+    values = [card_ratings.aligned(v, 12) for v in range(0, 101, 5)]
+    assert values == sorted(values)
+    assert (values[0], values[-1], card_ratings.aligned(60, 12)) == (0, 100, 50)
+    # a card never helps to align itself: with its own help the outlier would drop to 75
+    pairs = [(50, 50)] * 4 + [(80, 50)]
+    assert card_ratings.shift_of(pairs) == 6 and card_ratings.aligned(80, 6) == 75
+    assert (80, 50) in card_ratings.held_back(pairs)
+
+
+SPREAD = [(v, v) for v in range(0, 100, 5)]
+
+
+@pytest.mark.parametrize(
+    "pairs",
+    [
+        [(min(95, v + 5), v) for v, _ in SPREAD],  # offset
+        [(v + (15 if i % 2 else -15), v) for i, (v, _) in enumerate(SPREAD)],  # distance
+        [(v + (0, 0, 0, 0, 20, -20)[i % 6], v) for i, (v, _) in enumerate(SPREAD)],  # far share
+        [(50 + i % 2 * 5, 50 + i // 2 % 2 * 5) for i in range(20)],  # order
+    ],
+)
+def test_every_limit_refuses_on_its_own(
+    pairs: list[tuple[int, int]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    card_ratings.check_alignment(SPREAD)
+    with pytest.raises(ValueError, match="do not follow the reference"):
+        card_ratings.check_alignment(pairs)
+    wide = {
+        "MAX_OFFSET": 99,
+        "MAX_DISTANCE": 99,
+        "MAX_FAR_SHARE": 1.0,
+        "MIN_RANK_CORRELATION": -1.0,
+    }
+    needed = []
+    for name in wide:
+        with monkeypatch.context() as patch:
+            patch.setattr(card_ratings, name, wide[name])
+            try:
+                card_ratings.check_alignment(pairs)
+            except ValueError:
+                continue
+            needed.append(name)
+    assert len(needed) == 1, "exactly one limit refuses this case"
+
+
+def _jobs(tmp_path: Path, readings: list[dict[int, int]]) -> tuple[Path, Path]:
+    """Reading jobs over reference cards 100.. (value 0, 5, 10, ...); no hidden controls."""
+    folder = _folder(tmp_path)
+    known = [_row(100 + i, v) for i, (v, _) in enumerate(SPREAD * 3)]
+    card_ratings.write_rows(folder / "kontrolle" / "tam.jsonl", known)
+    out = tmp_path / "packets"
+    out.mkdir()
+    for number, job in enumerate(readings):
+        lines = [f"K{i:03d}|{h}|0|0|ramp|s|why" for i, h in enumerate(job.values(), 1)]
+        (out / f"{number:03d}_1.txt").write_text("\n".join(lines), encoding="utf-8")
+    key = {
+        "deck": "tam",
+        "jobs": [[{"cards": [_id(n)]} for n in job] for job in readings],
+        "names": {_id(n): f"Card {n}" for job in readings for n in job},
+        "controls": {},
+    }
+    (out / "schluessel.json").write_text(json.dumps(key), encoding="utf-8")
+    return out, folder
+
+
+def test_one_careless_reader_does_not_hide_among_the_others(tmp_path: Path) -> None:
+    good = [{100 + 20 * j + i: v for i, (v, _) in enumerate(SPREAD)} for j in range(2)]
+    careless = {140 + i: 20 for i in range(20)}
+    out, folder = _jobs(tmp_path, [*good, careless])
+    with pytest.raises(ValueError, match="job 002: the readings do not follow"):
+        card_ratings.collect(out, folder)
+
+
+def test_the_whole_run_is_held_to_the_stricter_limits(tmp_path: Path) -> None:
+    # four of twenty cards 30 points off: tolerable in one small job, not in all three together
+    far = {6: 30, 8: -30, 10: 30, 12: -30}
+    jobs = [
+        {100 + 20 * j + i: v + far.get(i, 0) for i, (v, _) in enumerate(SPREAD)} for j in range(3)
+    ]
+    out, folder = _jobs(tmp_path, jobs)
+    with pytest.raises(ValueError, match=r"^the readings do not follow"):
+        card_ratings.collect(out, folder)
+
+
+def test_one_job_has_its_own_wider_limits() -> None:
+    def far(count: int) -> list[tuple[int, int]]:
+        return [(v + (20 if i < count else 0), v) for i, (v, _) in enumerate(SPREAD)]
+
+    assert card_ratings.check_alignment(far(5), job=0)["far_share"] == 0.25
+    with pytest.raises(ValueError, match="job 000"):
+        card_ratings.check_alignment(far(6), job=0)
+    shuffled = [(50 + i % 2 * 5, 50 + i // 2 % 2 * 5) for i in range(20)]
+    with pytest.raises(ValueError, match="job 000"):
+        card_ratings.check_alignment(shuffled, job=0)
+
+
+def test_a_tier_without_a_card_left_to_show_is_refused(tmp_path: Path) -> None:
+    cards = card_ratings.read_cards(_cards(tmp_path, 3))
+    known = {_id(1): (95, "why"), _id(2): (50, "why")}
+    rnd = card_ratings.random.Random(1)
+    assert "### Wert 95" in card_ratings.examples(known, cards, [_id(3)], rnd)
+    with pytest.raises(ValueError, match=r"tier \['S'\]"):
+        card_ratings.examples(known, cards, [_id(1)], rnd)
+
+
+def test_reference_cards_among_the_asked_ones_count_and_too_few_are_refused(
+    tmp_path: Path,
+) -> None:
+    out, folder = _jobs(tmp_path, [{100 + i: v for i, (v, _) in enumerate(SPREAD)}])
+    assert len(card_ratings.collect(out, folder)[1]) == 20
+    few = tmp_path / "few"
+    few.mkdir()
+    out, folder = _jobs(few, [{100 + i: v for i, (v, _) in enumerate(SPREAD[:14])}])
+    with pytest.raises(ValueError, match="only 14 reference cards"):
+        card_ratings.collect(out, folder)
 
 
 def test_fresh_studio_shows_the_repository_ratings(tmp_path: Path) -> None:
@@ -279,12 +409,20 @@ def test_collect_reads_the_control_values_the_packets_were_made_with(tmp_path: P
     card_ratings.write_rows(folder / "kontrolle" / "tam.jsonl", [_row(1)])
     out = tmp_path / "packets"
     out.mkdir()
-    job = [{"cards": [_id(2)], "control": True}]
-    key = {"deck": "tam", "jobs": [job], "names": {}, "controls": {_id(2): 50}}
+    numbers = range(2, 22)
+    job = [{"cards": [_id(n)], "control": True} for n in numbers]
+    key = {
+        "deck": "tam",
+        "jobs": [job],
+        "names": {},
+        "controls": {_id(n): n % 10 * 10 for n in numbers},
+    }
     (out / "schluessel.json").write_text(json.dumps(key), encoding="utf-8")
-    (out / "000_1.txt").write_text("K001|50|0|0|ramp|s|why", encoding="utf-8")
-    # the card is no control any more (its current reading moved); the packet still knows it
-    assert card_ratings.collect(out, folder) == ("tam", [], [0])
+    lines = [f"K{i:03d}|{n % 10 * 10}|0|0|ramp|s|why" for i, n in enumerate(numbers, 1)]
+    (out / "000_1.txt").write_text("\n".join(lines), encoding="utf-8")
+    # the reference no longer holds these cards; the packet still knows their values
+    deck, rows, note = card_ratings.collect(out, folder)
+    assert (deck, rows, note["shift"]) == ("tam", [], [0])
     del key["controls"]
     (out / "schluessel.json").write_text(json.dumps(key), encoding="utf-8")
     with pytest.raises(ValueError, match=r"no control value.*make the packets again"):
