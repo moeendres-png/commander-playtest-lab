@@ -5,7 +5,6 @@ from __future__ import annotations
 import contextlib
 import json
 import os
-import shutil
 import subprocess
 import time
 from collections.abc import Iterator
@@ -201,26 +200,6 @@ def test_export_controls_fail_on_entry_plan_mismatch(tmp_path: Path) -> None:
     row = next(item for item in controls if item["key"] == "plan_integrity")
     assert row["status"] == "FAIL"
     assert "plan_mismatch" in str(row["detail"])
-
-
-# --- R2-simulate-14: experiments.js verify-replay positional POST args -------------------
-
-
-def test_experiments_verify_replay_calls_api_with_positional_post_args() -> None:
-    node = shutil.which("node")
-    if node is None:
-        pytest.skip("node is not installed")
-    script = (
-        f"const exp = require({json.dumps(str(STATIC_DIR / 'experiments.js'))});\n"
-        "let captured = null;\n"
-        "const fakeEl = (tag, props, ...children) => ({ tag, props: props || {}, children, textContent: '', className: '', disabled: false });\n"
-        "const ctx = { api: async (...args) => { captured = args; return { status: 'REPRODUZIERT', label: 'ok' }; } };\n"
-        "const row = exp.experimentVerification(fakeEl, { experiment_id: 'exp-1' }, ctx);\n"
-        "const btn = row.children.find((c) => c && c.tag === 'button');\n"
-        "(async () => { await btn.props.onclick(); console.log(JSON.stringify(captured)); })();\n"
-    )
-    proc = subprocess.run([node, "-e", script], capture_output=True, text=True, check=True)
-    assert json.loads(proc.stdout) == ["/api/experiments/exp-1/verify-replay", "POST", {}]
 
 
 # --- R2-simulate-16: protection regexes ignore self-only keywords and "loses" ------------

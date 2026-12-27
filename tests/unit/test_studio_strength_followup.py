@@ -442,7 +442,6 @@ def test_the_strength_route_sends_the_judgement_field(
     assert isinstance(field, dict)
     assert field["verfuegbar"] is True and field["n_bewertet"] == 4
     assert all(number_contract.check(figure) == [] for figure in field["zahlen"])
-    assert body["tier_counts"] == expected["tier_counts"]
     # the overall rating v1 fell (Q1-b3, E15 Q1): no field of it is sent any more
     assert not [key for key in body if key.startswith("overall")]
     assert all(not key.startswith("overall") for card in body["cards"] for key in card)
@@ -477,7 +476,7 @@ def test_a_defective_data_file_never_breaks_the_strength_judgement_route(
     assert isinstance(field, dict)
     assert field["verfuegbar"] is False and reason in field["grund"]
     assert field["zahlen"] == []
-    assert body["tier_counts"] == expected["tier_counts"]
+    assert body["cards"] == expected["cards"]
 
 
 def test_a_changed_data_file_invalidates_the_remembered_judgement(

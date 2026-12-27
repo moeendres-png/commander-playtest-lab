@@ -17,13 +17,11 @@ from __future__ import annotations
 
 import re
 import sqlite3
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from . import catalog
 from .store import StudioStore
-
-_BATCH = 75
 
 EXACT_CANDIDATE = "EXACT_CANDIDATE"
 UNRESOLVED = "UNRESOLVED"
@@ -134,12 +132,6 @@ def _images(card: Mapping[str, object]) -> tuple[str | None, str | None]:
     return front, back
 
 
-Lookup = Callable[
-    [Sequence[Mapping[str, str]]],
-    tuple[list[Mapping[str, object]], list[Mapping[str, str]]],
-]
-
-
 def _pick(
     printings: Sequence[Mapping[str, object]], lang: str | None
 ) -> Mapping[str, object] | None:
@@ -165,12 +157,12 @@ def _number_key(number: str) -> str:
 def _apply(
     store: StudioStore,
     pending: Mapping[tuple[str, str], list[sqlite3.Row]],
-    batch: Sequence[tuple[str, str]],
+    keys: Sequence[tuple[str, str]],
     found: Sequence[Mapping[str, object]],
     missed: Sequence[Mapping[str, str]],
     report: dict[str, int],
 ) -> None:
-    """Write the resolved images of one batch of (set, number) keys into card_printing."""
+    """Write the resolved images of the (set, number) keys into card_printing."""
     by_key: dict[tuple[str, str], list[Mapping[str, object]]] = {}
     for card in found:
         card_set = card.get("set")
@@ -182,7 +174,7 @@ def _apply(
         for miss in missed
     }
     updates: list[tuple[object, ...]] = []
-    for key in batch:
+    for key in keys:
         printings = by_key.get((key[0], _number_key(key[1])), [])
         for row in pending[key]:
             lang = row["lang"]
@@ -248,13 +240,11 @@ def resolve_printing_images(
     store: StudioStore,
     *,
     bulk_path: str | Path | None = None,
-    lookup: Lookup | None = None,
 ) -> dict[str, int]:
     """Resolve the images of every exact-candidate printing that has none yet.
 
-    The printings are matched locally: against ``bulk_path`` (a Scryfall default-cards
-    bulk file or a folder of its parts) or against an injected ``lookup`` (tests). A
-    printing the source does not know, or whose language variant stays ambiguous, is
+    The printings are matched locally against ``bulk_path`` (a Scryfall default-cards
+    bulk file or a folder of its parts). A printing the source does not know, or whose language variant stays ambiguous, is
     counted and keeps ``basis`` NULL — never filled with a guessed printing."""
     db = store.connection
     rows = db.execute(
@@ -278,16 +268,6 @@ def resolve_printing_images(
     }
     if not keys:
         return report
-    if lookup is not None:
-        for start in range(0, len(keys), _BATCH):
-            batch = keys[start : start + _BATCH]
-            identifiers: list[Mapping[str, str]] = [
-                {"set": set_code, "collector_number": number} for set_code, number in batch
-            ]
-            found, missed = lookup(identifiers)
-            report["batches"] += 1
-            _apply(store, pending, batch, found, missed, report)
-        return report
     if bulk_path is None:
         raise ValueError(
             "no printing source: pass the Scryfall default-cards bulk file (or a folder "
@@ -303,7 +283,6 @@ __all__ = [
     "BASIS_EXACT",
     "EXACT_CANDIDATE",
     "UNRESOLVED",
-    "Lookup",
     "parse_printing_ref",
     "resolve_printing_images",
 ]

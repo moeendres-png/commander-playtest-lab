@@ -14,6 +14,7 @@ import pytest
 
 from commander_lab.studio import (
     StudioStore,
+    builder,
     decklist_import,
     repo_import,
     sources,
@@ -883,7 +884,7 @@ def test_cooccurrence_pairs_carry_lift_and_combo_partners(
         ),
         encoding="utf-8",
     )
-    monkeypatch.setattr(universe_view, "_COMBOS_PATH", combos)
+    monkeypatch.setattr(builder, "_COMBO_PARTNERS_PATH", combos)
     universe.save_profile(store, "alle", {})
 
     result = universe_view.card_cooccurrence(

@@ -56,20 +56,6 @@ gemergtem Issue loggen (Claude `/usage`, Gemini `usage_metadata`):
 
 ## EFF-09 — Kontext-Diät
 
-### Repo-Map (Maßnahme 1)
-
-`docs/REPO_MAP.md` wird aus dem AST (Python: Top-Level-Klassen/-Funktionen,
-`__all__` bevorzugt) plus einem Export-Regex für das Studio-JavaScript
-generiert und ist hart auf **≤ 1.500 Tokens** gedeckelt (Schätzung Zeichen/4):
-
-```bash
-python scripts/generate_repo_map.py            # schreiben
-python scripts/generate_repo_map.py --check    # veraltet/über Budget => Exit 1
-```
-
-Bei jedem Commit, der `src/` berührt, neu generieren. Agents springen über die
-Map direkt zu begrenzten Zeilenbereichen, statt Dateien erneut ganz zu lesen.
-
 ### Such-Routing (Maßnahme 3)
 
 Breite Codebase-Suchen laufen über Read-only-Subagents (nur Read/Grep/Glob,
@@ -100,6 +86,4 @@ Fenster des Haupt-Writers nicht.
 | `docs/workflow/context_economy.md` | Dieses Verfahren (EFF-08–10, Messpläne, Safeguards) |
 | `docs/workflow/session_header_template.md` | Präfix-stabiler Session-Header |
 | `docs/workflow/orchestrator_template.md` | Präfix-stabiles Orchestrator-Template |
-| `docs/REPO_MAP.md` | Generierte Repo-Map, ≤ 1.500 Tokens (EFF-09) |
-| `scripts/generate_repo_map.py` | Repo-Map-Generator (AST + JS-Exporte, `--check`) |
 | `tests/unit/test_eff08_10_context.py` | Invarianten- und Funktionstests zu EFF-08–10 |
