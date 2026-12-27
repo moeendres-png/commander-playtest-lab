@@ -93,7 +93,6 @@
   "tests/unit/test_engine_process_manager_full_game_handshake.py": 0.1,
   "tests/unit/test_engine_verify_cli.py": 1.0,
   "tests/unit/test_engine_verify_required_capability_set.py": 0.1,
-  "tests/unit/test_exact_main_recovery_payload.py": 0.1,
   "tests/unit/test_exiled_land_play_retries.py": 0.1,
   "tests/unit/test_external_engine_foundation.py": 0.1,
   "tests/unit/test_f27_controlled_turn_replay_fingerprint.py": 0.1,

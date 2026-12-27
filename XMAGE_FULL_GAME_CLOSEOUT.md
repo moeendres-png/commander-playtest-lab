@@ -22,12 +22,9 @@ All games executed by the release gate are `technical_conformance_only`. Their w
 
 ## Post-merge closeout
 
-After merge, both exact-main workflows must be verified against the merged commit:
+After merge, `XMage Full Game Conformance` (real pinned-engine technical game-over/replay evidence) must be verified against the merged commit.
 
-1. `XMage Full Game Conformance` — real pinned-engine technical game-over/replay evidence.
-2. `Exact Main Recovery` — source archive, wheel, git bundle, architecture artifacts, checksums and fresh-bundle-clone validation.
-
-The final Drive copy must be the exact recovery/conformance output from the merged `main`, not a pre-merge branch artifact, and must be raw-read-back verified before the task is reported complete.
+The final Drive copy must be the exact conformance output from the merged `main`, not a pre-merge branch artifact, and must be raw-read-back verified before the task is reported complete.
 
 ## Claims intentionally not made
 
