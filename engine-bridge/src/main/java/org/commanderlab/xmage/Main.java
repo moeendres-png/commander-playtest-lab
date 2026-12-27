@@ -8,6 +8,12 @@ import java.nio.file.Path;
 
 public final class Main {
 
+    /**
+     * The name of the older Protocol-2 JSONL lane ({@link JsonlBridge}). Some of its seats answer
+     * with defaults, so it starts only when a caller asks for it by this name.
+     */
+    static final String LEGACY_LANE = "legacy-jsonl";
+
     private Main() {
     }
 
@@ -42,10 +48,16 @@ public final class Main {
             runMidgameJsonl();
             return;
         }
+        if (args.length == 1 && LEGACY_LANE.equals(args[0])) {
+            runCompatibilityJsonl();
+            return;
+        }
 
-        // Preserve the pre-B4-F JSONL behavior for every other argument shape:
-        // historical callers may have supplied ignored launcher arguments.
-        runCompatibilityJsonl();
+        // No lane named, or an unknown one: nothing starts (R7-bridge-16).
+        System.err.println("BRIDGE_LANE_REQUIRED: name the lane to start, one of: full-game, "
+                + "midgame, " + LEGACY_LANE + ", full-game-replay <export>, "
+                + "phase6 <input> <output>.");
+        System.exit(2);
     }
 
     private static void runCompatibilityJsonl() throws Exception {

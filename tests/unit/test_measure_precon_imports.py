@@ -5,8 +5,11 @@ from __future__ import annotations
 
 import copy
 import importlib.util
+import sys
 from pathlib import Path
 from typing import Any
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -107,3 +110,27 @@ def test_a_color_identity_error_after_replacements_means_every_name_was_found() 
         _deck(), lambda d: ("FAILED", "X: deck_import_failed: COMMANDER_VALIDATION_FAILED: x")
     )
     assert untouched["final_status"].startswith("OTHER_ERROR")
+
+
+def test_the_importer_names_the_bridge_lane_it_starts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    module = _module()
+    started: list[tuple[str, ...]] = []
+
+    class _Stop(Exception):
+        pass
+
+    def adapter(_backend: Any, command: tuple[str, ...], **_options: Any) -> None:
+        started.append(command)
+        raise _Stop
+
+    monkeypatch.setattr(module, "ExternalRulesAdapter", adapter)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["measure", "--jar", "b.jar", "--workdir", str(tmp_path), "--out", str(tmp_path / "o")],
+    )
+    with pytest.raises(_Stop):
+        module.main()
+    assert started[0][-1] == "legacy-jsonl"

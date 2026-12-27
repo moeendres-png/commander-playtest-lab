@@ -52,3 +52,17 @@ def test_only_the_short_lived_midgame_lane_skips_the_optimizing_compiler(tmp_pat
         plan = build_launch_plan("xmage", lane=lane, xmage_workspace=_workspace(tmp_path))
         jvm_flags = plan.argv[: plan.argv.index("-cp")]
         assert ("-XX:TieredStopAtLevel=1" in jvm_flags) is expected, lane
+
+
+def test_every_xmage_launch_names_its_lane(tmp_path: Path) -> None:
+    # The bridge refuses a launch without a lane name (R7-16): the lane that answers some
+    # choices with defaults starts only when it is asked for.
+    for lane, expected in (
+        (None, "full-game"),
+        ("full-game", "full-game"),
+        ("midgame", "midgame"),
+        ("compat", "legacy-jsonl"),
+        ("", "legacy-jsonl"),
+    ):
+        plan = build_launch_plan("xmage", lane=lane, xmage_workspace=_workspace(tmp_path))
+        assert plan.argv[-2:] == ("org.commanderlab.xmage.Main", expected), lane
