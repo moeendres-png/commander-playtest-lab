@@ -93,26 +93,45 @@ KNOWN_ORDER_NOISE = {
 }
 
 
-def _strip(value: Any, *, sort_noise: bool = True) -> Any:
+def seat_labels(value: Any) -> dict[str, str]:
+    """What an id stands for at the table: a player's seat, or its controller's seat."""
+    labels: dict[str, str] = {}
+    if isinstance(value, dict):
+        for id_key, seat_key, kind in (
+            ("player_id", "seat", "seat"),
+            ("object_id", "controller_seat", "object-of-seat"),
+        ):
+            if isinstance(value.get(id_key), str) and isinstance(value.get(seat_key), int):
+                labels[value[id_key]] = f"{kind}{value[seat_key]}"
+    if isinstance(value, dict | list):
+        for child in value.values() if isinstance(value, dict) else value:
+            labels.update(seat_labels(child))
+    return labels
+
+
+def _strip(value: Any, seats: dict[str, str], *, sort_noise: bool = True) -> Any:
     if isinstance(value, dict):
         out = {}
         for key, item in value.items():
             if key in IGNORED_KEYS:
                 continue
-            item = _strip(item, sort_noise=sort_noise)
+            item = _strip(item, seats, sort_noise=sort_noise)
             field = KNOWN_ORDER_NOISE.get(key)
             if sort_noise and field and isinstance(item, list):
                 item = sorted(
                     item,
                     key=lambda e: (
-                        str(e.get(field)) if isinstance(e, dict) else "",
+                        # A player id differs from game to game; its seat does not.
+                        seats.get(str(e.get(field)), str(e.get(field)))
+                        if isinstance(e, dict)
+                        else "",
                         json.dumps(e, sort_keys=True),
                     ),
                 )
             out[key] = item
         return out
     if isinstance(value, list):
-        return [_strip(v, sort_noise=sort_noise) for v in value]
+        return [_strip(v, seats, sort_noise=sort_noise) for v in value]
     return value
 
 
@@ -128,16 +147,19 @@ def normalise(value: Any, *, sort_noise: bool = True) -> Any:
             return "[#]"
         return table.setdefault(text, f"u{len(table)}")
 
-    text = json.dumps(_strip(value, sort_noise=sort_noise), sort_keys=True)
+    stripped = _strip(value, seat_labels(value), sort_noise=sort_noise)
+    text = json.dumps(stripped, sort_keys=True)
     return json.loads(_IDENTITY.sub(label, text))
 
 
-def _mask(text: str) -> str:
-    return _IDENTITY.sub("<id>", text)
+def _mask(text: str, seats: dict[str, str]) -> str:
+    return _IDENTITY.sub(lambda m: f"<{seats.get(m.group(0), 'id')}>", text)
 
 
 def answer_signature(request: dict[str, Any], answer: dict[str, Any]) -> list[str]:
     """What an answer chose, as content: the selected options themselves, ids masked.
+
+    A masked id keeps the seat it belongs to, so the same choice against another player differs.
 
     Two games that offered the same options in another order, or under other ids, and chose the
     same thing have the same signature.
@@ -145,13 +167,14 @@ def answer_signature(request: dict[str, Any], answer: dict[str, Any]) -> list[st
     options = {
         o.get("option_id"): o for o in request.get("legal_options") or [] if isinstance(o, dict)
     }
+    seats = seat_labels(request)
     parts = []
     for option_id in answer.get("selected_option_ids") or []:
         chosen = options.get(option_id, {"unlisted": option_id})
-        parts.append(_mask(json.dumps(chosen, sort_keys=True)))
+        parts.append(_mask(json.dumps(chosen, sort_keys=True), seats))
     for key in ("numeric_choice", "numeric_choices", "ordering"):
         if answer.get(key):
-            parts.append(_mask(f"{key}={json.dumps(answer[key], sort_keys=True)}"))
+            parts.append(_mask(f"{key}={json.dumps(answer[key], sort_keys=True)}", seats))
     return parts
 
 

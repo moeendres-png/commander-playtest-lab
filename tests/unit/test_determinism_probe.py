@@ -289,3 +289,27 @@ def test_mode_argument_refuses_anything_else(text: str) -> None:
 
     with pytest.raises(argparse.ArgumentTypeError, match="mode must be"):
         probe._mode(text)
+
+
+def test_damage_rows_are_ordered_by_seat_not_by_the_games_player_ids() -> None:
+    def state(first: str, second: str) -> dict[str, Any]:
+        return {
+            "players": [{"player_id": first, "seat": 0}, {"player_id": second, "seat": 1}],
+            "commander_damage_to_player": [
+                {"player_id": first, "total": 3},
+                {"player_id": second, "total": 5},
+            ],
+        }
+
+    assert probe.normalise(state(UUID_A, UUID_B)) == probe.normalise(state(UUID_D, UUID_C))
+
+
+def test_the_same_choice_against_another_seat_has_another_signature() -> None:
+    def signature(seat: int) -> list[str]:
+        request = {
+            "pilot_state": {"permanents": [{"object_id": UUID_A, "controller_seat": seat}]},
+            "legal_options": [{"option_id": "o", "metadata": {"object_id": UUID_A}}],
+        }
+        return probe.answer_signature(request, {"selected_option_ids": ["o"]})
+
+    assert signature(1) != signature(2)
