@@ -200,3 +200,18 @@ def test_timeout_is_reported_without_false_success(repo_root: Path, tmp_path: Pa
             client.request(EngineMessageType.ENGINE_HELLO)
     finally:
         client.close()
+
+
+def test_tactical_bridge_has_no_mulligan_or_concede_and_says_so(repo_root: Path) -> None:
+    client = JsonLineBridgeClient(
+        (sys.executable, str(repo_root / "scripts/tactical_rules_bridge.py")), cwd=repo_root
+    )
+    try:
+        capabilities = client.request(EngineMessageType.GET_CAPABILITIES)["capabilities"]
+        assert capabilities["mulligan_supported"] is False
+        assert capabilities["concede_supported"] is False
+        for kind in (EngineMessageType.RESOLVE_MULLIGAN, EngineMessageType.CONCEDE):
+            with pytest.raises(Exception, match="unsupported_message"):
+                client.request(kind, {"player_id": "nobody"}, game_id="no-such-game")
+    finally:
+        client.close()
