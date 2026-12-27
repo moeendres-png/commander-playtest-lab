@@ -566,9 +566,10 @@ def test_unparseable_prompt_is_never_capped() -> None:
     """No ordinal means no cap: the Lab does not bound a choice it cannot read."""
     policy = _default_policy()
     answers = [
-        policy.decide(_boolean("aidontuseit", "Use the ability?", offset=offer))[
-            "selected_option_ids"
-        ][0]
+        # "benefit": an "aidontuseit" question that offers no cost is declined (R6-06).
+        policy.decide(_boolean("benefit", "Use the ability?", offset=offer))["selected_option_ids"][
+            0
+        ]
         for offer in (1, 2, 3, 4, 5)
     ]
     assert answers == ["yes"] * 5

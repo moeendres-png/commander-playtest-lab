@@ -32,6 +32,7 @@ from ..full_game_pilot_views import (
     color_choice_rank,
     commander_creature_ids,
     counter_cost_kinds,
+    creature_power,
     entry_value,
     is_creature_entry,
     is_land_entry,
@@ -117,6 +118,129 @@ def _targets_own_spell(option: Mapping[str, object], own_ids: set[str]) -> bool:
     return bool({str(meta.get("object_id") or ""), str(meta.get("source_card_id") or "")} & own_ids)
 
 
+# The outcomes XMage calls good, neutral aside: such a may-question is taken.
+_GOOD_BOOLEAN_OUTCOMES = frozenset(
+    {
+        "addability",
+        "becomecreature",
+        "benefit",
+        "benefit_to_controller",
+        "boostcreature",
+        "copy",
+        "drawcard",
+        "extraturn",
+        "gainlife",
+        "playforfree",
+        "preventdamage",
+        "protect",
+        "putcardinplay",
+        "putcreatureinplay",
+        "putlandinplay",
+        "putmanainpool",
+        "redirectdamage",
+        "regenerate",
+        "transform",
+        "untap",
+        "vote",
+        "win",
+    }
+)
+# Outcomes that cost the seat something when the question offers nothing in return.
+_COST_BOOLEAN_OUTCOMES = frozenset({"damage", "discard", "loselife", "losslife", "sacrifice"})
+# Kicker, buyback, squad and replicate: XMage tags these offers "aidontuseit" too.
+_OPTIONAL_COST_OFFER = re.compile(r"\A(?:pay (?!(?:\d+ )?life\b)(?!.* and )|kicker\b)")
+_TWO_COSTS_PROMPT = re.compile(
+    r"\botherwise\b|\bif you don't\b|\bor (?:lose|discard|sacrifice|pay)\b|\(no ="
+)
+# Something comes back for the cost, or the harm lands on somebody else.
+_BENEFIT_CUE = re.compile(
+    r"\A(?:pay (?!(?:\d+ )?life\b)|kicker\b)|\btarget\b|\bif you do\b|\bmill\b"
+    r"|\b(?:that|defending|each) (?:player|opponent)\b"
+    r"|\bwhen you do\b|\bthen draw\b|\band\b|\binstead\b|\bprevent\b|\bto (?:do|delay)\b"
+    r"|\bdamage to (?!you\b)|\bassign\b|\bdeal combat damage\b"
+)
+# A neutral question that gets the seat a card, a permanent or a better aim.
+_NEUTRAL_GAIN = re.compile(
+    r"\bsearch (?:your|their) (?:library|graveyard|hand)\b|\b(?:on)?to the battlefield\b"
+    r"|\bin(?:to)? play\b|\bcast\b|\bnew targets?\b|\battach\b|\byou may\b"
+)
+
+
+# Do it or lose the permanent: Mox Diamond's land, or Glint Hawk's returned artifact.
+_KEEP_OR_LOSE = re.compile(r"\botherwise\b.*\bgoes to (?:\w+ ){0,2}graveyard\b")
+_RETURN_TO_KEEP = re.compile(r"\Areturn (?:an?|another) .* to (?:its|their) owner's hand\?")
+_SELF_MILL = re.compile(r"(?:\A|\byou may )mill\b")
+_NEARLY_EMPTY_LIBRARY = 10
+# Optional casting costs that take nothing the seat still needs: cards already in the
+# graveyard, a reveal, or tapping for mana (the engine asks for waterbend before it knows that
+# the seat can pay; a cast it cannot pay is taken back).
+_SPARE_COST = re.compile(r"\A(?:collect evidence \d|behold an? |waterbend \{)")
+# Optional casting costs that take a permanent: only a token counts as a spare one.
+_TOKEN_COST = re.compile(
+    r"\A(?:bargain\?|blight \d+\?|sacrifice a creature with power (?P<power>\d+) or greater\?)"
+)
+
+
+def _destroys_own(prompt: str, source_name: str) -> bool:
+    facts = card_facts(source_name)
+    text = f"{prompt}\n{facts.oracle_text if facts else ''}".casefold()
+    own = r"\bdestroy (?:[\w-]+ ){0,4}?(?:creature|permanent|artifact|land|enchantment)s? you control\b"
+    return re.search(rf"{own}|\bdestroy (?:this\b|\{{this\}})", text) is not None
+
+
+def _has_spare_token(text: str, needed: str | None, actor: Mapping[str, object]) -> bool:
+    board = actor.get("battlefield")
+    tokens = [
+        item
+        for item in (board if isinstance(board, list) else [])
+        if isinstance(item, dict) and item.get("is_token") is True
+    ]
+    if text.startswith("bargain"):
+        return bool(tokens)
+    return any(
+        is_creature_entry(token) and creature_power(token) >= int(needed or 0) for token in tokens
+    )
+
+
+def _may_answer(
+    outcome: str, prompt: str, actor: Mapping[str, object], source_name: str
+) -> bool | None:
+    """Yes, no, or None where neither the outcome nor the prompt settles a may-question.
+
+    None is a real tie: the decision's seeded rng then chooses among the answers the engine
+    offered, never any other.
+    """
+    text = re.sub(r"<[^>]*>", "", prompt).strip().casefold()
+    if outcome in DECLINE_ALIGNED_BOOLEAN_OUTCOMES:
+        return False
+    library = actor.get("library_count")
+    if _SELF_MILL.search(text) and isinstance(library, int) and library < _NEARLY_EMPTY_LIBRARY:
+        return False
+    if outcome in _GOOD_BOOLEAN_OUTCOMES:
+        return True
+    if outcome == "aidontuseit":
+        # XMage's own "an automatic player must not take this".
+        return _OPTIONAL_COST_OFFER.match(text) is not None
+    if _KEEP_OR_LOSE.search(text) or (
+        outcome in {"sacrifice", "returntohand"} and _RETURN_TO_KEEP.match(text)
+    ):
+        return True
+    if outcome == "destroypermanent":
+        return not _destroys_own(text, source_name)
+    if _SPARE_COST.match(text):
+        return True
+    token_cost = _TOKEN_COST.match(text)
+    if token_cost is not None:
+        return _has_spare_token(text, token_cost["power"], actor)
+    if _TWO_COSTS_PROMPT.search(text):
+        return None
+    if _BENEFIT_CUE.search(text):
+        return True
+    if outcome in _COST_BOOLEAN_OUTCOMES:
+        return False
+    return True if _NEUTRAL_GAIN.search(text) else None
+
+
 class _ChoiceDecisions(_PaymentDecisions):
     def _decide_mulligan(
         self,
@@ -131,10 +255,14 @@ class _ChoiceDecisions(_PaymentDecisions):
         if not isinstance(hand, list):
             raise FullGameProtocolError("mulligan requires actor hand visibility")
         cards = tuple(self._hand_action(card) for card in hand if isinstance(card, dict))
+        # XMage gives one free mulligan above two seats unless the table overrides it.
+        free = self.free_mulligans
+        if free is None:
+            free = 1 if self._player_count > 2 else 0
         keep, _score = runtime.pilot.should_keep_opening_hand(
             cards,
             mulligans=self._mulligan_count[seat],
-            free_first=True,
+            free_first=free > 0,
             commander_names=runtime.binding.commander_names,
             rng=rng,
         )
@@ -1240,19 +1368,25 @@ class _ChoiceDecisions(_PaymentDecisions):
         saturated = False in values.values() and saturated_self_counter(
             state, source_object, prompt
         )
+        wanted_answer = (
+            False
+            if paid_cast_shortfall
+            or native_cost_shortfall
+            or saturated
+            or progress_draw
+            or exiled_play_stalled
+            else _may_answer(
+                outcome,
+                prompt,
+                self._actor(state),
+                str(source_object.get("source_name") or "")
+                if isinstance(source_object, dict)
+                else "",
+            )
+        )
         for option in options:
             value = values[self._required_text(option, "option_id")]
-            aligned = (value and outcome in {"benefit", "benefit_to_controller"}) or (
-                not value and outcome in DECLINE_ALIGNED_BOOLEAN_OUTCOMES
-            )
-            if (
-                paid_cast_shortfall
-                or native_cost_shortfall
-                or saturated
-                or progress_draw
-                or exiled_play_stalled
-            ):
-                aligned = not value
+            aligned = value is wanted_answer
             # Twin-stable: boolean value words are Rules-visible content.
             stable_id = f"boolean:{value}"
             raw_by_stable_id[stable_id] = self._required_text(option, "option_id")
@@ -1266,11 +1400,18 @@ class _ChoiceDecisions(_PaymentDecisions):
                     metadata={"boolean_value": value, "decision_outcome": outcome},
                 )
             )
-        decision = runtime.pilot.choose_action(self._pilot_state(runtime, state), actions, rng)
-        if decision.selected_action_id is None:
+        if wanted_answer is None and len(actions) > 1:
+            # A real tie: the decision's seeded rng answers, not the order of the action ids.
+            selected_id: str | None = rng.choice(sorted(raw_by_stable_id))
+            _LOG.info("UNDECIDED_OUTCOME: %s for %r; the seeded rng answers", outcome, prompt)
+        else:
+            selected_id = runtime.pilot.choose_action(
+                self._pilot_state(runtime, state), actions, rng
+            ).selected_action_id
+        if selected_id is None:
             raise FullGameProtocolError("Commander Lab pilot returned no boolean decision")
         try:
-            raw_id = raw_by_stable_id[decision.selected_action_id]
+            raw_id = raw_by_stable_id[selected_id]
         except KeyError:
             raise FullGameProtocolError("pilot returned unknown stable boolean option") from None
         if (
