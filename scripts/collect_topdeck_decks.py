@@ -387,6 +387,9 @@ def process_tournaments(
     commander_set = set(commander_names)
     presence_counts: dict[str, int] = {c: 0 for c in commander_names}
     decks_by_commander: dict[str, list[DecklistRecord]] = {c: [] for c in commander_names}
+    # Commanders a leader names in a form that cannot be split: their count is unknown.
+    presence_unknown: set[str] = set()
+    dates: set[str] = set()
 
     for t in unique_tournaments.values():
         t_name = str(t.get("tournamentName") or t.get("name") or "Unknown Tournament").strip()
@@ -398,6 +401,9 @@ def process_tournaments(
             )
         else:
             date_str = ""
+
+        if date_str:
+            dates.add(date_str)
 
         standings = t.get("standings", [])
         if not isinstance(standings, list):
@@ -435,19 +441,19 @@ def process_tournaments(
             elif decklist_str:
                 cmd_cards, mb_cards = parse_decklist_text(decklist_str)
 
-            # Determine commander identity
-            matched_commander: str | None = None
-            if leader in commander_set:
-                matched_commander = leader
+            # Determine commander identity. A partner pair leads as "A / B"; the " // "
+            # inside a double-faced name is no separator.
+            parts = [leader] if leader in commander_set else re.split(r"\s+/\s+", leader)
+            for part in parts:
+                if part not in commander_set:
+                    presence_unknown.update(c for c in commander_set if c in part)
 
-            if matched_commander:
+            for matched_commander in commander_set.intersection(parts):
                 presence_counts[matched_commander] += 1
 
-                has_deck = bool(cmd_cards or mb_cards)
-                if has_deck:
+                if cmd_cards or mb_cards:
                     tot_cmd_qty = sum(q for _, q in cmd_cards)
                     tot_mb_qty = sum(q for _, q in mb_cards)
-                    is_complete = (tot_cmd_qty == 1) and (tot_mb_qty == 99)
 
                     record = DecklistRecord(
                         tournament_name=t_name,
@@ -457,9 +463,10 @@ def process_tournaments(
                         draws=draws,
                         losses=losses,
                         commander_name=matched_commander,
-                        commanders=cmd_cards,
+                        # The file's own commander first: readers take the first row.
+                        commanders=sorted(cmd_cards, key=lambda c: c[0] != matched_commander),
                         mainboard=mb_cards,
-                        is_complete=is_complete,
+                        is_complete=(tot_cmd_qty, tot_mb_qty) in {(1, 99), (2, 98)},
                         top_cut=top_cut,
                         wins_bracket=wins_bracket,
                         losses_bracket=losses_bracket,
@@ -471,6 +478,9 @@ def process_tournaments(
         "standings_total_90d": total_standings,
         "standings_with_leader_90d": standings_with_leader,
         "presence_counts": presence_counts,
+        # Without a single leader nothing was counted at all.
+        "presence_unknown": presence_unknown if standings_with_leader else commander_set,
+        "window": (min(dates), max(dates)) if dates else None,
     }
     return stats, decks_by_commander
 
@@ -512,6 +522,9 @@ def export_results(
     presence_counts = stats["presence_counts"]  # type: ignore
     total_standings = int(stats["standings_total_90d"])  # type: ignore
     leader_standings = int(stats["standings_with_leader_90d"])  # type: ignore
+    unknown = stats["presence_unknown"]  # type: ignore
+    window = stats["window"]  # type: ignore
+    window_desc = f"{window[0]} bis {window[1]}" if window else "unbekannt"
 
     # 1. Export topdeck_commander_presence.csv
     presence_csv_path = output_dir / "topdeck_commander_presence.csv"
@@ -526,9 +539,8 @@ def export_results(
             ]
         )
         for cname in commander_names:
-            writer.writerow(
-                [cname, presence_counts.get(cname, 0), total_standings, leader_standings]
-            )
+            count = "" if cname in unknown else presence_counts.get(cname, 0)
+            writer.writerow([cname, count, total_standings, leader_standings])
 
     logger.info("Wrote %s", presence_csv_path)
 
@@ -666,21 +678,22 @@ def export_results(
 
     readme_content = f"""# TopDeck.gg Turnier-Decklisten & Präsenz (90 Tage)
 
-Erstellt durch Gemini Flash (Paket C, Refs #1205, #1208).
-Abrufdatum: {datetime.date.today().isoformat()}.
+Erstellt mit scripts/collect_topdeck_decks.py (Refs #1205, #1208).
+Erstellungsdatum: {datetime.date.today().isoformat()}.
 
 > **Hinweis zur Datenquelle:**
 > Data provided by TopDeck.gg (https://topdeck.gg).
 
 ## 1. Zählprotokoll
-- **Untersuchungsfenster:** 90 Tage ({datetime.date.today() - datetime.timedelta(days=90)} bis {datetime.date.today()})
+- **Turniere im Zeitraum:** {window_desc}
 - **Erfasste Turniere (distinkt):** {stats["unique_tournaments"]}
 - **Standings gesamt:** {total_standings}
 - **Standings mit Leader:** {leader_standings}
 - **Untersuchte Commander:** {len(commander_names)}
 - **Commander mit Turnier-Präsenz (>0 Einträge):** {sum(1 for c in commander_names if presence_counts.get(c, 0) > 0)}
+- **Commander mit unbekannter Präsenz:** {len(unknown)}
 - **Exportierte Commander:** {exported_cmd_desc}
-- **Vollständige exportierte Decklisten (1 Commander + 99 Mainboard):** {exported_decks_desc}
+- **Vollständige exportierte Decklisten (1 + 99 oder Partner 2 + 98):** {exported_decks_desc}
 - **Unvollständige Decklisten (gezählt, aber nicht exportiert):** {total_incomplete_decks}
 
 ## 2. Dateien
