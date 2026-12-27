@@ -22,7 +22,7 @@
   "status": "external_rules_engine_full_game_lane",
   "tactical_oracle_substitution_allowed": false,
   "xmage_status": "FULL_GAME_LANE_PRODUCTION_RUNTIME",
-  "launch": "the XMage bridge started with the single argument full-game (org.commanderlab.xmage.Main full-game); any other argument shape starts the B4-D compatibility bridge, which is no longer the production runtime"
+  "launch": "the XMage bridge started with the single argument full-game (org.commanderlab.xmage.Main full-game); only the name legacy-jsonl starts the older B4-D compatibility bridge, and no name or an unknown one exits with status 2"
  },
  "historical_phase85": {
   "note": "Preserved only for Phase 8.5 provenance; not current provider truth.",

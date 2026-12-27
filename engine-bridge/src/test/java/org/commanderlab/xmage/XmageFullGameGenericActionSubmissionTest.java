@@ -117,6 +117,15 @@ class XmageFullGameGenericActionSubmissionTest {
         JsonObject valid = genericProposal("ws204-pass", actorId, passActionId, "pass_priority");
         JsonObject after = session.submitAction(valid);
         assertEquals(decisionId, after.get("executed_decision_id").getAsString());
+        // The answer carries the pending decision and exactly that decision's actions.
+        assertEquals(session.pendingDecisionPayload().get("decision"), after.get("decision"));
+        assertEquals(
+                XmageFullGameSession.nextActionsPayload(after.getAsJsonObject("decision"))
+                        .get("next_actions"),
+                after.get("next_actions"));
+        assertEquals("projected", after.get("next_actions_status").getAsString());
+        assertEquals(after.getAsJsonObject("decision").get("decision_class").getAsString(),
+                session.parkedDecisionClass());
 
         JsonObject stale = genericProposal("ws204-stale", actorId, passActionId, "pass_priority");
         XmageFullGameDecisionController.DecisionException failure = assertThrows(

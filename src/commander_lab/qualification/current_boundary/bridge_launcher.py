@@ -573,7 +573,8 @@ def build_launch_plan(
         # dedicated starting-state mid-game lane (production-reachable PB-03
         # transport); "compat"/"" select the generic Protocol-2 compatibility
         # lane that both candidates implement, which is the candidate-neutral
-        # comparison surface. Every dedicated lane shares this one launch
+        # comparison surface. The bridge starts it only by its name,
+        # "legacy-jsonl". Every dedicated lane shares this one launch
         # contract: the same classpath manifest, the same isolated runtime cwd
         # outside any candidate worktree, and the same cleared parent env.
         if lane in (None, "full-game"):
@@ -582,7 +583,7 @@ def build_launch_plan(
             resolved_lane = "midgame"
         else:
             resolved_lane = "compatibility"
-        lane_args = (resolved_lane,) if resolved_lane in ("full-game", "midgame") else ()
+        lane_args = ("legacy-jsonl" if resolved_lane == "compatibility" else resolved_lane,)
         classpath = _read_classpath(workspace, "target/cp-wsr22.txt")
         # Serial GC (2026-10-22): the bridge is launched on small CI runners and several
         # games run side by side; the parallel collector's extra threads cost CPU there and

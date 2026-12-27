@@ -135,7 +135,7 @@ def main() -> int:
 
     adapter = ExternalRulesAdapter(
         RulesBackend.XMAGE,
-        ("java", "-jar", str(jar)),
+        ("java", "-jar", str(jar), "legacy-jsonl"),
         cwd=workdir,
         request_timeout_seconds=300.0,
     )

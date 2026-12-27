@@ -73,6 +73,11 @@ export ENGINE_MODE=external
 ./scripts/verify_engine.sh
 ```
 
+The bridge JAR starts only with a lane name: `full-game` (the product lane), `midgame`,
+`legacy-jsonl` (the older Protocol-2 lane, some of whose seats answer with defaults; used by the
+external engine integration through `COMMANDER_LAB_XMAGE_BRIDGE_CMD`), `full-game-replay <export>`
+or `phase6 <input> <output>`. Without one it exits with code 2 and answers nothing.
+
 The bridge is healthy only after an external capability handshake. Merely
 starting XMage, a mock, or the Tactical Oracle is insufficient.
 

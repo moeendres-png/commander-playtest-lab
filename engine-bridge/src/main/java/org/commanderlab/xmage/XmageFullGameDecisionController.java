@@ -701,6 +701,18 @@ final class XmageFullGameDecisionController {
         return pendingRequest == null ? null : pendingRequest.deepCopy();
     }
 
+    /**
+     * The class of the pending decision, or null when none is pending, without a copy of its
+     * request. A string is immutable, so nothing of the request can be changed through it.
+     */
+    synchronized String pendingDecisionClass() {
+        if (pendingRequest == null || !pendingRequest.has("decision_class")
+                || pendingRequest.get("decision_class").isJsonNull()) {
+            return null;
+        }
+        return pendingRequest.get("decision_class").getAsString();
+    }
+
     /** Whether a decision is pending, without the copy {@link #pendingDecision()} makes. */
     synchronized boolean hasPendingDecision() {
         return pendingRequest != null;
@@ -846,7 +858,7 @@ final class XmageFullGameDecisionController {
         entry.addProperty("decision_offset", request.get("decision_offset").getAsLong());
         entry.addProperty("decision_class", request.get("decision_class").getAsString());
         entry.addProperty("actor_seat", request.get("seat").getAsInt());
-        entry.addProperty("offered_digest", XmageFullGameReplay.offeredDigest(request));
+        entry.addProperty("offered_digest", XmageFullGameReplay.offeredDigest(request, keys));
         entry.add("chosen_keys", semanticKeysOf(selected, ids, keys));
         // The response carries the ordering, so the record does too; the
         // full-game player does not read it today.

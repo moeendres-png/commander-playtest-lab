@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import sys
+from collections import Counter
 from pathlib import Path
 
 from commander_lab.engine.rules.project import load_rules_deck_snapshot
@@ -46,8 +47,12 @@ def load_deck(path: Path) -> RulesDeckInput:
 def structural_profile(deck: RulesDeckInput) -> tuple[StructuralDeckProfile, str]:
     """Resolve a structural profile: project manifest first, card facts otherwise."""
     project_decks = load_project_structural_decks(ROOT)
-    if deck.deck_id in project_decks:
-        return project_decks[deck.deck_id], "project manifest"
+    # The id alone is not the deck: an edited copy under the same id gets its own profile.
+    project = project_decks.get(deck.deck_id)
+    if project is not None and Counter(card.oracle_name for card in project.cards) == Counter(
+        (*deck.mainboard, *deck.commander_names)
+    ):
+        return project, "project manifest"
     facts = load_card_facts(ROOT)
     if facts is None:
         print("data/cards/xmage_card_facts.json is missing", file=sys.stderr)

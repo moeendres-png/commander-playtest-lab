@@ -196,3 +196,43 @@ def test_pair_points_drops_invalid_legs_and_non_complementary_seats() -> None:
     assert list(points) == [3]
     assert points[3] == 2.0
     assert dropped == [1, 2]
+
+
+@pytest.mark.parametrize(
+    ("failed_arm", "verdict"),
+    [("new", "UNDECIDED"), (None, "UNDECIDED"), ("base", "NEW_STRONGER")],
+)
+def test_no_stronger_verdict_while_the_new_arm_may_have_stopped_games(
+    failed_arm: str | None, verdict: str
+) -> None:
+    games = [row for seed in range(12) for row in _pair(seed, [1], [2])]
+    broken = _pair(99, [1], [2])
+    broken[1] = {**broken[1], "status": "failed", "winners": None, "failed_arm": failed_arm}
+    result = duel.summary([{"games": games + broken}])
+    assert result["verdict"] == verdict
+    assert result["games_failed_by_arm"][failed_arm or "unknown"] == 1
+
+
+@pytest.mark.parametrize(
+    ("failed_arm", "verdict"),
+    [("base", "UNDECIDED"), (None, "UNDECIDED"), ("new", "NEW_WEAKER")],
+)
+def test_no_weaker_verdict_while_the_old_arm_may_have_stopped_games(
+    failed_arm: str | None, verdict: str
+) -> None:
+    games = [row for seed in range(12) for row in _pair(seed, [2], [1])]
+    broken = _pair(99, [2], [1])
+    broken[1] = {**broken[1], "status": "failed", "winners": None, "failed_arm": failed_arm}
+    assert duel.summary([{"games": games + broken}])["verdict"] == verdict
+
+
+def test_a_pilot_that_dies_on_the_other_ones_attack_is_charged_itself() -> None:
+    class _Dead:
+        def ask(self, message: dict[str, object]) -> dict[str, object]:
+            raise RuntimeError("pilot process ended")
+
+    asked: dict[str, object] = {}
+    policy = duel.DuelPolicy({"new": _Dead(), "base": object()}, [2], asked=asked)
+    with pytest.raises(RuntimeError):
+        policy.decide({"pilot_state": {"seat": 0}, "decision_class": "declare_attacker"})
+    assert asked["last_arm"] == "new"

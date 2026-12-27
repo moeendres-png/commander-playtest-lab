@@ -47,7 +47,7 @@ CORE_EDITS = {
 
 # Consumers that cannot read the manifest (Java constants) or are the deliberate
 # pin-authority guards. A repin edits only these. The four engine workflows left
-# this list: they resolve the pin from the manifest (test_xmage_compatibility_provider).
+# this list: they resolve the pin from the manifest (test_current_pin_fanout_ratchet).
 ACTIVE_LITERAL_CONSUMERS = (
     "engine-bridge/src/main/java/org/commanderlab/xmage/XmageProvider.java",
     "engine-bridge/src/test/java/org/commanderlab/xmage/JsonlBridgeTest.java",

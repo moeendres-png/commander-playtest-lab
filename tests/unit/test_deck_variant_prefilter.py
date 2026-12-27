@@ -15,7 +15,7 @@ from typing import Any
 
 import pytest
 
-from commander_lab.deck_profile import load_deck
+from commander_lab.deck_profile import load_deck, structural_profile
 from commander_lab.deck_variant import PREFILTER_TURNS, compare_variant
 from commander_lab.models import RulesDeckInput
 
@@ -329,3 +329,14 @@ def test_cli_json_is_stable_across_runs(tmp_path: Path, capsys: pytest.CaptureFi
     assert payload["time_hours"] == 0.2  # 8 games at 40/hour
     # (1.96 + 0.8416) * 0.63 / sqrt(4) = 0.883 (#873)
     assert payload["detectable_win_share_difference"] == 0.883
+
+
+def test_edited_deck_under_a_project_id_does_not_get_the_project_profile() -> None:
+    deck = load_deck(BASELINE_PATH)
+    assert structural_profile(deck)[1] == "project manifest"
+    mainboard = list(deck.mainboard)
+    mainboard[mainboard.index(MANA_ROCK)] = INVENTED_CARD
+    edited = deck.model_copy(update={"mainboard": tuple(mainboard)})
+    profile, source = structural_profile(edited)
+    assert source != "project manifest"
+    assert INVENTED_CARD in {card.oracle_name for card in profile.cards}

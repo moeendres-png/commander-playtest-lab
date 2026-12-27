@@ -64,6 +64,10 @@ Der gültige Pin steht in `config/rules_engines.json`, `team.py state` zeigt ihn
   die Kartendatenbank (`XMAGE_CARD_REPOSITORY_INIT_FAILED`), und einzelne Partien fallen zufällig aus.
   (2026-12-26, #2569)
 
+- **Die Bridge startet nur mit Bahnnamen.** `java -jar <jar>` ohne Namen oder mit unbekanntem Namen
+  endet mit Code 2 (`BRIDGE_LANE_REQUIRED`). Die alte Protocol-2-Bahn, in der manche Sitze mit
+  Vorgaben antworten, heißt `legacy-jsonl`. (2026-12-27, #2569)
+
 ## Hat nicht geholfen
 
 - **Entscheidungsübergabe ohne Abfrage im 1-ms-Takt** (`bef996632`): Spiele und Ansichten 36 von 36

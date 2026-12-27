@@ -96,6 +96,9 @@ def main(argv: list[str] | None = None) -> int:
         f"{len(new)} new ({len(blocking)} blocking at priority <= {args.fail_on_new_priority}), "
         f"{len(fixed)} baselined no longer reported"
     )
+    if baseline and not findings:
+        print("spotbugs-gate: the report holds no finding at all; SpotBugs did not analyse")
+        return 1
     for key, value in sorted(new.items()):
         marker = "BLOCKING" if key in blocking else "new"
         print(f"  {marker} p{value['priority']} {key}")

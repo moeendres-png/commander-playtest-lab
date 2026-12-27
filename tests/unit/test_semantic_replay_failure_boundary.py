@@ -160,7 +160,12 @@ def install_transport(
                     }
                 }
             if kind == "create_full_game":
-                return {"player_count": 4, "seed": scenario.seed}
+                return {
+                    "player_count": 4,
+                    "seed": scenario.seed,
+                    "starting_life": 41 if self.stage == "created-life" else 40,
+                    "starting_player_seat": payload["starting_player_seat"],
+                }
             if kind == "start_full_game":
                 if self.stage == "start":
                     return self.failure()
@@ -185,10 +190,11 @@ def install_transport(
                 return self.status()
             if kind == "get_full_game_result":
                 return {
+                    "failure": {"code": "ENGINE_FAILURE"} if self.stage == "result" else None,
                     "outcomes": [
                         {"seat": i, "left": False, "life": 40, "won": i == 0, "lost": i != 0}
                         for i in range(4)
-                    ]
+                    ],
                 }
             return {}
 
@@ -378,3 +384,66 @@ def test_three_process_gate_failure_evidence_contains_no_private_diagnostics(
     assert evidence.replay_divergence_class == "EARLY_TERMINATION"
     assert private not in evidence.model_dump_json()
     assert "diagnostics sha256:" in str(evidence.replay_divergence_detail)
+
+
+@pytest.mark.parametrize("drain", [False, True])
+def test_failure_on_final_result_is_never_sealed_or_passed(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, setup: tuple[Any, Any, Any], drain: bool
+) -> None:
+    path = tmp_path / "record.json"
+    install_transport(monkeypatch, setup, stage="result")
+    with pytest.raises(ReplayDivergence, match="EARLY_TERMINATION"):
+        record(setup, path, drain=drain)
+    assert not path.exists()
+    install_transport(monkeypatch, setup)
+    record(setup, path, drain=drain)
+    install_transport(monkeypatch, setup, stage="result")
+    with pytest.raises(ReplayDivergence, match="EARLY_TERMINATION"):
+        consumer.replay_tape(path, command=("synthetic-transport",))
+
+
+@pytest.mark.parametrize(
+    ("field", "divergence"),
+    [
+        ("terminal_turn", "TERMINAL_OUTCOME_MISMATCH"),
+        ("terminal_calls", "RULES_RNG_CALL_DRIFT"),
+        ("tape_id", "MALFORMED_TAPE"),
+        ("concede_digest", "EVENT_DIGEST_MISMATCH"),
+    ],
+)
+def test_replay_compares_every_recorded_terminal_and_identity_value(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    setup: tuple[Any, Any, Any],
+    field: str,
+    divergence: str,
+) -> None:
+    path = tmp_path / "record.json"
+    install_transport(monkeypatch, setup)
+    record(setup, path, drain=True)
+    install_transport(monkeypatch, setup)
+    assert consumer.replay_tape(path, command=("synthetic-transport",))["pass"] is True
+    payload = json.loads(path.read_text())
+    if field == "terminal_turn":
+        payload["terminal_checkpoint"]["turn_number"] += 1
+    elif field == "terminal_calls":
+        payload["terminal_checkpoint"]["rules_random_calls"] += 1
+    elif field == "tape_id":
+        payload["tape_id"] = "f" * 64
+    else:
+        step = next(s for s in payload["steps"] if s["step_kind"] == "lifecycle_concede")
+        step["event_digest"] = "f" * 64
+    path.write_text(json.dumps(payload))
+    with pytest.raises(ReplayDivergence, match=divergence):
+        consumer.replay_tape(path, command=("synthetic-transport",))
+
+
+def test_replay_checks_the_starting_life_the_engine_reports(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, setup: tuple[Any, Any, Any]
+) -> None:
+    path = tmp_path / "record.json"
+    install_transport(monkeypatch, setup)
+    record(setup, path)
+    install_transport(monkeypatch, setup, stage="created-life")
+    with pytest.raises(ReplayDivergence, match="DOMAIN_LOCK_MISMATCH"):
+        consumer.replay_tape(path, command=("synthetic-transport",))

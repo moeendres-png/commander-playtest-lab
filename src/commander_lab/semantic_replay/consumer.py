@@ -13,6 +13,7 @@ no skip, no missing-decision injection.
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 from typing import Any, cast
@@ -24,6 +25,7 @@ from commander_lab.engine.rules.full_game import (
 )
 from commander_lab.models import ENGINE_PROTOCOL_VERSION
 
+from .canonicalization import canonical_hash
 from .divergence import DivergenceClass, ReplayDivergence, public_replay_errors
 from .fingerprint import (
     build_object_index,
@@ -33,6 +35,7 @@ from .fingerprint import (
     principal_observation_digest,
     seat_map_from_pilot_state,
 )
+from .recorder import STARTING_CONTRACT_TEMPLATE
 from .source_lock import collect_source_lock, verify_domain_lock, verify_source_lock
 from .tape import SemanticReplayTape, TapeSourceLock
 from .tape_helpers import (
@@ -70,17 +73,6 @@ def _seat_uuids(status: dict[str, Any], decision: dict[str, Any]) -> dict[int, s
                 if isinstance(pid, str):
                     mapping[int(item["seat"]) + 1] = pid
     return mapping
-
-
-def _observed_domain(status: dict[str, Any], manifest: Any) -> dict[str, Any]:
-    return {
-        "commanders": sorted(manifest.commander_identities),
-        "deck_hashes": sorted(d.deck_hash for d in manifest.decks),
-        "player_count": manifest.player_count,
-        "seat_map": sorted((s.seat, s.deck_id) for s in manifest.seat_principals),
-        "starting_life": manifest.starting_life,
-        "starting_player_contract": manifest.starting_player_selection_contract,
-    }
 
 
 @public_replay_errors
@@ -181,7 +173,21 @@ def replay_tape(
             raise ReplayDivergence(DivergenceClass.DOMAIN_LOCK_MISMATCH, "player count mismatch")
         if created.get("seed") != manifest.rules_seed:
             raise ReplayDivergence(DivergenceClass.RULES_RNG_RESULT_DRIFT, "seed mismatch")
-        verify_domain_lock(_observed_domain(created, manifest), _observed_domain(created, manifest))
+        # Only what the bridge confirms in its answer; it names no seat map or commanders
+        # (those are bound by the deck content digests checked above).
+        verify_domain_lock(
+            {
+                "player_count": manifest.player_count,
+                "starting_life": manifest.starting_life,
+                "starting_player_contract": manifest.starting_player_selection_contract,
+            },
+            {
+                "player_count": created.get("player_count"),
+                "starting_life": created.get("starting_life"),
+                "starting_player_contract": STARTING_CONTRACT_TEMPLATE
+                + f" (chooser seat_index={created.get('starting_player_seat')})",
+            },
+        )
         status = client.request("start_full_game")
         if isinstance(status.get("failure"), dict):
             raise ReplayDivergence(
@@ -458,6 +464,12 @@ def replay_tape(
                 DivergenceClass.EARLY_TERMINATION, "replay ended but game is not terminal"
             )
         result = client.request("get_full_game_result")
+        if isinstance(result.get("failure"), dict):
+            raise ReplayDivergence(
+                DivergenceClass.EARLY_TERMINATION,
+                "engine failure at replay result: "
+                + json.dumps(result["failure"], sort_keys=True)[:2000],
+            )
         outcomes_raw = result.get("outcomes")
         if not isinstance(outcomes_raw, list):
             raise ReplayDivergence(
@@ -486,6 +498,30 @@ def replay_tape(
                 DivergenceClass.TERMINAL_OUTCOME_MISMATCH,
                 f"terminal outcomes differ: observed={observed} recorded={recorded}",
             )
+        end = tape.terminal_checkpoint
+        final_turn = int(result.get("turn_number", status.get("turn_number", 1)))
+        final_calls = _calls(result if "rules_seed_binding" in result else status)
+        if final_calls != end.rules_random_calls:
+            raise ReplayDivergence(
+                DivergenceClass.RULES_RNG_CALL_DRIFT, "terminal RNG calls differ"
+            )
+        if (
+            final_turn != end.turn_number
+            or end.semantic_state_digest
+            != canonical_hash({"outcomes": observed, "turn": final_turn, "calls": final_calls})
+            or end.public_state_digest != canonical_hash({"outcomes": observed, "turn": final_turn})
+        ):
+            raise ReplayDivergence(
+                DivergenceClass.TERMINAL_OUTCOME_MISMATCH, "terminal checkpoint differs"
+            )
+    # Last, so that a changed step still reports its specific divergence. The
+    # file's own sections: a re-dump would add fields that older tapes lack.
+    identity = "".join(
+        json.dumps(raw[key], sort_keys=True)
+        for key in ("game_manifest", "initial_checkpoint", "steps")
+    )
+    if hashlib.sha256(identity.encode("utf-8")).hexdigest() != tape.tape_id:
+        raise ReplayDivergence(DivergenceClass.MALFORMED_TAPE, "tape_id does not recompute")
     if getattr(client, "shutdown_disposition", None) != FULL_GAME_SHUTDOWN_GRACEFUL:
         raise ReplayDivergence(
             DivergenceClass.EARLY_TERMINATION, "REPLAY_SHUTDOWN_NOT_GRACEFUL (replay)"
@@ -535,6 +571,26 @@ def _replay_concede(
         raise ReplayDivergence(
             DivergenceClass.RULES_RNG_CALL_DRIFT,
             f"concede step {step.sequence}: RNG calls after differ",
+        )
+    turn_before = int(status.get("turn_number", 1))
+    if step.event_digest != event_digest_for_step(
+        sequence=step.sequence,
+        decision_class="concede",
+        actor_principal=step.actor_principal,
+        selected_fingerprints=(),
+        numeric_choice=None,
+        rng_calls_before=step.rng_calls_before,
+        rng_calls_after=_calls(status_next),
+        turn_before=turn_before,
+        turn_after=int(status_next.get("turn_number", turn_before)),
+        observation_digest=canonical_hash(
+            {"concede_actor": step.actor_principal, "available": True}
+        ),
+        post_digest=None,
+    ):
+        raise ReplayDivergence(
+            DivergenceClass.EVENT_DIGEST_MISMATCH,
+            f"concede step {step.sequence}: event digest does not recompute",
         )
     return status_next
 

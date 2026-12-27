@@ -569,12 +569,7 @@ final class XmageFullGameSession {
      * null. A non-blocking read: it never waits for a decision to appear.
      */
     String parkedDecisionClass() {
-        JsonObject pending = controller.pendingDecision();
-        if (pending == null || !pending.has("decision_class")
-                || pending.get("decision_class").isJsonNull()) {
-            return null;
-        }
-        return pending.get("decision_class").getAsString();
+        return controller.pendingDecisionClass();
     }
 
     JsonObject pendingDecisionPayload() {
@@ -796,7 +791,10 @@ final class XmageFullGameSession {
         result.addProperty("executed_action_type", proposalType);
         result.addProperty("decision_scoped", true);
         result.addProperty("global_capability_promoted", false);
-        JsonObject nextFragment = nextActionsPayload(controller.pendingDecision());
+        // The next actions are projected from the very copy of the decision this answer
+        // carries, so both always show the same decision. The projection only reads it.
+        JsonElement next = result.get("decision");
+        JsonObject nextFragment = nextActionsPayload(next.isJsonNull() ? null : next.getAsJsonObject());
         result.add("next_actions", nextFragment.getAsJsonArray("next_actions"));
         for (java.util.Map.Entry<String, JsonElement> entry : nextFragment.entrySet()) {
             if (!entry.getKey().equals("next_actions")) {
