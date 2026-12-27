@@ -182,6 +182,30 @@ def strip_web_private_data(database: Path) -> tuple[str, ...]:
     return tuple(sorted(found))
 
 
+def _contains_location(value: object, markers: list[str]) -> str | None:
+    if isinstance(value, dict):
+        if "location_id" in value:
+            loc_id = value.get("location_id")
+            if loc_id not in (None, "", "location:unknown"):
+                return f"location_id={loc_id!r}"
+        for key, item in value.items():
+            if hit := _contains_location(item, markers):
+                return hit
+            if isinstance(key, str):
+                for marker in markers:
+                    if marker in key:
+                        return marker
+    elif isinstance(value, list):
+        for item in value:
+            if hit := _contains_location(item, markers):
+                return hit
+    elif isinstance(value, str):
+        for marker in markers:
+            if marker in value:
+                return marker
+    return None
+
+
 def verify_no_private_data(folder: Path, database: Path, removed_markers: tuple[str, ...]) -> None:
     """Fail closed if any storage location row or string survives in the packed store or answers."""
     with contextlib.closing(sqlite3.connect(database)) as db:
@@ -197,21 +221,23 @@ def verify_no_private_data(folder: Path, database: Path, removed_markers: tuple[
     if fest.is_dir():
         for path in sorted(fest.glob("antwort-*.json")):
             text = path.read_text(encoding="utf-8", errors="ignore")
-            if '"location_id":"location:' in text or '"location_id": "location:' in text:
-                raise SystemExit(f"Lagerort-ID in vorbereiteter Antwort gefunden: {path.name}")
-            if (
-                '"schema": "studio-allocation-1"' in text
-                or '"schema":"studio-allocation-1"' in text
-            ):
-                payload = json.loads(text)
-                if payload.get("locations_known") is not False:
-                    raise SystemExit(f"Lagerort-Status in {path.name} nicht falsch")
-                for card in (payload.get("cards") or {}).values():
-                    if "locations" in card:
-                        raise SystemExit(f"Lagerort-Liste in {path.name} gefunden")
-            for marker in markers:
-                if marker in text:
-                    raise SystemExit(f"Lagerort-Rest in {path.name} gefunden: {marker!r}")
+            try:
+                payload: object = json.loads(text)
+            except json.JSONDecodeError:
+                payload = None
+            if isinstance(payload, (dict, list)):
+                if isinstance(payload, dict) and payload.get("schema") == "studio-allocation-1":
+                    if payload.get("locations_known") is not False:
+                        raise SystemExit(f"Lagerort-Status in {path.name} nicht falsch")
+                    for card in (payload.get("cards") or {}).values():
+                        if isinstance(card, dict) and "locations" in card:
+                            raise SystemExit(f"Lagerort-Liste in {path.name} gefunden")
+                if hit := _contains_location(payload, markers):
+                    raise SystemExit(f"Lagerort-Rest in {path.name} gefunden: {hit}")
+            else:
+                for marker in markers:
+                    if marker in text:
+                        raise SystemExit(f"Lagerort-Rest in {path.name} gefunden: {marker!r}")
 
 
 def refuse_private_state(database: Path) -> None:
@@ -227,7 +253,7 @@ def refuse_private_state(database: Path) -> None:
         non_empty_notes = int(
             db.execute(
                 "SELECT count(*) FROM deck_revision "
-                "WHERE NOT (deck_id = 'chulane-current' AND trim(coalesce(note, '')) IN ('', ?))",
+                "WHERE NOT (deck_id = 'chulane-current' AND note IN ('', ?))",
                 (STARTER_DECK_NOTE,),
             ).fetchone()[0]
         )

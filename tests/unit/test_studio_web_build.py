@@ -118,6 +118,30 @@ def test_storage_locations_are_stripped_and_removed_from_sqlite_bytes(
     )
     with pytest.raises(SystemExit, match="Lagerort"):
         build.verify_no_private_data(out, target, removed)
+    (out / "fest" / "antwort-deadbeef.json").write_text(
+        json.dumps(
+            {
+                "schema": "studio-allocation-1",
+                "locations_known": False,
+                "cards": {"c1": {"locations": [{"name": "x"}]}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(SystemExit, match="Lagerort"):
+        build.verify_no_private_data(out, target, removed)
+    (out / "fest" / "antwort-deadbeef.json").write_text(
+        json.dumps({"name": "Geheime Kiste"}, ensure_ascii=True).replace("e", "\\u0065", 1),
+        encoding="utf-8",
+    )
+    with pytest.raises(SystemExit, match="Lagerort"):
+        build.verify_no_private_data(out, target, removed)
+    (out / "fest" / "antwort-deadbeef.json").write_text(
+        json.dumps({"groups": [{"location_id": "box_1"}]}),
+        encoding="utf-8",
+    )
+    with pytest.raises(SystemExit, match="Lagerort"):
+        build.verify_no_private_data(out, target, removed)
 
 
 def test_repo_starter_note_is_accepted_but_private_note_is_refused(home: Path) -> None:
@@ -133,11 +157,12 @@ def test_repo_starter_note_is_accepted_but_private_note_is_refused(home: Path) -
         )
         db.commit()
     build.refuse_private_state(database)
-    with contextlib.closing(sqlite3.connect(database)) as db:
-        db.execute("UPDATE deck_revision SET note='meine Notiz' WHERE revision_id='r1'")
-        db.commit()
-    with pytest.raises(SystemExit, match="eigene Daten"):
-        build.refuse_private_state(database)
+    for bad in (f" {build.STARTER_DECK_NOTE} ", "   ", "meine Notiz"):
+        with contextlib.closing(sqlite3.connect(database)) as db:
+            db.execute("UPDATE deck_revision SET note=? WHERE revision_id='r1'", (bad,))
+            db.commit()
+        with pytest.raises(SystemExit, match="eigene Daten"):
+            build.refuse_private_state(database)
 
 
 def test_traced_tables_become_the_groups_of_the_cache(home: Path) -> None:
