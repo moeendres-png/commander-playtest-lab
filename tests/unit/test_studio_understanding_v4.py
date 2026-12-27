@@ -33,7 +33,8 @@ def _fake_store(cards: list[tuple[str, str | None, str, str]]) -> SimpleNamespac
 def test_loader_reads_all_922_cards_and_meta() -> None:
     rows = card_understanding_v4.load()
     assert len(rows) == 922
-    meta = card_understanding_v4.load_meta()
+    meta_path = card_understanding_v4.DATASET_PATH.with_suffix(".meta.json")
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
     assert meta["n_cards"] == 922
     assert meta["version"] == "v4.1"
     assert meta["spread_floor"] == understanding_field_v4.SPREAD_FLOOR == 8

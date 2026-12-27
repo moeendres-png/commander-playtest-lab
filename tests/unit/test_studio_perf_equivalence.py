@@ -198,6 +198,12 @@ def _reference_cohort_shapes(
     return shapes
 
 
+def _compact(profile: dict[str, object]) -> dict[str, object]:
+    colours = profile["colours"]
+    assert isinstance(colours, list)
+    return {"lands": profile["lands"], "colours": {str(c["colour"]): c for c in colours}}
+
+
 def _reference_source_deck_groups(
     store: StudioStore, commander_names: Sequence[str]
 ) -> list[dict[str, object]]:
@@ -218,8 +224,7 @@ def _reference_source_deck_groups(
         for row in store.connection.execute(query, chunk):
             cards[str(row["deck_id"])].append(row)
     compact = {
-        deck_id: land_advisor._compact(land_advisor.deck_profile(rows))
-        for deck_id, rows in cards.items()
+        deck_id: _compact(land_advisor.deck_profile(rows)) for deck_id, rows in cards.items()
     }
     return [
         land_advisor.group_figures(

@@ -33,7 +33,6 @@ from commander_lab.studio.state_export import (
     read_state,
     rotate_copies,
     verify_state_file,
-    write_start_copy,
 )
 from commander_lab.studio.store import DataClass, StudioStore
 
@@ -389,6 +388,10 @@ def test_preflight_counts_collection_cards_without_oracle_id_n_of_n(tmp_path: Pa
     assert [m["card_id"] for m in report.collection_missing] == ["c_free"]
     # c_free is in no deck, mark or draft: it does not block
     assert report.ok
+
+
+def write_start_copy(store: StudioStore, data_folder: Path) -> Path:
+    return Path(str(state_export._start_copy(store, data_folder)["path"]))
 
 
 def test_a_card_without_oracle_id_stops_the_start_copy_and_keeps_older_copies(
@@ -897,7 +900,7 @@ def test_studio_user_state_v1_backward_compat_and_v2_tam_prices(tmp_path: Path) 
         )
         src_dump = _dump(src.connection)
         dst_dump = _dump(dst_v1.connection)
-        for name in state_export._TABLE_NAMES_V1:
+        for name in {table.name for table in state_export._TABLES_V1}:
             assert dst_dump[name] == src_dump[name]
     finally:
         dst_v1.close()
