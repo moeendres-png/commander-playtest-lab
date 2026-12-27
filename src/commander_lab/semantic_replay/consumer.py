@@ -33,6 +33,7 @@ from .fingerprint import (
     principal_observation_digest,
     seat_map_from_pilot_state,
 )
+from .recorder import STARTING_CONTRACT_TEMPLATE
 from .source_lock import collect_source_lock, verify_domain_lock, verify_source_lock
 from .tape import SemanticReplayTape, TapeSourceLock
 from .tape_helpers import (
@@ -70,17 +71,6 @@ def _seat_uuids(status: dict[str, Any], decision: dict[str, Any]) -> dict[int, s
                 if isinstance(pid, str):
                     mapping[int(item["seat"]) + 1] = pid
     return mapping
-
-
-def _observed_domain(status: dict[str, Any], manifest: Any) -> dict[str, Any]:
-    return {
-        "commanders": sorted(manifest.commander_identities),
-        "deck_hashes": sorted(d.deck_hash for d in manifest.decks),
-        "player_count": manifest.player_count,
-        "seat_map": sorted((s.seat, s.deck_id) for s in manifest.seat_principals),
-        "starting_life": manifest.starting_life,
-        "starting_player_contract": manifest.starting_player_selection_contract,
-    }
 
 
 @public_replay_errors
@@ -181,7 +171,21 @@ def replay_tape(
             raise ReplayDivergence(DivergenceClass.DOMAIN_LOCK_MISMATCH, "player count mismatch")
         if created.get("seed") != manifest.rules_seed:
             raise ReplayDivergence(DivergenceClass.RULES_RNG_RESULT_DRIFT, "seed mismatch")
-        verify_domain_lock(_observed_domain(created, manifest), _observed_domain(created, manifest))
+        # Only what the engine reports back; it names no seat map or commanders
+        # (those are bound by the deck content digests checked above).
+        verify_domain_lock(
+            {
+                "player_count": manifest.player_count,
+                "starting_life": manifest.starting_life,
+                "starting_player_contract": manifest.starting_player_selection_contract,
+            },
+            {
+                "player_count": created.get("player_count"),
+                "starting_life": created.get("starting_life"),
+                "starting_player_contract": STARTING_CONTRACT_TEMPLATE
+                + f" (chooser seat_index={created.get('starting_player_seat')})",
+            },
+        )
         status = client.request("start_full_game")
         if isinstance(status.get("failure"), dict):
             raise ReplayDivergence(
