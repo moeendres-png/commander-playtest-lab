@@ -79,11 +79,16 @@ def main() -> None:
         raise SystemExit(
             f"expected one current-boundary packet, found {[x['name'] for x in artifacts]}"
         )
-    if a.out_dir.exists():
-        shutil.rmtree(a.out_dir)
-    zipfile.ZipFile(
-        io.BytesIO(gh(f"repos/{a.repo}/actions/artifacts/{packet[0]['id']}/zip"))
-    ).extractall(a.out_dir)
+    # OUT_DIR is emptied before unpacking: only a directory that is empty or
+    # holds an earlier packet, and only once the download has succeeded.
+    out = a.out_dir
+    if out.exists() and any(out.iterdir()) and not (out / "EPOCH_IDENTITY.json").is_file():
+        raise SystemExit(f"{out} is not empty and holds no packet; nothing was deleted")
+    body = gh(f"repos/{a.repo}/actions/artifacts/{packet[0]['id']}/zip")
+    archive = zipfile.ZipFile(io.BytesIO(body))
+    if out.exists():
+        shutil.rmtree(out)
+    archive.extractall(out)
 
     identity = json.loads((a.out_dir / "EPOCH_IDENTITY.json").read_text())
     source = identity["producing_source"]

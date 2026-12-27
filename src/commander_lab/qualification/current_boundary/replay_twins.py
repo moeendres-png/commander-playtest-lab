@@ -86,16 +86,6 @@ REQUIRED_TWIN_SECTIONS: tuple[str, ...] = (
 # multi-thousand-decision twin does not bloat the current-boundary artifact.
 MAX_EMBEDDED_ENTRIES = 96
 
-_GENERIC_SUPPORTED_KINDS = frozenset(
-    {
-        "MULLIGAN",
-        "KEEP_OR_MULLIGAN",
-        "STARTING_PLAYER",
-        "CHOOSE_STARTING_PLAYER",
-        "ORDER_CHOICE",
-        "PRIORITY",
-    }
-)
 
 # --------------------------------------------------------------------------- #
 # Divergence vocabulary. These names are the comparison's public contract.
@@ -115,7 +105,6 @@ DIVERGENCE_STATE = "STATE_DIVERGENCE"
 DIVERGENCE_TERMINAL = "TERMINAL_DIVERGENCE"
 DIVERGENCE_TERMINAL_INCOMPLETE = "TERMINAL_INCOMPLETE"
 DIVERGENCE_SECTION_MISSING = "REQUIRED_SECTION_MISSING"
-DIVERGENCE_NOT_EXECUTED = "TWIN_NOT_EXECUTED"
 
 
 class ReplayTwinError(RuntimeError):

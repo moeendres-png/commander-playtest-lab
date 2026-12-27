@@ -768,19 +768,19 @@ def waehle_artefakt(u: Umgebung, gh: str, local_head: str) -> tuple[Artefakt | N
         arts = arts_doc.get("artifacts") if isinstance(arts_doc, dict) else None
         if not isinstance(arts, list):
             continue
-        for art in arts:
-            if (
-                isinstance(art, dict)
-                and isinstance(art.get("name"), str)
-                and art["name"].startswith(ARTIFACT_PREFIX)
-                and art["name"].endswith(f"-{run['head_sha']}")
-                and art.get("expired") is False
-            ):
-                size = art.get("size_in_bytes")
-                found = Artefakt(
-                    run["id"], art["name"], run["head_sha"], size if isinstance(size, int) else 0
-                )
-                return found, "gefunden"
+        found = [
+            Artefakt(run["id"], art["name"], run["head_sha"], size if isinstance(size, int) else 0)
+            for art in arts
+            if isinstance(art, dict)
+            and isinstance(art.get("name"), str)
+            and art["name"].startswith(ARTIFACT_PREFIX)
+            and art["name"].endswith(f"-{run['head_sha']}")
+            and art.get("expired") is False
+            for size in [art.get("size_in_bytes")]
+        ]
+        if found:
+            # The engine-only artifact of a run is far smaller than its full release.
+            return min(found, key=lambda art: art.size or MAX_ARTIFACT_BYTES), "gefunden"
     return None, "Es gibt kein gültiges Engine-Artefakt mehr (sie verfallen nach 30 Tagen)."
 
 

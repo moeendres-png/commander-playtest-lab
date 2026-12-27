@@ -350,11 +350,11 @@ def test_phyrexian_life_promise_ends_with_the_payment() -> None:
 
 @pytest.mark.parametrize(
     ("outcome", "expected"),
-    [("benefit", "yes"), ("detriment", "no"), ("aidontuseit", "yes")],
+    [("benefit", "yes"), ("detriment", "no"), ("aidontuseit", "no")],
 )
 def test_boolean_outcome_polarity(outcome: str, expected: str) -> None:
-    # aidontuseit moved from "no" to "yes" in #692: it labels a prompt the
-    # engine's AI declines, not a detriment, so it no longer aligns with No.
+    # aidontuseit is XMage's "an automatic player must not take this" (review
+    # finding R6-06). The kicker-like offers it also tags are still paid (#692).
     response = _policy().decide(_boolean(outcome, "Use the ability?"))
     assert response["selected_option_ids"] == [expected]
 

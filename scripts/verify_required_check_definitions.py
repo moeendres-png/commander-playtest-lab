@@ -1129,6 +1129,9 @@ _MODULE_LEVEL_FORBIDDEN = frozenset(
     {"globals", "setattr", "delattr", "__import__", "importlib", "monkeypatch"}
 )
 _BODY_FORBIDDEN = frozenset({"globals", "__import__", "importlib"})
+# Calls that end the pytest process or session, possibly with exit code 0.
+_EXIT_NAMES = frozenset({"_exit", "exit", "quit"})
+_EXIT_OWNERS = frozenset({"os", "sys", "pytest"})
 _NOT_PLAIN_MARKERS = frozenset({"skip", "skipif", "xfail", "usefixtures"})
 
 
@@ -1166,9 +1169,24 @@ def _import_allowed(node: ast.stmt) -> bool:
     return not any(m == "tests" or m.startswith("tests.") or m == "conftest" for m in modules)
 
 
+def _ends_the_run(node: ast.AST) -> bool:
+    """Whether this name ends the test process. A lint, not a sandbox: a renamed import or a
+    signal sent to the own process is not recognized and stays the reviewer's job."""
+    if isinstance(node, ast.Name):
+        return node.id in _EXIT_NAMES
+    if isinstance(node, ast.alias):
+        return node.name in _EXIT_NAMES
+    if not isinstance(node, ast.Attribute):
+        return False
+    owned = isinstance(node.value, ast.Name) and node.value.id in _EXIT_OWNERS
+    return node.attr == "_exit" or (node.attr in _EXIT_NAMES and owned)
+
+
 def _names_used(nodes: list[ast.AST], forbidden: frozenset[str]) -> bool:
     for root in nodes:
         for node in ast.walk(root):
+            if _ends_the_run(node):
+                return True
             if isinstance(node, ast.Name) and node.id in forbidden:
                 return True
             if isinstance(node, ast.alias) and node.name.split(".")[0] in forbidden:
@@ -1255,6 +1273,11 @@ def _benign_new_module(source: str) -> bool:
             if _names_used([node], _MODULE_LEVEL_FORBIDDEN):
                 return False
             continue
+        # A statement run at import only for its effect (the docstring is none).
+        if isinstance(node, ast.Raise) or (
+            isinstance(node, ast.Expr) and not isinstance(node.value, ast.Constant)
+        ):
+            return False
         if any(_reserved(name) for name in _bound_names(node)):
             return False
         for part in _executed_at_import(node):
@@ -1321,7 +1344,8 @@ def _benign_test_change(repo: Path, base: str, head: str, path: str) -> str | No
     Only a weight table or a ``tests/**/test_*.py`` module can be benign; every other file under
     ``tests/`` (``conftest.py``, helpers, ``pytest_shards.py``, the docs-test list, other data) is
     a gate input and always needs review. A test module is benign when it is new, or when every
-    statement it had is unchanged and the head only adds imports, constants, functions or classes.
+    statement it had is unchanged and the head only adds imports and plain ``test_*`` functions
+    (see ``_benign_module_change``).
     """
     if path in BENIGN_TEST_DATA:
         return "extended"

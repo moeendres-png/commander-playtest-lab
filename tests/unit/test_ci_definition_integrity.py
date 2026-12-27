@@ -1846,6 +1846,14 @@ NEW_MODULE_PROBES = {
     "monkeypatch at module level": "monkeypatch = None\ndef test_a(): assert True\n",
     "importlib in a body": "def test_a():\n    import importlib\n    importlib.reload(importlib)\n",
     "globals in a body": "def test_a():\n    globals().update({})\n",
+    # R9-04: these end pytest, possibly with exit code 0, before any other test ran.
+    "os._exit at module level": "import os\nos._exit(0)\ndef test_a(): assert True\n",
+    "sys.exit in an assignment": "import sys\nX = sys.exit(0)\ndef test_a(): assert True\n",
+    "_exit imported by name": "from os import _exit\n_exit(0)\ndef test_a(): assert True\n",
+    "os._exit in a body": "import os\ndef test_a():\n    os._exit(0)\n",
+    "pytest.exit in a body": "import pytest\ndef test_a():\n    pytest.exit('x', returncode=0)\n",
+    "bare call at module level": "import os\nos.kill(os.getpid(), 9)\ndef test_a(): assert True\n",
+    "raise at module level": "raise KeyboardInterrupt\ndef test_a(): assert True\n",
 }
 
 
@@ -1869,6 +1877,7 @@ def test_ordinary_new_test_module_with_fixtures_helpers_and_classes_is_benign(
     repository: tuple[Path, str],
 ) -> None:
     text = (
+        '"""A module docstring is no statement with an effect."""\n'
         "import json\nimport pytest\nfrom pathlib import Path\n"
         "LIMIT = 3\n"
         "@pytest.fixture\ndef data(tmp_path):\n    return tmp_path / 'x'\n"

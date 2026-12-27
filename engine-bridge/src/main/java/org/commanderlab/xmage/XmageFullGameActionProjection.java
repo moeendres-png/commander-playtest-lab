@@ -672,80 +672,23 @@ final class XmageFullGameActionProjection {
 
     /** WS229: strict integer array for the joint vector lane. */
     private static List<Integer> optionalIntegerArray(JsonObject choices) {
-        if (!choices.has("numeric_choices") || choices.get("numeric_choices").isJsonNull()) {
-            return null;
+        try {
+            return XmageFullGameDecisionController.optionalIntegerArray(choices, "numeric_choices");
+        } catch (XmageFullGameDecisionController.DecisionException exc) {
+            throw new ProjectionException(exc.getMessage());
         }
-        if (!choices.get("numeric_choices").isJsonArray()) {
-            throw new ProjectionException("PILOT_RESPONSE_INVALID: numeric_choices must be an array");
-        }
-        List<Integer> values = new ArrayList<>();
-        for (JsonElement element : choices.getAsJsonArray("numeric_choices")) {
-            try {
-                values.add(strictInt(element));
-            } catch (ProjectionException exc) {
-                throw new ProjectionException(
-                        "PILOT_RESPONSE_INVALID: non-integer element in numeric_choices");
-            }
-        }
-        return values;
     }
 
-    /**
-     * WS229 joint isGoodValues projection for the generic-submission lane.
-     * Mirrors the controller transport check: exact length, per-leg
-     * membership, total band. Bounds come verbatim from the pending frame.
-     */
+    /** WS229 joint isGoodValues projection: the controller's transport check. */
     private static void validateJointVector(List<Integer> vector, JsonObject context) {
-        JsonArray legs = context.getAsJsonArray("numeric_legs");
-        if (!context.has("numeric_total_min") || !context.has("numeric_total_max")) {
-            throw new ProjectionException(
-                    "BRIDGE_PROTOCOL_ERROR: joint frame is missing its total band");
-        }
-        int totalMin;
-        int totalMax;
         try {
-            totalMin = strictInt(context.get("numeric_total_min"));
-            totalMax = strictInt(context.get("numeric_total_max"));
-        } catch (ProjectionException exc) {
-            throw new ProjectionException(
-                    "BRIDGE_PROTOCOL_ERROR: joint frame total band is malformed");
+            XmageFullGameDecisionController.requireJointVector(vector, context);
+        } catch (XmageFullGameDecisionController.DecisionException exc) {
+            throw new ProjectionException(exc.getMessage());
         }
-        if (vector.size() != legs.size()) {
-            throw new ProjectionException(
-                    "PILOT_RESPONSE_INVALID: joint vector length " + vector.size()
-                            + " differs from legs " + legs.size());
-        }
-        int total = 0;
-        for (int index = 0; index < legs.size(); index++) {
-            JsonElement legElement = legs.get(index);
-            if (!legElement.isJsonObject()) {
-                throw new ProjectionException(
-                        "BRIDGE_PROTOCOL_ERROR: joint frame leg " + index + " is malformed");
-            }
-            JsonObject leg = legElement.getAsJsonObject();
-            int legMin;
-            int legMax;
-            try {
-                legMin = strictInt(leg.get("min"));
-                legMax = strictInt(leg.get("max"));
-            } catch (RuntimeException exc) {
-                throw new ProjectionException(
-                        "BRIDGE_PROTOCOL_ERROR: joint frame leg " + index + " is malformed");
-            }
-            int value = vector.get(index);
-            if (value < legMin || value > legMax) {
-                throw new ProjectionException(
-                        "PILOT_RESPONSE_INVALID: joint leg " + index + " value " + value
-                                + " out of range " + legMin + ".." + legMax);
-            }
-            total += value;
-        }
-        if (total < totalMin || total > totalMax) {
-            throw new ProjectionException(
-                    "PILOT_RESPONSE_INVALID: joint total " + total
-                            + " outside " + totalMin + ".." + totalMax);
-        }
-    }    private static boolean isTargetLike(String decisionClass) {
+    }
+
+    private static boolean isTargetLike(String decisionClass) {
         return "target".equals(decisionClass)
                 || "choose_object".equals(decisionClass)
                 || "target_amount".equals(decisionClass)

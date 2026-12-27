@@ -651,31 +651,6 @@ def test_receipt_round_trips_through_disk(tmp_path: Path) -> None:
 # --- PB-09 class: recorded candidate identity vs executing identity --------- #
 
 
-def test_matching_candidate_identity_is_accepted() -> None:
-    R.verify_candidate_identity(
-        recorded_commit="a" * 40, actual_commit="a" * 40, recorded_label="suite"
-    )
-
-
-def test_recorded_commit_differing_from_executing_is_refused() -> None:
-    with pytest.raises(R.ReceiptError, match="CANDIDATE_IDENTITY_DIVERGENCE"):
-        R.verify_candidate_identity(
-            recorded_commit="ef958ee9" + "0" * 32,
-            actual_commit="18bba95a4" + "0" * 32,
-            recorded_label="native suite forge:direct",
-        )
-
-
-def test_ancestor_is_not_accepted_as_identity() -> None:
-    """A descendant is a different tree and may carry Rules-Core changes."""
-    with pytest.raises(R.ReceiptError, match="CANDIDATE_IDENTITY_DIVERGENCE"):
-        R.verify_candidate_identity(
-            recorded_commit="ef958ee91ac6c9ce0152189f2654bf6e05abf273",
-            actual_commit="18bba95a4528f6ab5910633f1f87f603b8c4ddf8",
-            recorded_label="forge fork",
-        )
-
-
 # --- B3: requested classes must equal executed classes ---------------------- #
 
 

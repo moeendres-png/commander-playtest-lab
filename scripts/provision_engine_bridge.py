@@ -10,7 +10,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import shutil
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -25,6 +25,7 @@ from commander_lab.studio.launch import (
     build_appcds_archive,
     engine_state,
 )
+from commander_lab.studio.oneclick import Umgebung, engine_meldet_pin, stelle_bereit
 from commander_lab.studio.store import studio_data_dir
 
 
@@ -49,30 +50,41 @@ def provision_bridge(
 
     data_dir = (target_data_dir or studio_data_dir()).resolve()
     engine_dir = data_dir / "engine"
-    engine_dir.mkdir(parents=True, exist_ok=True)
+
+    # ENGINE_PIN.txt is only written for a JAR that reports this pin itself.
+    pin = canonical_xmage_engine_pin()
+    java = _java_executable()
+    if not java:
+        raise RuntimeError("Java not found: the JAR cannot be asked which engine pin it has")
+    umgebung = Umgebung(
+        repo=Path(__file__).resolve().parents[1],
+        data=data_dir,
+        windows=os.name == "nt",
+        interaktiv=False,
+        ja=False,
+        env=dict(os.environ),
+    )
+    reported = engine_meldet_pin(umgebung, java, source_path.resolve())
+    if reported != pin:
+        answer = reported[:12] if reported else "no answer within 180 s, or not a bridge JAR"
+        raise RuntimeError(
+            f"{source_path} does not report the pin {pin[:12]} "
+            f"(reported: {answer}); nothing was copied"
+        )
 
     dest_jar = data_dir / ENGINE_JAR
     source_sha256 = _compute_sha256(source_path)
 
-    # Copy JAR
-    shutil.copy2(source_path, dest_jar)
-    dest_sha256 = _compute_sha256(dest_jar)
-    if dest_sha256 != source_sha256:
-        raise RuntimeError("Checksum mismatch after copying engine bridge JAR")
-
-    # Record digest and canonical pin
-    pin = canonical_xmage_engine_pin()
-    (engine_dir / "xmage-engine-bridge.jar.sha256").write_text(
-        f"{dest_sha256}  xmage-engine-bridge.jar\n", encoding="utf-8"
-    )
-    (engine_dir / "ENGINE_PIN.txt").write_text(f"{pin}\n", encoding="utf-8")
+    # Copy JAR, digest, pin and the engine's confirmation
+    if not stelle_bereit(source_path, engine_dir, source_sha256, pin, "unbekannt", gemeldet=True):
+        raise RuntimeError("Copying the engine bridge JAR failed")
 
     payload: dict[str, object] = {
         "status": "provisioned",
         "jar_path": str(dest_jar),
-        "sha256": dest_sha256,
+        "sha256": source_sha256,
         "engine_pin": pin,
-        "java_executable": _java_executable(),
+        "java_executable": java,
     }
     if with_appcds:
         payload["appcds"] = build_appcds_archive(data_dir, jar=dest_jar, decisions=decisions)

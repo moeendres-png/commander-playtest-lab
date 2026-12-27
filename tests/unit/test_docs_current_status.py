@@ -20,6 +20,8 @@ ORIENTATION_DOCS = (
     "docs/README.md",
     "docs/claude/SESSION_PLAYBOOK.md",
     "README.md",
+    "docs/RETENTION_AND_LIFECYCLE_POLICY.md",
+    ".claude/skills/CURATION_DECISIONS.md",
 )
 
 STALE_TOKENS = ("NOT CLAIMED", "NOT_CLAIMED", "NOT SELECTED", "NOT_SELECTED")

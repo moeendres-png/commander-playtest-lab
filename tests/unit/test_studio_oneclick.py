@@ -399,6 +399,23 @@ def test_artifact_choice_prefers_the_local_head(world: World) -> None:
     assert picked is not None and picked.run_id == 8
 
 
+def test_artifact_choice_takes_the_engine_files_not_the_whole_release(world: World) -> None:
+    u, run, _out = world
+    full = f"{oc.ARTIFACT_PREFIX}1.25.0-{HEAD}"
+    small = f"{oc.ARTIFACT_PREFIX}engine-1.25.0-{HEAD}"
+    arts = [
+        {"name": full, "expired": False, "size_in_bytes": 664_000_000},
+        {"name": small, "expired": False, "size_in_bytes": 60_000_000},
+    ]
+    run.on(has("api"), _runs(_run(8, HEAD)))
+    run.on(
+        lambda c: "actions/runs/8/artifacts" in " ".join(c),
+        oc.Lauf(0, json.dumps({"artifacts": arts})),
+    )
+    picked, _reason = oc.waehle_artefakt(u, "gh", HEAD)
+    assert picked is not None and picked.name == small
+
+
 def _gh_world(u: oc.Umgebung, run: FakeRun, *, pin: str = PIN, sha: str = HEAD) -> None:
     tools = {"git": "/usr/bin/git", "java": "/usr/bin/java", "gh": "gh"}
     u.which = lambda name: tools.get(name)

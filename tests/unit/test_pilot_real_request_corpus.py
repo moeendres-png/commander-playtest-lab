@@ -239,7 +239,8 @@ def test_diff_reports_paid_cast_fixes_and_counts_an_additionally_changed_pilot(
     # one block the #2052 urgent rule no longer spends on a chump a cheaper creature can
     # take, and the one forced graveyard exile #2053 now answers with the cheaper card,
     # the two answers that rest on a card XMage spells without its accents (#2487), and the
-    # Relic of Sauron the pilot no longer taps for cards in its own upkeep (#2487).
+    # Relic of Sauron the pilot no longer taps for cards in its own upkeep (#2487), and the
+    # first-strike block that now counts as a free kill (review finding R6-02).
     # Every other stateless answer must stay identical.
     changed_rows = [
         (row, outcome)
@@ -247,7 +248,7 @@ def test_diff_reports_paid_cast_fixes_and_counts_an_additionally_changed_pilot(
         if row["stateless"]
         and corpus_tool.answer_key(outcome["answer"]) != corpus_tool.answer_key(row["answer"])
     ]
-    assert len(changed_rows) == 9
+    assert len(changed_rows) == 10
 
     def chosen(row: dict[str, Any], answer: dict[str, Any]) -> dict[str, Any]:
         options = row["request"]["legal_options"]
@@ -280,8 +281,14 @@ def test_diff_reports_paid_cast_fixes_and_counts_an_additionally_changed_pilot(
     ]
 
     block_rows = [(r, o) for r, o in changed_rows if r["class"] == "declare_blocker"]
-    assert len(block_rows) == 1
-    for row, outcome in block_rows:
+    assert len(block_rows) == 2
+    # R6-02: Lorehold Archivist (3/2, first strike) kills the 2/2 Guttersnipe before it deals
+    # damage (CR 510.4); the recorded pilot read a trade and let it through.
+    free_kills = [(r, o) for r, o in block_rows if not r["answer"]["selected_option_ids"]]
+    assert [chosen(r, o["answer"])["label"] for r, o in free_kills] == [
+        "Lorehold Archivist blocks Guttersnipe"
+    ]
+    for row, outcome in (pair for pair in block_rows if pair not in free_kills):
         # #2052: at 8 life against 18 damage the Claim Jumper no longer chumps the 6/6
         # Orc Army Token - an untapped Spirit Token worth less takes that hit when it is
         # asked - so the Jumper takes the block that kills, Notion Thief.
@@ -308,7 +315,7 @@ def test_diff_reports_paid_cast_fixes_and_counts_an_additionally_changed_pilot(
         for row, outcome in accent_rows
         if row["class"] == "choose_object"
     }
-    assert "changed in total: 9 of" in quiet, quiet
+    assert "changed in total: 10 of" in quiet, quiet
 
     _break_priority_answers(monkeypatch, legal=True)
     assert corpus_tool.diff(args) == 0
@@ -316,7 +323,7 @@ def test_diff_reports_paid_cast_fixes_and_counts_an_additionally_changed_pilot(
     priority_line = next(line for line in loud.splitlines() if line.strip().startswith("priority"))
     changed = int(priority_line.split()[1])
     assert changed > 0, loud
-    assert "changed in total: 9 of" not in loud
+    assert "changed in total: 10 of" not in loud
 
 
 def test_a_full_dump_is_replayed_with_one_policy_per_seed(

@@ -1066,8 +1066,8 @@ final class XmageFullGameDecisionController {
         int totalMin;
         int totalMax;
         try {
-            totalMin = context.get("numeric_total_min").getAsInt();
-            totalMax = context.get("numeric_total_max").getAsInt();
+            totalMin = strictBound(context, "numeric_total_min");
+            totalMax = strictBound(context, "numeric_total_max");
         } catch (RuntimeException exc) {
             throw new DecisionException(
                     "BRIDGE_PROTOCOL_ERROR: joint frame total band is malformed", exc);
@@ -1089,8 +1089,8 @@ final class XmageFullGameDecisionController {
             int legMin;
             int legMax;
             try {
-                legMin = leg.get("min").getAsInt();
-                legMax = leg.get("max").getAsInt();
+                legMin = strictBound(leg, "min");
+                legMax = strictBound(leg, "max");
             } catch (RuntimeException exc) {
                 throw new DecisionException(
                         "BRIDGE_PROTOCOL_ERROR: joint frame leg " + index + " is malformed", exc);
@@ -1238,6 +1238,15 @@ final class XmageFullGameDecisionController {
         return values;
     }
 
+    /** A frame bound must be present and a strict integer. */
+    private static int strictBound(JsonObject object, String property) {
+        Integer value = optionalInteger(object, property);
+        if (value == null) {
+            throw new DecisionException("BRIDGE_PROTOCOL_ERROR: " + property + " is missing");
+        }
+        return value;
+    }
+
     private static Integer optionalInteger(JsonObject object, String property) {
         if (!object.has(property) || object.get(property).isJsonNull()) {
             return null;
@@ -1263,7 +1272,7 @@ final class XmageFullGameDecisionController {
         }
     }
 
-    private static List<Integer> optionalIntegerArray(JsonObject object, String property) {
+    static List<Integer> optionalIntegerArray(JsonObject object, String property) {
         if (!object.has(property) || object.get(property).isJsonNull()) {
             return null;
         }

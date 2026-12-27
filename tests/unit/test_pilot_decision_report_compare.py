@@ -142,3 +142,20 @@ def test_json_output(tmp_path: Path) -> None:
     assert metric["changed"] is False
     assert metric["mean_delta"] == pytest.approx(0.0)
     assert payload["warnings"] == []
+
+
+def test_a_game_without_the_metric_is_left_out_of_it_not_read_as_zero() -> None:
+    before = [_row(seed=s, spells_cast=60.0) for s in range(1, 13)]
+    batched = [
+        {"pod": "real", "seed": s, "players": 4, "status": "ok", "decisions_recorded": False}
+        for s in range(1, 13)
+    ]
+    result = pdr.compare_reports(_report(before), _report(batched), primary=None)
+    assert "spells_cast" not in result["metrics"]
+    assert any("12 of 12 paired games" in w for w in result["warnings"])
+
+    # One batched pair among recorded ones: the figures cover the other eleven.
+    mixed = [*(_row(seed=s, spells_cast=60.0) for s in range(1, 12)), batched[11]]
+    metric = pdr.compare_reports(_report(before), _report(mixed))["metrics"]["spells_cast"]
+    assert metric["paired_games"] == 11
+    assert metric["after_mean"] == pytest.approx(60.0)

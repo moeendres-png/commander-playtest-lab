@@ -83,6 +83,8 @@ class _PolicyState:
             raise ValueError("full-game pilot bindings must cover seats 1..N exactly")
         self._pilots = {item.binding.seat: item for item in runtime_pilots}
         self._player_count = len(runtime_pilots)
+        # The table's free-mulligan override; None means XMage's default for the seat count.
+        self.free_mulligans: int | None = None
         self.scenario_seed = scenario_seed
         # Per-state object index cache (initialized lazily in _find_object). The
         # indexed state is kept by reference: an id() is unique only among live

@@ -334,7 +334,7 @@ def run_af01(
     def _poll() -> dict[str, Any]:
         if full_game:
             return poll_full_game_decision(proc)
-        return poll_decision(proc, str(game_id), seat_count=seat_count, candidate=candidate)
+        return poll_decision(proc, str(game_id), seat_count=seat_count)
 
     def _submit(identity: dict[str, Any], proposal: dict[str, Any]) -> dict[str, Any]:
         if full_game:

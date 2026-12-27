@@ -32,7 +32,6 @@ from .store import DATABASE_NAME, STUDIO_DATA_ENV, studio_data_dir
 _REQUIRED_IMPORTS: tuple[tuple[str, str], ...] = (
     ("pydantic", "pydantic"),
     ("openpyxl", "openpyxl"),
-    ("PyYAML", "yaml"),
     ("typer", "typer"),
     ("fastapi", "fastapi"),
     ("uvicorn", "uvicorn"),

@@ -90,6 +90,8 @@ def test_provision_engine_bridge_with_appcds(tmp_path: Path, monkeypatch, capsys
     assert spec is not None and spec.loader is not None
     prov = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(prov)
+    monkeypatch.setattr(prov, "_java_executable", lambda: "/usr/bin/java")
+    monkeypatch.setattr(prov, "engine_meldet_pin", lambda *_: prov.canonical_xmage_engine_pin())
 
     src_jar = tmp_path / "built.jar"
     src_jar.write_bytes(b"bridge-bytes")

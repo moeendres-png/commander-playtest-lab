@@ -67,7 +67,7 @@ bridge. Configure a provider-specific bridge command that binds the upstream
 engine to `schemas/engine_adapter_protocol.schema.json`:
 
 ```bash
-export ENGINE_START_COMMAND='java -jar /path/to/commander-lab-xmage-bridge.jar'
+export ENGINE_START_COMMAND='java -jar /path/to/commander-lab-xmage-bridge.jar full-game'
 export ENGINE_PROVIDER=xmage
 export ENGINE_MODE=external
 ./scripts/verify_engine.sh
@@ -86,7 +86,7 @@ them for `docker-compose.engine.yml` build-arg
 interpolation (`--profile` still selects the requested service):
 
 ```bash
-export ENGINE_START_COMMAND='java -jar /workspace/vendor/engine-binaries/xmage/bridge.jar'
+export ENGINE_START_COMMAND='java -jar /workspace/vendor/engine-binaries/xmage/bridge.jar full-game'
 ./scripts/docker_build_engine.sh xmage build
 ./scripts/docker_build_engine.sh xmage up
 ```

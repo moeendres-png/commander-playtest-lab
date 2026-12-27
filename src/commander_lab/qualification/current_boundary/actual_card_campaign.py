@@ -43,13 +43,11 @@ The campaign never implements a Rules engine and never reconstructs legality:
 Blocker vocabulary (exactly one per non-PASS row)
 -------------------------------------------------
 
-``DEPENDENCY_WAITING``    the first blocker is on a surface currently owned by
-                          another active writer (PR #450 / PR #452); not edited.
 ``FIXTURE_DEFECT``        the frozen record itself cannot yield the declared
                           obligation (e.g. an obligation with no executable
                           event vocabulary at all).
 ``HARNESS_DEFECT``        the Lab qualification harness/executor cannot yet
-                          express the obligation, and the surface is free now.
+                          express the obligation.
 ``PROVIDER_ADAPTER_DEFECT`` the Lab-owned XMage bridge restoration cannot
                           construct a dimension the record requires.
 ``ENGINE_DEFECT``         the pinned engine violated a rules obligation that the
@@ -57,8 +55,7 @@ Blocker vocabulary (exactly one per non-PASS row)
 ``UNKNOWN``               the evidence is insufficient to attribute the blocker;
                           never upgraded.
 
-The ``blocker_surface`` and ``blocker_owner`` fields carry the exact path and
-owner so a newer source lock can re-adjudicate without re-running the campaign.
+The ``blocker_surface`` field carries the exact path a fix would have to change.
 """
 
 from __future__ import annotations
@@ -86,38 +83,18 @@ SEED = 424242
 
 CORPUS_COUNT = 29
 
-BLOCKER_DEPENDENCY_WAITING = "DEPENDENCY_WAITING"
 BLOCKER_FIXTURE_DEFECT = "FIXTURE_DEFECT"
 BLOCKER_HARNESS_DEFECT = "HARNESS_DEFECT"
 BLOCKER_PROVIDER_ADAPTER_DEFECT = "PROVIDER_ADAPTER_DEFECT"
 BLOCKER_ENGINE_DEFECT = "ENGINE_DEFECT"
 BLOCKER_UNKNOWN = "UNKNOWN"
 
-BLOCKER_CLASSES = (
-    BLOCKER_DEPENDENCY_WAITING,
-    BLOCKER_FIXTURE_DEFECT,
-    BLOCKER_HARNESS_DEFECT,
-    BLOCKER_PROVIDER_ADAPTER_DEFECT,
-    BLOCKER_ENGINE_DEFECT,
-    BLOCKER_UNKNOWN,
-)
 
 OUTCOME_DIRECT_PASS = "DIRECT_PASS"
 OUTCOME_BLOCKED = "BLOCKED"
 OUTCOME_MEASURED = "MEASURED"
 OUTCOME_FAIL = "FAIL"
 OUTCOME_UNKNOWN = "UNKNOWN"
-
-# Surfaces that currently belong to another active writer. A blocker whose fix
-# would have to change one of these is DEPENDENCY_WAITING instead of a free
-# HARNESS_DEFECT. The mapping is campaign data, not a statement about the
-# repository forever: Phase 2 (after both PRs are terminal and their bytes are
-# impact-adjudicated) rebuilds it from live ownership.
-# #450 (midgame executor and probe) and #452/#460/#462 (successor contract)
-# are merged: no surface this campaign depends on has a foreign writer any
-# more, so an executor gap is a harness defect and a missing script step a
-# fixture defect, both for this campaign to correct.
-DEFAULT_FOREIGN_OWNED_SURFACES: Mapping[str, str] = {}
 
 SURFACE_CAMPAIGN = "src/commander_lab/qualification/current_boundary/actual_card_campaign.py"
 SURFACE_MIDGAME_ROWS = "src/commander_lab/qualification/current_boundary/midgame_rows.py"
@@ -132,7 +109,7 @@ SURFACE_SUCCESSOR_CONTRACT = "qualification/pre-freeze-successor/"
 # Decision classes whose answering machinery belongs to the generic production
 # executor surface: priority passes, mana payment from declared sources, and the
 # two combat declaration classes (attackers are driven by the record's own
-# assignment steps; blockers are not answered by the executor at all). A frame
+# assignment steps; blockers by `_blocker_answer`). A frame
 # in this set is an executor gap, never a fixture-contract gap.
 EXECUTOR_SURFACE_DECISION_CLASSES = frozenset(
     {"priority", "mana_payment", "declare_attacker", "declare_blocker"}
@@ -156,14 +133,6 @@ QUALIFIED_TEMPORAL_POINTS = frozenset(
         ("postcombat_main", "main"),
     }
 )
-
-# The generic production executor's supported scripted action kinds. Derived by
-# reading the executor's own dispatch (``midgame_rows._scripted_priority_action``
-# and ``_scripted_answer``): this is a capability statement about the executor,
-# not a rules statement, and it is re-derived in ``executor_requirements`` from
-# the record so a drifted executor shows up as a measurement mismatch.
-EXECUTOR_SUPPORTED_PRIORITY_ACTIONS = frozenset({"cast", "cast_commander"})
-EXECUTOR_UNSUPPORTED_SELECTOR_PREFIX = "selector:"
 
 
 class ActualCardCampaignError(RuntimeError):
@@ -602,10 +571,6 @@ class ObligationPlan:
         }
 
 
-def _life(principal: str, value: int) -> Any:
-    return midgame_rows_mod.TerminalCheck("life", principal=principal, value=value)
-
-
 def _commander_prior_casts(principal: str, value: int) -> Any:
     return midgame_rows_mod.TerminalCheck("commander_prior_casts", principal=principal, value=value)
 
@@ -622,14 +587,9 @@ def _not_on_battlefield(principal: str, identity: str) -> Any:
     )
 
 
-def _events(event_type: str, *where: tuple[str, Any], count: int | None = None) -> Any:
-    """Engine tape events of one type meeting every field constraint.
-
-    ``count=None`` needs at least one; an integer needs exactly that many.
-    """
-    return midgame_rows_mod.TerminalCheck(
-        "events", value=count, event_type=event_type, where=tuple(where)
-    )
+_life = midgame_rows_mod._life
+_events = midgame_rows_mod._event
+_precede = midgame_rows_mod._before
 
 
 def _selected(decision_class: str, label: str) -> Any:
@@ -644,16 +604,6 @@ def _permanent(kind: str, principal: str, identity: str, value: Any) -> Any:
 
 def _tapped(principal: str, identity: str) -> Any:
     return _permanent("tapped", principal, identity, True)
-
-
-def _precede(earlier: Any, later: Any) -> Any:
-    """Every event of ``earlier``'s pattern precedes the first of ``later``'s."""
-    return midgame_rows_mod.TerminalCheck(
-        "events_precede",
-        event_type=earlier.event_type,
-        where=earlier.where,
-        value=(later.event_type, later.where),
-    )
 
 
 def _in_graveyard(principal: str, identity: str) -> Any:
@@ -1374,7 +1324,7 @@ PLANS: dict[str, ObligationPlan] = {
     # the stack with the Crawler on the battlefield. Divination resolves and
     # P1 draws two cards; each draw triggers the Crawler and each opponent
     # loses 1 life per trigger. The Crawler's power and toughness are P1's hand
-    # size, so 5/5 is the hand of exactly five cards.
+    # size, so 13/13 is the hand of exactly thirteen cards.
     "CARD_16": ObligationPlan(
         fixture_id="CARD_16",
         proofs=(
@@ -2085,8 +2035,8 @@ def derive_row_spec(record: Mapping[str, Any], plan: ObligationPlan | None) -> A
     Mana sources are the record's own declared explicit payment sources, in the
     record's order; the executor taps only what the charged cost needs. Terminal
     checks and mode bindings come from the obligation plan. A row with no plan
-    gets a spec with no terminal checks, so it can never verify: measurement
-    output is diagnostic, not credit.
+    cannot verify (``evaluate_row`` requires one): measurement output is
+    diagnostic, not credit.
     """
     sources: list[str] = []
     for cost in record.get("action_cost_state") or ():
@@ -2374,7 +2324,6 @@ def classify(
     measurement: RowMeasurement,
     *,
     expected_engine_commit: str | None,
-    foreign_owned_surfaces: Mapping[str, str] | None = None,
     causal_entry_rows: Collection[str] = (),
 ) -> dict[str, Any]:
     """Deterministic classification of one measured row.
@@ -2383,18 +2332,8 @@ def classify(
     class with the exact surface and owner. No branch here can produce
     ``DIRECT_PASS``; that is decided only by :func:`evaluate_row`.
     """
-    surfaces = dict(foreign_owned_surfaces or {})
 
-    def dependency(surface: str, detail: str) -> dict[str, Any]:
-        owner = surfaces.get(surface)
-        if owner:
-            return {
-                "outcome": OUTCOME_BLOCKED,
-                "blocker_class": BLOCKER_DEPENDENCY_WAITING,
-                "blocker_surface": surface,
-                "blocker_owner": owner,
-                "blocker_detail": detail,
-            }
+    def harness_defect(surface: str, detail: str) -> dict[str, Any]:
         return {
             "outcome": OUTCOME_BLOCKED,
             "blocker_class": BLOCKER_HARNESS_DEFECT,
@@ -2425,7 +2364,7 @@ def classify(
                 # production probe declares a causal entry for this row and can
                 # reach the position; the causal driver is where the remaining
                 # work lives.
-                return dependency(
+                return harness_defect(
                     SURFACE_MIDGAME_PROBE,
                     "the direct native state load refuses the record's stack object "
                     f"({engine_token}); the current production probe declares a causal-entry "
@@ -2538,7 +2477,7 @@ def classify(
             ),
         }
     if "is not executed by this lane" in detail:
-        return dependency(
+        return harness_defect(
             SURFACE_MIDGAME_ROWS,
             f"the generic production executor cannot express the record's scripted step: {detail}",
         )
@@ -2558,7 +2497,7 @@ def classify(
             or frame_class in EXECUTOR_SURFACE_DECISION_CLASSES
             or frame_class is None
         ):
-            return dependency(
+            return harness_defect(
                 SURFACE_MIDGAME_ROWS,
                 "the engine offered a decision the generic production executor cannot answer "
                 f"from the record's declared script: {detail}",
@@ -2568,22 +2507,20 @@ def classify(
             f"script ({frame_class!r}; the record scripts {sorted(scripted_classes)}); recorded "
             "by the engine as: " + detail
         )
-        if not surfaces.get(SURFACE_SUCCESSOR_CONTRACT):
-            return {
-                "outcome": OUTCOME_BLOCKED,
-                "blocker_class": BLOCKER_FIXTURE_DEFECT,
-                "blocker_surface": SURFACE_SUCCESSOR_CONTRACT,
-                "blocker_owner": None,
-                "blocker_detail": missing_step,
-            }
-        return dependency(SURFACE_SUCCESSOR_CONTRACT, missing_step)
+        return {
+            "outcome": OUTCOME_BLOCKED,
+            "blocker_class": BLOCKER_FIXTURE_DEFECT,
+            "blocker_surface": SURFACE_SUCCESSOR_CONTRACT,
+            "blocker_owner": None,
+            "blocker_detail": missing_step,
+        }
     if detail.startswith("arrival failed closed"):
-        return dependency(
+        return harness_defect(
             SURFACE_MIDGAME_PROBE,
             f"the record-aware arrival driver refused the row: {detail}",
         )
     if detail.startswith("the engine did not reach the record's checkpoint"):
-        return dependency(
+        return harness_defect(
             SURFACE_MIDGAME_PROBE,
             f"the arrival driver never reached the record's temporal checkpoint: {detail}",
         )
@@ -2598,7 +2535,7 @@ def classify(
             ),
         }
     if detail.startswith("a declared mana source was not placed"):
-        return dependency(
+        return harness_defect(
             SURFACE_MIDGAME_ROWS,
             f"the record's declared mana sources are not in the constructed state: {detail}",
         )
@@ -2651,7 +2588,6 @@ def evaluate_row(
     measurement: RowMeasurement,
     *,
     expected_engine_commit: str | None,
-    foreign_owned_surfaces: Mapping[str, str] | None = None,
     causal_entry_rows: Collection[str] = (),
 ) -> dict[str, Any]:
     """The row's verdict. ``DIRECT_PASS`` requires complete, bound evidence."""
@@ -2662,7 +2598,6 @@ def evaluate_row(
         row,
         measurement,
         expected_engine_commit=expected_engine_commit,
-        foreign_owned_surfaces=foreign_owned_surfaces,
         causal_entry_rows=causal_entry_rows,
     )
     proofs = plan_proof_status(row, execution) if plan is not None else []
@@ -2762,38 +2697,35 @@ def positive_receipt(
             f"{row.fixture_id} is not directly proven; no positive receipt"
         )
     execution = measurement.execution or {}
-    document: dict[str, Any] = {
-        "schema_version": receipt_mod.POSITIVE_FIXTURE_RECEIPT_SCHEMA,
-        "candidate": candidate,
-        "candidate_commit": candidate_commit,
-        "runner_digest": runner_digest,
-        "fixture_id": row.fixture_id,
-        "test_identity": TEST_IDENTITY_PREFIX + row.fixture_id,
-        "execution_mode": EXECUTION_MODE,
-        "construction_verdict": evaluation.get("construction_verdict"),
-        "obligation_exercised": {
+    return receipt_mod.positive_fixture_receipt(
+        candidate=candidate,
+        candidate_commit=candidate_commit,
+        runner_digest=runner_digest,
+        fixture_id=row.fixture_id,
+        test_identity=TEST_IDENTITY_PREFIX + row.fixture_id,
+        execution_mode=EXECUTION_MODE,
+        obligation_exercised={
             "required_events": list(row.required_events),
             "terminal_postconditions": list(row.terminal_postconditions),
             "terminal_checks": sorted(execution.get("terminal_facts") or {}),
             "requested_state_digest": row.requested_state_digest,
             "obligation_digest": row.obligation_digest,
         },
-        "observed_assertion": {
+        observed_assertion={
             "token_evidence": execution.get("token_evidence") or {},
             "terminal_facts": execution.get("terminal_facts") or {},
             "typed_refusals": execution.get("refusals") or [],
             "postcondition_proofs": evaluation.get("postcondition_proofs") or [],
             "engine_artifact": measurement.engine_artifact,
         },
-        "assertion_kind": "POSITIVE_BEHAVIOUR",
-        "assertion_class": (
-            "TYPED_FAIL_CLOSED_REFUSAL" if execution.get("refusals") else "BEHAVIOUR_OBSERVED"
-        ),
-        "outcome": "PASS",
-        "runtime_receipt_digest": receipt_mod.document_digest(dict(execution)),
-    }
-    document["receipt_digest"] = receipt_mod.document_digest(document)
-    return document
+        runtime_receipt_digest=receipt_mod.document_digest(dict(execution)),
+        extra={
+            "construction_verdict": evaluation.get("construction_verdict"),
+            "assertion_class": (
+                "TYPED_FAIL_CLOSED_REFUSAL" if execution.get("refusals") else "BEHAVIOUR_OBSERVED"
+            ),
+        },
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -3015,7 +2947,6 @@ def execute_and_persist(
             row,
             measurement,
             expected_engine_commit=candidate_commit,
-            foreign_owned_surfaces=DEFAULT_FOREIGN_OWNED_SURFACES,
             causal_entry_rows=causal_entry_rows,
         )
         if evaluation.get("outcome") == OUTCOME_DIRECT_PASS:

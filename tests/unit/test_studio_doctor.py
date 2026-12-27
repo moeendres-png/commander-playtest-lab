@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -212,3 +214,14 @@ def test_doctor_fails_closed_on_corrupt_sqlite_database_without_modifying_it(
     assert unconfigured["database_valid"] is False
 
     assert db_path.read_bytes() == corrupt_bytes
+
+
+def test_every_required_package_is_installed_by_the_owner_install() -> None:
+    project = tomllib.loads(
+        (Path(__file__).resolve().parents[2] / "pyproject.toml").read_text(encoding="utf-8")
+    )["project"]
+    installed = {
+        re.split(r"[<>=!\[ ]", item, maxsplit=1)[0].casefold()
+        for item in [*project["dependencies"], *project["optional-dependencies"]["api"]]
+    }
+    assert {name.casefold() for name, _ in doctor._REQUIRED_IMPORTS} <= installed

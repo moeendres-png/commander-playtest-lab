@@ -569,7 +569,6 @@ def _capture(record: dict[str, Any]) -> kp.Capture:
         scoped_arrival=scoped,
         projections=projections,
         natives=dict(NATIVE),
-        viewer_state={"actor_id": NATIVE["P1"]},
         events={"events": events},
         capabilities=copy.deepcopy(CAPABILITIES),
         attempts=attempts,

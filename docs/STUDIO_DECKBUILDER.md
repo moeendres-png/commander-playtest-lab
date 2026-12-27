@@ -1,8 +1,13 @@
 # Commander Studio: deck builder (BUILD)
 
 Scope: `docs/OWNER_DECISION_STUDIO_BUILD_PLAY_SIMULATE_20261110.md`. The deck builder is a
-local web application in `src/commander_lab/studio/`. It works on the Owner's collection and
-currently on one commander (Chulane, `docs/OWNER_DECK_FOCUS_CURRENT.md`).
+local web application in `src/commander_lab/studio/`. It works on the Owner's collection with
+Chulane, the only active owner deck for optimization (`docs/OWNER_DECK_FOCUS_CURRENT.md`), and TAM
+as second commander (register E14).
+
+The tier list is `bewertungen.html` (header link "Tier list"; register E25): the labelled model
+readings of `data/ratings`, S to F per commander and table size, read from
+`GET /api/ratings/{deck}`. They are no measure of playing strength (`docs/knowledge/bewertungen.md`).
 
 ## The table (start page)
 
@@ -181,7 +186,7 @@ correlation with its sample size, never a causal card strength and never a tier.
 comparison of function. The order is descriptive (more shared roles, smaller mana value
 difference, name) and `improvement_claimed` is always false, because no outcome evidence exists.
 
-The page `tierliste.html` (link "Tierliste" in the header) shows this: views Chulane, Global and
+The usage-data page `tierliste.html` (link "Usage data" on the tier list page) shows this: views Chulane, Global and
 current deck revision; every card "Unbewertet"; columns for mechanics, roles with origin, source
 decks as count of denominator, EDHREC inclusion, real games and simulation; an evidence drawer per
 card with all rows and the function alternatives; and a research list of what is missing per
@@ -205,7 +210,7 @@ For every card the column **Verbreitung (gezählt)** shows the pool view "Nutzun
 and `hits/denominator`, the number of distinct decks of the chosen universe that contain the
 card over the number of decks in the universe, as one number contract of class GEZÄHLT
 (`zahl.js`, with the universe as cohort and origin). It has no level letter since Q1-b5 (#1680,
-decision E2): the only lettered scale of the tier list is the strength index S to D. The panel
+decision E2): the only lettered scale of the usage-data page is the strength index S to D. The panel
 shows the denominator with its split by platform and by bracket, and a short snapshot id of the
 exact decks counted. The card drawer repeats the numbers, the universe minimum, every spelling
 found, and loads "Zusammen gespielt mit" (co-occurrence) on demand. The filter "Verbreitung"
@@ -398,7 +403,7 @@ The page names two different things and never mixes them: "Stärke-Index (Schät
 Nutzungsdaten)" (this index) and "Ergebnis aus Partien (noch nicht bewertet)" (the outcome
 evidence, `UNRATED`).
 
-### Tierliste page: operation (UX batch 1, #1369)
+### Usage-data page `tierliste.html`: operation (UX batch 1, #1369)
 
 Display and operation only; no figure, index or tier changed (the `POST /api/strength` payload is
 identical apart from the snapshot stamp). The sentence "Stufe = Nutzung in Chulane-Decks,
@@ -1975,9 +1980,11 @@ results, an automatic revision changelog (`+Neu im Deck` / `-Entfernt`) against 
 or an explicit `base_revision_id`, Tagger role coverage counts with denominator, and the full card
 list grouped into Commander, Zauber, and Länder.
 
-### Not built: purchase mode
+### Purchases
 
-"Kauf-Modus" (try cards outside the collection) is explicitly later (issue #1174 item 7).
+The pool can add missing Commander-legal cards ("Purchase pool (missing cards)"). The TAM purchase
+list and the Chulane purchase view show guide values (Richtwerte) under `AGENTS.md` §12. The Studio
+handles no purchase.
 
 ## Start
 

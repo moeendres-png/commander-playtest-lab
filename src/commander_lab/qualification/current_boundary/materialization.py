@@ -191,11 +191,6 @@ MID_GAME_MECHANISM_FAMILIES: dict[str, tuple[str, ...]] = {
     "multiplayer_lifecycle": ("player_leaves:", "player_loses:", "multiplayer_cleanup:"),
 }
 
-# A prefix appearing in any family marks the event as a mid-game mechanism.
-MID_GAME_MECHANISM_PREFIXES: tuple[str, ...] = tuple(
-    sorted({event for events in MID_GAME_MECHANISM_FAMILIES.values() for event in events})
-)
-
 
 def mid_game_mechanisms(record: dict[str, Any]) -> list[str]:
     """The mid-game mechanisms this obligation requires, by name.

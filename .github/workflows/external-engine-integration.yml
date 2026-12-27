@@ -229,6 +229,7 @@ jobs:
             > artifacts/external-engine/XMAGE_RUNTIME_IDENTITY.txt
       - name: Generate evidence checksums
         if: always()
+        shell: bash
         run: |
           mkdir -p artifacts/external-engine
           find artifacts/external-engine -type f ! -name 'external-engine-checksums.sha256' -print0 \

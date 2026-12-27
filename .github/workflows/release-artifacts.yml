@@ -333,6 +333,14 @@ jobs:
           cd release
           find . -maxdepth 1 -type f ! -name 'PLAYTEST_LAB_SHA256SUMS.txt' -printf '%f\n' | sort | xargs sha256sum > PLAYTEST_LAB_SHA256SUMS.txt
           sha256sum -c PLAYTEST_LAB_SHA256SUMS.txt
+      - name: Collect the engine files for the Studio one-click
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p engine-release
+          cp release/xmage-engine-bridge.jar release/xmage-engine-bridge.jar.sha256 release/ENGINE_PIN.txt engine-release/
+          cd engine-release
+          sha256sum xmage-engine-bridge.jar xmage-engine-bridge.jar.sha256 ENGINE_PIN.txt > PLAYTEST_LAB_SHA256SUMS.txt
       - name: Assert tracked repository remains clean
         run: |
           test -z "$(git status --porcelain --untracked-files=no)"
@@ -341,5 +349,13 @@ jobs:
         with:
           name: commander-playtest-lab-release-${{ steps.meta.outputs.version }}-${{ github.sha }}
           path: release/
+          if-no-files-found: error
+          retention-days: 30
+      # The Studio downloads this small artifact instead of the whole release (the name keeps
+      # the release prefix the one-click looks for; it takes the smallest of a run).
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 immutable revision
+        with:
+          name: commander-playtest-lab-release-engine-${{ steps.meta.outputs.version }}-${{ github.sha }}
+          path: engine-release/
           if-no-files-found: error
           retention-days: 30
