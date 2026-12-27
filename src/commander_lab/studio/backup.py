@@ -10,7 +10,7 @@ import uuid
 from datetime import UTC, datetime
 from pathlib import Path, PureWindowsPath
 
-from .series_reservation import RESERVATION_SUFFIX
+from .series_reservation import RESERVATION_SUFFIX, TAKEOVER_LOCK_NAME
 from .store import DATABASE_NAME, _repository_root
 
 SCHEMA_BACKUP = "studio-backup-1"
@@ -19,7 +19,10 @@ _CHUNK_BYTES = 1024 * 1024
 
 def _is_transient_game_file(path: Path) -> bool:
     """Runtime claim or lock file in ``games/`` that may vanish while a backup runs (#1737)."""
-    return path.name.endswith(RESERVATION_SUFFIX) or path.name == "running.lock"
+    return path.name.endswith(RESERVATION_SUFFIX) or path.name in (
+        "running.lock",
+        TAKEOVER_LOCK_NAME,
+    )
 
 
 def _sha256_file(path: Path) -> tuple[int, str]:

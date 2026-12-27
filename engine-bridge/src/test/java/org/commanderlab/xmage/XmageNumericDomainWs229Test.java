@@ -361,6 +361,14 @@ class XmageNumericDomainWs229Test {
         assertRejectsJoint(pending, "[2]", "differs from legs");
         // Total out of band.
         assertRejectsJoint(pending, "[1,1]", "outside");
+        // A frame bound that is not an integer refuses the frame; it is never rounded or parsed.
+        JsonObject fractionalLeg = jointPending();
+        fractionalLeg.getAsJsonObject("context").getAsJsonArray("numeric_legs")
+                .get(0).getAsJsonObject().addProperty("min", 1.5);
+        assertRejectsJoint(fractionalLeg, "[3,3]", "leg 0 is malformed");
+        JsonObject textTotal = jointPending();
+        textTotal.getAsJsonObject("context").addProperty("numeric_total_max", "6");
+        assertRejectsJoint(textTotal, "[3,3]", "total band is malformed");
         // Non-integer element.
         JsonObject proposal = baseJointProposal(pending);
         JsonArray bad = new JsonArray();

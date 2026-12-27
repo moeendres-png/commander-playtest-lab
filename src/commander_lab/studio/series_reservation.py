@@ -9,8 +9,9 @@ system lets exactly one creator win, on POSIX and on Windows alike (no ``fcntl``
 
 The file is removed when the series ends, however it ends. A process that is killed leaves it
 behind; that blocks only this one id (never an unrelated one: ids carry their start second, so a
-later series gets another id) and the file is reaped once it is older than
-``STALE_AFTER_SECONDS``. A reservation is never overwritten: a taken id means ``False``.
+later series gets another id). The file is reaped once it is older than ``STALE_AFTER_SECONDS``
+and its process is gone. A reservation is never overwritten: a taken id means ``False``. Removing
+another process's claim is serialized with an OS lock (:func:`takeover_lock`).
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ import math
 import os
 import sys
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path
 from typing import Final
 
@@ -31,6 +32,10 @@ RESERVATION_SUFFIX = ".reserve"
 STALE_AFTER_SECONDS = 24 * 3600.0
 #: A running.lock heartbeat older than this is stale even if its PID was reused.
 LOCK_HEARTBEAT_STALE_SECONDS: Final = STALE_AFTER_SECONDS
+#: Held while a claim of another process is judged and removed; the file itself stays.
+TAKEOVER_LOCK_NAME: Final = "takeover.lock"
+#: Slack between a process start and a file time for clock steps and rounding.
+START_TIME_TOLERANCE_SECONDS: Final = 60.0
 
 
 def reservation_path(folder: Path, series_id: str) -> Path:
@@ -54,7 +59,15 @@ def try_reserve(folder: Path, series_id: str, *, clock: Callable[[], float] = ti
                 raise
         else:
             with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
-                json.dump({"pid": os.getpid(), "created_epoch": clock()}, handle)
+                pid = os.getpid()
+                json.dump(
+                    {
+                        "pid": pid,
+                        "pid_start_time": process_start_time(pid),
+                        "created_epoch": clock(),
+                    },
+                    handle,
+                )
             return True
     return False  # unreachable: the second attempt returns or raises
 
@@ -86,26 +99,58 @@ def release(folder: Path, series_id: str) -> None:
         reservation_path(folder, series_id).unlink()
 
 
+@contextlib.contextmanager
+def takeover_lock(folder: Path) -> Iterator[None]:
+    """One process at a time removes claims; the OS frees the lock of a killed one."""
+    descriptor = os.open(folder / TAKEOVER_LOCK_NAME, os.O_RDWR | os.O_CREAT, 0o644)
+    try:
+        if sys.platform == "win32":
+            import msvcrt
+
+            msvcrt.locking(descriptor, msvcrt.LK_LOCK, 1)
+            try:
+                yield
+            finally:
+                msvcrt.locking(descriptor, msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(descriptor, fcntl.LOCK_EX)
+            yield
+    finally:
+        os.close(descriptor)
+
+
+def _claim_holder_lives(path: Path) -> bool:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return isinstance(data, dict) and is_lock_data_alive(data)
+
+
 def reap_stale(
     folder: Path,
     *,
     clock: Callable[[], float] = time.time,
     stale_after: float = STALE_AFTER_SECONDS,
 ) -> list[str]:
-    """Remove reservations older than ``stale_after`` seconds; the ids that were reaped."""
+    """Remove reservations older than ``stale_after`` seconds whose process is gone.
+
+    Returns the ids that were reaped.
+    """
     reaped: list[str] = []
     for path in folder.glob(f"*{RESERVATION_SUFFIX}"):
-        try:
-            age = clock() - path.stat().st_mtime
-        except OSError:
-            continue
-        if age <= stale_after:
-            continue
-        try:
-            path.unlink()
-        except OSError:
-            continue
-        reaped.append(path.name[: -len(RESERVATION_SUFFIX)])
+        # an OSError (claim gone, lock not to be had) leaves the claim for a later call
+        with contextlib.suppress(OSError):
+            if clock() - path.stat().st_mtime <= stale_after:
+                continue
+            with takeover_lock(folder):
+                # again: the claim may have been replaced while this call waited for the lock
+                if clock() - path.stat().st_mtime <= stale_after or _claim_holder_lives(path):
+                    continue
+                path.unlink()
+            reaped.append(path.name[: -len(RESERVATION_SUFFIX)])
     return sorted(reaped)
 
 
@@ -207,13 +252,33 @@ def process_start_time(pid: int) -> int | None:
         return None
 
 
+def process_started_epoch(pid: int) -> float | None:
+    """Wall-clock second at which process ``pid`` started, or None where the OS does not say."""
+    token = process_start_time(pid)
+    if token is None:
+        return None
+    if sys.platform == "win32":
+        return token / 1e7 - 11_644_473_600.0  # FILETIME: 100 ns steps since 1601
+    try:
+        for line in Path("/proc/stat").read_text(encoding="utf-8").splitlines():
+            if line.startswith("btime "):
+                return int(line.split()[1]) + token / os.sysconf("SC_CLK_TCK")
+    except (OSError, ValueError, IndexError):
+        return None
+    return None
+
+
 def is_lock_data_alive(
     data: Mapping[str, object],
     *,
     clock: Callable[[], float] = time.time,
     max_heartbeat_age: float = LOCK_HEARTBEAT_STALE_SECONDS,
 ) -> bool:
-    """True when a lock payload names a live process with matching start time and fresh heartbeat."""
+    """True when a lock payload names a live process with matching start time and fresh heartbeat.
+
+    A payload without ``pid_start_time`` but with ``created_epoch`` (when it was written) is dead
+    when the process holding that PID now started later: the PID was reused.
+    """
     pid = data.get("pid")
     if type(pid) is not int or pid <= 0 or not is_pid_alive(pid):
         return False
@@ -224,6 +289,12 @@ def is_lock_data_alive(
         current_start = process_start_time(pid)
         if current_start is not None and current_start != recorded_start:
             return False
+    else:
+        written = data.get("created_epoch")
+        if isinstance(written, int | float) and not isinstance(written, bool):
+            started = process_started_epoch(pid)
+            if started is not None and started > written + START_TIME_TOLERANCE_SECONDS:
+                return False
     if "heartbeat" in data and data["heartbeat"] is not None:
         heartbeat = data["heartbeat"]
         if (

@@ -317,6 +317,14 @@ def _has_face_down_exile(record: Mapping[str, object], seat: int) -> bool:
     )
 
 
+# Cascade, discover and "reveal/exile until" put unnamed, unshuffled cards on the bottom of a
+# library: a replaced card among them changes the hit, and no frame shows it. Not seen: a
+# replacement effect that never uses the stack (Abundance).
+_DIGS_THE_LIBRARY = re.compile(
+    r"cascade|\bdiscover\b|until (?:you|they) (?:reveal|exile)|until [^.]*\b(?:is|are) revealed"
+)
+
+
 def _open_log(path: Path) -> Iterator[str]:
     with gzip.open(path, "rt", encoding="utf-8") as handle:
         yield from handle
@@ -344,6 +352,17 @@ def transcript_if_untouched(log: Path, seat: int, rule: SwapRule) -> str | None:
                 result = record
                 continue
             if _has_face_down_exile(record, seat):
+                return None
+            # rules text only: a permanent's name ("Cascade Bluffs") digs nothing
+            stack = record.get("stack")
+            entries = map(_rules_text, stack) if isinstance(stack, list) else [stack]
+            source = card_facts(str(record.get("source")))
+            shown = (
+                source.oracle_text if source else record.get("source"),
+                record["prompt"],
+                *entries,
+            )
+            if any(_DIGS_THE_LIBRARY.search(str(text).casefold()) for text in shown):
                 return None
             prompt = _OBJECT_TAG.sub("", str(record["prompt"]))
             if record["decision_class"] == "priority":

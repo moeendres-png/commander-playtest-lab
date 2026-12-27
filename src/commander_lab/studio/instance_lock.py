@@ -20,7 +20,7 @@ import sys
 import threading
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 from .store import _repository_root, studio_data_dir
@@ -57,6 +57,27 @@ def _pid_alive(pid: int) -> bool | None:
     except OSError:
         return None
     return True
+
+
+@contextlib.contextmanager
+def _guard(path: Path) -> Iterator[None]:
+    """An OS lock around judge-unlink-create, so two starters cannot both take a stale lock."""
+    with open(path, "a+b") as handle:
+        if sys.platform == "win32":
+            import msvcrt
+
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
+            try:
+                yield
+            finally:
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(handle, fcntl.LOCK_EX)  # released when the file closes
+            yield
 
 
 class InstanceLock:
@@ -133,6 +154,10 @@ class InstanceLock:
 
     def acquire(self) -> None:
         """Take the lock or raise ``InstanceAlreadyRunning`` with the reason."""
+        with _guard(self.path.with_name(f"{LOCK_NAME}.guard")):
+            self._acquire()
+
+    def _acquire(self) -> None:
         self._started = self._clock()
         last = "kein Eintrag"
         for _attempt in range(_TAKEOVER_ATTEMPTS):
@@ -147,7 +172,7 @@ class InstanceLock:
                         f"Sperre nach {self._stale_after:.0f} s ohne Herzschlag."
                     ) from None
                 with contextlib.suppress(FileNotFoundError):
-                    self.path.unlink()  # stale: take over; a racing taker fails the O_EXCL next
+                    self.path.unlink()  # stale: take over, under the guard
                 continue
             with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
                 handle.write(self._payload())

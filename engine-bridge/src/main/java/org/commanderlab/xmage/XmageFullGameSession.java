@@ -1160,11 +1160,6 @@ final class XmageFullGameSession {
         return payload;
     }
 
-    boolean isTerminal() {
-        return controller.terminalFailure() != null || !controller.hasPendingDecision()
-                && engineThread != null && !engineThread.isAlive();
-    }
-
     private void awaitDecisionAdvance(String submittedDecisionId, Duration timeout) {
         long deadlineNanos = System.nanoTime() + timeout.toNanos();
         while (true) {

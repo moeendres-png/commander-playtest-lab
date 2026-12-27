@@ -77,13 +77,16 @@ function closeModal() {
   $("modal").hidden = true;
 }
 
+let browserTicket = 0, detailTicket = 0; // only the newest request may draw
 async function openDeckDetail(item) {
+  const mine = ++detailTicket;
   const box = $("modal-box");
   box.className = "plain";
   box.replaceChildren(h("h2", {}, item.name), StudioUI.loading(copy("Loading deck list …", "Deckliste lädt …")));
   $("modal").hidden = false;
   try {
     const detail = await api(`/api/deck-browser/${encodeURIComponent(item.id)}`);
+    if (mine !== detailTicket) return;
     const cards = detail.cards || [];
     const inColl = cards.filter((c) => c.in_collection).reduce((acc, c) => acc + (c.quantity || 1), 0);
     const total = cards.reduce((acc, c) => acc + (c.quantity || 1), 0);
@@ -190,6 +193,7 @@ async function openDeckDetail(item) {
       h("div", { class: "actions" }, copyBtn, playBtn, closeBtn)
     ));
   } catch (error) {
+    if (mine !== detailTicket) return;
     box.replaceChildren(
       h("h2", {}, item.name),
       h("p", { class: "muted" }, copy("Could not load the deck list: ", "Deckliste nicht lesbar: ") + deckBrowserError(error)),
@@ -324,10 +328,14 @@ async function loadBrowser() {
   if (state.includeUnowned) params.set("include_unowned", "true");
 
   $("db-decks").replaceChildren(StudioUI.loading(copy("Filtering decks …", "Decks werden gefiltert …")));
+  const mine = ++browserTicket;
   try {
-    state.data = await api("/api/deck-browser?" + params.toString());
+    const data = await api("/api/deck-browser?" + params.toString());
+    if (mine !== browserTicket) return;
+    state.data = data;
     renderBrowser();
   } catch (error) {
+    if (mine !== browserTicket) return;
     $("db-decks").replaceChildren(h("p", { class: "muted" }, copy("Could not load the Deck Browser: ", "Deck-Browser konnte nicht geladen werden: ") + deckBrowserError(error)));
   }
 }

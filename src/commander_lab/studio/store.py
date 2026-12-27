@@ -1165,7 +1165,7 @@ def _backup_before_migration(directory: Path, path: Path) -> None:
 
 
 # Local user markers, additive at schema v22 like other new independent tables.
-# Run only after the normal version gate; do not extend the user-state export.
+# Run only after the normal version gate. Part of the user-state export since format 3.
 _TAM_SHORTLIST_DDL = """
 CREATE TABLE IF NOT EXISTS tam_shortlist_marker_event (
         deck_id TEXT NOT NULL,

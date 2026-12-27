@@ -1,7 +1,7 @@
 """Schema-22 3-file lifecycle split migration CLI (#1703).
 
 Reuses ``commander_lab.studio.state_export`` and ``StudioStore`` to import a
-``studio-user-state-1`` or ``studio-user-state-2`` export into a real
+``studio-user-state-1``, ``-2`` or ``-3`` export into a real
 ``studio.sqlite3`` with timestamped backup, round-trip ``content_sha256``
 verification, and ``reference.sqlite3`` / ``simulate.sqlite3`` lifecycle DBs.
 """

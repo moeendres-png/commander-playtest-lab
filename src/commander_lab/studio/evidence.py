@@ -264,6 +264,24 @@ def _sim_zahl(group: dict[str, object], key: _SimKey) -> dict[str, object] | Non
         hinweise.append("1 identisch wiederholter Serienlauf nicht doppelt gezählt.")
     elif repeated_runs > 1:
         hinweise.append(f"{repeated_runs} identisch wiederholte Serienläufe nicht doppelt gezählt.")
+    contained_ids = group.pop("_contained_ids", None)
+    if isinstance(contained_ids, set) and contained_ids:
+        hinweise.append(
+            f"Nicht doppelt gezählt: {len(contained_ids)} Lauf/Läufe, deren Seeds vollständig in "
+            "einem größeren Lauf enthalten sind."
+        )
+    overlap_ids = group.pop("_overlap_ids", None)
+    if isinstance(overlap_ids, set) and overlap_ids:
+        hinweise.append(
+            f"Nicht gezählt: {len(overlap_ids)} Lauf/Läufe mit teilweise gleichen Seeds wie ein "
+            "mindestens so großer Lauf; auch ihre übrigen Partien fehlen in dieser Zahl."
+        )
+    contradicting_ids = group.pop("_contradicting_ids", None)
+    if isinstance(contradicting_ids, set) and contradicting_ids:
+        hinweise.append(
+            f"Nicht addiert: {len(contradicting_ids)} Lauf/Läufe, deren Zahlen dem größeren Lauf "
+            "mit denselben Seeds widersprechen (mehr Angebote oder Würfe als dort)."
+        )
     conflicting_ids = group.pop("_conflicting_ids", None)
     conflicting_runs = len(conflicting_ids) if isinstance(conflicting_ids, set) else 0
     if conflicting_runs == 1:
@@ -302,8 +320,8 @@ def _sim_zahl(group: dict[str, object], key: _SimKey) -> dict[str, object] | Non
 
 def _sim_run_key(
     row: sqlite3.Row, set_hash: str | None, size: int | None
-) -> tuple[object, ...] | None:
-    """Exact replay identity for a ``simulation_run`` row, or None when incomplete."""
+) -> tuple[frozenset[int], tuple[object, ...]] | None:
+    """Replay identity of a ``simulation_run`` row as (seeds, the rest), or None if incomplete."""
     raw_seeds = row["seeds"]
     if not isinstance(raw_seeds, str):
         return None
@@ -323,18 +341,10 @@ def _sim_run_key(
         for val in (deck_hash, set_hash, engine_pin, jar_sha, pilot_fp, pilot_policy)
     ):
         return None
-    if size is None:
+    if size is None or engine_pin == "UNKNOWN":
         return None
-    return (
-        tuple(sorted(parsed)),
-        deck_hash,
-        set_hash,
-        size,
-        engine_pin,
-        jar_sha,
-        pilot_fp,
-        pilot_policy,
-    )
+    rest = (deck_hash, set_hash, size, engine_pin, jar_sha, pilot_fp, pilot_policy)
+    return frozenset(parsed), rest
 
 
 def _simulations(
@@ -343,8 +353,11 @@ def _simulations(
     """Cast counts per card over the simulation runs bound to the commander, one group per
     opponent set and table size (#1688): never one total over different tables."""
     by_card: dict[str, dict[_SimKey, dict[str, object]]] = {}
-    seen_complete: dict[
-        tuple[str, _SimKey], dict[tuple[object, ...], dict[tuple[int, int, int], str]]
+    # per card, group and replay identity without the seeds: the runs already counted, as
+    # (seeds, counts, run, complete)
+    seen_runs: dict[
+        tuple[str, _SimKey, tuple[object, ...]],
+        list[tuple[frozenset[int], tuple[int, int, int], str, bool]],
     ] = {}
     bound, bound_args = bound_to("simulation_run", "sc.run_id", commander_names)
     for row in db.execute(
@@ -354,8 +367,11 @@ def _simulations(
         "r.pilot_fingerprint, r.pilot_policy, r.games_planned, r.games_completed, "
         "r.games_failed FROM simulation_card sc "
         f"JOIN simulation_run r ON r.run_id = sc.run_id WHERE 1{bound} "
-        "ORDER BY CASE WHEN r.games_planned > 0 AND r.games_completed = r.games_planned "
-        "AND COALESCE(r.games_failed, 0) = 0 THEN 0 ELSE 1 END, sc.run_id",
+        # the run with more games first, so a run inside or across it is the one left out
+        "ORDER BY r.games_completed DESC, "
+        "CASE WHEN r.games_planned > 0 AND r.games_completed = r.games_planned "
+        "AND COALESCE(r.games_failed, 0) = 0 THEN 0 ELSE 1 END, "
+        "CASE WHEN json_valid(r.seeds) THEN json_array_length(r.seeds) ELSE 0 END DESC, sc.run_id",
         bound_args,
     ):
         card_id = row["card_id"] or name_to_id.get(str(row["card_name"]))
@@ -383,6 +399,9 @@ def _simulations(
                 "cast_count": 0,
                 "_stands": set(),
                 "_repeated_ids": set(),
+                "_contained_ids": set(),
+                "_overlap_ids": set(),
+                "_contradicting_ids": set(),
                 "_conflicting_ids": set(),
             }
         run_id = str(row["run_id"])
@@ -400,28 +419,38 @@ def _simulations(
         )
         replay_key = _sim_run_key(row, set_hash, size)
         if replay_key is not None:
-            seen = seen_complete.setdefault((str(card_id), key), {})
-            existing = seen.get(replay_key)
+            seeds, rest = replay_key
+            seen = seen_runs.setdefault((str(card_id), key, rest), [])
             counts = (offered, cast_after_offer, cast_count)
-            if is_complete:
-                if existing is not None:
-                    first_run = existing.get(counts)
-                    if first_run is not None and first_run != run_id:
-                        repeated_ids = group["_repeated_ids"]
-                        if isinstance(repeated_ids, set) and run_id not in repeated_ids:
-                            repeated_ids.add(run_id)
-                            group["repeated_runs"] = len(repeated_ids)
-                        continue
-                    conflicting_ids = group["_conflicting_ids"]
-                    if isinstance(conflicting_ids, set):
-                        conflicting_ids.add(run_id)
-                    existing.setdefault(counts, run_id)
-                else:
-                    seen[replay_key] = {counts: run_id}
-            elif existing is not None:
-                # Prefer the complete run over a partial run sharing the same replay key
-                # without claiming the partial row was an identical repeat.
+            others = [entry for entry in seen if entry[2] != run_id]
+            complete = [(other, c) for other, c, _, done in others if done]
+            same = [c for other, c in complete if other == seeds]
+            # counts of the complete runs that hold every game of this one
+            inside = [c for other, c in complete if seeds <= other]
+            left_out: str | None = None
+            if is_complete and counts in same:
+                left_out = "_repeated_ids"
+            elif is_complete and same:
+                conflicting_ids = group["_conflicting_ids"]
+                if isinstance(conflicting_ids, set):
+                    conflicting_ids.add(run_id)
+            elif any(n > most for c in inside for n, most in zip(counts, c, strict=True)):
+                left_out = "_contradicting_ids"
+            elif inside and not is_complete:
+                # Its games are all inside a complete run: prefer that one without claiming
+                # the partial row was an identical repeat.
                 continue
+            elif any(seeds <= other for other, *_ in others):
+                left_out = "_contained_ids"
+            elif any(seeds & other for other, *_ in others):
+                left_out = "_overlap_ids"
+            if left_out is not None:
+                ids = group[left_out]
+                if isinstance(ids, set) and run_id not in ids:
+                    ids.add(run_id)
+                    group["repeated_runs"] = int(str(group["repeated_runs"])) + 1
+                continue
+            seen.append((seeds, counts, run_id, is_complete))
         group["runs"] = int(str(group["runs"])) + 1
         group["games_offered"] = int(str(group["games_offered"])) + offered
         group["games_cast_after_offer"] = (
@@ -461,7 +490,7 @@ def _simulations(
 def _figure_row(figure: dict[str, object]) -> dict[str, object]:
     """The commander's inclusion figure as one evidence row, with its origin."""
     denominator = figure["denominator"]
-    captured = None
+    captured = figure.get("snapshot")  # only a stored signal knows its capture date
     return {
         "cohort": f"edhrec:{figure['page']}",
         "metric": "inclusion_pct",
@@ -483,7 +512,7 @@ def _edhrec_summary(
 ) -> dict[str, object]:
     """Compact view of the EDHREC rows. Inclusion, lift and synergy stay separate fields.
 
-    ``widest_inclusion`` is the commander's figure of ``inclusion.commander_inclusion`` when
+    ``widest_inclusion`` is the commander's figure of ``builder._edhrec_entry`` when
     there is one: the same value the builder table and sort use."""
     inclusion = [item for item in items if item["metric"] == "inclusion_pct"]
     widest: dict[str, object] | None = None
@@ -591,7 +620,7 @@ def _card_evidence(
                 }
             )
         total = cohorts.get(ALL_DECKS, 0)
-        # The commander's inclusion comes from ONE function (``inclusion.commander_inclusion``,
+        # The commander's inclusion comes from ONE function (``builder._edhrec_entry``,
         # card_signal first, observations second): the figure the pool carries is the one
         # shown here, whichever store it came from. A stored row without a value is unknown.
         raw_figure = card.get("edhrec")
@@ -884,7 +913,7 @@ def role_alternatives(
     if target is None:
         raise KeyError(card_id)
     target_roles = roles_of(target)
-    target_mv = float(str(target["mana_value"] or 0))
+    target_mv = target["mana_value"]
     left_out = {card_id, *in_deck, *skip}
     found: list[tuple[int, float, str, dict[str, object]]] = []
     for card in cards:
@@ -894,11 +923,16 @@ def role_alternatives(
         shared = sorted(target_roles & roles_of(card))
         if not shared:
             continue
-        delta = float(str(card["mana_value"] or 0)) - target_mv
+        mana_value = card["mana_value"]
+        delta = (
+            None
+            if mana_value is None or target_mv is None
+            else float(str(mana_value)) - float(str(target_mv))
+        )
         found.append(
             (
                 -len(shared),
-                abs(delta),
+                float("inf") if delta is None else abs(delta),
                 str(card["name"]),
                 {
                     "card": card,

@@ -141,7 +141,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     sim = commands.add_parser("import-simulation")
     sim.add_argument("path")
-    sim.add_argument("--engine-pin", default="d73c1016a0")
+    sim.add_argument("--engine-pin", default=None)
     sim.add_argument("--pilot-policy", default="tuned")
     lab_deck = commands.add_parser("import-lab-deck")
     lab_deck.add_argument("path")
@@ -678,7 +678,7 @@ def _parser() -> argparse.ArgumentParser:
     migrate_cmd.add_argument("--json", action="store_true", help="print the report as JSON")
     export_state_cmd = commands.add_parser(
         "export-state",
-        help="write the user state (decks, revisions, marks, profiles, TAM prices) as studio-user-state-2",
+        help="write the user state (decks, revisions, marks, profiles, TAM prices, play notes) as studio-user-state-3",
     )
     export_state_cmd.add_argument(
         "--to", help="file or folder (outside the repository); default: <data>/state-exports/"
@@ -688,7 +688,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     export_state_cmd.add_argument("--json", action="store_true", help="print the header as JSON")
     import_state_cmd = commands.add_parser(
-        "import-state", help="read a studio-user-state-1/2 file into a fresh data folder"
+        "import-state", help="read a studio-user-state-1/2/3 file into a fresh data folder"
     )
     import_state_cmd.add_argument("file")
     import_state_cmd.add_argument(
@@ -1083,8 +1083,9 @@ def _games(args: argparse.Namespace) -> int:
         if args.seat_style:
             for item in args.seat_style:
                 parts = item.split(":", 1)
-                if len(parts) == 2:
-                    seat_styles[int(parts[0])] = float(parts[1])
+                if len(parts) != 2:
+                    _parser().error(f"--seat-style: expected SEAT:STYLE, got {item!r}")
+                seat_styles[int(parts[0])] = float(parts[1])
 
         result = play_recorded_game(
             folder,

@@ -1569,7 +1569,7 @@ function sourceDecks() {
   return state.cohorts[state.cohort] || 0;
 }
 function similarCacheKey() {
-  return `${state.deckId || ""}|${state.branch || ""}|${state.changeSeq}|${state.cohort}|${Boolean(state.similarIncludeUnowned)}`;
+  return `${state.deckId || ""}|${state.branch || ""}|${state.changeSeq}|${state.listGen || 0}|${state.cohort}|${Boolean(state.similarIncludeUnowned)}`;
 }
 function loadSimilarDecks() {
   const incUnowned = Boolean(state.similarIncludeUnowned);
@@ -1584,9 +1584,11 @@ function loadSimilarDecks() {
     n: 20,
     include_unowned: incUnowned,
   }).then((data) => {
+    if (state.similarDecksBusy !== key) return; // a newer request is out
+    state.similarDecksBusy = null;
     state.similarDecks = { key, data };
     if (state.tab === "similar" || state.tab === "numbers") renderDeck();
-  }, (error) => { state.similarDecksBusy = null; fail(error); });
+  }, (error) => { if (state.similarDecksBusy !== key) return; state.similarDecksBusy = null; fail(error); });
 }
 function renderDeckStatusBox(body) {
   loadSimilarDecks();
@@ -1821,14 +1823,17 @@ function renderNumbers(body) {
 // Land advisor: an observation of the mana base against the coloured symbols, next to the
 // figures of the chosen comparison group. It never says what to add or cut.
 function loadLandAdvisor() {
-  const key = `${state.deckId || ""}|${state.branch || ""}|${state.changeSeq}|${state.cohort}`;
+  const key = `${state.deckId || ""}|${state.branch || ""}|${state.changeSeq}|${state.listGen || 0}|${state.cohort}`;
   if (state.landAdvisor && state.landAdvisor.key === key) return;
   if (state.landAdvisorBusy === key) return;
   state.landAdvisorBusy = key;
   api("/api/land-advisor", "POST", { cards: entries(), owned_only: true, cohort: state.cohort, min_share: 0.20 }).then((data) => {
+    if (state.landAdvisorBusy !== key) return; // a newer request is out
+    state.landAdvisorBusy = null;
     state.landAdvisor = { key, seq: state.changeSeq, cohort: state.cohort, data };
     if (state.tab === "numbers") renderDeck();
   }, (error) => {
+    if (state.landAdvisorBusy !== key) return;
     state.landAdvisorBusy = null;
     const waitEl = $("land-advisor-wait");
     if (waitEl) waitEl.replaceWith(h("p", { class: "warn", id: "land-advisor-wait" }, buildCopy("Could not load land comparison.", "Ländervergleich konnte nicht geladen werden.")));
@@ -1838,7 +1843,7 @@ function loadLandAdvisor() {
 function renderLandAdvisor(body) {
   body.append(h("h3", {}, buildCopy("Lands compared with color symbols", "Länder im Vergleich zu den Farbsymbolen")));
   loadLandAdvisor();
-  const key = `${state.deckId || ""}|${state.branch || ""}|${state.changeSeq}|${state.cohort}`;
+  const key = `${state.deckId || ""}|${state.branch || ""}|${state.changeSeq}|${state.listGen || 0}|${state.cohort}`;
   const found = state.landAdvisor && state.landAdvisor.key === key ? state.landAdvisor : null;
   if (!found) {
     body.append(StudioUI.createBusyView({
@@ -2184,13 +2189,14 @@ function buildIssueText(issue) {
 
 const ENGINE_STATUS = { PASS: ["good", buildCopy("passed", "bestanden")], FAIL: ["bad", buildCopy("failed", "nicht bestanden")], UNKNOWN: ["warn", buildCopy("not checked", "nicht geprüft")] };
 async function runEngineCheck() {
-  const seq = state.changeSeq;
-  state.engineCheck = { busy: true };
+  const seq = state.changeSeq, gen = state.listGen;
+  const busy = state.engineCheck = { busy: true };
   renderDeck();
   try {
     const result = await api("/api/engine-check", "POST", { cards: entries(), owned_only: true });
-    state.engineCheck = { result, seq };
-  } catch (error) { state.engineCheck = null; fail(error); }
+    if (state.engineCheck !== busy) return; // another variant was loaded meanwhile
+    state.engineCheck = { result, seq, gen };
+  } catch (error) { if (state.engineCheck !== busy) return; state.engineCheck = null; fail(error); }
   renderDeck();
 }
 function renderEngineCheck(body) {
@@ -2205,7 +2211,7 @@ function renderEngineCheck(body) {
   const result = check.result;
   const [tone, word] = ENGINE_STATUS[result.status] || ["warn", buildCopy("not checked", "nicht geprüft")];
   box.append(h("p", { class: "pill " + tone, id: "engine-check-status" }, result.status === "UNKNOWN" ? buildServerText(result.headline) : `${word}: ${buildServerText(result.headline)}`));
-  if (check.seq !== state.changeSeq) box.append(h("p", { class: "note", id: "engine-check-stale" }, buildCopy("The deck changed after this check. Run it again.", "Das Deck wurde seit dieser Prüfung geändert. Bitte noch einmal prüfen.")));
+  if (check.seq !== state.changeSeq || check.gen !== state.listGen) box.append(h("p", { class: "note", id: "engine-check-stale" }, buildCopy("The deck changed after this check. Run it again.", "Das Deck wurde seit dieser Prüfung geändert. Bitte noch einmal prüfen.")));
   if (!result.engine_ready) box.append(h("p", { class: "note" }, `The engine is not set up on this computer. A deck without reported issues has not been verified. ${buildServerText(result.engine_reason)}`));
   const construction = result.construction;
   if (result.precondition_failures.length) box.append(h("div", { class: "issue error", id: "engine-check-preconditions" }, h("b", {}, "Prerequisite not met"), h("div", {}, result.precondition_failures.map(buildServerText).join(" ")), h("div", {}, "The game launcher cannot check this deck until this is resolved.")));
@@ -2735,7 +2741,7 @@ function pairedDeps() {
 }
 function pollPaired(seriesId) {
   if (state.pairedPollTimer) clearTimeout(state.pairedPollTimer);
-  state.pairedPollTimer = setTimeout(async () => {
+  const timer = state.pairedPollTimer = setTimeout(async () => {
     try {
       const job = await api("/api/simulations/paired/" + encodeURIComponent(seriesId));
       state.activePaired = job;
@@ -2765,6 +2771,11 @@ function pollPaired(seriesId) {
       }
     } catch (err) {
       console.warn("Poll paired error:", err);
+      // try again, unless a newer poll is armed or the series no longer exists
+      if (state.pairedPollTimer !== timer || err?.status === 404 || state.activePaired?.series_id !== seriesId) return;
+      state.activePaired.pollError = true;
+      pollPaired(seriesId);
+      if (state.tab === "sim") refreshPairedSlots(pairedDeps());
     }
   }, 1200);
 }
@@ -3893,6 +3904,7 @@ function renderOverview(body) {
     deckId: state.deckId,
     branch: state.branch,
     changeSeq: state.changeSeq,
+    listGen: state.listGen,
     commander: COMMANDER,
     getLandAdvisor: () => state.landAdvisor,
     setLandAdvisor: (v) => { state.landAdvisor = v; },
@@ -3906,6 +3918,7 @@ function renderOverview(body) {
     setLayers: (v) => { state.layers = v; },
     token: () => state.renderToken,
     isCurrent: (tok) => tok === state.renderToken && state.tab === "state",
+    rerender: () => renderDeck(),
   });
   // Chulane diagnostics (Refs #2310): Overview mount only, exact scope, no new tab.
   if (isChulaneDiagnosticsOverview() && state.deckId) {
@@ -4053,7 +4066,7 @@ async function renderSwapBox(into, card, initialMode = null) {
           let actionBtn = null;
           if (mode === "replace" && other) {
             if (inDeck && maxCopies(other) > 0) {
-              actionBtn = h("button", { type: "button", class: "small", onclick: () => { remove(card); add(other); openCard(other, "replace"); } }, "Swap");
+              actionBtn = h("button", { type: "button", class: "small", onclick: () => { if (keepTypedNote(other.card_id)) return; remove(card); add(other); openCard(other, "replace"); } }, "Swap");
             } else if (!inDeck && maxCopies(other) > 0) {
               actionBtn = h("button", { type: "button", class: "small", onclick: () => { add(other); openCard(card, mode); } }, "+");
             }
@@ -4109,9 +4122,21 @@ async function renderSwapBox(into, card, initialMode = null) {
 
 // ---------- card window ----------
 function closeModal() {
+  if (keepTypedNote()) return;
   state.tamPurchaseIntent = (state.tamPurchaseIntent || 0) + 1;
   state.modalCardId = null; $("modal").hidden = true;
   if (typeof StudioTamAbilities !== "undefined") StudioTamAbilities.closed();
+}
+// True when the card window holds a typed note that should stay: ask before it is thrown away.
+function keepTypedNote(nextId) {
+  const open = state.cardFields;
+  if (!open || open.id === nextId || $("modal").hidden || !open.note.isConnected) return false;
+  // typed text that is neither stored nor on its way there
+  const unsaved = (field, was, pending) => field.value !== was && field.value !== pending;
+  if (!unsaved(open.note, open.noteWas, open.card.noteSaving) && !unsaved(open.labelInput, open.labelsWas, open.card.labelsSaving)) return false;
+  if (!window.confirm(buildCopy("The note or labels are not saved. Discard them?", "Notiz oder Marken sind nicht gespeichert. Verwerfen?"))) return true;
+  state.cardFields = null;
+  return false;
 }
 // Do not round a small reported measurement to an observed zero.
 function usageValue(value, digits = 1) {
@@ -4167,26 +4192,37 @@ function usageObservations(observations) {
       h("th", { class: "num" }, buildCopy("Reported value", "Gemeldeter Wert")))),
     h("tbody", {}, rows.map(render))));
 }
+let markQueue = Promise.resolve(); // one mark after the other: each sends what the store holds
 async function openCard(card) {
+  if (keepTypedNote(card.card_id)) return;
   state.modalCardId = card.card_id;
   const initialSwapMode = arguments.length > 1 ? arguments[1] : null;
+  // a re-render of the open card keeps what was typed and not saved
+  const kept = state.cardFields?.id === card.card_id && state.cardFields.note.isConnected && !$("modal").hidden ? state.cardFields : null;
   const box = $("modal-box"); box.className = ""; box.replaceChildren();
   let face = "front";
   const picture = card.has_image ? image(card, "big") : h("div", { class: "muted" }, buildCopy("No image in the card data.", "Kein Bild in den Kartendaten."));
   const left = h("div", {}, picture, card.has_back ? h("div", { class: "actions" }, h("button", { type: "button", onclick: () => { face = face === "front" ? "back" : "front"; picture.src = cardImageUrl(card, face); } }, buildCopy("Back / front", "Rückseite / Vorderseite"))) : null);
   const note = h("textarea", { placeholder: buildCopy("Your note for this card", "Deine Notiz zur Karte") }); note.value = card.note;
-  const saveMark = async (change) => {
-    Object.assign(card, change);
-    try { await api(`/api/cards/${encodeURIComponent(card.card_id)}/mark`, "PUT", { favorite: card.favorite, excluded: card.excluded, note: card.note }); renderPool(); openCard(card, initialSwapMode); }
+  const saveMark = (change) => markQueue = markQueue.then(async () => {
+    const mark = { favorite: card.favorite, excluded: card.excluded, note: card.note, ...change };
+    try { await api(`/api/cards/${encodeURIComponent(card.card_id)}/mark`, "PUT", mark); Object.assign(card, mark); renderPool(); if (state.modalCardId === card.card_id) openCard(card, initialSwapMode); }
     catch (error) { StudioUI.fail(buildError(error)); }
-  };
+    finally { if (card.noteSaving === change.note) delete card.noteSaving; }
+  });
+  const saveNote = () => { card.noteSaving = note.value; saveMark({ note: note.value }); };
   const labelInput = h("input", { type: "text", id: "card-labels", placeholder: buildCopy("Archetype labels, separated by commas", "Archetyp-Marken, mit Komma getrennt"), maxlength: "400" }); labelInput.value = card.labels.join(", ");
   const saveLabels = async () => {
+    const typed = card.labelsSaving = labelInput.value;
     try {
       const done = await api(`/api/cards/${encodeURIComponent(card.card_id)}/labels`, "PUT", { labels: labelList(labelInput.value) });
-      card.labels = done.labels; renderLabelFilter(); renderPool(); openCard(card, initialSwapMode);
+      card.labels = done.labels; labelInput.value = done.labels.join(", "); renderLabelFilter(); renderPool(); if (state.modalCardId === card.card_id) openCard(card, initialSwapMode);
     } catch (error) { StudioUI.fail(buildError(error)); }
+    finally { if (card.labelsSaving === typed) delete card.labelsSaving; }
   };
+  if (kept && kept.note.value !== kept.noteWas) note.value = kept.note.value;
+  if (kept && kept.labelInput.value !== kept.labelsWas) labelInput.value = kept.labelInput.value;
+  state.cardFields = { id: card.card_id, card, note, noteWas: card.note, labelInput, labelsWas: card.labels.join(", ") };
   const count = qty(card.card_id);
   const frequencies = h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, buildCopy("Source decks", "Quelldecks")), h("th", { class: "num" }, buildCopy("with card", "mit Karte")), h("th", { class: "num" }, "Decks"), h("th", { class: "num" }, buildCopy("Share", "Anteil")))),
     h("tbody", {}, visibleCohortEntries(state.cohorts).map(([key]) => { const f = freq(card, key); return h("tr", { class: f.total < state.small ? "low" : "" }, h("td", {}, cohortName(key)), h("td", { class: "num" }, f.hits === null ? buildCopy("unknown", "unbekannt") : buildNum(f.hits, 0)), h("td", { class: "num" }, buildNum(f.total, 0)), h("td", { class: "num" }, f.hits !== null && f.total ? buildPct(f.share, 1) : buildCopy("unknown", "unbekannt"))); }))));
@@ -4212,7 +4248,7 @@ async function openCard(card) {
       h("button", { type: "button", onclick: () => saveMark({ favorite: !card.favorite }) }, card.favorite ? buildCopy("★ Favorite", "★ Favorit") : buildCopy("☆ Favorite", "☆ Favorit")),
       h("button", { type: "button", onclick: () => saveMark({ excluded: !card.excluded }) }, card.excluded ? buildCopy("Remove exclusion", "Ausschluss aufheben") : buildCopy("Exclude", "Ausschließen")),
       h("button", { type: "button", onclick: closeModal }, buildCopy("Close", "Schließen"))),
-    note, h("div", { class: "actions" }, h("button", { type: "button", onclick: () => saveMark({ note: note.value }) }, buildCopy("Save note", "Notiz speichern"))),
+    note, h("div", { class: "actions" }, h("button", { type: "button", onclick: saveNote }, buildCopy("Save note", "Notiz speichern"))),
     swapBox,
     duelBox,
     h("h3", {}, buildCopy("Archetype labels", "Archetyp-Marken")),
@@ -4506,15 +4542,19 @@ async function loadCardTrend() {
     + `&source=${encodeURIComponent(state.cardTrendSource)}`
     + (state.cardTrendBracket ? `&bracket=${encodeURIComponent(state.cardTrendBracket)}` : "");
   if (typeof StudioUI.setControlsBusy === "function") StudioUI.setControlsBusy([$("sort")], true);
+  const ticket = state.cardTrendTicket = (state.cardTrendTicket || 0) + 1;
   state.cardTrendReq = (async () => {
     try {
       const result = await api("/api/card-trend?" + query);
+      if (ticket !== state.cardTrendTicket) return state.cardTrendReq || state.cardTrend; // newer settings
       state.cardTrend = { ...result, map: new Map((result.cards || []).map((item) => [item.card_id, item])) };
       renderPool();
       return state.cardTrend;
     } finally {
-      state.cardTrendReq = null;
-      if (typeof StudioUI.setControlsBusy === "function") StudioUI.setControlsBusy([$("sort")], false);
+      if (ticket === state.cardTrendTicket) {
+        state.cardTrendReq = null;
+        if (typeof StudioUI.setControlsBusy === "function") StudioUI.setControlsBusy([$("sort")], false);
+      }
     }
   })();
   return state.cardTrendReq;
@@ -5061,6 +5101,7 @@ async function ensureUnownedLoadedFor(cards) {
   await loadPool();
 }
 function useCards(cards) {
+  state.listGen = (state.listGen || 0) + 1; // a new list, with or without an edit: figures are read again
   state.list = new Map();
   let mainEntries = 0;
   let dropped = 0;
@@ -5264,6 +5305,7 @@ async function loadBranchNow(token, deckId, branchName, seqAtStart) {
   if (state.deckId !== deckId) state.pairedPreset = null;
   state.deckId = deckId;
   state.branch = branch.branch;
+  state.engineCheck = null; // a check holds for the list it was run on, never for the one loaded now
   state.baseRevision = branch.revision_id;
   if (typeof StudioDraftReview !== "undefined") StudioDraftReview.bind(state, revision.revision_id, baseCards);
   state.baseStale = false;
@@ -5623,7 +5665,8 @@ async function afterExperimentDecision(decision) {
   toast(done);
 }
 async function openSeriesFromHistory(seriesId) {
-  state.activePaired = await api(`/api/simulations/paired/${encodeURIComponent(seriesId)}`);
+  try { state.activePaired = await api(`/api/simulations/paired/${encodeURIComponent(seriesId)}`); }
+  catch (error) { fail(error); return; }
   state.tab = "sim"; closeModal(); renderDeck();
 }
 function _draftExportText() {
@@ -5988,7 +6031,7 @@ function setupControls() {
     location.href = playAddress(state.baseRevision);
   });
   $("save").addEventListener("click", () => saveRevision());
-  $("history").addEventListener("click", showHistory);
+  $("history").addEventListener("click", () => showHistory().catch(fail));
   $("export").addEventListener("click", showExport);
   $("deck-labels").addEventListener("click", editDeckLabels);
   if ($("new-deck")) $("new-deck").addEventListener("click", openNewDeckModal);

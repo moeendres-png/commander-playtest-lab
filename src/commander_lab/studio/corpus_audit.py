@@ -34,7 +34,7 @@ from .decklist_import import COMMANDER_NAME
 from .decks import color_set
 
 AUDIT_SCHEMA = "studio-corpus-audit-1"
-DECK_SECTIONS = ("commander", "main")
+DECK_SECTIONS = ("commander", "main", "mainboard")
 REASONS = ("card_count_not_100", "commander_not_chulane", "card_not_legal", "outside_identity")
 DIMENSIONS = ("source", "bracket", "variant")
 UNKNOWN = "unbekannt"
@@ -90,7 +90,7 @@ def audit_decks(db: sqlite3.Connection) -> dict[str, DeckAudit]:
         "SELECT k.deck_id, k.section, k.quantity, k.oracle_id, s.commander_legality, "
         "s.color_identity FROM corpus_deck_card k "
         "LEFT JOIN scryfall_card s ON s.oracle_id = k.oracle_id "
-        "WHERE k.section IN (?, ?)",
+        f"WHERE k.section IN ({', '.join('?' * len(DECK_SECTIONS))})",
         DECK_SECTIONS,
     )
     for deck_id, section, quantity, oracle_id, legality, colours in rows:

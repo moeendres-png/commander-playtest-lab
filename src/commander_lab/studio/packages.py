@@ -609,14 +609,11 @@ def build_plan(
         else:
             metrics = []
             in_span_count = 0
-            known_spans = 0
             for role in step_roles:
                 d_cnt = int(deck_roles.get(role, 0))
                 r_span = _format_span(ref_roles.get(role))
-                if r_span is not None:
-                    known_spans += 1
-                    if r_span["p25"] <= d_cnt <= r_span["p75"]:
-                        in_span_count += 1
+                if r_span is not None and r_span["p25"] <= d_cnt <= r_span["p75"]:
+                    in_span_count += 1
                 metrics.append(
                     {
                         "role": role,
@@ -627,11 +624,7 @@ def build_plan(
                     }
                 )
             cands = _top_pool_for_roles(step_roles, lands_only=False)
-            status = (
-                "IN_SPAN"
-                if known_spans > 0 and in_span_count >= max(1, known_spans // 2)
-                else "CHECK"
-            )
+            status = "IN_SPAN" if in_span_count == len(step_roles) else "CHECK"
 
         steps_out.append(
             {
@@ -726,7 +719,7 @@ def upgrade_path(
             continue
         if not d_roles:
             continue
-        d_mv = float(dcard.mana_value or 0.0)
+        d_mv = dcard.mana_value
         better_alts: list[tuple[int, int, str, float, dict[str, object]]] = []
         for pcard in free_pool:
             shared = sorted(d_roles & set(pcard.roles))
@@ -736,7 +729,7 @@ def upgrade_path(
             p_hits, p_share = _freq(pname)
             if p_hits is None or p_share is None or p_hits <= d_hits:
                 continue
-            p_mv = float(pcard.mana_value or 0.0)
+            p_mv = pcard.mana_value
             better_alts.append(
                 (
                     -p_hits,
@@ -748,7 +741,9 @@ def upgrade_path(
                         "name": pname,
                         "shared_roles": shared,
                         "mana_value": p_mv,
-                        "mv_delta": round(p_mv - d_mv, 4),
+                        "mv_delta": (
+                            None if p_mv is None or d_mv is None else round(p_mv - d_mv, 4)
+                        ),
                         "decks": p_hits,
                         "of": cohort_decks,
                         "share": p_share,

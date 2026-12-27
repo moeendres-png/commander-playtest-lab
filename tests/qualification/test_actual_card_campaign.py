@@ -34,13 +34,6 @@ PIN = canonical_xmage_engine_pin()
 
 # The ownership while #450 was the active midgame writer: owner routing is
 # tested against this explicit map, independent of the live default.
-FOREIGN_450 = {
-    "src/commander_lab/qualification/current_boundary/midgame_rows.py": "PR #450",
-    "scripts/run_midgame_capability_probe.py": "PR #450",
-    "tests/qualification/test_current_boundary_midgame_rows.py": "PR #450",
-}
-
-
 CARD_24_EVENTS = ("creature_enters", "Warstorm_trigger", "entering_creature_damage:P2:2")
 
 
@@ -346,7 +339,6 @@ def _complete_direct_pass(
         row,
         measurement,
         expected_engine_commit=PIN,
-        foreign_owned_surfaces=FOREIGN_450,
     )
 
 
@@ -389,9 +381,7 @@ def test_a_row_without_a_plan_can_never_direct_pass() -> None:
         token_evidence={"creature_entered": {"events": [1]}},
         terminal_facts={},
     )
-    evaluation = campaign.evaluate_row(
-        row, measurement, expected_engine_commit=PIN, foreign_owned_surfaces={}
-    )
+    evaluation = campaign.evaluate_row(row, measurement, expected_engine_commit=PIN)
     assert evaluation["outcome"] == campaign.OUTCOME_MEASURED
     assert evaluation["direct_receipt_eligible"] is False
     assert evaluation["blocker_class"] == campaign.BLOCKER_HARNESS_DEFECT
@@ -410,9 +400,7 @@ def test_unsupported_dimension_refusal_maps_to_provider_adapter_defect() -> None
             }
         ],
     )
-    evaluation = campaign.evaluate_row(
-        row, measurement, expected_engine_commit=PIN, foreign_owned_surfaces={}
-    )
+    evaluation = campaign.evaluate_row(row, measurement, expected_engine_commit=PIN)
     assert evaluation["blocker_class"] == campaign.BLOCKER_PROVIDER_ADAPTER_DEFECT
     assert evaluation["blocker_surface"] == campaign.SURFACE_NATIVE_RESTORATION
 
@@ -441,14 +429,12 @@ def test_engine_named_unsupported_zone_maps_to_the_adapter() -> None:
             "legacy/frozen partial library identity: no complete permutation, fail closed"
         ]
     }
-    evaluation = campaign.evaluate_row(
-        row, measurement, expected_engine_commit=PIN, foreign_owned_surfaces={}
-    )
+    evaluation = campaign.evaluate_row(row, measurement, expected_engine_commit=PIN)
     assert evaluation["blocker_class"] == campaign.BLOCKER_PROVIDER_ADAPTER_DEFECT
     assert "partial library identity" in evaluation["blocker_detail"]
 
 
-def test_stack_refusal_with_a_declared_causal_entry_is_a_probe_dependency() -> None:
+def test_stack_refusal_with_a_declared_causal_entry_points_at_the_probe() -> None:
     record = _record(
         "CARD_13",
         "Flare of Duplication",
@@ -480,18 +466,16 @@ def test_stack_refusal_with_a_declared_causal_entry_is_a_probe_dependency() -> N
         row,
         measurement,
         expected_engine_commit=PIN,
-        foreign_owned_surfaces=FOREIGN_450,
         causal_entry_rows=("CARD_13",),
     )
-    assert evaluation["blocker_class"] == campaign.BLOCKER_DEPENDENCY_WAITING
+    assert evaluation["blocker_class"] == campaign.BLOCKER_HARNESS_DEFECT
     assert evaluation["blocker_surface"] == campaign.SURFACE_MIDGAME_PROBE
-    assert evaluation["blocker_owner"] == "PR #450"
+    assert evaluation["blocker_owner"] is None
 
     without_causal = campaign.evaluate_row(
         row,
         measurement,
         expected_engine_commit=PIN,
-        foreign_owned_surfaces=FOREIGN_450,
     )
     assert without_causal["blocker_class"] == campaign.BLOCKER_PROVIDER_ADAPTER_DEFECT
 
@@ -511,9 +495,7 @@ def test_engine_named_zone_absent_from_the_record_stays_unknown() -> None:
     measurement.dimension_manifest = {
         "unsupported_dimensions": ["legacy/frozen partial library identity"]
     }
-    evaluation = campaign.evaluate_row(
-        row, measurement, expected_engine_commit=PIN, foreign_owned_surfaces={}
-    )
+    evaluation = campaign.evaluate_row(row, measurement, expected_engine_commit=PIN)
     assert evaluation["blocker_class"] == campaign.BLOCKER_UNKNOWN
 
 
@@ -524,13 +506,11 @@ def test_an_unattributable_refusal_stays_unknown() -> None:
         phase="CREATION_REFUSED",
         creation_errors=[{"code": "something_new", "message": "no rule matches"}],
     )
-    evaluation = campaign.evaluate_row(
-        row, measurement, expected_engine_commit=PIN, foreign_owned_surfaces={}
-    )
+    evaluation = campaign.evaluate_row(row, measurement, expected_engine_commit=PIN)
     assert evaluation["blocker_class"] == campaign.BLOCKER_UNKNOWN
 
 
-def test_unscripted_decision_family_absent_from_the_record_is_a_contract_dependency() -> None:
+def test_unscripted_decision_family_absent_from_the_record_is_a_fixture_defect() -> None:
     record = _record(
         "CARD_99",
         "Some Card",
@@ -550,29 +530,13 @@ def test_unscripted_decision_family_absent_from_the_record_is_a_contract_depende
         detail="unscripted choose_object for P1: the row stops unverified",
         verified=False,
     )
-    foreign = dict(FOREIGN_450)
-    foreign[campaign.SURFACE_SUCCESSOR_CONTRACT] = "PR #462"
-    evaluation = campaign.evaluate_row(
-        row, measurement, expected_engine_commit=PIN, foreign_owned_surfaces=foreign
-    )
-    assert evaluation["blocker_class"] == campaign.BLOCKER_DEPENDENCY_WAITING
+    evaluation = campaign.evaluate_row(row, measurement, expected_engine_commit=PIN)
+    assert evaluation["blocker_class"] == campaign.BLOCKER_FIXTURE_DEFECT
     assert evaluation["blocker_surface"] == campaign.SURFACE_SUCCESSOR_CONTRACT
-    assert evaluation["blocker_owner"] == "PR #462"
-    # Once no foreign writer owns the contract, the same gap is a fixture
-    # defect for this campaign to correct, never a dependency or a pass.
-    assert campaign.SURFACE_SUCCESSOR_CONTRACT not in campaign.DEFAULT_FOREIGN_OWNED_SURFACES
-    unowned = campaign.evaluate_row(
-        row,
-        measurement,
-        expected_engine_commit=PIN,
-        foreign_owned_surfaces=campaign.DEFAULT_FOREIGN_OWNED_SURFACES,
-    )
-    assert unowned["blocker_class"] == campaign.BLOCKER_FIXTURE_DEFECT
-    assert unowned["blocker_surface"] == campaign.SURFACE_SUCCESSOR_CONTRACT
-    assert unowned["blocker_owner"] is None
+    assert evaluation["blocker_owner"] is None
 
 
-def test_unscripted_decision_family_the_record_scripts_is_an_executor_dependency() -> None:
+def test_unscripted_decision_family_the_record_scripts_is_an_executor_gap() -> None:
     record = _record(
         "CARD_99",
         "Some Card",
@@ -593,32 +557,9 @@ def test_unscripted_decision_family_the_record_scripts_is_an_executor_dependency
         row,
         measurement,
         expected_engine_commit=PIN,
-        foreign_owned_surfaces=FOREIGN_450,
     )
-    assert evaluation["blocker_class"] == campaign.BLOCKER_DEPENDENCY_WAITING
+    assert evaluation["blocker_class"] == campaign.BLOCKER_HARNESS_DEFECT
     assert evaluation["blocker_surface"] == campaign.SURFACE_MIDGAME_ROWS
-
-
-def test_executor_gap_is_dependency_waiting_while_the_surface_is_foreign() -> None:
-    row = _row(_record("CARD_99", "Some Card"))
-    measurement = _measurement(
-        "CARD_99",
-        detail="unscripted declare_blocker for P2: the row stops unverified",
-        verified=False,
-    )
-    foreign = campaign.evaluate_row(
-        row,
-        measurement,
-        expected_engine_commit=PIN,
-        foreign_owned_surfaces=FOREIGN_450,
-    )
-    assert foreign["blocker_class"] == campaign.BLOCKER_DEPENDENCY_WAITING
-    assert foreign["blocker_owner"] == "PR #450"
-    free = campaign.evaluate_row(
-        row, measurement, expected_engine_commit=PIN, foreign_owned_surfaces={}
-    )
-    assert free["blocker_class"] == campaign.BLOCKER_HARNESS_DEFECT
-    assert free["blocker_owner"] is None
 
 
 def test_unsupported_scripted_action_is_classified_from_the_executor_detail() -> None:
@@ -635,9 +576,8 @@ def test_unsupported_scripted_action_is_classified_from_the_executor_detail() ->
         row,
         measurement,
         expected_engine_commit=PIN,
-        foreign_owned_surfaces=FOREIGN_450,
     )
-    assert evaluation["blocker_class"] == campaign.BLOCKER_DEPENDENCY_WAITING
+    assert evaluation["blocker_class"] == campaign.BLOCKER_HARNESS_DEFECT
     assert evaluation["blocker_surface"] == campaign.SURFACE_MIDGAME_ROWS
 
 
@@ -650,9 +590,7 @@ def test_missing_required_events_never_pass() -> None:
         token_evidence={},
         terminal_facts={},
     )
-    evaluation = campaign.evaluate_row(
-        row, measurement, expected_engine_commit=PIN, foreign_owned_surfaces={}
-    )
+    evaluation = campaign.evaluate_row(row, measurement, expected_engine_commit=PIN)
     assert evaluation["outcome"] == campaign.OUTCOME_BLOCKED
     assert evaluation["direct_receipt_eligible"] is False
 
@@ -675,9 +613,7 @@ def _receipt_row() -> campaign.CardRow:
 def test_receipt_refused_for_a_non_pass() -> None:
     row = _receipt_row()
     measurement = _measurement("CARD_24", verified=False)
-    evaluation = campaign.evaluate_row(
-        row, measurement, expected_engine_commit=PIN, foreign_owned_surfaces={}
-    )
+    evaluation = campaign.evaluate_row(row, measurement, expected_engine_commit=PIN)
     with pytest.raises(campaign.ActualCardCampaignError):
         campaign.positive_receipt(
             row,
@@ -698,9 +634,7 @@ def test_receipt_is_schema_valid_and_credits_only_the_bound_obligation(
         terminal_facts={"P2 is at 18 life": True},
         token_evidence={"entering_creature_damage:P2:2": {"events": [7]}},
     )
-    evaluation = campaign.evaluate_row(
-        row, measurement, expected_engine_commit=PIN, foreign_owned_surfaces={}
-    )
+    evaluation = campaign.evaluate_row(row, measurement, expected_engine_commit=PIN)
     assert evaluation["outcome"] == campaign.OUTCOME_DIRECT_PASS
     receipt = campaign.positive_receipt(
         row,
@@ -803,10 +737,6 @@ def test_matrix_refuses_a_pass_without_receipt_eligibility() -> None:
     matrix = campaign.build_matrix(corpus, evaluations)
     assert matrix["summary"]["direct_pass"] == ["CARD_02"]
     assert matrix["summary"]["direct_receipt_eligible"] == ["CARD_02"]
-
-
-def test_no_surface_has_a_foreign_writer_once_450_and_462_are_merged() -> None:
-    assert dict(campaign.DEFAULT_FOREIGN_OWNED_SURFACES) == {}
 
 
 def test_a_vocabulary_binding_and_its_cost_obligation_reach_the_row_spec() -> None:
@@ -986,9 +916,7 @@ def _executed(row: campaign.CardRow, facts: dict[str, bool], **execution: Any) -
 def test_an_evaluated_contradiction_after_the_whole_script_is_fail() -> None:
     row = _receipt_row()
     measurement = _executed(row, _evaluated_facts(row, held=False))
-    evaluation = campaign.evaluate_row(
-        row, measurement, expected_engine_commit=PIN, foreign_owned_surfaces={}
-    )
+    evaluation = campaign.evaluate_row(row, measurement, expected_engine_commit=PIN)
     assert evaluation["outcome"] == campaign.OUTCOME_FAIL
     assert evaluation["blocker_class"] == campaign.BLOCKER_ENGINE_DEFECT
     assert evaluation["direct_receipt_eligible"] is False
@@ -1013,9 +941,7 @@ def test_an_absence_of_evidence_is_never_fail(variant: str) -> None:
         commit = "0" * 40
     measurement = _executed(row, facts, **execution)
     measurement.engine_commit = commit
-    evaluation = campaign.evaluate_row(
-        row, measurement, expected_engine_commit=PIN, foreign_owned_surfaces={}
-    )
+    evaluation = campaign.evaluate_row(row, measurement, expected_engine_commit=PIN)
     assert evaluation["outcome"] != campaign.OUTCOME_FAIL
 
 

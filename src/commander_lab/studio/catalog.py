@@ -610,6 +610,9 @@ def import_scryfall_oracle(
             row = (*row[:23], basis)
         basis_counts[basis] += 1
         rows.append(row)
+    if not rows:
+        store.connection.rollback()  # the rejected file must not stay as a source
+        raise ValueError(f"{target}: no card rows found; the catalogue is unchanged")
     with store.connection as db:
         db.execute("DELETE FROM scryfall_card_paper")
         db.execute("DELETE FROM scryfall_card")
@@ -961,13 +964,15 @@ def refresh_corpus_stats(store: StudioStore) -> dict[str, object]:
 def import_cohort(store: StudioStore, path: str | Path, *, cohort: str) -> dict[str, object]:
     """Name a group of source decks: every ``deck_id`` in the CSV file joins ``cohort``."""
     file_path = Path(path)
+    with file_path.open(encoding="utf-8-sig", newline="") as handle:
+        wanted = {row["deck_id"] for row in csv.DictReader(handle) if row.get("deck_id")}
+    if not wanted:
+        raise ValueError(f"{file_path.name}: no deck_id read; the cohort is unchanged")
     store.register_source(
         data_class=DataClass.NORMALIZED_SOURCE,
         title=file_path.name,
         sha256=sha256_file(file_path),
     )
-    with file_path.open(encoding="utf-8-sig", newline="") as handle:
-        wanted = {row["deck_id"] for row in csv.DictReader(handle) if row.get("deck_id")}
     known = {str(row[0]) for row in store.connection.execute("SELECT deck_id FROM corpus_deck")}
     with store.connection as db:
         db.execute("DELETE FROM corpus_cohort WHERE cohort = ?", (cohort,))

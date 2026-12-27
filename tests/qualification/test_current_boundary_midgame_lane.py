@@ -203,7 +203,7 @@ class TestRowClassification:
 
     def test_causal_verdict_requires_both_engine_match_and_terminal(self) -> None:
         stack_verdict = {"causal_match": True, "mismatches": []}
-        terminal = {"kind": "priority_ring_with_live_response", "observed": True}
+        terminal = {"kind": "priority_ring_passes", "observed": True}
         verdict = ml.classification_from_causal_verdict(
             "WS05-MP-PRIO-3",
             ml.MIDGAME_LANE,

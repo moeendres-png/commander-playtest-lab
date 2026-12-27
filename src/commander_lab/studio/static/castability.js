@@ -262,12 +262,14 @@ async function renderCastability(body, deps) {
     if (busy) busy.stop();
   }
   const st = { seed: 1, mulligans: 0, drawSteps: 0, bottom: [] };
+  let handTicket = 0; // quick clicks: only the newest hand is shown
   async function loadSampleHand() {
+    const mine = ++handTicket;
     try {
       const res = await deps.api("/api/sample-hand", "POST", { cards: deps.entries(), seed: st.seed, mulligans: st.mulligans, draw_steps: st.drawSteps, bottom_indices: st.bottom });
-      if (deps.isCurrent(token)) renderSampleHandUI(res);
+      if (mine === handTicket && deps.isCurrent(token)) renderSampleHandUI(res);
     } catch (_) {
-      if (deps.isCurrent(token)) handSection.replaceChildren(h("p", { class: "warn" }, (castabilityGerman ? "Beispielhand konnte nicht gezogen werden." : "Could not draw a sample hand.")));
+      if (mine === handTicket && deps.isCurrent(token)) handSection.replaceChildren(h("p", { class: "warn" }, (castabilityGerman ? "Beispielhand konnte nicht gezogen werden." : "Could not draw a sample hand.")));
     }
   }
   function renderSampleHandUI(res) {
@@ -284,7 +286,7 @@ async function renderCastability(body, deps) {
     const extraRows = (res.extra_draws || []).map((c) => h("tr", {},
       h("td", {}, (castabilityGerman ? `Zug ${StudioUI.num(c.turn_drawn, 0)}: ` : `Turn ${StudioUI.num(c.turn_drawn, 0)}: `), h("a", { href: "#", class: "nm", onclick: (e) => { e.preventDefault(); deps.open(c.card_id); } }, c.name)),
       h("td", { class: "note" }, c.mana_cost || "—"), h("td", { class: "note" }, c.type_line || "—"),
-      h("td", { class: "note" }, c.is_land ? (castabilityGerman ? `Land (${(c.produced_colours || []).join("") || "farblos"})` : `Land (${(c.produced_colours || []).join("") || "colorless"})`) : (c.castable_by_turn_drawn ? (castabilityGerman ? "wirfbar mit gezogenen Ländern" : "castable with drawn lands") : (castabilityGerman ? "Quelle/Land fehlt noch" : "still missing a source or land"))),
+      h("td", { class: "note" }, c.is_land ? (castabilityGerman ? `Land (${(c.produced_colours || []).join("") || "farblos/unbekannt"})` : `Land (${(c.produced_colours || []).join("") || "colorless / unknown"})`) : (c.castable_by_turn_drawn === true ? (castabilityGerman ? "wirfbar mit gezogenen Ländern" : "castable with drawn lands") : (c.castable_by_turn_drawn === false ? (castabilityGerman ? "Quelle/Land fehlt noch" : "still missing a source or land") : (castabilityGerman ? "unbekannt" : "unknown")))),
       h("td", { class: "note" }, (castabilityGerman ? "gezogen" : "drawn"))));
     handSection.replaceChildren(
       h("h3", {}, (castabilityGerman ? "Starthand- & London-Mulligan-Simulator (Modellrechnung)" : "Opening hand and London mulligan (calculation model)")),
@@ -295,7 +297,7 @@ async function renderCastability(body, deps) {
         h("button", { id: "sample-hand-mulligan", type: "button", class: "secondary", onclick: () => { st.mulligans = Math.min(7, st.mulligans + 1); st.drawSteps = 0; st.bottom = []; loadSampleHand(); } }, (castabilityGerman ? `London-Mulligan (${StudioUI.num(st.mulligans, 0)})` : `London mulligan (${StudioUI.num(st.mulligans, 0)})`)),
         h("button", { id: "sample-hand-draw", type: "button", class: "secondary", onclick: () => { st.drawSteps = Math.min(10, st.drawSteps + 1); loadSampleHand(); } }, (castabilityGerman ? `+1 Karte ziehen (${StudioUI.num(st.drawSteps, 0)})` : `Draw one card (${StudioUI.num(st.drawSteps, 0)})`))),
       h("p", { id: "sample-hand-summary", class: "note" },
-        (castabilityGerman ? `Behalten: ${StudioUI.num(sum.kept_cards || 0, 0)} Karten (Pflicht unter Bibliothek bei Mulligan ${StudioUI.num(res.mulligans || 0, 0)}: ${StudioUI.num(res.bottom_required || 0, 0)}, gewählt: ${StudioUI.num((res.bottom_indices || []).length, 0)}) · Länder: ${StudioUI.num(sum.lands_in_kept || 0, 0)} (Quellen: ${sourcesStr}) · Frühe Aktionen (MV ≤ 2): ${StudioUI.num(sum.early_actions_in_kept || 0, 0)} · Aus Handländern gedeckte Nichtländer: ${StudioUI.num(sum.castable_nonlands_in_kept || 0, 0)} / ${StudioUI.num(sum.nonlands_in_kept || 0, 0)}` : `Keep: ${StudioUI.num(sum.kept_cards || 0, 0)} cards (cards to put on the bottom at mulligan ${StudioUI.num(res.mulligans || 0, 0)}: ${StudioUI.num(res.bottom_required || 0, 0)}, selected: ${StudioUI.num((res.bottom_indices || []).length, 0)}) · Lands: ${StudioUI.num(sum.lands_in_kept || 0, 0)} (sources: ${sourcesStr}) · Early plays (MV ≤ 2): ${StudioUI.num(sum.early_actions_in_kept || 0, 0)} · Nonland cards supported by lands in hand: ${StudioUI.num(sum.castable_nonlands_in_kept || 0, 0)} / ${StudioUI.num(sum.nonlands_in_kept || 0, 0)}`)),
+        (castabilityGerman ? `Behalten: ${StudioUI.num(sum.kept_cards || 0, 0)} Karten (Pflicht unter Bibliothek bei Mulligan ${StudioUI.num(res.mulligans || 0, 0)}: ${StudioUI.num(res.bottom_required || 0, 0)}, gewählt: ${StudioUI.num((res.bottom_indices || []).length, 0)}) · Länder: ${StudioUI.num(sum.lands_in_kept || 0, 0)} (Quellen: ${sourcesStr}) · Frühe Aktionen (MV ≤ 2): ${StudioUI.num(sum.early_actions_in_kept || 0, 0)} · Aus Handländern gedeckte Nichtländer: ${StudioUI.num(sum.castable_nonlands_in_kept || 0, 0)} / ${StudioUI.num(sum.nonlands_in_kept || 0, 0)}${sum.unknown_nonlands_in_kept ? ` (unbekannt: ${StudioUI.num(sum.unknown_nonlands_in_kept, 0)})` : ""}` : `Keep: ${StudioUI.num(sum.kept_cards || 0, 0)} cards (cards to put on the bottom at mulligan ${StudioUI.num(res.mulligans || 0, 0)}: ${StudioUI.num(res.bottom_required || 0, 0)}, selected: ${StudioUI.num((res.bottom_indices || []).length, 0)}) · Lands: ${StudioUI.num(sum.lands_in_kept || 0, 0)} (sources: ${sourcesStr}) · Early plays (MV ≤ 2): ${StudioUI.num(sum.early_actions_in_kept || 0, 0)} · Nonland cards supported by lands in hand: ${StudioUI.num(sum.castable_nonlands_in_kept || 0, 0)} / ${StudioUI.num(sum.nonlands_in_kept || 0, 0)}${sum.unknown_nonlands_in_kept ? ` (unknown: ${StudioUI.num(sum.unknown_nonlands_in_kept, 0)})` : ""}`)),
       h("div", { class: "table-wrap" }, h("table", { id: "sample-hand-table" },
         h("thead", {}, h("tr", {}, h("th", {}, (castabilityGerman ? "Karte" : "Card")), h("th", {}, (castabilityGerman ? "Kosten" : "Cost")), h("th", {}, (castabilityGerman ? "Typ" : "Type")), h("th", {}, (castabilityGerman ? "Quellen-Check" : "Source check")), h("th", {}, (castabilityGerman ? "Mulligan-Auswahl" : "Mulligan choice")))),
         h("tbody", {}, [...rows, ...extraRows]))));

@@ -219,6 +219,9 @@ def simulate_commander_cast_probability(
     return CommanderCastability(probability=probability, expected_turn=expected_turn)
 
 
+_BASIC_LANDS = frozenset({"Plains", "Island", "Swamp", "Mountain", "Forest", "Wastes"})
+
+
 class ManaAnalyzer:
     """Deterministic mana-source analysis using current structural profiles + Oracle text.
 
@@ -260,6 +263,23 @@ class ManaAnalyzer:
             is_land=is_land,
             definitely_enters_tapped=definite,
             conditionally_enters_tapped=conditional,
+        )
+
+    def unknown_tapped_lands(self, deck: StructuralDeckProfile) -> tuple[str, ...]:
+        """Nonbasic lands without card text: whether they enter tapped is unknown.
+
+        The source counts and castability treat them as untapped, so callers must name them.
+        """
+        return tuple(
+            sorted(
+                {
+                    card.oracle_name
+                    for card in deck.cards
+                    if card.is_land
+                    and card.oracle_name.removeprefix("Snow-Covered ") not in _BASIC_LANDS
+                    and not self.inventory.get(card.oracle_name, {}).get("oracle_text")
+                }
+            )
         )
 
     def commander_castability(

@@ -98,7 +98,7 @@ CAUSAL_ROWS: dict[str, dict[str, object]] = {
                 "zone": "battlefield",
             },
         ],
-        "terminal": "priority_ring_with_live_response",
+        "terminal": "priority_ring_passes",
     },
     "WS05-MP-PRIO-5": {
         "entry_mode": "causal_stack",
@@ -110,7 +110,7 @@ CAUSAL_ROWS: dict[str, dict[str, object]] = {
                 "zone": "battlefield",
             },
         ],
-        "terminal": "priority_ring_with_live_response",
+        "terminal": "priority_ring_passes",
     },
     "WS05-CMD-ZONE-GY-YES": {
         "entry_mode": "causal_stack",
@@ -368,10 +368,6 @@ CAUSAL_ROWS: dict[str, dict[str, object]] = {
         "elimination_victim": "P2",
         "bolt_count": 14,
         "terminal": "stack_controller_eliminated",
-    },
-    "WS05-MP-TURN-5": {
-        "entry_mode": "placement",
-        "terminal": "extra_turns_in_order",
     },
     "WS05-MP-BLOCK-4": {
         "entry_mode": "placement",
@@ -1939,7 +1935,7 @@ def observe_priority_ring(
             break
     distinct = sorted(set(actors))
     return {
-        "kind": "priority_ring_with_live_response",
+        "kind": "priority_ring_passes",
         "observed": len(actors) >= passes and len(distinct) >= passes,
         "detail": f"ring actors observed in order: {len(actors)} passes across {len(distinct)} principals",
         # The persisted evidence carries the public count only. The engine's
@@ -2006,8 +2002,6 @@ def drive_placement_obligation(
         terminal = execute_block_partition(client, fixture_id, record)
     elif terminal_kind == "damage_doubled_to_six":
         terminal = execute_damage_observation(client, fixture_id, record)
-    elif terminal_kind == "extra_turns_in_order":
-        terminal = execute_turn_sequence(client, fixture_id, record)
     else:
         raise ml.MidgameLaneError(f"unknown placement terminal: {terminal_kind}")
     # A placement row is placed, not causally reconstructed, so no engine
@@ -2261,88 +2255,6 @@ def arrival_life(client: ml.MidgameLaneClient, principal_id: str) -> int:
     raise ml.MidgameLaneError(f"the engine names no seat {principal_id}")
 
 
-def execute_turn_sequence(
-    client: ml.MidgameLaneClient,
-    fixture_id: str,
-    record: dict[str, Any],
-) -> dict[str, Any]:
-    """Drive forward recording active players; extra turns would repeat one."""
-    active_sequence: list[str] = []
-    last_active = ""
-    for _step in range(400):
-        observation = client.complete_arrival().get("observation") or {}
-        active = str(observation.get("active_player") or "")
-        if active and active != last_active:
-            active_sequence.append(active)
-            last_active = active
-        if len(active_sequence) >= 7:
-            break
-        decision = client.pending_decision()
-        if decision is None:
-            break
-        decision_class = str(decision.get("decision_class"))
-        if decision_class == "priority":
-            passed = option_of_type(decision, "pass_priority")
-            if passed is None:
-                break
-            client.submit_options(decision, [passed])
-            continue
-        if decision_class == "declare_attacker":
-            held = option_of_type(decision, "hold_attacker")
-            if held is None:
-                break
-            client.submit_options(decision, [held])
-            continue
-        if decision_class == "declare_blocker":
-            submit_empty_block(client, f"probe-{fixture_id}")
-            continue
-        if decision_class == "mulligan":
-            kept = option_of_type(decision, "keep")
-            if kept is None:
-                break
-            client.submit_options(decision, [kept])
-            continue
-        if decision_class == "choose_object":
-            # Cleanup discard: discard a declared scaffolding filler (a basic
-            # land) by identity. This is an external discretionary choice among
-            # the engine's own offered options, and it cannot create an extra
-            # turn. When no declared filler is offered the probe fails the row
-            # closed instead of silently taking the engine's first option: a
-            # first-option fallback would be an internal policy substitute for
-            # the external decision, which this lane forbids.
-            options = decision.get("legal_options") or []
-            choice = None
-            for option in options:
-                label = str(option.get("label") or "")
-                if any(
-                    land in label
-                    for land in ("Mountain", "Plains", "Island", "Swamp", "Forest", "Wastes")
-                ):
-                    choice = str(option.get("option_id"))
-                    break
-            if choice is None:
-                break
-            client.submit_options(decision, [choice])
-            continue
-        break
-    for index in range(1, len(active_sequence)):
-        if active_sequence[index] == active_sequence[index - 1]:
-            return {
-                "kind": "extra_turns_in_order",
-                "observed": False,
-                "detail": f"unexpected consecutive repeat without a causal extra turn; "
-                f"sequence={active_sequence}",
-            }
-    return {
-        "kind": "extra_turns_in_order",
-        "observed": False,
-        "detail": f"normal rotation with no extra turn; sequence={active_sequence}. "
-        f"Reaching the obligated P3-then-P2 extra turns needs the placed "
-        f"graveyard spells cast from hand for real (a causal-cast entry the "
-        f"lane does not have).",
-    }
-
-
 def drive_to_precombat_main(
     client: ml.MidgameLaneClient,
     record: dict[str, Any],
@@ -2582,7 +2494,7 @@ def drive_causal_stack(
     stack_verdict = complete_causal(client, "stack").get("verdict") or {}
     terminal_kind = str(spec.get("terminal"))
     terminal: dict[str, Any] | None = None
-    if terminal_kind == "priority_ring_with_live_response":
+    if terminal_kind == "priority_ring_passes":
         terminal = observe_priority_ring(client, f"probe-{fixture_id}", authority)
     elif terminal_kind == "commander_zone_choice":
         resolution = resolve_and_record_classes(client, f"probe-{fixture_id}", authority)
