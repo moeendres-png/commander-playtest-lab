@@ -149,6 +149,71 @@ def packed_store(source: Path, target: Path) -> None:
         db.execute("PRAGMA journal_mode=DELETE")
 
 
+STARTER_DECK_NOTE = "Repo-Startdeck aus chulane_current.txt"
+KNOWN_LOCATION_MARKERS = (
+    "location:a_box",
+    "location:l_box",
+    "location:m_box",
+    "A Box",
+    "L Box",
+    "M Box",
+)
+_GENERIC_LOCATION_NAMES = frozenset({"", "Unbekannt / nicht direkt belegt", "Standort unbekannt"})
+
+
+def strip_web_private_data(database: Path) -> tuple[str, ...]:
+    """Remove physical storage locations from the web store and VACUUM away freed pages."""
+    found: set[str] = set()
+    with contextlib.closing(sqlite3.connect(database)) as db:
+        for loc_id, loc_name in db.execute(
+            "SELECT DISTINCT location_id, location_name FROM card_location"
+        ):
+            if loc_id and str(loc_id).strip():
+                found.add(str(loc_id).strip())
+            name = str(loc_name).strip() if loc_name else ""
+            if len(name) >= 3 and name not in _GENERIC_LOCATION_NAMES:
+                found.add(name)
+        db.execute("DELETE FROM card_location")
+        db.commit()
+        db.execute("VACUUM")
+        if db.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+            raise SystemExit("Die bereinigte Kopie des Stores ist beschädigt")
+        db.execute("PRAGMA journal_mode=DELETE")
+    return tuple(sorted(found))
+
+
+def verify_no_private_data(folder: Path, database: Path, removed_markers: tuple[str, ...]) -> None:
+    """Fail closed if any storage location row or string survives in the packed store or answers."""
+    with contextlib.closing(sqlite3.connect(database)) as db:
+        remaining = int(db.execute("SELECT count(*) FROM card_location").fetchone()[0])
+    if remaining:
+        raise SystemExit(f"card_location enthält noch {remaining} Zeilen")
+    markers = sorted({*KNOWN_LOCATION_MARKERS, *removed_markers})
+    raw_db = database.read_bytes()
+    for marker in markers:
+        if marker.encode("utf-8") in raw_db:
+            raise SystemExit(f"Lagerort-Rest in der Web-Datenbank gefunden: {marker!r}")
+    fest = folder / "fest"
+    if fest.is_dir():
+        for path in sorted(fest.glob("antwort-*.json")):
+            text = path.read_text(encoding="utf-8", errors="ignore")
+            if '"location_id":"location:' in text or '"location_id": "location:' in text:
+                raise SystemExit(f"Lagerort-ID in vorbereiteter Antwort gefunden: {path.name}")
+            if (
+                '"schema": "studio-allocation-1"' in text
+                or '"schema":"studio-allocation-1"' in text
+            ):
+                payload = json.loads(text)
+                if payload.get("locations_known") is not False:
+                    raise SystemExit(f"Lagerort-Status in {path.name} nicht falsch")
+                for card in (payload.get("cards") or {}).values():
+                    if "locations" in card:
+                        raise SystemExit(f"Lagerort-Liste in {path.name} gefunden")
+            for marker in markers:
+                if marker in text:
+                    raise SystemExit(f"Lagerort-Rest in {path.name} gefunden: {marker!r}")
+
+
 def refuse_private_state(database: Path) -> None:
     """The package carries public and repository data only: a store somebody already worked in
     (drafts, marks, notes, profiles, prices) is refused, its owner takes a backup file along."""
@@ -159,6 +224,15 @@ def refuse_private_state(database: Path) -> None:
         for name in (*state_export.NOT_EXPORTED, *PRICE_TABLES):
             if count := int(db.execute(f"SELECT count(*) FROM {name}").fetchone()[0]):
                 rows[name] = count
+        non_empty_notes = int(
+            db.execute(
+                "SELECT count(*) FROM deck_revision "
+                "WHERE NOT (deck_id = 'chulane-current' AND trim(coalesce(note, '')) IN ('', ?))",
+                (STARTER_DECK_NOTE,),
+            ).fetchone()[0]
+        )
+        if non_empty_notes:
+            rows["deck_revision.note"] = non_empty_notes
         decks = [str(row[0]) for row in db.execute("SELECT deck_id FROM deck")]
     # The starter deck of the repository: one deck, one variant, one revision.
     for name in ("deck", "deck_branch", "deck_revision"):
@@ -561,6 +635,7 @@ def main() -> int:
         database = Path(scratch) / "studio.sqlite3"
         packed_store(args.store / "studio.sqlite3", database)
         refuse_private_state(database)
+        removed_locations = strip_web_private_data(database)
         requests = (
             json.loads(args.requests.read_text(encoding="utf-8"))
             if args.requests and args.requests.is_file()
@@ -569,6 +644,7 @@ def main() -> int:
         if args.requests:
             args.requests.write_text(json.dumps(requests, indent=1), encoding="utf-8")
         answers, sections = prepare(out, database, requests)
+        verify_no_private_data(folder, database, removed_locations)
         store = store_parts(out, database)
     write_pages(out)
 

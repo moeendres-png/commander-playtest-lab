@@ -56,6 +56,8 @@ STARTER = (
         "INSERT INTO deck(deck_id,name,created_at) VALUES('mein-deck','Mein','2026-01-01')",
         "INSERT INTO deck_revision(revision_id,deck_id,deck_hash,note,created_at) "
         "VALUES('r2','chulane-current','h2','meine Notiz','2026-01-02')",
+        "UPDATE deck_revision SET note='private Notiz' WHERE revision_id='r1'",
+        "INSERT INTO play_note(game_id,note_text,created_at) VALUES('g1','privat','2026-01-01')",
         "INSERT INTO strength_profile(name,spec,created_at) VALUES('x','{}','2026-01-01')",
         "INSERT INTO tam_price_snapshot VALUES(1,'f','s','d','b','i',1,0)",
     ],
@@ -70,6 +72,69 @@ def test_a_store_with_own_data_is_refused(home: Path, statement: str) -> None:
     with contextlib.closing(sqlite3.connect(database)) as db:
         db.execute("PRAGMA foreign_keys=OFF")
         db.execute(statement)
+        db.commit()
+    with pytest.raises(SystemExit, match="eigene Daten"):
+        build.refuse_private_state(database)
+
+
+def test_storage_locations_are_stripped_and_removed_from_sqlite_bytes(
+    home: Path, tmp_path: Path
+) -> None:
+    database = home / "studio.sqlite3"
+    with contextlib.closing(sqlite3.connect(database)) as db:
+        db.execute("PRAGMA foreign_keys=OFF")
+        db.execute(
+            "INSERT INTO card_location(card_id,location_id,location_name,location_type,"
+            "quantity,exact,unknown_lots,source_id) "
+            "VALUES('c1','location:a_box','A Box','physical_storage',1,1,0,'src1')"
+        )
+        db.execute(
+            "INSERT INTO card_location(card_id,location_id,location_name,location_type,"
+            "quantity,exact,unknown_lots,source_id) "
+            "VALUES('c2','location:z_box','Geheime Kiste','physical_storage',2,1,0,'src1')"
+        )
+        db.commit()
+    target = tmp_path / "packed.sqlite3"
+    build.packed_store(database, target)
+    removed = build.strip_web_private_data(target)
+    assert "location:a_box" in removed and "Geheime Kiste" in removed
+    with contextlib.closing(sqlite3.connect(target)) as db:
+        assert int(db.execute("SELECT count(*) FROM card_location").fetchone()[0]) == 0
+    raw = target.read_bytes()
+    for secret in (b"location:a_box", b"A Box", b"location:z_box", b"Geheime Kiste"):
+        assert secret not in raw
+    out = tmp_path / "out"
+    (out / "fest").mkdir(parents=True)
+    build.verify_no_private_data(out, target, removed)
+    (out / "fest" / "antwort-deadbeef.json").write_text(
+        json.dumps({"locations": [{"location_id": "location:a_box", "name": "A Box"}]}),
+        encoding="utf-8",
+    )
+    with pytest.raises(SystemExit, match="Lagerort"):
+        build.verify_no_private_data(out, target, removed)
+    (out / "fest" / "antwort-deadbeef.json").write_text(
+        json.dumps({"schema": "studio-allocation-1", "locations_known": True, "cards": {}}),
+        encoding="utf-8",
+    )
+    with pytest.raises(SystemExit, match="Lagerort"):
+        build.verify_no_private_data(out, target, removed)
+
+
+def test_repo_starter_note_is_accepted_but_private_note_is_refused(home: Path) -> None:
+    database = home / "studio.sqlite3"
+    with contextlib.closing(sqlite3.connect(database)) as db:
+        db.execute(
+            "INSERT INTO deck(deck_id,name,created_at) VALUES('chulane-current','Chulane','2026-01-01')"
+        )
+        db.execute(
+            "INSERT INTO deck_revision(revision_id,deck_id,deck_hash,note,created_at) "
+            "VALUES('r1','chulane-current','h1',?,'2026-01-01')",
+            (build.STARTER_DECK_NOTE,),
+        )
+        db.commit()
+    build.refuse_private_state(database)
+    with contextlib.closing(sqlite3.connect(database)) as db:
+        db.execute("UPDATE deck_revision SET note='meine Notiz' WHERE revision_id='r1'")
         db.commit()
     with pytest.raises(SystemExit, match="eigene Daten"):
         build.refuse_private_state(database)
