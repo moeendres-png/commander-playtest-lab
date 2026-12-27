@@ -22,6 +22,15 @@
 - Ungespeicherter Text bleibt je Deck beim Tab- und Deckwechsel erhalten, aber nur in der offenen
   Seite. Vor Neuladen oder Schließen fragt der Browser nach. (#2558, #2561, 2026-12-24)
 
+## Web-Fassung (2026-12-27)
+
+- BUILD läuft auch ohne PC: dasselbe Studio als Python im Browser, statische Dateien bei Cloudflare hinter
+  einer Anmeldung. Aufbau, Bau und Veröffentlichung: `docs/STUDIO_WEB_BUILD.md`.
+- Sie hat ihren eigenen Datenstand: Nach einer Änderung an Seiten, Studio-Code oder den Repository-Daten, die
+  BUILD liest, sieht der Owner sie erst nach einem neuen Bau und Upload.
+- Eine neue Seite, neue Kopfzeile oder neue Datenquelle des Studios gehört auch in `PAGES` und `DATA` von
+  `scripts/build_studio_web.py`.
+
 ## Testen
 
 - Die Browser-Tests (`tests/js/browser`, `tests/unit/test_studio_table_browser.py`,
