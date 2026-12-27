@@ -110,7 +110,7 @@ code{font-family:var(--font-mono);font-size:.92em;background:var(--panel2);borde
 .muted{color:var(--muted)}
 .spacer{flex:1}
 .tnum,.num{font-variant-numeric:tabular-nums}
-.delta-pos{color:var(--boost)}
+
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .skip-link{position:absolute;left:var(--sp-2);top:-48px;z-index:100;background:var(--accent);color:var(--accent-fg);padding:var(--sp-1) var(--sp-3);border-radius:var(--radius-1);transition:top var(--dur-fast) var(--ease)}
 .skip-link:focus{top:var(--sp-2)}
@@ -156,7 +156,7 @@ label{color:var(--muted)}
 .chip:hover:not(:disabled){border-color:var(--accent)}
 .chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
 .badge{display:inline-block;padding:1px var(--sp-2);border-radius:var(--radius-pill);border:1px solid var(--line);font-size:var(--fs-s);margin:1px 2px 1px 0;white-space:nowrap}
-.badge-micro{display:inline-block;padding:1px var(--sp-2);border-radius:var(--radius-pill);background:var(--pill-bg);color:var(--text);border:1px solid var(--line);font-size:var(--fs-xs);font-weight:700;text-transform:uppercase;letter-spacing:var(--track-micro);white-space:nowrap}
+
 .badge.good{border-color:var(--good);color:var(--good)}
 .badge.warn{border-color:var(--warn);color:var(--warn)}
 .badge.dim{color:var(--muted)}
@@ -200,7 +200,6 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .skeleton-box{display:grid;gap:var(--sp-2);padding:var(--sp-3)}
 .skeleton{height:16px;border-radius:var(--radius-1);background:linear-gradient(90deg,var(--panel2),var(--panel3),var(--panel2));background-size:200% 100%;animation:shimmer 1.4s linear infinite}
 @keyframes shimmer{to{background-position:-200% 0}}
-.error-state{border:1px solid var(--bad);border-left:4px solid var(--bad);border-radius:var(--radius-2);padding:var(--sp-3);background:color-mix(in srgb,var(--panel2) 88%,var(--bad) 12%)}
 
 /* ---------- the app shell: one header on every page ---------- */
 #brand{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) var(--sp-4);background:linear-gradient(180deg,var(--panel),color-mix(in srgb,var(--panel) 88%,var(--bg)));border-bottom:1px solid var(--line);flex-wrap:wrap;flex-shrink:0;position:relative;z-index:18}

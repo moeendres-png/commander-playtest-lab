@@ -45,7 +45,7 @@ body.build-studio .tam-decision :is(.tam-dc-sub, .tam-dc-kicker, .tam-dc-stock, 
 }
 body.build-studio .tam-decision .tam-dc-stock[data-stock="owned"] { color: var(--good-fg); }
 body.build-studio .tam-decision .tam-dc-kicker { font-weight: 650; }
-body.build-studio .tam-decision .tam-dc-oracle { white-space: pre-line; font-size: var(--fs-l); }
+
 body.build-studio .tam-decision .tam-dc-guide {
   padding: var(--sp-2);
   display: grid;
@@ -152,7 +152,6 @@ body.build-studio .tam-mana-scenario {padding: var(--sp-2);}
 .tam-role-table-frame td { text-align: center; font-variant-numeric: tabular-nums; }
 .tam-role-table-frame th[scope="row"] { text-align: left; }
 .tam-draft-roles details { margin-block: .75rem; }
-
 
 .tam-guide-reference dl {
   display: grid;
