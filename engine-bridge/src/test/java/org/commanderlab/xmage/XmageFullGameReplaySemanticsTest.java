@@ -8,7 +8,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** The replay record's semantic keys and offered digest (R7-bridge-13: built once, same values). */
-class XmageFullGameReplayKeysTest {
+class XmageFullGameReplaySemanticsTest {
 
     private static final JsonObject REQUEST = JsonParser.parseString(
             "{\"decision_class\":\"target\",\"minimum_selections\":1,\"maximum_selections\":1,"
