@@ -289,6 +289,61 @@ def test_import_refuses_a_store_that_has_user_state(tmp_path: Path) -> None:
         import_state(store, tmp_path / "x.json.gz")
 
 
+def test_replace_swaps_the_state_in_one_transaction(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = _seed(tmp_path / "data")
+    first = export_state(store, tmp_path / "1.json.gz")
+    store.connection.execute("DELETE FROM card_mark")
+    store.connection.execute("DELETE FROM card_label")
+    store.connection.commit()
+    second = export_state(store, tmp_path / "2.json.gz")
+    assert first["content_sha256"] != second["content_sha256"]
+    assert import_state(store, tmp_path / "1.json.gz", replace=True)["card_stubs"] == 0
+    assert export_state(store, tmp_path / "3.json.gz")["content_sha256"] == first["content_sha256"]
+
+    real = state_export._insert
+
+    def fails_at_the_end(
+        db: sqlite3.Connection, table: str, row: dict[str, object], allowed: set[str]
+    ) -> None:
+        if table == "strength_profile":
+            raise StateFileError("injiziert")
+        real(db, table, row, allowed)
+
+    monkeypatch.setattr(state_export, "_insert", fails_at_the_end)
+    with pytest.raises(StateFileError, match="injiziert"):
+        import_state(store, tmp_path / "2.json.gz", replace=True)
+    assert export_state(store, tmp_path / "4.json.gz")["content_sha256"] == first["content_sha256"]
+
+
+def test_a_draft_with_a_card_not_owned_is_exported_from_the_catalogue(tmp_path: Path) -> None:
+    store = _seed(tmp_path / "data")
+    db = store.connection
+    oracle = "22222222-0000-4000-8000-000000000001"
+    source = str(db.execute("SELECT source_id FROM source LIMIT 1").fetchone()[0])
+    db.execute(
+        "UPDATE deck_draft SET cards = ?",
+        (json.dumps([{"card_id": f"scryfall:{oracle}", "quantity": 1, "zone": "main"}]),),
+    )
+    db.commit()
+    with pytest.raises(ExportBlocked):
+        export_state(store, tmp_path / "x.json.gz")
+    db.execute(
+        "INSERT INTO scryfall_card(oracle_id, scryfall_id, name, front_name, layout, "
+        "color_identity, commander_legality, keywords, produced_mana, source_id) "
+        "VALUES (?, 'sf-1', 'Synthetic Purchase', 'Synthetic Purchase', 'normal', "
+        "'G', 'legal', '[]', '[]', ?)",
+        (oracle, source),
+    )
+    db.commit()
+    export_state(store, tmp_path / "x.json.gz")
+    target = StudioStore.open(tmp_path / "to")
+    import_state(target, tmp_path / "x.json.gz")
+    kept = json.loads(str(target.connection.execute("SELECT cards FROM deck_draft").fetchone()[0]))
+    assert kept == [{"card_id": f"scryfall:{oracle}", "quantity": 1, "zone": "main"}]
+
+
 def test_import_refuses_a_conflicting_oracle_id_and_rolls_back(tmp_path: Path) -> None:
     store = _seed(tmp_path / "data")
     export_state(store, tmp_path / "x.json.gz")

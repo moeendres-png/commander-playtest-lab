@@ -1,0 +1,5 @@
+/* Playing and simulating need the engine on the PC: their entry points do not appear here. */
+:is(#ohne,a)[href^="spielen.html"],:is(#ohne,a)[href^="simulieren.html"],:is(#ohne,a)[href^="partie.html"],
+#play-state,#to-play,#engine-check,:is(#ohne,button)[data-tab="sim"],:is(#ohne,button)[data-view="sim"],
+option[value="sim"]{display:none!important}
+.web-only-pc{max-width:60ch;margin:12vh auto;padding:0 24px}
