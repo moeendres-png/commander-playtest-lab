@@ -40,6 +40,7 @@ from pathlib import Path
 from commander_lab.studio.roles import (
     FULL_SNAPSHOT,
     ORIGIN_TAGGER,
+    PARTIAL_INCREMENTAL,
     ROLES,
     ROLES_SCHEMA,
     SEARCH_ALIASES,
@@ -159,6 +160,14 @@ class VocabularyAudit:
     roles_found: dict[str, bool]
     available_roles_count: int
     missing_roles_count: int
+
+    @property
+    def missing_roles(self) -> list[str]:
+        return sorted(role for role, found in self.roles_found.items() if not found)
+
+    @property
+    def status(self) -> str:
+        return "INCOMPLETE" if self.missing_roles else "COMPLETE"
 
 
 def parse_tag_line(line: str, index: int) -> TagNode:
@@ -343,19 +352,14 @@ def build_studio_roles_payload(
     scope_key: str = DEFAULT_SCOPE_KEY,
 ) -> dict[str, object]:
     """Generate a standard studio-roles-2 dictionary for the 17 Studio roles."""
-    # The snapshot says COMPLETE_FOR_SCOPE and may replace stored roles, so a broken or
-    # truncated bulk file must not turn into empty roles.
+    # A truncated file must not pass as a snapshot. A role without its tag is unknown, not
+    # empty: it is left out, and such a snapshot only adds (never COMPLETE_FOR_SCOPE).
     if graph.parse_errors_count:
         raise ValueError(f"bulk file has {graph.parse_errors_count} unreadable line(s)")
-    missing = sorted(
-        role
-        for role, slug in ROLES.items()
-        if graph.find_tag_id(SEARCH_ALIASES.get(slug, slug)) is None
-    )
-    if missing:
-        raise ValueError(f"bulk file lacks the tags of these roles: {', '.join(missing)}")
+    missing = audit_vocabulary(graph).missing_roles
+    tags = {role: slug for role, slug in ROLES.items() if role not in missing}
     roles_output: dict[str, list[str]] = {}
-    for role_name, primary_slug in ROLES.items():
+    for role_name, primary_slug in tags.items():
         oids, _rule = graph.get_descendant_oracle_ids(primary_slug)
         filtered = oids & target_oracle_ids if target_oracle_ids is not None else oids
         roles_output[role_name] = sorted(filtered)
@@ -366,14 +370,12 @@ def build_studio_roles_payload(
         "role_origin": ORIGIN_TAGGER,
         "fetched_at": fetched_at or now_utc(),
         "scope": {
-            "mode": FULL_SNAPSHOT,
+            "mode": PARTIAL_INCREMENTAL if missing else FULL_SNAPSHOT,
             "key": scope_key,
-            "completeness": "COMPLETE_FOR_SCOPE",
+            "completeness": "PARTIAL" if missing else "COMPLETE_FOR_SCOPE",
         },
-        "tags": dict(ROLES),
-        "tag_aliases": {
-            tag: SEARCH_ALIASES[tag] for tag in ROLES.values() if tag in SEARCH_ALIASES
-        },
+        "tags": tags,
+        "tag_aliases": {tag: SEARCH_ALIASES[tag] for tag in tags.values() if tag in SEARCH_ALIASES},
         "roles": roles_output,
     }
     return payload
@@ -413,6 +415,11 @@ def import_tagger_bulk(
     """Process bulk file, create studio-roles-2 file, and import via roles.import_roles."""
     graph = load_bulk_graph(bulk_path)
     vocab_audit = audit_vocabulary(graph)
+    if allow_scope_replace and vocab_audit.missing_roles:
+        raise ValueError(
+            "scope replace refused, the bulk file lacks the tags of these roles: "
+            + ", ".join(vocab_audit.missing_roles)
+        )
 
     target_oids = resolve_all_store_oracle_ids(store)
 
@@ -439,6 +446,8 @@ def import_tagger_bulk(
         "roles_file": str(effective_roles_path),
         "vocabulary_audit": {
             "total_tags": vocab_audit.total_tags,
+            "status": vocab_audit.status,
+            "missing_roles": vocab_audit.missing_roles,
             "negative_audit_passed": vocab_audit.negative_audit_passed,
             "available_roles_count": vocab_audit.available_roles_count,
             "missing_roles_count": vocab_audit.missing_roles_count,
@@ -510,6 +519,11 @@ def main(argv: list[str] | None = None) -> int:
         if not audit.negative_audit_passed:
             logger.error("Negative vocabulary audit failed: %s", audit.negative_hits)
             return 2
+        if audit.missing_roles:
+            logger.error(
+                "Vocabulary audit INCOMPLETE, no tag for: %s", ", ".join(audit.missing_roles)
+            )
+            return 2
         logger.info("Negative vocabulary audit PASS: all targets confirmed absent.")
         return 0
 
@@ -525,7 +539,13 @@ def main(argv: list[str] | None = None) -> int:
             scope_key=args.scope_key,
             snapshot_date=snapshot_date,
         )
-        logger.info("Import completed successfully: %s", json.dumps(res, indent=2))
+        missing = res["vocabulary_audit"]["missing_roles"]  # type: ignore[index]
+        if missing:
+            logger.warning(
+                "Import INCOMPLETE (only added, nothing replaced), no tag for: %s",
+                ", ".join(missing),
+            )
+        logger.info("Import result: %s", json.dumps(res, indent=2))
     finally:
         store.close()
 

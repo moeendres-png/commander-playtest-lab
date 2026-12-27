@@ -23,6 +23,7 @@ from scripts.import_scryfall_oracle_tags import (
     export_studio_roles_file,
     import_tagger_bulk,
     load_bulk_graph,
+    main,
     parse_tag_line,
     resolve_all_store_oracle_ids,
 )
@@ -321,20 +322,38 @@ def test_import_tagger_bulk_into_store(tmp_path: Path) -> None:
         store.close()
 
 
-@pytest.mark.parametrize(
-    ("text", "match"),
-    [
-        (_sample_bulk_jsonl()[:-20], "unreadable line"),
-        (_sample_bulk_jsonl().split("\n")[0] + "\n", "lacks the tags"),
-    ],
-    ids=["truncated", "missing-roles"],
-)
-def test_truncated_bulk_or_missing_roles_write_no_snapshot(
-    tmp_path: Path, text: str, match: str
-) -> None:
+def test_truncated_bulk_writes_no_snapshot(tmp_path: Path) -> None:
     bulk_file = tmp_path / "mock_bulk.jsonl"
-    bulk_file.write_text(text, encoding="utf-8")
+    bulk_file.write_text(_sample_bulk_jsonl()[:-20], encoding="utf-8")
     out_file = tmp_path / "roles_snapshot.json"
-    with pytest.raises(ValueError, match=match):
+    with pytest.raises(ValueError, match="unreadable line"):
         export_studio_roles_file(load_bulk_graph(bulk_file), out_file)
     assert not out_file.exists()
+
+
+def test_a_missing_role_tag_is_listed_only_adds_and_refuses_scope_replace(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    store = _create_mock_store(tmp_path)
+    bulk_file = tmp_path / "mock_bulk.jsonl"
+    lines = _sample_bulk_jsonl().splitlines()
+    bulk_file.write_text(
+        "".join(line + "\n" for line in lines if json.loads(line)["slug"] != "mill"),
+        encoding="utf-8",
+    )
+    out_file = tmp_path / "roles_snapshot.json"
+    try:
+        res = import_tagger_bulk(store, bulk_file, out_roles_path=out_file)
+        assert res["vocabulary_audit"]["status"] == "INCOMPLETE"
+        assert res["vocabulary_audit"]["missing_roles"] == ["mill"]
+        payload = json.loads(out_file.read_text(encoding="utf-8"))
+        assert payload["scope"]["completeness"] == "PARTIAL"
+        assert "mill" not in payload["roles"]
+        with pytest.raises(ValueError, match="scope replace refused.*mill"):
+            import_tagger_bulk(store, bulk_file, allow_scope_replace=True)
+    finally:
+        store.close()
+    with caplog.at_level("INFO"):
+        assert main(["--bulk-file", str(bulk_file), "--audit-only"]) != 0
+    assert "INCOMPLETE" in caplog.text
+    assert "PASS" not in caplog.text
