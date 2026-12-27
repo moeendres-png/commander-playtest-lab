@@ -189,9 +189,8 @@ def install_transport(
             if kind == "submit_concede":
                 return self.status()
             if kind == "get_full_game_result":
-                if self.stage == "result":
-                    return self.failure()
                 return {
+                    "failure": {"code": "ENGINE_FAILURE"} if self.stage == "result" else None,
                     "outcomes": [
                         {"seat": i, "left": False, "life": 40, "won": i == 0, "lost": i != 0}
                         for i in range(4)
