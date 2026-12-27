@@ -196,3 +196,18 @@ def test_pair_points_drops_invalid_legs_and_non_complementary_seats() -> None:
     assert list(points) == [3]
     assert points[3] == 2.0
     assert dropped == [1, 2]
+
+
+@pytest.mark.parametrize(
+    ("failed_arm", "verdict"),
+    [("new", "UNDECIDED"), (None, "UNDECIDED"), ("base", "NEW_STRONGER")],
+)
+def test_no_stronger_verdict_while_the_new_arm_may_have_stopped_games(
+    failed_arm: str | None, verdict: str
+) -> None:
+    games = [row for seed in range(12) for row in _pair(seed, [1], [2])]
+    broken = _pair(99, [1], [2])
+    broken[1] = {**broken[1], "status": "failed", "winners": None, "failed_arm": failed_arm}
+    result = duel.summary([{"games": games + broken}])
+    assert result["verdict"] == verdict
+    assert result["games_failed_by_arm"][failed_arm or "unknown"] == 1
