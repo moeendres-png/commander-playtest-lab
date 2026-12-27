@@ -2347,6 +2347,10 @@ final class XmageNativeStateRestoration {
                 && record.getAsJsonObject("combat_state").size() > 0) {
             names.add("combat_state");
         }
+        if (record.has("action_cost_state") && record.get("action_cost_state").isJsonObject()
+                && record.getAsJsonObject("action_cost_state").size() > 0) {
+            names.add("action_cost_state");
+        }
         return List.copyOf(names);
     }
 

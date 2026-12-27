@@ -62,6 +62,9 @@ from commander_lab.engine.rules.fast_jvm_options import fast_jvm_options  # noqa
 from commander_lab.engine.rules.frame_digest import FrameDigestRunner  # noqa: E402
 from commander_lab.engine.rules.full_game import XmageFullGameRunner  # noqa: E402
 from commander_lab.engine.rules.full_game_series import FullGameSeriesResult  # noqa: E402
+from commander_lab.qualification.current_boundary.replay_twins import (  # noqa: E402
+    without_directories,
+)
 
 COVERAGE_DIR = ROOT / "data/coverage_decks/collection"
 # Five disjoint-as-possible pods over the 18 coverage decks (sorted file order).
@@ -321,11 +324,11 @@ def run(args: argparse.Namespace) -> int:
                 for row in chunk
             ]
     report = {
-        "jar": str(args.jar),
+        "jar": args.jar.name,
         "bridge_jar_sha256": file_sha256(args.jar),
         "frame_digest": args.frame_digest,
         "frame_digest_skip_forced": args.frame_digest_skip_forced,
-        "jvm_options": jvm_options,
+        "jvm_options": without_directories(jvm_options),
         "games_per_jvm": args.games_per_jvm,
         "workers": args.workers,
         "total_wall_s": round(time.monotonic() - started, 2),

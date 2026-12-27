@@ -1027,18 +1027,21 @@ def test_the_effective_command_names_the_jvm_flags_the_client_splices_in(
 ) -> None:
     jar = _fake_jar(tmp_path)
     _install_runner(monkeypatch)
-    monkeypatch.setenv(gate.XMAGE_JVM_FLAGS_ENV, "-javaagent:/opt/a.jar -Xmx1g")
+    monkeypatch.setenv(gate.XMAGE_JVM_FLAGS_ENV, "-javaagent:/opt/a.jar -Xmx1g -Dapi.key=s3cret")
     assert gate.cmd_single(_single_args(tmp_path, player_count=5, jar=jar)) == 0
     reported = json.loads((tmp_path / "single.json").read_text())["seat_gate"]["jar"]
     assert reported["command"] == [
         "java",
         "-javaagent:a.jar",
         "-Xmx1g",
+        "-Dapi.key=SET",
         "-jar",
         jar.name,
         "full-game",
     ]
-    assert reported["jvm_flags_env"] == "-javaagent:a.jar -Xmx1g"
+    assert reported["jvm_flags_env"] == "SET"
+    assert len(reported["jvm_flags_env_sha256"]) == 64
+    assert "s3cret" not in (tmp_path / "single.json").read_text()
 
 
 @pytest.mark.parametrize(

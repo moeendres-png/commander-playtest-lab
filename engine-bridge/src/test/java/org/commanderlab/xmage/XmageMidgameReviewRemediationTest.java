@@ -535,13 +535,17 @@ class XmageMidgameReviewRemediationTest {
         eligible.add("obj:any");
         combat.add("eligible_attackers", eligible);
         record.add("combat_state", combat);
+        JsonObject costs = new JsonObject();
+        costs.addProperty("cost_modification", "none");
+        record.add("action_cost_state", costs);
         JsonObject create = createRequest("remediation-not-compared", PRIVACY_FIXTURE, SEED);
         create.add("requested_starting_state", record);
 
         JsonArray named = driveToArrivalCheckpoint(
                 newLane(), PRIVACY_FIXTURE, create, new JsonObject())
                 .getAsJsonArray("not_compared");
-        assertEquals("[\"commander_state.commander_damage_matrix\",\"combat_state\"]",
+        assertEquals("[\"commander_state.commander_damage_matrix\",\"combat_state\","
+                        + "\"action_cost_state\"]",
                 named.toString());
     }
 

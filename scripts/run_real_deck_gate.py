@@ -513,6 +513,15 @@ def _without_dirs(text: str) -> str:
     return re.sub(r"[^=:,\s]*[/\\]", "", text)
 
 
+def _reportable_token(token: str) -> str:
+    """One command token for a report: no directories, no value of a ``-D`` property.
+
+    A property value is free text of the machine and can be a credential.
+    """
+    name, has_value, _ = token.partition("=")
+    return f"{name}=SET" if token.startswith("-D") and has_value else _without_dirs(token)
+
+
 def bridge_command_for_jar(jar: Path) -> tuple[str, ...]:
     """The start command that runs exactly ``jar``.
 
@@ -832,9 +841,11 @@ def _prepare(args: argparse.Namespace) -> tuple[GateOptions, dict[str, Any]] | i
                     f"the effective bridge command ({XMAGE_JVM_FLAGS_ENV} included) "
                     f"does not start --jar {jar_path}: {reason}"
                 )
-            jar["command"] = [_without_dirs(token) for token in effective]
+            jar["command"] = [_reportable_token(token) for token in effective]
             flags = os.environ.get(XMAGE_JVM_FLAGS_ENV)
-            jar["jvm_flags_env"] = _without_dirs(flags) if flags else None
+            jar["jvm_flags_env"] = "SET" if flags else None
+            if flags:
+                jar["jvm_flags_env_sha256"] = hashlib.sha256(flags.encode()).hexdigest()
             # the JVM inherits these (the runner starts it without its own environment)
             for name in _TOOL_OPTION_ENVS:
                 value = os.environ.get(name, "")
