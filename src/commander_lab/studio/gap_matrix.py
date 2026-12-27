@@ -10,22 +10,6 @@ size, the denominators and a fingerprint of the store state the figures were rea
 
 No row is written here. Opening a store can still migrate the schema of an older copy
 (``StudioStore.open``, which changes its schema digest), so run it on a copy.
-
-Not the same matrix as ``sources.calculate_pool_gap_matrix`` (``studio sources --gap-report``),
-and deliberately not merged with it:
-
-* ``sources.calculate_pool_gap_matrix`` grades each pool card's evidence over all layers (facts,
-  rules, corpus hits, EDHREC, Spellbook) into a coverage grade and a research-priority score, one
-  record per card with its name, against the legacy corpus cohort (``ALL_DECKS``) as denominator.
-  It answers "which cards should be researched next".
-* This module counts the pool in deck-frequency classes over the deduplicated local deck-list
-  universe (the one the tier list uses), one matrix per universe, each with its own denominator,
-  counts only. It answers "how thin is the deck data under the pool" and is rebuilt from the
-  current store by ``scripts/build_gap_matrix_from_store.py``.
-
-The two use different per-card measures and denominators, so merging would change the existing
-grades and figures; they share the pool itself (``builder.pool_cards``). Neither replaces the
-other, and neither figure may be quoted without its denominator.
 """
 
 from __future__ import annotations

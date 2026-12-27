@@ -217,16 +217,7 @@ Die Qualifizierung erfolgt in der vom Owner verbindlich festgelegten Reihenfolge
 
 Die vollständige Lückenmatrix für den gesamten legalen Chulane-Pool ($N = 801$ Karten) wurde berechnet und in [`data/research/chulane_legal_pool_gap_matrix.json`](../../data/research/chulane_legal_pool_gap_matrix.json) hinterlegt.
 
-### Zwei Lückenmatrizen, zwei Zwecke (Refs #1545)
-
-| | Evidenz-Lückenmatrix (diese Datei, `studio sources --gap-report`) | Deck-Häufigkeitsmatrix (`scripts/build_gap_matrix_from_store.py`) |
-|---|---|---|
-| Frage | Welche Poolkarten sollen als Nächstes recherchiert werden? | Wie dünn sind die Deck-Daten unter dem Pool? |
-| Je Karte | Coverage-Grade und `research_priority_score` über alle Evidenzschichten, mit Kartenname | nur Zählklassen (in keinem Deck, 1 bis 4, 5 bis 29, 30 bis 99, 100 oder mehr, unbekannt), keine Namen |
-| Nenner | Korpus-Kohorte `ALL_DECKS` des Pools (Standard 975 nur, wenn keine Kohorte vorliegt) | Zahl der deduplizierten lokalen Deck-Listen des Universums; je Universum und je Bracket-Gruppe ein eigener Nenner, nie addiert |
-| Stand | wird nur auf Aufruf geschrieben | aus dem aktuellen Store erzeugt; Kopf mit Zeit, Pool-Größe, Nennern, Store-Fingerabdruck |
-
-Die beiden benutzen verschiedene Karten-Maße und Nenner; ein Zusammenführen würde die bestehenden Grade und Zahlen ändern und ist deshalb nicht erfolgt. Gemeinsam ist nur der Pool (`builder.pool_cards`). Eine Zahl aus einer der beiden wird nie ohne ihren Nenner genannt. Aktuelle Werte stehen in der jeweils erzeugten Datei, nicht in diesem Text.
+Die Datei ist der Stand vom 2026-11-12. Der Generator dazu (`studio sources --gap-report`) ist entfernt; die Deck-Häufigkeitsmatrix aus dem aktuellen Store erzeugt `scripts/build_gap_matrix_from_store.py` (nur Zählklassen, eigener Nenner je Universum, nie addiert). Die je Karte berechneten Coverage-Grade und Prioritätswerte nach der folgenden Methodik kommen weiter aus `sources.calculate_card_coverage_record` (Kartenfenster).
 
 ### Methodik der Lückenberechnung
 
@@ -285,7 +276,7 @@ Exakt **413 Karten (51,6 % des Pools)** wurden als **Long-Tail-Kandidaten** iden
 
 ## 4. Deliverable 3: Beispielreport für vorhandene, schwache und unbekannte Beobachtungen
 
-Gemäß den P0-Abnahmekriterien aus Issue #1185 wurde ein strukturierter Beispielreport implementiert (`generate_gap_example_report` und CLI-Befehl `python -m commander_lab.studio sources --example-report`). Er demonstriert die Repräsentanz der vier Evidenzklassen im legalen Pool:
+Gemäß den P0-Abnahmekriterien aus Issue #1185 wurde ein strukturierter Beispielreport erstellt (Stand 2026-11-11; der Befehl dazu ist entfernt). Er demonstriert die Repräsentanz der vier Evidenzklassen im legalen Pool:
 
 ### 1. `COMPLETE` (Vollständige Evidenz)
 - **Beispiel 1: `Aether Adept`**
@@ -345,15 +336,6 @@ Gemäß den P0-Abnahmekriterien aus Issue #1185 wurde ein strukturierter Beispie
      ```bash
      python -m commander_lab.studio sources
      python -m commander_lab.studio sources --verified-only
-     ```
-   - **801-Karten-Lückenmatrix berechnen und exportieren:**
-     ```bash
-     python -m commander_lab.studio sources --gap-report
-     python -m commander_lab.studio sources --gap-report --gap-out custom_matrix.json
-     ```
-   - **Beispielreport erzeugen:**
-     ```bash
-     python -m commander_lab.studio sources --example-report
      ```
 2. **Datenablage:**
    - [`data/provenance/source_inventory.json`](../../data/provenance/source_inventory.json): Versioniertes Quellenregister (9 Quellen: 5 `VERIFIED`, 4 `REVIEW`).
