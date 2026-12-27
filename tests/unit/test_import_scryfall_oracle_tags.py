@@ -349,7 +349,7 @@ def test_a_missing_role_tag_is_listed_only_adds_and_refuses_scope_replace(
         payload = json.loads(out_file.read_text(encoding="utf-8"))
         assert payload["scope"]["completeness"] == "PARTIAL"
         assert "mill" not in payload["roles"]
-        with pytest.raises(ValueError, match="scope replace refused.*mill"):
+        with pytest.raises(ValueError, match=r"scope replace refused.*mill"):
             import_tagger_bulk(store, bulk_file, allow_scope_replace=True)
     finally:
         store.close()
