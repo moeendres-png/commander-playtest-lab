@@ -79,14 +79,16 @@ def _text(row: Mapping[str, object], key: str) -> str:
 
 
 def requirement(mana_cost: str) -> tuple[dict[str, int], bool]:
-    """Coloured pips of a cost per colour, and whether hybrid or Phyrexian symbols were left
-    out. Only the front face of a two-faced cost counts."""
+    """Coloured pips of a cost per colour, and whether hybrid, Phyrexian or colourless ``{C}``
+    symbols were left out. Only the front face of a two-faced cost counts."""
     need: Counter[str] = Counter()
     skipped = False
     for symbol in _SYMBOL.findall(mana_cost.split(" // ")[0]):
         if symbol in COLOURS:
             need[symbol] += 1
-        elif "/" in symbol and any(colour in symbol.split("/") for colour in COLOURS):
+        elif symbol == "C" or (
+            "/" in symbol and any(colour in symbol.split("/") for colour in COLOURS)
+        ):
             skipped = True
     return dict(need), skipped
 
