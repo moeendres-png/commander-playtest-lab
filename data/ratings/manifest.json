@@ -140,6 +140,36 @@
    },
    "readings": 2
   },
+  "chulane/20261227-zz1-seltener.jsonl": {
+   "lines": 329,
+   "sha256": "1ec48ea34b62c09508382a922cb819032f49b3906290bd6b5b7d1d699591eda8",
+   "shift": [
+    0.5
+   ],
+   "held_back": {
+    "cards": 42,
+    "offset": -0.12,
+    "distance": 5.36,
+    "far_share": 0.024,
+    "rank_correlation": 0.9
+   },
+   "readings": 1
+  },
+  "chulane/20261227-zz2-seltener.jsonl": {
+   "lines": 14,
+   "sha256": "62fc0e78cb680a23effa7813716883415283d8f1da91d032e32a48e3a9f61272",
+   "shift": [
+    8.9
+   ],
+   "held_back": {
+    "cards": 30,
+    "offset": -0.83,
+    "distance": 6.17,
+    "far_share": 0.133,
+    "rank_correlation": 0.71
+   },
+   "readings": 2
+  },
   "chulane/aussortiert.jsonl": {
    "lines": 13367,
    "sha256": "2ca084125489724d1fc361664f82c8aa6da5df7e65406a7b5fae5ed472e5877a"
@@ -404,6 +434,36 @@
     "distance": 4.7,
     "far_share": 0.024,
     "rank_correlation": 0.82
+   },
+   "readings": 2
+  },
+  "tam/20261227-zz1-seltener.jsonl": {
+   "lines": 151,
+   "sha256": "bd88f26257287792f7fa1dbb4f5ab592544d7cab7dbebe73d50e243da8fabc60",
+   "shift": [
+    7.8
+   ],
+   "held_back": {
+    "cards": 41,
+    "offset": 0.37,
+    "distance": 6.22,
+    "far_share": 0.024,
+    "rank_correlation": 0.82
+   },
+   "readings": 1
+  },
+  "tam/20261227-zz2-seltener.jsonl": {
+   "lines": 3,
+   "sha256": "df9f31ed83971f63c893c92e1d252d6feb399d84597e0ee069132773f7c3ed8e",
+   "shift": [
+    8.9
+   ],
+   "held_back": {
+    "cards": 30,
+    "offset": 0.17,
+    "distance": 6.5,
+    "far_share": 0.1,
+    "rank_correlation": 0.9
    },
    "readings": 2
   },
