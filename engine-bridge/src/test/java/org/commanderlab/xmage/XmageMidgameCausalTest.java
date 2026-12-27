@@ -1481,6 +1481,15 @@ class XmageMidgameCausalTest {
             castFrameSource(lane, "composed-bolt-" + bolt, boltIds.get(bolt));
             answerPlayerTarget(lane, "composed-bolt-target-" + bolt, seatLabel("P2"));
             answerManaFromSet(lane, "composed-bolt-mana-" + bolt, mountainIds);
+            if (bolt == 0) {
+                // The requested frame is still there, but so is a spell the
+                // record never asked for.
+                JsonObject extra = lane.ok("complete_causal_reconstruction", stackVerify)
+                        .getAsJsonObject("verdict");
+                assertFalse(extra.get("causal_match").getAsBoolean(), "extra spell: " + extra);
+                assertTrue(extra.get("mismatches").toString().contains("UNREQUESTED_STACK_OBJECT"),
+                        "extra spell: " + extra);
+            }
             expectedLife -= 3;
             resolveUntilLifeReaches(lane, "composed-bolt-resolve-" + bolt, "P2", expectedLife);
         }

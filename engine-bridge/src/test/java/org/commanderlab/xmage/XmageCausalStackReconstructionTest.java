@@ -47,6 +47,26 @@ class XmageCausalStackReconstructionTest {
     }
 
     @Test
+    void aTriggerTheRecordDoesNotRequestFailsTheReconstruction() {
+        // Guttersnipe's cast trigger is a second stack object no frame asks for.
+        JsonObject record = baseRecord("rg01-unrequested", 4);
+        addObject(record, "obj:bolt", "Lightning Bolt", "P1", "P1", "stack");
+        addObject(record, "obj:snipe", "Guttersnipe", "P1", "P1", "battlefield");
+        addObject(record, "obj:red", "Mountain", "P1", "P1", "battlefield");
+        addStackFrame(record, "obj:bolt", "P1", List.of("P2"), List.of());
+
+        XmageCausalStackReconstruction.ReconstructionException error = assertThrows(
+                XmageCausalStackReconstruction.ReconstructionException.class,
+                () -> reconstruct(
+                        record,
+                        "rg01-unrequested",
+                        modeBySemantic(Map.of()),
+                        Map.of("P1", List.of("obj:red"))));
+        assertTrue(error.getMessage().startsWith("UNREQUESTED_STACK_OBJECT"),
+                error.getMessage());
+    }
+
+    @Test
     void modalSpellPreservesRealEngineModeSelection() {
         JsonObject record = baseRecord("rg01-modal", 4);
         addObject(record, "obj:burn", "Burn Down the House", "P1", "P1", "stack");

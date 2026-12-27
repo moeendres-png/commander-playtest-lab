@@ -726,6 +726,8 @@ final class XmageMidgameCausalBridge {
             String semantic = semanticByNative.get(object.getId());
             if (semantic != null) {
                 actualOrder.add(semantic);
+            } else {
+                failures.add("UNREQUESTED_STACK_OBJECT: " + object.getName());
             }
         }
         if (!expectedOrder.equals(actualOrder)) {
