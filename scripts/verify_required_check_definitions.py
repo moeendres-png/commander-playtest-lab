@@ -1170,6 +1170,8 @@ def _import_allowed(node: ast.stmt) -> bool:
 
 
 def _ends_the_run(node: ast.AST) -> bool:
+    """Whether this name ends the test process. A lint, not a sandbox: a renamed import or a
+    signal sent to the own process is not recognized and stays the reviewer's job."""
     if isinstance(node, ast.Name):
         return node.id in _EXIT_NAMES
     if isinstance(node, ast.alias):

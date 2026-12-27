@@ -66,9 +66,10 @@ def provision_bridge(
     )
     reported = engine_meldet_pin(umgebung, java, source_path.resolve())
     if reported != pin:
+        answer = reported[:12] if reported else "no answer within 180 s, or not a bridge JAR"
         raise RuntimeError(
             f"{source_path} does not report the pin {pin[:12]} "
-            f"(reported: {reported[:12] if reported else 'unknown'}); nothing was copied"
+            f"(reported: {answer}); nothing was copied"
         )
 
     dest_jar = data_dir / ENGINE_JAR
