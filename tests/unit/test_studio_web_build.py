@@ -1,0 +1,237 @@
+"""The web version of the Studio (docs/STUDIO_WEB_BUILD.md): packing, prepared answers, upload."""
+
+from __future__ import annotations
+
+import base64
+import contextlib
+import hashlib
+import importlib.util
+import json
+import os
+import re
+import sqlite3
+import subprocess
+import sys
+from pathlib import Path
+from types import ModuleType
+
+import pytest
+
+from commander_lab.studio import cache
+from commander_lab.studio.store import StudioStore
+
+ROOT = Path(__file__).resolve().parents[2]
+WEB = ROOT / "integrations" / "studio_web"
+
+
+def load(path: Path) -> ModuleType:
+    spec = importlib.util.spec_from_file_location(f"studio_web_{path.stem}", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+build = load(ROOT / "scripts" / "build_studio_web.py")
+publish = load(ROOT / "scripts" / "upload_studio_web.py")
+
+
+@pytest.fixture
+def home(tmp_path: Path) -> Path:
+    StudioStore.open(tmp_path).close()
+    return tmp_path
+
+
+def test_a_store_with_own_data_is_refused(home: Path) -> None:
+    database = home / "studio.sqlite3"
+    build.refuse_private_state(database)
+    with contextlib.closing(sqlite3.connect(database)) as db:
+        db.execute("PRAGMA foreign_keys=OFF")
+        db.execute(
+            "INSERT INTO deck(deck_id,name,created_at) VALUES('mein-deck','Mein Deck','2026-01-01')"
+        )
+        db.commit()
+    with pytest.raises(SystemExit, match="eigene Daten"):
+        build.refuse_private_state(database)
+
+
+def test_traced_tables_become_the_groups_of_the_cache(home: Path) -> None:
+    with (
+        build.traced_tables() as tables,
+        contextlib.closing(sqlite3.connect(home / "studio.sqlite3")) as db,
+    ):
+        db.execute("SELECT count(card_id) FROM card").fetchone()
+        db.execute("SELECT count(deck_id) FROM deck").fetchone()
+        db.execute("SELECT count(source_id) FROM source").fetchone()
+    assert {"card", "deck", "source"} <= tables
+    expected = {cache.TABLE_GROUP["card"].value, cache.TABLE_GROUP["deck"].value, "sources"}
+    assert set(build.groups_of({"card", "deck", "source"})) == expected
+    assert sqlite3.connect.__name__ == "connect"
+
+
+def test_store_parts_put_together_are_the_store(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import gzip
+
+    monkeypatch.setattr(build, "PART_BYTES", 1000)
+    source = tmp_path / "db"
+    source.write_bytes(os.urandom(2500))
+    out = build.Output(tmp_path / "out")
+    store = build.store_parts(out, source)
+    parts = store["parts"]
+    assert [part["at"] for part in parts] == [0, 1000, 2000]
+    packed = [(out.folder / part["path"]).read_bytes() for part in parts]
+    assert b"".join(map(gzip.decompress, packed)) == source.read_bytes()
+    assert [hashlib.sha256(data).hexdigest() for data in packed] == [p["sha256"] for p in parts]
+
+
+def test_a_file_too_large_for_the_host_stops_the_build(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(build, "MAX_FILE_BYTES", 3)
+    with pytest.raises(SystemExit, match="erlaubt sind 3"):
+        build.Output(tmp_path).write("x.bin", b"1234")
+
+
+def test_pages_carry_the_shim_first_and_play_and_simulate_stay_home(tmp_path: Path) -> None:
+    build.write_pages(build.Output(tmp_path))
+    for name in (*build.PAGES, *build.OTHER_PAGES, *build.ONLY_ON_PC):
+        page = (tmp_path / name).read_text(encoding="utf-8")
+        first = re.search(r"<script[^>]*>", page)
+        assert first is not None and first.group() == '<script src="/shim.js">', name
+    for name in build.ONLY_ON_PC:
+        page = (tmp_path / name).read_text(encoding="utf-8")
+        assert "partie.js" not in page and "spielen.js" not in page and "simulieren.js" not in page
+    assert not (tmp_path / "partie.js").exists()
+    assert not (tmp_path / "simulieren.js").exists()
+
+
+def test_the_repository_data_named_by_the_build_exists() -> None:
+    names = build.data_files()
+    assert "data/cards/xmage_card_facts.json" in names
+    assert not [name for name in names if "collection" in name.lower() or "price" in name.lower()]
+
+
+BACKEND = """
+import asyncio, json, os, sys
+sys.path.insert(0, {web!r})
+import backend
+def ask(method, target, body=None):
+    raw = b"" if body is None else json.dumps(body).encode()
+    head = json.dumps({{"content-type": "application/json", "x-studio": "1"}})
+    status, _, answer, report = asyncio.run(backend.handle(method, target, head, raw))
+    return status, json.loads(answer), json.loads(report)["values"]
+start = json.loads(backend.start("{{}}"))
+{steps}
+"""
+
+
+def in_backend(home: Path, steps: str) -> dict[str, object]:
+    """The backend replaces threads for its whole process, so it runs in one of its own."""
+    done = subprocess.run(
+        [sys.executable, "-c", BACKEND.format(web=str(WEB), steps=steps)],
+        env={**os.environ, "COMMANDER_LAB_STUDIO_DATA": str(home)},
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=120,
+    )
+    assert done.returncode == 0, done.stderr[-2000:]
+    result: dict[str, object] = json.loads(done.stdout.strip().splitlines()[-1])
+    return result
+
+
+def test_engine_routes_are_refused_and_reads_leave_the_prepared_answers_valid(home: Path) -> None:
+    result = in_backend(
+        home,
+        """
+refused = [ask("POST", "/api/" + name, {})[0]
+           for name in ("simulations/batch", "games", "campaigns", "experiments", "play/x")]
+status, _, after_read = ask("GET", "/api/decks")
+print(json.dumps({"start": start, "refused": refused, "status": status, "read": after_read}))
+""",
+    )
+    assert result["refused"] == [403] * 5
+    assert result["status"] == 200
+    assert set(result["read"].values()) == {0}  # type: ignore[attr-defined]
+
+
+def test_a_write_raises_its_own_group_and_an_unexplained_change_raises_all(home: Path) -> None:
+    result = in_backend(
+        home,
+        """
+status, _, written = ask("PUT", "/api/strength/profiles/Probe", {"settings": {}})
+known = json.dumps({"values": written, "counter": backend.database_counter()})
+again = json.loads(backend.start(known))["values"]
+stale = json.dumps({"values": written, "counter": backend.database_counter() - 1})
+foreign = json.loads(backend.start(stale))["values"]
+print(json.dumps({"status": status, "written": written, "again": again, "foreign": foreign}))
+""",
+    )
+    assert result["status"] == 200
+    written, again, foreign = result["written"], result["again"], result["foreign"]
+    assert isinstance(written, dict) and isinstance(foreign, dict)
+    raised = {name for name, number in written.items() if number}
+    assert raised == {cache.TABLE_GROUP["strength_profile"].value}
+    assert again == written
+    assert all(foreign[name] > number for name, number in written.items())
+
+
+def test_a_backup_replaces_the_state_and_a_broken_one_changes_nothing(home: Path) -> None:
+    result = in_backend(
+        home,
+        f"""
+folder = {str(home)!r}
+ask("PUT", "/api/strength/profiles/Alt", {{"settings": {{}}}})
+backend.export_user_state(folder + "/alt.json.gz")
+ask("PUT", "/api/strength/profiles/Neu", {{"settings": {{}}}})
+open(folder + "/kaputt.json.gz", "wb").write(b"kaputt")
+try:
+    backend.replace_user_state(folder + "/kaputt.json.gz")
+    refused = False
+except Exception:
+    refused = True
+def names():
+    with backend.sqlite3.connect(folder + "/studio.sqlite3") as db:
+        return sorted(row[0] for row in db.execute("SELECT name FROM strength_profile"))
+kept = names()
+state = json.loads(backend.replace_user_state(folder + "/alt.json.gz"))["state"]["values"]
+print(json.dumps({{"refused": refused, "kept": kept, "back": names(), "state": state}}))
+""",
+    )
+    assert result["refused"] is True
+    assert result["kept"] == ["Alt", "Neu"]
+    assert result["back"] == ["Alt"]
+    state = result["state"]
+    assert isinstance(state, dict)
+    assert state["import"] == 0 and state["sources"] == 0 and state["profiles"] > 0
+
+
+def test_manifest_and_upload_form(tmp_path: Path) -> None:
+    (tmp_path / "a.css").write_bytes(b"gleich")
+    (tmp_path / "a.js").write_bytes(b"gleich")
+    (tmp_path / "_headers").write_text("/*\n", encoding="utf-8")
+    entries = publish.manifest(tmp_path)
+    assert sorted(entries) == ["/a.css", "/a.js"]
+    assert entries["/a.css"]["hash"] != entries["/a.js"]["hash"]
+    assert entries["/a.css"]["size"] == 6
+    files = {digest: path for digest, path in publish.listed(tmp_path).values()}
+    assert publish.grouped(files, None) == [list(files)]
+    assert publish.grouped(files, [["x"]]) == [["x"]]
+    body, kind = publish.form(files, list(files))
+    border = kind.split("boundary=")[1].encode()
+    assert body.count(b"--" + border) == 3
+    assert body.count(base64.b64encode(b"gleich")) == 2
+    assert b"Content-Type: text/css; charset=utf-8" in body
+    (tmp_path / "x.exe").write_bytes(b"")
+    with pytest.raises(SystemExit, match="unbekannter Dateityp"):
+        publish.manifest(tmp_path)
+
+
+def test_headers_keep_the_pages_to_themselves() -> None:
+    text = (WEB / "_headers").read_text(encoding="utf-8")
+    assert "default-src 'self'" in text and "noindex" in text
+    assert "unsafe-inline" not in text and "'unsafe-eval'" not in text
+    lock = json.loads((WEB / "runtime.lock.json").read_text(encoding="utf-8"))
+    assert all(re.fullmatch(r"[0-9a-f]{64}", entry["sha256"]) for entry in lock["files"])

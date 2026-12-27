@@ -1,0 +1,18 @@
+/*
+  Content-Security-Policy: default-src 'self'; img-src 'self' data: https://cards.scryfall.io; style-src 'self'; script-src 'self'; worker-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: no-referrer
+  X-Robots-Tag: noindex, nofollow
+  Cross-Origin-Opener-Policy: same-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+
+/worker.js
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; base-uri 'none'; form-action 'none'
+
+/fest/*
+  Cache-Control: private, max-age=31536000, immutable
+
+/runtime/*
+  Cache-Control: private, max-age=86400
