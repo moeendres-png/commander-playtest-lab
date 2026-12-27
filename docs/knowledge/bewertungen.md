@@ -45,7 +45,8 @@ Die Werte sind Modell-Lesungen. Der letzte Anlauf (#2467) ist gesperrt. Ein neue
   zwei Tam-Blöcke (b031, b035) lagen an den Kontrollkarten über 5 Punkten und wurden neu gelesen,
   dabei wurde ein weiterer Auftrag abgewiesen (#2532, 2026-12-24).
 
-- Leser sind je nach Tag anders streng: Am 27.12. lasen alle im Mittel 6 Punkte über der Referenz.
+- Leser sind je nach Tag anders streng: In den vier großen Läufen vom 27.12. lagen
+  sie im Mittel 6 Punkte über der Referenz, je Auftrag über alle Läufe zwischen −0,1 und +11,0.
   `collect` gleicht deshalb jeden Auftrag an 15 oder mehr Referenzkarten an und prüft das an
   zurückgehaltenen Karten (#2603, 2026-12-27).
 - Kontrollkarten müssen aus der ganzen Referenz kommen. Bis zum 24.12. kamen nur Karten infrage, bei

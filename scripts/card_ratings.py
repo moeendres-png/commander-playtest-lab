@@ -42,6 +42,10 @@ MAX_OFFSET: Final = 2
 MAX_DISTANCE: Final = 10
 MAX_FAR_SHARE: Final = 0.15
 MIN_RANK_CORRELATION: Final = 0.70
+# one job alone holds few reference cards, so its limits are wider; they only catch a reader who
+# did not judge the cards
+MIN_JOB_RANK_CORRELATION: Final = 0.50
+MAX_JOB_FAR_SHARE: Final = 0.25
 FOLDS: Final = 5
 # known cards every reader sees before the packets, per tier
 EXAMPLES: Final = {"S": 3, "A": 6, "B": 8, "C": 9, "D": 9, "F": 7}
@@ -184,6 +188,10 @@ def examples(
     for oracle_id in sorted(known):
         if oracle_id in cards and text_key(cards[oracle_id]) not in keys:
             tiers[ratings.tier_of(known[oracle_id][0])].append(oracle_id)
+    empty = [tier for tier in EXAMPLES if tier in {ratings.tier_of(h) for h, _ in known.values()}]
+    empty = [tier for tier in empty if not tiers[tier]]
+    if empty:
+        raise ValueError(f"no reference card left to show for tier {empty}; use fewer jobs")
     chosen = [
         o for tier, n in EXAMPLES.items() for o in rnd.sample(tiers[tier], min(n, len(tiers[tier])))
     ]
@@ -298,8 +306,18 @@ def _ranks(values: Sequence[int]) -> list[float]:
     return [ordered.index(v) + (ordered.count(v) - 1) / 2 for v in values]
 
 
-def check_alignment(pairs: Sequence[tuple[int, int]]) -> dict[str, float]:
-    """The numbers of the held-back cards; outside the limits the answers are refused."""
+def check_alignment(
+    pairs: Sequence[tuple[int, int]], *, job: int | None = None
+) -> dict[str, float]:
+    """The numbers of the held-back cards; outside the limits the answers are refused.
+
+    With ``job`` the wider limits of a single reading job apply."""
+    far, rank = (
+        (MAX_FAR_SHARE, MIN_RANK_CORRELATION)
+        if job is None
+        else (MAX_JOB_FAR_SHARE, MIN_JOB_RANK_CORRELATION)
+    )
+    where = "the readings" if job is None else f"job {job:03d}: the readings"
     misses = [read - ref for read, ref in pairs]
     read, ref = [_ranks([p[i] for p in pairs]) for i in (0, 1)]
     flat = len(set(read)) == 1 or len(set(ref)) == 1
@@ -311,12 +329,12 @@ def check_alignment(pairs: Sequence[tuple[int, int]]) -> dict[str, float]:
         "rank_correlation": 0.0 if flat else round(statistics.correlation(read, ref), 2),
     }
     if (
-        abs(found["offset"]) > MAX_OFFSET
+        (job is None and abs(found["offset"]) > MAX_OFFSET)
         or found["distance"] > MAX_DISTANCE
-        or found["far_share"] > MAX_FAR_SHARE
-        or found["rank_correlation"] < MIN_RANK_CORRELATION
+        or found["far_share"] > far
+        or found["rank_correlation"] < rank
     ):
-        raise ValueError(f"the readings do not follow the reference: {found}; read them again")
+        raise ValueError(f"{where} do not follow the reference: {found}; read them again")
     return found
 
 
@@ -326,6 +344,7 @@ def collect(out: Path, folder: Path) -> tuple[str, list[Row], dict[str, object]]
     deck: str = key["deck"]
     rows: list[Row] = []
     shifts: list[float] = []
+    per_job: list[dict[str, float]] = []
     checked: list[tuple[int, int]] = []
     hidden: dict[str, int] = key.get("controls", {})
     known = {o: h for o, (h, _) in reference(deck, folder).items()} | hidden
@@ -359,10 +378,14 @@ def collect(out: Path, folder: Path) -> tuple[str, list[Row], dict[str, object]]
             row["h"] = aligned(row["h"], shift)
         rows += job
         shifts.append(round(shift, 1))
-        checked += held_back(pairs)
+        # a reader who gave every card the same value would vanish among the other jobs
+        back = held_back(pairs)
+        per_job.append(check_alignment(back, job=number))
+        checked += back
     note: dict[str, object] = {
         "shift": shifts,
         "held_back": check_alignment(checked) if checked else {},
+        "held_back_jobs": per_job,
     }
     return deck, rows, note
 

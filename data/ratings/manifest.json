@@ -87,7 +87,30 @@
     "far_share": 0.026,
     "rank_correlation": 0.77
    },
-   "readings": 1
+   "readings": 1,
+   "held_back_jobs": [
+    {
+     "cards": 24,
+     "offset": -1.46,
+     "distance": 5.21,
+     "far_share": 0.0,
+     "rank_correlation": 0.85
+    },
+    {
+     "cards": 39,
+     "offset": -1.28,
+     "distance": 6.92,
+     "far_share": 0.051,
+     "rank_correlation": 0.69
+    },
+    {
+     "cards": 15,
+     "offset": 0.33,
+     "distance": 6.33,
+     "far_share": 0.0,
+     "rank_correlation": 0.89
+    }
+   ]
   },
   "chulane/20261227-b002-b009.jsonl": {
    "lines": 594,
@@ -105,7 +128,37 @@
     "far_share": 0.099,
     "rank_correlation": 0.86
    },
-   "readings": 1
+   "readings": 1,
+   "held_back_jobs": [
+    {
+     "cards": 33,
+     "offset": -0.61,
+     "distance": 7.88,
+     "far_share": 0.061,
+     "rank_correlation": 0.82
+    },
+    {
+     "cards": 34,
+     "offset": -0.44,
+     "distance": 6.62,
+     "far_share": 0.059,
+     "rank_correlation": 0.89
+    },
+    {
+     "cards": 25,
+     "offset": -0.8,
+     "distance": 7.6,
+     "far_share": 0.12,
+     "rank_correlation": 0.77
+    },
+    {
+     "cards": 19,
+     "offset": 0.53,
+     "distance": 5.79,
+     "far_share": 0.211,
+     "rank_correlation": 0.85
+    }
+   ]
   },
   "chulane/20261227-grenzfaelle.jsonl": {
    "lines": 1342,
@@ -123,7 +176,37 @@
     "far_share": 0.099,
     "rank_correlation": 0.86
    },
-   "readings": 2
+   "readings": 2,
+   "held_back_jobs": [
+    {
+     "cards": 33,
+     "offset": -0.61,
+     "distance": 7.88,
+     "far_share": 0.061,
+     "rank_correlation": 0.82
+    },
+    {
+     "cards": 34,
+     "offset": -0.44,
+     "distance": 6.62,
+     "far_share": 0.059,
+     "rank_correlation": 0.89
+    },
+    {
+     "cards": 25,
+     "offset": -0.8,
+     "distance": 7.6,
+     "far_share": 0.12,
+     "rank_correlation": 0.77
+    },
+    {
+     "cards": 19,
+     "offset": 0.53,
+     "distance": 5.79,
+     "far_share": 0.211,
+     "rank_correlation": 0.85
+    }
+   ]
   },
   "chulane/20261227-zweitlesung.jsonl": {
    "lines": 184,
@@ -138,7 +221,16 @@
     "far_share": 0.081,
     "rank_correlation": 0.92
    },
-   "readings": 2
+   "readings": 2,
+   "held_back_jobs": [
+    {
+     "cards": 37,
+     "offset": 0.95,
+     "distance": 6.62,
+     "far_share": 0.081,
+     "rank_correlation": 0.92
+    }
+   ]
   },
   "chulane/20261227-zz1-seltener.jsonl": {
    "lines": 329,
@@ -153,7 +245,16 @@
     "far_share": 0.024,
     "rank_correlation": 0.9
    },
-   "readings": 1
+   "readings": 1,
+   "held_back_jobs": [
+    {
+     "cards": 42,
+     "offset": -0.12,
+     "distance": 5.36,
+     "far_share": 0.024,
+     "rank_correlation": 0.9
+    }
+   ]
   },
   "chulane/20261227-zz2-seltener.jsonl": {
    "lines": 14,
@@ -168,7 +269,16 @@
     "far_share": 0.133,
     "rank_correlation": 0.71
    },
-   "readings": 2
+   "readings": 2,
+   "held_back_jobs": [
+    {
+     "cards": 30,
+     "offset": -0.83,
+     "distance": 6.17,
+     "far_share": 0.133,
+     "rank_correlation": 0.71
+    }
+   ]
   },
   "chulane/aussortiert.jsonl": {
    "lines": 13367,
@@ -422,7 +532,30 @@
     "far_share": 0.024,
     "rank_correlation": 0.78
    },
-   "readings": 1
+   "readings": 1,
+   "held_back_jobs": [
+    {
+     "cards": 30,
+     "offset": 0.83,
+     "distance": 4.83,
+     "far_share": 0.0,
+     "rank_correlation": 0.78
+    },
+    {
+     "cards": 26,
+     "offset": -0.38,
+     "distance": 6.15,
+     "far_share": 0.077,
+     "rank_correlation": 0.68
+    },
+    {
+     "cards": 27,
+     "offset": 0,
+     "distance": 5.19,
+     "far_share": 0.0,
+     "rank_correlation": 0.89
+    }
+   ]
   },
   "tam/20261227-zweitlesung.jsonl": {
    "lines": 1455,
@@ -439,7 +572,30 @@
     "far_share": 0.024,
     "rank_correlation": 0.82
    },
-   "readings": 2
+   "readings": 2,
+   "held_back_jobs": [
+    {
+     "cards": 32,
+     "offset": 0.16,
+     "distance": 4.22,
+     "far_share": 0.031,
+     "rank_correlation": 0.8
+    },
+    {
+     "cards": 31,
+     "offset": -0.16,
+     "distance": 5.32,
+     "far_share": 0.032,
+     "rank_correlation": 0.87
+    },
+    {
+     "cards": 20,
+     "offset": -0.5,
+     "distance": 4.5,
+     "far_share": 0.0,
+     "rank_correlation": 0.78
+    }
+   ]
   },
   "tam/20261227-zz1-seltener.jsonl": {
    "lines": 151,
@@ -454,7 +610,16 @@
     "far_share": 0.024,
     "rank_correlation": 0.82
    },
-   "readings": 1
+   "readings": 1,
+   "held_back_jobs": [
+    {
+     "cards": 41,
+     "offset": 0.37,
+     "distance": 6.22,
+     "far_share": 0.024,
+     "rank_correlation": 0.82
+    }
+   ]
   },
   "tam/20261227-zz2-seltener.jsonl": {
    "lines": 3,
@@ -469,7 +634,16 @@
     "far_share": 0.1,
     "rank_correlation": 0.9
    },
-   "readings": 2
+   "readings": 2,
+   "held_back_jobs": [
+    {
+     "cards": 30,
+     "offset": 0.17,
+     "distance": 6.5,
+     "far_share": 0.1,
+     "rank_correlation": 0.9
+    }
+   ]
   },
   "tam/aussortiert.jsonl": {
    "lines": 20909,
