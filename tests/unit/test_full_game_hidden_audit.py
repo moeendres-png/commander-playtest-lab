@@ -49,6 +49,13 @@ def test_an_opponent_hand_is_a_violation_named_by_seat_only() -> None:
     assert SENTINEL not in " ".join(violations)
 
 
+@pytest.mark.parametrize("seat", [6, 7])
+def test_a_leak_at_the_seventh_or_eighth_seat_names_that_seat(seat: int) -> None:
+    frame = _frame(8)
+    frame["pilot_state"]["players"][seat]["hand"] = []
+    assert audit_actor_scoped_frame(frame)[2] == [f"seat {seat} exposes hand to another principal"]
+
+
 def test_an_opponent_mana_pool_is_a_violation() -> None:
     frame = _frame(4)
     frame["pilot_state"]["players"][1]["mana_pool"] = {"white": 3}

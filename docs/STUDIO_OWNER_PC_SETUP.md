@@ -14,7 +14,7 @@ Die ausfüllbare Vorlage für die Abnahme am Owner-PC liegt in
 | Was | Angabe | Quelle |
 |---|---|---|
 | Java | Version 17 oder neuer; Suche über `java` im PATH, sonst `JAVA_HOME\bin\java`. Eine nicht lesbare Version gilt nicht als „zu alt“, dann entscheidet der Engine-Prozess. | `src/commander_lab/studio/launch.py` (`MIN_JAVA_MAJOR`, `_java_executable`, `_java_too_old`); `scripts/studio_start.ps1`. Die Bridge ist mit `maven.compiler.release` 17 gebaut: `engine-bridge/pom.xml`. |
-| Python | 3.12 oder neuer; der Starter nimmt `<Repo>\.venv\Scripts\python.exe`, sonst `python` im PATH. Kern- und Studio-Pakete für den Start: `pydantic`, `openpyxl`, `PyYAML`, `typer`, `fastapi`, `uvicorn` (geprüft durch `doctor`). Ob sie am PC installiert sind: ZPAP. | `docs/engine_setup.md` (Prerequisites); `scripts/studio_start.ps1`; `src/commander_lab/studio/doctor.py` (`_REQUIRED_IMPORTS`, `_check_python`) |
+| Python | 3.12 oder neuer; der Starter nimmt `<Repo>\.venv\Scripts\python.exe`, sonst `python` im PATH. Kern- und Studio-Pakete für den Start: `pydantic`, `openpyxl`, `typer`, `fastapi`, `uvicorn` (geprüft durch `doctor`). Ob sie am PC installiert sind: ZPAP. | `docs/engine_setup.md` (Prerequisites); `scripts/studio_start.ps1`; `src/commander_lab/studio/doctor.py` (`_REQUIRED_IMPORTS`, `_check_python`) |
 | Bridge-JAR | Datei `xmage-engine-bridge.jar` in `<Studio-Datenordner>\engine\`. Entweder aus dem Release-Artefakt (siehe unten) oder selbst gebaut im Ordner `engine-bridge` (`mvn -B verify`, Ausgabe `engine-bridge\target\xmage-engine-bridge-0.1.0-SNAPSHOT.jar`, Maven 3.9.16 oder Wrapper). | `launch.py` (`ENGINE_JAR`); `scripts/studio_start.ps1`, `scripts/studio_start.sh`; `docs/engine_setup.md`; `.github/workflows/release-artifacts.yml` |
 | Passende Engine-Version | Die JAR muss zum Engine-Pin aus `config/rules_engines.json` gehören; eine ältere Kopie führt dazu, dass der Spielstarter jede Partie wegen „commit mismatch“ ablehnt. | Kommentar in `scripts/studio_start.ps1`; `launch.engine_state` (Pin aus `canonical_xmage_engine_pin`) |
 | Studio-Datenordner | Standard `%LOCALAPPDATA%\CommanderStudio`, gesetzt vom Starter über `COMMANDER_LAB_STUDIO_DATA`. Ohne diese Variable und ohne `COMMANDER_LAB_OWNER_DATA` bricht das Studio ab. Der Ordner muss außerhalb des Repositorys liegen. Partien liegen darin unter `games\`. | `scripts/studio_start.ps1`; `src/commander_lab/studio/store.py` (`studio_data_dir`); `games.py` (`GAMES_FOLDER`) |
@@ -30,7 +30,9 @@ Optionale Dateien neben der JAR (vom Provisionierungsskript oder aus dem Release
 läuft bei jedem Push auf `main` und `release/**` sowie manuell (`workflow_dispatch`) und lädt
 das Artefakt `commander-playtest-lab-release-<version>-<sha>` hoch (`retention-days: 30`, also
 nach 30 Tagen verfallen). Darin liegen `xmage-engine-bridge.jar`, `ENGINE_PIN.txt`,
-`xmage-engine-bridge.jar.sha256` und `PLAYTEST_LAB_SHA256SUMS.txt`. Ob der Download und die
+`xmage-engine-bridge.jar.sha256` und `PLAYTEST_LAB_SHA256SUMS.txt`. Dieselben vier Dateien
+liegen auch allein im kleinen Artefakt `commander-playtest-lab-release-engine-<version>-<sha>`;
+der Ein-Klick-Start lädt dieses. Ob der Download und die
 Prüfung am Owner-PC klappen: ZPAP.
 
 ## 2. Umgebungsvariablen
@@ -66,8 +68,9 @@ Alle Schritte sind aus den Skripten abgeleitet; keiner wurde auf dem Owner-PC au
      sie sich von der dortigen Kopie unterscheidet (`studio_start.ps1`);
    - oder per Skript (Aufruf aus dem Repo-Ordner, mit gesetztem `PYTHONPATH=src` bzw. aktivierter
      `.venv`, da das Skript `commander_lab` importiert):
-     `python scripts/provision_engine_bridge.py --source <Pfad zur JAR>` kopiert, prüft die
-     Prüfsumme und schreibt `.sha256` und `ENGINE_PIN.txt`; ohne `--source` meldet
+     `python scripts/provision_engine_bridge.py --source <Pfad zur JAR>` fragt die JAR nach
+     ihrem Pin (braucht Java), bricht bei einem anderen oder unbekannten Pin ab, kopiert, prüft
+     die Prüfsumme und schreibt `.sha256` und `ENGINE_PIN.txt`; ohne `--source` meldet
      `--status` den Zustand als JSON und liefert Exit-Code 1, wenn die Engine nicht bereit ist
      (`scripts/provision_engine_bridge.py`).
 5. Systemprüfung ausführen:
@@ -228,9 +231,9 @@ des Owners R1 oder eine Studio-Serie (`POST /api/simulations/batch`, `base_seed`
   „x von n“, am Ende Status und Ergebnis `SIMULATED_RESULT` (`games\<batch_id>.series.json`).
 - **Gepaarte Serien (SIMULATE A1, PR #1516):** `python -m commander_lab.studio compare-decks` bzw.
   die gepaarte Serien-Ansicht in der Oberfläche nutzen Slot-Ausrichtung, MDE-Planung und Seed-Plan.
-  Die 5/6-Sitz-Sperre in den Serien-Routen und `compare-decks` ist als eigenes Paket (#1520) noch
-  offen. Identitätsnachweis und Pilotblock am Owner-PC folgen mit Paket #1521 (Platzhalter in
-  `docs/STUDIO_ABNAHME_PROTOKOLL.md`, Blöcke D und E).
+  Die Sitz-Sperren sind gelöst (Serien und `compare-decks` bis 8 Sitze, Partien mit Mensch bis 6,
+  `studio/launch.py`). Für Identitätsnachweis und Pilotblock am Owner-PC sind noch keine
+  Messbefehle eingetragen (`docs/STUDIO_ABNAHME_PROTOKOLL.md`, Blöcke D und E).
 - **Einordnung:** Laufzeit und Ausfälle sind Messwerte, keine Qualifikation
   (`scripts/benchmark_xmage_full_games.py`: „Local timings are measurements, not qualification
   evidence“). Alle Ergebnisse sind `SIMULATED_RESULT`.

@@ -101,8 +101,8 @@ Quelle der 17 Engine-Klassen: `XmageFullGameDecisionController.java` (`DECISION_
 
 ## Block D: Identitätsnachweis (parallele gepaarte Serien)
 
-> **Hinweis:** Die endgültigen Messbefehle für Block D liefert Paket #1521; bis dahin sind die
-> Befehlsfelder als Platzhalter markiert. Für den vorhandenen Einzel-gegen-Batch-Vergleich
+> **Hinweis:** Für Block D sind keine endgültigen Messbefehle eingetragen (Paket #1521 ist
+> geschlossen); die Befehlsfelder bleiben Platzhalter. Für den vorhandenen Einzel-gegen-Batch-Vergleich
 > existiert `python scripts/check_studio_series_identity.py` (`docs/STUDIO_GAME_VIEWER.md`).
 > Seit PR #1551 ist der `import resource` in `scripts/check_studio_series_identity.py` und
 > `scripts/benchmark_xmage_full_games.py` abgesichert: ohne das Modul (natives Windows) kein
@@ -115,7 +115,7 @@ Quelle der 17 Engine-Klassen: `XmageFullGameDecisionController.java` (`DECISION_
 
 | Feld | Wert | Herkunft (Befehl / Datei) | Urteil (`PASS` / `FAIL` / `UNKNOWN`) |
 |---|---|---|---|
-| Messbefehl | `[Platzhalter aus Paket #1521]` | Paket #1521 | `UNKNOWN` |
+| Messbefehl | `[nicht eingetragen]` | offen | `UNKNOWN` |
 | `series_id` / `batch_id` | | | `UNKNOWN` |
 | Identische `semantic_transcript_sha256` (`n/N`) | | | `UNKNOWN` |
 | Wanduhr-Dauer (einzeln vs. parallel) | | | `UNKNOWN` |
@@ -125,14 +125,15 @@ Quelle der 17 Engine-Klassen: `XmageFullGameDecisionController.java` (`DECISION_
 
 ## Block E: Pilotblock (gepaarte Serie am Owner-PC)
 
-> **Hinweis:** Die endgültigen Messbefehle für Block E liefert Paket #1521; bis dahin Platzhalter.
+> **Hinweis:** Für Block E sind keine endgültigen Messbefehle eingetragen (Paket #1521 ist
+> geschlossen); die Befehlsfelder bleiben Platzhalter.
 > Alle Werte sind `SIMULATED_RESULT` und kein Qualifikationsbeleg. Playgroup-Referenz für
 > Sitzkurve (4er-Partien): Sitz 1–4 = 29,1 / 25,7 / 23,6 / 21,5 %, `n = 300.240`, Stand 16.11.2026
 > (`docs/OWNER_DECISIONS_STUDIO_20261118.md`, G-SIM Punkt 3).
 
 | Kennzahl | Wert | Herkunft (`games\<batch_id>.series.json` / Befehl) | Urteil (`PASS` / `FAIL` / `UNKNOWN`) |
 |---|---|---|---|
-| Messbefehl | `[Platzhalter aus Paket #1521]` | Paket #1521 | `UNKNOWN` |
+| Messbefehl | `[nicht eingetragen]` | offen | `UNKNOWN` |
 | Durchsatz (Spiele/min, Kerne/RAM, `workers`, `games_per_jvm`) | Bestwert `14,60/min` (`876,00/h`, `8W/24G`, `192/192`); Sweet Spot `13,57/min` (`814,36/h`, `7W/16G`, `112/112`) bzw. `14,28/min` (`856,60/h`, `6W/24G`, `144/144`); `#1588`-48-Seed-Protokoll max. `11,81/min` (`708,75/h`, `48/48`, eff. `6` JVMs); WSL2 Ryzen 7 7700 (`8C/16T`, `15,6 GiB` RAM, `0,0 MB` Swap-Delta), Tisch `pod="real"` (`rogshai_current`, `kaervek/current`, `hosts_of_mordor_precon`, `lorehold_spirit_precon`), JAR `840e50ab…` (`BRIDGE_AHEAD_OF_QUALIFICATION`) | `docs/analysis-reports/owner_pc_throughput_1588_20261120.md` | `PASS` (WSL2, `pod="real"`, `#1588`); natives Windows & Chulane-Pilotblock: `UNKNOWN` |
 | Diskordanz (`n_discordant / N_pairs`) neben Unabhängigkeitswert | | | `UNKNOWN` |
 | Paar-Streuung (Standardfehler / t-Intervall) | | | `UNKNOWN` |

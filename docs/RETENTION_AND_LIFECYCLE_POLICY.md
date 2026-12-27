@@ -1,8 +1,8 @@
 # Repository Retention and Lifecycle Policy (canonical)
 
-Status: canonical policy for `moeendres-png/commander-playtest-lab` (pre-freeze).
-Established by: WS-A1R. `ARCHITECTURE_FREEZE = NOT CLAIMED`.
-`PRODUCTION_PROVIDER = NOT SELECTED`.
+Status: canonical policy for `moeendres-png/commander-playtest-lab`.
+Established by: WS-A1R. `ARCHITECTURE_FREEZE = CLAIMED`.
+`PRODUCTION_PROVIDER = XMAGE` (`AGENTS.md` §1).
 
 This policy governs branches, PRs, generated evidence, handoffs, Source Locks,
 and historical qualification reports. It creates **no deletion authorization**:

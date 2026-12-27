@@ -61,12 +61,15 @@ def cmd_build(_: argparse.Namespace) -> None:
 
 def cmd_midgame(a: argparse.Namespace) -> None:
     from commander_lab.qualification.current_boundary import midgame_rows
+    from commander_lab.qualification.current_boundary.bridge_launcher import (
+        canonical_xmage_engine_pin,
+    )
 
     out = Path(a.out or "/tmp/real-rows-midgame")
     doc = midgame_rows.execute_and_persist(
         workspace=(ROOT / "engine-bridge").resolve(),
         records=_records(),
-        candidate_commit=a.commit,
+        candidate_commit=a.commit or canonical_xmage_engine_pin(),
         runner_digest="local-dev",
         out_dir=out,
         fixtures=tuple(a.args),
@@ -162,8 +165,7 @@ def main() -> None:
     parser.add_argument("--out", help="midgame: output directory")
     parser.add_argument(
         "--commit",
-        default="d73c1016a0f5ab6eb70922ff788ceaeb776be016",
-        help="midgame: candidate commit recorded in the document",
+        help="midgame: candidate commit recorded in the document (default: the configured pin)",
     )
     a = parser.parse_args()
     globals()[f"cmd_{a.command}"](a)

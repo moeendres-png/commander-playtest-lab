@@ -161,7 +161,29 @@ def test_start_game_fails_closed_on_unsupported_cards(tmp_path: Path) -> None:
         store.close()
 
 
-def test_provision_bridge_script(tmp_path: Path) -> None:
+def _engine_reports(monkeypatch: pytest.MonkeyPatch, pin: str | None) -> None:
+    """Stand in for Java and the bridge's own ``get_provider_version`` answer."""
+    module = "scripts.provision_engine_bridge"
+    monkeypatch.setattr(f"{module}._java_executable", lambda: "/usr/bin/java")
+    monkeypatch.setattr(f"{module}.engine_meldet_pin", lambda *_: pin, raising=False)
+
+
+@pytest.mark.parametrize("reported", [None, "f" * 40], ids=["no answer", "another pin"])
+def test_provision_refuses_a_jar_that_does_not_report_the_pin(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, reported: str | None
+) -> None:
+    _engine_reports(monkeypatch, reported)
+    source_jar = tmp_path / "not-a.jar"
+    source_jar.write_text("not a jar", encoding="utf-8")
+    target_studio = tmp_path / "studio_data"
+    with pytest.raises(RuntimeError, match="does not report the pin"):
+        provision_bridge(source_jar, target_studio)
+    assert not (target_studio / ENGINE_JAR).exists()
+    assert not (target_studio / "engine" / "ENGINE_PIN.txt").exists()
+
+
+def test_provision_bridge_script(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _engine_reports(monkeypatch, canonical_xmage_engine_pin())
     source_jar = tmp_path / "mock-source-bridge.jar"
     source_jar.write_bytes(b"PK\x03\x04test-engine-bridge-binary-contents")
 
