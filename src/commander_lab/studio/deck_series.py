@@ -929,7 +929,4 @@ def experiment_detail(
     }
     manifest = run_manifest.project_historical_manifest(detail, data_folder)
     detail["run_manifest"] = manifest
-    detail["verification"] = run_manifest.load_historical_verification(
-        data_folder, own_id, manifest
-    )
     return detail

@@ -3628,8 +3628,8 @@ def test_experiment_view_static_guards() -> None:
     assert not re.search(r"\w\.difference_pp", js)
     assert not re.search(r"\.(n|N|stufe)\s*[<>]", js)
     assert "befund.stufe ?" in js and "befund.empfehlungsfaehig" in js
-    # undo, decision, withdraw and verify-replay (#1928) are posted from their handlers
-    assert js.count('"POST"') == 4
+    # undo, decision and withdraw are posted from their handlers
+    assert js.count('"POST"') == 3
     undo_post = js.index('"POST"')
     assert js.index("const yesUndo = h(") < undo_post < js.index('"Ja, zurücknehmen"')
     first_post = js.index('"POST"', undo_post + 1)
