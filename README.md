@@ -16,7 +16,7 @@ governing document, the governing document wins.
 | Governing mission and gates | [`docs/PROJECT_MISSION.md`](docs/PROJECT_MISSION.md) — outranks any summary, including the one on this page |
 | Current engine pins | [`config/rules_engines.json`](config/rules_engines.json) — the sole machine-readable pin authority. Do not restate pins from prose |
 | Current execution authority (who runs what, at which effort) | [`docs/CURRENT_EXECUTION_AUTHORITY.md`](docs/CURRENT_EXECUTION_AUTHORITY.md) with `AGENTS.md` §6–§7 |
-| Documentation map | [`docs/README.md`](docs/README.md); code map: [`docs/REPO_MAP.md`](docs/REPO_MAP.md); deck-variant workflow: [`docs/DECK_VARIANT_WORKFLOW.md`](docs/DECK_VARIANT_WORKFLOW.md) |
+| Documentation map | [`docs/README.md`](docs/README.md); deck-variant workflow: [`docs/DECK_VARIANT_WORKFLOW.md`](docs/DECK_VARIANT_WORKFLOW.md) |
 | Claims and open work | [#1167](https://github.com/moeendres-png/commander-playtest-lab/issues/1167) and the open issues |
 
 ## Project identity, licensing, and third-party software

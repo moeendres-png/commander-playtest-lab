@@ -34,11 +34,6 @@ ACTIVE_ROOTS = (
 ALLOWED_LITERAL_CONSUMERS = frozenset(
     {
         "config/rules_engines.json",
-        # YAML env/inputs cannot read the manifest at parse time.
-        ".github/workflows/external-engine-integration.yml",
-        ".github/workflows/meta-qualification.yml",
-        ".github/workflows/xmage-full-game-conformance.yml",
-        ".github/workflows/xmage-real-4p-smoke.yml",
         # Compile-time Java identity and its bridge tests.
         "engine-bridge/src/main/java/org/commanderlab/xmage/XmageProvider.java",
         "engine-bridge/src/test/java/org/commanderlab/xmage/JsonlBridgeTest.java",

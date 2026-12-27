@@ -23,13 +23,12 @@ from __future__ import annotations
 
 import json
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from pathlib import Path
 from typing import NotRequired, TypedDict, cast
 
+from .builder import _cached_combo_partners
 from .cache import cached
-from .sources import load_spellbook_combo_partners
 from .store import StudioStore
 from .tiers import MODEL_VERSION, TierParams, TierParamsDict, spread_reason
 from .universe import (
@@ -45,8 +44,6 @@ from .universe import (
     spelling_owners,
     universe_decks,
 )
-
-_COMBOS_PATH = Path(__file__).resolve().parents[3] / "data" / "meta" / "spellbook_combos.json"
 
 NAME_NOT_FOUND = "NAME_NOT_FOUND_IN_UNIVERSE"
 UNIVERSE_EMPTY = "UNIVERSE_EMPTY"
@@ -283,6 +280,35 @@ class _Context:
     claimed_keys: frozenset[str]
 
 
+def _entry_for(
+    card: CardRow,
+    keys: list[str],
+    ambiguous: bool,
+    by_key: Mapping[str, list[str]],
+    universe: UniverseDecks,
+    claimed_keys: set[str],
+) -> _Entry:
+    """The decks of ``universe`` that list ``card`` under one of ``keys`` or, by oracle id, under
+    a spelling no other card claims."""
+    raw_hits: dict[str, set[str]] = {}
+    for key in keys:
+        for raw in by_key.get(key, []):
+            raw_hits.setdefault(raw, set()).update(universe["decks_by_name"][raw])
+    oracle_id = card[3]
+    if oracle_id:
+        for raw, decks in universe["decks_by_oracle"].get(oracle_id, {}).items():
+            if raw.casefold() not in claimed_keys:
+                raw_hits.setdefault(raw, set()).update(decks)
+    union: set[str] = set()
+    for decks in raw_hits.values():
+        union |= decks
+    spellings: list[Spelling] = sorted(
+        ({"name": raw, "hits": len(decks)} for raw, decks in raw_hits.items()),
+        key=lambda item: (-item["hits"], item["name"]),
+    )
+    return _Entry(card[0], card[1], keys, ambiguous, frozenset(union), spellings if union else [])
+
+
 def _build_context(
     store: StudioStore,
     profile: str | None,
@@ -295,8 +321,6 @@ def _build_context(
     by_key: dict[str, list[str]] = {}
     for raw in universe["decks_by_name"]:
         by_key.setdefault(raw.casefold(), []).append(raw)
-    decks_by_name = universe["decks_by_name"]
-    decks_by_oracle = universe["decks_by_oracle"]
     keys_by_card: list[tuple[CardRow, list[str], bool]] = []
     claimed_keys: set[str] = set()
     for card in rows:
@@ -305,25 +329,7 @@ def _build_context(
         claimed_keys.update(keys)
     entries: dict[str, _Entry] = {}
     for card, keys, ambiguous in keys_by_card:
-        raw_hits: dict[str, set[str]] = {}
-        for key in keys:
-            for raw in by_key.get(key, []):
-                raw_hits.setdefault(raw, set()).update(decks_by_name[raw])
-        oracle_id = card[3]
-        if oracle_id:
-            for raw, decks in decks_by_oracle.get(oracle_id, {}).items():
-                if raw.casefold() not in claimed_keys:
-                    raw_hits.setdefault(raw, set()).update(decks)
-        union: set[str] = set()
-        for decks in raw_hits.values():
-            union |= decks
-        spellings: list[Spelling] = sorted(
-            ({"name": raw, "hits": len(decks)} for raw, decks in raw_hits.items()),
-            key=lambda item: (-item["hits"], item["name"]),
-        )
-        entries[card[0]] = _Entry(
-            card[0], card[1], keys, ambiguous, frozenset(union), spellings if union else []
-        )
+        entries[card[0]] = _entry_for(card, keys, ambiguous, by_key, universe, claimed_keys)
     version: int | None = None
     stored: UniverseSpec = universe["spec"]
     if profile is not None:
@@ -361,8 +367,6 @@ def _extra_entries(context: _Context, extra_cards: Sequence[tuple[str, str]]) ->
     for _, oracle_name, engine_name, _ in extra_rows:
         for nm in {oracle_name.casefold(), engine_name.casefold()}:
             taken[nm] += 1
-    decks_by_name = context.universe["decks_by_name"]
-    decks_by_oracle = context.universe["decks_by_oracle"]
     by_key = context.by_key
     claimed_keys = set(context.claimed_keys)
     keys_by_card: list[tuple[CardRow, list[str], bool]] = []
@@ -370,28 +374,10 @@ def _extra_entries(context: _Context, extra_cards: Sequence[tuple[str, str]]) ->
         keys, ambiguous = _name_keys(card, taken)
         keys_by_card.append((card, keys, ambiguous))
         claimed_keys.update(keys)
-    result: list[_Entry] = []
-    for card, keys, ambiguous in keys_by_card:
-        raw_hits: dict[str, set[str]] = {}
-        for key in keys:
-            for raw in by_key.get(key, []):
-                raw_hits.setdefault(raw, set()).update(decks_by_name[raw])
-        oracle_id = card[3]
-        if oracle_id:
-            for raw, decks in decks_by_oracle.get(oracle_id, {}).items():
-                if raw.casefold() not in claimed_keys:
-                    raw_hits.setdefault(raw, set()).update(decks)
-        union: set[str] = set()
-        for decks in raw_hits.values():
-            union |= decks
-        spellings: list[Spelling] = sorted(
-            ({"name": raw, "hits": len(decks)} for raw, decks in raw_hits.items()),
-            key=lambda item: (-item["hits"], item["name"]),
-        )
-        result.append(
-            _Entry(card[0], card[1], keys, ambiguous, frozenset(union), spellings if union else [])
-        )
-    return result
+    return [
+        _entry_for(card, keys, ambiguous, by_key, context.universe, claimed_keys)
+        for card, keys, ambiguous in keys_by_card
+    ]
 
 
 def _context(
@@ -550,29 +536,20 @@ def _spread_all(
     return context.universe, entries, params
 
 
-def pool_spread(
-    store: StudioStore,
-    profile: str,
-    card_ids: Sequence[str] | None = None,
-    *,
-    commander_names: Sequence[str] | None,
-    extra_cards: Sequence[tuple[str, str]] | None = None,
+def _pool_spread_answer(
+    context: _Context,
+    universe: UniverseDecks,
+    entries: list[tuple[CardSpread, set[str], list[str]]],
+    params: TierParams,
+    label: str,
+    version: int,
 ) -> PoolSpread:
-    """Counted spread of Studio cards (all, or the given ids) in one profile's universe.
-
-    A card's hits are the distinct universe decks listing at least one of its name keys
-    (casefolded) in a counted section. ``extra_cards`` optionally adds ``(card_id, name)``
-    pairs outside ``card_fact`` (e.g. unowned ``scryfall:`` cards) over the same universe.
-    Raises KeyError for an unknown profile or card id."""
-    context = _context(store, profile, None, commander_names)
-    universe, entries, params = _spread_all(
-        store, profile, card_ids, commander_names, extra_cards=extra_cards
-    )
+    """The answer of ``pool_spread`` and ``pool_spread_for_spec``."""
     excluded_cards = context.excluded_by_card_filter
     return {
         "universe": {
-            "profile": profile,
-            "version": context.version if context.version is not None else 0,
+            "profile": label,
+            "version": version,
             "snapshot_id": universe["snapshot_id"],
             "denominator": universe["denominator"],
             "denominator_by_platform": universe["denominator_by_platform"],
@@ -592,6 +569,28 @@ def pool_spread(
         "meaning": MEANING,
         "cards": [spread for spread, _, _ in entries],
     }
+
+
+def pool_spread(
+    store: StudioStore,
+    profile: str,
+    card_ids: Sequence[str] | None = None,
+    *,
+    commander_names: Sequence[str] | None,
+    extra_cards: Sequence[tuple[str, str]] | None = None,
+) -> PoolSpread:
+    """Counted spread of Studio cards (all, or the given ids) in one profile's universe.
+
+    A card's hits are the distinct universe decks listing at least one of its name keys
+    (casefolded) in a counted section. ``extra_cards`` optionally adds ``(card_id, name)``
+    pairs outside ``card_fact`` (e.g. unowned ``scryfall:`` cards) over the same universe.
+    Raises KeyError for an unknown profile or card id."""
+    context = _context(store, profile, None, commander_names)
+    universe, entries, params = _spread_all(
+        store, profile, card_ids, commander_names, extra_cards=extra_cards
+    )
+    version = context.version if context.version is not None else 0
+    return _pool_spread_answer(context, universe, entries, params, profile, version)
 
 
 def spread_for_spec(
@@ -622,30 +621,7 @@ def pool_spread_for_spec(
     universe, entries, params = _spread_all(
         store, None, card_ids, commander_names, spec, extra_cards=extra_cards
     )
-    excluded_cards = context.excluded_by_card_filter
-    return {
-        "universe": {
-            "profile": label,
-            "version": 0,
-            "snapshot_id": universe["snapshot_id"],
-            "denominator": universe["denominator"],
-            "denominator_by_platform": universe["denominator_by_platform"],
-            "denominator_by_bracket": universe["denominator_by_bracket"],
-            "excluded_no_date": context.excluded_no_date,
-            "excluded_by_card_filter": excluded_cards,
-            "must_contain": list(universe["spec"].get("must_contain", [])),
-            "subset_note": subset_note(universe["spec"], excluded_cards),
-            "min_universe": params.min_universe,
-            "below_min_universe": universe["denominator"] < params.min_universe,
-            "empty": universe["empty"],
-            "empty_reason": universe["empty_reason"],
-            "data_class": universe["data_class"],
-        },
-        "params": params.to_dict(),
-        "model_version": MODEL_VERSION,
-        "meaning": MEANING,
-        "cards": [spread for spread, _, _ in entries],
-    }
+    return _pool_spread_answer(context, universe, entries, params, label, 0)
 
 
 class DeckFilterCard(TypedDict):
@@ -744,10 +720,11 @@ def _combo_partners(commander_names: Sequence[str] | None) -> dict[str, set[str]
     The commander key of the curated combo file is the name's first fragment, the
     same matching ``sources.load_spellbook_combo_cards`` applies for evidence."""
     merged: dict[str, set[str]] = {}
-    for name in commander_names or []:
-        found = load_spellbook_combo_partners(_COMBOS_PATH, commander=name.split(",")[0].strip())
-        for card, others in found.items():
-            merged.setdefault(card, set()).update(others)
+    for key in _cached_combo_partners(commander_names or []):  # "card" and "card||partner"
+        card, separator, other = key.partition("||")
+        partners = merged.setdefault(card, set())
+        if separator:
+            partners.add(other)
     return merged
 
 

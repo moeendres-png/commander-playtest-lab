@@ -3,6 +3,9 @@ name: Meta Qualification
 on:
   pull_request:
     paths:
+      # The engine pin is read from this file at run time.
+      - "config/rules_engines.json"
+      - "scripts/docker_resolve_engine_pin.py"
       - "src/commander_lab/meta_qualification.py"
       - "scripts/run_meta_verification.py"
       - "tests/qualification/test_meta_verification.py"
@@ -31,6 +34,9 @@ on:
   push:
     branches: [main]
     paths:
+      # The engine pin is read from this file at run time.
+      - "config/rules_engines.json"
+      - "scripts/docker_resolve_engine_pin.py"
       - "src/commander_lab/meta_qualification.py"
       - "scripts/run_meta_verification.py"
       - "tests/qualification/test_meta_verification.py"
@@ -70,7 +76,6 @@ concurrency:
 
 env:
   PYTHONHASHSEED: "0"
-  XMAGE_COMMIT: d73c1016a0f5ab6eb70922ff788ceaeb776be016
 
 jobs:
   mutation-detection:
@@ -81,6 +86,14 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Resolve the pinned XMage commit from the manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          pin="$(python3 scripts/docker_resolve_engine_pin.py --provider xmage)"
+          commit="$(sed -n 's/^XMAGE_ENGINE_COMMIT=//p' <<<"$pin")"
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          echo "XMAGE_COMMIT=$commit" >> "$GITHUB_ENV"
       - name: Checkout pinned XMage
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

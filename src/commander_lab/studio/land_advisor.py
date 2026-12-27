@@ -37,7 +37,6 @@ import re
 import sqlite3
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
-from statistics import median
 
 from . import cache, castability
 from .store import StudioStore
@@ -224,28 +223,14 @@ def deck_profile(rows: Iterable[_Row]) -> dict[str, object]:
     }
 
 
-def _span(values: Sequence[float]) -> dict[str, float]:
-    ordered = sorted(values)
-
-    def percentile(share: float) -> float:
-        position = share * (len(ordered) - 1)
-        low = int(position)
-        high = min(low + 1, len(ordered) - 1)
-        return ordered[low] + (ordered[high] - ordered[low]) * (position - low)
-
-    return {
-        "median": round(float(median(ordered)), 2),
-        "p25": round(percentile(0.25), 2),
-        "p75": round(percentile(0.75), 2),
-    }
-
-
 def group_figures(
     cohort: str, decks: Sequence[Mapping[str, object]], *, decks_total: int
 ) -> dict[str, object]:
     """Median and middle half of one comparison group. ``decks`` are compact per-deck
     figures (``lands`` and ``colours`` as colour to figures); a colour a deck lacks counts 0
     for that deck, because the decks are complete."""
+    from .builder import _span
+
     group: dict[str, object] = {
         "cohort": cohort,
         "decks": decks_total,

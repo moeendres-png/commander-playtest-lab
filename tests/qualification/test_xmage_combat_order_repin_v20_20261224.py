@@ -45,8 +45,9 @@ CORE_EDITS = {
     "Mage/src/main/java/mage/game/events/DefenderAttackedEvent.java",
 }
 
-# Consumers that cannot read the manifest (workflow YAML env, Java constants)
-# or are the deliberate pin-authority guards. A repin edits only these.
+# Consumers that cannot read the manifest (Java constants) or are the deliberate
+# pin-authority guards. A repin edits only these. The four engine workflows left
+# this list: they resolve the pin from the manifest (test_xmage_compatibility_provider).
 ACTIVE_LITERAL_CONSUMERS = (
     "engine-bridge/src/main/java/org/commanderlab/xmage/XmageProvider.java",
     "engine-bridge/src/test/java/org/commanderlab/xmage/JsonlBridgeTest.java",
@@ -54,10 +55,6 @@ ACTIVE_LITERAL_CONSUMERS = (
     "tests/unit/test_ws_a1r_pin_authority.py",
     "tests/unit/test_ws_arclose_d1_authority_drift.py",
     "tests/unit/test_ws_a1d_docker_pin_authority.py",
-    ".github/workflows/external-engine-integration.yml",
-    ".github/workflows/meta-qualification.yml",
-    ".github/workflows/xmage-full-game-conformance.yml",
-    ".github/workflows/xmage-real-4p-smoke.yml",
 )
 
 

@@ -485,36 +485,41 @@ async function loadAll() {
     const layersP = StudioUI.request(`/api/layers?commander=${encodeURIComponent(commander)}`).catch(() => null);
     const auditP = StudioUI.request(`/api/roles/audit?commander=${encodeURIComponent(commander)}`).catch(() => null);
 
-    layersP.then((layersPayload) => {
+    // Each section renders once, as soon as its own requests answered (no second pass, which
+    // would close the <details> already opened).
+    const layersDone = layersP.then((layersPayload) => {
       if (mine !== loadTicket) return;
       stopSection("data-layers");
       renderLayersAndRecipes(commander, layersPayload);
-    }).catch(() => {});
+    });
 
-    reportP.then((report) => {
-      if (mine !== loadTicket) return;
+    const reportDone = reportP.then((report) => {
+      if (mine !== loadTicket) return null;
       stopSection("data-bridge"); renderBridge(report);
       stopSection("data-collection"); renderCollection(report);
       stopSection("data-corpus"); renderCorpus(report);
-      statusP.then((status) => {
-        if (mine !== loadTicket) return;
-        stopSection("data-sources"); renderSources(status, report);
-      }).catch(() => {});
-      auditP.then((roleAudit) => {
-        if (mine !== loadTicket) return;
-        stopSection("data-roles"); renderRoles(report, roleAudit);
-      }).catch(() => {});
-    }).catch(() => {});
+      return Promise.allSettled([
+        statusP.then((status) => {
+          if (mine !== loadTicket) return;
+          stopSection("data-sources"); renderSources(status, report);
+        }),
+        auditP.then((roleAudit) => {
+          if (mine !== loadTicket) return;
+          stopSection("data-roles"); renderRoles(report, roleAudit);
+        }),
+      ]).then((outcomes) => {
+        const broken = outcomes.find((outcome) => outcome.status === "rejected");
+        if (broken) throw broken.reason;
+      });
+    });
 
-    const [status, report, layersPayload, roleAudit] = await Promise.all([statusP, reportP, layersP, auditP]);
+    // Settled, not all: a failed report must not show an error over a section still arriving.
+    const failed = (await Promise.allSettled([layersDone, reportDone, statusP]))
+      .find((outcome) => outcome.status === "rejected");
     if (mine !== loadTicket) return;
+    if (failed) throw failed.reason;
+    const report = await reportP;
     for (const id of [...sectionBusies.keys()]) stopSection(id);
-    renderBridge(report);
-    renderSources(status, report);
-    renderCollection(report);
-    renderRoles(report, roleAudit);
-    renderCorpus(report);
-    renderLayersAndRecipes(commander, layersPayload);
     const alarmCount = Array.isArray(report.signal_rate_alarms) ? report.signal_rate_alarms.length : 0;
     const deckCount = (report.corpus || {}).decks;
     $("data-summary").textContent = copy(

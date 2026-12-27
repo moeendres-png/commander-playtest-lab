@@ -24,10 +24,9 @@ from __future__ import annotations
 
 import json
 import math
-from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
-from typing import TypedDict, cast
+from typing import TypedDict
 
 from . import (
     chulane_textfit,
@@ -78,54 +77,14 @@ class StrengthCard(TypedDict):
     borderline: bool
     borderline_cut: str | None
     cut_distance: float | None
-    # D4: the count-based ``confidence`` above replaces the denominator-based one; that one stays
-    # here, and ``zero_count_thin`` lists the components whose counted zero rests on < 30 decks.
-    confidence_by_denominator: float | None
-    confidence_by_denominator_level: str | None
+    # D4: ``zero_count_thin`` lists the components whose counted zero rests on < 30 decks.
     zero_count_thin: list[str]
     # "gezaehlte_null": more than half of the confidence weight rests on counted zeros (0 of N
     # decks: confidence in an absence), else "zaehler"; None without a confidence.
     confidence_basis: str | None
     is_land: bool
     role_ranks: dict[str, dict[str, int]]
-    # D3: the number of ranked cards per role (the ``total`` of ``role_ranks``), by role.
-    role_totals: dict[str, int]
-    # D6: share of weight variants that keep the tier (kept of variants), the other tiers the
-    # variants gave (most frequent first), and "unscharf" below ``stability.unsharp_below``. All
-    # None / empty / False for a card without a tier (U, N).
-    tier_stability: float | None
-    tier_stability_kept: int | None
-    tier_stability_variants: int | None
-    tier_alternatives: list[strength.TierAlternative]
-    unscharf: bool
     chulane_textfit: chulane_textfit.ChulaneTextfitResult | None
-
-
-class UnknownBreakdown(TypedDict):
-    """Tier U split (#1365): cards whose only evidence is counted zeros (0 of N decks, setting
-    ``zero_count_tier`` = U) against cards with missing or too little data. ``denominator`` is the
-    deck count of the cards' own ZERO_COUNT deck-universe rows, or None when there is no single one."""
-
-    total: int
-    zero_count: int
-    missing_data: int
-    by_reason: dict[str, int]
-    denominator: int | None
-
-
-class StabilityInfo(TypedDict):
-    """How ``tier_stability`` was derived (D6)."""
-
-    variants: int
-    single_weight_variants: int
-    random_variants: int
-    factor: float
-    seed: int
-    unsharp_below: float
-    unscharf_count: int
-    evaluated_cards: int
-    base: str
-    note: str
 
 
 class AmbiguousName(TypedDict):
@@ -145,10 +104,6 @@ class StrengthResult(TypedDict):
     universe_missing: str | None
     notices: list[str]
     collected: list[str]
-    tier_counts: dict[str, int]
-    tier_counts_by_kind: dict[str, dict[str, int]]
-    unknown_breakdown: UnknownBreakdown
-    borderline_count: int
     ambiguous_names: list[AmbiguousName]
     # #1364: the rule of the EDHREC weights (E2.a), the weights actually used, the counted corpus
     # and the empirical Bayes priors of the components with small denominators
@@ -156,12 +111,6 @@ class StrengthResult(TypedDict):
     effective_weights: dict[str, float]
     corpus: corpus_signals.CorpusInfo
     shrinkage: dict[str, object]
-    # D2: the effective weight per source family (nominal weight and share of the total)
-    weight_families: list[strength.WeightFamily]
-    # D6: how the stability of the tiers was derived
-    stability: StabilityInfo
-    # D3: per role the number of ranked cards (the denominator of ``role_ranks``)
-    role_totals: dict[str, int]
     chulane_textfit_version: str | None
     cards: list[StrengthCard]
 
@@ -1047,20 +996,11 @@ def compute(
                 "total": total,
             }
 
-    raw_inputs = diagnostics.get("tier_inputs")
-    tier_inputs = cast("dict[str, strength.TierInputs]", raw_inputs) if raw_inputs else {}
-    stability = strength.tier_stability(
-        prepared.effective,
-        tier_inputs,
-        {card_id: scored[card_id]["tier"] for card_id in tier_inputs},
-    )
-
     raw_by_id = {str(card["card_id"]): card for card in prepared.raw_cards}
     show_chulane_textfit = chulane_textfit.is_chulane_commander(commander)
     cards: list[StrengthCard] = []
     for card_id in prepared.ids:
         result = scored[card_id]
-        found = stability.get(card_id)
         raw_card = raw_by_id.get(card_id)
         textfit_val: chulane_textfit.ChulaneTextfitResult | None = None
         if show_chulane_textfit and raw_card is not None:
@@ -1079,49 +1019,10 @@ def compute(
                 **result,
                 "is_land": prepared.context.type_group.get(card_id) == "Land",
                 "role_ranks": ranks_for_card.get(card_id, {}),
-                "role_totals": {
-                    role: info["total"] for role, info in ranks_for_card.get(card_id, {}).items()
-                },
-                "tier_stability": found["stability"] if found else None,
-                "tier_stability_kept": found["kept"] if found else None,
-                "tier_stability_variants": found["variants"] if found else None,
-                "tier_alternatives": found["alternatives"] if found else [],
-                "unscharf": bool(found and found["stability"] < strength.STABILITY_UNSHARP_BELOW),
                 "chulane_textfit": textfit_val,
             }
         )
-    tiers = Counter(card["tier"] for card in cards)
-    tier_order = (*strength.TIERS, "U", "N")
-    by_kind = {
-        kind: {tier: sum(1 for c in group if c["tier"] == tier) for tier in tier_order}
-        for kind, group in (
-            ("spells", [c for c in cards if not c["is_land"]]),
-            ("lands", [c for c in cards if c["is_land"]]),
-        )
-    }
-    unknown = [card for card in cards if card["tier"] == "U"]
-    unknown_reasons = Counter(card["reason"] for card in unknown)
-    zero_only = unknown_reasons.get(strength.ZERO_COUNT_ONLY, 0)
-    # the deck count the zeros refer to, taken from the cards' own ZERO_COUNT rows; None when
-    # the rows name more than one denominator (then the header names no single N)
-    zero_denominators = {
-        row["denominator"]
-        for card in unknown
-        if card["reason"] == strength.ZERO_COUNT_ONLY
-        for row in card["components"]
-        if row["status"] == strength.ZERO_COUNT
-        and row["component"] == strength.DECK_UNIVERSE
-        and row["denominator"]
-    }
-    breakdown: UnknownBreakdown = {
-        "total": len(unknown),
-        "zero_count": zero_only,
-        "missing_data": len(unknown) - zero_only,
-        "by_reason": dict(sorted(unknown_reasons.items())),
-        "denominator": next(iter(zero_denominators)) if len(zero_denominators) == 1 else None,
-    }
     shrinkage = diagnostics["shrinkage"]
-    variants = next(iter(stability.values()))["variants"] if stability else 0
     return {
         "schema": strength.SCHEMA,
         "data_class": strength.DATA_CLASS,
@@ -1135,10 +1036,6 @@ def compute(
         "universe_missing": prepared.universe_missing,
         "notices": notices_out,
         "collected": sorted(prepared.collected),
-        "tier_counts": {tier: tiers.get(tier, 0) for tier in tier_order},
-        "tier_counts_by_kind": by_kind,
-        "unknown_breakdown": breakdown,
-        "borderline_count": sum(1 for card in cards if card["borderline"]),
         "ambiguous_names": [
             {"signal": signal, "name": name, "candidates": candidates}
             for (signal, name), candidates in sorted(prepared.ambiguous.items())
@@ -1147,26 +1044,6 @@ def compute(
         "effective_weights": dict(prepared.effective.weights),
         "corpus": prepared.corpus,
         "shrinkage": dict(shrinkage) if isinstance(shrinkage, dict) else {},
-        "weight_families": strength.weight_families(prepared.effective),
-        "stability": {
-            "variants": variants,
-            "single_weight_variants": variants - strength.STABILITY_RANDOM_VARIANTS
-            if variants
-            else 0,
-            "random_variants": strength.STABILITY_RANDOM_VARIANTS if variants else 0,
-            "factor": strength.STABILITY_FACTOR,
-            "seed": strength.STABILITY_SEED,
-            "unsharp_below": strength.STABILITY_UNSHARP_BELOW,
-            "unscharf_count": sum(1 for card in cards if card["unscharf"]),
-            "evaluated_cards": len(stability),
-            "base": "wirksame Gewichte der Anfrage (im Standard das Preset Ausgewogen)",
-            "note": (
-                "Anteil der Gewichtsvarianten, in denen die Karte ihre Stufe behält: jedes "
-                "Gewicht über 0 einzeln ±20 %, dazu alle zugleich zufällig ±20 % (fester Seed); "
-                "unscharf: weniger als 80 % der Varianten"
-            ),
-        },
-        "role_totals": {role: len(bucket) for role, bucket in sorted(scored_by_role.items())},
         "chulane_textfit_version": (
             chulane_textfit.CHULANE_TEXTFIT_RULES_VERSION if show_chulane_textfit else None
         ),

@@ -115,9 +115,6 @@ table.dist th[scope=row],table.dist thead th:first-child{text-align:left}
 #pool-body tbody tr:hover td.stick-1,#pool-body tbody tr:hover td.stick-2{background:color-mix(in srgb,var(--panel) 92%,var(--accent))}
 #pool-body td.cardcell{white-space:normal}
 
-.why{border-color:var(--accent)}
-.why-list{margin:var(--s1) 0;padding-left:var(--s4)}
-.why-list li{margin:var(--s1) 0}
 .empty-note{padding:var(--s5);color:var(--muted);font-size:var(--fs-base)}
 body.modal-open,body.modal-open #pool-body{overflow:hidden}
 @media (max-width:700px){

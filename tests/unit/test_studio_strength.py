@@ -659,9 +659,7 @@ def test_strength_route_sources_and_errors(client: TestClient) -> None:
         body["data_class"] == "DERIVED_DESCRIPTIVE"
         and "keine gemessene Siegrate" in body["meaning"]
     )
-    assert body["commander"] == COMMANDER and sum(body["tier_counts"].values()) == len(
-        body["cards"]
-    )
+    assert body["commander"] == COMMANDER and body["cards"]
     preset = client.post(
         "/api/strength", json={"commander": COMMANDER, "preset": "Turniernah"}, headers=HEADER
     )
@@ -3325,9 +3323,6 @@ def test_confidence_hangs_on_the_count_not_the_denominator() -> None:
     assert thin["confidence_level"] == "low"
     assert solid["confidence"] == pytest.approx(3_000 / 3_030, abs=1e-4)
     assert solid["confidence_level"] == "high"
-    # the earlier definition cannot tell them apart: both rest on 10 000 decks
-    assert thin["confidence_by_denominator"] == solid["confidence_by_denominator"]
-    assert thin["confidence_by_denominator_level"] == "high"
     # a counted zero from many decks is real evidence; from fewer than 30 decks it is thin
     assert scored["zero"]["confidence_level"] == "high" and scored["zero"]["zero_count_thin"] == []
     small = scored["zero_small"]
@@ -3345,7 +3340,7 @@ def test_confidence_hangs_on_the_count_not_the_denominator() -> None:
         {"deck_universe"},
         context=PoolContext(unranked={"c": strength.NOT_RANKED_COMMANDER}),
     )["c"]
-    assert unranked["confidence_by_denominator"] is None and unranked["zero_count_thin"] == []
+    assert unranked["zero_count_thin"] == []
     assert unranked["confidence_basis"] is None
 
 
@@ -3378,106 +3373,6 @@ def _two_weights() -> StrengthSettings:
     )
 
 
-def test_stability_is_deterministic_and_uses_at_least_thirty_variants() -> None:
-    names = {strength.SYNERGY, strength.COMBOS}
-    first = strength.stability_factor_sets(names)
-    assert first == strength.stability_factor_sets(names)
-    assert len(first) == 2 * len(names) + strength.STABILITY_RANDOM_VARIANTS >= 30
-    assert first[0] == {strength.COMBOS: 0.8, strength.SYNERGY: 1.0}  # names sorted, one alone
-    assert first[1] == {strength.COMBOS: 1.2, strength.SYNERGY: 1.0}
-    assert first[2 * len(names)] != first[2 * len(names) + 1]
-    for factors in first:
-        assert all(0.8 <= factor <= 1.2 for factor in factors.values())
-
-
-def test_a_card_far_above_a_cut_is_stable_and_a_card_on_the_cut_is_not() -> None:
-    settings = _two_weights()
-    inputs = {
-        "far": strength.TierInputs(
-            ((strength.SYNERGY, 1.0), (strength.COMBOS, 1.0)),
-            (strength.SYNERGY, strength.COMBOS),
-            1,
-        ),
-        # index 50.0 = the A cut exactly: a lighter synergy weight tips it into B
-        "edge": strength.TierInputs(
-            ((strength.SYNERGY, 1.0), (strength.COMBOS, 0.0)),
-            (strength.SYNERGY, strength.COMBOS),
-            1,
-        ),
-    }
-    tiers = {"far": "S", "edge": "A"}
-    result = strength.tier_stability(settings, inputs, tiers)
-    assert result == strength.tier_stability(settings, inputs, tiers)  # fixed seed
-    variants = 2 * 2 + strength.STABILITY_RANDOM_VARIANTS
-    assert result["far"] == {
-        "stability": 1.0,
-        "kept": variants,
-        "variants": variants,
-        "alternatives": [],
-    }
-    edge = result["edge"]
-    assert edge["variants"] == variants
-    assert 0.0 < edge["stability"] < 1.0
-    assert edge["kept"] == round(edge["stability"] * edge["variants"])
-    assert [item["tier"] for item in edge["alternatives"]] == ["B"]
-    assert edge["alternatives"][0]["variants"] == edge["variants"] - edge["kept"]
-    # with the two single moves of the synergy weight: x0.8 -> 44.4 (B), x1.2 -> 54.5 (A)
-    two = strength.tier_stability(
-        settings,
-        {"edge": inputs["edge"]},
-        tiers,
-        [{strength.SYNERGY: 0.8}, {strength.SYNERGY: 1.2}],
-    )["edge"]
-    assert (two["kept"], two["variants"], two["stability"]) == (1, 2, 0.5)
-    assert two["alternatives"] == [{"tier": "B", "variants": 1}]
-
-
-def test_a_weight_variant_reproduces_the_tiers_of_score_pool() -> None:
-    from dataclasses import replace
-
-    observations: dict[str, dict[str, Observation]] = {}
-    for index in range(14):
-        row = {
-            "deck_universe": _share(index * index * 4, 1000),
-            "global_inclusion": _share(900 - index * 60, 100_000),
-        }
-        if index % 3:
-            row["synergy"] = Observation(0.01 * index)
-        observations[f"c{index:02d}"] = row
-    collected = {"deck_universe", "global_inclusion", "synergy"}
-    weights = {name: 0.0 for name in strength.COMPONENTS}
-    weights |= {"deck_universe": 4.0, "global_inclusion": 1.0, "synergy": 1.5}
-    for min_coverage in (0.25, 0.8):  # the second one lets a variant tip a card into U
-        settings = StrengthSettings(
-            weights=weights,
-            min_coverage=min_coverage,
-            tier_cuts={"S": 54.0, "A": 35.0, "B": 20.0, "C": 5.0},
-        )
-        diagnostics: dict[str, object] = {}
-        base = strength.score_pool(settings, observations, collected, diagnostics=diagnostics)
-        inputs = diagnostics["tier_inputs"]
-        assert isinstance(inputs, dict) and inputs
-        names = {name for item in inputs.values() for name, _rank in item.present}
-        factor_sets = strength.stability_factor_sets(names)
-        checked = 0
-        for factors in [{}, *factor_sets[:3], factor_sets[7], factor_sets[-1]]:
-            moved = {name: weight * factors.get(name, 1.0) for name, weight in weights.items()}
-            full = strength.score_pool(
-                replace(settings, weights=moved), observations, collected, context=None
-            )
-            for card, item in inputs.items():
-                possible = sum(moved[name] for name in item.possible)
-                assert strength._variant_tier(settings, item, moved, possible) == full[card]["tier"]
-                checked += 1
-        assert checked >= 50
-        assert {card: base[card]["tier"] for card in inputs} == {
-            card: strength._variant_tier(
-                settings, item, weights, sum(weights[name] for name in item.possible)
-            )
-            for card, item in inputs.items()
-        }
-
-
 def test_the_strength_module_has_one_tier_scale_and_keeps_the_function_comparison() -> None:
     # Q1-b5 (#1680, E2): the relative tiers S to F inside the pool fell; the one scale is the
     # strength index S to D. The comparison "Gleiche Funktion" (rank_group "function") stays.
@@ -3492,50 +3387,6 @@ def test_the_strength_module_has_one_tier_scale_and_keeps_the_function_compariso
         assert not hasattr(strength, name), name
     assert strength.TIERS == ("S", "A", "B", "C", "D")
     assert strength.GROUP_FUNCTION in strength.RANK_GROUPS
-
-
-def test_the_weight_per_source_family_covers_every_component_exactly_once() -> None:
-    settings, _rule = strength.apply_corpus_rule(
-        StrengthSettings(), corpus_decks=80, min_universe=30
-    )
-    families = strength.weight_families(settings)
-    components = [name for family in families for name in family["components"]]
-    assert sorted(components) == sorted(strength.COMPONENTS)
-    assert len(components) == len(set(components))
-    weighted = {name for name in components if settings.effective_weight(name) > 0}
-    assert weighted
-    for name in weighted:
-        assert sum(name in family["components"] for family in families) == 1
-    by_family = {family["family"]: family for family in families}
-    assert sum(family["share_of_total"] for family in families) == pytest.approx(1.0)
-    source = by_family["source_decks"]
-    assert (source["effective_weight"], source["share_of_total"]) == (7.5, 0.75)
-    assert (
-        source["note"]
-        == "verschachtelte Teilmengen derselben Decks, keine unabhängigen Bestätigungen"
-    )
-    assert source["components"] == [
-        "deck_universe",
-        "corpus_tuned",
-        "corpus_log_lift",
-        "corpus_bracket_slope",
-    ]
-    assert by_family["edhrec"]["effective_weight"] == 1.5
-    assert by_family["tournament"]["effective_weight"] == 0.5
-    assert by_family["combos"]["effective_weight"] == 0.5
-    assert by_family["other"]["effective_weight"] == 0.0
-    # without a corpus the EDHREC inclusion weights apply (E2.a fallback) and the family grows
-    fallback, _ = strength.apply_corpus_rule(StrengthSettings(), corpus_decks=0, min_universe=30)
-    grown = {f["family"]: f for f in strength.weight_families(fallback)}
-    assert grown["edhrec"]["effective_weight"] == 6.5
-    assert grown["source_decks"]["share_of_total"] == pytest.approx(7.5 / 15.0, abs=1e-4)
-    # a weighted "other" component is never lost; no weight at all gives shares of 0
-    other = StrengthSettings(weights={**settings.weights, strength.PLAYGROUP_OBSERVED: 1.0})
-    assert {f["family"]: f for f in strength.weight_families(other)}["other"][
-        "effective_weight"
-    ] == 1.0
-    none = StrengthSettings(weights={name: 0.0 for name in strength.COMPONENTS})
-    assert all(f["share_of_total"] == 0.0 for f in strength.weight_families(none))
 
 
 def test_strength_summary_and_single_card_projection_1565(client: TestClient) -> None:
@@ -3562,9 +3413,6 @@ def test_strength_summary_and_single_card_projection_1565(client: TestClient) ->
     for heavy_top in (
         "kartenverstaendnis",
         "shrinkage",
-        "stability",
-        "weight_families",
-        "role_totals",
         "ambiguous_names",
     ):
         assert heavy_top not in summary, heavy_top
@@ -3574,7 +3422,7 @@ def test_strength_summary_and_single_card_projection_1565(client: TestClient) ->
         assert set(sum_card.keys()) == allowed_card_keys
         for key in allowed_card_keys:
             assert sum_card[key] == full_card[key], (full_card["card_id"], key)
-        for forbidden in ("components", "chulane_textfit", "role_ranks", "tier_alternatives"):
+        for forbidden in ("components", "chulane_textfit", "role_ranks"):
             assert forbidden not in sum_card
     assert len(summary_resp.content) < len(default_resp.content)
 

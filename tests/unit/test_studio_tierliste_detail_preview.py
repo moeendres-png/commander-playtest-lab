@@ -160,7 +160,6 @@ const h = (tag, props, ...children) => makeEl(tag, props, children);
 const strengthItem = (c) => state.strength.map.get(c.card_id) || null;
 const layer = (c) => ({{ items: c._globalRank ? [{{ kind: "edhrec_rank_global", rank: c._globalRank }}] : [] }});
 const cardImageUrl = (c, f) => `/api/card-image?name=${{encodeURIComponent(c.name)}}&face=${{f}}`;
-const whyBox = (c) => h("div", {{ class: "why" }}, `Begründung für ${{c.name}}`);
 const usageBox = () => h("div", {{}}, "Nutzung");
 const markButtons = () => [];
 const drawer = () => [];
@@ -266,7 +265,7 @@ async function run() {{
   assert.strictEqual(preview.hidden, true);
   assert.strictEqual(modal.hidden, false);
   assert.ok(modalBox.textContent.includes("Tap: Add two colorless mana."));
-  assert.ok(modalBox.textContent.includes("Begründung für Sol Ring"));
+  assert.ok(modalBox.textContent.includes("Nutzung"));
 
   // Escape preserves #pool-body scroll position and uses preventScroll focus restore without spurious preview
   trapModalFocus({{ key: "Escape" }});
@@ -310,7 +309,7 @@ async function run() {{
   resolveSlowApi();
   await slowOpen;
   assert.strictEqual(modal.hidden, true);
-  assert.ok(!modalBox.textContent.includes("Begründung für Sol Ring"));
+  assert.ok(!modalBox.textContent.includes("Nutzung"));
 
   // Switching directly from Card 1 to Card 2 updates lastFocusCard to Card 2 cleanly
   await openCard(card);

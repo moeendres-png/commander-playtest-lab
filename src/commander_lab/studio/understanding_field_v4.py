@@ -25,6 +25,7 @@ from . import builder, card_understanding_v4, number_contract
 from .card_understanding import DatasetNotFoundError, UnderstandingDataError
 from .card_understanding_v4 import UnderstandingV4Row
 from .store import StudioStore
+from .understanding_field import _oracle_ids
 
 FIELD: Final = "kartenverstaendnis_v4"
 NAME: Final = "Kartenverständnis v4.1 (Modellurteil)"
@@ -209,19 +210,6 @@ def criterion_figure(card_id: str, row: UnderstandingV4Row, criterion: str) -> d
         kohorte=cohort(),
         hinweise=[NOT_VALIDATED],
     )
-
-
-def _oracle_ids(store: StudioStore, card_ids: Sequence[str]) -> dict[str, str | None]:
-    found: dict[str, str | None] = {}
-    for start in range(0, len(card_ids), 500):
-        chunk = list(card_ids[start : start + 500])
-        marks = ",".join("?" for _ in chunk)
-        for cid, oid in store.connection.execute(
-            f"SELECT card_id, oracle_id FROM card WHERE card_id IN ({marks})",
-            chunk,
-        ):
-            found[str(cid)] = str(oid) if oid else None
-    return found
 
 
 def _load_optional_overlays(
