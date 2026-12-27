@@ -42,6 +42,7 @@ Concurrent identical requests share one computation: per key and generations one
 computes while the others wait for it (``_KeyLock``), so a page that fires two routes needing
 the same figure pays for it once; a write to a group the figure does not read keeps the key, so
 waiters keep sharing it. A failed computation caches nothing; the next waiter computes itself.
+Different keys are computed one after the other, not side by side (``_compute_turn``).
 
 The declared reads are proven in the tests, not trusted: ``tests/unit/test_studio_perf_equivalence.py``
 traces every narrowed kind's computation with the SQLite authorizer and fails when it reads a
@@ -420,6 +421,34 @@ def _hit_locked(full: tuple[Hashable, ...], entry: _Entry) -> object:
     return entry.value
 
 
+# One thread computes at a time (#2601). The figures are pure Python over SQLite rows, so threads
+# that compute side by side only trade the interpreter lock at every row: a cold BUILD page took
+# 37 s instead of 18 s. Re-entrant, because a computation asks for lower keys; taken before any
+# key lock. Hits never wait here. A small figure that is not remembered yet waits for the running
+# one (the longest seen take 4 to 7 s), and the turn is not handed on in order of arrival.
+_compute_turn = threading.RLock()
+# Kinds that compute without the turn: the data report takes about 26 s, and every small figure
+# would wait for it. It holds its own key lock while its lower keys take the turn, so a figure
+# that has the turn must never ask for it (``_turn`` refuses that instead of risking a deadlock).
+_WITHOUT_TURN: Final = frozenset({"data_report"})
+
+
+@contextmanager
+def _turn(name: str) -> Iterator[None]:
+    depth = getattr(_local, "turn_depth", 0)
+    if name in _WITHOUT_TURN:
+        if depth:
+            raise RuntimeError(f"cache: {name!r} must not be asked for inside another figure")
+        yield
+        return
+    with _compute_turn:
+        _local.turn_depth = depth + 1
+        try:
+            yield
+        finally:
+            _local.turn_depth = depth
+
+
 def cached[T](store: StudioStore, key: tuple[Hashable, ...], compute: Callable[[], T]) -> T:
     """``compute()``, remembered per store file, ``key`` and the generations of the groups the
     key's kind reads. The caller must treat the returned value as read-only (or copy it, see
@@ -430,7 +459,8 @@ def cached[T](store: StudioStore, key: tuple[Hashable, ...], compute: Callable[[
     back by those (no callback to a higher level), so the key locks form a strict hierarchy and
     two calls cannot wait for each other. Today: ``strength``/``layer_overview``/package sets
     call ``corpus_hits``/``corpus_deck_sets``/``cohort_shapes``, never the other way round. A
-    write window never asks for a key (I5), so the window lock never waits for a key lock."""
+    write window never asks for a key (I5), so the window lock never waits for a key lock.
+    ``_compute_turn`` comes before every key lock, except for the kinds in ``_WITHOUT_TURN``."""
     name = kind_name(key)
     writing = getattr(_local, "writing", None)
     if writing and store.path is not None and str(store.path) in writing:
@@ -462,7 +492,12 @@ def cached[T](store: StudioStore, key: tuple[Hashable, ...], compute: Callable[[
             flight = _flights[flight_key] = _KeyLock()
         flight.users += 1
     try:
-        with flight.lock:
+        with _turn(name), flight.lock:
+            # The wait can be long: after a write in the meantime this caller belongs to the
+            # callers of the new state, or each of them would compute and throw it away.
+            fresh = store_stamp(store)
+            if fresh is not None and _generations(store, fresh, kind)[1] != gens:
+                return cached(store, key, compute)
             with _lock:
                 entry = _entries.get(full)
                 if entry is not None and entry.gens == gens:  # the caller we waited for
