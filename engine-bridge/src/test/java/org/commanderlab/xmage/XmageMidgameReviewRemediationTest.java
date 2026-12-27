@@ -4,8 +4,12 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import mage.cards.Card;
+import mage.game.Game;
+import mage.players.Player;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -168,7 +172,13 @@ class XmageMidgameReviewRemediationTest {
      */
     private static JsonObject driveToArrivalCheckpoint(
             Lane lane, String fixtureId, JsonObject requesterPayload) {
-        lane.ok("create_midgame_game", createRequest("remediation-" + fixtureId, fixtureId, SEED));
+        return driveToArrivalCheckpoint(lane, fixtureId,
+                createRequest("remediation-" + fixtureId, fixtureId, SEED), requesterPayload);
+    }
+
+    private static JsonObject driveToArrivalCheckpoint(
+            Lane lane, String fixtureId, JsonObject create, JsonObject requesterPayload) {
+        lane.ok("create_midgame_game", create);
         lane.ok("start_midgame_game", null);
         JsonObject temporalState = frozenRecord(fixtureId).getAsJsonObject("temporal_state");
         String requestedPhase = temporalState.get("phase").getAsString().toUpperCase();
@@ -447,20 +457,52 @@ class XmageMidgameReviewRemediationTest {
      */
 
     @Test
-    void theLiveArrivalMismatchListCarriesNoForeignHandIdentity() {
+    void theLiveArrivalMismatchListCarriesNoForeignHandIdentity() throws Exception {
         Lane lane = newLane();
-        JsonObject arrival = driveToArrivalCheckpoint(
-                lane, PRIVACY_FIXTURE, actorPayload("P1"));
-        for (JsonElement element : arrival.getAsJsonArray("mismatches")) {
-            String mismatch = element.getAsString();
-            assertFalse(mismatch.contains("<hand-identity-redacted>") && mismatch.contains("P1"),
-                    "P1's own hand identity is not redacted for P1: " + mismatch);
-            if (mismatch.contains("|HAND|")) {
-                assertFalse(mismatch.contains("P2|HAND|") || mismatch.contains("P3|HAND|")
-                                || mismatch.contains("P4|HAND|"),
-                        "a foreign hand identity must have been redacted: " + mismatch);
+        JsonObject record = frozenRecord(PRIVACY_FIXTURE).deepCopy();
+        String card = "Runeclaw Bear";
+        JsonObject hidden = new JsonObject();
+        hidden.addProperty("semantic_id", "obj:hidden-p2");
+        hidden.addProperty("card_identity", card);
+        hidden.addProperty("owner", "P2");
+        hidden.addProperty("controller", "P2");
+        hidden.addProperty("zone", "hand");
+        hidden.addProperty("tapped", false);
+        hidden.add("counters", new JsonObject());
+        record.getAsJsonArray("semantic_objects").add(hidden);
+        JsonObject create = createRequest("remediation-hand-mismatch", PRIVACY_FIXTURE, SEED);
+        create.add("requested_starting_state", record);
+        JsonObject arrived = driveToArrivalCheckpoint(
+                lane, PRIVACY_FIXTURE, create, actorPayload("P1"));
+        assertEquals(0, arrived.getAsJsonArray("mismatches").size(),
+                "the planted state verifies before it is disturbed: " + arrived);
+
+        // Force a real mismatch: the injected card leaves P2's live hand.
+        Field sessionField = XmageMidgameJsonlBridge.class.getDeclaredField("session");
+        sessionField.setAccessible(true);
+        Game game = ((XmageFullGameSession) sessionField.get(lane.bridge())).restorationGame();
+        int removed = 0;
+        for (Player player : game.getPlayers().values()) {
+            for (Card held : new ArrayList<>(player.getHand().getCards(game))) {
+                if (card.equals(held.getName())) {
+                    player.getHand().remove(held.getId());
+                    removed++;
+                }
             }
         }
+        assertEquals(1, removed, "exactly the planted card left the hand");
+
+        JsonArray mismatches = lane.ok("complete_midgame_arrival", actorPayload("P1"))
+                .getAsJsonArray("mismatches");
+        String reported = mismatches.toString();
+        assertFalse(reported.contains(card),
+                "P1 must not receive P2's hidden hand identity: " + reported);
+        assertFalse(reported.matches("(?s).*native_id=[0-9a-f]{8}-.*"),
+                "no native handle of a hidden card crosses the boundary: " + reported);
+        assertTrue(reported.contains("hand subset P2<hand-identity-redacted>"),
+                "the live comparison reports the missing hand card: " + reported);
+        assertTrue(reported.contains("hand injected object missing: P2"),
+                "the live comparison reports the missing injected object: " + reported);
     }
 
     // ------------------------------------------------------------------
