@@ -254,32 +254,41 @@ class XmageFullGameEngineCastEntryTest {
         assertEquals("mana_payment", s.decisionClass(), "a legal pair goes on: " + s.prompt());
     }
 
-    /** Pulsemage Advocate: three cards of one graveyard. The second question can still fall short. */
+    /** Pulsemage Advocate: three cards of one graveyard. A graveyard with fewer is not offered. */
     @Test
-    void picksThatStayTooFewAfterAskingAgainTakeTheActionBack() {
+    void picksOfSeveralGraveyardsAreAskedAgainWithinOne() {
         List<XmageNativeStateRestoration.RequestedObject> objects = new ArrayList<>();
         objects.add(XmageMultiplayerScenario.obj("P1", "Pulsemage Advocate", 0, Zone.BATTLEFIELD));
         objects.add(XmageMultiplayerScenario.obj("P1", MEMNITE, 0, Zone.GRAVEYARD));
-        for (String name : List.of("Goblin Piker", "Raging Goblin")) {
+        for (String name : List.of("Goblin Piker", "Raging Goblin", "Goblin Guide")) {
             objects.add(XmageMultiplayerScenario.obj("P2", name, 0, Zone.GRAVEYARD));
         }
         for (String name : List.of(BEARS, ORNITHOPTER, "Mogg Fanatic")) {
             objects.add(XmageMultiplayerScenario.obj("P3", name, 0, Zone.GRAVEYARD));
         }
-        XmageMultiplayerScenario s = XmageMultiplayerScenario.start("r7-03-three", 3, "P1", objects);
+        for (String name : List.of("Air Elemental", "Hill Giant")) {
+            objects.add(XmageMultiplayerScenario.obj("P4", name, 0, Zone.GRAVEYARD));
+        }
+        XmageMultiplayerScenario s = XmageMultiplayerScenario.start("r7-03-three", 4, "P1", objects);
 
         s.submit(s.action("activate_ability", "Pulsemage Advocate"));
         assertEquals("target", s.decisionClass());
+        assertEquals(List.of(), optionIds(s, "Hill Giant"), "two cards can never be three");
         answer(s, List.of(optionIds(s, "Goblin Piker").get(0), optionIds(s, BEARS).get(0),
                 optionIds(s, ORNITHOPTER).get(0)));
         assertEquals("target", s.decisionClass(), "asked again: " + s.prompt());
-        answer(s, optionIds(s, "Raging Goblin"));
-        drive(s, new Answers());
+        assertEquals(List.of(), optionIds(s, BEARS), "the first pick fixed the graveyard");
+        List<String> rest = new ArrayList<>(optionIds(s, "Raging Goblin"));
+        rest.addAll(optionIds(s, "Goblin Guide"));
+        answer(s, rest);
+        assertNoFailure(s);
+        assertEquals("target", s.decisionClass(), "the creature card to return: " + s.prompt());
+        answer(s, optionIds(s, MEMNITE));
+        passUntilStackIsEmpty(s, s.session.restorationGame());
 
         assertNoFailure(s);
-        assertEquals("priority", s.decisionClass());
-        assertEquals("P1", s.actor());
-        assertNotNull(s.action("activate_ability", "Pulsemage Advocate"), "still untapped and on offer");
+        assertTrue(s.seats.get("P1").getGraveyard().getCards(s.session.restorationGame()).isEmpty(),
+                "Memnite came back");
     }
 
     /** Command Tower: the source is tapped for the mana, so its colour is not optional. */
