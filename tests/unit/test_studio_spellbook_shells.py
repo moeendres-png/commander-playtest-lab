@@ -17,6 +17,8 @@ import pytest
 
 from commander_lab.studio import spellbook_shells
 
+TAM_NAME = "Tam, the Possibility"
+TAM_IDENTITY = frozenset({"W", "U", "B", "R", "G"})
 POOL = {"Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta", "Commander Card"}
 
 
@@ -334,11 +336,11 @@ def test_build_script_writes_commander_scoped_csv_and_validates_identity(
 def test_tam_wubrg_qualifies_five_colour_planeswalker_shells_rejected_for_chulane(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    assert spellbook_shells.TAM_NAME == "Tam, the Possibility"
-    assert frozenset({"W", "U", "B", "R", "G"}) == spellbook_shells.TAM_IDENTITY
+    assert TAM_NAME == "Tam, the Possibility"
+    assert frozenset({"W", "U", "B", "R", "G"}) == TAM_IDENTITY
 
     tam_pool = {
-        spellbook_shells.TAM_NAME,
+        TAM_NAME,
         "Chandra, Hope's Beacon",
         "Deepglow Skate",
         "The Chain Veil",
@@ -347,7 +349,7 @@ def test_tam_wubrg_qualifies_five_colour_planeswalker_shells_rejected_for_chulan
         _variant(
             "pw-wubrg",
             501,
-            [spellbook_shells.TAM_NAME, "Chandra, Hope's Beacon", "Deepglow Skate"],
+            [TAM_NAME, "Chandra, Hope's Beacon", "Deepglow Skate"],
             identity="WUBRG",
         ),
         _variant(
@@ -370,8 +372,8 @@ def test_tam_wubrg_qualifies_five_colour_planeswalker_shells_rejected_for_chulan
         ["pw-wubrg", "pw-br"],
         index,
         tam_pool,
-        identity=spellbook_shells.TAM_IDENTITY,
-        commander=spellbook_shells.TAM_NAME,
+        identity=TAM_IDENTITY,
+        commander=TAM_NAME,
     )
     assert tam_counts.shells == 2
     assert tam_counts.two_card == 1
@@ -382,10 +384,10 @@ def test_tam_wubrg_qualifies_five_colour_planeswalker_shells_rejected_for_chulan
     tam_snap = spellbook_shells.build_template_snapshot(
         variants,
         tam_pool,
-        identity=spellbook_shells.TAM_IDENTITY,
-        commander=spellbook_shells.TAM_NAME,
+        identity=TAM_IDENTITY,
+        commander=TAM_NAME,
     )
-    assert tam_snap["commander"] == spellbook_shells.TAM_NAME
+    assert tam_snap["commander"] == TAM_NAME
     assert tam_snap["identity"] == "BGRUW"
     pool_shells = tam_snap["pool_shells"]
     assert isinstance(pool_shells, list) and len(pool_shells) == 2
@@ -441,7 +443,7 @@ def test_tam_wubrg_qualifies_five_colour_planeswalker_shells_rejected_for_chulan
             "--output",
             str(out),
             "--commander",
-            spellbook_shells.TAM_NAME,
+            TAM_NAME,
             "--identity",
             "WUBRG",
         ],
@@ -451,7 +453,7 @@ def test_tam_wubrg_qualifies_five_colour_planeswalker_shells_rejected_for_chulan
         rows = list(csv.DictReader(handle))
     assert rows == [
         {
-            "commander_name": spellbook_shells.TAM_NAME,
+            "commander_name": TAM_NAME,
             "card_name": "Chandra, Hope's Beacon",
             "fetch_status": "AVAILABLE",
             "shell_count": "2",
