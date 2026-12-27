@@ -387,8 +387,12 @@ def analyze_command(args: argparse.Namespace) -> int:
     tables: dict[str, list[dict[str, Any]]] = {}
     for path in args.tables:
         table = json.loads(path.read_text(encoding="utf-8"))
+        if table["variant"] in tables:
+            raise SystemExit(f"variant {table['variant']!r} is given twice")
         tables[table["variant"]] = table["games"]
     variants, counts = complete_blocks(tables)
+    if not counts["blocks_kept"]:
+        raise SystemExit("no block finished in every variant: nothing to analyze")
     result = analyze(variants)
     result["incomplete_blocks"] = counts
     print(

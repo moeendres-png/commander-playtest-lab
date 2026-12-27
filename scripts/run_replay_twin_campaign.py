@@ -254,7 +254,7 @@ def main() -> int:
         results[candidate] = str(document["verdict"])
         print(f"{candidate}: {document['verdict']}")
     print(json.dumps({"verdicts": results}, sort_keys=True))
-    return 0
+    return 1 if {"FAIL", "UNKNOWN"} & set(results.values()) else 0
 
 
 if __name__ == "__main__":

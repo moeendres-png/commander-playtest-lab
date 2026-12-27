@@ -245,3 +245,10 @@ def test_shipped_table_is_well_formed() -> None:
         assert advisory.component not in table.checked_clean, advisory.advisory_id
     assert len({advisory.advisory_id for advisory in table.advisories}) == len(table.advisories)
     assert "h2_auto_server" in table.jar_facts
+
+
+def test_a_jar_without_any_library_fails_instead_of_reporting_clean(tmp_path: Path) -> None:
+    empty = tmp_path / "empty.jar"
+    with zipfile.ZipFile(empty, "w") as archive:
+        archive.writestr("placeholder.txt", "")
+    assert _module().main(["--jar", str(empty)]) == 2

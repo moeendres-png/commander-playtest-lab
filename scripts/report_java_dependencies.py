@@ -273,6 +273,9 @@ def main(argv: list[str] | None = None) -> int:
         args.json_out.write_text(
             json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
         )
+    if not reports:  # "no bad library" among none is no result
+        print(f"no library found in {args.jar.name}: nothing was checked", file=sys.stderr)
+        return 2
     bad = any(report.status != "CHECKED_CLEAN" for report in reports)
     return 1 if (args.strict and bad) else 0
 
