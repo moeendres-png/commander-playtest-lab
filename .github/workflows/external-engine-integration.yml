@@ -16,6 +16,7 @@ on:
       - "artifacts/architecture/FUTURE_XMAGE_SCENARIO_SCHEMA.json"
       - "docs/architecture/deckbuilding-simulation-separation.md"
       - "config/rules_engines.json"
+      - "scripts/docker_resolve_engine_pin.py"
       - "data/evals/differential/rules_cases.json"
       - "tests/differential/test_phase6_differential.py"
       - "scripts/run_external_b3_regression.py"

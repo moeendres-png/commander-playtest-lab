@@ -431,10 +431,7 @@ The number of notes inside it is shown next to the title.
   those tiers are recalculated and not comparable, with a button back to the whole pool. A stored
   setting of that kind from the earlier quick toggle is turned into the view mode once.
 - **Card window.** A dialog (`role="dialog"`, `aria-modal`, focus moves in and returns to the
-  card, Tab stays inside, Escape or "Schließen" closes, the table behind does not scroll). It starts
-  with "Warum hier?": two to four sentences built only from numbers of the payload (n of N source
-  decks, function ranks, the split of the index into points per signal when it adds up to the
-  shown index, the data situation as "n von N Quelldecks, solide/dünn/sehr dünn").
+  card, Tab stays inside, Escape or "Schließen" closes, the table behind does not scroll).
 - **Words.** Raw codes (`COMPLETE`, `NORMALIZED_SOURCE`, `NOT_LISTED`, ...) appear as plain
   German with the code in the tooltip; type filter and column heads are German; numbers go through
   `StudioUI.num`/`pct` (comma, thousands dot). Rank is "Rang k von n in der Funktion"; the sort

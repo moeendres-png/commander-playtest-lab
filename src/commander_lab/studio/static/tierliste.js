@@ -1262,7 +1262,6 @@ async function universeBox(card, expected) {
   box.append(button, result);
   return box;
 }
-// "Warum hier?": plain sentences from counted numbers only (n of N, source/date or unknown).
 // Evidence window as a dialog: focus moves in and returns to the card that opened it, Tab stays inside,
 // the table behind does not scroll (class modal-open), Escape and "Schließen" close it.
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';

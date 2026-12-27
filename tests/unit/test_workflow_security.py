@@ -736,10 +736,11 @@ def test_persist_credentials_false_fetch_uses_ephemeral_token_header() -> None:
 # Artifact storage is a finite quota and every run uploads evidence: an upload
 # without an explicit retention keeps the repository default (~90 days), which
 # is how tens of thousands of stale artifacts accumulated. Every upload must
-# state its retention, and the long-lived qualification packets must
+# state its retention, and the long-lived qualification/recovery packets must
 # not be shortened below their established floors.
 RETENTION_FLOORS = {
     "production-qualification-": 90,
+    "exact-main-recovery-": 90,
     "current-boundary-": 90,
     "meta-verification-": 90,
     "commander-playtest-lab-release-": 30,

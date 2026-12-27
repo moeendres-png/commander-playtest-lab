@@ -5,6 +5,7 @@ on:
     paths:
       # The engine pin is read from this file at run time.
       - "config/rules_engines.json"
+      - "scripts/docker_resolve_engine_pin.py"
       - "src/commander_lab/meta_qualification.py"
       - "scripts/run_meta_verification.py"
       - "tests/qualification/test_meta_verification.py"
@@ -35,6 +36,7 @@ on:
     paths:
       # The engine pin is read from this file at run time.
       - "config/rules_engines.json"
+      - "scripts/docker_resolve_engine_pin.py"
       - "src/commander_lab/meta_qualification.py"
       - "scripts/run_meta_verification.py"
       - "tests/qualification/test_meta_verification.py"

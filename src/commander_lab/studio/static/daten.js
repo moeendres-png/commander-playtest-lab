@@ -498,7 +498,7 @@ async function loadAll() {
       stopSection("data-bridge"); renderBridge(report);
       stopSection("data-collection"); renderCollection(report);
       stopSection("data-corpus"); renderCorpus(report);
-      return Promise.all([
+      return Promise.allSettled([
         statusP.then((status) => {
           if (mine !== loadTicket) return;
           stopSection("data-sources"); renderSources(status, report);
@@ -507,7 +507,10 @@ async function loadAll() {
           if (mine !== loadTicket) return;
           stopSection("data-roles"); renderRoles(report, roleAudit);
         }),
-      ]);
+      ]).then((outcomes) => {
+        const broken = outcomes.find((outcome) => outcome.status === "rejected");
+        if (broken) throw broken.reason;
+      });
     });
 
     // Settled, not all: a failed report must not show an error over a section still arriving.

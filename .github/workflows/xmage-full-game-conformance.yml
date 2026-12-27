@@ -8,6 +8,7 @@ on:
       - ".github/actions/**"
       - "engine-bridge/**"
       - "config/rules_engines.json"
+      - "scripts/docker_resolve_engine_pin.py"
       - "src/commander_lab/engine/rules/full_game.py"
       - "src/commander_lab/engine/rules/failure_privacy.py"
       - "tests/unit/test_full_game_failure_privacy.py"
@@ -40,6 +41,7 @@ on:
     paths:
       - "engine-bridge/**"
       - "config/rules_engines.json"
+      - "scripts/docker_resolve_engine_pin.py"
       - "src/commander_lab/engine/rules/full_game.py"
       - "src/commander_lab/engine/rules/failure_privacy.py"
       - "tests/unit/test_full_game_failure_privacy.py"
