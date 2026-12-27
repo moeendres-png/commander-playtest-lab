@@ -53,6 +53,19 @@ def run_audit(repo_root: Path) -> tuple[list[AuditRow], str]:
     flags_path = repo_root / "data/cards/commander_flags.json"
     precon_path = repo_root / "data/cards/official_precon_oracle_cards.json"
 
+    # Nothing can be compared without all five files: no counts over partial data.
+    missing = [
+        path.relative_to(repo_root).as_posix()
+        for path in (gap_path, inc_path, pck_path, flags_path, precon_path)
+        if not path.is_file()
+    ]
+    if missing:
+        rows.append(
+            AuditRow("1.0 Datendateien vorhanden", "UNKNOWN", len(missing), ", ".join(missing))
+        )
+        lines.append(f"- `UNKNOWN`, keine Prüfung ausgeführt. Es fehlen: {', '.join(missing)}")
+        return rows, "\n".join(lines) + "\n"
+
     # --- 1. Parsebarkeit ---
     # Gap matrix
     try:
@@ -517,7 +530,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    _rows, markdown_text = run_audit(args.repo_root)
+    rows, markdown_text = run_audit(args.repo_root)
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(markdown_text, encoding="utf-8")
@@ -526,8 +539,8 @@ def main(argv: list[str] | None = None) -> int:
     print()
     print(markdown_text)
 
-    # Return 0 if audit completed and executed successfully
-    return 0
+    # Deviations are a finding, not a failure; a check that could not run is one.
+    return 1 if any(row.result == "UNKNOWN" for row in rows) else 0
 
 
 if __name__ == "__main__":

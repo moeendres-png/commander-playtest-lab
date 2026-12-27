@@ -257,3 +257,10 @@ def test_model_vendor_guard_catches_leaks_and_ignores_bytecode_and_mtg_opus(tmp_
         (4, "opus 4.5"),
         (4, "gpt-4o"),
     ]
+
+
+def test_missing_files_give_unknown_and_a_non_zero_exit(tmp_path: Path) -> None:
+    out = tmp_path / "report.md"
+    assert main(["--repo-root", str(tmp_path), "--out", str(out)]) == 1
+    rows, _text = run_audit(tmp_path)
+    assert {row.result for row in rows} == {"UNKNOWN"}
