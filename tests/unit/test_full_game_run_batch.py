@@ -4,7 +4,7 @@ from typing import Any, ClassVar
 
 import pytest
 
-from commander_lab.engine.rules import full_game, full_game_batch
+from commander_lab.engine.rules import full_game
 from commander_lab.engine.rules.full_game import (
     FULL_GAME_SHUTDOWN_GRACEFUL,
     FullGameConformanceError,
@@ -221,12 +221,6 @@ def test_other_failures_and_later_games_are_not_started_again(
     assert isinstance(outcomes[2], FullGameProtocolError)
     assert sleeps == []
     assert len(_FakeClient.instances) == 2  # a alone, then b and c in the next process
-
-
-def test_the_start_up_retry_matches_the_batch_runner() -> None:
-    assert full_game._STARTUP_COLLISION_CODES == full_game_batch._STARTUP_RETRY_CODES
-    assert full_game._STARTUP_ATTEMPTS == full_game_batch._STARTUP_ATTEMPTS
-    assert full_game._STARTUP_BACKOFF_SECONDS == full_game_batch._STARTUP_BACKOFF_SECONDS
 
 
 class _ScriptedHookClient:

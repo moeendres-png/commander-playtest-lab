@@ -334,7 +334,7 @@ class BasePilot:
         elif self.config.style is not None:
             from commander_lab.agents.style import style_weights
 
-            self.weights = style_weights(self.config.style, self.config.strength)
+            self.weights = style_weights(self.config.style)
         else:
             self.weights = self.default_weights(self.config.strength)
         self.temperature = self.config.temperature or self.policy.temperature

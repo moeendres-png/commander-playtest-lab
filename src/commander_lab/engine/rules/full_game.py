@@ -120,14 +120,6 @@ def normalize_table_options(
     return norm_free, norm_roi
 
 
-ClaimEvidenceStatus = Literal[
-    "OBSERVED",
-    "CODE_DERIVED",
-    "DECLARED_NOT_OBSERVED",
-    "NOT_CLAIMED",
-]
-
-
 class FullGameClaimBasis(_StrictModel):
     """What each boolean claim of a full-game result actually rests on (C3).
 
@@ -1258,8 +1250,6 @@ def _with_jvm_flags(command: tuple[str, ...]) -> tuple[str, ...]:
 _STARTUP_COLLISION_CODES = frozenset({"XMAGE_CARD_REPOSITORY_INIT_FAILED"})
 FULL_GAME_STARTUP_ATTEMPTS = 4
 FULL_GAME_STARTUP_BACKOFF_SECONDS = 3.0
-_STARTUP_ATTEMPTS = FULL_GAME_STARTUP_ATTEMPTS
-_STARTUP_BACKOFF_SECONDS = FULL_GAME_STARTUP_BACKOFF_SECONDS
 
 # A chunk's first game on a cold JVM can hit BRIDGE_TIMEOUT during pre-game
 # initialization (H2 repository scan, class loading, JIT) before any decision
@@ -1278,9 +1268,6 @@ def is_startup_collision(exc: Exception) -> bool:
     if not isinstance(exc, FullGameProtocolError):
         return False
     return any(str(item) in _STARTUP_COLLISION_CODES for item in (exc.diagnostics or ()))
-
-
-_is_startup_collision = is_startup_collision
 
 
 def is_cold_start_timeout(exc: Exception) -> bool:
@@ -1387,9 +1374,6 @@ def public_error(exc: Exception) -> Exception:
     except Exception as public:
         return public
     raise AssertionError("unreachable")
-
-
-_public_error = public_error
 
 
 DECK_GATE_HASH_MISMATCH = "deck_hash_mismatch"
@@ -1695,7 +1679,7 @@ class XmageFullGameRunner:
         hang costs the finished games a replay, not their result.
 
         A first game that fails on the card repository start-up collision says nothing about
-        the game; it is started again in a fresh process (up to ``_STARTUP_ATTEMPTS`` times,
+        the game; it is started again in a fresh process (up to ``FULL_GAME_STARTUP_ATTEMPTS`` times,
         with back-off), as the batch runner does for single games. Likewise, a first game in
         a fresh process that hits ``BRIDGE_TIMEOUT`` before ``_drive`` begins (JVM / H2 cold
         start) is retried once in a fresh process (up to ``COLD_START_RETRY_ATTEMPTS`` total
@@ -1759,12 +1743,12 @@ class XmageFullGameRunner:
                         attempts = startup_attempts.get(index, 0) + 1
                         if (
                             not played
-                            and _is_startup_collision(exc)
-                            and attempts < _STARTUP_ATTEMPTS
+                            and is_startup_collision(exc)
+                            and attempts < FULL_GAME_STARTUP_ATTEMPTS
                         ):
                             # nothing of this game exists yet: start it again, not as a failure
                             startup_attempts[index] = attempts
-                            backoff = _STARTUP_BACKOFF_SECONDS * attempts
+                            backoff = FULL_GAME_STARTUP_BACKOFF_SECONDS * attempts
                             outcomes.pop()
                             pending.insert(0, games[index])
                             break
@@ -1781,7 +1765,7 @@ class XmageFullGameRunner:
                             outcomes.pop()
                             pending.insert(0, games[index])
                             break
-                        outcomes[index] = _public_error(exc)
+                        outcomes[index] = public_error(exc)
                         game_failed = True
                         break
                     played.append((index, scenario, provider, result, audit))
@@ -1807,7 +1791,7 @@ class XmageFullGameRunner:
                         hidden_audit=audit,
                     )
                 except Exception as exc:
-                    outcomes[index] = _public_error(exc)
+                    outcomes[index] = public_error(exc)
         return outcomes
 
     @public_full_game_errors
@@ -1924,15 +1908,6 @@ class XmageFullGameRunner:
         ``client_factory`` builds the client in place of the module's own (same arguments);
         with a factory the runner needs no command of its own (a test double)."""
         return FullGameBridgeSession(self, client_factory=client_factory)
-
-    @staticmethod
-    def validate_handshake(
-        scenario: FutureXmageScenario,
-        provider: ProviderIdentityWire,
-        capabilities_payload: CapabilitiesWire,
-    ) -> None:
-        """Fail closed unless the bridge's identity and capabilities cover ``scenario``."""
-        XmageFullGameRunner._validate_handshake(scenario, provider, capabilities_payload)
 
     @staticmethod
     def deck_payload(deck: RulesDeckInput) -> FullGameDeckPayload:

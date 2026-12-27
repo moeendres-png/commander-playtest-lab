@@ -357,7 +357,7 @@ class _CollidingStartRunner(_VariantWinsRunner):
 def test_startup_collision_is_started_again(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(full_game_batch, "_STARTUP_BACKOFF_SECONDS", 0.0)
+    monkeypatch.setattr(full_game_batch, "FULL_GAME_STARTUP_BACKOFF_SECONDS", 0.0)
     cases = plan_comparison_cases(_spec(seeds=(1, 2), rotate=False))
     runner = _CollidingStartRunner("XMAGE_CARD_REPOSITORY_INIT_FAILED")
     report = XmageFullGameBatchRunner(runner, tmp_path).run(cases, workers=2)  # type: ignore[arg-type]
@@ -368,7 +368,7 @@ def test_startup_collision_is_started_again(
 def test_other_bridge_errors_are_not_retried(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(full_game_batch, "_STARTUP_BACKOFF_SECONDS", 0.0)
+    monkeypatch.setattr(full_game_batch, "FULL_GAME_STARTUP_BACKOFF_SECONDS", 0.0)
     cases = plan_comparison_cases(_spec(seeds=(1,), rotate=False))
     runner = _CollidingStartRunner("XMAGE_CARD_NOT_FOUND")
     report = XmageFullGameBatchRunner(runner, tmp_path).run(cases, workers=2)  # type: ignore[arg-type]
