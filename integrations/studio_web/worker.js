@@ -132,12 +132,10 @@ async function start(message) {
   }
   await booted;
   const begin = (what) => JSON.parse(backend("start")(JSON.stringify(what), state.database === version));
-  // Without a memory the counters begin at the present time, above every number used before: an
-  // answer kept from an earlier state never matches.
-  const unknown = () => ({ values: Object.fromEntries(config.groups.map((group) => [group, Math.floor(Date.now() / 1000)])), counter: -1 });
+  const unknown = { values: {}, counter: -1 }; // counts as a change of every group
   mount(await openSlot(folder, state.slot));
   handle = backend("handle");
-  let report = begin(known ?? unknown());
+  let report = begin(known ?? unknown);
   let notice = null;
 
   if (state.database !== version) {
@@ -156,7 +154,7 @@ async function start(message) {
       });
       state = moved.pointer;
       if (moved.error) {
-        report = begin(unknown());
+        report = begin(unknown);
         throw moved.error;
       }
     } catch (error) {

@@ -205,6 +205,7 @@ print(json.dumps({"status": status, "written": written, "again": again, "foreign
     assert raised == {cache.TABLE_GROUP["strength_profile"].value}
     assert again == written
     assert all(foreign[name] > number for name, number in written.items())
+    assert min(foreign.values()) > 1_700_000_000, "numbers from before a move must not come back"
 
 
 def test_a_backup_replaces_the_state_and_a_broken_one_changes_nothing(home: Path) -> None:

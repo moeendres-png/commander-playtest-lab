@@ -14,6 +14,7 @@ import os
 import re
 import sys
 import threading
+import time
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any, cast
@@ -60,7 +61,7 @@ SOURCES = "sources"
 
 
 class Versions:
-    """One counter per table group, raised by every request that wrote the group.
+    """One number per table group (0: as packed), raised by every request that wrote the group.
 
     The proof comes from ``commander_lab.studio.cache``: a proven write window raises the
     generations of exactly the written groups. A changed file without such a proof counts as a
@@ -76,8 +77,11 @@ class Versions:
             self.raise_groups(self.values)
 
     def raise_groups(self, groups: object) -> None:
+        # At least the present second: a number never comes back after a move to a fresh store, so an
+        # answer kept from before cannot match.
+        now = int(time.time())
         for group in list(cast("dict[str, int]", groups)):
-            self.values[group] += 1
+            self.values[group] = max(self.values[group] + 1, now)
 
     @staticmethod
     def _generations() -> tuple[dict[str, int], int | None]:
