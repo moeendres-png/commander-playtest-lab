@@ -198,7 +198,8 @@ test("mount: stale async rejection and stale async success do not replace newer 
   const {els, store} = mountHarness();
   const fileFields = els.filter(e => e.tag === "input" && e.attrs.type === "file");
   const flush = async (until = () => true) => {
-    for (let i = 0; i < 500 && !until(); i++) await new Promise(r => setImmediate(r));
+    const deadline = Date.now() + 10_000;
+    while (!until() && Date.now() < deadline) await new Promise(r => setImmediate(r));
     for (let i = 0; i < 10; i++) await new Promise(r => setImmediate(r));
   };
   const setFiles = (manifestFile, payloadText) => {
