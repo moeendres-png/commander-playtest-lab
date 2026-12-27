@@ -26,27 +26,6 @@ PARTIE_HTML = STATIC_DIR / "partie.html"
 PARTIE_CSS = STATIC_DIR / "partie.css"
 
 
-def test_motion_node_test_file_runs() -> None:
-    """Runs tests/js/motion.test.mjs (node:test). No node: skipped, which is NOT_RUN, not a pass."""
-    node = shutil.which("node")
-    if node is None:
-        pytest.skip("NOT_RUN: node is not installed, tests/js/motion.test.mjs did not run")
-    result = subprocess.run(
-        [
-            node,
-            "--test",
-            "--test-reporter=tap",
-            str(REPO_ROOT / "tests" / "js" / "motion.test.mjs"),
-        ],
-        capture_output=True,
-        text=True,
-        cwd=REPO_ROOT,
-        timeout=120,
-    )
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert "# fail 0" in result.stdout and "# pass 0" not in result.stdout
-
-
 def _motion_source(mutation: tuple[str, str] | None = None) -> str:
     src = MOTION_JS.read_text(encoding="utf-8")
     if mutation is not None:

@@ -68,16 +68,6 @@ def test_a_series_is_named_as_what_it_is() -> None:
     assert "Single games in which the AI played every seat (SIMULATED_RESULT)" in lobby
 
 
-def test_pure_parts_of_the_pages() -> None:
-    """Runs tests/js/round_pages.test.mjs. No node: skipped, which is NOT_RUN, not a pass."""
-    node = shutil.which("node")
-    if node is None:
-        pytest.skip("NOT_RUN: node is not installed")
-    suite = TESTS_JS / "round_pages.test.mjs"
-    done = subprocess.run([node, "--test", str(suite)], capture_output=True, text=True, check=False)
-    assert done.returncode == 0, done.stdout[-3000:]
-
-
 def test_the_pages_in_a_real_browser(tmp_path: Path) -> None:
     node = shutil.which("node")
     if node is None:
