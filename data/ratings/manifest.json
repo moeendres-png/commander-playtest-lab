@@ -72,6 +72,74 @@
    ],
    "readings": 2
   },
+  "chulane/20261227-aussortierte.jsonl": {
+   "lines": 1249,
+   "sha256": "2fcf7398424f110c57c404e220919a9911fee61f4a208399f415259b835d6d78",
+   "shift": [
+    5.3,
+    8.7,
+    7.5
+   ],
+   "held_back": {
+    "cards": 78,
+    "offset": -1.03,
+    "distance": 6.28,
+    "far_share": 0.026,
+    "rank_correlation": 0.77
+   },
+   "readings": 1
+  },
+  "chulane/20261227-b002-b009.jsonl": {
+   "lines": 594,
+   "sha256": "06667920203383dbe89e14108af6d7cbe257f447f48115b463885da3e8535383",
+   "shift": [
+    9.6,
+    13.0,
+    5.1,
+    1.0
+   ],
+   "held_back": {
+    "cards": 111,
+    "offset": -0.41,
+    "distance": 7.07,
+    "far_share": 0.099,
+    "rank_correlation": 0.86
+   },
+   "readings": 1
+  },
+  "chulane/20261227-grenzfaelle.jsonl": {
+   "lines": 1342,
+   "sha256": "2e7c861e95bb92c863ed747b6cdf575aa31d09837a5fd8683d7961e6a37a8608",
+   "shift": [
+    9.6,
+    13.0,
+    5.1,
+    1.0
+   ],
+   "held_back": {
+    "cards": 111,
+    "offset": -0.41,
+    "distance": 7.07,
+    "far_share": 0.099,
+    "rank_correlation": 0.86
+   },
+   "readings": 2
+  },
+  "chulane/20261227-zweitlesung.jsonl": {
+   "lines": 184,
+   "sha256": "b56350dad758f06c24cc917def8b16d4c7ad815786c5e43d42e67b534354ee2f",
+   "shift": [
+    1.6
+   ],
+   "held_back": {
+    "cards": 37,
+    "offset": 0.95,
+    "distance": 6.62,
+    "far_share": 0.081,
+    "rank_correlation": 0.92
+   },
+   "readings": 2
+  },
   "chulane/aussortiert.jsonl": {
    "lines": 13367,
    "sha256": "2ca084125489724d1fc361664f82c8aa6da5df7e65406a7b5fae5ed472e5877a"
@@ -303,6 +371,40 @@
    "control_offset": [
     2.1
    ],
+   "readings": 2
+  },
+  "tam/20261227-aussortierte.jsonl": {
+   "lines": 1455,
+   "sha256": "350c6e933da1e1bc4c2f2ca6bed861614b2776d584c1d7e2ddf4ece57cbb3013",
+   "shift": [
+    11.0,
+    16.4,
+    10.6
+   ],
+   "held_back": {
+    "cards": 83,
+    "offset": 0.18,
+    "distance": 5.36,
+    "far_share": 0.024,
+    "rank_correlation": 0.78
+   },
+   "readings": 1
+  },
+  "tam/20261227-zweitlesung.jsonl": {
+   "lines": 1455,
+   "sha256": "8839cf92b0335fde1dc548c96344838ddb6214e6d55a4e5094b9e00fd4c922cb",
+   "shift": [
+    8.9,
+    12.9,
+    8.0
+   ],
+   "held_back": {
+    "cards": 83,
+    "offset": -0.12,
+    "distance": 4.7,
+    "far_share": 0.024,
+    "rank_correlation": 0.82
+   },
    "readings": 2
   },
   "tam/aussortiert.jsonl": {

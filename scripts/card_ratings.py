@@ -6,9 +6,10 @@
     card_ratings.py collect --out /tmp/p --name 20270115-neue-karten
     card_ratings.py check
 
-``--cards`` is the public Scryfall bulk file "oracle-cards". ``packets`` hides control cards with a
-known value among the new ones; ``collect`` refuses a packet whose controls are off by more than
-five points on average. The whole procedure: ``data/ratings/README.md``.
+``--cards`` is the public Scryfall bulk file "oracle-cards". ``packets`` hides cards of the reference
+reading among the new ones; ``collect`` brings every reading job to the level of that reference and
+refuses the answers when cards held back from the alignment miss the limits. The whole procedure:
+``data/ratings/README.md``.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from __future__ import annotations
 import argparse
 import gzip
 import json
+import math
 import random
 import re
 import statistics
@@ -32,8 +34,17 @@ from commander_lab.studio import ratings
 IDENTITY: Final = {"chulane": frozenset("WUG"), "tam": frozenset("WUBRG")}
 PACKET_SIZE: Final = 100
 JOB_PACKETS: Final = 6
-CONTROLS: Final = 12
-MAX_CONTROL_OFFSET: Final = 5
+CONTROLS: Final = 30
+# collect(): fewest reference cards per job, and the limits on cards held back from the alignment
+# (set in #2532 before anything was measured, there per commander)
+MIN_REFERENCE: Final = 15
+MAX_OFFSET: Final = 2
+MAX_DISTANCE: Final = 10
+MAX_FAR_SHARE: Final = 0.15
+MIN_RANK_CORRELATION: Final = 0.70
+FOLDS: Final = 5
+# known cards every reader sees before the packets, per tier
+EXAMPLES: Final = {"S": 3, "A": 6, "B": 8, "C": 9, "D": 9, "F": 7}
 
 
 class Face(TypedDict, total=False):
@@ -154,16 +165,33 @@ def card_block(card: Card) -> str:
     return "\n//\n".join(faces)
 
 
-def controls(deck: str, folder: Path) -> dict[str, int]:
-    """Hidden control cards: only those whose control value and current reading agree."""
+def reference(deck: str, folder: Path) -> dict[str, tuple[int, str]]:
+    """The reference reading: value and reason of every card it covers."""
     path = folder / "kontrolle" / f"{deck}.jsonl"
     rows = (json.loads(line) for line in path.read_text(encoding="utf-8").splitlines())
-    read = ratings.load(deck, folder).ratings
-    return {
-        row["oracle_id"]: row["h"]
-        for row in rows
-        if row["oracle_id"] in read and abs(read[row["oracle_id"]].h - row["h"]) <= 5
-    }
+    return {row["oracle_id"]: (row["h"], row["reason"]) for row in rows}
+
+
+def examples(
+    known: Mapping[str, tuple[int, str]],
+    cards: Mapping[str, Card],
+    asked: Iterable[str],
+    rnd: random.Random,
+) -> str:
+    """Reference cards with their value, best first; never a card the reader is asked about."""
+    keys = {text_key(cards[o]) for o in asked}
+    tiers: dict[str, list[str]] = defaultdict(list)
+    for oracle_id in sorted(known):
+        if oracle_id in cards and text_key(cards[oracle_id]) not in keys:
+            tiers[ratings.tier_of(known[oracle_id][0])].append(oracle_id)
+    chosen = [
+        o for tier, n in EXAMPLES.items() for o in rnd.sample(tiers[tier], min(n, len(tiers[tier])))
+    ]
+    chosen.sort(key=lambda o: (-known[o][0], cards[o]["name"]))
+    return "\n".join(
+        f"### Wert {known[o][0]}\n{card_block(cards[o])}\nBegründung: {known[o][1]}\n"
+        for o in chosen
+    )
 
 
 def open_cards(deck: str, cards: Mapping[str, Card], folder: Path) -> list[str]:
@@ -183,7 +211,7 @@ def make_packets(
         groups[text_key(cards[oracle_id])].append(oracle_id)
     items: list[list[str]] = [sorted(g) for g in groups.values()]
     rnd.shuffle(items)
-    values = controls(deck, folder)
+    values = reference(deck, folder)
     known = [o for o in sorted(values) if o in cards]
     out.mkdir(parents=True, exist_ok=False)
     step = JOB_PACKETS * PACKET_SIZE - CONTROLS
@@ -195,10 +223,14 @@ def make_packets(
         part += [{"cards": [o], "control": True} for o in hidden]
         rnd.shuffle(part)
         jobs.append(part)
+    asked = {o for part in jobs for item in part for o in item["cards"]}
+    shown = examples(values, cards, asked, rnd)
+    (out / "eichkarten.md").write_text(shown, encoding="utf-8")
     root = folder / "leitfaden"
     order = (root / "leseauftrag.md").read_text(encoding="utf-8")
     for number, part in enumerate(jobs):
         text = [order, f"Leitfaden: {root / (deck + '.md')}"]
+        text.append(f"Eichkarten: {out / 'eichkarten.md'}")
         for first in range(0, len(part), PACKET_SIZE):
             name = f"{number:03d}_{first // PACKET_SIZE + 1}"
             body = [
@@ -211,7 +243,11 @@ def make_packets(
     names = {o: cards[o]["name"] for part in jobs for item in part for o in item["cards"]}
     # the values the hidden controls are judged against, fixed when the packets are made
     hidden_values = {
-        o: values[o] for part in jobs for item in part if item.get("control") for o in item["cards"]
+        o: values[o][0]
+        for part in jobs
+        for item in part
+        if item.get("control")
+        for o in item["cards"]
     }
     key = {"deck": deck, "jobs": jobs, "names": names, "controls": hidden_values}
     (out / "schluessel.json").write_text(json.dumps(key, ensure_ascii=False), encoding="utf-8")
@@ -232,15 +268,70 @@ def parse_answer(line: str, number: int) -> Answer:
     }
 
 
-def collect(out: Path, folder: Path) -> tuple[str, list[Row], list[float]]:
-    """Read all answers; every card must be there and every job's controls must hold."""
+def _weight(value: int) -> float:
+    """How much of a job's shift applies: all of it from 30 to 80, none at 0 and 100."""
+    return min(1.0, value / 30, (100 - value) / 20)
+
+
+def shift_of(pairs: Sequence[tuple[int, int]]) -> float:
+    """Least-squares shift of (reading, reference) pairs under ``_weight``."""
+    weights = sum(_weight(read) ** 2 for read, _ in pairs)
+    return sum((read - ref) * _weight(read) for read, ref in pairs) / weights if weights else 0.0
+
+
+def aligned(value: int, shift: float) -> int:
+    """One reading on the level of the reference, in steps of five."""
+    return max(0, min(100, math.floor((value - shift * _weight(value)) / 5 + 0.5) * 5))
+
+
+def held_back(pairs: Sequence[tuple[int, int]]) -> list[tuple[int, int]]:
+    """Align every reference card with the shift of the other folds only."""
+    result = []
+    for fold in range(FOLDS):
+        shift = shift_of([p for i, p in enumerate(pairs) if i % FOLDS != fold])
+        result += [(aligned(read, shift), ref) for read, ref in pairs[fold::FOLDS]]
+    return result
+
+
+def _ranks(values: Sequence[int]) -> list[float]:
+    ordered = sorted(values)
+    return [ordered.index(v) + (ordered.count(v) - 1) / 2 for v in values]
+
+
+def check_alignment(pairs: Sequence[tuple[int, int]]) -> dict[str, float]:
+    """The numbers of the held-back cards; outside the limits the answers are refused."""
+    misses = [read - ref for read, ref in pairs]
+    read, ref = [_ranks([p[i] for p in pairs]) for i in (0, 1)]
+    flat = len(set(read)) == 1 or len(set(ref)) == 1
+    found = {
+        "cards": len(pairs),
+        "offset": round(statistics.mean(misses), 2),
+        "distance": round(statistics.mean(map(abs, misses)), 2),
+        "far_share": round(sum(abs(m) >= 20 for m in misses) / len(misses), 3),
+        "rank_correlation": 0.0 if flat else round(statistics.correlation(read, ref), 2),
+    }
+    if (
+        abs(found["offset"]) > MAX_OFFSET
+        or found["distance"] > MAX_DISTANCE
+        or found["far_share"] > MAX_FAR_SHARE
+        or found["rank_correlation"] < MIN_RANK_CORRELATION
+    ):
+        raise ValueError(f"the readings do not follow the reference: {found}; read them again")
+    return found
+
+
+def collect(out: Path, folder: Path) -> tuple[str, list[Row], dict[str, object]]:
+    """Read all answers and align each job; every card must be there and the check must hold."""
     key = json.loads((out / "schluessel.json").read_text(encoding="utf-8"))
     deck: str = key["deck"]
     rows: list[Row] = []
-    offsets: list[float] = []
-    known: dict[str, int] = key.get("controls", {})
+    shifts: list[float] = []
+    checked: list[tuple[int, int]] = []
+    hidden: dict[str, int] = key.get("controls", {})
+    known = {o: h for o, (h, _) in reference(deck, folder).items()} | hidden
     for number, part in enumerate(key["jobs"]):
-        misses: list[int] = []
+        job: list[Row] = []
+        pairs: list[tuple[int, int]] = []
         for first in range(0, len(part), PACKET_SIZE):
             path = out / f"{number:03d}_{first // PACKET_SIZE + 1}.txt"
             lines = [x for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
@@ -249,24 +340,31 @@ def collect(out: Path, folder: Path) -> tuple[str, list[Row], list[float]]:
                 raise ValueError(f"{path.name}: {len(lines)} lines for {len(asked)} cards")
             for i, (line, item) in enumerate(zip(lines, asked, strict=True), 1):
                 answer = parse_answer(line, i)
+                pairs += [(answer["h"], known[o]) for o in item["cards"][:1] if o in known]
                 if item.get("control"):
-                    control = item["cards"][0]
-                    if control not in known:
+                    if item["cards"][0] not in hidden:
                         raise ValueError(
-                            f"schluessel.json has no control value for {control} (packets of an "
-                            "older version); make the packets again"
+                            f"schluessel.json has no control value for {item['cards'][0]} (packets "
+                            "of an older version); make the packets again"
                         )
-                    misses.append(answer["h"] - known[control])
                     continue
                 for oracle_id in item["cards"]:
                     row: Row = {"oracle_id": oracle_id, "name": key["names"][oracle_id], **answer}
                     ratings.parse_rating(row)
-                    rows.append(row)
-        offset = statistics.mean(misses)
-        if abs(offset) > MAX_CONTROL_OFFSET:
-            raise ValueError(f"job {number:03d}: controls are off by {offset:+.1f}; read it again")
-        offsets.append(round(offset, 1))
-    return deck, rows, offsets
+                    job.append(row)
+        if len(pairs) < MIN_REFERENCE:
+            raise ValueError(f"job {number:03d}: only {len(pairs)} reference cards")
+        shift = shift_of(pairs)
+        for row in job:
+            row["h"] = aligned(row["h"], shift)
+        rows += job
+        shifts.append(round(shift, 1))
+        checked += held_back(pairs)
+    note: dict[str, object] = {
+        "shift": shifts,
+        "held_back": check_alignment(checked) if checked else {},
+    }
+    return deck, rows, note
 
 
 def _halfway(first: int, second: int) -> int:
@@ -346,13 +444,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"{deck}: {len(data.ratings)} read, {len(data.sorted_out)} sorted out")
         return 0
     if args.command == "collect":
-        deck, rows, offsets = collect(args.out, args.data)
+        deck, rows, note = collect(args.out, args.data)
         if args.second:
             average(rows, ratings.load(deck, args.data).ratings)
-        path = add_block(
-            args.data, deck, args.name, rows, control_offset=offsets, readings=1 + args.second
-        )
-        print(f"{path.name}: {len(rows)} cards, control offsets {offsets}")
+        path = add_block(args.data, deck, args.name, rows, **note, readings=1 + args.second)
+        print(f"{path.name}: {len(rows)} cards, {note}")
         return 0
     cards = read_cards(args.cards)
     waiting = open_cards(args.deck, cards, args.data)
