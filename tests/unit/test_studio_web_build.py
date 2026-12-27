@@ -9,6 +9,7 @@ import importlib.util
 import json
 import os
 import re
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -42,14 +43,33 @@ def home(tmp_path: Path) -> Path:
     return tmp_path
 
 
-def test_a_store_with_own_data_is_refused(home: Path) -> None:
+STARTER = (
+    "INSERT INTO deck(deck_id,name,created_at) VALUES('chulane-current','Chulane','2026-01-01')",
+    "INSERT INTO deck_revision(revision_id,deck_id,deck_hash,note,created_at) "
+    "VALUES('r1','chulane-current','h1','','2026-01-01')",
+)
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        "INSERT INTO deck(deck_id,name,created_at) VALUES('mein-deck','Mein','2026-01-01')",
+        "INSERT INTO deck_revision(revision_id,deck_id,deck_hash,note,created_at) "
+        "VALUES('r2','chulane-current','h2','meine Notiz','2026-01-02')",
+        "INSERT INTO strength_profile(name,spec,created_at) VALUES('x','{}','2026-01-01')",
+        "INSERT INTO tam_price_snapshot VALUES(1,'f','s','d','b','i',1,0)",
+    ],
+)
+def test_a_store_with_own_data_is_refused(home: Path, statement: str) -> None:
     database = home / "studio.sqlite3"
+    with contextlib.closing(sqlite3.connect(database)) as db:
+        for row in STARTER:
+            db.execute(row)
+        db.commit()
     build.refuse_private_state(database)
     with contextlib.closing(sqlite3.connect(database)) as db:
         db.execute("PRAGMA foreign_keys=OFF")
-        db.execute(
-            "INSERT INTO deck(deck_id,name,created_at) VALUES('mein-deck','Mein Deck','2026-01-01')"
-        )
+        db.execute(statement)
         db.commit()
     with pytest.raises(SystemExit, match="eigene Daten"):
         build.refuse_private_state(database)
@@ -107,6 +127,15 @@ def test_pages_carry_the_shim_first_and_play_and_simulate_stay_home(tmp_path: Pa
     assert not (tmp_path / "simulieren.js").exists()
 
 
+def test_files_that_merely_lie_in_the_repository_are_not_packed() -> None:
+    stray = ROOT / "data" / "ratings" / "ungetrackt.tmp"
+    stray.write_text("privat", encoding="utf-8")
+    try:
+        assert "data/ratings/ungetrackt.tmp" not in build.data_files()
+    finally:
+        stray.unlink()
+
+
 def test_the_repository_data_named_by_the_build_exists() -> None:
     names = build.data_files()
     assert "data/cards/xmage_card_facts.json" in names
@@ -122,7 +151,7 @@ def ask(method, target, body=None):
     head = json.dumps({{"content-type": "application/json", "x-studio": "1"}})
     status, _, answer, report = asyncio.run(backend.handle(method, target, head, raw))
     return status, json.loads(answer), json.loads(report)["values"]
-start = json.loads(backend.start("{{}}"))
+start = json.loads(backend.start("{{}}", True))
 {steps}
 """
 
@@ -147,12 +176,12 @@ def test_engine_routes_are_refused_and_reads_leave_the_prepared_answers_valid(ho
         home,
         """
 refused = [ask("POST", "/api/" + name, {})[0]
-           for name in ("simulations/batch", "games", "campaigns", "experiments", "play/x")]
+           for name in ("simulations/batch", "games", "campaigns", "experiments", "play/x", "%67ames")]
 status, _, after_read = ask("GET", "/api/decks")
 print(json.dumps({"start": start, "refused": refused, "status": status, "read": after_read}))
 """,
     )
-    assert result["refused"] == [403] * 5
+    assert result["refused"] == [403] * 6
     assert result["status"] == 200
     assert set(result["read"].values()) == {0}  # type: ignore[attr-defined]
 
@@ -163,9 +192,9 @@ def test_a_write_raises_its_own_group_and_an_unexplained_change_raises_all(home:
         """
 status, _, written = ask("PUT", "/api/strength/profiles/Probe", {"settings": {}})
 known = json.dumps({"values": written, "counter": backend.database_counter()})
-again = json.loads(backend.start(known))["values"]
+again = json.loads(backend.start(known, True))["values"]
 stale = json.dumps({"values": written, "counter": backend.database_counter() - 1})
-foreign = json.loads(backend.start(stale))["values"]
+foreign = json.loads(backend.start(stale, True))["values"]
 print(json.dumps({"status": status, "written": written, "again": again, "foreign": foreign}))
 """,
     )
@@ -193,7 +222,8 @@ try:
 except Exception:
     refused = True
 def names():
-    with backend.sqlite3.connect(folder + "/studio.sqlite3") as db:
+    import sqlite3
+    with sqlite3.connect(folder + "/studio.sqlite3") as db:
         return sorted(row[0] for row in db.execute("SELECT name FROM strength_profile"))
 kept = names()
 state = json.loads(backend.replace_user_state(folder + "/alt.json.gz"))["state"]["values"]
@@ -235,3 +265,42 @@ def test_headers_keep_the_pages_to_themselves() -> None:
     assert "unsafe-inline" not in text and "'unsafe-eval'" not in text
     lock = json.loads((WEB / "runtime.lock.json").read_text(encoding="utf-8"))
     assert all(re.fullmatch(r"[0-9a-f]{64}", entry["sha256"]) for entry in lock["files"])
+
+
+def test_slots_keep_the_decks_when_a_step_fails() -> None:
+    """Runs tests/js/studio_web_slots.test.mjs. No node: skipped, which is NOT_RUN, not a pass."""
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("NOT_RUN: node is not installed")
+    done = subprocess.run(
+        [node, "--test", str(ROOT / "tests" / "js" / "studio_web_slots.test.mjs")],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=60,
+    )
+    assert done.returncode == 0, done.stdout[-3000:] + done.stderr[-1000:]
+
+
+def test_prepared_sections_belong_to_the_packed_store_only(home: Path) -> None:
+    sections = home / "sections.json"
+    names = ("_roles", "_commanders", "gc_band_crosstab", "compute_store_signal_rate_alarms")
+    sections.write_text(
+        json.dumps({name: {"value": "vorbereitet", "reads": ["import"]} for name in names}),
+        encoding="utf-8",
+    )
+    result = in_backend(
+        home,
+        f"""
+backend.SECTIONS = backend.Path({str(sections)!r})
+from commander_lab.studio import signals
+from commander_lab.studio.store import StudioStore
+def value():
+    return signals.compute_store_signal_rate_alarms(StudioStore.open(backend.STORE))
+backend.start("{{}}", True)
+packed = value()
+backend.start("{{}}", False)
+print(json.dumps({{"packed": packed, "other": value() == "vorbereitet"}}))
+""",
+    )
+    assert result == {"packed": "vorbereitet", "other": False}

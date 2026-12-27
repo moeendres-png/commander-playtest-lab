@@ -8,7 +8,9 @@ Web-Fassung funktioniert, wie man sie baut und wie man einen neuen Stand veröff
 - Das unveränderte Studio (`commander_lab.studio.web`) läuft als Python in WebAssembly (Pyodide) im
   Browser. Es gibt keinen Server mit eigener Logik und keine zweite Fassung des Deckbaus.
 - Cloudflare liefert nur Dateien aus. Davor steht Cloudflare Access: Ohne Anmeldung kommt keine Datei.
-- Decks, Entwürfe, Markierungen und Notizen liegen im Browser des Geräts (OPFS), nicht bei Cloudflare.
+- Decks, Entwürfe, Markierungen und Notizen, die dort entstehen, liegen im Browser des Geräts (OPFS), nicht
+  bei Cloudflare. Im ausgelieferten Paket stecken die Daten des Repositorys, auch das Chulane-Startdeck
+  und die Kartensammlung mit ihren Lagerorten.
   Übertragen werden sie als Sicherung im Format `studio-user-state-3`
   (`docs/STUDIO_STATE_EXPORT_FORMAT.md`), auch vom und zum Studio auf dem PC.
 - PLAY, SIMULATE und die Engine-Prüfung fehlen: Sie brauchen Java. Ihre Links sind ausgeblendet, ihre
@@ -21,6 +23,7 @@ Web-Fassung funktioniert, wie man sie baut und wie man einen neuen Stand veröff
 | `shell.html`, `shell_web.js`, `shell_web.css` | Rahmen um die Studio-Seiten: startet das Studio einmal je Besuch, beantwortet vorbereitete Anfragen, Menü für die Sicherung |
 | `shim.js`, `shim.css` | erstes Skript jeder Studio-Seite: leitet `/api` und `/img` an den Rahmen |
 | `worker.js`, `store_fs.js` | Web Worker mit Python; Datenbank und Journal als Dateien auf dem Gerät |
+| `slots.js` | zwei Speicherplätze und der Zeiger auf den aktuellen; Wechsel mit Rückweg |
 | `backend.py` | ruft die Studio-Anwendung auf, sperrt PLAY und SIMULATE, zählt Schreibvorgänge je Tabellengruppe |
 | `site_worker.js`, `_headers` | Startadresse und Sicherheits-Header bei Cloudflare |
 | `runtime.lock.json` | Pyodide und Python-Pakete mit SHA-256 |
@@ -33,11 +36,17 @@ Gerät gerechnet; nur seine langsamen, tagesunabhängigen Teile sind vorbereitet
 
 **Neuer Datenstand.** Der Browser lädt ihn in einen zweiten Speicherplatz, übernimmt die eigenen Daten
 und schaltet erst dann um. Klappt das nicht, läuft der alte Stand weiter und das Menü nennt den Grund.
+Der Zeiger auf den aktuellen Platz liegt in zwei Dateien, die abwechselnd geschrieben werden. Ist er nicht
+lesbar, sucht das Studio den gefüllten Platz oder hält an; es fängt nie von selbst leer an.
+
+**Sicherung einlesen.** Löschen und Einlesen sind ein Vorgang der Datenbank (`import_state(replace=True)`):
+Eine kaputte Datei oder ein geschlossener Tab lässt den bisherigen Stand unverändert.
 
 ## Bauen
 
-Der Store muss frisch aus dem Repository kommen. Einen Store mit eigenen Entwürfen, Markierungen oder
-Preisen lehnt der Bau ab.
+Der Store muss frisch aus dem Repository kommen. Einen Store mit eigenen Ständen, Entwürfen,
+Markierungen, Preisen oder Simulationen lehnt der Bau ab. Gepackt werden nur eingecheckte Dateien, und nur
+aus einem Stand ohne offene Änderungen.
 
 ```bash
 export COMMANDER_LAB_STUDIO_DATA=/tmp/studio-frisch

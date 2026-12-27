@@ -9,11 +9,13 @@
   const byId = (id) => document.getElementById(id);
   const frame = byId("page");
   const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
-  const keep = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* full or private: only slower */ } };
+  // No memory is safe (nothing prepared is used); an outdated one would show an old state.
+  const keep = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { try { localStorage.removeItem(key); } catch { /* no storage at all */ } } };
 
   let config = null;
   let worker = null;
   let known = read(KNOWN);
+  let empty = false; // no store on this device yet: every prepared answer is true
   let ready = false;
   let stopped = null;
   let writing = 0;
@@ -69,7 +71,7 @@
   async function prepared(key) {
     const entry = config.answers[key];
     if (!entry) return null;
-    if (known && (known.database !== config.database.version || !entry.reads.every((group) => !(known.values[group] || 0)))) return null;
+    if (known ? (known.database !== config.database.version || !entry.reads.every((group) => !(known.values[group] || 0))) : !empty) return null;
     const response = await fetch(entry.path, { redirect: "manual", credentials: "same-origin" });
     if (response.type === "opaqueredirect") { signIn(); return null; }
     if (!response.ok) return null;
@@ -207,6 +209,7 @@
     const response = await fetch("web.json", { redirect: "manual", credentials: "same-origin", cache: "no-cache" });
     if (response.type === "opaqueredirect") { signIn(); await new Promise(() => {}); }
     config = await response.json();
+    if (!known) empty = await (await navigator.storage.getDirectory()).getDirectoryHandle("studio").then(() => false, (error) => error.name === "NotFoundError");
   })();
 
   configured.then(async () => {

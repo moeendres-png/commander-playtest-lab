@@ -2,21 +2,20 @@
 //
 // One worker per device: it takes a lock, so a second tab never writes to the same store. The
 // store lies in two slots. A new data state is unpacked into the free slot, the user's own data
-// moves over, and only then the pointer in ``state.json`` changes: a cut-off update leaves the
-// old slot in place.
+// moves over, and only then the pointer (``slots.js``) changes: a cut-off update leaves the old
+// slot in place.
 
 import { loadPyodide } from "./runtime/pyodide.mjs";
+import { DATABASE, JOURNAL, closeSlot, moveOver, openSlot, readPointer, writePointer } from "./slots.js";
 import { storeFileSystem } from "./store_fs.js";
 
-const DATABASE = "studio.sqlite3";
-const JOURNAL = `${DATABASE}-journal`;
 let python = null;
 let handle = null;
 let release = null;
 let folder = null;
 let config = null;
 let state = null;
-let open = {};
+let open = null;
 
 const tell = (kind, fields = {}, transfer = []) => postMessage({ kind, ...fields }, transfer);
 const step = (text, share = null) => tell("progress", { text, share });
@@ -49,36 +48,8 @@ async function fetchChecked(part) {
 
 const unpack = async (bytes) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
 
-async function readState() {
-  try {
-    const file = await (await folder.getFileHandle("state.json")).getFile();
-    return JSON.parse(await file.text());
-  } catch { return null; }
-}
-
-async function writeState(next) {
-  const access = await (await folder.getFileHandle("state.json", { create: true })).createSyncAccessHandle();
-  try {
-    const bytes = new TextEncoder().encode(JSON.stringify(next));
-    access.truncate(0);
-    access.write(bytes, { at: 0 });
-    access.flush();
-  } finally { access.close(); }
-  state = next;
-}
-
-async function openSlot(slot) {
-  const found = {};
-  for (const name of [DATABASE, JOURNAL]) {
-    found[name] = await (await folder.getFileHandle(`${slot}-${name}`, { create: true })).createSyncAccessHandle();
-  }
-  return found;
-}
-
-const closeSlot = (handles) => { for (const access of Object.values(handles)) access.close(); };
-
 async function installDatabase(slot) {
-  const handles = await openSlot(slot);
+  const handles = await openSlot(folder, slot);
   try {
     handles[DATABASE].truncate(0);
     handles[JOURNAL].truncate(0);
@@ -117,9 +88,10 @@ function mount(handles) {
 }
 
 function unmount() {
+  if (!open) return;
   python.FS.unmount("/store");
   closeSlot(open);
-  open = {};
+  open = null;
 }
 
 const backend = (name) => python.pyimport("backend")[name];
@@ -146,48 +118,49 @@ async function start(message) {
     });
   });
   folder = await (await navigator.storage.getDirectory()).getDirectoryHandle("studio", { create: true });
-  state = await readState();
+  state = await readPointer(folder);
   const fresh = !state;
-  const update = state && state.database !== config.database.version;
+  const version = config.database.version;
   let known = message.known && state && message.known.database === state.database ? message.known : null;
-  const other = state && state.slot === "a" ? "b" : "a";
 
   const booted = startPython();
   booted.catch(() => {});
   if (fresh) {
     await installDatabase("a");
-    await writeState({ slot: "a", database: config.database.version });
+    state = await writePointer(folder, null, { slot: "a", database: version });
     known = { values: {}, counter: null };
   }
   await booted;
-  mount(await openSlot(state.slot));
+  const begin = (what) => JSON.parse(backend("start")(JSON.stringify(what), state.database === version));
+  // Without a memory the counters begin at the present time, above every number used before: an
+  // answer kept from an earlier state never matches.
+  const unknown = () => ({ values: Object.fromEntries(config.groups.map((group) => [group, Math.floor(Date.now() / 1000)])), counter: -1 });
+  mount(await openSlot(folder, state.slot));
   handle = backend("handle");
-  let report = JSON.parse(backend("start")(JSON.stringify(known ?? { values: {}, counter: -1 })));
+  let report = begin(known ?? unknown());
   let notice = null;
 
-  if (update) {
+  if (state.database !== version) {
     try {
       step("Neue Kartendaten werden geladen", 0);
       const own = exportState();
+      const other = state.slot === "a" ? "b" : "a";
       await installDatabase(other);
-      const before = state.slot;
-      unmount();
-      try {
-        mount(await openSlot(other));
-        backend("start")(JSON.stringify({ values: {}, counter: null }));
-        report = importState(own).state;
-        await writeState({ slot: other, database: config.database.version });
-        const old = await openSlot(before);
-        for (const access of Object.values(old)) access.truncate(0);
-        closeSlot(old);
-      } catch (error) {
-        unmount();
-        mount(await openSlot(before));
-        report = JSON.parse(backend("start")(JSON.stringify({ values: {}, counter: -1 })));
-        throw error;
+      const moved = await moveOver(folder, state, { slot: other, database: version }, {
+        enter: async (slot) => mount(await openSlot(folder, slot)),
+        leave: unmount,
+        carry: () => {
+          backend("start")(JSON.stringify({ values: {}, counter: null }), true);
+          report = importState(own).state;
+        },
+      });
+      state = moved.pointer;
+      if (moved.error) {
+        report = begin(unknown());
+        throw moved.error;
       }
     } catch (error) {
-      if (error.signIn) throw error;
+      if (error.signIn || error.fatal) throw error;
       notice = `Die neuen Kartendaten ließen sich nicht übernehmen. Dein bisheriger Stand läuft unverändert weiter. (${shortReason(error)})`;
     }
   }
@@ -197,6 +170,7 @@ async function start(message) {
 const shortReason = (error) => String(error && error.message ? error.message : error).trim().split("\n").pop().slice(0, 300);
 
 async function answer(message) {
+  if (!open) throw new Error("Der Speicher ist nicht geöffnet.");
   const result = await handle(message.method, message.target, JSON.stringify(message.headers), python.toPy(new Uint8Array(message.body || 0)).tobytes());
   const [status, headers, body, report] = result;
   result.destroy();

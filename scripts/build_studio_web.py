@@ -74,6 +74,14 @@ NEVER_PREPARED = ("/api/data-report", "/api/sample-hand")
 # The pages ask for these only after a click, and they are slow to compute.
 MORE_REQUESTS = ({"method": "GET", "target": "/api/ratings/tam?players=6", "body": ""},)
 SECTIONS = ("_roles", "_commanders", "gc_band_crosstab", "compute_store_signal_rate_alarms")
+PRICE_TABLES = (
+    "tam_price_snapshot",
+    "tam_price_eur",
+    "tam_price_print",
+    "tam_cardmarket_guide",
+    "tam_cardmarket_guide_snapshot",
+    "tam_cardmarket_guide_print",
+)
 PART_BYTES = 16 * 1024 * 1024
 MAX_FILE_BYTES = 25 * 1024 * 1024  # Workers static assets, per file
 MAX_FILES = 20_000  # Workers static assets, free plan
@@ -146,13 +154,20 @@ def refuse_private_state(database: Path) -> None:
     (drafts, marks, notes, profiles, prices) is refused, its owner takes a backup file along."""
     from commander_lab.studio import state_export
 
-    own = {"deck", "deck_revision", "deck_revision_card", "deck_branch"}
     with contextlib.closing(sqlite3.connect(database)) as db:
         rows = {name: count for name, count in state_export._user_row_counts(db).items() if count}
+        for name in (*state_export.NOT_EXPORTED, *PRICE_TABLES):
+            if count := int(db.execute(f"SELECT count(*) FROM {name}").fetchone()[0]):
+                rows[name] = count
         decks = [str(row[0]) for row in db.execute("SELECT deck_id FROM deck")]
-    extra = sorted(set(rows) - own)
-    if extra or decks not in ([], ["chulane-current"]):
-        raise SystemExit(f"Der Store enthält eigene Daten ({extra or decks}); nimm einen frischen.")
+    # The starter deck of the repository: one deck, one variant, one revision.
+    for name in ("deck", "deck_branch", "deck_revision"):
+        if rows.get(name) == 1:
+            del rows[name]
+    if "deck_revision" not in rows:
+        rows.pop("deck_revision_card", None)
+    if rows or decks not in ([], ["chulane-current"]):
+        raise SystemExit(f"Der Store enthält eigene Daten ({rows or decks}); nimm einen frischen.")
 
 
 def store_parts(out: Output, database: Path) -> dict[str, object]:
@@ -224,7 +239,7 @@ class Studio:
 
         self.backend = backend
         backend.STORE = folder
-        backend.start("{}")
+        backend.start("{}", False)
 
     def ask(self, method: str, target: str, body: str = "") -> tuple[int, dict[str, str], bytes]:
         headers = json.dumps({"content-type": "application/json", "x-studio": "1"})
@@ -399,30 +414,33 @@ def zipped(files: dict[str, bytes]) -> bytes:
     return buffer.getvalue()
 
 
+def git(*arguments: str) -> str:
+    done = subprocess.run(["git", *arguments], cwd=ROOT, check=True, capture_output=True, text=True)
+    return done.stdout.strip()
+
+
+def tracked(*names: str) -> list[Path]:
+    """The files of the repository under ``names``: nothing that merely lies in the folder."""
+    listed = git("ls-files", "-z", "--", *names).split("\0")
+    return [ROOT / name for name in sorted(listed) if name]
+
+
 def data_files() -> dict[str, bytes]:
-    paths: set[Path] = set()
-    for name in DATA:
-        path = ROOT / name
-        if not path.exists():
+    found: dict[str, bytes] = {}
+    for name in (*DATA, *DATA_PATTERNS):
+        paths = tracked(name)
+        if not paths:
             raise SystemExit(f"{name} fehlt im Repository")
-        paths.update(
-            item for item in path.rglob("*") if item.is_file()
-        ) if path.is_dir() else paths.add(path)
-    for pattern in DATA_PATTERNS:
-        matched = list(ROOT.glob(pattern))
-        if not matched:
-            raise SystemExit(f"{pattern}: keine Datei gefunden")
-        paths.update(matched)
-    return {path.relative_to(ROOT).as_posix(): path.read_bytes() for path in paths}
+        found.update({path.relative_to(ROOT).as_posix(): path.read_bytes() for path in paths})
+    return found
 
 
 def source_files() -> dict[str, bytes]:
-    package = ROOT / "src" / "commander_lab"
-    found: dict[str, bytes] = {}
-    for path in package.rglob("*"):
-        if not path.is_file() or "__pycache__" in path.parts or path.is_relative_to(STATIC):
-            continue
-        found[path.relative_to(ROOT).as_posix()] = path.read_bytes()
+    found = {
+        path.relative_to(ROOT).as_posix(): path.read_bytes()
+        for path in tracked("src/commander_lab")
+        if not path.is_relative_to(STATIC)
+    }
     # ``StaticFiles`` wants its folder; the pages themselves are served without Python.
     found["src/commander_lab/studio/static/leer.txt"] = b""
     return found
@@ -469,9 +487,9 @@ def with_shim(name: str, data: bytes) -> bytes:
 
 
 def write_pages(out: Output) -> None:
-    for path in sorted(STATIC.rglob("*")):
+    for path in tracked(STATIC.relative_to(ROOT).as_posix()):
         name = path.relative_to(STATIC).as_posix()
-        if not path.is_file() or name in LEFT_OUT or name.startswith("curated_view/index.html"):
+        if name in LEFT_OUT or name.startswith("curated_view/index.html"):
             continue
         data = path.read_bytes()
         if name.endswith(".html"):
@@ -490,6 +508,7 @@ def write_pages(out: Output) -> None:
         "shim.js",
         "shim.css",
         "worker.js",
+        "slots.js",
         "store_fs.js",
         "icon.svg",
         "app.webmanifest",
@@ -497,11 +516,6 @@ def write_pages(out: Output) -> None:
         "robots.txt",
     ):
         out.write(name, (WEB / name).read_bytes())
-
-
-def git(*arguments: str) -> str:
-    done = subprocess.run(["git", *arguments], cwd=ROOT, check=True, capture_output=True, text=True)
-    return done.stdout.strip()
 
 
 def main() -> int:
@@ -532,6 +546,10 @@ def main() -> int:
         raise SystemExit("--out muss außerhalb des Repositorys liegen")
     if folder.exists() and any(folder.iterdir()):
         raise SystemExit(f"{folder} ist nicht leer")
+    if git("status", "--porcelain", "--untracked-files=no"):
+        raise SystemExit(
+            "Es gibt Änderungen ohne Commit; die Fassung soll einem Commit entsprechen"
+        )
     folder.mkdir(parents=True, exist_ok=True)
     out = Output(folder)
 
@@ -567,7 +585,6 @@ def main() -> int:
     ]
     config: dict[str, object] = {
         "commit": git("rev-parse", "HEAD"),
-        "clean": not git("status", "--porcelain", "--untracked-files=no"),
         "pages": [*PAGES, *OTHER_PAGES],
         "groups": sorted([*(group.value for group in cache.Group), "sources"]),
         "compute": list(COMPUTE),

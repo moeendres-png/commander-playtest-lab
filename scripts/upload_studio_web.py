@@ -93,6 +93,8 @@ def form(files: dict[str, Path], group: list[str]) -> tuple[bytes, str]:
 def upload(folder: Path, account: str, session: dict[str, object]) -> str:
     files = {digest: path for digest, path in listed(folder).values()}
     given = session.get("buckets")
+    if given == []:  # Cloudflare holds every file already: the session token is the completion
+        return str(session["jwt"])
     groups = grouped(files, given if isinstance(given, list) else None)
 
     def send(group: list[str]) -> str | None:

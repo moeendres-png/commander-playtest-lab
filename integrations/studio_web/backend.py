@@ -12,7 +12,6 @@ import asyncio
 import json
 import os
 import re
-import sqlite3
 import sys
 import threading
 from collections.abc import Awaitable, Callable
@@ -128,13 +127,18 @@ def anchor_cache() -> None:
 
 _versions: Versions | None = None
 _app: Any = None
+# The prepared sections were computed from the packed store and say nothing about another one.
+_packed_store = False
+_wrapped = False
 
 
 def _prepared_sections() -> None:
     """Use the prepared sections of the data report while the tables they read are unchanged.
     They walk every commander of the store and take a minute on a phone."""
-    if not SECTIONS.is_file():
+    global _wrapped
+    if _wrapped or not SECTIONS.is_file():
         return
+    _wrapped = True
     from commander_lab.studio import data_report, gc_band, signals
 
     prepared = json.loads(SECTIONS.read_text(encoding="utf-8"))
@@ -158,7 +162,11 @@ def _prepared_sections() -> None:
         def section(*args: object, **kwargs: object) -> object:
             given = {key: value for key, value in kwargs.items() if value is not None}
             assert _versions is not None
-            if not given and all(_versions.values[group] == 0 for group in entry["reads"]):
+            if (
+                _packed_store
+                and not given
+                and all(_versions.values[group] == 0 for group in entry["reads"])
+            ):
                 return entry["value"]
             return original(*args, **kwargs)
 
@@ -169,12 +177,14 @@ def _prepared_sections() -> None:
             setattr(home, name, wrap(name, getattr(home, name)))
 
 
-def start(known_json: str) -> str:
+def start(known_json: str, packed_store: bool) -> str:
     """Open the store and build the application. ``known_json``: what the page remembered
-    (``values`` and ``counter``), or ``{}`` for a fresh store."""
-    global _app, _versions
+    (``values`` and ``counter``), or ``{}`` for a fresh store. ``packed_store``: the store comes
+    from this build, so the prepared sections belong to it."""
+    global _app, _versions, _packed_store
     from commander_lab.studio.web import create_app
 
+    _packed_store = packed_store
     known = json.loads(known_json)
     # Opening may itself write (a schema step of a newer Studio): compare with the state before.
     _versions = Versions(known.get("values", {}), known.get("counter"))
@@ -233,7 +243,7 @@ async def handle(
 ) -> tuple[int, str, bytes, str]:
     """One request of the page: status, headers (JSON), body and the write counters (JSON)."""
     assert _versions is not None
-    path = target.partition("?")[0]
+    path = unquote(target.partition("?")[0])
     if BLOCKED.match(f"{method} {path}"):
         answer = json.dumps({"detail": BLOCKED_TEXT}).encode("utf-8")
         return 403, '{"content-type":"application/json"}', answer, json.dumps(_versions.report())
@@ -267,49 +277,43 @@ def export_user_state(target: str) -> str:
     return json.dumps(result, default=str)
 
 
-def _clear_user_tables(db: sqlite3.Connection) -> None:
-    from commander_lab.studio import state_export
-
-    db.execute("PRAGMA foreign_keys=OFF")
-    try:
-        for table in state_export._USER_ONLY:
-            db.execute(f"DELETE FROM {table.name}")
-        db.commit()
-    finally:
-        db.execute("PRAGMA foreign_keys=ON")
-
-
 def replace_user_state(source: str) -> str:
-    """Put the user data of ``source`` (a file of ``export-state``) in place of the present one.
-    The file is checked first. If the import fails, the previous state comes back."""
+    """Put the user data of ``source`` (a file of ``export-state``) in place of the present one, in
+    one transaction: a bad file or a closed tab leaves the present data as they are."""
     from commander_lab.studio import state_export
-    from commander_lab.studio.store import StudioStore
+    from commander_lab.studio.store import StudioStore, ensure_scryfall_cards
 
     assert _versions is not None
     given = Path(source)
-    state_export.read_state(given)
-    previous = STORE / "vorher.json.gz"
-    previous.unlink(missing_ok=True)
+    content = state_export.read_state(given).content
+    named = state_export._plan_cards(cast("dict[str, object]", content["tables"]))
     untouched: set[str] = set()
     store = StudioStore.open(STORE)
     try:
-        state_export.export_state(store, previous)
-        sources = store.count("source")
-        _clear_user_tables(store.connection)
-        try:
-            result = state_export.import_state(store, given)
-        except Exception:
-            _clear_user_tables(store.connection)
-            state_export.import_state(store, previous)
-            raise
-        # Only user tables, sources and (for unknown cards) stub rows were written; the note of
-        # the import in ``meta`` is read by nothing but the export.
-        untouched = {"import", "meta"} if not result["card_stubs"] else set()
+
+        def imported() -> tuple[int, int]:
+            prices = store.connection.execute("SELECT COUNT(*) FROM tam_cardmarket_price")
+            return store.count("card"), int(prices.fetchone()[0])
+
+        sources, before = store.count("source"), imported()
+        # Cards not owned get their facts from the catalogue; what it does not know becomes a stub.
+        known = {
+            f"scryfall:{row[0]}": str(row[1])
+            for row in store.connection.execute("SELECT oracle_id, name FROM scryfall_card")
+        }
+        ensure_scryfall_cards(
+            store, [card for card, (_, name) in named.items() if known.get(card) == name]
+        )
+        result = state_export.import_state(store, given, replace=True)
+        # Beside the user tables an import writes sources, stub rows for unknown cards and a note
+        # in ``meta`` that only the export reads. Entered prices belong to the group ``import``.
+        untouched.add("meta")
+        if imported() == before and not before[1]:
+            untouched.add("import")
         if store.count("source") == sources:
             untouched.add(SOURCES)
     finally:
         store.close()
-        previous.unlink(missing_ok=True)
         _versions.counter = database_counter()
         _versions.raise_groups({name: 1 for name in _versions.values if name not in untouched})
         anchor_cache()
