@@ -1,14 +1,15 @@
-"""Export and import of the Studio user state, format ``studio-user-state-2`` (#1668, #1703 K-2a2).
+"""Export and import of the Studio user state, format ``studio-user-state-3`` (#1668, #1703 K-2a2).
 
 The file is a gzip-compressed JSON envelope::
 
-    {"format": "studio-user-state-2", "source_schema_version": 21, "created_at": "...",
+    {"format": "studio-user-state-3", "source_schema_version": 21, "created_at": "...",
      "content_sha256": "<hex>", "content": {"tables": {...}, "not_in_schema": [...]}}
 
 ``content`` holds the user tables of the store (decks, revisions with their cards, branches,
-drafts, labels, primers, modules, marks, profiles, manual TAM prices) as rows, every card reference
+drafts, labels, primers, modules, marks, profiles, manual TAM prices, play sessions, play notes,
+TAM shortlist marks) as rows, every card reference
 written as ``card_id`` plus ``oracle_id`` plus ``name`` (``tam_cardmarket_price`` is keyed directly
-by ``oracle_id``). Import accepts both ``studio-user-state-1`` and ``studio-user-state-2``.
+by ``oracle_id``). Import accepts ``studio-user-state-1``, ``-2`` and ``-3``.
 ``content_sha256`` is the SHA-256 of the canonical JSON of ``content`` alone, so the creation time
 does not change it. Import tables (the card catalogue, corpus, observations, imported price
 snapshots/guides, ...) are never part of it. A card that is referenced but has no ``oracle_id``
@@ -37,8 +38,9 @@ from .instance_lock import resolve_data_folder
 from .store import DataClass, StudioStore, _repository_root
 
 FORMAT_V1 = "studio-user-state-1"
-FORMAT = "studio-user-state-2"
-SUPPORTED_FORMATS = (FORMAT_V1, FORMAT)
+FORMAT_V2 = "studio-user-state-2"
+FORMAT = "studio-user-state-3"
+SUPPORTED_FORMATS = (FORMAT_V1, FORMAT_V2, FORMAT)
 EXPORT_SUBFOLDER = "state-exports"
 COPY_PREFIX = "studio-state-"
 COPY_SUFFIX = ".json.gz"
@@ -60,7 +62,7 @@ _COPY_NAME = re.compile(r"^studio-state-(\d{8}-\d{6})(?:-(\d+))?\.json\.gz$")
 
 
 class StateFileError(ValueError):
-    """The file is not a usable ``studio-user-state-1``/``-2`` file, or the target cannot take it."""
+    """The file is not a usable ``studio-user-state`` file, or the target cannot take it."""
 
 
 class ExportBlocked(ValueError):
@@ -97,10 +99,19 @@ _TABLES_V1: tuple[_Table, ...] = (
     _Table("universe_profile"),
 )
 # studio-user-state-2 (#1703 K-2a2): adds manual TAM guide prices (keyed directly by oracle_id).
-_TABLES: tuple[_Table, ...] = (
+_TABLES_V2: tuple[_Table, ...] = (
     *_TABLES_V1,
     _Table("tam_cardmarket_price"),
 )
+# studio-user-state-3 (#2568): adds what PLAY and the TAM shortlist store for the user.
+_TABLES: tuple[_Table, ...] = (
+    *_TABLES_V2,
+    _Table("play_session"),
+    _Table("play_note"),
+    _Table("tam_shortlist_marker_event"),
+)
+# Added without a schema bump: a store not yet opened by this code lacks them, so it has no rows.
+_ADDITIVE = frozenset({"play_session", "play_note", "tam_shortlist_marker_event"})
 _TABLE_NAMES_V1 = frozenset(table.name for table in _TABLES_V1)
 _TABLE_NAMES = frozenset(table.name for table in _TABLES)
 _USER_ONLY = tuple(table for table in _TABLES if not table.source)
@@ -167,6 +178,8 @@ def _sort_key(row: dict[str, object], keys: list[str]) -> str:
 
 def _fetch_rows(db: sqlite3.Connection, table: _Table) -> tuple[list[dict[str, object]], list[str]]:
     names, keys = _columns(db, table.name)
+    if not names and table.name in _ADDITIVE:
+        return [], []
     if table.source:
         query = (
             "SELECT * FROM source WHERE source_id IN "
@@ -391,6 +404,8 @@ def export_state(store: StudioStore, path: Path) -> dict[str, object]:
 def _tables_for_format(fmt: str) -> tuple[_Table, ...]:
     if fmt == FORMAT_V1:
         return _TABLES_V1
+    if fmt == FORMAT_V2:
+        return _TABLES_V2
     if fmt == FORMAT:
         return _TABLES
     raise StateFileError(
@@ -543,7 +558,7 @@ def _row_for_table(table: _Table, row: dict[str, object]) -> dict[str, object]:
 def import_state(store: StudioStore, path: Path) -> dict[str, object]:
     """Read ``path`` into the user tables of ``store``, which must hold no user state yet.
 
-    Accepts both ``studio-user-state-1`` and ``studio-user-state-2``. The SHA is checked before
+    Accepts ``studio-user-state-1``, ``-2`` and ``-3``. The SHA is checked before
     any write. Inside one transaction the rows are inserted, cards the target does not know get a
     stub row (``identity_evidence`` ``state_import_stub``, facts come from the next card-data
     import), and the result is exported again in memory using the input file's table spec: it

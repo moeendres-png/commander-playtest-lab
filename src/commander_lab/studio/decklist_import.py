@@ -248,6 +248,13 @@ def import_decklists(
             raise ValueError(
                 f"deck lists of another commander than {commander!r}: " + ", ".join(foreign[:10])
             )
+    # The cohort names the commander the lists were imported for ("chulane" without one).
+    cohort = commander.split(",")[0].strip().casefold() if commander else COMMANDER_COHORT
+    for deck in decks:
+        deck["cohorts"] = [
+            f"commander:{cohort}" if name == f"commander:{COMMANDER_COHORT}" else name
+            for name in deck["cohorts"]
+        ]
     deck_ids = [deck["deck_id"] for deck in decks]
     if len(set(deck_ids)) != len(deck_ids):
         raise ValueError(
@@ -290,7 +297,7 @@ def import_decklists(
                 "source_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     deck["deck_id"],
-                    COMMANDER_COHORT,
+                    cohort,
                     deck["url"],
                     deck["platform"],
                     "community",

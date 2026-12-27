@@ -231,9 +231,9 @@ def _extract_card_activity(
             if isinstance(raw_bf, list):
                 for item in raw_bf:
                     name = _clean_card_name(item)
-                    if name is not None:
+                    is_token = isinstance(item, Mapping) and item.get("is_token") is True
+                    if name is not None and not is_token:
                         cur_bf.add(name)
-                        _append_unique(drawn, drawn_seen, name)
 
         raw_stack = frame.get("stack")
         cur_stack: set[str] = set()

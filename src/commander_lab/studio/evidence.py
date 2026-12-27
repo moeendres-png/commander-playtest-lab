@@ -341,7 +341,7 @@ def _sim_run_key(
         for val in (deck_hash, set_hash, engine_pin, jar_sha, pilot_fp, pilot_policy)
     ):
         return None
-    if size is None:
+    if size is None or engine_pin == "UNKNOWN":
         return None
     rest = (deck_hash, set_hash, size, engine_pin, jar_sha, pilot_fp, pilot_policy)
     return frozenset(parsed), rest
@@ -490,7 +490,7 @@ def _simulations(
 def _figure_row(figure: dict[str, object]) -> dict[str, object]:
     """The commander's inclusion figure as one evidence row, with its origin."""
     denominator = figure["denominator"]
-    captured = None
+    captured = figure.get("snapshot")  # only a stored signal knows its capture date
     return {
         "cohort": f"edhrec:{figure['page']}",
         "metric": "inclusion_pct",
@@ -512,7 +512,7 @@ def _edhrec_summary(
 ) -> dict[str, object]:
     """Compact view of the EDHREC rows. Inclusion, lift and synergy stay separate fields.
 
-    ``widest_inclusion`` is the commander's figure of ``inclusion.commander_inclusion`` when
+    ``widest_inclusion`` is the commander's figure of ``builder._edhrec_entry`` when
     there is one: the same value the builder table and sort use."""
     inclusion = [item for item in items if item["metric"] == "inclusion_pct"]
     widest: dict[str, object] | None = None
@@ -620,7 +620,7 @@ def _card_evidence(
                 }
             )
         total = cohorts.get(ALL_DECKS, 0)
-        # The commander's inclusion comes from ONE function (``inclusion.commander_inclusion``,
+        # The commander's inclusion comes from ONE function (``builder._edhrec_entry``,
         # card_signal first, observations second): the figure the pool carries is the one
         # shown here, whichever store it came from. A stored row without a value is unknown.
         raw_figure = card.get("edhrec")
@@ -913,7 +913,7 @@ def role_alternatives(
     if target is None:
         raise KeyError(card_id)
     target_roles = roles_of(target)
-    target_mv = float(str(target["mana_value"] or 0))
+    target_mv = target["mana_value"]
     left_out = {card_id, *in_deck, *skip}
     found: list[tuple[int, float, str, dict[str, object]]] = []
     for card in cards:
@@ -923,11 +923,16 @@ def role_alternatives(
         shared = sorted(target_roles & roles_of(card))
         if not shared:
             continue
-        delta = float(str(card["mana_value"] or 0)) - target_mv
+        mana_value = card["mana_value"]
+        delta = (
+            None
+            if mana_value is None or target_mv is None
+            else float(str(mana_value)) - float(str(target_mv))
+        )
         found.append(
             (
                 -len(shared),
-                abs(delta),
+                float("inf") if delta is None else abs(delta),
                 str(card["name"]),
                 {
                     "card": card,

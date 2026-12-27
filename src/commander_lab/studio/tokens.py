@@ -86,7 +86,7 @@ def deck_tokens(store: StudioStore, cards: Sequence[RevisionCard]) -> dict[str, 
         ).fetchall()
 
         # Fallback lookup by token name when the exact token printing id was not in scryfall_token
-        fallback_by_name: dict[str, dict[str, object]] = {}
+        fallback_by_name: dict[tuple[str, str], list[dict[str, object]]] = {}
         missing_names = sorted(
             {str(r["token_name"]) for r in link_rows if r["matched_id"] is None and r["token_name"]}
         )
@@ -98,13 +98,16 @@ def deck_tokens(store: StudioStore, cards: Sequence[RevisionCard]) -> dict[str, 
                 f"ORDER BY scryfall_id",
                 missing_names,
             ).fetchall():
-                tname = str(trow["name"])
-                if tname not in fallback_by_name:
-                    fallback_by_name[tname] = dict(trow)
+                named = (str(trow["name"]), str(trow["type_line"] or ""))
+                fallback_by_name.setdefault(named, []).append(dict(trow))
 
         for r in link_rows:
             oid = str(r["oracle_id"])
             tname = str(r["token_name"])
+            same = fallback_by_name.get((tname, str(r["token_type_line"] or "")), [])
+            # Same name and type is this token only if all such printings agree.
+            facts = ("power", "toughness", "colors", "oracle_text")
+            agreed = len({tuple(str(t[f]) for f in facts) for t in same}) == 1
             if r["matched_id"] is not None:
                 type_line = str(r["full_type_line"] or r["token_type_line"] or "")
                 power = str(r["power"]) if r["power"] is not None else None
@@ -113,8 +116,8 @@ def deck_tokens(store: StudioStore, cards: Sequence[RevisionCard]) -> dict[str, 
                 oracle_text = str(r["token_oracle_text"] or "")
                 image_front = str(r["image_front"]) if r["image_front"] is not None else None
                 detail_status = "FULL"
-            elif tname in fallback_by_name:
-                fb = fallback_by_name[tname]
+            elif agreed:
+                fb = same[0]
                 type_line = str(fb.get("type_line") or r["token_type_line"] or "")
                 power = str(fb["power"]) if fb.get("power") is not None else None
                 toughness = str(fb["toughness"]) if fb.get("toughness") is not None else None

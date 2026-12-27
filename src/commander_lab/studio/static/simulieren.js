@@ -203,8 +203,13 @@ const StudioSeries = (() => {
     let batch;
     try { batch = await api(`/api/simulations/batch/${encodeURIComponent(id)}`); } catch (error) {
       if (state.shown !== id) return;
-      if (!state.drawn) { fail(error); return; }
-      state.timer = setTimeout(() => { void show(id); }, 6000); // a series goes on without this page: ask again
+      // a series goes on without this page: ask again, but only for the one on screen and only for a passing fault
+      if (state.drawn && state.batch.batch_id === id && !(error?.status < 500)) { state.timer = setTimeout(() => { void show(id); }, 6000); return; }
+      fail(error);
+      if (state.drawn && state.batch.batch_id !== id && running(state.batch)) {
+        const shown = state.shown = state.batch.batch_id;
+        state.timer = setTimeout(() => { void show(shown); }, 6000);
+      }
       return;
     }
     if (state.shown !== id) return;

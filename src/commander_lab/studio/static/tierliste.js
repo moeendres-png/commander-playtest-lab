@@ -1272,7 +1272,7 @@ async function alternativesBox(card) {
   box.append(table([tierCopy("Card", "Karte"), tierCopy("Mana value", "Manawert"), tierCopy("Difference", "Unterschied"), tierCopy("Roles in common", "Gemeinsame Rollen"), tierCopy("Missing roles", "Fehlt gegenüber dieser Karte"), tierCopy("Additional roles", "Zusätzlich"), tierCopy("Source decks", "Quelldecks"), tierCopy("Live games", "Echte Spiele")], shown.map((item) => [
     h("span", { class: "name", onclick: () => openCard(item.card) }, (state.marks.get(item.card.card_id) || {}).favorite ? h("span", { class: "star" }, "★ ") : null, item.card.name),
     StudioUI.numFlex(item.card.mana_value, 2),
-    item.mana_value_delta === 0 ? tierCopy("Same", "gleich") : `${item.mana_value_delta > 0 ? "+" : ""}${StudioUI.numFlex(item.mana_value_delta, 2)}`,
+    item.mana_value_delta === null ? tierCopy("unknown", "unbekannt") : item.mana_value_delta === 0 ? tierCopy("Same", "gleich") : `${item.mana_value_delta > 0 ? "+" : ""}${StudioUI.numFlex(item.mana_value_delta, 2)}`,
     item.shared_roles.map(roleName).join(", "),
     item.missing_roles.map(roleName).join(", ") || tierCopy("None", "nichts"),
     item.only_candidate_roles.map(roleName).join(", ") || tierCopy("None", "nichts"),
@@ -1461,7 +1461,8 @@ async function openCard(card) {
     }
   } catch (error) {
     if (ticket !== state.modalTicket || modal.hidden) return;
-    content.append(h("p", {}, tierCopy(`Error: ${tierError(error)}`, `Fehler: ${tierError(error)}`)));
+    content.replaceChildren(h("h2", { id: "modal-title" }, card.name), h("p", { role: "alert" }, tierCopy(`Error: ${tierError(error)}`, `Fehler: ${tierError(error)}`)),
+      h("div", { class: "actions" }, h("button", { type: "button", onclick: closeModal }, tierCopy("Close", "Schließen"))));
   }
 }
 
@@ -2047,11 +2048,15 @@ async function loadRoleAudit() {
   const url = state.view === "global"
     ? "/api/roles/audit"
     : `/api/roles/audit?commander=${encodeURIComponent(COMMANDER)}`;
+  const ticket = state.auditTicket = (state.auditTicket || 0) + 1;
+  let audit = null;
   try {
-    state.roleAudit = await api(url);
+    audit = await api(url);
   } catch (error) {
-    state.roleAudit = null;
+    audit = null;
   }
+  if (ticket !== state.auditTicket) return; // another view was chosen meanwhile
+  state.roleAudit = audit;
   renderRoleAuditPanel();
 }
 
@@ -2382,6 +2387,17 @@ async function inspectOwned(target, decks) {
   return {ticket, expanded, oid};
 }
 
+// A failed first load must not leave the loading card turning: say why, and offer to try again.
+function tierInitFailed(error) {
+  if (state.finishInspect) closeModal();
+  fail(error);
+  if (state.data) return;
+  const absent = error?.status === 404 && /^commander not in the collection\b/i.test(error.detail || "");
+  $("pool-body").replaceChildren(h("div", { class: "empty", id: "tier-load-error" },
+    h("p", { role: "alert" }, h("b", {}, tierCopy("The tier list could not be loaded: ", "Die Tierliste konnte nicht geladen werden: ") + tierError(error))),
+    absent ? h("p", { class: "muted" }, tierCopy(`Selected commander: ${COMMANDER}. Choose a commander in your collection or check the collection import.`, `Ausgewählter Commander: ${COMMANDER}. Wähle einen Commander aus deiner Sammlung oder prüfe den Sammlungsimport.`)) : null,
+    h("button", { type: "button", class: "primary", onclick: () => location.reload() }, tierCopy("Try again", "Erneut versuchen"))));
+}
 async function init() {
   installTierLanguageGuard();
   const board = $("card-assessments");
@@ -2517,7 +2533,4 @@ async function init() {
     }
   }
 }
-init().catch((error) => {
-  if (state.finishInspect) closeModal();
-  fail(error);
-}).finally(endTierInitBusy);
+init().catch(tierInitFailed).finally(endTierInitBusy);
