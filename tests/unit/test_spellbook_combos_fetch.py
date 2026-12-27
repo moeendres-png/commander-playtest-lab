@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 import scripts.spellbook_combos_fetch as fetch
-from scripts.spellbook_combos_fetch import _select_variants, _Variant
+from scripts.spellbook_combos_fetch import _select_variants, _Variant, _variant_facts
 
 _COMMANDER = "Chulane, Teller of Tales"
 _CORPUS_KEYS = {"card alpha", "card beta"}
@@ -368,3 +368,26 @@ def test_truncated_or_listless_bulk_documents_are_refused(tmp_path: Path) -> Non
     listless.write_text('{"timestamp": "x"}', encoding="utf-8")
     with pytest.raises(SystemExit, match="variants"):
         fetch._load_bulk_variants(listless, commander=_COMMANDER)
+
+
+def test_variant_with_a_template_piece_is_not_a_complete_combo() -> None:
+    raw = {
+        "id": "1",
+        "identity": "W",
+        "status": "OK",
+        "legalities": {"commander": True},
+        "uses": [{"card": {"name": "Card A"}}],
+        "requires": [{"template": {"name": "Any sacrifice outlet"}, "quantity": 1}],
+        "produces": [{"feature": {"name": "Infinite mana"}}],
+    }
+    fact = _variant_facts(raw, "Chulane, Teller of Tales")
+    assert fact is not None
+    generated, counts = _select_variants(
+        [fact],
+        corpus_keys={"card a"},
+        preserved_sets=set(),
+        commander="Chulane, Teller of Tales",
+        note="n",
+    )
+    assert generated == []
+    assert counts["needs_template_piece"] == 1

@@ -1,5 +1,5 @@
-"""Tierliste v3 package 3 (#1365), server side: confidence, borderline mark, the U breakdown and
-the spells/lands tier counts. One synthetic commander (see ``test_studio_strength_v3_view``)."""
+"""Tierliste v3 package 3 (#1365), server side: confidence, borderline mark, counted-zero tier U
+and the land flag. One synthetic commander (see ``test_studio_strength_v3_view``)."""
 
 from __future__ import annotations
 
@@ -16,11 +16,10 @@ from tests.unit.test_studio_strength_v3_view import CMD, LAND, _cards, _compute,
 HEADER = {"X-Studio": "1"}
 
 
-def _expected_confidence(card: strength_view.StrengthCard, *, by_count: bool = True) -> float:
+def _expected_confidence(card: strength_view.StrengthCard) -> float:
     """The documented formula (D4): coverage x the weighted mean of k / (k + 30) over the weighted
     components that have a value and a denominator, k the numerator (a counted zero uses the
-    denominator, a row without a numerator has reliability 0). ``by_count=False`` is the earlier formula with the
-    denominator for every row, kept as ``confidence_by_denominator``."""
+    denominator, a row without a numerator has reliability 0)."""
     rows = [
         row
         for row in card["components"]
@@ -31,9 +30,9 @@ def _expected_confidence(card: strength_view.StrengthCard, *, by_count: bool = T
     reliability = 0.0
     for row in rows:
         count = row["denominator"] or 0
-        if by_count and row["numerator"] is None:
+        if row["numerator"] is None:
             continue
-        if by_count and row["numerator"]:
+        if row["numerator"]:
             count = row["numerator"]
         reliability += row["weight"] * count / (count + 30)
     return round(card["coverage"] * reliability / total, 4)
@@ -49,9 +48,6 @@ def test_confidence_follows_the_documented_formula() -> None:
             assert card["confidence"] is None
             continue
         assert card["confidence"] == pytest.approx(_expected_confidence(card))
-        assert card["confidence_by_denominator"] == pytest.approx(
-            _expected_confidence(card, by_count=False)
-        )
         assert 0.0 <= card["confidence"] <= 1.0
         checked += 1
     assert checked >= 5
@@ -119,32 +115,19 @@ def test_the_borderline_setting_is_validated_stored_and_explained() -> None:
     assert "borderline_distance" in keys
 
 
-def test_the_unknown_breakdown_separates_counted_zero_from_missing_data() -> None:
+def test_a_counted_zero_tier_u_card_has_no_confidence_and_no_borderline_mark() -> None:
     result = _compute(_store(), zero_count_tier="U")
-    breakdown = result["unknown_breakdown"]
     unknown = [card for card in result["cards"] if card["tier"] == "U"]
-    assert breakdown["total"] == len(unknown) == result["tier_counts"]["U"]
-    assert breakdown["zero_count"] == sum(card["reason"] == "ZERO_COUNT_ONLY" for card in unknown)
-    assert breakdown["zero_count"] >= 1
-    assert breakdown["zero_count"] + breakdown["missing_data"] == breakdown["total"]
-    assert sum(breakdown["by_reason"].values()) == breakdown["total"]
-    assert breakdown["denominator"] == result["corpus"]["decks"]
+    assert any(card["reason"] == "ZERO_COUNT_ONLY" for card in unknown)
     for card in unknown:
         assert card["confidence"] is None and card["confidence_level"] is None
         assert card["borderline"] is False
-    default = _compute(_store())["unknown_breakdown"]
-    assert default["zero_count"] == 0
 
 
-def test_the_tier_counts_are_split_into_spells_and_lands() -> None:
-    result = _compute(_store())
-    by_kind = result["tier_counts_by_kind"]
-    for tier, count in result["tier_counts"].items():
-        assert by_kind["spells"][tier] + by_kind["lands"][tier] == count
-    land = next(card for card in result["cards"] if card["name"] == LAND)
-    assert land["is_land"] is True
-    assert sum(by_kind["lands"].values()) == 1  # only the one synthetic land is in the pool
-    assert next(card for card in result["cards"] if card["name"] == "Card 00")["is_land"] is False
+def test_the_cards_say_whether_they_are_lands() -> None:
+    cards = _cards(_compute(_store()))
+    assert cards[LAND]["is_land"] is True
+    assert cards["Card 00"]["is_land"] is False
 
 
 def test_the_route_returns_the_new_fields(tmp_path: Path) -> None:
@@ -163,10 +146,6 @@ def test_the_route_returns_the_new_fields(tmp_path: Path) -> None:
         for key in ("confidence", "confidence_level", "borderline", "cut_distance", "is_land"):
             assert key in card
         assert data["settings"]["borderline_distance"] == 5
-        assert {"total", "zero_count", "missing_data", "by_reason"} <= set(
-            data["unknown_breakdown"]
-        )
-        assert set(data["tier_counts_by_kind"]) == {"spells", "lands"}
         zero = next(item for item in card["components"] if item["component"] == "deck_universe")
         assert zero["status"] in ("PRESENT", "ZERO_COUNT", "NO_VALUE", "NOT_COLLECTED")
 

@@ -15,6 +15,7 @@ from scripts.collect_topdeck_decks import (
     process_tournaments,
     to_safe_slug,
 )
+from scripts.compute_topdeck_conversion import deck_files
 
 
 def test_to_safe_slug() -> None:
@@ -362,3 +363,38 @@ def test_default_user_agent_is_generic() -> None:
     agent = collector.DEFAULT_USER_AGENT.lower()
     for token in ("mozilla", "chrome", "safari", "http", "@", "commander", "moeendres"):
         assert token not in agent
+
+
+def test_partner_pairs_are_counted_and_unsplittable_leaders_are_unknown(tmp_path: Path) -> None:
+    pair = ("Ishai, Ojutai Dragonspeaker", "Rograkh, Son of Rohgahh")
+    deck = {
+        "Commanders": {name: {"count": 1} for name in reversed(pair)},
+        "Mainboard": {f"Card {i}": {"count": 1} for i in range(98)},
+    }
+    standings = [
+        {"name": "a", "leader": " / ".join(pair), "deckObj": deck},
+        {"name": "b", "leader": "Koma, Cosmos Serpent & Someone"},
+    ]
+    tournaments = [{"TID": "t", "startDate": 1780000000, "standings": standings}]
+    stats, decks = process_tournaments(tournaments, DEFAULT_107_COMMANDERS)
+    for name in pair:
+        assert stats["presence_counts"][name] == 1
+        assert decks[name][0].is_complete
+        assert decks[name][0].commanders[0][0] == name
+    export_results(stats, decks, tmp_path, DEFAULT_107_COMMANDERS)
+    with (tmp_path / "topdeck_commander_presence.csv").open(encoding="utf-8") as handle:
+        rows = {r["commander_name"]: r["topdeck_entries_90d"] for r in csv.DictReader(handle)}
+    assert rows[pair[0]] == "1"
+    assert rows["Koma, Cosmos Serpent"] == ""
+    readme = (tmp_path / "README.md").read_text(encoding="utf-8")
+    assert "Gemini" not in readme
+    assert "2026-05-28 bis 2026-05-28" in readme
+
+
+def test_split_deck_files_are_found_and_pooled(tmp_path: Path) -> None:
+    for name in ("topdeck_x_decks_1.csv", "topdeck_x_decks_2.csv", "topdeck_x_decks.csv"):
+        (tmp_path / name).write_text("", encoding="utf-8")
+    (tmp_path / "topdeck_card_conversions.csv").write_text("", encoding="utf-8")
+    found = [p.name for p in deck_files(tmp_path, "topdeck_*_decks")]
+    assert found == ["topdeck_x_decks.csv", "topdeck_x_decks_1.csv", "topdeck_x_decks_2.csv"]
+    assert [p.name for p in deck_files(tmp_path, "topdeck_x_decks")] == found

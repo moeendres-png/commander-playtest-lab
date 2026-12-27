@@ -21,11 +21,11 @@ from __future__ import annotations
 
 import json
 import math
-import os
 from pathlib import Path
 from typing import Final, TypedDict
 
-from .card_understanding import DatasetNotFoundError, UnderstandingDataError
+from .card_understanding import DatasetNotFoundError, UnderstandingDataError, _number, _text
+from .card_understanding import stamp as _file_stamp
 
 SCHEMA_ROW: Final = "card-understanding-v4-1"
 DATASET_VERSION: Final = "v4.1"
@@ -201,25 +201,8 @@ class UnderstandingV4Row(TypedDict):
     rater_tier: str
 
 
-def _finite(value: object) -> float | None:
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        return None
-    try:
-        num = float(value)
-    except OverflowError:
-        return None
-    return num if math.isfinite(num) else None
-
-
-def _non_empty_str(raw: dict[str, object], key: str) -> str:
-    val = raw.get(key)
-    if not isinstance(val, str) or not val.strip():
-        raise UnderstandingDataError(f"{key} must be a non-empty string")
-    return val
-
-
 def _score_range(raw: dict[str, object], key: str, lo: float, hi: float) -> float:
-    num = _finite(raw.get(key))
+    num = _number(raw.get(key))
     if num is None or not (lo <= num <= hi):
         raise UnderstandingDataError(f"{key} must be a finite number in {lo:g}..{hi:g}")
     return num
@@ -232,7 +215,7 @@ def _criteria_scores(value: object, key: str) -> dict[str, float]:
         raise UnderstandingDataError(f"{key} must have exact criteria {list(CRITERIA)}")
     out: dict[str, float] = {}
     for crit in CRITERIA:
-        num = _finite(value[crit])
+        num = _number(value[crit])
         lo, hi = (-40.0, 40.0) if crit == "K3" else (0.0, 100.0)
         if num is None or not (lo <= num <= hi):
             raise UnderstandingDataError(f"{key}.{crit} must be in {lo:g}..{hi:g}")
@@ -265,23 +248,23 @@ def parse_row(raw: object) -> UnderstandingV4Row:
     if raw["primary_metric"] != PRIMARY_METRIC:
         raise UnderstandingDataError(f"primary_metric must be {PRIMARY_METRIC!r}")
 
-    art = _non_empty_str(raw, "art")
+    art = _text(raw, "art")
     if art not in CARD_ARTS:
         raise UnderstandingDataError(f"art must be one of {list(CARD_ARTS)}")
-    context_mode = _non_empty_str(raw, "context_mode")
+    context_mode = _text(raw, "context_mode")
     if context_mode not in CONTEXT_MODES:
         raise UnderstandingDataError(f"context_mode must be one of {list(CONTEXT_MODES)}")
-    band = _non_empty_str(raw, "band")
-    band_ref = _non_empty_str(raw, "band_ref")
+    band = _text(raw, "band")
+    band_ref = _text(raw, "band_ref")
     if band not in BANDS or band_ref not in BANDS:
         raise UnderstandingDataError(f"band/band_ref must be one of {list(BANDS)}")
-    n_risk_band = _non_empty_str(raw, "n_risk_band")
+    n_risk_band = _text(raw, "n_risk_band")
     if n_risk_band not in RISK_BANDS:
         raise UnderstandingDataError(f"n_risk_band must be one of {list(RISK_BANDS)}")
     for mark_key in ("marke", "marke_pre", "G_hol_marke"):
         if raw[mark_key] not in SPAN_MARKS:
             raise UnderstandingDataError(f"{mark_key} must be one of {list(SPAN_MARKS)}")
-    confidence = _non_empty_str(raw, "confidence")
+    confidence = _text(raw, "confidence")
     if confidence not in CONFIDENCE_LEVELS:
         raise UnderstandingDataError(f"confidence must be one of {list(CONFIDENCE_LEVELS)}")
 
@@ -294,7 +277,7 @@ def parse_row(raw: object) -> UnderstandingV4Row:
     g_ref = _score_range(raw, "G_ref", 0.0, 100.0)
     g_ref_pre = _score_range(raw, "G_ref_pre", 0.0, 100.0)
     g_nodbl = _score_range(raw, "G_nodbl", 0.0, 100.0)
-    g_raw = _finite(raw["G_raw"])
+    g_raw = _number(raw["G_raw"])
     if g_raw is None:
         raise UnderstandingDataError("G_raw must be a finite number")
     h_ref = raw["H_ref"]
@@ -321,7 +304,7 @@ def parse_row(raw: object) -> UnderstandingV4Row:
         raise UnderstandingDataError("rater_G_ref must map R1, R2, R3")
     rater_g_ref: dict[str, float] = {}
     for rater in PANEL_RATERS:
-        val = _finite(rater_g_ref_raw[rater])
+        val = _number(rater_g_ref_raw[rater])
         if val is None or not (0.0 <= val <= 100.0):
             raise UnderstandingDataError(f"rater_G_ref.{rater} must be in 0..100")
         rater_g_ref[rater] = val
@@ -397,8 +380,8 @@ def parse_row(raw: object) -> UnderstandingV4Row:
         "rubric": DATASET_RUBRIC,
         "commander": DATASET_COMMANDER,
         "bracket": DATASET_BRACKET,
-        "oracle_id": _non_empty_str(raw, "oracle_id"),
-        "card": _non_empty_str(raw, "card"),
+        "oracle_id": _text(raw, "oracle_id"),
+        "card": _text(raw, "card"),
         "art": art,
         "mana_value": _score_range(raw, "mana_value", 0.0, 100.0),
         "mana_cost": str(raw["mana_cost"]),
@@ -443,14 +426,14 @@ def parse_row(raw: object) -> UnderstandingV4Row:
         "adjudication_note": adj_note,
         "arbitration_review": dict(arb_rev) if arb_rev is not None else None,
         "claim_audit_flags": [dict(x) for x in cflags],
-        "schicht": _non_empty_str(raw, "schicht"),
+        "schicht": _text(raw, "schicht"),
         "confidence": confidence,
         "uncertainty": str(raw["uncertainty"]),
-        "reason": _non_empty_str(raw, "reason"),
+        "reason": _text(raw, "reason"),
         "notes": {str(k): str(v) for k, v in notes.items()},
         "rule_claims": [dict(x) for x in claims],
-        "representative_rater": _non_empty_str(raw, "representative_rater"),
-        "rater_tier": _non_empty_str(raw, "rater_tier"),
+        "representative_rater": _text(raw, "representative_rater"),
+        "rater_tier": _text(raw, "rater_tier"),
     }
 
 
@@ -499,12 +482,7 @@ def load(path: Path | None = None) -> dict[str, UnderstandingV4Row]:
 
 
 def stamp(path: Path | None = None) -> tuple[str, int, int] | None:
-    target = DATASET_PATH if path is None else path
-    try:
-        st = os.stat(target)
-    except OSError:
-        return None
-    return (str(target), st.st_size, st.st_mtime_ns)
+    return _file_stamp(DATASET_PATH if path is None else path)
 
 
 _CACHE: dict[str, tuple[tuple[str, int, int], dict[str, UnderstandingV4Row]]] = {}

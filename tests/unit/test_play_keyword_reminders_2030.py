@@ -108,9 +108,9 @@ def test_partie_html_loads_keywords_module_before_partie_js() -> None:
     assert html.index('src="keywords.js"') < html.index('src="partie.js"')
 
 
-def test_images_py_selects_keywords_in_all_three_public_card_queries() -> None:
+def test_images_py_selects_keywords_in_the_public_card_query() -> None:
     src = IMAGES_PY.read_text(encoding="utf-8")
-    assert src.count("image_front, keywords FROM scryfall_card") == 3
+    assert src.count("image_front, keywords FROM scryfall_card") == 1
 
 
 def test_partie_js_wiring_is_guarded_and_shares_one_table() -> None:

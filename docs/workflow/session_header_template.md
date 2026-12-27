@@ -24,7 +24,7 @@
 - No force push in any spelling. No direct push to or commit on main.
 - Required checks: quality, security, infrastructure. Nothing else is a gate.
 - Work at the effort the Owner selected; never silently lower it.
-- Read bounded line ranges (see docs/REPO_MAP.md); do not re-read whole files.
+- Read bounded line ranges; do not re-read whole files.
 - Route broad searches to a read-only subagent and demand file:line anchors
   in its summary.
 - Close every workstream with the handoff of AGENTS.md §14 in its issue or

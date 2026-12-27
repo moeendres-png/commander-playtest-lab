@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import csv
 import logging
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -244,6 +245,12 @@ def export_conversions_csv(
     logger.info("Wrote %d rows to %s", len(stats), output_path)
 
 
+def deck_files(folder: Path, stem: str) -> list[Path]:
+    """The deck CSVs of ``stem`` in ``folder``: the file itself or its split parts."""
+    pattern = re.compile(re.escape(stem).replace(r"\*", ".+") + r"(_\d+)?\.csv")
+    return sorted(p for p in folder.glob("*.csv") if pattern.fullmatch(p.name))
+
+
 def main() -> None:
     """CLI entrypoint for standalone conversion calculation."""
     parser = argparse.ArgumentParser(
@@ -275,23 +282,27 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    # Find all CSV files
+    # Find all CSV files, including the split parts "<name>_decks_<n>.csv"
     csv_files: list[Path] = []
     if args.decks_dir.is_dir():
-        for p in sorted(args.decks_dir.glob("topdeck_*_decks.csv")):
-            csv_files.append(p)
+        csv_files += deck_files(args.decks_dir, "topdeck_*_decks")
 
-    if args.chulane_csv.is_file() and args.chulane_csv not in csv_files:
-        csv_files.append(args.chulane_csv)
+    csv_files += [
+        p for p in deck_files(args.chulane_csv.parent, args.chulane_csv.stem) if p not in csv_files
+    ]
 
     print(f"Found {len(csv_files)} deck CSV files.")
+
+    pooled: dict[str, list[TournamentDeck]] = {}
+    for f in csv_files:
+        cname, decks = parse_deck_csv(f)
+        pooled.setdefault(cname, []).extend(decks)
 
     total_decks = 0
     total_card_rows = 0
     all_stats: list[CardConversionStat] = []
 
-    for f in csv_files:
-        cname, decks = parse_deck_csv(f)
+    for cname, decks in pooled.items():
         total_decks += len(decks)
         card_rows = sum(len(d.card_names) for d in decks)
         total_card_rows += card_rows
@@ -301,7 +312,7 @@ def main() -> None:
         print(f"Commander: {cname:35s} | Decks: {len(decks):3d} | Unique cards: {len(c_stats):3d}")
 
     print(
-        f"\nTotals: {len(csv_files)} commanders, {total_decks} decks, {total_card_rows} card instances"
+        f"\nTotals: {len(pooled)} commanders, {total_decks} decks, {total_card_rows} card instances"
     )
     export_conversions_csv(all_stats, args.output)
     print(f"Saved {len(all_stats)} conversion rows to {args.output}")

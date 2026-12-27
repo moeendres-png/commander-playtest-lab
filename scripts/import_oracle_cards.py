@@ -45,6 +45,7 @@ from commander_lab.engine.rules.project import load_rules_deck_snapshot  # noqa:
 CATALOG = ROOT / "data/cards/oracle_subset.json"
 COLLECTION_URL = "https://api.scryfall.com/cards/collection"
 BATCH = 75  # Scryfall's documented maximum identifiers per collection request
+NOT_DECK_LAYOUTS = frozenset({"art_series", "token", "double_faced_token", "emblem"})
 #: Deck-specific rows that the tools load on top of the catalog (local_snapshots, service_core).
 OVERLAY_GLOB = "data/decks/*_card_catalog_overrides.json"
 SCOPE_SENTENCE = (
@@ -221,17 +222,23 @@ def cards_from_bulk(
     """
     wanted = {oracle_lookup_key(name): name for name in names}
     by_front = {key.split(" // ")[0]: name for key, name in wanted.items()}
-    found: dict[str, dict[str, Any]] = {}
+    exact: dict[str, dict[str, Any]] = {}
+    front: dict[str, dict[str, Any]] = {}
     opener = gzip.open if path.suffix == ".gz" else open
     with opener(path, "rt", encoding="utf-8") as handle:
         for line in handle:
             if not line.strip():
                 continue
             card = json.loads(line)
+            # Art cards and tokens share names with real cards and are not cards of a deck.
+            if card.get("layout") in NOT_DECK_LAYOUTS:
+                continue
             key = oracle_lookup_key(str(card["name"]))
-            name = wanted.get(key) or by_front.get(key.split(" // ")[0])
-            if name is not None and name not in found:
-                found[name] = card
+            if key in wanted:
+                exact.setdefault(wanted[key], card)
+            elif (name := by_front.get(key.split(" // ")[0])) is not None:
+                front.setdefault(name, card)
+    found = {**front, **exact}
     missing = [name for name in names if name not in found]
     return found, missing
 

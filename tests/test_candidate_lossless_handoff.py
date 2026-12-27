@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any
 
@@ -340,3 +341,22 @@ def test_sixty_hard_valid_unique_candidates_losslessly_queue() -> None:
     assert len({row.candidate_id for row in queue.candidates}) == 60
     assert invariant.every_hard_valid_unique_candidate_queued is True
     assert invariant.no_pre_simulation_heuristic_can_remove is True
+
+
+@pytest.mark.parametrize(
+    ("name", "text", "quantity", "valid"),
+    [
+        ("Snow-Covered Plains", "", 3, True),
+        ("Seven Dwarves", "A deck can have up to seven cards named Seven Dwarves.", 7, True),
+        ("Seven Dwarves", "A deck can have up to seven cards named Seven Dwarves.", 8, False),
+        ("Nazgûl", "A deck can have up to nine cards named Nazgûl.", 9, True),
+    ],
+)
+def test_singleton_exceptions(name: str, text: str, quantity: int, valid: bool) -> None:
+    card = replace(_card(name, quantity=quantity, identity="W"), oracle_text=text)
+    board = {name: quantity}
+    board.update({f"Card {index:03d}": 1 for index in range(98 - quantity)})
+    _normalized, report = validate_candidate_set(
+        _candidate_set(_candidate("copies", mainboard=board)), _context({name: card})
+    )
+    assert ("SINGLETON_INVALID" not in report.results[0].hard_validity_reasons) is valid

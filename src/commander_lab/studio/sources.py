@@ -9,14 +9,12 @@ from __future__ import annotations
 
 import json
 import threading
-from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Literal, TypedDict
 
 from .answer_cache import ContentStamp, content_stamp
-from .builder import ALL_DECKS, pool_cards
-from .store import StudioStore, now_utc
+from .builder import ALL_DECKS
 
 SourceStatus = Literal["VERIFIED", "REVIEW", "UNAVAILABLE"]
 
@@ -115,9 +113,6 @@ class CardCoverageRecord:
     research_priority_score: float
     is_long_tail_candidate: bool
     notes: str
-
-    def to_dict(self) -> dict[str, object]:
-        return asdict(self)
 
 
 # ---------------------------------------------------------------------------
@@ -818,6 +813,7 @@ def write_source_inventory_json(path: str | Path, *, status: SourceStatus | None
     return out_path
 
 
+_COMBOS_PATH = Path(__file__).resolve().parents[3] / "data" / "meta" / "spellbook_combos.json"
 _COMBO_CARDS_MAX = 16
 _combo_cards_lock = threading.Lock()
 _combo_cards: dict[tuple[ContentStamp, str], frozenset[str]] = {}
@@ -834,7 +830,7 @@ def load_spellbook_combo_cards(
     rewrites within one clock tick. The caller gets its own set."""
     if not commander:
         return set()
-    target_path = Path(combos_path) if combos_path else Path("data/meta/spellbook_combos.json")
+    target_path = Path(combos_path) if combos_path else _COMBOS_PATH
     if not target_path.is_file():
         return set()
     stamp = content_stamp(target_path.resolve())
@@ -849,7 +845,7 @@ def load_spellbook_combo_cards(
         data = json.loads(target_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return set()  # not remembered: a passing read error must not stick
-    cards = frozenset(_combo_cards_of(data, commander))
+    cards = frozenset().union(*_combo_names(data, commander))
     with _combo_cards_lock:
         if len(_combo_cards) >= _COMBO_CARDS_MAX:
             _combo_cards.clear()
@@ -857,48 +853,12 @@ def load_spellbook_combo_cards(
     return set(cards)
 
 
-def _combo_cards_of(data: dict[str, object], commander: str) -> set[str]:
-    cards: set[str] = set()
+def _combo_names(data: dict[str, object], commander: str) -> list[set[str]]:
+    """The card names of each combo listed for ``commander``: fixed cards plus ``any_of``."""
+    found: list[set[str]] = []
     combos = data.get("combos")
     if not isinstance(combos, list):
-        return cards
-    for combo in combos:
-        if isinstance(combo, dict) and commander in str(combo.get("commander", "")):
-            combo_cards = combo.get("cards")
-            if isinstance(combo_cards, list):
-                for c in combo_cards:
-                    if isinstance(c, str):
-                        cards.add(c)
-            any_groups = combo.get("any_of")
-            if isinstance(any_groups, list):
-                for any_group in any_groups:
-                    if isinstance(any_group, list):
-                        for c in any_group:
-                            if isinstance(c, str):
-                                cards.add(c)
-    return cards
-
-
-def load_spellbook_combo_partners(
-    combos_path: str | Path | None = None, *, commander: str = "Chulane"
-) -> dict[str, set[str]]:
-    """Combo partners per card from the verified combos listed for ``commander``:
-    ``{casefolded card name: {casefolded partner names}}``. The commander matching is
-    the one of ``load_spellbook_combo_cards`` (the combo's ``commander`` field must
-    name the commander), so another commander's combos never mark a pair."""
-    partners: dict[str, set[str]] = {}
-    if not commander:
-        return partners
-    target_path = Path(combos_path) if combos_path else Path("data/meta/spellbook_combos.json")
-    if not target_path.is_file():
-        return partners
-    try:
-        data = json.loads(target_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return partners
-    combos = data.get("combos")
-    if not isinstance(combos, list):
-        return partners
+        return found
     for combo in combos:
         if not isinstance(combo, dict) or commander not in str(combo.get("commander", "")):
             continue
@@ -911,6 +871,28 @@ def load_spellbook_combo_partners(
             for any_group in any_groups:
                 if isinstance(any_group, list):
                     names.update(c for c in any_group if isinstance(c, str))
+        found.append(names)
+    return found
+
+
+def load_spellbook_combo_partners(
+    combos_path: str | Path | None = None, *, commander: str = "Chulane"
+) -> dict[str, set[str]]:
+    """Combo partners per card from the verified combos listed for ``commander``:
+    ``{casefolded card name: {casefolded partner names}}``. The commander matching is
+    the one of ``load_spellbook_combo_cards`` (the combo's ``commander`` field must
+    name the commander), so another commander's combos never mark a pair."""
+    partners: dict[str, set[str]] = {}
+    if not commander:
+        return partners
+    target_path = Path(combos_path) if combos_path else _COMBOS_PATH
+    if not target_path.is_file():
+        return partners
+    try:
+        data = json.loads(target_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return partners
+    for names in _combo_names(data, commander):
         for name in names:
             partners.setdefault(name.casefold(), set()).update(
                 other.casefold() for other in names if other != name
@@ -1045,156 +1027,3 @@ def calculate_card_coverage_record(
         is_long_tail_candidate=is_long_tail_candidate,
         notes=notes,
     )
-
-
-class PoolGapMatrixPayload(TypedDict):
-    """Deliverable 2 machine-readable pool gap matrix structure."""
-
-    schema_version: str
-    description: str
-    commander: str
-    generated_at_utc: str
-    total_cards: int
-    corpus_denominator: int
-    summary_counts: dict[str, object]
-    cards: list[dict[str, object]]
-
-
-def calculate_pool_gap_matrix(
-    store: StudioStore,
-    commander_names: Sequence[str] = ("Chulane, Teller of Tales",),
-    combos_path: str | Path | None = None,
-) -> PoolGapMatrixPayload:
-    """Calculate the pool data gap matrix and research priority scores (P0 Deliverable 2).
-
-    Per-card evidence grades against the legacy corpus cohort (``ALL_DECKS``) as denominator, for
-    research prioritisation. The deck-frequency class counts over the deduplicated local deck-list
-    universe (counts only, own denominator per universe) are a different matrix:
-    ``gap_matrix.build_gap_matrix``; see its module docstring for why the two are not merged."""
-    pool = pool_cards(store, commander_names)
-    raw_cards = pool.get("cards", [])
-    if not isinstance(raw_cards, list):
-        raw_cards = []
-
-    spellbook_cards = load_spellbook_combo_cards(combos_path)
-    corpus_sizes = pool.get("cohorts", {})
-    denominator = 0
-    if isinstance(corpus_sizes, dict) and ALL_DECKS in corpus_sizes:
-        denominator = int(corpus_sizes[ALL_DECKS])
-
-    records: list[CardCoverageRecord] = []
-    grade_counts: dict[str, int] = {
-        "COMPLETE": 0,
-        "PARTIAL": 0,
-        "SPARSE": 0,
-        "UNOBSERVED_IN_CORPUS": 0,
-    }
-    long_tail_count = 0
-    unobserved_count = 0
-    observed_count = 0
-    has_edhrec_count = 0
-    spellbook_combo_count = 0
-    xmage_ready_count = 0
-
-    for c in raw_cards:
-        if isinstance(c, dict):
-            rec = calculate_card_coverage_record(c, spellbook_cards, corpus_denominator=denominator)
-            records.append(rec)
-            grade_counts[rec.coverage_grade] = grade_counts.get(rec.coverage_grade, 0) + 1
-            if rec.is_long_tail_candidate:
-                long_tail_count += 1
-            if rec.corpus_hits == 0:
-                unobserved_count += 1
-            else:
-                observed_count += 1
-            if rec.edhrec_hits is not None:
-                has_edhrec_count += 1
-            if rec.has_spellbook_combos:
-                spellbook_combo_count += 1
-            if rec.has_xmage_rules:
-                xmage_ready_count += 1
-
-    # Sort cards by research priority score descending, then by name
-    records.sort(key=lambda r: (-r.research_priority_score, r.card_name))
-
-    return {
-        "schema_version": "pool-gap-matrix-1.1.0",
-        "description": "Evidence gap and research priority matrix for format-legal pool cards (P0 Deliverable 2).",
-        "commander": ", ".join(commander_names),
-        "generated_at_utc": now_utc(),
-        "total_cards": len(records),
-        "corpus_denominator": denominator,
-        "summary_counts": {
-            "coverage_grades": grade_counts,
-            "long_tail_candidates_count": long_tail_count,
-            "unobserved_in_corpus_count": unobserved_count,
-            "observed_in_corpus_count": observed_count,
-            "has_edhrec_count": has_edhrec_count,
-            "has_spellbook_combos_count": spellbook_combo_count,
-            "xmage_ready_count": xmage_ready_count,
-        },
-        "cards": [r.to_dict() for r in records],
-    }
-
-
-class GapExampleReportPayload(TypedDict):
-    """Deliverable 3 concrete example report structure."""
-
-    schema_version: str
-    description: str
-    commander: str
-    total_pool_cards: int
-    corpus_denominator: int
-    summary_counts: dict[str, object]
-    examples_by_grade: dict[str, list[dict[str, object]]]
-
-
-def generate_gap_example_report(
-    matrix: PoolGapMatrixPayload,
-    *,
-    sample_size_per_grade: int = 2,
-) -> GapExampleReportPayload:
-    """Generate a concrete example report illustrating observed, sparse, partial and unobserved pool cards (P0 Deliverable 3)."""
-    cards = matrix.get("cards", [])
-    by_grade: dict[str, list[dict[str, object]]] = {
-        "COMPLETE": [],
-        "SPARSE": [],
-        "PARTIAL": [],
-        "UNOBSERVED_IN_CORPUS": [],
-    }
-    for c in cards:
-        if isinstance(c, dict):
-            grade = str(c.get("coverage_grade", ""))
-            if grade in by_grade:
-                by_grade[grade].append(c)
-
-    examples: dict[str, list[dict[str, object]]] = {}
-    for grade, grade_cards in by_grade.items():
-        examples[grade] = grade_cards[:sample_size_per_grade]
-
-    return {
-        "schema_version": "gap-example-report-1.0.0",
-        "description": "Representative examples of observed, sparse, partial and unobserved pool cards (P0 Deliverable 3).",
-        "commander": str(matrix.get("commander", "")),
-        "total_pool_cards": int(matrix.get("total_cards", 0)),
-        "corpus_denominator": int(matrix.get("corpus_denominator", 0)),
-        "summary_counts": matrix.get("summary_counts", {}),
-        "examples_by_grade": examples,
-    }
-
-
-def write_gap_matrix_json(
-    store: StudioStore,
-    path: str | Path,
-    commander_names: Sequence[str] = ("Chulane, Teller of Tales",),
-    combos_path: str | Path | None = None,
-    *,
-    payload: PoolGapMatrixPayload | None = None,
-) -> Path:
-    """Calculate and write the pool gap matrix JSON to disk."""
-    out_path = Path(path)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    if payload is None:
-        payload = calculate_pool_gap_matrix(store, commander_names, combos_path=combos_path)
-    out_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    return out_path

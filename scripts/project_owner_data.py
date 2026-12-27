@@ -135,6 +135,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--check", type=Path)
     args = parser.parse_args(argv)
     if args.check is not None:
+        if not owner_files(args.check):
+            print(f"no owner-data file under {args.check}: nothing was checked")
+            return 1
         offenders = check_tree(args.check)
         for name in offenders:
             print(f"not a stand-in: {name}")

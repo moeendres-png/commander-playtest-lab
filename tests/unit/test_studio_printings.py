@@ -1,14 +1,13 @@
 """The collection's own printings (issue #1342): lot-sheet references, their aggregation
 to one primary printing per card, and the Scryfall resolution of their images.
 
-All data here is synthetic; the Scryfall lookup is always a fake.
+All data here is synthetic; the Scryfall bulk file is synthetic.
 """
 
 from __future__ import annotations
 
 import json
 import sqlite3
-from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 import pytest
@@ -265,67 +264,18 @@ def _scryfall_card(
     return card
 
 
-class _FakeLookup:
-    """Answers from a table keyed by (set, number); records every batch it was given."""
-
-    def __init__(
-        self, answers: dict[tuple[str, str], tuple[list[dict[str, object]], list[dict[str, str]]]]
-    ) -> None:
-        self.answers = answers
-        self.batches: list[list[tuple[str, str]]] = []
-
-    def __call__(
-        self, identifiers: Sequence[Mapping[str, str]]
-    ) -> tuple[list[Mapping[str, object]], list[Mapping[str, str]]]:
-        keys = [(item["set"], item["collector_number"]) for item in identifiers]
-        assert len(keys) <= 75
-        self.batches.append(keys)
-        found: list[Mapping[str, object]] = []
-        missed: list[Mapping[str, str]] = []
-        for key in keys:
-            cards, not_found = self.answers.get(
-                key, ([], [{"set": key[0], "collector_number": key[1]}])
-            )
-            found.extend(cards)
-            missed.extend(not_found)
-        return found, missed
+def _bulk(
+    folder: Path,
+    answers: dict[tuple[str, str], tuple[list[dict[str, object]], list[dict[str, str]]]],
+) -> Path:
+    """A synthetic default-cards bulk file holding the found printings of ``answers``."""
+    path = folder / "default-cards.jsonl"
+    lines = [json.dumps(card) for found, _ in answers.values() for card in found]
+    path.write_text("".join(f"{line}\n" for line in lines), encoding="utf-8")
+    return path
 
 
-def test_resolver_batches_seventy_five_identifiers_per_lookup(tmp_path: Path) -> None:
-    store = StudioStore.in_memory()
-    answers: dict[tuple[str, str], tuple[list[dict[str, object]], list[dict[str, str]]]] = {}
-    for index in range(80):
-        number = str(index + 1)
-        card_id = f"card:project:{index:04d}"
-        _seed_printing(store, card_id, "syn", number)
-        answers[("syn", number)] = (
-            [_scryfall_card("syn", number, front=f"https://img.test/{number}.jpg")],
-            [],
-        )
-    lookup = _FakeLookup(answers)
-    report = printings.resolve_printing_images(store, lookup=lookup)
-    assert report == {
-        "candidates": 80,
-        "identifiers": 80,
-        "batches": 2,
-        "resolved": 80,
-        "not_found": 0,
-        "ambiguous": 0,
-    }
-    assert [len(batch) for batch in lookup.batches] == [75, 5]
-    row = _printing_row(store, "card:project:0000")
-    assert row is not None
-    assert (row["scryfall_id"], row["image_front"], row["basis"]) == (
-        "sf-syn-1-en",
-        "https://img.test/1.jpg",
-        "EXACT_COLLECTION",
-    )
-    # a second run has nothing left to do and never calls the lookup again
-    assert printings.resolve_printing_images(store, lookup=lookup)["candidates"] == 0
-    assert len(lookup.batches) == 2
-
-
-def test_resolver_picks_the_references_language_and_counts_the_rest() -> None:
+def test_resolver_picks_the_references_language_and_counts_the_rest(tmp_path: Path) -> None:
     store = StudioStore.in_memory()
     _seed_printing(store, "card:project:0001", "syn", "1", "de")
     _seed_printing(store, "card:project:0002", "syn", "2")
@@ -358,8 +308,8 @@ def test_resolver_picks_the_references_language_and_counts_the_rest() -> None:
         ),
         ("syn", "4"): ([], [{"set": "syn", "collector_number": "4"}]),
     }
-    lookup = _FakeLookup(answers)
-    report = printings.resolve_printing_images(store, lookup=lookup)
+    bulk = _bulk(tmp_path, answers)
+    report = printings.resolve_printing_images(store, bulk_path=bulk)
     assert report == {
         "candidates": 4,
         "identifiers": 4,
@@ -376,11 +326,11 @@ def test_resolver_picks_the_references_language_and_counts_the_rest() -> None:
         row = _printing_row(store, card_id)
         assert row is not None
         assert (row["image_front"], row["basis"]) == (None, None)
-    # the row that already had an image was never part of the lookup
-    assert all(key != ("syn", "5") for batch in lookup.batches for key in batch)
+    # a second run only has the two unresolved rows left
+    assert printings.resolve_printing_images(store, bulk_path=bulk)["candidates"] == 2
 
 
-def test_resolver_reads_multiface_images_like_the_catalog() -> None:
+def test_resolver_reads_multiface_images_like_the_catalog(tmp_path: Path) -> None:
     store = StudioStore.in_memory()
     _seed_printing(store, "card:project:0001", "syn", "1")
     _seed_printing(store, "card:project:0002", "syn", "2")
@@ -403,7 +353,7 @@ def test_resolver_reads_multiface_images_like_the_catalog() -> None:
         ("syn", "1"): ([two_faces], []),
         ("syn", "2"): ([own_image], []),
     }
-    report = printings.resolve_printing_images(store, lookup=_FakeLookup(answers))
+    report = printings.resolve_printing_images(store, bulk_path=_bulk(tmp_path, answers))
     assert report["resolved"] == 2
     first = _printing_row(store, "card:project:0001")
     assert first is not None
@@ -425,7 +375,7 @@ def test_reimport_keeps_resolution_only_for_an_unchanged_printing(tmp_path: Path
     store = StudioStore.in_memory()
     importers.import_inventory_workbook(store, path)
     answers = {("bbb", "5"): ([_scryfall_card("bbb", "5", front="https://img.test/5.jpg")], [])}
-    printings.resolve_printing_images(store, lookup=_FakeLookup(answers))
+    printings.resolve_printing_images(store, bulk_path=_bulk(tmp_path, answers))
     importers.import_inventory_workbook(store, path)
     row = _printing_row(store, "card:project:0001")
     assert row is not None

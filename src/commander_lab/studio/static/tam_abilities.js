@@ -2,6 +2,14 @@
 
 // Variant-scoped workspace. The Finder remains the authority for selected card
 // details; the existing shortlist owns all quote/image opt-ins and draft writes.
+function tamContextKey(value) {
+  if (!value || !["deck_id", "branch", "revision_id"].every(key => (
+    typeof value[key] === "string" && value[key].length > 0
+  )) || typeof value.draft_stamp !== "string" || !Number.isSafeInteger(value.epoch) ||
+    value.epoch < 0) return null;
+  return JSON.stringify([value.deck_id, value.branch, value.revision_id, value.draft_stamp, value.epoch]);
+}
+
 const StudioTamDecision = (() => {
   const ID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
   const DAY = /^20[0-9]{2}-[0-9]{2}-[0-9]{2}$/;
@@ -37,13 +45,7 @@ const StudioTamDecision = (() => {
     } catch { return null; }
   };
 
-  function contextKey(value) {
-    if (!value || !["deck_id", "branch", "revision_id"].every(key => (
-      typeof value[key] === "string" && value[key].length > 0
-    )) || typeof value.draft_stamp !== "string" || !Number.isSafeInteger(value.epoch) ||
-      value.epoch < 0) return null;
-    return JSON.stringify([value.deck_id, value.branch, value.revision_id, value.draft_stamp, value.epoch]);
-  }
+  const contextKey = tamContextKey;
 
   function capture(item) {
     if (!item || !ID.test(text(item.oracle_id)) || !text(item.name).trim() ||
@@ -622,13 +624,7 @@ const StudioTamProvisional = (() => {
     return item;
   }
 
-  function contextKey(value) {
-    if (!value || !["deck_id", "branch", "revision_id"].every(key => (
-      typeof value[key] === "string" && value[key].length > 0
-    )) || typeof value.draft_stamp !== "string" || !Number.isSafeInteger(value.epoch) ||
-      value.epoch < 0) return null;
-    return JSON.stringify([value.deck_id, value.branch, value.revision_id, value.draft_stamp, value.epoch]);
-  }
+  const contextKey = tamContextKey;
 
   // The host must supply its live, sole-Tam Finder authority as well as a revocable deck scope.
   function mount({h, copy, scope, live, refocus = () => {}, storage = () => globalThis.localStorage, decision, authority = live}) {

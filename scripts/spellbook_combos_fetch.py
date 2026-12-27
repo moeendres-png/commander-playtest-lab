@@ -91,6 +91,7 @@ class _Variant(NamedTuple):
     foreign_commander: bool
     produces: tuple[str, ...]
     edhrec_decks: int | None
+    needs_template: bool = False
 
 
 def _name_keys(name: str) -> set[str]:
@@ -333,6 +334,7 @@ def _variant_facts(raw: object, commander: str) -> _Variant | None:
         foreign_commander=foreign_commander,
         produces=tuple(produces),
         edhrec_decks=decks,
+        needs_template=bool(raw.get("requires")),
     )
 
 
@@ -435,6 +437,7 @@ def _select_variants(
         "spoiler": 0,
         "foreign_commander_required": 0,
         "card_outside_corpus": 0,
+        "needs_template_piece": 0,
         "already_preserved": 0,
         "same_cardset_merged": 0,
         "no_produces": 0,
@@ -464,6 +467,9 @@ def _select_variants(
         names = list(fact.names)
         if not names or any(not (_name_keys(name) & corpus_keys) for name in names):
             counts["card_outside_corpus"] += 1
+            continue
+        if fact.needs_template:
+            counts["needs_template_piece"] += 1
             continue
         card_keys = frozenset(key for name in names for key in _name_keys(name))
         if card_keys in preserved_sets:

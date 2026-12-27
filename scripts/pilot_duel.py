@@ -214,7 +214,9 @@ class DuelPolicy:
         pilots: Mapping[str, Any],
         new_seats: Sequence[int],
         sink: IO[str] | None = None,
+        asked: dict[str, Any] | None = None,
     ) -> None:
+        self._asked = asked if asked is not None else {}
         self._pilots = pilots
         self._new_seats = frozenset(new_seats)
         self._sink = sink
@@ -222,6 +224,7 @@ class DuelPolicy:
     def decide(self, request: dict[str, Any]) -> dict[str, Any]:
         seat = int(request["pilot_state"]["seat"]) + 1
         arm = "new" if seat in self._new_seats else "base"
+        self._asked["last_arm"] = arm  # the arm a game that stops here is charged to
         if request.get("decision_class") == "declare_attacker":
             other = "base" if arm == "new" else "new"
             self._pilots[other].ask({"kind": "attack_elsewhere"})
@@ -257,7 +260,7 @@ class _DuelRunner(XmageFullGameRunner):
             self._sink = gzip.open(  # noqa: SIM115 - closed by close_sink after the game
                 game["record"], "wt", encoding="utf-8", compresslevel=3
             )
-        return DuelPolicy(self._pilot_processes, game["new_seats"], self._sink)
+        return DuelPolicy(self._pilot_processes, game["new_seats"], self._sink, game)
 
     def close_sink(self) -> None:
         if self._sink is not None:
@@ -299,8 +302,10 @@ def _play_chunk(job: dict[str, Any]) -> list[dict[str, Any]]:
         outcomes = [exc] * len(games)
     runner.close_sink()
     wall = round((time.monotonic() - started) / len(games), 2)
-    for row, outcome in zip(rows, outcomes, strict=True):
+    for (scenario, _decks, _pilots), row, outcome in zip(games, rows, outcomes, strict=True):
         row |= bench._row_of(outcome) | {"wall_s": wall}
+        if row.get("status") != "ok":
+            row["failed_arm"] = runner.games[id(scenario)].get("last_arm")
     return rows
 
 
@@ -426,10 +431,15 @@ def summary(reports: Sequence[Mapping[str, Any]], *, resamples: int = 10_000) ->
     points, dropped = pair_points(games)
     values = list(points.values())
     failed = sum(game.get("status") != "ok" for game in games)
+    by_arm = Counter(
+        game.get("failed_arm") or "unknown" for game in games if game.get("status") != "ok"
+    )
     result: dict[str, Any] = {
         "pairs": len(values),
         "pairs_left_out": len(dropped),
         "games_failed": failed,
+        # by the arm asked last before the game stopped; "unknown" may be either
+        "games_failed_by_arm": {arm: by_arm[arm] for arm in ("new", "base", "unknown")},
         "new_share": None,
         "interval_95": None,
         "verdict": "UNDECIDED",
@@ -452,7 +462,9 @@ def summary(reports: Sequence[Mapping[str, Any]], *, resamples: int = 10_000) ->
     if result["sign_test_p"] >= 0.05:
         return result
     if low > 0.5:
-        result["verdict"] = "NEW_STRONGER"
+        # Dropped pairs can hide the losses of a pilot that stops its games.
+        if not by_arm["new"] and not by_arm["unknown"]:
+            result["verdict"] = "NEW_STRONGER"
     elif high < 0.5:
         result["verdict"] = "NEW_WEAKER"
     return result

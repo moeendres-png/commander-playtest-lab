@@ -177,31 +177,14 @@ def public_card(store: StudioStore, name: str) -> dict[str, object] | None:
     The stored ``keywords`` column is served parsed (a list of the card's printed
     keyword names, #2030) — read-only, no schema change.
     """
-    row = store.connection.execute(
-        "SELECT oracle_id, name, mana_cost, mana_value, type_line, oracle_text, power, "
-        "toughness, image_front, keywords FROM scryfall_card WHERE name = :name OR "
-        "front_name = :name ORDER BY name = :name DESC LIMIT 1",
-        {"name": name},
-    ).fetchone()
-    if row is not None:
-        return _public_card_row(row)
-    if name.endswith(" Token"):
-        base_name = name[:-6].strip()
+    is_token = name.endswith(" Token")
+    other = name.removesuffix(" Token").strip() if is_token else f"{name} Token"
+    for candidate in (name, other):
         row = store.connection.execute(
             "SELECT oracle_id, name, mana_cost, mana_value, type_line, oracle_text, power, "
             "toughness, image_front, keywords FROM scryfall_card WHERE name = :name OR "
             "front_name = :name ORDER BY name = :name DESC LIMIT 1",
-            {"name": base_name},
-        ).fetchone()
-        if row is not None:
-            return _public_card_row(row)
-    elif not name.endswith(" Token"):
-        token_name = f"{name} Token"
-        row = store.connection.execute(
-            "SELECT oracle_id, name, mana_cost, mana_value, type_line, oracle_text, power, "
-            "toughness, image_front, keywords FROM scryfall_card WHERE name = :name OR "
-            "front_name = :name ORDER BY name = :name DESC LIMIT 1",
-            {"name": token_name},
+            {"name": candidate},
         ).fetchone()
         if row is not None:
             return _public_card_row(row)

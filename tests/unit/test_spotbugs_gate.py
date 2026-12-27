@@ -64,3 +64,7 @@ def test_baseline_roundtrip_schema(tmp_path: Path) -> None:
     )
     assert json.loads(baseline.read_text())["schema"] == "spotbugs-baseline/v1"
     assert GATE.load_baseline(baseline) == {"A|p.C|method:m"}
+
+
+def test_empty_report_with_a_baseline_fails(tmp_path: Path) -> None:
+    assert _run(tmp_path) == 1

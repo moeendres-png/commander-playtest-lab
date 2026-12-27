@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
@@ -21,7 +22,11 @@ from .models import (
 )
 from .normalization import normalize_candidate_set
 
-BASIC_LANDS = frozenset({"Plains", "Island", "Swamp", "Mountain", "Forest", "Wastes"})
+_BASICS = ("Plains", "Island", "Swamp", "Mountain", "Forest", "Wastes")
+# CR 903.5b: basic lands, snow ones included, are exempt from the singleton rule.
+BASIC_LANDS = frozenset((*_BASICS, *(f"Snow-Covered {name}" for name in _BASICS)))
+# "A deck can have up to seven cards named ..." (Seven Dwarves, Nazgul): the printed limits.
+_COPY_LIMITS = {"seven": 7, "nine": 9}
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,8 +166,13 @@ def load_hard_validation_context(
     )
 
 
-def _has_unlimited_copy_rule(card: CardHardValidityRecord) -> bool:
-    return "a deck can have any number of cards named" in card.oracle_text.casefold()
+def _copy_limit(card: CardHardValidityRecord) -> int | None:
+    """The most copies a deck may hold of this card; None when the card says any number."""
+    text = card.oracle_text.casefold()
+    if "a deck can have any number of cards named" in text:
+        return None
+    match = re.search(r"a deck can have up to (\w+) cards named", text)
+    return _COPY_LIMITS.get(match.group(1), 1) if match else 1
 
 
 def _validate_candidate(
@@ -211,7 +221,8 @@ def _validate_candidate(
             reasons.add("PHYSICAL_QUANTITY_INVALID")
         elif quantity > card.target_available_quantity:
             reasons.add("ACTIVE_ALLOCATION_CONFLICT")
-        if quantity > 1 and name not in BASIC_LANDS and not _has_unlimited_copy_rule(card):
+        limit = None if name in BASIC_LANDS else _copy_limit(card)
+        if limit is not None and quantity > limit:
             reasons.add("SINGLETON_INVALID")
 
     unknown = reasons - HARD_FAIL_CODES

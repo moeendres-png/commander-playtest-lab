@@ -62,7 +62,8 @@ def main() -> int:
         result["unresolved_names"],
     )
     rows, total = int(result["rows_with_oracle_id"]), int(result["rows_total"])  # type: ignore[call-overload]
-    print(f"Rows with oracle_id: {rows} of {total} ({rows / total * 100:.2f} %)")
+    share = f"{rows / total * 100:.2f} %" if total else "unknown"
+    print(f"Rows with oracle_id: {rows} of {total} ({share})")
     print("Unresolved names (first 20):", list(result["unresolved"])[:20])  # type: ignore[call-overload]
     return 0
 

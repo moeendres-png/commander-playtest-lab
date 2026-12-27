@@ -5,6 +5,9 @@ on:
   # started on every pull request only to decide that the heavy job was out of scope).
   pull_request:
     paths:
+      # The engine pin is read from this file at run time.
+      - "config/rules_engines.json"
+      - "scripts/docker_resolve_engine_pin.py"
       - ".github/actions/**"
       - "engine-bridge/**"
       - "src/commander_lab/engine/rules/full_game.py"
@@ -37,6 +40,9 @@ on:
   push:
     branches: [main]
     paths:
+      # The engine pin is read from this file at run time.
+      - "config/rules_engines.json"
+      - "scripts/docker_resolve_engine_pin.py"
       - "engine-bridge/**"
       - "src/commander_lab/engine/rules/full_game.py"
       - "src/commander_lab/engine/rules/failure_privacy.py"
@@ -79,7 +85,6 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  XMAGE_COMMIT: d73c1016a0f5ab6eb70922ff788ceaeb776be016
   PYTHONHASHSEED: "0"
   COMMANDER_LAB_XMAGE_FULL_GAME_BRIDGE_CMD: >-
     java -jar ${{ github.workspace }}/engine-bridge/target/xmage-engine-bridge-0.1.0-SNAPSHOT.jar full-game
@@ -91,6 +96,15 @@ jobs:
     steps:
       - name: Checkout lab
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Resolve the pinned XMage commit from the manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          pin="$(python3 scripts/docker_resolve_engine_pin.py --provider xmage)"
+          commit="$(sed -n 's/^XMAGE_ENGINE_COMMIT=//p' <<<"$pin")"
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          echo "XMAGE_COMMIT=$commit" >> "$GITHUB_ENV"
 
       - name: Checkout pinned XMage
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -51,7 +51,6 @@ from .launch import (
 from .launch import (
     bridge_jar_sha256 as command_bridge_jar_sha256,
 )
-from .run_manifest import _atomic_write_json
 from .store import DataClass, StudioStore, now_utc
 
 # What ``save_batch_to_store`` writes (``cache.write``): the series tables, its source row and
@@ -59,6 +58,23 @@ from .store import DataClass, StudioStore, now_utc
 _SERIES_WRITES = frozenset({cache.Group.SIMULATION, cache.Group.IMPORT})
 
 PILOT_POLICY = "GenericCommanderPilot 1.0.0"
+
+
+def _atomic_write_json(path: Path, payload: Mapping[str, object]) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(f"{path.suffix}.tmp.{os.getpid()}")
+    text = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
+    try:
+        with tmp.open("w", encoding="utf-8") as handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            tmp.unlink(missing_ok=True)
+        raise
+    return path
 
 
 def _as_int(value: object, default: int = 0) -> int:
