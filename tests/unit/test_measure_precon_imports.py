@@ -5,8 +5,10 @@ from __future__ import annotations
 
 import copy
 import importlib.util
+import json
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -134,3 +136,32 @@ def test_the_importer_names_the_bridge_lane_it_starts(
     with pytest.raises(_Stop):
         module.main()
     assert started[0][-1] == "legacy-jsonl"
+
+
+def test_the_report_names_the_jar_and_deck_folder_without_directories(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    module = _module()
+    jar = tmp_path / "bridge.jar"
+    jar.write_bytes(b"synthetic jar bytes")
+    decks = tmp_path / "decks"
+    decks.mkdir()
+    (decks / "broken.json").write_text("{}", encoding="utf-8")
+
+    class _Adapter:
+        def probe(self) -> Any:
+            return SimpleNamespace(
+                backend_version="x", availability=module.RulesEngineAvailability.AVAILABLE
+            )
+
+        def close(self) -> None:
+            pass
+
+    monkeypatch.setattr(module, "ExternalRulesAdapter", lambda *_a, **_k: _Adapter())
+    out = tmp_path / "report.json"
+    argv = ["measure", "--jar", str(jar), "--workdir", str(tmp_path), "--out", str(out)]
+    monkeypatch.setattr(sys, "argv", [*argv, "--deck-dir", str(decks)])
+    module.main()
+    report = json.loads(out.read_text(encoding="utf-8"))
+    assert report["jar"] == "bridge.jar"
+    assert report["deck_dir"] == "decks"
