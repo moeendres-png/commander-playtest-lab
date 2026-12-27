@@ -12,6 +12,7 @@ import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * #662 SLOT-06 (c): semantic keys for the full-game replay record.
@@ -27,6 +28,10 @@ final class XmageFullGameReplay {
 
     static final String SCHEMA_VERSION = "xmage-full-game-replay/1.2.0";
 
+    private static final Pattern FULL_ID =
+            Pattern.compile("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
+    private static final Pattern SHORT_ID_TAG = Pattern.compile("\\[[0-9a-f]{3}\\]");
+
     private XmageFullGameReplay() {
     }
 
@@ -35,9 +40,8 @@ final class XmageFullGameReplay {
         if (label == null) {
             return "";
         }
-        return label
-                .replaceAll("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", "<id>")
-                .replaceAll("\\[[0-9a-f]{3}\\]", "[id]");
+        String masked = FULL_ID.matcher(label).replaceAll("<id>");
+        return SHORT_ID_TAG.matcher(masked).replaceAll("[id]");
     }
 
     /** One key per option, in option order: type|label#ordinal. */
@@ -68,7 +72,15 @@ final class XmageFullGameReplay {
 
     /** Digest of the decision's class, bounds, numeric domain and sorted option keys. */
     static String offeredDigest(JsonObject request) {
-        List<String> keys = new ArrayList<>(semanticKeys(request.getAsJsonArray("legal_options")));
+        return offeredDigest(request, semanticKeys(request.getAsJsonArray("legal_options")));
+    }
+
+    /**
+     * As {@link #offeredDigest(JsonObject)}, for a caller that already holds the request's
+     * {@link #semanticKeys} in option order. The list is not changed.
+     */
+    static String offeredDigest(JsonObject request, List<String> optionKeys) {
+        List<String> keys = new ArrayList<>(optionKeys);
         keys.sort(String::compareTo);
         JsonObject basis = new JsonObject();
         basis.addProperty("decision_class", request.get("decision_class").getAsString());
