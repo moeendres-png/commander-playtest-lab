@@ -97,3 +97,7 @@ def test_no_owner_file_points_at_a_drive_file_or_carries_a_quantity_above_one() 
         walk(json.loads(path.read_text(encoding="utf-8")), str(path.relative_to(ROOT)))
     assert pointers == []
     assert counts == []
+
+
+def test_check_of_an_empty_folder_does_not_pass(tmp_path: Path) -> None:
+    assert _tool().main(["--check", str(tmp_path)]) != 0
