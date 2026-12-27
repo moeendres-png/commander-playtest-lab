@@ -1,0 +1,87 @@
+{
+  "assertion_class": "BEHAVIOUR_OBSERVED",
+  "assertion_kind": "POSITIVE_BEHAVIOUR",
+  "candidate": "xmage",
+  "candidate_commit": "7f869c9bc684f1d9f3a772f6b8a69e50c193ff49",
+  "construction_verdict": "EXACT",
+  "declared_substitution_source": null,
+  "execution_mode": "MIDGAME_LANE_PLACEMENT_OBLIGATION",
+  "fixture_id": "MICRO_LAYERS",
+  "obligation_exercised": {
+    "forbidden_events": [],
+    "obligation_digest": "5313ffde7da2b16973731f5e6efbdb44ec1bbba7de90a9d404246c71503d7ec9",
+    "postcondition_binding": "NOT_BOUND_INDIVIDUALLY",
+    "requested_state_digest": "dfcf2deb36c3b97c19505ed30be66fcdbcebfac24100766d527d4f578047ac9b",
+    "required_events": [
+      "layer6_remove_abilities",
+      "layer7b_set_pt:1/1",
+      "layer7c_modify_pt:+1/+1"
+    ],
+    "terminal_checks": [],
+    "terminal_postconditions": [
+      "Grizzly Bears has no abilities and is 2/2 after Humility then Glorious Anthem are applied in layers."
+    ]
+  },
+  "observed_assertion": {
+    "forbidden_events": {},
+    "terminal_facts": {},
+    "token_evidence": {
+      "layer6_remove_abilities": {
+        "binding": [
+          "every Serra Angel on P2's battlefield lacks flying, which the control game's readback shows it having",
+          "every Serra Angel on P2's battlefield lacks vigilance, which the control game's readback shows it having"
+        ],
+        "parts": [
+          {
+            "binding": "every Serra Angel on P2's battlefield lacks flying, which the control game's readback shows it having",
+            "control_keywords": [
+              [
+                "flying",
+                "vigilance"
+              ]
+            ],
+            "observation": "engine terminal observation"
+          },
+          {
+            "binding": "every Serra Angel on P2's battlefield lacks vigilance, which the control game's readback shows it having",
+            "control_keywords": [
+              [
+                "flying",
+                "vigilance"
+              ]
+            ],
+            "observation": "engine terminal observation"
+          }
+        ]
+      },
+      "layer7b_set_pt:1/1": {
+        "binding": [
+          "every Serra Angel on P2's battlefield is 1/1",
+          "every Grizzly Bears on P3's battlefield is 1/1"
+        ],
+        "parts": [
+          {
+            "binding": "every Serra Angel on P2's battlefield is 1/1",
+            "observation": "engine terminal observation"
+          },
+          {
+            "binding": "every Grizzly Bears on P3's battlefield is 1/1",
+            "observation": "engine terminal observation"
+          }
+        ]
+      },
+      "layer7c_modify_pt:+1/+1": {
+        "binding": "every Grizzly Bears on P1's battlefield is 2/2",
+        "observation": "engine terminal observation"
+      }
+    },
+    "typed_refusals": []
+  },
+  "outcome": "PASS",
+  "receipt_digest": "42d063db5f67ba8094631825bc3bc977e4889e19128bf18f1ccea7d3af5b96b3",
+  "runner_digest": "c8360bd6e95b2d29e0a908f73307e135b7af0d7295182b7f7d62532d1ac54d57",
+  "runtime_receipt_digest": "fefccc93921cbc9d25069b7781806f08e79488d8c5b50b8fe8f88ac2766970e2",
+  "schema_version": "commander-lab.positive-fixture-receipt/1.0.0",
+  "test_identity": "midgame-lane:placement-obligation#MICRO_LAYERS",
+  "variance_source": null
+}
