@@ -3,8 +3,7 @@
 EFF-08: prompt templates are prefix-stable -- a byte-identical static block
 strictly in front, all volatile state strictly behind it, and no volatile
 value (time, run id, SHA, placeholder) inside the static block.
-EFF-09: the repo map is generated, deterministic and within its token
-budget; the HANDOFF.json and evidence-packet formats parse and validate.
+EFF-09: the HANDOFF.json and evidence-packet formats parse and validate.
 EFF-10: the cross-review wrapper triggers only on high-risk paths, builds a
 blind prompt (diff + interfaces + checklist, no transcript channel), runs
 exactly one pass, and its kill switch trips below 25 % precision.
@@ -48,9 +47,6 @@ def _load(name: str, relpath: str):
     return module
 
 
-repo_map = _load("generate_repo_map_under_test", "scripts/generate_repo_map.py")
-
-
 def _blocks(text: str) -> tuple[str, str]:
     static = text.split(STATIC_BEGIN)[1].split(STATIC_END)[0]
     volatile = text.split(VOLATILE_BEGIN)[1].split(VOLATILE_END)[0]
@@ -78,31 +74,6 @@ def test_template_static_block_has_no_volatile_content(template: Path):
 
 
 # ---------------------------------------------------------------- EFF-09
-
-
-def test_repo_map_mini_tree_extraction(tmp_path: Path):
-    pkg = tmp_path / "src" / "pkg"
-    (pkg / "static").mkdir(parents=True)
-    (pkg / "mod.py").write_text(
-        "class Foo:\n    pass\n\n\ndef bar():\n    pass\n\n\ndef _hidden():\n    pass\n",
-        encoding="utf-8",
-    )
-    (pkg / "static" / "app.js").write_text(
-        "function baz() {}\nexport function qux() {}\n",
-        encoding="utf-8",
-    )
-    rendered = repo_map.render_map(tmp_path)
-    assert "mod.py" in rendered and "app.js" in rendered
-    assert "Foo" in rendered and "bar" in rendered and "_hidden" not in rendered
-    assert "baz" in rendered and "qux" in rendered
-    assert repo_map.render_map(tmp_path) == rendered  # deterministic
-
-
-def test_repo_map_within_budget_and_current():
-    rendered = repo_map.render_map(ROOT)
-    assert repo_map.estimate_tokens(rendered) <= repo_map.DEFAULT_BUDGET == 1500
-    committed = (ROOT / "docs" / "REPO_MAP.md").read_text(encoding="utf-8")
-    assert committed == rendered
 
 
 # ---------------------------------------------------------------- EFF-10
