@@ -30,6 +30,7 @@ DECKS: Final[Mapping[str, str]] = {
 PLAYERS: Final = (4, 5, 6, 7, 8)
 ANCHOR_PLAYERS: Final = 6
 MAX_DELTA: Final = 15
+PARTS: Final = 5
 DATA_DIR: Final = Path(__file__).resolve().parents[3] / "data" / "ratings"
 MANIFEST: Final = "manifest.json"
 TIERS: Final[tuple[tuple[str, int], ...]] = (
@@ -78,6 +79,8 @@ class Rating:
     confidence: str
     reason: str
     block: str = ""
+    second_role: str = ""
+    parts: tuple[float, ...] = ()
 
     @property
     def date(self) -> str:
@@ -111,10 +114,27 @@ def _text(raw: object, field: str) -> str:
     return raw
 
 
+def _parts(raw: object) -> tuple[float, ...]:
+    """The five marks of a reading by task: 0 to 4 each, halves from the mean of two readings."""
+    marks = tuple(raw) if isinstance(raw, list) else ()
+    if len(marks) != PARTS or any(
+        type(m) not in (int, float) or not 0 <= m <= 4 or m * 2 % 1 for m in marks
+    ):
+        raise ValueError(f"parts must be {PARTS} marks from 0 to 4 in halves, got {raw!r}")
+    return marks
+
+
 def parse_rating(raw: Mapping[str, object], block: str = "") -> Rating:
-    """Validate one line; an unknown field, role or value is an error, never a default."""
-    if set(raw) != {"oracle_id", "name", "h", "d4", "d8", "role", "confidence", "reason"}:
+    """Validate one line; an unknown field, role or value is an error, never a default.
+
+    ``second_role`` (may be empty) and ``parts`` come together, in readings by task only."""
+    fields = {"oracle_id", "name", "h", "d4", "d8", "role", "confidence", "reason"}
+    by_task = "parts" in raw
+    if set(raw) != fields | ({"second_role", "parts"} if by_task else set()):
         raise ValueError(f"unexpected rating fields: {sorted(raw)}")
+    second_role = raw.get("second_role", "")
+    if not isinstance(second_role, str) or (second_role and second_role not in ROLES):
+        raise ValueError(f"unknown second role: {second_role!r}")
     role, confidence = _text(raw["role"], "role"), _text(raw["confidence"], "confidence")
     if role not in ROLES or confidence not in CONFIDENCES:
         raise ValueError(f"unknown role or confidence: {role!r}, {confidence!r}")
@@ -128,6 +148,8 @@ def parse_rating(raw: Mapping[str, object], block: str = "") -> Rating:
         confidence=confidence,
         reason=_text(raw["reason"], "reason"),
         block=block,
+        second_role=second_role,
+        parts=_parts(raw["parts"]) if by_task else (),
     )
 
 
