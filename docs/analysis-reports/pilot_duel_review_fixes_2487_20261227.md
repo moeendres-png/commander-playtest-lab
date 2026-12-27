@@ -16,15 +16,20 @@ Einstufung `SIMULATED_RESULT`.
 
 ## Abnahme
 
-- Vorab festgelegt: kein Abbruch durch den neuen Piloten, Intervall nicht ganz unter 50 %. Beides
-  erfüllt. „Stärker“ hätte eine Untergrenze über 50 % gebraucht: nicht erfüllt.
-- Eine Partie brach ab (Seed 420879142, zweite Partie, `BLOCK_DECLARATION_REJECTED`). Drei Nacatl
-  War-Pride brauchen je genau einen Blocker; die Antwortfolge des Piloten fand die erlaubte Erklärung
-  nicht. Der Code dafür (`combat.py`, `full_game_pilot_blocks.py`) ist in beiden Ständen gleich, der
-  Fehler also älter. Das Paar bleibt ungewertet.
+- Vorab festgelegt: kein Abbruch durch den neuen Piloten, Intervall nicht ganz unter 50 %. Das
+  Intervall erfüllt das. „Stärker“ hätte eine Untergrenze über 50 % gebraucht: nicht erfüllt.
+- Eine Partie brach ab (Seed 420879142, zweite Partie, `BLOCK_DECLARATION_REJECTED`), und zwar auf
+  einem Platz des **neuen** Piloten. Derselbe Seed läuft nur mit alten und nur mit neuen Piloten zu
+  Ende. Drei Nacatl War-Pride brauchten je genau einen Blocker, und die Antwortfolge fand die erlaubte
+  Erklärung nicht. Der Code dafür (`combat.py`, `full_game_pilot_blocks.py`) ist in beiden Ständen
+  gleich, der Fehler also älter; der neue Pilot kam nur auf ein anderes Spielfeld.
+- Das Abbruchkriterium gilt deshalb nur durch diese Einordnung als erfüllt, nicht nach dem reinen
+  Zählwert. Das Paar bleibt ungewertet.
 - Danach behoben mit einer letzten Stufe, die nur dort greift, wo der Pilot bisher abbrach. Beide
-  Partien des Seeds laufen damit zu Ende. Der gemessene Stand ändert sich sonst nicht: 900 von 900
-  modellierten Blockrunden ohne Abbruch blieben gleich.
+  Partien des Seeds laufen damit zu Ende. In einer Simulation des Prüfers (`MODELED`) blieben 900 von
+  900 Blockrunden ohne Abbruch gleich.
+- Das Duell lief auf der oben genannten JAR und wurde nach dem Aufräumen der Bridge (#2592,
+  `NEUTRAL`, 36 von 36 Referenzpartien gleich) nicht wiederholt.
 - Seed 933823542 (früherer Abbruch, #2487): beide Partien beendet.
 
 ## Offen
