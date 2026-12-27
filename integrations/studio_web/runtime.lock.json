@@ -1,0 +1,77 @@
+{
+  "about": "Pyodide 314.0.8 (Python 3.14) and the packages the Studio imports; fetched by scripts/build_studio_web.py, every file checked",
+  "files": [
+    {
+      "url": "https://cdn.jsdelivr.net/npm/pyodide@314.0.8/pyodide.mjs",
+      "sha256": "1bb8cc14f9405aaa7cd4e00c12edd0a8539de9cc026618d6ee5a9663f367dc70"
+    },
+    {
+      "url": "https://cdn.jsdelivr.net/npm/pyodide@314.0.8/pyodide.asm.mjs",
+      "sha256": "22514b8be6980e28a02c8b1d6387ce8dfe666fc4edf8d547cff5dce29ff4d972"
+    },
+    {
+      "url": "https://cdn.jsdelivr.net/npm/pyodide@314.0.8/pyodide.asm.wasm",
+      "sha256": "e14d49ceca9b4a0e274ea918f3a898de2d3880b6e5573a6cfe1a2267ecc70329"
+    },
+    {
+      "url": "https://cdn.jsdelivr.net/npm/pyodide@314.0.8/python_stdlib.zip",
+      "sha256": "2bd3394a145bfbbe5bbc9d9d6ab9136abbb986c6fef6c142b3a2962227aa5c28"
+    },
+    {
+      "url": "https://cdn.jsdelivr.net/npm/pyodide@314.0.8/pyodide-lock.json",
+      "sha256": "5dc2fc119108bc148c7457dc86e7675b5c87e1cafd420b9c34c1eaef7b36c010"
+    },
+    {
+      "url": "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/annotated_doc-0.0.4-py3-none-any.whl",
+      "sha256": "fe0eb2459fae5e2b67eec182a864ee4e3b7fade3bc8542fc5b87b23f224fa7a4"
+    },
+    {
+      "url": "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/annotated_types-0.7.0-py3-none-any.whl",
+      "sha256": "6541523b4b16c1953d2fc9b82fb86c540eea9f78fca329ab371ed13a8b0faa51"
+    },
+    {
+      "url": "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/anyio-4.13.0-py3-none-any.whl",
+      "sha256": "ea08c971f29d33d940864407ceb08601836ac8924d3b4f27db6612ed47faeafc"
+    },
+    {
+      "url": "https://files.pythonhosted.org/packages/c1/8b/5fe2cc11fee489817272089c4203e679c63b570a5aaeb18d852ae3cbba6a/et_xmlfile-2.0.0-py3-none-any.whl",
+      "sha256": "7a91720bc756843502c3b7504c77b8fe44217c85c537d85037f0f536151b2caa"
+    },
+    {
+      "url": "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/fastapi-0.136.1-py3-none-any.whl",
+      "sha256": "365df896a8691060b511a0a586d957edc1e90dbc96219c208e79824744cf0b59"
+    },
+    {
+      "url": "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/idna-3.11-py3-none-any.whl",
+      "sha256": "1619419bc899f07c7a608a12e8238e5e0bc15bb25fec90cfe20a86bb849ba0d8"
+    },
+    {
+      "url": "https://files.pythonhosted.org/packages/c0/da/977ded879c29cbd04de313843e76868e6e13408a94ed6b987245dc7c8506/openpyxl-3.1.5-py2.py3-none-any.whl",
+      "sha256": "5282c12b107bffeef825f4617dc029afaf41d0ea60823bbb665ef3079dc79de2"
+    },
+    {
+      "url": "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pydantic-2.12.5-py3-none-any.whl",
+      "sha256": "04854875001e07a8a74d87b7c80296cba168773d8c9804e232d695f82484d7d7"
+    },
+    {
+      "url": "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pydantic_core-2.41.5-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+      "sha256": "54703fa42a0d4d574283cfb8f08050ba7820c9a42b0a21bc1286407d9a9e54da"
+    },
+    {
+      "url": "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/sniffio-1.3.1-py3-none-any.whl",
+      "sha256": "1e0f350ca8eac5252c1af9a8d93a7edd70056c1eddf5661f6950688094d1f670"
+    },
+    {
+      "url": "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/starlette-1.0.0-py3-none-any.whl",
+      "sha256": "df724767987f398d2c504d1201acdb3aa8c0032f2e50c9815c389863f62d0ce1"
+    },
+    {
+      "url": "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/typing_extensions-4.15.0-py3-none-any.whl",
+      "sha256": "4fec68770a05408e668a4fa53d6bf4f0f684b9dacf820c7c5d6e97d3ad225e29"
+    },
+    {
+      "url": "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/typing_inspection-0.4.2-py3-none-any.whl",
+      "sha256": "deb989630985f7a7296b90357a947a804a7612cecbb6439d6e71128e01f61051"
+    }
+  ]
+}

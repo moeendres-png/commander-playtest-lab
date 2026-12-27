@@ -60,7 +60,8 @@ Jede Tabelle ist eine Liste von Zeilen, Schlüssel = Spaltennamen des Schemas (a
 **Kartenidentität**: jede Zeile mit einem Kartenverweis trägt `card_id` (Schlüssel des Stores, für
 den Rundlauf in Schema 21), `oracle_id` (Scryfall, der Schlüssel des Zielmodells E-A3) und `name`
 (`oracle_name`). Fehlt einer Karte die `oracle_id` oder die Zeile in `card`, bricht der Export ab
-(Abschnitt 4).
+(Abschnitt 4). Ausnahme: Für `scryfall:<oracle_id>` ohne Zeile in `card` (nicht besessene Karte in einem
+Entwurf) belegt der Scryfall-Katalog des Stores (`scryfall_card`) Identität und Namen.
 
 ### 2.2 `content.not_in_schema`
 

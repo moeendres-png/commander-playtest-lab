@@ -167,6 +167,19 @@ def _card_refs(db: sqlite3.Connection, card_ids: set[str]) -> dict[str, tuple[st
         ):
             oracle = str(row[1]) if row[1] else None
             refs[str(row[0])] = (oracle, str(row[2]))
+    # A draft may name a card not owned (``scryfall:<oracle_id>``) that has no ``card`` row before
+    # its revision is saved. The catalogue proves its identity.
+    prefix = "scryfall:"
+    open_ids = [
+        card_id for card_id in ordered if card_id.startswith(prefix) and card_id not in refs
+    ]
+    for card_id in open_ids:
+        row = db.execute(
+            "SELECT oracle_id, name FROM scryfall_card WHERE oracle_id = ?",
+            (card_id.removeprefix(prefix),),
+        ).fetchone()
+        if row is not None:
+            refs[card_id] = (str(row[0]), str(row[1]))
     return refs
 
 
@@ -553,8 +566,9 @@ def _row_for_table(table: _Table, row: dict[str, object]) -> dict[str, object]:
     return row
 
 
-def import_state(store: StudioStore, path: Path) -> dict[str, object]:
-    """Read ``path`` into the user tables of ``store``, which must hold no user state yet.
+def import_state(store: StudioStore, path: Path, *, replace: bool = False) -> dict[str, object]:
+    """Read ``path`` into the user tables of ``store``, which must hold no user state yet. With
+    ``replace`` the present user state is deleted in the same transaction, so a failure keeps it.
 
     Accepts ``studio-user-state-1``, ``-2`` and ``-3``. The SHA is checked before
     any write. Inside one transaction the rows are inserted, cards the target does not know get a
@@ -568,7 +582,7 @@ def import_state(store: StudioStore, path: Path) -> dict[str, object]:
     _validate_table_keys(tables, allowed_names)
     db = store.connection
     present = {name: n for name, n in _user_row_counts(db).items() if n}
-    if present:
+    if present and not replace:
         raise StateFileError(
             f"Der Zielspeicher hat schon Nutzerdaten ({present}); der Import braucht einen "
             "frischen Datenordner."
@@ -583,6 +597,8 @@ def import_state(store: StudioStore, path: Path) -> dict[str, object]:
         db.execute("BEGIN IMMEDIATE")
         try:
             db.execute("PRAGMA defer_foreign_keys=ON")
+            for name in reversed(list(present)):
+                db.execute(f"DELETE FROM {name}")
             stub_source: str | None = None
             for card_id, (oracle, name) in sorted(plan.items()):
                 existing = db.execute(

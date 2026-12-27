@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0e1916">
+<title>Commander Studio</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="app.webmanifest" crossorigin="use-credentials">
+<link rel="stylesheet" href="shell_web.css">
+</head>
+<body>
+<iframe id="page" title="Commander Studio"></iframe>
+<div id="work" role="status" aria-live="polite" hidden><span id="work-text"></span><progress id="work-share" max="1" hidden></progress></div>
+<dialog id="menu" aria-labelledby="menu-title">
+  <h2 id="menu-title">Deine Decks auf diesem Gerät</h2>
+  <p>Decks, Entwürfe, Markierungen und Notizen liegen nur in diesem Browser. Mit einer Sicherung nimmst du sie auf ein anderes Gerät mit, auch vom und zum Studio auf dem PC.</p>
+  <div class="actions">
+    <button id="save" type="button">Sicherung speichern</button>
+    <button id="load" type="button">Sicherung laden</button>
+    <input id="file" type="file" accept=".gz,application/gzip" hidden>
+  </div>
+  <p id="menu-note" role="status" aria-live="polite"></p>
+  <p id="version"></p>
+  <button id="menu-close" type="button" class="quiet">Schließen</button>
+</dialog>
+<dialog id="confirm" aria-labelledby="confirm-title">
+  <h2 id="confirm-title">Decks durch die Sicherung ersetzen?</h2>
+  <p>Alle Decks, Entwürfe, Markierungen und Notizen in diesem Browser werden durch den Inhalt der Datei ersetzt. Der jetzige Stand wird vorher als Datei gespeichert.</p>
+  <div class="actions">
+    <button id="confirm-yes" type="button">Ersetzen</button>
+    <button id="confirm-no" type="button" class="quiet">Abbrechen</button>
+  </div>
+</dialog>
+<div id="stop" role="alertdialog" aria-labelledby="stop-title" hidden>
+  <h2 id="stop-title"></h2>
+  <p id="stop-text"></p>
+  <button id="stop-action" type="button">Neu laden</button>
+</div>
+<script src="shell_web.js"></script>
+</body>
+</html>

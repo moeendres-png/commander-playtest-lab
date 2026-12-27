@@ -28,6 +28,7 @@ and bridge are fit for this; it is never edited.
 | `STUDIO_OWNER_PC_SETUP.md`, `STUDIO_ABNAHME_PROTOKOLL.md` | Owner-PC setup prerequisites, preflight and fillable acceptance protocol (AK-1 to AK-8) |
 | `STUDIO_START_EINFACH.md` | One-click start for the Owner (`Studio starten.cmd`): the eight steps and what each red or yellow line means |
 | `STUDIO_TAM_PREISE.md` | Owner guide to the TAM purchase prices (#1637): entered Cardmarket prices, the Cardmarket price guide download, the Scryfall approximation, spot check |
+| `STUDIO_WEB_BUILD.md` | Web version of the Studio (BUILD without PLAY and SIMULATE, Python in the browser, static files behind an access gate): design, build, publishing, limits |
 | `STUDIO_STATE_EXPORT_FORMAT.md` | Export format `studio-user-state-1` of the Studio user state: backup, migration path, round-trip check (#1668) |
 | [Handover register 2026-12-14](analysis-reports/handover-register-20261214.md) | Dated inventory of canonical inputs in this repository vs. deliberately local/private material, with hashes and gates (Refs #1656, #2108) |
 | [TAM/Chulane research judgments 2026-12-13](analysis-reports/tam-chulane-judgments-2026-12-13.md) | Canonical provisional judgments ZIP, manifest, counts; no live tier list (Refs #2108) |
