@@ -367,35 +367,19 @@ def build_deck(deck_id: str) -> dict[str, Any]:
     }
 
 
-def normalize_decision_frame(
-    candidate: str, seat: str, payload: dict[str, Any]
-) -> dict[str, Any] | None:
-    """Normalize a candidate decision frame WITHOUT inferring any semantics.
+def normalize_decision_frame(seat: str, payload: dict[str, Any]) -> dict[str, Any] | None:
+    """Normalize the engine's decision frame WITHOUT inferring any semantics.
 
-    The two candidates publish different response shapes on the generic
-    Protocol-2 surface. Normalization is a pure field-mapping of what the
-    provider already stated; no option is created, removed, or ranked, and no
-    actor identity is guessed.
+    Normalization is a pure field-mapping of what the provider already stated;
+    no option is created, removed, or ranked, and no actor identity is guessed.
     """
-    if candidate == "xmage":
-        kind = payload.get("decision_kind")
-        if not kind:
-            return None
-        actor = payload.get("actor_id")
-        revision = payload.get("decision_offset")
-        decision_id = payload.get("decision_id")
-        status = "SUPPORTED" if payload.get("complete") else "INCOMPLETE"
-    else:
-        decision = payload.get("decision")
-        if not isinstance(decision, dict) or "kind" not in decision:
-            return None
-        kind = decision.get("kind")
-        if str(status := decision.get("status", "")) == "no_pending_decision":
-            return None
-        actor = decision.get("actor")
-        revision = decision.get("revision")
-        decision_id = decision.get("decision_id")
-        status = status or "SUPPORTED"
+    kind = payload.get("decision_kind")
+    if not kind:
+        return None
+    actor = payload.get("actor_id")
+    revision = payload.get("decision_offset")
+    decision_id = payload.get("decision_id")
+    status = "SUPPORTED" if payload.get("complete") else "INCOMPLETE"
     actions = payload.get("actions")
     if not isinstance(actions, list):
         actions = []
@@ -424,7 +408,6 @@ def poll_decision(
     game_id: str,
     *,
     seat_count: int,
-    candidate: str,
 ) -> dict[str, Any]:
     """Discover a parked decision by asking each seat; never invents one."""
     last: str | None = None
@@ -436,7 +419,7 @@ def poll_decision(
             if not _first_ok(response):
                 last = f"{seat}:{response.get('status')}"
                 continue
-            frame = normalize_decision_frame(candidate, seat, _payload(response))
+            frame = normalize_decision_frame(seat, _payload(response))
             if frame is not None:
                 return frame
         time.sleep(POLL_INTERVAL_S)
@@ -839,7 +822,7 @@ def drive_commander_game(
     seed: int,
     scripted_starting_seat: str | None = None,
     starting_seat_source: str | None = None,
-    drive_to: Literal["priority", "full_turn", "first_turn_draw_skip"] = "priority",
+    drive_to: Literal["priority", "first_turn_draw_skip"] = "priority",
     max_steps: int = 400,
     mulligan_plan: tuple[tuple[str, bool], ...] | None = None,
     london_bottom_plan: tuple[tuple[str, tuple[str, ...]], ...] | None = None,
@@ -1085,7 +1068,7 @@ def drive_commander_game(
         start2_priority_checkpoints: list[dict[str, Any]] = []
         while steps < max_steps:
             steps += 1
-            frame = poll_decision(proc, game_id, seat_count=player_count, candidate=candidate)
+            frame = poll_decision(proc, game_id, seat_count=player_count)
             decision = frame["decision"]
             kind = str(decision.get("kind", "")).upper()
             actor = str(decision.get("actor", frame["seat"]))
@@ -1094,32 +1077,6 @@ def drive_commander_game(
             offered = [
                 str(action.get("action_id")) for action in actions if action.get("action_id")
             ]
-
-            if "DRAW" in kind:
-                draw_step_frames.append(
-                    {
-                        "kind": kind,
-                        "actor": actor,
-                        "step": decision.get("step"),
-                        "phase": decision.get("phase"),
-                        "turn": decision.get("turn_number"),
-                    }
-                )
-                result.semantic_events.append(f"draw_step_exposed:{actor}")
-                chosen = self_choice_pass(actions, actor, revision)
-                result.decision_tape.append(
-                    DecisionTapeEntry(
-                        "draw_step",
-                        kind,
-                        actor,
-                        revision,
-                        "pass_when_offered",
-                        chosen,
-                        offered,
-                        "a draw-step decision was exposed by the engine",
-                    )
-                )
-                continue
 
             if (
                 kind in {"MULLIGAN", "KEEP_OR_MULLIGAN"}
@@ -1650,15 +1607,6 @@ def drive_commander_game(
             else "ENGINE_RUNTIME_ERROR"
         )
     return result
-
-
-def self_choice_pass(actions: list[dict[str, Any]], actor: str, revision: Any) -> str | None:
-    """Return the pass option id when the engine offers one, else ``None``."""
-    for action in actions:
-        if action.get("action_type") in {"pass_priority", "pass"}:
-            value = action.get("action_id")
-            return str(value) if value else None
-    return None
 
 
 # ---- XMage full-game production lane (#662, SLOT-06 §(b)) -----------------------

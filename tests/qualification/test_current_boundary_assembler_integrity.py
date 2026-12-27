@@ -107,104 +107,14 @@ def test_native_suite_executor_is_on_the_execution_path() -> None:
     assert "executed_commit" in source
 
 
-def test_fullgame_lane_auxiliary_is_optional_in_a_runtime_epoch(tmp_path: Path) -> None:
-    """A runtime epoch does not contain the historical auxiliary artifact.
-
-    The xmage full-game-lane AF01 artifact is produced by an earlier boundary
-    epoch, not by the runner. The assembler loaded it unconditionally, so an
-    assembly from a fresh runtime epoch crashed on the missing file instead of
-    recording that no auxiliary is present.
-    """
+def test_a_carried_forward_column_is_refused_before_any_count() -> None:
+    """#572: a historical column is never assembled into current evidence."""
     asm = _assembler_module()
-    assert asm._load_fullgame_lane_auxiliary("other") is None
-    import json
-
-    original = asm.OUT
-    try:
-        asm.OUT = tmp_path
-        assert asm._load_fullgame_lane_auxiliary("xmage") is None
-        path = tmp_path / "AF01_XMAGE_FULLGAME_LANE.json"
-        path.write_text(json.dumps({"verdict": "PASS"}), encoding="utf-8")
-        assert asm._load_fullgame_lane_auxiliary("xmage") == {"verdict": "PASS"}
-    finally:
-        asm.OUT = original
-
-
-def test_carried_column_gates_are_annotated_as_historical() -> None:
-    """Per-gate verdicts from a carried-forward column are not fresh observations."""
-    asm = _assembler_module()
-    carried = {
-        "class": "CARRIED_FORWARD_FROM_HISTORICAL_EPOCH",
-        "source_epoch": "qualification/final-current-boundary-20260927",
-    }
-    fresh = {"class": "FRESH_CURRENT_BOUNDARY_EXECUTION"}
-    gates = [
-        {"gate": "AF01", "verdict": "PASS", "nonblocking_limitations": []},
-        {"gate": "AF03", "verdict": "PASS"},
-    ]
-    asm._annotate_carried_gates(gates, fresh)
-    assert gates[0]["nonblocking_limitations"] == []
-    asm._annotate_carried_gates(gates, carried)
-    for gate in gates:
-        joined = " ".join(gate["nonblocking_limitations"])
-        assert "historical record carried forward" in joined
-        assert "not a fresh execution" in joined
-        assert carried["source_epoch"] in joined
-        # #572: a carried PASS is never a current PASS; it is kept apart.
-        assert gate["verdict"] == "UNKNOWN"
-        assert gate["historical_verdict"] == "PASS"
-
-
-def test_carried_column_keeps_a_non_pass_gate_verdict() -> None:
-    asm = _assembler_module()
-    gates = [{"gate": "AF05", "verdict": "FAIL"}, {"gate": "AF06", "verdict": "UNKNOWN"}]
-    asm._annotate_carried_gates(gates, {"class": "CARRIED_FORWARD_FROM_HISTORICAL_EPOCH"})
-    assert [g["verdict"] for g in gates] == ["FAIL", "UNKNOWN"]
-    assert all("historical_verdict" not in g for g in gates)
-
-
-def test_carried_pass_rows_are_demoted_and_kept_apart() -> None:
-    """#572: automatic_carry_forward is false, so a carried PASS counts as UNKNOWN."""
-    asm = _assembler_module()
-    rows = {
-        "A": {
-            "fixture_id": "A",
-            "exit_state": "PASS",
-            "reason": "old pass",
-            "execution_mode": "M",
-            "positive_receipt_identities": ["r1"],
-            "terminal_facts": {"positive_receipts": ["r1"], "turn": 3},
-        },
-        "B": {"fixture_id": "B", "exit_state": "BLOCKED", "reason": "no seam"},
-        "C": {"fixture_id": "C", "exit_state": "PASS", "reason": "old pass"},
-    }
-    historical = asm._demote_carried_rows(rows)
-    assert historical == {"PASS": 2, "BLOCKED": 1}
-    assert [rows[k]["exit_state"] for k in "ABC"] == ["UNKNOWN", "BLOCKED", "UNKNOWN"]
-    assert rows["A"]["historical_exit_state"] == "PASS"
-    assert rows["A"]["historical_reason"] == "old pass"
-    assert "provenance only" in rows["A"]["reason"]
-    # Every carried row is marked historical, PASS or not.
-    assert rows["B"]["historical_exit_state"] == "BLOCKED"
-    assert rows["B"]["reason"] == "no seam"
-    # A demoted row carries no receipt field a consumer could read as credit.
-    assert "positive_receipt_identities" not in rows["A"]
-    assert "positive_receipts" not in rows["A"]["terminal_facts"]
-    assert rows["A"]["historical_positive_receipt_identities"] == ["r1"]
-    assert rows["A"]["historical_positive_receipts"] == ["r1"]
-
-
-def test_carried_demotion_is_idempotent_across_reassembly() -> None:
-    """A second assembly of the same epoch still reports the original history."""
-    asm = _assembler_module()
-    rows = {
-        "A": {"fixture_id": "A", "exit_state": "PASS", "reason": "old pass"},
-        "B": {"fixture_id": "B", "exit_state": "UNKNOWN", "reason": "gap"},
-    }
-    first = asm._demote_carried_rows(rows)
-    second = asm._demote_carried_rows(rows)
-    assert first == second == {"PASS": 1, "UNKNOWN": 1}
-    assert rows["A"]["historical_reason"] == "old pass"
+    with pytest.raises(RuntimeError, match="carry a historical column forward"):
+        asm.refuse_carried_forward({"carried_forward": {"source_epoch": "x"}})
+    asm.refuse_carried_forward({"rows": []})
+    source = _source(ASSEMBLER)
+    assert source.index("refuse_carried_forward(results)") < source.index("promoted = 0")
 
 
 def _assemble_source() -> str:
@@ -215,42 +125,11 @@ def _assemble_source() -> str:
     raise AssertionError("assemble() not found")
 
 
-def test_a_carried_column_is_demoted_before_any_count_or_gate() -> None:
-    """The demotion runs where the column is loaded, before counts are taken."""
-    source = _assemble_source()
-    load = source.index("carried_forward = bool(results.get(")
-    demote = source.index("_demote_carried_rows(rows) if carried_forward else None")
-    counts = source.index("counts[row['exit_state']] = counts.get(")
-    assert load < demote < counts
-    assert "results['historical_counts_not_credit'] = historical_counts" in source
-
-
-def test_carried_gates_are_demoted_before_the_matrix_and_readiness_are_written() -> None:
-    """Unit tests of the helper cannot see a deleted or moved call; this can."""
-    source = _assemble_source()
-    annotate = source.index("_annotate_carried_gates(matrix, data['column_provenance'])")
-    matrix_write = source.index("f'AF00_AF11_{candidate.upper()}.json'")
-    readiness = source.index("'PROVIDER_READINESS_CURRENT.json'")
-    assert annotate < matrix_write < readiness
-
-
 def test_no_cross_candidate_comparison_remains() -> None:
     """Forge is removed (Owner decision 2026-10-13): there is no second column to compare."""
     source = _assemble_source()
     assert "compare_semantics" not in source
     assert "semantic_mod" not in source
-
-
-def test_carried_column_rows_are_never_promoted() -> None:
-    """A historical row must not be relabelled FRESH by a promotion.
-
-    The guard is structural because the credited path requires receipts that a
-    carried-forward column cannot have; the assertion pins the refusal so a
-    future change cannot rediscover the contradiction.
-    """
-    source = ASSEMBLER.read_text(encoding="utf-8")
-    assert "carried_forward = bool(results.get" in source
-    assert "if carried_forward:" in source
 
 
 def test_native_suites_are_scoped_to_the_selected_candidates(monkeypatch) -> None:
@@ -1104,12 +983,12 @@ def test_a_demonstrated_knowledge_boundary_failure_is_recorded_before_any_promot
     """AF05: a leak the production lane demonstrably showed is a FAIL row.
 
     The executions document is bound to this column's candidate and the
-    assembling runner, a carried-forward column never reads it, and the FAIL is
+    assembling runner, and the FAIL is
     written before receipt promotion, which never overwrites a FAIL.
     """
     source = _source(ASSEMBLER)
     call = source.index("knowledge_projection_mod.demonstrated_failures(")
-    assert 'if candidate == "xmage" and not carried_forward:' in source[call - 400 : call]
+    assert 'if candidate == "xmage":' in source[call - 400 : call]
     assert "runner_digest=assembly_runner_digest" in source[call : call + 600]
     assert call < source.index("for fixture, per in bindings.items():")
     # Promotion still refuses to overwrite a contradictory direct failure.
@@ -1266,6 +1145,20 @@ def test_full107_rows_carry_the_contract_the_current_authority_names() -> None:
     row = RowResult("F", "xmage", "UNKNOWN", "NOT_RUN", "reason").to_document({})
     assert row["full107_successor_contract"] == expected
     assert boundary_receipt(REPO)["full107_successor_contract"] == expected
+
+
+def test_boundary_receipt_binds_the_contract_files_the_current_authority_names() -> None:
+    authority = json.loads((REPO / "qualification/CURRENT_PRE_FREEZE_CONTRACT.json").read_text())
+    current = authority["full107"]["successor_contract"]
+    contract = json.loads((REPO / current).read_text())
+    receipt = boundary_receipt(REPO)
+    blobs = {name: blob["path"] for name, blob in receipt["contract_blobs"].items()}
+    assert blobs["full107_successor_contract"] == current
+    assert blobs["full107_successor_contract_predecessor"] == contract["predecessor"]["path"]
+    schema = json.loads((REPO / blobs["materialization_schema"]).read_text())
+    version = contract["effective_materialization_version"]
+    assert schema["properties"]["schema_version"]["const"] == version
+    assert receipt["full107_materialization_schema"] == version
 
 
 def test_an_unreadable_contract_authority_gives_no_label(tmp_path: Path) -> None:

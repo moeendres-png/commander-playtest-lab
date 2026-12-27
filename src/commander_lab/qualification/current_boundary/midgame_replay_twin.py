@@ -849,15 +849,6 @@ def last_shuffle_digest(results: Sequence[Mapping[str, Any]], seat: int) -> str 
     return None
 
 
-def first_shuffle_digest(results: Sequence[Mapping[str, Any]], seat: int) -> str | None:
-    """The result digest of the first library shuffle of ``seat``, if any."""
-    for entry in results:
-        if entry.get("operation") == "LIBRARY_SHUFFLE" and entry.get("seat") == seat:
-            digest = entry.get("result_digest")
-            return str(digest) if digest else None
-    return None
-
-
 def row_properties(
     fixture_id: str,
     record_run: ProcessRun,
@@ -992,15 +983,14 @@ def positive_receipt(
     candidate_commit: str,
     runner_digest: str,
 ) -> dict[str, Any]:
-    receipt: dict[str, Any] = {
-        "schema_version": receipt_mod.POSITIVE_FIXTURE_RECEIPT_SCHEMA,
-        "candidate": "xmage",
-        "candidate_commit": candidate_commit,
-        "runner_digest": runner_digest,
-        "fixture_id": fixture_id,
-        "test_identity": TEST_IDENTITY_PREFIX + fixture_id,
-        "execution_mode": EXECUTION_MODE,
-        "obligation_exercised": {
+    return receipt_mod.positive_fixture_receipt(
+        candidate="xmage",
+        candidate_commit=candidate_commit,
+        runner_digest=runner_digest,
+        fixture_id=fixture_id,
+        test_identity=TEST_IDENTITY_PREFIX + fixture_id,
+        execution_mode=EXECUTION_MODE,
+        obligation_exercised={
             "required_events": list(
                 (record.get("expected_events") or {}).get("required_events") or ()
             ),
@@ -1008,18 +998,14 @@ def positive_receipt(
             "requested_state_digest": record.get("requested_state_digest"),
             "obligation_digest": record.get("obligation_digest"),
         },
-        "observed_assertion": {
+        observed_assertion={
             "row_properties": dict(document["row_properties"]),
             "twin_digest": document["twin_digest"],
             "comparison_verdict": document["clean_process_twin"]["verdict"],
         },
-        "assertion_kind": "POSITIVE_BEHAVIOUR",
-        "assertion_class": "BEHAVIOUR_OBSERVED",
-        "outcome": "PASS",
-        "runtime_receipt_digest": document["twin_digest"],
-    }
-    receipt["receipt_digest"] = receipt_mod.document_digest(receipt)
-    return receipt
+        runtime_receipt_digest=document["twin_digest"],
+        extra={"assertion_class": "BEHAVIOUR_OBSERVED"},
+    )
 
 
 def seed_control(

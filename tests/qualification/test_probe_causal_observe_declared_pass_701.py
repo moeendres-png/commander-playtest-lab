@@ -204,7 +204,7 @@ def test_the_ring_allows_a_declared_multi_option_pass_at_the_checkpoint_and_trac
     authority = probe.PassAuthority(_ring_record())
     result = probe.observe_priority_ring(client, "t", authority)
     assert client.submitted == [["pass-0"], ["pass-1"], ["pass-2"]]
-    assert result["kind"] == "priority_ring_with_live_response"
+    assert result["kind"] == "priority_ring_passes"
     assert result["observed"] is True
     assert result["passes_observed"] == 3 and result["principals_observed"] == 3
     assert authority.trace == [

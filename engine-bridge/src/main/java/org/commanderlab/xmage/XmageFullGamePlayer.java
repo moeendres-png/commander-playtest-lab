@@ -3892,25 +3892,6 @@ final class XmageFullGamePlayer extends PlayerImpl {
             String trueText,
             String falseText,
             Ability source,
-            Game game
-    ) {
-        return chooseBoolean(
-                message,
-                decisionClass,
-                trueText,
-                falseText,
-                source,
-                game,
-                new JsonObject()
-        );
-    }
-
-    private boolean chooseBoolean(
-            String message,
-            String decisionClass,
-            String trueText,
-            String falseText,
-            Ability source,
             Game game,
             JsonObject context
     ) {

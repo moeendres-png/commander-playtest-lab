@@ -14,7 +14,6 @@ options, binds seeds the engines expose, observes principal-scoped output and
 classifies evidence. It never reconstructs legality or computes outcomes.
 
 Usage:
-  python3 scripts/run_current_boundary_qualification.py --candidate all
   python3 scripts/run_current_boundary_qualification.py --candidate xmage
 """
 
@@ -705,16 +704,15 @@ def _direct_positive_receipt(
         "requested_state_digest": record.get("requested_state_digest"),
         "obligation_digest": record.get("obligation_digest"),
     }
-    document: dict[str, Any] = {
-        "schema_version": receipt_mod.POSITIVE_FIXTURE_RECEIPT_SCHEMA,
-        "candidate": row.candidate,
-        "candidate_commit": candidate_commit,
-        "runner_digest": runner_digest,
-        "fixture_id": row.fixture_id,
-        "test_identity": (f"{DIRECT_RECEIPT_IDENTITY_PREFIX}{row.execution_mode}#{row.fixture_id}"),
-        "execution_mode": row.execution_mode,
-        "obligation_exercised": obligation,
-        "observed_assertion": {
+    return receipt_mod.positive_fixture_receipt(
+        candidate=row.candidate,
+        candidate_commit=candidate_commit,
+        runner_digest=runner_digest,
+        fixture_id=row.fixture_id,
+        test_identity=f"{DIRECT_RECEIPT_IDENTITY_PREFIX}{row.execution_mode}#{row.fixture_id}",
+        execution_mode=row.execution_mode,
+        obligation_exercised=obligation,
+        observed_assertion={
             "row_document_sha256": observation_digest,
             "semantic_events_sha256": receipt_mod.document_digest(
                 {"semantic_events": row.evidence.get("semantic_events", [])}
@@ -724,12 +722,9 @@ def _direct_positive_receipt(
             ),
             "principal_observation_scope": row.evidence.get("principal_observation_scope"),
         },
-        "assertion_kind": "POSITIVE_BEHAVIOUR",
-        "outcome": "PASS",
-        "runtime_receipt_digest": observation_digest,
-    }
-    document["receipt_digest"] = receipt_mod.document_digest(document)
-    return document
+        runtime_receipt_digest=observation_digest,
+        extra={},
+    )
 
 
 def persist_direct_positive_receipts(
@@ -965,7 +960,6 @@ def build_xmage_pb03_admission(materialization) -> dict[str, Any]:
             f"30-row boundary: {document['counts']}"
         )
     write("PB03_DIMENSION_ADMISSION.json", document)
-    write("PB03_ADMISSION_MATRIX.json", document)
     return document
 
 
@@ -1033,19 +1027,15 @@ def execute_candidate(candidate: str, materialization) -> dict[str, Any]:
             "decisions_observed": len(af01_live.decision_tape),
             "binding": "LIVE_GAME_REQUIRED_FOR_DECISION_TIME_INVARIANTS",
         }
-        if candidate == "xmage":
-            # #662 SLOT-06 §(b): AF01 credit and the record's capability set come
-            # from the production (full-game) lane. This compatibility-lane run
-            # stays as supporting evidence under its own name, and its declared
-            # capabilities keep feeding the compatibility-lane probes below.
-            write("AF01_XMAGE_COMPATIBILITY_SUPPORT.json", af01_doc)
-            production_af01 = run_production_lane_af01(identity)
-            write("AF01_XMAGE.json", production_af01)
-            probes["af01_verdict"] = production_af01["verdict"]
-            probes["af01_lane"] = production_af01.get("lane")
-        else:
-            write(f"AF01_{candidate.upper()}.json", af01_doc)
-            probes["af01_verdict"] = af01.verdict
+        # #662 SLOT-06 §(b): AF01 credit and the record's capability set come
+        # from the production (full-game) lane. This compatibility-lane run
+        # stays as supporting evidence under its own name, and its declared
+        # capabilities keep feeding the compatibility-lane probes below.
+        write("AF01_XMAGE_COMPATIBILITY_SUPPORT.json", af01_doc)
+        production_af01 = run_production_lane_af01(identity)
+        write("AF01_XMAGE.json", production_af01)
+        probes["af01_verdict"] = production_af01["verdict"]
+        probes["af01_lane"] = production_af01.get("lane")
         # Carry the provider's DECLARED capabilities into the run identity. Block
         # attribution must consult what this candidate says it supports, not a
         # hard-coded statement about one candidate applied to all of them.

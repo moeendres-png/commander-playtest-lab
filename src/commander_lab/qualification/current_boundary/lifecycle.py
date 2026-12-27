@@ -36,13 +36,6 @@ REQUIRED_LIFECYCLE_STEPS: tuple[str, ...] = (
     "decision_drive",
 )
 
-# Steps that additionally prove a real external decision was bound, which is
-# what distinguishes a played game from a created one.
-_DECISION_PROOF_KEYS: tuple[str, ...] = (
-    "priority_reached",
-    "decision_identity_shape",
-)
-
 
 def lifecycle_completeness(result: dict[str, Any]) -> dict[str, Any]:
     """Classify one lifecycle run as complete or incomplete, and say why.
