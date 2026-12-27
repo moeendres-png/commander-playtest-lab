@@ -45,9 +45,8 @@ on:
   workflow_dispatch:
     inputs:
       xmage_commit:
-        description: Verified full XMage commit SHA
-        required: true
-        default: d73c1016a0f5ab6eb70922ff788ceaeb776be016
+        description: Verified full XMage commit SHA (empty means the pin in config/rules_engines.json)
+        required: false
 
 permissions:
   contents: read
@@ -60,7 +59,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  XMAGE_COMMIT: ${{ inputs.xmage_commit || 'd73c1016a0f5ab6eb70922ff788ceaeb776be016' }}
+  XMAGE_COMMIT_INPUT: ${{ inputs.xmage_commit }}
   ENGINE_PROVIDER: xmage
   ENGINE_MODE: external
   ALLOW_TACTICAL_ORACLE_FALLBACK: "false"
@@ -82,16 +81,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Validate immutable XMage input
+      - name: Checkout lab
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Resolve and validate the XMage commit
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$XMAGE_COMMIT" =~ ^[0-9a-f]{40}$ ]] || {
+          pin="$(python3 scripts/docker_resolve_engine_pin.py --provider xmage)"
+          commit="$(sed -n 's/^XMAGE_ENGINE_COMMIT=//p' <<<"$pin")"
+          # A manual dispatch may name another commit; it is validated the same way.
+          commit="${XMAGE_COMMIT_INPUT:-$commit}"
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || {
             echo "xmage_commit must be a full 40-character lowercase hexadecimal commit SHA" >&2
             exit 1
           }
-      - name: Checkout lab
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+          echo "XMAGE_COMMIT=$commit" >> "$GITHUB_ENV"
       - name: Checkout pinned XMage
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

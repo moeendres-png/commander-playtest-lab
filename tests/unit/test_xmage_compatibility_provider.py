@@ -97,7 +97,8 @@ def test_current_external_workflow_uses_compatibility_candidate(repo_root: Path)
     )
 
     assert f"repository: {XMAGE_ACTIONS_REPOSITORY}" in workflow
-    assert f"default: {XMAGE_COMMIT}" in workflow
+    assert "scripts/docker_resolve_engine_pin.py --provider xmage" in workflow
+    assert XMAGE_COMMIT not in workflow
     assert "git describe --tags --always" in workflow
     assert "engine-bridge/pom.xml" in workflow
     assert "scripts/run_external_b3_regression.py" in workflow
