@@ -1,5 +1,8 @@
 # Runbook: Datensammlung Welle 1 am Owner-PC wiederholen
 
+> Stand Dezember 2026: Ein Teil der Skripte ist entfernt (siehe `README.md`). Befehle, deren Skript
+> fehlt, laufen nur mit einem älteren Stand aus der Git-Historie.
+
 Schritt für Schritt, Windows (PowerShell) und WSL/Linux (bash). Ergebnis und Hintergrund:
 `README.md`. Die Skripte liegen in `scripts/data_wave1/`; sie sammeln nur in einen
 **Staging-Ordner außerhalb des Repositorys** und importieren nichts. Der einzige Schreibzugriff auf

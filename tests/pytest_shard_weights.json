@@ -292,6 +292,7 @@
   "tests/unit/test_rating_v4_round2_guide.py": 1.2,
   "tests/unit/test_rating_v4_rounds.py": 2.9,
   "tests/unit/test_rating_v4_select_pilot.py": 0.2,
+  "tests/unit/test_rating_v4_stage2_bws.py": 0.2,
   "tests/unit/test_real_4p_full_game_smoke.py": 0.1,
   "tests/unit/test_real_4p_progress_contract.py": 0.1,
   "tests/unit/test_real_4p_progress_execution.py": 0.1,

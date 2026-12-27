@@ -5,8 +5,8 @@ Kartenliste in **deckspezifisches Entscheidungswissen** für die Piloten:
 Der generische Pilot (`GenericCommanderPilot`) spielt heute jedes Deck mit
 denselben Gewichten und derselben Eröffnungslogik. Die Guides liefern die
 Parameter, mit denen daraus ein deckspezifischer Pilot wird — nach exakt
-dem Muster, das die handgebauten Spezialisten (`RogShaiPilot`,
-`KorvoldPilot` in `src/commander_lab/agents/pilots.py`) heute schon nutzen:
+dem Muster, das der handgebaute Spezialist (`RogShaiPilot`
+in `src/commander_lab/agents/pilots.py`) heute schon nutzt:
 Gewichts-Deltas auf den `PilotUtilityWeights`, ein `specialist_bonus` aus
 Paketen/Kartenregeln und eine eigene Eröffnungswertung
 (`opening_hand_specialist_bonus` / `opening_card_value`).
