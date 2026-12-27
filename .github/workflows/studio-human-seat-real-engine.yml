@@ -13,6 +13,7 @@ on:
       - "src/commander_lab/studio/static/boardclick.js"
       - "src/commander_lab/studio/static/vorspulen.js"
       - "tests/unit/test_human_seat_play_1169.py"
+      - "tests/unit/test_play_action_categories_1817.py"
       - "src/commander_lab/__init__.py"
       - "src/commander_lab/agents/**"
       - "src/commander_lab/bridge_qualification.py"
@@ -45,6 +46,7 @@ on:
       - "src/commander_lab/studio/static/boardclick.js"
       - "src/commander_lab/studio/static/vorspulen.js"
       - "tests/unit/test_human_seat_play_1169.py"
+      - "tests/unit/test_play_action_categories_1817.py"
       - "src/commander_lab/__init__.py"
       - "src/commander_lab/agents/**"
       - "src/commander_lab/bridge_qualification.py"
@@ -81,7 +83,7 @@ env:
 jobs:
   human-seat-real-engine:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - name: Checkout lab
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -133,12 +135,13 @@ jobs:
         working-directory: engine-bridge
         run: mvn -B -ntp -DskipTests package
 
-      - name: Run real-engine human-seat play-routes test (skip fails job)
+      - name: Run real-engine human-seat play-routes tests (skip fails job)
         run: |
           set -euo pipefail
           pytest -v -rs --junitxml=junit-human-seat.xml \
             tests/unit/test_human_seat_play_1169.py \
-            -k test_real_engine_human_seat_plays_a_game_to_its_end_through_the_play_routes
+            tests/unit/test_play_action_categories_1817.py \
+            -k "plays_a_game_to_its_end_through_the_play_routes or seed_2123004 or five_and_six_seats or land_and_cast_spell_types"
           python - <<'PY'
           import xml.etree.ElementTree as ET
           from pathlib import Path
@@ -150,6 +153,6 @@ jobs:
           errors = int(suite.attrib.get("errors", "0"))
           skipped = int(suite.attrib.get("skipped", "0"))
           print(f"human-seat real-engine: tests={tests} failures={failures} errors={errors} skipped={skipped}")
-          assert tests == 1 and failures == 0 and errors == 0 and skipped == 0
+          assert tests == 7 and failures == 0 and errors == 0 and skipped == 0
           PY
           rm -f junit-human-seat.xml

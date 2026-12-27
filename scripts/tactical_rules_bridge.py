@@ -79,8 +79,8 @@ def capabilities() -> dict:
         "target_selection_supported": False,
         "mode_selection_supported": False,
         "trigger_order_supported": False,
-        "mulligan_supported": True,
-        "concede_supported": True,
+        "mulligan_supported": False,
+        "concede_supported": False,
         "game_shutdown_supported": True,
         "engine_shutdown_supported": True,
         "runtime_kind": "tactical_oracle",
@@ -247,12 +247,10 @@ def main() -> int:
                 EngineMessageType.SELECT_TARGETS,
                 EngineMessageType.CHOOSE_MODES,
                 EngineMessageType.ORDER_TRIGGERS,
+                EngineMessageType.RESOLVE_MULLIGAN,
+                EngineMessageType.CONCEDE,
             }:
                 fail(request_id, "unsupported_message", kind.value)
-            elif kind == EngineMessageType.RESOLVE_MULLIGAN:
-                ok(request, {"resolved": True, "validation_level": "tactical_oracle"})
-            elif kind == EngineMessageType.CONCEDE:
-                ok(request, {"conceded": True, "validation_level": "tactical_oracle"})
             else:
                 fail(request_id, "unsupported_message", kind.value)
         except Exception as exc:  # deterministic external contract boundary

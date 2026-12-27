@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import importlib.util
 import json
 import random
@@ -292,3 +293,21 @@ def test_complete_blocks_keeps_everything_when_nothing_failed() -> None:
     kept, counts = rank.complete_blocks({"a": games, "b": [dict(g) for g in games]})
     assert counts["blocks_dropped"] == 0
     assert len(kept["a"]) == 20
+
+
+def _table_file(path: Path, variant: str, status: str) -> Path:
+    games = [
+        {"pod": "p0", "seed": 1, "rotation": rotation, "status": status} for rotation in range(4)
+    ]
+    path.write_text(json.dumps({"variant": variant, "games": games}), encoding="utf-8")
+    return path
+
+
+def test_analysis_refuses_no_complete_block_and_a_variant_given_twice(tmp_path: Path) -> None:
+    module = _module()
+    failed = _table_file(tmp_path / "a.json", "a", "failed")
+    with pytest.raises(SystemExit, match="no block finished"):
+        module.analyze_command(argparse.Namespace(tables=[failed], json=None))
+    first = _table_file(tmp_path / "b.json", "b", "ok")
+    with pytest.raises(SystemExit, match="given twice"):
+        module.analyze_command(argparse.Namespace(tables=[first, first], json=None))

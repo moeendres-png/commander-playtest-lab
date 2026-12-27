@@ -185,6 +185,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     before, after = reports
     try:
         diffs = compare_reports(before, after)
+        if not diffs:
+            raise ReportError("neither report holds a pod, so nothing was compared")
     except ReportError as exc:
         print(f"unusable report: {exc}", file=sys.stderr)
         return 2

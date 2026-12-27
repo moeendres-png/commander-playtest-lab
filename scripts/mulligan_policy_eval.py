@@ -297,7 +297,7 @@ def _one_hand(
             views, bottom, commander_names=commander_names
         )
         gone = {int(action_id.split("-")[1]) for action_id in ids}
-        rest = [hand[i] for i in sorted(gone)] + rest
+        rest = rest + [hand[i] for i in sorted(gone)]  # to the bottom: drawn last
         hand = [card for i, card in enumerate(hand) if i not in gone]
     run.mulligans = mulligans
     run.hand_after_chain = len(hand)

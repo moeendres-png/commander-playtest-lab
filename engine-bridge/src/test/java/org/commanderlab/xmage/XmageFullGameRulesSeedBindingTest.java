@@ -2,10 +2,13 @@ package org.commanderlab.xmage;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import mage.cards.Card;
 import mage.constants.MultiplayerAttackOption;
 import mage.constants.RangeOfInfluence;
 import mage.game.CommanderFreeForAll;
+import mage.game.Game;
 import mage.game.mulligan.MulliganType;
+import mage.players.Player;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -17,6 +20,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -63,18 +67,13 @@ class XmageFullGameRulesSeedBindingTest {
 
     @Test
     void sameSeedTwinsOpenIdentically() throws Exception {
-        JsonObject first = openFirstDecision(BINDING_SEED, "ws213-twin-a");
-        JsonObject second = openFirstDecision(BINDING_SEED, "ws213-twin-b");
-        // Native UUID identities differ per game by design; the semantically
-        // relevant opening (decision class and actor seat) must reproduce.
-        assertEquals(
-                first.get("decision_class").getAsString(),
-                second.get("decision_class").getAsString()
-        );
-        assertEquals(
-                first.get("seat").getAsInt(),
-                second.get("seat").getAsInt()
-        );
+        List<String> first = openingCards(BINDING_SEED, "ws213-twin-a");
+        List<String> second = openingCards(BINDING_SEED, "ws213-twin-b");
+        // Native UUID identities differ per game by design; the dealt hands and
+        // the library order must reproduce by card name, seat by seat.
+        assertEquals(first, second);
+        // Control: the comparison sees the seed, it is not constant.
+        assertNotEquals(first, openingCards(BINDING_SEED + 1, "ws213-other-seed"));
     }
 
     @Test
@@ -127,20 +126,35 @@ class XmageFullGameRulesSeedBindingTest {
                 "RandomUtil code use must not remain in the credited session path");
     }
 
-    private static JsonObject openFirstDecision(long seed, String gameId) throws Exception {
+    /** Per seat the opening hand and the library in order, at the first mulligan decision. */
+    private static List<String> openingCards(long seed, String gameId) throws Exception {
         XmageDeckImporter importer = new XmageDeckImporter();
         List<String> handles = importCopies(importer, loadRogShaiRuntimeDeck(), 4);
         XmageFullGameSession session = new XmageFullGameSession(
                 gameId, handles, 0, 40, seed, importer
         );
-        session.start();
-        for (int step = 0; step < 30; step++) {
-            JsonObject payload = session.pendingDecisionPayload();
-            if (!payload.get("decision").isJsonNull()) {
-                return payload.getAsJsonObject("decision");
+        try {
+            session.start();
+            for (int step = 0; step < 8; step++) {
+                session.pendingDecisionPayload();
+                if ("mulligan".equals(session.parkedDecisionClass())) {
+                    Game game = session.restorationGame();
+                    List<String> seats = new ArrayList<>();
+                    for (Player player : XmageSeating.playersInSeatOrder(game)) {
+                        List<String> hand = player.getHand().getCards(game).stream()
+                                .map(Card::getName).sorted().toList();
+                        assertEquals(7, hand.size(), "the opening hand is dealt");
+                        seats.add("hand " + hand + " library "
+                                + player.getLibrary().getCards(game).stream().map(Card::getName).toList());
+                    }
+                    return seats;
+                }
+                session.submitAction(FullGameTestPilot.choose(session.legalActionsPayload()));
             }
+        } finally {
+            session.shutdownGame();
         }
-        throw new IllegalStateException("no opening decision observed for " + gameId);
+        throw new IllegalStateException("no mulligan decision observed for " + gameId);
     }
 
     private static List<String> importCopies(XmageDeckImporter importer, RuntimeDeck deck, int count) {

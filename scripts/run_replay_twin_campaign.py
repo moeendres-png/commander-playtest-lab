@@ -154,10 +154,10 @@ def run_xmage(args: argparse.Namespace, work_dir: Path) -> dict[str, Any]:
         document["missing_capability"] = {
             "channel": "xmage_full_game_bridge_build",
             "detail": (
-                f"the Lab XMage bridge is not built in this checkout: {classpath} is absent; "
+                f"the Lab XMage bridge is not built in this checkout: {classpath.name} is absent; "
                 "the full-game lane cannot be launched"
             ),
-            "evidence_channel": str(classpath),
+            "evidence_channel": classpath.name,
         }
         return document
     try:
@@ -174,7 +174,7 @@ def run_xmage(args: argparse.Namespace, work_dir: Path) -> dict[str, Any]:
     if args.xmage_mage_jar is not None:
         command = _apply_mage_jar_override(command, args.xmage_mage_jar)
         document["mage_jar_override"] = {
-            "path": str(args.xmage_mage_jar),
+            "path": args.xmage_mage_jar.name,
             "sha256": hashlib_sha256(args.xmage_mage_jar),
         }
     document["fixture"] = {
@@ -254,7 +254,7 @@ def main() -> int:
         results[candidate] = str(document["verdict"])
         print(f"{candidate}: {document['verdict']}")
     print(json.dumps({"verdicts": results}, sort_keys=True))
-    return 0
+    return 1 if {"FAIL", "UNKNOWN"} & set(results.values()) else 0
 
 
 if __name__ == "__main__":

@@ -163,6 +163,20 @@ def test_read_process_identity_observes_the_live_process() -> None:
     assert identity.command_sha256 == rt.sha256_json(["python3", "-c", "x"])
 
 
+def test_a_process_document_names_no_local_directory() -> None:
+    command = (
+        "/opt/jdk/bin/java",
+        "-cp",
+        "/home/a b/x.jar:/home/a/y.jar",
+        "-Dd=/home/a/db",
+        "m.Main",
+    )
+    identity = rt.read_process_identity(os.getpid(), role="TEST", command=command)
+    document = identity.to_document()
+    assert document["command"] == ["java", "-cp", "x.jar:y.jar", "-Dd=db", "m.Main"]
+    assert document["command_sha256"] == rt.sha256_json(list(command))
+
+
 def test_read_pidfile_identity_round_trip(tmp_path: Path) -> None:
     pidfile = tmp_path / "engine.pid"
     pidfile.write_text("4321 777777 boot-abc\n", encoding="utf-8")

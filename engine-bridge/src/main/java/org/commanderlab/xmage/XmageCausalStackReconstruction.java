@@ -367,6 +367,13 @@ final class XmageCausalStackReconstruction {
             }
         }
 
+        for (StackObject object : session.restorationGame().getStack()) {
+            if (!stackIds.containsValue(object.getId())) {
+                throw new ReconstructionException(
+                        "UNREQUESTED_STACK_OBJECT", object.getName());
+            }
+        }
+
         // Final top-to-bottom source ordering must match the frozen request.
         List<String> expectedTopToBottom = new ArrayList<>();
         for (JsonElement element

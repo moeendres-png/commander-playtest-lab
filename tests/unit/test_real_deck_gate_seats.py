@@ -417,12 +417,12 @@ def test_single_report_carries_class_deck_manifest_counts_and_jar_hash(
     digest = hashlib.sha256(b"synthetic jar bytes").hexdigest()
     assert block["jar"] == {
         "status": "HASHED",
-        "path": str(jar),
+        "path": jar.name,
         "sha256": digest,
         "size_bytes": len(b"synthetic jar bytes"),
         "sha256_after_run": digest,
         "unchanged": True,
-        "command": ["java", "-jar", str(jar.resolve()), "full-game"],
+        "command": ["java", "-jar", jar.name, "full-game"],
         "jvm_flags_env": None,
         "java_tool_options": "NOT_SET",
         "jdk_java_options": "NOT_SET",
@@ -1011,7 +1011,14 @@ def test_environment_command_with_jvm_options_and_agent_is_accepted_and_reported
     assert gate.cmd_single(_single_args(tmp_path, player_count=5, jar=jar)) == 0
     reported = json.loads((tmp_path / "single.json").read_text())["seat_gate"]["jar"]
     assert constructed == [tuple(command.split())]
-    assert reported["command"] == command.split()
+    assert reported["command"] == [
+        "java",
+        "-XX:+UseSerialGC",
+        "-javaagent:agent.jar",
+        "-jar",
+        jar.name,
+        "full-game",
+    ]
     assert reported["jvm_flags_env"] is None
 
 
@@ -1020,18 +1027,21 @@ def test_the_effective_command_names_the_jvm_flags_the_client_splices_in(
 ) -> None:
     jar = _fake_jar(tmp_path)
     _install_runner(monkeypatch)
-    monkeypatch.setenv(gate.XMAGE_JVM_FLAGS_ENV, "-javaagent:/opt/a.jar -Xmx1g")
+    monkeypatch.setenv(gate.XMAGE_JVM_FLAGS_ENV, "-javaagent:/opt/a.jar -Xmx1g -Dapi.key=s3cret")
     assert gate.cmd_single(_single_args(tmp_path, player_count=5, jar=jar)) == 0
     reported = json.loads((tmp_path / "single.json").read_text())["seat_gate"]["jar"]
     assert reported["command"] == [
         "java",
-        "-javaagent:/opt/a.jar",
+        "-javaagent:a.jar",
         "-Xmx1g",
+        "-Dapi.key=SET",
         "-jar",
-        str(jar.resolve()),
+        jar.name,
         "full-game",
     ]
-    assert reported["jvm_flags_env"] == "-javaagent:/opt/a.jar -Xmx1g"
+    assert reported["jvm_flags_env"] == "SET"
+    assert len(reported["jvm_flags_env_sha256"]) == 64
+    assert "s3cret" not in (tmp_path / "single.json").read_text()
 
 
 @pytest.mark.parametrize(
@@ -1166,12 +1176,15 @@ def test_tool_option_variables_are_reported_and_an_agent_in_them_is_refused(
 ) -> None:
     jar = _fake_jar(tmp_path)
     _install_runner(monkeypatch)
-    monkeypatch.setenv(name, "-Xmx2g")
+    value = "-Xmx2g -Dapi.key=s3cret -Xlog:/private/dir/gc.log"
+    monkeypatch.setenv(name, value)
     assert gate.cmd_single(_single_args(tmp_path, player_count=5, jar=jar)) == 0
     reported = json.loads((tmp_path / "single.json").read_text())["seat_gate"]["jar"]
     other = "jdk_java_options" if name == "JAVA_TOOL_OPTIONS" else "java_tool_options"
-    assert reported[name.lower()] == "-Xmx2g"
+    assert reported[name.lower()] == "SET"
+    assert reported[f"{name.lower()}_sha256"] == hashlib.sha256(value.encode()).hexdigest()
     assert reported[other] == "NOT_SET"
+    assert "s3cret" not in (tmp_path / "single.json").read_text()
     monkeypatch.setenv(name, "-Xmx2g -JavaAgent:/x/agent.jar")
     assert gate.cmd_single(_single_args(tmp_path, player_count=5, jar=jar)) == 2
     assert "-javaagent" in capsys.readouterr().err.lower()

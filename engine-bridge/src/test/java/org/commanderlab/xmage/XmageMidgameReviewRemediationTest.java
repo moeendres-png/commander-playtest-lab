@@ -4,8 +4,13 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import mage.cards.Card;
+import mage.constants.Zone;
+import mage.game.Game;
+import mage.players.Player;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -168,7 +173,13 @@ class XmageMidgameReviewRemediationTest {
      */
     private static JsonObject driveToArrivalCheckpoint(
             Lane lane, String fixtureId, JsonObject requesterPayload) {
-        lane.ok("create_midgame_game", createRequest("remediation-" + fixtureId, fixtureId, SEED));
+        return driveToArrivalCheckpoint(lane, fixtureId,
+                createRequest("remediation-" + fixtureId, fixtureId, SEED), requesterPayload);
+    }
+
+    private static JsonObject driveToArrivalCheckpoint(
+            Lane lane, String fixtureId, JsonObject create, JsonObject requesterPayload) {
+        lane.ok("create_midgame_game", create);
         lane.ok("start_midgame_game", null);
         JsonObject temporalState = frozenRecord(fixtureId).getAsJsonObject("temporal_state");
         String requestedPhase = temporalState.get("phase").getAsString().toUpperCase();
@@ -447,20 +458,120 @@ class XmageMidgameReviewRemediationTest {
      */
 
     @Test
-    void theLiveArrivalMismatchListCarriesNoForeignHandIdentity() {
+    void theLiveArrivalMismatchListCarriesNoForeignHandIdentity() throws Exception {
         Lane lane = newLane();
-        JsonObject arrival = driveToArrivalCheckpoint(
-                lane, PRIVACY_FIXTURE, actorPayload("P1"));
-        for (JsonElement element : arrival.getAsJsonArray("mismatches")) {
-            String mismatch = element.getAsString();
-            assertFalse(mismatch.contains("<hand-identity-redacted>") && mismatch.contains("P1"),
-                    "P1's own hand identity is not redacted for P1: " + mismatch);
-            if (mismatch.contains("|HAND|")) {
-                assertFalse(mismatch.contains("P2|HAND|") || mismatch.contains("P3|HAND|")
-                                || mismatch.contains("P4|HAND|"),
-                        "a foreign hand identity must have been redacted: " + mismatch);
+        String card = "Runeclaw Bear";
+        arriveWithPlantedP2Card(lane, card);
+
+        // Force a real mismatch: the injected card leaves P2's live hand.
+        Game game = liveGame(lane);
+        int removed = 0;
+        for (Player player : game.getPlayers().values()) {
+            for (Card held : new ArrayList<>(player.getHand().getCards(game))) {
+                if (card.equals(held.getName())) {
+                    player.getHand().remove(held.getId());
+                    removed++;
+                }
             }
         }
+        assertEquals(1, removed, "exactly the planted card left the hand");
+
+        JsonArray mismatches = lane.ok("complete_midgame_arrival", actorPayload("P1"))
+                .getAsJsonArray("mismatches");
+        String reported = mismatches.toString();
+        assertFalse(reported.contains(card),
+                "P1 must not receive P2's hidden hand identity: " + reported);
+        assertFalse(reported.matches("(?s).*native_id=[0-9a-f]{8}-.*"),
+                "no native handle of a hidden card crosses the boundary: " + reported);
+        assertTrue(reported.contains("hand subset P2<hand-identity-redacted>"),
+                "the live comparison reports the missing hand card: " + reported);
+        assertTrue(reported.contains("hand injected object missing: P2"),
+                "the live comparison reports the missing injected object: " + reported);
+    }
+
+    @Test
+    void aFaceDownExiledCardNeverAppearsInTheNeutralObservation() throws Exception {
+        Lane lane = newLane();
+        String hidden = "Runeclaw Bear";
+        String shown = "Serra Angel";
+        arriveWithPlantedP2Card(lane, hidden, shown);
+        Game game = liveGame(lane);
+        for (Player player : game.getPlayers().values()) {
+            for (Card held : new ArrayList<>(player.getHand().getCards(game))) {
+                if (!hidden.equals(held.getName()) && !shown.equals(held.getName())) {
+                    continue;
+                }
+                player.getHand().remove(held.getId());
+                game.getExile().add(held);
+                game.setZone(held.getId(), Zone.EXILED);
+                held.setFaceDown(hidden.equals(held.getName()), game);
+            }
+        }
+
+        JsonObject answer = lane.ok("complete_midgame_arrival", new JsonObject());
+        String observation = answer.getAsJsonObject("observation").toString();
+        assertTrue(observation.contains(shown),
+                "a face-up exiled card is public: " + observation);
+        assertFalse(answer.toString().contains(hidden),
+                "a face-down exiled card has no public name: " + answer);
+    }
+
+    @Test
+    void requestedDimensionsTheReadbackDoesNotCompareAreNamed() {
+        assertEquals("[\"action_cost_state\"]",
+                driveToArrivalCheckpoint(newLane(), PRIVACY_FIXTURE, new JsonObject())
+                        .getAsJsonArray("not_compared").toString(),
+                "the frozen record requests action costs, but neither damage nor combat");
+
+        JsonObject record = frozenRecord(PRIVACY_FIXTURE).deepCopy();
+        JsonObject edge = new JsonObject();
+        edge.addProperty("combat_damage", 7);
+        edge.addProperty("damaged_player", "P2");
+        edge.addProperty("source_commander_id", "cmd:P1-A");
+        record.getAsJsonObject("commander_state")
+                .getAsJsonArray("commander_damage_matrix").add(edge);
+        JsonObject combat = new JsonObject();
+        JsonArray eligible = new JsonArray();
+        eligible.add("obj:any");
+        combat.add("eligible_attackers", eligible);
+        record.add("combat_state", combat);
+        JsonObject create = createRequest("remediation-not-compared", PRIVACY_FIXTURE, SEED);
+        create.add("requested_starting_state", record);
+
+        JsonArray named = driveToArrivalCheckpoint(
+                newLane(), PRIVACY_FIXTURE, create, new JsonObject())
+                .getAsJsonArray("not_compared");
+        assertEquals("[\"commander_state.commander_damage_matrix\",\"combat_state\","
+                        + "\"action_cost_state\"]",
+                named.toString());
+    }
+
+    /** Arrives on the privacy fixture with the named cards added to P2's hand. */
+    private static void arriveWithPlantedP2Card(Lane lane, String... cards) {
+        JsonObject record = frozenRecord(PRIVACY_FIXTURE).deepCopy();
+        for (int index = 0; index < cards.length; index++) {
+            JsonObject object = new JsonObject();
+            object.addProperty("semantic_id", "obj:hidden-p2-" + index);
+            object.addProperty("card_identity", cards[index]);
+            object.addProperty("owner", "P2");
+            object.addProperty("controller", "P2");
+            object.addProperty("zone", "hand");
+            object.addProperty("tapped", false);
+            object.add("counters", new JsonObject());
+            record.getAsJsonArray("semantic_objects").add(object);
+        }
+        JsonObject create = createRequest("remediation-planted-hand", PRIVACY_FIXTURE, SEED);
+        create.add("requested_starting_state", record);
+        JsonObject arrived = driveToArrivalCheckpoint(
+                lane, PRIVACY_FIXTURE, create, actorPayload("P1"));
+        assertEquals(0, arrived.getAsJsonArray("mismatches").size(),
+                "the planted state verifies before it is disturbed: " + arrived);
+    }
+
+    private static Game liveGame(Lane lane) throws ReflectiveOperationException {
+        Field sessionField = XmageMidgameJsonlBridge.class.getDeclaredField("session");
+        sessionField.setAccessible(true);
+        return ((XmageFullGameSession) sessionField.get(lane.bridge())).restorationGame();
     }
 
     // ------------------------------------------------------------------

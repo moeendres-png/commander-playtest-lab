@@ -190,10 +190,10 @@ def main() -> int:
         for status in ("OK", "FAILED", "INFRASTRUCTURE_ERROR")
     }
     summary = {
-        "jar": str(jar),
+        "jar": jar.name,
         "jar_sha256": hashlib.sha256(jar.read_bytes()).hexdigest(),
         "engine_version": engine_version,
-        "deck_dir": str(args.deck_dir),
+        "deck_dir": args.deck_dir.name,
         "decks_total": len(results),
         "decks_ok": count["OK"],
         "decks_failed": count["FAILED"],
