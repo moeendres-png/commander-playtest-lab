@@ -1044,12 +1044,9 @@ class CardStrength(TypedDict):
     borderline: bool
     borderline_cut: str | None
     cut_distance: float | None
-    # D4: ``confidence`` / ``confidence_level`` hang on the COUNT (numerator) of the shares; the
-    # earlier definition on the denominator stays as ``confidence_by_denominator`` (+ level), and
+    # D4: ``confidence`` / ``confidence_level`` hang on the COUNT (numerator) of the shares, and
     # ``zero_count_thin`` names the components whose counted zero rests on fewer than
     # ``CONFIDENCE_ZERO_MIN_DENOMINATOR`` decks (a zero that is real, but thin).
-    confidence_by_denominator: float | None
-    confidence_by_denominator_level: str | None
     zero_count_thin: list[str]
     # "gezaehlte_null" when more than half of the confidence weight rests on counted zeros
     # (confidence in an absence, 0 of N decks), else "zaehler"; None without a confidence.
@@ -1062,24 +1059,6 @@ def _confidence_rows(components: Collection[ComponentResult]) -> list[ComponentR
         for row in components
         if row["weight"] > 0 and row["percentile"] is not None and row["denominator"]
     ]
-
-
-def confidence_by_denominator_value(
-    coverage: float, components: Collection[ComponentResult]
-) -> float:
-    """The confidence of #1365, kept for reference: ``coverage`` times the weight-weighted mean of
-    ``N / (N + CONFIDENCE_K)`` over the weighted components that have a value and a denominator
-    N. It hangs on the DENOMINATOR, so a card in 3 of 10 128 decks scores as sure as one in
-    3 000 (all 922 cards of the Chulane pool were "high"); ``confidence_value`` replaces it."""
-    rows = _confidence_rows(components)
-    total = sum(row["weight"] for row in rows)
-    if total <= 0:
-        return 0.0
-    reliability = sum(
-        row["weight"] * (row["denominator"] or 0) / ((row["denominator"] or 0) + CONFIDENCE_K)
-        for row in rows
-    )
-    return round(coverage * reliability / total, 4)
 
 
 def count_reliability(row: ComponentResult) -> float:
@@ -1924,98 +1903,6 @@ def tier_stability(
     return result
 
 
-# ---------- the weight per source family (D2) ----------
-
-# Which source family each component reads from, taken from the code (never from a label); line
-# numbers as of #1369:
-# - the source-deck corpus: ``deck_universe`` counts the commander's local decks with
-#   ``universe_view.spread_for_spec(universe_choice.local_spec(...))`` (strength_view.py:1022, the
-#   ``KIND_LOCAL`` branch of ``prepare``); ``corpus_signals.count_corpus`` (corpus_signals.py:126,
-#   called at strength_view.py:1043) counts the SAME decks again, once as a whole and once per
-#   cohort. ``corpus_log_lift`` takes its numerator from that whole count
-#   (corpus_signals.py:168, ``corpus_observations``), ``corpus_tuned`` and the numerator of
-#   ``corpus_bracket_slope`` from the bracket 4+5 cohort, the slope's comparison from bracket 2.
-#   Nested subsets of the same decks, not independent confirmations.
-# - EDHREC pages and themes: ``edhrec_theme_reach`` (strength_view.py:288
-#   ``_theme_reach_observations``), ``global_inclusion`` (the stored ``edhrec_global_inclusion``),
-#   ``commander_inclusion``, ``bracket_inclusion`` and ``synergy`` (stored EDHREC commander pages,
-#   read by ``_signal_observations``, strength_view.py:192).
-# - tournament: ``corpus_signals.tournament_observations`` (corpus_signals.py:229, called at
-#   strength_view.py:1066) adds EDHTop16 and the corpus bracket 5 (a subset of the source decks)
-#   to one n / N (D5).
-# - combos: ``_combo_observations`` (strength_view.py:392) / the stored EDHREC combo signal.
-# - everything else (Playgroup, the TopDeck lists): other,
-#   weight 0 in the defaults.
-FAMILY_SOURCE_DECKS = "source_decks"
-FAMILY_EDHREC = "edhrec"
-FAMILY_TOURNAMENT = "tournament"
-FAMILY_COMBOS = "combos"
-FAMILY_OTHER = "other"
-SOURCE_DECKS_NOTE = "verschachtelte Teilmengen derselben Decks, keine unabhängigen Bestätigungen"
-TOURNAMENT_FAMILY_NOTE = (
-    "EDHTop16 und Korpus-Bracket 5 (Teilmenge der Quelldecks) zu einem n/N addiert (E3.a)"
-)
-EDHREC_FAMILY_NOTE = "veröffentlichte EDHREC-Zahlen (Seiten, Themen, Gesamtaufnahme)"
-OTHER_FAMILY_NOTE = "Playgroup und TopDeck-Listen"
-WEIGHT_FAMILIES: tuple[tuple[str, str, tuple[str, ...], str], ...] = (
-    (
-        FAMILY_SOURCE_DECKS,
-        "Quelldeck-Korpus (alle lokalen Decks)",
-        (DECK_UNIVERSE, CORPUS_TUNED, CORPUS_LOG_LIFT, CORPUS_BRACKET_SLOPE),
-        SOURCE_DECKS_NOTE,
-    ),
-    (
-        FAMILY_EDHREC,
-        "EDHREC-Seiten/Themen",
-        (EDHREC_THEME_REACH, GLOBAL_INCLUSION, COMMANDER_INCLUSION, BRACKET_INCLUSION, SYNERGY),
-        EDHREC_FAMILY_NOTE,
-    ),
-    (FAMILY_TOURNAMENT, "Turnier", (TOURNAMENT,), TOURNAMENT_FAMILY_NOTE),
-    (FAMILY_COMBOS, "Kombos", (COMBOS,), ""),
-)
-
-
-class WeightFamily(TypedDict):
-    family: str
-    label: str
-    components: list[str]
-    effective_weight: float
-    share_of_total: float
-    note: str
-
-
-def weight_families(settings: StrengthSettings) -> list[WeightFamily]:
-    """The effective weight of ``settings`` per source family (D2), as the index uses it: the
-    weights after rule E2.a and the bracket switch (field ``effective_weight``).
-    ``deck_universe`` counts as source-deck corpus because the index reads the commander's local
-    decks (hard-coded: with a stored universe profile or a counted repo universe it would read
-    another deck set). Every component belongs to
-    exactly one family; ``share_of_total`` is the family weight over the total weight (0 without
-    any positive weight). Display only: no weight changes."""
-    all_components = COMPONENTS
-    named = {name for _key, _label, names, _note in WEIGHT_FAMILIES for name in names}
-    rest = tuple(name for name in all_components if name not in named)
-    groups = (
-        *WEIGHT_FAMILIES,
-        (FAMILY_OTHER, "Sonstige (Gewicht 0 im Standard)", rest, OTHER_FAMILY_NOTE),
-    )
-    weights = {name: settings.effective_weight(name) for name in all_components}
-    total = sum(weights.values())
-    return [
-        {
-            "family": key,
-            "label": label,
-            "components": list(names),
-            "effective_weight": round(sum(weights[name] for name in names), 4),
-            "share_of_total": round(sum(weights[name] for name in names) / total, 4)
-            if total > 0
-            else 0.0,
-            "note": note,
-        }
-        for key, label, names, note in groups
-    ]
-
-
 def score_pool(
     settings: StrengthSettings,
     observations: Mapping[str, Mapping[str, Observation]],
@@ -2223,8 +2110,6 @@ def score_pool(
                 "borderline": False,
                 "borderline_cut": None,
                 "cut_distance": None,
-                "confidence_by_denominator": None,
-                "confidence_by_denominator_level": None,
                 "zero_count_thin": [],
                 "confidence_basis": None,
             }
@@ -2286,16 +2171,6 @@ def score_pool(
             "borderline": borderline,
             "borderline_cut": cut_tier,
             "cut_distance": cut_gap,
-            "confidence_by_denominator": (
-                confidence_by_denominator_value(coverage, components)
-                if index is not None and tier in TIERS
-                else None
-            ),
-            "confidence_by_denominator_level": (
-                confidence_level(confidence_by_denominator_value(coverage, components))
-                if index is not None and tier in TIERS
-                else None
-            ),
             "zero_count_thin": (
                 zero_count_thin_components(components)
                 if index is not None and tier in TIERS

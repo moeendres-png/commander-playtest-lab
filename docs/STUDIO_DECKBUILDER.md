@@ -670,8 +670,7 @@ The agreement with the counted lists stays above 0.90 for spells and lands in al
   has reliability 0. `confidence_basis` is `gezaehlte_null` when more than half of the confidence
   weight sits on rows with count 0 (confidence in an absence: the UI shows "hoch (gezählte
   Abwesenheit: 0 von N Decks)"), else `zaehler`; the formula is unchanged (B12).
-  The earlier definition on the denominator, under which all 922 Chulane cards were "high", is kept
-  as `confidence_by_denominator` and `confidence_by_denominator_level`. Coverage is the weight
+  Coverage is the weight
   share of the signals that have a value. A card without an index has no confidence (`null`). It is
   a hint about how well the figures are counted, not about the card, and it never changes the
   index or the tier. Measured on the QA store (Chulane, 922 ranked cards): before 922 high, now
@@ -682,11 +681,7 @@ The agreement with the counted lists stays above 0.90 for spells and lands in al
   distance. The setting `borderline_distance` (0..50, recommended 2, 0 = off) is in the settings
   panel under "Tier-Grenzen". A card with tier `U` or `N` is never borderline.
 
-The result also carries `tier_counts_by_kind` (`spells` and `lands`, the same keys as
-`tier_counts`), `unknown_breakdown` (`total`, `zero_count` = U cards with reason
-`ZERO_COUNT_ONLY`, i.e. "gezählt 0 von N" (only with `zero_count_tier` = U), `missing_data` = the
-others with their `by_reason` codes, and `denominator` = the deck count of those cards' own counted-zero rows, `null` when they name more than one) and
-`borderline_count`. Each card has `is_land`.
+Each card has `is_land`.
 
 #### Tier cuts of #1366
 
@@ -810,21 +805,6 @@ the per-store-state cache and carries no `snapshot` field; where the lines below
   n / N (E3.a); the rows now also list `parts` (`key` `edhtop16` / `corpus_bracket5`, `label`,
   `numerator`, `denominator`, which add up to the row) and `mixed_cohorts_note` ("zwei Kohorten
   addiert (E3.a)" when both cohorts are in; `null` with one). Value, score and weight are unchanged.
-- **Weight per source family (D2).** `weight_families` shows the effective weights (after rule
-  E2.a, the bracket switch and the layer weights; the nominal weights are those of the settings):
-  `{family, label, components, effective_weight, share_of_total, note}` for the source-deck corpus (`deck_universe`, `corpus_tuned`, `corpus_log_lift`,
-  `corpus_bracket_slope`: nested subsets of the same decks, no independent confirmations), EDHREC
-  pages and themes, the tournament pool, combos, and the rest. `deck_universe` is filed under the
-  source-deck corpus because the index reads the commander's local decks (hard-coded in
-  `strength.WEIGHT_FAMILIES`; with a stored universe profile or a counted repo universe it would
-  read another deck set). Chulane: 7.5 of 10 (75 %), 1.5
-  (15 %), 0.5 (5 %), 0.5 (5 %), 0. The mapping is the constant `strength.WEIGHT_FAMILIES` with the
-  code places it was read from.
-- **Role totals (D3).** The result has `role_totals` (role to the number of ranked cards of that
-  role, the denominator of every `#r/N`), and each card mirrors its own roles in `role_totals`
-  (the `total` of its `role_ranks`, which already carried it).
-- **Size.** The new fields add about 1.0 MB (10 %) to the `/api/strength` answer of the QA store
-  (9.97 MB to 11.01 MB), mostly the empty `parts` and `mixed_cohorts_note` of every component row.
 
 ### Rating layers ("Bewertungsebenen"): removed (Q1-b2, #1677)
 

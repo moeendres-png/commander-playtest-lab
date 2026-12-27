@@ -429,17 +429,12 @@ FROZEN_REFERENCE_ZERO_U = {**FROZEN_REFERENCE, "Card 04": (19.8, "U"), "Card 07"
 
 def test_index_and_tiers_stay_identical_to_the_frozen_reference() -> None:
     assert FROZEN_REFERENCE
-    for kwargs, expected, counts in (
-        ({}, FROZEN_REFERENCE, {"S": 3, "A": 3, "B": 1, "C": 2, "D": 0, "U": 0, "N": 1}),
-        (
-            {"zero_count_tier": "U"},
-            FROZEN_REFERENCE_ZERO_U,
-            {"S": 3, "A": 3, "B": 1, "C": 0, "D": 0, "U": 2, "N": 1},
-        ),
+    for kwargs, expected in (
+        ({}, FROZEN_REFERENCE),
+        ({"zero_count_tier": "U"}, FROZEN_REFERENCE_ZERO_U),
     ):
         result = _compute(_store(), **kwargs)
         assert {card["name"]: (card["index"], card["tier"]) for card in result["cards"]} == expected
-        assert result["tier_counts"] == counts
         for card in result["cards"]:
             if card["tier"] in ("U", "N"):  # only ranked cards get stability
                 assert card["tier_stability"] is None and card["unscharf"] is False
@@ -476,7 +471,7 @@ def _parts_add_up(cards: dict[str, strength_view.StrengthCard]) -> int:
     return checked
 
 
-def test_the_payload_carries_stability_and_weight_families_and_no_relative_tier() -> None:
+def test_the_payload_carries_stability_and_no_relative_tier() -> None:
     result = _compute(_store())
     cards = _cards(result)
     info = result["stability"]
@@ -505,8 +500,4 @@ def test_the_payload_carries_stability_and_weight_families_and_no_relative_tier(
     assert unranked["tier_alternatives"] == []
     assert "relative_tier_info" not in result
     assert result["schema"] == strength.SCHEMA == "studio-strength-2"
-    shares = {item["family"]: item["share_of_total"] for item in result["weight_families"]}
-    assert shares["source_decks"] == pytest.approx(0.75)  # 7.5 of 10 once E2.a zeroes EDHREC
-    assert sum(shares.values()) == pytest.approx(1.0)
-    assert cards["Card 00"]["confidence_by_denominator_level"] is not None
     assert cards["Card 00"]["zero_count_thin"] == []

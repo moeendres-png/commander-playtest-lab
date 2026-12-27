@@ -659,9 +659,7 @@ def test_strength_route_sources_and_errors(client: TestClient) -> None:
         body["data_class"] == "DERIVED_DESCRIPTIVE"
         and "keine gemessene Siegrate" in body["meaning"]
     )
-    assert body["commander"] == COMMANDER and sum(body["tier_counts"].values()) == len(
-        body["cards"]
-    )
+    assert body["commander"] == COMMANDER and body["cards"]
     preset = client.post(
         "/api/strength", json={"commander": COMMANDER, "preset": "Turniernah"}, headers=HEADER
     )
@@ -3325,9 +3323,6 @@ def test_confidence_hangs_on_the_count_not_the_denominator() -> None:
     assert thin["confidence_level"] == "low"
     assert solid["confidence"] == pytest.approx(3_000 / 3_030, abs=1e-4)
     assert solid["confidence_level"] == "high"
-    # the earlier definition cannot tell them apart: both rest on 10 000 decks
-    assert thin["confidence_by_denominator"] == solid["confidence_by_denominator"]
-    assert thin["confidence_by_denominator_level"] == "high"
     # a counted zero from many decks is real evidence; from fewer than 30 decks it is thin
     assert scored["zero"]["confidence_level"] == "high" and scored["zero"]["zero_count_thin"] == []
     small = scored["zero_small"]
@@ -3345,7 +3340,7 @@ def test_confidence_hangs_on_the_count_not_the_denominator() -> None:
         {"deck_universe"},
         context=PoolContext(unranked={"c": strength.NOT_RANKED_COMMANDER}),
     )["c"]
-    assert unranked["confidence_by_denominator"] is None and unranked["zero_count_thin"] == []
+    assert unranked["zero_count_thin"] == []
     assert unranked["confidence_basis"] is None
 
 
@@ -3494,50 +3489,6 @@ def test_the_strength_module_has_one_tier_scale_and_keeps_the_function_compariso
     assert strength.GROUP_FUNCTION in strength.RANK_GROUPS
 
 
-def test_the_weight_per_source_family_covers_every_component_exactly_once() -> None:
-    settings, _rule = strength.apply_corpus_rule(
-        StrengthSettings(), corpus_decks=80, min_universe=30
-    )
-    families = strength.weight_families(settings)
-    components = [name for family in families for name in family["components"]]
-    assert sorted(components) == sorted(strength.COMPONENTS)
-    assert len(components) == len(set(components))
-    weighted = {name for name in components if settings.effective_weight(name) > 0}
-    assert weighted
-    for name in weighted:
-        assert sum(name in family["components"] for family in families) == 1
-    by_family = {family["family"]: family for family in families}
-    assert sum(family["share_of_total"] for family in families) == pytest.approx(1.0)
-    source = by_family["source_decks"]
-    assert (source["effective_weight"], source["share_of_total"]) == (7.5, 0.75)
-    assert (
-        source["note"]
-        == "verschachtelte Teilmengen derselben Decks, keine unabhängigen Bestätigungen"
-    )
-    assert source["components"] == [
-        "deck_universe",
-        "corpus_tuned",
-        "corpus_log_lift",
-        "corpus_bracket_slope",
-    ]
-    assert by_family["edhrec"]["effective_weight"] == 1.5
-    assert by_family["tournament"]["effective_weight"] == 0.5
-    assert by_family["combos"]["effective_weight"] == 0.5
-    assert by_family["other"]["effective_weight"] == 0.0
-    # without a corpus the EDHREC inclusion weights apply (E2.a fallback) and the family grows
-    fallback, _ = strength.apply_corpus_rule(StrengthSettings(), corpus_decks=0, min_universe=30)
-    grown = {f["family"]: f for f in strength.weight_families(fallback)}
-    assert grown["edhrec"]["effective_weight"] == 6.5
-    assert grown["source_decks"]["share_of_total"] == pytest.approx(7.5 / 15.0, abs=1e-4)
-    # a weighted "other" component is never lost; no weight at all gives shares of 0
-    other = StrengthSettings(weights={**settings.weights, strength.PLAYGROUP_OBSERVED: 1.0})
-    assert {f["family"]: f for f in strength.weight_families(other)}["other"][
-        "effective_weight"
-    ] == 1.0
-    none = StrengthSettings(weights={name: 0.0 for name in strength.COMPONENTS})
-    assert all(f["share_of_total"] == 0.0 for f in strength.weight_families(none))
-
-
 def test_strength_summary_and_single_card_projection_1565(client: TestClient) -> None:
     """#1565: POST /api/strength supports detail='summary' and single-card card_id projections
     without altering the byte-identical full default response."""
@@ -3563,8 +3514,6 @@ def test_strength_summary_and_single_card_projection_1565(client: TestClient) ->
         "kartenverstaendnis",
         "shrinkage",
         "stability",
-        "weight_families",
-        "role_totals",
         "ambiguous_names",
     ):
         assert heavy_top not in summary, heavy_top
