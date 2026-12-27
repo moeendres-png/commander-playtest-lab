@@ -234,7 +234,7 @@ def test_the_whole_run_is_held_to_the_stricter_limits(tmp_path: Path) -> None:
         {100 + 20 * j + i: v + far.get(i, 0) for i, (v, _) in enumerate(SPREAD)} for j in range(3)
     ]
     out, folder = _jobs(tmp_path, jobs)
-    with pytest.raises(ValueError, match="^the readings do not follow"):
+    with pytest.raises(ValueError, match=r"^the readings do not follow"):
         card_ratings.collect(out, folder)
 
 
