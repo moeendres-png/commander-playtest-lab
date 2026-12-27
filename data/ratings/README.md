@@ -77,6 +77,7 @@ Heutiger Wert minus Referenz (`kontrolle/`), für alle Referenzkarten mit Wert:
 | `chulane/`, `tam/`: `aussortiert.jsonl` | `oracle_id`, `name` | nicht neu gelesen, kein Wert und keine Null |
 | `kontrolle/<deck>.jsonl` | `oracle_id`, `name`, `h`, `reason` | Referenzlesung (548 Chulane, 549 Tam): verdeckte Kontrollkarten, Eichkarten, Maßstab der Angleichung |
 | `blindprobe/…jsonl` | `oracle_id`, `name`, `h`, `h_datensatz` | erneute Lesung und der damalige Wert im Datensatz |
+| `rohlesung/…jsonl` | `deck`, `run`, `job`, `control`, `oracle_id`, `name`, `h_roh` | Werte der Leser vom 27.12. vor der Angleichung, in Paketreihenfolge, samt der zwei Prüflesungen und der abgewiesenen Lesung; nur zum Nachrechnen |
 | `manifest.json` | je Datei `lines`, `sha256`, teils `control_offset`, `shift`, `held_back`, `readings`, `note` | Prüfsummen, Versatz und Prüfung je Block |
 
 - `role` ist eine der Aufgaben in `ratings.ROLES`, `confidence` ist `s` (sicher), `m` (mittel) oder
