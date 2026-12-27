@@ -458,6 +458,12 @@ def replay_tape(
                 DivergenceClass.EARLY_TERMINATION, "replay ended but game is not terminal"
             )
         result = client.request("get_full_game_result")
+        if isinstance(result.get("failure"), dict):
+            raise ReplayDivergence(
+                DivergenceClass.EARLY_TERMINATION,
+                "engine failure at replay result: "
+                + json.dumps(result["failure"], sort_keys=True)[:2000],
+            )
         outcomes_raw = result.get("outcomes")
         if not isinstance(outcomes_raw, list):
             raise ReplayDivergence(

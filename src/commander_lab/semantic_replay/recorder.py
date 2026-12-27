@@ -772,6 +772,12 @@ def record_tape(
                     "record budget exhausted without terminal; no complete tape sealed",
                 )
             result = client.request("get_full_game_result")
+            if isinstance(result.get("failure"), dict):
+                raise ReplayDivergence(
+                    DivergenceClass.EARLY_TERMINATION,
+                    "engine failure at record result: "
+                    + json.dumps(result["failure"], sort_keys=True)[:2000],
+                )
             outcomes_raw = result.get("outcomes")
             if not isinstance(outcomes_raw, list) or len(outcomes_raw) != player_count:
                 raise ReplayDivergence(

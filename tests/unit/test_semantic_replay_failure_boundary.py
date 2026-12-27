@@ -160,7 +160,12 @@ def install_transport(
                     }
                 }
             if kind == "create_full_game":
-                return {"player_count": 4, "seed": scenario.seed}
+                return {
+                    "player_count": 4,
+                    "seed": scenario.seed,
+                    "starting_life": 41 if self.stage == "created-life" else 40,
+                    "starting_player_seat": payload["starting_player_seat"],
+                }
             if kind == "start_full_game":
                 if self.stage == "start":
                     return self.failure()
@@ -184,6 +189,8 @@ def install_transport(
             if kind == "submit_concede":
                 return self.status()
             if kind == "get_full_game_result":
+                if self.stage == "result":
+                    return self.failure()
                 return {
                     "outcomes": [
                         {"seat": i, "left": False, "life": 40, "won": i == 0, "lost": i != 0}
@@ -378,3 +385,19 @@ def test_three_process_gate_failure_evidence_contains_no_private_diagnostics(
     assert evidence.replay_divergence_class == "EARLY_TERMINATION"
     assert private not in evidence.model_dump_json()
     assert "diagnostics sha256:" in str(evidence.replay_divergence_detail)
+
+
+@pytest.mark.parametrize("drain", [False, True])
+def test_failure_on_final_result_is_never_sealed_or_passed(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, setup: tuple[Any, Any, Any], drain: bool
+) -> None:
+    path = tmp_path / "record.json"
+    install_transport(monkeypatch, setup, stage="result")
+    with pytest.raises(ReplayDivergence, match="EARLY_TERMINATION"):
+        record(setup, path, drain=drain)
+    assert not path.exists()
+    install_transport(monkeypatch, setup)
+    record(setup, path, drain=drain)
+    install_transport(monkeypatch, setup, stage="result")
+    with pytest.raises(ReplayDivergence, match="EARLY_TERMINATION"):
+        consumer.replay_tape(path, command=("synthetic-transport",))
