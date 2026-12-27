@@ -18,6 +18,7 @@ from pathlib import Path
 import pytest
 from scripts.import_scryfall_oracle_tags import (
     NEGATIVE_VOCABULARY_TARGETS,
+    SEARCH_ALIASES,
     audit_vocabulary,
     export_studio_roles_file,
     import_tagger_bulk,
@@ -108,6 +109,13 @@ def _sample_bulk_jsonl() -> str:
             "child_ids": [],
             "taggings": [{"oracle_id": "unrelated-card-uuid"}],
         },
+    ]
+    # A complete bulk has a tag for every Studio role; the other roles stay empty here.
+    named = {str(record["slug"]) for record in records}
+    records += [
+        {"object": "tag", "id": f"tag-{slug}", "label": slug, "slug": slug}
+        for slug in (SEARCH_ALIASES.get(value, value) for value in ROLES.values())
+        if slug not in named
     ]
     return "\n".join(json.dumps(r) for r in records) + "\n"
 
@@ -311,3 +319,21 @@ def test_import_tagger_bulk_into_store(tmp_path: Path) -> None:
             assert res2["target_oracle_ids_count"] >= 4
     finally:
         store.close()
+
+
+@pytest.mark.parametrize(
+    ("text", "match"),
+    [
+        (_sample_bulk_jsonl()[:-20], "unreadable line"),
+        (_sample_bulk_jsonl().split("\n")[0] + "\n", "lacks the tags"),
+    ],
+)
+def test_truncated_bulk_or_missing_roles_write_no_snapshot(
+    tmp_path: Path, text: str, match: str
+) -> None:
+    bulk_file = tmp_path / "mock_bulk.jsonl"
+    bulk_file.write_text(text, encoding="utf-8")
+    out_file = tmp_path / "roles_snapshot.json"
+    with pytest.raises(ValueError, match=match):
+        export_studio_roles_file(load_bulk_graph(bulk_file), out_file)
+    assert not out_file.exists()

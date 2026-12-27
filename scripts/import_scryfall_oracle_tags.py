@@ -343,6 +343,17 @@ def build_studio_roles_payload(
     scope_key: str = DEFAULT_SCOPE_KEY,
 ) -> dict[str, object]:
     """Generate a standard studio-roles-2 dictionary for the 17 Studio roles."""
+    # The snapshot says COMPLETE_FOR_SCOPE and may replace stored roles, so a broken or
+    # truncated bulk file must not turn into empty roles.
+    if graph.parse_errors_count:
+        raise ValueError(f"bulk file has {graph.parse_errors_count} unreadable line(s)")
+    missing = sorted(
+        role
+        for role, slug in ROLES.items()
+        if graph.find_tag_id(SEARCH_ALIASES.get(slug, slug)) is None
+    )
+    if missing:
+        raise ValueError(f"bulk file lacks the tags of these roles: {', '.join(missing)}")
     roles_output: dict[str, list[str]] = {}
     for role_name, primary_slug in ROLES.items():
         oids, _rule = graph.get_descendant_oracle_ids(primary_slug)
