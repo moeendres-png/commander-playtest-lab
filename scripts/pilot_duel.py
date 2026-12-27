@@ -227,7 +227,9 @@ class DuelPolicy:
         self._asked["last_arm"] = arm  # the arm a game that stops here is charged to
         if request.get("decision_class") == "declare_attacker":
             other = "base" if arm == "new" else "new"
+            self._asked["last_arm"] = other
             self._pilots[other].ask({"kind": "attack_elsewhere"})
+            self._asked["last_arm"] = arm
         answer: dict[str, Any] = self._pilots[arm].ask({"kind": "decide", "request": request})[
             "answer"
         ]
@@ -465,8 +467,8 @@ def summary(reports: Sequence[Mapping[str, Any]], *, resamples: int = 10_000) ->
         # Dropped pairs can hide the losses of a pilot that stops its games.
         if not by_arm["new"] and not by_arm["unknown"]:
             result["verdict"] = "NEW_STRONGER"
-    elif high < 0.5:
-        result["verdict"] = "NEW_WEAKER"
+    elif high < 0.5 and not by_arm["base"] and not by_arm["unknown"]:
+        result["verdict"] = "NEW_WEAKER"  # the same guard for the old pilot
     return result
 
 

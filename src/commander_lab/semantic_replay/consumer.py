@@ -173,7 +173,7 @@ def replay_tape(
             raise ReplayDivergence(DivergenceClass.DOMAIN_LOCK_MISMATCH, "player count mismatch")
         if created.get("seed") != manifest.rules_seed:
             raise ReplayDivergence(DivergenceClass.RULES_RNG_RESULT_DRIFT, "seed mismatch")
-        # Only what the engine reports back; it names no seat map or commanders
+        # Only what the bridge confirms in its answer; it names no seat map or commanders
         # (those are bound by the deck content digests checked above).
         verify_domain_lock(
             {

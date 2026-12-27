@@ -216,9 +216,9 @@ def cards_from_bulk(
 ) -> tuple[dict[str, dict[str, Any]], list[str]]:
     """Scryfall card objects for the names, read from a stored Oracle bulk file (one pass, no network).
 
-    A card with several faces is also found by its front name, as the online path does. The bulk
-    file holds one card per Oracle name, so a name that matches twice cannot happen; an unknown
-    name is returned in the second list.
+    A card with several faces is also found by its front name, as the online path does. An exact
+    name wins over a front name; art series and tokens are skipped. An unknown name is returned
+    in the second list.
     """
     wanted = {oracle_lookup_key(name): name for name in names}
     by_front = {key.split(" // ")[0]: name for key, name in wanted.items()}
