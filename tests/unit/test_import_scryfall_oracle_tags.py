@@ -327,6 +327,7 @@ def test_import_tagger_bulk_into_store(tmp_path: Path) -> None:
         (_sample_bulk_jsonl()[:-20], "unreadable line"),
         (_sample_bulk_jsonl().split("\n")[0] + "\n", "lacks the tags"),
     ],
+    ids=["truncated", "missing-roles"],
 )
 def test_truncated_bulk_or_missing_roles_write_no_snapshot(
     tmp_path: Path, text: str, match: str
