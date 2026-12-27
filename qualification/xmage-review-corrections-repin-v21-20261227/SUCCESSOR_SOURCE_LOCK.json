@@ -1,0 +1,540 @@
+{
+ "schema_version": "commander-lab.xmage-successor-source-lock/1.0.0",
+ "workstream": "xmage-review-corrections-repin-v21-20261227",
+ "classification": "SUCCESSOR_LIVE_PIN_EPOCH",
+ "status": "EVIDENCE_BOUND",
+ "status_note": "the pin is the merge commit of Mage PR #88 (moeendres-png/mage) and head of the candidate line claude/xmage-mp-candidate-20260929; its tree equals the tree of the reviewed and tested PR head b07329bc0e. GitHub Actions is disabled on the fork, so the native run is LOCAL_OBSERVED only. The Lab bridge suite is bound to its Actions run (lab_runtime_qualification.bridge_suite). The current boundary of this pin is not qualified yet, see current_boundary.",
+ "not_a": [
+  "PRODUCTION_PROVIDER_SELECTION",
+  "ARCHITECTURE_FREEZE",
+  "ARCHITECTURE_FREEZE_REBIND",
+  "DENOMINATOR_CHANGE"
+ ],
+ "rules_authority": {
+  "effective_date": "2026-09-25",
+  "official_txt_sha256": "8d860e451f20f38865b725b42d82feb714c725373dd8f3b32b8652b3eeb070ca"
+ },
+ "owner_go": {
+  "decision": "Owner, 2026-12-27T09:34:24Z, decision card \"Darf ich die Fork-Korrekturen pushen und den Engine-Pin umstellen?\": \"Ja, pushen und umstellen\" (option text: \"Ich teste den neuen Stand voll, pushe ihn in den Fork, stelle den Pin um und siegle neu. Du musst die Engine danach auf dem PC neu bauen.\")",
+  "scope": "reading of the session: merge of Mage PR #88 (head b07329bc0e) into the candidate line, repin of config/rules_engines.json to the merge commit 7f869c9bc6, this lock, PB-03 and the seals that follow; only this package, no history rewrite, no change of the Owner-signed Architecture Freeze, no Production Provider selection"
+ },
+ "prior_live_pin": {
+  "commit": "d73c1016a0f5ab6eb70922ff788ceaeb776be016",
+  "tree": "0f52578c1c8c68e4f7bd76c6c0cc416d69c0259f",
+  "role": "prior live XMage pin (repin v20, ordered combat sets); stays historical and is the engine of the current_qualification epoch f4dcb885097d-0916c97b53ff until this repin is requalified",
+  "successor_locks": [
+   "qualification/xmage-combat-order-repin-v20-20261224/SUCCESSOR_SOURCE_LOCK.json"
+  ]
+ },
+ "lineage": {
+  "prior_pin": {
+   "commit": "d73c1016a0f5ab6eb70922ff788ceaeb776be016",
+   "tree": "0f52578c1c8c68e4f7bd76c6c0cc416d69c0259f"
+  },
+  "final_integrated_candidate": {
+   "commit": "7f869c9bc684f1d9f3a772f6b8a69e50c193ff49",
+   "tree": "bd1a26a5d00f68240d2c382a0808badd09ef3e42",
+   "content": "v20 pin plus the 21 commits of Mage PR #88, merged by a normal merge commit"
+  },
+  "identity_rule": "the pin is the merge commit of Mage PR #88; its first parent is the v20 pin, its second parent the PR head"
+ },
+ "new_live_pin": {
+  "repository": "https://github.com/moeendres-png/mage.git",
+  "branch": "claude/xmage-mp-candidate-20260929",
+  "commit": "7f869c9bc684f1d9f3a772f6b8a69e50c193ff49",
+  "tree": "bd1a26a5d00f68240d2c382a0808badd09ef3e42",
+  "parents": [
+   "d73c1016a0f5ab6eb70922ff788ceaeb776be016",
+   "b07329bc0eb03640a418e4c48061a61a1e40af1b"
+  ],
+  "committed_at": "2026-12-27T12:38:49+01:00",
+  "source_archive": "https://github.com/moeendres-png/mage/archive/7f869c9bc684f1d9f3a772f6b8a69e50c193ff49.tar.gz",
+  "fork_ref_note": "the commit is the head of claude/xmage-mp-candidate-20260929"
+ },
+ "donors": [
+  {
+   "finding": "LAB-2571 (R11)",
+   "branch": "claude/project-thread-exq5re (moeendres-png/mage), Mage PR #88",
+   "head": "b07329bc0eb03640a418e4c48061a61a1e40af1b",
+   "observation": "the code review of the fork found legal blocks refused and illegal ones accepted, the monarch and the initiative given to a player who had left, choices of several players out of APNAP order, commanders and cards in hash order, and abilities offered that could not be paid",
+   "fix": "see engine_delta.commits; each correction has tests in Mage.Tests (59 new test methods)"
+  }
+ ],
+ "engine_delta": {
+  "method": "git diff --shortstat d73c1016a0 7f869c9bc6 in moeendres-png/mage; blob ids from git rev-parse 7f869c9bc6:path",
+  "commits": [
+   {
+    "commit": "6cc2d21b0bfe24c3847a7ad9c317c8055a901ceb",
+    "title": "Combat: a block that obeys the most requirements possible is legal (CR 509.1c)"
+   },
+   {
+    "commit": "91c917d292e20c8e65f8047ab375b138c65bddd7",
+    "title": "Cybership, Death in Heaven, The Cyber-Controller, Space Beleren: keep the order of the cards"
+   },
+   {
+    "commit": "5f57efb4e543979d24f82db80bd1a1dc70e90518",
+    "title": "Commander: keep the order of two commanders"
+   },
+   {
+    "commit": "21882c07bddf371d8d0bfb8d34da34c2c1ada0b2",
+    "title": "Zinnia, Valley's Voice: offer offspring again when the same card is cast again"
+   },
+   {
+    "commit": "6702f0495e62a111794621c28e34f68d8882c5da",
+    "title": "Monarch and initiative: never give them to an active player who left (CR 726.4, 727.4)"
+   },
+   {
+    "commit": "4a32235315814cef0b270ede26d71b7e402385e0",
+    "title": "Alchemist's Refuge and the five shards: offer the ability only when its mana can be paid"
+   },
+   {
+    "commit": "bef1afdf7bce747df1471c894f7b0c7d6ec07c80",
+    "title": "Doomsday Confluence: choose in APNAP order, then act together (CR 101.4)"
+   },
+   {
+    "commit": "58e393950341b0522f826389ebee6b584c3d13e6",
+    "title": "Combat damage: the other creatures keep their share when one leaves (CR 510.1c-d, 800.4a)"
+   },
+   {
+    "commit": "c78e5c002b2f9801b9f4f1a9a695ab17a8381615",
+    "title": "Cards from a single graveyard: a cost keeps to one graveyard, too"
+   },
+   {
+    "commit": "8b7de7bdc1519ed6fa34b1ba80420913da729f00",
+    "title": "Javadoc: put two descriptions back to their methods"
+   },
+   {
+    "commit": "51205efc2571af0f55453cc4f0122399a179931c",
+    "title": "Remove dead code: match seed setter, gaussian cache, unused watcher getter and parameter"
+   },
+   {
+    "commit": "a3ba6fb68d5223a4e676cfd0c0eaf44e4bb43859",
+    "title": "Put the 43 calls of getOpponentsInGame back to getOpponents as upstream"
+   },
+   {
+    "commit": "91c2930fd66f0a5a9fb84007b512bccf79830dc5",
+    "title": "Combat: count only blocks that are really possible (CR 509.1c)"
+   },
+   {
+    "commit": "aa5869224339878c78e85fe4312f3c03b6128d16",
+    "title": "Combat: search the most obeyable block requirements once per declaration"
+   },
+   {
+    "commit": "872e79758eef4f084b8def627d548abed2823ad4",
+    "title": "Infernal Spawn of Evil, Tidal Control: offer the ability only when its mana can be paid"
+   },
+   {
+    "commit": "24b7dd9e5eba3a7e2677391d46b4a96c3430734a",
+    "title": "Doomsday Confluence: opponents discard in APNAP order from the active player (CR 101.4)"
+   },
+   {
+    "commit": "d02e33455ab28b89c460108ed2b811f874335f54",
+    "title": "Monarch: pass over a player who can't take it from a leaving monarch (CR 726.4)"
+   },
+   {
+    "commit": "6323439d0b83c79c68816d571d5cc9a20dff96ce",
+    "title": "Monarch: restore GameImpl, apply only the leaving-monarch change"
+   },
+   {
+    "commit": "19f828d8d89253d52a324c928754817a2307813d",
+    "title": "Zinnia test: a second Island, so that Unsummon can always be paid"
+   },
+   {
+    "commit": "a083e3d96d0fc4c5af4d6b157c6f0cfa94867bfc",
+    "title": "Combat: \"blocks if able\" asks for no block that costs mana or is forbidden (CR 509.1c)"
+   },
+   {
+    "commit": "b07329bc0eb03640a418e4c48061a61a1e40af1b",
+    "title": "Verify: accept a visible rules text whose hidden abilities have the target"
+   },
+   {
+    "commit": "7f869c9bc684f1d9f3a772f6b8a69e50c193ff49",
+    "title": "Merge pull request #88 from moeendres-png/claude/project-thread-exq5re"
+   }
+  ],
+  "commit_count": 22,
+  "files_changed": 75,
+  "insertions": 2052,
+  "deletions": 339,
+  "post_pin_edits": [
+   {
+    "path": "Mage.Sets/src/mage/cards/a/AlchemistsRefuge.java",
+    "blob": "5a0416a534f4d17a408ffa49d0d317d7aefc7536"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/a/AraumiOfTheDeadTide.java",
+    "blob": "271610b34ae1c7d4826b18602a63d94bf3e21a57"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/c/CrystalShard.java",
+    "blob": "618621ea1eb18b771adb8a6cdc484226118f5279"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/c/CuombajjWitches.java",
+    "blob": "79029a89b03da52542358de228c94b84da0a7043"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/c/Cybership.java",
+    "blob": "52d20b625be89afa2cbd20c1b9d14c883eb6cb22"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/d/DeathInHeaven.java",
+    "blob": "40cdcdabf1fb06191ab461b7cbf151fab7b3f4a0"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/d/DoomsdayConfluence.java",
+    "blob": "a99deed556eaccd4eca5bf15e8478d9600ea6be1"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/g/GraniteShard.java",
+    "blob": "1a681d2dd4953675139af427b797489fc610cf9c"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/h/HeartwoodShard.java",
+    "blob": "c3ccdf6d242dae12d51a5ba78d7e906ffafd5cd9"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/i/IllusionistsGambit.java",
+    "blob": "209e16f6ccf55e3f905e47014818bb3713ccd764"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/i/IndoraptorThePerfectHybrid.java",
+    "blob": "aa3159d26fd49fa47a4e0a5664fee53d84091b2b"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/i/InfernalSpawnOfEvil.java",
+    "blob": "c8a2f8236fa2de0b4e58d98a746fe2df2018cf5e"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/k/KarplusanMinotaur.java",
+    "blob": "f99c473102dd776fc5ba2357920dbcc9b5ecf199"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/m/ManifoldInsights.java",
+    "blob": "f3d606e48dcc640b60a1821fb91dbf173e67e31e"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/m/MausoleumTurnkey.java",
+    "blob": "a5427501f26bd4366abc94edfab8bae0fa2a6c18"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/m/MoggAssassin.java",
+    "blob": "8b8f5defd2416dd15f1ca4ddc4889af0ce7909d4"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/p/PearlShard.java",
+    "blob": "28d6e31ea32d69e23b0e9e1be1e52bd7e0f9d7a7"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/r/RainbowVale.java",
+    "blob": "4f5b7cf3168210491c312022c44ba01f60483564"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/s/SkeletonShard.java",
+    "blob": "77a2855594a39aa55cf5de29d007ca8d93a98758"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/s/SpaceBeleren.java",
+    "blob": "fa9d7e920ba0523d7deefb9ddda63c4fe860a176"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/t/TasigurTheGoldenFang.java",
+    "blob": "050939d6980df3f3613f59401c03d447be533333"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/t/TheCyberController.java",
+    "blob": "06af3f3704302cc8a2c68e3ad19debd3b093dcd3"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/t/TheRuinousPowers.java",
+    "blob": "1efd2e090c230a2a6afa82dedd9a6864f5c8b866"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/t/TidalControl.java",
+    "blob": "834c89eaf6e7a2b8cbb75cb45c7849182d153eb1"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/v/ViashinoBey.java",
+    "blob": "4e2abd1ee90576bd07ac547cfee34fcf7ffd4da8"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/z/ZinniaValleysVoice.java",
+    "blob": "b4f88ecfc9925872ae0ef97ad81aa047fe548a66"
+   },
+   {
+    "path": "Mage.Tests/src/test/java/org/mage/test/cards/abilities/activated/CompositeManaCostTest.java",
+    "blob": "bc421ef023b7bb022638c1d1e116b6f3285bfdf6"
+   },
+   {
+    "path": "Mage.Tests/src/test/java/org/mage/test/cards/abilities/activated/ShardCostsTest.java",
+    "blob": "373e5693ed08a5d83a6f3f95a86ecdca739a6966"
+   },
+   {
+    "path": "Mage.Tests/src/test/java/org/mage/test/cards/asthough/AlchemistsRefugeTest.java",
+    "blob": "dd24c95071a1166a0e8910688e6b41eaabb34720"
+   },
+   {
+    "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/blc/ZinniaValleysVoiceTest.java",
+    "blob": "a540ec7b456f1aea979e7d6dc17b1b4d6ac6b159"
+   },
+   {
+    "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/fem/NightSoilTest.java",
+    "blob": "aa5407ccfc4af7ca57341f50d384b174f3552fb8"
+   },
+   {
+    "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/unf/SpaceBelerenTest.java",
+    "blob": "df55f3f02a042a7467e912a63555189878f17109"
+   },
+   {
+    "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/who/CybermanAssert.java",
+    "blob": "345d64e611a5fa015dfb89ec0304927771f8f296"
+   },
+   {
+    "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/who/CybershipTest.java",
+    "blob": "3c77c5ac6f42f97816beb626dfe00487e39496cb"
+   },
+   {
+    "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/who/DeathInHeavenTest.java",
+    "blob": "ed8b07799b0ef2228413bc45f249d55038920ae2"
+   },
+   {
+    "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/who/DoomsdayConfluenceTest.java",
+    "blob": "2d32a21997003790c43696fb237f95d5462a5afb"
+   },
+   {
+    "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/who/TheCyberControllerTest.java",
+    "blob": "5d73bb69498129d64890df3841fb2a33b36dd628"
+   },
+   {
+    "path": "Mage.Tests/src/test/java/org/mage/test/combat/MustBeBlockedAndMenaceTest.java",
+    "blob": "30cae46d638ec77ec6746b4613d98f62f40d5240"
+   },
+   {
+    "path": "Mage.Tests/src/test/java/org/mage/test/commander/duel/CommanderCardsOrderTest.java",
+    "blob": "1d6f5cecf9b641b4e431d3708c5c063b50647e5c"
+   },
+   {
+    "path": "Mage.Tests/src/test/java/org/mage/test/multiplayer/BlockerLeavesDuringDamageAssignmentTest.java",
+    "blob": "c2cc6f9259874b1f129d75be9a8e25f785293003"
+   },
+   {
+    "path": "Mage.Tests/src/test/java/org/mage/test/multiplayer/DesignationHolderLeavesTest.java",
+    "blob": "2465373890ac061f9c39ba78aab2ddd79e380299"
+   },
+   {
+    "path": "Mage.Tests/src/test/java/org/mage/test/multiplayer/apnap/DoomsdayConfluenceApnapTest.java",
+    "blob": "86e7fee7c6625f66b6d6f53638857dec541fa995"
+   },
+   {
+    "path": "Mage.Verify/src/test/java/mage/verify/VerifyCardDataTest.java",
+    "blob": "b032a5bdcf1363c70d0c72cada0f406c4721a1b2"
+   },
+   {
+    "path": "Mage/src/main/java/mage/abilities/condition/common/CardsInOpponentGraveyardCondition.java",
+    "blob": "6a14c7cb90994786c6c7edf24cabb22d7a214689"
+   },
+   {
+    "path": "Mage/src/main/java/mage/abilities/condition/common/ControlsPermanentsComparedToOpponentsCondition.java",
+    "blob": "0c7a360f897fea4881e2001e69047f853356b11d"
+   },
+   {
+    "path": "Mage/src/main/java/mage/abilities/condition/common/CorruptedCondition.java",
+    "blob": "7d7668bfd73099b53acc5a979b535e170b5d7c57"
+   },
+   {
+    "path": "Mage/src/main/java/mage/abilities/condition/common/CreatureCountCondition.java",
+    "blob": "8b2faa634e8e13a84de1d8d91d4f6e8e661593ac"
+   },
+   {
+    "path": "Mage/src/main/java/mage/abilities/condition/common/LifeCompareCondition.java",
+    "blob": "66b7158a4e7ebf7c91979bbc64b85e1ea097539b"
+   },
+   {
+    "path": "Mage/src/main/java/mage/abilities/condition/common/MoreCardsInHandThanOpponentsCondition.java",
+    "blob": "d2d873d523603f334d3c258123ec67756767301c"
+   },
+   {
+    "path": "Mage/src/main/java/mage/abilities/condition/common/OpponentControlsMoreCondition.java",
+    "blob": "93139b21dad92b889a8f0d8261d42fe9f7325a0f"
+   },
+   {
+    "path": "Mage/src/main/java/mage/abilities/condition/common/OpponentControlsPermanentCondition.java",
+    "blob": "bf56a6694cb0334c21fa3e13193879ef24764a70"
+   },
+   {
+    "path": "Mage/src/main/java/mage/abilities/condition/common/OpponentHasMoreCardsInHandCondition.java",
+    "blob": "cc1cc612eeb1f187bfd3afae5fdfb6c8cafe63e2"
+   },
+   {
+    "path": "Mage/src/main/java/mage/abilities/condition/common/OpponentHasMoreLifeCondition.java",
+    "blob": "d4db69c9a0ed9e4a4df3f95af7034274c6da48d9"
+   },
+   {
+    "path": "Mage/src/main/java/mage/abilities/condition/common/OpponentHasNoCardsInHandCondition.java",
+    "blob": "3eaed97bd91fe153232b1b8a6ee26831b3553c8a"
+   },
+   {
+    "path": "Mage/src/main/java/mage/abilities/condition/common/TwoOrMoreOpponentsCondition.java",
+    "blob": "02227c600426fcf337104ade641193e934416ef5"
+   },
+   {
+    "path": "Mage/src/main/java/mage/abilities/dynamicvalue/common/CardTypesInGraveyardCount.java",
+    "blob": "07f2116470e973c8655fcda4770a1e8f53a735eb"
+   },
+   {
+    "path": "Mage/src/main/java/mage/abilities/dynamicvalue/common/CardsInExileCount.java",
+    "blob": "0ae8141f665dddee8d66b968017d318ac2aa64c4"
+   },
+   {
+    "path": "Mage/src/main/java/mage/abilities/dynamicvalue/common/OpponentsCount.java",
+    "blob": "d66a296b865607e68830e1c9ec8d1192237074a0"
+   },
+   {
+    "path": "Mage/src/main/java/mage/abilities/dynamicvalue/common/OpponentsPoisonCountersCount.java",
+    "blob": "d077faa16e781e24dfa50a35ef453f54e533ac9a"
+   },
+   {
+    "path": "Mage/src/main/java/mage/abilities/dynamicvalue/common/PermanentsYouOwnThatOpponentsControlCount.java",
+    "blob": "3a98ec1d655f64568959b7ebf83e491666e6dd23"
+   },
+   {
+    "path": "Mage/src/main/java/mage/abilities/effects/ReplacementEffectImpl.java",
+    "blob": "b2e59d22dea1323607962844be45ebab03e5bc25"
+   },
+   {
+    "path": "Mage/src/main/java/mage/abilities/effects/common/PhaseOutHeldBySourceEffect.java",
+    "blob": "7af26737a958e9b33e4be85c2a9b79e68eca2109"
+   },
+   {
+    "path": "Mage/src/main/java/mage/abilities/keyword/TributeAbility.java",
+    "blob": "39c2991d65a48e3c6f5a8cdd2ee5d75698b765fd"
+   },
+   {
+    "path": "Mage/src/main/java/mage/cards/repository/CardRepository.java",
+    "blob": "d6b8d58d65be20ab6ae748a04a0dfefdec7a0566"
+   },
+   {
+    "path": "Mage/src/main/java/mage/game/Game.java",
+    "blob": "69784fa81e60892c9c9b6ec079221d1497c72a81"
+   },
+   {
+    "path": "Mage/src/main/java/mage/game/GameImpl.java",
+    "blob": "b5b710c2a303c965814ebf09012a792ca0973ee1"
+   },
+   {
+    "path": "Mage/src/main/java/mage/game/combat/Combat.java",
+    "blob": "5e51ad53f2d12338abdbc2e8ec571a5d63dc33dc"
+   },
+   {
+    "path": "Mage/src/main/java/mage/game/combat/CombatGroup.java",
+    "blob": "cb90e6fd14874a38750ec701a071e4fa321bd5d3"
+   },
+   {
+    "path": "Mage/src/main/java/mage/game/match/Match.java",
+    "blob": "7f080674871625fa4be567889328bdaa8ced5b70"
+   },
+   {
+    "path": "Mage/src/main/java/mage/game/match/MatchImpl.java",
+    "blob": "68e346aeb3dd39f0f716b1121970ba78113c8745"
+   },
+   {
+    "path": "Mage/src/main/java/mage/game/permanent/PermanentImpl.java",
+    "blob": "921b581e93167ae1155066bb766db3b5b38673fc"
+   },
+   {
+    "path": "Mage/src/main/java/mage/players/PlayerImpl.java",
+    "blob": "1237dddf8e0507cb6f789799cd97c13a209bbe0f"
+   },
+   {
+    "path": "Mage/src/main/java/mage/target/common/TargetCardInASingleGraveyard.java",
+    "blob": "5c50ff4bb62f31e19968c1fad6b285e269912579"
+   },
+   {
+    "path": "Mage/src/main/java/mage/util/GameRandom.java",
+    "blob": "1ee4b7734f258fb4f348cdea32e52f13d781a29b"
+   },
+   {
+    "path": "Mage/src/main/java/mage/watchers/common/CommanderPlaysCountWatcher.java",
+    "blob": "02ffaefeb3efaa00934c1848d8682d6152389b66"
+   }
+  ],
+  "engine_classes_changed": true,
+  "engine_classes_note": "32 files under Mage/. Behaviour: Combat and CombatGroup (block requirements, CR 509.1c; division of combat damage, CR 510.1c-d), GameImpl (monarch and initiative when a player leaves, CR 725.4 and 726.4; the titles of 6702f0495e and d02e33455a and the comments in the fork name 726.4 and 727.4, which is wrong), order of commanders and cards. The conditions and dynamic values that asked getOpponentsInGame ask getOpponents again, as upstream",
+  "dependency_change": false,
+  "build_files_changed": [],
+  "version_change": {
+   "from": "1.4.63",
+   "to": "1.4.63",
+   "note": "unchanged"
+  },
+  "card_pool_note": "no card added or removed; the cards named in the commits changed"
+ },
+ "not_in_pin": [
+  "Equinox and Secret of Bloodbending (missing core mechanisms), Magical Hack and Sleight of Mind (text change): not built",
+  "upstream commits after 1c23f486b8",
+  "review finding R11-12 (draft and server code): not decided by the Owner"
+ ],
+ "native_qualification": {
+  "full_mage_tests": {
+   "command": "all Mage.Tests classes with JUnitCore in two parallel JVMs at a083e3d96d; the later commit b07329bc0e changes only Mage.Verify, the merge commit has the same tree as b07329bc0e",
+   "commit": "7f869c9bc684f1d9f3a772f6b8a69e50c193ff49",
+   "run": 9958,
+   "failures": 0,
+   "errors": 0,
+   "skipped": null,
+   "status": "LOCAL_OBSERVED",
+   "note": "No CI credit: Actions is disabled for the fork. JUnitCore leaves ignored tests out of its count; v20 ran 10047 with 148 skipped, that is 9899 executed, and the 59 more are the new tests of this pin. Ten further entries of the run were helper classes without tests (initializationError), they are not test failures."
+  },
+  "mage_verify": {
+   "commit": "b07329bc0eb03640a418e4c48061a61a1e40af1b",
+   "result": "OK (20 tests), ignored tests not counted by JUnitCore",
+   "status": "LOCAL_OBSERVED",
+   "run": 20,
+   "failures": 0,
+   "errors": 0,
+   "skipped": null,
+   "detail": "with LC_ALL=C.UTF-8. A first run failed with 8 card errors: the target check looked at the text ability of six cards whose real abilities are hidden (five shards, Tidal Control); the check now looks at the hidden abilities."
+  }
+ },
+ "local_observed": {
+  "status": "LOCAL_OBSERVED (no CI-level credit)",
+  "jar": "mage and mage-sets 1.4.63 built from the pin into a separate Maven repository; bridge jar with the same bridge code on the v20 pin sha256 2f367654af6892351cd0c92bfa025926e090839b411defa084819ab48299cecf, on this pin sha256 38c7b18d93f9055ff2063e8f945ea94dcb66792568084ca81336809e68a409b0",
+  "identity_vs_v20": "36 of 36 real-pod games (scripts/benchmark_xmage_full_games.py, seeds 1-36) with identical semantic hash and identical frame digest. Precon pods (scripts/precon_pod_sweep.py, plan seed 1, game seed 1): 44 pods, all finished on both pins, 43 with identical semantic hash.",
+  "known_limit": "pod-043 differs, and scripts/determinism_probe.py locate gives the same two games on the v20 pin and on this pin: Semester's End returns several exiled cards out of a HashSet (Lab #2604). The order is older than this pin and not corrected in it. Not a speed measurement: the arms ran beside other jobs. The bridge path for picks that stay too few after a second question is no longer reached by a card known to the tests (UNKNOWN whether another card reaches it), because the engine offers only graveyards with enough cards."
+ },
+ "lab_runtime_qualification": {
+  "isolated_maven_repository": "the durable runtime evidence is the Actions run bound under bridge_suite; the job checked the commit of the XMage source it installed and printed the two sha256",
+  "installed_artifacts_commit": "7f869c9bc684f1d9f3a772f6b8a69e50c193ff49",
+  "installed_artifacts": {
+   "org.mage:mage:1.4.63": "sha256 09572b865237875596d6e623cc21013df14fb241f207088985665a787a37da4a",
+   "org.mage:mage-sets:1.4.63": "sha256 fd171cc9321c50e249aa60b0d03c830d3dfdf3f02a1084b94d62eede9ea64ae6"
+  },
+  "bridge_suite": {
+   "command": "XMage Full Game Conformance pull_request run on repin branch head 4c7290ef382ec5e7ec274f5d39b9076f019ba71a (XMAGE_COMMIT=7f869c9bc684f1d9f3a772f6b8a69e50c193ff49, checked in the job): engine-bridge mvn verify. The later commit of the branch changes only this lock, its guard test, two lines of docs/knowledge and the digests",
+   "failures": 0,
+   "errors": 0,
+   "skipped": 1,
+   "status": "COMPLETE",
+   "actions_run": 52106348076,
+   "job": 161118910427,
+   "artifact": {
+    "id": 17974589629,
+    "zip_sha256": "d5939814101771d5993a2154ec4e55557bf5dadb5a208501e4fbdea78da095a0"
+   },
+   "tests_run": 1313,
+   "skipped_is": "superseded START-2 v1.0.5 provenance test (XmageFullGameStart2ExecutionTest)"
+  },
+  "engine_identity": "XmageProvider.ENGINE_COMMIT == new_live_pin.commit and ENGINE_VERSION == 1.4.63. XmageMirroredEngineMethodPinTest: PlayerImpl.getManaAvailable is unchanged between d73c1016a0 and 7f869c9bc6, so the mirrored engine code needs no change for this pin and only the pin hash moved."
+ },
+ "architecture_freeze_binding": {
+  "status": "UNCHANGED_BY_THIS_REPIN",
+  "engine_commit": "b479fe74fd1eaf899ff16c6a9203e74a91c0f339",
+  "engine_artifact_sha256": "ebcb7006e4e90237e82a5e27eca5dd260dfc4e9f1cf7aa851de9356740c02f2d",
+  "evidence_epoch": "qualification/current-boundary-epochs/f881d56fb33f-aef9f7f660b4",
+  "why": "the Owner-signed Architecture Freeze (2026-10-10) is bound to the epoch it was signed against; a pin move is not a re-signing. architecture_freeze.current_qualification stays on the epoch it names (f4dcb885097d-0916c97b53ff, engine d73c1016a0) until PB-03 runs on the Lab main merge commit of this repin, AF11 is re-adjudicated for this pin and the epoch is sealed."
+ },
+ "current_boundary": {
+  "status": "REQUALIFICATION_REQUIRED",
+  "how": "Repin-time record; the status field keeps the value the repin was merged with. Sealed epoch of the v20 pin: qualification/current-boundary-epochs/f4dcb885097d-0916c97b53ff. The next steps are PB-03 on the Lab main merge commit of this repin, the AF11 adjudication for 7f869c9bc6 and the seals."
+ }
+}
