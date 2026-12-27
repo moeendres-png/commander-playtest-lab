@@ -25,11 +25,10 @@ import json
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
-from pathlib import Path
 from typing import NotRequired, TypedDict, cast
 
+from .builder import _cached_combo_partners
 from .cache import cached
-from .sources import load_spellbook_combo_partners
 from .store import StudioStore
 from .tiers import MODEL_VERSION, TierParams, TierParamsDict, spread_reason
 from .universe import (
@@ -45,8 +44,6 @@ from .universe import (
     spelling_owners,
     universe_decks,
 )
-
-_COMBOS_PATH = Path(__file__).resolve().parents[3] / "data" / "meta" / "spellbook_combos.json"
 
 NAME_NOT_FOUND = "NAME_NOT_FOUND_IN_UNIVERSE"
 UNIVERSE_EMPTY = "UNIVERSE_EMPTY"
@@ -744,10 +741,11 @@ def _combo_partners(commander_names: Sequence[str] | None) -> dict[str, set[str]
     The commander key of the curated combo file is the name's first fragment, the
     same matching ``sources.load_spellbook_combo_cards`` applies for evidence."""
     merged: dict[str, set[str]] = {}
-    for name in commander_names or []:
-        found = load_spellbook_combo_partners(_COMBOS_PATH, commander=name.split(",")[0].strip())
-        for card, others in found.items():
-            merged.setdefault(card, set()).update(others)
+    for key in _cached_combo_partners(commander_names or []):  # "card" and "card||partner"
+        card, separator, other = key.partition("||")
+        partners = merged.setdefault(card, set())
+        if separator:
+            partners.add(other)
     return merged
 
 
