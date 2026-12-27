@@ -10,8 +10,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from commander_lab.studio import answer_models, builder, finder_pool_core, ratings, web
+from commander_lab.studio import builder, finder_pool_core, ratings, web
 from commander_lab.studio.store import DataClass, StudioStore
+from tests.unit import studio_answer_models as answer_models
 
 CHULANE_OID = "ebf7ce9b-9e5e-4557-9e28-76556997f0ee"
 TAM_OID = "c92c7744-0c92-4a36-9ada-4ffca812009e"

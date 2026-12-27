@@ -2077,32 +2077,6 @@ def test_the_deck_browser_answer_is_kept_per_label_and_card_limit(
 
 # -- documented response models of the six remembered routes (#1615 point 5) ------------------
 
-_DOCUMENTED = {
-    "/api/pool": "PoolAnswer",
-    "/api/evidence": "EvidenceAnswer",
-    "/api/roles/audit": "RoleAuditAnswer",
-    "/api/universe/counted": "array of CountedUniverseItem",
-    "/api/deck-browser": "DeckBrowserAnswer",
-    "/api/corpus-audit": "CorpusAuditAnswer",
-}
-
-
-def test_the_six_remembered_routes_name_their_response_model_in_openapi(tmp_path: Path) -> None:
-    """The OpenAPI document builds and lists a schema for the 200 answer of each route: the
-    models are documentation only (the bytes test above pins that they change no byte)."""
-    from commander_lab.studio.web import create_app
-
-    app = create_app(tmp_path / "studio")
-    paths = app.openapi()["paths"]  # the app serves no /openapi.json route, the builder runs
-    assert len(_DOCUMENTED) == 6
-    for path, expected in _DOCUMENTED.items():
-        schema = paths[path]["get"]["responses"]["200"]["content"]["application/json"]["schema"]
-        if expected.startswith("array of "):
-            assert schema["type"] == "array", path
-            assert schema["items"]["$ref"].endswith("/" + expected.removeprefix("array of ")), path
-        else:
-            assert schema["$ref"].endswith("/" + expected), path
-
 
 def _assert_model_describes(client: object, path: str, params: dict[str, object]) -> bytes:
     """The answer validates against its documented model (no key the model does not name, no
@@ -2112,7 +2086,7 @@ def _assert_model_describes(client: object, path: str, params: dict[str, object]
     from fastapi.testclient import TestClient
     from pydantic import BaseModel, TypeAdapter
 
-    from commander_lab.studio import answer_models as models
+    from tests.unit import studio_answer_models as models
 
     assert isinstance(client, TestClient)
     answer = client.get(path, params=params)

@@ -2048,7 +2048,8 @@ def test_usage_identity_observation_front_alias_crossed_and_blank_keys(studio: S
 def test_usage_identity_only_one_resolved_source_row_and_valid_atlas(
     studio: StudioStore, tmp_path: Path
 ) -> None:
-    from commander_lab.studio import answer_models, evidence
+    from commander_lab.studio import evidence
+    from tests.unit import studio_answer_models as answer_models
 
     db = studio.connection
     cohort = "edhrec:source"

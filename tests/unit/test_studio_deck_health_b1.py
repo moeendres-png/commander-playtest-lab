@@ -317,8 +317,9 @@ def test_pool_payload_game_changer_keeps_the_published_flag(tmp_path: Path) -> N
     stays None (unknown) — a workbook-only card without public data is unknown, never
     a flattened "no". The documented PoolAnswer model describes the payload, null
     included."""
-    from commander_lab.studio import answer_models, builder
+    from commander_lab.studio import builder
     from commander_lab.studio.store import StudioStore
+    from tests.unit import studio_answer_models as answer_models
     from tests.unit.test_studio_builder import _fill, _insert_scryfall
 
     store = StudioStore.open(tmp_path / "studio")

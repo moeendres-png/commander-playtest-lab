@@ -9,8 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from commander_lab.studio import answer_models, builder, evidence
+from commander_lab.studio import builder, evidence
 from commander_lab.studio.store import StudioStore
+from tests.unit import studio_answer_models as answer_models
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 STATIC_DIR = REPO_ROOT / "src" / "commander_lab" / "studio" / "static"
