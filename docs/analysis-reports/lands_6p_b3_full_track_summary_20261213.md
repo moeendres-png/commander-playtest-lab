@@ -10,7 +10,7 @@
 
 ## 1. Verified Mechanics Pool (200 Rows / 190 Unique Deck-Card-Face Pairs)
 
-Validated by [`scripts/analysis/lands_6p_b3_validator.py`](../../scripts/analysis/lands_6p_b3_validator.py) against live Scryfall (`2026-12-13`), `data/cards/pilot_card_knowledge.json`, and `data/cards/xmage_card_facts.json`:
+Validated by `scripts/analysis/lands_6p_b3_validator.py` (entfernt, #2570) against live Scryfall (`2026-12-13`), `data/cards/pilot_card_knowledge.json`, and `data/cards/xmage_card_facts.json`:
 
 | Dataset File | Scope / Roles | Entries | TAM | Chulane | Shared Neg. | Validator |
 |---|---|---:|---:|---:|---:|---|

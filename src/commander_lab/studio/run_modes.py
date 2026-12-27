@@ -109,18 +109,3 @@ def method_declaration(
     preset["purpose"] = eff_purpose if isinstance(eff_purpose, str) else preset["purpose"]
     preset["stop_rule"] = eff_stop if isinstance(eff_stop, str) else preset["stop_rule"]
     return preset
-
-
-def apply_run_mode_preset(mode: RunMode, payload: Mapping[str, object]) -> dict[str, object]:
-    """Populate safe preset defaults for ``mode`` without overwriting explicit caller values."""
-    if mode not in RUN_MODE_PRESETS:
-        raise ValueError(f"Unbekannter Lauf-Modus: {mode!r}")
-    preset = RUN_MODE_PRESETS[mode]
-    out = dict(payload)
-    out["run_mode"] = mode
-    out["purpose"] = preset["purpose"]
-    out["stop_rule"] = preset["stop_rule"]
-    out.setdefault("budget_pairs", preset["default_budget_pairs"])
-    default_look = out["budget_pairs"] if mode == "estimate" else preset["default_look_every_pairs"]
-    out.setdefault("look_every_pairs", default_look)
-    return out

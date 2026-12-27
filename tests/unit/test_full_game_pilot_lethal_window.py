@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 
-from commander_lab.agents import GenericCommanderPilot, KorvoldPilot, RogShaiPilot
+from commander_lab.agents import GenericCommanderPilot, RogShaiPilot
 from commander_lab.engine.rules.full_game import _RuntimePilot
 from commander_lab.engine.rules.full_game_pilot_views import attack_score
 from commander_lab.models import PilotConfig, PilotStrength
@@ -39,7 +39,7 @@ def _window(request: dict[str, Any]) -> bool:
     return bool(attack_score(option, request["pilot_state"])[1].get("lethal_window"))
 
 
-@pytest.mark.parametrize("pilot_type", [GenericCommanderPilot, KorvoldPilot, RogShaiPilot])
+@pytest.mark.parametrize("pilot_type", [GenericCommanderPilot, RogShaiPilot])
 @pytest.mark.parametrize("pressure", [14, 18, 20])
 @pytest.mark.parametrize(
     "strength", [PilotStrength.AVERAGE, PilotStrength.STRONG, PilotStrength.NEAR_OPTIMAL_HEURISTIC]

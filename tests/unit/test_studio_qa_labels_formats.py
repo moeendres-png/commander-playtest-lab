@@ -67,4 +67,3 @@ def test_tier_unknown_cell_shows_german_reason() -> None:
     assert 'h("span", { class: "rule reason-code" }, code)' not in tier
     assert "REASON_SHORT[code]" not in tier
     assert "Fehlende Belege sind nicht null" in tier
-    assert "nicht gelistet: fehlende Beobachtung" in tier

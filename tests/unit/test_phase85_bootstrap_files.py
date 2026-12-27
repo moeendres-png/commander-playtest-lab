@@ -14,7 +14,6 @@ def test_required_phase85_files_exist(repo_root: Path) -> None:
         "scripts/bootstrap_engine_macos.sh",
         "scripts/bootstrap_engine_windows.ps1",
         "scripts/verify_engine.sh",
-        "scripts/collect_engine_logs.sh",
         "docker/xmage/Dockerfile",
         "docker-compose.engine.yml",
         ".devcontainer/devcontainer.json",
@@ -49,7 +48,6 @@ def test_shell_scripts_parse(repo_root: Path) -> None:
         "scripts/bootstrap_engine_macos.sh",
         "scripts/bootstrap_maven.sh",
         "scripts/verify_engine.sh",
-        "scripts/collect_engine_logs.sh",
         "scripts/engine_container_entrypoint.sh",
         "scripts/docker_build_engine.sh",
     ):

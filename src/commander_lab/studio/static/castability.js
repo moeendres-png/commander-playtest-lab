@@ -408,18 +408,6 @@ function goldfishLandDistribution(library, lands, draws) {
   return out;
 }
 
-// P(keepable opening hand) from the deck counts — mirrors opening_hands in castability.py.
-function goldfishKeepableShare(lands, early, other) {
-  const total = goldfishComb(lands + early + other, 7);
-  if (!total) return null;
-  let keep = 0;
-  for (let landCount = 2; landCount <= 4; landCount++) {
-    const rest = 7 - landCount;
-    keep += goldfishComb(lands, landCount) * (goldfishComb(early + other, rest) - goldfishComb(other, rest));
-  }
-  return keep / total;
-}
-
 // One deal of the goldfish: a seeded shuffle plus the London bottom count of the product's
 // sample-hand model (first Commander mulligan free: bottom mulligans - 1, never more than
 // the hand can give up).
@@ -469,7 +457,7 @@ function goldfishSeries(library, seed, count = 10) {
 const StudioGoldfish = {
   LABEL: GOLDFISH_LABEL, MAX_TURN: GOLDFISH_MAX_TURN,
   goldfishRng, goldfishShuffle, goldfishLibrary, goldfishIsEarly, goldfishHandStats,
-  goldfishComb, goldfishAtLeastOne, goldfishLandDistribution, goldfishKeepableShare,
+  goldfishComb, goldfishAtLeastOne, goldfishLandDistribution,
   goldfishDeal, goldfishKept, goldfishSeriesHand, goldfishSeries,
 };
 if (typeof module !== "undefined") module.exports = StudioGoldfish;

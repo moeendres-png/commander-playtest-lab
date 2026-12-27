@@ -1,6 +1,6 @@
 """Studio answer builders for Chulane Rating v4.1 (4-layer architecture, #2108).
 
-Provides ``pool_understanding_v4`` / ``with_understanding_v4`` and ``card_detail_v4`` strictly
+Provides ``pool_understanding_v4`` and ``card_detail_v4`` strictly
 under ``number_contract.URTEIL`` (never a tier-list sort key, never an index weight, never mixed
 with prices, usage shares, or simulation outcomes).
 
@@ -418,39 +418,6 @@ def pool_understanding_v4(
         "karten": per_card,
         "hinweis": NOT_STRENGTH,
     }
-
-
-def with_understanding_v4(
-    store: StudioStore,
-    answer: Mapping[str, object],
-    *,
-    dataset: Mapping[str, UnderstandingV4Row] | None = None,
-    context_addon: Mapping[str, Mapping[str, object]] | None = None,
-    bws_fits: Mapping[str, Mapping[str, object]] | None = None,
-) -> dict[str, object]:
-    """Copy ``answer`` and add additive ``kartenverstaendnis_v4`` (Chulane only)."""
-    out = dict(answer)
-    commander = str(answer.get("commander", ""))
-    raw_cards = answer.get("cards")
-    card_ids = (
-        [str(c["card_id"]) for c in raw_cards if isinstance(c, dict) and "card_id" in c]
-        if isinstance(raw_cards, list)
-        else []
-    )
-    settings = answer.get("settings")
-    bracket = settings.get("bracket") if isinstance(settings, dict) else None
-    field = pool_understanding_v4(
-        store,
-        card_ids,
-        commander,
-        bracket=str(bracket) if bracket is not None else None,
-        dataset=dataset,
-        context_addon=context_addon,
-        bws_fits=bws_fits,
-    )
-    if field is not None:
-        out[FIELD] = field
-    return out
 
 
 def card_detail_v4(

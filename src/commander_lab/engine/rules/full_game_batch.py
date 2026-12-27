@@ -30,11 +30,14 @@ from .failure_privacy import redacted_exception_message
 from .full_game import (
     FULL_GAME_DECISION_PROTOCOL_VERSION,
     FULL_GAME_EVIDENCE_CLASS,
+    FULL_GAME_STARTUP_ATTEMPTS,
+    FULL_GAME_STARTUP_BACKOFF_SECONDS,
     FullGameConformanceError,
     FullGameConformanceResult,
     FullGamePilotBinding,
     FullGameProtocolError,
     XmageFullGameRunner,
+    is_startup_collision,
     kill_live_bridge_processes,
 )
 
@@ -194,9 +197,6 @@ def games_per_jvm_permitted(command: tuple[str, ...]) -> int:
             except ValueError:
                 return 1
     return 1
-
-
-_games_per_jvm_permitted = games_per_jvm_permitted
 
 
 class _GameRunner(Protocol):
@@ -383,31 +383,16 @@ def conformance_result_or_refuse(outcome: object) -> FullGameConformanceResult:
     return outcome
 
 
-# XMage's card repository is an on-disk database every bridge JVM scans at
-# startup. JVMs starting at the same moment can collide on it and fail deck
-# import before any game exists (#731: 1-2 of 6 games at 4-6 workers). That
-# failure says nothing about the game, so the case is started again; any
-# other failure, and this one after the last attempt, stays a failed record.
-_STARTUP_RETRY_CODES = frozenset({"XMAGE_CARD_REPOSITORY_INIT_FAILED"})
-_STARTUP_ATTEMPTS = 4
-_STARTUP_BACKOFF_SECONDS = 3.0
-
-
-def _is_startup_collision(exc: FullGameProtocolError) -> bool:
-    diagnostics = getattr(exc, "diagnostics", ()) or ()
-    return any(str(item) in _STARTUP_RETRY_CODES for item in diagnostics)
-
-
 def _run_with_startup_retry(
     runner: _GameRunner, case: FullGameBatchCase
 ) -> FullGameConformanceResult:
-    for attempt in range(1, _STARTUP_ATTEMPTS + 1):
+    for attempt in range(1, FULL_GAME_STARTUP_ATTEMPTS + 1):
         try:
             return runner.run(scenario=case.scenario, decks=case.decks, pilots=case.pilots)
         except FullGameProtocolError as exc:
-            if attempt == _STARTUP_ATTEMPTS or not _is_startup_collision(exc):
+            if attempt == FULL_GAME_STARTUP_ATTEMPTS or not is_startup_collision(exc):
                 raise
-            time.sleep(_STARTUP_BACKOFF_SECONDS * attempt)
+            time.sleep(FULL_GAME_STARTUP_BACKOFF_SECONDS * attempt)
     raise AssertionError("unreachable")  # pragma: no cover
 
 
@@ -456,7 +441,7 @@ def execute_batch_chunk(
     share = (time.monotonic() - started) / len(cases)
     records: list[FullGameBatchRecord] = []
     for case, run_key, outcome in zip(cases, run_keys, outcomes, strict=True):
-        if isinstance(outcome, FullGameProtocolError) and _is_startup_collision(outcome):
+        if isinstance(outcome, FullGameProtocolError) and is_startup_collision(outcome):
             records.append(execute_batch_case(runner, case, run_key, execution))
             continue
         if isinstance(outcome, Exception):
@@ -539,7 +524,7 @@ class XmageFullGameBatchRunner:
         if games_per_jvm < 1:
             raise ValueError("games_per_jvm must be positive")
         command = tuple(getattr(runner, "command", None) or ())
-        if games_per_jvm == 1 and _games_per_jvm_permitted(command) > 1:
+        if games_per_jvm == 1 and games_per_jvm_permitted(command) > 1:
             raise ValueError(
                 f"the bridge command carries -D{GAMES_PER_JVM_PROPERTY}; "
                 "one game per JVM needs it removed (command_with_games_per_jvm)"
@@ -547,7 +532,7 @@ class XmageFullGameBatchRunner:
         if games_per_jvm > 1:
             if not hasattr(runner, "run_batch"):
                 raise ValueError("games_per_jvm > 1 needs a runner with run_batch")
-            if _games_per_jvm_permitted(command) < games_per_jvm:
+            if games_per_jvm_permitted(command) < games_per_jvm:
                 raise ValueError(
                     f"start the bridge with -D{GAMES_PER_JVM_PROPERTY}={games_per_jvm} or more "
                     "(command_with_games_per_jvm)"
@@ -788,16 +773,6 @@ class XmageFullGameBatchRunner:
             ensure_ascii=True,
         ).encode()
         return hashlib.sha256(payload).hexdigest()
-
-    @staticmethod
-    def _failed(
-        case: FullGameBatchCase,
-        run_key: str,
-        started: float,
-        failure_class: FullGameFailureClass,
-        exc: Exception,
-    ) -> FullGameBatchRecord:
-        return _failed_record(case, run_key, started, failure_class, exc)
 
     @staticmethod
     def _read_record(path: Path) -> FullGameBatchRecord | None:

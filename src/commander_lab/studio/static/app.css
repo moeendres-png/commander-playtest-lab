@@ -131,7 +131,7 @@ code.cmd{white-space:pre-wrap;word-break:break-all;font-size:var(--fs-s)}
 .mr-1{margin-right:var(--sp-1)}
 .mr-2{margin-right:var(--sp-2)}
 .ml-1{margin-left:var(--sp-1)}
-.ml-2{margin-left:var(--sp-2)}
+
 .nowrap{white-space:nowrap}
 .pre-line{white-space:pre-line}
 .inline-item{display:inline-block}
@@ -167,7 +167,6 @@ code.cmd{white-space:pre-wrap;word-break:break-all;font-size:var(--fs-s)}
 .pill-inline{display:inline-block;margin:var(--s1) 0}
 .sim-form label.paired-check{flex-direction:row;align-items:center;gap:var(--sp-2);padding-bottom:var(--sp-2);cursor:pointer}
 @media (max-width:600px){select,input[type="search"],input[type="text"]{max-width:100%;min-width:0}input[type=search]{min-width:0;width:100%}label:has(> select){display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1);max-width:100%}.tier-filter,.col-controls{flex-wrap:wrap;max-width:100%}.evidence-columns{flex:1 1 100%;min-width:0}.grid{grid-template-columns:repeat(auto-fill,minmax(min(164px,100%),1fr))}#top,#filters,#pool-body,#deck,#deck-body,#deck-tabs,#db-summary,#db-decks>h3,#db-decks>p{padding-left:var(--s2);padding-right:var(--s2);max-width:100%}#deck-tabs .tab-group{overflow-x:auto;max-width:100%}#top label,#filters label,.sim-form label{max-width:100%;min-width:0;flex-wrap:wrap}details.datastate{margin:var(--s1) var(--s2)}#db-decks table{margin:0;width:100%}}
-
 
 .evidence-controls{display:flex;flex-wrap:wrap;gap:var(--s3);align-items:flex-start;margin:var(--s2) 0}
 .evidence-columns{margin:0;padding:var(--s1) var(--s3);border:1px solid var(--line);border-radius:var(--radius-s);flex:1 1 420px}
@@ -259,7 +258,6 @@ body:has(#data-state details.datastate[open]) main{min-height:540px}
   #pool>#filters{min-height:312px;align-content:flex-start}
 }
 
-
 /* WP-2/WP-3 (#1404): the deck's own row of the land count table */
 #land-count-table tr.land-count-deck td { font-weight: 600; }
 /* WP-6 (#1404, T2): "Kartenverständnis (Modellurteil)" in the deck builder's card window (kartenverstaendnis.js) */
@@ -290,7 +288,6 @@ details.error-details{margin-top:var(--sp-1);border-top:1px dashed color-mix(in 
 details.error-details summary{cursor:pointer;font-size:var(--fs-s);color:var(--muted);user-select:none}
 details.error-details pre.error-out{margin:var(--sp-2) 0 0;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-s);padding:var(--sp-2);font-size:var(--fs-xs);max-height:180px;overflow:auto;white-space:pre-wrap;color:var(--muted)}
 .sim-failures{margin:var(--sp-2) 0;padding:var(--sp-2) var(--sp-3);border:1px solid var(--bad);border-radius:var(--radius-s);background:color-mix(in srgb,var(--panel2) 86%,var(--bad) 14%);font-size:var(--fs-m)}
-.sim-failure-list{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-1)}
 
 /* Einheitliches Lade- und Fortschritts-Feedback (#1836) */
 .busy-card{background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:var(--radius);padding:var(--s3);margin:var(--s2) 0;display:flex;flex-direction:column;gap:var(--sp-2)}

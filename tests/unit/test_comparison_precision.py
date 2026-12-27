@@ -480,47 +480,6 @@ def test_cluster_t_quantile_hand_arithmetic_and_wrong_reason_control(
         _assert_cluster_t_quantile_hand_arithmetic()
 
 
-def test_reanalyze_paired_variant_compares_old_z_and_new_t() -> None:
-    # Synthetic report recorded under old z quantiles with G=4, N=16, se_cluster=0.5, mean=1.1:
-    # Under z=1.96: interval is 1.1 +/- 0.98 = [+0.12, +2.08] (excludes 0.0).
-    # Under t_df=3 (3.1824): interval is 1.1 +/- 1.5912 = [-0.4912, +2.6912] (includes 0.0).
-    old_paired = fgc.PairedVariantResult(
-        variant_deck_id="variant",
-        baseline_deck_id="base",
-        pairs_completed=16,
-        pairs_censored=0,
-        variant_win_share=0.80,
-        baseline_win_share=0.25,
-        win_share_difference=1.10,
-        variant_only_wins=11,
-        baseline_only_wins=5,
-        identical_pairs=0,
-        sign_test_p_value=fgc.sign_test_p_value(11, 5),
-        verdict="NO_CLEAR_DIFFERENCE",
-        seed_clusters_completed=4,
-        win_share_difference_interval_95=fgc.DifferenceInterval(low=0.60, high=1.60),
-        cluster_difference_interval_95=fgc.DifferenceInterval(low=0.12, high=2.08),
-        detectable_difference_80pct_power=0.70,
-        cluster_detectable_difference_80pct_power=1.4008,
-        underpowered=True,
-    )
-    reanalyzed = fgc.reanalyze_paired_variant(old_paired, source_quantiles="z")
-    assert reanalyzed.cluster_se == pytest.approx(0.5)
-    assert reanalyzed.z_cluster_interval_95 is not None
-    assert reanalyzed.t_cluster_interval_95 is not None
-    assert round(reanalyzed.z_cluster_interval_95.low, 4) == 0.1200
-    assert round(reanalyzed.t_cluster_interval_95.low, 4) == -0.4912
-    assert round(reanalyzed.t_cluster_interval_95.high, 4) == 2.6912
-    assert reanalyzed.old_interval_excludes_zero is True
-    assert reanalyzed.new_interval_excludes_zero is False
-    assert reanalyzed.interval_zero_crossing_changed is True
-    assert reanalyzed.verdict_changed is False
-    summary = fgc.format_reanalysis_summary(reanalyzed)
-    assert "variant vs base" in summary
-    assert "verdict_changed=False" in summary
-    assert "zero_crossing_changed=True" in summary
-
-
 def test_cluster_difference_stats_recovers_true_cluster_spread_wrong_reason_control() -> None:
     clustered: list[tuple[int, float]] = []
     for seed in range(1, 7):

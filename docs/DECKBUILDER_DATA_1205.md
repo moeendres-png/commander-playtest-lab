@@ -103,6 +103,6 @@ mehreren Bracket-Kohorten erscheinen in der Bracket-Aufteilung unter `multiple`.
   wurde nicht gezählt (Quelle REVIEW).
 - Einstellungs-Oberflächen: Profile wirken in dieser Stufe über CLI und die
   Bibliotheks-API (`universe.py`); die Anzeige/Auswahl in den Web-Ansichten
-  (Design-Pakete U1–U3 in `docs/DECKBUILDER_TIERLIST_DESIGN.md`) ist ein Folgeschritt.
+  (Design-Pakete U1–U3) ist ein Folgeschritt.
 - EDHREC liefert bei schnellen Abrufen eine Soft-429-Seite mit HTTP 200; die
   Fetch-Werkzeuge erkennen sie und takten mit Cooldowns (dokumentiert im Manifest).

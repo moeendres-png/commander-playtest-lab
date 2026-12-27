@@ -85,6 +85,13 @@ def _build_synthetic_workbook(path: Path) -> Path:
     return path
 
 
+def _file_report(store: StudioStore, path: Path) -> signals.FileReport:
+    """The report entry of the one signal file in ``path``'s folder."""
+    files = signals.import_signals(store, path.parent, commander=COMMANDER)["files"]
+    assert isinstance(files, dict)
+    return files[path.stem]
+
+
 def test_core_signal_constants_and_thresholds() -> None:
     expected = {
         "edhrec_commander_inclusion",
@@ -140,11 +147,9 @@ def test_null_reason_rate_alarm_triggers_above_50_percent_only_for_core_signals(
             },
         ],
     )
-    file_report = signals.import_signal_file(store, bad_path, commander=COMMANDER)
-    assert isinstance(file_report, signals.SignalFileReport)
-    report_dict = file_report.to_dict()
-    assert len(file_report.rate_alarms) == 1
-    alarm = file_report.rate_alarms[0]
+    file_report = _file_report(store, bad_path)
+    assert len(file_report["rate_alarms"]) == 1
+    alarm = file_report["rate_alarms"][0]
     assert alarm["signal_name"] == "edhrec_commander_inclusion"
     assert alarm["alarm_type"] == "null_reason_rate"
     assert alarm["count"] == 3
@@ -153,7 +158,6 @@ def test_null_reason_rate_alarm_triggers_above_50_percent_only_for_core_signals(
     assert alarm["threshold"] == 0.50
     assert "3/4" in alarm["message"]
     assert "75.0 %" in alarm["message"]
-    assert report_dict["rate_alarms"] == file_report.rate_alarms
 
     # Boundary check: exactly 50 % (2/4) does NOT trigger (> 50 % required)
     boundary_path = _write_csv(
@@ -190,8 +194,8 @@ def test_null_reason_rate_alarm_triggers_above_50_percent_only_for_core_signals(
             },
         ],
     )
-    boundary_report = signals.import_signal_file(store, boundary_path, commander=COMMANDER)
-    assert boundary_report.rate_alarms == []
+    boundary_report = _file_report(store, boundary_path)
+    assert boundary_report["rate_alarms"] == []
 
     # Non-core signal (spellbook_variants) with 100 % null values does NOT trigger core rate alarm
     spellbook_path = _write_csv(
@@ -202,8 +206,8 @@ def test_null_reason_rate_alarm_triggers_above_50_percent_only_for_core_signals(
             {"card_name": "Synthetic Card 01", "fetch_status": "AVAILABLE", "variant_count": ""},
         ],
     )
-    sb_report = signals.import_signal_file(store, spellbook_path, commander=COMMANDER)
-    assert sb_report.rate_alarms == []
+    sb_report = _file_report(store, spellbook_path)
+    assert sb_report["rate_alarms"] == []
 
 
 def test_zero_numerator_rate_alarm_triggers_above_90_percent_and_respects_boundary(
@@ -228,9 +232,9 @@ def test_zero_numerator_rate_alarm_triggers_above_90_percent_and_respects_bounda
         BRACKET_FIELDS,
         zero_rows,
     )
-    zero_report = signals.import_signal_file(store, zero_path, commander=COMMANDER)
-    assert len(zero_report.rate_alarms) == 1
-    alarm = zero_report.rate_alarms[0]
+    zero_report = _file_report(store, zero_path)
+    assert len(zero_report["rate_alarms"]) == 1
+    alarm = zero_report["rate_alarms"][0]
     assert alarm["signal_name"] == "edhrec_bracket_inclusion:core"
     assert alarm["alarm_type"] == "zero_numerator_rate"
     assert alarm["count"] == 10
@@ -248,43 +252,27 @@ def test_zero_numerator_rate_alarm_triggers_above_90_percent_and_respects_bounda
         BRACKET_FIELDS,
         boundary_rows,
     )
-    boundary_report = signals.import_signal_file(store, boundary_path, commander=COMMANDER)
-    assert boundary_report.rate_alarms == []
+    boundary_report = _file_report(store, boundary_path)
+    assert boundary_report["rate_alarms"] == []
 
 
-def test_evaluate_core_signal_rate_alarms_with_mapping_rows() -> None:
-    rows: list[dict[str, object]] = [
-        {
-            "signal_name": "edhrec_global_inclusion",
-            "value": None,
-            "numerator": None,
-            "denominator": None,
-            "null_value_reasons": {"DECK_COUNTS_MISSING_OR_NOT_NUMERIC": 1},
-        },
-        {
-            "signal_name": "edhrec_global_inclusion",
-            "value": None,
-            "numerator": None,
-            "denominator": None,
-            "null_value_reasons": {"DECK_COUNTS_MISSING_OR_NOT_NUMERIC": 1},
-        },
-        {
-            "signal_name": "edhrec_global_inclusion",
-            "value": 0.25,
-            "numerator": 25,
-            "denominator": 100,
-            "null_value_reasons": {},
-        },
-    ]
-    alarms = signals.evaluate_core_signal_rate_alarms(rows)
+def test_evaluate_core_signal_rate_alarms_counts_rows_without_a_value() -> None:
+    signal = "edhrec_global_inclusion"
+    alarms = signals.evaluate_core_signal_rate_alarms(
+        [
+            ("", signal, "Synthetic Card 00", None, None, None),
+            ("", signal, "Synthetic Card 01", None, None, None),
+            ("", signal, "Synthetic Card 02", 0.25, 25, 100),
+        ]
+    )
     assert len(alarms) == 1
-    assert alarms[0]["signal_name"] == "edhrec_global_inclusion"
+    assert alarms[0]["signal_name"] == signal
     assert alarms[0]["alarm_type"] == "null_reason_rate"
     assert alarms[0]["count"] == 2
     assert alarms[0]["denominator"] == 3
 
 
-def test_import_signals_directory_and_import_all_surface_alarms_without_aborting_healthy_files(
+def test_import_signals_and_import_all_surface_alarms_without_aborting_healthy_files(
     tmp_path: Path,
 ) -> None:
     sig_dir = tmp_path / "signals"
@@ -322,7 +310,7 @@ def test_import_signals_directory_and_import_all_surface_alarms_without_aborting
     workbook = _build_synthetic_workbook(tmp_path / "collection.xlsx")
     importers.import_inventory_workbook(store, workbook)
 
-    dir_report = signals.import_signals_directory(store, sig_dir, commander=COMMANDER)
+    dir_report = signals.import_signals(store, sig_dir, commander=COMMANDER)
     alarms = dir_report["rate_alarms"]
     assert isinstance(alarms, list)
     alarm_types = {(a["signal_name"], a["alarm_type"]) for a in alarms}

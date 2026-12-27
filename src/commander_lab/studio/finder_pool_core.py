@@ -169,10 +169,6 @@ def _as_int(value: object, default: int = 0) -> int:
     return value if type(value) is int else default
 
 
-def _as_opt_int(value: object) -> int | None:
-    return value if type(value) is int else None
-
-
 def _as_opt_bool(value: object) -> bool | None:
     return value if isinstance(value, bool) else None
 

@@ -334,7 +334,7 @@ class BasePilot:
         elif self.config.style is not None:
             from commander_lab.agents.style import style_weights
 
-            self.weights = style_weights(self.config.style, self.config.strength)
+            self.weights = style_weights(self.config.style)
         else:
             self.weights = self.default_weights(self.config.strength)
         self.temperature = self.config.temperature or self.policy.temperature
@@ -771,24 +771,6 @@ class BasePilot:
             selected_breakdown=selected_breakdown,
         )
 
-    def should_take_reaction(
-        self,
-        state: PilotStateView,
-        action: PilotActionView,
-        rng: random.Random,
-        *,
-        threshold: float = 0.5,
-    ) -> tuple[bool, PilotUtilityBreakdown]:
-        breakdown = self.evaluate_action(state, action)
-        if self.config.mode == PilotDecisionMode.DETERMINISTIC:
-            return breakdown.total_utility >= threshold, breakdown
-        probability = self._logistic(
-            (breakdown.total_utility - threshold) / max(0.05, self.temperature)
-        )
-        if rng.random() < self.mistake_rate:
-            probability = 1.0 - probability
-        return rng.random() < probability, breakdown
-
     def choose_combat_target(
         self,
         state: PilotStateView,
@@ -807,14 +789,6 @@ class BasePilot:
             if active:
                 candidate_list = active
         return self.choose_action(state, candidate_list, rng)
-
-    def choose_target(
-        self,
-        state: PilotStateView,
-        actions: Iterable[PilotActionView],
-        rng: random.Random,
-    ) -> PilotDecision:
-        return self.choose_action(state, actions, rng)
 
     def choose_number(
         self,
@@ -1206,170 +1180,6 @@ class BasePilot:
         return exp / (1.0 + exp)
 
 
-class KorvoldPilot(_NumericStrategyMixin, BasePilot):
-    """Retired former-own-deck pilot; rejected by live routing (`live_routing.build_pilot`) and retained only for legacy/ensemble paths."""
-
-    pilot_name = "KorvoldPilot"
-
-    def default_weights(self, strength: PilotStrength) -> PilotUtilityWeights:
-        base = _GENERIC_WEIGHTS[strength].model_dump()
-        base.update(
-            engine_development=base["engine_development"] + 0.2,
-            commander_value=base["commander_value"] + 0.25,
-            rebuild_capacity=base["rebuild_capacity"] + 0.25,
-            win_progress=base["win_progress"] + 0.15,
-        )
-        return PilotUtilityWeights(**base)
-
-    def opening_hand_specialist_bonus(
-        self,
-        cards: list[PilotActionView],
-        commander_names: tuple[str, ...],
-    ) -> float:
-        del commander_names
-        land_synergy = sum(card.strength(CardRole.LAND_SYNERGY) for card in cards)
-        token_sources = sum(card.strength(CardRole.TOKEN_SOURCE) for card in cards)
-        outlets = sum(card.strength(CardRole.SACRIFICE_OUTLET) for card in cards)
-        ramp = sum(card.strength(CardRole.RAMP) for card in cards if card.mana_cost <= 2)
-        protection = sum(card.strength(CardRole.PROTECTION) for card in cards)
-        bonus = min(1.2, land_synergy * 0.25) + min(1.0, ramp * 0.35)
-        if token_sources and outlets:
-            bonus += 0.9
-        if protection:
-            bonus += 0.25
-        return bonus
-
-    def opening_card_value(
-        self,
-        card: PilotActionView,
-        commander_names: tuple[str, ...],
-        *,
-        land_count: int | None = None,
-    ) -> float:
-        value = super().opening_card_value(card, commander_names, land_count=land_count)
-        value += card.strength(CardRole.RAMP) * 0.45
-        value += card.strength(CardRole.LAND_SYNERGY) * 0.35
-        value += card.strength(CardRole.TOKEN_SOURCE) * 0.25
-        value += card.strength(CardRole.SACRIFICE_OUTLET) * 0.3
-        value += card.strength(CardRole.PROTECTION) * 0.2
-        return value
-
-    def specialist_bonus(
-        self,
-        state: PilotStateView,
-        action: PilotActionView,
-        components: dict[str, float],
-    ) -> float:
-        del components
-        names = set(state.battlefield_names)
-        commander = next(
-            (item for item in state.commanders if item.name == "Korvold, Fae-Cursed King"), None
-        )
-        korvold_online = bool(commander and commander.on_battlefield)
-        sacrifice_material = state.tokens + state.resources * 0.55
-        sacrifice_material += state.role_counts.get(CardRole.TOKEN_SOURCE, 0) * 0.45
-        outlets = state.role_counts.get(CardRole.SACRIFICE_OUTLET, 0)
-        land_package = state.role_counts.get(CardRole.LAND_SYNERGY, 0)
-        bonus = 0.0
-        exposure_ratio = state.exposure_before_next_turn / max(1, state.pod_size - 1)
-
-        if action.action_kind == "commander" and action.card_name == "Korvold, Fae-Cursed King":
-            immediate_value = sacrifice_material + outlets * 0.8 + land_package * 0.35
-            bonus += min(4.5, immediate_value * 0.42)
-            if (
-                state.mana_available - action.mana_cost >= 1.0
-                or "Lightning Greaves" in names
-                or "Swiftfoot Boots" in names
-            ):
-                bonus += 0.8
-            if immediate_value < 1.0:
-                bonus -= 4.85
-                if state.mana_available - action.mana_cost < 1.0 and not (
-                    {"Lightning Greaves", "Swiftfoot Boots"} & names
-                ):
-                    bonus -= 1.0
-            protected_window = bool(action.metadata.get("protected_window", False)) or bool(
-                {"Lightning Greaves", "Swiftfoot Boots"} & names
-            )
-            denial_penalty = state.commander_denial_risk * (1.4 + 1.5 * exposure_ratio)
-            if protected_window:
-                denial_penalty *= 0.35
-            bonus -= denial_penalty
-            bonus -= (
-                state.boardwipe_risk
-                * float(action.metadata.get("increases_board_exposure", 0.45))
-                * 1.1
-            )
-        if CardRole.SACRIFICE_OUTLET in action.roles:
-            bonus += 0.7 + min(2.0, sacrifice_material * 0.3)
-            if korvold_online:
-                bonus += 1.0
-        if CardRole.TOKEN_SOURCE in action.roles:
-            bonus += 0.45 + outlets * 0.25 + (0.6 if korvold_online else 0.0)
-        if CardRole.LAND_SYNERGY in action.roles:
-            bonus += 0.35 + min(1.4, land_package * 0.18)
-            if action.card_name in {"Splendid Reclamation", "Aftermath Analyst"}:
-                bonus += min(2.2, state.graveyard_size * 0.11)
-        if CardRole.PROTECTION in action.roles and korvold_online:
-            bonus += 1.1 + max(0.0, (commander.power - 4.0) * 0.12 if commander else 0.0)
-        if action.action_kind == "protection":
-            protected_value = float(action.metadata.get("protected_permanent_value", 4.0))
-            protecting_commander = bool(action.metadata.get("protecting_commander", False))
-            if protecting_commander:
-                bonus += 1.0 + min(1.5, protected_value * 0.08)
-            elif protected_value <= 2.0:
-                bonus -= 6.2 + state.uncertainty_pressure * 1.2
-            elif protected_value < 4.0:
-                bonus -= 1.6
-        if CardRole.GRAVEYARD_HATE in action.roles:
-            bonus += min(1.8, state.max_graveyard_pressure * 0.12)
-        if CardRole.ENGINE in action.roles and not korvold_online:
-            bonus += action.floor_value * 0.45
-        if CardRole.RECURSION in action.roles:
-            bonus += min(1.6, state.graveyard_size * 0.09)
-        if StructuralMechanic.SACRIFICE_PAYOFF in action.mechanic_tags:
-            bonus += min(1.3, sacrifice_material * 0.16 + outlets * 0.18)
-        if "sacrifice_material_quality" in action.metadata:
-            bonus += float(action.metadata["sacrifice_material_quality"]) * 0.65
-        if StructuralMechanic.REBUILD in action.mechanic_tags and state.board_power <= 4.0:
-            bonus += 0.75 + min(1.0, state.graveyard_size * 0.05)
-        if StructuralMechanic.COMMANDER_INDEPENDENT in action.mechanic_tags and not korvold_online:
-            bonus += 0.45
-        if StructuralMechanic.TABLE_DAMAGE in action.mechanic_tags:
-            bonus += max(0, state.pod_size - 3) * 0.32
-        if action.card_name in {
-            "Mirkwood Bats",
-            "Exsanguinate",
-            "Massacre Wurm",
-            "Hearthhull, the Worldseed",
-        }:
-            bonus += 0.9 + max(0, state.pod_size - 3) * 0.35
-        expected_lethals = int(action.metadata.get("expected_lethal_opponents", 0))
-        if expected_lethals:
-            bonus += min(3.0, expected_lethals * 0.85)
-        if (
-            CardRole.FINISHER in action.roles
-            and expected_lethals == 0
-            and float(action.metadata.get("finish_probability", 1.0)) < 0.2
-        ):
-            bonus -= 2.0
-        if (CardRole.COMBAT_PAYOFF in action.roles or action.base_power >= 5) and korvold_online:
-            bonus += 0.4
-        all_in_exposure = float(action.metadata.get("all_in_exposure", 0.0))
-        if all_in_exposure >= 0.65 and state.uncertainty_pressure >= 0.6 and exposure_ratio >= 0.75:
-            bonus -= all_in_exposure * (3.3 + state.uncertainty_pressure * 1.2)
-        if (
-            action.action_kind == "commander"
-            and all_in_exposure >= 0.75
-            and state.commander_denial_risk >= 0.6
-        ):
-            bonus -= 1.8 + state.commander_denial_risk * exposure_ratio * 1.8
-        if action.action_kind == "combat_target":
-            pressure = float(action.metadata.get("commander_damage_pressure", 0.0))
-            bonus += pressure * 0.28
-        return bonus
-
-
 class RogShaiPilot(_NumericStrategyMixin, BasePilot):
     pilot_name = "RogShaiPilot"
 
@@ -1588,163 +1398,6 @@ class RogShaiPilot(_NumericStrategyMixin, BasePilot):
                 bonus += 0.8
             if state.archenemy_player_id and action.target_player_id == state.archenemy_player_id:
                 bonus += 0.65
-        return bonus
-
-
-class KorvoldValuePilot(KorvoldPilot):
-    """Retired former-own-deck pilot; rejected by live routing (`live_routing.build_pilot`) and retained only for legacy/ensemble paths."""
-
-    pilot_name = "KorvoldValuePilot"
-
-    def default_weights(self, strength: PilotStrength) -> PilotUtilityWeights:
-        base = super().default_weights(strength).model_dump()
-        base.update(
-            card_advantage=base["card_advantage"] + 0.35,
-            engine_development=base["engine_development"] + 0.30,
-        )
-        return PilotUtilityWeights(**base)
-
-    def specialist_bonus(
-        self, state: PilotStateView, action: PilotActionView, components: dict[str, float]
-    ) -> float:
-        bonus = super().specialist_bonus(state, action, components)
-        if CardRole.DRAW in action.roles or CardRole.ENGINE in action.roles:
-            bonus += 0.55 + action.floor_value * 0.25
-        if action.action_kind == "commander" and action.immediate_impact < 0.8:
-            bonus -= 0.8
-        return bonus
-
-
-class KorvoldSacrificePilot(KorvoldPilot):
-    """Retired former-own-deck pilot; rejected by live routing (`live_routing.build_pilot`) and retained only for legacy/ensemble paths."""
-
-    pilot_name = "KorvoldSacrificePilot"
-
-    def default_weights(self, strength: PilotStrength) -> PilotUtilityWeights:
-        base = super().default_weights(strength).model_dump()
-        base.update(
-            engine_development=base["engine_development"] + 0.25,
-            win_progress=base["win_progress"] + 0.15,
-        )
-        return PilotUtilityWeights(**base)
-
-    def specialist_bonus(
-        self, state: PilotStateView, action: PilotActionView, components: dict[str, float]
-    ) -> float:
-        bonus = super().specialist_bonus(state, action, components)
-        if _package_ids(action) & {
-            "korvold-token-sacrifice-material",
-            "korvold-free-sacrifice-outlets",
-        }:
-            bonus += 0.35
-
-        material = state.tokens + state.resources
-        if CardRole.SACRIFICE_OUTLET in action.roles:
-            bonus += 1.6 + min(1.6, material * 0.22)
-        if CardRole.TOKEN_SOURCE in action.roles:
-            bonus += 0.55
-        if action.metadata.get("sacrifice_value", 0):
-            bonus += float(action.metadata["sacrifice_value"]) * 0.35
-        return bonus
-
-
-class KorvoldLandRebuildPilot(KorvoldPilot):
-    """Retired former-own-deck pilot; rejected by live routing (`live_routing.build_pilot`) and retained only for legacy/ensemble paths."""
-
-    pilot_name = "KorvoldLandRebuildPilot"
-
-    def default_weights(self, strength: PilotStrength) -> PilotUtilityWeights:
-        base = super().default_weights(strength).model_dump()
-        base.update(
-            rebuild_capacity=base["rebuild_capacity"] + 0.55, survival=base["survival"] + 0.15
-        )
-        return PilotUtilityWeights(**base)
-
-    def specialist_bonus(
-        self, state: PilotStateView, action: PilotActionView, components: dict[str, float]
-    ) -> float:
-        bonus = super().specialist_bonus(state, action, components)
-        if _package_ids(action) & {"korvold-land-sacrifice-recursion", "korvold-wipe-rebuild"}:
-            bonus += 0.40
-
-        if CardRole.LAND_SYNERGY in action.roles or CardRole.RECURSION in action.roles:
-            bonus += 0.65 + min(1.4, state.graveyard_size * 0.08)
-        if bool(action.metadata.get("rebuild_line", False)):
-            bonus += 1.2
-        if bool(action.metadata.get("graveyard_hate_exposed", False)):
-            bonus -= 7.0
-        return bonus
-
-
-class KorvoldAggressivePilot(KorvoldPilot):
-    """Retired former-own-deck pilot; rejected by live routing (`live_routing.build_pilot`) and retained only for legacy/ensemble paths."""
-
-    pilot_name = "KorvoldAggressivePilot"
-
-    def default_weights(self, strength: PilotStrength) -> PilotUtilityWeights:
-        base = super().default_weights(strength).model_dump()
-        base.update(
-            tempo=base["tempo"] + 0.45,
-            win_progress=base["win_progress"] + 0.55,
-            political_visibility=-0.15,
-        )
-        return PilotUtilityWeights(**base)
-
-    def specialist_bonus(
-        self, state: PilotStateView, action: PilotActionView, components: dict[str, float]
-    ) -> float:
-        bonus = super().specialist_bonus(state, action, components)
-        if _package_ids(action) & {
-            "korvold-independent-finishers",
-            "korvold-mirkwood-table-damage",
-        }:
-            bonus += 0.40
-
-        if action.action_kind == "combat_target":
-            bonus += 0.75 + float(action.metadata.get("commander_damage_pressure", 0.0)) * 0.20
-        if action.card_name in {"Mirkwood Bats", "Exsanguinate", "Massacre Wurm", "Mayhem Devil"}:
-            bonus += 0.75
-        if action.action_kind == "commander" and action.immediate_impact >= 0.7:
-            bonus += 0.45
-        return bonus
-
-
-class KorvoldConservativePilot(KorvoldPilot):
-    """Retired former-own-deck pilot; rejected by live routing (`live_routing.build_pilot`) and retained only for legacy/ensemble paths."""
-
-    pilot_name = "KorvoldConservativePilot"
-
-    def default_weights(self, strength: PilotStrength) -> PilotUtilityWeights:
-        base = super().default_weights(strength).model_dump()
-        base.update(
-            survival=base["survival"] + 0.45,
-            interaction_reserve=base["interaction_reserve"] + 0.35,
-            political_visibility=-1.15,
-            rebuild_capacity=base["rebuild_capacity"] + 0.30,
-        )
-        return PilotUtilityWeights(**base)
-
-    def opening_hand_specialist_bonus(
-        self, cards: list[PilotActionView], commander_names: tuple[str, ...]
-    ) -> float:
-        bonus = super().opening_hand_specialist_bonus(cards, commander_names)
-        protection = sum(card.strength(CardRole.PROTECTION) for card in cards)
-        interaction = sum(card.strength(CardRole.REMOVAL) for card in cards)
-        return bonus + min(1.0, (protection + interaction) * 0.25)
-
-    def specialist_bonus(
-        self, state: PilotStateView, action: PilotActionView, components: dict[str, float]
-    ) -> float:
-        bonus = super().specialist_bonus(state, action, components)
-        if _package_ids(action) & {"korvold-graveyard-protection", "korvold-wipe-rebuild"}:
-            bonus += 0.40
-
-        if CardRole.PROTECTION in action.roles or CardRole.REMOVAL in action.roles:
-            bonus += 0.55
-        if action.action_kind == "commander" and action.remaining_mana < 1.0:
-            bonus -= 1.2
-        if action.turn_cycle_risk > 0.65:
-            bonus -= 0.45
         return bonus
 
 
@@ -2197,7 +1850,6 @@ class KaervekOpponentPilot(GenericCommanderPilot):
 
 
 _PILOT_TYPES: dict[str, type[BasePilot]] = {
-    "korvoldpilot": KorvoldPilot,
     "rogshaipilot": RogShaiPilot,
     "aggropilot": AggroPilot,
     "controlpilot": ControlPilot,
@@ -2206,11 +1858,6 @@ _PILOT_TYPES: dict[str, type[BasePilot]] = {
     "artifactpilot": ArtifactPilot,
     "genericcommanderpilot": GenericCommanderPilot,
     "kaervekopponentpilot": KaervekOpponentPilot,
-    "korvoldvaluepilot": KorvoldValuePilot,
-    "korvoldsacrificepilot": KorvoldSacrificePilot,
-    "korvoldlandrebuildpilot": KorvoldLandRebuildPilot,
-    "korvoldaggressivepilot": KorvoldAggressivePilot,
-    "korvoldconservativepilot": KorvoldConservativePilot,
     "rogshaitempopilot": RogShaiTempoPilot,
     "rogshaivoltronpilot": RogShaiVoltronPilot,
     "rogshaispellslingerpilot": RogShaiSpellslingerPilot,
@@ -2226,8 +1873,6 @@ def generic_weights(strength: PilotStrength) -> PilotUtilityWeights:
 
 def auto_pilot_name(strategy: str) -> str:
     normalized = strategy.casefold()
-    if normalized == "korvold":
-        return "KorvoldPilot"
     if normalized in {"rogshai", "ishai_rograkh"}:
         return "RogShaiPilot"
     if normalized in {"kaervek", "punisher_control_reanimation"}:
@@ -2271,12 +1916,6 @@ __all__ = [
     "GenericCommanderPilot",
     "GraveyardPilot",
     "KaervekOpponentPilot",
-    "KorvoldAggressivePilot",
-    "KorvoldConservativePilot",
-    "KorvoldLandRebuildPilot",
-    "KorvoldPilot",
-    "KorvoldSacrificePilot",
-    "KorvoldValuePilot",
     "RogShaiControlPilot",
     "RogShaiPilot",
     "RogShaiProtectedFinishPilot",

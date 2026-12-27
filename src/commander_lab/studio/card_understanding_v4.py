@@ -28,7 +28,6 @@ from typing import Final, TypedDict
 from .card_understanding import DatasetNotFoundError, UnderstandingDataError
 
 SCHEMA_ROW: Final = "card-understanding-v4-1"
-SCHEMA_META: Final = "card-understanding-v4-meta-1"
 DATASET_VERSION: Final = "v4.1"
 DATASET_RUBRIC: Final = "chulane-rubric-v4-final-k1k5"
 DATASET_COMMANDER: Final = "Chulane, Teller of Tales"
@@ -48,7 +47,6 @@ CARD_ARTS: Final[tuple[str, ...]] = ("kreatur", "nicht_kreatur", "land")
 
 _REPO_ROOT: Final = Path(__file__).resolve().parents[3]
 DATASET_PATH: Final = _REPO_ROOT / "data" / "card_understanding" / "card_understanding_v4.jsonl"
-META_PATH: Final = _REPO_ROOT / "data" / "card_understanding" / "card_understanding_v4.meta.json"
 CONTEXT_SUMMARY_PATH: Final = (
     _REPO_ROOT
     / "data"
@@ -524,22 +522,6 @@ def load_cached(path: Path | None = None) -> dict[str, UnderstandingV4Row]:
     rows = load(path)
     _CACHE[key] = (found, rows)
     return rows
-
-
-def load_meta(path: Path | None = None) -> dict[str, object]:
-    """Load ``card_understanding_v4.meta.json`` (fail closed)."""
-    target = META_PATH if path is None else path
-    if not target.is_file():
-        raise DatasetNotFoundError(f"Metadaten v4.1 nicht gefunden: {target.name}")
-    try:
-        doc = json.loads(target.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
-        raise UnderstandingDataError(
-            f"v4.1 metadata cannot be read ({type(error).__name__})"
-        ) from error
-    if not isinstance(doc, dict) or doc.get("schema") != SCHEMA_META:
-        raise UnderstandingDataError(f"v4.1 metadata schema must be {SCHEMA_META!r}")
-    return doc
 
 
 def load_optional_json_map(path: Path, *, expected_key: str) -> dict[str, dict[str, object]] | None:

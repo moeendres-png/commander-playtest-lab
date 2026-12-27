@@ -240,16 +240,6 @@ def _span(values: Sequence[float]) -> dict[str, float]:
     }
 
 
-def _compact(profile: Mapping[str, object]) -> dict[str, object]:
-    colours = profile["colours"]
-    if not isinstance(colours, list):
-        raise TypeError("profile colours must be a list")
-    return {
-        "lands": profile["lands"],
-        "colours": {str(entry["colour"]): entry for entry in colours},
-    }
-
-
 def group_figures(
     cohort: str, decks: Sequence[Mapping[str, object]], *, decks_total: int
 ) -> dict[str, object]:

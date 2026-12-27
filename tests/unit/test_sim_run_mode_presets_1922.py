@@ -10,6 +10,7 @@ from types import SimpleNamespace
 import pytest
 
 from commander_lab.studio import StudioStore, deck_series, decks, experiments, simulate_export
+from commander_lab.studio.run_modes import RUN_MODE_PRESETS
 from commander_lab.studio.store import DataClass
 from commander_lab.studio.table_spec import TableSpec
 
@@ -73,18 +74,22 @@ def _seed_store(tmp_path: Path) -> tuple[StudioStore, Path, str, str]:
 def _make_plan(
     mode: experiments.RunMode, base_rev: str, var_rev: str, *, first_seed: int = 1000
 ) -> experiments.ExperimentPlan:
-    payload = experiments.apply_run_mode_preset(
-        mode,
-        {
-            "question": f"Test {mode}",
-            "question_kind": "single_swap",
-            "deck_id": "chulane",
-            "base": {"revision_id": base_rev},
-            "variants": [{"revision_id": var_rev}],
-            "table": TableSpec(seats=4, opponents=["precon-1", "precon-2", "precon-3"]),
-            "first_seed": first_seed,
-        },
-    )
+    preset = RUN_MODE_PRESETS[mode]
+    budget = preset["default_budget_pairs"]
+    payload = {
+        "question": f"Test {mode}",
+        "question_kind": "single_swap",
+        "deck_id": "chulane",
+        "base": {"revision_id": base_rev},
+        "variants": [{"revision_id": var_rev}],
+        "table": TableSpec(seats=4, opponents=["precon-1", "precon-2", "precon-3"]),
+        "first_seed": first_seed,
+        "run_mode": mode,
+        "purpose": preset["purpose"],
+        "stop_rule": preset["stop_rule"],
+        "budget_pairs": budget,
+        "look_every_pairs": budget if mode == "estimate" else preset["default_look_every_pairs"],
+    }
     return experiments.ExperimentPlan.model_validate(payload)
 
 
@@ -104,8 +109,6 @@ def test_all_three_run_modes_and_method_declaration(
     assert decide_plan.purpose == "confirmation" and decide_plan.stop_rule == "obf_looks"
     assert estimate_plan.purpose == "confirmation" and estimate_plan.stop_rule == "fixed_n"
     assert explore_plan.purpose == "exploration" and explore_plan.budget_pairs == 12
-    est_80 = experiments.apply_run_mode_preset("estimate", {"budget_pairs": 80})
-    assert est_80["look_every_pairs"] == 80
 
     seq = {"n": 0}
 

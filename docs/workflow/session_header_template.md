@@ -27,8 +27,8 @@
 - Read bounded line ranges (see docs/REPO_MAP.md); do not re-read whole files.
 - Route broad searches to a read-only subagent and demand file:line anchors
   in its summary.
-- Close every workstream with an evidence packet, not a prose report
-  (format: docs/workflow/evidence_packet.schema.json).
+- Close every workstream with the handoff of AGENTS.md §14 in its issue or
+  pull request.
 <!-- STATIC-PREFIX-END -->
 
 <!-- VOLATILE-STATE-BEGIN -->

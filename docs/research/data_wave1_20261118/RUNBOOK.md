@@ -1,5 +1,8 @@
 # Runbook: Datensammlung Welle 1 am Owner-PC wiederholen
 
+> Stand Dezember 2026: Alle Skripte außer `_common.py` sind entfernt (siehe `README.md`). Die Befehle
+> laufen nur mit einem älteren Stand aus der Git-Historie.
+
 Schritt für Schritt, Windows (PowerShell) und WSL/Linux (bash). Ergebnis und Hintergrund:
 `README.md`. Die Skripte liegen in `scripts/data_wave1/`; sie sammeln nur in einen
 **Staging-Ordner außerhalb des Repositorys** und importieren nichts. Der einzige Schreibzugriff auf

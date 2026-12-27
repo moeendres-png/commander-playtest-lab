@@ -7,7 +7,6 @@ one transaction, replacing only its own scope, so repeating it changes nothing.
   ``bulk_label``) is converted into a full role snapshot and merged through
   ``roles.import_role_snapshot``. Only the roles of the Studio vocabulary (``roles.ROLES``)
   are taken; a category outside it is counted and listed, never turned into a role.
-* ``capture_date``: the date a research file was fetched, read from the folder's README table.
 
 The rubric v1 importer (``import_rubric``) was removed with the rubric component (Q1-b4, #1679,
 E15 Q1); its data ``data/research/chulane_rubric_20261114/`` stays as a research archive.
@@ -22,26 +21,9 @@ from pathlib import Path
 from . import roles
 from .store import StudioStore, sha256_file
 
-_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 _TAGGER_REQUIRED = {"oracle_id", "category", "bulk_label"}
 _SCOPE_CHARS = re.compile(r"[^A-Za-z0-9_.-]+")
 CROSSWALK_VERSION = "category-column-1"
-
-
-def capture_date(readme: Path, file_stem: str) -> str | None:
-    """The latest ``YYYY-MM-DD`` on the README line that names ``file_stem``, if any.
-
-    ``Abruf 2026-11-11/12`` reads as 2026-11-12: the shorthand after the slash is a day of the
-    same month. A file the README does not name has no known capture date."""
-    if not readme.is_file():
-        return None
-    found: list[str] = []
-    for line in readme.read_text(encoding="utf-8-sig").splitlines():
-        if file_stem not in line:
-            continue
-        for match in re.finditer(r"(\d{4}-\d{2}-)(\d{2})(?:/(\d{1,2}))?", line):
-            found.append(match.group(1) + (match.group(3) or match.group(2)).zfill(2))
-    return max(found) if found else None
 
 
 def _scope_key(path: Path) -> str:

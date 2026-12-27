@@ -181,12 +181,6 @@ console.log(JSON.stringify({{
   hintText: text(hint[0]),
   unrated,
   prev,
-  filterCtx: V4.matchesFilter({{}}, field.karten[ids.shimmer], 'has_context_addon', true),
-  filterBenchOffer: V4.matchesFilter({{}}, field.karten[ids.offer], 'bws_bench', false),
-  filterBenchInDeck: V4.matchesFilter({{}}, field.karten[ids.offer], 'bws_bench', true),
-  filterWipe: V4.matchesFilter({{}}, field.karten[ids.farewell], 'board_wipe', true),
-  filterFlagged: V4.matchesFilter({{}}, field.karten[ids.mantle], 'flagged', false),
-  filterHighRisk: V4.matchesFilter({{}}, field.karten[ids.farewell], 'high_risk', true),
 }}));
 """
     res = _node(script)
@@ -207,11 +201,6 @@ console.log(JSON.stringify({{
     assert "Bracket 3 · 4 players (raters' assumption)" in str(res["hintText"])
     assert "unbekannt" in str(res["unrated"]) and "0" not in str(res["unrated"])
     assert "Clue package 75 (+60)" in str(res["prev"])
-    assert res["filterCtx"] is True
-    assert res["filterBenchOffer"] is True and res["filterBenchInDeck"] is False
-    assert (
-        res["filterWipe"] is True and res["filterFlagged"] is True and res["filterHighRisk"] is True
-    )
 
 
 def test_tierliste_v4_stage2_panel_renders_bws_and_context_tabs() -> None:

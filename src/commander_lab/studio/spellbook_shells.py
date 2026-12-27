@@ -29,8 +29,6 @@ from dataclasses import dataclass, replace
 CHULANE_IDENTITY = frozenset({"W", "U", "G"})
 CHULANE_NAME = "Chulane, Teller of Tales"
 # Tam, the Possibility — 5-colour (WUBRG) commander (#1635).
-TAM_NAME = "Tam, the Possibility"
-TAM_IDENTITY = frozenset({"W", "U", "B", "R", "G"})
 # The export writes the identity of a colourless variant as "C": no colour at all.
 COLOURLESS = "C"
 

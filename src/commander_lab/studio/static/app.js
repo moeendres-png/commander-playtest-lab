@@ -38,10 +38,10 @@ const state = {
   universe: "", universeInfo: null, countedUniverse: null, gcBand: "", gcBandData: null,
   decks: [], deckId: null, branch: "main", baseRevision: null, tamAbilityDeck: null,
   list: new Map(), dirty: false, draftUpdatedAt: "", draftConflict: false, baseStale: false, needsDraftPut: false, issues: [], shape: null, deckRoles: {}, combos: null, roles: [], shapes: [],
-  simulations: [], diffBaseRev: null, diffData: null, deckFacts: null, castability: null, activeBatch: null, batchPollTimer: null, batchTableSize: 4,
+  simulations: [], diffBaseRev: null, deckFacts: null, castability: null, activeBatch: null, batchPollTimer: null, batchTableSize: 4,
   activePaired: null, pairedPollTimer: null, pairedHistory: [], pairedPreset: null, readinessAudit: null,
   view: "grid", tab: "list", shown: 120, sortKey: "rating_h", sortDir: -1, cohort: "all",
-  subset: null, subsetNames: [], subsetWanted: null, strength: null, showTier: true, modalCardId: null, changeSeq: 0, savedSeq: 0, layers: null, diffDefault: null,
+  subset: null, subsetNames: [], subsetWanted: null, strength: null, showTier: true, modalCardId: null, changeSeq: 0, savedSeq: 0, layers: null,
   includeUnowned: false, relevantPool: false, ratingPlayers: 6, confirmedRatingPlayers: null, unownedSelection: null, superfriendsFilter: "", autoDeck: null,
   cardTrend: null, cardTrendDays: 180, cardTrendBracket: "", cardTrendSource: "edhrec", cardTrendReq: null,
   playNotes: [], replaceCardHint: null, primerDrafts: new Map(),
@@ -137,11 +137,6 @@ function freq(card, cohort = state.cohort) {
   if (card.decks_known === false) return { hits: null, total, share: null };
   const hits = (card.decks && card.decks[cohort]) || 0;
   return { hits, total, share: total ? hits / total : null };
-}
-function freqText(card, cohort = state.cohort) {
-  const f = freq(card, cohort);
-  if (f.hits === null) return buildCopy("unknown", "unbekannt");
-  return f.total ? `${StudioUI.num(f.hits, 0)}/${StudioUI.num(f.total, 0)} · ${StudioUI.num(100 * f.share, 0)} %` : buildCopy("unknown", "unbekannt");
 }
 function isRedundantCohort(key) {
   if (key === "all") return false;
@@ -2336,7 +2331,6 @@ async function renderDiff(body) {
     id: "diff-base",
     onchange: async (event) => {
       state.diffBaseRev = event.target.value;
-      state.diffData = null;
       renderDeck();
     },
   }, ...options.map((item) => h("option", { value: item.rev, selected: item.rev === state.diffBaseRev }, `${item.label} (${item.rev.slice(0, 20)})`)));
@@ -3423,7 +3417,7 @@ function renderTokens(body) {
     h("h3", {}, buildCopy("Token overview (local Scryfall snapshot)", "Token-Übersicht (lokaler Scryfall-Snapshot)")),
     StudioUI.loading(buildCopy("Loading token links …", "Token-Verknüpfungen laden …"))
   );
-  api("/api/tokens", "POST", { cards: currentCards, owned_only: state.ownedOnly }).then((res) => {
+  api("/api/tokens", "POST", { cards: currentCards }).then((res) => {
     if (tok !== state.renderToken || state.tab !== "tokens") return;
     const c = res.counts || {};
     const oracleCnt = c.deck_cards_with_oracle || { numerator: 0, denominator: 0 };

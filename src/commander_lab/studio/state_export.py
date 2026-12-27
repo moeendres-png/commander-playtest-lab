@@ -112,11 +112,9 @@ _TABLES: tuple[_Table, ...] = (
 )
 # Added without a schema bump: a store not yet opened by this code lacks them, so it has no rows.
 _ADDITIVE = frozenset({"play_session", "play_note", "tam_shortlist_marker_event"})
-_TABLE_NAMES_V1 = frozenset(table.name for table in _TABLES_V1)
 _TABLE_NAMES = frozenset(table.name for table in _TABLES)
 _USER_ONLY = tuple(table for table in _TABLES if not table.source)
 _CARD_KEYS = ("oracle_id", "name")
-_DEFAULT_DRAFT_KEYS = ("card_id", "quantity", "zone")
 
 
 # -- canonical form ----------------------------------------------------------------------------
@@ -696,13 +694,6 @@ def _start_copy(store: StudioStore, data_folder: Path) -> dict[str, object]:
     header = export_state(store, path)
     rotate_copies(folder)
     return header
-
-
-def write_start_copy(store: StudioStore, data_folder: Path) -> Path:
-    """One export copy in ``<data>/state-exports/``, then rotation to the last ``KEEP_COPIES``.
-
-    A blocked export writes nothing and rotates nothing (``ExportBlocked``): the older copies stay."""
-    return Path(str(_start_copy(store, data_folder)["path"]))
 
 
 def start_copy_best_effort(data: str | Path | None) -> None:

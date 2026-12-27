@@ -59,7 +59,6 @@ from .store import StudioStore
 FIELD: Final = "kartenverstaendnis"
 NAME: Final = "Kartenverständnis (Modellurteil)"
 CRITERION: Final = "H"
-CRITERION_NAME: Final = "Gesamtwert"
 RATER_BRACKET: Final = "upgraded"  # Bracket 3, the cohort the raters judged for
 ID_PREFIX: Final = "kartenverstaendnis:"
 NOT_VALIDATED: Final = "nicht gegen Spielergebnisse validiert"

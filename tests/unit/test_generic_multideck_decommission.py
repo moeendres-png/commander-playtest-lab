@@ -10,12 +10,6 @@ import pytest
 from commander_lab.agents import (
     GenericCommanderPilot,
     KaervekOpponentPilot,
-    KorvoldAggressivePilot,
-    KorvoldConservativePilot,
-    KorvoldLandRebuildPilot,
-    KorvoldPilot,
-    KorvoldSacrificePilot,
-    KorvoldValuePilot,
     RogShaiPilot,
     auto_pilot_name,
     build_pilot,
@@ -24,13 +18,13 @@ from commander_lab.engine.structural.project import live_commander_strategy
 from commander_lab.models import PilotConfig, PilotProfile
 
 ROOT = Path(__file__).resolve().parents[2]
-RETIRED_KORVOLD_CLASSES = (
-    KorvoldPilot,
-    KorvoldValuePilot,
-    KorvoldSacrificePilot,
-    KorvoldLandRebuildPilot,
-    KorvoldAggressivePilot,
-    KorvoldConservativePilot,
+RETIRED_KORVOLD_NAMES = (
+    "KorvoldPilot",
+    "KorvoldValuePilot",
+    "KorvoldSacrificePilot",
+    "KorvoldLandRebuildPilot",
+    "KorvoldAggressivePilot",
+    "KorvoldConservativePilot",
 )
 ALLOWED_LEGACY_BUILD_PILOT_CALLERS = frozenset(
     {
@@ -96,18 +90,10 @@ def test_live_builder_rejects_cross_family_and_retired_korvold_pilots() -> None:
         build_pilot(PilotConfig(pilot_name="RogShaiPilot"), strategy="generic")
     with pytest.raises(ValueError, match="family mismatch"):
         build_pilot(PilotConfig(pilot_name="GenericCommanderPilot"), strategy="rogshai")
-    for cls in RETIRED_KORVOLD_CLASSES:
+    for name in RETIRED_KORVOLD_NAMES:
         for strategy in ("generic", "korvold", "rogshai"):
-            with pytest.raises(ValueError, match="retired former-own-deck pilot"):
-                build_pilot(PilotConfig(pilot_name=cls.pilot_name), strategy=strategy)
-
-
-def test_all_six_korvold_pilot_classes_carry_explicit_retirement_docstring() -> None:
-    assert len(RETIRED_KORVOLD_CLASSES) == 6
-    for cls in RETIRED_KORVOLD_CLASSES:
-        doc = (cls.__doc__ or "").casefold()
-        assert "retired" in doc, f"{cls.__name__} is missing retirement docstring"
-        assert "live_routing" in doc or "live routing" in doc
+            with pytest.raises(ValueError, match="family mismatch"):
+                build_pilot(PilotConfig(pilot_name=name), strategy=strategy)
 
 
 def test_no_unapproved_production_module_imports_legacy_pilots_build_pilot() -> None:

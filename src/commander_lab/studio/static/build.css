@@ -955,8 +955,7 @@ body.build-studio .tam-provisional .tam-local-filters { margin-block: var(--sp-3
 body.build-studio .tam-provisional .actions { flex-wrap: wrap; align-items: center; }
 body.build-studio .tam-provisional input,
 body.build-studio .tam-provisional select { min-width: 0; max-width: 100%; }
-body.build-studio .tam-provisional .tam-local-bands,
-body.build-studio .tam-provisional .tam-local-compare-grid {
+body.build-studio .tam-provisional .tam-local-bands {
   display: grid;
   gap: var(--sp-2);
 }
@@ -964,16 +963,8 @@ body.build-studio .tam-provisional .tam-local-bands {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
   margin-block: var(--sp-3);
 }
-body.build-studio .tam-provisional .tam-local-compare {
-  border-block: 1px solid var(--line);
-  padding-block: var(--sp-2);
-  margin-block: var(--sp-3);
-}
-body.build-studio .tam-provisional .tam-local-compare-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
-}
-body.build-studio .tam-provisional .tam-local-band,
-body.build-studio .tam-provisional .tam-local-compare-card {
+
+body.build-studio .tam-provisional .tam-local-band {
   min-width: 0;
   overflow-wrap: anywhere;
   border: 1px solid var(--line);
@@ -981,8 +972,7 @@ body.build-studio .tam-provisional .tam-local-compare-card {
   background: var(--panel);
   padding: var(--sp-2) var(--sp-3);
 }
-body.build-studio .tam-provisional .tam-local-band h4,
-body.build-studio .tam-provisional .tam-local-compare-card h4 {
+body.build-studio .tam-provisional .tam-local-band h4 {
   margin: 0 0 var(--sp-2);
 }
 body.build-studio .tam-provisional button[aria-pressed="true"] { border-color: var(--accent); }
@@ -1122,4 +1112,3 @@ body.build-studio .stack-actions button.small {
     overflow-wrap: anywhere;
   }
 }
-

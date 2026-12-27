@@ -36,6 +36,8 @@ Weitere nur als Suchtreffer **[T]**, nicht tragend: Lan/DeMets-Spending (O'Brien
 
 ## 2. Eigene Rechnungen (stdlib, reproduzierbar: `calc/calc.py`, `crn.py`, `mde.py` in diesem Ordner)
 
+> Die Rechenskripte wurden am 2026-12-26 entfernt (#2570); sie stehen in der Git-Historie.
+
 Gemeinsame Annahmen: 95 % zweiseitig (z=1,96), Power 80 % (z=0,84), Gewinnwahrscheinlichkeit des Fokusdecks p=0,25 (gleichstarke Decks, 4er-Pod, ein Sieger, keine Unentschieden). Jede Partie liefert **eine** 0/1-Beobachtung für das Fokusdeck (Bernoulli). Das gilt nur, wenn Partien unabhängig sind; siehe §4 (Blöcke).
 
 ### 2.1 Partien für einen Anteil (Halbbreite ±3 Prozentpunkte, p=0,25)

@@ -1076,7 +1076,7 @@ const text = (n) => (n === null || n === undefined ? '' : typeof n === 'object' 
 const universe = {profile: 'alle', snapshot_id: 'universe:abc', denominator: 43, below_min_universe: false, subset_note: null};
 const item = (extra) => ({card_id: 'c1', matched: true, filter_card: false, hits: 20, denominator: 43, share: 20 / 43, reason: 'SHARE_CUT', ...extra});
 const show = (it, uni = universe) => { const figure = spreadFigure(it, uni);
-  return {kind: spreadKindOf(it, uni), figure, errors: figure ? StudioZahl.pruefe(figure) : null, text: figure ? text(StudioZahl.knoten(h, figure)) : null}; };
+  return {known: spreadKnown(it, uni), figure, errors: figure ? StudioZahl.pruefe(figure) : null, text: figure ? text(StudioZahl.knoten(h, figure)) : null}; };
 """
     return (
         _ui_helpers_prelude()
@@ -1102,7 +1102,7 @@ def test_the_pool_view_shows_n_of_n_as_a_counted_number_contract() -> None:
 const out = {
   counted: show(item()),
   malformed: [item({hits: 44}), item({denominator: 99}), item({hits: null}), item({share: NaN}),
-    item({share: 0}), item({hits: -1}), item({hits: 1.1}), undefined].map(it => spreadKindOf(it, universe)),
+    item({share: 0}), item({hits: -1}), item({hits: 1.1}), undefined].map(it => spreadKnown(it, universe)),
   unmatched: show(item({matched: false, hits: null, share: null, reason: 'NAME_NOT_FOUND_IN_UNIVERSE'})),
   small: show(item({hits: 20, denominator: 20, share: 1, reason: 'UNIVERSE_TOO_SMALL'}), {...universe, denominator: 20, below_min_universe: true}),
   filter: show(item({filter_card: true, share: null, reason: 'FILTER_CARD'})),
@@ -1114,9 +1114,9 @@ console.log(JSON.stringify(out));
     )
     result = _node_json(script)
     assert isinstance(result, dict)
-    assert result["malformed"] == ["unknown"] * 8
+    assert result["malformed"] == [False] * 8
     counted = result["counted"]
-    assert counted["kind"] == "counted" and counted["errors"] == []
+    assert counted["known"] is True and counted["errors"] == []
     assert counted["figure"]["klasse"] == "GEZÄHLT" and counted["figure"]["einheit"] == "Anteil"
     assert (counted["figure"]["n"], counted["figure"]["N"]) == (20, 43)
     assert counted["text"].startswith("46,5 %") and "gezählt" in counted["text"]
@@ -1125,12 +1125,12 @@ console.log(JSON.stringify(out));
     assert "as of universe:abc" not in counted["text"]
     for case in ("unmatched", "small", "empty"):
         shown = result[case]
-        assert shown["kind"] == "unknown" and shown["errors"] == [], case
+        assert shown["known"] is False and shown["errors"] == [], case
         assert shown["figure"]["wert"] is None and shown["text"].startswith("unbekannt"), case
         assert not shown["text"].startswith("0"), case
     assert "n/N unbekannt / 43 Decks" in result["unmatched"]["text"]
     assert "n/N 20 / 20 Decks" in result["small"]["text"]  # the count stays, the share is unknown
-    assert result["filter"] == {"kind": "filter", "figure": None, "errors": None, "text": None}
+    assert result["filter"] == {"known": False, "figure": None, "errors": None, "text": None}
     assert result["restore"] == ["", "", "", "unknown", "counted", "filter", "", "", ""]
     js = (STATIC / "tierliste.js").read_text(encoding="utf-8")
     assert "StudioZahl.knoten(h, spreadFigure(item, universe))" in js

@@ -99,7 +99,6 @@ import json
 import math
 import re
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 from typing import TypedDict
@@ -1439,72 +1438,6 @@ def _import_combos(
     reports[f"edhrec_{short}_combos"] = _empty([])
 
 
-@dataclass
-class SignalFileReport:
-    """Structured report for a single signal file import (#1416)."""
-
-    status: str = "IMPORTED"
-    parts: list[str] = field(default_factory=list)
-    rows_read: int = 0
-    rows_written: int = 0
-    rows_replaced: int = 0
-    rows_kept: int = 0
-    rows_skipped: int = 0
-    skipped_reasons: dict[str, int] = field(default_factory=dict)
-    commander: str | None = None
-    lists_read: int = 0
-    null_value_reasons: dict[str, int] = field(default_factory=dict)
-    warnings: list[str] = field(default_factory=list)
-    rate_alarms: list[SignalRateAlarm] = field(default_factory=list)
-    fallbacks_used: dict[str, int] = field(default_factory=dict)
-    pooled_into: str | None = None
-    universes_refused: list[RefusedUniverse] = field(default_factory=list)
-    universes_unmatched: list[UnmatchedRows] = field(default_factory=list)
-
-    def to_dict(self) -> FileReport:
-        return {
-            "status": self.status,
-            "parts": list(self.parts),
-            "rows_read": self.rows_read,
-            "rows_written": self.rows_written,
-            "rows_replaced": self.rows_replaced,
-            "rows_kept": self.rows_kept,
-            "rows_skipped": self.rows_skipped,
-            "skipped_reasons": dict(self.skipped_reasons),
-            "commander": self.commander,
-            "lists_read": self.lists_read,
-            "null_value_reasons": dict(self.null_value_reasons),
-            "warnings": list(self.warnings),
-            "rate_alarms": list(self.rate_alarms),
-            "fallbacks_used": dict(self.fallbacks_used),
-            "pooled_into": self.pooled_into,
-            "universes_refused": list(self.universes_refused),
-            "universes_unmatched": list(self.universes_unmatched),
-        }
-
-    @classmethod
-    def from_dict(cls, data: FileReport) -> SignalFileReport:
-        return cls(
-            status=data["status"],
-            parts=list(data["parts"]),
-            rows_read=data["rows_read"],
-            rows_written=data["rows_written"],
-            rows_replaced=data["rows_replaced"],
-            rows_kept=data["rows_kept"],
-            rows_skipped=data["rows_skipped"],
-            skipped_reasons=dict(data["skipped_reasons"]),
-            commander=data["commander"],
-            lists_read=data["lists_read"],
-            null_value_reasons=dict(data["null_value_reasons"]),
-            warnings=list(data["warnings"]),
-            rate_alarms=list(data.get("rate_alarms", [])),
-            fallbacks_used=dict(data.get("fallbacks_used", {})),
-            pooled_into=data["pooled_into"],
-            universes_refused=list(data["universes_refused"]),
-            universes_unmatched=list(data["universes_unmatched"]),
-        )
-
-
 def is_core_rate_alarm_signal(signal_name: str) -> bool:
     """Whether ``signal_name`` is one of ``CORE_RATE_ALARM_SIGNALS`` (including bracket variants)."""
     if signal_name in CORE_RATE_ALARM_SIGNALS:
@@ -1549,7 +1482,7 @@ def _build_rate_alarm(
 
 
 def evaluate_core_signal_rate_alarms(
-    rows: Sequence[_Row | Mapping[str, object]],
+    rows: Sequence[_Row],
     *,
     commander: str | None = None,
     null_threshold: float = NULL_REASON_RATE_ALARM_THRESHOLD,
@@ -1557,35 +1490,15 @@ def evaluate_core_signal_rate_alarms(
 ) -> list[SignalRateAlarm]:
     """Evaluate core-signal null-reason and zero-numerator rate alarms (#1416).
 
-    Accepts either internal ``_Row`` tuples ``(commander, signal, card, value, numerator,
-    denominator)`` or mapping rows with keys ``signal``/``signal_name``, ``value``,
-    ``numerator``, ``denominator``, and optional ``null_value_reasons`` / ``commander_name``.
+    ``rows`` are ``_Row`` tuples ``(commander, signal, card, value, numerator, denominator)``.
     When ``commander`` is given, only rows belonging to that commander (or commander-independent
     rows with ``commander_name == ""``) are evaluated; otherwise rows are grouped by
     ``(commander_name, signal_name)`` if multiple commanders exist, or evaluated per signal.
     """
     grouped: dict[tuple[str, str], list[tuple[float | None, int | None, int | None, bool]]] = {}
     target_cmd = commander.strip() if commander is not None else None
-    for item in rows:
-        if isinstance(item, tuple):
-            row_cmd, sig, _card, val, num, den = item
-            has_null_reason = val is None
-        else:
-            row_cmd = str(item.get("commander_name", item.get("commander", "")) or "")
-            sig = str(item.get("signal_name", item.get("signal", "")) or "")
-            raw_val = item.get("value")
-            val = float(raw_val) if isinstance(raw_val, int | float) else None
-            raw_num = item.get("numerator")
-            num = (
-                int(raw_num) if isinstance(raw_num, int) and not isinstance(raw_num, bool) else None
-            )
-            raw_den = item.get("denominator")
-            den = (
-                int(raw_den) if isinstance(raw_den, int) and not isinstance(raw_den, bool) else None
-            )
-            reasons = item.get("null_value_reasons")
-            has_reasons = bool(reasons) if isinstance(reasons, Mapping | Sequence | set) else False
-            has_null_reason = val is None or has_reasons
+    for row_cmd, sig, _card, val, num, den in rows:
+        has_null_reason = val is None
         if not is_core_rate_alarm_signal(sig):
             continue
         if target_cmd is not None and row_cmd not in (target_cmd, ""):
@@ -1722,64 +1635,6 @@ def _apply_file_rate_alarms(
         report["warnings"].append(alarm["message"])
 
 
-def import_signal_file(
-    store: StudioStore,
-    path_or_paths: str | Path | Sequence[str | Path],
-    *,
-    commander: str = "",
-    file_name: str | None = None,
-    variant: str | None = None,
-    replace: bool = True,
-) -> SignalFileReport:
-    """Import a single signal file (or its split parts) and evaluate core-signal rate alarms."""
-    if isinstance(path_or_paths, str | Path):
-        paths = [Path(path_or_paths)]
-    else:
-        paths = [Path(p) for p in path_or_paths]
-    report = _empty(paths)
-    if not paths or not all(p.is_file() for p in paths):
-        report["status"] = "ABSENT"
-        return SignalFileReport.from_dict(report)
-    inferred_name = file_name or re.sub(r"_\d+$", "", paths[0].stem)
-    inferred_variant = variant
-    if inferred_variant is None and inferred_name.startswith(f"{BRACKET_FILE}_"):
-        suffix = inferred_name.removeprefix(f"{BRACKET_FILE}_")
-        if suffix in BRACKET_VARIANTS:
-            inferred_variant = suffix
-    independent = (
-        CARD_FILE,
-        GLOBAL_FILE,
-        SPELLBOOK_FILE,
-        SHELLS_FILE,
-        EDHTOP16_FILE,
-        ATLAS_FILE,
-        SALT_FILE,
-    )
-    base = inferred_name if inferred_name in independent else None
-    kind = base or BRACKET_FILE
-    commanders = _Commanders(store)
-    preferred = commanders.resolve(commander.strip()) if commander.strip() else None
-    with store.connection:
-        rows = _read_file(kind, paths, inferred_variant, report, commanders)
-        _apply_file_rate_alarms(rows, report, preferred_commander=preferred)
-        if report["fallbacks_used"]:
-            record_store_fallbacks(store, report["fallbacks_used"])
-        source_id = _register(store, paths)
-        if source_id is not None and rows:
-            written, replaced = _store_rows(
-                store,
-                rows,
-                source_id,
-                replace=replace,
-                declared=_file_signals(kind, inferred_variant),
-            )
-            report["rows_written"], report["rows_replaced"] = written, replaced
-        else:
-            report["status"] = "NOTHING_REPLACED"
-            report["rows_kept"] = _kept_rows(store, _file_signals(kind, inferred_variant), None)
-    return SignalFileReport.from_dict(report)
-
-
 def import_signals(
     store: StudioStore, folder: str | Path, *, commander: str, replace: bool = True
 ) -> dict[str, object]:
@@ -1880,10 +1735,3 @@ def import_signals(
             {"from": raw, "to": found} for raw, found in sorted(commanders.normalised.items())
         ],
     }
-
-
-def import_signals_directory(
-    store: StudioStore, folder: str | Path, *, commander: str, replace: bool = True
-) -> dict[str, object]:
-    """Alias for ``import_signals`` (#1416)."""
-    return import_signals(store, folder, commander=commander, replace=replace)

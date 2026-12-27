@@ -1,10 +1,9 @@
-"""Documentation models of the six remembered read routes (#1615 point 5).
+"""Shape models of six read routes (#1615 point 5), used by tests to check real answers.
 
-Since #1563/#1609 these routes return the remembered JSON bytes as a plain ``Response``
-(``answer_cache.json_answer``), so FastAPI no longer derived a response schema for them. The
-models below describe the JSON each route sends and are handed to FastAPI through
-``responses={200: {"model": ...}}`` only: they never serialise or validate an answer, the
-handler keeps returning the prebuilt bytes, so no response byte depends on them.
+The routes return the remembered JSON bytes as a plain ``Response``
+(``answer_cache.json_answer``); the models below describe the JSON each route sends. They
+never serialise or validate an answer in the product (#2570: moved here from the package,
+where they only documented an OpenAPI schema the app does not serve).
 
 Each model follows the builder that fills the answer (``builder.pool_cards``,
 ``evidence.pool_evidence``, ``roles.role_origin_audit``, ``similar_decks.browse_decks``,

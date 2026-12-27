@@ -24,7 +24,7 @@ and bridge are fit for this; it is never edited.
 | `OWNER_DECISIONS_STUDIO_20261118.md`, `OWNER_DECISIONS_STUDIO_20261112.md`, `OWNER_DECISION_STUDIO_BUILD_PLAY_SIMULATE_20261110.md`, `OWNER_DECISION_SIX_PLAYER_MAX_20261108.md` | Owner decisions for the Studio; `OWNER_DECISIONS_STUDIO_20261118.md` with its older part `OWNER_DECISIONS_STUDIO_20261112.md` is the decision register (required reading), its section 6 holds the rules carried over from the archived scope, plan and roadmap (PLAY 2–6 seats subject to E16, SIMULATE 2–8 seats under E18, default 4, measurements remain pre-qualification, simulation never a tier-list weight, evidence with maturity R0–R3, E15 Q1) |
 | `OWNER_DECK_FOCUS_CURRENT.md` | Owner-deck work focus: Chulane only |
 | `STUDIO_TARGET_SCOPE.md` | Target scope merged with PR #1510; superseded by the scope (now archived) and the decision register |
-| `STUDIO_DECKBUILDER.md`, `STUDIO_GAME_VIEWER.md`, `DECKBUILDER_DATA_1205.md`, `DECKBUILDER_TIERLIST_DESIGN.md` | Deck builder, spectator page, data and tier-list design |
+| `STUDIO_DECKBUILDER.md`, `STUDIO_GAME_VIEWER.md`, `DECKBUILDER_DATA_1205.md` | Deck builder, spectator page and data design |
 | `STUDIO_OWNER_PC_SETUP.md`, `STUDIO_ABNAHME_PROTOKOLL.md` | Owner-PC setup prerequisites, preflight and fillable acceptance protocol (AK-1 to AK-8) |
 | `STUDIO_START_EINFACH.md` | One-click start for the Owner (`Studio starten.cmd`): the eight steps and what each red or yellow line means |
 | `STUDIO_TAM_PREISE.md` | Owner guide to the TAM purchase prices (#1637): entered Cardmarket prices, the Cardmarket price guide download, the Scryfall approximation, spot check |

@@ -9,7 +9,6 @@ from commander_lab.agents import (
     EnginePilot,
     GenericCommanderPilot,
     GraveyardPilot,
-    KorvoldPilot,
     RogShaiPilot,
 )
 from commander_lab.agents.pilots import _is_artifact_action, _is_graveyard_action
@@ -204,91 +203,6 @@ def test_near_optimal_rogshai_preserves_interaction_mana() -> None:
     )
 
 
-def test_korvold_pilot_values_sacrifice_outlet_with_material_and_commander() -> None:
-    state = _state(
-        strategy="korvold",
-        resources=3,
-        tokens=4,
-        role_counts={CardRole.TOKEN_SOURCE: 2, CardRole.LAND_SYNERGY: 2},
-        commanders=(
-            PilotCommanderView(
-                name="Korvold, Fae-Cursed King",
-                base_cost=5,
-                next_cost=5,
-                casts=1,
-                on_battlefield=True,
-                power=8,
-            ),
-        ),
-    )
-    outlet = _action(
-        "outlet",
-        "Goblin Bombardment",
-        cost=2,
-        roles={CardRole.SACRIFICE_OUTLET, CardRole.PAYOFF},
-        remaining=2,
-    )
-    generic_draw = _action(
-        "draw",
-        "Generic Draw",
-        cost=2,
-        roles={CardRole.DRAW},
-        remaining=2,
-    )
-    pilot = KorvoldPilot(
-        PilotConfig(strength=PilotStrength.STRONG, mode=PilotDecisionMode.DETERMINISTIC)
-    )
-    decision = pilot.choose_action(state, (outlet, generic_draw), random.Random(1))
-    assert decision.selected_action_id == "outlet"
-
-
-def test_korvold_pilot_delays_commander_without_immediate_value() -> None:
-    state = _state(
-        strategy="korvold",
-        mana=5,
-        resources=0,
-        tokens=0,
-        role_counts={},
-        commanders=(
-            PilotCommanderView(
-                name="Korvold, Fae-Cursed King",
-                base_cost=5,
-                next_cost=5,
-                casts=0,
-                on_battlefield=False,
-                power=4,
-            ),
-        ),
-    )
-    commander = _action(
-        "korvold",
-        "Korvold, Fae-Cursed King",
-        cost=5,
-        roles={CardRole.ENGINE, CardRole.DRAW, CardRole.PAYOFF},
-        remaining=0,
-        power=4,
-        kind="commander",
-        commander_synergy=1,
-    )
-    engine = _action(
-        "token-engine",
-        "Token Engine",
-        cost=3,
-        roles={CardRole.TOKEN_SOURCE, CardRole.ENGINE},
-        remaining=2,
-    )
-    pilot = KorvoldPilot(
-        PilotConfig(
-            strength=PilotStrength.NEAR_OPTIMAL_HEURISTIC,
-            mode=PilotDecisionMode.DETERMINISTIC,
-        )
-    )
-    assert (
-        pilot.choose_action(state, (commander, engine), random.Random(1)).selected_action_id
-        == "token-engine"
-    )
-
-
 def test_rogshai_pilot_casts_rograkh_as_early_resource() -> None:
     state = _state(
         strategy="rogshai",
@@ -428,66 +342,6 @@ def test_rogshai_combat_target_uses_per_opponent_commander_damage() -> None:
     assert pilot.choose_combat_target(state, (p2, p3), random.Random(1)).selected_action_id == "p2"
 
 
-def test_korvold_pilot_values_land_rebuild_from_large_graveyard() -> None:
-    state = _state(
-        strategy="korvold",
-        mana=5,
-        resources=1,
-        tokens=1,
-        role_counts={CardRole.LAND_SYNERGY: 3},
-    ).model_copy(update={"graveyard_size": 12})
-    reclamation = _action(
-        "reclamation",
-        "Splendid Reclamation",
-        cost=4,
-        roles={CardRole.RECURSION, CardRole.LAND_SYNERGY, CardRole.PAYOFF},
-        remaining=1,
-    )
-    draw = _action("draw", "Generic Draw", cost=2, roles={CardRole.DRAW}, remaining=3)
-    pilot = KorvoldPilot(
-        PilotConfig(strength=PilotStrength.STRONG, mode=PilotDecisionMode.DETERMINISTIC)
-    )
-    assert (
-        pilot.choose_action(state, (reclamation, draw), random.Random(1)).selected_action_id
-        == "reclamation"
-    )
-
-
-def test_korvold_pilot_values_table_damage_in_five_player_pod() -> None:
-    opponents = tuple(
-        PilotOpponentView(
-            player_id=f"p{index}",
-            life=30,
-            threat=5,
-            board_power=3,
-            engine_value=1,
-            graveyard_size=2,
-            hand_size=4,
-        )
-        for index in range(2, 6)
-    )
-    state = _state(
-        strategy="korvold",
-        opponents=opponents,
-        resources=3,
-        tokens=4,
-        role_counts={CardRole.TOKEN_SOURCE: 2, CardRole.SACRIFICE_OUTLET: 1},
-    )
-    bats = _action(
-        "bats",
-        "Mirkwood Bats",
-        cost=4,
-        roles={CardRole.PAYOFF, CardRole.FINISHER},
-        remaining=0,
-        multiplayer=1.2,
-    )
-    engine = _action("engine", "Generic Engine", cost=3, roles={CardRole.ENGINE}, remaining=1)
-    pilot = KorvoldPilot(
-        PilotConfig(strength=PilotStrength.STRONG, mode=PilotDecisionMode.DETERMINISTIC)
-    )
-    assert pilot.choose_action(state, (bats, engine), random.Random(1)).selected_action_id == "bats"
-
-
 def test_rogshai_pilot_uses_combat_draw_when_ishai_is_protected() -> None:
     commanders = (
         PilotCommanderView(
@@ -611,38 +465,10 @@ def test_rogshai_protects_large_ishai_from_high_value_removal() -> None:
             mode=PilotDecisionMode.DETERMINISTIC,
         )
     )
-    take, breakdown = pilot.should_take_reaction(state, protection, random.Random(1), threshold=0.5)
-    assert take
+    breakdown = pilot.evaluate_action(state, protection)
+    assert breakdown.total_utility >= 0.5
     assert breakdown.survival > 0
     assert breakdown.commander_value > 0
-
-
-def test_korvold_opening_hand_score_rewards_sacrifice_and_land_package() -> None:
-    pilot = KorvoldPilot(
-        PilotConfig(strength=PilotStrength.STRONG, mode=PilotDecisionMode.DETERMINISTIC)
-    )
-    lands = tuple(
-        _action(
-            f"land-{index}",
-            f"Land {index}",
-            cost=0,
-            roles={CardRole.MANA_SOURCE},
-            metadata={"is_land": True, "is_creature": False},
-        )
-        for index in range(3)
-    )
-    synergy = (
-        *lands,
-        _action("ramp", "Nature's Lore", cost=2, roles={CardRole.RAMP}),
-        _action("token", "Ophiomancer", cost=3, roles={CardRole.TOKEN_SOURCE}),
-        _action("outlet", "Goblin Bombardment", cost=2, roles={CardRole.SACRIFICE_OUTLET}),
-        _action("land-engine", "Ramunap Excavator", cost=3, roles={CardRole.LAND_SYNERGY}),
-    )
-    disconnected = lands + tuple(
-        _action(f"filler-{index}", f"Filler {index}", cost=4, roles={CardRole.ENABLER})
-        for index in range(4)
-    )
-    assert pilot.opening_hand_score(synergy) > pilot.opening_hand_score(disconnected)
 
 
 def test_rogshai_bottoms_slow_combat_aura_before_cheap_interaction() -> None:
@@ -691,7 +517,7 @@ def test_pilot_removal_target_prefers_largest_threat_reduction() -> None:
         roles={CardRole.REMOVAL},
         kind="removal_target",
     ).model_copy(update={"target_threat": 10.0, "threat_score": 8.0})
-    assert pilot.choose_target(state, (low, high), random.Random(1)).selected_action_id == "high"
+    assert pilot.choose_action(state, (low, high), random.Random(1)).selected_action_id == "high"
 
 
 def test_pilot_graveyard_target_prefers_larger_recursion_resource() -> None:
@@ -714,7 +540,7 @@ def test_pilot_graveyard_target_prefers_larger_recursion_resource() -> None:
         kind="graveyard_target",
     ).model_copy(update={"threat_score": 12.0})
     assert (
-        pilot.choose_target(state, (small, large), random.Random(1)).selected_action_id == "large"
+        pilot.choose_action(state, (small, large), random.Random(1)).selected_action_id == "large"
     )
 
 

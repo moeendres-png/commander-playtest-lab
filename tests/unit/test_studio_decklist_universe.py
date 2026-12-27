@@ -58,6 +58,16 @@ def _card(name: str, quantity: int = 1, categories: list[str] | None = None, **k
     return {"name": name, "quantity": quantity, "categories": categories or [], **kw}
 
 
+def _together(
+    store: StudioStore, name: str, commanders: list[str] | None = None
+) -> tuple[int, dict[str, int]]:
+    """Decks of the universe listing ``name``, and how often each other card is in them."""
+    spec = {} if commanders is None else {"commanders": commanders}
+    sets = universe.deck_sets(store, universe.resolve_universe(store, spec))
+    pairs = universe.cooccurrence_pairs(sets, name, None)
+    return len(sets.get(name, set())), {p["card_name"]: p["decks_together"] for p in pairs}
+
+
 @pytest.fixture()
 def store() -> StudioStore:
     return StudioStore.in_memory()
@@ -333,9 +343,9 @@ def test_universe_date_and_size_filters_and_cooccurrence(
     decklist_import.import_decklists(store, tmp_path, format="edhrec")
     assert universe.resolve_universe(store, {"date_from": "2026-01-01"}) == ["edhrec:aaa"]
     assert universe.resolve_universe(store, {"min_main_cards": 5}) == ["edhrec:aaa"]
-    pairs = universe.cooccurrence(store, "Sol Ring", commander_names=None)
-    assert pairs["decks_with_card"] == 2
-    assert {pair["card_name"] for pair in pairs["pairs"]} == {CHULANE, "Forest"}
+    decks, pairs = _together(store, "Sol Ring")
+    assert decks == 2
+    assert set(pairs) == {CHULANE, "Forest"}
 
 
 def test_cooccurrence_counts_each_deck_once_and_spec_types_are_checked(
@@ -353,8 +363,7 @@ def test_cooccurrence_counts_each_deck_once_and_spec_types_are_checked(
         ],
     )
     decklist_import.import_decklists(store, tmp_path, format="archidekt")
-    pairs = universe.cooccurrence(store, "Sol Ring", commander_names=None)
-    assert pairs["decks_with_card"] == 1
+    assert _together(store, "Sol Ring")[0] == 1
     with pytest.raises(ValueError):
         universe.resolve_universe(store, {"platforms": "edhrec"})
     with pytest.raises(ValueError):
@@ -370,12 +379,9 @@ def test_snapshot_changes_when_a_decks_cards_change(store: StudioStore, tmp_path
     assert universe.snapshot_id(store, commander_names=None) != before
 
 
-def test_tier_params_keep_an_explicitly_empty_cut_list() -> None:
-    params = tiers.TierParams.from_dict({"cuts": [], "min_universe": 5})
-    assert params.cuts == ()
+def test_tier_params_with_an_empty_cut_list_count_below_every_cut() -> None:
+    params = tiers.TierParams(cuts=(), min_universe=5)
     assert tiers.spread_reason(0.9, 10, params) == "BELOW_LOWEST_CUT"
-    defaulted = tiers.TierParams.from_dict({"min_universe": 5})
-    assert defaulted.cuts == tiers.TierParams().cuts
 
 
 def test_spread_reasons_are_pure_counts_without_a_level(store: StudioStore, tmp_path: Path) -> None:
@@ -446,12 +452,8 @@ def test_non_positive_quantities_are_not_hits(
     decklist_import.import_decklists(store, tmp_path, format="edhrec")
     ghost = universe.inclusion(store, card_names=["Ghost Card"], commander_names=None)["rows"][0]
     assert ghost["hits"] == 0
-    assert universe.cooccurrence(store, "Ghost Card", commander_names=None)["decks_with_card"] == 0
-    names = {
-        pair["card_name"]
-        for pair in universe.cooccurrence(store, "Sol Ring", commander_names=None)["pairs"]
-    }
-    assert "Ghost Card" not in names
+    assert _together(store, "Ghost Card")[0] == 0
+    assert "Ghost Card" not in _together(store, "Sol Ring")[1]
     # Even a row that reached the table directly is not counted by the queries.
     store.connection.execute(
         "INSERT INTO corpus_deck_card(deck_id, card_name, section, oracle_id, quantity, "
@@ -462,7 +464,7 @@ def test_non_positive_quantities_are_not_hits(
         universe.inclusion(store, card_names=["Raw Ghost"], commander_names=None)["rows"][0]["hits"]
         == 0
     )
-    assert universe.cooccurrence(store, "Raw Ghost", commander_names=None)["decks_with_card"] == 0
+    assert _together(store, "Raw Ghost")[0] == 0
 
 
 def test_tier_params_are_validated() -> None:
@@ -484,10 +486,6 @@ def test_tier_params_are_validated() -> None:
         tiers.TierParams(cuts=(("S", 0.5), ("S", 0.2)))
     with pytest.raises(ValueError):
         tiers.TierParams(fallback_tier="")
-    with pytest.raises(ValueError):
-        tiers.TierParams.from_dict({"cuts": [["C", 0.1], ["S", 0.5]]})
-    with pytest.raises(ValueError):
-        tiers.TierParams.from_dict({"min_universe": -5})
 
 
 def test_pooled_universe_reports_its_composition(store: StudioStore, tmp_path: Path) -> None:
@@ -503,24 +501,17 @@ def test_pooled_universe_reports_its_composition(store: StudioStore, tmp_path: P
     counted = universe.inclusion(store, commander_names=None)
     assert counted["denominator_by_platform"] == {"archidekt": 1, "edhrec": 2}
     assert counted["denominator_by_bracket"] == {"bracket:3": 2, "bracket:4": 1}
-    co = universe.cooccurrence(store, "Sol Ring", commander_names=None)
-    assert co["denominator"] == 3
-    assert co["denominator_by_platform"] == {"archidekt": 1, "edhrec": 2}
 
 
 def test_cooccurrence_limit_is_validated(store: StudioStore, tmp_path: Path) -> None:
     _edhrec_file(tmp_path, "l", [(CHULANE, 1), ("Sol Ring", 1), ("Forest", 1)])
     decklist_import.import_decklists(store, tmp_path, format="edhrec")
     for bad in (0, -1):
-        with pytest.raises(ValueError):
-            universe.cooccurrence(store, "Sol Ring", limit=bad, commander_names=None)
-    assert (
-        len(universe.cooccurrence(store, "Sol Ring", limit=None, commander_names=None)["pairs"])
-        == 2
-    )
-    assert (
-        len(universe.cooccurrence(store, "Sol Ring", limit=1, commander_names=None)["pairs"]) == 1
-    )
+        with pytest.raises(ValueError, match="limit"):
+            universe_view.card_cooccurrence(store, None, "x", limit=bad, commander_names=None)
+    sets = universe.deck_sets(store, universe.resolve_universe(store, {}))
+    assert len(universe.cooccurrence_pairs(sets, "Sol Ring", None)) == 2
+    assert len(universe.cooccurrence_pairs(sets, "Sol Ring", 1)) == 1
 
 
 def _raw_deck(
@@ -607,9 +598,9 @@ def test_large_universe_exceeds_the_sql_variable_limit(store: StudioStore) -> No
     assert result["denominator_by_bracket"] == {"bracket:3": 1200}
     hits = {row["card_name"]: row["hits"] for row in result["rows"]}
     assert hits == {"Sol Ring": 1200, "Unique 0": 400, "Unique 1": 400, "Unique 2": 400}
-    together = universe.cooccurrence(store, "Sol Ring", limit=None, commander_names=None)
-    assert together["decks_with_card"] == 1200
-    assert {p["card_name"]: p["decks_together"] for p in together["pairs"]}["Unique 1"] == 400
+    decks, pairs = _together(store, "Sol Ring")
+    assert decks == 1200
+    assert pairs["Unique 1"] == 400
     assert universe.snapshot_id(store, commander_names=None).endswith(":1200")
 
 
@@ -621,7 +612,7 @@ def test_read_only_queries_leave_no_open_transaction(store: StudioStore, tmp_pat
     assert store.connection.in_transaction is False
     universe.inclusion(store, spec={}, commander_names=None)
     assert store.connection.in_transaction is False
-    universe.cooccurrence(store, "Sol Ring", spec={}, commander_names=None)
+    _together(store, "Sol Ring")
     assert store.connection.in_transaction is False
 
 
@@ -653,7 +644,7 @@ def test_universe_counts_only_decks_bound_to_the_commander(
     assert universe.snapshot_id(store, commander_names=[CHULANE]) != universe.snapshot_id(
         store, commander_names=other
     )
-    assert universe.cooccurrence(store, "Sol Ring", commander_names=other)["decks_with_card"] == 1
+    assert _together(store, "Sol Ring", other)[0] == 1
 
 
 def test_a_profile_of_one_commander_is_not_read_for_another(

@@ -448,7 +448,6 @@ DOCS_SCAN_EXEMPT = {
     "tests/unit/test_team_state.py",
     "tests/unit/test_bridge_qualification_and_studio_1401.py",
     # Synthetic ".md" filenames live solely under tmp_path; the test reads no repository documents.
-    "tests/unit/test_card_pool_filter_2108.py",
     # Writes a synthetic reading order and packet (".md") inside tmp_path; reads no repository documents.
     "tests/unit/test_card_ratings.py",
 }

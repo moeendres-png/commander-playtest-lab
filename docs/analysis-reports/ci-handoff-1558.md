@@ -35,7 +35,7 @@ was not lint or the number of people reviewing.
   main SHA and tree, release the claim and update the next row. Do not close
   the umbrella issue for a partial delivery.
 
-Reuse [handoff packets](../../scripts/handoff_packet.py) and the existing
+Reuse handoff packets (entfernt, #2570) and the existing
 [check map](../CI_WHICH_CHECK_RUNS_WHEN.md). From a trusted checkout with the
 two commits available locally, forecast scope and then check the exact head
 once (replace shell variables with verified values):

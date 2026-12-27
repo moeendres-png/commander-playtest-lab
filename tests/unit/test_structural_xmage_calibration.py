@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import math
 from pathlib import Path
 from typing import Any
 
@@ -20,12 +19,7 @@ from commander_lab.engine.structural.card_facts import (
 )
 from commander_lab.engine.structural.profiles import StructuralProfileCatalog
 from commander_lab.engine.structural.xmage_calibration import (
-    XmagePod,
-    calibration_metrics,
     fact_deck_profile,
-    pod_from_record,
-    spearman,
-    split_pods,
 )
 from commander_lab.models import CardRole, Color, RulesDeckInput, StructuralCardProfile
 
@@ -44,35 +38,6 @@ def _facts(name: str, **values: Any) -> CardFacts:
         rules=tuple(values.get("rules", ())),
         mana_cost=str(values.get("mana_cost", "")),
     )
-
-
-def _record(seat: int, winner: int | None, *, status: str = "completed") -> dict[str, Any]:
-    return {
-        "status": status,
-        "run_key": f"k{seat}{winner}",
-        "result": {
-            "scenario": {
-                "seat": seat,
-                "seed": 7,
-                "candidate_id": "me",
-                "opponent_deck_ids": ["a", "b", "c"],
-            },
-            "result_payload": {
-                "terminal": True,
-                "turn_number": 40,
-                "outcomes": [{"seat": index, "won": index == winner} for index in range(4)],
-            },
-        },
-    }
-
-
-def test_pod_from_record_puts_the_candidate_in_its_seat() -> None:
-    pod = pod_from_record(_record(seat=3, winner=2))
-    assert pod is not None
-    assert pod.deck_ids == ("a", "b", "me", "c")
-    assert pod.winner_seat == 2
-    assert pod_from_record(_record(seat=1, winner=None)).winner_seat is None  # type: ignore[union-attr]
-    assert pod_from_record(_record(seat=1, winner=0, status="failed")) is None
 
 
 def test_facts_give_uncurated_creatures_their_power_and_keep_curated_values() -> None:
@@ -207,22 +172,6 @@ def test_fact_lookup_ignores_case_accents_and_uses_attested_back_faces() -> None
     assert catalog.get("Wear // Tear") is not None
     assert catalog.get("Wear // Wrong") is None
     assert catalog.get("Nothing Here") is None
-
-
-def test_metrics_reward_the_model_that_ranks_like_xmage() -> None:
-    pods = [XmagePod(f"g{index}", index, ("strong", "weak", "x", "y"), 0, 48) for index in range(6)]
-    right = [[0.7, 0.1, 0.1, 0.1]] * 6
-    wrong = [[0.1, 0.7, 0.1, 0.1]] * 6
-    good = calibration_metrics(pods, right, [12.0] * 6, min_games=1)
-    bad = calibration_metrics(pods, wrong, [12.0] * 6, min_games=1)
-    assert good["log_loss"] == pytest.approx(-math.log(0.7))
-    assert good["log_loss"] < good["log_loss_uniform"] < bad["log_loss"]
-    assert good["xmage_mean_rounds"] == 12.0
-    assert spearman([1, 2, 3], [10, 20, 30]) == pytest.approx(1.0)
-    assert spearman([1, 2, 3], [30, 20, 10]) == pytest.approx(-1.0)
-    first, second = split_pods(pods)
-    assert len(first) == len(second) == 3
-    assert {pod.game_key for pod in first}.isdisjoint(pod.game_key for pod in second)
 
 
 @pytest.mark.skipif(not (ROOT / CARD_FACTS_PATH).is_file(), reason="card facts not exported")

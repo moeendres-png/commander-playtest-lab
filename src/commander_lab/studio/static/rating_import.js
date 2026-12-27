@@ -34,7 +34,6 @@ const StudioRatingImport = (() => {
     const hit = BANDS.find(([lo, hi]) => score >= lo && score <= hi);
     return hit ? hit[2] : null;
   };
-  const round5 = v => Math.min(100, Math.max(0, Math.round(v / 5) * 5));
   function calendarDay(v) {
     if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
     const d = new Date(v + "T00:00:00Z");
@@ -313,6 +312,6 @@ const StudioRatingImport = (() => {
     return {panel, store, draw};
   }
   return {SCHEMA, BANDS, NOISE_GATE, MAX_DATASETS, MAX_STORED_ROWS, AUTHORIZATION,
-    bandFor, round5, parseManifest, parseSnapshot,
+    bandFor, parseManifest, parseSnapshot,
     createStore, query, compare, coverage, mount};
 })();

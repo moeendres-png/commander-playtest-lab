@@ -55,16 +55,6 @@ const codeLabel = (code) => CODE_NAMES[code] || code;
 const codeNode = (code) => h("span", { title: code }, codeLabel(code));
 const TYPE_NAMES = { Land: "Land", Creature: tierCopy("Creature", "Kreatur"), Planeswalker: "Planeswalker", Battle: tierCopy("Battle", "Schlacht"), Artifact: tierCopy("Artifact", "Artefakt"), Enchantment: tierCopy("Enchantment", "Verzauberung"), Instant: tierCopy("Instant", "Spontanzauber"), Sorcery: tierCopy("Sorcery", "Hexerei") };
 const typeLabel = (group) => TYPE_NAMES[group] || group;
-// Component names in plain words for the "Warum hier" sentences (the long labels stay in the detail table).
-const SIGNAL_LABELS = {
-  commander_inclusion: tierCopy("Commander inclusion (EDHREC)", "Aufnahme beim Commander (EDHREC)"), bracket_inclusion: tierCopy("Bracket inclusion (EDHREC)", "Aufnahme im Bracket (EDHREC)"),
-  deck_universe: tierCopy("Decklist universe (counted)", "Decklisten-Universum (gezählt)"), corpus_tuned: tierCopy("Tuned corpus (Brackets 4 and 5, counted)", "Getunter Korpus (Brackets 4 und 5, gezählt)"),
-  corpus_log_lift: tierCopy("Corpus lift over all decks (damped)", "Korpus-Lift gegenüber allen Decks (gedämpft)"), corpus_bracket_slope: tierCopy("Corpus bracket trend (4–5 vs. 2, damped)", "Korpus-Bracket-Trend (4–5 vs. 2, gedämpft)"),
-  synergy: tierCopy("Synergy (EDHREC)", "Synergie (EDHREC)"), tournament: tierCopy("Tournament (EDHTop16 and corpus Bracket 5)", "Turnier (EDHTop16 und Korpus Bracket 5)"),
-  tournament_lists: tierCopy("Commander tournament lists (TopDeck)", "Commander-Turnierlisten (TopDeck)"), edhrec_theme_reach: tierCopy("EDHREC theme reach (maximum)", "EDHREC-Themenreichweite (Maximum)"),
-  global_inclusion: tierCopy("Overall inclusion (EDHREC)", "Aufnahme insgesamt (EDHREC)"), combos: tierCopy("Combos", "Kombos"), playgroup_observed: tierCopy("Observed win-rate association (Playgroup)", "Beobachteter Zusammenhang mit der Siegrate (Playgroup)"),
-};
-const signalLabel = (key, fallback = key) => SIGNAL_LABELS[key] || fallback;
 const TEXT_FIT_LABELS = { is_creature_spell: "Creature spell", creature_spell: "Creature spell", self_bounce_or_blink: "Self-bounce / blink", landfall_or_extra_land: "Landfall / extra land", cheap_mana_dork: "Low-cost mana creature (MV ≤ 2)", own_etb_trigger: "Own ETB trigger" };
 const textFitLabel = (match) => tierIsGerman ? match.label : TEXT_FIT_LABELS[match.rule_id] || match.label;
 // Translate only the fixed server envelope; never translate card names or saved universe names.
@@ -126,27 +116,6 @@ const PRESET_KEY = "studio.tier.preset";
 const METHOD_KEY = "studio.tier.method-open";
 const UNDERSTANDING_MODE_KEY = "studio.tier.understandingMode";
 const COMPACT_BELOW = 1500; // px: narrower windows start with the compact column set
-const COMPONENT_STATUS = {
-  PRESENT: [tierCopy("Present", "vorhanden"), "good"],
-  NO_VALUE: [tierCopy("No value (missing observation)", "kein Wert (fehlende Beobachtung)"), "warn"],
-  NOT_COLLECTED: [tierCopy("Source not imported", "Quelle nicht importiert"), "dim"],
-  FILTER_CARD: [tierCopy("Filter card (no count)", "Filterkarte (keine Zählung)"), "dim"],
-  NOT_RANKED: [tierCopy("No counted usage", "keine gezählte Nutzung"), "dim"],
-  MISSING_AS_LOWEST: [tierCopy("Not listed: unknown", "nicht gelistet: unbekannt"), "warn"],
-  ZERO_COUNT: [tierCopy("Counted 0 of N (an observation, not missing data)", "gezählt 0 von N (Befund, keine fehlende Beobachtung)"), "warn"],
-};
-// A row without a value: NOT_LISTED (the source does not list the card) is told apart from a counted zero.
-// Returns [plain English text, badge kind, raw code for the title].
-function componentStatus(c) {
-  if (c.status === "ZERO_COUNT" && !isCountedUsageZero(c)) {
-    return [tierCopy("Count unavailable: inconsistent source data", "Zählung nicht verfügbar: widersprüchliche Quelldaten"), "warn", "VALUE_UNKNOWN"];
-  }
-  if (c.status === "NO_VALUE" && c.reason === "NOT_LISTED") return [tierCopy("Not listed: missing observation", "nicht gelistet: fehlende Beobachtung"), "warn", "NOT_LISTED"];
-  if (c.status === "NO_VALUE" && c.reason) return [tierCopy(`No value: ${codeLabel(c.reason)}`, `kein Wert: ${codeLabel(c.reason)}`), "warn", c.reason];
-  if (c.status === "NOT_COLLECTED") return [tierCopy("Not collected", "nicht erhoben"), "dim", "NOT_COLLECTED"];
-  const known = COMPONENT_STATUS[c.status];
-  return known ? [known[0], known[1], c.status] : [codeLabel(c.status), "dim", c.status];
-}
 const nf = (value) => StudioUI.num(value, 0);
 const SMALL_FIRST = new Set(["name", "mv"]);
 
@@ -414,16 +383,6 @@ function opponentLineupText(text) {
     .replace(/^Gegnersatz unbekannt: mehrere Läufe, möglicherweise verschiedene Gegner$/, "Opponent lineup unknown: multiple runs, possibly with different opponents")
     .replace(/^Gegnersatz unbekannt/, "Opponent lineup unknown");
 }
-function simCell(card) {
-  const sim = layer(card, "simulated_result");
-  if (sim.status === "NOT_APPLICABLE") return unknown("–");
-  const groups = sim.groups || [];
-  if (!groups.length) return unknown(tierCopy("Not simulated", "nicht simuliert"));
-  // one line per opponent set and table size (#1688): every group on its own, never a total;
-  // a group of unknown opponents carries its reservation visibly, also without a figure
-  return h("span", {}, groups.length > 1 ? h("div", {}, tierCopy(`${nf(groups.length)} opponent lineups (kept separate)`, `${nf(groups.length)} Gegnersätze (getrennt)`)) : null,
-    ...groups.map((g) => h("div", { title: opponentLineupText(g.label) }, tierCopy(`${nf(g.games_cast_after_offer)}/${nf(g.games_offered)} games`, `${nf(g.games_cast_after_offer)}/${nf(g.games_offered)} Partien`), g.vorbehalt ? ` (${opponentLineupText(g.vorbehalt)})` : "")));
-}
 function strengthItem(card) { const map = state.strength.map; return map ? map.get(card.card_id) || null : null; }
 const neutral = (text, title) => h("span", { class: "badge-neutral", title }, text);
 // Data coverage cell: the counted deck-universe n/N only, or honestly unknown.
@@ -600,10 +559,6 @@ function validSpreadCount(item, universe) {
 }
 // A remembered filter view from before Q1-b5 may hold a spread level letter (S to D, U, F): it falls back to "all".
 const spreadFilterValue = (value) => (Object.prototype.hasOwnProperty.call(SPREAD_KINDS, value) ? value : "");
-function spreadKindOf(item, universe) {
-  if (item && item.filter_card) return "filter";
-  return spreadKnown(item, universe) ? "counted" : "unknown";
-}
 function spreadFigure(item, universe) {
   if (!item || item.filter_card) return null;
   const known = spreadKnown(item, universe);
@@ -1231,26 +1186,6 @@ function usageBox(card) {
   box.append(...usageDetail(item));
   return box;
 }
-// Do not render the historical payload's other components, notes, or blend labels.
-function componentNote(component) {
-  const { reason, note } = component;
-  if (component.status === "ZERO_COUNT" && !isCountedUsageZero(component)) {
-    return tierCopy("The source did not supply a consistent counted zero.", "Die Quelle liefert keine konsistent gezählte Null.");
-  }
-  const byReason = {
-    NOT_LISTED: tierCopy("Not listed by source (missing observation, unknown, not zero)", "Von der Quelle nicht aufgeführt (fehlende Beobachtung, unbekannt, nicht null)"),
-    VALUE_UNKNOWN: tierCopy("The source provides no value (unknown, not zero)", "Die Quelle liefert keinen Wert (unbekannt, nicht null)"),
-    NEGATIVE_NEUTRAL: tierCopy("Negative synergy (< 0) is a source value, not a penalty", "Negative Synergie (< 0) ist ein Quellenwert, kein Abzug"),
-    MISSING_AS_LOWEST: tierCopy("Not listed: unknown, not zero", "Nicht aufgeführt: unbekannt, nicht null"),
-    ZERO_COUNT: tierCopy("The fully counted corpus includes no deck with this card. This is a counted observation, not missing data.", "Der vollständig gezählte Korpus enthält kein Deck mit dieser Karte. Das ist eine gezählte Beobachtung, kein fehlender Wert."),
-    FILTER_CARD: tierCopy("Every deck in the subset contains this filter card by definition. No count or share is shown.", "Jedes Deck der Teilmenge enthält diese Filterkarte per Definition. Es werden keine Zählung und kein Anteil gezeigt."),
-  };
-  if (reason === "BELOW_MIN_DENOMINATOR") {
-    const limits = /^Nenner (\d+) liegt unter dem Mindest-Nenner (\d+)/.exec(note);
-    if (limits) return tierCopy(`Denominator ${nf(Number(limits[1]))} is below the minimum ${nf(Number(limits[2]))}; treat this as a small sample.`, `Nenner ${nf(Number(limits[1]))} liegt unter dem Mindest-Nenner ${nf(Number(limits[2]))}; kleine Stichprobe beachten.`);
-  }
-  return byReason[reason] || CODE_NAMES[reason] || note;
-}
 function usageDetail(item) {
   const counts = usageCounts(item);
   if (!counts) return [h("p", {}, tierCopy("No verified source count for this card.", "Keine verifizierte Quellenzählung für diese Karte."))];
@@ -1482,7 +1417,6 @@ function trackModalDeckAction(card, action, ticket) {
 // ---------- deck universe ----------
 function rememberUniverse(name) { try { localStorage.setItem(UNIVERSE_KEY, name); } catch (error) { /* private mode: no memory */ } }
 function rememberedUniverse() { try { return localStorage.getItem(UNIVERSE_KEY) || ""; } catch (error) { return ""; } }
-const listText = (text) => text.split(",").map((part) => part.trim()).filter(Boolean);
 function breakdown(label, map) {
   const entries = Object.entries(map || {});
   return h("span", {}, `${label}: `, entries.length ? entries.map(([key, n]) => `${key} ${nf(n)}`).join(", ") : unknown("–"));

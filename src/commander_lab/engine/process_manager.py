@@ -3,13 +3,11 @@ from __future__ import annotations
 import os
 import shlex
 import shutil
-import signal
 import socket
 import subprocess
 import threading
 import time
 from collections.abc import Mapping
-from contextlib import suppress
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, cast
@@ -315,35 +313,7 @@ class EngineProcessManager:
         return self.start()
 
 
-def stop_process_from_state(
-    config: EngineRuntimeConfig, *, root: str | Path = "."
-) -> EngineProcessState:
-    root_path = Path(root).resolve()
-    state_path = root_path / config.log_directory / f"{config.provider}.process-state.json"
-    if not state_path.exists():
-        return EngineProcessState(
-            provider=config.provider,
-            status=EngineProcessStatus.STOPPED,
-            details=("no persisted process state",),
-        )
-    state = EngineProcessState.model_validate_json(state_path.read_text(encoding="utf-8"))
-    if state.pid is not None:
-        with suppress(ProcessLookupError, PermissionError):
-            os.kill(state.pid, signal.SIGTERM)
-    stopped = state.model_copy(
-        update={
-            "status": EngineProcessStatus.STOPPED,
-            "pid": None,
-            "stopped_at": _now(),
-            "details": ("stop signal sent from persisted state",),
-        }
-    )
-    atomic_write_text(state_path, stopped.model_dump_json(indent=2) + "\n")
-    return stopped
-
-
 __all__ = [
     "EngineProcessManager",
     "load_engine_runtime_config",
-    "stop_process_from_state",
 ]
