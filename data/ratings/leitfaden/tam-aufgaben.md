@@ -75,8 +75,17 @@ bezahlbare Farbsymbole (drei gleiche sind in fünf Farben ein echter Nachteil). 
 - Kreaturen mit Kampf-Schlüsselwörtern ohne Aufgabe im Plan: höchstens 25. Kampftricks: höchstens 20.
 - Einzelziel-Entfernung: 1 Mana ohne Bedingung ins Exil ist S, 2 bis 3 Mana flexibel B bis A, 3 Mana eng oder ab
   4 Mana einfach C bis D, kleiner Direktschaden D bis F.
+- Schutz, der Angriffe auf Planeswalker dauerhaft besteuert, begrenzt oder verhindert, ist bei fünf Gegnern knapp und
+  wichtig: für 2 bis 4 Mana B, auch auf einer Kreatur. Kostenloser Schutz für Tam oder Planeswalker ebenso.
+- Massenentfernung, die nur Gegner trifft oder Planeswalker verschont, bis 5 Mana: B, die beste A.
+- Beschleunigung nach Haltbarkeit und Tempo: Länder suchen und Artefakte für 2 Mana B bis A, Manakreaturen für
+  2 Mana 50 bis 60 (sterben bei jeder Massenentfernung), Manasteine für 3 Mana 45 bis 55, ab 4 Mana nur mit viel
+  Zusatznutzen über 45. „Alle fünf Farben“ macht aus einem langsamen Manastein keinen guten Platz.
+- Einmal eine oder zwei Karten auswählen oder ziehen, ohne bleibende Wirkung: höchstens 50. Suche mit Zufall oder
+  Kartenverlust höchstens 55. Filtern (ziehen und abwerfen) ohne weiteren Nutzen: höchstens 35.
 - Mana nur für bestimmte Zauber: Für Planeswalker ist es hier fast vollwertig, bezahlt aber Tams Fähigkeit nicht.
-- Zauber, die nur einen Jace-Spielstein bringen: Bewerte den Typ für X, die Marken und den Resttext, nicht mehr.
+- Zauber, die nur einen Jace-Spielstein bringen: Der Spielstein zählt als Typ für X,
+  zieht mit Vermehren mehrere Karten und fängt Angriffe ab. Dazu kommt der Resttext.
 - Gleicher Text und gleiche Kosten: gleicher Wert. Mehrere Seiten oder Modi: die ganze Karte bewerten.
 - Länder nach dieser Tabelle, dann 5 bis 15 Punkte für echten Zusatznutzen:
   - ungetappt, alle fünf Farben, kein Nachteil 95 bis 100; mit kleinem Preis 80 bis 90
@@ -109,7 +118,7 @@ Doubling Season 4/3/2/4/2 = 90 · Oath of Teferi 4/4/3/4/2 = 85 · Ichormoon Gau
 
 Schutz, Massenentfernung, Entfernung, Konter:
 Farewell 4/4/4/4/1 = 80 · Toxic Deluge 4/4/4/2/4 = 75 · Damnation 4/3/4/1/2 = 70 · Teferi's Protection 4/4/1/4/3 =
-70 · Onakke Oathkeeper 4/3/3/3/4 = 65 · Sphere of Safety 4/3/3/1/1 = 50 · Baird, Steward of Argive 3/2/2/2/2 = 45 ·
+70 · Onakke Oathkeeper 4/3/3/3/4 = 65 · Sphere of Safety 4/3/3/1/1 = 55 · Baird, Steward of Argive 4/3/2/2/2 = 60 ·
 Propaganda 0/3/4/3/3 = 35 · Planar Cleansing 0/4/2/0/1 = 10 · Swords to Plowshares 2/4/4/0/4 = 90 · Assassin's
 Trophy 4/4/3/0/4 = 70 · Beast Within 4/4/3/0/3 = 65 · Counterspell 4/4/3/0/3 = 60 · Lightning Bolt 1/4/1/0/4 = 40 ·
 Murder 1/4/2/0/2 = 40 · Naturalize 2/4/2/0/4 = 35 · Cancel 4/4/3/0/1 = 25 · Shock 0/4/1/0/4 = 15
@@ -117,8 +126,8 @@ Murder 1/4/2/0/2 = 40 · Naturalize 2/4/2/0/4 = 35 · Cancel 4/4/3/0/1 = 25 · S
 Farben, Beschleunigung, Länder:
 Command Tower 4/4/4/1/4 = 100 · Sol Ring 0/4/3/4/4 = 95 · Arcane Signet 4/4/3/1/4 = 90 · City of Brass 4/4/4/1/3 =
 90 · Three Visits 2/4/4/2/4 = 80 · Interplanar Beacon 3/3/4/2/3 = 65 · Chromatic Lantern 4/3/3/3/2 = 75 · Birds of
-Paradise 4/4/1/1/4 = 70 · Cultivate 2/3/4/3/3 = 70 · Rampant Growth 1/4/4/1/4 = 60 · Evolving Wilds 1/2/4/1/3 = 45 ·
-Mind Stone 0/4/3/2/4 = 45 · Dimir Guildgate 1/1/4/0/2 = 25 · Manalith 4/2/3/0/1 = 40
+Paradise 4/4/1/1/4 = 65 · Cultivate 2/3/4/3/3 = 70 · Rampant Growth 1/4/4/1/4 = 60 · Evolving Wilds 1/2/4/1/3 = 45 ·
+Mind Stone 0/4/3/2/4 = 45 · Dimir Guildgate 1/1/4/0/2 = 25 · Manalith 4/2/3/0/1 = 45 · Utopia Sprawl 2/4/3/0/4 = 60 · Hedron Archive 0/1/3/3/1 = 30
 
 Karten, Suche, Abschluss, ohne Aufgabe:
 Rhystic Study 4/3/3/4/3 = 85 · Demonic Tutor 4/4/3/0/4 = 80 · Mystic Remora 3/2/4/2/4 = 70 · Call the Gatewatch
