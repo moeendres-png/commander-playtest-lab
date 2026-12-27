@@ -227,6 +227,38 @@ def test_one_careless_reader_does_not_hide_among_the_others(tmp_path: Path) -> N
         card_ratings.collect(out, folder)
 
 
+def test_the_whole_run_is_held_to_the_stricter_limits(tmp_path: Path) -> None:
+    # four of twenty cards 30 points off: tolerable in one small job, not in all three together
+    far = {6: 30, 8: -30, 10: 30, 12: -30}
+    jobs = [
+        {100 + 20 * j + i: v + far.get(i, 0) for i, (v, _) in enumerate(SPREAD)} for j in range(3)
+    ]
+    out, folder = _jobs(tmp_path, jobs)
+    with pytest.raises(ValueError, match="^the readings do not follow"):
+        card_ratings.collect(out, folder)
+
+
+def test_one_job_has_its_own_wider_limits() -> None:
+    def far(count: int) -> list[tuple[int, int]]:
+        return [(v + (20 if i < count else 0), v) for i, (v, _) in enumerate(SPREAD)]
+
+    assert card_ratings.check_alignment(far(5), job=0)["far_share"] == 0.25
+    with pytest.raises(ValueError, match="job 000"):
+        card_ratings.check_alignment(far(6), job=0)
+    shuffled = [(50 + i % 2 * 5, 50 + i // 2 % 2 * 5) for i in range(20)]
+    with pytest.raises(ValueError, match="job 000"):
+        card_ratings.check_alignment(shuffled, job=0)
+
+
+def test_a_tier_without_a_card_left_to_show_is_refused(tmp_path: Path) -> None:
+    cards = card_ratings.read_cards(_cards(tmp_path, 3))
+    known = {_id(1): (95, "why"), _id(2): (50, "why")}
+    rnd = card_ratings.random.Random(1)
+    assert "### Wert 95" in card_ratings.examples(known, cards, [_id(3)], rnd)
+    with pytest.raises(ValueError, match=r"tier \['S'\]"):
+        card_ratings.examples(known, cards, [_id(1)], rnd)
+
+
 def test_reference_cards_among_the_asked_ones_count_and_too_few_are_refused(
     tmp_path: Path,
 ) -> None:
