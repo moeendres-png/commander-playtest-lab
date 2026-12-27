@@ -509,8 +509,7 @@ def replay_tape(
             final_turn != end.turn_number
             or end.semantic_state_digest
             != canonical_hash({"outcomes": observed, "turn": final_turn, "calls": final_calls})
-            or end.public_state_digest
-            != canonical_hash({"outcomes": observed, "turn": final_turn})
+            or end.public_state_digest != canonical_hash({"outcomes": observed, "turn": final_turn})
         ):
             raise ReplayDivergence(
                 DivergenceClass.TERMINAL_OUTCOME_MISMATCH, "terminal checkpoint differs"

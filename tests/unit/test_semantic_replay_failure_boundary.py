@@ -194,7 +194,7 @@ def install_transport(
                     "outcomes": [
                         {"seat": i, "left": False, "life": 40, "won": i == 0, "lost": i != 0}
                         for i in range(4)
-                    ]
+                    ],
                 }
             return {}
 
