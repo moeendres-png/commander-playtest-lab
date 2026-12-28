@@ -1,0 +1,87 @@
+{
+  "assertion_class": "BEHAVIOUR_OBSERVED",
+  "assertion_kind": "POSITIVE_BEHAVIOUR",
+  "candidate": "xmage",
+  "candidate_commit": "5fb312233b06300704a8a7e65a6e3f1a8eca3440",
+  "construction_verdict": "EXACT",
+  "execution_mode": "AF07_ACTUAL_CARD_CURRENT_BOUNDARY",
+  "fixture_id": "CARD_02",
+  "obligation_exercised": {
+    "obligation_digest": "1e3ff8d01c230cbcbbdf261d922cec01d34d9da67ac31db523e721abf9380bd7",
+    "requested_state_digest": "8553b0408730f93d6358706ab04cf4aa61666b32063767c9e3e37e7ee51cce56",
+    "required_events": [
+      "commander_cast",
+      "spell_resolved",
+      "creature_entered"
+    ],
+    "terminal_checks": [
+      "P1's commander cast count is 1",
+      "Rograkh, Son of Rohgahh is on P1's battlefield",
+      "no mana payment was asked"
+    ],
+    "terminal_postconditions": [
+      "Rograkh is on P1 battlefield.",
+      "commander cast count cmd:P1-A = 1.",
+      "No commander-tax increment was charged."
+    ]
+  },
+  "observed_assertion": {
+    "engine_artifact": {
+      "kind": "file",
+      "path": "file:/home/runner/.m2/repository/org/mage/mage/1.4.63/mage-1.4.63.jar",
+      "sha256": "4a788ac597dd3748faddb02252fc2073f23b635892f2e8750f4a8913cda50e51",
+      "size": 7452788
+    },
+    "postcondition_proofs": [
+      {
+        "check": "Rograkh, Son of Rohgahh is on P1's battlefield",
+        "held": true,
+        "kind": "terminal_check",
+        "postcondition": "Rograkh is on P1 battlefield."
+      },
+      {
+        "check": "P1's commander cast count is 1",
+        "held": true,
+        "kind": "terminal_check",
+        "postcondition": "commander cast count cmd:P1-A = 1."
+      },
+      {
+        "check": "no mana payment was asked",
+        "held": true,
+        "kind": "terminal_check",
+        "postcondition": "No commander-tax increment was charged."
+      }
+    ],
+    "terminal_facts": {
+      "P1's commander cast count is 1": true,
+      "Rograkh, Son of Rohgahh is on P1's battlefield": true,
+      "no mana payment was asked": true
+    },
+    "token_evidence": {
+      "commander_cast": {
+        "events": [
+          7
+        ]
+      },
+      "creature_entered": {
+        "binding": "exactly 1 ZONE_CHANGE event(s) with target_name=Rograkh, Son of Rohgahh, player_player=P1, from=STACK, to=BATTLEFIELD",
+        "events": [
+          9
+        ]
+      },
+      "spell_resolved": {
+        "binding": "exactly 1 ZONE_CHANGE event(s) with target_name=Rograkh, Son of Rohgahh, player_player=P1, from=STACK, to=BATTLEFIELD",
+        "events": [
+          9
+        ]
+      }
+    },
+    "typed_refusals": []
+  },
+  "outcome": "PASS",
+  "receipt_digest": "595ea1f9295f7aab06ba8f68a896fec0fb6ce4708589e75e90f455d80a6adeba",
+  "runner_digest": "a5433074ebe806c5a0c76e6b1668741960b537b26d4247cf79a0cb947d5290db",
+  "runtime_receipt_digest": "b658651840d020a9c1bf0fdb3a85a38b52169aa8451d879b0ae6ab256b33a8d0",
+  "schema_version": "commander-lab.positive-fixture-receipt/1.0.0",
+  "test_identity": "af07-actual-card-campaign#CARD_02"
+}
