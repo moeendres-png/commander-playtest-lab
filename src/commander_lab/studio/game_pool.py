@@ -963,6 +963,7 @@ class GamePool:
     _settled: bool = field(default=False, init=False)
     _record: SeriesRecord | None = field(default=None, init=False)
     _closed: bool = field(default=False, init=False)
+    _warmed: bool = field(default=False, init=False)
 
     def __post_init__(self) -> None:
         self.data_folder = Path(self.data_folder)
@@ -1152,6 +1153,21 @@ class GamePool:
                 self._played_ahead.add(task.task_id)  # the call that asks for it reports it
             elif on_played is not None:
                 on_played(task)
+
+        if (
+            self.private_card_repository
+            and self.worker_argv is None
+            and not self._warmed
+            and (pending or later)
+        ):
+            self._warmed = True
+            first_task = pending[0] if pending else later[0]
+            if first_task.deck_paths:
+                from .play_batch import warm_shared_card_repository
+
+                warm_shared_card_repository(
+                    self.data_folder, self.command, deck_path=Path(first_task.deck_paths[0])
+                )
 
         while True:
             self._drain_events(on_played=_played, finish=_finish)

@@ -226,6 +226,9 @@ def test_a_verified_repository_locked_by_a_running_engine_stays_ready(
     shared = tmp_path / "engine"
     write_card_repository(shared / "db")
     write_card_repository(shared / "private" / "seed" / "db")  # slots have a source
+    (shared / "private" / "seed" / "seed.source").write_text(
+        full_game._seed_version(shared / "db"), encoding="utf-8"
+    )
     real_open = Path.open
 
     def locked(self: Path, *args: Any, **kwargs: Any) -> Any:
@@ -402,3 +405,153 @@ def test_a_cut_off_slot_copy_is_removed_while_the_repository_is_locked(
 
     assert not (slot / "db").exists()
     client._release_private_directory(FULL_GAME_SHUTDOWN_GRACEFUL)
+
+
+def test_a_locked_unverified_repository_builds_a_versioned_seed_and_slots_copy_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    shared = (tmp_path / "engine").resolve()
+    _engine_holds(monkeypatch, write_card_repository(shared / "db", ready=False))
+    command = _bridge(tmp_path)
+
+    assert _warm(command, shared) is True
+    assert _seen(tmp_path) == ["none"]
+    assert (shared / "private" / "seed" / "seed.source").is_file()
+    assert _warm(command, shared) is False, "seed exists for locked unverified repo"
+
+    slot_client = _client(shared)
+    slot = Path(str(slot_client._prepare_private_directory()))
+    assert (slot / "db" / DATABASE).read_bytes() == _BUILT
+    slot_client._release_private_directory(FULL_GAME_SHUTDOWN_GRACEFUL)
+
+
+def test_stale_seed_is_ignored_and_removed_once_shared_repository_is_ready_and_unlocked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    shared = (tmp_path / "engine").resolve()
+    database = write_card_repository(shared / "db", b"v1")
+    seed_dir = shared / "private" / "seed"
+    write_card_repository(seed_dir / "db", b"old-seed")
+    (seed_dir / "seed.source").write_text("ready:wrong-version", encoding="utf-8")
+
+    # Locked shared DB must NOT copy a seed whose seed.source does not match.
+    _engine_holds(monkeypatch, database)
+    client = _client(shared)
+    slot = Path(str(client._prepare_private_directory()))
+    assert not (slot / "db").exists()
+    client._release_private_directory(FULL_GAME_SHUTDOWN_GRACEFUL)
+
+    # Once unlocked and ready, ensure_shared_card_repository removes the obsolete seed.
+    monkeypatch.setattr(full_game, "_h2_header_state", lambda path: True)
+    assert _warm(("java", "full-game"), shared) is False
+    assert not seed_dir.exists()
+
+
+def test_paired_comparison_warms_up_shared_repository_for_parallel_workers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from commander_lab.studio import paired_comparison
+
+    calls: list[tuple[tuple[str, ...], str]] = []
+
+    def fake_ensure(
+        command: Any, *, deck: Any, cwd: Any = None, timeout_seconds: float = 0.0
+    ) -> bool:
+        calls.append((tuple(command), deck.deck_id))
+        return False
+
+    monkeypatch.setattr(full_game, "ensure_shared_card_repository", fake_ensure)
+    base = _deck()
+    paired_comparison._warm_shared_card_repository(tmp_path, ("java", "full-game"), base)
+    assert calls == [(("java", "full-game"), "ready-deck")]
+
+
+def test_play_recorded_games_and_game_pool_warm_up_shared_repository(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from commander_lab.studio import game_pool, play_batch
+
+    warmed: list[tuple[tuple[str, ...] | None, str | None, Path | None]] = []
+
+    def fake_warm(
+        data_folder: Path,
+        command: Any = None,
+        *,
+        deck: Any = None,
+        deck_path: Path | None = None,
+    ) -> bool:
+        warmed.append(
+            (
+                tuple(command) if command is not None else None,
+                getattr(deck, "deck_id", None),
+                deck_path,
+            )
+        )
+        return False
+
+    # 1. play_recorded_games with private_card_repository=True warms once before BatchRecordingRunner
+    class _FakeBatchRunner:
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            self.command = kwargs["command"]
+
+        def run_batch(self, scenarios: Any, **kwargs: Any) -> list[Any]:
+            return ["ok" for _ in scenarios]
+
+        def recorder_of(self, scenario_id: str) -> Any:
+            return scenario_id
+
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(play_batch, "warm_shared_card_repository", fake_warm)
+    monkeypatch.setattr(play_batch, "BatchRecordingRunner", _FakeBatchRunner)
+    monkeypatch.setattr(play_batch, "load_decks", lambda _paths: [_deck()])
+    monkeypatch.setattr(
+        play_batch, "close_recorded_game", lambda _rec, _out: {"game_id": "g1", "status": "ok"}
+    )
+    monkeypatch.setattr(
+        play_batch,
+        "prepare_game",
+        lambda *a, **kw: SimpleNamespace(
+            scenario=SimpleNamespace(scenario_id="s1"),
+            decks=(),
+            pilots=None,
+            game_id="g1",
+            header={"game_id": "g1"},
+            pilot_binding=None,
+            policy=None,
+        ),
+    )
+    play_batch.play_recorded_games(
+        tmp_path,
+        [tmp_path / "d.json"],
+        [play_batch.SeriesGame(1, "g1")],
+        private_card_repository=True,
+        command=("java", "full-game"),
+    )
+    assert warmed == [(("java", "full-game"), "ready-deck", None)]
+
+    # 2. GamePool with private_card_repository=True warms once on first run()
+    warmed.clear()
+    pool = game_pool.GamePool(
+        data_folder=tmp_path,
+        workers=2,
+        command=("java", "full-game"),
+        private_card_repository=True,
+    )
+    task = SimpleNamespace(
+        task_id="t1",
+        game_id="g1",
+        deck_paths=(str(tmp_path / "d.json"),),
+        to_wire=lambda: {},
+    )
+    monkeypatch.setattr(pool, "_idle_worker", lambda _limit: None)
+    monkeypatch.setattr(pool, "_drain_events", lambda **_kw: None)
+    monkeypatch.setattr(
+        pool,
+        "_events",
+        SimpleNamespace(get=lambda timeout=0: (_ for _ in ()).throw(AssertionError("stop"))),
+    )
+    with pytest.raises(AssertionError, match="stop"):
+        pool.run([task])  # type: ignore[list-item]
+    assert warmed == [(("java", "full-game"), None, tmp_path / "d.json")]
+    assert pool._warmed is True

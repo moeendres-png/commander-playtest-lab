@@ -530,6 +530,7 @@ _ORPHAN_PRIVATE_DIRECTORY_AGE_SECONDS = 24 * 3600
 _SLOT_SOURCE_MARKER = "db.source"
 #: ``private/seed/db``: no engine runs in it, so slots can copy it while the shared one is locked.
 _SEED_DIRECTORY = "seed"
+_SEED_SOURCE_MARKER = "seed.source"
 
 # Bridge stderr kept in memory for diagnostics. Only the last 80 lines are
 # ever reported (``stderr_tail``); the pump trims to this bound so a chatty
@@ -676,6 +677,62 @@ def _mark_card_repository_ready(db_dir: Path) -> None:
             temporary.unlink(missing_ok=True)
 
 
+def _shared_db_locked(db_dir: Path) -> bool:
+    """True when ``db_dir`` has a card database whose header cannot be read due to an engine lock."""
+    database = db_dir / XMAGE_CARD_REPOSITORY_FILE
+    try:
+        return database.is_file() and _h2_header_state(database) is None
+    except OSError:
+        return False
+
+
+def _seed_version(db_dir: Path) -> str:
+    """Source version label binding ``private/seed`` to the shared repository it replaces."""
+    if card_repository_ready(db_dir):
+        try:
+            return f"ready:{_database_version(db_dir / XMAGE_CARD_REPOSITORY_FILE)}"
+        except OSError:
+            pass
+    return "unverified"
+
+
+def _seed_ready(seed_root: Path, expected_version: str) -> bool:
+    """True when ``seed_root/db`` is ready and ``seed.source`` matches ``expected_version``."""
+    marker = seed_root / _SEED_SOURCE_MARKER
+    try:
+        if not marker.is_file() or not card_repository_ready(seed_root / "db"):
+            return False
+        with marker.open("rb") as stream:
+            raw = stream.read(_CARD_REPOSITORY_READY_MAX_BYTES + 1)
+        if len(raw) > _CARD_REPOSITORY_READY_MAX_BYTES:
+            return False
+        return raw.decode("utf-8") == expected_version
+    except (OSError, ValueError):
+        return False
+
+
+def _remove_seed(seed_root: Path) -> None:
+    with contextlib.suppress(OSError):
+        (seed_root / _SEED_SOURCE_MARKER).unlink(missing_ok=True)
+    shutil.rmtree(seed_root, ignore_errors=True)
+
+
+def _write_seed(built_db: Path, seed_root: Path, expected_version: str) -> None:
+    """Replace ``seed_root`` with a verified copy of ``built_db`` tagged with ``expected_version``."""
+    _remove_seed(seed_root)
+    seed_root.mkdir(parents=True, exist_ok=True)
+    _copy_card_repository(built_db, seed_root / "db")
+    temporary = seed_root.parent / f".{_SEED_SOURCE_MARKER}.{uuid.uuid4().hex}"
+    try:
+        with temporary.open("wb") as stream:
+            stream.write(expected_version.encode("utf-8"))
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, seed_root / _SEED_SOURCE_MARKER)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 def _promote_card_repository(built: Path, shared: Path) -> None:
     """Make a verified private repository the shared one, unless the shared one is ready.
 
@@ -698,7 +755,7 @@ def _promote_card_repository(built: Path, shared: Path) -> None:
             return  # another process is promoting right now
         return
     try:
-        if card_repository_ready(shared):
+        if card_repository_ready(shared) or _shared_db_locked(shared):
             return
         with contextlib.suppress(OSError):
             shared.mkdir(exist_ok=True)
@@ -1035,19 +1092,24 @@ class _RawFullGameClient:
                     marker.write_text(version, encoding="utf-8")
                 elif not current and not card_repository_ready(private / "db"):
                     # a locked shared repository cannot be copied: drop a cut-off copy and
-                    # start from the warm-up's seed, if there is one
+                    # start from the warm-up's version-matched seed, if there is one
                     marker.unlink(missing_ok=True)
                     shutil.rmtree(private / "db", ignore_errors=True)
-                    seed = root / _SEED_DIRECTORY / "db"
-                    if card_repository_ready(seed):
-                        _copy_card_repository(seed, private / "db")
+                    seed_root = root / _SEED_DIRECTORY
+                    if _seed_ready(seed_root, _seed_version(shared / "db")):
+                        _copy_card_repository(seed_root / "db", private / "db")
             # Note: a ready slot DB is kept across restarts so a Windows sharing violation
             # on os.replace promotes later without re-scanning; operators clearing subtle
             # corruption from shared/db should clear private/ as well.
             elif not card_repository_ready(private / "db"):
                 marker.unlink(missing_ok=True)
                 shutil.rmtree(private / "db", ignore_errors=True)
-                if self.copy_unverified_repository and _is_card_database(source_file):
+                seed_root = root / _SEED_DIRECTORY
+                if _shared_db_locked(shared / "db") and _seed_ready(
+                    seed_root, _seed_version(shared / "db")
+                ):
+                    _copy_card_repository(seed_root / "db", private / "db")
+                elif self.copy_unverified_repository and _is_card_database(source_file):
                     _copy_card_repository(shared / "db", private / "db")
         except BaseException:
             self._release_slot_lock()
@@ -1291,26 +1353,25 @@ def ensure_shared_card_repository(
     ``private/slot-N/db`` to ``shared/db`` only after an answered import and a graceful shutdown
     (discarding any half-written DB on timeout or crash), so every subsequent worker slot copies
     the completed repository in milliseconds. An old repository that was never verified stays
-    until the new one replaces it. A ready repository that a running engine locks cannot be
-    copied: the pass then builds in a slot and keeps a copy as ``private/seed/db``.
+    until the new one replaces it. A repository that a running engine locks (ready or unverified)
+    cannot be copied: the pass then builds in a slot and keeps a version-tagged copy under
+    ``private/seed/``; once the shared repository is ready and unlocked, that seed is removed.
 
-    Returns ``True`` when this call left a ready repository, ``False`` when one already existed
-    (or the new one could not be put in place yet).
+    Returns ``True`` when this call left a ready repository or version-matched seed, ``False``
+    when one already existed (or the new one could not be put in place yet).
     """
     shared = Path(resolve_engine_working_directory(cwd) or ".")
     repository = shared / "db"
-    seed = shared / PRIVATE_ENGINE_DIRECTORY / _SEED_DIRECTORY / "db"
-
-    def locked_by_an_engine() -> bool:
-        return (
-            card_repository_ready(repository)
-            and _h2_header_state(repository / XMAGE_CARD_REPOSITORY_FILE) is None
-        )
+    seed_root = shared / PRIVATE_ENGINE_DIRECTORY / _SEED_DIRECTORY
 
     def nothing_to_warm() -> bool:
-        return card_repository_ready(seed if locked_by_an_engine() else repository)
+        if _shared_db_locked(repository):
+            return _seed_ready(seed_root, _seed_version(repository))
+        return card_repository_ready(repository)
 
     if nothing_to_warm():
+        if not _shared_db_locked(repository) and seed_root.exists():
+            _remove_seed(seed_root)
         return False
     shared.mkdir(parents=True, exist_ok=True)
     lock_path = shared / _CARD_REPO_WARMUP_LOCK_FILE
@@ -1327,6 +1388,8 @@ def ensure_shared_card_repository(
                 if not _is_lock_taken(exc):
                     raise
                 if nothing_to_warm():
+                    if not _shared_db_locked(repository) and seed_root.exists():
+                        _remove_seed(seed_root)
                     return False
                 if time.monotonic() >= deadline:
                     raise FullGameProtocolError(
@@ -1335,6 +1398,8 @@ def ensure_shared_card_repository(
                     ) from None
                 time.sleep(0.25)
         if nothing_to_warm():
+            if not _shared_db_locked(repository) and seed_root.exists():
+                _remove_seed(seed_root)
             return False
         payload = XmageFullGameRunner._deck_payload(deck)
         client = _RawFullGameClient(
@@ -1349,11 +1414,18 @@ def ensure_shared_card_repository(
             if started.get("lane") != FULL_GAME_LANE:
                 raise FullGameConformanceError("bridge did not enter explicit full-game lane")
             client.request("import_deck", {"deck": payload})
-            slot = client._private_directory if locked_by_an_engine() else None
-        if slot is not None and card_repository_ready(slot / "db"):
-            shutil.rmtree(seed, ignore_errors=True)
-            _copy_card_repository(slot / "db", seed)
-        return card_repository_ready(repository)
+            slot = getattr(client, "_private_directory", None)
+        if not _shared_db_locked(repository) and card_repository_ready(repository):
+            _remove_seed(seed_root)
+            return True
+        if (
+            slot is not None
+            and card_repository_ready(slot / "db")
+            and _shared_db_locked(repository)
+        ):
+            _write_seed(slot / "db", seed_root, _seed_version(repository))
+            return True
+        return False
     finally:
         if locked:
             with contextlib.suppress(OSError):
