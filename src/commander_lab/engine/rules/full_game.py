@@ -697,11 +697,15 @@ def _seed_version(db_dir: Path) -> str:
             return f"ready:{_database_version(db_dir / XMAGE_CARD_REPOSITORY_FILE)}"
         except OSError:
             pass
-    from commander_lab.qualification.current_boundary.bridge_launcher import (
-        canonical_xmage_engine_pin,
+    manifest_path = Path(__file__).resolve().parents[4] / "config" / "rules_engines.json"
+    commit = (
+        json.loads(manifest_path.read_text(encoding="utf-8"))
+        .get("primary_engine", {})
+        .get("commit")
     )
-
-    return f"unverified:{canonical_xmage_engine_pin()}"
+    if not isinstance(commit, str) or re.fullmatch(r"[0-9a-f]{40}", commit) is None:
+        raise ValueError(f"canonical XMage engine pin is missing or malformed: {commit!r}")
+    return f"unverified:{commit}"
 
 
 def _seed_ready(seed_root: Path, expected_version: str) -> bool:
