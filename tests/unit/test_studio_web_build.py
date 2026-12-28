@@ -219,6 +219,14 @@ def test_pages_carry_the_shim_first_and_play_and_simulate_stay_home(tmp_path: Pa
     assert not (tmp_path / "simulieren.js").exists()
 
 
+def test_shim_css_hides_relative_and_rewritten_play_and_simulate_links() -> None:
+    css = (build.WEB / "shim.css").read_text(encoding="utf-8")
+    for page in ("spielen.html", "simulieren.html", "partie.html"):
+        assert f'[href^="{page}"]' in css, page
+        assert f'[href*="/{page}"]' in css, page
+    assert "display:none!important" in css
+
+
 def test_files_that_merely_lie_in_the_repository_are_not_packed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
