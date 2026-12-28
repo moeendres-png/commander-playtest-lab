@@ -1196,7 +1196,7 @@ function loadPage(lock) {
   return { page, posted };
 }
 const TABLE = {
-  engine: { ready: true, pin: '7f869c9bc6' },
+  engine: { ready: true, pin: '22f1557b5a' },
   decks: [{ name: 'Own', branches: [{ revision_id: 'rev@own', branch: 'main', cards: 100 }] }],
   opponents: Array.from({ length: 8 }, (_, k) => ({ deck_id: 'precon/d' + k, name: 'Precon ' + k, year: '2024', commanders: ['Cmd ' + k] })),
   pods: null,

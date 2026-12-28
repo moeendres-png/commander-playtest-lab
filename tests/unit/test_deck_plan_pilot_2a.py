@@ -506,7 +506,7 @@ def test_simulation_plan_telemetry_and_batch_aggregation(tmp_path: Path) -> None
         "answers": ["Counterspell"],
     }
     header: dict[str, object] = {
-        "engine_commit": "7f869c9bc6",
+        "engine_commit": "22f1557b5a",
         "pilot": "GenericCommanderPilot 1.0.0",
         "decision_policy": "xmage-full-game-policy-1.0.0",
         "strategy": "generic",
