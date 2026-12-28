@@ -91,7 +91,7 @@
  "not_claimed": [
   "ARCHITECTURE_FREEZE (separate Owner decision)",
   "PRODUCTION_REPOSITORY (not created)",
-  "runtime manifest provider_decision change (stays NO_PROVIDER_READY until the Freeze workstream records it)",
+  "runtime manifest provider_decision change (already XMAGE_SELECTED in config/rules_engines.json after the Freeze and D5 runtime switch; unchanged by this adjudication)",
   "a legal opinion; an external legal review before commercial distribution is an Owner decision"
  ],
  "verdict_rule": "The assembler derives AF11 PASS for the selected provider only when every measured technical fact holds, this record validates against the source lock (provider and Lab licences, engine pin equal to the engine the run executed, Forge role), the effective epoch is a sealed epoch whose seal verifies and whose AF00-AF10 pass, every classpath licence is in the adjudicated allowlist, and the classpath manifest and entry point the runner's launch contract uses match this record. A violated fact is FAIL; anything else, including a malformed record, is UNKNOWN.",
