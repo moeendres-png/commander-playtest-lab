@@ -22,7 +22,7 @@ def _data_dir(tmp_path: Path) -> Path:
     games = data / "games"
     games.mkdir(parents=True)
     (data / "engine").mkdir()
-    (data / "engine" / "ENGINE_PIN.txt").write_text("22f1557b5a\n", encoding="utf-8")
+    (data / "engine" / "ENGINE_PIN.txt").write_text("5fb312233b\n", encoding="utf-8")
     for name, age_days in (
         ("g-new.jsonl.gz", 1),
         ("g-new.out", 1),

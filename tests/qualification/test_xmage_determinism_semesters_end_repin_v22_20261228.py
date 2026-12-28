@@ -1,6 +1,6 @@
 """Successor guard for the 2026-12-28 repin with determinism fixes (v22).
 
-The live XMage pin is the merge commit of Mage PR #89 (moeendres-png/mage) and head of the
+The live XMage pin is the merge commit of Mage PR #90 (follow-up to PR #89, moeendres-png/mage) and head of the
 candidate line: the v21 pin (7f869c9bc6, engine 1.4.63) plus LinkedHashSet insertion-order
 preservation for Semester's End and ten other iterated MageObjectReference / combat-watcher sets
 (Lab #2604, #2571). No build file changes; the engine version stays 1.4.63.
@@ -20,11 +20,11 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
-CURRENT_PIN = "22f1557b5a2856e9e2a342d7b9678f3173cfadee"
-CURRENT_TREE = "9361af3ebefd177fd29f056dac97e0294792998e"
+CURRENT_PIN = "5fb312233b06300704a8a7e65a6e3f1a8eca3440"
+CURRENT_TREE = "a094ecc15fcf16a99880018fb1b92181982d7133"
 PIN_PARENTS = [
-    "7f869c9bc684f1d9f3a772f6b8a69e50c193ff49",
-    "3c9de449ed3c7a2def8ef4342a2b9895294c9ee5",
+    "22f1557b5a2856e9e2a342d7b9678f3173cfadee",
+    "1db758beb70f07f02186ecdab6509c607205cb01",
 ]
 PRIOR_PIN = "7f869c9bc684f1d9f3a772f6b8a69e50c193ff49"
 PRIOR_TREE = "bd1a26a5d00f68240d2c382a0808badd09ef3e42"
@@ -124,7 +124,7 @@ def test_engine_delta_names_its_commits_and_no_dependency_change() -> None:
     delta = _lock()["engine_delta"]
     commits = [item["commit"] for item in delta["commits"]]
     assert commits[-1] == CURRENT_PIN and PIN_PARENTS[1] in commits
-    assert delta["commit_count"] == len(commits) == 3
+    assert delta["commit_count"] == len(commits) == 5
     paths = {item["path"] for item in delta["post_pin_edits"]}
     assert len(paths) == delta["files_changed"] == 12
     assert {path for path in paths if path.startswith("Mage/")} == CORE_EDITS

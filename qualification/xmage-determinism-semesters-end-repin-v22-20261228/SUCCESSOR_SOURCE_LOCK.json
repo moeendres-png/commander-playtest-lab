@@ -3,7 +3,7 @@
  "workstream": "xmage-determinism-semesters-end-repin-v22-20261228",
  "classification": "SUCCESSOR_LIVE_PIN_EPOCH",
  "status": "PIN_MOVED_LAB_EVIDENCE_PENDING",
- "status_note": "The pin is the merge commit of Mage PR #89 (moeendres-png/mage) and head of the candidate line claude/xmage-mp-candidate-20260929; its tree equals the tree of reviewed PR head 3c9de449ed. GitHub Actions is disabled on the fork and Maven Central returned HTTP 429 locally, so native Mage.Tests stays PENDING/NOT_RUN until executed. Lab conformance evidence will be bound after CI.",
+ "status_note": "The pin is the merge commit of Mage PR #90 (follow-up to PR #89, moeendres-png/mage) and head of the candidate line claude/xmage-mp-candidate-20260929; PR #90 resolves a javac overload ambiguity in DimensionalBreachReturnEffect introduced by PR #89. GitHub Actions is disabled on the fork and Maven Central returned HTTP 429 locally, so native Mage.Tests stays PENDING/NOT_RUN until executed. Lab conformance evidence will be bound after CI.",
  "not_a": [
   "PRODUCTION_PROVIDER_SELECTION",
   "ARCHITECTURE_FREEZE",
@@ -16,7 +16,7 @@
  },
  "owner_go": {
   "decision": "Owner, 2026-12-28T09:10:19Z: \"2. hier mein volles Go für den Push und späteren Pin Wechsel, mach weiter\"",
-  "scope": "merge of Mage PR #89 (head 3c9de449ed) into claude/xmage-mp-candidate-20260929, repin of config/rules_engines.json to merge commit 22f1557b5a, this lock, PB-03 and the seals that follow; only this package, no history rewrite, no change of the Owner-signed Architecture Freeze, no Production Provider selection"
+  "scope": "merge of Mage PR #89 (head 3c9de449ed) and follow-up Mage PR #90 (head 1db758beb7) into claude/xmage-mp-candidate-20260929, repin of config/rules_engines.json to merge commit 5fb312233b, this lock, PB-03 and the seals that follow; only this package, no history rewrite, no change of the Owner-signed Architecture Freeze, no Production Provider selection"
  },
  "prior_live_pin": {
   "commit": "7f869c9bc684f1d9f3a772f6b8a69e50c193ff49",
@@ -32,23 +32,23 @@
    "tree": "bd1a26a5d00f68240d2c382a0808badd09ef3e42"
   },
   "final_integrated_candidate": {
-   "commit": "22f1557b5a2856e9e2a342d7b9678f3173cfadee",
-   "tree": "9361af3ebefd177fd29f056dac97e0294792998e",
-   "content": "v21 pin plus the 2 commits of Mage PR #89, merged by a normal merge commit"
+   "commit": "5fb312233b06300704a8a7e65a6e3f1a8eca3440",
+   "tree": "a094ecc15fcf16a99880018fb1b92181982d7133",
+   "content": "v21 pin plus the 2 commits of Mage PR #89 and the javac overload fix of Mage PR #90, merged via normal merge commits"
   },
-  "identity_rule": "the pin is the merge commit of Mage PR #89; its first parent is the v21 pin, its second parent the PR head"
+  "identity_rule": "the pin is the merge commit of Mage PR #90; its first parent is the PR #89 merge commit 22f1557b5a (whose first parent is the v21 pin 7f869c9bc6), and its second parent is the PR #90 head 1db758beb7"
  },
  "new_live_pin": {
   "repository": "https://github.com/moeendres-png/mage.git",
   "branch": "claude/xmage-mp-candidate-20260929",
-  "commit": "22f1557b5a2856e9e2a342d7b9678f3173cfadee",
-  "tree": "9361af3ebefd177fd29f056dac97e0294792998e",
+  "commit": "5fb312233b06300704a8a7e65a6e3f1a8eca3440",
+  "tree": "a094ecc15fcf16a99880018fb1b92181982d7133",
   "parents": [
-   "7f869c9bc684f1d9f3a772f6b8a69e50c193ff49",
-   "3c9de449ed3c7a2def8ef4342a2b9895294c9ee5"
+   "22f1557b5a2856e9e2a342d7b9678f3173cfadee",
+   "1db758beb70f07f02186ecdab6509c607205cb01"
   ],
-  "committed_at": "2026-12-28T10:15:23+01:00",
-  "source_archive": "https://github.com/moeendres-png/mage/archive/22f1557b5a2856e9e2a342d7b9678f3173cfadee.tar.gz",
+  "committed_at": "2026-12-28T10:26:25+01:00",
+  "source_archive": "https://github.com/moeendres-png/mage/archive/5fb312233b06300704a8a7e65a6e3f1a8eca3440.tar.gz",
   "fork_ref_note": "the commit is the head of claude/xmage-mp-candidate-20260929"
  },
  "donors": [
@@ -58,10 +58,17 @@
    "head": "3c9de449ed3c7a2def8ef4342a2b9895294c9ee5",
    "observation": "Semester's End and 10 other iterated MageObjectReference/combat-watcher sets used HashSet, causing JVM hash-order divergence on identical seeds (pod-043 Seed 1).",
    "fix": "Replaced HashSet with LinkedHashSet / Collectors.toCollection(LinkedHashSet::new) across 11 production files plus SemestersEndDeterminismTest."
+  },
+  {
+   "finding": "LAB-2604 (Refs #2571) javac follow-up",
+   "branch": "fix/dimensional-breach-generics-2604 (moeendres-png/mage), Mage PR #90",
+   "head": "1db758beb70f07f02186ecdab6509c607205cb01",
+   "observation": "CPL PR #2617 conformance run 52264450027 (job 161625968531) failed javac at DimensionalBreach.java:159 because CardsImpl constructor overloads made Collectors.toCollection(LinkedHashSet::new) ambiguous.",
+   "fix": "Imported mage.cards.Card and extracted Set<Card> exileCards before calling new CardsImpl(exileCards)."
   }
  ],
  "engine_delta": {
-  "method": "git diff --shortstat 7f869c9bc6 22f1557b5a in moeendres-png/mage; blob ids from git rev-parse 22f1557b5a:path",
+  "method": "git diff --shortstat 7f869c9bc6 5fb312233b in moeendres-png/mage; blob ids from git rev-parse 5fb312233b:path",
   "commits": [
    {
     "commit": "07b5750d5b75b14b906e7a0bc708320c27dbf2a1",
@@ -74,14 +81,22 @@
    {
     "commit": "22f1557b5a2856e9e2a342d7b9678f3173cfadee",
     "title": "Merge pull request #89 from moeendres-png/fix/determinism-semesters-end-2604"
+   },
+   {
+    "commit": "1db758beb70f07f02186ecdab6509c607205cb01",
+    "title": "Fix CardsImpl overload ambiguity in DimensionalBreachReturnEffect"
+   },
+   {
+    "commit": "5fb312233b06300704a8a7e65a6e3f1a8eca3440",
+    "title": "Merge pull request #90 from moeendres-png/fix/dimensional-breach-generics-2604"
    }
   ],
-  "commit_count": 3,
+  "commit_count": 5,
   "files_changed": 12,
   "post_pin_edits": [
    {
     "path": "Mage.Sets/src/mage/cards/d/DimensionalBreach.java",
-    "blob": "4cb3628da0b4fe532e53af0946bd626201900cc7"
+    "blob": "2c9e0b821eb16d2bb9d6be80323f30566ec68154"
    },
    {
     "path": "Mage.Sets/src/mage/cards/g/GideonTheOathsworn.java",
@@ -146,16 +161,16 @@
  "native_qualification": {
   "full_mage_tests": {
    "command": "NOT_RUN (Maven Central returned HTTP 429 locally; GitHub Actions disabled on fork)",
-   "commit": "22f1557b5a2856e9e2a342d7b9678f3173cfadee",
+   "commit": "5fb312233b06300704a8a7e65a6e3f1a8eca3440",
    "run": null,
    "failures": null,
    "errors": null,
    "skipped": null,
    "status": "PENDING",
-   "note": "No CI credit and not locally executed (HTTP 429). Fresh-context independent code review of PR head 3c9de449ed returned PASS."
+   "note": "No CI credit and not locally executed (HTTP 429). Fresh-context independent code reviews of PR #89 head 3c9de449ed and PR #90 head 1db758beb7 returned PASS."
   },
   "mage_verify": {
-   "commit": "22f1557b5a2856e9e2a342d7b9678f3173cfadee",
+   "commit": "5fb312233b06300704a8a7e65a6e3f1a8eca3440",
    "result": "NOT_RUN (Maven Central returned HTTP 429 locally; GitHub Actions disabled on fork)",
    "status": "PENDING",
    "run": null,
@@ -173,13 +188,13 @@
   "installed_artifacts_commit": null,
   "installed_artifacts": {},
   "bridge_suite": {
-   "command": "XMage Full Game Conformance pull_request run on repin branch (XMAGE_COMMIT=22f1557b)",
+   "command": "XMage Full Game Conformance pull_request run on repin branch (XMAGE_COMMIT=5fb31223)",
    "status": "PENDING",
    "failures": null,
    "errors": null,
    "skipped": null
   },
-  "engine_identity": "XmageProvider.ENGINE_COMMIT == new_live_pin.commit and ENGINE_VERSION == 1.4.63. XmageMirroredEngineMethodPinTest: PlayerImpl.getManaAvailable is unchanged between 7f869c9bc6 and 22f1557b5a."
+  "engine_identity": "XmageProvider.ENGINE_COMMIT == new_live_pin.commit and ENGINE_VERSION == 1.4.63. XmageMirroredEngineMethodPinTest: PlayerImpl.getManaAvailable is unchanged between 7f869c9bc6 and 5fb312233b."
  },
  "architecture_freeze_binding": {
   "status": "UNCHANGED_BY_THIS_REPIN",

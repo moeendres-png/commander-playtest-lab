@@ -21,7 +21,7 @@ class XmageMirroredEngineMethodPinTest {
 
     /** SHA-256 of the engine commit id at which the mirror was last compared. */
     static final String MIRROR_COMPARED_AT_SHA256 =
-            "5ad3d84bf784859a8cce44f71ccb70b5caf0835ac090f89fbae8797548284047";
+            "3ae1adec478e46a41cecffeed3d87742bea12ef5ecc3a18ab12dd14622b4eafd";
 
     @Test
     void mirrorWasComparedAtThePinnedEngineCommit() throws Exception {
