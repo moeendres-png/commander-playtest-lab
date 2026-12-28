@@ -1,0 +1,58 @@
+{
+  "assertion_class": "BEHAVIOUR_OBSERVED",
+  "assertion_kind": "POSITIVE_BEHAVIOUR",
+  "candidate": "xmage",
+  "candidate_commit": "5fb312233b06300704a8a7e65a6e3f1a8eca3440",
+  "construction_verdict": "EXACT",
+  "declared_substitution_source": null,
+  "execution_mode": "MIDGAME_LANE_PLACEMENT_OBLIGATION",
+  "fixture_id": "MICRO_CONTINUOUS_EFFECTS",
+  "obligation_exercised": {
+    "forbidden_events": [],
+    "obligation_digest": "cc01f231f7c88c19f20b5b9f99f6417fef63db426ea6d6ec6448c1d8eb3775af",
+    "postcondition_binding": "NOT_BOUND_INDIVIDUALLY",
+    "requested_state_digest": "e2b9f841eecc5f320f02d60325838faf09407699c47f0be0f78c5fb8e7e27eff",
+    "required_events": [
+      "continuous_pt_evaluated:13/13"
+    ],
+    "terminal_checks": [],
+    "terminal_postconditions": [
+      "Psychosis Crawler power/toughness are 13/13 from current P1 hand size (13 cards: the opening seven, the turn-1 draw and the five named Mountains) without a trigger."
+    ]
+  },
+  "observed_assertion": {
+    "forbidden_events": {},
+    "terminal_facts": {},
+    "token_evidence": {
+      "continuous_pt_evaluated:13/13": {
+        "binding": [
+          "every Psychosis Crawler on P1's battlefield is 13/13",
+          "P1 holds exactly 13 cards",
+          "exactly 0 TRIGGERED_ABILITY event(s) with source_object=obj:micro-crawler"
+        ],
+        "parts": [
+          {
+            "binding": "every Psychosis Crawler on P1's battlefield is 13/13",
+            "observation": "engine terminal observation"
+          },
+          {
+            "binding": "P1 holds exactly 13 cards",
+            "observation": "engine terminal observation"
+          },
+          {
+            "binding": "exactly 0 TRIGGERED_ABILITY event(s) with source_object=obj:micro-crawler",
+            "events": []
+          }
+        ]
+      }
+    },
+    "typed_refusals": []
+  },
+  "outcome": "PASS",
+  "receipt_digest": "9a9106e223ee19eb5529ff3d8cb985cf1d42dd0248570463e2d4b4f756abf315",
+  "runner_digest": "82bd3e755091ef501c0e7d9d3cfb0a7de55751d97b858c8d9065e3713e6d7aaf",
+  "runtime_receipt_digest": "6cb125f49f093043c5d09b6993ec7e06bd8ce7d292a1351770d7321576255f59",
+  "schema_version": "commander-lab.positive-fixture-receipt/1.0.0",
+  "test_identity": "midgame-lane:placement-obligation#MICRO_CONTINUOUS_EFFECTS",
+  "variance_source": null
+}

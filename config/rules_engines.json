@@ -104,12 +104,12 @@
   "runtime_switch": "DONE_D5",
   "note": "selected_provider is the architecture-level selection made at the Freeze. The D5 runtime switch moved the launched runtime (production_bridge) to the full-game lane; provider_decision, current_runtime and primary_engine.production_ready record that switch. D17 stays a bounded limitation: pilots out of process, no third-party code in the engine JVM; stronger isolation is a gate before any untrusted pilot.",
   "current_qualification": {
-   "evidence_epoch": "qualification/current-boundary-epochs/1bd46408b937-84b8fce0c8af",
-   "engine_commit": "7f869c9bc684f1d9f3a772f6b8a69e50c193ff49",
-   "engine_artifact_sha256": "0ebddf1dfca48a7329867154c905f1186701888b4298cd95326f36317b69944f",
-   "lab_commit": "1bd46408b9375291ae2d3827d8bfe42e7dc59042",
+   "evidence_epoch": "qualification/current-boundary-epochs/166c0f3ddbd3-a3052084c4bb",
+   "engine_commit": "5fb312233b06300704a8a7e65a6e3f1a8eca3440",
+   "engine_artifact_sha256": "005d9739ca186d08a9a19c2e6473f64061cc537213d1e2c15ba568b93bd18b2d",
+   "lab_commit": "166c0f3ddbd3b175bea6f82310cd0c3fcfea6306",
    "freeze_eligible": true,
-   "note": "Requalification on XMage pin 7f869c9bc6 (repin v21: review fixes, engine 1.4.63 unchanged, Lab #2571/#2602) on main 1bd46408b937 (PB-03 run 52191040301, after the AF11 re-adjudication for that pin in #2609, qualification/af11-xmage-only-topology-20261227-v21), FULL107 107/107 PASS and AF00-AF11 PASS; current_qualification always names the newest sealed epoch bound to the pin (the one the capability derivation selects). The jar build is not byte-reproducible, so each rebuild is requalified by PB-03; the signed Freeze identities above (evidence_epoch, engine_artifact_sha256) stay the Owner-signed basis and are never rewritten."
+   "note": "Requalification on XMage pin 5fb312233b (repin v22: deterministic LinkedHashSet iteration order and DimensionalBreach CardsImpl overload fix, engine 1.4.63 unchanged, Lab #2604/#2571/#2617) on main 166c0f3ddbd3 (PB-03 run 52400999890, after the AF11 re-adjudication for that pin in #2618, qualification/af11-xmage-only-topology-20261228-v22), FULL107 107/107 PASS and AF00-AF11 PASS; current_qualification always names the newest sealed epoch bound to the pin (the one the capability derivation selects). The jar build is not byte-reproducible, so each rebuild is requalified by PB-03; the signed Freeze identities above (evidence_epoch, engine_artifact_sha256) stay the Owner-signed basis and are never rewritten."
   }
  }
 }
