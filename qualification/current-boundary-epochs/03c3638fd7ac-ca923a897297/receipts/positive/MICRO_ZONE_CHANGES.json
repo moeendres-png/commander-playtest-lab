@@ -1,0 +1,104 @@
+{
+  "assertion_class": "BEHAVIOUR_OBSERVED",
+  "assertion_kind": "POSITIVE_BEHAVIOUR",
+  "candidate": "xmage",
+  "candidate_commit": "5fb312233b06300704a8a7e65a6e3f1a8eca3440",
+  "causal_reconstruction": {
+    "declared_transport": [
+      {
+        "actor": "P1",
+        "decision_id": "ff23303e414809264eeb77174807378c950870c58d8a0cdaaf29b03398ebb29a",
+        "kind": "mana_tap",
+        "scope": "declared_fuel[0]",
+        "tag": "MICRO_ZONE_CHANGES-causal-obj:micro-bolt-stack-mana"
+      },
+      {
+        "actor": "P1",
+        "decision_id": "f5cd9eeeba6da266fede4691a89cbd33264e05831c9880c50222f3a027829e9b",
+        "kind": "pool_spend",
+        "scope": "single_advancing_spend",
+        "tag": "MICRO_ZONE_CHANGES-causal-obj:micro-bolt-stack-mana"
+      }
+    ],
+    "entry_mode": "causal_stack",
+    "frames_bottom_to_top": [
+      "obj:micro-bolt-stack"
+    ],
+    "fuel": [
+      "obj:fuel-mountain-p1"
+    ],
+    "verdict": {
+      "causal_match": true,
+      "frames_requested": 1,
+      "frames_verified": 1,
+      "mismatches": [],
+      "stack_order_top_to_bottom": [
+        "obj:micro-bolt-stack"
+      ]
+    }
+  },
+  "construction_verdict": "EXACT",
+  "declared_substitution_source": null,
+  "execution_mode": "MIDGAME_LANE_PLACEMENT_OBLIGATION",
+  "fixture_id": "MICRO_ZONE_CHANGES",
+  "obligation_exercised": {
+    "forbidden_events": [],
+    "obligation_digest": "d4263d061a028c7f672e4d8610c4e65202f95128a42866e6004be59d984d5a2c",
+    "postcondition_binding": "NOT_BOUND_INDIVIDUALLY",
+    "requested_state_digest": "358d1908752e5dc47a5ed27a2a13601596fa892a35d66d171266aab294f8b79a",
+    "required_events": [
+      "resolve:obj:micro-bolt-stack",
+      "zone_change:stack->graveyard",
+      "new_object_incarnation:line:micro-bolt"
+    ],
+    "terminal_checks": [],
+    "terminal_postconditions": [
+      "The physical/card lineage is continuous but the graveyard object is a new object incarnation; provider-local UUID is ignored."
+    ]
+  },
+  "observed_assertion": {
+    "forbidden_events": {},
+    "terminal_facts": {},
+    "token_evidence": {
+      "new_object_incarnation:line:micro-bolt": {
+        "events": [
+          11
+        ],
+        "from": "STACK",
+        "to": "GRAVEYARD"
+      },
+      "resolve:obj:micro-bolt-stack": {
+        "binding": [
+          "exactly 1 DAMAGED_PLAYER event(s) with source_object=obj:micro-bolt-stack, target_player=P2, amount=3",
+          "every DAMAGED_PLAYER event with source_object=obj:micro-bolt-stack precedes the first ZONE_CHANGE event with target_object=obj:micro-bolt-stack, from=STACK"
+        ],
+        "parts": [
+          {
+            "binding": "exactly 1 DAMAGED_PLAYER event(s) with source_object=obj:micro-bolt-stack, target_player=P2, amount=3",
+            "events": [
+              10
+            ]
+          },
+          {
+            "binding": "every DAMAGED_PLAYER event with source_object=obj:micro-bolt-stack precedes the first ZONE_CHANGE event with target_object=obj:micro-bolt-stack, from=STACK",
+            "observation": "engine terminal observation"
+          }
+        ]
+      },
+      "zone_change:stack->graveyard": {
+        "binding": "exactly 1 ZONE_CHANGE event(s) with target_object=obj:micro-bolt-stack, from=STACK, to=GRAVEYARD",
+        "events": [
+          11
+        ]
+      }
+    },
+    "typed_refusals": []
+  },
+  "outcome": "PASS",
+  "receipt_digest": "db3081df9c3d9fc98ab183fa2a36bf74bedbca2b93cb40f066a5b760886cf15e",
+  "runner_digest": "a5433074ebe806c5a0c76e6b1668741960b537b26d4247cf79a0cb947d5290db",
+  "runtime_receipt_digest": "3a253035da44d41e3c7a8b65e9106cdc11007b11e9f5e1b2b0bc99923ab8c31f",
+  "schema_version": "commander-lab.positive-fixture-receipt/1.0.0",
+  "test_identity": "midgame-lane:placement-obligation#MICRO_ZONE_CHANGES",
+  "variance_source": null
+}

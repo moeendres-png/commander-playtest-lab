@@ -1,0 +1,101 @@
+{
+  "assertion_class": "BEHAVIOUR_OBSERVED",
+  "assertion_kind": "POSITIVE_BEHAVIOUR",
+  "candidate": "xmage",
+  "candidate_commit": "5fb312233b06300704a8a7e65a6e3f1a8eca3440",
+  "construction_verdict": "EXACT",
+  "declared_substitution_source": null,
+  "execution_mode": "MIDGAME_LANE_PLACEMENT_OBLIGATION",
+  "fixture_id": "MICRO_COMBAT",
+  "obligation_exercised": {
+    "forbidden_events": [],
+    "obligation_digest": "98b838058cf8b62f9b8e1cafaac15dbaa2a951b3b1f6f4d0fd2e6829735c182d",
+    "postcondition_binding": "NOT_BOUND_INDIVIDUALLY",
+    "requested_state_digest": "31e22b2213cf61a055ee3c0c05e43fe1f9dfdb21e57adae5014d91de41f590d6",
+    "required_events": [
+      "combat_damage:attacker_to_blocker:2",
+      "combat_damage:blocker_to_attacker:2",
+      "state_based_actions",
+      "both_creatures_die"
+    ],
+    "terminal_checks": [
+      "the engine's declared attacks (and blocks, when requested) are exactly the record's combat_state"
+    ],
+    "terminal_postconditions": [
+      "Both 2/2 creatures are in their owners graveyards after simultaneous combat damage and SBA."
+    ]
+  },
+  "observed_assertion": {
+    "forbidden_events": {},
+    "terminal_facts": {
+      "the engine's declared attacks (and blocks, when requested) are exactly the record's combat_state": true
+    },
+    "token_evidence": {
+      "both_creatures_die": {
+        "binding": [
+          "exactly 1 ZONE_CHANGE event(s) with target_object=obj:micro-attacker, from=BATTLEFIELD, to=GRAVEYARD",
+          "exactly 1 ZONE_CHANGE event(s) with target_object=obj:micro-blocker, from=BATTLEFIELD, to=GRAVEYARD"
+        ],
+        "parts": [
+          {
+            "binding": "exactly 1 ZONE_CHANGE event(s) with target_object=obj:micro-attacker, from=BATTLEFIELD, to=GRAVEYARD",
+            "events": [
+              13
+            ]
+          },
+          {
+            "binding": "exactly 1 ZONE_CHANGE event(s) with target_object=obj:micro-blocker, from=BATTLEFIELD, to=GRAVEYARD",
+            "events": [
+              14
+            ]
+          }
+        ]
+      },
+      "combat_damage:attacker_to_blocker:2": {
+        "binding": "exactly 1 DAMAGED_PERMANENT event(s) with source_object=obj:micro-attacker, target_object=obj:micro-blocker, amount=2, combat=True",
+        "events": [
+          10
+        ]
+      },
+      "combat_damage:blocker_to_attacker:2": {
+        "binding": "exactly 1 DAMAGED_PERMANENT event(s) with source_object=obj:micro-blocker, target_object=obj:micro-attacker, amount=2, combat=True",
+        "events": [
+          9
+        ]
+      },
+      "state_based_actions": {
+        "binding": [
+          "exactly 1 DESTROYED_PERMANENT event(s) with target_object=obj:micro-attacker, source_object=None",
+          "exactly 1 DESTROYED_PERMANENT event(s) with target_object=obj:micro-blocker, source_object=None",
+          "every DAMAGED_PERMANENT event with combat=True precedes the first DESTROYED_PERMANENT event with "
+        ],
+        "parts": [
+          {
+            "binding": "exactly 1 DESTROYED_PERMANENT event(s) with target_object=obj:micro-attacker, source_object=None",
+            "events": [
+              11
+            ]
+          },
+          {
+            "binding": "exactly 1 DESTROYED_PERMANENT event(s) with target_object=obj:micro-blocker, source_object=None",
+            "events": [
+              12
+            ]
+          },
+          {
+            "binding": "every DAMAGED_PERMANENT event with combat=True precedes the first DESTROYED_PERMANENT event with ",
+            "observation": "engine terminal observation"
+          }
+        ]
+      }
+    },
+    "typed_refusals": []
+  },
+  "outcome": "PASS",
+  "receipt_digest": "d21a72441d6c4cb19c0f2239f466126969b7acbf75eea0082e756500d854bffc",
+  "runner_digest": "a5433074ebe806c5a0c76e6b1668741960b537b26d4247cf79a0cb947d5290db",
+  "runtime_receipt_digest": "fc6eda7b6c70e1bc6cd2470722088807f39d87c4a4013ec366c73aa3043855e1",
+  "schema_version": "commander-lab.positive-fixture-receipt/1.0.0",
+  "test_identity": "midgame-lane:placement-obligation#MICRO_COMBAT",
+  "variance_source": null
+}

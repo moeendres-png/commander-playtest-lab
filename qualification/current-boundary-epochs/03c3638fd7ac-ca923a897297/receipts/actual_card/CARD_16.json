@@ -1,0 +1,89 @@
+{
+  "assertion_class": "BEHAVIOUR_OBSERVED",
+  "assertion_kind": "POSITIVE_BEHAVIOUR",
+  "candidate": "xmage",
+  "candidate_commit": "5fb312233b06300704a8a7e65a6e3f1a8eca3440",
+  "construction_verdict": "EXACT",
+  "execution_mode": "AF07_ACTUAL_CARD_CURRENT_BOUNDARY",
+  "fixture_id": "CARD_16",
+  "obligation_exercised": {
+    "obligation_digest": "d0c2b1eee4b2225a49ab9219b5d81999d2c175804a3ec5b15d9e67acd6ef75ad",
+    "requested_state_digest": "c73ab4b536fcf42d25d0d5b3e155de783b01235f59bcf4dacba324572887146b",
+    "required_events": [
+      "draw_card",
+      "Crawler_trigger",
+      "draw_card",
+      "Crawler_trigger"
+    ],
+    "terminal_checks": [
+      "P1 holds exactly 13 cards",
+      "P1 moved exactly 2 card(s) from library to hand",
+      "P2 is at 17 life",
+      "P3 is at 17 life",
+      "P4 is at 17 life",
+      "every Psychosis Crawler on P1's battlefield is 13/13"
+    ],
+    "terminal_postconditions": [
+      "P1 hand size=13 and Crawler is 13/13 absent other modifiers.",
+      "P2/P3/P4 are each at 17 life."
+    ]
+  },
+  "observed_assertion": {
+    "engine_artifact": {
+      "kind": "file",
+      "path": "file:/home/runner/.m2/repository/org/mage/mage/1.4.63/mage-1.4.63.jar",
+      "sha256": "4a788ac597dd3748faddb02252fc2073f23b635892f2e8750f4a8913cda50e51",
+      "size": 7452788
+    },
+    "postcondition_proofs": [
+      {
+        "also": [
+          "P1 holds exactly 13 cards",
+          "P1 moved exactly 2 card(s) from library to hand"
+        ],
+        "check": "every Psychosis Crawler on P1's battlefield is 13/13",
+        "held": true,
+        "kind": "terminal_check",
+        "postcondition": "P1 hand size=13 and Crawler is 13/13 absent other modifiers."
+      },
+      {
+        "also": [
+          "P3 is at 17 life",
+          "P4 is at 17 life"
+        ],
+        "check": "P2 is at 17 life",
+        "held": true,
+        "kind": "terminal_check",
+        "postcondition": "P2/P3/P4 are each at 17 life."
+      }
+    ],
+    "terminal_facts": {
+      "P1 holds exactly 13 cards": true,
+      "P1 moved exactly 2 card(s) from library to hand": true,
+      "P2 is at 17 life": true,
+      "P3 is at 17 life": true,
+      "P4 is at 17 life": true,
+      "every Psychosis Crawler on P1's battlefield is 13/13": true
+    },
+    "token_evidence": {
+      "Crawler_trigger": {
+        "binding": "exactly 2 TRIGGERED_ABILITY event(s) with source_object=obj:card_16-subject",
+        "events": [
+          16,
+          17
+        ]
+      },
+      "draw_card": {
+        "binding": "P1 moved exactly 2 card(s) from library to hand",
+        "observation": "engine terminal observation"
+      }
+    },
+    "typed_refusals": []
+  },
+  "outcome": "PASS",
+  "receipt_digest": "cf6e85ff40b270ff894edb98182fab68304440ac9de8b0a04cac4b3329a2410f",
+  "runner_digest": "a5433074ebe806c5a0c76e6b1668741960b537b26d4247cf79a0cb947d5290db",
+  "runtime_receipt_digest": "e6525297543ab8e128064168e8925b8f19959da39eae323a7803c771b034125f",
+  "schema_version": "commander-lab.positive-fixture-receipt/1.0.0",
+  "test_identity": "af07-actual-card-campaign#CARD_16"
+}
