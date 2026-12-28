@@ -202,6 +202,51 @@ RunnerFactory = Callable[
 ]
 
 
+def warm_shared_card_repository(
+    data_folder: Path,
+    command: Sequence[str] | None = None,
+    *,
+    deck: RulesDeckInput | None = None,
+    deck_path: Path | None = None,
+) -> bool:
+    """Warm XMage's shared H2 card repository once before parallel workers start (Refs #2590)."""
+    import sys
+
+    from commander_lab.engine.rules.full_game import (
+        FullGameConformanceError,
+        FullGameProtocolError,
+        ensure_shared_card_repository,
+    )
+    from commander_lab.engine.rules.project import load_rules_deck_snapshot
+
+    from .play import _with_hash
+
+    cmd = command if command is not None else engine_command(data_folder)
+    if not cmd:
+        return False
+    try:
+        if isinstance(deck, RulesDeckInput):
+            target = _with_hash(deck) if deck.deck_hash is None else deck
+        elif deck_path is not None:
+            target = _with_hash(load_rules_deck_snapshot(deck_path))
+        else:
+            return False
+        return ensure_shared_card_repository(cmd, deck=target)
+    except (
+        FullGameProtocolError,
+        FullGameConformanceError,
+        OSError,
+        ValueError,
+        KeyError,
+        TypeError,
+    ) as exc:
+        print(
+            f"[studio] shared card repository warm-up skipped: {type(exc).__name__}",
+            file=sys.stderr,
+        )
+        return False
+
+
 def play_recorded_games(
     data_folder: str | Path,
     deck_paths: list[Path],
@@ -218,6 +263,7 @@ def play_recorded_games(
     on_played: Callable[[str], None] | None = None,
     runner_factory: RunnerFactory | None = None,
     record_pilot_audit: bool = False,
+    warm_shared_repository: bool = True,
 ) -> list[dict[str, object]]:
     """Play ``games`` (seed and log id each) on the configured engine, several per JVM.
 
@@ -248,6 +294,14 @@ def play_recorded_games(
         for game in games
     ]
     headers = {item.scenario.scenario_id: (item.game_id, item.header) for item in prepared}
+    if (
+        warm_shared_repository
+        and private_card_repository
+        and runner_factory is None
+        and decks
+        and games
+    ):
+        warm_shared_card_repository(Path(data_folder), cmd, deck=decks[0])
     if runner_factory is None:
         runner = BatchRecordingRunner(
             data_folder,
