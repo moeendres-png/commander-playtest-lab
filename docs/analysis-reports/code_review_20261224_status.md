@@ -6,15 +6,15 @@ Abgeschlossener Stand nach Siegel 2: Engine-Pin v21 (`7f869c9bc684f1d9f3a772f6b8
 ## Zusammenfassung
 
 - **Gesamt:** 270/270 Befunde (`P1`: 11, `P2`: 74, `P3`: 185)
-- **`behoben`:** 245/270
-- **`widerlegt`:** 5/270
-- **`bewusst akzeptiert`:** 20/270
-- **Nicht in diesem Abschluss enthalten (`NOT_RUN` / Owner-only):**
+- **`behoben`:** 247/270
+- **`widerlegt`:** 1/270
+- **`bewusst akzeptiert`:** 22/270
+- **Nicht in diesem Abschluss enthalten (`NOT_RUN` / zurückgestellt / Owner-only):**
   - Echte Windows-Dateisperren (`#2590`) und Start-/Durchsatzmessungen auf dem PC des Owners (`#2485`, `#2492`).
   - Tam-Neubewertung (`#2608`) wartet auf die ausgelagerte Rohdatei-ZIP (SHA-256 `0ee4d8906aed824245c9f1ea270b25ceeeec55a94358417f6375ab7b173f05eb`).
   - Sechs mittlere Determinismus-Befunde im Fork (`#2604`) sind lokal auf `fix/determinism-semesters-end-2604` (`3c9de449`) vorbereitet, ungepusht bis zum neuen Owner-Go; `Mage.Tests` dort `NOT_RUN` (HTTP 429 bei Maven Central).
   - Testfall `#2586` (`open_hostility_split`) bleibt ehrlich offen (Seed 21 und 1..16 auf Pin v21 ohne `trigger_order`).
-  - Hash-gebundene Lock-Datei (`R9-DEP-01` Rest / `R9-DEP-02`), vollständige Löschung alter Bridge-Spuren (`R7-bridge-16`), Fork-Rückbau (`R11-fork-12`) und lokale Agenten-Konfiguration (`R10-ci-docs-24`) sind Owner-Entscheidungen.
+  - `R9-DEP-01` (Rest) und `R9-DEP-02`: Änderungen an `pyproject.toml` / `requirements/lock.txt` sind hash-gebundenes MATERIAL (`AGENTS.md` §10) und werden bewusst zurückgestellt. Vollständige Löschung alter Bridge-Spuren (`R7-bridge-16`), Fork-Rückbau (`R11-fork-12`) und lokale Agenten-Konfiguration (`R10-ci-docs-24`) sind Owner-Entscheidungen.
 
 ## Einzelnachweis (270/270)
 
@@ -34,7 +34,7 @@ Abgeschlossener Stand nach Siegel 2: Engine-Pin v21 (`7f869c9bc684f1d9f3a772f6b8
 | `R1-studio-core-12` | `R1-studio-core.md` | P3 | behoben | PR #2595 (`a71742643`). |
 | `R1-studio-core-13` | `R1-studio-core.md` | P3 | behoben | PR #2595 (`a71742643`). |
 | `R1-studio-core-14` | `R1-studio-core.md` | P3 | behoben | PR #2595 (`a71742643`). |
-| `R1-studio-core-15` | `R1-studio-core.md` | P3 | widerlegt | `new_game` ruft beide Starter nur einmal auf (Beleg in #2564). |
+| `R1-studio-core-15` | `R1-studio-core.md` | P3 | behoben | PR #2577 (`05764e94f`, Commit `07573feff` unter R4-19): doppelte `start_game`-Aufrufe in `web.py` auf je einen Aufruf reduziert (frühere Fehlklassifizierung als `widerlegt` in #2564 berichtigt). |
 | `R1-studio-core-16` | `R1-studio-core.md` | P3 | behoben | PR #2596 (`2e0a91822`). |
 | `R1-studio-core-17` | `R1-studio-core.md` | P3 | behoben | PR #2591 (`13a48e84d`). |
 | `R1-studio-core-18` | `R1-studio-core.md` | P3 | behoben | PR #2591 (`13a48e84d`). |
@@ -43,15 +43,15 @@ Abgeschlossener Stand nach Siegel 2: Engine-Pin v21 (`7f869c9bc684f1d9f3a772f6b8
 | `R10-ci-docs-02` | `R10-ci-docs.md` | P2 | behoben | PR #2594 (`3d7dd4f45`). |
 | `R10-ci-docs-03` | `R10-ci-docs.md` | P2 | behoben | PR #2594 (`3d7dd4f45`). |
 | `R10-ci-docs-04` | `R10-ci-docs.md` | P3 | behoben | PR #2594 (`3d7dd4f45`). |
-| `R10-ci-docs-05` | `R10-ci-docs.md` | P3 | bewusst akzeptiert | Ungenutzter Payload in PR #2596 (`2e0a91822`) entfernt; `exact-main-recovery.yml` bleibt wegen Verweis in `qualification/ws88-xmage-integrated-successor-promotion/PIN_MIGRATION.md:26` (`AGENTS.md` §9). |
+| `R10-ci-docs-05` | `R10-ci-docs.md` | P3 | bewusst akzeptiert | In PR #2596 (Commit `417c81173`) wiederhergestellt; `exact-main-recovery.yml` und `build_exact_main_recovery_payload.py` bleiben aktiv, da `qualification/ws88-xmage-integrated-successor-promotion/PIN_MIGRATION.md:26` den Workflow nennt (`AGENTS.md` §9). |
 | `R10-ci-docs-06` | `R10-ci-docs.md` | P3 | behoben | PR #2595 (`a71742643`). |
 | `R10-ci-docs-07` | `R10-ci-docs.md` | P3 | behoben | PR #2595 (`a71742643`). |
 | `R10-ci-docs-08` | `R10-ci-docs.md` | P3 | behoben | PR #2594 (`3d7dd4f45`). |
 | `R10-ci-docs-09` | `R10-ci-docs.md` | P3 | behoben | PR #2594 (`3d7dd4f45`). |
 | `R10-ci-docs-10` | `R10-ci-docs.md` | P3 | behoben | PR #2594 (`3d7dd4f45`). |
-| `R10-ci-docs-11` | `R10-ci-docs.md` | P3 | bewusst akzeptiert | Bewusst unverändert belassen (`qualification/`-Referenz / akzeptierte Devcontainer-Konfiguration). |
+| `R10-ci-docs-11` | `R10-ci-docs.md` | P3 | bewusst akzeptiert | Workflow `production-qualification.yml` ist in `qualification/WS17_ARTIFACT_INDEX.json:4` und `qualification/WS17_FINAL_HANDOFF.md:227` referenziert; bewusst unverändert. |
 | `R10-ci-docs-12` | `R10-ci-docs.md` | P3 | behoben | PR #2596 (`2e0a91822`). |
-| `R10-ci-docs-13` | `R10-ci-docs.md` | P3 | bewusst akzeptiert | Bewusst unverändert belassen (`qualification/`-Referenz / akzeptierte Devcontainer-Konfiguration). |
+| `R10-ci-docs-13` | `R10-ci-docs.md` | P3 | bewusst akzeptiert | `.devcontainer/devcontainer.json` wird von `test_ws_a1d_docker_pin_authority` und `test_phase85_bootstrap_files` genannt, und der zugrunde liegende `docker/xmage/Dockerfile`-Pfad ist in `qualification/`-Nachweisen referenziert; bewusst unverändert. |
 | `R10-ci-docs-14` | `R10-ci-docs.md` | P3 | behoben | PR #2594 (`3d7dd4f45`). |
 | `R10-ci-docs-15` | `R10-ci-docs.md` | P3 | behoben | PR #2594 (`3d7dd4f45`). |
 | `R10-ci-docs-16` | `R10-ci-docs.md` | P3 | behoben | PR #2595 (`a71742643`). |
@@ -102,30 +102,30 @@ Abgeschlossener Stand nach Siegel 2: Engine-Pin v21 (`7f869c9bc684f1d9f3a772f6b8
 | `R2-simulate-25` | `R2-simulate.md` | P3 | behoben | PR #2580 (`cf73a15ca`). |
 | `R2-simulate-26` | `R2-simulate.md` | P3 | behoben | PR #2579 (`3836e1e5c`). |
 | `R2-simulate-27` | `R2-simulate.md` | P3 | behoben | PR #2581 (`4a32c0a1d`). |
-| `R3a-build-01` | `R3a-build.md` | P2 | behoben | PR #2591 (`13a48e84d`). Zusätzlich wurde `{C}` in `castability.py:78` in PR #2611 (`468be18bc`) behoben. |
-| `R3a-build-02` | `R3a-build.md` | P2 | behoben | PR #2591 (`13a48e84d`). Zusätzlich wurde `{C}` in `castability.py:78` in PR #2611 (`468be18bc`) behoben. |
-| `R3a-build-03` | `R3a-build.md` | P2 | behoben | PR #2591 (`13a48e84d`). Zusätzlich wurde `{C}` in `castability.py:78` in PR #2611 (`468be18bc`) behoben. |
+| `R3a-build-01` | `R3a-build.md` | P2 | behoben | PR #2591 (`13a48e84d`). |
+| `R3a-build-02` | `R3a-build.md` | P2 | behoben | PR #2591 (`13a48e84d`). |
+| `R3a-build-03` | `R3a-build.md` | P2 | behoben | PR #2591 (`13a48e84d`); zusätzlich wurde `{C}` in `castability.py` (`requirement()`, ab Z. 81) in PR #2611 (`468be18bc`) behoben. |
 | `R3a-build-04` | `R3a-build.md` | P3 | behoben | PR #2595 (`a71742643`). |
-| `R3a-build-05` | `R3a-build.md` | P2 | behoben | PR #2591 (`13a48e84d`). Zusätzlich wurde `{C}` in `castability.py:78` in PR #2611 (`468be18bc`) behoben. |
-| `R3a-build-06` | `R3a-build.md` | P3 | behoben | PR #2591 (`13a48e84d`). Zusätzlich wurde `{C}` in `castability.py:78` in PR #2611 (`468be18bc`) behoben. |
+| `R3a-build-05` | `R3a-build.md` | P2 | behoben | PR #2591 (`13a48e84d`). |
+| `R3a-build-06` | `R3a-build.md` | P3 | behoben | PR #2591 (`13a48e84d`). |
 | `R3a-build-07` | `R3a-build.md` | P3 | behoben | PR #2596 (`2e0a91822`). |
 | `R3a-build-08` | `R3a-build.md` | P3 | behoben | PR #2596 (`2e0a91822`). |
 | `R3a-build-09` | `R3a-build.md` | P3 | behoben | PR #2596 (`2e0a91822`). |
 | `R3a-build-10` | `R3a-build.md` | P3 | behoben | PR #2595 (`a71742643`). |
 | `R3a-build-11` | `R3a-build.md` | P3 | behoben | PR #2595 (`a71742643`). |
 | `R3a-build-12` | `R3a-build.md` | P3 | behoben | PR #2595 (`a71742643`). |
-| `R3a-build-13` | `R3a-build.md` | P3 | behoben | PR #2591 (`13a48e84d`). Zusätzlich wurde `{C}` in `castability.py:78` in PR #2611 (`468be18bc`) behoben. |
-| `R3a-build-14` | `R3a-build.md` | P3 | behoben | PR #2591 (`13a48e84d`). Zusätzlich wurde `{C}` in `castability.py:78` in PR #2611 (`468be18bc`) behoben. |
+| `R3a-build-13` | `R3a-build.md` | P3 | behoben | PR #2591 (`13a48e84d`). |
+| `R3a-build-14` | `R3a-build.md` | P3 | behoben | PR #2591 (`13a48e84d`). |
 | `R3a-build-15` | `R3a-build.md` | P3 | behoben | PR #2595 (`a71742643`). |
-| `R3a-build-16` | `R3a-build.md` | P2 | behoben | PR #2591 (`13a48e84d`). Zusätzlich wurde `{C}` in `castability.py:78` in PR #2611 (`468be18bc`) behoben. |
-| `R3a-build-17` | `R3a-build.md` | P2 | behoben | PR #2591 (`13a48e84d`). Zusätzlich wurde `{C}` in `castability.py:78` in PR #2611 (`468be18bc`) behoben. |
+| `R3a-build-16` | `R3a-build.md` | P2 | behoben | PR #2591 (`13a48e84d`). |
+| `R3a-build-17` | `R3a-build.md` | P2 | behoben | PR #2591 (`13a48e84d`). |
 | `R3a-build-18` | `R3a-build.md` | P2 | behoben | PR #2596 (`2e0a91822`). |
 | `R3a-build-19` | `R3a-build.md` | P3 | behoben | PR #2595 (`a71742643`). |
-| `R3a-build-20` | `R3a-build.md` | P2 | behoben | PR #2591 (`13a48e84d`). Zusätzlich wurde `{C}` in `castability.py:78` in PR #2611 (`468be18bc`) behoben. |
-| `R3a-build-21` | `R3a-build.md` | P2 | behoben | PR #2591 (`13a48e84d`). Zusätzlich wurde `{C}` in `castability.py:78` in PR #2611 (`468be18bc`) behoben. |
-| `R3a-build-22` | `R3a-build.md` | P3 | behoben | PR #2591 (`13a48e84d`). Zusätzlich wurde `{C}` in `castability.py:78` in PR #2611 (`468be18bc`) behoben. |
-| `R3a-build-23` | `R3a-build.md` | P3 | behoben | PR #2591 (`13a48e84d`). Zusätzlich wurde `{C}` in `castability.py:78` in PR #2611 (`468be18bc`) behoben. |
-| `R3a-build-24` | `R3a-build.md` | P3 | behoben | PR #2591 (`13a48e84d`). Zusätzlich wurde `{C}` in `castability.py:78` in PR #2611 (`468be18bc`) behoben. |
+| `R3a-build-20` | `R3a-build.md` | P2 | behoben | PR #2591 (`13a48e84d`). |
+| `R3a-build-21` | `R3a-build.md` | P2 | behoben | PR #2591 (`13a48e84d`). |
+| `R3a-build-22` | `R3a-build.md` | P3 | behoben | PR #2591 (`13a48e84d`). |
+| `R3a-build-23` | `R3a-build.md` | P3 | behoben | PR #2591 (`13a48e84d`). |
+| `R3a-build-24` | `R3a-build.md` | P3 | behoben | PR #2591 (`13a48e84d`). |
 | `R3a-build-25` | `R3a-build.md` | P3 | behoben | PR #2595 (`a71742643`). |
 | `R3a-build-26` | `R3a-build.md` | P3 | behoben | PR #2596 (`2e0a91822`). |
 | `R3a-build-27` | `R3a-build.md` | P3 | bewusst akzeptiert | Teil der Charta (`subarchetypes.py` / `subarchetype_analysis.py` beibehalten). |
@@ -154,7 +154,7 @@ Abgeschlossener Stand nach Siegel 2: Engine-Pin v21 (`7f869c9bc684f1d9f3a772f6b8
 | `R4-play-06` | `R4-play.md` | P2 | behoben | PR #2575 (`d9c587f84`). |
 | `R4-play-07` | `R4-play.md` | P2 | behoben | PR #2575 (`d9c587f84`). |
 | `R4-play-08` | `R4-play.md` | P2 | behoben | PR #2575 (`d9c587f84`). |
-| `R4-play-09` | `R4-play.md` | P3 | bewusst akzeptiert | Öffentliche Decklisten; in `fixed_overview_keyboard_2194.js:61,77` erwartet. |
+| `R4-play-09` | `R4-play.md` | P3 | bewusst akzeptiert | Öffentliche Decklisten; in `tests/js/browser/fixed_overview_keyboard_2194.js:61,77` erwartet. |
 | `R4-play-10` | `R4-play.md` | P3 | behoben | PR #2575 (`d9c587f84`) und Nachbesserung PR #2588 (`6a2aca526`). |
 | `R4-play-11` | `R4-play.md` | P3 | behoben | PR #2575 (`d9c587f84`). |
 | `R4-play-12` | `R4-play.md` | P3 | behoben | PR #2575 (`d9c587f84`). |
@@ -186,7 +186,7 @@ Abgeschlossener Stand nach Siegel 2: Engine-Pin v21 (`7f869c9bc684f1d9f3a772f6b8
 | `R5-build-ui-17` | `R5-build-ui.md` | P3 | behoben | PR #2596 (`2e0a91822`). |
 | `R5-build-ui-18` | `R5-build-ui.md` | P3 | behoben | PR #2591 (`13a48e84d`). Live-PC-Browser-Prüfung 24/24 Ansichten (`390x844` und `2560x1440`) ohne Overflow/Fehler; Cloudflare-Web-BUILD Datenschutz- und Link-Fixes in PR #2610 (`2424e6d8a`) und PR #2615 (`dc0f4aecd`). |
 | `R5-build-ui-19` | `R5-build-ui.md` | P2 | behoben | PR #2591 (`13a48e84d`). Live-PC-Browser-Prüfung 24/24 Ansichten (`390x844` und `2560x1440`) ohne Overflow/Fehler; Cloudflare-Web-BUILD Datenschutz- und Link-Fixes in PR #2610 (`2424e6d8a`) und PR #2615 (`dc0f4aecd`). |
-| `R5-build-ui-20` | `R5-build-ui.md` | P3 | widerlegt | Die Ansicht liest `approxStale` bereits (Beleg in #2564). |
+| `R5-build-ui-20` | `R5-build-ui.md` | P3 | behoben | PR #2584 (`60803929c`, Commit `598f2d1f8`): toter Zweig und `staleApprox` entfernt, auf `approx && approxStale` umgestellt (frühere Fehlklassifizierung als `widerlegt` in #2564 berichtigt; ungenutztes `withinBudget` in `wishlist.js:769,772` bleibt als kleiner P3-Rest). |
 | `R5-build-ui-21` | `R5-build-ui.md` | P3 | behoben | PR #2596 (`2e0a91822`). |
 | `R5-build-ui-22` | `R5-build-ui.md` | P3 | behoben | PR #2596 (`2e0a91822`). |
 | `R5-build-ui-23` | `R5-build-ui.md` | P3 | behoben | PR #2591 (`13a48e84d`). Live-PC-Browser-Prüfung 24/24 Ansichten (`390x844` und `2560x1440`) ohne Overflow/Fehler; Cloudflare-Web-BUILD Datenschutz- und Link-Fixes in PR #2610 (`2424e6d8a`) und PR #2615 (`dc0f4aecd`). |
@@ -246,8 +246,8 @@ Abgeschlossener Stand nach Siegel 2: Engine-Pin v21 (`7f869c9bc684f1d9f3a772f6b8
 | `R8-qualification-11` | `R8-qualification.md` | P3 | behoben | PR #2592 (`5980f8c94`). |
 | `R8-qualification-12` | `R8-qualification.md` | P3 | behoben | PR #2587 (`513438b6f`), qualifiziert durch Siegel 2 PR #2614 (`2af0e0262`). |
 | `R8-qualification-13` | `R8-qualification.md` | P3 | behoben | PR #2587 (`513438b6f`), qualifiziert durch Siegel 2 PR #2614 (`2af0e0262`). |
-| `R8-qualification-14` | `R8-qualification.md` | P3 | widerlegt | `semantic.py` und `shortcut_campaign.py` sind in versiegelten Nachweisen unter `qualification/current-boundary-epochs/0ced01256e20-a0d04d5caffb/` mit Pfad und Hash genannt (`AGENTS.md` §9). |
-| `R8-qualification-15` | `R8-qualification.md` | P3 | widerlegt | `semantic.py` und `shortcut_campaign.py` sind in versiegelten Nachweisen unter `qualification/current-boundary-epochs/0ced01256e20-a0d04d5caffb/` mit Pfad und Hash genannt (`AGENTS.md` §9). |
+| `R8-qualification-14` | `R8-qualification.md` | P3 | bewusst akzeptiert | `semantic.py` und `shortcut_campaign.py` sind in versiegelter Epoche `qualification/current-boundary-epochs/0ced01256e20-a0d04d5caffb/` mit Pfad und Hash gebunden (`AGENTS.md` §9; konsistent zu `R6-engine-pilots-13`). |
+| `R8-qualification-15` | `R8-qualification.md` | P3 | bewusst akzeptiert | `semantic.py` und `shortcut_campaign.py` sind in versiegelter Epoche `qualification/current-boundary-epochs/0ced01256e20-a0d04d5caffb/` mit Pfad und Hash gebunden (`AGENTS.md` §9; konsistent zu `R6-engine-pilots-13`). |
 | `R8-qualification-16` | `R8-qualification.md` | P3 | behoben | PR #2592 (`5980f8c94`). |
 | `R8-qualification-17` | `R8-qualification.md` | P3 | behoben | PR #2592 (`5980f8c94`). |
 | `R8-qualification-18` | `R8-qualification.md` | P3 | bewusst akzeptiert | Teilweise in PR #2592 (`5980f8c94`) bereinigt; Rest wird von versiegelten Datensätzen oder Werkzeugen benannt. |
@@ -277,14 +277,14 @@ Abgeschlossener Stand nach Siegel 2: Engine-Pin v21 (`7f869c9bc684f1d9f3a772f6b8
 | `R9-D-B` | `R9-scripts-rest.md` | P3 | behoben | PR #2595 (`a71742643`). |
 | `R9-D-C` | `R9-scripts-rest.md` | P3 | behoben | PR #2595 (`a71742643`); nur `scripts/data_wave1/_common.py` bleibt als genutzte Datei für `tests/unit/test_studio_tam_prices.py:1574`. |
 | `R9-D-D` | `R9-scripts-rest.md` | P3 | behoben | PR #2595 (`a71742643`). |
-| `R9-D-E` | `R9-scripts-rest.md` | P3 | widerlegt | `src/commander_lab/technical_truth.py` wird von `tests/qualification/test_freeze_record_assembler.py:30` importiert und in `PIN_CONSUMER_INVENTORY.json` genannt; `semantic_replay/capability.py` ist in `RETENTION_PREDICATES.json` gebunden. |
+| `R9-D-E` | `R9-scripts-rest.md` | P3 | widerlegt | `src/commander_lab/technical_truth.py` wird von `tests/qualification/test_freeze_record_assembler.py:30` importiert, in `PIN_CONSUMER_INVENTORY.json` genannt und nutzt selbst `project_context` sowie `storage.database.SCHEMA_VERSION`; `semantic_replay/capability.py` ist in `RETENTION_PREDICATES.json` gebunden. Ungenutzte Re-Exports `storage/hashing.compute_scenario_hash` und `storage/json_store.save_model` bleiben unberührt. |
 | `R9-D-F` | `R9-scripts-rest.md` | P3 | bewusst akzeptiert | Manuelle Werkzeuge/CLI (nicht als tot gezählt); Beibehalt bis zu einer expliziten Rückbau-Entscheidung. |
-| `R9-DEP-01` | `R9-scripts-rest.md` | P3 | bewusst akzeptiert | Ungenutzte Konfigurationsdatei in PR #2613 (`07cfe5849`) entfernt; optionales Zusatzpaket in `pyproject.toml` / `requirements/lock.txt` bleibt wegen hash-gebundenem Siegel bei Owner-Entscheidung. |
-| `R9-DEP-02` | `R9-scripts-rest.md` | P3 | bewusst akzeptiert | Entfernen von `pytest-asyncio` aus `pyproject.toml` / `requirements/lock.txt` bleibt wegen hash-gebundenem Siegel bei Owner-Entscheidung. |
+| `R9-DEP-01` | `R9-scripts-rest.md` | P3 | bewusst akzeptiert | Ungenutzte Konfigurationsdatei in PR #2613 (`07cfe5849`) entfernt; optionales Zusatzpaket in `pyproject.toml` (`WS17_SHA256SUMS:2`, `WS17_ARTIFACT_INDEX.json:5`) / `requirements/lock.txt` ist hash-gebundenes MATERIAL (`AGENTS.md` §10) und wird bewusst zurückgestellt; ungenutzte Verbots-Einträge in `tests/architecture/test_layer_boundaries.py:15-16` bleiben offen. |
+| `R9-DEP-02` | `R9-scripts-rest.md` | P3 | bewusst akzeptiert | Entfernen von `pytest-asyncio` aus `pyproject.toml` / `requirements/lock.txt` ist hash-gebundenes MATERIAL (`AGENTS.md` §10) und wird bewusst zurückgestellt. |
 | `R9-DEP-03` | `R9-scripts-rest.md` | P3 | behoben | PR #2594 (`3d7dd4f45`). |
 | `R9-DEP-04` | `R9-scripts-rest.md` | P3 | behoben | PR #2594 (`3d7dd4f45`). |
 | `R9-02` | `R9-scripts-rest.md` | P2 | behoben | PR #2594 (`3d7dd4f45`). |
-| `R9-03` | `R9-scripts-rest.md` | P3 | bewusst akzeptiert | `scripts/studio_start.ps1` und `.sh` bleiben laut Owner-Register (`docs/OWNER_DECISIONS_STUDIO_20261118.md:997`). |
+| `R9-03` | `R9-scripts-rest.md` | P3 | bewusst akzeptiert | `scripts/studio_start.ps1` bleibt laut Owner-Register (`docs/OWNER_DECISIONS_STUDIO_20261118.md:997`); das zugehörige `scripts/studio_start.sh` bleibt konsistent dazu erhalten. |
 | `R9-04` | `R9-scripts-rest.md` | P3 | behoben | PR #2594 (`3d7dd4f45`). |
 | `R9-05` | `R9-scripts-rest.md` | P3 | behoben | PR #2594 (`3d7dd4f45`). |
 | `R9-06` | `R9-scripts-rest.md` | P2 | behoben | PR #2591 (`13a48e84d`). |
