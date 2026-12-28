@@ -56,7 +56,7 @@ Alle Zahlen sind `SIMULATED_RESULT`. Die Messregeln stehen in `AGENTS.md` §4.
   die Engine Blöcke ab, wählte sie vorher aus ungeordneten Mengen. Jetzt haben die Kampfmengen eine
   feste Reihenfolge. Seed 713101018, je vier Läufe: alt zwei Abbrüche und zwei verschiedene Partien,
   neu viermal dieselbe. Andere ungeordnete Mengen der Engine sind nicht vollständig durchsucht:
-  `UNKNOWN`. Bekannt offen: „Semester's End“ (#2604). Kehrt ein Abbruch einzeln nicht wieder, mehrfach mit `--record` spielen.
+  `UNKNOWN`. „Semester's End“ (#2604) wurde im Pin v22 (`5fb31223`) auf `LinkedHashSet` umgestellt. Kehrt ein Abbruch einzeln nicht wieder, mehrfach mit `--record` spielen.
 - Vor einer Tempomessung in beiden Bäumen dieselbe fertige Kartendatenbank unter
   `.runtime/engine/db/` ablegen und `PYTHONPATH` auf den gemessenen Baum setzen. Sonst misst man den
   Aufbau der Datenbank oder den falschen Piloten.

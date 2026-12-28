@@ -1,0 +1,223 @@
+{
+ "schema_version": "commander-lab.xmage-successor-source-lock/1.0.0",
+ "workstream": "xmage-determinism-semesters-end-repin-v22-20261228",
+ "classification": "SUCCESSOR_LIVE_PIN_EPOCH",
+ "status": "EVIDENCE_BOUND",
+ "status_note": "The pin is the merge commit of Mage PR #90 (follow-up to PR #89, moeendres-png/mage) and head of the candidate line claude/xmage-mp-candidate-20260929; PR #90 resolves a javac overload ambiguity in DimensionalBreachReturnEffect introduced by PR #89. GitHub Actions is disabled on the fork and Maven Central returned HTTP 429 locally, so native Mage.Tests/Mage.Verify stays PENDING/NOT_RUN until executed. The Lab bridge suite is bound to Actions run 52266408082 (lab_runtime_qualification.bridge_suite). The current boundary of this pin is not qualified yet, see current_boundary.",
+ "not_a": [
+  "PRODUCTION_PROVIDER_SELECTION",
+  "ARCHITECTURE_FREEZE",
+  "ARCHITECTURE_FREEZE_REBIND",
+  "DENOMINATOR_CHANGE"
+ ],
+ "rules_authority": {
+  "effective_date": "2026-09-25",
+  "official_txt_sha256": "8d860e451f20f38865b725b42d82feb714c725373dd8f3b32b8652b3eeb070ca"
+ },
+ "owner_go": {
+  "decision": "Owner, 2026-12-28T09:10:19Z: \"2. hier mein volles Go für den Push und späteren Pin Wechsel, mach weiter\"",
+  "scope": "merge of Mage PR #89 (head 3c9de449ed) and follow-up Mage PR #90 (head 1db758beb7) into claude/xmage-mp-candidate-20260929, repin of config/rules_engines.json to merge commit 5fb312233b, this lock, PB-03 and the seals that follow; only this package, no history rewrite, no change of the Owner-signed Architecture Freeze, no Production Provider selection"
+ },
+ "prior_live_pin": {
+  "commit": "7f869c9bc684f1d9f3a772f6b8a69e50c193ff49",
+  "tree": "bd1a26a5d00f68240d2c382a0808badd09ef3e42",
+  "role": "prior live XMage pin (repin v21, code-review corrections); stays historical and is the engine of current_qualification epoch 1bd46408b937-84b8fce0c8af until this repin is requalified",
+  "successor_locks": [
+   "qualification/xmage-review-corrections-repin-v21-20261227/SUCCESSOR_SOURCE_LOCK.json"
+  ]
+ },
+ "lineage": {
+  "prior_pin": {
+   "commit": "7f869c9bc684f1d9f3a772f6b8a69e50c193ff49",
+   "tree": "bd1a26a5d00f68240d2c382a0808badd09ef3e42"
+  },
+  "final_integrated_candidate": {
+   "commit": "5fb312233b06300704a8a7e65a6e3f1a8eca3440",
+   "tree": "a094ecc15fcf16a99880018fb1b92181982d7133",
+   "content": "v21 pin plus the 2 commits of Mage PR #89 and the javac overload fix of Mage PR #90, merged via normal merge commits"
+  },
+  "identity_rule": "the pin is the merge commit of Mage PR #90; its first parent is the PR #89 merge commit 22f1557b5a (whose first parent is the v21 pin 7f869c9bc6), and its second parent is the PR #90 head 1db758beb7"
+ },
+ "new_live_pin": {
+  "repository": "https://github.com/moeendres-png/mage.git",
+  "branch": "claude/xmage-mp-candidate-20260929",
+  "commit": "5fb312233b06300704a8a7e65a6e3f1a8eca3440",
+  "tree": "a094ecc15fcf16a99880018fb1b92181982d7133",
+  "parents": [
+   "22f1557b5a2856e9e2a342d7b9678f3173cfadee",
+   "1db758beb70f07f02186ecdab6509c607205cb01"
+  ],
+  "committed_at": "2026-12-28T10:26:25+01:00",
+  "source_archive": "https://github.com/moeendres-png/mage/archive/5fb312233b06300704a8a7e65a6e3f1a8eca3440.tar.gz",
+  "fork_ref_note": "the commit is the head of claude/xmage-mp-candidate-20260929"
+ },
+ "donors": [
+  {
+   "finding": "LAB-2604 (Refs #2571)",
+   "branch": "fix/determinism-semesters-end-2604 (moeendres-png/mage), Mage PR #89",
+   "head": "3c9de449ed3c7a2def8ef4342a2b9895294c9ee5",
+   "observation": "Semester's End and 10 other iterated MageObjectReference/combat-watcher sets used HashSet, causing JVM hash-order divergence on identical seeds (pod-043 Seed 1).",
+   "fix": "Replaced HashSet with LinkedHashSet / Collectors.toCollection(LinkedHashSet::new) across 11 production files plus SemestersEndDeterminismTest."
+  },
+  {
+   "finding": "LAB-2604 (Refs #2571) javac follow-up",
+   "branch": "fix/dimensional-breach-generics-2604 (moeendres-png/mage), Mage PR #90",
+   "head": "1db758beb70f07f02186ecdab6509c607205cb01",
+   "observation": "CPL PR #2617 conformance run 52264450027 (job 161625968531) failed javac at DimensionalBreach.java:159 because CardsImpl constructor overloads made Collectors.toCollection(LinkedHashSet::new) ambiguous.",
+   "fix": "Imported mage.cards.Card and extracted Set<Card> exileCards before calling new CardsImpl(exileCards)."
+  }
+ ],
+ "engine_delta": {
+  "method": "git diff --shortstat 7f869c9bc6 5fb312233b in moeendres-png/mage; blob ids from git rev-parse 5fb312233b:path",
+  "commits": [
+   {
+    "commit": "07b5750d5b75b14b906e7a0bc708320c27dbf2a1",
+    "title": "Preserve deterministic insertion order in iterated MageObjectReference sets (Refs #2604)"
+   },
+   {
+    "commit": "3c9de449ed3c7a2def8ef4342a2b9895294c9ee5",
+    "title": "Use LinkedHashSet in Heat Stroke combat watchers and tighten determinism test (Refs #2604)"
+   },
+   {
+    "commit": "22f1557b5a2856e9e2a342d7b9678f3173cfadee",
+    "title": "Merge pull request #89 from moeendres-png/fix/determinism-semesters-end-2604"
+   },
+   {
+    "commit": "1db758beb70f07f02186ecdab6509c607205cb01",
+    "title": "Fix CardsImpl overload ambiguity in DimensionalBreachReturnEffect"
+   },
+   {
+    "commit": "5fb312233b06300704a8a7e65a6e3f1a8eca3440",
+    "title": "Merge pull request #90 from moeendres-png/fix/dimensional-breach-generics-2604"
+   }
+  ],
+  "commit_count": 5,
+  "files_changed": 12,
+  "post_pin_edits": [
+   {
+    "path": "Mage.Sets/src/mage/cards/d/DimensionalBreach.java",
+    "blob": "2c9e0b821eb16d2bb9d6be80323f30566ec68154"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/g/GideonTheOathsworn.java",
+    "blob": "653ca53cf06ea505770fe81333aad6c62cc21701"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/h/HeatStroke.java",
+    "blob": "1619a83ec4cda89f839a3059c03fba8189ace195"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/l/LightmineField.java",
+    "blob": "6a14165a02f584d32ed50343a19be773d61c24cd"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/m/MnemonicBetrayal.java",
+    "blob": "aec623a3a6bfbdabec44342c3e4693b4630abe0b"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/s/SemestersEnd.java",
+    "blob": "c146f211851a9aa0c479e3d3cea12f109be58614"
+   },
+   {
+    "path": "Mage.Sets/src/mage/cards/t/TheBookOfVileDarkness.java",
+    "blob": "b7287549e31cc621a941e0bf238e2a47d8eafbdc"
+   },
+   {
+    "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/stx/SemestersEndDeterminismTest.java",
+    "blob": "799f6aaef7a5ec97a1c29fd6b75c8c47fc4b0a09"
+   },
+   {
+    "path": "Mage/src/main/java/mage/abilities/keyword/EncoreAbility.java",
+    "blob": "1d703781a4e5a09d29aba1dcf565ecfa2f913363"
+   },
+   {
+    "path": "Mage/src/main/java/mage/watchers/common/BlockedThisTurnWatcher.java",
+    "blob": "055ef90e425d3aace92ca4767cafae1af7b79228"
+   },
+   {
+    "path": "Mage/src/main/java/mage/watchers/common/CardsPutIntoGraveyardWatcher.java",
+    "blob": "14db33c5d4e1aaf98f0b35403654f305a273fd34"
+   },
+   {
+    "path": "Mage/src/main/java/mage/watchers/common/WasBlockedThisTurnWatcher.java",
+    "blob": "12dc35a7d3d2bf6296cd0dcc9664b5074ac10568"
+   }
+  ],
+  "engine_classes_changed": true,
+  "engine_classes_note": "4 files under Mage/ (EncoreAbility, BlockedThisTurnWatcher, CardsPutIntoGraveyardWatcher, WasBlockedThisTurnWatcher), 7 files under Mage.Sets/ (DimensionalBreach, GideonTheOathsworn, HeatStroke, LightmineField, MnemonicBetrayal, SemestersEnd, TheBookOfVileDarkness), and 1 new test under Mage.Tests/ (SemestersEndDeterminismTest). PlayerImpl.getManaAvailable is unchanged.",
+  "dependency_change": false,
+  "build_files_changed": [],
+  "version_change": {
+   "from": "1.4.63",
+   "to": "1.4.63",
+   "note": "unchanged"
+  },
+  "card_pool_note": "no card added or removed; only set iteration order changed"
+ },
+ "not_in_pin": [
+  "upstream commits after 1c23f486b8",
+  "review finding R11-12 (draft and server code): not decided by the Owner"
+ ],
+ "native_qualification": {
+  "full_mage_tests": {
+   "command": "NOT_RUN (Maven Central returned HTTP 429 locally; GitHub Actions disabled on fork)",
+   "commit": "5fb312233b06300704a8a7e65a6e3f1a8eca3440",
+   "run": null,
+   "failures": null,
+   "errors": null,
+   "skipped": null,
+   "status": "PENDING",
+   "note": "No CI credit and not locally executed (HTTP 429). Fresh-context independent code reviews of PR #89 head 3c9de449ed and PR #90 head 1db758beb7 returned PASS."
+  },
+  "mage_verify": {
+   "commit": "5fb312233b06300704a8a7e65a6e3f1a8eca3440",
+   "result": "NOT_RUN (Maven Central returned HTTP 429 locally; GitHub Actions disabled on fork)",
+   "status": "PENDING",
+   "run": null,
+   "failures": null,
+   "errors": null,
+   "skipped": null
+  }
+ },
+ "local_observed": {
+  "status": "LOCAL_OBSERVED (no CI-level credit)",
+  "jar": "v22 bridge jar from build-release run 52266408025 (artifact 18038186798), sha256 eeb9d4d708aa66038d3aefd8bad4107db0e1d9da606d7ab51679616fd6476870",
+  "determinism_pod_043_seed_1": "scripts/determinism_probe.py locate on pod-043 Seed 1 (2018_exquisite_invention, 2014_guided_by_nature, 2023_call_for_backup, 2020_arcane_maelstrom): standard and 3 Park-Miller hashCode=0 runs all produced semantic hash 1801096ef511f92d0433a02e5a02fe93dffde9df641d14d3c8fff48792554d0d (3467 decisions, 0 differing requests, 0 differing answers); repeated standard run (--mode none) produced the same semantic hash.",
+  "identity_vs_v21": "pod-043 Seed 1 no longer diverges under hashCode=0 perturbation (fixes Lab #2604); full 36-seed sweep NOT_RUN locally."
+ },
+ "lab_runtime_qualification": {
+  "isolated_maven_repository": "the durable runtime evidence is the Actions run bound under bridge_suite; the job checked the commit of the XMage source it installed and printed the two sha256",
+  "installed_artifacts_commit": "5fb312233b06300704a8a7e65a6e3f1a8eca3440",
+  "installed_artifacts": {
+   "org.mage:mage:1.4.63": "sha256 49cc15c63683b4115b0c3605c9a2e386ceb472e9d71221b27daa03af5eea25a3",
+   "org.mage:mage-sets:1.4.63": "sha256 8f6acde6fa489d7d6dc17b23a389277abc692be7bd51b33c032624359016ca9e"
+  },
+  "bridge_suite": {
+   "command": "XMage Full Game Conformance pull_request run on repin branch head 0c0a0079f9960ad307ceba3732d103b614318643 (XMAGE_COMMIT=5fb312233b06300704a8a7e65a6e3f1a8eca3440, checked in the job): engine-bridge mvn verify. The later commits of the branch change only this lock, tests/pytest_shard_weights_qualification.json, three stale unit-test comments, and the digests.",
+   "status": "COMPLETE",
+   "actions_run": 52266408082,
+   "job": 161632435967,
+   "artifact": {
+    "id": 18038518796,
+    "zip_sha256": "f9f8bed88d8a42c54c668c05e90798ee8f5473734054f4c0960986eb877b7872"
+   },
+   "tests_run": 1313,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 1,
+   "skipped_is": "superseded START-2 v1.0.5 provenance test (XmageFullGameStart2ExecutionTest)"
+  },
+  "engine_identity": "XmageProvider.ENGINE_COMMIT == new_live_pin.commit and ENGINE_VERSION == 1.4.63. XmageMirroredEngineMethodPinTest: PlayerImpl.getManaAvailable is unchanged between 7f869c9bc6 and 5fb312233b."
+ },
+ "architecture_freeze_binding": {
+  "status": "UNCHANGED_BY_THIS_REPIN",
+  "engine_commit": "b479fe74fd1eaf899ff16c6a9203e74a91c0f339",
+  "engine_artifact_sha256": "ebcb7006e4e90237e82a5e27eca5dd260dfc4e9f1cf7aa851de9356740c02f2d",
+  "evidence_epoch": "qualification/current-boundary-epochs/f881d56fb33f-aef9f7f660b4",
+  "why": "the Owner-signed Architecture Freeze (2026-10-10) is bound to the epoch it was signed against; a pin move is not a re-signing. architecture_freeze.current_qualification stays on 1bd46408b937-84b8fce0c8af until PB-03 runs on the Lab main merge commit of this repin, AF11 is re-adjudicated for this pin and the epoch is sealed."
+ },
+ "current_boundary": {
+  "status": "REQUALIFICATION_REQUIRED",
+  "how": "Sealed epoch of the v21 pin: qualification/current-boundary-epochs/1bd46408b937-84b8fce0c8af. Conformance CI and evidence binding are complete; next steps: merge, PB-03 no. 1, AF11 v22 + Seal 1, PB-03 no. 2, Seal 2."
+ }
+}
