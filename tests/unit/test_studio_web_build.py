@@ -131,7 +131,7 @@ def test_storage_locations_are_stripped_and_removed_from_sqlite_bytes(
     with pytest.raises(SystemExit, match="Lagerort"):
         build.verify_no_private_data(out, target, removed)
     (out / "fest" / "antwort-deadbeef.json").write_text(
-        json.dumps({"name": "Geheime Kiste"}, ensure_ascii=True).replace("e", "\\u0065", 1),
+        json.dumps({"name": "Geheime Kiste"}, ensure_ascii=True).replace("Geheime", "G\\u0065heime"),
         encoding="utf-8",
     )
     with pytest.raises(SystemExit, match="Lagerort"):

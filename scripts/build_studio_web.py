@@ -225,7 +225,7 @@ def verify_no_private_data(folder: Path, database: Path, removed_markers: tuple[
                 payload: object = json.loads(text)
             except json.JSONDecodeError:
                 payload = None
-            if isinstance(payload, (dict, list)):
+            if isinstance(payload, (dict, list, str)):
                 if isinstance(payload, dict) and payload.get("schema") == "studio-allocation-1":
                     if payload.get("locations_known") is not False:
                         raise SystemExit(f"Lagerort-Status in {path.name} nicht falsch")
