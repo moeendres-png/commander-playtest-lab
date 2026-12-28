@@ -2,8 +2,8 @@
  "schema_version": "commander-lab.xmage-successor-source-lock/1.0.0",
  "workstream": "xmage-determinism-semesters-end-repin-v22-20261228",
  "classification": "SUCCESSOR_LIVE_PIN_EPOCH",
- "status": "PIN_MOVED_LAB_EVIDENCE_PENDING",
- "status_note": "The pin is the merge commit of Mage PR #90 (follow-up to PR #89, moeendres-png/mage) and head of the candidate line claude/xmage-mp-candidate-20260929; PR #90 resolves a javac overload ambiguity in DimensionalBreachReturnEffect introduced by PR #89. GitHub Actions is disabled on the fork and Maven Central returned HTTP 429 locally, so native Mage.Tests stays PENDING/NOT_RUN until executed. Lab conformance evidence will be bound after CI.",
+ "status": "EVIDENCE_BOUND",
+ "status_note": "The pin is the merge commit of Mage PR #90 (follow-up to PR #89, moeendres-png/mage) and head of the candidate line claude/xmage-mp-candidate-20260929; PR #90 resolves a javac overload ambiguity in DimensionalBreachReturnEffect introduced by PR #89. GitHub Actions is disabled on the fork and Maven Central returned HTTP 429 locally, so native Mage.Tests/Mage.Verify stays PENDING/NOT_RUN until executed. The Lab bridge suite is bound to Actions run 52266408082 (lab_runtime_qualification.bridge_suite). The current boundary of this pin is not qualified yet, see current_boundary.",
  "not_a": [
   "PRODUCTION_PROVIDER_SELECTION",
   "ARCHITECTURE_FREEZE",
@@ -180,19 +180,32 @@
   }
  },
  "local_observed": {
-  "status": "LOCAL_OBSERVED (no CI-level credit) — pending determinism_probe.py on pod-043 Seed 1 with v22 CI jar",
-  "identity_vs_v21": "PENDING"
+  "status": "LOCAL_OBSERVED (no CI-level credit)",
+  "jar": "v22 bridge jar from build-release run 52266408025 (artifact 18038186798), sha256 eeb9d4d708aa66038d3aefd8bad4107db0e1d9da606d7ab51679616fd6476870",
+  "determinism_pod_043_seed_1": "scripts/determinism_probe.py locate on pod-043 Seed 1 (2018_exquisite_invention, 2014_guided_by_nature, 2023_call_for_backup, 2020_arcane_maelstrom): standard and 3 Park-Miller hashCode=0 runs all produced semantic hash 1801096ef511f92d0433a02e5a02fe93dffde9df641d14d3c8fff48792554d0d (3467 decisions, 0 differing requests, 0 differing answers); repeated standard run (--mode none) produced the same semantic hash.",
+  "identity_vs_v21": "pod-043 Seed 1 no longer diverges under hashCode=0 perturbation (fixes Lab #2604); full 36-seed sweep NOT_RUN locally."
  },
  "lab_runtime_qualification": {
-  "isolated_maven_repository": "pending XMage Full Game Conformance CI run on this repin PR",
-  "installed_artifacts_commit": null,
-  "installed_artifacts": {},
+  "isolated_maven_repository": "the durable runtime evidence is the Actions run bound under bridge_suite; the job checked the commit of the XMage source it installed and printed the two sha256",
+  "installed_artifacts_commit": "5fb312233b06300704a8a7e65a6e3f1a8eca3440",
+  "installed_artifacts": {
+   "org.mage:mage:1.4.63": "sha256 49cc15c63683b4115b0c3605c9a2e386ceb472e9d71221b27daa03af5eea25a3",
+   "org.mage:mage-sets:1.4.63": "sha256 8f6acde6fa489d7d6dc17b23a389277abc692be7bd51b33c032624359016ca9e"
+  },
   "bridge_suite": {
-   "command": "XMage Full Game Conformance pull_request run on repin branch (XMAGE_COMMIT=5fb31223)",
-   "status": "PENDING",
-   "failures": null,
-   "errors": null,
-   "skipped": null
+   "command": "XMage Full Game Conformance pull_request run on repin branch head 0c0a0079f9960ad307ceba3732d103b614318643 (XMAGE_COMMIT=5fb312233b06300704a8a7e65a6e3f1a8eca3440, checked in the job): engine-bridge mvn verify. The later commit of the branch changes only this lock, tests/pytest_shard_weights_qualification.json, and the digests.",
+   "status": "COMPLETE",
+   "actions_run": 52266408082,
+   "job": 161632435967,
+   "artifact": {
+    "id": 18038518796,
+    "zip_sha256": "f9f8bed88d8a42c54c668c05e90798ee8f5473734054f4c0960986eb877b7872"
+   },
+   "tests_run": 1313,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 1,
+   "skipped_is": "superseded START-2 v1.0.5 provenance test (XmageFullGameStart2ExecutionTest)"
   },
   "engine_identity": "XmageProvider.ENGINE_COMMIT == new_live_pin.commit and ENGINE_VERSION == 1.4.63. XmageMirroredEngineMethodPinTest: PlayerImpl.getManaAvailable is unchanged between 7f869c9bc6 and 5fb312233b."
  },
