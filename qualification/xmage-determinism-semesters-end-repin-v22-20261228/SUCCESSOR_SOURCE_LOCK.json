@@ -193,7 +193,7 @@
    "org.mage:mage-sets:1.4.63": "sha256 8f6acde6fa489d7d6dc17b23a389277abc692be7bd51b33c032624359016ca9e"
   },
   "bridge_suite": {
-   "command": "XMage Full Game Conformance pull_request run on repin branch head 0c0a0079f9960ad307ceba3732d103b614318643 (XMAGE_COMMIT=5fb312233b06300704a8a7e65a6e3f1a8eca3440, checked in the job): engine-bridge mvn verify. The later commit of the branch changes only this lock, tests/pytest_shard_weights_qualification.json, and the digests.",
+   "command": "XMage Full Game Conformance pull_request run on repin branch head 0c0a0079f9960ad307ceba3732d103b614318643 (XMAGE_COMMIT=5fb312233b06300704a8a7e65a6e3f1a8eca3440, checked in the job): engine-bridge mvn verify. The later commits of the branch change only this lock, tests/pytest_shard_weights_qualification.json, three stale unit-test comments, and the digests.",
    "status": "COMPLETE",
    "actions_run": 52266408082,
    "job": 161632435967,
@@ -218,6 +218,6 @@
  },
  "current_boundary": {
   "status": "REQUALIFICATION_REQUIRED",
-  "how": "Sealed epoch of the v21 pin: qualification/current-boundary-epochs/1bd46408b937-84b8fce0c8af. Next steps: conformance CI, bind evidence, merge, PB-03 no. 1, AF11 v22 + Seal 1, PB-03 no. 2, Seal 2."
+  "how": "Sealed epoch of the v21 pin: qualification/current-boundary-epochs/1bd46408b937-84b8fce0c8af. Conformance CI and evidence binding are complete; next steps: merge, PB-03 no. 1, AF11 v22 + Seal 1, PB-03 no. 2, Seal 2."
  }
 }
