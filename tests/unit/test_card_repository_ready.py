@@ -416,7 +416,9 @@ def test_a_locked_unverified_repository_builds_a_versioned_seed_and_slots_copy_i
 
     assert _warm(command, shared) is True
     assert _seen(tmp_path) == ["none"]
-    assert (shared / "private" / "seed" / "seed.source").is_file()
+    assert (shared / "private" / "seed" / "seed.source").read_text(
+        encoding="utf-8"
+    ) == full_game._seed_version(shared / "db")
     assert _warm(command, shared) is False, "seed exists for locked unverified repo"
 
     slot_client = _client(shared)
@@ -441,10 +443,50 @@ def test_stale_seed_is_ignored_and_removed_once_shared_repository_is_ready_and_u
     assert not (slot / "db").exists()
     client._release_private_directory(FULL_GAME_SHUTDOWN_GRACEFUL)
 
-    # Once unlocked and ready, ensure_shared_card_repository removes the obsolete seed.
+    # Once unlocked and ready, ensure_shared_card_repository removes the obsolete seed under lock.
     monkeypatch.setattr(full_game, "_h2_header_state", lambda path: True)
     assert _warm(("java", "full-game"), shared) is False
     assert not seed_dir.exists()
+
+
+def test_posix_eacces_is_not_treated_as_locked_and_mid_copy_seed_removal_fails_soft(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    shared = (tmp_path / "engine").resolve()
+    db_dir = shared / "db"
+    write_card_repository(db_dir)
+    real_open = Path.open
+
+    def posix_denied(self: Path, *args: Any, **kwargs: Any) -> Any:
+        if self == db_dir / DATABASE:
+            raise PermissionError(errno.EACCES, "denied")
+        return real_open(self, *args, **kwargs)
+
+    monkeypatch.setattr(full_game.sys, "platform", "linux")
+    monkeypatch.setattr(Path, "open", posix_denied)
+    assert full_game._shared_db_locked(db_dir) is False
+    monkeypatch.setattr(Path, "open", real_open)
+
+    # Unverified seed version is bound to the configured engine pin, not a static literal.
+    unverified_dir = tmp_path / "unverified" / "db"
+    write_card_repository(unverified_dir, ready=False)
+    assert full_game._seed_version(unverified_dir).startswith("unverified:")
+
+    # Concurrent removal between _seed_ready and copytree cleans up partial dir and returns False.
+    seed_root = shared / "private" / "seed"
+    write_card_repository(seed_root / "db", b"seed")
+    expected = full_game._seed_version(db_dir)
+    (seed_root / "seed.source").write_text(expected, encoding="utf-8")
+
+    def vanish(source: Path, destination: Path) -> None:
+        destination.mkdir(parents=True, exist_ok=True)
+        (destination / "partial").write_bytes(b"half")
+        raise FileNotFoundError("seed removed mid-copy")
+
+    monkeypatch.setattr(full_game, "_copy_card_repository", vanish)
+    dest = tmp_path / "slot" / "db"
+    assert full_game._try_copy_seed(seed_root, expected, dest) is False
+    assert not dest.exists()
 
 
 def test_paired_comparison_warms_up_shared_repository_for_parallel_workers(
@@ -469,6 +511,8 @@ def test_paired_comparison_warms_up_shared_repository_for_parallel_workers(
 def test_play_recorded_games_and_game_pool_warm_up_shared_repository(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    from types import SimpleNamespace
+
     from commander_lab.studio import game_pool, play_batch
 
     warmed: list[tuple[tuple[str, ...] | None, str | None, Path | None]] = []
@@ -500,8 +544,6 @@ def test_play_recorded_games_and_game_pool_warm_up_shared_repository(
         def recorder_of(self, scenario_id: str) -> Any:
             return scenario_id
 
-    from types import SimpleNamespace
-
     monkeypatch.setattr(play_batch, "warm_shared_card_repository", fake_warm)
     monkeypatch.setattr(play_batch, "BatchRecordingRunner", _FakeBatchRunner)
     monkeypatch.setattr(play_batch, "load_decks", lambda _paths: [_deck()])
@@ -530,7 +572,19 @@ def test_play_recorded_games_and_game_pool_warm_up_shared_repository(
     )
     assert warmed == [(("java", "full-game"), "ready-deck", None)]
 
-    # 2. GamePool with private_card_repository=True warms once on first run()
+    # warm_shared_repository=False suppresses redundant chunk warm-ups.
+    warmed.clear()
+    play_batch.play_recorded_games(
+        tmp_path,
+        [tmp_path / "d.json"],
+        [play_batch.SeriesGame(1, "g1")],
+        private_card_repository=True,
+        command=("java", "full-game"),
+        warm_shared_repository=False,
+    )
+    assert warmed == []
+
+    # 2. GamePool skips setting _warmed on empty deck_paths and warms on first real task.
     warmed.clear()
     pool = game_pool.GamePool(
         data_folder=tmp_path,
@@ -538,11 +592,9 @@ def test_play_recorded_games_and_game_pool_warm_up_shared_repository(
         command=("java", "full-game"),
         private_card_repository=True,
     )
-    task = SimpleNamespace(
-        task_id="t1",
-        game_id="g1",
-        deck_paths=(str(tmp_path / "d.json"),),
-        to_wire=lambda: {},
+    empty_task = SimpleNamespace(task_id="t0", game_id="g0", deck_paths=(), to_wire=lambda: {})
+    real_task = SimpleNamespace(
+        task_id="t1", game_id="g1", deck_paths=(str(tmp_path / "d.json"),), to_wire=lambda: {}
     )
     monkeypatch.setattr(pool, "_idle_worker", lambda _limit: None)
     monkeypatch.setattr(pool, "_drain_events", lambda **_kw: None)
@@ -552,6 +604,47 @@ def test_play_recorded_games_and_game_pool_warm_up_shared_repository(
         SimpleNamespace(get=lambda timeout=0: (_ for _ in ()).throw(AssertionError("stop"))),
     )
     with pytest.raises(AssertionError, match="stop"):
-        pool.run([task])  # type: ignore[list-item]
+        pool.run([empty_task])  # type: ignore[list-item]
+    assert warmed == [] and pool._warmed is False
+    with pytest.raises(AssertionError, match="stop"):
+        pool.run([real_task])  # type: ignore[list-item]
     assert warmed == [(("java", "full-game"), None, tmp_path / "d.json")]
     assert pool._warmed is True
+
+
+def test_warm_shared_card_repository_handles_deck_path_and_errors(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from commander_lab.studio import play_batch
+
+    seen: list[str] = []
+    bad_path = tmp_path / "bad.json"
+    bad_path.write_text("{}", encoding="utf-8")
+
+    # Invalid deck_path fails soft and logs class name without aborting workers.
+    assert (
+        play_batch.warm_shared_card_repository(tmp_path, ("java", "full-game"), deck_path=bad_path)
+        is False
+    )
+    assert "shared card repository warm-up skipped:" in capsys.readouterr().err
+
+    # Empty command returns False without invoking ensure_shared_card_repository.
+    monkeypatch.setattr(play_batch, "engine_command", lambda _folder: None)
+    monkeypatch.setattr(
+        full_game,
+        "ensure_shared_card_repository",
+        lambda *_a, **kw: seen.append(kw["deck"].deck_id) or True,
+    )
+    assert play_batch.warm_shared_card_repository(tmp_path, None, deck=_deck()) is False
+    assert seen == []
+
+    # Valid deck_path loads snapshot and invokes ensure_shared_card_repository.
+    monkeypatch.setattr(
+        "commander_lab.engine.rules.project.load_rules_deck_snapshot",
+        lambda _path: _deck(),
+    )
+    assert (
+        play_batch.warm_shared_card_repository(tmp_path, ("java", "full-game"), deck_path=bad_path)
+        is True
+    )
+    assert seen == ["ready-deck"]

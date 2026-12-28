@@ -1160,9 +1160,9 @@ class GamePool:
             and not self._warmed
             and (pending or later)
         ):
-            self._warmed = True
             first_task = pending[0] if pending else later[0]
             if first_task.deck_paths:
+                self._warmed = True
                 from .play_batch import warm_shared_card_repository
 
                 warm_shared_card_repository(

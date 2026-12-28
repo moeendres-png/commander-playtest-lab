@@ -3050,7 +3050,7 @@ def parallel_window_player(
             ]
         if not missing_units:
             return
-        if used_workers > 1 and not pool_holder and not warmed_holder:
+        if used_workers > 1 and not use_pool and not pool_holder and not warmed_holder:
             warmed_holder.append(True)
             _warm_shared_card_repository(
                 Path(data_folder),
@@ -3102,6 +3102,7 @@ def parallel_window_player(
                 on_game=_on_game,
                 on_played=_on_played,
                 record_pilot_audit=record_pilot_audit,
+                warm_shared_repository=False,
             )
             results: list[tuple[tuple[str, int, int], PlayedGame]] = []
             for w_seed, summary in zip(chunk_seeds, summaries, strict=True):

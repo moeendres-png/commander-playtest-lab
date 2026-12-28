@@ -687,13 +687,21 @@ def _shared_db_locked(db_dir: Path) -> bool:
 
 
 def _seed_version(db_dir: Path) -> str:
-    """Source version label binding ``private/seed`` to the shared repository it replaces."""
+    """Source version label binding ``private/seed`` to the shared repository it replaces.
+
+    An unverified repository cannot be tagged by size/mtime because an active scan changes both;
+    it is bound to the configured engine pin instead so an engine update invalidates stale seeds.
+    """
     if card_repository_ready(db_dir):
         try:
             return f"ready:{_database_version(db_dir / XMAGE_CARD_REPOSITORY_FILE)}"
         except OSError:
             pass
-    return "unverified"
+    from commander_lab.qualification.current_boundary.bridge_launcher import (
+        canonical_xmage_engine_pin,
+    )
+
+    return f"unverified:{canonical_xmage_engine_pin()}"
 
 
 def _seed_ready(seed_root: Path, expected_version: str) -> bool:
@@ -711,26 +719,55 @@ def _seed_ready(seed_root: Path, expected_version: str) -> bool:
         return False
 
 
+def _try_copy_seed(seed_root: Path, expected_version: str, destination: Path) -> bool:
+    """Copy a version-matched seed into ``destination``, failing soft if removed mid-copy."""
+    if not _seed_ready(seed_root, expected_version):
+        return False
+    try:
+        _copy_card_repository(seed_root / "db", destination)
+        return True
+    except (OSError, shutil.Error):
+        shutil.rmtree(destination, ignore_errors=True)
+        return False
+
+
 def _remove_seed(seed_root: Path) -> None:
     with contextlib.suppress(OSError):
         (seed_root / _SEED_SOURCE_MARKER).unlink(missing_ok=True)
     shutil.rmtree(seed_root, ignore_errors=True)
 
 
-def _write_seed(built_db: Path, seed_root: Path, expected_version: str) -> None:
-    """Replace ``seed_root`` with a verified copy of ``built_db`` tagged with ``expected_version``."""
-    _remove_seed(seed_root)
-    seed_root.mkdir(parents=True, exist_ok=True)
-    _copy_card_repository(built_db, seed_root / "db")
-    temporary = seed_root.parent / f".{_SEED_SOURCE_MARKER}.{uuid.uuid4().hex}"
+def _write_seed(built_db: Path, seed_root: Path, expected_version: str) -> bool:
+    """Atomically stage and swap ``built_db`` into ``seed_root`` tagged with ``expected_version``.
+
+    Staging in a sibling directory avoids destroying an existing seed on copy failure and handles
+    Windows refusing to remove an in-use directory in place. Returns True if the new seed is live.
+    """
+    parent = seed_root.parent
+    parent.mkdir(parents=True, exist_ok=True)
+    staging = parent / f".{_SEED_DIRECTORY}.{uuid.uuid4().hex}"
+    backup: Path | None = None
     try:
-        with temporary.open("wb") as stream:
+        staging.mkdir(parents=True, exist_ok=True)
+        _copy_card_repository(built_db, staging / "db")
+        marker = staging / _SEED_SOURCE_MARKER
+        with marker.open("wb") as stream:
             stream.write(expected_version.encode("utf-8"))
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(temporary, seed_root / _SEED_SOURCE_MARKER)
+        if seed_root.exists():
+            with contextlib.suppress(OSError):
+                (seed_root / _SEED_SOURCE_MARKER).unlink(missing_ok=True)
+            backup = parent / f".{_SEED_DIRECTORY}-old.{uuid.uuid4().hex}"
+            os.replace(seed_root, backup)
+        os.replace(staging, seed_root)
+        return True
+    except (OSError, shutil.Error):
+        shutil.rmtree(staging, ignore_errors=True)
+        return False
     finally:
-        temporary.unlink(missing_ok=True)
+        if backup is not None:
+            shutil.rmtree(backup, ignore_errors=True)
 
 
 def _promote_card_repository(built: Path, shared: Path) -> None:
@@ -795,6 +832,7 @@ class _RawFullGameClient:
         private_card_repository: bool = False,
         shutdown_grace_seconds: float = 5.0,
         copy_unverified_repository: bool = True,
+        on_graceful_slot_close: Callable[[Path], None] | None = None,
     ) -> None:
         if not command:
             raise ValueError("full-game bridge command must not be empty")
@@ -830,6 +868,7 @@ class _RawFullGameClient:
         self._deck_imported = False
         self._private_directory: Path | None = None
         self._slot_lock: int | None = None
+        self._on_graceful_slot_close = on_graceful_slot_close
 
     @property
     def stderr_tail(self) -> tuple[str, ...]:
@@ -1096,8 +1135,7 @@ class _RawFullGameClient:
                     marker.unlink(missing_ok=True)
                     shutil.rmtree(private / "db", ignore_errors=True)
                     seed_root = root / _SEED_DIRECTORY
-                    if _seed_ready(seed_root, _seed_version(shared / "db")):
-                        _copy_card_repository(seed_root / "db", private / "db")
+                    _try_copy_seed(seed_root, f"ready:{version}", private / "db")
             # Note: a ready slot DB is kept across restarts so a Windows sharing violation
             # on os.replace promotes later without re-scanning; operators clearing subtle
             # corruption from shared/db should clear private/ as well.
@@ -1105,11 +1143,14 @@ class _RawFullGameClient:
                 marker.unlink(missing_ok=True)
                 shutil.rmtree(private / "db", ignore_errors=True)
                 seed_root = root / _SEED_DIRECTORY
-                if _shared_db_locked(shared / "db") and _seed_ready(
-                    seed_root, _seed_version(shared / "db")
+                copied_seed = _shared_db_locked(shared / "db") and _try_copy_seed(
+                    seed_root, _seed_version(shared / "db"), private / "db"
+                )
+                if (
+                    not copied_seed
+                    and self.copy_unverified_repository
+                    and _is_card_database(source_file)
                 ):
-                    _copy_card_repository(seed_root / "db", private / "db")
-                elif self.copy_unverified_repository and _is_card_database(source_file):
                     _copy_card_repository(shared / "db", private / "db")
         except BaseException:
             self._release_slot_lock()
@@ -1146,8 +1187,11 @@ class _RawFullGameClient:
             if disposition != FULL_GAME_SHUTDOWN_GRACEFUL:
                 # A killed JVM may have left half-written H2 files.
                 shutil.rmtree(built, ignore_errors=True)
-            elif card_repository_ready(built) and not card_repository_ready(shared):
-                _promote_card_repository(built, shared)
+            elif card_repository_ready(built):
+                if not card_repository_ready(shared):
+                    _promote_card_repository(built, shared)
+                if self._on_graceful_slot_close is not None and card_repository_ready(built):
+                    self._on_graceful_slot_close(built)
         finally:
             self._release_slot_lock()
 
@@ -1369,9 +1413,7 @@ def ensure_shared_card_repository(
             return _seed_ready(seed_root, _seed_version(repository))
         return card_repository_ready(repository)
 
-    if nothing_to_warm():
-        if not _shared_db_locked(repository) and seed_root.exists():
-            _remove_seed(seed_root)
+    if nothing_to_warm() and (_shared_db_locked(repository) or not seed_root.exists()):
         return False
     shared.mkdir(parents=True, exist_ok=True)
     lock_path = shared / _CARD_REPO_WARMUP_LOCK_FILE
@@ -1388,8 +1430,6 @@ def ensure_shared_card_repository(
                 if not _is_lock_taken(exc):
                     raise
                 if nothing_to_warm():
-                    if not _shared_db_locked(repository) and seed_root.exists():
-                        _remove_seed(seed_root)
                     return False
                 if time.monotonic() >= deadline:
                     raise FullGameProtocolError(
@@ -1398,34 +1438,33 @@ def ensure_shared_card_repository(
                     ) from None
                 time.sleep(0.25)
         if nothing_to_warm():
-            if not _shared_db_locked(repository) and seed_root.exists():
+            if card_repository_ready(repository) and not _shared_db_locked(repository):
                 _remove_seed(seed_root)
             return False
         payload = XmageFullGameRunner._deck_payload(deck)
+        wrote_seed = [False]
+
+        def _capture_seed(built_db: Path) -> None:
+            if _shared_db_locked(repository):
+                wrote_seed[0] = _write_seed(built_db, seed_root, _seed_version(repository))
+
         client = _RawFullGameClient(
             tuple(command),
             cwd=shared,
             request_timeout_seconds=timeout_seconds,
             private_card_repository=True,
             copy_unverified_repository=False,
+            on_graceful_slot_close=_capture_seed,
         )
         with client:
             started = cast(StartEngineWire, client.request("start_engine"))
             if started.get("lane") != FULL_GAME_LANE:
                 raise FullGameConformanceError("bridge did not enter explicit full-game lane")
             client.request("import_deck", {"deck": payload})
-            slot = getattr(client, "_private_directory", None)
-        if not _shared_db_locked(repository) and card_repository_ready(repository):
+        if card_repository_ready(repository) and not _shared_db_locked(repository):
             _remove_seed(seed_root)
             return True
-        if (
-            slot is not None
-            and card_repository_ready(slot / "db")
-            and _shared_db_locked(repository)
-        ):
-            _write_seed(slot / "db", seed_root, _seed_version(repository))
-            return True
-        return False
+        return wrote_seed[0]
     finally:
         if locked:
             with contextlib.suppress(OSError):

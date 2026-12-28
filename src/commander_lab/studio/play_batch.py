@@ -263,6 +263,7 @@ def play_recorded_games(
     on_played: Callable[[str], None] | None = None,
     runner_factory: RunnerFactory | None = None,
     record_pilot_audit: bool = False,
+    warm_shared_repository: bool = True,
 ) -> list[dict[str, object]]:
     """Play ``games`` (seed and log id each) on the configured engine, several per JVM.
 
@@ -293,7 +294,13 @@ def play_recorded_games(
         for game in games
     ]
     headers = {item.scenario.scenario_id: (item.game_id, item.header) for item in prepared}
-    if private_card_repository and runner_factory is None and decks and games:
+    if (
+        warm_shared_repository
+        and private_card_repository
+        and runner_factory is None
+        and decks
+        and games
+    ):
         warm_shared_card_repository(Path(data_folder), cmd, deck=decks[0])
     if runner_factory is None:
         runner = BatchRecordingRunner(
