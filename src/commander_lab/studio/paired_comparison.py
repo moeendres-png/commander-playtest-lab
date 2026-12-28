@@ -2417,6 +2417,18 @@ class WindowPlayer:
             pool.close()
 
 
+def _warm_shared_card_repository(
+    data_folder: Path,
+    command: Sequence[str] | None,
+    deck: RulesDeckInput,
+    deck_path: Path | None = None,
+) -> bool:
+    """Warm XMage's shared H2 card repository once before parallel paired-comparison workers start."""
+    from .play_batch import warm_shared_card_repository
+
+    return warm_shared_card_repository(data_folder, command, deck=deck, deck_path=deck_path)
+
+
 def parallel_window_player(
     data_folder: str | Path,
     *,
@@ -2522,6 +2534,7 @@ def parallel_window_player(
         # any game is written, not in the middle of planning. No limit is guessed.
         game_wall_limit_seconds(len(opponents) + 1)
     pool_holder: list[GamePool] = [pool] if pool is not None else []
+    warmed_holder: list[bool] = []
     games_dir = games_folder(data_folder)
     derivation = (
         _Derivation(swap_rule(base_deck, variant_deck))
@@ -3037,6 +3050,14 @@ def parallel_window_player(
             ]
         if not missing_units:
             return
+        if used_workers > 1 and not use_pool and not pool_holder and not warmed_holder:
+            warmed_holder.append(True)
+            _warm_shared_card_repository(
+                Path(data_folder),
+                command,
+                base_deck,
+                deck_path=paths_by_deck_id.get(base_deck.deck_id),
+            )
         if use_pool:
             _run_window_on_pool(missing_units)
             return
@@ -3081,6 +3102,7 @@ def parallel_window_player(
                 on_game=_on_game,
                 on_played=_on_played,
                 record_pilot_audit=record_pilot_audit,
+                warm_shared_repository=False,
             )
             results: list[tuple[tuple[str, int, int], PlayedGame]] = []
             for w_seed, summary in zip(chunk_seeds, summaries, strict=True):
