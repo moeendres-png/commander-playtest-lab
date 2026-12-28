@@ -171,6 +171,36 @@ def test_deck_castability_groups_requirements_and_counts_land_data() -> None:
     assert result["opening_hand"]["early_actions"] == 2
 
 
+def test_colorless_c_cost_is_marked_skipped_and_unknown_in_sample_hand() -> None:
+    need, skipped = castability.requirement("{2}{C}")
+    assert need == {}
+    assert skipped is True
+    rows = [
+        _row(
+            f"Island {i}",
+            type_line="Basic Land — Island",
+            mana_cost="",
+            mana_value=0,
+            produced_mana="U",
+        )
+        for i in range(6)
+    ] + [
+        _row(
+            "Thought-Knot Seer",
+            type_line="Creature — Eldrazi",
+            mana_cost="{3}{C}",
+            mana_value=4,
+            produced_mana="",
+        )
+    ]
+    hand = castability.draw_sample_hand(rows, seed=1, mulligans=0, draw_steps=0)
+    eldrazi = [c for c in hand["hand"] if c["name"] == "Thought-Knot Seer"]
+    assert len(eldrazi) == 1
+    assert eldrazi[0]["castable_from_kept_lands"] is None
+    deck_res = castability.deck_castability(rows)
+    assert deck_res["hybrid_or_phyrexian_cards"] == ["Thought-Knot Seer"]
+
+
 def test_joint_matches_enumeration_on_random_small_decks() -> None:
     import random
 
