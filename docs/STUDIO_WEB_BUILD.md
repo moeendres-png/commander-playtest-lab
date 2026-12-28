@@ -9,8 +9,10 @@ Web-Fassung funktioniert, wie man sie baut und wie man einen neuen Stand veröff
   Browser. Es gibt keinen Server mit eigener Logik und keine zweite Fassung des Deckbaus.
 - Cloudflare liefert nur Dateien aus. Davor steht Cloudflare Access: Ohne Anmeldung kommt keine Datei.
 - Decks, Entwürfe, Markierungen und Notizen, die dort entstehen, liegen im Browser des Geräts (OPFS), nicht
-  bei Cloudflare. Im ausgelieferten Paket stecken die Daten des Repositorys, auch das Chulane-Startdeck
-  und die Kartensammlung mit ihren Lagerorten.
+  bei Cloudflare. Im ausgelieferten Paket stecken die Daten des Repositorys und das Chulane-Startdeck,
+  aber **keine Lagerorte** (`card_location` wird vor dem Packen gelöscht, mit `VACUUM` entfernt und gegen
+  Datenbank-Bytes sowie vorbereitete Antworten geprüft), keine privaten Notizen, keine Zugangsdaten,
+  keine Zahlungsdaten und keine echten Personennamen.
   Übertragen werden sie als Sicherung im Format `studio-user-state-3`
   (`docs/STUDIO_STATE_EXPORT_FORMAT.md`), auch vom und zum Studio auf dem PC.
 - PLAY, SIMULATE und die Engine-Prüfung fehlen: Sie brauchen Java. Ihre Links sind ausgeblendet, ihre
@@ -62,6 +64,11 @@ Seiten einmal und merkt sich ihre Anfragen).
 Lokal ansehen: `cd integrations/studio_web && npx wrangler dev --assets /tmp/studio-web`.
 
 ## Veröffentlichen
+
+Cloudflare **Workers Static Assets + Cloudflare Access** (Free Tier, 0 €, kein Upgrade, kein
+Pay-as-you-go) statt reinem Pages: Auf `/` muss `shell.html` ausgeliefert werden, während `index.html`
+die eingebettete BUILD-Seite im Frame ist. `site_worker.js` übernimmt diese Weiterleitung auf `/`; bei
+reinem Pages würde `/` direkt `index.html` ohne Rahmen und WebAssembly-Brücke laden.
 
 1. Worker mit statischen Dateien, `html_handling` und `not_found_handling` auf `none`, Bindung `ASSETS`,
    Code `site_worker.js`. Preview-Adressen bleiben aus.
