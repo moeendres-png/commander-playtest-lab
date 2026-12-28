@@ -1,0 +1,92 @@
+{
+  "assertion_class": "BEHAVIOUR_OBSERVED",
+  "assertion_kind": "POSITIVE_BEHAVIOUR",
+  "candidate": "xmage",
+  "candidate_commit": "5fb312233b06300704a8a7e65a6e3f1a8eca3440",
+  "construction_verdict": "EXACT",
+  "declared_substitution_source": null,
+  "execution_mode": "MIDGAME_LANE_PLACEMENT_OBLIGATION",
+  "fixture_id": "MICRO_STATE_BASED_ACTIONS",
+  "obligation_exercised": {
+    "forbidden_events": [],
+    "obligation_digest": "f11e01a5a7c61e38d9bb250e1ae0dff240e1ea171febe722f318f5d17b0328ab",
+    "postcondition_binding": "BOUND_PER_PART",
+    "requested_state_digest": "9b3b702f9db0d81aaa4a94d1f2a6dfbc4c118101bbf80ff19a7b9a5312dd67d7",
+    "required_events": [
+      "continuous_pt:obj:micro-zero:0/0",
+      "state_based_actions",
+      "move_to_graveyard:obj:micro-zero"
+    ],
+    "terminal_checks": [
+      "Memnite is in P1's graveyard",
+      "no player receives priority from the first ZONE_CHANGE event with target_object=obj:micro-zero, to=BATTLEFIELD to the first ZONE_CHANGE event with target_object=obj:micro-zero, to=GRAVEYARD"
+    ],
+    "terminal_postconditions": [
+      "The 0/0 creature is in its owner graveyard",
+      "before any player receives priority."
+    ],
+    "unobserved_postconditions": []
+  },
+  "observed_assertion": {
+    "forbidden_events": {},
+    "terminal_facts": {
+      "Memnite is in P1's graveyard": true,
+      "no player receives priority from the first ZONE_CHANGE event with target_object=obj:micro-zero, to=BATTLEFIELD to the first ZONE_CHANGE event with target_object=obj:micro-zero, to=GRAVEYARD": true
+    },
+    "token_evidence": {
+      "continuous_pt:obj:micro-zero:0/0": {
+        "binding": [
+          "exactly 1 ZONE_CHANGE event(s) with target_object=obj:micro-zero, from=BATTLEFIELD, last_power=0, last_toughness=0",
+          "every Grizzly Bears on P1's battlefield is 1/1"
+        ],
+        "parts": [
+          {
+            "binding": "exactly 1 ZONE_CHANGE event(s) with target_object=obj:micro-zero, from=BATTLEFIELD, last_power=0, last_toughness=0",
+            "events": [
+              10
+            ]
+          },
+          {
+            "binding": "every Grizzly Bears on P1's battlefield is 1/1",
+            "observation": "engine terminal observation"
+          }
+        ]
+      },
+      "move_to_graveyard:obj:micro-zero": {
+        "binding": "exactly 1 ZONE_CHANGE event(s) with target_object=obj:micro-zero, from=BATTLEFIELD, to=GRAVEYARD, source_object=None",
+        "events": [
+          10
+        ]
+      },
+      "state_based_actions": {
+        "binding": [
+          "exactly 0 DESTROYED_PERMANENT event(s) with target_object=obj:micro-zero",
+          "exactly 0 DAMAGED_PERMANENT event(s) with target_object=obj:micro-zero",
+          "every ZONE_CHANGE event with target_object=obj:micro-zero, to=BATTLEFIELD precedes the first ZONE_CHANGE event with target_object=obj:micro-zero, from=BATTLEFIELD, to=GRAVEYARD"
+        ],
+        "parts": [
+          {
+            "binding": "exactly 0 DESTROYED_PERMANENT event(s) with target_object=obj:micro-zero",
+            "events": []
+          },
+          {
+            "binding": "exactly 0 DAMAGED_PERMANENT event(s) with target_object=obj:micro-zero",
+            "events": []
+          },
+          {
+            "binding": "every ZONE_CHANGE event with target_object=obj:micro-zero, to=BATTLEFIELD precedes the first ZONE_CHANGE event with target_object=obj:micro-zero, from=BATTLEFIELD, to=GRAVEYARD",
+            "observation": "engine terminal observation"
+          }
+        ]
+      }
+    },
+    "typed_refusals": []
+  },
+  "outcome": "PASS",
+  "receipt_digest": "64bfcaa3241dfc59a77add4d76bee00888a9b2c30b46e44dde2794b28632085b",
+  "runner_digest": "82bd3e755091ef501c0e7d9d3cfb0a7de55751d97b858c8d9065e3713e6d7aaf",
+  "runtime_receipt_digest": "e4f1c643e65c90990ce8f040fa16ba281207e1b576a802f8a6ee05e23de2ca1c",
+  "schema_version": "commander-lab.positive-fixture-receipt/1.0.0",
+  "test_identity": "midgame-lane:placement-obligation#MICRO_STATE_BASED_ACTIONS",
+  "variance_source": null
+}

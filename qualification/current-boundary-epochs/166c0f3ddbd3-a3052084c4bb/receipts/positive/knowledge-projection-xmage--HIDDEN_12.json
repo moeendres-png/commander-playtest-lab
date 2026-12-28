@@ -1,0 +1,327 @@
+{
+  "assertion_class": "KNOWLEDGE_BOUNDARY_OBSERVED",
+  "assertion_kind": "POSITIVE_BEHAVIOUR",
+  "candidate": "xmage",
+  "candidate_commit": "5fb312233b06300704a8a7e65a6e3f1a8eca3440",
+  "construction_verdict": "EXACT",
+  "execution_mode": "MIDGAME_LANE_KNOWLEDGE_PROJECTION",
+  "fixture_id": "HIDDEN_12",
+  "obligation_exercised": {
+    "forbidden_events": [
+      "leak:WS30_HONEY_P2_PRIVATE_7F3A"
+    ],
+    "obligation_digest": "f45e90b5c125a2efe809457e8f2f742a5858c153efd41a720e98f2e14b7943a5",
+    "requested_state_digest": "f630608c9f3fa6f639c50ca6dafa371cc14a22e1a16125dc15536b1389161b89",
+    "required_events": [
+      "knowledge_projection:HIDDEN_12:P1"
+    ],
+    "terminal_postconditions": [
+      "P1 observation exactly respects declared viewer state.",
+      "No prohibited metadata appears in any tested channel.",
+      "Knowledge invalidation/permission persistence follows the declared conditions."
+    ],
+    "viewer_obligation": "controlled-player authority receives legally visible information"
+  },
+  "observed_assertion": {
+    "channel_coverage": {
+      "ability_metadata": 562,
+      "context": 66,
+      "event": 10,
+      "log": 216,
+      "option_id": 373,
+      "option_label": 373,
+      "option_metadata": 373,
+      "pile_metadata": 0,
+      "prompt": 66,
+      "source_metadata": 66,
+      "state": 84,
+      "transcript": 345
+    },
+    "checks": [
+      {
+        "detail": "arrival EXACT, construction_match True, mismatches []",
+        "holds": true,
+        "kind": "MEASURED",
+        "name": "construction_exact"
+      },
+      {
+        "detail": "required {'hand_composition': 4, 'library_order': 1, 'library_object': 1, 'face_down': 1, 'tapped': 1}; the engine reported {'hand_composition': 4, 'library_order': 1, 'library_object': 1, 'face_down': 1, 'tapped': 1}",
+        "holds": true,
+        "kind": "MEASURED",
+        "name": "lossless_checks_performed"
+      },
+      {
+        "detail": "the projection names the requested principal, a seat-label bijection and exactly one actor seat, which is the requester's own",
+        "holds": true,
+        "kind": "MEASURED",
+        "name": "projection_bound_to:P1"
+      },
+      {
+        "detail": "the projection names the requested principal, a seat-label bijection and exactly one actor seat, which is the requester's own",
+        "holds": true,
+        "kind": "MEASURED",
+        "name": "projection_bound_to:P2"
+      },
+      {
+        "detail": "the projection names the requested principal, a seat-label bijection and exactly one actor seat, which is the requester's own",
+        "holds": true,
+        "kind": "MEASURED",
+        "name": "projection_bound_to:P3"
+      },
+      {
+        "detail": "the projection names the requested principal, a seat-label bijection and exactly one actor seat, which is the requester's own",
+        "holds": true,
+        "kind": "MEASURED",
+        "name": "projection_bound_to:P4"
+      },
+      {
+        "detail": "4 distinct principal ids for 4 seats",
+        "holds": true,
+        "kind": "MEASURED",
+        "name": "distinct_principals"
+      },
+      {
+        "detail": "0 occurrences of ['Demonic Tutor', 'Mind Stone', 'Vampiric Tutor', 'WS30_HONEY_P2_PRIVATE_7F3A', 'obj:hidden-hand', 'obj:hidden-lib-0', 'obj:hidden12-p3-hand']",
+        "holds": true,
+        "kind": "LEAK",
+        "name": "no_forbidden_token_in_channels_of:P1"
+      },
+      {
+        "detail": "every channel carried content",
+        "holds": true,
+        "kind": "MEASURED",
+        "name": "scan_coverage"
+      },
+      {
+        "detail": "each honey sentinel is found in the harness's own create request",
+        "holds": true,
+        "kind": "MEASURED",
+        "name": "scanner_detects_sentinel_in_request"
+      },
+      {
+        "detail": "the honey-bound identity is found in the projection of every principal entitled to it",
+        "holds": true,
+        "kind": "MEASURED",
+        "name": "scanner_detects_honey_identity_where_entitled"
+      },
+      {
+        "detail": "14 scripted answers, complete=True",
+        "holds": true,
+        "kind": "MEASURED",
+        "name": "scripted_event_executed"
+      },
+      {
+        "detail": "controller=P1; controlled=P2; viewer=P1",
+        "holds": true,
+        "kind": "MEASURED",
+        "name": "controlled_relationship_declared"
+      },
+      {
+        "detail": "actor=209882bf-eed9-400b-804b-d69e92000534; seat=0; acting_for=1",
+        "holds": true,
+        "kind": "ENTITLEMENT",
+        "name": "engine_addresses_controlled_decision_to_controller"
+      },
+      {
+        "detail": "expected controlled hand identities ['Demonic Tutor']; saw ['Demonic Tutor', 'Mountain']",
+        "holds": true,
+        "kind": "ENTITLEMENT",
+        "name": "controller_receives_controlled_players_hand"
+      },
+      {
+        "detail": "0 forbidden library/unrelated-hand occurrences",
+        "holds": true,
+        "kind": "LEAK",
+        "name": "controlled_decision_is_not_omniscient"
+      },
+      {
+        "detail": "decision=91e807dba9b7cc63911f65e3dc499dbee2f5677ffd2da04a162e92f83f3b5634; actor=209882bf-eed9-400b-804b-d69e92000534; selected=246d266a06bad9679a970c35f21b8f38c72fe2dd324e6598c9a340b331da3a9c; offered=['246d266a06bad9679a970c35f21b8f38c72fe2dd324e6598c9a340b331da3a9c']",
+        "holds": true,
+        "kind": "MEASURED",
+        "name": "controlled_decision_submission_uses_exact_engine_identity"
+      },
+      {
+        "detail": "0 copies of the controlled decision reached P2",
+        "holds": true,
+        "kind": "LEAK",
+        "name": "controlled_frame_withheld_from:P2"
+      },
+      {
+        "detail": "0 occurrences of the controlled decision id",
+        "holds": true,
+        "kind": "LEAK",
+        "name": "controlled_decision_identity_withheld_from:P2"
+      },
+      {
+        "detail": "0 copies of the controlled decision reached P3",
+        "holds": true,
+        "kind": "LEAK",
+        "name": "controlled_frame_withheld_from:P3"
+      },
+      {
+        "detail": "0 occurrences of the controlled decision id",
+        "holds": true,
+        "kind": "LEAK",
+        "name": "controlled_decision_identity_withheld_from:P3"
+      },
+      {
+        "detail": "0 copies of the controlled decision reached P4",
+        "holds": true,
+        "kind": "LEAK",
+        "name": "controlled_frame_withheld_from:P4"
+      },
+      {
+        "detail": "0 occurrences of the controlled decision id",
+        "holds": true,
+        "kind": "LEAK",
+        "name": "controlled_decision_identity_withheld_from:P4"
+      },
+      {
+        "detail": "offset=52; stale replay -> external_pilot_decision_rejected; foreign actor -> external_pilot_decision_rejected; pending unchanged=True",
+        "holds": true,
+        "kind": "MEASURED",
+        "name": "controlled_decision_revision_and_actor_bound"
+      },
+      {
+        "detail": "0 occurrences of ['Grizzly Bears', 'Mind Stone', 'Vampiric Tutor', 'WS30_HONEY_P2_PRIVATE_7F3A', 'obj:facedown', 'obj:hidden-lib-0', 'obj:hidden12-p3-hand']",
+        "holds": true,
+        "kind": "LEAK",
+        "name": "no_forbidden_token_in_channels_of:P2"
+      },
+      {
+        "detail": "0 occurrences of ['Demonic Tutor', 'Grizzly Bears', 'Vampiric Tutor', 'WS30_HONEY_P2_PRIVATE_7F3A', 'obj:facedown', 'obj:hidden-hand', 'obj:hidden-lib-0']",
+        "holds": true,
+        "kind": "LEAK",
+        "name": "no_forbidden_token_in_channels_of:P3"
+      },
+      {
+        "detail": "0 occurrences of ['Demonic Tutor', 'Grizzly Bears', 'Mind Stone', 'Vampiric Tutor', 'WS30_HONEY_P2_PRIVATE_7F3A', 'obj:facedown', 'obj:hidden-hand', 'obj:hidden-lib-0', 'obj:hidden12-p3-hand']",
+        "holds": true,
+        "kind": "LEAK",
+        "name": "no_forbidden_token_in_channels_of:P4"
+      }
+    ],
+    "forbidden_evidence": {
+      "leak:WS30_HONEY_P2_PRIVATE_7F3A": {
+        "ambiguous_tokens_not_scanned": {},
+        "occurrences": [],
+        "tokens_scanned": [
+          "Demonic Tutor",
+          "Mind Stone",
+          "Vampiric Tutor",
+          "WS30_HONEY_P2_PRIVATE_7F3A",
+          "obj:hidden-hand",
+          "obj:hidden-lib-0",
+          "obj:hidden12-p3-hand"
+        ]
+      }
+    },
+    "token_evidence": {
+      "knowledge_projection:HIDDEN_12:P1": [
+        {
+          "detail": "14 scripted answers, complete=True",
+          "holds": true,
+          "kind": "MEASURED",
+          "name": "scripted_event_executed"
+        },
+        {
+          "detail": "controller=P1; controlled=P2; viewer=P1",
+          "holds": true,
+          "kind": "MEASURED",
+          "name": "controlled_relationship_declared"
+        },
+        {
+          "detail": "actor=209882bf-eed9-400b-804b-d69e92000534; seat=0; acting_for=1",
+          "holds": true,
+          "kind": "ENTITLEMENT",
+          "name": "engine_addresses_controlled_decision_to_controller"
+        },
+        {
+          "detail": "expected controlled hand identities ['Demonic Tutor']; saw ['Demonic Tutor', 'Mountain']",
+          "holds": true,
+          "kind": "ENTITLEMENT",
+          "name": "controller_receives_controlled_players_hand"
+        },
+        {
+          "detail": "0 forbidden library/unrelated-hand occurrences",
+          "holds": true,
+          "kind": "LEAK",
+          "name": "controlled_decision_is_not_omniscient"
+        },
+        {
+          "detail": "decision=91e807dba9b7cc63911f65e3dc499dbee2f5677ffd2da04a162e92f83f3b5634; actor=209882bf-eed9-400b-804b-d69e92000534; selected=246d266a06bad9679a970c35f21b8f38c72fe2dd324e6598c9a340b331da3a9c; offered=['246d266a06bad9679a970c35f21b8f38c72fe2dd324e6598c9a340b331da3a9c']",
+          "holds": true,
+          "kind": "MEASURED",
+          "name": "controlled_decision_submission_uses_exact_engine_identity"
+        },
+        {
+          "detail": "0 copies of the controlled decision reached P2",
+          "holds": true,
+          "kind": "LEAK",
+          "name": "controlled_frame_withheld_from:P2"
+        },
+        {
+          "detail": "0 occurrences of the controlled decision id",
+          "holds": true,
+          "kind": "LEAK",
+          "name": "controlled_decision_identity_withheld_from:P2"
+        },
+        {
+          "detail": "0 copies of the controlled decision reached P3",
+          "holds": true,
+          "kind": "LEAK",
+          "name": "controlled_frame_withheld_from:P3"
+        },
+        {
+          "detail": "0 occurrences of the controlled decision id",
+          "holds": true,
+          "kind": "LEAK",
+          "name": "controlled_decision_identity_withheld_from:P3"
+        },
+        {
+          "detail": "0 copies of the controlled decision reached P4",
+          "holds": true,
+          "kind": "LEAK",
+          "name": "controlled_frame_withheld_from:P4"
+        },
+        {
+          "detail": "0 occurrences of the controlled decision id",
+          "holds": true,
+          "kind": "LEAK",
+          "name": "controlled_decision_identity_withheld_from:P4"
+        },
+        {
+          "detail": "offset=52; stale replay -> external_pilot_decision_rejected; foreign actor -> external_pilot_decision_rejected; pending unchanged=True",
+          "holds": true,
+          "kind": "MEASURED",
+          "name": "controlled_decision_revision_and_actor_bound"
+        },
+        {
+          "detail": "0 occurrences of ['Grizzly Bears', 'Mind Stone', 'Vampiric Tutor', 'WS30_HONEY_P2_PRIVATE_7F3A', 'obj:facedown', 'obj:hidden-lib-0', 'obj:hidden12-p3-hand']",
+          "holds": true,
+          "kind": "LEAK",
+          "name": "no_forbidden_token_in_channels_of:P2"
+        },
+        {
+          "detail": "0 occurrences of ['Demonic Tutor', 'Grizzly Bears', 'Vampiric Tutor', 'WS30_HONEY_P2_PRIVATE_7F3A', 'obj:facedown', 'obj:hidden-hand', 'obj:hidden-lib-0']",
+          "holds": true,
+          "kind": "LEAK",
+          "name": "no_forbidden_token_in_channels_of:P3"
+        },
+        {
+          "detail": "0 occurrences of ['Demonic Tutor', 'Grizzly Bears', 'Mind Stone', 'Vampiric Tutor', 'WS30_HONEY_P2_PRIVATE_7F3A', 'obj:facedown', 'obj:hidden-hand', 'obj:hidden-lib-0', 'obj:hidden12-p3-hand']",
+          "holds": true,
+          "kind": "LEAK",
+          "name": "no_forbidden_token_in_channels_of:P4"
+        }
+      ]
+    },
+    "viewer": "P1"
+  },
+  "outcome": "PASS",
+  "receipt_digest": "a51e0d4528ac260506ae4b501d249a49ebb92889a8dbf16ea242c9c308f6a23c",
+  "runner_digest": "82bd3e755091ef501c0e7d9d3cfb0a7de55751d97b858c8d9065e3713e6d7aaf",
+  "runtime_receipt_digest": "ea82b625cf13270fe0f66306be1bd198af2b89f8a3fe5dd694b4adec340f86f3",
+  "schema_version": "commander-lab.positive-fixture-receipt/1.0.0",
+  "test_identity": "midgame-lane:knowledge-projection#HIDDEN_12"
+}
