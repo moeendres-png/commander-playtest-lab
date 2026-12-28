@@ -1,0 +1,42 @@
+{
+  "assertion_class": "BEHAVIOUR_OBSERVED",
+  "assertion_kind": "POSITIVE_BEHAVIOUR",
+  "candidate": "xmage",
+  "candidate_commit": "7f869c9bc684f1d9f3a772f6b8a69e50c193ff49",
+  "execution_mode": "AF09_MIDGAME_CLEAN_PROCESS_REPLAY_TWIN",
+  "fixture_id": "RNG_RULES_TAPE",
+  "obligation_exercised": {
+    "obligation_digest": "5917283067aadc5f6e68f3ecc5d58701f3c36b6c5b3c4b5a04831657325afd12",
+    "requested_state_digest": "39ba50d3bdf0277c7acf388c67988e652249df63b8ae7861e18eadf77d4c85ad",
+    "required_events": [
+      "rules_rng:library_shuffle:P1",
+      "decision:choose_mode:create_devils",
+      "create_Devil_token:3"
+    ],
+    "terminal_postconditions": [
+      "Three Devil tokens exist under P1 after resolution.",
+      "Clean replay under same materialization/RulesRngTape/DecisionTape yields equal normalized checkpoints.",
+      "RulesRngTape records semantic random operations and results separate from pilot decisions."
+    ]
+  },
+  "observed_assertion": {
+    "comparison_verdict": "PASS",
+    "row_properties": {
+      "clean_replay_equal_checkpoints": true,
+      "p1_card_caused_shuffle_taped": true,
+      "p1_library_shuffle_result_taped": true,
+      "rng_operations_account_for_all_calls": true,
+      "rng_result_depends_on_seed": true,
+      "rng_result_has_state_consequence": true,
+      "rules_rng_results_recorded": true,
+      "scenario_obligation_observed": true
+    },
+    "twin_digest": "e9d54d5e9bb7c65df3761ee9b2c1b3016633194384892a49ba3a5c369d3feafc"
+  },
+  "outcome": "PASS",
+  "receipt_digest": "496ccd2133546c294b11469b3bcfb462299758adf5662f8c7995f645e3f1056c",
+  "runner_digest": "dea8a6082b57781c38f93e2827ecac27fb2e55bd65ba28363508ce6aa1c033c0",
+  "runtime_receipt_digest": "e9d54d5e9bb7c65df3761ee9b2c1b3016633194384892a49ba3a5c369d3feafc",
+  "schema_version": "commander-lab.positive-fixture-receipt/1.0.0",
+  "test_identity": "af09-midgame-replay-twin#RNG_RULES_TAPE"
+}
