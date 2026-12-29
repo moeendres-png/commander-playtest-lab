@@ -1102,7 +1102,7 @@ async function adoptForeignDraft() {
       }
     }
     await syncDraft();
-    if (current()) toast(buildCopy("The deck changed on another page (for example, in the Tier list). The list here is up to date.", "Das Deck wurde auf einer anderen Seite geändert (zum Beispiel in der Tierliste). Die Liste hier ist jetzt aktuell."));
+    if (current()) toast(buildCopy("The deck changed on another page (for example, on the Usage data page). The list here is up to date.", "Das Deck wurde auf einer anderen Seite geändert (zum Beispiel auf der Seite Nutzungsdaten). Die Liste hier ist jetzt aktuell."));
   } catch (error) { /* the next look at the tab tries again */ }
   finally {
     if (state.foreignDraftPending === read) state.foreignDraftPending = null;
