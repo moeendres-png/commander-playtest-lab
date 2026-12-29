@@ -1175,21 +1175,6 @@ def scripted_pregame_row(
         # the driver answers from the record's multiset (see
         # game_driver.SCRIPTED_LONDON_BOTTOM_POLICY).
         evidence["scripted_london_bottoms"] = [[seat, value] for seat, value in bottoms]
-        if candidate != "xmage":
-            reason = (
-                "the record scripts a London bottom selection "
-                f"({', '.join(seat.upper() for seat, _ in bottoms)}), and the pinned "
-                f"{candidate} bridge offers no engine london_bottom decision; the Lab "
-                "never chooses the card for the player"
-            )
-            return RowResult(
-                fixture_id,
-                candidate,
-                "UNKNOWN",
-                SCRIPTED_PREGAME_MODE,
-                reason,
-                evidence,
-            )
     bottom_plan: list[tuple[str, tuple[str, ...]]] = []
     # The selections are filtered by the same predicate as ``bottoms``, so the
     # two views stay aligned entry for entry.

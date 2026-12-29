@@ -606,12 +606,11 @@ def run_native_suites_and_phases(
     runner: receipt_mod.RunnerIdentity,
     candidates: tuple[str, ...],
     *,
-    xmage_phases: Callable[[], None] | None = None,
+    xmage_phases: Callable[[], None],
 ) -> list[dict[str, Any]]:
     """Run every bound native suite for the selected candidates, then the XMage phases."""
     native_receipts = run_all_native_suites(runner, candidates)
-    if xmage_phases is not None:
-        xmage_phases()
+    xmage_phases()
     return native_receipts
 
 
@@ -1395,9 +1394,7 @@ def classify_remaining(
                     runtime_identity=identity,
                 )
             )
-        elif fixture_id in HIDDEN_SCENARIO_ROWS and (
-            candidate == "xmage" and fixture_id in knowledge_projection_mod.ROWS
-        ):
+        elif fixture_id in HIDDEN_SCENARIO_ROWS and fixture_id in knowledge_projection_mod.ROWS:
             reason = erratum + (
                 "the effective obligation is a knowledge boundary at a constructed "
                 "checkpoint; it is executed on the production mid-game lane's "
@@ -1449,9 +1446,7 @@ def classify_remaining(
                     runtime_identity=identity,
                 )
             )
-        elif fixture_id in REPLAY_ROWS and (
-            candidate == "xmage" and fixture_id in midgame_replay_twin_mod.ROWS
-        ):
+        elif fixture_id in REPLAY_ROWS and fixture_id in midgame_replay_twin_mod.ROWS:
             reason = erratum + (
                 "the effective obligation is a replay/RNG property of a clean-process "
                 "twin; it is executed on the production mid-game lane's replay-twin route "
@@ -1515,7 +1510,7 @@ def classify_remaining(
                     runtime_identity=identity,
                 )
             )
-        elif candidate == "xmage" and fixture_id in midgame_rows_mod.ROWS:
+        elif fixture_id in midgame_rows_mod.ROWS:
             # The row has a declared spec on the production mid-game lane. That
             # lane executes it against the engine's own constructed-state
             # readback and persists a runner-bound positive fixture receipt;
@@ -1727,10 +1722,8 @@ def main() -> int:
     )
 
     candidates = [args.candidate]
-    xmage_provider_identity: dict[str, Any] | None = None
-    if "xmage" in candidates:
-        admission_document = build_xmage_pb03_admission(materialization)
-        xmage_provider_identity = admission_document["provider_identity"]
+    admission_document = build_xmage_pb03_admission(materialization)
+    xmage_provider_identity = admission_document["provider_identity"]
     summary: dict[str, Any] = {}
     direct_rows_by_candidate: dict[str, list[RowResult]] = {}
     denominator_by_id = {
@@ -1800,23 +1793,16 @@ def main() -> int:
     # that just ran. Clear the previous reports first so a class that failed to
     # compile or was not executed in this run cannot be credited from a stale
     # report left by an earlier run.
-    if "xmage" in candidates:
-        shutil.rmtree(
-            REPO_ROOT / "engine-bridge" / "target" / "surefire-reports", ignore_errors=True
-        )
+    shutil.rmtree(REPO_ROOT / "engine-bridge" / "target" / "surefire-reports", ignore_errors=True)
     phase("native suites")
     native_receipts = run_native_suites_and_phases(
         runner,
         tuple(candidates),
-        xmage_phases=(
-            partial(
-                execute_xmage_native_phases,
-                runner,
-                materialization,
-                xmage_provider_identity,
-            )
-            if "xmage" in candidates
-            else None
+        xmage_phases=partial(
+            execute_xmage_native_phases,
+            runner,
+            materialization,
+            xmage_provider_identity,
         ),
     )
     require_unchanged_runner(runner)
