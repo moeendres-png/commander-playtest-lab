@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "path": ".claude/skills",
+      "include_only": [
+        "lab-ops",
+        "lab-review",
+        "lab-audit",
+        "lab-lean",
+        "verification-before-completion",
+        "systematic-debugging",
+        "sharp-edges",
+        "receiving-code-review",
+        "rules-check-drift"
+      ]
+    }
+  ]
+}
