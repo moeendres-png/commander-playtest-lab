@@ -167,6 +167,12 @@ class XmageGenericLaneBottomDecisionTest {
                     keep
             );
             assertTrue(success(resolved), resolved.toString());
+            JsonObject next = resolved.getAsJsonObject("payload").getAsJsonObject("next_decision");
+            if (!next.get("actor_id").getAsString().equals(payload.get("actor_id").getAsString())) {
+                assertFalse(next.has("actions") || next.has("context"),
+                        "the answer to one actor must not carry the next actor's options");
+                assertTrue(next.get("options_withheld").getAsBoolean());
+            }
             mulliganTaken = true;
             legal = legalActions(bridge, gameId);
         }

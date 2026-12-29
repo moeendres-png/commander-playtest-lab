@@ -624,7 +624,7 @@ final class JsonlBridge {
                 responsePayload.add("observer_engine_player_id", JsonNull.INSTANCE);
                 responsePayload.add("observer_seat", JsonNull.INSTANCE);
                 responsePayload.add("state", JsonNull.INSTANCE);
-                responsePayload.add("next_decision", legalActionsPayload(after));
+                responsePayload.add("next_decision", nextDecisionPayload(executed.actorId(), after));
                 responsePayload.addProperty("state_available", false);
                 responsePayload.addProperty(
                         "state_unavailable_reason",
@@ -720,7 +720,7 @@ final class JsonlBridge {
                 responsePayload.add("observer_engine_player_id", JsonNull.INSTANCE);
                 responsePayload.add("observer_seat", JsonNull.INSTANCE);
                 responsePayload.add("state", JsonNull.INSTANCE);
-                responsePayload.add("next_decision", legalActionsPayload(after));
+                responsePayload.add("next_decision", nextDecisionPayload(executed.actorId(), after));
                 responsePayload.addProperty("state_available", false);
                 responsePayload.addProperty(
                         "state_unavailable_reason",
@@ -979,6 +979,23 @@ final class JsonlBridge {
         return payload;
     }
 
+    /**
+     * The answer to one actor names the next decision, but never carries another
+     * actor's options or context (they can hold that actor's hand).
+     */
+    private static JsonObject nextDecisionPayload(
+            String executedActorId,
+            XmageGameManager.LegalActionsSnapshot after
+    ) {
+        JsonObject payload = legalActionsPayload(after);
+        if (!executedActorId.equals(after.actorId())) {
+            payload.remove("actions");
+            payload.remove("context");
+            payload.addProperty("options_withheld", true);
+        }
+        return payload;
+    }
+
     private static JsonObject actionExecutionPayload(
             XmageActionExecutor.ExecutionResult executed,
             XmageGameManager.StateSnapshot state,
@@ -1006,7 +1023,7 @@ final class JsonlBridge {
         payload.addProperty("observer_engine_player_id", state.observerEnginePlayerId());
         payload.addProperty("observer_seat", state.observerSeat());
         payload.add("state", state.state());
-        payload.add("next_decision", legalActionsPayload(after));
+        payload.add("next_decision", nextDecisionPayload(executed.actorId(), after));
         return payload;
     }
 
