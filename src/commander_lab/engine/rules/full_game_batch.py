@@ -8,7 +8,7 @@ import os
 import threading
 import time
 import zlib
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from concurrent.futures import (
     Executor,
     Future,
@@ -656,44 +656,16 @@ class XmageFullGameBatchRunner:
         workers: int,
         parallelism: BatchParallelism,
     ) -> Iterator[tuple[int, FullGameBatchRecord, Path]]:
-        executor: Executor
-        if parallelism == "process":
-            executor = ProcessPoolExecutor(
-                max_workers=min(workers, len(pending)),
-                mp_context=multiprocessing.get_context("spawn"),
-            )
-        else:
-            executor = ThreadPoolExecutor(
-                max_workers=min(workers, len(pending)),
-                thread_name_prefix="full-game-batch",
-            )
-        with executor:
-            futures: dict[Future[FullGameBatchRecord], tuple[int, Path]] = {
-                # Each game gets its own shallow runner copy: the runner keeps
-                # per-game state (the hidden-information audit) on itself, and
-                # threads sharing one runner would mix or drop those audits.
-                executor.submit(
-                    execute_batch_case, self._parallel_runner(), case, run_key, execution
-                ): (
-                    index,
-                    path,
-                )
-                for index, case, run_key, execution, path in pending
-            }
-            try:
-                for future in as_completed(futures):
-                    index, path = futures[future]
-                    yield index, future.result(), path
-            except BaseException:
-                # Interrupted (Ctrl-C) or failed: drop queued games and stop the
-                # bridge JVMs of games in flight, so leaving the executor does
-                # not wait for them to finish. Thread workers share this
-                # process's clients; process workers' JVMs get the same signal
-                # from the terminal. Nothing in flight becomes a record.
-                executor.shutdown(wait=False, cancel_futures=True)
-                if parallelism == "thread":
-                    kill_live_bridge_processes()
-                raise
+        """Pending cases, one bridge process per game."""
+        for (index, _, _, _, path), record in self._run_in_executor(
+            pending,
+            workers,
+            parallelism,
+            lambda executor, item: executor.submit(
+                execute_batch_case, self._parallel_runner(), item[1], item[2], item[3]
+            ),
+        ):
+            yield index, record, path
 
     def _run_batched(
         self,
@@ -723,39 +695,53 @@ class XmageFullGameBatchRunner:
         workers: int,
         parallelism: BatchParallelism,
     ) -> Iterator[tuple[int, FullGameBatchRecord, Path]]:
+        for chunk, records in self._run_in_executor(
+            chunks,
+            workers,
+            parallelism,
+            lambda executor, chunk: executor.submit(
+                execute_batch_chunk,
+                self._parallel_runner(),
+                [item[1] for item in chunk],
+                [item[2] for item in chunk],
+                chunk[0][3],
+            ),
+        ):
+            for item, record in zip(chunk, records, strict=True):
+                yield item[0], record, item[4]
+
+    def _run_in_executor[Job, Outcome](
+        self,
+        jobs: list[Job],
+        workers: int,
+        parallelism: BatchParallelism,
+        submit: Callable[[Executor, Job], Future[Outcome]],
+    ) -> Iterator[tuple[Job, Outcome]]:
+        """Each job with its outcome as it finishes. ``submit`` gives every job its own
+        runner copy: the runner keeps per-game state (the hidden-information audit) on
+        itself, and threads sharing one runner would mix or drop those audits."""
         executor: Executor
         if parallelism == "process":
             executor = ProcessPoolExecutor(
-                max_workers=min(workers, len(chunks)),
+                max_workers=min(workers, len(jobs)),
                 mp_context=multiprocessing.get_context("spawn"),
             )
         else:
             executor = ThreadPoolExecutor(
-                max_workers=min(workers, len(chunks)),
+                max_workers=min(workers, len(jobs)),
                 thread_name_prefix="full-game-batch",
             )
         with executor:
-            futures: dict[
-                Future[list[FullGameBatchRecord]],
-                list[tuple[int, FullGameBatchCase, str, ExecutionIdentity, Path]],
-            ] = {
-                executor.submit(
-                    execute_batch_chunk,
-                    self._parallel_runner(),
-                    [item[1] for item in chunk],
-                    [item[2] for item in chunk],
-                    chunk[0][3],
-                ): chunk
-                for chunk in chunks
-            }
+            futures: dict[Future[Outcome], Job] = {submit(executor, job): job for job in jobs}
             try:
                 for future in as_completed(futures):
-                    chunk = futures[future]
-                    for item, record in zip(chunk, future.result(), strict=True):
-                        yield item[0], record, item[4]
+                    yield futures[future], future.result()
             except BaseException:
-                # As in _run_parallel: drop queued chunks and stop the bridge JVMs of
-                # chunks in flight, so leaving the executor does not wait for them.
+                # Interrupted (Ctrl-C) or failed: drop queued jobs and stop the
+                # bridge JVMs of games in flight, so leaving the executor does
+                # not wait for them to finish. Thread workers share this
+                # process's clients; process workers' JVMs get the same signal
+                # from the terminal. Nothing in flight becomes a record.
                 executor.shutdown(wait=False, cancel_futures=True)
                 if parallelism == "thread":
                     kill_live_bridge_processes()
