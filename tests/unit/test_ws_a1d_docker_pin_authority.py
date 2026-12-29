@@ -251,6 +251,26 @@ def test_devcontainer_and_env_example_match_manifest_protocol(repo_root: Path) -
     assert f"ENGINE_PROTOCOL_VERSION={protocol}" in env_example
 
 
+def test_devcontainer_passes_the_required_build_args_from_the_resolver(repo_root: Path) -> None:
+    # The Dockerfile has no defaults: the devcontainer hands through what the host exported from
+    # the resolver, under the resolver's own names, and holds no pin of its own.
+    module = _resolver(repo_root)
+    exported = {
+        line.split("=", 1)[0]
+        for line in module.format_shell(module.resolve("xmage", _manifest(repo_root))).splitlines()
+    }
+    devcontainer = json.loads(
+        (repo_root / ".devcontainer/devcontainer.json").read_text(encoding="utf-8")
+    )
+    args = devcontainer["build"].get("args", {})
+    dockerfile = (repo_root / "docker/xmage/Dockerfile").read_text(encoding="utf-8")
+    required = set(re.findall(r"^ARG (ENGINE_\w+)$", dockerfile, flags=re.MULTILINE))
+    assert required and set(args) == required
+    for name, value in args.items():
+        assert f"XMAGE_{name}" in exported
+        assert value == f"${{localEnv:XMAGE_{name}}}"
+
+
 def test_docs_establish_no_competing_pin_authority(repo_root: Path) -> None:
     for rel in (
         "docs/engine_setup.md",
