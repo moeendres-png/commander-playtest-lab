@@ -1,0 +1,16 @@
+{
+  "ruff-after-edit": {
+    "PostToolUse": [
+      {
+        "matcher": "replace_file_content|write_to_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./hooks/ruff_post_edit.py",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}
