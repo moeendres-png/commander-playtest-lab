@@ -126,17 +126,21 @@ def _items(value: object) -> list[dict[str, object]]:
     return [item for item in value if isinstance(item, dict)] if isinstance(value, list) else []
 
 
+def _is_face_down(card: Mapping[str, object]) -> bool:
+    """True unless ``face_down`` is absent or explicitly ``False`` (fail closed)."""
+    return "face_down" in card and card["face_down"] is not False
+
+
 def _card_name(card: Mapping[str, object]) -> str:
-    if card.get("face_down") is True:
+    if _is_face_down(card):
         return "(verdeckt)"
     return _plain(card.get("name")) or "?"
 
 
 def _permanent(card: Mapping[str, object], ids: bool) -> dict[str, object]:
+    face_down = _is_face_down(card)
     row: dict[str, object] = {
-        "name": "(verdeckt)"
-        if card.get("face_down") is True
-        else (_plain(card.get("name")) or "?"),
+        "name": "(verdeckt)" if face_down else (_plain(card.get("name")) or "?"),
         "tapped": card.get("tapped") is True,
     }
     controller_seat = card.get("controller_seat")
@@ -144,7 +148,7 @@ def _permanent(card: Mapping[str, object], ids: bool) -> dict[str, object]:
         row["controller_seat"] = controller_seat
     # no id for a face-down permanent: it would link it to the card seen face up before
     object_id = _text(card.get("object_id"))
-    if ids and object_id and card.get("face_down") is not True:
+    if ids and object_id and not face_down:
         row["object_id"] = object_id
     power = card.get("power")
     if type(power) is int:
@@ -309,7 +313,7 @@ def _public_exile_ids(decision: Mapping[str, object]) -> set[str]:
     ids: set[str] = set()
     for player in _items(raw_state.get("players")):
         for item in _items(player.get("exile")):
-            if item.get("face_down") is True:
+            if "face_down" in item and item["face_down"] is not False:
                 continue
             oid = _text(item.get("object_id"))
             if oid:
@@ -324,7 +328,7 @@ def _public_object_ids(decision: Mapping[str, object]) -> set[str]:
         return set()
     ids: set[str] = set()
     for item in _items(raw_state.get("stack")):
-        if item.get("face_down") is True:
+        if "face_down" in item and item["face_down"] is not False:
             continue
         oid = _text(item.get("object_id"))
         if oid:
@@ -332,7 +336,7 @@ def _public_object_ids(decision: Mapping[str, object]) -> set[str]:
     for player in _items(raw_state.get("players")):
         for zone in ("battlefield", "graveyard", "command", "exile"):
             for item in _items(player.get(zone)):
-                if item.get("face_down") is True:
+                if "face_down" in item and item["face_down"] is not False:
                     continue
                 oid = _text(item.get("object_id"))
                 if oid:
@@ -523,7 +527,7 @@ def _build_frame(
             else:
                 frame["source"] = source_plain
                 source_id = _text(source.get("source_object_id")) or _text(source.get("object_id"))
-                if source_id and source_id not in _public_object_ids(decision):
+                if not source_id or source_id not in _public_object_ids(decision):
                     frame["source_private"] = True
     if dc in {"target", "choose_object"} and chosen:
         frame["targets"] = list(chosen)

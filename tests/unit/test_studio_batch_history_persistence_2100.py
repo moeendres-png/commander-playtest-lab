@@ -349,6 +349,8 @@ def test_r2_03_series_cancelled_before_first_game_finishes_persists_record(tmp_p
         [],
         [1, 2],
         game_executor=_cancel_on_first,
+        workers=1,
+        games_per_jvm=1,
     )
     batch_holder.append(batch)
     batch.run_worker(store_factory=None)

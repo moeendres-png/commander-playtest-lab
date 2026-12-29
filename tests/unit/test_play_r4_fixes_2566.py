@@ -1154,18 +1154,52 @@ def test_source_object_id_prevents_name_collision_leak_and_stays_idempotent() ->
     assert "source_private" not in shown_pub
 
     # Hidden object_id sharing a name with a DIFFERENT public card in graveyard drops source.
-    f_priv = games.frame_of(
-        2,
-        {
-            **base_decision,
-            "source_object": {"source_object_id": "hidden-copy", "source_name": "Abzan Charm"},
-        },
-        {"selected_option_ids": ["m"]},
-    )
-    assert f_priv["source"] == "Abzan Charm"
-    assert f_priv["source_private"] is True
-    once = games.redact_frame_for_human_seats(f_priv, {0})
-    twice = games.redact_frame_for_human_seats(once, {0})
-    assert "source" not in once
-    assert "source_private" not in once
-    assert twice == once
+    for source_obj in (
+        {"source_object_id": "hidden-copy", "source_name": "Abzan Charm"},
+        {"source_object_id": None, "source_name": "Abzan Charm"},
+        {"source_name": "Abzan Charm"},
+    ):
+        f_priv = games.frame_of(
+            2,
+            {**base_decision, "source_object": source_obj},
+            {"selected_option_ids": ["m"]},
+        )
+        assert f_priv["source"] == "Abzan Charm"
+        assert f_priv["source_private"] is True
+        once = games.redact_frame_for_human_seats(f_priv, {0})
+        twice = games.redact_frame_for_human_seats(once, {0})
+        assert "source" not in once
+        assert "source_private" not in once
+        assert twice == once
+
+
+def test_r4_02_malformed_exile_face_down_fails_closed() -> None:
+    """PR #2626 P3: non-bool ``face_down`` values in ``pilot_state.exile`` stay private."""
+    for bad_fd in ("true", None, 1):
+        decision = {
+            "seat": 1,
+            "decision_class": "choose_object",
+            "prompt": "Choose exiled card",
+            "legal_options": [
+                {
+                    "option_id": "o1",
+                    "label": "Malformed Secret",
+                    "metadata": {"zone": "exiled", "object_id": "ex-bad"},
+                }
+            ],
+            "pilot_state": {
+                "players": [
+                    {
+                        "seat": 1,
+                        "exile": [
+                            {"object_id": "ex-bad", "name": "Malformed Secret", "face_down": bad_fd}
+                        ],
+                    }
+                ]
+            },
+        }
+        frame = games.frame_of(1, decision, {"selected_option_ids": ["o1"]})
+        assert frame.get("private_selection") is True, bad_fd
+        shown = games.redact_frame_for_human_seats(frame, {0})
+        assert shown["chosen"] == []
+        assert "Malformed Secret" not in json.dumps(shown)

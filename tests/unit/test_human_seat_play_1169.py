@@ -5988,7 +5988,10 @@ def _ai_decision(
     state = _pilot_state(seat=1, turn=2, active_player_id="p1", secret_opp_card=_SECRET)
     seats = state["players"]
     assert isinstance(seats, list)
-    seats[1]["battlefield"] = [{"name": "Sylvan Library"}, {"name": "Grizzly Bears"}]
+    seats[1]["battlefield"] = [
+        {"object_id": "bf-sylvan", "name": "Sylvan Library"},
+        {"object_id": "bf-bears", "name": "Grizzly Bears"},
+    ]
     decision: dict[str, object] = {
         "seat": 1,
         "decision_id": "d-ai",
@@ -5998,7 +6001,8 @@ def _ai_decision(
         "pilot_state": state,
     }
     if source is not None:
-        decision["source_object"] = {"name": source}
+        source_id = "bf-sylvan" if source == "Sylvan Library" else "hidden-src"
+        decision["source_object"] = {"source_object_id": source_id, "source_name": source}
     return decision
 
 

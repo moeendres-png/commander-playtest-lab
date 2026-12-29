@@ -707,46 +707,67 @@ def test_postgame_excludes_bridge_token_permanent_from_cards_drawn(tmp_path: Pat
     """R3a-16: frame_of keeps bridge ``is_token`` so postgame skips tokens in battlefield state."""
     studio_dir = tmp_path / "studio"
     StudioStore.open(studio_dir).close()
-    decision = {
-        "seat": 0,
-        "decision_class": "priority",
-        "prompt": "Choose priority action",
-        "legal_options": [{"option_id": "pass", "label": "Pass priority"}],
-        "pilot_state": {
-            "turn_number": 2,
-            "phase": "precombat_main",
-            "step": "precombat_main",
-            "active_player_id": "p0",
-            "stack": [],
-            "players": [
-                {
-                    "seat": 0,
-                    "player_id": "p0",
-                    "life": 40,
-                    "hand": [{"name": "Forest", "object_id": "h1"}],
-                    "hand_count": 1,
-                    "library_count": 90,
-                    "battlefield": [
-                        {"name": "Treasure", "object_id": "tok1", "is_token": True},
-                        {"name": "Plains", "object_id": "l1", "is_token": False},
-                    ],
-                    "graveyard": [],
-                    "command": [],
-                    "exile": [],
-                }
+
+    def _state(hand: list[dict[str, object]], bf: list[dict[str, object]]) -> dict[str, object]:
+        return {
+            "seat": 0,
+            "decision_class": "priority",
+            "prompt": "Choose priority action",
+            "legal_options": [{"option_id": "pass", "label": "Pass priority"}],
+            "pilot_state": {
+                "turn_number": 2,
+                "phase": "precombat_main",
+                "step": "precombat_main",
+                "active_player_id": "p0",
+                "stack": [],
+                "players": [
+                    {
+                        "seat": 0,
+                        "player_id": "p0",
+                        "life": 40,
+                        "hand": hand,
+                        "hand_count": len(hand),
+                        "library_count": 90,
+                        "battlefield": bf,
+                        "graveyard": [],
+                        "command": [],
+                        "exile": [],
+                    }
+                ],
+            },
+        }
+
+    # Frame 1 holds a card named "Copy"; frame 2 shows a token named "Copy" entering battlefield
+    # (fails if frame_of drops is_token: _extract_card_activity would report "Copy" as cast).
+    f1 = games.frame_of(
+        1,
+        _state(
+            [{"name": "Forest", "object_id": "h1"}, {"name": "Copy", "object_id": "h2"}],
+            [{"name": "Plains", "object_id": "l1", "is_token": False}],
+        ),
+        {"selected_option_ids": ["pass"]},
+        ids=True,
+    )
+    f2 = games.frame_of(
+        2,
+        _state(
+            [{"name": "Forest", "object_id": "h1"}, {"name": "Copy", "object_id": "h2"}],
+            [
+                {"name": "Plains", "object_id": "l1", "is_token": False},
+                {"name": "Copy", "object_id": "tok1", "is_token": True},
             ],
-        },
-    }
-    frame = games.frame_of(1, decision, {"selected_option_ids": ["pass"]}, ids=True)
-    bf = frame["players"][0]["battlefield"]  # type: ignore[index]
-    assert bf[0].get("is_token") is True
-    assert "is_token" not in bf[1]
+        ),
+        {"selected_option_ids": ["pass"]},
+        ids=True,
+    )
+    assert f1["players"][0]["battlefield"][0].get("is_token") is None  # type: ignore[index]
+    assert f2["players"][0]["battlefield"][1].get("is_token") is True  # type: ignore[index]
 
     _write_log(
         studio_dir,
         "tok-game",
         header=_played_header(human_seats=[0]),
-        frames=[frame],
+        frames=[f1, f2],
         result={"status": "finished", "winner_seats": [0], "ended_at": "2026-12-29T17:00:00Z"},
     )
     loaded = games.read_game(studio_dir, "tok-game")
@@ -755,7 +776,6 @@ def test_postgame_excludes_bridge_token_permanent_from_cards_drawn(tmp_path: Pat
         loaded["result"],
         0,  # type: ignore[arg-type]
     )
-    assert "Treasure" not in drawn
-    assert "Treasure" not in cast
+    assert "Copy" not in cast
     assert "Plains" not in drawn
-    assert drawn == ["Forest"]
+    assert drawn == ["Forest", "Copy"]
