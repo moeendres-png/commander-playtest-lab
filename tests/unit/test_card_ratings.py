@@ -43,8 +43,15 @@ def test_repository_ratings_are_whole_and_one_yardstick() -> None:
         assert data.ratings
         assert not set(data.ratings) & set(data.sorted_out)
         assert all(rating.date for rating in data.ratings.values())
-    assert len(ratings.load("chulane").ratings) >= 2074
-    assert len(ratings.load("tam").ratings) >= 11667
+    chulane = ratings.load("chulane")
+    tam = ratings.load("tam")
+    assert len(chulane.ratings) == 6892
+    assert len(chulane.sorted_out) == 11789
+    assert all(rating.parts == () for rating in chulane.ratings.values())
+    assert len(tam.ratings) == 5791
+    assert len(tam.sorted_out) == 26785
+    assert all(len(rating.parts) == 5 for rating in tam.ratings.values())
+    assert {rating.role for rating in tam.ratings.values()} == set(rating_board.PART_LABELS)
 
 
 def test_tiers_and_player_counts() -> None:
@@ -487,3 +494,67 @@ def test_collect_reads_the_control_values_the_packets_were_made_with(tmp_path: P
     (out / "schluessel.json").write_text(json.dumps(key), encoding="utf-8")
     with pytest.raises(ValueError, match=r"no control value.*make the packets again"):
         card_ratings.collect(out, folder)
+
+
+def test_task_based_board_and_pool_expose_ranks_and_parts(tmp_path: Path) -> None:
+    tam_board = rating_board.board("tam", 6, tmp_path)
+    assert tam_board["by_task"] is True
+    assert isinstance(tam_board["part_labels"], dict)
+    assert set(tam_board["part_labels"]) == set(rating_board.PART_LABELS)
+    assert all(len(labels) == 5 for labels in tam_board["part_labels"].values())
+    tam_cards = tam_board["cards"]
+    assert isinstance(tam_cards, list)
+    jace = next(c for c in tam_cards if c["name"] == "The Theorist, Jace Beleren")
+    assert (jace["status"], jace["h"], jace["tier"], jace["role"]) == (
+        "rated",
+        90,
+        "S",
+        "planeswalker",
+    )
+    assert (jace["role_rank"], jace["role_total"]) == (1, 319)
+    assert len(jace["parts"]) == 5
+    # Tied #2 planeswalkers share competition rank 2 and skip to the next rank after the tie group.
+    pws = sorted(
+        (c for c in tam_cards if c["status"] == "rated" and c["role"] == "planeswalker"),
+        key=lambda c: (-int(c["h"]), str(c["name"])),
+    )
+    second_value = pws[1]["h"]
+    tied = [c for c in pws if c["h"] == second_value]
+    after = next(c for c in pws if int(c["h"]) < int(second_value))
+    assert all(c["role_rank"] == 2 for c in tied)
+    assert after["role_rank"] == 2 + len(tied)
+
+    chulane_board = rating_board.board("chulane", 6, tmp_path)
+    assert chulane_board["by_task"] is False
+    assert chulane_board["part_labels"] == {}
+    chulane_rated = [c for c in chulane_board["cards"] if c["status"] == "rated"]  # type: ignore[attr-defined]
+    assert all(c["parts"] == [] for c in chulane_rated)
+
+    payload: dict[str, object] = {"cards": [{"oracle_id": jace["oracle_id"]}]}
+    rating_board.attach_pool_ratings(payload, [ratings.DECKS["tam"]], players=6)
+    enriched = payload["cards"][0]  # type: ignore[index]
+    assert enriched["rating_role_rank"] == 1
+    assert enriched["rating_role_total"] == 319
+    assert len(enriched["rating_parts"]) == 5
+    assert enriched["rating_second_role"] == jace["second_role"]
+
+
+def test_rating_fields_without_reading_clear_task_fields() -> None:
+    fields = rating_board.rating_fields(None, False, 6)
+    assert (fields["second_role"], fields["parts"], fields["role_rank"], fields["role_total"]) == (
+        None,
+        [],
+        None,
+        None,
+    )
+
+
+def test_card_ratings_gate_thresholds_are_unchanged() -> None:
+    assert (
+        card_ratings.MAX_OFFSET,
+        card_ratings.MAX_DISTANCE,
+        card_ratings.MAX_FAR_SHARE,
+        card_ratings.MIN_RANK_CORRELATION,
+        card_ratings.MAX_JOB_FAR_SHARE,
+        card_ratings.MIN_JOB_RANK_CORRELATION,
+    ) == (2, 10, 0.15, 0.70, 0.25, 0.50)

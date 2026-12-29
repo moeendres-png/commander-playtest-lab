@@ -21,7 +21,7 @@ const TierBoard = (() => {
   function filter(cards, { query = "", owner = "", kind = "", role = "" } = {}) {
     const term = query.trim().toLocaleLowerCase();
     return cards.filter((card) => isOwner(card, owner) && isKind(card, kind) &&
-      (!role || card.role === role) &&
+      (!role || card.role === role || card.second_role === role) &&
       (!term || [card.name, card.type_line, card.reason].some((text) => text.toLocaleLowerCase().includes(term))));
   }
   // Best first; at the same value the name decides, so the order never hides a second ranking.
@@ -121,9 +121,17 @@ if (typeof document !== "undefined") (() => {
         !cards.length ? h("span", { class: "muted" }, text("No card with these filters", "Keine Karte mit diesen Filtern")) : null));
   }
   function withoutValue(cards) {
+    const sorted = data.by_task
+      ? [
+        text("Sorted out during task screening", "Bei der Sichtung nach Aufgaben aussortiert"),
+        text("No role in the Tam plan found during screening; single good cards may still be among them. They have no value.", "Bei der Sichtung nach Aufgaben wurde keine passende Aufgabe im Tam-Plan erkannt. Einzelne gute Karten können darunter sein. Sie haben keinen Wert."),
+      ]
+      : [
+        text("Sorted out without a new reading", "Ohne neues Lesen aussortiert"),
+        text("An older working value was at most 55, so these cards were not read again. Single good cards may be among them. They have no value.", "Ein älteres Arbeitsurteil lag bei höchstens 55 Punkten, deshalb wurden sie nicht neu gelesen. Einzelne gute Karten können darunter sein. Sie haben keinen Wert."),
+      ];
     const rows = [
-      ["sorted_out", text("Sorted out without a new reading", "Ohne neues Lesen aussortiert"),
-        text("An older working value was at most 55, so these cards were not read again. Single good cards may be among them. They have no value.", "Ein älteres Arbeitsurteil lag bei höchstens 55 Punkten, deshalb wurden sie nicht neu gelesen. Einzelne gute Karten können darunter sein. Sie haben keinen Wert.")],
+      ["sorted_out", sorted[0], sorted[1]],
       ["open", text("Not rated yet", "Noch nicht bewertet"),
         text("No reading by the current guide. That says nothing about how good a card is.", "Noch nicht nach dem heutigen Leitfaden gelesen. Das sagt nichts darüber, wie gut eine Karte ist.")],
     ];
@@ -148,12 +156,31 @@ if (typeof document !== "undefined") (() => {
     return h("p", { class: "muted" }, text("Usage in public decks (does not count): ", "Nutzung in öffentlichen Decks (zählt nicht mit): "),
       counts.map(([bracket, use]) => `${bracket} ${num(use.n, 0)}/${num(use.total, 0)}`).join(" · "));
   }
+  function partsBox(card) {
+    if (!Array.isArray(card.parts) || card.parts.length !== 5) return null;
+    const labels = data.part_labels && data.part_labels[card.role];
+    return h("div", { class: "parts" },
+      h("h3", {}, text("Sub-marks (0–4)", "Teilnoten (0 bis 4)")),
+      ...card.parts.map((mark, index) => {
+        const label = labels && labels[index] ? text(labels[index].en, labels[index].de) : `T${index + 1}`;
+        const formatted = num(mark, mark % 1 ? 1 : 0);
+        return h("div", { class: "part-row" },
+          h("span", { class: "part-label" }, label),
+          h("meter", { class: "part-meter", min: "0", max: "4", value: String(mark), "aria-label": `${label}: ${formatted} / 4` }),
+          h("span", { class: "part-val" }, `${formatted}/4`));
+      }));
+  }
   function choose(card) {
     chosen = card.oracle_id;
     for (const item of document.querySelectorAll(".tile")) item.setAttribute("aria-pressed", String(item.dataset.id === chosen));
     const owned = card.owned
       ? text(`In your collection, ${num(card.free, 0)} available`, `In deiner Sammlung, ${num(card.free, 0)} frei`)
       : text("Not in your collection", "Nicht in deiner Sammlung");
+    const roleLine = role(card.role) + (card.second_role ? ` · ${text("Second role", "Zweitaufgabe")}: ${role(card.second_role)}` : "");
+    const rankRow = card.role_rank && card.role_total
+      ? [h("dt", {}, text("Rank in role", "Platz in Aufgabe")),
+        h("dd", {}, text(`#${num(card.role_rank, 0)} of ${num(card.role_total, 0)} (${role(card.role)})`, `Platz ${num(card.role_rank, 0)} von ${num(card.role_total, 0)} (${role(card.role)})`))]
+      : [];
     const inspect = card.owned && card.card_id
       ? h("a", { class: "button", href: `${$("usage").href}#inspect=${encodeURIComponent(card.card_id)}&oracle=${encodeURIComponent(card.oracle_id)}` }, text("Add to deck →", "Ins Deck →")) : null;
     $("detail").hidden = false;
@@ -166,11 +193,13 @@ if (typeof document !== "undefined") (() => {
       h("p", { class: "muted" }, text("Model judgement, not a measured win rate.", "Modellurteil, keine gemessene Siegrate.")),
       h("p", {}, card.reason),
       h("dl", {},
-        h("dt", {}, text("Role", "Aufgabe")), h("dd", {}, role(card.role)),
+        h("dt", {}, text("Role", "Aufgabe")), h("dd", {}, roleLine),
+        ...rankRow,
         h("dt", {}, text("Certainty", "Sicherheit")), h("dd", {}, CONFIDENCE[card.confidence]),
         h("dt", {}, text("Table size", "Spielerzahl")), h("dd", {}, `4: ${signed(card.d4)} · 6: ${card.h6} · 8: ${signed(card.d8)}`),
         h("dt", {}, text("Collection", "Sammlung")), h("dd", {}, owned),
         h("dt", {}, text("Read on", "Gelesen am")), h("dd", {}, card.date)),
+      partsBox(card),
       usage(card), inspect ? h("div", { class: "actions" }, inspect) : null));
     $("detail").focus({ preventScroll: true });
   }
@@ -188,9 +217,10 @@ if (typeof document !== "undefined") (() => {
       if (first) $("owner").value = TierBoard.firstOwner(data);
       $("loading").textContent = "";
       const c = data.counts;
+      const mode = data.by_task ? text(" (rated by task)", " (nach Aufgaben bewertet)") : "";
       $("coverage").textContent = text(
-        `Data as of ${data.updated}: ${num(c.rated, 0)} cards read, ${num(c.sorted_out, 0)} sorted out, ${num(c.open, 0)} not rated yet. Of your ${num(c.owned, 0)} cards in this pool, ${num(c.owned_rated, 0)} are rated.`,
-        `Stand ${data.updated}: ${num(c.rated, 0)} Karten gelesen, ${num(c.sorted_out, 0)} aussortiert, ${num(c.open, 0)} noch nicht bewertet. Von deinen ${num(c.owned, 0)} Karten in diesem Kartenpool sind ${num(c.owned_rated, 0)} bewertet.`);
+        `Data as of ${data.updated}${mode}: ${num(c.rated, 0)} cards read, ${num(c.sorted_out, 0)} sorted out, ${num(c.open, 0)} not rated yet. Of your ${num(c.owned, 0)} cards in this pool, ${num(c.owned_rated, 0)} are rated.`,
+        `Stand ${data.updated}${mode}: ${num(c.rated, 0)} Karten gelesen, ${num(c.sorted_out, 0)} aussortiert, ${num(c.open, 0)} noch nicht bewertet. Von deinen ${num(c.owned, 0)} Karten in diesem Kartenpool sind ${num(c.owned_rated, 0)} bewertet.`);
       render();
       const wanted = first ? new URLSearchParams(location.hash.slice(1)).get("focus") : chosen;
       const card = wanted && data.cards.find((item) => item.oracle_id === wanted && item.tier);

@@ -30,28 +30,74 @@ genutzt? Werte von 0 bis 100 in Fünferschritten, gültig am Tisch mit sechs Spi
 `d4` und `d8` (-15 bis +15) verschieben den Wert bei vier und acht Spielern; fünf und sieben liegen
 mit der halben Verschiebung dazwischen. Der Wert bleibt in 0 bis 100.
 
-## Stand (aus den Dateien gezählt, 27.12.2026)
+## Stand (aus den Dateien gezählt: Chulane 27.12.2026, Tam 28.12.2026)
 
-| | Chulane | Tam |
+| | Chulane (27.12.) | Tam (28.12., nach Aufgaben) |
 |---|---|---|
-| Karten mit Wert | 6.892 | 13.224 |
-| davon zweimal gelesen und gemittelt (`readings` 2) | 2.266 von 6.892 | 2.334 von 13.224 |
-| Zeilen in den Blöcken (mit ersetzten Lesungen) | 9.752 | 16.434 |
-| aussortiert, ohne Wert | 11.789 | 19.352 |
-| S / A / B | 5 / 81 / 407 | 7 / 60 / 291 |
-| C / D / F | 973 / 2.659 / 2.767 | 887 / 3.375 / 8.604 |
+| Karten mit Wert | 6.892 | 5.791 |
+| davon mindestens zweimal gelesen (`readings` ≥ 2) | 2.266 von 6.892 | 4.014 von 5.791 (`3.891` × 2, `123` × 3, `1.777` × 1) |
+| Zeilen in den Blöcken (mit ersetzten Lesungen) | 9.752 | 5.791 |
+| aussortiert, ohne Wert | 11.789 | 26.785 |
+| Pool gesamt (gelesen + aussortiert) | 18.681 | 32.576 |
+| S / A / B | 5 / 81 / 407 | 3 / 41 / 273 |
+| C / D / F | 973 / 2.659 / 2.767 | 882 / 2.494 / 2.098 |
 
-- Alle Karten ab 50 Punkten wurden zweimal gelesen (Chulane 1.019 von 1.019, Tam 727 von 727).
-- Die Blindprobe vom 23.12. deckt die Blöcke vom 24. und 27.12. nicht ab. Die Blöcke vom 27.12. sind über
+- Chulane (unverändert auf Stand 27.12.): Alle Karten ab 50 Punkten wurden zweimal gelesen (1.019 von 1.019).
+  Die Blindprobe vom 23.12. deckt die Blöcke vom 24. und 27.12. nicht ab. Die Blöcke vom 27.12. sind über
   zurückgehaltene Referenzkarten geprüft (`held_back` in `manifest.json`). Das ist keine unabhängige
   Prüfung: dieselben Leser, dieselbe Modell-Referenz, und 12 Kontrollkarten je Auftrag der großen Läufe
   stammten noch aus der alten Vorauswahl.
+- Tam (28.12., Issue #2608): Vollständige Umstellung auf Aufgaben-Bewertung nach
+  `leitfaden/tam-aufgaben.md` (19 Aufgaben in `ratings.ROLES`, 5 Teilnoten `0..4` in `parts`, optional
+  `second_role`, Gesamtwert `h` für 6 Spieler, `d4`/`d8`). Die 30 älteren Tam-Blöcke (23.–27.12.) wurden
+  entfernt; `blindprobe/20261223-tam.jsonl` und `rohlesung/20261227.jsonl` bleiben als historische
+  Belegdaten erhalten.
+- Tam-Abdeckung: `20261228-aufgaben-kern.jsonl` (`3.397`, alle `readings` ≥ 2 inkl. `123` Tie-Break),
+  `20261228-aufgaben-funde.jsonl` (`2.320`, `543` doppelt gelesen über `f_zweit`, `1.777` einfach unter 35
+  und nicht im Besitz), `20261228-aufgaben-nachlese.jsonl` (`74`, alle doppelt gelesen: 2 fehlende
+  `x49`-Karten, 2 hoch eingestufte Aussortierte, 70 Besitzkarten mit altem Wert 25/30). Alle `2.177`
+  Tam-Karten ab 35 Punkten und alle `802` ab 50 Punkten haben mindestens 2 Lesungen (0 Ausnahmen).
+  Alle `319` Planeswalker sind im Datensatz; S-Tier (`3`): Command Tower (100), Sol Ring (90),
+  The Theorist, Jace Beleren (90). Von 1.653 Besitzkarten im Tam-Pool sind 550 bewertet (S=2, A=4,
+  B=22, C=94, D=214, F=214; alle Besitz-Planeswalker und alle Besitzkarten mit früherem Wert ≥ 25)
+  und 1.103 weiterhin aussortiert (alle früher 0–20 und in der Sichtung nicht ausgewählt; 0 mit
+  früherem Wert ≥ 25).
 
-## Abstand zur Referenzlesung
+## Tam-Adjudikation und Kontrollgrenzen (28.12.2026, #2608)
 
-Heutiger Wert minus Referenz (`kontrolle/`), für alle Referenzkarten mit Wert:
+Die Schwellenwerte in `scripts/card_ratings.py` wurden **nicht** verändert (`MAX_OFFSET=2`,
+`MAX_DISTANCE=10`, `MAX_FAR_SHARE=0.15`, `MIN_RANK_CORRELATION=0.70`, je Auftrag `MAX_JOB_FAR_SHARE=0.25`,
+`MIN_JOB_RANK_CORRELATION=0.50`). Die alte Referenz `kontrolle/tam.jsonl` stammt vom früheren Leitfaden;
+deshalb wurden drei Werte nach Owner-Option 1 (28.12.2026, #2608) einzeln über die verdeckten
+Kontrollkarten (`control=True`, `CTL-only`) adjudiziert:
 
-| | Chulane 24.12. | Chulane 27.12., dieselben Karten | Chulane 27.12., alle | Tam 27.12., alle |
+| Lauf / Auftrag | Alle Referenzkarten (`ALL`) | Nur verdeckte Kontrollkarten (`CTL-only`) | Übrige Alt-Referenz (`NON-CTL REF`) |
+|---|---|---|---|
+| `g1` (`3.397`) | `n=480`, off `−0,42`, dist `7,29`, far `0,081`, rho `0,87` (PASS) | — | — |
+| `g2` gesamt (`3.397`) | `n=480`, off `−0,29`, dist `8,88`, far `0,156`, rho `0,83` | `n=300`, off `+0,53`, dist `7,63`, far `0,123`, rho `0,78` (PASS) | `n=180`, off `−1,67`, dist `10,94`, far `0,211`, rho `0,72` |
+| `g2` Auftrag `004` (Versuch 1) | `n=50`, off `−0,20`, dist `10,20`, far `0,180`, rho `0,80` | `n=30`, dist `9,00`, far `0,100`, rho `0,70` (PASS) | — |
+| `g3_tiebreak` (`123`, \|g1−g2\|≥25) | `n=36`, off `−0,56`, dist `8,89`, far `0,139`, rho `0,74` (PASS) | `n=30`, off `−0,83`, dist `7,83`, far `0,100`, rho `0,71` (PASS) | — |
+| `f1` gesamt (`2.244`) | `n=211`, off `−0,47`, dist `7,77`, far `0,137`, rho `0,83` (PASS) | `n=180`, off `−0,78`, dist `7,44`, far `0,122`, rho `0,84` (PASS) | — |
+| `f1` Auftrag `000` (Versuch 1) | `n=38`, off `−0,13`, dist `9,87`, far `0,263`, rho `0,73` | `n=30`, off `0,00`, dist `9,33`, far `0,233`, rho `0,73` (PASS) | — |
+| `f2` (`76`) | `n=32`, off `+0,62`, dist `4,69`, far `0,000`, rho `0,81` (PASS) | — | — |
+| `f_zweit` (`543`) | `n=70`, off `0,00`, dist `8,43`, far `0,143`, rho `0,79` (PASS) | `n=60`, off `+0,25`, dist `6,92`, far `0,100`, rho `0,81` (PASS) | — |
+| `f3_1` + `f3_2` (`74`) | `n=64`, off `+0,39`, dist `6,80`, far `0,109`, rho `0,83` (PASS) | — | — |
+
+- **`UNKNOWN / NOT_RUN`:** Die rohen Sichtungs-Antwortdateien (`sicht/*.txt`) lagen im Archiv nicht vor;
+  die 85-%-Kontrollgrenze der Sichtung ist daher `UNKNOWN / NOT_RUN` und nicht als `PASS` gewertet.
+- Der Tie-Break (`g3_tiebreak`) entschied bei `123` Karten mit `|g1−g2| ≥ 25`: `94` nahe `g2`,
+  `23` nahe `g1`, `6` mittig.
+- Blinder Direktvergleich (`158` Spitzenkarten in `15` Aufgaben, ohne Werte): Top-5-Überlappung 4/5 oder
+  5/5 in 12 von 15 Aufgaben (Details in #2608).
+- 15 Owner-Paare (`B+-A-BAAAAABBAA`): 12 Richtungspaare `7 MATCH, 3 TIE, 2 CONFLICT`; 3 Gleichpaare
+  `1 EQUAL_OK (+5)`, `2 EQUAL_SPREAD (±15)`. Keine Einzelkarten-Sonderregeln.
+
+## Abstand zur Referenzlesung (Chulane-Verlauf, unverändert 27.12.2026)
+
+Heutiger Wert minus Referenz (`kontrolle/`), für alle Referenzkarten mit Wert (Tam-Spalte 27.12.
+historisch, ersetzt durch die Tam-Adjudikation oben):
+
+| | Chulane 24.12. | Chulane 27.12., dieselben Karten | Chulane 27.12., alle | Tam 27.12. (historisch) |
 |---|---|---|---|---|
 | Karten | 211 | 211 | 265 | 369 |
 | Versatz im Mittel | -4,6 | -2,9 | -2,5 | -1,0 |
@@ -64,14 +110,14 @@ Heutiger Wert minus Referenz (`kontrolle/`), für alle Referenzkarten mit Wert:
   keine Prüfung; zurückgehaltene Karten stehen je Block in `held_back`.
 - Wo der restliche Versatz bei Chulane sitzt, ist nicht bestimmt. Nach dem heutigen Wert gruppiert liegt
   er unter 35 Punkten (−3,5 an 169 Karten; 35 bis 45: −0,4 an 39; ab 50: −0,9 an 57), nach der Referenz
-  gruppiert darüber (−0,1 an 147; −5,3 an 52; −5,5 an 66). Beides enthält Rückkehr zur Mitte. Bei Tam
-  sind es nach der Referenz ab 50 Punkten −9,7 (67 Karten).
+  gruppiert darüber (−0,1 an 147; −5,3 an 52; −5,5 an 66). Beides enthält Rückkehr zur Mitte. Chulane
+  wurde im Auftrag #2608 ausdrücklich nicht neu bewertet.
 - Warum Chulane zu niedrig stand, wahrscheinlich mit: Eine zweite Lesung bekam nur, wer beim ersten Lesen
   mindestens 50 erreichte. Zu hohe Erstwerte wurden so gemittelt, zu niedrige blieben stehen. Dazu kamen
   zwei zu strenge Blöcke.
 - In den vier großen Läufen vom 27.12. lagen die Leser im Mittel 6 Punkte über der Referenz (Tam +6,5 an
   166 Karten, Chulane +5,8 an 189), auch mit Eichkarten; je Auftrag über alle Läufe −0,1 bis +11,0.
-- **Abweichung vom Plan:** Der erste Tam-Lauf wurde an der vorher festgelegten Grenze (12 Kontrollkarten,
+- **Abweichung vom Plan (27.12.):** Der erste Tam-Lauf wurde an der vorher festgelegten Grenze (12 Kontrollkarten,
   höchstens 5 Punkte) in allen drei Aufträgen abgewiesen. Danach entstand die Angleichung, deren Form an
   diesen Lesungen gewählt wurde; mit ihr wurde derselbe Lauf doch angenommen und mit der zweiten Lesung
   gemittelt. An der alten Grenze wären mit Eichkarten auch 1 von 3 Tam- und 1 von 4 Chulane-Aufträgen
@@ -85,32 +131,29 @@ Heutiger Wert minus Referenz (`kontrolle/`), für alle Referenzkarten mit Wert:
 
 | Datei | Spalten | Inhalt |
 |---|---|---|
-| `chulane/`, `tam/`: `JJJJMMTT-name.jsonl` | `oracle_id`, `name`, `h`, `d4`, `d8`, `role`, `confidence`, `reason` | Lesungen; `h` ist der Wert bei sechs Spielern |
-| `chulane/`, `tam/`: `aussortiert.jsonl` | `oracle_id`, `name` | nicht neu gelesen, kein Wert und keine Null |
-| `kontrolle/<deck>.jsonl` | `oracle_id`, `name`, `h`, `reason` | Referenzlesung (548 Chulane, 549 Tam): verdeckte Kontrollkarten, Eichkarten, Maßstab der Angleichung |
-| `blindprobe/…jsonl` | `oracle_id`, `name`, `h`, `h_datensatz` | erneute Lesung und der damalige Wert im Datensatz |
-| `rohlesung/…jsonl` | `deck`, `run`, `job`, `control`, `oracle_id`, `name`, `h_roh` | Werte der Leser vom 27.12. vor der Angleichung, in Paketreihenfolge, samt der zwei Prüflesungen und der abgewiesenen Lesung; nur zum Nachrechnen |
-| `manifest.json` | je Datei `lines`, `sha256`, teils `control_offset`, `shift`, `held_back`, `held_back_jobs`, `readings`, `note` | Prüfsummen, Versatz und Prüfung je Block |
+| `chulane/`: `JJJJMMTT-name.jsonl` | `oracle_id`, `name`, `h`, `d4`, `d8`, `role`, `confidence`, `reason` | Lesungen; `h` ist der Wert bei sechs Spielern |
+| `tam/`: `JJJJMMTT-name.jsonl` | zusätzlich `second_role`, `parts` (5 Teilnoten `0..4`) | Aufgaben-Lesungen (28.12.2026); `h` ist der Wert bei sechs Spielern |
+| `chulane/`, `tam/`: `aussortiert.jsonl` | `oracle_id`, `name` | nicht neu gelesen bzw. in der Sichtung nicht ausgewählt, kein Wert und keine Null |
+| `kontrolle/<deck>.jsonl` | `oracle_id`, `name`, `h`, `reason` | Referenzlesung (548 Chulane, 549 Tam, alter Leitfaden): verdeckte Kontrollkarten, Eichkarten, Maßstab der Angleichung |
+| `blindprobe/…jsonl` | `oracle_id`, `name`, `h`, `h_datensatz` | erneute Lesung und der damalige Wert im Datensatz (historischer Beleg) |
+| `rohlesung/…jsonl` | `deck`, `run`, `job`, `control`, `oracle_id`, `name`, `h_roh` | Werte der Leser vom 27.12. vor der Angleichung (historischer Beleg) |
+| `manifest.json` | je Datei `lines`, `sha256`, teils `control_offset`, `shift`, `held_back`, `held_back_jobs`, `ctl_only_*`, `owner_adjudication`, `screening_control_threshold`, `readings`, `note` | Prüfsummen, Versatz, Adjudikation und Prüfung je Block |
 
-- `role` ist eine der Aufgaben in `ratings.ROLES`, `confidence` ist `s` (sicher), `m` (mittel) oder
-  `u` (unsicher).
+- `role` ist eine der Aufgaben in `ratings.ROLES`, `second_role` optional eine zweite Aufgabe (nur Tam),
+  `parts` fünf Teilnoten `0..4` passend zur Hauptaufgabe (`rating_board.PART_LABELS`), `confidence` ist
+  `s` (sicher), `m` (mittel) oder `u` (unsicher).
 - Eine Karte, mehrere Lesungen: Es gilt der Block, dessen Dateiname zuletzt sortiert. Ältere Zeilen
   bleiben als Vorversion stehen.
 - Zweitlesung: gespeichert wird das Mittel beider Lesungen in Fünferschritten (liegt es genau
   dazwischen, zählt die zweite); ab 20 Punkten Abstand steht `confidence` auf `u`.
-- Aussortiert sind Karten, deren älteres Arbeitsurteil höchstens 55 Punkte betrug und die seitdem nicht
-  gelesen wurden. Nachgelesen wurde am 27.12. (#2603), was in Decks vorkommt: EDHREC-Rang bis 5.000
-  (Scryfall-Stand 18.12.2026), für Chulane dazu alles in mindestens 25 von 10.551 gespeicherten Decks,
-  für Tam alles in mindestens einer von 167 Listen. Nutzung und Besitz bestimmen nur die Auswahl.
-- Von diesen nachgelesenen kamen bei Chulane 20 von 1.578 und bei Tam 1 von 1.557 auf 60 oder mehr. Alle
-  eigenen Karten im Pool haben einen Wert.
-- Unter dem Rest können noch einzelne gute Karten stecken. Von den aussortierten stehen 283 (Chulane) und
-  180 (Tam) in der Referenzlesung: 6 und 0 davon ab 45, keine ab 60.
-- `tam/20261224-kontrolle-b031-b035` ersetzt zwei Blöcke, deren Kontrollversatz über 5 Punkten lag. Auch
-  dabei wurde ein Auftrag abgewiesen (Versatz 5,4) und neu gelesen (4,6). Zu den ersetzten Werten beträgt
-  der mittlere Abstand rund 5 Punkte.
-- 49 Karten aus b031 und b035 fehlten im Ersatzblock und standen wohl zu hoch. Sie wurden am 27.12.
-  zweimal neu gelesen und liegen jetzt im Mittel 6,6 Punkte tiefer (4 B, 34 C, 9 D, 2 F).
+- Chulane (27.12.): Aussortiert sind Karten, deren älteres Arbeitsurteil höchstens 55 Punkte betrug und
+  die seitdem nicht gelesen wurden; nachgelesen wurden EDHREC-Rang bis 5.000 (Scryfall 18.12.2026) und
+  mindestens 25 von 10.551 gespeicherten Decks (20 von 1.578 auf 60+). Alle eigenen Karten im Pool haben
+  einen Wert. Unter dem Rest stehen 283 in der Referenzlesung (6 ab 45, keine ab 60).
+- Tam (28.12.): Aussortiert sind `26.785` Karten, die in der Sichtung nach Aufgaben (`leitfaden/sichtung-aufgaben.md`)
+  nicht ausgewählt wurden; `74` ergänzende Karten (u. a. `70` Besitzkarten mit altem Wert 25/30) stehen
+  in `20261228-aufgaben-nachlese.jsonl`. Die rohe 85-%-Sichtungs-Kontrollgrenze bleibt mangels
+  `sicht/*.txt` im Archiv `UNKNOWN / NOT_RUN`.
 - `chulane/20261227-b002-b009` ersetzt zwei Blöcke, die gegen alle Referenzkarten 7,5 (12 Karten) und
   15,5 Punkte (11 Karten) zu niedrig lagen. `chulane/20261227-grenzfaelle` ist die zweite Lesung aller
   übrigen bis dahin einmal gelesenen Karten mit 35 bis 45 Punkten.

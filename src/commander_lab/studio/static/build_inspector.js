@@ -149,8 +149,10 @@
         : buildCopy("Availability unknown", "Verfügbarkeit unbekannt");
       const rated = entry && ratingForCard(entry);
       const summary = rated ? ratingSummaryText(rated) : "";
+      const marks = rated && Array.isArray(rated.rating_parts) && rated.rating_parts.length === 5
+        ? ` · ${rated.rating_parts.join("/")}` : "";
       rating.hidden = !summary;
-      rating.replaceChildren(h("strong", {}, summary ? `${rated.rating_tier} · ${summary}` : ""), summary && rated.rating_reason ? ` – ${rated.rating_reason}` : "");
+      rating.replaceChildren(h("strong", {}, summary ? `${rated.rating_tier} · ${summary}${marks}` : ""), summary && rated.rating_reason ? ` – ${rated.rating_reason}` : "");
       minus.disabled = !editable(entry) || qty(entry.card_id) < 1;
       plus.disabled = !editable(entry) || qty(entry.card_id) >= maxCopies(entry);
       more.disabled = !entry;

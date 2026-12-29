@@ -408,3 +408,9 @@ print(json.dumps({{"packed": packed, "other": value() == "vorbereitet"}}))
 """,
     )
     assert result == {"packed": "vorbereitet", "other": False}
+
+
+def test_tam_commander_name_matches_studio() -> None:
+    from commander_lab.studio.finder_pool_core import COMMANDERS
+
+    assert build.TAM == COMMANDERS["tam"] == "Tam, the Possibility"

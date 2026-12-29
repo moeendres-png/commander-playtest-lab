@@ -1,5 +1,9 @@
 # Bewertungsleitfaden v5 (Commander-Karten, 0 bis 100 in 5er-Schritten)
 
+> **Hinweis (28.12.2026, #2608):** Für Tam gilt seit dem 28.12.2026 der Leitfaden nach Aufgaben
+> (`tam-aufgaben.md`). Diese Datei bleibt nur als Herkunftsnachweis der älteren Referenzlesung
+> (`kontrolle/tam.jsonl`, `blindprobe/20261223-tam.jsonl`, `rohlesung/20261227.jsonl`) erhalten.
+
 Frage: "Wenn diese Karte einen Platz im abgestimmten Deck dieses Commanders belegt, wie gut ist dieser Platz genutzt?"
 Tisch: 6 Spieler, faire abgestimmte Decks (starke Synergien, keine schnellen Endlos-Kombos).
 

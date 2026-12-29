@@ -296,358 +296,181 @@
    "lines": 7510,
    "sha256": "4f9ca6ed928f0da7e960095c3c6292f0fded018c733b4cbb64fd7187c1e369b6"
   },
-  "tam/20261223-b003.jsonl": {
-   "lines": 429,
-   "sha256": "42b04bdf698b42db9b74cada36a191feea7586315b08c4378ac79d2363bdab31",
-   "control_offset": [
-    -3.8
-   ]
+  "tam/20261228-aufgaben-funde.jsonl": {
+   "lines": 2320,
+   "sha256": "2fba44d2153985abfea8de74e08cadff7eed1e237145401801723e876cd89514",
+   "guide": "data/ratings/leitfaden/tam-aufgaben.md@b6473432b",
+   "readings": "1 or 2 (543 cards >= 35 or owned double-read via f_zweit)",
+   "shifts": {
+    "f1": {
+     "0": 11.74,
+     "1": 8.63,
+     "2": 14.89,
+     "3": 13.22,
+     "4": 16.31,
+     "5": 9.89
+    },
+    "f2": {
+     "0": 9.92
+    },
+    "f_zweit": {
+     "0": 14.14,
+     "1": 13.01
+    }
+   },
+   "held_back_f1": {
+    "cards": 211,
+    "offset": -0.47,
+    "distance": 7.77,
+    "far_share": 0.137,
+    "rank_correlation": 0.83
+   },
+   "ctl_only_f1": {
+    "cards": 180,
+    "offset": -0.78,
+    "distance": 7.44,
+    "far_share": 0.122,
+    "rank_correlation": 0.84
+   },
+   "held_back_f2": {
+    "cards": 32,
+    "offset": 0.62,
+    "distance": 4.69,
+    "far_share": 0.0,
+    "rank_correlation": 0.81
+   },
+   "held_back_f_zweit": {
+    "cards": 70,
+    "offset": 0.0,
+    "distance": 8.43,
+    "far_share": 0.143,
+    "rank_correlation": 0.79
+   },
+   "ctl_only_f_zweit": {
+    "cards": 60,
+    "offset": 0.25,
+    "distance": 6.92,
+    "far_share": 0.1,
+    "rank_correlation": 0.81
+   },
+   "owner_adjudication": "Owner Option 1 (2026-12-28, #2608): f1 job 000 uses Attempt 1 (ALL far_share 0.263 vs 0.250, CTL-only PASS distance 9.33, far_share 0.233, rho 0.73). Gate thresholds in scripts/card_ratings.py remain unchanged.",
+   "screening_control_threshold": "UNKNOWN / NOT_RUN (raw sicht/*.txt files not present in provided archive)"
   },
-  "tam/20261223-b004.jsonl": {
-   "lines": 457,
-   "sha256": "ff9c87c44cff113b05efdf55533df415bd37aba8aa344056a998e952fadb1218",
-   "control_offset": [
-    -0.6
-   ]
-  },
-  "tam/20261223-b005.jsonl": {
-   "lines": 430,
-   "sha256": "313e45e5740d214a37abdaaaf20aae53a2635c011fa7b0720160a3801274bfab",
-   "control_offset": [
-    1.9
-   ]
-  },
-  "tam/20261223-b006.jsonl": {
-   "lines": 425,
-   "sha256": "2a67df301ebf8c99a51f6b2ac20fa03eaee23e3669d3e131c7927fcefda7137e",
-   "control_offset": [
-    1.9
-   ]
-  },
-  "tam/20261223-b007.jsonl": {
-   "lines": 405,
-   "sha256": "d7c52362ada75d837bc65cc00f2a0bcb5e24d3a1bfb4a77ab6f0b4704c95308a",
-   "control_offset": [
-    0.6
-   ]
-  },
-  "tam/20261223-b010.jsonl": {
-   "lines": 392,
-   "sha256": "efa40bb8f45a23111919dfe4564d89c411e84f61e69fadc39253d839673f39ac",
-   "control_offset": [
-    0.6
-   ]
-  },
-  "tam/20261223-b011.jsonl": {
-   "lines": 392,
-   "sha256": "235ddce004688c6964893856da04b1c53c9e80f4deaef56a5941080216194b2f",
-   "control_offset": [
-    5
-   ]
-  },
-  "tam/20261223-b012.jsonl": {
-   "lines": 392,
-   "sha256": "c704797efdc446c733e8316ee59496ae4711ce672440f5f57716b82614f0e60b",
-   "control_offset": [
-    1.2
-   ]
-  },
-  "tam/20261223-b013.jsonl": {
-   "lines": 397,
-   "sha256": "d3ac0b274792b7e8dcbe1b6458c352862fba999ead135fe052c47131c897cc87",
-   "control_offset": [
-    3.8
-   ]
-  },
-  "tam/20261223-b023.jsonl": {
-   "lines": 396,
-   "sha256": "6ae28dcb755d8052715084d3e2d19461977fb2f3768c6caf6cc51f4e030ab5e9",
-   "control_offset": [
-    2.5
-   ]
-  },
-  "tam/20261223-b024.jsonl": {
-   "lines": 395,
-   "sha256": "4abc8159ecd710acf076e03a4c6cd8882d34af5a42c12eb49a923a3cb47939c6",
-   "control_offset": [
-    -2.5
-   ]
-  },
-  "tam/20261223-b025.jsonl": {
-   "lines": 399,
-   "sha256": "7bfdf1802ea84800818be0eaf0a9e89c3d418e55361e7491a19539fbf20a6c65",
-   "control_offset": [
-    0.6
-   ]
-  },
-  "tam/20261223-b026.jsonl": {
-   "lines": 394,
-   "sha256": "10c6237b3750e7cfdc88580f70cc90f0280a7b2b1abb8232a9e8c7fb598e70f0",
-   "control_offset": [
-    -0.6
-   ]
-  },
-  "tam/20261223-b027.jsonl": {
-   "lines": 394,
-   "sha256": "87a2503e4d66d8cfaade706d7633dbe94913954cbe5ff8e6b021bf2fbff3b057",
-   "control_offset": [
-    1.2
-   ]
-  },
-  "tam/20261223-b028.jsonl": {
-   "lines": 393,
-   "sha256": "557fcc62de5e848560c2013052de2c40e4ead857ad5fab018e60baec811a9b26",
-   "control_offset": [
-    1.9
-   ]
-  },
-  "tam/20261223-b029.jsonl": {
-   "lines": 394,
-   "sha256": "f0d214098ceb5f9297601b7f8a8b94b7a45dad0b31375d6dbd94e5391d6fd557",
-   "control_offset": [
-    -1.9
-   ]
-  },
-  "tam/20261223-b030.jsonl": {
-   "lines": 396,
-   "sha256": "cda119bbfc288e98bfff4da720a007613bd31d92ebde5f4f2771437160bda399",
-   "control_offset": [
-    -0.6
-   ]
-  },
-  "tam/20261223-b031.jsonl": {
-   "lines": 392,
-   "sha256": "e37fbd7c305114655a2d0dcaa97eb3b0a16c8c037df78eb175461c753db4347a",
-   "control_offset": [
-    7.5,
-    6.2
-   ],
-   "note": "Mittel aus zwei Lesungen (Versatz untereinander -0.3). Ersetzt durch 20261224-kontrolle-b031-b035, weil der Kontrollversatz über 5 Punkten lag; siehe README."
-  },
-  "tam/20261223-b032.jsonl": {
-   "lines": 392,
-   "sha256": "c933acccb63b609476acc2b5f6dac04fe0757e5a616b423f44148573eb4a10c7",
-   "control_offset": [
-    -1.2
-   ]
-  },
-  "tam/20261223-b033.jsonl": {
-   "lines": 396,
-   "sha256": "e176142ac6112141e385bfef9a62b1fc4cf5bfe2da668f38636bb20de5777f61",
-   "control_offset": [
-    3.1
-   ]
-  },
-  "tam/20261223-b034.jsonl": {
-   "lines": 392,
-   "sha256": "c1e9b66e76f1249c907357b1918630752feb0fea188b30b2ce14acebe147dd63",
-   "control_offset": [
-    0
-   ]
-  },
-  "tam/20261223-b035.jsonl": {
-   "lines": 395,
-   "sha256": "2206f52cda7b62e488585b682cb7666bd042e0e487fe074aa97ad2184e640f69",
-   "control_offset": [
-    8.1,
-    6.9
-   ],
-   "note": "Mittel aus zwei Lesungen (Versatz untereinander -1.5). Ersetzt durch 20261224-kontrolle-b031-b035, weil der Kontrollversatz über 5 Punkten lag; siehe README."
-  },
-  "tam/20261223-b036.jsonl": {
-   "lines": 396,
-   "sha256": "29e94d94a1eb99e2c3de3490f14eed3fea3917b65388d12ee2bf3a94579cc4af",
-   "control_offset": [
-    -3.1
-   ]
-  },
-  "tam/20261223-b037.jsonl": {
-   "lines": 396,
-   "sha256": "180faa18100bbd1c5f9142300aed03380ac6e54a14ebe4ce348d925dd6a6020d",
-   "control_offset": [
-    1.2
-   ]
-  },
-  "tam/20261223-grenzfaelle.jsonl": {
-   "lines": 1182,
-   "sha256": "ffa08161cec0f7c133bba1c7e6339bcbe31c638daa064c0accdc6d32ca823994",
-   "control_offset": [
-    -1.2,
-    -0.8
-   ]
-  },
-  "tam/20261223-laender-planeswalker.jsonl": {
-   "lines": 886,
-   "sha256": "e99c014debe032144c2eee22ba274271225a131af2449f832e98dac7c954ce96",
-   "control_offset": [
-    4.6,
-    -0.4
-   ]
-  },
-  "tam/20261223-zweitlesung-a.jsonl": {
-   "lines": 594,
-   "sha256": "8ef779f134122f7516e306c0525014b115e42928198f0fc0d5fe1caa0c10073e",
-   "control_offset": [
-    4.2
-   ],
-   "readings": 2
-  },
-  "tam/20261223-zweitlesung-b.jsonl": {
-   "lines": 325,
-   "sha256": "d68d88497f9da9af473f056686fdda4dcd4a830020397bdb0d2885df1291c046",
-   "control_offset": [
-    0.4
-   ],
-   "readings": 2
-  },
-  "tam/20261224-kontrolle-b031-b035.jsonl": {
-   "lines": 738,
-   "sha256": "6613710dd0614f6c849245d534cb0a5dee8ebb7a5ebd80766bd83ec0d96e2440",
-   "control_offset": [
-    1.7,
-    4.6
-   ],
-   "readings": 1
-  },
-  "tam/20261224-zweitlesung.jsonl": {
-   "lines": 6,
-   "sha256": "3925d74663ffeb6b95f584b3ed33b540ef1715adf0553e892b689094ea5e9a0e",
-   "control_offset": [
-    2.1
-   ],
-   "readings": 2
-  },
-  "tam/20261227-aussortierte.jsonl": {
-   "lines": 1455,
-   "sha256": "350c6e933da1e1bc4c2f2ca6bed861614b2776d584c1d7e2ddf4ece57cbb3013",
-   "shift": [
-    11.0,
-    16.4,
-    10.6
-   ],
-   "held_back": {
-    "cards": 83,
-    "offset": 0.18,
-    "distance": 5.36,
-    "far_share": 0.024,
+  "tam/20261228-aufgaben-kern.jsonl": {
+   "lines": 3397,
+   "sha256": "899fcd763258040fccba65c9a01e9ed66ef5cb656b9869356f84c12008f7b37c",
+   "guide": "data/ratings/leitfaden/tam-aufgaben.md@b6473432b",
+   "readings": 2,
+   "tiebreak_readings": 123,
+   "shifts": {
+    "g1": {
+     "0": 11.87,
+     "1": 9.15,
+     "2": 7.78,
+     "3": 9.88,
+     "4": 13.94,
+     "5": 8.82,
+     "6": 12.97,
+     "7": 8.71,
+     "8": 12.73,
+     "9": 11.95
+    },
+    "g2": {
+     "0": 13.13,
+     "1": 9.8,
+     "2": 11.68,
+     "3": 9.33,
+     "4": 13.04,
+     "5": 11.38,
+     "6": 12.1,
+     "7": 11.02,
+     "8": 12.34,
+     "9": 16.17
+    },
+    "g3_tiebreak": {
+     "0": 16.29
+    }
+   },
+   "held_back_g1": {
+    "cards": 480,
+    "offset": -0.42,
+    "distance": 7.29,
+    "far_share": 0.081,
+    "rank_correlation": 0.87
+   },
+   "held_back_g2": {
+    "cards": 480,
+    "offset": -0.29,
+    "distance": 8.88,
+    "far_share": 0.156,
+    "rank_correlation": 0.83
+   },
+   "ctl_only_g2": {
+    "cards": 300,
+    "offset": 0.53,
+    "distance": 7.63,
+    "far_share": 0.123,
     "rank_correlation": 0.78
    },
-   "readings": 1,
-   "held_back_jobs": [
-    {
-     "cards": 30,
-     "offset": 0.83,
-     "distance": 4.83,
-     "far_share": 0.0,
-     "rank_correlation": 0.78
-    },
-    {
-     "cards": 26,
-     "offset": -0.38,
-     "distance": 6.15,
-     "far_share": 0.077,
-     "rank_correlation": 0.68
-    },
-    {
-     "cards": 27,
-     "offset": 0,
-     "distance": 5.19,
-     "far_share": 0.0,
-     "rank_correlation": 0.89
-    }
-   ]
-  },
-  "tam/20261227-zweitlesung.jsonl": {
-   "lines": 1455,
-   "sha256": "8839cf92b0335fde1dc548c96344838ddb6214e6d55a4e5094b9e00fd4c922cb",
-   "shift": [
-    8.9,
-    12.9,
-    8.0
-   ],
-   "held_back": {
-    "cards": 83,
-    "offset": -0.12,
-    "distance": 4.7,
-    "far_share": 0.024,
-    "rank_correlation": 0.82
+   "non_ctl_ref_g2": {
+    "cards": 180,
+    "offset": -1.67,
+    "distance": 10.94,
+    "far_share": 0.211,
+    "rank_correlation": 0.72
    },
+   "held_back_g3_tiebreak": {
+    "cards": 36,
+    "offset": -0.56,
+    "distance": 8.89,
+    "far_share": 0.139,
+    "rank_correlation": 0.74
+   },
+   "owner_adjudication": "Owner Option 1 (2026-12-28, #2608): g2 job 004 uses Attempt 1 (distance 10.2 vs 10.0, CTL-only PASS distance 9.0, far_share 0.100, rho 0.70); g2 overall accepted via CTL-only PASS (far_share 0.123 vs 0.150; combined far_share 0.156 driven by 180 non-control old-reference cards at 0.211). Gate thresholds in scripts/card_ratings.py remain unchanged.",
+   "direct_comparison": "158 top cards across 15 tasks compared blindly (alphabetical, without values); see #2608 for rho and top-5 overlap per task."
+  },
+  "tam/20261228-aufgaben-nachlese.jsonl": {
+   "lines": 74,
+   "sha256": "8d784c63fd46237cdae84e234f979f705fe513f0c0d16796c1901e4a06f0932b",
+   "guide": "data/ratings/leitfaden/tam-aufgaben.md@b6473432b",
    "readings": 2,
-   "held_back_jobs": [
-    {
-     "cards": 32,
-     "offset": 0.16,
-     "distance": 4.22,
-     "far_share": 0.031,
-     "rank_correlation": 0.8
+   "shifts": {
+    "f3_1": {
+     "0": 12.5
     },
-    {
-     "cards": 31,
-     "offset": -0.16,
-     "distance": 5.32,
-     "far_share": 0.032,
-     "rank_correlation": 0.87
-    },
-    {
-     "cards": 20,
-     "offset": -0.5,
-     "distance": 4.5,
-     "far_share": 0.0,
-     "rank_correlation": 0.78
+    "f3_2": {
+     "0": 9.04
     }
-   ]
-  },
-  "tam/20261227-zz1-seltener.jsonl": {
-   "lines": 151,
-   "sha256": "bd88f26257287792f7fa1dbb4f5ab592544d7cab7dbebe73d50e243da8fabc60",
-   "shift": [
-    7.8
-   ],
-   "held_back": {
-    "cards": 41,
-    "offset": 0.37,
-    "distance": 6.22,
-    "far_share": 0.024,
-    "rank_correlation": 0.82
    },
-   "readings": 1,
-   "held_back_jobs": [
-    {
-     "cards": 41,
-     "offset": 0.37,
-     "distance": 6.22,
-     "far_share": 0.024,
-     "rank_correlation": 0.82
-    }
-   ]
-  },
-  "tam/20261227-zz2-seltener.jsonl": {
-   "lines": 3,
-   "sha256": "df9f31ed83971f63c893c92e1d252d6feb399d84597e0ee069132773f7c3ed8e",
-   "shift": [
-    8.9
-   ],
-   "held_back": {
-    "cards": 30,
-    "offset": 0.17,
-    "distance": 6.5,
-    "far_share": 0.1,
-    "rank_correlation": 0.9
+   "held_back_f3_1": {
+    "cards": 32,
+    "offset": 0.47,
+    "distance": 7.66,
+    "far_share": 0.125,
+    "rank_correlation": 0.8
    },
-   "readings": 2,
-   "held_back_jobs": [
-    {
-     "cards": 30,
-     "offset": 0.17,
-     "distance": 6.5,
-     "far_share": 0.1,
-     "rank_correlation": 0.9
-    }
-   ]
+   "held_back_f3_2": {
+    "cards": 32,
+    "offset": 0.31,
+    "distance": 5.94,
+    "far_share": 0.094,
+    "rank_correlation": 0.85
+   },
+   "held_back_combined": {
+    "cards": 64,
+    "offset": 0.39,
+    "distance": 6.8,
+    "far_share": 0.109,
+    "rank_correlation": 0.83
+   },
+   "note": "Supplement double-read: 2 missing x49 cards (All Is Dust, Fortunate Few), 2 high-rank sorted-out cards (Ghalta the Unstoppable, Cream of the Crop), and 70 owned cards with prior score 25 or 30."
   },
   "tam/aussortiert.jsonl": {
-   "lines": 20909,
-   "sha256": "28b89c7a24016b963c92aa117bf82493662d33c135c6d0240b368be53740be68"
+   "lines": 26785,
+   "sha256": "43508d20c7f51dd6f50c7081dded1f44ed677591c0f5ffcf9ad5ea416cde38b0",
+   "guide": "data/ratings/leitfaden/sichtung-aufgaben.md",
+   "screening_control_threshold": "UNKNOWN / NOT_RUN (raw sicht/*.txt files not present in provided archive)",
+   "note": "26.785 cards not selected during screening by task; no value and no zero."
   }
  }
 }

@@ -429,7 +429,8 @@ function ratingSummaryText(card) {
   const p = [4, 5, 6, 7, 8].includes(state.ratingPlayers) ? state.ratingPlayers : 6;
   const shift = ratingShift(card);
   const deltaText = shift ? ` (${p}P Δ${ratingShiftText(shift)})` : ` (${p}P)`;
-  return `${buildCopy("Card rating (model judgement)", "Kartenbewertung (Modellurteil)")} ${card.rating_h}${deltaText}`;
+  const rankText = card.rating_role_rank && card.rating_role_total ? `, #${card.rating_role_rank}/${card.rating_role_total}` : "";
+  return `${buildCopy("Card rating (model judgement)", "Kartenbewertung (Modellurteil)")} ${card.rating_h}${deltaText}${rankText}`;
 }
 function ratingMark(card) {
   card = ratingForCard(card);
