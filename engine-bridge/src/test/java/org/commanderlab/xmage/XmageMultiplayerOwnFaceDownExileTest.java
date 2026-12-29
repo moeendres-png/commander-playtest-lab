@@ -3,6 +3,7 @@ package org.commanderlab.xmage;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import mage.abilities.Ability;
 import mage.cards.Card;
 import mage.constants.Zone;
 import mage.game.Game;
@@ -69,10 +70,16 @@ class XmageMultiplayerOwnFaceDownExileTest {
         Method options = XmageFullGamePlayer.class.getDeclaredMethod(
                 "objectOptions", List.class, Game.class, String.class);
         options.setAccessible(true);
+        Method source = XmageFullGamePlayer.class.getDeclaredMethod("sourceMetadata", Ability.class, Game.class);
+        source.setAccessible(true);
+        Ability ability = card.getSpellAbility();
         for (String pid : s.seats.keySet()) {
             String shown = options.invoke(s.seats.get(pid), List.of(card.getId()), game, "object").toString();
             assertEquals("P1".equals(pid), shown.contains("Saw It Coming"), pid + ": " + shown);
             assertEquals(!"P1".equals(pid), shown.contains("Face-down card"), pid + ": " + shown);
+            JsonObject metadata = (JsonObject) source.invoke(s.seats.get(pid), ability, game);
+            assertEquals("P1".equals(pid) ? "Saw It Coming" : "Face-down card",
+                    metadata.get("source_name").getAsString(), pid);
         }
     }
 
