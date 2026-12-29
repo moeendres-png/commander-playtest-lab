@@ -179,7 +179,7 @@ def test_report_counts_universes_without_naming_profiles_or_cards(
     report = data_report(studio, today=TODAY)
     section = _section(report, "universes")
     assert section["profiles"] == 2
-    assert section["model_version"] == "counted-spread-1"
+    assert section["model_version"] == "counted-spread-2"
     details = section["details"]
     assert isinstance(details, list) and len(details) == 2
     by_version = sorted(details, key=lambda entry: entry["version"])  # type: ignore[index]

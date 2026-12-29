@@ -766,10 +766,7 @@ const StudioWishlist = (() => {
       const typeLine = String(item?.type_line || "").trim();
       const serverCap = validCents(item?.budget_cap_cents);
       const capCents = serverCap !== null ? serverCap : chulaneBudgetCapCents(typeLine);
-      const withinBudget = row.status === "owned" || row.status === "absent"
-        ? null
-        : (row.cents !== null && capCents !== null ? row.cents <= capCents : null);
-      return { ...row, typeLine, capCents, withinBudget };
+      return { ...row, typeLine, capCents };
     });
   }
 

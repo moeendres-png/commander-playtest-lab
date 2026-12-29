@@ -79,8 +79,13 @@ def test_profile_generation_is_stable_across_python_hash_seeds(
     command = [
         sys.executable,
         "-c",
-        "from commander_lab.engine.structural.profiles import generate_project_profiles; "
-        "generate_project_profiles(__import__('sys').argv[1])",
+        "import sys, pathlib; "
+        "from commander_lab.cards.catalog import CardCatalog; "
+        "from commander_lab.engine.structural.profiles import StructuralProfileCatalog; "
+        "root = pathlib.Path(sys.argv[1]) / 'data/cards'; "
+        "StructuralProfileCatalog.from_card_catalog("
+        "CardCatalog.from_json(root / 'oracle_subset.json')).save("
+        "root / 'structural_role_profiles.json', data_as_of='2026-08-09', source_hash='x')",
         str(sandbox),
     ]
 

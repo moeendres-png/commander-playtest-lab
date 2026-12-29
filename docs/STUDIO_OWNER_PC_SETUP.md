@@ -65,7 +65,8 @@ Alle Schritte sind aus den Skripten abgeleitet; keiner wurde auf dem Owner-PC au
    30 Tage gültig) entpacken oder im Ordner `engine-bridge` mit `mvn -B verify` selbst bauen.
 4. JAR bereitstellen, eine der zwei Möglichkeiten:
    - der Starter kopiert eine im Repo gebaute JAR selbst nach `<Datenordner>\engine\`, sobald
-     sie sich von der dortigen Kopie unterscheidet (`studio_start.ps1`);
+     sie sich von der dortigen Kopie unterscheidet, und entfernt dann deren alte Begleitdateien
+     (`.sha256`, `ENGINE_PIN.txt` und Herkunftsangaben; `studio_start.ps1`);
    - oder per Skript (Aufruf aus dem Repo-Ordner, mit gesetztem `PYTHONPATH=src` bzw. aktivierter
      `.venv`, da das Skript `commander_lab` importiert):
      `python scripts/provision_engine_bridge.py --source <Pfad zur JAR>` fragt die JAR nach

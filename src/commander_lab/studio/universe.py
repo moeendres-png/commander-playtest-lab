@@ -5,8 +5,7 @@ from the corpus: by platform, by cohort membership (``corpus_cohort`` rows such 
 ``bracket:3`` or ``source:edhrec``), by deck date range and by a minimum main-deck size.
 A spec may also name the commanders its decks must be bound to (exactly this set: a deck
 bound to a partner pair belongs to the pair, never to one partner alone) and a ``min_universe``
-(the smallest denominator the counted spread of ``tiers.py`` still grades; the tier
-cuts themselves stay code constants of the tier model, never profile settings).
+(the smallest denominator whose share the counted spread of ``tiers.py`` still shows).
 Storing a profile validates its platform, cohort and commander values against what
 the store actually holds, so a typo is refused instead of silently counting an empty
 universe; a dimension whose stock is still empty cannot be checked and is accepted.

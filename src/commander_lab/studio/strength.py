@@ -390,9 +390,6 @@ MAX_BORDERLINE_DISTANCE = 50.0
 # reliability of one share with count k (numerator) is k / (k + CONFIDENCE_K), a counted zero uses
 # its denominator. The level names split the 0..1 range.
 CONFIDENCE_K = 30
-# D4: a counted zero (0 of N decks) is real evidence from N = 30 decks on; below it the zero is
-# listed as thin (``zero_count_thin``). A setting of the Owner decision, not tuned to a card.
-CONFIDENCE_ZERO_MIN_DENOMINATOR = 30
 CONFIDENCE_HIGH = 0.6
 CONFIDENCE_MEDIUM = 0.35
 # Lands are ranked against lands and spells against spells (#1353 part A): share scaling
@@ -1020,10 +1017,9 @@ class ComponentResult(TypedDict):
     group_size: int | None
     group_fallback: bool
     # D5: the cohorts a pooled count was added from, each with its own n / N (``parts`` is empty
-    # for every row that is no pool), and the hint when two cohorts were added. Display only: the
-    # value, the score and the index are those of the pooled count.
+    # for every row that is no pool). Display only: the value, the score and the index are those
+    # of the pooled count.
     parts: list[ComponentPart]
-    mixed_cohorts_note: str | None
 
 
 class CardStrength(TypedDict):
@@ -1043,13 +1039,6 @@ class CardStrength(TypedDict):
     borderline: bool
     borderline_cut: str | None
     cut_distance: float | None
-    # D4: ``confidence`` / ``confidence_level`` hang on the COUNT (numerator) of the shares, and
-    # ``zero_count_thin`` names the components whose counted zero rests on fewer than
-    # ``CONFIDENCE_ZERO_MIN_DENOMINATOR`` decks (a zero that is real, but thin).
-    zero_count_thin: list[str]
-    # "gezaehlte_null" when more than half of the confidence weight rests on counted zeros
-    # (confidence in an absence, 0 of N decks), else "zaehler"; None without a confidence.
-    confidence_basis: str | None
 
 
 def _confidence_rows(components: Collection[ComponentResult]) -> list[ComponentResult]:
@@ -1062,38 +1051,13 @@ def _confidence_rows(components: Collection[ComponentResult]) -> list[ComponentR
 
 def count_reliability(row: ComponentResult) -> float:
     """Reliability 0..1 of one row from its COUNT k: ``k / (k + CONFIDENCE_K)`` (D4). A counted
-    zero (0 of N, rule B12/E4.b) is real evidence: its count is the denominator N, thin only below
-    ``CONFIDENCE_ZERO_MIN_DENOMINATOR``. A row without a numerator (the Playgroup gap has only its
+    zero (0 of N, rule B12/E4.b) is real evidence: its count is the denominator N. A row without a numerator (the Playgroup gap has only its
     sample) has no count to build on: reliability 0, never the sample size."""
     numerator = row["numerator"]
     if numerator is None:
         return 0.0
     count = (row["denominator"] or 0) if numerator == 0 else numerator
     return count / (count + CONFIDENCE_K)
-
-
-CONFIDENCE_BASIS_ZERO = "gezaehlte_null"
-CONFIDENCE_BASIS_COUNT = "zaehler"
-
-
-def confidence_basis(components: Collection[ComponentResult]) -> str:
-    """Where the confidence comes from: ``gezaehlte_null`` when more than half of the weight of
-    the rows it is made of sits on counted zeros (0 of N decks: confidence in an ABSENCE),
-    otherwise ``zaehler`` (it rests on positive counts). The formula does not change (B12)."""
-    rows = _confidence_rows(components)
-    total = sum(row["weight"] for row in rows)
-    zeros = sum(row["weight"] for row in rows if row["numerator"] == 0)
-    return CONFIDENCE_BASIS_ZERO if total > 0 and zeros * 2 > total else CONFIDENCE_BASIS_COUNT
-
-
-def zero_count_thin_components(components: Collection[ComponentResult]) -> list[str]:
-    """The weighted components whose counted zero rests on fewer than
-    ``CONFIDENCE_ZERO_MIN_DENOMINATOR`` decks."""
-    return [
-        row["component"]
-        for row in _confidence_rows(components)
-        if row["numerator"] == 0 and (row["denominator"] or 0) < CONFIDENCE_ZERO_MIN_DENOMINATOR
-    ]
 
 
 def confidence_value(coverage: float, components: Collection[ComponentResult]) -> float:
@@ -1758,16 +1722,6 @@ def _component_parts(observation: Observation | None, status: str) -> list[Compo
     ]
 
 
-MIXED_COHORTS_NOTE = "zwei Kohorten addiert (E3.a)"
-
-
-def _mixed_cohorts_note(observation: Observation | None, status: str) -> str | None:
-    """The hint on a pooled count that was added from two cohorts (D5)."""
-    if observation is None or status not in (PRESENT, ZERO_COUNT) or len(observation.parts) < 2:
-        return None
-    return MIXED_COHORTS_NOTE
-
-
 def score_pool(
     settings: StrengthSettings,
     observations: Mapping[str, Mapping[str, Observation]],
@@ -1952,7 +1906,6 @@ def score_pool(
                     "group_size": group_size,
                     "group_fallback": group_fallback,
                     "parts": _component_parts(observation, status),
-                    "mixed_cohorts_note": _mixed_cohorts_note(observation, status),
                 }
             )
         if not_ranked is not None:
@@ -1969,8 +1922,6 @@ def score_pool(
                 "borderline": False,
                 "borderline_cut": None,
                 "cut_distance": None,
-                "zero_count_thin": [],
-                "confidence_basis": None,
             }
             continue
         # A filter card has no deck-universe value by definition: that component is not
@@ -2028,14 +1979,6 @@ def score_pool(
             "borderline": borderline,
             "borderline_cut": cut_tier,
             "cut_distance": cut_gap,
-            "zero_count_thin": (
-                zero_count_thin_components(components)
-                if index is not None and tier in TIERS
-                else []
-            ),
-            "confidence_basis": (
-                confidence_basis(components) if index is not None and tier in TIERS else None
-            ),
         }
     return result
 

@@ -280,7 +280,7 @@ console.log(JSON.stringify({
   badgeCount: badges.length,
   labels: badges.map((b) => textOf(b)),
   titles: badges.map((b) => b.getAttribute("title")),
-  flyingSentence: StudioKeywords.reminderFor("Flying"),
+  flyingSentence: StudioKeywords.explain("Flying").text,
 }));
 """
     )
@@ -382,7 +382,7 @@ const beastRows = findByClass(boxes["modal-box"], "card-zoom-keyword").map((row)
 console.log(JSON.stringify({
   knightRows,
   beastRows,
-  flyingSentence: StudioKeywords.reminderFor("Flying"),
+  flyingSentence: StudioKeywords.explain("Flying").text,
   abilityNote: StudioKeywords.ABILITY_WORD_NOTE,
   noReminderNote: StudioKeywords.NO_REMINDER_NOTE,
   zoomTitle: textOf(findByClass(boxes["modal-box"], "card-zoom-keywords-title")[0] || null),
@@ -487,8 +487,8 @@ const precedenceNames = findByClass(boxes["modal-box"], "card-zoom-keyword").map
 console.log(JSON.stringify({
   frameRows,
   precedenceNames,
-  flyingSentence: StudioKeywords.reminderFor("Flying"),
-  wardSentence: StudioKeywords.reminderFor("Ward"),
+  flyingSentence: StudioKeywords.explain("Flying").text,
+  wardSentence: StudioKeywords.explain("Ward").text,
 }));
 """
     )

@@ -77,11 +77,6 @@ class StrengthCard(TypedDict):
     borderline: bool
     borderline_cut: str | None
     cut_distance: float | None
-    # D4: ``zero_count_thin`` lists the components whose counted zero rests on < 30 decks.
-    zero_count_thin: list[str]
-    # "gezaehlte_null": more than half of the confidence weight rests on counted zeros (0 of N
-    # decks: confidence in an absence), else "zaehler"; None without a confidence.
-    confidence_basis: str | None
     is_land: bool
     role_ranks: dict[str, dict[str, int]]
     chulane_textfit: chulane_textfit.ChulaneTextfitResult | None

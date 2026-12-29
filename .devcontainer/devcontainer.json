@@ -1,6 +1,14 @@
 {
   "name": "Commander Playtest Lab Engine",
-  "build": {"dockerfile": "../docker/xmage/Dockerfile", "context": ".."},
+  "build": {
+    "dockerfile": "../docker/xmage/Dockerfile",
+    "context": "..",
+    "args": {
+      "ENGINE_REPOSITORY": "${localEnv:XMAGE_ENGINE_REPOSITORY}",
+      "ENGINE_COMMIT": "${localEnv:XMAGE_ENGINE_COMMIT}",
+      "ENGINE_PROTOCOL_VERSION": "${localEnv:XMAGE_ENGINE_PROTOCOL_VERSION}"
+    }
+  },
   "workspaceFolder": "/workspace",
   "mounts": ["source=${localWorkspaceFolder},target=/workspace,type=bind"],
   "containerEnv": {
