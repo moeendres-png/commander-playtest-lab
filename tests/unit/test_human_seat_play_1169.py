@@ -1587,6 +1587,9 @@ class _ActiveScript:
                 self.sent_illegal = True
                 values[0] += 1
             body["numeric_choices"] = values
+        elif cls == "target_amount":
+            chosen = by_label
+            body["numeric_choice"] = int(context.get("numeric_min") or 1)
         elif cls in ("announce_x", "amount") or context.get("numeric_min") is not None:
             body["numeric_choice"] = int(context.get("numeric_min") or 0)
         else:
@@ -1606,11 +1609,12 @@ _OPPONENTS = (
     "precon/2022/token_triumph",
 )
 _ACTIVE_GAMES = {  # name: (seed, human deck, mulligans the script takes, first split illegal)
-    # Seed 21 now reaches a split and trigger ordering without a human block.
-    # Keep both witnesses mandatory, with the original blocking contract on seed 27.
+    # On Pin v22 seed 58 reaches all required classes including split and trigger ordering
+    # (plus target_amount 12x), and seed 2 reaches the illegal damage-split refusal and recovery
+    # after one mulligan. Keep the original blocking contract on seed 27.
     "open_hostility": (27, "precon/2016/open_hostility", 2, False),
-    "open_hostility_split": (21, "precon/2016/open_hostility", 2, False),
-    "open_hostility_one_mulligan": (21, "precon/2016/open_hostility", 1, True),
+    "open_hostility_split": (58, "precon/2016/open_hostility", 2, False),
+    "open_hostility_one_mulligan": (2, "precon/2016/open_hostility", 1, True),
     "power_hungry": (22, "precon/2013/power_hungry", 2, False),
     "draconic_domination": (23, "precon/2017/draconic_domination", 2, False),
 }
@@ -1911,7 +1915,7 @@ def _play_native_game(
     finally:
         client.app.state.play_manager.shutdown_all()  # type: ignore[attr-defined]
     result = state.get("result")
-    assert isinstance(result, dict)
+    assert isinstance(result, dict), (refused, state.get("error"), result)
     # A finished game is read back from its log file, whose closing line names no path.
     (log,) = tmp_path.rglob(f"{game_id}*.gz")
     result = {**result, "log": str(log)}
