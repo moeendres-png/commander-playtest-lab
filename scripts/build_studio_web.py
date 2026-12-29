@@ -64,6 +64,7 @@ DATA = (
     "data/ratings",
     "data/research/chulane_rubric_v2_20261118",
     "data/research/chulane_rubric_v4_20261204",
+    "data/research/deckbuilder_1655/spellbook_shell_templates.json",
     "data/research/tam_evidence_20261211",
 )
 DATA_PATTERNS = ("data/research/deckbuilder_1655/mtgjson_printings_1655_*.jsonl",)
@@ -180,6 +181,38 @@ def strip_web_private_data(database: Path) -> tuple[str, ...]:
             raise SystemExit("Die bereinigte Kopie des Stores ist beschädigt")
         db.execute("PRAGMA journal_mode=DELETE")
     return tuple(sorted(found))
+
+
+IMPORT_TIMESTAMP_COLUMNS: tuple[tuple[str, str], ...] = (
+    ("source", "imported_at"),
+    ("deck", "created_at"),
+    ("deck_revision", "created_at"),
+    ("playgroup_card_atlas", "created_at"),
+    ("playgroup_card_atlas", "updated_at"),
+    ("playgroup_final_zone", "created_at"),
+    ("playgroup_top_commander", "created_at"),
+)
+
+
+def normalize_web_timestamps(database: Path, data_date: str) -> None:
+    """Replace import-clock timestamps with ``data_date`` so rebuilt web stores stay byte-stable.
+
+    Genuine source provenance dates (``snapshot_date``, ``released_at``, ``retrieved_at_utc``,
+    ``published_at``, ``deck_date``, ``legality_verified_at``, ``last_verified_at``) are untouched.
+    """
+    stamp = f"{data_date}T00:00:00Z"
+    with contextlib.closing(sqlite3.connect(database)) as db:
+        tables = {
+            str(row[0]) for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")
+        }
+        for table, column in IMPORT_TIMESTAMP_COLUMNS:
+            if table in tables:
+                db.execute(f'UPDATE "{table}" SET "{column}" = ?', (stamp,))
+        db.commit()
+        db.execute("VACUUM")
+        if db.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+            raise SystemExit("Die normalisierte Kopie des Stores ist beschädigt")
+        db.execute("PRAGMA journal_mode=DELETE")
 
 
 def _contains_location(value: object, markers: list[str]) -> str | None:
@@ -662,6 +695,7 @@ def main() -> int:
         packed_store(args.store / "studio.sqlite3", database)
         refuse_private_state(database)
         removed_locations = strip_web_private_data(database)
+        normalize_web_timestamps(database, args.data_date)
         requests = (
             json.loads(args.requests.read_text(encoding="utf-8"))
             if args.requests and args.requests.is_file()

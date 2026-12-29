@@ -93,5 +93,6 @@ Eine Veröffentlichung braucht den Auftrag des Owners (`AGENTS.md` §8).
 - Daten im Browser können verloren gehen, wenn die Websitedaten gelöscht werden: regelmäßig sichern.
 - Geräte gleichen sich nicht von selbst ab.
 - Nur ein Tab zur selben Zeit.
+- `integrations/studio_web/site_worker.js` prüft selbst keine Anmelde-Tokens; der Zugriffsschutz hängt vollständig an der vorgeschalteten Cloudflare-Access-Regel. Der Worker darf niemals ohne aktive Access-Regel veröffentlicht oder freigegeben werden.
 - Preise sind nicht enthalten, weil das Repository keine Preis-Schnappschüsse für den Store hat; sie
   erscheinen als unbekannt.

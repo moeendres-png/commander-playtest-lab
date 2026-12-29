@@ -414,3 +414,61 @@ def test_tam_commander_name_matches_studio() -> None:
     from commander_lab.studio.finder_pool_core import COMMANDERS
 
     assert build.TAM == COMMANDERS["tam"] == "Tam, the Possibility"
+
+
+def test_spellbook_shell_templates_is_bundled_in_web_data() -> None:
+    from commander_lab.studio import combos
+
+    rel = combos._TEMPLATES_PATH.resolve().relative_to(ROOT).as_posix()
+    assert rel in build.DATA
+    packed = build.data_files()
+    assert rel in packed
+
+
+def test_overview_js_shows_not_collected_for_pool_shells_when_status_not_ok() -> None:
+    overview_src = (ROOT / "src" / "commander_lab" / "studio" / "static" / "overview.js").read_text(
+        encoding="utf-8"
+    )
+    assert 'combos.template_status === "OK"' in overview_src
+    assert '"nicht erfasst"' in overview_src
+    assert '"not collected"' in overview_src
+
+
+def test_normalize_web_timestamps_is_byte_reproducible(tmp_path: Path) -> None:
+    stores: list[Path] = []
+    for idx, ts in enumerate(("2026-12-27T10:11:12Z", "2026-12-29T22:23:24Z")):
+        home = tmp_path / f"s{idx}"
+        StudioStore.open(home).close()
+        db_path = home / "studio.sqlite3"
+        with contextlib.closing(sqlite3.connect(db_path)) as db:
+            db.execute(
+                "INSERT INTO source(source_id, data_class, title, sha256, snapshot_date, url, imported_at) "
+                "VALUES('s1', 'external', 'test', 'abc', '2026-11-12', 'https://example.invalid', ?)",
+                (ts,),
+            )
+            db.execute(
+                "INSERT INTO deck(deck_id, name, created_at) VALUES('chulane-current', 'Chulane', ?)",
+                (ts,),
+            )
+            db.execute(
+                "INSERT INTO deck_revision(revision_id, deck_id, deck_hash, note, created_at) "
+                "VALUES('r1', 'chulane-current', 'h1', '', ?)",
+                (ts,),
+            )
+            db.commit()
+        build.normalize_web_timestamps(db_path, "2026-12-29")
+        stores.append(db_path)
+
+    assert stores[0].read_bytes() == stores[1].read_bytes()
+    with contextlib.closing(sqlite3.connect(stores[0])) as db:
+        assert db.execute("SELECT snapshot_date, imported_at FROM source").fetchone() == (
+            "2026-11-12",
+            "2026-12-29T00:00:00Z",
+        )
+        assert db.execute("SELECT created_at FROM deck").fetchone() == ("2026-12-29T00:00:00Z",)
+    out0, out1 = tmp_path / "o0", tmp_path / "o1"
+    out0.mkdir()
+    out1.mkdir()
+    p0 = build.store_parts(build.Output(out0), stores[0])
+    p1 = build.store_parts(build.Output(out1), stores[1])
+    assert p0["version"] == p1["version"]
