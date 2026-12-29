@@ -834,6 +834,13 @@ final class XmageFullGameSession {
         return fragment;
     }
 
+    private final java.util.Set<UUID> concededPrincipals = new java.util.HashSet<>();
+
+    /** Whether this principal left through the session's concede path. */
+    synchronized boolean hasConceded(UUID principal) {
+        return concededPrincipals.contains(principal);
+    }
+
     /**
      * WS213 live Rules-seed binding proof. Every field is read from the native
      * game at payload time; nothing is cached from construction. {@code
@@ -1088,6 +1095,7 @@ final class XmageFullGameSession {
         // F-34: a frame the conceder was making for a player whose turn it
         // controlled follows the engine's control state after the leave.
         // F-42: a stale own frame of the conceder that the native signal did not reach.
+        concededPrincipals.add(principal);
         controller.cancelPendingForDepartedPlayer(game);
         controller.followTurnControl(game);
         JsonObject result = pendingDecisionPayload();
