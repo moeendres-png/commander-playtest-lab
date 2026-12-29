@@ -71,15 +71,16 @@ import java.util.UUID;
  *
  * <p>Supported dimensions (v2): zones command/battlefield/graveyard/exile
  * plus hand identity (see privacy contract below);
- * permanents owned and controlled by the same principal (setup attribution),
- * untapped, without counters or attachments; commander cast counts; genuine
- * commanders on the battlefield; life totals equal to each player's starting
- * life; turn-1 precombat-main arrival envelope with active/priority
- * binding; explicit Rules-seed binding; a record-declared already-fully-cast
- * stack spell (see {@link RequestedStackSpell}). Everything else (stack spells
- * without that declaration, library identity, revealed, facedown, attachments, counters, tapped
- * permanents, controller/owner divergence, commander damage, poison, other
- * temporal points) is rejected fail-closed. Control divergence is rejected
+ * permanents owned and controlled by the same principal (setup attribution);
+ * tapped permanents, +1/+1, -1/-1 and loyalty counters at the requested
+ * checkpoint; commander cast counts; genuine commanders on the battlefield;
+ * life totals equal to each player's starting life; the turn-1 or turn-2
+ * precombat-main arrival envelope with active/priority binding; explicit
+ * Rules-seed binding; explicit lossless library order and face-down objects
+ * ({@link XmageLosslessHiddenPlan}); a record-declared already-fully-cast
+ * stack spell without modes or targets (see {@link RequestedStackSpell}).
+ * {@code unsupported_dimensions} in the capability descriptor lists what is
+ * rejected fail-closed. Control divergence is rejected
  * deliberately: the engine's layer application re-derives control from
  * owners plus continuous effects, so directly assigned control does not
  * survive engine operation (proven by probe) and is reachable compliantly
@@ -116,6 +117,17 @@ final class XmageNativeStateRestoration {
             }
         }
         return false;
+    }
+
+    /** Whether the map declares a loyalty of exactly zero. */
+    private static boolean declaresZeroLoyalty(JsonObject counters) {
+        JsonElement count = counters.get(LOYALTY);
+        return count != null && count.isJsonPrimitive() && count.getAsJsonPrimitive().isNumber()
+                && count.getAsBigDecimal().signum() == 0;
+    }
+
+    private static boolean placesCounters(Map<String, Integer> counters) {
+        return counters.values().stream().anyMatch(count -> count > 0);
     }
 
     /** Fail-closed rejection before any game mutation. */
@@ -445,7 +457,7 @@ final class XmageNativeStateRestoration {
      * match the engine's offers before the first-turn setup moves them.
      */
     Map<String, UUID> commanderObjectIds() {
-        return Map.copyOf(commanderObjectIdsBySemanticId);
+        return Collections.unmodifiableMap(new TreeMap<>(commanderObjectIdsBySemanticId));
     }
 
     /** The semantic id of a placed object or commander, or null for any other native id. */
@@ -628,8 +640,14 @@ final class XmageNativeStateRestoration {
                     && !lossless.declaresFaceDown(semanticId)) {
                 throw new RestorationException("UNSUPPORTED_FACEDOWN", fixtureId + " " + semanticId);
             }
-            if (object.has("counters") && !object.get("counters").isJsonNull()
-                    && hasNonZeroCounter(object.getAsJsonObject("counters"))) {
+            boolean declaresCounters =
+                    object.has("counters") && !object.get("counters").isJsonNull();
+            if (declaresCounters && declaresZeroLoyalty(object.getAsJsonObject("counters"))) {
+                // A planeswalker would enter with its printed loyalty, not 0.
+                throw new RestorationException(
+                        "UNSUPPORTED_COUNTERS", fixtureId + " " + semanticId + " loyalty 0");
+            }
+            if (declaresCounters && hasNonZeroCounter(object.getAsJsonObject("counters"))) {
                 // Checkpoint counters on a battlefield permanent, of a type this
                 // lane restores; anything else still fails closed.
                 if (!"battlefield".equals(object.get("zone").getAsString())
@@ -644,11 +662,17 @@ final class XmageNativeStateRestoration {
                         throw new RestorationException(
                                 "UNSUPPORTED_COUNTERS", fixtureId + " " + semanticId);
                     }
-                    if (amount > 0) {
-                        counts.put(counter.getKey(), amount);
-                    }
+                    counts.put(counter.getKey(), amount);
                 }
-                objectCounters.put(semanticId, Map.copyOf(counts));
+                objectCounters.put(semanticId, Collections.unmodifiableMap(counts));
+            } else if (declaresCounters
+                    && object.getAsJsonObject("counters").size() > 0
+                    && "battlefield".equals(object.get("zone").getAsString())
+                    && (!object.has("commander_id") || object.get("commander_id").isJsonNull())) {
+                // Declared zero counts place nothing but are still verified.
+                Map<String, Integer> zeros = new TreeMap<>();
+                object.getAsJsonObject("counters").keySet().forEach(kind -> zeros.put(kind, 0));
+                objectCounters.put(semanticId, Collections.unmodifiableMap(zeros));
             }
             if (object.has("attachments") && !object.get("attachments").isJsonNull()
                     && !object.getAsJsonArray("attachments").isEmpty()) {
@@ -1608,6 +1632,15 @@ final class XmageNativeStateRestoration {
                         plan.resumeStackSpell().semanticId()
                                 + "; variable/optional/additional costs are not declared");
             }
+            if (declaresUnsupportedResumeChoices(spellAbility)) {
+                // The record's empty targets/modes say nothing about the real
+                // card: the engine would preselect a mode and leave a needed
+                // target unchosen.
+                throw new RestorationException(
+                        "UNSUPPORTED_RESUME_CHOICE",
+                        plan.resumeStackSpell().semanticId()
+                                + "; the spell has modes or targets the resume cannot choose");
+            }
             Player controller = requirePlayer(playersByPid, plan.resumeStackSpell().controller());
             if (!castableAtResumeCheckpoint(game, card, controller)) {
                 // The record's declared temporal state must have been a legal
@@ -1736,6 +1769,12 @@ final class XmageNativeStateRestoration {
         return false;
     }
 
+    /** Whether the real card's spell ability asks for a mode or a target choice. */
+    static boolean declaresUnsupportedResumeChoices(mage.abilities.SpellAbility ability) {
+        return ability.getModes().size() > 1
+                || ability.getModes().values().stream().anyMatch(mode -> !mode.getTargets().isEmpty());
+    }
+
     /**
      * Whether the declared already-cast spell was castable at the record's
      * declared temporal state: an instant or a card with flash any time its
@@ -1828,19 +1867,30 @@ final class XmageNativeStateRestoration {
             for (Card card : player.getGraveyard().getCards(game)) {
                 present.merge(card.getName(), 1, Integer::sum);
             }
+            // Produced objects claim the engine's cards first, so the record's
+            // order never decides whether another copy is still missing.
             Map<String, Integer> planned = new HashMap<>();
+            for (Card card : entry.getValue()) {
+                if (producedByStepGraveyardCardIds.contains(card.getId())) {
+                    planned.merge(card.getName(), 1, Integer::sum);
+                }
+            }
             List<Card> toPlace = new ArrayList<>();
             for (Card card : entry.getValue()) {
-                int want = planned.merge(card.getName(), 1, Integer::sum);
                 if (producedByStepGraveyardCardIds.contains(card.getId())) {
                     // The record's produced object: the engine's own zone change
                     // is the only source. Never placed here; the exact
                     // comparison below the checkpoint fails closed when the
                     // engine's history did not produce it.
+                    injectedObjectIdsBySemanticId.values().remove(card.getId());
                     continue;
                 }
+                int want = planned.merge(card.getName(), 1, Integer::sum);
                 if (present.getOrDefault(card.getName(), 0) < want) {
                     toPlace.add(card);
+                } else {
+                    // Never placed: its id names no object of this game.
+                    injectedObjectIdsBySemanticId.values().remove(card.getId());
                 }
             }
             if (!toPlace.isEmpty()) {
@@ -1884,7 +1934,7 @@ final class XmageNativeStateRestoration {
     private void applyCheckpointPermanentState(GameCommanderImpl game) {
         for (RequestedObject object : plan.objects()) {
             Map<String, Integer> counters = plan.objectCounters().getOrDefault(object.semanticId(), Map.of());
-            if (!object.tapped() && counters.isEmpty()) {
+            if (!object.tapped() && !placesCounters(counters)) {
                 continue;
             }
             Permanent permanent = game.getPermanent(injectedObjectId(object.semanticId()));
@@ -1895,8 +1945,9 @@ final class XmageNativeStateRestoration {
                 permanent.setTapped(true);
             }
             for (Map.Entry<String, Integer> counter : counters.entrySet()) {
-                if (LOYALTY.equals(counter.getKey())) {
-                    // Set when the permanent entered (XmageFirstTurnSetupWatcher).
+                if (LOYALTY.equals(counter.getKey()) || counter.getValue() == 0) {
+                    // Loyalty is set when the permanent entered
+                    // (XmageFirstTurnSetupWatcher); zero places nothing.
                     continue;
                 }
                 permanent.getCounters(game).addCounter(
@@ -1935,7 +1986,7 @@ final class XmageNativeStateRestoration {
                 checks.add("counters:" + object.semanticId());
                 for (Map.Entry<String, Integer> counter : counters.entrySet()) {
                     int observed = permanent == null ? 0
-                            : permanent.getCounters(game).getCount(counterType(counter.getKey()));
+                            : permanent.getCounters(game).getCount(counter.getKey());
                     if (observed != counter.getValue()) {
                         mismatches.add("counters " + object.semanticId() + " " + counter.getKey()
                                 + ": requested " + counter.getValue() + " observed " + observed);
@@ -1963,7 +2014,9 @@ final class XmageNativeStateRestoration {
     }
 
     private boolean requestsCheckpointState() {
-        if (!losslessHidden.isEmpty() || !plan.objectCounters().isEmpty()
+        if (!losslessHidden.isEmpty()
+                || plan.objectCounters().values().stream()
+                        .anyMatch(XmageNativeStateRestoration::placesCounters)
                 || !plan.controlledSinceTurnBegan().isEmpty()) {
             return true;
         }
@@ -2321,7 +2374,13 @@ final class XmageNativeStateRestoration {
             JsonArray stack = new JsonArray();
             for (StackObject object : stackObjects) {
                 JsonObject entry = new JsonObject();
-                entry.addProperty("card_identity", object.getName());
+                // A face-down spell has no public name (CR 708.4), and the
+                // readback has no viewer.
+                if (object instanceof Spell && ((Spell) object).isFaceDown(game)) {
+                    entry.addProperty("face_down", true);
+                } else {
+                    entry.addProperty("card_identity", object.getName());
+                }
                 entry.addProperty("controller", pidOf(object.getControllerId(), playersByPid));
                 stack.add(entry);
             }
@@ -2351,6 +2410,11 @@ final class XmageNativeStateRestoration {
                 && !record.getAsJsonArray("action_cost_state").isEmpty()) {
             names.add("action_cost_state");
         }
+        // Never checked by compare, whatever the record requests: what is on the
+        // stack, a hand larger than requested, and counters no record declares.
+        names.add("stack_contents");
+        names.add("hand_exact_size");
+        names.add("undeclared_counters");
         return List.copyOf(names);
     }
 
@@ -2450,7 +2514,8 @@ final class XmageNativeStateRestoration {
                 // Hands mix requested cards with the scaffolding vehicle's
                 // opening seven (harness construction, never fixture content):
                 // every requested hand card must be present, extras are the
-                // vehicle's draws (count-pinned by the hand-count check below).
+                // vehicle's draws. The check below only sets a minimum: the
+                // exact hand size is not compared (see notCompared).
                 if (got < want) {
                     mismatches.add(
                             "hand subset " + key + ": requested " + want + " observed " + got);
@@ -2601,7 +2666,8 @@ final class XmageNativeStateRestoration {
         unsupported.add("a resumed stack spell that was not castable at the record's declared "
                 + "temporal state (UNSUPPORTED_RESUME_TIMING), an undeclared cast-from zone "
                 + "(UNDECLARED_RESUME_CAST_ZONE), variable/optional/additional costs "
-                + "(UNSUPPORTED_RESUME_COST), or more than one declared stack entry or "
+                + "(UNSUPPORTED_RESUME_COST), a spell with several modes or any target "
+                + "(UNSUPPORTED_RESUME_CHOICE), or more than one declared stack entry or "
                 + "stack-zone object (UNSUPPORTED_RESUME_STACK_AMBIGUITY)");
         unsupported.add("legacy/frozen partial library identity: no complete permutation, fail closed");
         unsupported.add("legacy/frozen face_down=true without explicit native type: fail closed");
@@ -2612,8 +2678,8 @@ final class XmageNativeStateRestoration {
                 + "(UNSUPPORTED_COMMANDER_FACE)");
         unsupported.add("attachments (aura/equipment attachment relations)");
         unsupported.add("counters other than +1/+1, -1/-1 and loyalty, counters on commanders or "
-                + "on objects off the battlefield, and loyalty on a permanent that is not a "
-                + "first-turn placement");
+                + "on objects off the battlefield, a declared loyalty of 0, and loyalty on a "
+                + "permanent that is not a first-turn placement");
         unsupported.add("commander relations other than validated Partner linkage");
         unsupported.add("poison counters");
         unsupported.add("temporal points outside the qualified RG-03 checkpoint allow-list "

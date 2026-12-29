@@ -2,6 +2,7 @@ package org.commanderlab.xmage;
 
 import mage.players.Player;
 
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -89,7 +90,7 @@ final class XmageCausalEliminationReconstruction {
         }
         return new Result(
                 victimPid,
-                Set.copyOf(survivors),
+                Collections.unmodifiableSet(new LinkedHashSet<>(survivors)),
                 cause.submittedDecisions(),
                 cause.decisionClasses());
     }
