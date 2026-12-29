@@ -972,4 +972,72 @@ class XmageMidgameFullyCastStackResumeTest {
         assertTrue(errors.contains("UNSUPPORTED_ZONE"), errors);
         assertTrue(errors.contains("obj:negative-syphon"), errors);
     }
+
+    // ------------------------------------------------------------------
+    // The resume invents no choice: the real card's own modes and targets
+    // count, not only what the record declares.
+    // ------------------------------------------------------------------
+
+    private static void assertResumeChoiceRefused(String gameId, String cardIdentity) {
+        JsonObject record = effectiveRecord(FIXTURE);
+        for (JsonElement element : record.getAsJsonArray("semantic_objects")) {
+            JsonObject object = element.getAsJsonObject();
+            if ("obj:negative-syphon".equals(object.get("semantic_id").getAsString())) {
+                object.addProperty("card_identity", cardIdentity);
+            }
+        }
+        Lane lane = new Lane(new XmageMidgameJsonlBridge(), new ArrayList<>());
+        JsonObject refusal = arriveExpectingRefusal(lane, gameId, record);
+        assertTrue(refusal.getAsJsonArray("errors").toString()
+                        .contains("UNSUPPORTED_RESUME_CHOICE"), refusal.toString());
+    }
+
+    @Test
+    void aResumedSpellWhoseRealCardHasSeveralModesIsRefused() {
+        assertResumeChoiceRefused("modal-resume", "Abzan Charm");
+    }
+
+    @Test
+    void aResumedSpellWhoseRealCardNeedsATargetIsRefused() {
+        assertResumeChoiceRefused("targeted-resume", "Lightning Bolt");
+    }
+
+    @Test
+    void theGraveyardTopUpDoesNotDependOnRecordOrder() {
+        // A plain Mountain listed before the produced one: the engine's own
+        // discard is the produced object, so the plain one is still missing.
+        JsonObject record = effectiveRecord(FIXTURE);
+        JsonArray reordered = new JsonArray();
+        JsonObject plain = null;
+        for (JsonElement element : record.getAsJsonArray("semantic_objects")) {
+            if ("graveyard".equals(element.getAsJsonObject().get("zone").getAsString())) {
+                plain = element.getAsJsonObject().deepCopy();
+            }
+        }
+        assertNotNull(plain);
+        plain.remove("produced_by_step");
+        plain.addProperty("semantic_id", "obj:neg-graveyard-plain");
+        plain.addProperty("card_lineage_id", "line:obj:neg-graveyard-plain");
+        reordered.add(plain);
+        record.getAsJsonArray("semantic_objects").forEach(reordered::add);
+        record.add("semantic_objects", reordered);
+
+        Lane lane = new Lane(new XmageMidgameJsonlBridge(), new ArrayList<>());
+        JsonObject arrival = arriveOn(lane, "graveyard-order", record);
+        assertTrue(arrival.get("construction_match").getAsBoolean(),
+                arrival.getAsJsonArray("mismatches").toString());
+    }
+
+    @Test
+    void aGraveyardCardThatWasNeverPlacedHasNoPublishedId() throws Exception {
+        Lane lane = new Lane(new XmageMidgameJsonlBridge(), new ArrayList<>());
+        arriveOn(lane, "graveyard-unplaced-id", effectiveRecord(FIXTURE));
+        java.lang.reflect.Field field =
+                XmageMidgameJsonlBridge.class.getDeclaredField("restoration");
+        field.setAccessible(true);
+        XmageNativeStateRestoration restoration =
+                (XmageNativeStateRestoration) field.get(lane.bridge);
+        assertThrows(XmageNativeStateRestoration.RestorationException.class,
+                () -> restoration.injectedObjectId("obj:neg-graveyard-mountain"));
+    }
 }

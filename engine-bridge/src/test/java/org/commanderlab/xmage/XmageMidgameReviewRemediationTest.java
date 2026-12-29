@@ -518,7 +518,8 @@ class XmageMidgameReviewRemediationTest {
 
     @Test
     void requestedDimensionsTheReadbackDoesNotCompareAreNamed() {
-        assertEquals("[\"action_cost_state\"]",
+        assertEquals("[\"action_cost_state\",\"stack_contents\",\"hand_exact_size\","
+                        + "\"undeclared_counters\"]",
                 driveToArrivalCheckpoint(newLane(), PRIVACY_FIXTURE, new JsonObject())
                         .getAsJsonArray("not_compared").toString(),
                 "the frozen record requests action costs, but neither damage nor combat");
@@ -542,8 +543,23 @@ class XmageMidgameReviewRemediationTest {
                 newLane(), PRIVACY_FIXTURE, create, new JsonObject())
                 .getAsJsonArray("not_compared");
         assertEquals("[\"commander_state.commander_damage_matrix\",\"combat_state\","
-                        + "\"action_cost_state\"]",
+                        + "\"action_cost_state\",\"stack_contents\",\"hand_exact_size\","
+                        + "\"undeclared_counters\"]",
                 named.toString());
+    }
+
+    @Test
+    void theRequestedStateDigestIsNeverAnsweredToAPrincipal() {
+        // The digest covers hidden hands and face-down names; a principal could
+        // test guesses against it. Only the unbound orchestrator request gets it.
+        Lane lane = newLane();
+        JsonObject orchestrator =
+                driveToArrivalCheckpoint(lane, PRIVACY_FIXTURE, new JsonObject());
+        assertTrue(orchestrator.has("requested_state_digest"), orchestrator.toString());
+        for (String principal : List.of("P1", "P2", nativePrincipalOfSeat(lane, 0))) {
+            JsonObject answer = lane.ok("complete_midgame_arrival", actorPayload(principal));
+            assertFalse(answer.has("requested_state_digest"), principal + ": " + answer);
+        }
     }
 
     /** Arrives on the privacy fixture with the named cards added to P2's hand. */

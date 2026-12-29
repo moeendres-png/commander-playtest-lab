@@ -924,7 +924,11 @@ final class XmageMidgameJsonlBridge {
             JsonObject response = new JsonObject();
             response.addProperty("plan_id", planId);
             response.addProperty("construction_match", constructionMatch);
-            response.addProperty("requested_state_digest", verdict.requestedDigest());
+            // It hashes hidden hands and face-down names: only the unbound
+            // orchestrator request gets it, never a principal who could test guesses.
+            if (requesterPrincipal == null) {
+                response.addProperty("requested_state_digest", verdict.requestedDigest());
+            }
             if (resumeReadback != null) {
                 response.add("resume_stack_spell", resumeReadback);
             }
