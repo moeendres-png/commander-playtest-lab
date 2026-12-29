@@ -2224,10 +2224,11 @@ final class XmageFullGamePlayer extends PlayerImpl {
         // key. The engine alone supplies the eligible set; the adapter never
         // computes legality.
         boolean keyed = choice.isKeyChoice() && !choice.getKeyChoices().isEmpty();
-        // The permission menu numbers its entries in the order of a hash set, so its
-        // keys mean nothing across processes: it is ordered by its text, and the
-        // position is shown instead of the key. Two permitting objects with the same text
-        // stay in the engine's order; nothing in the choice tells them apart.
+        // The permission menu numbers its entries by position, so its keys name no
+        // object: it is ordered by its text, and the position is shown instead of the key.
+        // Two permitting objects with the same text stay in the order in which the engine
+        // collected them (an insertion-ordered set over its effect list, equal for equal
+        // games); nothing in the choice tells them apart.
         boolean unstableKeys = keyed && "Choose the permitting object".equals(choice.getMessage());
         List<String> values = new ArrayList<>(
                 keyed ? choice.getKeyChoices().keySet() : choice.getChoices());
@@ -4370,13 +4371,20 @@ final class XmageFullGamePlayer extends PlayerImpl {
         }
         Card card = game.getCard(id);
         if (card != null) {
-            return card.getName();
+            return isHiddenExileCard(card, game) ? "Face-down card" : card.getName();
         }
         MageObject object = game.getObject(id);
         if (object != null) {
             return object.getName();
         }
         return id.toString();
+    }
+
+    /** A card exiled face down that the engine does not let this player look at (CR 406.3). */
+    private boolean isHiddenExileCard(Card card, Game game) {
+        return game.getState().getZone(card.getId()) == Zone.EXILED
+                && card.isFaceDown(game)
+                && !XmageFullGameStateRedactor.mayLookAtFaceDown(game, this, card);
     }
 
     private static JsonObject objectMetadata(UUID id, String label, Game game) {

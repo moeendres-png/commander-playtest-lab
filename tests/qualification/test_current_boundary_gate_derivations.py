@@ -180,6 +180,50 @@ def test_af06_passes_only_when_every_row_passes() -> None:
     assert gate["blocking_rows"] == ["MICRO_COSTS"]
 
 
+def _receipt(fixture: str, **obligation: Any) -> dict[str, Any]:
+    return {"fixture_id": fixture, "obligation_exercised": obligation}
+
+
+def test_af06_and_af08_name_what_a_pass_left_unobserved() -> None:
+    rows = _rows({"MICRO_CONTROL": "PASS", "WS05-MP-TURN-3": "PASS", "MICRO_COPY": "PASS"})
+    receipts = [
+        _receipt(
+            "MICRO_CONTROL",
+            postcondition_binding="BOUND_PER_PART",
+            unobserved_postconditions=[{"part": "a", "reason": "b"}],
+        ),
+        _receipt(
+            "WS05-MP-TURN-3",
+            postcondition_binding="BOUND_PER_PART",
+            unobserved_postconditions=[{"part": "a", "reason": "b"}] * 2,
+        ),
+        _receipt("MICRO_COPY", postcondition_binding="NOT_BOUND_INDIVIDUALLY"),
+    ]
+    af06 = g.af06_general_rules("xmage", rows, _counts(rows), receipts)
+    assert af06["verdict"] == "PASS"
+    partial, unbound = af06["nonblocking_limitations"]
+    assert "2 PASS rows" in partial
+    assert "MICRO_CONTROL (1), WS05-MP-TURN-3 (2)" in partial
+    assert "1 PASS rows" in unbound and unbound.endswith("MICRO_COPY")
+
+    af08 = g.af08_multiplayer("xmage", rows, COMPLETE_CARDINALITY, receipts)
+    assert af08["verdict"] == "PASS"
+    (line,) = af08["nonblocking_limitations"]
+    assert "WS05-MP-TURN-3 (2)" in line and "MICRO_" not in line
+
+
+def test_the_sealed_receipts_name_their_partial_rows() -> None:
+    epoch = REPO / "qualification/current-boundary-epochs/166c0f3ddbd3-a3052084c4bb"
+    receipts, rejected = receipt_mod.collect_positive_fixture_receipts(
+        epoch / "receipts" / receipt_mod.POSITIVE_RECEIPT_SUBDIR
+    )
+    assert not rejected
+    partial, unbound = g.postcondition_limitations(receipts)
+    for fixture in ("MICRO_CONTROL", "WS05-MP-ELIM-5", "WS05-MP-TURN-3", "WS05-MP-TURN-5"):
+        assert fixture in partial
+    assert unbound.startswith("68 PASS rows")
+
+
 def test_af06_without_rows_is_unknown_not_pass() -> None:
     assert g.af06_general_rules("forge", {}, {})["verdict"] == "UNKNOWN"
 

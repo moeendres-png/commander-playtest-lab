@@ -3,11 +3,14 @@ package org.commanderlab.xmage;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import mage.cards.Card;
 import mage.constants.Zone;
 import mage.game.Game;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -48,6 +51,29 @@ class XmageMultiplayerOwnFaceDownExileTest {
         s.submit(labelled(s, "Play Mosswort Bridge"));
         resolve(s);
         assertOnlyP1Sees(s, "Mountain");
+    }
+
+    /**
+     * #2622: an option that is a face-down exiled card names it only to a player who may
+     * look at it. Whether the engine ever offers one to another player is not known; if it
+     * does, the label and the metadata must not tell.
+     */
+    @Test
+    void anOptionNamesAFaceDownExiledCardOnlyToItsOwner() throws Exception {
+        XmageMultiplayerScenario s = start("foretell-label", 4, "Saw It Coming");
+        s.submit(labelled(s, "Saw It Coming — Foretell"));
+        resolve(s);
+        Game game = s.session.restorationGame();
+        Card card = game.getExile().getCardsOwned(game, s.seats.get("P1").getId()).iterator().next();
+        assertTrue(card.isFaceDown(game));
+        Method options = XmageFullGamePlayer.class.getDeclaredMethod(
+                "objectOptions", List.class, Game.class, String.class);
+        options.setAccessible(true);
+        for (String pid : s.seats.keySet()) {
+            String shown = options.invoke(s.seats.get(pid), List.of(card.getId()), game, "object").toString();
+            assertEquals("P1".equals(pid), shown.contains("Saw It Coming"), pid + ": " + shown);
+            assertEquals(!"P1".equals(pid), shown.contains("Face-down card"), pid + ": " + shown);
+        }
     }
 
     private static XmageMultiplayerScenario start(String tag, int playerCount, String card) {

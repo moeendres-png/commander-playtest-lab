@@ -138,6 +138,10 @@ def test_run_native_suite_produces_a_receipt_from_the_executed_command(
     runner_identity = _clean_identity()
     assert document["executed_commit"] == runner_identity.commit
     assert document["candidate_commit"] == module.canonical_xmage_engine_pin()
+    # The bridge is a module of the Lab: the receipt names the Lab's tree as the
+    # adapter's, never as the engine candidate's (#2622).
+    assert document["candidate_tree"] is None
+    assert json.loads(document["build_identity"])["lab_adapter_tree"]
     # build_identity is a JSON document on the receipt, whatever shape the
     # binding declared, and it must name the lane that executed.
     declared = json.loads(document["build_identity"])

@@ -536,7 +536,7 @@ def run_native_suite(
         command=" ".join(argv),
         candidate_repository=spec.get("repository", "UNCONFIGURED"),
         candidate_commit=resolved["expected_engine_commit"],
-        candidate_tree=str(checkout_identity["actual_tree"]),
+        candidate_tree=None,
         executed_commit=actual_head,
         engine_identity_proof=engine_equivalence,
         build_identity=json.dumps(build_identity, sort_keys=True),

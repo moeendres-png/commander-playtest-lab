@@ -167,6 +167,23 @@ def native_bindings() -> dict[str, dict[str, list[str]]]:
     return out
 
 
+def credited_receipts(candidate: str, rows: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    """The positive receipts the candidate's rows take their credit from."""
+    positive, _ = receipt_mod.collect_positive_fixture_receipts(
+        RECEIPT_DIR / receipt_mod.POSITIVE_RECEIPT_SUBDIR
+    )
+    return [
+        receipt
+        for receipt in positive
+        if receipt.get("candidate") == candidate
+        and receipt.get("test_identity")
+        in (
+            (rows.get(str(receipt.get("fixture_id"))) or {}).get("positive_receipt_identities")
+            or []
+        )
+    ]
+
+
 def native_credit(
     candidate: str, expected_commit: str, expected_runner_digest: str
 ) -> dict[str, Any]:
@@ -1323,6 +1340,7 @@ def assemble() -> None:
 
     for candidate, data in per_candidate.items():
         counts = data["counts"]
+        credited = credited_receipts(candidate, data["rows"])
         af01 = load(OUT / f"AF01_{candidate.upper()}.json")
         seed_supported = (af01.get("capabilities_provider_reported") or {}).get("seed_supported")
         rng_clause = next(
@@ -1395,7 +1413,7 @@ def assemble() -> None:
                     else None
                 ),
             ),
-            gate_derivations_mod.af06_general_rules(candidate, data["rows"], counts),
+            gate_derivations_mod.af06_general_rules(candidate, data["rows"], counts, credited),
             gate_derivations_mod.af07_actual_card(
                 candidate,
                 data["rows"],
@@ -1408,7 +1426,7 @@ def assemble() -> None:
                     candidate, data, assembly_runner_digest
                 ),
             ),
-            gate_derivations_mod.af08_multiplayer(candidate, data["rows"], cardinality),
+            gate_derivations_mod.af08_multiplayer(candidate, data["rows"], cardinality, credited),
             gate_derivations_mod.af09_rng_replay(
                 candidate,
                 data["rows"],

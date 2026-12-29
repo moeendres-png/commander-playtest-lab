@@ -81,6 +81,16 @@ class XmageFullGameReplayExportTest {
         JsonObject verdict = replayInFreshJvm(export);
         assertEquals("REPLAY_MATCH", verdict.get("verdict").getAsString(), verdict.toString());
 
+        // #2622: an export from before the settings travelled names no table. It is refused by name.
+        for (String setting : List.of("free_mulligans", "range_of_influence")) {
+            JsonObject older = export.deepCopy();
+            older.remove(setting);
+            JsonObject refused = replayInFreshJvm(older);
+            assertEquals("ERROR", refused.get("verdict").getAsString(), refused.toString());
+            assertEquals("REPLAY_EXPORT_WITHOUT_TABLE_SETTING", refused.get("error").getAsString());
+            assertEquals(setting, refused.get("field").getAsString());
+        }
+
         // Non-vacuous: on another table the same tape does not match.
         export.addProperty("range_of_influence", "ALL");
         assertEquals("DIVERGED", replayInFreshJvm(export).get("verdict").getAsString());
