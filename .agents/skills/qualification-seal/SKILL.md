@@ -22,7 +22,7 @@ each require explicit Owner Go. Creating new seals through the standard pipeline
 3. **Seal 1 PR (AF11 adjudication for the new pin):**
    - Branch freshly from `origin/main` in a dedicated worktree.
    - Generate Seal 1 artifacts via `python3 .claude/skills/lab-ops/scripts/seal.py RUN_ID`.
-   - **Critical invariant:** `test_af11_adjudication_covers_the_live_pin_and_keeps_the_prior_record` (`tests/qualification/test_current_boundary_assembler_integrity.py`) requires `decisions == prior["decisions"]` verbatim. Do **not** paraphrase wording inside prior decision records (for example `LICENSE at the pin`); fix only fields intended to change.
+   - **Critical invariant:** `test_af11_adjudication_covers_the_live_pin_and_keeps_the_prior_record` (`tests/qualification/test_current_boundary_assembler_integrity.py`) asserts `record["decisions"] == [d for d in prior["decisions"] if d["id"] != "FORGE_SEPARATE_PROCESS"]`. Do **not** paraphrase wording inside prior decision records (for example `LICENSE at the pin`); fix only fields intended to change.
    - Run targeted qualification tests, fresh-context `MATERIAL` review, required CI (`quality`, `security`, `infrastructure`), and merge.
 4. **PB-03 Run #2 (on the Seal-1 merge `main` commit):**
    - Wait via `gh_ops.py run RUN_ID` and inspect with `pb03_packet.py`.

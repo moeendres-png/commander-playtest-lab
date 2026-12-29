@@ -14,7 +14,7 @@ Remember `AGENTS.md` §8: uploading or publishing to Cloudflare requires explici
 ## Build Steps
 
 1. Start from a clean commit on the target branch (or merged `main`):
-   - `build_studio_web.py` refuses uncommitted edits and uses `git ls-files`, so stage and commit all additions and deletions first.
+   - `build_studio_web.py` checks `git status --porcelain --untracked-files=no` and uses `git ls-files`, so stage and commit all tracked additions and deletions first.
 2. Always pass `PYTHONPATH="$PWD/src"` when running inside a git worktree so the main checkout's editable install never shadows your code or `data/`.
 3. Build with `--requests <file>` when Node `playwright` is not installed in the remote VM (verify no stale commander names appear in `<file>`):
 
@@ -35,7 +35,7 @@ Run a Python check against `/tmp/studio-web-out`:
 2. **Pre-baked freshness:** In `web.json`:
    - `commit` equals the exact target SHA.
    - Zero stale commander keys (for example `Tam, Mindful First-Year`).
-   - Load the pre-baked `GET /api/ratings/tam?players=6` file (`entry["path"]`) and assert `by_task`, `updated`, `counts.rated`, `counts.sorted_out`, and a known top card match the commit.
+   - Load the pre-baked `GET /api/ratings/tam?players=6\n` file (`entry["path"]`; keys follow `f"{method} {target}\n{body}"`) and assert `by_task`, `updated`, `counts.rated`, `counts.sorted_out`, and a known top card match the commit.
 3. **Archive integrity:** Iterate `web.json["archives"]` (it is a list of dicts with `"path"`) and inspect the ZIP entries inside `fest/wissen-*.bin` to confirm only current rating files are bundled and zero removed legacy files remain.
 4. **PC-only stubs & privacy:** Verify `partie.html`, `spielen.html`, and `simulieren.html` are small static PC-only stubs. Scan text files outside `runtime/` (upstream Pyodide emits `/home/pyodide` and `/home/web_user`) for `/home/`, `/Users/`, and personal email domains — expect 0 hits.
 

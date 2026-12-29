@@ -54,6 +54,9 @@ def _run_hook() -> None:
     if not isinstance(raw_target, str) or not raw_target:
         return
     target = Path(raw_target)
+    raw_cwd = payload.get("cwd")
+    if not target.is_absolute() and isinstance(raw_cwd, str) and raw_cwd:
+        target = Path(raw_cwd) / target
     if target.suffix != ".py" or not target.is_file():
         return
     root = _find_root(target)

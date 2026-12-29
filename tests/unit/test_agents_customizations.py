@@ -132,3 +132,15 @@ def test_ruff_post_edit_fails_open_on_malformed_json() -> None:
     done = _run_hook("{not valid json")
     assert done.returncode == 0
     assert done.stdout.strip() == "{}"
+
+
+def test_ruff_post_edit_resolves_relative_target_against_payload_cwd(tmp_path: Path) -> None:
+    repo = _make_fake_repo(tmp_path)
+    target = repo / "src" / "rel.py"
+    target.write_text("x=1+2\n", encoding="utf-8")
+    done = _run_hook(
+        json.dumps({"cwd": str(repo), "toolCall": {"args": {"TargetFile": "src/rel.py"}}})
+    )
+    assert done.returncode == 0
+    assert done.stdout.strip() == "{}"
+    assert target.read_text(encoding="utf-8") == "x = 1 + 2\n"
