@@ -12,6 +12,10 @@ STUDIO_JAR="${COMMANDER_LAB_STUDIO_DATA}/engine/xmage-engine-bridge.jar"
 if [[ -f "${BRIDGE_JAR}" ]] && ! cmp -s "${BRIDGE_JAR}" "${STUDIO_JAR}" 2>/dev/null; then
     mkdir -p "$(dirname "${STUDIO_JAR}")"
     cp -f "${BRIDGE_JAR}" "${STUDIO_JAR}"
+    # The pin, digest and origin files beside it described the replaced JAR.
+    ENGINE_DIR="$(dirname "${STUDIO_JAR}")"
+    rm -f "${STUDIO_JAR}.sha256" "${ENGINE_DIR}/ENGINE_PIN.txt" \
+        "${ENGINE_DIR}/ENGINE_QUELLE.txt" "${ENGINE_DIR}/ENGINE_GEMELDET.txt"
 fi
 PYTHON_BIN="${REPO_ROOT}/.venv/bin/python"
 if [[ ! -x "${PYTHON_BIN}" ]]; then
