@@ -1023,3 +1023,149 @@ console.log(JSON.stringify({ same: ask("Choose target"), other: ask("Choose a cr
         "same": "Choose target",
         "other": "Choose target \u00b7 Choose a creature",
     }
+
+
+def test_r4_02_bridge_shaped_exile_without_metadata_face_down_is_redacted(tmp_path: Path) -> None:
+    """#2622 R4-02: bridge ``objectMetadata`` omits ``face_down``, so exiled picks stay private
+    unless ``object_id`` appears face-up in ``pilot_state.players[].exile``."""
+    decks = (
+        _make_deck("own", "Chulane, Teller of Tales"),
+        _make_deck("opp", "Kinnan, Bonder Prodigy"),
+    )
+    prep = play.prepare_game(
+        decks, seed=99, game_id="g-r402-bridge", human_seats=[0], decision_timeout_seconds=0
+    )
+    recorder = games.GameRecorder(tmp_path, "g-r402-bridge", prep.header)
+    ps = {
+        "turn_number": 3,
+        "phase": "precombat_main",
+        "step": "precombat_main",
+        "active_player_id": "p1",
+        "stack": [],
+        "players": [
+            {
+                "seat": 0,
+                "player_id": "p0",
+                "life": 40,
+                "hand": [],
+                "hand_count": 0,
+                "library_count": 90,
+                "battlefield": [],
+                "graveyard": [],
+                "command": [],
+                "exile": [],
+            },
+            {
+                "seat": 1,
+                "player_id": "p1",
+                "life": 40,
+                "hand": [],
+                "hand_count": 0,
+                "library_count": 90,
+                "battlefield": [],
+                "graveyard": [],
+                "command": [],
+                "exile": [
+                    {"object_id": "ex-fd", "name": "Hidden Foretold Card", "face_down": True},
+                    {"object_id": "ex-up", "name": "Public Exiled Card", "face_down": False},
+                ],
+            },
+        ],
+    }
+    cases = (
+        # (option_id, label, oid)
+        ("o-absent", "Absent Exile Secret", "ex-absent"),
+        ("o-fd", "Hidden Foretold Card", "ex-fd"),
+        ("o-up", "Public Exiled Card", "ex-up"),
+    )
+    for opt_id, label, oid in cases:
+        recorder.record(
+            {
+                "seat": 1,
+                "decision_class": "choose_object",
+                "prompt": "Choose exiled card",
+                "legal_options": [
+                    {
+                        "option_id": opt_id,
+                        "label": label,
+                        "metadata": {"zone": "exiled", "object_id": oid, "name": label},
+                    }
+                ],
+                "pilot_state": ps,
+            },
+            {"selected_option_ids": [opt_id]},
+        )
+
+    running = games.read_game(tmp_path, "g-r402-bridge")
+    f_absent, f_fd, f_up = running["frames"]  # type: ignore[misc]
+    assert f_absent["private_selection"] is True
+    assert f_absent["chosen"] == []
+    assert "Absent Exile Secret" not in json.dumps(f_absent)
+    assert f_fd["private_selection"] is True
+    assert f_fd["chosen"] == []
+    assert "Hidden Foretold Card" not in json.dumps(f_fd)
+    assert f_up.get("private_selection") is not True
+    assert f_up["chosen"] == ["Public Exiled Card"]
+
+    recorder.close({"status": "finished", "winner_seats": [0], "decision_count": 3})
+    finished = games.read_game(tmp_path, "g-r402-bridge")
+    assert finished["frames"][0]["chosen"] == ["Absent Exile Secret"]  # type: ignore[index]
+    assert finished["frames"][1]["chosen"] == ["Hidden Foretold Card"]  # type: ignore[index]
+
+
+def test_source_object_id_prevents_name_collision_leak_and_stays_idempotent() -> None:
+    """#2622 R4-02 P3: ``source_name`` is gated by ``source_object_id``, never by name alone."""
+    ps = {
+        "turn_number": 2,
+        "phase": "precombat_main",
+        "step": "precombat_main",
+        "active_player_id": "p1",
+        "stack": [{"object_id": "st-1", "name": "Opt"}],
+        "players": [
+            {
+                "seat": 1,
+                "player_id": "p1",
+                "life": 40,
+                "battlefield": [],
+                "graveyard": [{"object_id": "gy-copy", "name": "Abzan Charm"}],
+                "command": [],
+                "exile": [],
+            }
+        ],
+    }
+    base_decision = {
+        "seat": 1,
+        "decision_class": "mode",
+        "prompt": "Choose one",
+        "legal_options": [{"option_id": "m", "label": "Draw two cards and lose 2 life."}],
+        "pilot_state": ps,
+    }
+    # Public object_id on the stack keeps source while running.
+    f_pub = games.frame_of(
+        1,
+        {
+            **base_decision,
+            "source_object": {"source_object_id": "st-1", "source_name": "Opt"},
+        },
+        {"selected_option_ids": ["m"]},
+    )
+    shown_pub = games.redact_frame_for_human_seats(f_pub, {0})
+    assert shown_pub.get("source") == "Opt"
+    assert "source_private" not in shown_pub
+
+    # Hidden object_id sharing a name with a DIFFERENT public card in graveyard drops source.
+    f_priv = games.frame_of(
+        2,
+        {
+            **base_decision,
+            "source_object": {"source_object_id": "hidden-copy", "source_name": "Abzan Charm"},
+        },
+        {"selected_option_ids": ["m"]},
+    )
+    assert f_priv["source"] == "Abzan Charm"
+    assert f_priv["source_private"] is True
+    once = games.redact_frame_for_human_seats(f_priv, {0})
+    twice = games.redact_frame_for_human_seats(once, {0})
+    assert "source" not in once
+    assert "source_private" not in once
+    assert twice == once

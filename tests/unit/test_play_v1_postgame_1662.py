@@ -701,3 +701,61 @@ def test_postgame_simulated_foreign_seat_get_does_not_flip_session(tmp_path: Pat
 
         assert client.get("/api/games/sim-identity/postgame", params={"seat": 1}).status_code == 200
         assert _play_session_rows(studio_dir) == before
+
+
+def test_postgame_excludes_bridge_token_permanent_from_cards_drawn(tmp_path: Path) -> None:
+    """R3a-16: frame_of keeps bridge ``is_token`` so postgame skips tokens in battlefield state."""
+    studio_dir = tmp_path / "studio"
+    StudioStore.open(studio_dir).close()
+    decision = {
+        "seat": 0,
+        "decision_class": "priority",
+        "prompt": "Choose priority action",
+        "legal_options": [{"option_id": "pass", "label": "Pass priority"}],
+        "pilot_state": {
+            "turn_number": 2,
+            "phase": "precombat_main",
+            "step": "precombat_main",
+            "active_player_id": "p0",
+            "stack": [],
+            "players": [
+                {
+                    "seat": 0,
+                    "player_id": "p0",
+                    "life": 40,
+                    "hand": [{"name": "Forest", "object_id": "h1"}],
+                    "hand_count": 1,
+                    "library_count": 90,
+                    "battlefield": [
+                        {"name": "Treasure", "object_id": "tok1", "is_token": True},
+                        {"name": "Plains", "object_id": "l1", "is_token": False},
+                    ],
+                    "graveyard": [],
+                    "command": [],
+                    "exile": [],
+                }
+            ],
+        },
+    }
+    frame = games.frame_of(1, decision, {"selected_option_ids": ["pass"]}, ids=True)
+    bf = frame["players"][0]["battlefield"]  # type: ignore[index]
+    assert bf[0].get("is_token") is True
+    assert "is_token" not in bf[1]
+
+    _write_log(
+        studio_dir,
+        "tok-game",
+        header=_played_header(human_seats=[0]),
+        frames=[frame],
+        result={"status": "finished", "winner_seats": [0], "ended_at": "2026-12-29T17:00:00Z"},
+    )
+    loaded = games.read_game(studio_dir, "tok-game")
+    drawn, cast, _seen_bf = postgame._extract_card_activity(
+        loaded["frames"],
+        loaded["result"],
+        0,  # type: ignore[arg-type]
+    )
+    assert "Treasure" not in drawn
+    assert "Treasure" not in cast
+    assert "Plains" not in drawn
+    assert drawn == ["Forest"]

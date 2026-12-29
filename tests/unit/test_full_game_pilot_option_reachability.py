@@ -397,6 +397,27 @@ def test_priority_no_progress_guard_still_bounds_the_mana_first_loop() -> None:
     assert answers[3] == "pass"
 
 
+def test_reverted_spell_cast_repeating_same_priority_window_latches_and_passes() -> None:
+    """#2622: if the bridge reverts a spell and re-offers the exact same priority window,
+    the pilot's no-progress guard latches on the 4th occurrence and passes priority."""
+    policy = _default_policy()
+    cast_opt = {
+        "option_id": "cast-revert",
+        "label": "Cast Sol Ring",
+        "option_type": "cast_spell",
+        "metadata": {"source_name": "Sol Ring", "source_object_id": "sol-1"},
+    }
+    answers = [
+        policy.decide(_request("priority", [_PASS, cast_opt], offset=index))["selected_option_ids"][
+            0
+        ]
+        for index in (1, 2, 3, 4, 5)
+    ]
+    assert answers[:3] == ["cast-revert", "cast-revert", "cast-revert"]
+    assert answers[3] == "pass"
+    assert answers[4] == "pass"
+
+
 def test_funding_prefers_the_mana_the_action_cost_names() -> None:
     """mana_payment_fit ranks the funding source against the action's cost."""
     white_cost_archive = _archive(mana_cost_white=1, mana_cost_generic=1)

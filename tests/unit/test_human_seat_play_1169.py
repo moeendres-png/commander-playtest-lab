@@ -479,6 +479,9 @@ def test_ai_pick_from_a_hidden_zone_stays_hidden_while_running(tmp_path: Path) -
     )
     recorder = games.GameRecorder(tmp_path, "g-hand-pick", prep.header)
     state = _pilot_state(seat=1, turn=3, active_player_id="p1", secret_opp_card="Hand Secret")
+    state["players"][1]["exile"] = [  # type: ignore[index]
+        {"object_id": "ex-pub", "name": "Public Exiled Card"}
+    ]
 
     def pick(option_id: str, label: str, metadata: dict[str, object] | None) -> None:
         option: dict[str, object] = {"option_id": option_id, "label": label}
@@ -500,7 +503,8 @@ def test_ai_pick_from_a_hidden_zone_stays_hidden_while_running(tmp_path: Path) -
     pick("o-none", "Unknown Zone Secret", None)  # zone not named: hidden to be safe
     pick("o-gy", "Public Graveyard Card", {"zone": "graveyard"})
     pick("o-bf", "Public Permanent", {"zone": "battlefield"})
-    pick("o-ex", "Public Exiled Card", {"zone": "exiled"})  # the engine names the zone "exiled"
+    # #2622 (R4-02): exiled counts as public only when published face-up in pilot_state.exile.
+    pick("o-ex", "Public Exiled Card", {"zone": "exiled", "object_id": "ex-pub"})
     running = games.read_game(tmp_path, "g-hand-pick")
     assert len(running["frames"]) == 6 and running["running"] is True
     blob = json.dumps(running)

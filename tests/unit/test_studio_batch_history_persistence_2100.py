@@ -20,6 +20,7 @@ from fastapi.testclient import TestClient
 
 from commander_lab.studio.games import games_folder
 from commander_lab.studio.simulations import (
+    BatchSimulation,
     SimulationBatchManager,
     normalize_disk_batch,
 )
@@ -324,3 +325,38 @@ def test_symlink_series_json_is_rejected_by_list_and_single_batch_endpoints(
     assert (
         client.get("/api/simulations/batch/batch-sym", headers={"X-Studio": "1"}).status_code == 404
     )
+
+
+def test_r2_03_series_cancelled_before_first_game_finishes_persists_record(tmp_path: Path) -> None:
+    """R2-03: cancelling before the first game finishes still writes ``<id>.series.json``."""
+    store_dir = tmp_path / "store"
+    StudioStore.open(store_dir).close()
+    record_path = games_folder(store_dir) / "batch-r203.series.json"
+    saw_record_mid_game: list[bool] = []
+    batch_holder: list[BatchSimulation] = []
+
+    def _cancel_on_first(*_args: object, **_kwargs: object) -> dict[str, object]:
+        saw_record_mid_game.append(record_path.is_file())
+        batch_holder[0].cancel()
+        return {"status": "aborted", "failure_class": "Cancelled", "seed": 1}
+
+    batch = BatchSimulation(
+        "batch-r203",
+        store_dir,
+        "chulane",
+        "rev1",
+        "precon",
+        [],
+        [1, 2],
+        game_executor=_cancel_on_first,
+    )
+    batch_holder.append(batch)
+    batch.run_worker(store_factory=None)
+
+    assert saw_record_mid_game == [True]
+    assert record_path.is_file()
+    saved = json.loads(record_path.read_text(encoding="utf-8"))
+    assert saved["status"] == "cancelled"
+    loaded = SimulationBatchManager().list_batches(store_dir)
+    assert [row["batch_id"] for row in loaded] == ["batch-r203"]
+    assert loaded[0]["status"] == "cancelled"
