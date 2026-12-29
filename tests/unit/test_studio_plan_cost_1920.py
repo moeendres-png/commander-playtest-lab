@@ -370,7 +370,7 @@ def _write_paired_json(
     series_id: str,
     *,
     status: str = "completed",
-    pin: str = "5fb312233b06300704a8a7e65a6e3f1a8eca3440",
+    pin: str = "1111111111111111111111111111111111111111",
     commits: object = ...,
     jars: object = ...,
     pilots: object = ...,
@@ -452,8 +452,8 @@ def test_plan_cost_table_accepts_valid_explicit_throughput_and_rejects_invalid()
 
 
 def test_measure_local_paired_throughput_filters_strictly(tmp_path: Path) -> None:
-    pin = "5fb312233b06300704a8a7e65a6e3f1a8eca3440"
-    other_pin = "7f869c9bc684f1d9f3a772f6b8a69e50c193ff49"
+    pin = "1111111111111111111111111111111111111111"
+    other_pin = "2222222222222222222222222222222222222222"
 
     # Empty store -> None
     assert (
@@ -617,7 +617,7 @@ def test_measure_local_paired_throughput_filters_strictly(tmp_path: Path) -> Non
     assert measured.games_per_hour == 120.0
     assert measured.source == (
         "lokaler Store, 4 Sitze, 4 Worker, 8 Partien/JVM, "
-        "Pin 5fb31223, Bridge a20b041d, n=20 Partien aus 3 Serien"
+        "Pin 11111111, Bridge a20b041d, n=20 Partien aus 3 Serien"
     )
 
     # Cohort separation: never add across different bridge JAR / worker / games_per_jvm / pilot / policy
@@ -661,7 +661,7 @@ def test_measure_local_paired_throughput_filters_strictly(tmp_path: Path) -> Non
     assert picked.games_per_hour == 360.0
     assert picked.source == (
         "lokaler Store, 4 Sitze, 4 Worker, 8 Partien/JVM, "
-        "Pin 5fb31223, Bridge bbbbbbbb, n=10 Partien aus 1 Serie"
+        "Pin 11111111, Bridge bbbbbbbb, n=10 Partien aus 1 Serie"
     )
     # Explicit bridge selector picks only matching cohort
     filtered = paired_series.measure_local_paired_throughput(
