@@ -34,7 +34,7 @@ def test_manifest_pins_unchanged_by_authority_repair(repo_root: Path) -> None:
     config = _manifest(repo_root)
     assert "secondary_engine" not in config
     # Live XMage pin: see config/rules_engines.json (primary_engine.commit).
-    assert config["primary_engine"]["commit"] == "5fb312233b06300704a8a7e65a6e3f1a8eca3440"
+    assert config["primary_engine"]["commit"] == "73aec526ed9d5c10ef6b08d4fac15c90be1df033"
     assert config["provider_decision"] == "XMAGE_SELECTED"
     assert config["current_runtime"]["provider_selected"] is True
     assert config["current_runtime"]["production_provider"] == "xmage"

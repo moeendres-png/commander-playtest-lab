@@ -937,7 +937,7 @@ def test_lab_deck_and_simulation_report_import(store: StudioStore, tmp_path: Pat
         ),
         encoding="utf-8",
     )
-    sim_res = importers.import_simulation_report(store, sim_path, engine_pin="5fb312233b")
+    sim_res = importers.import_simulation_report(store, sim_path, engine_pin="73aec526ed")
     assert sim_res["games_completed"] == 12
     assert store.count("simulation_run") == 1
     assert store.count("simulation_card") == 1
