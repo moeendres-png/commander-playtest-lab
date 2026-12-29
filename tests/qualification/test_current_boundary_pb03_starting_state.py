@@ -86,9 +86,9 @@ def test_denominator_is_preserved_at_107() -> None:
 
 def test_blocked_rows_earn_no_credit_and_stay_explicit() -> None:
     """A mechanism-blocked row is UNKNOWN/BLOCKED, never a silent PASS."""
-    for record in _rows():
-        if not _requires_starting_state(record):
-            continue
+    blocked = [record for record in _rows() if _requires_starting_state(record)]
+    assert blocked, "expected some mid-game rows"
+    for record in blocked:
         mechanisms = materialization.mid_game_mechanisms(record)
         assert mechanisms, record["fixture_id"]
         # Every mechanism named must be a declared family, not a raw event string.
