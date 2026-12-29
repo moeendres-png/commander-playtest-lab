@@ -143,7 +143,7 @@ def af05_hidden_information(
     }
 
 
-def postcondition_limitations(receipts: Iterable[Mapping[str, Any]]) -> list[str]:
+def postcondition_limitations(receipts: Iterable[Mapping[str, object]]) -> list[str]:
     """What the given positive receipts leave unproven of their records' postconditions.
 
     A PASS row can rest on a receipt that names a part of the terminal prose it did not
@@ -181,7 +181,7 @@ def af06_general_rules(
     candidate: str,
     rows: dict[str, dict[str, Any]],
     counts: dict[str, int],
-    receipts: Iterable[Mapping[str, Any]] = (),
+    receipts: Iterable[Mapping[str, object]] = (),
 ) -> dict[str, Any]:
     """AF06 GENERAL_RULES_CORRECTNESS: the effective micro-rules surface."""
     if not rows:
@@ -455,7 +455,7 @@ def af08_multiplayer(
     candidate: str,
     rows: dict[str, dict[str, Any]],
     cardinality_document: dict[str, Any] | None,
-    receipts: Iterable[Mapping[str, Any]] = (),
+    receipts: Iterable[Mapping[str, object]] = (),
 ) -> dict[str, Any]:
     """AF08 MULTIPLAYER_COMMANDER, from the WS05 rows and the cardinality run."""
     ws05 = _states(rows, lambda fixture: fixture.startswith(WS05_PREFIX))
