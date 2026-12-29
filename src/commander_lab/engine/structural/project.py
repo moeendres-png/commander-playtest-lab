@@ -9,7 +9,7 @@ from commander_lab.models.structural import validate_commander_deck_profile
 from commander_lab.storage import load_model
 
 from .card_facts import apply_facts_to_deck, fact_profiles, load_card_facts
-from .fixtures import build_current_opponent_profiles, build_synthetic_deck_profile
+from .fixtures import build_current_opponent_profiles
 from .profiles import StructuralProfileCatalog, build_structural_deck_profile
 
 _ROGSHAI_COMMANDERS = frozenset({"Ishai, Ojutai Dragonspeaker", "Rograkh, Son of Rohgahh"})
@@ -53,7 +53,6 @@ def _validate_structural_profile_ids(config_path: str | Path) -> None:
 def load_project_structural_decks(
     root: str | Path,
     *,
-    include_synthetic_fixtures: bool = False,
     include_current_opponents: bool = False,
 ) -> dict[str, StructuralDeckProfile]:
     root_path = Path(root)
@@ -109,15 +108,6 @@ def load_project_structural_decks(
             {profile.deck_id: profile},
             source=deck_path,
         )
-    if include_synthetic_fixtures:
-        for archetype in ("aggro", "control", "engine"):
-            profile = build_synthetic_deck_profile(archetype, data_snapshot_hash=snapshot_hash)
-            validate_commander_deck_profile(profile)
-            _merge_unique_structural_profiles(
-                decks,
-                {profile.deck_id: profile},
-                source=f"synthetic fixture {archetype}",
-            )
     if include_current_opponents:
         opponent_dir = root_path / "data/opponents"
         supplemental_path = root_path / "data/cards/official_precon_oracle_cards.json"

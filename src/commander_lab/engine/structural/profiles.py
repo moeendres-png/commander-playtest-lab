@@ -19,7 +19,7 @@ from commander_lab.models import (
     StructuralDeckProfile,
 )
 from commander_lab.models.roles import StructuralMechanic
-from commander_lab.storage import compute_data_snapshot_hash, compute_deck_hash
+from commander_lab.storage import compute_deck_hash
 
 # This profile table is intentionally structural. It is not a substitute for Oracle text.
 ROLE_GROUPS: dict[CardRole, set[str]] = {
@@ -1256,17 +1256,6 @@ def build_structural_deck_profile(
         commander_strategy=strategy,
         data_snapshot_hash=data_snapshot_hash,
     )
-
-
-def generate_project_profiles(root: str | Path) -> Path:
-    root_path = Path(root)
-    oracle_path = root_path / "data/cards/oracle_subset.json"
-    catalog = CardCatalog.from_json(oracle_path)
-    profiles = StructuralProfileCatalog.from_card_catalog(catalog)
-    source_hash = compute_data_snapshot_hash([oracle_path], root=root_path)
-    output = root_path / "data/cards/structural_role_profiles.json"
-    profiles.save(output, data_as_of="2026-08-09", source_hash=source_hash)
-    return output
 
 
 def role_counts(deck_profile: StructuralDeckProfile) -> Counter[CardRole]:

@@ -1,9 +1,7 @@
-from .fixtures import build_synthetic_deck_profile
 from .profiles import (
     StructuralProfileCatalog,
     build_default_profile,
     build_structural_deck_profile,
-    generate_project_profiles,
     role_counts,
 )
 from .project import load_project_structural_decks
@@ -14,8 +12,6 @@ __all__ = [
     "StructuralProfileCatalog",
     "build_default_profile",
     "build_structural_deck_profile",
-    "build_synthetic_deck_profile",
-    "generate_project_profiles",
     "load_project_structural_decks",
     "role_counts",
 ]
