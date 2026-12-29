@@ -661,12 +661,8 @@ The agreement with the counted lists stays above 0.90 for spells and lands in al
   $\sum_i w_i \, r_i \,/\, \sum_i w_i$ over the weighted components with a value and a denominator,
   with the reliability $r_i = k_i/(k_i+30)$ of the COUNT $k_i$ (the numerator; `strength.CONFIDENCE_K`
   = 30). 3 of 10,000 decks is thin ($r$ = 0.09), 3,000 of 10,000 is not ($r$ = 0.99). A counted zero
-  (0 of N, rule B12/E4.b) stays real evidence: its count is the denominator N, and a zero that rests
-  on fewer than 30 decks (`strength.CONFIDENCE_ZERO_MIN_DENOMINATOR`) is listed in `zero_count_thin`
-  (component names). A row without a numerator (the Playgroup gap has only its sample) has no count to build on and
-  has reliability 0. `confidence_basis` is `gezaehlte_null` when more than half of the confidence
-  weight sits on rows with count 0 (confidence in an absence: the UI shows "hoch (gezählte
-  Abwesenheit: 0 von N Decks)"), else `zaehler`; the formula is unchanged (B12).
+  (0 of N, rule B12/E4.b) stays real evidence: its count is the denominator N. A row without a
+  numerator (the Playgroup gap has only its sample) has no count to build on and has reliability 0.
   Coverage is the weight
   share of the signals that have a value. A card without an index has no confidence (`null`). It is
   a hint about how well the figures are counted, not about the card, and it never changes the
@@ -785,8 +781,7 @@ the per-store-state cache and carries no `snapshot` field; where the lines below
   stored tier snapshot of schema 1 (which still carries the relative fields) is `STALE`.
 - **Tournament cohorts (D5).** The `tournament` row pools EDHTop16 and the corpus bracket 5 into one
   n / N (E3.a); the rows now also list `parts` (`key` `edhtop16` / `corpus_bracket5`, `label`,
-  `numerator`, `denominator`, which add up to the row) and `mixed_cohorts_note` ("zwei Kohorten
-  addiert (E3.a)" when both cohorts are in; `null` with one). Value, score and weight are unchanged.
+  `numerator`, `denominator`, which add up to the row). Value, score and weight are unchanged.
 
 ### Rating layers ("Bewertungsebenen"): removed (Q1-b2, #1677)
 
