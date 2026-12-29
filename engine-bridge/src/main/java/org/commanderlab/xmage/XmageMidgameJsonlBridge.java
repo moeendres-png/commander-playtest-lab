@@ -93,6 +93,12 @@ final class XmageMidgameJsonlBridge {
             return error("", "invalid_json", "Request is not a valid JSON object", false);
         }
 
+        for (String field : new String[] {"request_id", "protocol_version", "message_type", "method"}) {
+            JsonElement value = request.get(field);
+            if (value != null && !value.isJsonNull() && !value.isJsonPrimitive()) {
+                return error("", "invalid_request", field + " must be a string or number", false);
+            }
+        }
         String requestId = stringValue(request, "request_id");
         if (!XmageProvider.PROTOCOL_VERSION.equals(stringValue(request, "protocol_version"))) {
             return error(
