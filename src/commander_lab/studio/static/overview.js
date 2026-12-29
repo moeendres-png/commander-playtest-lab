@@ -239,8 +239,10 @@ function _buildOverviewNodes(data, deps, options = {}) {
     bracketChildren.push(failed.facts ? failedNote() : h("p", { class: "muted" }, (overviewGerman ? "Bracket-Fakten werden geladen …" : "Loading bracket facts …")));
   }
   if (combos && combos.listed) {
+    const shellsDe = combos.template_status === "OK" ? StudioUI.num((combos.pool_shells || []).length, 0) : "nicht erfasst";
+    const shellsEn = combos.template_status === "OK" ? StudioUI.num((combos.pool_shells || []).length, 0) : "not collected";
     bracketChildren.push(h("p", { class: "note" },
-      (overviewGerman ? `Alle Commander-Spellbook-Kombos: ${StudioUI.num((combos.complete || []).length, 0)} von ${StudioUI.num(combos.listed, 0)} vollständig im Deck · ${StudioUI.num((combos.one_missing || []).length, 0)} mit genau 1 fehlenden Karte · Pool-Shells: ${StudioUI.num((combos.pool_shells || []).length, 0)}.` : `Commander Spellbook combos: ${StudioUI.num((combos.complete || []).length, 0)} of ${StudioUI.num(combos.listed, 0)} complete in the deck · ${StudioUI.num((combos.one_missing || []).length, 0)} missing exactly one card · Pool shells: ${StudioUI.num((combos.pool_shells || []).length, 0)}.`)));
+      (overviewGerman ? `Alle Commander-Spellbook-Kombos: ${StudioUI.num((combos.complete || []).length, 0)} von ${StudioUI.num(combos.listed, 0)} vollständig im Deck · ${StudioUI.num((combos.one_missing || []).length, 0)} mit genau 1 fehlenden Karte · Pool-Shells: ${shellsDe}.` : `Commander Spellbook combos: ${StudioUI.num((combos.complete || []).length, 0)} of ${StudioUI.num(combos.listed, 0)} complete in the deck · ${StudioUI.num((combos.one_missing || []).length, 0)} missing exactly one card · Pool shells: ${shellsEn}.`)));
   }
   const secBracket = h("div", { class: "card-box" }, ...bracketChildren);
 
