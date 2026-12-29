@@ -485,7 +485,6 @@
   "tests/unit/test_studio_strength_v3.py": 0.1,
   "tests/unit/test_studio_strength_v3_view.py": 1.2,
   "tests/unit/test_studio_style_and_plan.py": 0.3,
-  "tests/unit/test_studio_subarchetypes.py": 0.1,
   "tests/unit/test_studio_swap.py": 1.5,
   "tests/unit/test_studio_table_browser.py": 0.1,
   "tests/unit/test_studio_table_page.py": 2.9,

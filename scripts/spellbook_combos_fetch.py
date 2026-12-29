@@ -36,7 +36,7 @@ the compressed nor the unpacked document is held in memory (pattern of
 
 On HTTP 403/429 (or any HTTP error) the script stops and reports the status —
 no retries, no workarounds. The store must hold the repository data
-(``import-all --from-repo``), as for ``scripts/subarchetype_analysis.py``.
+(``import-all --from-repo``).
 """
 
 from __future__ import annotations

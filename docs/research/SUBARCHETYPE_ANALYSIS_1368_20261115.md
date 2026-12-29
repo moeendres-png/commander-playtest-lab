@@ -8,6 +8,9 @@ this repository; build acceptance numbers match the corpus README exactly).
 Analysis only — no index input changes; the recommendation in §6 is a proposal,
 nothing here is implemented into the index.
 
+The module, script and unit test named below were removed afterwards (charter V2, removal list;
+#2622); the commands run only on the code stand above, from Git history.
+
 Reproduction:
 
 ```bash
