@@ -35,6 +35,7 @@ from commander_lab.qualification.current_boundary.bridge_launcher import (
 
 from . import cache, launch, series_reservation
 from .decks import DECK_SIZE, lab_snapshot
+from .game_pool import kill_process_tree
 from .games import COHORT_PLAYED, COHORT_SIMULATED, game_cohort, games_folder, read_game
 from .launch import (
     ENGINE_COMMAND_ENV,
@@ -2694,6 +2695,8 @@ class BatchSimulation:
                 encoding="utf-8",
                 errors="replace",
                 env=env,
+                # its own process group, so a kill also reaches the bridge JVM it started
+                start_new_session=os.name != "nt",
             )
             with self._lock:
                 self._processes.add(proc)
@@ -2703,8 +2706,7 @@ class BatchSimulation:
 
             def _expire() -> None:
                 timed_out.set()
-                with contextlib.suppress(OSError):
-                    proc.kill()
+                kill_process_tree(proc, windows=os.name == "nt")
 
             watchdog = threading.Timer(CHUNK_SECONDS_PER_GAME * len(seeds), _expire)
             watchdog.daemon = True
@@ -2727,9 +2729,7 @@ class BatchSimulation:
             finally:
                 watchdog.cancel()
                 if proc.poll() is None:
-                    with contextlib.suppress(OSError):
-                        proc.kill()
-                    proc.wait()
+                    kill_process_tree(proc, windows=os.name == "nt")
                 with self._lock:
                     self._processes.discard(proc)
         for game_id, seed in expected.items():
