@@ -2,7 +2,7 @@
   "ruff-after-edit": {
     "PostToolUse": [
       {
-        "matcher": "replace_file_content|write_to_file",
+        "matcher": "write_file|edit_file|write_to_file|replace_file_content",
         "hooks": [
           {
             "type": "command",

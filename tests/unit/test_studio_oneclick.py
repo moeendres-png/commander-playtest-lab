@@ -635,13 +635,15 @@ def test_a_filled_store_is_not_imported_again(world: World) -> None:
         db.execute("INSERT INTO card VALUES ('x')")
         db.execute("CREATE TABLE scryfall_card (oracle_id TEXT)")
         db.execute("INSERT INTO scryfall_card VALUES ('x')")
+        db.execute("CREATE TABLE card_signal (card_name TEXT)")
+        db.execute("INSERT INTO card_signal VALUES ('x')")
     db.close()
     oc.erstimport(u, oc.Bericht(), Path("/nope"), nur_pruefen=False)
     assert not run.ran("import-all")
 
 
 def test_partial_pre_open_marker_store_is_reimported_instead_of_green(world: World) -> None:
-    """R1-05: card rows without IMPORT_MARKER, IMPORT_OPEN, or scryfall_card must re-import."""
+    """R1-05: card rows alone, without a marker file and later layers, must re-import."""
     u, run, _out = world
     _fill_store(u)
     scry = u.data / oc.SCRYFALL_FOLDER / "oracle-cards-20261229.jsonl.gz"
@@ -653,6 +655,33 @@ def test_partial_pre_open_marker_store_is_reimported_instead_of_green(world: Wor
     assert run.ran("import-all", "--from-repo", oc.COMMANDER, str(scry))
     assert (u.data / oc.STATE_FOLDER / oc.IMPORT_MARKER).is_file()
     assert bericht.befunde[-1].farbe == oc.GRUEN
+
+
+def _add_rows(u: oc.Umgebung, table: str) -> None:
+    with sqlite3.connect(u.data / oc.DATABASE_NAME) as db:
+        db.execute(f"CREATE TABLE IF NOT EXISTS {table} (oracle_id TEXT)")
+        db.execute(f"INSERT INTO {table} VALUES ('x')")
+    db.close()
+
+
+def _scryfall_file(u: oc.Umgebung) -> Path:
+    scry = u.data / oc.SCRYFALL_FOLDER / "oracle-cards-20261229.jsonl.gz"
+    scry.parent.mkdir(parents=True, exist_ok=True)
+    scry.write_bytes(b"x")
+    return scry
+
+
+def test_scryfall_rows_alone_do_not_finish_a_store_without_marker(world: World) -> None:
+    """R1-05: Scryfall is only step 2 of import-all; a later abort must be imported again."""
+    u, run, _out = world
+    _fill_store(u)
+    _add_rows(u, "scryfall_card")
+    _scryfall_file(u)
+    run.on(has("import-all"), oc.Lauf(0))
+    bericht = oc.Bericht()
+    oc.erstimport(u, bericht, None, nur_pruefen=False)
+    assert run.ran("import-all", "--from-repo")
+    assert (u.data / oc.STATE_FOLDER / oc.IMPORT_MARKER).is_file()
 
 
 # --- step 8: start ---------------------------------------------------------------------------

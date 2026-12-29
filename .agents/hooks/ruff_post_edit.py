@@ -50,7 +50,8 @@ def _run_hook() -> None:
     args = tool_call.get("args") if isinstance(tool_call, dict) else None
     if not isinstance(args, dict):
         return
-    raw_target = args.get("TargetFile") or args.get("target_file") or ""
+    # ``Path`` for write_file/edit_file, ``TargetFile`` for the retired tool names.
+    raw_target = args.get("Path") or args.get("TargetFile") or args.get("target_file") or ""
     if not isinstance(raw_target, str) or not raw_target:
         return
     target = Path(raw_target)

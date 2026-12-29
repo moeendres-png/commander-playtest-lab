@@ -3,7 +3,7 @@
 Quelle der Befundliste: `docs/analysis-reports/code_review_20261224/R*.md` (Basis Lab `19b4f191c`, Engine-Pin v20 `d73c1016a0`).
 Nachprüfung aller 185 P3-Zeilen gegen den Code am 2026-12-29 (#2622): 155 bestätigt, 27 nur teilweise und 3 unklar; die Zeilen unten sind danach berichtigt. „PR zu #2622“ meint den PR, der diese Fassung enthält.
 
-Stand nach Siegel 2 des Pakets: Engine-Pin v21 (`7f869c9bc684f1d9f3a772f6b8a69e50c193ff49`), `current_qualification`-Epoche `qualification/current-boundary-epochs/1bd46408b937-84b8fce0c8af` (PR #2614, `2af0e0262`).
+Stand der Engine: v21 (`7f869c9bc6`, Epoche `1bd46408b937-84b8fce0c8af`, PR #2614) und v22 (`5fb312233b`, Epoche `166c0f3ddbd3-a3052084c4bb`, PR #2619) sind versiegelt. v23 (`73aec526ed`) steht in PR #2629 und ist noch nicht qualifiziert.
 
 ## Zusammenfassung
 
@@ -13,9 +13,9 @@ Stand nach Siegel 2 des Pakets: Engine-Pin v21 (`7f869c9bc684f1d9f3a772f6b8a69e5
 - **`bewusst akzeptiert`:** 23/270
 - **Nicht in diesem Abschluss enthalten (`NOT_RUN` / zurückgestellt / Owner-only):**
   - Echte Windows-Dateisperren (`#2590`) und Start-/Durchsatzmessungen auf dem PC des Owners (`#2485`, `#2492`).
-  - Tam-Neubewertung (`#2608`) wartet auf die ausgelagerte Rohdatei-ZIP (SHA-256 `0ee4d8906aed824245c9f1ea270b25ceeeec55a94358417f6375ab7b173f05eb`).
+  - Tam-Neubewertung (`#2608`) ist mit PR #2620 erledigt. Nur die 85-%-Kontrolle der Sichtung bleibt `NOT_RUN`, weil die Rohdateien `sicht/*.txt` fehlen.
   - Sechs mittlere Determinismus-Befunde im Fork (`#2604`) sind im Fork gemergt und mit Pin v22 (`5fb312233b`) versiegelt; dieselbe Fehlerklasse in weiteren Karten und Hilfsklassen ist mit Pin v23 behoben (#2622).
-  - Testfall `#2586` (`open_hostility_split`) bleibt ehrlich offen (Seed 21 und 1..16 auf Pin v21 ohne `trigger_order`).
+  - Testfall `#2586` (`open_hostility_split`) ist mit PR #2624 geschlossen: Ursache war ein Fehler im Testhelfer (`target_amount`), dazu neue Seeds (58 und 2). Alle 5 Fälle liefen lokal mit echter Engine auf Pin v22 durch; auf Pin v23 ist das nicht geprüft (`NOT_RUN`).
   - `R9-DEP-01` (Rest) und `R9-DEP-02`: Änderungen an `pyproject.toml` / `requirements/lock.txt` sind hash-gebundenes MATERIAL (`AGENTS.md` §10) und werden bewusst zurückgestellt. Fork-Rückbau (`R11-fork-12`) und lokale Agenten-Konfiguration (`R10-ci-docs-24`) sind Owner-Entscheidungen.
 
 ## Einzelnachweis (270/270)
