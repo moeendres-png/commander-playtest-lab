@@ -475,6 +475,9 @@ class XmageMidgameLaneTest {
         stateRequest.addProperty("actor_id", actor);
         JsonObject state = lane.ok("get_midgame_state", stateRequest);
         assertEquals("principal_scoped", state.get("observation_scope").getAsString());
+        assertFalse(state.has("seed_binding"), "a principal answer must not carry the Rules seed");
+        assertFalse(state.toString().contains("seed_binding") || state.toString().contains("rules_seed"));
+        assertTrue(state.get("seed_controlled").getAsBoolean());
         JsonArray seats = state.getAsJsonObject("zone_counts").getAsJsonArray("seats");
         assertEquals(4, seats.size());
         int ownIdentities = 0;

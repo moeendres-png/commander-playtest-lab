@@ -1222,7 +1222,12 @@ final class XmageMidgameJsonlBridge {
             state.addProperty("actor_id", principalId);
             state.add("zone_counts", requireSession().zoneCountsPayload(actorId));
             state.addProperty("observation_scope", "principal_scoped");
-            state.add("seed_binding", requireSession().rulesSeedBindingPayload());
+            // Never the binding itself: it carries the Rules seed. The create and
+            // status answers keep it for the orchestrator.
+            JsonObject binding = requireSession().rulesSeedBindingPayload();
+            state.addProperty("seed_controlled",
+                    binding.get("rules_seed_explicit").getAsBoolean()
+                            && binding.get("rules_seed_matches").getAsBoolean());
             return success(requestId, state, false);
         } catch (Exception exc) {
             return error(requestId, "midgame_state_failed", exceptionMessage(exc), false);
