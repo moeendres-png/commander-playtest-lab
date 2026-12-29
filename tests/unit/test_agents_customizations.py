@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 import json
+import re
+import shlex
 import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 HOOK_SCRIPT = ROOT / ".agents" / "hooks" / "ruff_post_edit.py"
@@ -77,7 +81,10 @@ def test_hooks_json_references_existing_hook_script() -> None:
     config = json.loads((ROOT / ".agents" / "hooks.json").read_text(encoding="utf-8"))
     groups = config["ruff-after-edit"]["PostToolUse"]
     assert len(groups) == 1
-    assert groups[0]["matcher"] == "replace_file_content|write_to_file"
+    # Matchers compare the tool name verbatim: the current file tools, and the retired names.
+    for tool in ("write_file", "edit_file", "write_to_file", "replace_file_content"):
+        assert re.fullmatch(groups[0]["matcher"], tool), tool
+    assert not re.fullmatch(groups[0]["matcher"], "read_file")
     command = groups[0]["hooks"][0]["command"]
     assert command == "python3 ./hooks/ruff_post_edit.py"
     assert HOOK_SCRIPT.is_file()
@@ -143,4 +150,33 @@ def test_ruff_post_edit_resolves_relative_target_against_payload_cwd(tmp_path: P
     )
     assert done.returncode == 0
     assert done.stdout.strip() == "{}"
+    assert target.read_text(encoding="utf-8") == "x = 1 + 2\n"
+
+
+@pytest.mark.parametrize("argument", ["Path", "TargetFile"])
+def test_hook_command_runs_beside_hooks_json_on_a_file_tool_event(
+    tmp_path: Path, argument: str
+) -> None:
+    """The command path is relative to the folder of ``hooks.json``, not to the repository root."""
+    repo = _make_fake_repo(tmp_path)
+    target = repo / "src" / "sample.py"
+    target.write_text("x=1+2\n", encoding="utf-8")
+    config = json.loads((ROOT / ".agents" / "hooks.json").read_text(encoding="utf-8"))
+    command = config["ruff-after-edit"]["PostToolUse"][0]["hooks"][0]["command"]
+    event = {
+        "toolCall": {"id": "t1", "name": "write_file", "args": {argument: str(target)}},
+        "stepIdx": 0,
+        "cwd": str(repo),
+    }
+    done = subprocess.run(
+        command.replace("python3", shlex.quote(sys.executable), 1),
+        shell=True,
+        cwd=ROOT / ".agents",
+        input=json.dumps(event),
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=30,
+    )
+    assert (done.returncode, done.stdout.strip()) == (0, "{}")
     assert target.read_text(encoding="utf-8") == "x = 1 + 2\n"
