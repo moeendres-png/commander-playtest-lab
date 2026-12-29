@@ -707,12 +707,109 @@ def rotation_plan(
     }
 
 
+LOCAL_THROUGHPUT_MIN_GAMES = 10
+
+
+def _valid_elapsed_seconds(value: object) -> float | None:
+    if (
+        isinstance(value, int | float)
+        and not isinstance(value, bool)
+        and math.isfinite(value)
+        and value >= 0.0
+    ):
+        return float(value)
+    return None
+
+
+def _series_table_size(raw: Mapping[str, object]) -> int | None:
+    table = raw.get("table")
+    if isinstance(table, Mapping):
+        seats = table.get("seats")
+        if type(seats) is int and seats >= MIN_SEATS:
+            return seats
+    opp_deck_ids = raw.get("opponent_deck_ids")
+    if isinstance(opp_deck_ids, list) and opp_deck_ids:
+        return 1 + len(opp_deck_ids)
+    return None
+
+
+def measure_local_paired_throughput(
+    data_folder: str | Path,
+    *,
+    table_size: int,
+    engine_pin: str | None = None,
+    min_games: int = LOCAL_THROUGHPUT_MIN_GAMES,
+) -> plan_cost.MeasuredThroughput | None:
+    """Measure paired-series throughput from completed local series at the same pin and table size.
+
+    Fail-closed: only completed series with a single matching engine commit, matching table size,
+    no reused baseline games, finite positive ``active_run_seconds`` and positive ``games_played``
+    count. Below ``min_games`` (default 10) or on missing data returns ``None``.
+    """
+    folder = games_folder(data_folder)
+    if not folder.is_dir():
+        return None
+    target_pin = (engine_pin or canonical_xmage_engine_pin()).strip()
+    if not target_pin:
+        return None
+    target_size = int(table_size)
+    total_games = 0
+    total_seconds = 0.0
+    series_count = 0
+    for path in sorted(folder.glob("paired-*.paired.json")):
+        try:
+            raw = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(raw, Mapping) or raw.get("status") != "completed":
+            continue
+        result = raw.get("result")
+        if not isinstance(result, Mapping):
+            continue
+        commits = result.get("engine_commits")
+        if not isinstance(commits, list):
+            continue
+        unique_commits = {c.strip() for c in commits if isinstance(c, str) and c.strip()}
+        if unique_commits != {target_pin}:
+            continue
+        if _series_table_size(raw) != target_size:
+            continue
+        baseline_reuse = result.get("baseline_reuse")
+        if isinstance(baseline_reuse, Mapping):
+            reused = baseline_reuse.get("reused_count")
+            if isinstance(reused, bool) or (
+                reused is not None and (not isinstance(reused, int) or reused > 0)
+            ):
+                continue
+        elapsed = _valid_elapsed_seconds(raw.get("active_run_seconds"))
+        played = raw.get("games_played")
+        if elapsed is None or elapsed <= 0.0 or type(played) is not int or played <= 0:
+            continue
+        total_games += played
+        total_seconds += elapsed
+        series_count += 1
+    if total_games < int(min_games) or total_seconds <= 0.0:
+        return None
+    rate = round(total_games * 3600.0 / total_seconds, 1)
+    if not math.isfinite(rate) or rate <= 0.0:
+        return None
+    return plan_cost.MeasuredThroughput(
+        games_per_hour=rate,
+        source=(
+            f"lokaler Store, {target_size} Sitze, Pin {target_pin[:8]}, "
+            f"n={total_games} Partien aus {series_count} "
+            f"{'Serie' if series_count == 1 else 'Serien'}"
+        ),
+    )
+
+
 def planned_with_cost_table(
     budget_pairs: int,
     seats_per_seed: int,
     table_size: int = MEASURED_TABLE_SEATS,
     *,
     target_pp: float = PLANNING_REFERENCE_EFFECT_PP,
+    measured_throughput: plan_cost.MeasuredThroughput | None = None,
 ) -> dict[str, object]:
     """The plan of ``planned_detectable_difference_pp`` plus ``cost_table`` (#1920, B2).
 
@@ -730,6 +827,7 @@ def planned_with_cost_table(
         sd=sd,
         design_effect=1.0 + (seats - 1) * PLANNING_BLOCK_CORRELATION,
         detectable=lambda pairs: _planned_detectable(pairs, seats, sd),
+        measured_throughput=measured_throughput,
     )
     return {**plan, "cost_table": cost}
 
@@ -740,6 +838,8 @@ def table_plan(
     *,
     rotate_seats: bool = True,
     target_pp: float = PLANNING_REFERENCE_EFFECT_PP,
+    data_folder: str | Path | None = None,
+    measured_throughput: plan_cost.MeasuredThroughput | None = None,
 ) -> dict[str, object]:
     """The plan of a series at ``table_size`` seats, also behind the seat lock (#1702).
 
@@ -751,7 +851,16 @@ def table_plan(
     """
     rotation = rotation_plan(table_size, budget_pairs, rotate_seats=rotate_seats)
     seats_per_seed = len(cast(list[int], rotation["tested_seats"]))
-    plan = planned_with_cost_table(budget_pairs, seats_per_seed, table_size, target_pp=target_pp)
+    resolved_throughput = measured_throughput
+    if resolved_throughput is None and data_folder is not None:
+        resolved_throughput = measure_local_paired_throughput(data_folder, table_size=table_size)
+    plan = planned_with_cost_table(
+        budget_pairs,
+        seats_per_seed,
+        table_size,
+        target_pp=target_pp,
+        measured_throughput=resolved_throughput,
+    )
     effort = estimate_series_duration(
         budget_pairs, seats_per_seed=seats_per_seed, table_size=table_size
     )
@@ -1274,8 +1383,11 @@ class PairedSeriesJob:
         reuse_baseline: bool = False,
         identity_legacy: bool = False,
         look_design: LookDesign = LEGACY_DESIGN,
+        active_run_seconds: float | None = 0.0,
     ) -> None:
         self.series_id = series_id
+        self.active_run_seconds: float | None = _valid_elapsed_seconds(active_run_seconds)
+        self._run_monotonic_start: float | None = None
         #: The experiment this series plays (B2, #1658): id, plan SHA and table hash.
         self.experiment = dict(experiment) if experiment is not None else None
         #: Optional canonical table spec and its hash (S1, #1660), forwarded to pool tasks/manifest.
@@ -2040,6 +2152,15 @@ class PairedSeriesJob:
                 "created_at": self.created_at,
                 "started_at": self.started_at,
                 "ended_at": self.ended_at,
+                "active_run_seconds": (
+                    round(
+                        self.active_run_seconds
+                        + max(0.0, time.monotonic() - self._run_monotonic_start),
+                        3,
+                    )
+                    if self.active_run_seconds is not None and self._run_monotonic_start is not None
+                    else self.active_run_seconds
+                ),
                 "error": self.error,
                 "estimate": self.estimate,
                 "slot_alignment": self.slot_alignment,
@@ -2115,6 +2236,7 @@ class PairedSeriesJob:
                 self.started_at = self.started_at or now_utc()
                 self.run_started_at = now_utc()
                 self._played_at_run_start = len(self._games_played)
+                self._run_monotonic_start = time.monotonic()
                 self.error = None
             self.persist()
 
@@ -2230,6 +2352,15 @@ class PairedSeriesJob:
                                 self.error = final_error
                             if final_partial is not None:
                                 self.result_partial = final_partial
+                            if self.active_run_seconds is not None and (
+                                self._run_monotonic_start is not None
+                            ):
+                                self.active_run_seconds = round(
+                                    self.active_run_seconds
+                                    + max(0.0, time.monotonic() - self._run_monotonic_start),
+                                    3,
+                                )
+                            self._run_monotonic_start = None
                             self.ended_at = final_ended_at or now_utc()
                         payload = self._serialize_payload(live=False, persisted_status=final_status)
                         try:
@@ -3296,6 +3427,7 @@ class PairedSeriesManager:
                 identity_legacy=not isinstance(raw.get("identity_plan"), dict)
                 or bool(cast(dict[str, object], raw["identity_plan"]).get("legacy")),
                 look_design=design_from(seed_plan.get("look_design")),
+                active_run_seconds=_valid_elapsed_seconds(raw.get("active_run_seconds")),
             )
             job.persist()
             job._write_lock()
@@ -3580,6 +3712,7 @@ def simulator_readiness_audit(
 
 __all__ = [
     "ESTIMATED_GAMES_PER_HOUR",
+    "LOCAL_THROUGHPUT_MIN_GAMES",
     "MEASURED_BATCH_GAMES_PER_HOUR",
     "MEASURED_TABLE_SEATS",
     "SCHEMA_PAIRED_JOB",
@@ -3589,6 +3722,7 @@ __all__ = [
     "PairedSeriesJob",
     "PairedSeriesManager",
     "estimate_series_duration",
+    "measure_local_paired_throughput",
     "paired_series_manager",
     "planned_detectable_difference_pp",
     "planned_with_cost_table",
