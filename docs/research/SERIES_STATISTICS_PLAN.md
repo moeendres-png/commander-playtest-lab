@@ -2,8 +2,8 @@
 
 - **Referenz:** GitHub-Issue #1211 (Recherche, Owner-Auftrag 2026-11-12)
 - **Art:** Reine Recherche, kein Produktcode. Alle Zahlen sind mit den angegebenen
-  Formeln nachgerechnet; das Rechenskript liegt im Repo unter
-  `docs/research/series_statistics_calc.py` und erzeugt die Tabellen aus den
+  Formeln nachgerechnet; das Rechenskript (am 2026-12-26 entfernt, #2570, in der Git-Historie) lag unter
+  `docs/research/series_statistics_calc.py` und erzeugte die Tabellen aus den
   Formeln (die Formeln stehen auch im Anhang dieses Dokuments).
 - **Ergänzung 2026-11-14 (Refs #1211):** Power-90 %-Tabellen (Abschnitt 2.7),
   geprüfte Alternativen zum sequenziellen Verfahren (Abschnitt 4) und die
@@ -838,7 +838,7 @@ Look-Level = Inkremente (Repo-Implementierung).
   Recherche (Vorgabe des Issues und Owner-Entscheid S2); alle
   empirischen Anker stammen aus bereits vorhandenen Dokumenten.
 
-**Verifikation (Ergänzung 2026-11-14).** `docs/research/series_statistics_calc.py`
+**Verifikation (Ergänzung 2026-11-14).** `docs/research/series_statistics_calc.py` (inzwischen entfernt, #2570)
 rechnet jede Tabelle dieses Plans aus den Formeln nach und vergleicht sie
 Zelle für Zelle mit den gedruckten Werten (ungepaart 15 Zellen zu Power 80 %,
 gepaart 7 iid-Werte und 35 Seed-Zellen, dazu die Werte der Abschnitte 0,
