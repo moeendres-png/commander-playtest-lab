@@ -49,7 +49,7 @@ mit der halben Verschiebung dazwischen. Der Wert bleibt in 0 bis 100.
   stammten noch aus der alten Vorauswahl.
 - Tam (28.12., Issue #2608): Vollständige Umstellung auf Aufgaben-Bewertung nach
   `leitfaden/tam-aufgaben.md` (19 Aufgaben in `ratings.ROLES`, 5 Teilnoten `0..4` in `parts`, optional
-  `second_role`, Gesamtwert `h` für 6 Spieler, `d4`/`d8`). Die 30 älteren Tam-Blöcke (23.–27.12.) wurden
+  `second_role`, Gesamtwert `h` für 6 Spieler, `d4`/`d8`). Die 34 älteren Tam-Blöcke (23.–27.12.) wurden
   entfernt; `blindprobe/20261223-tam.jsonl` und `rohlesung/20261227.jsonl` bleiben als historische
   Belegdaten erhalten.
 - Tam-Abdeckung: `20261228-aufgaben-kern.jsonl` (`3.397`, alle `readings` ≥ 2 inkl. `123` Tie-Break),

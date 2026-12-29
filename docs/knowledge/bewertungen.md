@@ -13,7 +13,7 @@
   nicht im Besitz), 26.785 aussortiert. Alle `2.177` Tam-Karten ab 35 Punkten und alle `319`
   Planeswalker haben mindestens 2 Lesungen.
 - Tam nutzt `leitfaden/tam-aufgaben.md` mit 5 Teilnoten (`parts`, `0..4`), optionaler Zweitaufgabe
-  (`second_role`) und Wettbewerbsrang je Aufgabe (`role_rank`/`role_total` in `rating_board`). Die 30
+  (`second_role`) und Wettbewerbsrang je Aufgabe (`role_rank`/`role_total` in `rating_board`). Die 34
   älteren Tam-Blöcke (23.–27.12.) wurden ersetzt; `blindprobe/20261223-tam.jsonl` und
   `rohlesung/20261227.jsonl` bleiben historische Belege.
 - Owner-Adjudikation Option 1 (28.12.2026, #2608): `g2` gesamt (`CTL-only far=0,123`), `g2/004`
