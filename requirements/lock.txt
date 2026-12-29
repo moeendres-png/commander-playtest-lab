@@ -1473,12 +1473,6 @@ pyproject-hooks==1.3.3 \
 pytest==9.1.1 \
     --hash=sha256:1088fbde8f2b49d95a549a195707afa7a76a3ce9bcadc26b6d71f0ffda5fe313 \
     --hash=sha256:37a86b45efb9a47a61a36449063e8e18d0cab3161329fc099eb21783169c4f0c
-    # via
-    #   -r requirements/lock.in
-    #   pytest-asyncio
-pytest-asyncio==1.4.0 \
-    --hash=sha256:933ca923a23075a87fb7070c0ec272a6848489824d887c85c812670932835aa1 \
-    --hash=sha256:c6c0d2259945122819f171a32ecea2c349ead889ee28176caaf492143424be42
     # via -r requirements/lock.in
 python-dateutil==2.9.0.post0 \
     --hash=sha256:37dd54208da7e1cd875388217d5e00ebd4179249f90fb72437e91a35459a0ad3 \
@@ -2024,4 +2018,4 @@ setuptools==84.1.0 \
 # Installed with: pip install --no-deps --no-build-isolation -e .
 # Verified by source digest, not PyPI hashes.
 # APPENDIX-ENTRY: name=commander-playtest-lab-editable sha256=563068065e590faaefd6ac77b6e9a99d9d9bbb1b024c48b5ad2876e18c6f2b7c generation-commit=0526a798f7f1e9947426b8f199e3f7dc2aa112bd
-# APPENDIX-ENTRY: name=lock-compiler-input sha256=16ec21e7c8d1f83a4166cd933da75d75af6051104a518001db71cc834fadc78e input=requirements/lock.in
+# APPENDIX-ENTRY: name=lock-compiler-input sha256=2407e75060ad58d82111278de63240213efdcf18360612ddb407626fb12c60f0 input=requirements/lock.in
