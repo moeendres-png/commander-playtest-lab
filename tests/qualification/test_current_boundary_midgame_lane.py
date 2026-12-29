@@ -122,6 +122,26 @@ class TestRowClassification:
         assert verdict.mismatches == ()
         assert verdict.construction_verdict == "EXACT"
 
+    def test_the_uncompared_dimensions_reach_the_evidence_text(self) -> None:
+        named = ["stack_contents", "hand_exact_size"]
+        reachable = ml.classification_from_arrival(
+            "WS05-MP-COMBAT-4",
+            ml.MIDGAME_LANE,
+            _arrival(not_compared=named),
+            engine_commit="abc",
+        )
+        assert reachable.outcome == "ENGINE_NATIVE_REACHABLE"
+        assert reachable.construction_verdict == "EXACT"
+        assert reachable.detail == "not compared: stack_contents, hand_exact_size"
+        mismatched = ml.classification_from_arrival(
+            "WS05-MP-COMBAT-4",
+            ml.MIDGAME_LANE,
+            _arrival(construction_match=False, mismatches=["life P1"], not_compared=named),
+            engine_commit="abc",
+        )
+        assert mismatched.outcome == "CONSTRUCTION_MISMATCH"
+        assert mismatched.detail == "life P1; not compared: stack_contents, hand_exact_size"
+
     def test_declaration_step_priority_mismatch_is_named_not_hidden(self) -> None:
         """The documented allowance is applied, and reported, never erased.
 

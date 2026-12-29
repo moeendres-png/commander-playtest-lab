@@ -843,11 +843,17 @@ def classification_from_arrival(
             engine_accepted_starting_state=False,
             construction_verdict="UNRECOGNIZED",
         )
+    # Evidence text only: what the engine says it never compared changes no
+    # outcome, but a reachable row must not read as covering it.
+    reasons = [] if outcome == "ENGINE_NATIVE_REACHABLE" else ["; ".join(unexpected)]
+    named = arrival.get("not_compared")
+    if isinstance(named, list) and named:
+        reasons.append("not compared: " + ", ".join(str(name) for name in named))
     return RowVerdict(
         fixture_id=fixture_id,
         outcome=outcome,
         code=None,
-        detail=None if outcome == "ENGINE_NATIVE_REACHABLE" else "; ".join(unexpected),
+        detail="; ".join(reasons) or None,
         construction_match=construction_match,
         mismatches=mismatches,
         requested_state_digest=arrival.get("requested_state_digest"),
