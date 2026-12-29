@@ -177,7 +177,7 @@ def test_card_spread_carries_hits_denominator_share_and_snapshot(client: TestCli
     card = next(item for item in forest["cards"] if item["name"] == "Forest")
     assert (card["hits"], card["denominator"]) == (42, 43)
     assert card["share"] == pytest.approx(42 / 43)
-    assert card["matched"] is True and card["reason"] == "SHARE_CUT"
+    assert card["matched"] is True and card["reason"] == "SHARE_COUNTED"
     # n of N, no level letter (Q1-b5, #1680): the only lettered scale is the strength index
     assert "level" not in card and "level_name" not in card
     assert forest["universe"]["snapshot_id"] == summary["snapshot_id"]
@@ -425,12 +425,11 @@ def test_min_universe_is_a_strict_body_field_and_grades_the_spread(client: TestC
     assert saved["min_universe"] == 5 and saved["below_min_universe"] is False
     spread = client.get("/api/universe/spread", params={"profile": "klein-aber-ok"}).json()
     assert spread["params"]["min_universe"] == 5
-    assert spread["params"]["cuts"] == tiers.TierParams().to_dict()["cuts"]
     assert spread["model_version"] == tiers.MODEL_VERSION
     assert spread["universe"]["below_min_universe"] is False
     card = next(item for item in spread["cards"] if item["name"] == "Forest")
     # 20 of 20 decks, and 20 >= the profile minimum of 5: counted, not "too small"
-    assert card["reason"] == "SHARE_CUT" and card["hits"] == card["denominator"] == 20
+    assert card["reason"] == "SHARE_COUNTED" and card["hits"] == card["denominator"] == 20
     small = _put(client, "klein", {"platforms": ["archidekt"]})
     assert small["min_universe"] == 30 and small["below_min_universe"] is True
 
@@ -445,7 +444,7 @@ def test_pool_with_a_profile_shows_the_same_spread_as_the_tier_list(
     forest = next(item for item in pool["cards"] if item["name"] == "Forest")
     assert forest["universe"]["hits"] == by_name["Forest"]["hits"] == 42
     assert forest["universe"]["denominator"] == 43
-    assert forest["universe"]["reason"] == by_name["Forest"]["reason"] == "SHARE_CUT"
+    assert forest["universe"]["reason"] == by_name["Forest"]["reason"] == "SHARE_COUNTED"
     assert "level" not in forest["universe"]
     # Every pool card the spread knows carries exactly the spread's figures.
     for item in pool["cards"]:
@@ -591,11 +590,11 @@ def test_chulane_end_to_end_over_builder_and_tier_list_routes(tmp_path: Path) ->
             "hits": 30,
             "denominator": 30,
             "share": 1.0,
-            "reason": "SHARE_CUT",
+            "reason": "SHARE_COUNTED",
             "filter_card": False,  # added with the filter-card marking (Refs #1205)
         }
         forest = next(item for item in pool["cards"] if item["name"] == "Forest")
-        assert forest["universe"]["hits"] == 15 and forest["universe"]["reason"] == "SHARE_CUT"
+        assert forest["universe"]["hits"] == 15 and forest["universe"]["reason"] == "SHARE_COUNTED"
         together = client.get(
             "/api/cards/card:t:sol/cooccurrence",
             params={"profile": "chulane-alle", **params},
@@ -732,7 +731,7 @@ def test_status_and_data_report_routes_show_the_data_state(client: TestClient) -
     report = client.get("/api/data-report").json()
     assert report["schema"] == "studio-data-report-1"
     assert report["universes"]["profiles"] == 0
-    assert report["universes"]["model_version"] == "counted-spread-1"
+    assert report["universes"]["model_version"] == "counted-spread-2"
     client.put("/api/universe/profiles/stand", json={}, headers=MARK, params=COMMANDER)
     assert client.get("/api/status").json()["universe_profiles"] == 1
     assert client.get("/api/data-report").json()["universes"]["profiles"] == 1

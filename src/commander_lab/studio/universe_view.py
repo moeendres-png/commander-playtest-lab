@@ -165,9 +165,8 @@ class CardCooccurrence(TypedDict):
 def _params_for(
     store: StudioStore, profile: str | None, spec: UniverseSpec | None = None
 ) -> TierParams:
-    """Tier parameters of a profile: the model's cuts and fallback, with the
-    profile's own ``min_universe`` when its spec sets one. The cuts are model
-    constants of ``tiers.py`` (``MODEL_VERSION``) and are never read from a profile."""
+    """Spread parameters of a profile: the model default of ``tiers.py``, with the
+    profile's own ``min_universe`` when its spec sets one."""
     if profile is not None:
         spec = get_profile(store, profile)["spec"]
     spec = spec or {}
