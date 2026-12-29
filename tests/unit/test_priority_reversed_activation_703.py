@@ -210,9 +210,10 @@ def test_a_rolled_back_cast_with_a_changing_mana_pool_is_not_cast_a_fourth_time(
     for green in range(5):
         state = _priority_state()
         state["players"] = [{"player_id": "actor-1", "mana_pool": {"green": green}}]
-        picks.append(
-            policy._decide_priority(runtime, state, copy.deepcopy(offered), random.Random(0))
-        )
+        options = copy.deepcopy(offered)
+        picks.append(policy._decide_priority(runtime, state, options, random.Random(0)))
+        # what `decide` records after every priority answer
+        policy._remember_own_cast(SEAT, options, picks[-1:], turn=state["turn_number"])
 
     assert picks == [spell] * 3 + [PASS] * 2
     assert policy._priority_latched.get(runtime.binding.seat) is None, "the cap, not the latch"
