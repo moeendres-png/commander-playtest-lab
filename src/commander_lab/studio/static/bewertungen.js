@@ -124,7 +124,7 @@ if (typeof document !== "undefined") (() => {
     const sorted = data.by_task
       ? [
         text("Sorted out during task screening", "Bei der Sichtung nach Aufgaben aussortiert"),
-        text("No role in the Tam plan found during screening; single good cards may still be among them. They have no value.", "Bei der Sichtung nach Aufgaben wurde keine passende Aufgabe im Tam-Plan erkannt. Einzelne gute Karten können darunter sein. Sie haben keinen Wert."),
+        text("No role in this commander's plan found during screening; single good cards may still be among them. They have no value.", "Bei der Sichtung nach Aufgaben wurde keine passende Aufgabe im Plan dieses Commanders erkannt. Einzelne gute Karten können darunter sein. Sie haben keinen Wert."),
       ]
       : [
         text("Sorted out without a new reading", "Ohne neues Lesen aussortiert"),
