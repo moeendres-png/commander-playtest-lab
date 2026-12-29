@@ -1168,14 +1168,40 @@ def finde_scryfall(data: Path, given: Path | None) -> Path | None:
     return found[-1] if found else None
 
 
+def _has_scryfall_cards(data: Path) -> bool:
+    """True when the store already holds at least one Scryfall oracle card row (fail closed)."""
+    db = data / DATABASE_NAME
+    if not db.is_file():
+        return False
+    try:
+        connection = sqlite3.connect(f"{db.as_uri()}?mode=ro", uri=True, timeout=1)
+    except sqlite3.Error:
+        return False
+    try:
+        row = connection.execute("SELECT 1 FROM scryfall_card LIMIT 1").fetchone()
+    except sqlite3.Error:
+        return False
+    finally:
+        connection.close()
+    return row is not None
+
+
 def erstimport(u: Umgebung, bericht: Bericht, scryfall: Path | None, *, nur_pruefen: bool) -> None:
     marker = u.data / STATE_FOLDER / IMPORT_MARKER
     offen = u.data / STATE_FOLDER / IMPORT_OPEN
     zustand = store_zustand(u.data)
-    if zustand == "voll" and not offen.is_file():
+    if (
+        zustand == "voll"
+        and not offen.is_file()
+        and (marker.is_file() or _has_scryfall_cards(u.data))
+    ):
         u.sagen("  Die Studio-Daten sind schon da.")
         bericht.add("Daten", GRUEN, "Sammlung und Kartendaten sind importiert.")
         return
+    if zustand == "voll" and not offen.is_file():
+        u.sagen(
+            "  Der frühere Erstimport ist unvollständig (keine Scryfall-Karten); ich importiere neu."
+        )
     if zustand == "unlesbar":
         u.sagen("  Die Studio-Datenbank ist gerade nicht lesbar; ich importiere nichts.")
         bericht.add(

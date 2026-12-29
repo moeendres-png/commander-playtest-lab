@@ -126,17 +126,21 @@ def _items(value: object) -> list[dict[str, object]]:
     return [item for item in value if isinstance(item, dict)] if isinstance(value, list) else []
 
 
+def _is_face_down(card: Mapping[str, object]) -> bool:
+    """True unless ``face_down`` is absent or explicitly ``False`` (fail closed)."""
+    return "face_down" in card and card["face_down"] is not False
+
+
 def _card_name(card: Mapping[str, object]) -> str:
-    if card.get("face_down") is True:
+    if _is_face_down(card):
         return "(verdeckt)"
     return _plain(card.get("name")) or "?"
 
 
 def _permanent(card: Mapping[str, object], ids: bool) -> dict[str, object]:
+    face_down = _is_face_down(card)
     row: dict[str, object] = {
-        "name": "(verdeckt)"
-        if card.get("face_down") is True
-        else (_plain(card.get("name")) or "?"),
+        "name": "(verdeckt)" if face_down else (_plain(card.get("name")) or "?"),
         "tapped": card.get("tapped") is True,
     }
     controller_seat = card.get("controller_seat")
@@ -144,7 +148,7 @@ def _permanent(card: Mapping[str, object], ids: bool) -> dict[str, object]:
         row["controller_seat"] = controller_seat
     # no id for a face-down permanent: it would link it to the card seen face up before
     object_id = _text(card.get("object_id"))
-    if ids and object_id and card.get("face_down") is not True:
+    if ids and object_id and not face_down:
         row["object_id"] = object_id
     power = card.get("power")
     if type(power) is int:
@@ -165,6 +169,8 @@ def _permanent(card: Mapping[str, object], ids: bool) -> dict[str, object]:
                     counters[str(entry.get("type"))] = count
         if counters:
             row["counters"] = counters
+    if card.get("is_token") is True:
+        row["is_token"] = True
     return row
 
 
@@ -296,16 +302,57 @@ def _parse_combat_declaration(
 
 
 _COMBAT_CLASSES = frozenset({"declare_attacker", "declare_blocker"})
-_PUBLIC_ZONES = frozenset({"battlefield", "graveyard", "exiled", "stack", "command"})
+_PUBLIC_ZONES = frozenset({"battlefield", "graveyard", "stack", "command"})
+
+
+def _public_exile_ids(decision: Mapping[str, object]) -> set[str]:
+    """Object ids shown face-up in any seat's ``pilot_state.players[].exile``."""
+    raw_state = decision.get("pilot_state")
+    if not isinstance(raw_state, Mapping):
+        return set()
+    ids: set[str] = set()
+    for player in _items(raw_state.get("players")):
+        for item in _items(player.get("exile")):
+            if "face_down" in item and item["face_down"] is not False:
+                continue
+            oid = _text(item.get("object_id"))
+            if oid:
+                ids.add(oid)
+    return ids
+
+
+def _public_object_ids(decision: Mapping[str, object]) -> set[str]:
+    """Object ids published face-up in public zones of ``pilot_state``."""
+    raw_state = decision.get("pilot_state")
+    if not isinstance(raw_state, Mapping):
+        return set()
+    ids: set[str] = set()
+    for item in _items(raw_state.get("stack")):
+        if "face_down" in item and item["face_down"] is not False:
+            continue
+        oid = _text(item.get("object_id"))
+        if oid:
+            ids.add(oid)
+    for player in _items(raw_state.get("players")):
+        for zone in ("battlefield", "graveyard", "command", "exile"):
+            for item in _items(player.get(zone)):
+                if "face_down" in item and item["face_down"] is not False:
+                    continue
+                oid = _text(item.get("object_id"))
+                if oid:
+                    ids.add(oid)
+    return ids
 
 
 def _is_private_selection(decision: Mapping[str, object], response: Mapping[str, object]) -> bool:
-    """True when the answer picked cards out of a hidden zone (hand or library).
+    """True when the answer picked cards out of a hidden zone (hand, library or private exile).
 
     The engine facts decide it, no rule: the bridge's own marker of a London-mulligan bottom pick
     (``context.bottom_of_library_selection``), or a ``choose_object``/``target`` answer whose
-    chosen options the engine places in the hand or the library (``metadata.zone``). A zone the
-    engine did not name counts as hidden (conservative); only a named public zone stays visible.
+    chosen options the engine places outside a published public zone (``metadata.zone``). Because
+    the bridge omits ``metadata.face_down`` on option objects, an ``exiled`` option counts as
+    private unless its ``object_id`` appears face-up in ``pilot_state.players[].exile``. A zone
+    the engine did not name counts as hidden (conservative).
     """
     context = decision.get("context")
     if isinstance(context, Mapping) and context.get("bottom_of_library_selection") is True:
@@ -320,12 +367,19 @@ def _is_private_selection(decision: Mapping[str, object], response: Mapping[str,
     by_id = {
         str(option.get("option_id")): option for option in _items(decision.get("legal_options"))
     }
+    public_exile: set[str] | None = None
     for option_id in picked:
         metadata = by_id.get(option_id, {}).get("metadata")
         if isinstance(metadata, Mapping) and metadata.get("face_down") is True:
             return True
         zone = metadata.get("zone") if isinstance(metadata, Mapping) else None
-        if not (isinstance(zone, str) and zone in _PUBLIC_ZONES):
+        if zone == "exiled":
+            if public_exile is None:
+                public_exile = _public_exile_ids(decision)
+            oid = _text(metadata.get("object_id")) if isinstance(metadata, Mapping) else None
+            if not (oid and oid in public_exile):
+                return True
+        elif not (isinstance(zone, str) and zone in _PUBLIC_ZONES):
             return True
     return False
 
@@ -466,9 +520,15 @@ def _build_frame(
         frame["declined"] = True
     source = decision.get("source_object")
     if isinstance(source, dict):
-        source_plain = _plain(source.get("name"))
+        source_plain = _plain(source.get("source_name")) or _plain(source.get("name"))
         if source_plain:
-            frame["source"] = "(verdeckt)" if source.get("face_down") is True else source_plain
+            if source.get("face_down") is True:
+                frame["source"] = "(verdeckt)"
+            else:
+                frame["source"] = source_plain
+                source_id = _text(source.get("source_object_id")) or _text(source.get("object_id"))
+                if not source_id or source_id not in _public_object_ids(decision):
+                    frame["source_private"] = True
     if dc in {"target", "choose_object"} and chosen:
         frame["targets"] = list(chosen)
         picked = _combat_ids(decision, response, chosen, ids)
@@ -991,7 +1051,7 @@ def _public_names(frame: Mapping[str, object]) -> set[str]:
     return names - {"?"}
 
 
-def _redact_hidden_words(frame: dict[str, object]) -> None:
+def _redact_hidden_words(frame: dict[str, object], *, source_private: bool = False) -> None:
     """Keep prompt, source and answer of an AI seat only where they are provably public."""
     names = _public_names(frame)
     decision_class = str(frame.get("decision_class"))
@@ -1000,7 +1060,7 @@ def _redact_hidden_words(frame: dict[str, object]) -> None:
     # checked first for every class: a public copy of the name says nothing about this one
     face_down = any(_FACE_DOWN_ACTION.search(text) for text in texts)
     source = frame.get("source")
-    public_source = source in names or source == "(verdeckt)"
+    public_source = (not source_private) and (source in names or source == "(verdeckt)")
     if face_down or not public_source:
         frame.pop("source", None)
     prompt = str(frame.get("prompt") or "")
@@ -1038,9 +1098,10 @@ def redact_frame_for_human_seats(
     Callers also leave out ``is_hidden_ai_pass`` frames and number the shown frames anew.
     """
     copy_frame = dict(frame)
+    source_private = copy_frame.pop("source_private", False) is True
     if _whole(frame.get("seat")) not in human_seats:
         copy_frame["options"] = None
-        _redact_hidden_words(copy_frame)
+        _redact_hidden_words(copy_frame, source_private=source_private)
     raw_players = frame.get("players")
     if isinstance(raw_players, list):
         redacted_players: list[dict[str, object]] = []
