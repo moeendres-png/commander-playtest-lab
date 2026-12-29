@@ -569,16 +569,6 @@ def _af11_measure(
     except Exception as exc:  # pragma: no cover - defensive
         violated.append(f"licence topology could not be read from the source lock: {exc!r}")
 
-    # -- Fact 5: the decision-identity difference is real; whether any mapping
-    #    satisfies policy is not measured here.
-    if len({a for a in adapters.values() if a}) > 1:
-        evidence.append(
-            "the candidates publish different request-body and decision-identity "
-            "conventions (recorded in the AF04 evidence); whether a "
-            "candidate-scoped mapping satisfies AF11/WS-09 under existing policy "
-            "is not measured here"
-        )
-
     # -- The policy residual is the Coordinator's. A recorded adjudication for the
     #    selected provider decides it only when it validates against the source
     #    lock and this run's provider classpath; otherwise it stays UNKNOWN.
