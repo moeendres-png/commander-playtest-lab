@@ -253,7 +253,7 @@ Stand nach Siegel 2 des Pakets: Engine-Pin v21 (`7f869c9bc684f1d9f3a772f6b8a69e5
 | `R8-qualification-16` | `R8-qualification.md` | P3 | behoben | PR #2592 (`5980f8c94`). |
 | `R8-qualification-17` | `R8-qualification.md` | P3 | behoben | PR #2592 (`5980f8c94`). |
 | `R8-qualification-18` | `R8-qualification.md` | P3 | bewusst akzeptiert | Teilweise in PR #2592 (`5980f8c94`) bereinigt; Rest wird von versiegelten Datensätzen oder Werkzeugen benannt. |
-| `R8-qualification-19` | `R8-qualification.md` | P3 | bewusst akzeptiert | Teilweise in PR #2592 (`5980f8c94`) bereinigt; Rest wird von versiegelten Datensätzen oder Werkzeugen benannt. Die verbliebenen Zweige für einen zweiten Kandidaten sind unerreichbar (`--candidate` erlaubt nur `xmage`); ihr Rückbau ist reine Aufräumarbeit am Qualifikationscode ohne Wirkung und bleibt offen. |
+| `R8-qualification-19` | `R8-qualification.md` | P3 | bewusst akzeptiert | Teilweise in PR #2592 (`5980f8c94`) und im PR nach #2629 (Refs #2622) bereinigt: die unerreichbaren Zweige in `full107.py` und im Runner sind entfernt, das Ergebnis für `xmage` ist unverändert. Zwei Reste bleiben: die Bedingungen in `game_driver.py`, weil Tests darüber mit einem Test-Anbieter den Weg für die Startspielerwahl der Engine prüfen, und die Zweige in `_af11_measure` des Assemblers (Gate-Messung, in diesem Schritt nicht angefasst). |
 | `R8-qualification-20` | `R8-qualification.md` | P3 | behoben | PR #2592 (`5980f8c94`). |
 | `R8-qualification-21` | `R8-qualification.md` | P3 | behoben | PR #2587 (`513438b6f`), qualifiziert durch Siegel 2 PR #2614 (`2af0e0262`). |
 | `R8-qualification-22` | `R8-qualification.md` | P3 | behoben | PR #2592 (`5980f8c94`). `git_blob_identity` und `requires_starting_state` erst im PR zu #2622 entfernt. |
@@ -269,7 +269,7 @@ Stand nach Siegel 2 des Pakets: Engine-Pin v21 (`7f869c9bc684f1d9f3a772f6b8a69e5
 | `R8b-qualification-07` | `R8b-qualification.md` | P3 | behoben | PR #2587 (`513438b6f`), qualifiziert durch Siegel 2 PR #2614 (`2af0e0262`). |
 | `R8b-qualification-08` | `R8b-qualification.md` | P3 | behoben | PR #2587 (`513438b6f`), qualifiziert durch Siegel 2 PR #2614 (`2af0e0262`). |
 | `R8b-qualification-09` | `R8b-qualification.md` | P3 | behoben | PR #2592 (`5980f8c94`). |
-| `R8b-qualification-10` | `R8b-qualification.md` | P3 | bewusst akzeptiert | Teilweise in PR #2592 (`5980f8c94`) zusammengeführt. Die vier restlichen Angebotsfunktionen in `knowledge_projection.py` bleiben als kleine Doppelung; Zusammenführen lohnt das Risiko am Informationsschutz-Nachweis nicht. Eine Bindung an versiegelte Datensätze besteht nicht. |
+| `R8b-qualification-10` | `R8b-qualification.md` | P3 | bewusst akzeptiert | Teilweise in PR #2592 (`5980f8c94`) zusammengeführt. Im PR nach #2629 (Refs #2622) erneut verglichen: die vier restlichen Angebotsfunktionen in `knowledge_projection.py` liefern nicht dasselbe wie die gemeinsame Funktion (andere Fehlertexte, andere Behandlung von Leerzeichen bei Stapelnamen, andere Zuordnung von Bibliothekskarten). Weil dieser Code verdeckte Informationen schützt, bleiben sie unverändert. |
 | `R8b-qualification-11` | `R8b-qualification.md` | P3 | behoben | PR #2592 (`5980f8c94`). |
 | `R8b-qualification-12` | `R8b-qualification.md` | P3 | behoben | PR #2587 (`513438b6f`), qualifiziert durch Siegel 2 PR #2614 (`2af0e0262`). |
 | `R8b-qualification-13` | `R8b-qualification.md` | P3 | behoben | PR #2592 (`5980f8c94`). Doppelter Schlüssel `projection` erst im PR zu #2622 entfernt. |
