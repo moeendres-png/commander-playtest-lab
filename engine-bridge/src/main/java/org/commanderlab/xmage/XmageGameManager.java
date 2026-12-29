@@ -472,6 +472,7 @@ final class XmageGameManager {
                     );
                 } catch (RuntimeException exc) {
                     managed.lifecycle = Lifecycle.FAILED;
+                    abandonFailedStart(managed);
                     throw new GameException(
                             "XMAGE_EXTERNAL_CONTROL_START_FAILED: " + exc.getMessage(),
                             exc
@@ -480,6 +481,7 @@ final class XmageGameManager {
 
                 if (managed.engineFailure != null) {
                     managed.lifecycle = Lifecycle.FAILED;
+                    abandonFailedStart(managed);
                     throw new GameException(
                             "XMAGE_GAME_START_FAILED: " + managed.engineFailure.getMessage(),
                             managed.engineFailure
@@ -487,6 +489,7 @@ final class XmageGameManager {
                 }
                 if (managed.game.getStartingPlayerId() == null) {
                     managed.lifecycle = Lifecycle.FAILED;
+                    abandonFailedStart(managed);
                     throw new GameException(
                             "XMAGE_GAME_START_FAILED: starting player was not established"
                     );
@@ -494,6 +497,8 @@ final class XmageGameManager {
                 for (Player player : managed.game.getPlayers().values()) {
                     if (player.getLife() != managed.startingLife) {
                         managed.lifecycle = Lifecycle.FAILED;
+                        abandonFailedStart(managed);
+                    abandonFailedStart(managed);
                         throw new GameException(
                                 "XMAGE_GAME_START_FAILED: "
                                         + player.getName()
@@ -915,7 +920,13 @@ final class XmageGameManager {
     private static void awaitPriorityPause(ManagedGame managed, Duration timeout) {
         long deadline = System.nanoTime() + timeout.toNanos();
         while (true) {
-            if (managed.engineFailure != null || managed.game.isPaused()) {
+            if (managed.engineFailure != null) {
+                return;
+            }
+            if (managed.game.isPaused()) {
+                // The engine thread is still unwinding game.start(): the next
+                // action resumes the game on the JSONL thread, so wait for it.
+                joinEngineThread(managed, timeout);
                 return;
             }
             ExternalDecisionController.Decision current;
@@ -940,6 +951,43 @@ final class XmageGameManager {
                 Thread.currentThread().interrupt();
                 throw new GameException("MULLIGAN_RESOLUTION_FAILED: interrupted awaiting priority pause", exc);
             }
+        }
+    }
+
+    private static final Duration ENGINE_THREAD_JOIN = Duration.ofSeconds(10);
+
+    private static void stopEngineThread(ManagedGame managed) {
+        Thread thread = managed.engineThread;
+        if (thread == null || !thread.isAlive()) {
+            return;
+        }
+        managed.externalDecisionController.failClosed("XMAGE_GAME_ABANDONED", null);
+        joinEngineThread(managed, ENGINE_THREAD_JOIN);
+    }
+
+    /** Best effort after a failed start; the start's own error is the one reported. */
+    private static void abandonFailedStart(ManagedGame managed) {
+        try {
+            stopEngineThread(managed);
+        } catch (GameException exc) {
+            managed.engineFailure = exc;
+        }
+    }
+
+    private static void joinEngineThread(ManagedGame managed, Duration timeout) {
+        Thread thread = managed.engineThread;
+        if (thread == null) {
+            return;
+        }
+        try {
+            thread.join(timeout.toMillis());
+        } catch (InterruptedException exc) {
+            Thread.currentThread().interrupt();
+            throw new GameException("XMAGE_ENGINE_THREAD_JOIN_INTERRUPTED", exc);
+        }
+        if (thread.isAlive()) {
+            managed.lifecycle = Lifecycle.FAILED;
+            throw new GameException("XMAGE_ENGINE_THREAD_STILL_RUNNING: join timed out");
         }
     }
 
@@ -1097,6 +1145,9 @@ final class XmageGameManager {
             long finalOffset = managed.eventLog.latestOffset();
             RuntimeException cleanupFailure = null;
             try {
+                // A thread waiting for a decision (mulligan) is woken and joined
+                // before anything is cleaned up under it.
+                stopEngineThread(managed);
                 if (managed.lifecycle == Lifecycle.STARTED && !managed.game.hasEnded()) {
                     managed.game.end();
                 }
