@@ -11,7 +11,11 @@ einem festen Leitfaden (`leitfaden/chulane.md`, `leitfaden/tam.md`, Auftrag an d
 Preis, keinen Besitz und keine Nutzungszahl.
 
 **Kein Maß für Spielstärke:** keine Siegrate, keine Messung, keine unabhängige Qualifikation
-(diese bleibt `NOT_RUN`). Besitz, Nutzung und Simulationen ändern keinen Wert.
+(diese bleibt `NOT_RUN`). Es gibt keinen Wertbonus für Besitz, Nutzung oder Simulationen, und die
+Leser sahen keines davon; **indirekt** beeinflusste Besitz bei Tam jedoch den Umfang der zweiten
+Lesung (alle eigenen Karten unter 35 in `f_zweit` sowie 70 Besitzkarten mit altem Wert 25/30 in
+`tam/20261228-aufgaben-nachlese.jsonl`), wodurch deren gemittelter Wert gegenüber einfach gelesenen
+Karten abweichen kann.
 
 ## Skala
 
@@ -78,11 +82,23 @@ Kontrollkarten (`control=True`, `CTL-only`) adjudiziert:
 | `g2` Auftrag `004` (Versuch 1) | `n=50`, off `−0,20`, dist `10,20`, far `0,180`, rho `0,80` | `n=30`, dist `9,00`, far `0,100`, rho `0,70` (PASS) | — |
 | `g3_tiebreak` (`123`, \|g1−g2\|≥25) | `n=36`, off `−0,56`, dist `8,89`, far `0,139`, rho `0,74` (PASS) | `n=30`, off `−0,83`, dist `7,83`, far `0,100`, rho `0,71` (PASS) | — |
 | `f1` gesamt (`2.244`) | `n=211`, off `−0,47`, dist `7,77`, far `0,137`, rho `0,83` (PASS) | `n=180`, off `−0,78`, dist `7,44`, far `0,122`, rho `0,84` (PASS) | — |
-| `f1` Auftrag `000` (Versuch 1) | `n=38`, off `−0,13`, dist `9,87`, far `0,263`, rho `0,73` | `n=30`, off `0,00`, dist `9,33`, far `0,233`, rho `0,73` (PASS) | — |
+| `f1` Auftrag `000` (Versuch 1, übernommen) | `n=38`, off `−0,13`, dist `9,87`, far `0,263`, rho `0,73` | `n=30`, off `0,00`, dist `9,33`, far `0,233`, rho `0,73` (PASS) | — |
+| `f1` Auftrag `000` (Versuch 2, abgewiesen) | `n=38`, off `−0,39`, dist `11,18`, far `0,263`, rho `0,64` (FAIL) | `n=32`*, off `−0,62`, dist `12,19`, far `0,281`, rho `0,55` (FAIL) | — |
+| `g2` Auftrag `004` (Versuch 2, abgewiesen) | `n=50`, off `+0,60`, dist `10,60`, far `0,140`, rho `0,78` (FAIL) | `n=37`*, off `−0,27`, dist `11,35`, far `0,216`, rho `0,64` (FAIL) | — |
 | `f2` (`76`) | `n=32`, off `+0,62`, dist `4,69`, far `0,000`, rho `0,81` (PASS) | — | — |
 | `f_zweit` (`543`) | `n=70`, off `0,00`, dist `8,43`, far `0,143`, rho `0,79` (PASS) | `n=60`, off `+0,25`, dist `6,92`, far `0,100`, rho `0,81` (PASS) | — |
-| `f3_1` + `f3_2` (`74`) | `n=64`, off `+0,39`, dist `6,80`, far `0,109`, rho `0,83` (PASS) | — | — |
+| `f3_1` Versuch 1 (abgewiesen) | `n=32`, off `−0,62`, dist `9,69`, far `0,250`, rho `0,65` | `n=30`, off `+0,67`, dist `9,67`, far `0,200`, rho `0,66` | — |
+| `f3_1` + `f3_2` (`74`, angenommen) | `n=64`, off `+0,39`, dist `6,80`, far `0,109`, rho `0,83` (PASS) | — | — |
 
+\* Die mit `*` markierten `CTL`-Teilmengen sind aus dem laufweiten `controls`-Wörterbuch der
+Schlüsseldateien (`key_f1.json`, `key_g2.json`) per `card_ratings.held_back` berechnet und enthalten
+einzelne Karten, die in einem anderen Auftrag desselben Laufs als Kontrollkarte dienten.
+
+- **Keine unabhängige Prüfung:** Alle Kontrollkarten (`kontrolle/tam.jsonl`) stammen aus derselben
+  früheren Modell-Referenz wie die Angleichung selbst; sie sind kein unabhängiger Beleg.
+- **Rohdaten (28.12.):** Alle unbereinigten Rohwerte (`h_roh`) inkl. der abgewiesenen Versuche
+  (`f1_r2_abgewiesen`, `g2_r2_abgewiesen`, `f3_1_r1_abgewiesen`) liegen jetzt in
+  `rohlesung/20261228.jsonl` (`11.805` Zeilen).
 - **`UNKNOWN / NOT_RUN`:** Die rohen Sichtungs-Antwortdateien (`sicht/*.txt`) lagen im Archiv nicht vor;
   die 85-%-Kontrollgrenze der Sichtung ist daher `UNKNOWN / NOT_RUN` und nicht als `PASS` gewertet.
 - Der Tie-Break (`g3_tiebreak`) entschied bei `123` Karten mit `|g1−g2| ≥ 25`: `94` nahe `g2`,
@@ -136,7 +152,7 @@ historisch, ersetzt durch die Tam-Adjudikation oben):
 | `chulane/`, `tam/`: `aussortiert.jsonl` | `oracle_id`, `name` | nicht neu gelesen bzw. in der Sichtung nicht ausgewählt, kein Wert und keine Null |
 | `kontrolle/<deck>.jsonl` | `oracle_id`, `name`, `h`, `reason` | Referenzlesung (548 Chulane, 549 Tam, alter Leitfaden): verdeckte Kontrollkarten, Eichkarten, Maßstab der Angleichung |
 | `blindprobe/…jsonl` | `oracle_id`, `name`, `h`, `h_datensatz` | erneute Lesung und der damalige Wert im Datensatz (historischer Beleg) |
-| `rohlesung/…jsonl` | `deck`, `run`, `job`, `control`, `oracle_id`, `name`, `h_roh` | Werte der Leser vom 27.12. vor der Angleichung (historischer Beleg) |
+| `rohlesung/…jsonl` | `deck`, `run`, `job`, `control`, `oracle_id`, `name`, `h_roh` | Werte der Leser vom 27.12. (`20261227.jsonl`) und 28.12. (`20261228.jsonl`, inkl. abgewiesener Versuche) vor der Angleichung (historischer Beleg) |
 | `manifest.json` | je Datei `lines`, `sha256`, teils `control_offset`, `shift`, `held_back`, `held_back_jobs`, `ctl_only_*`, `owner_adjudication`, `screening_control_threshold`, `readings`, `note` | Prüfsummen, Versatz, Adjudikation und Prüfung je Block |
 
 - `role` ist eine der Aufgaben in `ratings.ROLES`, `second_role` optional eine zweite Aufgabe (nur Tam),

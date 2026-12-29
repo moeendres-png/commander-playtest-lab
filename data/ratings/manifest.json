@@ -296,6 +296,11 @@
       "lines": 7510,
       "sha256": "4f9ca6ed928f0da7e960095c3c6292f0fded018c733b4cbb64fd7187c1e369b6"
     },
+    "rohlesung/20261228.jsonl": {
+      "lines": 11805,
+      "sha256": "ae52883b0c4b31d149a829054f7c38f77128fbbfe88d3a96df97ed763a0723fc",
+      "note": "Tam 2026-12-28 unaligned raw readings (h_roh) for g1 (3697), g2 (3697; job 4 = Attempt 1 per Owner Option 1), f1 (2424; job 0 = Attempt 1 per Owner Option 1), f2 (106), f_zweit (603), f3_1 (104, Attempt 2), f3_2 (104), g3_tiebreak (153), plus rejected attempts f1_r2_abgewiesen (407), g2_r2_abgewiesen (406), and f3_1_r1_abgewiesen (104). Note: control flags outside g3_tiebreak come from run-scoped key controls dictionaries and may mark a few cards that were controls in another job of the same run. Screening sicht/*.txt files remain absent (UNKNOWN / NOT_RUN)."
+    },
     "tam/20261228-aufgaben-funde.jsonl": {
       "lines": 2320,
       "sha256": "2fba44d2153985abfea8de74e08cadff7eed1e237145401801723e876cd89514",
@@ -353,7 +358,7 @@
         "far_share": 0.1,
         "rank_correlation": 0.81
       },
-      "owner_adjudication": "Owner Option 1 (2026-12-28, #2608): f1 job 000 uses Attempt 1 (ALL far_share 0.263 vs 0.250, CTL-only PASS distance 9.33, far_share 0.233, rho 0.73). Gate thresholds in scripts/card_ratings.py remain unchanged.",
+      "owner_adjudication": "Owner Option 1 (2026-12-28, #2608): f1 job 000 uses Attempt 1 (ALL far_share 0.263 vs 0.250, CTL-only PASS distance 9.33, far_share 0.233, rho 0.73). Rejected Attempt 2 also failed (ALL n=38, offset -0.39, distance 11.18, far_share 0.263, rho 0.64; run-scoped CTL n=32, offset -0.62, distance 12.19, far_share 0.281, rho 0.55; raw rows in rohlesung/20261228.jsonl). Controls come from the same earlier model reference (kontrolle/tam.jsonl) and are not an independent validation. Possession gave no bonus and was hidden from readers, but governed which cards below 35 received a second read in f_zweit. Gate thresholds in scripts/card_ratings.py remain unchanged.",
       "screening_control_threshold": "UNKNOWN / NOT_RUN (raw sicht/*.txt files not present in provided archive)",
       "held_back_f1_job_000": {
         "cards": 38,
@@ -440,7 +445,7 @@
         "far_share": 0.139,
         "rank_correlation": 0.74
       },
-      "owner_adjudication": "Owner Option 1 (2026-12-28, #2608): g2 job 004 uses Attempt 1 (distance 10.2 vs 10.0, CTL-only PASS distance 9.0, far_share 0.100, rho 0.70); g2 overall accepted via CTL-only PASS (far_share 0.123 vs 0.150; combined far_share 0.156 driven by 180 non-control old-reference cards at 0.211). Gate thresholds in scripts/card_ratings.py remain unchanged.",
+      "owner_adjudication": "Owner Option 1 (2026-12-28, #2608): g2 job 004 uses Attempt 1 (distance 10.2 vs 10.0, CTL-only PASS distance 9.0, far_share 0.100, rho 0.70); g2 overall accepted via CTL-only PASS (far_share 0.123 vs 0.150; combined far_share 0.156 driven by 180 non-control old-reference cards at 0.211). Rejected Attempt 2 also failed overall (ALL n=50, offset +0.60, distance 10.60, far_share 0.140, rho 0.78; run-scoped CTL n=37, offset -0.27, distance 11.35, far_share 0.216, rho 0.64; raw rows in rohlesung/20261228.jsonl). Controls come from the same earlier model reference (kontrolle/tam.jsonl) and are not an independent validation. Gate thresholds in scripts/card_ratings.py remain unchanged.",
       "direct_comparison": "158 top cards across 15 tasks compared blindly (alphabetical, without values); see #2608 for rho and top-5 overlap per task.",
       "held_back_g2_job_004": {
         "cards": 50,
