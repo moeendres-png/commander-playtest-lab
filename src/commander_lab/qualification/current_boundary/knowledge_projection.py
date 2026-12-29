@@ -552,8 +552,6 @@ def capture_row(client: ml.MidgameLaneClient, record: dict[str, Any], *, viewer:
                     "causal_step_id": causal_step_id,
                     "script_position": position,
                     "tape_index": len(client.tape),
-                    # Backward-compatible viewer alias used by HIDDEN_11.
-                    "projection": projections[viewer],
                     "projections": projections,
                     "events": _payload(events_response),
                 }
@@ -2196,7 +2194,7 @@ def _shuffle_invalidates_order(
     )
     pre_events: list[dict[str, Any]] = []
     if len(pre_shuffle) == 1:
-        pre_projection = pre_shuffle[0].get("projection") or {}
+        pre_projection = (pre_shuffle[0].get("projections") or {}).get(viewer) or {}
         pre_view = pre_projection.get("view") or {}
         pre_observations = [
             entry
@@ -2737,7 +2735,7 @@ def _exile_permission_invalidates(
     if len(snapshots) == 1:
         snapshot = snapshots[0]
         snapshot_projections = snapshot.get("projections") or {}
-        viewer_projection = snapshot_projections.get(viewer) or snapshot.get("projection") or {}
+        viewer_projection = snapshot_projections.get(viewer) or {}
         owner_view = _player_entry(viewer_projection, owner) or {}
         viewer_face_down = [
             card

@@ -378,7 +378,7 @@ def _capture(record: dict[str, Any]) -> kp.Capture:
                 "causal_step_id": "elixir-shuffle",
                 "script_position": 2,
                 "tape_index": len(tape),
-                "projection": pre_projection,
+                "projections": {"P1": pre_projection},
                 "events": {"events": []},
             }
         )
@@ -454,7 +454,6 @@ def _capture(record: dict[str, Any]) -> kp.Capture:
                 "causal_step_id": "cast-exiled-card",
                 "script_position": cast_positions[-1],
                 "tape_index": len(tape),
-                "projection": copy.deepcopy(pre_projections["P1"]),
                 "projections": pre_projections,
                 "events": {"events": [grant]},
             }
@@ -1398,7 +1397,7 @@ def test_pre_shuffle_snapshot_must_show_the_order_the_engine_actually_revealed(
     records: dict[str, dict[str, Any]],
 ) -> None:
     def mutate(capture: kp.Capture) -> None:
-        looked = capture.temporal_snapshots[0]["projection"]["view"]["looked_at"][0]
+        looked = capture.temporal_snapshots[0]["projections"]["P1"]["view"]["looked_at"][0]
         looked["cards"] = list(reversed(looked["cards"]))
 
     verdict = _verdict(records, "HIDDEN_11", mutate)
