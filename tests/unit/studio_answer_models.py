@@ -143,6 +143,10 @@ class PoolCard(_Shape):
     rating_d8: int | None = None
     rating_tier: str | None = None
     rating_role: str | None = None
+    rating_second_role: str | None = None
+    rating_parts: list[float] | None = None
+    rating_role_rank: int | None = None
+    rating_role_total: int | None = None
     rating_confidence: str | None = None
     rating_reason: str | None = None
     rating_date: str | None = None

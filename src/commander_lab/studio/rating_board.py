@@ -36,6 +36,99 @@ STATUS_RATED: Final = "rated"
 STATUS_SORTED_OUT: Final = "sorted_out"
 STATUS_OPEN: Final = "open"
 _DECK_OF: Final = {name: deck for deck, name in COMMANDERS.items()}
+_MOTOR_LABELS: Final[tuple[tuple[str, str], ...]] = (
+    ("With 2-3 walkers", "Mit 2-3 Planeswalkern"),
+    ("Without Tam", "Ohne Tam"),
+    ("Speed", "Wirkt sofort/später"),
+    ("Repeatable", "Bleibt liegen, jede Runde"),
+    ("Cost", "Kosten"),
+)
+_PROTECTION_LABELS: Final[tuple[tuple[str, str], ...]] = (
+    ("Protects walkers", "Schützt Planeswalker"),
+    ("Holds vs. 5 foes", "Hält gegen fünf Gegner"),
+    ("Duration", "Dauerhaft/wiederholt"),
+    ("Setup-free", "Rechtzeitig, wenig Aufbau"),
+    ("Cost", "Kosten"),
+)
+_INTERACTION_LABELS: Final[tuple[tuple[str, str], ...]] = (
+    ("Target breadth", "Trifft viele Arten"),
+    ("Speed", "Tempo, sofort"),
+    ("Finality", "Endgültigkeit"),
+    ("Extra value", "Zusatznutzen/mehrere Ziele"),
+    ("Cost", "Kosten"),
+)
+_MANA_LABELS: Final[tuple[tuple[str, str], ...]] = (
+    ("Color coverage", "Farben von fünf"),
+    ("Early / untapped", "Früh nutzbar, ungetappt"),
+    ("Resilience", "Zuverlässig, überlebt Wipes"),
+    ("Extra mana/value", "Zusatznutzen, >1 Mana"),
+    ("Cost / drawbacks", "Kosten, Nachteile"),
+)
+_CARD_LABELS: Final[tuple[tuple[str, str], ...]] = (
+    ("Card quantity/quality", "Menge/Qualität"),
+    ("Finds walkers/engines", "Findet Walker/Motoren"),
+    ("Immediate", "Wirkt sofort"),
+    ("Repeatable", "Wiederholbar"),
+    ("Cost", "Kosten"),
+)
+PART_LABELS: Final[dict[str, tuple[tuple[str, str], ...]]] = {
+    "planeswalker": (
+        ("Turn-1 impact", "Wirkung sofort"),
+        ("Self-protection", "Hält sich am Leben"),
+        ("Ongoing value", "Nutzen je Runde"),
+        ("Proliferate gain", "Gewinn durch Vermehren"),
+        ("Cost", "Kosten"),
+    ),
+    "motor": _MOTOR_LABELS,
+    "token": _MOTOR_LABELS,
+    "landfall": _MOTOR_LABELS,
+    "koerper": _MOTOR_LABELS,
+    "sonstiges": _MOTOR_LABELS,
+    "schutz": _PROTECTION_LABELS,
+    "stoerung": _PROTECTION_LABELS,
+    "massenentfernung": (
+        ("Spares own walkers", "Verschont eigene Walker"),
+        ("Clears threats", "Räumt Gefährliches weg"),
+        ("From behind", "Hilft sofort im Rückstand"),
+        ("Flexibility", "Wahl/Zusatznutzen"),
+        ("Cost", "Kosten"),
+    ),
+    "entfernung": _INTERACTION_LABELS,
+    "konter": _INTERACTION_LABELS,
+    "bounce": _INTERACTION_LABELS,
+    "ramp": _MANA_LABELS,
+    "fixing": _MANA_LABELS,
+    "land": _MANA_LABELS,
+    "kartenvorteil": _CARD_LABELS,
+    "suche": _CARD_LABELS,
+    "rueckholung": _CARD_LABELS,
+    "abschluss": (
+        ("Wins whole table", "Gewinnt gegen den Tisch"),
+        ("Low setup", "Wenig Vorbereitung"),
+        ("Walker synergy", "Passt zu Planeswalkern"),
+        ("Hard to stop", "Schwer aufzuhalten"),
+        ("Cost", "Kosten"),
+    ),
+}
+
+
+def _role_ranks(known: ratings.RatingSet, players: int) -> dict[str, tuple[int, int]]:
+    """Standard competition rank within each primary role at this table size."""
+    grouped: dict[str, list[tuple[str, int]]] = {}
+    for oracle_id, rating in known.ratings.items():
+        grouped.setdefault(rating.role, []).append((oracle_id, ratings.value_at(rating, players)))
+    ranks: dict[str, tuple[int, int]] = {}
+    for items in grouped.values():
+        items.sort(key=lambda pair: -pair[1])
+        total = len(items)
+        rank = 0
+        previous: int | None = None
+        for index, (oracle_id, value) in enumerate(items, 1):
+            if value != previous:
+                rank = index
+                previous = value
+            ranks[oracle_id] = (rank, total)
+    return ranks
 
 
 def _usage(db: sqlite3.Connection, commander: str) -> dict[str, dict[str, object]]:
@@ -135,7 +228,12 @@ def owned_card(deck: str, oracle_id: str, folder: str | Path | None = None) -> d
 
 
 def rating_fields(
-    rating: ratings.Rating | None, sorted_out: bool, players: int
+    rating: ratings.Rating | None,
+    sorted_out: bool,
+    players: int,
+    *,
+    role_rank: int | None = None,
+    role_total: int | None = None,
 ) -> dict[str, object]:
     """What a page shows about one card; without a reading there is no value and no tier."""
     if rating is None:
@@ -147,6 +245,10 @@ def rating_fields(
             "d8": None,
             "tier": None,
             "role": None,
+            "second_role": None,
+            "parts": [],
+            "role_rank": None,
+            "role_total": None,
             "confidence": None,
             "reason": "",
             "date": None,
@@ -160,6 +262,10 @@ def rating_fields(
         "d8": rating.d8,
         "tier": ratings.tier_of(value),
         "role": rating.role,
+        "second_role": rating.second_role or None,
+        "parts": list(rating.parts) if rating.parts else [],
+        "role_rank": role_rank,
+        "role_total": role_total,
         "confidence": rating.confidence,
         "reason": rating.reason,
         "date": rating.date,
@@ -173,6 +279,8 @@ def board(
     if players not in ratings.PLAYERS:
         raise ValueError(f"players must be one of {ratings.PLAYERS}")
     known = ratings.load(deck)
+    ranks = _role_ranks(known, players)
+    by_task = bool(known.ratings) and all(bool(r.parts) for r in known.ratings.values())
     data_dir = Path(folder) if folder is not None else studio_data_dir()
     cards, usage, has_collection = _local(deck, data_dir)
     rows: list[dict[str, object]] = []
@@ -181,11 +289,18 @@ def board(
         card = cards.get(oracle_id, {})
         name = rating.name if rating else known.sorted_out.get(oracle_id) or str(card["name"])
         type_line = str(card.get("type_line") or "")
+        role_rank, role_total = ranks.get(oracle_id, (None, None))
         rows.append(
             {
                 "oracle_id": oracle_id,
                 "name": name,
-                **rating_fields(rating, oracle_id in known.sorted_out, players),
+                **rating_fields(
+                    rating,
+                    oracle_id in known.sorted_out,
+                    players,
+                    role_rank=role_rank,
+                    role_total=role_total,
+                ),
                 "card_id": card.get("card_id"),
                 "type_line": type_line,
                 "mana_cost": card.get("mana_cost") or "",
@@ -207,6 +322,12 @@ def board(
         "commander": COMMANDERS[deck],
         "players": players,
         "roles": dict(ratings.ROLES),
+        "by_task": by_task,
+        "part_labels": (
+            {k: [{"en": en, "de": de} for en, de in v] for k, v in PART_LABELS.items()}
+            if by_task
+            else {}
+        ),
         "updated": max((rating.date for rating in known.ratings.values()), default=None),
         "collection_available": has_collection,
         "counts": {
@@ -233,14 +354,20 @@ def attach_pool_ratings(
     if deck is None:
         return payload
     known = ratings.load(deck)
+    ranks = _role_ranks(known, players)
     for group in ("cards", "unowned"):
         rows = payload.get(group)
         for card in rows if isinstance(rows, list) else []:
             if not isinstance(card, dict):
                 continue
             oracle_id = str(card.get("oracle_id") or "")
+            role_rank, role_total = ranks.get(oracle_id, (None, None))
             fields: Mapping[str, object] = rating_fields(
-                known.ratings.get(oracle_id), oracle_id in known.sorted_out, players
+                known.ratings.get(oracle_id),
+                oracle_id in known.sorted_out,
+                players,
+                role_rank=role_rank,
+                role_total=role_total,
             )
             card.update({f"rating_{key}": value for key, value in fields.items()})
     payload["rating_deck"] = deck

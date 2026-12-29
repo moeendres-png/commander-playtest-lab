@@ -34,6 +34,9 @@ from commander_lab.studio import ratings
 IDENTITY: Final = {"chulane": frozenset("WUG"), "tam": frozenset("WUBRG")}
 PACKET_SIZE: Final = 100
 JOB_PACKETS: Final = 6
+# commanders read by task: own guide with anchor cards, five marks per card, smaller jobs (#2608)
+BY_TASK: Final = frozenset({"tam"})
+TASK_JOB_PACKETS: Final = 4
 CONTROLS: Final = 30
 # collect(): fewest reference cards per job, and the limits on cards held back from the alignment
 # (set in #2532 before anything was measured, there per commander)
@@ -87,6 +90,8 @@ class Answer(TypedDict):
     role: str
     confidence: str
     reason: str
+    second_role: NotRequired[str]
+    parts: NotRequired[list[float]]
 
 
 class Row(Answer):
@@ -220,9 +225,14 @@ def make_packets(
     items: list[list[str]] = [sorted(g) for g in groups.values()]
     rnd.shuffle(items)
     values = reference(deck, folder)
-    known = [o for o in sorted(values) if o in cards]
+    by_task = deck in BY_TASK
+    root = folder / "leitfaden"
+    guide = root / (f"{deck}-aufgaben.md" if by_task else f"{deck}.md")
+    # a card the guide names with its value cannot test the reader
+    shown_in_guide = " ".join(guide.read_text(encoding="utf-8").split()) if by_task else ""
+    known = [o for o in sorted(values) if o in cards and cards[o]["name"] not in shown_in_guide]
     out.mkdir(parents=True, exist_ok=False)
-    step = JOB_PACKETS * PACKET_SIZE - CONTROLS
+    step = (TASK_JOB_PACKETS if by_task else JOB_PACKETS) * PACKET_SIZE - CONTROLS
     jobs = []
     for start in range(0, len(items), step):
         part: list[Item] = [{"cards": g} for g in items[start : start + step]]
@@ -231,14 +241,16 @@ def make_packets(
         part += [{"cards": [o], "control": True} for o in hidden]
         rnd.shuffle(part)
         jobs.append(part)
-    asked = {o for part in jobs for item in part for o in item["cards"]}
-    shown = examples(values, cards, asked, rnd)
-    (out / "eichkarten.md").write_text(shown, encoding="utf-8")
-    root = folder / "leitfaden"
-    order = (root / "leseauftrag.md").read_text(encoding="utf-8")
+    if not by_task:
+        asked = {o for part in jobs for item in part for o in item["cards"]}
+        shown = examples(values, cards, asked, rnd)
+        (out / "eichkarten.md").write_text(shown, encoding="utf-8")
+    order_name = "leseauftrag-aufgaben.md" if by_task else "leseauftrag.md"
+    order = (root / order_name).read_text(encoding="utf-8")
     for number, part in enumerate(jobs):
-        text = [order, f"Leitfaden: {root / (deck + '.md')}"]
-        text.append(f"Eichkarten: {out / 'eichkarten.md'}")
+        text = [order, f"Leitfaden: {guide}"]
+        if not by_task:
+            text.append(f"Eichkarten: {out / 'eichkarten.md'}")
         for first in range(0, len(part), PACKET_SIZE):
             name = f"{number:03d}_{first // PACKET_SIZE + 1}"
             body = [
@@ -273,6 +285,23 @@ def parse_answer(line: str, number: int) -> Answer:
         "role": fields[4],
         "confidence": fields[5],
         "reason": fields[6].strip(),
+    }
+
+
+def parse_task_answer(line: str, number: int) -> Answer:
+    """One line of a reading by task: role, second role, five marks, then the overall value."""
+    fields = line.split("|")
+    if len(fields) != 13 or fields[0] != f"K{number:03d}":
+        raise ValueError(f"line {number} is not 'K{number:03d}|…' with 13 fields: {line[:80]!r}")
+    return {
+        "h": int(fields[8]),
+        "d4": int(fields[9]),
+        "d8": int(fields[10]),
+        "role": fields[1],
+        "confidence": fields[11],
+        "reason": fields[12].strip(),
+        "second_role": "" if fields[2] in ("-", fields[1]) else fields[2],
+        "parts": [int(mark) for mark in fields[3:8]],
     }
 
 
@@ -358,7 +387,7 @@ def collect(out: Path, folder: Path) -> tuple[str, list[Row], dict[str, object]]
             if len(lines) != len(asked):
                 raise ValueError(f"{path.name}: {len(lines)} lines for {len(asked)} cards")
             for i, (line, item) in enumerate(zip(lines, asked, strict=True), 1):
-                answer = parse_answer(line, i)
+                answer = (parse_task_answer if deck in BY_TASK else parse_answer)(line, i)
                 pairs += [(answer["h"], known[o]) for o in item["cards"][:1] if o in known]
                 if item.get("control"):
                     if item["cards"][0] not in hidden:
@@ -402,6 +431,10 @@ def average(rows: Iterable[Row], current: Mapping[str, ratings.Rating]) -> None:
     """Second reading: replace each value by its mean with the reading the repository has."""
     for row in rows:
         first = current[row["oracle_id"]]
+        if "parts" in row:
+            if not first.parts:
+                raise ValueError(f"{row['name']}: the first reading was not by task")
+            row["parts"] = [(a + b) / 2 for a, b in zip(first.parts, row["parts"], strict=True)]
         if abs(first.h - row["h"]) >= 20:
             row["confidence"] = "u"
         row["h"] = _halfway(first.h, row["h"])

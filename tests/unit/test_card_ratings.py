@@ -43,8 +43,15 @@ def test_repository_ratings_are_whole_and_one_yardstick() -> None:
         assert data.ratings
         assert not set(data.ratings) & set(data.sorted_out)
         assert all(rating.date for rating in data.ratings.values())
-    assert len(ratings.load("chulane").ratings) >= 2074
-    assert len(ratings.load("tam").ratings) >= 11667
+    chulane = ratings.load("chulane")
+    tam = ratings.load("tam")
+    assert len(chulane.ratings) == 6892
+    assert len(chulane.sorted_out) == 11789
+    assert all(rating.parts == () for rating in chulane.ratings.values())
+    assert len(tam.ratings) == 5791
+    assert len(tam.sorted_out) == 26785
+    assert all(len(rating.parts) == 5 for rating in tam.ratings.values())
+    assert {rating.role for rating in tam.ratings.values()} == set(rating_board.PART_LABELS)
 
 
 def test_tiers_and_player_counts() -> None:
@@ -62,6 +69,26 @@ def test_tiers_and_player_counts() -> None:
 def test_a_broken_line_is_refused(change: dict[str, object]) -> None:
     with pytest.raises(ValueError):
         ratings.parse_rating(_row(1) | change)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"parts": [1, 2, 3, 4, 4]},
+        {"second_role": "motor"},
+        {"second_role": "x", "parts": [1, 2, 3, 4, 4]},
+        {"second_role": "", "parts": [1, 2, 3, 4]},
+        {"second_role": "", "parts": [1, 2, 3, 4, 5]},
+        {"second_role": "", "parts": [1, 2, 3, 4, 0.3]},
+        {"second_role": "", "parts": [1, 2, 3, 4, True]},
+        {"second_role": "", "parts": "12344"},
+    ],
+)
+def test_marks_by_task_are_whole_or_refused(change: dict[str, object]) -> None:
+    with pytest.raises(ValueError):
+        ratings.parse_rating(_row(1) | change)
+    good = ratings.parse_rating(_row(1, second_role="motor", parts=[0, 1, 2.5, 3, 4]))
+    assert (good.second_role, good.parts) == ("motor", (0, 1, 2.5, 3, 4))
 
 
 def _folder(tmp_path: Path) -> Path:
@@ -117,13 +144,13 @@ def test_packets_hide_reference_cards_and_collect_aligns_or_refuses(tmp_path: Pa
     folder = _folder(tmp_path)
     known = {n: (n % 17) * 5 for n in range(10, 60)}
     card_ratings.write_rows(
-        folder / "kontrolle" / "tam.jsonl", [_row(n, h) for n, h in known.items()]
+        folder / "kontrolle" / "chulane.jsonl", [_row(n, h) for n, h in known.items()]
     )
     (folder / "leitfaden").mkdir()
     (folder / "leitfaden" / "leseauftrag.md").write_text("order", encoding="utf-8")
     cards = card_ratings.read_cards(_cards(tmp_path, 70))
     out = tmp_path / "packets"
-    card_ratings.make_packets("tam", cards, [_id(65), _id(66)], out, folder, seed=1)
+    card_ratings.make_packets("chulane", cards, [_id(65), _id(66)], out, folder, seed=1)
     key = json.loads((out / "schluessel.json").read_text(encoding="utf-8"))
     part = key["jobs"][0]
     assert sum(bool(item.get("control")) for item in part) == card_ratings.CONTROLS
@@ -149,8 +176,48 @@ def test_packets_hide_reference_cards_and_collect_aligns_or_refuses(tmp_path: Pa
     # a reader ten points too mild from 30 upwards is brought back to the reference
     answer(lambda n: known[n] + (10 if known[n] >= 30 else 0) if n in known else 60)
     deck, rows, note = card_ratings.collect(out, folder)
-    assert deck == "tam" and note["shift"] == [pytest.approx(10, abs=2)]
+    assert deck == "chulane" and note["shift"] == [pytest.approx(10, abs=2)]
     assert {row["name"]: row["h"] for row in rows} == {"Card 65": 50, "Card 66": 50}
+
+
+def test_tam_is_read_by_task_with_marks(tmp_path: Path) -> None:
+    folder = _folder(tmp_path)
+    known = {n: (n % 17) * 5 for n in range(10, 60)}
+    card_ratings.write_rows(
+        folder / "kontrolle" / "tam.jsonl", [_row(n, h) for n, h in known.items()]
+    )
+    guide = folder / "leitfaden"
+    guide.mkdir()
+    (guide / "leseauftrag-aufgaben.md").write_text("order", encoding="utf-8")
+    # a card named in the guide with its value must not come back as a hidden control
+    (guide / "tam-aufgaben.md").write_text("Card\n10 4/4/4/4/4 = 50", encoding="utf-8")
+    cards = card_ratings.read_cards(_cards(tmp_path, 70))
+    out = tmp_path / "packets"
+    card_ratings.make_packets("tam", cards, [_id(65), _id(66)], out, folder, seed=1)
+    key = json.loads((out / "schluessel.json").read_text(encoding="utf-8"))
+    assert _id(10) not in key["names"]
+    assert not (out / "eichkarten.md").exists()
+    assert "tam-aufgaben.md" in (out / "auftrag_000.md").read_text(encoding="utf-8")
+    numbers = [UUID(item["cards"][0]).int for item in key["jobs"][0]]
+    lines = [
+        f"K{i:03d}|motor|{'schutz' if n == 65 else '-'}|3|2|4|1|0|{known.get(n, 50)}|0|0|s|why"
+        for i, n in enumerate(numbers, 1)
+    ]
+    (out / "000_1.txt").write_text("\n".join(lines), encoding="utf-8")
+    _, rows, _ = card_ratings.collect(out, folder)
+    read = {row["oracle_id"]: ratings.parse_rating(row) for row in rows}
+    assert (read[_id(65)].second_role, read[_id(66)].second_role) == ("schutz", "")
+    assert read[_id(65)].parts == (3, 2, 4, 1, 0)
+
+    again = [{**row, "parts": [4, 2, 4, 1, 0]} for row in rows]
+    card_ratings.average(again, read)
+    assert ratings.parse_rating(again[0]).parts == (3.5, 2, 4, 1, 0)
+    with pytest.raises(ValueError, match="not by task"):
+        card_ratings.average(
+            again,
+            ratings.load("tam", folder).ratings
+            | {o: ratings.parse_rating(_row(UUID(o).int)) for o in read},
+        )
 
 
 def test_alignment_keeps_both_ends_and_the_order() -> None:
@@ -203,14 +270,14 @@ def _jobs(tmp_path: Path, readings: list[dict[int, int]]) -> tuple[Path, Path]:
     """Reading jobs over reference cards 100.. (value 0, 5, 10, ...); no hidden controls."""
     folder = _folder(tmp_path)
     known = [_row(100 + i, v) for i, (v, _) in enumerate(SPREAD * 3)]
-    card_ratings.write_rows(folder / "kontrolle" / "tam.jsonl", known)
+    card_ratings.write_rows(folder / "kontrolle" / "chulane.jsonl", known)
     out = tmp_path / "packets"
     out.mkdir()
     for number, job in enumerate(readings):
         lines = [f"K{i:03d}|{h}|0|0|ramp|s|why" for i, h in enumerate(job.values(), 1)]
         (out / f"{number:03d}_1.txt").write_text("\n".join(lines), encoding="utf-8")
     key = {
-        "deck": "tam",
+        "deck": "chulane",
         "jobs": [[{"cards": [_id(n)]} for n in job] for job in readings],
         "names": {_id(n): f"Card {n}" for job in readings for n in job},
         "controls": {},
@@ -324,16 +391,16 @@ def test_collect_refuses_a_name_that_would_not_replace_anything(tmp_path: Path) 
     folder = _folder(tmp_path)
     out = tmp_path / "packets"
     out.mkdir()
-    key = {"deck": "tam", "jobs": [], "names": {}}
+    key = {"deck": "chulane", "jobs": [], "names": {}}
     (out / "schluessel.json").write_text(json.dumps(key), encoding="utf-8")
-    card_ratings.write_rows(folder / "kontrolle" / "tam.jsonl", [_row(1)])
+    card_ratings.write_rows(folder / "kontrolle" / "chulane.jsonl", [_row(1)])
     before = (folder / "manifest.json").read_bytes()
     with pytest.raises(ValueError, match="block name"):
         card_ratings.main(
             ["--data", str(folder), "collect", "--out", str(out), "--name", "neue-karten"]
         )
     assert (folder / "manifest.json").read_bytes() == before
-    assert sorted(p.name for p in (folder / "tam").iterdir()) == ["20270101-a.jsonl"]
+    assert sorted(p.name for p in (folder / "chulane").iterdir()) == ["20270101-a.jsonl"]
 
 
 def test_a_broken_local_store_is_503_not_500(tmp_path: Path) -> None:
@@ -406,13 +473,13 @@ def test_a_card_without_defense_keeps_its_text_key() -> None:
 
 def test_collect_reads_the_control_values_the_packets_were_made_with(tmp_path: Path) -> None:
     folder = _folder(tmp_path)
-    card_ratings.write_rows(folder / "kontrolle" / "tam.jsonl", [_row(1)])
+    card_ratings.write_rows(folder / "kontrolle" / "chulane.jsonl", [_row(1)])
     out = tmp_path / "packets"
     out.mkdir()
     numbers = range(2, 22)
     job = [{"cards": [_id(n)], "control": True} for n in numbers]
     key = {
-        "deck": "tam",
+        "deck": "chulane",
         "jobs": [job],
         "names": {},
         "controls": {_id(n): n % 10 * 10 for n in numbers},
@@ -422,8 +489,72 @@ def test_collect_reads_the_control_values_the_packets_were_made_with(tmp_path: P
     (out / "000_1.txt").write_text("\n".join(lines), encoding="utf-8")
     # the reference no longer holds these cards; the packet still knows their values
     deck, rows, note = card_ratings.collect(out, folder)
-    assert (deck, rows, note["shift"]) == ("tam", [], [0])
+    assert (deck, rows, note["shift"]) == ("chulane", [], [0])
     del key["controls"]
     (out / "schluessel.json").write_text(json.dumps(key), encoding="utf-8")
     with pytest.raises(ValueError, match=r"no control value.*make the packets again"):
         card_ratings.collect(out, folder)
+
+
+def test_task_based_board_and_pool_expose_ranks_and_parts(tmp_path: Path) -> None:
+    tam_board = rating_board.board("tam", 6, tmp_path)
+    assert tam_board["by_task"] is True
+    assert isinstance(tam_board["part_labels"], dict)
+    assert set(tam_board["part_labels"]) == set(rating_board.PART_LABELS)
+    assert all(len(labels) == 5 for labels in tam_board["part_labels"].values())
+    tam_cards = tam_board["cards"]
+    assert isinstance(tam_cards, list)
+    jace = next(c for c in tam_cards if c["name"] == "The Theorist, Jace Beleren")
+    assert (jace["status"], jace["h"], jace["tier"], jace["role"]) == (
+        "rated",
+        90,
+        "S",
+        "planeswalker",
+    )
+    assert (jace["role_rank"], jace["role_total"]) == (1, 319)
+    assert len(jace["parts"]) == 5
+    # Tied #2 planeswalkers share competition rank 2 and skip to the next rank after the tie group.
+    pws = sorted(
+        (c for c in tam_cards if c["status"] == "rated" and c["role"] == "planeswalker"),
+        key=lambda c: (-int(c["h"]), str(c["name"])),
+    )
+    second_value = pws[1]["h"]
+    tied = [c for c in pws if c["h"] == second_value]
+    after = next(c for c in pws if int(c["h"]) < int(second_value))
+    assert all(c["role_rank"] == 2 for c in tied)
+    assert after["role_rank"] == 2 + len(tied)
+
+    chulane_board = rating_board.board("chulane", 6, tmp_path)
+    assert chulane_board["by_task"] is False
+    assert chulane_board["part_labels"] == {}
+    chulane_rated = [c for c in chulane_board["cards"] if c["status"] == "rated"]  # type: ignore[attr-defined]
+    assert all(c["parts"] == [] for c in chulane_rated)
+
+    payload: dict[str, object] = {"cards": [{"oracle_id": jace["oracle_id"]}]}
+    rating_board.attach_pool_ratings(payload, [ratings.DECKS["tam"]], players=6)
+    enriched = payload["cards"][0]  # type: ignore[index]
+    assert enriched["rating_role_rank"] == 1
+    assert enriched["rating_role_total"] == 319
+    assert len(enriched["rating_parts"]) == 5
+    assert enriched["rating_second_role"] == jace["second_role"]
+
+
+def test_rating_fields_without_reading_clear_task_fields() -> None:
+    fields = rating_board.rating_fields(None, False, 6)
+    assert (fields["second_role"], fields["parts"], fields["role_rank"], fields["role_total"]) == (
+        None,
+        [],
+        None,
+        None,
+    )
+
+
+def test_card_ratings_gate_thresholds_are_unchanged() -> None:
+    assert (
+        card_ratings.MAX_OFFSET,
+        card_ratings.MAX_DISTANCE,
+        card_ratings.MAX_FAR_SHARE,
+        card_ratings.MIN_RANK_CORRELATION,
+        card_ratings.MAX_JOB_FAR_SHARE,
+        card_ratings.MIN_JOB_RANK_CORRELATION,
+    ) == (2, 10, 0.15, 0.70, 0.25, 0.50)

@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "integrations" / "studio_web"
 STATIC = ROOT / "src" / "commander_lab" / "studio" / "static"
 CHULANE = "Chulane, Teller of Tales"
-TAM = "Tam, Mindful First-Year"
+TAM = "Tam, the Possibility"
 
 PAGES = (
     "tisch.html",

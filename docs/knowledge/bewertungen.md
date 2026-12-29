@@ -1,18 +1,26 @@
 # Kartenbewertungen (Chulane und Tam)
 
-## Stand (2026-12-27, #2532, #2603)
+## Stand (Chulane 2026-12-27, Tam 2026-12-28; #2532, #2603, #2608)
 
 - Alle gültigen Bewertungen liegen in `data/ratings/`. Skala, Spalten, Zählungen und das Vorgehen für
   neue Karten stehen in `data/ratings/README.md`.
 - Die Tierliste (`bewertungen.html`, `/api/ratings`) und der Deckbau lesen direkt von dort. Ein
   frisches Studio zeigt alle Werte ohne Import; Bilder, Typen und Besitz brauchen weiter den Store.
 - `tierliste.html` zeigt nur noch die Nutzungsdaten.
-- Nicht jede Karte wurde gelesen. Chulane: 6.892 von 18.681 gelesen, 11.789 aussortiert. Tam: 13.224
-  von 32.576 gelesen, 19.352 aussortiert. Aussortierte Karten hatten ein altes Arbeitsurteil bis 55,
-  wurden nicht gelesen und haben keinen Wert. Gelesen ist alles, was der Owner besitzt oder was in Decks
-  oft vorkommt; die genauen Grenzen stehen in `data/ratings/README.md`.
-- Abstand der heutigen Werte zur Referenzlesung und die Grenzen der Kontrollkarten:
-  `data/ratings/README.md`.
+- Chulane (unverändert, 27.12.2026): 6.892 von 18.681 gelesen, 11.789 aussortiert (altes Arbeitsurteil
+  bis 55). Tam (neu nach Aufgaben, 28.12.2026, #2608): 5.791 von 32.576 gelesen (`S=3, A=41, B=273,
+  C=882, D=2.494, F=2.098`; `3.891` zweimal, `123` dreimal nach Tie-Break, `1.777` einmal unter 35 und
+  nicht im Besitz), 26.785 aussortiert. Alle `2.177` Tam-Karten ab 35 Punkten und alle `319`
+  Planeswalker haben mindestens 2 Lesungen.
+- Tam nutzt `leitfaden/tam-aufgaben.md` mit 5 Teilnoten (`parts`, `0..4`), optionaler Zweitaufgabe
+  (`second_role`) und Wettbewerbsrang je Aufgabe (`role_rank`/`role_total` in `rating_board`). Die 34
+  älteren Tam-Blöcke (23.–27.12.) wurden ersetzt; `blindprobe/20261223-tam.jsonl` und
+  `rohlesung/20261227.jsonl` bleiben historische Belege.
+- Owner-Adjudikation Option 1 (28.12.2026, #2608): `g2` gesamt (`CTL-only far=0,123`), `g2/004`
+  Versuch 1 (`CTL-only dist=9,0, far=0,100, rho=0,70`) und `f1/000` Versuch 1 (`CTL-only far=0,233,
+  rho=0,73`) einzeln dokumentiert übernommen; die Schwellenwerte in `scripts/card_ratings.py` bleiben
+  unverändert. Die 85-%-Kontrollgrenze der Sichtung (`sicht/*.txt` fehlend) ist `UNKNOWN / NOT_RUN`.
+- Abstand zur Referenzlesung und Details der Adjudikation: `data/ratings/README.md`.
 - Release-Gate, vorläufige Spur mit Importer, Finder-Board und Qualifikationsskripte sind entfernt
   (Git-Verlauf).
 - Die älteren Urteile unter `data/research/` (`tam-chulane-judgments-20261213`,
