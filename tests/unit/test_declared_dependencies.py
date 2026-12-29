@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import ast
 import re
+import sys
 import tomllib
 from pathlib import Path
 
@@ -75,3 +77,22 @@ def test_every_locked_package_is_needed_by_the_compiler_input() -> None:
 def test_unused_asyncio_plugin_stays_out() -> None:
     present = _declared() | _compiler_input() | set(_lock_parents())
     assert sorted(present & {"pytest-asyncio"}) == []
+
+
+def _imported_by_source() -> set[str]:
+    imported: set[str] = set()
+    for path in (ROOT / "src").rglob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Import):
+                imported.update(alias.name.split(".")[0] for alias in node.names)
+            elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+                imported.add(node.module.split(".")[0])
+    return imported - set(sys.stdlib_module_names) - {"commander_lab"}
+
+
+def test_source_imports_are_declared_outside_the_dev_extra() -> None:
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    extras = project["optional-dependencies"]
+    groups = [project["dependencies"], *(v for k, v in extras.items() if k != "dev")]
+    shipped = {_name(item) for group in groups for item in group}
+    assert sorted({_name(item) for item in _imported_by_source()} - shipped) == []

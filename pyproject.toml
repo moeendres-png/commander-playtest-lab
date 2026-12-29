@@ -33,6 +33,10 @@ api = [
   "fastapi>=0.115,<0.142",
   "uvicorn>=0.34,<1",
 ]
+# Freeze-record assembly (qualification/current_boundary/freeze_record.py); the app never needs it.
+qualification = [
+  "jsonschema>=4.23,<5",
+]
 openai = [
   "openai>=2.45,<3",
   "openai-agents>=0.18.3,<0.19",
