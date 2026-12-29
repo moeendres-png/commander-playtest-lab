@@ -21,9 +21,13 @@
 - Owner-Adjudikation Option 1 (28.12.2026, #2608): `g2` gesamt (`CTL-only far=0,123`), `g2/004`
   Versuch 1 (`CTL-only dist=9,0, far=0,100, rho=0,70`) und `f1/000` Versuch 1 (`CTL-only far=0,233,
   rho=0,73`) einzeln dokumentiert übernommen; die Schwellenwerte in `scripts/card_ratings.py` bleiben
-  unverändert. Die abgewiesenen Zweitversuche verfehlten ebenfalls (`f1/000` Versuch 2: `ALL n=38,
-  dist=11,18, far=0,263, rho=0,64`; `CTL n=32, dist=12,19, far=0,281, rho=0,55` — `g2/004` Versuch 2:
-  `ALL n=50, dist=10,60, far=0,140, rho=0,78`; `CTL n=37, dist=11,35, far=0,216, rho=0,64`). Die
+  unverändert. Die abgewiesenen Versuche verfehlten ebenfalls: `f1/000` Versuch 2 (`ALL n=38,
+  off=−0,39, dist=11,18, far=0,263, rho=0,64`; `CTL n=32*, off=−0,62, dist=12,19, far=0,281,
+  rho=0,55`), `g2/004` Versuch 2 (`ALL n=50, off=+0,60, dist=10,60, far=0,140, rho=0,78`;
+  `CTL n=37*, off=−0,27, dist=11,35, far=0,216, rho=0,64`) und `f3_1` Versuch 1 (`ALL n=32,
+  off=−0,62, dist=9,69, far=0,250, rho=0,65`, FAIL: `rho < 0,70`, abgewiesen). Mit `*` markierte
+  `CTL`-Mengen stammen aus dem laufweiten `controls`-Wörterbuch (`key_f1.json`/`key_g2.json`) und
+  können einzelne Kontrollkarten aus anderen Aufträgen desselben Laufs enthalten. Die
   Kontrollkarten stammen aus derselben früheren Modell-Referenz (`kontrolle/tam.jsonl`) und sind
   daher **kein** unabhängiger Beleg. Die 85-%-Kontrollgrenze der Sichtung (`sicht/*.txt` fehlend)
   ist `UNKNOWN / NOT_RUN`.

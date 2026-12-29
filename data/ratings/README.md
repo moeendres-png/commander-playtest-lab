@@ -87,12 +87,17 @@ Kontrollkarten (`control=True`, `CTL-only`) adjudiziert:
 | `g2` Auftrag `004` (Versuch 2, abgewiesen) | `n=50`, off `+0,60`, dist `10,60`, far `0,140`, rho `0,78` (FAIL) | `n=37`*, off `−0,27`, dist `11,35`, far `0,216`, rho `0,64` (FAIL) | — |
 | `f2` (`76`) | `n=32`, off `+0,62`, dist `4,69`, far `0,000`, rho `0,81` (PASS) | — | — |
 | `f_zweit` (`543`) | `n=70`, off `0,00`, dist `8,43`, far `0,143`, rho `0,79` (PASS) | `n=60`, off `+0,25`, dist `6,92`, far `0,100`, rho `0,81` (PASS) | — |
-| `f3_1` Versuch 1 (abgewiesen) | `n=32`, off `−0,62`, dist `9,69`, far `0,250`, rho `0,65` | `n=30`, off `+0,67`, dist `9,67`, far `0,200`, rho `0,66` | — |
+| `f3_1` Versuch 1 (abgewiesen) | `n=32`, off `−0,62`, dist `9,69`, far `0,250`, rho `0,65` (FAIL: rho `0,65` < `0,70`, abgewiesen) | `n=30`, off `+0,67`, dist `9,67`, far `0,200`, rho `0,66` | — |
 | `f3_1` + `f3_2` (`74`, angenommen) | `n=64`, off `+0,39`, dist `6,80`, far `0,109`, rho `0,83` (PASS) | — | — |
 
 \* Die mit `*` markierten `CTL`-Teilmengen sind aus dem laufweiten `controls`-Wörterbuch der
 Schlüsseldateien (`key_f1.json`, `key_g2.json`) per `card_ratings.held_back` berechnet und enthalten
 einzelne Karten, die in einem anderen Auftrag desselben Laufs als Kontrollkarte dienten.
+Die `held_back`-Kennzahlen hängen durch den 5-Fold-Schnitt (`i % 5`) von der ursprünglichen
+Paketreihenfolge (`schluessel.json`) ab; `rohlesung/20261228.jsonl` ist deterministisch nach
+`(run, job, oracle_id)` sortiert. `f1/000` wertet `38` textgleiche Kartengruppen aus (`39`
+`oracle_id`-Zeilen in `rohlesung/20261228.jsonl` treffen `kontrolle/tam.jsonl`). Unabhängig von der
+Sortierung verfehlen sowohl `f1/000` Versuch 2 als auch `g2/004` Versuch 2 `distance > 10`.
 
 - **Keine unabhängige Prüfung:** Alle Kontrollkarten (`kontrolle/tam.jsonl`) stammen aus derselben
   früheren Modell-Referenz wie die Angleichung selbst; sie sind kein unabhängiger Beleg.

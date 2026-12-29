@@ -358,7 +358,7 @@
         "far_share": 0.1,
         "rank_correlation": 0.81
       },
-      "owner_adjudication": "Owner Option 1 (2026-12-28, #2608): f1 job 000 uses Attempt 1 (ALL far_share 0.263 vs 0.250, CTL-only PASS distance 9.33, far_share 0.233, rho 0.73). Rejected Attempt 2 also failed (ALL n=38, offset -0.39, distance 11.18, far_share 0.263, rho 0.64; run-scoped CTL n=32, offset -0.62, distance 12.19, far_share 0.281, rho 0.55; raw rows in rohlesung/20261228.jsonl). Controls come from the same earlier model reference (kontrolle/tam.jsonl) and are not an independent validation. Possession gave no bonus and was hidden from readers, but governed which cards below 35 received a second read in f_zweit. Gate thresholds in scripts/card_ratings.py remain unchanged.",
+      "owner_adjudication": "Owner Option 1 (2026-12-28, #2608): f1 job 000 uses Attempt 1 (ALL far_share 0.263 vs 0.250, CTL-only PASS distance 9.33, far_share 0.233, rho 0.73). Rejected Attempt 2 also failed (ALL n=38, offset -0.39, distance 11.18, far_share 0.263, rho 0.64; run-scoped CTL n=32, offset -0.62, distance 12.19, far_share 0.281, rho 0.55; raw rows in rohlesung/20261228.jsonl). Controls come from the same earlier model reference (kontrolle/tam.jsonl) and are not an independent validation. Possession gave no bonus and was hidden from readers, but governed which cards below 35 received a second read in f_zweit and the 70 owned cards in 20261228-aufgaben-nachlese.jsonl. Gate thresholds in scripts/card_ratings.py remain unchanged.",
       "screening_control_threshold": "UNKNOWN / NOT_RUN (raw sicht/*.txt files not present in provided archive)",
       "held_back_f1_job_000": {
         "cards": 38,
@@ -503,7 +503,7 @@
         "far_share": 0.109,
         "rank_correlation": 0.83
       },
-      "note": "Supplement double-read: 2 missing x49 cards (All Is Dust, Fortunate Few), 2 high-rank sorted-out cards (Ghalta the Unstoppable, Cream of the Crop), and 70 owned cards with prior score 25 or 30."
+      "note": "Supplement double-read: 2 missing x49 cards (All Is Dust, Fortunate Few), 2 high-rank sorted-out cards (Ghalta the Unstoppable, Cream of the Crop), and 70 owned cards with prior score 25 or 30. Rejected f3_1 Attempt 1 (f3_1_r1_abgewiesen in rohlesung/20261228.jsonl) failed rank correlation (ALL n=32, offset -0.62, distance 9.69, far_share 0.250, rho 0.65). Controls come from the same earlier model reference (kontrolle/tam.jsonl) and are not an independent validation."
     },
     "tam/aussortiert.jsonl": {
       "lines": 26785,
