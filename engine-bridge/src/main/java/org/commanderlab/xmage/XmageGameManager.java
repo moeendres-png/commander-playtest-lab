@@ -1006,6 +1006,15 @@ final class XmageGameManager {
             if (managed.lifecycle != Lifecycle.STARTED) {
                 throw new GameException("EVENT_LOG_UNAVAILABLE: game must be started");
             }
+            // XMage counts an internal error and rolls back instead of throwing: an
+            // action that ran into one is not a success.
+            if (managed.engineFailure != null || managed.game.getTotalErrorsCount() != 0) {
+                managed.lifecycle = Lifecycle.FAILED;
+                throw new GameException(
+                        "XMAGE_INTERNAL_ERRORS: " + managed.game.getTotalErrorsCount()
+                                + " internal engine error(s); the game is FAILED"
+                );
+            }
             JsonObject payload = new JsonObject();
             payload.addProperty("action_type", executed.actionType());
             if (executed.sourceObjectId() == null) {
