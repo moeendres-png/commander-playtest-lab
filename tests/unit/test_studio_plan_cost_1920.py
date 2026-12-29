@@ -371,28 +371,44 @@ def _write_paired_json(
     *,
     status: str = "completed",
     pin: str = "5fb312233b06300704a8a7e65a6e3f1a8eca3440",
-    commits: list[str] | None = None,
-    seats: int | None = 4,
+    commits: object = ...,
+    jars: object = ...,
+    pilots: object = ...,
+    policies: object = ...,
+    workers: object = 4,
+    games_per_jvm: object = 8,
+    seats: object = 4,
     opponent_count: int = 3,
     games_played: int = 12,
     active_run_seconds: object = 360.0,
-    baseline_reuse: dict[str, object] | None = None,
+    ended_at: str = "2026-12-29T10:00:00Z",
+    baseline_reuse: object = None,
+    derived_games: object = None,
 ) -> Path:
     games_dir = data_folder / "games"
     games_dir.mkdir(parents=True, exist_ok=True)
     result: dict[str, object] = {
-        "engine_commits": commits if commits is not None else [pin],
+        "engine_commits": [pin] if commits is ... else commits,
+        "bridge_jar_sha256s": ["a20b041d9d6ea21a32d69dc4a1b33317032e4538b6d7d3143c4fc570ae0ebb88"]
+        if jars is ...
+        else jars,
+        "pilots": ["fp:pilot-v1"] if pilots is ... else pilots,
+        "decision_policies": ["xmage-full-game-policy-1.0.0"] if policies is ... else policies,
     }
     if baseline_reuse is not None:
         result["baseline_reuse"] = baseline_reuse
+    if derived_games is not None:
+        result["derived_games"] = derived_games
     payload: dict[str, object] = {
         "series_id": series_id,
         "status": status,
+        "ended_at": ended_at,
         "opponent_deck_ids": [f"opp-{i}" for i in range(opponent_count)],
         "games_played": games_played,
+        "execution": {"workers": workers, "games_per_jvm": games_per_jvm},
         "result": result,
     }
-    if seats is not None:
+    if seats is not ...:
         payload["table"] = {"seats": seats}
     if active_run_seconds is not ...:
         payload["active_run_seconds"] = active_run_seconds
@@ -422,6 +438,7 @@ def test_plan_cost_table_accepts_valid_explicit_throughput_and_rejects_invalid()
         plan_cost.MeasuredThroughput(float("nan"), "nan"),
         plan_cost.MeasuredThroughput(float("inf"), "inf"),
         plan_cost.MeasuredThroughput(120.0, "   "),
+        plan_cost.MeasuredThroughput(True, "bool"),  # type: ignore[arg-type]
     ):
         cost = paired_series.planned_with_cost_table(80, 4, 4, measured_throughput=bad)[
             "cost_table"
@@ -451,14 +468,13 @@ def test_measure_local_paired_throughput_filters_strictly(tmp_path: Path) -> Non
         is None
     )
 
-    # Qualifying series + excluded series (wrong pin, mixed pins, wrong seats, cancelled,
-    # legacy missing active_run_seconds, reused baseline games, malformed active_run_seconds)
+    # Qualifying series + excluded series covering every fail-closed edge
     _write_paired_json(tmp_path, "paired-good-b", pin=pin, games_played=6, active_run_seconds=180.0)
     _write_paired_json(
         tmp_path,
         "paired-good-no-table",
         pin=pin,
-        seats=None,
+        seats=...,
         opponent_count=3,
         games_played=6,
         active_run_seconds=180.0,
@@ -470,6 +486,47 @@ def test_measure_local_paired_throughput_filters_strictly(tmp_path: Path) -> Non
         tmp_path,
         "paired-mixed-pin",
         commits=[pin, other_pin],
+        games_played=40,
+        active_run_seconds=100.0,
+    )
+    _write_paired_json(
+        tmp_path,
+        "paired-empty-commit-item",
+        commits=[pin, ""],
+        games_played=40,
+        active_run_seconds=100.0,
+    )
+    _write_paired_json(
+        tmp_path,
+        "paired-none-commit-item",
+        commits=[pin, None],
+        games_played=40,
+        active_run_seconds=100.0,
+    )
+    _write_paired_json(
+        tmp_path,
+        "paired-bad-table-seats",
+        pin=pin,
+        seats="bad",
+        opponent_count=3,
+        games_played=40,
+        active_run_seconds=100.0,
+    )
+    _write_paired_json(
+        tmp_path,
+        "paired-bool-table-seats",
+        pin=pin,
+        seats=True,
+        opponent_count=3,
+        games_played=40,
+        active_run_seconds=100.0,
+    )
+    _write_paired_json(
+        tmp_path,
+        "paired-mismatched-seats",
+        pin=pin,
+        seats=4,
+        opponent_count=4,
         games_played=40,
         active_run_seconds=100.0,
     )
@@ -507,25 +564,115 @@ def test_measure_local_paired_throughput_filters_strictly(tmp_path: Path) -> Non
     )
     _write_paired_json(
         tmp_path,
+        "paired-reused-missing",
+        pin=pin,
+        games_played=40,
+        active_run_seconds=100.0,
+        baseline_reuse={"enabled": True},
+    )
+    _write_paired_json(
+        tmp_path,
+        "paired-reused-neg",
+        pin=pin,
+        games_played=40,
+        active_run_seconds=100.0,
+        baseline_reuse={"enabled": True, "reused_count": -1},
+    )
+    _write_paired_json(
+        tmp_path,
+        "paired-reused-nonmap",
+        pin=pin,
+        games_played=40,
+        active_run_seconds=100.0,
+        baseline_reuse="bad",
+    )
+    _write_paired_json(
+        tmp_path,
         "paired-reused-bad",
         pin=pin,
         games_played=40,
         active_run_seconds=100.0,
         baseline_reuse={"enabled": True, "reused_count": True},
     )
+    _write_paired_json(
+        tmp_path,
+        "paired-derived",
+        pin=pin,
+        games_played=40,
+        active_run_seconds=100.0,
+        derived_games={"enabled": True, "derived_count": 2},
+    )
+    _write_paired_json(
+        tmp_path,
+        "paired-no-workers",
+        pin=pin,
+        workers=None,
+        games_played=40,
+        active_run_seconds=100.0,
+    )
 
     measured = paired_series.measure_local_paired_throughput(tmp_path, table_size=4, engine_pin=pin)
     assert measured is not None
     # 8 + 6 + 6 = 20 games in 240 + 180 + 180 = 600 s => 120.0 games/hour
     assert measured.games_per_hour == 120.0
-    assert measured.source == "lokaler Store, 4 Sitze, Pin 5fb31223, n=20 Partien aus 3 Serien"
+    assert measured.source == (
+        "lokaler Store, 4 Sitze, 4 Worker, 8 Partien/JVM, "
+        "Pin 5fb31223, Bridge a20b041d, n=20 Partien aus 3 Serien"
+    )
 
-    single_dir = tmp_path / "single"
-    _write_paired_json(single_dir, "paired-one", pin=pin, games_played=10, active_run_seconds=100.0)
-    one = paired_series.measure_local_paired_throughput(single_dir, table_size=4, engine_pin=pin)
-    assert one is not None
-    assert one.games_per_hour == 360.0
-    assert one.source == "lokaler Store, 4 Sitze, Pin 5fb31223, n=10 Partien aus 1 Serie"
+    # Cohort separation: never add across different bridge JAR / worker / games_per_jvm / pilot / policy
+    cohort_dir = tmp_path / "cohorts"
+    _write_paired_json(
+        cohort_dir,
+        "paired-c1-old",
+        pin=pin,
+        workers=2,
+        games_per_jvm=4,
+        games_played=12,
+        active_run_seconds=360.0,
+        ended_at="2026-12-29T09:00:00Z",
+    )
+    _write_paired_json(
+        cohort_dir,
+        "paired-c2-new",
+        pin=pin,
+        jars=["bbbbbbbb9d6ea21a32d69dc4a1b33317032e4538b6d7d3143c4fc570ae0ebb88"],
+        workers=4,
+        games_per_jvm=8,
+        games_played=10,
+        active_run_seconds=100.0,
+        ended_at="2026-12-29T11:00:00Z",
+    )
+    # Different pilot cohort with <10 games must NOT be pooled into c2
+    _write_paired_json(
+        cohort_dir,
+        "paired-c3-small-pilot",
+        pin=pin,
+        jars=["bbbbbbbb9d6ea21a32d69dc4a1b33317032e4538b6d7d3143c4fc570ae0ebb88"],
+        pilots=["fp:pilot-v2"],
+        workers=4,
+        games_per_jvm=8,
+        games_played=8,
+        active_run_seconds=10.0,
+        ended_at="2026-12-29T12:00:00Z",
+    )
+    picked = paired_series.measure_local_paired_throughput(cohort_dir, table_size=4, engine_pin=pin)
+    assert picked is not None
+    assert picked.games_per_hour == 360.0
+    assert picked.source == (
+        "lokaler Store, 4 Sitze, 4 Worker, 8 Partien/JVM, "
+        "Pin 5fb31223, Bridge bbbbbbbb, n=10 Partien aus 1 Serie"
+    )
+    # Explicit bridge selector picks only matching cohort
+    filtered = paired_series.measure_local_paired_throughput(
+        cohort_dir,
+        table_size=4,
+        engine_pin=pin,
+        bridge_jar_sha256="a20b041d9d6ea21a32d69dc4a1b33317032e4538b6d7d3143c4fc570ae0ebb88",
+    )
+    assert filtered is not None
+    assert filtered.games_per_hour == 120.0
+    assert "2 Worker, 4 Partien/JVM" in filtered.source
 
 
 def test_paired_job_tracks_active_run_seconds_and_resume_semantics(
@@ -539,7 +686,9 @@ def test_paired_job_tracks_active_run_seconds_and_resume_semantics(
     monkeypatch.setattr(paired_series.time, "monotonic", lambda: clock["now"])
 
     def _fake_play(arm: str, seed: int, seat: int) -> PlayedGame:
-        clock["now"] += 3.125  # 4 games -> +12.5 s total elapsed
+        clock["now"] += (
+            3.125  # 4 games -> +12.5 s total elapsed (mid-run persist must not double-count)
+        )
         return {
             "exposure": {
                 "game_id": f"{arm}-s{seed}-t{seat}",
@@ -581,11 +730,20 @@ def test_paired_job_tracks_active_run_seconds_and_resume_semantics(
     saved = json.loads(job.series_file().read_text(encoding="utf-8"))
     assert saved["active_run_seconds"] == 17.5
     assert job.active_run_seconds == 17.5
+    assert job._run_monotonic_start is None
+    # Later reads must not advance finalized active_run_seconds
+    clock["now"] = 500.0
+    assert job.to_dict(live=False)["active_run_seconds"] == 17.5
 
-    # Legacy resumed job without active_run_seconds stays None (UNKNOWN).
+    # Outer failure before inner try clears _run_monotonic_start
+    def _boom(*_args: object, **_kwargs: object) -> object:
+        clock["now"] = 207.0
+        raise RuntimeError("startup boom")
+
+    monkeypatch.setattr(paired_series.paired_comparison, "parallel_window_player", _boom)
     clock["now"] = 200.0
-    legacy_job = paired_series.PairedSeriesJob(
-        series_id="paired-legacy-elapsed",
+    fail_job = paired_series.PairedSeriesJob(
+        series_id="paired-fail-elapsed",
         data_folder=tmp_path,
         base_ref="rev-base",
         variant_ref="rev-var",
@@ -601,22 +759,47 @@ def test_paired_job_tracks_active_run_seconds_and_resume_semantics(
         threshold_pp=0.0,
         significance_level=0.05,
         play_override=_fake_play,
-        active_run_seconds=None,
+        active_run_seconds=3.0,
     )
-    legacy_job.run()
-    saved_legacy = json.loads(legacy_job.series_file().read_text(encoding="utf-8"))
-    assert saved_legacy["active_run_seconds"] is None
-    assert paired_series._valid_elapsed_seconds(None) is None
-    assert paired_series._valid_elapsed_seconds(12.5) == 12.5
+    with pytest.raises(RuntimeError, match="startup boom"):
+        fail_job.run()
+    assert fail_job._run_monotonic_start is None
+    assert fail_job.active_run_seconds == 10.0
+    clock["now"] = 999.0
+    assert fail_job.to_dict(live=False)["active_run_seconds"] == 10.0
+
+    # Resume guard: legacy missing or corrupt 0.0 with games_played > 0 -> None
+    assert paired_series._resume_elapsed_seconds({}) is None
+    assert (
+        paired_series._resume_elapsed_seconds({"active_run_seconds": 0.0, "games_played": 2})
+        is None
+    )
+    assert (
+        paired_series._resume_elapsed_seconds({"active_run_seconds": 0.0, "games_played": 0}) == 0.0
+    )
+    assert (
+        paired_series._resume_elapsed_seconds({"active_run_seconds": 12.5, "games_played": 2})
+        == 12.5
+    )
     assert paired_series._valid_elapsed_seconds(-1.0) is None
     assert paired_series._valid_elapsed_seconds(True) is None
 
 
-def test_paired_plan_route_uses_local_measured_throughput(tmp_path: Path) -> None:
+def test_paired_plan_route_uses_local_measured_throughput(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from fastapi.testclient import TestClient
 
     from commander_lab.studio.simulations import canonical_xmage_engine_pin
     from commander_lab.studio.web import create_app
+
+    # App without data_folder or studio env vars stays fail-closed
+    monkeypatch.delenv("COMMANDER_LAB_STUDIO_DATA", raising=False)
+    monkeypatch.delenv("COMMANDER_LAB_OWNER_DATA", raising=False)
+    envless = TestClient(create_app())
+    resp = envless.get("/api/simulations/paired-plan?budget_pairs=80&table_size=4").json()
+    assert resp["cost_table"]["throughput"]["basis"] == "Paired: ungemessen"
+    assert resp["cost_table"]["throughput"]["measured"] is False
 
     client = TestClient(create_app(tmp_path))
     empty = client.get("/api/simulations/paired-plan?budget_pairs=80&table_size=4").json()
@@ -634,7 +817,7 @@ def test_paired_plan_route_uses_local_measured_throughput(tmp_path: Path) -> Non
     tp = measured["cost_table"]["throughput"]
     assert tp["measured"] is True
     assert tp["games_per_hour"] == 360.0
-    assert "lokaler Store, 4 Sitze" in tp["basis"]
+    assert "lokaler Store, 4 Sitze, 4 Worker, 8 Partien/JVM" in tp["basis"]
     row5 = measured["cost_table"]["rows"][2]
     assert row5["minutes_low"] == round(2 * 1254 * 60 / 360.0, 1)
     assert row5["minutes_high"] == round(2 * 2195 * 60 / 360.0, 1)
