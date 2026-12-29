@@ -2021,3 +2021,17 @@ def test_a_frame_for_an_unknown_actor_is_scanned_for_every_principal() -> None:
         any("SECRET" in str(item.document) for item in kp.principal_documents(tape, name, natives))
         for name in natives
     ] == [True, True]
+
+
+@pytest.mark.parametrize("key", ["seed_binding", "rules_seed", "rules_random_calls"])
+def test_a_rules_seed_key_in_a_principal_answer_is_a_demonstrated_leak(
+    records: dict[str, dict[str, Any]], key: str
+) -> None:
+    def leak(capture: kp.Capture) -> None:
+        for entry in capture.tape:
+            if entry["message_type"] == "get_midgame_state" and entry["response"].get("success"):
+                entry["response"]["payload"][key] = 424242
+
+    verdict = _verdict(records, "HIDDEN_01", leak)
+    assert verdict.classification == kp.FAIL_DEMONSTRATED_LEAK
+    assert "no_seed_key_in_answers_of:P1" in _failed(verdict)
