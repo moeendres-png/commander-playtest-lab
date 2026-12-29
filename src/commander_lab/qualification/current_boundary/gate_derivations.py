@@ -152,6 +152,7 @@ def postcondition_limitations(receipts: Iterable[Mapping[str, object]]) -> list[
     """
     partial: dict[str, int] = {}
     unbound: set[str] = set()
+    unstated: set[str] = set()
     for receipt in receipts:
         fixture = str(receipt.get("fixture_id"))
         obligation = receipt.get("obligation_exercised")
@@ -160,8 +161,11 @@ def postcondition_limitations(receipts: Iterable[Mapping[str, object]]) -> list[
         unobserved = obligation.get("unobserved_postconditions") or []
         if unobserved:
             partial[fixture] = max(partial.get(fixture, 0), len(unobserved))
-        if obligation.get("postcondition_binding") == "NOT_BOUND_INDIVIDUALLY":
+        binding = obligation.get("postcondition_binding")
+        if binding == "NOT_BOUND_INDIVIDUALLY":
             unbound.add(fixture)
+        elif binding is None and obligation.get("terminal_postconditions"):
+            unstated.add(fixture)
     limitations = []
     if partial:
         limitations.append(
@@ -173,6 +177,11 @@ def postcondition_limitations(receipts: Iterable[Mapping[str, object]]) -> list[
         limitations.append(
             f"{len(unbound)} PASS rows rest on receipts whose terminal postconditions are "
             "NOT_BOUND_INDIVIDUALLY to an observation: " + ", ".join(sorted(unbound))
+        )
+    if unstated:
+        limitations.append(
+            f"{len(unstated)} PASS rows rest on receipts with terminal postconditions that do not "
+            "state whether an observation is bound to each of them: " + ", ".join(sorted(unstated))
         )
     return limitations
 

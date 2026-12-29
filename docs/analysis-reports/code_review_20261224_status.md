@@ -8,9 +8,9 @@ Stand nach Siegel 2 des Pakets: Engine-Pin v21 (`7f869c9bc684f1d9f3a772f6b8a69e5
 ## Zusammenfassung
 
 - **Gesamt:** 270/270 Befunde (`P1`: 11, `P2`: 74, `P3`: 185)
-- **`behoben`:** 245/270
+- **`behoben`:** 246/270
 - **`widerlegt`:** 1/270
-- **`bewusst akzeptiert`:** 24/270
+- **`bewusst akzeptiert`:** 23/270
 - **Nicht in diesem Abschluss enthalten (`NOT_RUN` / zurückgestellt / Owner-only):**
   - Echte Windows-Dateisperren (`#2590`) und Start-/Durchsatzmessungen auf dem PC des Owners (`#2485`, `#2492`).
   - Tam-Neubewertung (`#2608`) wartet auf die ausgelagerte Rohdatei-ZIP (SHA-256 `0ee4d8906aed824245c9f1ea270b25ceeeec55a94358417f6375ab7b173f05eb`).
@@ -53,7 +53,7 @@ Stand nach Siegel 2 des Pakets: Engine-Pin v21 (`7f869c9bc684f1d9f3a772f6b8a69e5
 | `R10-ci-docs-10` | `R10-ci-docs.md` | P3 | behoben | PR #2594 (`3d7dd4f45`). |
 | `R10-ci-docs-11` | `R10-ci-docs.md` | P3 | bewusst akzeptiert | Der Job in `production-qualification.yml` weist das Fehlen eines Provider-Kommandos ehrlich als FAIL aus. Er gehört zu einer Gate-Definition; Entfernen ist Owner-Sache (`AGENTS.md` §8). |
 | `R10-ci-docs-12` | `R10-ci-docs.md` | P3 | bewusst akzeptiert | PR #2596 (`2e0a91822`). Pin-Literale sind entfernt. Der kleine Auflöseblock steht noch in vier manuell gestarteten Workflows; er liest alle dieselbe Quelle. |
-| `R10-ci-docs-13` | `R10-ci-docs.md` | P3 | bewusst akzeptiert | `.devcontainer/devcontainer.json` wird von `test_ws_a1d_docker_pin_authority` und `test_phase85_bootstrap_files` genannt, und der zugrunde liegende `docker/xmage/Dockerfile`-Pfad ist in `qualification/`-Nachweisen referenziert; bewusst unverändert. Ohne Build-Argumente bricht der Bau bewusst ab; ein zweites Pin-Literal in der Datei wäre die schlechtere Lösung. |
+| `R10-ci-docs-13` | `R10-ci-docs.md` | P3 | behoben | `.devcontainer/devcontainer.json` reicht seit dem PR zu #2622 die Build-Argumente durch, die `scripts/docker_resolve_engine_pin.py` liefert; kein zweites Pin-Literal. Der Containerbau selbst ist `NOT_RUN`. |
 | `R10-ci-docs-14` | `R10-ci-docs.md` | P3 | behoben | PR #2594 (`3d7dd4f45`). |
 | `R10-ci-docs-15` | `R10-ci-docs.md` | P3 | behoben | PR #2594 (`3d7dd4f45`). Überholter Text zum Stärke-Index erst im PR zu #2622 entfernt. |
 | `R10-ci-docs-16` | `R10-ci-docs.md` | P3 | behoben | PR #2595 (`a71742643`). |
@@ -188,7 +188,7 @@ Stand nach Siegel 2 des Pakets: Engine-Pin v21 (`7f869c9bc684f1d9f3a772f6b8a69e5
 | `R5-build-ui-17` | `R5-build-ui.md` | P3 | behoben | PR #2596 (`2e0a91822`). |
 | `R5-build-ui-18` | `R5-build-ui.md` | P3 | behoben | PR #2591 (`13a48e84d`). Live-PC-Browser-Prüfung 24/24 Ansichten (`390x844` und `2560x1440`) ohne Overflow/Fehler; Cloudflare-Web-BUILD Datenschutz- und Link-Fixes in PR #2610 (`2424e6d8a`) und PR #2615 (`dc0f4aecd`). |
 | `R5-build-ui-19` | `R5-build-ui.md` | P2 | behoben | PR #2591 (`13a48e84d`). Live-PC-Browser-Prüfung 24/24 Ansichten (`390x844` und `2560x1440`) ohne Overflow/Fehler; Cloudflare-Web-BUILD Datenschutz- und Link-Fixes in PR #2610 (`2424e6d8a`) und PR #2615 (`dc0f4aecd`). |
-| `R5-build-ui-20` | `R5-build-ui.md` | P3 | behoben | PR #2584 (`60803929c`, Commit `598f2d1f8`): toter Zweig und `staleApprox` entfernt, auf `approx && approxStale` umgestellt (frühere Fehlklassifizierung als `widerlegt` in #2564 berichtigt; ungenutztes `withinBudget` in `wishlist.js:769,772` bleibt als kleiner P3-Rest). `withinBudget` im PR zu #2622 entfernt. |
+| `R5-build-ui-20` | `R5-build-ui.md` | P3 | behoben | PR #2584 (`60803929c`, Commit `598f2d1f8`): toter Zweig und `staleApprox` entfernt, auf `approx && approxStale` umgestellt (frühere Fehlklassifizierung als `widerlegt` in #2564 berichtigt). `withinBudget` im PR zu #2622 entfernt. |
 | `R5-build-ui-21` | `R5-build-ui.md` | P3 | behoben | PR #2596 (`2e0a91822`). |
 | `R5-build-ui-22` | `R5-build-ui.md` | P3 | behoben | PR #2596 (`2e0a91822`). |
 | `R5-build-ui-23` | `R5-build-ui.md` | P3 | behoben | PR #2591 (`13a48e84d`). Live-PC-Browser-Prüfung 24/24 Ansichten (`390x844` und `2560x1440`) ohne Overflow/Fehler; Cloudflare-Web-BUILD Datenschutz- und Link-Fixes in PR #2610 (`2424e6d8a`) und PR #2615 (`dc0f4aecd`). |
@@ -215,7 +215,7 @@ Stand nach Siegel 2 des Pakets: Engine-Pin v21 (`7f869c9bc684f1d9f3a772f6b8a69e5
 | `R6-engine-pilots-13` | `R6-engine-pilots.md` | P2 | bewusst akzeptiert | `tactical.py` und `phase85.py` sind in versiegelten Nachweisen unter `qualification/current-boundary-epochs/0ced01256e20-a0d04d5caffb/` mit Pfad/Hash gebunden (`AGENTS.md` §9). |
 | `R6-engine-pilots-14` | `R6-engine-pilots.md` | P3 | bewusst akzeptiert | PR #2595 (`a71742643`). Korvold ist entfernt. Die RogShai-Teilpiloten bleiben als Regressionsdaten (`AGENTS.md` §1), benannt von `config/pilot_ensembles.json` und Tests. |
 | `R6-engine-pilots-15` | `R6-engine-pilots.md` | P3 | behoben | PR #2595 (`a71742643`). |
-| `R6-engine-pilots-16` | `R6-engine-pilots.md` | P3 | behoben | Teilweise in PR #2595 (`a71742643`) entfernt; verbleibender Rest bewusst behalten. Rest im PR zu #2622 entfernt. |
+| `R6-engine-pilots-16` | `R6-engine-pilots.md` | P3 | behoben | Teilweise in PR #2595 (`a71742643`) entfernt; Rest im PR zu #2622 entfernt. |
 | `R6-engine-pilots-17` | `R6-engine-pilots.md` | P3 | behoben | PR #2595 (`a71742643`). |
 | `R6-engine-pilots-18` | `R6-engine-pilots.md` | P3 | behoben | PR #2595 (`a71742643`). Doppelter Executor-Code im PR zu #2622 zusammengeführt; `_is_startup_collision` im Skript bleibt, weil es bewusst mehr Startfehler erkennt. |
 | `R6-engine-pilots-19` | `R6-engine-pilots.md` | P3 | behoben | PR #2595 (`a71742643`). |
@@ -279,7 +279,7 @@ Stand nach Siegel 2 des Pakets: Engine-Pin v21 (`7f869c9bc684f1d9f3a772f6b8a69e5
 | `R9-D-B` | `R9-scripts-rest.md` | P3 | behoben | PR #2595 (`a71742643`). |
 | `R9-D-C` | `R9-scripts-rest.md` | P3 | behoben | PR #2595 (`a71742643`); nur `scripts/data_wave1/_common.py` bleibt als genutzte Datei für `tests/unit/test_studio_tam_prices.py:1574`. |
 | `R9-D-D` | `R9-scripts-rest.md` | P3 | bewusst akzeptiert | PR #2595 (`a71742643`). Ausnahme: `scripts/check_studio_data_gate.py` samt Test bleibt, als „nicht angeschlossen“ gekennzeichnet (Gate-Definitionen sind Owner-Sache). |
-| `R9-D-E` | `R9-scripts-rest.md` | P3 | widerlegt | `src/commander_lab/technical_truth.py` wird von `tests/qualification/test_freeze_record_assembler.py:30` importiert, in `PIN_CONSUMER_INVENTORY.json` genannt und nutzt selbst `project_context` sowie `storage.database.SCHEMA_VERSION`; `semantic_replay/capability.py` ist in `RETENTION_PREDICATES.json` gebunden. Ungenutzte Re-Exports `storage/hashing.compute_scenario_hash` und `storage/json_store.save_model` bleiben unberührt. Die beiden toten Funktionen `compute_scenario_hash` und `save_model` sind im PR zu #2622 entfernt. |
+| `R9-D-E` | `R9-scripts-rest.md` | P3 | widerlegt | `src/commander_lab/technical_truth.py` wird von `tests/qualification/test_freeze_record_assembler.py:30` importiert, in `PIN_CONSUMER_INVENTORY.json` genannt und nutzt selbst `project_context` sowie `storage.database.SCHEMA_VERSION`; `semantic_replay/capability.py` ist in `RETENTION_PREDICATES.json` gebunden. Die beiden toten Funktionen `compute_scenario_hash` und `save_model` sind im PR zu #2622 entfernt. |
 | `R9-D-F` | `R9-scripts-rest.md` | P3 | bewusst akzeptiert | Manuelle Werkzeuge/CLI (nicht als tot gezählt); Beibehalt bis zu einer expliziten Rückbau-Entscheidung. |
 | `R9-DEP-01` | `R9-scripts-rest.md` | P3 | bewusst akzeptiert | Ungenutzte Konfigurationsdatei in PR #2613 (`07cfe5849`) entfernt; optionales Zusatzpaket in `pyproject.toml` (`WS17_SHA256SUMS:2`, `WS17_ARTIFACT_INDEX.json:5`) / `requirements/lock.txt` ist hash-gebundenes MATERIAL (`AGENTS.md` §10) und wird bewusst zurückgestellt; ungenutzte Verbots-Einträge in `tests/architecture/test_layer_boundaries.py:15-16` bleiben offen. |
 | `R9-DEP-02` | `R9-scripts-rest.md` | P3 | bewusst akzeptiert | Entfernen von `pytest-asyncio` aus `pyproject.toml` / `requirements/lock.txt` ist hash-gebundenes MATERIAL (`AGENTS.md` §10) und wird bewusst zurückgestellt. |

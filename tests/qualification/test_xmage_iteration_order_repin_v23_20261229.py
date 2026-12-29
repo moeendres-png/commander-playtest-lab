@@ -1,9 +1,9 @@
 """Successor guard for the 2026-12-29 repin with insertion-ordered collections (v23).
 
 The live XMage pin is the merge commit of Mage PR #91 (moeendres-png/mage) and head of the candidate
-line: the v22 pin (5fb312233b, engine 1.4.63) plus insertion order in the remaining sets and maps
-of cards, permanents and players whose iteration order reaches the game (Lab #2622). No build file
-changes; the engine version stays 1.4.63.
+line: the v22 pin (5fb312233b, engine 1.4.63) plus insertion order in the sets and maps
+of cards, permanents and players found by pattern search whose iteration order reaches the game
+(Lab #2622; no proof that none is left). No build file changes; the engine version stays 1.4.63.
 
 GitHub Actions are disabled on the fork: the native suites ran locally on the tree of the pin.
 NOT_RUN, PENDING or LOCAL_OBSERVED never counts as PASS. The prior pins stay historical. The

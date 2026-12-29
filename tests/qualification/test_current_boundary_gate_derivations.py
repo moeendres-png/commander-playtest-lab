@@ -218,10 +218,11 @@ def test_the_sealed_receipts_name_their_partial_rows() -> None:
         epoch / "receipts" / receipt_mod.POSITIVE_RECEIPT_SUBDIR
     )
     assert not rejected
-    partial, unbound = g.postcondition_limitations(receipts)
+    partial, unbound, unstated = g.postcondition_limitations(receipts)
     for fixture in ("MICRO_CONTROL", "WS05-MP-ELIM-5", "WS05-MP-TURN-3", "WS05-MP-TURN-5"):
         assert fixture in partial
     assert unbound.startswith("68 PASS rows")
+    assert unstated.startswith("33 PASS rows") and "REPLAY_CLEAN_PROCESS" in unstated
 
 
 def test_af06_without_rows_is_unknown_not_pass() -> None:

@@ -4059,7 +4059,8 @@ final class XmageFullGamePlayer extends PlayerImpl {
         metadata.addProperty("ability_type", source.getAbilityType().name().toLowerCase());
         MageObject object = game.getObject(source);
         if (object != null) {
-            metadata.addProperty("source_name", object.getName());
+            boolean hidden = object instanceof Card && isHiddenExileCard((Card) object, game);
+            metadata.addProperty("source_name", hidden ? "Face-down card" : object.getName());
         }
         return metadata;
     }

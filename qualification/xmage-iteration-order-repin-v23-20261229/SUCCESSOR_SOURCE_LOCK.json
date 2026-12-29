@@ -991,7 +991,7 @@
    "to": "1.4.63",
    "note": "unchanged"
   },
-  "card_pool_note": "no card added or removed; only the iteration order of collections changed"
+  "card_pool_note": "no card added or removed; only the iteration order of collections changed, except that Luminate Primordial now sums the power of two exiled creatures with one controller instead of failing on a duplicate key"
  },
  "not_in_pin": [
   "upstream commits after 1c23f486b8",

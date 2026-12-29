@@ -542,7 +542,7 @@ were removed (Q1-b4, #1679). TopDeck tournament lists keep weight 0.
 **Weights** (Ausgewogen / Commander-nah / Turniernah): `deck_universe` 4.0 / 4.5 / 2.5,
 `corpus_tuned` 1.5 / 1.0 / 2.5, `corpus_log_lift` 1.0 / 2.0 / 0.5, `corpus_bracket_slope`
 1.0 / 0.5 / 2.0, `global_inclusion` 1.0 / 0.5 / 0.5, `tournament` 0.5 / 0.0 / 2.0,
-`edhrec_theme_reach` 0.5 / 1.0 / 0.0, `combos` 0.5 / 0.5 / 1.0; `commander_inclusion` 3 and
+`edhrec_theme_reach` 0.5 / 1.0 / 0.0, `combos` 0.5 / 0.5 / 1.0; `commander_inclusion` 3 / 3 / 1 and
 `bracket_inclusion` 2 are requested but see rule E2.a; `synergy`, `tournament_lists` and
 `playgroup_observed` 0.
 
