@@ -707,12 +707,205 @@ def rotation_plan(
     }
 
 
+LOCAL_THROUGHPUT_MIN_GAMES = 10
+
+
+def _valid_elapsed_seconds(value: object) -> float | None:
+    if (
+        isinstance(value, int | float)
+        and not isinstance(value, bool)
+        and math.isfinite(value)
+        and value >= 0.0
+    ):
+        return float(value)
+    return None
+
+
+def _resume_elapsed_seconds(raw: Mapping[str, object]) -> float | None:
+    elapsed = _valid_elapsed_seconds(raw.get("active_run_seconds"))
+    played = raw.get("games_played")
+    if elapsed == 0.0 and type(played) is int and played > 0:
+        return None
+    return elapsed
+
+
+def _nonempty_str_set(value: object) -> frozenset[str] | None:
+    if not isinstance(value, list) or not value:
+        return None
+    cleaned: set[str] = set()
+    for item in value:
+        if not isinstance(item, str) or not item.strip():
+            return None
+        cleaned.add(item.strip())
+    return frozenset(cleaned)
+
+
+def _series_table_size(raw: Mapping[str, object]) -> int | None:
+    table_seats: int | None = None
+    if "table" in raw and raw["table"] is not None:
+        table = raw["table"]
+        if not isinstance(table, Mapping):
+            return None
+        seats = table.get("seats")
+        if type(seats) is not int or seats < MIN_SEATS:
+            return None
+        table_seats = seats
+    opp_seats: int | None = None
+    opp_deck_ids = raw.get("opponent_deck_ids")
+    if opp_deck_ids is not None:
+        if not isinstance(opp_deck_ids, list) or not opp_deck_ids:
+            return None
+        opp_seats = 1 + len(opp_deck_ids)
+    if table_seats is not None and opp_seats is not None and table_seats != opp_seats:
+        return None
+    return table_seats if table_seats is not None else opp_seats
+
+
+def _zero_int_count(container: object, key: str) -> bool:
+    if container is None:
+        return True
+    if not isinstance(container, Mapping):
+        return False
+    count = container.get(key)
+    return type(count) is int and count == 0
+
+
+def _execution_int(raw: Mapping[str, object], result: Mapping[str, object], key: str) -> int | None:
+    values: set[int] = set()
+    for src in (raw.get("execution"), result.get("execution")):
+        if src is None:
+            continue
+        if not isinstance(src, Mapping):
+            return None
+        if key not in src or src[key] is None:
+            continue
+        value = src[key]
+        if type(value) is not int or value < 1:
+            return None
+        values.add(value)
+    return next(iter(values)) if len(values) == 1 else None
+
+
+def measure_local_paired_throughput(
+    data_folder: str | Path,
+    *,
+    table_size: int,
+    engine_pin: str | None = None,
+    bridge_jar_sha256: str | None = None,
+    min_games: int = LOCAL_THROUGHPUT_MIN_GAMES,
+) -> plan_cost.MeasuredThroughput | None:
+    """Measure paired-series throughput from completed local series in one strict cohort.
+
+    Fail-closed: only completed series with a single matching engine commit, a single bridge JAR
+    SHA-256, valid non-empty pilot/policy identifiers, explicit ``workers`` and ``games_per_jvm``,
+    consistent matching table size, zero reused baseline games, zero derived games, finite
+    positive ``active_run_seconds`` and positive ``games_played`` count are admitted. Series from
+    different cohorts are never added together; if multiple cohorts exist, only the most recently
+    ended cohort with at least ``min_games`` (default 10) is used.
+    """
+    folder = games_folder(data_folder)
+    if not folder.is_dir():
+        return None
+    target_pin = (engine_pin or canonical_xmage_engine_pin()).strip()
+    if not target_pin:
+        return None
+    target_jar = bridge_jar_sha256.strip() if isinstance(bridge_jar_sha256, str) else None
+    target_size = int(table_size)
+    # cohort_key -> [total_games, total_seconds, series_count, latest_ended_at]
+    cohorts: dict[
+        tuple[str, int, int, tuple[str, ...], tuple[str, ...]],
+        tuple[int, float, int, str],
+    ] = {}
+    for path in sorted(folder.glob("paired-*.paired.json")):
+        try:
+            raw = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(raw, Mapping) or raw.get("status") != "completed":
+            continue
+        result = raw.get("result")
+        if not isinstance(result, Mapping):
+            continue
+        commits = _nonempty_str_set(result.get("engine_commits"))
+        if commits != frozenset({target_pin}):
+            continue
+        jars = _nonempty_str_set(result.get("bridge_jar_sha256s"))
+        if jars is None or len(jars) != 1:
+            continue
+        jar_sha = next(iter(jars))
+        if target_jar and jar_sha != target_jar:
+            continue
+        pilots = _nonempty_str_set(result.get("pilots"))
+        policies = _nonempty_str_set(result.get("decision_policies"))
+        if pilots is None or policies is None:
+            continue
+        workers = _execution_int(raw, result, "workers")
+        games_per_jvm = _execution_int(raw, result, "games_per_jvm")
+        if workers is None or games_per_jvm is None:
+            continue
+        if _series_table_size(raw) != target_size:
+            continue
+        if not _zero_int_count(result.get("baseline_reuse"), "reused_count"):
+            continue
+        if not _zero_int_count(result.get("derived_games"), "derived_count"):
+            continue
+        elapsed = _valid_elapsed_seconds(raw.get("active_run_seconds"))
+        played = raw.get("games_played")
+        if elapsed is None or elapsed <= 0.0 or type(played) is not int or played <= 0:
+            continue
+        ended_at = raw.get("ended_at")
+        ended_key = ended_at.strip() if isinstance(ended_at, str) else ""
+        cohort_key = (
+            jar_sha,
+            workers,
+            games_per_jvm,
+            tuple(sorted(pilots)),
+            tuple(sorted(policies)),
+        )
+        prev_games, prev_seconds, prev_count, prev_ended = cohorts.get(cohort_key, (0, 0.0, 0, ""))
+        cohorts[cohort_key] = (
+            prev_games + played,
+            prev_seconds + elapsed,
+            prev_count + 1,
+            max(prev_ended, ended_key),
+        )
+    eligible = [
+        (key, stats)
+        for key, stats in cohorts.items()
+        if stats[0] >= int(min_games) and stats[1] > 0.0
+    ]
+    if not eligible:
+        return None
+    (
+        (jar_sha, workers, games_per_jvm, _pilots, _policies),
+        (
+            total_games,
+            total_seconds,
+            series_count,
+            _latest_ended,
+        ),
+    ) = max(eligible, key=lambda item: (item[1][3], item[0]))
+    rate = round(total_games * 3600.0 / total_seconds, 1)
+    if not math.isfinite(rate) or rate <= 0.0:
+        return None
+    return plan_cost.MeasuredThroughput(
+        games_per_hour=rate,
+        source=(
+            f"lokaler Store, {target_size} Sitze, {workers} Worker, "
+            f"{games_per_jvm} Partien/JVM, Pin {target_pin[:8]}, Bridge {jar_sha[:8]}, "
+            f"n={total_games} Partien aus {series_count} "
+            f"{'Serie' if series_count == 1 else 'Serien'}"
+        ),
+    )
+
+
 def planned_with_cost_table(
     budget_pairs: int,
     seats_per_seed: int,
     table_size: int = MEASURED_TABLE_SEATS,
     *,
     target_pp: float = PLANNING_REFERENCE_EFFECT_PP,
+    measured_throughput: plan_cost.MeasuredThroughput | None = None,
 ) -> dict[str, object]:
     """The plan of ``planned_detectable_difference_pp`` plus ``cost_table`` (#1920, B2).
 
@@ -730,6 +923,7 @@ def planned_with_cost_table(
         sd=sd,
         design_effect=1.0 + (seats - 1) * PLANNING_BLOCK_CORRELATION,
         detectable=lambda pairs: _planned_detectable(pairs, seats, sd),
+        measured_throughput=measured_throughput,
     )
     return {**plan, "cost_table": cost}
 
@@ -740,6 +934,8 @@ def table_plan(
     *,
     rotate_seats: bool = True,
     target_pp: float = PLANNING_REFERENCE_EFFECT_PP,
+    data_folder: str | Path | None = None,
+    measured_throughput: plan_cost.MeasuredThroughput | None = None,
 ) -> dict[str, object]:
     """The plan of a series at ``table_size`` seats, also behind the seat lock (#1702).
 
@@ -751,7 +947,16 @@ def table_plan(
     """
     rotation = rotation_plan(table_size, budget_pairs, rotate_seats=rotate_seats)
     seats_per_seed = len(cast(list[int], rotation["tested_seats"]))
-    plan = planned_with_cost_table(budget_pairs, seats_per_seed, table_size, target_pp=target_pp)
+    resolved_throughput = measured_throughput
+    if resolved_throughput is None and data_folder is not None:
+        resolved_throughput = measure_local_paired_throughput(data_folder, table_size=table_size)
+    plan = planned_with_cost_table(
+        budget_pairs,
+        seats_per_seed,
+        table_size,
+        target_pp=target_pp,
+        measured_throughput=resolved_throughput,
+    )
     effort = estimate_series_duration(
         budget_pairs, seats_per_seed=seats_per_seed, table_size=table_size
     )
@@ -1274,8 +1479,11 @@ class PairedSeriesJob:
         reuse_baseline: bool = False,
         identity_legacy: bool = False,
         look_design: LookDesign = LEGACY_DESIGN,
+        active_run_seconds: float | None = 0.0,
     ) -> None:
         self.series_id = series_id
+        self.active_run_seconds: float | None = _valid_elapsed_seconds(active_run_seconds)
+        self._run_monotonic_start: float | None = None
         #: The experiment this series plays (B2, #1658): id, plan SHA and table hash.
         self.experiment = dict(experiment) if experiment is not None else None
         #: Optional canonical table spec and its hash (S1, #1660), forwarded to pool tasks/manifest.
@@ -2040,6 +2248,15 @@ class PairedSeriesJob:
                 "created_at": self.created_at,
                 "started_at": self.started_at,
                 "ended_at": self.ended_at,
+                "active_run_seconds": (
+                    round(
+                        self.active_run_seconds
+                        + max(0.0, time.monotonic() - self._run_monotonic_start),
+                        3,
+                    )
+                    if self.active_run_seconds is not None and self._run_monotonic_start is not None
+                    else self.active_run_seconds
+                ),
                 "error": self.error,
                 "estimate": self.estimate,
                 "slot_alignment": self.slot_alignment,
@@ -2115,6 +2332,7 @@ class PairedSeriesJob:
                 self.started_at = self.started_at or now_utc()
                 self.run_started_at = now_utc()
                 self._played_at_run_start = len(self._games_played)
+                self._run_monotonic_start = time.monotonic()
                 self.error = None
             self.persist()
 
@@ -2230,6 +2448,15 @@ class PairedSeriesJob:
                                 self.error = final_error
                             if final_partial is not None:
                                 self.result_partial = final_partial
+                            if self.active_run_seconds is not None and (
+                                self._run_monotonic_start is not None
+                            ):
+                                self.active_run_seconds = round(
+                                    self.active_run_seconds
+                                    + max(0.0, time.monotonic() - self._run_monotonic_start),
+                                    3,
+                                )
+                            self._run_monotonic_start = None
                             self.ended_at = final_ended_at or now_utc()
                         payload = self._serialize_payload(live=False, persisted_status=final_status)
                         try:
@@ -2241,6 +2468,13 @@ class PairedSeriesJob:
         except Exception as exc:
             should_persist = False
             with self._lock:
+                if self.active_run_seconds is not None and self._run_monotonic_start is not None:
+                    self.active_run_seconds = round(
+                        self.active_run_seconds
+                        + max(0.0, time.monotonic() - self._run_monotonic_start),
+                        3,
+                    )
+                self._run_monotonic_start = None
                 if self.status in ("pending", "running"):  # it failed before its first game
                     self.status = "failed"
                     self.error = str(exc) or type(exc).__name__
@@ -3296,6 +3530,7 @@ class PairedSeriesManager:
                 identity_legacy=not isinstance(raw.get("identity_plan"), dict)
                 or bool(cast(dict[str, object], raw["identity_plan"]).get("legacy")),
                 look_design=design_from(seed_plan.get("look_design")),
+                active_run_seconds=_resume_elapsed_seconds(raw),
             )
             job.persist()
             job._write_lock()
@@ -3580,6 +3815,7 @@ def simulator_readiness_audit(
 
 __all__ = [
     "ESTIMATED_GAMES_PER_HOUR",
+    "LOCAL_THROUGHPUT_MIN_GAMES",
     "MEASURED_BATCH_GAMES_PER_HOUR",
     "MEASURED_TABLE_SEATS",
     "SCHEMA_PAIRED_JOB",
@@ -3589,6 +3825,7 @@ __all__ = [
     "PairedSeriesJob",
     "PairedSeriesManager",
     "estimate_series_duration",
+    "measure_local_paired_throughput",
     "paired_series_manager",
     "planned_detectable_difference_pp",
     "planned_with_cost_table",

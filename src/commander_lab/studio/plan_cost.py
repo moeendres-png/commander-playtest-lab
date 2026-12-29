@@ -72,6 +72,7 @@ def plan_cost_table(
     sd: float,
     design_effect: float,
     detectable: Callable[[int], float],
+    measured_throughput: MeasuredThroughput | None = None,
 ) -> dict[str, object]:
     """The cost table and the detection-limit flag of one plan.
 
@@ -81,8 +82,22 @@ def plan_cost_table(
     when ``budget_pairs`` is below the upper end of the planning band for ``target_pp``
     (fail-closed: the design-effect end counts).
     """
-    measured = PAIRED_MEASURED_THROUGHPUT
-    rate = measured.games_per_hour if measured is not None else None
+    candidate = (
+        measured_throughput if measured_throughput is not None else PAIRED_MEASURED_THROUGHPUT
+    )
+    if (
+        candidate is not None
+        and isinstance(candidate.games_per_hour, int | float)
+        and not isinstance(candidate.games_per_hour, bool)
+        and math.isfinite(candidate.games_per_hour)
+        and candidate.games_per_hour > 0.0
+        and isinstance(candidate.source, str)
+        and bool(candidate.source.strip())
+    ):
+        measured: MeasuredThroughput | None = candidate
+    else:
+        measured = None
+    rate = float(measured.games_per_hour) if measured is not None else None
     budget = max(2, int(budget_pairs))
     seats = max(1, int(seats_per_seed))
 

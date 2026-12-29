@@ -2115,8 +2115,16 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         if pod is not None and table_size is None:
             raise HTTPException(422, "pod gehört zu einer Tischgröße: table_size fehlt")
         if table_size is not None:
+            try:
+                local_folder: Path | None = games_home()
+            except RuntimeError:
+                local_folder = None
             plan = paired_series.table_plan(
-                table_size, budget_pairs, rotate_seats=rotate_seats, target_pp=target_pp
+                table_size,
+                budget_pairs,
+                rotate_seats=rotate_seats,
+                target_pp=target_pp,
+                data_folder=local_folder,
             )
             if pod is not None:
                 try:
