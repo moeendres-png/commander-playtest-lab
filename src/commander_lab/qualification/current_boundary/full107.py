@@ -62,7 +62,7 @@ OUTCOMES = (
 # PB-03: which rows those are is decided by MECHANISM, not by row name. The
 # previous constant was a tuple of fixture-id prefixes, which could not classify
 # a row it had never seen and hid the reason behind a string. See
-# materialization.requires_starting_state and MID_GAME_MECHANISM_FAMILIES.
+# materialization.mid_game_mechanisms and MID_GAME_MECHANISM_FAMILIES.
 #
 # starting_state_injection_supported is never flipped: the production XMage
 # starting-state seam exists, but it is not this generic obligation, so the

@@ -72,6 +72,12 @@ PROOF_CLASSES = sorted(
 )
 
 
+def _git_blob_identity(path: Path) -> str:
+    """``git-blob:<sha1>`` of an LF-committed text file; CRLF is folded to LF first."""
+    data = path.read_bytes().replace(b"\r\n", b"\n")
+    return "git-blob:" + hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+
 def _write(path: Path, document: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(document), encoding="utf-8")
@@ -395,27 +401,14 @@ def test_protocol_schema_identity_must_be_the_producing_trees(
 
 def test_producing_protocol_identity_reads_the_tree_not_the_checkout() -> None:
     from commander_lab.qualification.current_boundary.freeze_record import (
-        git_blob_identity,
         producing_protocol_identity,
     )
 
-    assert producing_protocol_identity(REPO_ROOT, HEAD_TREE) == git_blob_identity(
+    assert producing_protocol_identity(REPO_ROOT, HEAD_TREE) == _git_blob_identity(
         REPO_ROOT / "schemas/engine_adapter_protocol.schema.json"
     )
     assert producing_protocol_identity(REPO_ROOT, "0" * 40) is None
     assert producing_protocol_identity(REPO_ROOT, "not-a-tree") is None
-
-
-def test_git_blob_identity_matches_git_and_ignores_crlf(tmp_path: Path) -> None:
-    from commander_lab.qualification.current_boundary.freeze_record import git_blob_identity
-
-    lf = tmp_path / "lf.txt"
-    lf.write_bytes(b"a\nb\n")
-    crlf = tmp_path / "crlf.txt"
-    crlf.write_bytes(b"a\r\nb\r\n")
-    # git hash-object of "a\nb\n"
-    assert git_blob_identity(lf) == "git-blob:422c2b7ab3b3c668038da977e4e93a5fc623169c"
-    assert git_blob_identity(crlf) == git_blob_identity(lf)
 
 
 def test_freeze_basis_epoch_f881d56f_is_eligible_and_matches_the_final_adr_record() -> None:
