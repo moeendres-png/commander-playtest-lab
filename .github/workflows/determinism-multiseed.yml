@@ -42,13 +42,10 @@ jobs:
       - name: Resolve the current XMage pin
         run: |
           set -euo pipefail
-          # config/rules_engines.json is the sole machine-readable authority for the pin.
-          python3 - <<'PY' >> "$GITHUB_ENV"
-          import json
-          commit = json.load(open("config/rules_engines.json"))["primary_engine"]["commit"]
-          assert len(commit) == 40 and all(c in "0123456789abcdef" for c in commit), commit
-          print(f"XMAGE_COMMIT={commit}")
-          PY
+          # config/rules_engines.json is the sole machine-readable authority for
+          # the engine pin; a second literal copy of it here would drift.
+          pin="$(python3 scripts/docker_resolve_engine_pin.py --provider xmage)"
+          echo "XMAGE_COMMIT=$(sed -n 's/^XMAGE_ENGINE_COMMIT=//p' <<<"$pin")" >> "$GITHUB_ENV"
       - name: Checkout pinned XMage
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

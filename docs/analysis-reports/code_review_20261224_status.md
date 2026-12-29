@@ -52,7 +52,7 @@ Stand nach Siegel 2 des Pakets: Engine-Pin v21 (`7f869c9bc684f1d9f3a772f6b8a69e5
 | `R10-ci-docs-09` | `R10-ci-docs.md` | P3 | behoben | PR #2594 (`3d7dd4f45`). |
 | `R10-ci-docs-10` | `R10-ci-docs.md` | P3 | behoben | PR #2594 (`3d7dd4f45`). |
 | `R10-ci-docs-11` | `R10-ci-docs.md` | P3 | bewusst akzeptiert | Der Job in `production-qualification.yml` weist das Fehlen eines Provider-Kommandos ehrlich als FAIL aus. Er gehört zu einer Gate-Definition; Entfernen ist Owner-Sache (`AGENTS.md` §8). |
-| `R10-ci-docs-12` | `R10-ci-docs.md` | P3 | bewusst akzeptiert | PR #2596 (`2e0a91822`). Pin-Literale sind entfernt. Der kleine Auflöseblock steht noch in vier manuell gestarteten Workflows; er liest alle dieselbe Quelle. |
+| `R10-ci-docs-12` | `R10-ci-docs.md` | P3 | bewusst akzeptiert | PR #2596 (`2e0a91822`) hat die Pin-Literale entfernt. PR nach #2629 (Refs #2622): Drei der vier Workflows holen den Pin jetzt mit `scripts/docker_resolve_engine_pin.py`; die Ausgabe ist gleich. `pb03-runtime-qualification.yml` behält den kleinen Block, weil der Skriptaufruf dort auch die Auslöseliste (`paths`) ändern müsste; die Auslöser bleiben in diesem Schritt unverändert. |
 | `R10-ci-docs-13` | `R10-ci-docs.md` | P3 | behoben | `.devcontainer/devcontainer.json` reicht seit dem PR zu #2622 die Build-Argumente durch, die `scripts/docker_resolve_engine_pin.py` liefert; kein zweites Pin-Literal. Der Containerbau selbst ist `NOT_RUN`. |
 | `R10-ci-docs-14` | `R10-ci-docs.md` | P3 | behoben | PR #2594 (`3d7dd4f45`). |
 | `R10-ci-docs-15` | `R10-ci-docs.md` | P3 | behoben | PR #2594 (`3d7dd4f45`). Überholter Text zum Stärke-Index erst im PR zu #2622 entfernt. |
