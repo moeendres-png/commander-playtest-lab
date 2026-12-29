@@ -8,15 +8,15 @@ Stand der Engine: v21 (`7f869c9bc6`, Epoche `1bd46408b937-84b8fce0c8af`, PR #261
 ## Zusammenfassung
 
 - **Gesamt:** 270/270 Befunde (`P1`: 11, `P2`: 74, `P3`: 185)
-- **`behoben`:** 246/270
+- **`behoben`:** 248/270
 - **`widerlegt`:** 1/270
-- **`bewusst akzeptiert`:** 23/270
+- **`bewusst akzeptiert`:** 21/270
 - **Nicht in diesem Abschluss enthalten (`NOT_RUN` / zurückgestellt / Owner-only):**
   - Echte Windows-Dateisperren (`#2590`) und Start-/Durchsatzmessungen auf dem PC des Owners (`#2485`, `#2492`).
   - Tam-Neubewertung (`#2608`) ist mit PR #2620 erledigt. Nur die 85-%-Kontrolle der Sichtung bleibt `NOT_RUN`, weil die Rohdateien `sicht/*.txt` fehlen.
   - Sechs mittlere Determinismus-Befunde im Fork (`#2604`) sind im Fork gemergt und mit Pin v22 (`5fb312233b`) versiegelt; dieselbe Fehlerklasse in weiteren Karten und Hilfsklassen ist mit Pin v23 behoben (#2622).
   - Testfall `#2586` (`open_hostility_split`) ist mit PR #2624 geschlossen: Ursache war ein Fehler im Testhelfer (`target_amount`), dazu neue Seeds (58 und 2). Alle 5 Fälle liefen lokal mit echter Engine auf Pin v22 durch; auf Pin v23 ist das nicht geprüft (`NOT_RUN`).
-  - `R9-DEP-01` (Rest) und `R9-DEP-02`: Änderungen an `pyproject.toml` / `requirements/lock.txt` sind hash-gebundenes MATERIAL (`AGENTS.md` §10) und werden bewusst zurückgestellt. Fork-Rückbau (`R11-fork-12`) und lokale Agenten-Konfiguration (`R10-ci-docs-24`) sind Owner-Entscheidungen.
+  - `R9-DEP-01` (Rest): Das ungenutzte Zusatzpaket `openai` kann erst weg, wenn der Owner die Untergrenze der Lock-Prüfung (100 Pakete) senken lässt. Der Fork-Rückbau (`R11-fork-12`) ist eine Owner-Entscheidung.
 
 ## Einzelnachweis (270/270)
 
@@ -52,7 +52,7 @@ Stand der Engine: v21 (`7f869c9bc6`, Epoche `1bd46408b937-84b8fce0c8af`, PR #261
 | `R10-ci-docs-09` | `R10-ci-docs.md` | P3 | behoben | PR #2594 (`3d7dd4f45`). |
 | `R10-ci-docs-10` | `R10-ci-docs.md` | P3 | behoben | PR #2594 (`3d7dd4f45`). |
 | `R10-ci-docs-11` | `R10-ci-docs.md` | P3 | bewusst akzeptiert | Der Job in `production-qualification.yml` weist das Fehlen eines Provider-Kommandos ehrlich als FAIL aus. Er gehört zu einer Gate-Definition; Entfernen ist Owner-Sache (`AGENTS.md` §8). |
-| `R10-ci-docs-12` | `R10-ci-docs.md` | P3 | bewusst akzeptiert | PR #2596 (`2e0a91822`). Pin-Literale sind entfernt. Der kleine Auflöseblock steht noch in vier manuell gestarteten Workflows; er liest alle dieselbe Quelle. |
+| `R10-ci-docs-12` | `R10-ci-docs.md` | P3 | bewusst akzeptiert | PR #2596 (`2e0a91822`) hat die Pin-Literale entfernt. PR #2629 (Refs #2622): Drei der vier Workflows holen den Pin jetzt mit `scripts/docker_resolve_engine_pin.py`; die Ausgabe ist gleich. `pb03-runtime-qualification.yml` behält den kleinen Block, weil der Skriptaufruf dort auch die Auslöseliste (`paths`) ändern müsste; die Auslöser bleiben in diesem Schritt unverändert. |
 | `R10-ci-docs-13` | `R10-ci-docs.md` | P3 | behoben | `.devcontainer/devcontainer.json` reicht seit dem PR zu #2622 die Build-Argumente durch, die `scripts/docker_resolve_engine_pin.py` liefert; kein zweites Pin-Literal. Der Containerbau selbst ist `NOT_RUN`. |
 | `R10-ci-docs-14` | `R10-ci-docs.md` | P3 | behoben | PR #2594 (`3d7dd4f45`). |
 | `R10-ci-docs-15` | `R10-ci-docs.md` | P3 | behoben | PR #2594 (`3d7dd4f45`). Überholter Text zum Stärke-Index erst im PR zu #2622 entfernt. |
@@ -64,7 +64,7 @@ Stand der Engine: v21 (`7f869c9bc6`, Epoche `1bd46408b937-84b8fce0c8af`, PR #261
 | `R10-ci-docs-21` | `R10-ci-docs.md` | P3 | behoben | PR #2594 (`3d7dd4f45`). `STUDIO_TARGET_SCOPE.md` erst im PR zu #2622 ins Archiv verschoben. |
 | `R10-ci-docs-22` | `R10-ci-docs.md` | P3 | behoben | PR #2596 (`2e0a91822`). |
 | `R10-ci-docs-23` | `R10-ci-docs.md` | P3 | behoben | PR #2595 (`a71742643`). Diagnoseskript mit privaten Pfaden erst im PR zu #2622 entfernt. |
-| `R10-ci-docs-24` | `R10-ci-docs.md` | P3 | bewusst akzeptiert | Lokale Agenten-Berechtigungskonfiguration; Änderung obliegt dem Owner (`AGENTS.md` §8). |
+| `R10-ci-docs-24` | `R10-ci-docs.md` | P3 | behoben | PR #2629 (Refs #2622): die Merge-Freigabe ohne Repo-Einschränkung ist entfernt; es bleibt nur die auf das Lab begrenzte Regel. |
 | `R11-fork-01` | `R11-fork.md` | P2 | behoben | Im Fork gemergt (`moeendres-png/mage#88`), als Pin v21 (`7f869c9bc6`) in PR #2602 (`ccf78264e`) übernommen und durch Siegel 2 PR #2614 (`2af0e0262`) qualifiziert. |
 | `R11-fork-02` | `R11-fork.md` | P2 | behoben | Im Fork gemergt (`moeendres-png/mage#88`), als Pin v21 (`7f869c9bc6`) in PR #2602 (`ccf78264e`) übernommen und durch Siegel 2 PR #2614 (`2af0e0262`) qualifiziert. |
 | `R11-fork-03` | `R11-fork.md` | P2 | behoben | Im Fork gemergt (`moeendres-png/mage#88`), als Pin v21 (`7f869c9bc6`) in PR #2602 (`ccf78264e`) übernommen und durch Siegel 2 PR #2614 (`2af0e0262`) qualifiziert. |
@@ -132,22 +132,22 @@ Stand der Engine: v21 (`7f869c9bc6`, Epoche `1bd46408b937-84b8fce0c8af`, PR #261
 | `R3a-build-26` | `R3a-build.md` | P3 | behoben | PR #2596 (`2e0a91822`). |
 | `R3a-build-27` | `R3a-build.md` | P3 | behoben | `subarchetypes.py`, Skript und Test im PR zu #2622 entfernt; `docs/STUDIO_CHARTA_V2.md:35` führt sie unter „Entfernen“, die frühere Begründung „Teil der Charta“ war falsch. |
 | `R3a-build-28` | `R3a-build.md` | P3 | behoben | PR #2596 (`2e0a91822`). |
-| `R3b-tam-01` | `R3b-tam.md` | P2 | behoben | PR #2584 (`60803929c`). Referenzseite gegen echten Scryfall-Import `NOT_RUN`; Neubewertung #2608 wartet auf die ausgelagerte Rohdatei-ZIP. |
-| `R3b-tam-02` | `R3b-tam.md` | P2 | behoben | PR #2584 (`60803929c`). Referenzseite gegen echten Scryfall-Import `NOT_RUN`; Neubewertung #2608 wartet auf die ausgelagerte Rohdatei-ZIP. |
-| `R3b-tam-03` | `R3b-tam.md` | P3 | behoben | PR #2584 (`60803929c`). Referenzseite gegen echten Scryfall-Import `NOT_RUN`; Neubewertung #2608 wartet auf die ausgelagerte Rohdatei-ZIP. |
-| `R3b-tam-04` | `R3b-tam.md` | P3 | behoben | PR #2584 (`60803929c`). Referenzseite gegen echten Scryfall-Import `NOT_RUN`; Neubewertung #2608 wartet auf die ausgelagerte Rohdatei-ZIP. |
-| `R3b-tam-05` | `R3b-tam.md` | P3 | behoben | PR #2584 (`60803929c`). Referenzseite gegen echten Scryfall-Import `NOT_RUN`; Neubewertung #2608 wartet auf die ausgelagerte Rohdatei-ZIP. |
-| `R3b-tam-06` | `R3b-tam.md` | P3 | behoben | PR #2584 (`60803929c`). Referenzseite gegen echten Scryfall-Import `NOT_RUN`; Neubewertung #2608 wartet auf die ausgelagerte Rohdatei-ZIP. |
-| `R3b-tam-07` | `R3b-tam.md` | P3 | behoben | PR #2584 (`60803929c`). Referenzseite gegen echten Scryfall-Import `NOT_RUN`; Neubewertung #2608 wartet auf die ausgelagerte Rohdatei-ZIP. |
-| `R3b-tam-08` | `R3b-tam.md` | P3 | behoben | PR #2584 (`60803929c`). Referenzseite gegen echten Scryfall-Import `NOT_RUN`; Neubewertung #2608 wartet auf die ausgelagerte Rohdatei-ZIP. |
-| `R3b-tam-09` | `R3b-tam.md` | P3 | behoben | PR #2584 (`60803929c`). Referenzseite gegen echten Scryfall-Import `NOT_RUN`; Neubewertung #2608 wartet auf die ausgelagerte Rohdatei-ZIP. |
-| `R3b-tam-10` | `R3b-tam.md` | P3 | behoben | PR #2584 (`60803929c`). Referenzseite gegen echten Scryfall-Import `NOT_RUN`; Neubewertung #2608 wartet auf die ausgelagerte Rohdatei-ZIP. |
-| `R3b-tam-11` | `R3b-tam.md` | P3 | behoben | PR #2584 (`60803929c`). Referenzseite gegen echten Scryfall-Import `NOT_RUN`; Neubewertung #2608 wartet auf die ausgelagerte Rohdatei-ZIP. |
-| `R3b-tam-12` | `R3b-tam.md` | P3 | behoben | PR #2584 (`60803929c`). Referenzseite gegen echten Scryfall-Import `NOT_RUN`; Neubewertung #2608 wartet auf die ausgelagerte Rohdatei-ZIP. |
-| `R3b-tam-13` | `R3b-tam.md` | P3 | behoben | PR #2584 (`60803929c`). Referenzseite gegen echten Scryfall-Import `NOT_RUN`; Neubewertung #2608 wartet auf die ausgelagerte Rohdatei-ZIP. |
-| `R3b-tam-14` | `R3b-tam.md` | P3 | behoben | PR #2584 (`60803929c`). Referenzseite gegen echten Scryfall-Import `NOT_RUN`; Neubewertung #2608 wartet auf die ausgelagerte Rohdatei-ZIP. |
-| `R3b-tam-15` | `R3b-tam.md` | P3 | behoben | PR #2584 (`60803929c`). Referenzseite gegen echten Scryfall-Import `NOT_RUN`; Neubewertung #2608 wartet auf die ausgelagerte Rohdatei-ZIP. |
-| `R3b-tam-16` | `R3b-tam.md` | P3 | behoben | PR #2584 (`60803929c`). Referenzseite gegen echten Scryfall-Import `NOT_RUN`; Neubewertung #2608 wartet auf die ausgelagerte Rohdatei-ZIP. |
+| `R3b-tam-01` | `R3b-tam.md` | P2 | behoben | PR #2584 (`60803929c`). Referenzseite gegen echten Scryfall-Import `NOT_RUN`; die Neubewertung #2608 ist mit PR #2620 erledigt. |
+| `R3b-tam-02` | `R3b-tam.md` | P2 | behoben | PR #2584 (`60803929c`). Referenzseite gegen echten Scryfall-Import `NOT_RUN`; die Neubewertung #2608 ist mit PR #2620 erledigt. |
+| `R3b-tam-03` | `R3b-tam.md` | P3 | behoben | PR #2584 (`60803929c`). Referenzseite gegen echten Scryfall-Import `NOT_RUN`; die Neubewertung #2608 ist mit PR #2620 erledigt. |
+| `R3b-tam-04` | `R3b-tam.md` | P3 | behoben | PR #2584 (`60803929c`). Referenzseite gegen echten Scryfall-Import `NOT_RUN`; die Neubewertung #2608 ist mit PR #2620 erledigt. |
+| `R3b-tam-05` | `R3b-tam.md` | P3 | behoben | PR #2584 (`60803929c`). Referenzseite gegen echten Scryfall-Import `NOT_RUN`; die Neubewertung #2608 ist mit PR #2620 erledigt. |
+| `R3b-tam-06` | `R3b-tam.md` | P3 | behoben | PR #2584 (`60803929c`). Referenzseite gegen echten Scryfall-Import `NOT_RUN`; die Neubewertung #2608 ist mit PR #2620 erledigt. |
+| `R3b-tam-07` | `R3b-tam.md` | P3 | behoben | PR #2584 (`60803929c`). Referenzseite gegen echten Scryfall-Import `NOT_RUN`; die Neubewertung #2608 ist mit PR #2620 erledigt. |
+| `R3b-tam-08` | `R3b-tam.md` | P3 | behoben | PR #2584 (`60803929c`). Referenzseite gegen echten Scryfall-Import `NOT_RUN`; die Neubewertung #2608 ist mit PR #2620 erledigt. |
+| `R3b-tam-09` | `R3b-tam.md` | P3 | behoben | PR #2584 (`60803929c`). Referenzseite gegen echten Scryfall-Import `NOT_RUN`; die Neubewertung #2608 ist mit PR #2620 erledigt. |
+| `R3b-tam-10` | `R3b-tam.md` | P3 | behoben | PR #2584 (`60803929c`). Referenzseite gegen echten Scryfall-Import `NOT_RUN`; die Neubewertung #2608 ist mit PR #2620 erledigt. |
+| `R3b-tam-11` | `R3b-tam.md` | P3 | behoben | PR #2584 (`60803929c`). Referenzseite gegen echten Scryfall-Import `NOT_RUN`; die Neubewertung #2608 ist mit PR #2620 erledigt. |
+| `R3b-tam-12` | `R3b-tam.md` | P3 | behoben | PR #2584 (`60803929c`). Referenzseite gegen echten Scryfall-Import `NOT_RUN`; die Neubewertung #2608 ist mit PR #2620 erledigt. |
+| `R3b-tam-13` | `R3b-tam.md` | P3 | behoben | PR #2584 (`60803929c`). Referenzseite gegen echten Scryfall-Import `NOT_RUN`; die Neubewertung #2608 ist mit PR #2620 erledigt. |
+| `R3b-tam-14` | `R3b-tam.md` | P3 | behoben | PR #2584 (`60803929c`). Referenzseite gegen echten Scryfall-Import `NOT_RUN`; die Neubewertung #2608 ist mit PR #2620 erledigt. |
+| `R3b-tam-15` | `R3b-tam.md` | P3 | behoben | PR #2584 (`60803929c`). Referenzseite gegen echten Scryfall-Import `NOT_RUN`; die Neubewertung #2608 ist mit PR #2620 erledigt. |
+| `R3b-tam-16` | `R3b-tam.md` | P3 | behoben | PR #2584 (`60803929c`). Referenzseite gegen echten Scryfall-Import `NOT_RUN`; die Neubewertung #2608 ist mit PR #2620 erledigt. |
 | `R4-play-01` | `R4-play.md` | P1 | behoben | PR #2575 (`d9c587f84`). |
 | `R4-play-02` | `R4-play.md` | P1 | behoben | PR #2575 (`d9c587f84`), Seitenkanal PR #2578 (`c851f95b4`) und Nachbesserung `prompt`/`source` PR #2588 (`6a2aca526`). Letzter Rest (verdeckte Karte im Bestätigungstext) in PR #2626. |
 | `R4-play-03` | `R4-play.md` | P2 | behoben | PR #2575 (`d9c587f84`). |
@@ -253,7 +253,7 @@ Stand der Engine: v21 (`7f869c9bc6`, Epoche `1bd46408b937-84b8fce0c8af`, PR #261
 | `R8-qualification-16` | `R8-qualification.md` | P3 | behoben | PR #2592 (`5980f8c94`). |
 | `R8-qualification-17` | `R8-qualification.md` | P3 | behoben | PR #2592 (`5980f8c94`). |
 | `R8-qualification-18` | `R8-qualification.md` | P3 | bewusst akzeptiert | Teilweise in PR #2592 (`5980f8c94`) bereinigt; Rest wird von versiegelten Datensätzen oder Werkzeugen benannt. |
-| `R8-qualification-19` | `R8-qualification.md` | P3 | bewusst akzeptiert | Teilweise in PR #2592 (`5980f8c94`) und im PR nach #2629 (Refs #2622) bereinigt: die unerreichbaren Zweige in `full107.py` und im Runner sind entfernt, das Ergebnis für `xmage` ist unverändert. Zwei Reste bleiben: die Bedingungen in `game_driver.py`, weil Tests darüber mit einem Test-Anbieter den Weg für die Startspielerwahl der Engine prüfen, und die Zweige in `_af11_measure` des Assemblers (Gate-Messung, in diesem Schritt nicht angefasst). |
+| `R8-qualification-19` | `R8-qualification.md` | P3 | bewusst akzeptiert | Teilweise in PR #2592 (`5980f8c94`) und im PR #2629 (Refs #2622) bereinigt: die unerreichbaren Zweige in `full107.py` und im Runner sind entfernt, das Ergebnis für `xmage` ist unverändert. Zwei Reste bleiben: die Bedingungen in `game_driver.py`, weil Tests darüber mit einem Test-Anbieter den Weg für die Startspielerwahl der Engine prüfen, und die Zweige in `_af11_measure` des Assemblers (Gate-Messung, in diesem Schritt nicht angefasst). |
 | `R8-qualification-20` | `R8-qualification.md` | P3 | behoben | PR #2592 (`5980f8c94`). |
 | `R8-qualification-21` | `R8-qualification.md` | P3 | behoben | PR #2587 (`513438b6f`), qualifiziert durch Siegel 2 PR #2614 (`2af0e0262`). |
 | `R8-qualification-22` | `R8-qualification.md` | P3 | behoben | PR #2592 (`5980f8c94`). `git_blob_identity` und `requires_starting_state` erst im PR zu #2622 entfernt. |
@@ -269,7 +269,7 @@ Stand der Engine: v21 (`7f869c9bc6`, Epoche `1bd46408b937-84b8fce0c8af`, PR #261
 | `R8b-qualification-07` | `R8b-qualification.md` | P3 | behoben | PR #2587 (`513438b6f`), qualifiziert durch Siegel 2 PR #2614 (`2af0e0262`). |
 | `R8b-qualification-08` | `R8b-qualification.md` | P3 | behoben | PR #2587 (`513438b6f`), qualifiziert durch Siegel 2 PR #2614 (`2af0e0262`). |
 | `R8b-qualification-09` | `R8b-qualification.md` | P3 | behoben | PR #2592 (`5980f8c94`). |
-| `R8b-qualification-10` | `R8b-qualification.md` | P3 | bewusst akzeptiert | Teilweise in PR #2592 (`5980f8c94`) zusammengeführt. Im PR nach #2629 (Refs #2622) erneut verglichen: die vier restlichen Angebotsfunktionen in `knowledge_projection.py` liefern nicht dasselbe wie die gemeinsame Funktion (andere Fehlertexte, andere Behandlung von Leerzeichen bei Stapelnamen, andere Zuordnung von Bibliothekskarten). Weil dieser Code verdeckte Informationen schützt, bleiben sie unverändert. |
+| `R8b-qualification-10` | `R8b-qualification.md` | P3 | bewusst akzeptiert | Teilweise in PR #2592 (`5980f8c94`) zusammengeführt. Im PR #2629 (Refs #2622) erneut verglichen: die vier restlichen Angebotsfunktionen in `knowledge_projection.py` liefern nicht dasselbe wie die gemeinsame Funktion (andere Fehlertexte, andere Behandlung von Leerzeichen bei Stapelnamen, andere Zuordnung von Bibliothekskarten). Weil dieser Code verdeckte Informationen schützt, bleiben sie unverändert. |
 | `R8b-qualification-11` | `R8b-qualification.md` | P3 | behoben | PR #2592 (`5980f8c94`). |
 | `R8b-qualification-12` | `R8b-qualification.md` | P3 | behoben | PR #2587 (`513438b6f`), qualifiziert durch Siegel 2 PR #2614 (`2af0e0262`). |
 | `R8b-qualification-13` | `R8b-qualification.md` | P3 | behoben | PR #2592 (`5980f8c94`). Doppelter Schlüssel `projection` erst im PR zu #2622 entfernt. |
@@ -281,9 +281,9 @@ Stand der Engine: v21 (`7f869c9bc6`, Epoche `1bd46408b937-84b8fce0c8af`, PR #261
 | `R9-D-D` | `R9-scripts-rest.md` | P3 | bewusst akzeptiert | PR #2595 (`a71742643`). Ausnahme: `scripts/check_studio_data_gate.py` samt Test bleibt, als „nicht angeschlossen“ gekennzeichnet (Gate-Definitionen sind Owner-Sache). |
 | `R9-D-E` | `R9-scripts-rest.md` | P3 | widerlegt | `src/commander_lab/technical_truth.py` wird von `tests/qualification/test_freeze_record_assembler.py:30` importiert, in `PIN_CONSUMER_INVENTORY.json` genannt und nutzt selbst `project_context` sowie `storage.database.SCHEMA_VERSION`; `semantic_replay/capability.py` ist in `RETENTION_PREDICATES.json` gebunden. Die beiden toten Funktionen `compute_scenario_hash` und `save_model` sind im PR zu #2622 entfernt. |
 | `R9-D-F` | `R9-scripts-rest.md` | P3 | bewusst akzeptiert | Manuelle Werkzeuge/CLI (nicht als tot gezählt); Beibehalt bis zu einer expliziten Rückbau-Entscheidung. |
-| `R9-DEP-01` | `R9-scripts-rest.md` | P3 | bewusst akzeptiert | Ungenutzte Konfigurationsdatei in PR #2613 (`07cfe5849`) entfernt; optionales Zusatzpaket in `pyproject.toml` (`WS17_SHA256SUMS:2`, `WS17_ARTIFACT_INDEX.json:5`) / `requirements/lock.txt` ist hash-gebundenes MATERIAL (`AGENTS.md` §10) und wird bewusst zurückgestellt; ungenutzte Verbots-Einträge in `tests/architecture/test_layer_boundaries.py:15-16` bleiben offen. |
-| `R9-DEP-02` | `R9-scripts-rest.md` | P3 | bewusst akzeptiert | Entfernen von `pytest-asyncio` aus `pyproject.toml` / `requirements/lock.txt` ist hash-gebundenes MATERIAL (`AGENTS.md` §10) und wird bewusst zurückgestellt. |
-| `R9-DEP-03` | `R9-scripts-rest.md` | P3 | behoben | PR #2594 (`3d7dd4f45`). PyYAML ist verschoben; `jsonschema` steht nur in den Entwicklungspaketen, obwohl `freeze_record.py` es im Qualifikationslauf importiert. Hash-gebunden, zurückgestellt wie `R9-DEP-01`. |
+| `R9-DEP-01` | `R9-scripts-rest.md` | P3 | bewusst akzeptiert | Ungenutzte Konfigurationsdatei in PR #2613 (`07cfe5849`) entfernt. Das Zusatzpaket `openai` bleibt vorerst: Ohne es zählt die Lock-Prüfung nur noch 87 Pakete, sie und ihr Test verlangen mindestens 100. Diese Untergrenze zu senken schwächt eine Prüfung und braucht eine Entscheidung des Owners (`AGENTS.md` §8); PR #2629 (Refs #2622). Die Verbots-Einträge in `tests/architecture/test_layer_boundaries.py:15-16` bleiben offen. |
+| `R9-DEP-02` | `R9-scripts-rest.md` | P3 | behoben | PR #2629 (Refs #2622): `pytest-asyncio` aus `pyproject.toml`, `requirements/lock.in` und `requirements/lock.txt` entfernt. Kein anderes Paket hat sich geändert, die Prüfsummen sind neu erzeugt. |
+| `R9-DEP-03` | `R9-scripts-rest.md` | P3 | behoben | PR #2594 (`3d7dd4f45`) hat PyYAML verschoben. PR #2629 (Refs #2622): `jsonschema` steht im eigenen kleinen Zusatzpaket `qualification`, weil nur die Erstellung des Freeze-Records es braucht und die App es nie lädt. In `dev` bleibt es für die Tests. |
 | `R9-DEP-04` | `R9-scripts-rest.md` | P3 | behoben | PR #2594 (`3d7dd4f45`). |
 | `R9-02` | `R9-scripts-rest.md` | P2 | behoben | PR #2594 (`3d7dd4f45`). |
 | `R9-03` | `R9-scripts-rest.md` | P3 | bewusst akzeptiert | `scripts/studio_start.ps1` bleibt laut Owner-Register (`docs/OWNER_DECISIONS_STUDIO_20261118.md:997`); das zugehörige `scripts/studio_start.sh` bleibt konsistent dazu erhalten. Der eigentliche Fehler (veraltete `ENGINE_PIN.txt`/`.sha256` nach dem Kopieren) ist im PR zu #2622 behoben. |

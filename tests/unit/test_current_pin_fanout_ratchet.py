@@ -74,3 +74,15 @@ def test_every_remaining_literal_consumer_matches_the_manifest(repo_root: Path) 
     assert checked, "nothing was checked: sorted(ALLOWED_LITERAL_CONSUMERS) is empty"
     for rel in checked:
         assert pin in (repo_root / rel).read_text(encoding="utf-8"), rel
+
+
+def test_workflows_read_the_pin_through_the_resolver(repo_root: Path) -> None:
+    # PB-03 keeps its own block: calling the script there also means a new entry in that
+    # workflow's ``paths`` trigger list (test_pb03_trigger_completeness).
+    copies = sorted(
+        path.name
+        for path in (repo_root / ".github" / "workflows").glob("*.yml")
+        if 'values = {"XMAGE_COMMIT"' in (text := path.read_text(encoding="utf-8"))
+        or 'print(f"XMAGE_COMMIT=' in text
+    )
+    assert copies == ["pb03-runtime-qualification.yml"]
