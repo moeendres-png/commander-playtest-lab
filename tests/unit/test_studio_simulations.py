@@ -4552,17 +4552,21 @@ def test_chunk_timeout_ends_the_play_batch_tree(
 def test_closing_the_studio_ends_a_running_series_and_leaves_it_resumable(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """No later chunk starts, and the games not played are neither failed nor completed."""
+    """No later chunk starts, and the series does not count as completed."""
     from fastapi.testclient import TestClient
 
     from commander_lab.studio.web import create_app
 
     started = tmp_path / "started"
     started.mkdir()
+    games = simulations_module.games_folder(tmp_path)
+    games.mkdir(parents=True, exist_ok=True)
     fake = tmp_path / "fake-play-batch"
     fake.write_text(
         f"#!{sys.executable}\n"
-        "import os, time\n"
+        "import os, sys, time\n"
+        "game = sys.argv[sys.argv.index('--game') + 1].split(':', 1)[1]\n"
+        f"open(os.path.join({str(games)!r}, game + '.jsonl'), 'w').close()\n"
         f"open(os.path.join({str(started)!r}, str(os.getpid())), 'w').close()\n"
         "time.sleep(30)\n",
         encoding="utf-8",
@@ -4598,5 +4602,7 @@ def test_closing_the_studio_ends_a_running_series_and_leaves_it_resumable(
     worker.join(timeout=10)
     assert not worker.is_alive()
     assert len(list(started.iterdir())) == 1, "a chunk started after the Studio closed"
-    data = batch.to_dict()
-    assert (data["status"], data["games_failed"], data["games"]) == ("interrupted", 0, [])
+    assert batch.status == "interrupted"
+    # only the game that had started has a row; all three are left for a resume
+    assert [(g.seed, g.failure_class) for g in batch._games] == [(1000, "StudioClosed")]
+    assert batch._never_started == {1000, 1001, 1002}

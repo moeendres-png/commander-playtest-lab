@@ -2759,8 +2759,12 @@ class BatchSimulation:
                 summary = extract_game_log_telemetry(self.data_folder, game_id, candidate_seat=0)
                 if summary.status == "finished":
                     yield summary
-                else:
-                    self._left_for_resume([seed])
+                    continue
+                self._left_for_resume([seed])
+                if self._log_exists(game_id):  # started: it gets a row, and a resume its trace
+                    yield self._failed(
+                        seed, "StudioClosed", "The Studio was closed during this game"
+                    )
                 continue
             if timed_out.is_set():
                 if not self._log_exists(game_id):
