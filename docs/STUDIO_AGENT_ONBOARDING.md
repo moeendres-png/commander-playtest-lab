@@ -175,6 +175,5 @@ Ergebnisse, die andere Agenten brauchen (Analyse-, Mess-, Recherche-, Entscheidu
 Planberichte, Beweisauszüge, Briefings/Prompts), bleiben nicht im Scratchpad oder Chat (Owner,
 2026-11-19): Kurzfassung und Wortlaut der Owner-Entscheide mit Datum als Issue-/PR-Kommentar,
 der volle Bericht als Datei unter `docs/analysis-reports/` auf einem Branch oder per PR
-(Dateiname ohne Modellnamen; vorher auf persönliche Daten und Zugangsdaten prüfen; rohe
-Messdaten, Store-Kopien und Rohdaten Dritter bleiben außerhalb des Repos). Der Kommentar
+(Dateiname ohne Modellnamen; vorher auf persönliche Daten und Zugangsdaten prüfen; Rohdaten dürfen mit ins Repo (`AGENTS.md` §11, §12)). Der Kommentar
 verlinkt die Datei. Ein Hand-off nur im Chat gilt als nicht übergeben (`AGENTS.md` §11).
