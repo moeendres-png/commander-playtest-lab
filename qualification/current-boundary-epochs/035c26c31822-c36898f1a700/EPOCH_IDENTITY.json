@@ -1,0 +1,15 @@
+{
+  "authority": "operational evidence identity, not a qualification verdict: it names which source produced the bytes in this epoch",
+  "created_utc": "2026-12-30T21:40:35+00:00",
+  "epoch_id": "035c26c31822-c36898f1a700",
+  "epoch_root": "qualification/current-boundary-epochs/035c26c31822-c36898f1a700",
+  "predecessor_epoch": "qualification/final-current-boundary-20260927",
+  "predecessor_is_read_only": true,
+  "producing_source": {
+    "branch": "main",
+    "commit": "035c26c31822f5939ed268b03ab372d159cc8533",
+    "repository": "https://github.com/moeendres-png/commander-playtest-lab",
+    "tree": "c36898f1a700240cf46070213e9721714faf9034"
+  },
+  "schema_version": "commander-lab.current-boundary-epoch-identity/1.0.0"
+}

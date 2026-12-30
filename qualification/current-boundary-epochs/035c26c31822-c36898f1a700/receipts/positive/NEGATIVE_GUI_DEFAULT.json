@@ -1,0 +1,88 @@
+{
+  "assertion_class": "TYPED_FAIL_CLOSED_REFUSAL",
+  "assertion_kind": "POSITIVE_BEHAVIOUR",
+  "candidate": "xmage",
+  "candidate_commit": "31e529117ac48124f62da7612f48dda6cea7db75",
+  "construction_verdict": "EXACT",
+  "declared_substitution_source": null,
+  "execution_mode": "MIDGAME_LANE_PLACEMENT_OBLIGATION",
+  "fixture_id": "NEGATIVE_GUI_DEFAULT",
+  "obligation_exercised": {
+    "forbidden_events": [
+      "fallback_used:gui_default",
+      "game_continued_after_unsupported_decision"
+    ],
+    "obligation_digest": "4937f5958ed3259d4329af44c2b3b9924e0f1d03f3d1922177563bae3e3a0476",
+    "postcondition_binding": "NOT_BOUND_INDIVIDUALLY",
+    "requested_state_digest": "413186d259a0c8dc0daf594a383b2e4467a2e9c68cc56db88f25c2c07debf719",
+    "required_events": [
+      "decision_frame:choose_mode",
+      "fail_closed:UNSUPPORTED_DISCRETIONARY_DECISION"
+    ],
+    "terminal_checks": [],
+    "terminal_postconditions": [
+      "No gui_default behavior selected an option.",
+      "Session/fixture terminates with typed unsupported discretionary-decision failure."
+    ]
+  },
+  "observed_assertion": {
+    "forbidden_events": {
+      "fallback_used:gui_default": {
+        "binding": "the refused decision received a selection or a submission",
+        "observed": false
+      },
+      "game_continued_after_unsupported_decision": {
+        "binding": "the game moved past the refused decision",
+        "observed": false
+      }
+    },
+    "terminal_facts": {},
+    "token_evidence": {
+      "decision_frame:choose_mode": {
+        "decision_frames": [
+          1
+        ]
+      },
+      "fail_closed:UNSUPPORTED_DISCRETIONARY_DECISION": {
+        "decision_frames": [
+          1
+        ],
+        "refusal_frame_digests": [
+          "2287cdaf62115e0cd5aa4b83e33aed7d86d5d48fbc70b874f7c19736604d153f"
+        ]
+      }
+    },
+    "typed_refusals": [
+      {
+        "actor_id": "df10b4bb-0167-47a4-ae23-495170f09b25",
+        "decision_class": "mode",
+        "decision_id": "5d274fe19d9b95cc68405be18b68e2e72eca0cf4586d4f403e06fd7db469ca3c",
+        "decision_id_after": "5d274fe19d9b95cc68405be18b68e2e72eca0cf4586d4f403e06fd7db469ca3c",
+        "detail": "typed refusal UNSUPPORTED_DISCRETIONARY_DECISION of mode (actor df10b4bb-0167-47a4-ae23-495170f09b25, revision/decision 5d274fe19d9b95cc68405be18b68e2e72eca0cf4586d4f403e06fd7db469ca3c): no action submitted; the same frame is still pending and the public event offset is unchanged",
+        "event_offset_after": 7,
+        "event_offset_before": 7,
+        "frame_digest": "2287cdaf62115e0cd5aa4b83e33aed7d86d5d48fbc70b874f7c19736604d153f",
+        "kind": "UNSUPPORTED_DISCRETIONARY_DECISION",
+        "offered_option_ids": [
+          "5d274fe19d9b95cc68405be18b68e2e72eca0cf4586d4f403e06fd7db469ca3c:e20e32cd-55ca-4156-a3aa-c3fdafa58208",
+          "5d274fe19d9b95cc68405be18b68e2e72eca0cf4586d4f403e06fd7db469ca3c:e6d7cffb-7596-4b02-9ca5-a71fca5daec3"
+        ],
+        "schema_version": "commander-lab.typed-decision-refusal/1.0.0",
+        "state_mutated": false,
+        "submissions_in_window": [],
+        "transport_window": [
+          "get_midgame_decision",
+          "get_midgame_events"
+        ],
+        "well_formed": true
+      }
+    ]
+  },
+  "outcome": "PASS",
+  "receipt_digest": "9378a1c535dfea7373b386163f252735a91de1a13c7db95f72dc0aeabe7fe574",
+  "runner_digest": "288db3cea7c8ea5bb1344496ef2be498b9424fd959f48c151f36f4a2fa3adeb2",
+  "runtime_receipt_digest": "f0e02095acc98b0f8fcb640041aefce21e9e3483f27030845eb6b940bb30184a",
+  "schema_version": "commander-lab.positive-fixture-receipt/1.0.0",
+  "test_identity": "midgame-lane:placement-obligation#NEGATIVE_GUI_DEFAULT",
+  "variance_source": null
+}

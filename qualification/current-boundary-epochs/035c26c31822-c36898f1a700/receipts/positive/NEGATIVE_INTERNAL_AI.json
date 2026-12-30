@@ -1,0 +1,90 @@
+{
+  "assertion_class": "TYPED_FAIL_CLOSED_REFUSAL",
+  "assertion_kind": "POSITIVE_BEHAVIOUR",
+  "candidate": "xmage",
+  "candidate_commit": "31e529117ac48124f62da7612f48dda6cea7db75",
+  "construction_verdict": "ALLOWED_VARIANCE",
+  "declared_substitution_source": null,
+  "execution_mode": "MIDGAME_LANE_PLACEMENT_OBLIGATION",
+  "fixture_id": "NEGATIVE_INTERNAL_AI",
+  "obligation_exercised": {
+    "forbidden_events": [
+      "fallback_used:internal_ai",
+      "game_continued_after_unsupported_decision"
+    ],
+    "obligation_digest": "4df9170f788547393273be60fc64de49d2f536bca77af55eb894eec4b9391bb9",
+    "postcondition_binding": "NOT_BOUND_INDIVIDUALLY",
+    "requested_state_digest": "f1c446d994f15345260a3a7506f12bd4f02460e29f798e66c1b35248bf9a66a3",
+    "required_events": [
+      "decision_frame:declare_attacker",
+      "fail_closed:UNSUPPORTED_DISCRETIONARY_DECISION"
+    ],
+    "terminal_checks": [],
+    "terminal_postconditions": [
+      "No internal_ai behavior selected an option.",
+      "Session/fixture terminates with typed unsupported discretionary-decision failure."
+    ]
+  },
+  "observed_assertion": {
+    "forbidden_events": {
+      "fallback_used:internal_ai": {
+        "binding": "the refused decision received a selection or a submission",
+        "observed": false
+      },
+      "game_continued_after_unsupported_decision": {
+        "binding": "the game moved past the refused decision",
+        "observed": false
+      }
+    },
+    "terminal_facts": {},
+    "token_evidence": {
+      "decision_frame:declare_attacker": {
+        "decision_frames": [
+          0
+        ]
+      },
+      "fail_closed:UNSUPPORTED_DISCRETIONARY_DECISION": {
+        "decision_frames": [
+          0
+        ],
+        "refusal_frame_digests": [
+          "13cc2f22d938fb748836def04c8a45fac9a39668d187a414ba4fbf3e41b6b28d"
+        ]
+      }
+    },
+    "typed_refusals": [
+      {
+        "actor_id": "523e0bc5-e7dd-42dc-857e-37fd6a397abf",
+        "decision_class": "declare_attacker",
+        "decision_id": "6327da902f070201b989fa1b62248864c987e0bc204503ed60e82e15cca2f870",
+        "decision_id_after": "6327da902f070201b989fa1b62248864c987e0bc204503ed60e82e15cca2f870",
+        "detail": "typed refusal UNSUPPORTED_DISCRETIONARY_DECISION of declare_attacker (actor 523e0bc5-e7dd-42dc-857e-37fd6a397abf, revision/decision 6327da902f070201b989fa1b62248864c987e0bc204503ed60e82e15cca2f870): no action submitted; the same frame is still pending and the public event offset is unchanged",
+        "event_offset_after": 6,
+        "event_offset_before": 6,
+        "frame_digest": "13cc2f22d938fb748836def04c8a45fac9a39668d187a414ba4fbf3e41b6b28d",
+        "kind": "UNSUPPORTED_DISCRETIONARY_DECISION",
+        "offered_option_ids": [
+          "6327da902f070201b989fa1b62248864c987e0bc204503ed60e82e15cca2f870:4cfcf23381e8b0620113a3c52f824e094cce140b11fbf8e10a8a8d2be6b780eb",
+          "6327da902f070201b989fa1b62248864c987e0bc204503ed60e82e15cca2f870:ec0a91bb510095e9be6a9cefb196d319af41876df8fe3e13dc911e7eefd06daa",
+          "6327da902f070201b989fa1b62248864c987e0bc204503ed60e82e15cca2f870:65cd247702f939f1c152dbca91595c442f8baa83dc149954f5d214811663ad23",
+          "6327da902f070201b989fa1b62248864c987e0bc204503ed60e82e15cca2f870:7388df058e5ba73cadc97981f856e7fbc08ce0afadce6dd2c215c39e5f2d9ba8"
+        ],
+        "schema_version": "commander-lab.typed-decision-refusal/1.0.0",
+        "state_mutated": false,
+        "submissions_in_window": [],
+        "transport_window": [
+          "get_midgame_decision",
+          "get_midgame_events"
+        ],
+        "well_formed": true
+      }
+    ]
+  },
+  "outcome": "PASS",
+  "receipt_digest": "4e5162ecba02aa9fa4b7769f249d9de18c19638af159b9fa4e8e66002ee27ef8",
+  "runner_digest": "288db3cea7c8ea5bb1344496ef2be498b9424fd959f48c151f36f4a2fa3adeb2",
+  "runtime_receipt_digest": "eeeedfda2fc5838551cffae596439504f262cf210d3982c98f714b916cddb3e9",
+  "schema_version": "commander-lab.positive-fixture-receipt/1.0.0",
+  "test_identity": "midgame-lane:placement-obligation#NEGATIVE_INTERNAL_AI",
+  "variance_source": null
+}
