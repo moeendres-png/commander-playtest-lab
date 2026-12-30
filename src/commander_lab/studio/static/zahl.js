@@ -34,6 +34,8 @@ const StudioZahl = (() => {
   const has = (zahl, key) => Object.prototype.hasOwnProperty.call(zahl, key);
   const ui = () => (typeof StudioUI !== "undefined" ? StudioUI : null);
   const copy = (en, de) => ui()?.workspaceText?.(en, de) ?? de;
+  // A German text field of a figure (the server writes it) in the page language.
+  const server = (text) => (text && copy(true, false) && ui()?.englishError ? ui().englishError(text) : text);
 
   // Every rule the object breaks (empty array = a valid contract).
   function pruefe(zahl) {
@@ -109,7 +111,7 @@ const StudioZahl = (() => {
     const helpers = ui();
     if (!helpers || zahl.N === null || zahl.N === undefined) return null;
     const n = zahl.n === null || zahl.n === undefined ? UNKNOWN() : helpers.num(zahl.n, 0);
-    return `${n} / ${helpers.num(zahl.N, 0)} ${zahl.bezug}`;
+    return `${n} / ${helpers.num(zahl.N, 0)} ${server(zahl.bezug)}`;
   }
 
   // Deck state and pilot of a simulated figure: always shown, unknown stays "unbekannt".
@@ -118,16 +120,16 @@ const StudioZahl = (() => {
     const short = (hash) => (isText(hash) ? hash.slice(0, 12) : UNKNOWN());
     const stand = `${copy("Revision", "Stand")} ${short(zahl.stand_hash)}${has(zahl, "basis_hash") ? ` ${copy("versus", "gegen")} ${short(zahl.basis_hash)}` : ""}`;
     const names = Array.isArray(zahl.piloten) && zahl.piloten.length ? ` (${zahl.piloten.join(", ")})` : "";
-    return `SIMULATED_RESULT · ${stand} · Pilot: ${zahl.pilot}${names}`;
+    return `SIMULATED_RESULT · ${stand} · Pilot: ${server(zahl.pilot)}${names}`;
   }
 
   function herkunftText(zahl) {
-    const parts = [`${copy("Source", "Quelle")}: ${zahl.quelle}`];
-    if (isText(zahl.kohorte)) parts.push(`${copy("Cohort", "Kohorte")}: ${zahl.kohorte}`);
+    const parts = [`${copy("Source", "Quelle")}: ${server(zahl.quelle)}`];
+    if (isText(zahl.kohorte)) parts.push(`${copy("Cohort", "Kohorte")}: ${server(zahl.kohorte)}`);
     if (isText(zahl.stand_datum)) parts.push(`${copy("Data as of", "Datenstand")}: ${zahl.stand_datum}`);
     return parts.join(" · ");
   }
-  const hinweisText = (zahl) => (Array.isArray(zahl.hinweise) && zahl.hinweise.length ? `${copy("Notes", "Hinweise")}: ${zahl.hinweise.join(" · ")}` : null);
+  const hinweisText = (zahl) => (Array.isArray(zahl.hinweise) && zahl.hinweise.length ? `${copy("Notes", "Hinweise")}: ${zahl.hinweise.map(server).join(" · ")}` : null);
 
   // Pure view model: everything a cell shows, as text. An invalid figure shows no number.
   function modell(zahl) {
