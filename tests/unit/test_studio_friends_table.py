@@ -355,3 +355,35 @@ def test_an_answer_without_the_number_is_refused_before_it_reaches_the_engine() 
     assert answer({"numeric_min": 0, "numeric_max": 4}, numeric_choice=0)["accepted"]
     assert answer({"numeric_legs": [{"min": 0}]}, numeric_choices=[0])["accepted"]
     assert answer({})["accepted"]
+
+
+def test_nobody_waits_for_a_person_who_conceded() -> None:
+    """The open question of a seat that gave up goes to the AI, and the seat stays given up."""
+    source = SimpleNamespace(
+        human_seats=frozenset({0, 1}),
+        private_seats=True,
+        _lock=threading.RLock(),
+        _player_ids_by_seat={1: "p1"},
+        _conceded_seats=set(),
+        _eliminated_seats=set(),
+        _can_concede_by_seat={},
+        _ai_controlled=set(),
+        _ever_ai_controlled=set(),
+        _publish_status=lambda *_: None,
+        _notify_change=lambda: None,
+    )
+    session = cast(Any, source)
+    still_asked = {"terminal": False, "decision": {"seat": 1}}
+    match = SimpleNamespace(
+        concede_offer=lambda _actor: {"concede_available": True},
+        concede=lambda _actor, raise_on_failure: still_asked,
+    )
+    command = play._InteractiveCommand("concede", 1)
+    play.InteractiveGameSession._run_concede_command(session, cast(Any, match), command, {})
+    assert command.error is None and command.result is not None
+    assert command.result["eliminated"] and not command.result["concede_pending_decision"]
+    assert source._ai_controlled == {1}
+    assert play.InteractiveGameSession.ai_controls(session, 1) is False  # gone, not "AI plays on"
+    back = play._InteractiveCommand("seat_control", (1, False))
+    play.InteractiveGameSession._run_seat_control(session, back)
+    assert isinstance(back.error, ValueError) and source._ai_controlled == {1}

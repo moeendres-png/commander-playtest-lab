@@ -7,6 +7,22 @@
 - Der Spieltisch (`partie.html`) bleibt nur Englisch, ohne Umschalter. Nicht übersetzen (Owner im
   Projekt-Thread, 2026-12-22).
 
+## Mit Freunden im WLAN (2026-12-30)
+
+- Der Gastgeber öffnet `/freunde.html` in seinem Studio. Solange der Tisch offen ist, hört ein eigener kleiner
+  Server (`friends_web.py`, Port 8766 bis 8775) im Heimnetz; das Studio selbst bleibt auf `127.0.0.1`.
+  Freunde öffnen den Link oder scannen den QR-Code und geben den Tisch-Code ein. Es ist einfaches HTTP:
+  nur im eigenen WLAN benutzen, nicht ins Internet freigeben.
+- Jede Person hat eine eigene Sicht (`_SeatView` in `play.py`). Wer wartet, bekommt den Tisch ohne Frage und
+  Optionen (`table_view_of`) und die zuletzt gezeigte eigene Hand (`remembered_hand`). Eine neue Angabe im
+  Spielstand gehört zuerst in diese Trennung, dann auf die Seite.
+- Ein mitgebrachtes Deck gehört dem Gerät (Cookie `table_device`). Der Kartenbestand für Spieldecks sind alle
+  Karten, die die gepinnte Engine kann, nicht nur die Sammlung.
+- Fehlt in einer Antwort die verlangte Zahl, beendet XMage die Partie. `submit_decision` weist das vorher ab.
+- Wer aufgibt, dessen offene Frage beantwortet die KI. Sonst warten alle auf jemanden, der weg ist.
+- Auf dem Feld zeigt eine Kachel nur Bild, Name und Stärke (`partie_karten.css`); die ganze Karte erscheint groß
+  in der Mitte, per Maus oder mit gehaltenem Finger.
+
 ## Deckimport (#2558, #2561, 2026-12-24)
 
 - Sideboard, Maybeboard, Companion, Cuts und Considering bleiben draußen und werden gezählt, auch als

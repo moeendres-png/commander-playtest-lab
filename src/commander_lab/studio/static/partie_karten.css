@@ -114,6 +114,7 @@
   body:has(>#game)>#controls{grid-column:2;grid-row:5}
   #controls .pass-element{grid-template-columns:1fr 1fr}#controls .pass-element button:first-child{grid-column:1/-1}
   body:has(>#game)>#hand-dock{grid-column:1;grid-row:2/6;align-self:end;height:96px;overflow:clip;overflow-clip-margin:20px}
+  body:has(#human-decision:not([hidden])) #board-bar:not(:has(button.primary)){display:none}
   .cards.hand-fan{--hand-card-width:88px;padding-top:var(--sp-2)}
 }
 @media (prefers-reduced-motion:reduce){.perm-row .card.perm{transition:none}#preview.card-preview{animation:none}}

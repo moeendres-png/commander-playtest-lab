@@ -154,6 +154,8 @@ function localizeActionText(text) {
   let s = typeof StudioPrompts !== "undefined"
     ? StudioPrompts.stripHtmlAndNormalize(text)
     : text.replace(/<[^>]*>/g, " ").replace(/Full Game Seat (\d+)/g, "Seat $1").replace(/\s+/g, " ").trim();
+  // at a table with friends every seat has a person's name
+  if (typeof state !== "undefined" && state.header && state.header.private_seats) s = s.replace(/\bSeat (\d+)\b/g, (_seat, number) => seatName(Number(number) - 1));
   const pool = /^Spend (\w+) mana from pool$/.exec(s);
   if (pool) return `Spend mana from pool: ${POOL_COLORS[pool[1].toLowerCase()] || pool[1]}`;
   if (s.includes(" — ")) {
@@ -6209,7 +6211,7 @@ function renderDirectorPanel() {
       h("h3", { class: "director-title" }, "You are out — how do you want to continue?"),
       h("ul", { class: "director-summary" }, directorSummaryLines(seat).map((line) => h("li", null, line))),
       h("div", { class: "director-actions" },
-        h("button", { type: "button", onclick: () => { newGame(); } }, "New game"),
+        state.header && state.header.private_seats ? null : h("button", { type: "button", onclick: () => { newGame(); } }, "New game"),
         h("button", { type: "button", onclick: () => enterDirectorMode() }, "Director mode — keep watching"))
     );
     return;

@@ -1069,6 +1069,9 @@ class InteractiveGameSession:
                 self._ai_controlled.add(seat)
                 self._ever_ai_controlled.add(seat)
             else:
+                if seat in self._conceded_seats:
+                    cmd.reject(ValueError("this seat has conceded"))
+                    return
                 self._ai_controlled.discard(seat)
         self._notify_change()
         cmd.resolve({"seat": seat, "ai": bool(to_ai)})
@@ -1114,6 +1117,11 @@ class InteractiveGameSession:
             dec = next_status.get("decision")
             pending_decision_remains = isinstance(dec, Mapping) and dec.get("seat") == seat
             with self._lock:
+                if self.private_seats:
+                    # nobody waits for a person who gave up: the AI answers what is still open
+                    self._ai_controlled.add(seat)
+                    self._ever_ai_controlled.add(seat)
+                    pending_decision_remains = False
                 self._conceded_seats.add(seat)
                 self._can_concede_by_seat[seat] = False
                 if not pending_decision_remains or bool(next_status.get("terminal")):
@@ -1509,7 +1517,7 @@ class InteractiveGameSession:
                     "private_seats": True,
                     "people_seats": sorted(self.human_seats),
                     "waiting_for_seat": self._waiting_seat,
-                    "ai_controlled_seats": sorted(self._ai_controlled),
+                    "ai_controlled_seats": sorted(self._ai_controlled - self._conceded_seats),
                     "table_now": view.table_now if self._running else None,
                 }
                 if self.private_seats
@@ -1610,7 +1618,7 @@ class InteractiveGameSession:
 
     def ai_controls(self, seat: int) -> bool:
         with self._lock:
-            return seat in self._ai_controlled
+            return seat in self._ai_controlled - self._conceded_seats
 
     def set_seat_control(self, seat: int, *, ai: bool) -> dict[str, object]:
         """The AI plays on for a person who left the table (``ai``), or the person is back."""
