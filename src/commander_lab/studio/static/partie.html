@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="partie.css">
 <link rel="stylesheet" href="partie_tisch.css">
+<link rel="stylesheet" href="partie_freunde.css">
 <script src="ui.js"></script>
 </head>
 <body>
@@ -53,9 +54,9 @@
     <span id="replay-note" class="muted" hidden>AI hands revealed (game finished)</span>
   </span>
   <span id="pass-element" class="pass-element" role="group" aria-label="Passing" hidden>
-    <button id="pass-once" type="button" title="Pass priority once (Space)">Pass (Space)</button>
-    <button id="pass-continue" type="button" aria-pressed="false" title="Passes on priority until something happens: an opponent object on the stack, any question that is not priority, or my own turn (Enter)">Continue (Enter)</button>
-    <button id="pass-to-my-turn" type="button" aria-pressed="false" title="Passes on priority until my own turn; still stops at every question that is not priority (Shift+Enter)">To my turn (Shift+Enter)</button>
+    <button id="pass-once" type="button" title="Pass priority once (Space)">Pass<span class="key-hint"> (Space)</span></button>
+    <button id="pass-continue" type="button" aria-pressed="false" title="Passes on priority until something happens: an opponent object on the stack, any question that is not priority, or my own turn (Enter)">Continue<span class="key-hint"> (Enter)</span></button>
+    <button id="pass-to-my-turn" type="button" aria-pressed="false" title="Passes on priority until my own turn; still stops at every question that is not priority (Shift+Enter)">To my turn<span class="key-hint"> (Shift+Enter)</span></button>
     <span id="pass-rule" class="muted">Only ever sends the engine's own pass option. Continue stops at an opponent object on the stack, any other question, and my turn.</span>
   </span>
 </div>
@@ -154,5 +155,6 @@
 <script src="motion.js"></script>
 <script src="partie.js"></script>
 <script src="partie_tisch.js"></script>
+<script src="partie_freunde.js"></script>
 </body>
 </html>

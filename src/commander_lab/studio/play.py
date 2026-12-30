@@ -59,11 +59,14 @@ from .games import (
     RecordingPolicy,
     cohort_fields,
     free_game_id,
+    hand_cards,
     is_hidden_ai_pass,
     redact_frame_for_human_seats,
     redact_pilot_state_for_human_seats,
+    remembered_hand,
     running_header,
     seats_shown_after_end,
+    table_view_of,
     viewer_seats,
 )
 from .launch import bridge_jar_sha256, engine_command, interactive_bridge_command
@@ -723,6 +726,31 @@ class _SeatView:
         self.revision = 0
         # what of the last published status a page can see (see ``_publish_status``)
         self.published: tuple[object, ...] = (None, False, (), (), None)
+        # the table while another person decides, and the hands last shown to this view
+        self.table_now: dict[str, object] | None = None
+        self.hands: dict[int, list[Mapping[str, object]]] = {}
+
+    def keep_hands(self, decision: Mapping[str, object]) -> None:
+        """Remember the own hand of every decision that shows it."""
+        seat = decision.get("seat")
+        state = decision.get("pilot_state")
+        if type(seat) is int and seat in self.seats and isinstance(state, Mapping):
+            cards = hand_cards(state, seat)
+            if cards is not None:
+                self.hands[seat] = [dict(card) for card in cards]
+
+    def show_own_hands(self, frame: dict[str, object], decision: Mapping[str, object]) -> None:
+        """Put the last known own hand on a frame of somebody else, which never carries it."""
+        state = decision.get("pilot_state")
+        players = frame.get("players")
+        if not isinstance(state, Mapping) or not isinstance(players, list):
+            return
+        for row in players:
+            seat = row.get("seat")
+            if seat in self.hands and "hand" not in row:
+                row["hand"], outdated = remembered_hand(self.hands[seat], state, seat)
+                if outdated:
+                    row["hand_outdated"] = True
 
 
 class InteractiveGameSession:
@@ -919,6 +947,7 @@ class InteractiveGameSession:
                 self._forced_passes_answered = answered
             for view in self._views:
                 view.pending = None
+                view.table_now = None
             self._pending_raw_decision = None
             self._waiting_seat = None
             seat = decision.get("seat") if isinstance(decision, Mapping) else None
@@ -946,8 +975,13 @@ class InteractiveGameSession:
                 sanitized["can_concede"] = self._can_concede_locked(view)
                 view.pending = sanitized
                 self._pending_raw_decision = copy.deepcopy(dict(decision))
+                view.keep_hands(decision)
                 if self.private_seats:
                     self._waiting_seat = seat
+                    for other in self._views:
+                        if other is not view:
+                            other.table_now = table_view_of(decision, other.seats)
+                            other.show_own_hands(other.table_now, decision)
             # A new revision only for a visible change: a bump for a hidden AI pass would
             # count what that seat could do, like the frame itself.
             changed = False
@@ -985,8 +1019,11 @@ class InteractiveGameSession:
             self._waiting_seat = None
             for view in self._views:
                 hidden = is_hidden_ai_pass(frame, view.seats)
+                view.keep_hands(decision)
+                view.table_now = None
                 if not hidden:
                     redacted = redact_frame_for_human_seats(frame, view.seats)
+                    view.show_own_hands(redacted, decision)
                     redacted["n"] = len(view.frames) + 1
                     view.frames.append(redacted)
                 answered = view.pending is not None
@@ -1454,6 +1491,7 @@ class InteractiveGameSession:
                     "people_seats": sorted(self.human_seats),
                     "waiting_for_seat": self._waiting_seat,
                     "ai_controlled_seats": sorted(self._ai_controlled),
+                    "table_now": view.table_now if self._running else None,
                 }
                 if self.private_seats
                 else {}

@@ -99,6 +99,11 @@ const seatName = (seat) => {
   const row = rows.find((entry) => entry && entry.seat === seat);
   return row && typeof row.player_name === "string" && row.player_name ? row.player_name : `Seat ${seat + 1}`;
 };
+// The short tag of the log lines: the name where a person sits, S1, S2 … at an unnamed table.
+const seatTag = (seat) => {
+  const name = seatName(seat ?? 0);
+  return /^Seat \d+$/.test(name) ? `S${(seat ?? 0) + 1}` : name.length > 10 ? `${name.slice(0, 9)}…` : name;
+};
 // The pill in the header says what the open game is, from the server's reading of the game log
 // (`cohort`, `played_seats`, `table_size`; StudioCohort). Nothing is guessed here: with no record yet it claims
 // nothing, and an unreadable origin is never worded as a simulation (#1662).
@@ -442,7 +447,14 @@ function isAtLiveTail() {
 }
 function currentFrameObj() {
   const atLiveTail = isAtLiveTail();
-  return atLiveTail ? pilotStateToFrame(state.pendingDecision) : state.frames[state.index];
+  return atLiveTail ? pilotStateToFrame(state.pendingDecision) : shownFrame();
+}
+// While another person decides, the newest step is the table as it lies now (`table_now`): the log
+// gets that step only with the answer. An earlier step stays the recorded one.
+function shownFrame() {
+  const now = state.tableNow;
+  return now && state.running && !state.pendingDecision && state.index >= Math.max(0, state.frames.length - 1)
+    ? now : state.frames[state.index];
 }
 function currentTargetMode() {
   if (!isAtLiveTail() || state.ff.on || state.submitting || typeof StudioDragTargetUX === "undefined") return { active: false, paused: false };
@@ -871,7 +883,7 @@ function renderBoardBar(pending, model) {
   if (tm.active) {
     bar.append(
       h("span", { class: "target-mode-pill", id: "target-mode-pill" }, `🎯 Target mode active${tm.sourceName ? `: ${tm.sourceName}` : ""}`),
-      h("button", { type: "button", class: "small", id: "target-mode-toggle", onclick: () => dismissTargetMode() }, "Hide (Esc)")
+      h("button", { type: "button", class: "small", id: "target-mode-toggle", onclick: () => dismissTargetMode() }, "Hide", h("span", { class: "key-hint" }, " (Esc)"))
     );
   } else if (tm.paused) {
     bar.append(
@@ -1842,7 +1854,7 @@ function seatPanel(player, frame) {
     ? Boolean(state.running && state.pendingDecision && state.index >= Math.max(0, state.frames.length - 1))
     : Boolean(state.running && state.index >= Math.max(0, state.frames.length - 1));
   const waitInfo = typeof StudioTurnBar !== "undefined" && StudioTurnBar.buildWaitingInfo
-    ? StudioTurnBar.buildWaitingInfo(frame, state.interactive && state.running ? state.pendingDecision : null, { seatName, classLabelOf: (c) => CLASSES[c] || c, humanSeats: state.humanSeats, running: state.running, interactive: state.interactive, atLiveTail: atSeatLiveTail })
+    ? StudioTurnBar.buildWaitingInfo(frame, state.interactive && state.running ? state.pendingDecision : null, { seatName, classLabelOf: (c) => CLASSES[c] || c, humanSeats: state.humanSeats, running: state.running, interactive: state.interactive, atLiveTail: atSeatLiveTail || state.index >= Math.max(0, state.frames.length - 1), waitingForSeat: state.waitingForSeat })
     : null;
   const seatWaiting = Boolean(waitInfo && waitInfo.waitingSeat === player.seat);
   const lifeInfo = typeof StudioBoardUX !== "undefined"
@@ -3239,7 +3251,7 @@ function renderCombatPreview(preview) {
 
 function refreshCombatPreviewLive() {
   const atLiveTail = state.interactive && state.running && state.pendingDecision && state.index >= Math.max(0, state.frames.length - 1);
-  const frame = atLiveTail ? pilotStateToFrame(state.pendingDecision) : state.frames[state.index];
+  const frame = atLiveTail ? pilotStateToFrame(state.pendingDecision) : shownFrame();
   if (!frame) {
     state.combatPreview = null;
     renderCombatPreview(null);
@@ -3660,6 +3672,7 @@ function renderHandDock(handOwner, handSeat, revealedNote, frame, atLiveTail) {
   if (summaryEl) {
     summaryEl.textContent = "";
     summaryEl.append(h("span", { class: "pill" }, `${names.length} cards`));
+    if (handOwner && handOwner.hand_outdated) summaryEl.append(h("span", { class: "pill warn", title: "Your hand has changed. The page shows the new cards with your next decision." }, "changed"));
     const playableCount = classified.filter((c) => c.status === "playable").length;
     const blockedCount = classified.filter((c) => c.status === "blocked").length;
     if (isHumanOwn && names.length) {
@@ -3741,7 +3754,8 @@ function renderPhaseBar(frame, atLiveTail) {
   if (!bar) return;
   if (typeof StudioTurnBar === "undefined") { bar.hidden = true; return; }
   bar.textContent = "";
-  const isAtLive = frame ? (state.interactive ? Boolean(atLiveTail) : state.index >= Math.max(0, state.frames.length - 1)) : true;
+  // at the newest step the page is live, also while another person (and not this page) decides
+  const isAtLive = frame ? Boolean(atLiveTail) || state.index >= Math.max(0, state.frames.length - 1) : true;
   const pending = atLiveTail && state.interactive && state.running ? state.pendingDecision : null;
   const timeline = StudioTurnBar.buildPhaseTimeline(frame);
   const waitInfo = StudioTurnBar.buildWaitingInfo(frame, pending, {
@@ -3750,7 +3764,8 @@ function renderPhaseBar(frame, atLiveTail) {
     humanSeats: state.humanSeats,
     running: state.running,
     interactive: state.interactive,
-    atLiveTail: isAtLive
+    atLiveTail: isAtLive,
+    waitingForSeat: state.waitingForSeat
   });
   const track = h("div", { class: "phase-track", role: "list", "aria-label": "Phases of the turn" });
   for (const phase of timeline.phases) {
@@ -4410,8 +4425,10 @@ function renderMatchReport(postgame, gameId) {
     : null;
 
   // first in the report, so that the way back to the table never has to be scrolled to
+  // a game with friends goes on in the lobby, where everybody sits down again
+  const withFriends = Boolean(state.header && state.header.private_seats);
   const actions = h("div", { class: "match-actions" },
-    h("button", {
+    withFriends ? h("a", { class: "match-rematch button-link", href: "freunde.html" }, "Back to the lobby") : h("button", {
       type: "button",
       class: "match-rematch",
       onclick: () => { if (typeof rematchLastTable === "function") void rematchLastTable(); },
@@ -4708,7 +4725,7 @@ function renderView() {
     }
   }
   const atLiveTail = state.interactive && state.running && state.pendingDecision && state.index >= Math.max(0, state.frames.length - 1);
-  const frame = atLiveTail ? pilotStateToFrame(state.pendingDecision) : state.frames[state.index];
+  const frame = atLiveTail ? pilotStateToFrame(state.pendingDecision) : shownFrame();
   // board clicks exist only on the live decision of the human, never on a recorded frame
   state.clickActive = Boolean(atLiveTail && state.click && state.click.kind !== "none" && state.click.decisionId === state.pendingDecision.decision_id && !state.submitting && !state.ff.on);
   const clickSig = state.clickActive ? JSON.stringify([state.click.decisionId, state.selectedOptions]) : "";
@@ -4728,7 +4745,11 @@ function renderView() {
     if (typeof renderPhaseBar === "function") renderPhaseBar(null, false);
     if (typeof renderDecisionBar === "function") renderDecisionBar(null, false);
     renderPlayLiveCommand();
-    if (state.running) {
+    if (state.running && Number.isInteger(state.waitingForSeat) && !state.pendingDecision) {
+      // the engine is up: another person decides first (who starts, the opening hand)
+      if (typeof syncEngineStartBusy === "function") syncEngineStartBusy(false);
+      table.replaceChildren(h("div", { class: "empty" }, `${seatName(state.waitingForSeat)} decides first. Your table appears in a moment.`));
+    } else if (state.running) {
       const busy = typeof syncEngineStartBusy === "function" ? syncEngineStartBusy(true) : null;
       if (busy) {
         if (table.firstElementChild !== busy.el || table.children.length !== 1) {
@@ -4805,7 +4826,7 @@ function renderView() {
       if (state.focusSeat !== null) {
         modeBar.append(
           h("span", null, "Focus view: ", h("b", { class: `s${state.focusSeat}` }, seatName(state.focusSeat)), ` · ${seatLabel(state.focusSeat)}`),
-          h("button", { type: "button", class: "seat-focus-btn", onclick: () => toggleFocusSeat(null) }, "⊞ Back to the grid (Esc)")
+          h("button", { type: "button", class: "seat-focus-btn", onclick: () => toggleFocusSeat(null) }, "⊞ Back to the grid", h("span", { class: "key-hint" }, " (Esc)"))
         );
       }
       if (duelAlive) {
@@ -4887,10 +4908,10 @@ function renderView() {
     : frame.prompt;
   const askLabel = CLASSES[frame.decision_class] || frame.decision_class;
   const askSummary = [askLabel, rawAskPrompt === askLabel ? null : rawAskPrompt, frame.source ? `Source: ${frame.source}` : null, typeof frame.options === "number" ? `${frame.options} options` : null].filter(Boolean).join(" · ");
-  const askNodes = typeof StudioPrompts !== "undefined" && StudioPrompts.renderRichGameText
+  const askNodes = frame === state.tableNow ? [] : typeof StudioPrompts !== "undefined" && StudioPrompts.renderRichGameText
     ? StudioPrompts.renderRichGameText(h, askSummary)
     : [askSummary];
-  const whatText = atLiveTail ? "Waiting for your decision" : answer(frame);
+  const whatText = atLiveTail ? "Waiting for your decision" : frame === state.tableNow ? "is deciding" : answer(frame);
   const whatNodes = typeof StudioPrompts !== "undefined" && StudioPrompts.renderRichGameText
     ? StudioPrompts.renderRichGameText(h, whatText)
     : [whatText];
@@ -5019,7 +5040,7 @@ function buildLogTile(index, frame, info, ansText) {
     }
   },
     h("span", { class: "log-icon", "aria-hidden": "true" }, info.icon),
-    h("span", { class: `tag s${frame.seat}` }, `S${(frame.seat ?? 0) + 1}`),
+    h("span", { class: `tag s${frame.seat}` }, seatTag(frame.seat)),
     h("span", { class: "log-short" }, ...shortNodes),
     cardBtn);
   const detailBox = info.hasExtraDetail
@@ -5192,7 +5213,7 @@ function appendLog(from) {
     if (isMinor(frame)) continue;
     const ansText = answer(frame);
     if (typeof StudioBoardUX === "undefined" || !StudioBoardUX.classifyLogEntry) {
-      const el = h("div", { class: "line", onclick: () => { if (!StudioReplay.isReplayAvailable(state)) return; setPlaying(false); go(index); } }, h("span", { class: `tag s${frame.seat}` }, `S${(frame.seat ?? 0) + 1}`), ansText);
+      const el = h("div", { class: "line", onclick: () => { if (!StudioReplay.isReplayAvailable(state)) return; setPlaying(false); go(index); } }, h("span", { class: `tag s${frame.seat}` }, seatTag(frame.seat)), ansText);
       log.append(el);
       state.lines.push({ index, el });
       continue;
@@ -5216,7 +5237,7 @@ function appendLog(from) {
         const detailsEl = h("details", { class: "log-group-tile", "data-collapse-count": String(activeRun.items.length) },
           h("summary", null,
             h("span", { class: "log-icon", "aria-hidden": "true" }, info.icon),
-            h("span", { class: `tag s${frame.seat}` }, `S${(frame.seat ?? 0) + 1}`),
+            h("span", { class: `tag s${frame.seat}` }, seatTag(frame.seat)),
             countEl,
             h("span", null, info.collapseTitle),
             cardBtn),
@@ -5396,7 +5417,7 @@ function eventIndexRow(event, active) {
     },
   },
     event.icon ? h("span", { class: "log-icon", "aria-hidden": "true" }, event.icon) : null,
-    Number.isInteger(event.seat) ? h("span", { class: `tag s${event.seat}` }, `S${event.seat + 1}`) : null,
+    Number.isInteger(event.seat) ? h("span", { class: `tag s${event.seat}` }, seatTag(event.seat)) : null,
     Number.isInteger(event.turn) ? h("span", { class: "muted" }, `Turn ${event.turn}`) : null,
     h("span", { class: "event-label" }, event.cardName || event.label),
     event.cardName && event.label && event.label !== event.cardName ? h("span", { class: "muted" }, event.label) : null);
@@ -5755,6 +5776,8 @@ async function loadMoreOnce(hold, prefetched) {
     renderCohortPill();
     state.result = page.result;
     state.running = page.running;
+    state.waitingForSeat = page.running && Number.isInteger(page.waiting_for_seat) ? page.waiting_for_seat : null;
+    state.tableNow = page.running && page.table_now && typeof page.table_now === "object" ? { ...page.table_now, n: (page.total || 0) + 1 } : null;
     state.revision = state.interactive ? StudioFollow.parseRevision(page) : null;
     const rawForced = page.forced_passes_answered_by_engine;
     if (typeof rawForced === "number" && Number.isFinite(rawForced) && rawForced >= 0) {

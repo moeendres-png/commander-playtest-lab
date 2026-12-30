@@ -296,7 +296,11 @@ class FriendsHost:
             if waiting:
                 raise FriendsError("ready", "Noch nicht bereit: " + ", ".join(waiting))
             decks = [self._decks[number] for number in range(len(self._seats))]
-            names = {number: self._seats[number].name for number in people}
+            machines = [i for i, seat in enumerate(self._seats) if seat.kind == "ai"]
+            names = {number: self._seats[number].name for number in people} | {
+                number: "AI" if len(machines) == 1 else f"AI {count}"
+                for count, number in enumerate(machines, start=1)
+            }
             host_seat = self.host_seat()
             self._starting = True
             self._revision += 1

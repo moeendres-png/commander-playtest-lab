@@ -1149,6 +1149,68 @@ def redact_frame_for_human_seats(
     return copy_frame
 
 
+_TABLE_ZONES = ("battlefield", "graveyard", "exile", "command", "stack")
+
+
+def hand_cards(pilot_state: Mapping[str, object], seat: int) -> list[dict[str, object]] | None:
+    """The hand of ``seat`` as its own observation shows it, or None where it is not shown."""
+    for player in _items(pilot_state.get("players")):
+        if _whole(player.get("seat")) == seat and isinstance(player.get("hand"), list):
+            return _items(player.get("hand"))
+    return None
+
+
+def remembered_hand(
+    known: Sequence[Mapping[str, object]], pilot_state: Mapping[str, object], seat: int
+) -> tuple[list[str], bool]:
+    """What a person holds while somebody else decides: the hand last shown to that person,
+    without the cards that lie open on the table by now. The second value says that the public
+    number of cards no longer fits, so the list is only the last known one.
+
+    Another seat's observation never carries this hand, and nothing is read out of it here except
+    public zones and the public count.
+    """
+    zones: list[object] = [pilot_state.get("stack")]
+    count: int | None = None
+    for player in _items(pilot_state.get("players")):
+        zones.extend(player.get(zone) for zone in _TABLE_ZONES)
+        if _whole(player.get("seat")) == seat:
+            count = _whole(player.get("hand_count"))
+    on_table = {
+        str(card[key])
+        for zone in zones
+        for card in _items(zone)
+        for key in ("object_id", "source_object_id", "card_id")
+        if card.get(key)
+    }
+    held = [card for card in known if str(card.get("object_id")) not in on_table]
+    return [_card_name(card) for card in held], count is not None and count != len(held)
+
+
+def table_view_of(decision: Mapping[str, object], seats: AbstractSet[int]) -> dict[str, object]:
+    """The table at a decision that is still open, for the people who wait for it.
+
+    Board, stack and turn are the public part of the frame the log will get; the question, its
+    source and its options stay with the person who decides.
+    """
+    frame = redact_frame_for_human_seats(_build_open_frame(decision), frozenset(seats))
+    return {
+        **{
+            key: frame.get(key)
+            for key in ("kind", "n", "turn", "phase", "step", "active_seat", "seat", "players")
+        },
+        "stack": frame.get("stack"),
+        "decision_class": "priority",
+        "prompt": "",
+        "options": None,
+        "chosen": [],
+    }
+
+
+def _build_open_frame(decision: Mapping[str, object]) -> dict[str, object]:
+    return _build_frame(0, decision, {}, option_count=0, chosen=[], ids=True)
+
+
 def running_header(header: Mapping[str, object]) -> dict[str, object]:
     """The header of a running game with friends: without the seed (it fixes every shuffle) and
     without what was read out of the other people's decks."""

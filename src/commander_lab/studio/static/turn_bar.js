@@ -111,6 +111,14 @@ const StudioTurnBar = (() => {
     const interactive = Boolean(opts.interactive);
     const atLiveTail = opts.atLiveTail !== false;
 
+    if (running && !frame && !pendingDecision && Number.isInteger(opts.waitingForSeat)) {
+      return {
+        waitingSeat: opts.waitingForSeat, activeSeat: null, isHumanWaiting: false,
+        badgeLabel: `Waiting for ${seatName(opts.waitingForSeat)}`,
+        bannerText: `Waiting for ${seatName(opts.waitingForSeat)}`
+      };
+    }
+
     if (running && !frame && !pendingDecision) {
       return {
         waitingSeat: null,
@@ -147,7 +155,8 @@ const StudioTurnBar = (() => {
     }
 
     if (running && frame) {
-      const waitSeat = Number.isInteger(frame.seat) ? frame.seat : frame.active_seat;
+      // a table with friends says whose decision is open; the frame only names who acted last
+      const waitSeat = Number.isInteger(opts.waitingForSeat) ? opts.waitingForSeat : Number.isInteger(frame.seat) ? frame.seat : frame.active_seat;
       return {
         waitingSeat: waitSeat,
         activeSeat: Number.isInteger(frame.active_seat) ? frame.active_seat : null,

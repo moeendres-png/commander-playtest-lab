@@ -377,14 +377,19 @@ def summarize_game_for_postgame(
     *,
     seat: int | None = None,
     live_game_ids: AbstractSet[str] | None = None,
+    viewer_seat: int | None = None,
 ) -> dict[str, object]:
-    """Build the postgame summary for one recorded game from its log."""
+    """Build the postgame summary for one recorded game from its log.
+
+    ``viewer_seat`` is the person who asks in a game with friends (default: the host).
+    """
     game = games.read_game(
         data_folder,
         game_id,
         start=0,
         count=1_000_000,
         live_game_ids=live_game_ids,
+        viewer_seat=viewer_seat,
     )
     total_frames = _whole(game.get("total")) or 0
     raw_frames = game.get("frames")
@@ -395,6 +400,7 @@ def summarize_game_for_postgame(
             start=0,
             count=total_frames,
             live_game_ids=live_game_ids,
+            viewer_seat=viewer_seat,
         )
         raw_frames = game.get("frames")
 
@@ -408,6 +414,10 @@ def summarize_game_for_postgame(
 
     data_class = games.game_cohort(header)
     human_seats_list = games.played_seats(header)
+    if header.get("private_seats") is True:
+        # one person's record of a game with friends: the seat of whoever asks, else the host's
+        own = viewer_seat if viewer_seat is not None else _whole(header.get("host_seat"))
+        human_seats_list = [own] if own in human_seats_list else []
     if seat is not None:
         focus_seat = seat
     elif human_seats_list:

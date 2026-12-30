@@ -1,0 +1,38 @@
+/* The table with friends inside the game: panel with people and chat, one-line notice, guest view.
+   A game without friends shows none of it. */
+#friends-btn{position:relative;min-height:36px;white-space:nowrap}
+.friends-badge{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:var(--radius-pill);background:var(--bad);color:#fff;font-size:var(--fs-s);line-height:20px;text-align:center}
+.friends-panel{position:fixed;z-index:40;top:56px;right:max(var(--sp-2),env(safe-area-inset-right));width:min(360px,calc(100vw - 16px));max-height:calc(100dvh - 72px);display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-3);background:var(--ink-1);border:1px solid var(--line-strong);border-radius:var(--radius-3);box-shadow:var(--shadow-3)}
+.friends-panel[hidden],.friends-strip[hidden],.friends-badge[hidden]{display:none}
+.friends-head{display:flex;justify-content:space-between;align-items:center}
+.friends-head h3{margin:0}
+.friends-people{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-1)}
+.friends-people li{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-2);min-height:32px}
+.friends-people li.away{opacity:.75}
+.friends-who{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.friends-lines{flex:1 1 180px;min-height:90px;overflow-y:auto;overscroll-behavior:contain;overflow-wrap:anywhere;border-top:1px solid var(--line);padding-top:var(--sp-2)}
+.friends-lines p{margin:0 0 var(--sp-1)}
+.friends-quick{display:flex;flex-wrap:wrap;gap:var(--sp-1)}
+.friends-form{display:flex;gap:var(--sp-2)}
+.friends-form input{flex:1;min-width:0;min-height:44px;font-size:16px}
+.friends-form button{min-height:44px}
+.friends-lobby{align-self:center;min-height:44px;display:inline-flex;align-items:center;color:var(--muted)}
+.friends-strip{position:fixed;z-index:35;top:56px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:var(--sp-3);max-width:calc(100vw - 16px);padding:var(--sp-2) var(--sp-4);border-radius:var(--radius-pill);background:var(--warn);color:#1a1200;font-weight:600;box-shadow:var(--shadow-2)}
+.match-actions .button-link{padding:0 var(--sp-4);border-radius:var(--radius-2);background:var(--accent);color:var(--accent-fg);text-decoration:none;font-weight:700}
+/* a game with friends starts and goes on in the lobby */
+.friends-game :is(#new-game,#rematch-btn){display:none}
+/* a guest has no Studio behind the table: no recordings, no deletion, no navigation */
+[data-guest="1"] :is(#new-game,#rematch-btn,#delete-game,#top label:has(#game-select),#game-info,#sim-pill,#areas,.shell-status-wrap,#bridge-status,.match-export,.postgame-note-form,.postgame-notes:has(.postgame-note-form),.postgame-meta){display:none!important}
+[data-guest="1"] #game-settings label:has(#speed){display:none}
+[data-guest="1"] #brand a{pointer-events:none}
+/* key names help only where there is a keyboard */
+@media (hover:none) and (pointer:coarse){
+  .key-hint{display:none}
+  .friends-btn-word{display:none}
+  #friends-btn{min-height:44px;min-width:44px}
+}
+@media (max-width:700px){.friends-panel{left:var(--sp-2);width:auto}}
+/* a line that can only ever say "not published" tells a player nothing */
+.threat-mana{display:none}
+/* while somebody else decides, the engine names no casts or tax of the own commander */
+.friends-game .near-command-tax:not([title^="Commander tax as published"]){display:none}

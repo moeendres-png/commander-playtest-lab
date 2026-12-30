@@ -5701,7 +5701,7 @@ function renderCase(overrides) {{
     'pilotStateToFrame', 'endText', 'seatPanel', 'seatName', 'seatLabel', 'answer',
     'renderOwnCombat', 'renderStackRail', 'cardTile', 'showZone', 'drawBlockLinks', 'lineFor',
     'turnDirectionState', 'buildTorchCompass', 'effectiveTableLayout', 'renderPlayLiveCommand',
-    grab('renderView') + '; return renderView;'
+    grab('shownFrame') + grab('renderView') + '; return renderView;'
   );
   const renderView = make(
     state, el, (tag, props, ...kids) => ({{tag, props, kids}}),

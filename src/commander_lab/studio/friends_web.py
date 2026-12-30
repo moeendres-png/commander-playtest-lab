@@ -26,7 +26,7 @@ from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request, 
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
-from . import games, launch, play_decks
+from . import games, launch, play_decks, postgame
 from .friends import DeckChoice, FriendsError, FriendsHost
 from .images import public_card
 from .play import DEFAULT_AI_DELAY_MS, InteractiveGameSession, InteractivePlayManager
@@ -435,6 +435,21 @@ def guest_app(
             )
         except (KeyError, ValueError) as error:
             raise HTTPException(404, "unknown game") from error
+
+    @app.get("/api/games/{game_id}/postgame")
+    def after_the_game(game_id: str, seat: int = Depends(my_seat)) -> dict[str, object]:
+        """The report of the own seat; nothing is stored and the host's notes stay with the host."""
+        try:
+            summary = postgame.summarize_game_for_postgame(
+                data_folder(),
+                my_game(game_id),
+                seat=seat,
+                live_game_ids=play_manager.live_ids(),
+                viewer_seat=seat,
+            )
+        except (KeyError, ValueError) as error:
+            raise HTTPException(404, "unknown game") from error
+        return {**summary, "notes": []}
 
     @app.post("/api/play/{game_id}/decision")
     def decide(game_id: str, body: AnswerBody, seat: int = Depends(my_seat)) -> dict[str, object]:
