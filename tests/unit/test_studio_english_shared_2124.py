@@ -79,7 +79,7 @@ console.log(JSON.stringify(labels));
     }
 
 
-def test_build_localizes_series_evidence_without_changing_shared_simulate_renderer() -> None:
+def test_series_evidence_in_build_follows_the_page_language() -> None:
     node = shutil.which("node")
     assert node
     source = r"""
@@ -87,21 +87,21 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const dir = process.argv[1];
-const app = fs.readFileSync(path.join(dir, "app.js"), "utf8");
 const shared = fs.readFileSync(path.join(dir, "deckseries.js"), "utf8");
-const adapter = app.slice(app.indexOf("const BUILD_SERIES_COPY"), app.indexOf("function renderCut"));
 const h = (tag, attrs, ...items) => ({tag, attrs, items});
-const built = new Function("h", shared + adapter +
-  ";return {legacy: deckSeriesCardEvidence(h), build: deckSeriesCardEvidence(buildSeriesH), diff: deckSeriesDiffEvidence(buildSeriesH, {series: []}, 'base', 'target')}"
-)(h);
-assert.equal(built.legacy.attrs.class, built.build.attrs.class);
-assert.match(built.legacy.items[0], /^kein Befund/);
-assert.match(built.build.items[0], /^No finding .*unknown, not zero/);
+const views = (language) => new Function("h", "StudioLocale", shared +
+  ";return {card: deckSeriesCardEvidence(h), diff: deckSeriesDiffEvidence(h, {series: []}, 'base', 'target')}"
+)(h, {language});
+const german = views("de");
+const built = views("en");
+assert.equal(german.card.attrs.class, built.card.attrs.class);
+assert.match(german.card.items[0], /^kein Befund/);
+assert.match(built.card.items[0], /^no finding .*unknown, not zero/i);
 console.log(built.diff.attrs.id);
 const text = JSON.stringify(built.diff);
 assert.match(text, /SIMULATED_RESULT/);
-assert.match(text, /exact revisions/);
-assert.match(text, /No finding: no saved series/);
+assert.match(text, /these exact revisions/);
+assert.match(text, /no finding: no saved series/i);
 """
     done = subprocess.run(
         [node, "-e", source, str(STATIC)], check=True, capture_output=True, text=True

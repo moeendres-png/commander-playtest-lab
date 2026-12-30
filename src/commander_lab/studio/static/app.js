@@ -73,14 +73,14 @@ function recordedGameRow(g) {
   const res = g.result || {};
   const tx = (english, german) => (typeof StudioLocale === "undefined" || StudioLocale.language === "de" ? german : english);
   let end = tx("cancelled", "abgebrochen");
-    if (g.running) {
-  end = tx("running", "läuft");
-    } else if (res.status === "finished") {
-  const winners = ((res.winner_seats || []).map((s) => s + 1)).join(", ");
+  if (g.running) {
+    end = tx("running", "läuft");
+  } else if (res.status === "finished") {
+    const winners = ((res.winner_seats || []).map((s) => s + 1)).join(", ");
     end = tx(`Winner seat ${winners || "none"}`, `Sieger Sitz ${winners || "keiner"}`);
-    } else if (res.failure_class || (res.failure_message && res.failure_message !== "abgebrochen")) {
-  const label = StudioUI.mapFailureReason ? StudioUI.mapFailureReason(res.failure_class || res.failure_message) : tx("Error", "Fehler");
-  end = tx(`failed (${label})`, `fehlgeschlagen (${label})`);
+  } else if (res.failure_class || (res.failure_message && res.failure_message !== "abgebrochen")) {
+    const label = StudioUI.mapFailureReason ? StudioUI.mapFailureReason(res.failure_class || res.failure_message) : tx("Error", "Fehler");
+    end = tx(`failed (${label})`, `fehlgeschlagen (${label})`);
   }
   const jarShort = hdr.bridge_jar_sha256 ? String(hdr.bridge_jar_sha256).slice(0, 12) : "–";
   const jarTitle = [hdr.bridge_jar_sha256 ? `SHA-256: ${hdr.bridge_jar_sha256}` : null, hdr.bridge_qualification_state ? tx("State: ", "Stand: ") + hdr.bridge_qualification_state : null].filter(Boolean).join(" · ");
@@ -2395,7 +2395,7 @@ async function renderDiff(body) {
     }));
     const seriesData = await deckSeriesLoad(api, state.deckId);
     if (token !== state.renderToken) return;
-    box.append(deckSeriesDiffEvidence(buildSeriesH, seriesData, state.diffBaseRev, state.dirty ? null : state.baseRevision));
+    box.append(deckSeriesDiffEvidence(h, seriesData, state.diffBaseRev, state.dirty ? null : state.baseRevision));
   } catch (error) {
     box.replaceChildren(h("p", { class: "muted" }, "Could not read differences: " + StudioUI.englishError(error)));
   }
@@ -3972,49 +3972,9 @@ function renderOverview(body) {
     });
   }
 }
-// BUILD-only presentation adapter; the active SIMULATE workstream owns
-// deckseries.js. Preserve its evidence, renderer structure and source notes.
-const BUILD_SERIES_COPY = new Map([
-  ["Simulation zu diesem Vergleich (SIMULIERT)", "Simulation for this comparison (SIMULATED)"],
-  ["SIMULATED_RESULT: gespeicherte Serie genau dieser beiden Stände, nicht Teil der Tierliste und nie mit anderen Zahlen summiert.", "SIMULATED_RESULT: the saved series for these exact revisions. Not part of the Tier list and never added to other figures."],
-  ["kein Befund: Serien konnten nicht gelesen werden (unbekannt, nicht 0).", "No finding: series could not be read (unknown, not zero)."],
-  ["kein Befund: der geöffnete Stand ist nicht gespeichert (unbekannt, nicht 0).", "No finding: the open revision is not saved (unknown, not zero)."],
-  ["kein Befund: die Antwort enthält keine Serienliste (unbekannt, nicht 0).", "No finding: no series list was returned (unknown, not zero)."],
-  ["kein Befund (keine Serie je Karte gespeichert; unbekannt, nicht 0)", "No finding (no per-card series is stored; unknown, not zero)"],
-  ["Stand-Bezug des Befunds darunter: gemessen an main bzw. dessen direktem Vorgänger, unabhängig davon, welcher Stand geöffnet ist.", "The finding below is tied to main or its direct predecessor, regardless of which revision is open."],
-  ["Reifegrad: kein Reifegrad (kein Befund)", "Evidence maturity: unavailable (no finding)"],
-  ["kein Reifegrad (Beleg fehlt)", "Evidence maturity unavailable (evidence missing)"],
-  ["R0 (Kontrolle, keine Bestätigung)", "R0 (control, not confirmation)"],
-  ["empfehlungsfähig", "eligible for recommendation"],
-  ["Befund zum aktuellen Stand", "Finding for the current revision"],
-  ["Befund zum direkten Vorgänger", "Finding for the direct predecessor"],
-  ["Befund zu einem anderen Stand (nicht der aktuelle)", "Finding for another revision (not the current one)"],
-]);
-function buildSeriesText(text) {
-  if (typeof text !== "string" || (typeof StudioLocale !== "undefined" && StudioLocale.language === "de")) return text;
-  if (BUILD_SERIES_COPY.has(text)) return BUILD_SERIES_COPY.get(text);
-  if (text.startsWith("kein Befund: keine gespeicherte Serie für genau diese beiden Stände")) {
-    const caveat = text.includes("ältere Serien nicht geprüft") ? " (older series were not checked)" : "";
-    return `No finding: no saved series for these exact revisions${caveat} (unknown, not zero).`;
-  }
-  if (text.startsWith("Serie vom ") || text.startsWith("Ergebnis (simuliert): ")) {
-    return text.replace(/^Serie vom /, "Series dated ").replace(/^Ergebnis \(simuliert\): /, "Result (simulated): ")
-      .replace(/ · Tisch /, " · Table ").replace(/Tisch mit (\d+) Sitzen/g, "$1-seat table")
-      .replace("Tischgröße unbekannt", "Table size unknown")
-      .replace("Paare unbekannt", "Pair count unknown")
-      .replace("Vergleichsbasis", "base revision").replace("geöffneter Stand", "open revision")
-      .replace("belegt besser (B gegenüber A)", "evidence favors B over A")
-      .replace("belegt schlechter (B gegenüber A)", "evidence favors A over B")
-      .replace("Hinweis besser (nicht belegt, unbestätigt; B gegenüber A)", "unconfirmed hint in favor of B over A")
-      .replace("Hinweis schlechter (nicht belegt, unbestätigt; B gegenüber A)", "unconfirmed hint in favor of A over B")
-      .replace("Zufallsbasis", "chance baseline");
-  }
-  return text.replace(/^nicht empfehlungsfähig: /, "not eligible for recommendation: ");
-}
-const buildSeriesH = (tag, attrs, ...items) => h(tag, attrs, ...items.map(buildSeriesText));
 function renderCut(body) {
   renderCutLab(body, {
-    h, evidenceH: buildSeriesH, api, entries, fail, roleName, openCard, add, remove, qty, deckCards,
+    h, api, entries, fail, roleName, openCard, add, remove, qty, deckCards,
     token: () => state.renderToken,
     isCurrent: (token) => token === state.renderToken && state.tab === "cut",
     deckId: () => `${state.deckId}::${state.branch}`, // the cut state belongs to one variant
@@ -4164,7 +4124,7 @@ async function renderSwapBox(into, card, initialMode = null) {
             h("td", { class: "num", title: buildServerText(cand.lift_unknown_reason) }, liftText,
               !liftThin && cand.lift_unknown_reason && (cand.lift === null || cand.lift === undefined)
                 ? h("div", { class: "note note-compact" }, buildServerText(cand.lift_unknown_reason)) : null),
-            h("td", {}, deckSeriesCardEvidence(buildSeriesH)),
+            h("td", {}, deckSeriesCardEvidence(h)),
             h("td", {}, actionBtn));
         }));
       };

@@ -496,4 +496,12 @@ test("server refusals of a series are worded in English, unknown ones stay as wr
   assert.equal(english("Serie hat bereits ein Ergebnis; Plan wurde bereits zurückgezogen"), "Series already has a result; The plan has already been withdrawn");
   assert.equal(english("Unbekannter Gegnertisch (pod): 'x'"), "unknown opponent table (pod): 'x'");
   assert.equal(english("unmapped; text"), "unmapped; text");
+  assert.equal(english("Mein Stand unbekannt"), "Mein Stand unbekannt");
+  assert.match(english("Direkter Vergleich mit Playgroup-Referenz (4 Sitze, n = 300.240, Stand 2026-11-01; Casual, Selbstangabe, Sitz nicht randomisiert, Unentschieden ausgeschlossen)."), /n = 300,240, as of 2026-11-01;/);
+  // evidence and hint stay apart, and "no detectable difference" is its own verdict
+  assert.equal(english("belegt besser (B gegenüber A)"), "evidence favors B over A");
+  assert.equal(english("belegt schlechter (B gegenüber A)"), "evidence favors A over B");
+  assert.equal(english("kein nachweisbarer Unterschied ab 5 pp (y = nachweisbar mit 80 % Power)"), "no detectable difference of 5 pp or more (y = detectable with 80% power)");
+  assert.equal(run('deckSeriesVerdictText({ belegt: false, urteil: "belegt_besser" })'), "unconfirmed hint in favor of B over A");
+  assert.equal(run('deckSeriesVerdictText({ belegt: false, urteil: "belegt_schlechter" })'), "unconfirmed hint in favor of A over B");
 });

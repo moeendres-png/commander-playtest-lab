@@ -30,7 +30,7 @@ function dsServer(text) {
 function deckSeriesVerdictText(befund) {
   if (befund.belegt === true) return dsServer(befund.urteil_text);
   if (befund.urteil === "belegt_besser" || befund.urteil === "belegt_schlechter") {
-    return dsCopy(`Hint: ${befund.urteil === "belegt_besser" ? "better" : "worse"} (not shown, unconfirmed; B vs A)`, `Hinweis ${befund.urteil === "belegt_besser" ? "besser" : "schlechter"} (nicht belegt, unbestätigt; B gegenüber A)`);
+    return dsCopy(`unconfirmed hint in favor of ${befund.urteil === "belegt_besser" ? "B over A" : "A over B"}`, `Hinweis ${befund.urteil === "belegt_besser" ? "besser" : "schlechter"} (nicht belegt, unbestätigt; B gegenüber A)`);
   }
   return dsServer(befund.urteil_text);
 }
@@ -238,7 +238,7 @@ function deckSeriesCells(h, item, role, deps, labels, zahlen, befund) {
           const dg = item.derived_games;
           if (dg.spot_checks_failed > 0) {
             const why = dg.refuted_reason === "missing_log" ? dsCopy("could not be checked", "nicht prüfbar") : dsCopy("differed", "abwich");
-            return h("div", { class: "muted" }, dsCopy(`Derived games discarded (${StudioUI.num(dg.spot_checks_failed, 0)} spot check ${why}), all games played`, `Abgeleitete Partien verworfen (${StudioUI.num(dg.spot_checks_failed, 0)} Stichprobe ${why}), alle Partien gespielt`));
+            return h("div", { class: "muted" }, dsCopy(`Derived games discarded (${StudioUI.num(dg.spot_checks_failed, 0)} spot check${dg.spot_checks_failed === 1 ? "" : "s"} ${why}), all games played`, `Abgeleitete Partien verworfen (${StudioUI.num(dg.spot_checks_failed, 0)} Stichprobe ${why}), alle Partien gespielt`));
           }
           const totalText = dg.total_variant_games !== null && dg.total_variant_games !== undefined
             ? StudioUI.num(dg.total_variant_games, 0) : "–";

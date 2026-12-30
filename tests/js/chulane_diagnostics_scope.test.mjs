@@ -28,7 +28,7 @@ function fixture({ missing = false, foreignCommander = false, defer = false, vir
     sourceBetween(app, "const cardsKey = ", "const DRAFT_CHANGED_TEXT"),
     app.includes("let chulaneSavedList = ")
       ? sourceBetween(app, "let chulaneSavedList = ", "function renderOverview(") : "",
-    sourceBetween(app, "function renderOverview(", "// BUILD-only presentation adapter"),
+    sourceBetween(app, "function renderOverview(", "function renderCut("),
     diagnostic,
   ].join("\n");
   const harness = `

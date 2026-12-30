@@ -24,8 +24,10 @@ function outcomesCopy(english, german) {
 }
 // A sentence the server wrote, in the page language (ui.js holds the map).
 function outcomesServer(text) {
-  return text && outcomesCopy(true, false) && typeof StudioUI !== "undefined" && StudioUI.englishError
-    ? StudioUI.englishError(String(text)) : text;
+  if (!text || !outcomesCopy(true, false) || typeof StudioUI === "undefined" || !StudioUI.englishError) return text;
+  // the unknown values of a stratum stand inside English warnings
+  const axes = { Stand: "revision", Tischgröße: "table size", Pilot: "pilot" };
+  return StudioUI.englishError(String(text)).replace(/(Stand|Tischgröße|Pilot) unbekannt/g, (_, axis) => `${axes[axis]} unknown`);
 }
 
 const OUTCOMES_CARD_ORDER = { MEASURED: 0, INSUFFICIENT_SAMPLE: 1 };

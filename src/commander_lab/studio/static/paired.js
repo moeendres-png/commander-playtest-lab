@@ -1221,7 +1221,7 @@ function renderPairedMonitor(h, job, deps) {
             if (dg.spot_checks_failed > 0) {
               const why = dg.refuted_reason === "missing_log" ? pairedCopy("could not be checked", "nicht prüfbar") : pairedCopy("differed", "abwich");
               return h("div", {}, h("span", { class: "muted" }, pairedCopy("Derived games: ", "Abgeleitete Partien: ")),
-                h("b", {}, pairedCopy(`discarded (${StudioUI.num(dg.spot_checks_failed, 0)} spot check ${why}), all games played`, `verworfen (${StudioUI.num(dg.spot_checks_failed, 0)} Stichprobe ${why}), alle Partien gespielt`)));
+                h("b", {}, pairedCopy(`discarded (${StudioUI.num(dg.spot_checks_failed, 0)} spot check${dg.spot_checks_failed === 1 ? "" : "s"} ${why}), all games played`, `verworfen (${StudioUI.num(dg.spot_checks_failed, 0)} Stichprobe ${why}), alle Partien gespielt`)));
             }
             const verified = dg.spot_checks_verified;
             const checkText = verified !== null && verified !== undefined && verified >= 1

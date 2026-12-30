@@ -422,7 +422,8 @@ const StudioUI = (() => {
     exactly("XMage-/Piloten-Kartendaten sind nicht lesbar.", "XMage / pilot card data is not readable."),
     exactly("XMage-/Piloten-Kartendaten konnten nicht vollständig gelesen werden.", "XMage / pilot card data could not be read completely."),
     // playgroup reference and validity block
-    [/^Direkter Vergleich mit Playgroup-Referenz \(4 Sitze, n = ([\d.]+), Stand ([\d-]+); Casual, Selbstangabe, Sitz nicht randomisiert, Unentschieden ausgeschlossen\)\.$/, "Direct comparison with the playgroup reference (4 seats, n = $1, as of $2; casual, self-reported, seat not randomized, draws excluded)."],
+    [/^Direkter Vergleich mit Playgroup-Referenz \(4 Sitze, n = ([\d.]+), Stand ([\d-]+); Casual, Selbstangabe, Sitz nicht randomisiert, Unentschieden ausgeschlossen\)\.$/, (_, n, asOf) =>
+      `Direct comparison with the playgroup reference (4 seats, n = ${n.replace(/\./g, ",")}, as of ${asOf}; casual, self-reported, seat not randomized, draws excluded).`],
     [/^Playgroup-Referenz gilt nur für 4 Sitze \(diese Serie: (\d+) Sitze\); kein direkter Vergleich\.$/, "The playgroup reference applies to 4 seats only (this series: $1 seats); no direct comparison."],
     exactly("Playgroup-Referenz gilt nur für 4 Sitze (Tischgröße unbekannt); kein direkter Vergleich.", "The playgroup reference applies to 4 seats only (table size unknown); no direct comparison."),
     [/^Gilt für diese Piloten \(Fingerabdruck: (.*)\), diese Pods \((.*)\), diese Engine-Version \((.*)\); keine Aussage über menschliches Spiel\.$/, (_, pilots, pods, version) => `Holds for these pilots (fingerprint: ${part(pilots)}), these pods (${part(pods)}), this engine version (${part(version)}); says nothing about human play.`],
@@ -454,7 +455,7 @@ const StudioUI = (() => {
     exactly("R0 Erkundung", "R0 exploration"), exactly("R1 bestätigt (frische Seeds, Holm)", "R1 confirmed (fresh seeds, Holm)"),
     exactly("R2 bestätigt mit Kontrollen", "R2 confirmed with controls"),
     exactly("R3 bestätigt mit Pilot-Audit und gedeckter Bridge", "R3 confirmed with pilot audit and a covered bridge"),
-    exactly("kein Reifegrad (Beleg fehlt)", "no evidence maturity (proof missing)"),
+    exactly("kein Reifegrad (Beleg fehlt)", "no evidence maturity (evidence missing)"),
     exactly("R0 (Kontrolle, keine Bestätigung)", "R0 (control, not a confirmation)"),
     exactly("TAM: kein Simulations-Abzeichen vor der Zählung der Sim-Bereitschaft je Kohorte (E15 Q3)", "TAM: no simulation badge before simulation readiness is counted per cohort (E15 Q3)"),
     exactly("Positiv-/Negativkontrolle, Karten-Kompetenzprüfung, Pilot-Audit und Owner-Annahme „vor Qualifikation“ sind im Studio noch nicht erfasst: R2 und R3 sind nicht erreichbar.",
@@ -463,8 +464,8 @@ const StudioUI = (() => {
     exactly("Ergebnis widerspricht der gespeicherten Differenz", "the result contradicts the saved difference"),
     exactly("nachweisbare Differenz unbekannt", "detectable difference unknown"),
     exactly("Mittelwert und Vorzeichentest zeigen in verschiedene Richtungen", "mean and sign test point in different directions"),
-    exactly("belegt besser (B gegenüber A)", "shown better (B vs A)"), exactly("belegt schlechter (B gegenüber A)", "shown worse (B vs A)"),
-    [/^kein nachweisbarer Unterschied ab ([\d.]+) pp \(y = nachweisbar mit 80 % Power\)$/, "not decidable: no difference detectable from $1 pp (y = detectable with 80% power)"],
+    exactly("belegt besser (B gegenüber A)", "evidence favors B over A"), exactly("belegt schlechter (B gegenüber A)", "evidence favors A over B"),
+    [/^kein nachweisbarer Unterschied ab ([\d.]+) pp \(y = nachweisbar mit 80 % Power\)$/, "no detectable difference of $1 pp or more (y = detectable with 80% power)"],
     exactly("kein nachweisbarer Unterschied nach Holm (Empfindlichkeit nach Korrektur unbekannt)", "no difference detectable after Holm (sensitivity after correction unknown)"),
     exactly("kein nachweisbarer Unterschied auf Familienniveau (Empfindlichkeit auf diesem Niveau unbekannt)", "no difference detectable at family level (sensitivity at this level unknown)"),
     exactly("nicht entschieden, vorzeitig beendet (eine Entscheidung im geplanten Umfang war unwahrscheinlich geworden)", "not decided, ended early (a decision within the planned size had become unlikely)"),
@@ -575,9 +576,6 @@ const StudioUI = (() => {
     template("gemessen: {} Partien/h (lokaler Store, {} Sitze, {} Worker, {} Partien/JVM, Pin {}, Bridge {}, n={} Partien aus {} Serien)", "measured: {} games/h (local store, {} seats, {} workers, {} games/JVM, pin {}, bridge {}, n={} games from {} series)"),
     // the label of a checked-in deck file (decks.py)
     template("{} (Repo-Stand)", "{} (repository version)"),
-    // the unknown values of a stratum named inside an English warning
-    [/^([\s\S]*?)(Stand|Tischgröße|Pilot) unbekannt([\s\S]*)$/, (_, before, axis, after) =>
-      part(`${before}${{ Stand: "revision", Tischgröße: "table size", Pilot: "pilot" }[axis]} unknown${after}`)],
     // refusals to resume a series
     resume("Fortschritt {} liegt außerhalb des Plans", "progress {} lies outside the plan"),
     resume("Gegner-Snapshot {} fehlt", "opponent snapshot {} is missing"),
