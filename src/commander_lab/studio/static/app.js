@@ -2305,7 +2305,7 @@ async function diffCandidates() {
   try {
     const baseResp = await api(`/api/diff-baselines?${StudioCommander.query}`);
     for (const item of baseResp.baselines || []) {
-      options.push({ rev: item.revision_id, label: item.label });
+      options.push({ rev: item.revision_id, label: buildCopy(StudioUI.englishError?.(item.label) || item.label, item.label) });
     }
   } catch (error) { /* optional repo baselines */ }
   const main = branches.find((item) => item.branch === "main");
@@ -2405,7 +2405,7 @@ async function renderDiff(body) {
 // (games finished so far, Wilson interval of the shared aggregation); nothing here is a decision.
 // German unless the page's locale says English; every page that loads this file has one.
 function batchCopy(english, german) {
-return typeof StudioLocale === "undefined" || StudioLocale.language === "de" ? german : english;
+  return typeof StudioLocale === "undefined" || StudioLocale.language === "de" ? german : english;
 }
 const BATCH_PACE_MIN_SECONDS = 10; // a start time of one second resolution says nothing below this
 function batchKnown(v) {
@@ -2789,7 +2789,7 @@ function pollPaired(seriesId) {
 // BEGIN batch-table (#1858): pure table-size options and duration note helpers, no DOM; tests slice this block.
 // German unless the page's locale says English; every page that loads this file has one.
 function batchTableCopy(english, german) {
-return typeof StudioLocale === "undefined" || StudioLocale.language === "de" ? german : english;
+  return typeof StudioLocale === "undefined" || StudioLocale.language === "de" ? german : english;
 }
 const BATCH_MIN_SEATS = 2;
 const BATCH_MAX_SEATS = 8;

@@ -329,7 +329,7 @@ async function loadPairedOptions(deps) {
   try {
     const baseResp = await deps.api(`/api/diff-baselines?${deps.commanderQuery}`);
     for (const item of baseResp.baselines || []) {
-      options.push({ ref: item.revision_id, label: item.label });
+      options.push({ ref: item.revision_id, label: pairedServer(item.label) });
     }
   } catch (error) { /* optional repo baseline */ }
   for (const deck of deps.decks() || []) {
@@ -424,11 +424,11 @@ function pairedTruthBadge(summary, isPartial) {
 // BEGIN paired-interim
 // German unless the page's locale says English; every page that loads this file has one.
 function pairedCopy(english, german) {
-return typeof StudioLocale === "undefined" || StudioLocale.language === "de" ? german : english;
+  return typeof StudioLocale === "undefined" || StudioLocale.language === "de" ? german : english;
 }
 // A German sentence the server wrote, in the page language (ui.js holds the map).
 function pairedServer(text) {
-return text && pairedCopy(true, false) && typeof StudioUI !== "undefined" && StudioUI.englishError ? StudioUI.englishError(text) : text;
+  return text && pairedCopy(true, false) && typeof StudioUI !== "undefined" && StudioUI.englishError ? StudioUI.englishError(text) : text;
 }
 // The interim of a running paired series, its partial result after a stop and the seed pair table
 // (#1828). Pure text and count helpers: the server computes every figure (paired_series.
