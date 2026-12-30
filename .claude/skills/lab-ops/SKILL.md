@@ -22,7 +22,7 @@ can write locally. Use only the command authorized by the active workstream.
 | List retry candidates without changing CI; verify actual job reason and scope | `python3 .claude/skills/lab-ops/scripts/gh_ops.py rerun-cancelled --dry-run 559 552` |
 | Wait for CI on PRs / for one workflow run | `python3 .claude/skills/lab-ops/scripts/gh_ops.py wait 544` · `python3 .claude/skills/lab-ops/scripts/gh_ops.py run RUN_ID` (background) |
 | PB-03 packet: identity, sha256 check, AF00-AF11 per candidate | `python3 .claude/skills/lab-ops/scripts/pb03_packet.py RUN_ID OUT [--into .]` |
-| Seal an epoch only with the required Owner authorization and seal contract | `python3 .claude/skills/lab-ops/scripts/seal.py RUN_ID [--replace OLD_EPOCH]` on a fresh branch from main |
+| Seal a new epoch only under the seal contract (`AGENTS.md` §8) | `python3 .claude/skills/lab-ops/scripts/seal.py RUN_ID [--replace OLD_EPOCH]` on a fresh branch from main |
 | Real-engine rows | `python3 .claude/skills/lab-ops/scripts/real_rows.py build` then `midgame FIX…`, `cardinality CAND`, `pregame CAND`, `af04 CAND PKG` |
 
 `gh_ops.py` uses `gh api`: REST plus the CCR thread route

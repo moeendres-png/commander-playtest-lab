@@ -150,7 +150,7 @@ tests and numbers.
 are the agents' decision too. The path is fixed, not the permission:
 
 - full `Mage`, `Mage.Tests` and `Mage.Verify` runs without open failures and a review PASS on the exact
-  fork head before the merge there;
+  fork head before engine code is merged there (documents need only the review);
 - bundle engine changes: one repin at a time, begun only when the time for the whole chain is there, and
   done only when `current_qualification` names the new pin (`docs/claude/REPIN_RUNBOOK.md`);
 - existing sealed epochs stay as they are.
@@ -164,14 +164,14 @@ What cannot be taken back, costs money, or leaves the house:
 - writing to the Owner's live databases;
 - rewriting, unsealing or deleting sealed or signed records under `qualification/`; selecting another
   Production Provider; claiming or revoking the Architecture Freeze;
-- removing or weakening a required check or a gate to get something through, or bypassing branch
+- removing or weakening a required check, a threshold or a gate, or bypassing branch
   protection. Making a check faster, clearer or stricter, or replacing it by an equally strict one, is
   the agents' decision, with a review;
 - purchase handling, and reading sites that forbid it;
 - changing this list.
 
-The delegation never relaxes §2, §4, §5, §12 or fail-closed behaviour. Tool, proxy and permission limits
-are reported, never evaded.
+The delegation never relaxes §2, §4, §5, §12, the Git boundaries and merge gate of §10 or fail-closed
+behaviour. Tool, proxy and permission limits are reported, never evaded.
 
 ## 9. Reuse-first gate
 
@@ -210,8 +210,10 @@ round or recorded as an issue.
 **A MATERIAL change** needs a PASS from a fresh context that did not write it. MATERIAL is a change to
 the engine, bridge, qualification, gates, pilot decision logic, Rules, evidence, privacy or policy text
 (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, agent definitions), containment or security configuration, or
-workflow files. For everything else, interface, features, tests and documents of any size, the agent
-decides itself whether a review is worth it. The review is recorded on the pull
+workflow files. So is interface text about ratings
+or simulation results (SR32), and a Rules, evidence or security decision that no pull request carries. For
+everything else, interface, features, tests and documents of any size, the agent decides itself whether a
+review is worth it. The review is recorded on the pull
 request before the merge with the exact head SHA, the commands it ran and its verdict, and that SHA is
 the one merged. After fixes the reviewer checks only the delta. A delta that only corrects wording outside policy text and
 sealed records, formatting or regenerated digests needs no second round; the author names it and its SHA

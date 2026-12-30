@@ -116,8 +116,7 @@ bestehende Einträge in `docs/OWNER_DECISIONS_*` werden im Sinn nicht geändert.
   (ohne Personennamen), die exakte Head-SHA, die ausgeführten Befehle und das Urteil. Gemergt wird
   genau diese SHA. Ein Review durch einen anderen Agenten ist nicht nötig (Owner, 2026-11-27).
 - Pflicht-Checks `quality`, `security`, `infrastructure` grün auf dem exakten Head.
-- Wer selbst mergen darf, steht in `AGENTS.md` §6, §10 und §11. Nicht bestellte externe Agenten
-  mergen nicht selbst; Lead oder Owner prüfen und mergen.
+- Wer selbst mergen darf, steht in `AGENTS.md` §6, §10 und §11.
 
 ## 7. Fallen
 

@@ -888,7 +888,7 @@ def validate_released_seat_count(
         what = "PLAY (a game with a human seat)" if play else "SIMULATE (series, AI-only games)"
         raise ValueError(
             f"tables of {opponent_count + 1} seats are locked: {what} starts {MIN_SEATS} to "
-            f"{released} seats; more seats need a qualification and an explicit Owner decision"
+            f"{released} seats; more seats need a qualification and a recorded decision"
         )
     return 1 + opponent_count
 

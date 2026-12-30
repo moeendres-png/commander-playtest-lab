@@ -406,8 +406,8 @@ def evaluate_triggers(
     """The roadmap's repin triggers T1-T6 as far as a script can read them.
 
     ``MET`` and ``NOT_MET`` are measured; ``UNKNOWN`` had no input to measure; ``REVIEW`` means the listed items need a human read;
-    ``OWNER`` is not in the repository (T4, the fork's own need). A repin still needs the
-    Owner's go whatever this says.
+    ``OWNER`` is not in the repository (T4, the fork's own need). A repin still needs
+    the agents' decision and the whole path of AGENTS.md section 8 whatever this says.
     """
     engine = report["engine_commits"]
     decks_with_gaps = {deck for decks in missing.values() for deck in decks}

@@ -9,5 +9,5 @@ updates:
     schedule:
       interval: monthly
     ignore:
-      # The XMage pin moves only by Owner decision.
+      # The XMage pin moves only through docs/claude/REPIN_RUNBOOK.md.
       - dependency-name: "org.mage:*"
