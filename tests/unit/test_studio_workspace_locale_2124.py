@@ -172,10 +172,10 @@ globalThis.document = {documentElement: {lang: "en", dataset: {studioPane: "simu
 globalThis.location = {pathname: "/index.html"};
 globalThis.StudioUI = new Function(fs.readFileSync(path.join(process.argv[1], "ui.js"), "utf8") + ";return StudioUI")();
 const trend = new Function(fs.readFileSync(path.join(process.argv[1], "cardtrend.js"), "utf8") + ";return cardTrendPp")();
-const before = StudioUI.num(12.5, 1);
-const result = trend(0.125);
-const after = StudioUI.num(12.5, 1);
-console.log(JSON.stringify([before, result, after]));
+const shown = () => [StudioUI.num(12.5, 1), trend(0.125), StudioUI.num(12.5, 1)];
+const english = shown();
+document.documentElement.lang = "de";
+console.log(JSON.stringify([english, shown()]));
 """
     done = subprocess.run(
         [node, "-e", source, str(STATIC)],
@@ -183,7 +183,8 @@ console.log(JSON.stringify([before, result, after]));
         text=True,
         capture_output=True,
     )
-    assert json.loads(done.stdout) == ["12,5", "+12.5 pp", "12,5"]
+    # SIMULATE beside it follows the page language too
+    assert json.loads(done.stdout) == [["12.5", "+12.5 pp", "12.5"], ["12,5", "+12,5 pp", "12,5"]]
 
 
 def test_language_veto_waits_for_all_accepted_tier_draft_edits() -> None:

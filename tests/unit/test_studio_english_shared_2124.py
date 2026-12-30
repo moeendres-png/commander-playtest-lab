@@ -46,14 +46,20 @@ assert.equal(StudioUI.num(1234.5, 1), "1.234,5");
 assert.equal(StudioUI.importCommandLabel("import-scryfall <Datei>"), "import-scryfall <Datei>");
 assert.match(Search.parseQuery("mv:").errors[0], /^Fehlender Wert/);
 globalThis.location.pathname = "/index.html";
+// SIMULATE follows the page language like every other view
 globalThis.document.documentElement.dataset.studioPane = "simulate";
-assert.equal(StudioUI.num(1234.5, 1), "1.234,5");
-assert.equal(StudioUI.num(null), "unbekannt");
-assert.equal(StudioUI.mapFailureReason("BRIDGE_TIMEOUT"), "Engine-Zeitlimit");
+assert.equal(StudioUI.num(1234.5, 1), "1,234.5");
+assert.equal(StudioUI.num(null), "unknown");
+assert.equal(StudioUI.mapFailureReason("BRIDGE_TIMEOUT"), "engine time limit");
 assert.match(Search.parseQuery("mv:").errors[0], /^Missing value/);
 assert.equal(StudioUI.withWorkspacePresentation(()=>StudioUI.num(1234.5, 1)), "1,234.5");
 assert.throws(()=>StudioUI.withWorkspacePresentation(()=>{throw Error("test");}), /test/);
+globalThis.document.documentElement.lang = "de";
 assert.equal(StudioUI.num(1234.5, 1), "1.234,5");
+assert.equal(StudioUI.num(null), "unbekannt");
+assert.equal(StudioUI.mapFailureReason("BRIDGE_TIMEOUT"), "Engine-Zeitlimit");
+assert.match(Search.parseQuery("mv:").errors[0], /^Fehlender Wert/);
+globalThis.document.documentElement.lang = "en";
 globalThis.document.documentElement.dataset.studioPane = "build";
 assert.equal(StudioUI.num(1234.5, 1), "1,234.5");
 assert.equal(StudioUI.mapFailureReason("BRIDGE_TIMEOUT"), "engine time limit");
@@ -150,7 +156,9 @@ const cases = JSON.parse(process.argv[2]);
 const errors = cases.map(([detail]) => UI.englishError({detail}));
 document.documentElement.dataset.studioPane = "simulate";
 assert.equal(UI.englishError({detail:cases[0][0]}), cases[0][1]); // explicitly English BUILD error
-console.log(JSON.stringify([errors, UI.mapFailureReason("BRIDGE_TIMEOUT")]));
+const english = UI.mapFailureReason("BRIDGE_TIMEOUT");
+document.documentElement.lang = "de";
+console.log(JSON.stringify([errors, english, UI.mapFailureReason("BRIDGE_TIMEOUT")]));
 """
     done = subprocess.run(
         [node, "-e", source, str(STATIC / "ui.js"), json.dumps(cases, ensure_ascii=False)],
@@ -158,4 +166,8 @@ console.log(JSON.stringify([errors, UI.mapFailureReason("BRIDGE_TIMEOUT")]));
         capture_output=True,
         text=True,
     )
-    assert json.loads(done.stdout) == [[expected for _, expected in cases], "Engine-Zeitlimit"]
+    assert json.loads(done.stdout) == [
+        [expected for _, expected in cases],
+        "engine time limit",
+        "Engine-Zeitlimit",
+    ]
