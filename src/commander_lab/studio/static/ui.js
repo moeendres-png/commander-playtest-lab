@@ -24,7 +24,8 @@ const StudioUI = (() => {
     if (value === "light" || value === "dark") document.documentElement.dataset.theme = value;
     else delete document.documentElement.dataset.theme;
   }
-  applyTheme(recall(THEME_KEY, ""));
+  // a page may name the scheme it starts with (the game table is dark) until the person chooses one
+  applyTheme(recall(THEME_KEY, "") || document.documentElement.dataset.startTheme || "");
 
   // ---------- small helpers ----------
   // A name/chip that opens something on click must be reachable and operable by keyboard too.

@@ -739,6 +739,24 @@ class _SeatView:
             if cards is not None:
                 self.hands[seat] = [dict(card) for card in cards]
 
+    def forget_mulligan(
+        self, decision: Mapping[str, object], response: Mapping[str, object]
+    ) -> None:
+        """A hand that went back into the library is no longer the hand; the new one is not known
+        before the engine shows it."""
+        seat = decision.get("seat")
+        if decision.get("decision_class") != "mulligan" or type(seat) is not int:
+            return
+        options, picked = decision.get("legal_options"), response.get("selected_option_ids")
+        for option in options if isinstance(options, list) else []:
+            if (
+                seat in self.hands
+                and isinstance(picked, list)
+                and option.get("option_id") in picked
+                and str(option.get("label")).startswith("Take mulligan")
+            ):
+                self.hands[seat] = []
+
     def show_own_hands(self, frame: dict[str, object], decision: Mapping[str, object]) -> None:
         """Put the last known own hand on a frame of somebody else, which never carries it."""
         state = decision.get("pilot_state")
@@ -1020,6 +1038,7 @@ class InteractiveGameSession:
             for view in self._views:
                 hidden = is_hidden_ai_pass(frame, view.seats)
                 view.keep_hands(decision)
+                view.forget_mulligan(decision, response)
                 view.table_now = None
                 if not hidden:
                     redacted = redact_frame_for_human_seats(frame, view.seats)
@@ -1571,6 +1590,14 @@ class InteractiveGameSession:
             response["numeric_choice"] = payload.get("numeric_choice")
         if payload.get("numeric_choices") is not None:
             response["numeric_choices"] = payload.get("numeric_choices")
+        # XMage has no way back from an unanswered number: it ends the game. So ask again here.
+        context = pending.get("context")
+        if (
+            isinstance(context, Mapping)
+            and not {"numeric_choice", "numeric_choices"} & response.keys()
+            and (context.get("numeric_legs") or {"numeric_min", "numeric_max"} <= context.keys())
+        ):
+            raise ValueError("this decision needs a number")
 
         cmd = _InteractiveCommand("decision", response)
         if not self._enqueue_command(cmd):

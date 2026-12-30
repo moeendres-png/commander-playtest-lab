@@ -1175,7 +1175,12 @@ def _load(path: Path) -> dict[str, str]:
         raise PlayDeckError(
             f"Die Deckdatei {path.stem} ist beschädigt.", f"The deck file {path.stem} is damaged."
         )
-    return {"id": path.stem, **{key: str(raw[key]) for key in ("name", "text", "updated")}}
+    owner = raw.get("owner")
+    return {
+        "id": path.stem,
+        **{key: str(raw[key]) for key in ("name", "text", "updated")},
+        "owner": owner if isinstance(owner, str) else "",
+    }
 
 
 def list_decks(index: CardIndex, data_folder: str | Path) -> list[dict[str, object]]:
@@ -1244,9 +1249,12 @@ def save_deck(
     text: str,
     deck_id: str | None = None,
     updated: str | None = None,
+    guest: str | None = None,
 ) -> dict[str, object]:
     """Store a deck, also one with problems (a draft). ``updated`` is the state a change was made
-    from: when someone else saved the deck in between, nothing is written."""
+    from: when someone else saved the deck in between, nothing is written. ``guest`` names the
+    device of a friend, who changes only decks saved from it; the host (None) changes every deck."""
+    owner = guest or ""
     check = check_text(index, text, name)
     kept = str(check["text"])
     if len(kept) > MAX_TEXT_CHARS or kept.count("\n") > MAX_LINES:
@@ -1262,6 +1270,12 @@ def save_deck(
             deck_id = f"pd-{secrets.token_hex(6)}"
         else:
             stored = _load(_path(data_folder, deck_id))
+            if guest is not None and stored["owner"] != guest:
+                raise StaleDeckError(
+                    "Dieses Deck hat jemand anderes angelegt. Speichere es als Kopie.",
+                    "Somebody else made this deck. Save it as a copy.",
+                )
+            owner = stored["owner"]
             if updated is not None and stored["updated"] != updated:
                 raise StaleDeckError(
                     "Das Deck wurde inzwischen woanders geändert. Speichere es als Kopie.",
@@ -1274,6 +1288,7 @@ def save_deck(
             "name": check["name"],
             "text": check["text"],
             "updated": stamp,
+            **({"owner": owner} if owner else {}),
         }
         path = _path(data_folder, deck_id)
         path.parent.mkdir(parents=True, exist_ok=True)

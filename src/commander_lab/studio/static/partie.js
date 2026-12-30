@@ -943,21 +943,23 @@ function renderBoardBar(pending, model) {
 }
 
 // ---- cards ---------------------------------------------------------------------------------
-function cardFace(name) {
+function cardFace(name, art = false) {
   if (name === "(verdeckt)") return h("div", { class: "nocard facedown-back" }, "Face down");
   if (state.noImage.has(name)) return h("div", { class: "nocard" }, name);
-  return namedImage(name, name);
+  return namedImage(name, name, art);
 }
 // The card picture, with the name in its place until it is here: a slow picture never leaves an
 // empty card. A picture this page has shown before is used at once, so a redraw does not flicker.
-function namedImage(name, label) {
-  const img = h("img", { alt: label, draggable: false, referrerpolicy: "no-referrer", src: `/img-name?name=${encodeURIComponent(name)}` });
-  if (state.shownImage.has(name)) {
+// ``art``: only the illustration, for the tiles on the battlefield.
+function namedImage(name, label, art = false) {
+  const key = art ? `art:${name}` : name;
+  const img = h("img", { alt: label, draggable: false, referrerpolicy: "no-referrer", src: `/img-name?name=${encodeURIComponent(name)}${art ? "&art=true" : ""}` });
+  if (state.shownImage.has(key)) {
     img.addEventListener("error", () => { state.noImage.add(name); img.replaceWith(h("div", { class: "nocard" }, label)); });
     return img;
   }
   const text = h("div", { class: "nocard" }, label);
-  img.addEventListener("load", () => { state.shownImage.add(name); text.replaceWith(img); });
+  img.addEventListener("load", () => { state.shownImage.add(key); text.replaceWith(img); });
   img.addEventListener("error", () => { state.noImage.add(name); });
   return text;
 }
@@ -996,7 +998,7 @@ function fillCardMetaNodes(container, name, meta, compact) {
     container.append(h("div", { class: compact ? "card-preview-oracle" : "card-zoom-oracle" }, ...oracleNodes));
   }
 }
-function showPreview(name, event, meta) {
+function showPreview(name, target, meta) {
   if (name === "(verdeckt)") return;
   const box = $("preview");
   const img = box.querySelector("img") || box.firstChild;
@@ -1014,20 +1016,50 @@ function showPreview(name, event, meta) {
   }
   if (info) fillCardMetaNodes(info, name, meta, true);
   box.hidden = false;
-  move(event);
+  placePreview(target);
+}
+let previewTimer = 0;
+function hidePreview() {
+  clearTimeout(previewTimer);
+  $("preview").hidden = true;
 }
 function hover(el, name, getMeta) {
   const resolveMeta = () => (typeof getMeta === "function" ? getMeta() : (getMeta || null));
-  el.addEventListener("mouseenter", (event) => showPreview(name, event, resolveMeta()));
-  el.addEventListener("mousemove", move);
-  el.addEventListener("mouseleave", () => { $("preview").hidden = true; });
+  // a short wait: crossing the table with the pointer does not flash a card for everything on the way
+  el.addEventListener("mouseenter", () => {
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(() => { if (el.isConnected !== false) showPreview(name, el, resolveMeta()); }, $("preview").hidden ? 160 : 0);
+  });
+  el.addEventListener("mouseleave", hidePreview);
+  bindHoldToRead(el, name, resolveMeta);
   // keyboard focus shows the same enlarged preview next to the card
   el.addEventListener("focus", () => {
     if (!el.matches(":focus-visible")) return;
-    const rect = el.getBoundingClientRect();
-    showPreview(name, { clientX: rect.right, clientY: rect.top + rect.height / 2 }, resolveMeta());
+    showPreview(name, el, resolveMeta());
   });
-  el.addEventListener("blur", () => { $("preview").hidden = true; });
+  el.addEventListener("blur", hidePreview);
+}
+// Touch: hold a finger on a card to read it, lift the finger and it is gone. The hold is never a move:
+// the tap that ends it is swallowed, and a finger that moves away scrolls or drags as before.
+function bindHoldToRead(el, name, resolveMeta) {
+  let timer = 0, startX = 0, startY = 0, reading = false;
+  const stop = () => {
+    clearTimeout(timer);
+    if (!reading) return;
+    reading = false;
+    hidePreview();
+    state.suppressNextClickUntil = Date.now() + 400;
+  };
+  el.addEventListener("pointerdown", (event) => {
+    if (event.pointerType !== "touch") return;
+    startX = event.clientX; startY = event.clientY;
+    clearTimeout(timer);
+    timer = setTimeout(() => { reading = true; showPreview(name, null, resolveMeta()); }, 350);
+  });
+  el.addEventListener("pointermove", (event) => {
+    if (!reading && Math.hypot(event.clientX - startX, event.clientY - startY) > 10) clearTimeout(timer);
+  });
+  for (const type of ["pointerup", "pointercancel", "pointerleave"]) el.addEventListener(type, stop);
 }
 function showCardZoom(name, meta) {
   if (!name || name === "(verdeckt)") return;
@@ -1107,6 +1139,7 @@ function bindCardZoom(el, name, getMeta) {
   el.dataset.zoomName = name;
   const openZoom = (event) => {
     if (event.type === "contextmenu" && (state.drag || currentTargetMode().active)) return;
+    if (event.type === "contextmenu" && event.pointerType === "touch") { event.preventDefault(); return; } // holding shows the card (bindHoldToRead)
     event.preventDefault();
     event.stopPropagation();
     showCardZoom(name, resolveMeta());
@@ -1116,18 +1149,39 @@ function bindCardZoom(el, name, getMeta) {
     if (event.shiftKey) openZoom(event);
   });
 }
-function move(event) {
+// The enlarged card stands in the middle of the table, large enough to read, and steps aside when it
+// would lie over the very card it shows. It does not follow the pointer, so the text can be read.
+function placePreview(target) {
   const box = $("preview");
-  // beside the pointer: to its right, or to its left when the right edge of the window is too close
-  const previewW = Math.min(520, box.offsetWidth || 440);
-  const previewH = Math.min(390, box.offsetHeight || 350);
-  const right = event.clientX + 18;
-  box.style.left = `${Math.max(8, right + previewW > window.innerWidth ? event.clientX - 18 - previewW : right)}px`;
-  box.style.top = `${Math.max(8, Math.min(event.clientY - 120, window.innerHeight - previewH - 10))}px`;
+  const width = box.offsetWidth || 340, height = box.offsetHeight || 480;
+  const room = window.innerWidth, gap = 24;
+  let left = (room - width) / 2;
+  const rect = target && typeof target.getBoundingClientRect === "function" ? target.getBoundingClientRect() : null;
+  if (rect && rect.right > left - gap && rect.left < left + width + gap) {
+    const toRight = rect.right + gap, toLeft = rect.left - gap - width;
+    if (toRight + width <= room - 8) left = toRight;
+    else if (toLeft >= 8) left = toLeft;
+  }
+  box.style.left = `${Math.max(8, Math.min(left, room - width - 8))}px`;
+  box.style.top = `${Math.max(8, (window.innerHeight - height) / 2)}px`;
 }
 function isStagedManaSource(objectId) {
   if (!objectId || !state.stagedHand || !Array.isArray(state.stagedHand.sourceObjectIds)) return false;
   return state.stagedHand.sourceObjectIds.includes(objectId);
+}
+// On a battlefield tile a keyword is one small sign; the words stand in the enlarged card.
+const KEYWORD_ICONS = {
+  flying: "🕊", reach: "🏹", deathtouch: "☠", lifelink: "♥", trample: "🐾", vigilance: "👁", haste: "⚡", menace: "😈",
+  "first strike": "⚔", "double strike": "⚔", hexproof: "🛡", ward: "🛡", shroud: "🛡", protection: "🛡", indestructible: "💎", defender: "🧱", flash: "✦",
+};
+// The colour of a tile's frame, read from the printed mana cost and type line.
+function cardColour(name) {
+  const fact = state.facts[name];
+  if (!fact) return "none";
+  const colours = [...new Set(String(fact.mana_cost || "").match(/[WUBRG]/g) || [])];
+  if (colours.length > 1) return "multi";
+  if (colours.length === 1) return colours[0].toLowerCase();
+  return /\bLand\b/.test(fact.type_line || "") ? "land" : "none";
 }
 function cardTile(name, options = {}) {
   // A group tile (#1938) speaks for its copies through the badge grammar. A tile click addresses
@@ -1189,7 +1243,7 @@ function cardTile(name, options = {}) {
   if (answerable) {
     Object.assign(props, { type: "button", "data-click-key": `obj:${effectiveObjectId}`, "aria-label": clickAria(name, entry), onclick: (event) => { if (event.shiftKey || Date.now() < state.suppressNextClickUntil) return; boardClick({ type: "object", id: effectiveObjectId }, event.currentTarget); } });
     if (groupNote) props["aria-label"] = `${clickAria(name, entry)}${groupNote}`;
-    el = h("button", props, cardFace(name));
+    el = h("button", props, cardFace(name, Boolean(options.art)));
   } else if (fanOpener) {
     Object.assign(props, {
       type: "button",
@@ -1197,9 +1251,9 @@ function cardTile(name, options = {}) {
       "aria-label": `${name}: group of ${options.count} copies, the engine offers ${groupView.offeredCount} of them. Open the copies one by one to choose.`,
       onclick: (event) => { if (event.shiftKey || Date.now() < state.suppressNextClickUntil) return; openFan(group); }
     });
-    el = h("button", props, cardFace(name));
+    el = h("button", props, cardFace(name, Boolean(options.art)));
   } else {
-    el = h("div", props, cardFace(name));
+    el = h("div", props, cardFace(name, Boolean(options.art)));
   }
   if (permDragCfg.draggable) {
     bindPointerDrag(el, () => StudioDragTargetUX.classifyPermanentDrag(options.objectId, name, state.pendingDecision, state.click, isAtLiveTail(), state.submitting, Boolean(state.ff && state.ff.on)));
@@ -1272,12 +1326,19 @@ function cardTile(name, options = {}) {
         : (entry.kind === "ability-word" ? StudioKeywords.ABILITY_WORD_NOTE : StudioKeywords.NO_REMINDER_NOTE);
       const kwProps = { class: "badge kw", "aria-label": entry.text ? `${entry.name}: ${entry.text}` : `${entry.name}: ${kwNote}` };
       kwProps.title = entry.text || kwNote;
+      const icon = KEYWORD_ICONS[String(entry.name).toLowerCase()];
+      if (icon) kwProps["data-icon"] = icon;
       kwRow.append(h("span", kwProps, entry.short));
     }
     if (kwModel.overflow > 0) {
       kwRow.append(h("span", { class: "badge kw more", title: "More printed keywords on this card — open the card zoom (right-click or Shift+click) to see all of them" }, `+${kwModel.overflow}`));
     }
     el.append(kwRow);
+  }
+  // a tile on the battlefield shows the illustration, so the name and the card's colour stand beside it
+  if (options.art) {
+    el.classList.add(`frame-${cardColour(name)}`);
+    if (!options.faceDown) el.append(h("span", { class: "perm-name", "aria-hidden": "true" }, name.split(" // ")[0]));
   }
   hover(el, name);
   // The zoom meta carries the frame card object this tile was built from (#2030),
@@ -1399,6 +1460,7 @@ function permanentTile({ card, count, objectIds }, frame) {
     sumPt,
     keywords: keywordNames,
     frameCard: card,
+    art: true,
     objectId: count === 1 ? card.object_id : null,
     memberIds: count > 1 && Array.isArray(objectIds) ? objectIds : null,
     // the group descriptor of the badge grammar (#1938); no id is invented for a missing slot
@@ -2108,9 +2170,9 @@ function permLine(seat, key, tiles, side) {
 // the command zone stays clickable as before; it now sits first in the row as a marked tile
 function commandTiles(player) {
   return (player.command || []).map((name, at) => {
-    const tile = cardTile(name, { objectId: (player.command_ids || [])[at], title: `${name} (command zone)` });
+    const tile = cardTile(name, { objectId: (player.command_ids || [])[at], title: `${name} (command zone)`, art: true });
     tile.classList.add("perm", "cmd");
-    tile.append(h("span", { class: "badge cmd-mark", title: "In the command zone" }, "CMD"));
+    tile.append(h("span", { class: "badge cmd-mark", title: "In the command zone" }, "♛"));
     return tile;
   });
 }
@@ -2809,6 +2871,8 @@ function renderHumanDecision() {
     return;
   }
   if (isNew) announceDecision(pending);
+  // on a phone the table shares its room with the question: the own side stays in view
+  if (isNew && window.innerWidth <= 1000) requestAnimationFrame(() => { $("table").scrollTop = $("table").scrollHeight; });
   if (!state.click || state.click.decisionId !== pending.decision_id) state.click = StudioBoardClick.build(pending);
   // The poll renders again every moment: an unchanged decision keeps its panel, so a typed number,
   // an open menu and the keyboard focus survive.
@@ -2819,6 +2883,7 @@ function renderHumanDecision() {
   panel.textContent = "";
   renderBoardBar(pending, state.click);
   const dc = pending.decision_class || "choice";
+  panel.dataset.kind = dc;
   const options = Array.isArray(pending.legal_options) ? pending.legal_options : [];
   const minSel = Number(pending.minimum_selections ?? 0);
   const maxSel = Number(pending.maximum_selections ?? 0);
@@ -3496,6 +3561,7 @@ function handCardTile(name, index, info, atLiveTail) {
   });
   bindCardZoom(mainBtn, name, getZoomMeta);
   bindCardZoom(cardEl, name, getZoomMeta);
+  bindHoldToRead(cardEl, name, getZoomMeta);
   return cardEl;
 }
 function onHandCardActivate(info, atLiveTail, anchor) {
@@ -3872,6 +3938,7 @@ function renderDecisionBar(frame, atLiveTail) {
   const btn = h("button", {
     type: "button",
     id: "decision-primary-btn",
+    "data-kind": action.kind,
     class: btnCls,
     disabled: Boolean(state.submitting || action.disabled)
   }, action.label);

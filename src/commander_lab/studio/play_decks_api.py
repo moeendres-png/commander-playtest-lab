@@ -6,7 +6,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from . import play_decks
@@ -42,8 +42,10 @@ def play_deck_router(
     data_folder: Callable[[], Path],
     *,
     may_delete: bool,
+    guest_of: Callable[[Request], str] | None = None,
 ) -> APIRouter:
-    """The routes under ``/api/play-decks``. ``may_delete`` is false for guests."""
+    """The routes under ``/api/play-decks``. ``may_delete`` is false for guests; ``guest_of``
+    names the device a guest saves from (the host has none)."""
     router = APIRouter(prefix="/api/play-decks")
 
     def index() -> play_decks.CardIndex:
@@ -93,7 +95,7 @@ def play_deck_router(
         return {"decks": found, "may_delete": may_delete}
 
     @router.post("", dependencies=[Depends(_marked)])
-    def save(body: SaveBody) -> dict[str, object]:
+    def save(body: SaveBody, request: Request) -> dict[str, object]:
         try:
             return play_decks.save_deck(
                 index(),
@@ -102,6 +104,7 @@ def play_deck_router(
                 text=body.text,
                 deck_id=body.id,
                 updated=body.updated,
+                guest=guest_of(request) if guest_of is not None else None,
             )
         except KeyError as error:
             raise HTTPException(404, "unknown deck") from error

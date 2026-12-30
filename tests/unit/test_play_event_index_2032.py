@@ -354,6 +354,7 @@ function h(tag, props, ...children) {
 const elements = {};
 const $ = (id) => elements[id] || null;
 const seatName = (s) => (s === null || s === undefined ? "?" : `Seat ${s + 1}`);
+const seatTag = seatName;
 const answer = (frame) => frame._ans || "";
 const calls = { go: [], playing: [], zooms: [], hovers: [] };
 function setPlaying(on) { calls.playing.push(on); }

@@ -1,0 +1,115 @@
+/* Cards on the table. On the battlefield a card is its picture with name, power/toughness and small
+   signs; the whole card appears large in the middle on hover, or while a finger rests on it. */
+.perm-row .card.perm{--frame:#8a9199;width:var(--card-w);height:var(--card-h);border-radius:9px;box-shadow:0 0 0 2px var(--frame),0 0 0 3px #0b0f0ecc,0 4px 9px #000a;transition:transform .16s ease,filter .16s ease}
+.perm-row .card.perm.frame-w{--frame:#e9dfae}.perm-row .card.perm.frame-u{--frame:#3f8fd6}.perm-row .card.perm.frame-b{--frame:#7a6a86}
+.perm-row .card.perm.frame-r{--frame:#d8573a}.perm-row .card.perm.frame-g{--frame:#3f9d5a}.perm-row .card.perm.frame-multi{--frame:#d9b44a}.perm-row .card.perm.frame-land{--frame:#a08467}
+.perm-row{gap:9px;padding:4px}
+.perm-row .card.perm :is(img,.nocard){position:static;width:100%;height:100%;object-fit:cover;object-position:50% 35%;border-radius:7px;transform:none;opacity:1}
+.perm-row .card.perm .nocard{display:flex;align-items:center;justify-content:center;padding:18px 4px 4px;background:linear-gradient(160deg,color-mix(in srgb,var(--frame) 60%,#111),#141a18);color:#fff;font-size:var(--fs-s);border:0}
+.perm-name{position:absolute;inset:0 0 auto;padding:2px 5px 6px;border-radius:7px 7px 0 0;background:linear-gradient(#000d 55%,transparent);color:#fff;font-size:11px;font-weight:650;line-height:1.25;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.perm-row .card.perm:has(.nocard) .perm-name{display:none}
+.perm-row .card.perm .badge.pt{right:-4px;bottom:-4px;min-width:30px;padding:1px 6px;border:2px solid var(--frame);border-radius:8px;background:#10161a;color:#fff;font-size:13px;line-height:17px;text-align:center}
+.perm-row .card.perm .badge.damage-pill{right:-4px;bottom:20px}
+.perm-row .card.perm .badge.count{left:auto;right:-5px;top:-6px;transform:none;padding:0 6px;border:0;border-radius:var(--radius-pill);background:var(--accent);color:var(--accent-fg);font-size:12px;line-height:19px}
+.perm-row .card.perm .badge.owner-mark{top:18px}
+.perm-row .card.perm .badge-stack.counter-stack{left:-3px;bottom:22px}
+.perm-row .card.perm .kw-row{left:3px;right:auto;bottom:3px;transform:none;gap:2px;max-width:calc(100% - 34px);overflow:hidden}
+.perm-row .card.perm .badge.kw{display:none}
+.perm-row .card.perm .badge.kw[data-icon]{display:block;flex:0 0 18px;width:18px;height:18px;padding:0;border:0;border-radius:50%;background:#0c1214d9;font-size:0;line-height:18px;text-align:center}
+.perm-row .card.perm .badge.kw[data-icon]::before{content:attr(data-icon);font-size:11px;color:#fff}
+/* tapped: the tile turns a little and goes dark, so it keeps its place in the row */
+.perm-row .card.perm.tapped{width:var(--card-w);height:var(--card-h);margin:0;transform:rotate(8deg) scale(.94)}
+.perm-row .card.perm.tapped :is(img,.nocard){position:static;transform:none;opacity:1;filter:saturate(.45) brightness(.62)}
+.perm-row .card.perm.tapped::after{content:"↷";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#fff;font-size:24px;font-weight:800;text-shadow:0 0 5px #000,0 0 5px #000;pointer-events:none}
+.perm-row .card.perm.clickable{cursor:pointer}
+.perm-row .card.perm:hover{z-index:5}
+.perm-row .card.perm.clickable:is(:hover,:focus-visible){transform:translateY(-4px) scale(1.06)}
+/* one ring says what the engine offers; the inner outline of the old whole-card tile goes */
+.perm-row .card.perm:is(.legal,.picked,.attacking,.blocking,.targeted,.mana-preview-source) :is(img,.nocard){outline:0;box-shadow:none}
+.perm-row .card.perm.legal{box-shadow:0 0 0 3px var(--good),0 0 16px 4px color-mix(in srgb,var(--good) 60%,transparent)}
+.perm-row .card.perm.legal.role-asked{box-shadow:0 0 0 3px var(--warn),0 0 16px 4px color-mix(in srgb,var(--warn) 60%,transparent)}
+.perm-row .card.perm.legal.role-defender{box-shadow:0 0 0 3px var(--bad),0 0 16px 4px color-mix(in srgb,var(--bad) 60%,transparent)}
+.perm-row .card.perm.legal.role-source{box-shadow:0 0 0 3px var(--accent),0 0 16px 4px color-mix(in srgb,var(--accent) 60%,transparent)}
+.perm-row .card.perm.attacking{transform:translateY(-10px);box-shadow:0 0 0 3px var(--combat-attack),0 0 18px 4px var(--glow-warn)}
+.perm-row .card.perm.blocking{box-shadow:0 0 0 3px var(--combat-block),0 0 18px 4px var(--glow-block)}
+.perm-row .card.perm.targeted{box-shadow:0 0 0 3px var(--combat-target),0 0 18px 4px var(--glow-target)}
+.perm-row .card.perm.mana-preview-source{box-shadow:0 0 0 3px var(--warn),0 0 14px 3px color-mix(in srgb,var(--warn) 70%,transparent)}
+.perm-row .card.perm.picked{box-shadow:0 0 0 4px var(--accent),0 0 20px 6px color-mix(in srgb,var(--accent) 70%,transparent)}
+/* the enlarged card */
+#preview.card-preview{z-index:70;display:block;width:auto;max-width:none;padding:0;border:0;background:none;box-shadow:none;animation:card-in .13s ease-out}
+#preview.card-preview[hidden]{display:none}
+#preview.card-preview img{width:min(340px,calc(100vw - 32px),58vh);aspect-ratio:488/680;border-radius:17px;box-shadow:0 0 0 1px #fff3,0 24px 70px #000d}
+#preview .card-preview-info{max-width:min(340px,calc(100vw - 32px),58vh);margin-top:var(--sp-2);padding:var(--sp-2) var(--sp-3);border-radius:var(--radius-2);background:#0c1311f2;color:#eef4f0;box-shadow:0 8px 24px #000a}
+#preview img:not([hidden]) ~ .card-preview-info :is(.card-preview-title,.card-preview-type,.card-preview-oracle){display:none}
+#preview img:not([hidden]) ~ .card-preview-info:not(:has(.card-preview-reason)){display:none}
+@keyframes card-in{from{opacity:0;transform:scale(.92)}}
+.card,.hand-card{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.perm-row .card.perm .badge.cmd-mark{left:auto;right:-5px;top:-6px;transform:none;padding:0 5px;border:0;border-radius:var(--radius-pill);background:#d9b44a;color:#1b1402;font-size:12px;line-height:19px}
+.seat .seat-playmat,.seat.has-playmat.home .seat-playmat{opacity:.34}
+.hand-card .hand-zoom-btn{opacity:0}
+.hand-card:hover .hand-zoom-btn,.hand-zoom-btn:focus-visible{opacity:1}
+@media (hover:none){.hand-card .hand-zoom-btn{display:none}}
+/* the tiles take their size from the room there is: two rows always fit into a seat */
+@media (min-width:1001px){
+  #table:is(.seats-2,.seats-3,.seats-4,.seats-5,.seats-6){--card-h-own:clamp(56px,10.4vh,112px);--card-w-own:calc(var(--card-h-own) * 1.24);--card-h-opp:clamp(50px,8vh,88px);--card-w-opp:calc(var(--card-h-opp) * 1.22)}
+  #table:is(.seats-2,.seats-3,.seats-4,.seats-5,.seats-6) .seat-well{padding:0 0 4px}
+  #table:is(.seats-2,.seats-3,.seats-4,.seats-5,.seats-6) .seat-well .perm-line{align-items:flex-end}
+}
+/* phone: every seat of the table is on the screen at once. An opponent is one line of tiles to swipe,
+   the own side has two; nothing of the board hides behind a sideways page. */
+@media (max-width:1000px){
+  #table{--local-seat-scroll:1;--card-w-own:74px;--card-h-own:60px;--card-w-opp:58px;--card-h-opp:46px}
+  .perm-name{font-size:10px;padding-inline:4px}
+  .perm-row{gap:7px;padding:4px 3px}
+  #table:is(.seats-2,.seats-3,.seats-4,.seats-5,.seats-6):not(.focus-mode,.duel){grid-template-columns:minmax(0,1fr);overflow:visible;gap:6px;padding:6px}
+  #table:is(.seats-5,.seats-6):not(.focus-mode,.duel){grid-template-columns:repeat(2,minmax(0,1fr))}
+  #table:not(.focus-mode,.duel){grid-template-rows:none;grid-auto-rows:max-content;align-content:start}
+  #table:not(.focus-mode,.duel) .seat{grid-row:auto;min-height:0;padding:3px 6px;gap:0;scroll-snap-align:none}
+  #table:not(.focus-mode,.duel) .seat.home{grid-row:auto;order:9;position:relative;width:auto;min-height:0;padding:4px 8px}
+  #table .seat-plate{min-height:30px;padding:0 4px;background:none!important}
+  #table .seat:not(.home) .seat-plate .life{font-size:26px}
+  #table .seat .seat-plate :is(.cmd-matrix-btn,.seat-focus-btn){min-height:30px;padding:2px 8px;border:0;background:none}
+  #table .seat:not(.focused) .seat-well{display:flex;align-items:center;overflow:auto hidden;scrollbar-width:none;overscroll-behavior-x:contain}
+  #table .seat:not(.focused) .seat-well .perm-line{flex:0 0 auto;min-height:0}
+  #table .seat:not(.focused) .seat-well .perm-line.lands{flex:1 0 auto}
+  #table .seat:not(.focused) .seat-well .perm-row{flex:0 0 auto;height:auto;overflow:visible}
+  #table .seat .seat-well .perm-row:empty{display:none}
+  #table .seat:not(.focused) .zone-stats{position:sticky;right:0;margin-left:auto;min-width:0;padding:2px 6px;font-size:11px;line-height:1.35;background:color-mix(in srgb,var(--panel) 88%,transparent)}
+  #table .seat .zone-stats .opp-hand-backs,#table .seat .zone-stats>span.stat:not(:last-child){display:none}
+  #table .seat .zone-stats button{min-height:26px;padding:0}
+  #table .seat.home:not(.focused) .seat-well{flex-direction:column;align-items:stretch;overflow:visible}
+  #table .seat.home:not(.focused) .seat-well .perm-row{flex:1 1 0;min-width:0;overflow:auto hidden;scrollbar-width:none;min-height:calc(var(--card-h-own) + 8px)}
+}
+/* phone: a question stands right above the hand, never below the edge; the table above it scrolls */
+@media (max-width:1000px){
+  body:has(>#game):has(#human-decision:not([hidden],[data-kind="priority"],[data-kind="mana_payment"]))>#game{display:flex;flex-direction:column;overflow:hidden}
+  body:has(#human-decision:not([hidden],[data-kind="priority"],[data-kind="mana_payment"])) #game>#table{flex:1 1 0;overflow:hidden auto!important}
+  body:has(#human-decision:not([hidden],[data-kind="priority"],[data-kind="mana_payment"])) #game>#side{flex:0 1 auto;max-height:56%;overflow:hidden auto;padding-block:var(--sp-1)}
+  body:has(#human-decision:not([hidden],[data-kind="priority"],[data-kind="mana_payment"])) :is(#controls,#cmd-radar,#decision-bar:has(.decision-primary-btn:is(:disabled,[data-kind="focus_panel"]))){display:none}
+  body:has(#human-decision:not([hidden],[data-kind="priority"],[data-kind="mana_payment"])) #side-body>:not(#human-decision,#combat-preview){display:none}
+}
+/* phone on its side: the table left, question and buttons right, the hand along the lower edge */
+@media (max-width:1000px) and (max-height:520px) and (orientation:landscape){
+  body:has(>#game){display:grid;grid-template-columns:minmax(0,1fr) 216px;grid-template-rows:40px minmax(0,1fr) auto auto auto;height:100dvh;overflow:hidden}
+  body:has(>#game)>#brand{grid-column:1;grid-row:1;min-height:40px}
+  body:has(>#game)>#game{display:contents!important}
+  body:has(#decision-bar:not([hidden])) #controls .pass-element{grid-template-columns:repeat(3,1fr)}body:has(#decision-bar:not([hidden])) #controls .pass-element button:first-child{grid-column:auto}
+  #game-corner{top:0;height:40px}#game-menu-btn{min-height:38px}
+  body:has(>#game)>#phase-bar{grid-column:1;grid-row:1;justify-self:end;max-width:calc(100vw - 420px);margin-right:4px}
+  #table{grid-column:1;grid-row:2/6;min-height:0;margin-bottom:98px;overflow:hidden auto!important;align-content:start;--card-w-own:66px;--card-h-own:50px;--card-w-opp:52px;--card-h-opp:40px}
+  #table:is(.seats-3,.seats-5):not(.focus-mode,.duel){grid-template-columns:repeat(2,minmax(0,1fr))}
+  #table:is(.seats-4,.seats-6):not(.focus-mode,.duel){grid-template-columns:repeat(3,minmax(0,1fr))}
+  #table:not(.focus-mode,.duel) .seat.home{grid-column:1/-1}
+  #table .seat:not(.home) .seat-label{display:none}
+  #table .seat.home:not(.focused) .seat-well{flex-direction:row;overflow:auto hidden}
+  #table .seat.home:not(.focused) .seat-well .perm-row{flex:0 0 auto;overflow:visible}
+  #side{grid-column:2;grid-row:2;min-height:0;max-height:none!important;overflow:hidden auto!important;padding:var(--sp-1) var(--sp-2)}
+  body:has(>#game)>:is(#board-bar,#mana-stage-bar){grid-column:2;grid-row:3;flex-wrap:wrap}
+  body:has(>#game)>#decision-bar{grid-column:2;grid-row:4;min-width:0}
+  #decision-bar .decision-bar-meta{display:none}#decision-bar .decision-primary-btn{flex:1 1 0;min-width:0;white-space:normal}
+  body:has(>#game)>#controls{grid-column:2;grid-row:5}
+  #controls .pass-element{grid-template-columns:1fr 1fr}#controls .pass-element button:first-child{grid-column:1/-1}
+  body:has(>#game)>#hand-dock{grid-column:1;grid-row:2/6;align-self:end;height:96px;overflow:clip;overflow-clip-margin:20px}
+  .cards.hand-fan{--hand-card-width:88px;padding-top:var(--sp-2)}
+}
+@media (prefers-reduced-motion:reduce){.perm-row .card.perm{transition:none}#preview.card-preview{animation:none}}

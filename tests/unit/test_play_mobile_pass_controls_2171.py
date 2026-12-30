@@ -33,4 +33,4 @@ def test_native_mobile_pass_controls_clear_the_board_bar(
 
 def test_a_phone_on_its_side_reaches_the_table_and_every_answer() -> None:
     result = _drive(STATIC_DIR, "phone_landscape.js")
-    assert result["cases"] == ["844x390", "740x360", "667x375", "932x430"]
+    assert result["cases"] == ["390x844", "844x390", "740x360", "667x375", "932x430"]

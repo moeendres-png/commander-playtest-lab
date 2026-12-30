@@ -12,8 +12,10 @@ a home network: whoever can read the network traffic can read the game.
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import ipaddress
 import os
+import secrets
 import socket
 import threading
 import time
@@ -37,6 +39,8 @@ from .store import StudioStore
 GUEST_PORT = 8766
 _PORT_TRIES = 10
 COOKIE = "table_seat"
+DEVICE_COOKIE = "table_device"
+_DEVICE_AGE = 400 * 24 * 3600
 _COOKIE_AGE = 7 * 24 * 3600
 MAX_BODY_BYTES = 256 * 1024
 _STATIC = Path(__file__).parent / "static"
@@ -371,15 +375,31 @@ def guest_app(
             raise HTTPException(404, "no active interactive game")
         return session
 
+    def device_of(request: Request) -> str:
+        """Which device saved a deck; kept over the evening, so next week it is still theirs."""
+        known = request.cookies.get(DEVICE_COOKIE)
+        if not known:
+            raise HTTPException(403, "take a seat first")
+        return hashlib.sha256(known.encode()).hexdigest()[:32]
+
     app.include_router(_table_router(table, seat_of, host=False))
     app.include_router(
-        play_deck_router(open_store, data_folder, may_delete=False),
+        play_deck_router(open_store, data_folder, may_delete=False, guest_of=device_of),
         dependencies=[Depends(my_seat)],
     )
 
     @app.post("/api/friends/join")
     def join(body: JoinBody, request: Request, response: Response) -> dict[str, object]:
         seat = seat_of(request)
+        if not request.cookies.get(DEVICE_COOKIE):
+            response.set_cookie(
+                DEVICE_COOKIE,
+                secrets.token_urlsafe(24),
+                max_age=_DEVICE_AGE,
+                httponly=True,
+                samesite="strict",
+                path="/",
+            )
         if seat is None:
             client = request.client.host if request.client else ""
             seat, token = table.join(body.code, body.name, client)
@@ -506,13 +526,13 @@ def guest_app(
     @app.get("/img/by-name", dependencies=[Depends(my_seat)])
     @app.get("/img-name", dependencies=[Depends(my_seat)])
     def picture(
-        name: str = Query(min_length=1, max_length=200), optional: bool = False
+        name: str = Query(min_length=1, max_length=200), optional: bool = False, art: bool = False
     ) -> Response:
         from .images import web_image_url_by_name
 
         store = open_store()
         try:
-            address = web_image_url_by_name(store, name)
+            address = web_image_url_by_name(store, name, art=art)
         finally:
             store.close()
         if address is None and optional:

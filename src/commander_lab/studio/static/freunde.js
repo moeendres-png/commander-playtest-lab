@@ -7,6 +7,7 @@ const FriendsPage = (() => {
   const h = StudioUI.el;
   const $ = (id) => document.getElementById(id);
   const t = (english, german) => StudioLocale.text(english, german);
+  const tell = (error) => t(StudioUI.englishError(error), StudioUI.germanError(error));
   const guest = document.documentElement.dataset.guest === "1";
   const NAME_KEY = "studio.friends.name";
   const POLL_MS = 1500;
@@ -44,7 +45,7 @@ const FriendsPage = (() => {
       take(answer);
       return true;
     } catch (error) {
-      notice(error.message);
+      notice(tell(error));
       return false;
     } finally {
       page.busy = false;
@@ -261,7 +262,7 @@ const FriendsPage = (() => {
       ];
       renderDecks(seat, rows);
     } catch (error) {
-      dialog.replaceChildren(h("p", { class: "warn" }, error.message), h("button", { type: "button", onclick: () => dialog.close() }, t("Close", "Schließen")));
+      dialog.replaceChildren(h("p", { class: "warn" }, tell(error)), h("button", { type: "button", onclick: () => dialog.close() }, t("Close", "Schließen")));
     }
   }
   function renderDecks(seat, rows) {
@@ -338,7 +339,7 @@ const FriendsPage = (() => {
         page.sent = false;
         take(answer);
       } else take(answer);
-    } catch (error) { notice(error.message); }
+    } catch (error) { notice(tell(error)); }
     setTimeout(poll, POLL_MS);
   }
   return { start };
