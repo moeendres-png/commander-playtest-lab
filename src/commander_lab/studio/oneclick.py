@@ -147,7 +147,9 @@ def _studio_answers(port: int, nur_play: bool = False) -> bool:
             body = response.read(4096).decode("utf-8", errors="replace")
     except (OSError, ValueError):
         return False
-    return ("data-play-only=" if nur_play else "<title>Commander Studio</title>") in body
+    if ("data-play-only=" in body) != nur_play:
+        return False
+    return nur_play or re.search(r"<title[^>]*>Commander Studio\b", body) is not None
 
 
 @dataclass

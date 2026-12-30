@@ -59,9 +59,13 @@ def test_the_table_refuses_a_folder_with_a_collection(
     from commander_lab.studio.store import StudioStore
 
     served: list[object] = []
-    monkeypatch.setattr("uvicorn.run", lambda app, **_kw: served.append(app))
+    ports: list[int] = []
+    monkeypatch.setattr(
+        "uvicorn.run", lambda app, **kw: (served.append(app), ports.append(kw["port"]))
+    )
     monkeypatch.setenv(oc.STUDIO_DATA_ENV, str(tmp_path / "studio"))
     assert cli.main(["serve", "--play-only"]) == 0 and len(served) == 1
+    assert ports == [oc.PLAY_PORT]  # not the port of the Studio
     assert (tmp_path / "studio-play" / oc.DATABASE_NAME).is_file()
     assert not (tmp_path / "studio").exists()
     store = StudioStore.open(tmp_path / "full")
@@ -87,7 +91,8 @@ def test_the_two_refused_cards_were_checked_at_the_current_pin() -> None:
     from commander_lab.studio import play_decks
 
     config = json.loads((Path(oc.__file__).parents[3] / "config/rules_engines.json").read_text())
-    assert config["primary_engine"]["commit"] == play_decks.IMPORT_CHECKED_PIN
+    checked = play_decks.IMPORT_CHECKED_AT
+    assert len(checked) == 12 and config["primary_engine"]["commit"].startswith(checked)
 
 
 def _umgebung(tmp_path: Path, calls: list[list[str]], **options: Any) -> oc.Umgebung:
@@ -166,3 +171,27 @@ def test_the_table_keeps_its_folder_when_the_starter_restarts_after_an_update(
     monkeypatch.setattr(oc, "ablauf", ablauf)
     assert oc.main(["--nur-play"]) == 0
     assert folders == [tmp_path / "studio-play"] * 2
+
+
+def test_the_starter_tells_the_running_studio_from_the_table(tmp_path: Path) -> None:
+    """Against real servers: each start page is recognised as itself and never as the other."""
+    import threading
+    import time
+
+    import uvicorn
+
+    for play_only in (False, True):
+        app = create_app(tmp_path / str(play_only), play_only=play_only)
+        server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=0, log_level="error"))
+        thread = threading.Thread(target=server.run, daemon=True)
+        thread.start()
+        deadline = time.monotonic() + 20
+        while not server.started and time.monotonic() < deadline:
+            time.sleep(0.02)
+        port = server.servers[0].sockets[0].getsockname()[1]
+        try:
+            assert oc._studio_answers(port, play_only)
+            assert not oc._studio_answers(port, not play_only)
+        finally:
+            server.should_exit = True
+            thread.join(timeout=20)
