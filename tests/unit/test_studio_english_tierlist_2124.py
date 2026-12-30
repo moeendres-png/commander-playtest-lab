@@ -16,7 +16,7 @@ def test_tier_list_declares_english_and_has_accessible_static_copy() -> None:
     html = (STATIC / "tierliste.html").read_text(encoding="utf-8")
     assert '<html lang="en">' in html
     assert (
-        '<title data-de-text="Commander Studio: Tierliste">Commander Studio: Tier List</title>'
+        '<title data-de-text="Commander Studio: Nutzungsdaten">Commander Studio: Usage data</title>'
         in html
     )
     assert 'aria-label="Search cards"' in html

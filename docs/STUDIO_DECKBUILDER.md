@@ -199,7 +199,7 @@ only as filters and as a star. API: `GET /api/evidence`, `GET /api/cards/{id}/ev
 
 ### Deck universe and "Verbreitung (gezählt)"
 
-The tier list page has a **Universum** selector in its header. A universe is a saved profile
+The usage-data page `tierliste.html` has a **Universum** selector in its header. A universe is a saved profile
 that selects source decks by platform, cohort (for example `bracket:3`), deck date and a
 minimum main-deck size. Pick a saved profile, or open "Universum anlegen" in the panel below
 the header, fill the fields and save (`PUT /api/universe/profiles/{name}`; unknown keys and bad
@@ -1180,9 +1180,9 @@ faces of a two-sided card) and needs the Scryfall `colors` field. A slot with a 
 zone condition is flagged `partially_checked` (only the card-text query was checked); an unknown
 slot has `matches_in_pool_total` `null`.
 
-### Tier list and builder work together
+### Usage-data page and builder work together
 
-The tier list has a column "Favorit / Deck" and the same two buttons in its card window. The
+The usage-data page has a column "Favorit / Deck" and the same two buttons in its card window. The
 star sets or clears only the favorite mark (`PUT /api/cards/{id}/favorite` with
 `{favorite}`, `builder.set_favorite`): the page never sends a whole mark, so the note and the
 exclusion stay as stored, also for a card outside the commander's pool. A mark never changes a
@@ -1204,7 +1204,7 @@ a change that is waiting, being sent or whose save failed keeps the tab's own li
 
 The builder shows the current tier of every card (pool tiles, deck list, card window) while
 "Stufe zeigen" is ticked (default on, remembered in the browser as `studio.builder.show-tier`).
-It is the tier of the strength index with the settings the tier list remembers; "–" means too
+It is the tier of the strength index with the settings the usage-data page remembers; "–" means too
 little data or not rated (commander, basic lands), never a low tier.
 
 ### Counting rules behind the shown numbers (follow-up to #1275)
@@ -1663,7 +1663,7 @@ Kurve"), each direct and with search lands; library = main deck without the comm
 cast without commander tax. Chulane `{2}{G}{W}{U}` on the baseline: turn 5 (12 cards), land drops
 45.6 % × colours 92.0 % = 42.0 % direct, colours 97.1 % and 44.3 % with search lands (for the
 player who draws in turn 1; a starting player sees 11 cards by turn 5). A
-commander without mana value is "unbekannt". The overview shows the same line.
+commander without mana value is "unbekannt". The "Zustand" tab shows the same line.
 
 **Land count table.** `land_count_table`: for 30 to 40 lands (and the deck's own count, marked,
 also when outside that range) in the library of the list (main deck without commander), the
@@ -1719,7 +1719,7 @@ white on turn 1 45.6 % to 54.7 %, blue in the opening hand 74.5 %. The audit's a
 (no stage 2 that needs a play assumption not explainable in one sentence) holds. The figures are
 appended to the castability answer (`tapped`, `colour_access`) and to its number contracts
 (`cast.tapped.*`, `cast.access.*`); every earlier figure stays byte-equal (test against hashes
-taken on main before the change). The overview shows the class counts in one line.
+taken on main before the change). The "Zustand" tab shows the class counts in one line.
 
 #### Roles in the opening hand ("Rollen in der Starthand", #1404)
 
@@ -1825,7 +1825,7 @@ store; opening a schema 14 store creates them (nothing else changes, idempotent)
 at most 40 characters, unique ignoring case), `GET /api/labels`. The pool table filters by label
 ("alle Marken", "ohne Marke") and has an optional column. Like favorites they never enter a tier,
 the strength index, the rating layers or any evidence figure (`archetype_label` in
-`evidence.TIER_POLICY["never_inputs"]`; `test_labels_never_change_tier_index_layers_or_evidence`).
+`evidence.TIER_POLICY["never_inputs"]`; `test_labels_never_change_tier_index_or_evidence`).
 
 ### Source state per layer ("Quellenstand", #1404)
 
@@ -1868,9 +1868,9 @@ creates a saved deck of just the commander (the variants and drafts need a deck 
 page says so in a note ("Automatisch angelegt, nicht von dir") until a card is added or the note is
 dismissed.
 
-### Actionable Deck-Doctor ("Übersicht", #1404)
+### Actionable Deck-Doctor ("Zustand", #1404)
 
-In the "Übersicht" tab (`POST /api/deck-doctor`, `studio/builder.py`, schema `studio-deck-doctor-1`,
+In the "Zustand" tab (`POST /api/deck-doctor`, `studio/builder.py`, schema `studio-deck-doctor-1`,
 `DERIVED_DESCRIPTIVE`), every role and shape metric of the current deck list is compared against
 the p25..p75 interquartile range of the selected comparison cohort (`under_p25`, `within_p25_p75`,
 `over_p75`, `no_reference`). For any role below p25, free owned pool cards (`free_copies > 0`, not
@@ -1878,22 +1878,22 @@ excluded, not already in the deck) carrying that role are listed with their coho
 (denominator ≥ 30 required, otherwise `thin_cohort` is flagged), plus a direct pool-filter button and
 one-click `+ Ins Deck`. Owner marks never alter the ordering (`test_deck_doctor_remedies_and_marks_invariance`).
 
-### Combo completion assistant ("Kombos", #1404)
+### Combo completion ("Kombos", #1404)
 
-In the "Kombos" tab (`POST /api/combos`, `studio/combos.py`, field `completion_candidates`,
-`DERIVED_DESCRIPTIVE`), free owned legal pool cards (`free_copies > 0`, not in the deck) are ranked
-by how many nearly-complete Commander Spellbook variants (missing exactly 1 card) and 2-missing
-variants they complete (`completes_1_missing_count`, `completes_2_missing_count`), listing up to 5
-completed variant IDs and partner cards with one-click `+ Ins Deck` buttons.
+In the "Zahlen" tab (section "Kombos"; there is no "Kombos" tab and no `POST /api/combos`, the
+figures come with the deck check `POST /api/check`, field `combos.completion_candidates`,
+`studio/combos.py`), free owned legal pool cards (not in the deck) are ranked by how many listed
+combos and pool shells that miss **exactly one** card they would complete. Combos missing two cards
+are not counted. The table shows the first 15 cards, each with a "+" button.
 
 ### Interactive sample opening hand & London Mulligan simulator ("Zahlen", #1404)
 
 In the "Zahlen" tab (`POST /api/sample-hand`, `studio/castability.py`, schema `studio-sample-hand-1`,
-`DERIVED_DESCRIPTIVE`), a deterministic seeded sampler (`random.Random(seed)`) draws a 7-card opening
-hand from the 99-card mainboard, supports London Mulligan steps (`mulligan_count` 0..4 with
-bottom-card selection so `kept_hand_size = 7 - mulligan_count`), simulates the next 3 draw steps
-(Turns 1..3), and evaluates deterministic Turn 1..3 castability per spell based on the lands and
-colored mana sources held by that turn.
+data class `HEURISTIC_MODEL`), a deterministic seeded sampler (`random.Random(seed)`) draws a 7-card
+opening hand from the mainboard (without the commander). It supports London Mulligan steps
+(`mulligans` 0..7; the first one is free, so `mulligans - 1` cards go to the bottom) and up to 10
+draw steps (`draw_steps` 0..10), and says per non-land card whether the lands held can cast it
+(unknown stays unknown).
 
 ### Pod table ("Simulation", #1404)
 

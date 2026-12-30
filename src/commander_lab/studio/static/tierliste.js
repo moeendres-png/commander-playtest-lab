@@ -916,7 +916,7 @@ function cardsTable(cards) {
   const columns = tableColumns();
   const rows = cards.slice(0, state.shown).map((card) => h("tr", cardRowProps(card), columns.map((column) => column.cell(card))));
   return h("div", { class: "table-wrap" }, h("table", { id: "tier-table" },
-    h("caption", { class: "visually-hidden" }, tierCopy(`Tier list for ${VIEW_NAMES.commander}: ${countLine(cards.length)}, sorted by ${sortCaption()}`, `Tierliste für ${VIEW_NAMES.commander}: ${countLine(cards.length)}, sortiert nach ${sortCaption()}`)),
+    h("caption", { class: "visually-hidden" }, tierCopy(`Usage data for ${VIEW_NAMES.commander}: ${countLine(cards.length)}, sorted by ${sortCaption()}`, `Nutzungsdaten für ${VIEW_NAMES.commander}: ${countLine(cards.length)}, sortiert nach ${sortCaption()}`)),
     h("thead", {}, h("tr", {}, columns.map((column) => column.head()))),
     h("tbody", {}, rows)));
 }
@@ -982,7 +982,7 @@ function render(keepScroll = true) {
   const slotComparison = state.tab === "bws" && typeof StudioTierlisteV4 !== "undefined";
   $("filters").classList.toggle("slot-comparison", slotComparison);
   $("tier-bar").classList.toggle("slot-comparison", slotComparison);
-  body.setAttribute("aria-label", state.tab === "research" ? tierCopy("Research list", "Forschungsliste") : state.tab === "bws" ? tierCopy("Slot comparison (BWS)", "Slot-Vergleich (BWS)") : tierCopy("Tier list: card table", "Tierliste: Kartentabelle"));
+  body.setAttribute("aria-label", state.tab === "research" ? tierCopy("Research list", "Forschungsliste") : state.tab === "bws" ? tierCopy("Slot comparison (BWS)", "Slot-Vergleich (BWS)") : tierCopy("Usage data: card table", "Nutzungsdaten: Kartentabelle"));
   const sortNote = hiddenSortNote();
   $("sort-note").textContent = sortNote;
   $("sort-note").hidden = !sortNote;
@@ -2314,7 +2314,7 @@ function tierInitFailed(error) {
   if (state.data) return;
   const absent = error?.status === 404 && /^commander not in the collection\b/i.test(error.detail || "");
   $("pool-body").replaceChildren(h("div", { class: "empty", id: "tier-load-error" },
-    h("p", { role: "alert" }, h("b", {}, tierCopy("The tier list could not be loaded: ", "Die Tierliste konnte nicht geladen werden: ") + tierError(error))),
+    h("p", { role: "alert" }, h("b", {}, tierCopy("The usage data could not be loaded: ", "Die Nutzungsdaten konnten nicht geladen werden: ") + tierError(error))),
     absent ? h("p", { class: "muted" }, tierCopy(`Selected commander: ${COMMANDER}. Choose a commander in your collection or check the collection import.`, `Ausgewählter Commander: ${COMMANDER}. Wähle einen Commander aus deiner Sammlung oder prüfe den Sammlungsimport.`)) : null,
     h("button", { type: "button", class: "primary", onclick: () => location.reload() }, tierCopy("Try again", "Erneut versuchen"))));
 }

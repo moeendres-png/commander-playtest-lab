@@ -799,7 +799,7 @@ def test_tierliste_ux_batch_1_contract() -> None:
     css = (STATIC / "tierliste.css").read_text(encoding="utf-8")
     assert html and js and css
     assert 'class="skip-link" href="#pool-body"' in html
-    assert 'id="pool-body" role="region"' in html and 'aria-label="Tier list: card table"' in html
+    assert 'id="pool-body" role="region"' in html and 'aria-label="Usage data: card table"' in html
     assert 'role="dialog" aria-modal="true" aria-labelledby="modal-title"' in html
     method = html.split('<details id="method-panel"', 1)[1].split("</details>", 1)[0]
     panel_ids = [
@@ -5148,3 +5148,21 @@ def test_a_toast_never_takes_the_click_of_the_button_it_covers() -> None:
     css = (STATIC / "base.css").read_text(encoding="utf-8")
     rule = re.search(r"^#toast\{([^}]*)\}", css, re.MULTILINE)
     assert rule is not None and "pointer-events:none" in rule.group(1)
+
+
+def test_every_css_variable_without_fallback_is_defined() -> None:
+    """An undefined ``var(--x)`` makes the declaration invalid: a chart line turns invisible."""
+    import re
+
+    defined: set[str] = set()
+    for path in _files("*.css") + _files("*.html") + _files("*.js"):
+        text = path.read_text(encoding="utf-8")
+        defined.update(re.findall(r"""(--[\w-]+)["']?\s*:""", text))
+        defined.update(re.findall(r"""setProperty\(\s*["'](--[\w-]+)["']""", text))
+    missing = sorted(
+        f"{path.name}: {name}"
+        for path in _files("*.css")
+        for name in re.findall(r"var\(\s*(--[\w-]+)\s*\)", path.read_text(encoding="utf-8"))
+        if name not in defined
+    )
+    assert missing == []

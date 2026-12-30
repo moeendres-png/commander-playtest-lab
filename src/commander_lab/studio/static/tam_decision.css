@@ -43,7 +43,7 @@ body.build-studio .tam-decision :is(.tam-dc-sub, .tam-dc-kicker, .tam-dc-stock, 
   color: var(--muted);
   font-size: var(--fs-m);
 }
-body.build-studio .tam-decision .tam-dc-stock[data-stock="owned"] { color: var(--good-fg); }
+body.build-studio .tam-decision .tam-dc-stock[data-stock="owned"] { color: var(--good); }
 body.build-studio .tam-decision .tam-dc-kicker { font-weight: 650; }
 
 body.build-studio .tam-decision .tam-dc-guide {

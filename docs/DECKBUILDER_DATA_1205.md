@@ -22,12 +22,9 @@ vermischt.
   Mindest-Hauptdeckgröße. Inclusion ist eine reine Zählung über dem Universum
   (Treffer/Nenner/Anteil, Nenner 0 → Anteil `None`), mit Aufschlüsselung des Nenners je Plattform und Bracket, damit ein gepooltes Universum nie stumm bleibt. Dazu Co-Occurrence-Zählungen und
   eine Snapshot-ID (Spec + gewählte Deck-IDs), mit der jede Zahl ihr Universum zitiert.
-- `studio/tiers.py` — Tiers als reine Funktion über der Inclusion eines Universums mit
-  Owner-Parametern (`min_universe`, Anteil-Schnitte, Fallback). Unterhalb der
-  Mindestgröße oder ohne Nenner ist der Tier `U` (ungenügende Daten) mit Grund-Code,
-  nie ein geratener Tier. Jede Tier-Zeile trägt Treffer, Nenner, Anteil, Snapshot-ID
-  und Parametersatz (Aufschlüsselung). Die Default-Werte im Code sind Platzhalter,
-  keine Befunde; Salt-Score und Preis sind keine Tier-Signale.
+- `studio/tiers.py` — Parameter der gezählten Verbreitung. Seit #1680 gibt es hier keine
+  Stufenbuchstaben mehr; geblieben ist `min_universe`, der kleinste Nenner, dessen Anteil noch
+  gezeigt wird (darunter „unbekannt“, nie 0).
 - CLI: `import-decklists`, `save-profile`, `profiles`, `universe-inclusion` (das frühere `tiers` entfiel mit den Verbreitungs-Buchstaben, Q1-b5 #1680)
   (`python -m commander_lab.studio …`).
 
@@ -98,11 +95,10 @@ mehreren Bracket-Kohorten erscheinen in der Bracket-Aufteilung unter `multiple`.
 - P3: Messdefinitionen für die als `NOT_MEASURED` geführten Telemetrie-Größen
   (Mana-Effizienz, Hand-Verweildauer) sind noch nicht festgelegt; ohne Definition
   bleibt der Status `NOT_MEASURED`.
-- P4: Scryfall Tagger — ein offizieller Bulk-Export existiert nicht; ein zulässiger
-  Importweg ist ungeklärt (Quelle bleibt REVIEW). cEDH-Meta-Abdeckung für Chulane
-  wurde nicht gezählt (Quelle REVIEW).
-- Einstellungs-Oberflächen: Profile wirken in dieser Stufe über CLI und die
-  Bibliotheks-API (`universe.py`); die Anzeige/Auswahl in den Web-Ansichten
-  (Design-Pakete U1–U3) ist ein Folgeschritt.
+- P4: Scryfall Tagger — der offizielle Bulk „Oracle Tags“ ist erreichbar
+  (`ok_with_conditions` in `studio/sources.py`), die Datenqualität bleibt REVIEW. cEDH-Meta-Abdeckung
+  für Chulane wurde nicht gezählt (Quelle REVIEW).
+- Einstellungs-Oberflächen: Die Universums-Auswahl gibt es inzwischen auch im Web (Seite
+  Nutzungsdaten, `tierliste.html`).
 - EDHREC liefert bei schnellen Abrufen eine Soft-429-Seite mit HTTP 200; die
   Fetch-Werkzeuge erkennen sie und takten mit Cooldowns (dokumentiert im Manifest).

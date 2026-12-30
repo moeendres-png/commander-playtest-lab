@@ -38,8 +38,6 @@ button.small.indeck{border-color:var(--good);color:var(--good)}
 .setting select{width:100%}
 .setting .help{font-size:var(--fs-xs);color:var(--muted)}
 .col-controls{display:inline-flex;gap:var(--s2) var(--s3);align-items:center;flex-wrap:wrap}
-.tier-filter{display:inline-flex;gap:var(--sp-2);align-items:center;font-size:var(--fs-s);color:var(--muted)}
-.tier-filter label{display:inline-flex;gap:var(--sp-0);align-items:center}
 .badge.warn{border-color:var(--warn);color:var(--warn)}
 /* the evidence drawer sits at the right and leaves the table readable */
 #modal{inset:auto 0 0 auto;top:0;width:min(600px,46vw);background:transparent;display:block;z-index:30;pointer-events:none}
@@ -49,8 +47,6 @@ button.small.indeck{border-color:var(--good);color:var(--good)}
 @media (max-width:1100px){.setting{grid-template-columns:1fr 130px;}.setting .help{grid-column:1 / -1}}
 @media (max-width:900px){#modal{width:min(520px,60vw)}}
 /* #1365: tier header, distribution, U cell, confidence and borderline marks, detail blocks */
-.tier-block{flex:1 1 100%;min-width:0}
-.tier-head{display:flex;gap:var(--s2);flex-wrap:wrap;align-items:center;margin:var(--sp-2) 0}
 
 table.dist{width:auto;font-size:var(--fs-s);border-collapse:collapse}
 table.dist th,table.dist td{padding:var(--sp-0) var(--s2);border-bottom:1px solid var(--line);text-align:right}
@@ -70,7 +66,7 @@ table.dist th[scope=row],table.dist thead th:first-child{text-align:left}
 .quick-toggle .toggle-label{font-size:var(--fs-s);color:var(--muted);margin-right:var(--sp-0)}
 .quick-toggle button.chip{font-size:var(--fs-s);cursor:pointer}
 .quick-toggle button.chip.on{font-weight:600}
-@media (max-width:600px){#modal{width:100vw}table.dist{font-size:var(--fs-xs)}#universe-panel,#strength-panel,#role-audit-panel,#pool-body,#notice{padding-left:var(--s2);padding-right:var(--s2);max-width:100%}body>*{min-width:0;max-width:100%}.setting{grid-template-columns:minmax(0,1fr)}.col-controls,.quick-toggle,#universe-panel label,.layer {max-width:100%;min-width:0;flex-wrap:wrap}#data-state .badge{margin:var(--s1) var(--s2)}.badge,.pill,.tier-badge,.badge-neutral,#top #tier-pill{white-space:normal;max-width:100%;overflow-wrap:anywhere}#top #tier-pill{flex:1 1 auto;min-width:0}}
+@media (max-width:600px){#modal{width:100vw}table.dist{font-size:var(--fs-xs)}#universe-panel,#strength-panel,#role-audit-panel,#pool-body,#notice{padding-left:var(--s2);padding-right:var(--s2);max-width:100%}body>*{min-width:0;max-width:100%}.setting{grid-template-columns:minmax(0,1fr)}.col-controls,.quick-toggle,#universe-panel label,.layer {max-width:100%;min-width:0;flex-wrap:wrap}#data-state .badge{margin:var(--s1) var(--s2)}.badge,.pill,.badge-neutral,#top #tier-pill{white-space:normal;max-width:100%;overflow-wrap:anywhere}#top #tier-pill{flex:1 1 auto;min-width:0}}
 /* Abnahme 2026-11-17 (B2): Status-Badges mit Satz-Text muessen umbrechen statt
    auf Mobilgeraeten einzeilig aus dem Bild zu laufen. Die Klasse badge-text
    tragen alle Satz-Badges der Tierliste (Oracle-Banner, Universum-Hinweise,
@@ -93,11 +89,7 @@ table.dist th[scope=row],table.dist thead th:first-child{text-align:left}
 #tier-bar[hidden]{display:none}
 #tier-bar{display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center;padding:var(--s2) var(--s4);border-bottom:1px solid var(--line);background:var(--panel);min-height:46px}
 #tier-bar .toggle-label{font-size:var(--fs-m);color:var(--muted)}
-.tier-chip{padding:0 var(--s2);min-height:30px}
-.tier-chip .tier-badge{border:0;min-width:0;padding:0 var(--sp-0) 0 0;gap:var(--sp-1);font-weight:600}
-.chip.tier-chip.on{background:var(--panel2);color:var(--text);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .hint{flex:1 1 100%;font-size:var(--fs-m);color:var(--muted)}
-.hint.warn-hint{color:var(--warn)}
 .col-menu{position:relative}
 .col-menu>summary{cursor:pointer;padding:var(--sp-0) var(--s3);border:1px solid var(--line);border-radius:var(--radius-s);background:var(--panel2);min-height:30px;display:inline-flex;align-items:center}
 .col-menu-body{position:absolute;left:0;top:100%;z-index:40;min-width:260px;margin-top:var(--sp-1);padding:var(--s3);background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);display:grid;gap:var(--s2)}
@@ -127,7 +119,6 @@ body.modal-open,body.modal-open #pool-body{overflow:hidden}
   .method-body{max-height:none}
 }
 .nowrap{white-space:nowrap}
-.tier-badge.t-U .letter,.tier-badge.t-N .letter{background:var(--panel2);color:var(--muted);border:1px solid var(--line)}
 /* reserve the space of images and not-yet-filled selects: the table must not jump while it loads */
 td.cardcell .thumb{width:36px;aspect-ratio:488/680;height:auto;background:var(--panel2)}
 #type-filter{min-width:140px}
@@ -138,7 +129,6 @@ td.cardcell .thumb{width:36px;aspect-ratio:488/680;height:auto;background:var(--
 #universe-select{min-width:130px}
 @media (max-width:700px){#deck-select{min-width:0}}
 .chip.on:hover:not(:disabled){background:var(--accent);color:var(--accent-fg)}
-.chip.tier-chip.on:hover:not(:disabled){background:var(--panel2);color:var(--text)}
 /* the open method panel leaves the table at least its minimum height (desktop layout only) */
 @media (min-width:701px) and (min-height:521px){.method-body{max-height:min(45vh,max(120px,calc(100dvh - 520px)))}}
 #sort{width:600px;max-width:100%} /* the sort list grows when the signals arrive: the select must not */
