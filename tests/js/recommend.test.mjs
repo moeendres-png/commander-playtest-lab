@@ -53,7 +53,7 @@ const answer = () => ({
   ],
 });
 
-function setup({ german = false, data = answer(), document, onFocus: seen } = {}) {
+function setup({ german = false, data = answer(), document, onFocus: seen, over = () => ({}) } = {}) {
   onFocus = seen || (() => {});
   const deck = new Map([["id-Old", 1], ["id-Held", 1]]);
   const pool = new Map([["id-Mine", { card_id: "id-Mine", available: 1 }], ["id-Old", { card_id: "id-Old", available: 1 }]]);
@@ -75,12 +75,13 @@ function setup({ german = false, data = answer(), document, onFocus: seen } = {}
     qty: (id) => deck.get(id) || 0, maxCopies: (card) => Math.min(1, card.available), hoverPreview() {},
     commander: "Chulane, Teller of Tales", card: (id) => pool.get(id), deckKey: () => "d::main", players: () => 6,
     cutOrder: () => ({ cohort: "all" }), unownedShown: () => unowned,
-    showUnowned: async () => { unowned = true; pool.set("id-Theirs", { card_id: "id-Theirs", available: 1 }); log.push(["showUnowned"]); },
+    showUnowned: async () => { unowned = true; pool.set("id-Theirs", { card_id: "id-Theirs", available: 1 }); log.push(["showUnowned"]); return true; },
     openTamNote: (name) => log.push(["note", name]),
     token: () => token, isCurrent: (value) => value === token,
   };
+  Object.assign(deps, over({ deck, pool, log }));
   render();
-  return { body: () => body, deps, deck, log, toasts, render };
+  return { body: () => body, deps, deck, pool, log, toasts, render };
 }
 
 test("shows the playstyle, every field per card and the marks, in both languages", async () => {
@@ -174,4 +175,116 @@ test("a redraw of the deck panel gives the focused control its focus back", asyn
   focused.length = 0;
   page.render(); // the editor redraws the tab, for example after the draft was saved
   assert.deepEqual(focused.slice(0, 1), ["style:two"]);
+});
+
+// "Take over" may wait for the purchase pool; what was clicked must still be what is edited.
+for (const [what, change] of [
+  ["another variant", (page) => { page.variant = "d::b"; }],
+  ["another deck list", (page) => { page.deck.set("id-Other", 1); }],
+]) {
+  test(`take over changes nothing when ${what} is open after the pool has loaded`, async () => {
+    const live = { variant: "d::main" };
+    const page = setup({
+      over: ({ deck, pool }) => {
+        live.deck = deck;
+        return {
+          deckKey: () => live.variant,
+          showUnowned: async () => { pool.set("id-Theirs", { card_id: "id-Theirs", available: 1 }); change(live); return true; },
+        };
+      },
+    });
+    await settle();
+    buttons(page.body(), "Take over")[1].props.onclick();
+    await settle();
+    assert.deepEqual(page.log.filter(([name]) => name === "add" || name === "remove"), []);
+    assert.ok(page.toasts.some((value) => value.includes("nothing was changed")), page.toasts.join("|"));
+  });
+}
+
+test("a superseded or failed pool load changes nothing and says so", async () => {
+  for (const showUnowned of [async () => false, async () => { throw new Error("offline"); }]) {
+    const page = setup({ over: ({ pool }) => ({ showUnowned: () => { pool.set("id-Theirs", { card_id: "id-Theirs", available: 1 }); return showUnowned(); } }) });
+    await settle();
+    buttons(page.body(), "Take over")[1].props.onclick();
+    await settle();
+    assert.deepEqual(page.log.filter(([name]) => name === "add" || name === "remove"), []);
+    assert.equal(page.toasts.length, 1);
+  }
+});
+
+test("an answer that arrives after a newer redraw is not painted", async () => {
+  const waiting = [];
+  const page = setup({ over: () => ({ api: () => new Promise((resolve) => waiting.push(resolve)) }) });
+  const first = page.body();
+  page.render();
+  const second = page.body();
+  waiting[0](answer());
+  await settle();
+  assert.ok(!text(first).includes("Style one") && !text(second).includes("Style one"));
+  waiting[1](answer());
+  await settle();
+  assert.ok(text(second).includes("Style one (en)") && !text(first).includes("Style one"));
+});
+
+test("a failed request is said in the tab", async () => {
+  const page = setup({ over: () => ({ api: async () => { throw new Error("server down"); } }) });
+  await settle();
+  assert.ok(text(page.body()).includes("Could not load recommendations: Error: server down"));
+});
+
+test("undo changes nothing when the removed card is gone, and is not offered once the card left", async () => {
+  const page = setup();
+  await settle();
+  buttons(page.body(), "Take over")[0].props.onclick();
+  await settle();
+  page.pool.delete("id-Old");
+  buttons(page.body(), "Undo")[0].props.onclick();
+  await settle();
+  assert.deepEqual([...page.deck.keys()].sort(), ["id-Held", "id-Mine"]);
+  assert.ok(page.toasts.some((value) => value.includes("nothing was changed")));
+  page.deck.delete("id-Mine"); // removed by hand in the editor
+  page.render();
+  await settle();
+  assert.equal(buttons(page.body(), "Undo").length, 0);
+});
+
+test("a card without a free copy cannot be taken over", async () => {
+  const data = answer();
+  data.styles[0].recommendations[0].free = 0;
+  const bound = setup({ data });
+  await settle();
+  assert.equal(buttons(bound.body(), "Take over")[0].props.disabled, true);
+  assert.ok(text(bound.body()).includes("No free copy."));
+  const full = setup();
+  await settle();
+  full.pool.set("id-Mine", { card_id: "id-Mine", available: 0 });
+  buttons(full.body(), "Take over")[0].props.onclick();
+  await settle();
+  assert.deepEqual(full.log.filter(([name]) => name === "add" || name === "remove"), []);
+  assert.ok(full.toasts.some((value) => value.includes("No free copy")));
+});
+
+test("the purchase pool has one switch, for its checkbox and for a recommended card", async () => {
+  const app = readFileSync(new URL("../../src/commander_lab/studio/static/app.js", import.meta.url), "utf8");
+  const start = app.indexOf("async function setUnownedPool(");
+  assert.ok(start > 0, "setUnownedPool");
+  const code = app.slice(start, app.indexOf("\n}", start) + 2);
+  for (const current of [true, false]) {
+    const state = { includeUnowned: false, shown: 7, superfriendsFilter: "missing" };
+    const fields = { "f-unowned": { checked: false }, "f-free": { checked: true } };
+    const calls = [];
+    const set = runInNewContext(code + "\nsetUnownedPool;", {
+      state, $: (id) => fields[id], loadPool: async () => { calls.push("load"); return current; },
+      filterHooks: { presets: () => calls.push("presets"), scope: () => calls.push("scope") },
+    });
+    assert.equal(await set(true), current);
+    assert.deepEqual([state.includeUnowned, fields["f-unowned"].checked, fields["f-free"].checked, state.shown], [true, true, false, 120]);
+    assert.deepEqual(calls, current ? ["load", "scope"] : ["load"]);
+    calls.length = 0;
+    await set(false);
+    assert.equal(state.superfriendsFilter, "");
+    assert.deepEqual(calls, current ? ["presets", "load", "scope"] : ["presets", "load"]);
+  }
+  assert.ok(app.includes('await setUnownedPool($("f-unowned").checked)'));
+  assert.ok(app.includes("showUnowned: () => setUnownedPool(true)"));
 });

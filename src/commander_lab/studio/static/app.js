@@ -588,7 +588,7 @@ function setupOverflowMenu(trigger, panel) {
   return setOpen;
 }
 // Hooks the "Ansichten" menu and the reset link share with setupControls (which owns the filter presets).
-const filterHooks = { presets: null, reset: null };
+const filterHooks = { presets: null, reset: null, scope: null };
 const SUPERFRIENDS_LABELS = { planeswalker: "Planeswalker", proliferate: "Proliferate", counters: "Counter/Loyalty", boardwipe: "Boardwipes", fixing5c: buildCopy("Five-color fixing", "5C-Fixierung"), missing: buildCopy("Purchase candidates only (missing)", "Nur Zukauf (fehlt)") };
 // Every active filter as a removable chip above the pool, with the way to take that one filter off again.
 function activeFilterSpecs() {
@@ -3385,16 +3385,16 @@ function renderDeck() {
     isCurrent: (tok) => tok === state.renderToken && state.tab === tabKey,
   });
   const recommendDeps = () => {
-    const key = `${state.deckId}::${state.branch}`; // undo and cut settings belong to one variant
+    const key = () => `${state.deckId}::${state.branch}`; // read live: undo and cut settings belong to one variant
     return {
       h, api, entries, fail, toast, openCard, add, remove, qty, maxCopies, hoverPreview,
       commander: COMMANDER,
       card: (id) => state.byId.get(id),
-      deckKey: () => key,
+      deckKey: key,
       players: () => state.ratingPlayers,
-      cutOrder: () => recommendCutOrder(key),
+      cutOrder: () => recommendCutOrder(key()),
       unownedShown: () => Boolean(state.includeUnowned),
-      showUnowned: showUnownedPool,
+      showUnowned: () => setUnownedPool(true),
       openTamNote,
       token: () => state.renderToken,
       isCurrent: (tok) => tok === state.renderToken && state.tab === "recommend",
@@ -4010,13 +4010,21 @@ function recommendCutOrder(deckKey) {
   const role_minimums = CutLab.minimums || cutLabMinimumsDefault({ reference: () => (state.shapes || []).find((row) => row.cohort === state.cohort) });
   return { locked: [...CutLab.locked], rejected: [...CutLab.rejected], deferred: [...CutLab.deferred], role_minimums, cohort: state.cohort };
 }
-// A recommended card outside the collection: switch the purchase pool on, as its checkbox does.
-async function showUnownedPool() {
-  state.includeUnowned = true;
-  if ($("f-unowned")) $("f-unowned").checked = true;
-  if ($("f-free")) $("f-free").checked = false;
-  await loadPool();
-  renderAll();
+// The one switch of the purchase pool, for its checkbox and for a recommended card (#2630). False
+// when a later choice superseded this load: that one renders.
+async function setUnownedPool(on) {
+  state.includeUnowned = on;
+  if ($("f-unowned")) $("f-unowned").checked = on;
+  if (on) {
+    if ($("f-free")) $("f-free").checked = false;
+  } else if (state.superfriendsFilter === "missing") {
+    state.superfriendsFilter = "";
+    if (filterHooks.presets) filterHooks.presets();
+  }
+  state.shown = 120;
+  if (!(await loadPool())) return false;
+  if (filterHooks.scope) filterHooks.scope();
+  return true;
 }
 // The Tam guide pack already writes about this card: open its note in the Tam card search.
 function openTamNote(name) {
@@ -5995,19 +6003,12 @@ function setupControls() {
   };
   renderQuickFilterPresets();
   filterHooks.presets = renderQuickFilterPresets;
+  filterHooks.scope = refreshFilterScope;
   filterHooks.reset = async () => { await applyBuilderFilterPreset({ free: true, resetAll: true }); renderQuickFilterPresets(); };
   if ($("f-unowned")) {
     $("f-unowned").checked = Boolean(state.includeUnowned);
     $("f-unowned").addEventListener("change", async () => {
-      state.includeUnowned = $("f-unowned").checked;
-      if (state.includeUnowned) {
-        $("f-free").checked = false;
-      } else if (state.superfriendsFilter === "missing") {
-        state.superfriendsFilter = "";
-        renderQuickFilterPresets();
-      }
-      state.shown = 120;
-      try { if (await loadPool()) refreshFilterScope(); } catch (error) { fail(error); }
+      try { await setUnownedPool($("f-unowned").checked); } catch (error) { fail(error); }
     });
   }
   setupFilterToggle();

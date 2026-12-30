@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 from collections.abc import Callable
 from pathlib import Path
 
@@ -270,6 +271,10 @@ def _spoil_disagreement_source(data: Json) -> None:
     data["disagreements"] = [{"de": "a", "en": "b", "sources": ["nobody"]}]
 
 
+def _spoil_unsourced_disagreement(data: Json) -> None:
+    data["disagreements"] = [{"de": "a", "en": "b", "sources": []}]
+
+
 def _spoil_price_field(data: Json) -> None:
     _first(data)["price_eur"] = 3
 
@@ -312,6 +317,7 @@ def _spoil_inferred(data: Json) -> None:
         _spoil_card_source,
         _spoil_no_source,
         _spoil_disagreement_source,
+        _spoil_unsourced_disagreement,
         _spoil_price_field,
         _spoil_price_text,
         _spoil_english,
@@ -464,6 +470,57 @@ def test_a_locked_card_is_not_offered_as_the_cut(
     assert _by_name(answer)["Owned Drake"]["cut"] is None
 
 
+@pytest.mark.parametrize("setting", ["locked", "rejected"])
+def test_a_named_cut_that_is_locked_or_rejected_on_the_cuts_page_is_not_offered(
+    research: Path, studio: tuple[Path, dict[str, str]], setting: str
+) -> None:
+    folder, ids = studio
+    client = TestClient(create_app(folder), headers={"X-Studio": "1"})
+    cards = _draft(ids, "guidecut", "beast", size=100)
+    body = {"commander": CHULANE, "cards": cards, setting: [ids["guidecut"]]}
+    answer = client.post("/api/recommendations", json=body).json()
+    # no substitute either: the research names this card
+    assert _by_name(answer)["Busy Owl"]["cut"] is None
+
+
+def test_a_card_without_a_known_legality_is_unknown_not_illegal(
+    research: Path, studio: tuple[Path, dict[str, str]]
+) -> None:
+    folder, ids = studio
+    store = StudioStore.open(folder)
+    card_id = add_card(store, "Ghost Card", type_line="Creature — Test", identity="G")
+    store.connection.execute(
+        "UPDATE card SET oracle_id = 'o-ghost', commander_legal = NULL WHERE card_id = ?",
+        (card_id,),
+    )
+    store.connection.commit()
+    store.close()
+    _, answer = _ask(folder, _draft(ids, "beast", size=100))
+    ghost = _by_name(answer)["Ghost Card"]
+    assert ghost["legality"] == "unknown" and ghost["cut"] is None
+    assert "Ghost Card" not in json.dumps(answer["styles"][0]["refused"])  # type: ignore[index]
+
+
+def test_a_collection_card_without_an_oracle_id_is_matched_by_name(
+    research: Path, studio: tuple[Path, dict[str, str]]
+) -> None:
+    folder, ids = studio
+    store = StudioStore.open(folder)
+    named = add_card(store, "Ghost Card", type_line="Creature — Test", identity="G")
+    cut = add_card(store, "Absent Card", type_line="Creature — Test", identity="G")
+    store.connection.commit()
+    store.close()
+    ghost = _by_name(_ask(folder, _draft(ids, "beast"))[1])["Ghost Card"]
+    assert (ghost["source"], ghost["owned"], ghost["free"]) == ("own", 1, 1)
+    assert ghost["card_id"] == named and ghost["legality"] == "legal"
+    held = [*_draft(ids, "beast"), {"card_id": named, "quantity": 1, "zone": "main"}]
+    held.append({"card_id": cut, "quantity": 1, "zone": "main"})
+    cards = _by_name(_ask(folder, held)[1])
+    assert cards["Ghost Card"]["in_deck"] is True
+    # the cut the research names is found in the draft by name as well
+    assert cards["Shop Cat"]["cut"]["card_id"] == cut  # type: ignore[index]
+
+
 def test_a_stored_rating_is_shown_and_never_invented(
     research: Path, studio: tuple[Path, dict[str, str]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -595,3 +652,26 @@ def test_build_has_the_tab_wired_and_the_web_build_ships_the_research() -> None:
     assert '"data/playstyles"' in build
     # a read sent as POST: the web version must not treat it as a change of the store
     assert 'COMPUTE = ("POST /api/strength", "POST /api/recommendations")' in build
+
+
+def test_the_committed_texts_hold_what_the_review_corrected() -> None:
+    both = {
+        deck: (ROOT / f"data/playstyles/{deck}.json").read_text(encoding="utf-8")
+        for deck in ratings.DECKS
+    }
+    for deck, raw in both.items():
+        assert not re.search(r"Game.?Changer", raw), deck  # the Studio shows that flag itself
+        assert "took this card out" not in raw and "aus dem Deck genommen" not in raw, deck
+    tam = playstyles.load(ratings.DECKS["tam"])
+    assert tam is not None
+    loops = next(style for style in tam["styles"] if style["id"] == "veil_loops")
+    assert "Temporal Archmage und Carth" not in loops["plan"]["de"]  # Carth untaps nothing
+    assert "Temporal Archmage and Carth" not in loops["plan"]["en"]
+    assert "[+1]" in loops["plan"]["de"] and "[+1]" in loops["plan"]["en"]
+    laezel = next(
+        entry
+        for style in tam["styles"]
+        for entry in style["recommendations"]
+        if entry["name"].startswith("Lae'zel")
+    )
+    assert "plus one" in laezel["task"]["en"] and "eine mehr" in laezel["task"]["de"]

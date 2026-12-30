@@ -242,11 +242,14 @@ def parse(value: object) -> Research:
     disagreements: list[Disagreement] = []
     for item in _list(row["disagreements"], "disagreements"):
         entry = _object(item, Disagreement.__annotations__, "disagreement")
+        named = _references(entry["sources"], known, "disagreement.sources")
+        if not named:
+            raise PlaystyleError("disagreement: a disagreement names its sources")
         disagreements.append(
             {
                 "de": _string(entry["de"], "disagreement.de"),
                 "en": _string(entry["en"], "disagreement.en"),
-                "sources": _references(entry["sources"], known, "disagreement.sources"),
+                "sources": named,
             }
         )
     return {
@@ -317,6 +320,7 @@ class _Facts(TypedDict):
     free: int | None
     land: bool
     image: str | None
+    card_ids: list[str]  # every catalog card that is this card
 
 
 def _front_is_land(type_line: object) -> bool:
@@ -329,9 +333,30 @@ def _chunks(values: Sequence[str]) -> Iterable[tuple[str, Sequence[str]]]:
         yield ",".join("?" * len(chunk)), chunk
 
 
+def _is_unknown(value: object) -> bool:
+    return value in (None, "", "unknown")
+
+
+def _row_legality(row: sqlite3.Row, public: sqlite3.Row | None) -> str:
+    """One catalog card, with the three states of the pool counts in ``builder``."""
+    if row["commander_legal"] == 1:
+        return "legal"
+    if row["fact_source"] == "scryfall":
+        return "unknown" if public and _is_unknown(public["commander_legality"]) else "not_legal"
+    return "unknown" if row["commander_legal"] is None else "not_legal"
+
+
 def _facts(
-    db: sqlite3.Connection, oracle_ids: Sequence[str], identity: frozenset[str]
+    db: sqlite3.Connection, wanted: Mapping[str, str], identity: frozenset[str]
 ) -> dict[str, _Facts]:
+    """``wanted`` maps oracle ids to names: a catalog card without an oracle id is matched by its
+    name, as the pool builder does."""
+    oracle_ids = sorted(wanted)
+    columns = (
+        "SELECT c.oracle_id, c.oracle_name, c.card_id, c.color_identity, c.commander_legal, "
+        "c.fact_source, c.type_line, c.image_front, i.owned_lower_bound, i.available_lower_bound "
+        "FROM card_fact c LEFT JOIN inventory i USING (card_id) "
+    )
     public: dict[str, sqlite3.Row] = {}
     catalog: dict[str, list[sqlite3.Row]] = {}
     for marks, chunk in _chunks(oracle_ids):
@@ -342,13 +367,16 @@ def _facts(
         ):
             public[str(row["oracle_id"])] = row
         for row in db.execute(
-            "SELECT c.oracle_id, c.card_id, c.color_identity, c.commander_legal, c.type_line, "
-            "c.image_front, i.owned_lower_bound, i.available_lower_bound "
-            "FROM card_fact c LEFT JOIN inventory i USING (card_id) "
-            f"WHERE c.oracle_id IN ({marks}) ORDER BY c.card_id",
-            chunk,
+            f"{columns} WHERE c.oracle_id IN ({marks}) ORDER BY c.card_id", chunk
         ):
             catalog.setdefault(str(row["oracle_id"]), []).append(row)
+    by_name: dict[str, str] = {}
+    for oracle_id, name in wanted.items():
+        by_name[name.casefold()] = by_name[name.split(" // ")[0].casefold()] = oracle_id
+    for row in db.execute(f"{columns} WHERE c.oracle_id IS NULL ORDER BY c.card_id"):
+        matched = by_name.get(str(row["oracle_name"]).casefold())
+        if matched is not None:
+            catalog.setdefault(matched, []).append(row)
 
     from .images import valid_image_url
 
@@ -365,11 +393,15 @@ def _facts(
                 "free": None,
                 "land": False,
                 "image": None,
+                "card_ids": [],
             }
             continue
-        legal = (scry is None or scry["commander_legality"] == "legal") and all(
-            row["commander_legal"] == 1 for row in rows
-        )
+        states = {_row_legality(row, scry) for row in rows}
+        if scry is not None:
+            said = scry["commander_legality"]
+            states.add(
+                "legal" if said == "legal" else "unknown" if _is_unknown(said) else "not_legal"
+            )
         colours = color_set(first["color_identity"])
         stock = [row for row in rows if row["owned_lower_bound"] is not None]
         chosen = next((row for row in stock if row["available_lower_bound"] > 0), None)
@@ -377,15 +409,18 @@ def _facts(
             chosen = stock[0] if stock else rows[0] if rows else None
         found[oracle_id] = {
             "legality": "not_legal"
-            if not legal
+            if "not_legal" in states
             else "off_colour"
             if not colours <= identity
+            else "unknown"
+            if "unknown" in states
             else "legal",
             "card_id": str(chosen["card_id"]) if chosen is not None else f"scryfall:{oracle_id}",
             "owned": sum(int(row["owned_lower_bound"]) for row in stock),
             "free": sum(int(row["available_lower_bound"]) for row in stock),
             "land": _front_is_land(first["type_line"]),
             "image": valid_image_url(first["image_front"]),
+            "card_ids": [str(row["card_id"]) for row in rows],
         }
     return found
 
@@ -488,21 +523,28 @@ def recommendations(
         except (OSError, ValueError):
             rating_unavailable = True
 
+    wanted: dict[str, str] = {}
+    for style in research["styles"]:
+        for entry in style["recommendations"]:
+            wanted[entry["oracle_id"]] = entry["name"]
+            if entry["cut"] is not None:
+                wanted[entry["cut"]["oracle_id"]] = entry["cut"]["name"]
+    facts = _facts(db, wanted, identity)
+
     oracle = _oracle_of(db, [card.card_id for card in cards])
+    for oracle_id, known_card in facts.items():
+        for card_id in known_card["card_ids"]:
+            oracle.setdefault(card_id, oracle_id)
     in_deck: set[str] = set()
-    main: dict[str, str] = {}
+    main: dict[str, list[str]] = {}
     for card in cards:
         found = oracle.get(card.card_id)
         if found is None:
             continue
         in_deck.add(found)
         if card.zone == "main":
-            main.setdefault(found, card.card_id)
-
-    wanted = sorted(
-        {entry["oracle_id"] for style in research["styles"] for entry in style["recommendations"]}
-    )
-    facts = _facts(db, wanted, identity)
+            main.setdefault(found, []).append(card.card_id)
+    kept = {*order["locked"], *order["rejected"]}  # "do not cut this", said on the cut lab page
     sources = {item["id"]: item for item in research["sources"]}
     tam_pack = _tam_pack_names() if deck == "tam" else frozenset()
     full = sum(card.quantity for card in cards if card.zone in ("main", "commander")) >= _FULL_DECK
@@ -528,9 +570,10 @@ def recommendations(
             if held or fact["legality"] != "legal":
                 pass
             elif named is not None:
-                if named["oracle_id"] in main:
+                copies = main.get(named["oracle_id"], [])
+                if copies and not kept.intersection(copies):
                     cut = {
-                        "card_id": main[named["oracle_id"]],
+                        "card_id": copies[0],
                         "oracle_id": named["oracle_id"],
                         "name": named["name"],
                         "origin": "guide",

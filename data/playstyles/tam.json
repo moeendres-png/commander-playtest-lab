@@ -462,8 +462,8 @@
      "oracle_id": "c066f921-e349-45d1-8ec3-0955d10bbf19",
      "name": "Lae'zel, Vlaakith's Champion",
      "task": {
-      "de": "Legt eine zusätzliche Marke bei jeder Loyalitätsmarke.",
-      "en": "Adds one extra counter to every loyalty counter placed."
+      "de": "Würden Marken auf deinen Walker, deine Kreatur oder dich gelegt, ist es eine mehr: einmal je Vorgang, nicht je Marke.",
+      "en": "When counters would be put on your walker, your creature or you, that many plus one are put: once per placement, not once per counter."
      },
      "why": {
       "de": "Jedes Vermehren auf Walkern bringt mehr.",
@@ -830,8 +830,8 @@
       "en": "Exiles any of creatures, artifacts, enchantments and graveyards."
      },
      "why": {
-      "de": "Räumt gründlich, Walker bleiben; steht auf der Game-Changer-Liste.",
-      "en": "Clears thoroughly while walkers stay; it is on the Game Changer list."
+      "de": "Räumt gründlich, Walker bleiben.",
+      "en": "Clears thoroughly while walkers stay."
      },
      "cut_hint": {
       "de": "eine weitere Räumung",
@@ -915,8 +915,8 @@
       "en": "All your permanents disappear for a short while."
      },
      "why": {
-      "de": "Rettet den Walker-Tisch vor Räumung; Game Changer.",
-      "en": "Saves the walker table from a wipe; Game Changer."
+      "de": "Rettet den Walker-Tisch vor Räumung.",
+      "en": "Saves the walker table from a wipe."
      },
      "cut_hint": {
       "de": "schwächerer Schutz",
@@ -981,8 +981,8 @@
       "en": "Opponents draw at most one card per turn."
      },
      "why": {
-      "de": "Bremst die Gegner und sucht Nichtkreaturkarten; Game Changer.",
-      "en": "Slows the opponents and finds noncreature cards; Game Changer."
+      "de": "Bremst die Gegner und sucht Nichtkreaturkarten.",
+      "en": "Slows the opponents and finds noncreature cards."
      },
      "cut_hint": {
       "de": "ein Kartenzieher",
@@ -1339,8 +1339,8 @@
     "en": "Chain Veil Loops"
    },
    "plan": {
-    "de": "The Chain Veil erlaubt eine weitere Walker-Aktivierung. Zusammen mit Enttappern wie Teferi, Temporal Archmage und Carth the Lion entstehen Schleifen mit beliebig vielen Aktivierungen. Dazu kommen Sucher, damit die Teile sicher auftauchen. Das ist eher für Tische mit hohem Niveau (Bracket 4) gedacht.",
-    "en": "The Chain Veil allows one more walker activation. Together with untappers such as Teferi, Temporal Archmage and Carth the Lion this creates loops with any number of activations. Tutors make sure the pieces show up. This is meant for tables at a high level (Bracket 4)."
+    "de": "The Chain Veil erlaubt eine weitere Walker-Aktivierung. Zusammen mit Enttappern wie Teferi, Temporal Archmage entstehen Schleifen mit beliebig vielen Aktivierungen. Carth the Lion enttappt nichts: er sucht Walker und erhöht ihre Loyalitätskosten um [+1]. Dazu kommen Sucher, damit die Teile sicher auftauchen. Das ist eher für Tische mit hohem Niveau (Bracket 4) gedacht.",
+    "en": "The Chain Veil allows one more walker activation. Together with untappers such as Teferi, Temporal Archmage this creates loops with any number of activations. Carth the Lion untaps nothing: he finds walkers and raises their loyalty costs by [+1]. Tutors make sure the pieces show up. This is meant for tables at a high level (Bracket 4)."
    },
    "mulligan": {
     "de": "Halte Hände mit früher, farbiger Manabeschleunigung und am besten einem Sucher. Hände ohne Fixing oder Beschleunigung gehen weg.",
@@ -1590,8 +1590,8 @@
       "en": "Searches for an artifact or enchantment."
      },
      "why": {
-      "de": "Findet Veil oder Gauntlet; Game Changer.",
-      "en": "Finds the Veil or the Gauntlet; Game Changer."
+      "de": "Findet Veil oder Gauntlet.",
+      "en": "Finds the Veil or the Gauntlet."
      },
      "cut_hint": {
       "de": "ein zufälliges Kartenziehen",
@@ -1611,8 +1611,8 @@
       "en": "Searches for any card."
      },
      "why": {
-      "de": "Macht die Kombo verlässlicher; Game Changer.",
-      "en": "Makes the combo more reliable; Game Changer."
+      "de": "Macht die Kombo verlässlicher.",
+      "en": "Makes the combo more reliable."
      },
      "cut_hint": {
       "de": "eine Ziehkarte",
@@ -1970,42 +1970,72 @@
   {
    "de": "Länderzahl: Nerd Leagues und EDHREC-Durchschnitte liegen bei 35 bis 36, Shielded Lotus empfiehlt 36 bis 38, Draftsim nutzt 41.",
    "en": "Land count: Nerd Leagues and the EDHREC averages are at 35 to 36, Shielded Lotus recommends 36 to 38, Draftsim uses 41.",
-   "sources": []
+   "sources": [
+    "nerdleagues",
+    "edhrec_control",
+    "edhrec_tokens",
+    "edhrec_opt",
+    "edhrec_gowide",
+    "shielded",
+    "draftsim"
+   ]
   },
   {
    "de": "Tam früh legen: Moxgate legt sie in Zug 2 oder 3; Shielded Lotus rät, erst zu legen, wenn ihre Fähigkeit nutzbar ist.",
    "en": "Casting Tam early: Moxgate casts her on turn 2 or 3; Shielded Lotus advises casting her only once her ability can be used.",
-   "sources": []
+   "sources": [
+    "moxgate2",
+    "moxgate3",
+    "shielded"
+   ]
   },
   {
    "de": "Schutz: Draftsim setzt auf Umlenken und Besteuern von Angriffen statt Räumungen; EDHREC-Control und Shielded Lotus spielen Räumungen dazu. Ein Atraxa-Primer (nur Suchausschnitt) hält Pillow Fort für schwach und Räumungen für besser.",
    "en": "Protection: Draftsim relies on redirecting and taxing attacks instead of wipes; EDHREC Control and Shielded Lotus add wipes. An Atraxa primer (search excerpt only) calls pillow fort weak and wipes better.",
-   "sources": []
+   "sources": [
+    "draftsim",
+    "edhrec_control",
+    "shielded",
+    "tappedout_sf"
+   ]
   },
   {
    "de": "Onakke Oathkeeper schützt laut Draftsim die Walker, aber nicht dich.",
    "en": "According to Draftsim, Onakke Oathkeeper protects the walkers but not you.",
-   "sources": []
+   "sources": [
+    "draftsim"
+   ]
   },
   {
    "de": "Teferi plus The Chain Veil: Nerd Leagues nennt drei Karten für eine echte Endlosschleife, Card Kingdom nennt Teferi, Veil und Manaquellen; EDHREC führt Combo-Decks überwiegend in Bracket 4. Vorher mit der Gruppe klären.",
    "en": "Teferi plus The Chain Veil: Nerd Leagues names three cards for a true infinite loop, Card Kingdom names Teferi, the Veil and mana sources; EDHREC lists combo decks mostly in Bracket 4. Settle it with the group beforehand.",
-   "sources": []
+   "sources": [
+    "nerdleagues",
+    "ck_atraxa",
+    "edhrec_page"
+   ]
   },
   {
    "de": "Jace-Paket: Nerd Leagues spielt es in Bracket 2 als Siegweg und nimmt es ab Bracket 3 heraus; EDHREC-Token-Durchschnitt behält viele Way-Karten.",
    "en": "The Jace package: Nerd Leagues plays it in Bracket 2 as a winning route and takes it out from Bracket 3; the EDHREC token average keeps many Way cards.",
-   "sources": []
+   "sources": [
+    "nerdleagues",
+    "edhrec_tokens"
+   ]
   },
   {
    "de": "Draftsim nennt Flux Channeler als möglichen Ersatz für Atraxa; andere Listen spielen beide.",
    "en": "Draftsim names Flux Channeler as a possible replacement for Atraxa; other lists play both.",
-   "sources": []
+   "sources": [
+    "draftsim"
+   ]
   },
   {
    "de": "Wargamer berichtet von einer eher lauwarmen Community-Reaktion; andere Guides sehen Tam als starken Superfriends-Kommandanten.",
    "en": "Wargamer reports a rather lukewarm community reaction; other guides see Tam as a strong superfriends commander.",
-   "sources": []
+   "sources": [
+    "wargamer"
+   ]
   }
  ]
 }

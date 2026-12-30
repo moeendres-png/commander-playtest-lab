@@ -141,20 +141,31 @@ const StudioRecommend = (() => {
   async function poolCard(deps, card) {
     let found = card.card_id ? deps.card(card.card_id) : null;
     if (card.source === "purchase" && (!found || !deps.unownedShown())) {
-      await deps.showUnowned();
+      if (!(await deps.showUnowned())) {
+        deps.toast(copy("The card pool changed while loading. Try again.", "Der Kartenpool hat sich beim Laden geändert. Noch einmal versuchen."));
+        return null;
+      }
       found = deps.card(card.card_id);
     }
     if (!found) deps.toast(copy("This card is not in the card pool with the current pool filters.", "Diese Karte ist mit den aktuellen Pool-Filtern nicht im Kartenpool."));
     return found;
   }
 
+  // What is being edited, read live: deck, variant and card list.
+  const edited = (deps) => JSON.stringify([deps.deckKey(), deps.entries()]);
+
   async function adopt(deps, card) {
     if (view.busy) return;
     if (view.painted !== currentKey(deps)) { deps.toast(copy("Still updating. Try again in a moment.", "Wird noch aktualisiert. Gleich noch einmal versuchen.")); return; }
     view.busy = true;
+    const clicked = edited(deps);
     try {
       const into = await poolCard(deps, card);
       if (!into) return;
+      if (edited(deps) !== clicked) { // the pool load above takes time; the person may have moved on
+        deps.toast(copy("The deck changed while the card was loading; nothing was changed.", "Das Deck hat sich beim Laden der Karte geändert; nichts wurde geändert."));
+        return;
+      }
       if (deps.qty(into.card_id) >= deps.maxCopies(into)) {
         deps.toast(copy("No free copy, or the card is already in the deck.", "Keine freie Kopie, oder die Karte ist schon im Deck."));
         return;

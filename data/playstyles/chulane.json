@@ -299,8 +299,8 @@
       "en": "Returns one of your own permanents."
      },
      "why": {
-      "de": "Fliegender Körper, kann auch Länder neu auslösen. Der Owner hat die Karte zuletzt aus dem Deck genommen.",
-      "en": "Flying body that can also replay lands. The Owner recently took this card out of the deck."
+      "de": "Fliegender Körper, kann auch Länder neu auslösen.",
+      "en": "Flying body that can also replay lands."
      },
      "cut_hint": null,
      "cut": null,

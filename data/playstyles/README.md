@@ -23,6 +23,8 @@ sources disagree. Refs #2630.
 - A card is shown as "Source: guide or article" when one of its sources is a read article or primer,
   otherwise as "Source: deck data only". This is the kind of the source, not a check of what the
   page says about that card.
+- Every disagreement names its sources. Where the research listed none (Tam), they are the pages
+  the sentence itself names.
 - `inferred` lists the mulligan and turn plans the research wrote from its reading of the sources.
 - Where a research sentence contradicted the card's Oracle text, it was corrected.
 - Card identity (`oracle_id`), legality and colour identity were checked against the card data of the
