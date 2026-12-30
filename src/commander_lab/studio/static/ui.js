@@ -233,24 +233,14 @@ const StudioUI = (() => {
   };
   // ---- end English texts ----
   const pageIsEnglish = () => typeof document !== "undefined" && Boolean(document.documentElement) && document.documentElement.lang === "en";
-  let workspaceRenderDepth = 0;
-  // The BUILD card pool and header stay visible beside SIMULATE. A synchronous
-  // workspace render uses its own copy even while that separate pane is open.
-  function withWorkspacePresentation(render) {
-    workspaceRenderDepth += 1;
-    try {
-      return render();
-    } finally {
-      workspaceRenderDepth -= 1;
-    }
-  }
-  const legacySimulatePane = () => workspaceRenderDepth === 0 && typeof document !== "undefined" &&
-    document.documentElement?.dataset?.studioPane === "simulate";
-  const texts = () => (pageIsEnglish() && !legacySimulatePane() ? ENGLISH_TEXTS : GERMAN_TEXTS);
+  // SIMULATE follows the page language like every other view, so a workspace render
+  // beside it needs no language of its own any more.
+  const withWorkspacePresentation = (render) => render();
+  const texts = () => (pageIsEnglish() ? ENGLISH_TEXTS : GERMAN_TEXTS);
 
   const workspacePageEnglish = () => pageIsEnglish() && typeof location !== "undefined" &&
     /^(?:|tisch\.html|index\.html|tierliste\.html|bewertungen\.html|decks\.html|daten\.html|spielen\.html|simulieren\.html)$/.test(String(location.pathname || "").split("/").pop());
-  const workspaceEnglish = () => workspacePageEnglish() && !legacySimulatePane();
+  const workspaceEnglish = () => workspacePageEnglish();
   const workspaceText = (english, german) => workspaceEnglish() ? english : german;
   const unknownValue = () => workspaceText("unknown", "unbekannt");
 
@@ -390,6 +380,233 @@ const StudioUI = (() => {
     [/^die neue Karte steht schon im Deck$/, "The card to add is already in the deck."],
     [/^die zu kürzende Karte steht nicht im Deck$/, "The card to cut is not in the deck."],
   ];
+  // Sentences the server writes into the JSON of the simulation views. The responses stay as they
+  // are; the English views word them here. A part of a sentence (a table, a check, a prefix) goes
+  // through the same table again. Ids, names and numbers inside a sentence are kept.
+  const part = (text) => serverSentenceEnglish(text);
+  const parts = (text) => String(text).split(", ").map(part).join(", ");
+  const literal = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const exactly = (german, english) => [new RegExp(`^${literal(german)}$`), english];
+  // {} stands for an id, a number or a name; it is kept as it is, in the same order
+  const template = (german, english) => [new RegExp(`^${german.split("{}").map(literal).join("(.+?)")}$`),
+    (_, ...found) => english.split("{}").map((piece, i) => (i ? found[i - 1] : "") + piece).join("")];
+  const resume = (german, english, source = `${german} (nicht fortsetzbar)`) => template(source, `${english} (cannot be resumed)`);
+  const SERVER_SENTENCES_EN = [
+    // wrappers first, so that the inner sentence is worded on its own
+    [/^Holm-Familienmitglied (\S+): (.+)$/, (_, id, rest) => `Holm family member ${id}: ${part(rest)}`],
+    [/^(.+) \(Einzeltest, vor Holm\)$/, (_, rest) => `${part(rest)} (single test, before Holm)`],
+    [/^nicht auswertbar \((.+)\)$/, (_, rest) => `not evaluable (${part(rest)})`],
+    [/^kein Ergebnis gezeigt \((.+)\)$/, (_, rest) => `no result shown (${part(rest)})`],
+    // short words the server uses as a value
+    exactly("unbekannt", "unknown"), exactly("gemessen", "measured"), exactly("offen", "open"), exactly("übernommen", "adopted"),
+    exactly("übernommen (ungetestet)", "adopted (untested)"), exactly("verworfen", "rejected"), exactly("aktiv", "active"),
+    exactly("zurückgezogen", "withdrawn"), exactly("abgeschlossen", "completed"), exactly("abgebrochen", "cancelled"),
+    exactly("fehlgeschlagen", "failed"), exactly("nicht abgeschlossen", "not completed"),
+    exactly("vorzeitig gestoppt nach Regel", "stopped early by rule"),
+    exactly("Plan-SHA passt nicht zum Ergebnis (zählt nicht)", "Plan SHA does not match the result (does not count)"),
+    exactly("aus Plan und gespielten Partien", "from plan and played games"), exactly("aus den gespielten Partien", "from the played games"),
+    // run modes
+    exactly("ENTSCHEIDEN", "DECIDE"), exactly("SCHÄTZEN", "ESTIMATE"), exactly("ERKUNDUNG", "EXPLORATION"),
+    exactly("Sequentiell (Schwelle + Looks, Selbst-Stopp)", "Sequential (threshold + looks, stops itself)"),
+    exactly("Festes n (Schätzwert ± CI, kein Signifikanz-Label)", "Fixed n (estimate ± CI, no significance label)"),
+    exactly("Kleines Budget (dauerhaft als ERKUNDUNG markiert)", "Small budget (permanently marked as EXPLORATION)"),
+    // planning
+    [/^Tische mit (\d+) Sitzen sind nicht freigegeben: Das Studio startet (\d+) bis (\d+) Sitze\. Die Planung zeigt, was eine Serie wäre; gestartet wird sie erst nach Qualifikation und Owner-Freigabe \(E15 Q5\)\.$/, "Tables with $1 seats are not released: the Studio starts $2 to $3 seats. The planning shows what a series would be; it is only started after qualification and Owner release (E15 Q5)."],
+    [/^Chulane (\d+)-Karten-Tausch \(gleicher Plan\)$/, "Chulane $1-card swap (same plan)"],
+    [/^Precon (\d+)-Karten-Tausch \((\d+) Precons, Sitz (\d+)\)$/, "Precon $1-card swap ($2 precons, seat $3)"],
+    [/^#(\d+) (.*?)\(Kommentar (\d+)\)$/, "#$1 $2(comment $3)"],
+    exactly("#1590 Issue-Text", "#1590 issue text"),
+    exactly("Ausreißer", "Outlier"),
+    [/^Zensurrate ([\d.]+) % > Grenze ([\d.]+) %$/, "Censoring rate $1% > limit $2%"],
+    // readiness audit
+    exactly("XMage-/Piloten-Kartendaten sind nicht lesbar.", "XMage / pilot card data is not readable."),
+    exactly("XMage-/Piloten-Kartendaten konnten nicht vollständig gelesen werden.", "XMage / pilot card data could not be read completely."),
+    // playgroup reference and validity block
+    [/^Direkter Vergleich mit Playgroup-Referenz \(4 Sitze, n = ([\d.]+), Stand ([\d-]+); Casual, Selbstangabe, Sitz nicht randomisiert, Unentschieden ausgeschlossen\)\.$/, "Direct comparison with the playgroup reference (4 seats, n = $1, as of $2; casual, self-reported, seat not randomized, draws excluded)."],
+    [/^Playgroup-Referenz gilt nur für 4 Sitze \(diese Serie: (\d+) Sitze\); kein direkter Vergleich\.$/, "The playgroup reference applies to 4 seats only (this series: $1 seats); no direct comparison."],
+    exactly("Playgroup-Referenz gilt nur für 4 Sitze (Tischgröße unbekannt); kein direkter Vergleich.", "The playgroup reference applies to 4 seats only (table size unknown); no direct comparison."),
+    [/^Gilt für diese Piloten \(Fingerabdruck: (.*)\), diese Pods \((.*)\), diese Engine-Version \((.*)\); keine Aussage über menschliches Spiel\.$/, (_, pilots, pods, version) => `Holds for these pilots (fingerprint: ${part(pilots)}), these pods (${part(pods)}), this engine version (${part(version)}); says nothing about human play.`],
+    // consistency table
+    exactly("Exakt gerechnet", "Computed exactly"), exactly("Engine, pilotunabhängig", "Engine, pilot-independent"), exactly("Engine, pilotabhängig", "Engine, pilot-dependent"),
+    exactly("Hypergeometrie / Manakurve", "Hypergeometry / mana curve"),
+    exactly("Abgeschlossene Partien (vs. Abbrüche/Fehler)", "Completed games (vs. cancellations/errors)"),
+    exactly("Siegrate (95 %-Wilson-CI)", "Win rate (95% Wilson CI)"),
+    exactly("Partiedauer bis Abschluss (zensiert)", "Game length to completion (censored)"),
+    exactly("separat aus Deckliste exakt berechnet", "computed exactly and separately from the decklist"),
+    [/^(\d+\/\d+) abgeschlossen, (\d+) fehlgeschlagen, (\d+) abgebrochen, (\d+) unentschieden$/, "$1 completed, $2 failed, $3 cancelled, $4 draws"],
+    [/^(?:Median Runde (\S+)|nicht erreicht) \((\d+\/\d+) erreicht, (\d+) nicht erreicht(?:; (\d+) von (\d+) geplanten nie gestartet \(fehlend, nicht zensiert\))?\)$/,
+      (_, median, reached, missed, never, planned) => `${median === undefined ? "not reached" : `Median round ${median}`} (${reached} reached, ${missed} not reached${never === undefined ? "" : `; ${never} of ${planned} planned never started (missing, not censored)`})`],
+    exactly("nicht erreicht", "not reached"),
+    // decision aid
+    exactly("Modell: Normalverteilung mit dem Seed-Cluster-Standardfehler der Serie; Annahme vor der Serie: wahre Differenz um 0 mit Streuung 5 pp. Gilt für diese Piloten, diesen Tisch und diese Engine-Version.",
+      "Model: normal distribution with the seed cluster standard error of the series; assumption before the series: true difference around 0 with a spread of 5 pp. Holds for these pilots, this table and this engine version."),
+    exactly("Beides ist vertretbar: Der mittlere Verlust liegt jeweils bei höchstens 0,5 pp.", "Either is defensible: the average loss is at most 0.5 pp in both cases."),
+    exactly("Übernehmen ist vertretbar: Der mittlere Verlust liegt bei höchstens 0,5 pp.", "Adopting is defensible: the average loss is at most 0.5 pp."),
+    exactly("Behalten ist vertretbar: Der mittlere Verlust liegt bei höchstens 0,5 pp.", "Keeping is defensible: the average loss is at most 0.5 pp."),
+    exactly("Die Daten reichen noch nicht: Der mittlere Verlust liegt bei beiden über 0,5 pp.", "The data is not enough yet: the average loss is above 0.5 pp for both."),
+    exactly("kein Ergebnis", "no result"),
+    exactly("Kontrollserie: sie prüft das Verfahren, keine Deckentscheidung", "Control series: it tests the method, not a deck decision"),
+    exactly("Zensierung: zu viele oder einseitig fehlende Paare", "Censoring: too many pairs missing, or missing on one side"),
+    exactly("keine auswertbaren Paare", "no evaluable pairs"),
+    [/^nur (\d+) Seeds, nötig sind (\d+)$/, "only $1 seeds, $2 are needed"],
+    exactly("keine Streuung zwischen den Seeds: Unsicherheit unbekannt", "no spread between the seeds: uncertainty unknown"),
+    // evidence maturity (R0 to R3) and verdicts
+    exactly("R0 Erkundung", "R0 exploration"), exactly("R1 bestätigt (frische Seeds, Holm)", "R1 confirmed (fresh seeds, Holm)"),
+    exactly("R2 bestätigt mit Kontrollen", "R2 confirmed with controls"),
+    exactly("R3 bestätigt mit Pilot-Audit und gedeckter Bridge", "R3 confirmed with pilot audit and a covered bridge"),
+    exactly("kein Reifegrad (Beleg fehlt)", "no evidence maturity (proof missing)"),
+    exactly("R0 (Kontrolle, keine Bestätigung)", "R0 (control, not a confirmation)"),
+    exactly("TAM: kein Simulations-Abzeichen vor der Zählung der Sim-Bereitschaft je Kohorte (E15 Q3)", "TAM: no simulation badge before simulation readiness is counted per cohort (E15 Q3)"),
+    exactly("Positiv-/Negativkontrolle, Karten-Kompetenzprüfung, Pilot-Audit und Owner-Annahme „vor Qualifikation“ sind im Studio noch nicht erfasst: R2 und R3 sind nicht erreichbar.",
+      "Positive/negative control, card competence check, pilot audit and Owner acceptance “before qualification” are not recorded in the Studio yet: R2 and R3 cannot be reached."),
+    exactly("keine Auswertungsbasis", "no basis for evaluation"),
+    exactly("Ergebnis widerspricht der gespeicherten Differenz", "the result contradicts the saved difference"),
+    exactly("nachweisbare Differenz unbekannt", "detectable difference unknown"),
+    exactly("Mittelwert und Vorzeichentest zeigen in verschiedene Richtungen", "mean and sign test point in different directions"),
+    exactly("belegt besser (B gegenüber A)", "shown better (B vs A)"), exactly("belegt schlechter (B gegenüber A)", "shown worse (B vs A)"),
+    [/^kein nachweisbarer Unterschied ab ([\d.]+) pp \(y = nachweisbar mit 80 % Power\)$/, "not decidable: no difference detectable from $1 pp (y = detectable with 80% power)"],
+    exactly("kein nachweisbarer Unterschied nach Holm (Empfindlichkeit nach Korrektur unbekannt)", "no difference detectable after Holm (sensitivity after correction unknown)"),
+    exactly("kein nachweisbarer Unterschied auf Familienniveau (Empfindlichkeit auf diesem Niveau unbekannt)", "no difference detectable at family level (sensitivity at this level unknown)"),
+    exactly("nicht entschieden, vorzeitig beendet (eine Entscheidung im geplanten Umfang war unwahrscheinlich geworden)", "not decided, ended early (a decision within the planned size had become unlikely)"),
+    [/^Hinweis (besser|schlechter) \(Erkundung, unbestätigt; B gegenüber A\)$/, (_, word) => `Hint: ${word === "besser" ? "better" : "worse"} (exploration, unconfirmed; B vs A)`],
+    exactly("Befund zum aktuellen Stand", "Finding on the current revision"),
+    exactly("Befund zum direkten Vorgänger", "Finding on the direct predecessor"),
+    exactly("Befund zu einem anderen Stand (nicht der aktuelle)", "Finding on another revision (not the current one)"),
+    exactly("Reifegrad unter R2", "evidence maturity below R2"),
+    exactly("Befund gehört nicht zum aktuellen Stand oder direkten Vorgänger", "the finding is not about the current revision or its direct predecessor"),
+    exactly("Pilot-Fingerabdruck nicht aktuell oder unbekannt", "pilot fingerprint not current or unknown"),
+    exactly("Bridge-JAR nicht aktuell oder unbekannt", "bridge JAR not current or unknown"),
+    exactly("Basis-Wiederverwendung ohne bestandene Stichproben-Gegenprobe", "base reuse without a passed spot check"),
+    exactly("Abgeleitete Partien nicht lesbar", "Derived games not readable"),
+    exactly("Abgeleitete Partien ohne bestandene Stichprobe", "Derived games without a passed spot check"),
+    exactly("Tischgröße unbekannt: Plan und gespielte Partien weichen ab", "Table size unknown: plan and played games differ"),
+    exactly("Tischgröße unbekannt: Sitzzahl der gespielten Partien nicht lesbar", "Table size unknown: seat count of the played games not readable"),
+    exactly("Tischgröße geplant, nicht an Partien geprüft", "Table size planned, not checked against games"),
+    exactly("Tischgröße unbekannt: weder Plan noch gespielte Partien nennen sie", "Table size unknown: neither the plan nor the played games name it"),
+    exactly("Tischgröße nicht belegt", "Table size not confirmed"), exactly("Tischgröße unbekannt", "Table size unknown"),
+    [/^Tisch mit (\d+) Sitzen \(Zufallsbasis 1\/(\d+)\)$/, "Table with $1 seats (chance baseline 1/$2)"],
+    [/^Tisch mit (\d+) Sitzen \(geplant, nicht an Partien geprüft\)$/, "Table with $1 seats (planned, not checked against games)"],
+    [/^Holm-Familie: (\d+) Bestätigung\(en\) mit derselben Basis und demselben Tisch; eine spätere Bestätigung derselben Familie kann dieses Ergebnis zurückhalten$/, "Holm family: $1 confirmation(s) with the same base and the same table; a later confirmation of the same family can hold this result back"],
+    exactly("Ergebnis durch Holm zurückgehalten", "Result held back by Holm"),
+    exactly("Ergebnis auf dem kleineren Familienniveau zurückgehalten (auf dem eigenen Niveau der Serie entschieden)", "Result held back at the smaller family level (decided at the series' own level)"),
+    [/^Geteilter Basis-Arm \(#1589\): (\S+) \/ (\S+) Basis-Partien wiederverwendet \(Gegenprobe (\S+) \/ (\S+) identisch\); Holm-Bonferroni bleibt ohne Unabhängigkeitsannahme gültig, Vergleiche derselben Familie sind positiv korreliert$/, "Shared base arm (#1589): $1 / $2 base games reused (counter-check $3 / $4 identical); Holm-Bonferroni stays valid without an independence assumption, comparisons of one family are positively correlated"],
+    [/^Kopie verworfen \(#2523\): Stichprobe (\d+) abweichend; alle Partien der Serie gespielt$/, "Copy discarded (#2523): $1 spot check(s) differed; all games of the series played"],
+    [/^(\S+) \/ (\S+) Partien der Variante abgeleitet, nicht gespielt \(#2523\): die getauschten Karten kamen im Grunddeck-Spiel nicht vor; Stichprobe (\d+) nachgespielt, (\d+) abweichend$/, "$1 / $2 variant games derived, not played (#2523): the swapped cards did not come up in the base deck game; $3 spot check(s) replayed, $4 differed"],
+    exactly("Alt-Serie ohne Plan: höchstens R0", "Legacy series without a plan: R0 at most"),
+    exactly("Paare (abgeschlossen / geplant)", "pairs (completed / planned)"),
+    // experiments
+    exactly("Alt-Serie ohne Plan (vor #1658)", "Legacy series without a plan (before #1658)"),
+    exactly("Studio-Store, Tabellen experiment/experiment_arm", "Studio store, tables experiment/experiment_arm"),
+    exactly("Deck unbekannt: kein Reifegrad (unbekannt)", "Deck unknown: no evidence maturity (unknown)"),
+    [/^Serie (\S+) ist im Deck-Verlauf mehrfach verknüpft: kein Reifegrad \(unbekannt\)$/, "Series $1 is linked more than once in the deck history: no evidence maturity (unknown)"],
+    exactly("kein Befund im Deck-Verlauf (unbekannt)", "no finding in the deck history (unknown)"),
+    exactly("Prüfung nicht verfügbar (fail-closed)", "Check not available (fail-closed)"),
+    exactly("ungültige Serien-ID", "invalid series ID"),
+    [/^Serie läuft oder startet gerade im Prozess \(status=(.*)\)$/, "Series is running or starting in the process (status=$1)"],
+    exactly("Serie läuft noch (Lock aktiv)", "Series is still running (lock active)"),
+    exactly("progress.jsonl ist nicht leer (Spiele bereits begonnen)", "progress.jsonl is not empty (games already started)"),
+    exactly("journal.jsonl ist nicht leer (Spiele bereits protokolliert)", "journal.jsonl is not empty (games already recorded)"),
+    exactly(".paired.json ist unlesbar oder korrupt", ".paired.json is unreadable or corrupt"),
+    [/^Serie läuft noch oder ist ausstehend \(status=(.*)\)$/, "Series is still running or pending (status=$1)"],
+    exactly("Serie hat bereits mindestens einen Look (looks_used > 0)", "Series already has at least one look (looks_used > 0)"),
+    exactly("Serie hat bereits ein Ergebnis", "Series already has a result"),
+    exactly("es wurden bereits Paare versucht", "pairs have already been attempted"),
+    exactly("es wurden bereits Spiele gespielt", "games have already been played"),
+    exactly("Alt-Serie ohne Plan kann nicht zurückgezogen werden", "A legacy series without a plan cannot be withdrawn"),
+    exactly("Plan wurde bereits zurückgezogen", "The plan has already been withdrawn"),
+    [/^unbekannter Plan-Status \((.*)\)$/, "unknown plan status ($1)"],
+    [/^Experiment ist bereits entschieden \((.*)\)$/, "The experiment is already decided ($1)"],
+    [/^Plan-Datei ist nicht intakt \((.*)\)$/, "Plan file is not intact ($1)"],
+    exactly("Bestätigung ohne table_hash: Holm-Familie nicht prüfbar (fail-closed)", "Confirmation without table_hash: Holm family cannot be checked (fail-closed)"),
+    // number contract of a saved series
+    exactly("Differenz (B - A) der Paar-Serie", "Difference (B - A) of the paired series"),
+    exactly("gespeicherte Paar-Serie (gleiche Seeds, Sitze und Gegner-Tisch)", "saved paired series (same seeds, seats and opponent table)"),
+    [/^Tisch (.+?) · (Tisch mit \d+ Sitz(?:en)?|Tischgröße unbekannt)$/, (_, pod, size) => `Table ${pod} · ${part(size)}`],
+    [/^Tisch mit (\d+) Sitz(?:en)?$/, "Table with $1 seats"],
+    [/^Stopp: (.*)$/, "Stop: $1"], [/^Ausrichtung: (.*)$/, "Alignment: $1"], [/^Bridge-Zustand: (.*)$/, (_, states) => `Bridge state: ${parts(states)}`],
+    exactly("Konstante", "constant"),
+    // notes on copied games (paired result)
+    [/^Abgeleitete Partien verworfen: (\S+) konnte beim Nachspielen nicht geprüft werden \(Protokoll fehlt oder Partie unvollständig\); alle Partien der Serie sind gespielt \(#2523\)$/, "Derived games discarded: $1 could not be checked on replay (log missing or game incomplete); all games of the series are played (#2523)"],
+    [/^Abgeleitete Partien verworfen: (\S+) lief beim Nachspielen anders als vorhergesagt; alle Partien der Serie sind gespielt \(#2523\)$/, "Derived games discarded: $1 went differently on replay than predicted; all games of the series are played (#2523)"],
+    [/^(\d+) von (\d+) Partien der Variante sind abgeleitet, nicht gespielt: Die getauschten Karten kamen im Grunddeck-Spiel nicht vor\. (\d+) solche Partien wurden nachgespielt, alle gleich \(#2523\)$/, "$1 of $2 variant games are derived, not played: the swapped cards did not come up in the base deck game. $3 such games were replayed, all identical (#2523)"],
+    // refusals at the start of a paired series
+    [/^purpose muss eines von (.+) sein$/, "purpose must be one of $1"],
+    exactly("Basis und Variante müssen zwei verschiedene Stände sein", "Base and variant must be two different revisions"),
+    [/^budget_pairs muss zwischen (\d+) und (\d+) liegen$/, "budget_pairs must be between $1 and $2"],
+    exactly("budget_pairs muss mindestens 1 sein", "budget_pairs must be at least 1"),
+    exactly("look_every_pairs muss mindestens 1 sein", "look_every_pairs must be at least 1"),
+    [/^ein Tisch mit (\d+) Sitzen braucht (\d+) Gegner, angegeben sind (\d+)$/, "a table with $1 seats needs $2 opponents, $3 are given"],
+    [/^Tischgröße muss zwischen (\d+) und (\d+) liegen(.*)$/, "Table size must be between $1 and $2$3"],
+      // refusals at the start of a series or batch
+    [/^(a game requires \d+ to \d+ opponents) \(zwischen \d+ und \d+\)$/, "$1"],
+    template("Unbekannter Gegnertisch (pod): {}", "unknown opponent table (pod): {}"),
+    template("Der Gegnertisch {} nennt nur {} Decks, ein Tisch mit {} Sitzen braucht {}; es wird nichts aufgefüllt", "the opponent table {} names only {} decks, a table with {} seats needs {}; nothing is filled up"),
+    template("Unbekanntes Gegner-Deck: {}", "unknown opponent deck: {}"),
+    exactly("Gegner-Decks dürfen nicht doppelt vorkommen", "opponent decks must not appear twice"),
+    exactly("leere Gegner-Kennung", "empty opponent ID"),
+    template("Ungültiges Commander-Deck: {} von {} Karten und {} Commander (erforderlich: genau {} Karten und 1 bis 2 Commander). Bitte vor dem Start im Deckbau anpassen.", "Invalid Commander deck: {} of {} cards and {} commanders (required: exactly {} cards and 1 to 2 commanders). Adjust it in the builder before starting."),
+    template("Die Regeln-Engine XMage unterstützt diese Karten noch nicht: {}", "The XMage rules engine does not support these cards yet: {}"),
+    template("Das Kartenwissen der KI kennt diese Karten noch nicht: {}", "The AI card knowledge does not know these cards yet: {}"),
+    exactly("Engine ist nicht bereitgestellt", "The engine is not set up"),
+    exactly("Java ist nicht installiert (Java 17 oder neuer).", "Java is not installed (Java 17 or newer)."),
+    template("Die Engine-Datei fehlt: {}", "The engine file is missing: {}"),
+    template("Java ist zu alt: gefunden wurde Version {}, nötig ist Java {} oder neuer.", "Java is too old: found version {}, Java {} or newer is needed."),
+    template("Keine freie Serien-Kennung für {} nach {} Versuchen; keine Serie gestartet und nichts überschrieben", "No free series ID for {} after {} attempts; no series started and nothing overwritten"),
+    // refusals of an experiment decision
+    exactly("eine Alt-Serie ohne Plan kann nicht übernommen werden", "a legacy series without a plan cannot be adopted"),
+    exactly("ein zurückgezogener Plan kann nicht entschieden werden", "a withdrawn plan cannot be decided"),
+    exactly("Experiment ohne Variante", "experiment without a variant"),
+    template("{} ist kein Stand des Decks {}", "{} is not a revision of deck {}"),
+    template("main steht nicht mehr auf der Basis des Experiments ({}), sondern auf {}; nichts wurde überschrieben", "main is no longer at the base of the experiment ({}) but at {}; nothing was overwritten"),
+    exactly("Experiment wurde inzwischen entschieden; nichts geändert", "The experiment has been decided in the meantime; nothing changed"),
+    exactly("main hat sich inzwischen bewegt und steht nicht mehr auf der Basis; nichts wurde überschrieben", "main has moved and is no longer at the base; nothing was overwritten"),
+    exactly("Experiment ist nicht entschieden, nichts zurückzunehmen", "The experiment is not decided, nothing to undo"),
+    template("main steht nicht mehr auf der übernommenen Variante (jetzt {}); nichts wurde zurückgesetzt", "main is no longer at the adopted variant (now {}); nothing was reset"),
+    exactly("Entscheidung wurde inzwischen geändert; nichts zurückgesetzt", "The decision has changed in the meantime; nothing reset"),
+    exactly("main steht nicht mehr auf der übernommenen Variante; nichts zurückgesetzt", "main is no longer at the adopted variant; nothing reset"),
+    exactly("Experiment wurde inzwischen geändert; nichts zurückgezogen", "The experiment has changed in the meantime; nothing withdrawn"),
+    // refusals to resume a series
+    resume("Fortschritt {} liegt außerhalb des Plans", "progress {} lies outside the plan"),
+    resume("Gegner-Snapshot {} fehlt", "opponent snapshot {} is missing"),
+    resume("Fortschrittsdatei Zeile {} kein Datensatz", "progress file line {} is not a record"),
+    resume("Fortschrittsdatei Zeile {} ungültig", "progress file line {} is invalid"),
+    resume("Fortschrittsdatei Zeile {} nicht lesbar", "progress file line {} is not readable"),
+    resume("Fortschritt {} hat Exposure und Fehler zugleich", "progress {} has both an exposure and an error"),
+    resume("Fortschritt {} ist weder Exposure noch gültiger Fehler", "progress {} is neither an exposure nor a valid error"),
+    resume("Widersprüchlicher doppelter Fortschritt {}", "contradicting duplicate progress {}"),
+    resume("Mehrdeutige Deck-Snapshots für Serie {}", "ambiguous deck snapshots for series {}"),
+    resume("pod fehlt in Serie {}", "pod is missing in series {}"),
+    resume("Ungültige opponent_ids in Serie {}", "invalid opponent_ids in series {}"),
+    resume("Gegner-Deck-IDs in Serie {} weichen ab", "opponent deck IDs differ in series {}"),
+    resume("seed_plan fehlt in Serie {}", "seed_plan is missing in series {}"),
+    resume("Ungültiger seed_plan in Serie {}", "invalid seed_plan in series {}"),
+    resume("Sitzanzahl ({}) weicht vom seed_plan ({}) ab", "seat count ({}) differs from the seed_plan ({})"),
+    resume("Sitzanzahl ({}) weicht von den gespielten Partien ({} Sitze) ab", "seat count ({}) differs from the played games ({} seats)"),
+    resume("Sitzanzahl der gespielten Partien in Serie {} nicht lesbar", "seat count of the played games in series {} is not readable"),
+    resume("tested_seats ungültig in Serie {}", "tested_seats invalid in series {}"),
+    resume("budget_pairs fehlt in Serie {}", "budget_pairs is missing in series {}"),
+    resume("budget_pairs übersteigt die geplanten Einheiten in Serie {}", "budget_pairs exceeds the planned units in series {}"),
+    resume("look_every_pairs fehlt in Serie {}", "look_every_pairs is missing in series {}"),
+    resume("threshold_pp fehlt in Serie {}", "threshold_pp is missing in series {}"),
+    resume("significance_level fehlt in Serie {}", "significance_level is missing in series {}"),
+    resume("Doppelte Spiel-ID {} im Fortschritt", "duplicate game ID {} in the progress"),
+    resume("Snapshot-Revision {} weicht von {} ab", "snapshot revision {} differs from {}"),
+    resume("Gegner-Snapshot-Revision {} weicht von {} ab", "opponent snapshot revision {} differs from {}"),
+    resume("Fortschritt {} verletzt die Plan-Identität ({})", "progress {} breaks the plan identity ({})", "Fortschritt {} verletzt die Plan-Identität ({}, nicht fortsetzbar)"),
+    template("opponent_deck_ids fehlt in Serie {} (Alt-Serie ohne Gegner-Bindung, nicht fortsetzbar)", "opponent_deck_ids is missing in series {} (legacy series without bound opponents, cannot be resumed)"),
+    template("Bridge-JAR-SHA weicht ab ({} != {}, nicht fortsetzbar)", "bridge JAR SHA differs ({} != {}, cannot be resumed)"),
+    template("Serie {} nennt ihre Gegner nicht (vor #1658 gestartet, ihre Partien liefen gegen einen Ersatz-Tisch); nicht fortsetzbar, bitte neu starten", "Series {} does not name its opponents (started before #1658, its games ran against a substitute table); it cannot be resumed, start it again"),
+    [/^(.+) \(nicht fortsetzbar\)$/, (_, rest) => `${part(rest)} (cannot be resumed)`],
+  ];
+  function serverSentenceEnglish(text) {
+    for (const [pattern, sentence] of SERVER_SENTENCES_EN) if (pattern.test(text)) return text.replace(pattern, sentence);
+    // several reasons in one refusal: worded one by one, and only when each of them is known
+    const reasons = text.split("; ");
+    if (reasons.length > 1 && reasons.every((reason) => SERVER_SENTENCES_EN.some(([pattern]) => pattern.test(reason)))) {
+      return reasons.map(serverSentenceEnglish).join("; ");
+    }
+    return text;
+  }
   function englishError(error) {
     const detail = error && error.detail !== undefined ? error.detail : error && error.message !== undefined ? error.message : String(error);
     if (Array.isArray(detail)) return detail.map(pydanticSentenceEnglish).join(" ");
@@ -397,6 +614,7 @@ const StudioUI = (() => {
     for (const [pattern, sentence] of KNOWN_EN) if (pattern.test(text)) return sentence;
     if (workspacePageEnglish()) {
       for (const [pattern, sentence] of WORKSPACE_ERRORS_EN) if (pattern.test(text)) return text.replace(pattern, sentence);
+      return serverSentenceEnglish(text); // unmapped server details stay as they are
     }
     return text; // Preserve original source text and as-yet unmapped server details.
   }

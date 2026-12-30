@@ -2780,7 +2780,7 @@ def test_paired_js_renders_measured_spread_band_as_fourth_line() -> None:
         + "}));\n"
     )
     done = subprocess.run(
-        [node, "-e", script], capture_output=True, text=True, check=True, timeout=30
+        [node, "-"], input=script, capture_output=True, text=True, check=True, timeout=30
     )
     out = json.loads(done.stdout)
     assert len(out["four"]) == 4 and out["four"][:3] == out["legacy"]
