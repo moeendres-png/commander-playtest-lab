@@ -446,6 +446,8 @@ class XmageMidgameCausalTest {
         assertEquals(false, verdict.get("causal_match").getAsBoolean(), verdict.toString());
         assertTrue(verdict.get("mismatches").toString().contains("ELIMINATION_BY_CONCESSION"),
                 verdict.toString());
+        assertTrue(verdict.get("mismatches").toString().contains("ELIMINATION_CAUSE_MISMATCH"),
+                verdict.toString());
     }
 
     @Test

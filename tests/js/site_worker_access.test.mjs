@@ -99,6 +99,19 @@ for (const [name, certs] of Object.entries(UNREACHABLE)) {
   });
 }
 
+test("an unknown key id fetches the certificates again at most once in 30 seconds", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const { team, env, fetched } = setup();
+  const good = await token(team);
+  const unknown = await token(team, {}, { header: { kid: "k2" } });
+  assert.equal((await ask(env, "/web.json", good)).status, 200);
+  for (let i = 0; i < 5; i += 1) assert.equal((await ask(env, "/web.json", unknown)).status, 403);
+  assert.equal(fetched.length, 1);
+  t.mock.timers.tick(31_000);
+  assert.equal((await ask(env, "/web.json", unknown)).status, 403);
+  assert.equal(fetched.length, 2);
+});
+
 test("only one of the two settings refuses everything", async () => {
   for (const missing of ["ACCESS_TEAM_DOMAIN", "ACCESS_AUD"]) {
     const { team, env, served } = setup();

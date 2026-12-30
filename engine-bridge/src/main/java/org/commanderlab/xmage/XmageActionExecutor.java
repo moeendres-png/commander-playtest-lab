@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import mage.abilities.ActivatedAbility;
 import mage.abilities.SpellAbility;
 import mage.cards.Card;
+import mage.constants.Zone;
 import mage.game.Game;
 import mage.game.permanent.Permanent;
 import mage.players.Player;
@@ -171,6 +172,10 @@ final class XmageActionExecutor {
     static String publicSourceName(Card sourceCard, ActivatedAbility ability, Game game) {
         if (sourceCard == null || (ability instanceof SpellAbility spell
                 && spell.getSpellAbilityCastMode().isFaceDown())) {
+            return null;
+        }
+        // Foretell resolves at once: the card already lies face down in exile (CR 406.3).
+        if (game.getState().getZone(sourceCard.getId()) == Zone.EXILED && sourceCard.isFaceDown(game)) {
             return null;
         }
         Permanent permanent = game.getPermanent(ability.getSourceId());

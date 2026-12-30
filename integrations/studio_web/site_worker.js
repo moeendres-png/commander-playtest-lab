@@ -3,6 +3,8 @@
 // else is a 404. Cloudflare Access stands in front of all of it. With ACCESS_TEAM_DOMAIN and
 // ACCESS_AUD set, the Access token is checked here as well, and nothing is served without it.
 const CERTS_MAX_AGE_MS = 10 * 60 * 1000;
+// An unknown key id must not trigger a fetch per request: at most one refetch in this time.
+const CERTS_MIN_REFETCH_MS = 30 * 1000;
 const NOT_BEFORE_LEEWAY_S = 60;
 const RSA = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" };
 const certsByUrl = new Map();
@@ -15,7 +17,9 @@ const decoded = (part) => JSON.parse(new TextDecoder().decode(bytes(part)));
 
 async function signingKey(url, kid) {
   let entry = certsByUrl.get(url);
-  if (!entry || Date.now() - entry.at > CERTS_MAX_AGE_MS || !entry.keys.some((key) => key.kid === kid)) {
+  const age = entry ? Date.now() - entry.at : Infinity;
+  const known = entry?.keys.some((key) => key.kid === kid);
+  if (age > CERTS_MAX_AGE_MS || (!known && age > CERTS_MIN_REFETCH_MS)) {
     const response = await fetch(url);
     if (!response.ok) return undefined;
     const { keys } = await response.json();

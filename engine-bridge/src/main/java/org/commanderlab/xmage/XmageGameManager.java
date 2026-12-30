@@ -498,7 +498,6 @@ final class XmageGameManager {
                     if (player.getLife() != managed.startingLife) {
                         managed.lifecycle = Lifecycle.FAILED;
                         abandonFailedStart(managed);
-                    abandonFailedStart(managed);
                         throw new GameException(
                                 "XMAGE_GAME_START_FAILED: "
                                         + player.getName()
@@ -970,7 +969,9 @@ final class XmageGameManager {
         try {
             stopEngineThread(managed);
         } catch (GameException exc) {
-            managed.engineFailure = exc;
+            if (managed.engineFailure == null) {
+                managed.engineFailure = exc;
+            }
         }
     }
 

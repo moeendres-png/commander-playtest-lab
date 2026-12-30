@@ -175,6 +175,14 @@ class XmageEventLogLifecycleTest {
                 card, spell(mage.constants.SpellAbilityCastMode.MORPH), game));
         assertEquals(card.getName(), XmageActionExecutor.publicSourceName(
                 card, spell(mage.constants.SpellAbilityCastMode.NORMAL), game));
+
+        // a foretold card lies face down in exile once its special action is done
+        card.setZone(mage.constants.Zone.EXILED, game);
+        assertEquals(card.getName(), XmageActionExecutor.publicSourceName(
+                card, spell(mage.constants.SpellAbilityCastMode.NORMAL), game));
+        card.setFaceDown(true, game);
+        assertEquals(null, XmageActionExecutor.publicSourceName(
+                card, spell(mage.constants.SpellAbilityCastMode.NORMAL), game));
     }
 
     private static mage.abilities.SpellAbility spell(mage.constants.SpellAbilityCastMode mode) {
