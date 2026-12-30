@@ -1112,3 +1112,21 @@ body.build-studio .stack-actions button.small {
     overflow-wrap: anywhere;
   }
 }
+
+/* Recommendations tab (#2630): as many card columns as the deck panel holds, one on a phone. */
+body.build-studio .recommend .chips { display: flex; margin: var(--s2) 0; }
+body.build-studio .recommend { overflow-wrap: anywhere; min-width: 0; }
+body.build-studio .recommend-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s3);
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+}
+body.build-studio .recommend-list > li.card-box { margin: 0; min-width: 0; }
+body.build-studio .recommend-terms { margin: var(--s2) 0; }
+body.build-studio .recommend-terms dt { color: var(--muted); font-size: var(--fs-s); margin-top: var(--s2); }
+body.build-studio .recommend-terms dd { margin: 0; }
+body.build-studio .recommend-inferred,
+body.build-studio .recommend-source { display: block; }

@@ -30,6 +30,7 @@ from . import cache, tam_shortlist_store
 from .answer_cache import ContentStamp, content_stamp
 from .decks import RevisionCard, color_set, copy_limit, list_rows
 from .german_names import load_german_names
+from .playstyle_data import recommended_oracle_ids
 from .store import BINDING_KINDS, StudioStore, ensure_scryfall_cards, now_utc
 from .tam_shortlist import ShortlistRefused, VariantView
 
@@ -734,7 +735,9 @@ def _unowned_pool_cards(
         ``UNOWNED_MIN_EDHREC_DENOMINATOR`` decks;
     (c) ``planeswalker`` / ``proliferate``: the literal type line or Oracle text;
     (d) ``in_saved_deck``: already in a deck draft or branch head of a deck under exactly these
-        commanders (keeps the Owner's choice; the history does not count).
+        commanders (keeps the Owner's choice; the history does not count);
+    (e) ``playstyle``: named by the stored research of this commander (#2630), so that the
+        "Recommendations" view can put it into the deck.
 
     Returns the cards (each with ``selected_by``) and the ``unowned_selection`` block (the
     limits, N and the number of cards per criterion). No prices, no subjective ratings."""
@@ -766,6 +769,7 @@ def _unowned_pool_cards(
     signals_by_name = _signals_by_name(db, commander_names)
     snapshots = _inclusion_snapshots(db, commander_names)
     saved_ids = _saved_deck_card_ids(db, commander_ids)
+    recommended = recommended_oracle_ids(commander_names)
     card_labels_map = _card_labels(store)
 
     def wide_enough(denominator: object) -> bool:
@@ -844,6 +848,8 @@ def _unowned_pool_cards(
             selected_by.append("proliferate")
         if card_id in saved_ids or oracle_id in saved_ids or f"scryfall:{oracle_id}" in saved_ids:
             selected_by.append("in_saved_deck")
+        if oracle_id in recommended:
+            selected_by.append("playstyle")
         pool_status_val: str | None = None
         if relevant_pool_statuses is not None:
             from . import finder_pool_core
@@ -924,6 +930,8 @@ def _unowned_pool_cards(
     }
     if relevant_pool_statuses is not None:
         selection_counts["relevant_pool"] = counts.get("relevant_pool", 0)
+    if counts.get("playstyle"):  # only commanders with stored research have this key
+        selection_counts["playstyle"] = counts["playstyle"]
     selection: dict[str, object] = {
         "min_corpus_pct": UNOWNED_MIN_CORPUS_PCT,
         "corpus_denominator": corpus_denominator,

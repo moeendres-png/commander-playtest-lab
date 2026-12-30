@@ -321,6 +321,7 @@ const UNOWNED_REASON_LABELS = {
   proliferate: "Proliferate",
   in_saved_deck: buildCopy("In saved deck", "Im gespeicherten Deck"),
   relevant_pool: buildCopy("Relevant pool (#2108)", "Relevanter Pool (#2108)"),
+  playstyle: buildCopy("Recommendations", "Empfehlungen"),
 };
 function unownedReasonsText(card) {
   if (!card || !Array.isArray(card.selected_by) || !card.selected_by.length) return "";
@@ -587,7 +588,7 @@ function setupOverflowMenu(trigger, panel) {
   return setOpen;
 }
 // Hooks the "Ansichten" menu and the reset link share with setupControls (which owns the filter presets).
-const filterHooks = { presets: null, reset: null };
+const filterHooks = { presets: null, reset: null, scope: null };
 const SUPERFRIENDS_LABELS = { planeswalker: "Planeswalker", proliferate: "Proliferate", counters: "Counter/Loyalty", boardwipe: "Boardwipes", fixing5c: buildCopy("Five-color fixing", "5C-Fixierung"), missing: buildCopy("Purchase candidates only (missing)", "Nur Zukauf (fehlt)") };
 // Every active filter as a removable chip above the pool, with the way to take that one filter off again.
 function activeFilterSpecs() {
@@ -3333,6 +3334,7 @@ function renderDeck() {
     ["evidence", buildCopy("Evidence", "Belege")],
     ["plan", buildCopy("Build plan", "Bauplan")],
     ["packages", buildCopy("Packages & upgrades", "Pakete & Upgrade")],
+    ["recommend", buildCopy("Recommendations", "Empfehlungen")],
     ["check", buildCopy("Check", "Prüfung")],
     ["facts", buildCopy("Bracket & gaps", "Bracket & Lücken")],
     ["tokens", "Tokens"],
@@ -3382,12 +3384,29 @@ function renderDeck() {
     token: () => state.renderToken,
     isCurrent: (tok) => tok === state.renderToken && state.tab === tabKey,
   });
+  const recommendDeps = () => {
+    const key = () => `${state.deckId}::${state.branch}`; // read live: undo and cut settings belong to one variant
+    return {
+      h, api, entries, fail, toast, openCard, add, remove, qty, maxCopies, hoverPreview,
+      commander: COMMANDER,
+      card: (id) => state.byId.get(id),
+      deckKey: key,
+      players: () => state.ratingPlayers,
+      cutOrder: () => recommendCutOrder(key()),
+      unownedShown: () => Boolean(state.includeUnowned),
+      showUnowned: () => setUnownedPool(true),
+      openTamNote,
+      token: () => state.renderToken,
+      isCurrent: (tok) => tok === state.renderToken && state.tab === "recommend",
+    };
+  };
   ({
     list: renderList,
     state: renderOverview,
     numbers: renderNumbers,
     plan: (b) => renderBuildPlanTab(b, planPkgDeps("plan")),
     packages: (b) => renderPackagesUpgradeTab(b, planPkgDeps("packages")),
+    recommend: (b) => StudioRecommend.render(b, recommendDeps()),
     check: renderCheck,
     facts: renderFacts,
     tokens: renderTokens,
@@ -3983,6 +4002,43 @@ function renderCut(body) {
     rerender: () => renderDeck(),
     swap: (cutId, addId) => { const out = state.byId.get(cutId); const into = state.byId.get(addId); if (out && into) { remove(out); add(into); } },
   });
+}
+// The settings of the "Cuts" page, so that the recommendations take over the same order (#2630).
+function recommendCutOrder(deckKey) {
+  if (typeof cutLabLoad !== "function") return { cohort: state.cohort };
+  cutLabLoad(deckKey);
+  const role_minimums = CutLab.minimums || cutLabMinimumsDefault({ reference: () => (state.shapes || []).find((row) => row.cohort === state.cohort) });
+  return { locked: [...CutLab.locked], rejected: [...CutLab.rejected], deferred: [...CutLab.deferred], role_minimums, cohort: state.cohort };
+}
+// The one switch of the purchase pool, for its checkbox and for a recommended card (#2630). False
+// when a later choice superseded this load: that one renders.
+async function setUnownedPool(on) {
+  state.includeUnowned = on;
+  if ($("f-unowned")) $("f-unowned").checked = on;
+  if (on) {
+    if ($("f-free")) $("f-free").checked = false;
+  } else if (state.superfriendsFilter === "missing") {
+    state.superfriendsFilter = "";
+    if (filterHooks.presets) filterHooks.presets();
+  }
+  state.shown = 120;
+  if (!(await loadPool())) return false;
+  if (filterHooks.scope) filterHooks.scope();
+  return true;
+}
+// The Tam guide pack already writes about this card: open its note in the Tam card search.
+function openTamNote(name) {
+  state.tab = "list";
+  renderDeck();
+  const launch = $("tam-discovery-open");
+  if (launch) launch.click();
+  const query = launch ? $("tam-discovery-query") : null;
+  if (!query) {
+    toast(buildCopy(`Open "Discover cards for Tam" on the list tab and search for ${name}.`, `Öffne „Karten für Tam entdecken“ im Reiter Liste und suche nach ${name}.`));
+    return;
+  }
+  query.value = name;
+  query.form?.requestSubmit();
 }
 // Shared hooks for the deck tabs kept in their own files (deckfacts.js, castability.js).
 function deckDeps(tab) {
@@ -4589,7 +4645,7 @@ function formatUnownedSelection(sel) {
   if (!sel || typeof sel !== "object") return "";
   const counts = sel.counts || {};
   const parts = [];
-  for (const key of ["corpus", "edhrec", "planeswalker", "proliferate", "in_saved_deck"]) {
+  for (const key of ["corpus", "edhrec", "planeswalker", "proliferate", "in_saved_deck", "playstyle"]) {
     const n = counts[key] || 0;
     if (!n) continue;
     const label = UNOWNED_REASON_LABELS[key] || key;
@@ -5947,19 +6003,12 @@ function setupControls() {
   };
   renderQuickFilterPresets();
   filterHooks.presets = renderQuickFilterPresets;
+  filterHooks.scope = refreshFilterScope;
   filterHooks.reset = async () => { await applyBuilderFilterPreset({ free: true, resetAll: true }); renderQuickFilterPresets(); };
   if ($("f-unowned")) {
     $("f-unowned").checked = Boolean(state.includeUnowned);
     $("f-unowned").addEventListener("change", async () => {
-      state.includeUnowned = $("f-unowned").checked;
-      if (state.includeUnowned) {
-        $("f-free").checked = false;
-      } else if (state.superfriendsFilter === "missing") {
-        state.superfriendsFilter = "";
-        renderQuickFilterPresets();
-      }
-      state.shown = 120;
-      try { if (await loadPool()) refreshFilterScope(); } catch (error) { fail(error); }
+      try { await setUnownedPool($("f-unowned").checked); } catch (error) { fail(error); }
     });
   }
   setupFilterToggle();

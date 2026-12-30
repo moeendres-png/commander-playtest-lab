@@ -61,6 +61,7 @@ DATA = (
     "data/deck_guides",
     "data/decks",
     "data/meta/spellbook_combos.json",
+    "data/playstyles",
     "data/ratings",
     "data/research/chulane_rubric_v2_20261118",
     "data/research/chulane_rubric_v4_20261204",
@@ -69,7 +70,7 @@ DATA = (
 )
 DATA_PATTERNS = ("data/research/deckbuilder_1655/mtgjson_printings_1655_*.jsonl",)
 # Read requests sent as POST.
-COMPUTE = ("POST /api/strength",)
+COMPUTE = ("POST /api/strength", "POST /api/recommendations")
 # The day is part of the answer, or the answer is random.
 NEVER_PREPARED = ("/api/data-report", "/api/sample-hand")
 # The pages ask for these only after a click, and they are slow to compute.
