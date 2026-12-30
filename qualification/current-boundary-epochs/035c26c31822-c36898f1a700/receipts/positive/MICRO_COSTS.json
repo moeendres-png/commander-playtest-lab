@@ -1,0 +1,83 @@
+{
+  "assertion_class": "BEHAVIOUR_OBSERVED",
+  "assertion_kind": "POSITIVE_BEHAVIOUR",
+  "candidate": "xmage",
+  "candidate_commit": "31e529117ac48124f62da7612f48dda6cea7db75",
+  "construction_verdict": "EXACT",
+  "declared_substitution_source": null,
+  "execution_mode": "MIDGAME_LANE_PLACEMENT_OBLIGATION",
+  "fixture_id": "MICRO_COSTS",
+  "obligation_exercised": {
+    "forbidden_events": [],
+    "obligation_digest": "4533236c1233a944e7de7eb540c1c4142d47169e858179aa8bdd7c0eba3b0fb8",
+    "postcondition_binding": "NOT_BOUND_INDIVIDUALLY",
+    "requested_state_digest": "4379ebf8f062938fee0acc09e59834ba10219ab682c3b29565ad63734161d062",
+    "required_events": [
+      "cost_determined:base_plus_3_generic"
+    ],
+    "terminal_checks": [],
+    "terminal_postconditions": [
+      "Targeting two P1 commanders while Esior is controlled adds exactly {3} total, once."
+    ]
+  },
+  "observed_assertion": {
+    "forbidden_events": {},
+    "terminal_facts": {},
+    "token_evidence": {
+      "cost_determined:base_plus_3_generic": {
+        "base_mana": "{4}{B}{B}",
+        "charged_mana": 9,
+        "decision_ids": [
+          "99ab310a965702edea3c407a9c851aefe7dec4f75a0199a804936c6cad2c39d6",
+          "0d659344ee763c8bd5284fbae72313f07f670630659aa0179425086ecbe7df04",
+          "b31c0971277b9df7426fd7a41026010d220cd6007de8be335d902b01fda11e2d",
+          "9a020a0a3156fbefe9e1fdff84fa347581378f51b19b2e7914d59d937bc8aa70",
+          "16f126a85d93dc5f5472beca583670b08daf969acf76daa0c12491f45d474b0f",
+          "cac55d7219a2e3fe788aca02819f5b3c2c395ee6fca3f60c3a08445c5b017719",
+          "01b0953ba83968a2defb690c03b94cab111b32261b9e0e62760441663047c7e7",
+          "ebd55fa6ac9f935322278472ab50a60136de50ba13a7a24f97e33052785e57cd",
+          "c649be76495aab45d4a5bcbfc9aadf0e76f67635c0c69387b7ceb35597edb88d",
+          "06184c3567bdbbd6e08a9c266382c1eb7fee9fe4645b24fe5ba254ab1556faff",
+          "c3872dca0946c6e93f9936f70e8c1f689e73f2f36c27f01137246ed32c61eee3",
+          "83381da4ec7fa890825d58cee0da71797bf433b4b49758548eeaf2dd51726350",
+          "6abdbe74ffa322adafaf08848c9e3d2140c1ecfa089c3e769650e9e1bd2822d2",
+          "169c77cce9ab0ae4ccb815e998de6c85c93064d7368c1f0bb0ad19379c34e0a0",
+          "8fa6ca8e6ca2098d969dd10b9f94303d0d573267f4ba3f3be8da12e077a0bd3e",
+          "201634793865adfb738b42046ccee4a5cb3da8f6f5edb3a14dc4133c8c52ab5c",
+          "c236c27a9a5bffa8ab6198f422d88064177aa58c23497b21e36bd7a26e322b07",
+          "fec49b528fcc2c05a22dc48d989ec958310cafdbe282d71269429e2b13284a05"
+        ],
+        "determined_mana": "{7}{B}{B}",
+        "payment_frames": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19
+        ],
+        "unpaid_mana": "{7}{B}{B}"
+      }
+    },
+    "typed_refusals": []
+  },
+  "outcome": "PASS",
+  "receipt_digest": "c7925d933a24f78362d98b4317ba451673d0ad6989d4eb0f8c1f0e7e082f8b64",
+  "runner_digest": "288db3cea7c8ea5bb1344496ef2be498b9424fd959f48c151f36f4a2fa3adeb2",
+  "runtime_receipt_digest": "ab701447f0e150bf445f9b65c46cdc5fd4089672b78a4b96a69f2809d672203a",
+  "schema_version": "commander-lab.positive-fixture-receipt/1.0.0",
+  "test_identity": "midgame-lane:placement-obligation#MICRO_COSTS",
+  "variance_source": null
+}
