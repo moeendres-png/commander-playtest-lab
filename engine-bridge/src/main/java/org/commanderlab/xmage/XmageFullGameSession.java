@@ -715,7 +715,7 @@ final class XmageFullGameSession {
         } catch (XmageFullGameActionProjection.ProjectionException exc) {
             throw new XmageFullGameDecisionController.DecisionException(exc.getMessage(), exc);
         }
-        JsonObject payload = statusPayload();
+        JsonObject payload = principalStatusPayload();
         payload.addProperty("decision_offset", pending.get("decision_offset").getAsLong());
         payload.addProperty("decision_id", pending.get("decision_id").getAsString());
         payload.addProperty("actor_id", pending.get("actor_id").getAsString());
@@ -1023,7 +1023,7 @@ final class XmageFullGameSession {
         ensureStarted();
         UUID principal = requireSessionPlayer(principalId);
         boolean available = game.canConcede(principal);
-        JsonObject payload = statusPayload();
+        JsonObject payload = principalStatusPayload();
         payload.addProperty("concede_available", available);
         payload.addProperty("concede_actor_id", principal.toString());
         if (available) {
@@ -1366,6 +1366,19 @@ final class XmageFullGameSession {
         if (!started) {
             throw new IllegalStateException("FULL_GAME_NOT_STARTED");
         }
+    }
+
+    /**
+     * The status as one principal may read it: {@link #statusPayload()} without the Rules
+     * seed and its binding (seed, stream position), from which hidden cards could be
+     * computed. The create, start, submit and result answers go to the orchestrator and
+     * keep them.
+     */
+    private JsonObject principalStatusPayload() {
+        JsonObject payload = statusPayload();
+        payload.remove("seed");
+        payload.remove("rules_seed_binding");
+        return payload;
     }
 
     private JsonObject statusPayload() {

@@ -7,6 +7,7 @@ import mage.players.Player;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -25,9 +26,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *   <li>The frame served to the pending actor names no hidden object of anyone
  *       else: no card in another player's hand and no library card of any player
  *       appears by engine id, across pregame and priority frames.</li>
+ *   <li>Neither that frame nor the concede offer carries the Rules seed.</li>
  * </ul>
  */
 class XmageFullGameLegalActionsPrincipalTest {
+
+    /** The Rules seed and its stream position: hidden cards could be computed from them. */
+    private static final List<String> SEED_KEYS = List.of(
+            "seed", "explicit_seed", "rules_seed", "rules_seed_binding", "rules_random_calls");
 
     @Test
     void anotherPrincipalIsRefusedAndTheActorsFrameHidesOthersCards() {
@@ -52,6 +58,12 @@ class XmageFullGameLegalActionsPrincipalTest {
             String text = session.legalActionsPayload(own).toString();
             for (String hidden : hiddenFrom(game, UUID.fromString(actor))) {
                 assertFalse(text.contains(hidden), "the actor's frame names another player's hidden card " + hidden);
+            }
+            JsonObject offer = session.concedeOfferPayload(actor);
+            assertTrue(offer.get("concede_available").getAsBoolean());
+            for (String seedKey : SEED_KEYS) {
+                assertFalse(text.contains('"' + seedKey + '"'), "the actor's frame carries " + seedKey);
+                assertFalse(offer.toString().contains('"' + seedKey + '"'), "the concede offer carries " + seedKey);
             }
             checked++;
             // Declared test pilot: pass priority; any other frame takes its first option.
