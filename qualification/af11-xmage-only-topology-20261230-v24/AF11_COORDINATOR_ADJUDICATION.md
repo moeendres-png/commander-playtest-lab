@@ -15,7 +15,7 @@ Repin v24 moved the pin to `31e529117a` (moeendres-png/mage, Mage PR #93, Lab #2
 ## What changed
 
 - **Engine pin:** `git diff --shortstat 73aec526ed 31e529117a` is 339 files changed, 26474 insertions, 303 deletions: 120 new card classes, upstream fixes, engine events and markers for the new cards, control effects that survive the departure of another player, and tests (Mage PR #92 and #93). The engine version stays `1.4.63`.
-- **Licences and data:** no `LICENSE`, `NOTICE` or `COPYING` file, no `pom.xml` and no bundled data set changed; the engine's own token list has new lines. The new cards come from the upstream repository, from open pull requests to it, or were written for the fork. XMage stays MIT; the attribution duty for the 33 `CC BY 4.0` rating CSVs (17Lands.com) continues.
+- **Licences and data:** no `LICENSE`, `NOTICE` or `COPYING` file, no `pom.xml` and no bundled data set changed; three commented-out lines of the engine's own token list are activated. The new cards come from the upstream repository, from open pull requests to it (contributed to an MIT repository, so under its licence by the GitHub terms of service, section D.6), or were written for the fork. XMage stays MIT; the attribution duty for the 33 `CC BY 4.0` rating CSVs (17Lands.com) continues.
 - **Provider classpath:** the same 28 jar names as on `73aec526ed`, compared in `MIDGAME_REPLAY_TWIN_EXECUTIONS.json` of run `52844336222` and of the sealed v23 epoch `bd228e238637-f66eafc2d64f`. The assembler compares the inventory with the run's classpath on each run.
 
 ## Decision
