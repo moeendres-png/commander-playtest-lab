@@ -22,6 +22,10 @@ Der gültige Pin steht in `config/rules_engines.json`, `team.py state` zeigt ihn
 
 - Bei neuen Karten `data/cards/xmage_card_facts.json` neu exportieren und den Hash in
   `data/research/chulane_rubric_v3_20261123/facts_v2_manifest.json` nachziehen. (2026-12-22, #2479)
+- Nach jedem Pin-Wechsel alle spielbaren Karten einmal durch den echten Deck-Import schicken und danach
+  `IMPORT_CHECKED_AT` in `src/commander_lab/studio/play_decks.py` setzen (rund 13 Minuten, je 98 Karten
+  mit einem fünffarbigen Commander). Ein Test schlägt bis dahin an. `Mage.Verify` lokal mit
+  `LC_ALL=C.UTF-8`, sonst sind sechs Beispieldecks unlesbar. (2026-12-30, #2649)
 - Actions ist im Fork ausgeschaltet. Die native Suite läuft nur lokal, und `master` des Forks lässt
   sich nicht mergen (Pflichtcheck `Mage.Tests`). `master` ist nicht der Pin. Aufgeräumt ist nur die
   Pin-Linie; [mage#85](https://github.com/moeendres-png/mage/pull/85) ist geschlossen. Wird Actions

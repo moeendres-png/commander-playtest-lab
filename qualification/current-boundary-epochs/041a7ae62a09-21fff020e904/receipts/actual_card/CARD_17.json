@@ -1,0 +1,73 @@
+{
+  "assertion_class": "BEHAVIOUR_OBSERVED",
+  "assertion_kind": "POSITIVE_BEHAVIOUR",
+  "candidate": "xmage",
+  "candidate_commit": "31e529117ac48124f62da7612f48dda6cea7db75",
+  "construction_verdict": "EXACT",
+  "execution_mode": "AF07_ACTUAL_CARD_CURRENT_BOUNDARY",
+  "fixture_id": "CARD_17",
+  "obligation_exercised": {
+    "obligation_digest": "8c1fc624e8ed86ef820c1ffc52e3f1f9142a080898b9a9de6aa0e013a97e8410",
+    "requested_state_digest": "7541eec769ad239cfebd2970b9c6079e4d0cb8dc422643aa593e6fcb38e747c0",
+    "required_events": [
+      "opponent_spell_cast",
+      "Kaervek_trigger",
+      "damage:P2:4"
+    ],
+    "terminal_checks": [
+      "every DAMAGED_PLAYER event with source_object=obj:card_17-subject, target_player=P2, amount=4 precedes the first ZONE_CHANGE event with target_object=obj:card17-spell, from=STACK",
+      "exactly 1 DAMAGED_PLAYER event(s) with source_object=obj:card_17-subject, target_player=P2, amount=4"
+    ],
+    "terminal_postconditions": [
+      "P2 is dealt 4 damage by Kaervek before the triggering spell resolves if no responses intervene."
+    ]
+  },
+  "observed_assertion": {
+    "engine_artifact": {
+      "kind": "file",
+      "path": "file:/home/runner/.m2/repository/org/mage/mage/1.4.63/mage-1.4.63.jar",
+      "sha256": "de9b18552d724ed63f0ffc46fed68b1796f3ddc46b6d66021dd89efc75e399ca",
+      "size": 7463932
+    },
+    "postcondition_proofs": [
+      {
+        "also": [
+          "every DAMAGED_PLAYER event with source_object=obj:card_17-subject, target_player=P2, amount=4 precedes the first ZONE_CHANGE event with target_object=obj:card17-spell, from=STACK"
+        ],
+        "check": "exactly 1 DAMAGED_PLAYER event(s) with source_object=obj:card_17-subject, target_player=P2, amount=4",
+        "held": true,
+        "kind": "terminal_check",
+        "postcondition": "P2 is dealt 4 damage by Kaervek before the triggering spell resolves if no responses intervene."
+      }
+    ],
+    "terminal_facts": {
+      "every DAMAGED_PLAYER event with source_object=obj:card_17-subject, target_player=P2, amount=4 precedes the first ZONE_CHANGE event with target_object=obj:card17-spell, from=STACK": true,
+      "exactly 1 DAMAGED_PLAYER event(s) with source_object=obj:card_17-subject, target_player=P2, amount=4": true
+    },
+    "token_evidence": {
+      "Kaervek_trigger": {
+        "events": [
+          9
+        ]
+      },
+      "damage:P2:4": {
+        "events": [
+          11
+        ]
+      },
+      "opponent_spell_cast": {
+        "binding": "at least one SPELL_CAST event(s) with player_player=P2",
+        "events": [
+          8
+        ]
+      }
+    },
+    "typed_refusals": []
+  },
+  "outcome": "PASS",
+  "receipt_digest": "9433bfb8b4dee745dce205ee81feb59e0538dffa0805774a8f2700437e54ce77",
+  "runner_digest": "159429d3ebf1cbdf9b61a77d8ef9a402a0f5ab6c5cb65e7ca766c91108cff503",
+  "runtime_receipt_digest": "003160fd90fe8634647be366460a22f7e9d8b86079ad3e4a68b10f7d9910a5a3",
+  "schema_version": "commander-lab.positive-fixture-receipt/1.0.0",
+  "test_identity": "af07-actual-card-campaign#CARD_17"
+}
