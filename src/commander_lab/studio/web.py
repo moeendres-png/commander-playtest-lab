@@ -1007,8 +1007,7 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
 
     @app.exception_handler(friends.FriendsError)
     async def friends_refused(_request: Request, error: Exception) -> Response:
-        assert isinstance(error, friends.FriendsError)
-        return friends_web.refuse(error)
+        return friends_web.refuse(cast(friends.FriendsError, error))
 
     app.include_router(friends_web.host_router(friends_table, guest_server))
 

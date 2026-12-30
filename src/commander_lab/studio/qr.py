@@ -161,7 +161,8 @@ def matrix(text: str) -> list[list[bool]]:
         score = _penalty(grid)
         if best is None or score < best[0]:
             best = (score, grid)
-    assert best is not None
+    if best is None:
+        raise RuntimeError("no mask was tried")
     return best[1]
 
 

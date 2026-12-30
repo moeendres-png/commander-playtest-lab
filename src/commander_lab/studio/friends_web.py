@@ -21,7 +21,7 @@ import threading
 import time
 from collections.abc import Awaitable, Callable
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Literal, cast
 
 import uvicorn
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request, Response
@@ -192,8 +192,7 @@ def _table_router(
         view = table.view(seat_of(request), host=host)
         if since is not None and view["revision"] == since:
             # who is online changes without a new revision
-            seats = view["seats"]
-            assert isinstance(seats, list)
+            seats = cast(list[dict[str, object]], view["seats"])
             return {
                 "unchanged": True,
                 "revision": since,
@@ -328,8 +327,7 @@ def guest_app(
 
     @app.exception_handler(FriendsError)
     async def refused(_request: Request, error: Exception) -> Response:
-        assert isinstance(error, FriendsError)
-        return refuse(error)
+        return refuse(cast(FriendsError, error))
 
     @app.middleware("http")
     async def home_network_only(
