@@ -218,6 +218,8 @@ def test_these_may_not(index: play_decks.CardIndex, leaders: tuple[str, ...], ki
         ("1 Lightning Bolt", "color_identity", "Lightning Bolt"),
         ("1 Black Lotus", "banned", "Black Lotus"),
         ("1 Shai-Hulud", "unsupported", "Shai-Hulud"),
+        # the back of two melded cards: legal in the card data, but nothing one can put in a deck
+        ("1 Brisela, Voice of Nightmares", "not_legal", "Brisela, Voice of Nightmares"),
     ],
 )
 def test_what_is_wrong_is_named_with_the_card(
@@ -263,8 +265,14 @@ def test_without_card_data_nothing_passes(tmp_path: Path) -> None:
 def test_the_pool_holds_only_playable_cards(index: play_decks.CardIndex) -> None:
     found = play_decks.search_cards(index, limit=120)
     names = {card["name"] for card in found["cards"]}
-    assert found["total"] == len(names) == len(CARDS) - 3
-    assert not names & {"Black Lotus", "Dockside Extortionist", "Shai-Hulud"}
+    assert found["total"] == len(names) == len(CARDS) - 4
+    assert not names & {
+        "Black Lotus",
+        "Brisela, Voice of Nightmares",
+        "Dockside Extortionist",
+        "Shai-Hulud",
+    }
+    assert "Hanweir Battlements" in names
 
 
 def test_search_filters(index: play_decks.CardIndex) -> None:

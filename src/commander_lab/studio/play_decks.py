@@ -229,6 +229,12 @@ class CardIndex:
         return list(dict.fromkeys(self.by_key[hit].name for hit in near))
 
 
+def _is_meld_result(layout: str, mana_cost: object, type_line: str) -> bool:
+    """The large back of two melded cards. The card data calls it legal, but no such card can be
+    put into a deck and the engine's import refuses it. The front cards have a cost or are lands."""
+    return layout == "meld" and not mana_cost and "Land" not in type_line
+
+
 def _build_index(store: StudioStore) -> CardIndex:
     german = load_german_names()
     cards: list[PoolCard] = []
@@ -255,7 +261,9 @@ def _build_index(store: StudioStore) -> CardIndex:
                 mana_value=float(row["mana_value"] or 0),
                 oracle_text=text,
                 identity=_identity(row["color_identity"]),
-                legality=str(row["commander_legality"]),
+                legality="not_legal"
+                if _is_meld_result(str(row["layout"]), row["mana_cost"], type_line)
+                else str(row["commander_legality"]),
                 # "OK" means the pinned engine has the card and the runner's catalogue knows its
                 # colour identity; the runner refuses every other card before the game.
                 supported=sim_readiness_status(engine) == "OK",
