@@ -22,6 +22,9 @@ its lock and guard test and change the constants.
   `current_qualification` moves, and only through a seal.
 - The jar build is not byte-reproducible, so every rebuild is requalified by PB-03.
 
+- **Two seals per pin** stay until a reviewed proof shows that one seal carries the same evidence; looking
+  into that is wanted (register E29).
+
 ## 1. Fork
 
 1. Branch with the changes. Run the fork's CI by `workflow_dispatch` of `maven.yml` ("Build and

@@ -2,7 +2,7 @@
 
 ## Binding owner priorities
 
-- **Chulane, Teller of Tales is the only active personal deckbuilding, optimization, pilot and game-evaluation goal.** Do not start or continue owner-focused RogShai optimization, purchasing, candidate search or default pods.
+- **Chulane, Teller of Tales is the only active personal deckbuilding, optimization, pilot and game-evaluation goal.** Tam becomes an equal goal once Chulane has one proven swap (register E29). Do not start or continue owner-focused RogShai optimization, purchasing, candidate search or default pods.
 - Recorded 100-card baseline: `data/decks/chulane_current.txt`; identical simulator snapshot: `data/decks/deckbau/chulane_current.json` (deck ID `custom/chulane`). Changes to the baseline require a new owner decision. Build and test alternatives as separate versioned candidates.
 - Confirmed edit (2026-10-31): **Whitemane Lion + Elvish Mystic IN; Aether Adept + Kor Skyfisher OUT**. The Chulane deck guide represents modeled playing advice, not measured win-rate evidence.
 - Existing RogShai decks, scripts required by older tests, sealed evidence and archival guides stay **read-only for regression and reproducibility**. They must not be considered an active owner-deck objective. Historical `data/decks/manifest.json` activation fields are not a newer owner decision. Do not rewrite inventory/ownership/allocation truths merely to change deckbuilding focus.

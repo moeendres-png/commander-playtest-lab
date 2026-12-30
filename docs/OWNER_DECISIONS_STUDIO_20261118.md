@@ -1228,6 +1228,29 @@ nicht einzeln; die Sitzung liest „diese harte Grenzen“ so, weil genau sie di
   Repository“ für Sammlung, Messdaten oder Exporte sind damit überholt.
 - Beim Owner bleibt, was sich nicht zurückholen lässt, Geld kostet oder nach außen geht (`AGENTS.md` §8).
 
+### E29: Ziele und verbliebene Grenzen, sechs Punkte (2026-12-31, #2643)
+
+Die Sitzung legte sechs Fragen mit Varianten und Empfehlung vor, die Empfehlung war immer Variante a. Wortlaut
+der Antwort (Chat): „Nimm überall deine Empfehlungen und trag sie ein“. Angenommen, Wortlaut der Vorlage
+sinngemäß:
+
+1. **Ein Programm statt zwei:** CPL und `deckbuild-studio` sollen ein gemeinsames Programm mit zwei getrennten
+   Sammlungen werden. Die Sammlungen werden nie vermischt.
+2. **Siegel:** Es wird geprüft, ob je Pin-Wechsel ein Siegel mit gleicher Aussagekraft reicht. Bis das belegt und
+   geprüft ist, bleiben es zwei (`docs/claude/REPIN_RUNBOOK.md`).
+3. **Tam:** wird Chulane beim Optimieren gleichgestellt, sobald Chulane einen belegten Tausch hat. Bis dahin
+   bleibt Chulane das einzige optimierte Deck.
+4. **Preise:** bleiben, wie sie sind: nur in den Kauflisten von CPL (`AGENTS.md` §12), in `deckbuild-studio` keine.
+5. **`deckbuild-studio`:** Karten dürfen dort in den Bestand aufgenommen werden. Tierliste und Simulation klären
+   sich über Punkt 1.
+6. **Bewertungen:** Neue und unbewertete Karten dürfen nach dem Leitfaden bewertet werden (`AGENTS.md` §1, E25),
+   bestehende Bewertungen werden nicht wiederholt.
+
+Lesart der Sitzung, Einspruch jederzeit möglich: Weg, Reihenfolge und Zielrepo zu Punkt 1 planen die Agenten, der
+Plan kommt vor dem Umbau nach #2643. Ein neues Repo oder eine andere Sichtbarkeit bleibt Owner-Sache
+(`AGENTS.md` §8). „Belegter Tausch“ heißt: ein Kartentausch, dessen Vorteil eine gepaarte Serie mit vorher
+festgelegtem Umfang zeigt: Das 95-%-Intervall der Differenz schließt 0 aus.
+
 ## 3. Was aufgehoben, geändert oder neu ist
 
 | Bisher | Jetzt | Quelle |
@@ -1270,7 +1293,7 @@ nicht einzeln; die Sitzung liest „diese harte Grenzen“ so, weil genau sie di
   2 bis 4 Sitze; 5 und 6 sind nicht freigegeben (eigene Qualifikation und Owner-Freigabe, A3,
   A8). Zur technischen Sperre siehe Abschnitt 3. **[Stand vor E16: überholt durch das bedingte Go
   vom 2026-11-22, siehe E16.]** **[Für SIMULATE seit E18 (2026-11-22) Höchstzahl 8; PLAY bleibt bei 6.]**
-- Sammlungstrennung (Lesart des Optionspapiers, Owner-Bestätigung offen): Die Sammlung dieses Repositorys (`collection_1655`) und die von
+- Sammlungstrennung (Lesart des Optionspapiers, vom Owner bestätigt mit E29): Die Sammlung dieses Repositorys (`collection_1655`) und die von
   `deckbuild-studio` bleiben getrennte Bestände und werden nicht verrechnet.
 - Merge-Gate nach `AGENTS.md` §10.
 
