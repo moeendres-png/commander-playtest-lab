@@ -1,0 +1,2125 @@
+{
+ "schema": "studio-playstyles-1",
+ "commander": "Chulane, Teller of Tales",
+ "commander_oracle_id": "ebf7ce9b-9e5e-4557-9e28-76556997f0ee",
+ "observed_on": "2026-12-30",
+ "note": {
+  "de": "Zusammenfassungen veröffentlichter Guides, Artikel und öffentlicher Deckdaten in eigenen Worten der Recherche, teils ihre eigene Einordnung, welche Karten die Decks spielen. Ein Guide ist eine Meinung, keine Messung.",
+  "en": "Summaries of published guides, articles and public deck data in the research's own words, partly its own reading of which cards the decks play. A guide is an opinion, not a measurement."
+ },
+ "sources": [
+  {
+   "id": "draftsim",
+   "title": "Chulane, Teller of Tales Commander Deck Guide",
+   "author_or_site": "Draftsim",
+   "url": "https://draftsim.com/chulane-edh-deck/",
+   "published": "2022-03-23",
+   "accessed": "2026-12-30",
+   "kind": "primer",
+   "status": "read",
+   "transfer": false
+  },
+  {
+   "id": "lion",
+   "title": "Singleton Shmingleton - Build A Bant Bounce Deck With Whitemane Lion",
+   "author_or_site": "EDHREC",
+   "url": "https://edhrec.com/articles/singleton-shmingleton-build-a-bant-bounce-deck-with-whitemane-lion",
+   "published": "2024-03-04",
+   "accessed": "2026-12-30",
+   "kind": "article",
+   "status": "read",
+   "transfer": false
+  },
+  {
+   "id": "white",
+   "title": "Power Sink - Chulane: The White Album",
+   "author_or_site": "EDHREC",
+   "url": "https://edhrec.com/articles/chulane-the-white-album",
+   "published": "2021-09-09",
+   "accessed": "2026-12-30",
+   "kind": "article",
+   "status": "read",
+   "transfer": false
+  },
+  {
+   "id": "hex",
+   "title": "Chulane Steals the Show! (Commander)",
+   "author_or_site": "The Hexdrinkers",
+   "url": "https://hexdrinkers.com/the%20top%20shelf/2020/09/06/Chulane.html",
+   "published": "2020-09-06",
+   "accessed": "2026-12-30",
+   "kind": "article",
+   "status": "read",
+   "transfer": false
+  },
+  {
+   "id": "moxgate",
+   "title": "Chulane, Teller of Tales Commander Deck Guide",
+   "author_or_site": "Moxgate",
+   "url": "https://www.moxgate.com/guides/chulane-teller-of-tales-commander/",
+   "published": null,
+   "accessed": "2026-12-30",
+   "kind": "primer",
+   "status": "read",
+   "transfer": false
+  },
+  {
+   "id": "realm",
+   "title": "Deck commander Chulane, Teller of Tales",
+   "author_or_site": "Cardsrealm",
+   "url": "https://mtg.cardsrealm.com/en-us/meta-decks/commander/chulane-teller-of-tales",
+   "published": null,
+   "accessed": "2026-12-30",
+   "kind": "article",
+   "status": "read",
+   "transfer": false
+  },
+  {
+   "id": "main",
+   "title": "Chulane commander page",
+   "author_or_site": "EDHREC",
+   "url": "https://edhrec.com/commanders/chulane-teller-of-tales",
+   "published": null,
+   "accessed": "2026-12-30",
+   "kind": "data",
+   "status": "read",
+   "transfer": false
+  },
+  {
+   "id": "landfall",
+   "title": "Chulane Landfall theme page (123 decks)",
+   "author_or_site": "EDHREC",
+   "url": "https://edhrec.com/commanders/chulane-teller-of-tales/landfall",
+   "published": null,
+   "accessed": "2026-12-30",
+   "kind": "data",
+   "status": "read",
+   "transfer": false
+  },
+  {
+   "id": "landavg",
+   "title": "Chulane Landfall average deck",
+   "author_or_site": "EDHREC",
+   "url": "https://edhrec.com/average-decks/chulane-teller-of-tales/landfall",
+   "published": null,
+   "accessed": "2026-12-30",
+   "kind": "data",
+   "status": "read",
+   "transfer": false
+  },
+  {
+   "id": "tokens",
+   "title": "Chulane Tokens theme page (68 decks)",
+   "author_or_site": "EDHREC",
+   "url": "https://edhrec.com/commanders/chulane-teller-of-tales/tokens",
+   "published": null,
+   "accessed": "2026-12-30",
+   "kind": "data",
+   "status": "read",
+   "transfer": false
+  },
+  {
+   "id": "clues",
+   "title": "Chulane Clues theme page (only 3 decks)",
+   "author_or_site": "EDHREC",
+   "url": "https://edhrec.com/commanders/chulane-teller-of-tales/clues",
+   "published": null,
+   "accessed": "2026-12-30",
+   "kind": "data",
+   "status": "read",
+   "transfer": false
+  },
+  {
+   "id": "cluesavg",
+   "title": "Chulane Clues average deck",
+   "author_or_site": "EDHREC",
+   "url": "https://edhrec.com/average-decks/chulane-teller-of-tales/clues",
+   "published": null,
+   "accessed": "2026-12-30",
+   "kind": "data",
+   "status": "read",
+   "transfer": false
+  },
+  {
+   "id": "control",
+   "title": "Chulane Control theme page (69 decks)",
+   "author_or_site": "EDHREC",
+   "url": "https://edhrec.com/commanders/chulane-teller-of-tales/control",
+   "published": null,
+   "accessed": "2026-12-30",
+   "kind": "data",
+   "status": "read",
+   "transfer": false
+  },
+  {
+   "id": "stax",
+   "title": "Chulane Stax theme page (36 decks)",
+   "author_or_site": "EDHREC",
+   "url": "https://edhrec.com/commanders/chulane-teller-of-tales/stax",
+   "published": null,
+   "accessed": "2026-12-30",
+   "kind": "data",
+   "status": "read",
+   "transfer": false
+  },
+  {
+   "id": "combo",
+   "title": "Chulane Combo theme page (300 decks)",
+   "author_or_site": "EDHREC",
+   "url": "https://edhrec.com/commanders/chulane-teller-of-tales/combo",
+   "published": null,
+   "accessed": "2026-12-30",
+   "kind": "data",
+   "status": "read",
+   "transfer": false
+  },
+  {
+   "id": "bouncehouse",
+   "title": "[Primer] Chulane's Bounce House [cEDH] (site answered 403; search result only)",
+   "author_or_site": "TappedOut",
+   "url": "https://tappedout.net/mtg-decks/cedh-chulanes-bounce-house/",
+   "published": null,
+   "accessed": "2026-12-30",
+   "kind": "primer",
+   "status": "snippet_only",
+   "transfer": false
+  },
+  {
+   "id": "tcg",
+   "title": "Commander MTG Deck Guide: Chulane, Teller of Tales (page returned no text)",
+   "author_or_site": "TCGplayer",
+   "url": "https://www.tcgplayer.com/content/article/Commander-MTG-Deck-Guide-Chulane-Teller-of-Tales/864afc85-45c0-4a56-be5e-424176b5172a/",
+   "published": null,
+   "accessed": "2026-12-30",
+   "kind": "primer",
+   "status": "snippet_only",
+   "transfer": false
+  }
+ ],
+ "styles": [
+  {
+   "id": "bounce_value",
+   "title": {
+    "de": "Kreaturen zurückholen und erneut spielen",
+    "en": "Creature bounce / ETB value"
+   },
+   "plan": {
+    "de": "Chulane soll früh liegen, danach werden viele billige Kreaturen gewirkt: jede zieht eine Karte und darf ein Land legen. Kreaturen, die eine Kreatur auf die Hand zurückholen (oder sich selbst), lösen diese Vorteile und ihre Eintrittseffekte immer wieder aus. Chulanes eigene Fähigkeit macht dasselbe gegen Mana. Kreaturen mit Flash schützen dabei vor gezielter Entfernung.",
+    "en": "Chulane should land early, then you cast many cheap creatures: each one draws a card and lets you put a land onto the battlefield. Creatures that return a creature to your hand (or themselves) set off these benefits and their enter effects again and again. Chulane's own ability does the same for mana. Creatures with flash protect against targeted removal along the way."
+   },
+   "mulligan": {
+    "de": "Behalten: genug Länder für Chulane, möglichst mit früher Mana-Kreatur. Rückhol-Kreaturen allein sind ohne Chulane wenig wert.",
+    "en": "Keep: enough lands for Chulane, ideally with an early mana creature. Bounce creatures alone are worth little without Chulane."
+   },
+   "key_turns": {
+    "de": "Zug 1-2 Mana aufbauen, Zug 3-4 Chulane, danach pro Zug mehrere billige Kreaturen wirken und gezielt zurückholen.",
+    "en": "Turns 1-2 build mana, turns 3-4 Chulane, then cast several cheap creatures each turn and return them on purpose."
+   },
+   "win_conditions": {
+    "de": "Kartenvorsprung in Kampfschaden oder große Kreaturen umsetzen; in manchen Listen zusätzlich eine Endlosschleife als Reserve.",
+    "en": "Turn the card advantage into combat damage or large creatures; some lists also keep an infinite loop in reserve."
+   },
+   "weaknesses": {
+    "de": "Hängt stark an Chulane; die meisten Rückhol-Kreaturen sind klein; bekannte Schleifen lassen sich mit gut getimter Entfernung stören.",
+    "en": "Depends heavily on Chulane; most bounce creatures are small; known loops can be broken by well-timed removal."
+   },
+   "inferred": [
+    "mulligan",
+    "key_turns"
+   ],
+   "sources": [
+    "lion",
+    "white",
+    "realm",
+    "main",
+    "hex"
+   ],
+   "recommendations": [
+    {
+     "oracle_id": "2a8e14be-6f93-428d-a204-e2399dc93797",
+     "name": "Shrieking Drake",
+     "task": {
+      "de": "Billige Rückhol-Kreatur, die sich selbst zurücknehmen kann.",
+      "en": "Cheap bounce creature that can return itself."
+     },
+     "why": {
+      "de": "Jedes erneute Wirken löst Chulane wieder aus.",
+      "en": "Every recast triggers Chulane again."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "lion",
+      "main",
+      "realm",
+      "white"
+     ]
+    },
+    {
+     "oracle_id": "e8d6084b-9b72-438e-a30a-851b888f3e4d",
+     "name": "Whitemane Lion",
+     "task": {
+      "de": "Rückholen mit Flash, auch als Schutz.",
+      "en": "Bounce with flash, also as protection."
+     },
+     "why": {
+      "de": "Rettet Kreaturen vor Entfernung und wiederholt Eintrittseffekte.",
+      "en": "Saves creatures from removal and repeats enter effects."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "lion",
+      "main",
+      "realm"
+     ]
+    },
+    {
+     "oracle_id": "d99e8f94-4a8a-42a1-b5d0-2b08cacb8676",
+     "name": "Fleetfoot Panther",
+     "task": {
+      "de": "Rückholen mit Flash.",
+      "en": "Bounce with flash."
+     },
+     "why": {
+      "de": "Zweite Flash-Variante des gleichen Effekts.",
+      "en": "A second flash version of the same effect."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "lion"
+     ]
+    },
+    {
+     "oracle_id": "054a0193-861e-4644-ab0a-8aa33407abc8",
+     "name": "Kor Skyfisher",
+     "task": {
+      "de": "Holt eine eigene bleibende Karte zurück.",
+      "en": "Returns one of your own permanents."
+     },
+     "why": {
+      "de": "Fliegender Körper, kann auch Länder neu auslösen. Der Owner hat die Karte zuletzt aus dem Deck genommen.",
+      "en": "Flying body that can also replay lands. The Owner recently took this card out of the deck."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "lion",
+      "white",
+      "control"
+     ]
+    },
+    {
+     "oracle_id": "6e67551b-1f6e-4ef4-9baf-520607b8cb61",
+     "name": "Dream Stalker",
+     "task": {
+      "de": "Billiges Rückholen einer eigenen Karte.",
+      "en": "Cheap return of one of your own cards."
+     },
+     "why": {
+      "de": "Häufig in Chulane-Listen mit Rückhol-Plan.",
+      "en": "Common in Chulane lists with a bounce plan."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "lion",
+      "main",
+      "combo"
+     ]
+    },
+    {
+     "oracle_id": "b2d597f4-162f-4adc-9dc9-6d44815b7a68",
+     "name": "Stonecloaker",
+     "task": {
+      "de": "Rückholen mit Flash plus Friedhofs-Störung.",
+      "en": "Bounce with flash plus graveyard disruption."
+     },
+     "why": {
+      "de": "Hat eine zweite nützliche Aufgabe.",
+      "en": "Has a second useful job."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "lion",
+      "white"
+     ]
+    },
+    {
+     "oracle_id": "5cd2fd32-4da2-40eb-b003-c0b9a9ec91c1",
+     "name": "Cloudstone Curio",
+     "task": {
+      "de": "Gibt bei jeder neuen Kreatur eine andere zurück.",
+      "en": "Returns another creature whenever a new one arrives."
+     },
+     "why": {
+      "de": "Macht normale Kreaturen wiederholbar.",
+      "en": "Makes ordinary creatures repeatable."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "hex",
+      "control",
+      "combo"
+     ]
+    },
+    {
+     "oracle_id": "30b24e8e-3b0e-4d8e-90f3-f66eb7c1858c",
+     "name": "Eternal Witness",
+     "task": {
+      "de": "Holt eine Karte aus dem Friedhof.",
+      "en": "Gets a card back from the graveyard."
+     },
+     "why": {
+      "de": "Mit Rückholen wiederholbar; schließt die Lücke bei der Rückgewinnung.",
+      "en": "Repeatable with bounce; closes the gap in recursion."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "white",
+      "realm",
+      "main",
+      "combo"
+     ]
+    },
+    {
+     "oracle_id": "24d0f5e7-0d9e-4b76-900e-a7274e80312d",
+     "name": "Mulldrifter",
+     "task": {
+      "de": "Zieht Karten beim Eintritt.",
+      "en": "Draws cards when it enters."
+     },
+     "why": {
+      "de": "Mit Rückholen mehrfach nutzbar.",
+      "en": "Can be used several times with bounce."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "hex",
+      "lion"
+     ]
+    },
+    {
+     "oracle_id": "69fd4ddf-9ed8-4c56-bef3-9944daf05e4f",
+     "name": "Coiling Oracle",
+     "task": {
+      "de": "Billige Karte oder Land beim Eintritt.",
+      "en": "Cheap card or land when it enters."
+     },
+     "why": {
+      "de": "Günstiges Ziel zum Wiederholen.",
+      "en": "A cheap target to repeat."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "realm",
+      "hex",
+      "combo"
+     ]
+    },
+    {
+     "oracle_id": "8973bd99-20f8-4867-90ef-50392147ee1b",
+     "name": "Wood Elves",
+     "task": {
+      "de": "Sucht einen Wald beim Eintritt.",
+      "en": "Searches for a Forest when it enters."
+     },
+     "why": {
+      "de": "Wiederholbare Rampe.",
+      "en": "Repeatable ramp."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "hex",
+      "landavg"
+     ]
+    },
+    {
+     "oracle_id": "788a4896-3414-40bf-b391-d2efea2fb5f9",
+     "name": "Springbloom Druid",
+     "task": {
+      "de": "Tauscht ein Land gegen zwei.",
+      "en": "Trades one land for two."
+     },
+     "why": {
+      "de": "Zurückgeholt nochmals nutzbar.",
+      "en": "Usable again after being returned."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "draftsim",
+      "hex"
+     ]
+    },
+    {
+     "oracle_id": "0715e860-3b3b-4331-9718-207973e94fee",
+     "name": "Tatyova, Benthic Druid",
+     "task": {
+      "de": "Karte und Leben pro Land.",
+      "en": "A card and life for every land."
+     },
+     "why": {
+      "de": "Chulanes Extra-Länder werden zu Karten.",
+      "en": "Turns Chulane's extra lands into cards."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "realm",
+      "draftsim",
+      "landavg"
+     ]
+    },
+    {
+     "oracle_id": "cb9d557a-fc06-428c-8be6-7d28add33028",
+     "name": "Fiend Hunter",
+     "task": {
+      "de": "Entfernung auf einem Körper.",
+      "en": "Removal on a body."
+     },
+     "why": {
+      "de": "Mit Rückholen im richtigen Moment bleibt die Entfernung bestehen.",
+      "en": "Returned at the right moment, the removal stays."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "lion",
+      "white"
+     ]
+    },
+    {
+     "oracle_id": "032ec6e2-6cc3-4a97-9cc7-3233f5e11904",
+     "name": "Reclamation Sage",
+     "task": {
+      "de": "Zerstört Artefakt oder Verzauberung beim Eintritt.",
+      "en": "Destroys an artifact or enchantment when it enters."
+     },
+     "why": {
+      "de": "Wiederholbare Antwort.",
+      "en": "A repeatable answer."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "white",
+      "hex"
+     ]
+    },
+    {
+     "oracle_id": "76678885-3674-443d-b9a2-2a460cf6aac0",
+     "name": "Panharmonicon",
+     "task": {
+      "de": "Verdoppelt Eintrittseffekte.",
+      "en": "Doubles enter effects."
+     },
+     "why": {
+      "de": "Verstärkt das ganze Rückhol-Paket.",
+      "en": "Strengthens the whole bounce package."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "main",
+      "control",
+      "combo"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "combo",
+   "title": {
+    "de": "Endlosschleife (Kombo)",
+    "en": "Infinite bounce combo"
+   },
+   "plan": {
+    "de": "Eine billige Rückhol-Kreatur wird mit einem Zusatzteil (etwa Intruder Alarm, Aluren oder Cloudstone Curio) immer wieder gewirkt. So zieht man das Deck und legt Länder, teils mit unendlich viel Mana. Sucher holen die fehlenden Teile. Meist ist das die schnellste und stärkste, aber auch konfrontativste Spielweise.",
+    "en": "A cheap bounce creature is recast again and again with an extra piece (such as Intruder Alarm, Aluren or Cloudstone Curio). That draws through the deck and puts lands onto the battlefield, sometimes with unlimited mana. Tutors find the missing pieces. It is usually the fastest and strongest, but also the most confrontational way to play."
+   },
+   "mulligan": {
+    "de": "Behalten: zwei Länder plus Mana-Kreatur oder schnelles Mana; Hände ohne grüne Quelle im ersten Zug zurückmischen.",
+    "en": "Keep: two lands plus a mana creature or fast mana; put back hands without a green source on turn one."
+   },
+   "key_turns": {
+    "de": "Zug 1-2 Mana-Kreaturen, Zug 3 Chulane, ab Zug 4 Kombo-Teile und Schutz.",
+    "en": "Turns 1-2 mana creatures, turn 3 Chulane, from turn 4 combo pieces and protection."
+   },
+   "win_conditions": {
+    "de": "Gezogenes Deck plus Thassa's Oracle, oder riesiges Finale of Devastation; ohne Bibliothek-Kombo auch Craterhoof Behemoth.",
+    "en": "A drawn-out deck plus Thassa's Oracle, or a huge Finale of Devastation; without a library combo also Craterhoof Behemoth."
+   },
+   "weaknesses": {
+    "de": "Gegenzauber und Entfernung auf Chulane oder Kombo-Teile; Aluren hilft auch Gegnern; in freundlichen Runden oft unerwünscht.",
+    "en": "Counterspells and removal on Chulane or a combo piece; Aluren helps opponents too; often unwanted at friendly tables."
+   },
+   "inferred": [
+    "mulligan",
+    "key_turns"
+   ],
+   "sources": [
+    "moxgate",
+    "hex",
+    "combo",
+    "lion"
+   ],
+   "recommendations": [
+    {
+     "oracle_id": "2a8e14be-6f93-428d-a204-e2399dc93797",
+     "name": "Shrieking Drake",
+     "task": {
+      "de": "Kern-Schleifenkreatur.",
+      "en": "The core loop creature."
+     },
+     "why": {
+      "de": "Kostet nur ein Mana und holt sich selbst zurück.",
+      "en": "Costs one mana and returns itself."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "moxgate",
+      "hex",
+      "combo"
+     ]
+    },
+    {
+     "oracle_id": "e8d6084b-9b72-438e-a30a-851b888f3e4d",
+     "name": "Whitemane Lion",
+     "task": {
+      "de": "Ersatz-Schleifenkreatur.",
+      "en": "Backup loop creature."
+     },
+     "why": {
+      "de": "Gleiche Funktion bei zwei Mana.",
+      "en": "Same job for two mana."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "hex",
+      "combo",
+      "lion"
+     ]
+    },
+    {
+     "oracle_id": "1e943e04-e213-4781-b1a7-935aad8790e1",
+     "name": "Intruder Alarm",
+     "task": {
+      "de": "Enttappt Kreaturen bei jedem Eintritt.",
+      "en": "Untaps creatures whenever one enters."
+     },
+     "why": {
+      "de": "Mana-Kreaturen bezahlen so die Schleife.",
+      "en": "Mana creatures then pay for the loop."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "moxgate",
+      "hex",
+      "combo"
+     ]
+    },
+    {
+     "oracle_id": "44e02e70-07ab-4795-8037-55185bd11d54",
+     "name": "Aluren",
+     "task": {
+      "de": "Macht Kreaturen mit Manawert bis 3 gratis.",
+      "en": "Makes creatures with mana value 3 or less free."
+     },
+     "why": {
+      "de": "Schleife ohne Mana.",
+      "en": "A loop without mana."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "moxgate",
+      "hex",
+      "combo"
+     ]
+    },
+    {
+     "oracle_id": "5cd2fd32-4da2-40eb-b003-c0b9a9ec91c1",
+     "name": "Cloudstone Curio",
+     "task": {
+      "de": "Wiederholt Kreaturen.",
+      "en": "Repeats creatures."
+     },
+     "why": {
+      "de": "Weiteres Kombo-Teil.",
+      "en": "Another combo piece."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "hex",
+      "moxgate",
+      "combo"
+     ]
+    },
+    {
+     "oracle_id": "221d0305-94db-4791-9dc7-89ee96c7fcd6",
+     "name": "Mana Breach",
+     "task": {
+      "de": "Spieler nehmen beim Zaubern ein Land zurück.",
+      "en": "Players return a land whenever they cast a spell."
+     },
+     "why": {
+      "de": "Mit Chulane legt man das Land gleich wieder.",
+      "en": "With Chulane you play the land again right away."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "hex",
+      "combo",
+      "landavg"
+     ]
+    },
+    {
+     "oracle_id": "50aa7aff-1f01-4224-9a83-01f74d703ec2",
+     "name": "Earthcraft",
+     "task": {
+      "de": "Kreaturen enttappen Standardländer.",
+      "en": "Creatures untap basic lands."
+     },
+     "why": {
+      "de": "Mana-Motor der Schleife.",
+      "en": "The mana engine of the loop."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "hex",
+      "combo"
+     ]
+    },
+    {
+     "oracle_id": "69872a9a-fe54-4e58-940c-89395af71acd",
+     "name": "Finale of Devastation",
+     "task": {
+      "de": "Sucht Kreaturen und gewinnt bei großem X.",
+      "en": "Finds creatures and wins with a large X."
+     },
+     "why": {
+      "de": "Sucher und Abschluss in einem.",
+      "en": "Tutor and finisher in one."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "moxgate",
+      "hex",
+      "combo"
+     ]
+    },
+    {
+     "oracle_id": "1de1b591-a73f-4974-b507-8c63e07a0868",
+     "name": "Thassa's Oracle",
+     "task": {
+      "de": "Gewinnt bei fast leerer Bibliothek.",
+      "en": "Wins with an almost empty library."
+     },
+     "why": {
+      "de": "Abschluss nach dem Durchziehen.",
+      "en": "The finisher after drawing through the deck."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "moxgate",
+      "hex",
+      "combo"
+     ]
+    },
+    {
+     "oracle_id": "8ad91f64-ccab-4edc-bd54-b2ee9267d614",
+     "name": "Lotus Cobra",
+     "task": {
+      "de": "Mana bei jedem Land.",
+      "en": "Mana for every land."
+     },
+     "why": {
+      "de": "Kann die Schleife bezahlen.",
+      "en": "Can pay for the loop."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "moxgate",
+      "lion",
+      "combo"
+     ]
+    },
+    {
+     "oracle_id": "0c23fefe-9891-4dd8-9bb1-eebdb3274e31",
+     "name": "Bloom Tender",
+     "task": {
+      "de": "Bis zu drei Mana mit Chulane auf dem Feld.",
+      "en": "Up to three mana with Chulane on the battlefield."
+     },
+     "why": {
+      "de": "Beschleunigt und speist die Schleife.",
+      "en": "Speeds up and feeds the loop."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "moxgate",
+      "draftsim",
+      "combo"
+     ]
+    },
+    {
+     "oracle_id": "4acb6612-54e8-428d-acb6-c7259a5ad6a8",
+     "name": "Eladamri's Call",
+     "task": {
+      "de": "Sucht eine Kreatur.",
+      "en": "Searches for a creature."
+     },
+     "why": {
+      "de": "Findet das fehlende Teil.",
+      "en": "Finds the missing piece."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "moxgate",
+      "combo"
+     ]
+    },
+    {
+     "oracle_id": "e8863518-0bfa-49c3-8c6e-6c9116a81051",
+     "name": "Worldly Tutor",
+     "task": {
+      "de": "Legt eine Kreatur oben auf.",
+      "en": "Puts a creature on top of the library."
+     },
+     "why": {
+      "de": "Billiger Sucher.",
+      "en": "A cheap tutor."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "moxgate",
+      "hex",
+      "combo"
+     ]
+    },
+    {
+     "oracle_id": "046f5783-cc7b-416a-8cf6-2bcef9c2cc1a",
+     "name": "Simic Growth Chamber",
+     "task": {
+      "de": "Bounce-Land für Schleifen und Landfall.",
+      "en": "Bounce land for loops and landfall."
+     },
+     "why": {
+      "de": "Kann durch Chulane erneut gelegt werden.",
+      "en": "Chulane can put it onto the battlefield again."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "lion",
+      "combo"
+     ]
+    },
+    {
+     "oracle_id": "189fc8f4-17ac-4f1d-82c8-8401445bdaf4",
+     "name": "Azorius Chancery",
+     "task": {
+      "de": "Bounce-Land für Schleifen.",
+      "en": "Bounce land for loops."
+     },
+     "why": {
+      "de": "Gleicher Zweck.",
+      "en": "Same purpose."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "lion",
+      "combo"
+     ]
+    },
+    {
+     "oracle_id": "002965be-a36f-4a09-9ce0-c6535bca1703",
+     "name": "Veil of Summer",
+     "task": {
+      "de": "Schützt die Kombo gegen Gegenzauber.",
+      "en": "Protects the combo against counterspells."
+     },
+     "why": {
+      "de": "Billiger Schutz.",
+      "en": "Cheap protection."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "moxgate",
+      "control",
+      "combo"
+     ]
+    },
+    {
+     "oracle_id": "8aed54cb-d1bb-45ad-adbe-38e55d84ff31",
+     "name": "Silence",
+     "task": {
+      "de": "Verbietet Gegnern Zauber für den Zug.",
+      "en": "Stops opponents from casting spells for the turn."
+     },
+     "why": {
+      "de": "Sichert den Kombo-Zug.",
+      "en": "Secures the combo turn."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "hex",
+      "combo"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "landfall",
+   "title": {
+    "de": "Länder und Landfall",
+    "en": "Landfall / lands matter"
+   },
+   "plan": {
+    "de": "Chulane legt zusätzliche Länder ins Spiel, dazu kommen Karten, die auf jedes neue Land reagieren. Daraus entstehen Tokens, Leben, Karten oder Mana. Bounce-Länder kann man nach dem Zurücknehmen erneut legen und löst Landfall wieder aus. Große Landfall-Kreaturen geben dem Deck einen Kampfplan.",
+    "en": "Chulane puts extra lands onto the battlefield, joined by cards that react to every new land. That produces tokens, life, cards or mana. Bounce lands can be played again after being returned and trigger landfall once more. Large landfall creatures give the deck a combat plan."
+   },
+   "mulligan": {
+    "de": "Behalten: Länder plus früher Rampe; reine Payoff-Hände ohne Mana zurückmischen.",
+    "en": "Keep: lands plus early ramp; put back hands with payoffs only and no mana."
+   },
+   "key_turns": {
+    "de": "Zug 2-3 Land-Rampe, Zug 3-4 Chulane, danach Payoff vor den Kreaturen wirken, damit die Extra-Länder zählen.",
+    "en": "Turns 2-3 land ramp, turns 3-4 Chulane, then cast payoffs before the creatures so the extra lands count."
+   },
+   "win_conditions": {
+    "de": "Breite Token-Armee (z.B. Felidar Retreat, Baloths, Avenger) oder ein großer Pump-Zauber.",
+    "en": "A wide token army (for example Felidar Retreat, Baloths, Avenger) or a large pump spell."
+   },
+   "weaknesses": {
+    "de": "Ohne Payoff sind Extra-Länder nur Rampe; Flächenzauber räumen die Tokens ab.",
+    "en": "Without a payoff the extra lands are only ramp; board wipes clear the tokens."
+   },
+   "inferred": [
+    "mulligan",
+    "key_turns"
+   ],
+   "sources": [
+    "landfall",
+    "landavg",
+    "draftsim"
+   ],
+   "recommendations": [
+    {
+     "oracle_id": "0715e860-3b3b-4331-9718-207973e94fee",
+     "name": "Tatyova, Benthic Druid",
+     "task": {
+      "de": "Karte je Land.",
+      "en": "A card for every land."
+     },
+     "why": {
+      "de": "Meistgenannter Landfall-Motor.",
+      "en": "The most often named landfall engine."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "landfall",
+      "landavg",
+      "draftsim"
+     ]
+    },
+    {
+     "oracle_id": "16629f59-bae8-4c19-bf50-443eb0ed6856",
+     "name": "Felidar Retreat",
+     "task": {
+      "de": "Tokens oder Marken je Land.",
+      "en": "Tokens or counters for every land."
+     },
+     "why": {
+      "de": "Macht Länder zu Angreifern.",
+      "en": "Turns lands into attackers."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "landfall",
+      "landavg",
+      "white"
+     ]
+    },
+    {
+     "oracle_id": "2d3e6549-6cc6-434f-a189-ba3b55e64c34",
+     "name": "Rampaging Baloths",
+     "task": {
+      "de": "4/4-Token je Land.",
+      "en": "A 4/4 token for every land."
+     },
+     "why": {
+      "de": "Starker Payoff.",
+      "en": "A strong payoff."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "landfall",
+      "landavg"
+     ]
+    },
+    {
+     "oracle_id": "aa854d50-444c-49d9-bfb1-5476b33c1c0b",
+     "name": "Scute Swarm",
+     "task": {
+      "de": "Wachsende Insekten-Schar.",
+      "en": "A growing swarm of insects."
+     },
+     "why": {
+      "de": "Vervielfacht sich bei vielen Ländern.",
+      "en": "Multiplies once you have many lands."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "landfall",
+      "landavg"
+     ]
+    },
+    {
+     "oracle_id": "8ad91f64-ccab-4edc-bd54-b2ee9267d614",
+     "name": "Lotus Cobra",
+     "task": {
+      "de": "Mana je Land.",
+      "en": "Mana for every land."
+     },
+     "why": {
+      "de": "Extra-Länder werden sofort Mana.",
+      "en": "Extra lands become mana at once."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "landfall",
+      "landavg"
+     ]
+    },
+    {
+     "oracle_id": "ab8d5f5c-1976-4f77-8ed2-8d28ee666741",
+     "name": "Tireless Provisioner",
+     "task": {
+      "de": "Essen oder Schatz je Land.",
+      "en": "Food or Treasure for every land."
+     },
+     "why": {
+      "de": "Rampe und Artefakte für den Clue-Plan.",
+      "en": "Ramp and artifacts for the Clue plan."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "landfall",
+      "landavg"
+     ]
+    },
+    {
+     "oracle_id": "e6555cca-e608-4c87-b835-9cd47fd1f543",
+     "name": "Tireless Tracker",
+     "task": {
+      "de": "Clue je Land.",
+      "en": "A Clue for every land."
+     },
+     "why": {
+      "de": "Karten aus Landdrops.",
+      "en": "Cards out of land drops."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "landfall",
+      "clues"
+     ]
+    },
+    {
+     "oracle_id": "4ba5b3f6-503b-43e6-b66e-4f8c55cffed7",
+     "name": "Avenger of Zendikar",
+     "task": {
+      "de": "Viele Pflanzen, wachsen mit Ländern.",
+      "en": "Many Plants that grow with lands."
+     },
+     "why": {
+      "de": "Abschluss gegen mehrere Gegner.",
+      "en": "A finisher against several opponents."
+     },
+     "cut_hint": {
+      "de": "Alternative zum Top-Ende Koma, Cosmos Serpent.",
+      "en": "An alternative to the top-end card Koma, Cosmos Serpent."
+     },
+     "cut": {
+      "oracle_id": "6ba0656f-e0d2-4735-9c66-3a00afa9fc23",
+      "name": "Koma, Cosmos Serpent"
+     },
+     "sources": [
+      "landfall",
+      "landavg"
+     ]
+    },
+    {
+     "oracle_id": "6511f317-bd38-46d0-b800-7125a3f420da",
+     "name": "Aesi, Tyrant of Gyre Strait",
+     "task": {
+      "de": "Zweiter Landdrop und Karte je Land.",
+      "en": "A second land drop and a card per land."
+     },
+     "why": {
+      "de": "Verstärkt Chulane.",
+      "en": "Strengthens Chulane."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "landfall",
+      "landavg"
+     ]
+    },
+    {
+     "oracle_id": "3bcf090c-e890-4a9f-a8aa-6079e4ec9947",
+     "name": "Ancient Greenwarden",
+     "task": {
+      "de": "Länder aus dem Friedhof und doppelte Landfall-Auslöser.",
+      "en": "Lands from the graveyard and doubled landfall triggers."
+     },
+     "why": {
+      "de": "Verstärkt alle Payoffs.",
+      "en": "Strengthens every payoff."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "landfall",
+      "landavg"
+     ]
+    },
+    {
+     "oracle_id": "6c2c8bf3-9bf8-4a86-89d3-3bb36260dc51",
+     "name": "Azusa, Lost but Seeking",
+     "task": {
+      "de": "Zusätzliche Landdrops.",
+      "en": "Additional land drops."
+     },
+     "why": {
+      "de": "Mehr Auslöser aus der gezogenen Hand.",
+      "en": "More triggers from the cards you drew."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "landfall",
+      "landavg"
+     ]
+    },
+    {
+     "oracle_id": "c450f6b7-bb2a-4b8c-aec7-d27555137b63",
+     "name": "Retreat to Coralhelm",
+     "task": {
+      "de": "Landfall-Zusatzeffekt, Teil mancher Schleifen.",
+      "en": "A landfall extra, part of some loops."
+     },
+     "why": {
+      "de": "In der Durchschnittsliste enthalten.",
+      "en": "Included in the average deck list."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "landfall",
+      "landavg"
+     ]
+    },
+    {
+     "oracle_id": "e3afc704-220f-498f-9eaa-0821b17dc24c",
+     "name": "Sakura-Tribe Elder",
+     "task": {
+      "de": "Früh Land suchen.",
+      "en": "Fetches a land early."
+     },
+     "why": {
+      "de": "Stabile Rampe.",
+      "en": "Reliable ramp."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "landfall",
+      "landavg"
+     ]
+    },
+    {
+     "oracle_id": "0c85b8f7-0bd0-4680-9ec5-d4b110460a54",
+     "name": "Fabled Passage",
+     "task": {
+      "de": "Ein Land löst zweimal aus.",
+      "en": "One land triggers twice."
+     },
+     "why": {
+      "de": "Günstiger Landfall-Zusatz.",
+      "en": "A cheap extra landfall trigger."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "landfall",
+      "landavg"
+     ]
+    },
+    {
+     "oracle_id": "ea6616e4-db8d-4905-80f8-cb0162906850",
+     "name": "Emeria Angel",
+     "task": {
+      "de": "Vogel-Token je Land.",
+      "en": "A Bird token for every land."
+     },
+     "why": {
+      "de": "Fliegende Körper.",
+      "en": "Flying bodies."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "landfall",
+      "landavg",
+      "white"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tokens",
+   "title": {
+    "de": "Breite Token-Armee",
+    "en": "Go-wide tokens"
+   },
+   "plan": {
+    "de": "Kreaturen, Landfall und Verdoppler erzeugen viele Körper, ein Anführer-Effekt oder Massen-Pump schließt das Spiel ab. Chulane sorgt für Nachschub an Karten. Das skaliert mit drei Gegnern besser als einzelne Angreifer.",
+    "en": "Creatures, landfall and doublers make many bodies, and a leader effect or mass pump ends the game. Chulane keeps the cards coming. This scales better against three opponents than single attackers."
+   },
+   "mulligan": {
+    "de": "Behalten: Mana und mindestens zwei billige Kreaturen oder eine Token-Quelle.",
+    "en": "Keep: mana and at least two cheap creatures or one source of tokens."
+   },
+   "key_turns": {
+    "de": "Zug 3-4 Chulane, mittleres Spiel Board aufbauen, Finisher erst wenn genug Körper da sind.",
+    "en": "Turns 3-4 Chulane, build the board in the middle game, hold finishers until there are enough bodies."
+   },
+   "win_conditions": {
+    "de": "Craterhoof Behemoth, Overwhelming Stampede, Cathars' Crusade oder viele große Tokens.",
+    "en": "Craterhoof Behemoth, Overwhelming Stampede, Cathars' Crusade or many large tokens."
+   },
+   "weaknesses": {
+    "de": "Board-Wipes treffen diese Variante am härtesten.",
+    "en": "Board wipes hit this variant the hardest."
+   },
+   "inferred": [
+    "mulligan",
+    "key_turns"
+   ],
+   "sources": [
+    "tokens",
+    "white"
+   ],
+   "recommendations": [
+    {
+     "oracle_id": "16629f59-bae8-4c19-bf50-443eb0ed6856",
+     "name": "Felidar Retreat",
+     "task": {
+      "de": "Tokens je Land oder Pump.",
+      "en": "Tokens per land or a pump."
+     },
+     "why": {
+      "de": "Quelle und Verstärker.",
+      "en": "Source and amplifier."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "tokens",
+      "white"
+     ]
+    },
+    {
+     "oracle_id": "2d3e6549-6cc6-434f-a189-ba3b55e64c34",
+     "name": "Rampaging Baloths",
+     "task": {
+      "de": "Große Tokens.",
+      "en": "Large tokens."
+     },
+     "why": {
+      "de": "Körper pro Land.",
+      "en": "A body for every land."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "tokens"
+     ]
+    },
+    {
+     "oracle_id": "aa854d50-444c-49d9-bfb1-5476b33c1c0b",
+     "name": "Scute Swarm",
+     "task": {
+      "de": "Exponentielle Körper.",
+      "en": "Exponentially more bodies."
+     },
+     "why": {
+      "de": "Schnelles Breitwerden.",
+      "en": "Goes wide quickly."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "tokens"
+     ]
+    },
+    {
+     "oracle_id": "4ba5b3f6-503b-43e6-b66e-4f8c55cffed7",
+     "name": "Avenger of Zendikar",
+     "task": {
+      "de": "Massen-Token.",
+      "en": "A mass of tokens."
+     },
+     "why": {
+      "de": "Ein Zug, ganzes Board.",
+      "en": "One turn, a whole board."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "tokens"
+     ]
+    },
+    {
+     "oracle_id": "12a6cad9-eb42-43bd-9e68-aaf862cd83db",
+     "name": "Adrix and Nev, Twincasters",
+     "task": {
+      "de": "Verdoppelt Tokens.",
+      "en": "Doubles tokens."
+     },
+     "why": {
+      "de": "Verstärkt Clues und Kreaturen-Tokens.",
+      "en": "Strengthens Clue and creature tokens."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "tokens",
+      "clues"
+     ]
+    },
+    {
+     "oracle_id": "3b03358d-f87e-4939-afc9-5ee3f044146a",
+     "name": "God-Eternal Oketra",
+     "task": {
+      "de": "4/4-Zombie je Kreaturenzauber.",
+      "en": "A 4/4 Zombie for every creature spell."
+     },
+     "why": {
+      "de": "Passt genau zum Kreaturenstrom.",
+      "en": "Fits the stream of creatures exactly."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "tokens",
+      "lion",
+      "white"
+     ]
+    },
+    {
+     "oracle_id": "ea6616e4-db8d-4905-80f8-cb0162906850",
+     "name": "Emeria Angel",
+     "task": {
+      "de": "Vogel je Land.",
+      "en": "A Bird for every land."
+     },
+     "why": {
+      "de": "Fliegende Angreifer.",
+      "en": "Flying attackers."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "tokens",
+      "white"
+     ]
+    },
+    {
+     "oracle_id": "8c52bd39-0586-48ca-b263-17210cf9feb6",
+     "name": "Craterhoof Behemoth",
+     "task": {
+      "de": "Riesiger Pump plus Trample.",
+      "en": "A huge pump plus trample."
+     },
+     "why": {
+      "de": "Kann alle drei Gegner angreifen.",
+      "en": "Can attack all three opponents."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "tokens"
+     ]
+    },
+    {
+     "oracle_id": "e1e96802-fd0c-41f1-aa21-3287d75a0e88",
+     "name": "Overwhelming Stampede",
+     "task": {
+      "de": "Massen-Pump.",
+      "en": "Mass pump."
+     },
+     "why": {
+      "de": "Günstigerer Abschluss.",
+      "en": "A cheaper finisher."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "tokens"
+     ]
+    },
+    {
+     "oracle_id": "cc65ac73-5bef-4ecb-ad8e-39199084c027",
+     "name": "Cathars' Crusade",
+     "task": {
+      "de": "Marken bei jedem Eintritt.",
+      "en": "Counters on every arrival."
+     },
+     "why": {
+      "de": "Macht kleine Kreaturen groß.",
+      "en": "Makes small creatures big."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "tokens",
+      "white"
+     ]
+    },
+    {
+     "oracle_id": "11b5308d-5bc0-4782-875f-a28be36e665d",
+     "name": "Beastmaster Ascension",
+     "task": {
+      "de": "Großer Pump nach genug Angriffen.",
+      "en": "A large pump after enough attacks."
+     },
+     "why": {
+      "de": "Abschluss für breite Boards.",
+      "en": "A finisher for wide boards."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "tokens"
+     ]
+    },
+    {
+     "oracle_id": "7246d45b-2185-4cdd-981b-5419b7d52bce",
+     "name": "Anointed Procession",
+     "task": {
+      "de": "Verdoppelt Tokens.",
+      "en": "Doubles tokens."
+     },
+     "why": {
+      "de": "Verstärker.",
+      "en": "An amplifier."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "tokens"
+     ]
+    },
+    {
+     "oracle_id": "fd949f82-fc10-4e37-8aa9-6c7569fe3c55",
+     "name": "Akroma's Will",
+     "task": {
+      "de": "Schutz oder Abschluss.",
+      "en": "Protection or finisher."
+     },
+     "why": {
+      "de": "Auch gegen Wipes mit Unzerstörbarkeit.",
+      "en": "Indestructibility also answers wipes."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "tokens",
+      "white"
+     ]
+    },
+    {
+     "oracle_id": "d1d171de-1c6d-4fb9-817a-9c689c709f3d",
+     "name": "Shamanic Revelation",
+     "task": {
+      "de": "Karten je Kreatur.",
+      "en": "Cards for every creature."
+     },
+     "why": {
+      "de": "Nachschub nach dem Aufbau.",
+      "en": "Refills after building up."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "tokens"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "control",
+   "title": {
+    "de": "Kontrolle und sanfte Behinderung",
+    "en": "Control / light stax"
+   },
+   "plan": {
+    "de": "Gegenzauber, Entfernung und einzelne Störkarten halten die Gegner zurück, während Chulane den Kartenvorteil liefert. Viele Listen wechseln je nach Tisch zwischen Angriff und Abwarten. Harte Sperrkarten sind in lockeren Runden oft unerwünscht.",
+    "en": "Counterspells, removal and a few disruptive cards hold the opponents back while Chulane provides the card advantage. Many lists switch between attacking and waiting depending on the table. Hard lock pieces are often unwanted at casual tables."
+   },
+   "mulligan": {
+    "de": "Behalten: Mana plus eine billige Antwort; gegen schnelle Tische Störkarten bevorzugen.",
+    "en": "Keep: mana plus one cheap answer; prefer disruptive cards against fast tables."
+   },
+   "key_turns": {
+    "de": "Zug 3-4 Chulane mit möglichst offenem Schutzmana, danach im Gegnerzug reagieren.",
+    "en": "Turns 3-4 Chulane, if possible with protection mana open, then react on opponents' turns."
+   },
+   "win_conditions": {
+    "de": "Langsam über Kartenvorteil; Abschluss meist durch Kombo oder großes Board.",
+    "en": "Slowly through card advantage; usually closed out by a combo or a large board."
+   },
+   "weaknesses": {
+    "de": "Wenig eigenes Tempo; Störkarten können die eigene Artefakt- oder Kreaturenseite mittreffen; drei Gegner haben mehr Antworten.",
+    "en": "Little speed of its own; disruptive cards can also hit your own artifacts or creatures; three opponents have more answers."
+   },
+   "inferred": [
+    "mulligan",
+    "key_turns"
+   ],
+   "sources": [
+    "control",
+    "stax",
+    "hex"
+   ],
+   "recommendations": [
+    {
+     "oracle_id": "b1544f21-7e98-461b-aed5-e748b0168c52",
+     "name": "Swords to Plowshares",
+     "task": {
+      "de": "Billige Entfernung.",
+      "en": "Cheap removal."
+     },
+     "why": {
+      "de": "Antwort auf Bedrohungen.",
+      "en": "An answer to threats."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "control",
+      "realm",
+      "main"
+     ]
+    },
+    {
+     "oracle_id": "d683d985-9888-4d21-8b5f-69e69ce4a03b",
+     "name": "Path to Exile",
+     "task": {
+      "de": "Zweite billige Entfernung.",
+      "en": "A second cheap removal spell."
+     },
+     "why": {
+      "de": "Mehr Antworten ohne hohe Kosten.",
+      "en": "More answers without high costs."
+     },
+     "cut_hint": {
+      "de": "Eine schmale Karte wie Open the Armory.",
+      "en": "A narrow card such as Open the Armory."
+     },
+     "cut": {
+      "oracle_id": "2ecf7771-8061-4710-ad2e-80b092ae0b4b",
+      "name": "Open the Armory"
+     },
+     "sources": [
+      "control",
+      "main"
+     ]
+    },
+    {
+     "oracle_id": "ab1cc360-b9de-48d9-9983-4dfe4a7d2a37",
+     "name": "Arcane Denial",
+     "task": {
+      "de": "Billiger Gegenzauber.",
+      "en": "Cheap counterspell."
+     },
+     "why": {
+      "de": "Schützt Board gegen Wipes.",
+      "en": "Protects the board against wipes."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "control"
+     ]
+    },
+    {
+     "oracle_id": "3407fe41-fdd3-4119-8f70-4bc4590a379f",
+     "name": "Negate",
+     "task": {
+      "de": "Gegenzauber gegen Nicht-Kreaturen.",
+      "en": "Counterspell against noncreature spells."
+     },
+     "why": {
+      "de": "Stoppt die meisten Wipes.",
+      "en": "Stops most wipes."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "control",
+      "landavg"
+     ]
+    },
+    {
+     "oracle_id": "8ddfc283-c9b4-41a5-af88-cf0068e986cc",
+     "name": "Swan Song",
+     "task": {
+      "de": "Ein-Mana-Gegenzauber.",
+      "en": "One-mana counterspell."
+     },
+     "why": {
+      "de": "Schutz bei wenig Mana.",
+      "en": "Protection when mana is short."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "control",
+      "tokens"
+     ]
+    },
+    {
+     "oracle_id": "1b388371-f9ef-45b4-82a3-ca20a8cd7807",
+     "name": "Dovin's Veto",
+     "task": {
+      "de": "Nicht konterbarer Gegenzauber.",
+      "en": "A counterspell that cannot be countered."
+     },
+     "why": {
+      "de": "Sicherer Wipe-Stopp.",
+      "en": "A safer way to stop a wipe."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "control",
+      "landavg"
+     ]
+    },
+    {
+     "oracle_id": "24882fa2-3fe9-4c1b-aa3d-0e6488b9db27",
+     "name": "Heroic Intervention",
+     "task": {
+      "de": "Hexproof und Unzerstörbar.",
+      "en": "Hexproof and indestructible."
+     },
+     "why": {
+      "de": "Rettet das Board vor Wipes.",
+      "en": "Saves the board from wipes."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "landfall",
+      "main",
+      "control"
+     ]
+    },
+    {
+     "oracle_id": "0d4ecdb1-ec90-497f-a7a4-1c68092b8757",
+     "name": "Teferi's Protection",
+     "task": {
+      "de": "Kompletter Schutz für einen Zug.",
+      "en": "Complete protection for a turn."
+     },
+     "why": {
+      "de": "Gegen Wipes und Alphaangriffe.",
+      "en": "Against wipes and all-out attacks."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "control",
+      "hex"
+     ]
+    },
+    {
+     "oracle_id": "c749f23c-40c0-4159-b84c-a70cbb062c14",
+     "name": "Grand Abolisher",
+     "task": {
+      "de": "Gegner handeln nicht im eigenen Zug.",
+      "en": "Opponents cannot act during your turn."
+     },
+     "why": {
+      "de": "Sichert die eigenen Züge.",
+      "en": "Secures your own turns."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "control",
+      "hex"
+     ]
+    },
+    {
+     "oracle_id": "4eb813fd-2d5a-4b02-8193-662681ef4e7d",
+     "name": "Farewell",
+     "task": {
+      "de": "Flexible Massenentfernung.",
+      "en": "Flexible mass removal."
+     },
+     "why": {
+      "de": "Notbremse, trifft aber auch die eigene Seite.",
+      "en": "An emergency brake that also hits your own side."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "control",
+      "landavg"
+     ]
+    },
+    {
+     "oracle_id": "d75b9c82-1b49-4c3e-a1b5-aeef57d6644b",
+     "name": "Cyclonic Rift",
+     "task": {
+      "de": "Räumt nur Gegner ab.",
+      "en": "Clears only the opponents."
+     },
+     "why": {
+      "de": "Einseitiger Reset gegen drei Gegner.",
+      "en": "A one-sided reset against three opponents."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "control",
+      "white"
+     ]
+    },
+    {
+     "oracle_id": "8d03d050-391c-4311-8c42-4ee632d40fdc",
+     "name": "Aura Shards",
+     "task": {
+      "de": "Zerstört bei jeder Kreatur ein Artefakt oder eine Verzauberung.",
+      "en": "Destroys an artifact or enchantment with every creature."
+     },
+     "why": {
+      "de": "Sehr stark mit vielen Kreaturen.",
+      "en": "Very strong with many creatures."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "control",
+      "landavg"
+     ]
+    },
+    {
+     "oracle_id": "aadd10d0-6dd0-4bdc-8d93-ff08e29a5863",
+     "name": "Drannith Magistrate",
+     "task": {
+      "de": "Gegner zaubern nur aus der Hand.",
+      "en": "Opponents can only cast from hand."
+     },
+     "why": {
+      "de": "Sanfte Störkarte.",
+      "en": "A soft disruptive card."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "stax",
+      "hex",
+      "control"
+     ]
+    },
+    {
+     "oracle_id": "d9517c5d-66d0-4178-96fb-a8c04f311ad8",
+     "name": "Aven Mindcensor",
+     "task": {
+      "de": "Begrenzt gegnerisches Suchen.",
+      "en": "Limits opponents' searching."
+     },
+     "why": {
+      "de": "Flash-Störung als Kreatur, zieht mit Chulane eine Karte.",
+      "en": "Disruption with flash on a creature, so Chulane draws a card."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "control",
+      "stax"
+     ]
+    },
+    {
+     "oracle_id": "b3d81980-76f2-44e2-b1c9-01e30c726312",
+     "name": "Loran of the Third Path",
+     "task": {
+      "de": "Entfernt Artefakt oder Verzauberung.",
+      "en": "Removes an artifact or enchantment."
+     },
+     "why": {
+      "de": "Wiederholbar durch Rückholen.",
+      "en": "Repeatable through bounce."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "control"
+     ]
+    },
+    {
+     "oracle_id": "ca204b66-8d0c-431a-8d34-282f7c2d17da",
+     "name": "Lightning Greaves",
+     "task": {
+      "de": "Schutz und Eile für Chulane.",
+      "en": "Protection and haste for Chulane."
+     },
+     "why": {
+      "de": "Chulane ist das Hauptziel der Gegner.",
+      "en": "Chulane is the opponents' main target."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "moxgate",
+      "control",
+      "landavg"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "clues",
+   "title": {
+    "de": "Hinweise (Clues) und Artefakt-Wert",
+    "en": "Clue / investigate value"
+   },
+   "plan": {
+    "de": "Untersuchen-Karten erzeugen Clues, die später Karten liefern oder als Material für Artefakt-Belohnungen dienen. Chulane füllt die Hand zusätzlich. Die Datenbasis ist sehr dünn (nur 3 Decks auf EDHREC), deshalb eher ein Nebenplan als ein bewährter Archetyp.",
+    "en": "Investigate cards make Clues that later give cards or serve as material for artifact payoffs. Chulane refills the hand as well. The data basis is very thin (only 3 decks on EDHREC), so this is a side plan rather than a proven archetype."
+   },
+   "mulligan": {
+    "de": "Aus den Quellen nicht belegt; sinnvoll ist: Mana plus ein früher Clue-Lieferant (eigene Einschätzung).",
+    "en": "Not supported by the sources; a sensible choice is mana plus an early Clue source (the research's own judgement)."
+   },
+   "key_turns": {
+    "de": "Nicht belegt; Clue-Lieferanten vor Chulane sind als Plan B nutzbar (eigene Einschätzung).",
+    "en": "Not supported by the sources; Clue sources before Chulane can serve as a plan B (the research's own judgement)."
+   },
+   "win_conditions": {
+    "de": "Mechanized Production als Alternativsieg, Tangletrove Kelp und Shimmer Dragon als Körper.",
+    "en": "Mechanized Production as an alternate win, Tangletrove Kelp and Shimmer Dragon as bodies."
+   },
+   "weaknesses": {
+    "de": "Viel Mana zum Einlösen der Clues nötig; Artefakt-Hass trifft den Plan.",
+    "en": "Cracking Clues takes a lot of mana; artifact hate hits the plan."
+   },
+   "inferred": [
+    "mulligan",
+    "key_turns"
+   ],
+   "sources": [
+    "clues",
+    "cluesavg"
+   ],
+   "recommendations": [
+    {
+     "oracle_id": "0ee06ed0-717a-4bfa-b634-d00e013c1f16",
+     "name": "Lonis, Cryptozoologist",
+     "task": {
+      "de": "Clue bei jeder Nicht-Token-Kreatur.",
+      "en": "A Clue for every nontoken creature."
+     },
+     "why": {
+      "de": "Passt direkt zum Kreaturenstrom.",
+      "en": "Fits the stream of creatures directly."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "clues",
+      "cluesavg"
+     ]
+    },
+    {
+     "oracle_id": "24038629-7c12-45ef-8ec4-0d2bb3e2265c",
+     "name": "Ethereal Investigator",
+     "task": {
+      "de": "Untersucht und baut Tokens.",
+      "en": "Investigates and builds tokens."
+     },
+     "why": {
+      "de": "Liefert Clues und Körper.",
+      "en": "Provides Clues and bodies."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "clues",
+      "cluesavg"
+     ]
+    },
+    {
+     "oracle_id": "e6555cca-e608-4c87-b835-9cd47fd1f543",
+     "name": "Tireless Tracker",
+     "task": {
+      "de": "Clue je Land.",
+      "en": "A Clue for every land."
+     },
+     "why": {
+      "de": "Verbindet Landfall und Clues.",
+      "en": "Connects landfall and Clues."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "clues",
+      "cluesavg"
+     ]
+    },
+    {
+     "oracle_id": "12a6cad9-eb42-43bd-9e68-aaf862cd83db",
+     "name": "Adrix and Nev, Twincasters",
+     "task": {
+      "de": "Verdoppelt Clues.",
+      "en": "Doubles Clues."
+     },
+     "why": {
+      "de": "Doppelter Nachschub.",
+      "en": "Twice the refill."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "clues",
+      "cluesavg"
+     ]
+    },
+    {
+     "oracle_id": "de1316f2-1cca-4ac4-aead-0fd8b4036d88",
+     "name": "Shimmer Dragon",
+     "task": {
+      "de": "Zieht mit Artefakten Karten.",
+      "en": "Draws cards using artifacts."
+     },
+     "why": {
+      "de": "Großer Körper, nutzt Clues.",
+      "en": "A large body that uses Clues."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "clues",
+      "cluesavg"
+     ]
+    },
+    {
+     "oracle_id": "17bd7ef7-8b4b-4a2d-a667-c751e10e2a47",
+     "name": "Bennie Bracks, Zoologist",
+     "task": {
+      "de": "Karte bei erzeugtem Token.",
+      "en": "A card when you made a token."
+     },
+     "why": {
+      "de": "Belohnt Clue-Erzeugung.",
+      "en": "Rewards making Clues."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "clues"
+     ]
+    },
+    {
+     "oracle_id": "1d7d9404-cad6-4c1a-bd47-7a31ebb2791c",
+     "name": "Tangletrove Kelp",
+     "task": {
+      "de": "Macht Clues zu Kreaturen.",
+      "en": "Turns Clues into creatures."
+     },
+     "why": {
+      "de": "Abschluss aus Artefakten.",
+      "en": "A finisher out of artifacts."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "clues",
+      "cluesavg"
+     ]
+    },
+    {
+     "oracle_id": "39d8406a-90c3-460c-b4e8-0f590573db51",
+     "name": "Mechanized Production",
+     "task": {
+      "de": "Kopiert ein Artefakt, Alternativsieg.",
+      "en": "Copies an artifact, alternate win."
+     },
+     "why": {
+      "de": "Gewinnt ohne Kampf.",
+      "en": "Wins without combat."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "clues",
+      "cluesavg"
+     ]
+    },
+    {
+     "oracle_id": "5dedd5a9-bc5d-47bb-9ae1-7d683843d041",
+     "name": "Tezzeret, Betrayer of Flesh",
+     "task": {
+      "de": "Artefakt-Planeswalker mit Kartenziehen.",
+      "en": "Artifact planeswalker with card draw."
+     },
+     "why": {
+      "de": "Unterstützt den Artefakt-Plan.",
+      "en": "Supports the artifact plan."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "clues",
+      "cluesavg"
+     ]
+    },
+    {
+     "oracle_id": "6ba0656f-e0d2-4735-9c66-3a00afa9fc23",
+     "name": "Koma, Cosmos Serpent",
+     "task": {
+      "de": "Großes Top-Ende.",
+      "en": "A large top end."
+     },
+     "why": {
+      "de": "In der Clue-Liste enthalten, schwer zu entfernen.",
+      "en": "Included in the Clue list and hard to remove."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "clues",
+      "cluesavg"
+     ]
+    },
+    {
+     "oracle_id": "6f856f99-4cb4-479d-958d-964220965ed6",
+     "name": "Wilderness Reclamation",
+     "task": {
+      "de": "Enttappt Länder am Zugende.",
+      "en": "Untaps lands at the end of the turn."
+     },
+     "why": {
+      "de": "Mana zum Einlösen von Clues.",
+      "en": "Mana for cracking Clues."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "clues",
+      "control"
+     ]
+    },
+    {
+     "oracle_id": "9d5917d5-4fb3-4f37-9278-e08c1f73aae5",
+     "name": "Forensic Gadgeteer",
+     "task": {
+      "de": "Verbindet Artefaktzauber mit Untersuchen.",
+      "en": "Connects artifact spells with investigating."
+     },
+     "why": {
+      "de": "In der Durchschnittsliste.",
+      "en": "Included in the average deck list."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "clues",
+      "cluesavg"
+     ]
+    }
+   ]
+  }
+ ],
+ "disagreements": [
+  {
+   "de": "Kombo oder Wert: Moxgate und die Kombo-Daten gewinnen über Endlosschleifen; die Whitemane-Lion-Liste sieht die Schleife nur als Reserve und gewinnt über Kampf, die White-Album-Liste über Tokens und Kampf.",
+   "en": "Combo or value: Moxgate and the combo data win through infinite loops; the Whitemane Lion list sees the loop only as a reserve and wins through combat, the White Album list through tokens and combat.",
+   "sources": [
+    "moxgate",
+    "combo",
+    "lion",
+    "white"
+   ]
+  },
+  {
+   "de": "Mulligan: Moxgate fordert eine strenge Starthand mit früher grüner Quelle; Hexdrinkers mulligant beim casual Primal-Surge-Deck locker und auch beim cEDH-Deck weniger streng, verlangt dort aber starke Rampe.",
+   "en": "Mulligan: Moxgate asks for a strict starting hand with an early green source; Hexdrinkers mulligans loosely with the casual Primal Surge deck and also less strictly with the cEDH deck, but asks for strong ramp there.",
+   "sources": [
+    "moxgate",
+    "hex"
+   ]
+  },
+  {
+   "de": "Wann Chulane: Moxgate zielt auf Zug 3, Draftsim auf Zug 3-4; Hexdrinkers rät in aggressiven Runden, Chulane zu verzögern und Antworten zu halten.",
+   "en": "When to cast Chulane: Moxgate aims for turn 3, Draftsim for turns 3-4; Hexdrinkers advises holding Chulane back at aggressive tables and keeping answers.",
+   "sources": [
+    "moxgate",
+    "draftsim",
+    "hex"
+   ]
+  },
+  {
+   "de": "Instants und Zauber: Die casual Hexdrinkers-Liste verzichtet ganz auf Instants und Hexereien; Control-Daten zeigen dagegen viele Gegenzauber.",
+   "en": "Instants and sorceries: The casual Hexdrinkers list plays no instants or sorceries at all; the control data shows many counterspells.",
+   "sources": [
+    "hex",
+    "control"
+   ]
+  },
+  {
+   "de": "Nur Weiß: White Album streicht fast allen Blau- und Grün-Anteil; alle anderen Quellen spielen volles Bant. Das ist ein Bauexperiment.",
+   "en": "White only: The White Album removes almost all of the blue and green share; all other sources play full Bant. It is a deck-building experiment.",
+   "sources": [
+    "white"
+   ]
+  }
+ ]
+}

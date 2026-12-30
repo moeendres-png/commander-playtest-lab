@@ -36,9 +36,10 @@ def _outside_price_block(text: str, begin: str = PRICE_BEGIN, finish: str = PRIC
 
 
 # Owner decision 2026-11-19 (E14, #1187, #1636): the word "Zukauf" (missing-card wishlist
-# without prices) is allowed in BUILD only: its wishlist helpers and the BUILD page (#1648).
+# without prices) is allowed in BUILD only: its wishlist helpers and the BUILD page (#1648),
+# including the "Zukauf" filter of its Recommendations tab (#2630).
 ZUKAUF_WORDS = re.compile(r"\bzuk[aä]u[fe]\w*", re.IGNORECASE)
-ZUKAUF_FILES = frozenset({"wishlist.js", "app.js", "index.html"})
+ZUKAUF_FILES = frozenset({"wishlist.js", "app.js", "index.html", "recommend.js"})
 
 
 def _files(pattern: str) -> list[Path]:

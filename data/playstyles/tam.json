@@ -1,0 +1,2011 @@
+{
+ "schema": "studio-playstyles-1",
+ "commander": "Tam, the Possibility",
+ "commander_oracle_id": "c92c7744-0c92-4a36-9ada-4ffca812009e",
+ "observed_on": "2026-12-30",
+ "note": {
+  "de": "Zusammenfassungen veröffentlichter Guides und öffentlicher Deckdaten in eigenen Worten der Recherche; ein Teil der Ratschläge ist aus Guides für einen anderen Superfriends-Commander übertragen und so gekennzeichnet. Ein Guide ist eine Meinung, keine Messung.",
+  "en": "Summaries of published guides and public deck data in the research's own words; some advice is transferred from guides for another superfriends commander and marked as such. A guide is an opinion, not a measurement."
+ },
+ "sources": [
+  {
+   "id": "draftsim",
+   "title": "Tam, the Possibility Bracket 3 Commander Deck Guide",
+   "author_or_site": "Draftsim",
+   "url": "https://draftsim.com/tam-the-possibility-edh-deck/",
+   "published": "2026-10-12",
+   "accessed": "2026-12-30",
+   "kind": "primer",
+   "status": "read",
+   "transfer": false
+  },
+  {
+   "id": "nerdleagues",
+   "title": "Tam, the Possibility EDH Deck Guide: Bracket 2, 3 and 4 Builds",
+   "author_or_site": "Nerd Leagues",
+   "url": "https://www.nerdleagues.com/blog/tam-the-possibility-edh-deck-guide",
+   "published": "2026-10-08",
+   "accessed": "2026-12-30",
+   "kind": "primer",
+   "status": "read",
+   "transfer": false
+  },
+  {
+   "id": "shielded",
+   "title": "Tam, the Possibility: Commander Guide & Deep Dive",
+   "author_or_site": "Shielded Lotus",
+   "url": "https://shielded-lotus.com/blogs/news/tam-the-possibility-commander-guide-deep-dive",
+   "published": "2026-10-02",
+   "accessed": "2026-12-30",
+   "kind": "article",
+   "status": "read",
+   "transfer": false
+  },
+  {
+   "id": "foiltilt",
+   "title": "Treaty Violation (Tam, Bracket 4)",
+   "author_or_site": "FoilTilt",
+   "url": "https://decks.foiltilt.com/treaty-violation/",
+   "published": null,
+   "accessed": "2026-12-30",
+   "kind": "primer",
+   "status": "read",
+   "transfer": false
+  },
+  {
+   "id": "moxgate2",
+   "title": "Tam, the Possibility (Commander) Deck Guide, Bracket 2",
+   "author_or_site": "Moxgate",
+   "url": "https://www.moxgate.com/guides/tam-the-possibility-commander/",
+   "published": null,
+   "accessed": "2026-12-30",
+   "kind": "article",
+   "status": "read",
+   "transfer": false
+  },
+  {
+   "id": "moxgate3",
+   "title": "Tam, the Possibility (Commander) Deck Guide, Bracket 3",
+   "author_or_site": "Moxgate",
+   "url": "https://www.moxgate.com/guides/tam-and-friends-commander/",
+   "published": null,
+   "accessed": "2026-12-30",
+   "kind": "article",
+   "status": "read",
+   "transfer": false
+  },
+  {
+   "id": "edhrec_page",
+   "title": "Tam, the Possibility (Commander): card overview and themes",
+   "author_or_site": "EDHREC",
+   "url": "https://edhrec.com/commanders/tam-the-possibility",
+   "published": null,
+   "accessed": "2026-12-30",
+   "kind": "data",
+   "status": "read",
+   "transfer": false
+  },
+  {
+   "id": "edhrec_control",
+   "title": "Average Deck, Tag Control (56 Decks)",
+   "author_or_site": "EDHREC",
+   "url": "https://edhrec.com/average-decks/tam-the-possibility/control",
+   "published": null,
+   "accessed": "2026-12-30",
+   "kind": "data",
+   "status": "read",
+   "transfer": false
+  },
+  {
+   "id": "edhrec_tokens",
+   "title": "Average Deck, Tag Tokens (169 Decks)",
+   "author_or_site": "EDHREC",
+   "url": "https://edhrec.com/average-decks/tam-the-possibility/tokens",
+   "published": null,
+   "accessed": "2026-12-30",
+   "kind": "data",
+   "status": "read",
+   "transfer": false
+  },
+  {
+   "id": "edhrec_opt",
+   "title": "Average Deck, Bracket 4 (6,138 decks according to the page)",
+   "author_or_site": "EDHREC",
+   "url": "https://edhrec.com/average-decks/tam-the-possibility/optimized",
+   "published": null,
+   "accessed": "2026-12-30",
+   "kind": "data",
+   "status": "read",
+   "transfer": false
+  },
+  {
+   "id": "edhrec_gowide",
+   "title": "Average Deck, Bracket 2 Go Wide (9 Decks)",
+   "author_or_site": "EDHREC",
+   "url": "https://edhrec.com/average-decks/tam-the-possibility/core/go-wide",
+   "published": null,
+   "accessed": "2026-12-30",
+   "kind": "data",
+   "status": "read",
+   "transfer": false
+  },
+  {
+   "id": "ck_atraxa",
+   "title": "A Guide to Atraxa Superfriends",
+   "author_or_site": "Card Kingdom",
+   "url": "https://blog.cardkingdom.com/a-guide-to-atraxa-superfriends/",
+   "published": "2023-02-15",
+   "accessed": "2026-12-30",
+   "kind": "article",
+   "status": "read",
+   "transfer": true
+  },
+  {
+   "id": "draftsim_atraxa",
+   "title": "Atraxa EDH Deck Guide (Superfriends)",
+   "author_or_site": "Draftsim",
+   "url": "https://draftsim.com/atraxa-edh-deck/",
+   "published": "2025-12-08",
+   "accessed": "2026-12-30",
+   "kind": "primer",
+   "status": "read",
+   "transfer": true
+  },
+  {
+   "id": "wargamer",
+   "title": "Community reaction to Tam",
+   "author_or_site": "Wargamer",
+   "url": "https://www.wargamer.com/magic-the-gathering/tam-the-possibility-planeswalker-commander-community-reaction",
+   "published": "2026-09-19",
+   "accessed": "2026-12-30",
+   "kind": "article",
+   "status": "read",
+   "transfer": false
+  },
+  {
+   "id": "gametyrant",
+   "title": "How To Build A Tam, The Possibility Commander Deck",
+   "author_or_site": "GameTyrant",
+   "url": "https://gametyrant.com/news/how-to-build-a-tam-the-possibility-commander-deck",
+   "published": null,
+   "accessed": "2026-12-30",
+   "kind": "article",
+   "status": "snippet_only",
+   "transfer": false
+  },
+  {
+   "id": "tcgplayer",
+   "title": "Building a Planeswalker Army With Tam",
+   "author_or_site": "TCGplayer",
+   "url": "https://www.tcgplayer.com/content/article/Building-a-Planeswalker-Army-With-Tam-the-Possibility-in-Commander/eab22128-ba9a-43b0-95c8-88d2abeaa4ff/",
+   "published": null,
+   "accessed": "2026-12-30",
+   "kind": "article",
+   "status": "snippet_only",
+   "transfer": false
+  },
+  {
+   "id": "tappedout_sf",
+   "title": "Superfriends with Super Benefits (Atraxa-Primer)",
+   "author_or_site": "TappedOut (user page)",
+   "url": "https://tappedout.net/mtg-decks/superfriends-with-super-benefits",
+   "published": null,
+   "accessed": "2026-12-30",
+   "kind": "forum",
+   "status": "snippet_only",
+   "transfer": true
+  }
+ ],
+ "styles": [
+  {
+   "id": "ultimates",
+   "title": {
+    "de": "Ultimate-Rennen mit Vermehren",
+    "en": "Proliferate Superfriends"
+   },
+   "plan": {
+    "de": "Du spielst früh Fünffarben-Mana und dann möglichst jede Runde einen Planeswalker eines neuen Typs. Tam macht sie um 1 billiger und vermehrt beim Tippen so oft, wie du verschiedene Typen hast. Zusätzliche Aktivierungen und Verdoppler bringen die großen Fähigkeiten viel früher in Reichweite. Gewonnen wird über Embleme und Endfähigkeiten.",
+    "en": "You reach five-color mana early and then play a planeswalker of a new type every turn if possible. Tam makes them cost 1 less and, when tapped, proliferates once for each different type you control. Extra activations and doublers bring the big abilities into reach much earlier. You win through emblems and ultimate abilities."
+   },
+   "mulligan": {
+    "de": "Gut ist eine Hand mit etwa drei Ländern, Grün und Blau und mindestens einer Mana-Beschleunigung oder Farbhilfe. Weg mit Händen, die nur teure Karten haben oder die Farben nicht liefern. Die Quellen geben hierzu wenig Genaues an.",
+    "en": "A good hand has about three lands, green and blue, and at least one piece of mana acceleration or color help. Put back hands with only expensive cards or without the colors. The sources say little that is precise here."
+   },
+   "key_turns": {
+    "de": "Züge 1 bis 3: Mana und Farben, dann Tam. Ab Zug 4: pro Zug ein Walker mit neuem Typ. Sobald du alle fünf Farben und mindestens zwei Typen hast, lohnt sich Tams Fähigkeit. Erst die Walker-Fähigkeit nutzen, dann vermehren.",
+    "en": "Turns 1 to 3: mana and colors, then Tam. From turn 4: one walker of a new type each turn. Once you have all five colors and at least two types, Tam's ability pays off. Use the walker ability first, then proliferate."
+   },
+   "win_conditions": {
+    "de": "Endfähigkeiten und Embleme (zum Beispiel Nicol Bolas, Dragon-God), Extrazüge durch Ichormoon Gauntlet, Vraskas Giftmarken als Nebenweg.",
+    "en": "Ultimate abilities and emblems (for example Nicol Bolas, Dragon-God), extra turns through Ichormoon Gauntlet, Vraska's poison counters as a side route."
+   },
+   "weaknesses": {
+    "de": "Tam braucht alle fünf Farben, ist eine 2/4 ohne Flugfähigkeit und wird oft entfernt. Ein Walker mit 0 Loyalität kommt durch Vermehren nicht zurück. Ein voller Walker-Tisch zieht Angriffe an.",
+    "en": "Tam needs all five colors, is a 2/4 without flying and is often removed. A walker with 0 loyalty does not come back through proliferate. A table full of walkers draws attacks."
+   },
+   "inferred": [
+    "mulligan",
+    "key_turns"
+   ],
+   "sources": [
+    "draftsim",
+    "shielded",
+    "foiltilt",
+    "moxgate2",
+    "moxgate3",
+    "edhrec_opt",
+    "wargamer"
+   ],
+   "recommendations": [
+    {
+     "oracle_id": "01546b7d-a233-4176-8843-d732074dc5b6",
+     "name": "Doubling Season",
+     "task": {
+      "de": "Verdoppelt Marken und Spielsteine, die durch Effekte entstehen.",
+      "en": "Doubles counters and tokens created by effects."
+     },
+     "why": {
+      "de": "Neue Walker kommen mit doppelter Loyalität und jedes Vermehren zählt doppelt.",
+      "en": "New walkers arrive with double loyalty and every proliferate counts twice."
+     },
+     "cut_hint": {
+      "de": "schwache Einmal-Effekte",
+      "en": "weak one-shot effects"
+     },
+     "cut": null,
+     "sources": [
+      "nerdleagues",
+      "moxgate2",
+      "edhrec_opt"
+     ]
+    },
+    {
+     "oracle_id": "9fc7aba7-eda2-4134-9c10-31ee35201b72",
+     "name": "Ichormoon Gauntlet",
+     "task": {
+      "de": "Gibt jedem Walker Vermehren als [0] und bei -12 einen Extrazug.",
+      "en": "Gives every walker proliferate as [0] and an extra turn at -12."
+     },
+     "why": {
+      "de": "Macht jeden Walker zum Motor und ist ein eigener Weg zum Sieg.",
+      "en": "Makes every walker an engine and is its own route to winning."
+     },
+     "cut_hint": {
+      "de": "langsame Manasteine",
+      "en": "slow mana rocks"
+     },
+     "cut": null,
+     "sources": [
+      "foiltilt",
+      "shielded",
+      "edhrec_opt"
+     ]
+    },
+    {
+     "oracle_id": "ee00a42d-6ee4-4e46-92d6-62e8e5910880",
+     "name": "Oath of Teferi",
+     "task": {
+      "de": "Jeder deiner Walker darf zweimal pro Zug eine Loyalitätsfähigkeit aktivieren.",
+      "en": "Lets each of your walkers activate a loyalty ability twice each turn."
+     },
+     "why": {
+      "de": "Doppelt so viele Plus- oder Minus-Aktivierungen.",
+      "en": "Twice as many plus or minus activations."
+     },
+     "cut_hint": {
+      "de": "reine Kartenzieh-Sprüche",
+      "en": "pure card-draw spells"
+     },
+     "cut": null,
+     "sources": [
+      "draftsim",
+      "shielded",
+      "foiltilt",
+      "nerdleagues"
+     ]
+    },
+    {
+     "oracle_id": "4716ab91-30e6-4c63-8389-a9db8f9414d8",
+     "name": "Tekuthal, Inquiry Dominus",
+     "task": {
+      "de": "Lässt jedes Vermehren doppelt ausführen.",
+      "en": "Makes every proliferate happen twice."
+     },
+     "why": {
+      "de": "Tams Fähigkeit wirkt dadurch doppelt so oft.",
+      "en": "Tam's ability then acts twice as often."
+     },
+     "cut_hint": {
+      "de": "Kreaturen ohne Aufgabe",
+      "en": "creatures without a job"
+     },
+     "cut": null,
+     "sources": [
+      "nerdleagues",
+      "foiltilt",
+      "edhrec_opt"
+     ]
+    },
+    {
+     "oracle_id": "debce64a-18bd-42f5-9e85-158c2242e9e9",
+     "name": "Deepglow Skate",
+     "task": {
+      "de": "Verdoppelt beim Eintreten alle Marken auf gewählten Permanenten.",
+      "en": "Doubles all counters on chosen permanents when it enters."
+     },
+     "why": {
+      "de": "Kann mehrere Walker sofort an die Endfähigkeit bringen.",
+      "en": "Can bring several walkers to their ultimate at once."
+     },
+     "cut_hint": {
+      "de": "große Körper ohne Wirkung",
+      "en": "large bodies without an effect"
+     },
+     "cut": null,
+     "sources": [
+      "foiltilt",
+      "ck_atraxa",
+      "edhrec_opt"
+     ]
+    },
+    {
+     "oracle_id": "83874e60-291b-47a7-ba9f-69437fa7e3c7",
+     "name": "Flux Channeler",
+     "task": {
+      "de": "Vermehrt bei jedem Nichtkreaturzauber.",
+      "en": "Proliferates on every noncreature spell."
+     },
+     "why": {
+      "de": "Walker und Way-Karten lösen es aus.",
+      "en": "Walkers and Way cards trigger it."
+     },
+     "cut_hint": {
+      "de": "teurere Vermehrer",
+      "en": "more expensive proliferate cards"
+     },
+     "cut": null,
+     "sources": [
+      "draftsim",
+      "foiltilt",
+      "edhrec_opt"
+     ]
+    },
+    {
+     "oracle_id": "b45fdeab-00cc-4422-af9f-66f30a880a7c",
+     "name": "Evolution Sage",
+     "task": {
+      "de": "Vermehrt bei jedem Land, das ins Spiel kommt.",
+      "en": "Proliferates whenever a land enters."
+     },
+     "why": {
+      "de": "Arbeitet auch ohne Tam und mit Ländersuchern.",
+      "en": "Works without Tam too, and with land searches."
+     },
+     "cut_hint": {
+      "de": "schwache Manakreaturen",
+      "en": "weak mana creatures"
+     },
+     "cut": null,
+     "sources": [
+      "draftsim",
+      "draftsim_atraxa",
+      "edhrec_opt"
+     ]
+    },
+    {
+     "oracle_id": "7e6b9b59-cd68-4e3c-827b-38833c92d6eb",
+     "name": "Atraxa, Praetors' Voice",
+     "task": {
+      "de": "Vermehrt in jedem Endsegment und blockt gut.",
+      "en": "Proliferates in your every end step and blocks well."
+     },
+     "why": {
+      "de": "Zweite Vermehrquelle, die ohne Tam läuft.",
+      "en": "A second proliferate source that runs without Tam."
+     },
+     "cut_hint": {
+      "de": "dritte große Verzauberung",
+      "en": "a third large enchantment"
+     },
+     "cut": null,
+     "sources": [
+      "draftsim",
+      "nerdleagues",
+      "edhrec_opt"
+     ]
+    },
+    {
+     "oracle_id": "581eedc4-efe4-4ae4-baf2-88071e7e6f6d",
+     "name": "Nicol Bolas, Dragon-God",
+     "task": {
+      "de": "Nutzt Fähigkeiten aller anderen Walker und hat eine Siegfähigkeit.",
+      "en": "Uses the abilities of all other walkers and has a winning ability."
+     },
+     "why": {
+      "de": "Sehr flexibel und ein klares Endziel für das Vermehren.",
+      "en": "Very flexible and a clear goal for proliferating."
+     },
+     "cut_hint": {
+      "de": "schwächere teure Walker",
+      "en": "weaker expensive walkers"
+     },
+     "cut": null,
+     "sources": [
+      "shielded",
+      "foiltilt",
+      "nerdleagues"
+     ]
+    },
+    {
+     "oracle_id": "05d09c55-f551-4cb4-a8d2-4811dccc848d",
+     "name": "Vraska, Betrayal's Sting",
+     "task": {
+      "de": "Zieht Karten, vermehrt und kann Gegner auf neun Giftmarken bringen.",
+      "en": "Draws cards, proliferates and can give an opponent nine poison counters."
+     },
+     "why": {
+      "de": "Mit Tams Vermehren kann ihr Gift einen Gegner ausschalten.",
+      "en": "With Tam's proliferate her poison can take out an opponent."
+     },
+     "cut_hint": {
+      "de": "Walker ohne Vermehrnutzen",
+      "en": "walkers that gain nothing from proliferate"
+     },
+     "cut": null,
+     "sources": [
+      "draftsim",
+      "shielded",
+      "nerdleagues"
+     ]
+    },
+    {
+     "oracle_id": "c066f921-e349-45d1-8ec3-0955d10bbf19",
+     "name": "Lae'zel, Vlaakith's Champion",
+     "task": {
+      "de": "Legt eine zusätzliche Marke bei jeder Loyalitätsmarke.",
+      "en": "Adds one extra counter to every loyalty counter placed."
+     },
+     "why": {
+      "de": "Jedes Vermehren auf Walkern bringt mehr.",
+      "en": "Every proliferate on walkers brings more."
+     },
+     "cut_hint": {
+      "de": "Kreaturen ohne Plan",
+      "en": "creatures without a plan"
+     },
+     "cut": null,
+     "sources": [
+      "nerdleagues",
+      "moxgate3",
+      "edhrec_opt"
+     ]
+    },
+    {
+     "oracle_id": "8dcb35e5-ae44-455f-86e3-4a77d496ff34",
+     "name": "Spark Double",
+     "task": {
+      "de": "Kopiert einen Walker oder Tam ohne Legendenregel.",
+      "en": "Copies a walker or Tam without the legend rule."
+     },
+     "why": {
+      "de": "Gibt eine zweite Aktivierung oder eine zweite Tam.",
+      "en": "Gives a second activation or a second Tam."
+     },
+     "cut_hint": {
+      "de": "Ersatz-Körper",
+      "en": "substitute bodies"
+     },
+     "cut": null,
+     "sources": [
+      "nerdleagues",
+      "edhrec_opt"
+     ]
+    },
+    {
+     "oracle_id": "5a3fdf5a-bff8-4896-b288-3f43f9a72d9b",
+     "name": "Vorinclex, Monstrous Raider",
+     "task": {
+      "de": "Verdoppelt deine Marken und halbiert die der Gegner.",
+      "en": "Doubles your counters and halves the opponents'."
+     },
+     "why": {
+      "de": "Sehr starke Beschleunigung, aber teuer.",
+      "en": "Very strong acceleration, but expensive."
+     },
+     "cut_hint": {
+      "de": "die teuerste Vermehrkarte",
+      "en": "the most expensive proliferate card"
+     },
+     "cut": null,
+     "sources": [
+      "nerdleagues",
+      "moxgate2",
+      "ck_atraxa"
+     ]
+    },
+    {
+     "oracle_id": "4566fb92-448e-4b3f-9045-9d74323c35d1",
+     "name": "Wrenn and Realmbreaker",
+     "task": {
+      "de": "Macht alle Länder zu Fünffarben-Quellen.",
+      "en": "Makes every land a five-color source."
+     },
+     "why": {
+      "de": "Löst das Farbproblem und bringt einen weiteren Walker-Typ.",
+      "en": "Solves the color problem and brings another walker type."
+     },
+     "cut_hint": {
+      "de": "ein getapptes Doppelland",
+      "en": "a tapped dual land"
+     },
+     "cut": null,
+     "sources": [
+      "shielded",
+      "foiltilt",
+      "nerdleagues"
+     ]
+    },
+    {
+     "oracle_id": "2daa5b89-e772-4a2b-ad52-bbbf148c7b2f",
+     "name": "Mutational Advantage",
+     "task": {
+      "de": "Schützt alle Permanenten mit Marken und vermehrt dabei.",
+      "en": "Protects all permanents with counters and proliferates."
+     },
+     "why": {
+      "de": "Rettet die Walker vor einer Räumung oder einem Angriff.",
+      "en": "Saves the walkers from a wipe or an attack."
+     },
+     "cut_hint": {
+      "de": "zweiter Konter",
+      "en": "a second counterspell"
+     },
+     "cut": null,
+     "sources": [
+      "draftsim",
+      "foiltilt",
+      "edhrec_opt"
+     ]
+    },
+    {
+     "oracle_id": "7e52f151-d1f6-4fcb-9b21-1baecae27da6",
+     "name": "Loyal Tutor",
+     "task": {
+      "de": "Sucht einen Walker oben auf die Bibliothek.",
+      "en": "Searches for a walker and puts it on top of the library."
+     },
+     "why": {
+      "de": "Findet den passenden neuen Typ sehr billig.",
+      "en": "Finds the right new type very cheaply."
+     },
+     "cut_hint": {
+      "de": "ein schwacher Walker",
+      "en": "a weak walker"
+     },
+     "cut": null,
+     "sources": [
+      "nerdleagues",
+      "foiltilt",
+      "edhrec_opt"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fortress",
+   "title": {
+    "de": "Festung und Kontrolle",
+    "en": "Pillow Fort Control"
+   },
+   "plan": {
+    "de": "Zuerst machst du Angriffe auf deine Walker teuer oder unmöglich und räumst den Tisch mit Massenentfernungen. Die Walker dürfen dabei ruhig nur langsam wachsen. Wenn niemand mehr sinnvoll angreifen kann, übernimmst du mit Kartenvorteil und Endfähigkeiten.",
+    "en": "First you make attacks on your walkers expensive or impossible and clear the table with mass removal. The walkers may grow slowly. Once nobody can attack sensibly any more, you take over with card advantage and ultimate abilities."
+   },
+   "mulligan": {
+    "de": "Halte Hände mit Mana in mindestens drei Farben und einem frühen Schutz oder Walker. Weg mit Händen ohne frühe Beschleunigung, die nur auf späte Karten warten.",
+    "en": "Keep hands with mana in at least three colors and an early protection piece or walker. Put back hands without early acceleration that only wait for late cards."
+   },
+   "key_turns": {
+    "de": "Züge 1 bis 3: Mana und erster Schutz. Züge 4 bis 6: ein bis zwei Walker hinter Verteidigern, Räumung wenn der Tisch zu voll wird. Spät: auf eine Endfähigkeit hinarbeiten.",
+    "en": "Turns 1 to 3: mana and first protection. Turns 4 to 6: one or two walkers behind defenders, a wipe when the table gets too full. Late: work towards an ultimate ability."
+   },
+   "win_conditions": {
+    "de": "Langsame Übermacht durch viele Walker und eine Endfähigkeit oder ein Emblem.",
+    "en": "Slow dominance through many walkers and one ultimate ability or emblem."
+   },
+   "weaknesses": {
+    "de": "Schutz, der nur dich schützt, hilft den Walkern nicht. Gegner mit vielen kleinen Kreaturen sind laut Moxgate schwer. Die eigene Räumung kann auch Manakreaturen treffen.",
+    "en": "Protection that only protects you does not help the walkers. According to Moxgate, opponents with many small creatures are hard. Your own wipes can hit your mana creatures too."
+   },
+   "inferred": [
+    "mulligan",
+    "key_turns"
+   ],
+   "sources": [
+    "moxgate2",
+    "moxgate3",
+    "draftsim",
+    "ck_atraxa",
+    "edhrec_control",
+    "shielded"
+   ],
+   "recommendations": [
+    {
+     "oracle_id": "080df9eb-c26b-494a-96b4-d7e47e501866",
+     "name": "Onakke Oathkeeper",
+     "task": {
+      "de": "Jeder Angreifer auf deine Walker kostet 1 extra.",
+      "en": "Each attacker against your walkers costs 1 extra."
+     },
+     "why": {
+      "de": "Schützt genau die Walker, gegen mehrere Gegner.",
+      "en": "Protects exactly the walkers, against several opponents."
+     },
+     "cut_hint": {
+      "de": "Schutz, der nur dich schützt",
+      "en": "protection that only protects you"
+     },
+     "cut": null,
+     "sources": [
+      "moxgate2",
+      "draftsim",
+      "nerdleagues"
+     ]
+    },
+    {
+     "oracle_id": "7a501f7e-eec8-45f7-9ac3-483fd8f5ca5e",
+     "name": "Tomik, Orzhov Lawmage",
+     "task": {
+      "de": "Höchstens eine Kreatur kann jeden Walker angreifen.",
+      "en": "At most one creature can attack each walker."
+     },
+     "why": {
+      "de": "Ein breiter Angriff prallt ab.",
+      "en": "A wide attack bounces off."
+     },
+     "cut_hint": {
+      "de": "einfache Blocker",
+      "en": "plain blockers"
+     },
+     "cut": null,
+     "sources": [
+      "moxgate3",
+      "draftsim",
+      "nerdleagues"
+     ]
+    },
+    {
+     "oracle_id": "2ef0961a-0543-4371-8c2a-333881b735e5",
+     "name": "Tomik, Wielder of Law",
+     "task": {
+      "de": "Bestraft Angriffe mit zwei oder mehr Kreaturen mit Lebensverlust und gibt dir eine Karte.",
+      "en": "Punishes attacks with two or more creatures with life loss and gives you a card."
+     },
+     "why": {
+      "de": "Macht Massenangriffe unattraktiv und wird durch Walker billiger.",
+      "en": "Makes mass attacks unattractive and gets cheaper with walkers."
+     },
+     "cut_hint": {
+      "de": "zweiter Flieger",
+      "en": "a second flyer"
+     },
+     "cut": null,
+     "sources": [
+      "moxgate2",
+      "draftsim"
+     ]
+    },
+    {
+     "oracle_id": "9a1fbe72-4a17-42be-8e23-d7d30a5e59c1",
+     "name": "Norn's Annex",
+     "task": {
+      "de": "Angriffe auf dich oder deine Walker kosten Mana oder 2 Leben.",
+      "en": "Attacks on you or your walkers cost mana or 2 life."
+     },
+     "why": {
+      "de": "Bremst breite Angriffe dauerhaft.",
+      "en": "Slows wide attacks for good."
+     },
+     "cut_hint": {
+      "de": "reine Fog-Effekte",
+      "en": "pure fog effects"
+     },
+     "cut": null,
+     "sources": [
+      "draftsim",
+      "foiltilt",
+      "ck_atraxa"
+     ]
+    },
+    {
+     "oracle_id": "92f6c063-a740-4c3c-a60a-569fd298854d",
+     "name": "Sphere of Safety",
+     "task": {
+      "de": "Angriffe auf dich und Walker kosten so viel wie deine Verzauberungszahl.",
+      "en": "Attacks on you and your walkers cost as much as your number of enchantments."
+     },
+     "why": {
+      "de": "Wirkt stark, wenn du Oaths und Ways mitspielst.",
+      "en": "Strong if you also play Oaths and Ways."
+     },
+     "cut_hint": {
+      "de": "ein schwacher Verteidiger",
+      "en": "a weak defender"
+     },
+     "cut": null,
+     "sources": [
+      "ck_atraxa",
+      "edhrec_page"
+     ]
+    },
+    {
+     "oracle_id": "377d0fa7-1b3d-4b97-b066-dceeff3734d0",
+     "name": "Pramikon, Sky Rampart",
+     "task": {
+      "de": "Jeder darf nur den Nachbarn in einer Richtung angreifen.",
+      "en": "Everyone may only attack the neighbor in one direction."
+     },
+     "why": {
+      "de": "Lenkt die meisten Gegner dauerhaft von deinen Walkern weg.",
+      "en": "Steers most opponents away from your walkers for good."
+     },
+     "cut_hint": {
+      "de": "eine Räumung",
+      "en": "a board wipe"
+     },
+     "cut": null,
+     "sources": [
+      "draftsim",
+      "edhrec_page"
+     ]
+    },
+    {
+     "oracle_id": "0dfdf1a1-a3a9-490f-bd9d-dcba088c6785",
+     "name": "Teyo, Geometric Tactician",
+     "task": {
+      "de": "Bringt eine 0/4-Mauer und kann die Angriffsrichtung festlegen.",
+      "en": "Brings a 0/4 wall and can set the direction of attacks."
+     },
+     "why": {
+      "de": "Ist selbst Walker, erhöht Tams Zähler und verteidigt.",
+      "en": "A walker itself, it raises Tam's count and defends."
+     },
+     "cut_hint": {
+      "de": "ein Walker ohne Verteidigung",
+      "en": "a walker without defense"
+     },
+     "cut": null,
+     "sources": [
+      "draftsim"
+     ]
+    },
+    {
+     "oracle_id": "3ebd64d2-c178-45a2-a51f-9869754baa0f",
+     "name": "Sanctum Lurker",
+     "task": {
+      "de": "Walker mit 0 Loyalität bleiben auf dem Feld.",
+      "en": "Walkers with 0 loyalty stay on the battlefield."
+     },
+     "why": {
+      "de": "Macht Schaden auf Walker weniger endgültig.",
+      "en": "Makes damage to walkers less final."
+     },
+     "cut_hint": {
+      "de": "ein zusätzlicher Körper",
+      "en": "an extra body"
+     },
+     "cut": null,
+     "sources": [
+      "moxgate2",
+      "moxgate3",
+      "nerdleagues",
+      "draftsim"
+     ]
+    },
+    {
+     "oracle_id": "0230de18-8d15-4cfa-9d42-7ccddd9f9570",
+     "name": "Supreme Verdict",
+     "task": {
+      "de": "Zerstört alle Kreaturen und kann nicht gekontert werden.",
+      "en": "Destroys all creatures and cannot be countered."
+     },
+     "why": {
+      "de": "Sichere Räumung, die Walker stehen lässt.",
+      "en": "A safe wipe that leaves walkers in place."
+     },
+     "cut_hint": {
+      "de": "ein Einzelziel-Zauber",
+      "en": "a single-target spell"
+     },
+     "cut": null,
+     "sources": [
+      "foiltilt"
+     ]
+    },
+    {
+     "oracle_id": "4eb813fd-2d5a-4b02-8193-662681ef4e7d",
+     "name": "Farewell",
+     "task": {
+      "de": "Exiliert wahlweise Kreaturen, Artefakte, Verzauberungen und Friedhöfe.",
+      "en": "Exiles any of creatures, artifacts, enchantments and graveyards."
+     },
+     "why": {
+      "de": "Räumt gründlich, Walker bleiben; steht auf der Game-Changer-Liste.",
+      "en": "Clears thoroughly while walkers stay; it is on the Game Changer list."
+     },
+     "cut_hint": {
+      "de": "eine weitere Räumung",
+      "en": "another board wipe"
+     },
+     "cut": null,
+     "sources": [
+      "foiltilt",
+      "edhrec_page"
+     ]
+    },
+    {
+     "oracle_id": "7a2484a9-04fd-41a0-8224-610c1c07ed10",
+     "name": "Blasphemous Act",
+     "task": {
+      "de": "13 Schaden an jeder Kreatur, billiger bei vielen Kreaturen.",
+      "en": "13 damage to every creature, cheaper with many creatures."
+     },
+     "why": {
+      "de": "Je mehr Kreaturen im Spiel sind, desto günstiger wird er.",
+      "en": "The more creatures are on the battlefield, the cheaper it gets."
+     },
+     "cut_hint": {
+      "de": "teure Räumung",
+      "en": "an expensive board wipe"
+     },
+     "cut": null,
+     "sources": [
+      "edhrec_control",
+      "nerdleagues"
+     ]
+    },
+    {
+     "oracle_id": "20a1671d-e8a4-4cf1-87a7-f2f6319f4b9e",
+     "name": "The Eternal Wanderer",
+     "task": {
+      "de": "Nur ein Angreifer pro Kampf auf ihn; räumt und baut Spielsteine.",
+      "en": "Only one attacker per combat against it; clears and makes tokens."
+     },
+     "why": {
+      "de": "Verteidiger und Räumung in einer Karte; er hat keinen Walker-Typ und zählt bei Tam nicht zusätzlich.",
+      "en": "Defender and wipe in one card; it has no walker type, so it adds nothing to Tam's count."
+     },
+     "cut_hint": {
+      "de": "separate Räumung",
+      "en": "a separate board wipe"
+     },
+     "cut": null,
+     "sources": [
+      "draftsim",
+      "nerdleagues"
+     ]
+    },
+    {
+     "oracle_id": "ae7604bb-4818-45a3-960c-cf3d83f15964",
+     "name": "Teferi, Time Raveler",
+     "task": {
+      "de": "Gegner spielen Zauber nur zum Hexerei-Zeitpunkt.",
+      "en": "Opponents cast spells only when they could cast a sorcery."
+     },
+     "why": {
+      "de": "Schützt deine Züge und zieht beim Zurückschicken eine Karte.",
+      "en": "Protects your turns and draws a card when returning something."
+     },
+     "cut_hint": {
+      "de": "ein Konter",
+      "en": "a counterspell"
+     },
+     "cut": null,
+     "sources": [
+      "foiltilt",
+      "nerdleagues",
+      "edhrec_control"
+     ]
+    },
+    {
+     "oracle_id": "0d4ecdb1-ec90-497f-a7a4-1c68092b8757",
+     "name": "Teferi's Protection",
+     "task": {
+      "de": "Lässt alle deine Permanenten kurz verschwinden.",
+      "en": "All your permanents disappear for a short while."
+     },
+     "why": {
+      "de": "Rettet den Walker-Tisch vor Räumung; Game Changer.",
+      "en": "Saves the walker table from a wipe; Game Changer."
+     },
+     "cut_hint": {
+      "de": "schwächerer Schutz",
+      "en": "weaker protection"
+     },
+     "cut": null,
+     "sources": [
+      "ck_atraxa",
+      "foiltilt",
+      "nerdleagues"
+     ]
+    },
+    {
+     "oracle_id": "45bcebd0-5e93-4433-b92f-b4c161d04bd6",
+     "name": "Ripples of Potential",
+     "task": {
+      "de": "Vermehrt und lässt betroffene Permanenten ausphasen.",
+      "en": "Proliferates and phases out the affected permanents."
+     },
+     "why": {
+      "de": "Billiger Schutz, der zum Plan passt.",
+      "en": "Cheap protection that fits the plan."
+     },
+     "cut_hint": {
+      "de": "ein Kampftrick",
+      "en": "a combat trick"
+     },
+     "cut": null,
+     "sources": [
+      "draftsim",
+      "nerdleagues",
+      "edhrec_control"
+     ]
+    },
+    {
+     "oracle_id": "b1544f21-7e98-461b-aed5-e748b0168c52",
+     "name": "Swords to Plowshares",
+     "task": {
+      "de": "Exiliert eine Kreatur für ein weißes Mana.",
+      "en": "Exiles a creature for one white mana."
+     },
+     "why": {
+      "de": "Billigste Antwort auf den größten Angreifer.",
+      "en": "The cheapest answer to the biggest attacker."
+     },
+     "cut_hint": {
+      "de": "teure Entfernung",
+      "en": "expensive removal"
+     },
+     "cut": null,
+     "sources": [
+      "draftsim",
+      "nerdleagues",
+      "edhrec_control"
+     ]
+    },
+    {
+     "oracle_id": "ab26fbe2-e808-48b9-8d0d-3fbb6c3d554f",
+     "name": "Narset, Parter of Veils",
+     "task": {
+      "de": "Gegner ziehen höchstens eine Karte pro Zug.",
+      "en": "Opponents draw at most one card per turn."
+     },
+     "why": {
+      "de": "Bremst die Gegner und sucht Nichtkreaturkarten; Game Changer.",
+      "en": "Slows the opponents and finds noncreature cards; Game Changer."
+     },
+     "cut_hint": {
+      "de": "ein Kartenzieher",
+      "en": "a card-draw card"
+     },
+     "cut": null,
+     "sources": [
+      "nerdleagues",
+      "foiltilt",
+      "edhrec_control"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tokens",
+   "title": {
+    "de": "Walker-Armee aus Spielsteinen",
+    "en": "Token Army"
+   },
+   "plan": {
+    "de": "Viele Walker bauen Kreaturenspielsteine, die erst blocken und später angreifen. Token-Verdoppler und Verstärker machen aus den Blockern eine Angriffsarmee. So hast du einen zweiten Weg zum Sieg, wenn keine Endfähigkeit erreicht wird.",
+    "en": "Many walkers make creature tokens that block first and attack later. Token doublers and boosts turn the blockers into an attacking army. That gives you a second route to winning if no ultimate ability is reached."
+   },
+   "mulligan": {
+    "de": "Halte Mana plus eine Karte, die früh Körper macht, etwa einen billigen Walker mit Spielstein. Weg mit Händen ohne frühe Verteidigung und ohne Beschleunigung.",
+    "en": "Keep mana plus a card that makes bodies early, such as a cheap walker with a token. Put back hands without early defense and without acceleration."
+   },
+   "key_turns": {
+    "de": "Früh Walker mit Spielsteinen, danach Verstärker. Den Angriff erst planen, wenn die Spielsteine die Walker nicht mehr als Schutz brauchen.",
+    "en": "Walkers with tokens early, then boosts. Plan the attack only once the walkers no longer need the tokens as protection."
+   },
+   "win_conditions": {
+    "de": "Kampfschaden mit breiter Armee, unterstützt durch Überrenn-Effekte und Anthem-Karten.",
+    "en": "Combat damage with a wide army, helped by trample effects and anthem cards."
+   },
+   "weaknesses": {
+    "de": "Massenentfernung trifft die Spielsteine. Eigene Räumungen sollten die Armee verschonen. Die Deckidee braucht mehrere Züge Aufbau.",
+    "en": "Mass removal hits the tokens. Your own wipes should spare the army. The idea needs several turns to build up."
+   },
+   "inferred": [
+    "mulligan",
+    "key_turns"
+   ],
+   "sources": [
+    "draftsim",
+    "shielded",
+    "edhrec_tokens",
+    "moxgate3"
+   ],
+   "recommendations": [
+    {
+     "oracle_id": "f78af825-023a-42e9-8374-5c52303a1417",
+     "name": "Elspeth, Storm Slayer",
+     "task": {
+      "de": "Verdoppelt Spielsteine und gibt Flug und +1/+1-Marken.",
+      "en": "Doubles tokens and gives flying and +1/+1 counters."
+     },
+     "why": {
+      "de": "Stärkster Verstärker und zugleich Walker.",
+      "en": "The strongest boost and a walker at the same time."
+     },
+     "cut_hint": {
+      "de": "ein schwächerer Token-Walker",
+      "en": "a weaker token walker"
+     },
+     "cut": null,
+     "sources": [
+      "draftsim",
+      "foiltilt",
+      "edhrec_tokens"
+     ]
+    },
+    {
+     "oracle_id": "05e6b243-48a6-4a42-bc5f-413441de9c33",
+     "name": "Elspeth, Sun's Champion",
+     "task": {
+      "de": "Erzeugt drei Soldaten pro Aktivierung oder räumt große Kreaturen weg.",
+      "en": "Makes three soldiers per activation or removes big creatures."
+     },
+     "why": {
+      "de": "Blocker und Angreifer aus einer Karte.",
+      "en": "Blockers and attackers from one card."
+     },
+     "cut_hint": {
+      "de": "ein Einzel-Blocker",
+      "en": "a single blocker"
+     },
+     "cut": null,
+     "sources": [
+      "edhrec_tokens",
+      "nerdleagues",
+      "moxgate3"
+     ]
+    },
+    {
+     "oracle_id": "7e5a7a1d-dcfb-4ab8-b773-f521cb4d3fa6",
+     "name": "Commodore Guff",
+     "task": {
+      "de": "Macht Zauberer-Spielsteine mit Mana für Walker und lädt andere Walker auf.",
+      "en": "Makes Wizard tokens with mana for walkers and loads other walkers."
+     },
+     "why": {
+      "de": "Mana, Körper und Loyalität zugleich.",
+      "en": "Mana, bodies and loyalty at once."
+     },
+     "cut_hint": {
+      "de": "ein Manastein",
+      "en": "a mana rock"
+     },
+     "cut": null,
+     "sources": [
+      "shielded",
+      "nerdleagues",
+      "edhrec_tokens"
+     ]
+    },
+    {
+     "oracle_id": "184d4672-05a9-4182-8b3f-3561fb33ed62",
+     "name": "Garruk, Curse Breaker",
+     "task": {
+      "de": "Entwickelt 4/4-Bestien und zieht Karten bei großen Kreaturen.",
+      "en": "Makes 4/4 Beasts and draws cards for big creatures."
+     },
+     "why": {
+      "de": "Große Körper, die auch Karten bringen.",
+      "en": "Large bodies that also bring cards."
+     },
+     "cut_hint": {
+      "de": "ein reiner Kartenzieher",
+      "en": "a pure card-draw card"
+     },
+     "cut": null,
+     "sources": [
+      "draftsim",
+      "foiltilt",
+      "edhrec_tokens"
+     ]
+    },
+    {
+     "oracle_id": "e0cef79c-ad47-4cbc-9d73-a913e487ccb7",
+     "name": "Garruk, Cursed Huntsman",
+     "task": {
+      "de": "Macht zwei Wölfe pro Aktivierung.",
+      "en": "Makes two Wolves per activation."
+     },
+     "why": {
+      "de": "Viele Körper, die bei ihrem Tod Garruks stärken.",
+      "en": "Many bodies that strengthen Garruk when they die."
+     },
+     "cut_hint": {
+      "de": "ein teurer Zauber",
+      "en": "an expensive spell"
+     },
+     "cut": null,
+     "sources": [
+      "draftsim"
+     ]
+    },
+    {
+     "oracle_id": "186b4def-4fff-4a2b-bcbf-5318b0ac5fa9",
+     "name": "Garruk Wildspeaker",
+     "task": {
+      "de": "Enttappt Länder, macht Bestien oder pumpt alle.",
+      "en": "Untaps lands, makes Beasts or pumps everyone."
+     },
+     "why": {
+      "de": "Günstiger Walker für Mana und Abschluss.",
+      "en": "A cheap walker for mana and finishing."
+     },
+     "cut_hint": {
+      "de": "eine Ramp-Karte",
+      "en": "a ramp card"
+     },
+     "cut": null,
+     "sources": [
+      "draftsim"
+     ]
+    },
+    {
+     "oracle_id": "ab655810-f67e-4576-9174-35b16f5e3235",
+     "name": "Saheeli, Sublime Artificer",
+     "task": {
+      "de": "Jeder Nichtkreaturzauber bringt einen Servo.",
+      "en": "Every noncreature spell brings a Servo."
+     },
+     "why": {
+      "de": "Fast jede Karte im Deck erzeugt nebenbei Blocker.",
+      "en": "Almost every card in the deck makes blockers on the side."
+     },
+     "cut_hint": {
+      "de": "ein statischer Schutz",
+      "en": "a static protection piece"
+     },
+     "cut": null,
+     "sources": [
+      "draftsim",
+      "edhrec_tokens"
+     ]
+    },
+    {
+     "oracle_id": "71620e92-45a4-49cb-94d5-348013ecf886",
+     "name": "Ajani Unrelenting",
+     "task": {
+      "de": "Legt bei jeder Walker-Fähigkeit einen Spielstein an und kann jeder Kreatur außer deinen Spielsteinen 4 Schaden zufügen.",
+      "en": "Makes a token on every walker ability and can deal 4 damage to every creature except your tokens."
+     },
+     "why": {
+      "de": "Sehr viele Körper plus Räumung, die eigene Spielsteine schont.",
+      "en": "Very many bodies plus a wipe that spares your own tokens."
+     },
+     "cut_hint": {
+      "de": "separate Räumung",
+      "en": "a separate board wipe"
+     },
+     "cut": null,
+     "sources": [
+      "draftsim",
+      "foiltilt",
+      "edhrec_tokens"
+     ]
+    },
+    {
+     "oracle_id": "5e958212-6a5b-4288-8d31-f1572619d7dc",
+     "name": "Liliana, Dreadhorde General",
+     "task": {
+      "de": "Macht Zombies, zieht bei Todesfällen und lässt Kreaturen opfern.",
+      "en": "Makes Zombies, draws on deaths and forces sacrifices."
+     },
+     "why": {
+      "de": "Passt zu Spielsteinen und ist Walker plus Räumung.",
+      "en": "Fits tokens and is both walker and wipe."
+     },
+     "cut_hint": {
+      "de": "schwächeren teuren Walker",
+      "en": "a weaker expensive walker"
+     },
+     "cut": null,
+     "sources": [
+      "foiltilt",
+      "edhrec_tokens",
+      "nerdleagues"
+     ]
+    },
+    {
+     "oracle_id": "809edfed-89a9-4327-b7db-1bcec63f3e66",
+     "name": "Brokers Ascendancy",
+     "task": {
+      "de": "Gibt jeden Zug Marken auf Kreaturen und Walker.",
+      "en": "Puts counters on creatures and walkers every turn."
+     },
+     "why": {
+      "de": "Die Armee und die Walker wachsen ohne Aktivierung.",
+      "en": "The army and the walkers grow without activations."
+     },
+     "cut_hint": {
+      "de": "ein Einmal-Pump",
+      "en": "a one-shot pump"
+     },
+     "cut": null,
+     "sources": [
+      "nerdleagues",
+      "edhrec_opt"
+     ]
+    },
+    {
+     "oracle_id": "8c52bd39-0586-48ca-b263-17210cf9feb6",
+     "name": "Craterhoof Behemoth",
+     "task": {
+      "de": "Pumpt alle Kreaturen und gibt Trampelschaden.",
+      "en": "Pumps all creatures and gives trample."
+     },
+     "why": {
+      "de": "Beendet das Spiel mit breiter Armee.",
+      "en": "Ends the game with a wide army."
+     },
+     "cut_hint": {
+      "de": "ein kleiner Anthem-Effekt",
+      "en": "a small anthem effect"
+     },
+     "cut": null,
+     "sources": [
+      "draftsim"
+     ]
+    },
+    {
+     "oracle_id": "b3f16f34-d78c-4b61-821b-05fc6bd0da37",
+     "name": "Moonshaker Cavalry",
+     "task": {
+      "de": "Gibt allen Kreaturen Flug und großen Bonus.",
+      "en": "Gives all creatures flying and a large bonus."
+     },
+     "why": {
+      "de": "Zweiter Abschluss, der Blocker überfliegt.",
+      "en": "A second finisher that flies over blockers."
+     },
+     "cut_hint": {
+      "de": "eine weitere Verstärkung",
+      "en": "another boost"
+     },
+     "cut": null,
+     "sources": [
+      "draftsim"
+     ]
+    },
+    {
+     "oracle_id": "ea168acc-22a1-4ba5-affd-fb813b93535a",
+     "name": "Oath of Gideon",
+     "task": {
+      "de": "Zwei Spielsteine und jeder Walker kommt mit einer Extra-Loyalität.",
+      "en": "Two tokens, and every walker arrives with one extra loyalty."
+     },
+     "why": {
+      "de": "Billiger Schutz und Verstärkung für Walker.",
+      "en": "Cheap protection and a boost for walkers."
+     },
+     "cut_hint": {
+      "de": "ein Zwei-Mana-Körper",
+      "en": "a two-mana body"
+     },
+     "cut": null,
+     "sources": [
+      "edhrec_gowide",
+      "edhrec_page"
+     ]
+    },
+    {
+     "oracle_id": "01546b7d-a233-4176-8843-d732074dc5b6",
+     "name": "Doubling Season",
+     "task": {
+      "de": "Verdoppelt Spielsteine und Loyalität.",
+      "en": "Doubles tokens and loyalty."
+     },
+     "why": {
+      "de": "Verstärkt Armee und Walker gleichzeitig.",
+      "en": "Strengthens army and walkers together."
+     },
+     "cut_hint": {
+      "de": "ein Einzel-Token-Effekt",
+      "en": "a single-token effect"
+     },
+     "cut": null,
+     "sources": [
+      "nerdleagues",
+      "edhrec_tokens"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "veil_loops",
+   "title": {
+    "de": "Schleifen mit The Chain Veil (starker Tisch)",
+    "en": "Chain Veil Loops"
+   },
+   "plan": {
+    "de": "The Chain Veil erlaubt eine weitere Walker-Aktivierung. Zusammen mit Enttappern wie Teferi, Temporal Archmage und Carth the Lion entstehen Schleifen mit beliebig vielen Aktivierungen. Dazu kommen Sucher, damit die Teile sicher auftauchen. Das ist eher für Tische mit hohem Niveau (Bracket 4) gedacht.",
+    "en": "The Chain Veil allows one more walker activation. Together with untappers such as Teferi, Temporal Archmage and Carth the Lion this creates loops with any number of activations. Tutors make sure the pieces show up. This is meant for tables at a high level (Bracket 4)."
+   },
+   "mulligan": {
+    "de": "Halte Hände mit früher, farbiger Manabeschleunigung und am besten einem Sucher. Hände ohne Fixing oder Beschleunigung gehen weg.",
+    "en": "Keep hands with early colored mana acceleration and ideally a tutor. Hands without fixing or acceleration go back."
+   },
+   "key_turns": {
+    "de": "Züge 1 bis 4: Mana und Walker verschiedener Typen. FoilTilt schätzt einen Siegversuch um Zug 6 bis 9, nennt das aber keinen Messwert.",
+    "en": "Turns 1 to 4: mana and walkers of different types. FoilTilt estimates a winning attempt around turns 6 to 9 but does not call it a measured value."
+   },
+   "win_conditions": {
+    "de": "Schleife über The Chain Veil und Teferi, danach Endfähigkeiten, Extrazüge oder Schaden durch All Will Be One.",
+    "en": "The loop through The Chain Veil and Teferi, then ultimate abilities, extra turns or damage through All Will Be One."
+   },
+   "weaknesses": {
+    "de": "Ein Teil entfernt und die Schleife steht. Braucht mehrere bestimmte Karten; ob es wirklich endlos ist, hängt von Manaquellen ab. Manche Gruppen wollen das nicht: vorher ansprechen.",
+    "en": "Remove one piece and the loop stops. It needs several specific cards; whether it is truly infinite depends on the mana sources. Some groups do not want it: raise it beforehand."
+   },
+   "inferred": [
+    "mulligan",
+    "key_turns"
+   ],
+   "sources": [
+    "foiltilt",
+    "nerdleagues",
+    "ck_atraxa",
+    "moxgate2"
+   ],
+   "recommendations": [
+    {
+     "oracle_id": "fb88fb3d-6a85-4bb1-b316-7f759b45a0fa",
+     "name": "The Chain Veil",
+     "task": {
+      "de": "Erlaubt eine weitere Aktivierung je Walker.",
+      "en": "Allows one more activation per walker."
+     },
+     "why": {
+      "de": "Kern der Schleifen und starker Motor auch ohne Kombo.",
+      "en": "The core of the loops and a strong engine even without a combo."
+     },
+     "cut_hint": {
+      "de": "ein Manastein",
+      "en": "a mana rock"
+     },
+     "cut": null,
+     "sources": [
+      "foiltilt",
+      "nerdleagues",
+      "shielded",
+      "ck_atraxa"
+     ]
+    },
+    {
+     "oracle_id": "07d0b06b-80cb-4518-92c9-84ea87a7e08a",
+     "name": "Teferi, Temporal Archmage",
+     "task": {
+      "de": "Enttappt bis zu vier Permanenten, auch The Chain Veil.",
+      "en": "Untaps up to four permanents, including The Chain Veil."
+     },
+     "why": {
+      "de": "Teil der Schleife mit dem Veil.",
+      "en": "Part of the loop with the Veil."
+     },
+     "cut_hint": {
+      "de": "ein normaler Kartenzieher",
+      "en": "an ordinary card-draw card"
+     },
+     "cut": null,
+     "sources": [
+      "foiltilt",
+      "nerdleagues",
+      "ck_atraxa",
+      "moxgate2"
+     ]
+    },
+    {
+     "oracle_id": "e0709843-0a91-4a21-9512-d7481707f3c9",
+     "name": "Carth the Lion",
+     "task": {
+      "de": "Sucht Walker und gibt jeder Loyalitätsfähigkeit ein zusätzliches +1 bei den Kosten.",
+      "en": "Finds walkers and adds an extra +1 to the cost of every loyalty ability."
+     },
+     "why": {
+      "de": "Verlängert Schleifen und bringt Karten.",
+      "en": "Extends loops and brings cards."
+     },
+     "cut_hint": {
+      "de": "ein schwacher Kartenzieher",
+      "en": "a weak card-draw card"
+     },
+     "cut": null,
+     "sources": [
+      "nerdleagues",
+      "foiltilt",
+      "draftsim"
+     ]
+    },
+    {
+     "oracle_id": "98c389ed-b960-42e2-9c76-a062f77c9a78",
+     "name": "Teferi, Who Slows the Sunset",
+     "task": {
+      "de": "Enttappt Artefakt, Kreatur und Land und gibt Leben.",
+      "en": "Untaps an artifact, a creature and a land and gains life."
+     },
+     "why": {
+      "de": "Alternative Teferi-Quelle für Schleifen.",
+      "en": "An alternative Teferi for loops."
+     },
+     "cut_hint": {
+      "de": "ein Kontrollzauber",
+      "en": "a control spell"
+     },
+     "cut": null,
+     "sources": [
+      "foiltilt",
+      "ck_atraxa"
+     ]
+    },
+    {
+     "oracle_id": "4aeafdf3-7828-4114-8c74-3bd46357caec",
+     "name": "Tezzeret the Seeker",
+     "task": {
+      "de": "Enttappt Artefakte oder sucht sie aus der Bibliothek.",
+      "en": "Untaps artifacts or searches for them."
+     },
+     "why": {
+      "de": "Findet The Chain Veil und untappt sie.",
+      "en": "Finds The Chain Veil and untaps it."
+     },
+     "cut_hint": {
+      "de": "ein Allzweck-Sucher",
+      "en": "a general-purpose tutor"
+     },
+     "cut": null,
+     "sources": [
+      "foiltilt"
+     ]
+    },
+    {
+     "oracle_id": "6ad8011d-3471-4369-9d68-b264cc027487",
+     "name": "Sol Ring",
+     "task": {
+      "de": "Zwei farblose Mana ab dem ersten Zug.",
+      "en": "Two colorless mana from turn one."
+     },
+     "why": {
+      "de": "Bezahlt The Chain Veil früh.",
+      "en": "Pays for The Chain Veil early."
+     },
+     "cut_hint": null,
+     "cut": null,
+     "sources": [
+      "foiltilt",
+      "nerdleagues",
+      "edhrec_opt"
+     ]
+    },
+    {
+     "oracle_id": "0c23fefe-9891-4dd8-9bb1-eebdb3274e31",
+     "name": "Bloom Tender",
+     "task": {
+      "de": "Liefert je ein Mana jeder Farbe unter deinen bleibenden Karten.",
+      "en": "Adds one mana for each color among your permanents."
+     },
+     "why": {
+      "de": "Laut FoilTilt Teil der Tam-Schleife; nur mit Tam und Bloom Tender gibt sie aber bloß {G}{U}, für alle fünf Farben braucht es weitere farbige bleibende Karten.",
+      "en": "According to FoilTilt part of the Tam loop; with only Tam and Bloom Tender it makes just {G}{U}, though. All five colors need further colored permanents."
+     },
+     "cut_hint": {
+      "de": "eine einfarbige Manakreatur",
+      "en": "a one-color mana creature"
+     },
+     "cut": null,
+     "sources": [
+      "foiltilt",
+      "nerdleagues",
+      "draftsim"
+     ]
+    },
+    {
+     "oracle_id": "539f5396-d99a-417d-a84c-dff7930b5900",
+     "name": "Chromatic Lantern",
+     "task": {
+      "de": "Alle Länder erzeugen jede Farbe.",
+      "en": "All lands produce every color."
+     },
+     "why": {
+      "de": "Sichert Tams WUBRG-Kosten.",
+      "en": "Secures Tam's WUBRG cost."
+     },
+     "cut_hint": {
+      "de": "ein zweifarbiges getapptes Land",
+      "en": "a tapped two-color land"
+     },
+     "cut": null,
+     "sources": [
+      "foiltilt",
+      "shielded",
+      "nerdleagues"
+     ]
+    },
+    {
+     "oracle_id": "9fc7aba7-eda2-4134-9c10-31ee35201b72",
+     "name": "Ichormoon Gauntlet",
+     "task": {
+      "de": "Vermehren als [0] und Extrazüge.",
+      "en": "Proliferate as [0] and extra turns."
+     },
+     "why": {
+      "de": "Zweiter Weg zum Abschluss, teils ohne Veil.",
+      "en": "A second way to finish, partly without the Veil."
+     },
+     "cut_hint": {
+      "de": "ein Finisher ohne Synergie",
+      "en": "a finisher without synergy"
+     },
+     "cut": null,
+     "sources": [
+      "foiltilt",
+      "nerdleagues"
+     ]
+    },
+    {
+     "oracle_id": "477374dc-042c-48f7-9ebe-99c15d8ae04f",
+     "name": "All Will Be One",
+     "task": {
+      "de": "Jede neue Marke macht Schaden.",
+      "en": "Every new counter deals damage."
+     },
+     "why": {
+      "de": "Aktivierungen und Vermehren werden zu direktem Schaden.",
+      "en": "Activations and proliferating become direct damage."
+     },
+     "cut_hint": {
+      "de": "ein kleiner Schadenseffekt",
+      "en": "a small damage effect"
+     },
+     "cut": null,
+     "sources": [
+      "foiltilt"
+     ]
+    },
+    {
+     "oracle_id": "c5229c17-b7be-4b05-b683-f2277edc4849",
+     "name": "Enlightened Tutor",
+     "task": {
+      "de": "Sucht Artefakt oder Verzauberung.",
+      "en": "Searches for an artifact or enchantment."
+     },
+     "why": {
+      "de": "Findet Veil oder Gauntlet; Game Changer.",
+      "en": "Finds the Veil or the Gauntlet; Game Changer."
+     },
+     "cut_hint": {
+      "de": "ein zufälliges Kartenziehen",
+      "en": "a random card draw"
+     },
+     "cut": null,
+     "sources": [
+      "foiltilt",
+      "nerdleagues"
+     ]
+    },
+    {
+     "oracle_id": "82004860-e589-4e38-8d61-8c0210e4ea39",
+     "name": "Demonic Tutor",
+     "task": {
+      "de": "Sucht jede Karte.",
+      "en": "Searches for any card."
+     },
+     "why": {
+      "de": "Macht die Kombo verlässlicher; Game Changer.",
+      "en": "Makes the combo more reliable; Game Changer."
+     },
+     "cut_hint": {
+      "de": "eine Ziehkarte",
+      "en": "a draw card"
+     },
+     "cut": null,
+     "sources": [
+      "nerdleagues",
+      "edhrec_control"
+     ]
+    },
+    {
+     "oracle_id": "bbf9494c-c4bb-4d36-98fe-8387846b342e",
+     "name": "Rings of Brighthearth",
+     "task": {
+      "de": "Kopiert Aktivierungsfähigkeiten, die nicht Mana sind.",
+      "en": "Copies activated abilities that are not mana abilities."
+     },
+     "why": {
+      "de": "Eine Veil- oder Walker-Aktivierung wirkt doppelt.",
+      "en": "One Veil or walker activation acts twice."
+     },
+     "cut_hint": {
+      "de": "ein Dauerverdoppler",
+      "en": "a permanent doubler"
+     },
+     "cut": null,
+     "sources": [
+      "ck_atraxa",
+      "edhrec_page"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "jace_empower",
+   "title": {
+    "de": "Jace-Aufladen mit den Way-Karten",
+    "en": "Empower Jace"
+   },
+   "plan": {
+    "de": "Die Way-Verzauberungen und ähnliche Karten laden einen Jace-Spielstein mit Loyalität auf, ohne dass du einen Jace brauchst. Der Spielstein zählt als Typ für Tam und fängt Angriffe ab. Mit Jace, Reality Sculptor kann bei 25 Loyalität auf deinen Jaces die Bibliothek der Gegner ins Exil gehen.",
+    "en": "The Way enchantments and similar cards load a Jace token with loyalty without you needing a Jace. The token counts as a type for Tam and catches attacks. With Jace, Reality Sculptor, the opponents' libraries can go into exile at 25 loyalty on your Jaces."
+   },
+   "mulligan": {
+    "de": "Halte Mana plus mindestens eine billige Way-Karte oder einen Walker. Weg mit Händen, die nur teure Aufladekarten haben.",
+    "en": "Keep mana plus at least one cheap Way card or a walker. Put back hands with only expensive loading cards."
+   },
+   "key_turns": {
+    "de": "Früh billige Way-Karten, dann Walker. Die Gegner sehen den Loyalitätsstand, also vor dem entscheidenden Zug Verteidigung oder Schutz bereithalten.",
+    "en": "Cheap Way cards early, then walkers. The opponents see the loyalty total, so keep defense or protection ready before the decisive turn."
+   },
+   "win_conditions": {
+    "de": "Jaces 0-Fähigkeit bei 25 oder mehr Loyalität (Gegner behalten nur die unterste Karte) oder normale Übermacht durch die vielen Aktivierungen.",
+    "en": "Jace's 0 ability at 25 or more loyalty (opponents keep only the bottom card) or normal dominance through the many activations."
+   },
+   "weaknesses": {
+    "de": "Sichtbare Uhr für den Tisch, abhängig vom Jace-Spielstein. Nerd Leagues nimmt das Paket ab Bracket 3 wieder heraus. Die Stärke dieses Weges ist in den Quellen kaum belegt.",
+    "en": "A visible clock for the table that depends on the Jace token. Nerd Leagues takes the package out again from Bracket 3. The strength of this route is hardly supported by the sources."
+   },
+   "inferred": [
+    "mulligan",
+    "key_turns"
+   ],
+   "sources": [
+    "nerdleagues",
+    "edhrec_gowide",
+    "edhrec_tokens",
+    "edhrec_page"
+   ],
+   "recommendations": [
+    {
+     "oracle_id": "bf0e9e00-fba5-448a-9052-ae730aea4bf8",
+     "name": "Jace, Reality Sculptor",
+     "task": {
+      "de": "Exiliert bei 25 Jace-Loyalität jede gegnerische Bibliothek bis auf die unterste Karte.",
+      "en": "At 25 Jace loyalty, exiles every opponent's library except the bottom card."
+     },
+     "why": {
+      "de": "Der Siegweg dieses Pakets.",
+      "en": "The winning route of this package."
+     },
+     "cut_hint": {
+      "de": "ein anderer teurer Walker",
+      "en": "another expensive walker"
+     },
+     "cut": null,
+     "sources": [
+      "nerdleagues",
+      "edhrec_tokens",
+      "draftsim"
+     ]
+    },
+    {
+     "oracle_id": "89bd056d-8f5b-4d0e-b80a-58a984e21100",
+     "name": "Jace's Machinations",
+     "task": {
+      "de": "Lädt Jace um 8 und erlaubt Aktivierungen sofort.",
+      "en": "Loads Jace by 8 and allows activations right away."
+     },
+     "why": {
+      "de": "Großer Schritt zur 25 und Überraschungszug.",
+      "en": "A big step towards 25 and a surprise turn."
+     },
+     "cut_hint": {
+      "de": "eine Ziehkarte",
+      "en": "a draw card"
+     },
+     "cut": null,
+     "sources": [
+      "nerdleagues",
+      "edhrec_tokens",
+      "edhrec_gowide"
+     ]
+    },
+    {
+     "oracle_id": "94be2e86-ba0e-4b8d-9b9c-114adacb26db",
+     "name": "Way of the Mind Sculptor",
+     "task": {
+      "de": "Lädt Jace um 5 und zieht Karten bei großen Minuskosten.",
+      "en": "Loads Jace by 5 and draws cards on large minus costs."
+     },
+     "why": {
+      "de": "Lädt auf und bringt Karten.",
+      "en": "Loads up and brings cards."
+     },
+     "cut_hint": {
+      "de": "eine teure Verzauberung",
+      "en": "an expensive enchantment"
+     },
+     "cut": null,
+     "sources": [
+      "nerdleagues",
+      "edhrec_tokens"
+     ]
+    },
+    {
+     "oracle_id": "ce924285-f4c5-44e6-909b-f5f7d302ebaf",
+     "name": "Way of the Mentor",
+     "task": {
+      "de": "Lädt Jace um 5 und gibt bei Lebensgewinn Loyalität.",
+      "en": "Loads Jace by 5 and gives loyalty when you gain life."
+     },
+     "why": {
+      "de": "Arbeitet mit Way of the Paradox zusammen.",
+      "en": "Works together with Way of the Paradox."
+     },
+     "cut_hint": {
+      "de": "ein einfacher Vermehrer",
+      "en": "a simple proliferate card"
+     },
+     "cut": null,
+     "sources": [
+      "nerdleagues",
+      "edhrec_tokens",
+      "foiltilt"
+     ]
+    },
+    {
+     "oracle_id": "76771cd1-6b74-49bb-9421-8845fe344567",
+     "name": "Way of the Paradox",
+     "task": {
+      "de": "Lädt Jace um 5, Lebensgewinn je Aktivierung, Extra-Land.",
+      "en": "Loads Jace by 5, life on every activation, an extra land."
+     },
+     "why": {
+      "de": "Aufladen, Mana und Futter für Mentor.",
+      "en": "Loading, mana and fuel for the Mentor."
+     },
+     "cut_hint": {
+      "de": "ein Ramp-Zauber",
+      "en": "a ramp spell"
+     },
+     "cut": null,
+     "sources": [
+      "nerdleagues",
+      "edhrec_tokens",
+      "foiltilt"
+     ]
+    },
+    {
+     "oracle_id": "68d3f547-674a-4d8a-b02f-01bc2f161916",
+     "name": "Way of the Pyromancer",
+     "task": {
+      "de": "Lädt Jace um 2 und lässt Walker rotes Mana machen.",
+      "en": "Loads Jace by 2 and lets walkers make red mana."
+     },
+     "why": {
+      "de": "Billig und hilft bei Tams roter Farbe.",
+      "en": "Cheap and helps with Tam's red mana."
+     },
+     "cut_hint": {
+      "de": "ein Manastein",
+      "en": "a mana rock"
+     },
+     "cut": null,
+     "sources": [
+      "nerdleagues",
+      "edhrec_opt"
+     ]
+    },
+    {
+     "oracle_id": "f3087daa-d2ff-4227-abff-3398da6297af",
+     "name": "Way of the Necromancer",
+     "task": {
+      "de": "Lädt Jace um 2 und gibt Loyalität, wenn deine Kreaturen sterben.",
+      "en": "Loads Jace by 2 and gives loyalty when your creatures die."
+     },
+     "why": {
+      "de": "Belohnt Spielsteine, die blocken und sterben.",
+      "en": "Rewards tokens that block and die."
+     },
+     "cut_hint": {
+      "de": "eine zweite Ziehquelle",
+      "en": "a second source of draw"
+     },
+     "cut": null,
+     "sources": [
+      "nerdleagues",
+      "edhrec_tokens"
+     ]
+    },
+    {
+     "oracle_id": "d0372cde-bf30-4a1b-93bb-9ff4ac1c116d",
+     "name": "Overwrite the Multiverse",
+     "task": {
+      "de": "Exiliert alle Kreaturen und lädt Jace entsprechend.",
+      "en": "Exiles all creatures and loads Jace accordingly."
+     },
+     "why": {
+      "de": "Räumung und großer Ladungsschub zugleich.",
+      "en": "A wipe and a big boost to the charge at once."
+     },
+     "cut_hint": {
+      "de": "normale Räumung",
+      "en": "ordinary board wipes"
+     },
+     "cut": null,
+     "sources": [
+      "nerdleagues",
+      "edhrec_tokens"
+     ]
+    },
+    {
+     "oracle_id": "3ebd64d2-c178-45a2-a51f-9869754baa0f",
+     "name": "Sanctum Lurker",
+     "task": {
+      "de": "Lädt Jace um 1 und hält Walker mit 0 Loyalität.",
+      "en": "Loads Jace by 1 and keeps walkers with 0 loyalty."
+     },
+     "why": {
+      "de": "Schützt den Jace-Spielstein.",
+      "en": "Protects the Jace token."
+     },
+     "cut_hint": {
+      "de": "ein Blocker",
+      "en": "a blocker"
+     },
+     "cut": null,
+     "sources": [
+      "nerdleagues",
+      "edhrec_tokens"
+     ]
+    },
+    {
+     "oracle_id": "df561b38-fe2a-4db9-a9d4-ec25b1c7572a",
+     "name": "Kasmina, Enigmatic Mentor",
+     "task": {
+      "de": "Verteuert gegnerische Zielzauber auf deine Walker.",
+      "en": "Makes opponents' targeting spells against your walkers more expensive."
+     },
+     "why": {
+      "de": "Schützt den Ladestand vor Entfernung.",
+      "en": "Protects the charge against removal."
+     },
+     "cut_hint": {
+      "de": "ein weiterer Konter",
+      "en": "another counterspell"
+     },
+     "cut": null,
+     "sources": [
+      "edhrec_tokens"
+     ]
+    },
+    {
+     "oracle_id": "ef32a4a9-14e2-4738-b4c2-53ce5e1d2a53",
+     "name": "Geist of Saint Thalia",
+     "task": {
+      "de": "Nichtkreaturzauber kosten 1 weniger.",
+      "en": "Noncreature spells cost 1 less."
+     },
+     "why": {
+      "de": "Macht Way-Karten und Walker billiger.",
+      "en": "Makes Way cards and walkers cheaper."
+     },
+     "cut_hint": {
+      "de": "eine Manakreatur",
+      "en": "a mana creature"
+     },
+     "cut": null,
+     "sources": [
+      "nerdleagues",
+      "edhrec_tokens",
+      "edhrec_gowide"
+     ]
+    },
+    {
+     "oracle_id": "83874e60-291b-47a7-ba9f-69437fa7e3c7",
+     "name": "Flux Channeler",
+     "task": {
+      "de": "Vermehrt bei Nichtkreaturzaubern.",
+      "en": "Proliferates on noncreature spells."
+     },
+     "why": {
+      "de": "Jede Way-Karte vermehrt auch den Jace.",
+      "en": "Every Way card also proliferates the Jace."
+     },
+     "cut_hint": {
+      "de": "ein Einzel-Vermehrer",
+      "en": "a single proliferate card"
+     },
+     "cut": null,
+     "sources": [
+      "draftsim",
+      "edhrec_tokens",
+      "nerdleagues"
+     ]
+    },
+    {
+     "oracle_id": "89a6e876-0b00-4671-9652-766fd7ef9bf2",
+     "name": "The Theorist, Jace Beleren",
+     "task": {
+      "de": "Zieht Karten in gegnerischen Ziehsegmenten und macht Illusionen.",
+      "en": "Draws cards in opponents' draw steps and makes Illusions."
+     },
+     "why": {
+      "de": "Zweite Jace-Quelle, deren Loyalität zur 25 zählt.",
+      "en": "A second Jace source whose loyalty counts towards 25."
+     },
+     "cut_hint": {
+      "de": "ein anderer Ziehwalker",
+      "en": "another card-draw walker"
+     },
+     "cut": null,
+     "sources": [
+      "draftsim",
+      "edhrec_tokens",
+      "nerdleagues"
+     ]
+    }
+   ]
+  }
+ ],
+ "disagreements": [
+  {
+   "de": "Länderzahl: Nerd Leagues und EDHREC-Durchschnitte liegen bei 35 bis 36, Shielded Lotus empfiehlt 36 bis 38, Draftsim nutzt 41.",
+   "en": "Land count: Nerd Leagues and the EDHREC averages are at 35 to 36, Shielded Lotus recommends 36 to 38, Draftsim uses 41.",
+   "sources": []
+  },
+  {
+   "de": "Tam früh legen: Moxgate legt sie in Zug 2 oder 3; Shielded Lotus rät, erst zu legen, wenn ihre Fähigkeit nutzbar ist.",
+   "en": "Casting Tam early: Moxgate casts her on turn 2 or 3; Shielded Lotus advises casting her only once her ability can be used.",
+   "sources": []
+  },
+  {
+   "de": "Schutz: Draftsim setzt auf Umlenken und Besteuern von Angriffen statt Räumungen; EDHREC-Control und Shielded Lotus spielen Räumungen dazu. Ein Atraxa-Primer (nur Suchausschnitt) hält Pillow Fort für schwach und Räumungen für besser.",
+   "en": "Protection: Draftsim relies on redirecting and taxing attacks instead of wipes; EDHREC Control and Shielded Lotus add wipes. An Atraxa primer (search excerpt only) calls pillow fort weak and wipes better.",
+   "sources": []
+  },
+  {
+   "de": "Onakke Oathkeeper schützt laut Draftsim die Walker, aber nicht dich.",
+   "en": "According to Draftsim, Onakke Oathkeeper protects the walkers but not you.",
+   "sources": []
+  },
+  {
+   "de": "Teferi plus The Chain Veil: Nerd Leagues nennt drei Karten für eine echte Endlosschleife, Card Kingdom nennt Teferi, Veil und Manaquellen; EDHREC führt Combo-Decks überwiegend in Bracket 4. Vorher mit der Gruppe klären.",
+   "en": "Teferi plus The Chain Veil: Nerd Leagues names three cards for a true infinite loop, Card Kingdom names Teferi, the Veil and mana sources; EDHREC lists combo decks mostly in Bracket 4. Settle it with the group beforehand.",
+   "sources": []
+  },
+  {
+   "de": "Jace-Paket: Nerd Leagues spielt es in Bracket 2 als Siegweg und nimmt es ab Bracket 3 heraus; EDHREC-Token-Durchschnitt behält viele Way-Karten.",
+   "en": "The Jace package: Nerd Leagues plays it in Bracket 2 as a winning route and takes it out from Bracket 3; the EDHREC token average keeps many Way cards.",
+   "sources": []
+  },
+  {
+   "de": "Draftsim nennt Flux Channeler als möglichen Ersatz für Atraxa; andere Listen spielen beide.",
+   "en": "Draftsim names Flux Channeler as a possible replacement for Atraxa; other lists play both.",
+   "sources": []
+  },
+  {
+   "de": "Wargamer berichtet von einer eher lauwarmen Community-Reaktion; andere Guides sehen Tam als starken Superfriends-Kommandanten.",
+   "en": "Wargamer reports a rather lukewarm community reaction; other guides see Tam as a strong superfriends commander.",
+   "sources": []
+  }
+ ]
+}

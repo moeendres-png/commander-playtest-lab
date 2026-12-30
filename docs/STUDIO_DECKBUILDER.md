@@ -1981,6 +1981,28 @@ this; shipping the page inside a wheel is a later step.
 - Drafts are kept automatically; a saved state is an immutable revision. Variants are named
   branches of a deck. Export as text list or as deck snapshot for the simulator.
 
+## Recommendations (tab next to "Packages & upgrades", Refs #2630)
+
+Chulane and Tam only. The Owner picks a playstyle and sees its plan, mulligan, key turns, win
+conditions, weaknesses and the researched cards: task, reason, a card to cut from the current
+draft, sources, ownership and the stored card rating where there is one. The data is
+`data/playstyles/` (schema, provenance and limits in its `README.md`); the route is
+`POST /api/recommendations`.
+
+- Proposals (VORSCHLAG, register E15): a guide is an opinion, not a measurement. Nothing is scored
+  or ranked, no price is shown, no rating, tier list or simulation figure changes.
+- "Source: guide or article" means that a source is a read article or primer, otherwise "Source:
+  deck data only"; it names the kind of source, not a check of the page for that card. Mulligan and
+  turn plans written by the research are marked as inferred.
+- A cut named by the research is shown only while that card is in the draft. Where none is named
+  and main deck plus commander hold 100 cards or more, the first fitting card of the "Cuts" order is
+  offered and marked so: never the commander, never a card the chosen playstyle recommends, a land
+  only for a land. Below 100 cards nothing has to leave. Each cut is meant for one swap alone and is
+  computed again after a takeover.
+- Illegal and off-colour cards are not offered; a card the store does not know stays unknown.
+- "Take over" uses the editor's own remove and add (undo per card); a card outside the collection
+  switches the purchase pool on.
+
 ## Vom Stand zur Partie und zur Serie
 
 Der durchgehende Weg im Studio ohne Handarbeit (Refs #1531):

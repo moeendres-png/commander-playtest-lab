@@ -34,6 +34,7 @@ const StudioWorkbench = (() => {
     evidence: ["◆", (workbenchGerman ? "Belege aus Quelldecks" : "Evidence from source decks")],
     plan: ["✎", (workbenchGerman ? "Bauplan nach Rollen" : "Build plan by role")],
     packages: ["▣", (workbenchGerman ? "Pakete und Upgrade-Kandidaten" : "Packages and upgrade candidates")],
+    recommend: ["★", (workbenchGerman ? "Recherchierte Karten je Spielweise" : "Researched cards per playstyle")],
     check: ["✓", (workbenchGerman ? "Regel- und Datenprüfung" : "Rules and data check")],
     facts: ["⚖", (workbenchGerman ? "Bracket-Signale und Lücken" : "Bracket signals and gaps")],
     tokens: ["◌", (workbenchGerman ? "Spielsteine des Decks" : "Deck tokens")],
@@ -281,7 +282,7 @@ const StudioWorkbench = (() => {
   // One route per existing BUILD view. Names and handlers still come from the
   // live deck tabs, so the navigator cannot bypass a save or start a simulation.
   const journeys = [
-    [workbenchGerman ? "Deck entwerfen" : "Shape the deck", ["list", "plan", "packages", "cut"]],
+    [workbenchGerman ? "Deck entwerfen" : "Shape the deck", ["list", "plan", "packages", "recommend", "cut"]],
     [workbenchGerman ? "Prüfen" : "Check the list", ["state", "numbers", "check", "facts"]],
     [workbenchGerman ? "Vergleichen" : "Compare evidence", ["evidence", "compare", "similar", "diff"]],
     [workbenchGerman ? "Vorbereiten" : "Prepare to play", ["modules", "primer", "tokens", "sim"]],

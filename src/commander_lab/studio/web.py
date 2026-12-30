@@ -65,6 +65,7 @@ from . import (
     paired_comparison,
     paired_series,
     play,
+    playstyles,
     postgame,
     queries,
     rating_board,
@@ -566,6 +567,13 @@ class CutBody(BaseModel):
     deferred: list[str] = Field(default_factory=list, max_length=400)
     role_minimums: dict[str, int] = Field(default_factory=dict)
     cohort: str = Field(default="all", min_length=1, max_length=120)
+
+
+class RecommendationsBody(CutBody):
+    """The deck of the editor plus the cut lab settings whose order is taken over (#2630)."""
+
+    commander: str = Field(min_length=1, max_length=200)
+    players: int = Field(default=ratings.ANCHOR_PLAYERS, ge=4, le=8)
 
 
 class SampleHandBody(BaseModel):
@@ -3573,6 +3581,32 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
             return packages.upgrade_path(store, commanders, _cards(body.cards), cohort=body.cohort)
         except KeyError as error:
             raise HTTPException(404, f"unknown card or commander: {error}") from error
+        finally:
+            store.close()
+
+    @app.post("/api/recommendations")
+    def recommendations_route(body: RecommendationsBody) -> dict[str, object]:
+        """Researched cards per playstyle against the deck list (#2630): proposals from stored
+        guides and deck data, in file order. No score, no ranking, no price, no game result."""
+        store = open_store()
+        try:
+            return playstyles.recommendations(
+                store,
+                body.commander,
+                _cards(body.cards),
+                order={
+                    "locked": body.locked,
+                    "rejected": body.rejected,
+                    "deferred": body.deferred,
+                    "role_minimums": body.role_minimums,
+                    "cohort": body.cohort,
+                },
+                players=body.players,
+            )
+        except KeyError as error:
+            raise HTTPException(404, f"unknown card or commander: {error}") from error
+        except playstyles.PlaystyleError as error:
+            raise HTTPException(500, f"stored research is not usable: {error}") from error
         finally:
             store.close()
 
