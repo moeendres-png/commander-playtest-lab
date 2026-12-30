@@ -200,6 +200,7 @@ async function renderPackagesUpgradeTab(body, deps) {
               h("td", {}, partner.combo_partner ? (packagesGerman ? "ja" : "yes") : "–"),
               h("td", {}, pCard ? h("button", { type: "button", class: "small", onclick: () => add(pCard) }, "+") : null));
           })))));
+        if (pkg.free_pool_partners.some((partner) => partner.combo_partner)) pBox.append(h("p", { class: "note" }, packagesGerman ? StudioUI.comboNote.de : StudioUI.comboNote.en));
       }
       nodes.push(pBox);
     }
