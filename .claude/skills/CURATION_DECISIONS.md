@@ -20,7 +20,7 @@ Decision vocabulary:
 | piv-commit | DEFER / ADAPT | Upstream commits all uncommitted changes. This project requires exact owned mutation surfaces and must never accidentally sweep unrelated work into a commit. |
 | piv-run-full-loop | DEFER / ADAPT | Too generic as-is: it lacks Commander source locks, ownership checks, evidence vocabulary, fail-closed gates, PR review and semantic-completion requirements. |
 | lab-ops | FIRST-PARTY | Compact PR/CI/thread status, job-failure extraction, PB-03 packet summary and real-engine row runners, written for this repository; read-only towards GitHub. |
-| plan-create-stories | SKIP | Largely superseded here by `piv-slice-epic`, which handles architecture/dependencies/parallelism more explicitly. |
+| plan-create-stories | SKIP | Not needed; issues and `AGENTS.md` §10 cover slicing. |
 | prime-backend | SKIP | Web/API backend-specific framing does not match the multi-repo Python/Java rules-engine project. |
 | prime-frontend | SKIP | No material frontend surface in the current simulator qualification program. |
 | rules-check-drift | IMPORT | Useful advisory check to keep durable agent rules true after structural changes. It must not silently rewrite `AGENTS.md`. |
@@ -34,8 +34,8 @@ Decision vocabulary:
 ## Removed on 2026-12-30
 
 `opportunity-scan`, `piv-create-pr`, `piv-fix-review-findings`, `piv-implement-issue`, `piv-implement`, `piv-investigate-issue`, `piv-plan-implementation`, `piv-review-changes`, `piv-review-pr`, `piv-slice-epic`, `piv-validate`, `plan-architecture`, `plan-create-prd`, `prime-codebase`, `skills-create`, `system-evolution-review`, `system-execution-report`: imported general
-workflows that only referred to each other. `AGENTS.md` §10, `lab-review`, the `reviewer` helper and
-`scripts/check_fast.sh` cover them; every session loaded their descriptions. Git history keeps them.
+workflows that mostly referred to each other. `AGENTS.md` §10, `lab-review`, the `reviewer` helper,
+`scripts/check_fast.sh` and the quick-start commands of `AGENTS.md` cover them; every session loaded their descriptions. Git history keeps them.
 
 ## Project-written skills
 

@@ -8,7 +8,7 @@ The two last sections of this page, the fixed reference set of the gate and what
 always say, were moved here verbatim from the Studio simulator plan (`STUDIO_PLAN_SIMULATOR.md`
 at commit `41938a58dc8489aa3121a98bab3c64990ac9a7c3`, lines 58 to 92), which is archived since
 the Owner answer 8a of 2026-11-21 (#1667, `docs/OWNER_DECISIONS_STUDIO_20261118.md` section 6).
-`AGENTS.md` §10 points here for the reference set and the commands. Inside that moved text, the
+`AGENTS.md` §10 points here for the binding gate text, the reference set and the commands. Inside that moved text, the
 pointer to this page for the frame-digest tooling and the sentence "No tool does that yet: the
 first `NEUTRAL` PR adds the normalized frame digest …" are the plan's history and stay verbatim;
 the tool exists, and the opening paragraph of this page applies. "R1" in the moved text names this
@@ -18,9 +18,11 @@ and not the register's carried-over scope rule SR1.
 ## The gate (binding)
 
 This is the text of `AGENTS.md` §10, "Studio bridge gate", moved here word for word on 2026-12-30; it
-binds like that file and changes only like a gate definition (`AGENTS.md` §8, Owner only). Section numbers in it mean `AGENTS.md`. A change
+binds like that file; removing or weakening it is Owner only (`AGENTS.md` §8). Section numbers in it mean `AGENTS.md`. A change
 under `engine-bridge/` made for the Studio (speed, the human seat, an engine look-ahead for pilots)
-merges without a new sealed qualification epoch when all of this holds:
+merges without a new sealed qualification epoch when all of this holds. The fixed reference set, its
+commands and its further conditions are in "Reference set for the Studio bridge gate" below (seeds 1 to
+36) and are part of the gate:
 
 - **Declared kind:** `NEUTRAL` (every game unchanged) or `BEHAVIOUR` (play changes). BEFORE is the
   bridge at the merge base, AFTER the exact pull request head, same pin, different jar digests.
@@ -47,7 +49,7 @@ python scripts/benchmark_xmage_full_games.py run --jar OLD.jar --out old.json --
     --workers 2 --games-per-jvm 2 --fast
 python scripts/benchmark_xmage_full_games.py run --jar NEW.jar --out new.json --seeds 1-4 \
     --workers 2 --games-per-jvm 2 --fast
-# the gate: exactly 4 finished games with frame digests in both, identical hashes AND frames,
+# quick check, not the gate (that is seeds 1-36, see below): exactly 4 finished games with frame digests in both, identical hashes AND frames,
 # and two different jars (compared by SHA-256, recorded as bridge_jar_sha256 at the top of a report)
 python scripts/benchmark_xmage_full_games.py compare old.json new.json \
     --expect-games 4 --require-different-jars
