@@ -4561,9 +4561,8 @@ def test_closing_the_studio_ends_a_running_series_and_leaves_it_resumable(
     started.mkdir()
     games = simulations_module.games_folder(tmp_path)
     games.mkdir(parents=True, exist_ok=True)
-    fake = tmp_path / "fake-play-batch"
+    fake = tmp_path / "fake_play_batch.py"
     fake.write_text(
-        f"#!{sys.executable}\n"
         "import os, sys, time\n"
         "game = sys.argv[sys.argv.index('--game') + 1].split(':', 1)[1]\n"
         f"open(os.path.join({str(games)!r}, game + '.jsonl'), 'w').close()\n"
@@ -4571,7 +4570,14 @@ def test_closing_the_studio_ends_a_running_series_and_leaves_it_resumable(
         "time.sleep(30)\n",
         encoding="utf-8",
     )
-    fake.chmod(0o755)
+
+    real_popen = subprocess.Popen
+
+    def popen(command: list[str], **kwargs: object) -> object:
+        if list(command[1:3]) == ["-m", "commander_lab.studio"]:
+            command = [command[0], str(fake), *command[3:]]
+        return real_popen(command, **kwargs)
+
     batch = simulations_module.BatchSimulation(
         batch_id="b-close",
         data_folder=tmp_path,
@@ -4590,7 +4596,7 @@ def test_closing_the_studio_ends_a_running_series_and_leaves_it_resumable(
     monkeypatch.setattr("commander_lab.studio.play.snapshot_deck_hash", lambda _path: "0" * 64)
     monkeypatch.setitem(simulations_module.simulation_manager._batches, "b-close", batch)
     with TestClient(create_app(tmp_path)):
-        monkeypatch.setattr(simulations_module.sys, "executable", str(fake))
+        monkeypatch.setattr(simulations_module.subprocess, "Popen", popen)
         worker = threading.Thread(
             target=batch.run_worker, kwargs={"own_deck_path": deck}, daemon=True
         )
