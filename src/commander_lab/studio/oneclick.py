@@ -168,6 +168,7 @@ class Umgebung:
     browser: Callable[[str], object] = webbrowser.open
     python_version: tuple[int, int] = (sys.version_info[0], sys.version_info[1])
     python_exe: str = sys.executable
+    ohne_browser: bool = False
     nur_play: bool = False  # only the table: card facts, no collection, no deck builder
 
 
@@ -1381,7 +1382,7 @@ def starte(u: Umgebung, port: int) -> int:
             "--data",
             str(u.data),
             "serve",
-            "--open",
+            *([] if u.ohne_browser else ["--open"]),
             "--port",
             str(port),
             *(["--play-only"] if u.nur_play else []),
@@ -1505,6 +1506,9 @@ def parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--ohne-update", action="store_true", help="kein git pull")
     p.add_argument("--ohne-start", action="store_true", help="einrichten, aber nicht starten")
+    p.add_argument(
+        "--ohne-browser", action="store_true", help="starten, aber keinen Browser öffnen"
+    )
     p.add_argument("--pakete-neu", action="store_true", help="Python-Pakete neu installieren")
     p.add_argument("--scryfall", type=Path, default=None, help="Scryfall-Datei Oracle Cards")
     p.add_argument("--port", type=int, default=DEFAULT_PORT)
@@ -1545,6 +1549,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         ja=bool(args.ja),
         env=env,
         nur_play=bool(args.nur_play),
+        ohne_browser=bool(args.ohne_browser),
     )
 
     def neu_starten() -> int:
