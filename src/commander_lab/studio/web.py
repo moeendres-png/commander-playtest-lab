@@ -123,6 +123,7 @@ from .decks import (
 )
 from .images import image_cache_status, public_card, web_image_url, web_image_url_by_name
 from .launch import MAX_GAMES_PER_JVM, MAX_WORKERS, MIN_GAMES_PER_JVM, MIN_WORKERS
+from .play_decks_api import play_deck_router
 from .source_layers import freshness as source_freshness
 from .source_layers import recent_dated_sources, source_layers
 from .sources import source_inventory_payload
@@ -4297,6 +4298,9 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         except (OSError, ValueError, sqlite3.Error) as exc:
             raise HTTPException(503, "Local card context unavailable.") from exc
         return JSONResponse(item, headers={"Cache-Control": "no-store"})
+
+    # Decks for playing with friends; the guests' app mounts the same routes without deletion.
+    app.include_router(play_deck_router(open_store, games_home, may_delete=True))
 
     @app.get("/curated_view/index.html", include_in_schema=False)
     @app.get("/curated_view/", include_in_schema=False)
