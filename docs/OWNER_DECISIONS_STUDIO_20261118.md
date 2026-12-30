@@ -1244,7 +1244,7 @@ sinngemäß:
    bleibt Chulane das einzige optimierte Deck.
 4. **Preise:** bleiben, wie sie sind: nur in den Kauflisten von CPL (`AGENTS.md` §12), in `deckbuild-studio` keine.
 5. **`deckbuild-studio`:** Karten dürfen dort in den Bestand aufgenommen werden. Tierliste und Simulation
-   bleiben dort ausgeschlossen.
+   bleiben dort ausgeschlossen (Lesart: Punkt 1 entfällt, der alte Stand gilt).
 6. **Bewertungen:** Neue und unbewertete Karten dürfen nach dem Leitfaden bewertet werden (`AGENTS.md` §1, E25),
    bestehende Bewertungen werden nicht wiederholt.
 
