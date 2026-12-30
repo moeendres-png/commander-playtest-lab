@@ -1861,6 +1861,7 @@ class BatchSimulation:
         self.worker_done = threading.Event()
 
         self._cancel_requested = False
+        self._closing = False
         #: Set under the lock once ``run_worker`` has taken the result (no cancel is pending): the
         #: series then ends as ``completed``; a cancel that comes later is too late and ignored,
         #: so the status never stays ``running`` (#1852).
@@ -2036,10 +2037,11 @@ class BatchSimulation:
                     process.terminate()
 
     def end_processes(self) -> None:
-        """Ask the engine processes to end without cancelling the series (the Studio closes).
+        """The Studio closes: end the engine processes, start no more, keep the rest resumable.
 
         They lead their own process groups, so Ctrl-C in the terminal does not reach them."""
         with self._lock:
+            self._closing = True
             for process in self._processes:
                 with contextlib.suppress(OSError):
                     process.terminate()
@@ -2527,6 +2529,8 @@ class BatchSimulation:
         """Play one chunk and record a row per game; a failure here is a failed row, never a crash."""
         if self.is_cancelled:
             return
+        if self._left_for_resume(seeds):
+            return
         runner = self.chunk_runner or self._chunk_runner(own_deck_path)
         reported: set[int] = set()
         by_game = {self.game_id_of(seed): seed for seed in seeds}
@@ -2552,6 +2556,13 @@ class BatchSimulation:
             self._add_game(
                 self._failed(seed, "Cancelled" if self.is_cancelled else "NotPlayed", reason)
             )
+
+    def _left_for_resume(self, seeds: Sequence[int]) -> bool:
+        """While the Studio closes, note ``seeds`` as not played: a resume plays them."""
+        with self._lock:
+            if self._closing:
+                self._never_started.update(seeds)
+            return self._closing
 
     def _add_game(self, summary: GameSummary) -> None:
         with self._lock:
@@ -2709,7 +2720,7 @@ class BatchSimulation:
             )
             with self._lock:
                 self._processes.add(proc)
-                if self._cancel_requested:
+                if self._cancel_requested or self._closing:
                     with contextlib.suppress(OSError):
                         proc.terminate()
 
@@ -2743,6 +2754,13 @@ class BatchSimulation:
                     self._processes.discard(proc)
         for game_id, seed in expected.items():
             if game_id in done:
+                continue
+            if self._closing:
+                summary = extract_game_log_telemetry(self.data_folder, game_id, candidate_seat=0)
+                if summary.status == "finished":
+                    yield summary
+                else:
+                    self._left_for_resume([seed])
                 continue
             if timed_out.is_set():
                 if not self._log_exists(game_id):
@@ -3201,6 +3219,7 @@ class SimulationBatchManager:
             batch._played = {g.game_id for g in completed_games}
             batch.chunks = plan_chunks(remaining_seeds, used_workers, used_games_per_jvm)
             batch._cancel_requested = False
+            batch._closing = False
             batch._finalizing = False
             batch.reserved_in = games_folder(data_path)
             if remaining_seeds:

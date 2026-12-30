@@ -4549,14 +4549,25 @@ def test_chunk_timeout_ends_the_play_batch_tree(
     assert not alive, "the child of the killed play-batch process is still running"
 
 
-def test_closing_the_studio_ends_the_engine_processes_of_a_running_series(
+def test_closing_the_studio_ends_a_running_series_and_leaves_it_resumable(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """They lead their own process groups, so Ctrl-C in the terminal does not reach them."""
+    """No later chunk starts, and the games not played are neither failed nor completed."""
     from fastapi.testclient import TestClient
 
     from commander_lab.studio.web import create_app
 
+    started = tmp_path / "started"
+    started.mkdir()
+    fake = tmp_path / "fake-play-batch"
+    fake.write_text(
+        f"#!{sys.executable}\n"
+        "import os, time\n"
+        f"open(os.path.join({str(started)!r}, str(os.getpid())), 'w').close()\n"
+        "time.sleep(30)\n",
+        encoding="utf-8",
+    )
+    fake.chmod(0o755)
     batch = simulations_module.BatchSimulation(
         batch_id="b-close",
         data_folder=tmp_path,
@@ -4565,18 +4576,27 @@ def test_closing_the_studio_ends_the_engine_processes_of_a_running_series(
         pod_name="precon",
         opponent_paths=[],
         opponent_ids=["opp-a", "opp-b", "opp-c"],
-        seeds=[1000],
+        seeds=[1000, 1001, 1002],
+        workers=1,
+        games_per_jvm=1,
     )
-    proc = subprocess.Popen(
-        [sys.executable, "-c", "import time; time.sleep(30)"], text=True, start_new_session=True
-    )
-    batch._processes.add(proc)
+    assert len(batch.chunks) == 3
+    deck = tmp_path / "deck.json"
+    deck.write_text("{}", encoding="utf-8")
+    monkeypatch.setattr("commander_lab.studio.play.snapshot_deck_hash", lambda _path: "0" * 64)
     monkeypatch.setitem(simulations_module.simulation_manager._batches, "b-close", batch)
-    try:
-        with TestClient(create_app(tmp_path)):
-            assert proc.poll() is None
-        assert proc.wait(timeout=5) != 0
-        assert not batch.is_cancelled  # the series stays resumable
-    finally:
-        proc.kill()
-        proc.wait()
+    with TestClient(create_app(tmp_path)):
+        monkeypatch.setattr(simulations_module.sys, "executable", str(fake))
+        worker = threading.Thread(
+            target=batch.run_worker, kwargs={"own_deck_path": deck}, daemon=True
+        )
+        worker.start()
+        deadline = time.monotonic() + 10
+        while not list(started.iterdir()) and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert len(list(started.iterdir())) == 1
+    worker.join(timeout=10)
+    assert not worker.is_alive()
+    assert len(list(started.iterdir())) == 1, "a chunk started after the Studio closed"
+    data = batch.to_dict()
+    assert (data["status"], data["games_failed"], data["games"]) == ("interrupted", 0, [])
