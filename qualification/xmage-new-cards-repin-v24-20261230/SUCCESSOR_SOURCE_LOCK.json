@@ -1,0 +1,1696 @@
+{
+  "schema_version": "commander-lab.xmage-successor-source-lock/1.0.0",
+  "workstream": "xmage-new-cards-repin-v24-20261230",
+  "classification": "SUCCESSOR_LIVE_PIN_EPOCH",
+  "status": "EVIDENCE_BOUND",
+  "status_note": "The pin is the merge commit of Mage PR #93 (moeendres-png/mage) and head of the candidate line claude/xmage-mp-candidate-20260929. GitHub Actions is disabled on the fork; the full Mage, Mage.Tests and Mage.Verify suites ran locally on the PR (native_qualification). The Lab bridge suite is bound to Actions run 52836770032 (lab_runtime_qualification.bridge_suite). The current boundary needs requalification: PB-03 runs on the Lab main merge commit.",
+  "not_a": [
+    "PRODUCTION_PROVIDER_SELECTION",
+    "ARCHITECTURE_FREEZE",
+    "ARCHITECTURE_FREEZE_REBIND",
+    "DENOMINATOR_CHANGE"
+  ],
+  "rules_authority": {
+    "effective_date": "2026-09-25",
+    "official_txt_sha256": "8d860e451f20f38865b725b42d82feb714c725373dd8f3b32b8652b3eeb070ca"
+  },
+  "owner_go": {
+    "decision": "Owner, 2026-12-30: \"Kannst du dich schnell nochmal um den Fork-Push, den Merge von mage #93, das Umstellen der Engine-Version und neue Qualification-Epochen kümmern - hier mein Ausdrückliches GO dafür, arbeite das aber maximal tokeneffizient ab ohne Qualitätsverlust\"",
+    "provenance": "Direct statement of the Owner in the session of this lane, 2026-12-30.",
+    "condition": "Mage, Mage.Tests and Mage.Verify complete without open failures and a fresh-context review PASS on the exact fork head.",
+    "scope": "push of the correction commits, merge of Mage PR #93 (head 4e41666879) into claude/xmage-mp-candidate-20260929, repin of config/rules_engines.json to merge commit 31e529117a, this lock, PB-03 and the seals that follow; one pin only, no history rewrite, no change of the Owner-signed Architecture Freeze, no Production Provider selection"
+  },
+  "prior_live_pin": {
+    "commit": "73aec526ed9d5c10ef6b08d4fac15c90be1df033",
+    "tree": "401fbf5d7d5d3c293aae74709cd830805b2e5b18",
+    "role": "prior live XMage pin (repin v23, iteration order); stays historical and is the engine of current_qualification epoch bd228e238637-f66eafc2d64f until this repin is requalified",
+    "successor_locks": [
+      "qualification/xmage-iteration-order-repin-v23-20261229/SUCCESSOR_SOURCE_LOCK.json"
+    ]
+  },
+  "lineage": {
+    "prior_pin": {
+      "commit": "73aec526ed9d5c10ef6b08d4fac15c90be1df033",
+      "tree": "401fbf5d7d5d3c293aae74709cd830805b2e5b18"
+    },
+    "final_integrated_candidate": {
+      "commit": "31e529117ac48124f62da7612f48dda6cea7db75",
+      "tree": "62f7bc95d484f286c4df89892d0e940d11d26579",
+      "content": "v23 pin plus the commits of Mage PR #92 and #93, each merged via a normal merge commit"
+    },
+    "identity_rule": "the pin is the merge commit of Mage PR #93; its first parent is the merge commit c10857ff78 of Mage PR #92, its second parent the PR head 4e41666879"
+  },
+  "new_live_pin": {
+    "repository": "https://github.com/moeendres-png/mage.git",
+    "branch": "claude/xmage-mp-candidate-20260929",
+    "commit": "31e529117ac48124f62da7612f48dda6cea7db75",
+    "tree": "62f7bc95d484f286c4df89892d0e940d11d26579",
+    "parents": [
+      "c10857ff78d52285108b808a5bfe618b7acfc44f",
+      "4e41666879de083f65b89482e05870d3905a5681"
+    ],
+    "committed_at": "2026-12-30T21:25:34+01:00",
+    "source_archive": "https://github.com/moeendres-png/mage/archive/31e529117ac48124f62da7612f48dda6cea7db75.tar.gz",
+    "fork_ref_note": "the commit was the head of claude/xmage-mp-candidate-20260929 when it was pinned"
+  },
+  "donors": [
+    {
+      "finding": "cards and fixes the v23 pin lacks",
+      "branch": "claude/inspiring-feynman-ok05fl (moeendres-png/mage), Mage PR #92 and #93",
+      "head": "4e41666879de083f65b89482e05870d3905a5681",
+      "observation": "The fork lacked cards of newer sets, some of them open upstream pull requests, and upstream fixes made after its last upstream state.",
+      "fix": "120 new card classes (89 from open upstream pull requests, 27 written for the fork, 4 merged upstream), upstream fixes (among them the paper rules of the London mulligan), engine events and markers for the new cards, and control effects that survive the departure of another player."
+    }
+  ],
+  "engine_delta": {
+    "method": "git diff --no-renames --name-only 73aec526ed 31e529117a in moeendres-png/mage; blob ids from git ls-tree -r 31e529117a",
+    "commits": [
+      {
+        "commit": "57e4c692ba0b37f59a024d14bc35b59b0cfa5040",
+        "title": "test: harden checks that could pass without the behaviour they cover; correct Rassilon text and two comments"
+      },
+      {
+        "commit": "22a4bd0a6e96f526b4b93428765ae86ea7a62d79",
+        "title": "test: swap instead of replacing a card, and require the recorded state"
+      },
+      {
+        "commit": "c10857ff78d52285108b808a5bfe618b7acfc44f",
+        "title": "Merge pull request #92 from moeendres-png/claude/inspiring-feynman-ok05fl"
+      },
+      {
+        "commit": "0646307313d88fb6ce707e8c284d113e4d6eddbf",
+        "title": "[TRC] Implement Spock, Voice of Reason (#16978)"
+      },
+      {
+        "commit": "469424220eb2abc19c07ff42191a880f6243fc14",
+        "title": "[TRK] Implement Rules of Acquisition (#16981)"
+      },
+      {
+        "commit": "ec074d65b2bf5f446fed2cfe8119a02cdab73155",
+        "title": "[TRK] Implement Targ Wrangler (#16979)"
+      },
+      {
+        "commit": "2594cd1cac6f1dc2e3d0245376deab1bdaa1f8e6",
+        "title": "[TRC] Implement Janice Rand, Essential Aide (#16980)"
+      },
+      {
+        "commit": "d64cd5a036ebc61696544470c9e8e9c388d726d1",
+        "title": "[TRK] Implement Khan, Vengeful Heart (#16982)"
+      },
+      {
+        "commit": "f7f44717873a621c2fc2e6c439e50b11cc8b680b",
+        "title": "prs fixes (close #16983, close #16986, close #16988, close #16989)"
+      },
+      {
+        "commit": "2b612034fa66122358d7959b200a5cf53a94ef1b",
+        "title": "Krovikan Vampire - fixed that damaged creatures weren't tracked properly across copies, zone changes, and control changes (close #16985);"
+      },
+      {
+        "commit": "7eb0d6f6b4ce314bd00a185f0208c6a2e7488f4a",
+        "title": "Foretell - fixed that a player with a foretell card could look at opponent's foretold cards (#16991)"
+      },
+      {
+        "commit": "3e172a8424509f9dfda375556804dea4f51bd000",
+        "title": "Krovikan Vampire - fixed returning and sacrificing melded and mutated creatures"
+      },
+      {
+        "commit": "d70cea97dca621c2ce6868f647667917f4ddff8b",
+        "title": "reverted london mulligan back to strict paper rules (correct CR 103.5, correct Serum Powder, related to #16744)"
+      },
+      {
+        "commit": "5cffdc8adb9552b510f98835bc7e294609ddee73",
+        "title": "other: fixed miss serialization in AddCountersEvent (part of #16949)"
+      },
+      {
+        "commit": "98d1308c4cc8b09376898ef8471b10c31824cc15",
+        "title": "[TRK] Implement 42 cards (upstream pull request 17035)"
+      },
+      {
+        "commit": "972de12bb6aab7d8fd222964b7e8f517c6737596",
+        "title": "[TRC] Implement 34 cards (upstream pull request 17035)"
+      },
+      {
+        "commit": "6b933e1563c96542cf9a422614a38799d3516bad",
+        "title": "[TRK] Implement Gowron, Eager for Battle (upstream pull request 16676)"
+      },
+      {
+        "commit": "1fb4f73c110ea3c7631e1738002a1b0896aef35b",
+        "title": "[TRK] Implement Temporal Conqueror (upstream pull request 16678)"
+      },
+      {
+        "commit": "2f0275949d98d2e2a53c7bdfa2e1c106cff94f15",
+        "title": "[TRK] Implement Holo-Engineer (upstream pull request 17038)"
+      },
+      {
+        "commit": "55cfc562c00349d05aaf076e7001be4359f70518",
+        "title": "[TRK] Implement Marooned (upstream pull request 17039)"
+      },
+      {
+        "commit": "44b57eb7ace1a6dcfb459619b8c070e74c47fbe7",
+        "title": "[TRC] Implement Kes, Evolving Telepath (upstream pull request 17031)"
+      },
+      {
+        "commit": "88c061fea754a1b6362dc120b46d24793dcf2c7e",
+        "title": "[MBC] Implement Massimo, the Magician (upstream pull request 16755)"
+      },
+      {
+        "commit": "8bc0d8d70ad839572c20101e322331da63989cb3",
+        "title": "[MBC] Implement Gustha Ebbasdotter (upstream pull request 16999)"
+      },
+      {
+        "commit": "96d72eb631b83975c31532315a1721dcd0ffa6d9",
+        "title": "[MBC] Implement Sash and Waistcoat, Unmen (upstream pull request 17000)"
+      },
+      {
+        "commit": "5219cde9d9b299d498984f0f268905f6888a4b72",
+        "title": "[MBC] Implement Kuroki, Thief of Talents (upstream pull request 17001)"
+      },
+      {
+        "commit": "fc788e432a88620b7dfe3210896aab08edfa4e1b",
+        "title": "[MBC] Implement Matoc, Lavamancer (upstream pull request 17002)"
+      },
+      {
+        "commit": "1dc99b5415a0348dffa423d29214d1f312190c7e",
+        "title": "[MBC] Implement Dragon's Smile (upstream pull request 17004)"
+      },
+      {
+        "commit": "357cf4f1bf75b612220e3aed64a36c9e7050a4c7",
+        "title": "[MBC] Implement Glava, Five-Advents Mage (upstream pull request 17005)"
+      },
+      {
+        "commit": "5db607ece2b4583c1f824a8e5dc0b53cd994399e",
+        "title": "[MBC] Implement Itazura, Lingering Wick (upstream pull request 17006)"
+      },
+      {
+        "commit": "28213bc4f7f75bbee346409280364e76352dda4d",
+        "title": "[MBC] Implement The Madcap Jester (upstream pull request 17007)"
+      },
+      {
+        "commit": "a06b2e14364573894f3238139d1ee25df7e736c7",
+        "title": "[MBC] Implement The Muckslinger Gang (upstream pull request 17008)"
+      },
+      {
+        "commit": "de46d2c1cbf6cf5cca0be38a31296acb89c4ced6",
+        "title": "[MBC] Implement The Unluckiest Planeswalker (upstream pull request 17009)"
+      },
+      {
+        "commit": "df703b88e1abe6060a55866a34b34526deff5a84",
+        "title": "[MBC] Implement The Weaver King (upstream pull request 17010)"
+      },
+      {
+        "commit": "c6ccb0497cc92e2c68c78d8ef5e05e7357ab94d3",
+        "title": "[MBC] Implement Tresserhorn's Lord, Returned (upstream pull request 17011)"
+      },
+      {
+        "commit": "f9a79188f4ee84808d7ab676b93e898ebaf6e76a",
+        "title": "The Muckslinger Gang: a card without a zone has no bonus"
+      },
+      {
+        "commit": "4fec7b15d6f3205c2702541a0427807280e422d4",
+        "title": "Azula, Cunning Usurper: fix casting the exiled cards"
+      },
+      {
+        "commit": "a3958239bb661d75c62774d23425fab6538b3357",
+        "title": "End the combat phase for real, control a player during one phase"
+      },
+      {
+        "commit": "c264d07954210e6d331d9d6c570ea3e8d0397bc4",
+        "title": "Add 16 cards without an upstream version (FRA, HOB, MBC, MSC, TRC, TRK)"
+      },
+      {
+        "commit": "b3d038ff953b8b6a52566cefba042e88a237c503",
+        "title": "engine: events and markers for ten new cards"
+      },
+      {
+        "commit": "fd557815b884ad589c6f5e4df16441984c8a4ae6",
+        "title": "[TRK] Implement Scotty, Miracle Worker"
+      },
+      {
+        "commit": "e5459e630cbcbd34c81c0196dbf717b95550ba8a",
+        "title": "Rules text of Loot, Sahir and Molten Lavamancer like the Oracle text"
+      },
+      {
+        "commit": "b5d6d5afba4ca40ffc036c12851f2fcaaf742bc3",
+        "title": "docs: what a session decides on its own"
+      },
+      {
+        "commit": "b26df0828c49344cefa0ce3c6565fb3a642e7265",
+        "title": "engine: control effects of others continue when a player leaves, no departed opponents, crew modifiers add up"
+      },
+      {
+        "commit": "4e41666879de083f65b89482e05870d3905a5681",
+        "title": "test: Supper for Spiders does not depend on which land pays for Murder"
+      },
+      {
+        "commit": "31e529117ac48124f62da7612f48dda6cea7db75",
+        "title": "Merge pull request #93 from moeendres-png/claude/inspiring-feynman-ok05fl"
+      }
+    ],
+    "commit_count": 45,
+    "files_changed": 339,
+    "post_pin_edits": [
+      {
+        "path": "AGENTS.md",
+        "blob": "51a81b37b2875fde0bba2510015702e0ffca1a9e"
+      },
+      {
+        "path": "Mage.Client/src/main/java/mage/client/MageFrame.java",
+        "blob": "783edcd506056fae1f0f961f9345c6969feede0b"
+      },
+      {
+        "path": "Mage.Client/src/main/java/org/mage/plugins/card/dl/sources/ScryfallImageSupportTokens.java",
+        "blob": "172386cfd885308fb43bb731fd45bc97f1504e2d"
+      },
+      {
+        "path": "Mage.Common/src/main/java/mage/view/CounterView.java",
+        "blob": "9e825965677179a537bbf613de7d60a3daf54fd3"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/a/AlexanderShipsFool.java",
+        "blob": "fc831243f76ee8d37db90303051d79ff3d675910"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/a/AllGoodThings.java",
+        "blob": "0ae416abbc88804e2fd72f87a69fe8bd4b81c8de"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/a/AmbassadorKEhleyr.java",
+        "blob": "b14a9e7ce78b889f17727fbc10841f3ba7f45a77"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/a/AzulaCunningUsurper.java",
+        "blob": "9a52d152e53b09bad9978d6bc3526856169618b8"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/b/BElannaTorresScrapper.java",
+        "blob": "335221cd3db35ae4d04c7f2ec25bb48c0f9744a5"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/b/Blastoneuron.java",
+        "blob": "315dbe100e6a11ab2bd6ff737401e9cf54c4b2f7"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/b/BradBoimlerEagerEnsign.java",
+        "blob": "d182372038180aafb361b76facf4474df615a84f"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/b/BranchingTimeline.java",
+        "blob": "0d5e50fe65cc43fbb1e5f90787618b37d556d16e"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/b/BrazenBluff.java",
+        "blob": "28e9586efeab9954c99691d998ff530649d2b6dd"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/c/ChekovAndMcCoy.java",
+        "blob": "40f60eeeaf74e252f2249bbf8ba6374d9335289d"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/c/ChiefMontgomeryScott.java",
+        "blob": "85253ea0d4965577a39215f4cf3abcef0a67d1c2"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/c/ChiraAllIn.java",
+        "blob": "1cac6a6b2cfe91cd3c3e1604c7a97c85e9b1d138"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/c/CmdrTroiOutgoingEmpath.java",
+        "blob": "0fae5f6c2ce5880273d557214a77b8d25aedd531"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/c/ColossalCloneMaster.java",
+        "blob": "1ff22270d52060f0e1e92ae2cf6a3ab8a7543742"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/c/Combadge.java",
+        "blob": "8cb3c72d7ec7bdb2a257978161d58e9228cc066b"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/d/DathonHisHeartOpen.java",
+        "blob": "9e82fdc6c8749f8464a74f6fc7109278ecfb8056"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/d/DesperateRavings.java",
+        "blob": "0948673ac3fb3f6d252ffbde7658d43badcfd0f5"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/d/DominionInfiltration.java",
+        "blob": "84eb5b1973da67ae8f5f2db8acbe2b3ea001a8c6"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/d/DominionSaboteur.java",
+        "blob": "7d5f7771dcd5e13fb6a9a16b560dd9247285b63c"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/d/DrLeonardBonesMcCoy.java",
+        "blob": "059f8099e3fbd48aafaa4023a6070c13a0683787"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/d/DrMcCoySurlySurgeon.java",
+        "blob": "474dbc8254727e541bd5c13f7aa09160f3090f09"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/d/DragonsSmile.java",
+        "blob": "e6cb3befe0b49290919cbe8c90c6fd2a12e82c09"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/e/EnsignHarryKimOperations.java",
+        "blob": "90f3015639ae5c7d293ca8ceaa1de1737f38420b"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/e/EnsignPavelChekov.java",
+        "blob": "54b204605f0abf03f82092931417eb6ca111a314"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/e/EricaOrtegasPluckyPilot.java",
+        "blob": "26df690d56fb4a57f35c654764181bcc43b149c8"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/e/ExploratoryMission.java",
+        "blob": "44ce147a9a0bad4f1049164bc1905ce310af26b3"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/e/ExtractionIntegrant.java",
+        "blob": "49720cb2f29a13ecb387bae6ae42386b5a672c64"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/e/EzriDaxNewlyJoined.java",
+        "blob": "c956aeae9e04f0ba7c3c1c1d34c4ab9bed0d4c33"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/g/GalionElvenkingsButler.java",
+        "blob": "743c0f151873611544434a439012127794601478"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/g/GlavaFiveAdventsMage.java",
+        "blob": "8720287a9d9a4bb85da23cbb9647847cc1af4b06"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/g/GollumRiddleMaster.java",
+        "blob": "5f5d4c07e9a6c02e94b779eb2fc064c0553d7b48"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/g/GowronEagerForBattle.java",
+        "blob": "bd875728e05d8693dc8c6facd156557a57f2e505"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/g/GrayAndAdiraForeverJoined.java",
+        "blob": "2427a09804a6d43e5aa62818df92ed707dde0624"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/g/GrilkaWidowedWarrior.java",
+        "blob": "8f780966777bd38adde217e354b3fce1ecc6b8e2"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/g/GusthaEbbasdotter.java",
+        "blob": "36e1ac98bb344e61ce6d0a75ea1cb11aeabd5731"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/g/GwyndalaTheProgeny.java",
+        "blob": "352f997c98f302024ac3bae04c821370f53d7ea1"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/h/HMSBountyUnlikelyTimeship.java",
+        "blob": "346379f9353e8b3327704eec554b8d69b84406b4"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/h/HoloEngineer.java",
+        "blob": "fb61599e1b0a66eb983da9d8d20f42b5c72639cd"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/h/HulklingYoungAvenger.java",
+        "blob": "5db218e8dcf09a1c3d8429c3c349d8b0f0871fe2"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/i/IsolinearProcessor.java",
+        "blob": "c588f89a1a1a5be9195a3745e368909628bbb699"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/i/ItazuraLingeringWick.java",
+        "blob": "861c7f4656e03109ea8e7a922c5711ac32908779"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/j/JabsMistressOfMockery.java",
+        "blob": "fef506d58120725b53b3666a96843adf32c9f13a"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/j/JaniceRandEssentialAide.java",
+        "blob": "440d9b596fd64259e1e9539269223e94c2ef7457"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/j/JulianBashirFrontierDoctor.java",
+        "blob": "79e79a70c202202a1ca7f31b8cc4743de54bda43"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/k/KaiWinnFaithlessLeader.java",
+        "blob": "3d828c95ecbe3225707b906f90405fb3c406214d"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/k/KangSuspiciousCaptain.java",
+        "blob": "c1a1c374dc32d37cb48951315ca7ee37f086fd55"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/k/KesEvolvingTelepath.java",
+        "blob": "166c05021091ba740029bc2920856ed8a1959bb2"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/k/KhanVengefulHeart.java",
+        "blob": "288f9be460a189a0bc98d043edc115589bdd908a"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/k/KrovikanVampire.java",
+        "blob": "693f17b0394920b0e8e40a8c7fb53b3d7676fdd3"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/k/KurokiThiefOfTalents.java",
+        "blob": "f72c0cb320144c1717b79bd170a08880433f7e75"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/l/LaForgeThoughtfulAsEver.java",
+        "blob": "627b8fba68dfeaa28effdcab34bb617eca44adc1"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/l/LieutenantNyotaUhura.java",
+        "blob": "7976ff6bfdd4bb6478a62da2fefaaab98c0db89c"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/l/LootTheAnomaly.java",
+        "blob": "30b829a695b69b01b4168f968bfd91b00c7b082b"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/l/LtArexEverAdapting.java",
+        "blob": "1914b09a780a5edba00939707ce623cbfdab0e70"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/l/LtCmdrGeordiLaForge.java",
+        "blob": "de61fba7dadac069cf3728f01dbd00bbeee5fe0c"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/l/LwaxanaTroiCharmingGuest.java",
+        "blob": "bc771051a67a0154303efabea3a1eb2c3da23b45"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/m/MandateOfPeace.java",
+        "blob": "f42573acd0c7fb071cf6fba5c7e1ef60a89b17aa"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/m/Marooned.java",
+        "blob": "a9771282bb0e8d1674f8e13ed062e770a7da24bb"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/m/MassimoTheMagician.java",
+        "blob": "aba1e1b01b48b4bd7d31edcf07e14ec25c57562f"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/m/MatocLavamancer.java",
+        "blob": "bd5875a0fbc45e9321a2a94993ec355f5d8f1f3f"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/m/MercifulMandate.java",
+        "blob": "e9e228087fa823454cf20b933d4c6e23403881b5"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/m/MilesOBrienTransporterOps.java",
+        "blob": "d0b51dd20d07694dae6017a43ec5c728ac1386d3"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/m/MirrorUniverseIntrusion.java",
+        "blob": "9de63ed7a508b270ef455b07f6984616d459498a"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/m/MissHighwater.java",
+        "blob": "b1305243ba24c115ba4fa7485b61d5a14934bf2f"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/m/MoltenLavamancer.java",
+        "blob": "b9e583c420f9ac6be0bbcbc1a39dc1c0e45dc34f"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/m/MysticRemora.java",
+        "blob": "4dc9c7ef7904bdf3474e84115232f4fb44e79e82"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/n/NickFurySpymaster.java",
+        "blob": "6c9842b2d5322ad4d313c8ded6539bfc5fb01308"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/n/NullSummoner.java",
+        "blob": "287e52e297927ad29b8e48308be7068ae2cd5250"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/n/NyotaUhuraCommunications.java",
+        "blob": "9242d022a37dd6d2d7fe8fde62acb8b1a1a6ea8e"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/o/OldFatSpiderCantSeeMe.java",
+        "blob": "b76af4c9a427ff318999b2ad45260b2521dc6902"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/o/OlindaTheOblivious.java",
+        "blob": "e2a64f615ef04b56dafb60bdc9d26de3883c16cf"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/o/OverflowSubmatrix.java",
+        "blob": "00f58a52a55e7300c65fbdb322d76918a91db3c1"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/p/PickUpThePace.java",
+        "blob": "ea5945480d356fae71e7296189dffd25d4481de1"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/p/PlanetKiller.java",
+        "blob": "651cc4dd367a2ce46a8a9fab2e7ab6d3a5e927e4"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/q/QStackingTheDeck.java",
+        "blob": "e587eab62af83c0631055831d387d84ef9a45db9"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/q/QYourIllustriousHost.java",
+        "blob": "d55ba60af7fd323521f0f6e9bcef961d3f2dad39"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/q/QonosQuartermaster.java",
+        "blob": "bb469d7c01ec0af744bf5617aa4536607987fc40"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/q/QuantumReduction.java",
+        "blob": "97b83612a3370132b26e93736d5ff04dd4d456b3"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/r/RassilonTheWarPresident.java",
+        "blob": "a2b1254fe92c99fe525cf22667bf6854cbf4f53a"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/r/RegBarclayFidgetyFantasist.java",
+        "blob": "087cbad2d2d4da63bb1b81fc19e058dfd060d99d"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/r/RhovanionRampager.java",
+        "blob": "8332f4f8493607f1145eda591b2cbac866014a24"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/r/RhysticStudy.java",
+        "blob": "ad7138f5354eef53bbb254f29574d7624b0fe10c"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/r/RightOfVengeance.java",
+        "blob": "9081ff2f7c25d8e1abf10cf0524863d0a0ca7942"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/r/RoadsGoEverEverOn.java",
+        "blob": "26b7e4d6cad6d877e4885b4bf0e9b6258e7437bc"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/r/RulesOfAcquisition.java",
+        "blob": "f7a8ef920e2c11fbd0009297bd4373af925892e0"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/r/RutherfordUpgradedEnsign.java",
+        "blob": "f9c9a623d3ab79d71c336b08faddaef9de1154f1"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/s/SSBotanyBay.java",
+        "blob": "0cbff36e3f660c82fd58d3026aab7fcaddb3cc23"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/s/SahirVisitorInDarkness.java",
+        "blob": "9ea7399bdbd919d79bda7b8e3a059de070a0c72e"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/s/SashAndWaistcoatUnmen.java",
+        "blob": "61a8d555a3edbb9c0e3cd9521ada9d8d6720d885"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/s/ScottyMiracleWorker.java",
+        "blob": "13aadcacba72d1a3ef1371596f658fc0da434056"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/s/SecretOfBloodbending.java",
+        "blob": "d809b4cb7c8485e20fbe81c84c8bc2696fd430e8"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/s/SevenOfNineTertiaryAdjunct.java",
+        "blob": "80756d7abf829b7e02347bc73b06bc7af1c7cf42"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/s/SinsOfTheFather.java",
+        "blob": "34e6f19895e30e023c976c1f594931d8365978db"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/s/Species8472.java",
+        "blob": "83165b4e9f115962d30408a3adc29489b059b0f1"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/s/SpockVoiceOfReason.java",
+        "blob": "278298f3594f4fb8937bccdf5f3b56fc90a276f5"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/s/StrategicIntervention.java",
+        "blob": "a317674ce68de8aa66f4bc8fced8b346af8ec707"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/s/SuluHeroicHelmsman.java",
+        "blob": "d0f47f3e09ab2f3b343f3e93ef0772cbfffe2853"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/s/SuluSpaceSwashbuckler.java",
+        "blob": "5046e911bc3a09fb3a5c68122257e1bda96e9015"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/s/SupperForSpiders.java",
+        "blob": "0349b5fa7b8d64556c6a209b8072c3fd648b72a2"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/t/TPringNeverParted.java",
+        "blob": "72d338c8c19358e1c90fa3898a43aff85705c5c7"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/t/TargWrangler.java",
+        "blob": "eb492c18aab7ef8ee309729c478d2f66be78b27a"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/t/TashaYarOutOfTime.java",
+        "blob": "b70a414b0f87bdb80d906d3e88ad8ca683716af6"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/t/TemporalConqueror.java",
+        "blob": "f14ba115fec5c7bec7ee237ebf980a325fc74f6e"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/t/TheGuardianOfForever.java",
+        "blob": "3954f487574729a76e3c3725214cb5ad15d014f0"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/t/TheHolodeck.java",
+        "blob": "c9e4b91000bf2b8c1222cbf5d735a7ae45f427a9"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/t/TheInnerLight.java",
+        "blob": "3ba815c831e4e4963b0a7a35232f85173e3a2309"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/t/TheMadcapJester.java",
+        "blob": "ab33874a7ac3e01a3df0ffcf0f4e01b1bca1b92f"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/t/TheMeasureOfAMan.java",
+        "blob": "278b0f9de7f2415ad834f1bd050822f17a704e00"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/t/TheMuckslingerGang.java",
+        "blob": "f6d64310fc8e964150f01a75dc1b7e5270dedd53"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/t/TheNeedsOfTheMany.java",
+        "blob": "246e0bdafb226134bec81c22309c75b406fed080"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/t/ThePromiseOfKahless.java",
+        "blob": "031a67db2758d448d45e5ea0af0d4b5e8fb08b90"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/t/TheUnluckiestPlaneswalker.java",
+        "blob": "c7cc5128bd92fae6c80ea38e774f1228e68f09aa"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/t/TheWeaverKing.java",
+        "blob": "a991feedd5ca6d8083e421e2ed2b0354e038ce3c"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/t/TheWrathOfKhan.java",
+        "blob": "bfc4794ca27ec685debf47b9c939020b472a6d19"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/t/ThoseOldScientists.java",
+        "blob": "100c915370f2d445650f43ae5b912a56590aab04"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/t/TresserhornsLordReturned.java",
+        "blob": "6a6371665302bbf3a0b6fc4d3f0673d40fe39df9"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/t/TuvokChiefTacticalOfficer.java",
+        "blob": "45e55d10bd522c1563582fa43ea0631ecb817e61"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/u/USSEnterpriseCTimeTossed.java",
+        "blob": "03c73e6275dd8dab42569fd4d508b4e4addf62e6"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/u/USSFarragutBoldExplorer.java",
+        "blob": "f58962561c55268bb72f99c947eb9f46f91b9ea5"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/u/USSStargazerHereAndThere.java",
+        "blob": "667804e4ac5a58aa4219a316717c5b682aeebb33"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/u/Unification.java",
+        "blob": "c30f1affbbfa0b4dfe0f2cb939f8d0eac0d695b8"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/u/UrzasHotTub.java",
+        "blob": "a838a108aef5ea8614b233e02e02465096251c30"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/v/VirtualAssistant.java",
+        "blob": "3d3ef51ed9c83bf2156225143877a1ae6ff5d01c"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/v/VoxChildOfTheCollective.java",
+        "blob": "42bce815efe7979b778b494d1e203badefbe1eb9"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/v/VulcanMindMeld.java",
+        "blob": "45d100172c7db0c92827246d0e1aff26c86b999d"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/w/WhirlwindKillerCyclone.java",
+        "blob": "4f00dee3fd0f1ac5ca28a5be5a6b6553e8604339"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/w/WillRikerFirstInTheField.java",
+        "blob": "3124f042bca818a0e356d6e005d58914565fe82f"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/y/YumeChroniclerOfValor.java",
+        "blob": "1ada123ed5a90d8e2ac0c520be5b8183664bf23e"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/z/ZeframCochraneWarpPioneer.java",
+        "blob": "af9e9678687acd411ee9378a361371fd4fd75589"
+      },
+      {
+        "path": "Mage.Sets/src/mage/sets/AvatarTheLastAirbender.java",
+        "blob": "56a1b6f411a5fb84410faa6f4ed08ccb26fff2dc"
+      },
+      {
+        "path": "Mage.Sets/src/mage/sets/MagicFest2026.java",
+        "blob": "6b17b3a9e060f22675dc60d540d8c3cd647a8324"
+      },
+      {
+        "path": "Mage.Sets/src/mage/sets/MarvelSuperHeroesCommander.java",
+        "blob": "190ff31236ad6874b777fff0c767bba9455a903c"
+      },
+      {
+        "path": "Mage.Sets/src/mage/sets/MysteryBoosterCommanderEdition.java",
+        "blob": "7a35a29e1d9a4b54b3b40dcffa8211e3d7ade0ac"
+      },
+      {
+        "path": "Mage.Sets/src/mage/sets/RealityFracture.java",
+        "blob": "c051ec407be7929118ecabe3b244755720eca98d"
+      },
+      {
+        "path": "Mage.Sets/src/mage/sets/StarTrek.java",
+        "blob": "83c8c8344218ab8ef6955eb79fadc7d287784c70"
+      },
+      {
+        "path": "Mage.Sets/src/mage/sets/StarTrekCommander.java",
+        "blob": "3ed5721076690ed1fcb5980deee0461900067da7"
+      },
+      {
+        "path": "Mage.Sets/src/mage/sets/TheHobbit.java",
+        "blob": "855b7cc4b9a9782b7da59ddb4fa76e12e004f961"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/abilities/keywords/ForetellTest.java",
+        "blob": "29145928fbb739f52da5d414d8b176d88cbc3696"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/fra/LootTheAnomalyTest.java",
+        "blob": "2c9da4fbb8c37097729ac78a4545a1d8046ba5fb"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/fra/NullSummonerTest.java",
+        "blob": "4f391bc4c4669fca6b9bb1e40d3ddecb859b6a2f"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/frc/TeferisReproachForkTest.java",
+        "blob": "6ccb67e6832cad2601bc0a0c8a85f9fc9e47ea51"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/hob/GalionElvenkingsButlerTest.java",
+        "blob": "b7f6f0746b579be64014cad53c72e07859f8b2f2"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/hob/GollumRiddleMasterTest.java",
+        "blob": "424a446ba014abe514a686884962ce642231336b"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/hob/OldFatSpiderCantSeeMeTest.java",
+        "blob": "faebb59960cd8a73c65bf894b6bd787fbcb88546"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/hob/RhovanionRampagerTest.java",
+        "blob": "9e1d5e861a08e14abaf06a3b5bcb39b1510906b2"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/hob/RoadsGoEverEverOnTest.java",
+        "blob": "e6de2260d05df0e9dde9b4d2b80d12c14f5991fd"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/hob/SupperForSpidersTest.java",
+        "blob": "406fbcfd0cd1b516dbed9bfaa2e5c1b3ab361d6c"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/ice/KrovikanVampireTest.java",
+        "blob": "ba47466633d26dd9c998c03f12bb79bf9822b397"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/jou/MandateOfPeaceTest.java",
+        "blob": "11a4ede92a1208f8bba04f7851ade230e9a71dea"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/mbc/ChiraAllInTest.java",
+        "blob": "a2b2bbbec510ba97ecf88887bf6025e3126dff16"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/mbc/DragonsSmileTest.java",
+        "blob": "73a5da6ff9f10aae14f6e189bcc062ccfad1b1f7"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/mbc/GlavaFiveAdventsMageTest.java",
+        "blob": "e279baed522a68d86ffb3761462fdf3d4b0f0212"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/mbc/GusthaEbbasdotterTest.java",
+        "blob": "bbb2bba9962c3da48ed6d47310eea9a3905e3104"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/mbc/ItazuraLingeringWickMultiplayerTest.java",
+        "blob": "65bdfb06b64e37f01e3f22a12a86b37e422855d8"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/mbc/JabsMistressOfMockeryTest.java",
+        "blob": "8ab84132e9c8e5e895000f2cd9b4f3253a554e10"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/mbc/KurokiThiefOfTalentsTest.java",
+        "blob": "d8ac96a196b589c7d9ae1ae1ef610f0953801d14"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/mbc/MassimoTheMagicianTest.java",
+        "blob": "50d64cef85f7641ce558b80f5f70be9e49e8885a"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/mbc/MatocLavamancerTest.java",
+        "blob": "a61f9bd0e315c5980376a74af01b59329de39b30"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/mbc/MissHighwaterTest.java",
+        "blob": "85e9d78bed441c8ecd501a81db6dab75712e8d11"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/mbc/OlindaTheObliviousTest.java",
+        "blob": "6b5bcc6e586d9da9f6164ad5d1435d68bf9432a5"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/mbc/SahirVisitorInDarknessCommanderTest.java",
+        "blob": "8e1ae6ae8c654b58a0aae8f4ff74a300ff0e745f"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/mbc/SahirVisitorInDarknessTest.java",
+        "blob": "96481625880dc5157ab3da81ab43eb5090542d3a"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/mbc/SashAndWaistcoatUnmenTest.java",
+        "blob": "865a835185e90302aedae49f1186134a8da57a30"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/mbc/TheMadcapJesterMultiplayerTest.java",
+        "blob": "9a8cfb91351ecbaf7866d27a96c66f231b0fff91"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/mbc/TheMuckslingerGangTest.java",
+        "blob": "806780cc99a21929cf0b6d02a236657db8fde4c1"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/mbc/TheUnluckiestPlaneswalkerMultiplayerTest.java",
+        "blob": "82d06f0a7e6ab2d23e445ecf028fbd7874ebe62a"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/mbc/TheWeaverKingMultiplayerTest.java",
+        "blob": "80283ef861d41fb48036be3815d8b8f40988cf78"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/mbc/TresserhornsLordReturnedTest.java",
+        "blob": "1e22e0a725b91b2a4d699bcbdeee7ac21f1fd31d"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/mbc/YumeChroniclerOfValorTest.java",
+        "blob": "bc84d00857c27842689e1d2f4f3d44a87277371a"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/msc/GalactusDevourerOfWorldsMultiplayerTest.java",
+        "blob": "fa526c4a706097379de77cee1a4c2aa43869545d"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/msc/HulklingYoungAvengerTest.java",
+        "blob": "af39568cd93f15c2eed8dca1a10cfcb6570b6ba6"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/msc/MoltenLavamancerTest.java",
+        "blob": "86cc8a39395c4af205738604692ce901fc682831"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/msc/NickFurySpymasterTest.java",
+        "blob": "19aeff9ba5ae3b133619c1f9155dd5aa2970ba73"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/msc/PickUpThePaceTest.java",
+        "blob": "b783672dc964701f711e68e714bb005ef06556d9"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/msc/QuantumReductionTest.java",
+        "blob": "4cb10d2a5adb0db92b71bdbe772d058c45b9ab6a"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/msc/StrategicInterventionTest.java",
+        "blob": "ea51367d03c221178aa2169c445d5ad0a3fecaef"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/msc/VirtualAssistantTest.java",
+        "blob": "8ed9db8b897f1b596774db809c67826abeb33d01"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/msc/WhirlwindKillerCycloneTest.java",
+        "blob": "c7c2b9cb693d67aea6bf82098ab23e8e09ff0696"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/tla/AzulaCunningUsurperTest.java",
+        "blob": "4900509cd6d5cc235088a682a01185d321f5456f"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/tla/SecretOfBloodbendingMultiplayerTest.java",
+        "blob": "7c7e9cb8f8bd3bac4dd829346567c6cca182656b"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/tla/SecretOfBloodbendingTest.java",
+        "blob": "e2256150f4c7bb292c57de11a9e66e3b2745bc25"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/AlexanderShipsFoolMultiplayerTest.java",
+        "blob": "7bf122bf1188e2485d6946ebacc11ed8533a4980"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/AlexanderShipsFoolTest.java",
+        "blob": "255fc43fa46338369e517aa5377a56e081276a49"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/AmbassadorKEhleyrMultiplayerTest.java",
+        "blob": "3926f6960f8a76c494ade020dbd92da0c56d48c8"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/AmbassadorKEhleyrTest.java",
+        "blob": "42decfaa9bc97ee09f9c334c14f602babc74ad23"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/BElannaTorresScrapperTest.java",
+        "blob": "29a9836a076c060a4ec4ce454d0dc201dbeff286"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/ChekovAndMcCoyTest.java",
+        "blob": "17bfd4efc3454086a534977969db127b33c8da21"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/ChiefMontgomeryScottTest.java",
+        "blob": "33c4e3fa341469fe694062f68e52a83a065d178b"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/CmdrTroiOutgoingEmpathMultiplayerTest.java",
+        "blob": "f7e068b79838aaaf794a204b7507bb267ebb29f0"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/ColossalCloneMasterTest.java",
+        "blob": "be6fec6e6a264533ffbd0ef860c7a4aefc551fe4"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/EnsignHarryKimOperationsTest.java",
+        "blob": "93cb8c2e1c71d7b6514e4b9e31e6880e2ff09a15"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/ExtractionIntegrantTest.java",
+        "blob": "d2fdcf7abf1117041cf42d6614b6ab5047905e8a"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/EzriDaxNewlyJoinedTest.java",
+        "blob": "206b4f8b72c97013950e313188cd7741159027ed"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/GrilkaWidowedWarriorTest.java",
+        "blob": "7eb9afc4875cd8fe096c332d2c3e726ab5258e1c"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/JaniceRandEssentialAideTest.java",
+        "blob": "476b5d3b508235d56db5371053a7aef9f843344d"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/JulianBashirFrontierDoctorTest.java",
+        "blob": "35e015818955b23e440ff99efb26d2b5db5bdc7b"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/KangSuspiciousCaptainTest.java",
+        "blob": "3759431b0aa2538ae6ad7e4298a02ade6bddb243"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/KesEvolvingTelepathTest.java",
+        "blob": "4a24d0318ed200fc0ea20cb0df8474b919be0078"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/LaForgeThoughtfulAsEverTest.java",
+        "blob": "6a1f9a44cdb31a2eeb504b8a2c8954a868665aca"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/LieutenantNyotaUhuraMultiplayerTest.java",
+        "blob": "80a11ec188558612ca4108f6b48cf62524c67ed0"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/LieutenantNyotaUhuraTest.java",
+        "blob": "c5ec1702cc13f1cde328cff6eebb4f7d8b367c62"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/LtArexEverAdaptingTest.java",
+        "blob": "fae1ad76c64d2c35f1b1599c5b4db1c3e96336f8"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/MercifulMandateTest.java",
+        "blob": "b603ffacdecce1265091adbe772ae54ffac4aae4"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/PlanetKillerMultiplayerTest.java",
+        "blob": "03a5ef4abf114a4eb022be50f73454ff7c48b110"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/PlanetKillerTest.java",
+        "blob": "e70a48006834fb35f8955c6a9c49a87dab67ef71"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/QYourIllustriousHostTest.java",
+        "blob": "86b12f74835cb172e6e6e1bb8a6e4d5c449130e1"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/QonosQuartermasterTest.java",
+        "blob": "6f18d741875d6750f1d9dcfbac7610756d07d7ca"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/RegBarclayFidgetyFantasistTest.java",
+        "blob": "5a96e1fc5d6288040137f3c68f66b0c5e8ccd02e"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/RightOfVengeanceMultiplayerTest.java",
+        "blob": "891eeb658047f80980f8edff1ad7881e211e50b9"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/RightOfVengeanceTest.java",
+        "blob": "665ecadc25d8dd0811837c1a8ffe42d50f3973e6"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/SSBotanyBayMultiplayerTest.java",
+        "blob": "43f969a5afac4d933447df74d4622479964a5881"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/SSBotanyBayTest.java",
+        "blob": "356404dfc5b47120a77d690a1a0be9db6e456622"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/SevenOfNineTertiaryAdjunctTest.java",
+        "blob": "48d9d415e6d17e4e59347229cf8b1a91661e0b96"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/SinsOfTheFatherMultiplayerTest.java",
+        "blob": "358b6bc4bacc879fe8e49367dc7b6404b43f4cb1"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/SinsOfTheFatherTest.java",
+        "blob": "34e0776a435e1273f7771c59cd62e433b57fd01d"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/SpockVoiceOfReasonTest.java",
+        "blob": "c1611cefbe566371f715a17f1e61776598c543aa"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/SuluHeroicHelmsmanTest.java",
+        "blob": "dea3011bcadc1beaf1c427c693a36ff026a51720"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/TPringNeverPartedTest.java",
+        "blob": "e2062aa716d8fb64776e71be65f36ded43de9344"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/TheGuardianOfForeverMultiplayerTest.java",
+        "blob": "aa4e41344b783a40f977464f7b6138dfde294748"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/TheGuardianOfForeverTest.java",
+        "blob": "b7b4779c6a2448ce0ffe14813e73c7d0f7da4e84"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/ThePromiseOfKahlessTest.java",
+        "blob": "93565e6de15212c97e41effd8c8f715bcebb89e2"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/TuvokChiefTacticalOfficerMultiplayerTest.java",
+        "blob": "b1edb46a0d563bdca33ed17a335da4999289ce4d"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/USSEnterpriseCTimeTossedTest.java",
+        "blob": "377fd345dffe7e8e50d842413eb492afd03cbc30"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/USSFarragutBoldExplorerMultiplayerTest.java",
+        "blob": "981c6af3e85bb5371ba04ca7b42388cc329376a7"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/USSFarragutBoldExplorerTest.java",
+        "blob": "dfb791fd5471f9a1256c7355b623e6d2e42811c9"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/USSStargazerHereAndThereTest.java",
+        "blob": "a05893f41c00c2682daa11228ba38a591714bbd0"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/UnificationMultiplayerTest.java",
+        "blob": "c149a16c7c938087f694f712e7995f31c2a5ea47"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/UnificationTest.java",
+        "blob": "3b1d2ffbed2a336aca80fe9ce668c385dbd2a7a5"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/VoxChildOfTheCollectiveMultiplayerTest.java",
+        "blob": "819f1f82142d72f836c77889b3504830cf035ad2"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trc/VoxChildOfTheCollectiveTest.java",
+        "blob": "37403f3b4b97b4790aa73b6c75fc26364a41fa8d"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/AllGoodThingsTest.java",
+        "blob": "b83661d41ba9ea121fab9212b253f7da7059a465"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/BlastoneuronMultiplayerTest.java",
+        "blob": "7445a182a68c4e45351beae01fdcc50257508757"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/BlastoneuronTest.java",
+        "blob": "2e26a27d589ac6189991f9368b3a519b374191fb"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/BradBoimlerEagerEnsignTest.java",
+        "blob": "8874fd32544ed6647257adfb01efc12b9717253c"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/BranchingTimelineTest.java",
+        "blob": "c448868a3310b92f1d3c120b83961a886cb0d5d3"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/BrazenBluffTest.java",
+        "blob": "f723087e33aa66840228f1d8a576a30f19078dd1"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/CombadgeTest.java",
+        "blob": "690a0228b11dbde1ce83914bd1b84cf4acd4360b"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/DathonHisHeartOpenTest.java",
+        "blob": "c7808da24e29cee1b2b04927506c26f3971bf82e"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/DominionInfiltrationMultiplayerTest.java",
+        "blob": "1e1935a6893fd4dbfe7ab8c66aad4b9626cdc500"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/DominionInfiltrationTest.java",
+        "blob": "2786a875ac9d5b9d422cfe16ed98e26d13e75da2"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/DominionSaboteurTest.java",
+        "blob": "35aff48bd40af2ee7ed5b13048b7a4b94f97a1c1"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/DrLeonardBonesMcCoyTest.java",
+        "blob": "59878cb28fbf4e4cc974c2889fb8061aa54fbf8d"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/DrMcCoySurlySurgeonTest.java",
+        "blob": "78e7a5ac465243edb373175f2b131ce171b1af5e"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/EnsignPavelChekovMultiplayerTest.java",
+        "blob": "8c6b07a8f1aec14028119ec02204759f4418f18c"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/EnsignPavelChekovTest.java",
+        "blob": "3fd0396bc7dde13ecc75d3e7fd30d0854211e7b0"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/EricaOrtegasPluckyPilotTest.java",
+        "blob": "30a590564d4a617d03ed8d444fb7c076e6667020"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/ExploratoryMissionTest.java",
+        "blob": "babc09fea5d079568cc49b7047b9b9e65328f8d6"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/GowronEagerForBattleTest.java",
+        "blob": "b933f1467dc48382790217b9f30edbb72da1258a"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/GrayAndAdiraForeverJoinedTest.java",
+        "blob": "0826abeb0a3cecf6df9a2d692ce9d85ac501d56f"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/GwyndalaTheProgenyTest.java",
+        "blob": "11fa26bfd7115bebcc3a0ebb4fb4e1b1b7109f86"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/HMSBountyUnlikelyTimeshipMultiplayerTest.java",
+        "blob": "0c6205c06ff2e192e81bddc8c61e5277a64e8e38"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/HMSBountyUnlikelyTimeshipTest.java",
+        "blob": "284e9b2600fb22e98d56e5b93ee0769e60c57ffa"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/HoloEngineerTest.java",
+        "blob": "bafc0d850a2546f51adbb777088841b552f009a6"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/IsolinearProcessorTest.java",
+        "blob": "014dd67c4e937c11749616f32073043acca7f6db"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/KaiWinnFaithlessLeaderMultiplayerTest.java",
+        "blob": "5b060cd6a3c0e9442a40b92868351fc1a6f9814f"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/KaiWinnFaithlessLeaderTest.java",
+        "blob": "b5cfadf0475e6e8767299b320e2ba7a798f1f937"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/KhanVengefulHeartTest.java",
+        "blob": "52430f58dc51d56fc2bddd7361788944d8a89259"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/LtCmdrGeordiLaForgeTest.java",
+        "blob": "fe84bec19b273c50a94d2371522e1547c7b1cf1a"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/LwaxanaTroiCharmingGuestTest.java",
+        "blob": "01beef956dbc2d970c18c6868148a9f7b33b2545"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/MaroonedTest.java",
+        "blob": "525e8f56effb2008d9e4586b0c4e2a0dfedbbefb"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/MilesOBrienTransporterOpsTest.java",
+        "blob": "130de5eb510531bc0561bf59538903cf723fc6bf"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/MirrorUniverseIntrusionMultiplayerTest.java",
+        "blob": "66199c1a607ee9b7db637021a49588704a5f4af9"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/MirrorUniverseIntrusionTest.java",
+        "blob": "a098ba0f92f0f42a9a6b566269277c5c67fd0af6"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/NyotaUhuraCommunicationsTest.java",
+        "blob": "c0397d73fcbde01f83b86184e625da0e2c8b8396"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/OverflowSubmatrixTest.java",
+        "blob": "e20056dd0220b45d184b525b727ef41e3a2afff4"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/QStackingTheDeckTest.java",
+        "blob": "5fc7225fe0660c30ee4c19668e043fff68362844"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/QuarkHumbleProprietorMultiplayerTest.java",
+        "blob": "6eb87e787ae20233d854df0eb9aaa0a51ae48f67"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/RulesOfAcquisitionTest.java",
+        "blob": "6f4e7bbcc10568b157d2e3d61fcc850d19bd80e2"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/RutherfordUpgradedEnsignTest.java",
+        "blob": "9281cd2dbae9fd85159ebcf979f6f248e83fe3d1"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/ScottyMiracleWorkerTest.java",
+        "blob": "c562155d368aa35f34e1a5cc5674e0978b7af1bb"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/Species8472Test.java",
+        "blob": "589563e5d0e1ef8aed5115ee4b5c3d21f6daef64"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/SuluSpaceSwashbucklerTest.java",
+        "blob": "7d2c8c169b868d6e06b3db0fffdb2e293f34c084"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/TargWranglerTest.java",
+        "blob": "84e84c7a86a115c05ca279af540db394639a9d3c"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/TashaYarOutOfTimeTest.java",
+        "blob": "cd2889c55400f7137b964a25b33a079d714f91f9"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/TemporalConquerorTest.java",
+        "blob": "8f591c753b231a418c0f375d8e25e574dfc9d074"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/TheHolodeckMultiplayerTest.java",
+        "blob": "1d6b59cdf451d143cb8b55c28ea4a88456f5eaee"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/TheHolodeckTest.java",
+        "blob": "16f15fb2e14d444e83a8fe5fbd17744280782169"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/TheInnerLightTest.java",
+        "blob": "a2ba080ad9f295335964df926a0b2ad365b9fa29"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/TheMeasureOfAManTest.java",
+        "blob": "16cc1baf3fa192d3ba504cc91693e29a7e6edb9e"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/TheNeedsOfTheManyTest.java",
+        "blob": "affa9e809ebeade13f00a6b4be83aac14260d839"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/TheWrathOfKhanMultiplayerTest.java",
+        "blob": "942f8b4c99b9b7103e2cb372a90dca35f87b3531"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/TheWrathOfKhanTest.java",
+        "blob": "97e447b9304bef56fb90de300abcbe7dcb4d3d7c"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/ThoseOldScientistsTest.java",
+        "blob": "224ac5d066c93e15996650d3e871c7a66db25e25"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/VulcanMindMeldMultiplayerTest.java",
+        "blob": "ef30901b6787b13192ac3b549bacc9eb8f7c3205"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/VulcanMindMeldTest.java",
+        "blob": "73909d0c4dfb40637b2dc0d7e13b1778c4ec25b5"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/WillRikerFirstInTheFieldTest.java",
+        "blob": "1d886795c9d0314509ffa1e823d8820afe1e1bba"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/ZeframCochraneWarpPioneerTest.java",
+        "blob": "8cdd9cdcdf82ad638bc6ff61c7074bdd61bce6b5"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/who/RassilonTheWarPresidentForkTest.java",
+        "blob": "7e9dd3005af2152291c2bb9462fe5a64d2517ff0"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/combat/MustBeBlockedAndMenaceTest.java",
+        "blob": "8e9bfb14e8eb8eca2bf811f206fd77d6272e91c5"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/commander/multiplayer/CommanderZoneApnapTestBase.java",
+        "blob": "923fdf6ae2add34902e3fe6c1a15f22e7467ba01"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/commander/multiplayer/OpponentLifeAfterLeave4PTest.java",
+        "blob": "153e4e28a4f7afbf6388d4962abdfd6d3522f926"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/commander/multiplayer/OpponentsCountAfterLeaveTestBase.java",
+        "blob": "f66c09eb48740866165ff598cb06d267e1ec2201"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/mulligan/LondonMulliganSerumPowderTest.java",
+        "blob": "c978188bc88aea382f03bf1d2c57b1b2c0ed4f68"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/mulligan/LondonMulliganTest.java",
+        "blob": "98862dcdf06da5a0b2dc6ebc5f916018b3a98133"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/mulligan/MulliganTestBase.java",
+        "blob": "3eb3b9d95d30f1875ae353c006dd97d06e559c0f"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/player/TestPlayer.java",
+        "blob": "9d6852c6a8af2c4f98d0ada988188fbc41281134"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/serverside/deck/CommanderDeckValidationTest.java",
+        "blob": "47f99103ce579d5aaea2a9a22e4dc2b8a4221ece"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/serverside/performance/SerializationTest.java",
+        "blob": "61830567a690146a3357c4088e81b2a5490207ea"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/serverside/ws212/WS212SeededRulesConsumersTest.java",
+        "blob": "db25f07429398bc2350cf8f76f54924e0e8f3a72"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/serverside/ws54/WS54SeededReexecutionTest.java",
+        "blob": "505a5ca589efff9f9702d454e057505f6e409b79"
+      },
+      {
+        "path": "Mage/src/main/java/mage/abilities/Modes.java",
+        "blob": "eefb43cc9425669021b60839884ac7c68c3e85aa"
+      },
+      {
+        "path": "Mage/src/main/java/mage/abilities/common/CrewStationTripledPowerAbility.java",
+        "blob": "8a2d99b3bb89a74733ed73cb2ff7fb61d93e6062"
+      },
+      {
+        "path": "Mage/src/main/java/mage/abilities/common/NegativePowerCombatDamageAbility.java",
+        "blob": "3032a8ec2a4f6ddd68b5d8436cde7543081f305d"
+      },
+      {
+        "path": "Mage/src/main/java/mage/abilities/keyword/AssistAbility.java",
+        "blob": "789baa7afafd8d14430e2a242fc61defb07feae6"
+      },
+      {
+        "path": "Mage/src/main/java/mage/abilities/keyword/BeamMeUpAbility.java",
+        "blob": "1778f78608111e4fb9d72c49b34ec917788ea34b"
+      },
+      {
+        "path": "Mage/src/main/java/mage/abilities/keyword/CrewAbility.java",
+        "blob": "cc6cd5a9ed65af483a4e14b0f3c56c9966c7f0e8"
+      },
+      {
+        "path": "Mage/src/main/java/mage/abilities/keyword/ForetellAbility.java",
+        "blob": "1d457ac12765865ffa8354c4bf88b2149a2107c6"
+      },
+      {
+        "path": "Mage/src/main/java/mage/abilities/keyword/StationAbility.java",
+        "blob": "4921bddd15e01d6c6fffebca1d0b95acaa7b0df0"
+      },
+      {
+        "path": "Mage/src/main/java/mage/cards/CardImpl.java",
+        "blob": "42e3c6d470452289edc56dfa02181112db1b3b87"
+      },
+      {
+        "path": "Mage/src/main/java/mage/cards/repository/CardInfo.java",
+        "blob": "70baf951c0e70ef09028af87b46a93600c7e2bbf"
+      },
+      {
+        "path": "Mage/src/main/java/mage/counters/CounterType.java",
+        "blob": "693a0ceccb7f016c7af1c7256d547ccab217669a"
+      },
+      {
+        "path": "Mage/src/main/java/mage/filter/predicate/permanent/CanBeBeamedUpPredicate.java",
+        "blob": "24b2789d7526f247b580da6160d82bf3acd2be24"
+      },
+      {
+        "path": "Mage/src/main/java/mage/game/GameImpl.java",
+        "blob": "e2fc59b4758847ae81d38037f9b983506db576f6"
+      },
+      {
+        "path": "Mage/src/main/java/mage/game/GameState.java",
+        "blob": "c8d74afd561ede0826d4a045f3b8e4ef37e4d013"
+      },
+      {
+        "path": "Mage/src/main/java/mage/game/combat/CombatGroup.java",
+        "blob": "4b2b8bd198f718c117ecb52407f75151196d6b9b"
+      },
+      {
+        "path": "Mage/src/main/java/mage/game/events/AddCountersEvent.java",
+        "blob": "be62572c1fbc363436221a8ff1736924edcd03eb"
+      },
+      {
+        "path": "Mage/src/main/java/mage/game/events/DiscardedCardsEvent.java",
+        "blob": "11bf350c4000527e12ae8ad0a38038b8c6745109"
+      },
+      {
+        "path": "Mage/src/main/java/mage/game/events/EntersTheBattlefieldEvent.java",
+        "blob": "fbf24bf273db3c584a5aca660ee5aa7f6b689e56"
+      },
+      {
+        "path": "Mage/src/main/java/mage/game/events/GameEvent.java",
+        "blob": "2de7df385af0f07bd9718c3a67d1b49e881b593a"
+      },
+      {
+        "path": "Mage/src/main/java/mage/game/events/LifeLostEvent.java",
+        "blob": "f6298fafdf37a7bc3ccd29d7b12fc3bd7165fce8"
+      },
+      {
+        "path": "Mage/src/main/java/mage/game/mulligan/LondonMulligan.java",
+        "blob": "f2b11699c775afad76c0d4bb7a50e5a951183567"
+      },
+      {
+        "path": "Mage/src/main/java/mage/game/permanent/Permanent.java",
+        "blob": "b58ed0f2286399a3a11394b3fe117d091b2ee27f"
+      },
+      {
+        "path": "Mage/src/main/java/mage/game/permanent/PermanentImpl.java",
+        "blob": "545cab04f9e038851d7baf1954c9d83750fe4496"
+      },
+      {
+        "path": "Mage/src/main/java/mage/game/permanent/token/NeurofluxHeirloomToken.java",
+        "blob": "cff8cc135a172c189ffa62a607ef8ecbe75c1ce5"
+      },
+      {
+        "path": "Mage/src/main/java/mage/game/permanent/token/SpacecraftIllusionToken.java",
+        "blob": "7f0d0dcb60eb307404a4effda55a7f2f959a19e8"
+      },
+      {
+        "path": "Mage/src/main/java/mage/game/turn/Phase.java",
+        "blob": "11336d798e3a76c8a6f766456c45c6adaeb63057"
+      },
+      {
+        "path": "Mage/src/main/java/mage/game/turn/Turn.java",
+        "blob": "0f8d6157949bba13621ea8a5ffeb534972473971"
+      },
+      {
+        "path": "Mage/src/main/java/mage/game/turn/TurnMod.java",
+        "blob": "e63946c5958a53c4f5b492fc0d3f9cb79516d9b3"
+      },
+      {
+        "path": "Mage/src/main/java/mage/game/turn/TurnMods.java",
+        "blob": "8dfa77a1d0f33d341275393787dc386f86317060"
+      },
+      {
+        "path": "Mage/src/main/java/mage/players/Player.java",
+        "blob": "e82a105891d7ed30bc877bbf369f10b94bb0356b"
+      },
+      {
+        "path": "Mage/src/main/java/mage/players/PlayerImpl.java",
+        "blob": "2530c3ca583e9632a1c9230074370d54329ffe81"
+      },
+      {
+        "path": "Mage/src/main/java/mage/target/TargetImpl.java",
+        "blob": "1dba05f44c1bb132aa971f4cc700d02cdf36aa0d"
+      },
+      {
+        "path": "Mage/src/main/java/mage/util/CardUtil.java",
+        "blob": "ce2fb269a1b59c1da4e83e5d26fc62646fd1477c"
+      },
+      {
+        "path": "Mage/src/main/resources/tokens-database.txt",
+        "blob": "1a876de7f01dde773077356654df1b6ce9241702"
+      },
+      {
+        "path": "Mage/src/test/java/mage/WS54RulesRngTest.java",
+        "blob": "a45430f677eb8c2829a4ca3a86943f738cc6278a"
+      }
+    ],
+    "engine_classes_changed": true,
+    "engine_classes_note": "35 files under Mage/, 137 under Mage.Sets/, 163 under Mage.Tests/, 4 others. PlayerImpl.getManaAvailable is unchanged.",
+    "dependency_change": false,
+    "build_files_changed": [],
+    "version_change": {
+      "from": "1.4.63",
+      "to": "1.4.63",
+      "note": "unchanged"
+    },
+    "card_pool_note": "cards of the sets FRA, HOB, MBC, MSC, TRC and TRK added; no card removed"
+  },
+  "not_in_pin": [
+    "review finding R11-12 (draft and server code): not decided by the Owner",
+    "control of another player by an AI seat (limit that existed before)"
+  ],
+  "native_qualification": {
+    "full_mage_tests": {
+      "command": "LC_ALL=C.UTF-8 mvn test on Mage and Mage.Tests, whole modules, one process",
+      "commit": "31e529117ac48124f62da7612f48dda6cea7db75",
+      "executed_on": "31e529117ac48124f62da7612f48dda6cea7db75",
+      "tests": 10572,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 150,
+      "status": "LOCAL_OBSERVED",
+      "note": "Run locally, no CI credit: GitHub Actions is disabled on the fork. One process, on the pin itself; sha256 of the local log 95e5ffd591f50d4a50c77ba45d0f269709945ca07c5b6dfc39032e677210980e. An earlier full run on b26df0828c had one failure (SupperForSpidersTest.foodArtifacts, a test that let Murder be paid with the only Mountain); the PR head 4e41666879 corrects that test line. Module Mage: 148 tests, 0 failed."
+    },
+    "mage_verify": {
+      "command": "LC_ALL=C.UTF-8 mvn test on Mage.Verify (28 entries, 8 of them skipped)",
+      "commit": "31e529117ac48124f62da7612f48dda6cea7db75",
+      "executed_on": "31e529117ac48124f62da7612f48dda6cea7db75",
+      "tests": 28,
+      "failures": 0,
+      "errors": 0,
+      "status": "LOCAL_OBSERVED",
+      "note": "Run locally, no CI credit: GitHub Actions is disabled on the fork."
+    }
+  },
+  "local_observed": {
+    "status": "LOCAL_OBSERVED (no CI-level credit)",
+    "jars": {
+      "old": "e131683d6b855f26c90b0d0d313fdba12da66c4d18831c055331a6a5b2ca4a0c",
+      "new": "0f6a42e8f460b949165a16622f9ad85a6eadc568b88334f6f729ba909a6161ce"
+    },
+    "jars_are": "old: the build-release jar of the v23 pin with the bridge classes of Lab main 157613868 put in; new: local build of the same bridge source with the pin constant of this repin, engine installed from the tree b26df0828c49344cefa0ce3c6565fb3a642e7265, whose engine sources equal those of the pin",
+    "real_decks_36_seeds": "scripts/benchmark_xmage_full_games.py, seeds 1-36, 2 workers, 9 games per JVM: semantic hash and frame digest identical in 36 of 36 games, 0 failed, 104564 decisions per run",
+    "precon_44_pods_seed_1": "scripts/precon_pod_sweep.py, plan and game seed 1: semantic hash and decision count identical in 44 of 44 games, 0 failed, 130041 decisions per run",
+    "precon_import": "scripts/measure_precon_imports.py: 173 of 173 decks import with either jar",
+    "card_import": "every playable card of the Studio pool through the real deck import of the new engine: 32426 of 32428 import; Goblin Gang Leader and Mardu Outrider are refused, as at the v23 pin",
+    "card_facts": "data/cards/xmage_card_facts.json exported from the card database of the new engine: 120 names more, none gone, one record changed (Rassilon, the War President)",
+    "limit": "no game of these sets reached a changed or new card in a way that changes the game; the effect of the changes is shown by the engine tests of Mage PR #93, not by these runs"
+  },
+  "lab_runtime_qualification": {
+    "isolated_maven_repository": "the durable runtime evidence is the Actions run bound under bridge_suite; the job checked the commit of the XMage source, restored the engine jars from the cache keyed by that full commit and printed the two sha256",
+    "installed_artifacts_commit": "31e529117ac48124f62da7612f48dda6cea7db75",
+    "installed_artifacts": {
+      "org.mage:mage:1.4.63": "sha256 e22ceaf50bf2f9e64179d23d5484e253e68fbdb2ed1ec593afbce678e949a17a",
+      "org.mage:mage-sets:1.4.63": "sha256 593a808c3bc26126edcaeb4f69c9ec94f1ddac5ea12989573008a7bc568ee55b"
+    },
+    "bridge_suite": {
+      "command": "XMage Full Game Conformance pull_request run of PR #2649 on branch head 6a28fa3523bca718eefa585b982b55230c516dcb (XMAGE_COMMIT=31e529117ac48124f62da7612f48dda6cea7db75, checked in the job): engine-bridge mvn verify. The later commits of the branch change only this lock and the digests.",
+      "status": "COMPLETE",
+      "actions_run": 52836770032,
+      "job": 163559952070,
+      "artifact": {
+        "id": 18277565576,
+        "zip_sha256": "6f29b71218ff7ec60ea066044ebfba393e05b91ba60efd4638775128ca8e31cb"
+      },
+      "tests_run": 1329,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "skipped_is": "superseded START-2 v1.0.5 provenance test (XmageFullGameStart2ExecutionTest)"
+    },
+    "engine_identity": "XmageProvider.ENGINE_COMMIT == new_live_pin.commit and ENGINE_VERSION == 1.4.63. XmageMirroredEngineMethodPinTest: PlayerImpl.getManaAvailable is unchanged between 73aec526ed and 31e529117a."
+  },
+  "architecture_freeze_binding": {
+    "status": "UNCHANGED_BY_THIS_REPIN",
+    "engine_commit": "b479fe74fd1eaf899ff16c6a9203e74a91c0f339",
+    "engine_artifact_sha256": "ebcb7006e4e90237e82a5e27eca5dd260dfc4e9f1cf7aa851de9356740c02f2d",
+    "evidence_epoch": "qualification/current-boundary-epochs/f881d56fb33f-aef9f7f660b4",
+    "why": "the Owner-signed Architecture Freeze (2026-10-10) is bound to the epoch it was signed against; a pin move is not a re-signing. architecture_freeze.current_qualification stays on bd228e238637-f66eafc2d64f until PB-03 runs on the Lab main merge commit of this repin, AF11 is re-adjudicated for this pin and the epoch is sealed."
+  },
+  "current_boundary": {
+    "status": "REQUALIFICATION_REQUIRED",
+    "how": "Sealed epoch of the v23 pin: qualification/current-boundary-epochs/bd228e238637-f66eafc2d64f. Next: conformance evidence, merge, PB-03 no. 1, AF11 v24 + Seal 1, PB-03 no. 2, Seal 2."
+  }
+}
