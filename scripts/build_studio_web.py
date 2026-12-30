@@ -73,7 +73,7 @@ DATA_PATTERNS = ("data/research/deckbuilder_1655/mtgjson_printings_1655_*.jsonl"
 # Read requests sent as POST.
 COMPUTE = ("POST /api/strength", "POST /api/recommendations")
 # The day is part of the answer, or the answer is random.
-NEVER_PREPARED = ("/api/data-report", "/api/sample-hand")
+NEVER_PREPARED = ("/api/data-report", "/api/corpus-audit", "/api/sample-hand")
 # The pages ask for these only after a click, and they are slow to compute.
 MORE_REQUESTS = ({"method": "GET", "target": "/api/ratings/tam?players=6", "body": ""},)
 PRICE_TABLES = (

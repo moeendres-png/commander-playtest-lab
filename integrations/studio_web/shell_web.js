@@ -117,7 +117,7 @@
     const key = `${method} ${target}\n${text}`;
     const computesOnly = method === "GET" || config.compute.includes(`${method} ${target.split("?")[0]}`);
     // A report that counts days is only true on the day it was made.
-    const dated = target.startsWith("/api/data-report") ? `\n${new Date().toISOString().slice(0, 10)}` : "";
+    const dated = /^\/api\/(data-report|corpus-audit)/.test(target) ? `\n${new Date().toISOString().slice(0, 10)}` : "";
     let place = null;
     if (computesOnly && !writing) {
       try {
