@@ -976,6 +976,37 @@ def _human_seat_set(raw: object) -> frozenset[int]:
     return frozenset(item for item in raw if type(item) is int)
 
 
+def viewer_seats(header: object, viewer_seat: int | None = None) -> frozenset[int]:
+    """The seats whose hidden cards one reader of a running game may see.
+
+    A game on one screen shows every human seat (all people look at the same page). A game with
+    friends (``private_seats`` in the header) shows each person the own seat only: the seat named by
+    ``viewer_seat``, else the host's own seat, else no seat at all.
+    """
+    humans = _human_seat_set(header.get("human_seats")) if isinstance(header, Mapping) else None
+    if not humans or not isinstance(header, Mapping):
+        return frozenset()
+    if header.get("private_seats") is not True:
+        return humans
+    seat = viewer_seat if viewer_seat is not None else _whole(header.get("host_seat"))
+    return frozenset({seat}) & humans if seat is not None else frozenset()
+
+
+def seats_shown_after_end(
+    human_seats: AbstractSet[int], viewer: AbstractSet[int], frame: Mapping[str, object]
+) -> frozenset[int]:
+    """Once a game with friends has ended the hands of the AI seats are open (Owner decision
+    2026-11-17); the cards the other people held stay with them."""
+    players = frame.get("players")
+    seats = (
+        {_whole(p.get("seat")) for p in players if isinstance(p, Mapping)}
+        if isinstance(players, list)
+        else set()
+    )
+    seats.add(_whole(frame.get("seat")))
+    return frozenset(s for s in seats if s is not None and (s not in human_seats or s in viewer))
+
+
 def is_hidden_ai_pass(frame: Mapping[str, object], human_seats: frozenset[int] | set[int]) -> bool:
     """A pass or a declined offer of an AI seat, left out of everything a running human game shows.
 
@@ -1118,6 +1149,81 @@ def redact_frame_for_human_seats(
     return copy_frame
 
 
+_TABLE_ZONES = ("battlefield", "graveyard", "exile", "command", "stack")
+
+
+def hand_cards(pilot_state: Mapping[str, object], seat: int) -> list[dict[str, object]] | None:
+    """The hand of ``seat`` as its own observation shows it, or None where it is not shown."""
+    for player in _items(pilot_state.get("players")):
+        if _whole(player.get("seat")) == seat and isinstance(player.get("hand"), list):
+            return _items(player.get("hand"))
+    return None
+
+
+def remembered_hand(
+    known: Sequence[Mapping[str, object]], pilot_state: Mapping[str, object], seat: int
+) -> tuple[list[str], bool]:
+    """What a person holds while somebody else decides: the hand last shown to that person,
+    without the cards that lie open on the table by now. The second value says that the public
+    number of cards no longer fits, so the list is only the last known one.
+
+    Another seat's observation never carries this hand, and nothing is read out of it here except
+    public zones and the public count.
+    """
+    zones: list[object] = [pilot_state.get("stack")]
+    count: int | None = None
+    for player in _items(pilot_state.get("players")):
+        zones.extend(player.get(zone) for zone in _TABLE_ZONES)
+        if _whole(player.get("seat")) == seat:
+            count = _whole(player.get("hand_count"))
+    on_table = {
+        str(card[key])
+        for zone in zones
+        for card in _items(zone)
+        for key in ("object_id", "source_object_id", "card_id")
+        if card.get(key)
+    }
+    held = [card for card in known if str(card.get("object_id")) not in on_table]
+    return [_card_name(card) for card in held], count is not None and count != len(held)
+
+
+def table_view_of(decision: Mapping[str, object], seats: AbstractSet[int]) -> dict[str, object]:
+    """The table at a decision that is still open, for the people who wait for it.
+
+    Board, stack and turn are the public part of the frame the log will get; the question, its
+    source and its options stay with the person who decides.
+    """
+    frame = redact_frame_for_human_seats(_build_open_frame(decision), frozenset(seats))
+    return {
+        **{
+            key: frame.get(key)
+            for key in ("kind", "n", "turn", "phase", "step", "active_seat", "seat", "players")
+        },
+        "stack": frame.get("stack"),
+        "decision_class": "priority",
+        "prompt": "",
+        "options": None,
+        "chosen": [],
+    }
+
+
+def _build_open_frame(decision: Mapping[str, object]) -> dict[str, object]:
+    return _build_frame(0, decision, {}, option_count=0, chosen=[], ids=True)
+
+
+def running_header(header: Mapping[str, object]) -> dict[str, object]:
+    """The header of a running game with friends: without the seed (it fixes every shuffle) and
+    without what was read out of the other people's decks."""
+    shown = {key: value for key, value in header.items() if key != "seed"}
+    rows = header.get("seats")
+    if isinstance(rows, list):
+        shown["seats"] = [
+            {k: v for k, v in row.items() if k != "deck_plan"} if isinstance(row, Mapping) else row
+            for row in rows
+        ]
+    return shown
+
+
 def redact_pilot_state_for_human_seats(
     pilot_state: Mapping[str, object],
     human_seats: frozenset[int] | set[int],
@@ -1147,8 +1253,11 @@ def read_game(
     start: int = 0,
     count: int | None = 200,
     live_game_ids: AbstractSet[str] | None = None,
+    viewer_seat: int | None = None,
 ) -> dict[str, object]:
-    """Header, the frames ``start .. start+count`` (or all if ``count is None``) and result."""
+    """Header, the frames ``start .. start+count`` (or all if ``count is None``) and result.
+
+    ``viewer_seat``: who reads a game with friends (see ``viewer_seats``); default: the host."""
     try:
         path = _log_path(data_folder, game_id)
     except KeyError:
@@ -1161,6 +1270,7 @@ def read_game(
     shown: list[dict[str, object]] = []
     shown_total = 0
     human_seats: frozenset[int] = frozenset()
+    viewer: frozenset[int] = frozenset()
     entries: Iterable[dict[str, object]]
     if count is None or count > 0:
         entries = _entries(path)
@@ -1171,6 +1281,7 @@ def read_game(
         if kind == "header":
             header = entry
             human_seats = _human_seat_set(header.get("human_seats"))
+            viewer = viewer_seats(header, viewer_seat)
         elif kind == "result":
             result = entry
         elif kind == "frame":
@@ -1180,12 +1291,12 @@ def read_game(
             elif start <= total < start + count:
                 frames.append(entry)
             total += 1
-            if human_seats and not is_hidden_ai_pass(entry, human_seats):
+            if human_seats and not is_hidden_ai_pass(entry, viewer):
                 in_slice = (
                     shown_total >= start if count is None else start <= shown_total < start + count
                 )
                 if in_slice:
-                    redacted = redact_frame_for_human_seats(entry, human_seats)
+                    redacted = redact_frame_for_human_seats(entry, viewer)
                     shown.append({**redacted, "n": shown_total + 1})
                 shown_total += 1
     if header.get("schema") != LOG_SCHEMA:
@@ -1198,10 +1309,17 @@ def read_game(
             count is not None and count <= 0
         ):  # the outline counts every frame: read them to count the shown ones
             shown_total = sum(
-                entry.get("kind") == "frame" and not is_hidden_ai_pass(entry, human_seats)
+                entry.get("kind") == "frame" and not is_hidden_ai_pass(entry, viewer)
                 for entry in _entries(path)
             )
         frames, total = shown, shown_total
+        if viewer != human_seats:
+            header = running_header(header)
+    elif viewer != human_seats:
+        frames = [
+            redact_frame_for_human_seats(f, seats_shown_after_end(human_seats, viewer, f))
+            for f in frames
+        ]
     out_path = path.parent / f"{_checked_id(game_id)}.out"
     out_content: str | None = None
     if out_path.is_file():

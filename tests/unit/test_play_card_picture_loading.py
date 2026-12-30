@@ -38,7 +38,9 @@ console.log(JSON.stringify(out));
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
 def test_a_card_shows_its_name_until_the_picture_is_there() -> None:
     js = (STATIC / "partie.js").read_text("utf-8")
-    source = js[js.index("function cardFace(name) {") : js.index("function fillCardMetaNodes(")]
+    source = js[
+        js.index("function cardFace(name, art = false) {") : js.index("function fillCardMetaNodes(")
+    ]
     run = subprocess.run(
         ["node", "-e", _SCRIPT % source], capture_output=True, text=True, check=True
     )

@@ -108,6 +108,7 @@ async function inspect(page, url, width, desktop) {
         for (const colorScheme of ["light", "dark"]) {
           for (const [width, height] of colorScheme === "light" ? [...DESKTOP, ...NARROW] : DESKTOP) {
             const page = await browser.newPage({ viewport: { width, height }, colorScheme, reducedMotion: "reduce" });
+            await page.addInitScript((theme) => localStorage.setItem("studio-theme", theme), colorScheme); // the table starts dark
             try {
               result[`${seats}x${width}-${colorScheme}`] = await inspect(page, url, width, width >= 1920);
             } finally { await page.close(); }

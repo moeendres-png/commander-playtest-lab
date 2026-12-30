@@ -444,6 +444,8 @@
   "tests/unit/test_studio_pilot_audit_seats.py": 0.1,
   "tests/unit/test_studio_plan_cost_1920.py": 7.7,
   "tests/unit/test_studio_play_concede_1829.py": 0.8,
+  "tests/unit/test_studio_play_deck_page.py": 17.0,
+  "tests/unit/test_studio_play_decks.py": 4.0,
   "tests/unit/test_studio_play_from_builder.py": 2.1,
   "tests/unit/test_studio_playgroup_atlas.py": 0.9,
   "tests/unit/test_studio_playgroup_component.py": 1.2,

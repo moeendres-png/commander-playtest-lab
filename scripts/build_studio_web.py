@@ -48,9 +48,10 @@ LEFT_OUT = frozenset(
     {
         "partie.html", "partie.js", "partie.css", "partie_tisch.js", "partie_tisch.css",
         "spielen.html", "spielen.js", "simulieren.html", "simulieren.js", "runde.js", "runde.css",
+        "spieldeck.html", "spieldeck.js", "spieldeck.css",
     }
 )  # fmt: skip
-ONLY_ON_PC = ("partie.html", "spielen.html", "simulieren.html")
+ONLY_ON_PC = ("partie.html", "spielen.html", "simulieren.html", "spieldeck.html")
 # Repository data the BUILD routes read while running (the store holds everything imported).
 DATA = (
     "config/rules_engines.json",

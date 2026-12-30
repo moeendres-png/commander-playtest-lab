@@ -53,6 +53,8 @@ from . import (
     deck_spread,
     engine_check,
     experiments,
+    friends,
+    friends_web,
     games,
     gc_band,
     import_all,
@@ -121,6 +123,7 @@ from .decks import (
 )
 from .images import image_cache_status, public_card, web_image_url, web_image_url_by_name
 from .launch import MAX_GAMES_PER_JVM, MAX_WORKERS, MIN_GAMES_PER_JVM, MIN_WORKERS
+from .play_decks_api import play_deck_router
 from .source_layers import freshness as source_freshness
 from .source_layers import recent_dated_sources, source_layers
 from .sources import source_inventory_payload
@@ -971,6 +974,7 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         from .simulations import simulation_manager
 
         yield
+        guest_server.stop()
         play_manager.shutdown_all()
         simulation_manager.shutdown_all()
 
@@ -986,6 +990,26 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
 
     def open_store() -> StudioStore:
         return StudioStore.open(data_folder)
+
+    # A table with friends: the guest server listens in the home network only while it is open.
+    friends_table = friends.FriendsHost(
+        play_manager,
+        lambda: games_home(),
+        friends_web.deck_loader(open_store, lambda: games_home()),
+    )
+    guest_server = friends_web.GuestServer(
+        lambda: friends_web.guest_app(
+            friends_table, play_manager, open_store, lambda: Path(games_home()), _CSP
+        )
+    )
+    app.state.friends_table = friends_table
+    app.state.guest_server = guest_server
+
+    @app.exception_handler(friends.FriendsError)
+    async def friends_refused(_request: Request, error: Exception) -> Response:
+        return friends_web.refuse(cast(friends.FriendsError, error))
+
+    app.include_router(friends_web.host_router(friends_table, guest_server))
 
     @app.middleware("http")
     async def local_only(
@@ -3832,12 +3856,12 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
     @app.get("/img/by-name")
     @app.get("/img-name")
     def image_by_name(
-        name: str = Query(min_length=1, max_length=200), optional: bool = False
+        name: str = Query(min_length=1, max_length=200), optional: bool = False, art: bool = False
     ) -> Response:
         """``optional``: decoration such as the commander portrait; no picture is no error."""
         store = open_store()
         try:
-            url = web_image_url_by_name(store, name)
+            url = web_image_url_by_name(store, name, art=art)
         finally:
             store.close()
         if url is None and optional:
@@ -4211,7 +4235,9 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         if session is None:
             raise HTTPException(404, "no active interactive game")
         try:
-            return session.concede(None if body is None else body.seat)
+            # in a game with friends everybody gives up only for the own seat
+            seat = None if body is None or session.private_seats else body.seat
+            return session.concede(seat)
         except ValueError as error:
             raise HTTPException(422, str(error)) from error
         except TimeoutError as error:
@@ -4273,6 +4299,9 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         except (OSError, ValueError, sqlite3.Error) as exc:
             raise HTTPException(503, "Local card context unavailable.") from exc
         return JSONResponse(item, headers={"Cache-Control": "no-store"})
+
+    # Decks for playing with friends; the guests' app mounts the same routes without deletion.
+    app.include_router(play_deck_router(open_store, games_home, may_delete=True))
 
     @app.get("/curated_view/index.html", include_in_schema=False)
     @app.get("/curated_view/", include_in_schema=False)

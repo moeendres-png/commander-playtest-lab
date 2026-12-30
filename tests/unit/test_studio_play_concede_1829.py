@@ -748,6 +748,7 @@ for (const id of ["toast", "modal", "modal-box", "spectator-status", "human-deci
   if (id === "modal" || id === "spectator-status" || id === "human-decision") el.hidden = true;
 }}
 global.document = {{ activeElement: elements.get("concede-btn") }};
+global.window = {{ innerWidth: 1366, innerHeight: 768 }};
 const $ = (id) => elements.get(id) || null;
 const h = (tag, props, ...children) => {{
   const el = makeEl(tag, props && props.id);

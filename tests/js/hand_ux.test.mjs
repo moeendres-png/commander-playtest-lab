@@ -183,7 +183,7 @@ function makeHand(count, trayWidth = 500) {
 
 test("hand geometry keeps fixed cards and freezes the exposed strip at 56 px", () => {
   assert.equal(UX.HAND_MIN_STRIP_PX, 56);
-  assert.equal(UX.HAND_HOVER_SCALE, 1.4);
+  assert.equal(UX.HAND_HOVER_SCALE, 2);
   assert.deepEqual(UX.handDensity(0, 500, 128), {
     count: 0, cardWidth: 128, strip: 128, contentWidth: 0, overflow: false
   });
@@ -263,10 +263,10 @@ test("portal positioning compensates for centre scaling in a small viewport", ()
   hand.dispatch("pointermove", { clientX: 110, clientY: 530, pointerType: "mouse" });
   window.flush();
   const portal = document.querySelectorAll(".hand-hover-portal")[0];
-  // Visual maximum left/top = 200-179.2-8 = 12.8 and 300-221.2-8 = 70.8.
-  // Centre scaling adds 25.6 px horizontally and 31.6 px vertically to the unscaled box.
-  assert.equal(portal.style.left, "38px");
-  assert.equal(portal.style.top, "102px");
+  // The doubled card (256 x 316) is larger than this window, so it starts at the left/top edge, 8 px.
+  // Centre scaling adds 64 px horizontally and 79 px vertically to the unscaled box.
+  assert.equal(portal.style.left, "72px");
+  assert.equal(portal.style.top, "87px");
 });
 
 test("overflow controls, wheel, keys and horizontal drag preserve ordinary clicks", () => {

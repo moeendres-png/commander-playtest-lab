@@ -189,6 +189,7 @@ KINDS: Final[Mapping[str, Kind]] = MappingProxyType(
         "layer_overview": Kind(reads=_LAYER_READS),
         "package_candidates": Kind(reads=_IMPORT_READS),
         "package_deck_sets": Kind(reads=_IMPORT_READS),
+        "play_card_index": Kind(reads=_IMPORT_READS),
         "resolve": Kind(reads=_IMPORT_READS),
         "similar_decks_index": Kind(reads=_IMPORT_READS),
         "slot_catalog": Kind(reads=_IMPORT_READS, limit="slot_catalog"),

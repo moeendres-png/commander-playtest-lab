@@ -24,7 +24,8 @@ const StudioUI = (() => {
     if (value === "light" || value === "dark") document.documentElement.dataset.theme = value;
     else delete document.documentElement.dataset.theme;
   }
-  applyTheme(recall(THEME_KEY, ""));
+  // a page may name the scheme it starts with (the game table is dark) until the person chooses one
+  applyTheme(recall(THEME_KEY, "") || document.documentElement.dataset.startTheme || "");
 
   // ---------- small helpers ----------
   // A name/chip that opens something on click must be reachable and operable by keyboard too.
@@ -589,6 +590,7 @@ const StudioUI = (() => {
     }
 
     const showBridgeStatus = async () => {
+      if (document.documentElement.dataset?.guest === "1") return; // a guest has no Studio status
       const text = document.getElementById("shell-status-text");
       const detail = document.getElementById("shell-pop-bridge-text");
       // An unreadable status stays visibly unknown, never "loading" forever and never "sealed".

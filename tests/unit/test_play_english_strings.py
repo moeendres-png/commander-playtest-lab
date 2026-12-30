@@ -278,7 +278,7 @@ def test_partie_html_is_english() -> None:
 
 def test_partie_html_declares_english_language() -> None:
     html = (STATIC / "partie.html").read_text(encoding="utf-8")
-    assert '<html lang="en">' in html
+    assert '<html lang="en" ' in html
     assert 'lang="de"' not in html
 
 

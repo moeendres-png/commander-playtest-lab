@@ -667,7 +667,8 @@ def test_partie_board_clicks_send_only_offered_options_and_only_on_a_click() -> 
     # follows the keyboard focus as well as the mouse
     assert 'props["data-object-id"] = options.objectId' in js
     assert (
-        'h("button", props, cardFace(name))' in js and '"aria-label": clickAria(name, entry)' in js
+        'h("button", props, cardFace(name, Boolean(options.art)))' in js
+        and '"aria-label": clickAria(name, entry)' in js
     )
     assert 'el.addEventListener("focus"' in js and ":focus-visible" in js
     # only the decision of the live table is clickable, never a recorded frame

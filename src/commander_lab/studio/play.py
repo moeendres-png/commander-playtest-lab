@@ -59,9 +59,15 @@ from .games import (
     RecordingPolicy,
     cohort_fields,
     free_game_id,
+    hand_cards,
     is_hidden_ai_pass,
     redact_frame_for_human_seats,
     redact_pilot_state_for_human_seats,
+    remembered_hand,
+    running_header,
+    seats_shown_after_end,
+    table_view_of,
+    viewer_seats,
 )
 from .launch import bridge_jar_sha256, engine_command, interactive_bridge_command
 from .pilot_fingerprint import pilot_fingerprint
@@ -310,6 +316,16 @@ class PreparedGame:
     range_of_influence: str | None = None
 
 
+@dataclass(frozen=True)
+class FriendsTable:
+    """A game several people play from their own devices: each sees the own seat only.
+
+    ``host_seat`` is the seat of the person at this computer, None when the host only watches."""
+
+    host_seat: int | None
+    names: Mapping[int, str]
+
+
 def prepare_game(
     decks: tuple[RulesDeckInput, ...],
     *,
@@ -326,6 +342,7 @@ def prepare_game(
     qualification: Mapping[str, object] | None = None,
     free_mulligans: int | None = None,
     range_of_influence: str | None = None,
+    friends: FriendsTable | None = None,
 ) -> PreparedGame:
     """Scenario, pilots and log header of one game. A game played alone and a game played in a
     batch (``play_batch``) are built by this one function, so they cannot differ in setup."""
@@ -425,6 +442,14 @@ def prepare_game(
         header["free_mulligans"] = norm_free
     if norm_roi is not None:
         header["range_of_influence"] = norm_roi
+    if friends is not None:
+        header["private_seats"] = True
+        header["host_seat"] = friends.host_seat
+        rows = header["seats"]
+        for row in rows if isinstance(rows, list) else []:
+            name = friends.names.get(row["seat"])
+            if name:
+                row["player_name"] = name
     return PreparedGame(
         game_id,
         scenario,
@@ -690,6 +715,62 @@ class _InteractiveCommand:
         self.done.set()
 
 
+class _SeatView:
+    """What one person may see of a running game: their frames, their open decision, and a count
+    of the changes that are visible to them."""
+
+    def __init__(self, seats: frozenset[int]) -> None:
+        self.seats = seats
+        self.frames: list[dict[str, object]] = []
+        self.pending: dict[str, object] | None = None
+        self.revision = 0
+        # what of the last published status a page can see (see ``_publish_status``)
+        self.published: tuple[object, ...] = (None, False, (), (), None)
+        # the table while another person decides, and the hands last shown to this view
+        self.table_now: dict[str, object] | None = None
+        self.hands: dict[int, list[Mapping[str, object]]] = {}
+
+    def keep_hands(self, decision: Mapping[str, object]) -> None:
+        """Remember the own hand of every decision that shows it."""
+        seat = decision.get("seat")
+        state = decision.get("pilot_state")
+        if type(seat) is int and seat in self.seats and isinstance(state, Mapping):
+            cards = hand_cards(state, seat)
+            if cards is not None:
+                self.hands[seat] = [dict(card) for card in cards]
+
+    def forget_mulligan(
+        self, decision: Mapping[str, object], response: Mapping[str, object]
+    ) -> None:
+        """A hand that went back into the library is no longer the hand; the new one is not known
+        before the engine shows it."""
+        seat = decision.get("seat")
+        if decision.get("decision_class") != "mulligan" or type(seat) is not int:
+            return
+        options, picked = decision.get("legal_options"), response.get("selected_option_ids")
+        for option in options if isinstance(options, list) else []:
+            if (
+                seat in self.hands
+                and isinstance(picked, list)
+                and option.get("option_id") in picked
+                and str(option.get("label")).startswith("Take mulligan")
+            ):
+                self.hands[seat] = []
+
+    def show_own_hands(self, frame: dict[str, object], decision: Mapping[str, object]) -> None:
+        """Put the last known own hand on a frame of somebody else, which never carries it."""
+        state = decision.get("pilot_state")
+        players = frame.get("players")
+        if not isinstance(state, Mapping) or not isinstance(players, list):
+            return
+        for row in players:
+            seat = row.get("seat")
+            if seat in self.hands and "hand" not in row:
+                row["hand"], outdated = remembered_hand(self.hands[seat], state, seat)
+                if outdated:
+                    row["hand_outdated"] = True
+
+
 class InteractiveGameSession:
     """Manages one live XMage full-game session with one or more human seats.
 
@@ -732,15 +813,25 @@ class InteractiveGameSession:
         # Wakes held state requests (#1593); shares the state lock, so a revision is only ever
         # read together with the state it describes.
         self._changed = threading.Condition(self._lock)
-        self._revision = 0
-        # what of the last published status a page can see (see ``_publish_status``)
-        self._published_view: tuple[object, ...] = (None, False, (), ())
+        # One view for the screen everybody shares, or one per person of a game with friends (and
+        # an empty one for a host who only watches). The first is the one of this computer.
+        self.private_seats = prepared.header.get("private_seats") is True
+        own = viewer_seats(prepared.header) if self.private_seats else self.human_seats
+        self._main_view = _SeatView(own)
+        self._views: list[_SeatView] = [self._main_view]
+        if self.private_seats:
+            self._views += [
+                _SeatView(frozenset({seat})) for seat in sorted(self.human_seats) if seat not in own
+            ]
+        # seats of people who left the table: the AI decides for them until they are back
+        self._ai_controlled: set[int] = set()
+        self._ever_ai_controlled: set[int] = set()
+        # the seat of the person everybody waits for (a game with friends only)
+        self._waiting_seat: int | None = None
         self._ready = threading.Event()
         self._commands: queue.Queue[_InteractiveCommand] = queue.Queue()
-        self._frames: list[dict[str, object]] = []
         # Unredacted frames, served only once the game is over (Owner decision 2026-11-17).
         self._raw_frames: list[dict[str, object]] = []
-        self._pending_decision: dict[str, object] | None = None
         self._pending_raw_decision: dict[str, object] | None = None
         self._player_ids_by_seat: dict[int, str] = {}
         self._can_concede_by_seat: dict[int, bool] = {}
@@ -759,6 +850,31 @@ class InteractiveGameSession:
             name=f"interactive-play-{self.game_id}",
             daemon=True,
         )
+
+    @property
+    def _frames(self) -> list[dict[str, object]]:
+        return self._main_view.frames
+
+    @property
+    def _pending_decision(self) -> dict[str, object] | None:
+        return self._main_view.pending
+
+    @property
+    def _revision(self) -> int:
+        return self._main_view.revision
+
+    def _view_of(self, seat: int | None) -> _SeatView:
+        """The view of one person; None: the one of this computer."""
+        if seat is None:
+            return self._main_view
+        for view in self._views:
+            if seat in view.seats:
+                return view
+        raise ValueError(f"seat {seat} is not a human seat")
+
+    def _person_decides(self, seat: object) -> bool:
+        with self._lock:
+            return type(seat) is int and seat in self.human_seats - self._ai_controlled
 
     @property
     def is_running(self) -> bool:
@@ -788,9 +904,10 @@ class InteractiveGameSession:
         self._ready.wait(timeout=wait_seconds)
 
     def _notify_change(self) -> None:
-        """Counts one visible state change and wakes every held state request (#1593)."""
+        """Counts one change everybody sees and wakes every held state request (#1593)."""
         with self._changed:
-            self._revision += 1
+            for view in self._views:
+                view.revision += 1
             self._changed.notify_all()
 
     def _update_outcomes_locked(self, status: Mapping[str, object]) -> None:
@@ -814,7 +931,9 @@ class InteractiveGameSession:
                     if entry.get("lost") or entry.get("left"):
                         self._eliminated_seats.add(seat)
 
-    def _sanitize_decision(self, decision: Mapping[str, object]) -> dict[str, object]:
+    def _sanitize_decision(
+        self, decision: Mapping[str, object], seats: frozenset[int]
+    ) -> dict[str, object]:
         sanitized: dict[str, object] = {
             "decision_id": decision.get("decision_id"),
             "actor_id": decision.get("actor_id"),
@@ -830,9 +949,7 @@ class InteractiveGameSession:
         }
         raw_state = decision.get("pilot_state")
         if isinstance(raw_state, Mapping):
-            sanitized["pilot_state"] = redact_pilot_state_for_human_seats(
-                raw_state, self.human_seats
-            )
+            sanitized["pilot_state"] = redact_pilot_state_for_human_seats(raw_state, seats)
         seat = decision.get("seat")
         actor_id = decision.get("actor_id")
         if type(seat) is int and isinstance(actor_id, str) and actor_id:
@@ -846,73 +963,118 @@ class InteractiveGameSession:
             answered = status.get("forced_decisions_skipped")
             if type(answered) is int and answered >= 0:
                 self._forced_passes_answered = answered
-            if isinstance(decision, Mapping):
-                seat = decision.get("seat")
-                if type(seat) is int and seat in self.human_seats:
-                    sanitized = self._sanitize_decision(decision)
-                    actor_id = decision.get("actor_id")
-                    if (
-                        isinstance(actor_id, str)
-                        and actor_id
-                        and seat not in self._can_concede_by_seat
-                        and isinstance(match, FullGameMatch)
-                    ):
-                        with contextlib.suppress(Exception):
-                            offer = match.concede_offer(actor_id)
-                            if isinstance(offer, Mapping):
-                                self._can_concede_by_seat[seat] = (
-                                    bool(offer.get("concede_available"))
-                                    and seat not in self._conceded_seats
-                                )
-                    sanitized["can_concede"] = any(
-                        self._can_concede_by_seat.get(s, False) and s not in self._conceded_seats
-                        for s in self.human_seats
-                    )
-                    self._pending_decision = sanitized
-                    self._pending_raw_decision = copy.deepcopy(dict(decision))
-                else:
-                    self._pending_decision = None
-                    self._pending_raw_decision = None
-            else:
-                self._pending_decision = None
-                self._pending_raw_decision = None
+            for view in self._views:
+                view.pending = None
+                view.table_now = None
+            self._pending_raw_decision = None
+            self._waiting_seat = None
+            seat = decision.get("seat") if isinstance(decision, Mapping) else None
+            if (
+                isinstance(decision, Mapping)
+                and type(seat) is int
+                and seat in self.human_seats - self._ai_controlled
+            ):
+                actor_id = decision.get("actor_id")
+                if (
+                    isinstance(actor_id, str)
+                    and actor_id
+                    and seat not in self._can_concede_by_seat
+                    and isinstance(match, FullGameMatch)
+                ):
+                    with contextlib.suppress(Exception):
+                        offer = match.concede_offer(actor_id)
+                        if isinstance(offer, Mapping):
+                            self._can_concede_by_seat[seat] = (
+                                bool(offer.get("concede_available"))
+                                and seat not in self._conceded_seats
+                            )
+                view = self._view_of(seat)
+                sanitized = self._sanitize_decision(decision, view.seats)
+                sanitized["can_concede"] = self._can_concede_locked(view)
+                view.pending = sanitized
+                self._pending_raw_decision = copy.deepcopy(dict(decision))
+                view.keep_hands(decision)
+                if self.private_seats:
+                    self._waiting_seat = seat
+                    for other in self._views:
+                        if other is not view:
+                            other.table_now = table_view_of(decision, other.seats)
+                            other.show_own_hands(other.table_now, decision)
             # A new revision only for a visible change: a bump for a hidden AI pass would
             # count what that seat could do, like the frame itself.
-            pending = self._pending_decision
-            pending_key = None if pending is None else (True, pending.get("decision_id"))
-            can_concede = any(
-                self._can_concede_by_seat.get(seat, False) and seat not in self._conceded_seats
-                for seat in self.human_seats
-            )
-            view = (
-                pending_key,
-                can_concede if pending_key is not None else False,
-                tuple(sorted(self._conceded_seats)),
-                tuple(sorted(self._eliminated_seats)),
-            )
-            changed, self._published_view = view != self._published_view, view
-        if changed:
-            self._notify_change()
+            changed = False
+            for view in self._views:
+                pending = view.pending
+                pending_key = None if pending is None else (True, pending.get("decision_id"))
+                shown = (
+                    pending_key,
+                    self._can_concede_locked(view) if pending_key is not None else False,
+                    tuple(sorted(self._conceded_seats)),
+                    tuple(sorted(self._eliminated_seats)),
+                    self._waiting_seat,
+                )
+                if shown != view.published:
+                    view.published = shown
+                    view.revision += 1
+                    changed = True
+            if changed:
+                self._changed.notify_all()
         self._ready.set()
+
+    def _can_concede_locked(self, view: _SeatView) -> bool:
+        return any(
+            self._can_concede_by_seat.get(seat, False) and seat not in self._conceded_seats
+            for seat in view.seats
+        )
 
     def _record_decision(
         self, decision: Mapping[str, object], response: Mapping[str, object]
     ) -> None:
         frame = self._recorder.record(decision, response)
-        redacted = redact_frame_for_human_seats(frame, self.human_seats)
-        hidden = is_hidden_ai_pass(frame, self.human_seats)
+        changed = False
         with self._lock:
-            if not hidden:
-                redacted["n"] = len(self._frames) + 1
-                self._frames.append(redacted)
+            waited = self._waiting_seat is not None
+            self._waiting_seat = None
+            for view in self._views:
+                hidden = is_hidden_ai_pass(frame, view.seats)
+                view.keep_hands(decision)
+                view.forget_mulligan(decision, response)
+                view.table_now = None
+                if not hidden:
+                    redacted = redact_frame_for_human_seats(frame, view.seats)
+                    view.show_own_hands(redacted, decision)
+                    redacted["n"] = len(view.frames) + 1
+                    view.frames.append(redacted)
+                answered = view.pending is not None
+                view.pending = None
+                if answered or waited:
+                    view.published = (None, False, *view.published[2:4], None)
+                if answered or waited or not hidden:
+                    view.revision += 1
+                    changed = True
             self._raw_frames.append(frame)
-            answered = self._pending_decision is not None
-            self._pending_decision = None
             self._pending_raw_decision = None
-            if answered:
-                self._published_view = (None, False, *self._published_view[2:])
-        if answered or not hidden:
-            self._notify_change()
+            if changed:
+                self._changed.notify_all()
+
+    def _run_seat_control(self, cmd: _InteractiveCommand) -> None:
+        """Hand a person's seat to the AI, or back (a friend lost the connection or went home)."""
+        payload = cmd.payload
+        seat, to_ai = payload if isinstance(payload, tuple) and len(payload) == 2 else (None, None)
+        if seat not in self.human_seats:
+            cmd.reject(ValueError(f"seat {seat} is not a human seat"))
+            return
+        with self._lock:
+            if to_ai:
+                self._ai_controlled.add(seat)
+                self._ever_ai_controlled.add(seat)
+            else:
+                if seat in self._conceded_seats:
+                    cmd.reject(ValueError("this seat has conceded"))
+                    return
+                self._ai_controlled.discard(seat)
+        self._notify_change()
+        cmd.resolve({"seat": seat, "ai": bool(to_ai)})
 
     def _run_concede_command(
         self, match: FullGameMatch, cmd: _InteractiveCommand, current_status: dict[str, object]
@@ -955,6 +1117,11 @@ class InteractiveGameSession:
             dec = next_status.get("decision")
             pending_decision_remains = isinstance(dec, Mapping) and dec.get("seat") == seat
             with self._lock:
+                if self.private_seats:
+                    # nobody waits for a person who gave up: the AI answers what is still open
+                    self._ai_controlled.add(seat)
+                    self._ever_ai_controlled.add(seat)
+                    pending_decision_remains = False
                 self._conceded_seats.add(seat)
                 self._can_concede_by_seat[seat] = False
                 if not pending_decision_remains or bool(next_status.get("terminal")):
@@ -1087,7 +1254,7 @@ class InteractiveGameSession:
                         code="ENGINE_FAILURE",
                     )
                 seat = decision.get("seat")
-                if type(seat) is int and seat in self.human_seats:
+                if self._person_decides(seat):
                     # Park on command queue until human answers, concedes, or shuts down.
                     while True:
                         try:
@@ -1104,6 +1271,10 @@ class InteractiveGameSession:
                             if cmd.error is None:
                                 break
                             continue
+                        if cmd.kind == "seat_control":
+                            self._run_seat_control(cmd)
+                            self._publish_status(status, match)
+                            break
                         if cmd.kind == "decision":
                             response_payload = cmd.payload
                             if not isinstance(response_payload, Mapping):
@@ -1150,8 +1321,10 @@ class InteractiveGameSession:
                                 isinstance(next_dec, Mapping) and next_dec.get("seat") == seat
                             )
                             with self._lock:
-                                if seat in self._conceded_seats and (
-                                    not still_pending or bool(next_status.get("terminal"))
+                                if (
+                                    type(seat) is int
+                                    and seat in self._conceded_seats
+                                    and (not still_pending or bool(next_status.get("terminal")))
                                 ):
                                     self._eliminated_seats.add(seat)
                             self._publish_status(status, match)
@@ -1171,6 +1344,10 @@ class InteractiveGameSession:
                         break
                     if ai_cmd.kind == "concede":
                         status = self._run_concede_command(match, ai_cmd, status)
+                        continue
+                    if ai_cmd.kind == "seat_control":
+                        self._run_seat_control(ai_cmd)
+                        self._publish_status(status, match)
                         continue
                     ai_cmd.reject(ValueError("no human decision currently pending"))
                 next_status = match.answer(response, raise_on_failure=False)
@@ -1253,6 +1430,8 @@ class InteractiveGameSession:
                             "conceded_seats": sorted(self._conceded_seats),
                             "eliminated_seats": sorted(self._eliminated_seats),
                         }
+                        if self._ever_ai_controlled:
+                            seats_out["ai_controlled_seats"] = sorted(self._ever_ai_controlled)
                     closed = close_recorded_game(
                         self._recorder,
                         outcome,
@@ -1261,7 +1440,9 @@ class InteractiveGameSession:
                     )
             finally:
                 with self._lock:
-                    self._pending_decision = None
+                    for view in self._views:
+                        view.pending = None
+                    self._waiting_seat = None
                     self._pending_raw_decision = None
                     self._running = False
                     if closed is not None:
@@ -1274,7 +1455,7 @@ class InteractiveGameSession:
                     with contextlib.suppress(Exception):
                         on_finished(self.game_id)
 
-    def wait_for_change(self, since: int, wait_seconds: float) -> None:
+    def wait_for_change(self, since: int, wait_seconds: float, *, seat: int | None = None) -> None:
         """Holds the caller until the state moved past revision ``since`` (#1593).
 
         Returns at once when ``since`` is already out of date or the game is over, and after
@@ -1282,9 +1463,10 @@ class InteractiveGameSession:
         what the caller then reads is the ordinary, redacted snapshot.
         """
         limit = max(0.0, min(MAX_LONG_POLL_SECONDS, float(wait_seconds)))
+        view = self._view_of(seat)
         with self._changed:
             self._changed.wait_for(
-                lambda: self._revision != since or not self._running,
+                lambda: view.revision != since or not self._running,
                 timeout=limit,
             )
 
@@ -1295,43 +1477,65 @@ class InteractiveGameSession:
         count: int = 200,
         since: int | None = None,
         wait_seconds: float = 0.0,
+        seat: int | None = None,
     ) -> dict[str, object]:
         """The principal-scoped state of the live game, frames from ``start`` on.
+
+        ``seat``: the person who asks in a game with friends; None: the one at this computer.
 
         The answer shares its contents with the session (no copies, #1578): do not change it. The
         web routes serialise it outside the state lock.
         """
         if since is not None and wait_seconds > 0.0:
-            self.wait_for_change(since, wait_seconds)
+            self.wait_for_change(since, wait_seconds, seat=seat)
+        view = self._view_of(seat)
         with self._lock:
             # Owner decision 2026-11-17: hands of the AI seats are revealed after the game ends,
             # never while it runs. The unredacted frames are used only from the moment the game
             # has its closing result.
             revealed = not self._running and self._result is not None
-            source = self._raw_frames if revealed else self._frames
+            source = self._raw_frames if revealed else view.frames
             # No copies and no second redaction (#1578): everything held here is written once and
             # never changed afterwards. A frame is redacted when it is recorded
             # (``_record_decision``), a pending decision when it is published
             # (``_sanitize_decision``), and the header and the closing result are set once. The
             # only reader is the web route, which serialises the answer and changes nothing.
             sliced = source[start : start + count]
-            pending = self._pending_decision
+            header = self.prepared.header
+            if self.private_seats and revealed:
+                sliced = [
+                    redact_frame_for_human_seats(
+                        f, seats_shown_after_end(self.human_seats, view.seats, f)
+                    )
+                    for f in sliced
+                ]
+            elif self.private_seats:
+                header = running_header(header)
+            pending = view.pending
+            friends: dict[str, object] = (
+                {
+                    "private_seats": True,
+                    "people_seats": sorted(self.human_seats),
+                    "waiting_for_seat": self._waiting_seat,
+                    "ai_controlled_seats": sorted(self._ai_controlled - self._conceded_seats),
+                    "table_now": view.table_now if self._running else None,
+                }
+                if self.private_seats
+                else {}
+            )
             return {
+                **friends,
                 "game_id": self.game_id,
                 "interactive": True,
                 "running": self._running,
                 # Counts visible state changes; the page sends it back as ``since`` (#1593).
-                "revision": self._revision,
-                "header": self.prepared.header,
+                "revision": view.revision,
+                "header": header,
                 **cohort_fields(self.prepared.header),
-                "human_seats": sorted(self.human_seats),
+                "human_seats": sorted(view.seats),
                 "decision_timeout_seconds": self.decision_timeout_seconds,
                 "ai_delay_ms": self.ai_delay_ms,
-                "can_concede": any(
-                    self._can_concede_by_seat.get(s, False) and s not in self._conceded_seats
-                    for s in self.human_seats
-                )
-                and self._running,
+                "can_concede": self._can_concede_locked(view) and self._running,
                 "conceded_seats": sorted(self._conceded_seats),
                 "eliminated_seats": sorted(self._eliminated_seats),
                 "concede_pending_decision": bool(
@@ -1352,12 +1556,16 @@ class InteractiveGameSession:
                 "result": self._result,
             }
 
-    def submit_decision(self, payload: Mapping[str, object]) -> dict[str, object]:
+    def submit_decision(
+        self, payload: Mapping[str, object], *, seat: int | None = None
+    ) -> dict[str, object]:
+        """Answer the open decision of one person (``seat``; None: the one at this computer)."""
+        view = self._view_of(seat)
         with self._lock:
             if not self._running:
                 raise RuntimeError("the game has already ended")
             pending = self._pending_raw_decision
-            if pending is None:
+            if pending is None or view.pending is None:
                 raise RuntimeError("there is no open decision for you right now")
             expected_decision_id = str(pending.get("decision_id") or "")
             expected_actor_id = str(pending.get("actor_id") or "")
@@ -1390,6 +1598,14 @@ class InteractiveGameSession:
             response["numeric_choice"] = payload.get("numeric_choice")
         if payload.get("numeric_choices") is not None:
             response["numeric_choices"] = payload.get("numeric_choices")
+        # XMage has no way back from an unanswered number: it ends the game. So ask again here.
+        context = pending.get("context")
+        if (
+            isinstance(context, Mapping)
+            and not {"numeric_choice", "numeric_choices"} & response.keys()
+            and (context.get("numeric_legs") or {"numeric_min", "numeric_max"} <= context.keys())
+        ):
+            raise ValueError("this decision needs a number")
 
         cmd = _InteractiveCommand("decision", response)
         if not self._enqueue_command(cmd):
@@ -1400,7 +1616,26 @@ class InteractiveGameSession:
             raise cmd.error
         return cmd.result or {"accepted": True}
 
+    def ai_controls(self, seat: int) -> bool:
+        with self._lock:
+            return seat in self._ai_controlled - self._conceded_seats
+
+    def set_seat_control(self, seat: int, *, ai: bool) -> dict[str, object]:
+        """The AI plays on for a person who left the table (``ai``), or the person is back."""
+        cmd = _InteractiveCommand("seat_control", (seat, ai))
+        if not self._enqueue_command(cmd):
+            raise RuntimeError("the game has already ended")
+        if not cmd.done.wait(timeout=35.0):
+            raise TimeoutError("The engine took too long to answer")
+        if cmd.error is not None:
+            raise cmd.error
+        return cmd.result or {}
+
     def concede(self, seat: int | None = None) -> dict[str, object]:
+        if seat is None and self.private_seats:
+            if not self._main_view.seats:
+                raise ValueError("this computer has no seat in the game")
+            seat = min(self._main_view.seats)
         cmd = _InteractiveCommand("concede", seat)
         if not self._enqueue_command(cmd):
             raise RuntimeError("the game has already ended")
@@ -1423,7 +1658,9 @@ class InteractiveGameSession:
         cmd = _InteractiveCommand("shutdown")
         if not self._thread.is_alive():
             with self._lock:
-                self._pending_decision = None
+                for view in self._views:
+                    view.pending = None
+                self._waiting_seat = None
                 self._pending_raw_decision = None
                 self._running = False
             self._drain_commands()
@@ -1470,6 +1707,7 @@ class InteractivePlayManager:
         client_factory: Callable[..., FullGameBridgeClient] | None = None,
         free_mulligans: int | None = None,
         range_of_influence: str | None = None,
+        friends: FriendsTable | None = None,
     ) -> dict[str, object]:
         if int(decision_timeout_seconds) != HUMAN_SEAT_TIMEOUT_SECONDS:
             raise ValueError(_HUMAN_TIMEOUT_MESSAGE)
@@ -1505,6 +1743,7 @@ class InteractivePlayManager:
             jar_sha256=sha,
             free_mulligans=free_mulligans,
             range_of_influence=range_of_influence,
+            friends=friends,
         )
         session = InteractiveGameSession(
             data_folder,
@@ -1545,11 +1784,12 @@ class InteractivePlayManager:
         count: int = 200,
         since: int | None = None,
         wait_seconds: float = 0.0,
+        seat: int | None = None,
     ) -> dict[str, object]:
         session = self.get(game_id)
         if session is not None:
             return session.snapshot(
-                start=start, count=count, since=since, wait_seconds=wait_seconds
+                start=start, count=count, since=since, wait_seconds=wait_seconds, seat=seat
             )
         from .games import read_game
 
@@ -1559,6 +1799,7 @@ class InteractivePlayManager:
             start=start,
             count=count,
             live_game_ids=self.live_ids(),
+            viewer_seat=seat,
         )
         header = recorded.get("header")
         human_list = (
@@ -1566,12 +1807,15 @@ class InteractivePlayManager:
             if isinstance(header, Mapping) and isinstance(header.get("human_seats"), list)
             else []
         )
-        human_set = frozenset(human_list)
+        human_seats_in_log = bool(human_list)
+        human_set = viewer_seats(header, seat)
+        if isinstance(header, Mapping) and header.get("private_seats") is True:
+            human_list = sorted(human_set)
         raw_frames = recorded.get("frames")
         frame_items = raw_frames if isinstance(raw_frames, list) else []
         # Owner decision 2026-11-17: hands are revealed once the game has a closing result.
         revealed = bool(recorded.get("hands_revealed"))
-        if human_set and not revealed:
+        if human_seats_in_log and not revealed:
             frames: list[dict[str, object]] = [
                 redact_frame_for_human_seats(f, human_set)
                 for f in frame_items
@@ -1595,7 +1839,7 @@ class InteractivePlayManager:
         return {
             **seats_out,
             "game_id": game_id,
-            "interactive": bool(human_set),
+            "interactive": human_seats_in_log,
             "running": recorded.get("running", False),
             "header": header,
             "cohort": recorded.get("cohort", COHORT_UNKNOWN),
@@ -1604,7 +1848,8 @@ class InteractivePlayManager:
             "human_seats": human_list,
             "decision_timeout_seconds": (
                 header.get(
-                    "decision_timeout_seconds", HUMAN_SEAT_TIMEOUT_SECONDS if human_set else 120
+                    "decision_timeout_seconds",
+                    HUMAN_SEAT_TIMEOUT_SECONDS if human_seats_in_log else 120,
                 )
                 if isinstance(header, Mapping)
                 else 120

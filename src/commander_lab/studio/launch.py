@@ -980,7 +980,7 @@ def validate_commander_snapshot_size(snapshot: Mapping[str, object]) -> None:
         )
 
 
-def _validated_revision_snapshot(store: StudioStore, revision_id: str) -> dict[str, object]:
+def validated_revision_snapshot(store: StudioStore, revision_id: str) -> dict[str, object]:
     """Load and validate one stored deck revision snapshot before starting an engine."""
     snapshot = lab_snapshot(store, revision_id)
     engine_unsupported = cards_unsupported_by_engine(snapshot)
@@ -997,6 +997,15 @@ def _validated_revision_snapshot(store: StudioStore, revision_id: str) -> dict[s
     if snapshot.get("cards") or "studio_revision_id" in snapshot:
         validate_commander_snapshot_size(snapshot)
     return snapshot
+
+
+def precon_snapshot(deck_id: str) -> dict[str, object]:
+    """The deck file of one public preconstructed deck. Raises ``KeyError`` for an unknown id."""
+    paths = {known: path for known, _name, _commanders, _year, path in _precons()}
+    loaded = json.loads(paths[deck_id].read_text(encoding="utf-8"))
+    if not isinstance(loaded, dict):
+        raise ValueError("the deck file is not readable")
+    return loaded
 
 
 def _safe_revision_filename(revision_id: str) -> str:
@@ -1030,7 +1039,7 @@ def prepare_table_deck_paths(
     if engine_command(data_folder) is None:
         raise RuntimeError(str(engine_state(data_folder)["reason"]))
     paths = {deck_id: path for deck_id, _name, _commanders, _year, path in _precons()}
-    snapshot = _validated_revision_snapshot(store, revision_id)
+    snapshot = validated_revision_snapshot(store, revision_id)
     deck_folder = games_folder(data_folder) / "decks"
     pending_writes: list[tuple[Path, dict[str, object]]] = []
     own = deck_folder / f"{_safe_revision_filename(revision_id)}.json"
@@ -1041,7 +1050,7 @@ def prepare_table_deck_paths(
         if precon_path is not None:
             opponents.append(precon_path)
             continue
-        opp_snapshot = _validated_revision_snapshot(store, deck_id)
+        opp_snapshot = validated_revision_snapshot(store, deck_id)
         opp_path = deck_folder / f"opp-{_safe_revision_filename(deck_id)}.json"
         pending_writes.append((opp_path, opp_snapshot))
         opponents.append(opp_path)

@@ -200,19 +200,14 @@ async function compact(page, server, url) {
 async function fallback(page, server, url, pinnedSummary) {
   await open(page, url);
   assert.equal(await summary(page).isVisible(), pinnedSummary);
-  assert.equal(await well(page, 1).evaluate(el => getComputedStyle(el).overflowY), "visible");
-  assert.ok(await page.locator("#table .seat[data-seat='1'] .row-pill").count() > 0);
-  // Existing narrow pager still carries the offered target and can reveal it.
-  assert.equal(await card(page).evaluate(el => el.classList.contains("paged-out")), true);
+  // no pages: the line of tiles is swiped, and the tile the question is about comes into view by itself
+  assert.equal(await page.locator("#table .row-pill, #table .paged-out").count(), 0);
+  await page.waitForFunction(() => {
+    const el = document.querySelector("#table .card.legal"), at = el && el.getBoundingClientRect();
+    return at && at.left >= 0 && at.right <= innerWidth;
+  });
   server.advance();
   await page.locator("#table .seat[data-seat='2'].active").waitFor();
-  // The target stays reachable through the existing keyboard-operated pager.
-  const next = well(page, 1).locator(".perm-line.others .row-pill.next");
-  for (let i = 0; i < 20 && await card(page).evaluate(el => el.classList.contains("paged-out")); i += 1) {
-    await next.focus();
-    await page.keyboard.press("Enter");
-  }
-  assert.equal(await card(page).evaluate(el => el.classList.contains("paged-out")), false);
   await card(page).focus();
   await page.keyboard.press("Enter");
   await page.locator("#stack .stack-item.top .stack-item-name").filter({ hasText: "face down" }).waitFor({ state: "attached" });

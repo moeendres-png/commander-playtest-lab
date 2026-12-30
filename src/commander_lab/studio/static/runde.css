@@ -177,3 +177,7 @@ a.button:hover{border-color:var(--accent)}
  .resume{gap:var(--sp-3);padding-right:var(--sp-3)}.resume .art{width:84px}
 }
 @media (prefers-reduced-motion:reduce){.seat-tile,.round-start,.game-strip{transition:none}}
+
+/* the way to the table with friends, beside the choice who plays */
+.friends-link{display:inline-flex;align-items:center;min-height:44px;padding:0 var(--sp-4);border-radius:var(--radius-pill);border:1px solid var(--accent);color:var(--text);font-weight:600;text-decoration:none}
+.friends-link:hover{background:var(--accent-soft)}

@@ -169,6 +169,37 @@ def _public_card_row(row: sqlite3.Row) -> dict[str, object]:
     return card
 
 
+def _public_token(store: StudioStore, name: str) -> dict[str, object] | None:
+    """A token by its name. Tokens of one name can differ, so text and size are given only
+    when every token of that name agrees."""
+    if not _has_table(store, "scryfall_token"):
+        return None
+    rows = store.connection.execute(
+        "SELECT oracle_id, type_line, oracle_text, power, toughness, image_front "
+        "FROM scryfall_token WHERE name = ? AND image_front IS NOT NULL ORDER BY scryfall_id",
+        (name,),
+    ).fetchall()
+    if not rows:
+        return None
+
+    def agreed(column: str) -> object:
+        values = {row[column] for row in rows}
+        return values.pop() if len(values) == 1 else None
+
+    return {
+        "oracle_id": rows[0]["oracle_id"] or "",
+        "name": f"{name} Token",
+        "mana_cost": None,
+        "mana_value": 0,
+        "type_line": agreed("type_line") or "Token",
+        "oracle_text": agreed("oracle_text"),
+        "power": agreed("power"),
+        "toughness": agreed("toughness"),
+        "image_front": rows[0]["image_front"],
+        "keywords": [],
+    }
+
+
 def public_card(store: StudioStore, name: str) -> dict[str, object] | None:
     """Public facts of a card by its name (full name or front face), or ``None``.
 
@@ -178,6 +209,8 @@ def public_card(store: StudioStore, name: str) -> dict[str, object] | None:
     keyword names, #2030) — read-only, no schema change.
     """
     is_token = name.endswith(" Token")
+    if is_token and (token := _public_token(store, name.removesuffix(" Token").strip())):
+        return token
     other = name.removesuffix(" Token").strip() if is_token else f"{name} Token"
     for candidate in (name, other):
         row = store.connection.execute(
@@ -191,14 +224,20 @@ def public_card(store: StudioStore, name: str) -> dict[str, object] | None:
     return None
 
 
-def web_image_url_by_name(store: StudioStore, name: str) -> str | None:
+def web_image_url_by_name(store: StudioStore, name: str, *, art: bool = False) -> str | None:
     """Validated ``https://cards.scryfall.io/...`` front image URL of a card named by the
     rules engine, or ``None``.
 
     When the public printing the name resolves to is the collection's own printing
     (``card_printing``), that printing's resolved image wins so a game shows the same
-    picture as the deck builder for the card.
+    picture as the deck builder for the card. ``art`` gives the illustration alone (the
+    ``art_crop`` picture of the same printing), for the small tiles on the battlefield.
     """
+    whole = _card_picture_by_name(store, name)
+    return whole.replace("/normal/", "/art_crop/", 1) if art and whole is not None else whole
+
+
+def _card_picture_by_name(store: StudioStore, name: str) -> str | None:
     card = public_card(store, name)
     if card is None:
         return None

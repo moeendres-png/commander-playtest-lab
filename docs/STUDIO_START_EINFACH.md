@@ -36,6 +36,18 @@ Weitere Schalter: `--ohne-start` (nur einrichten), `--ohne-update` (kein Aktuali
 Programm-Installationen fragt er trotzdem). Der alte Weg über `scripts/studio_start.ps1` bleibt
 (`docs/STUDIO_OWNER_PC_SETUP.md`, Abschnitt 4).
 
+## Mit Freunden im selben WLAN spielen
+
+1. Studio starten, unter „Spielen“ auf „Mit Freunden im WLAN spielen“ gehen und den Tisch öffnen.
+2. Fragt Windows nach der Firewall, für **private Netzwerke** erlauben. Dein WLAN muss dafür in Windows als
+   „Privat“ eingestellt sein.
+3. Deine Freunde scannen den QR-Code oder tippen den Link ein, geben einen Namen ein und wählen ein Deck. Ein
+   eigenes Deck fügen sie als Text ein; vorher wird jede Karte geprüft.
+4. Freie Plätze bekommt die KI. Sind alle bereit, startest du die Partie.
+
+Geht die Seite bei den anderen nicht auf: Alle müssen im selben WLAN sein, nicht im Gast-WLAN, und dein PC darf
+nicht einschlafen.
+
 ## Was jedes Rot oder Gelb bedeutet
 
 | Meldung | Bedeutung | Was du tust |
@@ -69,6 +81,7 @@ Programm-Installationen fragt er trotzdem). Der alte Weg über `scripts/studio_s
 - Er gibt keine Zugangsschlüssel aus und speichert keine.
 - Sammlung und Decks bleiben im Datenordner (`%LOCALAPPDATA%\CommanderStudio`), nie im
   Programmordner. Das Studio hört nur auf `127.0.0.1`.
+  Ausnahme: Solange du einen Tisch für Freunde offen hast, erreicht dein WLAN diesen Tisch.
 
 Grundlage: Owner-Wunsch vom 2026-11-22 (Register `docs/OWNER_DECISIONS_STUDIO_20261118.md`,
 E20). Code: `src/commander_lab/studio/oneclick.py`; Tests: `tests/unit/test_studio_oneclick.py`

@@ -280,7 +280,7 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;color:var(--muted)}
 .hand-scroll-btn:disabled{opacity:.45;cursor:default}
 .hand-scroll-count{color:var(--muted);white-space:nowrap}
 .hand-scroll-dragging{cursor:grabbing;user-select:none;touch-action:pan-y}
-.hand-hover-portal{position:fixed;z-index:60;pointer-events:none;opacity:0;transform:scale(1.4);transform-origin:center center;transition:opacity 150ms ease-out;filter:drop-shadow(0 16px 28px color-mix(in srgb,var(--shadow-tint) 55%,transparent))}
+.hand-hover-portal{position:fixed;z-index:60;pointer-events:none;opacity:0;transform:scale(2);transform-origin:center center;transition:opacity 150ms ease-out;filter:drop-shadow(0 16px 28px color-mix(in srgb,var(--shadow-tint) 55%,transparent))}
 .hand-hover-portal.is-visible{opacity:1}
 .hand-hover-portal[hidden]{display:none}
 .hand-hover-portal .hand-card{width:100%;min-width:0;height:100%;margin:0!important;transform:none;pointer-events:none}

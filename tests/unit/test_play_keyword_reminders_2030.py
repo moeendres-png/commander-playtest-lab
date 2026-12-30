@@ -338,7 +338,9 @@ def _zoom_harness(extra: str) -> dict:
     combat = COMBAT_PREVIEW_JS.read_text(encoding="utf-8")
     h_src = _slice(js, "function h(tag, props, ...children) {", "async function api(")
     resolver_src = _slice(js, "function printedKeywordNames(", "// ---- group badge grammar")
-    zoom_src = _slice(js, "function cardFace(name) {", "function move(event) {")
+    zoom_src = _slice(
+        js, "function cardFace(name, art = false) {", "function placePreview(target) {"
+    )
     script = f"""
 {_DOM_STUB}
 const boxes = {{}};

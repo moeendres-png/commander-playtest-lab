@@ -8,6 +8,8 @@ const StudioLocale = (() => {
   try {
     const saved = localStorage.getItem(KEY);
     if (valid(saved)) language = saved;
+    // a friend at the table has never been asked: take the language of the device
+    else if (root.dataset?.guest === "1" && String(navigator.language).toLowerCase().startsWith("de")) language = "de";
   } catch (error) { /* storage disabled: keep English */ }
   root.lang = language;
 

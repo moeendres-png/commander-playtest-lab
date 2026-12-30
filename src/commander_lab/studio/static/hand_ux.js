@@ -25,7 +25,7 @@ const StudioHandUX = (() => {
 
   const HAND_MIN_STRIP_PX = 56;
   const HAND_CARD_WIDTH_PX = 128;
-  const HAND_HOVER_SCALE = 1.4;
+  const HAND_HOVER_SCALE = 2;
 
   // Fixed-width cards share the available tray until their exposed strip reaches 56 px.
   // Below that threshold the strip stays at 56 px and the tray scrolls; cards never shrink.

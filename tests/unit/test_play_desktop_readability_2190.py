@@ -43,8 +43,10 @@ def test_wide_table_exposes_live_stack_and_readable_seats(
     assert result["passHits"] == ["pass-once", "pass-continue", "pass-to-my-turn"]
     assert result["selectedLog"] and result["selectedStack"]
     first, shorter, restored = cast(list[list[int]], result["fixedWidthResize"])
-    assert first[0] == (76 if width == 2560 else 60) and first[1] > 0
-    assert first == shorter == restored
+    # A tile takes its size from the height of the window: readable at any height, the same again after.
+    assert first[0] >= 100 and first[1] > 0
+    assert 80 <= shorter[0] < first[0] and shorter[1:] == first[1:]
+    assert first == restored
 
 
 @pytest.mark.parametrize("seats", [5, 6])
