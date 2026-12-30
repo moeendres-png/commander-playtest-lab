@@ -419,3 +419,15 @@ for (const area of AREAS) {
     for (const expected of GERMAN_MODE[area]) assert.ok(all.includes(expected), `missing: ${expected}`);
   });
 }
+
+test("server refusals of a series are worded in English, unknown ones stay as written", async () => {
+  const { context, run } = load("en");
+  const english = (detail) => {
+    context.__detail = detail;
+    return run("StudioUI.englishError({ detail: __detail })");
+  };
+  assert.equal(english("pod fehlt in Serie s1 (nicht fortsetzbar)"), "pod is missing in series s1 (cannot be resumed)");
+  assert.equal(english("Serie hat bereits ein Ergebnis; Plan wurde bereits zurückgezogen"), "Series already has a result; The plan has already been withdrawn");
+  assert.equal(english("Unbekannter Gegnertisch (pod): 'x'"), "unknown opponent table (pod): 'x'");
+  assert.equal(english("unmapped; text"), "unmapped; text");
+});

@@ -385,7 +385,12 @@ const StudioUI = (() => {
   // through the same table again. Ids, names and numbers inside a sentence are kept.
   const part = (text) => serverSentenceEnglish(text);
   const parts = (text) => String(text).split(", ").map(part).join(", ");
-  const exactly = (german, english) => [new RegExp(`^${german.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`), english];
+  const literal = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const exactly = (german, english) => [new RegExp(`^${literal(german)}$`), english];
+  // {} stands for an id, a number or a name; it is kept as it is, in the same order
+  const template = (german, english) => [new RegExp(`^${german.split("{}").map(literal).join("(.+?)")}$`),
+    (_, ...found) => english.split("{}").map((piece, i) => (i ? found[i - 1] : "") + piece).join("")];
+  const resume = (german, english, source = `${german} (nicht fortsetzbar)`) => template(source, `${english} (cannot be resumed)`);
   const SERVER_SENTENCES_EN = [
     // wrappers first, so that the inner sentence is worded on its own
     [/^Holm-Familienmitglied (\S+): (.+)$/, (_, id, rest) => `Holm family member ${id}: ${part(rest)}`],
@@ -532,9 +537,74 @@ const StudioUI = (() => {
     exactly("look_every_pairs muss mindestens 1 sein", "look_every_pairs must be at least 1"),
     [/^ein Tisch mit (\d+) Sitzen braucht (\d+) Gegner, angegeben sind (\d+)$/, "a table with $1 seats needs $2 opponents, $3 are given"],
     [/^Tischgröße muss zwischen (\d+) und (\d+) liegen(.*)$/, "Table size must be between $1 and $2$3"],
+      // refusals at the start of a series or batch
+    [/^(a game requires \d+ to \d+ opponents) \(zwischen \d+ und \d+\)$/, "$1"],
+    template("Unbekannter Gegnertisch (pod): {}", "unknown opponent table (pod): {}"),
+    template("Der Gegnertisch {} nennt nur {} Decks, ein Tisch mit {} Sitzen braucht {}; es wird nichts aufgefüllt", "the opponent table {} names only {} decks, a table with {} seats needs {}; nothing is filled up"),
+    template("Unbekanntes Gegner-Deck: {}", "unknown opponent deck: {}"),
+    exactly("Gegner-Decks dürfen nicht doppelt vorkommen", "opponent decks must not appear twice"),
+    exactly("leere Gegner-Kennung", "empty opponent ID"),
+    template("Ungültiges Commander-Deck: {} von {} Karten und {} Commander (erforderlich: genau {} Karten und 1 bis 2 Commander). Bitte vor dem Start im Deckbau anpassen.", "Invalid Commander deck: {} of {} cards and {} commanders (required: exactly {} cards and 1 to 2 commanders). Adjust it in the builder before starting."),
+    template("Die Regeln-Engine XMage unterstützt diese Karten noch nicht: {}", "The XMage rules engine does not support these cards yet: {}"),
+    template("Das Kartenwissen der KI kennt diese Karten noch nicht: {}", "The AI card knowledge does not know these cards yet: {}"),
+    exactly("Engine ist nicht bereitgestellt", "The engine is not set up"),
+    exactly("Java ist nicht installiert (Java 17 oder neuer).", "Java is not installed (Java 17 or newer)."),
+    template("Die Engine-Datei fehlt: {}", "The engine file is missing: {}"),
+    template("Java ist zu alt: gefunden wurde Version {}, nötig ist Java {} oder neuer.", "Java is too old: found version {}, Java {} or newer is needed."),
+    template("Keine freie Serien-Kennung für {} nach {} Versuchen; keine Serie gestartet und nichts überschrieben", "No free series ID for {} after {} attempts; no series started and nothing overwritten"),
+    // refusals of an experiment decision
+    exactly("eine Alt-Serie ohne Plan kann nicht übernommen werden", "a legacy series without a plan cannot be adopted"),
+    exactly("ein zurückgezogener Plan kann nicht entschieden werden", "a withdrawn plan cannot be decided"),
+    exactly("Experiment ohne Variante", "experiment without a variant"),
+    template("{} ist kein Stand des Decks {}", "{} is not a revision of deck {}"),
+    template("main steht nicht mehr auf der Basis des Experiments ({}), sondern auf {}; nichts wurde überschrieben", "main is no longer at the base of the experiment ({}) but at {}; nothing was overwritten"),
+    exactly("Experiment wurde inzwischen entschieden; nichts geändert", "The experiment has been decided in the meantime; nothing changed"),
+    exactly("main hat sich inzwischen bewegt und steht nicht mehr auf der Basis; nichts wurde überschrieben", "main has moved and is no longer at the base; nothing was overwritten"),
+    exactly("Experiment ist nicht entschieden, nichts zurückzunehmen", "The experiment is not decided, nothing to undo"),
+    template("main steht nicht mehr auf der übernommenen Variante (jetzt {}); nichts wurde zurückgesetzt", "main is no longer at the adopted variant (now {}); nothing was reset"),
+    exactly("Entscheidung wurde inzwischen geändert; nichts zurückgesetzt", "The decision has changed in the meantime; nothing reset"),
+    exactly("main steht nicht mehr auf der übernommenen Variante; nichts zurückgesetzt", "main is no longer at the adopted variant; nothing reset"),
+    exactly("Experiment wurde inzwischen geändert; nichts zurückgezogen", "The experiment has changed in the meantime; nothing withdrawn"),
+    // refusals to resume a series
+    resume("Fortschritt {} liegt außerhalb des Plans", "progress {} lies outside the plan"),
+    resume("Gegner-Snapshot {} fehlt", "opponent snapshot {} is missing"),
+    resume("Fortschrittsdatei Zeile {} kein Datensatz", "progress file line {} is not a record"),
+    resume("Fortschrittsdatei Zeile {} ungültig", "progress file line {} is invalid"),
+    resume("Fortschrittsdatei Zeile {} nicht lesbar", "progress file line {} is not readable"),
+    resume("Fortschritt {} hat Exposure und Fehler zugleich", "progress {} has both an exposure and an error"),
+    resume("Fortschritt {} ist weder Exposure noch gültiger Fehler", "progress {} is neither an exposure nor a valid error"),
+    resume("Widersprüchlicher doppelter Fortschritt {}", "contradicting duplicate progress {}"),
+    resume("Mehrdeutige Deck-Snapshots für Serie {}", "ambiguous deck snapshots for series {}"),
+    resume("pod fehlt in Serie {}", "pod is missing in series {}"),
+    resume("Ungültige opponent_ids in Serie {}", "invalid opponent_ids in series {}"),
+    resume("Gegner-Deck-IDs in Serie {} weichen ab", "opponent deck IDs differ in series {}"),
+    resume("seed_plan fehlt in Serie {}", "seed_plan is missing in series {}"),
+    resume("Ungültiger seed_plan in Serie {}", "invalid seed_plan in series {}"),
+    resume("Sitzanzahl ({}) weicht vom seed_plan ({}) ab", "seat count ({}) differs from the seed_plan ({})"),
+    resume("Sitzanzahl ({}) weicht von den gespielten Partien ({} Sitze) ab", "seat count ({}) differs from the played games ({} seats)"),
+    resume("Sitzanzahl der gespielten Partien in Serie {} nicht lesbar", "seat count of the played games in series {} is not readable"),
+    resume("tested_seats ungültig in Serie {}", "tested_seats invalid in series {}"),
+    resume("budget_pairs fehlt in Serie {}", "budget_pairs is missing in series {}"),
+    resume("budget_pairs übersteigt die geplanten Einheiten in Serie {}", "budget_pairs exceeds the planned units in series {}"),
+    resume("look_every_pairs fehlt in Serie {}", "look_every_pairs is missing in series {}"),
+    resume("threshold_pp fehlt in Serie {}", "threshold_pp is missing in series {}"),
+    resume("significance_level fehlt in Serie {}", "significance_level is missing in series {}"),
+    resume("Doppelte Spiel-ID {} im Fortschritt", "duplicate game ID {} in the progress"),
+    resume("Snapshot-Revision {} weicht von {} ab", "snapshot revision {} differs from {}"),
+    resume("Gegner-Snapshot-Revision {} weicht von {} ab", "opponent snapshot revision {} differs from {}"),
+    resume("Fortschritt {} verletzt die Plan-Identität ({})", "progress {} breaks the plan identity ({})", "Fortschritt {} verletzt die Plan-Identität ({}, nicht fortsetzbar)"),
+    template("opponent_deck_ids fehlt in Serie {} (Alt-Serie ohne Gegner-Bindung, nicht fortsetzbar)", "opponent_deck_ids is missing in series {} (legacy series without bound opponents, cannot be resumed)"),
+    template("Bridge-JAR-SHA weicht ab ({} != {}, nicht fortsetzbar)", "bridge JAR SHA differs ({} != {}, cannot be resumed)"),
+    template("Serie {} nennt ihre Gegner nicht (vor #1658 gestartet, ihre Partien liefen gegen einen Ersatz-Tisch); nicht fortsetzbar, bitte neu starten", "Series {} does not name its opponents (started before #1658, its games ran against a substitute table); it cannot be resumed, start it again"),
+    [/^(.+) \(nicht fortsetzbar\)$/, (_, rest) => `${part(rest)} (cannot be resumed)`],
   ];
   function serverSentenceEnglish(text) {
     for (const [pattern, sentence] of SERVER_SENTENCES_EN) if (pattern.test(text)) return text.replace(pattern, sentence);
+    // several reasons in one refusal: worded one by one, and only when each of them is known
+    const reasons = text.split("; ");
+    if (reasons.length > 1 && reasons.every((reason) => SERVER_SENTENCES_EN.some(([pattern]) => pattern.test(reason)))) {
+      return reasons.map(serverSentenceEnglish).join("; ");
+    }
     return text;
   }
   function englishError(error) {
