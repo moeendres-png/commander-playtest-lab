@@ -106,7 +106,12 @@ const FriendsPage = (() => {
       event.preventDefault();
       const name = $("open-name").value.trim();
       remember(name);
-      void act("/api/friends/open", { name, seats: Number(seats.value), host_plays: true });
+      const wanted = new URLSearchParams(location.search).get("deck");
+      void act("/api/friends/open", { name, seats: Number(seats.value), host_plays: true }).then((opened) => {
+        if (!opened || !wanted) return;
+        history.replaceState(null, "", "freunde.html");
+        void act("/api/friends/deck", { ref: `play:${wanted}` });
+      });
     } },
     h("h1", {}, t("Play with friends", "Mit Freunden spielen")),
     h("p", { class: "muted" }, t("Open a table. Friends in the same Wi-Fi scan the code with their phone or open the link on their computer. Free seats can be played by the AI.", "Öffne einen Tisch. Freunde im selben WLAN scannen den Code mit dem Handy oder öffnen den Link am Computer. Freie Plätze kann die KI spielen.")),
@@ -258,7 +263,7 @@ const FriendsPage = (() => {
     if (!dialog.open) dialog.showModal();
     try {
       const [own, precons, studio] = await Promise.all([
-        call("/api/play-decks"), call("/api/friends/precons"), guest ? null : call("/api/table").catch(() => null),
+        call("/api/play-decks"), call("/api/friends/precons"), guest || document.documentElement.dataset.playOnly === "1" ? null : call("/api/table").catch(() => null),
       ]);
       const rows = [
         ...own.decks.map((deck) => ({ ref: `play:${deck.id}`, id: deck.id, group: "play", name: deck.name, commanders: deck.commanders, ok: deck.ok, problems: deck.problems })),

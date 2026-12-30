@@ -201,6 +201,7 @@ def test_these_may_lead_a_deck(
         (("Pir, Imaginative Rascal", "Tymna the Weaver"), "partner"),
         (("Tymna the Weaver", "Cecily, Haunted Mage"), "partner"),
         (("Rose Tyler", "Tymna the Weaver"), "partner"),
+        (("Ley Weaver", "Lore Weaver"), "commander"),
         (("Llanowar Elves",), "commander"),
         (("Raised by Giants",), "commander"),
         (("Tymna the Weaver", "Thrasios, Triton Hero", CHULANE), "commander"),
@@ -227,6 +228,15 @@ def test_what_is_wrong_is_named_with_the_card(
 ) -> None:
     check = play_decks.check_text(index, deck(CHULANE, main=main))
     assert [(problem["kind"], problem["card"]) for problem in check["problems"]] == [(kind, card)]
+
+
+def test_a_card_only_the_import_refuses_is_named_before_the_game(
+    index: play_decks.CardIndex,
+) -> None:
+    check = play_decks.check_text(
+        index, deck("Tymna the Weaver", main="1 Mardu Outrider", basic="Swamp")
+    )
+    assert kinds(check) == ["unsupported"]
 
 
 def test_copies_follow_the_card_text(index: play_decks.CardIndex) -> None:
@@ -265,11 +275,12 @@ def test_without_card_data_nothing_passes(tmp_path: Path) -> None:
 def test_the_pool_holds_only_playable_cards(index: play_decks.CardIndex) -> None:
     found = play_decks.search_cards(index, limit=120)
     names = {card["name"] for card in found["cards"]}
-    assert found["total"] == len(names) == len(CARDS) - 4
+    assert found["total"] == len(names) == len(CARDS) - 5
     assert not names & {
         "Black Lotus",
         "Brisela, Voice of Nightmares",
         "Dockside Extortionist",
+        "Mardu Outrider",
         "Shai-Hulud",
     }
     assert "Hanweir Battlements" in names
@@ -296,6 +307,7 @@ def test_search_filters(index: play_decks.CardIndex) -> None:
     assert {CHULANE, "Shorikai, Genesis Engine"} <= set(names(commanders=True))
     assert names(partner_of="Pir, Imaginative Rascal") == ["Toothy, Imaginary Friend"]
     assert names(partner_of=CHULANE) == []
+    assert names(partner_of="Ley Weaver") == []
     assert names(sort="rank")[0] == "Sol Ring"
     assert names(limit=2) + names(limit=2, offset=2) == names(limit=4)
 
