@@ -1147,6 +1147,14 @@ def _play_batch(args: argparse.Namespace) -> int:
     return 0 if all(item["status"] == "finished" for item in summaries) else 1
 
 
+def _warm_table(data: str | None) -> None:
+    """The card index of the deck page, ahead of the first search."""
+    from . import play_decks
+
+    with contextlib.suppress(Exception):  # a warm-up must never stop the server
+        play_decks.warm_up(lambda: StudioStore.open(data))
+
+
 def _warm_caches(data: str | None) -> None:
     """Fill the caches of the commander-level figures for the commanders that have source data,
     in the background, so the first page load of the Owner does not pay for the corpus counts.
@@ -1219,7 +1227,8 @@ def _serve(data: str | None, port: int, open_browser: bool, *, play_only: bool =
     try:
         StudioStore.open(data).close()
         start_copy_best_effort(data)
-        threading.Thread(target=_warm_caches, args=(data,), daemon=True).start()
+        warm = _warm_table if play_only else _warm_caches
+        threading.Thread(target=warm, args=(data,), daemon=True).start()
         address = f"http://127.0.0.1:{port}/"
         print(
             f"{'Commander PLAY' if play_only else 'Commander Studio'}: {address}  (stop with Ctrl+C)"
