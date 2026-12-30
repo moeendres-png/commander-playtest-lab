@@ -215,13 +215,21 @@ def test_pages_carry_the_shim_first_and_play_and_simulate_stay_home(tmp_path: Pa
     for name in build.ONLY_ON_PC:
         page = (tmp_path / name).read_text(encoding="utf-8")
         assert "partie.js" not in page and "spielen.js" not in page and "simulieren.js" not in page
-    assert not (tmp_path / "partie.js").exists()
-    assert not (tmp_path / "simulieren.js").exists()
+    # Everything the pages load is there, and nothing that only PLAY or SIMULATE loads.
+    loaded: set[str] = set()
+    for page in tmp_path.glob("*.html"):
+        text = page.read_text(encoding="utf-8")
+        loaded.update(re.findall(r'(?:src|href)="/?([\w.-]+\.(?:js|css))"', text))
+    shell = {"shim.js", "shim.css", "shell_web.js", "shell_web.css", "worker.js", "slots.js"}
+    shipped = {path.name for path in tmp_path.iterdir() if path.suffix in {".js", ".css"}}
+    assert shipped - shell - {"store_fs.js"} <= loaded <= shipped
+    for name in ("partie.js", "simulieren.js", "freunde.js", "partie_freunde.js", "stack_rail.js"):
+        assert (build.STATIC / name).is_file() and name not in shipped
 
 
 def test_shim_css_hides_relative_and_rewritten_play_and_simulate_links() -> None:
     css = (build.WEB / "shim.css").read_text(encoding="utf-8")
-    for page in ("spielen.html", "simulieren.html", "partie.html"):
+    for page in build.ONLY_ON_PC:
         assert f'[href^="{page}"]' in css, page
         assert f'[href*="/{page}"]' in css, page
     assert "display:none!important" in css
@@ -279,12 +287,13 @@ def test_engine_routes_are_refused_and_reads_leave_the_prepared_answers_valid(ho
         home,
         """
 refused = [ask("POST", "/api/" + name, {})[0]
-           for name in ("simulations/batch", "games", "campaigns", "experiments", "play/x", "%67ames")]
+           for name in ("simulations/batch", "games", "campaigns", "experiments", "play/x", "%67ames",
+                        "friends/open", "play-decks")]
 status, _, after_read = ask("GET", "/api/decks")
 print(json.dumps({"start": start, "refused": refused, "status": status, "read": after_read}))
 """,
     )
-    assert result["refused"] == [403] * 6
+    assert result["refused"] == [403] * 8
     assert result["status"] == 200
     assert set(result["read"].values()) == {0}  # type: ignore[attr-defined]
 

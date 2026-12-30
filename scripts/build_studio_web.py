@@ -15,6 +15,7 @@ import gzip
 import hashlib
 import json
 import os
+import re
 import shutil
 import socket
 import sqlite3
@@ -43,15 +44,14 @@ PAGES = (
     "daten.html",
 )
 OTHER_PAGES = ("theme_sources.html",)
-# PLAY and SIMULATE pages: not part of this version.
-LEFT_OUT = frozenset(
-    {
-        "partie.html", "partie.js", "partie.css", "partie_tisch.js", "partie_tisch.css",
-        "spielen.html", "spielen.js", "simulieren.html", "simulieren.js", "runde.js", "runde.css",
-        "spieldeck.html", "spieldeck.js", "spieldeck.css",
-    }
-)  # fmt: skip
-ONLY_ON_PC = ("partie.html", "spielen.html", "simulieren.html", "spieldeck.html")
+# PLAY and SIMULATE: their addresses say that they need the PC.
+ONLY_ON_PC = (
+    "partie.html",
+    "spielen.html",
+    "simulieren.html",
+    "spieldeck.html",
+    "freunde.html",
+)
 # Repository data the BUILD routes read while running (the store holds everything imported).
 DATA = (
     "config/rules_engines.json",
@@ -621,10 +621,23 @@ def with_shim(name: str, data: bytes) -> bytes:
     return text.encode("utf-8")
 
 
+def parts_of_other_pages(names: set[str]) -> set[str]:
+    """Pages, scripts and styles that no page of this version loads: PLAY and SIMULATE."""
+    kept = {*PAGES, *OTHER_PAGES}
+    for page in tuple(kept):
+        text = (STATIC / page).read_text(encoding="utf-8")
+        kept.update(re.findall(r"""(?:src|href)=["'](?:\./|/)?([\w.-]+\.(?:js|css))["']""", text))
+    return {n for n in names if "/" not in n and n.endswith((".html", ".js", ".css"))} - kept
+
+
 def write_pages(out: Output) -> None:
-    for path in tracked(STATIC.relative_to(ROOT).as_posix()):
-        name = path.relative_to(STATIC).as_posix()
-        if name in LEFT_OUT or name.startswith("curated_view/index.html"):
+    paths = {
+        path.relative_to(STATIC).as_posix(): path
+        for path in tracked(STATIC.relative_to(ROOT).as_posix())
+    }
+    left_out = {*parts_of_other_pages(set(paths)), "curated_view/index.html"}
+    for name, path in paths.items():
+        if name in left_out:
             continue
         data = path.read_bytes()
         if name.endswith(".html"):

@@ -26,7 +26,8 @@ DATABASE = "studio.sqlite3"
 
 # What needs the engine or a Java process: a clear refusal instead of a half-started run.
 BLOCKED = re.compile(
-    r"^(POST|PUT|DELETE) /api/(simulations|experiments|campaigns|games|play|engine-check)(/|$)"
+    r"^(POST|PUT|DELETE) /api/(simulations|experiments|campaigns|games|play|play-decks|friends|engine-check)"
+    r"(/|$)"
 )
 BLOCKED_TEXT = (
     "Diese Fassung ist nur zum Deckbau: Spielen, Simulieren und die Engine-Prüfung laufen im "
