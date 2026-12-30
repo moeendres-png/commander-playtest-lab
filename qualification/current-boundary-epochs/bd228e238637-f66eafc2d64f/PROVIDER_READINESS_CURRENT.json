@@ -1,0 +1,678 @@
+{
+ "af11": "DEFERRED_UNTIL_AFTER_PROVIDER_SELECTION",
+ "architecture_freeze": "NOT_CLAIMED",
+ "candidates": {
+  "xmage": {
+   "af00_af10": [
+    {
+     "blocking_rows": [],
+     "evidence": [
+      "candidate commit reported by the provider at handshake: 73aec526ed9d5c10ef6b08d4fac15c90be1df033",
+      "commit the evidence is required to be about: 73aec526ed9d5c10ef6b08d4fac15c90be1df033",
+      "engine_commit provenance: file:/home/runner/.m2/repository/org/mage/mage/1.4.63/mage-1.4.63.jar",
+      "Lab runner HEAD/TREE bound in FULL107_*_RUNTIME_LOG_INDEX.json"
+     ],
+     "gate": "AF00",
+     "name": "SOURCE_AND_BUILD_LOCK",
+     "nonblocking_limitations": [],
+     "verdict": "PASS"
+    },
+    {
+     "blocking_rows": [],
+     "evidence": [
+      "20 AF01 v2 invariants executed under Protocol 2.0.0 on the full-game lane",
+      "AF01_*_XMAGE.json"
+     ],
+     "gate": "AF01",
+     "name": "PROTOCOL_HANDSHAKE",
+     "nonblocking_limitations": [
+      "the generic compatibility lane reports seed_supported=True; the rules_randomness_core_owned invariant verdict is PASS, and any engine seed acknowledgement is recorded in the candidate's HIDDEN_INFO artifact"
+     ],
+     "verdict": "PASS"
+    },
+    {
+     "all_or_nothing": true,
+     "blocking_rows": [],
+     "evidence": [
+      "every mandatory count [2, 3, 4, 5] completed a full Commander lifecycle under Protocol 2.0.0",
+      "counts with a complete lifecycle: [2, 3, 4, 5]",
+      "counts without one: []",
+      "bounded 6P lifecycle recorded: True"
+     ],
+     "gate": "AF02",
+     "lifecycle_assessment": {
+      "all_or_nothing": true,
+      "complete_counts": [
+       2,
+       3,
+       4,
+       5
+      ],
+      "detail": {
+       "2P": {
+        "bound_external_choices": 1,
+        "complete": true,
+        "completed_steps": [
+         "handshake",
+         "import_deck",
+         "create_commander_game",
+         "start_game",
+         "decision_drive"
+        ],
+        "missing_steps": [],
+        "reasons": [],
+        "required_steps": [
+         "handshake",
+         "import_deck",
+         "create_commander_game",
+         "start_game",
+         "decision_drive"
+        ]
+       },
+       "3P": {
+        "bound_external_choices": 1,
+        "complete": true,
+        "completed_steps": [
+         "handshake",
+         "import_deck",
+         "create_commander_game",
+         "start_game",
+         "decision_drive"
+        ],
+        "missing_steps": [],
+        "reasons": [],
+        "required_steps": [
+         "handshake",
+         "import_deck",
+         "create_commander_game",
+         "start_game",
+         "decision_drive"
+        ]
+       },
+       "4P": {
+        "bound_external_choices": 1,
+        "complete": true,
+        "completed_steps": [
+         "handshake",
+         "import_deck",
+         "create_commander_game",
+         "start_game",
+         "decision_drive"
+        ],
+        "missing_steps": [],
+        "reasons": [],
+        "required_steps": [
+         "handshake",
+         "import_deck",
+         "create_commander_game",
+         "start_game",
+         "decision_drive"
+        ]
+       },
+       "5P": {
+        "bound_external_choices": 1,
+        "complete": true,
+        "completed_steps": [
+         "handshake",
+         "import_deck",
+         "create_commander_game",
+         "start_game",
+         "decision_drive"
+        ],
+        "missing_steps": [],
+        "reasons": [],
+        "required_steps": [
+         "handshake",
+         "import_deck",
+         "create_commander_game",
+         "start_game",
+         "decision_drive"
+        ]
+       }
+      },
+      "incomplete_counts": [],
+      "reason": "every mandatory count [2, 3, 4, 5] completed a full Commander lifecycle under Protocol 2.0.0",
+      "required_counts": [
+       2,
+       3,
+       4,
+       5
+      ],
+      "verdict": "PASS"
+     },
+     "name": "PLAYER_CARDINALITY",
+     "nonblocking_limitations": [
+      "6P is bounded secondary evidence; 7P is not attempted on this boundary"
+     ],
+     "verdict": "PASS"
+    },
+    {
+     "authority": "ENGINE_ONLY",
+     "blocking_rows": [],
+     "evidence": [
+      "deck_import_rejects_unknown_card: PASS (the engine refused the mutated deck at the import boundary)",
+      "deck_import_rejects_non_commander: PASS (the engine refused the mutated deck at the import boundary)",
+      "deck_import_rejects_colour_identity_violation: PASS (the engine refused the mutated deck at the import boundary)",
+      "deck_import_rejects_wrong_deck_size: PASS (the engine refused the mutated deck at the import boundary)",
+      "deck_import_rejects_empty_mainboard: PASS (the engine refused the mutated deck at the import boundary)"
+     ],
+     "gate": "AF03",
+     "name": "RULES_AUTHORITY",
+     "nonblocking_limitations": [
+      "proves the engine refuses these specific illegality classes at the import boundary; it is not an exhaustive proof of deck legality"
+     ],
+     "observed_probe_count": 5,
+     "verdict": "PASS"
+    },
+    {
+     "blocking_rows": [],
+     "decision_boundary": {
+      "bounded_secondary_cardinalities_checked": [
+       "6P"
+      ],
+      "candidate": "xmage",
+      "contradictions": [],
+      "externally_answered_decision_classes": [
+       "MULLIGAN",
+       "PRIORITY"
+      ],
+      "frame_count": 25,
+      "frames": [
+       {
+        "actor": "21a25722-191e-4446-8fc6-3a2f23e0317d",
+        "cardinality": "2P",
+        "chosen_option_id": null,
+        "detail": "MULLIGAN answered by 21a25722-191e-4446-8fc6-3a2f23e0317d at revision 1; 2 engine-offered option(s); chosen=None; engine reported the executed option identity",
+        "engine_accepted": true,
+        "engine_executed_option_id": "b6e8f2bb19de501d4943f1dba2c18ad89445b3fbdae6caab5dfd04345857071c",
+        "kind": "MULLIGAN",
+        "offered_count": 2,
+        "revision": 1
+       },
+       {
+        "actor": "b9fa4b0a-1af7-49fc-b3f9-8c035f9baec0",
+        "cardinality": "2P",
+        "chosen_option_id": null,
+        "detail": "MULLIGAN answered by b9fa4b0a-1af7-49fc-b3f9-8c035f9baec0 at revision 2; 2 engine-offered option(s); chosen=None; engine reported the executed option identity",
+        "engine_accepted": true,
+        "engine_executed_option_id": "b8e2e87dd54f31d6278c200646a81fc9cd2077fb00c9d591061051f1142de6c3",
+        "kind": "MULLIGAN",
+        "offered_count": 2,
+        "revision": 2
+       },
+       {
+        "actor": "21a25722-191e-4446-8fc6-3a2f23e0317d",
+        "cardinality": "2P",
+        "chosen_option_id": "ffc39b8dc1a25cb89ffd62b954c7054eaf8e27e4816c962cce60045285cd772f",
+        "detail": "PRIORITY answered by 21a25722-191e-4446-8fc6-3a2f23e0317d at revision 3; 1 engine-offered option(s); chosen='ffc39b8dc1a25cb89ffd62b954c7054eaf8e27e4816c962cce60045285cd772f'; engine reported the executed option identity",
+        "engine_accepted": true,
+        "engine_executed_option_id": "ffc39b8dc1a25cb89ffd62b954c7054eaf8e27e4816c962cce60045285cd772f",
+        "kind": "PRIORITY",
+        "offered_count": 1,
+        "revision": 3
+       },
+       {
+        "actor": "1070d654-da7c-43a3-9afa-99befa7f08f1",
+        "cardinality": "3P",
+        "chosen_option_id": null,
+        "detail": "MULLIGAN answered by 1070d654-da7c-43a3-9afa-99befa7f08f1 at revision 1; 2 engine-offered option(s); chosen=None; engine reported the executed option identity",
+        "engine_accepted": true,
+        "engine_executed_option_id": "98078cba4c3db434cd67e24af6850aaeab0f3eb5d3892ef9e9f840bf49477aa4",
+        "kind": "MULLIGAN",
+        "offered_count": 2,
+        "revision": 1
+       },
+       {
+        "actor": "57e45077-6472-46f8-9e86-7952cc3bab81",
+        "cardinality": "3P",
+        "chosen_option_id": null,
+        "detail": "MULLIGAN answered by 57e45077-6472-46f8-9e86-7952cc3bab81 at revision 2; 2 engine-offered option(s); chosen=None; engine reported the executed option identity",
+        "engine_accepted": true,
+        "engine_executed_option_id": "ea604df08c0ddbb6bdc338b5dc468121f31fd996df513cdcef3640f9417ce5a2",
+        "kind": "MULLIGAN",
+        "offered_count": 2,
+        "revision": 2
+       },
+       {
+        "actor": "5b668e34-3934-45d9-8945-4bfafae2d4e8",
+        "cardinality": "3P",
+        "chosen_option_id": null,
+        "detail": "MULLIGAN answered by 5b668e34-3934-45d9-8945-4bfafae2d4e8 at revision 3; 2 engine-offered option(s); chosen=None; engine reported the executed option identity",
+        "engine_accepted": true,
+        "engine_executed_option_id": "68963f81ad07f7c4cee0f57a3fc6c970dcfb2851dc66c778166776b95a069782",
+        "kind": "MULLIGAN",
+        "offered_count": 2,
+        "revision": 3
+       },
+       {
+        "actor": "1070d654-da7c-43a3-9afa-99befa7f08f1",
+        "cardinality": "3P",
+        "chosen_option_id": "53c4f2a4ba238f6979023b48722f62f3f6a614793bbfe46a2f7c407655a0fbe4",
+        "detail": "PRIORITY answered by 1070d654-da7c-43a3-9afa-99befa7f08f1 at revision 4; 1 engine-offered option(s); chosen='53c4f2a4ba238f6979023b48722f62f3f6a614793bbfe46a2f7c407655a0fbe4'; engine reported the executed option identity",
+        "engine_accepted": true,
+        "engine_executed_option_id": "53c4f2a4ba238f6979023b48722f62f3f6a614793bbfe46a2f7c407655a0fbe4",
+        "kind": "PRIORITY",
+        "offered_count": 1,
+        "revision": 4
+       },
+       {
+        "actor": "3102a65b-455e-4724-969a-b82b408e9485",
+        "cardinality": "4P",
+        "chosen_option_id": null,
+        "detail": "MULLIGAN answered by 3102a65b-455e-4724-969a-b82b408e9485 at revision 1; 2 engine-offered option(s); chosen=None; engine reported the executed option identity",
+        "engine_accepted": true,
+        "engine_executed_option_id": "35fbfa63a9b56189c3639350a35a8e8f2209927ddb0f327869e2ec3f3eea7bc6",
+        "kind": "MULLIGAN",
+        "offered_count": 2,
+        "revision": 1
+       },
+       {
+        "actor": "4ffbb0c9-1128-4f02-aab9-115b0578ff9d",
+        "cardinality": "4P",
+        "chosen_option_id": null,
+        "detail": "MULLIGAN answered by 4ffbb0c9-1128-4f02-aab9-115b0578ff9d at revision 2; 2 engine-offered option(s); chosen=None; engine reported the executed option identity",
+        "engine_accepted": true,
+        "engine_executed_option_id": "a64caf1e850f1f66759c2278b4dc6c2b8b68560d7303dca65d151ad40ff4a756",
+        "kind": "MULLIGAN",
+        "offered_count": 2,
+        "revision": 2
+       },
+       {
+        "actor": "7b36380f-693f-4b00-a4d2-690964b26bd2",
+        "cardinality": "4P",
+        "chosen_option_id": null,
+        "detail": "MULLIGAN answered by 7b36380f-693f-4b00-a4d2-690964b26bd2 at revision 3; 2 engine-offered option(s); chosen=None; engine reported the executed option identity",
+        "engine_accepted": true,
+        "engine_executed_option_id": "9b08d19da800a4641a3587d372c019e9740295e5834e80b3a9211c491eea02d6",
+        "kind": "MULLIGAN",
+        "offered_count": 2,
+        "revision": 3
+       },
+       {
+        "actor": "4e1e2073-3c79-4ddb-bc8b-378b0777da7e",
+        "cardinality": "4P",
+        "chosen_option_id": null,
+        "detail": "MULLIGAN answered by 4e1e2073-3c79-4ddb-bc8b-378b0777da7e at revision 4; 2 engine-offered option(s); chosen=None; engine reported the executed option identity",
+        "engine_accepted": true,
+        "engine_executed_option_id": "5034ee43ac463df50db8bdbcc0067c2ce175e525892a2332e23b9eebb6c717c4",
+        "kind": "MULLIGAN",
+        "offered_count": 2,
+        "revision": 4
+       },
+       {
+        "actor": "3102a65b-455e-4724-969a-b82b408e9485",
+        "cardinality": "4P",
+        "chosen_option_id": "b275bd92762e002ae9ed43b2c70f5e1f68f2321e52ce26150f58abc9f2f0681e",
+        "detail": "PRIORITY answered by 3102a65b-455e-4724-969a-b82b408e9485 at revision 5; 1 engine-offered option(s); chosen='b275bd92762e002ae9ed43b2c70f5e1f68f2321e52ce26150f58abc9f2f0681e'; engine reported the executed option identity",
+        "engine_accepted": true,
+        "engine_executed_option_id": "b275bd92762e002ae9ed43b2c70f5e1f68f2321e52ce26150f58abc9f2f0681e",
+        "kind": "PRIORITY",
+        "offered_count": 1,
+        "revision": 5
+       },
+       {
+        "actor": "383b4de0-4758-4b50-a936-43ed0f807bb2",
+        "cardinality": "5P",
+        "chosen_option_id": null,
+        "detail": "MULLIGAN answered by 383b4de0-4758-4b50-a936-43ed0f807bb2 at revision 1; 2 engine-offered option(s); chosen=None; engine reported the executed option identity",
+        "engine_accepted": true,
+        "engine_executed_option_id": "0165501c13819e4a19f5ddcd5348fedad95e71e1452add6463909b5fa946e618",
+        "kind": "MULLIGAN",
+        "offered_count": 2,
+        "revision": 1
+       },
+       {
+        "actor": "5c69447d-3db6-409e-8cc1-7fd64fff1ef9",
+        "cardinality": "5P",
+        "chosen_option_id": null,
+        "detail": "MULLIGAN answered by 5c69447d-3db6-409e-8cc1-7fd64fff1ef9 at revision 2; 2 engine-offered option(s); chosen=None; engine reported the executed option identity",
+        "engine_accepted": true,
+        "engine_executed_option_id": "815eac5bcaca13424b522295212b450ab5f605a8344ecc6ca8557cd602de8bba",
+        "kind": "MULLIGAN",
+        "offered_count": 2,
+        "revision": 2
+       },
+       {
+        "actor": "970737e9-d5d0-4f7d-bb1e-e745b7a1e96b",
+        "cardinality": "5P",
+        "chosen_option_id": null,
+        "detail": "MULLIGAN answered by 970737e9-d5d0-4f7d-bb1e-e745b7a1e96b at revision 3; 2 engine-offered option(s); chosen=None; engine reported the executed option identity",
+        "engine_accepted": true,
+        "engine_executed_option_id": "6c2d480cefe4121a84a7b7dd5d221456e33ad7d3d55683d069c4a85362f6813b",
+        "kind": "MULLIGAN",
+        "offered_count": 2,
+        "revision": 3
+       },
+       {
+        "actor": "2ecdeaa2-1741-4b0e-a336-e701089b2819",
+        "cardinality": "5P",
+        "chosen_option_id": null,
+        "detail": "MULLIGAN answered by 2ecdeaa2-1741-4b0e-a336-e701089b2819 at revision 4; 2 engine-offered option(s); chosen=None; engine reported the executed option identity",
+        "engine_accepted": true,
+        "engine_executed_option_id": "70fb91348cace403076ce194b2e8460da0ab9034fc749258cdba10ec966986be",
+        "kind": "MULLIGAN",
+        "offered_count": 2,
+        "revision": 4
+       },
+       {
+        "actor": "6572d798-a0c1-4312-be65-d5dd45388989",
+        "cardinality": "5P",
+        "chosen_option_id": null,
+        "detail": "MULLIGAN answered by 6572d798-a0c1-4312-be65-d5dd45388989 at revision 5; 2 engine-offered option(s); chosen=None; engine reported the executed option identity",
+        "engine_accepted": true,
+        "engine_executed_option_id": "e10f6f74f8388460d857f333f6412eff64ea3d862ca0b5c32754cee467e5d291",
+        "kind": "MULLIGAN",
+        "offered_count": 2,
+        "revision": 5
+       },
+       {
+        "actor": "383b4de0-4758-4b50-a936-43ed0f807bb2",
+        "cardinality": "5P",
+        "chosen_option_id": "1f7163cc71f7e4500004cf7d6b0cc307adee2b3da8e0301d373f018d4fe1034b",
+        "detail": "PRIORITY answered by 383b4de0-4758-4b50-a936-43ed0f807bb2 at revision 6; 1 engine-offered option(s); chosen='1f7163cc71f7e4500004cf7d6b0cc307adee2b3da8e0301d373f018d4fe1034b'; engine reported the executed option identity",
+        "engine_accepted": true,
+        "engine_executed_option_id": "1f7163cc71f7e4500004cf7d6b0cc307adee2b3da8e0301d373f018d4fe1034b",
+        "kind": "PRIORITY",
+        "offered_count": 1,
+        "revision": 6
+       },
+       {
+        "actor": "533dccc5-e4c1-4d53-b660-f61a2563503e",
+        "cardinality": "6P",
+        "chosen_option_id": null,
+        "detail": "MULLIGAN answered by 533dccc5-e4c1-4d53-b660-f61a2563503e at revision 1; 2 engine-offered option(s); chosen=None; engine reported the executed option identity",
+        "engine_accepted": true,
+        "engine_executed_option_id": "75b3f6bc1b9ff6272cca260b8c21c4ffe795ff1e9dbc0aa2c488e5f072a9e22e",
+        "kind": "MULLIGAN",
+        "offered_count": 2,
+        "revision": 1
+       },
+       {
+        "actor": "eb5621e0-34c9-4659-9211-19266d2a8a66",
+        "cardinality": "6P",
+        "chosen_option_id": null,
+        "detail": "MULLIGAN answered by eb5621e0-34c9-4659-9211-19266d2a8a66 at revision 2; 2 engine-offered option(s); chosen=None; engine reported the executed option identity",
+        "engine_accepted": true,
+        "engine_executed_option_id": "1821bf46899636e172044634839587130636e6736e19f029ab6dc7a31b121cd4",
+        "kind": "MULLIGAN",
+        "offered_count": 2,
+        "revision": 2
+       },
+       {
+        "actor": "73c16e4b-2bc8-4380-ba9d-4ca7dadbc0b0",
+        "cardinality": "6P",
+        "chosen_option_id": null,
+        "detail": "MULLIGAN answered by 73c16e4b-2bc8-4380-ba9d-4ca7dadbc0b0 at revision 3; 2 engine-offered option(s); chosen=None; engine reported the executed option identity",
+        "engine_accepted": true,
+        "engine_executed_option_id": "839c3d8229d5ea74fe840dc31839aa295ca0911a263e52c36d4c14a2660b6183",
+        "kind": "MULLIGAN",
+        "offered_count": 2,
+        "revision": 3
+       },
+       {
+        "actor": "48a07009-118d-4a8f-9d3a-6671213ea5cf",
+        "cardinality": "6P",
+        "chosen_option_id": null,
+        "detail": "MULLIGAN answered by 48a07009-118d-4a8f-9d3a-6671213ea5cf at revision 4; 2 engine-offered option(s); chosen=None; engine reported the executed option identity",
+        "engine_accepted": true,
+        "engine_executed_option_id": "0fb6c01b060e6f38c34bbf40160e6cedc9e79be3ef3d609c81acdc2dfb1c4abf",
+        "kind": "MULLIGAN",
+        "offered_count": 2,
+        "revision": 4
+       },
+       {
+        "actor": "3f8e99d8-48fb-4349-8c10-8310aaed461e",
+        "cardinality": "6P",
+        "chosen_option_id": null,
+        "detail": "MULLIGAN answered by 3f8e99d8-48fb-4349-8c10-8310aaed461e at revision 5; 2 engine-offered option(s); chosen=None; engine reported the executed option identity",
+        "engine_accepted": true,
+        "engine_executed_option_id": "654a262e240167da17b3a552e0015caa331a1100d2c273f96b6bb0d3ff664ceb",
+        "kind": "MULLIGAN",
+        "offered_count": 2,
+        "revision": 5
+       },
+       {
+        "actor": "09a14f20-6f05-4937-9489-7aa6f75eaf5a",
+        "cardinality": "6P",
+        "chosen_option_id": null,
+        "detail": "MULLIGAN answered by 09a14f20-6f05-4937-9489-7aa6f75eaf5a at revision 6; 2 engine-offered option(s); chosen=None; engine reported the executed option identity",
+        "engine_accepted": true,
+        "engine_executed_option_id": "2d23b99eb612f787f5470e7abb59cd6cf28f8984cd7e1d8117964deff9219857",
+        "kind": "MULLIGAN",
+        "offered_count": 2,
+        "revision": 6
+       },
+       {
+        "actor": "533dccc5-e4c1-4d53-b660-f61a2563503e",
+        "cardinality": "6P",
+        "chosen_option_id": "b3dad634be5016ec3825b6faf409c4c0a1549561b6fab24f6110f071025dedb7",
+        "detail": "PRIORITY answered by 533dccc5-e4c1-4d53-b660-f61a2563503e at revision 7; 1 engine-offered option(s); chosen='b3dad634be5016ec3825b6faf409c4c0a1549561b6fab24f6110f071025dedb7'; engine reported the executed option identity",
+        "engine_accepted": true,
+        "engine_executed_option_id": "b3dad634be5016ec3825b6faf409c4c0a1549561b6fab24f6110f071025dedb7",
+        "kind": "PRIORITY",
+        "offered_count": 1,
+        "revision": 7
+       }
+      ],
+      "gaps": [],
+      "gate": "AF04",
+      "limitations": [],
+      "name": "LEGAL_ACTION_AND_DECISION_BOUNDARY",
+      "required_cardinalities": [
+       "2P",
+       "3P",
+       "4P",
+       "5P"
+      ],
+      "required_frame_counts": {
+       "2P": 3,
+       "3P": 4,
+       "4P": 5,
+       "5P": 6
+      },
+      "schema_version": "commander-lab.af04-decision-boundary/1.0.0",
+      "statement": "every recorded external decision frame in this epoch was answered from the engine-offered option domain, was accepted by the engine, and binds its actor and revision to the offering frame; no decision class was answered by a fail-closed policy fallback",
+      "verdict": "PASS"
+     },
+     "evidence": [
+      "AF04 derived from this epoch's external decision frames (25 frame(s) across 2P, 3P, 4P, 5P); externally answered classes: MULLIGAN, PRIORITY",
+      "decision identity provenance on the live AF01 frame (R-2): {'byte_matched': {'action_id': True, 'actor_id': True, 'decision_id': True}, 'identity_field': 'decision_id', 'pass_identity_offered': True, 'submitted_fields': ['action_id', 'actor_id', 'decision_id'], 'verified': True}",
+      "every recorded external decision frame in this epoch was answered from the engine-offered option domain, was accepted by the engine, and binds its actor and revision to the offering frame; no decision class was answered by a fail-closed policy fallback"
+     ],
+     "gate": "AF04",
+     "name": "LEGAL_ACTION_AND_DECISION_BOUNDARY",
+     "nonblocking_limitations": [
+      "every frame in this epoch's decision tape was answered from the engine-offered domain with a recorded engine acceptance; a decision class absent from the tape is not claimed as exercised"
+     ],
+     "owner_ruling": "R-2",
+     "verdict": "PASS"
+    },
+    {
+     "blocking_rows": [],
+     "evidence": [
+      "20 of 20 HIDDEN_* rows PASS in this epoch",
+      "principal-scoping audit: NONE"
+     ],
+     "gate": "AF05",
+     "name": "HIDDEN_INFORMATION",
+     "nonblocking_limitations": [],
+     "verdict": "PASS"
+    },
+    {
+     "blocking_rows": [],
+     "evidence": [
+      "107 of 107 rows PASS under the effective contract; 0 BLOCKED; 0 UNKNOWN"
+     ],
+     "gate": "AF06",
+     "name": "GENERAL_RULES_CORRECTNESS",
+     "nonblocking_limitations": [
+      "4 PASS rows carry terminal postconditions their receipt declares unobserved (unobserved_postconditions): MICRO_CONTROL (1), WS05-MP-ELIM-5 (2), WS05-MP-TURN-3 (1), WS05-MP-TURN-5 (1)",
+      "68 PASS rows rest on receipts whose terminal postconditions are NOT_BOUND_INDIVIDUALLY to an observation: CARD_02, MICRO_COMBAT, MICRO_CONTINUOUS_EFFECTS, MICRO_COPY, MICRO_COSTS, MICRO_LAYERS, MICRO_MANA_PAYMENT, MICRO_MODES, MICRO_PREVENTION, MICRO_PRIORITY, MICRO_REPLACEMENT, MICRO_RULES_RANDOMNESS, MICRO_STACK, MICRO_TARGETS, MICRO_TRIGGERS, MICRO_ZONE_CHANGES, NEGATIVE_DEFAULT_YES_NO, NEGATIVE_FIRST_OPTION, NEGATIVE_GUI_DEFAULT, NEGATIVE_INTERNAL_AI, NEGATIVE_PARENT_CLASS_FALLBACK, NEGATIVE_RANDOM_OPTION, NEGATIVE_SILENT_SKIP, PILOT_ANNOUNCE_X, PILOT_CHOICE, PILOT_CHOOSE_ABILITY, PILOT_CHOOSE_MODE, PILOT_CHOOSE_OBJECT, PILOT_CHOOSE_USE, PILOT_DECLARE_ATTACKER, PILOT_DECLARE_BLOCKER, PILOT_MANA_PAYMENT, PILOT_MULTI_AMOUNT, PILOT_PILE, PILOT_PRIORITY, PILOT_REPLACEMENT_EFFECT, PILOT_TARGET, PILOT_TARGET_AMOUNT, PILOT_TRIGGER_ORDER, WS05-CMD-DMG-CONTROL, WS05-CMD-DMG-SAME-21, WS05-CMD-DMG-SPLIT, WS05-CMD-PARTNER-DMG, WS05-CMD-PARTNER-TAX, WS05-CMD-PARTNER-ZONE, WS05-CMD-START-3, WS05-CMD-TAX-2, WS05-CMD-TAX-4, WS05-CMD-ZONE-EXILE-NO, WS05-CMD-ZONE-EXILE-YES, WS05-CMD-ZONE-GY-NO, WS05-CMD-ZONE-GY-YES, WS05-CMD-ZONE-HAND-NO, WS05-CMD-ZONE-HAND-YES, WS05-CMD-ZONE-LIB-NO, WS05-CMD-ZONE-LIB-YES, WS05-MP-BLOCK-4, WS05-MP-COMBAT-4, WS05-MP-COMBAT-5, WS05-MP-ELIM-CONTROL-3, WS05-MP-ELIM-OWNED-3, WS05-MP-ELIM-PRIO-3, WS05-MP-ELIM-STACK-3, WS05-MP-ELIM-TURN-3, WS05-MP-PRIO-3, WS05-MP-PRIO-5, WS05-MP-TRIG-3, WS05-MP-TRIG-5",
+      "33 PASS rows rest on receipts with terminal postconditions that do not state whether an observation is bound to each of them: HIDDEN_01, HIDDEN_02, HIDDEN_03, HIDDEN_04, HIDDEN_05, HIDDEN_06, HIDDEN_07, HIDDEN_08, HIDDEN_09, HIDDEN_10, HIDDEN_11, HIDDEN_12, HIDDEN_13, HIDDEN_14, HIDDEN_15, HIDDEN_16, HIDDEN_17, HIDDEN_18, HIDDEN_19, HIDDEN_HONEYCARD_SENTINEL, PILOT_MULLIGAN, PLAYER_COUNT_2P, PLAYER_COUNT_3P, PLAYER_COUNT_4P, PLAYER_COUNT_5P, REPLAY_CLEAN_PROCESS, REPLAY_DECISION_TAPE, REPLAY_EVENT_TAPE, REPLAY_STATE_HASHES, RNG_RULES_TAPE, WS05-CMD-MULL-2, WS05-CMD-MULL-4, WS05-CMD-START-2"
+     ],
+     "verdict": "PASS"
+    },
+    {
+     "blocking_rows": [],
+     "evidence": [
+      "29 of 29 frozen corpus identities have their own mandatory CARD_* row PASS in this epoch",
+      "28 corpus fixtures outside the provider denominator are credited from same-epoch, runner-bound campaign receipts (CARD_01, CARD_03, CARD_04, CARD_05, CARD_06, CARD_07, CARD_08, CARD_09, CARD_10, CARD_11, CARD_12, CARD_13, CARD_14, CARD_15, CARD_16, CARD_17, CARD_18, CARD_19, CARD_20, CARD_21, CARD_22, CARD_23, CARD_24, CARD_25, CARD_26, CARD_27, CARD_28, CARD_29)",
+      "the artifact's own summary reports 0 of 29 (written before the mid-game lane runs; the row states above are authoritative)",
+      "every frozen corpus identity is covered by its own passing mandatory fixture row with a current-boundary execution"
+     ],
+     "gate": "AF07",
+     "name": "ACTUAL_CARD_BEHAVIOR",
+     "nonblocking_limitations": [],
+     "verdict": "PASS"
+    },
+    {
+     "blocking_rows": [],
+     "evidence": [
+      "36 of 36 WS05 multiplayer/Commander obligations PASS",
+      "cardinality lifecycle: PASS (every mandatory count [2, 3, 4, 5] completed a full Commander lifecycle under Protocol 2.0.0)"
+     ],
+     "gate": "AF08",
+     "name": "MULTIPLAYER_COMMANDER",
+     "nonblocking_limitations": [
+      "3 PASS rows carry terminal postconditions their receipt declares unobserved (unobserved_postconditions): WS05-MP-ELIM-5 (2), WS05-MP-TURN-3 (1), WS05-MP-TURN-5 (1)",
+      "29 PASS rows rest on receipts whose terminal postconditions are NOT_BOUND_INDIVIDUALLY to an observation: WS05-CMD-DMG-CONTROL, WS05-CMD-DMG-SAME-21, WS05-CMD-DMG-SPLIT, WS05-CMD-PARTNER-DMG, WS05-CMD-PARTNER-TAX, WS05-CMD-PARTNER-ZONE, WS05-CMD-START-3, WS05-CMD-TAX-2, WS05-CMD-TAX-4, WS05-CMD-ZONE-EXILE-NO, WS05-CMD-ZONE-EXILE-YES, WS05-CMD-ZONE-GY-NO, WS05-CMD-ZONE-GY-YES, WS05-CMD-ZONE-HAND-NO, WS05-CMD-ZONE-HAND-YES, WS05-CMD-ZONE-LIB-NO, WS05-CMD-ZONE-LIB-YES, WS05-MP-BLOCK-4, WS05-MP-COMBAT-4, WS05-MP-COMBAT-5, WS05-MP-ELIM-CONTROL-3, WS05-MP-ELIM-OWNED-3, WS05-MP-ELIM-PRIO-3, WS05-MP-ELIM-STACK-3, WS05-MP-ELIM-TURN-3, WS05-MP-PRIO-3, WS05-MP-PRIO-5, WS05-MP-TRIG-3, WS05-MP-TRIG-5",
+      "3 PASS rows rest on receipts with terminal postconditions that do not state whether an observation is bound to each of them: WS05-CMD-MULL-2, WS05-CMD-MULL-4, WS05-CMD-START-2"
+     ],
+     "verdict": "PASS"
+    },
+    {
+     "blocking_rows": [],
+     "evidence": [
+      "seed binding: ACKNOWLEDGED_ENGINE_SEED (requested=424242, acknowledged=424242); acknowledgement is a precondition for RNG control, never a demonstrated Rules RNG tape",
+      "replay export was refused by the engine (codes: unsupported_message)",
+      "replay export attempted in a live game and refused by the engine (RNG_REPLAY_XMAGE.json; refusal codes: unsupported_message)",
+      "seed binding: ACKNOWLEDGED_ENGINE_SEED (requested=424242, acknowledged=424242); acknowledgement is a precondition for RNG control, not a demonstrated Rules RNG tape",
+      "a fail-closed export refusal is an absent capability, never a satisfied obligation and never a replay PASS",
+      "deterministic setup alone (deck import, game creation, seed acknowledgement) is not semantic replay proof",
+      "clean-process twin taken from the production midgame lane (MIDGAME_REPLAY_TWIN_EXECUTIONS.json: 5/5 replay/RNG rows verified; record and replay in distinct fresh processes, the replay re-issuing only the taped external inputs)",
+      "the single-process replay export refusal stays recorded as an absent capability; it is not a satisfied obligation and this verdict does not rest on it, only on the proven clean-process twin"
+     ],
+     "gate": "AF09",
+     "name": "RNG_REPLAY",
+     "nonblocking_limitations": [],
+     "verdict": "PASS"
+    },
+    {
+     "blocking_rows": [],
+     "evidence": [
+      "denominator accounting complete: 107 explicit outcomes for 107 rows",
+      "CRASH=0, TIMEOUT=0, PROTOCOL_FAILURE=0",
+      "native suites: 2/2 declared groups credited, 310 tests, 310 passed, 0 failed, 0 errors"
+     ],
+     "gate": "AF10",
+     "name": "RUNTIME_EVIDENCE_RELIABILITY",
+     "nonblocking_limitations": [],
+     "verdict": "PASS"
+    }
+   ],
+   "af00_af10_non_pass": [],
+   "column_provenance": {
+    "class": "FRESH_CURRENT_BOUNDARY_EXECUTION"
+   },
+   "full107_counts": {
+    "BLOCKED": 0,
+    "CRASH": 0,
+    "FAIL": 0,
+    "PASS": 107,
+    "PROTOCOL_FAILURE": 0,
+    "TIMEOUT": 0,
+    "UNKNOWN": 0
+   },
+   "full107_residual_count": 0,
+   "full107_residual_rows": [],
+   "native_suite_role": "SUPPORTING_EVIDENCE_ONLY_R4_NO_FULL107_CREDIT",
+   "runtime_identity": {
+    "adapter": "engine-bridge/src/main/java/org/commanderlab/xmage",
+    "adapter_commit": "bd228e2386376ad8926c1427ef76ae6ffb928c60",
+    "capabilities_provider_reported": {
+     "action_submission_supported": false,
+     "commander_damage_visible": false,
+     "commander_supported": true,
+     "commander_tax_visible": false,
+     "concede_supported": false,
+     "constructed_state_scope": "orchestration_keyed_digests_refused_without_launch_key",
+     "constructed_state_supported": true,
+     "deck_import_supported": true,
+     "engine_shutdown_supported": true,
+     "event_log_supported": true,
+     "game_shutdown_supported": true,
+     "headless_supported": true,
+     "healthcheck_supported": true,
+     "legal_actions_supported": false,
+     "max_players": 5,
+     "mode_selection_supported": false,
+     "mulligan_supported": false,
+     "multiplayer_supported": true,
+     "notes": [
+      "B4-D real XMage bridge audit event log is externally exportable with monotonic sequence, action/decision identity and pre/post state hashes; it covers bridge lifecycle and externally controlled action boundaries and is not an exhaustive raw internal XMage GameEvent tap",
+      "B4-D explicit per-game XMage end/cleanup and deck-handle release are implemented for repeated games in one bridge process",
+      "B4-C bounded current-priority action control remains validated; global legal-action and action-submission completeness remain unavailable",
+      "An explicit create-game seed is bound to the native per-game Rules RNG (setRulesSeed + requireExplicitSeed before start) and acknowledged from engine readback; unseeded games report seed_controlled=false and the seed value never appears in principal-scoped state",
+      "NO_PROVIDER_READY remains in force"
+     ],
+     "partner_supported": true,
+     "priority_visible": true,
+     "replay_supported": false,
+     "runtime_kind": "external_rules_engine",
+     "scenario_injection_supported": false,
+     "seed_supported": true,
+     "stack_visible": true,
+     "starting_state_injection_supported": false,
+     "target_selection_supported": false,
+     "trigger_order_supported": false
+    },
+    "engine_candidate_commit": "73aec526ed9d5c10ef6b08d4fac15c90be1df033",
+    "evidence_epoch": {
+     "epoch_id": "bd228e238637-f66eafc2d64f",
+     "epoch_root": "qualification/current-boundary-epochs/bd228e238637-f66eafc2d64f",
+     "predecessor_epoch": "qualification/final-current-boundary-20260927",
+     "predecessor_is_read_only": true,
+     "writes_historical_epoch": false
+    },
+    "lab_runtime_authority": "593326713faeddb8c90df2fdc5e5bafbe1fccf1b",
+    "lane": "generic protocol-2 compatibility lane",
+    "qualification_boundary": "commander-lab.pre-freeze-qualification/2.0.0",
+    "runner_commit": "bd228e2386376ad8926c1427ef76ae6ffb928c60",
+    "runner_tree": "f66eafc2d64f6740aa8a053283603e837510cca2",
+    "scenario_injection_supported": false,
+    "seed_supported": true,
+    "starting_state_injection_supported": false
+   }
+  }
+ },
+ "coordinator_tracker": 255,
+ "evidence_epoch": {
+  "authority": "operational evidence identity, not a qualification verdict: it names which source produced the bytes in this epoch",
+  "created_utc": "2026-12-30T03:32:44+00:00",
+  "epoch_id": "bd228e238637-f66eafc2d64f",
+  "epoch_root": "qualification/current-boundary-epochs/bd228e238637-f66eafc2d64f",
+  "predecessor_epoch": "qualification/final-current-boundary-20260927",
+  "predecessor_is_read_only": true,
+  "producing_source": {
+   "branch": "main",
+   "commit": "bd228e2386376ad8926c1427ef76ae6ffb928c60",
+   "repository": "https://github.com/moeendres-png/commander-playtest-lab",
+   "tree": "f66eafc2d64f6740aa8a053283603e837510cca2"
+  },
+  "schema_version": "commander-lab.current-boundary-epoch-identity/1.0.0"
+ },
+ "issue": 425,
+ "non_claim_scope": "This packet's own non-claims: the evidence in it selects no provider and claims no Freeze. Current project state (Owner-signed Freeze, D5 runtime selection) is config/rules_engines.json architecture_freeze and provider_decision.",
+ "owner_rulings": [
+  "R-1",
+  "R-2",
+  "R-3",
+  "R-4"
+ ],
+ "production_provider": "NOT_SELECTED",
+ "qualification_boundary": "commander-lab.pre-freeze-qualification/2.0.0",
+ "r4_credit_policy": "FULL107 PASS requires a current exact positive per-fixture receipt bound to candidate, runner, requested-state digest and obligation digest",
+ "ranking": "NONE",
+ "schema_version": "commander-lab.provider-readiness-current/1.0.0",
+ "selection": "COORDINATOR_OWNED_IN_ISSUE_255"
+}
