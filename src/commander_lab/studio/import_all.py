@@ -13,7 +13,6 @@ missing, never 0 covered.
 from __future__ import annotations
 
 import argparse
-import json
 import sqlite3
 import sys
 import tempfile
@@ -766,8 +765,8 @@ def render(result: ImportAllResult) -> str:
             [(s["step"], s["status"], s["detail"]) for s in steps],
         ),
         "",
-        "Datenbericht (nur Zählungen):",
-        json.dumps(result["data_report"], indent=2, ensure_ascii=False),
+        # The report has thousands of lines: printed here it pushed the table out of the window.
+        "Datenbericht mit allen Zählungen: python -m commander_lab.studio data-report",
         "",
         "Vollständigkeit je Schicht (Karten des legalen Pools: abgedeckt / Poolgröße):",
         _table(

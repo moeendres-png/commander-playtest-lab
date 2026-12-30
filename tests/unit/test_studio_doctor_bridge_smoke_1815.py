@@ -382,3 +382,20 @@ def test_doctor_bridge_smoke_fails_on_missing_subcommand_or_ungraceful_shutdown(
     assert res_stub["status"] == "FAIL"
     assert res_stub["error_code"] == "ENGINE_FAILURE"
     assert any("forced_kill" in str(line) for line in res_stub["local_only_diagnostics"])
+
+
+def test_doctor_bridge_smoke_waits_for_the_first_card_database(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A fresh installation builds the card database in the first request, which took more than the
+    old limit of 30 s: a healthy engine was reported as FAIL."""
+    seen: list[float] = []
+
+    def _client(command: tuple[str, ...], *, request_timeout_seconds: float) -> Any:
+        seen.append(request_timeout_seconds)
+        raise OSError("stop here")
+
+    monkeypatch.setattr(doctor, "FullGameBridgeClient", _client)
+    monkeypatch.setattr(doctor, "_resolve_bridge_smoke_command", lambda *_a: (("java",), None))
+    doctor._check_bridge_smoke(tmp_path, ["java"], None)
+    assert seen and seen[0] >= 120.0

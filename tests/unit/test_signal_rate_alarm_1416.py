@@ -345,6 +345,9 @@ def test_import_signals_and_import_all_surface_alarms_without_aborting_healthy_f
     sig_step = next(s for s in result["steps"] if s["step"].startswith("Signale"))
     assert sig_step["status"] == import_all.WARNING
     rendered = import_all.render(result)
+    # the window shows the steps and the table, not the thousands of lines of the data report
+    assert "studio-data-report-1" not in rendered
+    assert "data-report" in rendered
     assert "Raten-Alarm" in rendered
     assert "edhrec_commander_inclusion" in rendered
     assert "edhrec_commander_synergy" in rendered

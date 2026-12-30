@@ -203,7 +203,8 @@ const StudioSeatPlate = (() => {
   }
 
   function renderOutOfRangeBadge(h, seat) {
-    if (!seat || seat.in_range !== false) return null;
+    // a seat that is out of the game is out of reach anyway; the plate has no room for both
+    if (!seat || seat.lost || seat.in_range !== false) return null;
     return h("span", { class: "pill out-of-range-badge", "data-out-of-range": "true" }, "Out of range");
   }
 

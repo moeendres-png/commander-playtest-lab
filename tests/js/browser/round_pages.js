@@ -174,6 +174,25 @@ const DONE = batch("completed", [game(1000, 0), game(1001, 1), game(1002, 2), ga
     series = DONE;
     await page.context().close();
 
+    // ---- low windows: the button, the number of games and the note never lie on a seat ----
+    for (const [width, height] of [[1366, 768], [1440, 900], [1920, 1080]]) {
+      for (const path of ["spielen.html", "simulieren.html"]) {
+        page = await open(path, { width, height, storage: { "studio.play.lastTable": JSON.stringify({ own: "own@2" }) } });
+        for (const count of [4, 6]) {
+          while (await seats(page) < count) await page.getByRole("button", { name: "One player more" }).click();
+          const hits = await page.evaluate(() => {
+            const middle = [...document.querySelectorAll(".round-middle *")].filter((node) => !node.children.length && node.getClientRects().length).map((node) => node.getBoundingClientRect());
+            return [...document.querySelectorAll(".seat-tile")].flatMap((tile) => {
+              const a = tile.getBoundingClientRect();
+              return middle.filter((b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1).map((b) => `${tile.getAttribute("aria-label")} by ${Math.round(Math.min(a.bottom - b.top, b.bottom - a.top))}px`);
+            });
+          });
+          assert.deepEqual(hits, [], `${path} ${width}x${height}, ${count} seats`);
+        }
+        await page.context().close();
+      }
+    }
+
     // ---- phone, both languages ----
     for (const [path, title] of [["spielen.html", "Spielen"], ["simulieren.html?serie=batch-7", "Simulieren"]]) {
       page = await open(path, { width: 390, height: 844, locale: "de-DE", storage: { "studio.workspace.language": "de" } });

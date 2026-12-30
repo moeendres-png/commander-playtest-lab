@@ -142,6 +142,15 @@ a.cell:hover{border-color:var(--brand)}
 a.button{display:inline-flex;align-items:center;min-height:42px;padding:var(--sp-1) var(--sp-4);border:1px solid var(--line-strong);border-radius:var(--radius-pill);background:var(--panel2);color:var(--text);text-decoration:none;font-weight:650}
 a.button:hover{border-color:var(--accent)}
 
+/* a low window (laptops): smaller seats and button, so the middle never lies on a seat */
+@media (min-width:901px) and (max-height:1000px){
+ .round,.round:is([data-seats="5"],[data-seats="6"]){--w:164px}
+ .round:is([data-seats="7"],[data-seats="8"]){--w:146px}
+ .round-start{width:108px;font-size:22px;box-shadow:0 0 0 6px color-mix(in srgb,var(--brand) 16%,transparent),var(--shadow-2)}
+ .round-middle{top:48.5%;gap:var(--sp-1);width:min(460px,46%)}
+ .round-start-note{margin-top:0}
+ .round .seat-name{font-size:21px}.round .mine .seat-name{font-size:26px}
+}
 @media (max-width:900px){
  #round-main{padding:var(--sp-3) var(--sp-3) var(--sp-6)}
  .round{--w:27vw;height:min(620px,140vw)}

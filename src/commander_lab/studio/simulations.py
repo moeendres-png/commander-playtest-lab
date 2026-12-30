@@ -3161,13 +3161,13 @@ class SimulationBatchManager:
         game_executor: Callable[..., dict[str, object]] | None,
     ) -> BatchSimulation:
         """``resume_batch`` with the id claimed; the claim goes to the returned series."""
-        used_workers, used_games_per_jvm = checked_series_settings(workers, games_per_jvm)
+        checked_series_settings(workers, games_per_jvm)
         if existing is None:
             batch = BatchSimulation.from_saved_series(
                 data_path,
                 batch_id,
-                workers=used_workers,
-                games_per_jvm=used_games_per_jvm,
+                workers=workers,
+                games_per_jvm=games_per_jvm,
                 chunk_runner=chunk_runner,
                 game_executor=game_executor,
             )
@@ -3181,6 +3181,11 @@ class SimulationBatchManager:
                 if g.status != "finished"
             ]
             status_before = batch.status
+        # A resume without its own settings keeps the ones the series was started with.
+        used_workers, used_games_per_jvm = checked_series_settings(
+            batch.workers if workers is None else workers,
+            batch.games_per_jvm if games_per_jvm is None else games_per_jvm,
+        )
 
         completed_games = [g for g in batch._games if g.status == "finished"]
         completed_seeds = {g.seed for g in completed_games}
