@@ -4547,3 +4547,36 @@ def test_chunk_timeout_ends_the_play_batch_tree(
     if alive:
         os.kill(child, 9)
     assert not alive, "the child of the killed play-batch process is still running"
+
+
+def test_closing_the_studio_ends_the_engine_processes_of_a_running_series(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """They lead their own process groups, so Ctrl-C in the terminal does not reach them."""
+    from fastapi.testclient import TestClient
+
+    from commander_lab.studio.web import create_app
+
+    batch = simulations_module.BatchSimulation(
+        batch_id="b-close",
+        data_folder=tmp_path,
+        deck_id="chulane",
+        revision_id="rev-1",
+        pod_name="precon",
+        opponent_paths=[],
+        opponent_ids=["opp-a", "opp-b", "opp-c"],
+        seeds=[1000],
+    )
+    proc = subprocess.Popen(
+        [sys.executable, "-c", "import time; time.sleep(30)"], text=True, start_new_session=True
+    )
+    batch._processes.add(proc)
+    monkeypatch.setitem(simulations_module.simulation_manager._batches, "b-close", batch)
+    try:
+        with TestClient(create_app(tmp_path)):
+            assert proc.poll() is None
+        assert proc.wait(timeout=5) != 0
+        assert not batch.is_cancelled  # the series stays resumable
+    finally:
+        proc.kill()
+        proc.wait()

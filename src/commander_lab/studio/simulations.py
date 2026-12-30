@@ -2035,6 +2035,15 @@ class BatchSimulation:
                 with contextlib.suppress(OSError):
                     process.terminate()
 
+    def end_processes(self) -> None:
+        """Ask the engine processes to end without cancelling the series (the Studio closes).
+
+        They lead their own process groups, so Ctrl-C in the terminal does not reach them."""
+        with self._lock:
+            for process in self._processes:
+                with contextlib.suppress(OSError):
+                    process.terminate()
+
     @property
     def is_cancelled(self) -> bool:
         with self._lock:
@@ -3252,6 +3261,13 @@ class SimulationBatchManager:
                     self._batches.pop(batch_id, None)
             raise
         return batch
+
+    def shutdown_all(self) -> None:
+        """End the engine processes of every running series when the Studio closes."""
+        with self._lock:
+            batches = list(self._batches.values())
+        for batch in batches:
+            batch.end_processes()
 
     def cancel_batch(self, batch_id: str) -> bool:
         batch = self.get_batch(batch_id)

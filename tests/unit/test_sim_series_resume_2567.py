@@ -214,8 +214,10 @@ class _HungProcess:
 
     def __init__(self, lines: Sequence[str]) -> None:
         self.stdout: Iterator[str] = iter(lines)
+        self.pid = 0  # never signalled: the process counts as ended
+        self.returncode = -9
 
-    def wait(self) -> int:
+    def wait(self, timeout: float | None = None) -> int:
         return -9
 
     def poll(self) -> int:
