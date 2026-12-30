@@ -76,7 +76,6 @@ COMPUTE = ("POST /api/strength", "POST /api/recommendations")
 NEVER_PREPARED = ("/api/data-report", "/api/sample-hand")
 # The pages ask for these only after a click, and they are slow to compute.
 MORE_REQUESTS = ({"method": "GET", "target": "/api/ratings/tam?players=6", "body": ""},)
-SECTIONS = ("_roles", "_commanders", "gc_band_crosstab", "compute_store_signal_rate_alarms")
 PRICE_TABLES = (
     "tam_price_snapshot",
     "tam_price_eur",
@@ -421,16 +420,13 @@ def prepare(
 ) -> tuple[dict[str, object], dict[str, object]]:
     """The answers of ``requests`` and the slow sections of the data report, each with the table
     groups it reads. The page uses one only while none of these groups was written."""
+    sys.path.insert(0, str(WEB))
+    import backend
+
     from commander_lab.bridge_qualification import bridge_qualification
-    from commander_lab.studio import data_report, gc_band, signals
     from commander_lab.studio.store import StudioStore
 
-    homes = {
-        "_roles": data_report,
-        "_commanders": data_report,
-        "gc_band_crosstab": gc_band,
-        "compute_store_signal_rate_alarms": signals,
-    }
+    homes = backend.section_homes()
     wanted = [
         item
         for item in [*requests, *MORE_REQUESTS]
@@ -441,8 +437,14 @@ def prepare(
     def section(name: str, folder: Path) -> Any:
         store = StudioStore.open(folder)
         try:
-            argument = store.connection if name == "_roles" else store
-            return json.loads(json.dumps(getattr(homes[name], name)(argument)))
+            by_store = name in {
+                "_commanders",
+                "gc_band_crosstab",
+                "compute_store_signal_rate_alarms",
+            }
+            return json.loads(
+                json.dumps(getattr(homes[name], name)(store if by_store else store.connection))
+            )
         finally:
             store.close()
 
@@ -471,7 +473,7 @@ def prepare(
                     continue
                 entry = out.write_kept("antwort", ".json", body)
                 answers[key] = {"path": entry["path"], "type": headers["content-type"]}
-            for name in SECTIONS:
+            for name in homes:
 
                 def compute(name: str = name, folder: Path = folder) -> Any:
                     return section(name, folder)

@@ -84,6 +84,10 @@ Worker nicht anwendet. Die Menünamen können abweichen.
 3. In einem privaten Fenster prüfen: Beide Adressen müssen zur Anmeldung führen.
 4. Erst dann `studio-web.zip` über **Create a new deployment** für „Production“ hochladen.
 
+Die zweite Anmeldeprüfung in `_worker.js` ist aus, solange im Projekt die Variablen `ACCESS_TEAM_DOMAIN` und
+`ACCESS_AUD` fehlen (Beschreibung im nächsten Abschnitt; danach neu hochladen). Bis dahin schützt allein die
+Access-Regel: ohne sie sind alle Dateien öffentlich.
+
 Decks liegen je Adresse im Browser: Beim Umzug von einer anderen Adresse dort erst eine Sicherung speichern
 und hier laden.
 
@@ -123,7 +127,7 @@ Eine Veröffentlichung braucht den Auftrag des Owners (`AGENTS.md` §8).
 - Daten im Browser können verloren gehen, wenn die Websitedaten gelöscht werden: regelmäßig sichern.
 - Geräte gleichen sich nicht von selbst ab.
 - Nur ein Tab zur selben Zeit.
-- Ohne die zweite Prüfung unten hängt der Zugriffsschutz allein an der Cloudflare-Access-Regel. Der
+- Ohne die zweite Prüfung oben hängt der Zugriffsschutz allein an der Cloudflare-Access-Regel. Der
   Worker darf niemals ohne aktive Access-Regel veröffentlicht oder freigegeben werden.
 - Preise sind nicht enthalten, weil das Repository keine Preis-Schnappschüsse für den Store hat; sie
   erscheinen als unbekannt.

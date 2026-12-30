@@ -163,4 +163,8 @@ test("Pages: the address with .html stays and the headers come from the build", 
   assert.deepEqual(await get("/tisch.html"), [200, "tisch", "a", "SAMEORIGIN"]);
   assert.deepEqual(await get("/worker.js"), [200, "code", "b", "SAMEORIGIN"]);
   assert.equal((await get("/none"))[0], 404);
+  for (const path of ["/", "/tisch.html"]) {
+    const refused = await pages.fetch(new Request(`https://studio.example${path}`), { ASSETS, ACCESS_TEAM_DOMAIN: "team.cloudflareaccess.com", ACCESS_AUD: AUD });
+    assert.equal(refused.status, 403);
+  }
 });

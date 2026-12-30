@@ -41,6 +41,9 @@
   };
   function fromWorker(text) {
     if (german || !text) return text;
+    // "file: reason" for a part that arrived damaged.
+    const damaged = text.replace(/: Prüfsumme stimmt nicht$/, ": the checksum does not match").replace(/: Länge stimmt nicht$/, ": the length does not match");
+    if (damaged !== text) return damaged;
     const known = Object.keys(WORKER_TEXTS).find((start) => text.startsWith(start));
     return known ? WORKER_TEXTS[known] + text.slice(known.length) : text;
   }

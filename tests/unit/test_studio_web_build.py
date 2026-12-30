@@ -256,6 +256,8 @@ def test_the_frame_has_every_text_in_both_languages() -> None:
     )
     for text in re.findall(r'(?:step|new Error)\("([^"]+)"', worker):
         assert text in {"sign-in", "locked"} or f'"{text}": "' in script, text
+    for text in re.findall(r"new Error\(`\$\{[^}]+\}(: [^`$]+)`\)", worker):
+        assert f"/{text}$/" in script, text
 
 
 def test_shim_css_hides_relative_and_rewritten_play_and_simulate_links() -> None:
@@ -440,7 +442,14 @@ def test_slots_keep_the_decks_when_a_step_fails() -> None:
 
 def test_prepared_sections_belong_to_the_packed_store_only(home: Path) -> None:
     sections = home / "sections.json"
-    names = ("_roles", "_commanders", "gc_band_crosstab", "compute_store_signal_rate_alarms")
+    names = (
+        "_roles",
+        "_commanders",
+        "_corpus",
+        "_audit_counts",
+        "gc_band_crosstab",
+        "compute_store_signal_rate_alarms",
+    )
     sections.write_text(
         json.dumps({name: {"value": "vorbereitet", "reads": ["import"]} for name in names}),
         encoding="utf-8",
@@ -452,6 +461,7 @@ backend.SECTIONS = backend.Path({str(sections)!r})
 from commander_lab.studio import signals
 from commander_lab.studio.store import StudioStore
 def value():
+    assert set(backend.section_homes()) == {set(names)!r}
     return signals.compute_store_signal_rate_alarms(StudioStore.open(backend.STORE))
 backend.start("{{}}", True)
 packed = value()
