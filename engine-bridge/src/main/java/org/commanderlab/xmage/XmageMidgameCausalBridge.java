@@ -513,6 +513,11 @@ final class XmageMidgameCausalBridge {
                     fixtureId + " trigger names " + triggerPlayer
                             + " but the request names " + victimPid);
         }
+        String reason = requiredText(trigger, "reason");
+        if (!"life_total_0".equals(reason)) {
+            throw new CausalException(
+                    "ELIMINATION_REASON_UNSUPPORTED", fixtureId + " " + reason);
+        }
         if (actorPid.equals(victimPid)) {
             throw new CausalException(
                     "ELIMINATION_ACTOR_IS_VICTIM", fixtureId + " " + actorPid);
@@ -776,6 +781,14 @@ final class XmageMidgameCausalBridge {
             failures.add("NATIVE_CAUSE_DID_NOT_ELIMINATE: " + victimPid
                     + " life=" + victim.getLife()
                     + " lost=" + victim.hasLost() + " left=" + victim.hasLeft());
+        }
+        // The only supported reason is life_total_0 (refused otherwise at planning).
+        if (victim != null && session.hasConceded(victim.getId())) {
+            failures.add("ELIMINATION_BY_CONCESSION: " + victimPid);
+        }
+        if (victim != null && victim.getLife() > 0) {
+            failures.add("ELIMINATION_CAUSE_MISMATCH: " + victimPid
+                    + " reason=life_total_0 life=" + victim.getLife());
         }
 
         Set<String> survivors = new LinkedHashSet<>();

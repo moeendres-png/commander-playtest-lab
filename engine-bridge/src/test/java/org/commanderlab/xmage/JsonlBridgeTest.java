@@ -679,6 +679,19 @@ class JsonlBridgeTest {
 
         assertFalse(response.get("success").getAsBoolean());
     }
+    @Test
+    void aRequestIdThatIsNoStringOrNumberIsACleanError() {
+        for (String bad : new String[] {"{}", "[]", "[1,2]"}) {
+            String input = "{\"request_id\":" + bad + ",\"message_type\":\"start_engine\"}";
+            for (String json : new String[] {
+                    bridge.handle(input).json(),
+                    new XmageMidgameJsonlBridge().handle(input).json(),
+                    new XmageFullGameJsonlBridge().handle(input).json()}) {
+                assertTrue(json.contains("invalid_request"), json);
+            }
+        }
+    }
+
     private String importRogShaiHandle(
             String requestId
     ) throws Exception {

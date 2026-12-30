@@ -1,6 +1,7 @@
 package org.commanderlab.xmage;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
@@ -53,6 +54,12 @@ final class XmageFullGameJsonlBridge {
             return error("", "invalid_json", "Request is not a valid JSON object", false);
         }
 
+        for (String field : new String[] {"request_id", "protocol_version", "message_type", "method"}) {
+            JsonElement value = request.get(field);
+            if (value != null && !value.isJsonNull() && !value.isJsonPrimitive()) {
+                return error("", "invalid_request", field + " must be a string or number", false);
+            }
+        }
         String requestId = stringValue(request, "request_id");
         String protocolVersion = stringValue(request, "protocol_version");
         if (!XmageProvider.PROTOCOL_VERSION.equals(protocolVersion)) {

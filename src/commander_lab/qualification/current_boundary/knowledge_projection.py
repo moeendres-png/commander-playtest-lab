@@ -3306,6 +3306,38 @@ def _token_segments(
     return segments
 
 
+# Keys that carry the Rules seed or its stream position. ``seed_controlled`` is a
+# boolean about the run and is none of them.
+_SEED_KEYS = frozenset(
+    {
+        "seed",
+        "explicit_seed",
+        "rules_seed",
+        "seed_binding",
+        "rules_seed_binding",
+        "rules_random_calls",
+    }
+)
+
+
+def _seed_key_paths(capture: Capture, principal: str) -> list[str]:
+    """Seed keys in the principal's state and projection answers and decision frames.
+
+    Arrival and submission answers are the orchestrator's readback and keep the binding.
+    """
+    return [
+        path
+        for item in principal_documents(capture.tape, principal, capture.natives)
+        if item.channel.endswith(".frame")
+        or any(
+            f":{name}.response" in item.channel
+            for name in ("get_midgame_state", "get_midgame_projection")
+        )
+        for path, text in _walk(item.document, item.channel)
+        if text in _SEED_KEYS and path.endswith(f".{text}")
+    ]
+
+
 def _scan_principal(
     record: dict[str, Any], capture: Capture, principal: str
 ) -> tuple[list[dict[str, str]], dict[str, int], ForbiddenTokens]:
@@ -3447,6 +3479,15 @@ def verify(record: dict[str, Any], capture: Capture, *, viewer: str = "P1") -> R
                 "each declared rules-text fragment is found in the harness's own create request",
             )
         )
+    seed_paths = _seed_key_paths(capture, viewer)
+    scan_checks.append(
+        Check(
+            f"no_seed_key_in_answers_of:{viewer}",
+            not seed_paths,
+            f"seed keys at {seed_paths}" if seed_paths else "no Rules seed key",
+            "LEAK",
+        )
+    )
     checks.extend(scan_checks)
 
     focus: list[Check]

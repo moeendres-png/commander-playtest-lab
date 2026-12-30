@@ -4497,3 +4497,53 @@ def test_a_resume_whose_run_row_check_fails_is_not_listed_as_completed(
         assert _reservations(tmp_path) == []
     finally:
         store.close()
+
+
+def _process_alive(pid: int) -> bool:
+    """A zombie (dead, not yet reaped by its new parent) counts as gone."""
+    stat = Path(f"/proc/{pid}/stat")
+    try:
+        return stat.read_text().rsplit(")", 1)[1].split()[0] != "Z"
+    except (FileNotFoundError, ProcessLookupError):
+        return False
+
+
+@pytest.mark.skipif(not Path("/proc/self/stat").exists(), reason="needs /proc process states")
+def test_chunk_timeout_ends_the_play_batch_tree(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The watchdog must end what play-batch started (its bridge JVM), not only play-batch."""
+    pid_file = tmp_path / "child.pid"
+    fake = tmp_path / "fake-play-batch"
+    fake.write_text(
+        f"#!{sys.executable}\n"
+        "import subprocess, sys, time\n"
+        "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'],\n"
+        "                         stdout=subprocess.DEVNULL)\n"
+        f"open({str(pid_file)!r}, 'w').write(str(child.pid))\n"
+        "time.sleep(30)\n",
+        encoding="utf-8",
+    )
+    fake.chmod(0o755)
+    batch = simulations_module.BatchSimulation(
+        batch_id="b-timeout",
+        data_folder=tmp_path,
+        deck_id="chulane",
+        revision_id="rev-1",
+        pod_name="precon",
+        opponent_paths=[],
+        opponent_ids=["opp-a", "opp-b", "opp-c"],
+        seeds=[1000],
+    )
+    monkeypatch.setattr(simulations_module, "CHUNK_SECONDS_PER_GAME", 2.0)
+    monkeypatch.setattr(simulations_module.sys, "executable", str(fake))
+    list(batch._process_chunk([1000], tmp_path / "own.json"))
+
+    child = int(pid_file.read_text())
+    deadline = time.monotonic() + 5
+    while _process_alive(child) and time.monotonic() < deadline:
+        time.sleep(0.05)
+    alive = _process_alive(child)
+    if alive:
+        os.kill(child, 9)
+    assert not alive, "the child of the killed play-batch process is still running"
