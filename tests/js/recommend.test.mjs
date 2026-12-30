@@ -76,6 +76,7 @@ function setup({ german = false, data = answer(), document, onFocus: seen, over 
     commander: "Chulane, Teller of Tales", card: (id) => pool.get(id), deckKey: () => "d::main", players: () => 6,
     cutOrder: () => ({ cohort: "all" }), unownedShown: () => unowned,
     showUnowned: async () => { unowned = true; pool.set("id-Theirs", { card_id: "id-Theirs", available: 1 }); log.push(["showUnowned"]); return true; },
+    canTest: () => true, saveAndTest: () => log.push(["test"]),
     openTamNote: (name) => log.push(["note", name]),
     token: () => token, isCurrent: (value) => value === token,
   };
@@ -300,4 +301,34 @@ test("sources of one card that share a site are told apart by their page title",
     .map((card) => walk(card).filter((node) => node.tag === "a").map(text));
   // only a site named twice for the same card changes its link text
   assert.deepEqual(links, [["Commander page", "Theme page", "Other site"], ["Same site", "Other site"]]);
+});
+
+test("the person picks the card that leaves; the first one offered is the preset", async () => {
+  const cut = (name) => ({ card_id: "id-" + name, oracle_id: "o-" + name, name, origin: "cut_lab" });
+  const data = answer();
+  Object.assign(data.styles[0].recommendations[0], { cut: cut("Old"), cut_choices: [cut("Old"), cut("Held")] });
+  const page = setup({ data, over: ({ pool }) => { pool.set("id-Held", { card_id: "id-Held", available: 1 }); return {}; } });
+  await settle();
+  const select = () => walk(page.body()).find((node) => node.tag === "select");
+  assert.deepEqual(select().children.map((node) => [text(node), node.props.selected]), [["Old", true], ["Held", false]]);
+  select().props.onchange({ target: { value: "id-Held" } });
+  page.render();
+  await settle();
+  assert.deepEqual(select().children.map((node) => node.props.selected), [false, true]);
+  buttons(page.body(), "Take over")[0].props.onclick();
+  await settle();
+  assert.deepEqual(page.log.filter(([what]) => what === "remove" || what === "add"), [["remove", "id-Held"], ["add", "id-Mine"]]);
+});
+
+test("a swap taken over leads to the paired games, without one there is nothing to test", async () => {
+  const page = setup();
+  await settle();
+  assert.equal(buttons(page.body(), "Save and test in games").length, 0);
+  buttons(page.body(), "Take over")[0].props.onclick();
+  await settle();
+  buttons(page.body(), "Save and test in games")[0].props.onclick();
+  assert.deepEqual(page.log.at(-1), ["test"]);
+  buttons(page.body(), "Undo")[0].props.onclick();
+  await settle();
+  assert.equal(buttons(page.body(), "Save and test in games").length, 0);
 });

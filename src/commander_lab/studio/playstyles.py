@@ -27,6 +27,8 @@ from .playstyle_data import PlaystyleError, Source
 from .store import StudioStore
 
 ANSWER_SCHEMA: Final = "studio-recommendations-1"
+#: Cards of the cut lab order offered per recommendation; the first one is the preset.
+CUT_CHOICES: Final = 3
 # A recommendation rests on a guide when a source of one of these kinds was actually read; otherwise
 # on deck data only. This is the kind of the source, not a check of what it says about the card.
 _GUIDE_KINDS: Final = ("article", "primer")
@@ -291,19 +293,21 @@ def recommendations(
                 )
                 continue
             held = oracle_id in in_deck
-            cut: dict[str, str] | None = None
+            cuts: list[dict[str, str]] = []
             named = entry["cut"]
             if held or fact["legality"] != "legal":
                 pass
             elif named is not None:
                 copies = main.get(named["oracle_id"], [])
                 if copies and not kept.intersection(copies):
-                    cut = {
-                        "card_id": copies[0],
-                        "oracle_id": named["oracle_id"],
-                        "name": named["name"],
-                        "origin": "guide",
-                    }
+                    cuts.append(
+                        {
+                            "card_id": copies[0],
+                            "oracle_id": named["oracle_id"],
+                            "name": named["name"],
+                            "origin": "guide",
+                        }
+                    )
             elif full:
                 if candidates is None:
                     candidates = _cut_candidates(store, cards, order)
@@ -314,13 +318,16 @@ def recommendations(
                         and item["oracle_id"] != research["commander_oracle_id"]
                         and item["name"].casefold() not in recommended_names
                     ):
-                        cut = {
-                            "card_id": item["card_id"],
-                            "oracle_id": item["oracle_id"],
-                            "name": item["name"],
-                            "origin": "cut_lab",
-                        }
-                        break
+                        cuts.append(
+                            {
+                                "card_id": item["card_id"],
+                                "oracle_id": item["oracle_id"],
+                                "name": item["name"],
+                                "origin": "cut_lab",
+                            }
+                        )
+                        if len(cuts) == CUT_CHOICES:
+                            break
             rating = known.get(oracle_id)
             value = None if rating is None else ratings.value_at(rating, players)
             owned = fact["owned"]
@@ -332,7 +339,8 @@ def recommendations(
                     "task": entry["task"],
                     "why": entry["why"],
                     "cut_hint": entry["cut_hint"],
-                    "cut": cut,
+                    "cut": cuts[0] if cuts else None,
+                    "cut_choices": cuts,
                     "sources": entry["sources"],
                     "basis": _basis(sources[source] for source in entry["sources"]),
                     "in_deck": held,

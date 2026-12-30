@@ -22,11 +22,14 @@ const StudioRecommend = (() => {
     ["win_conditions", "Win conditions", "Siegwege"],
     ["weaknesses", "Weaknesses", "Schwächen"],
   ];
-  const view = { filter: "all", picked: null, answer: null, painted: "", undo: new Map(), busy: false, focus: null, wrap: null, watching: false };
+  const view = { filter: "all", picked: null, answer: null, painted: "", undo: new Map(), cuts: new Map(), busy: false, focus: null, wrap: null, watching: false };
 
   const requestBody = (deps) => ({ commander: deps.commander, cards: deps.entries(), players: deps.players(), ...deps.cutOrder() });
   const currentKey = (deps) => JSON.stringify([deps.deckKey(), requestBody(deps)]);
   const undoKey = (deps, card) => `${deps.deckKey()}|${card.oracle_id}`;
+
+  // The card that leaves: the person's pick while it is still offered, else the first one.
+  const cutOf = (deps, card) => (card.cut_choices || []).find((item) => item.card_id === view.cuts.get(undoKey(deps, card))) || card.cut;
 
   // A redraw replaces the focused button; the focus returns to its successor unless the person
   // has moved somewhere else in the meantime.
@@ -126,6 +129,9 @@ const StudioRecommend = (() => {
       h("div", { class: "chips", role: "group", "aria-label": copy("Filter the cards", "Karten filtern") },
         FILTERS.map(([key, en, de, test]) => chip(`filter:${key}`, `${copy(en, de)} (${num(chosen.recommendations.filter(test).length)})`, key === view.filter, () => { view.filter = key; }))),
       h("p", { class: "note" }, copy("Each cut is meant for one swap alone and is recomputed after a takeover.", "Jeder Schnitt gilt für einen Tausch allein und wird nach einer Übernahme neu berechnet.")),
+      deps.canTest() && chosen.recommendations.some((card) => taken(deps, card))
+        ? h("p", { class: "actions needs-engine" }, h("button", { type: "button", class: "primary small", dataset: { focus: "test" }, onclick: () => deps.saveAndTest() }, copy("Save and test in games", "Speichern und in Spielen testen")),
+          h("span", { class: "note" }, copy("Plays the saved revision and your new list with the same seeds against the same opponents.", "Spielt den gespeicherten Stand und deine neue Liste mit gleichen Seeds gegen dieselben Gegner."))) : null,
       cards.length
         ? h("ul", { class: "recommend-list" }, cards.map((card) => row(h, deps, data, card)))
         : h("p", { class: "muted", role: "status" }, copy("No card matches this filter.", "Keine Karte passt zu diesem Filter.")),
@@ -174,7 +180,8 @@ const StudioRecommend = (() => {
         deps.toast(copy("No free copy, or the card is already in the deck.", "Keine freie Kopie, oder die Karte ist schon im Deck."));
         return;
       }
-      const out = card.cut && deps.qty(card.cut.card_id) > 0 ? deps.card(card.cut.card_id) || { card_id: card.cut.card_id } : null;
+      const cut = cutOf(deps, card);
+      const out = cut && deps.qty(cut.card_id) > 0 ? deps.card(cut.card_id) || { card_id: cut.card_id } : null;
       const key = undoKey(deps, card);
       view.undo.set(key, { added: into, removed: out });
       if (out) deps.remove(out);
@@ -205,22 +212,32 @@ const StudioRecommend = (() => {
     return copy("unknown", "unbekannt");
   }
 
-  function cutText(h, card) {
+  function cutText(h, deps, card) {
     const parts = [];
     if (card.in_deck) parts.push(copy("Nothing: already in the deck.", "Nichts: schon im Deck."));
     else if (card.cut) {
-      parts.push(h("strong", {}, card.cut.name));
+      const choices = card.cut_choices || [];
+      parts.push(choices.length > 1
+        ? h("select", {
+          "aria-label": copy(`Cut for ${card.name}`, `Raus für ${card.name}`), dataset: { focus: `cut:${card.oracle_id}` },
+          onchange: (event) => view.cuts.set(undoKey(deps, card), event.target.value),
+        }, choices.map((item) => h("option", { value: item.card_id, selected: item.card_id === cutOf(deps, card).card_id }, item.name)))
+        : h("strong", {}, card.cut.name));
       if (card.cut.origin === "cut_lab") parts.push(h("span", { class: "note recommend-inferred" }, copy("Suggestion from “Cuts”, not from the guide", "Vorschlag aus „Kürzen“, nicht aus dem Guide")));
     } else parts.push(copy("No card suggested.", "Keine Karte vorgeschlagen."));
     if (card.cut_hint) parts.push(h("span", { class: "note recommend-inferred" }, copy("Research note: ", "Hinweis aus der Recherche: ") + said(card.cut_hint)));
     return parts;
   }
 
+  const taken = (deps, card) => {
+    const record = view.undo.get(undoKey(deps, card));
+    return Boolean(record && deps.qty(record.added.card_id));
+  };
+
   function action(h, deps, card) {
     const focus = `act:${card.oracle_id}`;
     const button = (label, run, extra) => h("button", { type: "button", class: "small", dataset: { focus }, onclick: () => { view.focus = focus; run(); }, ...extra }, label);
-    const record = view.undo.get(undoKey(deps, card));
-    if (record && deps.qty(record.added.card_id)) return button(copy("Undo", "Rückgängig"), () => undo(deps, card));
+    if (taken(deps, card)) return button(copy("Undo", "Rückgängig"), () => undo(deps, card));
     if (card.in_deck) return null;
     if (card.legality !== "legal" || !card.card_id) return h("span", { class: "note" }, copy("Card data unknown: cannot be added here.", "Kartendaten unbekannt: kann hier nicht übernommen werden."));
     const bound = card.source === "own" && !card.free;
@@ -246,7 +263,7 @@ const StudioRecommend = (() => {
       h("dl", { class: "recommend-terms" },
         term(h, copy("Task", "Aufgabe"), said(card.task)),
         term(h, copy("Why", "Warum"), said(card.why)),
-        term(h, copy("Cut for it", "Raus dafür"), cutText(h, card)),
+        term(h, copy("Cut for it", "Raus dafür"), cutText(h, deps, card)),
         term(h, copy("Source", "Quelle"), sourceList(h, data, card.sources)),
         term(h, copy("Owned", "Besitz"), ownership(card)),
         term(h, copy("Card rating (model judgement)", "Kartenbewertung (Modellurteil)"),
