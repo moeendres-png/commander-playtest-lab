@@ -31,6 +31,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import cast
 
 from commander_lab.storage.atomic import atomic_write_json
 
@@ -1211,8 +1212,8 @@ def list_decks(index: CardIndex, data_folder: str | Path) -> list[dict[str, obje
                 }
             )
             continue
-        cards, problems = check["cards"], check["problems"]
-        assert isinstance(cards, list) and isinstance(problems, list)
+        cards = cast(list[dict[str, object]], check["cards"])
+        problems = cast(list[dict[str, object]], check["problems"])
         decks.append(
             {
                 "id": path.stem,
@@ -1308,8 +1309,7 @@ def snapshot(index: CardIndex, deck_id: str, name: str, text: str) -> dict[str, 
     """The deck as the snapshot ``play.load_decks`` reads (the form of ``data/decks/precons``)."""
     check, deck = _check(index, text, name)
     if not check["ok"]:
-        problems = check["problems"]
-        assert isinstance(problems, list)
+        problems = cast(list[dict[str, object]], check["problems"])
         first = "; ".join(str(problem["message"]) for problem in problems[:3])
         raise ValueError(f"„{name}“ ist nicht spielbereit: {first}")
     cards = [(card, 1, "commander") for card in deck.commanders]

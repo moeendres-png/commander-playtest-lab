@@ -88,7 +88,6 @@ if (typeof document !== "undefined") (() => {
   const { SIZE, COLORS } = PlayDeck;
   const german = StudioLocale.language === "de";
   const say = StudioLocale.text; // (english, german)
-  const tell = (error) => say(StudioUI.englishError(error), StudioUI.germanError(error));
   const $ = (id) => document.getElementById(id);
   const back = PlayDeck.returnPage(location.search);
   const touch = matchMedia("(hover: none)");
@@ -124,7 +123,9 @@ if (typeof document !== "undefined") (() => {
   }
 
   // ----- server
-  class Refused extends Error { constructor(message, status) { super(message); this.status = status; } }
+  class Refused extends Error { constructor(message, status) { super(message); this.words = message; this.status = status; } }
+  // Only sentences written for people are shown, never the text of a script error.
+  const reason = (error) => (error instanceof Refused ? error.words : say("That did not work. Please reload the page.", "Das hat nicht geklappt. Bitte lade die Seite neu."));
   async function api(path, options = {}) {
     let answer;
     try {
@@ -233,7 +234,7 @@ if (typeof document !== "undefined") (() => {
     } catch (error) {
       if (run !== checkRun) return;
       state.check = null; state.checking = false;
-      toast(tell(error), true);
+      toast(reason(error), true);
     }
     paintDeck();
   }
@@ -312,7 +313,7 @@ if (typeof document !== "undefined") (() => {
         countNode.textContent = note(total);
         if (!total) grid.replaceChildren(h("p", { class: "empty" }, h("b", {}, say("No card found.", "Keine Karte gefunden.")), say("Try fewer words or another filter.", "Versuch es mit weniger Wörtern oder einem anderen Filter.")));
       } catch (error) {
-        if (mine === run) countNode.textContent = tell(error);
+        if (mine === run) countNode.textContent = reason(error);
       } finally {
         if (mine === run) { loading = false; grid.classList.remove("busy-grid"); next.hidden = cards.length >= total; }
       }
@@ -530,7 +531,7 @@ if (typeof document !== "undefined") (() => {
       if (gone.commander) state.commanders.push(card);
       else state.cards.set(name, { card, qty: (state.cards.get(name)?.qty || 0) + (Number(/^\d{1,2}/.exec(line)?.[0]) || 1) });
       changed();
-    } catch (error) { toast(tell(error), true); }
+    } catch (error) { toast(reason(error), true); }
   }
   async function addBasics() {
     const plan = Object.entries(PlayDeck.fillBasics(all(), identity()));
@@ -539,7 +540,7 @@ if (typeof document !== "undefined") (() => {
       plan.forEach(([name, more], i) => state.cards.set(name, { card: cards[i], qty: (state.cards.get(name)?.qty || 0) + more }));
       changed();
       toast(plan.map(([name, more]) => `${more} ${name}`).join(", "));
-    } catch (error) { toast(tell(error), true); }
+    } catch (error) { toast(reason(error), true); }
   }
 
   // ----- one card, large
@@ -581,7 +582,7 @@ if (typeof document !== "undefined") (() => {
       const answer = await api("");
       state.saved = answer.decks; state.mayDelete = answer.may_delete === true;
       paintSaved();
-    } catch (error) { box.replaceChildren(h("p", { class: "empty" }, h("b", {}, say("The decks could not be loaded.", "Die Decks konnten nicht geladen werden.")), tell(error))); }
+    } catch (error) { box.replaceChildren(h("p", { class: "empty" }, h("b", {}, say("The decks could not be loaded.", "Die Decks konnten nicht geladen werden.")), reason(error))); }
   }
   function paintSaved() {
     $("saved").replaceChildren(...(state.saved.length ? state.saved.map(savedTile) : [h("p", { class: "empty" }, h("b", {}, say("No deck saved yet.", "Noch kein Deck gespeichert.")), say("Decks you save here can be used by everyone at the table.", "Decks, die du hier speicherst, kann jeder am Tisch benutzen."))]));
@@ -602,10 +603,10 @@ if (typeof document !== "undefined") (() => {
     $("start-resume").replaceChildren(kept ? h("button", { type: "button", class: "resume", onclick: () => openDraft(kept) }, h("strong", {}, say("Continue where you stopped", "Da weitermachen, wo du warst")), h("span", {}, `${kept.name || say("Deck without a name", "Deck ohne Namen")} · ${say("not saved", "nicht gespeichert")}`)) : "");
   }
   async function openDraft(kept) {
-    try { take(await api("/check", { body: { text: kept.text, name: kept.name } }), { id: kept.id, updated: kept.updated, dirty: true }); state.name = kept.name || ""; go("build", "deck"); } catch (error) { toast(tell(error), true); if (document.body.dataset.view !== "start") location.replace("#start"); }
+    try { take(await api("/check", { body: { text: kept.text, name: kept.name } }), { id: kept.id, updated: kept.updated, dirty: true }); state.name = kept.name || ""; go("build", "deck"); } catch (error) { toast(reason(error), true); if (document.body.dataset.view !== "start") location.replace("#start"); }
   }
   async function openSaved(id) {
-    try { const deck = await api(`/${encodeURIComponent(id)}`); take(deck, { id: deck.id, updated: deck.updated }); remember(); go("build", "deck"); } catch (error) { toast(tell(error), true); }
+    try { const deck = await api(`/${encodeURIComponent(id)}`); take(deck, { id: deck.id, updated: deck.updated }); remember(); go("build", "deck"); } catch (error) { toast(reason(error), true); }
   }
   // An unsaved deck is only replaced after a question.
   function leaving(then) {
@@ -620,10 +621,10 @@ if (typeof document !== "undefined") (() => {
       await api("", { body: { name: `${full.name.slice(0, 70)} (${say("copy", "Kopie")})`, text: full.text } });
       toast(say("Copy saved.", "Kopie gespeichert."));
       loadSaved();
-    } catch (error) { toast(tell(error), true); }
+    } catch (error) { toast(reason(error), true); }
   }
   async function remove(deck) {
-    try { await api(`/${encodeURIComponent(deck.id)}`, { method: "DELETE" }); if (state.id === deck.id) { state.id = null; state.updated = null; } toast(say("Deck deleted.", "Deck gelöscht.")); } catch (error) { toast(tell(error), true); }
+    try { await api(`/${encodeURIComponent(deck.id)}`, { method: "DELETE" }); if (state.id === deck.id) { state.id = null; state.updated = null; } toast(say("Deck deleted.", "Deck gelöscht.")); } catch (error) { toast(reason(error), true); }
     loadSaved();
   }
   async function save(copy = false) {
@@ -639,8 +640,8 @@ if (typeof document !== "undefined") (() => {
       toast(answer.ok ? say("Saved. Ready to play.", "Gespeichert. Spielbereit.") : say("Saved as a draft.", "Als Entwurf gespeichert."));
       return !state.dirty && answer.ok;
     } catch (error) {
-      if (error.status === 409 || error.status === 404) ask(say("Not saved", "Nicht gespeichert"), tell(error), [[say("Save as a copy", "Als Kopie speichern"), "primary", () => save(true)]]);
-      else toast(tell(error), true);
+      if (error.status === 409 || error.status === 404) ask(say("Not saved", "Nicht gespeichert"), reason(error), [[say("Save as a copy", "Als Kopie speichern"), "primary", () => save(true)]]);
+      else toast(reason(error), true);
       return false;
     } finally { state.saving = false; paintDeck(); }
   }
@@ -672,7 +673,7 @@ if (typeof document !== "undefined") (() => {
       remember();
       $("import-dialog").close(); $("import-text").value = "";
       go("build", "deck");
-    } catch (error) { problem.textContent = tell(error); problem.hidden = false; } finally { button.disabled = false; }
+    } catch (error) { problem.textContent = reason(error); problem.hidden = false; } finally { button.disabled = false; }
   }
   function openExport() {
     $("pd-menu").hidden = true;

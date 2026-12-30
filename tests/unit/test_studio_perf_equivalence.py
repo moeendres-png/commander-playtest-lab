@@ -16,7 +16,15 @@ from statistics import median
 
 import pytest
 
-from commander_lab.studio import StudioStore, builder, cache, import_all, land_advisor, universe
+from commander_lab.studio import (
+    StudioStore,
+    builder,
+    cache,
+    import_all,
+    land_advisor,
+    play_decks,
+    universe,
+)
 from commander_lab.studio.decks import RevisionCard
 from commander_lab.studio.store import rebuild_corpus_deck_role
 
@@ -1157,6 +1165,7 @@ def _import_kind_tracers() -> dict[str, Callable[[StudioStore], object]]:
 
     return {
         "card_name_index": lambda store: universe._build_card_name_index(store),
+        "play_card_index": play_decks._build_index,
         "card_trend": lambda store: card_trend.card_trend(store, [COMMANDER]),
         "cohort_deck_sets": lambda store: builder._cohort_deck_sets(store, [COMMANDER], "all"),
         "cohort_shapes": lambda store: builder.cohort_shapes(store, [COMMANDER]),
@@ -1259,6 +1268,7 @@ def test_every_narrowed_kind_reads_only_its_groups(tmp_path: Path) -> None:
         "layer_overview",
         "package_candidates",
         "package_deck_sets",
+        "play_card_index",
         "resolve",
         "similar_decks_index",
         "slot_catalog",
