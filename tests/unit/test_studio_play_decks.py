@@ -201,6 +201,7 @@ def test_these_may_lead_a_deck(
         (("Pir, Imaginative Rascal", "Tymna the Weaver"), "partner"),
         (("Tymna the Weaver", "Cecily, Haunted Mage"), "partner"),
         (("Rose Tyler", "Tymna the Weaver"), "partner"),
+        (("Ley Weaver", "Lore Weaver"), "commander"),
         (("Llanowar Elves",), "commander"),
         (("Raised by Giants",), "commander"),
         (("Tymna the Weaver", "Thrasios, Triton Hero", CHULANE), "commander"),
@@ -306,6 +307,7 @@ def test_search_filters(index: play_decks.CardIndex) -> None:
     assert {CHULANE, "Shorikai, Genesis Engine"} <= set(names(commanders=True))
     assert names(partner_of="Pir, Imaginative Rascal") == ["Toothy, Imaginary Friend"]
     assert names(partner_of=CHULANE) == []
+    assert names(partner_of="Ley Weaver") == []
     assert names(sort="rank")[0] == "Sol Ring"
     assert names(limit=2) + names(limit=2, offset=2) == names(limit=4)
 

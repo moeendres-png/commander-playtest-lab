@@ -359,7 +359,8 @@ def _is_doctor(card: PoolCard) -> bool:
 def can_pair(one: PoolCard, two: PoolCard) -> bool:
     """Whether two cards may command a deck together (CR 702.124)."""
     first, second = one.front_text, two.front_text
-    if one is two:
+    # "Partner with" is also printed on creatures that are not legendary; they lead no deck.
+    if one is two or not all(card.leads or _is_background(card) for card in (one, two)):
         return False
     if _PARTNER.search(first) and _PARTNER.search(second):
         return True
