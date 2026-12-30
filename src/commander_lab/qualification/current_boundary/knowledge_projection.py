@@ -3321,14 +3321,14 @@ _SEED_KEYS = frozenset(
 
 
 def _seed_key_paths(capture: Capture, principal: str) -> list[str]:
-    """Seed keys in the principal's state and projection answers and decision frames.
+    """Seed keys in the principal's state, projection and decision answers.
 
     Arrival and submission answers are the orchestrator's readback and keep the binding.
     """
     return [
         path
         for item in principal_documents(capture.tape, principal, capture.natives)
-        if item.channel.endswith(".frame")
+        if item.channel.endswith((".frame", ":get_midgame_decision.status"))
         or any(
             f":{name}.response" in item.channel
             for name in ("get_midgame_state", "get_midgame_projection")

@@ -812,7 +812,7 @@ final class XmageMidgameJsonlBridge {
 
     private Result getDecision(String requestId) {
         try {
-            return success(requestId, requireSession().pendingDecisionPayload(), false);
+            return success(requestId, requireSession().actingPrincipalDecisionPayload(), false);
         } catch (Exception exc) {
             return error(requestId, "midgame_decision_failed", exceptionMessage(exc), false);
         }

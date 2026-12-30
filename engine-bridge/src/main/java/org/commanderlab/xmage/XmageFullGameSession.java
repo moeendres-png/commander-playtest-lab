@@ -695,7 +695,10 @@ final class XmageFullGameSession {
         JsonObject pending = controller.pendingDecision();
         if (pending == null) {
             if (controller.terminalFailure() != null) {
-                throw controller.terminalFailure();
+                // One principal reads this refusal: it names the failure code only. The
+                // engine's own text stays with the orchestrator's status and result answers.
+                throw new XmageFullGameDecisionController.DecisionException(
+                        controller.terminalFailure().getMessage().split(":", 2)[0]);
             }
             throw new XmageFullGameDecisionController.DecisionException(
                     "STALE_DECISION: no pending decision"
@@ -715,7 +718,7 @@ final class XmageFullGameSession {
         } catch (XmageFullGameActionProjection.ProjectionException exc) {
             throw new XmageFullGameDecisionController.DecisionException(exc.getMessage(), exc);
         }
-        JsonObject payload = statusPayload();
+        JsonObject payload = principalStatusPayload(actorOf(pending));
         payload.addProperty("decision_offset", pending.get("decision_offset").getAsLong());
         payload.addProperty("decision_id", pending.get("decision_id").getAsString());
         payload.addProperty("actor_id", pending.get("actor_id").getAsString());
@@ -1023,7 +1026,7 @@ final class XmageFullGameSession {
         ensureStarted();
         UUID principal = requireSessionPlayer(principalId);
         boolean available = game.canConcede(principal);
-        JsonObject payload = statusPayload();
+        JsonObject payload = principalStatusPayload(game.getPlayer(principal));
         payload.addProperty("concede_available", available);
         payload.addProperty("concede_actor_id", principal.toString());
         if (available) {
@@ -1366,6 +1369,58 @@ final class XmageFullGameSession {
         if (!started) {
             throw new IllegalStateException("FULL_GAME_NOT_STARTED");
         }
+    }
+
+    /** Status fields every principal may read; anything new stays with the orchestrator. */
+    private static final List<String> PRINCIPAL_STATUS_FIELDS = List.of(
+            "game_id", "player_count", "starting_player_seat", "started", "terminal",
+            "evidence_class", "consumed_gameplay_evidence", "holdout_consumed",
+            "operational_pod_size", "turn_number");
+
+    /**
+     * The status as one principal may read it. {@link #statusPayload()} is the orchestrator's:
+     * it carries the Rules seed and its stream position, from which hidden cards could be
+     * computed, every player's own id and raw engine error text. This one keeps the public
+     * fields only, names the other seats by opaque token and says of a failure only that
+     * there is one.
+     */
+    private JsonObject principalStatusPayload(Player viewer) {
+        JsonObject status = statusPayload();
+        JsonObject payload = new JsonObject();
+        for (String field : PRINCIPAL_STATUS_FIELDS) {
+            payload.add(field, status.get(field));
+        }
+        if (status.get("failure").isJsonNull()) {
+            payload.add("failure", JsonNull.INSTANCE);
+        } else {
+            JsonObject failed = new JsonObject();
+            failed.addProperty("type", "engine_failure");
+            payload.add("failure", failed);
+        }
+        JsonArray outcomes = status.getAsJsonArray("outcomes");
+        for (int seat = 0; seat < outcomes.size(); seat++) {
+            outcomes.get(seat).getAsJsonObject().addProperty(
+                    "player_id", ActorSafeIdentity.forSeat(game, viewer, players.get(seat)));
+        }
+        payload.add("outcomes", outcomes);
+        return payload;
+    }
+
+    /**
+     * The pending decision for the principal who takes it (null when none is pending),
+     * without the orchestrator's status.
+     */
+    JsonObject actingPrincipalDecisionPayload() {
+        ensureStarted();
+        awaitSettled(controller, engineThread, SETTLE_TIMEOUT);
+        JsonObject pending = controller.pendingDecision();
+        JsonObject payload = principalStatusPayload(pending == null ? null : actorOf(pending));
+        payload.add("decision", pending == null ? JsonNull.INSTANCE : pending);
+        return payload;
+    }
+
+    private Player actorOf(JsonObject decision) {
+        return game.getPlayer(UUID.fromString(decision.get("actor_id").getAsString()));
     }
 
     private JsonObject statusPayload() {
