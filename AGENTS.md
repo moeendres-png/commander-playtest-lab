@@ -145,9 +145,12 @@ checked against its source. Waiting is a background shell loop, never a model po
 
 A session decides everything technical inside its claimed objective without asking: refactoring,
 architecture, removal of dead code, tests, CI and build changes, tooling, document and policy text,
-integration, and the order of work (Owner, register E23). It challenges old, green or expensive
-assumptions, fixes adjacent defects that block the objective, records other findings as issues, and
-backs every change with tests and numbers.
+integration, and the order of work (Owner, register E23). It also decides the product: new features,
+look and feel, scope inside BUILD, PLAY and SIMULATE, and this file except the Owner-only list below
+(register E27). Explicit Owner decisions (§1, register) stand until the Owner changes them. It asks
+the Owner only for that list and for real trade-offs, then with options and a recommendation. It
+challenges old, green or expensive assumptions, fixes adjacent defects that block the objective,
+records other findings as issues, and backs every change with tests and numbers.
 
 ### Development Lead and Coordinator authority
 
