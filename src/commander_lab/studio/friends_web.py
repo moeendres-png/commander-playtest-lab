@@ -63,6 +63,9 @@ _GUEST_RESULT_KEYS = frozenset(
         "decision_count",
         "forced_decisions_skipped",
         "failure_class",
+        "game_reached_engine_end",
+        "shutdown_disposition",
+        "uncredited_winner_seats",
         "ai_controlled_seats",
     }
 )
@@ -185,7 +188,11 @@ def refuse(error: FriendsError) -> JSONResponse:
 
 
 def _table_router(
-    table: FriendsHost, seat_of: Callable[[Request], int | None], *, host: bool
+    table: FriendsHost,
+    seat_of: Callable[[Request], int | None],
+    *,
+    host: bool,
+    may_choose: Callable[[Request, str], bool] = lambda _request, _ref: True,
 ) -> APIRouter:
     """The table itself: look, choose a deck, get ready, chat."""
     router = APIRouter(prefix="/api/friends")
@@ -219,9 +226,9 @@ def _table_router(
 
     @router.post("/deck")
     def deck(body: DeckBody, request: Request) -> dict[str, object]:
-        if not host and body.ref.startswith("revision:"):
-            raise FriendsError("deck", "Dieses Deck gibt es nicht.", 404)
         seat = mine(request)
+        if not may_choose(request, body.ref):
+            raise FriendsError("deck", "Dieses Deck gibt es nicht.", 404)
         table.choose_deck(seat, body.ref)
         return table.view(seat, host=host)
 
@@ -417,7 +424,15 @@ def guest_app(
     def chosen_by_others(request: Request) -> frozenset[str]:
         return table.decks_of_others(seat_of(request))
 
-    app.include_router(_table_router(table, seat_of, host=False))
+    def may_choose(request: Request, ref: str) -> bool:
+        """Ready-made decks, and the play decks this guest may also read."""
+        source, _, key = ref.partition(":")
+        if source != "play":
+            return source == "precon"
+        owner = play_decks.deck_owner(data_folder(), key)
+        return owner in {"", device_of(request)} and ref not in chosen_by_others(request)
+
+    app.include_router(_table_router(table, seat_of, host=False, may_choose=may_choose))
     app.include_router(
         play_deck_router(
             open_store,

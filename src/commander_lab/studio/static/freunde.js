@@ -126,6 +126,7 @@ const FriendsPage = (() => {
   function seatStatus(seat) {
     if (seat.kind === "open") return ["open", t("free", "frei")];
     if (!seat.online) return ["away", t("connection lost", "Verbindung weg")];
+    if (page.table.state === "running") return ["ready", t("playing", "spielt")];
     if (seat.ready) return ["ready", t("ready", "bereit")];
     return ["waiting", seat.deck_name ? t("not ready yet", "noch nicht bereit") : t("choosing a deck", "wählt ein Deck")];
   }
@@ -133,7 +134,9 @@ const FriendsPage = (() => {
     const host = page.table.role === "host";
     const [tone, label] = seatStatus(seat);
     const actions = [];
-    if (seat.you) {
+    if (page.table.state === "running") {
+      // decks and seats are fixed until the game is over
+    } else if (seat.you) {
       actions.push(h("button", { type: "button", onclick: () => openDecks(seat) }, seat.deck_name ? t("Change deck", "Deck wechseln") : t("Choose a deck", "Deck wählen")));
     } else if (host) {
       if (seat.kind === "open") actions.push(h("button", { type: "button", onclick: async () => { if (await act(`/api/friends/seat/${seat.seat}`, { kind: "ai" })) openDecks(page.table.seats[seat.seat]); } }, t("Seat the AI", "KI hinsetzen")));
@@ -157,7 +160,7 @@ const FriendsPage = (() => {
     const me = table.seats.find((seat) => seat.you);
     const host = table.role === "host";
     const parts = [];
-    if (me) parts.push(h("button", { type: "button", id: "ready-button", class: me.ready ? "big" : "primary big", ...(me.deck_name ? {} : { disabled: true }), onclick: () => void act("/api/friends/ready", { ready: !me.ready }) }, me.ready ? t("Not ready after all", "Doch nicht bereit") : t("I am ready", "Ich bin bereit")));
+    if (me && table.state !== "running") parts.push(h("button", { type: "button", id: "ready-button", class: me.ready ? "big" : "primary big", ...(me.deck_name ? {} : { disabled: true }), onclick: () => void act("/api/friends/ready", { ready: !me.ready }) }, me.ready ? t("Not ready after all", "Doch nicht bereit") : t("I am ready", "Ich bin bereit")));
     const open = table.seats.filter((seat) => seat.kind === "open").length;
     const waiting = table.seats.filter((seat) => seat.kind !== "open" && !seat.ready);
     if (host) {
@@ -174,9 +177,10 @@ const FriendsPage = (() => {
     } else if (me) {
       parts.push(h("button", { type: "button", class: "quiet", onclick: () => { if (confirm(t("Leave the table?", "Tisch verlassen?"))) void act("/api/friends/leave"); } }, t("Leave the table", "Tisch verlassen")));
     }
+    if (table.game_id && table.state === "running" && (me || host)) parts.unshift(h("a", { class: "button-link primary", href: `partie.html?game=${encodeURIComponent(table.game_id)}` }, t("Back to the game", "Zurück zur Partie")));
     if (table.game_id && table.state === "lobby" && (me || host)) parts.push(h("a", { class: "button-link quiet", href: `partie.html?game=${encodeURIComponent(table.game_id)}` }, t("Look at the last game", "Letzte Partie ansehen")));
     $("lobby-actions").replaceChildren(...parts);
-    $("lobby-state").textContent = table.state === "starting" ? t("The game is being set up …", "Die Partie wird vorbereitet …")
+    $("lobby-state").textContent = table.state === "running" ? t("The game is running.", "Die Partie läuft.") : table.state === "starting" ? t("The game is being set up …", "Die Partie wird vorbereitet …")
       : open ? t(`${open} seat(s) still free`, open === 1 ? "Noch 1 Platz frei" : `Noch ${open} Plätze frei`)
         : waiting.length ? t(`Waiting for ${waiting.map((seat) => seat.kind === "ai" ? "AI deck" : seat.name).join(", ")}`, `Es fehlt noch: ${waiting.map((seat) => seat.kind === "ai" ? "Deck der KI" : seat.name).join(", ")}`)
           : host ? t("Everybody is ready.", "Alle sind bereit.") : t("Everybody is ready. The host starts the game.", "Alle sind bereit. Der Gastgeber startet die Partie.");

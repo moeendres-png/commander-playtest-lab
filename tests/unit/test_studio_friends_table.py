@@ -486,6 +486,10 @@ def test_a_guest_reads_neither_the_decks_of_other_devices_nor_a_deck_another_sea
     table._decks[0] = DeckChoice(f"play:{made['Host']}", "Host", [], {})
     assert listed(anna) == {made["Anna"]}
     assert anna.get(f"/api/play-decks/{made['Host']}").status_code == 404
+    # and none of the two can be taken by naming it
+    for name in ("Ben", "Host"):
+        body = {"ref": f"play:{made[name]}"}
+        assert anna.post("/api/friends/deck", json=body, headers=MARK).status_code == 404
     # somebody who plays the same deck knows it already
     table._decks[1] = table._decks[0]
     assert anna.get(f"/api/play-decks/{made['Host']}").status_code == 200

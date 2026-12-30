@@ -1270,6 +1270,14 @@ def read_deck(
     }
 
 
+def deck_owner(data_folder: str | Path, deck_id: str) -> str | None:
+    """The device a deck was saved from ("" for the host), None for a deck nobody can read."""
+    try:
+        return _load(_path(data_folder, deck_id))["owner"]
+    except (KeyError, PlayDeckError):
+        return None
+
+
 def _decks_of(folder: Path, owner: str) -> int:
     count = 0
     for path in folder.glob("pd-*.json"):

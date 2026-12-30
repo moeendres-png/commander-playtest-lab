@@ -42,7 +42,7 @@ const StudioTableFriends = (() => {
       people, lines,
       h("div", { class: "friends-quick", role: "group", "aria-label": "Quick messages" }, QUICK.map((text) => h("button", { type: "button", class: "small", onclick: () => void send("/api/friends/chat", { text }) }, text))),
       form,
-      h("a", { class: "friends-lobby", href: "freunde.html" }, "Back to the lobby"));
+      h("a", { class: "friends-lobby", href: "freunde.html?stay=1" }, "Back to the lobby"));
     // typing a message must never pass priority: the table listens for Space and Enter
     panel.addEventListener("keydown", (event) => { if (event.key === "Escape") show(false); event.stopPropagation(); });
     strip = h("div", { id: "friends-strip", class: "friends-strip", role: "status", hidden: true });

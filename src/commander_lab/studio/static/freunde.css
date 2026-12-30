@@ -34,7 +34,7 @@
 .seat-card:has(.seat-art)::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#0003,#000c 70%)}
 .seat-text{display:grid;gap:2px;min-width:0}
 .seat-name{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);font-size:var(--fs-xl);overflow-wrap:anywhere}
-.tag{font-size:var(--fs-s);padding:1px 8px;border-radius:var(--radius-pill);background:var(--pill-bg);color:#fff;text-shadow:none}
+.tag{font-size:var(--fs-s);padding:1px 8px;border-radius:var(--radius-pill);background:rgba(0,0,0,.62);color:#fff;text-shadow:none}
 .seat-deck{font-weight:600;overflow-wrap:anywhere}
 .seat-state{font-size:var(--fs-base)}
 .seat-state::before{content:"";display:inline-block;width:9px;height:9px;margin-right:7px;border-radius:50%;background:var(--tone)}
