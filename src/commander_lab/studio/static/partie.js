@@ -39,7 +39,7 @@ function resolvePriorityOptionType(opt) {
   return ot || "activated_ability";
 }
 
-const state = { cohortRecord: null, click: null, clickActive: false, menu: null, openZone: null, focusSeat: null, grudgeSeat: null, radarHighlight: null, games: [], gameId: null, header: null, result: null, running: false, interactive: false, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, attackPlan: null, attackPlanAttempt: null, fanOpen: [], fanCollapsed: [], keepStageOnCancel: false, holdToConfirm: true, precommitArm: null, precommitMachine: null, pollFailures: 0, revision: null, snapshotStore: null, followGen: 0, foreground: 0, pollAbort: null, renderedKey: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, liveCommanders: null, liveCommandersGameId: null, prevLifeFrame: null, prevLifeIndex: -1, prevLifeGameId: null, seatLifeDeltas: {}, stackExpanded: false, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, drag: null, suppressNextClickUntil: 0, hoveredTarget: null, targetModeDismissedId: null, targetPointer: null, frames: [], index: 0, playing: false, timer: 0, facts: {}, noImage: new Set(), lines: [], logRuns: [], logQuery: "", eventFilter: "all", eventOpen: false, eventShown: 0, eventLifeStart: 0, eventCache: null, logPinned: false, seatKeys: [], recapTracker: null, recapCursor: 0, recapChips: [], poll: 0, appliedTable: null, director: { active: false, tempo: "1x", haltedAt: null, haltSeats: [], haltTurn: null } };
+const state = { cohortRecord: null, click: null, clickActive: false, menu: null, openZone: null, focusSeat: null, grudgeSeat: null, radarHighlight: null, games: [], gameId: null, header: null, result: null, running: false, interactive: false, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, attackPlan: null, attackPlanAttempt: null, fanOpen: [], fanCollapsed: [], keepStageOnCancel: false, holdToConfirm: true, precommitArm: null, precommitMachine: null, pollFailures: 0, revision: null, snapshotStore: null, followGen: 0, foreground: 0, pollAbort: null, renderedKey: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, liveCommanders: null, liveCommandersGameId: null, prevLifeFrame: null, prevLifeIndex: -1, prevLifeGameId: null, seatLifeDeltas: {}, stackExpanded: false, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, drag: null, suppressNextClickUntil: 0, hoveredTarget: null, targetModeDismissedId: null, targetPointer: null, frames: [], index: 0, playing: false, timer: 0, facts: {}, noImage: new Set(), shownImage: new Set(), lines: [], logRuns: [], logQuery: "", eventFilter: "all", eventOpen: false, eventShown: 0, eventLifeStart: 0, eventCache: null, logPinned: false, seatKeys: [], recapTracker: null, recapCursor: 0, recapChips: [], poll: 0, appliedTable: null, director: { active: false, tempo: "1x", haltedAt: null, haltSeats: [], haltTurn: null } };
 
 const $ = (id) => document.getElementById(id);
 function h(tag, props, ...children) {
@@ -928,9 +928,20 @@ function renderBoardBar(pending, model) {
 function cardFace(name) {
   if (name === "(verdeckt)") return h("div", { class: "nocard facedown-back" }, "Face down");
   if (state.noImage.has(name)) return h("div", { class: "nocard" }, name);
-  const img = h("img", { alt: name, loading: "lazy", referrerpolicy: "no-referrer", src: `/img-name?name=${encodeURIComponent(name)}` });
-  img.addEventListener("error", () => { state.noImage.add(name); img.replaceWith(h("div", { class: "nocard" }, name)); });
-  return img;
+  return namedImage(name, name);
+}
+// The card picture, with the name in its place until it is here: a slow picture never leaves an
+// empty card. A picture this page has shown before is used at once, so a redraw does not flicker.
+function namedImage(name, label) {
+  const img = h("img", { alt: label, draggable: false, referrerpolicy: "no-referrer", src: `/img-name?name=${encodeURIComponent(name)}` });
+  if (state.shownImage.has(name)) {
+    img.addEventListener("error", () => { state.noImage.add(name); img.replaceWith(h("div", { class: "nocard" }, label)); });
+    return img;
+  }
+  const text = h("div", { class: "nocard" }, label);
+  img.addEventListener("load", () => { state.shownImage.add(name); text.replaceWith(img); });
+  img.addEventListener("error", () => { state.noImage.add(name); });
+  return text;
 }
 function fillCardMetaNodes(container, name, meta, compact) {
   container.textContent = "";
@@ -1956,7 +1967,7 @@ function seatPanel(player, frame) {
       "data-seat-decision": ownDecision.decision_id }, "Your decision")],
     seatCasting && [castingInfo.label, h("span", { class: "pill casting", title: castingInfo.label }, "✨ Casting")],
     seatWaiting && !humanPending && ["waiting for a decision", h("span", { class: "pill warn", title: "Waiting for a decision" }, "⏳ Waiting")],
-    isTargetSeat && ["attacked (target)", h("span", { class: "pill bad" }, "⚔️ Target")],
+    isTargetSeat && !player.lost && ["attacked (target)", h("span", { class: "pill bad" }, "⚔️ Target")],
     frame.active_seat === player.seat && ["active turn", h("span", { class: "pill good" }, "active turn")]
   ].filter(Boolean);
   // the plate shows the first one or two; the rest stay readable in its title, so no status is lost
@@ -3421,11 +3432,7 @@ function handCardTile(name, index, info, atLiveTail) {
   }, "🔍");
   const artFace = state.noImage.has(name) || name === "(verdeckt)"
     ? h("div", { class: "nocard" }, visibleName)
-    : (() => {
-        const img = h("img", { alt: visibleName, loading: "eager", draggable: false, referrerpolicy: "no-referrer", src: `/img-name?name=${encodeURIComponent(name)}` });
-        img.addEventListener("error", () => { state.noImage.add(name); img.replaceWith(h("div", { class: "nocard" }, visibleName)); });
-        return img;
-      })();
+    : namedImage(name, visibleName);
   const art = h("div", { class: "hand-card-art" }, artFace);
   const body = h("div", { class: "hand-card-body" },
     h("div", { class: "hand-card-head" },

@@ -670,6 +670,11 @@ def _resolve_bridge_smoke_command(
     return (interactive if interactive is not None else base), None
 
 
+#: The first ``import_deck`` in a new runtime folder builds the engine's card database (more than
+#: 30 s on four cores); a shorter limit reports a healthy fresh installation as broken.
+BRIDGE_SMOKE_TIMEOUT_SECONDS = 300.0
+
+
 def _smoke_deck_payload() -> dict[str, object]:
     deck_hash = hashlib.sha256(b"studio-doctor-bridge-smoke").hexdigest()
     return {
@@ -700,7 +705,7 @@ def _check_bridge_smoke(
     try:
         client = FullGameBridgeClient(
             command,
-            request_timeout_seconds=30.0,
+            request_timeout_seconds=BRIDGE_SMOKE_TIMEOUT_SECONDS,
         )
         with client:
             started = client.request("start_engine")

@@ -895,6 +895,32 @@ def test_resume_batch_rebuilds_from_disk_and_finishes_the_rest(tmp_path: Path) -
     assert saved["games_completed"] == 3
 
 
+@pytest.mark.parametrize(("asked", "expected"), [({}, (1, 1)), ({"workers": 2}, (2, 1))])
+def test_resume_batch_keeps_the_settings_the_series_was_started_with(
+    tmp_path: Path, asked: dict[str, int], expected: tuple[int, int]
+) -> None:
+    """The Studio button sends no settings; they went back to the defaults (3 workers, 16 games)."""
+    _write_series_record(tmp_path, "d9", with_seeds=True)
+    decks = tmp_path / "games" / "decks"
+    decks.mkdir(parents=True, exist_ok=True)
+    (decks / "current.json").write_text("{}", encoding="utf-8")
+
+    def runner(seeds: Sequence[int]) -> Iterator[GameSummary]:
+        for seed in seeds:
+            yield GameSummary(game_id=f"batch-d9-s{seed}", seed=seed, status="finished")
+
+    store = StudioStore.open(tmp_path)
+    try:
+        batch = SimulationBatchManager().resume_batch(
+            store, tmp_path, "d9", chunk_runner=runner, **asked
+        )
+        assert batch.worker_done.wait(10)
+    finally:
+        store.close()
+    assert (batch.workers, batch.games_per_jvm) == expected
+    assert sorted(len(chunk) for chunk in batch.chunks) == [1, 1, 1]
+
+
 def test_resume_batch_refuses_an_active_batch(tmp_path: Path) -> None:
     """Resuming a batch that is still active raises instead of starting twice."""
     store = StudioStore.open(tmp_path)

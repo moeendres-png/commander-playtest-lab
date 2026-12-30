@@ -458,6 +458,9 @@ const page = make(
   const panelAbsent = page.seatPanel(frame.players[3], frame, {});
   const outBadges = panelOut.findAll((el) => el.attrs && el.attrs["data-out-of-range"] === "true");
   const inBadges = panelIn.findAll((el) => el.attrs && el.attrs["data-out-of-range"] === "true");
+  // out of the game: "eliminated" alone, the plate has no room for a second word that says the same
+  const panelLost = page.seatPanel({ ...frame.players[2], lost: true }, frame, {});
+  const lostBadges = panelLost.findAll((el) => el.attrs && el.attrs["data-out-of-range"] === "true");
   const absentBadges = panelAbsent.findAll((el) => el.attrs && el.attrs["data-out-of-range"] === "true");
 
   console.log(JSON.stringify({
@@ -466,6 +469,7 @@ const page = make(
     frameInRanges: frame.players.map((p) => p.in_range ?? null),
     outBadgeTexts: outBadges.map((el) => el.textContent),
     inBadgeCount: inBadges.length,
+    lostBadgeCount: lostBadges.length,
     absentBadgeCount: absentBadges.length,
   }));
 })().catch((err) => { console.error(err); process.exit(1); });
@@ -480,6 +484,7 @@ const page = make(
     assert data["frameInRanges"] == [True, True, False, None]
     assert data["outBadgeTexts"] == ["Out of range"]
     assert data["inBadgeCount"] == 0
+    assert data["lostBadgeCount"] == 0
     assert data["absentBadgeCount"] == 0
 
 
