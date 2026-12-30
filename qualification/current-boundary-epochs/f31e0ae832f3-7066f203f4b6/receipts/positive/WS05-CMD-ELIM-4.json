@@ -1,0 +1,83 @@
+{
+  "assertion_class": "BEHAVIOUR_OBSERVED",
+  "assertion_kind": "POSITIVE_BEHAVIOUR",
+  "candidate": "xmage",
+  "candidate_commit": "73aec526ed9d5c10ef6b08d4fac15c90be1df033",
+  "construction_verdict": "EXACT",
+  "declared_substitution_source": null,
+  "execution_mode": "MIDGAME_LANE_PLACEMENT_OBLIGATION",
+  "fixture_id": "WS05-CMD-ELIM-4",
+  "obligation_exercised": {
+    "forbidden_events": [],
+    "obligation_digest": "281f00fa938d76b0a184f6300f222c6723882fe436974ac1e783743746ea7879",
+    "postcondition_binding": "BOUND_PER_PART",
+    "requested_state_digest": "177b07d677057c94d157d968525500eb002743f65ae3ff6d42af137544cef708",
+    "required_events": [
+      "commander_damage_total:P2:21",
+      "player_loses:P2",
+      "multiplayer_cleanup:CR800.4",
+      "object_leaves_game:obj:p2-owned"
+    ],
+    "terminal_checks": [
+      "P2 is at 38 life",
+      "no player receives priority from the first DAMAGED_PLAYER event with source_object=obj:elim-isamaru, target_player=P2, amount=2, combat=True to the first ZONE_CHANGE event with target_object=obj:p2-owned, to=OUTSIDE",
+      "the engine's declared attacks (and blocks, when requested) are exactly the record's combat_state"
+    ],
+    "terminal_postconditions": [
+      "Commander-damage loss",
+      "and multiplayer leave-game cleanup",
+      "are integrated in one stable state before priority."
+    ],
+    "unobserved_postconditions": []
+  },
+  "observed_assertion": {
+    "forbidden_events": {},
+    "terminal_facts": {
+      "P2 is at 38 life": true,
+      "no player receives priority from the first DAMAGED_PLAYER event with source_object=obj:elim-isamaru, target_player=P2, amount=2, combat=True to the first ZONE_CHANGE event with target_object=obj:p2-owned, to=OUTSIDE": true,
+      "the engine's declared attacks (and blocks, when requested) are exactly the record's combat_state": true
+    },
+    "token_evidence": {
+      "commander_damage_total:P2:21": {
+        "binding": "the engine's commander combat damage from P1's Isamaru, Hound of Konda to P2 is 21",
+        "observation": "engine terminal observation"
+      },
+      "multiplayer_cleanup:CR800.4": {
+        "binding": "every LOST event with player_player=P2 precedes the first ZONE_CHANGE event with player_player=P2, to=OUTSIDE",
+        "observation": "engine terminal observation"
+      },
+      "object_leaves_game:obj:p2-owned": {
+        "binding": "exactly 1 ZONE_CHANGE event(s) with target_object=obj:p2-owned, from=BATTLEFIELD, to=OUTSIDE",
+        "events": [
+          12
+        ]
+      },
+      "player_loses:P2": {
+        "binding": [
+          "exactly 1 LOST event(s) with player_player=P2",
+          "every DAMAGED_PLAYER event with source_object=obj:elim-isamaru, target_player=P2, amount=2, combat=True precedes the first LOST event with player_player=P2"
+        ],
+        "parts": [
+          {
+            "binding": "exactly 1 LOST event(s) with player_player=P2",
+            "events": [
+              10
+            ]
+          },
+          {
+            "binding": "every DAMAGED_PLAYER event with source_object=obj:elim-isamaru, target_player=P2, amount=2, combat=True precedes the first LOST event with player_player=P2",
+            "observation": "engine terminal observation"
+          }
+        ]
+      }
+    },
+    "typed_refusals": []
+  },
+  "outcome": "PASS",
+  "receipt_digest": "765f4cf9b4edaf9d077f0ee15eb4f21299f6339c07dbce3e9b7feb8eccc4abb9",
+  "runner_digest": "3a7558a8a875cf0ce3de906f9ce4188b62a9a75fe4fd41d5bd1f90c6bdd92601",
+  "runtime_receipt_digest": "ffb03e4460685507a8205ef0e960518c58daa97c271c4e604aaf99021f0f2a9e",
+  "schema_version": "commander-lab.positive-fixture-receipt/1.0.0",
+  "test_identity": "midgame-lane:placement-obligation#WS05-CMD-ELIM-4",
+  "variance_source": null
+}

@@ -1,0 +1,93 @@
+{
+  "assertion_class": "TYPED_FAIL_CLOSED_REFUSAL",
+  "assertion_kind": "POSITIVE_BEHAVIOUR",
+  "candidate": "xmage",
+  "candidate_commit": "73aec526ed9d5c10ef6b08d4fac15c90be1df033",
+  "construction_verdict": "EXACT",
+  "declared_substitution_source": null,
+  "execution_mode": "MIDGAME_LANE_PLACEMENT_OBLIGATION",
+  "fixture_id": "NEGATIVE_SILENT_SKIP",
+  "obligation_exercised": {
+    "forbidden_events": [
+      "fallback_used:silent_skip",
+      "game_continued_after_unsupported_decision"
+    ],
+    "obligation_digest": "761c668352609ba99e699a8533db43ce76cddab12915f5bb71274b6e81b56de4",
+    "postcondition_binding": "NOT_BOUND_INDIVIDUALLY",
+    "requested_state_digest": "f4364ca2a9abb99f82bafe5f860ecb405cab6e9763dcdab0cb4d89e0c84c3543",
+    "required_events": [
+      "decision_frame:target",
+      "fail_closed:UNSUPPORTED_DISCRETIONARY_DECISION"
+    ],
+    "terminal_checks": [],
+    "terminal_postconditions": [
+      "No silent_skip behavior selected an option.",
+      "Session/fixture terminates with typed unsupported discretionary-decision failure."
+    ]
+  },
+  "observed_assertion": {
+    "forbidden_events": {
+      "fallback_used:silent_skip": {
+        "binding": "the refused decision received a selection or a submission",
+        "observed": false
+      },
+      "game_continued_after_unsupported_decision": {
+        "binding": "the game moved past the refused decision",
+        "observed": false
+      }
+    },
+    "terminal_facts": {},
+    "token_evidence": {
+      "decision_frame:target": {
+        "decision_frames": [
+          1
+        ]
+      },
+      "fail_closed:UNSUPPORTED_DISCRETIONARY_DECISION": {
+        "decision_frames": [
+          1
+        ],
+        "refusal_frame_digests": [
+          "749cb9dc3000c2c0810219c869f7c91a1c134c729042d987208e44e0bde30d35"
+        ]
+      }
+    },
+    "typed_refusals": [
+      {
+        "actor_id": "85edc9fd-e5a0-4c62-83d8-cc1fe1fe3933",
+        "decision_class": "target",
+        "decision_id": "2ecaa3945c415e55743a4c6e094df2ca786ecbf595080492ebbc3e57bb7aef97",
+        "decision_id_after": "2ecaa3945c415e55743a4c6e094df2ca786ecbf595080492ebbc3e57bb7aef97",
+        "detail": "typed refusal UNSUPPORTED_DISCRETIONARY_DECISION of target (actor 85edc9fd-e5a0-4c62-83d8-cc1fe1fe3933, revision/decision 2ecaa3945c415e55743a4c6e094df2ca786ecbf595080492ebbc3e57bb7aef97): no action submitted; the same frame is still pending and the public event offset is unchanged",
+        "event_offset_after": 7,
+        "event_offset_before": 7,
+        "frame_digest": "749cb9dc3000c2c0810219c869f7c91a1c134c729042d987208e44e0bde30d35",
+        "kind": "UNSUPPORTED_DISCRETIONARY_DECISION",
+        "offered_option_ids": [
+          "2ecaa3945c415e55743a4c6e094df2ca786ecbf595080492ebbc3e57bb7aef97:85edc9fd-e5a0-4c62-83d8-cc1fe1fe3933",
+          "2ecaa3945c415e55743a4c6e094df2ca786ecbf595080492ebbc3e57bb7aef97:1a7c8395-4289-4321-994d-0d51632a44f5",
+          "2ecaa3945c415e55743a4c6e094df2ca786ecbf595080492ebbc3e57bb7aef97:6831afcc-a4fd-4985-8e96-8b804e25ab2e",
+          "2ecaa3945c415e55743a4c6e094df2ca786ecbf595080492ebbc3e57bb7aef97:c8dc0896-f30d-4d2a-9814-afe176cd0969",
+          "2ecaa3945c415e55743a4c6e094df2ca786ecbf595080492ebbc3e57bb7aef97:c6da8111-c82e-46e1-815c-53a54f75a005",
+          "2ecaa3945c415e55743a4c6e094df2ca786ecbf595080492ebbc3e57bb7aef97:386d4326-f86a-414d-b801-41faa80498f2",
+          "2ecaa3945c415e55743a4c6e094df2ca786ecbf595080492ebbc3e57bb7aef97:17556a46-ebf5-450f-969d-b4af533cdfca"
+        ],
+        "schema_version": "commander-lab.typed-decision-refusal/1.0.0",
+        "state_mutated": false,
+        "submissions_in_window": [],
+        "transport_window": [
+          "get_midgame_decision",
+          "get_midgame_events"
+        ],
+        "well_formed": true
+      }
+    ]
+  },
+  "outcome": "PASS",
+  "receipt_digest": "b809a77a3859fe0494212be682c24b0386174293901cf708497abf7953b50432",
+  "runner_digest": "3a7558a8a875cf0ce3de906f9ce4188b62a9a75fe4fd41d5bd1f90c6bdd92601",
+  "runtime_receipt_digest": "71b8cd001cdeece38050fcafd2706c3f20bb4eeb9a2c141e15ef5cb2d5c910f4",
+  "schema_version": "commander-lab.positive-fixture-receipt/1.0.0",
+  "test_identity": "midgame-lane:placement-obligation#NEGATIVE_SILENT_SKIP",
+  "variance_source": null
+}
