@@ -124,7 +124,7 @@ The upstream plugin references separate `audit-context-building` and
 `issue-writer` skills. They are **not dependencies in this repository**.
 
 - For baseline/deep context, use fresh Git history, callers, tests and the existing
-  `prime-codebase` / project-native source-lock evidence as appropriate.
+  project-native source-lock evidence as appropriate.
 - Persist findings as the required Markdown report; when a durable issue is needed,
   use the repository's normal GitHub issue workflow.
 - Absence of either upstream companion skill is never a reason to weaken coverage.

@@ -25,44 +25,19 @@ implementation goes to it with a complete brief, not to `general-purpose`. Keep 
 consume the compact handoff before reopening raw material, and reopen it only when authority or
 independent verification requires it.
 
-## Current project mode
+## Day-to-day skills
 
-For current work:
+- `lab-ops`: compact PR/CI status, open review threads, failing-job lines, CI waiting, PB-03 packet
+  summaries and real-engine row runs.
+- `lab-review` (a diff with the code around it; per finding: what goes wrong, fix, cost of leaving it)
+  and `lab-audit` (a ranked audit of an area, map first) are quick methods; neither replaces the
+  fresh-context `reviewer` review of a MATERIAL change.
+- `lab-lean` is an opt-in working style (smallest complete change, reuse first, name what was skipped);
+  it never cuts rules, evidence, tests or fail-closed behaviour.
+- `rules-check-drift` checks whether durable agent policy became stale; advisory.
+- `ast-grep` for structural Java and Python search.
 
-1. `prime-codebase` — orient on the actual current repository/source lock.
-2. `plan-architecture` in **brownfield mode** — decide how a new capability lands
-   in the existing system without re-deciding settled project authority.
-3. `piv-slice-epic` / `piv-plan-implementation` — create bounded, dependency-aware
-   work packets where useful.
-4. `piv-investigate-issue` → `piv-implement-issue` for defect/RCA work.
-5. `piv-validate`, `piv-review-changes`, and preferably a fresh-context
-   `piv-review-pr` before integration.
-6. `lab-ops` for day-to-day operations: compact PR/CI status, open review threads, failing-job
-   lines, CI waiting, PB-03 packet summaries and real-engine row runs (token- and time-efficient).
-7. `lab-review` (diff, read with the code around it, per finding: what goes wrong, fix, cost of leaving
-   it) and `lab-audit` (a ranked audit of an area or the repo, map first) are quick review
-   methods; neither replaces the fresh-context `reviewer` review of a MATERIAL change.
-8. `lab-lean` is an opt-in working style (smallest complete change, reuse first, name what was
-   skipped); it never cuts rules, evidence, tests or fail-closed behaviour.
-9. `rules-check-drift` checks whether durable agent policy became stale; it is
-   advisory and must not rewrite `AGENTS.md` without explicit adjudication.
-
-## PRD usage
-
-`plan-create-prd` is upstream greenfield-first. It is useful here only for the
-**product-level intent of Commander Simulator Next or a genuinely new product/epic
-boundary**. Do not use it to replace the existing mission, Source Truth, Rules
-Authority, or the active issue contracts. Current brownfield implementation work
-should normally start from the existing mission/epic/issue plus `plan-architecture`.
-
-## Imported skills intentionally not treated as authority
-
-- Generic PIV branch/PR workflows must still obey active ownership and source-lock rules.
-- A green test suite does not automatically imply Qualification PASS.
-- Human/agent review language in upstream skills does not weaken project-specific
-  evidence, Rules, security, merge, Provider Selection, or Freeze gates.
-- Any conflict resolves in favor of `AGENTS.md` and the newest active contract.
-
+A green test suite does not imply Qualification PASS. Any conflict resolves in favor of `AGENTS.md`.
 
 ## CI / gate / remediation routing
 

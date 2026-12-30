@@ -16,5 +16,8 @@ No imported skill may expand write ownership, weaken evidence semantics, select 
 Production Provider, claim Architecture Freeze, create the Production Repository,
 override Source Truth, or bypass an active workstream/campaign contract.
 
+Of this import only `ast-grep` and `rules-check-drift` remain (`CURATION_DECISIONS.md`);
+`rules-check-drift` was adapted on 2026-12-30.
+
 Project-specific adaptations should be made as explicit subsequent diffs rather than
 silently rewriting upstream during import.

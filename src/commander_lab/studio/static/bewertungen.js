@@ -89,7 +89,7 @@ if (typeof document !== "undefined") (() => {
       ["", text("All cards", "Alle Karten")],
     ]);
     options($("kind"), [["", text("All types", "Alle Typen")], ["Land", text("Lands", "Länder")],
-      ...TierBoard.KINDS.map((kind) => [kind, text(kind + "s", KIND_DE[kind])])]);
+      ...TierBoard.KINDS.map((kind) => [kind, text(kind === "Sorcery" ? "Sorceries" : kind + "s", KIND_DE[kind])])]);
     $("kind").disabled = !TierBoard.hasTypes(data.cards);
     $("kind").title = $("kind").disabled ? text("Card types need imported card data", "Kartentypen brauchen importierte Kartendaten") : "";
     options($("role"), [["", text("All roles", "Alle Aufgaben")], ...Object.keys(data.roles).map((key) => [key, role(key)])]);
