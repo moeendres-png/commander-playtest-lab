@@ -452,6 +452,12 @@ def test_the_cut_lab_offers_a_card_only_from_a_full_deck_and_again_after_a_swap(
     full = _by_name(_ask(folder, _draft(ids, "guidecut", "beast", size=100))[1])
     first = full["Owned Drake"]["cut"]
     assert isinstance(first, dict) and first["origin"] == "cut_lab"
+    # the person may pick another one: the order goes on, the first is the preset
+    choices = full["Owned Drake"]["cut_choices"]
+    assert isinstance(choices, list) and choices[0] == first
+    assert {item["card_id"] for item in choices} == {ids["guidecut"], ids["beast"]}
+    assert len(full["Busy Owl"]["cut_choices"]) == 1  # type: ignore[arg-type]
+    assert short["Owned Drake"]["cut_choices"] == []
     # once that card has left, the next request computes the cut again from the new list
     left = [name for name in ("guidecut", "beast") if ids[name] != first["card_id"]]
     again = _by_name(_ask(folder, _draft(ids, *left, "indeck", size=100))[1])

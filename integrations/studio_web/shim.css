@@ -4,5 +4,5 @@
 :is(#ohne,a)[href^="freunde.html"],:is(#ohne,a)[href^="spieldeck.html"],
 :is(#ohne,a)[href*="/freunde.html"],:is(#ohne,a)[href*="/spieldeck.html"],
 #play-state,#to-play,#engine-check,:is(#ohne,button)[data-tab="sim"],:is(#ohne,button)[data-view="sim"],
-option[value="sim"]{display:none!important}
+option[value="sim"],.needs-engine{display:none!important}
 .web-only-pc{max-width:60ch;margin:12vh auto;padding:0 24px}

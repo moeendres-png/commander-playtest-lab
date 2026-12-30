@@ -2339,7 +2339,7 @@ async function renderDiff(body) {
   const testVariantDisabled = state.dirty || !state.baseRevision || !state.diffBaseRev || state.diffBaseRev === state.baseRevision;
   const testVariantBtn = h("button", {
     type: "button",
-    class: "small",
+    class: "small needs-engine",
     disabled: testVariantDisabled,
     title: state.dirty
       ? buildCopy("Save the draft as a revision first", "Entwurf erst als Stand speichern")
@@ -3396,6 +3396,8 @@ function renderDeck() {
       unownedShown: () => Boolean(state.includeUnowned),
       showUnowned: () => setUnownedPool(true),
       openTamNote,
+      canTest: () => Boolean(state.dirty && state.baseRevision),
+      saveAndTest,
       token: () => state.renderToken,
       isCurrent: (tok) => tok === state.renderToken && state.tab === "recommend",
     };
@@ -5606,7 +5608,7 @@ async function commitRevision(branch = state.branch, note = "") {
     if (state.dirty) syncDraft();
   } catch (error) { fail(error); } finally { committing = false; setSwitchLocked(false); }
 }
-function saveRevision(branch = state.branch) {
+function saveRevision(branch = state.branch, saved = null) {
   openInputModal({
     title: buildCopy("Save revision", "Als Stand speichern"),
     description: `${buildCopy("Saves the current draft to variant “", "Speichert den aktuellen Entwurf in Variante „")}${branch}${buildCopy("”.", "“.")}`,
@@ -5616,7 +5618,16 @@ function saveRevision(branch = state.branch) {
     onSubmit: async (note) => {
       closeModal();
       await commitRevision(branch, note || "");
+      saved?.();
     },
+  });
+}
+// The edited list against the revision it started from, in paired games; saving comes first,
+// because games run on saved revisions only.
+function saveAndTest() {
+  const { deckId, branch, baseRevision } = state;
+  saveRevision(branch, () => {
+    if (state.deckId === deckId && state.branch === branch && !state.dirty) openPairedWithPreset(baseRevision, state.baseRevision);
   });
 }
 function openNewBranchModal() {
