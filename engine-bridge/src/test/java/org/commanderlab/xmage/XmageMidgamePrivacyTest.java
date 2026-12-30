@@ -370,6 +370,11 @@ class XmageMidgamePrivacyTest {
         // opposing hand identity may appear.
         String decisionRaw = lane.raw("get_midgame_decision", null);
         assertNoHoneycard("pending decision frame", decisionRaw);
+        for (String answer : new String[]{decisionRaw, lane.raw("get_legal_actions", null)}) {
+            assertTrue(answer.contains("\"decision_id\""), answer);
+            assertFalse(answer.contains("\"seed\"") || answer.contains("rules_seed")
+                    || answer.contains("rules_random_calls"), "a principal's answer carries the Rules seed");
+        }
     }
 
     /**
