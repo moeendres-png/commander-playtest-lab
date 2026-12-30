@@ -1047,6 +1047,8 @@ function bindHoldToRead(el, name, resolveMeta) {
   let timer = 0, startX = 0, startY = 0, reading = false;
   const stop = () => {
     clearTimeout(timer);
+    // the table may have been drawn anew under the finger: the tile itself then hears nothing
+    for (const type of ["pointerup", "pointercancel"]) window.removeEventListener(type, stop, true);
     if (!reading) return;
     reading = false;
     hidePreview();
@@ -1056,6 +1058,7 @@ function bindHoldToRead(el, name, resolveMeta) {
     if (event.pointerType !== "touch") return;
     startX = event.clientX; startY = event.clientY;
     clearTimeout(timer);
+    for (const type of ["pointerup", "pointercancel"]) window.addEventListener(type, stop, true);
     timer = setTimeout(() => { reading = true; showPreview(name, null, resolveMeta()); }, 350);
   });
   el.addEventListener("pointermove", (event) => {

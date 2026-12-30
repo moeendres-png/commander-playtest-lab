@@ -19,7 +19,7 @@ import secrets
 import socket
 import threading
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from pathlib import Path
 from typing import Annotated, Literal, cast
 
@@ -53,6 +53,18 @@ _GUEST_GAME_KEYS = (
     "cohort",
     "played_seats",
     "table_size",
+)
+_GUEST_RESULT_KEYS = frozenset(
+    {
+        "kind",
+        "game_id",
+        "status",
+        "winner_seats",
+        "decision_count",
+        "forced_decisions_skipped",
+        "failure_class",
+        "ai_controlled_seats",
+    }
 )
 _GUEST_SUFFIXES = frozenset({".js", ".css", ".woff2"})
 
@@ -342,7 +354,12 @@ def guest_app(
             if request.headers.get("x-studio") != "1":
                 return JSONResponse({"detail": "missing request marker"}, status_code=403)
             length = request.headers.get("content-length", "")
-            if not length.isdigit() or int(length) > MAX_BODY_BYTES:
+            # a body sent in pieces would not have to keep to the length it names
+            if (
+                "transfer-encoding" in request.headers
+                or not length.isdigit()
+                or int(length) > MAX_BODY_BYTES
+            ):
                 return JSONResponse({"detail": "request too large"}, status_code=413)
         response = await call_next(request)
         response.headers["Content-Security-Policy"] = csp
@@ -362,10 +379,27 @@ def guest_app(
             raise FriendsError("seat", "Du sitzt nicht an diesem Tisch.", 403)
         return seat
 
+    def my_place(seat: int = Depends(my_seat)) -> int:
+        """The own seat in the game: who sat down later has none and sees nothing of it."""
+        if not table.played(seat):
+            raise HTTPException(404, "unknown game")
+        return seat
+
     def my_game(game_id: str) -> str:
         if table.game_id is None or game_id != table.game_id:
             raise HTTPException(404, "unknown game")
         return game_id
+
+    def for_guest(shown: dict[str, object]) -> dict[str, object]:
+        """Without what belongs to the host's computer (file paths, engine output) and, also
+        after the game, without the seed and what was read out of the others' decks."""
+        header, result = shown.get("header"), shown.get("result")
+        cut = dict(shown)
+        if isinstance(header, Mapping):
+            cut["header"] = games.running_header(header)
+        if isinstance(result, Mapping):
+            cut["result"] = {k: v for k, v in result.items() if k in _GUEST_RESULT_KEYS}
+        return cut
 
     def my_session(game_id: str) -> InteractiveGameSession:
         session = play_manager.get(my_game(game_id))
@@ -380,9 +414,18 @@ def guest_app(
             raise HTTPException(403, "take a seat first")
         return hashlib.sha256(known.encode()).hexdigest()[:32]
 
+    def chosen_by_others(request: Request) -> frozenset[str]:
+        return table.decks_of_others(seat_of(request))
+
     app.include_router(_table_router(table, seat_of, host=False))
     app.include_router(
-        play_deck_router(open_store, data_folder, may_delete=False, guest_of=device_of),
+        play_deck_router(
+            open_store,
+            data_folder,
+            may_delete=False,
+            guest_of=device_of,
+            hidden_from=chosen_by_others,
+        ),
         dependencies=[Depends(my_seat)],
     )
 
@@ -421,13 +464,13 @@ def guest_app(
         table.control(seat, ai=False)
         return table.view(seat)
 
-    @app.get("/api/games", dependencies=[Depends(my_seat)])
-    def my_games() -> list[dict[str, object]]:
+    @app.get("/api/games")
+    def my_games(seat: int = Depends(my_seat)) -> list[dict[str, object]]:
         """The game of this table and nothing else the Studio has recorded."""
-        wanted = table.game_id
+        wanted = table.game_id if table.played(seat) else None
         entries = games.list_games(data_folder(), live_game_ids=play_manager.live_ids())
         return [
-            {key: entry[key] for key in _GUEST_GAME_KEYS if key in entry}
+            for_guest({key: entry[key] for key in _GUEST_GAME_KEYS if key in entry})
             for entry in entries
             if wanted is not None and entry.get("game_id") == wanted
         ]
@@ -435,27 +478,29 @@ def guest_app(
     @app.get("/api/play/{game_id}")
     def state(
         game_id: str,
-        seat: int = Depends(my_seat),
+        seat: int = Depends(my_place),
         start: int = Query(default=0, ge=0),
         count: int = Query(default=200, ge=0, le=1000),
         since: int | None = Query(default=None, ge=0),
         wait_ms: int = Query(default=0, ge=0, le=60_000),
     ) -> dict[str, object]:
         try:
-            return play_manager.snapshot(
-                data_folder(),
-                my_game(game_id),
-                start=start,
-                count=count,
-                since=since,
-                wait_seconds=wait_ms / 1000.0,
-                seat=seat,
+            return for_guest(
+                play_manager.snapshot(
+                    data_folder(),
+                    my_game(game_id),
+                    start=start,
+                    count=count,
+                    since=since,
+                    wait_seconds=wait_ms / 1000.0,
+                    seat=seat,
+                )
             )
         except (KeyError, ValueError) as error:
             raise HTTPException(404, "unknown game") from error
 
     @app.get("/api/games/{game_id}/postgame")
-    def after_the_game(game_id: str, seat: int = Depends(my_seat)) -> dict[str, object]:
+    def after_the_game(game_id: str, seat: int = Depends(my_place)) -> dict[str, object]:
         """The report of the own seat; nothing is stored and the host's notes stay with the host."""
         try:
             summary = postgame.summarize_game_for_postgame(
@@ -467,10 +512,10 @@ def guest_app(
             )
         except (KeyError, ValueError) as error:
             raise HTTPException(404, "unknown game") from error
-        return {**summary, "notes": []}
+        return {**summary, "seed": None, "notes": []}
 
     @app.post("/api/play/{game_id}/decision")
-    def decide(game_id: str, body: AnswerBody, seat: int = Depends(my_seat)) -> dict[str, object]:
+    def decide(game_id: str, body: AnswerBody, seat: int = Depends(my_place)) -> dict[str, object]:
         session = my_session(game_id)
         try:
             accepted = session.submit_decision(body.model_dump(exclude={"start"}), seat=seat)
@@ -488,10 +533,10 @@ def guest_app(
             )
         except (KeyError, ValueError):
             return accepted
-        return {**accepted, "state": shown}
+        return {**accepted, "state": for_guest(shown)}
 
     @app.post("/api/play/{game_id}/concede")
-    def concede(game_id: str, seat: int = Depends(my_seat)) -> dict[str, object]:
+    def concede(game_id: str, seat: int = Depends(my_place)) -> dict[str, object]:
         """A person concedes the own seat, whatever seat the request names."""
         try:
             return my_session(game_id).concede(seat)
@@ -503,7 +548,7 @@ def guest_app(
             raise HTTPException(409, str(error)) from error
 
     @app.post("/api/play/{game_id}/speed")
-    def speed(game_id: str, _seat: int = Depends(my_seat)) -> dict[str, object]:
+    def speed(game_id: str, _seat: int = Depends(my_place)) -> dict[str, object]:
         """The pace belongs to the host; the page of a guest is told the pace as it is."""
         return {"ai_delay_ms": my_session(game_id).ai_delay_ms}
 

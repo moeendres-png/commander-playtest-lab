@@ -4235,7 +4235,9 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         if session is None:
             raise HTTPException(404, "no active interactive game")
         try:
-            return session.concede(None if body is None else body.seat)
+            # in a game with friends everybody gives up only for the own seat
+            seat = None if body is None or session.private_seats else body.seat
+            return session.concede(seat)
         except ValueError as error:
             raise HTTPException(422, str(error)) from error
         except TimeoutError as error:

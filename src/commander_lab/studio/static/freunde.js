@@ -11,7 +11,7 @@ const FriendsPage = (() => {
   const guest = document.documentElement.dataset.guest === "1";
   const NAME_KEY = "studio.friends.name";
   const POLL_MS = 1500;
-  const page = { table: null, links: [], qr: null, busy: false, failures: 0, decks: null, sent: false, dialog: null, chatSeen: 0 };
+  const page = { table: null, links: [], qr: null, busy: false, failures: 0, decks: null, sent: false, stay: false, dialog: null, chatSeen: 0 };
 
   async function call(path, body) {
     const options = body === undefined ? {} : {
@@ -64,7 +64,8 @@ const FriendsPage = (() => {
     }
     if (Array.isArray(answer.links)) { page.links = answer.links; page.qr = answer.qr; }
     page.table = answer;
-    if (answer.state === "running" && answer.game_id && (answer.you !== null || answer.role === "host")) { enterGame(answer.game_id); return; }
+    if (answer.state !== "running") page.stay = false;
+    if (answer.state === "running" && !page.stay && answer.game_id && (answer.you !== null || answer.role === "host")) { enterGame(answer.game_id); return; }
     render();
   }
 
@@ -336,7 +337,7 @@ const FriendsPage = (() => {
         if (Array.isArray(answer.links)) { page.links = answer.links; page.qr = answer.qr; }
         if (!(await act("/api/friends/deck", { ref: `play:${deck}` }))) take(answer);
       } else if (query.get("stay") === "1" && answer.state === "running") {
-        page.sent = false;
+        page.stay = true;
         take(answer);
       } else take(answer);
     } catch (error) { notice(tell(error)); }

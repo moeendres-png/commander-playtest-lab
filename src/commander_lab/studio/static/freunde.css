@@ -81,3 +81,4 @@
 }
 /* a guest has no Studio behind this page */
 [data-guest="1"] #brand nav,[data-guest="1"] #brand .shell-status,[data-guest="1"] #shell-status{display:none}
+.lobby-card[hidden]{display:none}

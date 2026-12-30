@@ -18,6 +18,7 @@ their number is reported (``ignored``).
 
 from __future__ import annotations
 
+import contextlib
 import csv
 import difflib
 import io
@@ -75,6 +76,7 @@ MAX_LINES = 1_000
 MAX_NAME_CHARS = 80
 MAX_QUANTITY = 100
 MAX_DECKS = 500
+MAX_DECKS_PER_GUEST = 40
 MAX_LINE_PROBLEMS = 60
 MAX_SUGGESTIONS = 8
 MAX_PAGE = 120
@@ -1184,18 +1186,28 @@ def _load(path: Path) -> dict[str, str]:
     }
 
 
-def list_decks(index: CardIndex, data_folder: str | Path) -> list[dict[str, object]]:
-    """Every stored deck with its state, the last changed one first."""
+def list_decks(
+    index: CardIndex,
+    data_folder: str | Path,
+    *,
+    shown: Callable[[str, str], bool] = lambda _deck_id, _owner: True,
+) -> list[dict[str, object]]:
+    """Every stored deck with its state, the last changed one first. ``shown`` decides by id and
+    owner which decks the person who asks may see."""
     decks: list[dict[str, object]] = []
     for path in sorted((Path(data_folder) / FOLDER).glob("pd-*.json")):
         if not DECK_ID.match(path.stem):
             continue
         try:
             stored = _load(path)
+            if not shown(path.stem, stored["owner"]):
+                continue
             check = check_text(index, stored["text"], stored["name"])
         except KeyError:
             continue  # deleted a moment ago
         except PlayDeckError as error:
+            if not shown(path.stem, "?"):
+                continue
             decks.append(
                 {
                     "id": path.stem,
@@ -1231,15 +1243,31 @@ def list_decks(index: CardIndex, data_folder: str | Path) -> list[dict[str, obje
     return decks
 
 
-def read_deck(index: CardIndex, data_folder: str | Path, deck_id: str) -> dict[str, object]:
-    """One stored deck with a fresh check."""
+def read_deck(
+    index: CardIndex,
+    data_folder: str | Path,
+    deck_id: str,
+    *,
+    shown: Callable[[str, str], bool] = lambda _deck_id, _owner: True,
+) -> dict[str, object]:
+    """One stored deck with a fresh check; one that is not ``shown`` counts as unknown."""
     stored = _load(_path(data_folder, deck_id))
+    if not shown(deck_id, stored["owner"]):
+        raise KeyError(deck_id)
     return {
         **check_text(index, stored["text"], stored["name"]),
         "id": deck_id,
         "name": stored["name"],
         "updated": stored["updated"],
     }
+
+
+def _decks_of(folder: Path, owner: str) -> int:
+    count = 0
+    for path in folder.glob("pd-*.json"):
+        with contextlib.suppress(KeyError, PlayDeckError):
+            count += _load(path)["owner"] == owner
+    return count
 
 
 def save_deck(
@@ -1267,6 +1295,11 @@ def save_deck(
                 raise PlayDeckError(
                     f"Es sind schon {MAX_DECKS} Decks gespeichert. Bitte erst alte löschen.",
                     f"{MAX_DECKS} decks are stored already. Please delete old ones first.",
+                )
+            if guest is not None and _decks_of(folder, guest) >= MAX_DECKS_PER_GUEST:
+                raise PlayDeckError(
+                    f"Von diesem Gerät sind schon {MAX_DECKS_PER_GUEST} Decks gespeichert.",
+                    f"{MAX_DECKS_PER_GUEST} decks from this device are stored already.",
                 )
             deck_id = f"pd-{secrets.token_hex(6)}"
         else:

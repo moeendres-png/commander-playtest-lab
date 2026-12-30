@@ -84,7 +84,7 @@ def test_from_the_open_table_to_the_game_and_the_next_round(
     seat, token = table.join(f" {table.code[:3].lower()}-{table.code[3:]} ", "Anna", "a")
     twin, _ = table.join(table.code, "anna", "b")
     assert (seat, twin) == (1, 2)
-    assert [row["name"] for row in table.view(None)["seats"]] == ["Ich", "Anna", "anna 2"]  # type: ignore[attr-defined]
+    assert [row["name"] for row in table.view(0)["seats"]] == ["Ich", "Anna", "anna 2"]  # type: ignore[attr-defined]
     _refused("full", lambda: table.join(table.code or "", "Zu viel", "c"))
     assert table.seat_of(token) == 1 and table.seat_of("x") is None and table.seat_of(None) is None
     # one free place is given to the AI
@@ -387,3 +387,148 @@ def test_nobody_waits_for_a_person_who_conceded() -> None:
     back = play._InteractiveCommand("seat_control", (1, False))
     play.InteractiveGameSession._run_seat_control(session, back)
     assert isinstance(back.error, ValueError) and source._ai_controlled == {1}
+
+
+# ---- what the review of the first version found -----------------------------------------------
+
+
+def test_nobody_stands_up_or_closes_the_table_while_the_game_starts(
+    world: tuple[FriendsHost, FakePlay, list[float]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The seat would be empty in a game that still waits for its person."""
+    table, fake, _ = world
+    table.open("Ich", 2)
+    table.join(table.code or "", "Anna", "a")
+    for number in (0, 1):
+        table.choose_deck(number, "play:a")
+        table.set_ready(number, True)
+    begin = fake.start_game
+
+    def slowly(*args: Any, **options: Any) -> None:
+        _refused("running", lambda: table.leave(1))
+        _refused("running", table.close)
+        begin(*args, **options)
+
+    monkeypatch.setattr(fake, "start_game", slowly)
+    game_id = table.start()
+    assert table.view(1)["state"] == "running" and table.view(1)["game_id"] == game_id
+    # closing in the game: the friends cannot reach it any more, the AI plays their seats on
+    table.close()
+    assert fake.sessions[game_id].ai == {1}
+
+
+def test_who_sits_down_later_sees_nothing_of_the_game_before(studio: Any) -> None:
+    app, host = studio
+    opened = _open(host)
+    table: FriendsHost = app.state.friends_table
+    anna, carl = _guest(app), _guest(app)
+    for guest, name in ((anna, "Anna"), (carl, "Ben")):
+        body = {"code": opened["code"], "name": name}
+        assert guest.post("/api/friends/join", json=body, headers=MARK).status_code == 200
+    # the game of the three that ended a moment ago
+    table.game_id = "tisch-3p-0123456789"
+    table._players = {n: seat.token_hash for n, seat in enumerate(table._seats)}
+    assert anna.get("/api/friends/table").json()["game_id"] == table.game_id
+    assert carl.post("/api/friends/leave", headers=MARK, json={}).status_code == 200
+    body = {"code": opened["code"], "name": "Carl"}
+    assert carl.post("/api/friends/join", json=body, headers=MARK).json()["you"] == 2
+    assert table.played(1) and not table.played(2)
+    assert carl.get("/api/friends/table").json()["game_id"] is None
+    assert carl.get("/api/games").json() == []
+    for path in ("", "/postgame"):
+        area = "games" if path else "play"
+        assert carl.get(f"/api/{area}/{table.game_id}{path}").status_code == 404
+
+
+def test_a_device_without_a_seat_learns_only_that_there_is_a_table(studio: Any) -> None:
+    app, host = studio
+    _open(host)
+    host.post("/api/friends/chat", json={"text": "geheim"}, headers=MARK)
+    seen = _guest(app).get("/api/friends/table").json()
+    assert seen["open"] and seen["you"] is None
+    assert seen["seats"] == [] and seen["chat"] == [] and "Ich" not in json.dumps(seen)
+
+
+def test_a_body_sent_in_pieces_is_refused(studio: Any) -> None:
+    app, host = studio
+    opened = _open(host)
+    text = json.dumps({"code": opened["code"], "name": "Anna"})
+    headers = {**MARK, "content-type": "application/json", "transfer-encoding": "chunked"}
+    reply = _guest(app).post("/api/friends/join", content=iter([text.encode()]), headers=headers)
+    assert reply.status_code == 413
+    headers["content-length"] = "10"
+    reply = _guest(app).post("/api/friends/join", content=text.encode(), headers=headers)
+    assert reply.status_code == 413
+
+
+def test_a_guest_reads_neither_the_decks_of_other_devices_nor_a_deck_another_seat_plays(
+    studio: Any,
+) -> None:
+    app, host = studio
+    opened = _open(host)
+    table: FriendsHost = app.state.friends_table
+    anna, ben = _guest(app), _guest(app)
+    made = {}
+    for who, client in (("Anna", anna), ("Ben", ben), ("Host", host)):
+        if client is not host:
+            body = {"code": opened["code"], "name": who}
+            client.post("/api/friends/join", json=body, headers=MARK)
+        body = {"name": who, "text": "1 Island"}
+        made[who] = client.post("/api/play-decks", json=body, headers=MARK).json()["id"]
+
+    def listed(client: TestClient) -> set[str]:
+        return {deck["id"] for deck in client.get("/api/play-decks").json()["decks"]}
+
+    assert listed(host) == set(made.values())
+    assert listed(anna) == {made["Anna"], made["Host"]}
+    assert anna.get(f"/api/play-decks/{made['Ben']}").status_code == 404
+    assert anna.get(f"/api/play-decks/{made['Host']}").status_code == 200
+    table._decks[0] = DeckChoice(f"play:{made['Host']}", "Host", [], {})
+    assert listed(anna) == {made["Anna"]}
+    assert anna.get(f"/api/play-decks/{made['Host']}").status_code == 404
+    # somebody who plays the same deck knows it already
+    table._decks[1] = table._decks[0]
+    assert anna.get(f"/api/play-decks/{made['Host']}").status_code == 200
+
+
+def test_a_guest_gets_no_path_seed_or_deck_plan_of_a_game(
+    studio: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app, host = studio
+    opened = _open(host)
+    table: FriendsHost = app.state.friends_table
+    anna = _guest(app)
+    body = {"code": opened["code"], "name": "Anna"}
+    anna.post("/api/friends/join", json=body, headers=MARK)
+    table.game_id = "tisch-3p-0123456789"
+    table._players = {1: table._seats[1].token_hash}
+    ended = {
+        "header": {"seed": 77, "seats": [{"seat": 0, "deck_plan": {"x": 1}}]},
+        "result": {
+            "status": "failed",
+            "failure_class": "X",
+            "failure_message": "C:/Users/me/x",
+            "log": "C:/Users/me/games/x.jsonl",
+        },
+    }
+    monkeypatch.setattr(play.InteractivePlayManager, "snapshot", lambda *_a, **_k: ended)
+    seen = anna.get(f"/api/play/{table.game_id}").json()
+    assert seen["result"] == {"status": "failed", "failure_class": "X"}
+    assert seen["header"] == {"seats": [{"seat": 0}]}
+
+
+def test_the_host_cannot_give_up_for_a_friend(studio: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    _app, host = studio
+    asked: list[object] = []
+
+    def session(private: bool) -> object:
+        return SimpleNamespace(
+            private_seats=private, concede=lambda seat: asked.append(seat) or {"conceded": True}
+        )
+
+    for private in (True, False):
+        monkeypatch.setattr(
+            play.InteractivePlayManager, "get", lambda *_a, now=session(private): now
+        )
+        host.post("/api/play/g/concede", json={"seat": 1}, headers=MARK)
+    assert asked == [None, 1]

@@ -11,6 +11,7 @@ One table is open at a time. Everything here lives in memory: closing the Studio
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import hmac
 import json
@@ -107,6 +108,8 @@ class FriendsHost:
         self.code: str | None = None
         self.game_id: str | None = None
         self._starting = False
+        # who sat where when the game of ``game_id`` began (the secret's hash; None: the host)
+        self._players: dict[int, str | None] = {}
         self._revision = 0
         self._chat: list[dict[str, object]] = []
         self._chat_count = 0
@@ -135,9 +138,21 @@ class FriendsHost:
             self._revision += 1
 
     def close(self) -> None:
-        """Close the table. A running game goes on for the person at this computer only."""
+        """Close the table. A running game goes on for the person at this computer only: the
+        friends can no longer reach it, so the AI plays their seats on."""
+        with self._lock:
+            if self._starting:
+                raise FriendsError("running", "Die Partie startet gerade. Bitte kurz warten.")
+            session = self._play.get(self.game_id) if self.running() and self.game_id else None
+            guests = [n for n, s in enumerate(self._seats) if s.kind == "person" and not s.host]
+        if session is not None:
+            for number in guests:
+                # a seat that gave up, or a game that has just ended, needs nobody any more
+                with contextlib.suppress(RuntimeError, TimeoutError, ValueError):
+                    session.set_seat_control(number, ai=True)
         with self._lock:
             self._seats, self._decks, self._chat = [], {}, []
+            self._players = {}
             self.code = self.game_id = None
             self._revision += 1
 
@@ -202,6 +217,8 @@ class FriendsHost:
             seat = self._seat(number)
             if seat.host or seat.kind != "person":
                 raise FriendsError("seat", "Dieser Platz kann nicht frei werden.")
+            if self._starting:
+                raise FriendsError("running", "Die Partie startet gerade. Bitte kurz warten.")
             game_id = self.game_id if self.running() else None
             if game_id is None:
                 self._clear(number)
@@ -302,6 +319,7 @@ class FriendsHost:
                 for count, number in enumerate(machines, start=1)
             }
             host_seat = self.host_seat()
+            players = {number: self._seats[number].token_hash for number in people}
             self._starting = True
             self._revision += 1
         try:
@@ -322,18 +340,35 @@ class FriendsHost:
                 range_of_influence=range_of_influence,
                 friends=FriendsTable(host_seat, names),
             )
-        except (ValueError, RuntimeError, OSError) as error:
-            raise FriendsError("start", f"Die Partie startet nicht: {error}") from error
-        finally:
+        except BaseException as error:
             with self._lock:
                 self._starting = False
                 self._revision += 1
+            if isinstance(error, (ValueError, RuntimeError, OSError)):
+                raise FriendsError("start", f"Die Partie startet nicht: {error}") from error
+            raise
         with self._lock:
-            self.game_id = game_id
+            # in one step: nobody finds the table between "starting" and "running"
+            self._starting = False
+            self.game_id, self._players = game_id, players
             for number, seat in enumerate(self._seats):
                 seat.ready = seat.kind == "ai" and number in self._decks
             self._revision += 1
         return game_id
+
+    def played(self, number: int) -> bool:
+        """Whether the person at this seat sat there in the game: who came later sees none of it."""
+        with self._lock:
+            if number not in self._players or not 0 <= number < len(self._seats):
+                return False
+            return self._seats[number].token_hash == self._players[number]
+
+    def decks_of_others(self, number: int | None) -> frozenset[str]:
+        """The decks the other seats have chosen; their lists are not for this person."""
+        with self._lock:
+            mine = self._decks.get(number) if number is not None else None
+            chosen = {deck.ref for seat, deck in self._decks.items() if seat != number}
+            return frozenset(chosen - ({mine.ref} if mine is not None else set()))
 
     def _write_decks(self, game_id: str, decks: list[DeckChoice]) -> list[Path]:
         """One deck file per seat. Two people may bring the same deck: the engine needs a name
@@ -389,8 +424,10 @@ class FriendsHost:
             self._revision += 1
 
     def view(self, me: int | None, *, host: bool = False) -> dict[str, object]:
-        """The table as one person sees it. Nothing in it is secret except the code (host only)."""
+        """The table as one person sees it. Nothing in it is secret except the code (host only);
+        a device that has not taken a seat learns only whether there is a table."""
         with self._lock:
+            stranger = me is None and not host
             now = self._clock()
             running = self.running()
             session = self._play.get(self.game_id) if running and self.game_id else None
@@ -413,17 +450,18 @@ class FriendsHost:
                     "ai_plays_on": session is not None and session.ai_controls(number),
                 }
                 for number, seat in enumerate(self._seats)
+                if not stranger
             ]
             return {
                 "open": self.is_open,
                 "role": "host" if host else "guest" if me is not None else "none",
                 "you": me,
                 "state": "running" if running else "starting" if self._starting else "lobby",
-                "game_id": self.game_id,
+                "game_id": self.game_id if host or (me is not None and self.played(me)) else None,
                 "revision": self._revision,
                 "min_seats": MIN_SEATS,
                 "max_seats": MAX_SEATS,
                 "seats": seats,
-                "chat": [dict(line) for line in self._chat],
+                "chat": [] if stranger else [dict(line) for line in self._chat],
                 **({"code": self.code} if host else {}),
             }

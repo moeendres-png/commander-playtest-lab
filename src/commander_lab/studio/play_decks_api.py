@@ -43,9 +43,11 @@ def play_deck_router(
     *,
     may_delete: bool,
     guest_of: Callable[[Request], str] | None = None,
+    hidden_from: Callable[[Request], frozenset[str]] | None = None,
 ) -> APIRouter:
     """The routes under ``/api/play-decks``. ``may_delete`` is false for guests; ``guest_of``
-    names the device a guest saves from (the host has none)."""
+    names the device a guest saves from (the host has none), ``hidden_from`` the decks
+    (``play:<id>``) the other people at the table have chosen."""
     router = APIRouter(prefix="/api/play-decks")
 
     def index() -> play_decks.CardIndex:
@@ -54,6 +56,14 @@ def play_deck_router(
             return play_decks.card_index(store)
         finally:
             store.close()
+
+    def shown_to(request: Request) -> Callable[[str, str], bool]:
+        """A guest sees the own decks and the host's, never one another seat plays."""
+        if guest_of is None:
+            return lambda _deck_id, _owner: True
+        device = guest_of(request)
+        hidden = hidden_from(request) if hidden_from is not None else frozenset()
+        return lambda deck_id, owner: owner in {"", device} and f"play:{deck_id}" not in hidden
 
     @router.get("/cards")
     def cards(
@@ -90,8 +100,8 @@ def play_deck_router(
             raise _refusal(422, error) from error
 
     @router.get("")
-    def decks() -> dict[str, object]:
-        found = play_decks.list_decks(index(), data_folder())
+    def decks(request: Request) -> dict[str, object]:
+        found = play_decks.list_decks(index(), data_folder(), shown=shown_to(request))
         return {"decks": found, "may_delete": may_delete}
 
     @router.post("", dependencies=[Depends(_marked)])
@@ -114,9 +124,9 @@ def play_deck_router(
             raise _refusal(422, error) from error
 
     @router.get("/{deck_id}")
-    def deck(deck_id: str) -> dict[str, object]:
+    def deck(deck_id: str, request: Request) -> dict[str, object]:
         try:
-            return play_decks.read_deck(index(), data_folder(), deck_id)
+            return play_decks.read_deck(index(), data_folder(), deck_id, shown=shown_to(request))
         except KeyError as error:
             raise HTTPException(404, "unknown deck") from error
         except play_decks.PlayDeckError as error:
