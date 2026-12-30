@@ -2,8 +2,8 @@
   "schema_version": "commander-lab.xmage-successor-source-lock/1.0.0",
   "workstream": "xmage-new-cards-repin-v24-20261230",
   "classification": "SUCCESSOR_LIVE_PIN_EPOCH",
-  "status": "PIN_MOVED_LAB_EVIDENCE_PENDING",
-  "status_note": "The pin is the merge commit of Mage PR #93 (moeendres-png/mage) and head of the candidate line claude/xmage-mp-candidate-20260929. GitHub Actions is disabled on the fork; the full Mage, Mage.Tests and Mage.Verify suites ran locally on the PR (native_qualification). The Lab bridge suite is pending. The current boundary needs requalification: PB-03 runs on the Lab main merge commit.",
+  "status": "EVIDENCE_BOUND",
+  "status_note": "The pin is the merge commit of Mage PR #93 (moeendres-png/mage) and head of the candidate line claude/xmage-mp-candidate-20260929. GitHub Actions is disabled on the fork; the full Mage, Mage.Tests and Mage.Verify suites ran locally on the PR (native_qualification). The Lab bridge suite is bound to Actions run 52836770032 (lab_runtime_qualification.bridge_suite). The current boundary needs requalification: PB-03 runs on the Lab main merge commit.",
   "not_a": [
     "PRODUCTION_PROVIDER_SELECTION",
     "ARCHITECTURE_FREEZE",
@@ -1645,15 +1645,40 @@
     }
   },
   "local_observed": {
-    "status": "PENDING"
+    "status": "LOCAL_OBSERVED (no CI-level credit)",
+    "jars": {
+      "old": "e131683d6b855f26c90b0d0d313fdba12da66c4d18831c055331a6a5b2ca4a0c",
+      "new": "0f6a42e8f460b949165a16622f9ad85a6eadc568b88334f6f729ba909a6161ce"
+    },
+    "jars_are": "old: the build-release jar of the v23 pin with the bridge classes of Lab main 157613868 put in; new: local build of the same bridge source with the pin constant of this repin, engine installed from the tree b26df0828c49344cefa0ce3c6565fb3a642e7265, whose engine sources equal those of the pin",
+    "real_decks_36_seeds": "scripts/benchmark_xmage_full_games.py, seeds 1-36, 2 workers, 9 games per JVM: semantic hash and frame digest identical in 36 of 36 games, 0 failed, 104564 decisions per run",
+    "precon_44_pods_seed_1": "scripts/precon_pod_sweep.py, plan and game seed 1: semantic hash and decision count identical in 44 of 44 games, 0 failed, 130041 decisions per run",
+    "precon_import": "scripts/measure_precon_imports.py: 173 of 173 decks import with either jar",
+    "card_import": "every playable card of the Studio pool through the real deck import of the new engine: 32426 of 32428 import; Goblin Gang Leader and Mardu Outrider are refused, as at the v23 pin",
+    "card_facts": "data/cards/xmage_card_facts.json exported from the card database of the new engine: 120 names more, none gone, one record changed (Rassilon, the War President)",
+    "limit": "no game of these sets reached a changed or new card in a way that changes the game; the effect of the changes is shown by the engine tests of Mage PR #93, not by these runs"
   },
   "lab_runtime_qualification": {
     "isolated_maven_repository": "the durable runtime evidence is the Actions run bound under bridge_suite; the job checked the commit of the XMage source it installed and printed the two sha256",
-    "installed_artifacts_commit": null,
-    "installed_artifacts": {},
+    "installed_artifacts_commit": "31e529117ac48124f62da7612f48dda6cea7db75",
+    "installed_artifacts": {
+      "org.mage:mage:1.4.63": "sha256 e22ceaf50bf2f9e64179d23d5484e253e68fbdb2ed1ec593afbce678e949a17a",
+      "org.mage:mage-sets:1.4.63": "sha256 593a808c3bc26126edcaeb4f69c9ec94f1ddac5ea12989573008a7bc568ee55b"
+    },
     "bridge_suite": {
-      "command": "XMage Full Game Conformance pull_request run (XMAGE_COMMIT=31e529117ac48124f62da7612f48dda6cea7db75): engine-bridge mvn verify",
-      "status": "PENDING"
+      "command": "XMage Full Game Conformance pull_request run of PR #2649 on branch head 6a28fa3523bca718eefa585b982b55230c516dcb (XMAGE_COMMIT=31e529117ac48124f62da7612f48dda6cea7db75, checked in the job): engine-bridge mvn verify. The later commits of the branch change only this lock and the digests.",
+      "status": "COMPLETE",
+      "actions_run": 52836770032,
+      "job": 163559952070,
+      "artifact": {
+        "id": 18277565576,
+        "zip_sha256": "6f29b71218ff7ec60ea066044ebfba393e05b91ba60efd4638775128ca8e31cb"
+      },
+      "tests_run": 1329,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "skipped_is": "superseded START-2 v1.0.5 provenance test (XmageFullGameStart2ExecutionTest)"
     },
     "engine_identity": "XmageProvider.ENGINE_COMMIT == new_live_pin.commit and ENGINE_VERSION == 1.4.63. XmageMirroredEngineMethodPinTest: PlayerImpl.getManaAvailable is unchanged between 73aec526ed and 31e529117a."
   },
