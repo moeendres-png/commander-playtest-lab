@@ -1222,6 +1222,10 @@ nicht einzeln; die Sitzung liest „diese harte Grenzen“ so, weil genau sie di
 - Ein Review ist nur noch bei MATERIAL nach Inhalt Pflicht, nicht mehr ab 300 Zeilen.
 - SR33 ist für dieses Register so gelockert: Die Agenten tragen Owner-Entscheide mit Wortlaut selbst ein,
   bestehende Einträge ändern sie nicht im Sinn.
+- Daten, Wortlaut vom selben Tag: „Das nichts an daten auf die repos darf muss auch raus, weil es sollen
+  einfach nur keine sensiblen daten drauf (also email Adressen von mir oder secrets oder sowas) rest egal“.
+  Verboten sind nur noch Zugangsdaten und persönliche Daten (`AGENTS.md` §12). Ältere Sätze „nie ins
+  Repository“ für Sammlung, Messdaten oder Exporte sind damit überholt.
 - Beim Owner bleibt, was sich nicht zurückholen lässt, Geld kostet oder nach außen geht (`AGENTS.md` §8).
 
 ## 3. Was aufgehoben, geändert oder neu ist

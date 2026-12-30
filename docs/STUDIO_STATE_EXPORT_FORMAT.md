@@ -16,9 +16,8 @@ inzwischen (zwei Spalten in `simulation_run`, ohne diesen Schnitt).
 3. **Prüfmittel**: Export, Import, Export ergibt denselben Inhalts-SHA-256; das ist die
    Rundlauf-Prüfung vor und nach jeder Schema-Änderung.
 
-Nutzerdaten gehören nie ins Repository (`AGENTS.md` §12). Die Export-Datei eines echten Stores wird
-nicht eingecheckt und ihr Inhalt steht in keinem Bericht; berichtet werden nur Zeilen je Tabelle
-und Zahlen. Alle Fixtures der Tests sind synthetisch. `export-state --to` verweigert ein Ziel im
+Zugangsdaten und persönliche Daten gehören nie ins Repository, alles andere darf hinein (`AGENTS.md` §12). Eine echte Export-Datei wird vor dem
+Einchecken darauf geprüft. Alle Fixtures der Tests sind synthetisch. `export-state --to` verweigert ein Ziel im
 Repository.
 
 ## 2. Datei
@@ -183,7 +182,7 @@ python -m commander_lab.studio [--data ORDNER] import-state DATEI [--verify] [--
 - Import unter `COMMANDER_LAB_CACHE_CHECK=1`-Modus (Schreibfenster deklariert, `cache.write`).
 
 Nicht geprüft, `UNKNOWN`: Rundlauf an der echten Export-Datei des Owner-PCs (der Owner schickt sie
-einmal nach dem Merge; die Datei kommt nie ins Repository, gemeldet werden nur Zeilen je Tabelle und
+einmal nach dem Merge; gemeldet werden Zeilen je Tabelle und
 die Zahl nicht abbildbarer Karten); Windows (siehe 5); Größe der Datei am Owner-PC.
 
 ## 7. Versionierung
