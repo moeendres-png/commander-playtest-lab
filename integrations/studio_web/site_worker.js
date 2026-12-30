@@ -54,6 +54,28 @@ async function signedIn(token, domain, audience) {
   }
 }
 
+// Cloudflare Pages does not apply the file _headers behind a Worker: there the build writes its rules
+// in here (scripts/build_studio_web.py --zip). Later rules add to or replace earlier ones.
+const HEADER_RULES = [];
+
+function withHeaders(response, pathname) {
+  const rules = HEADER_RULES.filter(({ path }) => (path.endsWith("*") ? pathname.startsWith(path.slice(0, -1)) : pathname === path));
+  if (!rules.length) return response;
+  const answer = new Response(response.body, response);
+  for (const { set, drop } of rules) {
+    for (const name of drop) answer.headers.delete(name);
+    for (const [name, value] of set) answer.headers.set(name, value);
+  }
+  return answer;
+}
+
+// Pages answers page.html with a redirect to page: the address with .html stays, its content is fetched.
+async function asset(env, url, request) {
+  const response = await env.ASSETS.fetch(new Request(url, request));
+  const next = [301, 302, 307, 308].includes(response.status) && response.headers.get("Location");
+  return next ? env.ASSETS.fetch(new Request(new URL(next, url), request)) : response;
+}
+
 const notFound = () => new Response("Nicht gefunden", { status: 404 });
 
 export default {
@@ -68,8 +90,7 @@ export default {
     }
     if (!["GET", "HEAD"].includes(request.method)) return notFound();
     const url = new URL(request.url);
-    if (url.pathname === "/") return env.ASSETS.fetch(new Request(new URL("/shell.html", url), request));
-    const response = await env.ASSETS.fetch(request);
-    return response.status === 404 ? notFound() : response;
+    const response = await asset(env, url.pathname === "/" ? new URL("/shell.html", url) : url, request);
+    return response.status === 404 ? notFound() : withHeaders(response, url.pathname);
   },
 };

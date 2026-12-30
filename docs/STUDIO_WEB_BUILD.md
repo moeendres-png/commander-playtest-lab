@@ -55,18 +55,42 @@ export COMMANDER_LAB_STUDIO_DATA=/tmp/studio-frisch
 python -m commander_lab.studio import-all --commander "Chulane, Teller of Tales" \
     --from-repo --scryfall <oracle-cards-….jsonl.gz>
 python scripts/build_studio_web.py --store /tmp/studio-frisch --out /tmp/studio-web \
-    --data-date <Tag der Scryfall-Datei>
+    --data-date <Tag der Scryfall-Datei> --zip /tmp/studio-web.zip
 ```
 
 Voraussetzungen: Python-Umgebung des Repositorys, Node mit Playwright und Chromium (der Bau öffnet die
 Seiten einmal und merkt sich ihre Anfragen).
 
-Lokal ansehen: `cd integrations/studio_web && npx wrangler dev --assets /tmp/studio-web`.
+Lokal ansehen: `cd integrations/studio_web && npx wrangler dev --assets /tmp/studio-web`, die ZIP-Datei
+entpackt mit `npx wrangler pages dev <Ordner>`.
 
-## Veröffentlichen
+Ins Paket kommen nur Seiten, die in `PAGES` stehen, und die Skripte und Stile, die sie laden. Neue Teile von
+PLAY oder SIMULATE bleiben damit von selbst draußen. Die Fassung startet auf Englisch, der Schalter für
+Deutsch ist derselbe wie auf dem PC.
+
+## Veröffentlichen ohne Kommandozeile (macht der Owner)
+
+Cloudflare Pages, Free Tier, mit der Datei aus `--zip`. Darin steckt `site_worker.js` als `_worker.js`; es
+liefert den Rahmen auf `/` aus und setzt die Sicherheits-Header, weil Pages die Datei `_headers` hinter einem
+Worker nicht anwendet. Die Menünamen können abweichen.
+
+1. **Workers & Pages → Create application → Drag and drop your files**: Namen vergeben und zuerst nur einen
+   Ordner mit einer leeren `index.html` hochladen.
+2. Im Projekt **Settings → Enable access policy** (schützt nur Vorschau-Adressen). Dann **Manage**, in der
+   Access-Anwendung unter **Public hostname** das `*` bei **Subdomain** löschen und speichern: Jetzt ist
+   `<name>.pages.dev` geschützt. Zurück im Projekt noch einmal **Enable access policy**. In beiden Regeln nur
+   die eigene E-Mail-Adresse erlauben.
+   ([Cloudflare-Anleitung](https://developers.cloudflare.com/pages/platform/known-issues/))
+3. In einem privaten Fenster prüfen: Beide Adressen müssen zur Anmeldung führen.
+4. Erst dann `studio-web.zip` über **Create a new deployment** für „Production“ hochladen.
+
+Decks liegen je Adresse im Browser: Beim Umzug von einer anderen Adresse dort erst eine Sicherung speichern
+und hier laden.
+
+## Veröffentlichen als Worker
 
 Cloudflare **Workers Static Assets + Cloudflare Access** (Free Tier, 0 €, kein Upgrade, kein
-Pay-as-you-go) statt reinem Pages: Auf `/` muss `shell.html` ausgeliefert werden, während `index.html`
+Pay-as-you-go) statt reinem Pages ohne Worker: Auf `/` muss `shell.html` ausgeliefert werden, während `index.html`
 die eingebettete BUILD-Seite im Frame ist. `site_worker.js` übernimmt diese Weiterleitung auf `/`; bei
 reinem Pages würde `/` direkt `index.html` ohne Rahmen und WebAssembly-Brücke laden.
 

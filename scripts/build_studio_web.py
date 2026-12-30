@@ -88,6 +88,7 @@ PRICE_TABLES = (
 PART_BYTES = 16 * 1024 * 1024
 MAX_FILE_BYTES = 25 * 1024 * 1024  # Workers static assets, per file
 MAX_FILES = 20_000  # Workers static assets, free plan
+MAX_FILES_DROPPED = 1000  # Pages, drag and drop
 PAGE_BYTES = 16384
 
 
@@ -666,6 +667,40 @@ def write_pages(out: Output) -> None:
         out.write(name, (WEB / name).read_bytes())
 
 
+def header_rules(text: str) -> list[dict[str, object]]:
+    """The rules of ``_headers``: a path, then its headers; ``! Name`` takes one away."""
+    rules: list[dict[str, Any]] = []
+    for line in text.splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if not line[0].isspace():
+            rules.append({"path": line.strip(), "set": [], "drop": []})
+        elif line.strip().startswith("!"):
+            rules[-1]["drop"].append(line.strip()[1:].strip())
+        else:
+            name, _, value = line.strip().partition(":")
+            rules[-1]["set"].append([name.strip(), value.strip()])
+    return rules
+
+
+def pages_zip(folder: Path) -> bytes:
+    """The folder as one file for Cloudflare Pages, to be dropped into the dashboard."""
+    files = {
+        path.relative_to(folder).as_posix(): path.read_bytes()
+        for path in folder.rglob("*")
+        if path.is_file() and path.name != "_headers"
+    }
+    worker = (WEB / "site_worker.js").read_text(encoding="utf-8")
+    empty = "const HEADER_RULES = [];"
+    if worker.count(empty) != 1:
+        raise SystemExit("site_worker.js: HEADER_RULES fehlt")
+    rules = json.dumps(header_rules((folder / "_headers").read_text(encoding="utf-8")))
+    files["_worker.js"] = worker.replace(empty, f"const HEADER_RULES = {rules};").encode()
+    if len(files) > MAX_FILES_DROPPED:
+        raise SystemExit(f"{len(files)} Dateien, beim Hochladen von Hand sind 1000 erlaubt")
+    return zipped(files)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -688,7 +723,12 @@ def main() -> int:
         type=Path,
         help="keep the recorded page requests in this file and reuse it when it exists",
     )
+    parser.add_argument(
+        "--zip", type=Path, help="also write one file to drop into Cloudflare Pages"
+    )
     args = parser.parse_args()
+    if args.zip and args.zip.resolve().is_relative_to(ROOT):
+        raise SystemExit("--zip muss außerhalb des Repositorys liegen")
     folder: Path = args.out.resolve()
     if folder.is_relative_to(ROOT):
         raise SystemExit("--out muss außerhalb des Repositorys liegen")
@@ -739,7 +779,7 @@ def main() -> int:
         "pages": [*PAGES, *OTHER_PAGES],
         "groups": sorted([*(group.value for group in cache.Group), "sources"]),
         "compute": list(COMPUTE),
-        "language": {"key": "studio.workspace.language", "first": "de"},
+        "language": {"key": "studio.workspace.language", "first": "en"},
         "database": {**store, "date": args.data_date},
         "archives": archives,
         "answers": answers,
@@ -749,6 +789,8 @@ def main() -> int:
     files = [path for path in folder.rglob("*") if path.is_file()]
     if len(files) > MAX_FILES:
         raise SystemExit(f"{len(files)} Dateien, erlaubt sind {MAX_FILES}")
+    if args.zip:
+        args.zip.write_bytes(pages_zip(folder))
     total = sum(path.stat().st_size for path in files)
     print(
         json.dumps(

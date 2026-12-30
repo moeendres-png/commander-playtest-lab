@@ -23,18 +23,48 @@
   const waiting = new Map();
   const same = (values, wanted) => Object.entries(wanted).every(([group, version]) => (values[group] || 0) === version);
 
+  // ---- language: the one the pages remember, English until then ----
+  const LANGUAGE = "studio.workspace.language";
+  let german = false;
+  try { german = localStorage.getItem(LANGUAGE) === "de"; } catch { /* no storage */ }
+  const say = (english, inGerman) => (german ? inGerman : english);
+  // Texts of the worker (worker.js); a reason it only passes on stays as it is.
+  const WORKER_TEXTS = {
+    "Kartendaten werden geladen": "Loading the card data",
+    "Neue Kartendaten werden geladen": "Loading new card data",
+    "Studio wird gestartet": "Starting the Studio",
+    "Auf dem Gerät ist zu wenig Platz frei.": "There is too little free space on this device.",
+    "Kartendaten unvollständig": "The card data is incomplete",
+    "Der Speicher ist nicht geöffnet.": "The storage is not open.",
+    "Es ist unklar, welcher der zwei Speicherplätze der aktuelle ist. Es wurde nichts verändert.": "It is unclear which of the two storage slots is current. Nothing was changed.",
+    "Die neuen Kartendaten ließen sich nicht übernehmen. Dein bisheriger Stand läuft unverändert weiter.": "The new card data could not be taken over. Your previous state keeps running unchanged.",
+  };
+  function fromWorker(text) {
+    if (german || !text) return text;
+    const known = Object.keys(WORKER_TEXTS).find((start) => text.startsWith(start));
+    return known ? WORKER_TEXTS[known] + text.slice(known.length) : text;
+  }
+  function showLanguage() {
+    document.documentElement.lang = german ? "de" : "en";
+    for (const node of document.querySelectorAll("[data-de]")) {
+      node.dataset.en ??= node.textContent;
+      node.textContent = german ? node.dataset.de : node.dataset.en;
+    }
+    if (config) showVersion();
+  }
+
   // ---- status line ----
   let boot = "";
   let slow = 0;
   function showWork(share = null) {
-    const text = boot || (slow ? "Wird berechnet …" : "");
+    const text = boot || (slow ? say("Computing …", "Wird berechnet …") : "");
     byId("work").hidden = !text;
     byId("work-text").textContent = share === null ? text : `${text} ${Math.round(share * 100)} %`;
     byId("work-share").hidden = share === null;
     if (share !== null) byId("work-share").value = share;
   }
 
-  function stop(title, text, action = "Neu laden") {
+  function stop(title, text, action = say("Reload", "Neu laden")) {
     stopped = new Error(text);
     boot = "";
     showWork();
@@ -121,28 +151,28 @@
 
   // ---- worker ----
   function receive({ data }) {
-    if (data.kind === "progress") { boot = data.text; showWork(data.share); return; }
+    if (data.kind === "progress") { boot = fromWorker(data.text); showWork(data.share); return; }
     if (data.kind === "ready") {
       ready = true;
       boot = "";
       showWork();
       known = { database: data.database };
       remember(data.report);
-      if (data.notice) note(data.notice, true);
+      if (data.notice) note(fromWorker(data.notice), true);
       showVersion();
       return;
     }
     if (data.kind === "failed" && data.signIn) { signIn(); return; }
     if (data.kind === "failed" && data.during === "start") {
-      if (data.locked) stop("Das Studio ist schon offen", "Es läuft in einem anderen Tab oder Fenster dieses Browsers. Schließe es dort und lade diese Seite neu.");
-      else stop("Das Studio konnte nicht starten", `Deine Decks sind davon nicht betroffen. Grund: ${data.reason}`);
+      if (data.locked) stop(say("The Studio is already open", "Das Studio ist schon offen"), say("It runs in another tab or window of this browser. Close it there and reload this page.", "Es läuft in einem anderen Tab oder Fenster dieses Browsers. Schließe es dort und lade diese Seite neu."));
+      else stop(say("The Studio could not start", "Das Studio konnte nicht starten"), say(`Your decks are not affected. Reason: ${fromWorker(data.reason)}`, `Deine Decks sind davon nicht betroffen. Grund: ${data.reason}`));
       return;
     }
     const entry = waiting.get(data.id);
     if (!entry) return;
     waiting.delete(data.id);
     if (data.report) remember(data.report);
-    if (data.kind === "failed") entry.refuse(new Error(data.reason));
+    if (data.kind === "failed") entry.refuse(new Error(fromWorker(data.reason)));
     else entry.done(data);
   }
 
@@ -152,7 +182,12 @@
     if (open && !byId("menu").open) byId("menu").showModal();
   }
   function showVersion() {
-    byId("version").textContent = `Kartendaten vom ${config.database.date.split("-").reverse().join(".")}, Studio-Stand ${config.commit.slice(0, 9)}. Spielen und Simulieren laufen nur im Studio auf dem PC.`;
+    const { date } = config.database;
+    const commit = config.commit.slice(0, 9);
+    byId("version").textContent = say(
+      `Card data of ${date}, Studio version ${commit}. Playing and simulating need the Studio on the PC.`,
+      `Kartendaten vom ${date.split("-").reverse().join(".")}, Studio-Stand ${commit}. Spielen und Simulieren laufen nur im Studio auf dem PC.`,
+    );
   }
   async function saveCopy(prefix) {
     const { body } = await send("export");
@@ -164,14 +199,14 @@
   }
   async function guarded(button, action) {
     button.disabled = true;
-    try { await action(); } catch (error) { note(`Das hat nicht geklappt: ${error.message}`, true); } finally { button.disabled = false; }
+    try { await action(); } catch (error) { note(say(`That did not work: ${error.message}`, `Das hat nicht geklappt: ${error.message}`), true); } finally { button.disabled = false; }
   }
 
   byId("menu-close").addEventListener("click", () => byId("menu").close());
   byId("save").addEventListener("click", () => guarded(byId("save"), async () => {
-    note("Sicherung wird geschrieben …");
+    note(say("Writing the backup …", "Sicherung wird geschrieben …"));
     await saveCopy("studio-sicherung");
-    note("Sicherung gespeichert. Du findest sie bei den Downloads.");
+    note(say("Backup saved. You find it in your downloads.", "Sicherung gespeichert. Du findest sie bei den Downloads."));
   }));
   byId("load").addEventListener("click", () => byId("file").click());
   let chosen = null;
@@ -184,12 +219,15 @@
   byId("confirm-yes").addEventListener("click", () => guarded(byId("confirm-yes"), async () => {
     const file = chosen;
     byId("confirm").close();
-    note("Sicherung wird geladen …");
+    note(say("Loading the backup …", "Sicherung wird geladen …"));
     await saveCopy("studio-vorher");
     const body = await file.arrayBuffer();
     const { rows } = await send("import", { body }, [body]);
     const count = (number, one, many) => `${number || 0} ${number === 1 ? one : many}`;
-    note(`Geladen: ${count(rows.deck, "Deck", "Decks")}, ${count(rows.deck_revision, "gespeicherter Stand", "gespeicherte Stände")}.`);
+    note(say(
+      `Loaded: ${count(rows.deck, "deck", "decks")}, ${count(rows.deck_revision, "saved version", "saved versions")}.`,
+      `Geladen: ${count(rows.deck, "Deck", "Decks")}, ${count(rows.deck_revision, "gespeicherter Stand", "gespeicherte Stände")}.`,
+    ));
     frame.contentWindow.location.reload();
   }));
   byId("stop-action").addEventListener("click", () => window.location.reload());
@@ -199,12 +237,16 @@
     let location;
     try { ({ location } = frame.contentWindow); void location.href; } catch { signIn(); return; }
     if (location.href === "about:blank") return;
+    // The switch of the pages reloads them: the frame follows.
+    german = frame.contentDocument.documentElement.lang === "de";
+    showLanguage();
     document.title = frame.contentDocument.title || "Commander Studio";
     history.replaceState(null, "", `#${location.pathname}${location.search}`);
   });
 
   window.StudioWeb = { ask, openMenu() { note(""); if (!byId("menu").open) byId("menu").showModal(); }, get ready() { return ready; } };
 
+  showLanguage();
   const configured = (async () => {
     const response = await fetch("web.json", { redirect: "manual", credentials: "same-origin", cache: "no-cache" });
     if (response.type === "opaqueredirect") { signIn(); await new Promise(() => {}); }
@@ -217,14 +259,14 @@
     for (const name of await caches.keys()) if (name.startsWith("studio-answers-") && name !== `studio-answers-${config.build}`) await caches.delete(name);
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     if (!localStorage.getItem(config.language.key)) localStorage.setItem(config.language.key, config.language.first);
-    boot = "Studio wird gestartet";
+    boot = say("Starting the Studio", "Studio wird gestartet");
     showWork();
     worker = new Worker("worker.js", { type: "module" });
     worker.addEventListener("message", receive);
-    worker.addEventListener("error", (event) => { if (!ready) stop("Das Studio konnte nicht starten", `Dieser Browser kann das Studio nicht ausführen. (${event.message || "unbekannt"})`); });
+    worker.addEventListener("error", (event) => { if (!ready) stop(say("The Studio could not start", "Das Studio konnte nicht starten"), say(`This browser cannot run the Studio. (${event.message || "unknown"})`, `Dieser Browser kann das Studio nicht ausführen. (${event.message || "unbekannt"})`)); });
     worker.postMessage({ kind: "start", config, known });
     const wanted = window.location.hash.slice(1);
     const page = config.pages.find((name) => wanted === `/${name}` || wanted.startsWith(`/${name}?`));
     frame.contentWindow.location.replace(page ? wanted : `/${config.pages[0]}`);
-  }).catch((error) => stop("Das Studio konnte nicht starten", error.message));
+  }).catch((error) => stop(say("The Studio could not start", "Das Studio konnte nicht starten"), error.message));
 })();

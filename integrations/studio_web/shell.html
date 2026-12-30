@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
@@ -15,29 +15,29 @@
 <iframe id="page" title="Commander Studio"></iframe>
 <div id="work" role="status" aria-live="polite" hidden><span id="work-text"></span><progress id="work-share" max="1" hidden></progress></div>
 <dialog id="menu" aria-labelledby="menu-title">
-  <h2 id="menu-title">Deine Decks auf diesem Gerät</h2>
-  <p>Decks, Entwürfe, Markierungen und Notizen liegen nur in diesem Browser. Mit einer Sicherung nimmst du sie auf ein anderes Gerät mit, auch vom und zum Studio auf dem PC.</p>
+  <h2 id="menu-title" data-de="Deine Decks auf diesem Gerät">Your decks on this device</h2>
+  <p data-de="Decks, Entwürfe, Markierungen und Notizen liegen nur in diesem Browser. Mit einer Sicherung nimmst du sie auf ein anderes Gerät mit, auch vom und zum Studio auf dem PC.">Decks, drafts, marks and notes live only in this browser. A backup takes them to another device, also from and to the Studio on the PC.</p>
   <div class="actions">
-    <button id="save" type="button">Sicherung speichern</button>
-    <button id="load" type="button">Sicherung laden</button>
+    <button id="save" type="button" data-de="Sicherung speichern">Save backup</button>
+    <button id="load" type="button" data-de="Sicherung laden">Load backup</button>
     <input id="file" type="file" accept=".gz,application/gzip" hidden>
   </div>
   <p id="menu-note" role="status" aria-live="polite"></p>
   <p id="version"></p>
-  <button id="menu-close" type="button" class="quiet">Schließen</button>
+  <button id="menu-close" type="button" class="quiet" data-de="Schließen">Close</button>
 </dialog>
 <dialog id="confirm" aria-labelledby="confirm-title">
-  <h2 id="confirm-title">Decks durch die Sicherung ersetzen?</h2>
-  <p>Alle Decks, Entwürfe, Markierungen und Notizen in diesem Browser werden durch den Inhalt der Datei ersetzt. Der jetzige Stand wird vorher als Datei gespeichert.</p>
+  <h2 id="confirm-title" data-de="Decks durch die Sicherung ersetzen?">Replace the decks with the backup?</h2>
+  <p data-de="Alle Decks, Entwürfe, Markierungen und Notizen in diesem Browser werden durch den Inhalt der Datei ersetzt. Der jetzige Stand wird vorher als Datei gespeichert.">All decks, drafts, marks and notes in this browser are replaced by the content of the file. The present state is saved as a file first.</p>
   <div class="actions">
-    <button id="confirm-yes" type="button">Ersetzen</button>
-    <button id="confirm-no" type="button" class="quiet">Abbrechen</button>
+    <button id="confirm-yes" type="button" data-de="Ersetzen">Replace</button>
+    <button id="confirm-no" type="button" class="quiet" data-de="Abbrechen">Cancel</button>
   </div>
 </dialog>
 <div id="stop" role="alertdialog" aria-labelledby="stop-title" hidden>
   <h2 id="stop-title"></h2>
   <p id="stop-text"></p>
-  <button id="stop-action" type="button">Neu laden</button>
+  <button id="stop-action" type="button" data-de="Neu laden">Reload</button>
 </div>
 <script src="shell_web.js"></script>
 </body>

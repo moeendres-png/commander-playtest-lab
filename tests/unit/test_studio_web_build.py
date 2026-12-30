@@ -13,6 +13,7 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 from types import ModuleType
 
@@ -225,6 +226,36 @@ def test_pages_carry_the_shim_first_and_play_and_simulate_stay_home(tmp_path: Pa
     assert shipped - shell - {"store_fs.js"} <= loaded <= shipped
     for name in ("partie.js", "simulieren.js", "freunde.js", "partie_freunde.js", "stack_rail.js"):
         assert (build.STATIC / name).is_file() and name not in shipped
+
+
+def test_the_file_for_pages_carries_its_worker_and_every_header(tmp_path: Path) -> None:
+    folder = tmp_path / "web"
+    build.write_pages(build.Output(folder))
+    (tmp_path / "web.zip").write_bytes(build.pages_zip(folder))
+    with zipfile.ZipFile(tmp_path / "web.zip") as archive:
+        names = set(archive.namelist())
+        worker = archive.read("_worker.js").decode("utf-8")
+    assert {"shell.html", "index.html", "_worker.js"} <= names and "_headers" not in names
+    line = next(row for row in worker.splitlines() if row.startswith("const HEADER_RULES = "))
+    rules = json.loads(line.removeprefix("const HEADER_RULES = ").removesuffix(";"))
+    everywhere = dict(next(rule for rule in rules if rule["path"] == "/*")["set"])
+    assert "frame-ancestors 'self'" in everywhere["Content-Security-Policy"]
+    assert everywhere["X-Robots-Tag"] == "noindex, nofollow"
+    written = (build.WEB / "_headers").read_text(encoding="utf-8")
+    lines = [row for row in written.splitlines() if row.strip()]
+    assert len(lines) == sum(1 + len(rule["set"]) + len(rule["drop"]) for rule in rules)
+
+
+def test_the_frame_has_every_text_in_both_languages() -> None:
+    page = (build.WEB / "shell.html").read_text(encoding="utf-8")
+    words = re.findall(r"<(?:h2|p|button)([^>]*)>([^<]+)</", page)
+    assert words and all('data-de="' in attributes for attributes, _ in words)
+    script = (build.WEB / "shell_web.js").read_text(encoding="utf-8")
+    worker = "".join(
+        (build.WEB / name).read_text(encoding="utf-8") for name in ("worker.js", "slots.js")
+    )
+    for text in re.findall(r'(?:step|new Error)\("([^"]+)"', worker):
+        assert text == "sign-in" or f'"{text}": "' in script, text
 
 
 def test_shim_css_hides_relative_and_rewritten_play_and_simulate_links() -> None:
