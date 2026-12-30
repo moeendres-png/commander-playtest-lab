@@ -58,12 +58,14 @@ def play_deck_router(
             store.close()
 
     def shown_to(request: Request) -> Callable[[str, str], bool]:
-        """A guest sees the own decks and the host's, never one another seat plays."""
+        """A guest sees the own decks and those of the host that no other seat plays."""
         if guest_of is None:
             return lambda _deck_id, _owner: True
         device = guest_of(request)
         hidden = hidden_from(request) if hidden_from is not None else frozenset()
-        return lambda deck_id, owner: owner in {"", device} and f"play:{deck_id}" not in hidden
+        return lambda deck_id, owner: (
+            owner == device or (owner == "" and f"play:{deck_id}" not in hidden)
+        )
 
     @router.get("/cards")
     def cards(

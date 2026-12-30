@@ -229,6 +229,14 @@ class CardIndex:
         return list(dict.fromkeys(self.by_key[hit].name for hit in near))
 
 
+# The engine has these cards only in a digital set and its Commander validator refuses that set, so
+# the import of a deck with one of them fails. Found by importing every card of the pool through the
+# real bridge at the engine commit that starts with this; to be repeated when the pin changes
+# (a test compares it with the live pin of config/rules_engines.json).
+IMPORT_CHECKED_AT = "73aec526ed9d"
+_IMPORT_REFUSES = frozenset({"Goblin Gang Leader", "Mardu Outrider"})
+
+
 def _is_meld_result(layout: str, mana_cost: object, type_line: str) -> bool:
     """The large back of two melded cards. The card data calls it legal, but no such card can be
     put into a deck and the engine's import refuses it. The front cards have a cost or are lands."""
@@ -266,7 +274,7 @@ def _build_index(store: StudioStore) -> CardIndex:
                 else str(row["commander_legality"]),
                 # "OK" means the pinned engine has the card and the runner's catalogue knows its
                 # colour identity; the runner refuses every other card before the game.
-                supported=sim_readiness_status(engine) == "OK",
+                supported=sim_readiness_status(engine) == "OK" and engine not in _IMPORT_REFUSES,
                 rank=int(row["edhrec_rank"] or 10**9),
                 power=row["power"],
                 toughness=row["toughness"],
@@ -353,7 +361,8 @@ def _is_doctor(card: PoolCard) -> bool:
 def can_pair(one: PoolCard, two: PoolCard) -> bool:
     """Whether two cards may command a deck together (CR 702.124)."""
     first, second = one.front_text, two.front_text
-    if one is two:
+    # "Partner with" is also printed on creatures that are not legendary; they lead no deck.
+    if one is two or not all(card.leads or _is_background(card) for card in (one, two)):
         return False
     if _PARTNER.search(first) and _PARTNER.search(second):
         return True

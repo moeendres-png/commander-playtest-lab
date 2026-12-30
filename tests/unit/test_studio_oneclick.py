@@ -127,7 +127,7 @@ def world(tmp_path: Path) -> tuple[oc.Umgebung, FakeRun, list[str]]:
         eingabe=lambda _prompt: "N",
         sagen=out.append,
         port_offen=lambda _port: False,
-        studio_antwortet=lambda _port: False,
+        studio_antwortet=lambda _port, _play: False,
         browser=lambda url: out.append(f"BROWSER {url}"),
         python_version=(3, 12),
         python_exe="/usr/bin/python3",
@@ -690,7 +690,7 @@ def test_scryfall_rows_alone_do_not_finish_a_store_without_marker(world: World) 
 def test_a_running_studio_only_gets_the_browser(world: World) -> None:
     u, run, out = world
     u.port_offen = lambda _port: True
-    u.studio_antwortet = lambda _port: True
+    u.studio_antwortet = lambda _port, _play: True
     assert oc.starte(u, 8765) == 0
     assert not run.ran("serve")
     assert "BROWSER http://127.0.0.1:8765/" in out
@@ -700,7 +700,7 @@ def test_a_running_studio_only_gets_the_browser(world: World) -> None:
 def test_starter_respects_no_start_with_a_running_studio(world: World, ohne_start: bool) -> None:
     u, run, out = world
     u.port_offen = lambda _port: True
-    u.studio_antwortet = lambda _port: True
+    u.studio_antwortet = lambda _port, _play: True
 
     assert oc.ablauf(u, _args(ohne_start=ohne_start), lambda: 99) == 0
 
@@ -851,7 +851,7 @@ def test_a_running_studio_stops_the_starter_before_any_change(world: World) -> N
     u, run, out = world
     _gh_world(u, run)
     u.port_offen = lambda _port: True
-    u.studio_antwortet = lambda _port: True
+    u.studio_antwortet = lambda _port, _play: True
     assert oc.ablauf(u, _args(), lambda: 99) == 0
     joined = run.joined().split()
     for word in ("pull", "pip", "venv", "download", "serve", "import-all", "build-appcds"):
@@ -1038,8 +1038,9 @@ def test_the_download_names_the_repository_and_the_restart_never_pulls(world: Wo
     oc.hole_artefakt(u, PIN, None)
     download = next(c for c in run.calls if "download" in c)
     assert download[download.index("-R") + 1] == oc.REPO_SLUG
-    cmd = oc.neustart_befehl("py", ["--ja", "--ohne-update"])
-    assert cmd.count("--ohne-update") == 1 and cmd[-1] == "--ohne-update" and "--ja" in cmd
+    cmd = oc.neustart_befehl("py", ["--ja", "--ohne-update"], Path("daten"))
+    assert cmd.count("--ohne-update") == 1 and "--ja" in cmd
+    assert cmd[-2:] == ["--data", "daten"]
 
 
 def test_an_artifact_whose_engine_stays_silent_is_not_staged(world: World) -> None:

@@ -342,8 +342,13 @@ def _parser() -> argparse.ArgumentParser:
     )
     labels.add_argument("path", help="JSON list or one label per line")
     serve = commands.add_parser("serve")
-    serve.add_argument("--port", type=int, default=8765)
+    serve.add_argument("--port", type=int, help="default: 8765, with --play-only 8770")
     serve.add_argument("--open", action="store_true", help="open the browser")
+    serve.add_argument(
+        "--play-only",
+        action="store_true",
+        help="only the table and its decks: no collection, deck builder or simulations",
+    )
     play = commands.add_parser(
         "play", help="play one simulated game on the rules engine and record it"
     )
@@ -1142,6 +1147,14 @@ def _play_batch(args: argparse.Namespace) -> int:
     return 0 if all(item["status"] == "finished" for item in summaries) else 1
 
 
+def _warm_table(data: str | None) -> None:
+    """The card index of the deck page, ahead of the first search."""
+    from . import play_decks
+
+    with contextlib.suppress(Exception):  # a warm-up must never stop the server
+        play_decks.warm_up(lambda: StudioStore.open(data))
+
+
 def _warm_caches(data: str | None) -> None:
     """Fill the caches of the commander-level figures for the commanders that have source data,
     in the background, so the first page load of the Owner does not pay for the corpus counts.
@@ -1195,16 +1208,24 @@ def _warm_caches(data: str | None) -> None:
         store.close()
 
 
-def _serve(data: str | None, port: int, open_browser: bool) -> int:
+def _serve(
+    data: str | None, port: int | None, open_browser: bool, *, play_only: bool = False
+) -> int:
     import threading
     import webbrowser
 
     import uvicorn
 
     from .instance_lock import InstanceAlreadyRunning, InstanceLock, resolve_data_folder
+    from .oneclick import DEFAULT_PORT, PLAY_PORT, play_folder
     from .state_export import start_copy_best_effort
+    from .store import studio_data_dir
     from .web import create_app
 
+    if port is None:
+        port = PLAY_PORT if play_only else DEFAULT_PORT
+    if play_only and data is None:  # never the folder of the Studio: that one holds a collection
+        data = str(play_folder(studio_data_dir()))
     lock = InstanceLock(resolve_data_folder(data))
     try:
         lock.acquire()
@@ -1212,14 +1233,29 @@ def _serve(data: str | None, port: int, open_browser: bool) -> int:
         print(f"error: {error}", file=sys.stderr)
         return 3
     try:
-        StudioStore.open(data).close()
+        store = StudioStore.open(data)
+        has_collection = store.connection.execute("SELECT EXISTS (SELECT 1 FROM card)").fetchone()[
+            0
+        ]
+        store.close()
+        if play_only and has_collection:
+            print(
+                "error: this folder holds a collection; the table on its own needs another --data",
+                file=sys.stderr,
+            )
+            return 2
         start_copy_best_effort(data)
-        threading.Thread(target=_warm_caches, args=(data,), daemon=True).start()
+        warm = _warm_table if play_only else _warm_caches
+        threading.Thread(target=warm, args=(data,), daemon=True).start()
         address = f"http://127.0.0.1:{port}/"
-        print(f"Commander Studio: {address}  (stop with Ctrl+C)")
+        print(
+            f"{'Commander PLAY' if play_only else 'Commander Studio'}: {address}  (stop with Ctrl+C)"
+        )
         if open_browser:
             threading.Timer(1.0, webbrowser.open, args=(address,)).start()
-        uvicorn.run(create_app(data), host="127.0.0.1", port=port, log_level="warning")
+        uvicorn.run(
+            create_app(data, play_only=play_only), host="127.0.0.1", port=port, log_level="warning"
+        )
         return 0
     finally:
         lock.release()
@@ -1594,7 +1630,7 @@ def _campaign(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     if args.command == "serve":
-        return _serve(args.data, args.port, args.open)
+        return _serve(args.data, args.port, args.open, play_only=args.play_only)
     if args.command == "doctor":
         from .doctor import format_doctor_report, run_doctor
 

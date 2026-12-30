@@ -74,6 +74,7 @@ SCRYFALL_PATTERN = re.compile(r"^oracle-cards.*\.jsonl(?:\.gz)?$")
 STATE_FOLDER = "einrichten"
 IMPORT_MARKER = "erstimport-fertig.json"
 IMPORT_OPEN = "erstimport-offen"  # present from the start of an import until it succeeds
+PLAY_PORT = 8770
 SHORTCUT_STATE = "verknuepfung.json"
 PACKAGES_MARKER = "studio-pakete.sha256"
 WINGET_JAVA = ("winget", "install", "--id", "EclipseAdoptium.Temurin.17.JDK", "-e")
@@ -137,15 +138,18 @@ def _port_open(port: int) -> bool:
         return sock.connect_ex(("127.0.0.1", port)) == 0
 
 
-def _studio_answers(port: int) -> bool:
-    """True when the page on 127.0.0.1:port is the Commander Studio (no proxy, local only)."""
+def _studio_answers(port: int, nur_play: bool = False) -> bool:
+    """True when the page on 127.0.0.1:port is the Commander Studio, or with ``nur_play`` the table
+    on its own (no proxy, local only)."""
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     try:
         with opener.open(f"http://127.0.0.1:{port}/", timeout=2) as response:
             body = response.read(4096).decode("utf-8", errors="replace")
     except (OSError, ValueError):
         return False
-    return "<title>Commander Studio</title>" in body
+    if ("data-play-only=" in body) != nur_play:
+        return False
+    return nur_play or re.search(r"<title[^>]*>Commander Studio\b", body) is not None
 
 
 @dataclass
@@ -163,10 +167,12 @@ class Umgebung:
     eingabe: Callable[[str], str] = input
     sagen: Callable[[str], None] = print
     port_offen: Callable[[int], bool] = _port_open
-    studio_antwortet: Callable[[int], bool] = _studio_answers
+    studio_antwortet: Callable[[int, bool], bool] = _studio_answers
     browser: Callable[[str], object] = webbrowser.open
     python_version: tuple[int, int] = (sys.version_info[0], sys.version_info[1])
     python_exe: str = sys.executable
+    ohne_browser: bool = False
+    nur_play: bool = False  # only the table: card facts, no collection, no deck builder
 
 
 @dataclass
@@ -1133,7 +1139,7 @@ def fasse_doctor_zusammen(u: Umgebung, bericht: Bericht, report: dict[str, objec
 # --- step 7: first data import -------------------------------------------------------------
 
 
-def store_zustand(data: Path) -> str:
+def store_zustand(data: Path, table: str = "card") -> str:
     """``leer`` (no store or no cards), ``voll`` or ``unlesbar`` (locked or damaged)."""
     db = data / DATABASE_NAME
     if not db.is_file():
@@ -1143,7 +1149,7 @@ def store_zustand(data: Path) -> str:
     except sqlite3.Error:
         return "unlesbar"
     try:
-        row = connection.execute("SELECT COUNT(*) FROM card").fetchone()
+        row = connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()
     except sqlite3.OperationalError as error:
         # Only a store without the card table is empty; a locked or damaged store is not.
         return "leer" if "no such table" in str(error) else "unlesbar"
@@ -1190,9 +1196,61 @@ def _import_reached_the_end(data: Path) -> bool:
     return bool(row[0])
 
 
+def _kartenimport(
+    u: Umgebung, bericht: Bericht, scryfall: Path | None, *, nur_pruefen: bool
+) -> None:
+    """Only the public card facts, for the table on its own. A collection is never read."""
+    marker = u.data / STATE_FOLDER / IMPORT_MARKER
+    found = finde_scryfall(u.data, scryfall)
+    stand = f"{found.name}:{found.stat().st_size}" if found is not None else None
+    try:
+        gelesen = json.loads(marker.read_text("utf-8"))["karten"]
+    except (OSError, ValueError, KeyError, TypeError):
+        gelesen = None  # no or a damaged marker: read the cards again
+    voll = store_zustand(u.data, "scryfall_card") == "voll"
+    if voll and gelesen is not None and stand in {None, gelesen}:
+        bericht.add("Daten", GRUEN, "Die Kartendaten sind importiert.")
+        return
+    if found is None:
+        bericht.add(
+            "Daten",
+            GELB,
+            "Die Kartendaten fehlen.",
+            "Die Scryfall-Datei „Oracle Cards“ mit --scryfall angeben.",
+        )
+        return
+    if nur_pruefen:
+        bericht.add("Daten", GELB, "Die Kartendaten sind noch nicht importiert.")
+        return
+    u.sagen("  Ich lese die Kartendaten ein (keine Sammlung).")
+    done = u.run(
+        [
+            str(venv_python(u.repo, u.windows)),
+            "-m",
+            "commander_lab.studio",
+            "--data",
+            str(u.data),
+            "import-scryfall",
+            str(found),
+        ],
+        cwd=u.repo,
+        env=kind_env(u),
+        capture=False,
+    )
+    if done.returncode != 0:
+        bericht.add("Daten", ROT, "Die Kartendaten ließen sich nicht einlesen.", "Neu starten.")
+        return
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.write_text(json.dumps({"karten": stand}) + "\n", encoding="utf-8")
+    bericht.add("Daten", GRUEN, "Die Kartendaten sind importiert.")
+
+
 def erstimport(u: Umgebung, bericht: Bericht, scryfall: Path | None, *, nur_pruefen: bool) -> None:
     marker = u.data / STATE_FOLDER / IMPORT_MARKER
     offen = u.data / STATE_FOLDER / IMPORT_OPEN
+    if u.nur_play:
+        _kartenimport(u, bericht, scryfall, nur_pruefen=nur_pruefen)
+        return
     zustand = store_zustand(u.data)
     if (
         zustand == "voll"
@@ -1315,7 +1373,7 @@ def verknuepfung(u: Umgebung) -> None:
 def starte(u: Umgebung, port: int) -> int:
     url = f"http://127.0.0.1:{port}/"
     if u.port_offen(port):
-        if u.studio_antwortet(port):
+        if u.studio_antwortet(port, u.nur_play):
             u.sagen(f"  Das Studio läuft schon; ich öffne nur den Browser: {url}")
             u.browser(url)
             return 0
@@ -1331,9 +1389,10 @@ def starte(u: Umgebung, port: int) -> int:
             "--data",
             str(u.data),
             "serve",
-            "--open",
+            *([] if u.ohne_browser else ["--open"]),
             "--port",
             str(port),
+            *(["--play-only"] if u.nur_play else []),
         ],
         cwd=u.repo,
         env=kind_env(u),
@@ -1370,6 +1429,12 @@ def zusammenfassung(u: Umgebung, bericht: Bericht) -> None:
 def ablauf(u: Umgebung, args: argparse.Namespace, neu_starten: Callable[[], int]) -> int:
     bericht = Bericht()
     nur = bool(args.nur_pruefen)
+    if args.port is None:
+        args.port = PLAY_PORT if u.nur_play else DEFAULT_PORT
+    if u.nur_play and store_zustand(u.data) == "voll":
+        u.sagen(f"In diesem Datenordner liegt eine Sammlung: {u.data}")
+        u.sagen("Der Spieltisch braucht einen eigenen; bitte mit --data einen anderen angeben.")
+        return 2
     u.sagen("Commander Studio: Einrichten und Starten")
     u.sagen(f"Programmordner: {u.repo}")
     u.sagen(f"Datenordner:    {u.data}")
@@ -1384,7 +1449,7 @@ def ablauf(u: Umgebung, args: argparse.Namespace, neu_starten: Callable[[], int]
         return 1
     java = pruefe_java(u, bericht, nur_pruefen=nur)
 
-    if not nur and u.port_offen(args.port) and u.studio_antwortet(args.port):
+    if not nur and u.port_offen(args.port) and u.studio_antwortet(args.port, u.nur_play):
         u.sagen("")
         if args.ohne_start:
             u.sagen(f"Nicht gestartet. Das Studio läuft schon auf Port {args.port}.")
@@ -1423,7 +1488,7 @@ def ablauf(u: Umgebung, args: argparse.Namespace, neu_starten: Callable[[], int]
     else:
         u.sagen("  Übersprungen (Python-Pakete fehlen).")
 
-    if not nur:
+    if not nur and not u.nur_play:
         verknuepfung(u)
     zusammenfassung(u, bericht)
 
@@ -1454,16 +1519,38 @@ def parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--ohne-update", action="store_true", help="kein git pull")
     p.add_argument("--ohne-start", action="store_true", help="einrichten, aber nicht starten")
+    p.add_argument(
+        "--ohne-browser", action="store_true", help="starten, aber keinen Browser öffnen"
+    )
     p.add_argument("--pakete-neu", action="store_true", help="Python-Pakete neu installieren")
     p.add_argument("--scryfall", type=Path, default=None, help="Scryfall-Datei Oracle Cards")
-    p.add_argument("--port", type=int, default=DEFAULT_PORT)
+    p.add_argument("--port", type=int, default=None)
+    p.add_argument(
+        "--nur-play",
+        action="store_true",
+        help="nur der Spieltisch, ohne Sammlung und Deckbau (eigener Datenordner, Port 8770)",
+    )
     return p
 
 
-def neustart_befehl(python: str, raw: Sequence[str]) -> list[str]:
+def play_folder(studio: Path) -> Path:
+    """The folder of the table on its own, beside the one of the Studio."""
+    folder = studio.expanduser().resolve()
+    return folder.with_name(f"{folder.name or 'commander-studio'}-play")
+
+
+def neustart_befehl(python: str, raw: Sequence[str], data: Path) -> list[str]:
     """The command that restarts the starter after a pull, never pulling a second time."""
     rest = [arg for arg in raw if arg != "--ohne-update"]
-    return [python, "-m", "commander_lab.studio.oneclick", *rest, "--ohne-update"]
+    return [
+        python,
+        "-m",
+        "commander_lab.studio.oneclick",
+        *rest,
+        "--ohne-update",
+        "--data",
+        str(data),
+    ]
 
 
 def _repo_root() -> Path:
@@ -1475,7 +1562,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser().parse_args(raw)
     windows = os.name == "nt"
     env = dict(os.environ)
-    data = (args.data or standard_datenordner(env, windows)).expanduser()
+    if args.data is not None:
+        data = args.data.expanduser()
+    else:
+        data = standard_datenordner(env, windows)
+        if args.nur_play:  # never the folder of the Studio: that one holds a collection
+            data = play_folder(data)
     u = Umgebung(
         repo=_repo_root(),
         data=data,
@@ -1483,10 +1575,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         interaktiv=sys.stdin is not None and sys.stdin.isatty(),
         ja=bool(args.ja),
         env=env,
+        nur_play=bool(args.nur_play),
+        ohne_browser=bool(args.ohne_browser),
     )
 
     def neu_starten() -> int:
-        cmd = neustart_befehl(sys.executable, raw)
+        cmd = neustart_befehl(sys.executable, raw, u.data)
         return u.run(cmd, cwd=u.repo, env=kind_env(u), capture=False).returncode
 
     try:
