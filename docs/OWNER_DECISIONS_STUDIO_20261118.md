@@ -1184,6 +1184,21 @@ erlaubt keinen zusätzlichen Abruf. Das frühere „Chulane nie“ aus „Preise
 nie in Wertung, Tierliste, Ranking, Vorschlägen, Kürzen/Tauschen, Evidenz oder Simulation. Am
 2026-12-24 nachgetragen und dem Owner genannt; ein Einspruch nimmt die Ansicht zurück.
 
+### E27: Volle Entscheidungsmacht auch über Produkt und Regeltexte (2026-12-30, #1167, #2643)
+
+Wortlaut, Auftrag für beide Repos (CPL und XMage-Fork): „Du hast komplett freie Entscheidungsmacht über Architektur, Refactor,
+Löschungen, Effizienz und Reihenfolge […]. Arbeite ohne Rückfragen durch; nur echte Trade-offs mit
+Optionen + deiner Empfehlung an mich. **Einzige harte Grenzen: Fork-Push, Repin und versiegelte
+Qualification-Records nur mit meinem Go; keine sensiblen Daten auf GitHub; keine bezahlten Dienste;
+HTTP 429 = retry.**“ Danach: „gerne agents.md anpassen bei allen repos dass du mehr Freiheiten auch
+hast bzw die selbe Entscheidungsmacht die ich dir immer gebe“.
+
+Einordnung der Sitzung, nicht Wortlaut: Neue Funktionen, Aussehen und Umfang innerhalb von BUILD,
+PLAY und SIMULATE brauchen keine eigene Owner-Quelle mehr (überholt insoweit SR33, SR35 und SR36).
+Mehr Sitze und die Darstellung von Preisen innerhalb von `AGENTS.md` §12 entscheidet die Sitzung,
+Sitze nur mit Partien an echter Engine, Test und Prüfung. Unverändert beim Owner bleibt die Liste in
+`AGENTS.md` §8, ebenso die Prüfpflicht nach §10 und das Verbot, ein Gate abzuschwächen.
+
 ## 3. Was aufgehoben, geändert oder neu ist
 
 | Bisher | Jetzt | Quelle |
