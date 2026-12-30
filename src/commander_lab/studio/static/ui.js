@@ -1081,6 +1081,12 @@ const StudioUI = (() => {
     };
   }
 
-  return { recall, remember, el, h: el, kids, toast, fail, germanError, englishError, classifyError, renderErrorCard, mapFailureReason, sanitizeTechnicalText, request, api: request, clearSharedCache, busy, loading, skeleton, createBusyView, setControlsBusy, num, pct, numFlex, numSig, simStatusLabel, limitNumber, workspacePageEnglish, workspaceEnglish, workspaceText, withWorkspacePresentation, sourceLayerLabel, dataLayerLabel, importCommandLabel, dataState, effectiveTheme, applyTheme };
+  // The combo data lists cards only; Spellbook's further conditions are free text (#2634).
+  const comboNote = {
+    en: "A combo can need more than its listed cards, for example another creature in play. Those conditions are only on Commander Spellbook.",
+    de: "Eine Kombo kann mehr brauchen als die gelisteten Karten, zum Beispiel eine weitere Kreatur im Spiel. Solche Bedingungen stehen nur bei Commander Spellbook.",
+  };
+
+  return { comboNote, recall, remember, el, h: el, kids, toast, fail, germanError, englishError, classifyError, renderErrorCard, mapFailureReason, sanitizeTechnicalText, request, api: request, clearSharedCache, busy, loading, skeleton, createBusyView, setControlsBusy, num, pct, numFlex, numSig, simStatusLabel, limitNumber, workspacePageEnglish, workspaceEnglish, workspaceText, withWorkspacePresentation, sourceLayerLabel, dataLayerLabel, importCommandLabel, dataState, effectiveTheme, applyTheme };
 })();
 

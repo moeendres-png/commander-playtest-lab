@@ -4358,7 +4358,7 @@ async function openCard(card) {
                 h("td", { class: "num" }, `${buildNum(100 * pair.decks_together / co.decks_with_card, 1)} %`),
                 h("td", { class: "num" }, pair.lift === null ? buildCopy("unknown", "unbekannt") : buildNum(pair.lift, 2)),
                 h("td", {}, pair.combo_partner ? buildCopy("yes (Spellbook combo)", "ja (Spellbook-Kombo)") : "–")))))),
-            h("p", { class: "note" }, "Counts only, within the selected deck universe. Lift is the share among decks with this card divided by the share across the entire universe. Above 1 means they are played together disproportionately often. Combo partners are both listed in a verified Spellbook combo for this commander." + (co.excluded_no_date ? ` ${buildNum(co.excluded_no_date, 0)} Decks without timestamps are excluded by the date filter.` : "")),
+            h("p", { class: "note" }, "Counts only, within the selected deck universe. Lift is the share among decks with this card divided by the share across the entire universe. Above 1 means they are played together disproportionately often. Combo partners are both listed in the same Spellbook combo. " + buildCopy(StudioUI.comboNote.en, StudioUI.comboNote.de) + (co.excluded_no_date ? ` ${buildNum(co.excluded_no_date, 0)} Decks without timestamps are excluded by the date filter.` : "")),
             ...(co.subset_note ? [h("p", { class: "note" }, `${buildServerText(co.subset_note)}. The denominator ${buildNum(co.denominator, 0)} is this subset, not all decks for the commander.${co.filter_card ? " This is a filter card: it appears in every deck of the subset." : ""}`)] : []));
         }
       } catch (error) { parts.push(h("p", { class: "muted" }, buildCopy("Could not read deck-universe co-occurrence: ", "Gemeinsames Vorkommen im Deck-Universum konnte nicht gelesen werden: ") + buildError(error))); }
@@ -4384,7 +4384,7 @@ async function openCard(card) {
               h("td", {}, item.combo_partner ? buildCopy("yes (Spellbook)", "ja (Spellbook)") : "–"),
               h("td", {}, other && !qty(other.card_id) && maxCopies(other) > 0 ? h("button", { class: "small", type: "button", onclick: () => { add(other); openCard(card); } }, "+") : null));
           })))),
-        h("p", { class: "note" }, "Counts only, within the source decks in this cohort. Lift is the share with this card divided by the cohort share. Combo partners are from the verified Spellbook list."));
+        h("p", { class: "note" }, "Counts only, within the source decks in this cohort. Lift is the share with this card divided by the cohort share. Combo partners are from the Spellbook list. " + buildCopy(StudioUI.comboNote.en, StudioUI.comboNote.de)));
     }
     if (detail.neutral_boards && detail.neutral_boards.sections && detail.neutral_boards.sections.length) {
       const nb = detail.neutral_boards;
