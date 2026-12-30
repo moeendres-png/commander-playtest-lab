@@ -2057,6 +2057,39 @@ def test_the_seed_scan_reads_the_answers_to_every_seat(
     assert _failed(verdict) == [f"no_seed_key_in_answers_of:{seat}"]
 
 
+def test_an_empty_answer_does_not_count_as_a_scanned_one(
+    records: dict[str, dict[str, Any]],
+) -> None:
+    def empty(capture: kp.Capture) -> None:
+        for entry in capture.tape:
+            if (entry["request"].get("payload") or {}).get("actor_id") in (
+                "P3",
+                capture.natives["P3"],
+            ):
+                entry["response"]["payload"] = {}
+
+    assert "seed_scan_covers:P3" in _failed(_verdict(records, "HIDDEN_01", empty))
+
+
+def test_the_seed_scan_reads_the_next_actions_of_a_submission() -> None:
+    tape = [
+        {
+            "message_type": "submit_midgame_decision",
+            "request": {"payload": {"actor_id": "n-1"}},
+            "response": {
+                "success": True,
+                "payload": {
+                    "decision": {"decision_id": "d2", "actor_id": "n-1"},
+                    "next_actions": [{"metadata": {"decision_id": "d2", "rules_seed": 424242}}],
+                },
+            },
+        }
+    ]
+    capture = kp.Capture(tape=tape, natives={"P1": "n-1"})
+    checks = {check.name: check.holds for check in kp._seed_checks(capture, "P1")}
+    assert checks["no_seed_key_in_answers_of:P1"] is False
+
+
 def test_a_seat_without_a_scanned_answer_is_not_credited(
     records: dict[str, dict[str, Any]],
 ) -> None:

@@ -3329,7 +3329,7 @@ def _seed_scan(capture: Capture, principal: str) -> tuple[list[str], int]:
     answers = [
         item
         for item in principal_documents(capture.tape, principal, capture.natives)
-        if item.channel.endswith((".frame", ":get_midgame_decision.status"))
+        if item.channel.endswith((".frame", ".next_actions", ":get_midgame_decision.status"))
         or any(
             f":{name}.response" in item.channel
             for name in ("get_midgame_state", "get_midgame_projection")
@@ -3341,7 +3341,13 @@ def _seed_scan(capture: Capture, principal: str) -> tuple[list[str], int]:
         for path, text in _walk(item.document, item.channel)
         if text in _SEED_KEYS and path.endswith(f".{text}")
     ]
-    return paths, sum(item.addressee == principal for item in answers)
+    own = [
+        item
+        for item in answers
+        if item.addressee == principal
+        and (_payload(item.document) if "payload" in item.document else item.document)
+    ]
+    return paths, len(own)
 
 
 def _seed_checks(capture: Capture, viewer: str) -> list[Check]:
