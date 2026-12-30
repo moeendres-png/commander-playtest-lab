@@ -21,9 +21,8 @@ import threading
 import time
 from collections.abc import Awaitable, Callable, Mapping
 from pathlib import Path
-from typing import Annotated, Literal, cast
+from typing import TYPE_CHECKING, Annotated, Literal, cast
 
-import uvicorn
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
@@ -35,6 +34,9 @@ from .play import DEFAULT_AI_DELAY_MS, InteractiveGameSession, InteractivePlayMa
 from .play_decks_api import play_deck_router
 from .qr import svg_data_url
 from .store import StudioStore
+
+if TYPE_CHECKING:
+    import uvicorn
 
 GUEST_PORT = 8766
 _PORT_TRIES = 10
@@ -664,6 +666,9 @@ class GuestServer:
                 return
             listener = self._listen()
             self.port = int(listener.getsockname()[1])
+            # Only here: the web version (integrations/studio_web) has no server package.
+            import uvicorn
+
             server = uvicorn.Server(
                 uvicorn.Config(self._make_app(), log_level="warning", lifespan="off")
             )

@@ -13,6 +13,7 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 from types import ModuleType
 
@@ -215,13 +216,53 @@ def test_pages_carry_the_shim_first_and_play_and_simulate_stay_home(tmp_path: Pa
     for name in build.ONLY_ON_PC:
         page = (tmp_path / name).read_text(encoding="utf-8")
         assert "partie.js" not in page and "spielen.js" not in page and "simulieren.js" not in page
-    assert not (tmp_path / "partie.js").exists()
-    assert not (tmp_path / "simulieren.js").exists()
+    # Everything the pages load is there, and nothing that only PLAY or SIMULATE loads.
+    loaded: set[str] = set()
+    for page in tmp_path.glob("*.html"):
+        text = page.read_text(encoding="utf-8")
+        loaded.update(re.findall(r'(?:src|href)="/?([\w.-]+\.(?:js|css))"', text))
+    shell = {"shim.js", "shim.css", "shell_web.js", "shell_web.css", "worker.js", "slots.js"}
+    shipped = {path.name for path in tmp_path.iterdir() if path.suffix in {".js", ".css"}}
+    assert shipped - shell - {"store_fs.js"} <= loaded <= shipped
+    for name in ("partie.js", "simulieren.js", "freunde.js", "partie_freunde.js", "stack_rail.js"):
+        assert (build.STATIC / name).is_file() and name not in shipped
+
+
+def test_the_file_for_pages_carries_its_worker_and_every_header(tmp_path: Path) -> None:
+    folder = tmp_path / "web"
+    build.write_pages(build.Output(folder))
+    (tmp_path / "web.zip").write_bytes(build.pages_zip(folder))
+    with zipfile.ZipFile(tmp_path / "web.zip") as archive:
+        names = set(archive.namelist())
+        worker = archive.read("_worker.js").decode("utf-8")
+    assert {"shell.html", "index.html", "_worker.js"} <= names and "_headers" not in names
+    line = next(row for row in worker.splitlines() if row.startswith("const HEADER_RULES = "))
+    rules = json.loads(line.removeprefix("const HEADER_RULES = ").removesuffix(";"))
+    everywhere = dict(next(rule for rule in rules if rule["path"] == "/*")["set"])
+    assert "frame-ancestors 'self'" in everywhere["Content-Security-Policy"]
+    assert everywhere["X-Robots-Tag"] == "noindex, nofollow"
+    written = (build.WEB / "_headers").read_text(encoding="utf-8")
+    lines = [row for row in written.splitlines() if row.strip()]
+    assert len(lines) == sum(1 + len(rule["set"]) + len(rule["drop"]) for rule in rules)
+
+
+def test_the_frame_has_every_text_in_both_languages() -> None:
+    page = (build.WEB / "shell.html").read_text(encoding="utf-8")
+    words = re.findall(r"<(?:h2|p|button)([^>]*)>([^<]+)</", page)
+    assert words and all('data-de="' in attributes for attributes, _ in words)
+    script = (build.WEB / "shell_web.js").read_text(encoding="utf-8")
+    worker = "".join(
+        (build.WEB / name).read_text(encoding="utf-8") for name in ("worker.js", "slots.js")
+    )
+    for text in re.findall(r'(?:step|new Error)\("([^"]+)"', worker):
+        assert text in {"sign-in", "locked"} or f'"{text}": "' in script, text
+    for text in re.findall(r"new Error\(`\$\{[^}]+\}(: [^`$]+)`\)", worker):
+        assert f"/{text}$/" in script, text
 
 
 def test_shim_css_hides_relative_and_rewritten_play_and_simulate_links() -> None:
     css = (build.WEB / "shim.css").read_text(encoding="utf-8")
-    for page in ("spielen.html", "simulieren.html", "partie.html"):
+    for page in build.ONLY_ON_PC:
         assert f'[href^="{page}"]' in css, page
         assert f'[href*="/{page}"]' in css, page
     assert "display:none!important" in css
@@ -246,8 +287,20 @@ def test_the_repository_data_named_by_the_build_exists() -> None:
 
 
 BACKEND = """
-import asyncio, json, os, sys
+import asyncio, importlib.abc, importlib.metadata, json, os, re, sys
 sys.path.insert(0, {web!r})
+# The browser has only the packages of the lock file: every other one is missing here as well.
+name = lambda text: re.sub("[-_.]+", "-", text).lower()
+with open({web!r} + "/runtime.lock.json", encoding="utf-8") as lock:
+    wheels = {{name(e["url"].rsplit("/", 1)[-1].split("-")[0]) for e in json.load(lock)["files"]}}
+missing = {{module for module, owners in importlib.metadata.packages_distributions().items()
+           if not wheels.intersection(map(name, owners)) and module != "commander_lab"}}
+class Missing(importlib.abc.MetaPathFinder):
+    def find_spec(self, module, path=None, target=None):
+        if module.split(".")[0] in missing:
+            raise ModuleNotFoundError(f"not in the browser: {{module}}", name=module)
+assert "uvicorn" in missing and "fastapi" not in missing
+sys.meta_path.insert(0, Missing())
 import backend
 def ask(method, target, body=None):
     raw = b"" if body is None else json.dumps(body).encode()
@@ -279,12 +332,13 @@ def test_engine_routes_are_refused_and_reads_leave_the_prepared_answers_valid(ho
         home,
         """
 refused = [ask("POST", "/api/" + name, {})[0]
-           for name in ("simulations/batch", "games", "campaigns", "experiments", "play/x", "%67ames")]
+           for name in ("simulations/batch", "games", "campaigns", "experiments", "play/x", "%67ames",
+                        "friends/open", "play-decks")]
 status, _, after_read = ask("GET", "/api/decks")
 print(json.dumps({"start": start, "refused": refused, "status": status, "read": after_read}))
 """,
     )
-    assert result["refused"] == [403] * 6
+    assert result["refused"] == [403] * 8
     assert result["status"] == 200
     assert set(result["read"].values()) == {0}  # type: ignore[attr-defined]
 
@@ -388,7 +442,14 @@ def test_slots_keep_the_decks_when_a_step_fails() -> None:
 
 def test_prepared_sections_belong_to_the_packed_store_only(home: Path) -> None:
     sections = home / "sections.json"
-    names = ("_roles", "_commanders", "gc_band_crosstab", "compute_store_signal_rate_alarms")
+    names = (
+        "_roles",
+        "_commanders",
+        "_corpus",
+        "_audit_counts",
+        "gc_band_crosstab",
+        "compute_store_signal_rate_alarms",
+    )
     sections.write_text(
         json.dumps({name: {"value": "vorbereitet", "reads": ["import"]} for name in names}),
         encoding="utf-8",
@@ -400,6 +461,7 @@ backend.SECTIONS = backend.Path({str(sections)!r})
 from commander_lab.studio import signals
 from commander_lab.studio.store import StudioStore
 def value():
+    assert set(backend.section_homes()) == {set(names)!r}
     return signals.compute_store_signal_rate_alarms(StudioStore.open(backend.STORE))
 backend.start("{{}}", True)
 packed = value()

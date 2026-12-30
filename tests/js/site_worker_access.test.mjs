@@ -137,3 +137,34 @@ test("the files go through the Worker, or the check would not cover them", async
   const config = await readFile(new URL("../../integrations/studio_web/wrangler.jsonc", import.meta.url), "utf8");
   assert.equal(JSON.parse(config.replace(/^\s*\/\/.*$/gm, "")).assets.run_worker_first, true);
 });
+
+test("Pages: the address with .html stays and the headers come from the build", async () => {
+  const source = await readFile(new URL("../../integrations/studio_web/site_worker.js", import.meta.url), "utf8");
+  const rules = [{ path: "/*", set: [["X-Frame-Options", "SAMEORIGIN"], ["Content-Security-Policy", "a"]], drop: [] },
+    { path: "/worker.js", set: [["Content-Security-Policy", "b"]], drop: ["Content-Security-Policy"] }];
+  const filled = source.replace("const HEADER_RULES = [];", `const HEADER_RULES = ${JSON.stringify(rules)};`);
+  assert.notEqual(filled, source);
+  const { default: pages } = await import(`data:text/javascript;base64,${Buffer.from(filled).toString("base64")}`);
+  // The way Pages answers: page.html leads to page, index.html to the folder.
+  const files = { "/": "index", "/shell": "shell", "/tisch": "tisch", "/worker.js": "code" };
+  const ASSETS = {
+    async fetch(request) {
+      const { pathname, search } = new URL(request.url);
+      if (pathname.endsWith(".html")) return new Response(null, { status: 308, headers: { Location: pathname.replace(/(index)?\.html$/, "") + search } });
+      return files[pathname] ? new Response(files[pathname]) : new Response("", { status: 404 });
+    },
+  };
+  const get = async (path) => {
+    const answer = await pages.fetch(new Request(`https://studio.example${path}`), { ASSETS });
+    return [answer.status, await answer.text(), answer.headers.get("Content-Security-Policy"), answer.headers.get("X-Frame-Options")];
+  };
+  assert.deepEqual(await get("/"), [200, "shell", "a", "SAMEORIGIN"]);
+  assert.deepEqual(await get("/index.html?deck=1"), [200, "index", "a", "SAMEORIGIN"]);
+  assert.deepEqual(await get("/tisch.html"), [200, "tisch", "a", "SAMEORIGIN"]);
+  assert.deepEqual(await get("/worker.js"), [200, "code", "b", "SAMEORIGIN"]);
+  assert.equal((await get("/none"))[0], 404);
+  for (const path of ["/", "/tisch.html"]) {
+    const refused = await pages.fetch(new Request(`https://studio.example${path}`), { ASSETS, ACCESS_TEAM_DOMAIN: "team.cloudflareaccess.com", ACCESS_AUD: AUD });
+    assert.equal(refused.status, 403);
+  }
+});

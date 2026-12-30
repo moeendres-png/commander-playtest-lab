@@ -26,9 +26,12 @@ DATABASE = "studio.sqlite3"
 
 # What needs the engine or a Java process: a clear refusal instead of a half-started run.
 BLOCKED = re.compile(
-    r"^(POST|PUT|DELETE) /api/(simulations|experiments|campaigns|games|play|engine-check)(/|$)"
+    r"^(POST|PUT|DELETE) /api/(simulations|experiments|campaigns|games|play|play-decks|friends|engine-check)"
+    r"(/|$)"
 )
 BLOCKED_TEXT = (
+    "This version is for building decks only: playing, simulating and the engine check run in the "
+    "Studio on the PC. / "
     "Diese Fassung ist nur zum Deckbau: Spielen, Simulieren und die Engine-Prüfung laufen im "
     "Studio auf dem PC."
 )
@@ -136,6 +139,21 @@ _packed_store = False
 _wrapped = False
 
 
+def section_homes() -> dict[str, Any]:
+    """The slow parts of the data report that do not depend on the day, and where they live.
+    ``scripts/build_studio_web.py`` prepares exactly these."""
+    from commander_lab.studio import corpus_audit, data_report, gc_band, signals
+
+    return {
+        "_roles": data_report,
+        "_commanders": data_report,
+        "_corpus": data_report,
+        "_audit_counts": corpus_audit,
+        "gc_band_crosstab": gc_band,
+        "compute_store_signal_rate_alarms": signals,
+    }
+
+
 def _prepared_sections() -> None:
     """Use the prepared sections of the data report while the tables they read are unchanged.
     They walk every commander of the store and take a minute on a phone."""
@@ -143,8 +161,6 @@ def _prepared_sections() -> None:
     if _wrapped or not SECTIONS.is_file():
         return
     _wrapped = True
-    from commander_lab.studio import data_report, gc_band, signals
-
     prepared = json.loads(SECTIONS.read_text(encoding="utf-8"))
     if "bridge_qualification" in prepared:
         # Told from the Git history, which stays at home: the state of the packed commit.
@@ -153,12 +169,6 @@ def _prepared_sections() -> None:
         qualification.bridge_qualification = lambda *_, **__: dict(
             prepared["bridge_qualification"]["value"]
         )
-    homes: dict[str, Any] = {
-        "_roles": data_report,
-        "_commanders": data_report,
-        "gc_band_crosstab": gc_band,
-        "compute_store_signal_rate_alarms": signals,
-    }
 
     def wrap(name: str, original: Callable[..., object]) -> Callable[..., object]:
         entry = prepared[name]
@@ -176,7 +186,7 @@ def _prepared_sections() -> None:
 
         return section
 
-    for name, home in homes.items():
+    for name, home in section_homes().items():
         if name in prepared:
             setattr(home, name, wrap(name, getattr(home, name)))
 

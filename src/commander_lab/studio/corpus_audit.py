@@ -176,6 +176,11 @@ def _binding(db: sqlite3.Connection, bound_decks: int) -> dict[str, object]:
 
 def corpus_audit(db: sqlite3.Connection, *, today: date) -> dict[str, object]:
     """Counts-only audit section for the data report; never writes. Bound to Chulane."""
+    return {**_audit_counts(db), **_facts_date(db, today)}
+
+
+def _audit_counts(db: sqlite3.Connection) -> dict[str, object]:
+    """Everything but the age in days: the slow part, which the web version brings along."""
     decks = audit_decks(db)
     n_decks = len(decks)
     with_cards = sum(1 for a in decks.values() if a.has_cards)
@@ -224,7 +229,6 @@ def corpus_audit(db: sqlite3.Connection, *, today: date) -> dict[str, object]:
         "status": {**status, "of": n_decks},
         "by_reason": by_reason,
         "by_cohort_dimension": cohort,
-        **_facts_date(db, today),
         "note": (
             "decks with a finding stay in every denominator; "
             "unbekannt means a point could not be measured, not that it passed"

@@ -15,6 +15,7 @@ import gzip
 import hashlib
 import json
 import os
+import re
 import shutil
 import socket
 import sqlite3
@@ -43,15 +44,14 @@ PAGES = (
     "daten.html",
 )
 OTHER_PAGES = ("theme_sources.html",)
-# PLAY and SIMULATE pages: not part of this version.
-LEFT_OUT = frozenset(
-    {
-        "partie.html", "partie.js", "partie.css", "partie_tisch.js", "partie_tisch.css",
-        "spielen.html", "spielen.js", "simulieren.html", "simulieren.js", "runde.js", "runde.css",
-        "spieldeck.html", "spieldeck.js", "spieldeck.css",
-    }
-)  # fmt: skip
-ONLY_ON_PC = ("partie.html", "spielen.html", "simulieren.html", "spieldeck.html")
+# PLAY and SIMULATE: their addresses say that they need the PC.
+ONLY_ON_PC = (
+    "partie.html",
+    "spielen.html",
+    "simulieren.html",
+    "spieldeck.html",
+    "freunde.html",
+)
 # Repository data the BUILD routes read while running (the store holds everything imported).
 DATA = (
     "config/rules_engines.json",
@@ -73,10 +73,9 @@ DATA_PATTERNS = ("data/research/deckbuilder_1655/mtgjson_printings_1655_*.jsonl"
 # Read requests sent as POST.
 COMPUTE = ("POST /api/strength", "POST /api/recommendations")
 # The day is part of the answer, or the answer is random.
-NEVER_PREPARED = ("/api/data-report", "/api/sample-hand")
+NEVER_PREPARED = ("/api/data-report", "/api/corpus-audit", "/api/sample-hand")
 # The pages ask for these only after a click, and they are slow to compute.
 MORE_REQUESTS = ({"method": "GET", "target": "/api/ratings/tam?players=6", "body": ""},)
-SECTIONS = ("_roles", "_commanders", "gc_band_crosstab", "compute_store_signal_rate_alarms")
 PRICE_TABLES = (
     "tam_price_snapshot",
     "tam_price_eur",
@@ -88,6 +87,7 @@ PRICE_TABLES = (
 PART_BYTES = 16 * 1024 * 1024
 MAX_FILE_BYTES = 25 * 1024 * 1024  # Workers static assets, per file
 MAX_FILES = 20_000  # Workers static assets, free plan
+MAX_FILES_DROPPED = 1000  # Pages, drag and drop
 PAGE_BYTES = 16384
 
 
@@ -420,16 +420,13 @@ def prepare(
 ) -> tuple[dict[str, object], dict[str, object]]:
     """The answers of ``requests`` and the slow sections of the data report, each with the table
     groups it reads. The page uses one only while none of these groups was written."""
+    sys.path.insert(0, str(WEB))
+    import backend
+
     from commander_lab.bridge_qualification import bridge_qualification
-    from commander_lab.studio import data_report, gc_band, signals
     from commander_lab.studio.store import StudioStore
 
-    homes = {
-        "_roles": data_report,
-        "_commanders": data_report,
-        "gc_band_crosstab": gc_band,
-        "compute_store_signal_rate_alarms": signals,
-    }
+    homes = backend.section_homes()
     wanted = [
         item
         for item in [*requests, *MORE_REQUESTS]
@@ -440,8 +437,14 @@ def prepare(
     def section(name: str, folder: Path) -> Any:
         store = StudioStore.open(folder)
         try:
-            argument = store.connection if name == "_roles" else store
-            return json.loads(json.dumps(getattr(homes[name], name)(argument)))
+            by_store = name in {
+                "_commanders",
+                "gc_band_crosstab",
+                "compute_store_signal_rate_alarms",
+            }
+            return json.loads(
+                json.dumps(getattr(homes[name], name)(store if by_store else store.connection))
+            )
         finally:
             store.close()
 
@@ -470,7 +473,7 @@ def prepare(
                     continue
                 entry = out.write_kept("antwort", ".json", body)
                 answers[key] = {"path": entry["path"], "type": headers["content-type"]}
-            for name in SECTIONS:
+            for name in homes:
 
                 def compute(name: str = name, folder: Path = folder) -> Any:
                     return section(name, folder)
@@ -621,10 +624,23 @@ def with_shim(name: str, data: bytes) -> bytes:
     return text.encode("utf-8")
 
 
+def parts_of_other_pages(names: set[str]) -> set[str]:
+    """Pages, scripts and styles that no page of this version loads: PLAY and SIMULATE."""
+    kept = {*PAGES, *OTHER_PAGES}
+    for page in tuple(kept):
+        text = (STATIC / page).read_text(encoding="utf-8")
+        kept.update(re.findall(r"""(?:src|href)=["'](?:\./|/)?([\w.-]+\.(?:js|css))["']""", text))
+    return {n for n in names if "/" not in n and n.endswith((".html", ".js", ".css"))} - kept
+
+
 def write_pages(out: Output) -> None:
-    for path in tracked(STATIC.relative_to(ROOT).as_posix()):
-        name = path.relative_to(STATIC).as_posix()
-        if name in LEFT_OUT or name.startswith("curated_view/index.html"):
+    paths = {
+        path.relative_to(STATIC).as_posix(): path
+        for path in tracked(STATIC.relative_to(ROOT).as_posix())
+    }
+    left_out = {*parts_of_other_pages(set(paths)), "curated_view/index.html"}
+    for name, path in paths.items():
+        if name in left_out:
             continue
         data = path.read_bytes()
         if name.endswith(".html"):
@@ -653,6 +669,42 @@ def write_pages(out: Output) -> None:
         out.write(name, (WEB / name).read_bytes())
 
 
+def header_rules(text: str) -> list[dict[str, object]]:
+    """The rules of ``_headers``: a path, then its headers; ``! Name`` takes one away."""
+    rules: list[dict[str, Any]] = []
+    for line in text.splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if not line[0].isspace():
+            rules.append({"path": line.strip(), "set": [], "drop": []})
+        elif line.strip().startswith("!"):
+            rules[-1]["drop"].append(line.strip()[1:].strip())
+        else:
+            name, _, value = line.strip().partition(":")
+            rules[-1]["set"].append([name.strip(), value.strip()])
+    return rules
+
+
+def pages_zip(folder: Path) -> bytes:
+    """The folder as one file for Cloudflare Pages, to be dropped into the dashboard."""
+    files = {
+        path.relative_to(folder).as_posix(): path.read_bytes()
+        for path in folder.rglob("*")
+        if path.is_file() and path.name != "_headers"
+    }
+    worker = (WEB / "site_worker.js").read_text(encoding="utf-8")
+    empty = "const HEADER_RULES = [];"
+    if worker.count(empty) != 1:
+        raise SystemExit("site_worker.js: HEADER_RULES fehlt")
+    rules = json.dumps(header_rules((folder / "_headers").read_text(encoding="utf-8")))
+    # Without a 404 page Pages answers every unknown address with index.html.
+    files["404.html"] = b"<!doctype html><title>404</title><p>404</p>"
+    files["_worker.js"] = worker.replace(empty, f"const HEADER_RULES = {rules};").encode()
+    if len(files) > MAX_FILES_DROPPED:
+        raise SystemExit(f"{len(files)} Dateien, beim Hochladen von Hand sind 1000 erlaubt")
+    return zipped(files)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -675,7 +727,12 @@ def main() -> int:
         type=Path,
         help="keep the recorded page requests in this file and reuse it when it exists",
     )
+    parser.add_argument(
+        "--zip", type=Path, help="also write one file to drop into Cloudflare Pages"
+    )
     args = parser.parse_args()
+    if args.zip and args.zip.resolve().is_relative_to(ROOT):
+        raise SystemExit("--zip muss außerhalb des Repositorys liegen")
     folder: Path = args.out.resolve()
     if folder.is_relative_to(ROOT):
         raise SystemExit("--out muss außerhalb des Repositorys liegen")
@@ -726,7 +783,7 @@ def main() -> int:
         "pages": [*PAGES, *OTHER_PAGES],
         "groups": sorted([*(group.value for group in cache.Group), "sources"]),
         "compute": list(COMPUTE),
-        "language": {"key": "studio.workspace.language", "first": "de"},
+        "language": {"key": "studio.workspace.language", "first": "en"},
         "database": {**store, "date": args.data_date},
         "archives": archives,
         "answers": answers,
@@ -736,6 +793,8 @@ def main() -> int:
     files = [path for path in folder.rglob("*") if path.is_file()]
     if len(files) > MAX_FILES:
         raise SystemExit(f"{len(files)} Dateien, erlaubt sind {MAX_FILES}")
+    if args.zip:
+        args.zip.write_bytes(pages_zip(folder))
     total = sum(path.stat().st_size for path in files)
     print(
         json.dumps(

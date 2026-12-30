@@ -1,7 +1,7 @@
 {
   "name": "Commander Studio",
   "short_name": "Studio",
-  "lang": "de",
+  "lang": "en",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
