@@ -7,6 +7,7 @@ import mage.game.Game;
 import mage.players.Player;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Field;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -88,6 +89,28 @@ class XmageFullGameLegalActionsPrincipalTest {
             session.submitAction(XmageFullGameCancelRewindTest.proposal(frame, answer));
         }
         assertEquals(30, checked);
+    }
+
+    @Test
+    void aFailedGameNamesTheFailureCodeButNoEngineTextToAPrincipal() throws Exception {
+        XmageFullGameSession session = XmageFullGameCancelRewindTest.started("issue2622-failure", 6671L);
+        String actor = session.legalActionsPayload().get("actor_id").getAsString();
+        Field field = XmageFullGameSession.class.getDeclaredField("controller");
+        field.setAccessible(true);
+        XmageFullGameDecisionController controller = (XmageFullGameDecisionController) field.get(session);
+        controller.failClosed("XMAGE_FULL_GAME_FAILED", "Swords to Plowshares was in the library");
+        // The failed engine thread leaves no decision behind; here it is still parked on one.
+        Field pending = XmageFullGameDecisionController.class.getDeclaredField("pendingRequest");
+        pending.setAccessible(true);
+        pending.set(controller, null);
+
+        XmageFullGameDecisionController.DecisionException refused = assertThrows(
+                XmageFullGameDecisionController.DecisionException.class, session::legalActionsPayload);
+        assertEquals("XMAGE_FULL_GAME_FAILED", refused.getMessage());
+        assertEquals("{\"type\":\"engine_failure\"}",
+                session.concedeOfferPayload(actor).get("failure").toString());
+        assertTrue(session.pendingDecisionPayload().get("failure").toString()
+                .contains("Swords to Plowshares"), "the orchestrator keeps the engine's text");
     }
 
     /** Engine ids of every card the actor may not see: other hands, every library. */

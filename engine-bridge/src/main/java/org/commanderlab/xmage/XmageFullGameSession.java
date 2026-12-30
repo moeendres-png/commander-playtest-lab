@@ -695,7 +695,10 @@ final class XmageFullGameSession {
         JsonObject pending = controller.pendingDecision();
         if (pending == null) {
             if (controller.terminalFailure() != null) {
-                throw controller.terminalFailure();
+                // One principal reads this refusal: it names the failure code only. The
+                // engine's own text stays with the orchestrator's status and result answers.
+                throw new XmageFullGameDecisionController.DecisionException(
+                        controller.terminalFailure().getMessage().split(":", 2)[0]);
             }
             throw new XmageFullGameDecisionController.DecisionException(
                     "STALE_DECISION: no pending decision"
