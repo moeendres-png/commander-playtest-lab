@@ -15,6 +15,30 @@ the tool exists, and the opening paragraph of this page applies. "R1" in the mov
 reference set (36 seeds of the real pod); it is not the maturity level R1 of simulation evidence
 and not the register's carried-over scope rule SR1.
 
+## The gate (binding)
+
+This is the text of `AGENTS.md` §10, "Studio bridge gate", moved here word for word on 2026-12-30; it
+binds like that file and changes only like a gate definition (`AGENTS.md` §8, Owner only). Section numbers in it mean `AGENTS.md`. A change
+under `engine-bridge/` made for the Studio (speed, the human seat, an engine look-ahead for pilots)
+merges without a new sealed qualification epoch when all of this holds:
+
+- **Declared kind:** `NEUTRAL` (every game unchanged) or `BEHAVIOUR` (play changes). BEFORE is the
+  bridge at the merge base, AFTER the exact pull request head, same pin, different jar digests.
+- **`NEUTRAL`:** on the fixed reference set every game finishes, and the semantic transcript hash and
+  the normalized frame digest of every game are identical. A difference, a failed or a missing game
+  FAILS the change and never reclassifies it. The pull request changes neither the comparison script
+  nor the code that computes the hash.
+- **`BEHAVIOUR`:** the reference set runs too: no game fails or goes missing, every changed game is
+  explained, and a change behind a setting leaves the set unchanged by default. The intended change has
+  a test that fails on the BEFORE bridge, the bridge suites pass and the real four-player smoke game
+  completes. A change to what a pilot is shown has a hidden-information test (§5) that fails on a
+  leaking frame.
+- **Paths the reference set does not reach** (human seat, time limit, concede, other seat counts, rare
+  decision classes) need their own test that fails on the BEFORE bridge. What stays untested is listed
+  as `UNKNOWN`.
+- **PB-03** still runs. A real failure blocks; a result that fails only for lack of a new seal is
+  `NOT_SEALED`, never PASS.
+
 ## Commands
 
 ```bash
