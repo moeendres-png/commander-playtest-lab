@@ -163,7 +163,7 @@ changed). With `--rows` it adds one line per entry of the file (`row`, `name`, `
 | `IGNORED` | the entry states no favorite, exclusion or note |
 
 The step only writes `card_mark`; observations, ratings, tiers and the strength index are not
-touched (a marks file is private data and does not go into the repository). `import-all
+touched (check a marks file for sensitive data before committing it). `import-all
 --marks FILE` runs the same import inside the all-in-one run.
 
 ### Evidence per card (R3 of #1185)

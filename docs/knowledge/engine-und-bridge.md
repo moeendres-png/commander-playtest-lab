@@ -1,7 +1,7 @@
 # Engine und Bridge
 
 Der gültige Pin steht in `config/rules_engines.json`, `team.py state` zeigt ihn. Ein Repin läuft nach
-`docs/claude/REPIN_RUNBOOK.md`; Fork-Push und Repin brauchen jedes Mal ein eigenes Owner-Go.
+`docs/claude/REPIN_RUNBOOK.md`; Fork-Push und Repin entscheiden die Agenten selbst (`AGENTS.md` §8).
 
 ## Bauen im Container
 

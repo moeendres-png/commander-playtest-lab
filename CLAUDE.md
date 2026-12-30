@@ -3,7 +3,9 @@
 @AGENTS.md
 
 `AGENTS.md` above is the binding policy for every agent. This file holds only what is specific to
-Claude Code; if the two seem to disagree, `AGENTS.md` governs.
+Claude Code; if the two seem to disagree, `AGENTS.md` governs. You are one of the two frontier agents
+here, with the same full authority as the other (`AGENTS.md` §6, §8): decide, build, review, merge and
+repin on your own, and ask the Owner only for the Owner-only list.
 
 ## Start of a session
 
@@ -65,7 +67,7 @@ read-only jobs, Sonnet for most coding, Opus for review and hard judgement.
   `gh_ops.py wait`), never as repeated polls or bare `sleep`.
 - Long command output goes to a file; read the tail or the matching lines.
 - Helper reports ≤40 lines; routine status to the Owner ≤8 lines.
-- No third review round for wording; a re-review checks only the delta.
+- No second review round for wording or digests; a re-review checks only the delta (`AGENTS.md` §10).
 - `gh_ops.py brief|status|queue|threads|wait|run|errors|rerun-cancelled` covers PRs, CI and logs.
   GitHub GraphQL is unavailable here: use `gh api` REST. On a GitHub 429 pause and
   retry later; record it in the issue only when it keeps failing.

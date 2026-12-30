@@ -7,14 +7,14 @@ description: >-
 
 # XMage Pin & Two-Seal Qualification Runbook
 
-Read `AGENTS.md` §8 and §10 before starting. Pushing to `moeendres-png/mage`, changing
-`primary_engine.commit` in `config/rules_engines.json`, and altering existing sealed records
-each require explicit Owner Go. Creating new seals through the standard pipeline is allowed.
+Read `AGENTS.md` §8 and §10 before starting. Fork merges, a new
+`primary_engine.commit` in `config/rules_engines.json` and new seals are the agents' decision, on this
+path only. Existing sealed records are never altered.
 
 ## Sequence
 
 1. **Fork & pin PR:**
-   - Merge reviewed fork PR in `moeendres-png/mage` (only after Owner Go).
+   - Merge reviewed fork PR in `moeendres-png/mage` (full suites and review PASS on its exact head).
    - Open CPL PR updating `config/rules_engines.json` (`primary_engine.commit`) and derived capabilities (`scripts/derive_rules_engines_capabilities.py`), run `MATERIAL` review + required CI, merge.
 2. **PB-03 Run #1 (on the pin-merge `main` commit):**
    - Wait in background with `python3 .claude/skills/lab-ops/scripts/gh_ops.py run RUN_ID`.

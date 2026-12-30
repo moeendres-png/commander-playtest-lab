@@ -15,7 +15,7 @@ in the fork checkout) and answers four questions without building anything:
 6. Did upstream change or remove a core method signature, and does a file the fork changed
    still call it (the silent compile break of a fork test after a merge)?
 
-It measures; it never decides. A repin needs the Owner's go and a requalification
+It measures; it never decides. A repin needs the agents' decision (AGENTS.md §8) and a requalification
 (``docs/claude/REPIN_RUNBOOK.md``); the report gives the numbers that go into that decision.
 
 Usage:
@@ -406,8 +406,8 @@ def evaluate_triggers(
     """The roadmap's repin triggers T1-T6 as far as a script can read them.
 
     ``MET`` and ``NOT_MET`` are measured; ``UNKNOWN`` had no input to measure; ``REVIEW`` means the listed items need a human read;
-    ``OWNER`` is not in the repository (T4, the fork's own need). A repin still needs the
-    Owner's go whatever this says.
+    ``OWNER`` is not in the repository (T4, the fork's own need). A repin still needs
+    the agents' decision and the whole path of AGENTS.md section 8 whatever this says.
     """
     engine = report["engine_commits"]
     decks_with_gaps = {deck for decks in missing.values() for deck in decks}

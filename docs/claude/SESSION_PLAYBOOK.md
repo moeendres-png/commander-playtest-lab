@@ -118,7 +118,8 @@ Use this decision order for each new unit of work:
 2. **Execution → the selected worker.** Implementation, bugfixes, debugging, CI repair, test/fix
    loops, qualification execution, evidence production, deterministic tooling, multi-file
    refactors and long Mage/Lab campaigns go to the worker the Owner selected for the session.
-3. **No fallback.** Never switch models on failure or quota, and do not add one without a new
+3. **No automatic fallback.** A session never switches its model on failure or quota (the other agent may
+   take over the work, `AGENTS.md` §6), and do not add one without a new
    direct Owner instruction.
 4. **Helpers by tier** (table and rules in `CLAUDE.md`, "Models and helpers"): `scout` (Haiku
    `low`) for lookups and log digestion, `ci-triage` (Sonnet `medium`) for one red check,

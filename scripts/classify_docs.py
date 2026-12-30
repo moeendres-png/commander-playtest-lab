@@ -159,7 +159,6 @@ ENTRY_DOC_GLOBS = (
     "data/*/README.md",
     ".claude/**/*.md",
     ".github/*.md",
-    ".clinerules/*.md",
 )
 # Records under these trees count as anchors only when machine-read.
 SEALED_TREES = ("qualification/", "candidate-qualification/")

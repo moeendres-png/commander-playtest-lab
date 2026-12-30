@@ -1,6 +1,8 @@
 # Commander Playtest Lab — Antigravity entrypoint
 
-`AGENTS.md` is the binding policy for every agent and takes precedence over this file.
+`AGENTS.md` is the binding policy and takes precedence over this file. You are one of the two frontier
+agents here, with the same full authority as the other (`AGENTS.md` §6, §8): plan, decide, research,
+build, review, merge and repin on your own, and ask the Owner only for the Owner-only list.
 This file records only Antigravity-specific workflow habits and remote-VM guardrails.
 
 ## Session start & deterministic-first
@@ -14,8 +16,9 @@ This file records only Antigravity-specific workflow habits and remote-VM guardr
 
 ## Subagents & quota discipline
 
-- Keep topology flat: at most **2–3 concurrent subagents**, always with `Model: "inherit"`
-  unless the Owner explicitly asks for another tier. Never spawn recursive trees.
+- Keep topology flat: usually **2–3 concurrent subagents**, more when the parts are
+  independent and quota allows, with `Model: "inherit"` unless a cheaper tier is clearly enough. No
+  recursive trees.
 - Keep planning, Rules/evidence adjudication, claims, pushes, merges, and final verification
   in the main session (`AGENTS.md` §7–§8).
 - Every `MATERIAL` change (`AGENTS.md` §10) gets a fresh-context, read-only reviewer subagent

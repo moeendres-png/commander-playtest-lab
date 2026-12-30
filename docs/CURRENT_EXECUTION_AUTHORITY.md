@@ -4,8 +4,8 @@ Status: **CANONICAL / CURRENT**. Pointer document; the rules are in `AGENTS.md`.
 
 - Executors, effort and model tiers: `AGENTS.md` §6 and §7. The Owner selects the tool and
   model for each session manually; there is no automatic fallback between executors.
-- Development Lead and Coordinator authority and the Owner-only decisions: `AGENTS.md` §8,
-  "Development Lead and Coordinator authority".
+- Decision authority of the two agents and the Owner-only list: `AGENTS.md` §8,
+  "Decision authority".
 - Historical executor names in dated records are provenance only. Do not rewrite old evidence
   to pretend the current executor produced it.
 
