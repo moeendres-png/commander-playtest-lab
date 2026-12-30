@@ -48,6 +48,11 @@
 .seat .seat-playmat,.seat.has-playmat.home .seat-playmat{opacity:.34}
 .hand-card .hand-zoom-btn{opacity:0}
 .hand-card:hover .hand-zoom-btn,.hand-zoom-btn:focus-visible{opacity:1}
+/* what can be played glows; the rest is a little darker. The words are in the enlarged card. */
+.hand-card[data-playability="blocked"]{outline:0;border:0;opacity:1}
+#hand .hand-card[data-playability="blocked"] .hand-card-art img{filter:brightness(.62) saturate(.8)}
+#hand .hand-card:has(.hand-card-art img) .hand-card-state{display:none}
+#hand-summary .pill:is(.good,.warn):not([title^="Your hand"]){display:none}
 @media (hover:none){.hand-card .hand-zoom-btn{display:none}}
 /* the tiles take their size from the room there is: two rows always fit into a seat */
 @media (min-width:1001px){
@@ -62,7 +67,6 @@
   .perm-name{font-size:10px;padding-inline:4px}
   .perm-row{gap:7px;padding:4px 3px}
   #table:is(.seats-2,.seats-3,.seats-4,.seats-5,.seats-6):not(.focus-mode,.duel){grid-template-columns:minmax(0,1fr);overflow:visible;gap:6px;padding:6px}
-  #table:is(.seats-5,.seats-6):not(.focus-mode,.duel){grid-template-columns:repeat(2,minmax(0,1fr))}
   #table:not(.focus-mode,.duel){grid-template-rows:none;grid-auto-rows:max-content;align-content:start}
   #table:not(.focus-mode,.duel) .seat{grid-row:auto;min-height:0;padding:3px 6px;gap:0;scroll-snap-align:none}
   #table:not(.focus-mode,.duel) .seat.home{grid-row:auto;order:9;position:relative;width:auto;min-height:0;padding:4px 8px}

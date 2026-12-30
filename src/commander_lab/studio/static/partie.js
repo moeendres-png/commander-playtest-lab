@@ -2163,6 +2163,18 @@ function seatPanel(player, frame) {
     h("div", { class: "seat-well-hint", "aria-hidden": "true" }));
   return panel;
 }
+// the first tile of every line that the question offers is swiped into view
+function showOfferedTiles() {
+  const table = $("table");
+  table.scrollTop = table.scrollHeight;
+  for (const row of table.querySelectorAll(".perm-row")) {
+    const tile = row.querySelector(".card.legal");
+    if (!tile) continue;
+    const box = row.closest(".seat.home") ? row : row.closest(".seat-well");
+    const at = tile.getBoundingClientRect(), room = box.getBoundingClientRect();
+    if (at.right > room.right || at.left < room.left) box.scrollLeft += at.left - room.left - room.width / 3;
+  }
+}
 // one battlefield row: tiles in a single line, paged with the pills by table_layout.js (#1933)
 function permLine(seat, key, tiles, side) {
   return h("div", { class: `perm-line ${key}` }, h("div", { class: "perm-row", "data-row-key": `${seat}:${key}` }, tiles), side || null);
@@ -2872,7 +2884,7 @@ function renderHumanDecision() {
   }
   if (isNew) announceDecision(pending);
   // on a phone the table shares its room with the question: the own side stays in view
-  if (isNew && window.innerWidth <= 1000) requestAnimationFrame(() => { $("table").scrollTop = $("table").scrollHeight; });
+  if (isNew && window.innerWidth <= 1000) requestAnimationFrame(showOfferedTiles);
   if (!state.click || state.click.decisionId !== pending.decision_id) state.click = StudioBoardClick.build(pending);
   // The poll renders again every moment: an unchanged decision keeps its panel, so a typed number,
   // an open menu and the keyboard focus survive.
