@@ -59,7 +59,7 @@
       "branch": "claude/inspiring-feynman-ok05fl (moeendres-png/mage), Mage PR #92 and #93",
       "head": "4e41666879de083f65b89482e05870d3905a5681",
       "observation": "The fork lacked cards of newer sets, some of them open upstream pull requests, and upstream fixes made after its last upstream state.",
-      "fix": "116 new card classes (89 from open upstream pull requests, 27 written for the fork), upstream fixes (among them the paper rules of the London mulligan), engine events and markers for the new cards, and control effects that survive the departure of another player."
+      "fix": "120 new card classes (89 from open upstream pull requests, 27 written for the fork, 4 merged upstream), upstream fixes (among them the paper rules of the London mulligan), engine events and markers for the new cards, and control effects that survive the departure of another player."
     }
   ],
   "engine_delta": {
@@ -1625,18 +1625,18 @@
     "full_mage_tests": {
       "command": "LC_ALL=C.UTF-8 mvn test on Mage and Mage.Tests, whole modules, one process",
       "commit": "31e529117ac48124f62da7612f48dda6cea7db75",
-      "executed_on": "b26df0828c49344cefa0ce3c6565fb3a642e7265",
+      "executed_on": "31e529117ac48124f62da7612f48dda6cea7db75",
       "tests": 10572,
       "failures": 0,
       "errors": 0,
       "skipped": 150,
       "status": "LOCAL_OBSERVED",
-      "note": "Run locally, no CI credit: GitHub Actions is disabled on the fork. The run had one failure, SupperForSpidersTest.foodArtifacts: the test let Murder be paid with the only Mountain (20 of 60 runs). The head 4e41666879 changes that one test line; the test was rerun there, 60 of 60 passed. No other file differs between the run and the pin. Module Mage: 148 tests, 0 failed."
+      "note": "Run locally, no CI credit: GitHub Actions is disabled on the fork. One process, on the pin itself; sha256 of the local log 95e5ffd591f50d4a50c77ba45d0f269709945ca07c5b6dfc39032e677210980e. An earlier full run on b26df0828c had one failure (SupperForSpidersTest.foodArtifacts, a test that let Murder be paid with the only Mountain); the PR head 4e41666879 corrects that test line. Module Mage: 148 tests, 0 failed."
     },
     "mage_verify": {
       "command": "LC_ALL=C.UTF-8 mvn test on Mage.Verify (28 entries, 8 of them skipped)",
       "commit": "31e529117ac48124f62da7612f48dda6cea7db75",
-      "executed_on": "b26df0828c49344cefa0ce3c6565fb3a642e7265",
+      "executed_on": "31e529117ac48124f62da7612f48dda6cea7db75",
       "tests": 28,
       "failures": 0,
       "errors": 0,
@@ -1659,7 +1659,7 @@
     "limit": "no game of these sets reached a changed or new card in a way that changes the game; the effect of the changes is shown by the engine tests of Mage PR #93, not by these runs"
   },
   "lab_runtime_qualification": {
-    "isolated_maven_repository": "the durable runtime evidence is the Actions run bound under bridge_suite; the job checked the commit of the XMage source it installed and printed the two sha256",
+    "isolated_maven_repository": "the durable runtime evidence is the Actions run bound under bridge_suite; the job checked the commit of the XMage source, restored the engine jars from the cache keyed by that full commit and printed the two sha256",
     "installed_artifacts_commit": "31e529117ac48124f62da7612f48dda6cea7db75",
     "installed_artifacts": {
       "org.mage:mage:1.4.63": "sha256 e22ceaf50bf2f9e64179d23d5484e253e68fbdb2ed1ec593afbce678e949a17a",
