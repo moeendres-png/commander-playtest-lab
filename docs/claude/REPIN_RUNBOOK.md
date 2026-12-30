@@ -78,7 +78,9 @@ Build the fork jar and add the Lab bridge classes of `main` (`engine-bridge/` bu
 1. **PB-03 no. 1.** PB-03 has no push trigger: dispatch `pb03-runtime-qualification.yml` on
    `main` and wait in the background (`gh_ops.py run RUN_ID`). Expected: FULL107 107/107 and
    AF00-AF10 PASS, AF11 UNKNOWN (UNKNOWN is not PASS) until the AF11 decision exists for the
-   new pin.
+   new pin. A green workflow does not mean that: it also ends green with failed rows (run
+   52651521696: 87/107, AF05 and AF06 FAIL). Read the counts and gates from the packet; `seal.py`
+   prints them.
 2. **Seal 1.** On a fresh branch from `main`: `.claude/skills/lab-ops/scripts/seal.py RUN_ID`,
    plus the AF11 adjudication for the pin (`qualification/af11-xmage-only-topology-<date>-vN/`)
    and the assembler path pointing at it. Merge.
