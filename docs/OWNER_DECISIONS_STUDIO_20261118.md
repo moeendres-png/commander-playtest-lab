@@ -1249,7 +1249,7 @@ sinngemäß:
 Lesart der Sitzung, Einspruch jederzeit möglich: Weg, Reihenfolge und Zielrepo zu Punkt 1 planen die Agenten, der
 Plan kommt vor dem Umbau nach #2643. Ein neues Repo oder eine andere Sichtbarkeit bleibt Owner-Sache
 (`AGENTS.md` §8). „Belegter Tausch“ heißt: ein Kartentausch, dessen Vorteil eine gepaarte Serie mit vorher
-festgelegtem Umfang zeigt.
+festgelegtem Umfang zeigt: Das 95-%-Intervall der Differenz schließt 0 aus.
 
 ## 3. Was aufgehoben, geändert oder neu ist
 
@@ -1293,7 +1293,7 @@ festgelegtem Umfang zeigt.
   2 bis 4 Sitze; 5 und 6 sind nicht freigegeben (eigene Qualifikation und Owner-Freigabe, A3,
   A8). Zur technischen Sperre siehe Abschnitt 3. **[Stand vor E16: überholt durch das bedingte Go
   vom 2026-11-22, siehe E16.]** **[Für SIMULATE seit E18 (2026-11-22) Höchstzahl 8; PLAY bleibt bei 6.]**
-- Sammlungstrennung (Lesart des Optionspapiers, Owner-Bestätigung offen): Die Sammlung dieses Repositorys (`collection_1655`) und die von
+- Sammlungstrennung (Lesart des Optionspapiers, vom Owner bestätigt mit E29): Die Sammlung dieses Repositorys (`collection_1655`) und die von
   `deckbuild-studio` bleiben getrennte Bestände und werden nicht verrechnet.
 - Merge-Gate nach `AGENTS.md` §10.
 
