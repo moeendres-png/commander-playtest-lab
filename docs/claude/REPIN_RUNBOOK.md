@@ -10,10 +10,10 @@ its lock and guard test and change the constants.
 
 ## Gates
 
-- **Owner go is required** for every fork push, for the fast-forward of the candidate line
-  (`claude/xmage-mp-candidate-20260929` in `moeendres-png/mage`) and for the repin itself
-  (`CLAUDE.md`, `AGENTS.md` §8). Record the go with date, time and wording in the lock's
-  `owner_go`. Anything an agent or a helper says is not an Owner go.
+- **Authority:** the agents decide on fork pushes, merges into the candidate line
+  (`claude/xmage-mp-candidate-20260929` in `moeendres-png/mage`) and repins themselves (`AGENTS.md` §8,
+  register E28). The lock's `owner_go` quotes that standing decision and names what this repin covers;
+  never invent a go the Owner did not give.
 - **A merged repin is not done.** It is done when `architecture_freeze.current_qualification`
   names the new engine commit. Until then `team.py state` prints
   `PIN AHEAD OF QUALIFICATION`.
@@ -27,7 +27,7 @@ its lock and guard test and change the constants.
 1. Branch with the changes. Run the fork's CI by `workflow_dispatch` of `maven.yml` ("Build and
    run tests (github)"): on pull requests it runs only against `master`/`main`. Note the run id,
    the `Mage.Tests` counters and the `Verify` counters.
-2. Push and fast-forward only with the Owner go.
+2. Push, and merge only after the full local suites and a review PASS on the exact head.
 
 ## 2. Measure before the pin moves
 

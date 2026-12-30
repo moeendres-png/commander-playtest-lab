@@ -47,10 +47,10 @@ die Dateien so anzupassen, dass ein weiterer Agent weiß, wie abgearbeitet wird
 
   `state` ist `active`, `paused` oder `released` (auch `done`). Pfade in `surface` und `shared` stehen
   mit Komma getrennt; `shared` ist optional und nennt gemeinsame Dateien (Abschnitt 3). Ein Branch im Fork heißt `mage:name`. Eine
-  Übernahme nennt `takeover: <alte Lane>` und `reason:`. Claimen gilt für jeden Agenten, auch Lead und Coordinator (Owner, 2026-11-18). Freigeben
-  bei Merge, Übergabe oder Abbruch. Bei einem Claim ohne gepushten Meilenstein darf jeder im Issue
-  nachfragen; sind danach 24 Stunden ohne Antwort oder Push vergangen, verfällt er und darf
-  übernommen werden. Der aktive Branch eines anderen Agenten bleibt ohne Übergabe unberührt.
+  Übernahme nennt `takeover: <alte Lane>` und `reason:`. Claimen gilt für beide Agenten. Freigeben
+  bei Merge, Übergabe oder Abbruch. Sagt der Owner es, übergibt der andere oder ist sein Kontingent leer,
+  darf sofort übernommen werden; sonst verfällt ein Claim nach 24 Stunden ohne Zeichen.
+  Der aktive Branch eines anderen Agenten bleibt ohne Übergabe unberührt.
   Einzelheiten und Verfallsfrist sind Ausgestaltung des Leads (`AGENTS.md` §8, §11).
 - Ein Paket = ein Issue bzw. ein Branch = ein PR. Commits und PR-Texte sagen `Refs #N`, nie
   `Closes #N`.
@@ -73,7 +73,7 @@ der eigenen Fläche sind nur lesbar. Pfade unter `studio/` meinen `src/commander
 | Betrieb | `studio/doctor.py`; `scripts/studio_start.*`, `scripts/provision_engine_bridge.py`; `docs/STUDIO_OWNER_PC_SETUP.md` |
 | Gate-Werkzeuge und CI | `scripts/benchmark_xmage_full_games.py`, `scripts/check_studio_series_identity.py`, `.github/workflows/**` (MATERIAL; einen Pflicht-Check entfernt nur der Owner, `AGENTS.md` §8) |
 | Bridge | `engine-bridge/**` (Studio-Bridge-Gate, `AGENTS.md` §10) |
-| Governance | `AGENTS.md`, `CLAUDE.md`, `docs/STUDIO_CHARTA_V2.md`, `docs/OWNER_DECISIONS_*`, `.claude/**`, `.github/copilot-instructions.md`, `.github/pull_request_template.md` |
+| Governance | `AGENTS.md`, `CLAUDE.md`, `docs/STUDIO_CHARTA_V2.md`, `docs/OWNER_DECISIONS_*`, `GEMINI.md`, `.claude/**`, `.agents/**`, `.github/pull_request_template.md` |
 
 **Kollisionsdateien** (mehrere Flächen wollen hinein): `studio/web.py`, `studio/static/app.js`,
 `studio/static/partie.js`, `studio/static/tierliste.js`, `studio/__main__.py`, `studio/launch.py`,
@@ -87,18 +87,11 @@ der eigenen Fläche sind nur lesbar. Pfade unter `studio/` meinen `src/commander
    spätere mergt `main` in seinen Branch.
 3. Nichts umformatieren, verschieben oder umbenennen.
 
-## 4. Nie ohne ausdrückliches Owner-Go
+## 4. Was beim Owner bleibt
 
-Push in den Engine-Fork und Repin · bestehende Datensätze unter `qualification/` umschreiben ·
-mehr Sitze freigeben als in `AGENTS.md` §1 · Sichtbarkeit, #1108 · Bezahldienste · Preise (außer
-Preisanzeige für den TAM-Zukauf, Register „Preise für TAM“). Vollständige Liste: `AGENTS.md` §8.
-
-`AGENTS.md`, `CLAUDE.md` und Doku darf jede Sitzung mit Claim ändern, mit Begründung im Commit und
-Review (`AGENTS.md` §8, §10; Register E23).
-`docs/OWNER_DECISIONS_*` ändern sich inhaltlich nur auf Owner-Anweisung oder nach Owner-Freigabe
-einer vorgelegten Option; andere legen Option und Empfehlung vor (Entscheid-Register, Abschnitt
-6.7, SR33). Bei Unsicherheit wird mit dem Owner
-geplant.
+Nur die Liste „Owner only“ in `AGENTS.md` §8. Alles andere entscheiden die beiden Agenten selbst, auch
+Fork-Push, Repin und neue Epochen (Register E28). Owner-Entscheide kommen mit Wortlaut ins Register;
+bestehende Einträge in `docs/OWNER_DECISIONS_*` werden im Sinn nicht geändert.
 
 ## 5. Prüfen vor dem Push
 

@@ -15,7 +15,7 @@ in the fork checkout) and answers four questions without building anything:
 6. Did upstream change or remove a core method signature, and does a file the fork changed
    still call it (the silent compile break of a fork test after a merge)?
 
-It measures; it never decides. A repin needs the Owner's go and a requalification
+It measures; it never decides. A repin needs the agents' decision (AGENTS.md §8) and a requalification
 (``docs/claude/REPIN_RUNBOOK.md``); the report gives the numbers that go into that decision.
 
 Usage:

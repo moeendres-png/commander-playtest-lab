@@ -1201,6 +1201,26 @@ weiter. Unverändert beim Owner bleibt die Liste in `AGENTS.md` §8, auch mehr S
 gelten: kein Gate, Schwellenwert oder Pflicht-Check schwächer, kein Force-Push, kein direkter Push auf
 `main`, Sichtbarkeit der Repos unverändert, Prüfpflicht nach §10.
 
+### E28: Zwei Agenten mit voller Entscheidungsmacht, auch über die Engine (2026-12-30, #2643)
+
+Wortlaut (Chat): „Bitte mach mal agents md lockerer und diese harte Grenzen Anweisungen, pass sie dem
+projekt an und dass ihr beide frontier modelle seid die mehr Entscheidungsmacht haben und arbeite nur noch
+mit euch beiden also ändere das nicht nur im prompt sondern auch agents/claude/gemini md“ und: „Schau was
+davon überhaupt sinnvoll ist und was vor allem auch eure arbeit einschränkt und lockere es entsprechend“.
+
+Lesart der Sitzung, Einspruch jederzeit möglich:
+
+- Es arbeiten nur noch Claude und Gemini (Antigravity), gleichberechtigt. Regeln für andere Agenten entfallen.
+- Fork-Push, Merge im Fork, Repin und neue Epochen brauchen kein eigenes Go mehr. Der Ablauf mit vollen
+  Tests, Review, PB-03 und zwei Siegeln bleibt. Das ersetzt den entsprechenden Teil von E27 und A8.
+- Mehr Sitze, der Abruf aller Commander (#1210) und der Import aus Drive (#1187, #1176) stehen nicht mehr
+  auf der Owner-Liste; die Agenten entscheiden nach Nutzen. Für Preise gilt weiter `AGENTS.md` §12.
+  Kaufabwicklung und Seiten, die das Auslesen verbieten, bleiben beim Owner.
+- Ein Review ist nur noch bei MATERIAL nach Inhalt Pflicht, nicht mehr ab 300 Zeilen.
+- SR33 ist für dieses Register so gelockert: Die Agenten tragen Owner-Entscheide mit Wortlaut selbst ein,
+  bestehende Einträge ändern sie nicht im Sinn.
+- Beim Owner bleibt, was sich nicht zurückholen lässt, Geld kostet oder nach außen geht (`AGENTS.md` §8).
+
 ## 3. Was aufgehoben, geändert oder neu ist
 
 | Bisher | Jetzt | Quelle |
