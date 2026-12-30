@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title data-de-text="Commander: Tisch mit Freunden">Commander: table with friends</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="freunde.css">
+<script src="workspace_locale.js"></script>
+<script src="ui.js"></script>
+</head>
+<body class="friends-page">
+<a class="skip-link" href="#friends" data-de-text="Zum Tisch">Skip to the table</a>
+<header id="brand" class="app-shell" data-select="none" data-title="Friends" data-de-data-title="Freunde"></header>
+<script src="shell.js"></script>
+<main id="friends" tabindex="-1">
+  <div id="friends-notice" role="alert" hidden></div>
+  <section id="friends-entry" hidden></section>
+  <div id="friends-lobby" class="lobby" hidden>
+    <section id="lobby-seats" class="lobby-seats" aria-labelledby="lobby-title">
+      <div class="lobby-head">
+        <h1 id="lobby-title" data-de-text="Euer Tisch">Your table</h1>
+        <p id="lobby-state" class="muted" role="status" aria-live="polite"></p>
+      </div>
+      <ol id="seat-list" class="seat-list"></ol>
+      <div id="lobby-actions" class="lobby-actions"></div>
+    </section>
+    <aside class="lobby-side">
+      <section id="lobby-invite" class="lobby-card invite" aria-labelledby="invite-title" hidden></section>
+      <section class="lobby-card chat" aria-labelledby="chat-title">
+        <h2 id="chat-title">Chat</h2>
+        <div id="chat-lines" class="chat-lines" role="log" aria-live="polite"></div>
+        <form id="chat-form" class="chat-form">
+          <input id="chat-text" type="text" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Message" data-de-placeholder="Nachricht" aria-label="Message" data-de-aria-label="Nachricht">
+          <button type="submit" data-de-text="Senden">Send</button>
+        </form>
+      </section>
+    </aside>
+  </div>
+</main>
+<dialog id="deck-dialog" class="deck-dialog" aria-labelledby="deck-dialog-title"></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="freunde.js"></script>
+</body>
+</html>

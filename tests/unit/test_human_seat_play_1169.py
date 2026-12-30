@@ -815,6 +815,7 @@ def test_play_manager_snapshot_redacts_unrevealed_frames_defense_in_depth(
         start: int = 0,
         count: int = 200,
         live_game_ids: object = None,
+        viewer_seat: int | None = None,
     ) -> dict[str, object]:
         return {
             "header": {

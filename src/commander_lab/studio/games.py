@@ -976,6 +976,37 @@ def _human_seat_set(raw: object) -> frozenset[int]:
     return frozenset(item for item in raw if type(item) is int)
 
 
+def viewer_seats(header: object, viewer_seat: int | None = None) -> frozenset[int]:
+    """The seats whose hidden cards one reader of a running game may see.
+
+    A game on one screen shows every human seat (all people look at the same page). A game with
+    friends (``private_seats`` in the header) shows each person the own seat only: the seat named by
+    ``viewer_seat``, else the host's own seat, else no seat at all.
+    """
+    humans = _human_seat_set(header.get("human_seats")) if isinstance(header, Mapping) else None
+    if not humans or not isinstance(header, Mapping):
+        return frozenset()
+    if header.get("private_seats") is not True:
+        return humans
+    seat = viewer_seat if viewer_seat is not None else _whole(header.get("host_seat"))
+    return frozenset({seat}) & humans if seat is not None else frozenset()
+
+
+def seats_shown_after_end(
+    human_seats: AbstractSet[int], viewer: AbstractSet[int], frame: Mapping[str, object]
+) -> frozenset[int]:
+    """Once a game with friends has ended the hands of the AI seats are open (Owner decision
+    2026-11-17); the cards the other people held stay with them."""
+    players = frame.get("players")
+    seats = (
+        {_whole(p.get("seat")) for p in players if isinstance(p, Mapping)}
+        if isinstance(players, list)
+        else set()
+    )
+    seats.add(_whole(frame.get("seat")))
+    return frozenset(s for s in seats if s is not None and (s not in human_seats or s in viewer))
+
+
 def is_hidden_ai_pass(frame: Mapping[str, object], human_seats: frozenset[int] | set[int]) -> bool:
     """A pass or a declined offer of an AI seat, left out of everything a running human game shows.
 
@@ -1118,6 +1149,19 @@ def redact_frame_for_human_seats(
     return copy_frame
 
 
+def running_header(header: Mapping[str, object]) -> dict[str, object]:
+    """The header of a running game with friends: without the seed (it fixes every shuffle) and
+    without what was read out of the other people's decks."""
+    shown = {key: value for key, value in header.items() if key != "seed"}
+    rows = header.get("seats")
+    if isinstance(rows, list):
+        shown["seats"] = [
+            {k: v for k, v in row.items() if k != "deck_plan"} if isinstance(row, Mapping) else row
+            for row in rows
+        ]
+    return shown
+
+
 def redact_pilot_state_for_human_seats(
     pilot_state: Mapping[str, object],
     human_seats: frozenset[int] | set[int],
@@ -1147,8 +1191,11 @@ def read_game(
     start: int = 0,
     count: int | None = 200,
     live_game_ids: AbstractSet[str] | None = None,
+    viewer_seat: int | None = None,
 ) -> dict[str, object]:
-    """Header, the frames ``start .. start+count`` (or all if ``count is None``) and result."""
+    """Header, the frames ``start .. start+count`` (or all if ``count is None``) and result.
+
+    ``viewer_seat``: who reads a game with friends (see ``viewer_seats``); default: the host."""
     try:
         path = _log_path(data_folder, game_id)
     except KeyError:
@@ -1161,6 +1208,7 @@ def read_game(
     shown: list[dict[str, object]] = []
     shown_total = 0
     human_seats: frozenset[int] = frozenset()
+    viewer: frozenset[int] = frozenset()
     entries: Iterable[dict[str, object]]
     if count is None or count > 0:
         entries = _entries(path)
@@ -1171,6 +1219,7 @@ def read_game(
         if kind == "header":
             header = entry
             human_seats = _human_seat_set(header.get("human_seats"))
+            viewer = viewer_seats(header, viewer_seat)
         elif kind == "result":
             result = entry
         elif kind == "frame":
@@ -1180,12 +1229,12 @@ def read_game(
             elif start <= total < start + count:
                 frames.append(entry)
             total += 1
-            if human_seats and not is_hidden_ai_pass(entry, human_seats):
+            if human_seats and not is_hidden_ai_pass(entry, viewer):
                 in_slice = (
                     shown_total >= start if count is None else start <= shown_total < start + count
                 )
                 if in_slice:
-                    redacted = redact_frame_for_human_seats(entry, human_seats)
+                    redacted = redact_frame_for_human_seats(entry, viewer)
                     shown.append({**redacted, "n": shown_total + 1})
                 shown_total += 1
     if header.get("schema") != LOG_SCHEMA:
@@ -1198,10 +1247,17 @@ def read_game(
             count is not None and count <= 0
         ):  # the outline counts every frame: read them to count the shown ones
             shown_total = sum(
-                entry.get("kind") == "frame" and not is_hidden_ai_pass(entry, human_seats)
+                entry.get("kind") == "frame" and not is_hidden_ai_pass(entry, viewer)
                 for entry in _entries(path)
             )
         frames, total = shown, shown_total
+        if viewer != human_seats:
+            header = running_header(header)
+    elif viewer != human_seats:
+        frames = [
+            redact_frame_for_human_seats(f, seats_shown_after_end(human_seats, viewer, f))
+            for f in frames
+        ]
     out_path = path.parent / f"{_checked_id(game_id)}.out"
     out_content: str | None = None
     if out_path.is_file():

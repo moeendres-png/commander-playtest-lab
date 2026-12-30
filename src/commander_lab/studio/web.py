@@ -53,6 +53,8 @@ from . import (
     deck_spread,
     engine_check,
     experiments,
+    friends,
+    friends_web,
     games,
     gc_band,
     import_all,
@@ -971,6 +973,7 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         from .simulations import simulation_manager
 
         yield
+        guest_server.stop()
         play_manager.shutdown_all()
         simulation_manager.shutdown_all()
 
@@ -986,6 +989,27 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
 
     def open_store() -> StudioStore:
         return StudioStore.open(data_folder)
+
+    # A table with friends: the guest server listens in the home network only while it is open.
+    friends_table = friends.FriendsHost(
+        play_manager,
+        lambda: games_home(),
+        friends_web.deck_loader(open_store, lambda: games_home()),
+    )
+    guest_server = friends_web.GuestServer(
+        lambda: friends_web.guest_app(
+            friends_table, play_manager, open_store, lambda: Path(games_home()), _CSP
+        )
+    )
+    app.state.friends_table = friends_table
+    app.state.guest_server = guest_server
+
+    @app.exception_handler(friends.FriendsError)
+    async def friends_refused(_request: Request, error: Exception) -> Response:
+        assert isinstance(error, friends.FriendsError)
+        return friends_web.refuse(error)
+
+    app.include_router(friends_web.host_router(friends_table, guest_server))
 
     @app.middleware("http")
     async def local_only(

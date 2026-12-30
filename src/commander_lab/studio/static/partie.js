@@ -92,7 +92,13 @@ function formatPlayError(error) {
   return msg;
 }
 
-const seatName = (seat) => (seat === null || seat === undefined ? "?" : `Seat ${seat + 1}`);
+// In a game with friends a seat carries the name of the person on it.
+const seatName = (seat) => {
+  if (seat === null || seat === undefined) return "?";
+  const rows = typeof state !== "undefined" && state && state.header && Array.isArray(state.header.seats) ? state.header.seats : [];
+  const row = rows.find((entry) => entry && entry.seat === seat);
+  return row && typeof row.player_name === "string" && row.player_name ? row.player_name : `Seat ${seat + 1}`;
+};
 // The pill in the header says what the open game is, from the server's reading of the game log
 // (`cohort`, `played_seats`, `table_size`; StudioCohort). Nothing is guessed here: with no record yet it claims
 // nothing, and an unreadable origin is never worded as a simulation (#1662).

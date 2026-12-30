@@ -589,6 +589,7 @@ const StudioUI = (() => {
     }
 
     const showBridgeStatus = async () => {
+      if (document.documentElement.dataset?.guest === "1") return; // a guest has no Studio status
       const text = document.getElementById("shell-status-text");
       const detail = document.getElementById("shell-pop-bridge-text");
       // An unreadable status stays visibly unknown, never "loading" forever and never "sealed".
