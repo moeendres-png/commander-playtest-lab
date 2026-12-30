@@ -3320,22 +3320,51 @@ _SEED_KEYS = frozenset(
 )
 
 
-def _seed_key_paths(capture: Capture, principal: str) -> list[str]:
-    """Seed keys in the principal's state, projection and decision answers.
+def _seed_scan(capture: Capture, principal: str) -> tuple[list[str], int]:
+    """Seed keys in the principal's state, projection and decision answers, and how many
+    of those answers there are.
 
     Arrival and submission answers are the orchestrator's readback and keep the binding.
     """
-    return [
-        path
+    answers = [
+        item
         for item in principal_documents(capture.tape, principal, capture.natives)
         if item.channel.endswith((".frame", ":get_midgame_decision.status"))
         or any(
             f":{name}.response" in item.channel
             for name in ("get_midgame_state", "get_midgame_projection")
         )
+    ]
+    paths = [
+        path
+        for item in answers
         for path, text in _walk(item.document, item.channel)
         if text in _SEED_KEYS and path.endswith(f".{text}")
     ]
+    return paths, sum(item.addressee == principal for item in answers)
+
+
+def _seed_checks(capture: Capture, viewer: str) -> list[Check]:
+    """One check per seat; a seat without an answer of its own proves nothing."""
+    checks: list[Check] = []
+    for label in sorted({viewer, *capture.natives}):
+        paths, own = _seed_scan(capture, label)
+        checks.append(
+            Check(
+                f"no_seed_key_in_answers_of:{label}",
+                not paths,
+                f"seed keys at {paths}" if paths else "no Rules seed key",
+                "LEAK",
+            )
+        )
+        checks.append(
+            Check(
+                f"seed_scan_covers:{label}",
+                own > 0,
+                "at least one answer addressed to this principal was scanned",
+            )
+        )
+    return checks
 
 
 def _scan_principal(
@@ -3479,15 +3508,7 @@ def verify(record: dict[str, Any], capture: Capture, *, viewer: str = "P1") -> R
                 "each declared rules-text fragment is found in the harness's own create request",
             )
         )
-    seed_paths = _seed_key_paths(capture, viewer)
-    scan_checks.append(
-        Check(
-            f"no_seed_key_in_answers_of:{viewer}",
-            not seed_paths,
-            f"seed keys at {seed_paths}" if seed_paths else "no Rules seed key",
-            "LEAK",
-        )
-    )
+    scan_checks.extend(_seed_checks(capture, viewer))
     checks.extend(scan_checks)
 
     focus: list[Check]

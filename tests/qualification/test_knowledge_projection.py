@@ -2036,3 +2036,38 @@ def test_a_rules_seed_key_in_a_principal_answer_is_a_demonstrated_leak(
     verdict = _verdict(records, "HIDDEN_01", leak)
     assert verdict.classification == kp.FAIL_DEMONSTRATED_LEAK
     assert "no_seed_key_in_answers_of:P1" in _failed(verdict)
+
+
+@pytest.mark.parametrize("seat", LABELS)
+def test_the_seed_scan_reads_the_answers_to_every_seat(
+    records: dict[str, dict[str, Any]], seat: str
+) -> None:
+    def leak(capture: kp.Capture) -> None:
+        own = [
+            entry
+            for entry in capture.tape
+            if entry["message_type"] == "get_midgame_projection"
+            and entry["request"]["payload"].get("actor_id") in (seat, capture.natives[seat])
+        ]
+        assert own
+        own[-1]["response"]["payload"]["rules_seed_binding"] = {"value": 424242}
+
+    verdict = _verdict(records, "HIDDEN_01", leak)
+    assert verdict.classification == kp.FAIL_DEMONSTRATED_LEAK
+    assert _failed(verdict) == [f"no_seed_key_in_answers_of:{seat}"]
+
+
+def test_a_seat_without_a_scanned_answer_is_not_credited(
+    records: dict[str, dict[str, Any]],
+) -> None:
+    def drop(capture: kp.Capture) -> None:
+        capture.tape = [
+            entry
+            for entry in capture.tape
+            if (entry["request"].get("payload") or {}).get("actor_id")
+            not in ("P3", capture.natives["P3"])
+        ]
+
+    verdict = _verdict(records, "HIDDEN_01", drop)
+    assert "seed_scan_covers:P3" in _failed(verdict)
+    assert verdict.classification != kp.VERIFIED
