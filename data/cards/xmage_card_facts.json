@@ -735,7 +735,7 @@
   "Garbage Elemental",
   "Syndicate Enforcer"
  ],
- "card_count": 32963,
+ "card_count": 33083,
  "cards": {
   "\"Ach! Hans, Run!\"": {
    "engine_name": "\"Ach! Hans, Run!\"",
@@ -12217,6 +12217,29 @@
     "CREATURE"
    ]
   },
+  "Alexander, Ship's Fool": {
+   "engine_name": "Alexander, Ship's Fool",
+   "loyalty": null,
+   "mana_cost": "{3}{R}{W}",
+   "mana_value": 5.0,
+   "power": 3.0,
+   "rules": [
+    "Vigilance",
+    "Haste",
+    "{T}: Each player reveals the top card of their library, then draws a card. {this} deals X damage to a random opponent, where X is the greatest mana value among cards revealed this way."
+   ],
+   "subtypes": [
+    "Klingon",
+    "Human"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 5.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Alexi's Cloak": {
    "engine_name": "Alexi's Cloak",
    "loyalty": null,
@@ -12612,6 +12635,26 @@
    "types": [
     "SORCERY",
     "SORCERY"
+   ]
+  },
+  "All Good Things...": {
+   "engine_name": "All Good Things...",
+   "loyalty": null,
+   "mana_cost": "{3}{G}{U}",
+   "mana_value": 5.0,
+   "power": null,
+   "rules": [
+    "<i>(As this Saga enters and after your draw step, add a lore counter. Sacrifice after IV.)</i> ",
+    "I, II, III - Draw two cards, then exile a card from your hand.",
+    "IV - If all cards exiled with this Saga share a card type, you gain 10 life."
+   ],
+   "subtypes": [
+    "Saga"
+   ],
+   "supertypes": [],
+   "toughness": null,
+   "types": [
+    "ENCHANTMENT"
    ]
   },
   "All Hallow's Eve": {
@@ -14313,6 +14356,29 @@
     "LEGENDARY"
    ],
    "toughness": 4.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
+  "Ambassador K'Ehleyr": {
+   "engine_name": "Ambassador K'Ehleyr",
+   "loyalty": null,
+   "mana_cost": "{2}{W}",
+   "mana_value": 3.0,
+   "power": 2.0,
+   "rules": [
+    "Vigilance",
+    "<i>Parley</i> &mdash; At the beginning of combat on your turn, each player reveals the top card of their library, then draws a card. For each nonland card revealed this way, put a +1/+1 counter on {this}."
+   ],
+   "subtypes": [
+    "Klingon",
+    "Human",
+    "Advisor"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 2.0,
    "types": [
     "CREATURE"
    ]
@@ -36887,6 +36953,30 @@
     "CREATURE"
    ]
   },
+  "B'Elanna Torres, Scrapper": {
+   "engine_name": "B'Elanna Torres, Scrapper",
+   "loyalty": null,
+   "mana_cost": "{1}{U}{R}",
+   "mana_value": 3.0,
+   "power": 2.0,
+   "rules": [
+    "Vigilance",
+    "Trample",
+    "{2}, {T}: Surveil 2, then you may reveal the top card of your library. If an artifact card is revealed this way, draw a card. If you don't draw a card this way, put two +1/+1 counters on {this}."
+   ],
+   "subtypes": [
+    "Klingon",
+    "Human",
+    "Artificer"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 2.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "B-I-N-G-O": {
    "engine_name": "B-I-N-G-O",
    "loyalty": null,
@@ -51996,6 +52086,27 @@
     "CREATURE"
    ]
   },
+  "Blastoneuron": {
+   "engine_name": "Blastoneuron",
+   "loyalty": null,
+   "mana_cost": "{3}{B}",
+   "mana_value": 4.0,
+   "power": 2.0,
+   "rules": [
+    "Flying",
+    "When {this} enters, exile target creature card with mana value 3 or less from your graveyard. Create a token that's a copy of it. That token gains haste. Sacrifice it at the beginning of the next end step.",
+    "Whenever one or more cards leave your graveyard, each opponent loses 1 life and you gain 1 life."
+   ],
+   "subtypes": [
+    "Jellyfish",
+    "Leech"
+   ],
+   "supertypes": [],
+   "toughness": 2.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Blatant Thievery": {
    "engine_name": "Blatant Thievery",
    "loyalty": null,
@@ -63913,6 +64024,28 @@
     "CREATURE"
    ]
   },
+  "Brad Boimler, Eager Ensign": {
+   "engine_name": "Brad Boimler, Eager Ensign",
+   "loyalty": null,
+   "mana_cost": "{1}{W}",
+   "mana_value": 2.0,
+   "power": 2.0,
+   "rules": [
+    "Lifelink",
+    "Whenever {this} becomes tapped, until end of turn, if one or more counters would be put on a permanent you control, that many plus one of each of those kinds of counters are put on that permanent instead."
+   ],
+   "subtypes": [
+    "Human",
+    "Officer"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 2.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Brago's Representative": {
    "engine_name": "Brago's Representative",
    "loyalty": null,
@@ -64706,6 +64839,22 @@
     "ENCHANTMENT"
    ]
   },
+  "Branching Timeline": {
+   "engine_name": "Branching Timeline",
+   "loyalty": null,
+   "mana_cost": "{6}{G}{G}",
+   "mana_value": 8.0,
+   "power": null,
+   "rules": [
+    "<i>Strange new worlds</i> &mdash; Reveal the top X cards of your library, where X is the number of differently named lands you control. Put all permanent cards revealed this way onto the battlefield tapped and the rest on the bottom of your library in a random order."
+   ],
+   "subtypes": [],
+   "supertypes": [],
+   "toughness": null,
+   "types": [
+    "SORCERY"
+   ]
+  },
   "Branchloft Pathway": {
    "engine_name": "Branchloft Pathway",
    "loyalty": null,
@@ -65291,6 +65440,22 @@
    "toughness": 3.0,
    "types": [
     "CREATURE"
+   ]
+  },
+  "Brazen Bluff": {
+   "engine_name": "Brazen Bluff",
+   "loyalty": null,
+   "mana_cost": "{R}{R}",
+   "mana_value": 2.0,
+   "power": null,
+   "rules": [
+    "Choose target noncreature spell an opponent controls. That player may exile it. If they don't, you may cast a noncreature spell from your hand without paying its mana cost."
+   ],
+   "subtypes": [],
+   "supertypes": [],
+   "toughness": null,
+   "types": [
+    "INSTANT"
    ]
   },
   "Brazen Borrower": {
@@ -87724,6 +87889,28 @@
     "INSTANT"
    ]
   },
+  "Chekov and McCoy": {
+   "engine_name": "Chekov and McCoy",
+   "loyalty": null,
+   "mana_cost": "{3}{G}{U}",
+   "mana_value": 5.0,
+   "power": 3.0,
+   "rules": [
+    "Whenever you put one or more +1/+1 counters on {this}, you may draw that many cards. Do this only once each turn."
+   ],
+   "subtypes": [
+    "Human",
+    "Pilot",
+    "Doctor"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 3.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Chelonian Tackle": {
    "engine_name": "Chelonian Tackle",
    "loyalty": null,
@@ -87999,6 +88186,27 @@
     "LEGENDARY"
    ],
    "toughness": 4.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
+  "Chief Montgomery Scott": {
+   "engine_name": "Chief Montgomery Scott",
+   "loyalty": null,
+   "mana_cost": "{2}{G}{U}",
+   "mana_value": 4.0,
+   "power": 3.0,
+   "rules": [
+    "<i>Strange new worlds</i> &mdash; {6}, {T}: You may put a creature or Spacecraft card from your hand onto the battlefield. It enters with X additional +1/+1 counters on it if it's a creature and X additional charge counters on it if it's a Spacecraft, where X is the number of differently named lands you control."
+   ],
+   "subtypes": [
+    "Human",
+    "Artificer"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 3.0,
    "types": [
     "CREATURE"
    ]
@@ -88644,6 +88852,27 @@
     "Warrior"
    ],
    "supertypes": [],
+   "toughness": 3.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
+  "Chira, All In": {
+   "engine_name": "Chira, All In",
+   "loyalty": null,
+   "mana_cost": "{3}{R}",
+   "mana_value": 4.0,
+   "power": 3.0,
+   "rules": [
+    "Whenever you discard one or more cards at random, select one or more targets at random, choose one or more modes at random, flip one or more coins, or roll one or more dice, put a +1/+1 counter on {this} and create a tapped Treasure token."
+   ],
+   "subtypes": [
+    "Human",
+    "Rogue"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
    "toughness": 3.0,
    "types": [
     "CREATURE"
@@ -95414,6 +95643,29 @@
     "INSTANT"
    ]
   },
+  "Cmdr. Troi, Outgoing Empath": {
+   "engine_name": "Cmdr. Troi, Outgoing Empath",
+   "loyalty": null,
+   "mana_cost": "{2}{U}{R}",
+   "mana_value": 4.0,
+   "power": 3.0,
+   "rules": [
+    "Vigilance",
+    "{T}: Target opponent whose turn it is may cast a spell from their hand without paying its mana cost. If they do, you copy that spell. You may choose new targets for the copy. If they don't, you draw a card."
+   ],
+   "subtypes": [
+    "Betazoid",
+    "Human",
+    "Advisor"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 3.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Co-Option Adjutant": {
    "engine_name": "Co-Option Adjutant",
    "loyalty": null,
@@ -97465,6 +97717,24 @@
     "CREATURE"
    ]
   },
+  "Colossal Clone Master": {
+   "engine_name": "Colossal Clone Master",
+   "loyalty": null,
+   "mana_cost": "{5}{U}",
+   "mana_value": 6.0,
+   "power": 0.0,
+   "rules": [
+    "<i>Strange new worlds</i> &mdash; You may have {this} enter as a copy of any creature on the battlefield, except it isn't legendary and it has \"This creature's power and toughness are each equal to the number of differently named lands you control.\""
+   ],
+   "subtypes": [
+    "Giant"
+   ],
+   "supertypes": [],
+   "toughness": 0.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Colossal Collision": {
    "engine_name": "Colossal Collision",
    "loyalty": null,
@@ -97859,6 +98129,27 @@
    "toughness": null,
    "types": [
     "ENCHANTMENT"
+   ]
+  },
+  "Combadge": {
+   "engine_name": "Combadge",
+   "loyalty": null,
+   "mana_cost": "{3}",
+   "mana_value": 3.0,
+   "power": null,
+   "rules": [
+    "When you cast this spell, copy it.",
+    "Equipped creature has \"Whenever this creature attacks while you control another creature with a Communicator attached to it, this creature can't be blocked this turn.\"",
+    "Equip {2} <i>({2}: Attach to target creature you control. Equip only as a sorcery.)</i>"
+   ],
+   "subtypes": [
+    "Communicator",
+    "Equipment"
+   ],
+   "supertypes": [],
+   "toughness": null,
+   "types": [
+    "ARTIFACT"
    ]
   },
   "Combat Calligrapher": {
@@ -119538,6 +119829,28 @@
     "INSTANT"
    ]
   },
+  "Dathon, His Heart Open": {
+   "engine_name": "Dathon, His Heart Open",
+   "loyalty": null,
+   "mana_cost": "{G}{U}{R}",
+   "mana_value": 3.0,
+   "power": 3.0,
+   "rules": [
+    "Whenever you cast an enchantment spell, draw a card. If it's a Saga spell, {this} deals 2 damage to each opponent.",
+    "{2}: Choose a counter on target enchantment you control. Put another counter of that kind on it. Activate only as a sorcery."
+   ],
+   "subtypes": [
+    "Tamarian",
+    "Officer"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 3.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Daughter of Autumn": {
    "engine_name": "Daughter of Autumn",
    "loyalty": null,
@@ -137888,6 +138201,40 @@
     "CREATURE"
    ]
   },
+  "Dominion Infiltration": {
+   "engine_name": "Dominion Infiltration",
+   "loyalty": null,
+   "mana_cost": "{X}{R}{R}{R}",
+   "mana_value": 3.0,
+   "power": null,
+   "rules": [
+    "Choose X target creatures your opponents control. For each of them, create a token that's a copy of that creature, except it has changeling. Those tokens gain haste. Exile those tokens at the beginning of the next end step."
+   ],
+   "subtypes": [],
+   "supertypes": [],
+   "toughness": null,
+   "types": [
+    "SORCERY"
+   ]
+  },
+  "Dominion Saboteur": {
+   "engine_name": "Dominion Saboteur",
+   "loyalty": null,
+   "mana_cost": "{4}{U}",
+   "mana_value": 5.0,
+   "power": 3.0,
+   "rules": [
+    "You may have {this} enter as a copy of any artifact or creature on the battlefield, except it isn't legendary. If you do, it enters with additional counters on it equal to the same number and kinds of counters the copied permanent has on it."
+   ],
+   "subtypes": [
+    "Shapeshifter"
+   ],
+   "supertypes": [],
+   "toughness": 3.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Dominion Supervisor": {
    "engine_name": "Dominion Supervisor",
    "loyalty": null,
@@ -140024,6 +140371,28 @@
     "CREATURE"
    ]
   },
+  "Dr. Leonard \"Bones\" McCoy": {
+   "engine_name": "Dr. Leonard \"Bones\" McCoy",
+   "loyalty": null,
+   "mana_cost": "{1}{G}{G}",
+   "mana_value": 3.0,
+   "power": 3.0,
+   "rules": [
+    "Flash",
+    "When {this} enters, choose one &mdash;<br>&bull Return target non-Doctor permanent card from your graveyard to your hand.<br>&bull Choose up to one other target creature. When it dies this turn, return that card to the battlefield under its owner's control with a +1/+1 counter on it at the beginning of the next end step.<br>"
+   ],
+   "subtypes": [
+    "Human",
+    "Doctor"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 2.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Dr. Madison Li": {
    "engine_name": "Dr. Madison Li",
    "loyalty": null,
@@ -140044,6 +140413,28 @@
     "LEGENDARY"
    ],
    "toughness": 3.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
+  "Dr. McCoy, Surly Surgeon": {
+   "engine_name": "Dr. McCoy, Surly Surgeon",
+   "loyalty": null,
+   "mana_cost": "{2}{W}{W}",
+   "mana_value": 4.0,
+   "power": 2.0,
+   "rules": [
+    "When {this} enters, put a +1/+1 counter on another target creature you control.",
+    "If another creature you control with a +1/+1 counter on it would be destroyed, instead remove all +1/+1 counters from it and all damage already dealt to it is healed."
+   ],
+   "subtypes": [
+    "Human",
+    "Doctor"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 2.0,
    "types": [
     "CREATURE"
    ]
@@ -141285,6 +141676,29 @@
    "toughness": 1.0,
    "types": [
     "CREATURE"
+   ]
+  },
+  "Dragon's Smile": {
+   "engine_name": "Dragon's Smile",
+   "loyalty": null,
+   "mana_cost": "{5}{R}{R}",
+   "mana_value": 7.0,
+   "power": null,
+   "rules": [
+    "Flying",
+    "Once during each of your turns, you may pay {0} rather than pay the mana cost for a spell you cast from exile.",
+    "Whenever {this} deals combat damage to a player, that player exiles that many cards from the top of their library. You may play those cards this turn.",
+    "Crew 3 <i>(Tap any number of creatures you control with total power 3 or more: This Vehicle becomes an artifact creature until end of turn.)</i>"
+   ],
+   "subtypes": [
+    "Vehicle"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": null,
+   "types": [
+    "ARTIFACT"
    ]
   },
   "Dragon-Cursed Halls": {
@@ -162505,6 +162919,49 @@
     "INSTANT"
    ]
   },
+  "Ensign Harry Kim, Operations": {
+   "engine_name": "Ensign Harry Kim, Operations",
+   "loyalty": null,
+   "mana_cost": "{1}{W}",
+   "mana_value": 2.0,
+   "power": 1.0,
+   "rules": [
+    "Whenever another creature you control enters, if it has greater power than {this}, put a +1/+1 counter on {this}.",
+    "{2}, Remove two +1/+1 counters from among creatures you control: Draw a card."
+   ],
+   "subtypes": [
+    "Human",
+    "Officer"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 2.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
+  "Ensign Pavel Chekov": {
+   "engine_name": "Ensign Pavel Chekov",
+   "loyalty": null,
+   "mana_cost": "{3}{U}",
+   "mana_value": 4.0,
+   "power": 1.0,
+   "rules": [
+    "<i>Strange new worlds</i> &mdash; When {this} enters, each opponent exiles the top X cards of their library, where X is the number of differently named lands you control. For each opponent, choose a land card that player owns exiled this way. You may play the chosen cards for as long as they remain exiled."
+   ],
+   "subtypes": [
+    "Human",
+    "Pilot"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 5.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Enslave": {
    "engine_name": "Enslave",
    "loyalty": null,
@@ -164279,6 +164736,28 @@
    ],
    "supertypes": [],
    "toughness": 5.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
+  "Erica Ortegas, Plucky Pilot": {
+   "engine_name": "Erica Ortegas, Plucky Pilot",
+   "loyalty": null,
+   "mana_cost": "{3}{R}",
+   "mana_value": 4.0,
+   "power": 3.0,
+   "rules": [
+    "Haste",
+    "Whenever {this} becomes tapped, you may put a land card from your hand onto the battlefield. If you do, return a land you control to its owner's hand at the beginning of the next end step."
+   ],
+   "subtypes": [
+    "Human",
+    "Pilot"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 3.0,
    "types": [
     "CREATURE"
    ]
@@ -170358,6 +170837,22 @@
     "ARTIFACT"
    ]
   },
+  "Exploratory Mission": {
+   "engine_name": "Exploratory Mission",
+   "loyalty": null,
+   "mana_cost": "{2}{R}{R}",
+   "mana_value": 4.0,
+   "power": null,
+   "rules": [
+    "<i>Landfall</i> &mdash; Whenever a land you control enters, put a quest counter on {this}. Then exile cards from the top of your library until you exile a nonland card. You may play that card this turn. If {this} has five or more quest counters on it, add {R}{R}."
+   ],
+   "subtypes": [],
+   "supertypes": [],
+   "toughness": null,
+   "types": [
+    "ENCHANTMENT"
+   ]
+  },
   "Explore": {
    "engine_name": "Explore",
    "loyalty": null,
@@ -171198,6 +171693,25 @@
    "toughness": null,
    "types": [
     "SORCERY"
+   ]
+  },
+  "Extraction Integrant": {
+   "engine_name": "Extraction Integrant",
+   "loyalty": null,
+   "mana_cost": "{1}{B}",
+   "mana_value": 2.0,
+   "power": 1.0,
+   "rules": [
+    "Artifact creatures you control have menace and \"Whenever a creature blocks this creature, that creature gets -1/-1 until end of turn.\""
+   ],
+   "subtypes": [
+    "Borg"
+   ],
+   "supertypes": [],
+   "toughness": 1.0,
+   "types": [
+    "ARTIFACT",
+    "CREATURE"
    ]
   },
   "Extraction Specialist": {
@@ -172124,6 +172638,28 @@
     "LEGENDARY"
    ],
    "toughness": 1.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
+  "Ezri Dax, Newly Joined": {
+   "engine_name": "Ezri Dax, Newly Joined",
+   "loyalty": null,
+   "mana_cost": "{1}{W}",
+   "mana_value": 2.0,
+   "power": 2.0,
+   "rules": [
+    "Flash",
+    "You may have {this} enter as a copy of any creature card in your graveyard that was put there from the battlefield this turn, except her name is Ezri Dax, Newly Joined and she's a legendary Trill in addition to her other types."
+   ],
+   "subtypes": [
+    "Trill",
+    "Advisor"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 2.0,
    "types": [
     "CREATURE"
    ]
@@ -200485,6 +201021,27 @@
     "CREATURE"
    ]
   },
+  "Galion, Elvenking's Butler": {
+   "engine_name": "Galion, Elvenking's Butler",
+   "loyalty": null,
+   "mana_cost": "{2}{G}{G}",
+   "mana_value": 4.0,
+   "power": 4.0,
+   "rules": [
+    "Whenever {this} attacks, choose up to one other target creature you control. Its base power and toughness become equal to {this}'s power and toughness until end of turn."
+   ],
+   "subtypes": [
+    "Elf",
+    "Advisor"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 4.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Gallant Cavalry": {
    "engine_name": "Gallant Cavalry",
    "loyalty": null,
@@ -212069,6 +212626,27 @@
     "ENCHANTMENT"
    ]
   },
+  "Glava, Five-Advents Mage": {
+   "engine_name": "Glava, Five-Advents Mage",
+   "loyalty": null,
+   "mana_cost": "{5}{G}{G}",
+   "mana_value": 7.0,
+   "power": 5.0,
+   "rules": [
+    "Whenever you cast a permanent spell with {X} in its mana cost or activate an ability with {X} in its activation cost that isn't a mana ability, you may have the value of X become 5. Do this only once each turn."
+   ],
+   "subtypes": [
+    "Human",
+    "Wizard"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 5.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Glaze Fiend": {
    "engine_name": "Glaze Fiend",
    "loyalty": null,
@@ -220727,6 +221305,28 @@
     "CREATURE"
    ]
   },
+  "Gollum, Riddle Master": {
+   "engine_name": "Gollum, Riddle Master",
+   "loyalty": null,
+   "mana_cost": "{1}{B}",
+   "mana_value": 2.0,
+   "power": 3.0,
+   "rules": [
+    "As {this} enters, choose odd or even.",
+    "Whenever an opponent casts a spell with mana value of the chosen quality, choose one that hasn't been chosen &mdash;<br>&bull Put a +1/+1 counter on {this}.<br>&bull Each opponent loses 2 life and you gain 2 life.<br>&bull Draw a card.<br>"
+   ],
+   "subtypes": [
+    "Halfling",
+    "Horror"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 1.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Gollum, Scheming Guide": {
    "engine_name": "Gollum, Scheming Guide",
    "loyalty": null,
@@ -221843,6 +222443,28 @@
    "toughness": null,
    "types": [
     "SORCERY"
+   ]
+  },
+  "Gowron, Eager for Battle": {
+   "engine_name": "Gowron, Eager for Battle",
+   "loyalty": null,
+   "mana_cost": "{2}{B}{R}",
+   "mana_value": 4.0,
+   "power": 3.0,
+   "rules": [
+    "Whenever another creature dies, put a +1/+1 counter on {this}.",
+    "Sacrifice another creature: {this} gains trample until end of turn. If you sacrificed a Klingon this way, you draw a card and lose 1 life."
+   ],
+   "subtypes": [
+    "Klingon",
+    "Warrior"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 3.0,
+   "types": [
+    "CREATURE"
    ]
   },
   "Graaz, Unstoppable Juggernaut": {
@@ -224435,6 +225057,28 @@
     "CREATURE"
    ]
   },
+  "Gray and Adira, Forever Joined": {
+   "engine_name": "Gray and Adira, Forever Joined",
+   "loyalty": null,
+   "mana_cost": "{2}{U/R}{U/R}",
+   "mana_value": 4.0,
+   "power": 2.0,
+   "rules": [
+    "At the beginning of combat on your turn, if you've cast a noncreature spell this turn, create a token that's a copy of target creature you control, except it isn't legendary. It gains haste until end of turn. Sacrifice it at the beginning of the next end step."
+   ],
+   "subtypes": [
+    "Trill",
+    "Human",
+    "Officer"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 3.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Graypelt Hunter": {
    "engine_name": "Graypelt Hunter",
    "loyalty": null,
@@ -226582,6 +227226,27 @@
    "toughness": null,
    "types": [
     "ARTIFACT"
+   ]
+  },
+  "Grilka, Widowed Warrior": {
+   "engine_name": "Grilka, Widowed Warrior",
+   "loyalty": null,
+   "mana_cost": "{5}{R}",
+   "mana_value": 6.0,
+   "power": 5.0,
+   "rules": [
+    "When {this} enters, gain control of target creature an opponent controls until end of turn. Untap it. Until end of turn, it gains trample, haste, and \"Whenever this creature deals combat damage to a player, create that many tapped Treasure tokens.\""
+   ],
+   "subtypes": [
+    "Klingon",
+    "Warrior"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 5.0,
+   "types": [
+    "CREATURE"
    ]
   },
   "Grim Affliction": {
@@ -231598,6 +232263,28 @@
     "CREATURE"
    ]
   },
+  "Gustha Ebbasdotter": {
+   "engine_name": "Gustha Ebbasdotter",
+   "loyalty": null,
+   "mana_cost": "{3}{U}{U}",
+   "mana_value": 5.0,
+   "power": 3.0,
+   "rules": [
+    "Protection from red",
+    "Whenever you cast your first spell during each opponent's turn, draw three cards, then put two cards from your hand on top of your library in any order."
+   ],
+   "subtypes": [
+    "Human",
+    "Wizard"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 3.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Gustha's Scepter": {
    "engine_name": "Gustha's Scepter",
    "loyalty": null,
@@ -232157,6 +232844,28 @@
     "CREATURE"
    ]
   },
+  "Gwyndala, the Progeny": {
+   "engine_name": "Gwyndala, the Progeny",
+   "loyalty": null,
+   "mana_cost": "{1}{U}",
+   "mana_value": 2.0,
+   "power": 1.0,
+   "rules": [
+    "When {this} enters, create a colorless Equipment artifact token named Neuroflux Heirloom with \"Equipped creature gets +1/+1\" and equip {2}. Attach it to {this}.",
+    "{2}: Each Equipment token you control becomes a copy of target Equipment you control until end of turn."
+   ],
+   "subtypes": [
+    "Vau-N'Akat",
+    "Advisor"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 1.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Gylwain, Casting Director": {
    "engine_name": "Gylwain, Casting Director",
    "loyalty": null,
@@ -232344,6 +233053,28 @@
    "types": [
     "ARTIFACT",
     "CREATURE"
+   ]
+  },
+  "H.M.S. Bounty, Unlikely Timeship": {
+   "engine_name": "H.M.S. Bounty, Unlikely Timeship",
+   "loyalty": null,
+   "mana_cost": "{4}{U}",
+   "mana_value": 5.0,
+   "power": null,
+   "rules": [
+    "When {this} enters, you may search your library for a Whale card, reveal it, put it into your hand, then shuffle.",
+    "Station <i>(Tap another creature you control: Put charge counters equal to its power on {this}. Station only as a sorcery.)</i>",
+    "STATION 8+<br>Flying<br>Whenever {this} deals combat damage to a player, draw a card. If you control a Whale and haven't begun an extra turn this game, take an extra turn after this one.<br>3/4"
+   ],
+   "subtypes": [
+    "Spacecraft"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": null,
+   "types": [
+    "ARTIFACT"
    ]
   },
   "HELIOS One": {
@@ -247801,6 +248532,26 @@
     "CREATURE"
    ]
   },
+  "Holo-Engineer": {
+   "engine_name": "Holo-Engineer",
+   "loyalty": null,
+   "mana_cost": "{2}{G}{G}",
+   "mana_value": 4.0,
+   "power": 3.0,
+   "rules": [
+    "When {this} enters, create a 3/3 colorless Illusion artifact creature token.",
+    "If one or more tokens would be created under your control, that many 3/3 colorless Illusion artifact creature tokens are created instead."
+   ],
+   "subtypes": [
+    "Human",
+    "Artificer"
+   ],
+   "supertypes": [],
+   "toughness": 3.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Holochess": {
    "engine_name": "Holochess",
    "loyalty": null,
@@ -252085,6 +252836,29 @@
     "LEGENDARY"
    ],
    "toughness": 3.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
+  "Hulkling, Young Avenger": {
+   "engine_name": "Hulkling, Young Avenger",
+   "loyalty": null,
+   "mana_cost": "{2}{R}{R}",
+   "mana_value": 4.0,
+   "power": 4.0,
+   "rules": [
+    "Flying",
+    "Whenever you cast a noncreature spell, {this} becomes a copy of up to one other target creature until end of turn, except his name is Hulkling, Young Avenger, he's 4/4, and he has flying and this ability."
+   ],
+   "subtypes": [
+    "Kree",
+    "Skrull",
+    "Hero"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 4.0,
    "types": [
     "CREATURE"
    ]
@@ -270121,6 +270895,23 @@
     "INSTANT"
    ]
   },
+  "Isolinear Processor": {
+   "engine_name": "Isolinear Processor",
+   "loyalty": null,
+   "mana_cost": "{2}",
+   "mana_value": 2.0,
+   "power": null,
+   "rules": [
+    "{T}: Add {C}. Spend this mana only to cast an artifact spell or activate an ability of an artifact source.",
+    "{2}, {T}: Draw a card, then discard a card."
+   ],
+   "subtypes": [],
+   "supertypes": [],
+   "toughness": null,
+   "types": [
+    "ARTIFACT"
+   ]
+  },
   "Isperia the Inscrutable": {
    "engine_name": "Isperia the Inscrutable",
    "loyalty": null,
@@ -270357,6 +271148,26 @@
    "toughness": null,
    "types": [
     "SORCERY"
+   ]
+  },
+  "Itazura, Lingering Wick": {
+   "engine_name": "Itazura, Lingering Wick",
+   "loyalty": null,
+   "mana_cost": "{2}{U}{R}",
+   "mana_value": 4.0,
+   "power": 1.0,
+   "rules": [
+    "At the beginning of your upkeep, exile the top three cards of your library. Each opponent secretly chooses a number 0 or greater. Then those numbers are revealed. Choose an opponent with the highest number. {this} deals that much damage to them, then they may cast a spell from among those cards without paying its mana cost. You put a card from among them that wasn't cast this way into your hand."
+   ],
+   "subtypes": [
+    "Spirit"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 5.0,
+   "types": [
+    "CREATURE"
    ]
   },
   "Item Shopkeep": {
@@ -271279,6 +272090,27 @@
     "LEGENDARY"
    ],
    "toughness": 6.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
+  "Jabs, Mistress of Mockery": {
+   "engine_name": "Jabs, Mistress of Mockery",
+   "loyalty": null,
+   "mana_cost": "{2}{R}",
+   "mana_value": 3.0,
+   "power": 2.0,
+   "rules": [
+    "If a triggered ability of a permanent you control but don't own triggers, that ability triggers an additional time."
+   ],
+   "subtypes": [
+    "Human",
+    "Rogue"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 3.0,
    "types": [
     "CREATURE"
    ]
@@ -273005,6 +273837,27 @@
     "LEGENDARY"
    ],
    "toughness": 2.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
+  "Janice Rand, Essential Aide": {
+   "engine_name": "Janice Rand, Essential Aide",
+   "loyalty": null,
+   "mana_cost": "{3}{G}",
+   "mana_value": 4.0,
+   "power": 3.0,
+   "rules": [
+    "Whenever a commander you control enters or attacks, put a +1/+1 counter on it, then reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield tapped and the rest on the bottom of your library in a random order."
+   ],
+   "subtypes": [
+    "Human",
+    "Advisor"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 3.0,
    "types": [
     "CREATURE"
    ]
@@ -277715,6 +278568,28 @@
     "CREATURE"
    ]
   },
+  "Julian Bashir, Frontier Doctor": {
+   "engine_name": "Julian Bashir, Frontier Doctor",
+   "loyalty": null,
+   "mana_cost": "{2}{W}",
+   "mana_value": 3.0,
+   "power": 1.0,
+   "rules": [
+    "<i>Seek out</i> &mdash; Whenever you draw your second card each turn, put a +1/+1 counter on {this}.",
+    "Whenever {this} attacks, return target creature card with mana value X or less from your graveyard to the battlefield, where X is {this}'s power."
+   ],
+   "subtypes": [
+    "Human",
+    "Doctor"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 1.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Jumbo Cactuar": {
    "engine_name": "Jumbo Cactuar",
    "loyalty": null,
@@ -279472,6 +280347,28 @@
     "CREATURE"
    ]
   },
+  "Kai Winn, Faithless Leader": {
+   "engine_name": "Kai Winn, Faithless Leader",
+   "loyalty": null,
+   "mana_cost": "{1}{B}",
+   "mana_value": 2.0,
+   "power": 3.0,
+   "rules": [
+    "As {this} enters, choose a nonland card name.",
+    "Whenever an opponent casts a spell with the chosen name or activates an ability of a source with the chosen name, that player loses 3 life."
+   ],
+   "subtypes": [
+    "Bajoran",
+    "Cleric"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 1.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Kaijin of the Vanishing Touch": {
    "engine_name": "Kaijin of the Vanishing Touch",
    "loyalty": null,
@@ -280790,6 +281687,29 @@
     "LEGENDARY"
    ],
    "toughness": 5.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
+  "Kang, Suspicious Captain": {
+   "engine_name": "Kang, Suspicious Captain",
+   "loyalty": null,
+   "mana_cost": "{3}{R}",
+   "mana_value": 4.0,
+   "power": 4.0,
+   "rules": [
+    "When {this} enters, choose target creature an opponent controls. {this} and that creature are goaded for as long as you control {this}.",
+    "Whenever one or more goaded creatures attack, put a +1/+1 counter on target creature you control."
+   ],
+   "subtypes": [
+    "Klingon",
+    "Warrior",
+    "Officer"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 4.0,
    "types": [
     "CREATURE"
    ]
@@ -285456,6 +286376,27 @@
     "LEGENDARY"
    ],
    "toughness": 4.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
+  "Kes, Evolving Telepath": {
+   "engine_name": "Kes, Evolving Telepath",
+   "loyalty": null,
+   "mana_cost": "{4}{U}",
+   "mana_value": 5.0,
+   "power": 2.0,
+   "rules": [
+    "At the beginning of your end step, put a time counter on {this}, then draw X cards, where X is the number of time counters on {this}. Then if {this} has nine or more time counters on it, sacrifice it."
+   ],
+   "subtypes": [
+    "Ocampa",
+    "Advisor"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 6.0,
    "types": [
     "CREATURE"
    ]
@@ -295920,6 +296861,27 @@
     "CREATURE"
    ]
   },
+  "Kuroki, Thief of Talents": {
+   "engine_name": "Kuroki, Thief of Talents",
+   "loyalty": null,
+   "mana_cost": "{4}{B}",
+   "mana_value": 5.0,
+   "power": 4.0,
+   "rules": [
+    "Menace",
+    "At the beginning of your end step, target opponent may draw four cards. If they do, look at that player's hand and you may cast a spell from their hand without paying its mana cost. If they don't, put two +1/+1 counters on {this}."
+   ],
+   "subtypes": [
+    "Spirit"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 4.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Kusari-Gama": {
    "engine_name": "Kusari-Gama",
    "loyalty": null,
@@ -296628,6 +297590,27 @@
    "rules": [
     "Vigilance",
     "{T}: Add {U}. Spend this mana only to cast an artifact spell."
+   ],
+   "subtypes": [
+    "Human",
+    "Artificer"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 4.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
+  "La Forge, Thoughtful as Ever": {
+   "engine_name": "La Forge, Thoughtful as Ever",
+   "loyalty": null,
+   "mana_cost": "{3}{U}",
+   "mana_value": 4.0,
+   "power": 2.0,
+   "rules": [
+    "{T}: For each permanent you control that you've put a counter on this turn, create a 1/1 blue Faerie creature token with flying."
    ],
    "subtypes": [
     "Human",
@@ -304206,6 +305189,27 @@
     "CREATURE"
    ]
   },
+  "Lieutenant Nyota Uhura": {
+   "engine_name": "Lieutenant Nyota Uhura",
+   "loyalty": null,
+   "mana_cost": "{2}{U}",
+   "mana_value": 3.0,
+   "power": 2.0,
+   "rules": [
+    "<i>Strange new worlds</i> &mdash; {4}, {T}: Target opponent exiles the top X cards of their library, where X is the number of differently named lands you control. You may cast an instant or sorcery spell from among them without paying its mana cost. Then that player puts the rest on the bottom of their library in a random order."
+   ],
+   "subtypes": [
+    "Human",
+    "Officer"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 3.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Lieutenants of the Guard": {
    "engine_name": "Lieutenants of the Guard",
    "loyalty": null,
@@ -310864,6 +311868,28 @@
     "CREATURE"
    ]
   },
+  "Loot, the Anomaly": {
+   "engine_name": "Loot, the Anomaly",
+   "loyalty": null,
+   "mana_cost": "{2}{B}",
+   "mana_value": 3.0,
+   "power": -2.0,
+   "rules": [
+    "If {this}'s power is negative, he assigns combat damage as though his power were positive.",
+    "<i>Threshold</i> &mdash; Sacrifice another creature or planeswalker: {this} gets -2/-0 until end of turn. Activate only if there are seven or more cards in your graveyard."
+   ],
+   "subtypes": [
+    "Beast",
+    "Horror"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 4.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Loot, the Key to Everything": {
    "engine_name": "Loot, the Key to Everything",
    "loyalty": null,
@@ -313527,6 +314553,50 @@
     "CREATURE"
    ]
   },
+  "Lt. Arex, Ever-Adapting": {
+   "engine_name": "Lt. Arex, Ever-Adapting",
+   "loyalty": null,
+   "mana_cost": "{5}{G}{U}",
+   "mana_value": 7.0,
+   "power": 0.0,
+   "rules": [
+    "Trample",
+    "<i>Strange new worlds</i> &mdash; {this}'s power and toughness are each equal to the number of differently named lands you control.",
+    "When {this} enters, draw three cards. You may put up to three land cards from your hand onto the battlefield tapped."
+   ],
+   "subtypes": [
+    "Edosian",
+    "Officer"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 0.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
+  "Lt. Cmdr. Geordi La Forge": {
+   "engine_name": "Lt. Cmdr. Geordi La Forge",
+   "loyalty": null,
+   "mana_cost": "{2}{U}",
+   "mana_value": 3.0,
+   "power": 3.0,
+   "rules": [
+    "If you would put one or more charge counters on an artifact you control, put twice that many charge counters on that artifact instead."
+   ],
+   "subtypes": [
+    "Human",
+    "Artificer"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 2.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Lu Bu, Master-at-Arms": {
    "engine_name": "Lu Bu, Master-at-Arms",
    "loyalty": null,
@@ -315511,6 +316581,28 @@
    "toughness": null,
    "types": [
     "LAND"
+   ]
+  },
+  "Lwaxana Troi, Charming Guest": {
+   "engine_name": "Lwaxana Troi, Charming Guest",
+   "loyalty": null,
+   "mana_cost": "{1}{R}",
+   "mana_value": 2.0,
+   "power": 2.0,
+   "rules": [
+    "You may choose not to untap {this} during your untap step.",
+    "{2}, {T}: Choose another target creature you control. For as long as {this} remains tapped, if a triggered ability of that creature triggers, that ability triggers an additional time."
+   ],
+   "subtypes": [
+    "Betazoid",
+    "Advisor"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 2.0,
+   "types": [
+    "CREATURE"
    ]
   },
   "Lychguard": {
@@ -324278,6 +325370,26 @@
     "CREATURE"
    ]
   },
+  "Marooned": {
+   "engine_name": "Marooned",
+   "loyalty": null,
+   "mana_cost": "{U}",
+   "mana_value": 1.0,
+   "power": null,
+   "rules": [
+    "Enchant artifact or creature",
+    "When {this} enters, you may pay {3}. If you do, tap enchanted permanent.",
+    "Enchanted permanent doesn't untap during its controller's untap step and can't be beamed up."
+   ],
+   "subtypes": [
+    "Aura"
+   ],
+   "supertypes": [],
+   "toughness": null,
+   "types": [
+    "ENCHANTMENT"
+   ]
+  },
   "Marrow Bats": {
    "engine_name": "Marrow Bats",
    "loyalty": null,
@@ -326029,6 +327141,27 @@
     "CREATURE"
    ]
   },
+  "Massimo, the Magician": {
+   "engine_name": "Massimo, the Magician",
+   "loyalty": null,
+   "mana_cost": "{U}{R}{W}",
+   "mana_value": 3.0,
+   "power": 3.0,
+   "rules": [
+    "Whenever {this} or another creature you control enters, exile up to one target instant or sorcery card with mana value 1 from your graveyard. If a card is exiled this way, that creature gains \"Whenever this creature deals combat damage to a player, copy the exiled card. You may cast the copy without paying its mana cost.\""
+   ],
+   "subtypes": [
+    "Cat",
+    "Wizard"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 2.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Massive Might": {
    "engine_name": "Massive Might",
    "loyalty": null,
@@ -327017,6 +328150,29 @@
     "LEGENDARY"
    ],
    "toughness": 1.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
+  "Matoc, Lavamancer": {
+   "engine_name": "Matoc, Lavamancer",
+   "loyalty": null,
+   "mana_cost": "{3}{R}",
+   "mana_value": 4.0,
+   "power": 2.0,
+   "rules": [
+    "Whenever a source you control deals damage, if at least one permanent or player was dealt exactly 2 of that damage, exile the top card of your library. You may play it until the end of your next turn.",
+    "{R}, {T}, Exile two cards from your graveyard: {this} deals 2 damage to any other target."
+   ],
+   "subtypes": [
+    "Human",
+    "Barbarian",
+    "Wizard"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 3.0,
    "types": [
     "CREATURE"
    ]
@@ -330565,6 +331721,22 @@
    "types": [
     "ARTIFACT",
     "CREATURE"
+   ]
+  },
+  "Merciful Mandate": {
+   "engine_name": "Merciful Mandate",
+   "loyalty": null,
+   "mana_cost": "{1}{W}",
+   "mana_value": 2.0,
+   "power": null,
+   "rules": [
+    "Untap all creatures you control. If it's a combat phase, you may end the combat phase. <i>(Remove all attackers and blockers from combat. Exile all spells and abilities from the stack, including this spell.)</i>"
+   ],
+   "subtypes": [],
+   "supertypes": [],
+   "toughness": null,
+   "types": [
+    "INSTANT"
    ]
   },
   "Merciless Enforcers": {
@@ -334262,6 +335434,28 @@
     "LEGENDARY"
    ],
    "toughness": 2.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
+  "Miles O'Brien, Transporter Ops": {
+   "engine_name": "Miles O'Brien, Transporter Ops",
+   "loyalty": null,
+   "mana_cost": "{2}{W}",
+   "mana_value": 3.0,
+   "power": 3.0,
+   "rules": [
+    "When {this} enters, return up to one other target creature or artifact you control to its owner's hand.",
+    "At the beginning of each end step, if a permanent was returned to your hand from the battlefield this turn, draw a card."
+   ],
+   "subtypes": [
+    "Human",
+    "Artificer"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 3.0,
    "types": [
     "CREATURE"
    ]
@@ -338081,6 +339275,23 @@
     "ARTIFACT"
    ]
   },
+  "Mirror Universe Intrusion": {
+   "engine_name": "Mirror Universe Intrusion",
+   "loyalty": null,
+   "mana_cost": "{1}{U}{B}",
+   "mana_value": 3.0,
+   "power": null,
+   "rules": [
+    "Kicker {4}{U}{B} <i>(You may pay an additional {4}{U}{B} as you cast this spell.)</i>",
+    "Create a token that's a copy of target creature an opponent controls, except it has menace. If this spell was kicked, instead for each creature target opponent controls, create a token that's a copy of that creature, except it has menace."
+   ],
+   "subtypes": [],
+   "supertypes": [],
+   "toughness": null,
+   "types": [
+    "SORCERY"
+   ]
+  },
   "Mirror Wall": {
    "engine_name": "Mirror Wall",
    "loyalty": null,
@@ -339223,6 +340434,28 @@
    ],
    "supertypes": [],
    "toughness": 1.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
+  "Miss Highwater": {
+   "engine_name": "Miss Highwater",
+   "loyalty": null,
+   "mana_cost": "{2}{B}{B}",
+   "mana_value": 4.0,
+   "power": 5.0,
+   "rules": [
+    "Menace",
+    "Whenever {this} deals combat damage to a player who doesn't have a contract counter, they may discard their hand. If they do, they draw seven cards and get a contract counter. For as long as they have a contract counter, when they lose the game, for each artifact and creature they controlled, create a token that's a copy of it."
+   ],
+   "subtypes": [
+    "Demon",
+    "Advisor"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 3.0,
    "types": [
     "CREATURE"
    ]
@@ -342584,6 +343817,27 @@
    "toughness": null,
    "types": [
     "INSTANT"
+   ]
+  },
+  "Molten Lavamancer": {
+   "engine_name": "Molten Lavamancer",
+   "loyalty": null,
+   "mana_cost": "{2}{R}",
+   "mana_value": 3.0,
+   "power": 2.0,
+   "rules": [
+    "Prowess <i>(Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)</i>",
+    "Whenever a source you control deals noncombat damage to one or more of your opponents during your turn, you create a 1/1 red Elemental creature token. This ability triggers only once each turn."
+   ],
+   "subtypes": [
+    "Elemental",
+    "Warlock",
+    "Villain"
+   ],
+   "supertypes": [],
+   "toughness": 3.0,
+   "types": [
+    "CREATURE"
    ]
   },
   "Molten Man, Inferno Incarnate": {
@@ -359049,6 +360303,29 @@
     "CREATURE"
    ]
   },
+  "Nick Fury, Spymaster": {
+   "engine_name": "Nick Fury, Spymaster",
+   "loyalty": null,
+   "mana_cost": "{4}{W}",
+   "mana_value": 5.0,
+   "power": 4.0,
+   "rules": [
+    "First strike",
+    "Whenever a creature you control attacks alone, draw a card. Then you may put a creature card with mana value 3 or less from your hand onto the battlefield. It enters tapped and attacking and gains indestructible until end of turn."
+   ],
+   "subtypes": [
+    "Human",
+    "Spy",
+    "Hero"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 4.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Nick Valentine, Private Eye": {
    "engine_name": "Nick Valentine, Private Eye",
    "loyalty": null,
@@ -364872,6 +366149,26 @@
     "ARTIFACT"
    ]
   },
+  "Null Summoner": {
+   "engine_name": "Null Summoner",
+   "loyalty": null,
+   "mana_cost": "{2}{U}{B}",
+   "mana_value": 4.0,
+   "power": 4.0,
+   "rules": [
+    "When {this} enters, if you cast it, target opponent reveals their hand. You choose a nonland card from it. Exile that card.",
+    "<i>Threshold</i> &mdash; As long as there are seven or more cards in your graveyard, you may cast the exiled card, and mana of any type can be spent to cast that spell."
+   ],
+   "subtypes": [
+    "Human",
+    "Warlock"
+   ],
+   "supertypes": [],
+   "toughness": 2.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Nulldrifter": {
    "engine_name": "Nulldrifter",
    "loyalty": null,
@@ -365586,6 +366883,28 @@
     "LEGENDARY"
    ],
    "toughness": 6.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
+  "Nyota Uhura, Communications": {
+   "engine_name": "Nyota Uhura, Communications",
+   "loyalty": null,
+   "mana_cost": "{2}{U}",
+   "mana_value": 3.0,
+   "power": 2.0,
+   "rules": [
+    "<i>Hailing Frequencies</i> &mdash; As {this} enters, choose a number between 0 and 10.",
+    "<i>Open a Channel</i> &mdash; Whenever an opponent casts a spell with mana value equal to the chosen number, you draw a card."
+   ],
+   "subtypes": [
+    "Human",
+    "Officer"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 4.0,
    "types": [
     "CREATURE"
    ]
@@ -369987,6 +371306,27 @@
     "CREATURE"
    ]
   },
+  "Old Fat Spider Can't See Me": {
+   "engine_name": "Old Fat Spider Can't See Me",
+   "loyalty": null,
+   "mana_cost": "{2}{U}",
+   "mana_value": 3.0,
+   "power": null,
+   "rules": [
+    "<i>(As this Saga enters and after your draw step, add a lore counter. Sacrifice after IV.)</i> ",
+    "I - Target creature you control gains hexproof for as long as this Saga remains on the battlefield.",
+    "II - Prevent all damage that would be dealt by up to one target creature for as long as this Saga remains on the battlefield.",
+    "III, IV - Draw a card."
+   ],
+   "subtypes": [
+    "Saga"
+   ],
+   "supertypes": [],
+   "toughness": null,
+   "types": [
+    "ENCHANTMENT"
+   ]
+  },
   "Old Flitterfang": {
    "engine_name": "Old Flitterfang",
    "loyalty": null,
@@ -370276,6 +371616,27 @@
    ],
    "supertypes": [],
    "toughness": 4.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
+  "Olinda the Oblivious": {
+   "engine_name": "Olinda the Oblivious",
+   "loyalty": null,
+   "mana_cost": "{3}{B}",
+   "mana_value": 4.0,
+   "power": 3.0,
+   "rules": [
+    "Whenever {this} enters or attacks, for each opponent, put an odor counter on up to one target creature that player controls without an odor counter on it. Each of those creatures has \"At the beginning of your upkeep, you lose 2 life\" for as long as it has an odor counter on it. <i>(They continue to smell after {this} has left the battlefield.)</i>"
+   ],
+   "subtypes": [
+    "Skunk",
+    "Rogue"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 3.0,
    "types": [
     "CREATURE"
    ]
@@ -377574,6 +378935,25 @@
    "toughness": null,
    "types": [
     "ENCHANTMENT"
+   ]
+  },
+  "Overflow Submatrix": {
+   "engine_name": "Overflow Submatrix",
+   "loyalty": null,
+   "mana_cost": "{2}{B}",
+   "mana_value": 3.0,
+   "power": 3.0,
+   "rules": [
+    "Once during each of your turns, you may cast an artifact creature spell from your graveyard. If you cast a spell this way, that artifact creature enters with a finality counter on it."
+   ],
+   "subtypes": [
+    "Borg"
+   ],
+   "supertypes": [],
+   "toughness": 3.0,
+   "types": [
+    "ARTIFACT",
+    "CREATURE"
    ]
   },
   "Overflowing Basin": {
@@ -389648,6 +391028,23 @@
     "CREATURE"
    ]
   },
+  "Pick Up the Pace": {
+   "engine_name": "Pick Up the Pace",
+   "loyalty": null,
+   "mana_cost": "{1}{R}",
+   "mana_value": 2.0,
+   "power": null,
+   "rules": [
+    "Whenever a creature you control that entered this turn attacks, exile the top card of your library.",
+    "You may play cards exiled with {this} as long as you attacked this turn."
+   ],
+   "subtypes": [],
+   "supertypes": [],
+   "toughness": null,
+   "types": [
+    "ENCHANTMENT"
+   ]
+  },
   "Pick Your Poison": {
    "engine_name": "Pick Your Poison",
    "loyalty": null,
@@ -392724,6 +394121,28 @@
    "toughness": null,
    "types": [
     "ENCHANTMENT"
+   ]
+  },
+  "Planet Killer": {
+   "engine_name": "Planet Killer",
+   "loyalty": null,
+   "mana_cost": "{8}",
+   "mana_value": 8.0,
+   "power": 9.0,
+   "rules": [
+    "Flying",
+    "Indestructible",
+    "{this} attacks each combat if able.",
+    "Whenever {this} deals combat damage to a player, put a +1/+1 counter on it for each land that player controls."
+   ],
+   "subtypes": [
+    "Construct"
+   ],
+   "supertypes": [],
+   "toughness": 9.0,
+   "types": [
+    "ARTIFACT",
+    "CREATURE"
    ]
   },
   "Planetarium of Wan Shi Tong": {
@@ -406006,6 +407425,46 @@
     "LAND"
    ]
   },
+  "Q, Stacking the Deck": {
+   "engine_name": "Q, Stacking the Deck",
+   "loyalty": null,
+   "mana_cost": "{2}{R}{R}",
+   "mana_value": 4.0,
+   "power": 4.0,
+   "rules": [
+    "When {this} enters, shuffle your library, then exile cards from the top of your library until you exile a nonland card. That nonland card gains \"Exile a card from your hand: Create a copy of this card. You may cast the copy. Activate only during your turn and only if this card is exiled.\""
+   ],
+   "subtypes": [
+    "Q"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 4.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
+  "Q, Your Illustrious Host": {
+   "engine_name": "Q, Your Illustrious Host",
+   "loyalty": null,
+   "mana_cost": "{W}{U}{B}{R}{G}",
+   "mana_value": 5.0,
+   "power": 5.0,
+   "rules": [
+    "Tap three untapped Faeries you control: Exile cards from the top of your library until you exile a nonland card. You may cast that card without paying its mana cost."
+   ],
+   "subtypes": [
+    "Q"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 5.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Qal Sisma Behemoth": {
    "engine_name": "Qal Sisma Behemoth",
    "loyalty": null,
@@ -406242,6 +407701,26 @@
    "toughness": null,
    "types": [
     "LAND"
+   ]
+  },
+  "Qo'noS Quartermaster": {
+   "engine_name": "Qo'noS Quartermaster",
+   "loyalty": null,
+   "mana_cost": "{1}{R}",
+   "mana_value": 2.0,
+   "power": 2.0,
+   "rules": [
+    "Menace",
+    "Whenever {this} attacks, add one mana of any color. Until end of turn, you don't lose this mana as steps and phases end."
+   ],
+   "subtypes": [
+    "Klingon",
+    "Warrior"
+   ],
+   "supertypes": [],
+   "toughness": 2.0,
+   "types": [
+    "CREATURE"
    ]
   },
   "Quag Feast": {
@@ -406637,6 +408116,27 @@
    "toughness": null,
    "types": [
     "SORCERY"
+   ]
+  },
+  "Quantum Reduction": {
+   "engine_name": "Quantum Reduction",
+   "loyalty": null,
+   "mana_cost": "{1}{U}",
+   "mana_value": 2.0,
+   "power": null,
+   "rules": [
+    "You may cast this spell as though it had flash if it's cast using teamwork.",
+    "Teamwork 2 <i>(As an additional cost to cast this spell, you may tap any number of creatures you control with total power 2 or more.)</i>",
+    "Enchant creature",
+    "Enchanted creature gets -5/-0 and loses all abilities."
+   ],
+   "subtypes": [
+    "Aura"
+   ],
+   "supertypes": [],
+   "toughness": null,
+   "types": [
+    "ENCHANTMENT"
    ]
   },
   "Quantum Riddler": {
@@ -414812,7 +416312,7 @@
    "mana_value": 5.0,
    "power": 3.0,
    "rules": [
-    "At the beginning of your upkeep, you lose 2 life and exile the top card of your library. , you may play that card.",
+    "At the beginning of your upkeep, you lose 2 life and exile the top card of your library. You may play that card for as long as it remains exiled.",
     "Each noncreature spell you cast from exile has conspire. <i>(As you cast the spell, you may tap two untapped creatures you control that share a color with it. When you do, copy it and you may choose new targets for the copy.)</i>"
    ],
    "subtypes": [
@@ -421250,6 +422750,27 @@
    "toughness": null,
    "types": [
     "SORCERY"
+   ]
+  },
+  "Reg Barclay, Fidgety Fantasist": {
+   "engine_name": "Reg Barclay, Fidgety Fantasist",
+   "loyalty": null,
+   "mana_cost": "{2}{U}{R}",
+   "mana_value": 4.0,
+   "power": 1.0,
+   "rules": [
+    "<i>Seek out</i> &mdash; Whenever you draw your second card each turn, create a token that's a copy of another target creature you control, except it isn't legendary, it's an Illusion artifact in addition to its other types, and it has haste. Exile that token at the beginning of the next end step."
+   ],
+   "subtypes": [
+    "Human",
+    "Artificer"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 5.0,
+   "types": [
+    "CREATURE"
    ]
   },
   "Regal Behemoth": {
@@ -428592,6 +430113,25 @@
     "CREATURE"
    ]
   },
+  "Rhovanion Rampager": {
+   "engine_name": "Rhovanion Rampager",
+   "loyalty": null,
+   "mana_cost": "{2}{B}",
+   "mana_value": 3.0,
+   "power": 3.0,
+   "rules": [
+    "Whenever {this} attacks, you may sacrifice another creature. If you do, put a number of +1/+1 counters on {this} equal to the sacrificed creature's power.",
+    "When {this} dies, amass Goblins X, where X is this creature's power."
+   ],
+   "subtypes": [
+    "Wolf"
+   ],
+   "supertypes": [],
+   "toughness": 2.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Rhox": {
    "engine_name": "Rhox",
    "loyalty": null,
@@ -429933,6 +431473,22 @@
    "toughness": 1.0,
    "types": [
     "CREATURE"
+   ]
+  },
+  "Right of Vengeance": {
+   "engine_name": "Right of Vengeance",
+   "loyalty": null,
+   "mana_cost": "{3}{W}",
+   "mana_value": 4.0,
+   "power": null,
+   "rules": [
+    "Until end of turn, whenever a creature deals combat damage to you, destroy that creature and create a 2/1 red Klingon Warrior creature token with haste."
+   ],
+   "subtypes": [],
+   "supertypes": [],
+   "toughness": null,
+   "types": [
+    "INSTANT"
    ]
   },
   "Righteous Aura": {
@@ -433864,6 +435420,27 @@
    "types": [
     "ARTIFACT",
     "CREATURE"
+   ]
+  },
+  "Roads Go Ever, Ever On": {
+   "engine_name": "Roads Go Ever, Ever On",
+   "loyalty": null,
+   "mana_cost": "{1}{W}",
+   "mana_value": 2.0,
+   "power": null,
+   "rules": [
+    "<i>(As this Saga enters and after your draw step, add a lore counter. Sacrifice after IV.)</i> ",
+    "I - Search your library for up to two basic Plains cards, exile them, then shuffle. You gain 2 life.",
+    "II, III - Put a card exiled with this Saga into its owner's hand.",
+    "IV - Whenever you attack this turn, target creature you control gets +1/+1 until end of turn for each Plains you control."
+   ],
+   "subtypes": [
+    "Saga"
+   ],
+   "supertypes": [],
+   "toughness": null,
+   "types": [
+    "ENCHANTMENT"
    ]
   },
   "Roadside Assistance": {
@@ -439618,6 +441195,22 @@
     "ENCHANTMENT"
    ]
   },
+  "Rules of Acquisition": {
+   "engine_name": "Rules of Acquisition",
+   "loyalty": null,
+   "mana_cost": "{3}{U}{U}",
+   "mana_value": 5.0,
+   "power": null,
+   "rules": [
+    "Choose one &mdash;<br>&bull <i>Follow the 3rd Rule</i> &mdash; Gain control of target nonland permanent an opponent controls. That opponent draws three cards.<br>&bull <i>Follow the 98th Rule</i> &mdash; Target opponent gains control of target nonland permanent you control. If they do, you draw three cards.<br>"
+   ],
+   "subtypes": [],
+   "supertypes": [],
+   "toughness": null,
+   "types": [
+    "SORCERY"
+   ]
+  },
   "Rulik Mons, Warren Chief": {
    "engine_name": "Rulik Mons, Warren Chief",
    "loyalty": null,
@@ -441761,6 +443354,28 @@
     "CREATURE"
    ]
   },
+  "Rutherford, Upgraded Ensign": {
+   "engine_name": "Rutherford, Upgraded Ensign",
+   "loyalty": null,
+   "mana_cost": "{2}{W}",
+   "mana_value": 3.0,
+   "power": 2.0,
+   "rules": [
+    "When {this} enters, look at the top six cards of your library. You may reveal an artifact card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.",
+    "Whenever you cast a Spacecraft spell, put a +1/+1 counter on target creature."
+   ],
+   "subtypes": [
+    "Human",
+    "Artificer"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 2.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Ruthless Cullblade": {
    "engine_name": "Ruthless Cullblade",
    "loyalty": null,
@@ -442237,6 +443852,28 @@
     "Equipment"
    ],
    "supertypes": [],
+   "toughness": null,
+   "types": [
+    "ARTIFACT"
+   ]
+  },
+  "S.S. Botany Bay": {
+   "engine_name": "S.S. Botany Bay",
+   "loyalty": null,
+   "mana_cost": "{3}",
+   "mana_value": 3.0,
+   "power": null,
+   "rules": [
+    "{T}: Each opponent exiles a card from their graveyard. You may exile a card from your graveyard.",
+    "Station <i>(Tap another creature you control: Put charge counters equal to its power on {this}. Station only as a sorcery.)</i>",
+    "STATION 8+<br>3/5<br>Flying<br>Whenever {this} deals combat damage to a player, return each creature card you own exiled with it to the battlefield."
+   ],
+   "subtypes": [
+    "Spacecraft"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
    "toughness": null,
    "types": [
     "ARTIFACT"
@@ -444215,6 +445852,28 @@
     "LEGENDARY"
    ],
    "toughness": 2.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
+  "Sahir, Visitor in Darkness": {
+   "engine_name": "Sahir, Visitor in Darkness",
+   "loyalty": null,
+   "mana_cost": "{1}{B}{B}",
+   "mana_value": 3.0,
+   "power": 3.0,
+   "rules": [
+    "<i>Eminence</i> &mdash; At the beginning of your upkeep, {this} deals 1 damage to you. This ability triggers only if {this} is in the command zone or on the battlefield.",
+    "Whenever a source you control deals exactly 1 damage to you and whenever a spell or ability you control causes you to lose exactly 1 life, put a +1/+1 counter on {this}. If this is the second time this ability has resolved this turn, draw a card."
+   ],
+   "subtypes": [
+    "Human",
+    "Wizard"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 3.0,
    "types": [
     "CREATURE"
    ]
@@ -448891,6 +450550,28 @@
     "CREATURE"
    ]
   },
+  "Sash and Waistcoat, Unmen": {
+   "engine_name": "Sash and Waistcoat, Unmen",
+   "loyalty": null,
+   "mana_cost": "{1}{U}",
+   "mana_value": 2.0,
+   "power": 2.0,
+   "rules": [
+    "Whenever a face-down creature attacks one of your opponents, it can't be blocked this combat.",
+    "{3}: Manifest the top card of your library. Any player may activate this ability but only as a sorcery. <i>(To manifest a card, put it onto the battlefield face down as a 2/2 creature. Turn it face up any time for its mana cost if it's a creature card.)</i>"
+   ],
+   "subtypes": [
+    "Insect",
+    "Rogue"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 2.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Saskia the Unyielding": {
    "engine_name": "Saskia the Unyielding",
    "loyalty": null,
@@ -453369,6 +455050,27 @@
     "LEGENDARY"
    ],
    "toughness": 4.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
+  "Scotty, Miracle Worker": {
+   "engine_name": "Scotty, Miracle Worker",
+   "loyalty": null,
+   "mana_cost": "{1}{U}{U}",
+   "mana_value": 3.0,
+   "power": 2.0,
+   "rules": [
+    "During your main phase, each card in your graveyard has beam me up. The beam me up cost is equal to that spell's mana cost. {this} can't be beamed up to cast a spell this way. <i>(Only instant and sorcery spells can be cast this way. You may cast a card from your graveyard for its beam me up cost if you also return another creature you control to its owner's hand. Then exile that spell.)</i>"
+   ],
+   "subtypes": [
+    "Human",
+    "Artificer"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 3.0,
    "types": [
     "CREATURE"
    ]
@@ -457901,6 +459603,25 @@
    "toughness": null,
    "types": [
     "LAND"
+   ]
+  },
+  "Secret of Bloodbending": {
+   "engine_name": "Secret of Bloodbending",
+   "loyalty": null,
+   "mana_cost": "{U}{U}{U}{U}",
+   "mana_value": 4.0,
+   "power": null,
+   "rules": [
+    "As an additional cost to cast this spell, you may waterbend {10}. <i>(While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)</i>",
+    "You control target opponent during their next combat phase. If this spell's additional cost was paid, you control that player during their next turn instead. <i>(You see all cards that player could see and make all decisions for them.)</i> <br>Exile {this}."
+   ],
+   "subtypes": [
+    "Lesson"
+   ],
+   "supertypes": [],
+   "toughness": null,
+   "types": [
+    "SORCERY"
    ]
   },
   "Secretkeeper": {
@@ -463681,6 +465402,27 @@
    "subtypes": [
     "Human",
     "Scientist"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 4.0,
+   "types": [
+    "ARTIFACT",
+    "CREATURE"
+   ]
+  },
+  "Seven of Nine, Tertiary Adjunct": {
+   "engine_name": "Seven of Nine, Tertiary Adjunct",
+   "loyalty": null,
+   "mana_cost": "{2}{U}",
+   "mana_value": 3.0,
+   "power": 1.0,
+   "rules": [
+    "<i>That Is Irrelevant</i> &mdash; {T}: Draw a card, then discard a card. When you discard a nonland card this way, put two charge counters on up to one target artifact."
+   ],
+   "subtypes": [
+    "Borg"
    ],
    "supertypes": [
     "LEGENDARY"
@@ -477161,6 +478903,27 @@
    ],
    "subtypes": [
     "Aura"
+   ],
+   "supertypes": [],
+   "toughness": null,
+   "types": [
+    "ENCHANTMENT"
+   ]
+  },
+  "Sins of the Father": {
+   "engine_name": "Sins of the Father",
+   "loyalty": null,
+   "mana_cost": "{3}{B}{R}",
+   "mana_value": 5.0,
+   "power": null,
+   "rules": [
+    "<i>(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)</i> ",
+    "I - Each opponent sacrifices a nontoken creature of their choice.",
+    "II - For each opponent, you create a 2/1 red Klingon Warrior creature token with haste.",
+    "III - Exile target player's graveyard. Each opponent loses life equal to the number of creature cards exiled this way."
+   ],
+   "subtypes": [
+    "Saga"
    ],
    "supertypes": [],
    "toughness": null,
@@ -494384,6 +496147,27 @@
     "INSTANT"
    ]
   },
+  "Species 8472": {
+   "engine_name": "Species 8472",
+   "loyalty": null,
+   "mana_cost": "{4}{G}{G}",
+   "mana_value": 6.0,
+   "power": 7.0,
+   "rules": [
+    "<i>Strange new worlds</i> &mdash; When {this} enters, you gain life equal to the number of differently named lands you control.",
+    "{this} can't be blocked by artifact creatures.",
+    "{this} can't be the target of abilities from artifact sources your opponents control."
+   ],
+   "subtypes": [
+    "Insect",
+    "Beast"
+   ],
+   "supertypes": [],
+   "toughness": 5.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Species Gorger": {
    "engine_name": "Species Gorger",
    "loyalty": null,
@@ -500916,6 +502700,28 @@
     "LEGENDARY"
    ],
    "toughness": 5.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
+  "Spock, Voice of Reason": {
+   "engine_name": "Spock, Voice of Reason",
+   "loyalty": null,
+   "mana_cost": "{2}{U}",
+   "mana_value": 3.0,
+   "power": 3.0,
+   "rules": [
+    "{2}, {T}: Draw a card for each nontoken permanent you control that entered this turn."
+   ],
+   "subtypes": [
+    "Vulcan",
+    "Human",
+    "Scientist"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 2.0,
    "types": [
     "CREATURE"
    ]
@@ -512139,6 +513945,22 @@
     "SORCERY"
    ]
   },
+  "Strategic Intervention": {
+   "engine_name": "Strategic Intervention",
+   "loyalty": null,
+   "mana_cost": "{1}{W}",
+   "mana_value": 2.0,
+   "power": null,
+   "rules": [
+    "Whenever a creature you control attacks alone, it gets +1/+1 until end of turn. Tap up to one target creature defending player controls."
+   ],
+   "subtypes": [],
+   "supertypes": [],
+   "toughness": null,
+   "types": [
+    "ENCHANTMENT"
+   ]
+  },
   "Strategic Planning": {
    "engine_name": "Strategic Planning",
    "loyalty": null,
@@ -515836,6 +517658,49 @@
     "CREATURE"
    ]
   },
+  "Sulu, Heroic Helmsman": {
+   "engine_name": "Sulu, Heroic Helmsman",
+   "loyalty": null,
+   "mana_cost": "{1}{W}",
+   "mana_value": 2.0,
+   "power": 2.0,
+   "rules": [
+    "{this} stations Spacecraft and crews Vehicles as though his power were tripled."
+   ],
+   "subtypes": [
+    "Human",
+    "Pilot"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 2.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
+  "Sulu, Space Swashbuckler": {
+   "engine_name": "Sulu, Space Swashbuckler",
+   "loyalty": null,
+   "mana_cost": "{1}{W}",
+   "mana_value": 2.0,
+   "power": 2.0,
+   "rules": [
+    "First strike",
+    "Whenever {this} becomes tapped, if an Equipment or Spacecraft entered the battlefield under your control this turn, draw a card."
+   ],
+   "subtypes": [
+    "Human",
+    "Pilot"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 2.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Sumala Rumblers": {
    "engine_name": "Sumala Rumblers",
    "loyalty": null,
@@ -519194,6 +521059,22 @@
    "toughness": null,
    "types": [
     "SORCERY"
+   ]
+  },
+  "Supper for Spiders": {
+   "engine_name": "Supper for Spiders",
+   "loyalty": null,
+   "mana_cost": "{1}{B}",
+   "mana_value": 2.0,
+   "power": null,
+   "rules": [
+    "Put onto the battlefield under your control all creature cards in your opponents' graveyards that were put there from the battlefield this turn. They are Food artifacts with \"{2}, {T}, Sacrifice this artifact: You gain 3 life.\" <i>(They lose all other types and subtypes.)</i>"
+   ],
+   "subtypes": [],
+   "supertypes": [],
+   "toughness": null,
+   "types": [
+    "INSTANT"
    ]
   },
   "Supplant Form": {
@@ -524978,6 +526859,27 @@
     "CREATURE"
    ]
   },
+  "T'Pring, Never Parted": {
+   "engine_name": "T'Pring, Never Parted",
+   "loyalty": null,
+   "mana_cost": "{3}{G}{U}",
+   "mana_value": 5.0,
+   "power": 3.0,
+   "rules": [
+    "<i>Kal-if-fee</i> &mdash; When {this} enters, choose another target creature you control and target creature an opponent controls. You may have the chosen creatures fight each other. Whenever a creature that fought this way dies this turn, you draw a card."
+   ],
+   "subtypes": [
+    "Vulcan",
+    "Citizen"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 3.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "T-45 Power Armor": {
    "engine_name": "T-45 Power Armor",
    "loyalty": null,
@@ -528665,6 +530567,26 @@
     "CREATURE"
    ]
   },
+  "Targ Wrangler": {
+   "engine_name": "Targ Wrangler",
+   "loyalty": null,
+   "mana_cost": "{2}{R}",
+   "mana_value": 3.0,
+   "power": 5.0,
+   "rules": [
+    "Menace <i>(This creature can't be blocked except by two or more creatures.)</i>",
+    "At the beginning of your end step, if {this} attacked this turn, sacrifice a nonland permanent."
+   ],
+   "subtypes": [
+    "Klingon",
+    "Warrior"
+   ],
+   "supertypes": [],
+   "toughness": 3.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Target Minotaur": {
    "engine_name": "Target Minotaur",
    "loyalty": null,
@@ -528896,6 +530818,29 @@
    "toughness": null,
    "types": [
     "ARTIFACT"
+   ]
+  },
+  "Tasha Yar, Out of Time": {
+   "engine_name": "Tasha Yar, Out of Time",
+   "loyalty": null,
+   "mana_cost": "{1}{R}",
+   "mana_value": 2.0,
+   "power": 2.0,
+   "rules": [
+    "Haste",
+    "When {this} dies, exile the top card of your library. Until the end of your next turn, you may play that card.",
+    "{2}{R}, Exile this card from your graveyard: Create a token that's a copy of this card. Sacrifice it at the beginning of the next end step. Activate only as a sorcery."
+   ],
+   "subtypes": [
+    "Human",
+    "Officer"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 1.0,
+   "types": [
+    "CREATURE"
    ]
   },
   "Tasha's Hideous Laughter": {
@@ -532536,6 +534481,25 @@
    "toughness": null,
    "types": [
     "SORCERY"
+   ]
+  },
+  "Temporal Conqueror": {
+   "engine_name": "Temporal Conqueror",
+   "loyalty": null,
+   "mana_cost": "{2}{G}",
+   "mana_value": 3.0,
+   "power": 2.0,
+   "rules": [
+    "When {this} enters, mill three cards. Then return a land card from your graveyard to your hand. If you can't, create a Treasure token."
+   ],
+   "subtypes": [
+    "Na'kuhl",
+    "Warrior"
+   ],
+   "supertypes": [],
+   "toughness": 3.0,
+   "types": [
+    "CREATURE"
    ]
   },
   "Temporal Distortion": {
@@ -540141,6 +542105,28 @@
     "ARTIFACT"
    ]
   },
+  "The Guardian of Forever": {
+   "engine_name": "The Guardian of Forever",
+   "loyalty": null,
+   "mana_cost": "{3}",
+   "mana_value": 3.0,
+   "power": 0.0,
+   "rules": [
+    "Defender",
+    "{4}, Sacrifice another nontoken creature: Return that card to the battlefield under its owner's control at the beginning of the next end step."
+   ],
+   "subtypes": [
+    "Construct"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 6.0,
+   "types": [
+    "ARTIFACT",
+    "CREATURE"
+   ]
+  },
   "The Haunt of Hightower": {
    "engine_name": "The Haunt of Hightower",
    "loyalty": null,
@@ -540175,6 +542161,24 @@
    ],
    "subtypes": [],
    "supertypes": [],
+   "toughness": null,
+   "types": [
+    "ARTIFACT"
+   ]
+  },
+  "The Holodeck": {
+   "engine_name": "The Holodeck",
+   "loyalty": null,
+   "mana_cost": "{7}",
+   "mana_value": 7.0,
+   "power": null,
+   "rules": [
+    "Once during each of your turns, you may play a permanent card you own from outside the game or from your graveyard."
+   ],
+   "subtypes": [],
+   "supertypes": [
+    "LEGENDARY"
+   ],
    "toughness": null,
    "types": [
     "ARTIFACT"
@@ -540417,6 +542421,27 @@
    "toughness": 3.0,
    "types": [
     "CREATURE"
+   ]
+  },
+  "The Inner Light": {
+   "engine_name": "The Inner Light",
+   "loyalty": null,
+   "mana_cost": "{3}{G}{W}",
+   "mana_value": 5.0,
+   "power": null,
+   "rules": [
+    "<i>(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)</i> ",
+    "I - Return target green or white creature card from your graveyard to the battlefield.",
+    "II - Choose target creature. Whenever it deals combat damage to a player this turn, you draw that many cards.",
+    "III - You gain life equal to the greatest power among creatures you control. Create a Treasure token."
+   ],
+   "subtypes": [
+    "Saga"
+   ],
+   "supertypes": [],
+   "toughness": null,
+   "types": [
+    "ENCHANTMENT"
    ]
   },
   "The Irencrag": {
@@ -540915,6 +542940,28 @@
     "ARTIFACT"
    ]
   },
+  "The Madcap Jester": {
+   "engine_name": "The Madcap Jester",
+   "loyalty": null,
+   "mana_cost": "{1}{U}{B}{R}",
+   "mana_value": 4.0,
+   "power": 3.0,
+   "rules": [
+    "Whenever {this} attacks, each opponent exiles the top card of their library.",
+    "Whenever a spell or ability you control causes one or more cards to be exiled from an opponent's library, you may play those cards until the end of your next turn. Mana of any type can be spent to cast spells this way."
+   ],
+   "subtypes": [
+    "Clown",
+    "Wizard"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 2.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "The Magic Mirror": {
    "engine_name": "The Magic Mirror",
    "loyalty": null,
@@ -541175,6 +543222,27 @@
    "toughness": 6.0,
    "types": [
     "CREATURE"
+   ]
+  },
+  "The Measure of a Man": {
+   "engine_name": "The Measure of a Man",
+   "loyalty": null,
+   "mana_cost": "{2}{W}",
+   "mana_value": 3.0,
+   "power": null,
+   "rules": [
+    "<i>(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)</i> ",
+    "I - Exile up to one target nontoken artifact or creature.",
+    "II - Investigate. <i>(Create a Clue token. It's an artifact with \"{2}, Sacrifice this artifact: Draw a card.\")</i>",
+    "III - Return the exiled card to the battlefield under its owner's control. You gain 2 life."
+   ],
+   "subtypes": [
+    "Saga"
+   ],
+   "supertypes": [],
+   "toughness": null,
+   "types": [
+    "ENCHANTMENT"
    ]
   },
   "The Meathook Massacre": {
@@ -541557,6 +543625,29 @@
     "CREATURE"
    ]
   },
+  "The Muckslinger Gang": {
+   "engine_name": "The Muckslinger Gang",
+   "loyalty": null,
+   "mana_cost": "{1}{B}{R}{G}",
+   "mana_value": 4.0,
+   "power": 3.0,
+   "rules": [
+    "Each other creature you control gets +3/+3 as long as it's not attacking or blocking.",
+    "Creature spells you control and creature cards you own in any zone other than the battlefield or the stack get +3/+3."
+   ],
+   "subtypes": [
+    "Goblin",
+    "Lizard",
+    "Beast"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 3.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "The Mycosynth Gardens": {
    "engine_name": "The Mycosynth Gardens",
    "loyalty": null,
@@ -541640,6 +543731,23 @@
    "toughness": 7.0,
    "types": [
     "CREATURE"
+   ]
+  },
+  "The Needs of the Many": {
+   "engine_name": "The Needs of the Many",
+   "loyalty": null,
+   "mana_cost": "{1}{W}",
+   "mana_value": 2.0,
+   "power": null,
+   "rules": [
+    "As an additional cost to cast this spell, sacrifice a creature.<br>",
+    "Creatures you control gain hexproof and indestructible until end of turn. You gain hexproof until end of turn. Prevent all damage that would be dealt to you this turn. Exile {this}."
+   ],
+   "subtypes": [],
+   "supertypes": [],
+   "toughness": null,
+   "types": [
+    "INSTANT"
    ]
   },
   "The Neutrinos": {
@@ -541998,6 +544106,22 @@
    "toughness": 3.0,
    "types": [
     "CREATURE"
+   ]
+  },
+  "The Promise of Kahless": {
+   "engine_name": "The Promise of Kahless",
+   "loyalty": null,
+   "mana_cost": "{4}{B}",
+   "mana_value": 5.0,
+   "power": null,
+   "rules": [
+    "You may sacrifice a Klingon or Warrior. If you do, return all other Klingon and Warrior creature cards from your graveyard to the battlefield."
+   ],
+   "subtypes": [],
+   "supertypes": [],
+   "toughness": null,
+   "types": [
+    "SORCERY"
    ]
   },
   "The Prydwen, Steel Flagship": {
@@ -543593,6 +545717,27 @@
     "LAND"
    ]
   },
+  "The Unluckiest Planeswalker": {
+   "engine_name": "The Unluckiest Planeswalker",
+   "loyalty": 4.0,
+   "mana_cost": "{2}{R}",
+   "mana_value": 3.0,
+   "power": null,
+   "rules": [
+    "<i>Rulebreaker</i> &mdash; A deck with this commander can have Aura cards of any color identity and any basic land cards.",
+    "+1: Add one mana of any color. When you spend this mana to cast an Aura spell this turn, create a 1/1 red Gremlin creature token.",
+    "-3: Discard your hand, then draw cards equal to twice the number of Auras you control. For each Aura attached to you, attach it to an opponent of your choice.",
+    "{this} can be your commander."
+   ],
+   "subtypes": [],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": null,
+   "types": [
+    "PLANESWALKER"
+   ]
+  },
   "The Unspeakable": {
    "engine_name": "The Unspeakable",
    "loyalty": null,
@@ -544041,6 +546186,28 @@
     "ENCHANTMENT"
    ]
   },
+  "The Weaver King": {
+   "engine_name": "The Weaver King",
+   "loyalty": null,
+   "mana_cost": "{4}{U}{B}",
+   "mana_value": 6.0,
+   "power": 3.0,
+   "rules": [
+    "Shadow <i>(This creature can block or be blocked by only creatures with shadow.)</i>",
+    "Whenever {this} deals combat damage to a player, they mill that many cards. Then for each opponent, put a creature card from that player's graveyard that was put there from their library this turn onto the battlefield under your control."
+   ],
+   "subtypes": [
+    "Horror",
+    "Wizard"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 6.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "The Wedding of River Song": {
    "engine_name": "The Wedding of River Song",
    "loyalty": null,
@@ -544204,6 +546371,27 @@
    "toughness": null,
    "types": [
     "LAND"
+   ]
+  },
+  "The Wrath of Khan": {
+   "engine_name": "The Wrath of Khan",
+   "loyalty": null,
+   "mana_cost": "{2}{R}",
+   "mana_value": 3.0,
+   "power": null,
+   "rules": [
+    "<i>(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)</i> ",
+    "I - {this} deals 4 damage to target creature an opponent controls. At the beginning of the next combat this turn, gain control of that creature until end of turn. Untap it. It gains haste until end of turn.",
+    "II - You may exile a card from your hand. If you do, draw a card.",
+    "III - Each opponent sacrifices a nontoken permanent of their choice."
+   ],
+   "subtypes": [
+    "Saga"
+   ],
+   "supertypes": [],
+   "toughness": null,
+   "types": [
+    "ENCHANTMENT"
    ]
   },
   "The Wretched": {
@@ -546597,6 +548785,27 @@
     "Whenever you sacrifice a Clue, venture into the dungeon. <i>(Enter the first room or advance to the next room.)</i>"
    ],
    "subtypes": [],
+   "supertypes": [],
+   "toughness": null,
+   "types": [
+    "ENCHANTMENT"
+   ]
+  },
+  "Those Old Scientists": {
+   "engine_name": "Those Old Scientists",
+   "loyalty": null,
+   "mana_cost": "{2}{U}",
+   "mana_value": 3.0,
+   "power": null,
+   "rules": [
+    "<i>(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)</i> ",
+    "I - Draw two cards, then discard two cards.",
+    "II - Return up to one target artifact, instant, or sorcery card from your graveyard to your hand.",
+    "III - Choose up to two target cards in graveyards. The owners of those cards shuffle them into their libraries."
+   ],
+   "subtypes": [
+    "Saga"
+   ],
    "supertypes": [],
    "toughness": null,
    "types": [
@@ -562118,6 +564327,30 @@
     "CREATURE"
    ]
   },
+  "Tresserhorn's Lord, Returned": {
+   "engine_name": "Tresserhorn's Lord, Returned",
+   "loyalty": null,
+   "mana_cost": "{2}{U}{B}{R}",
+   "mana_value": 5.0,
+   "power": 10.0,
+   "rules": [
+    "Trample",
+    "Indestructible",
+    "When {this} enters, sacrifice him unless you sacrifice three creatures, pay 3 life, and have target opponent draw three cards.",
+    "Whenever you sacrifice a creature, draw a card."
+   ],
+   "subtypes": [
+    "Zombie",
+    "Noble"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 4.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Trestle Troll": {
    "engine_name": "Trestle Troll",
    "loyalty": null,
@@ -566413,6 +568646,28 @@
     "CREATURE"
    ]
   },
+  "Tuvok, Chief Tactical Officer": {
+   "engine_name": "Tuvok, Chief Tactical Officer",
+   "loyalty": null,
+   "mana_cost": "{2}{U}",
+   "mana_value": 3.0,
+   "power": 2.0,
+   "rules": [
+    "Flash",
+    "When {this} enters during the declare attackers step, choose up to two target attacking creatures. For each of them, you may reselect which player or permanent that creature is attacking."
+   ],
+   "subtypes": [
+    "Vulcan",
+    "Officer"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 3.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Tuya Bearclaw": {
    "engine_name": "Tuya Bearclaw",
    "loyalty": null,
@@ -568450,6 +570705,28 @@
     "ARTIFACT"
    ]
   },
+  "U.S.S. Enterprise-C, Time-Tossed": {
+   "engine_name": "U.S.S. Enterprise-C, Time-Tossed",
+   "loyalty": null,
+   "mana_cost": "{5}",
+   "mana_value": 5.0,
+   "power": null,
+   "rules": [
+    "When {this} enters or dies, you may discard your hand. If you do, draw a card for each card discarded this way.",
+    "Station <i>(Tap another creature you control: Put charge counters equal to its power on {this}. Station only as a sorcery.)</i>",
+    "STATION 3+<br>Flying<br>6/6"
+   ],
+   "subtypes": [
+    "Spacecraft"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": null,
+   "types": [
+    "ARTIFACT"
+   ]
+  },
   "U.S.S. Enterprise-D, Galaxy-Class": {
    "engine_name": "U.S.S. Enterprise-D, Galaxy-Class",
    "loyalty": null,
@@ -568516,6 +570793,28 @@
     "ARTIFACT"
    ]
   },
+  "U.S.S. Farragut, Bold Explorer": {
+   "engine_name": "U.S.S. Farragut, Bold Explorer",
+   "loyalty": null,
+   "mana_cost": "{6}",
+   "mana_value": 6.0,
+   "power": null,
+   "rules": [
+    "<i>Landfall</i> &mdash; Whenever a land you control enters, you may put a creature card from your hand onto the battlefield. That creature gains haste. At the beginning of the next end step, put it on the bottom of your library. When you do, draw a card.",
+    "Station <i>(Tap another creature you control: Put charge counters equal to its power on {this}. Station only as a sorcery.)</i>",
+    "STATION 7+<br>4/4<br>Flying"
+   ],
+   "subtypes": [
+    "Spacecraft"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": null,
+   "types": [
+    "ARTIFACT"
+   ]
+  },
   "U.S.S. Prometheus, Prototype": {
    "engine_name": "U.S.S. Prometheus, Prototype",
    "loyalty": null,
@@ -568548,6 +570847,27 @@
     "Whenever {this} enters or deals combat damage to a player, return target creature card with mana value 4 or less from your graveyard to the battlefield with a finality counter on it.",
     "Station <i>(Tap another creature you control: Put charge counters equal to its power on {this}. Station only as a sorcery.)</i>",
     "STATION 10+<br>Flying<br>4/3"
+   ],
+   "subtypes": [
+    "Spacecraft"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": null,
+   "types": [
+    "ARTIFACT"
+   ]
+  },
+  "U.S.S. Stargazer, Here and There": {
+   "engine_name": "U.S.S. Stargazer, Here and There",
+   "loyalty": null,
+   "mana_cost": "{3}",
+   "mana_value": 3.0,
+   "power": null,
+   "rules": [
+    "Station <i>(Tap another creature you control: Put charge counters equal to its power on {this}. Station only as a sorcery.)</i>",
+    "STATION 6+<br>4/3<br>Flying<br>Picard Maneuver — Whenever {this} attacks, create a tapped and attacking 4/3 colorless Spacecraft Illusion artifact creature token with flying. Exile that token at end of combat."
    ],
    "subtypes": [
     "Spacecraft"
@@ -572994,6 +575314,27 @@
    "toughness": null,
    "types": [
     "ARTIFACT"
+   ]
+  },
+  "Unification": {
+   "engine_name": "Unification",
+   "loyalty": null,
+   "mana_cost": "{3}{W}{U}",
+   "mana_value": 5.0,
+   "power": null,
+   "rules": [
+    "<i>(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)</i> ",
+    "I - The owner of up to one target creature draws two cards, then shuffles that creature into their library.",
+    "II - You may put a Spacecraft card from your hand or graveyard onto the battlefield.",
+    "III - You and target opponent each draw two cards."
+   ],
+   "subtypes": [
+    "Saga"
+   ],
+   "supertypes": [],
+   "toughness": null,
+   "types": [
+    "ENCHANTMENT"
    ]
   },
   "Unified Front": {
@@ -587572,6 +589913,27 @@
     "CREATURE"
    ]
   },
+  "Virtual Assistant": {
+   "engine_name": "Virtual Assistant",
+   "loyalty": null,
+   "mana_cost": "{1}{U}",
+   "mana_value": 2.0,
+   "power": 3.0,
+   "rules": [
+    "Defender",
+    "Whenever you cast a spell using teamwork, create a 1/1 colorless Robot Hero artifact creature token with flying."
+   ],
+   "subtypes": [
+    "Illusion",
+    "Advisor"
+   ],
+   "supertypes": [],
+   "toughness": 3.0,
+   "types": [
+    "ARTIFACT",
+    "CREATURE"
+   ]
+  },
   "Virtue of Courage": {
    "engine_name": "Virtue of Courage",
    "loyalty": null,
@@ -592592,6 +594954,27 @@
     "INSTANT"
    ]
   },
+  "Vox, Child of the Collective": {
+   "engine_name": "Vox, Child of the Collective",
+   "loyalty": null,
+   "mana_cost": "{4}{U}",
+   "mana_value": 5.0,
+   "power": 3.0,
+   "rules": [
+    "When {this} enters and at the beginning of your first main phase, the next artifact creature spell and the next Spacecraft spell you cast this turn have undaunted."
+   ],
+   "subtypes": [
+    "Borg"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 3.0,
+   "types": [
+    "ARTIFACT",
+    "CREATURE"
+   ]
+  },
   "Voyage Home": {
    "engine_name": "Voyage Home",
    "loyalty": null,
@@ -593267,6 +595650,22 @@
    "toughness": null,
    "types": [
     "LAND"
+   ]
+  },
+  "Vulcan Mind-Meld": {
+   "engine_name": "Vulcan Mind-Meld",
+   "loyalty": null,
+   "mana_cost": "{U}",
+   "mana_value": 1.0,
+   "power": null,
+   "rules": [
+    "Target opponent looks at the top card of your library, then exiles it face down. You look at the top two cards of their library, then exile them face down. For each card exiled this way, the player who exiled it may play it for as long as it remains exiled. Mana of any type can be spent to cast spells this way."
+   ],
+   "subtypes": [],
+   "supertypes": [],
+   "toughness": null,
+   "types": [
+    "SORCERY"
    ]
   },
   "Vulpikeet": {
@@ -603988,6 +606387,28 @@
     "ENCHANTMENT"
    ]
   },
+  "Whirlwind, Killer Cyclone": {
+   "engine_name": "Whirlwind, Killer Cyclone",
+   "loyalty": null,
+   "mana_cost": "{2}{R}",
+   "mana_value": 3.0,
+   "power": 2.0,
+   "rules": [
+    "Haste",
+    "Whenever one or more creatures you control that entered this turn attack a player, target creature that player controls can't block this turn."
+   ],
+   "subtypes": [
+    "Mutant",
+    "Villain"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 3.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Whirlwing Stormbrood": {
    "engine_name": "Whirlwing Stormbrood",
    "loyalty": null,
@@ -606761,6 +609182,27 @@
     "LEGENDARY"
    ],
    "toughness": 5.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
+  "Will Riker, First in the Field": {
+   "engine_name": "Will Riker, First in the Field",
+   "loyalty": null,
+   "mana_cost": "{3}{R}",
+   "mana_value": 4.0,
+   "power": 4.0,
+   "rules": [
+    "At the beginning of combat on your turn, reveal cards from the top of your library until you reveal two land cards. Put those land cards onto the battlefield and the rest on the bottom of your library in a random order. Sacrifice those lands at the beginning of your next end step."
+   ],
+   "subtypes": [
+    "Human",
+    "Officer"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 3.0,
    "types": [
     "CREATURE"
    ]
@@ -618300,6 +620742,28 @@
     "CREATURE"
    ]
   },
+  "Yume, Chronicler of Valor": {
+   "engine_name": "Yume, Chronicler of Valor",
+   "loyalty": null,
+   "mana_cost": "{1}{W}",
+   "mana_value": 2.0,
+   "power": 1.0,
+   "rules": [
+    "The first spell you cast during each of your turns has assist. <i>(As you cast a spell with assist, you may choose another player. They may pay some or all of the generic mana in the spell's cost.)</i>",
+    "When you cast that spell, if another player spent mana to cast it, you and that player each draw a card."
+   ],
+   "subtypes": [
+    "Human",
+    "Druid"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 2.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
   "Yuna's Decision": {
    "engine_name": "Yuna's Decision",
    "loyalty": null,
@@ -619392,6 +621856,29 @@
     "LEGENDARY"
    ],
    "toughness": 4.0,
+   "types": [
+    "CREATURE"
+   ]
+  },
+  "Zefram Cochrane, Warp Pioneer": {
+   "engine_name": "Zefram Cochrane, Warp Pioneer",
+   "loyalty": null,
+   "mana_cost": "{2}{U}",
+   "mana_value": 3.0,
+   "power": 2.0,
+   "rules": [
+    "You may look at the top card of your library any time.",
+    "Once during each of your turns, you may cast an artifact spell from the top of your library.",
+    "Spacecraft you control enter with two additional charge counters on them."
+   ],
+   "subtypes": [
+    "Human",
+    "Pilot"
+   ],
+   "supertypes": [
+    "LEGENDARY"
+   ],
+   "toughness": 3.0,
    "types": [
     "CREATURE"
    ]
@@ -622686,14 +625173,14 @@
  ],
  "missing": [],
  "provenance": {
-  "database_sha256": "a3c8be9f583d2f4e77784d0435301d6cd047fa34f817fa98a05512eb757675e6",
-  "declared_engine_commit": "7f869c9bc684f1d9f3a772f6b8a69e50c193ff49",
+  "database_sha256": "e3a2a3d92e5d9bbc0fe2ed172e320965dba325df13c6474ea4851a49908b74d2",
+  "declared_engine_commit": "31e529117ac48124f62da7612f48dda6cea7db75",
   "declared_engine_source_url": "https://github.com/moeendres-png/mage",
-  "exported_at": "2026-12-27T11:53:56Z"
+  "exported_at": "2026-12-30T20:31:35Z"
  },
  "retained_catalog": {
   "card_count": 7231,
-  "sha256": "d44419c611a631f4cb532c1a277598b780b80a1d70b06166627f60015bdae3a3"
+  "sha256": "aaef8b5e16a1b94ec741aa65543071aee558b43a6c4f62d5fccdea6babd97da9"
  },
  "retained_lookup": {
   "a little chat": "A Little Chat",
