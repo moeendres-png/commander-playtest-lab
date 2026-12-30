@@ -22,7 +22,7 @@ const StudioRecommend = (() => {
     ["win_conditions", "Win conditions", "Siegwege"],
     ["weaknesses", "Weaknesses", "Schwächen"],
   ];
-  const view = { filter: "all", style: null, answer: null, painted: "", undo: new Map(), busy: false, focus: null, wrap: null, watching: false };
+  const view = { filter: "all", picked: null, answer: null, painted: "", undo: new Map(), busy: false, focus: null, wrap: null, watching: false };
 
   const requestBody = (deps) => ({ commander: deps.commander, cards: deps.entries(), players: deps.players(), ...deps.cutOrder() });
   const currentKey = (deps) => JSON.stringify([deps.deckKey(), requestBody(deps)]);
@@ -74,19 +74,23 @@ const StudioRecommend = (() => {
 
   const heading = (h) => h("h3", {}, copy("Recommendations ", "Empfehlungen "), h("span", { class: "pill" }, copy("Proposal", "Vorschlag")));
 
-  function sourceLink(h, source, long) {
+  function sourceLink(h, source, label) {
     const marks = [
       source.status === "snippet_only" ? copy("search excerpt only", "nur Suchausschnitt") : "",
       source.transfer ? copy("transferred from another deck", "aus anderem Deck übertragen") : "",
     ].filter(Boolean);
-    const label = long ? `${source.author_or_site}: ${source.title}` : source.author_or_site;
     return h("span", { class: "recommend-source" },
       /^https?:\/\//.test(source.url)
         ? h("a", { href: source.url, target: "_blank", rel: "noreferrer noopener", title: source.title }, label)
         : label,
       marks.length ? h("span", { class: "muted" }, ` (${marks.join(", ")})`) : null);
   }
-  const sourceList = (h, data, ids) => ids.map((id) => data.sources.find((item) => item.id === id)).filter(Boolean).map((item) => sourceLink(h, item, false));
+  // Named by the site; by the page title where the same list names that site more than once.
+  function sourceList(h, data, ids) {
+    const found = ids.map((id) => data.sources.find((item) => item.id === id)).filter(Boolean);
+    const shared = (item) => found.filter((other) => other.author_or_site === item.author_or_site).length > 1;
+    return found.map((item) => sourceLink(h, item, shared(item) ? item.title : item.author_or_site));
+  }
   const term = (h, label, ...value) => [h("dt", {}, label), h("dd", {}, ...value)];
 
   function paint(wrap, deps) {
@@ -96,43 +100,43 @@ const StudioRecommend = (() => {
       wrap.replaceChildren(heading(h), h("p", { class: "muted" }, copy("No research is stored for this commander.", "Für diesen Commander ist keine Recherche gespeichert.")));
       return;
     }
-    const remembered = StudioUI.recall(`studio.recommend.style.${deps.commander}`, "");
-    const style = data.styles.find((item) => item.id === (view.style || remembered)) || data.styles[0];
+    const remembered = StudioUI.recall(`studio.recommend.playstyle.${deps.commander}`, "");
+    const chosen = data.styles.find((item) => item.id === (view.picked || remembered)) || data.styles[0];
     const redraw = () => { paint(wrap, deps); restoreFocus(wrap); };
     const chip = (focus, label, on, pick) => h("button", {
       type: "button", class: "chip" + (on ? " on" : ""), "aria-pressed": String(on), dataset: { focus },
       onclick: () => { view.focus = focus; pick(); redraw(); },
     }, label);
     const shows = FILTERS.find(([key]) => key === view.filter)[3];
-    const cards = style.recommendations.filter(shows);
+    const cards = chosen.recommendations.filter(shows);
     wrap.replaceChildren(...[
       heading(h),
       h("p", { class: "note" }, said(data.note), ` ${copy("Researched", "Recherchiert")}: ${data.observed_on}.`),
       data.rating_unavailable ? h("p", { class: "note" }, copy("Card ratings unavailable.", "Kartenbewertungen nicht verfügbar.")) : null,
       h("div", { class: "chips", role: "group", "aria-label": copy("Playstyle", "Spielweise") },
-        data.styles.map((item) => chip(`style:${item.id}`, said(item.title), item === style, () => {
-          view.style = item.id;
-          StudioUI.remember(`studio.recommend.style.${deps.commander}`, item.id);
+        data.styles.map((item) => chip(`playstyle:${item.id}`, said(item.title), item === chosen, () => {
+          view.picked = item.id;
+          StudioUI.remember(`studio.recommend.playstyle.${deps.commander}`, item.id);
         }))),
       h("div", { class: "card-box" },
-        h("h4", {}, said(style.title)),
-        h("dl", { class: "recommend-terms" }, SECTIONS.flatMap(([key, en, de]) => term(h, copy(en, de), said(style[key]),
-          style.inferred.includes(key) ? h("span", { class: "note recommend-inferred" }, copy("Inferred: the research's own reading, not quoted from a source.", "Abgeleitet: Einschätzung der Recherche, kein Zitat aus einer Quelle.")) : null))),
-        style.sources.length ? h("p", { class: "note" }, copy("Sources: ", "Quellen: "), sourceList(h, data, style.sources)) : null),
+        h("h4", {}, said(chosen.title)),
+        h("dl", { class: "recommend-terms" }, SECTIONS.flatMap(([key, en, de]) => term(h, copy(en, de), said(chosen[key]),
+          chosen.inferred.includes(key) ? h("span", { class: "note recommend-inferred" }, copy("Inferred: the research's own reading, not quoted from a source.", "Abgeleitet: Einschätzung der Recherche, kein Zitat aus einer Quelle.")) : null))),
+        chosen.sources.length ? h("p", { class: "note" }, copy("Sources: ", "Quellen: "), sourceList(h, data, chosen.sources)) : null),
       h("div", { class: "chips", role: "group", "aria-label": copy("Filter the cards", "Karten filtern") },
-        FILTERS.map(([key, en, de, test]) => chip(`filter:${key}`, `${copy(en, de)} (${num(style.recommendations.filter(test).length)})`, key === view.filter, () => { view.filter = key; }))),
+        FILTERS.map(([key, en, de, test]) => chip(`filter:${key}`, `${copy(en, de)} (${num(chosen.recommendations.filter(test).length)})`, key === view.filter, () => { view.filter = key; }))),
       h("p", { class: "note" }, copy("Each cut is meant for one swap alone and is recomputed after a takeover.", "Jeder Schnitt gilt für einen Tausch allein und wird nach einer Übernahme neu berechnet.")),
       cards.length
         ? h("ul", { class: "recommend-list" }, cards.map((card) => row(h, deps, data, card)))
         : h("p", { class: "muted", role: "status" }, copy("No card matches this filter.", "Keine Karte passt zu diesem Filter.")),
-      style.refused.length ? h("p", { class: "note" }, copy("Not offered (card data): ", "Nicht angeboten (Kartendaten): "),
-        style.refused.map((item) => `${item.name} (${item.reason === "not_legal" ? copy("not legal in Commander", "in Commander nicht legal") : copy("outside the color identity", "außerhalb der Farbidentität")})`).join(", ")) : null,
+      chosen.refused.length ? h("p", { class: "note" }, copy("Not offered (card data): ", "Nicht angeboten (Kartendaten): "),
+        chosen.refused.map((item) => `${item.name} (${item.reason === "not_legal" ? copy("not legal in Commander", "in Commander nicht legal") : copy("outside the color identity", "außerhalb der Farbidentität")})`).join(", ")) : null,
       data.disagreements.length ? h("details", {},
         h("summary", { dataset: { focus: "disagreements" } }, copy(`Where the sources disagree (${num(data.disagreements.length)})`, `Wo die Quellen sich widersprechen (${num(data.disagreements.length)})`)),
         h("ul", {}, data.disagreements.map((item) => h("li", {}, said(item), " ", sourceList(h, data, item.sources))))) : null,
       h("details", {},
         h("summary", { dataset: { focus: "sources" } }, copy(`All sources (${num(data.sources.length)})`, `Alle Quellen (${num(data.sources.length)})`)),
-        h("ul", {}, data.sources.map((item) => h("li", {}, sourceLink(h, item, true),
+        h("ul", {}, data.sources.map((item) => h("li", {}, sourceLink(h, item, `${item.author_or_site}: ${item.title}`),
           h("span", { class: "muted" }, ` · ${item.published || copy("no date", "ohne Datum")} · ${copy("accessed", "abgerufen")} ${item.accessed}`))))),
     ].filter(Boolean));
   }

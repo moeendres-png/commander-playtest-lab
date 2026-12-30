@@ -1,7 +1,7 @@
 # Researched playstyles (BUILD, tab "Recommendations")
 
 One file per commander (`chulane.json`, `tam.json`), schema `studio-playstyles-1`, read by
-`src/commander_lab/studio/playstyles.py`. Each file holds the sources, the playstyles with plan,
+`src/commander_lab/studio/playstyle_data.py`. Each file holds the sources, the playstyles with plan,
 mulligan, turn plan, win conditions and weaknesses, the recommended cards per playstyle and where the
 sources disagree. Refs #2630.
 

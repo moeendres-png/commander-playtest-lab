@@ -174,7 +174,7 @@ test("a redraw of the deck panel gives the focused control its focus back", asyn
   buttons(page.body(), "Style two (en)")[0].props.onclick();
   focused.length = 0;
   page.render(); // the editor redraws the tab, for example after the draft was saved
-  assert.deepEqual(focused.slice(0, 1), ["style:two"]);
+  assert.deepEqual(focused.slice(0, 1), ["playstyle:two"]);
 });
 
 // "Take over" may wait for the purchase pool; what was clicked must still be what is edited.
@@ -287,4 +287,17 @@ test("the purchase pool has one switch, for its checkbox and for a recommended c
   }
   assert.ok(app.includes('await setUnownedPool($("f-unowned").checked)'));
   assert.ok(app.includes("showUnowned: () => setUnownedPool(true)"));
+});
+
+test("sources of one card that share a site are told apart by their page title", async () => {
+  const data = answer();
+  const source = (id, site, title) => ({ ...data.sources[0], id, author_or_site: site, title, url: "https://example.org/" + id });
+  data.sources.push(source("a", "Same site", "Commander page"), source("b", "Same site", "Theme page"), source("c", "Other site", "Its article"));
+  data.styles[0].recommendations = [rec({ name: "Mine", sources: ["a", "b", "c"] }), rec({ name: "Held", sources: ["a", "c"] })];
+  const page = setup({ data });
+  await settle();
+  const links = walk(page.body()).filter((node) => node.tag === "li" && node.props.class === "card-box")
+    .map((card) => walk(card).filter((node) => node.tag === "a").map(text));
+  // only a site named twice for the same card changes its link text
+  assert.deepEqual(links, [["Commander page", "Theme page", "Other site"], ["Same site", "Other site"]]);
 });

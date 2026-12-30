@@ -65,6 +65,7 @@ from . import (
     paired_comparison,
     paired_series,
     play,
+    playstyle_data,
     playstyles,
     postgame,
     queries,
@@ -3605,7 +3606,7 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
             )
         except KeyError as error:
             raise HTTPException(404, f"unknown card or commander: {error}") from error
-        except playstyles.PlaystyleError as error:
+        except playstyle_data.PlaystyleError as error:
             raise HTTPException(500, f"stored research is not usable: {error}") from error
         finally:
             store.close()

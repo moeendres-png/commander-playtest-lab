@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from commander_lab.studio import StudioStore, builder, playstyles, ratings
+from commander_lab.studio import StudioStore, builder, playstyle_data, ratings
 from commander_lab.studio.web import create_app
 from tests.unit.studio_synth import SOURCE, add_card, make_store
 
@@ -115,7 +115,7 @@ def _write(folder: Path, data: Json) -> Path:
 def research(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     folder = tmp_path / "playstyles"
     _write(folder, _research())
-    monkeypatch.setattr(playstyles, "FOLDER", folder)
+    monkeypatch.setattr(playstyle_data, "FOLDER", folder)
     return folder
 
 
@@ -219,27 +219,27 @@ def _by_name(answer: Json) -> dict[str, Json]:
 
 
 def test_the_loader_reads_a_valid_file(research: Path) -> None:
-    found = playstyles.load(CHULANE)
+    found = playstyle_data.load(CHULANE)
     assert found is not None
     assert [style["id"] for style in found["styles"]] == ["bounce"]
     assert found["styles"][0]["inferred"] == ["mulligan"]
-    assert playstyles.recommended_oracle_ids([CHULANE]) >= {"o-drake", "o-shop"}
+    assert playstyle_data.recommended_oracle_ids([CHULANE]) >= {"o-drake", "o-shop"}
 
 
 def test_no_file_and_no_researched_commander_are_no_research(research: Path) -> None:
     (research / "chulane.json").unlink()
-    assert playstyles.load(CHULANE) is None
-    assert playstyles.load("Somebody Else") is None
-    assert playstyles.recommended_oracle_ids([CHULANE]) == frozenset()
+    assert playstyle_data.load(CHULANE) is None
+    assert playstyle_data.load("Somebody Else") is None
+    assert playstyle_data.recommended_oracle_ids([CHULANE]) == frozenset()
 
 
 def test_a_changed_file_is_read_again(research: Path) -> None:
-    first = playstyles.load(CHULANE)
+    first = playstyle_data.load(CHULANE)
     assert first is not None
     changed = _research()
     changed["observed_on"] = "2027-01-02 changed"
     _write(research, changed)
-    second = playstyles.load(CHULANE)
+    second = playstyle_data.load(CHULANE)
     assert second is not None and second["observed_on"] == "2027-01-02 changed"
 
 
@@ -332,9 +332,9 @@ def test_a_broken_file_fails_closed(research: Path, spoil: Callable[[Json], None
     data = _research()
     spoil(data)
     _write(research, data)
-    with pytest.raises(playstyles.PlaystyleError):
-        playstyles.load(CHULANE)
-    assert playstyles.recommended_oracle_ids([CHULANE]) == frozenset()
+    with pytest.raises(playstyle_data.PlaystyleError):
+        playstyle_data.load(CHULANE)
+    assert playstyle_data.recommended_oracle_ids([CHULANE]) == frozenset()
 
 
 def test_the_route_reports_ownership_deck_state_and_unknowns(
@@ -621,7 +621,7 @@ def test_the_purchase_pool_holds_the_recommended_cards(
 def test_the_committed_research_names_legal_cards_in_the_commander_colours(
     deck: str, commander: str
 ) -> None:
-    found = playstyles.load(commander)
+    found = playstyle_data.load(commander)
     assert found is not None, deck
     cards = json.loads((ROOT / "data/cards/pilot_card_knowledge.json").read_text(encoding="utf-8"))[
         "cards"
@@ -662,7 +662,7 @@ def test_the_committed_texts_hold_what_the_review_corrected() -> None:
     for deck, raw in both.items():
         assert not re.search(r"Game.?Changer", raw), deck  # the Studio shows that flag itself
         assert "took this card out" not in raw and "aus dem Deck genommen" not in raw, deck
-    tam = playstyles.load(ratings.DECKS["tam"])
+    tam = playstyle_data.load(ratings.DECKS["tam"])
     assert tam is not None
     loops = next(style for style in tam["styles"] if style["id"] == "veil_loops")
     assert "Temporal Archmage und Carth" not in loops["plan"]["de"]  # Carth untaps nothing

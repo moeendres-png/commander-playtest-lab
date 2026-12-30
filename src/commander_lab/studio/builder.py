@@ -30,6 +30,7 @@ from . import cache, tam_shortlist_store
 from .answer_cache import ContentStamp, content_stamp
 from .decks import RevisionCard, color_set, copy_limit, list_rows
 from .german_names import load_german_names
+from .playstyle_data import recommended_oracle_ids
 from .store import BINDING_KINDS, StudioStore, ensure_scryfall_cards, now_utc
 from .tam_shortlist import ShortlistRefused, VariantView
 
@@ -742,7 +743,6 @@ def _unowned_pool_cards(
     limits, N and the number of cards per criterion). No prices, no subjective ratings."""
     from .images import valid_image_url
     from .labels import card_labels as _card_labels
-    from .playstyles import recommended_oracle_ids
 
     db = store.connection
     # Deduplicating casefolded union over the underlying deck-id sets: different spellings
