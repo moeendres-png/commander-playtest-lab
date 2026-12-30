@@ -113,6 +113,8 @@ def test_page_shows_the_figures_with_the_model_and_the_reason_when_unknown() -> 
     script = (
         "globalThis.document = {documentElement: {lang: 'de'}};"
         + _ui_helpers_prelude()
+        # German mode: the slices below do not contain paired.js's two copy helpers
+        + "const pairedCopy = (_english, german) => german; const pairedServer = (text) => text;"
         + body
         + "const h = (tag, attrs, ...kids) => kids.flat().filter(Boolean).join(' ');"
         + f"console.log(JSON.stringify([{json.dumps(known)}, {json.dumps(unknown)}, null]"

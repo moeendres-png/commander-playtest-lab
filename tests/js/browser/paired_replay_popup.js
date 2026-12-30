@@ -23,6 +23,8 @@ const path = require("node:path");
       return { request, respond };
     };
     const page = await browser.newPage({ viewport: { width: 1100, height: 800 } });
+    // the texts waited for below are those of German mode
+    await page.addInitScript(() => localStorage.setItem("studio.workspace.language", "de"));
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.route("**/*", async (route) => {

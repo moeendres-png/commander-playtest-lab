@@ -26,7 +26,7 @@ test("manual same-role pages preserve server order without a new query or deck c
       state: { list: new Map(), byId: new Map(candidates.map(card => [card.card_id, card])) },
       api: async () => { calls++; return { roles: ["ramp"], candidates, of: 12 }; },
       buildCopy: (en, german) => de ? german : en, roleName: String, buildNum: String, buildServerText: String,
-      StudioUI: { num: String, englishError: String }, cohortName: String, deckSeriesCardEvidence: () => null, buildSeriesH: {},
+      StudioUI: { num: String, englishError: String }, cohortName: String, deckSeriesCardEvidence: () => null,
     });
     await render(into, { card_id: "target" });
     const pages = all(into, "select");

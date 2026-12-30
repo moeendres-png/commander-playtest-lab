@@ -181,7 +181,7 @@ const UI = ctx.StudioUI;
 def _run_node(body: str) -> object:
     script = _VM.replace("__UI__", json.dumps(UI.read_text(encoding="utf-8"))) + body
     done = subprocess.run(
-        [_node(), "-e", script], capture_output=True, text=True, check=False, cwd=STATIC
+        [_node(), "-"], input=script, capture_output=True, text=True, check=False, cwd=STATIC
     )
     assert done.returncode == 0, done.stdout + done.stderr
     return json.loads(done.stdout)

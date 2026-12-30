@@ -19,77 +19,91 @@
 // Games with a human seat (#1662, PLAYED_GAME) are their own cohort: counted in no figure here,
 // named apart with their own n and origin (played_cohort); a missing count reads "unbekannt".
 
+function outcomesCopy(english, german) {
+  return typeof StudioLocale === "undefined" || StudioLocale.language === "de" ? german : english;
+}
+// A sentence the server wrote, in the page language (ui.js holds the map).
+function outcomesServer(text) {
+  if (!text || !outcomesCopy(true, false) || typeof StudioUI === "undefined" || !StudioUI.englishError) return text;
+  // the unknown values of a stratum stand inside English warnings
+  const axes = { Stand: "revision", Tischgröße: "table size", Pilot: "pilot" };
+  return StudioUI.englishError(String(text)).replace(/(Stand|Tischgröße|Pilot) unbekannt/g, (_, axis) => `${axes[axis]} unknown`);
+}
+
 const OUTCOMES_CARD_ORDER = { MEASURED: 0, INSUFFICIENT_SAMPLE: 1 };
 const OUTCOMES_DIM_THRESHOLD = 30;
-const OUTCOMES_BIAS_WARNING = "Gezogen-Raten sind expositionsverzerrt (gewonnene Partien sind länger); "
-  + "Gespielt-Raten überzeichnen Finisher. Entscheidend ist die Differenz mit CI, nicht die Roh-Rate.";
+const OUTCOMES_BIAS_WARNING = outcomesCopy(
+  "Rates for drawn cards are biased by exposure (won games are longer); "
+  + "rates for played cards overstate finishers. What counts is the difference with its CI, not the raw rate.",
+  "Gezogen-Raten sind expositionsverzerrt (gewonnene Partien sind länger); "
+  + "Gespielt-Raten überzeichnen Finisher. Entscheidend ist die Differenz mit CI, nicht die Roh-Rate.");
 
 const OUTCOMES_QUAL_LABELS = {
-  QUALIFIED: "QUALIFIED (qualifiziert)",
-  BRIDGE_AHEAD_OF_QUALIFICATION: "BRIDGE_AHEAD_OF_QUALIFICATION (Bridge neuer als Qualifizierung)",
+  QUALIFIED: outcomesCopy("QUALIFIED", "QUALIFIED (qualifiziert)"),
+  BRIDGE_AHEAD_OF_QUALIFICATION: outcomesCopy("BRIDGE_AHEAD_OF_QUALIFICATION (bridge newer than the qualification)", "BRIDGE_AHEAD_OF_QUALIFICATION (Bridge neuer als Qualifizierung)"),
 };
 
 const outcomesDeckHash = (revisionId) => {
-  if (!revisionId || typeof revisionId !== "string") return "unbekannt";
+  if (!revisionId || typeof revisionId !== "string") return outcomesCopy("unknown", "unbekannt");
   const at = revisionId.indexOf("@");
   return at >= 0 && at + 1 < revisionId.length ? revisionId.slice(at + 1) : revisionId;
 };
 
 const outcomesPp = (value) =>
-  value === null || value === undefined ? "zu wenig Daten" : `${value >= 0 ? "+" : ""}${StudioUI.num(value, 1)} pp`;
+  value === null || value === undefined ? outcomesCopy("too little data", "zu wenig Daten") : `${value >= 0 ? "+" : ""}${StudioUI.num(value, 1)} pp`;
 
 const outcomesPpInterval = (ci) =>
-  Array.isArray(ci) && ci.length === 2 ? `[${outcomesPp(ci[0])}; ${outcomesPp(ci[1])}]` : "zu wenig Daten";
+  Array.isArray(ci) && ci.length === 2 ? `[${outcomesPp(ci[0])}; ${outcomesPp(ci[1])}]` : outcomesCopy("too little data", "zu wenig Daten");
 
 const outcomesPctInterval = (rate, ci) => {
-  if (rate === null || rate === undefined) return "zu wenig Daten";
+  if (rate === null || rate === undefined) return outcomesCopy("too little data", "zu wenig Daten");
   const pct = StudioUI.pct(rate);
   if (!Array.isArray(ci) || ci.length !== 2) return pct;
   return `${pct} [${StudioUI.pct(ci[0])}; ${StudioUI.pct(ci[1])}]`;
 };
 
 const outcomesRatio = (wins, games) => {
-  if (games === null || games === undefined || games <= 0) return "unbekannt";
+  if (games === null || games === undefined || games <= 0) return outcomesCopy("unknown", "unbekannt");
   const w = Number.isInteger(wins) ? StudioUI.num(wins, 0) : StudioUI.num(wins, 1);
   return `${w} / ${StudioUI.num(games, 0)}`;
 };
 
-const outcomesInt = (value) => (typeof value === "number" ? StudioUI.num(value, 0) : "unbekannt");
+const outcomesInt = (value) => (typeof value === "number" ? StudioUI.num(value, 0) : outcomesCopy("unknown", "unbekannt"));
 
 const outcomesShortHash = (value) =>
-  typeof value === "string" && value ? (value.length > 12 ? `${value.slice(0, 12)}…` : value) : "unbekannt";
+  typeof value === "string" && value ? (value.length > 12 ? `${value.slice(0, 12)}…` : value) : outcomesCopy("unknown", "unbekannt");
 
 // The table size of a stratum (#1683): read from the log header, never guessed.
 const outcomesTableSize = (value) =>
   Number.isInteger(value) && value > 0
-    ? `Tischgröße: ${StudioUI.num(value, 0)} ${value === 1 ? "Sitz" : "Sitze"}`
-    : "Tischgröße unbekannt";
+    ? outcomesCopy(`Table size: ${StudioUI.num(value, 0)} ${value === 1 ? "seat" : "seats"}`, `Tischgröße: ${StudioUI.num(value, 0)} ${value === 1 ? "Sitz" : "Sitze"}`)
+    : outcomesCopy("Table size unknown", "Tischgröße unbekannt");
 
 // The strata axes of card_outcomes.STRATUM_AXES in its order (#1687; a test pins field, order,
 // pooled and the unknown label to it). `text` names a known value, `detail` explains an unknown one.
 const outcomesKnownText = (value) => typeof value === "string" && value !== "";
 const OUTCOMES_AXES = [
   {
-    field: "deck_hash", name: "Deck-Stand", unknown: "Stand unbekannt", pooled: true,
-    detail: "Partien ohne Deck-Hash im Protokoll",
-    known: outcomesKnownText, text: (v) => `Deck-Stand ${outcomesShortHash(v)}`,
+    field: "deck_hash", name: outcomesCopy("deck revision", "Deck-Stand"), unknown: outcomesCopy("Revision unknown", "Stand unbekannt"), pooled: true,
+    detail: outcomesCopy("games without a deck hash in the log", "Partien ohne Deck-Hash im Protokoll"),
+    known: outcomesKnownText, text: (v) => outcomesCopy(`Deck revision ${outcomesShortHash(v)}`, `Deck-Stand ${outcomesShortHash(v)}`),
   },
   {
-    field: "table_size", name: "Tischgröße", unknown: "Tischgröße unbekannt", pooled: false,
-    detail: "Protokollkopf ohne vollständige Sitzliste",
+    field: "table_size", name: outcomesCopy("table size", "Tischgröße"), unknown: outcomesCopy("Table size unknown", "Tischgröße unbekannt"), pooled: false,
+    detail: outcomesCopy("log header without a complete seat list", "Protokollkopf ohne vollständige Sitzliste"),
     known: (v) => Number.isInteger(v) && v > 0, text: (v) => outcomesTableSize(v),
   },
   {
-    field: "pilot_fingerprint", name: "Pilot-Fingerabdruck", unknown: "Pilot unbekannt", pooled: false,
-    detail: "Protokollkopf ohne Pilot-Fingerabdruck, aus der Zeit vor dem Fingerabdruck",
-    known: outcomesKnownText, text: (v) => `Pilot-Fingerabdruck ${outcomesShortHash(v)}`,
+    field: "pilot_fingerprint", name: outcomesCopy("pilot fingerprint", "Pilot-Fingerabdruck"), unknown: outcomesCopy("Pilot unknown", "Pilot unbekannt"), pooled: false,
+    detail: outcomesCopy("log header without a pilot fingerprint, from before the fingerprint existed", "Protokollkopf ohne Pilot-Fingerabdruck, aus der Zeit vor dem Fingerabdruck"),
+    known: outcomesKnownText, text: (v) => outcomesCopy(`Pilot fingerprint ${outcomesShortHash(v)}`, `Pilot-Fingerabdruck ${outcomesShortHash(v)}`),
   },
 ];
 const OUTCOMES_CELL_AXES = OUTCOMES_AXES.filter((axis) => !axis.pooled);
 
 // "a", "a und b", "a, b und c"
 const outcomesAnd = (items) =>
-  items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} und ${items[items.length - 1]}`;
+  items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} ${outcomesCopy("and", "und")} ${items[items.length - 1]}`;
 const outcomesAxisNames = (axes = OUTCOMES_AXES) => outcomesAnd(axes.map((axis) => axis.name));
 const outcomesAxisKnown = (axis, stratum) => axis.known(stratum[axis.field]);
 const outcomesAxisText = (axis, stratum, detail = false) => {
@@ -99,32 +113,41 @@ const outcomesAxisText = (axis, stratum, detail = false) => {
 // The cell of a table (#1687): its value of every axis that is never pooled.
 const outcomesCellName = (table) => OUTCOMES_CELL_AXES.map((axis) => outcomesAxisText(axis, table)).join(" · ");
 
-const OUTCOMES_APART_SENTENCE = "Jede Schicht steht unten einzeln mit n/N und Herkunft.";
-const OUTCOMES_CELL_SENTENCE = `Deck-Stände derselben Kombination aus ${outcomesAxisNames(OUTCOMES_CELL_AXES)} werden unten in einem eigenen Abschnitt geschichtet zusammengeführt.`;
+const OUTCOMES_APART_SENTENCE = outcomesCopy("Every stratum is listed below on its own with n/N and provenance.", "Jede Schicht steht unten einzeln mit n/N und Herkunft.");
+const OUTCOMES_CELL_SENTENCE = outcomesCopy(`Deck revisions with the same combination of ${outcomesAxisNames(OUTCOMES_CELL_AXES)} are combined stratified below in a section of their own.`, `Deck-Stände derselben Kombination aus ${outcomesAxisNames(OUTCOMES_CELL_AXES)} werden unten in einem eigenen Abschnitt geschichtet zusammengeführt.`);
 
-// Why strata of several table sizes stay apart (#1683), in German: the base win rate differs.
+// Why strata of several table sizes stay apart (#1683): the base win rate differs.
 function outcomesTableSizeReason(values) {
   const sizes = Array.isArray(values) ? values.filter((v) => Number.isInteger(v) && v > 0) : [];
   const list = sizes.map((v) => StudioUI.num(v, 0)).join(", ");
-  const bases = sizes.map((v) => `bei ${StudioUI.num(v, 0)} Sitzen 1/${StudioUI.num(v, 0)}`).join(", ");
-  return `Nicht zusammengeführt: Die Partien stammen von verschiedenen Tischgrößen (${list || "unbekannt"} Sitze). `
-    + `Jede Tischgröße hat eine andere Basis-Siegrate${bases ? ` (${bases})` : ""}, deshalb werden sie nie zusammengefasst.`;
+  const bases = sizes.map((v) => outcomesCopy(`with ${StudioUI.num(v, 0)} seats 1/${StudioUI.num(v, 0)}`, `bei ${StudioUI.num(v, 0)} Sitzen 1/${StudioUI.num(v, 0)}`)).join(", ");
+  return outcomesCopy(
+    `Not combined: the games come from different table sizes (${list || "unknown"} seats). `
+    + `Each table size has a different base win rate${bases ? ` (${bases})` : ""}, so they are never pooled.`,
+    `Nicht zusammengeführt: Die Partien stammen von verschiedenen Tischgrößen (${list || outcomesCopy("unknown", "unbekannt")} Sitze). `
+    + `Jede Tischgröße hat eine andere Basis-Siegrate${bases ? ` (${bases})` : ""}, deshalb werden sie nie zusammengefasst.`);
 }
 
-// Why strata of several pilot fingerprints stay apart (#1687), in German: the pilot changed.
+// Why strata of several pilot fingerprints stay apart (#1687): the pilot changed.
 function outcomesPilotReason(values) {
   const prints = Array.isArray(values) ? values.filter(outcomesKnownText) : [];
   const list = prints.map((v) => outcomesShortHash(v)).join(", ");
-  return `Nicht zusammengeführt: Der Pilot-Fingerabdruck wechselte (${list || "unbekannt"}). `
+  return outcomesCopy(
+    `Not combined: the pilot fingerprint changed (${list || "unknown"}). `
+    + "The games come from different versions of the pilot (after a change to its code or its data). "
+    + "The pilot helps decide the result, so games of different pilots are never counted together; "
+    + "instead of refusing the analysis, each pilot fingerprint stands as a stratum of its own.",
+    `Nicht zusammengeführt: Der Pilot-Fingerabdruck wechselte (${list || outcomesCopy("unknown", "unbekannt")}). `
     + "Die Partien stammen von verschiedenen Ständen des Piloten (nach einer Änderung an seinem Code oder seinen Daten). "
     + "Der Pilot bestimmt das Ergebnis mit, deshalb werden Partien verschiedener Piloten nie zusammengezählt; "
-    + "statt die Auswertung abzulehnen, steht jeder Pilot-Fingerabdruck als eigene Schicht da.";
+    + "statt die Auswertung abzulehnen, steht jeder Pilot-Fingerabdruck als eigene Schicht da.");
 }
 
 const OUTCOMES_AXIS_REASONS = { table_size: outcomesTableSizeReason, pilot_fingerprint: outcomesPilotReason };
 
-// Why strata were not combined, in German (#1687 review P3-3): the reasons card_outcomes gives
-// for pods, provenance and unknown axes; an unforeseen reason is shown as it is.
+// Why strata were not combined (#1687 review P3-3): the reasons card_outcomes gives in English
+// for pods, provenance and unknown axes, and their German wording; an unforeseen reason is shown
+// as it is.
 const OUTCOMES_REASONS_DE = [
   [/^the deck states were played against different pod sets/,
     () => "Die Deck-Stände wurden gegen verschiedene Gegner-Tische (Pods) gespielt; andere Gegner ergeben andere Siegraten, deshalb nicht zusammengeführt."],
@@ -139,6 +162,7 @@ const OUTCOMES_REASONS_DE = [
 ];
 function outcomesReasonText(reason) {
   const text = String(reason);
+  if (outcomesCopy(true, false)) return `Not combined: ${outcomesServer(text)}`;
   for (const [pattern, german] of OUTCOMES_REASONS_DE) {
     const match = text.match(pattern);
     if (match) return `Nicht zusammengeführt: ${german(match)}`;
@@ -148,15 +172,21 @@ function outcomesReasonText(reason) {
 
 // Logs without a pilot fingerprint (#1687 review P2-1): what happened, why not combining them is
 // more honest than before, and what to do.
-const OUTCOMES_PILOT_UNKNOWN_TEXT =
+const OUTCOMES_PILOT_UNKNOWN_TEXT = outcomesCopy(
+  "Pilot unknown: these games were recorded before the pilot fingerprint existed. Which version of the pilot played them "
+  + "is not documented: the old pilot version always stayed “1.0.0”, even when the pilot changed. "
+  + "Unknown is not equal: their figures stay visible below for each revision (own n/N), but they are never added to a known "
+  + "pilot and not combined into one row across several deck revisions, because different pilots could have been "
+  + "mixed. What to do: play again with the current pilot; then the games carry a pilot fingerprint and "
+  + "the stratified row appears again.",
   "Pilot unbekannt: Diese Partien wurden vor dem Pilot-Fingerabdruck aufgezeichnet. Welcher Stand des Piloten sie gespielt hat, "
   + "ist nicht belegt: Die alte Pilot-Version blieb immer „1.0.0“, auch wenn sich der Pilot änderte. "
   + "Unbekannt ist nicht gleich: Ihre Zahlen bleiben je Stand unten sichtbar (eigene n/N), sie werden aber nie zu einem bekannten "
   + "Piloten addiert und nicht zu einer Zeile über mehrere Deck-Stände zusammengefasst, weil dabei verschiedene Piloten gemischt "
   + "worden sein könnten. Was tun: mit dem aktuellen Piloten neu spielen; dann tragen die Partien einen Pilot-Fingerabdruck und "
-  + "die geschichtete Zeile erscheint wieder.";
+  + "die geschichtete Zeile erscheint wieder.");
 
-// The German reasons of a not-pooled answer whose cell axes differ, or [] (then the raw reason).
+// The reasons of a not-pooled answer whose cell axes differ, or [] (then the raw reason).
 function outcomesDifferingReasons(pooling) {
   const listed = Array.isArray(pooling.differing_axes) ? pooling.differing_axes : [];
   const axes = listed.length || !pooling.differing_axis
@@ -173,14 +203,14 @@ const outcomesCohorts = (data) => (Array.isArray(data.cohorts) ? data.cohorts : 
 // The base win rate of a table size in words (#1694): 1/n with n seats.
 const outcomesBaseRate = (size) =>
   Number.isInteger(size) && size > 0
-    ? `Basis-Siegrate bei ${StudioUI.num(size, 0)} ${size === 1 ? "Sitz" : "Sitzen"}: 1/${StudioUI.num(size, 0)}`
-    : "Basis-Siegrate unbekannt";
+    ? outcomesCopy(`Base win rate with ${StudioUI.num(size, 0)} ${size === 1 ? "seat" : "seats"}: 1/${StudioUI.num(size, 0)}`, `Basis-Siegrate bei ${StudioUI.num(size, 0)} ${size === 1 ? "Sitz" : "Sitzen"}: 1/${StudioUI.num(size, 0)}`)
+    : outcomesCopy("Base win rate unknown", "Basis-Siegrate unbekannt");
 
 // What a cell's figures were counted for (#1661): "Gezählt für 5 Sitze"; an unknown size is named.
 const outcomesCountedFor = (size) =>
   Number.isInteger(size) && size > 0
-    ? `Gezählt für ${StudioUI.num(size, 0)} ${size === 1 ? "Sitz" : "Sitze"}`
-    : "Gezählt für unbekannte Tischgröße";
+    ? outcomesCopy(`Counted for ${StudioUI.num(size, 0)} ${size === 1 ? "seat" : "seats"}`, `Gezählt für ${StudioUI.num(size, 0)} ${size === 1 ? "Sitz" : "Sitze"}`)
+    : outcomesCopy("Counted for an unknown table size", "Gezählt für unbekannte Tischgröße");
 
 // One cell (table size and pilot fingerprint, #1694/#1687) as its own section: its own strata
 // only, combined stratified when they may be, never together with another cell. Every stratum of
@@ -191,26 +221,26 @@ function outcomesCohortSection(h, cohort, deps) {
   const pooled = pooling.status === "POOLED";
   const count = StudioUI.num(stands.length, 0);
   const what = pooled
-    ? `${count} Deck-Stände geschichtet (je Stand eigene Differenz, gewichtet zusammengeführt)`
+    ? outcomesCopy(`${count} deck revisions stratified (own difference per revision, combined with weights)`, `${count} Deck-Stände geschichtet (je Stand eigene Differenz, gewichtet zusammengeführt)`)
     : stands.length === 1
-      ? "1 Deck-Stand"
-      : `${count} Deck-Stände nicht zusammengeführt`;
+      ? outcomesCopy("1 deck revision", "1 Deck-Stand")
+      : outcomesCopy(`${count} deck revisions not combined`, `${count} Deck-Stände nicht zusammengeführt`);
   const sizeLabel = outcomesCellName(cohort);
   const parts = [
     outcomesCountedFor(cohort.table_size),
-    `Schichten dieses Abschnitts: ${outcomesInt(cohort.strata)}`,
-    `Partien: ${outcomesInt(cohort.games_total)}`,
-    `${outcomesBaseRate(cohort.table_size)}, nie mit einer anderen Tischgröße oder einem anderen Pilot-Fingerabdruck gemischt`,
+    outcomesCopy(`Strata in this section: ${outcomesInt(cohort.strata)}`, `Schichten dieses Abschnitts: ${outcomesInt(cohort.strata)}`),
+    outcomesCopy(`Games: ${outcomesInt(cohort.games_total)}`, `Partien: ${outcomesInt(cohort.games_total)}`),
+    outcomesCopy(`${outcomesBaseRate(cohort.table_size)}, never mixed with another table size or another pilot fingerprint`, `${outcomesBaseRate(cohort.table_size)}, nie mit einer anderen Tischgröße oder einem anderen Pilot-Fingerabdruck gemischt`),
   ];
   if (pooling.reason) parts.push(outcomesReasonText(pooling.reason));
-  if (pooling.method) parts.push(`Verfahren: ${pooling.method}`);
+  if (pooling.method) parts.push(outcomesCopy(`Method: ${pooling.method}`, `Verfahren: ${pooling.method}`));
   const cards = Array.isArray(cohort.cards) ? cohort.cards : [];
   return h("section", {},
     h("h4", {}, `${sizeLabel} · ${what}`),
     h("p", { class: "muted" }, parts.join(" · ")),
     ...(pooled ? outcomesMetadataNodes(h, cohort, `${sizeLabel} · ${what}`, { skipped: false }) : []),
     ...(pooled && cards.length
-      ? [outcomesForestPlot(h, cards), outcomesCardTable(h, cards, deps, `Karten-Auswertung geschichtet für ${sizeLabel}`)]
+      ? [outcomesForestPlot(h, cards), outcomesCardTable(h, cards, deps, outcomesCopy(`Card outcomes stratified for ${sizeLabel}`, `Karten-Auswertung geschichtet für ${sizeLabel}`))]
       : []),
     ...stands.map((stand) => outcomesStandSection(h, stand, deps)));
 }
@@ -225,23 +255,23 @@ const outcomesStratumName = (stratum) => OUTCOMES_AXES.map((axis) => outcomesAxi
 function outcomesStandLabel(data, baseRevision) {
   const stands = Array.isArray(data.stands) ? data.stands : [];
   const current = (stand) => Array.isArray(stand.revision_ids) && baseRevision && stand.revision_ids.includes(baseRevision);
-  if (!stands.length) return `keine Schicht, in der ${outcomesAxisNames()} bekannt sind (alle Partien getrennt unten)`;
+  if (!stands.length) return outcomesCopy(`no stratum in which ${outcomesAxisNames()} are known (all games apart below)`, `keine Schicht, in der ${outcomesAxisNames()} bekannt sind (alle Partien getrennt unten)`);
   if (stands.length === 1) {
-    return `Deck-Stand (Hash): ${outcomesShortHash(stands[0].deck_hash)}${current(stands[0]) ? " (gewählter Stand)" : ""} · ${outcomesCellName(stands[0])}`;
+    return outcomesCopy(`Deck revision (hash): ${outcomesShortHash(stands[0].deck_hash)}${current(stands[0]) ? " (selected revision)" : ""} · ${outcomesCellName(stands[0])}`, `Deck-Stand (Hash): ${outcomesShortHash(stands[0].deck_hash)}${current(stands[0]) ? " (gewählter Stand)" : ""} · ${outcomesCellName(stands[0])}`);
   }
   const pooled = data.pooling && data.pooling.status === "POOLED";
   return pooled
-    ? `${StudioUI.num(stands.length, 0)} Deck-Stände geschichtet (je Stand eigene Differenz, gewichtet zusammengeführt) · ${outcomesCellName(data)}`
-    : `${StudioUI.num(stands.length, 0)} Schichten (${outcomesAxisNames()}) nicht zusammengeführt`;
+    ? outcomesCopy(`${StudioUI.num(stands.length, 0)} deck revisions stratified (own difference per revision, combined with weights) · ${outcomesCellName(data)}`, `${StudioUI.num(stands.length, 0)} Deck-Stände geschichtet (je Stand eigene Differenz, gewichtet zusammengeführt) · ${outcomesCellName(data)}`)
+    : outcomesCopy(`${StudioUI.num(stands.length, 0)} strata (${outcomesAxisNames()}) not combined`, `${StudioUI.num(stands.length, 0)} Schichten (${outcomesAxisNames()}) nicht zusammengeführt`);
 }
 
 function outcomesStandNote(h, data) {
   const unknown = outcomesUnknownStrata(data);
   const unknownTexts = unknown.length
-    ? unknown.map((t) => `${outcomesStratumName(t)}: ${outcomesInt(t.games_total)} Partien (getrennt gezählt, nie addiert)`)
-    : [`${outcomesAnd(OUTCOMES_AXES.map((axis) => axis.unknown))}: keine Partien`];
+    ? unknown.map((t) => outcomesCopy(`${outcomesStratumName(t)}: ${outcomesInt(t.games_total)} games (counted apart, never added)`, `${outcomesStratumName(t)}: ${outcomesInt(t.games_total)} Partien (getrennt gezählt, nie addiert)`))
+    : [outcomesCopy(`${outcomesAnd(OUTCOMES_AXES.map((axis) => axis.unknown))}: no games`, `${outcomesAnd(OUTCOMES_AXES.map((axis) => axis.unknown))}: keine Partien`)];
   const pooling = data.pooling || {};
-  const parts = [`Schichten (${outcomesAxisNames()}): ${outcomesInt(data.strata)}`, ...unknownTexts];
+  const parts = [outcomesCopy(`Strata (${outcomesAxisNames()}): ${outcomesInt(data.strata)}`, `Schichten (${outcomesAxisNames()}): ${outcomesInt(data.strata)}`), ...unknownTexts];
   const pilotAxis = OUTCOMES_AXES.find((axis) => axis.field === "pilot_fingerprint");
   if (unknown.some((t) => !outcomesAxisKnown(pilotAxis, t))) {
     parts.push(OUTCOMES_PILOT_UNKNOWN_TEXT);
@@ -249,7 +279,7 @@ function outcomesStandNote(h, data) {
   const reasons = outcomesDifferingReasons(pooling);
   if (reasons.length) parts.push(...reasons);
   else if (pooling.reason) parts.push(outcomesReasonText(pooling.reason));
-  if (pooling.method) parts.push(`Verfahren: ${pooling.method}`);
+  if (pooling.method) parts.push(outcomesCopy(`Method: ${pooling.method}`, `Verfahren: ${pooling.method}`));
   return h("p", { class: "muted" }, parts.join(" · "));
 }
 
@@ -258,25 +288,25 @@ function outcomesPlayedNote(h, data) {
   const played = data && data.played_cohort;
   if (!played || typeof played !== "object") {
     return h("p", { class: "muted" },
-      "Mensch-Partien (PLAYED_GAME): unbekannt (Antwort ohne Kohortenangabe) · in keiner Zahl oben enthalten");
+      outcomesCopy("Games with a human seat (PLAYED_GAME): unknown (answer without cohort information) · included in no figure above", "Mensch-Partien (PLAYED_GAME): unbekannt (Antwort ohne Kohortenangabe) · in keiner Zahl oben enthalten"));
   }
   const unknown = typeof played.games_cohort_unknown === "number" && played.games_cohort_unknown > 0
-    ? ` · Partien mit unlesbarer Kohorte: ${outcomesInt(played.games_cohort_unknown)} (in keiner Kohorte gezählt)`
+    ? outcomesCopy(` · games with an unreadable cohort: ${outcomesInt(played.games_cohort_unknown)} (counted in no cohort)`, ` · Partien mit unlesbarer Kohorte: ${outcomesInt(played.games_cohort_unknown)} (in keiner Kohorte gezählt)`)
     : played.games_cohort_unknown === null || played.games_cohort_unknown === undefined
-      ? " · Partien mit unlesbarer Kohorte: unbekannt"
+      ? outcomesCopy(" · games with an unreadable cohort: unknown", " · Partien mit unlesbarer Kohorte: unbekannt")
       : "";
   // n counts each game once by its game id, any status; the ended ones are named apart
   const status = typeof played.games === "number"
-    ? ` (beendet ${outcomesInt(played.games_finished)}, nicht beendet ${typeof played.games_finished === "number" ? outcomesInt(played.games - played.games_finished) : "unbekannt"})`
+    ? outcomesCopy(` (finished ${outcomesInt(played.games_finished)}, not finished ${typeof played.games_finished === "number" ? outcomesInt(played.games - played.games_finished) : "unknown"})`, ` (beendet ${outcomesInt(played.games_finished)}, nicht beendet ${typeof played.games_finished === "number" ? outcomesInt(played.games - played.games_finished) : "unbekannt"})`)
     : "";
   return h("p", { class: "muted" },
-    `Mensch-Partien (${played.data_class || "PLAYED_GAME"}, je Spiel-ID, jeder Status): n = ${outcomesInt(played.games)}${status} · Herkunft: ${played.source || "unbekannt"} · eigene Kohorte, in keiner Zahl oben enthalten${unknown}`);
+    outcomesCopy(`Games with a human seat (${played.data_class || "PLAYED_GAME"}, per game ID, every status): n = ${outcomesInt(played.games)}${status} · origin: ${outcomesServer(played.source) || "unknown"} · separate cohort, included in no figure above${unknown}`, `Mensch-Partien (${played.data_class || "PLAYED_GAME"}, je Spiel-ID, jeder Status): n = ${outcomesInt(played.games)}${status} · Herkunft: ${played.source || "unbekannt"} · eigene Kohorte, in keiner Zahl oben enthalten${unknown}`));
 }
 
 const outcomesQueryLabel = (queryId, baseRevision, revHash) =>
   baseRevision && queryId === baseRevision
-    ? `Deck-Stand (Hash): ${revHash}`
-    : `über Deck-ID ${queryId || "unbekannt"}, Deck-Stand der Partien unbekannt`;
+    ? outcomesCopy(`Deck revision (hash): ${revHash}`, `Deck-Stand (Hash): ${revHash}`)
+    : outcomesCopy(`via deck ID ${queryId || "unknown"}, deck revision of the games unknown`, `über Deck-ID ${queryId || "unbekannt"}, Deck-Stand der Partien unbekannt`);
 
 function outcomesSortCards(cards) {
   const list = Array.isArray(cards) ? cards.slice() : [];
@@ -301,7 +331,7 @@ function outcomesSortCards(cards) {
 
 function outcomesSplitCell(h, split) {
   if (!split || typeof split !== "object") {
-    return h("td", { class: "low-n-dim" }, h("span", { class: "muted" }, "n=0 · zu wenig Daten"));
+    return h("td", { class: "low-n-dim" }, h("span", { class: "muted" }, outcomesCopy("n=0 · too little data", "n=0 · zu wenig Daten")));
   }
   const n = typeof split.exposed === "number" ? split.exposed : 0;
   const dimmed = Boolean(split.dimmed || n < OUTCOMES_DIM_THRESHOLD);
@@ -309,18 +339,18 @@ function outcomesSplitCell(h, split) {
     ? [split.ci_low, split.ci_high]
     : null;
   const per100 = split.rate_per_100_exposures !== null && split.rate_per_100_exposures !== undefined
-    ? `${StudioUI.num(split.rate_per_100_exposures, 1)} / 100 Exp.`
-    : "zu wenig Daten";
+    ? outcomesCopy(`${StudioUI.num(split.rate_per_100_exposures, 1)} / 100 exp.`, `${StudioUI.num(split.rate_per_100_exposures, 1)} / 100 Exp.`)
+    : outcomesCopy("too little data", "zu wenig Daten");
   return h("td", { class: dimmed ? "low-n-dim" : "" },
-    h("div", {}, n > 0 ? outcomesPctInterval(split.win_rate, ci) : "zu wenig Daten"),
+    h("div", {}, n > 0 ? outcomesPctInterval(split.win_rate, ci) : outcomesCopy("too little data", "zu wenig Daten")),
     h("div", { class: "muted" }, `n=${StudioUI.num(n, 0)} · ${per100}`));
 }
 
 function outcomesCardRow(h, card, deps) {
   const isMeasured = card && card.status === "MEASURED";
   const reasonText = card && card.status === "INSUFFICIENT_SAMPLE"
-    ? (card.reason || "zu wenig Daten")
-    : "unbekannter Status (zu wenig Daten)";
+    ? (card.reason || outcomesCopy("too little data", "zu wenig Daten"))
+    : outcomesCopy("unknown status (too little data)", "unbekannter Status (zu wenig Daten)");
   // A row over several deck states (#1657): counts are sums, rates exist only per stand.
   const pooledRow = card && typeof card.strata === "number";
 
@@ -335,14 +365,14 @@ function outcomesCardRow(h, card, deps) {
       : (card.games_in_first_hand || 0) + (card.games_not_in_first_hand || 0);
     diffCell = h("div", {},
       h("div", {}, outcomesPp(card.difference_pp)),
-      h("div", { class: "muted" }, `95 %-Intervall: ${outcomesPpInterval(ci)}`),
-      pooledRow ? h("div", { class: "muted" }, `geschichtet über ${StudioUI.num(card.strata, 0)} Deck-Stände`) : null,
-      includesZero ? h("div", { class: "muted" }, `kein Unterschied nachweisbar bei n=${StudioUI.num(totalN, 0)}`) : null);
+      h("div", { class: "muted" }, outcomesCopy(`95 % interval: ${outcomesPpInterval(ci)}`, `95 %-Intervall: ${outcomesPpInterval(ci)}`)),
+      pooledRow ? h("div", { class: "muted" }, outcomesCopy(`stratified over ${StudioUI.num(card.strata, 0)} deck revisions`, `geschichtet über ${StudioUI.num(card.strata, 0)} Deck-Stände`)) : null,
+      includesZero ? h("div", { class: "muted" }, outcomesCopy(`no difference detectable at n=${StudioUI.num(totalN, 0)}`, `kein Unterschied nachweisbar bei n=${StudioUI.num(totalN, 0)}`)) : null);
   }
 
   const rateNote = (rate, ci) => {
-    if (!isMeasured) return "zu wenig Daten";
-    if (pooledRow) return "Anteil nur je Deck-Stand";
+    if (!isMeasured) return outcomesCopy("too little data", "zu wenig Daten");
+    if (pooledRow) return outcomesCopy("share only per deck revision", "Anteil nur je Deck-Stand");
     return outcomesPctInterval(rate, ci);
   };
   const inCell = h("div", {},
@@ -373,13 +403,13 @@ function outcomesCardTable(h, cards, deps, caption) {
   return h("div", { class: "table-wrap deck-series-scroll" }, h("table", {},
     h("caption", { class: "visually-hidden" }, caption),
     h("thead", {}, h("tr", {},
-      h("th", { scope: "col" }, "Karte"),
-      h("th", { scope: "col" }, "Expositionen n"),
-      h("th", { scope: "col" }, "Starthand (Siege inkl. Remis / n)"),
-      h("th", { scope: "col" }, "Nicht in Starthand (Siege inkl. Remis / n)"),
-      h("th", { scope: "col" }, "Gezogen (WR ± CI, /100)"),
-      h("th", { scope: "col" }, "Gespielt (WR ± CI, /100)"),
-      h("th", { scope: "col" }, "Differenz & 95 %-Intervall"))),
+      h("th", { scope: "col" }, outcomesCopy("Card", "Karte")),
+      h("th", { scope: "col" }, outcomesCopy("Exposures n", "Expositionen n")),
+      h("th", { scope: "col" }, outcomesCopy("Opening hand (wins incl. draws / n)", "Starthand (Siege inkl. Remis / n)")),
+      h("th", { scope: "col" }, outcomesCopy("Not in opening hand (wins incl. draws / n)", "Nicht in Starthand (Siege inkl. Remis / n)")),
+      h("th", { scope: "col" }, outcomesCopy("Drawn (WR ± CI, /100)", "Gezogen (WR ± CI, /100)")),
+      h("th", { scope: "col" }, outcomesCopy("Played (WR ± CI, /100)", "Gespielt (WR ± CI, /100)")),
+      h("th", { scope: "col" }, outcomesCopy("Difference & 95 % interval", "Differenz & 95 %-Intervall")))),
     h("tbody", {}, sorted.map((card) => outcomesCardRow(h, card, deps)))));
 }
 
@@ -430,7 +460,7 @@ function outcomesForestPlot(h, cards) {
     class: "forest-plot",
     viewBox: `0 0 640 ${height}`,
     role: "img",
-    "aria-label": "Forest-Plot der Karten-Differenzen: Punkt ist die Differenz, Linie das 95 %-Intervall",
+    "aria-label": outcomesCopy("Forest plot of the card differences: the point is the difference, the line the 95 % interval", "Forest-Plot der Karten-Differenzen: Punkt ist die Differenz, Linie das 95 %-Intervall"),
   });
   svg.append(mk("line", { class: "forest-zero", x1: x(0), y1: 2, x2: x(0), y2: height - 14 }));
   model.rows.forEach((row, i) => {
@@ -446,7 +476,7 @@ function outcomesForestPlot(h, cards) {
       svg.append(mk("text", { class: "forest-value", x: valueX, y: cy + 3.5, "font-size": 10 },
         `${outcomesPp(row.differencePp)} ${outcomesPpInterval(row.ci95Pp)}`));
     } else {
-      svg.append(mk("text", { class: "forest-value", x: valueX, y: cy + 3.5, "font-size": 10 }, "zu wenig Daten"));
+      svg.append(mk("text", { class: "forest-value", x: valueX, y: cy + 3.5, "font-size": 10 }, outcomesCopy("too little data", "zu wenig Daten")));
     }
   });
   svg.append(mk("text", { class: "forest-value", x: plotX, y: height - 2, "font-size": 9 }, `−${StudioUI.num(model.domainPp, 0)} pp`));
@@ -459,33 +489,33 @@ function outcomesForestPlot(h, cards) {
 // ("Stand unbekannt", "Tischgröße unbekannt", "Pilot unbekannt"), its own n/N and table.
 function outcomesStandSection(h, stand, deps) {
   const known = outcomesKnownText(stand.deck_hash);
-  const revisions = Array.isArray(stand.revision_ids) && stand.revision_ids.length ? stand.revision_ids.join(", ") : "unbekannt";
+  const revisions = Array.isArray(stand.revision_ids) && stand.revision_ids.length ? stand.revision_ids.join(", ") : outcomesCopy("unknown", "unbekannt");
   const axes = OUTCOMES_AXES.map((axis) => outcomesAxisText(axis, stand, true)).join(" · ");
-  const head = `${axes} · ${outcomesInt(stand.games_total)} Partien${known ? ` · Stände im Deckbauer: ${revisions}` : ""}`;
-  const apart = OUTCOMES_AXES.some((axis) => !outcomesAxisKnown(axis, stand)) ? " · nie zu einer bekannten Schicht addiert" : "";
+  const head = outcomesCopy(`${axes} · ${outcomesInt(stand.games_total)} games${known ? ` · revisions in the deck builder: ${revisions}` : ""}`, `${axes} · ${outcomesInt(stand.games_total)} Partien${known ? ` · Stände im Deckbauer: ${revisions}` : ""}`);
+  const apart = OUTCOMES_AXES.some((axis) => !outcomesAxisKnown(axis, stand)) ? outcomesCopy(" · never added to a known stratum", " · nie zu einer bekannten Schicht addiert") : "";
   const cards = Array.isArray(stand.cards) ? stand.cards : [];
   // Every stratum, the unknown ones included, names its own provenance, qualification and
   // warnings (BRIDGE_AHEAD among them): its numbers are never shown without them.
   const standLabel = known
-    ? `Deck-Stand (Hash): ${outcomesShortHash(stand.deck_hash)} · ${outcomesCellName(stand)}`
+    ? outcomesCopy(`Deck revision (hash): ${outcomesShortHash(stand.deck_hash)} · ${outcomesCellName(stand)}`, `Deck-Stand (Hash): ${outcomesShortHash(stand.deck_hash)} · ${outcomesCellName(stand)}`)
     : outcomesStratumName(stand);
   return h("details", {},
     h("summary", {}, head + apart),
     ...outcomesMetadataNodes(h, stand, standLabel, { skipped: false }),
     cards.length
-      ? outcomesCardTable(h, cards, deps, `Karten-Auswertung einer Schicht (${outcomesStratumName(stand)})`)
-      : h("p", { class: "muted" }, "Keine Partien mit Starthand-Daten (zu wenig Daten, nicht 0)."));
+      ? outcomesCardTable(h, cards, deps, outcomesCopy(`Card outcomes of one stratum (${outcomesStratumName(stand)})`, `Karten-Auswertung einer Schicht (${outcomesStratumName(stand)})`))
+      : h("p", { class: "muted" }, outcomesCopy("No games with opening-hand data (too little data, not 0).", "Keine Partien mit Starthand-Daten (zu wenig Daten, nicht 0).")));
 }
 
 // #2567: replays of an identical game are counted once; the rest is named with its denominator.
 function outcomesRepeatText(data) {
   const parts = [];
-  const of = (count) => `${outcomesInt(count)} von ${outcomesInt(data.games_recorded)}`;
+  const of = (count) => outcomesCopy(`${outcomesInt(count)} of ${outcomesInt(data.games_recorded)}`, `${outcomesInt(count)} von ${outcomesInt(data.games_recorded)}`);
   if (data.games_repeated > 0) {
-    parts.push(`Wiederholungen identischer Partien nicht gezählt: ${of(data.games_repeated)} aufgezeichneten Partien`);
+    parts.push(outcomesCopy(`Repeats of identical games not counted: ${of(data.games_repeated)} recorded games`, `Wiederholungen identischer Partien nicht gezählt: ${of(data.games_repeated)} aufgezeichneten Partien`));
   }
   if (data.games_repeat_unchecked > 0 && data.games_recorded > 1) {
-    parts.push(`Aufgezeichnete Partien ohne Wiederholungsprüfung (gezählt): ${of(data.games_repeat_unchecked)}`);
+    parts.push(outcomesCopy(`Recorded games without a repeat check (counted): ${of(data.games_repeat_unchecked)}`, `Aufgezeichnete Partien ohne Wiederholungsprüfung (gezählt): ${of(data.games_repeat_unchecked)}`));
   }
   return parts.join(" · ");
 }
@@ -493,55 +523,55 @@ function outcomesRepeatText(data) {
 function outcomesMetadataNodes(h, data, queryLabel, options = {}) {
   // a fingerprint ("fp:<sha256>", #1658) by its short hash; a version string of an older log as it is
   const pilots = Array.isArray(data.pilots) && data.pilots.length
-    ? data.pilots.map((p) => (String(p).startsWith("fp:") ? `Pilot-Fingerabdruck ${outcomesShortHash(String(p).slice(3))}` : p)).join(", ")
-    : "unbekannt";
-  const policies = Array.isArray(data.decision_policies) && data.decision_policies.length ? data.decision_policies.join(", ") : "unbekannt";
-  const engines = Array.isArray(data.engine_commits) && data.engine_commits.length ? data.engine_commits.join(", ") : "unbekannt";
+    ? data.pilots.map((p) => (String(p).startsWith("fp:") ? outcomesCopy(`Pilot fingerprint ${outcomesShortHash(String(p).slice(3))}`, `Pilot-Fingerabdruck ${outcomesShortHash(String(p).slice(3))}`) : p)).join(", ")
+    : outcomesCopy("unknown", "unbekannt");
+  const policies = Array.isArray(data.decision_policies) && data.decision_policies.length ? data.decision_policies.join(", ") : outcomesCopy("unknown", "unbekannt");
+  const engines = Array.isArray(data.engine_commits) && data.engine_commits.length ? data.engine_commits.join(", ") : outcomesCopy("unknown", "unbekannt");
   const jars = Array.isArray(data.bridge_jar_sha256s) && data.bridge_jar_sha256s.length
     ? data.bridge_jar_sha256s.map((s) => String(s).slice(0, 12)).join(", ")
-    : "unbekannt";
+    : outcomesCopy("unknown", "unbekannt");
   const pods = Array.isArray(data.pods) && data.pods.length
-    ? data.pods.map((p) => `${(p.opponents || []).join(" / ") || "unbekannt"} (${outcomesInt(p.games)})`).join("; ")
-    : "unbekannt";
+    ? data.pods.map((p) => `${(p.opponents || []).join(" / ") || outcomesCopy("unknown", "unbekannt")} (${outcomesInt(p.games)})`).join("; ")
+    : outcomesCopy("unknown", "unbekannt");
   const qual = Array.isArray(data.bridge_qualification_states) && data.bridge_qualification_states.length
     ? data.bridge_qualification_states.map((q) => OUTCOMES_QUAL_LABELS[q] || q).join(", ")
-    : "unbekannt";
-  const sealed = data.covered_by_sealed_epoch === true ? "ja" : data.covered_by_sealed_epoch === false ? "nein" : "unbekannt";
+    : outcomesCopy("unknown", "unbekannt");
+  const sealed = data.covered_by_sealed_epoch === true ? outcomesCopy("yes", "ja") : data.covered_by_sealed_epoch === false ? outcomesCopy("no", "nein") : outcomesCopy("unknown", "unbekannt");
   const chanceNote = typeof data.comparisons === "number" && data.comparisons > 0
-    ? ` · Vergleiche: ${StudioUI.num(data.comparisons, 0)} (erwartete Zufallsfunde bei 5 %: ${typeof data.expected_chance_findings === "number" ? StudioUI.num(data.expected_chance_findings, 1) : "unbekannt"})`
+    ? outcomesCopy(` · comparisons: ${StudioUI.num(data.comparisons, 0)} (expected chance findings at 5 %: ${typeof data.expected_chance_findings === "number" ? StudioUI.num(data.expected_chance_findings, 1) : "unknown"})`, ` · Vergleiche: ${StudioUI.num(data.comparisons, 0)} (erwartete Zufallsfunde bei 5 %: ${typeof data.expected_chance_findings === "number" ? StudioUI.num(data.expected_chance_findings, 1) : "unbekannt"})`)
     : "";
 
   const nodes = [
     h("p", { class: "muted" },
-      `Kohorte: ${data.data_class || "unbekannt"} · ${queryLabel} · Deck-ID im Log: ${data.deck_id || "unbekannt"} · `,
+      outcomesCopy(`Cohort: ${data.data_class || "unknown"} · ${queryLabel} · deck ID in the log: ${data.deck_id || "unknown"} · `, `Kohorte: ${data.data_class || "unbekannt"} · ${queryLabel} · Deck-ID im Log: ${data.deck_id || "unbekannt"} · `),
       // skipped logs cannot be told apart by deck state: they are counted for the deck only
-      `Partien: ${outcomesInt(data.games_total)} ausgewertet, ${options.skipped === false ? "" : `${outcomesInt(data.games_skipped)} übersprungen, `}ohne Starthand: ${outcomesInt(data.seats_without_opening_hand)} · `,
-      `Seeds: ${outcomesInt(data.seeds)} · Mindestzahl je Seite: ${outcomesInt(data.min_exposed)}${chanceNote}`),
+      outcomesCopy(`Games: ${outcomesInt(data.games_total)} evaluated, ${options.skipped === false ? "" : `${outcomesInt(data.games_skipped)} skipped, `}without opening hand: ${outcomesInt(data.seats_without_opening_hand)} · `, `Partien: ${outcomesInt(data.games_total)} ausgewertet, ${options.skipped === false ? "" : `${outcomesInt(data.games_skipped)} übersprungen, `}ohne Starthand: ${outcomesInt(data.seats_without_opening_hand)} · `),
+      outcomesCopy(`Seeds: ${outcomesInt(data.seeds)} · minimum count per side: ${outcomesInt(data.min_exposed)}${chanceNote}`, `Seeds: ${outcomesInt(data.seeds)} · Mindestzahl je Seite: ${outcomesInt(data.min_exposed)}${chanceNote}`)),
     h("p", { class: "muted" },
-      `Piloten: ${pilots} · Policies: ${policies} · Pods: ${pods} · Engine: ${engines} · Bridge-JAR: ${jars} · Qualifizierung: ${qual} · Siegel-Epoche: ${sealed}`),
-    h("p", { class: "muted" }, `Schätzgröße (Estimand): ${data.estimand || "unbekannt"}`),
+      outcomesCopy(`Pilots: ${pilots} · policies: ${policies} · pods: ${pods} · engine: ${engines} · bridge JAR: ${jars} · qualification: ${qual} · sealed epoch: ${sealed}`, `Piloten: ${pilots} · Policies: ${policies} · Pods: ${pods} · Engine: ${engines} · Bridge-JAR: ${jars} · Qualifizierung: ${qual} · Siegel-Epoche: ${sealed}`)),
+    h("p", { class: "muted" }, outcomesCopy(`Estimand: ${data.estimand || "unknown"}`, `Schätzgröße (Estimand): ${data.estimand || "unbekannt"}`)),
   ];
 
   const repeatText = outcomesRepeatText(data);
   if (repeatText) nodes.push(h("p", { class: "muted" }, repeatText));
 
   if (Array.isArray(data.warnings) && data.warnings.length) {
-    nodes.push(h("ul", { class: "note note-compact" }, data.warnings.map((w) => h("li", {}, w))));
+    nodes.push(h("ul", { class: "note note-compact" }, data.warnings.map((w) => h("li", {}, outcomesServer(w)))));
   }
   return nodes;
 }
 
 async function renderCardOutcomes(slot, deps) {
   const { h } = deps;
-  const title = "Karten-Auswertung aus Partien (SIMULATED_RESULT)";
+  const title = outcomesCopy("Card outcomes from games (SIMULATED_RESULT)", "Karten-Auswertung aus Partien (SIMULATED_RESULT)");
   const fixedNote = h("p", { class: "note note-compact" },
-    "SIMULATED_RESULT · Herkunftsklasse: in der Engine gemessen · Exposition zufällig (Mischung), Ergebnis pilotabhängig (Sieganteil mit der Karte in der zuerst ausgeteilten Hand gegen ohne). ",
-    "Gilt für diese Piloten, diese Pods, diese Engine-Version. Kein Rang, keine Kartennote und kein Teil der Tierliste (Gewicht 0).");
+    outcomesCopy("SIMULATED_RESULT · provenance class: measured in the engine · exposure random (shuffle), result depends on the pilot (win share with the card in the first dealt hand versus without). ", "SIMULATED_RESULT · Herkunftsklasse: in der Engine gemessen · Exposition zufällig (Mischung), Ergebnis pilotabhängig (Sieganteil mit der Karte in der zuerst ausgeteilten Hand gegen ohne). "),
+    outcomesCopy("Applies to these pilots, these pods, this engine version. No rank, no card grade and no part of the tier list (weight 0).", "Gilt für diese Piloten, diese Pods, diese Engine-Version. Kein Rang, keine Kartennote und kein Teil der Tierliste (Gewicht 0)."));
   const revHash = outcomesDeckHash(deps.baseRevision);
-  slot.replaceChildren(h("h3", {}, title), fixedNote, h("p", { class: "muted" }, "lädt …"));
+  slot.replaceChildren(h("h3", {}, title), fixedNote, h("p", { class: "muted" }, outcomesCopy("loading …", "lädt …")));
 
   if (!deps.deckId) {
-    slot.replaceChildren(h("h3", {}, title), fixedNote, h("p", { class: "muted" }, "Kein Deck gewählt (unbekannt)."));
+    slot.replaceChildren(h("h3", {}, title), fixedNote, h("p", { class: "muted" }, outcomesCopy("No deck selected (unknown).", "Kein Deck gewählt (unbekannt).")));
     return false;
   }
 
@@ -562,21 +592,22 @@ async function renderCardOutcomes(slot, deps) {
   try {
     data = await deps.api(`/api/outcomes?deck_id=${encodeURIComponent(queryId)}`);
   } catch (error) {
+    const describe = outcomesCopy(StudioUI.englishError, StudioUI.germanError);
     const detailText = error && error.detail
-      ? String(error.detail)
-      : (typeof StudioUI.germanError === "function" ? StudioUI.germanError(error) : "");
+      ? outcomesServer(String(error.detail))
+      : (typeof describe === "function" ? describe(error) : "");
     const detail = detailText ? `: ${detailText}` : "";
     slot.replaceChildren(h("h3", {}, title), fixedNote,
-      h("p", { class: "muted" }, `${queryLabel} · Auswertung konnte nicht geladen werden (unbekannt, nicht 0)${detail}.`));
+      h("p", { class: "muted" }, outcomesCopy(`${queryLabel} · the analysis could not be loaded (unknown, not 0)${detail}.`, `${queryLabel} · Auswertung konnte nicht geladen werden (unbekannt, nicht 0)${detail}.`)));
     return false;
   }
 
   const dirtyNote = deps.dirty
-    ? h("p", { class: "note note-compact" }, "Hinweis: Der aktuelle Entwurf hat ungespeicherte Änderungen; die Auswertung bezieht sich nur auf den gespeicherten Stand.")
+    ? h("p", { class: "note note-compact" }, outcomesCopy("Note: the current draft has unsaved changes; the analysis covers only the saved revision.", "Hinweis: Der aktuelle Entwurf hat ungespeicherte Änderungen; die Auswertung bezieht sich nur auf den gespeicherten Stand."))
     : null;
   // Schema 2+ (#1657, #1683) names its strata; an answer without them keeps the old label.
   const perStand = Array.isArray(data.stands);
-  const label = perStand ? `über Deck-ID ${queryId || "unbekannt"} · ${outcomesStandLabel(data, deps.baseRevision)}` : queryLabel;
+  const label = perStand ? outcomesCopy(`via deck ID ${queryId || "unknown"} · ${outcomesStandLabel(data, deps.baseRevision)}`, `über Deck-ID ${queryId || "unbekannt"} · ${outcomesStandLabel(data, deps.baseRevision)}`) : queryLabel;
   const meta = outcomesMetadataNodes(h, data, label);
   const standNote = perStand ? outcomesStandNote(h, data) : null;
   const playedNote = outcomesPlayedNote(h, data);
@@ -594,8 +625,8 @@ async function renderCardOutcomes(slot, deps) {
     slot.replaceChildren(...StudioUI.kids(
       h("h3", {}, title), fixedNote, dirtyNote, ...meta, standNote, playedNote,
       h("p", { class: "muted" }, cohorts.length
-        ? `Verschiedene Werte von ${outcomesAxisNames(OUTCOMES_CELL_AXES)} werden nie zusammengeführt: Unten steht je Kombination ein eigener Abschnitt (${StudioUI.num(cohorts.length, 0)} Abschnitte) mit eigener Tabelle, eigener Zahl und Herkunft.`
-        : `Die Schichten (${outcomesAxisNames()}) werden nicht zusammengeführt (siehe Grund); jede Schicht steht unten mit eigener Zahl.`),
+        ? outcomesCopy(`Different values of ${outcomesAxisNames(OUTCOMES_CELL_AXES)} are never combined: below, each combination has a section of its own (${StudioUI.num(cohorts.length, 0)} sections) with its own table, figures and provenance.`, `Verschiedene Werte von ${outcomesAxisNames(OUTCOMES_CELL_AXES)} werden nie zusammengeführt: Unten steht je Kombination ein eigener Abschnitt (${StudioUI.num(cohorts.length, 0)} Abschnitte) mit eigener Tabelle, eigener Zahl und Herkunft.`)
+        : outcomesCopy(`The strata (${outcomesAxisNames()}) are not combined (see the reason); each stratum is listed below with its own figures.`, `Die Schichten (${outcomesAxisNames()}) werden nicht zusammengeführt (siehe Grund); jede Schicht steht unten mit eigener Zahl.`)),
       ...sections));
     return true;
   }
@@ -604,15 +635,15 @@ async function renderCardOutcomes(slot, deps) {
     slot.replaceChildren(...StudioUI.kids(
       h("h3", {}, title), fixedNote, dirtyNote, ...meta, standNote, playedNote,
       h("p", { class: "muted" }, perStand && outcomesUnknownStrata(data).length
-        ? `Für ${label} liegen keine Partien vor, in denen ${outcomesAxisNames()} bekannt sind; die übrigen Partien stehen unten unter ${OUTCOMES_AXES.map((axis) => `„${axis.unknown}“`).join(" bzw. ")} (getrennt gezählt, mit eigener Herkunft).`
-        : `Für ${label} liegen noch keine abgeschlossenen Partien mit Starthand-Daten vor (zu wenig Daten, nicht 0).`),
+        ? outcomesCopy(`${label}: there are no games in which ${outcomesAxisNames()} are known; the other games are listed below under ${OUTCOMES_AXES.map((axis) => `“${axis.unknown}”`).join(" or ")} (counted apart, with their own provenance).`, `Für ${label} liegen keine Partien vor, in denen ${outcomesAxisNames()} bekannt sind; die übrigen Partien stehen unten unter ${OUTCOMES_AXES.map((axis) => `„${axis.unknown}“`).join(" bzw. ")} (getrennt gezählt, mit eigener Herkunft).`)
+        : outcomesCopy(`${label}: there are no finished games with opening-hand data yet (too little data, not 0).`, `Für ${label} liegen noch keine abgeschlossenen Partien mit Starthand-Daten vor (zu wenig Daten, nicht 0).`)),
       ...sections));
     return true;
   }
 
-  const biasWarn = h("p", { class: "note note-compact outcomes-bias-warn" }, data.exposure_bias_warning || OUTCOMES_BIAS_WARNING);
+  const biasWarn = h("p", { class: "note note-compact outcomes-bias-warn" }, outcomesServer(data.exposure_bias_warning) || OUTCOMES_BIAS_WARNING);
   const forest = outcomesForestPlot(h, data.cards);
-  const table = outcomesCardTable(h, data.cards, deps, "Karten-Auswertung aus simulierten Partien (Starthand gegen nicht in Starthand)");
+  const table = outcomesCardTable(h, data.cards, deps, outcomesCopy("Card outcomes from simulated games (opening hand versus not in the opening hand)", "Karten-Auswertung aus simulierten Partien (Starthand gegen nicht in Starthand)"));
   slot.replaceChildren(...StudioUI.kids(h("h3", {}, title), fixedNote, biasWarn, dirtyNote, ...meta, standNote, playedNote, forest, table, ...sections));
   return true;
 }

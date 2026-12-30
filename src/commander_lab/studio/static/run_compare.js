@@ -42,7 +42,7 @@ function extractRunSummary(item) {
   const prov = src.provenance || {};
   const plan = src.plan || {};
   const decl = src.method_declaration || {};
-  const id = src.series_id || src.experiment_id || "unbekannt";
+  const id = src.series_id || src.experiment_id || cmpPairLabel("unknown", "unbekannt");
   const suppliedMode = src.run_mode || src.seed_plan?.run_mode || decl.mode;
   const mode = ["decide", "estimate", "explore"].includes(suppliedMode) ? suppliedMode : "Unknown";
   const descriptive = decl.shows_significance === false || mode !== "decide";
@@ -111,8 +111,8 @@ function extractRunSummary(item) {
 }
 
 const COMPARE_PARAM_SPECS = [
-  { key: "mode", label: "Modus", incompatLabel: null },
-  { key: "seats", label: "Sitze", incompatLabel: "Sitze" },
+  { key: "mode", label: cmpPairLabel("Mode", "Modus"), incompatLabel: null },
+  { key: "seats", label: cmpPairLabel("Seats", "Sitze"), incompatLabel: cmpPairLabel("Seats", "Sitze") },
   { key: "policy", label: "Policy", incompatLabel: "Policy" },
   { key: "pilot", label: "Pilot", incompatLabel: "Pilot" },
   { key: "bridge", label: "Bridge", incompatLabel: "Bridge" },
@@ -159,17 +159,17 @@ function compareRuns(items) {
     return {
       key: spec.key,
       label: spec.label,
-      values: values.map(v => required && v === null ? "Unbekannt" : cmpText(v)),
+      values: values.map(v => required && v === null ? cmpPairLabel("Unknown", "Unbekannt") : cmpText(v)),
       differs,
     };
   });
   const reasons = [
     incompatibleFields.join(", "),
-    unknownFields.length ? `Unbekannt: ${unknownFields.join(", ")}` : "",
-    incompleteFields.length ? `Unvollständig: ${incompleteFields.join(", ")}` : "",
-    mixedFields.length ? `Gemischt: ${mixedFields.join(", ")}` : "",
+    unknownFields.length ? cmpPairLabel(`Unknown: ${unknownFields.join(", ")}`, `Unbekannt: ${unknownFields.join(", ")}`) : "",
+    incompleteFields.length ? cmpPairLabel(`Incomplete: ${incompleteFields.join(", ")}`, `Unvollständig: ${incompleteFields.join(", ")}`) : "",
+    mixedFields.length ? cmpPairLabel(`Mixed: ${mixedFields.join(", ")}`, `Gemischt: ${mixedFields.join(", ")}`) : "",
   ].filter(Boolean);
-  const warning = reasons.length ? `nicht ohne Weiteres vergleichbar: ${reasons.join(" · ")}` : null;
+  const warning = reasons.length ? cmpPairLabel(`not directly comparable: ${reasons.join(" · ")}`, `nicht ohne Weiteres vergleichbar: ${reasons.join(" · ")}`) : null;
   return {
     runs,
     rows,
@@ -240,7 +240,7 @@ function buildParallelCoords(items, axes, options) {
     viewBox: `0 0 ${width} ${height}`,
     class: "compare-parallel-svg",
     role: "img",
-    "aria-label": "Parallel-Koordinaten der ausgewählten Läufe",
+    "aria-label": cmpPairLabel("Parallel coordinates of the selected runs", "Parallel-Koordinaten der ausgewählten Läufe"),
   }, null, hFallback);
   if (!svg) return null;
 
@@ -320,12 +320,12 @@ function buildParallelCoords(items, axes, options) {
 function renderComparePanel(h, items, state, onChange) {
   const cmp = compareRuns(items);
   if (cmp.runs.length < 2) {
-    return h("p", { class: "muted" }, "Mindestens zwei Läufe auswählen, um Parameter und Ergebnisse zu vergleichen.");
+    return h("p", { class: "muted" }, cmpPairLabel("Select at least two runs to compare parameters and results.", "Mindestens zwei Läufe auswählen, um Parameter und Ergebnisse zu vergleichen."));
   }
   const warningEl = cmp.warning
     ? h("p", { class: "note compare-warning" }, cmp.warning)
     : null;
-  const headerCells = [h("th", {}, "Parameter / Ergebnis"), ...cmp.runs.map((r) => h("th", {}, h("code", {}, r.id)))];
+  const headerCells = [h("th", {}, cmpPairLabel("Parameter / result", "Parameter / Ergebnis")), ...cmp.runs.map((r) => h("th", {}, h("code", {}, r.id)))];
   const paramRows = cmp.rows.map((row) => h("tr", { class: row.differs ? "compare-diff" : "" },
     h("td", {}, row.key === "budget" ? cmpPairLabel("Pairs planned", "Paare geplant") : row.label),
     ...row.values.map((val) => h("td", {}, val))));
@@ -348,14 +348,14 @@ function renderComparePanel(h, items, state, onChange) {
       return h("td", { class: "num" }, `${d}${ci}`);
     }));
   const resultRowState = h("tr", {},
-    h("td", {}, "CI-bereinigt"),
-    ...cmp.runs.map((r) => h("td", {}, r.descriptive ? "Descriptive" : r.answered ? "beantwortet" : "offen")));
+    h("td", {}, cmpPairLabel("CI-adjusted", "CI-bereinigt")),
+    ...cmp.runs.map((r) => h("td", {}, r.descriptive ? "Descriptive" : r.answered ? cmpPairLabel("answered", "beantwortet") : cmpPairLabel("open", "offen"))));
 
   const activeAxes = (state && state.axes && state.axes.length >= 2)
     ? state.axes
     : ["seats", "budget", "delta_pp"];
   const axisControls = h("div", { class: "compare-axes-controls" },
-    h("span", { class: "muted" }, "Achsen: "),
+    h("span", { class: "muted" }, cmpPairLabel("Axes: ", "Achsen: ")),
     ...PARALLEL_AXES.map((ax) => {
       const checked = activeAxes.includes(ax.key);
       return h("label", { class: "compare-axis-chip" },
@@ -389,7 +389,7 @@ function renderComparePanel(h, items, state, onChange) {
     : null;
 
   return h("div", { class: "compare-panel" },
-    h("h4", { class: "mt-2" }, `Lauf-Vergleich (${cmp.runs.length} Läufe, SIMULATED_RESULT)`),
+    h("h4", { class: "mt-2" }, cmpPairLabel(`Run comparison (${cmp.runs.length} runs, SIMULATED_RESULT)`, `Lauf-Vergleich (${cmp.runs.length} Läufe, SIMULATED_RESULT)`)),
     ...(warningEl ? [warningEl] : []),
     h("div", { class: "table-wrap" }, h("table", {},
       h("thead", {}, h("tr", {}, ...headerCells)),

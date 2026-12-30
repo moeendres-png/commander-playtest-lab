@@ -3636,7 +3636,13 @@ def test_experiment_view_static_guards() -> None:
     assert js.index("const yesUndo = h(") < undo_post < js.index('"Ja, zurücknehmen"')
     first_post = js.index('"POST"', undo_post + 1)
     second_post = js.index('"POST"', first_post + 1)
-    assert js.index("const yes = h(") < first_post < js.index('"Ja, übernehmen" : "Ja, verwerfen"')
+    assert (
+        js.index("const yes = h(")
+        < first_post
+        < js.index(
+            'expCopy("Yes, adopt", "Ja, übernehmen") : expCopy("Yes, reject", "Ja, verwerfen")'
+        )
+    )
     assert js.index("const yesWithdraw = h(") < second_post < js.index('"Ja, Plan zurückziehen"')
     assert "detail.withdrawable === true" in js
     assert "detail.withdraw_blocked_reasons" in js
@@ -4131,7 +4137,10 @@ def test_an_interim_of_only_draws_says_no_game_was_decided_not_that_none_finishe
 
 def test_the_status_text_keeps_an_unknown_failure_count_as_text_never_zero() -> None:
     app = (STATIC / "app.js").read_text(encoding="utf-8")
-    assert 'classes.failed === null ? "Abgeschlossen (Fehlschläge: unbekannt)"' in app
+    assert (
+        "classes.failed === null) return batchCopy("
+        '"Completed (failures: unknown)", "Abgeschlossen (Fehlschläge: unbekannt)")'
+    ) in app
     out = _interim_js(
         "[batchResultClasses({status: 'completed'}).failed,"
         " batchResultClasses({status: 'completed', games: []}).failed]"

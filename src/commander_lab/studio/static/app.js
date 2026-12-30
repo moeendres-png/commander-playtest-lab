@@ -71,27 +71,29 @@ function h(tag, props, ...children) {
 function recordedGameRow(g) {
   const hdr = g.header || {};
   const res = g.result || {};
-  let end = "abgebrochen";
+  const tx = (english, german) => (typeof StudioLocale === "undefined" || StudioLocale.language === "de" ? german : english);
+  let end = tx("cancelled", "abgebrochen");
   if (g.running) {
-    end = "läuft";
+    end = tx("running", "läuft");
   } else if (res.status === "finished") {
-    end = `Sieger Sitz ${((res.winner_seats || []).map((s) => s + 1)).join(", ") || "keiner"}`;
+    const winners = ((res.winner_seats || []).map((s) => s + 1)).join(", ");
+    end = tx(`Winner seat ${winners || "none"}`, `Sieger Sitz ${winners || "keiner"}`);
   } else if (res.failure_class || (res.failure_message && res.failure_message !== "abgebrochen")) {
-    const label = StudioUI.mapFailureReason ? StudioUI.mapFailureReason(res.failure_class || res.failure_message) : "Fehler";
-    end = `fehlgeschlagen (${label})`;
+    const label = StudioUI.mapFailureReason ? StudioUI.mapFailureReason(res.failure_class || res.failure_message) : tx("Error", "Fehler");
+    end = tx(`failed (${label})`, `fehlgeschlagen (${label})`);
   }
   const jarShort = hdr.bridge_jar_sha256 ? String(hdr.bridge_jar_sha256).slice(0, 12) : "–";
-  const jarTitle = [hdr.bridge_jar_sha256 ? `SHA-256: ${hdr.bridge_jar_sha256}` : null, hdr.bridge_qualification_state ? `Stand: ${hdr.bridge_qualification_state}` : null].filter(Boolean).join(" · ");
+  const jarTitle = [hdr.bridge_jar_sha256 ? `SHA-256: ${hdr.bridge_jar_sha256}` : null, hdr.bridge_qualification_state ? tx("State: ", "Stand: ") + hdr.bridge_qualification_state : null].filter(Boolean).join(" · ");
   // The cohort comes from the server (game log header); a game a human played, or one whose
   // origin is unknown, carries its mark and is never listed as a simulation (#1662).
-  const cohortMark = StudioCohort.mark(g);
+  const cohortMark = StudioCohort.mark(g, tx("en", "de"));
   return h("tr", {},
     h("td", {}, h("code", {}, g.game_id), cohortMark && " ", cohortMark && h("span", { class: cohortMark.cohort === StudioCohort.PLAYED ? "pill good" : "pill warn", title: cohortMark.title }, cohortMark.text)),
     h("td", { class: "num" }, hdr.seed == null ? "–" : StudioUI.num(hdr.seed, 0)),
     h("td", { class: "num" }, StudioUI.num(g.frames ?? 0, 0)),
     h("td", {}, h("code", { title: jarTitle }, jarShort)),
     h("td", {}, end),
-    h("td", {}, h("a", { href: `partie.html?partie=${encodeURIComponent(g.game_id)}` }, "Ansehen →")));
+    h("td", {}, h("a", { href: `partie.html?partie=${encodeURIComponent(g.game_id)}` }, tx("View →", "Ansehen →"))));
 }
 const api = StudioUI.request;
 const toast = (text) => StudioUI.toast(text);
@@ -2303,7 +2305,7 @@ async function diffCandidates() {
   try {
     const baseResp = await api(`/api/diff-baselines?${StudioCommander.query}`);
     for (const item of baseResp.baselines || []) {
-      options.push({ rev: item.revision_id, label: item.label });
+      options.push({ rev: item.revision_id, label: buildCopy(StudioUI.englishError?.(item.label) || item.label, item.label) });
     }
   } catch (error) { /* optional repo baselines */ }
   const main = branches.find((item) => item.branch === "main");
@@ -2393,7 +2395,7 @@ async function renderDiff(body) {
     }));
     const seriesData = await deckSeriesLoad(api, state.deckId);
     if (token !== state.renderToken) return;
-    box.append(deckSeriesDiffEvidence(buildSeriesH, seriesData, state.diffBaseRev, state.dirty ? null : state.baseRevision));
+    box.append(deckSeriesDiffEvidence(h, seriesData, state.diffBaseRev, state.dirty ? null : state.baseRevision));
   } catch (error) {
     box.replaceChildren(h("p", { class: "muted" }, "Could not read differences: " + StudioUI.englishError(error)));
   }
@@ -2401,6 +2403,10 @@ async function renderDiff(body) {
 // BEGIN batch-interim (#1828): pure text and rate helpers, no DOM; the tests slice this block.
 // The interim of a running or stopped series is descriptive: the figures come from the server
 // (games finished so far, Wilson interval of the shared aggregation); nothing here is a decision.
+// German unless the page's locale says English; every page that loads this file has one.
+function batchCopy(english, german) {
+  return typeof StudioLocale === "undefined" || StudioLocale.language === "de" ? german : english;
+}
 const BATCH_PACE_MIN_SECONDS = 10; // a start time of one second resolution says nothing below this
 function batchKnown(v) {
   return v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v));
@@ -2428,17 +2434,17 @@ function batchPaceEta(b) {
 // The heading of the result box: a stopped series is a partial result, also when the page reads its
 // saved record after a restart (that record has no live-only keys, so the status decides).
 function batchSummaryTitle(b) {
-  return b && b.status === "cancelled" ? "Teilergebnis der Serie (abgebrochen)" : "Ergebnis der Serie";
+  return b && b.status === "cancelled" ? batchCopy("Partial result of the series (cancelled)", "Teilergebnis der Serie (abgebrochen)") : batchCopy("Result of the series", "Ergebnis der Serie");
 }
 function batchDurationText(seconds) {
-  if (!batchKnown(seconds)) return "unbekannt";
+  if (!batchKnown(seconds)) return batchCopy("unknown", "unbekannt");
   const minutes = Math.round(Number(seconds) / 60);
-  if (minutes < 1) return "weniger als 1 Minute";
-  if (minutes < 60) return `etwa ${StudioUI.num(minutes, 0)} Min.`;
-  return `etwa ${StudioUI.num(Math.floor(minutes / 60), 0)} Std. ${StudioUI.num(minutes % 60, 0)} Min.`;
+  if (minutes < 1) return batchCopy("less than 1 minute", "weniger als 1 Minute");
+  if (minutes < 60) return batchCopy(`about ${StudioUI.num(minutes, 0)} min`, `etwa ${StudioUI.num(minutes, 0)} Min.`);
+  return batchCopy(`about ${StudioUI.num(Math.floor(minutes / 60), 0)} h ${StudioUI.num(minutes % 60, 0)} min`, `etwa ${StudioUI.num(Math.floor(minutes / 60), 0)} Std. ${StudioUI.num(minutes % 60, 0)} Min.`);
 }
 function batchRateText(rate) {
-  return batchKnown(rate) ? `${StudioUI.num(100 * Number(rate), 1)} %` : "unbekannt";
+  return batchKnown(rate) ? `${StudioUI.num(100 * Number(rate), 1)} %` : batchCopy("unknown", "unbekannt");
 }
 // The words of the interim block; null when the server sent no interim (older server, failed run).
 function batchInterimTexts(b) {
@@ -2450,46 +2456,47 @@ function batchInterimTexts(b) {
   // the rate counts the games that have a winner; a draw is its own class, never a loss (#1852)
   const n = batchKnown(part.games_decided) ? Number(part.games_decided) : completed;
   const drawn = batchKnown(part.games_drawn) ? Number(part.games_drawn) : 0;
-  const of = planned === null ? "unbekannt vielen" : StudioUI.num(planned, 0);
+  const of = planned === null ? batchCopy("an unknown number of", "unbekannt vielen") : StudioUI.num(planned, 0);
   const ci = part.confidence_interval_95 || {};
   const hasRate = n !== null && n > 0 && batchKnown(part.win_rate) && batchKnown(ci.lower_percent) && batchKnown(ci.upper_percent);
   const title = stopped
-    ? `Teilergebnis: ${completed === null ? "unbekannt" : StudioUI.num(completed, 0)} von ${of} Partien`
-    : "Zwischenstand (beschreibend, kein Entscheid)";
+    ? batchCopy(`Partial result: ${completed === null ? "unknown" : StudioUI.num(completed, 0)} of ${of} games`, `Teilergebnis: ${completed === null ? "unbekannt" : StudioUI.num(completed, 0)} von ${of} Partien`)
+    : batchCopy("Interim state (descriptive, no decision)", "Zwischenstand (beschreibend, kein Entscheid)");
   const headline = hasRate
-    ? `Siegrate Sitz 1: ${StudioUI.num(part.win_rate_percent, 1)} % (${StudioUI.numFlex(part.wins_fractional, 2)} / ${StudioUI.num(n, 0)} ${drawn > 0 ? "entschiedene" : "abgeschlossene"} Partien von ${of} geplant) · 95 %-Wilson-Intervall [${StudioUI.num(ci.lower_percent, 1)} %, ${StudioUI.num(ci.upper_percent, 1)} %]`
+    ? batchCopy(`Win rate seat 1: ${StudioUI.num(part.win_rate_percent, 1)}% (${StudioUI.numFlex(part.wins_fractional, 2)} / ${StudioUI.num(n, 0)} ${drawn > 0 ? "decided" : "completed"} games of ${of} planned) · 95% Wilson interval [${StudioUI.num(ci.lower_percent, 1)}%, ${StudioUI.num(ci.upper_percent, 1)}%]`, `Siegrate Sitz 1: ${StudioUI.num(part.win_rate_percent, 1)} % (${StudioUI.numFlex(part.wins_fractional, 2)} / ${StudioUI.num(n, 0)} ${drawn > 0 ? "entschiedene" : "abgeschlossene"} Partien von ${of} geplant) · 95 %-Wilson-Intervall [${StudioUI.num(ci.lower_percent, 1)} %, ${StudioUI.num(ci.upper_percent, 1)} %]`)
     : (completed !== null && completed > 0 && !(n > 0)
-      ? `Siegrate Sitz 1: unbekannt (keine entschiedene Partie: ${StudioUI.num(drawn, 0)} Unentschieden von ${StudioUI.num(completed, 0)} abgeschlossenen, von ${of} geplant), kein Intervall.`
-      : `Siegrate Sitz 1: unbekannt (noch keine Partie abgeschlossen: 0 von ${of} geplant), kein Intervall.`);
+      ? batchCopy(`Win rate seat 1: unknown (no decided game: ${StudioUI.num(drawn, 0)} draws of ${StudioUI.num(completed, 0)} completed, of ${of} planned), no interval.`, `Siegrate Sitz 1: unbekannt (keine entschiedene Partie: ${StudioUI.num(drawn, 0)} Unentschieden von ${StudioUI.num(completed, 0)} abgeschlossenen, von ${of} geplant), kein Intervall.`)
+      : batchCopy(`Win rate seat 1: unknown (no game completed yet: 0 of ${of} planned), no interval.`, `Siegrate Sitz 1: unbekannt (noch keine Partie abgeschlossen: 0 von ${of} geplant), kein Intervall.`));
   const caveat = stopped
-    ? "Das war ein ungeplanter Stopp: eine Abbruchregel wurde vorab nicht festgelegt. Das Intervall ist wegen der kleineren Partienzahl breiter, beschreibt nur diese Partien und ist kein Entscheid. Als Teilstand nicht als Simulationslauf gespeichert, zählt nicht für Reife oder Tierliste."
-    : "Das Intervall gilt streng nur bei der vorab festgelegten Partienzahl N; bei k < N ist es nur beschreibend. Wer die Serie wegen dieses Zwischenstands anhält, hat keine Stoppregel vorab festgelegt (ungeplanter Stopp).";
+    ? batchCopy("This was an unplanned stop: no stop rule was fixed in advance. The interval is wider because of the smaller number of games, describes only these games and is no decision. As a partial state it is not saved as a simulation run and does not count for maturity or the tier list.", "Das war ein ungeplanter Stopp: eine Abbruchregel wurde vorab nicht festgelegt. Das Intervall ist wegen der kleineren Partienzahl breiter, beschreibt nur diese Partien und ist kein Entscheid. Als Teilstand nicht als Simulationslauf gespeichert, zählt nicht für Reife oder Tierliste.")
+    : batchCopy("Strictly, the interval holds only at the number of games N fixed in advance; at k < N it is only descriptive. Stopping the series because of this interim state means that no stop rule was fixed in advance (unplanned stop).", "Das Intervall gilt streng nur bei der vorab festgelegten Partienzahl N; bei k < N ist es nur beschreibend. Wer die Serie wegen dieses Zwischenstands anhält, hat keine Stoppregel vorab festgelegt (ungeplanter Stopp).");
   let tempo = null;
   if (!stopped) {
     const pace = batchPaceEta(b);
     tempo = pace.perHour === null
-      ? "Tempo: unbekannt (noch zu wenige gespielte Partien oder keine Zeitangabe) · Restzeit: unbekannt"
-      : `Tempo: ${StudioUI.num(pace.perHour, 1)} Partien/Stunde (${StudioUI.num(pace.done, 0)} gespielte Partien in ${StudioUI.num(pace.seconds, 0)} s dieses Laufs) · Restzeit: ${batchDurationText(pace.etaSeconds)} (Schätzung)`;
+      ? batchCopy("Pace: unknown (too few games played yet or no time recorded) · Time left: unknown", "Tempo: unbekannt (noch zu wenige gespielte Partien oder keine Zeitangabe) · Restzeit: unbekannt")
+      : batchCopy(`Pace: ${StudioUI.num(pace.perHour, 1)} games/hour (${StudioUI.num(pace.done, 0)} games played in ${StudioUI.num(pace.seconds, 0)} s of this run) · Time left: ${batchDurationText(pace.etaSeconds)} (estimate)`, `Tempo: ${StudioUI.num(pace.perHour, 1)} Partien/Stunde (${StudioUI.num(pace.done, 0)} gespielte Partien in ${StudioUI.num(pace.seconds, 0)} s dieses Laufs) · Restzeit: ${batchDurationText(pace.etaSeconds)} (Schätzung)`);
   }
   const perProcess = b.execution && batchKnown(b.execution.games_per_jvm) ? Number(b.execution.games_per_jvm) : null;
   const chunk = perProcess === null
-    ? "Aktualisierung: unbekannt (die Partien je Engine-Prozess wurden nicht gemeldet)."
+    ? batchCopy("Updates: unknown (the number of games per engine process was not reported).", "Aktualisierung: unbekannt (die Partien je Engine-Prozess wurden nicht gemeldet).")
     : perProcess > 1
-      ? `Ein Engine-Prozess spielt bis zu ${StudioUI.num(perProcess, 0)} Partien hintereinander: der Zwischenstand ändert sich erst am Ende eines solchen Abschnitts (Chunk), nicht nach jeder Partie.`
-      : "Ein Engine-Prozess je Partie: der Zwischenstand ändert sich, sobald eine Partie abgeschlossen ist.";
+      ? batchCopy(`One engine process plays up to ${StudioUI.num(perProcess, 0)} games in a row: the interim state changes only at the end of such a chunk, not after every game.`, `Ein Engine-Prozess spielt bis zu ${StudioUI.num(perProcess, 0)} Partien hintereinander: der Zwischenstand ändert sich erst am Ende eines solchen Abschnitts (Chunk), nicht nach jeder Partie.`)
+      : batchCopy("One engine process per game: the interim state changes as soon as a game is completed.", "Ein Engine-Prozess je Partie: der Zwischenstand ändert sich, sobald eine Partie abgeschlossen ist.");
   const origin = part.origin || {};
-  const originText = `Herkunft: Simulationsergebnis (SIMULATED_RESULT) nur dieser einen Serie „${origin.pod || "unbekannt"}“ (${origin.batch_id || "unbekannt"}), Deck ${origin.deck_id || "unbekannt"}, Stand ${origin.revision_id || "unbekannt"}; nicht mit anderen Serien oder Deck-Ständen zusammengezählt.`;
+  const unknown = batchCopy("unknown", "unbekannt");
+  const originText = batchCopy(`Source: simulation result (SIMULATED_RESULT) of this one series “${origin.pod || unknown}” (${origin.batch_id || unknown}) only, deck ${origin.deck_id || unknown}, revision ${origin.revision_id || unknown}; not added to other series or deck revisions.`, `Herkunft: Simulationsergebnis (SIMULATED_RESULT) nur dieser einen Serie „${origin.pod || unknown}“ (${origin.batch_id || unknown}), Deck ${origin.deck_id || unknown}, Stand ${origin.revision_id || unknown}; nicht mit anderen Serien oder Deck-Ständen zusammengezählt.`);
   const cancelled = Number(part.games_cancelled) || 0;
   const failed = Number(part.games_failed) || 0;
   const rest = cancelled || failed
-    ? `Ohne Ergebnis: ${StudioUI.num(cancelled, 0)} abgebrochen, ${StudioUI.num(failed, 0)} fehlgeschlagen (von ${of} geplant).`
+    ? batchCopy(`Without a result: ${StudioUI.num(cancelled, 0)} cancelled, ${StudioUI.num(failed, 0)} failed (of ${of} planned).`, `Ohne Ergebnis: ${StudioUI.num(cancelled, 0)} abgebrochen, ${StudioUI.num(failed, 0)} fehlgeschlagen (von ${of} geplant).`)
     : null;
   // a draw is neither a win nor a loss and not in the rate base; shown as its own class (#1852)
-  const drawsText = drawn > 0 ? `Unentschieden (ohne Sieger): ${StudioUI.num(drawn, 0)} / ${StudioUI.num(completed ?? 0, 0)}, nicht als Niederlage gezählt und nicht in der Siegrate.` : null;
+  const drawsText = drawn > 0 ? batchCopy(`Draws (no winner): ${StudioUI.num(drawn, 0)} / ${StudioUI.num(completed ?? 0, 0)}, not counted as losses and not part of the win rate.`, `Unentschieden (ohne Sieger): ${StudioUI.num(drawn, 0)} / ${StudioUI.num(completed ?? 0, 0)}, nicht als Niederlage gezählt und nicht in der Siegrate.`) : null;
   const placements = part.placements_modeled || null;
   const seats = (Array.isArray(part.by_seat) ? part.by_seat : []).map((seat) => ({
-    seat: `Sitz ${StudioUI.num(seat.seat, 0)}${seat.label ? ` (${seat.label})` : ""}`,
-    count: batchKnown(seat.games) && Number(seat.games) > 0 && batchKnown(seat.wins) ? `${StudioUI.numFlex(seat.wins, 2)}/${StudioUI.num(seat.games, 0)}` : "unbekannt",
+    seat: batchCopy(`Seat ${StudioUI.num(seat.seat, 0)}${seat.label ? ` (${seat.label})` : ""}`, `Sitz ${StudioUI.num(seat.seat, 0)}${seat.label ? ` (${seat.label})` : ""}`),
+    count: batchKnown(seat.games) && Number(seat.games) > 0 && batchKnown(seat.wins) ? `${StudioUI.numFlex(seat.wins, 2)}/${StudioUI.num(seat.games, 0)}` : batchCopy("unknown", "unbekannt"),
     rate: batchRateText(batchKnown(seat.games) && Number(seat.games) > 0 ? seat.win_rate : null),
   }));
   return { title, headline, caveat, tempo, chunk, originText, rest, drawsText, placements, seats };
@@ -2505,11 +2512,11 @@ function batchGameClass(g) {
 }
 function batchGameOutcome(g) {
   const kind = batchGameClass(g);
-  if (kind === "won") return "Sieg Sitz 1";
-  if (kind === "lost") return `Niederlage (Sieger: Sitz ${g.winner_seats.map((x) => x + 1).join(", ")})`;
-  if (kind === "draw") return "Unentschieden";
-  if (kind === "cancelled") return "Abgebrochen";
-  return kind === "failed" ? "Fehlgeschlagen" : "unbekannt";
+  if (kind === "won") return batchCopy("Win seat 1", "Sieg Sitz 1");
+  if (kind === "lost") return batchCopy(`Loss (winner: seat ${g.winner_seats.map((x) => x + 1).join(", ")})`, `Niederlage (Sieger: Sitz ${g.winner_seats.map((x) => x + 1).join(", ")})`);
+  if (kind === "draw") return batchCopy("Draw", "Unentschieden");
+  if (kind === "cancelled") return batchCopy("Cancelled", "Abgebrochen");
+  return kind === "failed" ? batchCopy("Failed", "Fehlgeschlagen") : batchCopy("unknown", "unbekannt");
 }
 function batchLatestGames(games) {
   if (!Array.isArray(games)) return [];
@@ -2537,7 +2544,7 @@ function batchFailureRows(b) {
   const acc = {};
   for (const g of batchLatestGames(b && b.games)) {
     if (batchGameClass(g) === "failed") {
-      const key = g.failure_class || "Unbekannt";
+      const key = g.failure_class || batchCopy("Unknown", "Unbekannt");
       acc[key] = (acc[key] || 0) + 1;
     }
   }
@@ -2549,8 +2556,8 @@ function batchClassLines(b) {
   const c = batchResultClasses(b);
   const drawn = batchKnown(b && b.summary && b.summary.games_drawn) ? Number(b.summary.games_drawn) : c.drawn;
   return {
-    drawn: `Unentschieden: ${drawn === null ? "unbekannt" : StudioUI.num(drawn, 0)}`,
-    aborted: c.cancelled ? `abgebrochen: ${StudioUI.num(c.cancelled, 0)}` : null,
+    drawn: batchCopy(`Draws: ${drawn === null ? "unknown" : StudioUI.num(drawn, 0)}`, `Unentschieden: ${drawn === null ? "unbekannt" : StudioUI.num(drawn, 0)}`),
+    aborted: c.cancelled ? batchCopy(`cancelled: ${StudioUI.num(c.cancelled, 0)}`, `abgebrochen: ${StudioUI.num(c.cancelled, 0)}`) : null,
   };
 }
 // Schema 22a (#1856): a stored run carries games_drawn / games_decided (NULL = unknown, runs from
@@ -2602,7 +2609,7 @@ function podRowKey(run) {
 function runsProvenanceMix(runs) {
   return [["pilot_fingerprint", "Pilot"], ["engine_pin", "Engine-Pin"], ["bridge_jar_sha256", "Bridge-JAR"]]
     .filter(([field]) => new Set(runs.map((run) => run[field] || null)).size > 1)
-    .map(([, label]) => label);
+    .map(([, label]) => (label === "Engine-Pin" ? batchCopy("engine pin", label) : label === "Bridge-JAR" ? batchCopy("bridge JAR", label) : label));
 }
 // The base next to a rate, only where it differs from the games column: "(5/10 entschiedene,
 // 2 Unentschieden)" for a run or pod with stored draws, "(5/12 abgeschlossene)" for a pod whose
@@ -2612,17 +2619,17 @@ function runWinBaseText(run) {
   const decided = Number(run.games_decided);
   const drawn = Number(run.games_drawn);
   if (!(decided !== Number(run.games_completed))) return "";
-  return ` (${StudioUI.numFlex(Number(run.wins_fractional || 0), 1)}/${StudioUI.num(decided, 0)} entschiedene, ${StudioUI.num(drawn, 0)} Unentschieden)`;
+  return batchCopy(` (${StudioUI.numFlex(Number(run.wins_fractional || 0), 1)}/${StudioUI.num(decided, 0)} decided, ${StudioUI.num(drawn, 0)} draws)`, ` (${StudioUI.numFlex(Number(run.wins_fractional || 0), 1)}/${StudioUI.num(decided, 0)} entschiedene, ${StudioUI.num(drawn, 0)} Unentschieden)`);
 }
 function podWinBaseText(fig, completed) {
   if (fig.baseKind === "decided") {
     if (fig.base === completed) return "";
-    return ` (${StudioUI.numFlex(fig.wins, 1)}/${StudioUI.num(fig.base, 0)} entschiedene, ${StudioUI.num(completed - fig.base, 0)} Unentschieden)`;
+    return batchCopy(` (${StudioUI.numFlex(fig.wins, 1)}/${StudioUI.num(fig.base, 0)} decided, ${StudioUI.num(completed - fig.base, 0)} draws)`, ` (${StudioUI.numFlex(fig.wins, 1)}/${StudioUI.num(fig.base, 0)} entschiedene, ${StudioUI.num(completed - fig.base, 0)} Unentschieden)`);
   }
-  return fig.drawsHidden ? ` (${StudioUI.numFlex(fig.wins, 1)}/${StudioUI.num(fig.base, 0)} abgeschlossene)` : "";
+  return fig.drawsHidden ? batchCopy(` (${StudioUI.numFlex(fig.wins, 1)}/${StudioUI.num(fig.base, 0)} completed)`, ` (${StudioUI.numFlex(fig.wins, 1)}/${StudioUI.num(fig.base, 0)} abgeschlossene)`) : "";
 }
-const RUN_DRAWS_NOTE_POD = "* Gemischter Pod: mindestens ein Lauf hat keine gespeicherte Unentschieden-Zahl (vor Schema 22). Deshalb zählt hier für alle Läufe Siege / alle abgeschlossenen Partien; ein Unentschieden steht im Nenner und wirkt wie eine Niederlage (#1856).";
-const RUN_DRAWS_NOTE_RUN = "* Lauf mit Unentschieden und ohne gespeicherte Unentschieden-Zahl (vor Schema 22): die Siegrate zählt nur Partien mit Sieger, die Spalte „Spiele“ alle abgeschlossenen Partien (#1856).";
+const RUN_DRAWS_NOTE_POD = batchCopy("* Mixed pod: at least one run has no saved draw count (before schema 22). So all runs count wins / all completed games here; a draw is in the denominator and acts like a loss (#1856).", "* Gemischter Pod: mindestens ein Lauf hat keine gespeicherte Unentschieden-Zahl (vor Schema 22). Deshalb zählt hier für alle Läufe Siege / alle abgeschlossenen Partien; ein Unentschieden steht im Nenner und wirkt wie eine Niederlage (#1856).");
+const RUN_DRAWS_NOTE_RUN = batchCopy("* Run with draws and without a saved draw count (before schema 22): the win rate counts only games with a winner, the “Games” column all completed games (#1856).", "* Lauf mit Unentschieden und ohne gespeicherte Unentschieden-Zahl (vor Schema 22): die Siegrate zählt nur Partien mit Sieger, die Spalte „Spiele“ alle abgeschlossenen Partien (#1856).");
 // The games the win rate is based on: those with a winner (older records: all finished ones).
 function batchDecided(summary) {
   if (!summary) return null;
@@ -2646,22 +2653,26 @@ function batchReplayInfo(b) {
       failed += 1;
       if (entry.class === "timeout") timeouts += 1;
     }
-    reasons.push(`${entry.game_id || "unbekannt"}: letzter Fehler: ${entry.last_error_class || "Unbekannt"}, Versuche: ${batchKnown(entry.attempts) ? StudioUI.num(entry.attempts, 0) : "unbekannt"}`);
+    const attempts = batchKnown(entry.attempts) ? StudioUI.num(entry.attempts, 0) : batchCopy("unknown", "unbekannt");
+    reasons.push(batchCopy(`${entry.game_id || "unknown"}: last error: ${entry.last_error_class || "Unknown"}, attempts: ${attempts}`, `${entry.game_id || "unbekannt"}: letzter Fehler: ${entry.last_error_class || "Unbekannt"}, Versuche: ${attempts}`));
   }
   if (!failed && !stopped) return null;
   const parts = [];
   // while the series still runs the games are not played again yet: no claim that it is done
   const running = Boolean(b) && (b.status === "running" || b.status === "pending");
-  const games = (n) => `${StudioUI.num(n, 0)} ${n === 1 ? "Partie" : "Partien"}`;
-  if (failed) parts.push(`${games(failed)} nach Fehlschlag ${running ? (failed === 1 ? "wird" : "werden") + " wiederholt" : "wiederholt"} (davon Timeout: ${StudioUI.num(timeouts, 0)})`);
-  if (stopped) parts.push(`${games(stopped)} nach Abbruch ${running ? (stopped === 1 ? "wird" : "werden") + " fortgesetzt" : "fortgesetzt"}`);
+  const games = (n) => `${StudioUI.num(n, 0)} ${n === 1 ? batchCopy("game", "Partie") : batchCopy("games", "Partien")}`;
+  if (failed) parts.push(batchCopy(`${games(failed)} ${running ? (failed === 1 ? "is" : "are") + " being replayed" : "replayed"} after a failure (timeouts among them: ${StudioUI.num(timeouts, 0)})`, `${games(failed)} nach Fehlschlag ${running ? (failed === 1 ? "wird" : "werden") + " wiederholt" : "wiederholt"} (davon Timeout: ${StudioUI.num(timeouts, 0)})`));
+  if (stopped) parts.push(batchCopy(`${games(stopped)} ${running ? (stopped === 1 ? "is" : "are") + " being continued" : "continued"} after a cancellation`, `${games(stopped)} nach Abbruch ${running ? (stopped === 1 ? "wird" : "werden") + " fortgesetzt" : "fortgesetzt"}`));
   return { failed, timeouts, stopped, text: parts.join(" · "), cls: failed ? "warn" : "", title: reasons.join(", ") };
 }
 // The status word of a finished series: an unknown failure count stays text, and a series whose
 // final rows have no failure but that replayed failed games says so (never a bare "0 Fehlschläge").
 function batchCompletedStatus(b, classes) {
   const replay = batchReplayInfo(b);
-  return classes.failed === null ? "Abgeschlossen (Fehlschläge: unbekannt)" : classes.failed > 0 ? `Abgeschlossen (${StudioUI.num(classes.failed, 0)} fehlgeschlagen)` : replay && replay.failed > 0 ? `Abgeschlossen (0 Fehlschläge in den Endergebnissen; ${StudioUI.num(replay.failed, 0)} ${replay.failed === 1 ? "Partie" : "Partien"} erst nach Fehlschlag wiederholt)` : "Abgeschlossen";
+  if (classes.failed === null) return batchCopy("Completed (failures: unknown)", "Abgeschlossen (Fehlschläge: unbekannt)");
+  if (classes.failed > 0) return batchCopy(`Completed (${StudioUI.num(classes.failed, 0)} failed)`, `Abgeschlossen (${StudioUI.num(classes.failed, 0)} fehlgeschlagen)`);
+  if (!(replay && replay.failed > 0)) return batchCopy("Completed", "Abgeschlossen");
+  return batchCopy(`Completed (0 failures in the final results; ${StudioUI.num(replay.failed, 0)} ${replay.failed === 1 ? "game" : "games"} only after replaying a failure)`, `Abgeschlossen (0 Fehlschläge in den Endergebnissen; ${StudioUI.num(replay.failed, 0)} ${replay.failed === 1 ? "Partie" : "Partien"} erst nach Fehlschlag wiederholt)`);
 }
 // END batch-interim
 // Only ordinary-batch output changes on its poll. The sibling paired replay section
@@ -2695,7 +2706,7 @@ function pollBatch(batchId) {
       }
     } catch (err) {
       if (state.activeBatch && state.activeBatch.batch_id === batchId) {
-        state.activeBatch.pollError = fail(err, true) || "Verbindung unterbrochen";
+        state.activeBatch.pollError = fail(err, true) || (typeof StudioLocale === "undefined" || StudioLocale.language === "de" ? "Verbindung unterbrochen" : "Connection lost");
         if (state.tab === "sim") refreshBatchSimulations();
       }
     }
@@ -2776,6 +2787,10 @@ function pollPaired(seriesId) {
   }, 1200);
 }
 // BEGIN batch-table (#1858): pure table-size options and duration note helpers, no DOM; tests slice this block.
+// German unless the page's locale says English; every page that loads this file has one.
+function batchTableCopy(english, german) {
+  return typeof StudioLocale === "undefined" || StudioLocale.language === "de" ? german : english;
+}
 const BATCH_MIN_SEATS = 2;
 const BATCH_MAX_SEATS = 8;
 const BATCH_RELEASED_SEATS = 8;
@@ -2792,7 +2807,7 @@ function batchTableOptions() {
     sizes.push({
       seats,
       locked: seats > BATCH_RELEASED_SEATS,
-      label: `${seats} Sitze${seats > BATCH_RELEASED_SEATS ? " (nicht freigegeben)" : ""}`,
+      label: batchTableCopy(`${seats} seats${seats > BATCH_RELEASED_SEATS ? " (not released)" : ""}`, `${seats} Sitze${seats > BATCH_RELEASED_SEATS ? " (nicht freigegeben)" : ""}`),
     });
   }
   return sizes;
@@ -2802,7 +2817,7 @@ function batchSingleGameReferenceText(tableSeats) {
   const ref = BATCH_SINGLE_GAME_REFERENCE_7_8[Number(tableSeats)];
   if (ref === undefined) return "";
   const [wall, low, high, rss, rssMax, decisions, games, planned, secondWall, secondMax, secondGames, secondPlanned, batchA, batchB] = ref;
-  return ` Hinweis ${StudioUI.num(tableSeats, 0)} Sitze: eine Partie dauerte im Median ${StudioUI.num(wall, 1)} s (${StudioUI.num(low, 1)} bis ${StudioUI.num(high, 1)} s) bei etwa ${StudioUI.num(decisions, 0)} Entscheidungen, Spitzen-Speicher der Engine (RSS) im Median ${StudioUI.num(rss, 0)} MiB, höchstens ${StudioUI.num(rssMax, 0)} MiB (n = ${StudioUI.num(games, 0)}/${StudioUI.num(planned, 0)} Partien; Machbarkeitsversuch #1672 im Cloud-Container, eine JVM je Partie, SIMULATED_RESULT, kein Owner-PC-Wert). Zweite Messung (Gates #1672, zwei Tische parallel, Fremdlast): Median ${StudioUI.num(secondWall, 1)} s, bis ${StudioUI.num(secondMax, 1)} s (n = ${StudioUI.num(secondGames, 0)}/${StudioUI.num(secondPlanned, 0)} Partien); Spitzen-Speicher einer JVM mit 8 Partien ${StudioUI.num(batchA, 0)} und ${StudioUI.num(batchB, 0)} MiB (2 Läufe). Bei 16 Partien je JVM (Studio-Standard) ist der Speicher unbekannt (n = 0): wenige Worker wählen und den freien Arbeitsspeicher prüfen (je Worker eine JVM mit bis zu 3 GB Heap).`;
+  return batchTableCopy(` Note for ${StudioUI.num(tableSeats, 0)} seats: one game took a median of ${StudioUI.num(wall, 1)} s (${StudioUI.num(low, 1)} to ${StudioUI.num(high, 1)} s) at about ${StudioUI.num(decisions, 0)} decisions; peak engine memory (RSS) median ${StudioUI.num(rss, 0)} MiB, at most ${StudioUI.num(rssMax, 0)} MiB (n = ${StudioUI.num(games, 0)}/${StudioUI.num(planned, 0)} games; feasibility run #1672 in a cloud container, one JVM per game, SIMULATED_RESULT, not an Owner PC value). Second measurement (gates #1672, two tables in parallel, other load): median ${StudioUI.num(secondWall, 1)} s, up to ${StudioUI.num(secondMax, 1)} s (n = ${StudioUI.num(secondGames, 0)}/${StudioUI.num(secondPlanned, 0)} games); peak memory of a JVM with 8 games ${StudioUI.num(batchA, 0)} and ${StudioUI.num(batchB, 0)} MiB (2 runs). At 16 games per JVM (Studio default) memory is unknown (n = 0): choose few workers and check free memory (one JVM per worker with up to 3 GB heap).`, ` Hinweis ${StudioUI.num(tableSeats, 0)} Sitze: eine Partie dauerte im Median ${StudioUI.num(wall, 1)} s (${StudioUI.num(low, 1)} bis ${StudioUI.num(high, 1)} s) bei etwa ${StudioUI.num(decisions, 0)} Entscheidungen, Spitzen-Speicher der Engine (RSS) im Median ${StudioUI.num(rss, 0)} MiB, höchstens ${StudioUI.num(rssMax, 0)} MiB (n = ${StudioUI.num(games, 0)}/${StudioUI.num(planned, 0)} Partien; Machbarkeitsversuch #1672 im Cloud-Container, eine JVM je Partie, SIMULATED_RESULT, kein Owner-PC-Wert). Zweite Messung (Gates #1672, zwei Tische parallel, Fremdlast): Median ${StudioUI.num(secondWall, 1)} s, bis ${StudioUI.num(secondMax, 1)} s (n = ${StudioUI.num(secondGames, 0)}/${StudioUI.num(secondPlanned, 0)} Partien); Spitzen-Speicher einer JVM mit 8 Partien ${StudioUI.num(batchA, 0)} und ${StudioUI.num(batchB, 0)} MiB (2 Läufe). Bei 16 Partien je JVM (Studio-Standard) ist der Speicher unbekannt (n = 0): wenige Worker wählen und den freien Arbeitsspeicher prüfen (je Worker eine JVM mit bis zu 3 GB Heap).`);
 }
 
 function batchDurationNote(gamesCount, tableSize) {
@@ -2810,12 +2825,12 @@ function batchDurationNote(gamesCount, tableSize) {
   const games = Math.max(0, Number(gamesCount) || 0);
   if (seats === 4) {
     const estimate = games > 0
-      ? `mindestens ~${StudioUI.num(Math.round(games * (3600.0 / BATCH_MEASURED_GAMES_PER_HOUR)) / 60.0, 1)} min für ${StudioUI.num(games, 0)} Partien`
-      : "unbekannt (n = 0 Partien)";
-    return `Dauer: ${estimate} (gemessene 4-Sitze-Batch-Serie: 541 Partien/h mit 6 Workern und 8 Partien je JVM, #1251; SIMULATED_RESULT). Die Playgroup-Referenz gilt nur für 4 Sitze.`;
+      ? batchTableCopy(`at least ~${StudioUI.num(Math.round(games * (3600.0 / BATCH_MEASURED_GAMES_PER_HOUR)) / 60.0, 1)} min for ${StudioUI.num(games, 0)} games`, `mindestens ~${StudioUI.num(Math.round(games * (3600.0 / BATCH_MEASURED_GAMES_PER_HOUR)) / 60.0, 1)} min für ${StudioUI.num(games, 0)} Partien`)
+      : batchTableCopy("unknown (n = 0 games)", "unbekannt (n = 0 Partien)");
+    return batchTableCopy(`Duration: ${estimate} (measured four-seat batch series: 541 games/h with 6 workers and 8 games per JVM, #1251; SIMULATED_RESULT). The playgroup reference applies to 4 seats only.`, `Dauer: ${estimate} (gemessene 4-Sitze-Batch-Serie: 541 Partien/h mit 6 Workern und 8 Partien je JVM, #1251; SIMULATED_RESULT). Die Playgroup-Referenz gilt nur für 4 Sitze.`);
   }
-  const seatText = Number.isFinite(seats) ? StudioUI.num(seats, 0) : "unbekannt";
-  return `Dauer: unbekannt (n = 0 Partien). Für einen Tisch mit ${seatText} Sitzen ist kein Batch-Durchsatz gemessen (SIMULATED_RESULT); die gemessenen 541 Partien/h (#1251) und die Playgroup-Referenz gelten nur für 4 Sitze.${batchSingleGameReferenceText(seats)}`;
+  const seatText = Number.isFinite(seats) ? StudioUI.num(seats, 0) : batchTableCopy("unknown", "unbekannt");
+  return batchTableCopy(`Duration: unknown (n = 0 games). No batch throughput is measured for a table with ${seatText} seats (SIMULATED_RESULT); the measured 541 games/h (#1251) and the playgroup reference apply to 4 seats only.${batchSingleGameReferenceText(seats)}`, `Dauer: unbekannt (n = 0 Partien). Für einen Tisch mit ${seatText} Sitzen ist kein Batch-Durchsatz gemessen (SIMULATED_RESULT); die gemessenen 541 Partien/h (#1251) und die Playgroup-Referenz gelten nur für 4 Sitze.${batchSingleGameReferenceText(seats)}`);
 }
 // END batch-table
 
@@ -2831,7 +2846,7 @@ function cardOutcomesDeps() {
       if (card) {
         openCard(card);
       } else {
-        toast(`„${name}“ ist im aktuellen Deck-Katalog nicht geladen.`);
+        toast(typeof StudioLocale === "undefined" || StudioLocale.language === "de" ? `„${name}“ ist im aktuellen Deck-Katalog nicht geladen.` : `“${name}” is not loaded in the current deck catalog.`);
       }
     },
   };
@@ -2865,10 +2880,11 @@ async function refreshCardOutcomes() {
 function renderBatchEngineHint(body) {
   const status = h("span", { role: "status" });
   let latest = 0;
+  const tx = (english, german) => (typeof StudioLocale === "undefined" || StudioLocale.language === "de" ? german : english);
   async function check() {
     if (!status.isConnected || state.tab !== "sim") return;
     const token = ++latest;
-    status.textContent = "XMage wird geprüft …";
+    status.textContent = tx("Checking XMage …", "XMage wird geprüft …");
     let ready;
     try {
       ready = (await api("/api/table"))?.engine?.ready;
@@ -2877,18 +2893,19 @@ function renderBatchEngineHint(body) {
     }
     if (!status.isConnected || state.tab !== "sim" || token !== latest) return;
     status.textContent = ready === false
-      ? "XMage fehlt oder ist nicht eingerichtet: kein Serienstart möglich. Lokale Engine-Einrichtung prüfen."
+      ? tx("XMage is missing or not set up: no series can be started. Check the local engine setup.", "XMage fehlt oder ist nicht eingerichtet: kein Serienstart möglich. Lokale Engine-Einrichtung prüfen.")
       : ready === true
-        ? "XMage-Konfiguration erkannt. Laufzeit nicht geprüft."
-        : "XMage-Status unbekannt. Beim Start prüft der Server die Engine.";
+        ? tx("XMage configuration found. Runtime not checked.", "XMage-Konfiguration erkannt. Laufzeit nicht geprüft.")
+        : tx("XMage status unknown. The server checks the engine at start.", "XMage-Status unbekannt. Beim Start prüft der Server die Engine.");
   }
   body.append(h("div", { id: "batch-engine-hint", class: "actions" }, status,
-    h("button", { type: "button", onclick: check }, "XMage erneut prüfen")));
+    h("button", { type: "button", onclick: check }, tx("Check XMage again", "XMage erneut prüfen"))));
   check();
 }
 
 function renderSimulations(body) {
-  body.append(h("div", { class: "actions" }, h("a", { class: "nav", href: "simulieren.html" }, "Serien am Tisch starten und ansehen →"), h("a", { class: "nav", href: "spielen.html" }, "Einzelpartie spielen →")));
+  const tx = (english, german) => (typeof StudioLocale === "undefined" || StudioLocale.language === "de" ? german : english);
+  body.append(h("div", { class: "actions" }, h("a", { class: "nav", href: "simulieren.html" }, tx("Start and watch series at the table →", "Serien am Tisch starten und ansehen →")), h("a", { class: "nav", href: "spielen.html" }, tx("Play a single game →", "Einzelpartie spielen →"))));
 
   // Mission Control (Bold-UX S1): the stage for every series running right now; it polls
   // on its own while this view is mounted and stops when the view is left.
@@ -2915,18 +2932,21 @@ function renderSimulations(body) {
 }
 
 function renderBatchSimulations(body) {
+// German unless the page's locale says English
+const tx = (english, german) => (typeof StudioLocale === "undefined" || StudioLocale.language === "de" ? german : english);
+const txServer = (text) => (text && tx(true, false) && StudioUI.englishError ? StudioUI.englishError(text) : text);
   // Batch simulation launcher & live monitor
   const bBox = h("div", { class: "sim-box" },
-    h("h3", { class: "mt-0" }, "Neue Simulationsserie starten"),
-    h("p", { class: "note" }, "Spielt mehrere vollständige Partien (2 bis 8 Sitze, SIMULATED_RESULT) nacheinander in prozessisolierten Durchläufen mit deterministischen Seeds. Berechnet Siegrate mit Nenner und 95%-Wilson-Konfidenzintervall.")
+    h("h3", { class: "mt-0" }, tx("Start a new simulation series", "Neue Simulationsserie starten")),
+    h("p", { class: "note" }, tx("Plays several complete games (2 to 8 seats, SIMULATED_RESULT) one after another in process-isolated runs with deterministic seeds. Computes the win rate with its denominator and a 95% Wilson confidence interval.", "Spielt mehrere vollständige Partien (2 bis 8 Sitze, SIMULATED_RESULT) nacheinander in prozessisolierten Durchläufen mit deterministischen Seeds. Berechnet Siegrate mit Nenner und 95%-Wilson-Konfidenzintervall."))
   );
 
   const curRev = state.baseRevision || (state.deckId ? `rev@${state.deckId}/main/current` : "rev@deck/main/current");
-  const revInput = h("input", { type: "text", value: curRev, class: "rev-input", title: "Deck-Revision" });
+  const revInput = h("input", { type: "text", value: curRev, class: "rev-input", title: tx("Deck revision", "Deck-Revision") });
   const podSelect = h("select", {},
-    h("option", { value: "precon" }, "Precon (Gegner je nach Tischgröße)"),
-    h("option", { value: "mixed" }, "Mixed (Gegner je nach Tischgröße)"),
-    h("option", { value: "optimized" }, "Optimized (Gegner je nach Tischgröße)")
+    h("option", { value: "precon" }, tx("Precon (opponents depend on table size)", "Precon (Gegner je nach Tischgröße)")),
+    h("option", { value: "mixed" }, tx("Mixed (opponents depend on table size)", "Mixed (Gegner je nach Tischgröße)")),
+    h("option", { value: "optimized" }, tx("Optimized (opponents depend on table size)", "Optimized (Gegner je nach Tischgröße)"))
   );
   const initialSeats = state.batchTableSize || BATCH_DEFAULT_SEATS;
   const tableSelect = h("select", { id: "batch-table-size-select" },
@@ -2934,15 +2954,15 @@ function renderBatchSimulations(body) {
   );
   tableSelect.value = String(initialSeats);
   const countSelect = h("select", {},
-    h("option", { value: "5" }, "5 Partien"),
-    h("option", { value: "10", selected: true }, "10 Partien"),
-    h("option", { value: "20" }, "20 Partien"),
-    h("option", { value: "30" }, "30 Partien"),
-    h("option", { value: "50" }, "50 Partien")
+    h("option", { value: "5" }, tx("5 games", "5 Partien")),
+    h("option", { value: "10", selected: true }, tx("10 games", "10 Partien")),
+    h("option", { value: "20" }, tx("20 games", "20 Partien")),
+    h("option", { value: "30" }, tx("30 games", "30 Partien")),
+    h("option", { value: "50" }, tx("50 games", "50 Partien"))
   );
   const seedInput = h("input", { type: "number", value: "1000", class: "seed-input" });
 
-  const startBtn = h("button", { type: "submit", class: "primary" }, "Serie starten");
+  const startBtn = h("button", { type: "submit", class: "primary" }, tx("Start series", "Serie starten"));
   const currentSeats = () => Math.max(BATCH_MIN_SEATS, Math.min(BATCH_MAX_SEATS, parseInt(tableSelect.value, 10) || BATCH_DEFAULT_SEATS));
   const lockNote = h("p", { class: "note note-compact", id: "batch-table-lock-note" });
   const durationNote = h("p", { class: "note", id: "batch-duration-note" });
@@ -2952,7 +2972,7 @@ function renderBatchSimulations(body) {
     const locked = seats > BATCH_RELEASED_SEATS;
     startBtn.disabled = locked;
     lockNote.textContent = locked
-      ? `${StudioUI.num(seats, 0)} Sitze sind für SIMULATE nicht freigegeben (Freigabe bis ${StudioUI.num(BATCH_RELEASED_SEATS, 0)} Sitze): der Server lehnt den Start ab.`
+      ? tx(`${StudioUI.num(seats, 0)} seats are not released for SIMULATE (released up to ${StudioUI.num(BATCH_RELEASED_SEATS, 0)} seats): the server refuses the start.`, `${StudioUI.num(seats, 0)} Sitze sind für SIMULATE nicht freigegeben (Freigabe bis ${StudioUI.num(BATCH_RELEASED_SEATS, 0)} Sitze): der Server lehnt den Start ab.`)
       : "";
     lockNote.hidden = !locked;
     durationNote.textContent = batchDurationNote(games, seats);
@@ -3004,10 +3024,10 @@ function renderBatchSimulations(body) {
     }
   },
     h("label", {}, "Revision", revInput),
-    h("label", {}, "Gegnertisch (Pod)", podSelect),
-    h("label", {}, "Tischgröße", tableSelect),
-    h("label", {}, "Anzahl", countSelect),
-    h("label", {}, "Basis-Seed", seedInput),
+    h("label", {}, tx("Opponent table (pod)", "Gegnertisch (Pod)"), podSelect),
+    h("label", {}, tx("Table size", "Tischgröße"), tableSelect),
+    h("label", {}, tx("Count", "Anzahl"), countSelect),
+    h("label", {}, tx("Base seed", "Basis-Seed"), seedInput),
     startBtn
   );
   bBox.append(form, lockNote, durationNote);
@@ -3019,6 +3039,9 @@ function renderBatchSimulations(body) {
   }
 
   if (state.activeBatch) {
+    // declared again here: the tests slice this block on its own
+    const tx = (english, german) => (typeof StudioLocale === "undefined" || StudioLocale.language === "de" ? german : english);
+    const txServer = (text) => (text && tx(true, false) && StudioUI.englishError ? StudioUI.englishError(text) : text);
     const b = state.activeBatch;
     const isRunning = b.status === "running" || b.status === "pending";
     const completed = Number(b.games_completed) || 0;
@@ -3027,28 +3050,28 @@ function renderBatchSimulations(body) {
     const classLines = batchClassLines(b);
     const allFailed = !isRunning && b.status !== "cancelled" && b.status !== "interrupted" && completed === 0 && (failedCount > 0 || b.status === "failed");
     const statusText = isRunning
-      ? "Läuft..."
+      ? tx("Running...", "Läuft...")
       : allFailed
-        ? "Fehlgeschlagen"
+        ? tx("Failed", "Fehlgeschlagen")
         : b.status === "completed"
           ? batchCompletedStatus(b, classes)
           : b.status === "cancelled"
-            ? (completed > 0 ? "Gestoppt (Teilergebnis)" : "Abgebrochen")
+            ? (completed > 0 ? tx("Stopped (partial result)", "Gestoppt (Teilergebnis)") : tx("Cancelled", "Abgebrochen"))
             : b.status === "interrupted"
               ? (completed > 0
                 ? buildCopy("Interrupted (partial result)", "Unterbrochen (Teilergebnis)")
                 : buildCopy("Interrupted", "Unterbrochen"))
-              : "Fehlgeschlagen";
+              : tx("Failed", "Fehlgeschlagen");
     const badgeCls = isRunning ? "warn" : (b.status === "completed" && !allFailed) ? ((batchReplayInfo(b) || {}).failed > 0 ? "warn" : "good") : b.status === "cancelled" || b.status === "interrupted" ? "warn" : "bad";
     const pct = b.games_planned > 0 ? Math.round((b.games_completed / b.games_planned) * 100) : 0;
 
     const monitor = h("div", { class: "sim-monitor" },
       h("div", { class: "sim-monitor-head" },
-        h("b", {}, `Serie „${b.pod}“: ${StudioUI.num(b.games_completed, 0)} von ${StudioUI.num(b.games_planned, 0)} Partien abgeschlossen (${StudioUI.num(pct, 0)} %)`),
+        h("b", {}, tx(`Series “${b.pod}”: ${StudioUI.num(b.games_completed, 0)} of ${StudioUI.num(b.games_planned, 0)} games completed (${StudioUI.num(pct, 0)}%)`, `Serie „${b.pod}“: ${StudioUI.num(b.games_completed, 0)} von ${StudioUI.num(b.games_planned, 0)} Partien abgeschlossen (${StudioUI.num(pct, 0)} %)`)),
         h("span", { class: `pill ${badgeCls}` }, statusText)
       ),
       // the bar follows the games the engine has played (plus failed ones); the headline counts finished results
-      h("progress", { value: b.games_played !== null && b.games_played !== undefined && Number.isFinite(Number(b.games_played)) ? Math.min(b.games_planned, Number(b.games_played) + Number(b.games_failed || 0) + Number(b.games_cancelled || 0)) : b.games_completed, max: b.games_planned, title: "Fortschrittsbalken: gespielte plus gescheiterte Partien" }),
+      h("progress", { value: b.games_played !== null && b.games_played !== undefined && Number.isFinite(Number(b.games_played)) ? Math.min(b.games_planned, Number(b.games_played) + Number(b.games_failed || 0) + Number(b.games_cancelled || 0)) : b.games_completed, max: b.games_planned, title: tx("Progress bar: games played plus failed games", "Fortschrittsbalken: gespielte plus gescheiterte Partien") }),
       h("p", { class: "note note-compact" }, seriesPlayedText(b.games_played, b.games_planned, b.games_completed, false, isRunning))
     );
     const replayInfo = batchReplayInfo(b);
@@ -3098,7 +3121,7 @@ function renderBatchSimulations(body) {
         interim.rest ? h("p", { class: "note note-compact" }, interim.rest) : null,
         interim.seats.length
           ? h("div", { class: "table-wrap" }, h("table", { class: "mt-2" },
-              h("thead", {}, h("tr", {}, h("th", {}, "Sitz"), h("th", { class: "num" }, "Siege / Partien"), h("th", { class: "num" }, "Siegrate"))),
+              h("thead", {}, h("tr", {}, h("th", {}, tx("Seat", "Sitz")), h("th", { class: "num" }, tx("Wins / games", "Siege / Partien")), h("th", { class: "num" }, tx("Win rate", "Siegrate")))),
               h("tbody", {}, interim.seats.map((seat) => h("tr", {}, h("td", {}, seat.seat), h("td", { class: "num" }, seat.count), h("td", { class: "num" }, seat.rate))))))
           : null,
         !b.summary ? renderPlacementsBlock(interim.placements) : null,
@@ -3110,7 +3133,7 @@ function renderBatchSimulations(body) {
     }
 
     if (b.bridge_qualification && b.bridge_qualification.status === "BRIDGE_AHEAD_OF_QUALIFICATION") {
-      monitor.append(h("div", { class: "mt-2" }, h("span", { class: "pill warn pill-inline", title: ["Rohcode: BRIDGE_AHEAD_OF_QUALIFICATION", b.bridge_qualification.reason].filter(Boolean).join(" · ") }, "Bridge: Engine-Stand noch nicht qualifiziert · nicht durch versiegelte Epoche abgedeckt")));
+      monitor.append(h("div", { class: "mt-2" }, h("span", { class: "pill warn pill-inline", title: [tx("Raw code: BRIDGE_AHEAD_OF_QUALIFICATION", "Rohcode: BRIDGE_AHEAD_OF_QUALIFICATION"), txServer(b.bridge_qualification.reason)].filter(Boolean).join(" · ") }, tx("Bridge: engine state not qualified yet · not covered by the sealed epoch", "Bridge: Engine-Stand noch nicht qualifiziert · nicht durch versiegelte Epoche abgedeckt"))));
     }
 
     if (isRunning) {
@@ -3126,7 +3149,7 @@ function renderBatchSimulations(body) {
             console.warn(err);
           }
         }
-      }, "Serie abbrechen");
+      }, tx("Cancel series", "Serie abbrechen"));
       monitor.append(cancelBtn);
     }
 
@@ -3134,7 +3157,7 @@ function renderBatchSimulations(body) {
     const failCountNonCancelled = rawFailures.reduce((n, f) => n + f.count, 0);
     const failText = rawFailures.length
       ? rawFailures.map((f) => `${StudioUI.num(f.count, 0)} × ${StudioUI.mapFailureReason(f.reason)}`).join(", ")
-      : (failedCount > 0 && b.status !== "cancelled" ? `${StudioUI.num(failedCount, 0)} fehlgeschlagen` : "");
+      : (failedCount > 0 && b.status !== "cancelled" ? tx(`${StudioUI.num(failedCount, 0)} failed`, `${StudioUI.num(failedCount, 0)} fehlgeschlagen`) : "");
     const rawFailTitle = rawFailures.map((f) => `${f.count} × ${f.reason}`).join(", ");
 
     if (b.summary) {
@@ -3144,30 +3167,30 @@ function renderBatchSimulations(body) {
       const hasCi = decidedN !== null && decidedN > 0 && ci.lower_percent !== null && ci.lower_percent !== undefined && ci.upper_percent !== null && ci.upper_percent !== undefined;
       const qualStates = s.bridge_qualification_states || (b.bridge_qualification && b.bridge_qualification.status ? [b.bridge_qualification.status] : []);
       const bridgeSha = s.bridge_jar_sha256 || b.bridge_jar_sha256 || null;
-      const epochLabel = s.covered_by_sealed_epoch ? "versiegelt" : (qualStates.join(", ") || "nicht versiegelt");
+      const epochLabel = s.covered_by_sealed_epoch ? tx("sealed", "versiegelt") : (qualStates.join(", ") || tx("not sealed", "nicht versiegelt"));
       const sumBox = h("div", { class: "sim-summary" },
         h("h4", {}, batchSummaryTitle(b)),
         b.status === "cancelled" && !b.interim_summary
           ? h("p", { class: "note note-compact", id: "sim-stopped-saved-note" },
-              `Teilergebnis: ${StudioUI.num(s.games_completed ?? 0, 0)} von ${StudioUI.num(b.games_planned ?? s.games_planned ?? 0, 0)} Partien (ungeplanter Stopp · breiteres CI, nicht als abgeschlossener Lauf gespeichert).`)
+              tx(`Partial result: ${StudioUI.num(s.games_completed ?? 0, 0)} of ${StudioUI.num(b.games_planned ?? s.games_planned ?? 0, 0)} games (unplanned stop · wider CI, not saved as a completed run).`, `Teilergebnis: ${StudioUI.num(s.games_completed ?? 0, 0)} von ${StudioUI.num(b.games_planned ?? s.games_planned ?? 0, 0)} Partien (ungeplanter Stopp · breiteres CI, nicht als abgeschlossener Lauf gespeichert).`))
           : null,
         h("div", { class: "sim-grid" },
-          h("div", {}, h("span", { class: "muted" }, "Siege: "), h("b", {}, decidedN === null ? "unbekannt" : decidedN === 0 ? "– (0 mit Sieger)" : `${StudioUI.numFlex(s.wins_fractional, 1)} / ${StudioUI.num(decidedN, 0)}`)),
+          h("div", {}, h("span", { class: "muted" }, tx("Wins: ", "Siege: ")), h("b", {}, decidedN === null ? tx("unknown", "unbekannt") : decidedN === 0 ? tx("– (0 with a winner)", "– (0 mit Sieger)") : `${StudioUI.numFlex(s.wins_fractional, 1)} / ${StudioUI.num(decidedN, 0)}`)),
           !(interim && interim.drawsText) ? h("div", { id: "sim-drawn" }, classLines.drawn) : null,
-          h("div", {}, h("span", { class: "muted" }, "Siegrate: "), h("b", {}, s.win_rate !== null && decidedN !== null && decidedN > 0 ? `${StudioUI.num(s.win_rate_percent, 1)} %` : "–")),
-          h("div", {}, h("span", { class: "muted" }, "95 %-CI (Wilson): "), h("b", {}, hasCi ? `[${StudioUI.num(ci.lower_percent, 1)} %, ${StudioUI.num(ci.upper_percent, 1)} %]` : "–")),
-          h("div", {}, h("span", { class: "muted" }, "Ø Runden: "), h("b", {}, s.mean_rounds == null ? "–" : StudioUI.numFlex(s.mean_rounds, 1))),
+          h("div", {}, h("span", { class: "muted" }, tx("Win rate: ", "Siegrate: ")), h("b", {}, s.win_rate !== null && decidedN !== null && decidedN > 0 ? `${StudioUI.num(s.win_rate_percent, 1)} %` : "–")),
+          h("div", {}, h("span", { class: "muted" }, tx("95% CI (Wilson): ", "95 %-CI (Wilson): ")), h("b", {}, hasCi ? `[${StudioUI.num(ci.lower_percent, 1)} %, ${StudioUI.num(ci.upper_percent, 1)} %]` : "–")),
+          h("div", {}, h("span", { class: "muted" }, tx("Avg. rounds: ", "Ø Runden: ")), h("b", {}, s.mean_rounds == null ? "–" : StudioUI.numFlex(s.mean_rounds, 1))),
           h("div", {}, h("span", { class: "muted" }, "Bridge-JAR: "), h("code", { title: bridgeSha || "" }, bridgeSha ? String(bridgeSha).slice(0, 12) : "–")),
-          h("div", {}, h("span", { class: "muted" }, "Epoche: "), h("b", {}, epochLabel))
+          h("div", {}, h("span", { class: "muted" }, tx("Epoch: ", "Epoche: ")), h("b", {}, epochLabel))
         ),
         renderPlacementsBlock(s.placements_modeled),
         (failCountNonCancelled > 0 || (failedCount > 0 && b.status !== "cancelled"))
           ? h("div", { class: "sim-failures", title: rawFailTitle },
-              h("strong", {}, `${StudioUI.num(failCountNonCancelled || failedCount, 0)} fehlgeschlagen: `),
+              h("strong", {}, tx(`${StudioUI.num(failCountNonCancelled || failedCount, 0)} failed: `, `${StudioUI.num(failCountNonCancelled || failedCount, 0)} fehlgeschlagen: `)),
               h("span", {}, failText))
           : null,
         !(interim && interim.rest) && classLines.aborted ? h("p", { class: "note note-compact", id: "sim-aborted" }, classLines.aborted) : null,
-        b.run_id ? h("p", { class: "note note-compact" }, `Dauerhaft im Store hinterlegt unter ID: `, h("code", {}, b.run_id)) : null
+        b.run_id ? h("p", { class: "note note-compact" }, tx(`Saved permanently in the store under ID: `, `Dauerhaft im Store hinterlegt unter ID: `), h("code", {}, b.run_id)) : null
       );
       monitor.append(sumBox);
     }
@@ -3177,8 +3200,8 @@ function renderBatchSimulations(body) {
         ? { error: b.pollError }
         : {
             failure_class: rawFailures[0] ? rawFailures[0].reason : (b.error ? "" : "BRIDGE_TIMEOUT"),
-            error: b.error || failText,
-            stdout: rawFailTitle ? `Fehlerklassen: ${rawFailTitle}${b.error ? `\n${b.error}` : ""}` : (b.error || ""),
+            error: txServer(b.error) || failText,
+            stdout: rawFailTitle ? tx("Failure classes: ", "Fehlerklassen: ") + `${rawFailTitle}${b.error ? `\n${b.error}` : ""}` : (b.error || ""),
           };
       monitor.append(StudioUI.renderErrorCard(
         StudioUI.classifyError(errInput, { context: b.pollError ? "network" : "batch" }),
@@ -3192,7 +3215,7 @@ function renderBatchSimulations(body) {
     const latestGames = batchLatestGames(b.games);
     if (latestGames.length) {
       const bTable = h("div", { class: "table-wrap" }, h("table", { class: "mt-2" },
-        h("thead", {}, h("tr", {}, h("th", {}, "Partie"), h("th", { class: "num" }, "Seed"), h("th", { class: "num" }, "Runden"), h("th", {}, "Ergebnis"), h("th", {}, ""))),
+        h("thead", {}, h("tr", {}, h("th", {}, tx("Game", "Partie")), h("th", { class: "num" }, "Seed"), h("th", { class: "num" }, tx("Rounds", "Runden")), h("th", {}, tx("Result", "Ergebnis")), h("th", {}, ""))),
         h("tbody", {}, latestGames.map((g) => {
           const outcome = batchGameOutcome(g);
           return h("tr", {},
@@ -3200,7 +3223,7 @@ function renderBatchSimulations(body) {
             h("td", { class: "num" }, StudioUI.num(g.seed, 0)),
             h("td", { class: "num" }, g.rounds ? StudioUI.num(g.rounds, 0) : "–"),
             h("td", {}, outcome),
-            h("td", {}, h("a", { href: `partie.html?partie=${encodeURIComponent(g.game_id)}` }, "Replay öffnen →"))
+            h("td", {}, h("a", { href: `partie.html?partie=${encodeURIComponent(g.game_id)}` }, tx("Open replay →", "Replay öffnen →")))
           );
         }))
       ));
@@ -3213,19 +3236,19 @@ function renderBatchSimulations(body) {
   body.append(bBox);
   if (state.recordedGames && state.recordedGames.length) {
     const gTable = h("div", { class: "table-wrap" }, h("table", {},
-      h("thead", {}, h("tr", {}, h("th", {}, "Partie"), h("th", { class: "num" }, "Seed"), h("th", { class: "num" }, "Entscheidungen"), h("th", {}, "Bridge-JAR"), h("th", {}, "Status / Sieger"), h("th", {}, ""))),
+      h("thead", {}, h("tr", {}, h("th", {}, tx("Game", "Partie")), h("th", { class: "num" }, "Seed"), h("th", { class: "num" }, tx("Decisions", "Entscheidungen")), h("th", {}, "Bridge-JAR"), h("th", {}, tx("Status / winner", "Status / Sieger")), h("th", {}, ""))),
       h("tbody", {}, state.recordedGames.slice(0, 15).map(recordedGameRow))));
-    body.append(h("h3", {}, "Aufgezeichnete Einzelpartien"), gTable);
+    body.append(h("h3", {}, tx("Recorded single games", "Aufgezeichnete Einzelpartien")), gTable);
   }
   if (!state.simulations || !state.simulations.length) {
-    body.append(h("p", { class: "muted" }, "Keine Batch-Simulationsläufe im Store hinterlegt."));
+    body.append(h("p", { class: "muted" }, tx("No batch simulation runs saved in the store.", "Keine Batch-Simulationsläufe im Store hinterlegt.")));
     return;
   }
   const byPod = new Map();
   for (const run of state.simulations) {
-    const pod = String(run.pod || "unbekannt");
+    const pod = String(run.pod || tx("unknown", "unbekannt"));
     const pKey = podRowKey(run);
-    const table = run.opponent_set_hash ? `${(run.opponent_ids || []).join(", ")} · ${run.table_size ?? "?"} Sitze` : null;
+    const table = run.opponent_set_hash ? `${(run.opponent_ids || []).join(", ")} · ${run.table_size ?? "?"} ${tx("seats", "Sitze")}` : null;
     if (!byPod.has(pKey)) byPod.set(pKey, { pod, table, known: Boolean(run.opponent_set_hash), runs: 0, planned: 0, completed: 0, runList: [], roundsNum: 0, roundsDen: 0, allSealed: true, states: new Set(), drawsHidden: false });
     const agg = byPod.get(pKey);
     agg.runs += 1;
@@ -3241,13 +3264,13 @@ function renderBatchSimulations(body) {
     const fig = podWinFigure(agg.runList);
     agg.wins = fig.wins;
     agg.drawsHidden = fig.drawsHidden;
-    const wr = fig.base > 0 ? `${StudioUI.num((100 * fig.wins) / fig.base, 1)} %${agg.drawsHidden ? " *" : ""}${podWinBaseText(fig, agg.completed)}` : "unbekannt";
-    const mr = agg.roundsDen > 0 ? StudioUI.numFlex(agg.roundsNum / agg.roundsDen, 1) : "unbekannt";
-    const ep = agg.allSealed ? "versiegelt" : (agg.states.has("BRIDGE_AHEAD_OF_QUALIFICATION") ? "Engine-Stand noch nicht qualifiziert" : [...agg.states].join(", "));
+    const wr = fig.base > 0 ? `${StudioUI.num((100 * fig.wins) / fig.base, 1)} %${agg.drawsHidden ? " *" : ""}${podWinBaseText(fig, agg.completed)}` : tx("unknown", "unbekannt");
+    const mr = agg.roundsDen > 0 ? StudioUI.numFlex(agg.roundsNum / agg.roundsDen, 1) : tx("unknown", "unbekannt");
+    const ep = agg.allSealed ? tx("sealed", "versiegelt") : (agg.states.has("BRIDGE_AHEAD_OF_QUALIFICATION") ? tx("engine state not qualified yet", "Engine-Stand noch nicht qualifiziert") : [...agg.states].join(", "));
     const mix = runsProvenanceMix(agg.runList);
     return h("tr", {},
       h("td", {}, h("b", {}, agg.pod), " · ", agg.known ? agg.table : unknownOpponentsCaveat(agg.runs),
-        mix.length ? h("div", { class: "pill warn" }, `Gemischte Herkunft: ${mix.join(", ")} nicht in allen Läufen gleich`) : null),
+        mix.length ? h("div", { class: "pill warn" }, tx(`Mixed provenance: ${mix.join(", ")} not the same in all runs`, `Gemischte Herkunft: ${mix.join(", ")} nicht in allen Läufen gleich`)) : null),
       h("td", { class: "num" }, StudioUI.num(agg.runs, 0)),
       h("td", { class: "num" }, `${StudioUI.num(agg.completed, 0)} / ${StudioUI.num(agg.planned, 0)}`),
       h("td", { class: "num" }, StudioUI.numFlex(agg.wins, 1)),
@@ -3256,41 +3279,41 @@ function renderBatchSimulations(body) {
       h("td", {}, ep));
   });
   const podMatrixTable = h("div", { class: "table-wrap" }, h("table", { id: "pod-matchup-matrix" },
-    h("thead", {}, h("tr", {}, h("th", {}, "Pod / Tisch"), h("th", { class: "num" }, "Läufe"), h("th", { class: "num" }, "Spiele (n / N)"), h("th", { class: "num" }, "Siege"), h("th", { class: "num" }, "Siegrate"), h("th", { class: "num" }, "Ø Runden"), h("th", {}, "Epochen-Stand"))),
+    h("thead", {}, h("tr", {}, h("th", {}, tx("Pod / table", "Pod / Tisch")), h("th", { class: "num" }, tx("Runs", "Läufe")), h("th", { class: "num" }, tx("Games (n / N)", "Spiele (n / N)")), h("th", { class: "num" }, tx("Wins", "Siege")), h("th", { class: "num" }, tx("Win rate", "Siegrate")), h("th", { class: "num" }, tx("Avg. rounds", "Ø Runden")), h("th", {}, tx("Epoch state", "Epochen-Stand")))),
     h("tbody", {}, podRows)));
-  body.append(...kids(h("h3", {}, "Pod-Matchup-Übersicht (aggregiert je Tisch)"), podMatrixTable,
+  body.append(...kids(h("h3", {}, tx("Pod matchup overview (aggregated per table)", "Pod-Matchup-Übersicht (aggregiert je Tisch)")), podMatrixTable,
     [...byPod.values()].some((agg) => agg.drawsHidden) ? h("p", { class: "note", id: "pod-draws-note" }, RUN_DRAWS_NOTE_POD) : null,
-    h("p", { class: "note" }, "Eine Zeile je Pod, Gegnersatz und Tischgröße: Läufe gegen verschiedene Tische werden nie zusammengezählt. Läufe ohne gespeicherten Gegnersatz (vor #1688) stehen in einer eigenen Zeile „Gegnersatz unbekannt“: das ist keine Kohorte, ihre Läufe können gegen verschiedene Gegner gespielt haben; Läufe vor #1658 spielten möglicherweise gegen einen Ersatz-Tisch.")));
+    h("p", { class: "note" }, tx("One row per pod, opponent set and table size: runs against different tables are never added together. Runs without a saved opponent set (before #1688) are in a row of their own, “Opponent set unknown”: this is not a cohort, those runs may have played against different opponents; runs before #1658 may have played against a substitute table.", "Eine Zeile je Pod, Gegnersatz und Tischgröße: Läufe gegen verschiedene Tische werden nie zusammengezählt. Läufe ohne gespeicherten Gegnersatz (vor #1688) stehen in einer eigenen Zeile „Gegnersatz unbekannt“: das ist keine Kohorte, ihre Läufe können gegen verschiedene Gegner gespielt haben; Läufe vor #1658 spielten möglicherweise gegen einen Ersatz-Tisch."))));
   const runTable = h("div", { class: "table-wrap" }, h("table", {},
-    h("thead", {}, h("tr", {}, h("th", {}, "Pod"), h("th", {}, "Engine-Pin"), h("th", {}, "Bridge-JAR"), h("th", {}, "Epoche"), h("th", {}, "Pilot"), h("th", { class: "num" }, "Spiele"), h("th", { class: "num" }, "Siege"), h("th", { class: "num" }, "Siegrate"), h("th", { class: "num" }, "Ø Runden"))),
+    h("thead", {}, h("tr", {}, h("th", {}, "Pod"), h("th", {}, tx("Engine pin", "Engine-Pin")), h("th", {}, "Bridge-JAR"), h("th", {}, tx("Epoch", "Epoche")), h("th", {}, "Pilot"), h("th", { class: "num" }, tx("Games", "Spiele")), h("th", { class: "num" }, tx("Wins", "Siege")), h("th", { class: "num" }, tx("Win rate", "Siegrate")), h("th", { class: "num" }, tx("Avg. rounds", "Ø Runden")))),
     h("tbody", {}, state.simulations.map((run) => h("tr", {},
       h("td", {}, h("b", {}, run.pod)),
       h("td", {}, h("code", {}, run.engine_pin)),
       h("td", {}, h("code", { title: run.bridge_jar_sha256 || "" }, run.bridge_jar_sha256 ? String(run.bridge_jar_sha256).slice(0, 12) : "–")),
-      h("td", {}, run.covered_by_sealed_epoch ? "versiegelt" : (run.bridge_qualification_state || "unbekannt")),
+      h("td", {}, run.covered_by_sealed_epoch ? tx("sealed", "versiegelt") : (run.bridge_qualification_state || tx("unknown", "unbekannt"))),
       h("td", {}, run.pilot_policy),
       h("td", { class: "num" }, `${StudioUI.num(run.games_completed, 0)}/${StudioUI.num(run.games_planned, 0)}`),
       h("td", { class: "num" }, StudioUI.numFlex(run.wins_fractional, 1)),
-      h("td", { class: "num" }, run.win_rate === null ? "unbekannt" : `${StudioUI.num(100 * run.win_rate, 1)} %${runHasHiddenDraws(run) ? " *" : ""}${runWinBaseText(run)}`),
-      h("td", { class: "num" }, run.mean_rounds == null ? "unbekannt" : StudioUI.numFlex(run.mean_rounds, 1)))))));
-  body.append(...kids(h("h3", {}, "Simulationsläufe (gespeichert)"), runTable,
+      h("td", { class: "num" }, run.win_rate === null ? tx("unknown", "unbekannt") : `${StudioUI.num(100 * run.win_rate, 1)} %${runHasHiddenDraws(run) ? " *" : ""}${runWinBaseText(run)}`),
+      h("td", { class: "num" }, run.mean_rounds == null ? tx("unknown", "unbekannt") : StudioUI.numFlex(run.mean_rounds, 1)))))));
+  body.append(...kids(h("h3", {}, tx("Simulation runs (saved)", "Simulationsläufe (gespeichert)")), runTable,
     state.simulations.some(runHasHiddenDraws) ? h("p", { class: "note", id: "run-draws-note" }, RUN_DRAWS_NOTE_RUN) : null,
-    h("p", { class: "note" }, "Ergebnisse aus echten XMage-Regelkern-Spielen, gebunden an Deck, Engine-Pin, Bridge-JAR, Pilot-Policy und Seeds. Läufe mit BRIDGE_AHEAD_OF_QUALIFICATION oder UNKNOWN sind nicht von der versiegelten Epoche abgedeckt. Kein Beleg für reale Tisch-Siegraten. Exakte Handverweildauer: unbekannt (nicht gemessen).")));
+    h("p", { class: "note" }, tx("Results of real XMage rules core games, bound to deck, engine pin, bridge JAR, pilot policy and seeds. Runs with BRIDGE_AHEAD_OF_QUALIFICATION or UNKNOWN are not covered by the sealed epoch. No evidence of win rates at a real table. Exact time a card stayed in hand: unknown (not measured).", "Ergebnisse aus echten XMage-Regelkern-Spielen, gebunden an Deck, Engine-Pin, Bridge-JAR, Pilot-Policy und Seeds. Läufe mit BRIDGE_AHEAD_OF_QUALIFICATION oder UNKNOWN sind nicht von der versiegelten Epoche abgedeckt. Kein Beleg für reale Tisch-Siegraten. Exakte Handverweildauer: unbekannt (nicht gemessen)."))));
   for (const run of state.simulations) {
     const inDeckCards = (run.cards || []).filter((c) => !c.card_id || qty(c.card_id) > 0 || state.commanderIds.includes(c.card_id));
     if (!inDeckCards.length) continue;
     const cTable = h("div", { class: "table-wrap" }, h("table", {},
-      h("thead", {}, h("tr", {}, h("th", {}, "Karte"), h("th", { class: "num" }, "Spiele angeboten"), h("th", { class: "num" }, "Spiele gewirkt"), h("th", { class: "num" }, "ungespielt geblieben"), h("th", { class: "num" }, "1. Wirk-Runde (zensiert, n/N)"))),
+      h("thead", {}, h("tr", {}, h("th", {}, tx("Card", "Karte")), h("th", { class: "num" }, tx("Games offered", "Spiele angeboten")), h("th", { class: "num" }, tx("Games cast", "Spiele gewirkt")), h("th", { class: "num" }, tx("stayed unplayed", "ungespielt geblieben")), h("th", { class: "num" }, tx("1st cast round (censored, n/N)", "1. Wirk-Runde (zensiert, n/N)")))),
       h("tbody", {}, inDeckCards.slice(0, 25).map((c) => h("tr", {},
         h("td", { class: "name", onclick: () => { const card = c.card_id ? state.byId.get(c.card_id) : null; if (card) openCard(card); } }, c.card_name),
         h("td", { class: "num" }, `${StudioUI.num(c.games_offered, 0)}/${StudioUI.num(c.games_completed, 0)}`),
         h("td", { class: "num" }, `${StudioUI.num(c.games_cast_after_offer, 0)}/${StudioUI.num(c.games_offered, 0)}`),
         h("td", { class: "num" }, StudioUI.num(c.games_rotted, 0)),
         h("td", { class: "num" }, formatCensoredFirstCastRound(c)))))));
-    body.append(h("h3", {}, `Karten-Angebote im Pod „${run.pod}“ (${StudioUI.num(run.games_completed, 0)} Spiele)`), cTable);
+    body.append(h("h3", {}, tx(`Card offers in pod “${run.pod}” (${StudioUI.num(run.games_completed, 0)} games)`, `Karten-Angebote im Pod „${run.pod}“ (${StudioUI.num(run.games_completed, 0)} Spiele)`)), cTable);
   }
 }
-function formatCensoredFirstCastRound(c, english = false) {
+function formatCensoredFirstCastRound(c, english = typeof StudioLocale !== "undefined" && StudioLocale.language !== "de") {
   const unknown = english ? "unknown" : "unbekannt";
   if (!c) return unknown;
   const reached = c.first_cast_round_games_reached;
@@ -3317,7 +3340,9 @@ function formatCensoredFirstCastRound(c, english = false) {
 }
 // the reservation of a row of runs without a stored opponent set (#1688; builder.unknown_opponents_caveat)
 function unknownOpponentsCaveat(runs) {
-  return runs === 1 ? "Gegnersatz unbekannt: ein Lauf, Gegner nicht gespeichert" : "Gegnersatz unbekannt: mehrere Läufe, möglicherweise verschiedene Gegner";
+  const german = typeof StudioLocale === "undefined" || StudioLocale.language === "de";
+  if (runs === 1) return german ? "Gegnersatz unbekannt: ein Lauf, Gegner nicht gespeichert" : "Opponent set unknown: one run, opponents not saved";
+  return german ? "Gegnersatz unbekannt: mehrere Läufe, möglicherweise verschiedene Gegner" : "Opponent set unknown: several runs, possibly different opponents";
 }
 function renderDeck() {
   recheckTamAbilityScope();
@@ -3371,7 +3396,7 @@ function renderDeck() {
     tabGroup(buildCopy("Build", "Arbeiten"), workTabItems));
   if (typeof StudioWorkbench !== "undefined") StudioWorkbench.decorateTabs($("deck-tabs"));
   const body = $("deck-body");
-  if (state.tab === "sim") body.setAttribute("lang", "de");
+  if (state.tab === "sim" && (typeof StudioLocale === "undefined" || StudioLocale.language === "de")) body.setAttribute("lang", "de");
   else body.removeAttribute("lang");
   const restoreStack = state.tab === "list" && typeof StudioDeckHud !== "undefined"
     ? StudioDeckHud.captureStackFocus?.(body, state) : null;
@@ -3947,49 +3972,9 @@ function renderOverview(body) {
     });
   }
 }
-// BUILD-only presentation adapter; the active SIMULATE workstream owns
-// deckseries.js. Preserve its evidence, renderer structure and source notes.
-const BUILD_SERIES_COPY = new Map([
-  ["Simulation zu diesem Vergleich (SIMULIERT)", "Simulation for this comparison (SIMULATED)"],
-  ["SIMULATED_RESULT: gespeicherte Serie genau dieser beiden Stände, nicht Teil der Tierliste und nie mit anderen Zahlen summiert.", "SIMULATED_RESULT: the saved series for these exact revisions. Not part of the Tier list and never added to other figures."],
-  ["kein Befund: Serien konnten nicht gelesen werden (unbekannt, nicht 0).", "No finding: series could not be read (unknown, not zero)."],
-  ["kein Befund: der geöffnete Stand ist nicht gespeichert (unbekannt, nicht 0).", "No finding: the open revision is not saved (unknown, not zero)."],
-  ["kein Befund: die Antwort enthält keine Serienliste (unbekannt, nicht 0).", "No finding: no series list was returned (unknown, not zero)."],
-  ["kein Befund (keine Serie je Karte gespeichert; unbekannt, nicht 0)", "No finding (no per-card series is stored; unknown, not zero)"],
-  ["Stand-Bezug des Befunds darunter: gemessen an main bzw. dessen direktem Vorgänger, unabhängig davon, welcher Stand geöffnet ist.", "The finding below is tied to main or its direct predecessor, regardless of which revision is open."],
-  ["Reifegrad: kein Reifegrad (kein Befund)", "Evidence maturity: unavailable (no finding)"],
-  ["kein Reifegrad (Beleg fehlt)", "Evidence maturity unavailable (evidence missing)"],
-  ["R0 (Kontrolle, keine Bestätigung)", "R0 (control, not confirmation)"],
-  ["empfehlungsfähig", "eligible for recommendation"],
-  ["Befund zum aktuellen Stand", "Finding for the current revision"],
-  ["Befund zum direkten Vorgänger", "Finding for the direct predecessor"],
-  ["Befund zu einem anderen Stand (nicht der aktuelle)", "Finding for another revision (not the current one)"],
-]);
-function buildSeriesText(text) {
-  if (typeof text !== "string" || (typeof StudioLocale !== "undefined" && StudioLocale.language === "de")) return text;
-  if (BUILD_SERIES_COPY.has(text)) return BUILD_SERIES_COPY.get(text);
-  if (text.startsWith("kein Befund: keine gespeicherte Serie für genau diese beiden Stände")) {
-    const caveat = text.includes("ältere Serien nicht geprüft") ? " (older series were not checked)" : "";
-    return `No finding: no saved series for these exact revisions${caveat} (unknown, not zero).`;
-  }
-  if (text.startsWith("Serie vom ") || text.startsWith("Ergebnis (simuliert): ")) {
-    return text.replace(/^Serie vom /, "Series dated ").replace(/^Ergebnis \(simuliert\): /, "Result (simulated): ")
-      .replace(/ · Tisch /, " · Table ").replace(/Tisch mit (\d+) Sitzen/g, "$1-seat table")
-      .replace("Tischgröße unbekannt", "Table size unknown")
-      .replace("Paare unbekannt", "Pair count unknown")
-      .replace("Vergleichsbasis", "base revision").replace("geöffneter Stand", "open revision")
-      .replace("belegt besser (B gegenüber A)", "evidence favors B over A")
-      .replace("belegt schlechter (B gegenüber A)", "evidence favors A over B")
-      .replace("Hinweis besser (nicht belegt, unbestätigt; B gegenüber A)", "unconfirmed hint in favor of B over A")
-      .replace("Hinweis schlechter (nicht belegt, unbestätigt; B gegenüber A)", "unconfirmed hint in favor of A over B")
-      .replace("Zufallsbasis", "chance baseline");
-  }
-  return text.replace(/^nicht empfehlungsfähig: /, "not eligible for recommendation: ");
-}
-const buildSeriesH = (tag, attrs, ...items) => h(tag, attrs, ...items.map(buildSeriesText));
 function renderCut(body) {
   renderCutLab(body, {
-    h, evidenceH: buildSeriesH, api, entries, fail, roleName, openCard, add, remove, qty, deckCards,
+    h, api, entries, fail, roleName, openCard, add, remove, qty, deckCards,
     token: () => state.renderToken,
     isCurrent: (token) => token === state.renderToken && state.tab === "cut",
     deckId: () => `${state.deckId}::${state.branch}`, // the cut state belongs to one variant
@@ -4139,7 +4124,7 @@ async function renderSwapBox(into, card, initialMode = null) {
             h("td", { class: "num", title: buildServerText(cand.lift_unknown_reason) }, liftText,
               !liftThin && cand.lift_unknown_reason && (cand.lift === null || cand.lift === undefined)
                 ? h("div", { class: "note note-compact" }, buildServerText(cand.lift_unknown_reason)) : null),
-            h("td", {}, deckSeriesCardEvidence(buildSeriesH)),
+            h("td", {}, deckSeriesCardEvidence(h)),
             h("td", {}, actionBtn));
         }));
       };

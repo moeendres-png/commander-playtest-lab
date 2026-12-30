@@ -18,11 +18,15 @@ function evalSnippet(src, startMarker, endMarker, dg) {
   const expr = src.slice(start, end).trim().replace(/,$/, "");
   const h = (tag, props, ...children) => ({ tag, props, children });
   const StudioUI = { num: (v) => String(v) };
-  return new Function("res", "item", "h", "StudioUI", `return (${expr});`)(
+  // the views in German mode: each file's copy(english, german) helper yields the German text
+  const german = (_english, text) => text;
+  return new Function("res", "item", "h", "StudioUI", "pairedCopy", "dsCopy", `return (${expr});`)(
     { derived_games: dg },
     { derived_games: dg },
     h,
     StudioUI,
+    german,
+    german,
   );
 }
 
@@ -34,7 +38,7 @@ function textOf(node) {
 
 test("paired.js derived_games display handles verified, unchecked, null total, and refuted states", () => {
   const start = "res.derived_games && (res.derived_games.derived_count > 0 || res.derived_games.spot_checks_failed > 0)";
-  const end = 'h("div", { title: "Paarung spart';
+  const end = 'h("div", { title: pairedCopy("Pairing saves';
 
   const ok = evalSnippet(pairedSrc, start, end, {
     derived_count: 9,

@@ -1001,8 +1001,9 @@ def _paired_js(calls: str) -> object:
         + f"\n(async () => {{ const out = {calls}; "
         "process.stdout.write(JSON.stringify(out)); })();\n"
     )
+    # on stdin: the script is longer than one command line argument may be
     out = subprocess.run(
-        [node, "-e", script], capture_output=True, text=True, timeout=30, check=True
+        [node, "-"], input=script, capture_output=True, text=True, timeout=30, check=True
     )
     return json.loads(out.stdout)
 
@@ -1060,7 +1061,7 @@ def test_paired_js_renders_the_backend_plan_and_honest_sentences() -> None:
     assert "/api/simulations/paired-plan?" in paired_js
     assert 'res.stop_reason === "BUDGET_EXHAUSTED"' in paired_js
     # the history table carries the slot column for every stored series
-    assert 'h("th", {}, "Plätze")' in paired_js
+    assert 'h("th", {}, pairedCopy("Slots", "Plätze"))' in paired_js
     assert "pairedAlignmentShort(item.slot_alignment)" in paired_js
     assert "loadPairedTablePlan(deps.api," in paired_js
 
