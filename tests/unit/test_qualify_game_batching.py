@@ -723,7 +723,8 @@ def test_the_qualification_workflow_is_on_demand_never_a_gate_and_reads_the_pin_
     assert set(events) == {"workflow_dispatch"}, "never triggered by a push or a pull request"
     concurrency = workflow["concurrency"]
     assert "github.run_id" in concurrency["group"] and concurrency["cancel-in-progress"] is False
-    assert 'config["primary_engine"]["commit"]' in text, "the pin comes from config, not a copy"
+    resolver = "scripts/docker_resolve_engine_pin.py --provider xmage"
+    assert resolver in text, "the pin comes from config, not a copy"
     steps = [step.get("name", "") for step in workflow["jobs"]["batching-qualification"]["steps"]]
     assert steps.index("Build the AppCDS archive") < steps.index("Run the batching qualification")
     assert "scripts/qualify_game_batching.py run" in text and "--fast" in text

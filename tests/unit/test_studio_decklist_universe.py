@@ -380,11 +380,6 @@ def test_snapshot_changes_when_a_decks_cards_change(store: StudioStore, tmp_path
     assert universe.snapshot_id(store, commander_names=None) != before
 
 
-def test_tier_params_with_an_empty_cut_list_count_below_every_cut() -> None:
-    params = tiers.TierParams(cuts=(), min_universe=5)
-    assert tiers.spread_reason(0.9, 10, params) == "BELOW_LOWEST_CUT"
-
-
 def test_spread_reasons_are_pure_counts_without_a_level(store: StudioStore, tmp_path: Path) -> None:
     # Q1-b5 (#1680, E2): the counted spread has no level letters any more, only n of N with the
     # mechanical reason code; below ``min_universe`` the share is unknown, nothing is guessed.
@@ -403,9 +398,11 @@ def test_spread_reasons_are_pure_counts_without_a_level(store: StudioStore, tmp_
     assert (rows["Rare Card"]["hits"], rows["Rare Card"]["denominator"]) == (1, 4)
     # Four decks are below the minimum universe of 30.
     assert tiers.spread_reason(1.0, 4, tiers.TierParams(min_universe=30)) == "UNIVERSE_TOO_SMALL"
-    params = tiers.TierParams(min_universe=4, cuts=(("S", 0.9), ("A", 0.5)))
-    assert tiers.spread_reason(1.0, 4, params) == "SHARE_CUT"
-    assert tiers.spread_reason(0.25, 4, params) == "BELOW_LOWEST_CUT"
+    params = tiers.TierParams(min_universe=4)
+    # one reason for every counted share: there is no cut a share could be below
+    assert tiers.spread_reason(1.0, 4, params) == "SHARE_COUNTED"
+    assert tiers.spread_reason(0.01, 4, params) == "SHARE_COUNTED"
+    assert params.to_dict() == {"min_universe": 4}
     assert tiers.spread_reason(None, 4, params) == "DENOMINATOR_MISSING"
     assert not hasattr(tiers, "tiers_for_universe") and not hasattr(tiers, "LEVEL_NAMES")
 
@@ -470,23 +467,9 @@ def test_non_positive_quantities_are_not_hits(
 
 def test_tier_params_are_validated() -> None:
     with pytest.raises(ValueError):
-        tiers.TierParams(cuts=(("C", 0.1), ("S", 0.5)))
-    with pytest.raises(ValueError):
-        tiers.TierParams(cuts=(("S", 0.5), ("A", 0.5)))
-    with pytest.raises(ValueError):
-        tiers.TierParams(cuts=(("S", 1.5),))
-    with pytest.raises(ValueError):
-        tiers.TierParams(cuts=(("S", 0.0),))
-    with pytest.raises(ValueError):
         tiers.TierParams(min_universe=-5)
     with pytest.raises(ValueError):
         tiers.TierParams(min_universe=0)
-    with pytest.raises(ValueError):
-        tiers.TierParams(cuts=(("", 0.5),))
-    with pytest.raises(ValueError):
-        tiers.TierParams(cuts=(("S", 0.5), ("S", 0.2)))
-    with pytest.raises(ValueError):
-        tiers.TierParams(fallback_tier="")
 
 
 def test_pooled_universe_reports_its_composition(store: StudioStore, tmp_path: Path) -> None:
@@ -845,14 +828,11 @@ def test_a_profile_min_universe_grades_a_small_universe(store: StudioStore, tmp_
     assert strict_sol["reason"] == "UNIVERSE_TOO_SMALL"
     assert strict["universe"]["below_min_universe"] is True
     assert strict["params"]["min_universe"] == 30
-    assert loose_sol["reason"] == "SHARE_CUT" and loose_sol["hits"] == 3
+    assert loose_sol["reason"] == "SHARE_COUNTED" and loose_sol["hits"] == 3
     assert "level" not in strict_sol and "level_name" not in loose_sol
     assert loose["universe"]["below_min_universe"] is False
     assert loose["params"]["min_universe"] == 3
-    # The cuts are model constants: identical in both, and the model version is reported.
-    assert (
-        loose["params"]["cuts"] == strict["params"]["cuts"] == tiers.TierParams().to_dict()["cuts"]
-    )
+    # The model version is reported with both answers.
     assert strict["model_version"] == loose["model_version"] == tiers.MODEL_VERSION
     summary = universe_view.profile_summary(store, "locker", commander_names=None)
     assert summary["min_universe"] == 3 and summary["below_min_universe"] is False

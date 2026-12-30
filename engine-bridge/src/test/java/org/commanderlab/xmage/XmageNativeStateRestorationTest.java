@@ -1065,4 +1065,95 @@ class XmageNativeStateRestorationTest {
                 "bounded native primitive reachability must not inflate the global capability");
     }
 
+
+    @Test
+    void aFaceDownSpellOnTheStackHasNoNameInTheReadback() {
+        XmageNativeStateRestoration.Plan plan = XmageNativeStateRestoration.planFromFrozenRecord(
+                commanderOnBattlefieldRecord(), "facedown-spell", 424242L);
+        XmageDeckImporter importer = new XmageDeckImporter();
+        XmageNativeStateRestoration restoration = restorationFor(plan);
+        List<String> handles = importScaffolding(importer, plan, "facedown-spell");
+        XmageFullGameSession session = new XmageFullGameSession(
+                "facedown-spell", handles, 0, 40, plan.seed(), importer, restoration);
+        session.start();
+        Map<String, Player> seats = session.restorationSeats();
+        completeArrival(session, restoration, seats);
+        mage.game.GameCommanderImpl game = session.restorationGame();
+        Player p1 = seats.get("P1");
+        mage.cards.Card card = p1.getHand().getCards(game).iterator().next();
+        mage.game.stack.Spell spell = new mage.game.stack.Spell(
+                card, card.getSpellAbility() == null
+                        ? new mage.abilities.SpellAbility(null, card.getName())
+                        : card.getSpellAbility().copy(),
+                p1.getId(), mage.constants.Zone.HAND, game);
+        spell.setFaceDown(true, game);
+        game.getStack().push(game, spell);
+
+        JsonObject entry = XmageNativeStateRestoration.readback(game, seats)
+                .getAsJsonArray("stack").get(0).getAsJsonObject();
+
+        assertTrue(entry.has("face_down") && entry.get("face_down").getAsBoolean(), entry.toString());
+        assertFalse(entry.has("card_identity"), entry.toString());
+    }
+
+    @Test
+    void aDeclaredLoyaltyOfZeroIsRefused() {
+        JsonObject record = commanderOnBattlefieldRecord();
+        JsonObject counters = new JsonObject();
+        counters.addProperty("loyalty", 0);
+        firstPlainBattlefieldObject(record).add("counters", counters);
+        XmageNativeStateRestoration.RestorationException refused =
+                org.junit.jupiter.api.Assertions.assertThrows(
+                        XmageNativeStateRestoration.RestorationException.class,
+                        () -> XmageNativeStateRestoration.planFromFrozenRecord(
+                                record, "loyalty-zero", 424242L));
+        assertTrue(refused.getMessage().startsWith("UNSUPPORTED_COUNTERS"), refused.getMessage());
+    }
+
+    @Test
+    void aDeclaredZeroCounterIsVerifiedOnTheEngine() {
+        JsonObject record = commanderOnBattlefieldRecord();
+        JsonObject counters = new JsonObject();
+        counters.addProperty("+1/+1", 0);
+        JsonObject object = firstPlainBattlefieldObject(record);
+        object.add("counters", counters);
+        String semanticId = object.get("semantic_id").getAsString();
+        XmageNativeStateRestoration.Plan plan = XmageNativeStateRestoration.planFromFrozenRecord(
+                record, "zero-counter", 424242L);
+        XmageDeckImporter importer = new XmageDeckImporter();
+        XmageNativeStateRestoration restoration = restorationFor(plan);
+        List<String> handles = importScaffolding(importer, plan, "zero-counter");
+        XmageFullGameSession session = new XmageFullGameSession(
+                "zero-counter", handles, 0, 40, plan.seed(), importer, restoration);
+        session.start();
+        Map<String, Player> seats = session.restorationSeats();
+        completeArrival(session, restoration, seats);
+        mage.game.GameCommanderImpl game = session.restorationGame();
+        assertTrue(restoration.checkpointPermanentVerification(game).mismatches().isEmpty());
+
+        game.getPermanent(restoration.injectedObjectId(semanticId)).getCounters(game)
+                .addCounter(mage.counters.CounterType.P1P1.createInstance(1));
+
+        assertEquals(List.of("counters " + semanticId + " +1/+1: requested 0 observed 1"),
+                restoration.checkpointPermanentVerification(game).mismatches());
+    }
+
+    private static JsonObject firstPlainBattlefieldObject(JsonObject record) {
+        for (JsonElement element : record.getAsJsonArray("semantic_objects")) {
+            JsonObject object = element.getAsJsonObject();
+            if ("battlefield".equals(object.get("zone").getAsString())
+                    && (!object.has("commander_id") || object.get("commander_id").isJsonNull())) {
+                return object;
+            }
+        }
+        JsonObject bears = new JsonObject();
+        bears.addProperty("semantic_id", "obj:plain-bears");
+        bears.addProperty("card_identity", "Grizzly Bears");
+        bears.addProperty("owner", "P1");
+        bears.addProperty("controller", "P1");
+        bears.addProperty("zone", "battlefield");
+        bears.addProperty("tapped", false);
+        record.getAsJsonArray("semantic_objects").add(bears);
+        return bears;
+    }
 }

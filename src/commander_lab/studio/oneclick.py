@@ -1168,8 +1168,10 @@ def finde_scryfall(data: Path, given: Path | None) -> Path | None:
     return found[-1] if found else None
 
 
-def _has_scryfall_cards(data: Path) -> bool:
-    """True when the store already holds at least one Scryfall oracle card row (fail closed)."""
+def _import_reached_the_end(data: Path) -> bool:
+    """For a store without ``IMPORT_MARKER``: True only with rows of an early step (Scryfall
+    cards) and of the last data step (signals) of ``import-all`` (fail closed). An abort between
+    two signal folders is not seen."""
     db = data / DATABASE_NAME
     if not db.is_file():
         return False
@@ -1178,12 +1180,14 @@ def _has_scryfall_cards(data: Path) -> bool:
     except sqlite3.Error:
         return False
     try:
-        row = connection.execute("SELECT 1 FROM scryfall_card LIMIT 1").fetchone()
+        row = connection.execute(
+            "SELECT EXISTS (SELECT 1 FROM scryfall_card) AND EXISTS (SELECT 1 FROM card_signal)"
+        ).fetchone()
     except sqlite3.Error:
         return False
     finally:
         connection.close()
-    return row is not None
+    return bool(row[0])
 
 
 def erstimport(u: Umgebung, bericht: Bericht, scryfall: Path | None, *, nur_pruefen: bool) -> None:
@@ -1193,15 +1197,13 @@ def erstimport(u: Umgebung, bericht: Bericht, scryfall: Path | None, *, nur_prue
     if (
         zustand == "voll"
         and not offen.is_file()
-        and (marker.is_file() or _has_scryfall_cards(u.data))
+        and (marker.is_file() or _import_reached_the_end(u.data))
     ):
         u.sagen("  Die Studio-Daten sind schon da.")
         bericht.add("Daten", GRUEN, "Sammlung und Kartendaten sind importiert.")
         return
     if zustand == "voll" and not offen.is_file():
-        u.sagen(
-            "  Der frühere Erstimport ist unvollständig (keine Scryfall-Karten); ich importiere neu."
-        )
+        u.sagen("  Ob der frühere Import vollständig war, ist nicht belegt; ich importiere neu.")
     if zustand == "unlesbar":
         u.sagen("  Die Studio-Datenbank ist gerade nicht lesbar; ich importiere nichts.")
         bericht.add(

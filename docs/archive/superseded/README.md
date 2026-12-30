@@ -7,6 +7,7 @@ Provenance only; not current instruction. See `../README.md`.
 - `PROJECT_UPDATE_CURRENT_STATE.md`
 - `rules-engine-bridge-protocol.md`
 - `STUDIO_SCOPE.md`, `STUDIO_PLAN_SIMULATOR.md`, `STUDIO_ROADMAP_20261112.md` (archived 2026-11-21)
+- `STUDIO_TARGET_SCOPE.md` (target scope of PR #1510; replaced by the decision register, its section 6.8 names what was not taken over)
 
 **Why archived.** `PROJECT_UPDATE_CURRENT_STATE.md` duplicated `docs/OWNER_DECK_FOCUS_CURRENT.md`; `rules-engine-bridge-protocol.md` (Phase 8, XMage or Forge) is replaced by `docs/engine_adapter_protocol.md` and `schemas/engine_adapter_protocol.schema.json`. (`external_runtime_setup.md` belongs to the same superseded group — replaced by `docs/engine_setup.md` and `docs/owner_decision_20261013_forge_removal` — and stays anchored under `docs/` because a machine-readable historical YAML under `research/` cites its basename.) No removed code is described, so the commit is current `main` at archiving time.
 

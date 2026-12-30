@@ -56,6 +56,17 @@ final class XmageFullGameReplayVerifier {
         if (!XmageFullGameReplay.SCHEMA_VERSION.equals(text(export, "schema_version"))) {
             return diverged(-1, "schema_version", XmageFullGameReplay.SCHEMA_VERSION, text(export, "schema_version"));
         }
+        // An export written before the table settings travelled with it (R7-09) names no
+        // table to rebuild: refused by name, never replayed on a guessed one.
+        for (String setting : new String[]{"free_mulligans", "range_of_influence"}) {
+            if (!export.has(setting) || export.get(setting).isJsonNull()) {
+                JsonObject refused = new JsonObject();
+                refused.addProperty("verdict", "ERROR");
+                refused.addProperty("error", "REPLAY_EXPORT_WITHOUT_TABLE_SETTING");
+                refused.addProperty("field", setting);
+                return refused;
+            }
+        }
         JsonArray decisions = export.getAsJsonArray("decisions");
         String digest = XmageFullGameReplay.sha256(decisions.toString());
         if (!digest.equals(text(export, "decisions_digest"))

@@ -213,14 +213,3 @@ def mid_game_mechanisms(record: dict[str, Any]) -> list[str]:
                 found.append(family)
                 break
     return found
-
-
-def requires_starting_state(record: dict[str, Any]) -> bool:
-    """True when this obligation cannot be reached from a fresh game start.
-
-    This replaces the fixture-id-prefix hardcode. It is derived from the
-    obligation's required events, so it classifies a row it has never seen, and
-    it names the mechanisms responsible so a reviewer can audit the reason
-    without reading the id.
-    """
-    return bool(mid_game_mechanisms(record))

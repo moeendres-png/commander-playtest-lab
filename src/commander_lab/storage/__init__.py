@@ -10,10 +10,9 @@ from .hashing import (
     canonical_json_bytes,
     compute_data_snapshot_hash,
     compute_deck_hash,
-    compute_scenario_hash,
     sha256_value,
 )
-from .json_store import load_model, save_model
+from .json_store import load_model
 
 __all__ = [
     "atomic_write_bytes",
@@ -24,11 +23,9 @@ __all__ = [
     "check_database",
     "compute_data_snapshot_hash",
     "compute_deck_hash",
-    "compute_scenario_hash",
     "load_model",
     "migrate_database",
     "restore_database",
-    "save_model",
     "seal_experiment",
     "sha256_value",
 ]

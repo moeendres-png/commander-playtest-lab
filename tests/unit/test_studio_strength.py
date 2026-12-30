@@ -3324,24 +3324,12 @@ def test_confidence_hangs_on_the_count_not_the_denominator() -> None:
     assert solid["confidence"] == pytest.approx(3_000 / 3_030, abs=1e-4)
     assert solid["confidence_level"] == "high"
     # a counted zero from many decks is real evidence; from fewer than 30 decks it is thin
-    assert scored["zero"]["confidence_level"] == "high" and scored["zero"]["zero_count_thin"] == []
+    assert scored["zero"]["confidence_level"] == "high"
     small = scored["zero_small"]
     assert small["confidence"] == pytest.approx(10 / 40, abs=1e-4)
     assert small["confidence_level"] == "low"
-    assert small["zero_count_thin"] == ["deck_universe"]
-    # the basis names what the confidence rests on: an absence (counted zero) or positive counts
-    assert scored["zero"]["confidence_basis"] == "gezaehlte_null"
-    assert scored["thin"]["confidence_basis"] == "zaehler"
-    assert scored["solid"]["confidence_basis"] == "zaehler"
-    # an unranked card has none of it
-    unranked = strength.score_pool(
-        _land_settings(),
-        {"c": {"deck_universe": _share(1, 10)}},
-        {"deck_universe"},
-        context=PoolContext(unranked={"c": strength.NOT_RANKED_COMMANDER}),
-    )["c"]
-    assert unranked["zero_count_thin"] == []
-    assert unranked["confidence_basis"] is None
+    # no page read them: the payload carries neither a thin-zero list nor a confidence basis
+    assert "zero_count_thin" not in small and "confidence_basis" not in small
 
 
 def test_a_row_without_a_numerator_has_no_count_to_build_confidence_on() -> None:
@@ -3360,7 +3348,6 @@ def test_a_row_without_a_numerator_has_no_count_to_build_confidence_on() -> None
         ),
     ]
     assert strength.confidence_value(1.0, mixed) == pytest.approx(0.47, abs=1e-4)  # (0 + 0.94) / 2
-    assert strength.confidence_basis(mixed) == "zaehler"
 
 
 def _two_weights() -> StrengthSettings:

@@ -109,7 +109,7 @@ const groupDigits = (text) => String(text).replace(/(?<![\d.,-])\d{4,}(?![\d-])/
 const NO_UNIVERSE = tierCopy("No universe selected", "kein Universum gewählt");
 const FILTER_LABEL = tierCopy("Filter card", "Filterkarte");
 const SPREAD_NOTE = tierCopy("Count of decks in the selected universe that contain this card. This is neither card strength nor a tier. Favorites, exclusions, and notes do not change the count.", "Gezählt: in wie vielen Decks des gewählten Universums die Karte steht. Das ist keine Kartenstärke und kein Tier. Favoriten, Ausschlüsse und Notizen ändern keine Zählung.");
-const REASON_NAMES = { FILTER_CARD: tierCopy("Universe filter card", "Filterkarte des Universums"), SHARE_CUT: tierCopy("Counted", "gezählt"), BELOW_LOWEST_CUT: tierCopy("Counted", "gezählt"), UNIVERSE_TOO_SMALL: tierCopy("Universe below the minimum size", "Universum kleiner als das Minimum"), DENOMINATOR_MISSING: tierCopy("Denominator missing", "Nenner fehlt"), NAME_NOT_FOUND_IN_UNIVERSE: tierCopy("Name not found in the universe (unknown, not zero)", "Name kommt im Universum nicht vor (unbekannt, nicht null)"), UNIVERSE_EMPTY: tierCopy("Universe is empty (0 decks)", "Universum ist leer (0 Decks)"), NO_SOURCE_DECKS_FOR_COMMANDER: tierCopy("No source decks imported for this commander", "Für diesen Commander sind keine Quelldecks importiert"), FILTERS_EXCLUDE_ALL_DECKS: tierCopy("No decks match the universe filters", "Die Filter des Universums lassen kein Deck übrig") };
+const REASON_NAMES = { FILTER_CARD: tierCopy("Universe filter card", "Filterkarte des Universums"), SHARE_COUNTED: tierCopy("Counted", "gezählt"), UNIVERSE_TOO_SMALL: tierCopy("Universe below the minimum size", "Universum kleiner als das Minimum"), DENOMINATOR_MISSING: tierCopy("Denominator missing", "Nenner fehlt"), NAME_NOT_FOUND_IN_UNIVERSE: tierCopy("Name not found in the universe (unknown, not zero)", "Name kommt im Universum nicht vor (unbekannt, nicht null)"), UNIVERSE_EMPTY: tierCopy("Universe is empty (0 decks)", "Universum ist leer (0 Decks)"), NO_SOURCE_DECKS_FOR_COMMANDER: tierCopy("No source decks imported for this commander", "Für diesen Commander sind keine Quelldecks importiert"), FILTERS_EXCLUDE_ALL_DECKS: tierCopy("No decks match the universe filters", "Die Filter des Universums lassen kein Deck übrig") };
 const UNIVERSE_KEY = "studio.universe.profile";
 const SORT_KEY = "studio.tier.sort";
 const PRESET_KEY = "studio.tier.preset";
@@ -916,7 +916,7 @@ function cardsTable(cards) {
   const columns = tableColumns();
   const rows = cards.slice(0, state.shown).map((card) => h("tr", cardRowProps(card), columns.map((column) => column.cell(card))));
   return h("div", { class: "table-wrap" }, h("table", { id: "tier-table" },
-    h("caption", { class: "visually-hidden" }, tierCopy(`Tier list for ${VIEW_NAMES.commander}: ${countLine(cards.length)}, sorted by ${sortCaption()}`, `Tierliste für ${VIEW_NAMES.commander}: ${countLine(cards.length)}, sortiert nach ${sortCaption()}`)),
+    h("caption", { class: "visually-hidden" }, tierCopy(`Usage data for ${VIEW_NAMES.commander}: ${countLine(cards.length)}, sorted by ${sortCaption()}`, `Nutzungsdaten für ${VIEW_NAMES.commander}: ${countLine(cards.length)}, sortiert nach ${sortCaption()}`)),
     h("thead", {}, h("tr", {}, columns.map((column) => column.head()))),
     h("tbody", {}, rows)));
 }
@@ -982,7 +982,7 @@ function render(keepScroll = true) {
   const slotComparison = state.tab === "bws" && typeof StudioTierlisteV4 !== "undefined";
   $("filters").classList.toggle("slot-comparison", slotComparison);
   $("tier-bar").classList.toggle("slot-comparison", slotComparison);
-  body.setAttribute("aria-label", state.tab === "research" ? tierCopy("Research list", "Forschungsliste") : state.tab === "bws" ? tierCopy("Slot comparison (BWS)", "Slot-Vergleich (BWS)") : tierCopy("Tier list: card table", "Tierliste: Kartentabelle"));
+  body.setAttribute("aria-label", state.tab === "research" ? tierCopy("Research list", "Forschungsliste") : state.tab === "bws" ? tierCopy("Slot comparison (BWS)", "Slot-Vergleich (BWS)") : tierCopy("Usage data: card table", "Nutzungsdaten: Kartentabelle"));
   const sortNote = hiddenSortNote();
   $("sort-note").textContent = sortNote;
   $("sort-note").hidden = !sortNote;
@@ -2314,7 +2314,7 @@ function tierInitFailed(error) {
   if (state.data) return;
   const absent = error?.status === 404 && /^commander not in the collection\b/i.test(error.detail || "");
   $("pool-body").replaceChildren(h("div", { class: "empty", id: "tier-load-error" },
-    h("p", { role: "alert" }, h("b", {}, tierCopy("The tier list could not be loaded: ", "Die Tierliste konnte nicht geladen werden: ") + tierError(error))),
+    h("p", { role: "alert" }, h("b", {}, tierCopy("The usage data could not be loaded: ", "Die Nutzungsdaten konnten nicht geladen werden: ") + tierError(error))),
     absent ? h("p", { class: "muted" }, tierCopy(`Selected commander: ${COMMANDER}. Choose a commander in your collection or check the collection import.`, `Ausgewählter Commander: ${COMMANDER}. Wähle einen Commander aus deiner Sammlung oder prüfe den Sammlungsimport.`)) : null,
     h("button", { type: "button", class: "primary", onclick: () => location.reload() }, tierCopy("Try again", "Erneut versuchen"))));
 }

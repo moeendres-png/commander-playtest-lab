@@ -447,13 +447,11 @@ def test_the_tournament_row_shows_its_two_cohorts_with_their_own_n_of_n() -> Non
         35,
         35,
     )
-    assert both["mixed_cohorts_note"] == "zwei Kohorten addiert (E3.a)"
+    assert "mixed_cohorts_note" not in both  # no page read it; ``parts`` carries the cohorts
     assert _parts_add_up(cards) >= 5
     only_corpus = _row(cards["Card 05"], "tournament")
     assert [part["key"] for part in only_corpus["parts"]] == ["corpus_bracket5"]
-    assert only_corpus["mixed_cohorts_note"] is None  # one cohort: nothing was added
     assert _row(cards["Card 00"], "deck_universe")["parts"] == []
-    assert _row(cards["Card 00"], "deck_universe")["mixed_cohorts_note"] is None
 
 
 def _parts_add_up(cards: dict[str, strength_view.StrengthCard]) -> int:
@@ -475,7 +473,6 @@ def test_the_payload_carries_no_relative_tier() -> None:
     for card in ranked:
         # one tier scale (Q1-b5, #1680): no relative tier S to F next to the strength tier
         assert "relative_tier" not in card and "relative_rank" not in card
-        assert card["confidence_basis"] in ("gezaehlte_null", "zaehler")
+        assert "confidence_basis" not in card and "zero_count_thin" not in card
     assert "relative_tier_info" not in result
     assert result["schema"] == strength.SCHEMA == "studio-strength-2"
-    assert _cards(result)["Card 00"]["zero_count_thin"] == []

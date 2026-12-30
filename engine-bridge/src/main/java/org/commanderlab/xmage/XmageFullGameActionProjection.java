@@ -328,9 +328,8 @@ final class XmageFullGameActionProjection {
         boolean hasNumericBounds = context.has("numeric_min") && context.has("numeric_max");
         Integer numericChoice = null;
         if (choices.has("numeric_choice") && !choices.get("numeric_choice").isJsonNull()) {
-            try {
-                numericChoice = strictInt(choices.get("numeric_choice"));
-            } catch (RuntimeException exc) {
+            numericChoice = XmageFullGameDecisionController.strictInteger(choices, "numeric_choice");
+            if (numericChoice == null) {
                 throw new ProjectionException("PILOT_RESPONSE_INVALID: numeric_choice must be integer");
             }
         }
@@ -655,19 +654,6 @@ final class XmageFullGameActionProjection {
         return context != null
                 && context.has("numeric_legs")
                 && context.get("numeric_legs").isJsonArray();
-    }
-
-    /** WS229: strict integer — strings, booleans, and fractionals fail closed. */
-    private static int strictInt(JsonElement element) {
-        if (!element.isJsonPrimitive() || !element.getAsJsonPrimitive().isNumber()) {
-            throw new ProjectionException("not an integer");
-        }
-        double asDouble = element.getAsJsonPrimitive().getAsDouble();
-        int asInt = element.getAsJsonPrimitive().getAsInt();
-        if (asDouble != (double) asInt) {
-            throw new ProjectionException("not an integer");
-        }
-        return asInt;
     }
 
     /** WS229: strict integer array for the joint vector lane. */

@@ -656,13 +656,4 @@ final class XmageLosslessHiddenPlan {
                 + "plus an exact count of template cards)");
         return rows;
     }
-
-    /** Package-private view for tests. */
-    Map<String, Integer> libraryObjectPositionsForTests() {
-        Map<String, Integer> positions = new HashMap<>();
-        for (LibraryObject object : libraryObjects) {
-            positions.put(object.semanticId(), object.position());
-        }
-        return positions;
-    }
 }

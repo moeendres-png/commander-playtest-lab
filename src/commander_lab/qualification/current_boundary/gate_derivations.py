@@ -21,6 +21,7 @@ missing mechanism, which is the intended honest outcome.
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -142,8 +143,54 @@ def af05_hidden_information(
     }
 
 
+def postcondition_limitations(receipts: Iterable[Mapping[str, object]]) -> list[str]:
+    """What the given positive receipts leave unproven of their records' postconditions.
+
+    A PASS row can rest on a receipt that names a part of the terminal prose it did not
+    observe, or that joins the prose to no single observation. Neither takes the PASS away;
+    both belong in front of a reader of the gate, not only inside the receipt.
+    """
+    partial: dict[str, int] = {}
+    unbound: set[str] = set()
+    unstated: set[str] = set()
+    for receipt in receipts:
+        fixture = str(receipt.get("fixture_id"))
+        obligation = receipt.get("obligation_exercised")
+        if not isinstance(obligation, Mapping):
+            continue
+        unobserved = obligation.get("unobserved_postconditions") or []
+        if unobserved:
+            partial[fixture] = max(partial.get(fixture, 0), len(unobserved))
+        binding = obligation.get("postcondition_binding")
+        if binding == "NOT_BOUND_INDIVIDUALLY":
+            unbound.add(fixture)
+        elif binding is None and obligation.get("terminal_postconditions"):
+            unstated.add(fixture)
+    limitations = []
+    if partial:
+        limitations.append(
+            f"{len(partial)} PASS rows carry terminal postconditions their receipt declares "
+            "unobserved (unobserved_postconditions): "
+            + ", ".join(f"{fixture} ({count})" for fixture, count in sorted(partial.items()))
+        )
+    if unbound:
+        limitations.append(
+            f"{len(unbound)} PASS rows rest on receipts whose terminal postconditions are "
+            "NOT_BOUND_INDIVIDUALLY to an observation: " + ", ".join(sorted(unbound))
+        )
+    if unstated:
+        limitations.append(
+            f"{len(unstated)} PASS rows rest on receipts with terminal postconditions that do not "
+            "state whether an observation is bound to each of them: " + ", ".join(sorted(unstated))
+        )
+    return limitations
+
+
 def af06_general_rules(
-    candidate: str, rows: dict[str, dict[str, Any]], counts: dict[str, int]
+    candidate: str,
+    rows: dict[str, dict[str, Any]],
+    counts: dict[str, int],
+    receipts: Iterable[Mapping[str, object]] = (),
 ) -> dict[str, Any]:
     """AF06 GENERAL_RULES_CORRECTNESS: the effective micro-rules surface."""
     if not rows:
@@ -173,6 +220,11 @@ def af06_general_rules(
     else:
         verdict = "PASS"
         limitations = []
+    limitations += postcondition_limitations(
+        receipt
+        for receipt in receipts
+        if (rows.get(str(receipt.get("fixture_id"))) or {}).get("exit_state") == "PASS"
+    )
     return {
         "gate": "AF06",
         "name": "GENERAL_RULES_CORRECTNESS",
@@ -412,6 +464,7 @@ def af08_multiplayer(
     candidate: str,
     rows: dict[str, dict[str, Any]],
     cardinality_document: dict[str, Any] | None,
+    receipts: Iterable[Mapping[str, object]] = (),
 ) -> dict[str, Any]:
     """AF08 MULTIPLAYER_COMMANDER, from the WS05 rows and the cardinality run."""
     ws05 = _states(rows, lambda fixture: fixture.startswith(WS05_PREFIX))
@@ -466,6 +519,9 @@ def af08_multiplayer(
             f"complete={assessment.get('complete_counts')} "
             f"incomplete={assessment.get('incomplete_counts')}"
         )
+    limitations += postcondition_limitations(
+        receipt for receipt in receipts if ws05.get(str(receipt.get("fixture_id"))) == "PASS"
+    )
     verdict = "PASS" if not residuals and assessment["verdict"] == "PASS" else "UNKNOWN"
     return {
         "gate": "AF08",

@@ -93,6 +93,12 @@ final class XmageMidgameJsonlBridge {
             return error("", "invalid_json", "Request is not a valid JSON object", false);
         }
 
+        for (String field : new String[] {"request_id", "protocol_version", "message_type", "method"}) {
+            JsonElement value = request.get(field);
+            if (value != null && !value.isJsonNull() && !value.isJsonPrimitive()) {
+                return error("", "invalid_request", field + " must be a string or number", false);
+            }
+        }
         String requestId = stringValue(request, "request_id");
         if (!XmageProvider.PROTOCOL_VERSION.equals(stringValue(request, "protocol_version"))) {
             return error(
@@ -924,7 +930,11 @@ final class XmageMidgameJsonlBridge {
             JsonObject response = new JsonObject();
             response.addProperty("plan_id", planId);
             response.addProperty("construction_match", constructionMatch);
-            response.addProperty("requested_state_digest", verdict.requestedDigest());
+            // It hashes hidden hands and face-down names: only the unbound
+            // orchestrator request gets it, never a principal who could test guesses.
+            if (requesterPrincipal == null) {
+                response.addProperty("requested_state_digest", verdict.requestedDigest());
+            }
             if (resumeReadback != null) {
                 response.add("resume_stack_spell", resumeReadback);
             }
@@ -1222,7 +1232,12 @@ final class XmageMidgameJsonlBridge {
             state.addProperty("actor_id", principalId);
             state.add("zone_counts", requireSession().zoneCountsPayload(actorId));
             state.addProperty("observation_scope", "principal_scoped");
-            state.add("seed_binding", requireSession().rulesSeedBindingPayload());
+            // Never the binding itself: it carries the Rules seed. The create and
+            // status answers keep it for the orchestrator.
+            JsonObject binding = requireSession().rulesSeedBindingPayload();
+            state.addProperty("seed_controlled",
+                    binding.get("rules_seed_explicit").getAsBoolean()
+                            && binding.get("rules_seed_matches").getAsBoolean());
             return success(requestId, state, false);
         } catch (Exception exc) {
             return error(requestId, "midgame_state_failed", exceptionMessage(exc), false);

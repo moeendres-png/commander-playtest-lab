@@ -959,8 +959,11 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        from .simulations import simulation_manager
+
         yield
         play_manager.shutdown_all()
+        simulation_manager.shutdown_all()
 
     app = FastAPI(
         title="Commander Studio",

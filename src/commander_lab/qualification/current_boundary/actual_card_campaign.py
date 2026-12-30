@@ -2366,10 +2366,10 @@ def classify(
                 # work lives.
                 return harness_defect(
                     SURFACE_MIDGAME_PROBE,
-                    "the direct native state load refuses the record's stack object "
+                    "the engine refused the record's stack object at creation "
                     f"({engine_token}); the current production probe declares a causal-entry "
-                    f"route for this row but its driver is owned by the foreign writer and does "
-                    f"not execute the obligation yet; engine detail: {detail}",
+                    f"route for this row, but the obligation was not executed; "
+                    f"engine detail: {detail}",
                 )
             if named_dimension:
                 manifest = measurement.dimension_manifest or {}

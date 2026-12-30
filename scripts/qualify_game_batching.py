@@ -385,13 +385,13 @@ def _is_startup_collision(outcome: Exception) -> bool:
 def _play_single(runner: XmageFullGameRunner, inputs: tuple[Any, Any, Any]) -> Any:
     """One game the evidence-lane way (``run``); a card repository start-up collision is retried."""
     scenario, decks, pilots = inputs
-    for attempt in range(1, 5):
+    for attempt in range(1, full_game.FULL_GAME_STARTUP_ATTEMPTS + 1):
         try:
             return runner.run(scenario=scenario, decks=decks, pilots=pilots)
         except Exception as exc:
-            if attempt == 4 or not _is_startup_collision(exc):
+            if attempt == full_game.FULL_GAME_STARTUP_ATTEMPTS or not _is_startup_collision(exc):
                 return exc
-            time.sleep(3.0 * attempt)
+            time.sleep(full_game.FULL_GAME_STARTUP_BACKOFF_SECONDS * attempt)
     raise AssertionError("unreachable")  # pragma: no cover
 
 

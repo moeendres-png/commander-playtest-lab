@@ -3,7 +3,8 @@
 Stand: 2026-11-24, Refs #1668 (K-2a), #1703 (K-2a2), #1656, #1167. Grundlage: Owner-Entscheid
 E15 Q9 und Charta v2 §3.2 E-A2/E-A6. Diese Seite beschreibt das Format `studio-user-state-3`
 (abwärtskompatibel beim Lesen/Importieren von `studio-user-state-1` und `-2`), die Befehle und das
-Prüfmittel. Die Migration selbst (Dateischnitt, Schema 22, K-2c bis K-2e) ist ein eigenes Paket.
+Prüfmittel. Die Migration selbst (Dateischnitt, K-2c bis K-2e) ist ein eigenes Paket. Schema 22 des Stores gibt es
+inzwischen (zwei Spalten in `simulation_run`, ohne diesen Schnitt).
 
 ## 1. Zweck
 
@@ -27,7 +28,7 @@ gzip-komprimiertes JSON, UTF-8, ein Objekt:
 | Feld | Inhalt |
 |---|---|
 | `format` | `studio-user-state-3` (Import und `--verify` akzeptieren zusätzlich `studio-user-state-1` und `-2`; andere Werte lehnt der Import ab) |
-| `source_schema_version` | Schema des Stores, aus dem exportiert wurde (heute 21) |
+| `source_schema_version` | Schema des Stores, aus dem exportiert wurde (heute 22) |
 | `created_at` | UTC-Zeit des Exports; nicht Teil des SHA |
 | `content_sha256` | SHA-256 über die kanonische Form von `content` (unten) |
 | `not_exported_rows` | Zeilen je Tabelle in `simulation_run`, `simulation_card`, `experiment`, `experiment_arm`, die das Format auslässt (Zahl, oder `null` = nicht zählbar); nicht Teil des SHA; fehlt ein Feld (z. B. in `studio-user-state-1`), gilt es als unbekannt |
@@ -58,7 +59,7 @@ Jede Tabelle ist eine Liste von Zeilen, Schlüssel = Spaltennamen des Schemas (a
 | `tam_shortlist_marker_event` | ab `studio-user-state-3` (#2568): Markierungen der TAM-Merkliste |
 
 **Kartenidentität**: jede Zeile mit einem Kartenverweis trägt `card_id` (Schlüssel des Stores, für
-den Rundlauf in Schema 21), `oracle_id` (Scryfall, der Schlüssel des Zielmodells E-A3) und `name`
+den Rundlauf im selben Schema), `oracle_id` (Scryfall, der Schlüssel des Zielmodells E-A3) und `name`
 (`oracle_name`). Fehlt einer Karte die `oracle_id` oder die Zeile in `card`, bricht der Export ab
 (Abschnitt 4). Ausnahme: Für `scryfall:<oracle_id>` ohne Zeile in `card` (nicht besessene Karte in einem
 Entwurf) belegt der Scryfall-Katalog des Stores (`scryfall_card`) Identität und Namen.
@@ -66,7 +67,7 @@ Entwurf) belegt der Scryfall-Katalog des Stores (`scryfall_card`) Identität und
 ### 2.2 `content.not_in_schema`
 
 `["setting", "table_preset"]`: Abschnitte des Zielmodells (Einstellungen, Tische ab B2 #1658), für
-die Schema 21 keine Tabelle hat. Sie fehlen im Inhalt; **fehlend heißt unbekannt, nicht leer**. Sobald
+die Schema 22 keine Tabelle hat. Sie fehlen im Inhalt; **fehlend heißt unbekannt, nicht leer**. Sobald
 es die Tabellen gibt, kommen sie als optionale Abschnitte dazu; ein Import, der einen Abschnitt ohne
 Ziel findet, bricht ab und lässt ihn nie still fallen.
 
@@ -74,7 +75,7 @@ Ziel findet, bricht ab und lässt ihn nie still fallen.
 
 - Alle Importtabellen (Karten, Sammlung, Korpus, Beobachtungen, Rollen, Signale, `tam_price_print`,
   `tam_cardmarket_guide*`, ...). Sie sind neu bauen, nicht sichern (E-A1).
-- `tier_snapshot`: entfällt (Q1/E4, #1703): kein Schreiber und kein Leser mehr. Die leere Tabelle bleibt in Schema 21
+- `tier_snapshot`: entfällt (Q1/E4, #1703): kein Schreiber und kein Leser mehr. Die leere Tabelle bleibt in Schema 22
   (wird mit K-2c nicht übernommen); Zeilen eines älteren Stores bleiben unberührt, werden weder exportiert noch beim
   Import angelegt und gelten nicht als Verlust (aus Daten und Profil ableitbar).
 - `simulation_run`, `simulation_card` (Ergebnisse, `SIMULATED_RESULT`), `experiment`,

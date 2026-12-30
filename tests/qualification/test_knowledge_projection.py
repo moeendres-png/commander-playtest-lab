@@ -378,7 +378,7 @@ def _capture(record: dict[str, Any]) -> kp.Capture:
                 "causal_step_id": "elixir-shuffle",
                 "script_position": 2,
                 "tape_index": len(tape),
-                "projection": pre_projection,
+                "projections": {"P1": pre_projection},
                 "events": {"events": []},
             }
         )
@@ -454,7 +454,6 @@ def _capture(record: dict[str, Any]) -> kp.Capture:
                 "causal_step_id": "cast-exiled-card",
                 "script_position": cast_positions[-1],
                 "tape_index": len(tape),
-                "projection": copy.deepcopy(pre_projections["P1"]),
                 "projections": pre_projections,
                 "events": {"events": [grant]},
             }
@@ -1398,7 +1397,7 @@ def test_pre_shuffle_snapshot_must_show_the_order_the_engine_actually_revealed(
     records: dict[str, dict[str, Any]],
 ) -> None:
     def mutate(capture: kp.Capture) -> None:
-        looked = capture.temporal_snapshots[0]["projection"]["view"]["looked_at"][0]
+        looked = capture.temporal_snapshots[0]["projections"]["P1"]["view"]["looked_at"][0]
         looked["cards"] = list(reversed(looked["cards"]))
 
     verdict = _verdict(records, "HIDDEN_11", mutate)
@@ -2022,3 +2021,17 @@ def test_a_frame_for_an_unknown_actor_is_scanned_for_every_principal() -> None:
         any("SECRET" in str(item.document) for item in kp.principal_documents(tape, name, natives))
         for name in natives
     ] == [True, True]
+
+
+@pytest.mark.parametrize("key", ["seed_binding", "rules_seed", "rules_random_calls"])
+def test_a_rules_seed_key_in_a_principal_answer_is_a_demonstrated_leak(
+    records: dict[str, dict[str, Any]], key: str
+) -> None:
+    def leak(capture: kp.Capture) -> None:
+        for entry in capture.tape:
+            if entry["message_type"] == "get_midgame_state" and entry["response"].get("success"):
+                entry["response"]["payload"][key] = 424242
+
+    verdict = _verdict(records, "HIDDEN_01", leak)
+    assert verdict.classification == kp.FAIL_DEMONSTRATED_LEAK
+    assert "no_seed_key_in_answers_of:P1" in _failed(verdict)

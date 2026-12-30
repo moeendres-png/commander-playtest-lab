@@ -193,3 +193,27 @@ def test_the_reversal_of_one_seat_does_not_converge_another_seat() -> None:
         policy._decide_priority(second, other_seat_state, list(_options()), random.Random(0))
         == REVERSED
     )
+
+
+def test_a_rolled_back_cast_with_a_changing_mana_pool_is_not_cast_a_fourth_time() -> None:
+    """The window latch cannot see it (the pool differs every frame); the turn cap does."""
+    policy = _policy()
+    runtime = policy._pilots[SEAT]
+    spell = "raw-rolled-back-spell"
+    offered = [
+        _priority_option(PASS, "pass_priority", "Pass priority"),
+        _priority_option(spell, "cast_spell", "Cast Rolled Back Spell"),
+    ]
+    offered[1]["metadata"]["ability_type"] = "spell"
+
+    picks = []
+    for green in range(5):
+        state = _priority_state()
+        state["players"] = [{"player_id": "actor-1", "mana_pool": {"green": green}}]
+        options = copy.deepcopy(offered)
+        picks.append(policy._decide_priority(runtime, state, options, random.Random(0)))
+        # what `decide` records after every priority answer
+        policy._remember_own_cast(SEAT, options, picks[-1:], turn=state["turn_number"])
+
+    assert picks == [spell] * 3 + [PASS] * 2
+    assert policy._priority_latched.get(runtime.binding.seat) is None, "the cap, not the latch"

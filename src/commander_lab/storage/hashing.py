@@ -98,7 +98,3 @@ def compute_data_snapshot_hash(
             }
         )
     return sha256_value(records)
-
-
-def compute_scenario_hash(value: Any) -> str:
-    return sha256_value(value)

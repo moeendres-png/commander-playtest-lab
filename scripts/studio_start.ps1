@@ -13,6 +13,11 @@ if ((Test-Path $bridgeJar) -and (-not (Test-Path $studioJar) -or
         (Get-FileHash $bridgeJar).Hash -ne (Get-FileHash $studioJar).Hash)) {
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $studioJar) | Out-Null
     Copy-Item -Path $bridgeJar -Destination $studioJar -Force
+    # The pin, digest and origin files beside it described the replaced JAR.
+    $engineDir = Split-Path -Parent $studioJar
+    foreach ($name in 'xmage-engine-bridge.jar.sha256', 'ENGINE_PIN.txt', 'ENGINE_QUELLE.txt', 'ENGINE_GEMELDET.txt') {
+        Remove-Item -Path (Join-Path $engineDir $name) -Force -ErrorAction SilentlyContinue
+    }
 }
 $python = Join-Path $repo '.venv\Scripts\python.exe'
 if (-not (Test-Path $python)) { $python = 'python' }

@@ -404,6 +404,12 @@ V124_MATERIALIZATION_SCHEMA_PATH = (
 RULES_AUTHORITY_PATH = REPO_ROOT / "qualification/pre-freeze-successor/CURRENT_RULES_AUTHORITY.json"
 
 
+def _git_blob_identity(path: Path) -> str:
+    """``git-blob:<sha1>`` of an LF-committed text file; CRLF is folded to LF first."""
+    data = path.read_bytes().replace(b"\r\n", b"\n")
+    return "git-blob:" + hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+
 def _json(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
@@ -997,9 +1003,7 @@ def test_freeze_schema_binds_current_boundary_without_claiming_freeze() -> None:
     )
     # Drift guard: the const names the protocol schema file as it is now, so a
     # regenerated protocol schema must move the const (and the Freeze evidence) with it.
-    from commander_lab.qualification.current_boundary.freeze_record import git_blob_identity
-
-    assert props["protocol_schema_identity"]["const"] == git_blob_identity(
+    assert props["protocol_schema_identity"]["const"] == _git_blob_identity(
         REPO_ROOT / "schemas/engine_adapter_protocol.schema.json"
     )
     assert props["architecture_winner"]["const"] is False

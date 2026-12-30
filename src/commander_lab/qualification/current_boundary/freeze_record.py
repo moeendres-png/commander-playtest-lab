@@ -58,16 +58,6 @@ def producing_protocol_identity(repo_root: Path, tree: object) -> str | None:
     return f"git-blob:{blob}"
 
 
-def git_blob_identity(path: Path) -> str:
-    """``git-blob:<sha1>`` of an LF-committed text file, as ``git hash-object`` names it.
-
-    CRLF is folded to LF first so a Windows checkout of an LF-committed file names the
-    committed blob. Not for binary files or files committed with CRLF.
-    """
-    data = path.read_bytes().replace(b"\r\n", b"\n")
-    return "git-blob:" + hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
-
-
 # Each required capability names the native test classes that prove the surface the
 # flag names on the production lane (ruling §(a) L1-L4/S1-S3, §(c) R1-R4). A flag
 # counts only if every listed class ran in this epoch without failures.

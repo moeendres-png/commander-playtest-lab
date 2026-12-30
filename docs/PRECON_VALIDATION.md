@@ -428,7 +428,7 @@ die anderen sechs Karten sind neu.
     Prüfung in `ProtectorOfTheWastes`: das Eintreten-Ereignis nennt das eintretende Objekt als Ziel,
     nicht als Quelle). Vier ähnlich gebaute Karten (`IvoraInsatiableHeir`, `JadeOrbOfDragonkind`,
     `MisfortuneTeller`, `TomeboundLich`) lesen für das Eintreten die Ziel-ID und sind nicht betroffen.
-    Die Änderung liegt als Patch vor (`/mnt/project-files/fork-fixes-2026-10-21/`); ein Fork-Push
+    Die Änderung liegt als Patch außerhalb des Repositories vor; ein Fork-Push
     braucht das Go des Owners.
   Ein Spiel je Pod, keine Passquote. Pilotvergleich vorher/nachher auf zehn Seeds (1–10, gleiches Jar):
   alle Entscheidungs- und Verhaltenszähler identisch; nur `wall_s` liegt im zweiten Lauf um etwa 12 %
@@ -656,12 +656,15 @@ python scripts/precon_pod_sweep.py --jar <bridge.jar> --out sweep.json --import-
 brechen mit Exit-Code 2 ab, wenn die Bridge nicht verfügbar ist, und `measure_precon_imports.py`
 endet mit Exit-Code 3, wenn eine Zeile ein Infrastrukturfehler statt eines Deck-Fehlers ist; ein
 fehlendes JAR zählt also nicht als 195 kaputte Decks. Der Sweep über 182 Decks (46 Pods) dauerte auf
-einem Rechner mit 4 Kernen gut 55 Minuten.
+einem Rechner mit 4 Kernen gut 55 Minuten (Messung am damaligen Poolstand; heute sind es 173 Decks).
 
 Immer nur ein Sweep gleichzeitig: bei CPU-Mangel werden langsame Entscheidungen zu
 `BRIDGE_TIMEOUT`/`DECISION_ADVANCE_TIMEOUT` und sehen wie Engine-Fehler aus.
 
 ## Nicht belegt
+
+Historisch: Die Zahlen 195 und 182 Decks und die 31 fehlenden Kartennamen stammen vom damaligen
+Poolstand und Pin. Heute hat der Pool 173 Decks, und seit Repin v14 importieren alle (oben).
 
 - „Ein SYNTHETIC-Proxy spielt wie das gedruckte Precon“: nicht belegt und nicht gemeint. Er ersetzt 0 bis
   8 Hauptdeck-Karten, bei vier Decks den Commander; die Ersatzkarten sind importbewiesen, nicht

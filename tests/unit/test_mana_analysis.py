@@ -32,7 +32,6 @@ def _land(name: str) -> StructuralCardProfile:
 def _rogshai_deck() -> StructuralDeckProfile:
     return load_project_structural_decks(
         ROOT,
-        include_synthetic_fixtures=True,
         include_current_opponents=True,
     )["rogshai/current"]
 

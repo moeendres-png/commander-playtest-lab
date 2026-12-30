@@ -1244,7 +1244,7 @@ function renderPairedMonitor(h, job, deps) {
 
 function renderReadinessAuditBox(h, deps) {
   const box = h("div", { class: "sim-box", id: "readiness-audit-box" },
-    h("h3", { class: "mt-0" }, "Simulator-Bereitschafts-Audit (C-3: Deck & freie Tier-S/A-Kandidaten)"),
+    h("h3", { class: "mt-0" }, "Simulator-Bereitschafts-Audit (C-3: Deck & freie Karten mit Nutzungsindex-Stufe S/A)"),
     h("p", { class: "note" }, "Prüft explizit mit Zähler/Nenner gegen XMage-Card-Facts und Piloten-Wissen. Fehlende Kataloge melden strikt UNKNOWN, niemals ein Schein-PASS."));
 
   const resultBox = h("div", { id: "readiness-audit-result" });
@@ -1271,12 +1271,12 @@ function renderReadinessAuditBox(h, deps) {
     nodes.push(
       h("div", { class: "sim-grid" },
         h("div", {}, h("span", { class: "muted" }, "Deck-Karten: "), h("b", {}, `${StudioUI.num(d.ready ?? 0, 0)} / ${StudioUI.num(d.total ?? 0, 0)} OK`)),
-        h("div", {}, h("span", { class: "muted" }, `Freie Tier-${(f.tiers || ["S", "A"]).join("/")}-Kandidaten: `), h("b", {}, `${StudioUI.num(f.ready ?? 0, 0)} / ${StudioUI.num(f.total ?? 0, 0)} OK`)))
+        h("div", {}, h("span", { class: "muted" }, `Freie Karten mit Nutzungsindex-Stufe ${(f.tiers || ["S", "A"]).join("/")}: `), h("b", {}, `${StudioUI.num(f.ready ?? 0, 0)} / ${StudioUI.num(f.total ?? 0, 0)} OK`)))
     );
 
     const allIssues = [
       ...(d.issues || []).map((item) => ({ scope: "Deck", ...item })),
-      ...(f.issues || []).map((item) => ({ scope: `Tier ${item.tier}`, ...item })),
+      ...(f.issues || []).map((item) => ({ scope: `Nutzungsstufe ${item.tier}`, ...item })),
     ];
     if (allIssues.length) {
       nodes.push(
@@ -1293,7 +1293,7 @@ function renderReadinessAuditBox(h, deps) {
           }))))
       );
     } else {
-      nodes.push(h("p", { class: "note mt-2" }, "Alle geprüften Deckkarten und freien Tier-S/A-Kandidaten sind im XMage-Regelkern und Piloten-Wissen hinterlegt."));
+      nodes.push(h("p", { class: "note mt-2" }, "Alle geprüften Deckkarten und freien Karten mit Nutzungsindex-Stufe S/A sind im XMage-Regelkern und Piloten-Wissen hinterlegt."));
     }
     resultBox.replaceChildren(...nodes);
   };

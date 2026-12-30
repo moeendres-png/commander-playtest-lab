@@ -81,10 +81,16 @@ reinem Pages würde `/` direkt `index.html` ohne Rahmen und WebAssembly-Brücke 
      `python scripts/upload_studio_web.py upload /tmp/studio-web --account <Konto>`. Ohne `buckets` sendet
      das Skript alle Dateien. Es gibt das Abschluss-Token aus.
    - `PUT /accounts/{Konto}/workers/scripts/{Worker}` mit `site_worker.js` und den Metadaten
-     `assets.jwt` (Abschluss-Token), `assets.config` (`html_handling`, `not_found_handling` und der Text
-     der Datei `_headers` als `_headers`) und der Bindung `ASSETS`. Ohne den Text in `assets.config` fehlen
+     `assets.jwt` (Abschluss-Token), `assets.config` (`html_handling`, `not_found_handling`,
+     `run_worker_first: true` und der Text der Datei `_headers` als `_headers`) und der Bindung `ASSETS`. Ohne den Text in `assets.config` fehlen
      die Sicherheits-Header.
 4. Ohne Anmeldung prüfen: `/`, `/web.json` und eine Datei unter `/fest/` müssen zur Anmeldung umleiten.
+
+**Zweite Anmeldeprüfung im Worker (freiwillig).** Einschalten: beim `PUT` zwei `plain_text`-Bindungen
+mitgeben, `ACCESS_TEAM_DOMAIN` (`<team>.cloudflareaccess.com`) und `ACCESS_AUD` (AUD-Tag der
+Access-Anwendung), und bei jedem späteren `PUT` wieder, sonst ist die Prüfung aus. Dann gibt es ohne
+gültiges `Cf-Access-Jwt-Assertion` nur 403, auch für Dateien. Alle Abrufe laufen über den Worker und
+zählen zu seinem Tageskontingent. Gegen das echte Cloudflare noch nicht erprobt (`NOT_RUN`).
 
 Eine Veröffentlichung braucht den Auftrag des Owners (`AGENTS.md` §8).
 
@@ -93,6 +99,7 @@ Eine Veröffentlichung braucht den Auftrag des Owners (`AGENTS.md` §8).
 - Daten im Browser können verloren gehen, wenn die Websitedaten gelöscht werden: regelmäßig sichern.
 - Geräte gleichen sich nicht von selbst ab.
 - Nur ein Tab zur selben Zeit.
-- `integrations/studio_web/site_worker.js` prüft selbst keine Anmelde-Tokens; der Zugriffsschutz hängt vollständig an der vorgeschalteten Cloudflare-Access-Regel. Der Worker darf niemals ohne aktive Access-Regel veröffentlicht oder freigegeben werden.
+- Ohne die zweite Prüfung unten hängt der Zugriffsschutz allein an der Cloudflare-Access-Regel. Der
+  Worker darf niemals ohne aktive Access-Regel veröffentlicht oder freigegeben werden.
 - Preise sind nicht enthalten, weil das Repository keine Preis-Schnappschüsse für den Store hat; sie
   erscheinen als unbekannt.

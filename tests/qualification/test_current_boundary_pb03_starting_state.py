@@ -31,6 +31,10 @@ def _rows() -> list[dict]:
     return json.loads(MANIFEST.read_text(encoding="utf-8"))["rows"]
 
 
+def _requires_starting_state(record: dict) -> bool:
+    return bool(materialization.mid_game_mechanisms(record))
+
+
 def test_classifier_source_contains_no_fixture_id() -> None:
     """The classifier must not be keyed to any row's name."""
     source = MATERIALIZATION.read_text(encoding="utf-8")
@@ -50,7 +54,7 @@ def test_runner_has_no_prefix_match_on_obligation_rows() -> None:
 def test_mechanism_split_agrees_with_the_historical_split_exactly() -> None:
     """The derived split must match the retired one, row for row."""
     rows = [r for r in _rows() if r["fixture_family"] == "multiplayer_commander"]
-    by_mechanism = {r["fixture_id"] for r in rows if materialization.requires_starting_state(r)}
+    by_mechanism = {r["fixture_id"] for r in rows if _requires_starting_state(r)}
     by_prefix = {r["fixture_id"] for r in rows if r["fixture_id"].startswith(RETIRED_PREFIXES)}
     assert by_mechanism == by_prefix, (
         f"only-mechanism={sorted(by_mechanism - by_prefix)} "
@@ -69,7 +73,7 @@ def test_the_two_groups_share_no_event() -> None:
     start = set()
     for record in rows:
         events = set(record.get("expected_events") or [])
-        (mid if materialization.requires_starting_state(record) else start).update(events)
+        (mid if _requires_starting_state(record) else start).update(events)
     assert mid, "expected some mid-game rows"
     assert start, "expected some game-start rows"
     assert not (mid & start), f"shared events: {sorted(mid & start)}"
@@ -82,9 +86,9 @@ def test_denominator_is_preserved_at_107() -> None:
 
 def test_blocked_rows_earn_no_credit_and_stay_explicit() -> None:
     """A mechanism-blocked row is UNKNOWN/BLOCKED, never a silent PASS."""
-    for record in _rows():
-        if not materialization.requires_starting_state(record):
-            continue
+    blocked = [record for record in _rows() if _requires_starting_state(record)]
+    assert blocked, "expected some mid-game rows"
+    for record in blocked:
         mechanisms = materialization.mid_game_mechanisms(record)
         assert mechanisms, record["fixture_id"]
         # Every mechanism named must be a declared family, not a raw event string.
@@ -99,7 +103,7 @@ def test_an_unseen_mid_game_row_is_classified_correctly() -> None:
         "fixture_family": "multiplayer_commander",
         "expected_events": ["priority_ring_live_order", "brand_new_event"],
     }
-    assert materialization.requires_starting_state(unseen_mid) is True
+    assert _requires_starting_state(unseen_mid) is True
     assert materialization.mid_game_mechanisms(unseen_mid) == ["live_priority_ring"]
 
 
@@ -109,14 +113,14 @@ def test_an_unseen_game_start_row_is_classified_correctly() -> None:
         "fixture_family": "multiplayer_commander",
         "expected_events": ["game_start_command_zone:cmd:P9-A", "mulligan_once:P1"],
     }
-    assert materialization.requires_starting_state(unseen_start) is False
+    assert _requires_starting_state(unseen_start) is False
     assert materialization.mid_game_mechanisms(unseen_start) == []
 
 
 def test_matching_is_exact_or_prefix_not_substring() -> None:
     """`player_leaves` must match `player_leaves:P2` but not `xplayer_leaves`."""
-    assert materialization.requires_starting_state({"expected_events": ["player_leaves:P2"]})
-    assert not materialization.requires_starting_state({"expected_events": ["xplayer_leaves:P2"]})
+    assert _requires_starting_state({"expected_events": ["player_leaves:P2"]})
+    assert not _requires_starting_state({"expected_events": ["xplayer_leaves:P2"]})
 
 
 def test_malformed_records_do_not_raise() -> None:
@@ -126,7 +130,7 @@ def test_malformed_records_do_not_raise() -> None:
         {"expected_events": "nope"},
         {"expected_events": []},
     ):
-        assert materialization.requires_starting_state(record) is False
+        assert _requires_starting_state(record) is False
 
 
 def test_nested_event_mapping_form_is_supported() -> None:

@@ -23,7 +23,7 @@ const EVERGREEN = [
 
 test("every evergreen keyword has a reminder sentence", () => {
   for (const name of EVERGREEN) {
-    const text = KW.reminderFor(name);
+    const text = KW.explain(name).text;
     assert.equal(typeof text, "string", name);
     assert.ok(text.length > 10, name);
     assert.equal(KW.classify(name), "reminder", name);
@@ -31,15 +31,15 @@ test("every evergreen keyword has a reminder sentence", () => {
 });
 
 test("lookup is case- and spacing-insensitive (store spelling is Scryfall's)", () => {
-  assert.equal(KW.reminderFor("first strike"), KW.reminderFor("First strike"));
-  assert.equal(KW.reminderFor("  Double   Strike "), KW.reminderFor("Double strike"));
+  assert.equal(KW.explain("first strike").text, KW.explain("First strike").text);
+  assert.equal(KW.explain("  Double   Strike ").text, KW.explain("Double strike").text);
   assert.equal(KW.displayName("first strike"), "First strike");
 });
 
 test("ability words are named as ability words and get no sentence", () => {
   for (const name of ["Landfall", "Threshold", "Delirium", "Metalcraft", "Domain"]) {
     assert.equal(KW.isAbilityWord(name), true, name);
-    assert.equal(KW.reminderFor(name), null, name);
+    assert.equal(KW.explain(name).text, null, name);
     assert.equal(KW.explain(name).kind, "ability-word", name);
     assert.equal(KW.explain(name).text, null, name);
   }
@@ -47,7 +47,7 @@ test("ability words are named as ability words and get no sentence", () => {
 
 test("a keyword outside the table gets no guessed sentence", () => {
   for (const name of ["Banding", "Shadow", "Fear", "Bushido", "Treasure", "Food"]) {
-    assert.equal(KW.reminderFor(name), null, name);
+    assert.equal(KW.explain(name).text, null, name);
     assert.equal(KW.explain(name).kind, "unknown", name);
     assert.equal(KW.explain(name).text, null, name);
   }
@@ -56,21 +56,21 @@ test("a keyword outside the table gets no guessed sentence", () => {
 test("no sentence carries an invented number or cost (parameter discipline)", () => {
   // Keywords whose value is a per-card parameter never bake one in.
   for (const name of ["Ward", "Scry", "Surveil", "Mill", "Kicker", "Cycling", "Flashback", "Equip", "Toxic", "Protection"]) {
-    const text = KW.reminderFor(name);
+    const text = KW.explain(name).text;
     assert.ok(!/\d/.test(text), `${name}: ${text}`);
     assert.ok(!/€|\$/.test(text), `${name}: ${text}`);
   }
   // Ward in particular points at the cost printed on the card itself.
-  assert.ok(KW.reminderFor("Ward").includes("ward cost shown on the card"));
+  assert.ok(KW.explain("Ward").text.includes("ward cost shown on the card"));
   // The only digits in the whole table are fixed parts of a keyword's own
   // definition, identical on every card: prowess is always +1/+1, and a Clue
   // token's printed activation cost is always {2}.
   for (const name of KW.REMINDER_NAMES) {
     if (name === "Prowess" || name === "Investigate") continue;
-    assert.ok(!/\d/.test(KW.reminderFor(name)), `${name}: ${KW.reminderFor(name)}`);
+    assert.ok(!/\d/.test(KW.explain(name).text), `${name}: ${KW.explain(name).text}`);
   }
-  assert.ok(KW.reminderFor("Prowess").includes("+1/+1"));
-  assert.ok(KW.reminderFor("Investigate").includes("{2}"));
+  assert.ok(KW.explain("Prowess").text.includes("+1/+1"));
+  assert.ok(KW.explain("Investigate").text.includes("{2}"));
 });
 
 test("resolveKeywords: precedence card > facts > combat booleans, deduped", () => {
@@ -123,7 +123,7 @@ test("badgeModel: short labels only shorten, never rename", () => {
 test("zoomModel: ability words and unknown keywords stay visibly unexplained", () => {
   const entries = KW.zoomModel(["Flying", "Landfall", "Banding"]);
   assert.deepEqual(entries.map((e) => e.kind), ["reminder", "ability-word", "unknown"]);
-  assert.equal(entries[0].text, KW.reminderFor("Flying"));
+  assert.equal(entries[0].text, KW.explain("Flying").text);
   assert.equal(entries[1].text, null);
   assert.equal(entries[2].text, null);
 });

@@ -141,11 +141,6 @@ const StudioKeywords = (() => {
     return typeof name === "string" ? name.trim().replace(/\s+/g, " ") : "";
   }
 
-  function reminderFor(name) {
-    const entry = entryFor(name);
-    return entry ? entry.text : null;
-  }
-
   function isAbilityWord(name) {
     return ABILITY_WORDS.has(normalizeName(name));
   }
@@ -234,7 +229,6 @@ const StudioKeywords = (() => {
     ABILITY_WORD_NAMES: [...ABILITY_WORDS],
     normalizeName,
     displayName,
-    reminderFor,
     isAbilityWord,
     classify,
     explain,

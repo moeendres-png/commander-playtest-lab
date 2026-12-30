@@ -421,6 +421,49 @@ class XmageMidgameCausalTest {
     }
 
     @Test
+    void causalEliminationByConcessionIsAMismatch() {
+        Lane lane = newLane();
+        lane.ok("create_midgame_game",
+                eliminationCreate("causal-elim-concede", "WS05-MP-ELIM-PRIO-3",
+                        "P1", "P2", instruments(14)));
+        lane.ok("start_midgame_game", null);
+        driveArrival(lane, "P1");
+        JsonObject projectionRequest = new JsonObject();
+        projectionRequest.addProperty("actor_id", "P2");
+        String victim = lane.ok("get_midgame_projection", projectionRequest)
+                .getAsJsonObject("view").get("actor_id").getAsString();
+        JsonObject proposal = new JsonObject();
+        proposal.addProperty("actor_id", victim);
+        proposal.addProperty("player_id", victim);
+        JsonObject concede = new JsonObject();
+        concede.add("proposal", proposal);
+        lane.ok("submit_concede", concede);
+
+        JsonObject verify = new JsonObject();
+        verify.addProperty("mode", "elimination");
+        JsonObject verdict = lane.ok("complete_causal_reconstruction", verify)
+                .getAsJsonObject("verdict");
+        assertEquals(false, verdict.get("causal_match").getAsBoolean(), verdict.toString());
+        assertTrue(verdict.get("mismatches").toString().contains("ELIMINATION_BY_CONCESSION"),
+                verdict.toString());
+        assertTrue(verdict.get("mismatches").toString().contains("ELIMINATION_CAUSE_MISMATCH"),
+                verdict.toString());
+    }
+
+    @Test
+    void causalEliminationWithUnknownReasonFailsClosed() {
+        Lane lane = newLane();
+        JsonObject request = eliminationCreate("causal-elim-reason", "WS05-MP-ELIM-PRIO-3",
+                "P1", "P2", instruments(1));
+        request.getAsJsonObject("requested_starting_state")
+                .getAsJsonObject("elimination_trigger").addProperty("reason", "poison_10");
+        JsonObject response = lane.rejected("create_midgame_game", request);
+        assertTrue(response.getAsJsonArray("errors").get(0).getAsJsonObject()
+                .get("message").getAsString().contains("ELIMINATION_REASON_UNSUPPORTED"),
+                response.toString());
+    }
+
+    @Test
     void fourteenRealBoltsEliminateP2ThroughEngineSbas() {
         Lane lane = newLane();
         JsonObject created = lane.ok("create_midgame_game",

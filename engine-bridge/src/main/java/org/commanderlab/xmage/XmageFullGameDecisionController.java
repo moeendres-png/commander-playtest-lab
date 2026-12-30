@@ -426,7 +426,8 @@ final class XmageFullGameDecisionController {
         return element.getAsString();
     }
 
-    private static Integer strictInteger(JsonObject obj, String key) {
+    /** Strict integer — absent, strings, booleans and fractionals give null. */
+    static Integer strictInteger(JsonObject obj, String key) {
         if (obj == null || !obj.has(key) || obj.get(key).isJsonNull()) {
             return null;
         }

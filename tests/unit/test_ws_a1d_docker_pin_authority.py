@@ -28,7 +28,7 @@ import pytest
 STALE_XMAGE_PIN = "06d166b098ad36b277edef01116472203d5a047e"
 STALE_FORGE_PIN = "852066bf4f761b302ed17cb011999d8a8fe08ad6"
 # Live XMage pin: see config/rules_engines.json (primary_engine.commit).
-CANONICAL_XMAGE_PIN = "5fb312233b06300704a8a7e65a6e3f1a8eca3440"
+CANONICAL_XMAGE_PIN = "73aec526ed9d5c10ef6b08d4fac15c90be1df033"
 _HEX40 = re.compile(r"[0-9a-f]{40}")
 _BASE_IMAGE_DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
 _MANIFEST_REL = "config/rules_engines.json"
@@ -249,6 +249,26 @@ def test_devcontainer_and_env_example_match_manifest_protocol(repo_root: Path) -
     assert protocol in devcontainer
     env_example = (repo_root / ".env.example").read_text(encoding="utf-8")
     assert f"ENGINE_PROTOCOL_VERSION={protocol}" in env_example
+
+
+def test_devcontainer_passes_the_required_build_args_from_the_resolver(repo_root: Path) -> None:
+    # The Dockerfile has no defaults: the devcontainer hands through what the host exported from
+    # the resolver, under the resolver's own names, and holds no pin of its own.
+    module = _resolver(repo_root)
+    exported = {
+        line.split("=", 1)[0]
+        for line in module.format_shell(module.resolve("xmage", _manifest(repo_root))).splitlines()
+    }
+    devcontainer = json.loads(
+        (repo_root / ".devcontainer/devcontainer.json").read_text(encoding="utf-8")
+    )
+    args = devcontainer["build"].get("args", {})
+    dockerfile = (repo_root / "docker/xmage/Dockerfile").read_text(encoding="utf-8")
+    required = set(re.findall(r"^ARG (ENGINE_\w+)$", dockerfile, flags=re.MULTILINE))
+    assert required and set(args) == required
+    for name, value in args.items():
+        assert f"XMAGE_{name}" in exported
+        assert value == f"${{localEnv:XMAGE_{name}}}"
 
 
 def test_docs_establish_no_competing_pin_authority(repo_root: Path) -> None:

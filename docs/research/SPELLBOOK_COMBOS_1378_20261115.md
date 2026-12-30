@@ -16,8 +16,7 @@ python scripts/spellbook_combos_fetch.py --data "<Studio-Datenordner>" \
     --retrieved-at 2026-11-15
 ```
 
-The store must hold the repository data (`import-all --from-repo`), as for
-`scripts/subarchetype_analysis.py`. The script is idempotent: entries it
+The store must hold the repository data (`import-all --from-repo`). The script is idempotent: entries it
 generates carry the combo_id prefix `chulane-sb-` and are dropped and
 regenerated on every run; hand-curated entries are preserved verbatim.
 

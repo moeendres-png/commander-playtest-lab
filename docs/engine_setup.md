@@ -96,6 +96,15 @@ export ENGINE_START_COMMAND='java -jar /workspace/vendor/engine-binaries/xmage/b
 ./scripts/docker_build_engine.sh xmage up
 ```
 
+The dev container (`.devcontainer/devcontainer.json`) holds no pin either: it
+takes the build arguments from the environment of the process that opens it, so
+export them first and start the editor from that shell:
+
+```bash
+set -a; eval "$(python3 scripts/docker_resolve_engine_pin.py --provider xmage)"; set +a
+code .
+```
+
 A plain `docker compose -f docker-compose.engine.yml --profile xmage build`
 without the wrapper fails closed (the required build variables are unset)
 instead of materializing a stale engine. The Dockerfiles declare their build

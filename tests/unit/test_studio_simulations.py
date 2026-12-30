@@ -46,7 +46,7 @@ from commander_lab.studio.store import DataClass, StudioStore
 from commander_lab.studio.web import create_app
 
 HEADER: dict[str, object] = {
-    "engine_commit": "5fb312233b",
+    "engine_commit": "73aec526ed",
     "pilot": "GenericCommanderPilot 1.0.0",
     "decision_policy": "xmage-full-game-policy-1.0.0",
     "strategy": "generic",
@@ -4497,3 +4497,118 @@ def test_a_resume_whose_run_row_check_fails_is_not_listed_as_completed(
         assert _reservations(tmp_path) == []
     finally:
         store.close()
+
+
+def _process_alive(pid: int) -> bool:
+    """A zombie (dead, not yet reaped by its new parent) counts as gone."""
+    stat = Path(f"/proc/{pid}/stat")
+    try:
+        return stat.read_text().rsplit(")", 1)[1].split()[0] != "Z"
+    except (FileNotFoundError, ProcessLookupError):
+        return False
+
+
+@pytest.mark.skipif(not Path("/proc/self/stat").exists(), reason="needs /proc process states")
+def test_chunk_timeout_ends_the_play_batch_tree(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The watchdog must end what play-batch started (its bridge JVM), not only play-batch."""
+    pid_file = tmp_path / "child.pid"
+    fake = tmp_path / "fake-play-batch"
+    fake.write_text(
+        f"#!{sys.executable}\n"
+        "import subprocess, sys, time\n"
+        "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'],\n"
+        "                         stdout=subprocess.DEVNULL)\n"
+        f"open({str(pid_file)!r}, 'w').write(str(child.pid))\n"
+        "time.sleep(30)\n",
+        encoding="utf-8",
+    )
+    fake.chmod(0o755)
+    batch = simulations_module.BatchSimulation(
+        batch_id="b-timeout",
+        data_folder=tmp_path,
+        deck_id="chulane",
+        revision_id="rev-1",
+        pod_name="precon",
+        opponent_paths=[],
+        opponent_ids=["opp-a", "opp-b", "opp-c"],
+        seeds=[1000],
+    )
+    monkeypatch.setattr(simulations_module, "CHUNK_SECONDS_PER_GAME", 2.0)
+    monkeypatch.setattr(simulations_module.sys, "executable", str(fake))
+    list(batch._process_chunk([1000], tmp_path / "own.json"))
+
+    child = int(pid_file.read_text())
+    deadline = time.monotonic() + 5
+    while _process_alive(child) and time.monotonic() < deadline:
+        time.sleep(0.05)
+    alive = _process_alive(child)
+    if alive:
+        os.kill(child, 9)
+    assert not alive, "the child of the killed play-batch process is still running"
+
+
+def test_closing_the_studio_ends_a_running_series_and_leaves_it_resumable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """No later chunk starts, and the series does not count as completed."""
+    from fastapi.testclient import TestClient
+
+    from commander_lab.studio.web import create_app
+
+    started = tmp_path / "started"
+    started.mkdir()
+    games = simulations_module.games_folder(tmp_path)
+    games.mkdir(parents=True, exist_ok=True)
+    fake = tmp_path / "fake_play_batch.py"
+    fake.write_text(
+        "import os, sys, time\n"
+        "game = sys.argv[sys.argv.index('--game') + 1].split(':', 1)[1]\n"
+        f"open(os.path.join({str(games)!r}, game + '.jsonl'), 'w').close()\n"
+        f"open(os.path.join({str(started)!r}, str(os.getpid())), 'w').close()\n"
+        "time.sleep(30)\n",
+        encoding="utf-8",
+    )
+
+    real_popen = subprocess.Popen
+
+    def popen(command: list[str], **kwargs: object) -> object:
+        if list(command[1:3]) == ["-m", "commander_lab.studio"]:
+            command = [command[0], str(fake), *command[3:]]
+        return real_popen(command, **kwargs)
+
+    batch = simulations_module.BatchSimulation(
+        batch_id="b-close",
+        data_folder=tmp_path,
+        deck_id="chulane",
+        revision_id="rev-1",
+        pod_name="precon",
+        opponent_paths=[],
+        opponent_ids=["opp-a", "opp-b", "opp-c"],
+        seeds=[1000, 1001, 1002],
+        workers=1,
+        games_per_jvm=1,
+    )
+    assert len(batch.chunks) == 3
+    deck = tmp_path / "deck.json"
+    deck.write_text("{}", encoding="utf-8")
+    monkeypatch.setattr("commander_lab.studio.play.snapshot_deck_hash", lambda _path: "0" * 64)
+    monkeypatch.setitem(simulations_module.simulation_manager._batches, "b-close", batch)
+    with TestClient(create_app(tmp_path)):
+        monkeypatch.setattr(simulations_module.subprocess, "Popen", popen)
+        worker = threading.Thread(
+            target=batch.run_worker, kwargs={"own_deck_path": deck}, daemon=True
+        )
+        worker.start()
+        deadline = time.monotonic() + 10
+        while not list(started.iterdir()) and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert len(list(started.iterdir())) == 1
+    worker.join(timeout=10)
+    assert not worker.is_alive()
+    assert len(list(started.iterdir())) == 1, "a chunk started after the Studio closed"
+    assert batch.status == "interrupted"
+    # only the game that had started has a row; all three are left for a resume
+    assert [(g.seed, g.failure_class) for g in batch._games] == [(1000, "StudioClosed")]
+    assert batch._never_started == {1000, 1001, 1002}

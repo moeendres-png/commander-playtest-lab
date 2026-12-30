@@ -429,7 +429,9 @@ class NativeSuiteReceipt:
     command: str
     candidate_repository: str
     candidate_commit: str
-    candidate_tree: str
+    # The engine checkout's tree; None when the engine is no separate checkout. The Lab's
+    # own tree is lab_adapter_tree in build_identity and never stands in for it.
+    candidate_tree: str | None
     build_identity: str
     started_utc: str
     ended_utc: str

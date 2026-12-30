@@ -278,8 +278,7 @@ def test_the_counted_spread_has_no_level_letters_only_n_of_n() -> None:
         assert "level" not in card and "level_name" not in card
         assert card["denominator"] == spread["universe"]["denominator"]
         assert card["reason"] in {
-            "SHARE_CUT",
-            "BELOW_LOWEST_CUT",
+            "SHARE_COUNTED",
             "NAME_NOT_FOUND_IN_UNIVERSE",
             "FILTER_CARD",
             "UNIVERSE_EMPTY",

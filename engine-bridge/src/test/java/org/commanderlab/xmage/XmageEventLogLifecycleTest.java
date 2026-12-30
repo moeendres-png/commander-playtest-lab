@@ -115,6 +115,82 @@ class XmageEventLogLifecycleTest {
         assertFalse(secondShutdown.finalLog().getAsJsonArray("events").isEmpty());
     }
 
+    @Test
+    void anEngineErrorAfterTheStartFailsTheGameInsteadOfSucceeding() throws Exception {
+        RuntimeDeck deck = loadRogShaiRuntimeDeck();
+        XmageDeckImporter importer = new XmageDeckImporter();
+        XmageGameManager manager = new XmageGameManager(importer);
+        XmageGameManager.CreateResult created = manager.createCommanderGame(
+                "b4d-test/errors", importCopies(importer, deck, 4), 0, 40, true);
+        manager.startGame(created.gameHandle());
+        XmageGenericExternalMulliganSupport.keepAllToPriority(manager, created.gameHandle(), 4);
+
+        Game game = manager.requireGame(created.gameHandle());
+        java.lang.reflect.Field errors = mage.game.GameImpl.class.getDeclaredField("totalErrorsCount");
+        errors.setAccessible(true);
+        ((java.util.concurrent.atomic.AtomicInteger) errors.get(game)).set(1);
+
+        XmageActionExecutor.ExecutionResult executed = new XmageActionExecutor.ExecutionResult(
+                "d", "a", "pass_priority", "actor", null, null);
+        XmageGameManager.GameException refused = assertThrows(
+                XmageGameManager.GameException.class,
+                () -> manager.recordExternalAction(created.gameHandle(), executed, null, null));
+        assertTrue(refused.getMessage().contains("XMAGE_INTERNAL_ERRORS"), refused.getMessage());
+        assertThrows(XmageGameManager.GameException.class,
+                () -> manager.stateHash(created.gameHandle()), "the game must be marked FAILED");
+    }
+
+    @Test
+    void shutdownDuringAMulliganLeavesNoEngineThreadBehind() throws Exception {
+        RuntimeDeck deck = loadRogShaiRuntimeDeck();
+        XmageDeckImporter importer = new XmageDeckImporter();
+        XmageGameManager manager = new XmageGameManager(importer);
+        XmageGameManager.CreateResult created = manager.createCommanderGame(
+                "b4d-test/shutdown-mulligan", importCopies(importer, deck, 4), 0, 40, true);
+        manager.startGame(created.gameHandle());
+        List<Thread> engine = Thread.getAllStackTraces().keySet().stream()
+                .filter(thread -> thread.getName().contains("b4d-test/shutdown-mulligan"))
+                .toList();
+        assertEquals(1, engine.size(), "one engine thread waits on the mulligan");
+
+        manager.shutdownGame(created.gameHandle());
+
+        assertFalse(engine.get(0).isAlive(), "shutdown must end the waiting engine thread");
+    }
+
+    @Test
+    void aFaceDownCastIsNotNamedInTheAnswerOrTheEventLog() throws Exception {
+        RuntimeDeck deck = loadRogShaiRuntimeDeck();
+        XmageDeckImporter importer = new XmageDeckImporter();
+        XmageGameManager manager = new XmageGameManager(importer);
+        XmageGameManager.CreateResult created = manager.createCommanderGame(
+                "b4d-test/face-down", importCopies(importer, deck, 4), 0, 40, true);
+        manager.startGame(created.gameHandle());
+        XmageGenericExternalMulliganSupport.keepAllToPriority(manager, created.gameHandle(), 4);
+        Game game = manager.requireGame(created.gameHandle());
+        mage.cards.Card card = game.getPlayers().values().iterator().next()
+                .getHand().getCards(game).iterator().next();
+
+        assertEquals(null, XmageActionExecutor.publicSourceName(
+                card, spell(mage.constants.SpellAbilityCastMode.MORPH), game));
+        assertEquals(card.getName(), XmageActionExecutor.publicSourceName(
+                card, spell(mage.constants.SpellAbilityCastMode.NORMAL), game));
+
+        // a foretold card lies face down in exile once its special action is done
+        card.setZone(mage.constants.Zone.EXILED, game);
+        assertEquals(card.getName(), XmageActionExecutor.publicSourceName(
+                card, spell(mage.constants.SpellAbilityCastMode.NORMAL), game));
+        card.setFaceDown(true, game);
+        assertEquals(null, XmageActionExecutor.publicSourceName(
+                card, spell(mage.constants.SpellAbilityCastMode.NORMAL), game));
+    }
+
+    private static mage.abilities.SpellAbility spell(mage.constants.SpellAbilityCastMode mode) {
+        return new mage.abilities.SpellAbility(
+                new mage.abilities.costs.mana.ManaCostsImpl<>("{3}"), "test",
+                mage.constants.Zone.HAND, mage.constants.SpellAbilityType.BASE, mode);
+    }
+
     private static JsonObject event(JsonObject log, int index) {
         return log.getAsJsonArray("events").get(index).getAsJsonObject();
     }

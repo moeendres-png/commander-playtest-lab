@@ -648,3 +648,20 @@ def test_warm_shared_card_repository_handles_deck_path_and_errors(
         is True
     )
     assert seen == ["ready-deck"]
+
+
+@pytest.mark.parametrize("content", ["[]", '"text"', "null", '{"primary_engine": []}'])
+def test_seed_version_names_a_wrong_json_type_in_the_engine_config(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, content: str
+) -> None:
+    """Refs #2590: the readers catch ValueError, never AttributeError."""
+    fake_root = tmp_path / "repo"
+    (fake_root / "config").mkdir(parents=True)
+    (fake_root / "config" / "rules_engines.json").write_text(content, encoding="utf-8")
+    monkeypatch.setattr(
+        full_game,
+        "__file__",
+        str(fake_root / "src" / "commander_lab" / "engine" / "rules" / "full_game.py"),
+    )
+    with pytest.raises(ValueError, match="engine pin"):
+        full_game._seed_version(tmp_path / "no-repository")

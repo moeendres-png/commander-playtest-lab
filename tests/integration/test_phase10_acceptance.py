@@ -8,7 +8,6 @@ from commander_lab.engine.structural import load_project_structural_decks
 def test_current_opponent_profiles_are_loaded(project_root: Path = Path.cwd()) -> None:
     decks = load_project_structural_decks(
         project_root,
-        include_synthetic_fixtures=True,
         include_current_opponents=True,
     )
     expected = {

@@ -199,7 +199,7 @@ only as filters and as a star. API: `GET /api/evidence`, `GET /api/cards/{id}/ev
 
 ### Deck universe and "Verbreitung (gezählt)"
 
-The tier list page has a **Universum** selector in its header. A universe is a saved profile
+The usage-data page `tierliste.html` has a **Universum** selector in its header. A universe is a saved profile
 that selects source decks by platform, cohort (for example `bracket:3`), deck date and a
 minimum main-deck size. Pick a saved profile, or open "Universum anlegen" in the panel below
 the header, fill the fields and save (`PUT /api/universe/profiles/{name}`; unknown keys and bad
@@ -296,59 +296,50 @@ is never stored. Re-importing replaces the rows of the signals it writes.
 
 Formula, per commander (`strength.py`, pure):
 
-1. Share signals (inclusion, bracket inclusion, deck lists, tournament lists, tournament
-   conversion, global) use the
-   share measure from the settings: the lower bound of the 95 % Wilson interval of
-   numerator/denominator (recommended) or the raw share. Caveat: at one fixed denominator
-   the Wilson bound is monotone in the numerator, so it keeps the raw order; it does not
-   protect against small samples by itself, and `wilson_lower(0, n)` is exactly 0.0.
-   The protection is the **minimum denominator per signal**: a share whose denominator is
-   below the minimum is not ranked (component status `BELOW_MIN_DENOMINATOR`, a missing
-   observation); the same minimum gate applies to `playgroup_observed` (default 200 games).
-    Synergy (`synergy`) has default weight 0 (moved into its own layer column
-    `commander_fit`); when weighted positively, negative synergy (`< 0`) is treated as
-    `NEGATIVE_NEUTRAL` (missing observation / no penalty, never lowers the index). The combos
-    component reads either the commander's EDHREC combo deck counts (`combo_source = "commander"`,
-    default, commander-specific) or Commander Spellbook quality (`combo_source = "spellbook"`,
-    the mean of the card's percentile ranks in variant count, two-card variant count and
-    partners in the collection via `strength.combo_quality`; with the shell file of #1366
-    imported, in shell count, two-card shell count and commander shell count instead, see
-    "Combo shells"); that value is then ranked like every other component.
-2. Share signals become a scaled value in `0..1` according to `share_scale` (recommended
-   `share` = $\sqrt{v / v_{\max}}$ within the comparison group, preserving the magnitude gap
-   between 3 % marginal cards and 60 % staples so long zero tails do not push marginal cards to
-   percentile `0.89`; `rank` = percentile rank `0..1`, bit-identical to the legacy ranking).
-   Non-share components (`synergy`, `combos`, `playgroup_observed`, and weighted rating layers)
-   always use percentile ranks (`0..1`). The `rubric` component (below) is neither: its
-   `(H - 1) / 9` is used directly as the `0..1` score, so its magnitude is kept. The comparison
-   group is the whole legal pool
-   (recommended) or the card's type group, mana-value band or function role; a group of fewer
-   than 5 cards falls back to the whole pool and the card says so. Lands and spells are scaled
-   apart (`separate_lands`, recommended on, #1353 part A): $v_{\max}$ and every percentile
-   rank are taken within the group "Länder" and within the group "Zauber" (every non-land),
-   so a land does not set the scale of the spells and the other way round; a group with
-   fewer than 5 valued cards keeps the joint scale and says so in the row. A comparison group
-   by type, mana band or function never mixes the two either. Ties share the mean rank. The
-   commander card and the basic lands are not ranked by default (tier `N`, "nicht
-   bewertet"); the setting can include them. Cards the universe requires (card filter,
-   `must_contain`) are filter cards: status `FILTER_CARD`, not ranked, labelled
-   "Filterkarte".
+1. Share signals (inclusion, bracket inclusion, deck universe, corpus brackets 4+5, tournament,
+   tournament lists, EDHREC theme reach, global inclusion) use the share measure from the
+   settings: the lower bound of the 95 % Wilson interval of numerator/denominator
+   (recommended) or the raw share. Caveat: at one fixed denominator the Wilson bound is
+   monotone in the numerator, so it keeps the raw order; it does not protect against small
+   samples by itself, and `wilson_lower(0, n)` is exactly 0.0. The protection is the
+   **minimum denominator per signal**: a share whose denominator is below the minimum is not
+   ranked (component status `BELOW_MIN_DENOMINATOR`, a missing observation); the same minimum
+   gate applies to `playgroup_observed` (default 200 games). Synergy (`synergy`) has default
+   weight 0; when weighted, negative synergy (`< 0`) is treated as `NEGATIVE_NEUTRAL` (missing
+   observation, never lowers the index). The combos component reads either the commander's
+   EDHREC combo deck counts (`combo_source = "commander"`, default, commander-specific) or
+   Commander Spellbook quality (`combo_source = "spellbook"`, the mean of the card's percentile
+   ranks in variant count, two-card variant count and partners in the collection via
+   `strength.combo_quality`; with the shell file of #1366 imported, in shell count, two-card
+   shell count and commander shell count instead, see "Combo shells").
+2. Share signals become a scaled value in `0..1` according to `share_scale` (`log` by default,
+   see "Scale and cuts" below; `share` = $\sqrt{v / v_{\max}}$; `rank` = percentile rank). The
+   corpus lift and slope are used directly, as $\max(0, 2v - 1)$; `combos` is ranked with a
+   zero floor (`strength.zero_floor_ranks`); `synergy` and `playgroup_observed` use percentile
+   ranks. The comparison group is the whole legal pool (recommended) or the card's type group,
+   mana-value band or function role; a group of fewer than 5 cards falls back to the whole pool
+   and the card says so. Lands and spells are scaled apart (`separate_lands`, recommended on,
+   #1353 part A): $v_{\max}$ and every percentile rank are taken within the group "Länder" and
+   within the group "Zauber" (every non-land), so a land does not set the scale of the spells
+   and the other way round; a group with fewer than 5 valued cards keeps the joint scale and
+   says so in the row. A comparison group by type, mana band or function never mixes the two
+   either. Ties share the mean rank. The commander card and the basic lands are not ranked by
+   default (tier `N`, "nicht bewertet"); the setting can include them. Cards the universe
+   requires (card filter, `must_contain`) are filter cards: status `FILTER_CARD`, not ranked,
+   labelled "Filterkarte".
 3. Index = weighted mean of the present scaled values x 100 (one decimal); a missing component
    is left out and the weights are renormalised. `coverage` = weight of present components /
    weight of all components with a weight above 0.
 4. Tier `U` ("zu wenig Daten") when coverage is below `min_coverage` or fewer than
    `min_components` weighted components are present, or (rule `require_commander_signal`) no
    commander-specific component has a ranked value; otherwise S/A/B/C/D by the index cuts
-   (default 54/35/20/5 since #1366, editable; 47/17/9/4 from #1358 to #1366; before 70/55/35/20;
-   legacy rank-mode cuts were 90/75/55/35). A card absent from a source is a missing observation: it
-   lowers the coverage, never the percentile. The setting "missing value" decides per share
-   signal what a card without a value does: `skip` (the component is left out) or `lowest`
-   (counts as the lowest score, 0). Recommended since #1350: `lowest` for the commander
-   inclusion and the bracket inclusion (EDHREC lists every card above its listing threshold,
-   so "not listed" means "below the threshold"), `skip` for the deck universe (it already
-   counts a card in no deck as a real 0 of N). With `skip` and
-   `min_coverage` 0 a card with a single weak signal can outrank a card listed by a source at
-   1 of 755 decks, which is why the recommendation is a minimum (0.25, see below).
+   (default 54/35/20/5, editable, see "Tier cuts of #1366"). A card absent from a source is a
+   missing observation: it lowers the coverage, never the percentile. The setting "missing
+   value" decides for the commander inclusion, the bracket inclusion and the deck universe what
+   such a card does: `skip` (the component is left out, the default for all three) or `lowest`
+   (counts as the lowest score, 0). With `skip` and `min_coverage` 0 a card with a single weak
+   signal can outrank a card listed by a source at 1 of 755 decks, which is why the
+   recommendation is a minimum (0.25).
 5. A deck universe that is a subset (card filter) says so wherever its denominator is shown:
    "Teilmenge: nur Decks mit ..." with the number of excluded decks. The universe's
    `min_universe` is honoured by the strength view (below it: `UNIVERSE_TOO_SMALL`).
@@ -364,27 +355,25 @@ spec is marked invalid and does not break the list. Card names are matched deter
 Settings (every label on the page carries its recommendation in parentheses; the
 recommended values live in one place, `StrengthSettings` defaults in `strength.py`, and are
 served by `GET /api/strength/presets` as `recommended`; the button "Empfohlene Werte" applies
-them, an empty weight field means the recommended value and shows it): a weight per component (commander inclusion 3, bracket inclusion 2, deck-list
-universe 2, synergy 0, tournament lists 1, tournament conversion 1, global inclusion 1, combos 1, Playgroup observation 0, rubric 3.5, simulation 0), the
-bracket (`core`, `upgraded`, `optimized`, `cedh`, `none`), the combo source (`combo_source`: `commander` default, or `spellbook`), the universe profile (the page uses
-the Universum selector), the comparison group (`rank_group`: `pool`), the share measure
-(`share_measure`: `wilson`), the share scale (`share_scale`: `share`, or `rank` for pure percentile ranks), lands apart from spells (`separate_lands`: on), the minimum denominators (`min_denominators`: EDHREC 30,
-tournament 20, conversion 20, playgroup 200; the deck-universe minimum is the universe's own `min_universe`), the missing
-value per share signal (`lowest` for commander and bracket inclusion, `skip` for the deck universe), commander and basics (`rank_commander_and_basics`: off), other commanders in the pool (`rank_other_commanders`: on, ranked like any card),
-`min_coverage` (0.25, "Mindest-Datenlage"), `min_components` (2), `universe_source` (`auto`), `require_commander_signal` (on) and the editable cuts (`tier_cuts` 54/35/20/5, #1366; `min_coverage` is 0.25).
+them, an empty weight field means the recommended value and shows it): a weight per component
+and the presets (values under "Weights" below), the bracket (`core`, `upgraded`, `optimized`,
+`cedh`, `none`), the combo source (`combo_source`: `commander` default, or `spellbook`), the
+universe profile (the page uses the Universum selector), the comparison group (`rank_group`:
+`pool`), the share measure (`share_measure`: `wilson`), the share scale (`share_scale`: `log`),
+lands apart from spells (`separate_lands`: on), the minimum denominators (`min_denominators`:
+EDHREC 30, tournament 20, playgroup 200; the deck-universe minimum is the universe's own
+`min_universe`), the missing value per share signal (`skip`), commander and basics
+(`rank_commander_and_basics`: off), other commanders in the pool (`rank_other_commanders`: on,
+ranked like any card), `min_coverage` (0.25, "Mindest-Datenlage"), `min_components` (2),
+`universe_source` (`auto`), `require_commander_signal` (on) and the editable cuts (`tier_cuts`).
 The page also filters by tier (S/A/B/C/D/U) and sorts by the percentile of any single
-component. Presets (weights commander inclusion / bracket / deck universe / synergy / tournament /
-conversion / global / combos / Playgroup observation; simulation is 0 in all):
-Ausgewogen 3/2/2/0/1/1/1/1/0 (the defaults), Commander-nah 3/2/3/0/1/1/1/0/0 (bracket upgraded),
-Turniernah 1/2/2/0/3/1/1/1/0 (bracket cedh); the rubric weight is 3.5 / 4 / 2.5 (see the rubric
-section). Every preset counts the deck universe, the most
-commander-specific source. The Playgroup observation (`playgroup_observed`, import minimum
-25 games, index minimum 200 games, shrunk towards zero via $n / (n + 200)$) is commander
-independent: it is not one of the signals `require_commander_signal` asks for. Owner settings are saved by name. Simulation results
-do not count in the tier list and are for now neither collected nor processed for it (Owner
-decision B11, 2026-11-12; since Q1-b4, #1679, E15 Q1, the index has no `simulation` component
-at all). The page's layer count ("Schichten",
-sort key and coverage list) does not count the simulation layer either.
+component. The Playgroup observation (`playgroup_observed`, import minimum 25 games, index
+minimum 200 games, shrunk towards zero via $n / (n + 200)$) is commander independent: it is not
+one of the signals `require_commander_signal` asks for. Owner settings are saved by name.
+Simulation results do not count in the tier list and are for now neither collected nor
+processed for it (Owner decision B11, 2026-11-12; since Q1-b4, #1679, E15 Q1, the index has no
+`simulation` component at all). The page's layer count ("Schichten", sort key and coverage
+list) does not count the simulation layer either.
 
 The Owner's marks (favorite, excluded, note) never enter the index (Owner decision B4;
 pinned by a test). On the page the settings panel "Stärke-Index" holds preset, bracket, one
@@ -543,20 +532,19 @@ no strength in play, no tier, no rank, no sort key, not part of the index.
 
 ### Strength index v3: purely empirical ("Tierliste v3", #1364)
 
-This section supersedes the weights, scale, cuts and missing-value defaults named above (the
-older text keeps the formula steps and the history). Owner decisions E1 to E5 of 2026-11-15.
+The formula steps are under "Strength index" above; this section states the components,
+weights, scale, zero counts and cuts. Owner decisions E1 to E5 of 2026-11-15.
 
-**What counts.** Only objective data with provenance. The rubric (`rubric`) is subjective: its
-weight is 0 in the defaults and in every preset, the component, importer and column stay
-(label "subjektiv, Gewicht 0, kein objektives Signal"). Simulation, layers, favorites,
-exclusions and notes never count. TopDeck tournament lists and conversion keep weight 0.
+**What counts.** Only objective data with provenance. Simulation, layers, favorites,
+exclusions and notes never count; the rubric v1, simulation and TopDeck conversion components
+were removed (Q1-b4, #1679). TopDeck tournament lists keep weight 0.
 
 **Weights** (Ausgewogen / Commander-nah / Turniernah): `deck_universe` 4.0 / 4.5 / 2.5,
 `corpus_tuned` 1.5 / 1.0 / 2.5, `corpus_log_lift` 1.0 / 2.0 / 0.5, `corpus_bracket_slope`
 1.0 / 0.5 / 2.0, `global_inclusion` 1.0 / 0.5 / 0.5, `tournament` 0.5 / 0.0 / 2.0,
-`edhrec_theme_reach` 0.5 / 1.0 / 0.0, `combos` 0.5 / 0.5 / 1.0; `commander_inclusion` 3 and
-`bracket_inclusion` 2 are requested but see rule E2.a; `playgroup_observed`, `rubric`,
-`simulation` 0.
+`edhrec_theme_reach` 0.5 / 1.0 / 0.0, `combos` 0.5 / 0.5 / 1.0; `commander_inclusion` 3 / 3 / 1 and
+`bracket_inclusion` 2 are requested but see rule E2.a; `synergy`, `tournament_lists` and
+`playgroup_observed` 0.
 
 **New components** (`corpus_signals.py`, all from the counted local corpus of the commander,
 `DERIVED_DESCRIPTIVE`, numerator and denominator shown; Chulane-only sources are
@@ -661,12 +649,8 @@ The agreement with the counted lists stays above 0.90 for spells and lands in al
   $\sum_i w_i \, r_i \,/\, \sum_i w_i$ over the weighted components with a value and a denominator,
   with the reliability $r_i = k_i/(k_i+30)$ of the COUNT $k_i$ (the numerator; `strength.CONFIDENCE_K`
   = 30). 3 of 10,000 decks is thin ($r$ = 0.09), 3,000 of 10,000 is not ($r$ = 0.99). A counted zero
-  (0 of N, rule B12/E4.b) stays real evidence: its count is the denominator N, and a zero that rests
-  on fewer than 30 decks (`strength.CONFIDENCE_ZERO_MIN_DENOMINATOR`) is listed in `zero_count_thin`
-  (component names). A row without a numerator (the Playgroup gap has only its sample) has no count to build on and
-  has reliability 0. `confidence_basis` is `gezaehlte_null` when more than half of the confidence
-  weight sits on rows with count 0 (confidence in an absence: the UI shows "hoch (gezählte
-  Abwesenheit: 0 von N Decks)"), else `zaehler`; the formula is unchanged (B12).
+  (0 of N, rule B12/E4.b) stays real evidence: its count is the denominator N. A row without a
+  numerator (the Playgroup gap has only its sample) has no count to build on and has reliability 0.
   Coverage is the weight
   share of the signals that have a value. A card without an index has no confidence (`null`). It is
   a hint about how well the figures are counted, not about the card, and it never changes the
@@ -785,8 +769,7 @@ the per-store-state cache and carries no `snapshot` field; where the lines below
   stored tier snapshot of schema 1 (which still carries the relative fields) is `STALE`.
 - **Tournament cohorts (D5).** The `tournament` row pools EDHTop16 and the corpus bracket 5 into one
   n / N (E3.a); the rows now also list `parts` (`key` `edhtop16` / `corpus_bracket5`, `label`,
-  `numerator`, `denominator`, which add up to the row) and `mixed_cohorts_note` ("zwei Kohorten
-  addiert (E3.a)" when both cohorts are in; `null` with one). Value, score and weight are unchanged.
+  `numerator`, `denominator`, which add up to the row). Value, score and weight are unchanged.
 
 ### Rating layers ("Bewertungsebenen"): removed (Q1-b2, #1677)
 
@@ -1197,9 +1180,9 @@ faces of a two-sided card) and needs the Scryfall `colors` field. A slot with a 
 zone condition is flagged `partially_checked` (only the card-text query was checked); an unknown
 slot has `matches_in_pool_total` `null`.
 
-### Tier list and builder work together
+### Usage-data page and builder work together
 
-The tier list has a column "Favorit / Deck" and the same two buttons in its card window. The
+The usage-data page has a column "Favorit / Deck" and the same two buttons in its card window. The
 star sets or clears only the favorite mark (`PUT /api/cards/{id}/favorite` with
 `{favorite}`, `builder.set_favorite`): the page never sends a whole mark, so the note and the
 exclusion stay as stored, also for a card outside the commander's pool. A mark never changes a
@@ -1221,7 +1204,7 @@ a change that is waiting, being sent or whose save failed keeps the tab's own li
 
 The builder shows the current tier of every card (pool tiles, deck list, card window) while
 "Stufe zeigen" is ticked (default on, remembered in the browser as `studio.builder.show-tier`).
-It is the tier of the strength index with the settings the tier list remembers; "–" means too
+It is the tier of the strength index with the settings the usage-data page remembers; "–" means too
 little data or not rated (commander, basic lands), never a low tier.
 
 ### Counting rules behind the shown numbers (follow-up to #1275)
@@ -1680,7 +1663,7 @@ Kurve"), each direct and with search lands; library = main deck without the comm
 cast without commander tax. Chulane `{2}{G}{W}{U}` on the baseline: turn 5 (12 cards), land drops
 45.6 % × colours 92.0 % = 42.0 % direct, colours 97.1 % and 44.3 % with search lands (for the
 player who draws in turn 1; a starting player sees 11 cards by turn 5). A
-commander without mana value is "unbekannt". The overview shows the same line.
+commander without mana value is "unbekannt". The "Zustand" tab shows the same line.
 
 **Land count table.** `land_count_table`: for 30 to 40 lands (and the deck's own count, marked,
 also when outside that range) in the library of the list (main deck without commander), the
@@ -1736,7 +1719,7 @@ white on turn 1 45.6 % to 54.7 %, blue in the opening hand 74.5 %. The audit's a
 (no stage 2 that needs a play assumption not explainable in one sentence) holds. The figures are
 appended to the castability answer (`tapped`, `colour_access`) and to its number contracts
 (`cast.tapped.*`, `cast.access.*`); every earlier figure stays byte-equal (test against hashes
-taken on main before the change). The overview shows the class counts in one line.
+taken on main before the change). The "Zustand" tab shows the class counts in one line.
 
 #### Roles in the opening hand ("Rollen in der Starthand", #1404)
 
@@ -1842,7 +1825,7 @@ store; opening a schema 14 store creates them (nothing else changes, idempotent)
 at most 40 characters, unique ignoring case), `GET /api/labels`. The pool table filters by label
 ("alle Marken", "ohne Marke") and has an optional column. Like favorites they never enter a tier,
 the strength index, the rating layers or any evidence figure (`archetype_label` in
-`evidence.TIER_POLICY["never_inputs"]`; `test_labels_never_change_tier_index_layers_or_evidence`).
+`evidence.TIER_POLICY["never_inputs"]`; `test_labels_never_change_tier_index_or_evidence`).
 
 ### Source state per layer ("Quellenstand", #1404)
 
@@ -1885,9 +1868,9 @@ creates a saved deck of just the commander (the variants and drafts need a deck 
 page says so in a note ("Automatisch angelegt, nicht von dir") until a card is added or the note is
 dismissed.
 
-### Actionable Deck-Doctor ("Übersicht", #1404)
+### Actionable Deck-Doctor ("Zustand", #1404)
 
-In the "Übersicht" tab (`POST /api/deck-doctor`, `studio/builder.py`, schema `studio-deck-doctor-1`,
+In the "Zustand" tab (`POST /api/deck-doctor`, `studio/builder.py`, schema `studio-deck-doctor-1`,
 `DERIVED_DESCRIPTIVE`), every role and shape metric of the current deck list is compared against
 the p25..p75 interquartile range of the selected comparison cohort (`under_p25`, `within_p25_p75`,
 `over_p75`, `no_reference`). For any role below p25, free owned pool cards (`free_copies > 0`, not
@@ -1895,22 +1878,22 @@ excluded, not already in the deck) carrying that role are listed with their coho
 (denominator ≥ 30 required, otherwise `thin_cohort` is flagged), plus a direct pool-filter button and
 one-click `+ Ins Deck`. Owner marks never alter the ordering (`test_deck_doctor_remedies_and_marks_invariance`).
 
-### Combo completion assistant ("Kombos", #1404)
+### Combo completion ("Kombos", #1404)
 
-In the "Kombos" tab (`POST /api/combos`, `studio/combos.py`, field `completion_candidates`,
-`DERIVED_DESCRIPTIVE`), free owned legal pool cards (`free_copies > 0`, not in the deck) are ranked
-by how many nearly-complete Commander Spellbook variants (missing exactly 1 card) and 2-missing
-variants they complete (`completes_1_missing_count`, `completes_2_missing_count`), listing up to 5
-completed variant IDs and partner cards with one-click `+ Ins Deck` buttons.
+In the "Zahlen" tab (section "Kombos"; there is no "Kombos" tab and no `POST /api/combos`, the
+figures come with the deck check `POST /api/check`, field `combos.completion_candidates`,
+`studio/combos.py`), free owned legal pool cards (not in the deck) are ranked by how many listed
+combos and pool shells that miss **exactly one** card they would complete. Combos missing two cards
+are not counted. The table shows the first 15 cards, each with a "+" button.
 
 ### Interactive sample opening hand & London Mulligan simulator ("Zahlen", #1404)
 
 In the "Zahlen" tab (`POST /api/sample-hand`, `studio/castability.py`, schema `studio-sample-hand-1`,
-`DERIVED_DESCRIPTIVE`), a deterministic seeded sampler (`random.Random(seed)`) draws a 7-card opening
-hand from the 99-card mainboard, supports London Mulligan steps (`mulligan_count` 0..4 with
-bottom-card selection so `kept_hand_size = 7 - mulligan_count`), simulates the next 3 draw steps
-(Turns 1..3), and evaluates deterministic Turn 1..3 castability per spell based on the lands and
-colored mana sources held by that turn.
+data class `HEURISTIC_MODEL`), a deterministic seeded sampler (`random.Random(seed)`) draws a 7-card
+opening hand from the mainboard (without the commander). It supports London Mulligan steps
+(`mulligans` 0..7; the first one is free, so `mulligans - 1` cards go to the bottom) and up to 10
+draw steps (`draw_steps` 0..10), and says per non-land card whether the lands held can cast it
+(unknown stays unknown).
 
 ### Pod table ("Simulation", #1404)
 

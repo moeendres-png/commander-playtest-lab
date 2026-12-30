@@ -295,6 +295,8 @@ def test_af11_is_unknown_when_technical_facts_hold(tmp_path: Path) -> None:
     assert "distinct external adapter" in joined_evidence
     assert "no engine code is embedded" in joined_evidence
     assert "no legal conclusion is drawn here" in joined_evidence
+    # Nothing compares decision identities here, so AF11 states nothing about them.
+    assert "decision-identity" not in joined_evidence
     joined_limitations = " ".join(measured["limitations"])
     assert "NOT MEASURED BY THE LAB" in joined_limitations
 

@@ -4,8 +4,11 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import mage.abilities.ActivatedAbility;
+import mage.abilities.SpellAbility;
 import mage.cards.Card;
+import mage.constants.Zone;
 import mage.game.Game;
+import mage.game.permanent.Permanent;
 import mage.players.Player;
 
 import java.util.List;
@@ -148,11 +151,11 @@ final class XmageActionExecutor {
         }
 
         Card sourceCard = game.getCard(executable.getSourceId());
-        String sourceName = sourceCard == null ? null : sourceCard.getName();
 
         if (!player.activateAbility(executable, game)) {
             throw new ActionException("XMAGE_ACTION_EXECUTION_FAILED");
         }
+        String sourceName = publicSourceName(sourceCard, executable, game);
         game.resume();
 
         return new ExecutionResult(
@@ -163,6 +166,20 @@ final class XmageActionExecutor {
                 sourceObjectId,
                 sourceName
         );
+    }
+
+    /** The source's name for the answer and the event log; null while it is face down. */
+    static String publicSourceName(Card sourceCard, ActivatedAbility ability, Game game) {
+        if (sourceCard == null || (ability instanceof SpellAbility spell
+                && spell.getSpellAbilityCastMode().isFaceDown())) {
+            return null;
+        }
+        // Foretell resolves at once: the card already lies face down in exile (CR 406.3).
+        if (game.getState().getZone(sourceCard.getId()) == Zone.EXILED && sourceCard.isFaceDown(game)) {
+            return null;
+        }
+        Permanent permanent = game.getPermanent(ability.getSourceId());
+        return permanent != null && permanent.isFaceDown(game) ? null : sourceCard.getName();
     }
 
     private static Player requireCurrentPriority(

@@ -877,11 +877,8 @@ def run_installed_probe(
             unresolved.append({"requirement": raw, "reason": "not_installed_or_unsatisfying"})
         else:
             satisfied.append({"requirement": raw, "installed_version": version})
-    payload["dependency_check"] = "complete"
     payload["runtime_requirements_satisfied"] = satisfied
     payload["runtime_requirements_unresolved"] = unresolved
-    if payload.get("dependency_check") != "complete":
-        _fail("runtime_dependency_satisfaction_not_verifiable")
     if unresolved:
         _fail("runtime_dependencies_unresolved", json.dumps(unresolved, sort_keys=True))
     return {
