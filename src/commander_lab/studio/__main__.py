@@ -1215,9 +1215,13 @@ def _serve(data: str | None, port: int, open_browser: bool, *, play_only: bool =
     import uvicorn
 
     from .instance_lock import InstanceAlreadyRunning, InstanceLock, resolve_data_folder
+    from .oneclick import play_folder
     from .state_export import start_copy_best_effort
+    from .store import studio_data_dir
     from .web import create_app
 
+    if play_only and data is None:  # never the folder of the Studio: that one holds a collection
+        data = str(play_folder(studio_data_dir()))
     lock = InstanceLock(resolve_data_folder(data))
     try:
         lock.acquire()
@@ -1225,7 +1229,17 @@ def _serve(data: str | None, port: int, open_browser: bool, *, play_only: bool =
         print(f"error: {error}", file=sys.stderr)
         return 3
     try:
-        StudioStore.open(data).close()
+        store = StudioStore.open(data)
+        has_collection = store.connection.execute("SELECT EXISTS (SELECT 1 FROM card)").fetchone()[
+            0
+        ]
+        store.close()
+        if play_only and has_collection:
+            print(
+                "error: this folder holds a collection; the table on its own needs another --data",
+                file=sys.stderr,
+            )
+            return 2
         start_copy_best_effort(data)
         warm = _warm_table if play_only else _warm_caches
         threading.Thread(target=warm, args=(data,), daemon=True).start()

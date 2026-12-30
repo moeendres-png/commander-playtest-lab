@@ -23,8 +23,8 @@
 - Auf dem Feld zeigt eine Kachel nur Bild, Name und Stärke (`partie_karten.css`); die ganze Karte erscheint groß
   in der Mitte, per Maus oder mit gehaltenem Finger.
 
-- `serve --play-only` (Starter: `--nur-play`, Port 8770) startet nur den Tisch: eigener Datenordner mit
-  Kartendaten, Engine und Spieldecks, ohne Sammlung, Deckbau und Simulation. So bindet ein anderer Deckbauer PLAY
+- `serve --play-only` (Starter: `--nur-play`, Port 8770) startet nur den Tisch: eigener Datenordner
+  (`…-play`, ein Ordner mit einer Sammlung wird abgelehnt) mit Kartendaten, Engine und Spieldecks, ohne Sammlung, Deckbau und Simulation. So bindet ein anderer Deckbauer PLAY
   an: Deck mit `POST /api/play-decks` (`name`, `text`, Kopfzeile `x-studio: 1`) übergeben, dann
   `/?deck=<id>` öffnen.
 

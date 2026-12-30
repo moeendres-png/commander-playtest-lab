@@ -138,15 +138,16 @@ def _port_open(port: int) -> bool:
         return sock.connect_ex(("127.0.0.1", port)) == 0
 
 
-def _studio_answers(port: int) -> bool:
-    """True when the page on 127.0.0.1:port is the Commander Studio (no proxy, local only)."""
+def _studio_answers(port: int, nur_play: bool = False) -> bool:
+    """True when the page on 127.0.0.1:port is the Commander Studio, or with ``nur_play`` the table
+    on its own (no proxy, local only)."""
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     try:
         with opener.open(f"http://127.0.0.1:{port}/", timeout=2) as response:
             body = response.read(4096).decode("utf-8", errors="replace")
     except (OSError, ValueError):
         return False
-    return "<title>Commander Studio</title>" in body or "data-play-only=" in body
+    return ("data-play-only=" if nur_play else "<title>Commander Studio</title>") in body
 
 
 @dataclass
@@ -164,7 +165,7 @@ class Umgebung:
     eingabe: Callable[[str], str] = input
     sagen: Callable[[str], None] = print
     port_offen: Callable[[int], bool] = _port_open
-    studio_antwortet: Callable[[int], bool] = _studio_answers
+    studio_antwortet: Callable[[int, bool], bool] = _studio_answers
     browser: Callable[[str], object] = webbrowser.open
     python_version: tuple[int, int] = (sys.version_info[0], sys.version_info[1])
     python_exe: str = sys.executable
@@ -1200,8 +1201,12 @@ def _kartenimport(
     marker = u.data / STATE_FOLDER / IMPORT_MARKER
     found = finde_scryfall(u.data, scryfall)
     stand = f"{found.name}:{found.stat().st_size}" if found is not None else None
-    voll = store_zustand(u.data, "scryfall_card") == "voll" and marker.is_file()
-    if voll and (stand is None or json.loads(marker.read_text("utf-8")).get("karten") == stand):
+    try:
+        gelesen = json.loads(marker.read_text("utf-8"))["karten"]
+    except (OSError, ValueError, KeyError, TypeError):
+        gelesen = None  # no or a damaged marker: read the cards again
+    voll = store_zustand(u.data, "scryfall_card") == "voll"
+    if voll and gelesen is not None and stand in {None, gelesen}:
         bericht.add("Daten", GRUEN, "Die Kartendaten sind importiert.")
         return
     if found is None:
@@ -1366,7 +1371,7 @@ def verknuepfung(u: Umgebung) -> None:
 def starte(u: Umgebung, port: int) -> int:
     url = f"http://127.0.0.1:{port}/"
     if u.port_offen(port):
-        if u.studio_antwortet(port):
+        if u.studio_antwortet(port, u.nur_play):
             u.sagen(f"  Das Studio läuft schon; ich öffne nur den Browser: {url}")
             u.browser(url)
             return 0
@@ -1422,6 +1427,12 @@ def zusammenfassung(u: Umgebung, bericht: Bericht) -> None:
 def ablauf(u: Umgebung, args: argparse.Namespace, neu_starten: Callable[[], int]) -> int:
     bericht = Bericht()
     nur = bool(args.nur_pruefen)
+    if args.port is None:
+        args.port = PLAY_PORT if u.nur_play else DEFAULT_PORT
+    if u.nur_play and store_zustand(u.data) == "voll":
+        u.sagen(f"In diesem Datenordner liegt eine Sammlung: {u.data}")
+        u.sagen("Der Spieltisch braucht einen eigenen; bitte mit --data einen anderen angeben.")
+        return 2
     u.sagen("Commander Studio: Einrichten und Starten")
     u.sagen(f"Programmordner: {u.repo}")
     u.sagen(f"Datenordner:    {u.data}")
@@ -1436,7 +1447,7 @@ def ablauf(u: Umgebung, args: argparse.Namespace, neu_starten: Callable[[], int]
         return 1
     java = pruefe_java(u, bericht, nur_pruefen=nur)
 
-    if not nur and u.port_offen(args.port) and u.studio_antwortet(args.port):
+    if not nur and u.port_offen(args.port) and u.studio_antwortet(args.port, u.nur_play):
         u.sagen("")
         if args.ohne_start:
             u.sagen(f"Nicht gestartet. Das Studio läuft schon auf Port {args.port}.")
@@ -1511,7 +1522,7 @@ def parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--pakete-neu", action="store_true", help="Python-Pakete neu installieren")
     p.add_argument("--scryfall", type=Path, default=None, help="Scryfall-Datei Oracle Cards")
-    p.add_argument("--port", type=int, default=DEFAULT_PORT)
+    p.add_argument("--port", type=int, default=None)
     p.add_argument(
         "--nur-play",
         action="store_true",
@@ -1520,10 +1531,24 @@ def parser() -> argparse.ArgumentParser:
     return p
 
 
-def neustart_befehl(python: str, raw: Sequence[str]) -> list[str]:
+def play_folder(studio: Path) -> Path:
+    """The folder of the table on its own, beside the one of the Studio."""
+    folder = studio.expanduser().resolve()
+    return folder.with_name(f"{folder.name or 'commander-studio'}-play")
+
+
+def neustart_befehl(python: str, raw: Sequence[str], data: Path) -> list[str]:
     """The command that restarts the starter after a pull, never pulling a second time."""
     rest = [arg for arg in raw if arg != "--ohne-update"]
-    return [python, "-m", "commander_lab.studio.oneclick", *rest, "--ohne-update"]
+    return [
+        python,
+        "-m",
+        "commander_lab.studio.oneclick",
+        *rest,
+        "--ohne-update",
+        "--data",
+        str(data),
+    ]
 
 
 def _repo_root() -> Path:
@@ -1535,12 +1560,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser().parse_args(raw)
     windows = os.name == "nt"
     env = dict(os.environ)
-    if args.nur_play and args.port == DEFAULT_PORT:  # that one belongs to the Studio
-        args.port = PLAY_PORT
-    standard = standard_datenordner(env, windows)
-    if args.nur_play:  # never the folder of the Studio: that one holds a collection
-        standard = standard.with_name(f"{standard.name}-play")
-    data = (args.data or standard).expanduser()
+    if args.data is not None:
+        data = args.data.expanduser()
+    else:
+        data = standard_datenordner(env, windows)
+        if args.nur_play:  # never the folder of the Studio: that one holds a collection
+            data = play_folder(data)
     u = Umgebung(
         repo=_repo_root(),
         data=data,
@@ -1553,7 +1578,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
 
     def neu_starten() -> int:
-        cmd = neustart_befehl(sys.executable, raw)
+        cmd = neustart_befehl(sys.executable, raw, u.data)
         return u.run(cmd, cwd=u.repo, env=kind_env(u), capture=False).returncode
 
     try:

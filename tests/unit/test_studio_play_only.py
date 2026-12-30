@@ -29,14 +29,14 @@ def test_the_table_alone_has_no_collection_and_no_deck_builder(tmp_path: Path) -
             "/daten.html",
             "/simulieren.html",
             "/bewertungen.html",
-            "/api/collection",
-            "/api/decks",
+            "/api/commanders",
+            "/api/layers?commander=X",
             "/api/table",
             "/api/data-report",
-            "/api/playground",
-            "/api/simulations",
+            "/api/play/..%2F..%2Fdaten.html",
         ):
             assert table.get(path).status_code == 404, path
+        assert table.post("/api/games", json={}, headers=MARK).status_code == 404
         body = {"name": "Von nebenan", "text": "1 Island"}
         saved = table.post("/api/play-decks", json=body, headers=MARK)
         assert saved.status_code == 200
@@ -47,6 +47,47 @@ def test_the_studio_itself_is_unchanged(tmp_path: Path) -> None:
     with TestClient(create_app(tmp_path), base_url="http://127.0.0.1") as studio:
         assert studio.get("/", follow_redirects=False).headers["location"] == "tisch.html"
         assert "data-play-only" not in studio.get("/freunde.html").text
+        # what the table on its own refuses exists here, so the 404 there is the refusal
+        for path in ("/daten.html", "/api/commanders", "/api/layers?commander=X", "/api/table"):
+            assert studio.get(path).status_code == 200, path
+
+
+def test_the_table_refuses_a_folder_with_a_collection(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from commander_lab.studio import __main__ as cli
+    from commander_lab.studio.store import StudioStore
+
+    served: list[object] = []
+    monkeypatch.setattr("uvicorn.run", lambda app, **_kw: served.append(app))
+    monkeypatch.setenv(oc.STUDIO_DATA_ENV, str(tmp_path / "studio"))
+    assert cli.main(["serve", "--play-only"]) == 0 and len(served) == 1
+    assert (tmp_path / "studio-play" / oc.DATABASE_NAME).is_file()
+    assert not (tmp_path / "studio").exists()
+    store = StudioStore.open(tmp_path / "full")
+    store.connection.execute("PRAGMA foreign_keys=OFF")
+    columns = [
+        row
+        for row in store.connection.execute("PRAGMA table_info(card)")
+        if (row[3] and row[4] is None) or row[5]
+    ]
+    names = ", ".join(row[1] for row in columns)
+    store.connection.execute(
+        f"INSERT INTO card ({names}) VALUES ({', '.join('?' for _ in columns)})",
+        ["1"] * len(columns),
+    )
+    store.connection.commit()
+    store.close()
+    assert cli.main(["--data", str(tmp_path / "full"), "serve", "--play-only"]) == 2
+    assert "collection" in capsys.readouterr().err and len(served) == 1
+    assert oc.main(["--nur-play", "--data", str(tmp_path / "full"), "--ohne-start"]) == 2
+
+
+def test_the_two_refused_cards_were_checked_at_the_current_pin() -> None:
+    from commander_lab.studio import play_decks
+
+    config = json.loads((Path(oc.__file__).parents[3] / "config/rules_engines.json").read_text())
+    assert config["primary_engine"]["commit"] == play_decks.IMPORT_CHECKED_PIN
 
 
 def _umgebung(tmp_path: Path, calls: list[list[str]], **options: Any) -> oc.Umgebung:
@@ -95,8 +136,33 @@ def test_the_starter_reads_card_facts_and_never_a_collection(
 def test_the_table_never_uses_the_folder_of_the_studio(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    seen: list[tuple[Path, int]] = []
+    seen: list[tuple[Path, int | None]] = []
     monkeypatch.setenv(oc.STUDIO_DATA_ENV, str(tmp_path / "studio"))
     monkeypatch.setattr(oc, "ablauf", lambda u, args, _again: seen.append((u.data, args.port)) or 0)
     assert oc.main(["--nur-play"]) == 0 and oc.main([]) == 0
-    assert seen == [(tmp_path / "studio-play", 8770), (tmp_path / "studio", 8765)]
+    assert oc.main(["--nur-play", "--port", "8765"]) == 0
+    folders = [tmp_path / "studio-play", tmp_path / "studio", tmp_path / "studio-play"]
+    assert seen == list(zip(folders, [None, None, 8765], strict=True))
+
+
+def test_the_table_keeps_its_folder_when_the_starter_restarts_after_an_update(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    folders: list[Path] = []
+
+    def ablauf(u: oc.Umgebung, _args: Any, again: Any) -> int:
+        folders.append(u.data)
+        if len(folders) > 1:
+            return 0
+
+        def run(cmd: list[str], *, env: dict[str, str], **_kw: Any) -> oc.Lauf:
+            monkeypatch.setenv(oc.STUDIO_DATA_ENV, env[oc.STUDIO_DATA_ENV])
+            return oc.Lauf(oc.main(cmd[3:]))
+
+        u.run = run
+        return int(again())
+
+    monkeypatch.setenv(oc.STUDIO_DATA_ENV, str(tmp_path / "studio"))
+    monkeypatch.setattr(oc, "ablauf", ablauf)
+    assert oc.main(["--nur-play"]) == 0
+    assert folders == [tmp_path / "studio-play"] * 2

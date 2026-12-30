@@ -972,8 +972,12 @@ _PLAY_ONLY_ROUTES = re.compile(
 _PLAY_ONLY_FILES = re.compile(r"/[A-Za-z0-9_.-]+\.(?:js|css|woff2|ico)")
 
 
-def _play_only_answer(path: str, query: str) -> Response | None:
+def _play_only_answer(method: str, path: str, query: str) -> Response | None:
     """What the table on its own does with a request; None: the usual route answers."""
+    missing = JSONResponse({"detail": "not part of the table"}, status_code=404)
+    # games start in the lobby; this route also starts games without people (simulations)
+    if ".." in path or (method == "POST" and path.rstrip("/") == "/api/games"):
+        return missing
     if path in {"/", "/index.html", "/tisch.html", "/spielen.html"}:
         return RedirectResponse("/freunde.html" + (f"?{query}" if query else ""), status_code=302)
     if path in _PLAY_ONLY_PAGES:
@@ -981,7 +985,7 @@ def _play_only_answer(path: str, query: str) -> Response | None:
         return HTMLResponse(text.replace("<html ", '<html data-play-only="1" ', 1))
     if _PLAY_ONLY_ROUTES.match(path) or _PLAY_ONLY_FILES.fullmatch(path):
         return None
-    return JSONResponse({"detail": "not part of the table"}, status_code=404)
+    return missing
 
 
 def create_app(data_folder: str | Path | None = None, *, play_only: bool = False) -> FastAPI:
@@ -1041,7 +1045,11 @@ def create_app(data_folder: str | Path | None = None, *, play_only: bool = False
             return JSONResponse({"detail": "local use only"}, status_code=403)
         if request.method not in {"GET", "HEAD"} and request.headers.get("x-studio") != "1":
             return JSONResponse({"detail": "missing request marker"}, status_code=403)
-        alone = _play_only_answer(request.url.path, request.url.query) if play_only else None
+        alone = (
+            _play_only_answer(request.method, request.url.path, request.url.query)
+            if play_only
+            else None
+        )
         response = alone if alone is not None else await call_next(request)
         response.headers["Content-Security-Policy"] = _CSP
         response.headers["X-Content-Type-Options"] = "nosniff"

@@ -231,7 +231,8 @@ class CardIndex:
 
 # The engine has these cards only in a digital set and its Commander validator refuses that set, so
 # the import of a deck with one of them fails. Found by importing every card of the pool through the
-# real bridge at the pin 73aec526; to be repeated when the pin changes.
+# real bridge at IMPORT_CHECKED_PIN; to be repeated when the pin changes.
+IMPORT_CHECKED_PIN = "73aec526ed9d5c10ef6b08d4fac15c90be1df033"
 _IMPORT_REFUSES = frozenset({"Goblin Gang Leader", "Mardu Outrider"})
 
 
