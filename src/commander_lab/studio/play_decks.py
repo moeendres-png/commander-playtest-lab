@@ -91,6 +91,10 @@ class PlayDeckError(ValueError):
         self.message_en = message_en
 
 
+class StaleDeckError(PlayDeckError):
+    """Someone else saved the deck since it was opened."""
+
+
 # ---------------------------------------------------------------------------------------------
 # cards
 # ---------------------------------------------------------------------------------------------
@@ -261,7 +265,7 @@ def _build_index(store: StudioStore) -> CardIndex:
                 front_key=front_key,
                 haystack=" ".join([key, *map(name_key, german_names)])
                 + "\n"
-                + name_key(f"{type_line} {text}"),
+                + " ".join(f"{type_line} {text}".casefold().split()),
                 types=frozenset(name_key(type_line).replace("//", " ").split()),
                 leads=_can_lead(type_line, text, row["power"]),
                 pairs=_PAIRS.search(text) is not None
@@ -464,6 +468,7 @@ class Unread:
     commander: bool
     message: str
     message_en: str
+    similar: tuple[str, ...] = ()
 
 
 @dataclass
@@ -513,11 +518,24 @@ class _Reader:
         return [item.name for item in cards] or None
 
     def _note(
-        self, line: int, raw: str, message: str, english: str, commander: bool = False
+        self,
+        line: int,
+        raw: str,
+        message: str,
+        english: str,
+        commander: bool = False,
+        similar: Sequence[str] = (),
     ) -> None:
         kept = _clean_raw(raw)
         self.found.unread.append(
-            Unread(line, kept, commander, f"Zeile {line}: {message}", f"Line {line}: {english}")
+            Unread(
+                line,
+                kept,
+                commander,
+                f"Zeile {line}: {message}",
+                f"Line {line}: {english}",
+                tuple(similar),
+            )
         )
 
     def add(
@@ -554,6 +572,7 @@ class _Reader:
                 f"„{_clean_raw(cleaned)}“ ist keine bekannte Karte.{hint}",
                 f"“{_clean_raw(cleaned)}” is not a known card.{hint_en}",
                 commander,
+                near,
             )
         elif not 1 <= amount <= MAX_QUANTITY:
             self._note(
@@ -948,8 +967,8 @@ def _card_problems(card: PoolCard, quantity: int, deck: _Deck) -> list[dict[str,
             _problem(
                 "singleton",
                 name,
-                f"{name} ist {quantity}-mal im Deck, erlaubt ist {limit}-mal.",
-                f"{name} is in the deck {quantity} times, {limit} allowed.",
+                f"{name} ist {quantity}-mal im Deck (erlaubt: {limit}).",
+                f"{name} is in the deck {quantity} times (allowed: {limit}).",
             )
         )
     if deck.commanders and not deck.identity.issuperset(card.identity):
@@ -998,7 +1017,14 @@ def _count_problem(count: int) -> dict[str, object]:
 
 def _line_problems(unread: Sequence[Unread]) -> list[dict[str, object]]:
     problems = [
-        _problem("unknown", item.kept, item.message, item.message_en, line=item.line)
+        _problem(
+            "unknown",
+            item.kept,
+            item.message,
+            item.message_en,
+            line=item.line,
+            similar=list(item.similar),
+        )
         for item in unread[:MAX_LINE_PROBLEMS]
     ]
     if (rest := len(unread) - MAX_LINE_PROBLEMS) > 0:
@@ -1084,12 +1110,14 @@ def _check(index: CardIndex, text: str, name: str | None) -> tuple[dict[str, obj
     return {
         "ok": not problems,
         "name": title,
+        "named": bool(_title(name) or found.title),
         "commanders": [card.name for card in deck.commanders],
         "identity": "".join(color for color in COLORS if color in deck.identity),
         "count": count,
         "cards": rows,
         "problems": problems,
         "text": _canonical_text(deck, main, found.unread),
+        "unread": [{"text": item.kept, "commander": item.commander} for item in found.unread],
         "ignored": found.ignored,
         "notes": deck.notes,
     }, deck
@@ -1235,7 +1263,7 @@ def save_deck(
         else:
             stored = _load(_path(data_folder, deck_id))
             if updated is not None and stored["updated"] != updated:
-                raise PlayDeckError(
+                raise StaleDeckError(
                     "Das Deck wurde inzwischen woanders geändert. Speichere es als Kopie.",
                     "The deck was changed elsewhere in the meantime. Save it as a copy.",
                 )

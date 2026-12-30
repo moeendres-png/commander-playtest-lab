@@ -105,8 +105,10 @@ def play_deck_router(
             )
         except KeyError as error:
             raise HTTPException(404, "unknown deck") from error
-        except play_decks.PlayDeckError as error:
+        except play_decks.StaleDeckError as error:
             raise _refusal(409, error) from error
+        except play_decks.PlayDeckError as error:
+            raise _refusal(422, error) from error
 
     @router.get("/{deck_id}")
     def deck(deck_id: str) -> dict[str, object]:

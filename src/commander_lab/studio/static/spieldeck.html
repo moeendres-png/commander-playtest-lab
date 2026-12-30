@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title data-de-text="Commander Studio: Spieldecks">Commander Studio: Play decks</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="spieldeck.css">
+<script src="workspace_locale.js"></script>
+<script src="spieldeck.js" defer></script>
+</head>
+<body class="pd-page" data-view="start">
+<a class="skip-link" href="#pd-main" data-de-text="Zum Inhalt">Skip to content</a>
+<header id="pd-head">
+  <a id="pd-back" class="pd-icon" href="./" aria-label="Back" data-de-aria-label="Zurück"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <h1 id="pd-title" data-de-text="Spieldecks">Play decks</h1>
+  <input id="pd-name" type="text" maxlength="80" autocomplete="off" spellcheck="false" aria-label="Deck name" data-de-aria-label="Deckname" placeholder="Deck name" data-de-placeholder="Deckname">
+  <span id="pd-state" role="status"></span>
+  <button id="pd-save" type="button" data-de-text="Speichern">Save</button>
+  <button id="pd-use" type="button" class="primary" hidden data-de-text="Mit diesem Deck spielen">Play this deck</button>
+  <button id="pd-more" type="button" class="pd-icon" aria-haspopup="true" aria-expanded="false" aria-controls="pd-menu" aria-label="More" data-de-aria-label="Mehr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button>
+  <div id="pd-menu" hidden>
+    <button id="menu-copy" type="button" data-build data-de-text="Als Kopie speichern">Save as a copy</button>
+    <button id="menu-export" type="button" data-build data-de-text="Als Text exportieren">Export as text</button>
+    <button id="menu-import" type="button" data-de-text="Deckliste einfügen">Paste a decklist</button>
+    <button id="menu-all" type="button" data-build data-de-text="Alle Decks">All decks</button>
+    <button id="menu-language" type="button"></button>
+  </div>
+</header>
+<main id="pd-main" tabindex="-1">
+  <section id="view-start" aria-label="Decks" data-de-aria-label="Decks">
+    <div class="start-lead">
+      <h2 data-de-text="Bring dein Deck an den Tisch">Bring your deck to the table</h2>
+      <p id="start-lead-text" data-de-text="Bau eins aus allen Karten, die hier spielbar sind, oder füg deine Liste ein. Geprüft wird sofort.">Build one from every card that can be played here, or paste your list. It is checked right away.</p>
+      <div class="start-actions">
+        <button id="start-new" type="button" class="primary big" data-de-text="Neues Deck bauen">Build a new deck</button>
+        <button id="start-import" type="button" class="big" data-de-text="Deckliste einfügen">Paste a decklist</button>
+      </div>
+    </div>
+    <div id="start-resume"></div>
+    <section aria-labelledby="saved-title">
+      <h2 id="saved-title" data-de-text="Gespeicherte Decks">Saved decks</h2>
+      <div id="saved" class="saved-grid"></div>
+    </section>
+  </section>
+  <section id="view-commander" aria-labelledby="commander-heading">
+    <h2 id="commander-heading"></h2>
+    <div class="bar">
+      <input id="commander-q" type="search" enterkeyhint="search" autocomplete="off" aria-label="Search commanders" data-de-aria-label="Commander suchen" placeholder="Name or rules text" data-de-placeholder="Name oder Kartentext">
+      <div id="commander-colors" class="colors" role="group" aria-label="Colors" data-de-aria-label="Farben"></div>
+    </div>
+    <p id="commander-count" class="count" role="status"></p>
+    <div id="commander-grid" class="card-grid"></div>
+    <button id="commander-next" type="button" class="more" hidden data-de-text="Mehr zeigen">Show more</button>
+  </section>
+  <section id="view-build" aria-label="Deck builder" data-de-aria-label="Deck bauen">
+    <div id="pool">
+      <div class="bar">
+        <input id="pool-q" type="search" enterkeyhint="search" autocomplete="off" aria-label="Search cards" data-de-aria-label="Karten suchen" placeholder="Search name, type or rules text" data-de-placeholder="Name, Typ oder Kartentext suchen">
+        <div id="pool-types" class="types" role="group" aria-label="Card type" data-de-aria-label="Kartentyp"></div>
+      </div>
+      <div class="pool-line">
+        <p id="pool-count" class="count" role="status"></p>
+        <div class="bar-selects">
+          <select id="pool-mv" aria-label="Mana value" data-de-aria-label="Manawert"></select>
+          <select id="pool-sort" aria-label="Sort" data-de-aria-label="Sortierung"></select>
+        </div>
+      </div>
+      <div id="pool-grid" class="card-grid"></div>
+      <button id="pool-next" type="button" class="more" hidden data-de-text="Mehr zeigen">Show more</button>
+    </div>
+    <aside id="deck" aria-label="Your deck" data-de-aria-label="Dein Deck">
+      <div id="deck-banner"></div>
+      <div id="deck-check" aria-live="polite"></div>
+      <div id="deck-curve"></div>
+      <div id="deck-list"></div>
+      <div class="deck-foot">
+        <button id="deck-basics" type="button"></button>
+        <button id="deck-export" type="button" data-de-text="Text exportieren">Export text</button>
+      </div>
+    </aside>
+  </section>
+</main>
+<nav id="pd-tabs" aria-label="Deck builder" data-de-aria-label="Deck bauen">
+  <button id="tab-pool" type="button" aria-pressed="true" data-de-text="Karten">Cards</button>
+  <button id="tab-deck" type="button" aria-pressed="false"><span data-de-text="Dein Deck">Your deck</span> <span id="tab-count" class="tab-count"></span></button>
+</nav>
+<div id="pd-peek" hidden aria-hidden="true"></div>
+
+<dialog id="card-dialog" aria-labelledby="card-name">
+  <div class="card-view">
+    <div class="card-picture">
+      <button id="card-prev" type="button" class="pd-icon" aria-label="Previous card" data-de-aria-label="Vorige Karte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div id="card-image"></div>
+      <button id="card-following" type="button" class="pd-icon" aria-label="Next card" data-de-aria-label="Nächste Karte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <div class="card-words">
+      <h2 id="card-name"></h2>
+      <p id="card-cost"></p>
+      <p id="card-type"></p>
+      <div id="card-text"></div>
+      <p id="card-size"></p>
+    </div>
+    <div id="card-actions"></div>
+  </div>
+</dialog>
+
+<dialog id="import-dialog" aria-labelledby="import-title">
+  <form method="dialog" id="import-form">
+    <h2 id="import-title" data-de-text="Deckliste einfügen">Paste a decklist</h2>
+    <p data-de-text="Text aus Moxfield, Archidekt, MTGO, Arena oder einfach eine Karte je Zeile, auch als CSV. Englische Kartennamen werden sicher erkannt, deutsche nicht alle.">Text from Moxfield, Archidekt, MTGO, Arena, or simply one card per line, also as CSV. English card names are always recognized, German ones not all.</p>
+    <textarea id="import-text" rows="12" maxlength="60000" spellcheck="false" autocomplete="off" aria-label="Decklist" data-de-aria-label="Deckliste" placeholder="Commander&#10;1 Chulane, Teller of Tales&#10;&#10;Deck&#10;1 Sol Ring&#10;12 Forest"></textarea>
+    <p id="import-error" class="error" role="alert" hidden></p>
+    <div class="dialog-foot">
+      <label class="file-pick"><input id="import-file" type="file" accept=".txt,.csv,.dec,.dek,text/plain,text/csv"><span data-de-text="Datei wählen">Choose a file</span></label>
+      <button type="button" id="import-cancel" data-de-text="Abbrechen">Cancel</button>
+      <button type="button" id="import-go" class="primary" data-de-text="Prüfen und öffnen">Check and open</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="export-dialog" aria-labelledby="export-title">
+  <h2 id="export-title" data-de-text="Deck als Text">Deck as text</h2>
+  <textarea id="export-text" rows="14" readonly aria-label="Deck as text" data-de-aria-label="Deck als Text"></textarea>
+  <div class="dialog-foot">
+    <button type="button" id="export-close" data-de-text="Schließen">Close</button>
+    <button type="button" id="export-file" data-de-text="Datei laden">Download file</button>
+    <button type="button" id="export-copy" class="primary" data-de-text="Kopieren">Copy</button>
+  </div>
+</dialog>
+
+<dialog id="ask-dialog" aria-labelledby="ask-title">
+  <h2 id="ask-title"></h2>
+  <p id="ask-text"></p>
+  <div id="ask-foot" class="dialog-foot"></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>
