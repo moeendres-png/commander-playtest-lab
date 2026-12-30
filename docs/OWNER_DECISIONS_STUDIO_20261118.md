@@ -1234,21 +1234,22 @@ Die Sitzung legte sechs Fragen mit Varianten und Empfehlung vor, die Empfehlung 
 der Antwort (Chat): „Nimm überall deine Empfehlungen und trag sie ein“. Angenommen, Wortlaut der Vorlage
 sinngemäß:
 
-1. **Ein Programm statt zwei:** CPL und `deckbuild-studio` sollen ein gemeinsames Programm mit zwei getrennten
-   Sammlungen werden. Die Sammlungen werden nie vermischt.
+1. **[Vom Owner am selben Tag zurückgenommen.]** Angenommen war zuerst ein gemeinsames Programm. Es gilt der
+   Wortlaut: „Und ne dbs und cpl sind schon auch getrennte Programme und sollen getrennte cloudflare links
+   bekommen“. CPL und `deckbuild-studio` bleiben zwei Programme mit zwei getrennten Sammlungen, die nie vermischt
+   werden, und jedes bekommt eine eigene Webfassung mit eigenem Cloudflare-Link.
 2. **Siegel:** Es wird geprüft, ob je Pin-Wechsel ein Siegel mit gleicher Aussagekraft reicht. Bis das belegt und
    geprüft ist, bleiben es zwei (`docs/claude/REPIN_RUNBOOK.md`).
 3. **Tam:** wird Chulane beim Optimieren gleichgestellt, sobald Chulane einen belegten Tausch hat. Bis dahin
    bleibt Chulane das einzige optimierte Deck.
 4. **Preise:** bleiben, wie sie sind: nur in den Kauflisten von CPL (`AGENTS.md` §12), in `deckbuild-studio` keine.
-5. **`deckbuild-studio`:** Karten dürfen dort in den Bestand aufgenommen werden. Tierliste und Simulation klären
-   sich über Punkt 1.
+5. **`deckbuild-studio`:** Karten dürfen dort in den Bestand aufgenommen werden. Tierliste und Simulation
+   bleiben dort ausgeschlossen (Lesart: Punkt 1 entfällt, der alte Stand gilt).
 6. **Bewertungen:** Neue und unbewertete Karten dürfen nach dem Leitfaden bewertet werden (`AGENTS.md` §1, E25),
    bestehende Bewertungen werden nicht wiederholt.
 
-Lesart der Sitzung, Einspruch jederzeit möglich: Weg, Reihenfolge und Zielrepo zu Punkt 1 planen die Agenten, der
-Plan kommt vor dem Umbau nach #2643. Ein neues Repo oder eine andere Sichtbarkeit bleibt Owner-Sache
-(`AGENTS.md` §8). „Belegter Tausch“ heißt: ein Kartentausch, dessen Vorteil eine gepaarte Serie mit vorher
+Lesart der Sitzung, Einspruch jederzeit möglich: Der gemeinsame Tisch bleibt, wie er ist: PLAY
+in `deckbuild-studio` ist derselbe Tisch wie hier. Zu Cloudflare lädt nur der Owner hoch (`AGENTS.md` §8). „Belegter Tausch“ heißt: ein Kartentausch, dessen Vorteil eine gepaarte Serie mit vorher
 festgelegtem Umfang zeigt: Das 95-%-Intervall der Differenz schließt 0 aus.
 
 ## 3. Was aufgehoben, geändert oder neu ist
