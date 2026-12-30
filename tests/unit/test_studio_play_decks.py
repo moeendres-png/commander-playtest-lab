@@ -229,6 +229,15 @@ def test_what_is_wrong_is_named_with_the_card(
     assert [(problem["kind"], problem["card"]) for problem in check["problems"]] == [(kind, card)]
 
 
+def test_a_card_only_the_import_refuses_is_named_before_the_game(
+    index: play_decks.CardIndex,
+) -> None:
+    check = play_decks.check_text(
+        index, deck("Tymna the Weaver", main="1 Mardu Outrider", basic="Swamp")
+    )
+    assert kinds(check) == ["unsupported"]
+
+
 def test_copies_follow_the_card_text(index: play_decks.CardIndex) -> None:
     def rats(main: str) -> list[str]:
         return kinds(
@@ -265,11 +274,12 @@ def test_without_card_data_nothing_passes(tmp_path: Path) -> None:
 def test_the_pool_holds_only_playable_cards(index: play_decks.CardIndex) -> None:
     found = play_decks.search_cards(index, limit=120)
     names = {card["name"] for card in found["cards"]}
-    assert found["total"] == len(names) == len(CARDS) - 4
+    assert found["total"] == len(names) == len(CARDS) - 5
     assert not names & {
         "Black Lotus",
         "Brisela, Voice of Nightmares",
         "Dockside Extortionist",
+        "Mardu Outrider",
         "Shai-Hulud",
     }
     assert "Hanweir Battlements" in names
