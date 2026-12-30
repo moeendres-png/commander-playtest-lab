@@ -18,11 +18,11 @@
 
 // German unless the page's locale says English; every page that loads this file has one.
 function dsCopy(english, german) {
-return typeof StudioLocale === "undefined" || StudioLocale.language === "de" ? german : english;
+  return typeof StudioLocale === "undefined" || StudioLocale.language === "de" ? german : english;
 }
 // A German sentence the server wrote, in the page language (ui.js holds the map).
 function dsServer(text) {
-return text && dsCopy(true, false) && typeof StudioUI !== "undefined" && StudioUI.englishError ? StudioUI.englishError(text) : text;
+  return text && dsCopy(true, false) && typeof StudioUI !== "undefined" && StudioUI.englishError ? StudioUI.englishError(text) : text;
 }
 
 // The verdict text follows the field belegt, never urteil alone: a decided step below R1 is only

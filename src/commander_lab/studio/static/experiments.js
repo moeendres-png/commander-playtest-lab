@@ -17,11 +17,11 @@
 
 // German unless the page's locale says English; every page that loads this file has one.
 function expCopy(english, german) {
-return typeof StudioLocale === "undefined" || StudioLocale.language === "de" ? german : english;
+  return typeof StudioLocale === "undefined" || StudioLocale.language === "de" ? german : english;
 }
 // A German sentence the server wrote, in the page language (ui.js holds the map).
 function expServer(text) {
-return text && expCopy(true, false) && typeof StudioUI !== "undefined" && StudioUI.englishError ? StudioUI.englishError(text) : text;
+  return text && expCopy(true, false) && typeof StudioUI !== "undefined" && StudioUI.englishError ? StudioUI.englishError(text) : text;
 }
 const expError = (error) => expCopy(StudioUI.englishError, StudioUI.germanError)(error);
 const EXPERIMENT_PURPOSE_TEXT = { exploration: expCopy("Exploration", "Erkundung"), confirmation: expCopy("Confirmation", "Bestätigung"), control: expCopy("Control", "Kontrolle") };

@@ -1,6 +1,6 @@
 // The simulation views are English by default and German on request (StudioLocale).
-// Renders paired.js, experiments.js, deckseries.js, run_compare.js, zahl.js and the simulation
-// parts of app.js with synthetic data and reads every text and tooltip a person would see.
+// Renders paired.js, plancost.js, kartenauswertung.js, experiments.js, deckseries.js,
+// run_compare.js, zahl.js and the simulation parts of app.js with synthetic data and reads every text and tooltip a person would see.
 // SIM_STATIC and SIM_DUMP let a developer render another copy of the files and print the texts.
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -87,7 +87,7 @@ function load(language) {
   context.globalThis = context;
   vm.createContext(context);
   const run = (code) => vm.runInContext(code, context);
-  for (const name of ["ui.js", "zahl.js", "cohort.js", "run_compare.js", "paired.js", "experiments.js", "deckseries.js"]) run(source(name));
+  for (const name of ["ui.js", "zahl.js", "cohort.js", "run_compare.js", "plancost.js", "paired.js", "experiments.js", "deckseries.js", "kartenauswertung.js"]) run(source(name));
   const app = source("app.js");
   run(between(app, "// BEGIN batch-interim", "// END batch-interim"));
   run(between(app, "// BEGIN batch-table", "// END batch-table"));
@@ -99,6 +99,52 @@ function load(language) {
 }
 
 // ---------- fixtures: the server writes these sentences in German ----------
+const BIAS = "Gezogen-Raten sind expositionsverzerrt (gewonnene Partien sind länger); Gespielt-Raten überzeichnen Finisher. Entscheidend ist die Differenz mit CI, nicht die Roh-Rate.";
+const MIXED_PILOT = "Partien ohne Pilot-Fingerabdruck (aus der Zeit vor dem Fingerabdruck) nennen an einem Deck-Stand verschiedene Pilot-Versionen. Ohne Fingerabdruck lassen sie sich nicht in Schichten je Pilot trennen, und Partien verschiedener Piloten werden nie zusammengezählt. Deshalb zeigt die Auswertung für dieses Deck gar keine Zahlen, auch nicht für die Schichten mit Fingerabdruck (unbekannt, nicht 0). Ausweg: die älteren Protokolle ohne Fingerabdruck aus dem Spiele-Ordner verschieben oder mit dem aktuellen Piloten neu spielen; danach zeigt die Auswertung jeden Fingerabdruck als eigene Schicht.";
+const COST = {
+  budget_pairs: 40, target_pp: 5, target_pairs_needed_low: 100, target_pairs_needed_high: 200, below_detection_limit: true,
+  budget_detectable_pp_low: 9.5, budget_detectable_pp_high: 12, tier_list_weight: 0,
+  assumptions: { pair_sd: 0.45, seats_per_seed: 4, design_effect: 1.5, n_measurements: 0 },
+  throughput: { measured: false, basis: "Paired: ungemessen" },
+  rows: [{ effect_pp: 2, pairs_needed_low: 100, pairs_needed_high: 200, games_low: 200, games_high: 400, minutes_low: null, minutes_high: null }],
+};
+const COSTS = [COST, {
+  ...COST, below_detection_limit: false, budget_detectable_pp_low: null,
+  throughput: { measured: true, basis: "gemessen: 12.5 Partien/h (lokaler Store, 4 Sitze, 2 Worker, 8 Partien/JVM, Pin abcdef12, Bridge 12345678, n=80 Partien aus 2 Serien)" },
+  rows: [{ effect_pp: 2.5, pairs_needed_low: 5, pairs_needed_high: 5, games_low: 10, games_high: 10, minutes_low: 3, minutes_high: 4 }],
+}];
+const SPLIT = { exposed: 40, win_rate: 0.3, ci_low: 0.2, ci_high: 0.4, rate_per_100_exposures: 30 };
+const CARD = {
+  card: "Card", status: "MEASURED", games_total: 300, games_in_first_hand: 120, wins_in_first_hand: 30, games_not_in_first_hand: 180, wins_not_in_first_hand: 40,
+  rate_in: 0.25, rate_in_ci95: [0.2, 0.3], rate_not: 0.22, rate_not_ci95: [0.1, 0.3], difference_pp: 3, difference_ci95_pp: [-2, 8],
+  splits: { drawn: SPLIT, played: { exposed: 0 } },
+};
+const THIN = { card: "Thin", status: "INSUFFICIENT_SAMPLE", games_in_first_hand: 3, games_not_in_first_hand: 0, splits: null };
+const STAND = {
+  deck_hash: "a".repeat(64), table_size: 4, pilot_fingerprint: "p".repeat(64), revision_ids: ["d@abc"], games_total: 12, games_skipped: 1,
+  data_class: "SIMULATED_RESULT", deck_id: "d", seats_without_opening_hand: 0, seeds: 12, min_exposed: 100, comparisons: 2, expected_chance_findings: 0.1,
+  pilots: [`fp:${"b".repeat(64)}`], covered_by_sealed_epoch: false, bridge_qualification_states: ["BRIDGE_AHEAD_OF_QUALIFICATION", "QUALIFIED"],
+  pods: [{ opponents: ["o1"], games: 12 }], games_recorded: 14, games_repeated: 1, games_repeat_unchecked: 1, warnings: [], cards: [CARD, THIN],
+};
+const UNKNOWN_STAND = { games_total: 2, warnings: [], cards: [], covered_by_sealed_epoch: true, comparisons: 1 };
+const POOLED = { status: "POOLED", method: "Mantel-Haenszel", reason: null };
+const BASE_ANSWER = {
+  ...STAND, status: "OK", strata: 2, stands: [STAND, { ...STAND, deck_hash: "c".repeat(64) }], unknown_strata: [UNKNOWN_STAND], pooling: POOLED,
+  exposure_bias_warning: BIAS,
+  warnings: ["2 game(s) without a deck state (Stand unbekannt) are shown apart and never added to a known deck state", "Stand unbekannt · Tischgröße unbekannt · Pilot unbekannt: only 2 games"],
+  played_cohort: { games: 2, games_finished: 1, data_class: "PLAYED_GAME", source: "Studio-Spielprotokolle mit Mensch-Sitz (human_seats im Kopf)", games_cohort_unknown: 1 },
+  cards: [{ ...CARD, strata: 2 }, THIN],
+};
+const APART = {
+  status: "NOT_POOLED", reason: "the strata differ in table size", differing_axes: [{ field: "table_size", values: [4, 5] }, { field: "pilot_fingerprint", values: ["x", "y"] }],
+};
+const OUTCOMES = [
+  BASE_ANSWER,
+  { ...BASE_ANSWER, status: "NOT_POOLED", pooling: APART, played_cohort: null, cohorts: [{ ...STAND, strata: 1, stands: [STAND], pooling: { status: "SINGLE_STAND" } }, { ...STAND, table_size: null, strata: 2, stands: [STAND, STAND], pooling: POOLED }] },
+  { ...BASE_ANSWER, status: "NOT_POOLED", pooling: { status: "NOT_POOLED", reason: "the deck states were played against different pod sets" }, played_cohort: { games: null } },
+  { ...BASE_ANSWER, status: "NO_GAMES", cards: [], stands: [], pooling: {} },
+  { status: "NO_GAMES", cards: [] },
+];
 const VALIDITY = {
   seat_curve: {
     seats: [{ seat: 1, n_of_N: "3/10", win_rate_pct: 30, ci95_pct: [10, 60], reference_win_rate_pct: 25 }, { seat: 2, n_of_N: "unbekannt", win_rate_pct: null }],
@@ -380,15 +426,33 @@ async function render(language) {
     add("batch", host);
   }
   const nav = h("main");
-  run("renderBatchSimulations = () => {}; var pairedDeps = () => ({}); renderPairedComparisonSection = () => {};");
+  run("renderBatchSimulations = () => {}; var pairedDeps = () => ({}); renderPairedComparisonSection = () => {}; var cardOutcomesDeps = () => ({ h, deckId: null });");
   call("renderSimulations", nav);
   add("batch", nav);
   add("batch", call("unknownOpponentsCaveat", 1), call("unknownOpponentsCaveat", 2), call("formatCensoredFirstCastRound", null));
+
+  // plancost.js: measured and unmeasured throughput, a warning and an unknown value
+  for (const cost of COSTS) add("cost", call("renderPlanCost", h, cost));
+
+  // kartenauswertung.js: pooled, apart, without games and refused
+  const outcomes = async (payload, extra = {}) => {
+    const panel = h("div");
+    const api = async (url) => {
+      if (url === "/api/outcomes/decks") return { decks: [] };
+      if (payload instanceof Error) throw payload;
+      return payload;
+    };
+    await call("renderCardOutcomes", panel, { h, api, deckId: "d", baseRevision: "d@abc", openCard() {}, ...extra });
+    add("outcomes", panel);
+  };
+  for (const payload of OUTCOMES) await outcomes(payload, { dirty: true });
+  await outcomes(OUTCOMES[0], { deckId: null });
+  await outcomes(Object.assign(new Error("x"), { detail: MIXED_PILOT }));
   return areas;
 }
 
-const GERMAN = /[äöüÄÖÜß„]|(?<![\w-])(Partie|Partien|Sitz|Sitze|Sitzen|Stand|Gegner|nicht|Paar|Paare|Paaren|Lauf|Ergebnis|Befund|und|oder|der|mit|von|kein|keine|ist|sind|wird|noch|unbekannt|Siege|Siegrate|Serie|Serien|Tisch|Karte|Karten|Runde|Runden|Basis|Variante|Entscheid|Entscheidung|zensiert|abgeschlossen|abgebrochen|fehlgeschlagen|Herkunft|Quelle|Hinweis|Dauer|Tempo|Ansehen|Frage)(?![\w-])/;
-const AREAS = ["paired", "compare", "zahl", "series", "experiments", "batch"];
+const GERMAN = /[äöüÄÖÜß„]|(?<![\w-])(Partie|Partien|Sitz|Sitze|Sitzen|Stand|Gegner|nicht|Paar|Paare|Paaren|Lauf|Ergebnis|Befund|und|oder|der|mit|von|kein|keine|ist|sind|wird|noch|unbekannt|Siege|Siegrate|Serie|Serien|Tisch|Karte|Karten|Runde|Runden|Basis|Variante|Entscheid|Entscheidung|zensiert|abgeschlossen|abgebrochen|fehlgeschlagen|Herkunft|Quelle|Hinweis|Dauer|Tempo|Ansehen|Frage|Daten|wenig|Differenz|Durchsatz|Zeit|Kohorte|Schicht|Schichten|Starthand|Intervall)(?![\w-])/;
+const AREAS = ["paired", "compare", "zahl", "series", "experiments", "batch", "cost", "outcomes"];
 const rendered = {};
 const views = async (language) => (rendered[language] ||= await render(language));
 
@@ -412,6 +476,8 @@ const GERMAN_MODE = {
   series: ["Gespeicherte Paar-Serien je Stand", "Simulation zu diesem Vergleich (SIMULIERT)", "R1 bestätigt (frische Seeds, Holm)"],
   experiments: ["Experimente dieses Decks", "Entscheidung zurücknehmen …", "Plan zurückziehen gesperrt"],
   batch: ["Neue Simulationsserie starten", "Precon (Gegner je nach Tischgröße)", "Zwischenstand (beschreibend, kein Entscheid)", "Serien am Tisch starten und ansehen →"],
+  cost: ["Kostentabelle (Plan): wahrer Effekt → nötige Paare", "Ein Plan, keine Messung (SIMULATED_RESULT)", "Durchsatz: Paired: ungemessen", "NOT_DECIDED"],
+  outcomes: ["Karten-Auswertung aus Partien (SIMULATED_RESULT)", "Kein Rang, keine Kartennote und kein Teil der Tierliste (Gewicht 0).", "zu wenig Daten", "Pilot unbekannt", BIAS],
 };
 for (const area of AREAS) {
   test(`${area}: German mode keeps the German text`, async () => {

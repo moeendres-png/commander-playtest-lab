@@ -565,6 +565,19 @@ const StudioUI = (() => {
     exactly("Entscheidung wurde inzwischen geändert; nichts zurückgesetzt", "The decision has changed in the meantime; nothing reset"),
     exactly("main steht nicht mehr auf der übernommenen Variante; nichts zurückgesetzt", "main is no longer at the adopted variant; nothing reset"),
     exactly("Experiment wurde inzwischen geändert; nichts zurückgezogen", "The experiment has changed in the meantime; nothing withdrawn"),
+    // the card outcomes of the games (card_outcomes.py, web.py)
+    exactly("Gezogen-Raten sind expositionsverzerrt (gewonnene Partien sind länger); Gespielt-Raten überzeichnen Finisher. Entscheidend ist die Differenz mit CI, nicht die Roh-Rate.", "Rates for drawn cards are biased by exposure (won games are longer); rates for played cards overstate finishers. What counts is the difference with its CI, not the raw rate."),
+    exactly("Studio-Spielprotokolle mit Mensch-Sitz (human_seats im Kopf)", "Studio game logs with a human seat (human_seats in the header)"),
+    exactly("Partien ohne Pilot-Fingerabdruck (aus der Zeit vor dem Fingerabdruck) nennen an einem Deck-Stand verschiedene Pilot-Versionen. Ohne Fingerabdruck lassen sie sich nicht in Schichten je Pilot trennen, und Partien verschiedener Piloten werden nie zusammengezählt. Deshalb zeigt die Auswertung für dieses Deck gar keine Zahlen, auch nicht für die Schichten mit Fingerabdruck (unbekannt, nicht 0). Ausweg: die älteren Protokolle ohne Fingerabdruck aus dem Spiele-Ordner verschieben oder mit dem aktuellen Piloten neu spielen; danach zeigt die Auswertung jeden Fingerabdruck als eigene Schicht.", "Games without a pilot fingerprint (from before the fingerprint existed) name different pilot versions on one deck revision. Without a fingerprint they cannot be split into strata per pilot, and games of different pilots are never counted together. So the analysis shows no figures at all for this deck, not even for the strata with a fingerprint (unknown, not 0). Way out: move the older logs without a fingerprint out of the games folder or play again with the current pilot; then the analysis shows each fingerprint as a stratum of its own."),
+    // the throughput of the cost table (plan_cost.py, paired_series.py)
+    exactly("Paired: ungemessen", "Paired: not measured"),
+    template("gemessen: {} Partien/h (lokaler Store, {} Sitze, {} Worker, {} Partien/JVM, Pin {}, Bridge {}, n={} Partien aus {} Serie)", "measured: {} games/h (local store, {} seats, {} workers, {} games/JVM, pin {}, bridge {}, n={} games from {} series)"),
+    template("gemessen: {} Partien/h (lokaler Store, {} Sitze, {} Worker, {} Partien/JVM, Pin {}, Bridge {}, n={} Partien aus {} Serien)", "measured: {} games/h (local store, {} seats, {} workers, {} games/JVM, pin {}, bridge {}, n={} games from {} series)"),
+    // the label of a checked-in deck file (decks.py)
+    template("{} (Repo-Stand)", "{} (repository version)"),
+    // the unknown values of a stratum named inside an English warning
+    [/^([\s\S]*?)(Stand|Tischgröße|Pilot) unbekannt([\s\S]*)$/, (_, before, axis, after) =>
+      part(`${before}${{ Stand: "revision", Tischgröße: "table size", Pilot: "pilot" }[axis]} unknown${after}`)],
     // refusals to resume a series
     resume("Fortschritt {} liegt außerhalb des Plans", "progress {} lies outside the plan"),
     resume("Gegner-Snapshot {} fehlt", "opponent snapshot {} is missing"),
