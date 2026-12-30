@@ -2,8 +2,8 @@
  "schema_version": "commander-lab.xmage-successor-source-lock/1.0.0",
  "workstream": "xmage-iteration-order-repin-v23-20261229",
  "classification": "SUCCESSOR_LIVE_PIN_EPOCH",
- "status": "PIN_MOVED_LAB_EVIDENCE_PENDING",
- "status_note": "The pin is the merge commit of Mage PR #91 (moeendres-png/mage) and head of the candidate line claude/xmage-mp-candidate-20260929. GitHub Actions is disabled on the fork; the full Mage.Tests and Mage.Verify suites ran locally on the PR head, whose tree is the tree of the pin (native_qualification). The Lab bridge suite of this pin and the current boundary are not bound yet.",
+ "status": "EVIDENCE_BOUND",
+ "status_note": "The pin is the merge commit of Mage PR #91 (moeendres-png/mage) and head of the candidate line claude/xmage-mp-candidate-20260929. GitHub Actions is disabled on the fork; the full Mage.Tests and Mage.Verify suites ran locally on the PR head, whose tree is the tree of the pin (native_qualification). The Lab bridge suite is bound to Actions run 52644532697 (lab_runtime_qualification.bridge_suite). The current boundary of this pin is not qualified yet, see current_boundary.",
  "not_a": [
   "PRODUCTION_PROVIDER_SELECTION",
   "ARCHITECTURE_FREEZE",
@@ -51,7 +51,7 @@
   ],
   "committed_at": "2026-12-29T20:49:03+01:00",
   "source_archive": "https://github.com/moeendres-png/mage/archive/73aec526ed9d5c10ef6b08d4fac15c90be1df033.tar.gz",
-  "fork_ref_note": "the commit is the head of claude/xmage-mp-candidate-20260929"
+  "fork_ref_note": "the commit was the head of claude/xmage-mp-candidate-20260929 when it was pinned; Mage PR #92 (tests, one rule text, comments) was merged on top on 2026-12-30 and is not part of the pin"
  },
  "donors": [
   {
@@ -1022,16 +1022,38 @@
   }
  },
  "local_observed": {
-  "status": "PENDING",
-  "note": "identity runs against the v22 bridge are recorded here before the lock becomes EVIDENCE_BOUND"
+  "status": "LOCAL_OBSERVED (no CI-level credit)",
+  "jars": {
+   "v22": "eeb9d4d708aa66038d3aefd8bad4107db0e1d9da606d7ab51679616fd6476870",
+   "v23_first": "3fd642d92059cc8540d5af913767ded3c13fa4b6aa125e93a6853bef1bc95d30",
+   "v23_final": "b586ba8c5618519a79d205e6c93ec7fe096c580e0b823bc3eae788269c947cde"
+  },
+  "jars_are": "build-release artifacts; v23_first from PR #2629 head 454f333b37, v23_final from head d97b897e09 (run 52644532731, artifact 18197755378), the last commit of the PR that changes engine-bridge/, src/ or tests/",
+  "real_decks_36_seeds": "scripts/benchmark_xmage_full_games.py, seeds 1-36, 2 workers, 9 games per JVM: semantic hash and frame digest identical in 36 of 36 games v22 against v23_first, 36 of 36 v23_first against v23_final and 36 of 36 v22 against v23_final; 0 failed, 104564 decisions per run.",
+  "precon_44_pods_seed_1": "scripts/precon_pod_sweep.py, v23_first only: 44 of 44 games identical (semantic hash, decision count, status) between v22 and v23_first, and between two v23_first runs with and without -XX:hashCode=0; 130041 decisions per run, 0 failed. NOT repeated with v23_final.",
+  "limit": "no game of these sets reached one of the changed cards in a way that changes the game; the effect of the order fixes is shown by the engine tests of Mage PR #91, not by these runs."
  },
  "lab_runtime_qualification": {
   "isolated_maven_repository": "the durable runtime evidence is the Actions run bound under bridge_suite; the job checked the commit of the XMage source it installed and printed the two sha256",
-  "installed_artifacts_commit": null,
-  "installed_artifacts": {},
+  "installed_artifacts_commit": "73aec526ed9d5c10ef6b08d4fac15c90be1df033",
+  "installed_artifacts": {
+   "org.mage:mage:1.4.63": "sha256 46da67fe5a05323fd0049ce18a3997a676012891f2f6544c753d987267c708eb",
+   "org.mage:mage-sets:1.4.63": "sha256 e6eb19363e34a2c18d3afb5cac54e8b2b7da5ba212b93bc80aa3301cf512b96d"
+  },
   "bridge_suite": {
-   "command": "XMage Full Game Conformance pull_request run of the repin PR",
-   "status": "PENDING"
+   "command": "XMage Full Game Conformance pull_request run of PR #2629 on branch head d97b897e09af862992f21947e3b154f1d37ac7ed (XMAGE_COMMIT=73aec526ed9d5c10ef6b08d4fac15c90be1df033, checked in the job): engine-bridge mvn verify. The later commits of the branch change only this lock and the digests.",
+   "status": "COMPLETE",
+   "actions_run": 52644532697,
+   "job": 162914382170,
+   "artifact": {
+    "id": 18195814193,
+    "zip_sha256": "5fb2f97740bb961eae11e9e47ae307e0d4e699c64dd9cf081b34976e8c7029dc"
+   },
+   "tests_run": 1328,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 1,
+   "skipped_is": "superseded START-2 v1.0.5 provenance test (XmageFullGameStart2ExecutionTest)"
   },
   "engine_identity": "XmageProvider.ENGINE_COMMIT == new_live_pin.commit and ENGINE_VERSION == 1.4.63. XmageMirroredEngineMethodPinTest: PlayerImpl.getManaAvailable is unchanged between 5fb312233b and 73aec526ed."
  },
