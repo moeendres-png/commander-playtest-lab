@@ -695,6 +695,8 @@ def pages_zip(folder: Path) -> bytes:
     if worker.count(empty) != 1:
         raise SystemExit("site_worker.js: HEADER_RULES fehlt")
     rules = json.dumps(header_rules((folder / "_headers").read_text(encoding="utf-8")))
+    # Without a 404 page Pages answers every unknown address with index.html.
+    files["404.html"] = b"<!doctype html><title>404</title><p>404</p>"
     files["_worker.js"] = worker.replace(empty, f"const HEADER_RULES = {rules};").encode()
     if len(files) > MAX_FILES_DROPPED:
         raise SystemExit(f"{len(files)} Dateien, beim Hochladen von Hand sind 1000 erlaubt")

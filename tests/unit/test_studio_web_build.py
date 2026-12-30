@@ -255,7 +255,7 @@ def test_the_frame_has_every_text_in_both_languages() -> None:
         (build.WEB / name).read_text(encoding="utf-8") for name in ("worker.js", "slots.js")
     )
     for text in re.findall(r'(?:step|new Error)\("([^"]+)"', worker):
-        assert text == "sign-in" or f'"{text}": "' in script, text
+        assert text in {"sign-in", "locked"} or f'"{text}": "' in script, text
 
 
 def test_shim_css_hides_relative_and_rewritten_play_and_simulate_links() -> None:
@@ -285,8 +285,20 @@ def test_the_repository_data_named_by_the_build_exists() -> None:
 
 
 BACKEND = """
-import asyncio, json, os, sys
+import asyncio, importlib.abc, importlib.metadata, json, os, re, sys
 sys.path.insert(0, {web!r})
+# The browser has only the packages of the lock file: every other one is missing here as well.
+name = lambda text: re.sub("[-_.]+", "-", text).lower()
+with open({web!r} + "/runtime.lock.json", encoding="utf-8") as lock:
+    wheels = {{name(e["url"].rsplit("/", 1)[-1].split("-")[0]) for e in json.load(lock)["files"]}}
+missing = {{module for module, owners in importlib.metadata.packages_distributions().items()
+           if not wheels.intersection(map(name, owners)) and module != "commander_lab"}}
+class Missing(importlib.abc.MetaPathFinder):
+    def find_spec(self, module, path=None, target=None):
+        if module.split(".")[0] in missing:
+            raise ModuleNotFoundError(f"not in the browser: {{module}}", name=module)
+assert "uvicorn" in missing and "fastapi" not in missing
+sys.meta_path.insert(0, Missing())
 import backend
 def ask(method, target, body=None):
     raw = b"" if body is None else json.dumps(body).encode()
