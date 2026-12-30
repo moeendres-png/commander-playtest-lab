@@ -344,6 +344,11 @@ def _parser() -> argparse.ArgumentParser:
     serve = commands.add_parser("serve")
     serve.add_argument("--port", type=int, default=8765)
     serve.add_argument("--open", action="store_true", help="open the browser")
+    serve.add_argument(
+        "--play-only",
+        action="store_true",
+        help="only the table and its decks: no collection, deck builder or simulations",
+    )
     play = commands.add_parser(
         "play", help="play one simulated game on the rules engine and record it"
     )
@@ -1195,7 +1200,7 @@ def _warm_caches(data: str | None) -> None:
         store.close()
 
 
-def _serve(data: str | None, port: int, open_browser: bool) -> int:
+def _serve(data: str | None, port: int, open_browser: bool, *, play_only: bool = False) -> int:
     import threading
     import webbrowser
 
@@ -1216,10 +1221,14 @@ def _serve(data: str | None, port: int, open_browser: bool) -> int:
         start_copy_best_effort(data)
         threading.Thread(target=_warm_caches, args=(data,), daemon=True).start()
         address = f"http://127.0.0.1:{port}/"
-        print(f"Commander Studio: {address}  (stop with Ctrl+C)")
+        print(
+            f"{'Commander PLAY' if play_only else 'Commander Studio'}: {address}  (stop with Ctrl+C)"
+        )
         if open_browser:
             threading.Timer(1.0, webbrowser.open, args=(address,)).start()
-        uvicorn.run(create_app(data), host="127.0.0.1", port=port, log_level="warning")
+        uvicorn.run(
+            create_app(data, play_only=play_only), host="127.0.0.1", port=port, log_level="warning"
+        )
         return 0
     finally:
         lock.release()
@@ -1594,7 +1603,7 @@ def _campaign(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     if args.command == "serve":
-        return _serve(args.data, args.port, args.open)
+        return _serve(args.data, args.port, args.open, play_only=args.play_only)
     if args.command == "doctor":
         from .doctor import format_doctor_report, run_doctor
 

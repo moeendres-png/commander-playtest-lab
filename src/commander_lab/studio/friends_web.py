@@ -430,7 +430,9 @@ def guest_app(
         if source != "play":
             return source == "precon"
         owner = play_decks.deck_owner(data_folder(), key)
-        return owner in {"", device_of(request)} and ref not in chosen_by_others(request)
+        if owner == "":
+            return ref not in chosen_by_others(request)
+        return owner == device_of(request)
 
     app.include_router(_table_router(table, seat_of, host=False, may_choose=may_choose))
     app.include_router(

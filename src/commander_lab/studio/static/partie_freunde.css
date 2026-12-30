@@ -25,6 +25,8 @@
 [data-guest="1"] :is(#new-game,#rematch-btn,#delete-game,#top label:has(#game-select),#game-info,#sim-pill,#areas,.shell-status-wrap,#bridge-status,.match-export,.postgame-note-form,.postgame-notes:has(.postgame-note-form),.postgame-meta){display:none!important}
 [data-guest="1"] #game-settings label:has(#speed){display:none}
 [data-guest="1"] #brand a{pointer-events:none}
+/* the table on its own: the lobby is the start page, there is no Studio around it */
+[data-play-only="1"] :is(#new-game,#rematch-btn,#areas,.postgame-note-form){display:none!important}
 /* key names help only where there is a keyboard */
 @media (hover:none) and (pointer:coarse){
   .key-hint{display:none}

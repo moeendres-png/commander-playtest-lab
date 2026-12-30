@@ -24,7 +24,7 @@ from typing import Literal, cast
 
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi import Path as PathParam
-from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, model_validator
 
@@ -964,9 +964,30 @@ def _status_store_part(store: StudioStore) -> dict[str, object]:
     return copy.deepcopy(cache.cached(store, ("status_store_part",), compute))
 
 
-def create_app(data_folder: str | Path | None = None) -> FastAPI:
+# The table on its own (``serve --play-only``), for a deck builder that lives elsewhere.
+_PLAY_ONLY_PAGES = frozenset({"/freunde.html", "/partie.html", "/spieldeck.html"})
+_PLAY_ONLY_ROUTES = re.compile(
+    r"/api/(?:friends|play|play-decks|games|public-cards|status)(?:/|$)|/img(?:-name|/by-name)?(?:/|$)"
+)
+_PLAY_ONLY_FILES = re.compile(r"/[A-Za-z0-9_.-]+\.(?:js|css|woff2|ico)")
+
+
+def _play_only_answer(path: str, query: str) -> Response | None:
+    """What the table on its own does with a request; None: the usual route answers."""
+    if path in {"/", "/index.html", "/tisch.html", "/spielen.html"}:
+        return RedirectResponse("/freunde.html" + (f"?{query}" if query else ""), status_code=302)
+    if path in _PLAY_ONLY_PAGES:
+        text = (STATIC / path[1:]).read_text(encoding="utf-8")
+        return HTMLResponse(text.replace("<html ", '<html data-play-only="1" ', 1))
+    if _PLAY_ONLY_ROUTES.match(path) or _PLAY_ONLY_FILES.fullmatch(path):
+        return None
+    return JSONResponse({"detail": "not part of the table"}, status_code=404)
+
+
+def create_app(data_folder: str | Path | None = None, *, play_only: bool = False) -> FastAPI:
     """The Studio application. ``data_folder`` is the Studio data folder (default: from the
-    environment)."""
+    environment). ``play_only``: only the table with its decks, without collection, deck
+    builder and simulations."""
     play_manager = play.InteractivePlayManager()
 
     @asynccontextmanager
@@ -1020,7 +1041,8 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
             return JSONResponse({"detail": "local use only"}, status_code=403)
         if request.method not in {"GET", "HEAD"} and request.headers.get("x-studio") != "1":
             return JSONResponse({"detail": "missing request marker"}, status_code=403)
-        response = await call_next(request)
+        alone = _play_only_answer(request.url.path, request.url.query) if play_only else None
+        response = alone if alone is not None else await call_next(request)
         response.headers["Content-Security-Policy"] = _CSP
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"

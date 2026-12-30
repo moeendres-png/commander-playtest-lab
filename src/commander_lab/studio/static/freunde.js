@@ -258,7 +258,7 @@ const FriendsPage = (() => {
     if (!dialog.open) dialog.showModal();
     try {
       const [own, precons, studio] = await Promise.all([
-        call("/api/play-decks"), call("/api/friends/precons"), guest ? null : call("/api/table").catch(() => null),
+        call("/api/play-decks"), call("/api/friends/precons"), guest || document.documentElement.dataset.playOnly === "1" ? null : call("/api/table").catch(() => null),
       ]);
       const rows = [
         ...own.decks.map((deck) => ({ ref: `play:${deck.id}`, id: deck.id, group: "play", name: deck.name, commanders: deck.commanders, ok: deck.ok, problems: deck.problems })),

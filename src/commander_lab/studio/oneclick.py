@@ -74,6 +74,7 @@ SCRYFALL_PATTERN = re.compile(r"^oracle-cards.*\.jsonl(?:\.gz)?$")
 STATE_FOLDER = "einrichten"
 IMPORT_MARKER = "erstimport-fertig.json"
 IMPORT_OPEN = "erstimport-offen"  # present from the start of an import until it succeeds
+PLAY_PORT = 8770
 SHORTCUT_STATE = "verknuepfung.json"
 PACKAGES_MARKER = "studio-pakete.sha256"
 WINGET_JAVA = ("winget", "install", "--id", "EclipseAdoptium.Temurin.17.JDK", "-e")
@@ -145,7 +146,7 @@ def _studio_answers(port: int) -> bool:
             body = response.read(4096).decode("utf-8", errors="replace")
     except (OSError, ValueError):
         return False
-    return "<title>Commander Studio</title>" in body
+    return "<title>Commander Studio</title>" in body or "data-play-only=" in body
 
 
 @dataclass
@@ -167,6 +168,7 @@ class Umgebung:
     browser: Callable[[str], object] = webbrowser.open
     python_version: tuple[int, int] = (sys.version_info[0], sys.version_info[1])
     python_exe: str = sys.executable
+    nur_play: bool = False  # only the table: card facts, no collection, no deck builder
 
 
 @dataclass
@@ -1133,7 +1135,7 @@ def fasse_doctor_zusammen(u: Umgebung, bericht: Bericht, report: dict[str, objec
 # --- step 7: first data import -------------------------------------------------------------
 
 
-def store_zustand(data: Path) -> str:
+def store_zustand(data: Path, table: str = "card") -> str:
     """``leer`` (no store or no cards), ``voll`` or ``unlesbar`` (locked or damaged)."""
     db = data / DATABASE_NAME
     if not db.is_file():
@@ -1143,7 +1145,7 @@ def store_zustand(data: Path) -> str:
     except sqlite3.Error:
         return "unlesbar"
     try:
-        row = connection.execute("SELECT COUNT(*) FROM card").fetchone()
+        row = connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()
     except sqlite3.OperationalError as error:
         # Only a store without the card table is empty; a locked or damaged store is not.
         return "leer" if "no such table" in str(error) else "unlesbar"
@@ -1190,9 +1192,57 @@ def _import_reached_the_end(data: Path) -> bool:
     return bool(row[0])
 
 
+def _kartenimport(
+    u: Umgebung, bericht: Bericht, scryfall: Path | None, *, nur_pruefen: bool
+) -> None:
+    """Only the public card facts, for the table on its own. A collection is never read."""
+    marker = u.data / STATE_FOLDER / IMPORT_MARKER
+    found = finde_scryfall(u.data, scryfall)
+    stand = f"{found.name}:{found.stat().st_size}" if found is not None else None
+    voll = store_zustand(u.data, "scryfall_card") == "voll" and marker.is_file()
+    if voll and (stand is None or json.loads(marker.read_text("utf-8")).get("karten") == stand):
+        bericht.add("Daten", GRUEN, "Die Kartendaten sind importiert.")
+        return
+    if found is None:
+        bericht.add(
+            "Daten",
+            GELB,
+            "Die Kartendaten fehlen.",
+            "Die Scryfall-Datei „Oracle Cards“ mit --scryfall angeben.",
+        )
+        return
+    if nur_pruefen:
+        bericht.add("Daten", GELB, "Die Kartendaten sind noch nicht importiert.")
+        return
+    u.sagen("  Ich lese die Kartendaten ein (keine Sammlung).")
+    done = u.run(
+        [
+            str(venv_python(u.repo, u.windows)),
+            "-m",
+            "commander_lab.studio",
+            "--data",
+            str(u.data),
+            "import-scryfall",
+            str(found),
+        ],
+        cwd=u.repo,
+        env=kind_env(u),
+        capture=False,
+    )
+    if done.returncode != 0:
+        bericht.add("Daten", ROT, "Die Kartendaten ließen sich nicht einlesen.", "Neu starten.")
+        return
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.write_text(json.dumps({"karten": stand}) + "\n", encoding="utf-8")
+    bericht.add("Daten", GRUEN, "Die Kartendaten sind importiert.")
+
+
 def erstimport(u: Umgebung, bericht: Bericht, scryfall: Path | None, *, nur_pruefen: bool) -> None:
     marker = u.data / STATE_FOLDER / IMPORT_MARKER
     offen = u.data / STATE_FOLDER / IMPORT_OPEN
+    if u.nur_play:
+        _kartenimport(u, bericht, scryfall, nur_pruefen=nur_pruefen)
+        return
     zustand = store_zustand(u.data)
     if (
         zustand == "voll"
@@ -1334,6 +1384,7 @@ def starte(u: Umgebung, port: int) -> int:
             "--open",
             "--port",
             str(port),
+            *(["--play-only"] if u.nur_play else []),
         ],
         cwd=u.repo,
         env=kind_env(u),
@@ -1423,7 +1474,7 @@ def ablauf(u: Umgebung, args: argparse.Namespace, neu_starten: Callable[[], int]
     else:
         u.sagen("  Übersprungen (Python-Pakete fehlen).")
 
-    if not nur:
+    if not nur and not u.nur_play:
         verknuepfung(u)
     zusammenfassung(u, bericht)
 
@@ -1457,6 +1508,11 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--pakete-neu", action="store_true", help="Python-Pakete neu installieren")
     p.add_argument("--scryfall", type=Path, default=None, help="Scryfall-Datei Oracle Cards")
     p.add_argument("--port", type=int, default=DEFAULT_PORT)
+    p.add_argument(
+        "--nur-play",
+        action="store_true",
+        help="nur der Spieltisch, ohne Sammlung und Deckbau (eigener Datenordner, Port 8770)",
+    )
     return p
 
 
@@ -1475,7 +1531,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser().parse_args(raw)
     windows = os.name == "nt"
     env = dict(os.environ)
-    data = (args.data or standard_datenordner(env, windows)).expanduser()
+    if args.nur_play and args.port == DEFAULT_PORT:  # that one belongs to the Studio
+        args.port = PLAY_PORT
+    standard = standard_datenordner(env, windows)
+    if args.nur_play:  # never the folder of the Studio: that one holds a collection
+        standard = standard.with_name(f"{standard.name}-play")
+    data = (args.data or standard).expanduser()
     u = Umgebung(
         repo=_repo_root(),
         data=data,
@@ -1483,6 +1544,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         interaktiv=sys.stdin is not None and sys.stdin.isatty(),
         ja=bool(args.ja),
         env=env,
+        nur_play=bool(args.nur_play),
     )
 
     def neu_starten() -> int:

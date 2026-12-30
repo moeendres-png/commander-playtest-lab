@@ -490,6 +490,9 @@ def test_a_guest_reads_neither_the_decks_of_other_devices_nor_a_deck_another_sea
     for name in ("Ben", "Host"):
         body = {"ref": f"play:{made[name]}"}
         assert anna.post("/api/friends/deck", json=body, headers=MARK).status_code == 404
+    # the own deck stays the own one, also when the host gives it to the AI
+    table._decks[2] = DeckChoice(f"play:{made['Anna']}", "Anna", [], {})
+    assert anna.get(f"/api/play-decks/{made['Anna']}").status_code == 200
     # somebody who plays the same deck knows it already
     table._decks[1] = table._decks[0]
     assert anna.get(f"/api/play-decks/{made['Host']}").status_code == 200
