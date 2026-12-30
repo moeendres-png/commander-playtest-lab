@@ -146,10 +146,11 @@ checked against its source. Waiting is a background shell loop, never a model po
 A session decides everything technical inside its claimed objective without asking: refactoring,
 architecture, removal of dead code, tests, CI and build changes, tooling, document and policy text,
 integration, and the order of work (Owner, register E23). It also decides the product: new features,
-look and feel, scope inside BUILD, PLAY and SIMULATE, and this file (register E27). It asks the Owner
-only for the list below and for real trade-offs, then with options and a recommendation. It challenges old, green or expensive
-assumptions, fixes adjacent defects that block the objective, records other findings as issues, and
-backs every change with tests and numbers.
+look and feel, scope inside BUILD, PLAY and SIMULATE, and this file except the Owner-only list below
+(register E27). Explicit Owner decisions (§1, register) stand until the Owner changes them. It asks
+the Owner only for that list and for real trade-offs, then with options and a recommendation. It
+challenges old, green or expensive assumptions, fixes adjacent defects that block the objective,
+records other findings as issues, and backs every change with tests and numbers.
 
 ### Development Lead and Coordinator authority
 
@@ -171,12 +172,10 @@ These need a direct Owner statement:
 - removing or weakening a required check or a gate definition, or bypassing branch protection;
 - setting or rotating secrets, paid services, repository or account visibility, publication and
   external sharing;
-- purchase handling, new price sources, the all-commander harvest (#1210), the Drive-dependent import
-  (#1187, #1176), scraping a site without a public API;
+- releasing more seats than §1 names. Setting a seat lock lower is always allowed (fail closed);
+- price features beyond §12, purchase handling, the all-commander harvest (#1210), the
+  Drive-dependent import (#1187, #1176), scraping a site without a public API;
 - changing this list.
-
-More seats than §1 names are a session's decision since E27, but only with real-engine games at that
-seat count, a test and a recorded review. Setting a seat lock lower is always allowed (fail closed).
 
 The delegation never relaxes §2, §4, §5, §12, the Git boundaries and merge gate of §10 or fail-closed
 behaviour. Tool, proxy and permission limits are reported, never evaded.

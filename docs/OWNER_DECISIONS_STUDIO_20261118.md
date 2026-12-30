@@ -1186,18 +1186,20 @@ nie in Wertung, Tierliste, Ranking, Vorschlägen, Kürzen/Tauschen, Evidenz oder
 
 ### E27: Volle Entscheidungsmacht auch über Produkt und Regeltexte (2026-12-30, #1167, #2643)
 
-Wortlaut, Auftrag für beide Repos (CPL und XMage-Fork): „Du hast komplett freie Entscheidungsmacht über Architektur, Refactor,
-Löschungen, Effizienz und Reihenfolge […]. Arbeite ohne Rückfragen durch; nur echte Trade-offs mit
-Optionen + deiner Empfehlung an mich. **Einzige harte Grenzen: Fork-Push, Repin und versiegelte
-Qualification-Records nur mit meinem Go; keine sensiblen Daten auf GitHub; keine bezahlten Dienste;
-HTTP 429 = retry.**“ Danach: „gerne agents.md anpassen bei allen repos dass du mehr Freiheiten auch
-hast bzw die selbe Entscheidungsmacht die ich dir immer gebe“.
+Wortlaut aus dem Auftrag für beide Repos (Chat, Ende Dezember 2026; „[…]“ lässt die Klammer zur
+Rules-Engine-Architektur und den Satz zu Notizen anderer Agenten aus): „Du hast komplett freie
+Entscheidungsmacht über Architektur, Refactor, Löschungen, Effizienz und Reihenfolge […]. Arbeite ohne
+Rückfragen durch; nur echte Trade-offs mit Optionen + deiner Empfehlung an mich. **Einzige harte Grenzen:
+Fork-Push, Repin und versiegelte Qualification-Records nur mit meinem Go; keine sensiblen Daten auf
+GitHub; keine bezahlten Dienste; HTTP 429 = retry.**“ Am 2026-12-30 im Chat: „gerne agents.md anpassen
+bei allen repos dass du mehr Freiheiten auch hast bzw die selbe Entscheidungsmacht die ich dir immer gebe“.
 
-Einordnung der Sitzung, nicht Wortlaut: Neue Funktionen, Aussehen und Umfang innerhalb von BUILD,
-PLAY und SIMULATE brauchen keine eigene Owner-Quelle mehr (überholt insoweit SR33, SR35 und SR36).
-Mehr Sitze und die Darstellung von Preisen innerhalb von `AGENTS.md` §12 entscheidet die Sitzung,
-Sitze nur mit Partien an echter Engine, Test und Prüfung. Unverändert beim Owner bleibt die Liste in
-`AGENTS.md` §8, ebenso die Prüfpflicht nach §10 und das Verbot, ein Gate abzuschwächen.
+Lesart der Sitzung, Einspruch jederzeit möglich: Neue Funktionen, Aussehen und Umfang innerhalb von
+BUILD, PLAY und SIMULATE brauchen keine eigene Owner-Quelle mehr. Ausdrückliche Owner-Entscheide (§1 der
+`AGENTS.md`, dieses Register) gelten weiter, bis der Owner sie ändert; SR33 gilt für dieses Register
+weiter. Unverändert beim Owner bleibt die Liste in `AGENTS.md` §8, auch mehr Sitze und Preise. Weiter
+gelten: kein Gate, Schwellenwert oder Pflicht-Check schwächer, kein Force-Push, kein direkter Push auf
+`main`, Sichtbarkeit der Repos unverändert, Prüfpflicht nach §10.
 
 ## 3. Was aufgehoben, geändert oder neu ist
 
@@ -1390,4 +1392,4 @@ Pilot-Fehlentscheidungsberichte E3 und E7 (C1), „Resolve All“ E5 (Einordnung
 | # | Regel | Quelle |
 |---|---|---|
 | SR35 | Multi-Commander über den Chulane-Fokus hinaus (B2) hat für PLAY und Serien keine Owner-Quelle, soweit E14 (BUILD), E15 Q3 (TAM-Simulation erst nach Zählung der Sim-Bereitschaft je Kohorte) und E15 Q6 (Studio-Deck-Stände als Gegner-Sitze) es nicht abdecken. | SC:272 |
-| SR36 | Spaltenansicht im Deckbauer: keine Owner-Quelle; als BUILD-Wunsch dem Owner vorzulegen, nicht ohne Owner-Entscheid zu bauen. | SC:273 |
+| SR36 | **[Überholt durch E27: entscheidet die Sitzung.]** Spaltenansicht im Deckbauer: keine Owner-Quelle; als BUILD-Wunsch dem Owner vorzulegen, nicht ohne Owner-Entscheid zu bauen. | SC:273 |
