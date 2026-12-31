@@ -13,6 +13,8 @@ path only. Existing sealed records are never altered.
 
 ## Sequence (E29.2 Single-Seal Path)
 
+Verified end-to-end (for example v25 `73933bf1d572-89d5629f00b9`).
+
 1. **Fork & repin PR (carries the pin's AF11 adjudication):**
    - Merge reviewed fork PR in `moeendres-png/mage` (full suites and review PASS on its exact head).
    - Open CPL PR updating `config/rules_engines.json` (`primary_engine.commit`), the new
@@ -37,10 +39,14 @@ path only. Existing sealed records are never altered.
 3. **Single Seal PR (seals epoch and advances `current_qualification`):**
    - Branch freshly from `origin/main` in a dedicated worktree.
    - Run `python3 .claude/skills/lab-ops/scripts/seal.py RUN_ID`.
-   - In the same PR update `architecture_freeze.current_qualification` (`evidence_epoch`,
-     `engine_commit`, `engine_artifact_sha256`, `lab_commit`, `freeze_eligible: true`, `note`) and
-     verify `python scripts/derive_rules_engines_capabilities.py --check`.
-   - Run qualification tests, fresh-context `MATERIAL` review, required CI, merge, and remove worktrees.
+   - In the same PR update `config/rules_engines.json` (`architecture_freeze.current_qualification`:
+     `evidence_epoch`, `engine_commit`, `engine_artifact_sha256`, `lab_commit`,
+     `freeze_eligible: true`, `note`), then re-run **both**
+     `python scripts/regenerate_hash_manifests.py` and
+     `python scripts/derive_rules_engines_capabilities.py --check`.
+   - Run qualification tests, fresh-context `MATERIAL` review, required CI, and merge. After
+     `gh pr merge --delete-branch`, clean up worktrees (`git worktree remove` + `git worktree prune`)
+     if refs moved.
 
 *(Fallback: if a repin PR merged without its AF11 adjudication, AF11 reports `UNKNOWN`; seal that run
 with the AF11 adjudication, run a second PB-03 on `main`, and seal the second run with `--replace OLD_EPOCH`.)*

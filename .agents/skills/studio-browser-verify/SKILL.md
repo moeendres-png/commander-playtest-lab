@@ -24,6 +24,7 @@ Verify UI changes visually and structurally at **mobile portrait (`412x915` / `3
      --host 127.0.0.1 --port 8765
    ```
 3. Confirm the API returns HTTP 200 before opening browser tabs (for example `curl -sf "http://127.0.0.1:8765/api/ratings/tam?players=6" >/dev/null`).
+4. **Large JSON API perf check:** Large read endpoints (`/api/ratings/*`, 11–20 MB) gain ~40–50x speed via RFC 9110 negotiated GZip (`_NegotiatedGZipMiddleware` / `GZipMiddleware`) plus a bounded thread-safe serialized-bytes cache (`rating_board.board_json_bytes`). Verify `Content-Encoding: gzip` on large JSON responses during browser/perf checks (for example `curl -sI -H "Accept-Encoding: gzip" "http://127.0.0.1:8765/api/ratings/tam?players=6" | grep -i content-encoding` or the DevTools Network panel).
 
 ## Browser Checks (chrome-devtools MCP)
 

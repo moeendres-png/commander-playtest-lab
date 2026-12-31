@@ -55,6 +55,18 @@ This file records only Antigravity-specific workflow habits and remote-VM guardr
   must `monkeypatch.delenv` `COMMANDER_LAB_XMAGE_FULL_GAME_BRIDGE_CMD` and `ENGINE_START_COMMAND`
   and stub `launch.engine_command` / `launch.series_engine` so a locally installed bridge JAR never
   breaks unit tests or spawns real JVMs.
+- **Historical fixture isolation (real-engine tests):** Deterministic seed-specific regression tests
+  (for example `#2125` seed `2123004`) must load archived immutable deck lists
+  (`chulane_baseline_20261031.txt`) instead of mutable `chulane_current.txt`.
+- **Pilot lookahead hazards (`#2509` blueprint):** Before any in-JVM probe, check
+  `docs/analysis-reports/pilot-lookahead-blueprint-20261231.md` and fix `GameImpl.copy()` shared
+  `game.id`, cross-game `XmageFullGameStateRedactor.endZoneFullLook()`, unguarded
+  `recordLibraryShuffle` (`isSimulation()`), and hidden-zone blanking (never reshuffle unseen
+  opponent decklists).
+- **Studio API performance:** Large JSON read endpoints (`/api/ratings/*`, 11–20 MB) gain ~40–50x
+  speed via RFC 9110 negotiated GZip (`_NegotiatedGZipMiddleware` / `GZipMiddleware`) plus a bounded
+  thread-safe serialized-bytes cache (`rating_board.board_json_bytes`); verify
+  `Content-Encoding: gzip` in browser/perf checks.
 - **E30 separation & mobile (`412 px`) scope:** Mobile optimization is mandatory for Cloudflare web
   bundles (DBS & CPL BUILD) and CPL PLAY; SIMULATE is PC-first. Decks from `deckbuild-studio` enter
   CPL PLAY strictly as exported text lists (`freunde.html` / Spieldecks) — verify end-to-end with
