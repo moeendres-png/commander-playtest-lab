@@ -31,6 +31,7 @@ description: >-
    ```bash
    .venv/bin/python -m commander_lab.studio --data /tmp/appcds-tmp build-appcds
    ```
+   - `scripts/pilot_duel.py` auto-detects `<jar>.jsa` beside `--jar` (do **not** pass a duplicate `--jvm-option=-XX:SharedArchiveFile=...`).
 5. Export the printed bridge command (with `PYTHONPATH="$PWD/src"` inside any worktree):
    ```bash
    COMMANDER_LAB_XMAGE_FULL_GAME_BRIDGE_CMD="java -XX:+UseSerialGC -Dh2.bindAddress=127.0.0.1 -jar $PWD/engine-bridge/target/xmage-engine-bridge-0.1.0-SNAPSHOT.jar full-game"
@@ -41,12 +42,14 @@ description: >-
 1. **Idle CPU & 600 s remote-VM cap:**
    - Never run `compare-decks`, `scripts/pilot_duel.py`, or `build_studio_web.py` alongside `Mage.Tests` or `pytest --shards=4`.
    - Run `Mage.Tests` with `-DforkCount=2 -DreuseForks=true` (`LC_ALL=C.UTF-8`) and `pytest -q --shards=4` standalone so neither hits the 600 s command timeout.
-   - Split long `compare-decks` or `pilot_duel.py` runs into disjoint pre-registered seed chunks (each ~3–7 min) and evaluate **once** combined at the end — never peek at win rates between chunks.
+   - **Chunk sizing (no peeking between chunks):**
+     - `compare-decks` (`--rotate-seats`): use **16 pairs** (4 seeds × 4 seats = 32 games) with `--workers 4 --games-per-jvm 16` (~410 s, zero mid-chunk JVM restarts).
+     - `scripts/pilot_duel.py run`: keep all workers busy by setting `--seeds-per-jvm` to `ceil(chunk_pairs / workers)` (for 16 pairs on 4 workers, use `--workers 4 --seeds-per-jvm 4`; `--seeds-per-jvm 8` leaves 2 workers idle). If a 16-pair block approaches 600 s, split its exact pre-registered seeds into 8+8 comma-separated halves via `benchmark_xmage_full_games._seeds(...)` (`--seeds-per-jvm 2`) and aggregate once via `pilot_duel.py report`.
 2. **Warm DB parity:** Before comparing two commits or pins, ensure both working trees carry the same complete warm `.runtime/engine/db` (`cards.ready`). Missing/cold H2 databases distort runtime by up to ~34%.
 3. **Same seeds, both arms:** Measure BEFORE and AFTER on the exact same `main` baseline, engine pin, and seeds. Always record commit SHA, pin, bridge JAR SHA-256, and trade-offs.
 4. **Pilot decision changes (`AGENTS.md` §4):**
-   - Post the acceptance criterion on `#2509` / the issue **before** running game 1.
+   - Post the acceptance criterion on `#2509` / the issue **before** running game 1 (no local `/tmp` or `/home` paths in `team.py share`).
    - Test on **at least 10 new seeds** (200 fresh pairs for full pilot bundles) with `scripts/pilot_duel.py` (swapped seats).
-   - "Did not help" is a valid result: revert the change honestly and share the lesson on `#2509`.
+   - "Did not help" is a valid result: revert the change honestly and share the lesson on `#2509`. (Lesson from P6: 5 local heuristic scoring tweaks yielded `51.76 %` `UNDECIDED` across 199/200 pairs; target structural planning or log-verified high-frequency blunders instead of incremental local weight tuning.)
 5. **Bridge changes (`engine-bridge/`):** Follow `docs/STUDIO_BRIDGE_GATE_TOOLING.md`. Declare `NEUTRAL` (36/36 identical transcript hashes and frame digests) or `BEHAVIOUR` (new failing-before test + hidden-information check).
 6. **Real-engine tests:** Skipped real-engine tests are `NOT_RUN`, never `PASS`. Report PC-only throughput measurements honestly as `NOT_RUN` when running in a remote VM.

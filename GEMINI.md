@@ -24,9 +24,12 @@ This file records only Antigravity-specific workflow habits and remote-VM guardr
 
 ## Subagents, swarm & review discipline
 
-- Keep topology flat: usually **2–3 concurrent subagents/workers**, with `Model: "inherit"` (or the
-  Owner-requested model) for Lead/MATERIAL/rules work and never spawning an LLM when a short script
-  suffices. No recursive trees.
+- Keep topology flat: usually **2–3 concurrent subagents/workers** and never spawn an LLM when a
+  short script suffices. No recursive trees.
+- **Swarm model routing (Owner preference):** Use **`gemini-4-neon-high`** (or **`gemini-4-neon-xhigh`**)
+  for Coordinator, `MATERIAL` reviews (`AGENTS.md` §7/§10: Lead level or higher), Rules/Engine/pilot
+  architecture, and complex implementation; use **`gemini-helium-high`** (or **`gemini-helium-xhigh`**)
+  for lighter bounded swarm tasks (read-only research, audits, docs, targeted UI/test tasks).
 - Keep planning, Rules/evidence adjudication, claims, pushes, merges, and final verification in the
   main session (`AGENTS.md` §7–§8).
 - Every `MATERIAL` change (`AGENTS.md` §10) gets a fresh-context, read-only reviewer (`TypeName: "self"`,
@@ -40,10 +43,11 @@ This file records only Antigravity-specific workflow habits and remote-VM guardr
   `PYTHONPATH="$PWD/src"` so the editable install in the main checkout never shadows the worktree's
   `src/` or `data/`.
 - **Long-running local servers:** Launch with `IsDaemon: true`, verify readiness, and stop via
-  `manage_task` (`kill`) when done.
-- **Exact counts & staging:** Derive file/deletion counts programmatically and stage
-  additions/deletions before running tools that call `git ls-files` (for example
-  `scripts/build_studio_web.py`).
+  `manage_task` (`kill`) when done. Never use `pkill -f "pattern"` that can self-match the outer
+  shell command (use `[p]attern` if needed).
+- **Exact counts, staging & public posts:** Derive file/deletion counts programmatically, stage
+  additions/deletions before tools calling `git ls-files` (`scripts/build_studio_web.py`), and never
+  put local paths (`/tmp/`, `/home/`) in `team.py share` posts (public board rejects them).
 - **Node subprocesses in Python tests:** Feed large JS payloads (>128 KiB Linux `MAX_ARG_STRLEN`,
   such as `paired.js` or `app.js`) via `stdin` (`subprocess.run([node], input=script)`), never via
   `node -e <script>`.
@@ -62,8 +66,10 @@ This file records only Antigravity-specific workflow habits and remote-VM guardr
   - OverlayFS in `/tmp` can report different `st_dev` values for a directory vs. a file inside it,
     causing 2 local failures in `tests/unit/test_rating_v4_eval.py` (`_same_device`); native Linux
     CI is authoritative for those 2 cases and local failures must be disclosed honestly.
-  - 600 s per-command wall-clock cap: run `pytest --shards=4` standalone, never pass `--zip` to
-    `build_studio_web.py`, and chunk long paired series/duels into disjoint seed blocks (no peeking).
+  - 600 s per-command wall-clock cap: run `pytest --shards=4` standalone (if the full suite exceeds
+    600 s locally, verify targeted suites + `node --test` + `ruff` locally and rely on native Linux
+    CI `quality`, disclosing honestly); never pass `--zip` to `build_studio_web.py`; chunk long
+    paired series/duels into disjoint seed blocks (no peeking).
   - Node `playwright` is not preinstalled in the remote VM; pass `--requests <file>` to
     `scripts/build_studio_web.py` when rebuilding static Studio web bundles.
   - On Maven Central HTTP 429, pause and retry with backoff (`AGENTS.md` §13); see
