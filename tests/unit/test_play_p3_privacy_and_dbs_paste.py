@@ -871,3 +871,273 @@ def test_real_engine_dbs_text_export_wlan_guest_paste_with_finder_cards(
                 host.post(f"/api/play/{game_id}/concede", headers=MARK)
                 guest.post(f"/api/play/{game_id}/concede", headers=MARK)
             host.post("/api/friends/close", headers=MARK)
+
+
+@pytest.mark.external
+def test_real_engine_dbs_moxfield_finder_deck_full_game_to_completion(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Real-engine E30 full-game test: exact Moxfield text produced by
+    ``deckbuild_studio.decks.export_revision(..., require_legal=True, export_format="moxfield")``
+    containing cards added solely through DBS's card finder (``finder.add`` / ``table_cards.json``,
+    outside both DBS's and CPL's collections) -> WLAN guest paste -> full XMage game played to
+    its natural end (``status == "finished"``, winner declared, zero concedes, zero hand leaks).
+    """
+    import itertools
+    import time
+
+    from tests.unit.test_human_seat_play_1169 import _ActiveScript
+
+    command = launch.engine_command(tmp_path)
+    if command is None:
+        pytest.skip("NOT RUN (not a pass): no XMage bridge command available")
+    jar = next((Path(a) for prev, a in itertools.pairwise(command) if prev == "-jar"), None)
+    if jar is None or not jar.is_file():
+        pytest.skip(f"NOT RUN (not a pass): missing bridge jar in {command!r}")
+
+    folder = tmp_path / "studio"
+    store = card_store(folder)
+    assert store.connection.execute("SELECT COUNT(*) FROM inventory").fetchone()[0] == 0
+    store.close()
+
+    # Exact output of deckbuild_studio.decks.export_revision(..., require_legal=True,
+    # export_format="moxfield") where only the commander + basic lands were in DBS's collection
+    # and all 22 non-basic cards were added solely through deckbuild_studio.finder.add().
+    dbs_moxfield_export = (
+        "1 Atraxa, Praetors' Voice *CMDR*\n"
+        "1 Bala Ged Recovery // Bala Ged Sanctuary\n"
+        "1 Command Tower\n"
+        "1 Emrakul, the Promised End\n"
+        "24 Forest\n"
+        "20 Island\n"
+        "1 Ley Weaver\n"
+        "1 Llanowar Elves\n"
+        "1 Lore Weaver\n"
+        "1 Opt\n"
+        "1 Othelm, Sigardian Outcast\n"
+        "1 Parhelion II\n"
+        "1 Pir, Imaginative Rascal\n"
+        "18 Plains\n"
+        "1 Raised by Giants\n"
+        "1 Rhystic Study\n"
+        "1 Rose Tyler\n"
+        "1 Shorikai, Genesis Engine\n"
+        "1 Snow-Covered Forest\n"
+        "1 Sol Ring\n"
+        "15 Swamp\n"
+        "1 Swords to Plowshares\n"
+        "1 Teferi, Temporal Archmage\n"
+        "1 Thrasios, Triton Hero\n"
+        "1 Toothy, Imaginary Friend\n"
+        "1 Tymna the Weaver\n"
+        "1 Wilson, Refined Grizzly\n"
+    )
+    finder_cards_outside_both_collections = frozenset(
+        {
+            "Bala Ged Recovery // Bala Ged Sanctuary",
+            "Bala Ged Recovery",
+            "Bala Ged Sanctuary",
+            "Emrakul, the Promised End",
+            "Ley Weaver",
+            "Lore Weaver",
+            "Othelm, Sigardian Outcast",
+            "Parhelion II",
+            "Pir, Imaginative Rascal",
+            "Raised by Giants",
+            "Rhystic Study",
+            "Rose Tyler",
+            "Shorikai, Genesis Engine",
+            "Snow-Covered Forest",
+            "Teferi, Temporal Archmage",
+            "Thrasios, Triton Hero",
+            "Toothy, Imaginary Friend",
+            "Tymna the Weaver",
+            "Wilson, Refined Grizzly",
+        }
+    )
+
+    monkeypatch.setattr(friends_web.GuestServer, "start", lambda self: setattr(self, "port", 8766))
+    monkeypatch.setattr(friends_web, "home_addresses", lambda: ["192.168.0.5"])
+    app = create_app(folder)
+
+    with TestClient(app, base_url="http://127.0.0.1") as host:
+        opened = host.post(
+            "/api/friends/open",
+            json={"name": "Host", "seats": 2, "host_plays": False},
+            headers=MARK,
+        )
+        assert opened.status_code == 200, opened.text
+        code = opened.json()["code"]
+        guest = TestClient(app.state.guest_server._make_app(), base_url="http://192.168.0.5:8766")
+
+        try:
+            joined = guest.post(
+                "/api/friends/join",
+                json={"code": code, "name": "Kumpel"},
+                headers=MARK,
+            )
+            assert joined.status_code == 200, joined.text
+
+            # Guest validates & saves the exact DBS Moxfield export via WLAN play-decks routes
+            checked = guest.post(
+                "/api/play-decks/check", json={"text": dbs_moxfield_export}, headers=MARK
+            )
+            assert checked.status_code == 200, checked.text
+            cdata = checked.json()
+            assert cdata["ok"] is True, cdata["problems"]
+            assert cdata["count"] == 100
+            assert cdata["commanders"] == ["Atraxa, Praetors' Voice"]
+
+            saved = guest.post(
+                "/api/play-decks",
+                json={"name": "", "text": dbs_moxfield_export},
+                headers=MARK,
+            )
+            assert saved.status_code == 200, saved.text
+            sdata = saved.json()
+            assert sdata["ok"] is True
+            assert sdata["name"] == "Atraxa, Praetors' Voice"
+
+            snap = play_decks.load_snapshot(folder, sdata["id"])
+            assert launch.cards_unsupported_by_engine(snap) == []
+            assert launch.cards_unknown_to_pilots(snap) == []
+
+            assert (
+                guest.post(
+                    "/api/friends/deck", json={"ref": f"play:{sdata['id']}"}, headers=MARK
+                ).status_code
+                == 200
+            )
+            assert (
+                guest.post("/api/friends/ready", json={"ready": True}, headers=MARK).status_code
+                == 200
+            )
+            assert (
+                host.post("/api/friends/seat/1", json={"kind": "ai"}, headers=MARK).status_code
+                == 200
+            )
+            assert (
+                host.post(
+                    "/api/friends/seat/1/deck",
+                    json={"ref": "precon:precon/2024/animated_army"},
+                    headers=MARK,
+                ).status_code
+                == 200
+            )
+
+            started = host.post(
+                "/api/friends/start", json={"seed": 42, "ai_delay_ms": 0}, headers=MARK
+            )
+            assert started.status_code == 200, started.text
+            game_id = started.json()["game_id"]
+
+            script = _ActiveScript(mulligans=0)
+            answered: dict[str, int] = {}
+            answered_ids: set[str] = set()
+            finder_drawn: set[str] = set()
+            finder_battlefield: set[str] = set()
+            privacy_checks = 0
+            frame_cursor = 0
+            max_turn = 0
+            state: dict[str, object] = {}
+            deadline = time.monotonic() + 600.0
+            while time.monotonic() < deadline:
+                resp = guest.get(f"/api/play/{game_id}?after={frame_cursor}")
+                assert resp.status_code == 200, resp.text
+                state = resp.json()
+                assert not state.get("error"), state
+
+                frames = state.get("frames") or []
+                if isinstance(frames, list) and frames:
+                    for frame in frames:
+                        if not state.get("hands_revealed") and isinstance(frame, dict):
+                            for pl in frame.get("players") or []:
+                                if isinstance(pl, dict) and pl.get("seat") == 1:
+                                    assert not pl.get("hand"), f"AI hand leaked in frame: {pl}"
+                                    privacy_checks += 1
+                    raw_fc = state.get("frame_count")
+                    if isinstance(raw_fc, int):
+                        frame_cursor = raw_fc
+
+                if not state.get("hands_revealed"):
+                    tv = state.get("table_view")
+                    if isinstance(tv, dict):
+                        for pl in tv.get("players") or []:
+                            if isinstance(pl, dict) and pl.get("seat") == 1:
+                                assert not pl.get("hand"), f"AI hand leaked in table_view: {pl}"
+                                privacy_checks += 1
+
+                pending = state.get("pending_decision")
+                if not isinstance(pending, dict):
+                    if not state.get("running"):
+                        break
+                    time.sleep(0.1)
+                    continue
+
+                ps = pending.get("pilot_state") or {}
+                if isinstance(ps, dict):
+                    turn = ps.get("turn_number")
+                    if isinstance(turn, int) and turn > max_turn:
+                        max_turn = turn
+                    for pl in ps.get("players") or []:
+                        if not isinstance(pl, dict):
+                            continue
+                        if pl.get("seat") == 1 and not state.get("hands_revealed"):
+                            assert not pl.get("hand"), f"AI hand leaked in pilot_state: {pl}"
+                            privacy_checks += 1
+                        elif pl.get("seat") == 0:
+                            for c in pl.get("hand") or []:
+                                name = str(c.get("name") or "")
+                                if name in finder_cards_outside_both_collections:
+                                    finder_drawn.add(name)
+                            for c in pl.get("battlefield") or []:
+                                name = str(c.get("name") or "")
+                                if name in finder_cards_outside_both_collections:
+                                    finder_battlefield.add(name)
+
+                d_id = str(pending["decision_id"])
+                if d_id in answered_ids:
+                    time.sleep(0.05)
+                    continue
+                cls = str(pending["decision_class"])
+                body = script.answer(pending)
+                reply = guest.post(f"/api/play/{game_id}/decision", json=body, headers=MARK)
+                assert reply.status_code == 200, (cls, body, reply.text)
+                answered_ids.add(d_id)
+                answered[cls] = answered.get(cls, 0) + 1
+            else:
+                pytest.fail(f"full game did not finish within time box; answered={answered}")
+
+            result = state.get("result") or {}
+            assert isinstance(result, dict)
+            assert state.get("running") is False
+            assert result.get("status") == "finished", result
+            assert result.get("winner_seats"), result
+            assert state.get("hands_revealed") is True
+            assert isinstance(result.get("forced_decisions_skipped"), int)
+            assert result["forced_decisions_skipped"] > 0
+            assert max_turn >= 10, max_turn
+            assert privacy_checks > 0
+            assert finder_drawn, "expected DBS finder cards to be drawn during full game"
+            assert finder_battlefield, (
+                "expected at least one DBS finder card to resolve onto the battlefield"
+            )
+            print(
+                "E30 DBS Moxfield finder full game:",
+                "result=",
+                result,
+                "max_turn=",
+                max_turn,
+                "human_decisions=",
+                sum(answered.values()),
+                answered,
+                "privacy_checks=",
+                privacy_checks,
+                "finder_drawn=",
+                sorted(finder_drawn),
+                "finder_battlefield=",
+                sorted(finder_battlefield),
+            )
+        finally:
+            host.post("/api/friends/close", headers=MARK)
+            app.state.play_manager.shutdown_all()
