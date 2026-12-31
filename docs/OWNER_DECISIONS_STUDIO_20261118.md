@@ -1353,6 +1353,10 @@ Einordnung der Sitzung, nicht Wortlaut:
   und Archidekt verbieten die Weitergabe ohne Genehmigung; eine Genehmigung liegt nicht vor. Stand und
   Links: `docs/research/THIRD_PARTY_TERMS_20261231.md`. Die vorhandenen Dateien bleiben, bis der Owner
   entscheidet (`owner-build-studio` #7).
+  Neue Daten solcher Quellen bleiben draußen, außer der Owner entscheidet für die Quelle anders.
+- **Angepasste Prüfungen:** `export-state` darf ins Repository schreiben und lehnt nur noch E-Mail-Adressen
+  und Pfade mit Benutzernamen ab; Klarnamen in Notizen erkennt es nicht und weist darauf hin. Boxnamen in
+  Sammlungsdaten sind erlaubt. Kaufdaten und Verkäufer bleiben draußen, ebenso Lagerorte im Webpaket.
 - `deckbuild-studio` erlaubt dort schon alles außer sensiblen Daten und bleibt unverändert, ebenso `mage`.
 
 ## 3. Was aufgehoben, geändert oder neu ist

@@ -59,6 +59,10 @@ BLOCKED_SHOWN = 50
 NOT_EXPORTED = ("simulation_run", "simulation_card", "experiment", "experiment_arm")
 
 _COPY_NAME = re.compile(r"^studio-state-(\d{8}-\d{6})(?:-(\d+))?\.json\.gz$")
+# In JSON text a backslash is written twice.
+_SENSITIVE = re.compile(
+    r"[\w.+-]+@[\w-]+\.\w|/(?:home|Users)/[^/\s\"]+|[A-Za-z]:\\\\Users\\\\[^\\\s\"]+"
+)
 
 
 class StateFileError(ValueError):
@@ -743,10 +747,21 @@ def _print_blocked(blocked: list[dict[str, object]]) -> None:
         print(f"  … und {len(blocked) - BLOCKED_SHOWN} weitere", file=sys.stderr)
 
 
-def _outside_repository(path: Path) -> Path:
+def _export_target(store: StudioStore, path: Path) -> Path:
+    """The Owner released their own data for the repository (E34); sensitive text stays out. An
+    e-mail address or a path with a user name is found here, a real name in a note is not."""
     resolved = path.expanduser().resolve()
     if resolved.is_relative_to(_repository_root()):
-        raise StateFileError(f"Nutzerdaten gehören nicht ins Repository: {resolved}")
+        text = json.dumps(build_content(store.connection)[0], ensure_ascii=False)
+        if _SENSITIVE.search(text):
+            raise StateFileError(
+                "Der Export enthält eine E-Mail-Adresse oder einen Pfad mit Benutzernamen und "
+                f"gehört nicht ins Repository: {resolved}"
+            )
+        print(
+            "Vor dem Commit prüfen: Notizen können Klarnamen oder Zugangsdaten enthalten.",
+            file=sys.stderr,
+        )
     return resolved
 
 
@@ -772,7 +787,7 @@ def run_export_command(args: argparse.Namespace) -> int:
             print("Export möglich: keine Verweise ohne oracle_id.")
             print(not_exported_line(report.not_exported))
             return 0
-        target = _outside_repository(Path(args.to) if args.to else folder / EXPORT_SUBFOLDER)
+        target = _export_target(store, Path(args.to) if args.to else folder / EXPORT_SUBFOLDER)
         if target.is_dir() or not target.suffix:
             target.mkdir(parents=True, exist_ok=True)
             target = _new_copy_path(target)

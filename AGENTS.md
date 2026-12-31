@@ -290,8 +290,8 @@ Everything else may be committed: deck lists, card data, the Owner's collection,
 measurement data, ratings and prices from allowed sources, with provenance, timestamp and denominator.
 The Owner's own data that is not sensitive may also be published and passed on (E34). That release is no
 permission from another site: `src/commander_lab/studio/sources.py` records each source's terms and never
-a permission we do not have. Files already committed from a source that forbids passing them on stay
-until the Owner decides (`owner-build-studio` #7); new ones need the Owner's word for that source.
+a permission we do not have. Files already committed from a source that forbids passing them on stay until the Owner
+decides (`owner-build-studio` #7); new ones stay out unless the Owner decides otherwise for that source.
 Model judgements stay labelled as such. The
 Studio sends no telemetry and automatic session sharing stays off; outward go only fetches of public
 card images and card data, without referrer or credentials, and the price fetches below.
