@@ -55,7 +55,10 @@ import run_real_4p_full_game_smoke as smoke  # noqa: E402
 from commander_lab.agents import derive_deck_plan  # noqa: E402
 from commander_lab.candidates.models import FutureXmageScenario  # noqa: E402
 from commander_lab.engine.rules.fast_jvm_options import fast_jvm_options  # noqa: E402
-from commander_lab.engine.rules.full_game import XmageFullGameRunner  # noqa: E402
+from commander_lab.engine.rules.full_game import (  # noqa: E402
+    TACTICAL_PROBE_FLAG,
+    XmageFullGameRunner,
+)
 from commander_lab.engine.rules.project import load_rules_deck_snapshot  # noqa: E402
 from commander_lab.models import RulesDeckInput  # noqa: E402
 
@@ -299,9 +302,8 @@ class _DuelRunner(XmageFullGameRunner):
         self,
         command: tuple[str, ...],
         pilots: Mapping[str, PilotProcess],
-        combat_look_ahead: bool = False,
     ) -> None:
-        super().__init__(command, private_card_repository=True, combat_look_ahead=combat_look_ahead)
+        super().__init__(command, private_card_repository=True)
         self._pilot_processes = pilots
         self.games: dict[int, dict[str, Any]] = {}
         self._sink: IO[str] | None = None
@@ -342,7 +344,7 @@ def _play_chunk(job: dict[str, Any]) -> list[dict[str, Any]]:
             if existing is not None:
                 existing.close()
             _PROCESSES[arm] = PilotProcess(Path(job["trees"][arm]))
-    runner = _DuelRunner(tuple(job["command"]), _PROCESSES, bool(job["look_ahead"]))
+    runner = _DuelRunner(tuple(job["command"]), _PROCESSES)
     games, rows = [], []
     for seed in job["seeds"]:
         decks, first = table_for(seed, job["decks"], job["seats"])
@@ -397,6 +399,7 @@ def run(args: argparse.Namespace) -> int:
         [
             *fast_jvm_options(args.jar),
             *args.jvm_option,
+            *([] if args.look_ahead == "none" else [TACTICAL_PROBE_FLAG]),
             f"-D{bench.GAMES_PER_JVM_PROPERTY}={2 * size}",
         ],
     )

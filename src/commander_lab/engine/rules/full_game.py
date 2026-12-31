@@ -1672,7 +1672,7 @@ TACTICAL_PROBE_FLAG = "-Dcommanderlab.fullGame.tacticalProbe=true"
 class BridgeCombatProbe:
     """The look-ahead messages of one bridge process; a refusal is not a failed game."""
 
-    def __init__(self, client: _RawFullGameClient) -> None:
+    def __init__(self, client: FullGameBridgeClient) -> None:
         self._client = client
 
     def start(
@@ -1742,16 +1742,11 @@ class XmageFullGameRunner:
         max_decisions: int = 50_000,
         private_card_repository: bool = False,
         shutdown_grace_seconds: float = 5.0,
-        combat_look_ahead: bool = False,
     ) -> None:
         # #1037 startup gate: a corrupt or under-covering pilot card catalog stops the run
         # here (CardCatalogError) instead of silently degrading pilot decisions.
         assert_catalog_ready()
         self.command = command or self.command_from_environment()
-        # #2680: opt-in, the pilots try combat declarations on copies of the game.
-        self.combat_look_ahead = combat_look_ahead
-        if combat_look_ahead and self.command is not None:
-            self.command = (self.command[0], TACTICAL_PROBE_FLAG, *self.command[1:])
         self.cwd = cwd
         # #739: run each bridge JVM with its own copy of the card repository
         # (set by the batch runner for parallel games).
@@ -1763,6 +1758,12 @@ class XmageFullGameRunner:
             raise ValueError("max_decisions must be positive")
         # Armed by run() for the duration of one game (C2 per-frame audit).
         self._hidden_audit: FullGameHiddenInformationAudit | None = None
+
+    @property
+    def combat_look_ahead(self) -> bool:
+        """Whether the pilots try combat declarations on copies of the game (#2680): on when
+        the bridge command switches the bridge's side of it on."""
+        return self.command is not None and TACTICAL_PROBE_FLAG in self.command
 
     @staticmethod
     def command_from_environment() -> tuple[str, ...] | None:
@@ -2915,6 +2916,8 @@ class FullGameBridgeSession:
             # without options the hook is called as before (a runner hook with the old
             # signature, e.g. a test double, keeps working)
             provider = self.runner._open_game(self.client, scenario, decks)
+        if self.runner.combat_look_ahead:
+            attach_look_ahead(policy, BridgeCombatProbe(self.client))
         return FullGameMatch(self, scenario, policy, provider)
 
     def close(self) -> str:
@@ -2945,6 +2948,7 @@ __all__ = [
     "FULL_GAME_STARTUP_ATTEMPTS",
     "FULL_GAME_STARTUP_BACKOFF_SECONDS",
     "MAX_FREE_MULLIGANS",
+    "TACTICAL_PROBE_FLAG",
     "VALID_RANGE_OF_INFLUENCE",
     "XMAGE_FULL_GAME_COMMAND_ENV",
     "ExternalPilotDecisionPolicy",

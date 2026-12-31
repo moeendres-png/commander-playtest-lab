@@ -189,7 +189,10 @@ def engine_command(data_folder: str | Path) -> tuple[str, ...] | None:
     jar = Path(data_folder) / ENGINE_JAR
     java = _java_executable()
     if jar.is_file() and java and _java_too_old(java) is None:
-        return (java, "-Xmx3g", "-jar", str(jar), "full-game")
+        from commander_lab.engine.rules.full_game import TACTICAL_PROBE_FLAG
+
+        # The pilots of PLAY and SIMULATE try their combats on copies of the game (#2680).
+        return (java, "-Xmx3g", TACTICAL_PROBE_FLAG, "-jar", str(jar), "full-game")
     return None
 
 

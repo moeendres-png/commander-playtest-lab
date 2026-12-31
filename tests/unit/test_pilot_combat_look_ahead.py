@@ -199,9 +199,9 @@ def test_a_probe_frame_with_a_foreign_hand_stops_the_game() -> None:
 
 def test_the_look_ahead_is_off_unless_asked_for() -> None:
     command = ("java", "-jar", "bridge.jar")
-    assert full_game.XmageFullGameRunner(command).command == command
-    runner = full_game.XmageFullGameRunner(command, combat_look_ahead=True)
-    assert runner.command == ("java", full_game.TACTICAL_PROBE_FLAG, "-jar", "bridge.jar")
+    assert not full_game.XmageFullGameRunner(command).combat_look_ahead
+    switched_on = ("java", full_game.TACTICAL_PROBE_FLAG, "-jar", "bridge.jar")
+    assert full_game.XmageFullGameRunner(switched_on).combat_look_ahead
     policy = _policy()
     assert policy._planner is None
 
