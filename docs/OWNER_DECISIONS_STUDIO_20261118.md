@@ -445,7 +445,7 @@ Owner-Entscheid; Owner-Vorbehalte (Abschnitt 5 dieser Datei, `AGENTS.md` §8) bl
   keine eigene Owner-Sitzung); Decks dürfen Karten ohne Besitz enthalten (TAM-Zukauf, Besitz als
   Merkmal; Preise bleiben Owner-Vorbehalt außer TAM-Zukauf (2026-11-21, „Preise für TAM“); Chulane bleibt Standard „nur Sammlung“, `include_unowned` aus, E14). Die
   Export-Datei mit dem echten Nutzerzustand gehört nicht ins öffentliche Repository und nicht in die CI
-  (`AGENTS.md` §12).
+  (`AGENTS.md` §12). **[Überholt durch E34: ohne wirklich sensible Daten darf sie hinein.]**
 - **Q10 Governance:** MATERIAL teilt sich in Inhalt (Klasse A: Kreuz-Review) und bloße Größe
   (Klasse B); „Studio-Daten-Gate“ für Schema-Änderungen; die Charta mit Entscheid-Register ersetzt
   die Pflichtlektüre. Ändert E7/C7; **bis zu diesem Governance-PR gelten `AGENTS.md` §1 (inklusive Gesamtrating-/G-SIM-Aussagen) und §10
@@ -1334,8 +1334,30 @@ Option „Nein, öffentlich lassen“ gewählt. Das ist eine Ausnahme zu E32, nu
 Repositories. Die vorgelegte Folge: Prüfungen laufen kostenlos; Tam-Deck, Sammlung und Bewertungen bleiben
 für jeden lesbar.
 
-Einordnung der Sitzung, nicht Wortlaut: Die Webfassung bleibt hinter der Anmeldung. Weil das Repository öffentlich ist, gilt dort wie hier
-(`AGENTS.md` §12), dass Daten einer Quelle, die eine Weitergabe verbietet, draußen bleiben.
+Einordnung der Sitzung, nicht Wortlaut: Die Webfassung bleibt hinter der Anmeldung. Für Daten fremder
+Quellen siehe E34.
+
+### E34: Nicht wirklich sensible Daten dürfen weitergegeben werden (2026-12-31)
+
+Wortlaut (Owner, 2026-12-31): „Und passe alles an dass daten die nicht wirklich sensibel sind weiter
+gegeben werden dürfen“. Anlass war der Hinweis, dass Lagerbox-Namen und eine EDHTop16-Datei öffentlich
+lesbar sind.
+
+Einordnung der Sitzung, nicht Wortlaut:
+
+- **Freigabe des Owners:** Eigene Daten des Owners, die nicht wirklich sensibel sind, dürfen ins
+  öffentliche Repository und weitergegeben werden: Sammlung, Lagerbox-Namen, Decks, Bewertungen, Exporte
+  und Messdaten. Sensibel bleiben Zugangsdaten, private E-Mail-Adressen, Klarnamen von Privatpersonen und
+  was sie enthält (`AGENTS.md` §12).
+- **Daten fremder Quellen:** Diese Freigabe ist keine Genehmigung der jeweiligen Quelle. EDHTop16, EDHREC
+  und Archidekt verbieten die Weitergabe ohne Genehmigung; eine Genehmigung liegt nicht vor. Stand und
+  Links: `docs/research/THIRD_PARTY_TERMS_20261231.md`. Die vorhandenen Dateien bleiben, bis der Owner
+  entscheidet (`owner-build-studio` #7).
+  Neue Daten solcher Quellen bleiben draußen, außer der Owner entscheidet für die Quelle anders.
+- **Angepasste Prüfungen:** `export-state` darf ins Repository schreiben und lehnt nur noch E-Mail-Adressen,
+  Pfade mit Benutzernamen und Cardmarket-Preise ab; Klarnamen in Notizen erkennt es nicht und weist darauf hin. Boxnamen in
+  Sammlungsdaten sind erlaubt. Kaufdaten und Verkäufer bleiben draußen, ebenso Lagerorte im Webpaket.
+- `deckbuild-studio` erlaubt dort schon alles außer sensiblen Daten und bleibt unverändert, ebenso `mage`.
 
 ## 3. Was aufgehoben, geändert oder neu ist
 

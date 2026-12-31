@@ -18,7 +18,8 @@ inzwischen (zwei Spalten in `simulation_run`, ohne diesen Schnitt).
 
 Zugangsdaten und persönliche Daten gehören nie ins Repository, alles andere darf hinein (`AGENTS.md` §12). Eine echte Export-Datei wird vor dem
 Einchecken darauf geprüft. Alle Fixtures der Tests sind synthetisch. `export-state --to` verweigert ein Ziel im
-Repository.
+Repository, wenn der Inhalt eine E-Mail-Adresse, einen Pfad mit Benutzernamen oder Cardmarket-Preise enthält (E34);
+Klarnamen in Notizen erkennt es nicht.
 
 ## 2. Datei
 

@@ -818,22 +818,36 @@ def test_cli_export_blocked_exits_2_and_writes_no_file(
     assert "no_oracle_id" in capsys.readouterr().err
 
 
-def test_cli_export_refuses_a_target_inside_the_repository(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+def test_cli_export_into_the_repository_refuses_only_sensitive_text(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     _seed(tmp_path / "data").close()
-    repository = Path(state_export.__file__).resolve().parents[3]
-    with pytest.raises(StateFileError, match="Repository"):
-        studio_cli.main(
-            [
-                "--data",
-                str(tmp_path / "data"),
-                "export-state",
-                "--to",
-                str(repository / "x.json.gz"),
-            ]
-        )
-    assert not (repository / "x.json.gz").exists()
+    repository = tmp_path / "checkout"
+    monkeypatch.setattr(state_export, "_repository_root", lambda: repository)
+    out = repository / "x.json.gz"
+    command = ["--data", str(tmp_path / "data"), "export-state", "--to", str(out)]
+    with pytest.raises(StateFileError, match="Cardmarket-Preise"):
+        studio_cli.main(command)
+    store = StudioStore.open(tmp_path / "data")
+    with store.connection as db:
+        db.execute("DELETE FROM tam_cardmarket_price")
+    store.close()
+    assert studio_cli.main(command) == 0
+    assert out.is_file()
+    assert "Vor dem Commit prüfen" in capsys.readouterr().err
+    out.unlink()
+    windows = "c:\\users\\" + "someone"
+    share = "\\\\PC\\Users\\" + "someone"
+    texts = ["someone" + "@" + "example.org", "/home/" + "someone/x", windows, share]
+    for note in [*texts, *(json.dumps({"note": text}) for text in texts)]:
+        store = StudioStore.open(tmp_path / "data")
+        with store.connection as db:
+            changed = db.execute("UPDATE card_mark SET note = ?", (note,)).rowcount
+        store.close()
+        assert changed
+        with pytest.raises(StateFileError, match="Repository"):
+            studio_cli.main(command)
+        assert not out.exists()
 
 
 # -- rows the format leaves out (F4) -----------------------------------------------------------
