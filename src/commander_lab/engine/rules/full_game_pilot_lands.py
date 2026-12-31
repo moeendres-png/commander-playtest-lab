@@ -439,9 +439,9 @@ def land_sacrifice_key(
     )
     loses_sole_any = any(have.get(color, 0.0) <= 1.05 for color in colors)
     # Remaining count of the scarcest colour this land supplies after sacrificing it.
-    min_remaining = (
-        round(min(have.get(color, 0.0) - 1.0 for color in colors), 2) if colors else 99.0
-    )
+    # Colorless utility lands (no produced colours) default to 0.0 so they are preserved
+    # over redundant colour-producing basics rather than sacrificed first.
+    min_remaining = round(min(have.get(color, 0.0) - 1.0 for color in colors), 2) if colors else 0.0
     is_basic = 1 if "basic" in facts.type_line.casefold() else 0
     return (
         0 if loses_sole_needed else 1,

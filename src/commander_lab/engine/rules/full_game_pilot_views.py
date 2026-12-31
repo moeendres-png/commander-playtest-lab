@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from functools import lru_cache
 from typing import Any
 
@@ -1394,7 +1394,7 @@ def _is_mandatory_self_bounce_creature(facts: CardFacts) -> bool:
     return _SELF_BOUNCE_ETB.search(text) is not None
 
 
-def _has_creature_cast_or_etb_payoff(battlefield: list[dict[str, Any]]) -> bool:
+def _has_creature_cast_or_etb_payoff(battlefield: Sequence[Mapping[str, object]]) -> bool:
     for item in battlefield:
         facts = card_facts(str(item.get("name") or ""))
         texts = [facts.oracle_text if facts is not None else ""]
@@ -1408,7 +1408,7 @@ def _has_creature_cast_or_etb_payoff(battlefield: list[dict[str, Any]]) -> bool:
 
 def _reactive_protection_withhold_reason(
     facts: CardFacts,
-    state: Mapping[str, Any],
+    state: Mapping[str, object],
     own_stack_names: frozenset[str],
 ) -> str | None:
     """Withhold pure reactive protection instants when nothing opposing is on the stack."""
@@ -2102,7 +2102,7 @@ _PLAYER_DAMAGE_TRIGGER = re.compile(
 )
 
 
-def _has_damage_trigger(item: Mapping[str, Any], facts: CardFacts | None) -> bool:
+def _has_damage_trigger(item: Mapping[str, object], facts: CardFacts | None) -> bool:
     texts = [facts.oracle_text if facts is not None else ""]
     abilities = item.get("abilities")
     if isinstance(abilities, list):
@@ -2110,7 +2110,7 @@ def _has_damage_trigger(item: Mapping[str, Any], facts: CardFacts | None) -> boo
     return any(_DAMAGE_TRIGGERED_ATTACKER.search(text) for text in texts)
 
 
-def _has_player_combat_damage_trigger(item: Mapping[str, Any], facts: CardFacts | None) -> bool:
+def _has_player_combat_damage_trigger(item: Mapping[str, object], facts: CardFacts | None) -> bool:
     texts = [facts.oracle_text if facts is not None else ""]
     abilities = item.get("abilities")
     if isinstance(abilities, list):

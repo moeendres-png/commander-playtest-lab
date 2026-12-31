@@ -898,6 +898,15 @@ class _PaymentDecisions(_PolicyState):
             or "rather than pay" in facts.oracle_text.casefold()
         ):
             return False
+        _board_cost_mechanics = (
+            "convoke",
+            "improvise",
+            "delve",
+            "affinity",
+            "assist",
+            "undaunted",
+            "without paying",
+        )
         for player in players(state):
             if board_lowers_costs(state, str(player.get("player_id") or "")):
                 return False
@@ -910,6 +919,8 @@ class _PaymentDecisions(_PolicyState):
                     if not isinstance(rule, str):
                         return False
                     text = rule.casefold()
+                    if any(mech in text for mech in _board_cost_mechanics):
+                        return False
                     if "mana" in text and (
                         not _ADDS_MANA_RULE.search(rule)
                         or any(
@@ -918,6 +929,20 @@ class _PaymentDecisions(_PolicyState):
                         )
                     ):
                         return False
+            command_zone = player.get("command")
+            for item in command_zone if isinstance(command_zone, list) else ():
+                if not isinstance(item, dict):
+                    continue
+                cmd_facts = card_facts(str(item.get("name") or ""))
+                if cmd_facts is None:
+                    continue
+                cmd_text = cmd_facts.oracle_text.casefold()
+                if (
+                    ("cost" in cmd_text and "less" in cmd_text)
+                    or "without paying" in cmd_text
+                    or _ANY_COLOR_SPEND_RE.search(cmd_facts.oracle_text)
+                ):
+                    return False
         actor = self._actor(state)
         for zone in ("battlefield", "graveyard", "exile"):
             zone_items = actor.get(zone)

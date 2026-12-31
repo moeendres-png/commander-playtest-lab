@@ -844,3 +844,137 @@ def test_priority_keeps_cast_when_any_color_spend_permission_is_present() -> Non
         }
     )
     assert response["selected_option_ids"] == ["cast-ao"]
+
+
+def test_priority_keeps_cast_under_command_zone_cost_reducer() -> None:
+    """Eminence cost reduction in command zone (The Ur-Dragon) keeps Shivan Dragon castable on 5 lands."""
+    pass_opt = _option("pass", "pass_priority", "Pass priority")
+    cast_dragon = _option(
+        "cast-dragon",
+        "cast_spell",
+        "Cast Shivan Dragon",
+        ability_type="spell",
+        source_name="Shivan Dragon",
+        mana_cost_generic=4,
+        mana_cost_red=2,
+    )
+    live_mana = [_tap(f"mtn-{i}", "Mountain", "{R}", source=f"m{i}") for i in range(5)]
+    state = {
+        "actor_id": "actor",
+        "active_player_id": "actor",
+        "seat": 0,
+        "turn_number": 6,
+        "phase": "precombat_main",
+        "step": "precombat_main",
+        "stack": [],
+        "commander_status": [],
+        "players": [
+            {
+                "player_id": "actor",
+                "seat": 0,
+                "life": 40,
+                "mana_pool": {},
+                "hand": [],
+                "hand_count": 0,
+                "battlefield": [
+                    {
+                        "object_id": f"m{i}",
+                        "name": "Mountain",
+                        "tapped": False,
+                        "abilities": ["{T}: Add {R}."],
+                    }
+                    for i in range(5)
+                ],
+                "graveyard": [],
+                "exile": [],
+                "command": [{"object_id": "cmd-1", "name": "The Ur-Dragon"}],
+            },
+            {"player_id": "op-1", "seat": 1, "life": 40, "battlefield": [], "hand_count": 4},
+        ],
+    }
+    response = _policy().decide(
+        {
+            "decision_id": "prio-ur-dragon",
+            "decision_offset": 1,
+            "decision_class": "priority",
+            "actor_id": "actor",
+            "prompt": "Priority",
+            "context": {},
+            "legal_options": [pass_opt, cast_dragon, *live_mana],
+            "pilot_state": state,
+            "minimum_selections": 1,
+            "maximum_selections": 1,
+        }
+    )
+    assert response["selected_option_ids"] == ["cast-dragon"]
+
+
+def test_priority_keeps_cast_under_board_granted_improvise() -> None:
+    """Inspiring Statuary granting improvise keeps Divination ({2}{U}) castable on 2 Islands."""
+    pass_opt = _option("pass", "pass_priority", "Pass priority")
+    cast_div = _option(
+        "cast-div",
+        "cast_spell",
+        "Cast Divination",
+        ability_type="spell",
+        source_name="Divination",
+        mana_cost_generic=2,
+        mana_cost_blue=1,
+    )
+    live_mana = [_tap(f"isl-{i}", "Island", "{U}", source=f"u{i}") for i in range(2)]
+    state = {
+        "actor_id": "actor",
+        "active_player_id": "actor",
+        "seat": 0,
+        "turn_number": 4,
+        "phase": "precombat_main",
+        "step": "precombat_main",
+        "stack": [],
+        "commander_status": [],
+        "players": [
+            {
+                "player_id": "actor",
+                "seat": 0,
+                "life": 40,
+                "mana_pool": {},
+                "hand": [],
+                "hand_count": 0,
+                "battlefield": [
+                    {
+                        "object_id": f"u{i}",
+                        "name": "Island",
+                        "tapped": False,
+                        "abilities": ["{T}: Add {U}."],
+                    }
+                    for i in range(2)
+                ]
+                + [
+                    {
+                        "object_id": "stat-1",
+                        "name": "Inspiring Statuary",
+                        "tapped": False,
+                        "abilities": ["Nonartifact spells you cast have improvise."],
+                    }
+                ],
+                "graveyard": [],
+                "exile": [],
+                "command": [],
+            },
+            {"player_id": "op-1", "seat": 1, "life": 40, "battlefield": [], "hand_count": 4},
+        ],
+    }
+    response = _policy().decide(
+        {
+            "decision_id": "prio-improvise",
+            "decision_offset": 1,
+            "decision_class": "priority",
+            "actor_id": "actor",
+            "prompt": "Priority",
+            "context": {},
+            "legal_options": [pass_opt, cast_div, *live_mana],
+            "pilot_state": state,
+            "minimum_selections": 1,
+            "maximum_selections": 1,
+        }
+    )
+    assert response["selected_option_ids"] == ["cast-div"]
