@@ -51,7 +51,7 @@ part of the local Commander Studio (BUILD, PLAY, SIMULATE); before Studio work r
 - Chulane, Teller of Tales is the only active owner deck for optimization
   (`docs/OWNER_DECK_FOCUS_CURRENT.md`); TAM is the second commander in BUILD (E14) and becomes an equal
   optimization goal once Chulane has one proven swap (E29). RogShai data is regression data only.
-- Three separate programs (E29, E30, E32): `owner-build-studio` (private) is the Owner's standalone
+- Three separate programs (E29, E30, E32): `owner-build-studio` (public, E33) is the Owner's standalone
   BUILD studio for Chulane (E31 baseline) and Tam with the Owner's collection and guide-value purchase
   lists; `deckbuild-studio` (private) is for the Owner's friends (BUILD only, separate fixed collection,
   never mixed with the Owner's collection); `commander-playtest-lab` owns PLAY, SIMULATE, `engine-bridge/`,
