@@ -167,7 +167,7 @@ class Ws92D1D2D3ProjectionTest {
                 );
             }
         } finally {
-            XmageFullGameStateRedactor.endZoneFullLook(actor, actor);
+            XmageFullGameStateRedactor.endZoneFullLook(actor, actor, game);
         }
 
         // D2: the window closes; the grant does not linger.

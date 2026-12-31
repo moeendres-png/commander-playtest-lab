@@ -77,6 +77,9 @@ final class XmageFullGameJsonlBridge {
             messageType = stringValue(request, "method");
         }
 
+        if (XmageTacticalProbe.enabled() && messageType.endsWith("_tactical_probe")) {
+            return tacticalProbe(requestId, messageType, request);
+        }
         return switch (messageType) {
             case "start_engine" -> success(requestId, startedPayload(), false);
             case "get_provider_version" -> success(
@@ -353,6 +356,22 @@ final class XmageFullGameJsonlBridge {
                     exceptionMessage(exc),
                     false
             );
+        }
+    }
+
+    /** Opt-in messages of {@link XmageTacticalProbe}; an unsupported message without the option. */
+    private Result tacticalProbe(String requestId, String messageType, JsonObject request) {
+        try {
+            JsonObject payload = requireObjectPayload(request, "a tactical probe requires an object payload");
+            return switch (messageType) {
+                case "start_tactical_probe" ->
+                        success(requestId, requireSession().startTacticalProbe(payload), false);
+                case "step_tactical_probe" ->
+                        success(requestId, requireSession().stepTacticalProbe(payload), false);
+                default -> error(requestId, "unsupported_message", "unknown probe message", false);
+            };
+        } catch (Exception exc) {
+            return error(requestId, "tactical_probe_refused", exceptionMessage(exc), false);
         }
     }
 
