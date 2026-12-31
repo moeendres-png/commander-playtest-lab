@@ -1,0 +1,227 @@
+"""The combat look-ahead tries whole declarations and keeps the usual one unless one is better.
+
+The probe here is a stand-in that returns prepared boards; what XMage makes of a declaration is
+tested in ``XmageTacticalProbeTest`` (#2680).
+"""
+
+from __future__ import annotations
+
+import copy
+import io
+import json
+import sys
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from commander_lab.engine.rules import full_game
+from commander_lab.engine.rules.full_game_pilot import tactics
+from commander_lab.engine.rules.full_game_pilot.common import FullGameProtocolError
+from tests.unit.test_full_game_pilot_judgment import _PASS, _card, _policy, _request, _state
+from tests.unit.test_pilot_block_rounds import _declare, _frame
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+
+import pilot_duel as duel
+
+FRAMES = {"b0": ["big", "small"], "b1": ["big", "small"]}
+
+
+def _table() -> dict[str, Any]:
+    # The usual rule blocks nothing here: 9 damage against 40 life, and the 1/1s only die.
+    return _state(
+        actor_board=[_card(name, "Fixture Myr", 1, 1) for name in FRAMES],
+        opponent_board=[_card("big", "Fixture Brute", 7, 9), _card("small", "Fixture Imp", 2, 9)],
+        actor_life=40,
+    )
+
+
+class _Engine:
+    """Asks the caller for ``FRAMES`` when no declaration is given, then shows ``board``."""
+
+    def __init__(self, board: Callable[[tactics.Declaration], dict[str, Any] | None]) -> None:
+        self.board = board
+        self.tried: list[tactics.Declaration | None] = []
+        self._asked: dict[str, tuple[str, ...]] = {}
+
+    def start(self, decision_id: str, declaration: tactics.Declaration | None) -> dict[str, Any]:
+        self.tried.append(declaration)
+        self._asked = {}
+        return self._ask() if declaration is None else self._end(declaration)
+
+    def step(self, probe_id: str, response: dict[str, Any]) -> dict[str, Any]:
+        blocker = list(FRAMES)[len(self._asked)]
+        self._asked[blocker] = tuple(
+            name
+            for name in FRAMES[blocker]
+            if f"block-{blocker}-{name}" in response["selected_option_ids"]
+        )
+        return self._ask() if len(self._asked) < len(FRAMES) else self._end(self._asked)
+
+    def _ask(self) -> dict[str, Any]:
+        blocker = list(FRAMES)[len(self._asked)]
+        frame = _request("declare_blocker", _frame(blocker, FRAMES[blocker]), _table(), minimum=0)
+        return {
+            "probe_id": "probe-1",
+            "probe_status": "RUNNING",
+            "decision": frame,
+            "actor_view": None,
+        }
+
+    def _end(self, declaration: tactics.Declaration) -> dict[str, Any]:
+        view = self.board(declaration)
+        status = "DECLARATION_REJECTED" if view is None else "OK"
+        return {"probe_id": "probe-1", "probe_status": status, "decision": None, "actor_view": view}
+
+
+def _life(value: float) -> dict[str, Any]:
+    state = copy.deepcopy(_table())
+    for player in state["players"]:
+        if player["player_id"] == state["actor_id"]:
+            player["life"] = value
+    return state
+
+
+def _play(engine: _Engine) -> dict[str, list[str]]:
+    policy = _policy()
+    policy.look_ahead(engine)
+    return _declare(policy, _table(), FRAMES)
+
+
+def test_a_clearly_better_declaration_replaces_the_usual_one() -> None:
+    def board(made: tactics.Declaration) -> dict[str, Any]:
+        return _life(40 if made.get("b1") == ("big",) else 5)
+
+    assert _declare(_policy(), _table(), FRAMES) == {"b0": [], "b1": []}
+    assert _play(_Engine(board)) == {"b0": [], "b1": ["big"]}
+
+
+def test_equal_results_keep_the_usual_declaration_and_the_probes_are_bounded() -> None:
+    engine = _Engine(lambda made: _life(30))
+    assert _play(engine) == {"b0": [], "b1": []}
+    assert engine.tried[0] is None
+    assert 1 < len(engine.tried) <= tactics.CombatPlanner.MAX_PROBES
+
+
+def test_a_declaration_the_engine_rejects_is_never_made() -> None:
+    def board(made: tactics.Declaration) -> dict[str, Any] | None:
+        return None if made.get("b0") else _life(30)
+
+    assert _play(_Engine(board)) == {"b0": [], "b1": []}
+
+
+def test_a_refused_probe_leaves_the_usual_rules_in_charge() -> None:
+    class Refusing:
+        def start(self, *_args: object) -> dict[str, Any]:
+            raise tactics.ProbeRefused("no")
+
+        step = start
+
+    policy = _policy()
+    policy.look_ahead(Refusing())
+    assert _declare(policy, _table(), FRAMES) == {"b0": [], "b1": []}
+
+
+def test_an_engine_that_asks_again_gets_the_usual_ladder() -> None:
+    def board(made: tactics.Declaration) -> dict[str, Any]:
+        return _life(40 if made.get("b1") == ("big",) else 5)
+
+    policy = _policy()
+    policy.look_ahead(_Engine(board))
+    first = _declare(policy, _table(), FRAMES)
+    again = _declare(policy, _table(), FRAMES)
+    assert first["b1"] == ["big"]
+    assert again == {"b0": [], "b1": []}  # the ladder's first rung, not the rejected plan
+
+
+def test_the_next_combat_is_planned_afresh() -> None:
+    engine = _Engine(lambda made: _life(40 if made.get("b1") == ("big",) else 5))
+    policy = _policy()
+    policy.look_ahead(engine)
+    _declare(policy, _table(), FRAMES)
+    policy.decide(_request("priority", [_PASS], _table()))
+    assert _declare(policy, _table(), FRAMES)["b1"] == ["big"]
+    assert engine.tried.count(None) == 2
+
+
+def test_the_win_chance_knows_life_boards_and_the_dead() -> None:
+    state = _table()
+    me = state["actor_id"]
+    even = tactics.win_chance(state, me)
+    assert 0.0 < tactics.win_chance(_life(3), me) < even < 1.0
+    assert tactics.win_chance(_life(0), me) == 0.0
+    alone = copy.deepcopy(state)
+    for player in alone["players"]:
+        player["life"] = 40 if player["player_id"] == me else 0
+    assert tactics.win_chance(alone, me) == 1.0
+
+
+def test_only_an_answer_of_the_bridge_counts_as_a_refusal() -> None:
+    class Client:
+        code = "BRIDGE_ERROR"
+
+        def request(self, *_args: object) -> dict[str, Any]:
+            raise FullGameProtocolError("no", code=self.code)
+
+    client = Client()
+    probe = full_game.BridgeCombatProbe(client)  # type: ignore[arg-type]
+    with pytest.raises(tactics.ProbeRefused):
+        probe.start("d", None)
+    client.code = "BRIDGE_TIMEOUT"
+    with pytest.raises(FullGameProtocolError):
+        probe.start("d", None)
+
+
+def test_a_probe_frame_with_a_foreign_hand_stops_the_game() -> None:
+    frame = _request("declare_blocker", _frame("b0", ["big"]), _table(), minimum=0)
+    rows = frame["pilot_state"]["players"]
+    rows[:] = [
+        {
+            "player_id": row["player_id"],
+            "seat": index,
+            "is_actor": row["player_id"] == frame["actor_id"],
+        }
+        for index, row in enumerate(rows)
+    ]
+
+    class Client:
+        def request(self, *_args: object) -> dict[str, Any]:
+            return {"decision": frame}
+
+    probe = full_game.BridgeCombatProbe(Client())  # type: ignore[arg-type]
+    assert probe.start("d", None) == {"decision": frame}
+    next(row for row in rows if not row["is_actor"])["hand"] = [{"name": "Counterspell"}]
+    with pytest.raises(full_game.FullGameConformanceError):
+        probe.start("d", None)
+
+
+def test_the_look_ahead_is_off_unless_asked_for() -> None:
+    command = ("java", "-jar", "bridge.jar")
+    assert full_game.XmageFullGameRunner(command).command == command
+    runner = full_game.XmageFullGameRunner(command, combat_look_ahead=True)
+    assert runner.command == ("java", full_game.TACTICAL_PROBE_FLAG, "-jar", "bridge.jar")
+    policy = _policy()
+    assert policy._planner is None
+
+
+def test_the_duel_passes_probes_through_the_pipes_of_a_pilot_process() -> None:
+    process = duel.PilotProcess.__new__(duel.PilotProcess)
+    replies = [{"probe": ["start", "d", None]}, {"probe": ["step", "p", {}]}, {"answer": {"x": 1}}]
+
+    class Pipes:
+        stdin = io.StringIO()
+        stdout = io.StringIO("".join(json.dumps(reply) + "\n" for reply in replies))
+
+    class Probe:
+        def start(self, *_args: object) -> dict[str, Any]:
+            return {"probe_id": "p"}
+
+        def step(self, *_args: object) -> dict[str, Any]:
+            raise tactics.ProbeRefused("stale")
+
+    process._process = Pipes()  # type: ignore[assignment]
+    assert process.ask({"kind": "decide"}, Probe()) == {"answer": {"x": 1}}
+    sent = [json.loads(line) for line in Pipes.stdin.getvalue().splitlines()]
+    assert sent == [{"kind": "decide"}, {"probe_id": "p"}, {"refused": "stale"}]

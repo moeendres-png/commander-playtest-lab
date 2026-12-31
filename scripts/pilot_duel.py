@@ -280,7 +280,9 @@ class DuelPolicy:
             self._pilots[other].ask({"kind": "attack_elsewhere"})
             self._asked["last_arm"] = arm
         message = {"kind": "decide", "request": request}
-        answer: dict[str, Any] = self._pilots[arm].ask(message, self._probe)["answer"]
+        pilot = self._pilots[arm]
+        reply = pilot.ask(message, self._probe) if self._probe else pilot.ask(message)
+        answer: dict[str, Any] = reply["answer"]
         if self._sink is not None:
             row = {"arm": arm, "request": request, "answer": answer, "pilot_s": 0.0}
             self._sink.write(json.dumps(row) + "\n")
@@ -313,7 +315,7 @@ class _DuelRunner(XmageFullGameRunner):
                 opening
                 | {
                     "deck_plan": arm in game["deck_plan"],
-                    "look_ahead": arm in game["look_ahead"],
+                    "look_ahead": arm in game.get("look_ahead", ()),
                 }
             )
         self.close_sink()
