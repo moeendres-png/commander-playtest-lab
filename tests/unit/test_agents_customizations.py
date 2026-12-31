@@ -180,3 +180,27 @@ def test_hook_command_runs_beside_hooks_json_on_a_file_tool_event(
     )
     assert (done.returncode, done.stdout.strip()) == (0, "{}")
     assert target.read_text(encoding="utf-8") == "x = 1 + 2\n"
+
+
+def test_environment_json_uses_separate_xmage_pin_worktree() -> None:
+    """environment.json must build the pinned engine in ../xmage-pin without switching ../mage."""
+    env_path = ROOT / ".agents" / "environment.json"
+    config = json.loads(env_path.read_text(encoding="utf-8"))
+    install = config["install"]
+    assert isinstance(install, str) and install.strip()
+
+    syntax = subprocess.run(
+        ["bash", "-n"],
+        input=install,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=15,
+    )
+    assert syntax.returncode == 0, syntax.stderr
+
+    assert "$PWD/../xmage-pin" in install
+    assert "worktree add --detach" in install
+    assert '(cd "$PIN_DIR" && mvn ' in install
+    assert 'git -C "$MAGE_DIR" checkout' not in install
+    assert "--depth=1" not in install
