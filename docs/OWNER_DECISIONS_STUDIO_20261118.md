@@ -1268,7 +1268,11 @@ so nem finder feature“.
 3. **Kartenfinder** in `deckbuild-studio`: Karten außerhalb der Sammlung, die der Tisch hier annimmt. Sie zählen
    dort nie zum Bestand. Die Namensliste kommt aus der Kartenprüfung dieses Studios und wird nach einem Pin-Wechsel
    erneuert (`tools/build_table_cards.py` dort).
-4. **Übergabe** von Decks: nur als Textliste, dort exportiert und hier am Tisch eingefügt.
+4. **Übergabe** von Decks: als Textliste, dort exportiert und hier am Tisch eingefügt.
+
+Lesart der Sitzung, Einspruch jederzeit möglich: Beitritt im Browser, Herkunft und Erneuerung der Namensliste sowie
+die Textliste als einziger Weg. Verbinden, Anmeldung und Zugänge bei Cloudflare macht der Owner; danach
+veröffentlicht jeder Merge in `deckbuild-studio` von selbst. Das deckt diese Entscheidung, `AGENTS.md` §8 bleibt.
 
 ## 3. Was aufgehoben, geändert oder neu ist
 

@@ -104,6 +104,9 @@ and steps 3 and 4 add nothing: seal that run once, and in the same PR point
 `engine_artifact_sha256` from the epoch files, `lab_commit` of the run, note). `derive_rules_engines_capabilities.py --check` must still pass. Done this way for the
 batching leak fix (#977, run 39927923126). With AF11 UNKNOWN, or a moved pin, run the full chain.
 
+**Afterwards** renew the finder's card list in `deckbuild-studio` with its `tools/build_table_cards.py`: friends
+build decks from that list for the table here (register E30).
+
 Repin v12 took 1 h 40 min from the merge of the repin PR (#969) to the merge of the second seal
 (#972), most of it waiting for the two PB-03 runs. A `workflow_dispatch` run does not wake a
 session by itself; a subscribed pull request does.
