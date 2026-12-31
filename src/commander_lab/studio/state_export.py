@@ -59,9 +59,10 @@ BLOCKED_SHOWN = 50
 NOT_EXPORTED = ("simulation_run", "simulation_card", "experiment", "experiment_arm")
 
 _COPY_NAME = re.compile(r"^studio-state-(\d{8}-\d{6})(?:-(\d+))?\.json\.gz$")
-# In JSON text a backslash is written twice.
+# Each level of JSON writes a backslash twice, so any number of them counts as one.
 _SENSITIVE = re.compile(
-    r"[\w.+-]+@[\w-]+\.\w|/(?:home|Users)/[^/\s\"]+|[A-Za-z]:\\\\Users\\\\[^\\\s\"]+"
+    r"[\w.+-]+@[\w-]+\.\w|/(?:home|Users)/[^/\s\"]+"
+    r"|(?i:(?:[a-z]:|\\\\[\w.-]+)\\+users\\+[^\\\s\"]+)"
 )
 
 
@@ -752,7 +753,12 @@ def _export_target(store: StudioStore, path: Path) -> Path:
     e-mail address or a path with a user name is found here, a real name in a note is not."""
     resolved = path.expanduser().resolve()
     if resolved.is_relative_to(_repository_root()):
-        text = json.dumps(build_content(store.connection)[0], ensure_ascii=False)
+        content = build_content(store.connection)[0]
+        if counts(content).get("tam_cardmarket_price"):
+            raise StateFileError(
+                f"Der Export enthält Cardmarket-Preise und gehört nicht ins Repository: {resolved}"
+            )
+        text = json.dumps(content, ensure_ascii=False)
         if _SENSITIVE.search(text):
             raise StateFileError(
                 "Der Export enthält eine E-Mail-Adresse oder einen Pfad mit Benutzernamen und "

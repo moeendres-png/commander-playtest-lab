@@ -826,11 +826,20 @@ def test_cli_export_into_the_repository_refuses_only_sensitive_text(
     monkeypatch.setattr(state_export, "_repository_root", lambda: repository)
     out = repository / "x.json.gz"
     command = ["--data", str(tmp_path / "data"), "export-state", "--to", str(out)]
+    with pytest.raises(StateFileError, match="Cardmarket-Preise"):
+        studio_cli.main(command)
+    store = StudioStore.open(tmp_path / "data")
+    with store.connection as db:
+        db.execute("DELETE FROM tam_cardmarket_price")
+    store.close()
     assert studio_cli.main(command) == 0
     assert out.is_file()
     assert "Vor dem Commit prüfen" in capsys.readouterr().err
     out.unlink()
-    for note in ("someone" + "@" + "example.org", "/home/" + "someone/x", "C:\\Users\\some one\\x"):
+    windows = "c:\\users\\" + "someone"
+    share = "\\\\PC\\Users\\" + "someone"
+    texts = ["someone" + "@" + "example.org", "/home/" + "someone/x", windows, share]
+    for note in [*texts, *(json.dumps({"note": text}) for text in texts)]:
         store = StudioStore.open(tmp_path / "data")
         with store.connection as db:
             changed = db.execute("UPDATE card_mark SET note = ?", (note,)).rowcount
