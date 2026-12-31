@@ -558,3 +558,161 @@ def test_card_ratings_gate_thresholds_are_unchanged() -> None:
         card_ratings.MAX_JOB_FAR_SHARE,
         card_ratings.MIN_JOB_RANK_CORRELATION,
     ) == (2, 10, 0.15, 0.70, 0.25, 0.50)
+
+
+def _create_minimal_store(db_path: Path, *, owned: int, oracle_id: str, name: str) -> None:
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(db_path) as conn:
+        conn.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS card (
+                card_id TEXT PRIMARY KEY,
+                oracle_id TEXT,
+                oracle_name TEXT,
+                color_identity TEXT,
+                type_line TEXT,
+                mana_cost TEXT,
+                oracle_text TEXT,
+                commander_legal INTEGER
+            );
+            CREATE TABLE IF NOT EXISTS inventory (
+                card_id TEXT PRIMARY KEY,
+                owned_lower_bound INTEGER,
+                available_lower_bound INTEGER,
+                reserved INTEGER
+            );
+            DROP VIEW IF EXISTS card_fact;
+            CREATE VIEW card_fact AS
+                SELECT card_id, oracle_id, oracle_name, color_identity, type_line,
+                       mana_cost, oracle_text, commander_legal
+                FROM card;
+            """
+        )
+        conn.execute(
+            "INSERT OR REPLACE INTO card VALUES (?, ?, ?, 'G', 'Creature — Elf', '{G}', '', 1)",
+            (f"scryfall:{oracle_id}", oracle_id, name),
+        )
+        conn.execute(
+            "INSERT OR REPLACE INTO inventory VALUES (?, ?, ?, 0)",
+            (f"scryfall:{oracle_id}", owned, owned),
+        )
+        conn.commit()
+
+
+def test_ratings_endpoint_negotiates_gzip_and_caches_with_invalidation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    rating_board.clear_board_json_cache()
+    studio_dir = tmp_path / "studio"
+    oracle_id, sample = next(iter(ratings.load("chulane").ratings.items()))
+    _create_minimal_store(
+        studio_dir / "studio.sqlite3", owned=1, oracle_id=oracle_id, name=sample.name
+    )
+
+    calls = 0
+    real_board = rating_board.board
+
+    def counted_board(
+        deck: str, players: int = ratings.ANCHOR_PLAYERS, folder: str | Path | None = None
+    ) -> dict[str, object]:
+        nonlocal calls
+        calls += 1
+        return real_board(deck, players, folder)
+
+    monkeypatch.setattr(rating_board, "board", counted_board)
+    client = TestClient(create_app(studio_dir), raise_server_exceptions=False)
+
+    raw_resp = client.get("/api/ratings/chulane?players=6", headers={"Accept-Encoding": "identity"})
+    assert raw_resp.status_code == 200
+    assert "content-encoding" not in raw_resp.headers
+    assert "Accept-Encoding" in raw_resp.headers.get("vary", "")
+    assert raw_resp.headers.get("cache-control") == "no-store"
+    assert calls == 1
+    first_data = raw_resp.json()
+    assert first_data["counts"]["owned"] == 1
+
+    # Explicit q=0 forbids gzip and still hits the cache.
+    no_gz_resp = client.get(
+        "/api/ratings/chulane?players=6", headers={"Accept-Encoding": "gzip;q=0, *;q=1"}
+    )
+    assert no_gz_resp.status_code == 200
+    assert "content-encoding" not in no_gz_resp.headers
+    assert calls == 1
+
+    # Gzip request hits the same cached entry and returns valid compressed JSON matching raw.
+    gz_resp = client.get("/api/ratings/chulane?players=6", headers={"Accept-Encoding": "gzip"})
+    assert gz_resp.status_code == 200
+    assert gz_resp.headers.get("content-encoding") == "gzip"
+    assert "Accept-Encoding" in gz_resp.headers.get("vary", "")
+    assert gz_resp.headers.get("cache-control") == "no-store"
+    assert gz_resp.json() == first_data
+    assert calls == 1
+
+    # Direct SQLite inventory edit invalidates via file change counter immediately.
+    with sqlite3.connect(studio_dir / "studio.sqlite3") as conn:
+        conn.execute("UPDATE inventory SET owned_lower_bound = 0, available_lower_bound = 0")
+        conn.commit()
+    after_db = client.get("/api/ratings/chulane?players=6", headers={"Accept-Encoding": "gzip"})
+    assert after_db.status_code == 200
+    assert calls == 2
+    assert after_db.json()["counts"]["owned"] == 0
+
+    # Mutating non-GET /api/ call bumps mutation_epoch and invalidates even without DB edits.
+    client.post("/api/nonexistent-store-mutation", headers={"X-Studio": "1"}, json={})
+    after_mut = client.get("/api/ratings/chulane?players=6", headers={"Accept-Encoding": "gzip"})
+    assert after_mut.status_code == 200
+    assert calls == 3
+
+    # Adding an overlay file under finder_pool_2108 invalidates the cache.
+    overlay = studio_dir / "finder_pool_2108"
+    overlay.mkdir()
+    (overlay / "gesamtauswertung_kartenpool_2108.json").write_text(
+        '{"commanders":{}}', encoding="utf-8"
+    )
+    after_overlay = client.get(
+        "/api/ratings/chulane?players=6", headers={"Accept-Encoding": "gzip"}
+    )
+    assert after_overlay.status_code == 200
+    assert calls == 4
+
+    # Corrupting the database must fail closed (503), never serve stale cached data.
+    (studio_dir / "studio.sqlite3").write_bytes(b"corrupt db bytes" * 100)
+    broken = client.get("/api/ratings/chulane?players=6", headers={"Accept-Encoding": "gzip"})
+    assert broken.status_code == 503
+    assert calls == 5
+
+    # GZipMiddleware compresses large static assets (>1024 B) when gzip is accepted.
+    static_gz = client.get("/ui.js", headers={"Accept-Encoding": "gzip"})
+    assert static_gz.status_code == 200
+    assert static_gz.headers.get("content-encoding") == "gzip"
+
+
+def test_ui_en_copy_tightened_without_cliches_or_awkward_literals() -> None:
+    static = Path(rating_board.__file__).parent / "static"
+    freunde = (static / "freunde.js").read_text(encoding="utf-8")
+    assert "nothing else in Studio." in freunde
+    assert "nothing else of the Studio" not in freunde
+    assert "their own device and sees only their own hand." in freunde
+    assert "the own device" not in freunde
+
+    bewertungen = (static / "bewertungen.js").read_text(encoding="utf-8")
+    for wanted in (
+        "(role-rubric readings)",
+        "cards rated,",
+        "excluded,",
+        "unrated.",
+        "Excluded during task screening",
+        "Excluded without re-reading",
+        '"Unrated"',
+        "Body without a role",
+    ):
+        assert wanted in bewertungen
+    for banned in ("rated by task", "sorted out", "not rated yet", "Body without a job"):
+        assert banned not in bewertungen
+
+    assert "Search or add a card" in (static / "index.html").read_text(encoding="utf-8")
+    assert "Not in deck" in (static / "index.html").read_text(encoding="utf-8")
+    assert "Open in builder" in (static / "tisch.html").read_text(encoding="utf-8")
+    assert "Draw opening hand" in (static / "tisch.html").read_text(encoding="utf-8")
+    assert "Skip to tier list" in (static / "bewertungen.html").read_text(encoding="utf-8")
+    assert "function displayDeckNote(" in (static / "ui.js").read_text(encoding="utf-8")

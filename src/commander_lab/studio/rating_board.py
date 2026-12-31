@@ -7,8 +7,11 @@ still shows every rating; it only lacks card images, types and ownership until i
 
 from __future__ import annotations
 
+import gzip
+import json
 import sqlite3
-from collections import Counter
+import threading
+from collections import Counter, OrderedDict
 from collections.abc import Mapping, Sequence
 from contextlib import closing
 from datetime import date
@@ -340,6 +343,142 @@ def board(
         },
         "cards": rows,
     }
+
+
+_BOARD_JSON_CACHE_MAX: Final = 4
+_BOARD_JSON_GZIP_LEVEL: Final = 6
+_board_cache_lock = threading.Lock()
+_board_cache: OrderedDict[tuple[str, str, int], tuple[tuple[object, ...], bytes, bytes]] = (
+    OrderedDict()
+)
+_board_build_locks: dict[tuple[str, str, int], threading.Lock] = {}
+
+
+def _stat_file(path: Path) -> tuple[str, int, int, int] | None:
+    try:
+        st = path.stat()
+    except OSError:
+        return None
+    return (path.name, st.st_ino, st.st_mtime_ns, st.st_size)
+
+
+def _sqlite_stamp(db_path: Path) -> tuple[object, ...]:
+    stat = _stat_file(db_path)
+    if stat is None:
+        return ("missing",)
+    try:
+        with db_path.open("rb") as handle:
+            header = handle.read(28)
+        change_counter: bytes = header[24:28] if len(header) >= 28 else header
+    except OSError:
+        change_counter = b"unreadable"
+    wal_path = db_path.with_name(f"{db_path.name}-wal")
+    wal_stat = _stat_file(wal_path)
+    wal_header = b""
+    if wal_stat is not None:
+        try:
+            with wal_path.open("rb") as handle:
+                wal_header = handle.read(32)
+        except OSError:
+            wal_header = b"unreadable"
+    shm_stat = _stat_file(db_path.with_name(f"{db_path.name}-shm"))
+    return (stat, change_counter, wal_stat, wal_header, shm_stat)
+
+
+def _board_cache_stamp(deck: str, data_dir: Path, mutation_epoch: int) -> tuple[object, ...] | None:
+    ratings_folder = ratings.DATA_DIR.resolve()
+    manifest_stat = _stat_file(ratings_folder / ratings.MANIFEST)
+    if manifest_stat is None:
+        return None
+    deck_dir = ratings_folder / deck
+    try:
+        rating_files = sorted(deck_dir.glob("*.jsonl"))
+    except OSError:
+        return None
+    rating_stats: list[tuple[str, int, int, int]] = []
+    for path in rating_files:
+        info = _stat_file(path)
+        if info is None:
+            return None
+        rating_stats.append(info)
+    overlay_dir = data_dir / "finder_pool_2108"
+    overlay_stamp: tuple[object, ...] | None = None
+    if overlay_dir.is_dir():
+        try:
+            entries = sorted(overlay_dir.iterdir(), key=lambda p: p.name)
+        except OSError:
+            return None
+        overlay_stamp = tuple(_stat_file(entry) for entry in entries)
+    return (
+        str(ratings_folder),
+        manifest_stat,
+        tuple(rating_stats),
+        overlay_stamp,
+        _sqlite_stamp(data_dir / DATABASE_NAME),
+        mutation_epoch,
+    )
+
+
+def _encode_board(deck: str, players: int, data_dir: Path) -> tuple[bytes, bytes]:
+    data = board(deck, players, data_dir)
+    raw = json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode(
+        "utf-8"
+    )
+    gz = gzip.compress(raw, compresslevel=_BOARD_JSON_GZIP_LEVEL)
+    return raw, gz
+
+
+def clear_board_json_cache() -> None:
+    """Drop all cached serialized tier-list responses."""
+    with _board_cache_lock:
+        _board_cache.clear()
+
+
+def board_json_bytes(
+    deck: str,
+    players: int = ratings.ANCHOR_PLAYERS,
+    folder: str | Path | None = None,
+    *,
+    mutation_epoch: int = 0,
+) -> tuple[bytes, bytes]:
+    """Return cached ``(raw_json_bytes, gzip_json_bytes)`` for one commander board.
+
+    Invalidates automatically whenever ratings files, the local pool overlay, SQLite's
+    file change counter/WAL/SHM, or ``mutation_epoch`` changes. Errors are never cached.
+    """
+    if players not in ratings.PLAYERS:
+        raise ValueError(f"players must be one of {ratings.PLAYERS}")
+    if deck not in ratings.DECKS:
+        raise ValueError(f"unsupported commander: {deck!r}")
+    data_dir = Path(folder) if folder is not None else studio_data_dir()
+    stamp = _board_cache_stamp(deck, data_dir, mutation_epoch)
+    if stamp is None:
+        return _encode_board(deck, players, data_dir)
+    key = (str(data_dir.resolve()), deck, players)
+    with _board_cache_lock:
+        cached = _board_cache.get(key)
+        if cached is not None and cached[0] == stamp:
+            _board_cache.move_to_end(key)
+            return cached[1], cached[2]
+        build_lock = _board_build_locks.setdefault(key, threading.Lock())
+    with build_lock:
+        with _board_cache_lock:
+            cached = _board_cache.get(key)
+            if cached is not None and cached[0] == stamp:
+                _board_cache.move_to_end(key)
+                return cached[1], cached[2]
+        raw, gz = _encode_board(deck, players, data_dir)
+        with _board_cache_lock:
+            _board_cache[key] = (stamp, raw, gz)
+            _board_cache.move_to_end(key)
+            while len(_board_cache) > _BOARD_JSON_CACHE_MAX:
+                evicted, _ = _board_cache.popitem(last=False)
+                if evicted != key and evicted not in _board_build_locks:
+                    continue
+                evicted_lock = _board_build_locks.get(evicted)
+                if evicted_lock is not None and not evicted_lock.locked():
+                    _board_build_locks.pop(evicted, None)
+        return raw, gz
 
 
 def attach_pool_ratings(

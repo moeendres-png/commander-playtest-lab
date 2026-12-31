@@ -428,7 +428,7 @@ async function loadPairedOptions(deps) {
         const ts = row.created_at ? row.created_at.slice(0, 16).replace("T", " ") : "";
         options.push({
           ref: row.revision_id,
-          label: pairedCopy(`History ${row.branch || "main"} ${ts}${row.note ? " – " + row.note : ""}`, `Verlauf ${row.branch || "main"} ${ts}${row.note ? " – " + row.note : ""}`),
+          label: pairedCopy(`History ${row.branch || "main"} ${ts}${row.note ? " – " + (StudioUI.displayDeckNote?.(row.note) || row.note) : ""}`, `Verlauf ${row.branch || "main"} ${ts}${row.note ? " – " + row.note : ""}`),
         });
       }
     } catch (error) { /* optional history */ }

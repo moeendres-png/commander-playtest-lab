@@ -154,7 +154,7 @@ const FriendsPage = typeof document === "undefined" ? { start() {} } : (() => {
         void act("/api/friends/join", { code: $("join-code").value, name });
       } },
       h("h1", {}, t("Sit down at the table", "Setz dich an den Tisch")),
-      h("p", { class: "muted" }, t("Commander with friends, played by the full rules. Everyone uses the own device and sees only the own hand.", "Commander mit Freunden, nach den vollen Regeln. Jeder spielt am eigenen Gerät und sieht nur die eigene Hand.")),
+      h("p", { class: "muted" }, t("Commander with friends, played by the full rules. Everyone uses their own device and sees only their own hand.", "Commander mit Freunden, nach den vollen Regeln. Jeder spielt am eigenen Gerät und sieht nur die eigene Hand.")),
       nameField("join-name"),
       h("label", { class: "field", for: "join-code" }, h("span", {}, t("Table code", "Tisch-Code")),
         h("input", { id: "join-code", class: "code-input", type: "text", maxlength: "8", autocomplete: "off", autocapitalize: "characters", spellcheck: "false", value: code.toUpperCase(), required: true })),
@@ -175,11 +175,11 @@ const FriendsPage = typeof document === "undefined" ? { start() {} } : (() => {
       });
     } },
     h("h1", {}, t("Play with friends", "Mit Freunden spielen")),
-    h("p", { class: "muted" }, t("Open a table. Friends in the same Wi-Fi scan the code with their phone or open the link on their computer. Free seats can be played by the AI.", "Öffne einen Tisch. Freunde im selben WLAN scannen den Code mit dem Handy oder öffnen den Link am Computer. Freie Plätze kann die KI spielen.")),
+    h("p", { class: "muted" }, t("Open a table. Friends on the same Wi-Fi scan the code with their phone or open the link on their computer. Open seats can be filled by the AI.", "Öffne einen Tisch. Freunde im selben WLAN scannen den Code mit dem Handy oder öffnen den Link am Computer. Freie Plätze kann die KI spielen.")),
     nameField("open-name"),
     h("label", { class: "field", for: "open-seats" }, h("span", {}, t("Seats", "Plätze")), seats),
-    h("button", { type: "submit", class: "primary big" }, t("Open the table", "Tisch öffnen")),
-    h("p", { class: "fine muted" }, t("While the table is open, devices in your home network can reach the table and your play decks, nothing else of the Studio.", "Solange der Tisch offen ist, erreichen Geräte in deinem Heimnetz den Tisch und die Spiel-Decks, sonst nichts vom Studio."))));
+    h("button", { type: "submit", class: "primary big" }, t("Open table", "Tisch öffnen")),
+    h("p", { class: "fine muted" }, t("While the table is open, devices on your home network can reach the table and your play decks, nothing else in Studio.", "Solange der Tisch offen ist, erreichen Geräte in deinem Heimnetz den Tisch und die Spiel-Decks, sonst nichts vom Studio."))));
   }
 
   // ---- lobby ----
@@ -203,14 +203,14 @@ const FriendsPage = typeof document === "undefined" ? { start() {} } : (() => {
     if (page.table.state === "running") {
       // decks and seats are fixed until the game is over
     } else if (seat.you) {
-      actions.push(h("button", { type: "button", onclick: () => openDecks(seat, "list") }, seat.deck_name ? t("Change deck", "Deck wechseln") : t("Choose a deck", "Deck wählen")));
+      actions.push(h("button", { type: "button", onclick: () => openDecks(seat, "list") }, seat.deck_name ? t("Change deck", "Deck wechseln") : t("Choose deck", "Deck wählen")));
       if (!seat.deck_name) actions.push(h("button", { type: "button", class: "primary", onclick: () => openDecks(seat, "paste") }, t("Paste deck", "Deck einfügen")));
     } else if (host) {
-      if (seat.kind === "open") actions.push(h("button", { type: "button", onclick: async () => { if (await act(`/api/friends/seat/${seat.seat}`, { kind: "ai" })) openDecks(page.table.seats[seat.seat], "list"); } }, t("Seat the AI", "KI hinsetzen")));
-      if (seat.kind === "ai") actions.push(h("button", { type: "button", onclick: () => openDecks(seat, "list") }, seat.deck_name ? t("Change deck", "Deck wechseln") : t("Choose a deck", "Deck wählen")));
-      if (seat.kind !== "open") actions.push(h("button", { type: "button", class: "quiet", onclick: () => { if (seat.kind === "ai" || confirm(t(`Free the seat of ${seat.name}?`, `Platz von ${seat.name} frei machen?`))) void act(`/api/friends/seat/${seat.seat}`, { kind: "open" }); } }, t("Free the seat", "Platz frei machen")));
+      if (seat.kind === "open") actions.push(h("button", { type: "button", onclick: async () => { if (await act(`/api/friends/seat/${seat.seat}`, { kind: "ai" })) openDecks(page.table.seats[seat.seat], "list"); } }, t("Add AI", "KI hinsetzen")));
+      if (seat.kind === "ai") actions.push(h("button", { type: "button", onclick: () => openDecks(seat, "list") }, seat.deck_name ? t("Change deck", "Deck wechseln") : t("Choose deck", "Deck wählen")));
+      if (seat.kind !== "open") actions.push(h("button", { type: "button", class: "quiet", onclick: () => { if (seat.kind === "ai" || confirm(t(`Remove ${seat.name} from this seat?`, `Platz von ${seat.name} frei machen?`))) void act(`/api/friends/seat/${seat.seat}`, { kind: "open" }); } }, t("Clear seat", "Platz frei machen")));
     }
-    const name = seat.kind === "open" ? t("Free seat", "Freier Platz") : seat.kind === "ai" ? t("AI", "KI") : seat.name;
+    const name = seat.kind === "open" ? t("Open seat", "Freier Platz") : seat.kind === "ai" ? t("AI", "KI") : seat.name;
     return h("li", { class: `seat-card tone-${tone}${seat.you ? " you" : ""}`, "data-seat": String(seat.seat) },
       art(seat.commanders),
       h("div", { class: "seat-text" },
@@ -227,30 +227,30 @@ const FriendsPage = typeof document === "undefined" ? { start() {} } : (() => {
     const me = table.seats.find((seat) => seat.you);
     const host = table.role === "host";
     const parts = [];
-    if (me && table.state !== "running") parts.push(h("button", { type: "button", id: "ready-button", class: me.ready ? "big" : "primary big", ...(me.deck_name ? {} : { disabled: true }), onclick: () => void act("/api/friends/ready", { ready: !me.ready }) }, me.ready ? t("Not ready after all", "Doch nicht bereit") : t("I am ready", "Ich bin bereit")));
+    if (me && table.state !== "running") parts.push(h("button", { type: "button", id: "ready-button", class: me.ready ? "big" : "primary big", ...(me.deck_name ? {} : { disabled: true }), onclick: () => void act("/api/friends/ready", { ready: !me.ready }) }, me.ready ? t("Not ready", "Doch nicht bereit") : t("Ready", "Ich bin bereit")));
     const open = table.seats.filter((seat) => seat.kind === "open").length;
     const waiting = table.seats.filter((seat) => seat.kind !== "open" && !seat.ready);
     if (host) {
-      parts.push(h("button", { type: "button", id: "start-button", class: !open && !waiting.length ? "primary big" : "big", ...(open || waiting.length || table.state !== "lobby" ? { disabled: true } : {}), onclick: startGame }, table.state === "starting" ? t("Starting …", "Startet …") : t("Start the game", "Partie starten")));
+      parts.push(h("button", { type: "button", id: "start-button", class: !open && !waiting.length ? "primary big" : "big", ...(open || waiting.length || table.state !== "lobby" ? { disabled: true } : {}), onclick: startGame }, table.state === "starting" ? t("Starting …", "Startet …") : t("Start game", "Partie starten")));
       const rules = h("details", { class: "rules" }, h("summary", {}, t("Table rules and seats", "Tischregeln und Plätze")),
         h("div", { class: "rules-grid" },
           select("seat-count", t("Seats", "Plätze"), [2, 3, 4, 5, 6].map((n) => [String(n), String(n)]), String(table.seats.length), (value) => void act("/api/friends/seats", { seats: Number(value) })),
           select("free-mulligans", t("Free mulligans", "Freie Mulligans"), [["", t("Standard", "Standard")], ["0", "0"], ["1", "1"], ["2", "2"]], page.free || "", (value) => { page.free = value; }),
           select("ai-pace", t("Pause after AI actions", "Pause nach KI-Aktionen"), [["0", t("none", "keine")], ["250", "0,25 s"], ["1000", "1 s"], ["2000", "2 s"]], page.pace || "1000", (value) => { page.pace = value; })),
-        h("button", { type: "button", class: "quiet danger", onclick: () => { if (confirm(t("Close the table for everybody?", "Tisch für alle schließen?"))) void act("/api/friends/close"); } }, t("Close the table", "Tisch schließen")));
+        h("button", { type: "button", class: "quiet danger", onclick: () => { if (confirm(t("Close the table for everyone?", "Tisch für alle schließen?"))) void act("/api/friends/close"); } }, t("Close table", "Tisch schließen")));
       const old = document.querySelector("#lobby-actions details.rules");
       if (old && old.open) rules.open = true;
       parts.push(rules);
     } else if (me) {
-      parts.push(h("button", { type: "button", class: "quiet", onclick: () => { if (confirm(t("Leave the table?", "Tisch verlassen?"))) void act("/api/friends/leave"); } }, t("Leave the table", "Tisch verlassen")));
+      parts.push(h("button", { type: "button", class: "quiet", onclick: () => { if (confirm(t("Leave table?", "Tisch verlassen?"))) void act("/api/friends/leave"); } }, t("Leave table", "Tisch verlassen")));
     }
-    if (table.game_id && table.state === "running" && (me || host)) parts.unshift(h("a", { class: "button-link primary", href: `partie.html?game=${encodeURIComponent(table.game_id)}` }, t("Back to the game", "Zurück zur Partie")));
-    if (table.game_id && table.state === "lobby" && (me || host)) parts.push(h("a", { class: "button-link quiet", href: `partie.html?game=${encodeURIComponent(table.game_id)}` }, t("Look at the last game", "Letzte Partie ansehen")));
+    if (table.game_id && table.state === "running" && (me || host)) parts.unshift(h("a", { class: "button-link primary", href: `partie.html?game=${encodeURIComponent(table.game_id)}` }, t("Back to game", "Zurück zur Partie")));
+    if (table.game_id && table.state === "lobby" && (me || host)) parts.push(h("a", { class: "button-link quiet", href: `partie.html?game=${encodeURIComponent(table.game_id)}` }, t("View last game", "Letzte Partie ansehen")));
     $("lobby-actions").replaceChildren(...parts);
-    $("lobby-state").textContent = table.state === "running" ? t("The game is running.", "Die Partie läuft.") : table.state === "starting" ? t("The game is being set up …", "Die Partie wird vorbereitet …")
-      : open ? t(`${open} seat(s) still free`, open === 1 ? "Noch 1 Platz frei" : `Noch ${open} Plätze frei`)
+    $("lobby-state").textContent = table.state === "running" ? t("Game in progress.", "Die Partie läuft.") : table.state === "starting" ? t("Setting up game …", "Die Partie wird vorbereitet …")
+      : open ? t(`${open} seat(s) still open`, open === 1 ? "Noch 1 Platz frei" : `Noch ${open} Plätze frei`)
         : waiting.length ? t(`Waiting for ${waiting.map((seat) => seat.kind === "ai" ? "AI deck" : seat.name).join(", ")}`, `Es fehlt noch: ${waiting.map((seat) => seat.kind === "ai" ? "Deck der KI" : seat.name).join(", ")}`)
-          : host ? t("Everybody is ready.", "Alle sind bereit.") : t("Everybody is ready. The host starts the game.", "Alle sind bereit. Der Gastgeber startet die Partie.");
+          : host ? t("Everyone is ready.", "Alle sind bereit.") : t("Everyone is ready. The host starts the game.", "Alle sind bereit. Der Gastgeber startet die Partie.");
   }
   function select(id, label, options, value, onchange) {
     const box = h("select", { id, onchange: (event) => onchange(event.target.value) }, ...options.map(([key, text]) => h("option", { value: key, ...(key === value ? { selected: true } : {}) }, text)));
@@ -274,9 +274,9 @@ const FriendsPage = typeof document === "undefined" ? { start() {} } : (() => {
       h("h2", { id: "invite-title" }, t("Invite friends", "Freunde einladen")),
       page.qr ? h("img", { class: "qr", alt: t("QR code with the link to this table", "QR-Code mit dem Link zu diesem Tisch"), src: page.qr }) : null,
       h("p", { class: "code", "aria-label": t("Table code", "Tisch-Code") }, table.code),
-      link ? h("div", { class: "link-row" }, h("code", {}, link), h("button", { type: "button", onclick: () => copy(link) }, t("Copy", "Kopieren"))) : h("p", { class: "warn" }, t("This computer has no address in a home network. Connect it to the Wi-Fi or the router.", "Dieser Computer hat keine Adresse im Heimnetz. Verbinde ihn mit dem WLAN oder dem Router.")),
-      page.links.length > 1 ? h("details", {}, h("summary", {}, t("Link does not open?", "Link geht nicht auf?")), ...page.links.slice(1).map((other) => h("div", { class: "link-row" }, h("code", {}, other), h("button", { type: "button", onclick: () => copy(other) }, t("Copy", "Kopieren"))))) : null,
-      h("p", { class: "fine muted" }, t("Same Wi-Fi needed (no guest network). If Windows asks, allow access for private networks.", "Alle brauchen dasselbe WLAN (kein Gastnetz). Fragt Windows nach, erlaube den Zugriff für private Netzwerke."))));
+      link ? h("div", { class: "link-row" }, h("code", {}, link), h("button", { type: "button", onclick: () => copy(link) }, t("Copy", "Kopieren"))) : h("p", { class: "warn" }, t("This computer has no home-network address. Connect it to Wi-Fi or your router.", "Dieser Computer hat keine Adresse im Heimnetz. Verbinde ihn mit dem WLAN oder dem Router.")),
+      page.links.length > 1 ? h("details", {}, h("summary", {}, t("Link not opening?", "Link geht nicht auf?")), ...page.links.slice(1).map((other) => h("div", { class: "link-row" }, h("code", {}, other), h("button", { type: "button", onclick: () => copy(other) }, t("Copy", "Kopieren"))))) : null,
+      h("p", { class: "fine muted" }, t("Same Wi-Fi required (no guest network). If Windows asks, allow access for private networks.", "Alle brauchen dasselbe WLAN (kein Gastnetz). Fragt Windows nach, erlaube den Zugriff für private Netzwerke."))));
   }
   async function copy(text) {
     try { await navigator.clipboard.writeText(text); toast(t("Link copied", "Link kopiert")); }
@@ -296,7 +296,7 @@ const FriendsPage = typeof document === "undefined" ? { start() {} } : (() => {
     const last = lines.length ? lines[lines.length - 1].n : 0;
     if (page.chatSeen === last && box.childElementCount) return;
     page.chatSeen = last;
-    box.replaceChildren(...(lines.length ? lines.map((line) => h("p", {}, h("strong", {}, line.name), " ", h("span", {}, line.text))) : [h("p", { class: "muted" }, t("Nobody has written yet.", "Noch keine Nachricht."))]));
+    box.replaceChildren(...(lines.length ? lines.map((line) => h("p", {}, h("strong", {}, line.name), " ", h("span", {}, line.text))) : [h("p", { class: "muted" }, t("No messages yet.", "Noch keine Nachricht."))]));
     box.scrollTop = box.scrollHeight;
   }
 
