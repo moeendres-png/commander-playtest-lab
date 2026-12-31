@@ -178,10 +178,10 @@ const StudioWishlist = (() => {
     return Number.isInteger(value) && value > 0 ? value : null;
   }
 
-  // Integer cents as German euro text ("1.234,56 €"); anything else is "unbekannt".
+  // Integer cents as German euro text ("1.234,56 €"); anything else is unknown.
   function formatEur(cents) {
     const value = validCents(cents);
-    if (value === null) return UNKNOWN;
+    if (value === null) return copy("unknown", UNKNOWN);
     const euros = String(Math.floor(value / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
     return `${euros},${String(value % 100).padStart(2, "0")} €`;
   }

@@ -194,11 +194,12 @@ def spread_candidates(
         in_deck[card.card_id] = in_deck.get(card.card_id, 0) + card.quantity
     commanders = [card.card_id for card in working if card.zone == "commander"]
     identity: frozenset[str] = frozenset() if commanders else frozenset("WUBRG")
-    for card_id in commanders:
-        found = db.execute(
-            "SELECT color_identity FROM card_fact WHERE card_id = ?", (card_id,)
-        ).fetchone()
-        identity |= color_set(found["color_identity"] if found else None)
+    if commanders:
+        cmd_meta = builder.card_metadata_by_id(db, commanders)
+        for card_id in commanders:
+            found = cmd_meta.get(card_id)
+            raw_ci = found["color_identity"] if found else None
+            identity |= color_set(None if raw_ci is None else str(raw_ci))
     wanted = fold_name(query)
     german = load_german_names()
     pool = 0

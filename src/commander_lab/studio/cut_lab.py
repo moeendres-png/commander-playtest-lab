@@ -63,17 +63,7 @@ def cut_suggestions(
     hits = builder._corpus_hits(store, commanders) if commanders else {}
 
     ids = [str(row["card_id"]) for row in rows]
-    roles: dict[str, list[str]] = {}
-    db = store.connection
-    for start in range(0, len(ids), 500):
-        chunk = ids[start : start + 500]
-        marks = ",".join("?" * len(chunk))
-        for row in db.execute(
-            "SELECT c.card_id, r.role FROM card_fact c JOIN card_role r USING (oracle_id) "
-            f"WHERE c.card_id IN ({marks}) ORDER BY r.role",
-            chunk,
-        ):
-            roles.setdefault(str(row["card_id"]), []).append(str(row["role"]))
+    roles = builder.card_roles_by_id(store.connection, ids)
 
     role_counts: Counter[str] = Counter()
     for row in rows:

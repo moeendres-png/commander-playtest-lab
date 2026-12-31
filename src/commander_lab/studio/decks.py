@@ -942,10 +942,14 @@ def parse_decklist_text(
     store: StudioStore,
     commander_names: Sequence[str],
     text: str,
+    *,
+    include_unowned: bool = False,
 ) -> dict[str, object]:
     """Parse decklist text (plain, Arena, MTGO, Moxfield, Archidekt, Deckstats, or CSV)
-    against the commander's legal collection pool. Cards not in the collection or outside
-    color identity are listed neutrally by name without any price or purchase wording.
+    against the commander's legal collection pool (or, with ``include_unowned=True``, against
+    all legal in-identity public cards as ``scryfall:<oracle_id>``). Cards not in the
+    collection or outside color identity are listed neutrally by name without any price or
+    purchase wording.
     """
     import csv
     import io
@@ -1061,7 +1065,7 @@ def parse_decklist_text(
                 )
                 return
             matched_qty[cid] = matched_qty.get(cid, 0) + qty
-            matched_info[cid] = found
+            matched_info[cid] = {**found, "in_collection": True}
             return
         name = german_name or variants[-1]
         if pub is not None:
@@ -1078,6 +1082,19 @@ def parse_decklist_text(
                         else "nicht Commander-legal",
                     }
                 )
+                return
+            if include_unowned and pub.get("oracle_id"):
+                cid = f"scryfall:{pub['oracle_id']}"
+                if cid in cmd_set:
+                    return
+                matched_qty[cid] = matched_qty.get(cid, 0) + qty
+                matched_info[cid] = {
+                    "card_id": cid,
+                    "oracle_id": str(pub["oracle_id"]),
+                    "name": str(pub["name"]),
+                    "available": 0,
+                    "in_collection": False,
+                }
                 return
             not_in_collection_qty += qty
             not_in_collection.append(
@@ -1251,6 +1268,7 @@ def parse_decklist_text(
             "name": matched_info[cid]["name"],
             "quantity": qty,
             "available": matched_info[cid]["available"],
+            "in_collection": bool(matched_info[cid].get("in_collection", True)),
         }
         for cid, qty in matched_qty.items()
     ]

@@ -62,9 +62,12 @@ if (typeof document !== "undefined") (() => {
   let data = null, chosen = null, ticket = 0;
   // D and F stay folded: they hold most cards and hardly any decision.
   const shown = { S: PAGE, A: PAGE, B: PAGE, C: PAGE, D: 0, F: 0 };
-  const role = (key) => (key ? text(ROLES_EN[key] || key, data.roles[key] || key) : "");
+  const role = (key) => (key ? text((data && data.roles_en && data.roles_en[key]) || ROLES_EN[key] || key, (data && data.roles && data.roles[key]) || key) : "");
   const signed = (value) => (value > 0 ? `+${value}` : value < 0 ? `−${-value}` : "±0");
   const button = (label, onclick, props = {}) => h("button", { type: "button", onclick, ...props }, label);
+  const rememberCommander = (name) => {
+    try { localStorage.setItem("studio-commander", name); } catch (error) { /* private mode */ }
+  };
 
   function options(select, entries) {
     const before = select.value;
@@ -73,7 +76,10 @@ if (typeof document !== "undefined") (() => {
   }
   function controls() {
     $("decks").replaceChildren(...Object.entries(DECKS).map(([key, name]) => h("a", {
-      class: "chip", href: "bewertungen.html?commander=" + encodeURIComponent(name), "aria-current": key === deck ? "page" : null,
+      class: "chip",
+      href: "bewertungen.html?commander=" + encodeURIComponent(name),
+      "aria-current": key === deck ? "page" : null,
+      onclick: () => rememberCommander(name),
     }, name.split(",")[0])));
     $("usage").href = "tierliste.html?commander=" + encodeURIComponent(DECKS[deck]);
     $("seats").replaceChildren(...[4, 5, 6, 7, 8].map((count) => button(
@@ -181,8 +187,19 @@ if (typeof document !== "undefined") (() => {
       ? [h("dt", {}, text("Rank in role", "Platz in Aufgabe")),
         h("dd", {}, text(`#${num(card.role_rank, 0)} of ${num(card.role_total, 0)} (${role(card.role)})`, `Platz ${num(card.role_rank, 0)} von ${num(card.role_total, 0)} (${role(card.role)})`))]
       : [];
-    const inspect = card.owned && card.card_id
-      ? h("a", { class: "button", href: `${$("usage").href}#inspect=${encodeURIComponent(card.card_id)}&oracle=${encodeURIComponent(card.oracle_id)}` }, text("Add to deck →", "Ins Deck →")) : null;
+    const targetCardId = card.card_id || (card.oracle_id ? `scryfall:${card.oracle_id}` : "");
+    const addHref = card.owned && card.card_id
+      ? `${$("usage").href}#inspect=${encodeURIComponent(card.card_id)}&oracle=${encodeURIComponent(card.oracle_id)}`
+      : (targetCardId
+        ? `index.html?commander=${encodeURIComponent(DECKS[deck])}&unowned=1&open=${encodeURIComponent(targetCardId)}`
+        : null);
+    const inspect = addHref
+      ? h("a", {
+        class: "button",
+        href: addHref,
+        onclick: () => rememberCommander(DECKS[deck]),
+      }, text("Add to deck →", "Ins Deck →"))
+      : null;
     $("detail").hidden = false;
     $("detail").replaceChildren(...StudioUI.kids(
       button("×", () => { $("detail").hidden = true; chosen = null; render(); }, { class: "ghost close", "aria-label": text("Close", "Schließen") }),
@@ -216,6 +233,17 @@ if (typeof document !== "undefined") (() => {
       filterOptions();
       if (first) $("owner").value = TierBoard.firstOwner(data);
       $("loading").textContent = "";
+      if ($("how-guide")) {
+        $("how-guide").textContent = data.by_task
+          ? text(
+            "Every card with a value was read for Tam by the same task-based guide (five sub-marks from 0 to 4) and mapped to 0–100 at a six-player table. Cards from 35 points and all 319 Planeswalkers were read twice; the mean counts. S from 90, A from 75, B from 60, C from 45, D from 25, otherwise F.",
+            "Jede Karte mit Wert wurde für Tam nach demselben aufgabenbasierten Leitfaden (fünf Teilnoten von 0 bis 4) gelesen und auf 0 bis 100 an einem Tisch mit sechs Spielern abgebildet. Karten ab 35 Punkten sowie alle 319 Planeswalker wurden zweimal gelesen, gezählt wird das Mittel. S ab 90, A ab 75, B ab 60, C ab 45, D ab 25, sonst F."
+          )
+          : text(
+            "Every card with a value was read for this commander by the same guide and got a value from 0 to 100 at a six-player table. Cards from 50 points were read twice; the mean counts. S from 90, A from 75, B from 60, C from 45, D from 25, otherwise F.",
+            "Jede Karte mit Wert wurde für diesen Commander nach demselben Leitfaden gelesen und bekam einen Wert von 0 bis 100 an einem Tisch mit sechs Spielern. Karten ab 50 Punkten wurden zweimal gelesen, gezählt wird das Mittel. S ab 90, A ab 75, B ab 60, C ab 45, D ab 25, sonst F."
+          );
+      }
       const c = data.counts;
       const mode = data.by_task ? text(" (rated by task)", " (nach Aufgaben bewertet)") : "";
       $("coverage").textContent = text(
