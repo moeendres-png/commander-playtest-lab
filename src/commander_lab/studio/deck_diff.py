@@ -347,28 +347,17 @@ def diff_impact(
             builder._corpus_hits(store, base_commanders) if base_commanders else {},
         ),
     }
-    roles: dict[str, list[str]] = {}
-    facts: dict[str, tuple[str, object]] = {}
     changed_ids = [
         str(item["card_id"])
         for key in ("added", "removed", "changed")
         for item in result[key]  # type: ignore[attr-defined]
     ]
     db = store.connection
-    for start in range(0, len(changed_ids), 500):
-        chunk = changed_ids[start : start + 500]
-        marks = ",".join("?" * len(chunk))
-        for row in db.execute(
-            f"SELECT card_id, oracle_name, mana_value FROM card_fact WHERE card_id IN ({marks})",
-            chunk,
-        ):
-            facts[str(row["card_id"])] = (str(row["oracle_name"]), row["mana_value"])
-        for row in db.execute(
-            "SELECT c.card_id, r.role FROM card_fact c JOIN card_role r USING (oracle_id) "
-            f"WHERE c.card_id IN ({marks}) ORDER BY r.role",
-            chunk,
-        ):
-            roles.setdefault(str(row["card_id"]), []).append(str(row["role"]))
+    meta = builder.card_metadata_by_id(db, changed_ids)
+    roles = builder.card_roles_by_id(db, changed_ids)
+    facts: dict[str, tuple[str, object]] = {
+        cid: (str(info["oracle_name"]), info["mana_value"]) for cid, info in meta.items()
+    }
     for key in ("added", "removed", "changed"):
         sizes, hits = sides["base" if key == "removed" else "target"]
         of = sizes.get(cohort)

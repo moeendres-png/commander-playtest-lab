@@ -496,6 +496,8 @@ def _catalog_rows(
     two callers of one request and later requests share one read."""
 
     def compute() -> tuple[frozenset[str], tuple[_CatalogRow, ...]]:
+        from . import builder
+
         db = store.connection
         has_scryfall_join = (
             db.execute(
@@ -505,13 +507,13 @@ def _catalog_rows(
         )
         identity: frozenset[str] = frozenset()
         if commanders:
-            rows_cmd = db.execute(
-                f"SELECT color_identity FROM card_fact WHERE oracle_name IN ({','.join('?' for _ in commanders)})",
-                tuple(commanders),
-            ).fetchall()
             merged: set[str] = set()
-            for r in rows_cmd:
-                merged.update(decks.color_set(r["color_identity"]))
+            for cmd_name in commanders:
+                try:
+                    cmd_identity, _ = builder.commander_identity(store, [cmd_name])
+                except KeyError:
+                    continue
+                merged.update(cmd_identity)
             identity = frozenset(merged)
 
         if has_scryfall_join:

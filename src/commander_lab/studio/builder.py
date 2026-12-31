@@ -309,6 +309,23 @@ def _cohort_sizes_uncached(store: StudioStore, commander_names: Sequence[str]) -
     return sizes
 
 
+def compare_cohort(sizes: Mapping[str, int]) -> str:
+    """Commander-appropriate secondary comparison cohort beside ``all``.
+
+    Uses ``tuned`` (brackets 4+5) when present, otherwise Tam's primary reference cohort
+    ``tam:active_91`` (or ``tam:curated_b2_4`` if only that cohort exists), keeping Tam cohorts
+    strictly separate and never blending them. Falls back to ``tuned`` when no secondary cohort
+    exists so empty-store contracts stay unchanged.
+    """
+    if sizes.get("tuned"):
+        return "tuned"
+    if sizes.get("tam:active_91"):
+        return "tam:active_91"
+    if sizes.get("tam:curated_b2_4"):
+        return "tam:curated_b2_4"
+    return "tuned"
+
+
 def _corpus_deck_ids(store: StudioStore, commander_names: Sequence[str]) -> frozenset[str]:
     """The non-duplicate source decks bound to the commander (remembered per store state)."""
 
@@ -566,6 +583,82 @@ def role_names(db: sqlite3.Connection) -> dict[str, list[str]]:
     roles: dict[str, list[str]] = {}
     for row in db.execute("SELECT oracle_id, role FROM card_role ORDER BY role"):
         roles.setdefault(str(row["oracle_id"]), []).append(str(row["role"]))
+    return roles
+
+
+def card_metadata_by_id(
+    db: sqlite3.Connection, card_ids: Iterable[str]
+) -> dict[str, dict[str, object]]:
+    """Read-only metadata resolver for both collection ``card_fact`` rows and unmaterialized
+    ``scryfall:<oracle_id>`` draft cards. Never writes to SQLite; unknown IDs are omitted."""
+    unique_ids = list(dict.fromkeys(str(cid) for cid in card_ids if cid))
+    found: dict[str, dict[str, object]] = {}
+    for start in range(0, len(unique_ids), 500):
+        chunk = unique_ids[start : start + 500]
+        marks = ",".join("?" * len(chunk))
+        for row in db.execute(
+            "SELECT card_id, oracle_id, oracle_name, mana_value, game_changer, fact_source, "
+            f"color_identity FROM card_fact WHERE card_id IN ({marks})",
+            chunk,
+        ):
+            cid = str(row["card_id"])
+            found[cid] = {
+                "card_id": cid,
+                "oracle_id": str(row["oracle_id"]) if row["oracle_id"] is not None else "",
+                "oracle_name": str(row["oracle_name"]),
+                "mana_value": row["mana_value"],
+                "game_changer": row["game_changer"],
+                "fact_source": row["fact_source"],
+                "color_identity": row["color_identity"],
+            }
+        missing_oids = [
+            cid[9:]
+            for cid in chunk
+            if cid not in found and cid.startswith("scryfall:") and len(cid) > 9
+        ]
+        if missing_oids:
+            smarks = ",".join("?" * len(missing_oids))
+            for row in db.execute(
+                "SELECT oracle_id, name, mana_value, game_changer, color_identity "
+                f"FROM scryfall_card WHERE oracle_id IN ({smarks})",
+                missing_oids,
+            ):
+                oid = str(row["oracle_id"])
+                cid = f"scryfall:{oid}"
+                found[cid] = {
+                    "card_id": cid,
+                    "oracle_id": oid,
+                    "oracle_name": str(row["name"]),
+                    "mana_value": row["mana_value"],
+                    "game_changer": row["game_changer"],
+                    "fact_source": "scryfall",
+                    "color_identity": row["color_identity"],
+                }
+    return found
+
+
+def card_roles_by_id(db: sqlite3.Connection, card_ids: Iterable[str]) -> dict[str, list[str]]:
+    """Read-only Tagger role resolver for both ``card_fact`` and unmaterialized
+    ``scryfall:<oracle_id>`` cards. Never writes to SQLite."""
+    meta = card_metadata_by_id(db, card_ids)
+    by_oracle: dict[str, list[str]] = {}
+    for cid, info in meta.items():
+        oid = str(info["oracle_id"] or "")
+        if oid:
+            by_oracle.setdefault(oid, []).append(cid)
+    oracle_ids = list(by_oracle)
+    roles: dict[str, list[str]] = {}
+    for start in range(0, len(oracle_ids), 500):
+        chunk = oracle_ids[start : start + 500]
+        marks = ",".join("?" * len(chunk))
+        for row in db.execute(
+            f"SELECT oracle_id, role FROM card_role WHERE oracle_id IN ({marks}) ORDER BY role",
+            chunk,
+        ):
+            oid = str(row["oracle_id"])
+            role = str(row["role"])
+            for cid in by_oracle.get(oid, ()):
+                roles.setdefault(cid, []).append(role)
     return roles
 
 
@@ -2530,11 +2623,14 @@ def _change_draft_card(
     if delta == 1:
         # only a card the builder would offer: owned, commander legal, inside the identity
         identity: frozenset[str] = frozenset()
+        cmd_meta = card_metadata_by_id(db, commanders) if commanders else {}
         for commander_id in commanders:
-            row = db.execute(
-                "SELECT color_identity FROM card_fact WHERE card_id = ?", (commander_id,)
-            ).fetchone()
-            identity |= color_set(row["color_identity"] if row else None)
+            found_cmd = cmd_meta.get(commander_id)
+            identity |= color_set(
+                str(found_cmd["color_identity"])
+                if found_cmd and found_cmd["color_identity"] is not None
+                else None
+            )
         if card["owned_id"] is None:
             raise DraftChangeRefused(f"{name} ist nicht in deiner Sammlung.")
         if not card["commander_legal"]:

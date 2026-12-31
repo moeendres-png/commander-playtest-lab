@@ -360,15 +360,15 @@ def test_corpus_audit_js_shows_n_of_n_and_unknown_never_zero() -> None:
         " const ok = makeSlot();"
         " await mountCorpusAudit(ok, {h, cohortName, commander: 'Chulane, Teller of Tales',"
         "   api: async () => answer});"
-        " const other = makeSlot();"
-        " await mountCorpusAudit(other, {h, cohortName, commander: 'Someone Else',"
+        " const empty = makeSlot();"
+        " await mountCorpusAudit(empty, {h, cohortName, commander: '',"
         "   api: async () => { throw new Error('must not be asked'); }});"
         " const undated = makeSlot();"
         " renderCorpusAudit(undated, {...answer, card_facts_snapshot_date: 'unbekannt',"
         "   card_facts_age_days: 'unbekannt'}, {h, cohortName});"
         " const bad = makeSlot();"
         " renderCorpusAudit(bad, {schema: 'other'}, {h, cohortName});"
-        " return {ok: ok.text(), other: other.text(), undated: undated.text(), bad: bad.text()};"
+        " return {ok: ok.text(), empty: empty.text(), undated: undated.text(), bad: bad.text()};"
         "})()"
     )
     ok = out["ok"]  # type: ignore[index]
@@ -390,7 +390,7 @@ def test_corpus_audit_js_shows_n_of_n_and_unknown_never_zero() -> None:
     assert "Card facts as of latest fetch: 2026-11-10 (9 days old)." in ok
     assert "low" not in json.dumps(out) and "subhead" not in json.dumps(out)
     assert "decks with findings remain included in all counts above" in ok
-    assert out["other"] is None  # type: ignore[index]  # another commander: slot untouched
+    assert out["empty"] is None  # type: ignore[index]  # missing commander: slot untouched
     assert "Card facts as of: unknown." in out["undated"]  # type: ignore[index]
     assert "unknown (unreadable response)" in out["bad"]  # type: ignore[index]
 

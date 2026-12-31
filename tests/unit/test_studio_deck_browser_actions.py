@@ -408,6 +408,21 @@ const sandbox = {
             unresolved_cards: [{ name: 'Unknown Card', quantity: 1 }],
           };
         }
+        if (body && body.item_id === 'source:cd_03') {
+          return {
+            deck_id: 'kopie-no-cmd',
+            name: 'Kopie: No Cmd',
+            branch: 'main',
+            revision_id: 'kopie-no-cmd@9999',
+            commanders: [],
+            commander_in_collection: false,
+            source_total_cards: 100,
+            copied_total_cards: 99,
+            owned_cards: 40,
+            unowned_cards: 59,
+            unresolved_cards: [],
+          };
+        }
         return {
           deck_id: 'kopie-test',
           name: 'Kopie: Test Deck',
@@ -420,6 +435,17 @@ const sandbox = {
           owned_cards: 40,
           unowned_cards: 60,
           unresolved_cards: [],
+        };
+      }
+      if (url.includes('source:cd_03') || url.includes('source%3Acd_03')) {
+        return {
+          id: 'source:cd_03',
+          origin: 'source',
+          name: 'No Cmd Deck',
+          platform: 'moxfield',
+          url: '',
+          commanders: [],
+          cards: [],
         };
       }
       if (url.includes('source:cd_02') || url.includes('source%3Acd_02')) {
@@ -490,7 +516,7 @@ vm.runInNewContext(fs.readFileSync('decks.js', 'utf8'), sandbox);
   const detailText = flat.flatMap((n) => n.children.filter((c) => typeof c === 'string')).join(' ');
   const pendingToastVal = sessionMap.get('studio.pendingToast');
 
-  // Also test commander_in_collection === false path in decks.js (no navigation, warning statusNote)
+  // Unowned commander with recognized name (e.g. Tam) still opens in BUILD
   toasts.length = 0;
   navigated = null;
   await sandbox.openDeckDetail({ id: 'source:cd_02', name: 'Unowned Cmd Deck' });
@@ -502,11 +528,21 @@ vm.runInNewContext(fs.readFileSync('decks.js', 'utf8'), sandbox);
   };
   flatWalk(elements['modal-box'], modalNodes);
   const copyBtn2 = modalNodes.find((n) => n.id === 'deck-detail-copy-builder');
-  const note2 = modalNodes.find((n) => n.id === 'deck-detail-action-status');
   await copyBtn2.listeners.click[0]();
   const unownedCmdNavigated = navigated;
-  const unownedCmdNote = note2 ? note2.textContent : '';
-  const unownedCmdNoteHidden = note2 ? note2.hidden : true;
+
+  // Empty commanders fallback: no navigation, warning statusNote
+  toasts.length = 0;
+  navigated = null;
+  await sandbox.openDeckDetail({ id: 'source:cd_03', name: 'No Cmd Deck' });
+  const modalNodes3 = [];
+  flatWalk(elements['modal-box'], modalNodes3);
+  const copyBtn3 = modalNodes3.find((n) => n.id === 'deck-detail-copy-builder');
+  const note3 = modalNodes3.find((n) => n.id === 'deck-detail-action-status');
+  await copyBtn3.listeners.click[0]();
+  const noCmdNavigated = navigated;
+  const noCmdNote = note3 ? note3.textContent : '';
+  const noCmdNoteHidden = note3 ? note3.hidden : true;
 
   // Test app.js ?deck=&branch= query selection and history.replaceState cleanup
   const appJs = fs.readFileSync('app.js', 'utf8');
@@ -571,8 +607,9 @@ vm.runInNewContext(fs.readFileSync('decks.js', 'utf8'), sandbox);
     browserText,
     pendingToast: pendingToastVal,
     unownedCmdNavigated,
-    unownedCmdNote,
-    unownedCmdNoteHidden,
+    noCmdNavigated,
+    noCmdNote,
+    noCmdNoteHidden,
     appSelectedDeck: appSandbox.state.deckId,
     appSelectedBranch: appSandbox.state.branch,
     appReplacedUrl: replacedUrl,
@@ -607,9 +644,13 @@ vm.runInNewContext(fs.readFileSync('decks.js', 'utf8'), sandbox);
     assert "2/3" in out["browserText"]
     assert "2 source decks + 1 saved Studio deck" in out["browserText"]
     assert "Gespeicherter Testname" in out["browserText"]
-    assert out["unownedCmdNavigated"] is None
-    assert out["unownedCmdNoteHidden"] is False
-    assert "The commander is not in your collection" in out["unownedCmdNote"]
+    assert (
+        out["unownedCmdNavigated"]
+        == "index.html?commander=Missing%20Commander&deck=kopie-unowned-cmd&branch=main"
+    )
+    assert out["noCmdNavigated"] is None
+    assert out["noCmdNoteHidden"] is False
+    assert "No commander was recognized" in out["noCmdNote"]
     assert out["appSelectedDeck"] == "kopie-test"
     assert out["appSelectedBranch"] == "alt"
     assert out["appReplacedUrl"] == "/index.html?commander=Test+Commander"

@@ -62,6 +62,27 @@ ROLES: Final[Mapping[str, str]] = {
     "koerper": "Kreatur ohne Aufgabe",
     "sonstiges": "Sonstiges",
 }
+ROLES_EN: Final[Mapping[str, str]] = {
+    "ramp": "Ramp",
+    "fixing": "Color fixing",
+    "land": "Land",
+    "kartenvorteil": "Card advantage",
+    "suche": "Tutor",
+    "entfernung": "Removal",
+    "massenentfernung": "Board wipe",
+    "konter": "Counterspell",
+    "schutz": "Protection",
+    "bounce": "Bounce",
+    "landfall": "Landfall",
+    "planeswalker": "Planeswalker",
+    "motor": "Engine",
+    "token": "Tokens",
+    "abschluss": "Finisher",
+    "rueckholung": "Recursion",
+    "stoerung": "Disruption",
+    "koerper": "Body without role",
+    "sonstiges": "Other",
+}
 CONFIDENCES: Final[Mapping[str, str]] = {"s": "sicher", "m": "mittel", "u": "unsicher"}
 _BLOCK_NAME: Final = re.compile(r"\d{8}-[a-z0-9-]+\.jsonl")
 

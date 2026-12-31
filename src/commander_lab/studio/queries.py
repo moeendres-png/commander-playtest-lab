@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 from collections.abc import Sequence
 
-from .builder import bound_to
+from .builder import bound_to, commander_identity
 from .decks import color_set
 from .store import COUNTED_SECTIONS, StudioStore
 
@@ -13,14 +13,9 @@ from .store import COUNTED_SECTIONS, StudioStore
 def legal_pool(store: StudioStore, commander_names: list[str]) -> list[sqlite3.Row]:
     """Cards of the collection a deck under these commanders may use, by the stored data:
     Commander-legal and inside the commanders' color identity. ``available`` may be 0."""
-    identity: frozenset[str] = frozenset()
-    for name in commander_names:
-        row = store.connection.execute(
-            "SELECT color_identity FROM card_fact WHERE oracle_name = ?", (name,)
-        ).fetchone()
-        if row is None:
-            raise KeyError(name)
-        identity |= color_set(row["color_identity"])
+    identity: frozenset[str] = (
+        commander_identity(store, commander_names)[0] if commander_names else frozenset()
+    )
     rows = store.connection.execute(
         "SELECT c.card_id, c.oracle_name, c.color_identity, c.type_line, c.mana_value, "
         "i.available_lower_bound AS available, i.reserved "

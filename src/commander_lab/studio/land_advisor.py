@@ -394,9 +394,12 @@ def land_candidates(
     *,
     cohort: str = "all",
     min_share: float = 0.20,
+    include_unowned: bool = False,
 ) -> list[dict[str, object]]:
-    """Free non-basic lands of the commander's legal collection pool that are not in the
-    deck and appear in at least ``min_share`` of ``cohort`` (unknown frequencies sorted last).
+    """Non-basic lands of the commander's legal pool that are not in the deck and appear in at
+    least ``min_share`` of ``cohort`` (unknown frequencies sorted last). With
+    ``include_unowned=True``, unowned and reserved legal lands within the commander's colour
+    identity are also considered (no prices).
 
     Marks are never read or used for ordering. Unknown produced colours stay ``None``.
     """
@@ -430,6 +433,9 @@ def land_candidates(
         )
         if cid and str(zone) in ("main", "commander") and int(qty or 0) > 0:
             in_deck_ids.add(str(cid))
+    in_deck_oracles = {
+        cid[9:] for cid in in_deck_ids if cid.startswith("scryfall:") and len(cid) > 9
+    }
 
     cohorts = builder.cohort_sizes(store, commander_names)
     hits = builder._corpus_hits(store, commander_names)
@@ -439,36 +445,42 @@ def land_candidates(
     from .decks import color_set
 
     keyed: list[tuple[int, float, str, dict[str, object]]] = []
-    for row in store.connection.execute(
-        "SELECT c.card_id, c.oracle_name, c.color_identity, c.type_line, "
-        "c.is_basic_land, c.layout, c.produced_mana, i.available_lower_bound "
-        "FROM card_fact c JOIN inventory i USING (card_id) "
-        "WHERE c.commander_legal = 1 ORDER BY c.oracle_name"
-    ):
-        if not color_set(row["color_identity"]) <= identity:
-            continue
-        card_id = str(row["card_id"])
-        if card_id in in_deck_ids or str(row["oracle_name"]) in in_deck_names:
-            continue
-        available = int(row["available_lower_bound"] or 0)
-        if available <= 0:
-            continue
+
+    def append_land(
+        *,
+        card_id: str,
+        oracle_id: str,
+        name: str,
+        row: Mapping[str, object] | sqlite3.Row,
+        is_basic_flag: object,
+        available: int,
+        in_collection: bool,
+    ) -> None:
+        if not color_set(_text(row, "color_identity")) <= identity:
+            return
+        if (
+            card_id in in_deck_ids
+            or name in in_deck_names
+            or (oracle_id and oracle_id in in_deck_oracles)
+        ):
+            return
+        if not include_unowned and available <= 0:
+            return
         type_line = _text(row, "type_line")
         front_type = _front(type_line)
-        if "Land" not in front_type or bool(row["is_basic_land"]):
-            continue
-        if any(word in _BASIC_COLOUR for word in front_type.split()) and "Basic" in front_type:
-            continue
+        if "Land" not in front_type or bool(is_basic_flag):
+            return
+        if "Basic" in front_type.split():
+            return
         colours_set, known_colours = _produced(row, front_type)
         colours_out: list[str] | None = (
             [c for c in COLOURS if c in colours_set] if known_colours else None
         )
-        name = str(row["oracle_name"])
         if of > 0:
             hits_int = int(hits.get(name, {}).get(cohort, 0))
             share_float = round(hits_int / of, 4)
             if share_float < min_share:
-                continue
+                return
             decks_val: int | None = hits_int
             share_val: float | None = share_float
             sort_key = (0, -share_float, name)
@@ -487,10 +499,55 @@ def land_candidates(
                     "of": of,
                     "share": share_val,
                     "available": available,
+                    "in_collection": in_collection,
                     "small_group": small_group,
                 },
             )
         )
+
+    seen_fact_oracles: set[str] = set()
+    join_kind = "LEFT " if include_unowned else ""
+    for row in store.connection.execute(
+        "SELECT c.card_id, c.oracle_id, c.oracle_name, c.color_identity, c.type_line, "
+        "c.is_basic_land, c.layout, c.produced_mana, i.owned_lower_bound, i.available_lower_bound "
+        f"FROM card_fact c {join_kind}JOIN inventory i USING (card_id) "
+        "WHERE c.commander_legal = 1 ORDER BY c.oracle_name"
+    ):
+        cid = str(row["card_id"])
+        oid = str(row["oracle_id"] or "")
+        if oid:
+            seen_fact_oracles.add(oid)
+            if cid in in_deck_ids:
+                in_deck_oracles.add(oid)
+        append_land(
+            card_id=cid,
+            oracle_id=oid,
+            name=str(row["oracle_name"]),
+            row=row,
+            is_basic_flag=row["is_basic_land"],
+            available=int(row["available_lower_bound"] or 0),
+            in_collection=int(row["owned_lower_bound"] or 0) > 0,
+        )
+
+    if include_unowned:
+        for row in store.connection.execute(
+            "SELECT oracle_id, name, color_identity, type_line, layout, produced_mana "
+            "FROM scryfall_card "
+            "WHERE commander_legality = 'legal' AND type_line LIKE '%Land%' ORDER BY name"
+        ):
+            oid = str(row["oracle_id"] or "")
+            if not oid or oid in seen_fact_oracles:
+                continue
+            append_land(
+                card_id=f"scryfall:{oid}",
+                oracle_id=oid,
+                name=str(row["name"]),
+                row=row,
+                is_basic_flag="Basic" in _front(_text(row, "type_line")).split(),
+                available=0,
+                in_collection=False,
+            )
+
     keyed.sort(key=lambda entry: entry[:3])
     return [entry[3] for entry in keyed]
 

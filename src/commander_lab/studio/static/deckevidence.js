@@ -23,9 +23,14 @@ function evidenceDisplayColumn(column, commander) {
   if (deckevidenceGerman) return column; // First-party column descriptions already arrive in German.
   const unknownUsage = "unknown (no source deck lists the card)";
   const unknownRole = "unknown (no role)";
+  const compareLabels = {
+    "tam:active_91": ["Tam active reference (91)", "Source decks: Tam active (91)", "Group “tam:active_91” (Tam active reference); overlaps “all” (n/N)", unknownUsage],
+    "tam:curated_b2_4": ["Tam curated Brackets 2–4", "Source decks: Tam curated (B2–4)", "Group “tam:curated_b2_4” (Tam curated Brackets 2–4); overlaps “all” (n/N)", unknownUsage],
+  };
+  const compareKey = column.cohort || "tuned";
   const labels = {
     decks_all: [`Decks for ${commander}`, "Source decks: all", `How many of the source decks for ${commander} in the “all” group play the card (n/N)`, unknownUsage],
-    decks_tuned: ["Derived from brackets 4 and 5", "Source decks: tuned", "The “tuned” group is derived from brackets 4 and 5 and overlaps “all” (n/N)", unknownUsage],
+    decks_tuned: compareLabels[compareKey] || ["Derived from brackets 4 and 5", "Source decks: tuned", "The “tuned” group is derived from brackets 4 and 5 and overlaps “all” (n/N)", unknownUsage],
     edhrec: [`Page shown in each cell (pages for ${commander})`, "EDHREC share", `Share of decks on a stored EDHREC page for ${commander} (n/N). A cell names “Main page” only for the commander's own page; other pages use the stored page name.`, "no row"],
     shells: [`Count for ${commander}, no denominator`, "Spellbook shells", `Count of combo shells containing the card for ${commander} (color identity and card pool), without a denominator`, "no row"],
     combos: [`Stored combos for ${commander}`, "Combo involvement", `Stored combos for ${commander} that contain the card (n out of all listed combos)`, "no stored combo list"],
@@ -127,9 +132,12 @@ function evidenceCellText(key, cell) {
   }
 }
 
-function evidenceFooterText(key, footer, groups) {
+function evidenceFooterText(key, footer, groups, compareGroup = "tuned") {
   if (key === "decks_all") return (deckevidenceGerman ? `N = ${evidenceNumber(footer.decks_all.of)}${groups.all.small_group ? " (kleine Gruppe)" : ""}` : `N = ${evidenceNumber(footer.decks_all.of)}${groups.all.small_group ? " (small group)" : ""}`);
-  if (key === "decks_tuned") return footer.decks_tuned.of ? (deckevidenceGerman ? `N = ${evidenceNumber(footer.decks_tuned.of)}${groups.tuned.small_group ? " (kleine Gruppe)" : ""}` : `N = ${evidenceNumber(footer.decks_tuned.of)}${groups.tuned.small_group ? " (small group)" : ""}`) : (deckevidenceGerman ? "keine Decks in dieser Gruppe" : "no decks in this group");
+  if (key === "decks_tuned") {
+    const cmp = (groups && (groups[compareGroup] || groups.tuned)) || { small_group: false };
+    return footer.decks_tuned.of ? (deckevidenceGerman ? `N = ${evidenceNumber(footer.decks_tuned.of)}${cmp.small_group ? " (kleine Gruppe)" : ""}` : `N = ${evidenceNumber(footer.decks_tuned.of)}${cmp.small_group ? " (small group)" : ""}`) : (deckevidenceGerman ? "keine Decks in dieser Gruppe" : "no decks in this group");
+  }
   if (key === "fit") {
     if (footer.fit.baseline === null) return (deckevidenceGerman ? "Grundwert unbekannt" : "baseline unknown");
     return (deckevidenceGerman ? `Grundwert ${evidencePercent(footer.fit.baseline)} (${evidenceNumber(footer.fit.decks)} Quelldecks, ${evidenceNumber(footer.fit.deck_cards)} Karten)` : `Baseline ${evidencePercent(footer.fit.baseline)} (${evidenceNumber(footer.fit.decks)} source decks, ${evidenceNumber(footer.fit.deck_cards)} cards)`);
@@ -139,6 +147,7 @@ function evidenceFooterText(key, footer, groups) {
 
 // The plain text of the visible table for the Owner's notes: tab separated, only the shown counts.
 function evidenceTextTable(data, columns, cards) {
+  const compareGroup = data.compare_group || "tuned";
   const lines = [[(deckevidenceGerman ? "Karte" : "Card"), ...columns.map((column) => column.label)].join("\t")];
   for (const card of cards) {
     const cells = columns.map((column) => {
@@ -148,7 +157,7 @@ function evidenceTextTable(data, columns, cards) {
     });
     lines.push([card.name + (card.quantity > 1 ? ` (${evidenceNumber(card.quantity)}×)` : ""), ...cells].join("\t"));
   }
-  lines.push([(deckevidenceGerman ? "Gruppe / Grundwert" : "Group / baseline"), ...columns.map((column) => evidenceFooterText(column.key, data.footer, data.groups))].join("\t"));
+  lines.push([(deckevidenceGerman ? "Gruppe / Grundwert" : "Group / baseline"), ...columns.map((column) => evidenceFooterText(column.key, data.footer, data.groups, compareGroup))].join("\t"));
   return `${lines.join("\n")}\n\n${EVIDENCE_NOTE}\n`;
 }
 
@@ -171,6 +180,7 @@ function evidenceStoredColumns(all, wide = true) {
 // and the same sort/filter, a table that fits the page width.
 function buildEvidenceView(data, deps, wide) {
   const { h } = deps;
+  const compareGroup = data.compare_group || "tuned";
   const displayColumns = data.columns.map((column) => evidenceDisplayColumn(column, data.commander.join(" + ")));
   const allKeys = displayColumns.map((column) => column.key);
   let visible = evidenceStoredColumns(allKeys, wide);
@@ -200,10 +210,11 @@ function buildEvidenceView(data, deps, wide) {
     }, label + (active ? (view.descending ? " ↓" : " ↑") : ""));
   };
   const groupNote = (size, small) => (size ? (deckevidenceGerman ? `N = ${evidenceNumber(size)}${small ? ", kleine Gruppe (unter 30)" : ""}` : `N = ${evidenceNumber(size)}${small ? ", small group (under 30)" : ""}`) : (deckevidenceGerman ? "keine Decks in dieser Gruppe" : "no decks in this group"));
+  const compareInfo = (data.groups && (data.groups[compareGroup] || data.groups.tuned)) || { decks: 0, small_group: false };
   const headerNote = (column) => {
     const parts = [column.short];
     if (column.key === "decks_all") parts.push(groupNote(data.groups.all.decks, data.groups.all.small_group));
-    if (column.key === "decks_tuned") parts.push(groupNote(data.groups.tuned.decks, data.groups.tuned.small_group));
+    if (column.key === "decks_tuned") parts.push(groupNote(compareInfo.decks, compareInfo.small_group));
     if (column.of && column.of.length) parts.push((deckevidenceGerman ? `N = ${column.of.map((size) => evidenceNumber(size)).join(" / ")}${column.of.some((size) => size < data.small_group_below) ? ", sehr kleine Gruppe" : ""}` : `N = ${column.of.map((size) => evidenceNumber(size)).join(" / ")}${column.of.some((size) => size < data.small_group_below) ? ", very small group" : ""}`));
     if (column.key === "fit") parts.push((deckevidenceGerman ? `Gruppe „${cohortLabel}“ (${groupNote(data.cohort.decks, data.cohort.small_group)})` : `Group “${cohortLabel}“ (${groupNote(data.cohort.decks, data.cohort.small_group)})`));
     return parts.join(" · ");
@@ -234,7 +245,7 @@ function buildEvidenceView(data, deps, wide) {
       h("tbody", {}, rows),
       h("tfoot", {}, h("tr", {},
         h("td", {}, h("b", {}, (deckevidenceGerman ? "Gruppe / Grundwert" : "Group / baseline"))),
-        columns.map((column) => h("td", { class: "num" }, evidenceFooterText(column.key, data.footer, data.groups)))))));
+        columns.map((column) => h("td", { class: "num" }, evidenceFooterText(column.key, data.footer, data.groups, compareGroup)))))));
     status.textContent = (deckevidenceGerman ? `${evidenceNumber(cards.length)} von ${evidenceNumber(data.cards.length)} Zeilen` : `${evidenceNumber(cards.length)} of ${evidenceNumber(data.cards.length)} rows`);
   }
 

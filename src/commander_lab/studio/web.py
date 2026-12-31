@@ -187,6 +187,7 @@ class CardEntry(BaseModel):
 class ListBody(BaseModel):
     cards: list[CardEntry]
     owned_only: bool = True
+    include_unowned: bool = False
 
 
 class DeckEvidenceBody(ListBody):
@@ -315,6 +316,7 @@ class SwapBody(BaseModel):
     sort_by: Literal["hits", "lift"] = "hits"
     deck_id: str | None = Field(default=None, max_length=200)
     branch: str = Field(default="main", min_length=1, max_length=120)
+    include_unowned: bool = False
 
 
 class DuelBody(BaseModel):
@@ -328,6 +330,7 @@ class DuelBody(BaseModel):
 class DecklistParseBody(BaseModel):
     commander: str | list[str]
     text: str = Field(max_length=100_000)
+    include_unowned: bool = False
 
 
 class SimilarDecksBody(BaseModel):
@@ -1102,7 +1105,9 @@ def create_app(data_folder: str | Path | None = None, *, play_only: bool = False
     @app.get(
         "/api/corpus-audit",
     )
-    def corpus_audit_route() -> Response:
+    def corpus_audit_route(
+        commander: str = Query(default=COMMANDER_NAME, min_length=1, max_length=200),
+    ) -> Response:
         """The counts-only formal audit of the counted corpus decks (#1549), the same section
         as ``corpus_audit`` in the data report, without the rest of the report. Read only,
         remembered per store state, UTC day and the commander it is bound to (the cache lives
@@ -1113,8 +1118,8 @@ def create_app(data_folder: str | Path | None = None, *, play_only: bool = False
             return answer_cache.json_answer(
                 store,
                 "corpus_audit",
-                (COMMANDER_NAME, day.isoformat()),
-                lambda: corpus_audit.corpus_audit(store.connection, today=day),
+                (commander, day.isoformat()),
+                lambda: corpus_audit.corpus_audit(store.connection, today=day, commander=commander),
             )
         finally:
             store.close()
@@ -3113,16 +3118,7 @@ def create_app(data_folder: str | Path | None = None, *, play_only: bool = False
         try:
             rows = [dict(row) for row in list_rows(store, _cards(body.cards))]
             ids = [str(row["card_id"]) for row in rows]
-            role_map: dict[str, list[str]] = {}
-            for start in range(0, len(ids), 500):
-                chunk = ids[start : start + 500]
-                marks = ",".join("?" * len(chunk))
-                for found in store.connection.execute(
-                    "SELECT c.card_id, r.role FROM card_fact c JOIN card_role r "
-                    f"USING (oracle_id) WHERE c.card_id IN ({marks}) ORDER BY r.role",
-                    chunk,
-                ):
-                    role_map.setdefault(str(found["card_id"]), []).append(str(found["role"]))
+            role_map = builder.card_roles_by_id(store.connection, ids)
             result = {
                 **castability.deck_castability(rows),
                 "hand_roles": castability.hand_roles(rows, role_map),
@@ -3168,6 +3164,7 @@ def create_app(data_folder: str | Path | None = None, *, play_only: bool = False
                     cards,
                     cohort=body.cohort,
                     min_share=body.min_share,
+                    include_unowned=bool(body.include_unowned or not body.owned_only),
                 ),
                 "land_cycles": land_advisor.land_cycles_summary(store, rows),
             }
@@ -3191,6 +3188,7 @@ def create_app(data_folder: str | Path | None = None, *, play_only: bool = False
                 sort_by=body.sort_by,
                 deck_id=body.deck_id,
                 branch=body.branch,
+                include_unowned=body.include_unowned,
             )
         except KeyError as error:
             raise HTTPException(404, f"unknown card or commander: {error}") from error
@@ -3709,13 +3707,16 @@ def create_app(data_folder: str | Path | None = None, *, play_only: bool = False
 
     @app.post("/api/decklist-parse")
     def decklist_parse_route(body: DecklistParseBody) -> dict[str, object]:
-        """Parse plain decklist text against the commander's legal collection pool."""
+        """Parse plain decklist text against the commander's legal collection pool (or legal
+        public pool when ``include_unowned`` is set)."""
         store = open_store()
         try:
             commanders = (
                 [body.commander] if isinstance(body.commander, str) else list(body.commander)
             )
-            return parse_decklist_text(store, commanders, body.text)
+            return parse_decklist_text(
+                store, commanders, body.text, include_unowned=body.include_unowned
+            )
         except KeyError as error:
             raise HTTPException(404, f"unknown commander: {error}") from error
         except ValueError as error:

@@ -100,7 +100,13 @@ function renderBracketFacts(h, bracket, open) {
   ];
 }
 
-const DECK_FACTS_COHORT_TEXT = { tuned: (deckfactsGerman ? "Bracket 4 und 5" : "Brackets 4 and 5"), all: (deckfactsGerman ? "alle Quelldecks" : "all source decks") };
+const DECK_FACTS_COHORT_TEXT = {
+  tuned: (deckfactsGerman ? "Bracket 4 und 5" : "Brackets 4 and 5"),
+  all: (deckfactsGerman ? "alle Quelldecks" : "all source decks"),
+  "tam:active_91": (deckfactsGerman ? "Tam Aktiv-Referenz (91)" : "Tam active reference (91)"),
+  "tam:curated_b2_4": (deckfactsGerman ? "Tam kuratiert Bracket 2–4" : "Tam curated Brackets 2–4"),
+  "tam:curated_unbracketed": (deckfactsGerman ? "Tam kuratiert ohne Bracket" : "Tam curated unbracketed"),
+};
 
 function thinText(thin) {
   return (deckfactsGerman ? "dünn belegt (" : "small sample (") + thin.map((t) => (deckfactsGerman ? `${StudioUI.num(t.n, 0)} von ${StudioUI.num(t.of, 0)} in Gruppe ${DECK_FACTS_COHORT_TEXT[t.cohort] || t.cohort}` : `${StudioUI.num(t.n, 0)} of ${StudioUI.num(t.of, 0)} in group ${DECK_FACTS_COHORT_TEXT[t.cohort] || t.cohort}`)).join("; ") + ")";
