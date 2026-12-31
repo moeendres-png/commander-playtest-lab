@@ -51,8 +51,10 @@ part of the local Commander Studio (BUILD, PLAY, SIMULATE); before Studio work r
 - Chulane, Teller of Tales is the only active owner deck for optimization
   (`docs/OWNER_DECK_FOCUS_CURRENT.md`); TAM is the second commander in BUILD (E14) and becomes an equal
   optimization goal once Chulane has one proven swap (E29). RogShai data is regression data only.
-- This Studio and `deckbuild-studio` stay two programs with two separate collections, never mixed, and each
-  gets its own web version with its own Cloudflare link (E29). New and unrated cards may be rated by the guide; existing ratings are not repeated.
+- This Studio is for the Owner alone, `deckbuild-studio` is for the Owner's friends: two programs, two
+  collections that are never mixed, two web versions with separate Cloudflare links (E29, E30). PLAY exists only
+  here; the Owner hosts it at home on the local network and friends bring decks from there as text lists.
+  After an engine repin, renew the card list of the finder there. New and unrated cards may be rated by the guide; existing ratings are not repeated.
 
 `ARCHITECTURE_FREEZE = CLAIMED` (Owner-signed:
 `docs/architecture_freeze_20261010/ARCHITECTURE_FREEZE_ADR.md`). `PRODUCTION_PROVIDER = XMAGE`
