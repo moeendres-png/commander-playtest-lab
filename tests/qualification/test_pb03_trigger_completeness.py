@@ -207,6 +207,16 @@ def test_the_general_lab_code_is_deliberately_not_a_pb03_pr_trigger() -> None:
     assert _covered("candidate-qualification/x.json")
 
 
+def test_xmage_only_af11_adjudication_triggers_pb03_on_pr() -> None:
+    """E29.2 single-seal repin PRs carry the pin's AF11 adjudication and must trigger PB-03."""
+    assert _covered(
+        "qualification/af11-xmage-only-topology-20261230-v24/AF11_COORDINATOR_ADJUDICATION.json"
+    )
+    assert _covered(
+        "qualification/af11-xmage-only-topology-20270101-v25/AF11_COORDINATOR_ADJUDICATION.json"
+    )
+
+
 def _packaging_inputs() -> set[str]:
     """Files ``pip install -e .`` reads: pyproject.toml and the files it declares."""
     project = tomllib.loads((REPO / "pyproject.toml").read_text(encoding="utf-8"))["project"]

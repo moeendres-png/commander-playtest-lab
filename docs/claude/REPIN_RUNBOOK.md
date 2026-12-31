@@ -22,8 +22,17 @@ its lock and guard test and change the constants.
   `current_qualification` moves, and only through a seal.
 - The jar build is not byte-reproducible, so every rebuild is requalified by PB-03.
 
-- **Two seals per pin** stay until a reviewed proof shows that one seal carries the same evidence; looking
-  into that is wanted (register E29).
+- **One seal per pin (E29.2, proven and enforced in `scripts/assemble_current_boundary_evidence.py`).**
+  Previously a pin move needed two PB-03 runs and two seal PRs only because AF11 demanded a prior
+  sealed epoch on the new pin before adjudicating it — even though the second run rebuilt a
+  different jar SHA-256 and checked AF00–AF10 of Seal 1 instead of its own live run. Now the Repin
+  PR carries the pin's AF11 adjudication (`owner_selection.effective_epoch` citing the immutable
+  Owner-signed Freeze basis epoch `qualification/current-boundary-epochs/f881d56fb33f-aef9f7f660b4`)
+  and `assemble_current_boundary_evidence.py` gates AF11 fail-closed on **this exact run's**
+  `FRESH_CURRENT_BOUNDARY_EXECUTION` boundary, **this exact run's** live `AF00–AF10 == PASS`, and
+  **this exact run's** live jar classpath against the adjudicated licence inventory. One PB-03 run
+  on `main` and one seal PR therefore bind `AF00–AF11` to the exact same jar SHA-256 (strictly
+  tighter than the former two-seal chain).
 
 ## 1. Fork
 
@@ -69,44 +78,44 @@ Build the fork jar and add the Lab bridge classes of `main` (`engine-bridge/` bu
    can no longer be mirrored, delete the override (the engine method then runs, slower).
 2. Add the new lock `SUCCESSOR_SOURCE_LOCK.json` in state `PIN_MOVED_LAB_EVIDENCE_PENDING`
    and its guard test; let the predecessor's guard test point to its successor.
-3. Re-run `scripts/regenerate_hash_manifests.py` after **every** file change under
+3. Add the new pin's AF11 adjudication (`qualification/af11-xmage-only-topology-<date>-vN/AF11_COORDINATOR_ADJUDICATION.{json,md}`)
+   covering the exact new `engine_commit`, verified `pin_delta`, verified `provider_classpath`, and
+   `owner_selection.effective_epoch = "qualification/current-boundary-epochs/f881d56fb33f-aef9f7f660b4"`
+   (the Owner-signed Freeze basis epoch), and point `AF11_ADJUDICATION` in
+   `scripts/assemble_current_boundary_evidence.py` at it. Keep `decisions` wording identical to the
+   prior record (`test_af11_adjudication_covers_the_live_pin_and_keeps_the_prior_record`).
+4. Re-run `scripts/regenerate_hash_manifests.py` after **every** file change under
    `qualification/` (also after `ruff format`); a stale manifest fails `tests/qualification`.
-4. Open the PR. Wait for the "XMage Full Game Conformance" workflow (check `conformance`, about
+5. Open the PR. Wait for the "XMage Full Game Conformance" workflow (check `conformance`, about
    18 minutes). Enter run id, job, artifact id, zip digest and the jar sha256 (step "Record
-   engine artifact identity") in the lock, which then becomes `EVIDENCE_BOUND`. Push again,
-   wait for `quality`, `security` and `infrastructure`, merge.
+   engine artifact identity") in the lock, which then becomes `EVIDENCE_BOUND`. Push again;
+   `pb03-runtime-qualification.yml` also runs on the PR and verifies `AF00–AF11` and the live
+   classpath against the new adjudication. Wait for `quality`, `security` and `infrastructure`,
+   review PASS, merge.
 
 ## 4. Requalification
 
-1. **PB-03 no. 1.** PB-03 has no push trigger: dispatch `pb03-runtime-qualification.yml` on
-   `main` and wait in the background (`gh_ops.py run RUN_ID`). Expected: FULL107 107/107 and
-   AF00-AF10 PASS, AF11 UNKNOWN (UNKNOWN is not PASS) until the AF11 decision exists for the
-   new pin. A green workflow does not mean that: it also ends green with failed rows (run
-   52651521696: 87/107, AF05 and AF06 FAIL). Read the counts and gates from the packet; `seal.py`
-   prints them.
-2. **Seal 1.** On a fresh branch from `main`: `.claude/skills/lab-ops/scripts/seal.py RUN_ID`,
-   plus the AF11 adjudication for the pin (`qualification/af11-xmage-only-topology-<date>-vN/`)
-   and the assembler path pointing at it. Merge.
-3. **PB-03 no. 2** on the new `main`: now AF00-AF11 PASS.
-4. **Seal 2.** `seal.py RUN_ID` on another fresh branch; the seal sets
-   `architecture_freeze.current_qualification` to the new epoch (the engine commit, the engine
-   artifact digest and the Lab commit of that run). Merge, then run
-   `team.py state`: the pin line must show no `PIN AHEAD OF QUALIFICATION`.
+1. **PB-03 on `main` (single run).** PB-03 has no push trigger: dispatch
+   `pb03-runtime-qualification.yml` on the merged `main` commit and wait in the background
+   (`gh_ops.py run RUN_ID`). Expected: `FULL107` 107/107 PASS and `AF00–AF11` ALL PASS on the
+   exact same jar SHA-256. A green workflow alone does not prove that: it also ends green with
+   failed rows (run 52651521696: 87/107, AF05 and AF06 FAIL). Read the counts and gates from the
+   packet; `pb03_packet.py` / `seal.py` prints them.
+2. **Single Seal PR.** On a fresh branch from `main`: `.claude/skills/lab-ops/scripts/seal.py RUN_ID`,
+   and in the same PR advance `architecture_freeze.current_qualification` (`evidence_epoch`,
+   `engine_commit`, `engine_artifact_sha256`, `lab_commit`, `freeze_eligible: true`, `note`) and
+   verify `scripts/derive_rules_engines_capabilities.py --check`. Merge after MATERIAL review and
+   required checks, then run `team.py state`: the pin line must show no `PIN AHEAD OF QUALIFICATION`.
+
+(Fallback: if a repin was merged without its AF11 adjudication, PB-03 fails closed with `AF11
+UNKNOWN`; in that case seal that run together with the AF11 adjudication, dispatch a second PB-03
+run on `main`, and seal that second run with `--replace OLD_EPOCH` to move `current_qualification`.)
 
 (Since 2026-11-12 a bridge change made for the Studio does not go through this runbook: it
-merges under the Studio bridge gate, `AGENTS.md` §10, and is not sealed. The paragraph below
-applies when a new sealed epoch is wanted.)
-
-**Without a pin move (a bridge Java change on the same pin) one run is enough.** The AF11
-adjudication of the pin already exists, so PB-03 no. 1 reports AF11 PASS (check the seal output)
-and steps 3 and 4 add nothing: seal that run once, and in the same PR point
-`architecture_freeze.current_qualification` at the new epoch (`evidence_epoch`,
-`engine_artifact_sha256` from the epoch files, `lab_commit` of the run, note). `derive_rules_engines_capabilities.py --check` must still pass. Done this way for the
-batching leak fix (#977, run 39927923126). With AF11 UNKNOWN, or a moved pin, run the full chain.
+merges under the Studio bridge gate, `AGENTS.md` §10, and is not sealed. When a new sealed epoch
+is wanted for a bridge change on the same pin, the same single-run, single-seal path applies.)
 
 **Afterwards** renew the finder's card list in `deckbuild-studio` with its `tools/build_table_cards.py`: friends
 build decks from that list for the table here (register E30).
 
-Repin v12 took 1 h 40 min from the merge of the repin PR (#969) to the merge of the second seal
-(#972), most of it waiting for the two PB-03 runs. A `workflow_dispatch` run does not wake a
-session by itself; a subscribed pull request does.
+A `workflow_dispatch` run does not wake a session by itself; a subscribed pull request does.
