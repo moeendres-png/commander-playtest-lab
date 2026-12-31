@@ -23,9 +23,9 @@
 - Auf dem Feld zeigt eine Kachel nur Bild, Name und Stärke (`partie_karten.css`); die ganze Karte erscheint groß
   in der Mitte, per Maus oder mit gehaltenem Finger.
 
-- Decks aus `deckbuild-studio` kommen nach E30 als exportierte Textliste an den Tisch und werden dort
-  eingefügt (`freunde.html` / Spieldecks); eine programmatische Anbindung zwischen beiden Studios gibt
-  es nicht.
+- Decks aus `owner-build-studio` und `deckbuild-studio` kommen nach E30/E32 als exportierte Textliste
+  an den Tisch und werden dort eingefügt (`freunde.html` / Spieldecks); eine programmatische Anbindung
+  zwischen den Studios gibt es nicht.
 - `serve --play-only` (Starter: `--nur-play`, Port 8770) startet bei Bedarf nur den Tisch: eigener
   Datenordner (`…-play`, ein Ordner mit einer Sammlung wird abgelehnt) mit Kartendaten, Engine und
   Spieldecks, ohne Sammlung, Deckbau und Simulation.
