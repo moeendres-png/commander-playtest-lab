@@ -1,0 +1,2702 @@
+{
+  "schema": "studio-paired-comparison-1",
+  "data_class": "SIMULATED_RESULT",
+  "estimand": "win-credit difference variant minus base over paired games (same seed, same seat, same other decks); simulated games, these pilots, this pod set",
+  "status": "DECIDED",
+  "answer": "ABOVE",
+  "stop_reason": "DECIDED_ABOVE",
+  "base_deck_id": "custom/chulane--base",
+  "variant_deck_id": "custom/chulane-e29-6swap--variant",
+  "question": {
+    "threshold_pp": 0.0,
+    "significance_level": 0.05,
+    "method": "Looks at fixed cumulative pair counts; the level of each look is spent along an O'Brien-Fleming-type Lan-DeMets function over the planned looks (commander_lab.engine.rules.full_game_comparison.sequential_look_alphas), so repeated looking keeps the overall level. Cluster-robust Student-t interval of the paired win-credit differences (one cluster per seed, cluster_difference_stats); a look decides when that interval at the look's level lies entirely above the threshold (difference greater) or entirely at or below it (not greater). A zero-spread look (no variation between the seed clusters) decides only through the exact sign test on the discordant seeds at the look's level: the seat rotations of one seed share one library shuffle, so the seed, not the pair, is the independent unit. Failed games censor their pair and never count as a loss."
+  },
+  "pairs_completed": 160,
+  "pairs_censored": 0,
+  "unpaired_base": 0,
+  "unpaired_variant": 0,
+  "games_failed_base": 0,
+  "games_failed_variant": 0,
+  "failure_classes": {
+    "base": {},
+    "variant": {}
+  },
+  "base_rate": 0.09375,
+  "variant_rate": 0.16875,
+  "difference_pp": 7.5,
+  "difference_ci95_pp": [
+    0.922,
+    14.078
+  ],
+  "decision_alpha": 0.05,
+  "decision_level_pct": 95.0,
+  "decision_ci_pp": [
+    0.922,
+    14.078
+  ],
+  "detectable_difference_pp": 9.346,
+  "variant_only_wins": 19,
+  "baseline_only_wins": 7,
+  "tied_pairs": 134,
+  "discordant_share": 0.1625,
+  "discordant_share_if_independent": 0.230859,
+  "sign_test_p_value": 0.028959,
+  "seed_sign_test": null,
+  "seeds": [],
+  "seeds_completed": [
+    7001,
+    7002,
+    7003,
+    7004,
+    7005,
+    7006,
+    7007,
+    7008,
+    7009,
+    7010,
+    7011,
+    7012,
+    7013,
+    7014,
+    7015,
+    7016,
+    7017,
+    7018,
+    7019,
+    7020,
+    7021,
+    7022,
+    7023,
+    7024,
+    7025,
+    7026,
+    7027,
+    7028,
+    7029,
+    7030,
+    7031,
+    7032,
+    7033,
+    7034,
+    7035,
+    7036,
+    7037,
+    7038,
+    7039,
+    7040
+  ],
+  "pods": [
+    {
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "pairs": 80
+    },
+    {
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "pairs": 40
+    },
+    {
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "pairs": 40
+    }
+  ],
+  "tested_seats": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "engine_commits": [
+    "31e529117ac48124f62da7612f48dda6cea7db75"
+  ],
+  "bridge_jar_sha256s": [
+    "10e8859899cd7531f0a013c53d3d618ebf097e31e36af1978a91af36c070c934"
+  ],
+  "bridge_qualification_states": [
+    "ALIGNED_WITH_SEALED_EPOCH"
+  ],
+  "covered_by_sealed_epoch": true,
+  "qualified_table_size": 4,
+  "seat_range_qualified": true,
+  "outside_qualified_seat_range": false,
+  "qualification_reason": null,
+  "verdict": {
+    "key": "BETTER",
+    "label_en": "Better (variant beats base)",
+    "label_de": "Besser (Variante schl\u00e4gt Basis)",
+    "detail_en": "160/160 pairs \u00b7 \u0394 +7.5 pp \u00b7 95% CI [+0.9; +14.1] pp \u00b7 p = 0.029 \u00b7 detectable \u2265 9.3 pp",
+    "detail_de": "160/160 Paare \u00b7 \u0394 +7,5 Pp, \u00b7 95-%-KI [+0,9; +14,1] Pp. \u00b7 p = 0,029 \u00b7 erkennbar ab 9,3 Pp,",
+    "pairs_completed": 160,
+    "budget_pairs": 160,
+    "difference_pp": 7.5,
+    "difference_ci95_pp": [
+      0.922,
+      14.078
+    ],
+    "p_value": 0.028959274291992188,
+    "y_pp": 9.346,
+    "detectable_difference_pp": 9.346,
+    "alpha": 0.05,
+    "censoring_blocker": null
+  },
+  "pilots": [
+    "fp:f07cfba5c6e593cd14aecfa27254c0fb7d10a6ddad886f58d83c742a2c37edc7"
+  ],
+  "decision_policies": [
+    "xmage-full-game-policy-1.0.0"
+  ],
+  "engine_pin": "31e529117ac48124f62da7612f48dda6cea7db75",
+  "engine_pin_source": "recorded",
+  "plan_units": [],
+  "identity_acceptance": {
+    "status": "UNKNOWN",
+    "eligible_for_qualified_acceptance": false,
+    "legacy": true,
+    "legacy_reason": "no plan-bound identity check in this summary",
+    "games_checked": 0,
+    "pairs_accepted": null,
+    "result_blockers": [],
+    "missing": [
+      "accepted_pairs",
+      "legacy_identity"
+    ],
+    "mismatched": []
+  },
+  "looks_planned": 1,
+  "looks_used": 1,
+  "pairs_played": 160,
+  "execution": {},
+  "validity_block": {
+    "data_class": "SIMULATED_RESULT",
+    "seat_curve": {
+      "table_size": 4,
+      "games_completed": 320,
+      "games_without_starting_seat": 0,
+      "seats": [
+        {
+          "seat": 1,
+          "wins": 97.0,
+          "games": 320,
+          "n_of_N": "97/320",
+          "win_rate": 0.3031,
+          "win_rate_pct": 30.3,
+          "ci95": [
+            0.2553,
+            0.3556
+          ],
+          "ci95_pct": [
+            25.5,
+            35.6
+          ],
+          "reference_win_rate_pct": 29.1
+        },
+        {
+          "seat": 2,
+          "wins": 77.0,
+          "games": 320,
+          "n_of_N": "77/320",
+          "win_rate": 0.2406,
+          "win_rate_pct": 24.1,
+          "ci95": [
+            0.197,
+            0.2904
+          ],
+          "ci95_pct": [
+            19.7,
+            29.0
+          ],
+          "reference_win_rate_pct": 25.7
+        },
+        {
+          "seat": 3,
+          "wins": 81.0,
+          "games": 320,
+          "n_of_N": "81/320",
+          "win_rate": 0.2531,
+          "win_rate_pct": 25.3,
+          "ci95": [
+            0.2086,
+            0.3035
+          ],
+          "ci95_pct": [
+            20.9,
+            30.3
+          ],
+          "reference_win_rate_pct": 23.6
+        },
+        {
+          "seat": 4,
+          "wins": 65.0,
+          "games": 320,
+          "n_of_N": "65/320",
+          "win_rate": 0.2031,
+          "win_rate_pct": 20.3,
+          "ci95": [
+            0.1627,
+            0.2506
+          ],
+          "ci95_pct": [
+            16.3,
+            25.1
+          ],
+          "reference_win_rate_pct": 21.5
+        }
+      ],
+      "reference": {
+        "source": "Playgroup",
+        "as_of": "2026-11-16",
+        "table_size": 4,
+        "n": 300240,
+        "seats": [
+          {
+            "seat": 1,
+            "win_rate_pct": 29.1
+          },
+          {
+            "seat": 2,
+            "win_rate_pct": 25.7
+          },
+          {
+            "seat": 3,
+            "win_rate_pct": 23.6
+          },
+          {
+            "seat": 4,
+            "win_rate_pct": 21.5
+          }
+        ],
+        "caveats": "Casual, Selbstangabe, Sitz nicht randomisiert, Unentschieden ausgeschlossen; Referenz gilt nur f\u00fcr 4 Sitze."
+      },
+      "reference_comparable": true,
+      "reference_note": "Direkter Vergleich mit Playgroup-Referenz (4 Sitze, n = 300.240, Stand 2026-11-16; Casual, Selbstangabe, Sitz nicht randomisiert, Unentschieden ausgeschlossen)."
+    },
+    "pilot_omissions": {
+      "status": "unbekannt",
+      "series": null,
+      "by_seat": null,
+      "display": "unbekannt"
+    },
+    "pilot_fingerprint": "f07cfba5c6e593cd14aecfa27254c0fb7d10a6ddad886f58d83c742a2c37edc7",
+    "pods": "precon/2026/lorehold_spirit, precon/2024/animated_army, precon/2022/token_triumph, precon/2022/token_triumph, precon/2026/lorehold_spirit, precon/2024/animated_army, precon/2024/animated_army, precon/2022/token_triumph, precon/2026/lorehold_spirit",
+    "engine_version": "31e529117ac48124f62da7612f48dda6cea7db75",
+    "validity_statement": "Gilt f\u00fcr diese Piloten (Fingerabdruck: f07cfba5c6e593cd14aecfa27254c0fb7d10a6ddad886f58d83c742a2c37edc7), diese Pods (precon/2026/lorehold_spirit, precon/2024/animated_army, precon/2022/token_triumph, precon/2022/token_triumph, precon/2026/lorehold_spirit, precon/2024/animated_army, precon/2024/animated_army, precon/2022/token_triumph, precon/2026/lorehold_spirit), diese Engine-Version (31e529117ac48124f62da7612f48dda6cea7db75); keine Aussage \u00fcber menschliches Spiel."
+  },
+  "consistency_table": {
+    "data_class": "SIMULATED_RESULT",
+    "origin_classes": [
+      {
+        "key": "exact_calculated",
+        "label": "Exakt gerechnet"
+      },
+      {
+        "key": "engine_pilot_independent",
+        "label": "Engine, pilotunabh\u00e4ngig"
+      },
+      {
+        "key": "engine_pilot_dependent",
+        "label": "Engine, pilotabh\u00e4ngig"
+      }
+    ],
+    "rows": [
+      {
+        "metric_id": "seed_blocks_completed",
+        "label": "Seed-Bl\u00f6cke (gepaart & sitzrotiert)",
+        "origin_class": "exact_calculated",
+        "n": 40,
+        "N": 40,
+        "n_of_N": "40/40",
+        "value": 1.0,
+        "display": "40/40 Seed-Bl\u00f6cke",
+        "is_time_to_event": false,
+        "origin_label": "Exakt gerechnet"
+      },
+      {
+        "metric_id": "pairs_completed_vs_censored",
+        "label": "Paare abgeschlossen vs. zensiert/fehlgeschlagen",
+        "origin_class": "engine_pilot_independent",
+        "n": 160,
+        "N": 160,
+        "n_of_N": "160/160",
+        "value": 1.0,
+        "display": "160/160 abgeschlossen, 0 zensiert (Fehler A: 0, B: 0)",
+        "is_time_to_event": false,
+        "origin_label": "Engine, pilotunabh\u00e4ngig"
+      },
+      {
+        "metric_id": "base_win_rate",
+        "label": "Basis-Siegrate A (95 %-Wilson-CI)",
+        "origin_class": "engine_pilot_dependent",
+        "n": 15.0,
+        "N": 160,
+        "n_of_N": "15/160",
+        "value": 0.0938,
+        "ci95": [
+          0.0576,
+          0.1489
+        ],
+        "display": "9.4 % [5.8 %; 14.9 %]",
+        "is_time_to_event": false,
+        "origin_label": "Engine, pilotabh\u00e4ngig"
+      },
+      {
+        "metric_id": "variant_win_rate",
+        "label": "Varianten-Siegrate B (95 %-Wilson-CI)",
+        "origin_class": "engine_pilot_dependent",
+        "n": 27.0,
+        "N": 160,
+        "n_of_N": "27/160",
+        "value": 0.1688,
+        "ci95": [
+          0.1186,
+          0.2344
+        ],
+        "display": "16.9 % [11.9 %; 23.4 %]",
+        "is_time_to_event": false,
+        "origin_label": "Engine, pilotabh\u00e4ngig"
+      },
+      {
+        "metric_id": "discordant_pairs",
+        "label": "Diskordante Paare (B vs. A)",
+        "origin_class": "engine_pilot_dependent",
+        "n": 26,
+        "N": 160,
+        "n_of_N": "26/160",
+        "value": 0.1625,
+        "display": "26/160 (19 B : 7 A)",
+        "is_time_to_event": false,
+        "origin_label": "Engine, pilotabh\u00e4ngig"
+      }
+    ],
+    "by_origin_class": {
+      "exact_calculated": [
+        {
+          "metric_id": "seed_blocks_completed",
+          "label": "Seed-Bl\u00f6cke (gepaart & sitzrotiert)",
+          "origin_class": "exact_calculated",
+          "n": 40,
+          "N": 40,
+          "n_of_N": "40/40",
+          "value": 1.0,
+          "display": "40/40 Seed-Bl\u00f6cke",
+          "is_time_to_event": false,
+          "origin_label": "Exakt gerechnet"
+        }
+      ],
+      "engine_pilot_independent": [
+        {
+          "metric_id": "pairs_completed_vs_censored",
+          "label": "Paare abgeschlossen vs. zensiert/fehlgeschlagen",
+          "origin_class": "engine_pilot_independent",
+          "n": 160,
+          "N": 160,
+          "n_of_N": "160/160",
+          "value": 1.0,
+          "display": "160/160 abgeschlossen, 0 zensiert (Fehler A: 0, B: 0)",
+          "is_time_to_event": false,
+          "origin_label": "Engine, pilotunabh\u00e4ngig"
+        }
+      ],
+      "engine_pilot_dependent": [
+        {
+          "metric_id": "base_win_rate",
+          "label": "Basis-Siegrate A (95 %-Wilson-CI)",
+          "origin_class": "engine_pilot_dependent",
+          "n": 15.0,
+          "N": 160,
+          "n_of_N": "15/160",
+          "value": 0.0938,
+          "ci95": [
+            0.0576,
+            0.1489
+          ],
+          "display": "9.4 % [5.8 %; 14.9 %]",
+          "is_time_to_event": false,
+          "origin_label": "Engine, pilotabh\u00e4ngig"
+        },
+        {
+          "metric_id": "variant_win_rate",
+          "label": "Varianten-Siegrate B (95 %-Wilson-CI)",
+          "origin_class": "engine_pilot_dependent",
+          "n": 27.0,
+          "N": 160,
+          "n_of_N": "27/160",
+          "value": 0.1688,
+          "ci95": [
+            0.1186,
+            0.2344
+          ],
+          "display": "16.9 % [11.9 %; 23.4 %]",
+          "is_time_to_event": false,
+          "origin_label": "Engine, pilotabh\u00e4ngig"
+        },
+        {
+          "metric_id": "discordant_pairs",
+          "label": "Diskordante Paare (B vs. A)",
+          "origin_class": "engine_pilot_dependent",
+          "n": 26,
+          "N": 160,
+          "n_of_N": "26/160",
+          "value": 0.1625,
+          "display": "26/160 (19 B : 7 A)",
+          "is_time_to_event": false,
+          "origin_label": "Engine, pilotabh\u00e4ngig"
+        }
+      ]
+    }
+  },
+  "warnings": [],
+  "pairs": [
+    {
+      "seed": 7001,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c1-base-s7001-t0",
+      "variant_game_id": "e29-chulane-c1-variant-s7001-t0",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7001,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c1-base-s7001-t1",
+      "variant_game_id": "e29-chulane-c1-variant-s7001-t1",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7001,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c1-base-s7001-t2",
+      "variant_game_id": "e29-chulane-c1-variant-s7001-t2",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7001,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c1-base-s7001-t3",
+      "variant_game_id": "e29-chulane-c1-variant-s7001-t3",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7002,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c1-base-s7002-t0",
+      "variant_game_id": "e29-chulane-c1-variant-s7002-t0",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7002,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c1-base-s7002-t1",
+      "variant_game_id": "e29-chulane-c1-variant-s7002-t1",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7002,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c1-base-s7002-t2",
+      "variant_game_id": "e29-chulane-c1-variant-s7002-t2",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7002,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c1-base-s7002-t3",
+      "variant_game_id": "e29-chulane-c1-variant-s7002-t3",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7003,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c1-base-s7003-t0",
+      "variant_game_id": "e29-chulane-c1-variant-s7003-t0",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7003,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c1-base-s7003-t1",
+      "variant_game_id": "e29-chulane-c1-variant-s7003-t1",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7003,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c1-base-s7003-t2",
+      "variant_game_id": "e29-chulane-c1-variant-s7003-t2",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7003,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c1-base-s7003-t3",
+      "variant_game_id": "e29-chulane-c1-variant-s7003-t3",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7004,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c1-base-s7004-t0",
+      "variant_game_id": "e29-chulane-c1-variant-s7004-t0",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7004,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c1-base-s7004-t1",
+      "variant_game_id": "e29-chulane-c1-variant-s7004-t1",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7004,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c1-base-s7004-t2",
+      "variant_game_id": "e29-chulane-c1-variant-s7004-t2",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7004,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c1-base-s7004-t3",
+      "variant_game_id": "e29-chulane-c1-variant-s7004-t3",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7005,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c1-base-s7005-t0",
+      "variant_game_id": "e29-chulane-c1-variant-s7005-t0",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7005,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c1-base-s7005-t1",
+      "variant_game_id": "e29-chulane-c1-variant-s7005-t1",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7005,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c1-base-s7005-t2",
+      "variant_game_id": "e29-chulane-c1-variant-s7005-t2",
+      "base_credit": 0.0,
+      "variant_credit": 1.0,
+      "difference": 1.0
+    },
+    {
+      "seed": 7005,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c1-base-s7005-t3",
+      "variant_game_id": "e29-chulane-c1-variant-s7005-t3",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7006,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c2-base-s7006-t0",
+      "variant_game_id": "e29-chulane-c2-variant-s7006-t0",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7006,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c2-base-s7006-t1",
+      "variant_game_id": "e29-chulane-c2-variant-s7006-t1",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7006,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c2-base-s7006-t2",
+      "variant_game_id": "e29-chulane-c2-variant-s7006-t2",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7006,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c2-base-s7006-t3",
+      "variant_game_id": "e29-chulane-c2-variant-s7006-t3",
+      "base_credit": 0.0,
+      "variant_credit": 1.0,
+      "difference": 1.0
+    },
+    {
+      "seed": 7007,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c2-base-s7007-t0",
+      "variant_game_id": "e29-chulane-c2-variant-s7007-t0",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7007,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c2-base-s7007-t1",
+      "variant_game_id": "e29-chulane-c2-variant-s7007-t1",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7007,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c2-base-s7007-t2",
+      "variant_game_id": "e29-chulane-c2-variant-s7007-t2",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7007,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c2-base-s7007-t3",
+      "variant_game_id": "e29-chulane-c2-variant-s7007-t3",
+      "base_credit": 0.0,
+      "variant_credit": 1.0,
+      "difference": 1.0
+    },
+    {
+      "seed": 7008,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c2-base-s7008-t0",
+      "variant_game_id": "e29-chulane-c2-variant-s7008-t0",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7008,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c2-base-s7008-t1",
+      "variant_game_id": "e29-chulane-c2-variant-s7008-t1",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7008,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c2-base-s7008-t2",
+      "variant_game_id": "e29-chulane-c2-variant-s7008-t2",
+      "base_credit": 0.0,
+      "variant_credit": 1.0,
+      "difference": 1.0
+    },
+    {
+      "seed": 7008,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c2-base-s7008-t3",
+      "variant_game_id": "e29-chulane-c2-variant-s7008-t3",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7009,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c2-base-s7009-t0",
+      "variant_game_id": "e29-chulane-c2-variant-s7009-t0",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7009,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c2-base-s7009-t1",
+      "variant_game_id": "e29-chulane-c2-variant-s7009-t1",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7009,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c2-base-s7009-t2",
+      "variant_game_id": "e29-chulane-c2-variant-s7009-t2",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7009,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c2-base-s7009-t3",
+      "variant_game_id": "e29-chulane-c2-variant-s7009-t3",
+      "base_credit": 0.0,
+      "variant_credit": 1.0,
+      "difference": 1.0
+    },
+    {
+      "seed": 7010,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c3-base-s7010-t0",
+      "variant_game_id": "e29-chulane-c3-variant-s7010-t0",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7010,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c3-base-s7010-t1",
+      "variant_game_id": "e29-chulane-c3-variant-s7010-t1",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7010,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c3-base-s7010-t2",
+      "variant_game_id": "e29-chulane-c3-variant-s7010-t2",
+      "base_credit": 0.0,
+      "variant_credit": 1.0,
+      "difference": 1.0
+    },
+    {
+      "seed": 7010,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c3-base-s7010-t3",
+      "variant_game_id": "e29-chulane-c3-variant-s7010-t3",
+      "base_credit": 1.0,
+      "variant_credit": 0.0,
+      "difference": -1.0
+    },
+    {
+      "seed": 7011,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c3-base-s7011-t0",
+      "variant_game_id": "e29-chulane-c3-variant-s7011-t0",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7011,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c3-base-s7011-t1",
+      "variant_game_id": "e29-chulane-c3-variant-s7011-t1",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7011,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c3-base-s7011-t2",
+      "variant_game_id": "e29-chulane-c3-variant-s7011-t2",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7011,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c3-base-s7011-t3",
+      "variant_game_id": "e29-chulane-c3-variant-s7011-t3",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7012,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c3-base-s7012-t0",
+      "variant_game_id": "e29-chulane-c3-variant-s7012-t0",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7012,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c3-base-s7012-t1",
+      "variant_game_id": "e29-chulane-c3-variant-s7012-t1",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7012,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c3-base-s7012-t2",
+      "variant_game_id": "e29-chulane-c3-variant-s7012-t2",
+      "base_credit": 1.0,
+      "variant_credit": 1.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7012,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c3-base-s7012-t3",
+      "variant_game_id": "e29-chulane-c3-variant-s7012-t3",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7013,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c3-base-s7013-t0",
+      "variant_game_id": "e29-chulane-c3-variant-s7013-t0",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7013,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c3-base-s7013-t1",
+      "variant_game_id": "e29-chulane-c3-variant-s7013-t1",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7013,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c3-base-s7013-t2",
+      "variant_game_id": "e29-chulane-c3-variant-s7013-t2",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7013,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c3-base-s7013-t3",
+      "variant_game_id": "e29-chulane-c3-variant-s7013-t3",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7014,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c4-base-s7014-t0",
+      "variant_game_id": "e29-chulane-c4-variant-s7014-t0",
+      "base_credit": 1.0,
+      "variant_credit": 0.0,
+      "difference": -1.0
+    },
+    {
+      "seed": 7014,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c4-base-s7014-t1",
+      "variant_game_id": "e29-chulane-c4-variant-s7014-t1",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7014,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c4-base-s7014-t2",
+      "variant_game_id": "e29-chulane-c4-variant-s7014-t2",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7014,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c4-base-s7014-t3",
+      "variant_game_id": "e29-chulane-c4-variant-s7014-t3",
+      "base_credit": 1.0,
+      "variant_credit": 0.0,
+      "difference": -1.0
+    },
+    {
+      "seed": 7015,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c4-base-s7015-t0",
+      "variant_game_id": "e29-chulane-c4-variant-s7015-t0",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7015,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c4-base-s7015-t1",
+      "variant_game_id": "e29-chulane-c4-variant-s7015-t1",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7015,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c4-base-s7015-t2",
+      "variant_game_id": "e29-chulane-c4-variant-s7015-t2",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7015,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c4-base-s7015-t3",
+      "variant_game_id": "e29-chulane-c4-variant-s7015-t3",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7016,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c4-base-s7016-t0",
+      "variant_game_id": "e29-chulane-c4-variant-s7016-t0",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7016,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c4-base-s7016-t1",
+      "variant_game_id": "e29-chulane-c4-variant-s7016-t1",
+      "base_credit": 0.0,
+      "variant_credit": 1.0,
+      "difference": 1.0
+    },
+    {
+      "seed": 7016,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c4-base-s7016-t2",
+      "variant_game_id": "e29-chulane-c4-variant-s7016-t2",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7016,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c4-base-s7016-t3",
+      "variant_game_id": "e29-chulane-c4-variant-s7016-t3",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7017,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c4-base-s7017-t0",
+      "variant_game_id": "e29-chulane-c4-variant-s7017-t0",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7017,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c4-base-s7017-t1",
+      "variant_game_id": "e29-chulane-c4-variant-s7017-t1",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7017,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c4-base-s7017-t2",
+      "variant_game_id": "e29-chulane-c4-variant-s7017-t2",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7017,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c4-base-s7017-t3",
+      "variant_game_id": "e29-chulane-c4-variant-s7017-t3",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7018,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c5-base-s7018-t0",
+      "variant_game_id": "e29-chulane-c5-variant-s7018-t0",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7018,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c5-base-s7018-t1",
+      "variant_game_id": "e29-chulane-c5-variant-s7018-t1",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7018,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c5-base-s7018-t2",
+      "variant_game_id": "e29-chulane-c5-variant-s7018-t2",
+      "base_credit": 0.0,
+      "variant_credit": 1.0,
+      "difference": 1.0
+    },
+    {
+      "seed": 7018,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c5-base-s7018-t3",
+      "variant_game_id": "e29-chulane-c5-variant-s7018-t3",
+      "base_credit": 0.0,
+      "variant_credit": 1.0,
+      "difference": 1.0
+    },
+    {
+      "seed": 7019,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c5-base-s7019-t0",
+      "variant_game_id": "e29-chulane-c5-variant-s7019-t0",
+      "base_credit": 0.0,
+      "variant_credit": 1.0,
+      "difference": 1.0
+    },
+    {
+      "seed": 7019,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c5-base-s7019-t1",
+      "variant_game_id": "e29-chulane-c5-variant-s7019-t1",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7019,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c5-base-s7019-t2",
+      "variant_game_id": "e29-chulane-c5-variant-s7019-t2",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7019,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c5-base-s7019-t3",
+      "variant_game_id": "e29-chulane-c5-variant-s7019-t3",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7020,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c5-base-s7020-t0",
+      "variant_game_id": "e29-chulane-c5-variant-s7020-t0",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7020,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c5-base-s7020-t1",
+      "variant_game_id": "e29-chulane-c5-variant-s7020-t1",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7020,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c5-base-s7020-t2",
+      "variant_game_id": "e29-chulane-c5-variant-s7020-t2",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7020,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c5-base-s7020-t3",
+      "variant_game_id": "e29-chulane-c5-variant-s7020-t3",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7021,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c5-base-s7021-t0",
+      "variant_game_id": "e29-chulane-c5-variant-s7021-t0",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7021,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c5-base-s7021-t1",
+      "variant_game_id": "e29-chulane-c5-variant-s7021-t1",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7021,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c5-base-s7021-t2",
+      "variant_game_id": "e29-chulane-c5-variant-s7021-t2",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7021,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c5-base-s7021-t3",
+      "variant_game_id": "e29-chulane-c5-variant-s7021-t3",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7022,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c6-base-s7022-t0",
+      "variant_game_id": "e29-chulane-c6-variant-s7022-t0",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7022,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c6-base-s7022-t1",
+      "variant_game_id": "e29-chulane-c6-variant-s7022-t1",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7022,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c6-base-s7022-t2",
+      "variant_game_id": "e29-chulane-c6-variant-s7022-t2",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7022,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c6-base-s7022-t3",
+      "variant_game_id": "e29-chulane-c6-variant-s7022-t3",
+      "base_credit": 1.0,
+      "variant_credit": 0.0,
+      "difference": -1.0
+    },
+    {
+      "seed": 7023,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c6-base-s7023-t0",
+      "variant_game_id": "e29-chulane-c6-variant-s7023-t0",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7023,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c6-base-s7023-t1",
+      "variant_game_id": "e29-chulane-c6-variant-s7023-t1",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7023,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c6-base-s7023-t2",
+      "variant_game_id": "e29-chulane-c6-variant-s7023-t2",
+      "base_credit": 1.0,
+      "variant_credit": 0.0,
+      "difference": -1.0
+    },
+    {
+      "seed": 7023,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c6-base-s7023-t3",
+      "variant_game_id": "e29-chulane-c6-variant-s7023-t3",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7024,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c6-base-s7024-t0",
+      "variant_game_id": "e29-chulane-c6-variant-s7024-t0",
+      "base_credit": 1.0,
+      "variant_credit": 1.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7024,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c6-base-s7024-t1",
+      "variant_game_id": "e29-chulane-c6-variant-s7024-t1",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7024,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c6-base-s7024-t2",
+      "variant_game_id": "e29-chulane-c6-variant-s7024-t2",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7024,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c6-base-s7024-t3",
+      "variant_game_id": "e29-chulane-c6-variant-s7024-t3",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7025,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c6-base-s7025-t0",
+      "variant_game_id": "e29-chulane-c6-variant-s7025-t0",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7025,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c6-base-s7025-t1",
+      "variant_game_id": "e29-chulane-c6-variant-s7025-t1",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7025,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c6-base-s7025-t2",
+      "variant_game_id": "e29-chulane-c6-variant-s7025-t2",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7025,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c6-base-s7025-t3",
+      "variant_game_id": "e29-chulane-c6-variant-s7025-t3",
+      "base_credit": 0.0,
+      "variant_credit": 1.0,
+      "difference": 1.0
+    },
+    {
+      "seed": 7026,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c7-base-s7026-t0",
+      "variant_game_id": "e29-chulane-c7-variant-s7026-t0",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7026,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c7-base-s7026-t1",
+      "variant_game_id": "e29-chulane-c7-variant-s7026-t1",
+      "base_credit": 1.0,
+      "variant_credit": 1.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7026,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c7-base-s7026-t2",
+      "variant_game_id": "e29-chulane-c7-variant-s7026-t2",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7026,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c7-base-s7026-t3",
+      "variant_game_id": "e29-chulane-c7-variant-s7026-t3",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7027,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c7-base-s7027-t0",
+      "variant_game_id": "e29-chulane-c7-variant-s7027-t0",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7027,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c7-base-s7027-t1",
+      "variant_game_id": "e29-chulane-c7-variant-s7027-t1",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7027,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c7-base-s7027-t2",
+      "variant_game_id": "e29-chulane-c7-variant-s7027-t2",
+      "base_credit": 1.0,
+      "variant_credit": 1.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7027,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c7-base-s7027-t3",
+      "variant_game_id": "e29-chulane-c7-variant-s7027-t3",
+      "base_credit": 0.0,
+      "variant_credit": 1.0,
+      "difference": 1.0
+    },
+    {
+      "seed": 7028,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c7-base-s7028-t0",
+      "variant_game_id": "e29-chulane-c7-variant-s7028-t0",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7028,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c7-base-s7028-t1",
+      "variant_game_id": "e29-chulane-c7-variant-s7028-t1",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7028,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c7-base-s7028-t2",
+      "variant_game_id": "e29-chulane-c7-variant-s7028-t2",
+      "base_credit": 1.0,
+      "variant_credit": 1.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7028,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c7-base-s7028-t3",
+      "variant_game_id": "e29-chulane-c7-variant-s7028-t3",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7029,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c7-base-s7029-t0",
+      "variant_game_id": "e29-chulane-c7-variant-s7029-t0",
+      "base_credit": 1.0,
+      "variant_credit": 1.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7029,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c7-base-s7029-t1",
+      "variant_game_id": "e29-chulane-c7-variant-s7029-t1",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7029,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c7-base-s7029-t2",
+      "variant_game_id": "e29-chulane-c7-variant-s7029-t2",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7029,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c7-base-s7029-t3",
+      "variant_game_id": "e29-chulane-c7-variant-s7029-t3",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7030,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c8-base-s7030-t0",
+      "variant_game_id": "e29-chulane-c8-variant-s7030-t0",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7030,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c8-base-s7030-t1",
+      "variant_game_id": "e29-chulane-c8-variant-s7030-t1",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7030,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c8-base-s7030-t2",
+      "variant_game_id": "e29-chulane-c8-variant-s7030-t2",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7030,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c8-base-s7030-t3",
+      "variant_game_id": "e29-chulane-c8-variant-s7030-t3",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7031,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c8-base-s7031-t0",
+      "variant_game_id": "e29-chulane-c8-variant-s7031-t0",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7031,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c8-base-s7031-t1",
+      "variant_game_id": "e29-chulane-c8-variant-s7031-t1",
+      "base_credit": 0.0,
+      "variant_credit": 1.0,
+      "difference": 1.0
+    },
+    {
+      "seed": 7031,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c8-base-s7031-t2",
+      "variant_game_id": "e29-chulane-c8-variant-s7031-t2",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7031,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c8-base-s7031-t3",
+      "variant_game_id": "e29-chulane-c8-variant-s7031-t3",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7032,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c8-base-s7032-t0",
+      "variant_game_id": "e29-chulane-c8-variant-s7032-t0",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7032,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c8-base-s7032-t1",
+      "variant_game_id": "e29-chulane-c8-variant-s7032-t1",
+      "base_credit": 0.0,
+      "variant_credit": 1.0,
+      "difference": 1.0
+    },
+    {
+      "seed": 7032,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c8-base-s7032-t2",
+      "variant_game_id": "e29-chulane-c8-variant-s7032-t2",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7032,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c8-base-s7032-t3",
+      "variant_game_id": "e29-chulane-c8-variant-s7032-t3",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7033,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c8-base-s7033-t0",
+      "variant_game_id": "e29-chulane-c8-variant-s7033-t0",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7033,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c8-base-s7033-t1",
+      "variant_game_id": "e29-chulane-c8-variant-s7033-t1",
+      "base_credit": 0.0,
+      "variant_credit": 1.0,
+      "difference": 1.0
+    },
+    {
+      "seed": 7033,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c8-base-s7033-t2",
+      "variant_game_id": "e29-chulane-c8-variant-s7033-t2",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7033,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c8-base-s7033-t3",
+      "variant_game_id": "e29-chulane-c8-variant-s7033-t3",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7034,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c9-base-s7034-t0",
+      "variant_game_id": "e29-chulane-c9-variant-s7034-t0",
+      "base_credit": 0.0,
+      "variant_credit": 1.0,
+      "difference": 1.0
+    },
+    {
+      "seed": 7034,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c9-base-s7034-t1",
+      "variant_game_id": "e29-chulane-c9-variant-s7034-t1",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7034,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c9-base-s7034-t2",
+      "variant_game_id": "e29-chulane-c9-variant-s7034-t2",
+      "base_credit": 0.0,
+      "variant_credit": 1.0,
+      "difference": 1.0
+    },
+    {
+      "seed": 7034,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c9-base-s7034-t3",
+      "variant_game_id": "e29-chulane-c9-variant-s7034-t3",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7035,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c9-base-s7035-t0",
+      "variant_game_id": "e29-chulane-c9-variant-s7035-t0",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7035,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c9-base-s7035-t1",
+      "variant_game_id": "e29-chulane-c9-variant-s7035-t1",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7035,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c9-base-s7035-t2",
+      "variant_game_id": "e29-chulane-c9-variant-s7035-t2",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7035,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c9-base-s7035-t3",
+      "variant_game_id": "e29-chulane-c9-variant-s7035-t3",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7036,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c9-base-s7036-t0",
+      "variant_game_id": "e29-chulane-c9-variant-s7036-t0",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7036,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c9-base-s7036-t1",
+      "variant_game_id": "e29-chulane-c9-variant-s7036-t1",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7036,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c9-base-s7036-t2",
+      "variant_game_id": "e29-chulane-c9-variant-s7036-t2",
+      "base_credit": 1.0,
+      "variant_credit": 1.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7036,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c9-base-s7036-t3",
+      "variant_game_id": "e29-chulane-c9-variant-s7036-t3",
+      "base_credit": 1.0,
+      "variant_credit": 0.0,
+      "difference": -1.0
+    },
+    {
+      "seed": 7037,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c9-base-s7037-t0",
+      "variant_game_id": "e29-chulane-c9-variant-s7037-t0",
+      "base_credit": 1.0,
+      "variant_credit": 0.0,
+      "difference": -1.0
+    },
+    {
+      "seed": 7037,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c9-base-s7037-t1",
+      "variant_game_id": "e29-chulane-c9-variant-s7037-t1",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7037,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c9-base-s7037-t2",
+      "variant_game_id": "e29-chulane-c9-variant-s7037-t2",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7037,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c9-base-s7037-t3",
+      "variant_game_id": "e29-chulane-c9-variant-s7037-t3",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7038,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c10-base-s7038-t0",
+      "variant_game_id": "e29-chulane-c10-variant-s7038-t0",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7038,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c10-base-s7038-t1",
+      "variant_game_id": "e29-chulane-c10-variant-s7038-t1",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7038,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c10-base-s7038-t2",
+      "variant_game_id": "e29-chulane-c10-variant-s7038-t2",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7038,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c10-base-s7038-t3",
+      "variant_game_id": "e29-chulane-c10-variant-s7038-t3",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7039,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c10-base-s7039-t0",
+      "variant_game_id": "e29-chulane-c10-variant-s7039-t0",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7039,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c10-base-s7039-t1",
+      "variant_game_id": "e29-chulane-c10-variant-s7039-t1",
+      "base_credit": 0.0,
+      "variant_credit": 1.0,
+      "difference": 1.0
+    },
+    {
+      "seed": 7039,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c10-base-s7039-t2",
+      "variant_game_id": "e29-chulane-c10-variant-s7039-t2",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7039,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c10-base-s7039-t3",
+      "variant_game_id": "e29-chulane-c10-variant-s7039-t3",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7040,
+      "seat": 0,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c10-base-s7040-t0",
+      "variant_game_id": "e29-chulane-c10-variant-s7040-t0",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7040,
+      "seat": 1,
+      "opponents": [
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army"
+      ],
+      "base_game_id": "e29-chulane-c10-base-s7040-t1",
+      "variant_game_id": "e29-chulane-c10-variant-s7040-t1",
+      "base_credit": 0.0,
+      "variant_credit": 1.0,
+      "difference": 1.0
+    },
+    {
+      "seed": 7040,
+      "seat": 2,
+      "opponents": [
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph",
+        "precon/2026/lorehold_spirit"
+      ],
+      "base_game_id": "e29-chulane-c10-base-s7040-t2",
+      "variant_game_id": "e29-chulane-c10-variant-s7040-t2",
+      "base_credit": 0.0,
+      "variant_credit": 0.0,
+      "difference": 0.0
+    },
+    {
+      "seed": 7040,
+      "seat": 3,
+      "opponents": [
+        "precon/2026/lorehold_spirit",
+        "precon/2024/animated_army",
+        "precon/2022/token_triumph"
+      ],
+      "base_game_id": "e29-chulane-c10-base-s7040-t3",
+      "variant_game_id": "e29-chulane-c10-variant-s7040-t3",
+      "base_credit": 1.0,
+      "variant_credit": 1.0,
+      "difference": 0.0
+    }
+  ]
+}
