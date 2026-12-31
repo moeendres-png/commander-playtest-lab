@@ -835,6 +835,24 @@ def cards_unsupported_by_engine(snapshot: dict[str, object]) -> list[str]:
     return unsupported
 
 
+def preflight_snapshot_cards(label: str, snapshot: dict[str, object]) -> None:
+    """Fail closed before engine start if a snapshot contains unsupported or unknown cards."""
+    from commander_lab.studio.builder import sim_readiness_available
+
+    if not sim_readiness_available():
+        return
+    unsupported = cards_unsupported_by_engine(snapshot)
+    if unsupported:
+        raise ValueError(
+            f"{label}: XMage unterstützt diese Karten noch nicht: {', '.join(unsupported[:8])}"
+        )
+    unknown = cards_unknown_to_pilots(snapshot)
+    if unknown:
+        raise ValueError(
+            f"{label}: Das Piloten-Kartenwissen kennt diese Karten noch nicht: {', '.join(unknown[:8])}"
+        )
+
+
 def collection_cards_unknown_to_pilots(store: StudioStore) -> list[str]:
     """Find all cards in the studio collection that are missing from the pilots' card knowledge catalog."""
     from commander_lab.agents.card_knowledge import card_facts

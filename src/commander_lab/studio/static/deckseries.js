@@ -28,6 +28,13 @@ function dsServer(text) {
 // The verdict text follows the field belegt, never urteil alone: a decided step below R1 is only
 // a hint (urteil stays belegt_besser/belegt_schlechter there, belegt is false).
 function deckSeriesVerdictText(befund) {
+  const en = dsCopy(true, false);
+  if (en && befund && befund.verdict && typeof befund.verdict.label_en === "string" && befund.verdict.label_en) {
+    if (befund.belegt === true || (befund.urteil !== "belegt_besser" && befund.urteil !== "belegt_schlechter")) {
+      return befund.verdict.label_en;
+    }
+    return `unconfirmed hint in favor of ${befund.urteil === "belegt_besser" ? "B over A" : "A over B"}`;
+  }
   if (befund.belegt === true) return dsServer(befund.urteil_text);
   if (befund.urteil === "belegt_besser" || befund.urteil === "belegt_schlechter") {
     return dsCopy(`unconfirmed hint in favor of ${befund.urteil === "belegt_besser" ? "B over A" : "A over B"}`, `Hinweis ${befund.urteil === "belegt_besser" ? "besser" : "schlechter"} (nicht belegt, unbestätigt; B gegenüber A)`);
@@ -35,7 +42,7 @@ function deckSeriesVerdictText(befund) {
   return dsServer(befund.urteil_text);
 }
 
-// The table of a series or finding (#1661): 4-, 5- and 6-seat results are separate cohorts, so
+// The table of a series or finding (#1661): 2- to 8-seat results are separate cohorts, so
 // every row names the seat count; an unknown size stays "Tischgröße unbekannt", never 4.
 // A plan whose seat count the played games contradict ("mismatch") or cannot show ("unreadable")
 // is unknown; a size no played pair has checked yet ("unobserved") is named as planned only;
@@ -50,6 +57,25 @@ function deckSeriesTableText(size, check, source) {
       ? dsCopy(" (from the played games)", " (aus den gespielten Partien)")
       : "";
   return dsCopy(`${StudioUI.num(size, 0)}-seat table${suffix}`, `Tisch mit ${StudioUI.num(size, 0)} Sitzen${suffix}`);
+}
+
+function deckSeriesStopText(reason) {
+  if (!reason || /^(DECIDED_|BUDGET_EXHAUSTED|SINGLE_LOOK)/.test(reason)) return "";
+  if (reason === "FUTILITY") return dsCopy("ended early: a decision within the budget was unlikely", "vorzeitig beendet: Entscheid im Budget unwahrscheinlich");
+  if (reason === "CENSORING_LIMIT") return dsCopy("blocked: too many censored/failed pairs", "gesperrt: zu viele zensierte/fehlgeschlagene Paare");
+  if (reason === "ASYMMETRIC_CENSORING") return dsCopy("blocked: failures uneven between base and variant", "gesperrt: Ausfälle zwischen Basis und Variante ungleich verteilt");
+  if (reason === "NO_PAIRS") return dsCopy("no evaluable pairs", "keine auswertbaren Paare");
+  return dsServer(String(reason));
+}
+
+function deckSeriesOutsideSeatNote(size, outsideFlag) {
+  const outside = outsideFlag === true || (Number.isInteger(size) && size >= 2 && size !== 4);
+  if (!outside) return "";
+  const seatLabel = Number.isInteger(size) ? dsCopy(`${StudioUI.num(size, 0)} seats`, `${StudioUI.num(size, 0)} Sitze`) : dsCopy("non-4-seat table", "kein 4-Sitz-Tisch");
+  return dsCopy(
+    `outside 4-seat sealed qualification (${seatLabel} · SIMULATED_RESULT only)`,
+    `außerhalb der 4-Sitz-Qualifikation (${seatLabel} · nur SIMULATED_RESULT)`,
+  );
 }
 
 function deckSeriesEvidence(h, befund) {
@@ -77,9 +103,9 @@ const deckSeriesInterval = (ci) =>
 const deckSeriesDate = (iso) => (iso ? iso.slice(0, 16).replace("T", " ") : dsCopy("unknown", "unbekannt"));
 // slot_alignment_state of deck_series.py: unaligned (older) series are marked, never pooled.
 const DECK_SERIES_ALIGNMENT_TEXT = {
-  aligned: dsCopy("Library slots aligned to base", "Bibliotheksplätze an Basis ausgerichtet"),
-  not_congruent: dsCopy("Library slots not congruent (different card count)", "Bibliotheksplätze nicht deckungsgleich (Kartenzahl verschieden)"),
-  not_aligned_legacy: dsCopy("not aligned (older series, do not add to aligned ones)", "nicht ausgerichtet (ältere Serie, nicht mit ausgerichteten zusammenzählen)"),
+  get aligned() { return dsCopy("Library slots aligned to base", "Bibliotheksplätze an Basis ausgerichtet"); },
+  get not_congruent() { return dsCopy("Library slots not congruent (different card count)", "Bibliotheksplätze nicht deckungsgleich (Kartenzahl verschieden)"); },
+  get not_aligned_legacy() { return dsCopy("not aligned (older series, do not add to aligned ones)", "nicht ausgerichtet (ältere Serie, nicht mit ausgerichteten zusammenzählen)"); },
 };
 
 function deckSeriesRefLabel(ref, labels) {
@@ -206,13 +232,19 @@ function deckSeriesCells(h, item, role, deps, labels, zahlen, befund) {
   const pairs = counted
     ? dsCopy(`${StudioUI.num(item.pairs_completed)} of ${planned} pairs completed`, `${StudioUI.num(item.pairs_completed)} von ${planned} Paaren abgeschlossen`)
     : dsCopy(`no result (${StudioUI.num(item.pairs_attempted)} of ${planned} pairs started)`, `kein Ergebnis (${StudioUI.num(item.pairs_attempted)} von ${planned} Paaren begonnen)`);
+  const rawVerdict = counted && item.verdict && typeof item.verdict === "object" ? item.verdict : null;
+  const verdict = rawVerdict && item.run_mode === "decide" && (
+    rawVerdict.key === "NOT_DECIDABLE" || rawVerdict.key === "NOT_EVALUABLE" || Boolean(befund && befund.belegt === true)
+  ) ? rawVerdict : null;
+  const verdictTone = verdict ? ({ BETTER: "good", WORSE: "bad", NOT_DECIDABLE: "warn", NOT_EVALUABLE: "warn" }[verdict.key] || "warn") : null;
   const figures = counted
     ? [
+      verdict ? h("div", { class: "verdict-line" }, h("span", { class: `pill ${verdictTone}` }, dsCopy(verdict.label_en, verdict.label_de))) : null,
       zahl ? h("div", {}, dsCopy("Difference (B − A): ", "Differenz (B − A): "), StudioZahl.knoten(h, zahl)) : h("div", {}, dsCopy(`Difference (B − A): ${deckSeriesPp(item.difference_pp)}`, `Differenz (B − A): ${deckSeriesPp(item.difference_pp)}`)),
       h("div", {}, dsCopy(`95% interval: ${deckSeriesInterval(item.difference_ci95_pp)}`, `95 %-Intervall: ${deckSeriesInterval(item.difference_ci95_pp)}`)),
       item.run_mode === "decide" ? h("div", {}, dsCopy("Look interval", "Look-Intervall") + `${item.decision_level_pct === null ? "" : ` (${StudioUI.num(item.decision_level_pct, 1)} %)`}: ${deckSeriesInterval(item.decision_ci_pp)}`) : null,
       ...(item.pairs_censored ? [h("div", { class: "muted" }, dsCopy(`${StudioUI.num(item.pairs_censored)} pairs censored`, `${StudioUI.num(item.pairs_censored)} Paare zensiert`))] : []),
-    ]
+    ].filter(Boolean)
     : [h("div", { class: "muted" }, dsCopy("not counted as a result", "nicht als Ergebnis gezählt"))];
   figures.push(deckSeriesEvidence(h, befund));
   const validityNode = deckSeriesValidityBlock(h, item.validity_block, item.consistency_table);
@@ -221,14 +253,25 @@ function deckSeriesCells(h, item, role, deps, labels, zahlen, befund) {
   const seats = item.tested_seats.length ? item.tested_seats.map((s) => StudioUI.num(s + 1)).join(", ") : dsCopy("unknown", "unbekannt");
   const sha = item.bridge_jar_sha256s.length ? item.bridge_jar_sha256s.map((s) => s.slice(0, 12)).join(", ") : dsCopy("unknown", "unbekannt");
   const qual = item.bridge_qualification_states.length ? item.bridge_qualification_states.join(", ") : dsCopy("unknown", "unbekannt");
+  const stopNote = deckSeriesStopText(item.stop_reason);
+  const outsideSeatNote = deckSeriesOutsideSeatNote(item.table_size, item.outside_qualified_seat_range);
+  const sealedNote = item.covered_by_sealed_epoch === null
+    ? ""
+    : item.covered_by_sealed_epoch && !outsideSeatNote
+      ? dsCopy(" · sealed", " · versiegelt")
+      : dsCopy(" · not sealed", " · nicht versiegelt");
   return [
     h("td", {}, dsCopy(`${deckSeriesDate(item.created_at)} · as ${role === "base" ? "base (A)" : "variant (B)"} against `, `${deckSeriesDate(item.created_at)} · als ${role === "base" ? "Basis (A)" : "Variante (B)"} gegen `), h("b", {}, deckSeriesRefLabel(other, labels)), item.pod ? dsCopy(` · table ${item.pod}`, ` · Tisch ${item.pod}`) : ""),
     h("td", { class: "num" }, pairs),
     h("td", {}, figures),
-    h("td", {}, h("span", { class: `pill ${DECK_SERIES_STATUS_CLASS[item.status] || "warn"}` }, dsServer(item.status_text)),
-      item.stop_reason && !/^(DECIDED_|BUDGET_EXHAUSTED)/.test(item.stop_reason) ? h("div", { class: "muted" }, item.stop_reason === "FUTILITY" ? dsCopy("ended early: a decision within the budget was unlikely", "vorzeitig beendet: Entscheid im Budget unwahrscheinlich") : item.stop_reason) : null),
+    h("td", {},
+      h("span", { class: `pill ${DECK_SERIES_STATUS_CLASS[item.status] || "warn"}` }, dsServer(item.status_text)),
+      " ",
+      h("span", { class: "pill" }, "SIMULATED_RESULT"),
+      stopNote ? h("div", { class: "muted" }, stopNote) : null),
     h("td", {}, h("div", {}, `Seeds: ${seeds}`), h("div", {}, deckSeriesTableText(item.table_size, item.table_size_check, item.table_size_source)), h("div", {}, dsCopy(`Seats${item.seats_planned ? " (planned)" : ""}: ${seats}`, `Sitze${item.seats_planned ? " (geplant)" : ""}: ${seats}`)),
-      h("div", { class: "muted" }, `Bridge-JAR: ${sha} · ${dsCopy("Qualification", "Qualifizierung")}: ${qual}${item.covered_by_sealed_epoch === null ? "" : item.covered_by_sealed_epoch ? dsCopy(" · sealed", " · versiegelt") : dsCopy(" · not sealed", " · nicht versiegelt")}`),
+      h("div", { class: "muted" }, `Bridge-JAR: ${sha} · ${dsCopy("Qualification", "Qualifizierung")}: ${qual}${sealedNote}`),
+      outsideSeatNote ? h("div", { class: "muted" }, h("span", { class: "pill warn" }, outsideSeatNote)) : null,
       h("div", { class: "muted" }, dsCopy("Pilots: ", "Piloten: ") + (item.pilots.length ? item.pilots.join(", ") : dsCopy("unknown", "unbekannt"))),
       item.baseline_reuse && item.baseline_reuse.reused_count > 0
         ? h("div", { class: "muted" }, dsCopy(`Base reuse: ${StudioUI.num(item.baseline_reuse.reused_count)} / ${StudioUI.num(item.baseline_reuse.total_base_games)} base games reused · counter-check ${StudioUI.num(item.baseline_reuse.spot_checks_verified)} / ${StudioUI.num(item.baseline_reuse.spot_checks_planned ?? item.baseline_reuse.spot_checks_verified)} identical`, `Basis-Wiederverwendung: ${StudioUI.num(item.baseline_reuse.reused_count)} / ${StudioUI.num(item.baseline_reuse.total_base_games)} Basis-Partien übernommen · Gegenprobe ${StudioUI.num(item.baseline_reuse.spot_checks_verified)} / ${StudioUI.num(item.baseline_reuse.spot_checks_planned ?? item.baseline_reuse.spot_checks_verified)} identisch`))

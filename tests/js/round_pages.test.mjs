@@ -127,9 +127,13 @@ test("a series that was cut off can go on", () => {
   );
 });
 
-test("a preset keeps its name only as long as the table is that preset", () => {
-  const pods = { mixed: ["a", "b"] };
+test("a preset keeps its name across 2-8 seat prefixes and becomes custom when changed", () => {
+  const pods = { mixed: ["a", "b", "c", "d"] };
+  assert.equal(Series.podName(["a", "b", "c", "d"], pods), "mixed");
+  assert.equal(Series.podName(["a"], pods), "mixed");
   assert.equal(Series.podName(["a", "b"], pods), "mixed");
   assert.equal(Series.podName(["b", "a"], pods), "custom");
-  assert.equal(Series.podName(["a"], pods), "custom");
+  assert.equal(Series.podName(["a", "z"], pods), "custom");
+  assert.equal(Series.podName(["a", "b", "c", "d", "e"], pods), "custom");
+  assert.equal(Series.podName([], pods), "custom");
 });

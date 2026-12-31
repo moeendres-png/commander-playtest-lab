@@ -370,10 +370,14 @@ def test_the_page_constants_equal_the_server_figures() -> None:
 
 
 def test_the_pool_path_keeps_refusing_five_and_six_seats() -> None:
-    # Co-Lead decision (review round 2): the part-B pool identity at 5/6 seats is a FAIL (#1715),
-    # so the pool keeps no wall limit for them; the duration orientation stays
     assert [table_spec.game_wall_limit_seconds(n) for n in (2, 3, 4)] == [1800.0] * 3
-    for seats in (5, 6):
+    assert [table_spec.game_wall_limit_seconds(n) for n in (5, 6, 7, 8)] == [
+        2700.0,
+        3600.0,
+        4500.0,
+        5400.0,
+    ]
+    for seats in (1, 9):
         with pytest.raises(ValueError, match="keine Wandzeit-Grenze"):
             table_spec.game_wall_limit_seconds(seats)
 

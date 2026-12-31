@@ -757,10 +757,11 @@ def test_two_series_under_one_pod_name_with_different_tables_stay_apart(
 ) -> None:
     """Saved series carry their opponent set; evidence and pod matrix never add two tables up,
     and the remembered evidence answer is renewed by the declared series write."""
-    from commander_lab.studio import cache
+    from commander_lab.studio import cache, simulations
     from tests.unit.test_studio_builder import _deck, _fill
 
     monkeypatch.setattr(cache, "CHECK", True)  # an undeclared write fails the series
+    monkeypatch.setattr(simulations, "_preflight_snapshot_cards", lambda *_a, **_k: None)
     store = StudioStore.open(tmp_path / "studio")
     _fill(store, tmp_path)
     client = TestClient(create_app(tmp_path / "studio"))

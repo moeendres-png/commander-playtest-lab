@@ -1538,8 +1538,14 @@ def test_two_starts_of_one_series_never_overwrite_the_first_manifest(
 
 def test_the_wall_limit_is_set_per_seat_count_without_changing_the_table_hash() -> None:
     assert [table_spec.game_wall_limit_seconds(n) for n in (2, 3, 4)] == [1800.0] * 3
-    for seats in (5, 6):
-        with pytest.raises(ValueError, match="S2/F6"):
+    assert [table_spec.game_wall_limit_seconds(n) for n in (5, 6, 7, 8)] == [
+        2700.0,
+        3600.0,
+        4500.0,
+        5400.0,
+    ]
+    for seats in (1, 9):
+        with pytest.raises(ValueError, match="keine Wandzeit-Grenze"):
             table_spec.game_wall_limit_seconds(seats)
     spec = table_spec.TableSpec(seats=3, opponents=["a", "b"])
     assert spec.game_wall_limit_seconds() == 1800.0

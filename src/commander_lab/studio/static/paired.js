@@ -242,11 +242,15 @@ function pairedThresholdPp(res) {
   return raw !== null && raw !== undefined && raw !== "" && Number.isFinite(Number(raw)) ? Number(raw) : 0;
 }
 
+function pairedLocaleCopy(english, german) {
+  return typeof StudioLocale !== "undefined" && StudioLocale.language === "de" ? german : english;
+}
+
 function pairedMethodLabel(mode) {
-  if (mode === "decide") return "Decide";
-  if (mode === "estimate") return "Estimate";
-  if (mode === "explore") return "Explore";
-  return "Unknown";
+  if (mode === "decide") return pairedLocaleCopy("Decide", "Entscheiden");
+  if (mode === "estimate") return pairedLocaleCopy("Estimate", "Schätzen");
+  if (mode === "explore") return pairedLocaleCopy("Explore", "Erkunden");
+  return pairedLocaleCopy("Unknown", "Unbekannt");
 }
 
 function pairedMethodIsDescriptive(mode) {
@@ -254,21 +258,38 @@ function pairedMethodIsDescriptive(mode) {
 }
 
 function pairedStopText(reason, job, mode) {
-  if (!pairedMethodIsDescriptive(mode)) return reason || "";
-  if (reason === "BUDGET_EXHAUSTED") return "Pair budget reached";
-  if (reason === "FUTILITY") return "Stopped early: a decision within the budget had become unlikely";
+  if (!reason) return "";
+  if (reason === "BUDGET_EXHAUSTED") return pairedLocaleCopy("Pair budget reached", "Paar-Budget erreicht");
+  if (reason === "FUTILITY") return pairedLocaleCopy("Stopped early: a decision within the budget had become unlikely", "Vorzeitig beendet: Entscheid im Budget unwahrscheinlich");
+  if (reason === "CENSORING_LIMIT") return pairedCopy("Stopped without decision: too many failed or censored pairs", "Ohne Entscheid beendet: zu viele fehlgeschlagene oder zensierte Paare");
+  if (reason === "ASYMMETRIC_CENSORING") return pairedCopy("Stopped without decision: failures uneven between base and variant", "Ohne Entscheid beendet: Ausfälle zwischen Basis und Variante ungleich verteilt");
+  if (reason === "NO_PAIRS") return pairedCopy("No completed valid pairs to evaluate", "Keine abgeschlossenen gültigen Paare zur Auswertung");
+  if (reason === "SINGLE_LOOK") return pairedCopy("Evaluated in a single pass", "In einem Durchgang ausgewertet");
   if (typeof reason === "string" && /^DECIDED(?:_|$)/.test(reason)) {
-    if (mode !== "estimate" && mode !== "explore") return "Recorded stopping rule reached (method unknown)";
-    return job.pairs_attempted >= job.budget_pairs ? "Pair budget reached" : "Planned stopping rule reached";
+    if (!pairedMethodIsDescriptive(mode)) {
+      if (reason === "DECIDED_ABOVE") {
+        return pairedCopy("Stopped at a planned look: variant B above threshold", "Am geplanten Look beendet: Variante B über der Schwelle");
+      }
+      if (reason === "DECIDED_NOT_ABOVE") {
+        return pairedCopy("Stopped at a planned look: variant B not above threshold", "Am geplanten Look beendet: Variante B nicht über der Schwelle");
+      }
+      return pairedCopy("Stopped at a planned look: decision reached", "Am geplanten Look beendet: Entscheid erreicht");
+    }
+    if (mode !== "estimate" && mode !== "explore") {
+      return pairedLocaleCopy("Recorded stopping rule reached (method unknown)", "Gespeicherte Stoppregel erreicht (Methode unbekannt)");
+    }
+    return job && job.pairs_attempted >= job.budget_pairs
+      ? pairedLocaleCopy("Pair budget reached", "Paar-Budget erreicht")
+      : pairedLocaleCopy("Planned stopping rule reached", "Geplante Stoppregel erreicht");
   }
-  return reason || "";
+  return pairedServer(String(reason));
 }
 
 function pairedVerdictInfo(res, mode) {
   if (!res) return null;
-  if (mode === "estimate") return ["", "Fixed-budget estimate"];
-  if (mode === "explore") return ["warn", "Exploratory result"];
-  if (mode !== "decide") return ["warn", "Method unknown (descriptive result)"];
+  if (mode === "estimate") return ["", pairedLocaleCopy("Fixed-budget estimate", "Schätzung mit festem Budget")];
+  if (mode === "explore") return ["warn", pairedLocaleCopy("Exploratory result", "Erkundungsergebnis")];
+  if (mode !== "decide") return ["warn", pairedLocaleCopy("Method unknown (descriptive result)", "Methode unbekannt (beschreibendes Ergebnis)")];
   const threshold = pairedThresholdPp(res);
   const question = pairedCopy(`“greater than ${StudioUI.num(threshold, 1)} pp?”`, `„größer als ${StudioUI.num(threshold, 1)} pp?“`);
   if (res.status === "DECIDED" && res.answer === "ABOVE") {
@@ -284,6 +305,65 @@ function pairedVerdictInfo(res, mode) {
     return ["warn", threshold === 0 ? pairedCopy("Budget used up: no clear difference", "Budget erschöpft: kein eindeutiger Unterschied") : pairedCopy(`Budget used up: question ${question} not decided`, `Budget erschöpft: Frage ${question} nicht entschieden`)];
   }
   return ["warn", pairedCopy("No evaluable pairs", "Keine auswertbaren Paare")];
+}
+
+function pairedCanonicalVerdict(res, job) {
+  if (!res) return null;
+  const v = res.verdict && typeof res.verdict === "object" ? res.verdict : null;
+  const n = pairedKnown(v?.pairs_completed) ? Number(v.pairs_completed) : (pairedKnown(res.pairs_completed) ? Number(res.pairs_completed) : null);
+  const budget = pairedKnown(v?.budget_pairs) ? Number(v.budget_pairs) : (pairedKnown(job?.budget_pairs) ? Number(job.budget_pairs) : null);
+  const diff = pairedKnown(v?.difference_pp) ? Number(v.difference_pp) : (pairedKnown(res.difference_pp) ? Number(res.difference_pp) : null);
+  const ci95 = Array.isArray(v?.difference_ci95_pp) && v.difference_ci95_pp.length === 2
+    ? v.difference_ci95_pp
+    : (Array.isArray(res.difference_ci95_pp) && res.difference_ci95_pp.length === 2 ? res.difference_ci95_pp : null);
+  const decisionCi = Array.isArray(res.decision_ci_pp) && res.decision_ci_pp.length === 2 ? res.decision_ci_pp : null;
+  const effCi = decisionCi || ci95;
+  const alpha = pairedKnown(res.decision_alpha) ? Number(res.decision_alpha) : 0.05;
+  const pVal = pairedKnown(v?.p_value)
+    ? Number(v.p_value)
+    : (pairedKnown(res.decision_sign_test_p_value)
+      ? Number(res.decision_sign_test_p_value)
+      : (pairedKnown(res.sign_test_p_value) ? Number(res.sign_test_p_value) : null));
+  const yPp = pairedKnown(v?.y_pp) ? Number(v.y_pp) : (pairedKnown(res.detectable_difference_pp) ? Number(res.detectable_difference_pp) : null);
+  let key = v && typeof v.key === "string" ? v.key : null;
+  if (!key) {
+    if (n === null || n === 0 || PAIRED_BLOCKER_WORDS[res.stop_reason]) key = "NOT_EVALUABLE";
+    else if (pVal !== null && effCi && effCi[0] > 0 && ci95 && ci95[0] > 0 && (res.variant_only_wins ?? 0) > (res.baseline_only_wins ?? 0) && pVal < alpha) key = "BETTER";
+    else if (pVal !== null && effCi && effCi[1] < 0 && ci95 && ci95[1] < 0 && (res.baseline_only_wins ?? 0) > (res.variant_only_wins ?? 0) && pVal < alpha) key = "WORSE";
+    else key = "NOT_DECIDABLE";
+  }
+  const fallbackLabels = {
+    BETTER: ["Better (variant beats base)", "Besser (Variante schlägt Basis)"],
+    WORSE: ["Worse (variant trails base)", "Schlechter (Variante hinter Basis)"],
+    NOT_DECIDABLE: ["Not decidable (inconclusive)", "Nicht entscheidbar (offen)"],
+    NOT_EVALUABLE: ["Not evaluable", "Nicht auswertbar"],
+  };
+  const fb = fallbackLabels[key] || fallbackLabels.NOT_EVALUABLE;
+  const label = pairedCopy(v?.label_en || fb[0], v?.label_de || fb[1]);
+  const tone = { BETTER: "good", WORSE: "bad", NOT_DECIDABLE: "warn", NOT_EVALUABLE: "warn" }[key] || "warn";
+  const countPart = pairedCopy(
+    `${n !== null ? StudioUI.num(n, 0) : "unknown"} / ${budget !== null ? StudioUI.num(budget, 0) : "?"} pairs completed`,
+    `${n !== null ? StudioUI.num(n, 0) : "unbekannt"} / ${budget !== null ? StudioUI.num(budget, 0) : "?"} Paare abgeschlossen`,
+  );
+  const parts = [countPart];
+  if (diff !== null) parts.push(`Δ ${fmtPp(diff)}`);
+  if (ci95 !== null) parts.push(pairedCopy(`95% CI ${fmtCiPp(ci95)}`, `95-%-KI ${fmtCiPp(ci95)}`));
+  if (pVal !== null && key !== "NOT_EVALUABLE") parts.push(pairedSignProbability(pVal));
+  if (yPp !== null && yPp > 0) {
+    parts.push(pairedCopy(`detectable ≥ ${StudioUI.num(yPp, 1)} pp`, `erkennbar ab ${StudioUI.num(yPp, 1)} pp`));
+  }
+  return { key, tone, label, detail: parts.join(" · "), n, budget, diff, ci95, pVal, yPp };
+}
+
+function renderPairedVerdictBanner(h, res, job) {
+  const mode = job?.seed_plan?.run_mode;
+  if (pairedMethodIsDescriptive(mode) || job?.summary_partial === true) return null;
+  const verdict = pairedCanonicalVerdict(res, job);
+  if (!verdict) return null;
+  return h("div", { class: `paired-verdict-banner verdict-${verdict.key.toLowerCase()}`, id: "paired-verdict-banner", "data-verdict": verdict.key },
+    h("span", { class: `pill ${verdict.tone}`, id: "paired-verdict-pill" }, verdict.label),
+    " ",
+    h("span", { class: "muted", id: "paired-verdict-detail" }, verdict.detail));
 }
 
 // Decision aid (#2491): what adopting or keeping costs on average. Read from the series, never a verdict.
@@ -540,8 +620,8 @@ function pairedLookSignText(view) {
 }
 
 const PAIRED_BLOCKER_WORDS = {
-  CENSORING_LIMIT: pairedCopy("too many censored pairs", "zu viele zensierte Paare"),
-  ASYMMETRIC_CENSORING: pairedCopy("pairs censored on one side only between the two arms", "einseitig zensierte Paare zwischen den beiden Armen"),
+  get CENSORING_LIMIT() { return pairedCopy("too many censored pairs", "zu viele zensierte Paare"); },
+  get ASYMMETRIC_CENSORING() { return pairedCopy("pairs censored on one side only between the two arms", "einseitig zensierte Paare zwischen den beiden Armen"); },
 };
 
 // What the look means for the stop rule. Never "entschieden": the series result decides.
@@ -806,13 +886,16 @@ function renderPairedReplayControls(h, rows, view, renderRow) {
   const option = (value, label) => h("option", { value }, label);
   const size = PAIRED_SEED_PAIR_ROWS_SHOWN;
   const range = (start, end, total) => total
-    ? `Showing ${start + 1}–${end} of ${total} matching pairs (${rows.length} listed).`
-    : `No matching pairs (${rows.length} listed).`;
+    ? pairedLocaleCopy(`Showing ${start + 1}–${end} of ${total} matching pairs (${rows.length} listed).`, `Zeige ${start + 1}–${end} von ${total} passenden Paaren (${rows.length} gelistet).`)
+    : pairedLocaleCopy(`No matching pairs (${rows.length} listed).`, `Keine passenden Paare (${rows.length} gelistet).`);
   const seats = [...new Set(rows.map((row) => row.seat).filter((seat) => seat !== null))].sort((a, b) => a - b);
   const hasUnknown = rows.some((row) => row.seat === null);
   const outcomes = [
-    ["baseline", "Baseline (A) higher"], ["variant", "Variant (B) higher"], ["equal", "Equal"],
-    ["censored", "Censored"], ["unknown", "Unknown result"],
+    ["baseline", pairedLocaleCopy("Baseline (A) higher", "Basis (A) höher")],
+    ["variant", pairedLocaleCopy("Variant (B) higher", "Variante (B) höher")],
+    ["equal", pairedLocaleCopy("Equal", "Gleich")],
+    ["censored", pairedLocaleCopy("Censored", "Zensiert")],
+    ["unknown", pairedLocaleCopy("Unknown result", "Unbekanntes Ergebnis")],
   ];
   const seatKey = (row) => row.seat === null ? "unknown" : String(row.seat);
   const matches = () => rows.filter((row) =>
@@ -829,10 +912,10 @@ function renderPairedReplayControls(h, rows, view, renderRow) {
   const pageRows = () => filtered.slice(pageStart(), pageEnd()).map(renderRow);
   const tbody = h("tbody", { id: "paired-replay-rows" }, pageRows());
   const seat = h("select", { id: "paired-replay-seat", ...controls, onchange: refilter },
-    option("", "All seats"), ...seats.map((n) => option(String(n), `Seat ${n}`)),
-    hasUnknown ? option("unknown", "Unknown seat") : null);
+    option("", pairedLocaleCopy("All seats", "Alle Sitze")), ...seats.map((n) => option(String(n), pairedLocaleCopy(`Seat ${n}`, `Sitz ${n}`))),
+    hasUnknown ? option("unknown", pairedLocaleCopy("Unknown seat", "Unbekannter Sitz")) : null);
   const result = h("select", { id: "paired-replay-result", ...controls, onchange: refilter },
-    option("", "All results"), ...outcomes.map(([key, label]) => option(key, label)));
+    option("", pairedLocaleCopy("All results", "Alle Ergebnisse")), ...outcomes.map(([key, label]) => option(key, label)));
   seat.value = view.seat;
   result.value = view.result;
   const status = h("p", { class: "note note-compact", id: "paired-replay-status", role: "status" },
@@ -840,14 +923,14 @@ function renderPairedReplayControls(h, rows, view, renderRow) {
   const prev = h("button", { id: "paired-replay-prev", type: "button", ...controls,
     "aria-disabled": String(view.page === 0), class: view.page === 0 ? "muted" : "",
     onclick: () => { if (view.page > 0) { view.page -= 1; refresh(); } },
-  }, "Previous page");
+  }, pairedLocaleCopy("Previous page", "Vorherige Seite"));
   const next = h("button", { id: "paired-replay-next", type: "button", ...controls,
     "aria-disabled": String(pageEnd() >= filtered.length), class: pageEnd() >= filtered.length ? "muted" : "",
     onclick: () => { if (pageEnd() < filtered.length) { view.page += 1; refresh(); } },
-  }, "Next page");
+  }, pairedLocaleCopy("Next page", "Nächste Seite"));
   const clear = h("button", { id: "paired-replay-clear", type: "button", ...controls,
     onclick: () => { seat.value = ""; result.value = ""; refilter(); },
-  }, "Clear filters");
+  }, pairedLocaleCopy("Clear filters", "Filter zurücksetzen"));
   function refilter() {
     view.seat = seat.value;
     view.result = result.value;
@@ -866,8 +949,8 @@ function renderPairedReplayControls(h, rows, view, renderRow) {
   }
   const toolbar = h("div", {},
     h("div", { class: "actions" },
-      h("label", { for: "paired-replay-seat" }, "Tested seat"), seat,
-      h("label", { for: "paired-replay-result" }, "Pair result"),
+      h("label", { for: "paired-replay-seat" }, pairedLocaleCopy("Tested seat", "Getesteter Sitz")), seat,
+      h("label", { for: "paired-replay-result" }, pairedLocaleCopy("Pair result", "Paar-Ergebnis")),
       result, clear, prev, next),
     status);
   return { tbody, toolbar };
@@ -967,7 +1050,7 @@ function renderPairedSeedPairs(h, rows, ctx, replayView = null, token = null) {
     open,
     ...(browsable ? pairedReplayFocusHandlers(replayView, token) : {}),
   },
-    h("summary", {}, browsable ? `Replay pairs (${rows.length} listed)` : text.summary),
+    h("summary", {}, browsable ? pairedLocaleCopy(`Replay pairs (${rows.length} listed)`, `Replay-Paare (${rows.length} gelistet)`) : text.summary),
     h("p", { class: "note note-compact", id: "paired-seed-pairs-counts" }, text.counts),
     replay?.toolbar,
     h("div", { class: "table-wrap mt-2" }, h("table", {},
@@ -1000,7 +1083,7 @@ function renderPairedLookCard(h, view, kind, extraLines, seedRows, descriptive =
       h("span", { class: `pill ${badge[0]}` }, badge[1])),
     stopped ? h("p", { class: "note note-compact" }, pairedCopy(`${pairedLookTitle(view)}: last planned look of this series.`, `${pairedLookTitle(view)}: letzter geplanter Look dieser Serie.`)) : null,
     h("p", { id: "paired-look-delta" }, descriptive
-      ? `Delta (B − A): ${pairedPpText(view.difference_pp)} · 95% CI ${fmtCiPp(view.difference_ci95_pp)}`
+      ? pairedLocaleCopy(`Delta (B − A): ${pairedPpText(view.difference_pp)} · 95% CI ${fmtCiPp(view.difference_ci95_pp)}`, `Delta (B − A): ${pairedPpText(view.difference_pp)} · 95-%-KI ${fmtCiPp(view.difference_ci95_pp)}`)
       : pairedLookDeltaText(view)),
     h("p", { class: "note note-compact", id: "paired-look-counts" }, pairedLookCountsText(view)),
     pairedDerivedCount(view)
@@ -1012,7 +1095,7 @@ function renderPairedLookCard(h, view, kind, extraLines, seedRows, descriptive =
     ...(extraLines || []).map((line) => h("p", { class: "note note-compact" }, line)),
     renderPairedSeedPairs(h, seedRows, view),
     h("p", { class: "note note-compact" }, descriptive
-      ? "SIMULATED_RESULT: descriptive interim result only. Do not combine with other series or deck revisions. Never contributes to the tier list."
+      ? pairedLocaleCopy("SIMULATED_RESULT: descriptive interim result only. Do not combine with other series or deck revisions. Never contributes to the tier list.", "SIMULATED_RESULT: nur beschreibender Zwischenstand. Nicht mit anderen Serien oder Deck-Ständen zusammenzählen. Fließt nie in die Tierliste ein.")
       : pairedCopy("SIMULATED_RESULT (interim state, not added to other series or deck revisions): the stop is fixed in advance by looks with planned α spending; an earlier stop is descriptive only. Simulation results never enter the tier list (weight 0).", "SIMULATED_RESULT (Zwischenstand, nicht zusammengezählt mit anderen Serien oder Deck-Ständen): der Stopp ist vorab durch Looks mit geplantem α-Verbrauch festgelegt; ein früherer Stopp ist nur beschreibend. Simulationsergebnisse fließen nie in die Tierliste ein (Gewicht 0).")));
 }
 
@@ -1050,17 +1133,32 @@ function renderPairedMonitor(h, job, deps) {
   const maxPairs = Number.isSafeInteger(job.budget_pairs) && job.budget_pairs > 0 ? job.budget_pairs : null;
   const donePairs = Number.isSafeInteger(job.pairs_attempted) && job.pairs_attempted >= 0 ? job.pairs_attempted : null;
   const pct = donePairs === null || maxPairs === null ? null : Math.min(100, Math.round((donePairs / maxPairs) * 100));
+  const res = job.result;
+  const rawTableSeats = job.seed_plan && Number.isInteger(job.seed_plan.player_count)
+    ? job.seed_plan.player_count
+    : (Array.isArray(job.opponent_ids) && job.opponent_ids.length ? job.opponent_ids.length + 1 : null);
+  const outsideSeats = job.outside_qualified_seat_range === true
+    || res?.outside_qualified_seat_range === true
+    || job.bridge_qualification?.outside_qualified_seat_range === true
+    || (Number.isInteger(rawTableSeats) && rawTableSeats >= 2 && rawTableSeats !== 4);
 
   const monitor = h("div", { class: "sim-monitor" },
     h("div", { class: "sim-monitor-head" },
       h("b", {}, pairedCopy(`Paired series “${job.pod}” (${job.series_id}): ${pairedNum(donePairs)} / ${pairedNum(maxPairs)} pairs attempted (${pairedNum(pct)}%)`, `Paar-Serie „${job.pod}“ (${job.series_id}): ${pairedNum(donePairs)} / ${pairedNum(maxPairs)} Paare versucht (${pairedNum(pct)} %)`)),
-      h("span", { class: "pill " + (isRunning || isInterrupted ? "warn" : job.status === "completed" ? "good" : "bad") }, statusText)),
+      h("span", { class: "pill " + (isRunning || isInterrupted ? "warn" : job.status === "completed" ? "good" : "bad") }, statusText),
+      h("span", { class: "pill" }, "SIMULATED_RESULT"),
+      outsideSeats
+        ? h("span", { class: "pill warn", id: "paired-seat-range-warn" }, pairedCopy(
+            `${Number.isInteger(rawTableSeats) ? `${StudioUI.num(rawTableSeats, 0)}-seat table` : "Non-4-seat table"} · outside 4-seat sealed qualification`,
+            `${Number.isInteger(rawTableSeats) ? `${StudioUI.num(rawTableSeats, 0)}-Sitz-Tisch` : "Kein 4-Sitz-Tisch"} · außerhalb der 4-Sitz-Qualifikation`,
+          ))
+        : null),
     h("progress", pct === null ? {} : { value: donePairs, max: maxPairs }),
     job.pollError ? h("p", { class: "note warn", id: "paired-monitor-poll-error" }, pairedCopy("Connection lost: this state is out of date, the Studio keeps asking.", "Verbindung unterbrochen: der Stand ist veraltet, das Studio fragt weiter nach.")) : null,
     h("p", { class: "note note-compact" }, seriesPlayedText(job.games_played, job.games_planned_max, null, true, isRunning)),
     h("p", { class: "note note-compact" }, pairedCopy(`Base (A): ${job.base_ref} · Variant (B): ${job.variant_ref}`, `Basis (A): ${job.base_ref} · Variante (B): ${job.variant_ref}`)),
     h("p", { class: "note note-compact", id: "paired-monitor-table" }, pairedMonitorTableText(job)),
-    h("p", { class: "note note-compact", id: "paired-monitor-method" }, `Method: ${pairedMethodLabel(mode)}`),
+    h("p", { class: "note note-compact", id: "paired-monitor-method" }, `${pairedLocaleCopy("Method", "Methode")}: ${pairedMethodLabel(mode)}`),
     h("p", { class: "note note-compact", id: "paired-monitor-guard" }, pairedGuardParts(job.determinism_guard).text));
 
   const qualStates = job.bridge_qualification_states || (job.bridge_qualification && job.bridge_qualification.status ? [job.bridge_qualification.status] : []);
@@ -1160,7 +1258,7 @@ function renderPairedMonitor(h, job, deps) {
     };
     const descriptiveTitle = ended
       ? pairedCopy(`Descriptive, all pairs played up to the ${failed ? "error" : "stop"} (unplanned): ${pairedNum(pairsDone)} / ${pairedNum(pairsBudget)} pairs`, `Beschreibend, alle bis zum ${failed ? "Fehler" : "Stopp"} gespielten Paare (ungeplant): ${pairedNum(pairsDone)} / ${pairedNum(pairsBudget)} Paare`)
-      : pairedCopy("A/B interim state (live, all pairs finished so far, descriptive)", "A/B-Zwischenstand (live, alle bisher fertigen Paare, beschreibend)");
+      : pairedCopy(`A/B interim state (live, ${pairedNum(pairsDone)} / ${pairedNum(pairsBudget)} pairs completed, descriptive)`, `A/B-Zwischenstand (live, ${pairedNum(pairsDone)} / ${pairedNum(pairsBudget)} Paare abgeschlossen, beschreibend)`);
     const abInterim = h("div", { class: "sim-summary sim-interim paired-ab-card", id: "paired-interim" },
       h("div", { class: "sim-monitor-head" },
         h("h4", { class: "mt-0" }, descriptiveTitle),
@@ -1182,17 +1280,28 @@ function renderPairedMonitor(h, job, deps) {
     monitor.append(abInterim);
   }
 
-  const res = job.result;
   if (res) {
     const vInfo = pairedVerdictInfo(res, mode);
     const truthFlag = pairedTruthBadge(res, Boolean(job.summary_partial));
     const bridgeSha = (res.bridge_jar_sha256s && res.bridge_jar_sha256s[0]) || job.bridge_jar_sha256 || null;
-    const epochLabel = res.covered_by_sealed_epoch ? pairedCopy("sealed", "versiegelt") : ((res.bridge_qualification_states || qualStates).join(", ") || pairedCopy("not sealed", "nicht versiegelt"));
+    const bridgeStates = (res.bridge_qualification_states && res.bridge_qualification_states.length ? res.bridge_qualification_states : qualStates).filter(Boolean);
+    const nonAlignedStates = bridgeStates.filter((s) => s !== "ALIGNED_WITH_SEALED_EPOCH");
+    const bridgeSuffix = nonAlignedStates.length ? ` · ${nonAlignedStates.join(", ")}` : "";
+    const epochLabel = (res.covered_by_sealed_epoch && !outsideSeats)
+      ? pairedCopy("sealed", "versiegelt")
+      : outsideSeats
+        ? pairedCopy(
+            `not sealed (outside 4-seat qualification${Number.isInteger(rawTableSeats) ? ` · ${StudioUI.num(rawTableSeats, 0)} seats` : ""}${bridgeSuffix})`,
+            `nicht versiegelt (außerhalb der 4-Sitz-Qualifikation${Number.isInteger(rawTableSeats) ? ` · ${StudioUI.num(rawTableSeats, 0)} Sitze` : ""}${bridgeSuffix})`,
+          )
+        : (bridgeStates.join(", ") || pairedCopy("not sealed", "nicht versiegelt"));
     const sumBox = h("div", { class: "sim-summary paired-ab-card", id: "paired-ab-card" },
       h("div", { class: "sim-monitor-head" },
-        h("h4", { class: "mt-0" }, descriptiveMethod ? "Paired result (A vs. B)" : pairedCopy("Sequential paired result (A vs. B)", "Sequentielles Paar-Ergebnis (A vs. B)")),
+        h("h4", { class: "mt-0" }, descriptiveMethod ? pairedLocaleCopy("Paired result (A vs. B)", "Paar-Ergebnis (A vs. B)") : pairedCopy("Sequential paired result (A vs. B)", "Sequentielles Paar-Ergebnis (A vs. B)")),
+        h("span", { class: "pill" }, "SIMULATED_RESULT"),
         vInfo ? h("span", { class: `pill ${vInfo[0]}` }, vInfo[1]) : null,
         descriptiveMethod ? null : h("span", { class: `pill ${truthFlag[0]}`, id: "paired-truth-flag" }, truthFlag[1])),
+      (!descriptiveMethod && !job.summary_partial) ? renderPairedVerdictBanner(h, res, job) : null,
       h("p", { class: "note" }, pairedStopText(res.stop_reason, job, mode)),
       descriptiveMethod ? null : h("p", { class: "note", id: "paired-chance-line" }, pairedChanceLine(res, "final")),
       !descriptiveMethod && res.stop_reason === "BUDGET_EXHAUSTED" ? h("p", { class: "note", id: "paired-not-decided" }, notDecidedText(res)) : null,
@@ -1206,7 +1315,7 @@ function renderPairedMonitor(h, job, deps) {
         h("div", {}, h("span", { class: "muted" }, pairedCopy("95% CI (cluster): ", "95 %-CI (Cluster): ")), h("b", {}, fmtCiPp(res.difference_ci95_pp))),
         descriptiveMethod || !pairedHasInterval(res) ? null : h("div", {}, h("span", { class: "muted" }, `Look-CI (${res.decision_level_pct !== null && res.decision_level_pct !== undefined ? StudioUI.numFlex(res.decision_level_pct, 4) : "–"} %): `), h("b", {}, fmtCiPp(res.decision_ci_pp))),
         descriptiveMethod ? null : h("div", {}, pairedLookSignText(res)),
-        h("div", {}, h("span", { class: "muted" }, pairedCopy("Pairs finished / censored: ", "Paare fertig / zensiert: ")), h("b", {}, `${StudioUI.num(res.pairs_completed, 0)} / ${StudioUI.num(res.pairs_censored, 0)}`)),
+        h("div", {}, h("span", { class: "muted" }, pairedCopy("Pairs completed / planned: ", "Paare abgeschlossen / geplant: ")), h("b", {}, pairedCopy(`${StudioUI.num(res.pairs_completed, 0)} / ${maxPairs !== null ? StudioUI.num(maxPairs, 0) : "?"} (${StudioUI.num(res.pairs_censored, 0)} censored)`, `${StudioUI.num(res.pairs_completed, 0)} / ${maxPairs !== null ? StudioUI.num(maxPairs, 0) : "?"} (${StudioUI.num(res.pairs_censored, 0)} zensiert)`))),
         res.baseline_reuse && res.baseline_reuse.reused_count > 0
           ? h("div", {}, h("span", { class: "muted" }, pairedCopy("Base reuse (#1589): ", "Basis-Wiederverwendung (#1589): ")), h("b", {}, pairedCopy(`${StudioUI.num(res.baseline_reuse.reused_count, 0)} / ${StudioUI.num(res.baseline_reuse.total_base_games, 0)} reused · counter-check ${StudioUI.num(res.baseline_reuse.spot_checks_verified, 0)} / ${StudioUI.num(res.baseline_reuse.spot_checks_planned ?? res.baseline_reuse.spot_checks_verified, 0)} identical`, `${StudioUI.num(res.baseline_reuse.reused_count, 0)} / ${StudioUI.num(res.baseline_reuse.total_base_games, 0)} übernommen · Gegenprobe ${StudioUI.num(res.baseline_reuse.spot_checks_verified, 0)} / ${StudioUI.num(res.baseline_reuse.spot_checks_planned ?? res.baseline_reuse.spot_checks_verified, 0)} identisch`)))
           : null,
@@ -1365,11 +1474,12 @@ function refreshPairedSlots(deps) {
       histSlot.replaceChildren(
         h("h4", { class: "mt-2" }, pairedCopy("Saved overnight series", "Gespeicherte Nachtlauf-Serien")),
         h("div", { class: "table-wrap" }, h("table", {},
-          h("thead", {}, h("tr", {}, h("th", {}, pairedCopy("Compare", "Vergleich")), h("th", {}, pairedCopy("Series", "Serie")), h("th", {}, "Method"), h("th", {}, "Status"), h("th", {}, pairedCopy("Result", "Ergebnis")), h("th", { class: "num" }, pairedCopy("Difference", "Differenz")), h("th", {}, pairedCopy("Slots", "Plätze")), h("th", {}, pairedCopy("Guard", "Wächter")), h("th", {}, ""))),
+          h("thead", {}, h("tr", {}, h("th", {}, pairedCopy("Compare", "Vergleich")), h("th", {}, pairedCopy("Series", "Serie")), h("th", {}, pairedLocaleCopy("Method", "Methode")), h("th", {}, "Status"), h("th", {}, pairedCopy("Result", "Ergebnis")), h("th", { class: "num" }, pairedCopy("Difference", "Differenz")), h("th", {}, pairedCopy("Slots", "Plätze")), h("th", {}, pairedCopy("Guard", "Wächter")), h("th", {}, ""))),
           h("tbody", {}, historyList.slice(0, 10).map((item) => {
             const r = item.result || null;
             const mode = item.seed_plan?.run_mode;
             const v = pairedVerdictInfo(r, mode);
+            const canonical = r && r.verdict ? pairedCanonicalVerdict(r, item) : null;
             const canResume = item.resumable !== undefined
               ? Boolean(item.resumable)
               : (item.status === "interrupted" || item.status === "cancelled" || item.status === "failed");
@@ -1406,7 +1516,7 @@ function refreshPairedSlots(deps) {
               h("td", {}, h("code", {}, item.series_id)),
               h("td", {}, pairedMethodLabel(mode)),
               h("td", {}, item.status === "interrupted" ? pairedCopy("interrupted", "unterbrochen") : item.status),
-              h("td", {}, v ? v[1] : pairedCopy(`${StudioUI.num(item.pairs_attempted ?? 0, 0)}/${item.budget_pairs !== null && item.budget_pairs !== undefined ? StudioUI.num(item.budget_pairs, 0) : "?"} pairs`, `${StudioUI.num(item.pairs_attempted ?? 0, 0)}/${item.budget_pairs !== null && item.budget_pairs !== undefined ? StudioUI.num(item.budget_pairs, 0) : "?"} Paare`)),
+              h("td", {}, canonical && mode === "decide" ? canonical.label : (v ? v[1] : pairedCopy(`${StudioUI.num(item.pairs_attempted ?? 0, 0)}/${item.budget_pairs !== null && item.budget_pairs !== undefined ? StudioUI.num(item.budget_pairs, 0) : "?"} pairs`, `${StudioUI.num(item.pairs_attempted ?? 0, 0)}/${item.budget_pairs !== null && item.budget_pairs !== undefined ? StudioUI.num(item.budget_pairs, 0) : "?"} Paare`))),
               h("td", { class: "num" }, r ? fmtPp(r.difference_pp) : "–"),
               h("td", { title: pairedAlignmentText(item.slot_alignment) }, pairedAlignmentShort(item.slot_alignment)),
               h("td", { class: "paired-guard", title: pairedGuardParts(item.determinism_guard).text }, pairedGuardParts(item.determinism_guard).short),
@@ -1467,14 +1577,14 @@ function renderPairedComparisonSection(body, deps) {
   const thresholdInput = h("input", { type: "number", value: "0", step: "0.5", class: "seed-input", id: "paired-threshold-input" });
   const workersInput = h("input", { type: "number", value: "4", min: "1", max: "16", class: "seed-input", id: "paired-workers-input" });
   const modePresets = {
-    decide: { label: "Decide: use planned interim checks to stop when the threshold is resolved.", look: "4" },
-    estimate: { label: "Estimate: run the full budget and report the difference with its confidence interval.", look: null },
-    explore: { label: "Explore: use a small starting budget and label the result as exploratory.", look: "4" },
+    decide: { label: pairedLocaleCopy("Decide: use planned interim checks to stop when the threshold is resolved.", "Entscheiden: nutzt geplante Zwischenprüfungen, um zu stoppen, sobald die Schwelle entschieden ist."), look: "4" },
+    estimate: { label: pairedLocaleCopy("Estimate: run the full budget and report the difference with its confidence interval.", "Schätzen: spielt das volle Budget und zeigt die Differenz mit Konfidenzintervall."), look: null },
+    explore: { label: pairedLocaleCopy("Explore: use a small starting budget and label the result as exploratory.", "Erkunden: nutzt ein kleines Startbudget und kennzeichnet das Ergebnis als Erkundung."), look: "4" },
   };
   const modeSelect = h("select", { id: "paired-mode-select" },
-    h("option", { value: "decide" }, "Decide"),
-    h("option", { value: "estimate" }, "Estimate"),
-    h("option", { value: "explore" }, "Explore"));
+    h("option", { value: "decide" }, pairedLocaleCopy("Decide", "Entscheiden")),
+    h("option", { value: "estimate" }, pairedLocaleCopy("Estimate", "Schätzen")),
+    h("option", { value: "explore" }, pairedLocaleCopy("Explore", "Erkunden")));
   const modeNote = h("p", { class: "note note-compact", id: "paired-mode-note" }, modePresets.decide.label);
   const gamesPerJvmInput = h("input", { type: "number", value: "16", min: "1", max: "24", class: "seed-input", id: "paired-games-per-jvm-input" });
   const targetInput = h("input", { type: "number", value: "5", min: "1", max: "100", step: "0.5", class: "seed-input", id: "paired-target-input" });
@@ -1482,6 +1592,7 @@ function renderPairedComparisonSection(body, deps) {
   const rotateText = h("span", { id: "paired-rotate-text" }, pairedCopy(`Rotate seats 1–${PAIRED_DEFAULT_SEATS}`, `Sitze 1–${PAIRED_DEFAULT_SEATS} rotieren`));
   const tableNote = pairedLockNote() ? h("p", { class: "note note-compact", id: "paired-table-note" }, pairedLockNote()) : null;
   const startBtn = h("button", { type: "submit", class: "primary", id: "paired-start-btn" }, pairedCopy("Start overnight run", "Nachtlauf starten"));
+  const startErrorSlot = h("div", { id: "paired-start-error" });
 
   const tableSeats = () => Math.max(PAIRED_MIN_SEATS, Math.min(PAIRED_MAX_SEATS, parseInt(tableSelect.value, 10) || PAIRED_DEFAULT_SEATS));
   const tableLocked = () => tableSeats() > PAIRED_RELEASED_SEATS;
@@ -1523,7 +1634,7 @@ function renderPairedComparisonSection(body, deps) {
     modeNote.textContent = preset.label;
     if (modeSelect.value === "estimate") {
       lookSelect.disabled = true;
-      lookSelect.title = "Fixed budget";
+      lookSelect.title = pairedLocaleCopy("Fixed budget", "Festes Budget");
     } else {
       lookSelect.disabled = false;
       lookSelect.title = "";
@@ -1548,6 +1659,7 @@ function renderPairedComparisonSection(body, deps) {
     onsubmit: async (e) => {
       e.preventDefault();
       if (pairedStartRequests.has(api)) return;
+      startErrorSlot.replaceChildren();
       if (!baseSelect.value || !varSelect.value) {
         deps.toast(pairedCopy("Choose base (A) and variant (B).", "Bitte Basis (A) und Variante (B) wählen."));
         return;
@@ -1585,6 +1697,15 @@ function renderPairedComparisonSection(body, deps) {
         refreshPairedSlots(deps);
         deps.pollPaired(res.series_id);
       } catch (err) {
+        if (typeof StudioUI !== "undefined" && typeof StudioUI.renderErrorCard === "function" && typeof StudioUI.classifyError === "function") {
+          startErrorSlot.replaceChildren(StudioUI.renderErrorCard(
+            StudioUI.classifyError(err, { context: "batch" }),
+            {
+              retry: () => (typeof form.requestSubmit === "function" ? form.requestSubmit() : startBtn.click()),
+              build: () => { if (typeof deps.goBuild === "function") deps.goBuild(); },
+            },
+          ));
+        }
         deps.fail(err);
       } finally {
         if (pairedStartRequests.get(api) === request) {
@@ -1598,7 +1719,7 @@ function renderPairedComparisonSection(body, deps) {
     h("label", {}, pairedCopy("Variant (B)", "Variante (B)"), varSelect),
     h("label", {}, pairedCopy("Opponent table", "Gegnertisch"), podSelect),
     h("label", {}, pairedCopy("Table size", "Tischgröße"), tableSelect),
-    h("label", {}, "Method", modeSelect),
+    h("label", {}, pairedLocaleCopy("Method", "Methode"), modeSelect),
     h("label", {}, "Budget", budgetSelect),
     h("label", {}, pairedCopy("Sequential look", "Sequential-Look"), lookSelect),
     h("label", {}, pairedCopy("Threshold (pp)", "Schwelle (pp)"), thresholdInput),
@@ -1612,7 +1733,7 @@ function renderPairedComparisonSection(body, deps) {
 
   const monSlot = h("div", { id: "paired-monitor-slot" });
   const histSlot = h("div", { id: "paired-history-slot" });
-  pBox.append(form, modeNote, ...(tableNote ? [tableNote] : []), estLine, planBox, monSlot, histSlot);
+  pBox.append(form, startErrorSlot, modeNote, ...(tableNote ? [tableNote] : []), estLine, planBox, monSlot, histSlot);
 
   body.append(pBox, renderReadinessAuditBox(h, deps));
   refreshPairedSlots(deps);

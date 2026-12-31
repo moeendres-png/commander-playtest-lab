@@ -345,7 +345,7 @@ def test_target_input_is_in_the_form_and_sent_as_target_pp() -> None:
         "})();\n"
     )
     done = subprocess.run(
-        [node, "-e", script], capture_output=True, text=True, check=True, timeout=30
+        [node], input=script, capture_output=True, text=True, check=True, timeout=30
     )
     out = json.loads(done.stdout)
     assert "target_pp=8" in out["urls"][0] and "target_pp" not in out["urls"][1]

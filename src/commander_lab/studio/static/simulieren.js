@@ -48,9 +48,12 @@ const StudioSeries = (() => {
       placements: part.placements_modeled && Array.isArray(part.placements_modeled.by_seat) ? new Map(part.placements_modeled.by_seat.map((seat) => [seat.seat, known(seat.mean_placement) ? { mean: Number(seat.mean_placement), of: Number(seat.games) - (Number(seat.unknown) || 0), games: Number(seat.games) } : null])) : new Map(),
     };
   }
-  // The preset's name when the table is exactly that preset, else a table of one's own.
+  // The preset's name when the table matches the prefix of a preset (2..8 seats), else a table of one's own.
   function podName(opponents, pods) {
-    const found = Object.entries(pods || {}).find(([, ids]) => ids.length === opponents.length && ids.every((id, index) => id === opponents[index]));
+    if (!Array.isArray(opponents) || !opponents.length) return "custom";
+    const found = Object.entries(pods || {}).find(
+      ([, ids]) => Array.isArray(ids) && ids.length >= opponents.length && opponents.every((id, index) => id === ids[index]),
+    );
     return found ? found[0] : "custom";
   }
   const SEATS = 8; // the released table size of a series; the server holds the lock (guard test)
@@ -154,6 +157,12 @@ const StudioSeries = (() => {
     const act = async (tail) => { try { await api(`/api/simulations/batch/${encodeURIComponent(batch.batch_id)}/${tail}`, "POST"); await show(batch.batch_id); } catch (error) { fail(error); } };
     const winsText = figure.wins === null ? "–" : numFlex(figure.wins, 2);
     const qualification = batch.bridge_qualification || {};
+    const outsideSeats = batch.outside_qualified_seat_range === true || qualification.outside_qualified_seat_range === true || (Number.isInteger(seats) && seats >= 2 && seats !== 4);
+    const qualPill = batch.covered_by_sealed_epoch && !outsideSeats
+      ? null
+      : outsideSeats
+        ? el("span", { class: "pill warn", title: qualification.reason || "" }, t(`${num(seats)}-seat table · outside 4-seat sealed qualification`, `${num(seats)}-Sitz-Tisch · außerhalb der 4-Sitz-Qualifikation`))
+        : el("span", { class: "pill warn", title: qualification.reason || "" }, qualification.status || t("coverage by the sealed epoch unknown", "Abdeckung durch die versiegelte Epoche unbekannt"));
     const even = 100 / seats;
     const without = [figure.drawn ? `${num(figure.drawn)} ${t("drawn", "unentschieden")}` : "", figure.failed ? `${num(figure.failed)} ${t("failed", "fehlgeschlagen")}` : "", figure.cancelled ? `${num(figure.cancelled)} ${t("stopped", "abgebrochen")}` : ""].filter(Boolean).join(", ");
     const unverified = unverifiedNote(batch, StudioUI.workspaceEnglish());
@@ -162,7 +171,10 @@ const StudioSeries = (() => {
         el("h2", {}, `${nameOf(batch, 0)} ${t("against", "gegen")} ${(batch.opponent_ids || []).map((_, index) => nameOf(batch, index + 1)).join(", ")}`),
         el("span", { class: `pill ${live ? "warn" : batch.status === "completed" ? "good" : "bad"}` }, statusText),
         el("span", { class: "pill" }, "SIMULATED_RESULT"),
-        batch.covered_by_sealed_epoch ? null : el("span", { class: "pill warn", title: qualification.reason || "" }, qualification.status || t("coverage by the sealed epoch unknown", "Abdeckung durch die versiegelte Epoche unbekannt")),
+        qualPill,
+        outsideSeats && qualification.status === "BRIDGE_AHEAD_OF_QUALIFICATION"
+          ? el("span", { class: "pill warn", title: qualification.reason || "" }, qualification.status)
+          : null,
         el("span", { class: "spacer" }),
         live ? el("button", { type: "button", class: "danger", onclick: () => { void act("cancel"); } }, t("Stop the series", "Serie stoppen")) : null,
         resumable(batch) ? el("button", { type: "button", onclick: () => { void act("resume"); } }, t("Play the missing games", "Fehlende Partien spielen")) : null),

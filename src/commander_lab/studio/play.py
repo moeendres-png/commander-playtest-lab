@@ -25,7 +25,13 @@ from commander_lab.agents import (
     style_reserve_mana,
     style_weights,
 )
-from commander_lab.bridge_qualification import BRIDGE_ALIGNED, bridge_qualification
+from commander_lab.bridge_qualification import (
+    BRIDGE_ALIGNED,
+    apply_seat_range_qualification,
+    bridge_qualification,
+    outside_qualified_seat_range,
+    seat_qualification_fields,
+)
 from commander_lab.candidates.models import FutureXmageScenario
 from commander_lab.engine.rules.failure_privacy import (
     machine_codes,
@@ -373,12 +379,16 @@ def prepare_game(
             else None
         )
     )
-    qual = dict(qualification) if qualification is not None else bridge_qualification()
+    table_size = len(decks)
+    qual = apply_seat_range_qualification(
+        dict(qualification) if qualification is not None else bridge_qualification(),
+        table_size,
+    )
     scenario = FutureXmageScenario(
         candidate_id=own.deck_id,
         deck_hash=own.deck_hash,
         opponent_deck_ids=tuple(deck.deck_id for deck in decks[1:]),
-        player_count=len(decks),
+        player_count=table_size,
         seat=1,
         scenario_id=f"studio-game-{game_id}",
         seed=seed,
@@ -415,14 +425,19 @@ def prepare_game(
             )
         )
     qual_state = qual.get("status")
+    seat_fields = seat_qualification_fields(table_size)
     header: dict[str, object] = {
         "seed": seed,
         "engine_commit": pin,
         "bridge_jar_sha256": resolved_sha,
         "bridge_qualification_state": qual_state,
         "covered_by_sealed_epoch": covered_by_sealed_epoch(
-            qual_state, resolved_sha, qual.get("covered_by_sealed_epoch", False)
+            qual_state,
+            resolved_sha,
+            qual.get("covered_by_sealed_epoch", False),
+            table_size=table_size,
         ),
+        **seat_fields,
         "bridge_sealed_epoch": qual.get("sealed_epoch"),
         "pilot": f"{PILOT_IDENTITY} {PILOT_VERSION}",
         # The identity the mixing checks compare (B2, #1658): code and data of the pilot,
@@ -495,13 +510,21 @@ def _seat_header(
     return row
 
 
-def covered_by_sealed_epoch(qual_state: object, bridge_sha: object, covered_flag: object) -> bool:
-    """True only when qualification aligns with the sealed epoch and a jar SHA-256 is recorded."""
+def covered_by_sealed_epoch(
+    qual_state: object,
+    bridge_sha: object,
+    covered_flag: object,
+    *,
+    table_size: object = None,
+) -> bool:
+    """True only when qualification aligns with the sealed epoch, a jar SHA-256 is recorded,
+    and any known table size lies inside the sealed 4-seat qualification range."""
     return (
         bool(covered_flag)
         and qual_state == BRIDGE_ALIGNED
         and isinstance(bridge_sha, str)
         and bool(bridge_sha.strip())
+        and not outside_qualified_seat_range(table_size)
     )
 
 
@@ -548,8 +571,14 @@ def close_recorded_game(
     header = getattr(recorder, "header", {})
     bridge_sha = header.get("bridge_jar_sha256")
     qual_state = header.get("bridge_qualification_state")
+    raw_seats = header.get("seats")
+    table_size = len(raw_seats) if isinstance(raw_seats, list) and len(raw_seats) >= 2 else None
+    seat_fields = seat_qualification_fields(table_size)
     covered = covered_by_sealed_epoch(
-        qual_state, bridge_sha, header.get("covered_by_sealed_epoch", False)
+        qual_state,
+        bridge_sha,
+        header.get("covered_by_sealed_epoch", False),
+        table_size=table_size,
     )
     if isinstance(outcome, Exception):
         # run() is behind the public error boundary, so its message carries only a fixed
@@ -561,6 +590,7 @@ def close_recorded_game(
             "bridge_jar_sha256": bridge_sha,
             "bridge_qualification_state": qual_state,
             "covered_by_sealed_epoch": covered,
+            **seat_fields,
         }
         if isinstance(unclean_shutdown_context, Mapping):
             disposition = unclean_shutdown_context.get("shutdown_disposition")
@@ -611,6 +641,7 @@ def close_recorded_game(
         "bridge_jar_sha256": bridge_sha,
         "bridge_qualification_state": qual_state,
         "covered_by_sealed_epoch": covered,
+        **seat_fields,
     }
     series_basis: dict[str, object] = {}
     if isinstance(outcome, FullGameSeriesResult):
@@ -635,6 +666,7 @@ def close_recorded_game(
         "bridge_jar_sha256": bridge_sha,
         "bridge_qualification_state": qual_state,
         "covered_by_sealed_epoch": covered,
+        **seat_fields,
         **series_basis,
     }
 

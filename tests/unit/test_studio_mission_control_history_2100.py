@@ -88,7 +88,7 @@ const batches = [
   { batch_id: "b-pend", status: "pending", started_at: "2026-12-04T19:10:00Z" },
   {
     batch_id: "b-ok", status: "completed", deck_id: "chulane-current", pod: "precon",
-    table_size: 2, games_planned: 10, games_played: 10, games_completed: 10, games_failed: 0,
+    table_size: 4, games_planned: 10, games_played: 10, games_completed: 10, games_failed: 0,
     games_cancelled: 0, started_at: "2026-12-04T17:18:22Z", ended_at: "2026-12-04T17:21:00Z",
     summary: {
       games_planned: 10, games_completed: 10, games_decided: 10, games_failed: 0,
@@ -117,12 +117,18 @@ const batches = [
 const running = missionCards(paired, batches);
 const recentAll = missionRecentCards(paired, batches, 10);
 const recentTop2 = missionRecentCards(paired, batches, 2);
+const twoSeatGate = missionRecentBatchModel({
+  batch_id: "b-2seat", status: "completed", deck_id: "chulane-current", pod: "precon",
+  table_size: 2, games_planned: 10, games_played: 10, games_completed: 10,
+  summary: { games_planned: 10, games_completed: 10, games_decided: 10, win_rate_percent: 50.0, covered_by_sealed_epoch: true }
+});
 console.log(JSON.stringify({
   runningIds: running.map(c => c.id),
   recentIds: recentAll.map(c => c.id),
   recentTop2Ids: recentTop2.map(c => c.id),
   cancelRate: recentAll.find(c => c.id === "b-cancel").winRatePercent,
   okModel: recentAll.find(c => c.id === "b-ok"),
+  twoSeatGate,
   failedNoSumModel: recentAll.find(c => c.id === "b-failed-nosum"),
   pairedDone: recentAll.find(c => c.id === "p-done"),
   pairedCancelInterim: recentAll.find(c => c.id === "p-cancel-interim"),
@@ -144,6 +150,9 @@ console.log(JSON.stringify({
     assert out["okModel"]["winRatePercent"] == 20.0
     assert out["okModel"]["intervalPercent"] == [5.7, 51.0]
     assert out["okModel"]["coveredBySealedEpoch"] is True
+    assert out["okModel"]["outsideQualifiedSeatRange"] is False
+    assert out["twoSeatGate"]["coveredBySealedEpoch"] is False
+    assert out["twoSeatGate"]["outsideQualifiedSeatRange"] is True
     # Failed batch with summary=null must use games_completed (3), NOT games_played (5)
     assert out["failedNoSumModel"]["completed"] == 3
     assert out["failedNoSumModel"]["decided"] is None

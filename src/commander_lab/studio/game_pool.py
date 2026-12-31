@@ -91,8 +91,8 @@ def series_pool_enabled(seats: int | None = None) -> bool:
     """Whether a series uses the pool (#1652: on by default).
 
     An explicit switch wins (``0``/``false``/``no``/``off`` turn it off, any other value on).
-    Without one the pool is the default only where it has a wall-clock limit for the table
-    (``table_spec.GAME_WALL_LIMIT_SECONDS``, today two to four seats); a larger table keeps the
+    Without one the pool is the default wherever ``table_spec.GAME_WALL_LIMIT_SECONDS`` defines
+    a wall-clock limit (two to eight seats); an unsupported seat count falls back to the
     chunked path instead of being refused. ``seats`` counts the tested deck as well."""
     setting = series_pool_setting()
     if setting is not None:
