@@ -115,4 +115,7 @@ run on `main`, and seal that second run with `--replace OLD_EPOCH` to move `curr
 merges under the Studio bridge gate, `AGENTS.md` §10, and is not sealed. When a new sealed epoch
 is wanted for a bridge change on the same pin, the same single-run, single-seal path applies.)
 
+**Afterwards** renew the finder's card list in `deckbuild-studio` with its `tools/build_table_cards.py`: friends
+build decks from that list for the table here (register E30).
+
 A `workflow_dispatch` run does not wake a session by itself; a subscribed pull request does.
