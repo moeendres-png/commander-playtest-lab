@@ -1,12 +1,12 @@
 # Blueprint: Structural 4-Player Commander Pilot Improvements & Engine-Bridge Lookahead
 
 - **Date:** 2026-12-31
-- **Status:** Read-only architecture & empirical research blueprint (no repository files modified)
+- **Status:** Architecture & empirical research blueprint (research report only; no pilot or engine code modified)
 - **Evidence classification:** Empirical trace findings are `SIMULATED_RESULT` (non-qualification); architectural feasibility findings are `CODE_DERIVED`; latency projections for Phases 2–3 are `MODELED`.
 - **Source lock:**
   - Repository head: `2d68a18e2` (post-P6 report merge `#2665` / `#2666`)
   - XMage engine pin: `31e529117ac48124f62da7612f48dda6cea7db75`
-  - Installed bridge JAR SHA-256: `10e8859899cd7531f0a013c53d3d618ebf097e36af1978a91af36c070c934` (with companion AppCDS archive)
+  - Installed bridge JAR SHA-256: `10e8859899cd7531f0a013c53d3d618ebf097e31e36af1978a91af36c070c934` (with companion AppCDS archive)
   - Prior benchmarks referenced:
     - P6 5-fix local heuristic bundle (`docs/analysis-reports/pilot-bundle-p6-200pairs-20261231.md`): `199/200` pairs, `51.76 %` win share, 95 % CI `[48.24 %, 55.28 %]`, `p = 0.4101`, `30:146:23`, 1 `XMAGE_ACTION_EXECUTION_FAILED` (seed `496098316`), verdict **`UNDECIDED`** (discarded).
     - Historical engine lookahead `#2483` (commit `2dd21d5f5`, kept in history via `5685d5bc0`, not applied; `docs/knowledge/messen-und-piloten.md`): 4-turn rollouts over 40 pairs yielded `48.8 % [37.5 %, 60.0 %]` at roughly `7x` game wall time.
