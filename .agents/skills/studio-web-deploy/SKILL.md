@@ -27,16 +27,19 @@ Remember `AGENTS.md` §8: uploading or publishing to Cloudflare requires explici
      --requests <requests.json>
    ```
 
+   - **Re-seeding `chulane-current` in a scratch SQLite DB:** With `PRAGMA foreign_keys = ON` (automatic via `StudioStore.open(store_dir)`, required in raw `sqlite3` CLI sessions so `ON DELETE CASCADE` also clears child rows in `deck_module_card` and `tam_shortlist_marker_event`), delete rows in FK order (`deck_branch`, `deck_draft`, `deck_module`, `deck_primer`, `deck_label`, `deck_revision_card`, `deck_revision`, `deck`), re-seed via `StudioStore.open(store_dir)` + `import_all._seed_repo_deck(...)`, and rewrite any `@<hash>` revision IDs in `--requests` to match the refreshed revision ID.
+
 ## Mandatory Verification Before Packing
 
 Run a Python + Node check against `/tmp/studio-web-out`:
 
 1. **Free-tier limits:** Total file count `< 20_000` and largest single file `< 25 * 1024 * 1024` bytes.
-2. **Pre-baked freshness:** In `web.json`:
+2. **Pre-baked freshness:** In `web.json` (pre-baked responses live under `"answers"`, **not** `"prebaked"`):
    - `commit` equals the exact target SHA.
    - Zero stale commander keys (for example `Tam, Mindful First-Year`).
-   - Load the pre-baked `GET /api/ratings/tam?players=6\n` file (`entry["path"]`; keys follow `f"{method} {target}\n{body}"`) and assert `by_task`, `updated`, `counts.rated`, `counts.sorted_out`, and a known top card match the commit.
-3. **Archive integrity:** Iterate `web.json["archives"]` (list of dicts with `"path"`) and verify every `web.json` entry SHA-256 plus ZIP entries inside `fest/wissen-*.bin` (only current rating files, zero legacy files).
+   - Load the pre-baked `GET /api/ratings/tam?players=6\n` entry from `web.json["answers"]` (`entry["path"]`; keys follow `f"{method} {target}\n{body}"`) and assert `by_task`, `updated`, `counts.rated`, `counts.sorted_out`, and a known top card match the commit.
+   - Note: `/api/revisions/...` returns `card_id`s rather than card names — join the `card` table in SQLite when verifying deck card names.
+3. **Archive integrity:** Iterate `web.json["archives"]` (list of dicts with `"path"`) and verify every `web.json` entry SHA-256 plus ZIP entries inside `fest/wissen-*.bin`. Because `fest/wissen-*.bin` packs `data/research/*` alongside `data/ratings/*`, scope rating-file freshness and legacy-file checks strictly to `data/ratings/` so `data/research/*` does not trigger false alarms.
 4. **Worker & CSS invariants:** Test `integrations/studio_web/site_worker.js` locally (`/`, `/web.json`, `/spielen.html` return HTTP 200; `/` serves `shell.html`). Note that `tierliste.js` rewrites `#areas` links as absolute URLs, so `shim.css` rules must match `href*="/..."`.
 5. **PC-only stubs & privacy:** Verify `partie.html`, `spielen.html`, and `simulieren.html` are small static PC-only stubs. Scan text files outside `runtime/` (upstream Pyodide emits `/home/pyodide` and `/home/web_user`) for `/home/`, `/Users/`, and personal email domains — expect 0 hits.
 
