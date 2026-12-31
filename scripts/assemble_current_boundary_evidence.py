@@ -494,7 +494,12 @@ _LAB_EMBEDDED_ENGINE_PREFIXES = ("commander_lab.engine", "src/commander_lab/engi
 
 
 def _af11_measure(
-    per_candidate: dict[str, Any], candidate: str, data: dict[str, Any], root: Path = REPO
+    per_candidate: dict[str, Any],
+    candidate: str,
+    data: dict[str, Any],
+    root: Path = REPO,
+    *,
+    prior_gates: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Observe the AF11 technical facts. Returns facts, limitations, verdict."""
 
@@ -571,8 +576,9 @@ def _af11_measure(
 
     # -- The policy residual is the Coordinator's. A recorded adjudication for the
     #    selected provider decides it only when it validates against the source
-    #    lock and this run's provider classpath; otherwise it stays UNKNOWN.
-    issues = [] if violated else _af11_adjudication_issues(candidate, root, data)
+    #    lock, this run's live AF00-AF10 gates and this run's provider classpath;
+    #    otherwise it stays UNKNOWN.
+    issues = [] if violated else _af11_adjudication_issues(candidate, root, data, prior_gates)
     if violated or issues:
         limitations.append(
             "NOT MEASURED BY THE LAB: whether the observed separate-process topology "
@@ -601,6 +607,7 @@ def _af11_measure(
         "every observable AF11 technical fact holds, and the Coordinator adjudication "
         f"{AF11_ADJUDICATION} validates for the selected provider {candidate}: "
         "licences match the source lock, the effective epoch passes AF00-AF10, "
+        "this run passes AF00-AF10 under FRESH_CURRENT_BOUNDARY_EXECUTION, "
         "no Forge role remains (Owner decision 2026-10-13), and this run's provider "
         "classpath equals the adjudicated licence inventory, hence PASS"
     )
@@ -624,22 +631,32 @@ _AF11_EPOCH_PREFIX = "qualification/current-boundary-epochs/"
 
 
 def _af11_adjudication_issues(
-    candidate: str, root: Path, data: dict[str, Any] | None = None
+    candidate: str,
+    root: Path,
+    data: dict[str, Any] | None = None,
+    prior_gates: list[dict[str, Any]] | None = None,
 ) -> list[str]:
     """Why the recorded AF11 adjudication does not decide this run (empty: it does).
 
     Every check fails closed: a missing or malformed record, a mismatch with
-    the source lock or the run's engine pin, an effective epoch that is not
-    sealed, or a provider launch whose classpath differs from the adjudicated
-    licence inventory each keep AF11 UNKNOWN until re-adjudicated.
+    the source lock or the run's engine pin, a non-PASS AF00-AF10 gate or stale
+    boundary on this run, an effective epoch that is neither sealed on this pin
+    nor the Owner-signed Architecture Freeze basis epoch, or a provider launch
+    whose classpath differs from the adjudicated licence inventory each keep
+    AF11 UNKNOWN until re-adjudicated.
     """
     try:
-        return _af11_adjudication_checks(candidate, root, data or {})
+        return _af11_adjudication_checks(candidate, root, data or {}, prior_gates)
     except Exception as exc:  # a malformed record never crashes the assembly
         return [f"the Coordinator AF11 adjudication cannot be validated: {exc!r}"]
 
 
-def _af11_adjudication_checks(candidate: str, root: Path, data: dict[str, Any]) -> list[str]:
+def _af11_adjudication_checks(
+    candidate: str,
+    root: Path,
+    data: dict[str, Any],
+    prior_gates: list[dict[str, Any]] | None = None,
+) -> list[str]:
     from commander_lab.qualification.current_boundary import bridge_launcher
 
     try:
@@ -732,6 +749,28 @@ def _af11_adjudication_checks(candidate: str, root: Path, data: dict[str, Any]) 
     if forge is not None and (not isinstance(forge, dict) or forge.get("role") != "REMOVED"):
         issues.append("the adjudication still records a Forge role; Forge is removed")
 
+    # Live run boundary and AF00-AF10 gate check (E29.2 single-seal integrity):
+    # AF11 may only PASS when THIS run itself is FRESH_CURRENT_BOUNDARY_EXECUTION
+    # and passes every gate AF00-AF10 on the exact jar this run executed.
+    live_boundary = (data.get("column_provenance") or {}).get("class")
+    if live_boundary != "FRESH_CURRENT_BOUNDARY_EXECUTION":
+        issues.append(f"this run is not FRESH_CURRENT_BOUNDARY_EXECUTION ({live_boundary!r})")
+    if prior_gates is None:
+        issues.append("this run's AF00-AF10 gates were not supplied to AF11")
+    else:
+        live_gates = {
+            gate["gate"]: gate.get("verdict")
+            for gate in prior_gates
+            if isinstance(gate, dict) and "gate" in gate
+        }
+        non_pass_live = [
+            f"AF{index:02d}={live_gates.get(f'AF{index:02d}', 'MISSING')}"
+            for index in range(11)
+            if live_gates.get(f"AF{index:02d}") != "PASS"
+        ]
+        if non_pass_live:
+            issues.append(f"this run does not pass AF00-AF10 ({', '.join(non_pass_live)})")
+
     # The selection's effective epoch: a sealed epoch directory, verified by
     # its own seal, whose AF00-AF10 all pass for this candidate.
     effective = str(record["owner_selection"].get("effective_epoch") or "")
@@ -763,15 +802,29 @@ def _af11_adjudication_checks(candidate: str, root: Path, data: dict[str, Any]) 
     sealed = sealed_document(name)
     if sealed is None:
         return issues
-    # The epoch must have executed the very engine commit the adjudication covers;
-    # an epoch from another pin cannot vouch for this one.
+    # The effective epoch must be either a sealed epoch of the adjudicated pin
+    # (historical two-seal records) or the Owner-signed Architecture Freeze
+    # basis epoch where XMage selection took effect (single-seal records, E29.2);
+    # an arbitrary epoch from another pin cannot vouch for this run.
     runtime = sealed_document("PB03_RUNTIME_EXECUTION.json")
     if runtime is None:
         return issues
-    if str(runtime.get("candidate_commit") or "") != str(topology.get("engine_commit") or ""):
+    runtime_commit = str(runtime.get("candidate_commit") or "")
+    freeze = cfg.get("architecture_freeze") or {}
+    freeze_epoch = str(freeze.get("evidence_epoch") or "")
+    freeze_commit = str(freeze.get("engine_commit") or "")
+    is_signed_freeze_epoch = (
+        freeze.get("status") == "CLAIMED"
+        and freeze.get("selected_provider") == candidate
+        and effective == freeze_epoch
+        and bool(freeze_commit)
+        and runtime_commit == freeze_commit
+    )
+    is_adjudicated_pin_epoch = bool(pinned) and runtime_commit == pinned
+    if not (is_signed_freeze_epoch or is_adjudicated_pin_epoch):
         issues.append(
-            "the selection's effective epoch ran another engine pin: "
-            f"{runtime.get('candidate_commit')!r} vs {topology.get('engine_commit')!r}"
+            "the selection's effective epoch ran another engine pin and is not the "
+            f"Owner-signed Freeze epoch: {runtime_commit!r} vs {pinned!r}"
         )
     gates = {gate["gate"]: gate.get("verdict") for gate in sealed.get("gates") or ()}
     if sealed.get("boundary") != "FRESH_CURRENT_BOUNDARY_EXECUTION" or any(
@@ -1293,12 +1346,6 @@ def assemble() -> None:
         )
 
     # ---- AF00-AF11 matrix ------------------------------------------------
-    # AF11 is computed, never asserted: measured technical facts decide FAIL (a
-    # fact is violated); with the facts holding, a recorded Coordinator
-    # adjudication that validates for this run decides PASS, else UNKNOWN.
-    af11_by_candidate = {
-        cand: _af11_measure(per_candidate, cand, cdata) for cand, cdata in per_candidate.items()
-    }
     # AF09 is derived from the recorded RNG/replay artifact, never asserted:
     # a refusal is recorded as a refusal, and seed acknowledgement is never
     # presented as a Rules RNG tape.
@@ -1348,7 +1395,7 @@ def assemble() -> None:
         # prefixes earned AF02 PASS. A shortfall is UNKNOWN, not FAIL: an
         # unestablished count is an evidence gap, not a refutation.
         cardinality_assessment = lifecycle_mod.cardinality_verdict(cardinality["results"])
-        matrix = [
+        prior_gates = [
             af00_gate(candidate, data, af01),
             {
                 "gate": "AF01",
@@ -1426,16 +1473,24 @@ def assemble() -> None:
             ),
             # Receipt-derived: only what verified receipts observed.
             af10_gate(candidate, counts, data["native_runs"]),
+        ]
+        # AF11 is computed after AF00-AF10 on the exact same run and jar:
+        # measured technical facts decide FAIL; with the facts holding, a
+        # recorded Coordinator adjudication that validates for this run AND
+        # this run's own AF00-AF10 PASS decide PASS, else UNKNOWN.
+        af11 = _af11_measure(per_candidate, candidate, data, prior_gates=prior_gates)
+        matrix = [
+            *prior_gates,
             {
                 "gate": "AF11",
                 "name": "INTEROP_LICENSE_TOPOLOGY",
                 # COMPUTED, not asserted: a gate that cannot observe anything cannot
                 # be evidence in either direction, so the technical facts are
                 # measured above and the verdict is derived from them.
-                "verdict": af11_by_candidate[candidate]["verdict"],
-                "evidence": af11_by_candidate[candidate]["evidence"],
+                "verdict": af11["verdict"],
+                "evidence": af11["evidence"],
                 "blocking_rows": [],
-                "nonblocking_limitations": af11_by_candidate[candidate]["limitations"],
+                "nonblocking_limitations": af11["limitations"],
             },
         ]
         write(
