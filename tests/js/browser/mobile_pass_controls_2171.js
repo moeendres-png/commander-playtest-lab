@@ -10,9 +10,20 @@ const passIDs = ["pass-once", "pass-continue", "pass-to-my-turn"];
 const viewports = [[390, 844], [999, 800], [1000, 800], [1001, 800], [1100, 800], [1440, 900]];
 
 function decisions(scen) {
-  const critical = scen.pending_decision;
-  const safe = { ...critical, decision_id: "uncontested-priority",
-    pilot_state: { ...critical.pilot_state, phase: "precombat_main", step: "precombat_main", stack: [] },
+  const critical = {
+    ...scen.pending_decision,
+    legal_options: [
+      ...scen.pending_decision.legal_options,
+      {
+        option_id: "opt-respond",
+        option_type: "cast_spell",
+        label: "Cast Burnout Bolt",
+        metadata: { ability_type: "spell", source_object_id: "hand-1" },
+      },
+    ],
+  };
+  const safe = { ...scen.pending_decision, decision_id: "uncontested-priority",
+    pilot_state: { ...scen.pending_decision.pilot_state, phase: "precombat_main", step: "precombat_main", stack: [] },
     legal_options: [{ option_id: "offered-pass", option_type: "pass_priority", label: "Pass priority" }] };
   return [critical, safe, { ...safe, decision_id: "after-pass" }];
 }

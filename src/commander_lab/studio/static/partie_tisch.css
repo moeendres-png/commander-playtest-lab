@@ -188,7 +188,7 @@
   .seat.home .seat-plate .life{font-size:32px}
   .seat.home .seat-plate :is(.pill.casting,.pill[data-seat-decision]){display:none}
   .zone-stats{width:auto;min-width:78px;padding:var(--sp-1);border-radius:10px;height:auto}
-  .near-command>:not(.cards){display:none}
+  .near-command>:not(.cards,.near-command-tax){display:none}
   #side{border:0;background:var(--ink-0);padding:var(--sp-2) var(--sp-3) var(--sp-4);max-height:none;overflow:visible}
   #board-bar{margin:0 var(--sp-2);border:1px solid var(--accent);border-radius:12px;padding:var(--sp-1) var(--sp-3);background:var(--ink-3);flex-wrap:nowrap;overflow:auto hidden}
   #board-bar{order:5;margin-top:var(--sp-1)!important}
@@ -202,8 +202,8 @@
   .hand-dock-head h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .hand-dock-head .hand-summary>.muted{display:none}
   .near-hand-row{flex-wrap:nowrap;gap:var(--sp-1);padding-left:var(--sp-2)}
-  .near-command{padding-top:var(--sp-4);max-width:64px}
-  .near-command-tax{display:none}
+  .near-command{padding-top:var(--sp-2);max-width:96px}
+  .near-command-tax{display:block;font-size:10px;line-height:1.2;margin-top:2px;overflow-wrap:anywhere}
   .cards.hand-fan{--hand-card-width:96px;min-height:0;padding:var(--sp-4) var(--sp-3) var(--sp-1) var(--sp-1)}
   #decision-bar{order:8;position:static;border:0;background:var(--ink-0);padding:var(--sp-1) var(--sp-2);flex-wrap:nowrap;box-shadow:none}
   #decision-bar .decision-bar-meta{flex:1 1 0;min-width:0}

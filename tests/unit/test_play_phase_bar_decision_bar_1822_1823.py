@@ -100,17 +100,30 @@ assert.strictEqual(actEmpty.nothingLeft, true);
 assert.strictEqual(actEmpty.requireHold, false);
 assert.ok(actEmpty.label.includes("Nothing left to do"));
 
-// Critical window: opponent cast on stack -> requires Hold-to-Confirm when toggle active!
+// Critical window: opponent cast on stack AND player has an instant response -> requires Hold-to-Confirm when toggle active!
 const criticalStack = {
   decision_id: "d_crit",
   seat: 0,
   decision_class: "priority",
-  legal_options: [{ option_id: "opt_pass", option_type: "pass_priority", label: "Pass Priority" }],
-  pilot_state: { active_player_id: "p1", step: "precombat_main", stack: [{ object_id: "sp1", name: "Cyclonic Rift" }], players: [{ seat: 0, player_id: "p0" }, { seat: 1, player_id: "p1" }] }
+  legal_options: [
+    { option_id: "opt_pass", option_type: "pass_priority", label: "Pass Priority" },
+    { option_id: "opt_counter", option_type: "cast_spell", label: "Cast Counterspell" }
+  ],
+  pilot_state: { active_player_id: "p1", step: "precombat_main", stack: [{ object_id: "sp1", name: "Cyclonic Rift", controller_id: "p1" }], players: [{ seat: 0, player_id: "p0" }, { seat: 1, player_id: "p1" }] }
 };
 const actHold = StudioTurnBar.buildPrimaryAction(criticalStack, [], null, { holdToConfirm: true });
 assert.strictEqual(actHold.critical, true);
 assert.strictEqual(actHold.requireHold, true);
+
+// Non-critical: opponent cast on stack, but player only has pass_priority -> single click, no hold friction!
+const passOnlyStack = {
+  decision_id: "d_crit_empty",
+  seat: 0,
+  decision_class: "priority",
+  legal_options: [{ option_id: "opt_pass", option_type: "pass_priority", label: "Pass Priority" }],
+  pilot_state: { active_player_id: "p1", step: "precombat_main", stack: [{ object_id: "sp1", name: "Cyclonic Rift", controller_id: "p1" }], players: [{ seat: 0, player_id: "p0" }, { seat: 1, player_id: "p1" }] }
+};
+assert.strictEqual(StudioTurnBar.buildPrimaryAction(passOnlyStack, [], null, { holdToConfirm: true }).requireHold, false);
 
 // When user disables Hold-to-Confirm setting, single-click is restored immediately:
 const actNoHold = StudioTurnBar.buildPrimaryAction(criticalStack, [], null, { holdToConfirm: false });
@@ -151,18 +164,34 @@ const passOnly = {
   legal_options: [{ option_id: "opt_pass", option_type: "pass_priority", label: "Pass Priority" }],
   pilot_state: { active_player_id: "p0", step: "precombat_main", stack: [], players: [{ seat: 0, player_id: "p0" }] }
 };
+const manaOnly = {
+  decision_id: "d_mana_only",
+  seat: 0,
+  decision_class: "priority",
+  legal_options: [
+    { option_id: "opt_pass", option_type: "pass_priority", label: "Pass Priority" },
+    { option_id: "opt_forest", option_type: "mana_ability", label: "Forest — {T}: Add {G}.", metadata: { mana_ability: true } }
+  ],
+  pilot_state: { active_player_id: "p0", step: "precombat_main", stack: [], players: [{ seat: 0, player_id: "p0" }] }
+};
 const criticalStack = {
   decision_id: "d_crit",
   seat: 0,
   decision_class: "priority",
-  legal_options: [{ option_id: "opt_pass", option_type: "pass_priority", label: "Pass Priority" }],
-  pilot_state: { active_player_id: "p1", step: "precombat_main", stack: [{ object_id: "sp1", name: "Cyclonic Rift" }], players: [{ seat: 0, player_id: "p0" }, { seat: 1, player_id: "p1" }] }
+  legal_options: [
+    { option_id: "opt_pass", option_type: "pass_priority", label: "Pass Priority" },
+    { option_id: "opt_counter", option_type: "cast_spell", label: "Cast Counterspell" }
+  ],
+  pilot_state: { active_player_id: "p1", step: "precombat_main", stack: [{ object_id: "sp1", name: "Cyclonic Rift", controller_id: "p1" }], players: [{ seat: 0, player_id: "p0" }, { seat: 1, player_id: "p1" }] }
 };
 const combatStep = {
   decision_id: "d_combat",
   seat: 0,
   decision_class: "priority",
-  legal_options: [{ option_id: "opt_pass", option_type: "pass_priority", label: "Pass Priority" }],
+  legal_options: [
+    { option_id: "opt_pass", option_type: "pass_priority", label: "Pass Priority" },
+    { option_id: "opt_pump", option_type: "cast_spell", label: "Cast Giant Growth" }
+  ],
   pilot_state: { active_player_id: "p1", step: "declare_blockers", stack: [], players: [{ seat: 0, player_id: "p0" }, { seat: 1, player_id: "p1" }] }
 };
 const withOtherOption = {
@@ -181,6 +210,7 @@ assert.strictEqual(StudioTurnBar.shouldRequireHoldToConfirm(criticalStack, null,
 assert.strictEqual(StudioTurnBar.shouldRequireHoldToConfirm(combatStep, null, { holdToConfirm: true }), true);
 assert.strictEqual(StudioTurnBar.shouldRequireHoldToConfirm(withOtherOption, null, { holdToConfirm: true }), true);
 assert.strictEqual(StudioTurnBar.shouldRequireHoldToConfirm(passOnly, null, { holdToConfirm: true }), false);
+assert.strictEqual(StudioTurnBar.shouldRequireHoldToConfirm(manaOnly, null, { holdToConfirm: true }), false);
 // the setting wins over the window: switched off, a plain click passes even in a critical window
 assert.strictEqual(StudioTurnBar.shouldRequireHoldToConfirm(criticalStack, null, { holdToConfirm: false }), false);
 // no priority decision, no hold
@@ -188,7 +218,7 @@ assert.strictEqual(StudioTurnBar.shouldRequireHoldToConfirm({ decision_class: "d
 assert.strictEqual(StudioTurnBar.shouldRequireHoldToConfirm(null, null, { holdToConfirm: true }), false);
 
 // and it must never drift from the decision bar's own rule for the same window
-for (const pending of [passOnly, criticalStack, combatStep, withOtherOption]) {
+for (const pending of [passOnly, manaOnly, criticalStack, combatStep, withOtherOption]) {
   for (const holdToConfirm of [true, false]) {
     const viaBar = StudioTurnBar.buildPrimaryAction(pending, [], null, { holdToConfirm }).requireHold;
     assert.strictEqual(StudioTurnBar.shouldRequireHoldToConfirm(pending, null, { holdToConfirm }), viaBar);

@@ -303,6 +303,38 @@ def _parse_combat_declaration(
 
 _COMBAT_CLASSES = frozenset({"declare_attacker", "declare_blocker"})
 _PUBLIC_ZONES = frozenset({"battlefield", "graveyard", "stack", "command"})
+# actions that put a card face down, which names it to nobody (CR 708, 702.143)
+_FACE_DOWN_ACTION = re.compile(
+    r"(?<![a-z0-9])(?:morph|megamorph|disguise|foretell|cloak|manifest|face[\s_-]*down)(?![a-z0-9])",
+    re.IGNORECASE,
+)
+_FACE_DOWN_META_FLAGS = ("face_down", "cast_face_down", "face_down_cast", "hidden_cast")
+_FACE_DOWN_META_FIELDS = (
+    "casting_method",
+    "special_action",
+    "ability_type",
+    "cast_mode",
+    "action_kind",
+)
+
+
+def _is_face_down_option(option: Mapping[str, object] | None) -> bool:
+    """True when an engine option carries face-down or hidden-cast metadata/type."""
+    if not isinstance(option, Mapping):
+        return False
+    opt_type = _text(option.get("option_type"))
+    if opt_type and _FACE_DOWN_ACTION.search(opt_type):
+        return True
+    metadata = option.get("metadata")
+    if not isinstance(metadata, Mapping):
+        return False
+    if any(metadata.get(flag) is True for flag in _FACE_DOWN_META_FLAGS):
+        return True
+    for field in _FACE_DOWN_META_FIELDS:
+        val = _text(metadata.get(field))
+        if val and _FACE_DOWN_ACTION.search(val):
+            return True
+    return False
 
 
 def _public_exile_ids(decision: Mapping[str, object]) -> set[str]:
@@ -318,6 +350,23 @@ def _public_exile_ids(decision: Mapping[str, object]) -> set[str]:
             oid = _text(item.get("object_id"))
             if oid:
                 ids.add(oid)
+    return ids
+
+
+def _public_stack_ids(decision: Mapping[str, object]) -> set[str]:
+    """Object ids shown face-up with a public name in ``pilot_state.stack``."""
+    raw_state = decision.get("pilot_state")
+    if not isinstance(raw_state, Mapping):
+        return set()
+    ids: set[str] = set()
+    for item in _items(raw_state.get("stack")):
+        if "face_down" in item and item["face_down"] is not False:
+            continue
+        if _card_name(item) in {"?", "(verdeckt)"}:
+            continue
+        oid = _text(item.get("object_id"))
+        if oid:
+            ids.add(oid)
     return ids
 
 
@@ -345,20 +394,19 @@ def _public_object_ids(decision: Mapping[str, object]) -> set[str]:
 
 
 def _is_private_selection(decision: Mapping[str, object], response: Mapping[str, object]) -> bool:
-    """True when the answer picked cards out of a hidden zone (hand, library or private exile).
+    """True when the answer picked cards out of a hidden zone or cast/acted face down.
 
     The engine facts decide it, no rule: the bridge's own marker of a London-mulligan bottom pick
-    (``context.bottom_of_library_selection``), or a ``choose_object``/``target`` answer whose
-    chosen options the engine places outside a published public zone (``metadata.zone``). Because
-    the bridge omits ``metadata.face_down`` on option objects, an ``exiled`` option counts as
-    private unless its ``object_id`` appears face-up in ``pilot_state.players[].exile``. A zone
-    the engine did not name counts as hidden (conservative).
+    (``context.bottom_of_library_selection``), an option whose metadata/type marks a face-down or
+    hidden cast, or a ``choose_object``/``target`` answer whose chosen options the engine places
+    outside a published public zone (``metadata.zone``). Because the bridge omits
+    ``metadata.face_down`` on option objects, an ``exiled`` or ``stack`` option counts as private
+    unless its ``object_id`` appears face-up in ``pilot_state``. A zone the engine did not name
+    counts as hidden (conservative).
     """
     context = decision.get("context")
     if isinstance(context, Mapping) and context.get("bottom_of_library_selection") is True:
         return True
-    if decision.get("decision_class") not in {"choose_object", "target"}:
-        return False
     picked: set[str] = set()
     for key in ("selected_option_ids", "ordering"):
         raw = response.get(key)
@@ -367,17 +415,27 @@ def _is_private_selection(decision: Mapping[str, object], response: Mapping[str,
     by_id = {
         str(option.get("option_id")): option for option in _items(decision.get("legal_options"))
     }
+    for option_id in picked:
+        if _is_face_down_option(by_id.get(option_id)):
+            return True
+    if decision.get("decision_class") not in {"choose_object", "target"}:
+        return False
     public_exile: set[str] | None = None
+    public_stack: set[str] | None = None
     for option_id in picked:
         metadata = by_id.get(option_id, {}).get("metadata")
-        if isinstance(metadata, Mapping) and metadata.get("face_down") is True:
-            return True
         zone = metadata.get("zone") if isinstance(metadata, Mapping) else None
         if zone == "exiled":
             if public_exile is None:
                 public_exile = _public_exile_ids(decision)
             oid = _text(metadata.get("object_id")) if isinstance(metadata, Mapping) else None
             if not (oid and oid in public_exile):
+                return True
+        elif zone == "stack":
+            if public_stack is None:
+                public_stack = _public_stack_ids(decision)
+            oid = _text(metadata.get("object_id")) if isinstance(metadata, Mapping) else None
+            if not (oid and oid in public_stack):
                 return True
         elif not (isinstance(zone, str) and zone in _PUBLIC_ZONES):
             return True
@@ -1064,8 +1122,6 @@ _ANNOUNCED_CLASSES = frozenset(
 )
 # picks of these classes out of a hidden zone are marked ``private_selection`` when recorded
 _ZONE_CHECKED_CLASSES = frozenset({"target", "choose_object"})
-# actions that put a card face down, which names it to nobody (CR 708, 702.143)
-_FACE_DOWN_ACTION = re.compile(r"\b(?:Morph|Megamorph|Disguise|Foretell)\b")
 
 
 def _public_names(frame: Mapping[str, object]) -> set[str]:
@@ -1089,7 +1145,9 @@ def _redact_hidden_words(frame: dict[str, object], *, source_private: bool = Fal
     chosen = frame.get("chosen")
     texts = [str(text) for text in chosen] if isinstance(chosen, list) else []
     # checked first for every class: a public copy of the name says nothing about this one
-    face_down = any(_FACE_DOWN_ACTION.search(text) for text in texts)
+    face_down = any(_FACE_DOWN_ACTION.search(text) for text in texts) or (
+        decision_class in _ANNOUNCED_CLASSES and frame.get("private_selection") is True
+    )
     source = frame.get("source")
     public_source = (not source_private) and (source in names or source == "(verdeckt)")
     if face_down or not public_source:
@@ -1112,6 +1170,12 @@ def _redact_hidden_words(frame: dict[str, object], *, source_private: bool = Fal
         frame["private_selection"] = True  # the page says "chooses in secret"
         frame.pop("targets", None)
         frame.pop("target_ids", None)
+    had_numeric = False
+    for key in ("numeric_choice", "numeric_choices"):
+        if frame.pop(key, None) is not None:
+            had_numeric = True
+    if had_numeric and not frame.get("chosen"):
+        frame["private_selection"] = True
 
 
 def redact_frame_for_human_seats(

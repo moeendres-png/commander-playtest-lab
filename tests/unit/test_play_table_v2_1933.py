@@ -1451,15 +1451,24 @@ function choosePending(minSel, maxSel, ids) {
 }
 const fiveIds = ["t1", "t2", "t3", "t4", "t5"];
 const five = { name: "Soldier", count: 5, firstId: "t1", memberIds: fiveIds };
-const choicesFor = (maxSel) => StudioBadgeUX.countChoices(
-  five, StudioBoardClick.build(choosePending(0, maxSel, fiveIds)), [], maxSel);
+const buildModel = (maxSel) => StudioBoardClick.build(choosePending(0, maxSel, fiveIds));
+const capOneImmediate = buildModel(1);
+const stagedCapOne = { ...capOneImmediate, mode: "staged" };
+const choicesFor = (maxSel) => StudioBadgeUX.countChoices(five, buildModel(maxSel), [], maxSel);
 console.log(JSON.stringify({
-  capOne: choicesFor(1), capThree: choicesFor(3), capNine: choicesFor(9), capZero: choicesFor(0),
+  capOneMode: capOneImmediate.mode,
+  capOneImmediate: StudioBadgeUX.countChoices(five, capOneImmediate, [], 1),
+  capOneStaged: StudioBadgeUX.countChoices(five, stagedCapOne, [], 1),
+  capThree: choicesFor(3), capNine: choicesFor(9), capZero: choicesFor(0),
 }));
 """
     )
 
-    assert out["capOne"] == {"kind": "select", "counts": [1], "offeredCount": 5}
+    # Up-to-1 (min=0, max=1) is now 1-click immediate (fan picks a single copy directly),
+    # while a staged model capped at 1 still enforces cap=1 on countChoices.
+    assert out["capOneMode"] == "immediate"
+    assert out["capOneImmediate"] == {"kind": "none", "counts": [], "offeredCount": 5}
+    assert out["capOneStaged"] == {"kind": "select", "counts": [1], "offeredCount": 5}
     assert out["capThree"] == {"kind": "select", "counts": [1, 2, 3], "offeredCount": 5}
     # a limit above the copies on offer changes nothing, and neither does no published
     # limit (maximum_selections 0): every offered count is on the menu
@@ -1751,7 +1760,8 @@ const ids = ["t1", "t2", "t3"];
 const group = { name: "Soldier", count: 3, firstId: "t1", memberIds: ids };
 // the decision offers the three copies and an outsider (t9) that is already selected; limit 1
 const withOutsider = choosePending(0, 1, [...ids, "t9"]);
-const model = StudioBoardClick.build(withOutsider);
+const builtModel = StudioBoardClick.build(withOutsider);
+const model = { ...builtModel, mode: "staged" };
 const exact = StudioBadgeUX.exactKSelection(group, model, ["t9"], 1, 2);
 const all = StudioBadgeUX.badgeSelection(group, model, ["t9"], 1);
 // immediate decision with a copy that has no published id: no gestures, and a reason
@@ -1759,11 +1769,13 @@ const immediate = StudioBoardClick.build(choosePending(1, 1, ids));
 const holey = { name: "Soldier", count: 3, firstId: "t1", memberIds: ["t1", null, "t3"] };
 const view = StudioBadgeUX.describeGroup(holey, immediate, [], 1);
 console.log(JSON.stringify({
+  builtMode: builtModel.mode,
   exact, all,
   holey: { badgeAction: view.badgeAction, menu: view.menu, reason: view.disabledReason, ambiguous: view.ambiguous },
 }));
 """
     )
+    assert out["builtMode"] == "immediate"
     # a second option would exceed the limit of 1: nothing is staged, the shortfall is reported
     assert out["exact"]["add"] == [] and out["exact"]["chosen"] == 0
     assert out["exact"]["shortfall"] == 2

@@ -70,9 +70,9 @@
   #table:not(.focus-mode,.duel){grid-template-rows:none;grid-auto-rows:max-content;align-content:start}
   #table:not(.focus-mode,.duel) .seat{grid-row:auto;min-height:0;padding:3px 6px;gap:0;scroll-snap-align:none}
   #table:not(.focus-mode,.duel) .seat.home{grid-row:auto;order:9;position:relative;width:auto;min-height:0;padding:4px 8px}
-  #table .seat-plate{min-height:30px;padding:0 4px;background:none!important}
+  #table .seat-plate{min-height:44px;padding:0 4px;background:none!important}
   #table .seat:not(.home) .seat-plate .life{font-size:26px}
-  #table .seat .seat-plate :is(.cmd-matrix-btn,.seat-focus-btn){min-height:30px;padding:2px 8px;border:0;background:none}
+  #table .seat .seat-plate :is(.cmd-matrix-btn,.seat-focus-btn){min-height:44px;min-width:44px;padding:2px 8px;border:0;background:none}
   #table .seat:not(.focused) .seat-well{display:flex;align-items:center;overflow:auto hidden;scrollbar-width:none;overscroll-behavior-x:contain}
   #table .seat:not(.focused) .seat-well .perm-line{flex:0 0 auto;min-height:0}
   #table .seat:not(.focused) .seat-well .perm-line.lands{flex:1 0 auto}
@@ -80,17 +80,18 @@
   #table .seat .seat-well .perm-row:empty{display:none}
   #table .seat:not(.focused) .zone-stats{position:sticky;right:0;margin-left:auto;min-width:0;padding:2px 6px;font-size:11px;line-height:1.35;background:color-mix(in srgb,var(--panel) 88%,transparent)}
   #table .seat .zone-stats .opp-hand-backs,#table .seat .zone-stats>span.stat:not(:last-child){display:none}
-  #table .seat .zone-stats button{min-height:26px;padding:0}
+  #table .seat .zone-stats button{min-height:44px;min-width:44px;padding:0 6px}
   #table .seat.home:not(.focused) .seat-well{flex-direction:column;align-items:stretch;overflow:visible}
   #table .seat.home:not(.focused) .seat-well .perm-row{flex:1 1 0;min-width:0;overflow:auto hidden;scrollbar-width:none;min-height:calc(var(--card-h-own) + 8px)}
 }
-/* phone: a question stands right above the hand, never below the edge; the table above it scrolls */
+/* phone: a question stands right above the hand, never below the edge; the table above it scrolls,
+   while #controls and the Stack/Log tabs remain reachable inside #side */
 @media (max-width:1000px){
   body:has(>#game):has(#human-decision:not([hidden],[data-kind="priority"],[data-kind="mana_payment"]))>#game{display:flex;flex-direction:column;overflow:hidden}
   body:has(#human-decision:not([hidden],[data-kind="priority"],[data-kind="mana_payment"])) #game>#table{flex:1 1 0;overflow:hidden auto!important}
   body:has(#human-decision:not([hidden],[data-kind="priority"],[data-kind="mana_payment"])) #game>#side{flex:0 1 auto;max-height:56%;overflow:hidden auto;padding-block:var(--sp-1)}
-  body:has(#human-decision:not([hidden],[data-kind="priority"],[data-kind="mana_payment"])) :is(#controls,#cmd-radar,#decision-bar:has(.decision-primary-btn:is(:disabled,[data-kind="focus_panel"]))){display:none}
-  body:has(#human-decision:not([hidden],[data-kind="priority"],[data-kind="mana_payment"])) #side-body>:not(#human-decision,#combat-preview){display:none}
+  body:has(#human-decision:not([hidden],[data-kind="priority"],[data-kind="mana_payment"])) :is(#cmd-radar,#decision-bar:has(.decision-primary-btn:is(:disabled,[data-kind="focus_panel"]))){display:none}
+  body:has(#human-decision:not([hidden],[data-kind="priority"],[data-kind="mana_payment"])) #side-body>:not(#human-decision,#combat-preview,.side-tabs,#side-pane-stack,#side-pane-log){display:none}
 }
 /* phone on its side: the table left, question and buttons right, the hand along the lower edge */
 @media (max-width:1000px) and (max-height:520px) and (orientation:landscape){

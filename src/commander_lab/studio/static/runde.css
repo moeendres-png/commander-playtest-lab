@@ -156,9 +156,13 @@ a.button:hover{border-color:var(--accent)}
  .round{--w:27vw;height:min(620px,140vw)}
  .round-disc{inset:12% 4%}
  .round-seat{left:calc(50% + var(--x)*35cqw);top:calc(50% + var(--y)*39cqh)}
- .round:is([data-seats="5"],[data-seats="6"]){--w:26vw}
- .round:is([data-seats="7"],[data-seats="8"]){--w:23vw}
- .round:is([data-seats="7"],[data-seats="8"]) .round-seat{left:calc(50% + var(--x)*37cqw)}
+ .round:is([data-seats="5"],[data-seats="6"]){--w:min(22vw,94px)}
+ .round:is([data-seats="5"],[data-seats="6"]) .round-seat{left:calc(50% + var(--x)*38cqw);top:calc(50% + var(--y)*41cqh)}
+ .round:is([data-seats="5"],[data-seats="6"]) .round-seat.mine{width:calc(var(--w)*1.12)}
+ .round:is([data-seats="7"],[data-seats="8"]){--w:22vw}
+ .round:is([data-seats="7"],[data-seats="8"]) .round-seat{left:calc(50% + var(--x)*38cqw);top:calc(50% + var(--y)*41cqh)}
+ .round:is([data-seats="5"],[data-seats="6"],[data-seats="7"],[data-seats="8"]) .round-start{width:88px;font-size:18px;box-shadow:0 0 0 6px color-mix(in srgb,var(--brand) 16%,transparent),var(--shadow-2)}
+ .round:is([data-seats="5"],[data-seats="6"],[data-seats="7"],[data-seats="8"]) .round-middle{width:min(144px,37%)}
  .seat-tile .art img{width:160%;left:-30%}
  .seat-tile{padding:6px;border-radius:12px;aspect-ratio:1}
  .round .seat-name,.round .mine .seat-name{font-size:17px}
@@ -166,8 +170,11 @@ a.button:hover{border-color:var(--accent)}
  .seat-who{font-size:var(--fs-xs);line-height:1.15}
  .round-start{width:112px;font-size:22px}
  .round-middle{width:42%}
- .mode{width:100%}.mode button{flex:1;padding:0 var(--sp-2)}
+ .mode{width:100%}.mode button{flex:1;min-height:44px;padding:0 var(--sp-2)}
  .round-tools button{min-height:44px}
+ #table-rules summary{min-height:44px;display:flex;align-items:center;justify-content:center}
+ .rules-grid :is(select,input){min-height:44px}
+ .games-choice button{min-height:44px}
  .deck-picker{border:0;border-radius:0;padding:var(--sp-3);height:100dvh}
  .deck-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .game-grid{grid-template-columns:minmax(0,1fr)}

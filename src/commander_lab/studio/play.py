@@ -949,7 +949,17 @@ class InteractiveGameSession:
         }
         raw_state = decision.get("pilot_state")
         if isinstance(raw_state, Mapping):
-            sanitized["pilot_state"] = redact_pilot_state_for_human_seats(raw_state, seats)
+            visible_seats = seats
+            deciding_seat = decision.get("seat")
+            acting_for_seat = decision.get("acting_for_seat")
+            if (
+                type(deciding_seat) is int
+                and deciding_seat in seats
+                and type(acting_for_seat) is int
+                and acting_for_seat != deciding_seat
+            ):
+                visible_seats = seats | frozenset({acting_for_seat})
+            sanitized["pilot_state"] = redact_pilot_state_for_human_seats(raw_state, visible_seats)
         seat = decision.get("seat")
         actor_id = decision.get("actor_id")
         if type(seat) is int and isinstance(actor_id, str) and actor_id:

@@ -3,7 +3,63 @@
 // the guest server in the home network). What a visitor may do is decided by the server; the page only
 // shows the actions that fit the role in its answer. No HTML strings: names and chat are text nodes.
 
-const FriendsPage = (() => {
+const FriendsPaste = (() => {
+  function prependCommander(text, commanderName) {
+    const cleanName = String(commanderName || "").trim();
+    if (!cleanName) return String(text || "");
+    const raw = String(text || "");
+    const lines = raw.split(/\r?\n/);
+    const wanted = cleanName.toLocaleLowerCase();
+    let removed = false;
+    const kept = [];
+    for (const line of lines) {
+      if (!removed) {
+        const stripped = line.trim().replace(/^1\s*[xX×]?\s+/, "").trim().toLocaleLowerCase();
+        if (stripped === wanted) {
+          removed = true;
+          continue;
+        }
+      }
+      kept.push(line);
+    }
+    const rest = kept.join("\n").trim();
+    return rest ? `Commander\n1 ${cleanName}\n\nDeck\n${rest}\n` : `Commander\n1 ${cleanName}\n`;
+  }
+
+  function summarizeCheck(check, isGerman) {
+    if (!check || typeof check !== "object") return null;
+    const pick = (en, de) => (isGerman ? de : en);
+    const count = Number(check.count || 0);
+    const commanders = Array.isArray(check.commanders) ? check.commanders : [];
+    const problems = Array.isArray(check.problems) ? check.problems : [];
+    const ignored = Number(check.ignored || 0);
+    const unsupported = problems.filter((p) => p && p.kind === "unsupported" && p.card).map((p) => String(p.card));
+    const missingCmd = problems.find((p) => p && p.kind === "commander" && Array.isArray(p.candidates) && p.candidates.length);
+    const candidates = missingCmd ? missingCmd.candidates.slice(0, 6) : [];
+    const headline = check.ok
+      ? pick(
+          `Ready to play · ${count} / 100 cards · ${commanders.join(" + ")}`,
+          `Spielbereit · ${count} / 100 Karten · ${commanders.join(" + ")}`
+        )
+      : pick(
+          `${count} / 100 cards recognized${commanders.length ? ` · ${commanders.join(" + ")}` : ""}`,
+          `${count} / 100 Karten erkannt${commanders.length ? ` · ${commanders.join(" + ")}` : ""}`
+        );
+    const ignoredNote = ignored > 0
+      ? pick(
+          `${ignored} sideboard/maybeboard line(s) ignored.`,
+          `${ignored} Sideboard-/Maybeboard-Zeile(n) ignoriert.`
+        )
+      : "";
+    const messages = problems.map((p) => pick(String(p.message_en || p.message || ""), String(p.message || p.message_en || ""))).filter(Boolean);
+    return { ok: Boolean(check.ok), count, commanders, suggestedName: String(check.name || ""), headline, ignoredNote, unsupported, candidates, messages };
+  }
+
+  return { prependCommander, summarizeCheck };
+})();
+if (typeof module !== "undefined") module.exports = FriendsPaste;
+
+const FriendsPage = typeof document === "undefined" ? { start() {} } : (() => {
   const h = StudioUI.el;
   const $ = (id) => document.getElementById(id);
   const t = (english, german) => StudioLocale.text(english, german);
@@ -142,10 +198,11 @@ const FriendsPage = (() => {
     if (page.table.state === "running") {
       // decks and seats are fixed until the game is over
     } else if (seat.you) {
-      actions.push(h("button", { type: "button", onclick: () => openDecks(seat) }, seat.deck_name ? t("Change deck", "Deck wechseln") : t("Choose a deck", "Deck wählen")));
+      actions.push(h("button", { type: "button", onclick: () => openDecks(seat, "list") }, seat.deck_name ? t("Change deck", "Deck wechseln") : t("Choose a deck", "Deck wählen")));
+      if (!seat.deck_name) actions.push(h("button", { type: "button", class: "primary", onclick: () => openDecks(seat, "paste") }, t("Paste deck", "Deck einfügen")));
     } else if (host) {
-      if (seat.kind === "open") actions.push(h("button", { type: "button", onclick: async () => { if (await act(`/api/friends/seat/${seat.seat}`, { kind: "ai" })) openDecks(page.table.seats[seat.seat]); } }, t("Seat the AI", "KI hinsetzen")));
-      if (seat.kind === "ai") actions.push(h("button", { type: "button", onclick: () => openDecks(seat) }, seat.deck_name ? t("Change deck", "Deck wechseln") : t("Choose a deck", "Deck wählen")));
+      if (seat.kind === "open") actions.push(h("button", { type: "button", onclick: async () => { if (await act(`/api/friends/seat/${seat.seat}`, { kind: "ai" })) openDecks(page.table.seats[seat.seat], "list"); } }, t("Seat the AI", "KI hinsetzen")));
+      if (seat.kind === "ai") actions.push(h("button", { type: "button", onclick: () => openDecks(seat, "list") }, seat.deck_name ? t("Change deck", "Deck wechseln") : t("Choose a deck", "Deck wählen")));
       if (seat.kind !== "open") actions.push(h("button", { type: "button", class: "quiet", onclick: () => { if (seat.kind === "ai" || confirm(t(`Free the seat of ${seat.name}?`, `Platz von ${seat.name} frei machen?`))) void act(`/api/friends/seat/${seat.seat}`, { kind: "open" }); } }, t("Free the seat", "Platz frei machen")));
     }
     const name = seat.kind === "open" ? t("Free seat", "Freier Platz") : seat.kind === "ai" ? t("AI", "KI") : seat.name;
@@ -255,8 +312,8 @@ const FriendsPage = (() => {
     renderChat();
   }
 
-  // ---- choosing a deck ----
-  async function openDecks(seat) {
+  // ---- choosing or pasting a deck ----
+  async function openDecks(seat, initialMode = "list") {
     const dialog = $("deck-dialog");
     page.dialog = seat;
     dialog.replaceChildren(h("p", { class: "muted" }, t("Loading decks …", "Decks werden geladen …")));
@@ -270,44 +327,273 @@ const FriendsPage = (() => {
         ...(studio ? studio.decks.flatMap((deck) => deck.branches.map((branch) => ({ ref: `revision:${branch.revision_id}`, group: "studio", name: deck.name, commanders: deck.commanders || [], ok: true }))) : []),
         ...precons.decks.map((deck) => ({ ref: `precon:${deck.deck_id}`, group: "precon", name: deck.name, commanders: deck.commanders, year: deck.year, ok: true })),
       ];
-      renderDecks(seat, rows);
+      renderDecks(seat, rows, initialMode);
     } catch (error) {
       dialog.replaceChildren(h("p", { class: "warn" }, tell(error)), h("button", { type: "button", onclick: () => dialog.close() }, t("Close", "Schließen")));
     }
   }
-  function renderDecks(seat, rows) {
+  function renderDecks(seat, rows, initialMode = "list") {
     const dialog = $("deck-dialog");
     const path = seat.you ? "/api/friends/deck" : `/api/friends/seat/${seat.seat}/deck`;
-    const list = h("div", { class: "deck-rows" });
-    const groups = { play: t("Play decks", "Spiel-Decks"), studio: t("Studio decks", "Studio-Decks"), precon: t("Ready-made decks", "Fertige Decks") };
-    const fill = (query) => {
-      const wanted = query.trim().toLocaleLowerCase();
-      const parts = [];
-      for (const [group, title] of Object.entries(groups)) {
-        const found = rows.filter((row) => row.group === group && (!wanted || `${row.name} ${row.commanders.join(" ")}`.toLocaleLowerCase().includes(wanted)));
-        if (!found.length) continue;
-        parts.push(h("h3", {}, title));
-        for (const row of found) {
-          parts.push(h("button", { type: "button", class: "deck-row", ...(row.ok ? {} : { "data-broken": "1" }), onclick: async () => {
-            if (!row.ok) { location.assign(`spieldeck.html?deck=${encodeURIComponent(row.id)}&return=freunde.html`); return; }
-            if (await act(path, { ref: row.ref })) dialog.close(); else problem.textContent = $("friends-notice").textContent;
-          } },
-          h("span", { class: "deck-commander" }, row.commanders.join(" + ") || t("no commander yet", "noch kein Commander")),
-          h("span", { class: "deck-name muted" }, row.year ? `${row.name} · ${row.year}` : row.name),
-          row.ok ? null : h("span", { class: "deck-broken" }, t("needs fixing", "noch nicht spielbar"))));
+    const isGerman = typeof StudioLocale !== "undefined" && StudioLocale.language === "de";
+    let mode = initialMode === "paste" ? "paste" : "list";
+    const problem = h("p", { class: "warn", role: "alert" });
+    const body = h("div", { class: "dialog-body" });
+    const listTab = h("button", { type: "button", class: "dialog-tab", onclick: () => { mode = "list"; showTab(); } }, t("Saved & ready decks", "Gespeicherte & fertige Decks"));
+    const pasteTab = h("button", { type: "button", class: "dialog-tab", onclick: () => { mode = "paste"; showTab(); } }, t("Paste deck list", "Deckliste einfügen"));
+
+    function buildListView() {
+      const list = h("div", { class: "deck-rows" });
+      const groups = { play: t("Play decks", "Spiel-Decks"), studio: t("Studio decks", "Studio-Decks"), precon: t("Ready-made decks", "Fertige Decks") };
+      const fill = (query) => {
+        const wanted = query.trim().toLocaleLowerCase();
+        const parts = [];
+        for (const [group, title] of Object.entries(groups)) {
+          const found = rows.filter((row) => row.group === group && (!wanted || `${row.name} ${row.commanders.join(" ")}`.toLocaleLowerCase().includes(wanted)));
+          if (!found.length) continue;
+          parts.push(h("h3", {}, title));
+          for (const row of found) {
+            parts.push(h("button", { type: "button", class: "deck-row", ...(row.ok ? {} : { "data-broken": "1" }), onclick: async () => {
+              if (!row.ok) { location.assign(`spieldeck.html?deck=${encodeURIComponent(row.id)}&return=freunde.html`); return; }
+              if (await act(path, { ref: row.ref })) dialog.close(); else problem.textContent = $("friends-notice").textContent;
+            } },
+            h("span", { class: "deck-commander" }, row.commanders.join(" + ") || t("no commander yet", "noch kein Commander")),
+            h("span", { class: "deck-name muted" }, row.year ? `${row.name} · ${row.year}` : row.name),
+            row.ok ? null : h("span", { class: "deck-broken" }, t("needs fixing", "noch nicht spielbar"))));
+          }
+        }
+        list.replaceChildren(...(parts.length ? parts : [h("p", { class: "muted" }, t("No deck found.", "Kein Deck gefunden."))]));
+      };
+      fill("");
+      return [
+        h("div", { class: "dialog-tools" },
+          h("input", { type: "search", placeholder: t("Search deck or commander", "Deck oder Commander suchen"), "aria-label": t("Search deck or commander", "Deck oder Commander suchen"), oninput: (event) => fill(event.target.value) }),
+          h("a", { class: "button-link", href: "spieldeck.html?return=freunde.html" }, t("Open deck builder", "Deck-Editor öffnen"))),
+        list,
+      ];
+    }
+
+    function buildPasteView() {
+      let lastCheck = null;
+      let timer = 0;
+      let seq = 0;
+      let saving = false;
+
+      const nameInput = h("input", {
+        id: "paste-deck-name",
+        type: "text",
+        maxlength: "80",
+        autocomplete: "off",
+        placeholder: t("Deck name (optional — uses commander)", "Deckname (optional — sonst Commander-Name)"),
+        "aria-label": t("Deck name (optional)", "Deckname (optional)"),
+      });
+      const textArea = h("textarea", {
+        id: "paste-deck-text",
+        class: "paste-textarea",
+        rows: "8",
+        spellcheck: "false",
+        placeholder: t(
+          "Paste your deck list here (e.g. Deckbuild Studio text export, Moxfield, Archidekt, Arena)…",
+          "Deckliste hier einfügen (z. B. Text-Export aus Deckbuild Studio, Moxfield, Archidekt, Arena) …"
+        ),
+        "aria-label": t("Deck list", "Deckliste"),
+      });
+      const statusBox = h("div", { id: "paste-deck-status", class: "paste-status", role: "status", "aria-live": "polite" });
+      const useBtn = h("button", { type: "button", class: "primary", disabled: true, onclick: () => void saveAndPick(false) }, t("Use this deck", "Deck übernehmen"));
+      const useReadyBtn = seat.you
+        ? h("button", { type: "button", class: "primary", disabled: true, onclick: () => void saveAndPick(true) }, t("Use & I am ready", "Übernehmen & Bereit"))
+        : null;
+      const fixBtn = h("button", { type: "button", class: "quiet", hidden: true, onclick: () => void saveAndOpenEditor() }, t("Fix in deck builder", "Im Deck-Editor anpassen"));
+
+      function updateButtons() {
+        const ready = Boolean(lastCheck && lastCheck.ok && !saving);
+        useBtn.disabled = !ready;
+        if (useReadyBtn) useReadyBtn.disabled = !ready;
+        fixBtn.hidden = !(lastCheck && !lastCheck.ok && Number(lastCheck.count || 0) > 0 && !saving);
+      }
+
+      function renderCheck() {
+        const summary = FriendsPaste.summarizeCheck(lastCheck, isGerman);
+        if (!summary) {
+          statusBox.replaceChildren();
+          updateButtons();
+          return;
+        }
+        if (summary.suggestedName && !nameInput.value.trim()) {
+          nameInput.placeholder = t(
+            `Auto name: ${summary.suggestedName}`,
+            `Automatischer Name: ${summary.suggestedName}`
+          );
+        }
+        const parts = [
+          h("p", { class: summary.ok ? "paste-headline ok" : "paste-headline bad" }, summary.headline),
+        ];
+        if (summary.ignoredNote) parts.push(h("p", { class: "fine muted" }, summary.ignoredNote));
+        if (summary.unsupported.length) {
+          parts.push(h("p", { class: "fine paste-issue-tag" }, t(
+            `Not supported by engine (${summary.unsupported.length}): ${summary.unsupported.slice(0, 6).join(", ")}`,
+            `Von der Engine noch nicht unterstützt (${summary.unsupported.length}): ${summary.unsupported.slice(0, 6).join(", ")}`
+          )));
+        }
+        if (summary.candidates.length) {
+          parts.push(h("div", { class: "paste-candidates" },
+            h("span", { class: "fine muted" }, t("Set commander:", "Als Commander setzen:")),
+            ...summary.candidates.map((cand) => h("button", {
+              type: "button",
+              class: "paste-cand-btn",
+              onclick: () => {
+                textArea.value = FriendsPaste.prependCommander(textArea.value, cand);
+                void runCheck();
+              },
+            }, cand))));
+        }
+        if (!summary.ok && summary.messages.length) {
+          const shown = summary.messages.slice(0, 6);
+          const listEl = h("ul", { class: "paste-problems" }, ...shown.map((msg) => h("li", {}, msg)));
+          if (summary.messages.length > shown.length) {
+            listEl.append(h("li", { class: "muted" }, t(
+              `+${summary.messages.length - shown.length} more issue(s)`,
+              `+${summary.messages.length - shown.length} weitere Hinweise`
+            )));
+          }
+          parts.push(listEl);
+        }
+        statusBox.replaceChildren(...parts);
+        updateButtons();
+      }
+
+      async function runCheck() {
+        clearTimeout(timer);
+        const raw = textArea.value.trim();
+        problem.textContent = "";
+        if (!raw) {
+          lastCheck = null;
+          renderCheck();
+          return;
+        }
+        const mySeq = ++seq;
+        statusBox.replaceChildren(h("p", { class: "fine muted" }, t("Checking deck list …", "Prüfe Deckliste …")));
+        try {
+          const checked = await call("/api/play-decks/check", { text: textArea.value, name: nameInput.value.trim() || null });
+          if (mySeq !== seq) return;
+          lastCheck = checked;
+          renderCheck();
+        } catch (error) {
+          if (mySeq !== seq) return;
+          lastCheck = null;
+          statusBox.replaceChildren(h("p", { class: "warn" }, tell(error)));
+          updateButtons();
         }
       }
-      list.replaceChildren(...(parts.length ? parts : [h("p", { class: "muted" }, t("No deck found.", "Kein Deck gefunden."))]));
-    };
-    const problem = h("p", { class: "warn", role: "alert" });
+
+      async function saveAndPick(andReady) {
+        if (saving || !lastCheck || !lastCheck.ok) return;
+        saving = true;
+        problem.textContent = "";
+        updateButtons();
+        try {
+          const saved = await call("/api/play-decks", { name: nameInput.value.trim(), text: textArea.value });
+          const picked = await act(path, { ref: `play:${saved.id}` });
+          if (!picked) {
+            problem.textContent = $("friends-notice").textContent;
+            return;
+          }
+          if (andReady && seat.you) {
+            await act("/api/friends/ready", { ready: true });
+          }
+          dialog.close();
+        } catch (error) {
+          problem.textContent = tell(error);
+        } finally {
+          saving = false;
+          updateButtons();
+        }
+      }
+
+      async function saveAndOpenEditor() {
+        if (saving || !textArea.value.trim()) return;
+        saving = true;
+        updateButtons();
+        try {
+          const saved = await call("/api/play-decks", { name: nameInput.value.trim(), text: textArea.value });
+          location.assign(`spieldeck.html?deck=${encodeURIComponent(saved.id)}&return=freunde.html`);
+        } catch (error) {
+          problem.textContent = tell(error);
+          saving = false;
+          updateButtons();
+        }
+      }
+
+      async function pasteClipboard() {
+        problem.textContent = "";
+        if (!navigator.clipboard || typeof navigator.clipboard.readText !== "function") {
+          textArea.focus();
+          statusBox.replaceChildren(h("p", { class: "fine muted" }, t(
+            "Clipboard button is blocked by the browser here — tap inside the box and paste directly.",
+            "Der Browser erlaubt hier keinen direkten Zugriff auf die Zwischenablage — einfach im Feld unten einfügen."
+          )));
+          return;
+        }
+        try {
+          const clip = await navigator.clipboard.readText();
+          if (!clip || !clip.trim()) {
+            statusBox.replaceChildren(h("p", { class: "fine muted" }, t("Clipboard is empty.", "Die Zwischenablage ist leer.")));
+            return;
+          }
+          textArea.value = clip;
+          await runCheck();
+        } catch (error) {
+          textArea.focus();
+          statusBox.replaceChildren(h("p", { class: "fine muted" }, t(
+            "Tap inside the text box below and paste directly.",
+            "Tippe in das Textfeld unten und füge die Liste direkt ein."
+          )));
+        }
+      }
+
+      textArea.addEventListener("input", () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => void runCheck(), 260);
+      });
+      textArea.addEventListener("paste", () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => void runCheck(), 20);
+      });
+
+      const clipBtn = h("button", { type: "button", onclick: () => void pasteClipboard() }, t("Paste from clipboard", "Aus Zwischenablage einfügen"));
+      const clearBtn = h("button", { type: "button", class: "quiet", onclick: () => { textArea.value = ""; nameInput.value = ""; lastCheck = null; renderCheck(); textArea.focus(); } }, t("Clear", "Leeren"));
+
+      return [
+        h("p", { class: "fine muted" }, t(
+          "Export your deck as text in Deckbuild Studio (or Moxfield, Archidekt, Arena) and paste it here. All XMage-supported cards work, even outside the host's collection.",
+          "Exportiere dein Deck in Deckbuild Studio (oder Moxfield, Archidekt, Arena) als Text und füge es hier ein. Alle XMage-Karten funktionieren, auch außerhalb der Gastgeber-Sammlung."
+        )),
+        h("div", { class: "paste-bar" }, clipBtn, clearBtn),
+        textArea,
+        nameInput,
+        statusBox,
+        h("div", { class: "paste-actions" }, ...StudioUI.kids(useReadyBtn, useBtn, fixBtn)),
+      ];
+    }
+
+    function showTab() {
+      problem.textContent = "";
+      listTab.setAttribute("aria-pressed", mode === "list" ? "true" : "false");
+      pasteTab.setAttribute("aria-pressed", mode === "paste" ? "true" : "false");
+      body.replaceChildren(...(mode === "paste" ? buildPasteView() : buildListView()));
+      if (mode === "paste") {
+        const box = $("paste-deck-text");
+        if (box) box.focus();
+      }
+    }
+
     dialog.replaceChildren(
       h("div", { class: "dialog-head" }, h("h2", { id: "deck-dialog-title" }, seat.you ? t("Choose your deck", "Wähle dein Deck") : t("Deck for the AI", "Deck für die KI")),
         h("button", { type: "button", class: "quiet", "aria-label": t("Close", "Schließen"), onclick: () => dialog.close() }, "✕")),
-      h("div", { class: "dialog-tools" },
-        h("input", { type: "search", placeholder: t("Search deck or commander", "Deck oder Commander suchen"), "aria-label": t("Search deck or commander", "Deck oder Commander suchen"), oninput: (event) => fill(event.target.value) }),
-        h("a", { class: "button-link primary", href: "spieldeck.html?return=freunde.html" }, t("Build or paste a deck", "Deck bauen oder einfügen"))),
-      problem, list);
-    fill("");
+      h("div", { class: "dialog-tabs", role: "group", "aria-label": t("Deck source", "Deck-Quelle") }, listTab, pasteTab),
+      problem,
+      body);
+    showTab();
   }
 
   // ---- following the table ----
@@ -354,4 +640,4 @@ const FriendsPage = (() => {
   }
   return { start };
 })();
-void FriendsPage.start();
+if (typeof document !== "undefined") void FriendsPage.start();
