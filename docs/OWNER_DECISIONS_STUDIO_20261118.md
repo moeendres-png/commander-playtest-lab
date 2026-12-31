@@ -1305,7 +1305,7 @@ als gleichberechtigtes Optimierungsziel neben Chulane freigeschaltet.
 Der Owner hat am 2026-12-31 das private Repository `moeendres-png/owner-build-studio` angelegt und die
 Dreiteilung (Option 1) freigegeben:
 
-- **`moeendres-png/owner-build-studio` (privat, nur Owner):** Eigenständiges Owner-BUILD-Programm für
+- **`moeendres-png/owner-build-studio` (privat, nur Owner) [Sichtbarkeit überholt durch E33: öffentlich]:** Eigenständiges Owner-BUILD-Programm für
   Chulane (E31-Basis) und Tam, mit Owner-Sammlung, Bewertungen (`data/ratings`), Kartenverständnis,
   Deck-Leitfäden, Kauflisten (Richtwerte) und eigener privater Cloudflare-Webfassung (Desktop `2560x1440`,
   Mobil Samsung Galaxy A54 5G `360x780@3x` / `412x915`, Englisch Standard, Deutsch umschaltbar). Kein PLAY,
@@ -1326,6 +1326,16 @@ Dreiteilung (Option 1) freigegeben:
   Benutzernamen; die Live-PC-DB bleibt lokal). Die physische Entfernung der noch vorhandenen BUILD-Altmodule
   aus `commander-playtest-lab` erfolgt als nachgelagertes Aufräumpaket, sobald der Owner `owner-build-studio`
   live auf Cloudflare abgenommen hat.
+
+### E33: `owner-build-studio` bleibt öffentlich (2026-12-31)
+
+Der Owner hat am 2026-12-31 auf die vorgelegte Frage „Soll owner-build-studio wieder privat werden?“ die
+Option „Nein, öffentlich lassen“ gewählt. Das ist eine Ausnahme zu E32, nur für die Sichtbarkeit dieses
+Repositories. Die vorgelegte Folge: Prüfungen laufen kostenlos; Tam-Deck, Sammlung und Bewertungen bleiben
+für jeden lesbar. Die Webfassung bleibt hinter der Anmeldung.
+
+Einordnung der Sitzung, nicht Wortlaut: Weil das Repository öffentlich ist, gilt dort wie hier
+(`AGENTS.md` §12), dass Daten einer Quelle, die eine Weitergabe verbietet, draußen bleiben.
 
 ## 3. Was aufgehoben, geändert oder neu ist
 
