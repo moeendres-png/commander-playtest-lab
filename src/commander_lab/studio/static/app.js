@@ -16,6 +16,9 @@ const COHORT_NAMES = {
   koma_in_99: buildCopy("With Koma in the 99", "mit Koma im 99er"),
   no_koma_in_99: buildCopy("Without Koma in the 99", "ohne Koma im 99er"),
   koma_31: "Koma-C084 (31)",
+  "tam:active_91": buildCopy("Tam active reference (91)", "Tam Aktiv-Referenz (91)"),
+  "tam:curated_b2_4": buildCopy("Tam curated Brackets 2–4", "Tam kuratiert Bracket 2–4"),
+  "tam:curated_unbracketed": buildCopy("Tam curated unbracketed", "Tam kuratiert ohne Bracket"),
 };
 const ROLE_NAMES = {
   ramp: "Ramp", mana_rock: buildCopy("Mana rock", "Manastein"), mana_dork: buildCopy("Mana creature", "Mana-Kreatur"), land_ramp: buildCopy("Land ramp", "Land-Ramp"),
@@ -42,7 +45,7 @@ const state = {
   activePaired: null, pairedPollTimer: null, pairedHistory: [], pairedPreset: null, readinessAudit: null,
   view: "grid", tab: "list", shown: 120, sortKey: "rating_h", sortDir: -1, cohort: "all",
   subset: null, subsetNames: [], subsetWanted: null, strength: null, showTier: true, modalCardId: null, changeSeq: 0, savedSeq: 0, layers: null,
-  includeUnowned: false, relevantPool: false, ratingPlayers: 6, confirmedRatingPlayers: null, unownedSelection: null, superfriendsFilter: "", autoDeck: null,
+  includeUnowned: false, relevantPool: false, ratingPlayers: 6, confirmedRatingPlayers: null, ratingPartLabels: {}, unownedSelection: null, superfriendsFilter: "", autoDeck: null,
   cardTrend: null, cardTrendDays: 180, cardTrendBracket: "", cardTrendSource: "edhrec", cardTrendReq: null,
   playNotes: [], replaceCardHint: null, primerDrafts: new Map(),
   colors: new Set(), columns: new Set(["img", "name", "mana_cost", "type_line", "available", "freq", "edhrec"]),
@@ -115,7 +118,7 @@ const fail = (error, asText = false) => {
   return msg;
 };
 // Cohort keys of the corpus ("bracket:3", "source:edhrec", "variant:cedh") in plain words.
-const COHORT_PREFIX = { bracket: "Bracket", source: buildCopy("Source", "Quelle"), variant: buildCopy("Variant", "Variante"), commander: "Commander", theme: buildCopy("Theme", "Thema"), tag: buildCopy("Label", "Marke") };
+const COHORT_PREFIX = { bracket: "Bracket", source: buildCopy("Source", "Quelle"), variant: buildCopy("Variant", "Variante"), commander: "Commander", theme: buildCopy("Theme", "Thema"), tag: buildCopy("Label", "Marke"), tam: "Tam" };
 const COHORT_VALUES = { cedh: "cEDH", core: "Core", upgraded: "Upgraded", optimized: "Optimized", exhibition: "Exhibition", edhrec: "EDHREC", archidekt: "Archidekt", moxfield: "Moxfield", topdeck: "TopDeck" };
 const cohortName = (key) => {
   if (COHORT_NAMES[key]) return COHORT_NAMES[key];
@@ -194,7 +197,7 @@ function copyLimit(card) {
   return (upTo && COPY_WORDS[upTo[1]]) || 1;
 }
 function maxCopies(card) {
-  if (state.includeUnowned && typeof StudioWishlist !== "undefined" && StudioWishlist.isUnowned(card)) {
+  if (state.includeUnowned) {
     return Math.min(99, copyLimit(card));
   }
   return Math.min(copyLimit(card), Math.max(card.available, 0));
@@ -1822,11 +1825,11 @@ function renderNumbers(body) {
 // Land advisor: an observation of the mana base against the coloured symbols, next to the
 // figures of the chosen comparison group. It never says what to add or cut.
 function loadLandAdvisor() {
-  const key = `${state.deckId || ""}|${state.branch || ""}|${state.changeSeq}|${state.listGen || 0}|${state.cohort}`;
+  const key = `${state.deckId || ""}|${state.branch || ""}|${state.changeSeq}|${state.listGen || 0}|${state.cohort}|${state.includeUnowned ? 1 : 0}`;
   if (state.landAdvisor && state.landAdvisor.key === key) return;
   if (state.landAdvisorBusy === key) return;
   state.landAdvisorBusy = key;
-  api("/api/land-advisor", "POST", { cards: entries(), owned_only: true, cohort: state.cohort, min_share: 0.20 }).then((data) => {
+  api("/api/land-advisor", "POST", { cards: entries(), owned_only: !state.includeUnowned, include_unowned: Boolean(state.includeUnowned), cohort: state.cohort, min_share: 0.20 }).then((data) => {
     if (state.landAdvisorBusy !== key) return; // a newer request is out
     state.landAdvisorBusy = null;
     state.landAdvisor = { key, seq: state.changeSeq, cohort: state.cohort, data };
@@ -1842,7 +1845,7 @@ function loadLandAdvisor() {
 function renderLandAdvisor(body) {
   body.append(h("h3", {}, buildCopy("Lands compared with color symbols", "Länder im Vergleich zu den Farbsymbolen")));
   loadLandAdvisor();
-  const key = `${state.deckId || ""}|${state.branch || ""}|${state.changeSeq}|${state.listGen || 0}|${state.cohort}`;
+  const key = `${state.deckId || ""}|${state.branch || ""}|${state.changeSeq}|${state.listGen || 0}|${state.cohort}|${state.includeUnowned ? 1 : 0}`;
   const found = state.landAdvisor && state.landAdvisor.key === key ? state.landAdvisor : null;
   if (!found) {
     body.append(StudioUI.createBusyView({
@@ -1888,7 +1891,7 @@ function renderLandAdvisor(body) {
   if (deck.lands_unknown_colours) body.append(h("p", { class: "note", id: "land-advisor-unknown" }, `${buildCopy("Lands without data: ", "Länder ohne Angabe: ")}${StudioUI.num(deck.lands_unknown_colours, 0)}${buildCopy(" (no card data about mana produced). Unknown, not counted as zero.", " (keine Kartendaten zum erzeugten Mana). Unbekannt, nicht als null gezählt.")}`));
   if (deck.unknown_type) body.append(h("p", { class: "note", id: "land-advisor-unknown-type" }, `${buildCopy("Cards without a type line: ", "Karten ohne Typzeile: ")}${StudioUI.num(deck.unknown_type, 0)}${buildCopy(" (unknown type: neither land nor nonland; their cost symbols and produced mana are not counted above). Unknown, not counted as zero.", " (Typ unbekannt: weder Land noch Nichtland; ihre Kostensymbole und ihr erzeugtes Mana sind oben nicht mitgezählt). Unbekannt, nicht als null gezählt.")}`));
   const landCands = found.data.land_candidates || [];
-  body.append(h("h4", {}, `${buildCopy("Available nonbasic lands in your collection (≥ 20% in “", "Freie Nicht-Standardländer in deiner Sammlung (≥ 20 % in „")}${groupName}${buildCopy("”, not in your deck)", "“, nicht im Deck)")}`));
+  body.append(h("h4", {}, `${state.includeUnowned ? buildCopy("Nonbasic lands in pool (≥ 20% in “", "Nicht-Standardländer im Pool (≥ 20 % in „") : buildCopy("Available nonbasic lands in your collection (≥ 20% in “", "Freie Nicht-Standardländer in deiner Sammlung (≥ 20 % in „")}${groupName}${buildCopy("”, not in your deck)", "“, nicht im Deck)")}`));
   if (landCands.length) {
     const candTable = h("div", { class: "table-wrap" }, h("table", { id: "land-advisor-candidates" },
       h("thead", {}, h("tr", {}, h("th", {}, "Land"), h("th", {}, buildCopy("Colors produced", "Erzeugte Farben")), h("th", { class: "num" }, buildCopy("Source decks (n/N)", "Quelldecks (n/N)")), h("th", { class: "num" }, buildCopy("Share", "Anteil")), h("th", { class: "num" }, buildCopy("Available", "frei")), h("th", {}, ""))),
@@ -2192,7 +2195,7 @@ async function runEngineCheck() {
   const busy = state.engineCheck = { busy: true };
   renderDeck();
   try {
-    const result = await api("/api/engine-check", "POST", { cards: entries(), owned_only: true });
+    const result = await api("/api/engine-check", "POST", { cards: entries(), owned_only: !state.includeUnowned, include_unowned: Boolean(state.includeUnowned) });
     if (state.engineCheck !== busy) return; // another variant was loaded meanwhile
     state.engineCheck = { result, seq, gen };
   } catch (error) { if (state.engineCheck !== busy) return; state.engineCheck = null; fail(error); }
@@ -3492,13 +3495,16 @@ function renderTokens(body) {
           type: "button",
           class: "chip" + (onlyCreatureCreators ? " on" : ""),
           "aria-pressed": String(onlyCreatureCreators),
-          title: "Show only token types produced by at least one creature in the deck (relevant to creature spell triggers such as Chulane)",
+          title: buildCopy(
+            "Show only token types produced by at least one creature in the deck (relevant to creature spell triggers such as Chulane)",
+            "Nur Spielsteintypen anzeigen, die von mindestens einer Kreatur im Deck erzeugt werden (relevant für Kreaturenzauber-Auslöser wie Chulane)"
+          ),
           onclick: () => {
             onlyCreatureCreators = !onlyCreatureCreators;
             state.tokenCreatureOnly = onlyCreatureCreators;
             drawTokensBody();
           },
-        }, "Creature producers only"),
+        }, buildCopy("Creature producers only", "Nur Kreaturen-Erzeuger")),
         onlyCreatureCreators
           ? h("span", { class: "muted" }, `${StudioUI.num(shownTokens.length, 0)} of ${StudioUI.num(tokenList.length, 0)} token types`)
           : null
@@ -4058,6 +4064,7 @@ async function renderSwapBox(into, card, initialMode = null) {
         universe: state.universe || null,
         exclude_marked: true,
         sort_by: sortBy,
+        include_unowned: Boolean(state.includeUnowned),
         ...(state.deckId ? { deck_id: state.deckId, branch: state.branch || "main" } : {}),
       });
       const modeSwitch = h("div", { class: "actions" },
@@ -4141,9 +4148,9 @@ async function renderSwapBox(into, card, initialMode = null) {
       })) : null;
       const tbl = h("div", { class: "table-wrap" }, h("table", {},
         h("thead", {}, h("tr", {},
-          h("th", {}, mode === "replace" ? "Replacement candidate (available in pool)" : "Candidate in the deck (to cut)"),
+          h("th", {}, mode === "replace" ? (state.includeUnowned ? "Replacement candidate (legal pool)" : "Replacement candidate (available in pool)") : "Candidate in the deck (to cut)"),
           h("th", {}, `Shared roles (k of ${fmtInt(res.target_role_count || (res.roles || []).length)})`),
-          ...(compare.length ? compare.map((g) => h("th", { class: "num" }, `Decks ${g.key} n/N (N=${g.decks ? fmtInt(g.decks) : "unknown"})`)) : []),
+          ...(compare.length ? compare.map((g) => h("th", { class: "num" }, `Decks ${g.key === "all" || g.key === "tuned" ? g.key : cohortName(g.key)} n/N (N=${g.decks ? fmtInt(g.decks) : "unknown"})`)) : []),
           ...(!compare.length || showOwnGroup ? [h("th", { class: "num" }, `Decks ${cohortName(res.source_label)} n/N`)] : []),
           h("th", { class: "num" }, `Share (${cohortName(res.source_label)})`),
           h("th", { class: "num" }, `Lift (${cohortName(res.source_label)}, n ≥ ${fmtInt(res.lift_min_n)})`),
@@ -4264,6 +4271,58 @@ async function openCard(card) {
   const count = qty(card.card_id);
   const frequencies = h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, buildCopy("Source decks", "Quelldecks")), h("th", { class: "num" }, buildCopy("with card", "mit Karte")), h("th", { class: "num" }, "Decks"), h("th", { class: "num" }, buildCopy("Share", "Anteil")))),
     h("tbody", {}, visibleCohortEntries(state.cohorts).map(([key]) => { const f = freq(card, key); return h("tr", { class: f.total < state.small ? "low" : "" }, h("td", {}, cohortName(key)), h("td", { class: "num" }, f.hits === null ? buildCopy("unknown", "unbekannt") : buildNum(f.hits, 0)), h("td", { class: "num" }, buildNum(f.total, 0)), h("td", { class: "num" }, f.hits !== null && f.total ? buildPct(f.share, 1) : buildCopy("unknown", "unbekannt"))); }))));
+  const ratingDetailBox = (() => {
+    const rated = typeof ratingForCard === "function" ? ratingForCard(card) : card;
+    const summary = typeof ratingSummaryText === "function" ? ratingSummaryText(card) : "";
+    if (!rated || rated.rating_h == null) {
+      return summary ? h("p", { class: "note" }, summary) : null;
+    }
+    const roleMap = {
+      ramp: buildCopy("Ramp", "Beschleunigung"),
+      fixing: buildCopy("Color fixing", "Farbquelle"),
+      land: "Land",
+      kartenvorteil: buildCopy("Card advantage", "Kartenvorteil"),
+      suche: buildCopy("Tutor", "Suche"),
+      entfernung: buildCopy("Removal", "Entfernung"),
+      massenentfernung: buildCopy("Board wipe", "Massenentfernung"),
+      konter: buildCopy("Counterspell", "Konter"),
+      schutz: buildCopy("Protection", "Schutz"),
+      bounce: buildCopy("Bounce", "Zurück auf die Hand"),
+      landfall: "Landfall",
+      planeswalker: "Planeswalker",
+      motor: buildCopy("Engine", "Motor"),
+      token: buildCopy("Tokens", "Spielsteine"),
+      abschluss: buildCopy("Finisher", "Abschluss"),
+      rueckholung: buildCopy("Recursion", "Rückholung"),
+      stoerung: buildCopy("Disruption", "Störung"),
+      koerper: buildCopy("Body without role", "Kreatur ohne Aufgabe"),
+      sonstiges: buildCopy("Other", "Sonstiges"),
+    };
+    const roleText = (key) => (key ? (roleMap[key] || key) : "");
+    const header = `${rated.rating_tier ? rated.rating_tier + " · " : ""}${summary || (buildCopy("Card rating (model judgement)", "Kartenbewertung (Modellurteil)") + " " + rated.rating_h)}`;
+    const roleLine = rated.rating_role
+      ? `${buildCopy("Role", "Aufgabe")}: ${roleText(rated.rating_role)}${rated.rating_second_role ? ` · ${buildCopy("Second role", "Zweitaufgabe")}: ${roleText(rated.rating_second_role)}` : ""}`
+      : "";
+    let partsNode = null;
+    if (Array.isArray(rated.rating_parts) && rated.rating_parts.length === 5) {
+      const labels = state.ratingPartLabels && state.ratingPartLabels[rated.rating_role];
+      partsNode = h("div", { class: "parts" },
+        h("div", { class: "note" }, buildCopy("Sub-marks (0–4)", "Teilnoten (0 bis 4)")),
+        ...rated.rating_parts.map((mark, index) => {
+          const label = labels && labels[index] ? buildCopy(labels[index].en, labels[index].de) : `T${index + 1}`;
+          const formatted = buildNum(mark, mark % 1 ? 1 : 0);
+          return h("div", { class: "part-row" },
+            h("span", { class: "part-label" }, label),
+            h("meter", { class: "part-meter", min: "0", max: "4", value: String(mark), "aria-label": `${label}: ${formatted} / 4` }),
+            h("span", { class: "part-val" }, `${formatted}/4`));
+        }));
+    }
+    return h("div", { class: "card-rating-detail", id: "card-rating-detail" },
+      h("p", { class: "note" }, h("b", {}, header)),
+      roleLine ? h("p", { class: "note" }, roleLine) : null,
+      rated.rating_reason ? h("p", { class: "note" }, rated.rating_reason) : null,
+      partsNode);
+  })();
   const swapBox = h("div", { id: "swap-helper-box" });
   const duelBox = h("div", { id: "card-duel-box" });
   const trendBox = h("div", { id: "card-trend-box" });
@@ -4277,7 +4336,7 @@ async function openCard(card) {
     h("p", { class: "pre-line" }, card.text),
     card.roles.length ? h("p", {}, card.roles.map((role) => h("span", { class: "chip chip-static mr-1" }, roleName(role)))) : null,
     h("p", { class: "note" }, collectionNote(card) + `${buildCopy(" · Card data: ", " · Kartendaten: ")}${card.fact_source === "scryfall" ? "Scryfall" : buildCopy("your spreadsheet", "deine Tabelle")}` + (card.edhrec_rank ? `${buildCopy(" · EDHREC rank ", " · EDHREC-Rang ")}${buildNum(card.edhrec_rank, 0)}` : "") + (card.game_changer ? " · Game Changer" : "") + ` · Simulator: ${buildSimStatus(card.sim_status)}`),
-    ratingSummaryText(card) ? h("p", { class: "note" }, ratingSummaryText(card)) : null,
+    ratingDetailBox,
     unownedReasonsText(card) ? h("p", { class: "note" }, buildCopy("Purchase selection: ", "Zukauf-Auswahl: "), card.selected_by.map((key) => h("span", { class: "chip chip-static mr-1" }, UNOWNED_REASON_LABELS[key] || key))) : null,
     allocationDetail(h, card),
     h("div", { class: "actions" },
@@ -4757,6 +4816,7 @@ function renderBracketBar() {
 function applyPool(pool) {
   state.confirmedRatingPlayers = pool.rating_players === (state.ratingPlayers || 6)
     ? pool.rating_players : null;
+  state.ratingPartLabels = pool.rating_part_labels || {};
   const ratingNotice = $("rating-notice");
   if (ratingNotice) {
     ratingNotice.hidden = !pool.rating_unavailable;
@@ -4920,21 +4980,29 @@ function openImportDecklistModal() {
             "Der Entwurf hat sich geändert oder ist noch nicht bereit. Prüfe die Liste erneut, sobald der Entwurf gespeichert ist.")));
       };
       if (!draftReady()) return recheck();
-      const parsed = await api("/api/decklist-parse", "POST", { commander: COMMANDER, text })
+      const parseBody = state.includeUnowned ? { commander: COMMANDER, text, include_unowned: true } : { commander: COMMANDER, text };
+      const parsed = await api("/api/decklist-parse", "POST", parseBody)
         .catch(error => { if (current()) throw error; });
       if (!current()) return;
       if (!draftReady()) return recheck();
-      const rows = parsed?.in_collection;
-      const count = parsed?.summary?.in_collection_cards;
+      const rows = (state.includeUnowned && Array.isArray(parsed?.matched))
+        ? parsed.matched
+        : parsed?.in_collection;
+      const count = (state.includeUnowned && parsed?.summary?.matched_cards !== undefined)
+        ? parsed.summary.matched_cards
+        : parsed?.summary?.in_collection_cards;
       const side = parsed?.summary?.sideboard_lines_skipped;
       const issues = [parsed?.not_in_collection, parsed?.outside_color_identity, parsed?.unrecognized_lines, parsed?.ambiguous];
       const [missing = [], illegal = [], badLines = [], unclear = []] = issues;
       const agrees = (group, total) => total === undefined || (group.every(m => Number.isSafeInteger(m?.quantity) && m.quantity > 0)
         && group.reduce((sum, m) => sum + m.quantity, 0) === total);
       // useCards replaces the main deck and drops out-of-pool IDs. Never apply a partial or empty receipt.
+      const isAllowedUnowned = (row) => Boolean(state.includeUnowned) && row.in_collection === false
+        && row.card_id.startsWith("scryfall:") && !state.byId.has(row.card_id);
       const matchesPool = () => Array.isArray(rows) && rows.every(row =>
         typeof row?.card_id === "string" && row.card_id.trim() && !state.commanderIds.includes(row.card_id)
-        && typeof row.name === "string" && row.name && state.byId.get(row.card_id)?.name === row.name
+        && typeof row.name === "string" && row.name
+        && (state.byId.get(row.card_id)?.name === row.name || isAllowedUnowned(row))
         && Number.isSafeInteger(row.quantity) && row.quantity > 0)
         && new Set(rows.map(row => row.card_id)).size === rows.length
         && Number.isSafeInteger(count) && count === rows.reduce((sum, row) => sum + row.quantity, 0);
@@ -4966,9 +5034,11 @@ function openImportDecklistModal() {
         : parsed.detected_format?.toUpperCase() || buildCopy("Unknown format", "Format unbekannt");
       // Inventory reports a lower bound, not an exact ownership count.
       const copyWarnings = [];
-      for (const {name, quantity, available} of rows) {
+      for (const {name, quantity, available, in_collection} of rows) {
         const requested = `${name}: ${num(quantity)}${buildCopy(" requested", " angefordert")}`;
-        if (!Number.isSafeInteger(available) || available < 0) {
+        if (in_collection === false) {
+          copyWarnings.push(requested + buildCopy("; not in collection (purchase candidate).", "; nicht in der Sammlung (Zukauf)."));
+        } else if (!Number.isSafeInteger(available) || available < 0) {
           copyWarnings.push(requested + buildCopy("; available copies unknown.", "; Verfügbarkeit unbekannt."));
         } else if (available < quantity) {
           copyWarnings.push(`${requested}; ${num(available)}${buildCopy(" confirmed available, ", " nachweislich frei, ")}${num(quantity - available)}${buildCopy(" unconfirmed.", " unbestätigt.")}`);
@@ -4978,6 +5048,20 @@ function openImportDecklistModal() {
         if (!current()) return;
         if (!draftReady() || !matchesPool() || !count) return recheck();
         ++generation;
+        if (state.includeUnowned) {
+          for (const row of rows) {
+            if (isAllowedUnowned(row)) {
+              state.byId.set(row.card_id, {
+                card_id: row.card_id, oracle_id: row.card_id.slice(9), name: row.name,
+                group: "Other", type_line: "", mana_cost: "", mana_value: null,
+                power: null, toughness: null,
+                owned: 0, available: 0, reserved: 0, in_collection: false, basic: false,
+                decks_known: false, note: "", favorite: false, excluded: false,
+                fact_source: "scryfall", text: "", labels: [], roles: [], decks: {}, signals: {},
+              });
+            }
+          }
+        }
         useCards(rows.map(({ card_id, quantity }) => ({ card_id, quantity, zone: "main" })));
         changed();
         closeModal();
@@ -6109,6 +6193,21 @@ function applyTabUrlParam() {
   state.tab = "sim";
   renderDeck();
 }
+// index.html?unowned=1&open=scryfall:<oracle_id> opens a card from the tier list directly in BUILD.
+function applyOpenCardUrlParam() {
+  if (typeof location === "undefined") return;
+  const urlParams = new URLSearchParams(location.search);
+  const openId = (urlParams.get("open") || "").trim();
+  if (!openId) return;
+  const card = state.byId.get(openId) || findCardByNameOrId(openId);
+  if (typeof history !== "undefined" && typeof history.replaceState === "function") {
+    urlParams.delete("open");
+    urlParams.delete("unowned");
+    const rest = urlParams.toString();
+    history.replaceState(null, "", location.pathname + (rest ? "?" + rest : ""));
+  }
+  if (card) openCard(card);
+}
 function startupFailure(error) {
   const absent = error?.status === 404 && /^commander not in the collection\b/i.test(error.detail || "");
   // Never suggest a re-import just because a transport or server error occurred.
@@ -6147,6 +6246,11 @@ async function start() {
   StudioUI.setControlsBusy(startCtrls, true);
   try {
     await StudioCommander.fill($("commander-select"));
+    const startParams = typeof location !== "undefined" ? new URLSearchParams(location.search) : null;
+    if (startParams && (startParams.get("unowned") === "1" || startParams.get("include_unowned") === "true")) {
+      state.includeUnowned = true;
+      if ($("f-unowned")) $("f-unowned").checked = true;
+    }
     // The layer figures and the data-state box ask side by side (the server computes them once and
     // shares the answer), not one after the other.
     api(`/api/layers?commander=${encodeURIComponent(COMMANDER)}`).then((layers) => { state.layers = layers; if (state.tab === "compare") renderDeck(); }).catch(() => {});
@@ -6160,7 +6264,8 @@ async function start() {
     try { remembered = localStorage.getItem("studio.universe.profile") || ""; } catch (error) { /* view setting only */ }
     state.universeProfiles = await api("/api/universe/profiles").catch(() => []);
     state.universe = state.universeProfiles.some((p) => p.name === remembered) ? remembered : "";
-    const poolQuery = StudioCommander.query + strengthQuery() + (state.universe ? `&profile=${encodeURIComponent(state.universe)}` : "");
+    const unownedFlag = state.includeUnowned ? "&include_unowned=true" : "";
+    const poolQuery = StudioCommander.query + strengthQuery() + (state.universe ? `&profile=${encodeURIComponent(state.universe)}` : "") + unownedFlag;
     // The requests do not depend on each other, so they run side by side: the pool (the first
     // thing the page shows), the cohort figures, the simulations, the recorded games and the tier
     // list. What is applied, and in which order, is unchanged below.
@@ -6171,7 +6276,7 @@ async function start() {
     const poolRequest = api("/api/pool?" + poolQuery).catch(async (error) => {
       if (!state.universe) throw error; // a remembered profile of another commander must not block the builder
       state.universe = "";
-      return api("/api/pool?" + StudioCommander.query);
+      return api("/api/pool?" + StudioCommander.query + unownedFlag);
     });
     const otherRequests = Promise.all([api("/api/cohorts?" + StudioCommander.query), api("/api/simulations?" + StudioCommander.query), api("/api/games").catch(() => []), api("/api/simulations/paired").catch(() => []), api("/api/universe/gc-bands?" + StudioCommander.query).catch(() => null)]);
     otherRequests.catch(() => {}); // awaited after the pool: the pool's own error is shown first
@@ -6186,7 +6291,7 @@ async function start() {
     setupControls();
     if (typeof StudioDeckHud !== "undefined") StudioDeckHud.setup(hudDeps());
     if (typeof StudioWorkbench !== "undefined") StudioWorkbench.setup({ h, toast, currentTab: () => state.tab, setTab: (key) => { state.tab = key; renderDeck(); } });
-    await loadDecks(); await loadBranch(); applyReplaceUrlParams(); applyTabUrlParam();
+    await loadDecks(); await loadBranch(); applyReplaceUrlParams(); applyTabUrlParam(); applyOpenCardUrlParam();
     try {
       const pendingToast = sessionStorage.getItem("studio.pendingToast");
       if (pendingToast) {

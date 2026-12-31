@@ -130,7 +130,7 @@ async function openDeckDetail(item) {
       setBusy(true);
       try {
         const copied = await ensureCopy();
-        if (copied.commander_in_collection && copied.commanders && copied.commanders.length) {
+        if (copied.commanders && copied.commanders.length) {
           const msg = buildCopyToast(
             copied,
             copy("Opened in the deck builder: review the deck list, check missing cards, or start a game.", "Im Deckbau geöffnet: Kartenliste prüfen, fehlende Karten sichten oder eine Partie starten.")
@@ -142,7 +142,7 @@ async function openDeckDetail(item) {
         }
         const msg = buildCopyToast(
           copied,
-          copy("The commander is not in your collection, but you can still start a game with this deck.", "Der Commander steht nicht in deiner Sammlung; du kannst das Deck aber direkt für eine Partie verwenden.")
+          copy("No commander was recognized for this copy, so it cannot be opened directly in the deck builder.", "Für diese Kopie wurde kein Commander erkannt; sie kann nicht direkt im Deckbau geöffnet werden.")
         );
         statusNote.textContent = msg;
         statusNote.hidden = false;
@@ -202,6 +202,65 @@ async function openDeckDetail(item) {
   }
 }
 
+function formatCohortLabel(key, count) {
+  const names = {
+    all: copy("All", "alle"),
+    tuned: "Brackets 4 + 5 (Tuned)",
+    turnier_cedh: copy("Tournament / cEDH", "Turnier / cEDH"),
+    community: "Community",
+    "bracket:1": "Bracket 1",
+    "bracket:2": "Bracket 2",
+    "bracket:3": "Bracket 3",
+    "bracket:4": "Bracket 4",
+    "bracket:5": "Bracket 5 (cEDH)",
+    "tam:active_91": copy("Tam active reference (91)", "Tam Aktiv-Referenz (91)"),
+    "tam:curated_b2_4": copy("Tam curated Brackets 2–4", "Tam kuratiert Bracket 2–4"),
+    "tam:curated_unbracketed": copy("Tam curated unbracketed", "Tam kuratiert ohne Bracket"),
+  };
+  let label = Object.hasOwn(names, key) ? names[key] : null;
+  if (!label) {
+    const colon = String(key).indexOf(":");
+    if (colon > 0) {
+      const prefix = String(key).slice(0, colon);
+      const rest = String(key).slice(colon + 1);
+      const prefixes = {
+        bracket: "Bracket",
+        source: copy("Source", "Quelle"),
+        variant: copy("Variant", "Variante"),
+        tam: "Tam",
+      };
+      label = Object.hasOwn(prefixes, prefix) ? `${prefixes[prefix]}: ${rest}` : String(key);
+    } else {
+      label = String(key);
+    }
+  }
+  return typeof count === "number" && count > 0 ? `${label} (${StudioUI.num(count, 0)})` : label;
+}
+
+async function loadCohorts() {
+  if (!state.commander) return;
+  try {
+    const list = await api(`/api/cohorts?commander=${encodeURIComponent(state.commander)}`);
+    if (!Array.isArray(list) || !list.length) return;
+    const select = $("db-cohort");
+    const previous = select.value || "all";
+    const opts = [];
+    const seen = new Set();
+    for (const item of list) {
+      const key = typeof item === "string" ? item : item && item.cohort;
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      const count = item && typeof item.decks === "number" ? item.decks : null;
+      opts.push(h("option", { value: key }, formatCohortLabel(key, count)));
+    }
+    if (!opts.length) return;
+    select.replaceChildren(...opts);
+    select.value = seen.has(previous) ? previous : opts[0].value;
+  } catch (error) {
+    /* keep static fallback cohort options if /api/cohorts fails */
+  }
+}
+
 function renderBrowser() {
   const data = state.data;
   if (!data) return;
@@ -216,7 +275,7 @@ function renderBrowser() {
   if (state.origin !== "all") activeFilters.push(copy(`Origin: ${state.origin === "saved" ? "Studio" : "Source decks"}`, `Herkunft: ${state.origin === "saved" ? "Studio" : "Quelldecks"}`));
   if (state.cohort !== "all") {
     const cohort = $("db-cohort").selectedOptions?.[0];
-    activeFilters.push(copy(`Cohort: ${cohort ? cohort.textContent : state.cohort}`, `Gruppe: ${cohort ? cohort.textContent : state.cohort}`));
+    activeFilters.push(copy(`Cohort: ${cohort ? cohort.textContent : formatCohortLabel(state.cohort)}`, `Gruppe: ${cohort ? cohort.textContent : formatCohortLabel(state.cohort)}`));
   }
   if (state.label) activeFilters.push(copy(`Label/tag: ${state.label}`, `Label/Tag: ${state.label}`));
   if (state.mustIn.length) activeFilters.push(copy(`Contains: ${joinCardList(state.mustIn)}`, `Enthält: ${joinCardList(state.mustIn)}`));
@@ -251,7 +310,7 @@ function renderBrowser() {
         h("td", { class: "name", onclick: () => openDeckDetail(d) }, d.name),
         h("td", {}, d.commander || "–"),
         h("td", {}, d.origin === "saved" ? copy("Saved (Studio)", "Gespeichert (Studio)") : (d.platform || copy("Source deck", "Quelldeck"))),
-        h("td", {}, d.bracket || d.cohort || "–"),
+        h("td", {}, d.bracket || (d.cohort ? formatCohortLabel(d.cohort) : "–")),
         h("td", {}, (d.labels || []).length ? d.labels.slice(0, 4).join(", ") : "–"),
         h("td", { class: "num" }, d.cards === null || d.cards === undefined ? "–" : StudioUI.num(d.cards, 0)),
         h("td", {}, d.deck_date || "–"),
@@ -344,6 +403,7 @@ async function start() {
   await StudioCommander.fill($("commander-select"));
   state.commander = StudioCommander.current || "";
   StudioUI.dataState($("data-state"), state.commander);
+  await loadCohorts();
   const urlParams = new URLSearchParams(location.search);
   if (urlParams.get("q")) $("db-q").value = urlParams.get("q");
   if (urlParams.get("origin")) $("db-origin").value = urlParams.get("origin");

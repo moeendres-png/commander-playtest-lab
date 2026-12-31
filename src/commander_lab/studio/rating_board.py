@@ -322,6 +322,7 @@ def board(
         "commander": COMMANDERS[deck],
         "players": players,
         "roles": dict(ratings.ROLES),
+        "roles_en": dict(ratings.ROLES_EN),
         "by_task": by_task,
         "part_labels": (
             {k: [{"en": en, "de": de} for en, de in v] for k, v in PART_LABELS.items()}
@@ -355,6 +356,7 @@ def attach_pool_ratings(
         return payload
     known = ratings.load(deck)
     ranks = _role_ranks(known, players)
+    by_task = bool(known.ratings) and all(bool(r.parts) for r in known.ratings.values())
     for group in ("cards", "unowned"):
         rows = payload.get(group)
         for card in rows if isinstance(rows, list) else []:
@@ -372,4 +374,8 @@ def attach_pool_ratings(
             card.update({f"rating_{key}": value for key, value in fields.items()})
     payload["rating_deck"] = deck
     payload["rating_players"] = players
+    if by_task:
+        payload["rating_part_labels"] = {
+            k: [{"en": en, "de": de} for en, de in v] for k, v in PART_LABELS.items()
+        }
     return payload

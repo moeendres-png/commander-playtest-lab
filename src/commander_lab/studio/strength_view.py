@@ -607,7 +607,20 @@ def card_signal_values(
     ``synergy`` and ``global_inclusion`` (independent of the commander). A card without a
     row for a signal has no entry for it: unknown, never 0. Same name matching as the index.
     ``extra`` names more stored signals to read the same way (``{key: stored signal name}``)."""
-    claims = _claim_index(store, card_ids)
+    known_catalog = {str(row[0]) for row in store.connection.execute("SELECT card_id FROM card")}
+    catalog_ids = [
+        cid for cid in card_ids if cid in known_catalog or not cid.startswith("scryfall:")
+    ]
+    extra_cards = [
+        (cid, display[cid])
+        for cid in card_ids
+        if cid.startswith("scryfall:") and cid not in known_catalog and cid in display
+    ]
+    claims = _claim_index(store, catalog_ids)
+    if extra_cards:
+        for card_id, extra_claims in universe_view.extra_name_claims(store, extra_cards).items():
+            for key, claim_kind in extra_claims:
+                claims.setdefault(key, []).append((claim_kind, card_id))
     wanted = {
         "inclusion": strength.signal_for(COMMANDER_INCLUSION, strength.BRACKET_NONE),
         "synergy": strength.signal_for(SYNERGY, strength.BRACKET_NONE),

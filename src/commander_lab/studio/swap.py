@@ -29,7 +29,16 @@ SWAP_SORT_MODES = frozenset({"hits", "lift"})
 SWAP_LIFT_MIN_N = 30
 # Revisions walked back from the head of the deck variant when looking for earlier cards.
 SWAP_HISTORY_LIMIT = 200
-_COMPARE_GROUPS = (("all", "all"), ("tuned", "tuned (Bracket 4+5)"))
+_COMPARE_LABELS: dict[str, str] = {
+    "tuned": "tuned (Bracket 4+5)",
+    "tam:active_91": "Tam Aktiv-Referenz (91)",
+    "tam:curated_b2_4": "Tam kuratiert Bracket 2-4",
+}
+
+
+def _compare_groups_for(cohorts: dict[str, int]) -> tuple[tuple[str, str], ...]:
+    secondary = builder.compare_cohort(cohorts)
+    return (("all", "all"), (secondary, _COMPARE_LABELS.get(secondary, secondary)))
 
 
 def _is_basic(type_line: str, flag: object) -> bool:
@@ -95,10 +104,13 @@ def _removal_history(
         return {
             str(row[0])
             for row in db.execute(
-                "SELECT c.oracle_id FROM deck_revision_card rc JOIN card_fact c USING (card_id) "
-                "WHERE rc.revision_id = ? AND c.oracle_id IS NOT NULL",
+                "SELECT COALESCE(c.oracle_id, "
+                "CASE WHEN rc.card_id LIKE 'scryfall:%' THEN SUBSTR(rc.card_id, 10) END) "
+                "FROM deck_revision_card rc LEFT JOIN card_fact c USING (card_id) "
+                "WHERE rc.revision_id = ?",
                 (revision_id,),
             )
+            if row[0]
         }
 
     head_oracles = oracles_of(str(chain[0]["revision_id"])) if chain else set()
@@ -145,14 +157,19 @@ def _lift_figure(
     return round(share / global_share, 4), None
 
 
-def _order_rule(sort_by: str, mode: str) -> str:
+def _order_rule(
+    sort_by: str,
+    mode: str,
+    compare_groups: Sequence[tuple[str, str]] = (("all", "all"), ("tuned", "tuned")),
+) -> str:
     by = "Lift" if sort_by == "lift" else "Anzahl Quelldecks"
     direction = "absteigend" if mode == "replace" else "aufsteigend"
+    cols = "/".join(key for key, _label in compare_groups)
     return (
         "Deterministisch, in dieser Reihenfolge: (1) bekannter Wert vor unbekanntem; "
         f"(2) {by} in der gewählten Gruppe, {direction}; (3) mehr gemeinsame Rollen; "
         "(4) kleinerer Mana-Wert-Abstand zur Zielkarte; (5) Name; (6) Karten-ID. "
-        "Markierungen, die Spalten all/tuned und frühere Revisionen ändern die Reihenfolge nicht."
+        f"Markierungen, die Spalten {cols} und frühere Revisionen ändern die Reihenfolge nicht."
     )
 
 
@@ -169,6 +186,7 @@ def swap_candidates(
     sort_by: str = "hits",
     deck_id: str | None = None,
     branch: str = "main",
+    include_unowned: bool = False,
 ) -> dict[str, object]:
     """Role-sharing replacement candidates (``mode='replace'``) or cut candidates
     (``mode='cut'``) for ``card_id`` under ``commander``.
@@ -213,8 +231,9 @@ def swap_candidates(
         of = int(cohorts.get(cohort, 0))
 
     global_shares = _global_shares_by_name(store)
+    compare_groups = _compare_groups_for(cohorts)
     compare_sizes: dict[str, int | None] = {
-        key: (int(cohorts[key]) if cohorts.get(key) else None) for key, _ in _COMPARE_GROUPS
+        key: (int(cohorts[key]) if cohorts.get(key) else None) for key, _ in compare_groups
     }
     history: dict[str, object] | None = None
     head_oracles: set[str] = set()
@@ -222,128 +241,222 @@ def swap_candidates(
     if deck_id:
         history, head_oracles, removed_by_oracle = _removal_history(store, deck_id, branch)
     deck_set = {str(cid) for cid in deck_card_ids if cid}
+    deck_oracles = {cid[9:] for cid in deck_set if cid.startswith("scryfall:") and len(cid) > 9}
     cmd_set = set(commander_ids)
+    cmd_oracles = {cid[9:] for cid in cmd_set if cid.startswith("scryfall:") and len(cid) > 9}
 
     keyed: list[tuple[int, float, int, float, str, str, dict[str, object]]] = []
-    if target_roles:
-        for row in db.execute(
-            "SELECT c.card_id, c.oracle_id, c.oracle_name, c.color_identity, c.mana_value, "
-            "c.type_line, c.is_basic_land, i.available_lower_bound, m.excluded "
-            "FROM card_fact c "
-            f"{'LEFT ' if mode == 'cut' else ''}JOIN inventory i USING (card_id) "
-            "LEFT JOIN card_mark m USING (card_id) "
-            "WHERE c.commander_legal = 1 "
-            "ORDER BY c.oracle_name"
-        ):
-            if not color_set(row["color_identity"]) <= identity:
-                continue
-            cid = str(row["card_id"])
-            if cid == card_id or cid in cmd_set:
-                continue
-            if target["oracle_id"] and row["oracle_id"] == target["oracle_id"]:
-                continue
-            type_line = str(row["type_line"] or "")
-            if _is_basic(type_line, row["is_basic_land"]):
-                continue
-            card_roles = roles_by_oracle.get(str(row["oracle_id"]), [])
-            shared = sorted(target_roles & set(card_roles))
-            if not shared:
-                continue
 
-            in_deck = cid in deck_set
-            available = int(row["available_lower_bound"] or 0)
-            if mode == "replace":
-                if in_deck or available < 1:
-                    continue
-                if exclude_marked and bool(row["excluded"]):
-                    continue
-            else:
-                if not in_deck:
-                    continue
+    def append_candidate(
+        *,
+        cid: str,
+        oracle_id: str,
+        name: str,
+        color_identity: str | None,
+        mana_value: float | int | str | None,
+        type_line: str,
+        is_basic_flag: object,
+        available: int,
+        in_collection: bool,
+        excluded: object,
+    ) -> None:
+        if not color_set(color_identity) <= identity:
+            return
+        if cid == card_id or cid in cmd_set or (oracle_id and oracle_id in cmd_oracles):
+            return
+        if target["oracle_id"] and oracle_id == target["oracle_id"]:
+            return
+        if _is_basic(type_line, is_basic_flag):
+            return
+        card_roles = roles_by_oracle.get(oracle_id, [])
+        shared = sorted(target_roles & set(card_roles))
+        if not shared:
+            return
 
-            name = str(row["oracle_name"])
-            decks_val: int | None = None
-            share_val: float | None = None
-            if universe_by_card is not None:
-                u_item = universe_by_card.get(cid)
-                u_hits = u_item.get("hits") if u_item is not None else None
-                if (
-                    u_item is not None
-                    and bool(u_item.get("matched"))
-                    and not bool(u_item.get("filter_card"))
-                    and isinstance(u_hits, int)
-                    and of > 0
-                ):
-                    decks_val = u_hits
-                    share_val = round(u_hits / of, 4)
-            elif of > 0 and name in hits and cohort in hits[name]:
-                hits_int = int(hits[name][cohort])
-                decks_val = hits_int
-                share_val = round(hits_int / of, 4)
+        in_deck = cid in deck_set or (oracle_id != "" and oracle_id in deck_oracles)
+        if mode == "replace":
+            if in_deck:
+                return
+            if not include_unowned and available < 1:
+                return
+            if exclude_marked and bool(excluded):
+                return
+        else:
+            if cid not in deck_set:
+                return
 
-            g_share = global_shares.get(name.casefold()) or global_shares.get(
-                name.split(" // ")[0].casefold()
-            )
-            lift_val, lift_why = _lift_figure(decks_val, of, share_val, g_share)
-            groups_val: dict[str, dict[str, object]] | None = None
-            if universe_by_card is None:
-                groups_val = {
-                    key: _group_figure(hits, name, key, compare_sizes[key])
-                    for key, _ in _COMPARE_GROUPS
-                }
-            removed_before: dict[str, str] | None = None
-            if history is not None and not in_deck:
-                oracle_id = str(row["oracle_id"])
-                if oracle_id not in head_oracles:
-                    removed_before = removed_by_oracle.get(oracle_id)
+        decks_val: int | None = None
+        share_val: float | None = None
+        if universe_by_card is not None:
+            u_item = universe_by_card.get(cid)
+            u_hits = u_item.get("hits") if u_item is not None else None
+            if (
+                u_item is not None
+                and bool(u_item.get("matched"))
+                and not bool(u_item.get("filter_card"))
+                and isinstance(u_hits, int)
+                and of > 0
+            ):
+                decks_val = u_hits
+                share_val = round(u_hits / of, 4)
+        elif of > 0 and name in hits and cohort in hits[name]:
+            hits_int = int(hits[name][cohort])
+            decks_val = hits_int
+            share_val = round(hits_int / of, 4)
 
-            mv = float(row["mana_value"]) if row["mana_value"] is not None else None
-            mv_delta = (
-                round(mv - target_mv, 4) if mv is not None and target_mv is not None else None
-            )
-            if sort_by == "lift":
-                if lift_val is None:
-                    unknown_flag = 1
-                    freq_order = 0.0
-                else:
-                    unknown_flag = 0
-                    freq_order = -lift_val if mode == "replace" else lift_val
-            elif share_val is None or decks_val is None:
+        g_share = global_shares.get(name.casefold()) or global_shares.get(
+            name.split(" // ")[0].casefold()
+        )
+        lift_val, lift_why = _lift_figure(decks_val, of, share_val, g_share)
+        groups_val: dict[str, dict[str, object]] | None = None
+        if universe_by_card is None:
+            groups_val = {
+                key: _group_figure(hits, name, key, compare_sizes[key]) for key, _ in compare_groups
+            }
+        removed_before: dict[str, str] | None = None
+        if history is not None and not in_deck and oracle_id not in head_oracles:
+            removed_before = removed_by_oracle.get(oracle_id)
+
+        mv = float(mana_value) if mana_value is not None else None
+        mv_delta = round(mv - target_mv, 4) if mv is not None and target_mv is not None else None
+        if sort_by == "lift":
+            if lift_val is None:
                 unknown_flag = 1
                 freq_order = 0.0
             else:
                 unknown_flag = 0
-                freq_order = -float(decks_val) if mode == "replace" else float(decks_val)
+                freq_order = -lift_val if mode == "replace" else lift_val
+        elif share_val is None or decks_val is None:
+            unknown_flag = 1
+            freq_order = 0.0
+        else:
+            unknown_flag = 0
+            freq_order = -float(decks_val) if mode == "replace" else float(decks_val)
 
-            keyed.append(
-                (
-                    unknown_flag,
-                    freq_order,
-                    -len(shared),
-                    abs(mv_delta) if mv_delta is not None else float("inf"),
-                    name,
-                    cid,
-                    {
-                        "card_id": cid,
-                        "name": name,
-                        "shared_roles": shared,
-                        "shared_role_count": len(shared),
-                        "target_role_count": len(target_roles),
-                        "mana_value": mv,
-                        "mv_delta": mv_delta,
-                        "decks": decks_val,
-                        "of": of,
-                        "share": share_val,
-                        "lift": lift_val,
-                        "lift_unknown_reason": lift_why,
-                        "groups": groups_val,
-                        "removed_before": removed_before,
-                        "decks_known": decks_val is not None,
-                        "in_deck": in_deck,
-                        "available": available,
-                    },
-                )
+        keyed.append(
+            (
+                unknown_flag,
+                freq_order,
+                -len(shared),
+                abs(mv_delta) if mv_delta is not None else float("inf"),
+                name,
+                cid,
+                {
+                    "card_id": cid,
+                    "name": name,
+                    "shared_roles": shared,
+                    "shared_role_count": len(shared),
+                    "target_role_count": len(target_roles),
+                    "mana_value": mv,
+                    "mv_delta": mv_delta,
+                    "decks": decks_val,
+                    "of": of,
+                    "share": share_val,
+                    "lift": lift_val,
+                    "lift_unknown_reason": lift_why,
+                    "groups": groups_val,
+                    "removed_before": removed_before,
+                    "decks_known": decks_val is not None,
+                    "in_deck": in_deck,
+                    "in_collection": in_collection,
+                    "available": available,
+                },
             )
+        )
+
+    if target_roles:
+        seen_fact_ids: set[str] = set()
+        seen_fact_oracles: set[str] = set()
+        join_kind = "LEFT " if (mode == "cut" or include_unowned) else ""
+        for row in db.execute(
+            "SELECT c.card_id, c.oracle_id, c.oracle_name, c.color_identity, c.mana_value, "
+            "c.type_line, c.is_basic_land, i.owned_lower_bound, i.available_lower_bound, "
+            "m.excluded "
+            "FROM card_fact c "
+            f"{join_kind}JOIN inventory i USING (card_id) "
+            "LEFT JOIN card_mark m USING (card_id) "
+            "WHERE c.commander_legal = 1 "
+            "ORDER BY c.oracle_name"
+        ):
+            cid = str(row["card_id"])
+            oid = str(row["oracle_id"] or "")
+            seen_fact_ids.add(cid)
+            if oid:
+                seen_fact_oracles.add(oid)
+            if cid in deck_set and oid:
+                deck_oracles.add(oid)
+            append_candidate(
+                cid=cid,
+                oracle_id=oid,
+                name=str(row["oracle_name"]),
+                color_identity=row["color_identity"],
+                mana_value=row["mana_value"],
+                type_line=str(row["type_line"] or ""),
+                is_basic_flag=row["is_basic_land"],
+                available=int(row["available_lower_bound"] or 0),
+                in_collection=int(row["owned_lower_bound"] or 0) > 0,
+                excluded=row["excluded"],
+            )
+
+        if mode == "cut":
+            unowned_deck_oids = [
+                cid[9:]
+                for cid in sorted(deck_set)
+                if cid.startswith("scryfall:") and len(cid) > 9 and cid not in seen_fact_ids
+            ]
+            for start in range(0, len(unowned_deck_oids), 500):
+                chunk = unowned_deck_oids[start : start + 500]
+                marks = ",".join("?" * len(chunk))
+                for row in db.execute(
+                    "SELECT s.oracle_id, s.name AS oracle_name, s.color_identity, s.mana_value, "
+                    "s.type_line, m.excluded "
+                    "FROM scryfall_card s "
+                    "LEFT JOIN card_mark m ON m.card_id = ('scryfall:' || s.oracle_id) "
+                    f"WHERE s.commander_legality = 'legal' AND s.oracle_id IN ({marks}) "
+                    "ORDER BY s.name",
+                    chunk,
+                ):
+                    oid = str(row["oracle_id"])
+                    append_candidate(
+                        cid=f"scryfall:{oid}",
+                        oracle_id=oid,
+                        name=str(row["oracle_name"]),
+                        color_identity=row["color_identity"],
+                        mana_value=row["mana_value"],
+                        type_line=str(row["type_line"] or ""),
+                        is_basic_flag=False,
+                        available=0,
+                        in_collection=False,
+                        excluded=row["excluded"],
+                    )
+        elif include_unowned:
+            role_list = sorted(target_roles)
+            rmarks = ",".join("?" * len(role_list))
+            for row in db.execute(
+                "SELECT DISTINCT s.oracle_id, s.name AS oracle_name, s.color_identity, "
+                "s.mana_value, s.type_line, m.excluded "
+                "FROM scryfall_card s "
+                "JOIN card_role r ON r.oracle_id = s.oracle_id "
+                "LEFT JOIN card_mark m ON m.card_id = ('scryfall:' || s.oracle_id) "
+                f"WHERE s.commander_legality = 'legal' AND r.role IN ({rmarks}) "
+                "ORDER BY s.name",
+                role_list,
+            ):
+                oid = str(row["oracle_id"])
+                if oid in seen_fact_oracles:
+                    continue
+                append_candidate(
+                    cid=f"scryfall:{oid}",
+                    oracle_id=oid,
+                    name=str(row["oracle_name"]),
+                    color_identity=row["color_identity"],
+                    mana_value=row["mana_value"],
+                    type_line=str(row["type_line"] or ""),
+                    is_basic_flag=False,
+                    available=0,
+                    in_collection=False,
+                    excluded=row["excluded"],
+                )
 
     keyed.sort(key=lambda entry: entry[:6])
     items = [entry[6] for entry in keyed]
@@ -360,14 +473,14 @@ def swap_candidates(
         ),
         "mode": mode,
         "sort_by": sort_by,
-        "order_rule": _order_rule(sort_by, mode),
+        "order_rule": _order_rule(sort_by, mode, compare_groups),
         "lift_min_n": SWAP_LIFT_MIN_N,
         "compare_groups": (
             None
             if universe_by_card is not None
             else [
                 {"key": key, "label": label, "decks": compare_sizes[key]}
-                for key, label in _COMPARE_GROUPS
+                for key, label in compare_groups
             ]
         ),
         "history": history,

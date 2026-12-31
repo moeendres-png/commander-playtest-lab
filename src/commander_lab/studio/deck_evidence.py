@@ -203,10 +203,36 @@ class DeckEvidenceError(ValueError):
 NOT_READ_PARTNERS = "für Partner-Decks nicht gelesen"
 
 
+_COMPARE_LABELS: dict[str, tuple[str, str, str]] = {
+    "tam:active_91": (
+        "Tam Aktiv-Referenz (91)",
+        "Quelldecks, Gruppe „Tam Aktiv-Referenz (91)“",
+        "Gruppe „tam:active_91“ (Tam Aktiv-Referenz); überschneidet sich mit „alle“ (n/N)",
+    ),
+    "tam:curated_b2_4": (
+        "Tam kuratiert Bracket 2-4",
+        "Quelldecks, Gruppe „Tam kuratiert Bracket 2-4“",
+        "Gruppe „tam:curated_b2_4“ (Tam kuratiert Bracket 2-4); überschneidet sich mit „alle“ (n/N)",
+    ),
+}
+
+
 def _columns(
-    denominators: dict[str, list[int]], commander: str, *, partners: bool = False
+    denominators: dict[str, list[int]],
+    commander: str,
+    *,
+    partners: bool = False,
+    compare_group: str = TUNED,
 ) -> list[dict[str, object]]:
     short = commander  # the short names of all commanders of the deck, joined
+    cmp_short, cmp_label, cmp_basis = _COMPARE_LABELS.get(
+        compare_group,
+        (
+            "Bracket 4 und 5, abgeleitet",
+            "Quelldecks, Gruppe „tuned“",
+            "Gruppe „tuned“ = abgeleitet aus Bracket 4 und 5; überschneidet sich mit „alle“ (n/N)",
+        ),
+    )
     columns: list[dict[str, object]] = [
         {
             "key": "decks_all",
@@ -218,10 +244,10 @@ def _columns(
         },
         {
             "key": "decks_tuned",
-            "short": "Bracket 4 und 5, abgeleitet",
-            "label": "Quelldecks, Gruppe „tuned“",
-            "basis": "Gruppe „tuned“ = abgeleitet aus Bracket 4 und 5; überschneidet sich mit "
-            "„alle“ (n/N)",
+            "cohort": compare_group,
+            "short": cmp_short,
+            "label": cmp_label,
+            "basis": cmp_basis,
             "missing": "unbekannt (kein Quelldeck nennt die Karte)",
         },
         {
@@ -367,11 +393,12 @@ def deck_evidence(
     decks = index["decks"]
     cohorts_by_deck = index["cohorts_by_deck"]
     postings = index["postings"]
+    compare_group = builder.compare_cohort(sizes)
     members = {
         group: {
             i for i, deck in enumerate(decks) if group in cohorts_by_deck.get(deck["deck_id"], ())
         }
-        for group in {builder.ALL_DECKS, TUNED, cohort}
+        for group in {builder.ALL_DECKS, compare_group, cohort}
     }
     owners = spelling_owners(store)
     basics = _basic_oracle_names(store)
@@ -382,14 +409,54 @@ def deck_evidence(
     atlas: dict[str, sqlite3.Row] = bundle["atlas"]  # type: ignore[assignment]
     stored: dict[str, dict[str, object]] = bundle["signals"]  # type: ignore[assignment]
     combo_sets: list[frozenset[str]] = bundle["combos"]  # type: ignore[assignment]
-    oracle_by_card = {
-        str(r["card_id"]): str(r["oracle_id"] or "")
-        for r in store.connection.execute(
-            f"SELECT card_id, oracle_id FROM card_fact WHERE card_id IN "
-            f"({','.join('?' * len(rows))})",
-            [str(row["card_id"]) for row in rows],
+    meta_by_card = builder.card_metadata_by_id(
+        store.connection, [str(row["card_id"]) for row in rows]
+    )
+    oracle_by_card = {cid: str(meta["oracle_id"] or "") for cid, meta in meta_by_card.items()}
+
+    # Unmaterialized scryfall:<oracle_id> draft cards are absent from the collection-only bundle.
+    # Resolve their EDHREC observation rows and stored signals read-only without mutating cache.
+    extra_rows = [row for row in rows if str(row["card_id"]) not in edhrec]
+    extra_stored: dict[str, dict[str, object]] = {}
+    extra_edhrec: dict[str, dict[str, object] | None] = {}
+    if extra_rows:
+        extra_ids = [str(row["card_id"]) for row in extra_rows]
+        extra_display = {str(row["card_id"]): str(row["oracle_name"]) for row in extra_rows}
+        if len(commander_names) == 1:
+            extra_stored = {
+                cid: dict(found)
+                for cid, found in card_signal_values(
+                    store, commander_names[0], extra_ids, extra_display, extra=_EXTRA_SIGNALS
+                ).items()
+            }
+        obs_by_oracle: dict[str, sqlite3.Row] = {}
+        obs_by_name: dict[str, sqlite3.Row] = {}
+        cohort_bound, cohort_args = builder.bound_to(
+            "observation_cohort", "o.cohort", commander_names
         )
-    }
+        for obs in store.connection.execute(
+            "SELECT o.card_id, o.card_name, COALESCE(o.oracle_id, linked.oracle_id) AS bound_oracle, "
+            "o.cohort, o.value, o.numerator, o.denominator "
+            f"{builder.OBSERVATION_SOURCE} AND o.metric = 'inclusion_pct'{cohort_bound} "
+            "ORDER BY o.denominator DESC",
+            cohort_args,
+        ):
+            if obs["bound_oracle"]:
+                obs_by_oracle.setdefault(str(obs["bound_oracle"]), obs)
+            elif obs["card_id"] is None:
+                obs_by_name.setdefault(str(obs["card_name"]).casefold(), obs)
+        for row in extra_rows:
+            cid = str(row["card_id"])
+            oid = oracle_by_card.get(cid, "")
+            raw_name = str(row["oracle_name"])
+            widest_obs = (
+                obs_by_oracle.get(oid)
+                or obs_by_name.get(raw_name.casefold())
+                or obs_by_name.get(raw_name.split(" // ")[0].casefold())
+            )
+            extra_edhrec[cid] = builder._edhrec_entry(
+                widest_obs, extra_stored.get(cid, {}).get("inclusion")
+            )
 
     # One pass for the whole deck: how many of the deck's cards each source deck plays.
     deck_names: dict[str, str] = {}
@@ -427,7 +494,7 @@ def deck_evidence(
         known = name in postings
         listed = postings.get(name, ())
         cells: dict[str, dict[str, object] | None] = {}
-        for key, group in (("decks_all", builder.ALL_DECKS), ("decks_tuned", TUNED)):
+        for key, group in (("decks_all", builder.ALL_DECKS), ("decks_tuned", compare_group)):
             count: int | None = None
             if known:
                 count = (
@@ -436,8 +503,9 @@ def deck_evidence(
                     else sum(1 for i in listed if i in members[group])
                 )
             cells[key] = _group_cell(count, len(members[group]))
-        cells["edhrec"] = _edhrec_cell(edhrec.get(card_id), main_slugs)
-        found = stored.get(card_id, {})
+        edhrec_entry = edhrec[card_id] if card_id in edhrec else extra_edhrec.get(card_id)
+        cells["edhrec"] = _edhrec_cell(edhrec_entry, main_slugs)
+        found = stored[card_id] if card_id in stored else extra_stored.get(card_id, {})
         cells["shells"] = _shell_cell(found.get("shells"))
         names = _keys(str(row["oracle_name"]))
         cells["combos"] = (
@@ -492,6 +560,7 @@ def deck_evidence(
         {key: sorted(found) for key, found in tournament_n.items()},
         " + ".join(commander.split(",")[0] for commander in commander_names),
         partners=len(commander_names) > 1,
+        compare_group=compare_group,
     )
     ordered = order_cards(cards)
     known_decks = [
@@ -513,6 +582,7 @@ def deck_evidence(
     return {
         "schema": SCHEMA,
         "commander": list(commander_names),
+        "compare_group": compare_group,
         "cohort": {
             "key": cohort,
             "decks": len(chosen),
@@ -523,14 +593,14 @@ def deck_evidence(
                 "decks": len(members[group]),
                 "small_group": len(members[group]) < builder.SMALL_DENOMINATOR,
             }
-            for group in (builder.ALL_DECKS, TUNED)
+            for group in (builder.ALL_DECKS, compare_group)
         },
         "small_group_below": builder.SMALL_DENOMINATOR,
         "columns": columns,
         "cards": ordered,
         "footer": {
             "decks_all": {"of": group_size},
-            "decks_tuned": {"of": len(members[TUNED])},
+            "decks_tuned": {"of": len(members[compare_group])},
             "fit": {
                 "baseline": _round(chosen_overlap / (len(chosen) * len(deckset)))
                 if chosen and deckset

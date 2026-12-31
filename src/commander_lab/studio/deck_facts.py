@@ -345,6 +345,12 @@ def data_gaps(
     by_reason = {key: 0 for key in GAP_REASONS}
     applicable = {key: 0 for key in GAP_REASONS}
     thin_on = cohort_hits is not None and cohort_sizes is not None
+    from . import builder
+
+    thin_cohorts: tuple[str, ...] = THIN_COHORTS
+    if cohort_sizes is not None:
+        secondary = builder.compare_cohort(cohort_sizes)
+        thin_cohorts = (secondary, "all") if secondary != "all" else ("all",)
     for row in deck:
         card_id = _text(row, "card_id")
         land = _is_land(row)
@@ -378,7 +384,7 @@ def data_gaps(
             applicable["thin_in_cohort"] += 1
             thin = [
                 {"cohort": group, "n": counts.get(group, 0), "of": cohort_sizes[group]}
-                for group in THIN_COHORTS
+                for group in thin_cohorts
                 if group in cohort_sizes and counts.get(group, 0) < THIN_BELOW
             ]
             if thin:
@@ -491,26 +497,12 @@ def deck_facts(store: object, rows: Sequence[sqlite3.Row]) -> dict[str, object]:
         raise TypeError("store must be a StudioStore")
     db = store.connection
     ids = [str(row["card_id"]) for row in rows]
-    extra: dict[str, sqlite3.Row] = {}
-    roles: dict[str, list[str]] = {}
-    for start in range(0, len(ids), 500):
-        chunk = ids[start : start + 500]
-        marks = ",".join("?" * len(chunk))
-        for row in db.execute(
-            f"SELECT card_id, game_changer, fact_source FROM card_fact WHERE card_id IN ({marks})",
-            chunk,
-        ):
-            extra[str(row["card_id"])] = row
-        for row in db.execute(
-            "SELECT c.card_id, r.role FROM card_fact c JOIN card_role r USING (oracle_id) "
-            f"WHERE c.card_id IN ({marks}) ORDER BY r.role",
-            chunk,
-        ):
-            roles.setdefault(str(row["card_id"]), []).append(str(row["role"]))
+    meta = builder.card_metadata_by_id(db, ids)
+    roles = builder.card_roles_by_id(db, ids)
     full: list[dict[str, object]] = []
     for row in rows:
         item = {key: row[key] for key in row.keys()}  # noqa: SIM118 (sqlite3.Row)
-        found = extra.get(str(row["card_id"]))
+        found = meta.get(str(row["card_id"]))
         item["game_changer"] = None if found is None else found["game_changer"]
         item["fact_source"] = None if found is None else found["fact_source"]
         full.append(item)
