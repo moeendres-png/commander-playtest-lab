@@ -59,6 +59,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
+from commander_lab.bridge_qualification import (
+    outside_qualified_seat_range,
+    seat_qualification_fields,
+)
 from commander_lab.engine.rules.full_game_comparison import (
     PairedVariantResult,
     _apply_holm,
@@ -729,7 +733,12 @@ def _one(
         _proof(
             R3,
             "Bridge durch Siegel gedeckt oder vom Owner angenommen",
-            True if entry.get("covered_by_sealed_epoch") is True else check.owner_accepts_bridge,
+            (
+                True
+                if entry.get("covered_by_sealed_epoch") is True
+                and not outside_qualified_seat_range(entry.get("table_size"))
+                else check.owner_accepts_bridge
+            ),
         ),
     ]
     level: str | None = None
@@ -787,6 +796,12 @@ def _one(
         notes.append(derived_note)
     if entry.get("experiment") is None:
         notes.append("Alt-Serie ohne Plan: höchstens R0")
+    seat_qual = seat_qualification_fields(entry.get("table_size"))
+    if seat_qual["outside_qualified_seat_range"] is True:
+        notes.append(
+            "SIMULATED_RESULT: Tischgröße außerhalb der qualifizierten 4-Sitz-Spanne "
+            "(nicht durch versiegelte Epoche gedeckt)"
+        )
     effective_p = None if shown is None else shown.effective_p_value
     holm_p = None if holm_entry is None else holm_entry[0].holm_adjusted_p_value
     if tam:
@@ -798,21 +813,70 @@ def _one(
             None,
             None,
         )
+    verdict_key_map = {
+        BETTER: "BETTER",
+        WORSE: "WORSE",
+        NO_DIFFERENCE: "NOT_DECIDABLE",
+        NOT_EVALUABLE: "NOT_EVALUABLE",
+    }
+    verdict_key = verdict_key_map.get(verdict, "NOT_EVALUABLE")
+    if tam:
+        verdict_label_en = "Not shown (TAM lock active)"
+    elif verdict == BETTER:
+        verdict_label_en = (
+            "Better (confirmed; B vs A)"
+            if proven
+            else "Hint: better (exploration, unconfirmed; B vs A)"
+        )
+    elif verdict == WORSE:
+        verdict_label_en = (
+            "Worse (confirmed; B vs A)"
+            if proven
+            else "Hint: worse (exploration, unconfirmed; B vs A)"
+        )
+    elif verdict == NO_DIFFERENCE and y_pp is not None and y_pp > 0:
+        single_suffix = (
+            " (single test, before Holm)" if "(Einzeltest, vor Holm)" in verdict_text else ""
+        )
+        verdict_label_en = (
+            f"Not decidable (no detectable difference ≥ {y_pp:.1f} pp at 80% power{single_suffix})"
+        )
+    elif verdict == NO_DIFFERENCE:
+        verdict_label_en = "Not decidable (inconclusive)"
+    else:
+        verdict_label_en = "Not evaluable"
+    n_completed = _int(entry.get("pairs_completed"))
+    n_planned = _int(entry.get("pairs_planned"))
+    verdict_obj: dict[str, object] = {
+        "key": verdict_key,
+        "label_en": verdict_label_en,
+        "label_de": verdict_text,
+        "pairs_completed": n_completed,
+        "budget_pairs": n_planned,
+        "difference_pp": entry.get("difference_pp"),
+        "difference_ci95_pp": entry.get("difference_ci95_pp"),
+        "p_value": holm_p if holm_p is not None else effective_p,
+        "y_pp": y_pp,
+        "proven": verdict in (BETTER, WORSE) and proven,
+    }
     return {
         "stufe": level,
         "stufe_text": _level_text(level, exp_view.get("purpose")),
         "bedingungen": conditions,
         "urteil": verdict,
         "urteil_text": verdict_text,
+        "verdict_key": verdict_key,
+        "verdict": verdict_obj,
         "belegt": verdict in (BETTER, WORSE) and proven,
         "y_pp": y_pp,
         "niveau": holm_entry[2] if holm_entry else levels.get(sid),
         "effektives_p": effective_p,
         "holm_p": holm_p,
-        "n": _int(entry.get("pairs_completed")),
-        "N": _int(entry.get("pairs_planned")),
+        "n": n_completed,
+        "N": n_planned,
         "bezug": "Paare (abgeschlossen / geplant)",
         **table_fields(entry.get("table_size"), table_check),
+        **seat_qual,
         "stand": stand,
         "empfehlungsfaehig": not reasons,
         "empfehlungsfaehig_gruende": reasons,

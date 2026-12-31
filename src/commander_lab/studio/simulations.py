@@ -27,7 +27,12 @@ from commander_lab.bridge_qualification import (
     BRIDGE_AHEAD,
     BRIDGE_ALIGNED,
     BRIDGE_UNKNOWN,
+    QUALIFICATION_REASON_OUTSIDE_SEAT_RANGE,
+    apply_seat_range_qualification,
     bridge_qualification,
+    outside_qualified_seat_range,
+    seat_qualification_fields,
+    seat_range_qualified,
 )
 from commander_lab.qualification.current_boundary.bridge_launcher import (
     canonical_xmage_engine_pin as canonical_xmage_engine_pin,
@@ -45,6 +50,7 @@ from .launch import (
     command_text,
     engine_state,
     pod_opponent_ids,
+    preflight_snapshot_cards,
     resolve_opponent_paths,
     series_engine,
     validate_commander_snapshot_size,
@@ -59,6 +65,11 @@ from .store import DataClass, StudioStore, now_utc
 _SERIES_WRITES = frozenset({cache.Group.SIMULATION, cache.Group.IMPORT})
 
 PILOT_POLICY = "GenericCommanderPilot 1.0.0"
+
+
+def _preflight_snapshot_cards(label: str, snapshot: dict[str, object]) -> None:
+    """Fail closed before batch start if a deck snapshot has unsupported or unknown cards."""
+    preflight_snapshot_cards(label, snapshot)
 
 
 def _atomic_write_json(path: Path, payload: Mapping[str, object]) -> Path:
@@ -665,6 +676,14 @@ class GameSummary:
     plan_telemetry: dict[str, object] = field(default_factory=dict)
     seat_placements: dict[int, int] = field(default_factory=dict)
 
+    @property
+    def seat_range_qualified(self) -> bool | None:
+        return seat_range_qualified(self.table_size)
+
+    @property
+    def outside_qualified_seat_range(self) -> bool:
+        return outside_qualified_seat_range(self.table_size)
+
     def to_dict(self) -> dict[str, object]:
         payload: dict[str, object] = {
             "game_id": self.game_id,
@@ -680,6 +699,7 @@ class GameSummary:
             "bridge_jar_sha256": self.bridge_jar_sha256,
             "bridge_qualification_state": self.bridge_qualification_state,
             "covered_by_sealed_epoch": self.covered_by_sealed_epoch,
+            **seat_qualification_fields(self.table_size),
         }
         if self.table_size is not None:
             payload["table_size"] = self.table_size
@@ -840,10 +860,15 @@ def extract_game_log_telemetry(
     bridge_jar_sha256 = str(raw_sha) if isinstance(raw_sha, str) and raw_sha else None
     raw_qual = hdr.get("bridge_qualification_state") or result.get("bridge_qualification_state")
     bridge_qualification_state = str(raw_qual) if isinstance(raw_qual, str) and raw_qual else None
+    raw_seats_hdr = hdr.get("seats")
+    table_size = (
+        len(raw_seats_hdr) if isinstance(raw_seats_hdr, list) and len(raw_seats_hdr) >= 2 else None
+    )
     covered_by_sealed_epoch = (
         bool(hdr.get("covered_by_sealed_epoch"))
         and bridge_qualification_state == BRIDGE_ALIGNED
         and bridge_jar_sha256 is not None
+        and not outside_qualified_seat_range(table_size)
     )
     raw_winners = result.get("winner_seats")
     winner_seats: list[int] = (
@@ -930,10 +955,6 @@ def extract_game_log_telemetry(
         else {}
     )
 
-    raw_seats_hdr = hdr.get("seats")
-    table_size = (
-        len(raw_seats_hdr) if isinstance(raw_seats_hdr, list) and len(raw_seats_hdr) >= 2 else None
-    )
     raw_start_hdr = hdr.get("starting_player_seat")
     starting_player_seat = (
         raw_start_hdr
@@ -1201,29 +1222,41 @@ def aggregate_batch_results(
         else None
     )
 
+    # Resolve table_size from explicit argument or homogeneous game headers
+    resolved_table_size = table_size
+    header_sizes = sorted(
+        {g.table_size for g in successful if isinstance(g.table_size, int) and g.table_size >= 2}
+    )
+    if resolved_table_size is None and len(header_sizes) == 1:
+        resolved_table_size = header_sizes[0]
+
+    any_outside_seat_range = outside_qualified_seat_range(resolved_table_size) or any(
+        outside_qualified_seat_range(sz) for sz in header_sizes
+    )
+    seat_qual = seat_qualification_fields(resolved_table_size)
+    if any_outside_seat_range:
+        seat_qual = {
+            **seat_qual,
+            "seat_range_qualified": False,
+            "outside_qualified_seat_range": True,
+            "qualification_reason": QUALIFICATION_REASON_OUTSIDE_SEAT_RANGE,
+        }
+
     bridge_shas = sorted({g.bridge_jar_sha256 for g in successful if g.bridge_jar_sha256})
     qual_states = sorted(
         {g.bridge_qualification_state for g in successful if g.bridge_qualification_state}
     )
-    covered_by_sealed_epoch = bool(successful) and all(
-        g.covered_by_sealed_epoch
-        and g.bridge_qualification_state == BRIDGE_ALIGNED
-        and g.bridge_jar_sha256 is not None
-        for g in successful
-    )
-
-    # Resolve table_size from explicit argument or homogeneous game headers
-    resolved_table_size = table_size
-    if resolved_table_size is None:
-        header_sizes = sorted(
-            {
-                g.table_size
-                for g in successful
-                if isinstance(g.table_size, int) and g.table_size >= 2
-            }
+    covered_by_sealed_epoch = (
+        bool(successful)
+        and not any_outside_seat_range
+        and all(
+            g.covered_by_sealed_epoch
+            and g.bridge_qualification_state == BRIDGE_ALIGNED
+            and g.bridge_jar_sha256 is not None
+            and not outside_qualified_seat_range(g.table_size)
+            for g in successful
         )
-        if len(header_sizes) == 1:
-            resolved_table_size = header_sizes[0]
+    )
 
     # Resolve pilot_fingerprint from game headers or explicit argument
     header_fps = sorted(
@@ -1431,6 +1464,7 @@ def aggregate_batch_results(
         "bridge_jar_sha256s": bridge_shas,
         "bridge_qualification_states": qual_states,
         "covered_by_sealed_epoch": covered_by_sealed_epoch,
+        **seat_qual,
         "validity_block": validity_block,
         "consistency_table": consistency_table,
         "placements_modeled": placements_modeled,
@@ -1573,11 +1607,26 @@ def save_batch_to_store(
         if isinstance(batch_qual, Mapping) and batch_qual.get("status")
         else None
     )
-    covered = bool(summary.get("covered_by_sealed_epoch")) and bool(bridge_jar_sha256)
-    if covered and (not summary_states or summary_states == {BRIDGE_ALIGNED}):
-        qual_state = BRIDGE_ALIGNED
-    elif BRIDGE_AHEAD in summary_states or batch_qual_status == BRIDGE_AHEAD:
+    batch_table_size = batch._resolved_table_size()
+    outside_seats = outside_qualified_seat_range(batch_table_size) or bool(
+        summary.get("outside_qualified_seat_range")
+    )
+    covered = (
+        bool(summary.get("covered_by_sealed_epoch"))
+        and bool(bridge_jar_sha256)
+        and not outside_seats
+    )
+    if BRIDGE_AHEAD in summary_states or batch_qual_status == BRIDGE_AHEAD:
         qual_state = BRIDGE_AHEAD
+    elif (covered and (not summary_states or summary_states == {BRIDGE_ALIGNED})) or (
+        outside_seats
+        and bool(bridge_jar_sha256)
+        and (
+            summary_states == {BRIDGE_ALIGNED}
+            or (not summary_states and batch_qual_status == BRIDGE_ALIGNED)
+        )
+    ):
+        qual_state = BRIDGE_ALIGNED
     else:
         qual_state = BRIDGE_UNKNOWN
 
@@ -1814,8 +1863,10 @@ class BatchSimulation:
                 else None
             )
         )
-        self.bridge_qualification: dict[str, object] = (
-            dict(qualification) if qualification is not None else bridge_qualification()
+        resolved_size = self._resolved_table_size()
+        self.bridge_qualification: dict[str, object] = apply_seat_range_qualification(
+            dict(qualification) if qualification is not None else bridge_qualification(),
+            resolved_size,
         )
         # The deck state the series plays (#1657): the seat's ``deck_hash`` of the game log
         # header, set from the own deck snapshot in ``run_worker``; None reads "Stand unbekannt".
@@ -2100,13 +2151,17 @@ class BatchSimulation:
         live-only keys (interim figures, observation time), so a record never holds an interim."""
         with self._lock:
             games = self._games_in_seed_order()
+            table_size = self._resolved_table_size()
+            seat_fields = seat_qualification_fields(table_size)
+            outside_seats = bool(seat_fields["outside_qualified_seat_range"])
             if isinstance(self._summary, dict) and "covered_by_sealed_epoch" in self._summary:
-                covered = bool(self._summary["covered_by_sealed_epoch"])
+                covered = bool(self._summary["covered_by_sealed_epoch"]) and not outside_seats
             else:
                 covered = (
                     bool(self.bridge_qualification.get("covered_by_sealed_epoch", False))
                     and self.bridge_qualification.get("status") == BRIDGE_ALIGNED
                     and bool(self.bridge_jar_sha256)
+                    and not outside_seats
                 )
             validity_block = (
                 self._summary.get("validity_block")
@@ -2122,7 +2177,7 @@ class BatchSimulation:
                             for g in games
                             if g.status == "finished" and g.winner_seats
                         ],
-                        table_size=self._resolved_table_size(),
+                        table_size=table_size,
                     ),
                     pilot_fingerprint=self.pilot_fingerprint,
                     pods=self.pod_name,
@@ -2141,7 +2196,7 @@ class BatchSimulation:
                 "revision_id": self.revision_id,
                 "pod": self.pod_name,
                 "opponent_ids": self.opponent_ids,
-                "table_size": self._resolved_table_size(),
+                "table_size": table_size,
                 "pilot_fingerprint": self.pilot_fingerprint,
                 "engine_pin": self.engine_pin,
                 "status": self.status,
@@ -2163,6 +2218,7 @@ class BatchSimulation:
                 "bridge_jar_sha256": self.bridge_jar_sha256,
                 "bridge_qualification": dict(self.bridge_qualification),
                 "covered_by_sealed_epoch": covered,
+                **seat_fields,
                 "record_pilot_audit": self.record_pilot_audit,
                 "execution": self.execution(),
                 "validity_block": validity_block,
@@ -2638,17 +2694,20 @@ class BatchSimulation:
             )
             if game_sha is None and game_qual == BRIDGE_ALIGNED:
                 game_qual = BRIDGE_UNKNOWN
+            table_size = self._resolved_table_size()
             if "covered_by_sealed_epoch" in exec_res:
                 game_covered = (
                     bool(exec_res.get("covered_by_sealed_epoch"))
                     and game_qual == BRIDGE_ALIGNED
                     and game_sha is not None
+                    and not outside_qualified_seat_range(table_size)
                 )
             else:
                 game_covered = (
                     bool(self.bridge_qualification.get("covered_by_sealed_epoch", False))
                     and game_qual == BRIDGE_ALIGNED
                     and game_sha is not None
+                    and not outside_qualified_seat_range(table_size)
                 )
             yield GameSummary(
                 game_id=game_id,
@@ -2661,6 +2720,7 @@ class BatchSimulation:
                 bridge_jar_sha256=game_sha,
                 bridge_qualification_state=game_qual,
                 covered_by_sealed_epoch=game_covered,
+                table_size=table_size,
             )
 
     def _process_chunk(
@@ -2991,6 +3051,7 @@ class SimulationBatchManager:
 
         # Snapshot the candidate deck
         snapshot = lab_snapshot(store, revision_id)
+        _preflight_snapshot_cards("Deck", snapshot)
         raw_cards = snapshot.get("cards")
         real_engine = (
             game_executor is None
@@ -3008,7 +3069,12 @@ class SimulationBatchManager:
         )
         if real_engine or total_cards > DECK_SIZE:
             validate_commander_snapshot_size(snapshot)
-        deck_id = str(snapshot.get("deck_id") or "chulane")
+        raw_deck_id = snapshot.get("deck_id")
+        deck_id = raw_deck_id.strip() if isinstance(raw_deck_id, str) else ""
+        if not deck_id:
+            raise ValueError(
+                f"Deck-Snapshot für Revision {revision_id!r} hat keine gültige deck_id."
+            )
         deck_folder = games_folder(data_path) / "decks"
         deck_folder.mkdir(parents=True, exist_ok=True)
         safe_rev = revision_id.replace("@", "-").replace("/", "-")
@@ -3021,7 +3087,7 @@ class SimulationBatchManager:
             f"batch-{int(time.time())}-{re.sub(r'[^a-z0-9]+', '-', deck_id.lower())[:16]}"
         )
         seeds = [base_seed + i for i in range(games_count)]
-        qual = bridge_qualification()
+        qual = apply_seat_range_qualification(bridge_qualification(), 1 + len(opp_paths))
         jar_sha = (
             command_bridge_jar_sha256(data_path, engine.command) if engine is not None else None
         )
@@ -3204,7 +3270,9 @@ class SimulationBatchManager:
                 if engine is None:
                     state = engine_state(data_path)
                     raise RuntimeError(str(state.get("reason") or "Engine is not ready"))
-            qual = bridge_qualification()
+            qual = apply_seat_range_qualification(
+                bridge_qualification(), batch._resolved_table_size()
+            )
             jar_sha = (
                 command_bridge_jar_sha256(data_path, engine.command) if engine is not None else None
             )
@@ -3240,7 +3308,9 @@ class SimulationBatchManager:
                 if "pilot_fingerprint" not in unverified:
                     batch.pilot_fingerprint = _derive_pilot_fingerprint(batch.style)
                 batch.resume_unverified = sorted({*batch.resume_unverified, *unverified})
-                batch.bridge_qualification = dict(qual)
+                batch.bridge_qualification = apply_seat_range_qualification(
+                    qual, batch._resolved_table_size()
+                )
                 if jar_sha is not None and "bridge_jar_sha256" not in unverified:
                     batch.bridge_jar_sha256 = jar_sha
 

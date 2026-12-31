@@ -13,15 +13,73 @@ from __future__ import annotations
 import json
 import re
 import subprocess
+from collections.abc import Mapping
 from pathlib import Path
 
 BRIDGE_ALIGNED = "ALIGNED_WITH_SEALED_EPOCH"
 BRIDGE_AHEAD = "BRIDGE_AHEAD_OF_QUALIFICATION"
 BRIDGE_UNKNOWN = "UNKNOWN"
 
+#: Sealed qualification epochs cover 4-seat Commander tables only (AGENTS.md §1).
+#: Any known seat count outside 4 seats (2-3 or 5-8) is a SIMULATED_RESULT, never covered
+#: by the sealed qualification epoch.
+QUALIFIED_TABLE_SIZE = 4
+QUALIFICATION_REASON_OUTSIDE_SEAT_RANGE = "OUTSIDE_QUALIFIED_SEAT_RANGE"
+
 _RULES_ENGINES_REL = Path("config/rules_engines.json")
 _BRIDGE_REL = "engine-bridge"
 _HEX40 = re.compile(r"[0-9a-f]{40}")
+
+
+def seat_range_qualified(table_size: object) -> bool | None:
+    """Return whether ``table_size`` lies inside the sealed 4-seat qualification range.
+
+    Returns ``None`` when ``table_size`` is unknown or not an integer >= 2, ``True`` for
+    4 seats, and ``False`` for any other known table size (2-3 or 5-8 seats).
+    """
+    if isinstance(table_size, bool) or not isinstance(table_size, int) or table_size < 2:
+        return None
+    return table_size == QUALIFIED_TABLE_SIZE
+
+
+def outside_qualified_seat_range(table_size: object) -> bool:
+    """True when ``table_size`` is a known seat count outside the 4-seat sealed range."""
+    return seat_range_qualified(table_size) is False
+
+
+def seat_qualification_fields(table_size: object) -> dict[str, object]:
+    """Structured seat-range qualification fields attached to simulation payloads."""
+    qualified = seat_range_qualified(table_size)
+    outside = qualified is False
+    return {
+        "qualified_table_size": QUALIFIED_TABLE_SIZE,
+        "seat_range_qualified": qualified,
+        "outside_qualified_seat_range": outside,
+        "qualification_reason": QUALIFICATION_REASON_OUTSIDE_SEAT_RANGE if outside else None,
+    }
+
+
+def apply_seat_range_qualification(
+    qualification: Mapping[str, object],
+    table_size: object,
+) -> dict[str, object]:
+    """Apply the 4-seat sealed qualification range gate without altering bridge-alignment fields."""
+    out = dict(qualification)
+    fields = seat_qualification_fields(table_size)
+    out.update(fields)
+    if fields["outside_qualified_seat_range"] is True:
+        out["covered_by_sealed_epoch"] = False
+        note = (
+            f"table_size={table_size} is outside the qualified "
+            f"{QUALIFIED_TABLE_SIZE}-seat range (SIMULATED_RESULT only)"
+        )
+        existing_reason = out.get("reason")
+        if isinstance(existing_reason, str) and existing_reason.strip():
+            if note not in existing_reason:
+                out["reason"] = f"{existing_reason}; {note}"
+        else:
+            out["reason"] = note
+    return out
 
 
 def _repo_root() -> Path:
@@ -43,7 +101,11 @@ def _git(repo_dir: Path, *args: str) -> str | None:
     return completed.stdout
 
 
-def bridge_qualification(repo_dir: str | Path | None = None) -> dict[str, object]:
+def bridge_qualification(
+    repo_dir: str | Path | None = None,
+    *,
+    table_size: int | None = None,
+) -> dict[str, object]:
     """Compare live ``engine-bridge/`` against the sealed qualification epoch source.
 
     Returns a dictionary containing:
@@ -52,7 +114,8 @@ def bridge_qualification(repo_dir: str | Path | None = None) -> dict[str, object
       a shallow history missing the sealed lab commit).
     - ``ahead_of_sealed_epoch``: ``True`` when the bridge differs or the pin drifted.
     - ``covered_by_sealed_epoch``: ``True`` only when both pin and ``engine-bridge/``
-      match the sealed freeze-eligible qualification with a clean bridge tree.
+      match the sealed freeze-eligible qualification with a clean bridge tree and any
+      known ``table_size`` is within the 4-seat sealed qualification range.
     """
     root = Path(repo_dir).resolve() if repo_dir is not None else _repo_root()
     config_path = root / _RULES_ENGINES_REL
@@ -62,19 +125,22 @@ def bridge_qualification(repo_dir: str | Path | None = None) -> dict[str, object
         raw = None
 
     if not isinstance(raw, dict):
-        return {
-            "status": BRIDGE_UNKNOWN,
-            "ahead_of_sealed_epoch": False,
-            "covered_by_sealed_epoch": False,
-            "sealed_epoch": None,
-            "sealed_lab_commit": None,
-            "sealed_engine_commit": None,
-            "live_engine_commit": None,
-            "sealed_bridge_tree": None,
-            "head_bridge_tree": None,
-            "bridge_dirty": None,
-            "reason": "config/rules_engines.json unreadable",
-        }
+        return apply_seat_range_qualification(
+            {
+                "status": BRIDGE_UNKNOWN,
+                "ahead_of_sealed_epoch": False,
+                "covered_by_sealed_epoch": False,
+                "sealed_epoch": None,
+                "sealed_lab_commit": None,
+                "sealed_engine_commit": None,
+                "live_engine_commit": None,
+                "sealed_bridge_tree": None,
+                "head_bridge_tree": None,
+                "bridge_dirty": None,
+                "reason": "config/rules_engines.json unreadable",
+            },
+            table_size,
+        )
 
     primary = raw.get("primary_engine")
     freeze = raw.get("architecture_freeze")
@@ -106,23 +172,26 @@ def bridge_qualification(repo_dir: str | Path | None = None) -> dict[str, object
     freeze_eligible = current_map.get("freeze_eligible") is True
 
     if sealed_lab is None or sealed_engine is None or live_engine is None:
-        return {
-            "status": BRIDGE_UNKNOWN,
-            "ahead_of_sealed_epoch": False,
-            "covered_by_sealed_epoch": False,
-            "sealed_epoch": sealed_epoch,
-            "sealed_lab_commit": sealed_lab,
-            "sealed_engine_commit": sealed_engine,
-            "live_engine_commit": live_engine,
-            "sealed_bridge_tree": None,
-            "head_bridge_tree": None,
-            "bridge_dirty": None,
-            "reason": (
-                "current_qualification.lab_commit missing or invalid"
-                if sealed_lab is None
-                else "sealed or live engine commit missing or invalid"
-            ),
-        }
+        return apply_seat_range_qualification(
+            {
+                "status": BRIDGE_UNKNOWN,
+                "ahead_of_sealed_epoch": False,
+                "covered_by_sealed_epoch": False,
+                "sealed_epoch": sealed_epoch,
+                "sealed_lab_commit": sealed_lab,
+                "sealed_engine_commit": sealed_engine,
+                "live_engine_commit": live_engine,
+                "sealed_bridge_tree": None,
+                "head_bridge_tree": None,
+                "bridge_dirty": None,
+                "reason": (
+                    "current_qualification.lab_commit missing or invalid"
+                    if sealed_lab is None
+                    else "sealed or live engine commit missing or invalid"
+                ),
+            },
+            table_size,
+        )
 
     # Check uncommitted changes under engine-bridge/ first. Untracked files count
     # too: a jar built from this tree would contain them, so they must read as
@@ -144,34 +213,40 @@ def bridge_qualification(repo_dir: str | Path | None = None) -> dict[str, object
     pin_drifted = sealed_engine != live_engine
 
     if bridge_dirty is True:
-        return {
-            "status": BRIDGE_AHEAD,
-            "ahead_of_sealed_epoch": True,
-            "covered_by_sealed_epoch": False,
-            "sealed_epoch": sealed_epoch,
-            "sealed_lab_commit": sealed_lab,
-            "sealed_engine_commit": sealed_engine,
-            "live_engine_commit": live_engine,
-            "sealed_bridge_tree": sealed_tree,
-            "head_bridge_tree": head_tree,
-            "bridge_dirty": True,
-            "reason": "engine-bridge/ has uncommitted changes ahead of the sealed epoch",
-        }
+        return apply_seat_range_qualification(
+            {
+                "status": BRIDGE_AHEAD,
+                "ahead_of_sealed_epoch": True,
+                "covered_by_sealed_epoch": False,
+                "sealed_epoch": sealed_epoch,
+                "sealed_lab_commit": sealed_lab,
+                "sealed_engine_commit": sealed_engine,
+                "live_engine_commit": live_engine,
+                "sealed_bridge_tree": sealed_tree,
+                "head_bridge_tree": head_tree,
+                "bridge_dirty": True,
+                "reason": "engine-bridge/ has uncommitted changes ahead of the sealed epoch",
+            },
+            table_size,
+        )
 
     if sealed_tree is None or head_tree is None or bridge_dirty is None:
-        return {
-            "status": BRIDGE_UNKNOWN,
-            "ahead_of_sealed_epoch": False,
-            "covered_by_sealed_epoch": False,
-            "sealed_epoch": sealed_epoch,
-            "sealed_lab_commit": sealed_lab,
-            "sealed_engine_commit": sealed_engine,
-            "live_engine_commit": live_engine,
-            "sealed_bridge_tree": sealed_tree,
-            "head_bridge_tree": head_tree,
-            "bridge_dirty": bridge_dirty,
-            "reason": "git history unavailable or missing sealed lab_commit:engine-bridge tree",
-        }
+        return apply_seat_range_qualification(
+            {
+                "status": BRIDGE_UNKNOWN,
+                "ahead_of_sealed_epoch": False,
+                "covered_by_sealed_epoch": False,
+                "sealed_epoch": sealed_epoch,
+                "sealed_lab_commit": sealed_lab,
+                "sealed_engine_commit": sealed_engine,
+                "live_engine_commit": live_engine,
+                "sealed_bridge_tree": sealed_tree,
+                "head_bridge_tree": head_tree,
+                "bridge_dirty": bridge_dirty,
+                "reason": "git history unavailable or missing sealed lab_commit:engine-bridge tree",
+            },
+            table_size,
+        )
 
     if sealed_tree != head_tree or pin_drifted or not freeze_eligible:
         reasons: list[str] = []
@@ -183,10 +258,28 @@ def bridge_qualification(repo_dir: str | Path | None = None) -> dict[str, object
             reasons.append("engine pin moved ahead of sealed current_qualification")
         if not freeze_eligible:
             reasons.append("current_qualification is not freeze_eligible")
-        return {
-            "status": BRIDGE_AHEAD,
-            "ahead_of_sealed_epoch": True,
-            "covered_by_sealed_epoch": False,
+        return apply_seat_range_qualification(
+            {
+                "status": BRIDGE_AHEAD,
+                "ahead_of_sealed_epoch": True,
+                "covered_by_sealed_epoch": False,
+                "sealed_epoch": sealed_epoch,
+                "sealed_lab_commit": sealed_lab,
+                "sealed_engine_commit": sealed_engine,
+                "live_engine_commit": live_engine,
+                "sealed_bridge_tree": sealed_tree,
+                "head_bridge_tree": head_tree,
+                "bridge_dirty": False,
+                "reason": "; ".join(reasons),
+            },
+            table_size,
+        )
+
+    return apply_seat_range_qualification(
+        {
+            "status": BRIDGE_ALIGNED,
+            "ahead_of_sealed_epoch": False,
+            "covered_by_sealed_epoch": True,
             "sealed_epoch": sealed_epoch,
             "sealed_lab_commit": sealed_lab,
             "sealed_engine_commit": sealed_engine,
@@ -194,27 +287,21 @@ def bridge_qualification(repo_dir: str | Path | None = None) -> dict[str, object
             "sealed_bridge_tree": sealed_tree,
             "head_bridge_tree": head_tree,
             "bridge_dirty": False,
-            "reason": "; ".join(reasons),
-        }
-
-    return {
-        "status": BRIDGE_ALIGNED,
-        "ahead_of_sealed_epoch": False,
-        "covered_by_sealed_epoch": True,
-        "sealed_epoch": sealed_epoch,
-        "sealed_lab_commit": sealed_lab,
-        "sealed_engine_commit": sealed_engine,
-        "live_engine_commit": live_engine,
-        "sealed_bridge_tree": sealed_tree,
-        "head_bridge_tree": head_tree,
-        "bridge_dirty": False,
-        "reason": "engine-bridge/ and pin match the sealed freeze-eligible qualification epoch",
-    }
+            "reason": "engine-bridge/ and pin match the sealed freeze-eligible qualification epoch",
+        },
+        table_size,
+    )
 
 
 __all__ = [
     "BRIDGE_AHEAD",
     "BRIDGE_ALIGNED",
     "BRIDGE_UNKNOWN",
+    "QUALIFICATION_REASON_OUTSIDE_SEAT_RANGE",
+    "QUALIFIED_TABLE_SIZE",
+    "apply_seat_range_qualification",
     "bridge_qualification",
+    "outside_qualified_seat_range",
+    "seat_qualification_fields",
+    "seat_range_qualified",
 ]

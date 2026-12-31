@@ -31,9 +31,17 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, NotRequired, TypedDict
 
-from commander_lab.bridge_qualification import BRIDGE_AHEAD, BRIDGE_ALIGNED
+from commander_lab.bridge_qualification import (
+    BRIDGE_AHEAD,
+    BRIDGE_ALIGNED,
+    QUALIFICATION_REASON_OUTSIDE_SEAT_RANGE,
+    outside_qualified_seat_range,
+    seat_qualification_fields,
+)
 from commander_lab.engine.rules.full_game_comparison import (
     cluster_difference_stats,
+    cluster_t_statistic,
+    effective_p_value,
     pod_decks,
     sequential_look_seed_counts,
     sign_test_p_value,
@@ -104,6 +112,26 @@ ARMS = ("base", "variant")
 
 Answer = Literal["ABOVE", "NOT_ABOVE"]
 Status = Literal["DECIDED", "NOT_DECIDED", "NO_PAIRS"]
+VerdictKey = Literal["BETTER", "WORSE", "NOT_DECIDABLE", "NOT_EVALUABLE"]
+
+
+class ComparisonVerdict(TypedDict):
+    """Symmetric two-sided verdict for a paired deck comparison (SIMULATED_RESULT)."""
+
+    key: VerdictKey
+    label_en: str
+    label_de: str
+    detail_en: str
+    detail_de: str
+    pairs_completed: int
+    budget_pairs: int | None
+    difference_pp: float | None
+    difference_ci95_pp: list[float] | None
+    p_value: float | None
+    y_pp: float | None
+    detectable_difference_pp: float | None
+    alpha: float
+    censoring_blocker: str | None
 
 
 class PairRecord(TypedDict):
@@ -182,6 +210,11 @@ class PairedComparison(TypedDict):
     bridge_jar_sha256s: list[str]
     bridge_qualification_states: list[str]
     covered_by_sealed_epoch: bool
+    qualified_table_size: NotRequired[int]
+    seat_range_qualified: NotRequired[bool | None]
+    outside_qualified_seat_range: NotRequired[bool]
+    qualification_reason: NotRequired[str | None]
+    verdict: NotRequired[ComparisonVerdict]
     pilots: list[str]
     decision_policies: list[str]
     engine_pin: str
@@ -1508,6 +1541,190 @@ def _winner_seats_of(game: GameExposure) -> list[int]:
     return winners
 
 
+def _format_pp_en(value: float) -> str:
+    return f"{value:+.1f} pp"
+
+
+def _format_pp_de(value: float) -> str:
+    return f"{value:+.1f} Pp.".replace(".", ",")
+
+
+def _format_p_value(value: float) -> str:
+    if value < 0.0001:
+        return "< 0.0001"
+    return f"{value:.4f}".rstrip("0").rstrip(".")
+
+
+def build_verdict(
+    pairs: Sequence[PairRecord],
+    *,
+    budget_pairs: int | None,
+    difference_pp: float | None,
+    difference_ci95_pp: list[float] | None,
+    decision_ci_pp: list[float] | None,
+    detectable_difference_pp: float | None,
+    standard_error: float | None,
+    alpha: float,
+    significance_level: float = DEFAULT_SIGNIFICANCE_LEVEL,
+    censoring_blocker: str | None = None,
+) -> ComparisonVerdict:
+    """Build a symmetric 4-way verdict (BETTER / WORSE / NOT_DECIDABLE / NOT_EVALUABLE).
+
+    Preserves statistical conservatism: a BETTER or WORSE verdict requires BOTH a two-sided
+    interval strictly on one side of 0 (or zero-spread discordant seed sign test < alpha) AND
+    direction agreement with the exact two-sided discordant test (``effective_p_value < alpha``).
+    """
+    n = len(pairs)
+    n_of_n = f"{n}/{budget_pairs}" if budget_pairs is not None else str(n)
+    eff_alpha = min(alpha, significance_level)
+    y_pp = detectable_difference_pp
+
+    if n == 0 or censoring_blocker is not None:
+        if censoring_blocker == "CENSORING_LIMIT":
+            detail_en = (
+                f"{n_of_n} valid pairs · too many failed/censored games to evaluate reliably"
+            )
+            detail_de = f"{n_of_n} gültige Paare · zu viele fehlgeschlagene/zensierte Partien für eine Auswertung"
+        elif censoring_blocker == "ASYMMETRIC_CENSORING":
+            detail_en = f"{n_of_n} valid pairs · failures are uneven between base and variant (cannot evaluate)"
+            detail_de = f"{n_of_n} gültige Paare · Ausfälle zwischen Basis und Variante sind ungleich verteilt"
+        elif censoring_blocker is not None:
+            detail_en = f"{n_of_n} valid pairs · evaluation blocked ({censoring_blocker})"
+            detail_de = f"{n_of_n} gültige Paare · Auswertung blockiert ({censoring_blocker})"
+        else:
+            detail_en = f"{n_of_n} valid pairs completed · no completed pairs to evaluate"
+            detail_de = (
+                f"{n_of_n} gültige Paare abgeschlossen · keine abgeschlossenen Paare zur Auswertung"
+            )
+        return {
+            "key": "NOT_EVALUABLE",
+            "label_en": "Not evaluable",
+            "label_de": "Nicht auswertbar",
+            "detail_en": detail_en,
+            "detail_de": detail_de,
+            "pairs_completed": n,
+            "budget_pairs": budget_pairs,
+            "difference_pp": difference_pp,
+            "difference_ci95_pp": difference_ci95_pp,
+            "p_value": None,
+            "y_pp": y_pp,
+            "detectable_difference_pp": detectable_difference_pp,
+            "alpha": round(eff_alpha, 6),
+            "censoring_blocker": censoring_blocker,
+        }
+
+    clustered = [(pair["seed"], pair["difference"]) for pair in pairs]
+    variant_only = sum(1 for pair in pairs if pair["difference"] > 0)
+    baseline_only = sum(1 for pair in pairs if pair["difference"] < 0)
+    sign_p = sign_test_p_value(variant_only, baseline_only)
+    seed_nets: dict[int, float] = {}
+    for pair in pairs:
+        seed_nets[pair["seed"]] = seed_nets.get(pair["seed"], 0.0) + pair["difference"]
+    seed_clusters = len(seed_nets)
+    seeds_variant = sum(1 for net in seed_nets.values() if net > 0)
+    seeds_base = sum(1 for net in seed_nets.values() if net < 0)
+    seed_sign_p = sign_test_p_value(seeds_variant, seeds_base)
+    cluster_t, cluster_df = cluster_t_statistic(clustered)
+    eff_p = effective_p_value(
+        sign_p=sign_p,
+        variant_only=variant_only,
+        baseline_only=baseline_only,
+        pairs=n,
+        seed_clusters=seed_clusters,
+        cluster_t=cluster_t,
+        cluster_df=cluster_df,
+        difference=(difference_pp / 100.0 if difference_pp is not None else None),
+    )
+
+    ci95 = difference_ci95_pp
+    ci_dec = decision_ci_pp if decision_ci_pp is not None else ci95
+    key: VerdictKey = "NOT_DECIDABLE"
+    p_val: float | None = eff_p
+
+    if standard_error is None:
+        p_val = sign_p
+        key = "NOT_DECIDABLE"
+    elif standard_error == 0.0:
+        p_val = max(eff_p, seed_sign_p)
+        if (
+            difference_pp is not None
+            and difference_pp > 0.0
+            and variant_only > baseline_only
+            and seeds_variant > seeds_base
+            and p_val < eff_alpha
+        ):
+            key = "BETTER"
+        elif (
+            difference_pp is not None
+            and difference_pp < 0.0
+            and baseline_only > variant_only
+            and seeds_base > seeds_variant
+            and p_val < eff_alpha
+        ):
+            key = "WORSE"
+    else:
+        strictly_pos = (
+            ci95 is not None
+            and ci95[0] > 0.0
+            and ci_dec is not None
+            and ci_dec[0] > 0.0
+            and variant_only > baseline_only
+        )
+        strictly_neg = (
+            ci95 is not None
+            and ci95[1] < 0.0
+            and ci_dec is not None
+            and ci_dec[1] < 0.0
+            and baseline_only > variant_only
+        )
+        if strictly_pos and eff_p < eff_alpha:
+            key = "BETTER"
+        elif strictly_neg and eff_p < eff_alpha:
+            key = "WORSE"
+
+    labels: dict[VerdictKey, tuple[str, str]] = {
+        "BETTER": ("Better (variant beats base)", "Besser (Variante schlägt Basis)"),
+        "WORSE": ("Worse (variant trails base)", "Schlechter (Variante hinter Basis)"),
+        "NOT_DECIDABLE": ("Not decidable (inconclusive)", "Nicht entscheidbar (offen)"),
+        "NOT_EVALUABLE": ("Not evaluable", "Nicht auswertbar"),
+    }
+    label_en, label_de = labels[key]
+
+    parts_en = [f"{n_of_n} pairs"]
+    parts_de = [f"{n_of_n} Paare"]
+    if difference_pp is not None:
+        parts_en.append(f"Δ {_format_pp_en(difference_pp)}")
+        parts_de.append(f"Δ {_format_pp_de(difference_pp)}")
+    if ci95 is not None:
+        parts_en.append(f"95% CI [{ci95[0]:+.1f}; {ci95[1]:+.1f}] pp")
+        ci_de = f"[{ci95[0]:+.1f}; {ci95[1]:+.1f}]".replace(".", ",")
+        parts_de.append(f"95-%-KI {ci_de} Pp.")
+    if p_val is not None:
+        p_txt = _format_p_value(p_val)
+        parts_en.append(f"p = {p_txt}")
+        parts_de.append(f"p = {p_txt.replace('.', ',')}")
+    if y_pp is not None and y_pp > 0:
+        parts_en.append(f"detectable ≥ {y_pp:.1f} pp")
+        parts_de.append(f"erkennbar ab {y_pp:.1f} Pp.".replace(".", ","))
+
+    return {
+        "key": key,
+        "label_en": label_en,
+        "label_de": label_de,
+        "detail_en": " · ".join(parts_en),
+        "detail_de": " · ".join(parts_de),
+        "pairs_completed": n,
+        "budget_pairs": budget_pairs,
+        "difference_pp": difference_pp,
+        "difference_ci95_pp": difference_ci95_pp,
+        "p_value": p_val,
+        "y_pp": y_pp,
+        "detectable_difference_pp": detectable_difference_pp,
+        "alpha": round(eff_alpha, 6),
+        "censoring_blocker": None,
+    }
+
+
 def _summarize(
     pairs: Sequence[PairRecord],
     *,
@@ -1521,6 +1738,7 @@ def _summarize(
     series: bool,
     audit_data_folder: Path | str | None = None,
     tested_seats: Sequence[int] = (),
+    budget_pairs: int | None = None,
 ) -> tuple[PairedComparison, Answer | None]:
     """The comparison result over ``pairs`` and the decision at level ``alpha``.
 
@@ -1596,14 +1814,45 @@ def _summarize(
             "paired games were produced with BRIDGE_AHEAD_OF_QUALIFICATION; "
             "not covered by the sealed qualification epoch"
         )
-    covered_by_sealed_epoch = bool(involved) and all(
-        bool(game.get("covered_by_sealed_epoch"))
-        and game.get("bridge_qualification_state") == BRIDGE_ALIGNED
-        and bool(game.get("bridge_jar_sha256"))
-        for game in involved
+    resolved_table_size = sizes[0] if len(sizes) == 1 else None
+    any_outside_seat_range = any(outside_qualified_seat_range(sz) for sz in sizes)
+    if any_outside_seat_range:
+        warnings.append(
+            f"table size {', '.join(str(sz) for sz in sizes)} is outside the 4-seat sealed "
+            "qualification range (SIMULATED_RESULT only; not covered by the sealed epoch)"
+        )
+    seat_fields = seat_qualification_fields(resolved_table_size)
+    seat_range_qualified_val: bool | None = (
+        False
+        if any_outside_seat_range
+        else (
+            seat_fields["seat_range_qualified"]
+            if isinstance(seat_fields["seat_range_qualified"], bool)
+            else None
+        )
+    )
+    outside_seat_val = any_outside_seat_range or bool(seat_fields["outside_qualified_seat_range"])
+    qual_reason_val: str | None = (
+        QUALIFICATION_REASON_OUTSIDE_SEAT_RANGE
+        if outside_seat_val
+        else (
+            seat_fields["qualification_reason"]
+            if isinstance(seat_fields["qualification_reason"], str)
+            else None
+        )
+    )
+    covered_by_sealed_epoch = (
+        bool(involved)
+        and not outside_seat_val
+        and all(
+            bool(game.get("covered_by_sealed_epoch"))
+            and game.get("bridge_qualification_state") == BRIDGE_ALIGNED
+            and bool(game.get("bridge_jar_sha256"))
+            and not outside_qualified_seat_range(table_size_of(game))
+            for game in involved
+        )
     )
     pods: Counter[tuple[str, ...]] = Counter(tuple(pair["opponents"]) for pair in pairs)
-    resolved_table_size = sizes[0] if len(sizes) == 1 else None
     seat_curve = compute_seat_curve(
         [{"winner_seats": _winner_seats_of(game), "seed": game.get("seed")} for game in involved],
         table_size=resolved_table_size,
@@ -1662,6 +1911,20 @@ def _summarize(
         discordant_share=discordant_share_val,
         tested_seats=tested_seats or sorted({pair["seat"] for pair in pairs}),
     )
+    diff_pp_val = None if difference is None else _pp(difference)
+    diff_ci95_val = None if interval is None else [_pp(interval.low), _pp(interval.high)]
+    detectable_pp_val = None if detectable is None else _pp(detectable)
+    verdict = build_verdict(
+        pairs,
+        budget_pairs=budget_pairs,
+        difference_pp=diff_pp_val,
+        difference_ci95_pp=diff_ci95_val,
+        decision_ci_pp=decision_ci,
+        detectable_difference_pp=detectable_pp_val,
+        standard_error=se,
+        alpha=alpha,
+        significance_level=significance_level,
+    )
     result: PairedComparison = {
         "schema": SCHEMA,
         "data_class": DATA_CLASS,
@@ -1685,14 +1948,12 @@ def _summarize(
         "failure_classes": {"base": {}, "variant": {}},
         "base_rate": None if base_rate is None else round(base_rate, 6),
         "variant_rate": None if variant_rate is None else round(variant_rate, 6),
-        "difference_pp": None if difference is None else _pp(difference),
-        "difference_ci95_pp": (
-            None if interval is None else [_pp(interval.low), _pp(interval.high)]
-        ),
+        "difference_pp": diff_pp_val,
+        "difference_ci95_pp": diff_ci95_val,
         "decision_alpha": round(alpha, 6) if n else None,
         "decision_level_pct": round((1.0 - alpha) * 100.0, 4) if n else None,
         "decision_ci_pp": decision_ci,
-        "detectable_difference_pp": None if detectable is None else _pp(detectable),
+        "detectable_difference_pp": detectable_pp_val,
         "variant_only_wins": variant_only,
         "baseline_only_wins": baseline_only,
         "tied_pairs": n - variant_only - baseline_only,
@@ -1724,6 +1985,11 @@ def _summarize(
         "bridge_jar_sha256s": provenance["bridge_jar_sha256"],
         "bridge_qualification_states": qual_states,
         "covered_by_sealed_epoch": covered_by_sealed_epoch,
+        "qualified_table_size": int(str(seat_fields["qualified_table_size"])),
+        "seat_range_qualified": seat_range_qualified_val,
+        "outside_qualified_seat_range": outside_seat_val,
+        "qualification_reason": qual_reason_val,
+        "verdict": verdict,
         "pilots": provenance["pilot"],
         "decision_policies": provenance["decision_policy"],
         "engine_pin": canonical_pin,
@@ -1980,6 +2246,7 @@ def run_comparison_series(
                 allow_mixed=allow_mixed,
                 series=True,
                 tested_seats=tested_seats,
+                budget_pairs=budget_pairs,
             )
             blocker_reason, _ = _censoring_issues(
                 censored=censored,
@@ -1988,6 +2255,21 @@ def run_comparison_series(
                 failed_variant=failed["variant"],
                 max_censored_share=max_censored_share,
             )
+            if blocker_reason is not None:
+                look_summary["verdict"] = build_verdict(
+                    pairs,
+                    budget_pairs=budget_pairs,
+                    difference_pp=look_summary["difference_pp"],
+                    difference_ci95_pp=look_summary["difference_ci95_pp"],
+                    decision_ci_pp=look_summary["decision_ci_pp"],
+                    detectable_difference_pp=look_summary["detectable_difference_pp"],
+                    standard_error=cluster_difference_stats(
+                        [(pair["seed"], pair["difference"]) for pair in pairs]
+                    )[2],
+                    alpha=alphas[looks_used - 1],
+                    significance_level=significance_level,
+                    censoring_blocker=blocker_reason,
+                )
             look_summary["plan_units"] = [[seed, seat] for seed, seat in units]
             look_summary["identity_acceptance"] = summarize_identity_evidence(
                 evidences,
@@ -2030,19 +2312,40 @@ def run_comparison_series(
                 if power_left is not None and power_left < FUTILITY_POWER:
                     futile = True
                     break
+    final_alpha = alphas[looks_used - 1] if looks_used else significance_level
     result, _ = _summarize(
         pairs,
         base_deck_id=base_deck_id,
         variant_deck_id=variant_deck_id,
         threshold_pp=threshold_pp,
         significance_level=significance_level,
-        alpha=alphas[looks_used - 1] if looks_used else significance_level,
+        alpha=final_alpha,
         exposures=exposures,
         allow_mixed=allow_mixed,
         series=True,
         audit_data_folder=audit_data_folder,
         tested_seats=tested_seats,
+        budget_pairs=budget_pairs,
     )
+    if result.get("seat_range_qualified") is None and opponent_ids:
+        planned_table_size = 1 + len(opponent_ids)
+        planned_seat_fields = seat_qualification_fields(planned_table_size)
+        result["qualified_table_size"] = int(str(planned_seat_fields["qualified_table_size"]))
+        result["seat_range_qualified"] = (
+            planned_seat_fields["seat_range_qualified"]
+            if isinstance(planned_seat_fields["seat_range_qualified"], bool)
+            else None
+        )
+        result["outside_qualified_seat_range"] = bool(
+            planned_seat_fields["outside_qualified_seat_range"]
+        )
+        result["qualification_reason"] = (
+            planned_seat_fields["qualification_reason"]
+            if isinstance(planned_seat_fields["qualification_reason"], str)
+            else None
+        )
+        if result["outside_qualified_seat_range"]:
+            result["covered_by_sealed_epoch"] = False
     result["pairs_censored"] = censored
     result["games_failed_base"] = failed["base"]
     result["games_failed_variant"] = failed["variant"]
@@ -2094,6 +2397,20 @@ def run_comparison_series(
             result["status"] = "NOT_DECIDED"
             result["answer"] = None
             result["stop_reason"] = blocker_reason
+        result["verdict"] = build_verdict(
+            pairs,
+            budget_pairs=budget_pairs,
+            difference_pp=result["difference_pp"],
+            difference_ci95_pp=result["difference_ci95_pp"],
+            decision_ci_pp=result["decision_ci_pp"],
+            detectable_difference_pp=result["detectable_difference_pp"],
+            standard_error=cluster_difference_stats(
+                [(pair["seed"], pair["difference"]) for pair in pairs]
+            )[2],
+            alpha=final_alpha,
+            significance_level=significance_level,
+            censoring_blocker=blocker_reason,
+        )
     elif result["status"] == "DECIDED":
         result["stop_reason"] = "DECIDED_" + str(result["answer"])
     elif result["status"] == "NOT_DECIDED":

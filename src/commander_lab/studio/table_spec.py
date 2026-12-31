@@ -29,10 +29,18 @@ STRENGTH: Final = "near_optimal_heuristic"
 #: Opponent modes of the model; only ``fixed`` runs in B2a (#1658, comment of the builder).
 OPPONENT_MODES = ("fixed", "rotation", "draw")
 RUNNABLE_OPPONENT_MODES = ("fixed",)
-#: Wall-clock limit of one pool game per seat count (S1, #1660): a game in flight this long with
-#: no answer is given up as ``TimeLimit``. Two to four seats keep the 1,800 s of before; the
-#: values for five and six seats come from S2/F6 and are absent until then (an error, no guess).
-GAME_WALL_LIMIT_SECONDS: Final[dict[int, float]] = {2: 1800.0, 3: 1800.0, 4: 1800.0}
+#: Wall-clock limit of one pool game per seat count (S1, #1660; extended to 5-8 seats): a game in
+#: flight this long with no answer is given up as ``TimeLimit``. Two to four seats keep 1,800 s;
+#: five to eight seats scale conservatively by +900 s per additional seat up to 5,400 s at 8 seats.
+GAME_WALL_LIMIT_SECONDS: Final[dict[int, float]] = {
+    2: 1800.0,
+    3: 1800.0,
+    4: 1800.0,
+    5: 2700.0,
+    6: 3600.0,
+    7: 4500.0,
+    8: 5400.0,
+}
 
 
 def game_wall_limit_seconds(seats: int) -> float:
@@ -40,7 +48,7 @@ def game_wall_limit_seconds(seats: int) -> float:
     limit = GAME_WALL_LIMIT_SECONDS.get(int(seats))
     if limit is None:
         raise ValueError(
-            f"keine Wandzeit-Grenze für {seats} Sitze festgelegt (Werte für 5/6 liefert S2/F6)"
+            f"keine Wandzeit-Grenze für {seats} Sitze festgelegt (unterstützt: 2 bis 8 Sitze)"
         )
     return limit
 

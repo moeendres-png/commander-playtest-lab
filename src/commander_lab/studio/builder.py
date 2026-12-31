@@ -20,6 +20,10 @@ from pathlib import Path
 from statistics import median
 from typing import TYPE_CHECKING
 
+from commander_lab.bridge_qualification import (
+    outside_qualified_seat_range,
+    seat_qualification_fields,
+)
 from commander_lab.deck_readiness import (
     _CARD_FACTS_PATH,
     _PILOT_KNOWLEDGE_PATH,
@@ -1738,7 +1742,9 @@ def card_simulations(
             "covered_by_sealed_epoch": (
                 item["bridge_qualification_state"] == "ALIGNED_WITH_SEALED_EPOCH"
                 and bool(item["bridge_jar_sha256"])
+                and not outside_qualified_seat_range(item["table_size"])
             ),
+            **seat_qualification_fields(item["table_size"]),
             "data_class": "SIMULATED_RESULT",
         }
         for item in rows
@@ -1789,13 +1795,18 @@ def list_simulations(store: StudioStore, commander_names: Sequence[str]) -> list
             )
         ]
         qual_state = run["bridge_qualification_state"] or "UNKNOWN"
-        covered = qual_state == "ALIGNED_WITH_SEALED_EPOCH" and bool(run["bridge_jar_sha256"])
+        covered = (
+            qual_state == "ALIGNED_WITH_SEALED_EPOCH"
+            and bool(run["bridge_jar_sha256"])
+            and not outside_qualified_seat_range(run["table_size"])
+        )
         opponents = _run_opponents(run["opponent_ids"], run["opponent_set_hash"])
         runs.append(
             {
                 **dict(run),
                 "bridge_qualification_state": qual_state,
                 "covered_by_sealed_epoch": covered,
+                **seat_qualification_fields(run["table_size"]),
                 "seeds": json.loads(str(run["seeds"])),
                 # the table the run played (#1688); None = "Gegnersatz unbekannt"
                 "opponent_ids": opponents,

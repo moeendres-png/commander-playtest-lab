@@ -75,7 +75,11 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import Literal, NamedTuple, NotRequired, TypedDict, cast
 
-from commander_lab.bridge_qualification import BRIDGE_AHEAD, BRIDGE_ALIGNED
+from commander_lab.bridge_qualification import (
+    BRIDGE_AHEAD,
+    BRIDGE_ALIGNED,
+    outside_qualified_seat_range,
+)
 
 from . import series_record
 from .games import COHORT_PLAYED, COHORT_SIMULATED, COHORT_UNKNOWN, LOG_SCHEMA, game_cohort
@@ -756,10 +760,12 @@ def _read_log(path: Path, *, fast: bool = True) -> Read:
     qual_state = _str(header.get("bridge_qualification_state")) or _str(
         result.get("bridge_qualification_state")
     )
+    table_size = _table_size(seats_raw)
     covered = (
         header.get("covered_by_sealed_epoch") is True
         and qual_state == BRIDGE_ALIGNED
         and bridge_sha is not None
+        and not outside_qualified_seat_range(table_size)
     )
     return (
         {
@@ -771,7 +777,7 @@ def _read_log(path: Path, *, fast: bool = True) -> Read:
             "covered_by_sealed_epoch": covered,
             "pilot": _str(header.get("pilot")),
             "pilot_fingerprint": _deck_hash(header.get("pilot_fingerprint")),
-            "table_size": _table_size(seats_raw),
+            "table_size": table_size,
             "decision_policy": _str(header.get("decision_policy")),
             "replay_key": _replay_key(header, result, seat_rows, bridge_sha),
             "winner_seats": winners,
@@ -1430,6 +1436,7 @@ def aggregate(
         (g.get("covered_by_sealed_epoch") is True)
         and (g.get("bridge_qualification_state") == BRIDGE_ALIGNED)
         and bool(g.get("bridge_jar_sha256"))
+        and not outside_qualified_seat_range(g.get("table_size"))
         for g, _ in usable
     )
     total_wins = sum(s["win_credit"] for _, s in usable)

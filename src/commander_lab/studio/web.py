@@ -4002,7 +4002,10 @@ def create_app(data_folder: str | Path | None = None, *, play_only: bool = False
                 "engine": launch.engine_state(games_home()),
                 "decks": builder.list_decks(store),
                 "opponents": launch.opponent_decks(),
-                "pods": {k: list(v) for k, v in launch.POD_PRESETS.items()},
+                "pods": {
+                    k: list(launch.pod_opponent_ids(k, launch.MAX_SEATS - 1))
+                    for k in launch.POD_PRESETS
+                },
             }
         finally:
             store.close()

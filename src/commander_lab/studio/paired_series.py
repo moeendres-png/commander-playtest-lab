@@ -31,7 +31,11 @@ from typing import NamedTuple, TypedDict, cast
 
 from commander_lab.agents.card_knowledge import CardCatalogError, card_facts
 from commander_lab.agents.deck_plan import guide_id_for
-from commander_lab.bridge_qualification import bridge_qualification
+from commander_lab.bridge_qualification import (
+    apply_seat_range_qualification,
+    bridge_qualification,
+    seat_qualification_fields,
+)
 from commander_lab.engine.rules.full_game_comparison import (
     PLANNED_PAIR_SD,
     SlotAlignment,
@@ -63,13 +67,13 @@ from .launch import (
     MAX_SEATS,
     MIN_SEATS,
     SeriesEngine,
-    cards_unknown_to_pilots,
-    cards_unsupported_by_engine,
     checked_series_settings,
     engine_state,
     pod_opponent_ids,
+    preflight_snapshot_cards,
     resolve_opponent_paths,
     series_engine,
+    validate_commander_snapshot_size,
     validate_released_seat_count,
 )
 from .launch import POD_PRESETS as POD_PRESETS  # re-exported for callers and tests
@@ -1239,11 +1243,9 @@ def _snapshot_for_ref(store: StudioStore, ref_id: str) -> dict[str, object]:
 def _preflight_pool_wall_limit(opponent_count: int) -> None:
     """Refuse, before anything is written, a table the series pool has no wall-clock limit for.
 
-    Only where the pool would run: by default (#1652) a table with a wall-clock limit (two to four
-    seats) uses the pool and a larger one keeps the chunked path; an explicitly switched-on
-    ``COMMANDER_LAB_STUDIO_SERIES_POOL`` at five or six seats is refused here, because those have
-    no limit until F6 measures it (#1661). ``table_spec.game_wall_limit_seconds`` names the seat
-    count and guesses nothing."""
+    Tables of 2 to 8 seats each carry an explicit conservative wall-clock limit in
+    ``table_spec.GAME_WALL_LIMIT_SECONDS``; any seat count outside 2 to 8 raises ``ValueError``
+    here without guessing."""
     from .game_pool import series_pool_enabled
     from .table_spec import game_wall_limit_seconds
 
@@ -1252,18 +1254,7 @@ def _preflight_pool_wall_limit(opponent_count: int) -> None:
 
 
 def _preflight_snapshot_cards(label: str, snapshot: dict[str, object]) -> None:
-    if not builder.sim_readiness_available():
-        return
-    unsupported = cards_unsupported_by_engine(snapshot)
-    if unsupported:
-        raise ValueError(
-            f"{label}: XMage unterstützt diese Karten noch nicht: {', '.join(unsupported[:8])}"
-        )
-    unknown = cards_unknown_to_pilots(snapshot)
-    if unknown:
-        raise ValueError(
-            f"{label}: Das Piloten-Kartenwissen kennt diese Karten noch nicht: {', '.join(unknown[:8])}"
-        )
+    preflight_snapshot_cards(label, snapshot)
 
 
 def _snapshot_file(folder: Path, prefix: str, ref_id: str, snapshot: Mapping[str, object]) -> Path:
@@ -1535,17 +1526,18 @@ class PairedSeriesJob:
         self.engine = engine
         self.games_per_jvm = engine.games_per_jvm if engine is not None else requested_batch
         self.bridge_jar_sha256 = bridge_sha
-        self.bridge_qualification = (
-            dict(qualification) if qualification is not None else bridge_qualification()
+        table_size = player_count if player_count is not None else 1 + len(self.opponents)
+        self.bridge_qualification = apply_seat_range_qualification(
+            dict(qualification) if qualification is not None else bridge_qualification(),
+            table_size,
         )
         self.estimate = estimate_series_duration(
             budget_pairs,
             workers=self.workers,
             games_per_jvm=self.games_per_jvm,
             seats_per_seed=len(tested_seats),
-            table_size=player_count if player_count is not None else 1 + len(self.opponents),
+            table_size=table_size,
         )
-        table_size = player_count if player_count is not None else 1 + len(self.opponents)
         #: Consecutive seeds on purpose: the engine starts the game at seat ``seed % players``
         #: (``full_game``), so a run of consecutive seeds balances the turn order.
         self.seed_plan: dict[str, object] = {
@@ -2198,14 +2190,26 @@ class PairedSeriesJob:
                     else []
                 )
             )
-            covered = bool(res.get("covered_by_sealed_epoch")) if res is not None else False
+            raw_player_count = self.seed_plan.get("player_count")
+            table_size = (
+                raw_player_count
+                if isinstance(raw_player_count, int) and not isinstance(raw_player_count, bool)
+                else (1 + len(self.opponents) if self.opponents else None)
+            )
+            seat_fields = seat_qualification_fields(table_size)
+            outside_seats = bool(seat_fields["outside_qualified_seat_range"])
+            covered = (
+                bool(res.get("covered_by_sealed_epoch")) and not outside_seats
+                if res is not None
+                else False
+            )
             validity_block = (
                 res.get("validity_block")
                 if isinstance(res, dict) and isinstance(res.get("validity_block"), dict)
                 else build_validity_block(
                     seat_curve=compute_seat_curve(
                         [],
-                        table_size=1 + len(self.opponents) if self.opponents else None,
+                        table_size=table_size,
                     ),
                     pilot_fingerprint=header_pilot_fingerprint(),
                     pods=self.pod_name,
@@ -2269,6 +2273,7 @@ class PairedSeriesJob:
                 "bridge_qualification_states": qual_states,
                 "bridge_qualification": self.bridge_qualification,
                 "covered_by_sealed_epoch": covered,
+                **seat_fields,
                 "experiment": self.experiment,
                 "validity_block": validity_block,
                 "consistency_table": consistency_table,
@@ -2589,7 +2594,7 @@ class PairedSeriesManager:
         reuse_baseline: bool = False,
         look_design: Mapping[str, object] | None = None,
     ) -> PairedSeriesJob:
-        """Start a paired series. ``table_size`` (seats, 2 to 6) sizes a pod preset's table:
+        """Start a paired series. ``table_size`` (seats, 2 to 8) sizes a pod preset's table:
         the preset's first ``table_size - 1`` opponents sit down, and the series records them
         by id. Without it a preset seats its four-seat table as before. With explicit
         ``opponent_ids`` it must match their count. The seat lock applies in every case."""
@@ -2650,6 +2655,8 @@ class PairedSeriesManager:
 
         base_snap = _snapshot_for_ref(store, base_revision_id.strip())
         variant_snap = _snapshot_for_ref(store, variant_revision_id.strip())
+        validate_commander_snapshot_size(base_snap)
+        validate_commander_snapshot_size(variant_snap)
         _preflight_snapshot_cards("Basis-Deck", base_snap)
         _preflight_snapshot_cards("Varianten-Deck", variant_snap)
 
@@ -2763,7 +2770,7 @@ class PairedSeriesManager:
                 games_per_jvm=used_batch,
                 engine=engine,
                 bridge_sha=jar_sha,
-                qualification=bridge_qualification(),
+                qualification=apply_seat_range_qualification(bridge_qualification(), table_size),
                 slot_alignment=alignment,
                 purpose=purpose,
                 run_mode=run_mode,
@@ -3505,7 +3512,9 @@ class PairedSeriesManager:
                 games_per_jvm=used_batch,
                 engine=engine,
                 bridge_sha=jar_sha,
-                qualification=bridge_qualification(),
+                qualification=apply_seat_range_qualification(
+                    bridge_qualification(), 1 + len(opponents)
+                ),
                 raw_slot_alignment=raw_alignment,
                 purpose=str(seed_plan.get("purpose") or "unspecified"),
                 run_mode=cast(run_modes.RunMode | None, recorded_mode),

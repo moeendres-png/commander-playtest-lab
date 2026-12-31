@@ -416,7 +416,10 @@ def test_comparison_respects_aggregate_provenance_markers(
         assert actual["pilots"] == [f"fp:{'b' * 64}", "legacy-version"]
         assert any(w.startswith("mixed pilot versions pooled: ") for w in actual["warnings"])
     else:
-        assert actual["warnings"] == []  # no completeness marker for a partially recorded policy
+        assert actual["warnings"] == [
+            "table size 8 is outside the 4-seat sealed qualification range "
+            "(SIMULATED_RESULT only; not covered by the sealed epoch)"
+        ]  # no completeness marker for a partially recorded policy
     script = """
     const items = PAYLOAD;
     const cmp = require('./src/commander_lab/studio/static/run_compare.js');
