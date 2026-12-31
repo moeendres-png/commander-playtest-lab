@@ -1720,42 +1720,79 @@ def test_the_pool_switch_turns_it_off_and_on(
 def test_the_default_pool_covers_tables_with_a_wall_limit_only(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """#1652: without the switch the pool is the default for two to four seats; a five- or six-seat
-    table (no wall-clock limit until F6) keeps the chunked path instead of being refused, and an
+    """Without the switch the pool is the default wherever ``GAME_WALL_LIMIT_SECONDS`` defines a
+    wall-clock limit (2 to 8 seats); seat counts outside that map keep the chunked path, and an
     explicit switch still wins either way."""
     from commander_lab.studio.game_pool import SERIES_POOL_ENV, series_pool_enabled
 
     monkeypatch.delenv(SERIES_POOL_ENV, raising=False)
     assert series_pool_enabled() is True
-    assert [series_pool_enabled(n) for n in (2, 3, 4, 5, 6)] == [True, True, True, False, False]
+    assert [series_pool_enabled(n) for n in (2, 3, 4, 5, 6, 7, 8, 9)] == [
+        True,
+        True,
+        True,
+        True,
+        True,
+        True,
+        True,
+        False,
+    ]
     monkeypatch.setenv(SERIES_POOL_ENV, "1")
-    assert series_pool_enabled(5) is True
+    assert series_pool_enabled(9) is True
     monkeypatch.setenv(SERIES_POOL_ENV, "off")
     assert series_pool_enabled(4) is False
+    assert series_pool_enabled(5) is False
 
 
 def test_a_five_seat_series_without_the_switch_runs_chunked_not_refused(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Regression (review of #1888, P1): with the pool on by default, a five-seat paired series
-    must not raise "keine Wandzeit-Grenze"; it plans on the chunked path and creates no pool."""
+    """With 2-8 seat wall limits defined, a 5-seat series plans cleanly on the pool without
+    raising 'keine Wandzeit-Grenze', while an out-of-map seat count (9) without the switch falls
+    back to the chunked path and creates no pool."""
     from commander_lab.studio.game_pool import SERIES_POOL_ENV
 
     created: list[object] = []
+
+    class _Recorded:
+        def __init__(self, *_a: object, **kw: object) -> None:
+            created.append(kw)
+
+        def run(self, tasks, *, on_done=None, **_kw):  # type: ignore[no-untyped-def]
+            for task in tasks:
+                if on_done is not None:
+                    on_done(task, {"game_id": task.game_id, "status": "failed"})
+            return {}
+
+        def summary(self) -> dict[str, object]:
+            return {"workers": 1}
+
+        def close(self) -> None:
+            return None
+
+    monkeypatch.setattr("commander_lab.studio.game_pool.GamePool", _Recorded)
     monkeypatch.setattr(
-        "commander_lab.studio.game_pool.GamePool", lambda *a, **k: created.append(k)
+        paired_comparison,
+        "_summary_to_played_game",
+        lambda _s: {"exposure": None, "failure_class": "X"},
     )
     monkeypatch.delenv(SERIES_POOL_ENV, raising=False)
     tmp_path.joinpath("x.json").write_text("{}", encoding="utf-8")
-    opponents = [SimpleNamespace(deck_id=f"opp{i}") for i in range(4)]
-    player = paired_comparison.parallel_window_player(
+    tmp_path.joinpath("b.jar").write_bytes(b"jar")
+    monkeypatch.chdir(tmp_path)
+    opponents_5 = [SimpleNamespace(deck_id=f"opp{i}") for i in range(4)]
+    player_5 = paired_comparison.parallel_window_player(
         tmp_path,
         series_id="five",
-        base_deck=SimpleNamespace(deck_id=BASE),  # type: ignore[arg-type]
-        variant_deck=SimpleNamespace(deck_id=VARIANT),  # type: ignore[arg-type]
-        opponents=opponents,  # type: ignore[arg-type]
+        base_deck=SimpleNamespace(
+            deck_id=BASE, commander_names=("Chulane",), mainboard=(), sideboard=()
+        ),  # type: ignore[arg-type]
+        variant_deck=SimpleNamespace(
+            deck_id=VARIANT, commander_names=("Chulane",), mainboard=(), sideboard=()
+        ),  # type: ignore[arg-type]
+        opponents=opponents_5,  # type: ignore[arg-type]
         paths_by_deck_id={
-            d: tmp_path / "x.json" for d in (BASE, VARIANT, *(o.deck_id for o in opponents))
+            d: tmp_path / "x.json" for d in (BASE, VARIANT, *(o.deck_id for o in opponents_5))
         },
         seeds=[1],
         tested_seats=[0],
@@ -1764,8 +1801,39 @@ def test_a_five_seat_series_without_the_switch_runs_chunked_not_refused(
         workers=1,
         games_per_jvm=1,
         command=("java", "-jar", "b.jar", "full-game"),
+        derive_games=False,
     )
-    assert player.pool_summary() is None and created == []
+    assert created == []  # lazy pool creation on first window
+    player_5("base", 1, 0)
+    assert len(created) == 1
+    assert created[0]["game_wall_limit_seconds"] == 2700.0  # type: ignore[index]
+    player_5.close()
+
+    created.clear()
+    opponents_9 = [SimpleNamespace(deck_id=f"opp{i}") for i in range(8)]
+    player_9 = paired_comparison.parallel_window_player(
+        tmp_path,
+        series_id="nine",
+        base_deck=SimpleNamespace(
+            deck_id=BASE, commander_names=("Chulane",), mainboard=(), sideboard=()
+        ),  # type: ignore[arg-type]
+        variant_deck=SimpleNamespace(
+            deck_id=VARIANT, commander_names=("Chulane",), mainboard=(), sideboard=()
+        ),  # type: ignore[arg-type]
+        opponents=opponents_9,  # type: ignore[arg-type]
+        paths_by_deck_id={
+            d: tmp_path / "x.json" for d in (BASE, VARIANT, *(o.deck_id for o in opponents_9))
+        },
+        seeds=[1],
+        tested_seats=[0],
+        budget_pairs=1,
+        look_every_pairs=1,
+        workers=1,
+        games_per_jvm=1,
+        command=("java", "-jar", "b.jar", "full-game"),
+        derive_games=False,
+    )
+    assert player_9.pool_summary() is None and created == []
 
 
 def test_a_series_refuses_games_of_two_pilot_fingerprints() -> None:

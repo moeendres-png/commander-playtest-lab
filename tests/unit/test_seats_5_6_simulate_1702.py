@@ -333,15 +333,13 @@ def test_series_start_checks_the_table_size_against_the_opponents(
 def test_the_pool_path_refuses_a_table_without_a_wall_limit_before_it_writes_anything(
     lab: dict[str, object], monkeypatch: pytest.MonkeyPatch, tmp_path: Path, seats: int
 ) -> None:
-    """F6 has not measured the wall-clock limit of a five- or six-seat game, so an explicitly switched-on
-    series pool refuses such a table. It does so on the route, before any series file or pool manifest
-    is written (review of #1743, P3); the default (#1652) keeps such a table on the chunked path."""
+    """5- and 6-seat tables now carry conservative wall-clock limits and pass pool preflight;
+    seat counts without a wall limit (e.g. 1 or 9) are still refused before writing anything."""
     import types
 
     from commander_lab.studio.game_pool import SERIES_POOL_ENV
 
     manager = paired_series.paired_series_manager
-    # the lab's wrapper hands every series a test player (no pool); the real start is what is checked
     monkeypatch.setattr(
         manager,
         "start_series",
@@ -350,24 +348,25 @@ def test_the_pool_path_refuses_a_table_without_a_wall_limit_before_it_writes_any
     folder = Path(str(lab["folder"]))
     before = {p for p in folder.rglob("*") if p.is_file()}
     monkeypatch.setenv(SERIES_POOL_ENV, "1")
+    # 5 and 6 seats pass the wall-limit preflight cleanly; only missing engine stops the route here
+    paired_series._preflight_pool_wall_limit(seats - 1)
     res = _post(lab, table_size=seats, budget_pairs=seats * seats)
-    assert res.status_code == 422, res.text  # type: ignore[attr-defined]
-    assert f"keine Wandzeit-Grenze für {seats} Sitze" in res.json()["detail"]  # type: ignore[attr-defined]
+    assert res.status_code == 409, res.text  # type: ignore[attr-defined]
+    assert "keine Wandzeit-Grenze" not in res.text  # type: ignore[attr-defined]
     after = {p for p in folder.rglob("*") if p.is_file()}
-    # nothing new that belongs to a series: no record, no manifest, no deck snapshots
     assert not [
         p
         for p in after - before
         if "paired" in p.name or "manifest" in p.name or "paired_decks" in str(p)
     ]
     assert lab["calls"] == []
-    # the pre-flight is exact: four seats have a limit, and with the pool off nothing is asked
-    paired_series._preflight_pool_wall_limit(3)
+    # Unsupported seat count (9 seats = 8 opponents) still fails closed when pool is forced on
+    with pytest.raises(ValueError, match="keine Wandzeit-Grenze für 9 Sitze"):
+        paired_series._preflight_pool_wall_limit(8)
     monkeypatch.setenv(SERIES_POOL_ENV, "0")
-    paired_series._preflight_pool_wall_limit(seats - 1)
-    # the default (switch unset, #1652) is the pool only where a limit exists: five and six seats
-    # keep the chunked path and pass the pre-flight instead of being refused
+    paired_series._preflight_pool_wall_limit(8)
     monkeypatch.delenv(SERIES_POOL_ENV, raising=False)
+    paired_series._preflight_pool_wall_limit(8)
     paired_series._preflight_pool_wall_limit(seats - 1)
     paired_series._preflight_pool_wall_limit(3)
 
@@ -399,8 +398,8 @@ def test_the_pool_preflight_does_not_judge_an_unknown_pod_as_a_table_of_one_seat
 def test_the_pool_player_refuses_a_table_without_a_wall_limit_before_its_manifest(
     tmp_path: Path, seats: int
 ) -> None:
-    """The same refusal one level down: ``parallel_window_player`` with the pool on stops before the
-    first game is planned, so no ``SeriesRecord`` manifest exists (an injected pool is not asked)."""
+    """``parallel_window_player`` with the pool on succeeds for 5 and 6 seats (which now have
+    wall limits) and refuses an out-of-range seat count (9 seats) before writing any manifest."""
     from types import SimpleNamespace
 
     jar = tmp_path / "bridge.jar"
@@ -408,8 +407,12 @@ def test_the_pool_player_refuses_a_table_without_a_wall_limit_before_its_manifes
     ids = [f"opp-{n}" for n in range(seats - 1)]
     kwargs: dict[str, object] = {
         "series_id": "pf",
-        "base_deck": SimpleNamespace(deck_id="base"),
-        "variant_deck": SimpleNamespace(deck_id="variant"),
+        "base_deck": SimpleNamespace(
+            deck_id="base", commander_names=("Chulane",), mainboard=(), sideboard=()
+        ),
+        "variant_deck": SimpleNamespace(
+            deck_id="variant", commander_names=("Chulane",), mainboard=(), sideboard=()
+        ),
         "opponents": [SimpleNamespace(deck_id=i) for i in ids],
         "paths_by_deck_id": {d: tmp_path / "x.json" for d in ("base", "variant", *ids)},
         "seeds": [1],
@@ -420,12 +423,24 @@ def test_the_pool_player_refuses_a_table_without_a_wall_limit_before_its_manifes
         "games_per_jvm": 6,
         "command": ("java", "-jar", str(jar), "full-game"),
     }
-    before = {p for p in tmp_path.rglob("*")}
-    with pytest.raises(ValueError, match=f"keine Wandzeit-Grenze für {seats} Sitze"):
-        paired_comparison.parallel_window_player(tmp_path, series_pool=True, **kwargs)  # type: ignore[arg-type]
-    assert {p for p in tmp_path.rglob("*")} == before  # no manifest, no journal
-    # the pool off: the default path builds its player as before
+    (tmp_path / "x.json").write_text("{}", encoding="utf-8")
     assert callable(paired_comparison.parallel_window_player(tmp_path, series_pool=False, **kwargs))  # type: ignore[arg-type]
+    # An unsupported 9-seat table with pool forced on still fails closed before writing any manifest
+    bad_dir = tmp_path / f"bad-{seats}"
+    bad_dir.mkdir()
+    bad_jar = bad_dir / "bridge.jar"
+    bad_jar.write_bytes(b"jar")
+    bad_ids = [f"opp-{n}" for n in range(8)]
+    bad_kwargs = {
+        **kwargs,
+        "opponents": [SimpleNamespace(deck_id=i) for i in bad_ids],
+        "paths_by_deck_id": {d: bad_dir / "x.json" for d in ("base", "variant", *bad_ids)},
+        "command": ("java", "-jar", str(bad_jar), "full-game"),
+    }
+    before = {p for p in bad_dir.rglob("*")}
+    with pytest.raises(ValueError, match="keine Wandzeit-Grenze für 9 Sitze"):
+        paired_comparison.parallel_window_player(bad_dir, series_pool=True, **bad_kwargs)  # type: ignore[arg-type]
+    assert {p for p in bad_dir.rglob("*")} == before  # no manifest, no journal
 
 
 @pytest.mark.parametrize("seats", [5, 6])
@@ -1462,7 +1477,8 @@ console.log(JSON.stringify(contents));
     assert "95% CI" in out["unknownLive"]
     assert "descriptive interim result only" in out["unknownLive"]
     assert "geplantem \u03b1-Verbrauch" not in out["unknownLive"]
-    assert "DECIDED_ABOVE" in out["decide"] and "Look-CI" in out["decide"]
+    assert "DECIDED_ABOVE" not in out["decide"] and "Look-CI" in out["decide"]
+    assert "Entschieden" in out["decide"]
     assert "Paar-Vorzeichentest (nur beschreibend)" in out["decide"]
     assert "p = 0,001" in out["decide"]
     assert "Seed-Vorzeichentest" not in out["decide"]

@@ -109,10 +109,10 @@ const path = require("node:path");
     await page.getByRole("row").filter({ hasText: "saved" }).getByRole("button", { name: "Details" }).press("Enter");
     const details = page.locator("#paired-seed-pairs");
     await details.locator("summary").press("Enter");
-    const seat = page.getByRole("combobox", { name: "Tested seat" });
-    const result = page.getByRole("combobox", { name: "Pair result" });
+    const seat = page.getByRole("combobox", { name: "Getesteter Sitz" });
+    const result = page.getByRole("combobox", { name: "Paar-Ergebnis" });
     const status = page.locator("#paired-replay-status");
-    const next = page.getByRole("button", { name: "Next page" });
+    const next = page.getByRole("button", { name: "Nächste Seite" });
     const links = () => page.locator("#paired-replay-rows a").evaluateAll((nodes) =>
       nodes.map((node) => node.getAttribute("href")));
     const isOpen = (select) => select.evaluate((element) => element.matches(":open"));
@@ -124,7 +124,7 @@ const path = require("node:path");
     };
     const seenBatch = (n) => page.locator(".sim-monitor-head", { hasText: new RegExp(n + " von 5 Partien") }).waitFor();
     await next.press("Enter");
-    assert.equal(await status.textContent(), "Showing 61–80 of 80 matching pairs (80 listed).");
+    assert.equal(await status.textContent(), "Zeige 61–80 von 80 passenden Paaren (80 gelistet).");
     await open(result);
     await batchPoll();
     for (const n of [1, 2]) {
@@ -135,7 +135,7 @@ const path = require("node:path");
     await page.keyboard.press("Escape");
     assert.equal(await isOpen(result), false);
     assert.equal(await result.inputValue(), "", "Escape did not commit a filter");
-    assert.equal(await status.textContent(), "Showing 61–80 of 80 matching pairs (80 listed).");
+    assert.equal(await status.textContent(), "Zeige 61–80 von 80 passenden Paaren (80 gelistet).");
 
     await open(seat);
     for (const n of [3, 4]) {
@@ -147,7 +147,7 @@ const path = require("node:path");
     await page.keyboard.press("Enter");
     assert.equal(await isOpen(seat), false);
     assert.equal(await seat.inputValue(), "8");
-    assert.equal(await status.textContent(), "Showing 1–1 of 1 matching pairs (80 listed).");
+    assert.equal(await status.textContent(), "Zeige 1–1 von 1 passenden Paaren (80 gelistet).");
     assert.deepEqual(await links(), ["partie.html?partie=A%2F71%20%3F", "partie.html?partie=B%2371%20%26"]);
 
     await open(seat);
@@ -209,7 +209,7 @@ const path = require("node:path");
     await page.getByRole("row").filter({ hasText: "other-series" }).getByRole("button", { name: "Details" }).press("Enter");
     assert.equal(await details.evaluate((node) => node.open), false, "new series starts with an independent window");
     assert.equal(await page.locator("#paired-replay-seat").inputValue(), "");
-    assert.equal(await status.textContent(), "Showing 1–60 of 80 matching pairs (80 listed).");
+    assert.equal(await status.textContent(), "Zeige 1–60 von 80 passenden Paaren (80 gelistet).");
     assert.deepEqual(errors, [], "no app page errors");
     console.log(JSON.stringify({
       calls, nativePickerPolls: 5, completedHistory: true, failedPoll: true, newSeries: true,

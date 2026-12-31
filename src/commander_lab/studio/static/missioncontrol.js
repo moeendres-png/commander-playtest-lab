@@ -11,6 +11,9 @@
 // the renderer below it owns the polling.
 
 // BEGIN mission-control
+function missionCopy(english, german) {
+  return typeof StudioLocale !== "undefined" && StudioLocale.language === "de" ? german : english;
+}
 function missionKnown(v) {
   return v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v));
 }
@@ -18,22 +21,21 @@ function missionIsRunning(job) {
   return !!job && (job.status === "running" || job.status === "pending");
 }
 function missionPp(v) {
-  return missionKnown(v) ? `${Number(v) > 0 ? "+" : ""}${StudioUI.num(v, 1)} pp` : "unknown";
+  return missionKnown(v) ? `${Number(v) > 0 ? "+" : ""}${StudioUI.num(v, 1)} pp` : missionCopy("unknown", "unbekannt");
 }
 function missionPpInterval(iv) {
   return Array.isArray(iv) && iv.length === 2 && missionKnown(iv[0]) && missionKnown(iv[1])
     ? `[${missionPp(iv[0])}; ${missionPp(iv[1])}]`
     : null;
 }
-// English duration words for a number of seconds a pace helper derived. The helpers' own
-// text is German (pairedDurationText / batchDurationText); only their numbers are reused.
+// Duration words for a number of seconds a pace helper derived; follows StudioLocale (EN default, DE switchable).
 function missionDurationText(seconds) {
-  if (!missionKnown(seconds)) return "unknown";
+  if (!missionKnown(seconds)) return missionCopy("unknown", "unbekannt");
   const total = Math.max(0, Math.round(Number(seconds)));
-  if (total < 60) return `about ${total} s`;
+  if (total < 60) return missionCopy(`about ${total} s`, `etwa ${total} s`);
   const minutes = Math.round(total / 60);
-  if (minutes < 60) return `about ${minutes} min`;
-  return `about ${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+  if (minutes < 60) return missionCopy(`about ${minutes} min`, `etwa ${minutes} Min.`);
+  return missionCopy(`about ${Math.floor(minutes / 60)} h ${minutes % 60} min`, `etwa ${Math.floor(minutes / 60)} Std. ${minutes % 60} Min.`);
 }
 function missionPaceModel(pace) {
   if (!pace || !missionKnown(pace.perHour)) return null;
@@ -106,11 +108,11 @@ function missionPairedCardModel(job) {
     status: String(job.status || ""),
     refsLine:
       job.base_ref || job.variant_ref
-        ? `${job.base_ref || "unknown"} → ${job.variant_ref || "unknown"}`
+        ? `${job.base_ref || missionCopy("unknown", "unbekannt")} → ${job.variant_ref || missionCopy("unknown", "unbekannt")}`
         : null,
     progressDone: attempted,
     progressPlanned: budget,
-    progressUnit: "pairs attempted",
+    progressUnit: missionCopy("pairs attempted", "Paare versucht"),
     progressPct:
       attempted !== null && budget ? Math.min(100, Math.round((100 * attempted) / budget)) : null,
     delta: missionPairedDelta(job),
@@ -158,7 +160,7 @@ function missionBatchCardModel(batch) {
     refsLine: batch.deck_id ? `Deck ${batch.deck_id}` : null,
     progressDone: accounted === null || planned === null ? null : Math.min(accounted, planned),
     progressPlanned: planned,
-    progressUnit: "games",
+    progressUnit: missionCopy("games", "Partien"),
     progressPct:
       accounted !== null && planned
         ? Math.min(100, Math.round((100 * accounted) / planned))
@@ -220,15 +222,21 @@ function missionRecentBatchModel(batch) {
       : null;
   const meanRounds =
     summary && missionKnown(summary.mean_rounds) ? Number(summary.mean_rounds) : null;
-  const covered =
+  const ident = missionBatchIdentity(batch);
+  const outsideSeatRange =
+    batch.outside_qualified_seat_range === true ||
+    summary?.outside_qualified_seat_range === true ||
+    (ident.tableSize !== null && ident.tableSize !== 4);
+  const rawCovered =
     summary && typeof summary.covered_by_sealed_epoch === "boolean"
       ? summary.covered_by_sealed_epoch
       : typeof batch.covered_by_sealed_epoch === "boolean"
         ? batch.covered_by_sealed_epoch
         : null;
+  const covered = outsideSeatRange && rawCovered !== null ? false : rawCovered;
   return {
     kind: "batch",
-    ...missionBatchIdentity(batch),
+    ...ident,
     id: String(batch.batch_id || ""),
     pod: batch.pod ? String(batch.pod) : null,
     status: String(batch.status || ""),
@@ -245,8 +253,10 @@ function missionRecentBatchModel(batch) {
     differencePp: null,
     differenceCi95Pp: null,
     answer: null,
+    verdict: null,
     isPartial: batch.status === "cancelled" || batch.status === "interrupted",
     coveredBySealedEpoch: covered,
+    outsideQualifiedSeatRange: outsideSeatRange,
     endedAt: batch.ended_at ? String(batch.ended_at) : null,
     startedAt: batch.started_at ? String(batch.started_at) : null,
     createdAt: batch.created_at ? String(batch.created_at) : null,
@@ -271,22 +281,29 @@ function missionRecentPairedModel(job) {
       : null;
   const mode = job.seed_plan?.run_mode;
   const answer = mode === "decide" && res && typeof res.answer === "string" && res.answer ? res.answer : null;
+  const verdict = res && res.verdict && typeof res.verdict === "object" ? res.verdict : null;
   const isPartial = Boolean((!res && cmp) || job.summary_partial === true);
-  const covered =
+  const ident = missionPairedIdentity(job);
+  const outsideSeatRange =
+    job.outside_qualified_seat_range === true ||
+    res?.outside_qualified_seat_range === true ||
+    (ident.tableSize !== null && ident.tableSize !== 4);
+  const rawCovered =
     typeof job.covered_by_sealed_epoch === "boolean"
       ? job.covered_by_sealed_epoch
       : res && typeof res.covered_by_sealed_epoch === "boolean"
         ? res.covered_by_sealed_epoch
         : null;
+  const covered = outsideSeatRange && rawCovered !== null ? false : rawCovered;
   return {
     kind: "paired",
     id: String(job.series_id || ""),
     pod: job.pod ? String(job.pod) : null,
-    ...missionPairedIdentity(job),
+    ...ident,
     status: String(job.status || ""),
     refsLine:
       job.base_ref || job.variant_ref
-        ? `${job.base_ref || "unknown"} → ${job.variant_ref || "unknown"}`
+        ? `${job.base_ref || missionCopy("unknown", "unbekannt")} → ${job.variant_ref || missionCopy("unknown", "unbekannt")}`
         : null,
     completed,
     attempted,
@@ -300,11 +317,13 @@ function missionRecentPairedModel(job) {
     differencePp,
     differenceCi95Pp,
     answer,
+    verdict,
     noDecision: mode === "decide" && res?.status === "NOT_DECIDED",
     censoringStop: res?.stop_reason === "CENSORING_LIMIT" || res?.stop_reason === "ASYMMETRIC_CENSORING",
     methodUnknown: mode !== "decide" && mode !== "estimate" && mode !== "explore",
     isPartial,
     coveredBySealedEpoch: covered,
+    outsideQualifiedSeatRange: outsideSeatRange,
     endedAt: job.ended_at ? String(job.ended_at) : null,
     startedAt: job.started_at ? String(job.started_at) : null,
     createdAt: job.created_at ? String(job.created_at) : null,
@@ -355,100 +374,155 @@ let missionGeneration = 0;
 
 function missionDeltaText(model) {
   const d = model.delta;
-  if (!d) return "Interim difference: unknown (no interim published yet).";
+  if (!d) return missionCopy("Interim difference: unknown (no interim published yet).", "Zwischendifferenz: unbekannt (noch kein Zwischenstand veröffentlicht).");
   const iv = missionPpInterval(d.intervalPp);
   if (d.kind === "look") {
-    const count = n => Number.isSafeInteger(n) && n >= 0 ? StudioUI.num(n, 0) : "unknown";
-    const counts = `Last look: ${count(d.pairsCompleted)}/${count(d.pairsAttempted)} pairs evaluated · ${count(d.pairsCensored)} censored.`;
-    const level = d.levelPct !== null ? ` at the ${StudioUI.num(d.levelPct, 1)} % look level` : "";
-    return `Interim difference (B − A): ${missionPp(d.differencePp)}${iv ? ` · decision interval${level} ${iv}` : ""} — preliminary, no decision. ${counts}`;
+    const count = n => Number.isSafeInteger(n) && n >= 0 ? StudioUI.num(n, 0) : missionCopy("unknown", "unbekannt");
+    const counts = missionCopy(
+      `Last look: ${count(d.pairsCompleted)}/${count(d.pairsAttempted)} pairs evaluated · ${count(d.pairsCensored)} censored.`,
+      `Letzter Look: ${count(d.pairsCompleted)}/${count(d.pairsAttempted)} Paare ausgewertet · ${count(d.pairsCensored)} zensiert.`,
+    );
+    const level = d.levelPct !== null ? missionCopy(` at the ${StudioUI.num(d.levelPct, 1)} % look level`, ` auf dem ${StudioUI.num(d.levelPct, 1)}-%-Look-Niveau`) : "";
+    return missionCopy(
+      `Interim difference (B − A): ${missionPp(d.differencePp)}${iv ? ` · decision interval${level} ${iv}` : ""} — preliminary, no decision. ${counts}`,
+      `Zwischendifferenz (B − A): ${missionPp(d.differencePp)}${iv ? ` · Entscheidungsintervall${level} ${iv}` : ""} — vorläufig, kein Entscheid. ${counts}`,
+    );
   }
-  return `Interim difference (B − A): ${missionPp(d.differencePp)}${iv ? ` · 95 % CI ${iv}` : ""} — descriptive only, no decision.`;
+  return missionCopy(
+    `Interim difference (B − A): ${missionPp(d.differencePp)}${iv ? ` · 95 % CI ${iv}` : ""} — descriptive only, no decision.`,
+    `Zwischendifferenz (B − A): ${missionPp(d.differencePp)}${iv ? ` · 95-%-KI ${iv}` : ""} — nur beschreibend, kein Entscheid.`,
+  );
 }
 function missionInterimText(model) {
   const part = model.interim;
-  if (!part) return "Interim rate: unknown (no interim published yet).";
+  if (!part) return missionCopy("Interim rate: unknown (no interim published yet).", "Zwischenrate: unbekannt (noch kein Zwischenstand veröffentlicht).");
   if (part.winRatePercent === null) {
-    return `Win rate seat 1: unknown (no decided game yet) · ${part.completed !== null ? StudioUI.num(part.completed, 0) : "unknown"} of ${part.planned !== null ? StudioUI.num(part.planned, 0) : "unknown"} games completed.`;
+    return missionCopy(
+      `Win rate seat 1: unknown (no decided game yet) · ${part.completed !== null ? StudioUI.num(part.completed, 0) : "unknown"} of ${part.planned !== null ? StudioUI.num(part.planned, 0) : "unknown"} games completed.`,
+      `Siegrate Sitz 1: unbekannt (noch keine entschiedene Partie) · ${part.completed !== null ? StudioUI.num(part.completed, 0) : "unbekannt"} von ${part.planned !== null ? StudioUI.num(part.planned, 0) : "unbekannt"} Partien abgeschlossen.`,
+    );
   }
   const iv =
     part.intervalPercent !== null
-      ? ` · 95 % Wilson interval [${StudioUI.num(part.intervalPercent[0], 1)} %, ${StudioUI.num(part.intervalPercent[1], 1)} %]`
+      ? missionCopy(
+          ` · 95 % Wilson interval [${StudioUI.num(part.intervalPercent[0], 1)} %, ${StudioUI.num(part.intervalPercent[1], 1)} %]`,
+          ` · 95-%-Wilson-Intervall [${StudioUI.num(part.intervalPercent[0], 1)} %, ${StudioUI.num(part.intervalPercent[1], 1)} %]`,
+        )
       : "";
-  return `Win rate seat 1: ${StudioUI.num(part.winRatePercent, 1)} % (${StudioUI.num(part.decided, 0)} decided games)${iv} — descriptive only, no decision.`;
+  return missionCopy(
+    `Win rate seat 1: ${StudioUI.num(part.winRatePercent, 1)} % (${StudioUI.num(part.decided, 0)} decided games)${iv} — descriptive only, no decision.`,
+    `Siegrate Sitz 1: ${StudioUI.num(part.winRatePercent, 1)} % (${StudioUI.num(part.decided, 0)} entschiedene Partien)${iv} — nur beschreibend, kein Entscheid.`,
+  );
 }
 function missionPaceText(model) {
-  if (!model.pace) return "Rate: unknown · ETA: unknown";
-  return `Rate: ≈ ${StudioUI.num(model.pace.perHour, 1)} games/h · ETA ${missionDurationText(model.pace.etaSeconds)} (estimate)`;
+  if (!model.pace) return missionCopy("Rate: unknown · ETA: unknown", "Tempo: unbekannt · Restzeit: unbekannt");
+  return missionCopy(
+    `Rate: ≈ ${StudioUI.num(model.pace.perHour, 1)} games/h · ETA ${missionDurationText(model.pace.etaSeconds)} (estimate)`,
+    `Tempo: ≈ ${StudioUI.num(model.pace.perHour, 1)} Partien/Std. · Restzeit ${missionDurationText(model.pace.etaSeconds)} (Schätzung)`,
+  );
 }
 function missionRecentStatusBadge(status) {
-  if (status === "completed") return ["Completed", "ok"];
-  if (status === "cancelled") return ["Cancelled", "warn"];
-  if (status === "interrupted") return ["Interrupted", "warn"];
-  return ["Failed", "bad"];
+  if (status === "completed") return [missionCopy("Completed", "Abgeschlossen"), "ok"];
+  if (status === "cancelled") return [missionCopy("Cancelled", "Abgebrochen"), "warn"];
+  if (status === "interrupted") return [missionCopy("Interrupted", "Unterbrochen"), "warn"];
+  return [missionCopy("Failed", "Fehlgeschlagen"), "bad"];
 }
 function missionRecentSummaryText(model) {
   if (model.kind === "paired") {
     if (model.censoringStop) {
-      return `No decision: censoring blocked the result. Difference (B − A): ${missionPp(model.differencePp)} (descriptive only).`;
+      return missionCopy(
+        `No decision: censoring blocked the result. Difference (B − A): ${missionPp(model.differencePp)} (descriptive only).`,
+        `Kein Entscheid: Zensierung hat das Ergebnis gesperrt. Differenz (B − A): ${missionPp(model.differencePp)} (nur beschreibend).`,
+      );
     }
-    if (model.differencePp === null) return "Difference (B − A): unknown (no paired result published).";
+    if (model.differencePp === null) return missionCopy("Difference (B − A): unknown (no paired result published).", "Differenz (B − A): unbekannt (kein Paar-Ergebnis veröffentlicht).");
     const iv = missionPpInterval(model.differenceCi95Pp);
     if (model.isPartial) {
-      return `Difference (B − A): ${missionPp(model.differencePp)}${iv ? ` · 95 % CI ${iv}` : ""} — partial (unplanned stop), descriptive only, no decision.`;
+      return missionCopy(
+        `Difference (B − A): ${missionPp(model.differencePp)}${iv ? ` · 95 % CI ${iv}` : ""} — partial (unplanned stop), descriptive only, no decision.`,
+        `Differenz (B − A): ${missionPp(model.differencePp)}${iv ? ` · 95-%-KI ${iv}` : ""} — Teilergebnis (ungeplanter Stopp), nur beschreibend, kein Entscheid.`,
+      );
     }
+    const verdictLabel = model.verdict && (model.verdict.label_en || model.verdict.label_de)
+      ? ` · ${missionCopy(model.verdict.label_en || model.verdict.label_de, model.verdict.label_de || model.verdict.label_en)}`
+      : null;
     const verdict = model.methodUnknown
-      ? " — method unknown, descriptive only"
-      : model.noDecision ? " — no decision" : model.answer ? ` · verdict: ${model.answer}` : "";
-    return `Difference (B − A): ${missionPp(model.differencePp)}${iv ? ` · 95 % CI ${iv}` : ""}${verdict}.`;
+      ? missionCopy(" — method unknown, descriptive only", " — Methode unbekannt, nur beschreibend")
+      : verdictLabel
+        ? verdictLabel
+        : model.noDecision
+          ? missionCopy(" — no decision", " — kein Entscheid")
+          : model.answer ? ` · ${missionCopy("verdict", "Ergebnis")}: ${model.answer}` : "";
+    return missionCopy(
+      `Difference (B − A): ${missionPp(model.differencePp)}${iv ? ` · 95 % CI ${iv}` : ""}${verdict}.`,
+      `Differenz (B − A): ${missionPp(model.differencePp)}${iv ? ` · 95-%-KI ${iv}` : ""}${verdict}.`,
+    );
   }
   if (model.winRatePercent === null) {
-    if (model.decided === 0) return "Win rate seat 1: unknown (no decided game).";
-    return "Win rate seat 1: unknown (no summary published).";
+    if (model.decided === 0) return missionCopy("Win rate seat 1: unknown (no decided game).", "Siegrate Sitz 1: unbekannt (keine entschiedene Partie).");
+    return missionCopy("Win rate seat 1: unknown (no summary published).", "Siegrate Sitz 1: unbekannt (keine Auswertung veröffentlicht).");
   }
   const iv =
     model.intervalPercent !== null
-      ? ` · 95 % Wilson interval [${StudioUI.num(model.intervalPercent[0], 1)} %, ${StudioUI.num(model.intervalPercent[1], 1)} %]`
+      ? missionCopy(
+          ` · 95 % Wilson interval [${StudioUI.num(model.intervalPercent[0], 1)} %, ${StudioUI.num(model.intervalPercent[1], 1)} %]`,
+          ` · 95-%-Wilson-Intervall [${StudioUI.num(model.intervalPercent[0], 1)} %, ${StudioUI.num(model.intervalPercent[1], 1)} %]`,
+        )
       : "";
   const rounds =
-    model.meanRounds !== null ? ` · mean ${StudioUI.num(model.meanRounds, 1)} rounds` : "";
-  const suffix = model.isPartial ? " — partial (stopped early), descriptive only." : ".";
-  return `Win rate seat 1: ${StudioUI.num(model.winRatePercent, 1)} % (${model.decided !== null ? StudioUI.num(model.decided, 0) : "unknown"} decided games)${iv}${rounds}${suffix}`;
+    model.meanRounds !== null ? missionCopy(` · mean ${StudioUI.num(model.meanRounds, 1)} rounds`, ` · Ø ${StudioUI.num(model.meanRounds, 1)} Runden`) : "";
+  const suffix = model.isPartial ? missionCopy(" — partial (stopped early), descriptive only.", " — Teilergebnis (vorzeitig gestoppt), nur beschreibend.") : ".";
+  return missionCopy(
+    `Win rate seat 1: ${StudioUI.num(model.winRatePercent, 1)} % (${model.decided !== null ? StudioUI.num(model.decided, 0) : "unknown"} decided games)${iv}${rounds}${suffix}`,
+    `Siegrate Sitz 1: ${StudioUI.num(model.winRatePercent, 1)} % (${model.decided !== null ? StudioUI.num(model.decided, 0) : "unbekannt"} entschiedene Partien)${iv}${rounds}${suffix}`,
+  );
 }
 function missionRecentCountText(model) {
-  const plan = model.planned !== null ? StudioUI.num(model.planned, 0) : "unknown";
+  const plan = model.planned !== null ? StudioUI.num(model.planned, 0) : missionCopy("unknown", "unbekannt");
   if (model.kind === "paired") {
-    if (model.completed !== null) return `${StudioUI.num(model.completed, 0)} of ${plan} pairs completed`;
+    if (model.completed !== null) return missionCopy(`${StudioUI.num(model.completed, 0)} of ${plan} pairs completed`, `${StudioUI.num(model.completed, 0)} von ${plan} Paaren abgeschlossen`);
     if (model.attempted !== null) {
-      return `${StudioUI.num(model.attempted, 0)} of ${plan} pairs attempted (completed unknown)`;
+      return missionCopy(
+        `${StudioUI.num(model.attempted, 0)} of ${plan} pairs attempted (completed unknown)`,
+        `${StudioUI.num(model.attempted, 0)} von ${plan} Paaren versucht (abgeschlossen unbekannt)`,
+      );
     }
-    return `unknown of ${plan} pairs completed`;
+    return missionCopy(`unknown of ${plan} pairs completed`, `unbekannt von ${plan} Paaren abgeschlossen`);
   }
-  const done = model.completed !== null ? StudioUI.num(model.completed, 0) : "unknown";
-  const parts = [`${done} of ${plan} games completed`];
-  if (model.failed !== null && model.failed > 0) parts.push(`${StudioUI.num(model.failed, 0)} failed`);
-  if (model.cancelled !== null && model.cancelled > 0) parts.push(`${StudioUI.num(model.cancelled, 0)} cancelled`);
+  const done = model.completed !== null ? StudioUI.num(model.completed, 0) : missionCopy("unknown", "unbekannt");
+  const parts = [missionCopy(`${done} of ${plan} games completed`, `${done} von ${plan} Partien abgeschlossen`)];
+  if (model.failed !== null && model.failed > 0) parts.push(missionCopy(`${StudioUI.num(model.failed, 0)} failed`, `${StudioUI.num(model.failed, 0)} fehlgeschlagen`));
+  if (model.cancelled !== null && model.cancelled > 0) parts.push(missionCopy(`${StudioUI.num(model.cancelled, 0)} cancelled`, `${StudioUI.num(model.cancelled, 0)} abgebrochen`));
   return parts.join(" · ");
 }
 function missionTableLabel(model) {
-  return missionTableSize(model.tableSize) !== null ? `${StudioUI.num(model.tableSize, 0)} seats` : "table size unknown";
+  return missionTableSize(model.tableSize) !== null
+    ? missionCopy(`${StudioUI.num(model.tableSize, 0)} seats`, `${StudioUI.num(model.tableSize, 0)} Sitze`)
+    : missionCopy("table size unknown", "Tischgröße unbekannt");
+}
+function missionMethodName(method) {
+  if (method === "decide") return missionCopy("Decide", "Entscheiden");
+  if (method === "estimate") return missionCopy("Estimate", "Schätzen");
+  if (method === "explore") return missionCopy("Explore", "Erkunden");
+  return missionCopy("method unknown", "Methode unbekannt");
 }
 function missionPairedTitle(model) {
   const size = missionTableLabel(model);
-  const method = model.method ? model.method[0].toUpperCase() + model.method.slice(1) : "method unknown";
-  return ["Paired series", model.pod, size, method].filter(Boolean).join(" · ");
+  return [missionCopy("Paired series", "Paar-Serie"), model.pod, size, missionMethodName(model.method)].filter(Boolean).join(" · ");
 }
 function missionBatchTitle(model) {
-  return ["Batch series", model.pod, missionTableLabel(model)].filter(Boolean).join(" · ");
+  return [missionCopy("Batch series", "Batch-Serie"), model.pod, missionTableLabel(model)].filter(Boolean).join(" · ");
 }
 function missionRecentCardNode(h, model) {
   const title = model.kind === "paired" ? missionPairedTitle(model) : missionBatchTitle(model);
   const [statusLabel, statusTone] = missionRecentStatusBadge(model.status);
   const badges = [h("span", { class: `pill ${statusTone}` }, statusLabel)];
-  if (model.coveredBySealedEpoch === true) {
-    badges.push(h("span", { class: "pill ok" }, "sealed epoch"));
+  if (model.coveredBySealedEpoch === true && !model.outsideQualifiedSeatRange) {
+    badges.push(h("span", { class: "pill ok" }, missionCopy("sealed epoch", "versiegelte Epoche")));
+  } else if (model.outsideQualifiedSeatRange) {
+    badges.push(h("span", { class: "pill warn" }, missionCopy("unsealed · outside 4-seat qualification", "unversiegelt · außerhalb 4-Sitz-Qualifikation")));
   } else if (model.coveredBySealedEpoch === false) {
-    badges.push(h("span", { class: "pill warn" }, "unsealed"));
+    badges.push(h("span", { class: "pill warn" }, missionCopy("unsealed", "unversiegelt")));
   }
   const metaParts = [model.refsLine, model.id || null].filter(Boolean);
   const kids = [
@@ -466,8 +540,8 @@ function missionRecentCardNode(h, model) {
   return h("div", { class: "mission-card recent", "data-series-id": model.id }, ...kids);
 }
 function missionSeedLine(h, model) {
-  return h("p", { class: "mission-seed" }, "First planned seed: ",
-    h("code", {}, Number.isSafeInteger(model.firstSeed) ? String(model.firstSeed) : "unknown"));
+  return h("p", { class: "mission-seed" }, missionCopy("First planned seed: ", "Erster geplanter Seed: "),
+    h("code", {}, Number.isSafeInteger(model.firstSeed) ? String(model.firstSeed) : missionCopy("unknown", "unbekannt")));
 }
 // The same job can appear across polls, filter changes and remounts. Only
 // a rejected POST or an explicit terminal record releases its lock.
@@ -482,7 +556,7 @@ function missionCardNode(h, model, deps, refresh) {
       h(
         "span",
         { class: `pill ${model.status === "running" ? "ok" : "warn"}` },
-        model.status === "running" ? "Running" : "Pending",
+        model.status === "running" ? missionCopy("Running", "Läuft") : missionCopy("Pending", "Ausstehend"),
       ),
     ),
   ];
@@ -496,12 +570,15 @@ function missionCardNode(h, model, deps, refresh) {
       h(
         "p",
         {},
-        `${StudioUI.num(model.progressDone, 0)} of ${StudioUI.num(model.progressPlanned, 0)} ${model.progressUnit} (${StudioUI.num(model.progressPct, 0)} %)`,
+        missionCopy(
+          `${StudioUI.num(model.progressDone, 0)} of ${StudioUI.num(model.progressPlanned, 0)} ${model.progressUnit} (${StudioUI.num(model.progressPct, 0)} %)`,
+          `${StudioUI.num(model.progressDone, 0)} von ${StudioUI.num(model.progressPlanned, 0)} ${model.progressUnit} (${StudioUI.num(model.progressPct, 0)} %)`,
+        ),
       ),
     );
   } else {
     kids.push(h("progress", {}));
-    kids.push(h("p", {}, "Progress: unknown (the job has not published a count yet)."));
+    kids.push(h("p", {}, missionCopy("Progress: unknown (the job has not published a count yet).", "Fortschritt: unbekannt (der Lauf hat noch keine Anzahl gemeldet).")));
   }
   kids.push(h("p", {}, model.kind === "paired" ? missionDeltaText(model) : missionInterimText(model)));
   kids.push(h("p", { class: "muted" }, missionPaceText(model)));
@@ -514,7 +591,7 @@ function missionCardNode(h, model, deps, refresh) {
     const state = missionStops.get(key);
     // Keep the action focusable while locked. Guard both keyboard and pointer activation.
     const stop = h("button", {type:"button", class:"danger", "data-stop-key":key,
-      "aria-disabled": String(Boolean(state))}, state?.label || "Stop series");
+      "aria-disabled": String(Boolean(state))}, state?.label || missionCopy("Stop series", "Serie stoppen"));
     // A remount replaces the notification target, not the in-flight request.
     // A filter can hide a button without detaching the desk tracking its status.
     const generation = missionGeneration;
@@ -531,11 +608,14 @@ function missionCardNode(h, model, deps, refresh) {
     const settle = async (accepted, error) => {
       if (!current() && !tracking()) return;
       if (!accepted) {
-        update("Stop request failed. Try again.");
+        update(missionCopy("Stop request failed. Try again.", "Stopp-Anfrage fehlgeschlagen. Bitte erneut versuchen."));
         if (deps.fail) deps.fail(error);
         return;
       }
-      const message = "Stop requested — the series ends at its next safe point.";
+      const message = missionCopy(
+        "Stop requested — the series ends at its next safe point.",
+        "Stopp angefordert — die Serie endet am nächsten sicheren Punkt.",
+      );
       update(message);
       if (deps.toast) deps.toast(message);
       await refresh();
@@ -543,7 +623,7 @@ function missionCardNode(h, model, deps, refresh) {
     if (state?.settle) state.settle = settle;
     stop.onclick = async () => {
       if (!current() || state || missionStops.has(key)) return;
-      const request = {label:"Requesting stop…", settle};
+      const request = {label: missionCopy("Requesting stop…", "Stopp wird angefordert…"), settle};
       missionStops.set(key, request);
       update(request.label);
       try {
@@ -558,7 +638,7 @@ function missionCardNode(h, model, deps, refresh) {
         return request.settle(false, err);
       }
       if (missionStops.get(key) !== request) return;
-      missionStops.set(key, {label:"Stop requested"});
+      missionStops.set(key, {label: missionCopy("Stop requested", "Stopp angefordert")});
       return request.settle(true);
     };
     kids.push(h("p", {}, stop));
@@ -605,32 +685,38 @@ function missionDrawSnapshot(slot, deps, pairedList, batchList) {
   const partial = pairedList === null || batchList === null;
   if (deps.desk?.availability && deps.desk.partial !== partial) {
     deps.desk.partial = partial;
-    deps.desk.availability.replaceChildren(partial ? "Feed incomplete. Missing runs are unknown." : "");
+    deps.desk.availability.replaceChildren(partial ? missionCopy("Feed incomplete. Missing runs are unknown.", "Feed unvollständig. Fehlende Läufe sind unbekannt.") : "");
   }
   const kids = [
     h(
       "div",
       { class: "sim-monitor-head" },
-      h("h3", {}, "Mission Control — recent run feed"),
-      h("span", { class: partial ? "pill warn" : "pill ok" }, partial ? "incomplete" : "live"),
+      h("h3", {}, missionCopy("Mission Control — recent run feed", "Mission Control — aktuelle Läufe")),
+      h("span", { class: partial ? "pill warn" : "pill ok" }, partial ? missionCopy("incomplete", "unvollständig") : "live"),
     ),
     h(
       "p",
       { class: "muted" },
-      "Shows running and finished series from the loaded recent records. Older runs may not appear. Interim figures are descriptive only — no decision before a planned look or the end of a series. Simulation results (SIMULATED_RESULT) never count for the tier list.",
+      missionCopy(
+        "Shows running and finished series from the loaded recent records. Older runs may not appear. Interim figures are descriptive only — no decision before a planned look or the end of a series. Simulation results (SIMULATED_RESULT) never count for the tier list.",
+        "Zeigt laufende und abgeschlossene Serien aus den geladenen aktuellen Einträgen. Ältere Läufe erscheinen möglicherweise nicht. Zwischenwerte sind nur beschreibend — kein Entscheid vor einem geplanten Look oder dem Ende einer Serie. Simulationsergebnisse (SIMULATED_RESULT) fließen nie in die Tierliste ein.",
+      ),
     ),
   ];
-  if (pairedList === null) kids.push(h("p", {class: "note"}, "Paired series unavailable. Their activity and history are unknown."));
-  if (batchList === null) kids.push(h("p", {class: "note"}, "Batch series unavailable. Their activity and history are unknown."));
+  if (pairedList === null) kids.push(h("p", {class: "note"}, missionCopy("Paired series unavailable. Their activity and history are unknown.", "Paar-Serien nicht verfügbar. Aktivität und Verlauf sind unbekannt.")));
+  if (batchList === null) kids.push(h("p", {class: "note"}, missionCopy("Batch series unavailable. Their activity and history are unknown.", "Batch-Serien nicht verfügbar. Aktivität und Verlauf sind unbekannt.")));
   if (deps.desk && (pairedList !== null || batchList !== null)) {
-    kids.push(h("p", {class: "mission-coverage"}, `Running: ${cards.length}/${activeTotal} loaded runs match · Finished: ${recentMatches}/${recentTotal} match; showing ${recent.length} most recent. Counts refer to loaded records, not all games.`));
+    kids.push(h("p", {class: "mission-coverage"}, missionCopy(
+      `Running: ${cards.length}/${activeTotal} loaded runs match · Finished: ${recentMatches}/${recentTotal} match; showing ${recent.length} most recent. Counts refer to loaded records, not all games.`,
+      `Laufend: ${cards.length}/${activeTotal} geladene Läufe passen · Abgeschlossen: ${recentMatches}/${recentTotal} passen; ${recent.length} neueste angezeigt. Zählwerte beziehen sich auf geladene Einträge, nicht alle Partien.`,
+    )));
   }
   if (pairedList === null && batchList === null) {
-    kids.push(h("p", {}, "Running series could not be read (unknown)."));
+    kids.push(h("p", {}, missionCopy("Running series could not be read (unknown).", "Laufende Serien konnten nicht gelesen werden (unbekannt).")));
   } else if (!cards.length) {
     kids.push(h("p", { class: "muted" }, filter === "all"
-      ? "No running series in the loaded recent records."
-      : "No running series matches this table filter in the loaded recent records."));
+      ? missionCopy("No running series in the loaded recent records.", "Keine laufenden Serien in den geladenen aktuellen Einträgen.")
+      : missionCopy("No running series matches this table filter in the loaded recent records.", "Keine laufende Serie passt zu diesem Tischfilter in den geladenen aktuellen Einträgen.")));
   } else {
     kids.push(
       h(
@@ -647,7 +733,7 @@ function missionDrawSnapshot(slot, deps, pairedList, batchList) {
       h(
         "div",
         { class: "mission-recent" },
-        h("h4", { class: "mission-recent-head" }, "Recent finished series (SIMULATED_RESULT)"),
+        h("h4", { class: "mission-recent-head" }, missionCopy("Recent finished series (SIMULATED_RESULT)", "Zuletzt abgeschlossene Serien (SIMULATED_RESULT)")),
         h(
           "div",
           { class: "mission-grid mission-recent-grid" },
@@ -670,26 +756,30 @@ function renderMissionControl(slot, deps) {
   // The lens and launch controls stay mounted across all monitor polls. Changing a
   // filter redraws only the last snapshot: it cannot submit or reconfigure either form.
   const h = deps.h;
+  const lang = missionCopy("en", "de");
   const desk = {filter: "all", redraw: null};
-  const feed = h("div", {id: "study-run-feed", lang: "en"});
+  const feed = h("div", {id: "study-run-feed", lang});
   const lens = h("select", {id: "study-table-lens", "aria-controls": feed.id,
     onchange: event => { desk.filter = event.target.value; if (desk.redraw) desk.redraw(); }},
-    ...[["all","All recorded tables"], ["large","Large tables · 7–8 seats"],
-      ...Array.from({length: 7}, (_, i) => [String(i+2), `${i+2} seats`]), ["unknown","Table size unknown"]]
-      .map(([value,label]) => h("option", {value}, label)));
+    ...[
+      ["all", missionCopy("All recorded tables", "Alle erfassten Tische")],
+      ["large", missionCopy("Large tables · 7–8 seats", "Große Tische · 7–8 Sitze")],
+      ...Array.from({length: 7}, (_, i) => [String(i+2), missionCopy(`${i+2} seats`, `${i+2} Sitze`)]),
+      ["unknown", missionCopy("Table size unknown", "Tischgröße unbekannt")],
+    ].map(([value,label]) => h("option", {value}, label)));
   desk.lens = lens;
   desk.availability = h("div", {role:"status", "aria-atomic":"true"});
   desk.status = h("div", {role:"status", "aria-atomic":"true"});
   const jump = (id, tag, title, detail) => h("a", {class:"study-path", href:"#"+id},
     h("span", {class:"study-path-tag"}, tag), h("strong", {}, title), h("span", {}, detail));
-  slot.replaceChildren(h("section", {class: "study-header", lang:"en", "aria-labelledby":"study-title"},
-    h("div", {class:"study-heading"}, h("div", {}, h("span", {class:"study-kicker"}, "SIMULATE / STUDY DESK"),
-      h("h2", {id:"study-title"}, "What do you want to test?")),
-      h("label", {class:"study-lens"}, "Run feed · table filter", lens)),
-    h("nav", {class:"study-paths", "aria-label":"Study shortcuts"},
-      jump("paired-table-size-select", "01 / COMPARE", "Two deck revisions", "Plan a matched A/B series at one table."),
-      jump("batch-table-size-select", "02 / SAMPLE", "One deck revision", "Plan a batch against a chosen pod."),
-      jump("card-outcomes-slot", "03 / INSPECT", "Card outcomes", "Inspect recorded observations for the active deck."))), desk.status, desk.availability, feed);
+  slot.replaceChildren(h("section", {class: "study-header", lang, "aria-labelledby":"study-title"},
+    h("div", {class:"study-heading"}, h("div", {}, h("span", {class:"study-kicker"}, missionCopy("SIMULATE / STUDY DESK", "SIMULIEREN / STUDIEN-DESK")),
+      h("h2", {id:"study-title"}, missionCopy("What do you want to test?", "Was möchtest du testen?"))),
+      h("label", {class:"study-lens"}, missionCopy("Run feed · table filter", "Lauf-Feed · Tischfilter"), lens)),
+    h("nav", {class:"study-paths", "aria-label": missionCopy("Study shortcuts", "Studien-Direktlinks")},
+      jump("paired-table-size-select", missionCopy("01 / COMPARE", "01 / VERGLEICH"), missionCopy("Two deck revisions", "Zwei Deck-Stände"), missionCopy("Plan a matched A/B series at one table.", "Eine gepaarte A/B-Serie an einem Tisch planen.")),
+      jump("batch-table-size-select", missionCopy("02 / SAMPLE", "02 / STICHPROBE"), missionCopy("One deck revision", "Ein Deck-Stand"), missionCopy("Plan a batch against a chosen pod.", "Eine Batch-Serie gegen einen gewählten Tisch planen.")),
+      jump("card-outcomes-slot", missionCopy("03 / INSPECT", "03 / PRÜFEN"), missionCopy("Card outcomes", "Karten-Ergebnisse"), missionCopy("Inspect recorded observations for the active deck.", "Erfasste Beobachtungen für das aktive Deck prüfen.")))), desk.status, desk.availability, feed);
   deps = {...deps, desk};
   const generation = ++missionGeneration;
   if (missionTimer !== null) {

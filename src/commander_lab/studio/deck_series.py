@@ -21,6 +21,8 @@ import sqlite3
 from collections.abc import Mapping
 from pathlib import Path
 
+from commander_lab.bridge_qualification import seat_qualification_fields
+
 from . import paired_comparison, series_reservation
 from .experiment_plan import (
     EXPERIMENT_ID_PATTERN as EXPERIMENT_ID_PATTERN,
@@ -288,6 +290,9 @@ def _entry(
     identity_acceptance = paired_comparison.read_stored_series_identity_acceptance(
         raw, counts_as_result=counts
     )
+    seat_fields = seat_qualification_fields(resolved_table_size)
+    outside_seats = bool(seat_fields["outside_qualified_seat_range"])
+    covered = bool(res.get("covered_by_sealed_epoch")) and not outside_seats if res else None
     return {
         "series_id": str(raw["series_id"]),
         "run_mode": seed_plan.get("run_mode"),
@@ -313,17 +318,19 @@ def _entry(
         if reports_decision
         else None,
         "stop_reason": stop_reason if counts and isinstance(stop_reason, str) else None,
+        "verdict": res.get("verdict") if counts and isinstance(res.get("verdict"), dict) else None,
         "seeds": seeds,
         "tested_seats": seats,
         "seats_planned": not counts,
-        # 4-, 5- and 6-seat series are separate cohorts (base win rate 1/N); None = unknown
+        # 2- to 8-seat series are separate cohorts (base win rate 1/N); None = unknown
         "table_size": resolved_table_size,
         "table_size_check": series_table_check(raw)[1],
         "table_size_source": series_table_source(raw),
         "pilots": _str_list(res.get("pilots")),
         "bridge_jar_sha256s": bridge_shas,
         "bridge_qualification_states": qualification,
-        "covered_by_sealed_epoch": bool(res.get("covered_by_sealed_epoch")) if res else None,
+        "covered_by_sealed_epoch": covered,
+        **seat_fields,
         "error": raw.get("error") if isinstance(raw.get("error"), str) else None,
         "slot_alignment": alignment,
         "slot_alignment_state": alignment_state,

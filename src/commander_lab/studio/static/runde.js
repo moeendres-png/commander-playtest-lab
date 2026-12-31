@@ -26,8 +26,11 @@ const StudioRound = (() => {
   }
   // One seat more or fewer, never outside the released sizes.
   function resized(opponents, step, { min, max }, pool) { return fillUp(opponents, Math.max(min, Math.min(max, opponents.length + 1 + step)) - 1, pool); }
-  // A preset seats what exists and what the released size holds, in the order of the preset.
-  function presetSeats(ids, known, max) { return ids.filter((id) => known.has(id)).slice(0, max - 1).map((id) => ({ id, playStyle: 0.5 })); }
+  // A preset seats what exists up to the chosen seat count (or max if unspecified), in the order of the preset.
+  function presetSeats(ids, known, max, wanted = null) {
+    const limit = Number.isInteger(wanted) && wanted >= 2 ? Math.min(wanted, max) : max;
+    return ids.filter((id) => known.has(id)).slice(0, limit - 1).map((id) => ({ id, playStyle: 0.5 }));
+  }
   // What was played last, as far as it is still possible: unknown and doubled decks leave their seat.
   function fromSaved(saved, known, { min, max }) {
     if (!saved || !Array.isArray(saved.opponents)) return [];
@@ -103,7 +106,8 @@ const StudioRound = (() => {
     const size = el("output", { class: "round-size", "aria-live": "polite" });
     const presets = Object.entries(options.table.pods || {}).map(([name, ids]) => el("button", {
       type: "button", class: "ghost", onclick: () => {
-        const seated = presetSeats(ids, byId, top());
+        const currentSeats = round.opponents.length + 1;
+        const seated = presetSeats(ids, byId, top(), currentSeats);
         if (seated.length + 1 >= options.min) { round.opponents = seated; draw(); }
       },
     }, { precon: t("Precon table", "Precon-Tisch"), mixed: t("Mixed table", "Gemischter Tisch"), optimized: t("Strong table", "Starker Tisch") }[name] || name));

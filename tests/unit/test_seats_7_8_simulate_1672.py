@@ -233,8 +233,9 @@ def test_the_bridge_seats_eight_and_the_midgame_lane_keeps_six() -> None:
 def test_the_replay_tape_stays_at_five_seats_and_the_pool_stays_refused_above_four() -> None:
     schema = TapeGameManifest.model_json_schema()["properties"]["player_count"]
     assert schema["maximum"] == 5
-    assert set(GAME_WALL_LIMIT_SECONDS) == {2, 3, 4}  # no wall-clock limit, no pool, at 5 to 8
-    for seats in (5, 6, *SEVEN_EIGHT):
+    assert set(GAME_WALL_LIMIT_SECONDS) == {2, 3, 4, 5, 6, 7, 8}
+    assert all(game_wall_limit_seconds(n) >= 1800.0 for n in (5, 6, *SEVEN_EIGHT))
+    for seats in (1, 9):
         with pytest.raises(ValueError, match=f"keine Wandzeit-Grenze für {seats} Sitze"):
             game_wall_limit_seconds(seats)
 
