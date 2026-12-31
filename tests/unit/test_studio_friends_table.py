@@ -13,7 +13,7 @@ from typing import Any, cast
 import pytest
 from fastapi.testclient import TestClient
 
-from commander_lab.studio import friends, friends_web, games, play
+from commander_lab.studio import friends, friends_web, games, launch, play
 from commander_lab.studio.friends import DeckChoice, FriendsError, FriendsHost
 from commander_lab.studio.qr import matrix
 from commander_lab.studio.web import create_app
@@ -542,3 +542,13 @@ def test_the_host_cannot_give_up_for_a_friend(studio: Any, monkeypatch: pytest.M
         )
         host.post("/api/play/g/concede", json={"seat": 1}, headers=MARK)
     assert asked == [None, 1]
+
+
+def test_every_ready_made_deck_can_sit_at_the_friends_table(tmp_path: Path) -> None:
+    """Sauron's file wraps the deck: every start with it ended in an internal error."""
+    load = friends_web.deck_loader(lambda: cast(Any, None), lambda: tmp_path)
+    for deck in launch.opponent_decks():
+        choice = load(f"precon:{deck['deck_id']}")
+        assert choice.snapshot["deck_id"] == deck["deck_id"]
+        assert choice.commanders == deck["commanders"], deck["deck_id"]
+        assert choice.snapshot["cards"], deck["deck_id"]

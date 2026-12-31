@@ -1018,11 +1018,16 @@ def validated_revision_snapshot(store: StudioStore, revision_id: str) -> dict[st
 
 
 def precon_snapshot(deck_id: str) -> dict[str, object]:
-    """The deck file of one public preconstructed deck. Raises ``KeyError`` for an unknown id."""
+    """One public ready-made deck in the shape of a saved deck: some files wrap it in ``deck`` or
+    name the commander as plain text. Raises ``KeyError`` for an unknown id."""
     paths = {known: path for known, _name, _commanders, _year, path in _precons()}
     loaded = json.loads(paths[deck_id].read_text(encoding="utf-8"))
     if not isinstance(loaded, dict):
         raise ValueError("the deck file is not readable")
+    if isinstance(loaded.get("deck"), dict):
+        loaded = loaded["deck"]
+    if isinstance(loaded.get("commander"), str):
+        loaded["commander"] = {"commanders": [loaded["commander"]]}
     return loaded
 
 
