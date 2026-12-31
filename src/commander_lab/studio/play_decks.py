@@ -233,7 +233,7 @@ class CardIndex:
 # the import of a deck with one of them fails. Found by importing every card of the pool through the
 # real bridge at the engine commit that starts with this; to be repeated when the pin changes
 # (a test compares it with the live pin of config/rules_engines.json).
-IMPORT_CHECKED_AT = "31e529117ac4"
+IMPORT_CHECKED_AT = "dd51327e3cab"
 _IMPORT_REFUSES = frozenset({"Goblin Gang Leader", "Mardu Outrider"})
 
 

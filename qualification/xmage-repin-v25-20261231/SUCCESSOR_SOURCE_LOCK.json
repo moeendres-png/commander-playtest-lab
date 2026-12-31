@@ -1,0 +1,216 @@
+{
+  "schema_version": "commander-lab.xmage-successor-source-lock/1.0.0",
+  "workstream": "xmage-repin-v25-20261231",
+  "classification": "SUCCESSOR_LIVE_PIN_EPOCH",
+  "status": "PIN_MOVED_LAB_EVIDENCE_PENDING",
+  "status_note": "The pin is the merge commit of Mage PR #96 (moeendres-png/mage) and head of the candidate line claude/xmage-mp-candidate-20260929. GitHub Actions is disabled on the fork; the full Mage (148/148), Mage.Verify (28/28) and Mage.Tests (10,579/10,579) suites ran locally on PR #95 head dbc92c9d61d (native_qualification), and PR #96 adds only a docs-only delta with byte-identical Java sources, resources and build files. This repin PR also bundles Dependabot PR #2653's Lab-side engine-bridge/pom.xml maven-surefire-plugin 3.6.1 -> 3.7.0 bump (Apache-2.0 build/test-runner plugin only; runtime/test classpath JAR inventory unchanged) and carries the pin's E29.2 single-seal AF11 adjudication. The Lab bridge suite (XMage Full Game Conformance) is pending on this PR; PB-03 runs on the Lab main merge commit.",
+  "not_a": [
+    "PRODUCTION_PROVIDER_SELECTION",
+    "ARCHITECTURE_FREEZE",
+    "ARCHITECTURE_FREEZE_REBIND",
+    "DENOMINATOR_CHANGE"
+  ],
+  "rules_authority": {
+    "effective_date": "2026-09-25",
+    "official_txt_sha256": "8d860e451f20f38865b725b42d82feb714c725373dd8f3b32b8652b3eeb070ca"
+  },
+  "owner_go": {
+    "decision": "Standing Owner delegation (AGENTS.md section 8, docs/OWNER_DECISIONS_STUDIO_20261118.md E28, 2026-12-30; single-seal path E29.2, 2026-12-31): the agents decide on fork pushes, merges in moeendres-png/mage, engine repins and new qualification epochs on the fixed gate path.",
+    "provenance": "docs/OWNER_DECISIONS_STUDIO_20261118.md entries E28 (2026-12-30) and E29.2 (2026-12-31), codified in AGENTS.md section 8 and docs/claude/REPIN_RUNBOOK.md.",
+    "condition": "Full Mage, Mage.Tests and Mage.Verify runs without open failures and a fresh-context review PASS on the exact fork head; E29.2 single-seal AF11 adjudication carried in the repin PR; conformance green on the PR; PB-03 FULL107 107/107 PASS and AF00-AF11 PASS on the merged main commit before sealing.",
+    "scope": "repin of config/rules_engines.json from 31e529117a to merge commit dd51327e3c (Mage PR #94, #95, #96), bundled Lab engine-bridge/pom.xml maven-surefire-plugin 3.6.1 -> 3.7.0 bump (PR #2653), this lock, the E29.2 AF11 adjudication for dd51327e3c, PB-03 and the single seal that follows; one pin only, no history rewrite, no change of the Owner-signed Architecture Freeze, no Production Provider selection"
+  },
+  "prior_live_pin": {
+    "commit": "31e529117ac48124f62da7612f48dda6cea7db75",
+    "tree": "62f7bc95d484f286c4df89892d0e940d11d26579",
+    "role": "prior live XMage pin (repin v24, new cards and upstream fixes); stays historical and is the engine of current_qualification epoch 041a7ae62a09-21fff020e904 until this repin is requalified",
+    "successor_locks": [
+      "qualification/xmage-new-cards-repin-v24-20261230/SUCCESSOR_SOURCE_LOCK.json"
+    ]
+  },
+  "lineage": {
+    "prior_pin": {
+      "commit": "31e529117ac48124f62da7612f48dda6cea7db75",
+      "tree": "62f7bc95d484f286c4df89892d0e940d11d26579"
+    },
+    "final_integrated_candidate": {
+      "commit": "dd51327e3caba10e15933c2133d4272113073a39",
+      "tree": "e2a9bb3bc71b791affaf322a490310e3ed44c333",
+      "content": "v24 pin plus the commits of Mage PR #94, #95 and #96, each merged via a normal merge commit"
+    },
+    "identity_rule": "the pin is the merge commit of Mage PR #96; its first parent is the merge commit 46c9f3b0a8 of Mage PR #95 (whose code tree equals reviewed PR #95 head dbc92c9d61d), its second parent is the docs-only PR #96 head 696dabf138"
+  },
+  "new_live_pin": {
+    "repository": "https://github.com/moeendres-png/mage.git",
+    "branch": "claude/xmage-mp-candidate-20260929",
+    "commit": "dd51327e3caba10e15933c2133d4272113073a39",
+    "tree": "e2a9bb3bc71b791affaf322a490310e3ed44c333",
+    "parents": [
+      "46c9f3b0a8c91de897959378ebcefdd623ebc9aa",
+      "696dabf138a480bfab2bad696530d0fa48234421"
+    ],
+    "committed_at": "2026-12-31T08:21:08+01:00",
+    "source_archive": "https://github.com/moeendres-png/mage/archive/dd51327e3caba10e15933c2133d4272113073a39.tar.gz",
+    "fork_ref_note": "the commit was the head of claude/xmage-mp-candidate-20260929 when it was pinned"
+  },
+  "donors": [
+    {
+      "finding": "Word of Command leaving-controller multiplayer edge case, Species 8472 LKI source controller, turn-control entry guards and test stability",
+      "branch": "fix/word-of-command-leave-and-card-edges (moeendres-png/mage), Mage PR #95; plus Mage PR #94 and #96 (agent documentation)",
+      "head": "dd51327e3caba10e15933c2133d4272113073a39",
+      "observation": "When a player controlling another player via Word of Command left a multiplayer game, turn-control cleanup and Spell.resolve could leave stale control state; Species 8472 looked up the source controller via owner/object instead of LKI; CardUtil.takeControlUnderPlayerStart lacked null and isInGame() guards.",
+      "fix": "WordOfCommand, GameImpl, Spell, PlayerImpl and CardUtil guard turn-control entry/exit against departed players and reset commandedByPlayerId when a spell resolves; Species8472 resolves controller via getSourcePermanentOrLKI(game) before getSourceObject(game); regression tests added (WordOfCommandMultiplayerLeaveTest, Species8472Test, AllGoodThingsTest, ChiraAllInTest); fork agent docs aligned (PR #94, #96)."
+    }
+  ],
+  "engine_delta": {
+    "method": "git diff --no-renames --name-only 31e529117a dd51327e3c in moeendres-png/mage; blob ids from git ls-tree -r dd51327e3c",
+    "commits": [
+      {
+        "commit": "bb49b42e65d19b53d91e1fa6e29199e7a0c76b1b",
+        "title": "Docs: the two agents decide on pushes, merges and pins"
+      },
+      {
+        "commit": "9adb47ab3e844ed302cf15968f327b0b93af9dea",
+        "title": "Regeltext nach Review angeglichen"
+      },
+      {
+        "commit": "436487f878229ef57b77536e98559e07d3311b90",
+        "title": "Merge pull request #94 from moeendres-png/claude/inspiring-feynman-ok05fl"
+      },
+      {
+        "commit": "ac5ccfc42302a36f989ceb19b009310e1c2a6449",
+        "title": "Fix Word of Command leaving controller, Species 8472 source controller, and test stability"
+      },
+      {
+        "commit": "dbc92c9d61dcba71e584b2a6dad455c3b2b01cb1",
+        "title": "Address PR #95 review findings: LKI controller in Species8472, in-game guard in takeControlUnderPlayerStart"
+      },
+      {
+        "commit": "46c9f3b0a8c91de897959378ebcefdd623ebc9aa",
+        "title": "Merge pull request #95 from moeendres-png/fix/word-of-command-leave-and-card-edges"
+      },
+      {
+        "commit": "696dabf138a480bfab2bad696530d0fa48234421",
+        "title": "docs(agents): add XMage fork build, LKI/turn-control and quota-efficiency learnings"
+      },
+      {
+        "commit": "dd51327e3caba10e15933c2133d4272113073a39",
+        "title": "Merge pull request #96 from moeendres-png/docs/apply-learnings-quota"
+      }
+    ],
+    "commit_count": 8,
+    "files_changed": 13,
+    "post_pin_edits": [
+      {
+        "path": "AGENTS.md",
+        "blob": "c30c06d297107963df3fe7aa5c077c1d11dc4f64"
+      },
+      {
+        "path": "CLAUDE.md",
+        "blob": "263f1f803ab3214b511acfa7e84a5c55b40da656"
+      },
+      {
+        "path": "GEMINI.md",
+        "blob": "19e231b59bbb4a4fd0501797318a6907288d92b9"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/s/Species8472.java",
+        "blob": "813f0de73ee0cff0fea8b1f55f4e296be5315453"
+      },
+      {
+        "path": "Mage.Sets/src/mage/cards/w/WordOfCommand.java",
+        "blob": "7f0275efce67969685ff6e248cfbcdba1c275b5e"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/lea/WordOfCommandMultiplayerLeaveTest.java",
+        "blob": "55441d6384eab916582246e41497bcaddc8e60a0"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/mbc/ChiraAllInTest.java",
+        "blob": "077522554a250119e16b18f19e02187ebe394823"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/AllGoodThingsTest.java",
+        "blob": "4df8b2906aacb7118ef449e8c862254d3fc6f92f"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/trk/Species8472Test.java",
+        "blob": "df913995047da36dbc01fb2698edf76f3f3bdb34"
+      },
+      {
+        "path": "Mage/src/main/java/mage/game/GameImpl.java",
+        "blob": "20c4410799c321df1f5343ad12b5dabf478c5c94"
+      },
+      {
+        "path": "Mage/src/main/java/mage/game/stack/Spell.java",
+        "blob": "e27b6ecbb7662452bb0ba691fff591632a3a8e70"
+      },
+      {
+        "path": "Mage/src/main/java/mage/players/PlayerImpl.java",
+        "blob": "a19b78884879c0065f9a69a6c26d9c2f55c1bbee"
+      },
+      {
+        "path": "Mage/src/main/java/mage/util/CardUtil.java",
+        "blob": "58fe62f634869dff683c16c0e8d55af9727dae89"
+      }
+    ],
+    "engine_classes_changed": true,
+    "engine_classes_note": "4 files under Mage/, 2 under Mage.Sets/, 4 under Mage.Tests/, 3 docs. PlayerImpl.java changes only lines 3012-3018 (searchLibrary takeControlUnderPlayerStart return capture); PlayerImpl.getManaAvailable is unchanged.",
+    "dependency_change": false,
+    "build_files_changed": [],
+    "version_change": {
+      "from": "1.4.63",
+      "to": "1.4.63",
+      "note": "unchanged"
+    },
+    "card_pool_note": "no new cards added and no cards removed; zero set files changed; only Species8472 and WordOfCommand behavior updated"
+  },
+  "not_in_pin": [
+    "review finding R11-12 (draft and server code): not decided by the Owner",
+    "control of another player by an AI seat (limit that existed before)"
+  ],
+  "native_qualification": {
+    "full_mage_tests": {
+      "command": "LC_ALL=C.UTF-8 mvn -B -ntp test on Mage and Mage.Tests",
+      "commit": "dd51327e3caba10e15933c2133d4272113073a39",
+      "executed_on": "dbc92c9d61dcba71e584b2a6dad455c3b2b01cb1",
+      "tests": 10579,
+      "failures": 0,
+      "errors": 0,
+      "status": "LOCAL_OBSERVED",
+      "note": "Run locally, no CI credit: GitHub Actions is disabled on the fork. Executed on PR #95 head dbc92c9d61d (Mage: 148/148 PASS, Mage.Tests: 10,579/10,579 PASS) with fresh-context review PASS; PR #96 head 696dabf138a merged as dd51327e3ca changes only 1 Markdown documentation file (18 insertions) with byte-identical Java sources, resources and pom.xml, and received a docs-only delta review PASS."
+    },
+    "mage_verify": {
+      "command": "LC_ALL=C.UTF-8 mvn -B -ntp test on Mage.Verify",
+      "commit": "dd51327e3caba10e15933c2133d4272113073a39",
+      "executed_on": "dbc92c9d61dcba71e584b2a6dad455c3b2b01cb1",
+      "tests": 28,
+      "failures": 0,
+      "errors": 0,
+      "status": "LOCAL_OBSERVED",
+      "note": "Run locally on dbc92c9d61d (28/28 PASS), no CI credit: GitHub Actions is disabled on the fork. PR #96 delta to dd51327e3ca is docs-only."
+    }
+  },
+  "lab_runtime_qualification": {
+    "isolated_maven_repository": "pending XMage Full Game Conformance workflow run on this pull request; engine-bridge/pom.xml also bundles Dependabot PR #2653 (maven-surefire-plugin 3.6.1 -> 3.7.0, Apache-2.0 build/test-runner plugin only; runtime/test classpath unchanged)",
+    "installed_artifacts_commit": null,
+    "installed_artifacts": {},
+    "bridge_suite": {
+      "command": "XMage Full Game Conformance pull_request run (XMAGE_COMMIT=dd51327e3caba10e15933c2133d4272113073a39): engine-bridge mvn verify",
+      "status": "PENDING"
+    },
+    "engine_identity": "XmageProvider.ENGINE_COMMIT == new_live_pin.commit and ENGINE_VERSION == 1.4.63. XmageMirroredEngineMethodPinTest: PlayerImpl.getManaAvailable is unchanged between 31e529117a and dd51327e3c."
+  },
+  "architecture_freeze_binding": {
+    "status": "UNCHANGED_BY_THIS_REPIN",
+    "engine_commit": "b479fe74fd1eaf899ff16c6a9203e74a91c0f339",
+    "engine_artifact_sha256": "ebcb7006e4e90237e82a5e27eca5dd260dfc4e9f1cf7aa851de9356740c02f2d",
+    "evidence_epoch": "qualification/current-boundary-epochs/f881d56fb33f-aef9f7f660b4",
+    "why": "the Owner-signed Architecture Freeze (2026-10-10) is bound to the epoch it was signed against; a pin move is not a re-signing. architecture_freeze.current_qualification stays on 041a7ae62a09-21fff020e904 until PB-03 runs on the Lab main merge commit of this repin and the E29.2 single seal PR seals the new epoch."
+  },
+  "current_boundary": {
+    "status": "REQUALIFICATION_REQUIRED",
+    "af11_adjudication": "qualification/af11-xmage-only-topology-20261231-v25/AF11_COORDINATOR_ADJUDICATION.json",
+    "how": "Sealed epoch of the v24 pin: qualification/current-boundary-epochs/041a7ae62a09-21fff020e904. E29.2 single-seal path: this repin PR carries the v25 AF11 adjudication (effective_epoch = Freeze basis epoch f881d56fb33f-aef9f7f660b4, live AF00-AF10 gated); next: conformance evidence, merge, single PB-03 run on main, single seal PR advancing current_qualification."
+  }
+}
