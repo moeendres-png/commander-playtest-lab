@@ -164,6 +164,8 @@ def build_run_report(
             "bridge_jar_sha256s": entry["bridge_jar_sha256s"],
             "bridge_qualification_states": entry["bridge_qualification_states"],
             "covered_by_sealed_epoch": entry["covered_by_sealed_epoch"],
+            "outside_qualified_seat_range": entry.get("outside_qualified_seat_range"),
+            "qualification_reason": entry.get("qualification_reason"),
             "sources": detail["sources"],
         },
         "decision": (
@@ -397,9 +399,16 @@ def _controls(
         )
     bridge_label = "Bridge durch die versiegelte Qualifikations-Epoche gedeckt"
     covered = entry.get("covered_by_sealed_epoch")
+    outside = entry.get("outside_qualified_seat_range") is True
+    qual_reason = (
+        str(entry["qualification_reason"]).strip()
+        if isinstance(entry.get("qualification_reason"), str)
+        and str(entry["qualification_reason"]).strip()
+        else None
+    )
     states = entry.get("bridge_qualification_states")
     states_text = ", ".join(str(s) for s in states) if isinstance(states, list) and states else None
-    if covered is True:
+    if covered is True and not outside:
         controls.append(
             _control_row(
                 "bridge_qualification",
@@ -408,13 +417,14 @@ def _controls(
                 states_text or "covered_by_sealed_epoch=true",
             )
         )
-    elif covered is False:
+    elif covered is False or outside:
+        detail_parts = [p for p in (states_text, qual_reason) if p]
         controls.append(
             _control_row(
                 "bridge_qualification",
                 bridge_label,
                 "NOT_SEALED",
-                states_text or "BRIDGE_AHEAD_OF_QUALIFICATION",
+                " · ".join(detail_parts) or "BRIDGE_AHEAD_OF_QUALIFICATION",
             )
         )
     else:
@@ -759,7 +769,7 @@ footer {{ color: #555; font-size: 0.85rem; }}
 {seat_curve_html}
 {consistency_html}
 {_section("Manifest (B12)", _row("Manifest gespeichert", manifest.get("present")) + _row("Manifest lesbar", manifest.get("readable")) + _row("Manifest-Schema", manifest.get("schema")) + _row("Spielschlüssel-Schema", manifest.get("game_key_schema")) + _row("Im Manifest benannte Spiele (N)", manifest.get("games_named")) + _row("Manifest erstellt", manifest.get("created_at")) + _row("Manifest SHA-256", manifest.get("sha256")))}
-{_section("Herkunft", _row("Engine-Pin", provenance.get("engine_pin")) + _row("Bridge-JAR SHA-256", provenance.get("bridge_jar_sha256")) + _row("Bridge-JAR SHA-256 (Serie)", provenance.get("bridge_jar_sha256s")) + _row("Bridge-Stand", provenance.get("bridge_state")) + _row("Bridge-Qualifikations-Stände", provenance.get("bridge_qualification_states")) + _row("Durch versiegelte Epoche gedeckt", provenance.get("covered_by_sealed_epoch")) + _row("Studio-Code-Commit", code_version.get("git_commit")) + _row("Studio-Paketversion", code_version.get("package_version")))}
+{_section("Herkunft", _row("Engine-Pin", provenance.get("engine_pin")) + _row("Bridge-JAR SHA-256", provenance.get("bridge_jar_sha256")) + _row("Bridge-JAR SHA-256 (Serie)", provenance.get("bridge_jar_sha256s")) + _row("Bridge-Stand", provenance.get("bridge_state")) + _row("Bridge-Qualifikations-Stände", provenance.get("bridge_qualification_states")) + _row("Durch versiegelte Epoche gedeckt", provenance.get("covered_by_sealed_epoch")) + _row("Außerhalb der qualifizierten Sitzspanne", provenance.get("outside_qualified_seat_range")) + _row("Qualifikations-Grund", provenance.get("qualification_reason")) + _row("Studio-Code-Commit", code_version.get("git_commit")) + _row("Studio-Paketversion", code_version.get("package_version")))}
 {_section("Vollständigkeit (Pflichtfelder des Exports)", completeness_rows + _row("Export vollständig", report.get("complete")))}
 <footer>Erzeugt aus dem gespeicherten Lauf, Export-Schema {_esc(SCHEMA_EXPORT)}. Alle Angaben sind {_esc(DATA_CLASS)}; fehlende Angaben sind als fehlend ausgewiesen, nichts ist ergänzt oder abgeleitet.</footer>
 </body>

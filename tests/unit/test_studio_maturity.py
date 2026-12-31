@@ -419,17 +419,29 @@ def test_empfehlungsfaehig_needs_r2_current_fingerprint_and_jar() -> None:
 
 
 def test_tam_gets_no_simulation_badge() -> None:
+    finding = _finding("c")
+    finding = replace(
+        finding,
+        entry={**finding.entry, "difference_ci95_pp": [10.0, 50.0]},
+    )
     out = m.assess(
-        [_finding("c")], explorations=[], hashes={}, current=CUR, tam=True, checks={"c": ALL_R3}
+        [finding], explorations=[], hashes={}, current=CUR, tam=True, checks={"c": ALL_R3}
     )
     befund = out["befunde"]["c"]  # type: ignore[index]
     assert befund["stufe"] is None and befund["empfehlungsfaehig"] is False
     assert out["tam_sperre"] == m.TAM_LOCK
     assert m.TAM_LOCK in befund["empfehlungsfaehig_gruende"]
-    # no result text either: only the lock, no "belegt", no p-value, no y
+    # no result text either: only the lock, no "belegt", no p-value, no y, no leaked diffs/CI
     assert befund["urteil"] == m.NOT_EVALUABLE and befund["belegt"] is False
     assert befund["urteil_text"] == f"kein Ergebnis gezeigt ({m.TAM_LOCK})"
     assert befund["effektives_p"] is None and befund["holm_p"] is None and befund["y_pp"] is None
+    verdict_obj = befund["verdict"]
+    assert verdict_obj["key"] == "NOT_EVALUABLE"
+    assert verdict_obj["difference_pp"] is None
+    assert verdict_obj["difference_ci95_pp"] is None
+    assert verdict_obj["p_value"] is None
+    assert verdict_obj["y_pp"] is None
+    assert verdict_obj["proven"] is False
 
 
 # -- review round 2 (#1717): direction, plan range, boundary, hint below R1, truncated scan -----

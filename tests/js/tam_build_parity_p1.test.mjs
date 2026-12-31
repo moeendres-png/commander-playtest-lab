@@ -507,3 +507,33 @@ test("app.js paste modal forwards include_unowned and accepts unowned scryfall:<
   assert.equal(stub.excluded, false);
   assert.equal(state.changeSeq, 1);
 });
+
+test("bewertungen.js includes open_name and app.js applyOpenCardUrlParam toasts when ?open= card is outside the loaded pool", () => {
+  const bew = read("bewertungen.js");
+  assert.match(bew, /open_name=\$\{encodeURIComponent\(card\.name\)\}/);
+  const app = read("app.js");
+  const start = app.indexOf("function applyOpenCardUrlParam()");
+  const end = app.indexOf("function startupFailure(", start);
+  const snippet = app.slice(start, end) + "\napplyOpenCardUrlParam();";
+  const toasts = [];
+  const replaced = [];
+  let opened = null;
+  runInNewContext(snippet, {
+    location: {
+      pathname: "/index.html",
+      search: "?commander=Tam%2C%20the%20Possibility&unowned=1&open=scryfall%3A99999999-9999-4999-8999-999999999999&open_name=Niche%20Relic",
+    },
+    URLSearchParams,
+    history: { replaceState: (_s, _t, url) => replaced.push(url) },
+    state: { byId: new Map(), includeUnowned: true },
+    findCardByNameOrId: () => null,
+    openCard: (c) => { opened = c; },
+    buildCopy: (en) => en,
+    toast: (msg) => toasts.push(msg),
+  });
+  assert.equal(opened, null);
+  assert.equal(toasts.length, 1);
+  assert.match(toasts[0], /Niche Relic is not in the current card pool/);
+  assert.match(toasts[0], /Import text list/);
+  assert.deepEqual(replaced, ["/index.html?commander=Tam%2C+the+Possibility"]);
+});

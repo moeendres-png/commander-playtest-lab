@@ -39,6 +39,24 @@ def test_chulane_baseline_mirrors_100_card_owner_list() -> None:
     assert main["Elvish Mystic"] == 1
     assert "Aether Adept" not in main
     assert "Kor Skyfisher" not in main
+    for card_in in (
+        "Augur of Autumn",
+        "Avacyn's Pilgrim",
+        "Beast Within",
+        "Cultivate",
+        "Hydroid Krasis",
+        "Path to Exile",
+    ):
+        assert main[card_in] == 1, card_in
+    for card_out in (
+        "Erdwal Illuminator",
+        "Mechanized Production",
+        "Open the Armory",
+        "Shimmer Dragon",
+        "Tangletrove Kelp",
+        "Tezzeret, Betrayer of Flesh",
+    ):
+        assert card_out not in main, card_out
 
 
 def test_deckbau_shortlist_does_not_target_old_owner_deck() -> None:

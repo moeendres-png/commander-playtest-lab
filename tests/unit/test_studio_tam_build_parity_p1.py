@@ -749,3 +749,26 @@ def test_parse_decklist_and_land_advisor_support_include_unowned_and_ratings_en(
     rating_board.attach_pool_ratings(payload, [TAM_NAME], players=6)
     assert isinstance(payload.get("rating_part_labels"), dict)
     assert set(payload["rating_part_labels"]) == set(rating_board.PART_LABELS)  # type: ignore[arg-type]
+
+
+def test_combos_catalog_rows_without_scryfall_card_table(tmp_path: Path) -> None:
+    store = _seed_tam_store(tmp_path)
+    store.connection.execute("DROP TABLE scryfall_card")
+    store.connection.commit()
+    try:
+        # Unknown commander without scryfall_card yields empty identity instead of OperationalError.
+        identity, rows = combos._catalog_rows(store, [TAM_NAME])
+        assert identity == frozenset()
+        assert isinstance(rows, tuple)
+        # Commander present in card still resolves its identity without scryfall_card.
+        src_id = store.connection.execute("SELECT source_id FROM source LIMIT 1").fetchone()[0]
+        store.connection.execute(
+            "INSERT INTO card(card_id, oracle_id, oracle_name, color_identity, commander_legal, source_id) "
+            "VALUES ('cmd_g', 'oid_g', 'Forest Guide', 'G', 1, ?)",
+            (src_id,),
+        )
+        store.connection.commit()
+        g_identity, _rows = combos._catalog_rows(store, ["Forest Guide"])
+        assert g_identity == frozenset({"G"})
+    finally:
+        store.close()

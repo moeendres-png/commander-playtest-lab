@@ -1,6 +1,6 @@
 {
   "deck_id": "custom/chulane",
-  "name": "Chulane current baseline (2026-10-31)",
+  "name": "Chulane current baseline (2026-12-31)",
   "commander": {
     "commanders": [
       "Chulane, Teller of Tales"
@@ -50,7 +50,22 @@
       "zone": "main"
     },
     {
+      "oracle_name": "Augur of Autumn",
+      "quantity": 1,
+      "zone": "main"
+    },
+    {
+      "oracle_name": "Avacyn's Pilgrim",
+      "quantity": 1,
+      "zone": "main"
+    },
+    {
       "oracle_name": "Azorius Chancery",
+      "quantity": 1,
+      "zone": "main"
+    },
+    {
+      "oracle_name": "Beast Within",
       "quantity": 1,
       "zone": "main"
     },
@@ -85,6 +100,11 @@
       "zone": "main"
     },
     {
+      "oracle_name": "Cultivate",
+      "quantity": 1,
+      "zone": "main"
+    },
+    {
       "oracle_name": "Detective of the Month",
       "quantity": 1,
       "zone": "main"
@@ -96,11 +116,6 @@
     },
     {
       "oracle_name": "Environmental Scientist",
-      "quantity": 1,
-      "zone": "main"
-    },
-    {
-      "oracle_name": "Erdwal Illuminator",
       "quantity": 1,
       "zone": "main"
     },
@@ -160,6 +175,11 @@
       "zone": "main"
     },
     {
+      "oracle_name": "Hydroid Krasis",
+      "quantity": 1,
+      "zone": "main"
+    },
+    {
       "oracle_name": "Killer Service",
       "quantity": 1,
       "zone": "main"
@@ -190,11 +210,6 @@
       "zone": "main"
     },
     {
-      "oracle_name": "Mechanized Production",
-      "quantity": 1,
-      "zone": "main"
-    },
-    {
       "oracle_name": "Nature's Lore",
       "quantity": 1,
       "zone": "main"
@@ -210,17 +225,17 @@
       "zone": "main"
     },
     {
-      "oracle_name": "Open the Armory",
-      "quantity": 1,
-      "zone": "main"
-    },
-    {
       "oracle_name": "Oracle of Mul Daya",
       "quantity": 1,
       "zone": "main"
     },
     {
       "oracle_name": "Path of Ancestry",
+      "quantity": 1,
+      "zone": "main"
+    },
+    {
+      "oracle_name": "Path to Exile",
       "quantity": 1,
       "zone": "main"
     },
@@ -261,11 +276,6 @@
     },
     {
       "oracle_name": "Shattered Acolyte",
-      "quantity": 1,
-      "zone": "main"
-    },
-    {
-      "oracle_name": "Shimmer Dragon",
       "quantity": 1,
       "zone": "main"
     },
@@ -325,11 +335,6 @@
       "zone": "main"
     },
     {
-      "oracle_name": "Tangletrove Kelp",
-      "quantity": 1,
-      "zone": "main"
-    },
-    {
       "oracle_name": "Tatyova, Benthic Druid",
       "quantity": 1,
       "zone": "main"
@@ -351,11 +356,6 @@
     },
     {
       "oracle_name": "Terramorphic Expanse",
-      "quantity": 1,
-      "zone": "main"
-    },
-    {
-      "oracle_name": "Tezzeret, Betrayer of Flesh",
       "quantity": 1,
       "zone": "main"
     },

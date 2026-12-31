@@ -467,3 +467,61 @@ def test_unplayed_run_shows_missing_results_as_missing(lab: dict[str, object]) -
     html_text = simulate_export.render_report_html(report)
     assert "nicht gespeichert (unbekannt)" in html_text
     assert "SIMULATED_RESULT" in html_text
+
+
+def test_report_propagates_outside_qualified_seat_range_and_reason(
+    lab: dict[str, object], run: dict[str, object]
+) -> None:
+    started = run["started"]
+    assert isinstance(started, dict)
+    folder = Path(str(lab["folder"]))
+    path = folder / "games" / f"{started['series_id']}.paired.json"
+    stored = json.loads(path.read_text(encoding="utf-8"))
+    if isinstance(stored.get("seed_plan"), dict):
+        stored["seed_plan"]["player_count"] = 6
+    else:
+        stored["seed_plan"] = {"player_count": 6}
+    for pod in stored["result"].get("pods") or []:
+        if isinstance(pod, dict) and isinstance(pod.get("opponents"), list):
+            while len(pod["opponents"]) < 5:
+                pod["opponents"].append(f"extra-opp-{len(pod['opponents'])}")
+    stored["result"]["covered_by_sealed_epoch"] = True
+    path.write_text(json.dumps(stored), encoding="utf-8")
+
+    report = _report(lab, str(started["experiment_id"]))
+    provenance = report["provenance"]
+    assert isinstance(provenance, dict)
+    assert provenance["outside_qualified_seat_range"] is True
+    assert isinstance(provenance["qualification_reason"], str)
+    reason = provenance["qualification_reason"]
+    controls = report["controls"]
+    assert isinstance(controls, list)
+    by_key = {c["key"]: c for c in controls if isinstance(c, dict)}
+    assert by_key["bridge_qualification"]["status"] == "NOT_SEALED"
+    assert reason in str(by_key["bridge_qualification"]["detail"])
+    html_text = simulate_export.render_report_html(report)
+    assert "Außerhalb der qualifizierten Sitzspanne" in html_text
+    assert reason in html_text
+
+    # Defensive check: _controls stays NOT_SEALED even if an entry carries covered=True & outside=True.
+    defensive = simulate_export._controls(
+        {"plan_state": "intact"},
+        {
+            "status": "completed",
+            "covered_by_sealed_epoch": True,
+            "outside_qualified_seat_range": True,
+            "qualification_reason": "OUTSIDE_QUALIFIED_SEAT_RANGE",
+            "bridge_qualification_states": ["ALIGNED_WITH_SEALED_EPOCH"],
+            "table_size_check": "consistent",
+            "table_size": 6,
+            "table_size_source": "plan_and_games",
+            "counts_as_result": False,
+            "legacy_identity": True,
+            "plan_units_match_result": False,
+        },
+        folder,
+        str(started["series_id"]),
+    )
+    def_by_key = {c["key"]: c for c in defensive if isinstance(c, dict)}
+    assert def_by_key["bridge_qualification"]["status"] == "NOT_SEALED"
+    assert "OUTSIDE_QUALIFIED_SEAT_RANGE" in str(def_by_key["bridge_qualification"]["detail"])

@@ -509,11 +509,20 @@ def _catalog_rows(
         if commanders:
             merged: set[str] = set()
             for cmd_name in commanders:
-                try:
-                    cmd_identity, _ = builder.commander_identity(store, [cmd_name])
-                except KeyError:
-                    continue
-                merged.update(cmd_identity)
+                if has_scryfall_join:
+                    try:
+                        cmd_identity, _ = builder.commander_identity(store, [cmd_name])
+                    except KeyError:
+                        continue
+                    merged.update(cmd_identity)
+                else:
+                    row = db.execute(
+                        "SELECT REPLACE(color_identity, 'C', '') AS color_identity "
+                        "FROM card WHERE oracle_name = ?",
+                        (cmd_name,),
+                    ).fetchone()
+                    if row is not None:
+                        merged.update(decks.color_set(row["color_identity"]))
             identity = frozenset(merged)
 
         if has_scryfall_join:
@@ -530,10 +539,10 @@ def _catalog_rows(
         else:
             sql = (
                 "SELECT c.card_id, c.oracle_name, c.mana_cost, c.mana_value, c.type_line, "
-                "c.oracle_text, c.color_identity, c.commander_legal, "
-                "i.owned_lower_bound, i.available_lower_bound, "
+                "c.oracle_text, REPLACE(c.color_identity, 'C', '') AS color_identity, "
+                "c.commander_legal, i.owned_lower_bound, i.available_lower_bound, "
                 "NULL AS front_name, '[]' AS keywords, NULL AS power, NULL AS toughness "
-                "FROM card_fact c JOIN inventory i USING (card_id) ORDER BY c.oracle_name"
+                "FROM card c JOIN inventory i USING (card_id) ORDER BY c.oracle_name"
             )
         rows: list[_CatalogRow] = []
         for r in db.execute(sql):
