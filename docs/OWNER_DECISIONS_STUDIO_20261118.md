@@ -1332,9 +1332,9 @@ Dreiteilung (Option 1) freigegeben:
 Der Owner hat am 2026-12-31 auf die vorgelegte Frage „Soll owner-build-studio wieder privat werden?“ die
 Option „Nein, öffentlich lassen“ gewählt. Das ist eine Ausnahme zu E32, nur für die Sichtbarkeit dieses
 Repositories. Die vorgelegte Folge: Prüfungen laufen kostenlos; Tam-Deck, Sammlung und Bewertungen bleiben
-für jeden lesbar. Die Webfassung bleibt hinter der Anmeldung.
+für jeden lesbar.
 
-Einordnung der Sitzung, nicht Wortlaut: Weil das Repository öffentlich ist, gilt dort wie hier
+Einordnung der Sitzung, nicht Wortlaut: Die Webfassung bleibt hinter der Anmeldung. Weil das Repository öffentlich ist, gilt dort wie hier
 (`AGENTS.md` §12), dass Daten einer Quelle, die eine Weitergabe verbietet, draußen bleiben.
 
 ## 3. Was aufgehoben, geändert oder neu ist
