@@ -31,7 +31,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[4]
 V4 = ROOT / "data/research/chulane_rubric_v4_20261204"
-DECK = ROOT / "data/decks/chulane_current.txt"
+DECK = ROOT / "data/research/chulane_rubric_v4_20261204/chulane_baseline_20261031.txt"
 FACTS = ROOT / "data/research/chulane_rubric_v3_20261123/facts_v2.jsonl"
 OUT_JSON = V4 / "deck_context_v4.json"
 OUT_MD = V4 / "deck_context_v4.md"
