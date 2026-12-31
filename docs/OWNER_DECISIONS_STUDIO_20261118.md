@@ -1248,9 +1248,27 @@ sinngemäß:
 6. **Bewertungen:** Neue und unbewertete Karten dürfen nach dem Leitfaden bewertet werden (`AGENTS.md` §1, E25),
    bestehende Bewertungen werden nicht wiederholt.
 
-Lesart der Sitzung, Einspruch jederzeit möglich: Der gemeinsame Tisch bleibt, wie er ist: PLAY
-in `deckbuild-studio` ist derselbe Tisch wie hier. Zu Cloudflare lädt nur der Owner hoch (`AGENTS.md` §8). „Belegter Tausch“ heißt: ein Kartentausch, dessen Vorteil eine gepaarte Serie mit vorher
+Lesart der Sitzung, Einspruch jederzeit möglich: Zu Cloudflare lädt nur der Owner hoch (`AGENTS.md` §8). „Belegter Tausch“ heißt: ein Kartentausch, dessen Vorteil eine gepaarte Serie mit vorher
 festgelegtem Umfang zeigt: Das 95-%-Intervall der Differenz schließt 0 aus.
+
+### E30: CPL ist für den Owner, `deckbuild-studio` für die Kumpels (2026-12-31)
+
+Wortlaut (Chat): „Mach aber so das dbs kein play hat sondern nur seine Dinger dass man das auch direkt über
+cloudflare mit github verbinden kann“. „Dann wird das einfacher und dann kann ich immer play hosten wo man auch
+decks die man in dbs baut mitnehmen kann und dann hoste ich über pc im Heimwlan die spiele wenn ich mein cpl
+laufen lassen, weil cpl ist alles nur für mich, dbs für kumpels“. „Und dbs wie gesagt nur diese eine bestimmte
+kartensammlung die da schon drauf liegt und vielleicht nur ein Feature dass meine kumpels karten suchen und
+hinzugefügen können die in meinem play auch gehen aber nicht in dem Sammlungstab von dbs auftauchen sondern in
+so nem finder feature“.
+
+1. **CPL** ist nur für den Owner, auch die Webfassung. PLAY gibt es nur hier. Der Owner startet es auf seinem PC
+   im Heimnetz, Gäste treten im Browser bei.
+2. **`deckbuild-studio`** ist für die Kumpels und nur BUILD, ohne PLAY. Es zeigt allen eine feste Sammlung, seine
+   eigene. Cloudflare baut es direkt aus GitHub.
+3. **Kartenfinder** in `deckbuild-studio`: Karten außerhalb der Sammlung, die der Tisch hier annimmt. Sie zählen
+   dort nie zum Bestand. Die Namensliste kommt aus der Kartenprüfung dieses Studios und wird nach einem Pin-Wechsel
+   erneuert (`tools/build_table_cards.py` dort).
+4. **Übergabe** von Decks: nur als Textliste, dort exportiert und hier am Tisch eingefügt.
 
 ## 3. Was aufgehoben, geändert oder neu ist
 
