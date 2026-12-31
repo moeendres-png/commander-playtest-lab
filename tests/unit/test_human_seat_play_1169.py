@@ -1639,6 +1639,82 @@ def _engine_or_skip(tmp_path: Path) -> None:
         pytest.skip(f"NOT RUN (not a pass): the bridge jar named by {ENGINE_ENV} is missing")
 
 
+_CHULANE_20261031_BASELINE = Path(
+    "data/research/chulane_rubric_v4_20261204/chulane_baseline_20261031.txt"
+)
+
+
+def _load_chulane_20261031_snapshot(root: Path) -> dict[str, object]:
+    """Build the exact pre-E31 2026-10-31 Chulane deck snapshot for #2125 replay parity."""
+    zone: str | None = None
+    cards: list[dict[str, object]] = []
+    total = 0
+    for raw in (root / _CHULANE_20261031_BASELINE).read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        if line == "Commander":
+            zone = "commander"
+            continue
+        if line == "Deck":
+            zone = "main"
+            continue
+        if zone is None:
+            raise ValueError(f"unexpected line before section header: {line!r}")
+        qty_text, sep, name = line.partition(" ")
+        if not sep or not qty_text.isdigit() or not name.strip():
+            raise ValueError(f"malformed baseline deck line: {line!r}")
+        qty = int(qty_text)
+        cards.append({"oracle_name": name.strip(), "quantity": qty, "zone": zone})
+        total += qty
+    if total != 100:
+        raise ValueError(f"expected 100 cards in 2026-10-31 baseline, got {total}")
+    cards.sort(key=lambda row: (str(row["zone"]), str(row["oracle_name"])))
+    return {
+        "deck_id": "chulane-current",
+        "name": "Chulane current baseline (2026-10-31)",
+        "commander": {
+            "commanders": ["Chulane, Teller of Tales"],
+            "uses_partner": False,
+            "commander_identity_override": None,
+        },
+        "cards": cards,
+        "source": "data/decks/chulane_current.txt",
+        "total_cards": total,
+    }
+
+
+def test_chulane_20261031_snapshot_preserves_pre_e31_deck() -> None:
+    """Refs #2125: archived baseline must keep the exact 100-card pre-E31 Chulane list."""
+    root = Path(__file__).resolve().parents[2]
+    snapshot = _load_chulane_20261031_snapshot(root)
+    cards = snapshot["cards"]
+    assert isinstance(cards, list)
+    assert snapshot["deck_id"] == "chulane-current"
+    assert snapshot["total_cards"] == 100
+    assert sum(int(row["quantity"]) for row in cards if row["zone"] == "commander") == 1
+    assert sum(int(row["quantity"]) for row in cards if row["zone"] == "main") == 99
+    names = {str(row["oracle_name"]) for row in cards}
+    assert {
+        "Erdwal Illuminator",
+        "Mechanized Production",
+        "Open the Armory",
+        "Shimmer Dragon",
+        "Tangletrove Kelp",
+        "Tezzeret, Betrayer of Flesh",
+    } <= names
+    assert names.isdisjoint(
+        {
+            "Augur of Autumn",
+            "Avacyn's Pilgrim",
+            "Beast Within",
+            "Cultivate",
+            "Hydroid Krasis",
+            "Path to Exile",
+        }
+    )
+
+
 @pytest.mark.external
 def test_real_engine_seed_2123004_survives_nested_mana_cancellation(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -1649,13 +1725,9 @@ def test_real_engine_seed_2123004_survives_nested_mana_cancellation(
     _engine_or_skip(tmp_path)
     monkeypatch.setenv("ENGINE_RUNTIME_DIRECTORY", str(tmp_path / "engine-runtime"))
     root = Path(__file__).resolve().parents[2]
-    snapshot = json.loads(
-        (root / "data/decks/deckbau/chulane_current.json").read_text(encoding="utf-8")
-    )
-    snapshot["deck_id"] = "chulane-current"
-    # Match the saved Studio revision's engine-input ordering without requiring
-    # a copy of the owner's Studio database in the test environment.
-    snapshot["cards"].sort(key=lambda row: (row["zone"], row["oracle_name"]))
+    # Keep the pre-E31 2026-10-31 list so turn 33 / response 468 reproduces identically,
+    # sorted to match the saved Studio revision's engine-input ordering.
+    snapshot = _load_chulane_20261031_snapshot(root)
     own = tmp_path / "chulane-current.json"
     own.write_text(json.dumps(snapshot), encoding="utf-8")
     precons = {deck_id: path for deck_id, _n, _c, _y, path in launch._precons()}

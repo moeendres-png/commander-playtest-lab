@@ -1324,6 +1324,14 @@ const StudioUI = (() => {
     de: "Eine Kombo kann mehr brauchen als die gelisteten Karten, zum Beispiel eine weitere Kreatur im Spiel. Solche Bedingungen stehen nur bei Commander Spellbook.",
   };
 
-  return { comboNote, recall, remember, el, h: el, kids, toast, fail, germanError, englishError, classifyError, renderErrorCard, mapFailureReason, sanitizeTechnicalText, request, api: request, clearSharedCache, busy, loading, skeleton, createBusyView, setControlsBusy, num, pct, numFlex, numSig, simStatusLabel, limitNumber, workspacePageEnglish, workspaceEnglish, workspaceText, withWorkspacePresentation, sourceLayerLabel, dataLayerLabel, importCommandLabel, dataState, effectiveTheme, applyTheme };
+  // Localize repo-seeded deck revision notes in EN mode while preserving stored DB values.
+  function displayDeckNote(note) {
+    const text = note === null || note === undefined ? "" : String(note);
+    if (!text || !pageIsEnglish()) return text;
+    const match = /^Repo-Startdeck aus (.+)$/.exec(text);
+    return match ? `Starter deck from ${match[1]}` : text;
+  }
+
+  return { comboNote, recall, remember, el, h: el, kids, toast, fail, germanError, englishError, displayDeckNote, classifyError, renderErrorCard, mapFailureReason, sanitizeTechnicalText, request, api: request, clearSharedCache, busy, loading, skeleton, createBusyView, setControlsBusy, num, pct, numFlex, numSig, simStatusLabel, limitNumber, workspacePageEnglish, workspaceEnglish, workspaceText, withWorkspacePresentation, sourceLayerLabel, dataLayerLabel, importCommandLabel, dataState, effectiveTheme, applyTheme };
 })();
 

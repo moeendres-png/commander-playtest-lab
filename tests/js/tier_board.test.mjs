@@ -33,3 +33,29 @@ test("without card data the type filter is off instead of guessing", () => {
   assert.equal(T.hasTypes([card("A", { type_line: "", land: null })]), false);
   assert.equal(T.hasTypes([card("A", { type_line: "", land: null }), card("Forest", { type_line: "Basic Land", land: true })]), true);
 });
+
+test("StudioUI.displayDeckNote localizes Repo-Startdeck notes in EN mode only", async () => {
+  const fs = await import("node:fs");
+  const vm = await import("node:vm");
+  const source = fs.readFileSync(new URL("../../src/commander_lab/studio/static/ui.js", import.meta.url), "utf8");
+  const run = (lang) => {
+    const context = {
+      document: { documentElement: { lang, dataset: {} }, getElementById: () => null, addEventListener: () => {} },
+      window: { matchMedia: () => ({ matches: false }) },
+      location: { pathname: "/index.html" },
+      localStorage: { getItem: () => null, setItem: () => {} },
+      console,
+      setTimeout,
+      clearTimeout,
+    };
+    vm.createContext(context);
+    return vm.runInContext(`${source}; StudioUI.displayDeckNote`, context);
+  };
+  const en = run("en");
+  assert.equal(en("Repo-Startdeck aus chulane_current.txt"), "Starter deck from chulane_current.txt");
+  assert.equal(en("My custom note"), "My custom note");
+  assert.equal(en(""), "");
+  const de = run("de");
+  assert.equal(de("Repo-Startdeck aus chulane_current.txt"), "Repo-Startdeck aus chulane_current.txt");
+});
+

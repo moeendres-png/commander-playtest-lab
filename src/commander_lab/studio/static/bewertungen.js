@@ -51,7 +51,7 @@ if (typeof document !== "undefined") (() => {
     ramp: "Ramp", fixing: "Fixing", land: "Land", kartenvorteil: "Card advantage", suche: "Tutor", entfernung: "Removal",
     massenentfernung: "Board wipe", konter: "Counterspell", schutz: "Protection", bounce: "Return to hand", landfall: "Landfall",
     planeswalker: "Planeswalker", motor: "Engine", token: "Tokens", abschluss: "Finisher", rueckholung: "Recursion",
-    stoerung: "Disruption", koerper: "Body without a job", sonstiges: "Other",
+    stoerung: "Disruption", koerper: "Body without a role", sonstiges: "Other",
   };
   const KIND_DE = {
     Creature: "Kreaturen", Planeswalker: "Planeswalker", Instant: "Spontanzauber", Sorcery: "Hexereien",
@@ -129,17 +129,17 @@ if (typeof document !== "undefined") (() => {
   function withoutValue(cards) {
     const sorted = data.by_task
       ? [
-        text("Sorted out during task screening", "Bei der Sichtung nach Aufgaben aussortiert"),
-        text("No role in this commander's plan found during screening; single good cards may still be among them. They have no value.", "Bei der Sichtung nach Aufgaben wurde keine passende Aufgabe im Plan dieses Commanders erkannt. Einzelne gute Karten können darunter sein. Sie haben keinen Wert."),
+        text("Excluded during task screening", "Bei der Sichtung nach Aufgaben aussortiert"),
+        text("No role in this commander's plan was found during screening; individual good cards may still be among them. They have no value.", "Bei der Sichtung nach Aufgaben wurde keine passende Aufgabe im Plan dieses Commanders erkannt. Einzelne gute Karten können darunter sein. Sie haben keinen Wert."),
       ]
       : [
-        text("Sorted out without a new reading", "Ohne neues Lesen aussortiert"),
-        text("An older working value was at most 55, so these cards were not read again. Single good cards may be among them. They have no value.", "Ein älteres Arbeitsurteil lag bei höchstens 55 Punkten, deshalb wurden sie nicht neu gelesen. Einzelne gute Karten können darunter sein. Sie haben keinen Wert."),
+        text("Excluded without re-reading", "Ohne neues Lesen aussortiert"),
+        text("An older working value was at most 55, so these cards were not re-read. Individual good cards may be among them. They have no value.", "Ein älteres Arbeitsurteil lag bei höchstens 55 Punkten, deshalb wurden sie nicht neu gelesen. Einzelne gute Karten können darunter sein. Sie haben keinen Wert."),
       ];
     const rows = [
       ["sorted_out", sorted[0], sorted[1]],
-      ["open", text("Not rated yet", "Noch nicht bewertet"),
-        text("No reading by the current guide. That says nothing about how good a card is.", "Noch nicht nach dem heutigen Leitfaden gelesen. Das sagt nichts darüber, wie gut eine Karte ist.")],
+      ["open", text("Unrated", "Noch nicht bewertet"),
+        text("Not yet read by the current guide. That says nothing about card quality.", "Noch nicht nach dem heutigen Leitfaden gelesen. Das sagt nichts darüber, wie gut eine Karte ist.")],
     ];
     return rows.map(([status, title, why]) => {
       const found = TierBoard.unrated(cards, status);
@@ -250,9 +250,9 @@ if (typeof document !== "undefined") (() => {
             );
       }
       const c = data.counts;
-      const mode = data.by_task ? text(" (rated by task)", " (nach Aufgaben bewertet)") : "";
+      const mode = data.by_task ? text(" (role-rubric readings)", " (nach Aufgaben bewertet)") : "";
       $("coverage").textContent = text(
-        `Data as of ${data.updated}${mode}: ${num(c.rated, 0)} cards read, ${num(c.sorted_out, 0)} sorted out, ${num(c.open, 0)} not rated yet. Of your ${num(c.owned, 0)} cards in this pool, ${num(c.owned_rated, 0)} are rated.`,
+        `Data as of ${data.updated}${mode}: ${num(c.rated, 0)} cards rated, ${num(c.sorted_out, 0)} excluded, ${num(c.open, 0)} unrated. Of your ${num(c.owned, 0)} cards in this pool, ${num(c.owned_rated, 0)} are rated.`,
         `Stand ${data.updated}${mode}: ${num(c.rated, 0)} Karten gelesen, ${num(c.sorted_out, 0)} aussortiert, ${num(c.open, 0)} noch nicht bewertet. Von deinen ${num(c.owned, 0)} Karten in diesem Kartenpool sind ${num(c.owned_rated, 0)} bewertet.`);
       render();
       const wanted = first ? new URLSearchParams(location.hash.slice(1)).get("focus") : chosen;

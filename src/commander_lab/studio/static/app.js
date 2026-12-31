@@ -2315,7 +2315,10 @@ async function diffCandidates() {
   if (state.branch !== "main" && main) options.push({ rev: main.revision_id, label: buildCopy("Latest revision of the main variant", "Neuester Stand der Variante main") });
   for (const item of branches) if (item.revision_id !== state.baseRevision || state.dirty) options.push({ rev: item.revision_id, label: `${buildCopy("Variant ", "Variante ")}${item.branch}${buildCopy(" (current saved revision)", " (aktuell gespeichert)")}` });
   if (historyRows) {
-    for (const row of historyRows) options.push({ rev: row.revision_id, label: `${buildCopy("Saved revision ", "Gespeicherter Stand ")}${row.created_at ? row.created_at.slice(0, 16).replace("T", " ") : ""}${row.note ? " – " + row.note : ""}` });
+    for (const row of historyRows) {
+      const note = row.note ? (StudioUI.displayDeckNote?.(row.note) || row.note) : "";
+      options.push({ rev: row.revision_id, label: `${buildCopy("Saved revision ", "Gespeicherter Stand ")}${row.created_at ? row.created_at.slice(0, 16).replace("T", " ") : ""}${note ? " – " + note : ""}` });
+    }
   }
   for (const other of state.decks) {
     if (other.deck_id === state.deckId) continue;
@@ -5810,7 +5813,7 @@ async function showHistory() {
         h("td", {}, row.created_at.replace("T", " ").replace("Z", "")),
         h("td", {}, row.branch || "–"),
         h("td", { class: "num" }, StudioUI.num(row.cards, 0)),
-        h("td", {}, row.note),
+        h("td", {}, StudioUI.displayDeckNote?.(row.note) || row.note),
         h("td", {}, h("div", { class: "actions" },
           h("button", { type: "button", class: "small", onclick: event => openRevision(row, event.currentTarget) }, buildCopy("Load", "Laden")),
           h("button", { type: "button", class: "small", onclick: () => { state.diffBaseRev = row.revision_id; state.tab = "diff"; closeModal(); renderDeck(); } }, buildCopy("Compare", "Vergleichen")),

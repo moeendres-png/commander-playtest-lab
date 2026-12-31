@@ -24,6 +24,7 @@ from typing import Literal, cast
 
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi import Path as PathParam
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, model_validator
@@ -991,6 +992,57 @@ def _play_only_answer(method: str, path: str, query: str) -> Response | None:
     return missing
 
 
+_RATINGS_NON_STORE_MUTATION_PREFIXES = (
+    "/api/play/",
+    "/api/friends/",
+    "/api/simulations/",
+    "/api/strength",
+    "/api/recommendations",
+)
+
+
+def _accepts_gzip(header: str) -> bool:
+    """Return True when Accept-Encoding permits gzip with a positive quality value."""
+    wildcard: float | None = None
+    for item in header.split(","):
+        parts = [part.strip() for part in item.split(";")]
+        coding = parts[0].lower()
+        if not coding:
+            continue
+        quality = 1.0
+        for param in parts[1:]:
+            if "=" not in param:
+                continue
+            key, value = param.split("=", 1)
+            if key.strip().lower() == "q":
+                try:
+                    quality = float(value.strip())
+                except ValueError:
+                    quality = 0.0
+                break
+        if coding in {"gzip", "x-gzip"}:
+            return quality > 0.0
+        if coding == "*":
+            wildcard = quality
+    return wildcard is not None and wildcard > 0.0
+
+
+class _NegotiatedGZipMiddleware(GZipMiddleware):
+    """Honor Accept-Encoding quality values (e.g. gzip;q=0) before delegating to GZipMiddleware."""
+
+    async def __call__(self, scope: object, receive: object, send: object) -> None:
+        if isinstance(scope, dict) and scope.get("type") == "http":
+            raw_headers = scope.get("headers") or ()
+            accept = next(
+                (v.decode("latin-1") for k, v in raw_headers if k.lower() == b"accept-encoding"),
+                "",
+            )
+            if not _accepts_gzip(accept):
+                await self.app(scope, receive, send)  # type: ignore[arg-type]
+                return
+        await super().__call__(scope, receive, send)  # type: ignore[arg-type]
+
+
 def create_app(data_folder: str | Path | None = None, *, play_only: bool = False) -> FastAPI:
     """The Studio application. ``data_folder`` is the Studio data folder (default: from the
     environment). ``play_only``: only the table with its decks, without collection, deck
@@ -1039,6 +1091,19 @@ def create_app(data_folder: str | Path | None = None, *, play_only: bool = False
 
     app.include_router(friends_web.host_router(friends_table, guest_server))
 
+    app.add_middleware(_NegotiatedGZipMiddleware, minimum_size=1024, compresslevel=6)
+    mutation_lock = threading.Lock()
+    mutation_epoch = 0
+
+    def current_mutation_epoch() -> int:
+        with mutation_lock:
+            return mutation_epoch
+
+    def bump_mutation_epoch() -> None:
+        nonlocal mutation_epoch
+        with mutation_lock:
+            mutation_epoch += 1
+
     @app.middleware("http")
     async def local_only(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
@@ -1053,7 +1118,17 @@ def create_app(data_folder: str | Path | None = None, *, play_only: bool = False
             if play_only
             else None
         )
-        response = alone if alone is not None else await call_next(request)
+        mutates_store = (
+            alone is None
+            and request.method not in {"GET", "HEAD"}
+            and request.url.path.startswith("/api/")
+            and not request.url.path.startswith(_RATINGS_NON_STORE_MUTATION_PREFIXES)
+        )
+        try:
+            response = alone if alone is not None else await call_next(request)
+        finally:
+            if mutates_store:
+                bump_mutation_epoch()
         response.headers["Content-Security-Policy"] = _CSP
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
@@ -4315,14 +4390,32 @@ def create_app(data_folder: str | Path | None = None, *, play_only: bool = False
 
     @app.get("/api/ratings/{deck}")
     def rating_board_route(
-        deck: Literal["tam", "chulane"], players: int = Query(default=6, ge=4, le=8)
+        request: Request,
+        deck: Literal["tam", "chulane"],
+        players: int = Query(default=6, ge=4, le=8),
     ) -> Response:
         """The tier list of one commander at one table size, straight from ``data/ratings``."""
         try:
-            data = rating_board.board(deck, players, data_folder)
+            raw, gz = rating_board.board_json_bytes(
+                deck, players, data_folder, mutation_epoch=current_mutation_epoch()
+            )
         except (OSError, ValueError, sqlite3.Error) as exc:
             raise HTTPException(503, "Card ratings unavailable.") from exc
-        return JSONResponse(data, headers={"Cache-Control": "no-store"})
+        if _accepts_gzip(request.headers.get("accept-encoding", "")):
+            return Response(
+                content=gz,
+                media_type="application/json",
+                headers={
+                    "Content-Encoding": "gzip",
+                    "Vary": "Accept-Encoding",
+                    "Cache-Control": "no-store",
+                },
+            )
+        return Response(
+            content=raw,
+            media_type="application/json",
+            headers={"Vary": "Accept-Encoding", "Cache-Control": "no-store"},
+        )
 
     @app.get("/api/ratings/{deck}/owned/{oracle_id}")
     def rating_owned_route(deck: Literal["tam", "chulane"], oracle_id: str) -> Response:
