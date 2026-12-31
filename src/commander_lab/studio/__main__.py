@@ -682,7 +682,8 @@ def _parser() -> argparse.ArgumentParser:
         help="write the user state (decks, revisions, marks, profiles, TAM prices, play notes) as studio-user-state-3",
     )
     export_state_cmd.add_argument(
-        "--to", help="file or folder (inside the repository only without sensitive text); default: <data>/state-exports/"
+        "--to",
+        help="file or folder (inside the repository only without sensitive text); default: <data>/state-exports/",
     )
     export_state_cmd.add_argument(
         "--check", action="store_true", help="only report what would block the export"
