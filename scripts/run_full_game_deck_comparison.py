@@ -60,6 +60,7 @@ from commander_lab.engine.rules.full_game_comparison import (
     DeckComparisonSpec,
     SwapSpecError,
     aggregate_comparison,
+    align_to_baseline_slots,
     apply_swaps,
     difference_quantiles,
     pairs_needed,
@@ -150,6 +151,8 @@ def swap_variants(baseline: RulesDeckInput, swap_texts: list[str]) -> list[Rules
     seen = {tuple(sorted(baseline.mainboard)): baseline.deck_id}
     for index, text in enumerate(swap_texts, start=1):
         swapped = apply_swaps(baseline, parse_swaps(text))
+        # Hash the order that is played: the games seat the added cards by name order.
+        swapped, _ = align_to_baseline_slots(baseline, swapped)
         variant = with_deck_hash(
             swapped.model_copy(update={"deck_id": f"{baseline.deck_id}#swap{index}"})
         )

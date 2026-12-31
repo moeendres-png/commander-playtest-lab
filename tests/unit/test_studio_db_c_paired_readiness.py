@@ -312,6 +312,11 @@ def test_series_plan_names_the_detectable_difference_and_its_assumptions() -> No
     )
 
 
+def test_validate_series_id_rejects_upper_case_that_no_game_id_may_hold() -> None:
+    with pytest.raises(ValueError):
+        paired_series.validate_series_id("scr-A")
+
+
 def test_validate_series_id_rejects_path_traversal() -> None:
     assert paired_series.validate_series_id("paired-123-1-abcd") == "paired-123-1-abcd"
     for bad in ["../etc/passwd", "foo/bar", "a b", ".hidden", ""]:

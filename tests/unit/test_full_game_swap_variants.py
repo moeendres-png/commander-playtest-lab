@@ -12,6 +12,7 @@ from types import ModuleType
 
 import pytest
 
+from commander_lab.engine.rules.full_game import XmageFullGameRunner
 from commander_lab.engine.rules.full_game_comparison import (
     SwapSpecError,
     align_to_baseline_slots,
@@ -139,6 +140,15 @@ def test_swap_variants_get_their_own_ids_and_a_content_hash() -> None:
     assert all(variant.deck_hash is not None for variant in variants)
     assert len({variants[0].deck_hash, variants[1].deck_hash, baseline.deck_hash}) == 3
     assert variants[1].mainboard[:3] == ("A", "Y", "Z")
+
+
+def test_a_multi_swap_variant_keeps_a_valid_hash_once_it_is_seated_for_play() -> None:
+    cli = _cli()
+    baseline = _deck("A", "B", "C")
+    # Incoming cards against name order: seating them reorders the list that is played.
+    (variant,) = cli.swap_variants(baseline, ["A=>Z;B=>Y"])
+    played, _ = align_to_baseline_slots(baseline, variant)
+    assert played.deck_hash in XmageFullGameRunner._valid_deck_hashes(played)
 
 
 def test_swap_variants_refuse_two_swaps_that_play_the_same_cards() -> None:
