@@ -426,7 +426,8 @@ def planning_baseline(table_size: int) -> dict[str, object]:
 
 
 SERIES_PURPOSES = ("unspecified", "exploration", "confirmation", "control")
-_SAFE_SERIES_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$")
+# Lower case only: the id is the prefix of every game id, and ``games`` refuses anything else.
+_SAFE_SERIES_ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,95}$")
 
 
 class SeriesCancelledError(RuntimeError):
