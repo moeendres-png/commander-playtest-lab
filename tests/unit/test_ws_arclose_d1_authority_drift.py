@@ -18,7 +18,7 @@ import json
 from pathlib import Path
 
 # Live XMage pin: see config/rules_engines.json (primary_engine.commit).
-CANONICAL_XMAGE_PIN = "31e529117ac48124f62da7612f48dda6cea7db75"
+CANONICAL_XMAGE_PIN = "dd51327e3caba10e15933c2133d4272113073a39"
 STALE_XMAGE_PIN = "06d166b098ad36b277edef01116472203d5a047e"
 STALE_FORGE_PIN = "852066bf4f761b302ed17cb011999d8a8fe08ad6"
 
