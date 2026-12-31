@@ -2,7 +2,7 @@
  "schema": "deck-guide/1",
  "deck_id": "custom/chulane",
  "guide_slug": "chulane",
- "deck_name": "Chulane (Ist-Stand 2026-10-31)",
+ "deck_name": "Chulane (Ist-Stand 2026-12-31)",
  "deck_klasse": "FOKUS",
  "evidenz": {
   "kartenfakten": "DIRECTLY_VERIFIED (Scryfall / repo pilot_card_knowledge)",
@@ -11,16 +11,24 @@
   "fokus_zusatz": "Erster Spezialisten-Entwurf fuer dieses Deck (bisher nur GenericCommanderPilot); Parameter MODELED aus Deckliste + Oracle-Fakten, Messwerte DIRECTLY_VERIFIED (M4)"
  },
  "stand_aenderung": {
-  "datum": "2026-10-31",
+  "datum": "2026-12-31",
   "neu": [
-   "Whitemane Lion",
-   "Elvish Mystic"
+   "Augur of Autumn",
+   "Avacyn's Pilgrim",
+   "Beast Within",
+   "Cultivate",
+   "Hydroid Krasis",
+   "Path to Exile"
   ],
   "raus": [
-   "Aether Adept",
-   "Kor Skyfisher"
+   "Erdwal Illuminator",
+   "Mechanized Production",
+   "Open the Armory",
+   "Shimmer Dragon",
+   "Tangletrove Kelp",
+   "Tezzeret, Betrayer of Flesh"
   ],
-  "basis": "Angabe des Owners; Kurve, Rollen, Farbquellen und Pips neu gerechnet aus data/decks/chulane_current.txt mit denselben Formeln wie die Fassung vom 2026-10-22 (deren Zahlen die Rechnung vorher exakt reproduziert hat); Handfelder (Utility-Deltas, Bedrohung, Soll-Zug) unveraendert"
+  "basis": "Owner-Entscheid E31 (docs/analysis-reports/chulane-e29-6swap-20261231.md, +7.50 pp, 95-%-KI [+0.922, +14.078] pp, 160/160 Paare; vorheriger Tausch 2026-10-31: Whitemane Lion + Elvish Mystic IN, Aether Adept + Kor Skyfisher OUT); Kurve, Rollen, Farbquellen und Pips neu gerechnet aus data/decks/chulane_current.txt mit denselben Formeln wie die Fassung vom 2026-10-22; Handfelder (Utility-Deltas, Soll-Zug) unveraendert"
  },
  "commander": [
   "Chulane, Teller of Tales"
@@ -38,7 +46,7 @@
   "Chulane, Teller of Tales": 4
  },
  "haupt_commander": "Chulane, Teller of Tales",
- "commander_soll_zug_basis": "handgesetzt: Chulane MV 5; das Deck fuehrt 36 Laender und 17 Ramp-Rollen (u. a. Arbor Elf, Llanowar Elves, Elvish Mystic, Sakura-Tribe Elder, Nature's Lore) -> Soll-Zug 4 ist die reale Linie, Zug 5 die späte.",
+ "commander_soll_zug_basis": "handgesetzt: Chulane MV 5; das Deck fuehrt 36 Laender und 19 Ramp-Rollen (u. a. Arbor Elf, Avacyn's Pilgrim, Llanowar Elves, Elvish Mystic, Sakura-Tribe Elder, Nature's Lore, Cultivate) -> Soll-Zug 4 ist die reale Linie, Zug 5 die späte.",
  "manabasis": {
   "laender_gesamt": 36,
   "laender_nach_farbe": {
@@ -46,41 +54,41 @@
    "W": 12,
    "G": 15
   },
-  "farbquellen_nichtland": 8,
+  "farbquellen_nichtland": 9,
   "pip_bedarf_frueh": {
    "U": 10,
-   "G": 20,
+   "G": 26,
    "W": 10
   }
  },
  "kurve": {
   "0": 0,
-  "1": 12,
-  "2": 18,
-  "3": 11,
-  "4": 10,
+  "1": 14,
+  "2": 17,
+  "3": 14,
+  "4": 8,
   "5": 8,
-  "6": 3,
-  "7+": 2,
-  "durchschnitt_nonland": 3.02
+  "6": 2,
+  "7+": 1,
+  "durchschnitt_nonland": 2.83
  },
  "rollen": {
-  "mana_source": 39,
-  "ramp": 17,
-  "draw": 16,
-  "selection": 3,
-  "removal": 6,
+  "mana_source": 40,
+  "ramp": 19,
+  "draw": 13,
+  "selection": 2,
+  "removal": 8,
   "counter": 3,
-  "protection": 7,
+  "protection": 6,
   "wipe": 2,
   "recursion": 0,
   "graveyard_hate": 2,
-  "engine": 22,
+  "engine": 18,
   "enabler": 6,
   "payoff": 2,
-  "finisher": 6,
+  "finisher": 4,
   "combat_payoff": 6,
-  "token_source": 13,
+  "token_source": 12,
   "sacrifice_outlet": 0,
   "land_synergy": 6
  },
@@ -90,13 +98,13 @@
   "lands",
   "go_wide_clue"
  ],
- "win_plan": "Chulane ist die Engine: Jede Kreatur zieht eine Karte und legt ggf. ein Land — das Deck spielt billige Kreaturen in Serie, Bounce-Kreaturen (Shrieking Drake, Fleetfoot Panther, Whitemane Lion) holen sie zurueck und wiederholen die Trigger. Zweite Achse: Clues (Lonis, Tireless Tracker, Ethereal Investigator), die Academy Manufactor verdreifacht (Clue+Food+Treasure). Finisher: Psychosis Crawler (jede gezogene Karte = 1 Leben je Gegner), Mechanized Production (Alternativ-Sieg ueber 8 gleichnamige Artefakte), Koma als Top-End; Landfall (Tatyova, Felidar Retreat, Rampaging Baloths) konvertiert die extra Land-Drops in Board.",
+ "win_plan": "Chulane ist die Engine: Jede Kreatur zieht eine Karte und legt ggf. ein Land — das Deck spielt billige Kreaturen in Serie (inkl. Avacyn's Pilgrim als Mana-Dork, Augur of Autumn fuer Topdeck-Laender/-Kreaturen), Bounce-Kreaturen (Shrieking Drake, Fleetfoot Panther, Whitemane Lion) holen sie zurueck und wiederholen die Trigger. Zweite Achse: Clues (Lonis, Tireless Tracker, Ethereal Investigator), die Academy Manufactor verdreifacht (Clue+Food+Treasure). Finisher: Psychosis Crawler (jede gezogene Karte = 1 Leben je Gegner), Hydroid Krasis (skalierender Druck plus Karten/Leben), Koma als Top-End; Landfall (Tatyova, Felidar Retreat, Rampaging Baloths) konvertiert die extra Land-Drops in Board.",
  "schluesselkarten": [
   "Chulane, Teller of Tales",
-  "Tangletrove Kelp",
+  "Augur of Autumn",
   "Koma, Cosmos Serpent",
   "Rampaging Baloths",
-  "Shimmer Dragon",
+  "Hydroid Krasis",
   "Tatyova, Benthic Druid"
  ],
  "keep_test": {
@@ -179,7 +187,7 @@
    {
     "kategorie": "artifact_hate",
     "delta_stufe": 2,
-    "grund": "Clue-/Artefakt-Achse (Manufactor, Mechanized Production, Tezzeret) ist Plan B und Alternativ-Sieg"
+    "grund": "Clue-/Artefakt-Achse (Manufactor, Lonis, Tireless Tracker) ist Plan B"
    },
    {
     "kategorie": "graveyard_hate",
@@ -251,10 +259,8 @@
     "Academy Manufactor",
     "Tireless Tracker",
     "Ethereal Investigator",
-    "Erdwal Illuminator",
     "Detective of the Month",
-    "Serene Sleuth",
-    "Tangletrove Kelp"
+    "Serene Sleuth"
    ],
    "bonus": 0.4,
    "komponente": "card_advantage",
@@ -271,6 +277,7 @@
     "Felidar Retreat",
     "Rampaging Baloths",
     "Oracle of Mul Daya",
+    "Augur of Autumn",
     "Horizon Explorer"
    ],
    "bonus": 0.35,
@@ -283,16 +290,14 @@
    "id": "chulane-finish",
    "karten": [
     "Psychosis Crawler",
-    "Mechanized Production",
-    "Koma, Cosmos Serpent",
-    "Tangletrove Kelp",
-    "Tezzeret, Betrayer of Flesh"
+    "Hydroid Krasis",
+    "Koma, Cosmos Serpent"
    ],
    "bonus": 0.4,
    "komponente": "win_progress",
    "failure_modes": [
     "crawler needs draw volume to matter",
-    "mechanized production is slow without manufactor"
+    "krasis requires high mana to close games"
    ]
   },
   {
@@ -304,6 +309,8 @@
     "Arcane Denial",
     "Negate",
     "Swords to Plowshares",
+    "Path to Exile",
+    "Beast Within",
     "Farewell",
     "Fumigate",
     "Angel of Finality"
@@ -322,7 +329,7 @@
   "ersetzungen": []
  },
  "messung_m4": {
-  "evidenz": "DIRECTLY_VERIFIED (M4-Lauefe, Pin v11, Pilot 1.0.0); gemessen am Deck-Stand 2026-10-22, vor dem Kartentausch vom 2026-10-31",
+  "evidenz": "DIRECTLY_VERIFIED (M4-Lauefe, Pin v11, Pilot 1.0.0); gemessen am Deck-Stand 2026-10-22, vor den Kartentauschen vom 2026-10-31 und 2026-12-31",
   "baseline_spiele": 200,
   "siegquote_basis_arm": "19/200 = 9.5 % (100-Spiele-Analyse-Slice: 8 %; ENDBERICHT gerundet 8 %)",
   "commander_cast_quote": {

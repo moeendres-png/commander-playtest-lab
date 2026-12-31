@@ -1248,6 +1248,9 @@ sinngemäß:
    (tatsächlich strengerer) Aussagekraft genügen.]*
 3. **Tam:** wird Chulane beim Optimieren gleichgestellt, sobald Chulane einen belegten Tausch hat. Bis dahin
    bleibt Chulane das einzige optimierte Deck.
+   *[Umgesetzt 2026-12-31, E31: Belegter 6-für-6-Tausch liegt vor (`docs/analysis-reports/chulane-e29-6swap-20261231.md`,
+   +7,50 Pp., 95-%-KI [+0,922, +14,078] Pp., 160/160 Paare, `SIMULATED_RESULT`, Reifegrad `R1`); Tam ist damit als
+   gleichberechtigtes Optimierungsziel freigeschaltet.]*
 4. **Preise:** bleiben, wie sie sind: nur in den Kauflisten von CPL (`AGENTS.md` §12), in `deckbuild-studio` keine.
 5. **`deckbuild-studio`:** Karten dürfen dort in den Bestand aufgenommen werden. Tierliste und Simulation
    bleiben dort ausgeschlossen (Lesart: Punkt 1 entfällt, der alte Stand gilt).
@@ -1279,6 +1282,23 @@ so nem finder feature“.
 Lesart der Sitzung, Einspruch jederzeit möglich: Beitritt im Browser, Herkunft und Erneuerung der Namensliste sowie
 die Textliste als einziger Weg. Verbinden, Anmeldung und Zugänge bei Cloudflare macht der Owner; danach
 veröffentlicht jeder Merge in `deckbuild-studio` von selbst. Das deckt diese Entscheidung, `AGENTS.md` §8 bleibt.
+
+### E31: Chulane 6-für-6-Tausch als neue Repo-Basis übernommen (2026-12-31)
+
+Der Owner hat am 2026-12-31 freigegeben, den im E29.3-Paarvergleich belegten Chulane-Besitztausch
+(`docs/analysis-reports/chulane-e29-6swap-20261231.md`: +7,50 Pp., 95-%-Student-t-KI [+0,922, +14,078] Pp.,
+160/160 Paare über 40 Seeds `7001..7040` × 4 rotierte Sitze, `SIMULATED_RESULT`, Reifegrad `R1`) als neue
+Repo-Basis zu übernehmen (`data/decks/chulane_current.txt`, `data/decks/deckbau/chulane_current.json`, zugehöriger
+Deck-Leitfaden `data/deck_guides/guides/chulane.json`):
+
+- **Raus (6):** `Erdwal Illuminator`, `Mechanized Production`, `Open the Armory`, `Shimmer Dragon`,
+  `Tangletrove Kelp`, `Tezzeret, Betrayer of Flesh`
+- **Rein (6):** `Augur of Autumn`, `Avacyn's Pilgrim`, `Beast Within`, `Cultivate`, `Hydroid Krasis`,
+  `Path to Exile`
+
+Die Live-Datenbank auf dem Owner-PC bleibt unberührt (`AGENTS.md` §8); die Übernahme dort erfolgt weiterhin nur
+durch den Owner in Studio BUILD. Mit diesem belegten Tausch ist die Voraussetzung aus E29.3 erfüllt, und Tam ist
+als gleichberechtigtes Optimierungsziel neben Chulane freigeschaltet.
 
 ## 3. Was aufgehoben, geändert oder neu ist
 

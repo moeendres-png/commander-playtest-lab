@@ -1642,7 +1642,8 @@ def build_verdict(
     p_val: float | None = eff_p
 
     if standard_error is None:
-        p_val = sign_p
+        # Without a seed-cluster SE (e.g. 1 seed with rotated seats), never leak unclustered sign_p.
+        p_val = eff_p
         key = "NOT_DECIDABLE"
     elif standard_error == 0.0:
         p_val = max(eff_p, seed_sign_p)

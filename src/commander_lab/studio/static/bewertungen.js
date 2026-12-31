@@ -191,7 +191,7 @@ if (typeof document !== "undefined") (() => {
     const addHref = card.owned && card.card_id
       ? `${$("usage").href}#inspect=${encodeURIComponent(card.card_id)}&oracle=${encodeURIComponent(card.oracle_id)}`
       : (targetCardId
-        ? `index.html?commander=${encodeURIComponent(DECKS[deck])}&unowned=1&open=${encodeURIComponent(targetCardId)}`
+        ? `index.html?commander=${encodeURIComponent(DECKS[deck])}&unowned=1&open=${encodeURIComponent(targetCardId)}${card.name ? `&open_name=${encodeURIComponent(card.name)}` : ""}`
         : null);
     const inspect = addHref
       ? h("a", {

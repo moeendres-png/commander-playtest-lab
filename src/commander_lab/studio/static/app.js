@@ -6256,14 +6256,33 @@ function applyOpenCardUrlParam() {
   const urlParams = new URLSearchParams(location.search);
   const openId = (urlParams.get("open") || "").trim();
   if (!openId) return;
-  const card = state.byId.get(openId) || findCardByNameOrId(openId);
+  const openName = (urlParams.get("open_name") || "").trim();
+  const card = state.byId.get(openId) || findCardByNameOrId(openId) || (openName ? findCardByNameOrId(openName) : null);
   if (typeof history !== "undefined" && typeof history.replaceState === "function") {
     urlParams.delete("open");
+    urlParams.delete("open_name");
     urlParams.delete("unowned");
     const rest = urlParams.toString();
     history.replaceState(null, "", location.pathname + (rest ? "?" + rest : ""));
   }
-  if (card) openCard(card);
+  if (card) {
+    openCard(card);
+    return;
+  }
+  const label = openName || openId;
+  const hint = !state.includeUnowned && openId.startsWith("scryfall:")
+    ? buildCopy(
+      "Enable “Include unowned cards” or use “Import text list” to add it.",
+      "Aktiviere „Karten außerhalb der Sammlung“ oder nutze „Textliste importieren“."
+    )
+    : buildCopy(
+      "Use “Import text list” to add it to a deck.",
+      "Nutze „Textliste importieren“, um die Karte ins Deck aufzunehmen."
+    );
+  toast(buildCopy(
+    `${label} is not in the current card pool. ${hint}`,
+    `${label} ist nicht im aktuellen Kartenpool. ${hint}`
+  ));
 }
 function startupFailure(error) {
   const absent = error?.status === 404 && /^commander not in the collection\b/i.test(error.detail || "");

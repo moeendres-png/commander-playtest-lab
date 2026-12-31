@@ -36,5 +36,5 @@ guides must be regenerated; the test fails until they are.
 0 or 1 ramp allowance; the RogShai guide names cards that
 `data/decks/rogshai_current.json` does not hold (it follows the Owner's current list), so the card
 checks of `test_deck_guides.py` skip both Owner guides. The Chulane list is in the repository
-(`data/decks/chulane_current.txt`, the Owner's physical deck, last changed 2026-10-31) and
+(`data/decks/chulane_current.txt`, the Owner's physical deck, last changed 2026-12-31, E31) and
 `tests/unit/test_chulane_deck_list.py` checks its guide against it.

@@ -504,4 +504,11 @@ test("server refusals of a series are worded in English, unknown ones stay as wr
   assert.equal(english("kein nachweisbarer Unterschied ab 5 pp (y = nachweisbar mit 80 % Power)"), "no detectable difference of 5 pp or more (y = detectable with 80% power)");
   assert.equal(run('deckSeriesVerdictText({ belegt: false, urteil: "belegt_besser" })'), "unconfirmed hint in favor of B over A");
   assert.equal(run('deckSeriesVerdictText({ belegt: false, urteil: "belegt_schlechter" })'), "unconfirmed hint in favor of A over B");
+  assert.equal(english("Basis-Deck: XMage unterstützt diese Karten noch nicht: Foo"), "Base deck: XMage does not support these cards yet: Foo");
+  assert.equal(english("Varianten-Deck: Das Piloten-Kartenwissen kennt diese Karten noch nicht: Bar"), "Variant deck: Pilot card knowledge does not know these cards yet: Bar");
+  const de = load("de");
+  de.context.__detail = "Basis-Deck: XMage unterstützt diese Karten noch nicht: Foo";
+  assert.equal(de.run("StudioUI.germanError({ detail: __detail })"), "Basis-Deck: XMage unterstützt diese Karten noch nicht: Foo");
+  de.context.__detail = "Varianten-Deck: Das Piloten-Kartenwissen kennt diese Karten noch nicht: Bar";
+  assert.equal(de.run("StudioUI.germanError({ detail: __detail })"), "Varianten-Deck: Das Piloten-Kartenwissen kennt diese Karten noch nicht: Bar");
 });

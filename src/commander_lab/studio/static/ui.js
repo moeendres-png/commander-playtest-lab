@@ -305,7 +305,7 @@ const StudioUI = (() => {
     const detail = error && error.detail !== undefined ? error.detail : error && error.message !== undefined ? error.message : String(error);
     if (Array.isArray(detail)) return detail.map(pydanticSentence).join(" ");
     const text = String(detail);
-    if (/[äöüß]|Wähle|Teilmenge|Diese Karte|Gib ein|im Deck|Sammlung|nicht erlaubt/.test(text)) return text; // the server already wrote German
+    if (/[äöüß]|Wähle|Teilmenge|Diese Karte|Gib ein|im Deck|Sammlung|nicht erlaubt|Piloten-Kartenwissen/.test(text)) return text; // the server already wrote German
     for (const [pattern, sentence] of KNOWN) if (pattern.test(text)) return sentence;
     return `Das hat nicht geklappt (${text}).`;
   }
@@ -548,6 +548,8 @@ const StudioUI = (() => {
     template("Ungültiges Commander-Deck: {} von {} Karten und {} Commander (erforderlich: genau {} Karten und 1 bis 2 Commander). Bitte vor dem Start im Deckbau anpassen.", "Invalid Commander deck: {} of {} cards and {} commanders (required: exactly {} cards and 1 to 2 commanders). Adjust it in the builder before starting."),
     template("Die Regeln-Engine XMage unterstützt diese Karten noch nicht: {}", "The XMage rules engine does not support these cards yet: {}"),
     template("Das Kartenwissen der KI kennt diese Karten noch nicht: {}", "The AI card knowledge does not know these cards yet: {}"),
+    [/^(Basis-Deck|Varianten-Deck): XMage unterstützt diese Karten noch nicht: (.*)$/, (_, prefix, cards) => `${prefix === "Basis-Deck" ? "Base deck" : "Variant deck"}: XMage does not support these cards yet: ${cards}`],
+    [/^(Basis-Deck|Varianten-Deck): Das Piloten-Kartenwissen kennt diese Karten noch nicht: (.*)$/, (_, prefix, cards) => `${prefix === "Basis-Deck" ? "Base deck" : "Variant deck"}: Pilot card knowledge does not know these cards yet: ${cards}`],
     template("{}: XMage unterstützt diese Karten noch nicht: {}", "{}: XMage does not support these cards yet: {}"),
     template("{}: Das Piloten-Kartenwissen kennt diese Karten noch nicht: {}", "{}: Pilot card knowledge does not know these cards yet: {}"),
     template("Deck-Snapshot für Revision {} hat keine gültige deck_id.", "Deck snapshot for revision {} has no valid deck_id."),

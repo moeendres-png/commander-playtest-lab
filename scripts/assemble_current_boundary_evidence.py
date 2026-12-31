@@ -758,11 +758,24 @@ def _af11_adjudication_checks(
     if prior_gates is None:
         issues.append("this run's AF00-AF10 gates were not supplied to AF11")
     else:
-        live_gates = {
-            gate["gate"]: gate.get("verdict")
-            for gate in prior_gates
-            if isinstance(gate, dict) and "gate" in gate
-        }
+        live_gates: dict[str, Any] = {}
+        duplicate_gates: list[str] = []
+        for gate in prior_gates:
+            if not isinstance(gate, dict) or "gate" not in gate:
+                continue
+            gate_id = gate["gate"]
+            verdict = gate.get("verdict")
+            if gate_id in live_gates:
+                duplicate_gates.append(str(gate_id))
+                if live_gates[gate_id] == "PASS" and verdict != "PASS":
+                    live_gates[gate_id] = verdict
+            else:
+                live_gates[gate_id] = verdict
+        if duplicate_gates:
+            issues.append(
+                "this run supplied duplicate AF00-AF10 gate entries: "
+                f"{sorted(set(duplicate_gates))}"
+            )
         non_pass_live = [
             f"AF{index:02d}={live_gates.get(f'AF{index:02d}', 'MISSING')}"
             for index in range(11)
@@ -810,15 +823,19 @@ def _af11_adjudication_checks(
     if runtime is None:
         return issues
     runtime_commit = str(runtime.get("candidate_commit") or "")
+    runtime_artifact = str(runtime.get("engine_artifact_sha256") or "")
     freeze = cfg.get("architecture_freeze") or {}
     freeze_epoch = str(freeze.get("evidence_epoch") or "")
     freeze_commit = str(freeze.get("engine_commit") or "")
+    freeze_artifact = str(freeze.get("engine_artifact_sha256") or "")
     is_signed_freeze_epoch = (
         freeze.get("status") == "CLAIMED"
         and freeze.get("selected_provider") == candidate
         and effective == freeze_epoch
         and bool(freeze_commit)
         and runtime_commit == freeze_commit
+        and bool(freeze_artifact)
+        and runtime_artifact == freeze_artifact
     )
     is_adjudicated_pin_epoch = bool(pinned) and runtime_commit == pinned
     if not (is_signed_freeze_epoch or is_adjudicated_pin_epoch):

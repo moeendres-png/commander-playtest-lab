@@ -820,6 +820,67 @@ def test_af11_red_control_freeze_epoch_rejected_if_freeze_not_claimed(tmp_path: 
     ]
 
 
+def test_af11_red_control_duplicate_gate_entry_never_masks_failure(tmp_path: Path) -> None:
+    """Duplicate live gate entries fail closed even if a later entry says PASS."""
+    asm = _assembler_module()
+    per_candidate = {"xmage": _af11_run_identity(_af11_adjudicated_pin())}
+    gates = _af11_passing_prior_gates()
+    next(g for g in gates if g["gate"] == "AF06")["verdict"] = "FAIL"
+    gates.append({"gate": "AF06", "verdict": "PASS"})
+    measured = asm._af11_measure(
+        per_candidate,
+        "xmage",
+        per_candidate["xmage"],
+        _af11_root(tmp_path),
+        prior_gates=gates,
+    )
+    assert measured["verdict"] == "UNKNOWN"
+    assert any("duplicate AF00-AF10 gate entries" in line for line in measured["limitations"]), (
+        measured["limitations"]
+    )
+    assert any("AF06=FAIL" in line for line in measured["limitations"]), measured["limitations"]
+
+
+def test_af11_red_control_freeze_epoch_rejected_when_artifact_sha_mismatches(
+    tmp_path: Path,
+) -> None:
+    """Freeze basis epoch check must match engine_artifact_sha256 as well as commit."""
+    asm = _assembler_module()
+    root = _af11_root(tmp_path)
+    new_pin = "c" * 40
+    config = json.loads((root / "config/rules_engines.json").read_text(encoding="utf-8"))
+    freeze_epoch = config["architecture_freeze"]["evidence_epoch"]
+    _af11_copy_epoch(root, freeze_epoch)
+    _af11_edit(
+        root,
+        "config/rules_engines.json",
+        lambda d: (
+            d["primary_engine"].update(commit=new_pin),
+            d["architecture_freeze"].update(engine_artifact_sha256="f" * 64),
+        ),
+    )
+    _af11_edit(
+        root,
+        asm.AF11_ADJUDICATION,
+        lambda d: (
+            d["integration_topology"].update(engine_commit=new_pin),
+            d["owner_selection"].update(effective_epoch=freeze_epoch),
+        ),
+    )
+    per_candidate = {"xmage": _af11_run_identity(new_pin)}
+    measured = asm._af11_measure(
+        per_candidate,
+        "xmage",
+        per_candidate["xmage"],
+        root,
+        prior_gates=_af11_passing_prior_gates(),
+    )
+    assert measured["verdict"] == "UNKNOWN"
+    assert any("ran another engine pin" in line for line in measured["limitations"]), measured[
+        "limitations"
+    ]
+
+
 def test_af11_is_measured_after_live_af00_af10_gates_in_assemble() -> None:
     """Structural guard: assemble() must derive AF00-AF10 first and pass them to _af11_measure."""
     source = ASSEMBLER.read_text(encoding="utf-8")

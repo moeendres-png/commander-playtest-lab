@@ -842,6 +842,7 @@ def test_compare_decks_cli_validates_bounds_and_seats_before_loading_files(
         }
 
     monkeypatch.setattr(paired_comparison, "run_comparison_series", fake_run)
+    monkeypatch.setattr(studio_cli, "series_engine", lambda *a, **kw: None)
     rotate_code = studio_cli.main(
         [
             "--data",
@@ -2908,3 +2909,23 @@ def test_seed_sign_evidence_survives_look_and_result(
             "completed": seeds,
             "p_value": seed_p,
         }
+
+
+def test_build_verdict_does_not_leak_unclustered_sign_p_when_se_is_none() -> None:
+    """1 seed with 4 rotated seats has no cluster SE: never leak pair-level sign_p (0.125)."""
+    from commander_lab.engine.rules.full_game_comparison import sign_test_p_value
+
+    pairs = [{"seed": 42, "seat": seat, "difference": 1.0, "opponents": []} for seat in range(4)]
+    assert sign_test_p_value(4, 0) == pytest.approx(0.125)
+    verdict = paired_comparison.build_verdict(
+        pairs,  # type: ignore[arg-type]
+        budget_pairs=4,
+        difference_pp=100.0,
+        difference_ci95_pp=None,
+        decision_ci_pp=None,
+        detectable_difference_pp=None,
+        standard_error=None,
+        alpha=0.05,
+    )
+    assert verdict["key"] == "NOT_DECIDABLE"
+    assert verdict["p_value"] == 1.0
