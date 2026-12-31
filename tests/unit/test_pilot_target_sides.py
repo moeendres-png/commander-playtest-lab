@@ -583,3 +583,88 @@ def test_the_same_board_without_the_convoke_prompt_keeps_the_old_pick() -> None:
     # beneficial target on the same board still takes the most valuable own permanent.
     request = _convoke_request(_convoke_board(), prompt="Select a target")
     assert _choose(request) == ["bf-baloth"]
+
+
+def test_angel_of_indemnity_reanimates_high_value_permanent_despite_encore_reminder_text() -> None:
+    """Angel of Indemnity's Encore reminder text must not invert its ETB recursion target."""
+    state = _state(step="precombat_main")
+    _strong_actor(state)
+    _bury(
+        state,
+        0,
+        ("gy-mtn", "Mountain"),
+        ("gy-plains", "Plains"),
+        ("gy-mind", "Mind Stone"),
+        ("gy-drumbellower", "Drumbellower"),
+        ("gy-serra", "Serra Paragon"),
+        ("gy-teshar", "Teshar, Ancestor's Apostle"),
+    )
+    options = [
+        _grave("gy-mtn", "Mountain"),
+        _grave("gy-plains", "Plains"),
+        _grave("gy-mind", "Mind Stone"),
+        _grave("gy-drumbellower", "Drumbellower"),
+        _grave("gy-serra", "Serra Paragon"),
+        _grave("gy-teshar", "Teshar, Ancestor's Apostle"),
+    ]
+    request = _grave_request(
+        "putcardinplay",
+        options,
+        state,
+        source="Angel of Indemnity",
+        prompt="Select a permanent card with mana value 4 or less from your graveyard",
+    )
+    assert _choose(request) == ["gy-teshar"]
+
+
+def test_sevinnnes_reclamation_reanimates_nonland_permanent_over_basic_land() -> None:
+    state = _state(step="precombat_main")
+    _strong_actor(state)
+    _bury(state, 0, ("gy-plains", "Plains"), ("gy-drumbellower", "Drumbellower"))
+    options = [_grave("gy-plains", "Plains"), _grave("gy-drumbellower", "Drumbellower")]
+    request = _grave_request(
+        "putcardinplay",
+        options,
+        state,
+        source="Sevinne's Reclamation",
+        prompt="Select a permanent card with mana value 3 or less from your graveyard",
+    )
+    assert _choose(request) == ["gy-drumbellower"]
+
+
+def test_crop_rotation_preserves_sole_island_and_sacrifices_redundant_forest() -> None:
+    """When sacrificing an own land (Crop Rotation), redundant colour sources go first."""
+    state = _state(step="precombat_main")
+    state.setdefault("commander_status", []).append(
+        {
+            "owner_id": ACTOR,
+            "name": "Chulane, Teller of Tales",
+            "commander_damage_to_player": [],
+            "casts_from_command": 0,
+        }
+    )
+    state["players"][0]["hand"] = [{"object_id": "h-drake", "name": "Shrieking Drake"}]
+    state["players"][0]["battlefield"] = []
+    _give(
+        state,
+        0,
+        _perm("land-i", "Island", 0, 0),
+        _perm("land-f1", "Forest", 0, 0),
+        _perm("land-f2", "Forest", 0, 0),
+        _perm("land-f3", "Forest", 0, 0),
+        _perm("land-p1", "Plains", 0, 0),
+        _perm("land-p2", "Plains", 0, 0),
+    )
+    options = [
+        _permanent("land-i", "Island"),
+        _permanent("land-f1", "Forest"),
+        _permanent("land-f2", "Forest"),
+        _permanent("land-f3", "Forest"),
+        _permanent("land-p1", "Plains"),
+        _permanent("land-p2", "Plains"),
+    ]
+    request = _target_request("sacrifice", options, state, source="Crop Rotation")
+    request["decision_class"] = "choose_object"
+    request["prompt"] = "Select a land to sacrifice"
+    chosen = _choose(request)
+    assert chosen[0] in {"land-f1", "land-f2", "land-f3"}

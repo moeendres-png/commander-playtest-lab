@@ -567,3 +567,91 @@ def test_spreading_still_reaches_a_menace_attacker_that_must_be_blocked(attacker
         if answers["myr-0"] == answers["myr-1"] == [names[-1]]:
             return
     raise AssertionError("the two blockers never met on the attacker that must be blocked")
+
+
+def test_enrage_attacker_is_not_blocked_non_lethally_at_healthy_life() -> None:
+    """Chulane (2/4) at 38 life must not deal non-lethal damage into Bellowing Aegisaur (3/5)."""
+    state = _state(
+        actor_board=[_card("chulane", "Chulane, Teller of Tales", 2, 4)],
+        opponent_board=[_card("aegisaur", "Bellowing Aegisaur", 3, 5)],
+        actor_life=38,
+    )
+    state["commander_status"].append(
+        {
+            "owner_id": "actor",
+            "name": "Chulane, Teller of Tales",
+            "commander_damage_to_player": [],
+            "casts_from_command": 1,
+        }
+    )
+    assert _declare(_policy(), state, {"chulane": ["aegisaur"]}) == {"chulane": []}
+
+    # Control 1: a lethal 5/5 blocker still kills Bellowing Aegisaur cleanly.
+    lethal_state = _state(
+        actor_board=[_card("angel", "Angel of Indemnity", 5, 5)],
+        opponent_board=[_card("aegisaur", "Bellowing Aegisaur", 3, 5)],
+        actor_life=38,
+    )
+    assert _declare(_policy(), lethal_state, {"angel": ["aegisaur"]}) == {"angel": ["aegisaur"]}
+
+    # Control 2: a 0/5 wall deals 0 damage (does not trigger Enrage) and still blocks.
+    wall_state = _state(
+        actor_board=[_card("wall", "Fixture Wall", 0, 5)],
+        opponent_board=[_card("aegisaur", "Bellowing Aegisaur", 3, 5)],
+        actor_life=38,
+    )
+    assert _declare(_policy(), wall_state, {"wall": ["aegisaur"]}) == {"wall": ["aegisaur"]}
+
+    # Control 3: at lethal life (3 life vs 3 power), Chulane still blocks to survive.
+    low_life_state = _state(
+        actor_board=[_card("chulane", "Chulane, Teller of Tales", 2, 4)],
+        opponent_board=[_card("aegisaur", "Bellowing Aegisaur", 3, 5)],
+        actor_life=3,
+    )
+    assert _declare(_policy(), low_life_state, {"chulane": ["aegisaur"]}) == {
+        "chulane": ["aegisaur"]
+    }
+
+
+def test_commander_avoids_risky_one_toughness_margin_non_lethal_block_at_healthy_life() -> None:
+    """Engine commander (2/4) skips a risky non-lethal block into a vanilla 3/5 at 38 life."""
+    state = _state(
+        actor_board=[_card("chulane", "Chulane, Teller of Tales", 2, 4)],
+        opponent_board=[_card("brute", "Fixture Brute", 3, 5)],
+        actor_life=38,
+    )
+    state["commander_status"].append(
+        {
+            "owner_id": "actor",
+            "name": "Chulane, Teller of Tales",
+            "commander_damage_to_player": [],
+            "casts_from_command": 1,
+        }
+    )
+    assert _declare(_policy(), state, {"chulane": ["brute"]}) == {"chulane": []}
+
+
+def test_sequential_blockers_do_not_pile_onto_already_cleanly_killed_attacker() -> None:
+    """Once Angel of Indemnity (5/5) cleanly kills Psychosis Crawler (2/2), others stay home."""
+    state = _state(
+        actor_board=[
+            _card("angel", "Angel of Indemnity", 5, 5),
+            _card("retriever", "Relic Retriever", 2, 1),
+            _card("spirit", "Spirit Token", 3, 2),
+            _card("warsinger", "Venerable Warsinger", 3, 3),
+        ],
+        opponent_board=[_card("crawler", "Psychosis Crawler", 2, 2)],
+        actor_life=9,
+    )
+    frames = {
+        "angel": ["crawler"],
+        "retriever": ["crawler"],
+        "spirit": ["crawler"],
+        "warsinger": ["crawler"],
+    }
+    assert _declare(_policy(), state, frames) == {
+        "angel": ["crawler"],
+        "retriever": [],
+        "spirit": [],
+        "warsinger": [],
+    }

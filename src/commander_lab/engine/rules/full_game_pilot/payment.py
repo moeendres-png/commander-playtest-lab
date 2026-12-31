@@ -135,6 +135,92 @@ _PAID_CAST_PROMPT = re.compile(r"\ACast (?P<name>.+)\? \(You still pay the costs
 _CAST_PAYMENT_TEXT = re.compile(r"\b(?:cast|pay|instead)\b", re.IGNORECASE)
 # The card feed tags created token types as keywords too (Magma Opus: Treasure).
 _NON_PAYMENT_KEYWORDS = frozenset({"Treasure"})
+# Alternative or special cost labels where printed mana cost is not what is paid.
+_NON_STANDARD_CAST_LABEL = (
+    "flashback",
+    " using ",
+    "free",
+    "without paying",
+    "alternative",
+    "morph",
+    "disguise",
+    "plot",
+    "foretell",
+    "madness",
+    "overload",
+    "evoke",
+    "prototype",
+    "blitz",
+    "dash",
+    "escape",
+    "disturb",
+    "adventure",
+    "miracle",
+    "bestow",
+    "spectacle",
+    "surge",
+    "prowl",
+    "cleave",
+    "mutate",
+    "retrace",
+    "jump-start",
+    "encore",
+    "emerge",
+    "bargain",
+    "harmonize",
+    "impending",
+    "freerunning",
+    "warp",
+    "web-slinging",
+    "sneak",
+)
+_COST_ALTERING_KEYWORDS = frozenset(
+    {
+        "affinity",
+        "assist",
+        "bargain",
+        "bestow",
+        "blitz",
+        "cleave",
+        "convoke",
+        "dash",
+        "delve",
+        "disguise",
+        "disturb",
+        "emerge",
+        "escape",
+        "evoke",
+        "flashback",
+        "foretell",
+        "freerunning",
+        "harmonize",
+        "impending",
+        "improvise",
+        "jump-start",
+        "madness",
+        "miracle",
+        "morph",
+        "mutate",
+        "ninjutsu",
+        "offering",
+        "overload",
+        "plot",
+        "prototype",
+        "prowl",
+        "retrace",
+        "sneak",
+        "spectacle",
+        "surge",
+        "undaunted",
+        "warp",
+        "web-slinging",
+    }
+)
+_ANY_COLOR_SPEND_RE = re.compile(
+    r"as though it were mana of any|mana of any (?:type|color) can be spent"
+    r"|spend mana as though",
+    re.IGNORECASE,
+)
 
 
 def _option_spends_own_source(label: str, metadata: Mapping[str, object]) -> bool:
@@ -774,6 +860,132 @@ class _PaymentDecisions(_PolicyState):
         if extra.reveal_kind is None:
             return True
         return reveal_alternative_in_hand(state, actor_id, name, extra.reveal_kind) is False
+
+    def _spell_mana_unpayable(
+        self,
+        option: Mapping[str, object],
+        state: dict[str, object],
+        mana_options: Sequence[Mapping[str, object]],
+    ) -> bool:
+        """Strictly conservative check for normal spells provably unpayable from live mana options.
+
+        Only fires when the engine offered live ``mana_ability`` options alongside the cast (never
+        on synthetic unit fixtures with no mana options), and bails out conservatively on any cost
+        reducer, alternative/special cast, X spell, static mana modifier, or any-color spending
+        permission. Eliminates unpayable cast attempts like Scion of Calamity ({3}{G}{G}) or Ao,
+        the Dawn Sky ({3}{W}{W}) with zero green/white sources.
+        """
+        if not mana_options:
+            return False
+        metadata = option.get("metadata")
+        if not isinstance(metadata, dict) or metadata.get("ability_type") != "spell":
+            return False
+        label = str(option.get("label") or "").casefold()
+        if "cast " not in label or any(word in label for word in _NON_STANDARD_CAST_LABEL):
+            return False
+        name = str(metadata.get("source_name") or "")
+        facts = card_facts(name)
+        if facts is None or " // " in facts.name:
+            return False
+        if any(kw.casefold() in _COST_ALTERING_KEYWORDS for kw in facts.keywords):
+            return False
+        printed = _printed_spell_cost(name)
+        if (
+            printed is None
+            or "{x}" in printed.casefold()
+            or _ANY_COLOR_SPEND_RE.search(facts.oracle_text)
+            or "instead of paying" in facts.oracle_text.casefold()
+            or "rather than pay" in facts.oracle_text.casefold()
+        ):
+            return False
+        for player in players(state):
+            if board_lowers_costs(state, str(player.get("player_id") or "")):
+                return False
+            battlefield = player.get("battlefield")
+            for item in battlefield if isinstance(battlefield, list) else ():
+                rules = item.get("abilities") if isinstance(item, dict) else None
+                if not isinstance(rules, list):
+                    return False
+                for rule in rules:
+                    if not isinstance(rule, str):
+                        return False
+                    text = rule.casefold()
+                    if "mana" in text and (
+                        not _ADDS_MANA_RULE.search(rule)
+                        or any(
+                            word in text
+                            for word in ("whenever", "instead", "additional", "twice", "as though")
+                        )
+                    ):
+                        return False
+        actor = self._actor(state)
+        for zone in ("battlefield", "graveyard", "exile"):
+            zone_items = actor.get(zone)
+            if not isinstance(zone_items, list):
+                continue
+            for item in zone_items:
+                if not isinstance(item, dict):
+                    continue
+                item_facts = card_facts(str(item.get("name") or ""))
+                if item_facts is not None and _ANY_COLOR_SPEND_RE.search(item_facts.oracle_text):
+                    return False
+        live_offer: list[Mapping[str, object]] = []
+        pool = actor.get("mana_pool")
+        if isinstance(pool, Mapping):
+            for kind, amount in pool.items():
+                if isinstance(amount, int) and amount > 0:
+                    live_offer.append(
+                        {
+                            "option_type": "mana_pool",
+                            "option_id": f"pool:{kind}",
+                            "metadata": {"mana_type": str(kind), "mana_available": amount},
+                        }
+                    )
+        live_offer.extend(mana_options)
+        return can_pay(live_offer, printed) is False
+
+    def _dead_floating_mana_conversion(
+        self,
+        option: Mapping[str, object],
+        state: dict[str, object],
+        *,
+        has_non_mana_action: bool,
+    ) -> bool:
+        """Whether a costed priority mana ability (e.g. Sunscorched Divide) has nothing to fund.
+
+        When the priority window has no affordable or deferred non-mana action and the actor has
+        no non-land cards in hand or command zone (or none that want the colours produced),
+        converting floating mana only drains it at step end (CR 106.4).
+        """
+        if has_non_mana_action:
+            return False
+        metadata = option.get("metadata")
+        meta = metadata if isinstance(metadata, dict) else {}
+        if self._floats_mana_only(meta):
+            return False
+        actor = self._actor(state)
+        hand = actor.get("hand")
+        if not isinstance(hand, list):
+            return False
+        command = actor.get("command")
+        command_items = command if isinstance(command, list) else []
+        needed_colors: set[str] = set()
+        has_nonland_card = False
+        for card in (*hand, *command_items):
+            if not isinstance(card, dict):
+                continue
+            facts = card_facts(str(card.get("name") or ""))
+            if facts is None:
+                return False  # unknown card in hand/command: do not assume colours unused
+            if not facts.is_land:
+                has_nonland_card = True
+                needed_colors.update(c.casefold() for c in facts.pips())
+        if not has_nonland_card:
+            return True
+        produced = _option_produced_letters(option) or mana_produced_letters(
+            str(option.get("label") or "")
+        )
+        return produced is not None and not (produced & needed_colors)
 
     def _targets_the_discount_pays_for(
         self,

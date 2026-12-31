@@ -19,6 +19,7 @@ import pytest
 
 from commander_lab.engine.rules import full_game_pilot_payment_plan as plan
 from commander_lab.engine.rules.full_game_pilot_payment_plan import (
+    can_pay,
     completing_options,
     completing_outcomes,
     parse_ability,
@@ -632,3 +633,214 @@ def test_compiled_completes_matches_reference_solver() -> None:
             plan._completes(hard, abilities, useful)
     finally:
         plan._NODE_CAP = orig_cap
+
+
+def test_unpayable_colored_pips_prune_immediately_without_hitting_node_cap() -> None:
+    """Scion of Calamity ({3}{G}{G}) with 6 non-green lands proves unpayable without backtracking."""
+    options = [
+        _CANCEL,
+        _tap("snarl-u", "Frostboil Snarl", "{U}", source="snarl"),
+        _tap("snarl-r", "Frostboil Snarl", "{R}", source="snarl"),
+        _tap("swamp", "Swamp", "{B}"),
+        _tap("hollow-u", "Sunken Hollow", "{U}", source="hollow"),
+        _tap("hollow-b", "Sunken Hollow", "{B}", source="hollow"),
+        _tap("marsh-b", "Smoldering Marsh", "{B}", source="marsh"),
+        _tap("marsh-r", "Smoldering Marsh", "{R}", source="marsh"),
+        _tap("mountain", "Mountain", "{R}"),
+        _tap("passage", "Rogue's Passage", "{C}"),
+    ]
+    orig_cap = plan._NODE_CAP
+    try:
+        # Must prune at the upper bound before exploring even 1 search node.
+        plan._NODE_CAP = 1
+        assert completing_options(options, "{3}{G}{G}") == frozenset()
+        assert can_pay(options[1:], "{3}{G}{G}") is False
+        assert can_pay(options[1:], "{3}{W}{W}") is False
+    finally:
+        plan._NODE_CAP = orig_cap
+
+
+def test_reachability_upper_bound_never_rejects_payable_hybrid_phyrexian_or_any_color() -> None:
+    """Soundness controls: hybrid, Phyrexian, filter-land, and any-color costs stay payable."""
+    hybrid_opts = [_CANCEL, _tap("mountain", "Mountain", "{R}")]
+    assert can_pay(hybrid_opts[1:], "{R/W}") is True
+    assert completing_options(hybrid_opts, "{R/W}") == frozenset({"mountain"})
+
+    phyrexian_opts = [_CANCEL, _tap("mountain", "Mountain", "{R}")]
+    assert can_pay(phyrexian_opts[1:], "{B/P}{R}") is True
+
+    any_color_opts = [
+        _CANCEL,
+        _option("tower", "mana_ability", "Command Tower — {T}: Add one mana of any color."),
+        _option(
+            "orchard",
+            "mana_ability",
+            "Exotic Orchard — {T}: Add one mana of any color that a land an opponent controls could produce.",
+        ),
+        _tap("mountain", "Mountain", "{R}"),
+        _tap("swamp", "Swamp", "{B}"),
+        _tap("island", "Island", "{U}"),
+    ]
+    assert can_pay(any_color_opts[1:], "{3}{G}{G}") is True
+    assert completing_options(any_color_opts, "{3}{G}{G}") == frozenset(
+        {"tower", "orchard", "mountain", "swamp", "island"}
+    )
+
+
+def test_priority_withholds_unpayable_cast_when_live_mana_options_lack_required_colors() -> None:
+    """Ao, the Dawn Sky ({3}{W}{W}) with 4 non-white lands is withheld so Command Tower is played."""
+    pass_opt = _option("pass", "pass_priority", "Pass priority")
+    play_tower = _option(
+        "play-tower",
+        "play_land",
+        "Play Command Tower",
+        ability_type="play_land",
+        source_name="Command Tower",
+    )
+    cast_ao = _option(
+        "cast-ao",
+        "cast_spell",
+        "Cast Ao, the Dawn Sky",
+        ability_type="spell",
+        source_name="Ao, the Dawn Sky",
+        mana_cost_generic=3,
+        mana_cost_white=2,
+    )
+    live_mana = [
+        _tap("swamp-1", "Swamp", "{B}", source="s1"),
+        _tap("swamp-2", "Swamp", "{B}", source="s2"),
+        _tap("gate", "The Black Gate", "{B}", source="s3"),
+        _tap("river-u", "Underground River", "{U}", source="s4"),
+        _tap("river-b", "Underground River", "{B}", source="s4"),
+    ]
+    state = {
+        "actor_id": "actor",
+        "active_player_id": "actor",
+        "seat": 0,
+        "turn_number": 7,
+        "phase": "precombat_main",
+        "step": "precombat_main",
+        "stack": [],
+        "commander_status": [],
+        "players": [
+            {
+                "player_id": "actor",
+                "seat": 0,
+                "life": 40,
+                "mana_pool": {},
+                "hand": [{"object_id": "h1", "name": "Command Tower"}],
+                "hand_count": 1,
+                "battlefield": [
+                    {
+                        "object_id": "s1",
+                        "name": "Swamp",
+                        "tapped": False,
+                        "abilities": ["{T}: Add {B}."],
+                    },
+                    {
+                        "object_id": "s2",
+                        "name": "Swamp",
+                        "tapped": False,
+                        "abilities": ["{T}: Add {B}."],
+                    },
+                    {
+                        "object_id": "s3",
+                        "name": "The Black Gate",
+                        "tapped": False,
+                        "abilities": ["{T}: Add {B}."],
+                    },
+                    {
+                        "object_id": "s4",
+                        "name": "Underground River",
+                        "tapped": False,
+                        "abilities": ["{T}: Add {U}.", "{T}: Add {B}."],
+                    },
+                ],
+                "graveyard": [],
+                "exile": [],
+                "command": [],
+            },
+            {"player_id": "op-1", "seat": 1, "life": 40, "battlefield": [], "hand_count": 4},
+        ],
+    }
+    response = _policy().decide(
+        {
+            "decision_id": "prio-ao",
+            "decision_offset": 1,
+            "decision_class": "priority",
+            "actor_id": "actor",
+            "prompt": "Priority",
+            "context": {},
+            "legal_options": [pass_opt, play_tower, cast_ao, *live_mana],
+            "pilot_state": state,
+            "minimum_selections": 1,
+            "maximum_selections": 1,
+        }
+    )
+    assert response["selected_option_ids"] == ["play-tower"]
+
+
+def test_priority_keeps_cast_when_any_color_spend_permission_is_present() -> None:
+    """Control: Hostage Taker's any-color permission keeps Ao castable even without white lands."""
+    pass_opt = _option("pass", "pass_priority", "Pass priority")
+    cast_ao = _option(
+        "cast-ao",
+        "cast_spell",
+        "Cast Ao, the Dawn Sky",
+        ability_type="spell",
+        source_name="Ao, the Dawn Sky",
+        mana_cost_generic=3,
+        mana_cost_white=2,
+    )
+    live_mana = [_tap(f"swamp-{i}", "Swamp", "{B}", source=f"s{i}") for i in range(5)]
+    state = {
+        "actor_id": "actor",
+        "active_player_id": "actor",
+        "seat": 0,
+        "turn_number": 7,
+        "phase": "precombat_main",
+        "step": "precombat_main",
+        "stack": [],
+        "commander_status": [],
+        "players": [
+            {
+                "player_id": "actor",
+                "seat": 0,
+                "life": 40,
+                "mana_pool": {},
+                "hand": [],
+                "hand_count": 0,
+                "battlefield": [
+                    *[
+                        {
+                            "object_id": f"s{i}",
+                            "name": "Swamp",
+                            "tapped": False,
+                            "abilities": ["{T}: Add {B}."],
+                        }
+                        for i in range(5)
+                    ],
+                    {"object_id": "ht", "name": "Hostage Taker", "tapped": False, "abilities": []},
+                ],
+                "graveyard": [],
+                "exile": [],
+                "command": [],
+            },
+            {"player_id": "op-1", "seat": 1, "life": 40, "battlefield": [], "hand_count": 4},
+        ],
+    }
+    response = _policy().decide(
+        {
+            "decision_id": "prio-ao-ht",
+            "decision_offset": 1,
+            "decision_class": "priority",
+            "actor_id": "actor",
+            "prompt": "Priority",
+            "context": {},
+            "legal_options": [pass_opt, cast_ao, *live_mana],
+            "pilot_state": state,
+            "minimum_selections": 1,
+            "maximum_selections": 1,
+        }
+    )
+    assert response["selected_option_ids"] == ["cast-ao"]

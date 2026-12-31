@@ -417,3 +417,48 @@ def choose_lands_to_fetch(
         if picked is not None:
             have = _colors_after(picked, have, identity)
     return chosen + remaining
+
+
+def land_sacrifice_key(
+    item: Mapping[str, object],
+    state: Mapping[str, object],
+    *,
+    have: Mapping[str, float],
+    demand: Mapping[str, float],
+    identity: frozenset[str],
+) -> tuple[int, int, float, int, int, int]:
+    """Higher tuple = better own land to sacrifice (preserves scarce colours and utility lands)."""
+    name = str(item.get("name") or "")
+    facts = card_facts(name)
+    tapped = 1 if item.get("tapped") is True else 0
+    if facts is None:
+        return (0, 0, 0.0, 0, tapped, 0)
+    colors = _fetchable(facts, identity) if _is_fetch(facts) else _produced(facts, identity)
+    loses_sole_needed = any(
+        have.get(color, 0.0) <= 1.05 and demand.get(color, 0.0) > 0.0 for color in colors
+    )
+    loses_sole_any = any(have.get(color, 0.0) <= 1.05 for color in colors)
+    # Remaining count of the scarcest colour this land supplies after sacrificing it.
+    min_remaining = (
+        round(min(have.get(color, 0.0) - 1.0 for color in colors), 2) if colors else 99.0
+    )
+    is_basic = 1 if "basic" in facts.type_line.casefold() else 0
+    return (
+        0 if loses_sole_needed else 1,
+        0 if loses_sole_any else 1,
+        min_remaining,
+        is_basic,
+        tapped,
+        -len(colors),
+    )
+
+
+def land_sacrifice_context(
+    state: Mapping[str, object],
+) -> tuple[frozenset[str], dict[str, float], dict[str, float]]:
+    """Precompute (identity, colour_totals, demand) once per land-sacrifice decision."""
+    identity = commander_identity(state)
+    actor = actor_entry(state)
+    have = _colour_totals(board_sources(state, identity))
+    demand = _demand(_plan_cards(state, identity, lands_on_board(actor)))
+    return identity, have, demand

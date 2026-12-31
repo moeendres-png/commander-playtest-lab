@@ -240,7 +240,8 @@ def test_diff_reports_paid_cast_fixes_and_counts_an_additionally_changed_pilot(
     # take, and the one forced graveyard exile #2053 now answers with the cheaper card,
     # the two answers that rest on a card XMage spells without its accents (#2487), and the
     # Relic of Sauron the pilot no longer taps for cards in its own upkeep (#2487), and the
-    # first-strike block that now counts as a free kill (review finding R6-02).
+    # first-strike block that now counts as a free kill (review finding R6-02), and the Lotus
+    # Field two-land sacrifice that now ranks the basic Plains ahead of Sacred Peaks (M6 Phase 1).
     # Every other stateless answer must stay identical.
     changed_rows = [
         (row, outcome)
@@ -248,7 +249,7 @@ def test_diff_reports_paid_cast_fixes_and_counts_an_additionally_changed_pilot(
         if row["stateless"]
         and corpus_tool.answer_key(outcome["answer"]) != corpus_tool.answer_key(row["answer"])
     ]
-    assert len(changed_rows) == 10
+    assert len(changed_rows) == 11
 
     def chosen(row: dict[str, Any], answer: dict[str, Any]) -> dict[str, Any]:
         options = row["request"]["legal_options"]
@@ -315,7 +316,23 @@ def test_diff_reports_paid_cast_fixes_and_counts_an_additionally_changed_pilot(
         for row, outcome in accent_rows
         if row["class"] == "choose_object"
     }
-    assert "changed in total: 10 of" in quiet, quiet
+    land_sac_rows = [
+        (r, o)
+        for r, o in changed_rows
+        if r["class"] == "choose_object" and "(to sacrifice)" in str(r["request"].get("prompt", ""))
+    ]
+    assert len(land_sac_rows) == 1
+    sac_row, sac_outcome = land_sac_rows[0]
+    sac_labels = {o["option_id"]: o["label"] for o in sac_row["request"]["legal_options"]}
+    assert [sac_labels[oid] for oid in sac_row["answer"]["selected_option_ids"]] == [
+        "Sacred Peaks",
+        "Plains",
+    ]
+    assert [sac_labels[oid] for oid in sac_outcome["answer"]["selected_option_ids"]] == [
+        "Plains",
+        "Sacred Peaks",
+    ]
+    assert "changed in total: 11 of" in quiet, quiet
 
     _break_priority_answers(monkeypatch, legal=True)
     assert corpus_tool.diff(args) == 0
@@ -323,7 +340,7 @@ def test_diff_reports_paid_cast_fixes_and_counts_an_additionally_changed_pilot(
     priority_line = next(line for line in loud.splitlines() if line.strip().startswith("priority"))
     changed = int(priority_line.split()[1])
     assert changed > 0, loud
-    assert "changed in total: 10 of" not in loud
+    assert "changed in total: 11 of" not in loud
 
 
 def test_a_full_dump_is_replayed_with_one_policy_per_seed(

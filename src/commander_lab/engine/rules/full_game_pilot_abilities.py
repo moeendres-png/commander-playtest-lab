@@ -495,6 +495,13 @@ def ability_withhold_reason(
         ):
             return "coin_flip_already_waiting"
         return None if _threatened(source, state, own_stack_names) else "risks_it_for_nothing"
+    if (
+        dict_entries(state.get("stack"))
+        and not answers
+        and re.search(r"\breturn target creature you control to its owner'?s hand\b", result)
+    ):
+        # Let own spells/triggers resolve before bouncing an own creature on an empty stack.
+        return "self_bounce_ability_on_own_stack"
     if _LAND_RETURN.search(cost):
         # The land comes back only as this turn's land drop, so there must be one to spare.
         lands_in_hand = any(is_land_entry(card) for card in dict_entries(actor.get("hand")))

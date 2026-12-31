@@ -36,6 +36,7 @@ from commander_lab.agents.card_knowledge import card_facts, evasion
 
 from .full_game_pilot_entries import dict_entries
 from .full_game_pilot_views import (
+    _combat_deaths,
     block_score,
     creature_power,
     creature_toughness_left,
@@ -63,11 +64,19 @@ class BlockRound:
 
     turn: object
     damage: dict[str, float] = field(default_factory=dict)
+    toughness: dict[str, float] = field(default_factory=dict)
     trample: set[str] = field(default_factory=set)
+    indestructible: set[str] = field(default_factory=set)
     unblockable_alone: set[str] = field(default_factory=set)
     commander_lethal: set[str] = field(default_factory=set)
     # blocker id -> {attacker id: damage that block takes off the table}
     prevented: dict[str, dict[str, float]] = field(default_factory=dict)
+    # blocker id -> {attacker id: combat damage this blocker deals to that attacker}
+    assigned_power: dict[str, dict[str, float]] = field(default_factory=dict)
+    # blocker id -> attackers this blocker touches with deathtouch damage
+    assigned_deathtouch: dict[str, set[str]] = field(default_factory=dict)
+    # blocker id -> attackers this blocker already kills cleanly while surviving
+    cleanly_killed: dict[str, set[str]] = field(default_factory=dict)
     # blocker id -> attackers it was offered. Both in the engine's stable asking order: the ids
     # themselves are random per game and must not order anything.
     offers: dict[str, tuple[str, ...]] = field(default_factory=dict)
@@ -235,8 +244,11 @@ def note_attackers(
         power = float(creature_power(attacker))
         damage = power * (2.0 if "double strike" in keywords else 1.0)
         round_.damage[attacker_id] = damage
+        round_.toughness[attacker_id] = float(creature_toughness_left(attacker))
         if "trample" in keywords:
             round_.trample.add(attacker_id)
+        if "indestructible" in keywords:
+            round_.indestructible.add(attacker_id)
         if "menace" in keywords:
             round_.unblockable_alone.add(attacker_id)
         if controller_id != actor_id:
@@ -555,29 +567,64 @@ def urgent_scores(
     return scores
 
 
+def _already_killed(round_: BlockRound, attacker_id: str, *, excluding: str) -> tuple[bool, bool]:
+    """(killed, cleanly_killed) by blockers recorded earlier in this round, excluding ``excluding``."""
+    if attacker_id in round_.indestructible or attacker_id not in round_.toughness:
+        return False, False
+    toughness = round_.toughness[attacker_id]
+    if toughness <= 0.0:
+        return False, False
+    cleanly = any(
+        attacker_id in killed
+        for other, killed in round_.cleanly_killed.items()
+        if other != excluding
+    )
+    if cleanly:
+        return True, True
+    if any(
+        attacker_id in touched
+        for other, touched in round_.assigned_deathtouch.items()
+        if other != excluding
+    ):
+        return True, False
+    assigned = sum(
+        powers.get(attacker_id, 0.0)
+        for other, powers in round_.assigned_power.items()
+        if other != excluding
+    )
+    return assigned >= toughness, False
+
+
 def settled_scores(
     round_: BlockRound,
     blocker_id: str,
     options: Sequence[Mapping[str, object]],
     ordinary: Sequence[float],
     chump: Sequence[bool],
+    survives: Sequence[bool] | None = None,
 ) -> list[float]:
-    """The ordinary scores, except that a chump block does not go on an attacker already blocked.
+    """Ordinary scores, capping redundant blocks onto an attacker already covered or killed.
 
     Each blocker is judged alone, so two creatures sent to chump the same lethal-looking attacker
-    both die for one attacker's damage. A block that survives or kills is left alone (a second
-    blocker that finishes the attacker is worth having).
+    both die for one attacker's damage, and multiple blockers piled onto a small attacker already
+    cleanly killed by an earlier blocker waste blockers for zero extra gain. When an earlier
+    blocker dies trading with the attacker, a surviving blocker is still allowed to join if its
+    ordinary score calls for it, while another dying blocker is capped.
     """
     scores: list[float] = []
-    for option, base, is_chump in zip(options, ordinary, chump, strict=True):
+    for index, (option, base, is_chump) in enumerate(zip(options, ordinary, chump, strict=True)):
         metadata = option.get("metadata")
         meta = metadata if isinstance(metadata, dict) else {}
         attacker_id = str(meta.get("attacker_id") or "")
-        settled = (
-            is_chump
-            and attacker_id in round_.damage
+        covered = (
+            attacker_id in round_.damage
             and _remaining(round_, attacker_id, excluding=blocker_id) <= 0.0
         )
+        settled = covered and is_chump
+        if covered and not settled and attacker_id not in round_.unblockable_alone:
+            killed, cleanly_killed = _already_killed(round_, attacker_id, excluding=blocker_id)
+            if cleanly_killed or (killed and survives is not None and not survives[index]):
+                settled = True
         scores.append(min(base, 0.0) if settled else base)
     return scores
 
@@ -590,8 +637,22 @@ def record_blocks(
 ) -> None:
     """Remember what this blocker's answer takes off the table, replacing an earlier answer."""
     blocker = permanent_owner(blocker_id, state)
-    toughness = float(creature_toughness_left(blocker[1])) if blocker is not None else 0.0
+    blocker_item = blocker[1] if blocker is not None else None
+    toughness = float(creature_toughness_left(blocker_item)) if blocker_item is not None else 0.0
+    blocker_power = float(creature_power(blocker_item)) if blocker_item is not None else 0.0
+    blocker_keywords = (
+        evasion(
+            card_facts(str(blocker_item.get("name") or "")),
+            tuple(blocker_item.get("abilities") or ()),
+        )
+        if blocker_item is not None
+        else set()
+    )
+    blocker_damage = blocker_power * (2.0 if "double strike" in blocker_keywords else 1.0)
     taken: dict[str, float] = {}
+    power_by_attacker: dict[str, float] = {}
+    deathtouch_on: set[str] = set()
+    clean_kills: set[str] = set()
     blocked: set[str] = set()
     for option in picked:
         metadata = option.get("metadata")
@@ -602,5 +663,32 @@ def record_blocks(
         if damage is None:
             continue
         taken[attacker_id] = min(damage, toughness) if attacker_id in round_.trample else damage
+        attacker_found = permanent_owner(attacker_id, state)
+        if blocker_item is not None and attacker_found is not None:
+            attacker_item = attacker_found[1]
+            attacker_keywords = evasion(
+                card_facts(str(attacker_item.get("name") or "")),
+                tuple(attacker_item.get("abilities") or ()),
+            )
+            attacker_dies, blocker_dies = _combat_deaths(
+                attacker_item, attacker_keywords, blocker_item, blocker_keywords
+            )
+            if attacker_dies and not blocker_dies:
+                clean_kills.add(attacker_id)
+            attacker_first = bool(attacker_keywords & {"first strike", "double strike"})
+            blocker_first = bool(blocker_keywords & {"first strike", "double strike"})
+            killed_before_striking = (
+                attacker_first
+                and not blocker_first
+                and blocker_dies
+                and "indestructible" not in blocker_keywords
+            )
+            if blocker_damage > 0.0 and not killed_before_striking:
+                power_by_attacker[attacker_id] = blocker_damage
+                if "deathtouch" in blocker_keywords:
+                    deathtouch_on.add(attacker_id)
     round_.prevented[blocker_id] = taken
+    round_.assigned_power[blocker_id] = power_by_attacker
+    round_.assigned_deathtouch[blocker_id] = deathtouch_on
+    round_.cleanly_killed[blocker_id] = clean_kills
     round_.answered[blocker_id] = frozenset(blocked)
