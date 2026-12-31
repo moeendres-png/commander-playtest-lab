@@ -5,43 +5,66 @@ agents here, with the same full authority as the other (`AGENTS.md` §6, §8): p
 build, review, merge and repin on your own, and ask the Owner only for the Owner-only list.
 This file records only Antigravity-specific workflow habits and remote-VM guardrails.
 
-## Session start & deterministic-first
+## Session start & quota efficiency (without quality loss)
 
-- Start with `python3 .claude/skills/lab-ops/scripts/team.py state` and
-  `python3 .claude/skills/lab-ops/scripts/gh_ops.py brief` before reading raw PRs or logs.
-- Prefer deterministic repo scripts (`team.py`, `gh_ops.py`, `scripts/card_ratings.py`,
-  `scripts/check_fast.sh`) over subagents or broad file dumps.
+- **Deterministic-first & narrow reads:** Start with `python3 .claude/skills/lab-ops/scripts/team.py state`
+  and `python3 .claude/skills/lab-ops/scripts/gh_ops.py brief`. Use repo scripts, `rg`, `jq`, and
+  bounded line slices (`sed -n`, `view_file` with `StartLine`/`EndLine`) instead of dumping whole
+  files or spawning subagents for mechanical work.
+- **Fewer round-trips, zero polling:** Batch independent reads/edits in parallel. Wait for CI,
+  Maven builds, or long simulations in a single background command (`NotificationTimeoutSeconds`)
+  printing compact status lines — never poll in model turns or re-read huge logs.
+- **Pre-check locally before pushing:** Run `ruff check .`, `ruff format --check --diff .`, and
+  targeted `pytest` (plus `node --test tests/js/*.test.mjs` for UI) before pushing so CI and
+  reviewers do not burn a second round; run full `pytest -q --shards=4 tests` once before the PR.
+- **Bundle cohesive work:** Keep related changes in one PR and keep rules/skills concise (bloated
+  files re-charge input tokens every turn).
 - Workspace skills live in `.agents/skills/` and are also bridged from `.claude/skills/` via
   `.agents/skills.json`.
 
-## Subagents & quota discipline
+## Subagents, swarm & review discipline
 
-- Keep topology flat: usually **2–3 concurrent subagents**, more when the parts are
-  independent and quota allows, with `Model: "inherit"` unless a cheaper tier is clearly enough. No
-  recursive trees.
-- Keep planning, Rules/evidence adjudication, claims, pushes, merges, and final verification
-  in the main session (`AGENTS.md` §7–§8).
-- Every `MATERIAL` change (`AGENTS.md` §10) gets a fresh-context, read-only reviewer subagent
-  (`TypeName: "self"`, `Model: "inherit"`) on the exact head SHA; re-reviews check only the delta.
-- Wait for CI, Maven builds, or long pytest runs in background commands (`run_command` with
-  `NotificationTimeoutSeconds`), never via foreground polling or bare `sleep`.
+- Keep topology flat: usually **2–3 concurrent subagents/workers**, with `Model: "inherit"` (or the
+  Owner-requested model) for Lead/MATERIAL/rules work and never spawning an LLM when a short script
+  suffices. No recursive trees.
+- Keep planning, Rules/evidence adjudication, claims, pushes, merges, and final verification in the
+  main session (`AGENTS.md` §7–§8).
+- Every `MATERIAL` change (`AGENTS.md` §10) gets a fresh-context, read-only reviewer (`TypeName: "self"`,
+  `Model: "inherit"`) on the exact head SHA. Keep the reviewer `idle` after `FAIL` so follow-ups run
+  as delta-only re-reviews (`git diff old..new`); pure formatting/wording deltas outside policy text
+  and sealed records need no second review round.
 
-## Worktree & remote-VM invariants
+## Worktree, E30 & remote-VM invariants
 
-- **Worktree `PYTHONPATH`:** When running Python scripts or tests inside a git worktree
-  (`/tmp/work-*`), always pass `PYTHONPATH="$PWD/src"` so the editable install in the main
-  checkout never shadows the worktree's `src/` or `data/`.
+- **Worktree `PYTHONPATH`:** Inside any git worktree (`/tmp/work-*`), always pass
+  `PYTHONPATH="$PWD/src"` so the editable install in the main checkout never shadows the worktree's
+  `src/` or `data/`.
 - **Long-running local servers:** Launch with `IsDaemon: true`, verify readiness, and stop via
   `manage_task` (`kill`) when done.
-- **Formatting & lint:** Run `ruff check .` and `ruff format --check --diff .` before
-  committing (`.agents/hooks.json` also formats edited Python files automatically when active).
-- **Exact counts & staging:** Derive file/deletion counts programmatically
-  (`git diff --diff-filter=D --name-only origin/main | wc -l`) and stage additions/deletions
-  before running tools that call `git ls-files` (for example `scripts/build_studio_web.py`).
+- **Exact counts & staging:** Derive file/deletion counts programmatically and stage
+  additions/deletions before running tools that call `git ls-files` (for example
+  `scripts/build_studio_web.py`).
+- **Node subprocesses in Python tests:** Feed large JS payloads (>128 KiB Linux `MAX_ARG_STRLEN`,
+  such as `paired.js` or `app.js`) via `stdin` (`subprocess.run([node], input=script)`), never via
+  `node -e <script>`.
+- **Bridge-env isolation in unit tests:** Tests asserting missing-engine (`409`) or offline paths
+  must `monkeypatch.delenv` `COMMANDER_LAB_XMAGE_FULL_GAME_BRIDGE_CMD` and `ENGINE_START_COMMAND`
+  and stub `launch.engine_command` / `launch.series_engine` so a locally installed bridge JAR never
+  breaks unit tests or spawns real JVMs.
+- **E30 separation & mobile (`412 px`) scope:** Mobile optimization is mandatory for Cloudflare web
+  bundles (DBS & CPL BUILD) and CPL PLAY; SIMULATE is PC-first. Decks from `deckbuild-studio` enter
+  CPL PLAY strictly as exported text lists (`freunde.html` / Spieldecks) — verify end-to-end with
+  the real engine including card-finder cards outside both collections.
+- **Pre-push SR32/PLAY/BUILD checklist:** Confirm `unknown != 0`, `UNKNOWN != PASS`,
+  `BRIDGE_AHEAD_OF_QUALIFICATION` stays visible outside 4 seats, and `private_selection` /
+  `source_private` redacts `choice` prompts and strips `frame["combat"]`.
 - **Known remote-VM quirks (never weaken tests or gates):**
-  - OverlayFS in `/tmp` can report different `st_dev` values for a directory vs. a file inside
-    it, causing 2 local failures in `tests/unit/test_rating_v4_eval.py` (`_same_device`); native
-    Linux CI is authoritative for those 2 cases and local failures must be disclosed honestly.
+  - OverlayFS in `/tmp` can report different `st_dev` values for a directory vs. a file inside it,
+    causing 2 local failures in `tests/unit/test_rating_v4_eval.py` (`_same_device`); native Linux
+    CI is authoritative for those 2 cases and local failures must be disclosed honestly.
+  - 600 s per-command wall-clock cap: run `pytest --shards=4` standalone, never pass `--zip` to
+    `build_studio_web.py`, and chunk long paired series/duels into disjoint seed blocks (no peeking).
   - Node `playwright` is not preinstalled in the remote VM; pass `--requests <file>` to
     `scripts/build_studio_web.py` when rebuilding static Studio web bundles.
-  - On Maven Central HTTP 429, pause and retry with backoff (`AGENTS.md` §13).
+  - On Maven Central HTTP 429, pause and retry with backoff (`AGENTS.md` §13); see
+    `.agents/skills/engine-perf-duel/SKILL.md` for the verified CI `Release Artifacts` fallback.
