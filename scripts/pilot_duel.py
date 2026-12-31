@@ -22,6 +22,9 @@ finding mistakes in real play.
 ``--deck-plan new`` gives only the new pilot the deck plan (key cards, combos, engines) that
 Studio games hand to every seat, ``both`` gives it to all seats, the default leaves it out.
 
+``--look-ahead new`` lets only the new pilot try its combat declarations on copies of the game
+(#2680), ``both`` lets every seat do it.
+
 Results are ``SIMULATED_RESULT``: local measurements for pilot work, not qualification evidence.
 """
 
@@ -37,7 +40,7 @@ import subprocess
 import sys
 import time
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from itertools import combinations
 from pathlib import Path
@@ -121,6 +124,11 @@ def serve() -> int:
     """Answer decisions for one source tree (stdin and stdout are JSON lines)."""
     out = os.fdopen(os.dup(1), "w", encoding="utf-8")
     os.dup2(2, 1)  # a stray print must not enter the protocol
+
+    def send(reply: Mapping[str, Any]) -> None:
+        out.write(json.dumps(reply) + "\n")
+        out.flush()
+
     runner = XmageFullGameRunner(("unused",))
     setups: dict[tuple[tuple[str, ...], bool], Any] = {}
     policy: Any = None
@@ -136,6 +144,8 @@ def serve() -> int:
                 scenario, decks, pilots = setups[table]
                 scenario = scenario.model_copy(update={"seed": message["seed"]})
                 policy = runner.decision_policy(scenario, decks, pilots)
+                if message.get("look_ahead"):
+                    policy.look_ahead(_PipedProbe(send))
             elif kind == "decide":
                 reply["answer"] = policy.decide(message["request"])
             elif kind == "attack_elsewhere":
@@ -149,9 +159,30 @@ def serve() -> int:
                 reply["source"] = str(Path(commander_lab.__file__).resolve())
         except Exception as exc:
             reply["error"] = f"{type(exc).__name__}: {exc}"[:400]
-        out.write(json.dumps(reply) + "\n")
-        out.flush()
+        send(reply)
     return 0
+
+
+class _PipedProbe:
+    """Pilot process side of the look-ahead: the process that plays the game does the asking."""
+
+    def __init__(self, send: Callable[[Mapping[str, Any]], None]) -> None:
+        self._send = send
+
+    def start(self, decision_id: str, declaration: Any) -> dict[str, Any]:
+        return self._ask(["start", decision_id, declaration])
+
+    def step(self, probe_id: str, response: dict[str, Any]) -> dict[str, Any]:
+        return self._ask(["step", probe_id, response])
+
+    def _ask(self, call: list[Any]) -> dict[str, Any]:
+        from commander_lab.engine.rules.full_game_pilot.tactics import ProbeRefused
+
+        self._send({"probe": call})
+        reply: dict[str, Any] = json.loads(sys.stdin.readline())
+        if "refused" in reply:
+            raise ProbeRefused(reply["refused"])
+        return reply
 
 
 class PilotProcess:
@@ -191,7 +222,21 @@ class PilotProcess:
             if pipe is not None:
                 pipe.close()
 
-    def ask(self, message: Mapping[str, Any]) -> dict[str, Any]:
+    def ask(self, message: Mapping[str, Any], probe: Any = None) -> dict[str, Any]:
+        """The answer to ``message``; ``probe`` serves the look-ahead calls made on the way."""
+        reply = self._exchange(message)
+        if "probe" in reply:
+            # imported late: the tree of an older pilot does not have it
+            from commander_lab.engine.rules.full_game_pilot.tactics import ProbeRefused
+        while "probe" in reply:
+            kind, *call = reply["probe"]
+            try:
+                reply = self._exchange(getattr(probe, kind)(*call))
+            except ProbeRefused as exc:
+                reply = self._exchange({"refused": str(exc)})
+        return reply
+
+    def _exchange(self, message: Mapping[str, Any]) -> dict[str, Any]:
         stdin, stdout = self._process.stdin, self._process.stdout
         if stdin is None or stdout is None:
             raise RuntimeError("pilot process has no pipes")
@@ -220,6 +265,10 @@ class DuelPolicy:
         self._pilots = pilots
         self._new_seats = frozenset(new_seats)
         self._sink = sink
+        self._probe: Any = None
+
+    def look_ahead(self, probe: Any) -> None:
+        self._probe = probe
 
     def decide(self, request: dict[str, Any]) -> dict[str, Any]:
         seat = int(request["pilot_state"]["seat"]) + 1
@@ -230,9 +279,8 @@ class DuelPolicy:
             self._asked["last_arm"] = other
             self._pilots[other].ask({"kind": "attack_elsewhere"})
             self._asked["last_arm"] = arm
-        answer: dict[str, Any] = self._pilots[arm].ask({"kind": "decide", "request": request})[
-            "answer"
-        ]
+        message = {"kind": "decide", "request": request}
+        answer: dict[str, Any] = self._pilots[arm].ask(message, self._probe)["answer"]
         if self._sink is not None:
             row = {"arm": arm, "request": request, "answer": answer, "pilot_s": 0.0}
             self._sink.write(json.dumps(row) + "\n")
@@ -245,8 +293,13 @@ class DuelPolicy:
 class _DuelRunner(XmageFullGameRunner):
     """The normal runner with a duel policy per game (looked up by the scenario object)."""
 
-    def __init__(self, command: tuple[str, ...], pilots: Mapping[str, PilotProcess]) -> None:
-        super().__init__(command, private_card_repository=True)
+    def __init__(
+        self,
+        command: tuple[str, ...],
+        pilots: Mapping[str, PilotProcess],
+        combat_look_ahead: bool = False,
+    ) -> None:
+        super().__init__(command, private_card_repository=True, combat_look_ahead=combat_look_ahead)
         self._pilot_processes = pilots
         self.games: dict[int, dict[str, Any]] = {}
         self._sink: IO[str] | None = None
@@ -256,7 +309,13 @@ class _DuelRunner(XmageFullGameRunner):
         game = self.games[id(scenario)]
         for arm, process in self._pilot_processes.items():
             opening = {"kind": "game", "decks": game["decks"], "seed": game["seed"]}
-            process.ask(opening | {"deck_plan": arm in game["deck_plan"]})
+            process.ask(
+                opening
+                | {
+                    "deck_plan": arm in game["deck_plan"],
+                    "look_ahead": arm in game["look_ahead"],
+                }
+            )
         self.close_sink()
         if game["record"]:
             self._sink = gzip.open(  # noqa: SIM115 - closed by close_sink after the game
@@ -281,7 +340,7 @@ def _play_chunk(job: dict[str, Any]) -> list[dict[str, Any]]:
             if existing is not None:
                 existing.close()
             _PROCESSES[arm] = PilotProcess(Path(job["trees"][arm]))
-    runner = _DuelRunner(tuple(job["command"]), _PROCESSES)
+    runner = _DuelRunner(tuple(job["command"]), _PROCESSES, bool(job["look_ahead"]))
     games, rows = [], []
     for seed in job["seeds"]:
         decks, first = table_for(seed, job["decks"], job["seats"])
@@ -294,6 +353,7 @@ def _play_chunk(job: dict[str, Any]) -> list[dict[str, Any]]:
                 **row,
                 "record": record,
                 "deck_plan": job["deck_plan"],
+                "look_ahead": job["look_ahead"],
             }
             games.append((scenario, setup[1], setup[2]))
             rows.append(row)
@@ -351,6 +411,7 @@ def run(args: argparse.Namespace) -> int:
         "decks": args.decks,
         "seats": args.seats,
         "deck_plan": args.deck_plan,
+        "look_ahead": args.look_ahead,
         "games": [],
     }
     jobs = [
@@ -362,6 +423,7 @@ def run(args: argparse.Namespace) -> int:
             "trees": {arm: str(tree) for arm, tree in trees.items()},
             "record": str(args.record.resolve()) if args.record else None,
             "deck_plan": DECK_PLAN_ARMS[args.deck_plan],
+            "look_ahead": DECK_PLAN_ARMS[args.look_ahead],
         }
         for start in range(0, len(args.seeds), size)
     ]
@@ -474,7 +536,7 @@ def summary(reports: Sequence[Mapping[str, Any]], *, resamples: int = 10_000) ->
 
 def report(args: argparse.Namespace) -> int:
     reports = [json.loads(path.read_text(encoding="utf-8")) for path in args.files]
-    keys = ("bridge_jar_sha256", "engine_pin", "arms", "decks", "seats", "deck_plan")
+    keys = ("bridge_jar_sha256", "engine_pin", "arms", "decks", "seats", "deck_plan", "look_ahead")
     if any(other.get(key) != reports[0].get(key) for other in reports[1:] for key in keys):
         print("the reports differ in jar, pin, pilot commits or decks: not one sample")
         return 2
@@ -503,6 +565,12 @@ def main(argv: list[str] | None = None) -> int:
         choices=sorted(DECK_PLAN_ARMS),
         default="none",
         help="which pilots know the deck plan that Studio games hand out",
+    )
+    play.add_argument(
+        "--look-ahead",
+        choices=sorted(DECK_PLAN_ARMS),
+        default="none",
+        help="which pilots try combat declarations on copies of the game",
     )
     play.add_argument("--workers", type=int, default=1)
     play.add_argument("--seeds-per-jvm", type=int, default=4)

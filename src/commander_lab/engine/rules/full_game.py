@@ -18,7 +18,7 @@ import time
 import uuid
 import weakref
 from collections import Counter, deque
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal, Protocol, TextIO, TypedDict, cast
@@ -71,6 +71,7 @@ from .full_game_pilot.common import (
     mana_payment_fit,
     public_full_game_errors,
 )
+from .full_game_pilot.tactics import ProbeRefused
 from .wire_types import (
     BridgeRequestEnvelope,
     CapabilitiesWire,
@@ -1665,6 +1666,48 @@ def _note_free_mulligans(policy: object, free_mulligans: int | None) -> None:
         policy.free_mulligans = free_mulligans
 
 
+TACTICAL_PROBE_FLAG = "-Dcommanderlab.fullGame.tacticalProbe=true"
+
+
+class BridgeCombatProbe:
+    """The look-ahead messages of one bridge process; a refusal is not a failed game."""
+
+    def __init__(self, client: _RawFullGameClient) -> None:
+        self._client = client
+
+    def start(
+        self, decision_id: str, declaration: Mapping[str, Sequence[str]] | None
+    ) -> dict[str, Any]:
+        wire = None if declaration is None else {k: list(v) for k, v in declaration.items()}
+        return self._request(
+            "start_tactical_probe", {"decision_id": decision_id, "declaration": wire}
+        )
+
+    def step(self, probe_id: str, response: dict[str, Any]) -> dict[str, Any]:
+        return self._request("step_tactical_probe", {"probe_id": probe_id, "response": response})
+
+    def _request(self, message_type: str, payload: dict[str, Any]) -> dict[str, Any]:
+        try:
+            reply = self._client.request(message_type, payload)
+        except FullGameProtocolError as exc:
+            if exc.code != "BRIDGE_ERROR":  # the bridge itself is gone or talks nonsense
+                raise
+            raise ProbeRefused(str(exc)) from None
+        decision = reply.get("decision")
+        if isinstance(decision, dict) and audit_actor_scoped_frame(decision)[2]:
+            raise FullGameConformanceError("a look-ahead frame carries hidden information")
+        return reply
+
+
+def attach_look_ahead(policy: object, probe: BridgeCombatProbe) -> None:
+    """Give the pilots behind ``policy`` (wrappers included) the look-ahead of this bridge."""
+    while policy is not None and not hasattr(policy, "look_ahead"):
+        policy = getattr(policy, "_inner", None)
+    if policy is None:
+        raise FullGameConformanceError("this policy cannot use the combat look-ahead")
+    policy.look_ahead(probe)
+
+
 class FullGameDecisionPolicy(Protocol):
     """Structural contract of a full-game decision policy (pilots or a recording wrapper)."""
 
@@ -1699,11 +1742,16 @@ class XmageFullGameRunner:
         max_decisions: int = 50_000,
         private_card_repository: bool = False,
         shutdown_grace_seconds: float = 5.0,
+        combat_look_ahead: bool = False,
     ) -> None:
         # #1037 startup gate: a corrupt or under-covering pilot card catalog stops the run
         # here (CardCatalogError) instead of silently degrading pilot decisions.
         assert_catalog_ready()
         self.command = command or self.command_from_environment()
+        # #2680: opt-in, the pilots try combat declarations on copies of the game.
+        self.combat_look_ahead = combat_look_ahead
+        if combat_look_ahead and self.command is not None:
+            self.command = (self.command[0], TACTICAL_PROBE_FLAG, *self.command[1:])
         self.cwd = cwd
         # #739: run each bridge JVM with its own copy of the card repository
         # (set by the batch runner for parallel games).
@@ -2166,6 +2214,8 @@ class XmageFullGameRunner:
         :meth:`run_smoke` so smoke progression and full-game progression
         cannot diverge.
         """
+        if self.combat_look_ahead:
+            attach_look_ahead(policy, BridgeCombatProbe(client))
         status = client.request("start_full_game")
         decision_count = 0
         observed: list[str] = []

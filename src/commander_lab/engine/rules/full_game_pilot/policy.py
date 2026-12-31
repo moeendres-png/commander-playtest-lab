@@ -10,6 +10,7 @@ from .common import (
     public_full_game_errors,
 )
 from .priority import _PriorityDecisions
+from .tactics import CombatPlanner, CombatProbe, frame_targets, planned_answer
 
 # Ponder and the like: the looked-at cards are put back one at a time.
 _TOP_ORDER_PROMPT = re.compile(r"put on the TOP of your library")
@@ -49,6 +50,42 @@ class ExternalPilotDecisionPolicy(_PriorityDecisions):
             "declare_blocker",
         }
     )
+
+    def look_ahead(self, probe: CombatProbe) -> None:
+        """Try combat declarations on ``probe`` before making them (off without this call)."""
+        # A policy of its own answers inside the copies, so nothing it remembers there reaches
+        # the decisions of the real game.
+        inner = ExternalPilotDecisionPolicy(tuple(self._pilots.values()), self.scenario_seed)
+
+        def usual(request: dict[str, Any]) -> dict[str, Any]:
+            return inner.decide(request)
+
+        self._planner = CombatPlanner(probe, usual, inner._forget_combat)
+
+    def _forget_combat(self) -> None:
+        self._block_frame_asks.clear()
+        self._block_round.clear()
+
+    def _planned_declaration(self, seat: int, request: dict[str, Any]) -> list[str] | None:
+        """The answer the look-ahead settled on for this frame, or None to decide as usual."""
+        if self._planner is None:
+            return None
+        decision_class = str(request["decision_class"])
+        creature, _targets, _hold = frame_targets(request)
+        known = self._combat_plan.get(seat)
+        if known is None or known[0] != decision_class:
+            known = (decision_class, self._planner.plan(request), set())
+            self._combat_plan[seat] = known
+        _class, plan, asked = known
+        if plan is None:
+            return None
+        answer = None if creature in asked else planned_answer(request, plan)
+        if answer is None:
+            # The engine asked again or offers something else: the usual rules take over.
+            self._combat_plan[seat] = (decision_class, None, set())
+            return None
+        asked.add(creature)
+        return answer
 
     @public_full_game_errors
     def decide(self, request: dict[str, Any]) -> dict[str, Any]:
@@ -123,6 +160,8 @@ class ExternalPilotDecisionPolicy(_PriorityDecisions):
         # over instead of counting as engine rejections. A rejected
         # declaration is re-asked with no other decision in between, so
         # genuine re-asks still reach the ladder in ``_decide_blocks``.
+        if decision_class not in {"declare_attacker", "declare_blocker"}:
+            self._combat_plan.pop(seat, None)
         if decision_class != "declare_blocker":
             self._block_frame_asks.pop(seat, None)
             self._block_round.pop(seat, None)
@@ -163,7 +202,14 @@ class ExternalPilotDecisionPolicy(_PriorityDecisions):
             and _RUNNING_SELECTION_PROMPT.search(prompt) is not None
         )
 
-        if decision_class == "mulligan":
+        planned = (
+            self._planned_declaration(seat, request)
+            if decision_class in {"declare_attacker", "declare_blocker"}
+            else None
+        )
+        if planned is not None:
+            selected = planned
+        elif decision_class == "mulligan":
             selected = [self._decide_mulligan(runtime, pilot_state, options, rng)]
         elif decision_class in {"announce_x", "amount"}:
             numeric_choice = self._decide_numeric(
