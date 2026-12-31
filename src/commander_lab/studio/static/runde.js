@@ -194,7 +194,7 @@ const StudioRound = (() => {
       problem() {
         const deck = byId.get(round.own);
         if (!deck) return t("Choose your deck first.", "Wähle zuerst dein Deck.");
-        if (deck.cards !== 100) return t(`Your deck has ${deck.cards} of 100 cards. Finish it in the builder first.`, `Dein Deck hat ${deck.cards} von 100 Karten. Ergänze es zuerst im Deckbau.`);
+        if (deck.cards !== 100) return t(`Your deck has ${deck.cards} of 100 cards. Paste the full list first.`, `Dein Deck hat ${deck.cards} von 100 Karten. Füge zuerst die vollständige Liste ein.`);
         return "";
       },
     };

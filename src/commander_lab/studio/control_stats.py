@@ -21,9 +21,9 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
+from fractions import Fraction
+from math import comb
 from typing import Final
-
-from .castability import at_least_lands
 
 PENDING: Final = "PENDING"
 RUNNING: Final = "RUNNING"
@@ -63,7 +63,20 @@ def unapplied_criteria() -> list[str]:
     return sorted(name for name, value in named.items() if value is None)
 
 
-# -- exact hypergeometric arithmetic (reuses the castability tail) ----------------------------
+# -- exact hypergeometric arithmetic ----------------------------------------------------------
+
+
+def at_least_lands(library: int, lands: int, draws: int, minimum: int) -> Fraction | None:
+    """Exact hypergeometric chance to hold at least ``minimum`` lands among ``draws`` cards
+    of a ``library`` with ``lands`` lands; ``None`` when the draw does not fit the library."""
+    if library <= 0 or draws > library or lands < 0 or lands > library or draws < 0:
+        return None
+    total = comb(library, draws)
+    hits = sum(
+        comb(lands, held) * comb(library - lands, draws - held)
+        for held in range(max(0, minimum), min(lands, draws) + 1)
+    )
+    return Fraction(hits, total)
 
 
 def _check_bins(hand: int, bins: Sequence[tuple[int, int]]) -> None:

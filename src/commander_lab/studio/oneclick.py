@@ -17,8 +17,8 @@ was ``docs/STUDIO_OWNER_PC_SETUP.md`` von Hand beschreibt:
    eine JAR ohne Pin- und Prüfsummen-Abgleich gilt nie als gültig;
 5. ``build-appcds``, wenn die JAR neu ist oder das Archiv fehlt oder nicht passt;
 6. ``doctor`` und eine Zusammenfassung in einfachem Deutsch (grün/gelb/rot);
-7. ``import-all --from-repo`` für Chulane, solange der Datenordner leer ist (die Scryfall-Datei
-   wird nie heruntergeladen, sie muss im Ordner ``kartendaten`` liegen);
+7. die öffentlichen Kartendaten einlesen (die Scryfall-Datei wird nie heruntergeladen, sie muss
+   im Ordner ``kartendaten`` liegen);
 8. ``serve --open`` auf 127.0.0.1; läuft das Studio schon, öffnet es nur den Browser.
 
 Das Modul selbst importiert beim Laden nur die Standardbibliothek: es läuft mit dem System-Python,
@@ -68,12 +68,10 @@ DATABASE_NAME = "studio.sqlite3"
 MIN_PYTHON = (3, 12)
 MIN_JAVA = 17
 DEFAULT_PORT = 8765
-COMMANDER = "Chulane, Teller of Tales"
 SCRYFALL_FOLDER = "kartendaten"
 SCRYFALL_PATTERN = re.compile(r"^oracle-cards.*\.jsonl(?:\.gz)?$")
 STATE_FOLDER = "einrichten"
 IMPORT_MARKER = "erstimport-fertig.json"
-IMPORT_OPEN = "erstimport-offen"  # present from the start of an import until it succeeds
 PLAY_PORT = 8770
 SHORTCUT_STATE = "verknuepfung.json"
 PACKAGES_MARKER = "studio-pakete.sha256"
@@ -1160,10 +1158,6 @@ def store_zustand(data: Path, table: str = "card") -> str:
     return "leer" if not row or int(row[0]) == 0 else "voll"
 
 
-def datenordner_leer(data: Path) -> bool:
-    return store_zustand(data) == "leer"
-
-
 def finde_scryfall(data: Path, given: Path | None) -> Path | None:
     if given is not None:
         return given if given.is_file() else None
@@ -1174,55 +1168,47 @@ def finde_scryfall(data: Path, given: Path | None) -> Path | None:
     return found[-1] if found else None
 
 
-def _import_reached_the_end(data: Path) -> bool:
-    """For a store without ``IMPORT_MARKER``: True only with rows of an early step (Scryfall
-    cards) and of the last data step (signals) of ``import-all`` (fail closed). An abort between
-    two signal folders is not seen."""
-    db = data / DATABASE_NAME
-    if not db.is_file():
-        return False
-    try:
-        connection = sqlite3.connect(f"{db.as_uri()}?mode=ro", uri=True, timeout=1)
-    except sqlite3.Error:
-        return False
-    try:
-        row = connection.execute(
-            "SELECT EXISTS (SELECT 1 FROM scryfall_card) AND EXISTS (SELECT 1 FROM card_signal)"
-        ).fetchone()
-    except sqlite3.Error:
-        return False
-    finally:
-        connection.close()
-    return bool(row[0])
-
-
-def _kartenimport(
-    u: Umgebung, bericht: Bericht, scryfall: Path | None, *, nur_pruefen: bool
-) -> None:
-    """Only the public card facts, for the table on its own. A collection is never read."""
+def erstimport(u: Umgebung, bericht: Bericht, scryfall: Path | None, *, nur_pruefen: bool) -> None:
+    """Read the public card facts. A collection is never read; decks come as text lists."""
     marker = u.data / STATE_FOLDER / IMPORT_MARKER
+    zustand = store_zustand(u.data, "scryfall_card")
+    if zustand == "unlesbar":
+        u.sagen("  Die Studio-Datenbank ist gerade nicht lesbar; ich importiere nichts.")
+        bericht.add(
+            "Daten",
+            GELB,
+            "Die Studio-Datenbank ist gesperrt oder beschädigt; ich habe nichts importiert.",
+            "Das Studio schließen und neu starten; bleibt es so, eine Sicherung prüfen.",
+        )
+        return
     found = finde_scryfall(u.data, scryfall)
     stand = f"{found.name}:{found.stat().st_size}" if found is not None else None
     try:
         gelesen = json.loads(marker.read_text("utf-8"))["karten"]
     except (OSError, ValueError, KeyError, TypeError):
-        gelesen = None  # no or a damaged marker: read the cards again
-    voll = store_zustand(u.data, "scryfall_card") == "voll"
-    if voll and gelesen is not None and stand in {None, gelesen}:
+        gelesen = None  # no or a damaged marker: read the cards again when there is a file
+    if zustand == "voll" and stand in {None, gelesen}:
         bericht.add("Daten", GRUEN, "Die Kartendaten sind importiert.")
         return
     if found is None:
+        folder = u.data / SCRYFALL_FOLDER
+        fehlt(
+            u,
+            f"die Kartendaten-Datei von Scryfall (oracle-cards-….jsonl.gz) im Ordner {folder}.",
+            "den Import überspringen; das Studio startet trotzdem.",
+        )
         bericht.add(
             "Daten",
             GELB,
-            "Die Kartendaten fehlen.",
-            "Die Scryfall-Datei „Oracle Cards“ mit --scryfall angeben.",
+            "Die Kartendaten fehlen: ohne sie lässt sich keine Deckliste lesen.",
+            f"Bei scryfall.com/docs/api/bulk-data die Datei „Oracle Cards“ laden, nach {folder} "
+            "legen und den Starter neu öffnen (oder die Datei mit --scryfall angeben).",
         )
         return
     if nur_pruefen:
         bericht.add("Daten", GELB, "Die Kartendaten sind noch nicht importiert.")
         return
-    u.sagen("  Ich lese die Kartendaten ein (keine Sammlung).")
+    u.sagen("  Ich lese die Kartendaten ein.")
     done = u.run(
         [
             str(venv_python(u.repo, u.windows)),
@@ -1243,90 +1229,6 @@ def _kartenimport(
     marker.parent.mkdir(parents=True, exist_ok=True)
     marker.write_text(json.dumps({"karten": stand}) + "\n", encoding="utf-8")
     bericht.add("Daten", GRUEN, "Die Kartendaten sind importiert.")
-
-
-def erstimport(u: Umgebung, bericht: Bericht, scryfall: Path | None, *, nur_pruefen: bool) -> None:
-    marker = u.data / STATE_FOLDER / IMPORT_MARKER
-    offen = u.data / STATE_FOLDER / IMPORT_OPEN
-    if u.nur_play:
-        _kartenimport(u, bericht, scryfall, nur_pruefen=nur_pruefen)
-        return
-    zustand = store_zustand(u.data)
-    if (
-        zustand == "voll"
-        and not offen.is_file()
-        and (marker.is_file() or _import_reached_the_end(u.data))
-    ):
-        u.sagen("  Die Studio-Daten sind schon da.")
-        bericht.add("Daten", GRUEN, "Sammlung und Kartendaten sind importiert.")
-        return
-    if zustand == "voll" and not offen.is_file():
-        u.sagen("  Ob der frühere Import vollständig war, ist nicht belegt; ich importiere neu.")
-    if zustand == "unlesbar":
-        u.sagen("  Die Studio-Datenbank ist gerade nicht lesbar; ich importiere nichts.")
-        bericht.add(
-            "Daten",
-            GELB,
-            "Die Studio-Datenbank ist gesperrt oder beschädigt; ich habe nichts importiert.",
-            "Das Studio schließen und neu starten; bleibt es so, eine Sicherung prüfen.",
-        )
-        return
-    if marker.is_file():
-        u.sagen("  Der frühere Import ist nicht mehr im Datenordner; ich importiere neu.")
-    found = finde_scryfall(u.data, scryfall)
-    if found is None:
-        folder = u.data / SCRYFALL_FOLDER
-        fehlt(
-            u,
-            f"die Kartendaten-Datei von Scryfall (oracle-cards-….jsonl.gz) im Ordner {folder}.",
-            "den ersten Import überspringen; das Studio startet trotzdem.",
-        )
-        bericht.add(
-            "Daten",
-            GELB,
-            "Die Sammlung ist noch nicht importiert: die Scryfall-Kartendatei fehlt.",
-            f"Bei scryfall.com/docs/api/bulk-data die Datei „Oracle Cards“ laden, nach {folder} "
-            "legen und den Starter neu öffnen.",
-        )
-        return
-    if nur_pruefen:
-        fehlt(u, "der erste Import der Sammlung.", "nichts (nur prüfen).")
-        bericht.add("Daten", GELB, "Die Sammlung ist noch nicht importiert.")
-        return
-    u.sagen(f"  Ich importiere die Sammlung und die Repo-Daten für {COMMANDER}.")
-    offen.parent.mkdir(parents=True, exist_ok=True)
-    offen.write_text(found.name + "\n", encoding="utf-8")
-    done = u.run(
-        [
-            str(venv_python(u.repo, u.windows)),
-            "-m",
-            "commander_lab.studio",
-            "--data",
-            str(u.data),
-            "import-all",
-            "--commander",
-            COMMANDER,
-            "--from-repo",
-            "--scryfall",
-            str(found),
-        ],
-        cwd=u.repo,
-        env=kind_env(u),
-        capture=False,
-    )
-    if done.returncode != 0:
-        bericht.add(
-            "Daten",
-            ROT,
-            "Der erste Import ist nicht vollständig gelaufen.",
-            "Die Meldungen oben lesen; beim nächsten Start versucht der Starter es erneut.",
-        )
-        return
-    offen.unlink()
-    marker.write_text(
-        json.dumps({"commander": COMMANDER, "scryfall": found.name}) + "\n", encoding="utf-8"
-    )
-    bericht.add("Daten", GRUEN, "Sammlung und Kartendaten sind importiert.")
 
 
 # --- desktop shortcut (Windows, asked once) ------------------------------------------------

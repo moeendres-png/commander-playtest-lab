@@ -275,6 +275,10 @@ const StudioSeries = (() => {
     state.round = StudioRound.mount($("round"), { table, min: MIN, max: MAX, own: own.id, opponents, center: [startButton, countBox, startNote], change: drawStart });
     drawStart();
     notice(own.missing ? el("p", { class: "pill warn round-notice", role: "status" }, t("The requested revision is no longer saved. Please choose a deck.", "Der gewünschte Stand ist nicht mehr gespeichert. Bitte wähle ein Deck.")) : null);
+    StudioDeckList.mount($("deck-entry-form"), { decks: table.decks, stored: (made) => {
+      const address = new URL(location.href); address.hash = ""; address.searchParams.set("revision", made.revision_id); location.href = address.toString();
+    } });
+    if (location.hash === "#deck-entry" || !(table.decks || []).length) $("deck-entry").open = true;
     await loadList();
     // the series asked for, else one that is running right now; an old result is not pushed on anyone
     const live = state.list.find(running), wanted = query.get("serie") || (live && live.batch_id);

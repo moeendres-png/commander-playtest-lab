@@ -26,7 +26,7 @@ from commander_lab.qualification.current_boundary.bridge_launcher import (
     canonical_xmage_engine_pin,
 )
 
-from . import builder, engine_check, launch
+from . import deck_book, engine_check, launch
 from .store import DATABASE_NAME, STUDIO_DATA_ENV, studio_data_dir
 
 _REQUIRED_IMPORTS: tuple[tuple[str, str], ...] = (
@@ -416,7 +416,7 @@ def _check_appcds(jar_path: Path | None) -> dict[str, object]:
 
 
 def _check_card_knowledge() -> dict[str, object]:
-    ok = builder.sim_readiness_available()
+    ok = deck_book.sim_readiness_available()
     return {
         "name": "card_knowledge",
         "status": "PASS" if ok else "FAIL",

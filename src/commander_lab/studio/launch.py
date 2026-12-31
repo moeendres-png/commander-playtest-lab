@@ -815,7 +815,7 @@ def cards_unsupported_by_engine(snapshot: dict[str, object]) -> list[str]:
 
     Detects missing engine cards pre-flight before `import_deck` fails.
     """
-    from commander_lab.studio.builder import sim_readiness_status
+    from commander_lab.studio.deck_book import sim_readiness_status
 
     cards = snapshot.get("cards")
     names = sorted(
@@ -837,7 +837,7 @@ def cards_unsupported_by_engine(snapshot: dict[str, object]) -> list[str]:
 
 def preflight_snapshot_cards(label: str, snapshot: dict[str, object]) -> None:
     """Fail closed before engine start if a snapshot contains unsupported or unknown cards."""
-    from commander_lab.studio.builder import sim_readiness_available
+    from commander_lab.studio.deck_book import sim_readiness_available
 
     if not sim_readiness_available():
         return
@@ -870,7 +870,7 @@ def collection_cards_unknown_to_pilots(store: StudioStore) -> list[str]:
 
 def collection_cards_unsupported_by_engine(store: StudioStore) -> list[str]:
     """Find all cards in the studio collection that the pinned XMage engine does not know."""
-    from commander_lab.studio.builder import sim_readiness_status
+    from commander_lab.studio.deck_book import sim_readiness_status
 
     rows = store.connection.execute(
         "SELECT DISTINCT oracle_name FROM card ORDER BY oracle_name"

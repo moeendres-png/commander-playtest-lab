@@ -37,7 +37,7 @@ from typing import cast
 from commander_lab.storage.atomic import atomic_write_json
 
 from . import cache
-from .builder import sim_readiness_status
+from .deck_book import sim_readiness_status
 from .decks import (
     _ACTIVE_SECTIONS,
     _CATEGORY_RE,

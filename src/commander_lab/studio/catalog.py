@@ -19,11 +19,9 @@ from pathlib import Path
 from uuid import UUID
 
 from .store import (
-    COUNTED_SECTIONS,
     DataClass,
     StudioStore,
     now_utc,
-    rebuild_corpus_deck_role,
     sha256_file,
 )
 
@@ -653,7 +651,6 @@ def import_scryfall_oracle(
         "printings_default": basis_counts["SCRYFALL_DEFAULT"],
     }
     report.update(link_collection(store, disambiguation=_load_disambiguation(disambiguation_path)))
-    report.update(relink_corpus(store))
     return report
 
 
@@ -872,112 +869,3 @@ def refresh_corpus_fingerprints(db: sqlite3.Connection) -> dict[str, int]:
         "corpus_fingerprint_groups_collapsed": collapsed,
         "corpus_duplicate_marks_rederived": marks,
     }
-
-
-def relink_corpus(store: StudioStore) -> dict[str, object]:
-    """Give every source-deck card without an oracle id its oracle id by name, then rebuild
-    what is derived from it (deck fingerprints, deck statistics, roles per deck).
-
-    The step does not depend on the order of the imports: it runs at the end of the card data
-    import and of the deck list import, and nothing changes when it has nothing to link.
-    A name that matches no card or several cards stays NULL and is returned in
-    ``unresolved_names`` with the number of card rows it stands for."""
-    db = store.connection
-    if store.count("scryfall_card") == 0:
-        waiting = int(
-            db.execute("SELECT COUNT(*) FROM corpus_deck_card WHERE oracle_id IS NULL").fetchone()[
-                0
-            ]
-        )
-        return {
-            "corpus_cards_linked": 0,
-            "corpus_cards_unresolved": waiting,
-            "corpus_unresolved_names": [],
-            "corpus_relink_status": "NO_CARD_DATA",
-            "corpus_decks_with_stats": store.count("corpus_deck_stat"),
-        }
-    names = name_resolver(store)
-    with db:
-        pending = db.execute(
-            "SELECT DISTINCT card_name FROM corpus_deck_card WHERE oracle_id IS NULL"
-        ).fetchall()
-        linked = 0
-        for row in pending:
-            oracle_id = names.get(str(row["card_name"]))
-            if oracle_id is not None:
-                cursor = db.execute(
-                    "UPDATE corpus_deck_card SET oracle_id = ? "
-                    "WHERE card_name = ? AND oracle_id IS NULL",
-                    (oracle_id, row["card_name"]),
-                )
-                linked += cursor.rowcount
-        unresolved = [
-            (str(row[0]), int(row[1]))
-            for row in db.execute(
-                "SELECT card_name, COUNT(*) FROM corpus_deck_card WHERE oracle_id IS NULL "
-                "GROUP BY card_name ORDER BY card_name"
-            )
-        ]
-        fingerprints = refresh_corpus_fingerprints(db)
-        refresh_corpus_stats(store)
-        if store.count("card_role"):
-            rebuild_corpus_deck_role(db)
-    return {
-        **fingerprints,
-        "corpus_cards_linked": linked,
-        "corpus_cards_unresolved": sum(count for _, count in unresolved),
-        "corpus_unresolved_names": [name for name, _ in unresolved],
-        "corpus_relink_status": "OK",
-        "corpus_decks_with_stats": store.count("corpus_deck_stat"),
-    }
-
-
-def refresh_corpus_stats(store: StudioStore) -> dict[str, object]:
-    """Per source deck: lands, creatures and mana value, counted from the public card data.
-
-    A land is a card whose front type line says Land. Cards that are not found in the
-    card data are not counted; ``resolved`` says how many cards of the deck were found.
-    """
-    placeholders = ", ".join("?" for _ in COUNTED_SECTIONS)
-    with store.connection as db:
-        db.execute("DELETE FROM corpus_deck_stat")
-        db.execute(
-            "INSERT INTO corpus_deck_stat "
-            "SELECT k.deck_id, SUM(k.quantity), "
-            "SUM(CASE WHEN s.oracle_id IS NULL THEN 0 ELSE k.quantity END), "
-            "SUM(CASE WHEN s.front_type LIKE '%Land%' THEN k.quantity ELSE 0 END), "
-            "SUM(CASE WHEN s.front_type LIKE '%Creature%' THEN k.quantity ELSE 0 END), "
-            "SUM(CASE WHEN s.oracle_id IS NOT NULL AND s.front_type NOT LIKE '%Land%' "
-            "THEN k.quantity * COALESCE(s.mana_value, 0) ELSE 0 END), "
-            "SUM(CASE WHEN s.oracle_id IS NOT NULL AND s.front_type NOT LIKE '%Land%' "
-            "THEN k.quantity ELSE 0 END) "
-            "FROM corpus_deck_card k LEFT JOIN ("
-            "  SELECT oracle_id, mana_value, CASE WHEN INSTR(type_line, ' // ') > 0 "
-            "  THEN SUBSTR(type_line, 1, INSTR(type_line, ' // ') - 1) ELSE type_line END "
-            "  AS front_type FROM scryfall_card) s ON s.oracle_id = k.oracle_id "
-            f"WHERE k.section IN ({placeholders}) GROUP BY k.deck_id",
-            tuple(COUNTED_SECTIONS),
-        )
-    return {"corpus_decks_with_stats": store.count("corpus_deck_stat")}
-
-
-def import_cohort(store: StudioStore, path: str | Path, *, cohort: str) -> dict[str, object]:
-    """Name a group of source decks: every ``deck_id`` in the CSV file joins ``cohort``."""
-    file_path = Path(path)
-    with file_path.open(encoding="utf-8-sig", newline="") as handle:
-        wanted = {row["deck_id"] for row in csv.DictReader(handle) if row.get("deck_id")}
-    if not wanted:
-        raise ValueError(f"{file_path.name}: no deck_id read; the cohort is unchanged")
-    store.register_source(
-        data_class=DataClass.NORMALIZED_SOURCE,
-        title=file_path.name,
-        sha256=sha256_file(file_path),
-    )
-    known = {str(row[0]) for row in store.connection.execute("SELECT deck_id FROM corpus_deck")}
-    with store.connection as db:
-        db.execute("DELETE FROM corpus_cohort WHERE cohort = ?", (cohort,))
-        db.executemany(
-            "INSERT INTO corpus_cohort(cohort, deck_id) VALUES (?, ?)",
-            [(cohort, deck_id) for deck_id in sorted(wanted & known)],
-        )
-    return {"cohort": cohort, "decks": len(wanted & known), "unknown_decks": len(wanted - known)}

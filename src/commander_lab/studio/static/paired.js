@@ -1361,7 +1361,7 @@ function renderPairedMonitor(h, job, deps) {
 
 function renderReadinessAuditBox(h, deps) {
   const box = h("div", { class: "sim-box", id: "readiness-audit-box" },
-    h("h3", { class: "mt-0" }, pairedCopy("Simulator readiness audit (C-3: deck and free cards with usage index tier S/A)", "Simulator-Bereitschafts-Audit (C-3: Deck & freie Karten mit Nutzungsindex-Stufe S/A)")),
+    h("h3", { class: "mt-0" }, pairedCopy("Simulator readiness audit (C-3: every card of the chosen deck)", "Simulator-Bereitschafts-Audit (C-3: alle Karten des gewählten Decks)")),
     h("p", { class: "note" }, pairedCopy("Checks explicitly, with numerator and denominator, against XMage card facts and pilot knowledge. Missing catalogs strictly report UNKNOWN, never a false PASS.", "Prüft explizit mit Zähler/Nenner gegen XMage-Card-Facts und Piloten-Wissen. Fehlende Kataloge melden strikt UNKNOWN, niemals ein Schein-PASS.")));
 
   const resultBox = h("div", { id: "readiness-audit-result" });
@@ -1384,33 +1384,26 @@ function renderReadinessAuditBox(h, deps) {
       return;
     }
     const d = audit.deck || {};
-    const f = audit.free_top_candidates || {};
     nodes.push(
       h("div", { class: "sim-grid" },
-        h("div", {}, h("span", { class: "muted" }, pairedCopy("Deck cards: ", "Deck-Karten: ")), h("b", {}, `${StudioUI.num(d.ready ?? 0, 0)} / ${StudioUI.num(d.total ?? 0, 0)} OK`)),
-        h("div", {}, h("span", { class: "muted" }, pairedCopy(`Free cards with usage index tier ${(f.tiers || ["S", "A"]).join("/")}: `, `Freie Karten mit Nutzungsindex-Stufe ${(f.tiers || ["S", "A"]).join("/")}: `)), h("b", {}, `${StudioUI.num(f.ready ?? 0, 0)} / ${StudioUI.num(f.total ?? 0, 0)} OK`)))
+        h("div", {}, h("span", { class: "muted" }, pairedCopy("Deck cards: ", "Deck-Karten: ")), h("b", {}, `${StudioUI.num(d.ready ?? 0, 0)} / ${StudioUI.num(d.total ?? 0, 0)} OK`)))
     );
 
-    const allIssues = [
-      ...(d.issues || []).map((item) => ({ scope: "Deck", ...item })),
-      ...(f.issues || []).map((item) => ({ scope: pairedCopy(`Usage tier ${item.tier}`, `Nutzungsstufe ${item.tier}`), ...item })),
-    ];
+    const allIssues = d.issues || [];
     if (allIssues.length) {
       nodes.push(
         h("h4", { class: "mt-2" }, pairedCopy(`Open simulator gaps (${StudioUI.num(allIssues.length, 0)})`, `Offene Simulator-Lücken (${StudioUI.num(allIssues.length, 0)})`)),
         h("div", { class: "table-wrap" }, h("table", {},
-          h("thead", {}, h("tr", {}, h("th", {}, pairedCopy("Area", "Bereich")), h("th", {}, pairedCopy("Card", "Karte")), h("th", {}, "XMage"), h("th", {}, pairedCopy("Pilot knowledge", "Pilot-Wissen")))),
+          h("thead", {}, h("tr", {}, h("th", {}, pairedCopy("Card", "Karte")), h("th", {}, "XMage"), h("th", {}, pairedCopy("Pilot knowledge", "Pilot-Wissen")))),
           h("tbody", {}, allIssues.slice(0, 40).map((item) => {
-            const poolCard = item.card_id ? deps.poolCardById(item.card_id) : null;
             return h("tr", {},
-              h("td", {}, item.scope),
-              h("td", { class: poolCard ? "name" : "", onclick: () => { if (poolCard) deps.openCard(poolCard); } }, item.name),
+              h("td", {}, item.name),
               h("td", { title: item.sim_status || "" }, StudioUI.simStatusLabel(item.sim_status)),
               h("td", {}, item.pilot_known ? "OK" : pairedCopy("MISSING", "FEHLT")));
           }))))
       );
     } else {
-      nodes.push(h("p", { class: "note mt-2" }, pairedCopy("All checked deck cards and free cards with usage index tier S/A are covered by the XMage rules core and pilot knowledge.", "Alle geprüften Deckkarten und freien Karten mit Nutzungsindex-Stufe S/A sind im XMage-Regelkern und Piloten-Wissen hinterlegt.")));
+      nodes.push(h("p", { class: "note mt-2" }, pairedCopy("All cards of the deck are covered by the XMage rules core and pilot knowledge.", "Alle Karten des Decks sind im XMage-Regelkern und Piloten-Wissen hinterlegt.")));
     }
     resultBox.replaceChildren(...nodes);
   };
@@ -1423,9 +1416,7 @@ function renderReadinessAuditBox(h, deps) {
       resultBox.replaceChildren(h("p", { class: "muted" }, pairedCopy("Audit running …", "Audit läuft …")));
       try {
         const audit = await deps.api("/api/simulations/readiness-audit", "POST", {
-          commander: deps.commander,
-          cards: deps.entries(),
-          tiers: ["S", "A"],
+          revision_id: deps.currentRevision(),
         });
         deps.setReadinessAudit(audit);
         renderAudit(audit);

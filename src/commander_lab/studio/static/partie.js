@@ -4405,9 +4405,6 @@ const POSTGAME_OUTCOMES = {
   draw: "Draw",
   incomplete: "Incomplete",
 };
-function buildReplaceCardHref(cardName, revisionId) {
-  return `index.html?replace=${encodeURIComponent(cardName || "")}&revision=${encodeURIComponent(revisionId || "")}`;
-}
 function formatPostgameDuration(seconds) {
   if (seconds === null || seconds === undefined || !Number.isFinite(Number(seconds))) return "unknown";
   const total = Math.max(0, Math.round(Number(seconds)));
@@ -4433,7 +4430,7 @@ function postgameDataClassBadge(dataClass) {
     title: "The origin of this game is unknown.",
   }, dataClass || StudioCohort.UNKNOWN);
 }
-function renderPostgameCardList(title, cards, revisionId) {
+function renderPostgameCardList(title, cards) {
   const list = Array.isArray(cards) ? cards : [];
   return h("div", { class: "postgame-card-section" },
     h("h4", null, `${title} (${list.length})`),
@@ -4441,12 +4438,7 @@ function renderPostgameCardList(title, cards, revisionId) {
       ? h("ul", { class: "postgame-card-list" },
           list.map((card) =>
             h("li", { class: "postgame-card-item" },
-              h("span", { class: "postgame-card-name" }, card),
-              " ",
-              h("a", {
-                class: "postgame-replace-link",
-                href: buildReplaceCardHref(card, revisionId),
-              }, "Replace this card →"))))
+              h("span", { class: "postgame-card-name" }, card))))
       : h("p", { class: "muted" }, "None"));
 }
 // Bold-UX C4 (#2031): the match report inside the postgame sheet — winner stage, end

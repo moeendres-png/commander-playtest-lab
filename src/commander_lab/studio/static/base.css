@@ -309,3 +309,15 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 
 /* ---------- motion ---------- */
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* ---------- a pasted deck list (decklist.js), on "Simulate" and "Compare" ---------- */
+.deck-entry-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:var(--sp-3);padding:var(--sp-2) 0 var(--sp-4)}
+.deck-entry-form label{display:flex;flex-direction:column;gap:var(--sp-1);min-width:0}
+.deck-entry-form label[hidden]{display:none}
+.deck-entry-form :is(input,select){min-height:44px;width:100%;min-width:0}
+.deck-entry-form textarea{width:100%;box-sizing:border-box;resize:vertical;font:var(--fs-m)/1.45 ui-monospace,monospace}
+.deck-entry-form .wide,.deck-entry-answer{grid-column:1/-1}
+.deck-entry-actions button{min-height:44px}
+.deck-entry-answer:empty{display:none}
+.deck-entry-answer p{margin:0}
+.deck-entry-answer .good-text{color:var(--good)}

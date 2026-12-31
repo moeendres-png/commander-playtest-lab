@@ -3,7 +3,7 @@
 // comparisons and batch series side by side, each as a live card with progress, the current
 // interim figures, the pace and a stop action. Display only: every figure comes from the job
 // payloads the server already publishes, the pace comes from the existing helpers
-// (pairedPaceEta in paired.js, batchPaceEta in app.js) — nothing is derived here that the
+// (pairedPaceEta in paired.js, batchPaceEta below) — nothing is derived here that the
 // series monitors do not also show, and nothing here is a decision: interim figures are
 // descriptive only (the sequential-look grammar of paired.js), a verdict exists only at a
 // planned look or at the end of a series. Simulation results (SIMULATED_RESULT) never count
@@ -16,6 +16,27 @@ function missionCopy(english, german) {
 }
 function missionKnown(v) {
   return v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v));
+}
+const MISSION_PACE_MIN_SECONDS = 10; // a start time of one second resolution says nothing below this
+// Games per hour and the time left, over the games this run played since its own start. Anything
+// that is missing, not yet measurable or not plausible is null (shown as "unbekannt"), never 0.
+function batchPaceEta(b) {
+  const none = { perHour: null, etaSeconds: null, done: null, seconds: null };
+  if (!b || !b.run_started_at || !b.observed_at) return none;
+  if (!missionKnown(b.games_played) || !missionKnown(b.games_played_at_run_start) || !missionKnown(b.games_planned)) return none;
+  const seconds = (Date.parse(b.observed_at) - Date.parse(b.run_started_at)) / 1000;
+  const done = Number(b.games_played) - Number(b.games_played_at_run_start);
+  if (!Number.isFinite(seconds) || seconds < MISSION_PACE_MIN_SECONDS || !(done >= 1)) return none;
+  const perSecond = done / seconds;
+  // games that failed are not played again in this run: they are no games left.
+  // When run_seeds_planned is present (#1828 resumed ETA), count against this run's scheduled seeds
+  // so previously-failed re-queued seeds are never subtracted from remaining work.
+  const failedRaw = b.interim_summary && missionKnown(b.interim_summary.games_failed) ? b.interim_summary.games_failed : b.games_failed;
+  if (!missionKnown(failedRaw)) return none;
+  const left = missionKnown(b.run_seeds_planned)
+    ? Math.max(0, Number(b.run_seeds_planned) - done - Number(failedRaw))
+    : Math.max(0, Number(b.games_planned) - Number(b.games_played) - Number(failedRaw));
+  return { perHour: perSecond * 3600, etaSeconds: left / perSecond, done, seconds };
 }
 function missionIsRunning(job) {
   return !!job && (job.status === "running" || job.status === "pending");

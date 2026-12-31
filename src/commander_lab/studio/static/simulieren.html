@@ -28,6 +28,10 @@
       <label><span data-de-text="Seed (jede weitere Partie zählt um eins hoch)">Seed (every further game counts up by one)</span> <input id="seed" type="number" min="0" max="2000000000" value="1000"></label>
     </div>
   </details>
+  <details id="deck-entry">
+    <summary data-de-text="Deckliste einfügen (aus deinem Deckbau-Programm)">Paste a deck list (from your deck-building program)</summary>
+    <div id="deck-entry-form"></div>
+  </details>
   <section class="shelf" aria-labelledby="series-title">
     <h2 id="series-title" data-de-text="Deine Serien">Your series</h2>
     <p class="muted" data-de-text="Jede Serie steht für sich: andere Tische und andere Deckstände werden nie zusammengezählt.">Every series stands alone: other tables and other deck revisions are never added up.</p>
@@ -36,14 +40,15 @@
   <section class="compare-card" aria-labelledby="compare-title">
     <div>
       <h2 id="compare-title" data-de-text="Zwei Versionen deines Decks vergleichen">Compare two versions of your deck</h2>
-      <p data-de-text="Beide Versionen spielen dieselben Startzahlen gegen dieselben Gegner. Der gepaarte Vergleich und die Kartenauswertung liegen im Deckbau.">Both versions play the same seeds against the same opponents. The paired comparison and the card figures are in the builder.</p>
+      <p data-de-text="Beide Versionen spielen dieselben Startzahlen gegen dieselben Gegner. Dort stehen auch Experimente und die Kartenauswertung.">Both versions play the same seeds against the same opponents. Experiments and the card figures are there too.</p>
     </div>
-    <a class="button" href="index.html?tab=sim" data-de-text="Zum Vergleich">Open the comparison</a>
+    <a class="button" href="vergleich.html" data-de-text="Zum Vergleich">Open the comparison</a>
   </section>
 </main>
 <div id="toast" hidden></div>
 <script src="commander.js"></script>
 <script src="runde.js"></script>
+<script src="decklist.js"></script>
 <script src="simulieren.js"></script>
 </body>
 </html>

@@ -388,16 +388,6 @@ async function experimentCheckDraft(detail, deps, lines, done, action = expCopy(
   const h = deps.h;
   const reasons = [];
   if (action === expCopy("Adopt", "Übernehmen") && experimentAdoptRefused(detail)) reasons.push(expCopy("Adopting is blocked while main is not at the base.", "Übernehmen ist gesperrt, solange main nicht auf der Basis steht."));
-  let open = Boolean(deps.localMainDraft && deps.localMainDraft());
-  if (!open) {
-    try {
-      const found = await deps.api(`/api/decks/${encodeURIComponent(detail.deck_id)}/branches/main/draft`);
-      open = Boolean(found && found.draft);
-    } catch (error) {
-      reasons.push(expCopy(`Cannot check the draft on main (${expError(error)}): ${action} stays blocked.`, `Entwurf auf main nicht prüfbar (${expError(error)}): ${action} bleibt gesperrt.`));
-    }
-  }
-  if (open) reasons.push(expCopy("There is an unsaved draft on main; save or discard it first.", "Es gibt einen ungespeicherten Entwurf auf main; erst speichern oder verwerfen."));
   for (const reason of reasons) lines.append(h("li", { class: "bad" }, reason));
   done(reasons.length === 0);
 }
