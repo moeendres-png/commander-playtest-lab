@@ -27,7 +27,7 @@ Remember `AGENTS.md` §8: uploading or publishing to Cloudflare requires explici
      --requests <requests.json>
    ```
 
-   - **Re-seeding `chulane-current` in a scratch SQLite DB:** Delete rows in FK order (`deck_branch`, `deck_draft`, `deck_module`, `deck_primer`, `deck_label`, `deck_revision_card`, `deck_revision`, `deck`), re-seed via `StudioStore.open(store_dir)` + `import_all._seed_repo_deck(...)`, and rewrite any `@<hash>` revision IDs in `--requests` to match the refreshed revision ID.
+   - **Re-seeding `chulane-current` in a scratch SQLite DB:** With `PRAGMA foreign_keys = ON` (automatic via `StudioStore.open(store_dir)`, required in raw `sqlite3` CLI sessions so `ON DELETE CASCADE` also clears child rows in `deck_module_card` and `tam_shortlist_marker_event`), delete rows in FK order (`deck_branch`, `deck_draft`, `deck_module`, `deck_primer`, `deck_label`, `deck_revision_card`, `deck_revision`, `deck`), re-seed via `StudioStore.open(store_dir)` + `import_all._seed_repo_deck(...)`, and rewrite any `@<hash>` revision IDs in `--requests` to match the refreshed revision ID.
 
 ## Mandatory Verification Before Packing
 

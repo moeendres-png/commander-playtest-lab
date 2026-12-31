@@ -63,10 +63,10 @@ This file records only Antigravity-specific workflow habits and remote-VM guardr
   `game.id`, cross-game `XmageFullGameStateRedactor.endZoneFullLook()`, unguarded
   `recordLibraryShuffle` (`isSimulation()`), and hidden-zone blanking (never reshuffle unseen
   opponent decklists).
-- **Studio API performance:** Large JSON read endpoints (`/api/ratings/*`, 11–20 MB) gain ~40–50x
-  speed via RFC 9110 negotiated GZip (`_NegotiatedGZipMiddleware` / `GZipMiddleware`) plus a bounded
-  thread-safe serialized-bytes cache (`rating_board.board_json_bytes`); verify
-  `Content-Encoding: gzip` in browser/perf checks.
+- **Studio API performance:** `/api/ratings/*` (11–20 MB) gains ~40–50x speed via RFC 9110
+  negotiated GZip (`_accepts_gzip` + bounded thread-safe `rating_board.board_json_bytes`
+  serialized-bytes cache, with `_NegotiatedGZipMiddleware` / `GZipMiddleware` covering other
+  routes); verify `Content-Encoding: gzip` via `GET` in browser/perf checks.
 - **E30 separation & mobile (`412 px`) scope:** Mobile optimization is mandatory for Cloudflare web
   bundles (DBS & CPL BUILD) and CPL PLAY; SIMULATE is PC-first. Decks from `deckbuild-studio` enter
   CPL PLAY strictly as exported text lists (`freunde.html` / Spieldecks) — verify end-to-end with
