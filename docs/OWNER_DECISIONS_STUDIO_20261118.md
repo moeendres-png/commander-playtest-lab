@@ -1300,6 +1300,33 @@ Die Live-Datenbank auf dem Owner-PC bleibt unberührt (`AGENTS.md` §8); die Üb
 durch den Owner in Studio BUILD. Mit diesem belegten Tausch ist die Voraussetzung aus E29.3 erfüllt, und Tam ist
 als gleichberechtigtes Optimierungsziel neben Chulane freigeschaltet.
 
+### E32: Dreiteilung der Programme — `owner-build-studio`, `deckbuild-studio`, `commander-playtest-lab` (2026-12-31)
+
+Der Owner hat am 2026-12-31 das private Repository `moeendres-png/owner-build-studio` angelegt und die
+Dreiteilung (Option 1) freigegeben:
+
+- **`moeendres-png/owner-build-studio` (privat, nur Owner):** Eigenständiges Owner-BUILD-Programm für
+  Chulane (E31-Basis) und Tam, mit Owner-Sammlung, Bewertungen (`data/ratings`), Kartenverständnis,
+  Deck-Leitfäden, Kauflisten (Richtwerte) und eigener privater Cloudflare-Webfassung (Desktop `2560x1440`,
+  Mobil Samsung Galaxy A54 5G `360x780@3x` / `412x915`, Englisch Standard, Deutsch umschaltbar). Kein PLAY,
+  kein SIMULATE, kein Java.
+- **`moeendres-png/deckbuild-studio` (privat, Freunde):** Eigenständiges BUILD-Programm für Freunde mit
+  eigener fester Sammlung (`MTG_Kartensammlung.xlsx`) und Kartenfinder (Desktop `1920x1080`, Mobil iPhone 12
+  `390x844@3x`, Englisch Standard, Deutsch umschaltbar). Kein PLAY, kein SIMULATE, keine Tierliste, keine Preise.
+  Die Sammlungen von `owner-build-studio` und `deckbuild-studio` werden nie vermischt.
+- **`moeendres-png/commander-playtest-lab` (öffentlich):** Behält PLAY, SIMULATE, `engine-bridge/`,
+  `qualification/**`, den Owner-signierten Architecture Freeze (`f881d56fb33f-aef9f7f660b4`), versiegelte
+  Epochen und Piloten. Decks aus beiden BUILD-Programmen kommen als exportierte Textlisten an den Tisch
+  (`freunde.html` / Spieldecks) bzw. in lokale Simulationen.
+- **`moeendres-png/mage` (öffentlich):** Bleibt reiner XMage-Regelkern ohne PLAY-/SIMULATE- oder Studio-Code.
+- **Nach einem Engine-Repin:** Sowohl `src/deckbuild_studio/data/table_cards.json` in `deckbuild-studio`
+  als auch das schreibgeschützte `data/cards/xmage_card_facts.json` in `owner-build-studio` erneuern.
+- **Daten im Repo:** In `owner-build-studio` und `deckbuild-studio` darf alles ins Repo außer wirklich
+  sensiblen Daten (Zugangsdaten, private E-Mail-Adressen, Klarnamen von Privatpersonen, Pfade mit
+  Benutzernamen; die Live-PC-DB bleibt lokal). Die physische Entfernung der noch vorhandenen BUILD-Altmodule
+  aus `commander-playtest-lab` erfolgt als nachgelagertes Aufräumpaket, sobald der Owner `owner-build-studio`
+  live auf Cloudflare abgenommen hat.
+
 ## 3. Was aufgehoben, geändert oder neu ist
 
 | Bisher | Jetzt | Quelle |

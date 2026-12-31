@@ -51,10 +51,15 @@ part of the local Commander Studio (BUILD, PLAY, SIMULATE); before Studio work r
 - Chulane, Teller of Tales is the only active owner deck for optimization
   (`docs/OWNER_DECK_FOCUS_CURRENT.md`); TAM is the second commander in BUILD (E14) and becomes an equal
   optimization goal once Chulane has one proven swap (E29). RogShai data is regression data only.
-- This Studio is for the Owner alone, `deckbuild-studio` is for the Owner's friends: two programs, two
-  collections that are never mixed, two web versions with separate Cloudflare links (E29, E30). PLAY exists only
-  here; the Owner hosts it at home on the local network and friends bring decks from there as text lists.
-  After an engine repin, renew the card list of the finder there. New and unrated cards may be rated by the guide; existing ratings are not repeated.
+- Three separate programs (E29, E30, E32): `owner-build-studio` (private) is the Owner's standalone
+  BUILD studio for Chulane (E31 baseline) and Tam with the Owner's collection and guide-value purchase
+  lists; `deckbuild-studio` (private) is for the Owner's friends (BUILD only, separate fixed collection,
+  never mixed with the Owner's collection); `commander-playtest-lab` owns PLAY, SIMULATE, `engine-bridge/`,
+  pilots, `qualification/`, and the Owner-signed Architecture Freeze. PLAY exists only here; the Owner
+  hosts it at home on the local network and decks from both BUILD studios enter as exported text lists.
+  After an engine repin, renew `deckbuild-studio`'s card-finder list (`table_cards.json`) and
+  `owner-build-studio`'s read-only `data/cards/xmage_card_facts.json`. New and unrated cards may be rated
+  by the guide; existing ratings are not repeated.
 
 `ARCHITECTURE_FREEZE = CLAIMED` (Owner-signed:
 `docs/architecture_freeze_20261010/ARCHITECTURE_FREEZE_ADR.md`). `PRODUCTION_PROVIDER = XMAGE`
