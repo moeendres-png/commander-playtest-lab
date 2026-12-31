@@ -3,12 +3,13 @@ name: studio-browser-verify
 description: >-
   Use this skill when verifying Commander Studio UI pages (`bewertungen.html`,
   `index.html`, `tierliste.html`, `tisch.html`) in a real browser at mobile
-  (`390x844`) and desktop (`2560x1440`) viewports using the chrome-devtools MCP tools.
+  (`390x844` / `412x915`) and desktop (`2560x1440`) viewports using the
+  chrome-devtools MCP tools.
 ---
 
 # Studio Real-Browser Verification
 
-Verify UI changes visually and structurally at both **390x844** (mobile portrait) and **2560x1440** (desktop).
+Verify UI changes visually and structurally at **mobile portrait (`412x915` / `390x844`)** and **desktop (`2560x1440`)**. Per E30, mobile layout is mandatory for CPL BUILD (Cloudflare web bundle) and CPL PLAY (`tisch.html`, `freunde.html`); SIMULATE is PC-first.
 
 ## Setup
 
@@ -29,7 +30,7 @@ Verify UI changes visually and structurally at both **390x844** (mobile portrait
 Read needed tool schemas under `<artifactDir>/mcp/chrome-devtools-plugin/` before calling `call_mcp_tool`.
 
 1. Open target URL with `new_page` (or reuse with `navigate_page`).
-2. Test both viewports with `resize_page`: `2560x1440` and `390x844`.
+2. Test both viewports with `resize_page`: `2560x1440` and `412x915` (plus `390x844` for narrow phones).
 3. Wait for async data (`#coverage` text or pool tiles) inside `evaluate_script`.
 4. **Tile selector tip:** Image-backed tiles render `<img alt="...">`, so `el.textContent` omits the card name. Locate tiles via `el.getAttribute("aria-label")?.includes("<Card Name>")` (tier list) or `#pool-body .tile` containing the name (Builder).
 5. Verify in every view:
