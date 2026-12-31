@@ -1,0 +1,65 @@
+{
+  "assertion_class": "BEHAVIOUR_OBSERVED",
+  "assertion_kind": "POSITIVE_BEHAVIOUR",
+  "candidate": "xmage",
+  "candidate_commit": "dd51327e3caba10e15933c2133d4272113073a39",
+  "construction_verdict": "EXACT",
+  "declared_substitution_source": null,
+  "execution_mode": "MIDGAME_LANE_PLACEMENT_OBLIGATION",
+  "fixture_id": "MICRO_CONTROL",
+  "obligation_exercised": {
+    "forbidden_events": [],
+    "obligation_digest": "5776e3dba7d7d79228fba6fa078674cc49149ef82bb9f25162a6a9cbf766ff34",
+    "postcondition_binding": "BOUND_PER_PART",
+    "requested_state_digest": "f1a7a8565c82bed945bb8b65eed6d97c29c77b05b2401014404e3621543c6987",
+    "required_events": [
+      "control_effect_applied:P2->P1"
+    ],
+    "terminal_checks": [
+      "the Grizzly Bears permanents P2 owns are controlled by ['P1', 'P2'], one each"
+    ],
+    "terminal_postconditions": [
+      "Grizzly Bears owner remains P2 while controller is P1;"
+    ],
+    "unobserved_postconditions": [
+      {
+        "part": "if Control Magic leaves, control reverts according to rules.",
+        "reason": "Control Magic never leaves the battlefield in this row"
+      }
+    ]
+  },
+  "observed_assertion": {
+    "forbidden_events": {},
+    "terminal_facts": {
+      "the Grizzly Bears permanents P2 owns are controlled by ['P1', 'P2'], one each": true
+    },
+    "token_evidence": {
+      "control_effect_applied:P2->P1": {
+        "binding": [
+          "exactly 1 GAINED_CONTROL event(s) with target_object=obj:micro-controlled, player_player=P1",
+          "every ZONE_CHANGE event with target_object=obj:micro-controlmagic, to=BATTLEFIELD precedes the first GAINED_CONTROL event with target_object=obj:micro-controlled"
+        ],
+        "parts": [
+          {
+            "binding": "exactly 1 GAINED_CONTROL event(s) with target_object=obj:micro-controlled, player_player=P1",
+            "events": [
+              10
+            ]
+          },
+          {
+            "binding": "every ZONE_CHANGE event with target_object=obj:micro-controlmagic, to=BATTLEFIELD precedes the first GAINED_CONTROL event with target_object=obj:micro-controlled",
+            "observation": "engine terminal observation"
+          }
+        ]
+      }
+    },
+    "typed_refusals": []
+  },
+  "outcome": "PASS",
+  "receipt_digest": "5cec2097053cd0586fa072002a7a5fbc236017e061a680cf61d8bc70680790a8",
+  "runner_digest": "40098bc742ad480d43e808ac1156e1086411281f822a4c5ce7c6ca4acd5b1273",
+  "runtime_receipt_digest": "d404b9156a1bd7304d75c0d02ba5eab61d79ee190047ffb2f82c8949985ba13a",
+  "schema_version": "commander-lab.positive-fixture-receipt/1.0.0",
+  "test_identity": "midgame-lane:placement-obligation#MICRO_CONTROL",
+  "variance_source": null
+}

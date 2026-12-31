@@ -1,0 +1,132 @@
+{
+  "assertion_class": "BEHAVIOUR_OBSERVED",
+  "assertion_kind": "POSITIVE_BEHAVIOUR",
+  "candidate": "xmage",
+  "candidate_commit": "dd51327e3caba10e15933c2133d4272113073a39",
+  "construction_verdict": "ALLOWED_VARIANCE",
+  "execution_mode": "AF07_ACTUAL_CARD_CURRENT_BOUNDARY",
+  "fixture_id": "CARD_03",
+  "obligation_exercised": {
+    "obligation_digest": "61528efc70ddfeeab941b163b63b92beb538cc9fd072332577d12d456bcb2da2",
+    "requested_state_digest": "d4019717873412187a5d4eb3e7acc40a7220c53b3c99053992867bc64a74e14a",
+    "required_events": [
+      "spell_announced",
+      "targets_locked",
+      "total_cost_determined"
+    ],
+    "terminal_checks": [],
+    "terminal_postconditions": [
+      "Total cost is pre-Esior total + exactly {3} generic, not +{6}."
+    ]
+  },
+  "observed_assertion": {
+    "engine_artifact": {
+      "kind": "file",
+      "path": "file:/home/runner/.m2/repository/org/mage/mage/1.4.63/mage-1.4.63.jar",
+      "sha256": "616fcb102dd13d9dc80e875f2bfe9865e4622f49a94da3b0b0cdc59aa577614d",
+      "size": 7464057
+    },
+    "postcondition_proofs": [
+      {
+        "held": true,
+        "kind": "event_token",
+        "postcondition": "Total cost is pre-Esior total + exactly {3} generic, not +{6}.",
+        "token": "total_cost_determined"
+      }
+    ],
+    "terminal_facts": {},
+    "token_evidence": {
+      "spell_announced": {
+        "binding": "at least one SPELL_CAST event(s) with source_object=obj:card03-spell",
+        "events": [
+          8
+        ]
+      },
+      "targets_locked": {
+        "assignments": [
+          {
+            "amount": 2,
+            "target": "obj:P1-commander"
+          },
+          {
+            "amount": 2,
+            "target": "obj:card03-cmd-b"
+          }
+        ],
+        "binding": "engine-verified amount_assignment:2+2",
+        "decision_frames": [
+          2,
+          3
+        ],
+        "decision_ids": [
+          "3bf84988b79ad73eb571b54f53b4d0802ec658438c14ba5e5f03ee28b5676a01",
+          "15a73d695c0795e6d7b2c3fc9c01f307b9c611caf2654c80afc731dbd9c41c9f"
+        ],
+        "engine_amount_remaining": 4,
+        "total": 4
+      },
+      "total_cost_determined": {
+        "base_mana": "{6}{U}{R}",
+        "binding": "engine-verified cost_determined:base_plus_3_generic",
+        "charged_mana": 11,
+        "decision_ids": [
+          "59c5ba4457e518147bee96420ae52bec521300c8ea8aad59cbe2f836ceb44b2d",
+          "3d4e83cb9da690457d28fde0093a94aee443de77d1200752fdcac2ca86d2b0d9",
+          "679d51e8025a42c55c29d5d04b840d5ba2e85bf00cfd89bec3b5eb5bec4dfb7e",
+          "73f134840945345d2dc1beb3dd1ef7ae56fc35333cbb6e2c75191426ec612d21",
+          "4f505247339ce4b59100dccb56473d1066b917ce8fa1aba7c055fd4926314eac",
+          "d33393ab8c52d662c3d8546452abd4ec58d0a23b31eda03bd4c329180387b947",
+          "944e1f86636c651340c76ab97b2d780845bb6a1a318815bc4d250fd47387c846",
+          "1d66a034a2b973f492b0debfe8a68e5719cb341d99f1fa0039d24c6b5a5194b4",
+          "b123b8d3a3dcba02138796b1c9b6c1752cafdda7f190ba709a5eda68a81688dd",
+          "0ef851716efbc630a66ffe3544f23bc158b073b8f0ba9c486150b989769a8f74",
+          "b5e4ff754e0bb1a67880a4a8e92578ba3fd044ece9f486feb904394d7d432192",
+          "de2741acb40b5f0b4f684569a746ba5b0add94c1b9b298baccf4f4e9a0981f5c",
+          "588c185ba8dab31e38787b7ad58ecb6bf6b1b140c15cde60e769aaf03fd9ec72",
+          "fa2653e6571ab4cbd56507dbaaa8fe40d242b92038cdc0281f9c6e69e584de73",
+          "c854224409b59a0058c1afbf9ba287bda4c8922574a4cdd13d93092994c12992",
+          "71e16d1d05d2e50bf770d74f6a48484974d9d6ec496d9b8dcac31e5c44cc027f",
+          "e020bc5c6eb4f10db7884004a6b07059ddee65f8433bf48513268740fb7888d7",
+          "4b931301424e822f2361440ae6e41e4f19c17d47ddad941ecb4ad48a037a19dc",
+          "0dc4f3377425ba28dd3a59bf9cdd98b926e20fa6b667a608e8e92a9cc49f8bf1",
+          "dc1daaa79d3477a9d24bde139664930093549c5acc2c1c6faedbddd5cba4e77e",
+          "07a93bf7d80fa7a6cde6fab0763e96dd541f9918fd1b68dd7ca70420ebc4301d",
+          "f6a6598d0319ab1f6b684be3d727cbe437a3de2234792b362b6c770b0705ccb9"
+        ],
+        "determined_mana": "{9}{U}{R}",
+        "payment_frames": [
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26
+        ],
+        "unpaid_mana": "{9}{U}{R}"
+      }
+    },
+    "typed_refusals": []
+  },
+  "outcome": "PASS",
+  "receipt_digest": "0b0b564bd1db68911e3c34c8401dda0e182dbda2d1c340d4fc3e8cc0141feece",
+  "runner_digest": "40098bc742ad480d43e808ac1156e1086411281f822a4c5ce7c6ca4acd5b1273",
+  "runtime_receipt_digest": "6f8342101145a288ecf7f5797d5d4353743cd03c93103d1713572ac7469f1e40",
+  "schema_version": "commander-lab.positive-fixture-receipt/1.0.0",
+  "test_identity": "af07-actual-card-campaign#CARD_03"
+}
