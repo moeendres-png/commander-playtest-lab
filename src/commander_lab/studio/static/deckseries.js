@@ -232,7 +232,10 @@ function deckSeriesCells(h, item, role, deps, labels, zahlen, befund) {
   const pairs = counted
     ? dsCopy(`${StudioUI.num(item.pairs_completed)} of ${planned} pairs completed`, `${StudioUI.num(item.pairs_completed)} von ${planned} Paaren abgeschlossen`)
     : dsCopy(`no result (${StudioUI.num(item.pairs_attempted)} of ${planned} pairs started)`, `kein Ergebnis (${StudioUI.num(item.pairs_attempted)} von ${planned} Paaren begonnen)`);
-  const verdict = counted && item.verdict && typeof item.verdict === "object" ? item.verdict : null;
+  const rawVerdict = counted && item.verdict && typeof item.verdict === "object" ? item.verdict : null;
+  const verdict = rawVerdict && item.run_mode === "decide" && (
+    rawVerdict.key === "NOT_DECIDABLE" || rawVerdict.key === "NOT_EVALUABLE" || Boolean(befund && befund.belegt === true)
+  ) ? rawVerdict : null;
   const verdictTone = verdict ? ({ BETTER: "good", WORSE: "bad", NOT_DECIDABLE: "warn", NOT_EVALUABLE: "warn" }[verdict.key] || "warn") : null;
   const figures = counted
     ? [

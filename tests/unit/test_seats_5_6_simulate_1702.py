@@ -337,6 +337,7 @@ def test_the_pool_path_refuses_a_table_without_a_wall_limit_before_it_writes_any
     seat counts without a wall limit (e.g. 1 or 9) are still refused before writing anything."""
     import types
 
+    from commander_lab.studio import launch as studio_launch
     from commander_lab.studio.game_pool import SERIES_POOL_ENV
 
     manager = paired_series.paired_series_manager
@@ -345,6 +346,10 @@ def test_the_pool_path_refuses_a_table_without_a_wall_limit_before_it_writes_any
         "start_series",
         types.MethodType(paired_series.PairedSeriesManager.start_series, manager),
     )
+    monkeypatch.delenv("COMMANDER_LAB_XMAGE_FULL_GAME_BRIDGE_CMD", raising=False)
+    monkeypatch.delenv("ENGINE_START_COMMAND", raising=False)
+    monkeypatch.setattr(studio_launch, "engine_command", lambda *_a, **_kw: None)
+    monkeypatch.setattr(studio_launch, "series_engine", lambda *_a, **_kw: None)
     folder = Path(str(lab["folder"]))
     before = {p for p in folder.rglob("*") if p.is_file()}
     monkeypatch.setenv(SERIES_POOL_ENV, "1")

@@ -280,9 +280,9 @@ function missionRecentPairedModel(job) {
       ? src.difference_ci95_pp
       : null;
   const mode = job.seed_plan?.run_mode;
-  const answer = mode === "decide" && res && typeof res.answer === "string" && res.answer ? res.answer : null;
-  const verdict = res && res.verdict && typeof res.verdict === "object" ? res.verdict : null;
   const isPartial = Boolean((!res && cmp) || job.summary_partial === true);
+  const answer = mode === "decide" && !isPartial && res && typeof res.answer === "string" && res.answer ? res.answer : null;
+  const verdict = mode === "decide" && !isPartial && res && res.verdict && typeof res.verdict === "object" ? res.verdict : null;
   const ident = missionPairedIdentity(job);
   const outsideSeatRange =
     job.outside_qualified_seat_range === true ||

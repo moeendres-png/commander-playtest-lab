@@ -461,7 +461,23 @@ for (const lang of ["en", "de"]) {
       }],
       by_revision: { "rev-b": [{ series_id: "ds-6", role: "variant" }] },
       zahlen: [],
-      reifegrad: { befunde: {} },
+      reifegrad: {
+        befunde: {
+          "ds-6": {
+            belegt: true,
+            stufe: "R1",
+            stufe_text: "R1",
+            n: 24,
+            N: 40,
+            bezug: "Paare",
+            tisch_text: "6 Sitze",
+            stand: { bezug: "aktuell", text: "aktuell" },
+            empfehlungsfaehig: false,
+            empfehlungsfaehig_gruende: [],
+            hinweise: [],
+          },
+        },
+      },
     };
     const dsHistory = [
       { revision_id: "rev-a", created_at: "2026-12-29T10:00:00Z", branch: "main" },
@@ -491,3 +507,109 @@ for (const lang of ["en", "de"]) {
     }
   });
 }
+
+test("SR32 & evidence invariants: legacy verdict fails closed on unknown n/p, hides verdict on explore/partial/unconfirmed, and preserves BRIDGE_AHEAD_OF_QUALIFICATION", () => {
+  const { context, dom, run } = loadEnv("en");
+
+  // 1. Legacy fallback: missing pairs_completed -> NOT_EVALUABLE and "unknown" (never 0)
+  const missingN = context.pairedCanonicalVerdict({ difference_pp: 12, difference_ci95_pp: [2, 22], sign_test_p_value: 0.01 }, { budget_pairs: 40 });
+  assert.equal(missingN.key, "NOT_EVALUABLE");
+  assert.equal(missingN.n, null);
+  assert.ok(missingN.detail.includes("unknown / 40"), `expected unknown/40, got: ${missingN.detail}`);
+
+  // 2. Legacy fallback: pVal === null (UNKNOWN) -> NEVER BETTER; sequential decision_ci crossing 0 -> NEVER BETTER
+  const nullP = context.pairedCanonicalVerdict({
+    pairs_completed: 20, difference_pp: 15, difference_ci95_pp: [5, 25], variant_only_wins: 14, baseline_only_wins: 6,
+  }, { budget_pairs: 40 });
+  assert.equal(nullP.key, "NOT_DECIDABLE");
+
+  const seqCrossing = context.pairedCanonicalVerdict({
+    pairs_completed: 20, difference_pp: 10, difference_ci95_pp: [2, 18], decision_ci_pp: [-1, 21],
+    decision_alpha: 0.005, sign_test_p_value: 0.02, variant_only_wins: 15, baseline_only_wins: 5,
+  }, { budget_pairs: 40 });
+  assert.equal(seqCrossing.key, "NOT_DECIDABLE");
+
+  // 3. SR32: renderPairedVerdictBanner suppressed for explore, estimate, and summary_partial
+  const betterRes = {
+    pairs_completed: 20, difference_pp: 20, difference_ci95_pp: [8, 32], sign_test_p_value: 0.002,
+    variant_only_wins: 16, baseline_only_wins: 4,
+    verdict: { key: "BETTER", label_en: "Better (B > A)", label_de: "Besser (B > A)", pairs_completed: 20, budget_pairs: 40 },
+  };
+  assert.equal(context.renderPairedVerdictBanner(dom.h, betterRes, { seed_plan: { run_mode: "explore" } }), null);
+  assert.equal(context.renderPairedVerdictBanner(dom.h, betterRes, { seed_plan: { run_mode: "estimate" } }), null);
+  assert.equal(context.renderPairedVerdictBanner(dom.h, betterRes, { seed_plan: { run_mode: "decide" }, summary_partial: true }), null);
+  assert.notEqual(context.renderPairedVerdictBanner(dom.h, betterRes, { seed_plan: { run_mode: "decide" }, summary_partial: false }), null);
+
+  // 4. SR32: missioncontrol.js & deckseries.js suppress BETTER verdict on explore/partial/unconfirmed runs
+  const mcExplore = context.missionRecentPairedModel({
+    series_id: "mc-exp", status: "completed", seed_plan: { run_mode: "explore", player_count: 4 },
+    budget_pairs: 20, pairs_attempted: 20, result: betterRes,
+  });
+  assert.equal(mcExplore.verdict, null);
+  const mcPartial = context.missionRecentPairedModel({
+    series_id: "mc-part", status: "cancelled", summary_partial: true, seed_plan: { run_mode: "decide", player_count: 4 },
+    budget_pairs: 40, pairs_attempted: 20, result: betterRes,
+  });
+  assert.equal(mcPartial.verdict, null);
+
+  const dsUnconfirmed = context.deckSeriesTable(dom.h, {
+    series: [{
+      series_id: "ds-exp", created_at: "2026-12-30T10:00:00Z", status: "completed", status_text: "abgeschlossen",
+      counts_as_result: true, base_ref: "rev-a", variant_ref: "rev-b", pod: "precon", table_size: 4,
+      table_size_check: "matched", table_size_source: "Plan", pairs_planned: 20, pairs_completed: 20,
+      pairs_attempted: 20, pairs_censored: 0, difference_pp: 20, difference_ci95_pp: [8, 32],
+      decision_ci_pp: null, decision_level_pct: null, run_mode: "explore", stop_reason: "BUDGET_EXHAUSTED",
+      seeds: [1], tested_seats: [0], bridge_jar_sha256s: ["abc"], bridge_qualification_states: ["ALIGNED_WITH_SEALED_EPOCH"],
+      pilots: ["policy"], slot_alignment_state: "aligned", verdict: betterRes.verdict,
+    }],
+    by_revision: { "rev-b": [{ series_id: "ds-exp", role: "variant" }] },
+    zahlen: [], reifegrad: { befunde: {} },
+  }, [{ revision_id: "rev-a", created_at: "2026-12-29T10:00:00Z", branch: "main" }, { revision_id: "rev-b", created_at: "2026-12-30T10:00:00Z", branch: "swap" }], { open() {} });
+  assert.ok(!dsUnconfirmed.textContent.includes("Better (B > A)"), "explore row must not show BETTER verdict pill");
+
+  // 5. AGENTS.md §10: BRIDGE_AHEAD_OF_QUALIFICATION is never hidden behind outsideSeats, and null table_size never renders "0 seats"
+  const pairedAhead = context.renderPairedMonitor(dom.h, {
+    series_id: "ps-ahead", status: "completed", pod: "precon", base_ref: "rev-a", variant_ref: "rev-b",
+    budget_pairs: 20, pairs_attempted: 20, games_played: 40, games_planned_max: 40,
+    seed_plan: { run_mode: "decide", player_count: 6 },
+    outside_qualified_seat_range: true, covered_by_sealed_epoch: false,
+    bridge_qualification: { status: "BRIDGE_AHEAD_OF_QUALIFICATION", covered_by_sealed_epoch: false, outside_qualified_seat_range: true },
+    bridge_qualification_states: ["BRIDGE_AHEAD_OF_QUALIFICATION"],
+    result: { ...betterRes, status: "DECIDED", answer: "ABOVE", stop_reason: "DECIDED_ABOVE", covered_by_sealed_epoch: false, outside_qualified_seat_range: true, bridge_qualification_states: ["BRIDGE_AHEAD_OF_QUALIFICATION"] },
+  }, { api: async () => ({}), setActivePaired() {}, pollPaired() {}, fail() {}, replayOf: () => null });
+  assert.ok(pairedAhead.textContent.includes("BRIDGE_AHEAD_OF_QUALIFICATION"), "paired monitor must keep BRIDGE_AHEAD_OF_QUALIFICATION visible for 6-seat run");
+
+  context.state = {
+    tab: "sim", deckId: "d1", baseRevision: "rev1", commanderIds: [], byId: new Map(),
+    batchTableSize: 6, batchPollTimer: null, recordedGames: [],
+    activeBatch: {
+      batch_id: "b-ahead", status: "completed", pod: "precon", table_size: null,
+      games_planned: 4, games_completed: 4, games_played: 4, games_failed: 0, games: [],
+      outside_qualified_seat_range: true, covered_by_sealed_epoch: false,
+      bridge_qualification: { status: "BRIDGE_AHEAD_OF_QUALIFICATION", covered_by_sealed_epoch: false, outside_qualified_seat_range: true },
+      summary: {
+        games_completed: 4, games_planned: 4, wins_fractional: 2, win_rate: 0.5, win_rate_percent: 50,
+        covered_by_sealed_epoch: false, outside_qualified_seat_range: true,
+        bridge_qualification_states: ["BRIDGE_AHEAD_OF_QUALIFICATION"],
+      },
+    },
+    simulations: [{
+      pod: "precon", engine_pin: "pin", bridge_jar_sha256: "abc123", pilot_policy: "policy",
+      table_size: null, outside_qualified_seat_range: true, covered_by_sealed_epoch: false,
+      bridge_qualification_state: "BRIDGE_AHEAD_OF_QUALIFICATION",
+      games_completed: 4, games_planned: 4, wins_fractional: 2, win_rate: 0.5, mean_rounds: 8, cards: [],
+    }],
+  };
+  context.api = async () => ({});
+  context.fail = () => {};
+  context.refreshCardOutcomes = () => {};
+  context.renderDeck = () => {};
+  context.kids = (...n) => n.filter(Boolean);
+  context.qty = () => 1;
+  context.openCard = () => {};
+  const host = dom.h("div", { id: "batch-simulations-slot" });
+  run("renderBatchSimulations(document.getElementById('batch-simulations-slot'))");
+  assert.ok(host.textContent.includes("BRIDGE_AHEAD_OF_QUALIFICATION"), "app.js must keep BRIDGE_AHEAD_OF_QUALIFICATION visible for non-4-seat runs");
+  assert.ok(!host.textContent.includes("0-seat") && !host.textContent.includes("0 seats"), `null table_size must never render 0 seats: ${host.textContent}`);
+});
+

@@ -310,19 +310,26 @@ function pairedVerdictInfo(res, mode) {
 function pairedCanonicalVerdict(res, job) {
   if (!res) return null;
   const v = res.verdict && typeof res.verdict === "object" ? res.verdict : null;
-  const n = pairedKnown(v?.pairs_completed) ? Number(v.pairs_completed) : (pairedKnown(res.pairs_completed) ? Number(res.pairs_completed) : 0);
+  const n = pairedKnown(v?.pairs_completed) ? Number(v.pairs_completed) : (pairedKnown(res.pairs_completed) ? Number(res.pairs_completed) : null);
   const budget = pairedKnown(v?.budget_pairs) ? Number(v.budget_pairs) : (pairedKnown(job?.budget_pairs) ? Number(job.budget_pairs) : null);
   const diff = pairedKnown(v?.difference_pp) ? Number(v.difference_pp) : (pairedKnown(res.difference_pp) ? Number(res.difference_pp) : null);
   const ci95 = Array.isArray(v?.difference_ci95_pp) && v.difference_ci95_pp.length === 2
     ? v.difference_ci95_pp
     : (Array.isArray(res.difference_ci95_pp) && res.difference_ci95_pp.length === 2 ? res.difference_ci95_pp : null);
-  const pVal = pairedKnown(v?.p_value) ? Number(v.p_value) : (pairedKnown(res.sign_test_p_value) ? Number(res.sign_test_p_value) : null);
+  const decisionCi = Array.isArray(res.decision_ci_pp) && res.decision_ci_pp.length === 2 ? res.decision_ci_pp : null;
+  const effCi = decisionCi || ci95;
+  const alpha = pairedKnown(res.decision_alpha) ? Number(res.decision_alpha) : 0.05;
+  const pVal = pairedKnown(v?.p_value)
+    ? Number(v.p_value)
+    : (pairedKnown(res.decision_sign_test_p_value)
+      ? Number(res.decision_sign_test_p_value)
+      : (pairedKnown(res.sign_test_p_value) ? Number(res.sign_test_p_value) : null));
   const yPp = pairedKnown(v?.y_pp) ? Number(v.y_pp) : (pairedKnown(res.detectable_difference_pp) ? Number(res.detectable_difference_pp) : null);
   let key = v && typeof v.key === "string" ? v.key : null;
   if (!key) {
-    if (n === 0 || PAIRED_BLOCKER_WORDS[res.stop_reason]) key = "NOT_EVALUABLE";
-    else if (ci95 && ci95[0] > 0 && (res.variant_only_wins ?? 0) > (res.baseline_only_wins ?? 0) && (pVal === null || pVal < 0.05)) key = "BETTER";
-    else if (ci95 && ci95[1] < 0 && (res.baseline_only_wins ?? 0) > (res.variant_only_wins ?? 0) && (pVal === null || pVal < 0.05)) key = "WORSE";
+    if (n === null || n === 0 || PAIRED_BLOCKER_WORDS[res.stop_reason]) key = "NOT_EVALUABLE";
+    else if (pVal !== null && effCi && effCi[0] > 0 && ci95 && ci95[0] > 0 && (res.variant_only_wins ?? 0) > (res.baseline_only_wins ?? 0) && pVal < alpha) key = "BETTER";
+    else if (pVal !== null && effCi && effCi[1] < 0 && ci95 && ci95[1] < 0 && (res.baseline_only_wins ?? 0) > (res.variant_only_wins ?? 0) && pVal < alpha) key = "WORSE";
     else key = "NOT_DECIDABLE";
   }
   const fallbackLabels = {
@@ -335,8 +342,8 @@ function pairedCanonicalVerdict(res, job) {
   const label = pairedCopy(v?.label_en || fb[0], v?.label_de || fb[1]);
   const tone = { BETTER: "good", WORSE: "bad", NOT_DECIDABLE: "warn", NOT_EVALUABLE: "warn" }[key] || "warn";
   const countPart = pairedCopy(
-    `${StudioUI.num(n, 0)} / ${budget !== null ? StudioUI.num(budget, 0) : "?"} pairs completed`,
-    `${StudioUI.num(n, 0)} / ${budget !== null ? StudioUI.num(budget, 0) : "?"} Paare abgeschlossen`,
+    `${n !== null ? StudioUI.num(n, 0) : "unknown"} / ${budget !== null ? StudioUI.num(budget, 0) : "?"} pairs completed`,
+    `${n !== null ? StudioUI.num(n, 0) : "unbekannt"} / ${budget !== null ? StudioUI.num(budget, 0) : "?"} Paare abgeschlossen`,
   );
   const parts = [countPart];
   if (diff !== null) parts.push(`Δ ${fmtPp(diff)}`);
@@ -349,6 +356,8 @@ function pairedCanonicalVerdict(res, job) {
 }
 
 function renderPairedVerdictBanner(h, res, job) {
+  const mode = job?.seed_plan?.run_mode;
+  if (pairedMethodIsDescriptive(mode) || job?.summary_partial === true) return null;
   const verdict = pairedCanonicalVerdict(res, job);
   if (!verdict) return null;
   return h("div", { class: `paired-verdict-banner verdict-${verdict.key.toLowerCase()}`, id: "paired-verdict-banner", "data-verdict": verdict.key },
@@ -1275,21 +1284,24 @@ function renderPairedMonitor(h, job, deps) {
     const vInfo = pairedVerdictInfo(res, mode);
     const truthFlag = pairedTruthBadge(res, Boolean(job.summary_partial));
     const bridgeSha = (res.bridge_jar_sha256s && res.bridge_jar_sha256s[0]) || job.bridge_jar_sha256 || null;
+    const bridgeStates = (res.bridge_qualification_states && res.bridge_qualification_states.length ? res.bridge_qualification_states : qualStates).filter(Boolean);
+    const nonAlignedStates = bridgeStates.filter((s) => s !== "ALIGNED_WITH_SEALED_EPOCH");
+    const bridgeSuffix = nonAlignedStates.length ? ` · ${nonAlignedStates.join(", ")}` : "";
     const epochLabel = (res.covered_by_sealed_epoch && !outsideSeats)
       ? pairedCopy("sealed", "versiegelt")
       : outsideSeats
         ? pairedCopy(
-            `not sealed (outside 4-seat qualification${Number.isInteger(rawTableSeats) ? ` · ${StudioUI.num(rawTableSeats, 0)} seats` : ""})`,
-            `nicht versiegelt (außerhalb der 4-Sitz-Qualifikation${Number.isInteger(rawTableSeats) ? ` · ${StudioUI.num(rawTableSeats, 0)} Sitze` : ""})`,
+            `not sealed (outside 4-seat qualification${Number.isInteger(rawTableSeats) ? ` · ${StudioUI.num(rawTableSeats, 0)} seats` : ""}${bridgeSuffix})`,
+            `nicht versiegelt (außerhalb der 4-Sitz-Qualifikation${Number.isInteger(rawTableSeats) ? ` · ${StudioUI.num(rawTableSeats, 0)} Sitze` : ""}${bridgeSuffix})`,
           )
-        : ((res.bridge_qualification_states || qualStates).join(", ") || pairedCopy("not sealed", "nicht versiegelt"));
+        : (bridgeStates.join(", ") || pairedCopy("not sealed", "nicht versiegelt"));
     const sumBox = h("div", { class: "sim-summary paired-ab-card", id: "paired-ab-card" },
       h("div", { class: "sim-monitor-head" },
         h("h4", { class: "mt-0" }, descriptiveMethod ? pairedLocaleCopy("Paired result (A vs. B)", "Paar-Ergebnis (A vs. B)") : pairedCopy("Sequential paired result (A vs. B)", "Sequentielles Paar-Ergebnis (A vs. B)")),
         h("span", { class: "pill" }, "SIMULATED_RESULT"),
         vInfo ? h("span", { class: `pill ${vInfo[0]}` }, vInfo[1]) : null,
         descriptiveMethod ? null : h("span", { class: `pill ${truthFlag[0]}`, id: "paired-truth-flag" }, truthFlag[1])),
-      renderPairedVerdictBanner(h, res, job),
+      (!descriptiveMethod && !job.summary_partial) ? renderPairedVerdictBanner(h, res, job) : null,
       h("p", { class: "note" }, pairedStopText(res.stop_reason, job, mode)),
       descriptiveMethod ? null : h("p", { class: "note", id: "paired-chance-line" }, pairedChanceLine(res, "final")),
       !descriptiveMethod && res.stop_reason === "BUDGET_EXHAUSTED" ? h("p", { class: "note", id: "paired-not-decided" }, notDecidedText(res)) : null,
