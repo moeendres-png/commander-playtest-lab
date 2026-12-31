@@ -4985,8 +4985,12 @@ function openImportDecklistModal() {
         .catch(error => { if (current()) throw error; });
       if (!current()) return;
       if (!draftReady()) return recheck();
-      const rows = parsed?.in_collection;
-      const count = parsed?.summary?.in_collection_cards;
+      const rows = (state.includeUnowned && Array.isArray(parsed?.matched))
+        ? parsed.matched
+        : parsed?.in_collection;
+      const count = (state.includeUnowned && parsed?.summary?.matched_cards !== undefined)
+        ? parsed.summary.matched_cards
+        : parsed?.summary?.in_collection_cards;
       const side = parsed?.summary?.sideboard_lines_skipped;
       const issues = [parsed?.not_in_collection, parsed?.outside_color_identity, parsed?.unrecognized_lines, parsed?.ambiguous];
       const [missing = [], illegal = [], badLines = [], unclear = []] = issues;
@@ -5030,9 +5034,11 @@ function openImportDecklistModal() {
         : parsed.detected_format?.toUpperCase() || buildCopy("Unknown format", "Format unbekannt");
       // Inventory reports a lower bound, not an exact ownership count.
       const copyWarnings = [];
-      for (const {name, quantity, available} of rows) {
+      for (const {name, quantity, available, in_collection} of rows) {
         const requested = `${name}: ${num(quantity)}${buildCopy(" requested", " angefordert")}`;
-        if (!Number.isSafeInteger(available) || available < 0) {
+        if (in_collection === false) {
+          copyWarnings.push(requested + buildCopy("; not in collection (purchase candidate).", "; nicht in der Sammlung (Zukauf)."));
+        } else if (!Number.isSafeInteger(available) || available < 0) {
           copyWarnings.push(requested + buildCopy("; available copies unknown.", "; Verfügbarkeit unbekannt."));
         } else if (available < quantity) {
           copyWarnings.push(`${requested}; ${num(available)}${buildCopy(" confirmed available, ", " nachweislich frei, ")}${num(quantity - available)}${buildCopy(" unconfirmed.", " unbestätigt.")}`);
@@ -5047,8 +5053,11 @@ function openImportDecklistModal() {
             if (isAllowedUnowned(row)) {
               state.byId.set(row.card_id, {
                 card_id: row.card_id, oracle_id: row.card_id.slice(9), name: row.name,
+                group: "Other", type_line: "", mana_cost: "", mana_value: null,
+                power: null, toughness: null,
                 owned: 0, available: 0, reserved: 0, in_collection: false, basic: false,
-                text: "", labels: [], roles: [], decks: {}, signals: {},
+                decks_known: false, note: "", favorite: false, excluded: false,
+                fact_source: "scryfall", text: "", labels: [], roles: [], decks: {}, signals: {},
               });
             }
           }

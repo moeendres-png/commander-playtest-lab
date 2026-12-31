@@ -655,6 +655,7 @@ def test_tam_default_comparison_cohort_in_evidence_facts_and_swap(tmp_path: Path
     )
     compare_keys = [g["key"] for g in sw["compare_groups"]]  # type: ignore[attr-defined]
     assert compare_keys == ["all", "tam:active_91"]
+    assert "all/tam:active_91" in str(sw["order_rule"])
     signet = next(c for c in sw["candidates"] if c["card_id"] == UNOWNED_SWAP_CID)  # type: ignore[attr-defined]
     assert signet["groups"]["tam:active_91"]["decks"] == 2
     assert signet["groups"]["tam:active_91"]["of"] == 2
@@ -665,6 +666,26 @@ def test_parse_decklist_and_land_advisor_support_include_unowned_and_ratings_en(
     tmp_path: Path,
 ) -> None:
     store = _seed_tam_store(tmp_path)
+    # Seed unowned Wastes and Snow-Covered Wastes in scryfall_card to ensure basic lands are excluded
+    with store.connection:
+        src = store.connection.execute("SELECT source_id FROM source LIMIT 1").fetchone()[0]
+        for oid, sid, name, tl in (
+            ("99999991-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "scry-wastes", "Wastes", "Basic Land"),
+            (
+                "99999992-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+                "scry-snow-wastes",
+                "Snow-Covered Wastes",
+                "Basic Snow Land",
+            ),
+        ):
+            store.connection.execute(
+                "INSERT INTO scryfall_card("
+                "oracle_id, scryfall_id, name, front_name, layout, mana_cost, mana_value, "
+                "type_line, oracle_text, color_identity, commander_legality, keywords, "
+                "produced_mana, game_changer, source_id"
+                ") VALUES (?, ?, ?, ?, 'normal', '', 0.0, ?, '{T}: Add {C}.', '', 'legal', '[]', 'C', 0, ?)",
+                (oid, sid, name, name, tl, src),
+            )
     text = "1 Rhystic Study\n1 Cultivate\n1 Black Lotus\n"
 
     # Without include_unowned: Rhystic Study is not_in_collection
@@ -672,16 +693,23 @@ def test_parse_decklist_and_land_advisor_support_include_unowned_and_ratings_en(
     assert [c["card_id"] for c in owned_only["in_collection"]] == [OWNED_RAMP_CID]  # type: ignore[attr-defined]
     assert [c["name"] for c in owned_only["not_in_collection"]] == ["Rhystic Study"]  # type: ignore[attr-defined]
     assert [c["name"] for c in owned_only["outside_color_identity"]] == ["Black Lotus"]  # type: ignore[attr-defined]
+    assert owned_only["summary"]["in_collection_cards"] == 1  # type: ignore[index]
 
-    # With include_unowned=True: Rhystic Study matches as scryfall:<oid>; Black Lotus still refused
+    # With include_unowned=True: Rhystic Study appears in matched (NOT in_collection),
+    # and summary.in_collection_cards counts ONLY owned cards while matched_cards counts all matched.
     with_unowned = decks.parse_decklist_text(store, [TAM_NAME], text, include_unowned=True)
-    matched_by_id = {c["card_id"]: c for c in with_unowned["in_collection"]}  # type: ignore[attr-defined]
+    matched_by_id = {c["card_id"]: c for c in with_unowned["matched"]}  # type: ignore[attr-defined]
     assert set(matched_by_id) == {OWNED_RAMP_CID, UNOWNED_GC_CID}
     assert matched_by_id[UNOWNED_GC_CID]["in_collection"] is False
+    assert [c["card_id"] for c in with_unowned["in_collection"]] == [OWNED_RAMP_CID]  # type: ignore[attr-defined]
+    assert with_unowned["summary"]["in_collection_cards"] == 1  # type: ignore[index]
+    assert with_unowned["summary"]["matched_cards"] == 2  # type: ignore[index]
+    assert with_unowned["summary"]["unowned_matched_cards"] == 1  # type: ignore[index]
     assert with_unowned["not_in_collection"] == []
     assert [c["name"] for c in with_unowned["outside_color_identity"]] == ["Black Lotus"]  # type: ignore[attr-defined]
 
     # land_advisor.land_candidates with include_unowned=True returns unowned Exotic Orchard (2/2 in tam:active_91)
+    # and excludes Wastes / Snow-Covered Wastes (Basic Land / Basic Snow Land) even with min_share=0.
     cands_owned = land_advisor.land_candidates(
         store, [TAM_NAME], [RevisionCard(TAM_CID, 1, "commander")], cohort="tam:active_91"
     )
@@ -695,6 +723,18 @@ def test_parse_decklist_and_land_advisor_support_include_unowned_and_ratings_en(
     )
     assert [c["card_id"] for c in cands_unowned] == [UNOWNED_LAND_CID]
     assert cands_unowned[0]["in_collection"] is False
+    cands_all_lands = land_advisor.land_candidates(
+        store,
+        [TAM_NAME],
+        [RevisionCard(TAM_CID, 1, "commander")],
+        cohort="tam:active_91",
+        min_share=0.0,
+        include_unowned=True,
+    )
+    land_names = {c["name"] for c in cands_all_lands}
+    assert "Exotic Orchard" in land_names
+    assert "Wastes" not in land_names
+    assert "Snow-Covered Wastes" not in land_names
     store.close()
 
     # /api/ratings/tam exposes roles_en in English for every role key, and attach_pool_ratings attaches rating_part_labels

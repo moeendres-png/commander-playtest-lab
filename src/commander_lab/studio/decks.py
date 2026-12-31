@@ -1272,11 +1272,32 @@ def parse_decklist_text(
         }
         for cid, qty in matched_qty.items()
     ]
+    in_collection_list = [entry for entry in matched_list if entry["in_collection"]]
+    in_collection_qty = sum(
+        qty
+        for cid, qty in matched_qty.items()
+        if bool(matched_info[cid].get("in_collection", True))
+    )
+    unowned_matched_qty = sum(
+        qty
+        for cid, qty in matched_qty.items()
+        if not bool(matched_info[cid].get("in_collection", True))
+    )
+    summary: dict[str, int] = {
+        "in_collection_cards": in_collection_qty,
+        "not_in_collection_cards": not_in_collection_qty,
+        "outside_color_identity_cards": outside_qty,
+        "unrecognized_lines": len(unrecognized_lines),
+        "sideboard_lines_skipped": sideboard_skipped,
+    }
+    if include_unowned:
+        summary["matched_cards"] = sum(matched_qty.values())
+        summary["unowned_matched_cards"] = unowned_matched_qty
     return {
         "detected_format": detected_format,
         "cards": [{"card_id": c.card_id, "quantity": c.quantity, "zone": c.zone} for c in cards],
         "matched": matched_list,
-        "in_collection": matched_list,
+        "in_collection": in_collection_list,
         "not_in_collection": not_in_collection,
         "outside_color_identity": outside_color_identity,
         "ambiguous": ambiguous,
@@ -1284,13 +1305,7 @@ def parse_decklist_text(
         "german_names_available": german.available,
         "unrecognized_lines": unrecognized_lines,
         "ignored_annotations": ignored_annotations,
-        "summary": {
-            "in_collection_cards": sum(matched_qty.values()),
-            "not_in_collection_cards": not_in_collection_qty,
-            "outside_color_identity_cards": outside_qty,
-            "unrecognized_lines": len(unrecognized_lines),
-            "sideboard_lines_skipped": sideboard_skipped,
-        },
+        "summary": summary,
     }
 
 

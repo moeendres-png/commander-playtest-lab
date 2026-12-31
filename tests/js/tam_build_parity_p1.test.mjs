@@ -477,9 +477,10 @@ test("app.js paste modal forwards include_unowned and accepts unowned scryfall:<
       postedBody = body;
       return {
         detected_format: "plain",
-        in_collection: [{ card_id: "scryfall:33333333-3333-4333-8333-333333333333", name: "Rhystic Study", quantity: 1, available: 0, in_collection: false }],
+        matched: [{ card_id: "scryfall:33333333-3333-4333-8333-333333333333", name: "Rhystic Study", quantity: 1, available: 0, in_collection: false }],
+        in_collection: [],
         not_in_collection: [], outside_color_identity: [], ambiguous: [], unrecognized_lines: [], ignored_annotations: [],
-        summary: { in_collection_cards: 1, not_in_collection_cards: 0, outside_color_identity_cards: 0, unrecognized_lines: 0, sideboard_lines_skipped: 0 },
+        summary: { in_collection_cards: 0, matched_cards: 1, unowned_matched_cards: 1, not_in_collection_cards: 0, outside_color_identity_cards: 0, unrecognized_lines: 0, sideboard_lines_skipped: 0 },
       };
     },
   });
@@ -487,9 +488,22 @@ test("app.js paste modal forwards include_unowned and accepts unowned scryfall:<
   input.value = "1 Rhystic Study";
   await actions.children[0].props.onclick();
   assert.equal(postedBody.include_unowned, true);
+  const previewText = JSON.stringify(preview);
+  assert.ok(previewText.includes("not in collection (purchase candidate)"), `expected honest unowned label, got: ${previewText}`);
+  assert.ok(!previewText.includes("0 confirmed available"), `must not mislabel unowned as 0 confirmed available: ${previewText}`);
   const applyBtn = preview.children.find((n) => n.props && n.props.class === "actions")?.children[0];
   assert.ok(applyBtn, "expected apply button for unowned paste match");
   applyBtn.props.onclick();
-  assert.equal(state.list.get("scryfall:33333333-3333-4333-8333-333333333333"), 1);
+  const oid = "scryfall:33333333-3333-4333-8333-333333333333";
+  assert.equal(state.list.get(oid), 1);
+  const stub = state.byId.get(oid);
+  assert.equal(stub.decks_known, false);
+  assert.equal(stub.group, "Other");
+  assert.equal(stub.power, null);
+  assert.equal(stub.toughness, null);
+  assert.equal(stub.note, "");
+  assert.equal(stub.mana_value, null);
+  assert.equal(stub.favorite, false);
+  assert.equal(stub.excluded, false);
   assert.equal(state.changeSeq, 1);
 });

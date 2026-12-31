@@ -470,7 +470,7 @@ def land_candidates(
         front_type = _front(type_line)
         if "Land" not in front_type or bool(is_basic_flag):
             return
-        if any(word in _BASIC_COLOUR for word in front_type.split()) and "Basic" in front_type:
+        if "Basic" in front_type.split():
             return
         colours_set, known_colours = _produced(row, front_type)
         colours_out: list[str] | None = (
@@ -543,7 +543,7 @@ def land_candidates(
                 oracle_id=oid,
                 name=str(row["name"]),
                 row=row,
-                is_basic_flag=False,
+                is_basic_flag="Basic" in _front(_text(row, "type_line")).split(),
                 available=0,
                 in_collection=False,
             )

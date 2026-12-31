@@ -111,7 +111,7 @@ function renderCorpusAudit(slot, data, deps) {
     h("h3", {}, (corpusauditGerman ? "Formale Prüfung der Quelldecks (Hinweis)" : "Formal audit of source decks")),
     ...corpusAuditSummary(h, data, commander),
     corpusAuditTable(h, data, cohortName),
-    h("p", { class: "note" }, (corpusauditGerman ? "Nur ein Hinweis: Decks mit Befund bleiben in jeder Zahl oben mitgezählt. Ein Deck kann in mehreren Gruppen derselben Reihe stehen; die Zeilen werden nicht addiert. Gruppen verschiedener Reihen (Quelle, Bracket, Variante) werden nie gemischt." : "For information only: decks with findings remain included in all counts above. A deck can belong to several groups within one breakdown, so rows are not added. The source, bracket, and variant breakdowns are never combined.")));
+    h("p", { class: "note" }, (corpusauditGerman ? "Nur ein Hinweis: Decks mit Befund bleiben in jeder Zahl oben mitgezählt. Ein Deck kann in mehreren Gruppen derselben Reihe stehen; die Zeilen werden nicht addiert. Gruppen verschiedener Reihen werden nie gemischt." : "For information only: decks with findings remain included in all counts above. A deck can belong to several groups within one breakdown, so rows are not added. Breakdowns of different dimensions are never combined.")));
   return true;
 }
 

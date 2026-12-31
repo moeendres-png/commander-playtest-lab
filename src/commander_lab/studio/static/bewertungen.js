@@ -234,15 +234,20 @@ if (typeof document !== "undefined") (() => {
       if (first) $("owner").value = TierBoard.firstOwner(data);
       $("loading").textContent = "";
       if ($("how-guide")) {
-        $("how-guide").textContent = data.by_task
+        $("how-guide").textContent = data.by_task && data.deck === "tam"
           ? text(
-            "Every card with a value was read for Tam by the same task-based guide (five sub-marks from 0 to 4) and mapped to 0–100 at a six-player table. Cards from 35 points and all 319 Planeswalkers were read twice; the mean counts. S from 90, A from 75, B from 60, C from 45, D from 25, otherwise F.",
-            "Jede Karte mit Wert wurde für Tam nach demselben aufgabenbasierten Leitfaden (fünf Teilnoten von 0 bis 4) gelesen und auf 0 bis 100 an einem Tisch mit sechs Spielern abgebildet. Karten ab 35 Punkten sowie alle 319 Planeswalker wurden zweimal gelesen, gezählt wird das Mittel. S ab 90, A ab 75, B ab 60, C ab 45, D ab 25, sonst F."
+            "Every card with a value was read for Tam by the same task-based guide (five sub-marks from 0 to 4) and mapped to 0–100 at a six-player table. Cards from 35 points and all 319 Planeswalkers were read at least twice; the mean counts. S from 90, A from 75, B from 60, C from 45, D from 25, otherwise F.",
+            "Jede Karte mit Wert wurde für Tam nach demselben aufgabenbasierten Leitfaden (fünf Teilnoten von 0 bis 4) gelesen und auf 0 bis 100 an einem Tisch mit sechs Spielern abgebildet. Karten ab 35 Punkten sowie alle 319 Planeswalker wurden mindestens zweimal gelesen, gezählt wird das Mittel. S ab 90, A ab 75, B ab 60, C ab 45, D ab 25, sonst F."
           )
-          : text(
-            "Every card with a value was read for this commander by the same guide and got a value from 0 to 100 at a six-player table. Cards from 50 points were read twice; the mean counts. S from 90, A from 75, B from 60, C from 45, D from 25, otherwise F.",
-            "Jede Karte mit Wert wurde für diesen Commander nach demselben Leitfaden gelesen und bekam einen Wert von 0 bis 100 an einem Tisch mit sechs Spielern. Karten ab 50 Punkten wurden zweimal gelesen, gezählt wird das Mittel. S ab 90, A ab 75, B ab 60, C ab 45, D ab 25, sonst F."
-          );
+          : data.by_task
+            ? text(
+              "Every card with a value was read for this commander by the same task-based guide (five sub-marks from 0 to 4) and mapped to 0–100 at a six-player table. Higher-scoring cards were read at least twice; the mean counts. S from 90, A from 75, B from 60, C from 45, D from 25, otherwise F.",
+              "Jede Karte mit Wert wurde für diesen Commander nach demselben aufgabenbasierten Leitfaden (fünf Teilnoten von 0 bis 4) gelesen und auf 0 bis 100 an einem Tisch mit sechs Spielern abgebildet. Höher bewertete Karten wurden mindestens zweimal gelesen, gezählt wird das Mittel. S ab 90, A ab 75, B ab 60, C ab 45, D ab 25, sonst F."
+            )
+            : text(
+              "Every card with a value was read for this commander by the same guide and got a value from 0 to 100 at a six-player table. Cards from 50 points were read twice; the mean counts. S from 90, A from 75, B from 60, C from 45, D from 25, otherwise F.",
+              "Jede Karte mit Wert wurde für diesen Commander nach demselben Leitfaden gelesen und bekam einen Wert von 0 bis 100 an einem Tisch mit sechs Spielern. Karten ab 50 Punkten wurden zweimal gelesen, gezählt wird das Mittel. S ab 90, A ab 75, B ab 60, C ab 45, D ab 25, sonst F."
+            );
       }
       const c = data.counts;
       const mode = data.by_task ? text(" (rated by task)", " (nach Aufgaben bewertet)") : "";

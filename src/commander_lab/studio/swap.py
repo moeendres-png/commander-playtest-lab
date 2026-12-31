@@ -157,14 +157,19 @@ def _lift_figure(
     return round(share / global_share, 4), None
 
 
-def _order_rule(sort_by: str, mode: str) -> str:
+def _order_rule(
+    sort_by: str,
+    mode: str,
+    compare_groups: Sequence[tuple[str, str]] = (("all", "all"), ("tuned", "tuned")),
+) -> str:
     by = "Lift" if sort_by == "lift" else "Anzahl Quelldecks"
     direction = "absteigend" if mode == "replace" else "aufsteigend"
+    cols = "/".join(key for key, _label in compare_groups)
     return (
         "Deterministisch, in dieser Reihenfolge: (1) bekannter Wert vor unbekanntem; "
         f"(2) {by} in der gewählten Gruppe, {direction}; (3) mehr gemeinsame Rollen; "
         "(4) kleinerer Mana-Wert-Abstand zur Zielkarte; (5) Name; (6) Karten-ID. "
-        "Markierungen, die Spalten all/tuned und frühere Revisionen ändern die Reihenfolge nicht."
+        f"Markierungen, die Spalten {cols} und frühere Revisionen ändern die Reihenfolge nicht."
     )
 
 
@@ -468,7 +473,7 @@ def swap_candidates(
         ),
         "mode": mode,
         "sort_by": sort_by,
-        "order_rule": _order_rule(sort_by, mode),
+        "order_rule": _order_rule(sort_by, mode, compare_groups),
         "lift_min_n": SWAP_LIFT_MIN_N,
         "compare_groups": (
             None
