@@ -2,39 +2,51 @@
 name: qualification-seal
 description: >-
   Use this skill when performing an XMage engine-pin update, evaluating PB-03
-  workflow runs, or creating Seal 1 and Seal 2 evidence PRs under `qualification/`.
+  workflow runs, or creating a single-seal qualification evidence PR under `qualification/`.
 ---
 
-# XMage Pin & Two-Seal Qualification Runbook
+# XMage Pin & Single-Seal Qualification Runbook
 
 Read `AGENTS.md` §8 and §10 before starting. Fork merges, a new
 `primary_engine.commit` in `config/rules_engines.json` and new seals are the agents' decision, on this
 path only. Existing sealed records are never altered.
 
-## Sequence
+## Sequence (E29.2 Single-Seal Path)
 
-1. **Fork & pin PR:**
+1. **Fork & repin PR (carries the pin's AF11 adjudication):**
    - Merge reviewed fork PR in `moeendres-png/mage` (full suites and review PASS on its exact head).
-   - Open CPL PR updating `config/rules_engines.json` (`primary_engine.commit`) and derived capabilities (`scripts/derive_rules_engines_capabilities.py`), run `MATERIAL` review + required CI, merge.
-2. **PB-03 Run #1 (on the pin-merge `main` commit):**
+   - Open CPL PR updating `config/rules_engines.json` (`primary_engine.commit`), the new
+     `SUCCESSOR_SOURCE_LOCK.json` + guard test, and the new pin's AF11 adjudication
+     (`qualification/af11-xmage-only-topology-<date>-vN/AF11_COORDINATOR_ADJUDICATION.{json,md}`
+     citing `owner_selection.effective_epoch = "qualification/current-boundary-epochs/f881d56fb33f-aef9f7f660b4"`
+     and pointing `AF11_ADJUDICATION` in `scripts/assemble_current_boundary_evidence.py` at it).
+   - **Critical invariant:** `test_af11_adjudication_covers_the_live_pin_and_keeps_the_prior_record`
+     (`tests/qualification/test_current_boundary_assembler_integrity.py`) asserts
+     `record["decisions"] == [d for d in prior["decisions"] if d["id"] != "FORGE_SEPARATE_PROCESS"]`.
+     Do **not** paraphrase wording inside prior decision records (for example `LICENSE at the pin`);
+     change only fields intended to move.
+   - Re-run `scripts/regenerate_hash_manifests.py`, complete `conformance`, run `MATERIAL` review +
+     required CI (`quality`, `security`, `infrastructure`), and merge.
+2. **PB-03 Run (single `workflow_dispatch` on the merged `main` commit):**
    - Wait in background with `python3 .claude/skills/lab-ops/scripts/gh_ops.py run RUN_ID`.
-   - Download and verify identity, SHA-256 sums, FULL107, and AF00–AF11 with `python3 .claude/skills/lab-ops/scripts/pb03_packet.py RUN_ID OUT`.
-3. **Seal 1 PR (AF11 adjudication for the new pin):**
+   - Download and verify identity, SHA-256 sums, `FULL107`, and `AF00–AF11` with
+     `python3 .claude/skills/lab-ops/scripts/pb03_packet.py RUN_ID OUT`.
+   - Confirm `sha256sums`, `FULL107` (107/107), and `AF00–AF11` all report `PASS blocking=0` on the
+     exact same jar SHA-256 (AF11 fails closed as `UNKNOWN` if any live `AF00–AF10` gate is non-PASS).
+3. **Single Seal PR (seals epoch and advances `current_qualification`):**
    - Branch freshly from `origin/main` in a dedicated worktree.
-   - Generate Seal 1 artifacts via `python3 .claude/skills/lab-ops/scripts/seal.py RUN_ID`.
-   - **Critical invariant:** `test_af11_adjudication_covers_the_live_pin_and_keeps_the_prior_record` (`tests/qualification/test_current_boundary_assembler_integrity.py`) asserts `record["decisions"] == [d for d in prior["decisions"] if d["id"] != "FORGE_SEPARATE_PROCESS"]`. Do **not** paraphrase wording inside prior decision records (for example `LICENSE at the pin`); fix only fields intended to change.
-   - Run targeted qualification tests, fresh-context `MATERIAL` review, required CI (`quality`, `security`, `infrastructure`), and merge.
-4. **PB-03 Run #2 (on the Seal-1 merge `main` commit):**
-   - Wait via `gh_ops.py run RUN_ID` and inspect with `pb03_packet.py`.
-   - Confirm `sha256sums`, `FULL107`, and `AF00–AF11` all report `PASS blocking=0`.
-5. **Seal 2 PR (advances `current_qualification`):**
-   - Run `seal.py RUN_ID --replace OLD_EPOCH` on a fresh branch from `origin/main`.
-   - Do not advance `current_qualification` before Seal 2.
+   - Run `python3 .claude/skills/lab-ops/scripts/seal.py RUN_ID`.
+   - In the same PR update `architecture_freeze.current_qualification` (`evidence_epoch`,
+     `engine_commit`, `engine_artifact_sha256`, `lab_commit`, `freeze_eligible: true`, `note`) and
+     verify `python scripts/derive_rules_engines_capabilities.py --check`.
    - Run qualification tests, fresh-context `MATERIAL` review, required CI, merge, and remove worktrees.
+
+*(Fallback: if a repin PR merged without its AF11 adjudication, AF11 reports `UNKNOWN`; seal that run
+with the AF11 adjudication, run a second PB-03 on `main`, and seal the second run with `--replace OLD_EPOCH`.)*
 
 ## Final Verification
 
 Run `python3 .claude/skills/lab-ops/scripts/team.py state` and confirm:
 - `engine pin` matches the new commit.
-- `current_qualification epoch` matches the Seal 2 epoch with `freeze_eligible=True` and zero warnings.
+- `current_qualification epoch` matches the sealed epoch with `freeze_eligible=True` and zero warnings.
 - Release the claim on `#1167` and share the epoch result on `#2509`.

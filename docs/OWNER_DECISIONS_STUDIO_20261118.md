@@ -1240,6 +1240,12 @@ sinngemäß:
    werden, und jedes bekommt eine eigene Webfassung mit eigenem Cloudflare-Link.
 2. **Siegel:** Es wird geprüft, ob je Pin-Wechsel ein Siegel mit gleicher Aussagekraft reicht. Bis das belegt und
    geprüft ist, bleiben es zwei (`docs/claude/REPIN_RUNBOOK.md`).
+   *[Umgesetzt 2026-12-31, #2643: Belegt und im Assembler fail-closed verankert (`scripts/assemble_current_boundary_evidence.py`,
+   `tests/qualification/test_current_boundary_assembler_integrity.py`): AF11 prüft `AF00–AF10 == PASS` und
+   `FRESH_CURRENT_BOUNDARY_EXECUTION` direkt auf demselben PB-03-Lauf und derselben Jar-SHA-256 und akzeptiert die
+   Owner-signierte Freeze-Basis-Epoche `f881d56fb33f-aef9f7f660b4` als `owner_selection.effective_epoch`, sodass ein
+   Repin-PR die AF11-Entscheidung des neuen Pins mitführt und ein PB-03-Lauf plus ein Siegel-PR mit mindestens gleicher
+   (tatsächlich strengerer) Aussagekraft genügen.]*
 3. **Tam:** wird Chulane beim Optimieren gleichgestellt, sobald Chulane einen belegten Tausch hat. Bis dahin
    bleibt Chulane das einzige optimierte Deck.
 4. **Preise:** bleiben, wie sie sind: nur in den Kauflisten von CPL (`AGENTS.md` §12), in `deckbuild-studio` keine.

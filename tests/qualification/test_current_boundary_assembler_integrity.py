@@ -256,9 +256,15 @@ def _assembler_module():
     return module
 
 
+def _af11_passing_prior_gates() -> list[dict[str, str]]:
+    """Live AF00-AF10 gates all passing in the current run."""
+    return [{"gate": f"AF{index:02d}", "verdict": "PASS"} for index in range(11)]
+
+
 def _af11_identities(**overrides: object) -> dict:
     base = {
         "xmage": {
+            "column_provenance": {"class": "FRESH_CURRENT_BOUNDARY_EXECUTION"},
             "results_runtime_identity": {
                 "adapter": "engine-bridge/src/main/java/org/commanderlab/xmage",
                 "qualification_boundary": "commander-lab.pre-freeze-qualification/2.0.0",
@@ -268,13 +274,14 @@ def _af11_identities(**overrides: object) -> dict:
                 "engine_candidate_commit": json.loads(
                     (REPO / "config/rules_engines.json").read_text(encoding="utf-8")
                 )["primary_engine"]["commit"],
-            }
+            },
         },
         "other": {
+            "column_provenance": {"class": "FRESH_CURRENT_BOUNDARY_EXECUTION"},
             "results_runtime_identity": {
                 "adapter": "other-provider-bridge (hypothetical second candidate)",
                 "qualification_boundary": "commander-lab.pre-freeze-qualification/2.0.0",
-            }
+            },
         },
     }
     for candidate, identity in overrides.items():
@@ -337,7 +344,11 @@ def _af11_run_identity(engine_candidate_commit: str) -> dict:
     """The live runtime identity of a run that executed ``engine_candidate_commit``."""
     identity = _af11_identities()["xmage"]["results_runtime_identity"]
     return {
-        "results_runtime_identity": {**identity, "engine_candidate_commit": engine_candidate_commit}
+        "column_provenance": {"class": "FRESH_CURRENT_BOUNDARY_EXECUTION"},
+        "results_runtime_identity": {
+            **identity,
+            "engine_candidate_commit": engine_candidate_commit,
+        },
     }
 
 
@@ -346,6 +357,18 @@ def _af11_adjudicated_pin() -> str:
     asm = _assembler_module()
     record = json.loads((REPO / asm.AF11_ADJUDICATION).read_text(encoding="utf-8"))
     return str(record["integration_topology"]["engine_commit"])
+
+
+def _af11_copy_epoch(root: Path, epoch: str) -> None:
+    import shutil
+
+    for relative in (
+        f"{epoch}/AF00_AF11_XMAGE.json",
+        f"{epoch}/PB03_RUNTIME_EXECUTION.json",
+        f"{epoch}/CURRENT_BOUNDARY_SHA256SUMS",
+    ):
+        (root / relative).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(REPO / relative, root / relative)
 
 
 def _af11_root(tmp_path: Path, *, adjudicated: bool = True) -> Path:
@@ -365,12 +388,10 @@ def _af11_root(tmp_path: Path, *, adjudicated: bool = True) -> Path:
         asm.AF11_ADJUDICATION,
         "config/rules_engines.json",
         "pyproject.toml",
-        f"{epoch}/AF00_AF11_XMAGE.json",
-        f"{epoch}/PB03_RUNTIME_EXECUTION.json",
-        f"{epoch}/CURRENT_BOUNDARY_SHA256SUMS",
     ):
         (root / relative).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(REPO / relative, root / relative)
+    _af11_copy_epoch(root, epoch)
     if adjudicated:
         # An adjudication is made against one engine commit and is not transferable to
         # another, so the checkout under test carries that commit as its source lock.
@@ -403,11 +424,49 @@ def test_af11_passes_for_the_adjudicated_provider_on_its_inventoried_classpath(
     asm = _assembler_module()
     per_candidate = {"xmage": _af11_run_identity(_af11_adjudicated_pin())}
     measured = asm._af11_measure(
-        per_candidate, "xmage", per_candidate["xmage"], _af11_root(tmp_path)
+        per_candidate,
+        "xmage",
+        per_candidate["xmage"],
+        _af11_root(tmp_path),
+        prior_gates=_af11_passing_prior_gates(),
     )
     assert measured["verdict"] == "PASS", measured["limitations"]
     assert measured["limitations"] == []
     assert "hence PASS" in " ".join(measured["evidence"])
+
+
+def test_af11_passes_in_single_seal_against_owner_signed_freeze_epoch(tmp_path: Path) -> None:
+    """E29.2 single-seal proof: a brand-new pin with zero prior sealed epochs passes AF11
+    on its first PB-03 run when the adjudication cites the Owner-signed Freeze epoch AND
+    this run itself passes AF00-AF10 under FRESH_CURRENT_BOUNDARY_EXECUTION."""
+    asm = _assembler_module()
+    root = _af11_root(tmp_path)
+    new_pin = "a" * 40
+    config = json.loads((root / "config/rules_engines.json").read_text(encoding="utf-8"))
+    freeze_epoch = config["architecture_freeze"]["evidence_epoch"]
+    _af11_copy_epoch(root, freeze_epoch)
+    _af11_edit(
+        root, "config/rules_engines.json", lambda d: d["primary_engine"].update(commit=new_pin)
+    )
+    _af11_edit(
+        root,
+        asm.AF11_ADJUDICATION,
+        lambda d: (
+            d["integration_topology"].update(engine_commit=new_pin),
+            d["owner_selection"].update(effective_epoch=freeze_epoch),
+        ),
+    )
+    per_candidate = {"xmage": _af11_run_identity(new_pin)}
+    measured = asm._af11_measure(
+        per_candidate,
+        "xmage",
+        per_candidate["xmage"],
+        root,
+        prior_gates=_af11_passing_prior_gates(),
+    )
+    assert measured["verdict"] == "PASS", measured["limitations"]
+    assert measured["limitations"] == []
+    assert "this run passes AF00-AF10" in " ".join(measured["evidence"])
 
 
 def test_af11_is_unknown_for_a_pin_the_adjudication_does_not_cover(tmp_path: Path) -> None:
@@ -431,7 +490,13 @@ def test_af11_is_unknown_for_a_pin_the_adjudication_does_not_cover(tmp_path: Pat
         ]
     )
     per_candidate = _af11_identities()
-    measured = asm._af11_measure(per_candidate, "xmage", per_candidate["xmage"], root)
+    measured = asm._af11_measure(
+        per_candidate,
+        "xmage",
+        per_candidate["xmage"],
+        root,
+        prior_gates=_af11_passing_prior_gates(),
+    )
     assert measured["verdict"] == "UNKNOWN"
     assert any("adjudicated engine pin does not match" in line for line in measured["limitations"])
 
@@ -440,7 +505,11 @@ def test_af11_adjudication_never_decides_another_candidate(tmp_path: Path) -> No
     asm = _assembler_module()
     per_candidate = _af11_identities()
     measured = asm._af11_measure(
-        per_candidate, "other", per_candidate["other"], _af11_root(tmp_path)
+        per_candidate,
+        "other",
+        per_candidate["other"],
+        _af11_root(tmp_path),
+        prior_gates=_af11_passing_prior_gates(),
     )
     assert measured["verdict"] == "UNKNOWN"
     assert any("not the provider" in line for line in measured["limitations"])
@@ -455,7 +524,11 @@ def test_af11_a_violated_fact_fails_even_with_a_valid_adjudication(tmp_path: Pat
         }
     )
     measured = asm._af11_measure(
-        per_candidate, "xmage", per_candidate["xmage"], _af11_root(tmp_path)
+        per_candidate,
+        "xmage",
+        per_candidate["xmage"],
+        _af11_root(tmp_path),
+        prior_gates=_af11_passing_prior_gates(),
     )
     assert measured["verdict"] == "FAIL"
 
@@ -464,7 +537,11 @@ def test_af11_single_candidate_run_is_measured_against_its_own_adapter(tmp_path:
     asm = _assembler_module()
     per_candidate = {"xmage": _af11_run_identity(_af11_adjudicated_pin())}
     measured = asm._af11_measure(
-        per_candidate, "xmage", per_candidate["xmage"], _af11_root(tmp_path)
+        per_candidate,
+        "xmage",
+        per_candidate["xmage"],
+        _af11_root(tmp_path),
+        prior_gates=_af11_passing_prior_gates(),
     )
     assert measured["verdict"] == "PASS", measured["limitations"]
     assert "measured one candidate" in " ".join(measured["evidence"])
@@ -642,10 +719,115 @@ def test_af11_an_engine_the_run_did_not_pin_is_unknown(tmp_path: Path) -> None:
     per_candidate = _af11_identities()
     per_candidate["xmage"]["results_runtime_identity"]["engine_candidate_commit"] = "f" * 40
     measured = asm._af11_measure(
-        per_candidate, "xmage", per_candidate["xmage"], _af11_root(tmp_path)
+        per_candidate,
+        "xmage",
+        per_candidate["xmage"],
+        _af11_root(tmp_path),
+        prior_gates=_af11_passing_prior_gates(),
     )
     assert measured["verdict"] == "UNKNOWN"
     assert any("engine pin does not match" in line for line in measured["limitations"])
+
+
+def test_af11_red_control_fails_closed_when_live_af00_af10_gate_is_not_pass(
+    tmp_path: Path,
+) -> None:
+    """Single-seal integrity: AF11 must never PASS when this run's own AF00-AF10 has a non-PASS."""
+    asm = _assembler_module()
+    per_candidate = {"xmage": _af11_run_identity(_af11_adjudicated_pin())}
+    gates = _af11_passing_prior_gates()
+    next(g for g in gates if g["gate"] == "AF06")["verdict"] = "FAIL"
+    measured = asm._af11_measure(
+        per_candidate,
+        "xmage",
+        per_candidate["xmage"],
+        _af11_root(tmp_path),
+        prior_gates=gates,
+    )
+    assert measured["verdict"] == "UNKNOWN"
+    assert any(
+        "this run does not pass AF00-AF10" in line and "AF06=FAIL" in line
+        for line in measured["limitations"]
+    ), measured["limitations"]
+
+
+def test_af11_red_control_fails_closed_when_prior_gates_omitted(tmp_path: Path) -> None:
+    asm = _assembler_module()
+    per_candidate = {"xmage": _af11_run_identity(_af11_adjudicated_pin())}
+    measured = asm._af11_measure(
+        per_candidate,
+        "xmage",
+        per_candidate["xmage"],
+        _af11_root(tmp_path),
+    )
+    assert measured["verdict"] == "UNKNOWN"
+    assert any("AF00-AF10 gates were not supplied" in line for line in measured["limitations"]), (
+        measured["limitations"]
+    )
+
+
+def test_af11_red_control_fails_closed_when_live_boundary_is_not_fresh(tmp_path: Path) -> None:
+    asm = _assembler_module()
+    per_candidate = {"xmage": _af11_run_identity(_af11_adjudicated_pin())}
+    per_candidate["xmage"]["column_provenance"] = {"class": "STALE_CURRENT_BOUNDARY"}
+    measured = asm._af11_measure(
+        per_candidate,
+        "xmage",
+        per_candidate["xmage"],
+        _af11_root(tmp_path),
+        prior_gates=_af11_passing_prior_gates(),
+    )
+    assert measured["verdict"] == "UNKNOWN"
+    assert any("FRESH_CURRENT_BOUNDARY_EXECUTION" in line for line in measured["limitations"]), (
+        measured["limitations"]
+    )
+
+
+def test_af11_red_control_freeze_epoch_rejected_if_freeze_not_claimed(tmp_path: Path) -> None:
+    asm = _assembler_module()
+    root = _af11_root(tmp_path)
+    new_pin = "b" * 40
+    config = json.loads((root / "config/rules_engines.json").read_text(encoding="utf-8"))
+    freeze_epoch = config["architecture_freeze"]["evidence_epoch"]
+    _af11_copy_epoch(root, freeze_epoch)
+    _af11_edit(
+        root,
+        "config/rules_engines.json",
+        lambda d: (
+            d["primary_engine"].update(commit=new_pin),
+            d["architecture_freeze"].update(status="NOT_CLAIMED"),
+        ),
+    )
+    _af11_edit(
+        root,
+        asm.AF11_ADJUDICATION,
+        lambda d: (
+            d["integration_topology"].update(engine_commit=new_pin),
+            d["owner_selection"].update(effective_epoch=freeze_epoch),
+        ),
+    )
+    per_candidate = {"xmage": _af11_run_identity(new_pin)}
+    measured = asm._af11_measure(
+        per_candidate,
+        "xmage",
+        per_candidate["xmage"],
+        root,
+        prior_gates=_af11_passing_prior_gates(),
+    )
+    assert measured["verdict"] == "UNKNOWN"
+    assert any("ran another engine pin" in line for line in measured["limitations"]), measured[
+        "limitations"
+    ]
+
+
+def test_af11_is_measured_after_live_af00_af10_gates_in_assemble() -> None:
+    """Structural guard: assemble() must derive AF00-AF10 first and pass them to _af11_measure."""
+    source = ASSEMBLER.read_text(encoding="utf-8")
+    loop = source[source.index("for candidate, data in per_candidate.items():") :]
+    assert "prior_gates = [" in loop
+    assert "_af11_measure(" in loop
+    assert "prior_gates=prior_gates" in loop
+    assert loop.index("af10_gate(") < loop.index("_af11_measure(")
 
 
 @pytest.mark.parametrize("mutation", _AF11_MUTATIONS)
@@ -657,7 +839,13 @@ def test_af11_red_control_a_stale_or_invalid_adjudication_is_unknown(
     mutate, expected = _mutations(asm)[mutation]
     mutate(root)
     per_candidate = _af11_identities()
-    measured = asm._af11_measure(per_candidate, "xmage", per_candidate["xmage"], root)
+    measured = asm._af11_measure(
+        per_candidate,
+        "xmage",
+        per_candidate["xmage"],
+        root,
+        prior_gates=_af11_passing_prior_gates(),
+    )
     assert measured["verdict"] == "UNKNOWN"
     assert any(expected in line for line in measured["limitations"]), measured["limitations"]
 
