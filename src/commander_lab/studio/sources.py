@@ -319,7 +319,9 @@ QUALIFIED_SOURCES: tuple[EvidenceSource, ...] = (
         ),
         license_terms=(
             "EDHREC Terms of Service (effective 2024-08-06): personal non-commercial viewing only; "
-            "automated queries, scripts, and downloading are prohibited; robots.txt disallows /deckpreview/."
+            "automated queries, scripts, and downloading are prohibited, and so is reproducing, "
+            "distributing or republishing any part (read 2026-12-31); robots.txt disallows "
+            "/deckpreview/."
         ),
         allowed_retrieval_method=(
             "PROHIBITED_AUTOMATED_RETRIEVAL (ToS effective 2024-08-06 prohibit automated queries/scripts; "
@@ -429,7 +431,8 @@ QUALIFIED_SOURCES: tuple[EvidenceSource, ...] = (
         double_counting_risk="Content duplicates resolved via canonical oracle_id fingerprint at import time.",
         license_terms=(
             "Origin sources EDHREC (Terms of Service 2024-08-06) and Archidekt (Terms of Service "
-            "2018-09-07) both prohibit automated retrieval (register status prohibited); stock "
+            "2018-09-07) both prohibit automated retrieval (register status prohibited) and "
+            "reproducing, distributing or republishing any part (read 2026-12-31); stock "
             "usable per Owner decision #1557 (point 1: keep using the EDHREC stock, no new "
             "automated retrievals without written permission; point 2: no Archidekt scraping). "
             "Purchase/price signals of this stock are not used (AGENTS.md §12)."
@@ -484,9 +487,11 @@ QUALIFIED_SOURCES: tuple[EvidenceSource, ...] = (
         },
         double_counting_risk="Same player entering sequential tournaments with minor card swaps.",
         license_terms=(
-            "EDHTop16 terms: API as-is, no excessive automated requests, no redistribution without "
-            "permission, no documented rate limit; TopDeck.gg API v2 requires Owner API key, "
-            "attribution with link, no scraping outside API, no storing player names."
+            "EDHTop16 terms (last updated 2026-08-02, read 2026-12-31): API as-is, no excessive "
+            "automated requests; statistics may not be reproduced or redistributed without "
+            "permission; no documented rate limit. TopDeck.gg developer terms (effective "
+            "2026-10-27): Owner API key, public event data may be displayed with a visible credit "
+            "and link, never sold or licensed, no scraping outside the API; no player names stored."
         ),
         allowed_retrieval_method=(
             "EDHTop16: unclear (no documented rate limit, no automated retrieval built); TopDeck.gg: "
@@ -631,7 +636,8 @@ QUALIFIED_SOURCES: tuple[EvidenceSource, ...] = (
         ),
         license_terms=(
             "Archidekt Terms of Service (effective 2018-09-07): same wording as EDHREC; "
-            "personal use only, automated queries and scripts prohibited; no public API documentation."
+            "personal use only, automated queries and scripts prohibited, no reproducing, distributing "
+            "or republishing (read 2026-12-31); no public API documentation."
         ),
         allowed_retrieval_method=(
             "PROHIBITED_AUTOMATED_RETRIEVAL (Terms of Service prohibit automated queries/scripts; "
