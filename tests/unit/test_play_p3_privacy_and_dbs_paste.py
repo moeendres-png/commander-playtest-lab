@@ -140,6 +140,45 @@ def test_leak2_face_down_action_regex_is_case_insensitive_and_broad(label: str) 
     assert "Exalted Angel" not in json.dumps({k: v for k, v in shown.items() if k != "players"})
 
 
+def test_p2_choice_private_selection_redacts_cast_mode_prompt_even_with_public_copy() -> None:
+    """PR #2662 P2-1: choice frame marked private_selection redacts _NAMING_PROMPT even when
+    another copy of the card is in a public zone (e.g. graveyard)."""
+    frame: dict[str, object] = {
+        "seat": 1,
+        "decision_class": "choice",
+        "prompt": "Choose how to cast Exalted Angel",
+        "source": "Exalted Angel",
+        "chosen": ["Alternative cast mode"],
+        "private_selection": True,
+        "players": [{"seat": 1, "battlefield": [], "graveyard": ["Exalted Angel"], "exile": []}],
+        "stack": [],
+    }
+    shown = games.redact_frame_for_human_seats(frame, {0})
+    assert shown["chosen"] == []
+    assert shown["private_selection"] is True
+    assert "source" not in shown
+    assert "Exalted Angel" not in str(shown["prompt"])
+    assert "Exalted Angel" not in json.dumps({k: v for k, v in shown.items() if k != "players"})
+
+
+def test_p2_declare_attacker_private_selection_pops_combat_payload() -> None:
+    """PR #2662 P2-2: redacting chosen on a combat frame also removes frame['combat']."""
+    frame: dict[str, object] = {
+        "seat": 1,
+        "decision_class": "declare_attacker",
+        "prompt": "Declare attackers",
+        "chosen": ["Secret Morph"],
+        "private_selection": True,
+        "combat": {"attacks": [{"attacker": "Secret Morph", "defender": "Player 0"}]},
+        "players": [{"seat": 1, "battlefield": [], "graveyard": [], "exile": []}],
+        "stack": [],
+    }
+    shown = games.redact_frame_for_human_seats(frame, {0})
+    assert shown["chosen"] == []
+    assert "combat" not in shown
+    assert "Secret Morph" not in json.dumps(shown)
+
+
 @pytest.mark.parametrize(
     ("opt_type", "metadata"),
     [

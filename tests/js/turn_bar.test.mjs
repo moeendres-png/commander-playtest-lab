@@ -321,4 +321,28 @@ test("nextAutoPayOptionId resolves unambiguous assigned dual land, mono-color ne
     ]
   };
   assert.equal(StudioHandUX.nextAutoPayOptionId(mixedSources, ["b-pool", "b-forest"]), "opt-f");
+
+  // Bridge metadata.mana_type and "Spend <color> mana from pool" labels
+  const bridgePoolChoice = {
+    decision_id: "mp-bridge-pool",
+    decision_class: "mana_payment",
+    prompt: "Pay {U}",
+    legal_options: [
+      { option_id: "pool-g", option_type: "mana_pool", metadata: { mana_type: "green" }, label: "Spend green mana from pool" },
+      { option_id: "pool-u", option_type: "mana_pool", metadata: {}, label: "Spend blue mana from pool" }
+    ]
+  };
+  assert.equal(StudioHandUX.nextAutoPayOptionId(bridgePoolChoice, []), "pool-u");
+
+  // turn_bar isCriticalPassWindow treats metadata.mana_ability === true as mana-only
+  const manaOnlyMeta = {
+    seat: 0,
+    decision_class: "priority",
+    pilot_state: { phase: "PRECOMBAT_MAIN", step: "PRECOMBAT_MAIN", active_player_id: "p0", stack: [], players: [{ seat: 0, player_id: "p0" }] },
+    legal_options: [
+      { option_id: "pass", option_type: "pass_priority", label: "Pass" },
+      { option_id: "m1", option_type: "activate_ability", metadata: { mana_ability: true }, label: "Tap Forest" }
+    ]
+  };
+  assert.equal(StudioTurnBar.isCriticalPassWindow(manaOnlyMeta), false);
 });

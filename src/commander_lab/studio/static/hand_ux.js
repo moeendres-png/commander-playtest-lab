@@ -283,7 +283,7 @@ const StudioHandUX = (() => {
   function optionProducedColor(opt) {
     if (!opt || typeof opt !== "object") return null;
     const meta = opt.metadata && typeof opt.metadata === "object" ? opt.metadata : {};
-    const direct = normalizeManaCode(meta.color);
+    const direct = normalizeManaCode(meta.color || meta.mana_type);
     if (direct) return direct;
     if (Array.isArray(meta.produces) && meta.produces.length === 1) {
       const one = normalizeManaCode(meta.produces[0]);
@@ -291,6 +291,10 @@ const StudioHandUX = (() => {
     }
     const label = typeof opt.label === "string" ? opt.label : "";
     if (!label || /\bany color\b/i.test(label)) return null;
+    if (opt.option_type === "mana_pool") {
+      const poolWord = label.match(/\bSpend\s+(white|blue|black|red|green|colorless)\s+mana\b/i);
+      if (poolWord) return normalizeManaCode(poolWord[1]);
+    }
     const segment = opt.option_type === "mana_pool"
       ? label
       : (label.match(/Add [^.\n]*/i) || [""])[0];

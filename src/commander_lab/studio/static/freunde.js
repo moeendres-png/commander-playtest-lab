@@ -14,7 +14,12 @@ const FriendsPaste = (() => {
     const kept = [];
     for (const line of lines) {
       if (!removed) {
-        const stripped = line.trim().replace(/^1\s*[xX×]?\s+/, "").trim().toLocaleLowerCase();
+        const stripped = line
+          .trim()
+          .replace(/^1\s*[xX×]?\s+/, "")
+          .replace(/(?:\s+(?:\([A-Za-z0-9]{2,6}\)(?:\s+[A-Za-z0-9-]+)?|\*[^*]+\*|\[[^\]]+\]|\(Commander\)))+$/i, "")
+          .trim()
+          .toLocaleLowerCase();
         if (stripped === wanted) {
           removed = true;
           continue;

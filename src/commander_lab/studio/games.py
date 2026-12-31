@@ -1145,8 +1145,9 @@ def _redact_hidden_words(frame: dict[str, object], *, source_private: bool = Fal
     chosen = frame.get("chosen")
     texts = [str(text) for text in chosen] if isinstance(chosen, list) else []
     # checked first for every class: a public copy of the name says nothing about this one
+    private_sel = frame.get("private_selection") is True
     face_down = any(_FACE_DOWN_ACTION.search(text) for text in texts) or (
-        decision_class in _ANNOUNCED_CLASSES and frame.get("private_selection") is True
+        decision_class not in _ZONE_CHECKED_CLASSES and private_sel
     )
     source = frame.get("source")
     public_source = (not source_private) and (source in names or source == "(verdeckt)")
@@ -1154,22 +1155,28 @@ def _redact_hidden_words(frame: dict[str, object], *, source_private: bool = Fal
         frame.pop("source", None)
     prompt = str(frame.get("prompt") or "")
     named = _NAMING_PROMPT.fullmatch(prompt)
-    if face_down or not (_FIXED_PROMPT.fullmatch(prompt) or (named and named[1] in names)):
+    if (
+        face_down
+        or source_private
+        or private_sel
+        or not (_FIXED_PROMPT.fullmatch(prompt) or (named and named[1] in names))
+    ):
         frame["prompt"] = _NEUTRAL_PROMPTS.get(decision_class, "Decision")
     if face_down:
         public = False
     elif decision_class in _ANNOUNCED_CLASSES:
         public = True
     elif decision_class in _ZONE_CHECKED_CLASSES:
-        public = frame.get("private_selection") is not True
+        public = not private_sel
     else:
         # never by name: a public copy of a card says nothing about the one that was picked
         public = all(text in _FIXED_CHOICES for text in texts)
-    if texts and (not public or frame.get("private_selection") is True):
+    if texts and (not public or private_sel):
         frame["chosen"] = []
         frame["private_selection"] = True  # the page says "chooses in secret"
         frame.pop("targets", None)
         frame.pop("target_ids", None)
+        frame.pop("combat", None)
     had_numeric = False
     for key in ("numeric_choice", "numeric_choices"):
         if frame.pop(key, None) is not None:

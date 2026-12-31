@@ -190,7 +190,7 @@ const StudioTurnBar = (() => {
     const ot = normKey(opt.option_type);
     if (ot === "mana_ability" || ot === "mana_pool") return true;
     const meta = opt.metadata && typeof opt.metadata === "object" ? opt.metadata : {};
-    return meta.is_mana_ability === true;
+    return meta.is_mana_ability === true || meta.mana_ability === true;
   }
 
   function hasOpponentStackObject(stack, pending) {

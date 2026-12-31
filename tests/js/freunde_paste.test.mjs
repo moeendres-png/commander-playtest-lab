@@ -54,4 +54,8 @@ test("prependCommander promotes a clicked candidate cleanly without duplicating 
   const raw = "1 Sol Ring\n1 Chulane, Teller of Tales\n98 Forest\n";
   const next = FriendsPaste.prependCommander(raw, "Chulane, Teller of Tales");
   assert.equal(next, "Commander\n1 Chulane, Teller of Tales\n\nDeck\n1 Sol Ring\n98 Forest\n");
+
+  const decorated = "1 Sol Ring\n1 Chulane, Teller of Tales (ELD) 326 *F*\n98 Forest\n";
+  const nextDecorated = FriendsPaste.prependCommander(decorated, "Chulane, Teller of Tales");
+  assert.equal(nextDecorated, "Commander\n1 Chulane, Teller of Tales\n\nDeck\n1 Sol Ring\n98 Forest\n");
 });
