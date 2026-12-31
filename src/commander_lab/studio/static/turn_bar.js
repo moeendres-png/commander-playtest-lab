@@ -185,18 +185,52 @@ const StudioTurnBar = (() => {
     };
   }
 
+  function isManaOnlyOption(opt) {
+    if (!opt || typeof opt !== "object") return false;
+    const ot = normKey(opt.option_type);
+    if (ot === "mana_ability" || ot === "mana_pool") return true;
+    const meta = opt.metadata && typeof opt.metadata === "object" ? opt.metadata : {};
+    return meta.is_mana_ability === true || meta.mana_ability === true;
+  }
+
+  function hasOpponentStackObject(stack, pending) {
+    const ps = (pending && pending.pilot_state) || {};
+    const players = Array.isArray(ps.players) ? ps.players : [];
+    const ownPlayer = players.find((p) => p && p.seat === pending.seat);
+    const ownPlayerId = (pending && pending.actor_id) || (ownPlayer && ownPlayer.player_id) || null;
+    return stack.some((item) => {
+      if (!item || typeof item !== "object") return true;
+      if (ownPlayerId && item.controller_id) return item.controller_id !== ownPlayerId;
+      if (Number.isInteger(item.controller_seat) && Number.isInteger(pending.seat)) {
+        return item.controller_seat !== pending.seat;
+      }
+      return true;
+    });
+  }
+
   function isCriticalPassWindow(pending, frame) {
     if (!pending || pending.decision_class !== "priority") return false;
+    const options = Array.isArray(pending.legal_options) ? pending.legal_options : [];
+    const meaningful = options.filter((o) => o && o.option_type !== "pass_priority" && !isManaOnlyOption(o));
+    if (meaningful.length === 0) return false;
     const ps = pending.pilot_state || {};
     const stack = Array.isArray(ps.stack) ? ps.stack : (frame && Array.isArray(frame.stack) ? frame.stack : []);
-    if (stack.length > 0) return true;
+    if (stack.length > 0) {
+      return hasOpponentStackObject(stack, pending);
+    }
     const step = normKey(ps.step || (frame && frame.step));
     if (step === "begin_combat" || step === "declare_attackers" || step === "declare_blockers" || step === "combat_damage" || step === "first_combat_damage") {
       return true;
     }
-    const options = Array.isArray(pending.legal_options) ? pending.legal_options : [];
-    const otherCount = options.filter((o) => o && o.option_type !== "pass_priority").length;
-    return otherCount > 0;
+    const phase = normKey(ps.phase || (frame && frame.phase));
+    const isMain = step === "precombat_main" || step === "postcombat_main" || phase === "precombat_main" || phase === "postcombat_main";
+    const activeSeat = activeSeatFromPilotState(ps) ?? (frame ? frame.active_seat : null);
+    const isOwnTurn = activeSeat !== null && activeSeat === pending.seat;
+    const hasSpellOrLand = meaningful.some((o) => {
+      const ot = normKey(o.option_type);
+      return ot === "cast_spell" || ot === "play_land" || ot === "special_action";
+    });
+    return Boolean(isOwnTurn && isMain && hasSpellOrLand);
   }
 
   // The board bar's pass button asks this before it binds a plain click (#1822): a pass in a
@@ -266,6 +300,19 @@ const StudioTurnBar = (() => {
     }
 
     if (dc === "declare_attacker") {
+      const holdOpt = options.find((o) => o && (o.option_type === "hold_attacker" || /^do not attack\b/i.test(String(o.label || ""))));
+      if (selected.length === 0 && minSel === 1 && maxSel === 1 && holdOpt && holdOpt.option_id) {
+        return {
+          kind: "option",
+          optionId: String(holdOpt.option_id),
+          label: holdOpt.label ? String(holdOpt.label) : "Do not attack (Continue)",
+          nothingLeft: true,
+          critical: false,
+          requireHold: false,
+          disabled: false,
+          hintText: "Choose an attack target on the battlefield or skip attacking with this creature."
+        };
+      }
       return {
         kind: "confirm_selection",
         label: selected.length > 0 ? `Attack with ${selected.length} attacker${selected.length === 1 ? "" : "s"}` : "Do not attack (Continue)",

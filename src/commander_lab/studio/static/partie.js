@@ -940,6 +940,17 @@ function renderBoardBar(pending, model) {
     const count = state.selectedOptions.length;
     const label = count === 0 && minSel === 0 ? (model.kind === "blocker" ? "Do not block" : "Confirm (0 chosen)") : "Confirm selection";
     bar.append(h("button", { type: "button", class: "primary", disabled: state.submitting || count < minSel || count > maxSel, onclick: confirmSelection }, label));
+  } else if (model.mode === "immediate" && minSel === 0) {
+    const skipLabel = model.kind === "blocker" ? "Do not block" : model.kind === "attacker" ? "Do not attack" : "Skip (choose 0)";
+    bar.append(h("button", {
+      type: "button",
+      class: "primary",
+      disabled: state.submitting,
+      onclick: () => {
+        if (!boardDecision() || state.submitting) return;
+        submitHumanChoice({ decision_id: state.click.decisionId, selected_option_ids: [], ordering: [] });
+      }
+    }, skipLabel));
   }
   bar.hidden = false;
 }
@@ -2443,6 +2454,7 @@ function pilotStateToFrame(pending) {
     step: ps.step ?? null,
     active_seat: activeSeat,
     seat: pending.seat,
+    acting_for_seat: Number.isInteger(pending.acting_for_seat) ? pending.acting_for_seat : null,
     decision_class: pending.decision_class,
     prompt: pending.prompt || "",
     options: (pending.legal_options || []).length,
@@ -2910,7 +2922,7 @@ function renderHumanDecision() {
   const hasScalarNumeric = !hasJointNumeric && (dc === "announce_x" || dc === "amount" || ctx.numeric_min !== undefined || ctx.numeric_max !== undefined);
   const hasNumeric = hasScalarNumeric || hasJointNumeric;
   const isOrder = (dc === "trigger_order" || dc === "order") && !(minSel === 1 && maxSel === 1);
-  const isSingleImmediate = !hasNumeric && !isOrder && minSel === 1 && maxSel === 1;
+  const isSingleImmediate = !hasNumeric && !isOrder && (minSel === 1 || minSel === 0) && maxSel === 1;
   const title = CLASSES[dc] || dc;
   const headerText = `${seatName(pending.seat)} · ${title}`;
   const localizedPrompt = typeof StudioPrompts !== "undefined" && StudioPrompts.localizePrompt
@@ -2976,6 +2988,33 @@ function renderHumanDecision() {
     return Number.isSafeInteger(val) ? val : null;
   };
 
+  const numericPresetValues = (minVal, maxVal, explicitMax) => {
+    if (!Number.isInteger(minVal) || !Number.isInteger(maxVal) || maxVal < minVal) return [];
+    const span = maxVal - minVal;
+    if (span <= 6) {
+      const chips = [];
+      for (let v = minVal; v <= maxVal; v += 1) chips.push({ value: v, label: String(v) });
+      return chips;
+    }
+    const candidates = [minVal, minVal + 1, minVal + 2];
+    if (explicitMax && maxVal <= 1000) {
+      const mid = Math.floor((minVal + maxVal) / 2);
+      if (mid > minVal + 2 && mid < maxVal) candidates.push(mid);
+      candidates.push(maxVal);
+    } else {
+      candidates.push(minVal + 3, minVal + 5);
+    }
+    const seen = new Set();
+    const out = [];
+    for (const v of candidates) {
+      if (v < minVal || v > maxVal || seen.has(v)) continue;
+      seen.add(v);
+      const isMax = explicitMax && maxVal <= 1000 && v === maxVal;
+      out.push({ value: v, label: isMax ? `Max (${v})` : String(v) });
+    }
+    return out;
+  };
+
   const isJointValid = () => {
     if (!hasJointNumeric) return true;
     let sum = 0;
@@ -3031,8 +3070,22 @@ function renderHumanDecision() {
       const legNodes = typeof StudioPrompts !== "undefined" && StudioPrompts.renderRichGameText
         ? StudioPrompts.renderRichGameText(h, legText)
         : [legText];
+      const legPresets = numericPresetValues(lMin, lMax, leg.max !== undefined);
+      const legPresetBar = legPresets.length
+        ? h("div", { class: "human-numeric-presets", role: "group", "aria-label": `Quick values for ${legLabel}` },
+            legPresets.map((chip) => h("button", {
+              type: "button",
+              class: "human-numeric-preset",
+              disabled: state.submitting,
+              onclick: () => {
+                input.value = String(chip.value);
+                updateJointState();
+              }
+            }, chip.label)))
+        : null;
       legsBox.append(h("div", { class: "human-numeric" },
-        h("label", null, ...legNodes, input)));
+        h("label", null, ...legNodes, input),
+        legPresetBar));
     });
     panel.append(totalStatusEl, legsBox);
     updateJointState();
@@ -3048,8 +3101,29 @@ function renderHumanDecision() {
       }
     };
     numericInput.addEventListener("input", updateScalarState);
+    const immediateScalarSubmit = options.length === 0 && minSel === 0 && maxSel === 0;
+    const scalarPresets = numericPresetValues(scalarMin, scalarMax, ctx.numeric_max !== undefined);
+    const scalarPresetBar = scalarPresets.length
+      ? h("div", { class: "human-numeric-presets", role: "group", "aria-label": "Quick values" },
+          scalarPresets.map((chip) => h("button", {
+            type: "button",
+            class: "human-numeric-preset",
+            disabled: state.submitting,
+            onclick: () => {
+              numericInput.value = String(chip.value);
+              updateScalarState();
+              if (immediateScalarSubmit && !state.submitting) {
+                const body = { decision_id: pending.decision_id, selected_option_ids: [], ordering: [] };
+                if (dc === "multi_amount") body.numeric_choices = [chip.value];
+                else body.numeric_choice = chip.value;
+                submitHumanChoice(body);
+              }
+            }
+          }, chip.label)))
+      : null;
     panel.append(h("div", { class: "human-numeric" },
-      h("label", null, `Value (${scalarMin}..${scalarMax}) `, numericInput)));
+      h("label", null, `Value (${scalarMin}..${scalarMax}) `, numericInput),
+      scalarPresetBar));
   }
 
   if (isSingleImmediate && dc === "priority") {
@@ -3132,7 +3206,17 @@ function renderHumanDecision() {
         onclick: () => submitHumanChoice({ decision_id: pending.decision_id, selected_option_ids: [opt.option_id], ordering: [] })
       }, ...rich));
     }
-    panel.append(listEl);
+    if (options.length) panel.append(listEl);
+    if (minSel === 0) {
+      const skipLabel = dc === "declare_blocker" ? "Do not block" : dc === "declare_attacker" ? "Do not attack" : "Skip (choose 0)";
+      panel.append(h("div", { class: "human-actions" },
+        h("button", {
+          type: "button",
+          class: "primary",
+          disabled: state.submitting,
+          onclick: () => submitHumanChoice({ decision_id: pending.decision_id, selected_option_ids: [], ordering: [] })
+        }, skipLabel)));
+    }
     return;
   }
 
@@ -3360,17 +3444,21 @@ function startStagedCast(info, useAutoPay) {
   const sourceObjectIds = info.manaPreview && Array.isArray(info.manaPreview.sourceObjectIds)
     ? info.manaPreview.sourceObjectIds
     : [];
+  const plannedSources = info.manaPreview && Array.isArray(info.manaPreview.plannedSources)
+    ? info.manaPreview.plannedSources.map((s) => ({ objectId: s.objectId, assigned: s.assigned || null }))
+    : [];
   state.stagedHand = {
     name: info.name,
     objectId: info.objectId,
     optionIds: info.optionIds || [optId],
     sourceObjectIds,
+    plannedSources,
     manaCost: info.manaPreview ? info.manaPreview.manaCost : "",
     plannedNames: info.manaPreview ? info.manaPreview.plannedSources.map((s) => s.name) : [],
     cancelNote: null
   };
   state.autoPayPlan = useAutoPay
-    ? { active: true, stagedName: info.name, stagedObjectId: info.objectId, sourceObjectIds, stepCount: 0 }
+    ? { active: true, stagedName: info.name, stagedObjectId: info.objectId, sourceObjectIds, plannedSources, stepCount: 0 }
     : null;
   state.autoPayAttempt = null;
   submitHumanChoice({ decision_id: pending.decision_id, selected_option_ids: [optId], ordering: [] });
@@ -3385,8 +3473,9 @@ function maybeAutoPayMana(pending) {
     toast("Auto-mana stopped (step limit) — please choose the remaining mana manually.");
     return false;
   }
+  const planned = Array.isArray(plan.plannedSources) && plan.plannedSources.length ? plan.plannedSources : plan.sourceObjectIds;
   const nextId = typeof StudioHandUX !== "undefined" && StudioHandUX.nextAutoPayOptionId
-    ? StudioHandUX.nextAutoPayOptionId(pending, plan.sourceObjectIds)
+    ? StudioHandUX.nextAutoPayOptionId(pending, planned)
     : null;
   if (!nextId || !offeredOption(nextId)) {
     plan.active = false;
@@ -3412,7 +3501,7 @@ function triggerCancelManaPayment() {
   state.keepStageOnCancel = true;
   const sourceTitle = (pending.source_object && pending.source_object.name) || pending.source || "Spell";
   if (!state.stagedHand) {
-    state.stagedHand = { name: sourceTitle, objectId: null, optionIds: [], sourceObjectIds: [], manaCost: "", plannedNames: [] };
+    state.stagedHand = { name: sourceTitle, objectId: null, optionIds: [], sourceObjectIds: [], plannedSources: [], manaCost: "", plannedNames: [] };
   }
   state.stagedHand.cancelNote = typeof StudioHandUX !== "undefined" && StudioHandUX.CANCEL_PAYMENT_HINT
     ? StudioHandUX.CANCEL_PAYMENT_HINT
@@ -3448,8 +3537,11 @@ function renderManaStageBar(frame, atLiveTail) {
     const cancelOpt = typeof StudioHandUX !== "undefined" && StudioHandUX.findCancelManaOption
       ? StudioHandUX.findCancelManaOption(pending)
       : null;
+    const stagedPlanned = staged && Array.isArray(staged.plannedSources) && staged.plannedSources.length
+      ? staged.plannedSources
+      : (staged ? staged.sourceObjectIds : []);
     const autoStepId = typeof StudioHandUX !== "undefined" && StudioHandUX.nextAutoPayOptionId
-      ? StudioHandUX.nextAutoPayOptionId(pending, staged ? staged.sourceObjectIds : [])
+      ? StudioHandUX.nextAutoPayOptionId(pending, stagedPlanned)
       : null;
     if (autoStepId && offeredOption(autoStepId)) {
       actions.append(h("button", {
@@ -3626,6 +3718,7 @@ function onHandCardActivate(info, atLiveTail, anchor) {
         objectId: info.objectId,
         optionIds: offeredIds,
         sourceObjectIds: preview.sourceObjectIds || [],
+        plannedSources: (preview.plannedSources || []).map((s) => ({ objectId: s.objectId, assigned: s.assigned || null })),
         manaCost: preview.manaCost || "",
         plannedNames: (preview.plannedSources || []).map((s) => s.name),
         cancelNote: null
@@ -3650,7 +3743,9 @@ function renderNearHandDock(handOwner, handSeat, frame, atLiveTail) {
   const commandEl = $("near-command");
   const trayEl = $("castable-tray");
   if (!commandEl && !trayEl) return;
-  const pending = atLiveTail && state.pendingDecision && state.pendingDecision.seat === handSeat && state.pendingDecision.decision_class === "priority"
+  const pending = atLiveTail && state.pendingDecision
+    && (state.pendingDecision.seat === handSeat || state.pendingDecision.acting_for_seat === handSeat)
+    && state.pendingDecision.decision_class === "priority"
     ? state.pendingDecision
     : null;
   const legalOptions = pending && Array.isArray(pending.legal_options) ? pending.legal_options : [];
@@ -3732,9 +3827,18 @@ function renderHandDock(handOwner, handSeat, revealedNote, frame, atLiveTail) {
   if (typeof StudioHandUX !== "undefined" && StudioHandUX.hideHandPortal) StudioHandUX.hideHandPortal();
   const names = handOwner && Array.isArray(handOwner.hand) ? handOwner.hand : [];
   const ids = handOwner && Array.isArray(handOwner.hand_ids) ? handOwner.hand_ids : [];
-  const isHumanOwn = state.humanSeats.includes(handSeat);
+  const isControlledHand = Boolean(
+    atLiveTail &&
+    state.pendingDecision &&
+    state.humanSeats.includes(state.pendingDecision.seat) &&
+    Number.isInteger(state.pendingDecision.acting_for_seat) &&
+    state.pendingDecision.acting_for_seat === handSeat &&
+    state.pendingDecision.acting_for_seat !== state.pendingDecision.seat
+  );
+  const isHumanOwn = state.humanSeats.includes(handSeat) || isControlledHand;
   const ownTurnNow = Boolean(frame && frame.active_seat === handSeat && isHumanOwn);
   if (dock) dock.classList.toggle("own-turn", ownTurnNow);
+  if (dock) dock.classList.toggle("controlling-turn", isControlledHand);
   if (titleEl) titleEl.textContent = `Hand of ${seatName(handSeat)}${revealedNote}`;
   handEl.className = "cards hand-fan";
   handEl.textContent = "";
@@ -3754,6 +3858,7 @@ function renderHandDock(handOwner, handSeat, revealedNote, frame, atLiveTail) {
 
   if (summaryEl) {
     summaryEl.textContent = "";
+    if (isControlledHand) summaryEl.append(h("span", { class: "pill controlled-hand", "data-controlled-seat": String(handSeat) }, `Controlling ${seatName(handSeat)}'s hand`));
     summaryEl.append(h("span", { class: "pill" }, `${names.length} cards`));
     if (handOwner && handOwner.hand_outdated) summaryEl.append(h("span", { class: "pill warn", title: "Your hand has changed. The page shows the new cards with your next decision." }, "changed"));
     const playableCount = classified.filter((c) => c.status === "playable").length;
@@ -5011,13 +5116,23 @@ function renderView() {
   if (typeof renderThreatPanel === "function") renderThreatPanel(frame);
   if (typeof noteScaleFrame === "function") noteScaleFrame(frame);
   const actor = frame.players.find((player) => player.seat === frame.seat);
-  const handOwner = actor && Array.isArray(actor.hand)
-    ? actor
-    : (state.interactive && state.humanSeats.length
-        ? frame.players.find((player) => state.humanSeats.includes(player.seat) && Array.isArray(player.hand)) || actor
-        : actor);
+  const controlledSeat = atLiveTail && state.pendingDecision
+    && Number.isInteger(state.pendingDecision.acting_for_seat)
+    && state.pendingDecision.acting_for_seat !== state.pendingDecision.seat
+    ? state.pendingDecision.acting_for_seat
+    : null;
+  const controlledOwner = controlledSeat !== null
+    ? frame.players.find((player) => player.seat === controlledSeat && Array.isArray(player.hand))
+    : null;
+  const handOwner = controlledOwner
+    || (actor && Array.isArray(actor.hand)
+      ? actor
+      : (state.interactive && state.humanSeats.length
+          ? frame.players.find((player) => state.humanSeats.includes(player.seat) && Array.isArray(player.hand)) || actor
+          : actor));
   const handSeat = handOwner ? handOwner.seat : frame.seat;
-  const revealedNote = state.handsRevealed && !state.humanSeats.includes(handSeat) ? " (revealed after the game ended)" : "";
+  const controllingNote = controlledOwner ? ` (controlling ${seatName(handSeat)}'s turn)` : "";
+  const revealedNote = controllingNote || (state.handsRevealed && !state.humanSeats.includes(handSeat) ? " (revealed after the game ended)" : "");
   if (typeof renderHandDock === "function") {
     renderHandDock(handOwner, handSeat, revealedNote, frame, atLiveTail);
   } else {

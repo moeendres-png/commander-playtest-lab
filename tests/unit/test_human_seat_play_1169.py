@@ -3379,18 +3379,25 @@ def test_boardclick_blocker_click_toggles_the_attacker_the_engine_offered() -> N
         + """
 const {p, m} = view('blocker_one_attacker');
 const rows = Object.entries(m.objects).map(([id, e]) => [e.role, BC.resolve(p, m, {type: 'object', id})]);
+const multiPending = {...p, maximum_selections: 2};
+const multiModel = BC.build(multiPending);
+const multiRows = Object.entries(multiModel.objects).map(([id, e]) => [e.role, BC.resolve(multiPending, multiModel, {type: 'object', id})]);
 console.log(JSON.stringify({kind: m.kind, mode: m.mode, asked: m.asked, rows, loose: m.loose,
+  multiMode: multiModel.mode, multiRows,
   attacker: String(p.legal_options[0].option_id), min: p.minimum_selections, max: p.maximum_selections}));
 """
     )
-    assert isinstance(out, dict) and (out["kind"], out["mode"]) == ("blocker", "staged")
-    assert (out["min"], out["max"]) == (
-        0,
-        1,
-    )  # not blocking is allowed: the page confirms an empty choice
+    # Single-choice blocker (min=0, max=1) submits in 1 click; not blocking is a 1-click Skip button.
+    assert isinstance(out, dict) and (out["kind"], out["mode"]) == ("blocker", "immediate")
+    assert (out["min"], out["max"]) == (0, 1)
     roles = {role: result for role, result in out["rows"]}
-    assert roles["block-target"] == {"action": "toggle", "optionId": out["attacker"]}
+    assert roles["block-target"] == {"action": "send", "optionId": out["attacker"]}
     assert roles["asked"] == {"action": "none"}  # the blocker itself only shows who blocks
+    # Multi-blocker (max>=2) stays staged so multiple attackers can be toggled before confirm.
+    assert out["multiMode"] == "staged"
+    multi_roles = {role: result for role, result in out["multiRows"]}
+    assert multi_roles["block-target"] == {"action": "toggle", "optionId": out["attacker"]}
+    assert multi_roles["asked"] == {"action": "none"}
 
 
 # ---- finished-game replay (static/replay.js & partie.html/partie.js, #1530) -------------------

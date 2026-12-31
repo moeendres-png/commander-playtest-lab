@@ -508,13 +508,20 @@ _MAIN_HEADERS = (
     | {"länder", "planeswalker", "main deck", "decklist", "deckliste"}
 )
 _SIDE_HEADERS = _SKIPPED_SECTIONS | {"side", "maybe board", "side board", "tokens & extras"}
-_COMMANDER_MARK = re.compile(r"\*\s*(?:cmdr|commander)\s*\*|#\s*!\s*commander\b", re.IGNORECASE)
+_COMMANDER_MARK = re.compile(
+    r"\*\s*(?:cmdr|commander)\s*\*|#\s*!\s*commander\b|\(\s*(?:commander|cmdr|kommandeur)\s*\)",
+    re.IGNORECASE,
+)
 _COMMANDER_LINE = re.compile(r"^(?:commanders?|cmdr|kommandeur)\s*:\s*(\S.*)$", re.IGNORECASE)
 _QUANTITY = re.compile(r"^(?:[-*•]\s+)?(\d{1,9})(?:\s*[xX\u00d7]\s+|[xX\u00d7](?=\S)|\s+)(\S.*)$")
 _QUANTITY_BEHIND = re.compile(r"^(\S.*?)\s+(?:[xX\u00d7]\s*(\d{1,3})|(\d{1,3})\s*[xX\u00d7])$")
 _NAME_COLUMNS = (*_CSV_NAME_COLS, "kartenname", "karte", "cardname", "card_name")
 _QUANTITY_COLUMNS = (*_CSV_QTY_COLS, "anzahl", "menge", "amount")
 _SECTION_COLUMNS = (*_CSV_SECTION_COLS, "bereich", "kategorie", "board type")
+_COMMANDER_COLUMNS = ("is_commander", "commander", "kommandeur", "cmdr")
+_TRUTHY_COMMANDER = frozenset(
+    {"true", "1", "yes", "ja", "y", "x", "commander", "cmdr", "kommandeur"}
+)
 
 
 class _Reader:
@@ -720,7 +727,7 @@ class _Reader:
     def read_csv(self, text: str, delimiter: str) -> None:
         rows = csv.reader(io.StringIO(text), delimiter=delimiter)
         head: list[str] | None = None
-        name_at = quantity_at = -1
+        name_at = quantity_at = commander_at = -1
         section_at: list[int] = []
         try:
             for cells in rows:
@@ -728,10 +735,16 @@ class _Reader:
                 if not any(cell.strip() for cell in cells):
                     continue
                 if head is None:
+                    first_cell = cells[0].strip()
+                    if first_cell.startswith(("#", "//")):
+                        continue
                     head = [cell.strip().casefold() for cell in cells]
                     name_at = next(i for i, col in enumerate(head) if col in _NAME_COLUMNS)
                     quantity_at = next(
                         (i for i, col in enumerate(head) if col in _QUANTITY_COLUMNS), -1
+                    )
+                    commander_at = next(
+                        (i for i, col in enumerate(head) if col in _COMMANDER_COLUMNS), -1
                     )
                     section_at = [i for i, col in enumerate(head) if col in _SECTION_COLUMNS]
                     continue
@@ -739,6 +752,10 @@ class _Reader:
                 amount = cells[quantity_at].strip() if 0 <= quantity_at < len(cells) else "1"
                 shown = f"{amount} {name}"[:_MAX_LINE_CHARS]
                 tags = [cells[i] for i in section_at if i < len(cells)]
+                is_cmd_col = (
+                    0 <= commander_at < len(cells)
+                    and cells[commander_at].strip().casefold() in _TRUTHY_COMMANDER
+                )
                 quantity = _csv_quantity(amount)
                 if quantity is None or len(name) > _MAX_LINE_CHARS:
                     self._note(
@@ -752,7 +769,14 @@ class _Reader:
                 else:
                     marked = _COMMANDER_MARK.search(name) is not None
                     name = _COMMANDER_MARK.sub(" ", name).strip()
-                    self.add(number, shown, quantity, name, marked or any(map(_leads, tags)), 0)
+                    self.add(
+                        number,
+                        shown,
+                        quantity,
+                        name,
+                        marked or is_cmd_col or any(map(_leads, tags)),
+                        0,
+                    )
         except csv.Error:
             self._note(rows.line_num, "", "CSV-Zeile nicht lesbar.", "CSV line not readable.")
 
@@ -798,7 +822,14 @@ def read_list(index: CardIndex, text: str) -> ReadList:
             f"The list has too many lines ({len(lines)}, at most {MAX_LINES}).",
         )
     reader = _Reader(index)
-    first = next((line for line in lines if line.strip()), "")
+    first = next(
+        (
+            stripped
+            for line in lines
+            if (stripped := line.strip()) and not stripped.startswith(("#", "//"))
+        ),
+        "",
+    )
     delimiter = _csv_delimiter(first)
     if delimiter is not None:
         reader.read_csv(text, delimiter)

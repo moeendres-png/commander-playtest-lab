@@ -90,7 +90,7 @@ const StudioBoardClick = (() => {
     const index = indexObjects(pending.pilot_state);
     const model = Object.assign(none, { decisionId: pending.decision_id || null });
     const ordering = (cls === "trigger_order" || cls === "order") && !(minSel === 1 && maxSel === 1);
-    model.mode = ordering ? "info" : (minSel === 1 && maxSel === 1 ? "immediate" : "staged");
+    model.mode = ordering ? "info" : ((minSel === 1 || minSel === 0) && maxSel === 1 ? "immediate" : "staged");
 
     // Where one option belongs: { objectId } for a card, { seat } for a player, or null.
     const place = (option) => {

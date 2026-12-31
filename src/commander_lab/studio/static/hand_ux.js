@@ -271,11 +271,74 @@ const StudioHandUX = (() => {
     return options.find((opt) => opt && opt.option_type === "cancel_mana_payment") || null;
   }
 
+  function normalizeManaCode(raw) {
+    if (typeof raw !== "string") return null;
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    const upper = trimmed.toUpperCase();
+    if (COLOR_ORDER.includes(upper)) return upper;
+    return POOL_KEY_TO_CODE[trimmed.toLowerCase()] || null;
+  }
+
+  function optionProducedColor(opt) {
+    if (!opt || typeof opt !== "object") return null;
+    const meta = opt.metadata && typeof opt.metadata === "object" ? opt.metadata : {};
+    const direct = normalizeManaCode(meta.color || meta.mana_type);
+    if (direct) return direct;
+    if (Array.isArray(meta.produces) && meta.produces.length === 1) {
+      const one = normalizeManaCode(meta.produces[0]);
+      if (one) return one;
+    }
+    const label = typeof opt.label === "string" ? opt.label : "";
+    if (!label || /\bany color\b/i.test(label)) return null;
+    if (opt.option_type === "mana_pool") {
+      const poolWord = label.match(/\bSpend\s+(white|blue|black|red|green|colorless)\s+mana\b/i);
+      if (poolWord) return normalizeManaCode(poolWord[1]);
+    }
+    const segment = opt.option_type === "mana_pool"
+      ? label
+      : (label.match(/Add [^.\n]*/i) || [""])[0];
+    if (!segment) return null;
+    const found = new Set();
+    const symRe = /\{([^}]+)\}/g;
+    let m;
+    while ((m = symRe.exec(segment)) !== null) {
+      const code = normalizeManaCode(m[1]);
+      if (!code) return null;
+      found.add(code);
+    }
+    return found.size === 1 ? [...found][0] : null;
+  }
+
+  function singleNeededColor(pendingDecision) {
+    if (!pendingDecision || typeof pendingDecision !== "object") return null;
+    const ctx = pendingDecision.context && typeof pendingDecision.context === "object" ? pendingDecision.context : {};
+    const direct = normalizeManaCode(ctx.needed_color || ctx.color);
+    if (direct) return direct;
+    const rawCost = typeof ctx.remaining_cost === "string" && ctx.remaining_cost
+      ? ctx.remaining_cost
+      : (typeof ctx.unpaid_mana === "string" && ctx.unpaid_mana
+          ? ctx.unpaid_mana
+          : (typeof pendingDecision.prompt === "string" ? pendingDecision.prompt : ""));
+    if (!rawCost) return null;
+    const symbols = rawCost.match(/\{[^}]+\}/g) || [];
+    if (!symbols.length) return null;
+    const colors = new Set();
+    for (const sym of symbols) {
+      const inner = sym.slice(1, -1).trim();
+      const code = normalizeManaCode(inner);
+      if (!code) return null;
+      colors.add(code);
+    }
+    return colors.size === 1 ? [...colors][0] : null;
+  }
+
   // Selects one engine-offered mana_payment option matching a single unambiguous planned source
-  // or single advancing pool spend. Fails closed with null on ambiguity or no fit.
-  function nextAutoPayOptionId(pendingDecision, plannedSourceIds) {
+  // or unambiguous advancing pool/color spend. Fails closed with null on ambiguity or no fit.
+  function nextAutoPayOptionId(pendingDecision, plannedSourcesOrIds) {
     if (!pendingDecision || pendingDecision.decision_class !== "mana_payment") return null;
     const options = Array.isArray(pendingDecision.legal_options) ? pendingDecision.legal_options : [];
+    const neededColor = singleNeededColor(pendingDecision);
     const poolOpts = options.filter((opt) => {
       if (!opt || opt.option_type !== "mana_pool") return false;
       const meta = opt.metadata && typeof opt.metadata === "object" ? opt.metadata : {};
@@ -285,20 +348,52 @@ const StudioHandUX = (() => {
       return String(poolOpts[0].option_id);
     }
     if (poolOpts.length > 1) {
+      if (neededColor) {
+        const matchingPool = poolOpts.filter((opt) => optionProducedColor(opt) === neededColor);
+        if (matchingPool.length === 1 && matchingPool[0].option_id) {
+          return String(matchingPool[0].option_id);
+        }
+      }
       return null;
     }
 
-    const plannedList = Array.isArray(plannedSourceIds) ? plannedSourceIds.filter(Boolean) : [];
-    for (const plannedId of plannedList) {
-      const forSource = options.filter((opt) => {
+    const rawPlanned = Array.isArray(plannedSourcesOrIds) ? plannedSourcesOrIds : [];
+    const plannedEntries = [];
+    for (const entry of rawPlanned) {
+      if (typeof entry === "string" && entry) {
+        plannedEntries.push({ objectId: entry, assigned: null });
+      } else if (entry && typeof entry === "object" && typeof entry.objectId === "string" && entry.objectId) {
+        plannedEntries.push({ objectId: entry.objectId, assigned: normalizeManaCode(entry.assigned) });
+      }
+    }
+
+    const sourceMatches = plannedEntries.map((entry) => ({
+      entry,
+      forSource: options.filter((opt) => {
         if (!opt || opt.option_type === "cancel_mana_payment" || opt.option_type === "mana_pool") return false;
-        return optionSourceId(opt) === plannedId;
-      });
+        return optionSourceId(opt) === entry.objectId;
+      })
+    }));
+
+    // Pass 1: tap any planned source with a single unambiguous engine option first.
+    for (const { forSource } of sourceMatches) {
       if (forSource.length === 1 && forSource[0].option_id) {
         return String(forSource[0].option_id);
       }
-      if (forSource.length > 1) {
-        return null;
+    }
+
+    // Pass 2: resolve a multi-option planned source ONLY when an explicit staged color assignment
+    // or a single mono-color requirement selects exactly one advancing engine option.
+    for (const { entry, forSource } of sourceMatches) {
+      if (forSource.length <= 1) continue;
+      const wantColor = entry.assigned || neededColor;
+      if (!wantColor) continue;
+      const matching = forSource.filter((opt) => {
+        const meta = opt.metadata && typeof opt.metadata === "object" ? opt.metadata : {};
+        return meta.advances_payment !== false && optionProducedColor(opt) === wantColor;
+      });
+      if (matching.length === 1 && matching[0].option_id) {
+        return String(matching[0].option_id);
       }
     }
     return null;
@@ -409,9 +504,15 @@ const StudioHandUX = (() => {
     const isOwnMain =
       isOwnTurn && (step === "precombat_main" || step === "postcombat_main" || frame.phase === "precombat_main" || frame.phase === "postcombat_main");
 
+    const isControlledByHuman = Boolean(
+      pending &&
+      humanSeats.includes(pending.seat) &&
+      Number.isInteger(pending.acting_for_seat) &&
+      pending.acting_for_seat === handSeat
+    );
     const hasLiveOwnPriority = Boolean(
       pending &&
-      pending.seat === handSeat &&
+      (pending.seat === handSeat || isControlledByHuman) &&
       pending.decision_class === "priority" &&
       Array.isArray(pending.legal_options)
     );
@@ -438,7 +539,7 @@ const StudioHandUX = (() => {
     return names.map((name, index) => {
       const objectId = ids[index] || null;
       const fact = facts[name] || null;
-      const isHumanOwn = humanSeats.includes(handSeat);
+      const isHumanOwn = humanSeats.includes(handSeat) || isControlledByHuman;
       const isStaged = Boolean(stagedObjectId && objectId && stagedObjectId === objectId);
 
       if (!isHumanOwn && frame) {

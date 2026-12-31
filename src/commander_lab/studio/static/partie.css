@@ -783,6 +783,10 @@ table.cmd-matrix td.hot{border:2px solid var(--lethal);font-weight:800}
 .decision-bar-state{flex-wrap:wrap}
 #table,#table.seats-2,#table.seats-3,#table.seats-4,#table.seats-5,#table.seats-6{grid-template-columns:minmax(0,1fr);grid-auto-rows:auto;overflow:visible}
 }
+.human-numeric-presets{display:flex;flex-wrap:wrap;gap:var(--sp-1);margin-top:var(--sp-1)}
+.human-numeric-preset{min-width:34px;min-height:32px;padding:var(--sp-1) var(--sp-2);border:1px solid var(--line-strong);border-radius:var(--radius-2);background:var(--panel2);color:var(--text);font-weight:700;cursor:pointer}
+.human-numeric-preset:hover:not(:disabled){border-color:var(--accent)}
+.pill.controlled-hand{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:700}
 .seat-plate .seat-label{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:var(--fs-s)}
 
 /* ======== table v2: size and contrast rules (#1933) ======== */
@@ -982,3 +986,11 @@ table.cmd-matrix td.hot{border:2px solid var(--lethal);font-weight:800}
 }
 /* beside the shell rail a seat is too narrow for the six mana chips: they take their own row under the plate */
 @media (max-width:1900px){.seat-plate:has(.mana-pool-pips){flex-wrap:wrap}.seat-plate:has(.mana-pool-pips) .seat-label{flex:1 1 0}.seat-plate:has(.mana-pool-pips) .plate-spacer{display:none}.seat-plate .mana-pool-pips{order:9;flex:1 0 100%;flex-wrap:nowrap}}
+/* mobile touch targets >= 44 px (overrides desktop 24 px WCAG floor cleanly via cascade order) */
+@media (max-width:1000px){
+  .row-pill{min-height:44px;min-width:44px}
+  .seat-plate .seat-pick{min-height:44px;min-width:44px;padding:0 var(--sp-3);font-size:var(--fs-s)}
+  .side-tab{min-height:44px;min-width:44px;padding:var(--sp-2) var(--sp-3)}
+  .human-opt{min-height:44px}
+  .human-numeric-preset{min-height:44px;min-width:44px}
+}
