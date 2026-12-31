@@ -51,8 +51,10 @@ FEATURES = (
     "leak_mean",
     "leak_max",
 )
-# Conditional-logit weights of FEATURES, fitted on who won self-played games.
-WEIGHTS: tuple[float, ...] = (1.147, 0.795, 0.17, 0.37, 0.512, 0.689, -0.106, -0.378, -0.749)
+# Conditional-logit weights of FEATURES: who won 121 self-played four-player precon games, 5,553
+# boards at the start of a turn, L2 0.01. Log-loss in 5-fold cross-validation by game: 1.167,
+# against 1.221 for life totals alone and 1.297 for equal chances.
+WEIGHTS: tuple[float, ...] = (0.853, 0.42, 0.248, -0.137, 0.487, 0.02, 0.043, -0.529, -0.644)
 
 
 def _keywords(item: Mapping[str, Any]) -> frozenset[str]:
