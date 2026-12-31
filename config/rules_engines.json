@@ -104,12 +104,12 @@
   "runtime_switch": "DONE_D5",
   "note": "selected_provider is the architecture-level selection made at the Freeze. The D5 runtime switch moved the launched runtime (production_bridge) to the full-game lane; provider_decision, current_runtime and primary_engine.production_ready record that switch. D17 stays a bounded limitation: pilots out of process, no third-party code in the engine JVM; stronger isolation is a gate before any untrusted pilot.",
   "current_qualification": {
-   "evidence_epoch": "qualification/current-boundary-epochs/041a7ae62a09-21fff020e904",
-   "engine_commit": "31e529117ac48124f62da7612f48dda6cea7db75",
-   "engine_artifact_sha256": "de9b18552d724ed63f0ffc46fed68b1796f3ddc46b6d66021dd89efc75e399ca",
-   "lab_commit": "041a7ae62a09c9e75abbc9c5414219a0f8f7b937",
+   "evidence_epoch": "qualification/current-boundary-epochs/73933bf1d572-89d5629f00b9",
+   "engine_commit": "dd51327e3caba10e15933c2133d4272113073a39",
+   "engine_artifact_sha256": "616fcb102dd13d9dc80e875f2bfe9865e4622f49a94da3b0b0cdc59aa577614d",
+   "lab_commit": "73933bf1d5724a684c63561d4e3dcd47eefd95ab",
    "freeze_eligible": true,
-   "note": "Requalification on XMage pin 31e529117a (repin v24: 120 new card classes, upstream fixes, control of players who leave the game, engine 1.4.63 unchanged, Lab #2649) on main 041a7ae62a09 (PB-03 run 52849410904, after the AF11 re-adjudication for that pin in #2650, qualification/af11-xmage-only-topology-20261230-v24), FULL107 107/107 PASS and AF00-AF11 PASS; current_qualification always names the newest sealed epoch bound to the pin (the one the capability derivation selects). The jar build is not byte-reproducible, so each rebuild is requalified by PB-03; the signed Freeze identities above (evidence_epoch, engine_artifact_sha256) stay the Owner-signed basis and are never rewritten."
+   "note": "Single-seal requalification (E29.2) on XMage pin dd51327e3c (repin v25: Mage PR #94-#96, Word of Command leaving controller, Species 8472 LKI source controller, turn-control in-game guards, Spell.resolve reset, engine 1.4.63 unchanged; bundled maven-surefire-plugin 3.6.1->3.7.0 bump in engine-bridge/pom.xml, Lab #2668) on main 73933bf1d572 (PB-03 run 52967203262, with AF11 adjudication qualification/af11-xmage-only-topology-20261231-v25 carried in #2668), FULL107 107/107 PASS and AF00-AF11 PASS; current_qualification always names the newest sealed epoch bound to the pin (the one the capability derivation selects). The jar build is not byte-reproducible, so each rebuild is requalified by PB-03; the signed Freeze identities above (evidence_epoch, engine_artifact_sha256) stay the Owner-signed basis and are never rewritten."
   }
  }
 }
