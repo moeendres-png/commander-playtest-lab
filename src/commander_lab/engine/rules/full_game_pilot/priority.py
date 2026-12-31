@@ -156,6 +156,14 @@ class _PriorityDecisions(_CombatDecisions):
             for option in options
             if self._required_text(option, "option_type") not in {"pass_priority", "mana_ability"}
         ]
+        mana_options = [
+            option
+            for option in options
+            if self._required_text(option, "option_type") == "mana_ability"
+        ]
+        affordable_mana = [
+            option for option in mana_options if self._priority_action_affordable(option, state)
+        ]
         # Affordability-aware pilot judgment: an activated ability whose
         # engine-reported costs provably exceed the actor's free resources
         # (pool mana plus, for tap costs, an untapped source) is not offered
@@ -216,6 +224,20 @@ class _PriorityDecisions(_CombatDecisions):
             _LOG.info("withheld %d cast(s) whose extra mana cost cannot be paid", len(no_extra))
             no_extra_ids = {id(option) for option in no_extra}
             affordable = [o for o in affordable if id(o) not in no_extra_ids]
+        # Conservative colour/total-mana reachability check against the live mana options:
+        # avoids casting e.g. {3}{G}{G} with zero green sources and hitting cancel_mana_payment.
+        unpayable_casts = [
+            option
+            for option in affordable
+            if self._spell_mana_unpayable(option, state, mana_options)
+        ]
+        if unpayable_casts:
+            _LOG.info(
+                "withheld %d cast(s) provably unpayable from live mana options",
+                len(unpayable_casts),
+            )
+            unpayable_ids = {id(option) for option in unpayable_casts}
+            affordable = [o for o in affordable if id(o) not in unpayable_ids]
         # #989 phase 4a-2: an optional cast that would spend the mana kept for a counterspell or
         # removal in hand waits, so the instant can be cast on an opponent's turn.
         spends_hold = self._casts_that_break_the_mana_hold(affordable, state, seat)
@@ -333,14 +355,6 @@ class _PriorityDecisions(_CombatDecisions):
         # too (e.g. signets): selecting one the pool cannot fund spends a
         # shared resource mid-payment and fails activation. Pure mana
         # abilities (no mana cost, untapped source) always pass the gate.
-        mana_options = [
-            option
-            for option in options
-            if self._required_text(option, "option_type") == "mana_ability"
-        ]
-        affordable_mana = [
-            option for option in mana_options if self._priority_action_affordable(option, state)
-        ]
         if len(affordable_mana) != len(mana_options):
             _LOG.info(
                 "withheld %d unaffordable mana abilit(ies) from pilot selection",
@@ -396,16 +410,20 @@ class _PriorityDecisions(_CombatDecisions):
             )
             action_views.append(view)
             deferred_by_stable_id[stable_id] = option
+        has_non_mana_action = bool(affordable or needs_mana_first)
         for option in affordable_mana:
             base = f"priority:mana:{str(option.get('label', 'mana')).casefold()}"
             occurrence = occurrences.get(base, 0)
             occurrences[base] = occurrence + 1
             stable_id = f"{base}:{occurrence}"
-            action_views.append(
-                self._priority_mana_action(option, state).model_copy(
-                    update={"action_id": stable_id}
+            mana_view = self._priority_mana_action(option, state)
+            if self._dead_floating_mana_conversion(
+                option, state, has_non_mana_action=has_non_mana_action
+            ):
+                mana_view = mana_view.model_copy(
+                    update={"metadata": {**mana_view.metadata, "floats_mana_only": True}}
                 )
-            )
+            action_views.append(mana_view.model_copy(update={"action_id": stable_id}))
             raw_by_stable_id[stable_id] = self._required_text(option, "option_id")
         pass_view = PilotActionView(
             action_id=pass_id,

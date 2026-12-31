@@ -20,7 +20,12 @@ from commander_lab.models import (
     PilotDecisionMode,
 )
 
-from ..full_game_pilot_lands import choose_lands_to_fetch, lands_on_board
+from ..full_game_pilot_lands import (
+    choose_lands_to_fetch,
+    land_sacrifice_context,
+    land_sacrifice_key,
+    lands_on_board,
+)
 from ..full_game_pilot_targets import (
     commander_clock_bonus,
     harms_an_own_target,
@@ -441,6 +446,7 @@ class _ChoiceDecisions(_PaymentDecisions):
                         outcome,
                         own_stack_names=self._own_stack_names(runtime.binding.seat),
                         source_name=source_name,
+                        prompt=str(request.get("prompt") or ""),
                     )
                 )
                 metadata = option.get("metadata")
@@ -454,6 +460,7 @@ class _ChoiceDecisions(_PaymentDecisions):
         ranked.sort(key=lambda item: (item[0], item[1], item[2]), reverse=True)
         by_score = ranked
         ranked = self._rank_convoke_cost(ranked, built, state, request)
+        ranked = self._rank_own_land_sacrifice(ranked, built, state, outcome, request)
         idle_first = self._idle_tokens_for_tap_cost(built, state, request)
         ranked = self._rank_land_search(ranked, built, state, rng, max_selections)
         searched = ranked is not by_score
@@ -523,6 +530,46 @@ class _ChoiceDecisions(_PaymentDecisions):
             return entry_value(found[1], state) if found is not None else math.inf
 
         return sorted(ranked, key=cost)
+
+    @staticmethod
+    def _rank_own_land_sacrifice(
+        ranked: list[tuple[float, str, str]],
+        built: list[tuple[dict[str, object], PilotActionView]],
+        state: Mapping[str, object],
+        outcome: str,
+        request: Mapping[str, object],
+    ) -> list[tuple[float, str, str]]:
+        """When sacrificing an own land (e.g. Crop Rotation), sacrifice redundant colours first."""
+        if len(built) < 2:
+            return ranked
+        prompt = str(request.get("prompt") or "").casefold()
+        if outcome != "sacrifice" and "sacrifice a land" not in prompt:
+            return ranked
+        actor_id = str(state.get("actor_id") or "")
+        lands: dict[str, dict[str, object]] = {}
+        for option, action in built:
+            meta = option.get("metadata")
+            oid = (
+                str(meta.get("object_id") or option.get("option_id") or "")
+                if isinstance(meta, dict)
+                else str(option.get("option_id") or "")
+            )
+            found = permanent_owner(oid, state)
+            if found is None or found[0] != actor_id or not is_land_entry(found[1]):
+                return ranked
+            lands[action.action_id] = found[1]
+        identity, have, demand = land_sacrifice_context(state)
+        keys = {
+            aid: land_sacrifice_key(item, state, have=have, demand=demand, identity=identity)
+            for aid, item in lands.items()
+        }
+        if len(set(keys.values())) < 2:
+            return ranked
+        return sorted(
+            ranked,
+            key=lambda entry: (keys[entry[2]], entry[0], entry[1], entry[2]),
+            reverse=True,
+        )
 
     @staticmethod
     def _only_own_targets_left_to_harm(

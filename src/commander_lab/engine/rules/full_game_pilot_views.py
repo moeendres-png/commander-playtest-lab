@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from functools import lru_cache
 from typing import Any
 
@@ -962,17 +962,27 @@ _REACTIVE_ROLES = frozenset(
 )
 
 
+def _has_opposing_stack_item(state: Mapping[str, object], own_stack_names: frozenset[str]) -> bool:
+    """Whether the stack currently holds at least one object the actor does not control."""
+    return any(
+        not is_own_stack_item(item, state, own_stack_names) for item in _items(state.get("stack"))
+    )
+
+
 def _instant_timing(
-    facts: CardFacts, roles: Mapping[CardRole, float], state: Mapping[str, Any]
+    facts: CardFacts,
+    roles: Mapping[CardRole, float],
+    state: Mapping[str, Any],
+    own_stack_names: frozenset[str] = frozenset(),
 ) -> float:
     """Instant-speed cards are played on the opponents' turns, the way players do.
 
     An instant that removes, draws or protects is better cast at the end of an
     opponent's turn than in one's own main phase: the mana stays up as a threat
     of interaction, and nothing is revealed before the opponents commit. With
-    something on the stack the card answers it and timing does not apply.
+    an opposing object on the stack the card answers it and timing does not apply.
     """
-    if not facts.is_instant_speed or state.get("stack"):
+    if not facts.is_instant_speed or _has_opposing_stack_item(state, own_stack_names):
         return 0.0
     if not (roles.keys() & _REACTIVE_ROLES) and not facts.is_creature:
         return 0.0
@@ -999,16 +1009,20 @@ def _own_turn(state: Mapping[str, object]) -> bool:
     return str(state.get("active_player_id", "")) == str(state.get("actor_id", ""))
 
 
-def _timing_withhold_reason(facts: CardFacts, state: Mapping[str, object]) -> str | None:
+def _timing_withhold_reason(
+    facts: CardFacts,
+    state: Mapping[str, object],
+    own_stack_names: frozenset[str] = frozenset(),
+) -> str | None:
     """An instant that has a better window later this turn cycle waits for it.
 
     On the seat's own turn, before the main phase, the mana is still needed for the main phase,
     and the draw is still to come. On an opponent's turn, before combat, nothing has been
     committed yet: removal does more once attackers are declared, and the end step is the last
-    window that costs no mana the seat needs. With something on the stack the card answers it
-    and timing does not apply.
+    window that costs no mana the seat needs. With an opposing object on the stack the card
+    answers it and timing does not apply.
     """
-    if state.get("stack") or not facts.is_instant_speed:
+    if _has_opposing_stack_item(state, own_stack_names) or not facts.is_instant_speed:
         return None
     step = str(state.get("step", "")).casefold()
     if _own_turn(state):
@@ -1194,7 +1208,7 @@ def priority_view_fields(
             x_bonus = min(0.6, max(0, payable_x - 1) * 0.12)
             if x_bonus > 0.0:
                 fields["immediate_impact"] = min(2.0, float(fields["immediate_impact"]) + x_bonus)
-        timing = _instant_timing(facts, roles, state)
+        timing = _instant_timing(facts, roles, state, own_stack_names)
         if timing:
             fields["immediate_impact"] = min(
                 2.0, max(0.0, float(fields["immediate_impact"]) + timing)
@@ -1202,7 +1216,7 @@ def priority_view_fields(
             extra["instant_timing"] = timing
         withhold = _spell_withhold_reason(facts, roles, state, actor_id, own_stack_names)
         if withhold is None:
-            withhold = _timing_withhold_reason(facts, state)
+            withhold = _timing_withhold_reason(facts, state, own_stack_names)
         if withhold is None:
             withhold = _life_cost_withhold_reason(facts, label, state, actor_id)
         if CardRole.WIPE in roles and withhold is None:
@@ -1235,6 +1249,17 @@ def priority_view_fields(
             if str(p.get("player_id")) == actor_id
             for item in _items(p.get("battlefield"))
         ]
+        if (
+            withhold is None
+            and facts.mana_value <= 2.0
+            and _is_mandatory_self_bounce_creature(facts)
+            and _has_creature_cast_or_etb_payoff(own_battlefield)
+        ):
+            # Cheap self-bounce creature (e.g. Shrieking Drake) with an active creature-cast or
+            # ETB engine (e.g. Chulane, Beast Whisperer, Lonis) is a repeatable value loop.
+            fields["floor_value"] = max(float(fields["floor_value"]), 1.35)
+            fields["immediate_impact"] = min(2.0, float(fields["immediate_impact"]) + 0.85)
+            extra["engine_bounce_loop"] = True
         synergy = synergy_bonus(source_name, own_battlefield, state)
         if synergy > 0.0:
             fields["immediate_impact"] = min(2.0, float(fields["immediate_impact"]) + synergy * 0.3)
@@ -1328,6 +1353,82 @@ def _life_cost_withhold_reason(
     return "life_cost_would_kill_the_actor" if life <= max(costs) else None
 
 
+_REMINDER_PARENS = re.compile(r"\([^()]*\)")
+_SELF_BOUNCE_ETB = re.compile(
+    r"when (?:this creature|\{this\}|[^.\n,]{1,40}) enters(?: the battlefield)?,\s*"
+    r"return a creature you control to its owner['\u2019]s hand",
+    re.IGNORECASE,
+)
+_CREATURE_CAST_OR_ETB_PAYOFF = re.compile(
+    r"whenever (?:you cast a (?:creature |historic |noncreature )?spell"
+    r"|a creature(?: you control)? enters"
+    r"|another (?:nontoken )?creature(?: you control)? enters"
+    r"|one or more creatures(?: you control)? enter)",
+    re.IGNORECASE,
+)
+_REACTIVE_PROTECTION_TEXT = re.compile(
+    r"(?:can't be countered"
+    r"|(?:gains?|have) (?:hexproof|indestructible|shroud|protection)"
+    r"|phase out"
+    r"|prevent all (?:combat )?damage)",
+    re.IGNORECASE,
+)
+_COMBAT_PROTECTION_TEXT = re.compile(
+    r"(?:indestructible|protection from|phase out|prevent all (?:combat )?damage)",
+    re.IGNORECASE,
+)
+_PROACTIVE_SPELL_TEXT = re.compile(
+    r"(?:\bcreate\b|\bsearch your library\b|\bdestroy\b|\bexile target\b|\bdeals? \d+ damage"
+    r"|\bput [^+]*\+1/\+1 counter|\breturn target\b|\bdraw two|\bdraw three)",
+    re.IGNORECASE,
+)
+_UNCONDITIONAL_DRAW = re.compile(r"\bdraw a card\b(?! if\b)", re.IGNORECASE)
+
+
+def _is_mandatory_self_bounce_creature(facts: CardFacts) -> bool:
+    if not facts.is_creature:
+        return False
+    text = _REMINDER_PARENS.sub("", facts.oracle_text)
+    if "you may return" in text.casefold():
+        return False
+    return _SELF_BOUNCE_ETB.search(text) is not None
+
+
+def _has_creature_cast_or_etb_payoff(battlefield: Sequence[Mapping[str, object]]) -> bool:
+    for item in battlefield:
+        facts = card_facts(str(item.get("name") or ""))
+        texts = [facts.oracle_text if facts is not None else ""]
+        abilities = item.get("abilities")
+        if isinstance(abilities, list):
+            texts.extend(str(a) for a in abilities)
+        if any(_CREATURE_CAST_OR_ETB_PAYOFF.search(text) for text in texts):
+            return True
+    return False
+
+
+def _reactive_protection_withhold_reason(
+    facts: CardFacts,
+    state: Mapping[str, object],
+    own_stack_names: frozenset[str],
+) -> str | None:
+    """Withhold pure reactive protection instants when nothing opposing is on the stack."""
+    if "instant" not in facts.types:
+        return None
+    text = _REMINDER_PARENS.sub("", facts.oracle_text).casefold()
+    if not _REACTIVE_PROTECTION_TEXT.search(text):
+        return None
+    if not ("until end of turn" in text or "this turn" in text or "until your next turn" in text):
+        return None
+    if _PROACTIVE_SPELL_TEXT.search(text) or _UNCONDITIONAL_DRAW.search(text):
+        return None
+    if _has_opposing_stack_item(state, own_stack_names):
+        return None
+    step = str(state.get("step", "")).casefold()
+    if _COMBAT_PROTECTION_TEXT.search(text) and step in {"declare_attackers", "declare_blockers"}:
+        return None
+    return "reactive_protection_without_opponent_stack"
+
+
 def _spell_withhold_reason(
     facts: CardFacts,
     roles: Mapping[CardRole, float],
@@ -1344,6 +1445,15 @@ def _spell_withhold_reason(
         hand_size = hand if isinstance(hand, int) else len(_items(actor.get("hand")))
         if hand_size < 2:
             return "additional_discard_cost_unpayable"
+    if _is_mandatory_self_bounce_creature(facts):
+        actor = next((p for p in players(state) if str(p.get("player_id")) == actor_id), {})
+        own_battlefield = _items(actor.get("battlefield"))
+        has_creature = any(is_creature_entry(item) for item in own_battlefield)
+        if not has_creature and not _has_creature_cast_or_etb_payoff(own_battlefield):
+            return "self_bounce_without_payoff"
+    protection_hold = _reactive_protection_withhold_reason(facts, state, own_stack_names)
+    if protection_hold is not None:
+        return protection_hold
     if CardRole.COUNTER in roles and "counter target" in text:
         stack_items = [item for item in _items(state.get("stack")) if item.get("name")]
         if stack_items and all(
@@ -1648,35 +1758,75 @@ _CREATURE_CARD_RIDER = 0.75
 # no side at all, and "returntohand" is the bounce outcome even when the card comes from
 # the actor's own graveyard (Eternal Witness).
 _EXILE_FROM_GRAVEYARD = re.compile(
-    r"exiles? (?:target |a |an )?(?:\w+ )?cards? from (?:a|your|their) graveyard"
+    r"exiles? (?:target |a |an )?(?!this\b)(?:\w+ )?cards? from (?:a|your|their) graveyard"
 )
-_GAIN_FROM_GRAVEYARD = re.compile(r"(?:return|put) [\w ]*?from (?:your|a) graveyard")
+_GAIN_FROM_GRAVEYARD = re.compile(
+    r"(?:return|put) [^.\n]*?from (?:your|a|an opponent['\u2019]s|target player['\u2019]s) graveyard"
+)
+_RECURSION_OUTCOMES = frozenset(
+    {
+        "putcardinplay",
+        "putcreatureinplay",
+        "putlandinplay",
+        "putcardinhand",
+        "returntohand",
+        "playforfree",
+    }
+)
 
 
 def _graveyard_target_value(
-    value: float, mine: bool, beneficial: bool, item: Mapping[str, object], source_name: str
+    value: float,
+    mine: bool,
+    beneficial: bool,
+    item: Mapping[str, object],
+    source_name: str,
+    *,
+    outcome: str = "",
+    prompt: str = "",
 ) -> float:
     """How good a graveyard card is as this target (#2053).
 
     The value model saturates for graveyard targets, so before #2053 every card scored
     alike and the pick was the tie-break: recursion took a land over a creature in 57 of
     165 recorded decisions, a forced exile ate a real card over a land in 56 of 79. The
-    source's text decides the direction: an exile consumes the card, so its owner wants
-    to lose the least valuable one and the actor wants an opponent to lose the most
-    valuable one, with a promised creature-card rider (Scavenging Ooze: "if it was a
-    creature card") paying extra for a creature card; a return or put hands the card to
-    the actor, who takes the most valuable one from any graveyard. Anything else keeps
-    the battlefield reading (a beneficial effect wants the actor's most valuable card,
-    a detrimental one the opponent's).
+    outcome and source text decide the direction: an explicit recursion outcome
+    (``putcardinplay``, ``putcreatureinplay``, ``returntohand``) always wants the most
+    valuable card even when the source also carries an unrelated self-exile keyword such
+    as Encore (Angel of Indemnity); an exile consumes the card, so its owner wants to lose
+    the least valuable one and the actor wants an opponent to lose the most valuable one,
+    with a promised creature-card rider (Scavenging Ooze: "if it was a creature card")
+    paying extra for a creature card; a return or put hands the card to the actor, who
+    takes the most valuable one from any graveyard. Anything else keeps the battlefield
+    reading (a beneficial effect wants the actor's most valuable card, a detrimental one
+    the opponent's).
     """
+    outcome_key = outcome.casefold()
+    prompt_text = prompt.casefold()
     facts = card_facts(source_name) if source_name else None
-    text = facts.oracle_text.casefold() if facts is not None else ""
-    if _EXILE_FROM_GRAVEYARD.search(text) is not None:
+    # Strip reminder text so keywords like Encore ("Exile this card from your graveyard:")
+    # never masquerade as targeted graveyard exile on a recursion trigger (Angel of Indemnity).
+    text = _REMINDER_PARENS.sub("", facts.oracle_text).casefold() if facts is not None else ""
+    if outcome_key == "exile" or (
+        outcome_key not in _RECURSION_OUTCOMES
+        and (
+            _EXILE_FROM_GRAVEYARD.search(text) is not None
+            or (not text and "exile" in prompt_text and "graveyard" in prompt_text)
+        )
+    ):
         bonus = -value * 0.5 if mine else value * 0.5
         if "if it was a creature card" in text and is_creature_entry(item):
             bonus += _CREATURE_CARD_RIDER
         return bonus
-    if _GAIN_FROM_GRAVEYARD.search(text) is not None:
+    if (
+        outcome_key in _RECURSION_OUTCOMES
+        or _GAIN_FROM_GRAVEYARD.search(text) is not None
+        or (
+            not text
+            and "graveyard" in prompt_text
+            and ("return" in prompt_text or "put" in prompt_text)
+        )
+    ):
         return value * 0.5
     return value * 0.5 if beneficial == mine else -value * 0.5
 
@@ -1688,6 +1838,7 @@ def target_object_bonus(
     *,
     own_stack_names: frozenset[str] = frozenset(),
     source_name: str = "",
+    prompt: str = "",
 ) -> float:
     """How good a specific object is as this target, beyond whose it is.
 
@@ -1733,7 +1884,9 @@ def target_object_bonus(
     value = min(12.0, entry_value(item, state))
     mine = controller == actor_id
     if in_graveyard:
-        return _graveyard_target_value(value, mine, beneficial, item, source_name)
+        return _graveyard_target_value(
+            value, mine, beneficial, item, source_name, outcome=outcome, prompt=prompt
+        )
     if beneficial:
         return value * 0.5 if mine else -value * 0.5
     return value * 0.5 if not mine else -value * 0.5
@@ -1939,6 +2092,32 @@ def _crack_back_danger(state: Mapping[str, Any]) -> bool:
     return danger > 0.0 and life_value - danger <= 5.0
 
 
+_DAMAGE_TRIGGERED_ATTACKER = re.compile(
+    r"\bwhenever (?:this creature|\{this\}|[^.\n,]{1,40}) is dealt damage\b",
+    re.IGNORECASE,
+)
+_PLAYER_DAMAGE_TRIGGER = re.compile(
+    r"\bdeals combat damage to (?:a player|an opponent)\b",
+    re.IGNORECASE,
+)
+
+
+def _has_damage_trigger(item: Mapping[str, object], facts: CardFacts | None) -> bool:
+    texts = [facts.oracle_text if facts is not None else ""]
+    abilities = item.get("abilities")
+    if isinstance(abilities, list):
+        texts.extend(str(ability) for ability in abilities)
+    return any(_DAMAGE_TRIGGERED_ATTACKER.search(text) for text in texts)
+
+
+def _has_player_combat_damage_trigger(item: Mapping[str, object], facts: CardFacts | None) -> bool:
+    texts = [facts.oracle_text if facts is not None else ""]
+    abilities = item.get("abilities")
+    if isinstance(abilities, list):
+        texts.extend(str(ability) for ability in abilities)
+    return any(_PLAYER_DAMAGE_TRIGGER.search(text) for text in texts)
+
+
 def block_score(
     option: Mapping[str, Any], state: Mapping[str, Any]
 ) -> tuple[float, dict[str, Any]]:
@@ -1952,12 +2131,11 @@ def block_score(
     _, blocker = blocker_found
     _, attacker = attacker_found
     attacker_power = creature_power(attacker)
-    attacker_keywords = evasion(
-        card_facts(str(attacker.get("name") or "")), tuple(attacker.get("abilities") or ())
-    )
-    blocker_keywords = evasion(
-        card_facts(str(blocker.get("name") or "")), tuple(blocker.get("abilities") or ())
-    )
+    blocker_power = creature_power(blocker)
+    attacker_facts = card_facts(str(attacker.get("name") or ""))
+    blocker_facts = card_facts(str(blocker.get("name") or ""))
+    attacker_keywords = evasion(attacker_facts, tuple(attacker.get("abilities") or ()))
+    blocker_keywords = evasion(blocker_facts, tuple(blocker.get("abilities") or ()))
     if "double strike" in attacker_keywords:
         attacker_power *= 2
     attacker_dies, blocker_dies = _combat_deaths(
@@ -1972,6 +2150,7 @@ def block_score(
     life_value = float(life) if isinstance(life, (int, float)) else 40.0
     blocker_value = entry_value(blocker, state)
     attacker_value = entry_value(attacker, state)
+    threatens_life = attacker_power >= life_value or life_value - attacker_power <= 5
     if blocker_survives and kills_attacker:
         score = 2.0 + attacker_value * 0.1
     elif blocker_survives:
@@ -1980,9 +2159,31 @@ def block_score(
         score = 0.3 + (attacker_value - blocker_value) * 0.2
     else:
         # Chump block: only when this attacker's damage is lethal or nearly so.
-        score = 1.5 if attacker_power >= life_value or life_value - attacker_power <= 5 else -1.0
+        score = 1.5 if threatens_life else -1.0
         if "trample" in attacker_keywords:
             score = -1.0
+    if (
+        not kills_attacker
+        and blocker_power > 0
+        and not threatens_life
+        and _has_damage_trigger(attacker, attacker_facts)
+    ):
+        # Non-lethal damage into Enrage / damage-triggered attackers buffs or pays off the
+        # opponent without removing the threat.
+        score = -0.8
+    elif (
+        blocker_survives
+        and not kills_attacker
+        and not threatens_life
+        and life_value > 15.0
+        and attacker_power <= 4
+        and str(blocker.get("name") or "").casefold() in commander_names(state)
+        and creature_toughness_left(blocker) - attacker_power <= 1
+        and not _has_player_combat_damage_trigger(attacker, attacker_facts)
+    ):
+        # Protect engine commanders from surviving by a 1-toughness margin on a non-lethal block
+        # at healthy life totals (exposed to any combat trick or ping for minimal life saved).
+        score = -0.2
     if attacker_power == 0:
         score = min(score, 0.1)
     if "menace" in attacker_keywords:

@@ -152,6 +152,7 @@ class _CombatDecisions(_ChoiceDecisions):
         stable_ids: list[str] = []
         ordinary: list[float] = []
         chump: list[bool] = []
+        survives: list[bool] = []
         for option in options:
             label = str(option.get("label", "Block"))
             base = f"block:{label.casefold()}"
@@ -162,7 +163,9 @@ class _CombatDecisions(_ChoiceDecisions):
             score, facts = block_score(option, state)
             stable_ids.append(stable_id)
             ordinary.append(score)
-            chump.append(not facts.get("block_survives") and not facts.get("block_kills"))
+            block_survives = bool(facts.get("block_survives"))
+            survives.append(block_survives)
+            chump.append(not block_survives and not facts.get("block_kills"))
             raw_by_stable_id[stable_id] = self._required_text(option, "option_id")
         # #989 phase 3: one attacker at a time never calls for a chump block, so five
         # attackers that are lethal together went unblocked. The round remembers what the
@@ -175,7 +178,7 @@ class _CombatDecisions(_ChoiceDecisions):
         blocker_id = self._block_blocker_id(options)
         urgent = urgent_scores(round_, blocker_id, options, ordinary, state, chump)
         scores = (
-            settled_scores(round_, blocker_id, options, ordinary, chump)
+            settled_scores(round_, blocker_id, options, ordinary, chump, survives=survives)
             if urgent is None
             else urgent
         )

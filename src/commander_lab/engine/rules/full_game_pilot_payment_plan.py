@@ -315,6 +315,97 @@ def _pay_cost_compiled(
     return result
 
 
+def _build_reachability(
+    pips: tuple[Pip, ...],
+    abilities: Sequence[Ability],
+    source_bits: Mapping[str, int],
+) -> tuple[
+    tuple[tuple[int, int], ...],
+    dict[Pip, tuple[int, ...]],
+    dict[Pip, tuple[tuple[int, int], ...]],
+    Pip | None,
+]:
+    """Precompute sound per-source net-mana and per-pip color upper bounds."""
+    by_source: dict[int, list[Ability]] = {}
+    for ability in abilities:
+        by_source.setdefault(source_bits[ability.source], []).append(ability)
+    source_net = tuple(
+        (
+            src_bit,
+            max(
+                0,
+                max(len(ab.slots) - (ab.generic + len(ab.pips)) for ab in group),
+            ),
+        )
+        for src_bit, group in by_source.items()
+    )
+    distinct: list[Pip] = list(dict.fromkeys(pips))
+    all_union: Pip | None = None
+    if len(distinct) > 1:
+        all_union = frozenset().union(*distinct)
+        if all_union not in distinct:
+            distinct.append(all_union)
+    pip_indices: dict[Pip, tuple[int, ...]] = {
+        pip: tuple(_TYPE_INDEX[ch] for ch in sorted(pip)) for pip in distinct
+    }
+    src_pip_caps: dict[Pip, tuple[tuple[int, int], ...]] = {}
+    for pip in distinct:
+        caps: list[tuple[int, int]] = []
+        for src_bit, group in by_source.items():
+            best = max(sum(1 for slot in ab.slots if slot & pip) for ab in group)
+            if best > 0:
+                caps.append((src_bit, best))
+        src_pip_caps[pip] = tuple(caps)
+    return source_net, pip_indices, src_pip_caps, all_union
+
+
+def _reachable(
+    generic: int,
+    pips: tuple[Pip, ...],
+    pool: tuple[int, ...],
+    used_mask: int,
+    source_net: tuple[tuple[int, int], ...],
+    pip_indices: Mapping[Pip, tuple[int, ...]],
+    src_pip_caps: Mapping[Pip, tuple[tuple[int, int], ...]],
+    all_union: Pip | None,
+) -> bool:
+    """Sound upper-bound check: False only when no activation sequence can pay the remaining cost."""
+    owed = generic + len(pips)
+    supply = pool[0] + pool[1] + pool[2] + pool[3] + pool[4] + pool[5]
+    for src_bit, max_net in source_net:
+        if not (used_mask & src_bit):
+            supply += max_net
+    if supply < owed:
+        return False
+    if not pips:
+        return True
+    checked: set[Pip] = set()
+    for pip in pips:
+        if pip in checked:
+            continue
+        checked.add(pip)
+        need = sum(1 for item in pips if item <= pip)
+        avail = 0
+        for idx in pip_indices[pip]:
+            avail += pool[idx]
+        for src_bit, cap in src_pip_caps[pip]:
+            if not (used_mask & src_bit):
+                avail += cap
+        if avail < need:
+            return False
+    if len(checked) > 1 and all_union is not None:
+        need = len(pips)
+        avail = 0
+        for idx in pip_indices[all_union]:
+            avail += pool[idx]
+        for src_bit, cap in src_pip_caps[all_union]:
+            if not (used_mask & src_bit):
+                avail += cap
+        if avail < need:
+            return False
+    return True
+
+
 def _completes(start: _State, abilities: Sequence[Ability], useful: frozenset[str]) -> bool:
     source_bits: dict[str, int] = {}
     for src in start[3]:
@@ -353,6 +444,13 @@ def _completes(start: _State, abilities: Sequence[Ability], useful: frozenset[st
         )
 
     start_pips = tuple(sorted(start[1], key=_pip_sort_key))
+    source_net, pip_indices, src_pip_caps, all_union = _build_reachability(
+        start_pips, abilities, source_bits
+    )
+    if not _reachable(
+        start[0], start_pips, start[2], start_used, source_net, pip_indices, src_pip_caps, all_union
+    ):
+        return False
     seen: dict[tuple[int, tuple[Pip, ...], tuple[int, ...], int], bool] = {}
     nodes = 0
 
@@ -372,13 +470,10 @@ def _completes(start: _State, abilities: Sequence[Ability], useful: frozenset[st
         nodes += 1
         if nodes > _NODE_CAP:
             raise _Capped
-        owed = generic + len(pips)
-        supply = pool[0] + pool[1] + pool[2] + pool[3] + pool[4] + pool[5]
-        for src_bit, slot_count, _ab_gen, _ab_pips, _deltas in compiled:
-            if not (used_mask & src_bit):
-                supply += slot_count
         outcome = False
-        if supply >= owed:
+        if _reachable(
+            generic, pips, pool, used_mask, source_net, pip_indices, src_pip_caps, all_union
+        ):
             for idx in range(6):
                 avail = pool[idx]
                 if avail <= 0:
@@ -509,6 +604,19 @@ def completing_options(
     useful = _useful(offer)
     everything = list(offer.abilities.values())
     start: _State = (offer.owed[0], offer.owed[1], offer.pool, frozenset())
+    # Fast sound upper bound: if even the starting state cannot reach the required net mana or
+    # coloured pips, no single first step can complete the payment.
+    source_bits: dict[str, int] = {}
+    for ability in everything:
+        if ability.source not in source_bits:
+            source_bits[ability.source] = 1 << len(source_bits)
+    source_net, pip_indices, src_pip_caps, all_union = _build_reachability(
+        start[1], everything, source_bits
+    )
+    if not _reachable(
+        start[0], start[1], start[2], 0, source_net, pip_indices, src_pip_caps, all_union
+    ):
+        return frozenset()
     completing: set[str] = set()
     try:
         for option_id, kind in offer.pool_options:

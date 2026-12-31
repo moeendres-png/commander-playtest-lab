@@ -204,3 +204,136 @@ def test_an_ability_answering_the_stack_is_not_held() -> None:
     state = _opponent_state({}, stack=[{"object_id": "trigger-1", "name": "Upkeep trigger"}])
     _at(state, own=True, phase="beginning", step="upkeep")
     assert _reason(_ability({"red": 1}), state) is None
+
+
+def test_veil_of_summer_is_withheld_on_own_only_stack_and_offered_against_opponent() -> None:
+    veil = _cast("veil", "Veil of Summer", green=1)
+    own_stack_state = _opponent_state(
+        {},
+        stack=[
+            {
+                "object_id": "s1",
+                "name": "Loran of the Third Path",
+                "controller_id": "actor",
+            },
+            {
+                "object_id": "s2",
+                "name": "stack ability (Whenever you draw a card, each opponent loses 1 life.)",
+                "controller_id": "actor",
+            },
+        ],
+    )
+    assert _reason(veil, own_stack_state) == "reactive_protection_without_opponent_stack"
+    response = _policy().decide(_request("priority", [_PASS, veil], own_stack_state))
+    assert response["selected_option_ids"] == ["pass"]
+
+    opp_stack_state = _opponent_state(
+        {},
+        stack=[
+            {"object_id": "s1", "name": "Counterspell", "controller_id": "opponent-1"},
+        ],
+    )
+    assert _reason(veil, opp_stack_state) is None
+    response = _policy().decide(_request("priority", [_PASS, veil], opp_stack_state))
+    assert response["selected_option_ids"] == ["veil"]
+
+
+def test_heroic_intervention_waits_outside_combat_but_is_offered_in_declare_blockers() -> None:
+    heroic = _cast("heroic", "Heroic Intervention", green=1, generic=1)
+    main_state = _opponent_state({})
+    assert _reason(heroic, main_state) == "reactive_protection_without_opponent_stack"
+    combat_state = _at(_opponent_state({}), own=False, phase="combat", step="declare_blockers")
+    assert _reason(heroic, combat_state) is None
+
+
+def test_dead_floating_mana_conversion_passes_with_empty_hand() -> None:
+    """Sunscorched Divide ({1}, {T}: Add {R}{W}) does not convert floating {C} with an empty hand."""
+    divide = {
+        "option_id": "divide",
+        "option_type": "mana_ability",
+        "label": "Sunscorched Divide — {1}, {T}: Add {R}{W}.",
+        "metadata": {
+            "source_name": "Sunscorched Divide",
+            "source_object_id": "div-1",
+            "ability_type": "mana",
+            "mana_cost_generic": 1,
+            "mana_cost_white": 0,
+            "mana_cost_blue": 0,
+            "mana_cost_black": 0,
+            "mana_cost_red": 0,
+            "mana_cost_green": 0,
+            "mana_cost_colorless": 0,
+            "pool_covers_mana_cost": True,
+            "requires_tap_source": True,
+            "requires_untap_source": False,
+            "requires_sacrifice_source": False,
+            "source_tapped": False,
+        },
+    }
+    state = _opponent_state({})
+    state["players"][0]["mana_pool"] = {"colorless": 1}
+    state["players"][0]["hand"] = []
+    state["players"][0]["command"] = []
+    response = _policy().decide(_request("priority", [_PASS, divide], state))
+    assert response["selected_option_ids"] == ["pass"]
+
+    # Control: when hand holds a spell needing {R}{W}, the filter land remains selectable.
+    state_with_spell = _opponent_state({})
+    state_with_spell["players"][0]["mana_pool"] = {"colorless": 1}
+    state_with_spell["players"][0]["hand"] = [{"object_id": "h1", "name": "Lightning Helix"}]
+    state_with_spell["players"][0]["command"] = []
+    response = _policy().decide(_request("priority", [_PASS, divide], state_with_spell))
+    assert response["selected_option_ids"] == ["divide"]
+
+
+def test_shrieking_drake_withheld_without_payoff_and_boosted_with_chulane() -> None:
+    drake = _cast("drake", "Shrieking Drake", blue=1)
+    empty_state = _opponent_state({})
+    assert _reason(drake, empty_state) == "self_bounce_without_payoff"
+    response = _policy().decide(_request("priority", [_PASS, drake], empty_state))
+    assert response["selected_option_ids"] == ["pass"]
+
+    chulane_state = _opponent_state({})
+    chulane_state["players"][0]["battlefield"].append(
+        _card("chulane-1", "Chulane, Teller of Tales", 2, 4)
+    )
+    fields, withhold = priority_view_fields(drake, chulane_state)
+    assert withhold is None
+    assert fields["metadata"].get("engine_bounce_loop") is True
+    assert float(fields["floor_value"]) >= 1.35
+
+
+def test_chulane_bounce_ability_waits_for_own_stack_to_resolve() -> None:
+    chulane_bounce = {
+        "option_id": "chulane-bounce",
+        "option_type": "activated_ability",
+        "label": "Chulane, Teller of Tales — {3}, {T}: Return target creature you control to its owner's hand.",
+        "metadata": {
+            "source_name": "Chulane, Teller of Tales",
+            "source_object_id": "chulane-1",
+            "ability_type": "activated_nonmana",
+            "mana_cost_generic": 3,
+            "pool_covers_mana_cost": True,
+            "requires_tap_source": True,
+            "source_tapped": False,
+        },
+    }
+    own_stack = _opponent_state(
+        {},
+        stack=[{"object_id": "s1", "name": "Oracle of Mul Daya", "controller_id": "actor"}],
+    )
+    own_stack["players"][0]["battlefield"].append(
+        _card("chulane-1", "Chulane, Teller of Tales", 2, 4)
+    )
+    assert _policy().decide(_request("priority", [_PASS, chulane_bounce], own_stack))[
+        "selected_option_ids"
+    ] == ["pass"]
+
+    # Control: on an empty stack (or opposing removal stack) it stays available.
+    empty_stack = _opponent_state({})
+    empty_stack["players"][0]["battlefield"].append(
+        _card("chulane-1", "Chulane, Teller of Tales", 2, 4)
+    )
+    assert _policy().decide(_request("priority", [_PASS, chulane_bounce], empty_stack))[
+        "selected_option_ids"
+    ] == ["chulane-bounce"]
