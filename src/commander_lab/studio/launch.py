@@ -1024,11 +1024,11 @@ def precon_snapshot(deck_id: str) -> dict[str, object]:
     loaded = json.loads(paths[deck_id].read_text(encoding="utf-8"))
     if not isinstance(loaded, dict):
         raise ValueError("the deck file is not readable")
-    if isinstance(loaded.get("deck"), dict):
-        loaded = loaded["deck"]
-    if isinstance(loaded.get("commander"), str):
-        loaded["commander"] = {"commanders": [loaded["commander"]]}
-    return loaded
+    wrapped = loaded.get("deck")
+    snapshot: dict[str, object] = wrapped if isinstance(wrapped, dict) else loaded
+    if isinstance(snapshot.get("commander"), str):
+        snapshot["commander"] = {"commanders": [snapshot["commander"]]}
+    return snapshot
 
 
 def _safe_revision_filename(revision_id: str) -> str:

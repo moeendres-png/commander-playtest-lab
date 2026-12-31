@@ -991,8 +991,9 @@ final class XmageFullGamePlayer extends PlayerImpl {
                     // and reverses the cast under CR 601.2c / 601.2e.
                     //
                     // #747 adds two more engine-held reversals:
-                    // reversedUnpayableLifeCost (X life announced, then a
-                    // painland in the mana step left less life than X, CR 119.4)
+                    // reversedUnpayableLifeCost (life promised by an announced
+                    // X or a Phyrexian symbol, then a painland in the mana step
+                    // left less, CR 119.4)
                     // and reversedBeforeAnyChoice (the engine refused the spell
                     // before asking anything, e.g. no legal target for the spell
                     // on the stack, CR 601.2c).
@@ -1746,14 +1747,13 @@ final class XmageFullGamePlayer extends PlayerImpl {
         // CR 119.4: more life than the caster had once the mana was paid. The
         // engine's own canPay cannot be asked here: the restore already gave the
         // life back.
-        // The announced X of the paid PayVariableLifeCost is the amount of the
-        // PayLifeCost handleOtherXCosts fixed from it, placed just before it.
+        // handleOtherXCosts places the PayLifeCost it fixed from an announced X
+        // just before the paid PayVariableLifeCost, which holds the amount.
         Integer announced = null;
-        for (Cost cost : costs) {
-            if (cost instanceof PayVariableLifeCost variable && cost.isPaid()) {
-                announced = variable.getAmount();
-                break;
-            }
+        int next = costs.indexOf(unpaid) + 1;
+        if (next < costs.size() && costs.get(next) instanceof PayVariableLifeCost variable
+                && variable.isPaid()) {
+            announced = variable.getAmount();
         }
         if (announced == null) {
             java.util.regex.Matcher amount = STATIC_LIFE_COST.matcher(lifeCost.getText());

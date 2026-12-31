@@ -119,7 +119,7 @@ class XmageFullGameEngineReversalTest {
      */
     @Test
     void phyrexianLifeThatAPainlandMadeUnpayableIsReversedNotFailed() {
-        XmageMultiplayerScenario s = castNissaPayingTwoLife("issue2679-pain", 2, "Karplusan Forest");
+        XmageMultiplayerScenario s = castNissa("issue2679-pain", 2, 1);
         Game game = s.session.restorationGame();
         assertEquals("priority", s.decisionClass(), "the same player is asked again");
         assertEquals("P1", s.actor(), "P1 keeps priority");
@@ -132,45 +132,72 @@ class XmageFullGameEngineReversalTest {
     /** Control: with 4 life the pain and the 2 life are both paid. */
     @Test
     void phyrexianLifeThatIsStillPayableCompletes() {
-        XmageMultiplayerScenario s = castNissaPayingTwoLife("issue2679-control", 4, "Karplusan Forest");
+        XmageMultiplayerScenario s = castNissa("issue2679-control", 4, 1);
         assertEquals(1, s.seats.get("P1").getLife(), "one point of pain and two life were paid");
     }
 
-    private static XmageMultiplayerScenario castNissaPayingTwoLife(String tag, int life, String painland) {
+    /** Both symbols paid with life: the first payment is made, the second is one life short. */
+    @Test
+    void secondPhyrexianLifeThatAPainlandMadeUnpayableIsReversedNotFailed() {
+        XmageMultiplayerScenario s = castNissa("issue2679-both", 4, 2);
+        assertEquals("priority", s.decisionClass(), "the same player is asked again");
+        assertEquals(4, s.seats.get("P1").getLife(), "the rewind returned the pain and the first payment");
+        assertTrue(s.session.restorationGame().getStack().isEmpty(), "nothing was left on the stack");
+    }
+
+    /** Vault Skirge ({1}{B/P}) cast from the graveyard with Lurrus goes back to the graveyard. */
+    @Test
+    void phyrexianLifeOfACastFromTheGraveyardIsReversedNotFailed() {
+        XmageMultiplayerScenario s = castPayingLife("issue2679-graveyard", 2, 1, "Vault Skirge", List.of(
+                XmageMultiplayerScenario.obj("P1", "Vault Skirge", 0, Zone.GRAVEYARD),
+                XmageMultiplayerScenario.obj("P1", "Lurrus of the Dream-Den", 0, Zone.BATTLEFIELD),
+                XmageMultiplayerScenario.obj("P1", "Sulfurous Springs", 0, Zone.BATTLEFIELD)));
+        Game game = s.session.restorationGame();
+        assertEquals("priority", s.decisionClass(), "the same player is asked again");
+        assertEquals(2, s.seats.get("P1").getLife(), "the rewind returned the pain and paid no life");
+        assertTrue(s.seats.get("P1").getGraveyard().getCards(game).stream()
+                .anyMatch(c -> "Vault Skirge".equals(c.getName())), "Vault Skirge is back in the graveyard");
+        assertTrue(game.getStack().isEmpty(), "nothing was left on the stack");
+    }
+
+    private static XmageMultiplayerScenario castNissa(String tag, int life, int lifePayments) {
         List<XmageNativeStateRestoration.RequestedObject> objects = new ArrayList<>();
         objects.add(XmageMultiplayerScenario.obj("P1", "Nissa, Ascended Animist", 0, Zone.HAND));
-        objects.add(XmageMultiplayerScenario.obj("P1", painland, 0, Zone.BATTLEFIELD));
+        objects.add(XmageMultiplayerScenario.obj("P1", "Karplusan Forest", 0, Zone.BATTLEFIELD));
         for (int i = 0; i < 5; i++) {
             objects.add(XmageMultiplayerScenario.obj("P1", "Forest", i, Zone.BATTLEFIELD));
         }
+        return castPayingLife(tag, life, lifePayments, "Nissa, Ascended Animist", objects);
+    }
+
+    /** Casts the card, answers Yes to that many "pay 2 life" and taps the painland first. */
+    private static XmageMultiplayerScenario castPayingLife(String tag, int life, int lifePayments, String card,
+                                                           List<XmageNativeStateRestoration.RequestedObject> objects) {
         XmageMultiplayerScenario s = XmageMultiplayerScenario.start(tag, 2, "P1", objects);
         s.seats.get("P1").setLife(life, s.session.restorationGame(), null);
         XmageFullGameUnchoosableCostTest.refreshOffers(s);
-        s.submit(s.action("activate_ability", "Cast Nissa, Ascended Animist"));
-        boolean paidLife = false;
-        for (int i = 0; i < 40 && s.session.pendingDecisionPayload().get("failure").isJsonNull(); i++) {
+        s.submit(s.action("activate_ability", "Cast " + card));
+        int asked = 0;
+        for (int i = 0; i < 40; i++) {
+            assertTrue(s.session.pendingDecisionPayload().get("failure").isJsonNull(),
+                    "the reversal must not end the game: " + s.session.pendingDecisionPayload().get("failure"));
             switch (s.decisionClass()) {
-                case "choose_use" -> {
-                    s.submit(s.action("structural_decision", paidLife ? "No" : "Yes"));
-                    paidLife = true;
-                }
+                case "choose_use" -> s.submit(s.action("structural_decision", asked++ < lifePayments ? "Yes" : "No"));
                 case "mana_payment" -> {
                     JsonObject pay = s.action("pay_cost", "from pool");
-                    for (String land : List.of("Add {G}. {this} deals 1 damage", "Forest")) {
-                        pay = pay != null ? pay : s.action("pay_cost", land);
+                    for (String source : List.of("deals 1 damage", "Forest")) {
+                        pay = pay != null ? pay : s.action("pay_cost", source);
                     }
                     assertNotNull(pay, "a land is offered: " + s.labels());
                     s.submit(pay);
                 }
                 default -> {
-                    assertTrue(paidLife, "the Phyrexian mana was asked for");
+                    assertTrue(asked >= lifePayments, "the Phyrexian mana was asked for");
                     return s;
                 }
             }
         }
-        assertTrue(s.session.pendingDecisionPayload().get("failure").isJsonNull(),
-                "the reversal must not end the game: " + s.session.pendingDecisionPayload().get("failure"));
-        return s;
+        return fail("the cast did not end");
     }
 
     @Test

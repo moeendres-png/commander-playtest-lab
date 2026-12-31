@@ -319,11 +319,11 @@ def test_validate_series_id_rejects_upper_case_that_no_game_id_may_hold() -> Non
 
 
 def test_the_longest_series_id_still_makes_a_valid_game_id() -> None:
-    longest = "a" * 66
+    longest = "a" * 60
     assert paired_series.validate_series_id(longest) == longest
-    assert games._checked_id(f"{longest}-variant-s1-t1")
+    assert games._checked_id(f"{longest}-variant-s1234567-t7")
     with pytest.raises(ValueError, match="lower-case letters"):
-        paired_series.validate_series_id("a" * 67)
+        paired_series.validate_series_id("a" * 61)
 
 
 def test_validate_series_id_rejects_path_traversal() -> None:
