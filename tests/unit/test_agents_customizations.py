@@ -199,6 +199,8 @@ def test_environment_json_uses_separate_xmage_pin_worktree() -> None:
     )
     assert syntax.returncode == 0, syntax.stderr
 
-    assert "../xmage-pin" in install
+    assert "$PWD/../xmage-pin" in install
     assert "worktree add --detach" in install
+    assert '(cd "$PIN_DIR" && mvn ' in install
     assert 'git -C "$MAGE_DIR" checkout' not in install
+    assert "--depth=1" not in install
